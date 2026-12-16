@@ -90,3 +90,13 @@ WEIGHT | greedy | farm_value | 2
 WEIGHT | cautious | farm_value | 2
 WEIGHT | loyal | farm_value | 1
 WEIGHT | cautious | eat_ready | 2
+# [attn patch build65] WEIGHT rows for the chim_ai3_op attention feature.
+# attention = the attacker's attention toward the target (chim_attention_op
+# model, integer). brain_op reads it like any other ACT feature. TO-TEST
+# integers (owner tunes by playing), one per personality.
+WEIGHT | aggressive | attention | 3
+WEIGHT | greedy | attention | 1
+WEIGHT | cautious | attention | 1
+WEIGHT | loyal | attention | 1
+WEIGHT | schemer | attention | 2
+WEIGHT | randomish | attention | 0

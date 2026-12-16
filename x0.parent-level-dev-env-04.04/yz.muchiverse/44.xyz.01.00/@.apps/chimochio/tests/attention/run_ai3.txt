@@ -1,0 +1,118 @@
+chim_ai3_op attention patch fixtures (chim-build65)
+==================================================
+FILES (scratch /tmp/opencode/chim-build65):
+  chim_ai3_op.c          base copy of the live op (unchanged)
+  chim_ai3_op_attn.c     patched copy, every hunk inside /* attn patch ... */
+  ai3_attn.diff          diff -u chim_ai3_op.c chim_ai3_op_attn.c
+                         (264 added / 13 removed lines; removals are only the
+                         replaced loop headers, fprintf format strings and the
+                         enum line)
+  fx2/                   map/ (8x6 open, copied from tests/roll/fx/map),
+                         rules.pdl (live copy), rules_zero.pdl (live copy +
+                         six attention weights = 0), rules_bad.pdl,
+                         pers_attn.pdl (live personalities.pdl + 6 rows),
+                         ledger.pdl
+
+BUILD (zero warnings):
+  gcc -std=c11  -Wall -Wextra -O2 -o ai3_attn  chim_ai3_op_attn.c -lm
+  gcc -std=gnu11 -Wall -Wextra -O2 -o ai3_base  chim_ai3_op.c -lm
+  (-lm is new: the attention block uses pow/llround for the xp_op curve)
+NOTE ON brain_op's BOUND: personalities.pdl already has exactly 64 WEIGHT
+rows and brain_op MAX_WEIGHTS is 64, so the 6 attention rows make 70 and
+the stock brain_op exits 2. OBSERVED with a stock brain_op build:
+  $ ./ai3_attn ... fx2/pers_attn.pdl ... rb3 ./brain_stock 1
+  REFUSE | BRAIN | 2      (exit 3)
+The fixture therefore runs a SCRATCH copy brain_scratch (brain_op.c with
+only `#define MAX_WEIGHTS 64` -> 128, no other change). The real patch needs
+that one-line bound raise in the shared brain_op.c -- flagged for the
+parent (shared-lib change, not made here).
+
+LEDGER (fx2/ledger.pdl; spawn order a1,e_far,e_near,e_near2):
+  a1 Actor1 (2,2) P1 ai (current seat); e_far/e_near/e_near2 People1 P2.
+  e_near hp 10-9=1; e_near2 hp 1 AND loyalty 5-2=3.
+  Attention a1 -> e_near2 = 297 > e_near = 281 > e_far = 226 (same numbers
+  as chim_attention_op below), spawn order is the reverse (e_far first).
+
+=== P: the .legal files, seed 1 (base vs patched) ===
+$ ./ai3_base fx2/map fx2/rules.pdl personalities.pdl aggressive \
+    fx2/ledger.pdl relay_base ./brain_scratch 1
+ACT capture a1 e_near ; cap_value=300 ; banker_cap=0 ; king_cap=0 ; dmg=1 ; heal=0
+ACT capture a1 e_near2 ; cap_value=300 ; banker_cap=0 ; king_cap=0 ; dmg=1 ; heal=0
+ACT skill a1 bolt 4 2 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 3 2 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 1 2 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 sword 3 2 ; dmg=5 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 sword 1 2 ; dmg=5 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT diplo a1 1 2 enemy ; loyalty_drop=3 ; cap_setup=400
+ACT move a1 2 5 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+AI3 | P1 | aggressive | capture a1 e_near | acts=10
+
+$ ./ai3_attn fx2/map fx2/rules.pdl fx2/pers_attn.pdl aggressive \
+    fx2/ledger.pdl relay_attn ./brain_scratch 1
+ACT capture a1 e_near2 ; cap_value=300 ; banker_cap=0 ; king_cap=0 ; dmg=1 ; heal=0 ; attention=297
+ACT capture a1 e_near ; cap_value=300 ; banker_cap=0 ; king_cap=0 ; dmg=1 ; heal=0 ; attention=281
+ACT skill a1 bolt 1 2 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0 ; attention=297
+ACT skill a1 bolt 3 2 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0 ; attention=281
+ACT skill a1 bolt 4 2 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0 ; attention=226
+ACT skill a1 sword 1 2 ; dmg=5 ; heal=0 ; banker_cap=0 ; king_cap=0 ; attention=297
+ACT skill a1 sword 3 2 ; dmg=5 ; heal=0 ; banker_cap=0 ; king_cap=0 ; attention=281
+ACT diplo a1 1 2 enemy ; loyalty_drop=3 ; cap_setup=400
+ACT move a1 2 5 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+AI3 | P1 | aggressive | capture a1 e_near2 | acts=10
+RESULT: attention= features on every capture/skill line; targets now
+attention-descending (e_near2 before e_near, e_far last) instead of
+spawn order; the equal-cap_value choice flips e_near -> e_near2 because
+aggressive weights attention 3 (3*297 > 3*281).
+
+=== N: negative control, all six attention weights 0 (fx2/rules_zero.pdl) ===
+$ ./ai3_attn fx2/map fx2/rules_zero.pdl fx2/pers_attn.pdl aggressive \
+    fx2/ledger.pdl relay_zero ./brain_scratch 1
+AI3 | P1 | aggressive | capture a1 e_near | acts=10
+$ sed -E 's/ ; attention=-?[0-9]+//' relay_zero.legal > relay_zero.stripped
+$ diff relay_base.legal relay_zero.stripped && echo IDENTICAL
+IDENTICAL
+RESULT: with zero weights every attention is 0, so the order falls back to
+spawn order and the chosen action is byte-identical to the unpatched run.
+The raw .legal differs ONLY by the appended ` ; attention=0` fields
+(diff shows just those 7 lines).
+
+=== X: parity with chim_attention_op (same rules+ledger) ===
+$ ./chim_attention_op fx2/rules.pdl fx2/ledger.pdl scores P1
+ATTN | a1 | e_far | P2 | score=226 | terms=1:6:0:0:11:0
+ATTN | a1 | e_near | P2 | score=281 | terms=1:7:9:0:11:0
+ATTN | a1 | e_near2 | P2 | score=297 | terms=1:7:9:2:11:0
+The attention= values in the .legal lines match this op's scores exactly
+(the ai3 block is the same derivation in-process).
+
+=== M: malformed attention RULE row in ai3 ===
+$ ./ai3_attn fx2/map fx2/rules_bad.pdl fx2/pers_attn.pdl aggressive \
+    fx2/ledger.pdl rb2 ./brain_scratch 1
+fx2/rules_bad.pdl:1: bad attention weight row
+exit=2
+
+=== W: the WEIGHT rows added to personalities.pdl (all 6 personalities) ===
+WEIGHT | aggressive | attention | 3
+WEIGHT | greedy | attention | 1
+WEIGHT | cautious | attention | 1
+WEIGHT | loyal | attention | 1
+WEIGHT | schemer | attention | 2
+WEIGHT | randomish | attention | 0
+brain_op needs no change to consume them: it reads any `feature=value`
+pair on an ACT line and looks the feature up in these WEIGHT rows.
+
+=== L: the six legacy ai3 fixtures (tests/ai3/f1..f7, aggressive, seed 1) ===
+base vs patched AI3 lines:
+  f1_banker   capture a1 e_banker      (same)
+  f2_diverge  capture a_king e_king    (same)
+  f3_heal     REFUSE | BRAINACT | skill h1 mend 8 37  (same)
+  f4_pass     defend b1               (same)
+  f5_notai    REFUSE | NOTAI          (same)
+  f7_move     pass                    (same)
+Actions are unchanged, but their .legal files are NOT byte-identical any
+more (every capture/skill line gains ` ; attention=<n>`, and target order
+can change when attention differs). f1: 8 changed lines, all from the new
+field, order unchanged (both enemies tie at 208). The snapshot in
+tests/roll/run.txt ("6/6 legacy .legal byte-identical") must be regraded
+when this patch lands -- reported, not hidden.

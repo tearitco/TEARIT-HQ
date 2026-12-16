@@ -44,7 +44,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 
-#define MAX_WEIGHTS 64
+#define MAX_WEIGHTS 128
 #define MAX_ACTS 256
 #define BR_LINE_MAX 512
 #define LINE_BUF 1024

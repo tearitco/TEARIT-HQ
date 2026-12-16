@@ -128,6 +128,27 @@
  * [evo patch] derived loyalty < n and roll < chance. Relay: ENTER + ENTER.
  * [evo patch] Generation is after surv ACTs and before moves.
  * [/evo patch]
+ * [attn patch] Attention ordering + feature (chim_attention_op model):
+ * [attn patch] the deterministic integer attention of a unit toward a target
+ * [attn patch] (enemy/dist/hp/loyalty/value/threat terms weighted by
+ * [attn patch] RULE | attention | <name> | <int>; defaults enemy 100, dist 10,
+ * [attn patch] hp 5, loy 8, value 6, threat 20; range_cap attention_range
+ * [attn patch] default 8; exp curve attention_exp default 30 20 30 30) is
+ * [attn patch] computed in-process and used two ways:
+ * [attn patch] (1) every capture and skill ACT line carries one more feature,
+ * [attn patch]     ` ; attention=<n>` = the attacker's attention toward the
+ * [attn patch]     target (heal skills: caster -> healed ally). brain_op picks
+ * [attn patch]     it up automatically (WEIGHT | <pers> | attention | <n> rows
+ * [attn patch]     in personalities.pdl; no brain change needed).
+ * [attn patch] (2) within one unit's ACT generation the target units are
+ * [attn patch]     visited in attention-DESCENDING order (ties: spawn order)
+ * [attn patch]     instead of spawn order -- captures and skills alike.
+ * [attn patch] Level in the value term is the xp_op curve over the unit's XP
+ * [attn patch] gains (xp_gain_sum), NOT ai3's LEVEL-row level used for skill
+ * [attn patch] gates. Attention weights all 0 => every score 0 => ties =>
+ * [attn patch] spawn order => the pre-patch target order (negative control).
+ * [attn patch] Rows: attention/attention_range/attention_exp malformed = exit 2.
+ * [/attn patch]
  * Step 1: if current seat kind != "ai": print `REFUSE | NOTAI`, exit 3,
  *         write NOTHING (no relay, no .legal file).
  * Step 2: candidate ACT lines (cap 249 non-pass + pass = 250 max, under
@@ -216,6 +237,7 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <math.h> /* attn patch: pow/llround for the xp_op level curve */
 
 #define LINE_CAP 8192
 #define NAME_CAP 64
@@ -234,7 +256,8 @@
 
 enum {
     RK_MOVE_POINTS, RK_ATTACK, RK_DEFENCE, RK_HP_MAX, RK_MP_MAX, RK_MP_START,
-    RK_LOYALTY_START, /* evo patch */ RK_EVO, RK_CONVERT, RK_KIND_COUNT
+    RK_LOYALTY_START, /* evo patch */ RK_EVO, RK_CONVERT, /* attn patch */ RK_CLASS,
+    RK_KIND_COUNT
 };
 
 typedef struct {
@@ -256,6 +279,7 @@ typedef struct {
     /* lv patch start */ int level; /* derived level, default 1 */ /* lv patch end */
     /* waitcast ai3 patch start */ long soul_delta_sum; /* SOUL rows */ /* waitcast ai3 patch end */
     /* evo patch start */ long xp_balance; /* XP gains - legacy EVOLVE xp_spent */ /* evo patch end */
+    /* attn patch start */ long xp_gain_sum; /* every XP row's amount, for the xp_op level curve */ /* attn patch end */
 } Unit;
 
 typedef struct {
@@ -741,6 +765,194 @@ static int beats(const Unit *a, const Unit *e)
         return 0;
     return atk > def;
 }
+
+/* attn patch start: deterministic integer attention, the chim_attention_op
+ * model copied in-process (see that op's header for the arithmetic). The
+ * level is the xp_op curve over xp_gain_sum; every rule lookup is unit name
+ * first, then sheet (capture2's override order). */
+#define ATTN_N 6
+static const char *const g_attn_names[ATTN_N] = {
+    "enemy", "dist", "hp", "loy", "value", "threat"
+};
+static int g_attn_w[ATTN_N] = { 100, 10, 5, 8, 6, 20 };
+static int g_attn_have[ATTN_N];
+static int g_attn_range = 8, g_attn_have_range;
+static int g_attn_exp_basis = 30, g_attn_exp_extra = 20;
+static int g_attn_exp_a = 30, g_attn_exp_b = 30, g_attn_have_exp;
+
+static int attn_rule_find(int kind, const char *unit, const char *sheet,
+                          int *out)
+{
+    for (size_t i = 0; i < g_nrules; i++)
+        if (g_rules[i].kind == kind && strcmp(g_rules[i].sheet, unit) == 0) {
+            if (out) *out = g_rules[i].value;
+            return 1;
+        }
+    for (size_t i = 0; i < g_nrules; i++)
+        if (g_rules[i].kind == kind && strcmp(g_rules[i].sheet, sheet) == 0) {
+            if (out) *out = g_rules[i].value;
+            return 1;
+        }
+    return 0;
+}
+
+static long long attn_exp_for_level(int lv)
+{
+    if (lv <= 1)
+        return 0;
+    double x = (double)(lv - 1);
+    double v = (double)g_attn_exp_basis
+             * pow(x, 0.9 + (double)g_attn_exp_a / 250.0)
+             * (double)lv * (double)(lv + 1)
+             / (6.0 + (double)lv * (double)lv / 50.0
+                      / (double)g_attn_exp_b);
+    v += (double)(lv - 1) * (double)g_attn_exp_extra;
+    return (long long)llround(v);
+}
+
+static int attn_level_from_xp(long long xp)
+{
+    int best = 1;
+    for (int lv = 2; lv <= 99; lv++) {
+        if (attn_exp_for_level(lv) <= xp)
+            best = lv;
+        else
+            break;
+    }
+    return best;
+}
+
+static int attn_hp_percent(const Unit *u)
+{
+    int hpmax;
+    if (!attn_rule_find(RK_HP_MAX, u->name, u->sheet, &hpmax) || hpmax <= 0)
+        return 100; /* documented: no hp row -> healthy */
+    long long raw = (long long)hpmax + (long long)u->hp_delta_sum;
+    long long pct = raw * 100 / (long long)hpmax;
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    return (int)pct;
+}
+
+static int attn_loyalty_max(const Unit *u)
+{
+    int start;
+    if (attn_rule_find(RK_LOYALTY_START, u->name, u->sheet, &start) ||
+        attn_rule_find(RK_LOYALTY_START, "all", "all", &start))
+        return start;
+    return 5; /* documented default */
+}
+
+static long long attn_score(const Unit *me, const Unit *other)
+{
+    int terms[ATTN_N];
+    terms[0] = strcmp(other->seat, me->seat) != 0;
+    int md = manhattan(me->x, me->y, other->x, other->y);
+    terms[1] = g_attn_range - md;
+    if (terms[1] < 0) terms[1] = 0;
+    terms[2] = (100 - attn_hp_percent(other)) / 10;
+    int lmax = attn_loyalty_max(other);
+    long loy = (long)lmax + other->loy_delta_sum;
+    if (loy < 0) loy = 0;
+    if (loy > (long)lmax) loy = lmax;
+    terms[3] = lmax - (int)loy;
+    terms[4] = attn_level_from_xp((long long)other->xp_gain_sum) +
+               (attn_rule_find(RK_CLASS, other->name, other->sheet, NULL)
+                    ? 10 : 0);
+    int atk, def;
+    terms[5] = attn_rule_find(RK_ATTACK, other->name, other->sheet, &atk) &&
+               attn_rule_find(RK_DEFENCE, me->name, me->sheet, &def) &&
+               atk > def;
+    long long score = 0;
+    for (int i = 0; i < ATTN_N; i++)
+        score += (long long)g_attn_w[i] * (long long)terms[i];
+    return score;
+}
+
+/* RULE | attention | <name> | <int> | attention_range | <n> |
+ * attention_exp | <basis> | <extra> | <acc_a> | <acc_b>; 0 ok, 2 bad. */
+static int attn_parse_rule(char *fields[], int nf, const char *path,
+                           long lineno)
+{
+    if (strcmp(fields[1], "attention") == 0) {
+        int v, which = -1;
+        for (int i = 0; i < ATTN_N; i++)
+            if (nf == 4 && strcmp(fields[2], g_attn_names[i]) == 0)
+                which = i;
+        if (nf != 4 || which < 0 || !parse_int(fields[3], &v)) {
+            fprintf(stderr, "%s:%ld: bad attention weight row\n",
+                    path, lineno);
+            return 2;
+        }
+        if (!g_attn_have[which]) { /* first match wins */
+            g_attn_w[which] = v;
+            g_attn_have[which] = 1;
+        }
+    } else if (strcmp(fields[1], "attention_range") == 0) {
+        int v;
+        if (nf != 3 || !parse_int(fields[2], &v)) {
+            fprintf(stderr, "%s:%ld: bad attention_range value\n",
+                    path, lineno);
+            return 2;
+        }
+        if (!g_attn_have_range) {
+            g_attn_range = v;
+            g_attn_have_range = 1;
+        }
+    } else {
+        int b, e, aa, ab;
+        if (nf != 6 || !parse_int(fields[2], &b) ||
+            !parse_int(fields[3], &e) || !parse_int(fields[4], &aa) ||
+            !parse_int(fields[5], &ab) || b < 0 || e < 0 || aa < 0 || ab <= 0) {
+            fprintf(stderr, "%s:%ld: bad attention_exp row\n", path, lineno);
+            return 2;
+        }
+        if (!g_attn_have_exp) {
+            g_attn_exp_basis = b;
+            g_attn_exp_extra = e;
+            g_attn_exp_a = aa;
+            g_attn_exp_b = ab;
+            g_attn_have_exp = 1;
+        }
+    }
+    return 0;
+}
+
+typedef struct { Unit *t; long long score; } AttnTgt;
+
+static int attn_tgt_cmp(const void *a, const void *b)
+{
+    const AttnTgt *x = a, *y = b;
+    if (x->score != y->score)
+        return x->score < y->score ? 1 : -1;
+    return x->t->spawn_seq - y->t->spawn_seq; /* tie: spawn order */
+}
+
+/* The living units other than me, attention descending (ties spawn
+ * order); caller frees *out. */
+static size_t attn_order_for(const Unit *me, AttnTgt **out)
+{
+    AttnTgt *arr = NULL;
+    size_t n = 0, cap = 0;
+    for (size_t i = 0; i < g_norder; i++) {
+        Unit *o = g_order[i];
+        if (o == me || !living(o))
+            continue;
+        if (n == cap) {
+            cap = cap ? cap * 2 : 16;
+            arr = xrealloc(arr, cap * sizeof *arr, "attn");
+        }
+        arr[n].t = o;
+        arr[n].score = attn_score(me, o);
+        n++;
+    }
+    if (n > 1)
+        qsort(arr, n, sizeof *arr, attn_tgt_cmp);
+    *out = arr;
+    return n;
+}
+/* attn patch end */
+
 
 /* Nearest living-enemy Manhattan from a tile; INT_MAX if none. */
 static int nearest_enemy_dist(int tx, int ty, const char *own_seat)
@@ -1390,6 +1602,24 @@ int main(int argc, char **argv)
             snprintf(lims[nlim].unit, sizeof lims[nlim].unit, "%s", fields[2]);
             lims[nlim].value = v;
             nlim++;
+        /* attn patch start: attention model RULE rows + class rows */
+        } else if (strcmp(fields[1], "attention") == 0 ||
+                   strcmp(fields[1], "attention_range") == 0 ||
+                   strcmp(fields[1], "attention_exp") == 0) {
+            if (attn_parse_rule(fields, nf, rules_path, lineno) != 0)
+                return 2;
+        } else if (nf == 4 && strcmp(fields[1], "class") == 0) {
+            if (nrules == rulecap) {
+                rulecap = rulecap ? rulecap * 2 : 16;
+                rules = xrealloc(rules, rulecap * sizeof *rules,
+                                 rules_path);
+            }
+            snprintf(rules[nrules].sheet, sizeof rules[nrules].sheet,
+                     "%s", fields[2]);
+            rules[nrules].kind = RK_CLASS;
+            rules[nrules].value = 0;
+            nrules++;
+        /* attn patch end */
         } else {
             int kind;
             if (nf == 4 && strcmp(fields[1], "move_points") == 0)
@@ -1560,6 +1790,9 @@ int main(int argc, char **argv)
             }
             int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
             units[idx].xp_balance += gain;
+            /* attn patch start: the xp_op level curve's input */
+            units[idx].xp_gain_sum += gain;
+            /* attn patch end */
         } else if (strcmp(fields[0], "EVOLVE") == 0) {
             if (nf >= 4) {
                 int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
@@ -1843,8 +2076,13 @@ int main(int argc, char **argv)
         Unit *u = order[oi];
         if (!living(u) || strcmp(u->seat, current_seat) != 0)
             continue;
-        for (size_t oj = 0; oj < norder; oj++) {
-            Unit *e = order[oj];
+        /* attn patch start: target units by attention desc (ties spawn) */
+        AttnTgt *tg = NULL;
+        size_t ntg = attn_order_for(u, &tg);
+        for (size_t oj = 0; oj < ntg; oj++) {
+            Unit *e = tg[oj].t;
+            long long attn = tg[oj].score;
+        /* attn patch end */
             if (!living(e) || strcmp(e->seat, current_seat) == 0)
                 continue;
             if (manhattan(u->x, u->y, e->x, e->y) != 1)
@@ -1856,8 +2094,8 @@ int main(int argc, char **argv)
                 loy <= (long)g_capture_max && nacts < NONPASS_CAP) {
                 fprintf(legal,
                         "ACT capture %s %s ; cap_value=400 ; banker_cap=%d ; "
-                        "king_cap=%d ; dmg=0 ; heal=0\n",
-                        u->name, e->name, banker, king);
+                        "king_cap=%d ; dmg=0 ; heal=0 ; attention=%lld\n",
+                        u->name, e->name, banker, king, attn);
                 nacts++;
             }
             int atk, def, hpmax;
@@ -1876,12 +2114,16 @@ int main(int argc, char **argv)
                 if (cap) {
                     fprintf(legal,
                             "ACT capture %s %s ; cap_value=%d ; banker_cap=%d ; "
-                            "king_cap=%d ; dmg=%d ; heal=0\n",
-                            u->name, e->name, cap, banker, king, atk - def);
+                            "king_cap=%d ; dmg=%d ; heal=0 ; attention=%lld\n",
+                            u->name, e->name, cap, banker, king, atk - def,
+                            attn);
                     nacts++;
                 }
             }
         }
+        /* attn patch start */
+        free(tg);
+        /* attn patch end */
     }
 
     /* skills */
@@ -1894,6 +2136,10 @@ int main(int argc, char **argv)
             !rule_lookup(rules, nrules, RK_HP_MAX, u->sheet, &hpmax_r))
             continue;
         (void)mpmax_r; (void)hpmax_r;
+        /* attn patch start: target units by attention desc (ties spawn) */
+        AttnTgt *tg = NULL;
+        size_t ntg = attn_order_for(u, &tg);
+        /* attn patch end */
         for (size_t si = 0; si < nskills; si++) {
             const Skill *sk = &skills[si];
             /* lv patch start: LEVEL gate (right after NOSKILL in
@@ -1928,8 +2174,9 @@ int main(int argc, char **argv)
                                           &found_cd);
             if (found_cd && current_turn < cd_until)
                 continue;
-            for (size_t oj = 0; oj < norder; oj++) {
-                Unit *tgt = order[oj];
+            for (size_t oj = 0; oj < ntg; oj++) {
+                Unit *tgt = tg[oj].t;
+                long long attn = tg[oj].score;
                 if (!living(tgt))
                     continue;
                 if (manhattan(u->x, u->y, tgt->x, tgt->y) > sk->range)
@@ -1948,8 +2195,9 @@ int main(int argc, char **argv)
                         continue;
                     fprintf(legal,
                             "ACT skill %s %s %d %d ; dmg=0 ; heal=%d ; "
-                            "banker_cap=0 ; king_cap=0\n",
-                            u->name, sk->name, tgt->x, tgt->y, sk->power);
+                            "banker_cap=0 ; king_cap=0 ; attention=%lld\n",
+                            u->name, sk->name, tgt->x, tgt->y, sk->power,
+                            attn);
                     nacts++;
                 } else {
                     if (same_seat)
@@ -1971,13 +2219,16 @@ int main(int argc, char **argv)
                         continue;
                     fprintf(legal,
                             "ACT skill %s %s %d %d ; dmg=%d ; heal=0 ; "
-                            "banker_cap=%d ; king_cap=%d\n",
+                            "banker_cap=%d ; king_cap=%d ; attention=%lld\n",
                             u->name, sk->name, tgt->x, tgt->y, sk->power,
-                            banker, king);
+                            banker, king, attn);
                     nacts++;
                 }
             }
         }
+        /* attn patch start */
+        free(tg);
+        /* attn patch end */
     }
 
     /* surv patch start: survival/diplo/chest/summon candidates.
