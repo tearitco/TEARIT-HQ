@@ -1,0 +1,107 @@
+chim_play_op build34 gcc build (gcc -Wall -Wextra -O2)
+build chim_move_op: OK
+build chim_capture_op: OK
+build chim_skill_op: OK
+build chim_clock_op: OK
+build chim_win_op: OK
+build chim_chat_op: OK
+build chim_summon_op (build31 source): OK
+/tmp/opencode/chim-build34/chim_play_op.c: In function ‘verb_start’:
+/tmp/opencode/chim-build34/chim_play_op.c:763:65: warning: ‘snprintf’ output may be truncated before the last format character [-Wformat-truncation=]
+  763 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                                                                 ^
+/tmp/opencode/chim-build34/chim_play_op.c:763:25: note: ‘snprintf’ output 2 or more bytes (assuming 129) into a destination of size 128
+  763 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/opencode/chim-build34/chim_play_op.c:773:68: warning: ‘%d’ directive output may be truncated writing between 1 and 10 bytes into a region of size between 0 and 127 [-Wformat-truncation=]
+  773 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                    ^~
+/tmp/opencode/chim-build34/chim_play_op.c:773:64: note: directive argument in the range [2, 2147483647]
+  773 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                ^~~~~~~
+/tmp/opencode/chim-build34/chim_play_op.c:773:30: note: ‘snprintf’ output between 3 and 139 bytes into a destination of size 128
+  773 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+build chim_play_op (patched scratch): OK (warnings above pre-existing snprintf-truncation in verb_start slug code, if any)
+
+== (a) skill bolt ==
+OK | u1 casts bolt on foe | power=2 | mp_after=2
+SKILLED | u1 casts bolt on foe
+PASS a exit0
+PASS a OK relay
+PASS a SKILL row
+PASS a EFFECT row
+PASS a SKILLED print
+REFUSE | NOMANA
+PASS a2 second cast exit3
+PASS a2 relayed REFUSE NOMANA (validator: NOMANA before COOLDOWN)
+PASS a2 ledger unchanged
+== (a-heal) skill mend (extra: heal sign) ==
+OK | u1 casts mend on ally | power=2 | mp_after=3
+SKILLED | u1 casts mend on ally
+PASS ah exit0
+PASS ah SKILL row mend cd_until=2
+PASS ah EFFECT heal +2
+== (b) chest + summon dragon ==
+OK | u1 opens chest 18,23 | prize=summon | seat=P1
+CHESTED | u1 18,23 | prize=summon
+PASS b chest exit0
+PASS b CHEST print
+PASS b CHEST row
+OK | u1 summons dragon as dragon at 19,24 | sheet=$BigMonster2 | seat=P1
+SUMMONED | dragon at 19,24
+PASS b summon exit0
+PASS b SUMMON print
+PASS b SUMMON row
+PASS b SPAWN dragon char0 sheet
+== (c) lever ==
+OK | u1 flips lever 19,23 | fence=middle | state=off
+LEVERED | 19,23 | fence=middle | state=off
+PASS c exit0
+PASS c LEVER row off
+PASS c LEVERED print
+== (d) start parking skip (alpha, 2p) ==
+STARTED | friendly_none_2p | seats=2 | spawns=68
+PASS d exit0
+PASS d STARTED spawns=68 (76-8 catalogued)
+  SPAWN rows=68
+PASS d SPAWN row count 68
+  skipped race_car (35,22,Vehicle)
+  skipped air_ship (29,21,Vehicle)
+  skipped dragon (33,39,$BigMonster2)
+  skipped god_delusion_SE (34,39,$BigMonster2)
+  skipped beast_666 (34,19,$BigMonster2)
+  skipped nihilator (32,18,Evil)
+  skipped martian_vampire_bat (33,37,$BigMonster1)
+  skipped alpha_dog (33,35,Monster)
+PASS d no SPAWN at any catalogued home
+PASS d NE god_delusion copy still spawns at 34,18
+  retained: SPAWN | god_delusion | P2 | $BigMonster2 | 0 | 34 | 18
+== (e) auto seats ==
+STARTED | auto_test | seats=2 | spawns=68
+PASS e exit0
+  SEAT | P1 | NW | ai | P1
+  SEAT | P2 | SE | ai | P2
+PASS e SEAT P1 ai
+PASS e SEAT P2 ai
+PASS e human-mode SEAT human (from d)
+== ledgers (a tail, b, c) ==
+a: TURN | 1 | P1 | 0
+a: SKILL | u1 | bolt | target | 19,22 | mp_after | 2 | cd_until | 3
+a: EFFECT | foe | damage | -2 | 0 | - | 0
+b: SEAT | P1 | NW | human | Alice
+b: SEAT | P2 | NE | human | Bob
+b: SEAT | P3 | SW | human | Carol
+b: SEAT | P4 | SE | human | Dave
+b: SPAWN | u1 | P1 | People1 | 0 | 18 | 22
+b: TURN | 1 | P1 | 0
+b: CHEST | u1 | 18,23 | prize | summon | seat | P1
+b: SUMMON | u1 | dragon | as | dragon | at | 19,24 | turn | 1
+b: SPAWN | dragon | P1 | $BigMonster2 | 0 | 19 | 24
+c: SEAT | P1 | NW | human | Alice
+c: SEAT | P2 | NE | human | Bob
+c: SPAWN | u1 | P1 | People1 | 0 | 18 | 22
+c: MOVE | u1 | 18,22 | 19,22 | cost | 1 | path | 18,22;19,22
+c: TURN | 1 | P1 | 0
+c: LEVER | u1 | 19,23 | off
+SUMMARY pass=30 fail=0

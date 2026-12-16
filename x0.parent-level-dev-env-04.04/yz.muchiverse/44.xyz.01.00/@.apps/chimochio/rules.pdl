@@ -152,3 +152,27 @@ RULE | say | skill      | {what}!
 # Example crop row so crop_ready timing has a grow_turns authority
 # (chim_yield_op shape; TO-TEST).
 RULE | crop | wheat | grow_turns=2 | yield_item=wheat | yield_qty=1
+# Summon/chest/lever rows (2026-12-15, owner SAID summons via middle chest;
+# spec summons_chest_lever.md build30; all TO-TEST until played).
+# Middle chest (18,23) is the nearest chest to centre (3.54 tiles); lever
+# (19,23) beside it; fence (18,28),(18,29) are the only central wall-slot
+# tiles (no continuous middle fence exists in alpha - D3 owner decision).
+RULE | chest | 18,23 | prize=summon
+RULE | chest | 11,27 | prize=key
+RULE | chest | 11,30 | prize=key
+RULE | chest | 19,34 | prize=key
+RULE | chest | 7,23 | prize=random
+RULE | chest | 18,34 | prize=random
+RULE | chest | 7,34 | prize=random
+RULE | chest | 34,35 | prize=logistics
+RULE | summon | race_car | sheet=Vehicle | char=5 | kind=ground | home=35,22
+RULE | summon | air_ship | sheet=Vehicle | char=3 | kind=fly | home=29,21
+RULE | summon | dragon | sheet=$BigMonster2 | char=0 | kind=fly | home=33,39
+RULE | summon | god_delusion | sheet=$BigMonster2 | char=0 | kind=ground | home=34,39
+RULE | summon | beast_666 | sheet=$BigMonster2 | char=0 | kind=ground | home=34,19
+RULE | summon | nihilator | sheet=Evil | char=5 | kind=ground | home=32,18
+RULE | summon | martian_vampire_bat | sheet=$BigMonster1 | char=0 | kind=fly | home=33,37
+RULE | summon | alpha_dog | sheet=Monster | char=1 | kind=ground | home=33,35
+RULE | summon_duration | 0
+RULE | fence | middle | tiles=18,28;18,29
+RULE | lever | 19,23 | fence=middle

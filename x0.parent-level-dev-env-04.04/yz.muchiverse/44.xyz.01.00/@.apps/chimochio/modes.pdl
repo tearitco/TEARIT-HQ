@@ -62,3 +62,7 @@ OPP | elo_matched_ffa | vs Human - ELO matched FFA     | elo_queue     | -
 # CPU rows write kind=ai seats into the draft SEAT row (s.6: SEAT | P<n> | NW | human|ai |
 # <name-or-ai-level>); hotseat rows write kind=human seats and the screen shows a
 # 'pass the device to P<n>' line on handover (Screen 5, key handover_label).
+# Autonomous auto-chess modes (2026-12-15): auto_ prefix seats AI (kind=ai in
+# SEAT rows) so chim_ai3_op/chim_auto_op drive every seat. TO-TEST banks.
+MODE | auto_bullet_1_0 | Auto Bullet 1+0 TO-TEST | 60 | 0 | 2 | last_seat_standing
+MODE | auto_blitz_5_3 | Auto Blitz 5+3 TO-TEST | 300 | 3 | 4 | last_seat_standing

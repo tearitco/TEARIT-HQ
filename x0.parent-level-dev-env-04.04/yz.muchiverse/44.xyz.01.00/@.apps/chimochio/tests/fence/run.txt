@@ -1,0 +1,38 @@
+=== chim-build32 fence-replay: M1-M5 (spec sec.4) ===
+mapdir=/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071
+patched=/tmp/opencode/chim-build32/chim_move_op.c unpatched=live source copy chim_move_op_unpatched.c
+rules_fence = live rules.pdl + RULE fence middle tiles=18,28;18,29 + RULE lever 19,23 fence=middle
+--- M1 fence ON (base): u2 18 28 REFUSE WALLSLOT, both binaries ---
+PASS M1-unpatched bin=chim_move_op.unpatched rules=rules_fence.pdl ledger=ledger_base.pdl call=u2 18 28
+  stdout=[REFUSE | WALLSLOT] exit=3 expected_stdout=[REFUSE | WALLSLOT] expected_exit=3
+PASS M1-patched bin=chim_move_op.patched rules=rules_fence.pdl ledger=ledger_base.pdl call=u2 18 28
+  stdout=[REFUSE | WALLSLOT] exit=3 expected_stdout=[REFUSE | WALLSLOT] expected_exit=3
+--- M2 fence ON (base): u2 19 28 REFUSE BUDGET, both binaries ---
+PASS M2-unpatched bin=chim_move_op.unpatched rules=rules_fence.pdl ledger=ledger_base.pdl call=u2 19 28
+  stdout=[REFUSE | BUDGET] exit=3 expected_stdout=[REFUSE | BUDGET] expected_exit=3
+PASS M2-patched bin=chim_move_op.patched rules=rules_fence.pdl ledger=ledger_base.pdl call=u2 19 28
+  stdout=[REFUSE | BUDGET] exit=3 expected_stdout=[REFUSE | BUDGET] expected_exit=3
+--- M3 LEVER off: u2 19 28 OK cost=2 through fence (patched only assertion) ---
+PASS M3-patched bin=chim_move_op.patched rules=rules_fence.pdl ledger=ledger_off.pdl call=u2 19 28
+  stdout=[OK | u2 | cost=2 | path=17,28;18,28;19,28] exit=0 expected_stdout=[OK | u2 | cost=2 | path=17,28;18,28;19,28] expected_exit=0
+--- M4 LEVER off: u2 18 28 OK cost=1 onto fence tile ---
+PASS M4-patched bin=chim_move_op.patched rules=rules_fence.pdl ledger=ledger_off.pdl call=u2 18 28
+  stdout=[OK | u2 | cost=1 | path=17,28;18,28] exit=0 expected_stdout=[OK | u2 | cost=1 | path=17,28;18,28] expected_exit=0
+--- M5 LEVER off then on: u2 19 28 REFUSE BUDGET again ---
+PASS M5-patched bin=chim_move_op.patched rules=rules_fence.pdl ledger=ledger_off_on.pdl call=u2 19 28
+  stdout=[REFUSE | BUDGET] exit=3 expected_stdout=[REFUSE | BUDGET] expected_exit=3
+--- X1/X2 no fence rows in rules (live rules only): patched==unpatched byte-identical stdout+exit ---
+PASS X1-unpatched bin=chim_move_op.unpatched rules=rules_orig.pdl ledger=ledger_base.pdl call=u2 18 28
+  stdout=[REFUSE | WALLSLOT] exit=3 expected_stdout=[REFUSE | WALLSLOT] expected_exit=3
+PASS X1-patched bin=chim_move_op.patched rules=rules_orig.pdl ledger=ledger_base.pdl call=u2 18 28
+  stdout=[REFUSE | WALLSLOT] exit=3 expected_stdout=[REFUSE | WALLSLOT] expected_exit=3
+PASS X2-unpatched bin=chim_move_op.unpatched rules=rules_orig.pdl ledger=ledger_base.pdl call=u2 19 28
+  stdout=[REFUSE | BUDGET] exit=3 expected_stdout=[REFUSE | BUDGET] expected_exit=3
+PASS X2-patched bin=chim_move_op.patched rules=rules_orig.pdl ledger=ledger_base.pdl call=u2 19 28
+  stdout=[REFUSE | BUDGET] exit=3 expected_stdout=[REFUSE | BUDGET] expected_exit=3
+--- X3/X4 malformed rows => exit 2, empty stdout (patched) ---
+PASS X3-badfence bin=chim_move_op.patched rules=rules_badfence.pdl ledger=ledger_base.pdl call=u2 18 28
+  stdout=[] exit=2 expected_stdout=[] expected_exit=2 stderr=[fixtures/rules_badfence.pdl:179: bad fence row]
+PASS X4-badlever bin=chim_move_op.patched rules=rules_fence.pdl ledger=ledger_badlever.pdl call=u2 18 28
+  stdout=[] exit=2 expected_stdout=[] expected_exit=2 stderr=[fixtures/ledger_badlever.pdl:10: bad LEVER row]
+SUMMARY pass=13 fail=0

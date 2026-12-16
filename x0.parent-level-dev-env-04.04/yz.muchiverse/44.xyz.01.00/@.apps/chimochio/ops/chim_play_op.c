@@ -17,13 +17,22 @@
  *       CLOCK  | <mode-id> | <bank_s> | <inc_s>
  *       SEAT   | P1 | NW | human | P1            (2-player: P1 NW, P2 SE;
  *       SEAT   | P2 | SE | human | P2             4-player adds P2 NE,
- *                                                P3 SW, P4 SE in that order)
+ *                                                P3 SW, P4 SE in that order;
+ *                                                [summon/auto patch] if mode
+ *                                                id starts "auto_" kind is "ai"
+ *                                                instead of "human"; name field
+ *                                                stays P<n>)
  *       SPAWN  | <sheet>-<n> | P<q> | <sheet> | <charIndex> | <x> | <y>
  *              one per events.txt row whose sheet has a
  *              RULE | unit_sheet | <sheet> | 1 row; n counts per sheet in
  *              file order; P<q> is the spawn quadrant's seat
  *              (NW=P1 NE=P2 SW=P3 SE=P4, split at width/2, height/2);
  *              the quadrant name itself is not stored in the row.
+ *              [summon/auto patch] events matching a RULE | summon
+ *              home=<x>,<y> + sheet=<sheet> row are parked summons and are
+ *              SKIPPED: no SPAWN until summoned via the chest verb, so
+ *              STARTED spawns= drops by the number of catalogued homes
+ *              present as unit events (alpha live rules: 76 -> 68).
  *       TURN   | 1 | P1 | <t_ms>
  *     Prints "STARTED | <mode-id> | seats=<n> | spawns=<n>", exit 0.
  *   move <unit> <tx> <ty>
@@ -41,6 +50,32 @@
  *       CAPTURE | <attacker> | takes | <target> | <tx>,<ty>
  *     (target's derived position) and prints
  *     "CAPTURED | <attacker> takes <target>". REFUSE: append nothing, exit 3.
+ *   [summon/auto patch]
+ *   skill <unit> <skill> <tx> <ty>
+ *     Runs sibling chim_skill_op.+x <rules.pdl> <ledger> <unit> <skill>
+ *     <tx> <ty>, relays stdout. On OK parses power=/mp_after=/target unit
+ *     ("OK | <unit> casts <skill> on <target> | power=.. | mp_after=.."),
+ *     looks up first-match RULE | skill row for cd=/kind= (malformed or
+ *     missing -> stderr exit 2, BEFORE appending), appends
+ *       SKILL | <unit> | <skill> | target | <tx>,<ty> | mp_after | <m> | cd_until | <turncounter+cd>
+ *       EFFECT | <target> | <kind> | <hpdelta> | 0 | - | 0
+ *     (turncounter = count of TURN rows; hpdelta=-power damage, +power
+ *     heal) and prints "SKILLED | <unit> casts <skill> on <target>".
+ *     REFUSE appends nothing, exit 3.
+ *   chest <unit> <x> <y> | summon <unit> <name> <x> <y> | lever <unit> <x> <y>
+ *     Runs sibling chim_summon_op.+x <mapdir> <rules.pdl> <ledger> <verb> ...,
+ *     relays stdout. On OK parses prize=/seat=/sheet=/fence=/state= tokens and
+ *     appends per spec 3.3:
+ *       CHEST  | <unit> | <x>,<y> | prize | <p> | seat | <P>
+ *         prints "CHESTED | <unit> <x>,<y> | prize=<p>"
+ *       SUMMON | <unit> | <name> | as | <name> | at | <x>,<y> | turn | <turncounter>
+ *       SPAWN  | <name> | <seat> | <sheet> | <char> | <x> | <y>
+ *         (char from first-match RULE | summon row; its sheet= must match
+ *          OK sheet= else stderr exit 2 BEFORE appends)
+ *         prints "SUMMONED | <name> at <x>,<y>"
+ *       LEVER  | <unit> | <x>,<y> | <state>
+ *         prints "LEVERED | <x>,<y> | fence=<id> | state=<state>"
+ *     REFUSE appends nothing, exit 3. chat_tick after appends.
  *   pass
  *     Current seat = seat of the last TURN row. Appends
  *       PASS | <seat> | t_ms | <now_ms>
@@ -59,7 +94,8 @@
  *
  * Chat (optional): when env CHIM_CHAT_TICK is set to
  * "<chatfile>|<preffile>|<audiofile>|<editorstatedir>", every verb
- * that appended rows (start/move/capture/pass) then runs the sibling
+ * that appended rows (start/move/capture/pass [summon/auto patch] +
+ * skill/chest/summon/lever) then runs the sibling
  * chim_chat_op.+x tick with rules+voices from <appdir> and relays its
  * stdout (SAID|/HELD|/DROPPED| lines). Chat is cosmetic: a missing
  * sibling or nonzero chat exit is reported on stderr and NEVER fails
@@ -422,6 +458,12 @@ typedef struct {
     char evname[256];   /* original RPG Maker event name from names.pdl ("" = none) */
 } EventRow;
 
+/* summon/auto patch: parked summon home (RULE | summon ... home= + sheet=) */
+typedef struct {
+    int x, y;
+    char sheet[NAME_CAP];
+} SummonHome;
+
 /* Slugify an event name into a ledger-safe unit id: lowercase, [a-z0-9]
  * kept, every other run becomes one '_', edge '_' trimmed. Empty -> "". */
 static void slugify(const char *in, char *out, size_t cap)
@@ -507,6 +549,9 @@ static int verb_start(const char *argv0, const char *appdir, const char *mapdir,
     join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
     UnitSheet *sheets = NULL;
     size_t nsheets = 0, sheetcap = 0;
+    /* summon/auto patch: collect summon homes in the same rules pass */
+    SummonHome *homes = NULL;
+    size_t nhomes = 0, homecap = 0;
     f = open_read(rules_path);
     lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -516,6 +561,25 @@ static int verb_start(const char *argv0, const char *appdir, const char *mapdir,
             continue;
         char *fields[MAX_FIELDS];
         int nf = split_fields(t, fields, MAX_FIELDS);
+        /* summon/auto patch: RULE | summon | <name> | sheet=<s> | char=<n> |
+         * kind=<k> | home=<x>,<y> (fields 3 and 6); unusable rows ignored. */
+        if (nf >= 7 && strcmp(fields[0], "RULE") == 0 &&
+            strcmp(fields[1], "summon") == 0 &&
+            strncmp(fields[3], "sheet=", 6) == 0 &&
+            strncmp(fields[6], "home=", 5) == 0) {
+            int hx, hy;
+            if (parse_pair(fields[6] + 5, &hx, &hy) && fields[3][6]) {
+                if (nhomes == homecap) {
+                    homecap = homecap ? homecap * 2 : 16;
+                    homes = xrealloc(homes, homecap * sizeof *homes, rules_path);
+                }
+                homes[nhomes].x = hx; homes[nhomes].y = hy;
+                snprintf(homes[nhomes].sheet, sizeof homes[nhomes].sheet,
+                         "%s", fields[3] + 6);
+                nhomes++;
+            }
+            continue;
+        }
         if (nf < 4 || strcmp(fields[0], "RULE") != 0 ||
             strcmp(fields[1], "unit_sheet") != 0)
             continue;
@@ -595,6 +659,16 @@ static int verb_start(const char *argv0, const char *appdir, const char *mapdir,
             }
         if (!is_unit)
             continue;
+        /* summon/auto patch: parked summon home -> no SPAWN at start
+         * (spawns= drops by the catalogued count; see header). */
+        {
+            int parked = 0;
+            for (size_t hi = 0; hi < nhomes; hi++)
+                if (homes[hi].x == x && homes[hi].y == y &&
+                    strcmp(homes[hi].sheet, sheet) == 0) { parked = 1; break; }
+            if (parked)
+                continue;
+        }
         if (nevents == eventcap) {
             eventcap = eventcap ? eventcap * 2 : 64;
             events = xrealloc(events, eventcap * sizeof *events, events_path);
@@ -650,15 +724,19 @@ static int verb_start(const char *argv0, const char *appdir, const char *mapdir,
     append_line(ledger_path, row);
 
     static const char *const quad4[4] = {"NW", "NE", "SW", "SE"};
+    /* summon/auto patch: auto_* modes seat AI opponents */
+    const char *seat_kind = strncmp(mode_id, "auto_", 5) == 0 ? "ai" : "human";
     int nseats;
     if (mode.players == 2) {
-        append_line(ledger_path, "SEAT | P1 | NW | human | P1\n");
-        append_line(ledger_path, "SEAT | P2 | SE | human | P2\n");
+        snprintf(row, sizeof row, "SEAT | P1 | NW | %s | P1\n", seat_kind);
+        append_line(ledger_path, row);
+        snprintf(row, sizeof row, "SEAT | P2 | SE | %s | P2\n", seat_kind);
+        append_line(ledger_path, row);
         nseats = 2;
     } else {
         for (int i = 0; i < 4; i++) {
-            snprintf(row, sizeof row, "SEAT | P%d | %s | human | P%d\n",
-                     i + 1, quad4[i], i + 1);
+            snprintf(row, sizeof row, "SEAT | P%d | %s | %s | P%d\n",
+                     i + 1, quad4[i], seat_kind, i + 1);
             append_line(ledger_path, row);
         }
         nseats = 4;
@@ -713,6 +791,7 @@ static int verb_start(const char *argv0, const char *appdir, const char *mapdir,
     chat_tick(argv0, appdir, ledger_path);
     free(events);
     free(sheets);
+    free(homes); /* summon/auto patch */
     return 0;
 }
 
@@ -839,6 +918,290 @@ static int verb_capture(const char *argv0, const char *appdir,
     return 0;
 }
 
+/* ---------------- summon/auto patch: skill / chest / summon / lever ---------------- */
+
+/* Current turncounter = count of TURN rows (replay). Caller handles open. */
+static long long count_turns(const char *ledger_path)
+{
+    char line[LINE_CAP];
+    long long n = 0;
+    FILE *f = open_read(ledger_path);
+    while (fgets(line, sizeof line, f)) {
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf >= 1 && strcmp(fields[0], "TURN") == 0)
+            n++;
+    }
+    fclose(f);
+    return n;
+}
+
+/* summon/auto patch: copy "<key>=<tok>" value (to space/|/EOL) from sibling
+ * OK line into buf. Returns 1 found and non-empty, 0 otherwise. */
+static int extract_token(const char *out, const char *key, char *buf, size_t cap)
+{
+    const char *p = strstr(out, key);
+    if (!p)
+        return 0;
+    p += strlen(key);
+    const char *e = p;
+    while (*e && *e != ' ' && *e != '\t' && *e != '|' && *e != '\n' && *e != '\r')
+        e++;
+    while (e > p && isspace((unsigned char)e[-1]))
+        e--;
+    size_t len = (size_t)(e - p);
+    if (len == 0 || len >= cap)
+        return 0;
+    memcpy(buf, p, len);
+    buf[len] = '\0';
+    return 1;
+}
+
+/* summon/auto patch: first-match RULE | skill row lookup for cd=/kind=.
+ * Field order cost_mp/cd/range/power/kind (fields 3..7). Returns 1 ok,
+ * 0 missing/malformed (kind must be damage|heal, cd an integer >= 0). */
+static int lookup_skill_rule(const char *rules_path, const char *skill,
+                             long long *cd_out, char *kind_buf, size_t kindcap)
+{
+    char line[LINE_CAP];
+    FILE *f = open_read(rules_path);
+    int found = 0;
+    while (fgets(line, sizeof line, f)) {
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 3 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "skill") != 0 ||
+            strcmp(fields[2], skill) != 0)
+            continue;
+        found = 1; /* first match decides, even if malformed */
+        if (nf >= 8 && strncmp(fields[4], "cd=", 3) == 0 &&
+            strncmp(fields[7], "kind=", 5) == 0 && fields[7][5]) {
+            long long cd;
+            if (parse_ll(fields[4] + 3, &cd) && cd >= 0 &&
+                (strcmp(fields[7] + 5, "damage") == 0 ||
+                 strcmp(fields[7] + 5, "heal") == 0) &&
+                strlen(fields[7] + 5) < kindcap) {
+                *cd_out = cd;
+                snprintf(kind_buf, kindcap, "%s", fields[7] + 5);
+                fclose(f);
+                return 1;
+            }
+        }
+        break;
+    }
+    fclose(f);
+    (void)found;
+    return 0;
+}
+
+/* summon/auto patch: first-match RULE | summon row lookup for sheet=/char=.
+ * Returns 1 ok, 0 missing/malformed (char must be an integer). */
+static int lookup_summon_rule(const char *rules_path, const char *name,
+                              char *sheet_buf, size_t sheetcap,
+                              char *char_buf, size_t charcap)
+{
+    char line[LINE_CAP];
+    FILE *f = open_read(rules_path);
+    while (fgets(line, sizeof line, f)) {
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 3 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "summon") != 0 ||
+            strcmp(fields[2], name) != 0)
+            continue;
+        if (nf >= 5 && strncmp(fields[3], "sheet=", 6) == 0 && fields[3][6] &&
+            strncmp(fields[4], "char=", 5) == 0 && fields[4][5] &&
+            strlen(fields[3] + 6) < sheetcap && strlen(fields[4] + 5) < charcap) {
+            int ci;
+            if (parse_int_strict(fields[4] + 5, &ci)) {
+                snprintf(sheet_buf, sheetcap, "%s", fields[3] + 6);
+                snprintf(char_buf, charcap, "%s", fields[4] + 5);
+                fclose(f);
+                return 1;
+            }
+        }
+        break; /* first match decides, even if malformed */
+    }
+    fclose(f);
+    return 0;
+}
+
+static int verb_skill(const char *argv0, const char *appdir,
+                      const char *ledger_path, const char *unit,
+                      const char *skill, const char *tx_s, const char *ty_s)
+{
+    int tx, ty;
+    if (!parse_int_strict(tx_s, &tx) || !parse_int_strict(ty_s, &ty)) {
+        fprintf(stderr, "chim_play_op: skill target must be integers, got '%s' '%s'\n",
+                tx_s, ty_s);
+        return 2;
+    }
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_skill_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path, (char *)unit,
+                          (char *)skill, (char *)tx_s, (char *)ty_s, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    /* Parse "OK | <unit> casts <skill> on <target> | power=<n> | mp_after=<n>" */
+    char power_s[64], mp_s[64], target[NAME_CAP];
+    const char *on = strstr(out, " on ");
+    const char *bar = on ? strstr(on + 4, " |") : NULL;
+    if (strncmp(out, "OK", 2) != 0 || !on || !bar ||
+        !extract_token(out, "power=", power_s, sizeof power_s) ||
+        !extract_token(out, "mp_after=", mp_s, sizeof mp_s)) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_skill_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    {
+        size_t len = (size_t)(bar - (on + 4));
+        while (len > 0 && isspace((unsigned char)on[4 + len - 1]))
+            len--;
+        if (len == 0 || len >= sizeof target) {
+            fprintf(stderr, "chim_play_op: bad target in chim_skill_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        memcpy(target, on + 4, len);
+        target[len] = '\0';
+    }
+    long long power, mp_after;
+    if (!parse_ll(power_s, &power) || !parse_ll(mp_s, &mp_after)) {
+        fprintf(stderr, "chim_play_op: bad power/mp_after in chim_skill_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    free(out);
+    char kind[32];
+    long long cd;
+    if (!lookup_skill_rule(rules_path, skill, &cd, kind, sizeof kind)) {
+        fprintf(stderr, "chim_play_op: missing/malformed RULE | skill | %s row in %s\n",
+                skill, rules_path);
+        return 2;
+    }
+    long long cd_until = count_turns(ledger_path) + cd;
+    long long hpdelta = strcmp(kind, "heal") == 0 ? power : -power;
+    char row[LINE_CAP];
+    snprintf(row, sizeof row,
+             "SKILL | %s | %s | target | %d,%d | mp_after | %lld | cd_until | %lld\n",
+             unit, skill, tx, ty, mp_after, cd_until);
+    append_line(ledger_path, row);
+    snprintf(row, sizeof row, "EFFECT | %s | %s | %lld | 0 | - | 0\n",
+             target, kind, hpdelta);
+    append_line(ledger_path, row);
+    printf("SKILLED | %s casts %s on %s\n", unit, skill, target);
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+
+/* summon/auto patch: one family verb (chest/summon/lever via chim_summon_op).
+ * name is non-NULL only for summon. */
+static int verb_summon_family(const char *argv0, const char *appdir,
+                              const char *mapdir, const char *ledger_path,
+                              const char *verbword, const char *unit,
+                              const char *name, const char *x_s, const char *y_s)
+{
+    int x, y;
+    if (!parse_int_strict(x_s, &x) || !parse_int_strict(y_s, &y)) {
+        fprintf(stderr, "chim_play_op: %s target must be integers, got '%s' '%s'\n",
+                verbword, x_s, y_s);
+        return 2;
+    }
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_summon_op.+x");
+    char *const args[] = {sib, (char *)mapdir, rules_path, (char *)ledger_path,
+                          (char *)verbword, (char *)unit,
+                          (char *)name, (char *)x_s, (char *)y_s, NULL};
+    /* chest/lever have no name token: build a shifted argv for them */
+    char *const args_noname[] = {sib, (char *)mapdir, rules_path,
+                                 (char *)ledger_path, (char *)verbword,
+                                 (char *)unit, (char *)x_s, (char *)y_s, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, name ? args : args_noname, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    if (strncmp(out, "OK", 2) != 0) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_summon_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    char row[LINE_CAP];
+    if (strcmp(verbword, "chest") == 0) {
+        char prize[NAME_CAP], seat[NAME_CAP];
+        if (!extract_token(out, "prize=", prize, sizeof prize) ||
+            !extract_token(out, "seat=", seat, sizeof seat)) {
+            fprintf(stderr, "chim_play_op: bad prize/seat in chim_summon_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        free(out);
+        snprintf(row, sizeof row, "CHEST | %s | %d,%d | prize | %s | seat | %s\n",
+                 unit, x, y, prize, seat);
+        append_line(ledger_path, row);
+        printf("CHESTED | %s %d,%d | prize=%s\n", unit, x, y, prize);
+    } else if (strcmp(verbword, "summon") == 0) {
+        char sheet[NAME_CAP], seat[NAME_CAP];
+        if (!extract_token(out, "sheet=", sheet, sizeof sheet) ||
+            !extract_token(out, "seat=", seat, sizeof seat)) {
+            fprintf(stderr, "chim_play_op: bad sheet/seat in chim_summon_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        free(out);
+        char rule_sheet[NAME_CAP], char_buf[32];
+        if (!lookup_summon_rule(rules_path, name, rule_sheet, sizeof rule_sheet,
+                                char_buf, sizeof char_buf) ||
+            strcmp(rule_sheet, sheet) != 0) {
+            fprintf(stderr, "chim_play_op: missing/malformed RULE | summon | %s row "
+                            "(sheet mismatch) in %s\n", name, rules_path);
+            return 2;
+        }
+        snprintf(row, sizeof row,
+                 "SUMMON | %s | %s | as | %s | at | %d,%d | turn | %lld\n",
+                 unit, name, name, x, y, count_turns(ledger_path));
+        append_line(ledger_path, row);
+        snprintf(row, sizeof row, "SPAWN | %s | %s | %s | %s | %d | %d\n",
+                 name, seat, sheet, char_buf, x, y);
+        append_line(ledger_path, row);
+        printf("SUMMONED | %s at %d,%d\n", name, x, y);
+    } else { /* lever */
+        char fence[NAME_CAP], state[32];
+        if (!extract_token(out, "fence=", fence, sizeof fence) ||
+            !extract_token(out, "state=", state, sizeof state)) {
+            fprintf(stderr, "chim_play_op: bad fence/state in chim_summon_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        free(out);
+        snprintf(row, sizeof row, "LEVER | %s | %d,%d | %s\n", unit, x, y, state);
+        append_line(ledger_path, row);
+        printf("LEVERED | %d,%d | fence=%s | state=%s\n", x, y, fence, state);
+    }
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+
 /* ---------------- pass / resign ---------------- */
 
 static int verb_pass(const char *argv0, const char *appdir,
@@ -953,7 +1316,11 @@ static void usage(void)
             "usage: chim_play_op <appdir> <mapdir> <ledger.pdl> <verb> [args]\n"
             "  verbs: start <mode-id> | move <unit> <tx> <ty> |\n"
             "         capture <attacker> <target> | pass | resign <seat> |\n"
-            "         clock | win\n");
+            "         clock | win |\n"
+            /* summon/auto patch */
+            "         skill <unit> <skill> <tx> <ty> |\n"
+            "         chest <unit> <x> <y> | summon <unit> <name> <x> <y> |\n"
+            "         lever <unit> <x> <y>\n");
 }
 
 int main(int argc, char **argv)
@@ -979,6 +1346,27 @@ int main(int argc, char **argv)
     if (strcmp(verb, "capture") == 0) {
         if (argc != 7) { usage(); return 2; }
         return verb_capture(argv[0], appdir, ledger_path, argv[5], argv[6]);
+    }
+    /* summon/auto patch */
+    if (strcmp(verb, "skill") == 0) {
+        if (argc != 9) { usage(); return 2; }
+        return verb_skill(argv[0], appdir, ledger_path,
+                          argv[5], argv[6], argv[7], argv[8]);
+    }
+    if (strcmp(verb, "chest") == 0) {
+        if (argc != 8) { usage(); return 2; }
+        return verb_summon_family(argv[0], appdir, mapdir, ledger_path,
+                                  verb, argv[5], NULL, argv[6], argv[7]);
+    }
+    if (strcmp(verb, "summon") == 0) {
+        if (argc != 9) { usage(); return 2; }
+        return verb_summon_family(argv[0], appdir, mapdir, ledger_path,
+                                  verb, argv[5], argv[6], argv[7], argv[8]);
+    }
+    if (strcmp(verb, "lever") == 0) {
+        if (argc != 8) { usage(); return 2; }
+        return verb_summon_family(argv[0], appdir, mapdir, ledger_path,
+                                  verb, argv[5], NULL, argv[6], argv[7]);
     }
     if (strcmp(verb, "pass") == 0) {
         if (argc != 5) { usage(); return 2; }

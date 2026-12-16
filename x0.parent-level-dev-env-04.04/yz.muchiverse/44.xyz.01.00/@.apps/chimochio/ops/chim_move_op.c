@@ -16,6 +16,7 @@
  *   SPAWN | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
  *   TURN  | <n> | P<n>
  *   MOVE  | <unit> | <x0>,<y0> | <x1>,<y1> | cost | <n> | path | <x>,<y>;...
+ *   LEVER | <unit> | <x>,<y> | on|off  (fence replay; see fence block below)
  *   PASS  | P<n>
  *
  * Derived position of a unit = target of its last MOVE row, else its SPAWN.
@@ -73,6 +74,11 @@ typedef struct {
     char unit[NAME_CAP];
     int range_lim;
 } UnitLim;
+
+/* fence/lever replay (spec 3.5): fence tiles + on/off state (default on);
+ * lever tile -> fence id binding. One RULE row per fence id in practice. */
+typedef struct { char id[NAME_CAP]; int on; int *xy; size_t n, cap; } Fence;
+typedef struct { int x, y; char fence[NAME_CAP]; } LeverBind;
 
 static void die2(const char *path, const char *msg)
 {
@@ -243,6 +249,7 @@ int main(int argc, char **argv)
      * legality needs floor existence, not just the W walls of map.txt. */
     unsigned char *exists = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* 1 = enterable floor (floor>0 && wall==0) */
     unsigned char *wallslot = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* 1 = wall slot > 0 */
+    unsigned char *floorv = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* raw floor>0, for fence-off replay */
     {
         long crow = 0; int in_cells = 0;
         FILE *cf = open_in(mapdir, "cells.txt", path, sizeof path);
@@ -259,6 +266,7 @@ int main(int argc, char **argv)
                 long wl = strtol(e + 1, &e, 10);
                 exists[(size_t)crow * (size_t)w + (size_t)cx2] = (fl != 0 && wl == 0);
                 wallslot[(size_t)crow * (size_t)w + (size_t)cx2] = (wl != 0);
+                floorv[(size_t)crow * (size_t)w + (size_t)cx2] = (fl != 0);
                 while (*e && *e != ' ' && *e != '\t' && *e != '\n' && *e != '\r') e++;
                 q = e;
             }
@@ -300,6 +308,8 @@ int main(int argc, char **argv)
     size_t nrules = 0, rulecap = 0;
     UnitLim *lims = NULL;
     size_t nlim = 0, limcap = 0;
+    Fence *fences = NULL; size_t nfences = 0, fencecap = 0;
+    LeverBind *levers = NULL; size_t nlevers = 0, levercap = 0;
     f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -340,6 +350,68 @@ int main(int argc, char **argv)
                      "%s", fields[2]);
             rules[nrules].move_points = pts;
             nrules++;
+        } else if (nf >= 2 && (strcmp(fields[1], "fence") == 0 ||
+                   strcmp(fields[1], "lever") == 0)) {
+            /* RULE | fence | <id> | tiles=<x>,<y>;...  /
+             * RULE | lever | <x>,<y> | fence=<id>. Malformed = exit 2
+             * (same as bad move_points); other RULE kinds ignored. */
+            int lx, ly, ok;
+            ok = nf == 4 && ((strcmp(fields[1], "fence") == 0 && fields[2][0] &&
+                    strncmp(fields[3], "tiles=", 6) == 0) ||
+                   (strcmp(fields[1], "lever") == 0 &&
+                    parse_pair(fields[2], &lx, &ly) &&
+                    lx >= 0 && lx < w && ly >= 0 && ly < h &&
+                    strncmp(fields[3], "fence=", 6) == 0 && fields[3][6]));
+            if (!ok) {
+                fprintf(stderr, "%s:%ld: bad %s row\n",
+                        rules_path, lineno, fields[1]);
+                return 2;
+            }
+            if (strcmp(fields[1], "lever") == 0) {
+                if (nlevers == levercap) {
+                    levercap = levercap ? levercap * 2 : 8;
+                    levers = xrealloc(levers, levercap * sizeof *levers, rules_path);
+                }
+                levers[nlevers].x = lx; levers[nlevers].y = ly;
+                snprintf(levers[nlevers].fence, sizeof levers[nlevers].fence,
+                         "%s", fields[3] + 6);
+                nlevers++;
+            } else {
+                if (nfences == fencecap) {
+                    fencecap = fencecap ? fencecap * 2 : 8;
+                    fences = xrealloc(fences, fencecap * sizeof *fences, rules_path);
+                }
+                Fence *fe = &fences[nfences];
+                memset(fe, 0, sizeof *fe); fe->on = 1;
+                snprintf(fe->id, sizeof fe->id, "%s", fields[2]);
+                nfences++;
+                for (char *p = fields[3] + 6; *p; ) {
+                    char *semi = strchr(p, ';');
+                    if (semi) *semi = '\0';
+                    int fx, fy;
+                    if (!parse_pair(p, &fx, &fy) ||
+                        fx < 0 || fx >= w || fy < 0 || fy >= h) {
+                        fprintf(stderr, "%s:%ld: bad fence row\n",
+                                rules_path, lineno);
+                        return 2;
+                    }
+                    if (fe->n == fe->cap) {
+                        fe->cap = fe->cap ? fe->cap * 2 : 8;
+                        fe->xy = xrealloc(fe->xy,
+                            fe->cap * 2 * sizeof *fe->xy, rules_path);
+                    }
+                    fe->xy[2 * fe->n] = fx; fe->xy[2 * fe->n + 1] = fy;
+                    fe->n++;
+                    if (!semi) break;
+                    p = semi + 1;
+                    if (!*p) { fprintf(stderr, "%s:%ld: bad fence row\n", rules_path, lineno); return 2; }
+                }
+                if (fe->n == 0) {
+                    fprintf(stderr, "%s:%ld: bad fence row\n",
+                            rules_path, lineno);
+                    return 2;
+                }
+            }
         }
     }
     fclose(f);
@@ -394,10 +466,37 @@ int main(int argc, char **argv)
             }
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
             have_turn = 1;
+        } else if (strcmp(fields[0], "LEVER") == 0) {
+            /* LEVER | <unit> | <x>,<y> | on|off; malformed = exit 2.
+             * Last row per fence wins; well-formed LEVER at an unbound
+             * tile (no RULE | lever row) is ignored by design. */
+            int lx, ly;
+            if (nf != 4 || !parse_pair(fields[2], &lx, &ly) ||
+                (strcmp(fields[3], "on") != 0 && strcmp(fields[3], "off") != 0)) {
+                fprintf(stderr, "%s:%ld: bad LEVER row\n", ledger_path, lineno);
+                return 2;
+            }
+            for (size_t i = 0; i < nlevers; i++)
+                if (levers[i].x == lx && levers[i].y == ly)
+                    for (size_t j = 0; j < nfences; j++)
+                        if (strcmp(fences[j].id, levers[i].fence) == 0)
+                            fences[j].on = (strcmp(fields[3], "on") == 0);
         }
         /* SEAT and PASS rows carry no position/turn state needed here. */
     }
     fclose(f);
+
+    /* Fence replay apply (spec 3.5c): tiles of fences replayed off become
+     * ordinary floor. No fence rows / all on = untouched, byte-identical. */
+    for (size_t i = 0; i < nfences; i++)
+        if (!fences[i].on)
+            for (size_t t = 0; t < fences[i].n; t++) {
+                size_t idx = (size_t)fences[i].xy[2 * t + 1] * (size_t)w +
+                             (size_t)fences[i].xy[2 * t];
+                wallslot[idx] = 0;
+                exists[idx] = floorv[idx];
+                if (grid[idx] == 'W') grid[idx] = '.';
+            }
 
     /* --- checks, in the specified order; first failure wins --- */
     int mi = unit_find(units, nunits, unit_name);
@@ -519,5 +618,9 @@ int main(int argc, char **argv)
     free(grid);
     free(exists);
     free(wallslot);
+    free(floorv);
+    for (size_t i = 0; i < nfences; i++) free(fences[i].xy);
+    free(fences);
+    free(levers);
     return 0;
 }

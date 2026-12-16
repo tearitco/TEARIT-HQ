@@ -1,0 +1,10 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SEAT | P3 | SW | human | Carol
+SEAT | P4 | SE | human | Dave
+SPAWN | u1 | P1 | People1 | 0 | 18 | 22
+SPAWN | u2 | P1 | People1 | 1 | 17 | 28
+SPAWN | u3 | P2 | People2 | 0 | 19 | 23
+SPAWN | u4 | P2 | Vehicle | 3 | 29 | 21
+TURN | 1 | P1 | 0
+CHEST | u1 | 18,23 | prize | summon | seat | P1
