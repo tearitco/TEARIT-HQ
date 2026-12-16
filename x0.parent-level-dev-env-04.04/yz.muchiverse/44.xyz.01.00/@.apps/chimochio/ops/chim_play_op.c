@@ -65,6 +65,21 @@
  *     (turncounter = count of TURN rows; hpdelta=-power damage, +power
  *     heal) and prints "SKILLED | <unit> casts <skill> on <target>".
  *     REFUSE appends nothing, exit 3.
+ *   [act patch] defend <unit> | diplo <unit> <tx> <ty> <enemy|friend>
+ *     Runs sibling chim_act_op.+x <rules.pdl> <ledger> defend|diplo ...,
+ *     relays stdout. On OK appends
+ *       DEFEND | <unit>
+ *         prints "DEFENDED | <unit> defends"
+ *       SKILL | <unit> | diplo | target | <tx>,<ty> | mp_after | <m> | cd_until | <turncounter+cd>
+ *       EFFECT | <target> | loyalty | 0 | <delta> | none | 0
+ *         prints "DIPLOED | <unit> diplomacy on <target>"
+ *         (cd from first-match RULE | diplo row; missing/malformed ->
+ *          stderr exit 2 BEFORE appending; turncounter = count of
+ *          TURN rows, as in the skill verb -- chim_act_op compares
+ *          cd_until against the last TURN n field, identical for
+ *          sequential TURNs). REFUSE appends nothing, exit 3.
+ *         xp_award "skill" for diplo only (defend: no XP).
+ *         chat_tick after appends, both verbs. [act patch end]
  *   chest <unit> <x> <y> | summon <unit> <name> <x> <y> | lever <unit> <x> <y>
  *     Runs sibling chim_summon_op.+x <mapdir> <rules.pdl> <ledger> <verb> ...,
  *     relays stdout. On OK parses prize=/seat=/sheet=/fence=/state= tokens and
@@ -1247,6 +1262,149 @@ static int verb_skill(const char *argv0, const char *appdir,
     return 0;
 }
 
+/* act patch start: first-match RULE | diplo row lookup for cd=.
+ * Field order cost_mp/cd/range/enemy_delta/friend_delta (fields 2..6).
+ * Returns 1 ok, 0 missing/malformed (cd an integer >= 0). */
+static int lookup_diplo_rule(const char *rules_path, long long *cd_out)
+{
+    char line[LINE_CAP];
+    FILE *f = open_read(rules_path);
+    while (fgets(line, sizeof line, f)) {
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 3 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "diplo") != 0)
+            continue;
+        /* first match decides, even if malformed */
+        if (nf == 7 && strncmp(fields[2], "cost_mp=", 8) == 0 &&
+            strncmp(fields[3], "cd=", 3) == 0 &&
+            strncmp(fields[4], "range=", 6) == 0 &&
+            strncmp(fields[5], "enemy_delta=", 12) == 0 &&
+            strncmp(fields[6], "friend_delta=", 13) == 0) {
+            long long cd;
+            if (parse_ll(fields[3] + 3, &cd) && cd >= 0) {
+                *cd_out = cd;
+                fclose(f);
+                return 1;
+            }
+        }
+        break;
+    }
+    fclose(f);
+    return 0;
+}
+
+/* act patch: defend <unit> via sibling chim_act_op. */
+static int verb_defend(const char *argv0, const char *appdir,
+                       const char *ledger_path, const char *unit)
+{
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_act_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path,
+                          (char *)"defend", (char *)unit, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    if (strncmp(out, "OK", 2) != 0) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_act_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    free(out);
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "DEFEND | %s\n", unit);
+    append_line(ledger_path, row);
+    printf("DEFENDED | %s defends\n", unit);
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+
+/* act patch: diplo <unit> <tx> <ty> <enemy|friend> via chim_act_op. */
+static int verb_diplo(const char *argv0, const char *appdir,
+                      const char *ledger_path, const char *unit,
+                      const char *tx_s, const char *ty_s, const char *mode)
+{
+    int tx, ty;
+    if (!parse_int_strict(tx_s, &tx) || !parse_int_strict(ty_s, &ty)) {
+        fprintf(stderr, "chim_play_op: diplo target must be integers, got '%s' '%s'\n",
+                tx_s, ty_s);
+        return 2;
+    }
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_act_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path,
+                          (char *)"diplo", (char *)unit,
+                          (char *)tx_s, (char *)ty_s, (char *)mode, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    /* Parse "OK | <unit> diplomacy on <target> | loyalty_delta=.. | mp_after=.." */
+    char delta_s[64], mp_s[64], target[NAME_CAP];
+    const char *on = strstr(out, " on ");
+    const char *bar = on ? strstr(on + 4, " |") : NULL;
+    if (strncmp(out, "OK", 2) != 0 || !on || !bar ||
+        !extract_token(out, "loyalty_delta=", delta_s, sizeof delta_s) ||
+        !extract_token(out, "mp_after=", mp_s, sizeof mp_s)) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_act_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    {
+        size_t len = (size_t)(bar - (on + 4));
+        while (len > 0 && isspace((unsigned char)on[4 + len - 1]))
+            len--;
+        if (len == 0 || len >= sizeof target) {
+            fprintf(stderr, "chim_play_op: bad target in chim_act_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        memcpy(target, on + 4, len);
+        target[len] = '\0';
+    }
+    long long delta, mp_after;
+    if (!parse_ll(delta_s, &delta) || !parse_ll(mp_s, &mp_after)) {
+        fprintf(stderr, "chim_play_op: bad loyalty_delta/mp_after in chim_act_op output: %s", out);
+        free(out);
+        return 2;
+    }
+    free(out);
+    long long cd;
+    if (!lookup_diplo_rule(rules_path, &cd)) {
+        fprintf(stderr, "chim_play_op: missing/malformed RULE | diplo row in %s\n",
+                rules_path);
+        return 2;
+    }
+    long long cd_until = count_turns(ledger_path) + cd;
+    char row[LINE_CAP];
+    snprintf(row, sizeof row,
+             "SKILL | %s | diplo | target | %d,%d | mp_after | %lld | cd_until | %lld\n",
+             unit, tx, ty, mp_after, cd_until);
+    append_line(ledger_path, row);
+    snprintf(row, sizeof row, "EFFECT | %s | loyalty | 0 | %lld | none | 0\n",
+             target, delta);
+    append_line(ledger_path, row);
+    printf("DIPLOED | %s diplomacy on %s\n", unit, target);
+    xp_award(argv0, appdir, ledger_path, unit, "skill");
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+/* act patch end */
+
 /* summon/auto patch: one family verb (chest/summon/lever via chim_summon_op).
  * name is non-NULL only for summon. */
 static int verb_summon_family(const char *argv0, const char *appdir,
@@ -1459,7 +1617,10 @@ static void usage(void)
             /* summon/auto patch */
             "         skill <unit> <skill> <tx> <ty> |\n"
             "         chest <unit> <x> <y> | summon <unit> <name> <x> <y> |\n"
-            "         lever <unit> <x> <y>\n");
+            "         lever <unit> <x> <y> |\n"
+            /* act patch */
+            "         defend <unit> | diplo <unit> <tx> <ty> <enemy|friend>\n"
+            /* act patch end */);
 }
 
 int main(int argc, char **argv)
@@ -1492,6 +1653,17 @@ int main(int argc, char **argv)
         return verb_skill(argv[0], appdir, ledger_path,
                           argv[5], argv[6], argv[7], argv[8]);
     }
+    /* act patch start */
+    if (strcmp(verb, "defend") == 0) {
+        if (argc != 6) { usage(); return 2; }
+        return verb_defend(argv[0], appdir, ledger_path, argv[5]);
+    }
+    if (strcmp(verb, "diplo") == 0) {
+        if (argc != 9) { usage(); return 2; }
+        return verb_diplo(argv[0], appdir, ledger_path,
+                          argv[5], argv[6], argv[7], argv[8]);
+    }
+    /* act patch end */
     if (strcmp(verb, "chest") == 0) {
         if (argc != 8) { usage(); return 2; }
         return verb_summon_family(argv[0], appdir, mapdir, ledger_path,

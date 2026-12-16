@@ -217,3 +217,5 @@ RULE | merchant_token | merchant
 RULE | loan_max | 5000
 RULE | interest_pct | 2
 RULE | invest_pct | 2
+# Diplomacy (2026-12-15, SECRETS EV58: -3 enemy / +2 friendly loyalty; TO-TEST).
+RULE | diplo | cost_mp=2 | cd=2 | range=3 | enemy_delta=-3 | friend_delta=2

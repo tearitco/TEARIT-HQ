@@ -1,0 +1,193 @@
+=== build ===
++ gcc -Wall -Wextra -O2 -o chim_act_op.+x chim_act_op.c
+exit=0
++ gcc -Wall -Wextra -O2 -o chim_play_op.+x chim_play_op.c
+chim_play_op.c: In function ‘verb_start’:
+chim_play_op.c:789:65: warning: ‘snprintf’ output may be truncated before the last format character [-Wformat-truncation=]
+  789 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                                                                 ^
+chim_play_op.c:789:25: note: ‘snprintf’ output 2 or more bytes (assuming 129) into a destination of size 128
+  789 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+chim_play_op.c:799:68: warning: ‘%d’ directive output may be truncated writing between 1 and 10 bytes into a region of size between 0 and 127 [-Wformat-truncation=]
+  799 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                    ^~
+chim_play_op.c:799:64: note: directive argument in the range [2, 2147483647]
+  799 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                ^~~~~~~
+chim_play_op.c:799:30: note: ‘snprintf’ output between 3 and 139 bytes into a destination of size 128
+  799 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+exit=0 (2 format-truncation warnings in verb_start are pre-existing live code, none in act patch)
++ gcc -Wall -Wextra -O2 -o chim_capture2_op.+x chim_capture2_op.c
+exit=0
++ gcc -Wall -Wextra -O2 -o chim_xp_op.+x chim_xp_op.c -lm
+exit=0
+  713 chim_act_op.c
+ 1701 chim_play_op.c
+ 2414 total
+=== A: defend OK -> DEFENDED -> clears at own next TURN ===
++ ./chim_act_op.+x fixtures/rules.pdl led_def.pdl defend u1
+OK | u1 defends | until_turn=1
+exit=0
+PASS | defend OK until_turn=1
+PASS | validator wrote nothing (defend OK) sha256 unchanged c001360ae59d261dfa9e4fbca643a3c93edd775914e41f5911c0d064e66f9ceb
++ ./chim_act_op.+x fixtures/rules.pdl led_def.pdl defend u1
+REFUSE | DEFENDED
+exit=3
+PASS | second defend DEFENDED refusal
+PASS |   exit3
++ ./chim_act_op.+x fixtures/rules.pdl led_def.pdl defend ghost
+REFUSE | NOUNIT
+exit=3
+PASS | defend NOUNIT
++ ./chim_act_op.+x fixtures/rules.pdl led_def.pdl defend foe
+REFUSE | NOTURN
+exit=3
+PASS | defend NOTURN (foe, P1 turn)
++ ./chim_act_op.+x fixtures/rules.pdl led_def.pdl defend u1
+OK | u1 defends | until_turn=3
+exit=0
+PASS | defend OK again after own TURN (until_turn=3)
++ ./chim_act_op.+x fixtures/rules.pdl led_def.pdl defend u1
+REFUSE | DEFENDED
+exit=3
+PASS | re-defended DEFENDED
+=== B: diplo enemy -3, capture2 loyalty becomes legal, COOLDOWN, friend +2 ===
+# arithmetic: foe loyalty_start=4 (scratch rules), capture max=1; u1 mp_start=5 cost=2
++ ./chim_capture2_op.+x fixtures/rules.pdl led_diplo.pdl u1 foe loyalty
+REFUSE | LOYALTY
+exit=3
+PASS | capture2 before diplo REFUSE LOYALTY (4>1)
+PASS | capture2 validator wrote nothing sha256 unchanged c001360ae59d261dfa9e4fbca643a3c93edd775914e41f5911c0d064e66f9ceb
++ ./chim_act_op.+x fixtures/rules.pdl led_diplo.pdl diplo u1 2 1 enemy
+OK | u1 diplomacy on foe | loyalty_delta=-3 | mp_after=3
+exit=0
+PASS | diplo enemy OK delta=-3 mp_after=3 (5-2)
+PASS | act validator wrote nothing (diplo OK) sha256 unchanged c001360ae59d261dfa9e4fbca643a3c93edd775914e41f5911c0d064e66f9ceb
++ ./chim_capture2_op.+x fixtures/rules.pdl led_diplo.pdl u1 foe loyalty
+OK | u1 captures foe | loyalty=1 | max=1
+exit=0
+PASS | capture2 after diplo OK captures loyalty=1 max=1
++ ./chim_act_op.+x fixtures/rules.pdl led_diplo.pdl diplo u1 2 2 friend
+REFUSE | COOLDOWN
+exit=3
+PASS | immediate friend diplo COOLDOWN (turn1<cd_until3, mp3>=2)
+# u1 mp by now: 5 -2 (SKILL deduct) +1 regen at TURN3 second own opening = 4
++ ./chim_act_op.+x fixtures/rules.pdl led_diplo.pdl diplo u1 2 2 friend
+OK | u1 diplomacy on ally | loyalty_delta=+2 | mp_after=2
+exit=0
+PASS | friend diplo OK delta=+2 mp_after=2 (4-2), cooldown expired at 3
+=== C: isolated refusals + malformed ===
++ ./chim_act_op.+x fixtures/rules.pdl led_c.pdl diplo u1 2 2 enemy
+REFUSE | FRIENDLY
+exit=3
+PASS | FRIENDLY enemy-on-ally
++ ./chim_act_op.+x fixtures/rules.pdl led_c.pdl diplo u1 2 1 friend
+REFUSE | FRIENDLY
+exit=3
+PASS | FRIENDLY friend-on-foe
++ ./chim_act_op.+x fixtures/rules.pdl led_c.pdl diplo u1 1 3 enemy
+REFUSE | NOUNITAT
+exit=3
+PASS | NOUNITAT empty tile in range
++ ./chim_act_op.+x fixtures/rules.pdl led_c.pdl diplo u1 9 9 enemy
+REFUSE | NORANGE
+exit=3
+PASS | NORANGE far unit
++ ./chim_act_op.+x fixtures/rules.pdl led_c.pdl diplo foe 1 1 enemy
+REFUSE | NOTURN
+exit=3
+PASS | diplo NOTURN caster foe
++ ./chim_act_op.+x fixtures/rules_nodiplo.pdl led_c.pdl diplo u1 2 1 enemy
+REFUSE | NORULE
+exit=3
+PASS | NORULE no diplo row
++ ./chim_act_op.+x fixtures/rules.pdl led_c2.pdl diplo u1 2 1 enemy
+REFUSE | NOMANA
+exit=3
+PASS | NOMANA mp 5-4=1 < cost2 (EFFECT mp_delta derivation)
++ ./chim_act_op.+x fixtures/rules.pdl led_c3.pdl diplo u1 2 1 enemy
+REFUSE | COOLDOWN
+exit=3
+PASS | COOLDOWN via SKILL diplo row cd_until=99 (mp 5-2=3 passes mana)
++ ./chim_act_op.+x fixtures/rules.pdl led_c4.pdl defend u1
+REFUSE | DEAD
+exit=3
+PASS | DEAD captured caster
++ ./chim_act_op.+x fixtures/rules_bad.pdl led_c.pdl diplo u1 2 1 enemy
+fixtures/rules_bad.pdl:8: bad diplo RULE row
+exit=2
+PASS | malformed diplo RULE exit2
+PASS | malformed message
+PASS | malformed validator wrote nothing sha256 unchanged c001360ae59d261dfa9e4fbca643a3c93edd775914e41f5911c0d064e66f9ceb
++ ./chim_act_op.+x fixtures/rules.pdl led_c.pdl diplo u1 2 1 sideways
+chim_act_op: bad diplo mode 'sideways' (want enemy|friend)
+exit=2
+PASS | bad diplo mode exit2
+=== E: chim_play_op defend/diplo end-to-end ===
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl defend u1
+OK | u1 defends | until_turn=1
+DEFENDED | u1 defends
+exit=0
+PASS | play defend DEFENDED print
+PASS | ledger has DEFEND row
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl defend u1
+REFUSE | DEFENDED
+exit=3
+PASS | play second defend REFUSE DEFENDED
+PASS |   exit3
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl diplo u1 2 1 enemy
+OK | u1 diplomacy on foe | loyalty_delta=-3 | mp_after=3
+DIPLOED | u1 diplomacy on foe
+XPAWARD | u1 | +5 xp (skill)
+exit=0
+PASS | play diplo enemy DIPLOED
+PASS | xp_award skill rows XP (source=skill)
+PASS | ledger SKILL diplo row (turncount1+cd2=3)
+PASS | ledger EFFECT loyalty -3 row
+PASS | ledger XP row
++ ./chim_capture2_op.+x fixtures/app_play/rules.pdl led_play.pdl u1 foe loyalty
+OK | u1 captures foe | loyalty=1 | max=1
+exit=0
+PASS | capture2 legal on play ledger after play diplo
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl pass
+TURN | 2 | P2
+exit=0
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl pass
+TURN | 3 | P1
+exit=0
+# after 2 passes: TURN3 P1 (own opening clears u1 DEFEND, regen +1); cd_until=3 expired
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl diplo u1 2 2 friend
+OK | u1 diplomacy on ally | loyalty_delta=+2 | mp_after=2
+DIPLOED | u1 diplomacy on ally
+XPAWARD | u1 | +5 xp (skill)
+exit=0
+PASS | play diplo friend DIPLOED
+PASS | ledger EFFECT loyalty +2 row
++ ./chim_play_op.+x fixtures/app_play . led_play.pdl defend u1
+OK | u1 defends | until_turn=3
+DEFENDED | u1 defends
+exit=0
+PASS | play defend OK again after own TURN via pass (DEFENDED print)
+--- led_play.pdl final ---
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | human | P2
+SPAWN | u1 | P1 | People1 | 0 | 1 | 1
+SPAWN | ally | P1 | People1 | 0 | 2 | 2
+SPAWN | foe | P2 | People2 | 0 | 2 | 1
+SPAWN | far | P2 | People2 | 0 | 9 | 9
+TURN | 1 | P1 | 0
+DEFEND | u1
+SKILL | u1 | diplo | target | 2,1 | mp_after | 3 | cd_until | 3
+EFFECT | foe | loyalty | 0 | -3 | none | 0
+XP | u1 | 5 | skill
+PASS | P1 | t_ms | 80017372
+TURN | 2 | P2 | 80017372
+PASS | P2 | t_ms | 80017373
+TURN | 3 | P1 | 80017373
+SKILL | u1 | diplo | target | 2,2 | mp_after | 2 | cd_until | 5
+EFFECT | ally | loyalty | 0 | 2 | none | 0
+XP | u1 | 5 | skill
+DEFEND | u1
+ALL PASS
