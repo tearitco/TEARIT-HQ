@@ -92,6 +92,14 @@
  * of argv[0] ("." when argv[0] has no slash) + "/chim_<verb>_op.+x".
  * t_ms values are CLOCK_MONOTONIC milliseconds.
  *
+ * XP (2026-12-15): after a successful capture/skill/chest/summon append,
+ * xp_award() runs sibling chim_xp_op.+x gain+levelup (classes from
+ * <appdir>/data/classes.pdl) and appends XP | <unit> | <amt> | <source>
+ * (amt>0 only), then LEVEL | <unit> | <lv> plus EFFECT mhp/mmp deltas
+ * when the XP-derived level rose. Prints XPAWARD|... and LEVELLED|...
+ * XP failures are stderr-only and never fail the game verb (the game
+ * row already stands); amt=0 appends nothing.
+ *
  * Chat (optional): when env CHIM_CHAT_TICK is set to
  * "<chatfile>|<preffile>|<audiofile>|<editorstatedir>", every verb
  * that appended rows (start/move/capture/pass [summon/auto patch] +
@@ -882,6 +890,13 @@ static int verb_move(const char *argv0, const char *appdir, const char *mapdir,
     return 0;
 }
 
+/* xp wiring (defined in the summon/skill section below, after
+ * extract_token): award XP for <source> to <unit>. Cosmetic-safe:
+ * failures are stderr-only, never change the caller's exit code. */
+static void xp_award(const char *argv0, const char *appdir,
+                     const char *ledger_path, const char *unit,
+                     const char *source);
+
 static int verb_capture(const char *argv0, const char *appdir,
                         const char *ledger_path, const char *attacker,
                         const char *target)
@@ -914,6 +929,7 @@ static int verb_capture(const char *argv0, const char *appdir,
              attacker, target, tx, ty);
     append_line(ledger_path, row);
     printf("CAPTURED | %s takes %s\n", attacker, target);
+    xp_award(argv0, appdir, ledger_path, attacker, "capture");
     chat_tick(argv0, appdir, ledger_path);
     return 0;
 }
@@ -1035,6 +1051,89 @@ static int lookup_summon_rule(const char *rules_path, const char *name,
     return 0;
 }
 
+/* XP wiring: gain preview -> append XP row -> levelup -> append LEVEL
+ * (+EFFECT mhp/mmp) when the derived level rose. All failures are
+ * stderr-only (the game row already stands; XP never fails a verb). */
+static void xp_award(const char *argv0, const char *appdir,
+                     const char *ledger_path, const char *unit,
+                     const char *source)
+{
+    char rules_path[LINE_CAP], classes_path[LINE_CAP], sib[LINE_CAP];
+    if (snprintf(rules_path, sizeof rules_path, "%s/rules.pdl", appdir) >= (int)sizeof rules_path ||
+        snprintf(classes_path, sizeof classes_path, "%s/data/classes.pdl", appdir) >= (int)sizeof classes_path) {
+        fprintf(stderr, "chim_play_op: appdir path too long, xp skipped\n");
+        return;
+    }
+    sibling_path(sib, sizeof sib, argv0, "chim_xp_op.+x");
+    char *const gain_args[] = {sib, classes_path, rules_path,
+                               (char *)ledger_path, (char *)"gain",
+                               (char *)unit, (char *)source, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, gain_args, &out);
+    if (code != 0 || !out) {
+        fprintf(stderr, "chim_play_op: xp award skipped (%s exit %d)\n",
+                source, code);
+        free(out);
+        return;
+    }
+    /* OK | <unit> gains <amt> xp (<source>) | xp_after=.. | lv_after=.. */
+    const char *gp = strstr(out, " gains ");
+    char *endp = NULL;
+    long long amt = gp ? strtoll(gp + 7, &endp, 10) : 0;
+    char lv_after_s[32];
+    int have_lv = extract_token(out, "lv_after=", lv_after_s,
+                                sizeof lv_after_s);
+    free(out);
+    if (!gp || endp == gp + 7) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_xp_op gain output\n");
+        return;
+    }
+    if (amt <= 0)
+        return; /* nothing to award (absent RULE = 0, documented) */
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "XP | %s | %lld | %s\n", unit, amt, source);
+    append_line(ledger_path, row);
+    printf("XPAWARD | %s | +%lld xp (%s)\n", unit, amt, source);
+
+    char *const lv_args[] = {sib, classes_path, rules_path,
+                             (char *)ledger_path, (char *)"levelup",
+                             (char *)unit, NULL};
+    out = NULL;
+    code = run_sibling(sib, lv_args, &out);
+    if (code != 0 || !out) {
+        fprintf(stderr, "chim_play_op: xp levelup check skipped (exit %d)\n",
+                code);
+        free(out);
+        return;
+    }
+    if (strstr(out, "nochange")) {
+        free(out);
+        return;
+    }
+    /* LEVELUP | <unit> | lv=<n> | mhp<d> | mmp<d> | atk<d> | ... */
+    char lv_s[32];
+    const char *mhpp = strstr(out, "mhp");
+    const char *mmpp = strstr(out, "mmp");
+    long long mhp = 0, mmp = 0;
+    int ok = extract_token(out, "lv=", lv_s, sizeof lv_s) && mhpp && mmpp;
+    if (mhpp) { char *e = NULL; mhp = strtoll(mhpp + 3, &e, 10); ok = ok && e != mhpp + 3; }
+    if (mmpp) { char *e = NULL; mmp = strtoll(mmpp + 3, &e, 10); ok = ok && e != mmpp + 3; }
+    if (!ok) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_xp_op levelup output: %s", out);
+        free(out);
+        return;
+    }
+    (void)have_lv;
+    snprintf(row, sizeof row, "LEVEL | %s | %s\n", unit, lv_s);
+    append_line(ledger_path, row);
+    snprintf(row, sizeof row, "EFFECT | %s | levelup | %lld | %lld | none | 0\n",
+             unit, mhp, mmp);
+    append_line(ledger_path, row);
+    printf("LEVELLED | %s | lv=%s | mhp%+lld | mmp%+lld\n",
+           unit, lv_s, mhp, mmp);
+    free(out);
+}
+
 static int verb_skill(const char *argv0, const char *appdir,
                       const char *ledger_path, const char *unit,
                       const char *skill, const char *tx_s, const char *ty_s)
@@ -1106,6 +1205,7 @@ static int verb_skill(const char *argv0, const char *appdir,
              target, kind, hpdelta);
     append_line(ledger_path, row);
     printf("SKILLED | %s casts %s on %s\n", unit, skill, target);
+    xp_award(argv0, appdir, ledger_path, unit, "skill");
     chat_tick(argv0, appdir, ledger_path);
     return 0;
 }
@@ -1160,6 +1260,7 @@ static int verb_summon_family(const char *argv0, const char *appdir,
                  unit, x, y, prize, seat);
         append_line(ledger_path, row);
         printf("CHESTED | %s %d,%d | prize=%s\n", unit, x, y, prize);
+        xp_award(argv0, appdir, ledger_path, unit, "chest");
     } else if (strcmp(verbword, "summon") == 0) {
         char sheet[NAME_CAP], seat[NAME_CAP];
         if (!extract_token(out, "sheet=", sheet, sizeof sheet) ||
@@ -1185,6 +1286,7 @@ static int verb_summon_family(const char *argv0, const char *appdir,
                  name, seat, sheet, char_buf, x, y);
         append_line(ledger_path, row);
         printf("SUMMONED | %s at %d,%d\n", name, x, y);
+        xp_award(argv0, appdir, ledger_path, unit, "summon");
     } else { /* lever */
         char fence[NAME_CAP], state[32];
         if (!extract_token(out, "fence=", fence, sizeof fence) ||
