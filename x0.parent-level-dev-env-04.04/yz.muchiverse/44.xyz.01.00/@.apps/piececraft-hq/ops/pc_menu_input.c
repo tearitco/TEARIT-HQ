@@ -1218,7 +1218,7 @@ int main(int argc, char **argv) {
                 {
                     char gen_cmd[PATH_BUF + 192];
                     snprintf(gen_cmd, sizeof(gen_cmd),
-                             "PRISC_PROJECT_ROOT='%s' '%s/ops/+x/pc_generate_chunk.+x' %u 0 0 map:%s:%s >/dev/null 2>&1",
+                             "PRISC_PROJECT_ROOT='%s' '%s/ops/+x/pc_generate_chunk.+x' %u 0 0 'map:%s:%s' >/dev/null 2>&1",
                              project_root, project_root, world_seed, cur_map_id, desk_id_arg);
                     { int _rc = system(gen_cmd); (void)_rc; }
                 }

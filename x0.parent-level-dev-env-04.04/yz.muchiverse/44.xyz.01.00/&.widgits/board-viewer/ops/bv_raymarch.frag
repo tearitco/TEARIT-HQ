@@ -306,7 +306,7 @@ void main() {
       uint tile = texelFetch(u_cells, cc, 0).r;
       vec3 biome = tile == 4u ? vec3(0.90, 0.93, 0.95) : tile == 5u ? vec3(0.16, 0.42, 0.18) : tile == 2u ? vec3(0.24, 0.58, 0.20) : tile == 3u ? vec3(0.76, 0.68, 0.40) : tile == 1u ? vec3(0.10, 0.32, 0.62) : vec3(0.05, 0.16, 0.38);
       bestT = gt; col = biome; hit = true; self_lit = false; face = -1;
-      mshade = clamp(dot(n, normalize(vec3(0.25, 0.92, 0.20))) * 0.65 + 0.45, 0.35, 1.15);
+      mshade = clamp(dot(n, normalize(vec3(0.45, 0.55, 0.15))) * 0.9 + 0.12, 0.06, 1.2);
     }
   } else {
   float bt; int bf;
@@ -522,6 +522,27 @@ void main() {
     float f = smoothstep(u_fog_start, u_fog_end, bestT);
     if (u_clear != 0) fa = 1.0 - f;
     else col = mix(col, u_sky, f);
+  }
+  if (u_globe != 0 && !hit) {
+    col = vec3(0.012, 0.015, 0.032);
+    vec2 sg = floor(rd.xy * 380.0 + rd.z * 90.0);
+    float star = fract(sin(dot(sg, vec2(12.9898, 78.233))) * 43758.5453);
+    if (star > 0.993) col += vec3(0.75, 0.82, 1.0) * (star - 0.993) * 50.0;
+    vec3 sunD = normalize(vec3(0.45, 0.55, 0.15));
+    vec3 moonD = normalize(vec3(-0.55, 0.35, 0.25));
+    vec3 marsD = normalize(vec3(0.20, 0.28, -0.70));
+    vec3 holeD = normalize(vec3(-0.15, 0.12, 0.85));
+    float sd = dot(rd, sunD);
+    if (sd > 0.9985) col = vec3(1.0, 0.96, 0.78);
+    else if (sd > 0.992) col = mix(col, vec3(1.0, 0.82, 0.40), smoothstep(0.992, 0.9985, sd));
+    float mdn = dot(rd, moonD);
+    if (mdn > 0.9992) col = vec3(0.82, 0.84, 0.90);
+    float mrd = dot(rd, marsD);
+    if (mrd > 0.99955) col = vec3(0.75, 0.30, 0.16);
+    float hd = dot(rd, holeD);
+    if (hd > 0.99945) col = vec3(0.0);
+    else if (hd > 0.9988 && hd < 0.99925) col = vec3(0.95, 0.55, 0.12);
+    else if (hd > 0.9972) col = mix(col, vec3(0.12, 0.04, 0.02), smoothstep(0.9972, 0.9988, hd));
   }
   /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres (smoke, fire, sparks) blended over the finished picture, far to near (the renderer sorts them). A particle behind the
    * surface this ray hit is skipped. The edge fades (1 - d2/r2 squared) so a puff reads as a cloud, not a ball. Looks only: no light, no shadow. GENERIC V1. */
