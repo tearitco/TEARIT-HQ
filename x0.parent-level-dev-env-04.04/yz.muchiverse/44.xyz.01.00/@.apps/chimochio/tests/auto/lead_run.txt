@@ -4,3 +4,10 @@ cmd: chim_auto_op aggressive,greedy max_turns=4 seed=42
 result: AUTOSTOP turns=4; kinds MOVE20 SKILL7 EFFECT7 XP7 PASS4 TURN5
 notes: units may act repeatedly within a turn until pass (8-ACT cap ->
 AUTOFORCEPASS); FSM 2-action budget not enforced in auto mode (TO-TEST).
+
+full match 2026-12-15: auto_blitz_5_3 start (68 spawns) + chim_auto_op 24 turns seed7
+pers aggressive,greedy,cautious,loyal, CHIM_CHAT_TICK on ->
+MOVE136 SKILL48 EFFECT48 XP49 CAPTURE1 PASS24 TURN25, chat 23 lines + wavs.
+No LEVEL rows yet (XP spread; clone 20xp lv1 next30 the_s_word).
+Live animation: cursor walk (28,26)->(17,18) engine relay + possess
+Actor3 asserted; GIF in XO DEC-15/13.
