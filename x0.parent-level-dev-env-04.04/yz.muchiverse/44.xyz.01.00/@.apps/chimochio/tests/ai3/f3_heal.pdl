@@ -1,0 +1,9 @@
+# SCRATCH fixture chim-build16 f3
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | ai | BobAI
+SPAWN | h1 | P2 | People1 | 0 | 8 | 38
+SPAWN | w1 | P2 | People1 | 1 | 8 | 37
+SPAWN | e1 | P1 | People1 | 0 | 8 | 34
+TURN | 1 | P2
+EFFECT | w1 | damage | -3 | 0 | - | 0
+EFFECT | w1 | drain | 0 | -99 | - | 0

@@ -1,0 +1,3 @@
+FSM | GAME_OVER | winner=P1
+OK | skill | TURN_OPEN | seat=P2 | actions=0/2
+exit=0

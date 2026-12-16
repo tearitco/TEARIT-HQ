@@ -1,0 +1,7 @@
+# SCRATCH fixture chim-build16 f7 move
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | ai | BobAI
+SPAWN | a2 | P2 | People3 | 0 | 8 | 38
+SPAWN | e2 | P1 | People1 | 0 | 8 | 35
+TURN | 1 | P2
+EFFECT | a2 | drain | 0 | -99 | - | 0

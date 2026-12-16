@@ -1,0 +1,36 @@
+# Chimochio AI personalities for brain_op (TO-TEST weights 2026-12-15).
+# Format: WEIGHT | <personality> | <feature> | <integer>  (brain_op.c)
+# Features emitted by chim_ai3_op legal lines:
+#   cap_value     capture outcome value (loyalty 400, kill 300, KO 150, scaled specials add below)
+#   banker_cap    1000 if capture/kill target id contains "banker", else 0
+#   king_cap      900 if target id contains "king" or "queen", else 0
+#   dmg           damage dealt by skill/capture hit
+#   heal          healing done
+#   dist_improve  current nearest-enemy Manhattan minus destination's (moves only)
+#   threat        10 if destination is adjacent to an enemy the unit beats/loyalty-captures
+#   pass_penalty  -50 on the pass action (constant)
+WEIGHT | aggressive | cap_value | 3
+WEIGHT | aggressive | banker_cap | 2
+WEIGHT | aggressive | king_cap | 2
+WEIGHT | aggressive | dmg | 2
+WEIGHT | aggressive | dist_improve | 2
+WEIGHT | aggressive | threat | 2
+WEIGHT | greedy | cap_value | 1
+WEIGHT | greedy | banker_cap | 5
+WEIGHT | greedy | king_cap | 1
+WEIGHT | greedy | dist_improve | 0
+WEIGHT | greedy | threat | 0
+WEIGHT | cautious | cap_value | 1
+WEIGHT | cautious | king_cap | 1
+WEIGHT | cautious | dist_improve | 1
+WEIGHT | cautious | heal | 3
+WEIGHT | cautious | pass_penalty | 0
+WEIGHT | loyal | cap_value | 1
+WEIGHT | loyal | heal | 2
+WEIGHT | loyal | dist_improve | 1
+WEIGHT | schemer | banker_cap | 3
+WEIGHT | schemer | king_cap | 3
+WEIGHT | schemer | cap_value | 2
+WEIGHT | schemer | threat | 3
+WEIGHT | schemer | dist_improve | 0
+WEIGHT | randomish | cap_value | 0
