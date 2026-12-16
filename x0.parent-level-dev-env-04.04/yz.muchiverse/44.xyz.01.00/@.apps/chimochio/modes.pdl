@@ -66,3 +66,7 @@ OPP | elo_matched_ffa | vs Human - ELO matched FFA     | elo_queue     | -
 # SEAT rows) so chim_ai3_op/chim_auto_op drive every seat. TO-TEST banks.
 MODE | auto_bullet_1_0 | Auto Bullet 1+0 TO-TEST | 60 | 0 | 2 | last_seat_standing
 MODE | auto_blitz_5_3 | Auto Blitz 5+3 TO-TEST | 300 | 3 | 4 | last_seat_standing
+MODE | civ_classical | Civ Classical 30+5 PTS TO-TEST | 1800 | 5 | 4 | pts_200
+MODE | monopoly_pts | Monopoly PTS 5+3 TO-TEST | 300 | 3 | 4 | pts_100
+MODE | chess_rapid | Chess Rapid 10+5 TO-TEST | 600 | 5 | 2 | last_seat_standing
+MODE | auto_civ | Auto Civ 30+5 PTS TO-TEST | 1800 | 5 | 4 | pts_200

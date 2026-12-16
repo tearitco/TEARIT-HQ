@@ -23,6 +23,43 @@
  *   RESULT  | winner | P<n>|draw | turns | <n> | captures | <text>
  * (other rows, e.g. INIT/ELO, are ignored.)
  *
+ * Pace patch -- win_kind grammar (2026-12-16, scratch; modes.pdl MODE
+ * field 7 is one token, so thresholds ride inside the token):
+ *   last_seat_standing   (legacy default, behaviour above, unchanged)
+ *   pts_<n>              first seat to reach >= n derived pts wins
+ *   captures_<n>         first seat to reach >= n capture credits wins
+ *   anything else        UNKNOWN: falls back to last_seat_standing,
+ *                        one stderr note, stdout as legacy. This covers
+ *                        objective_hold (a modes.pdl value win_op has
+ *                        never implemented) and malformed pts_/captures_
+ *                        tokens (pts_0, pts_x, ...; n must be a strict
+ *                        positive int). No/invalid token => default.
+ * Token source, first hit wins: optional argv[2] win_kind > env
+ * CHIM_WIN_KIND (empty = unset) > ledger "WIN_KIND | <token>" row >
+ * ledger CLOCK row optional 5th field ("CLOCK | <mode> | <bank> |
+ * <inc> | <win_kind>"; 4-field CLOCK rows are the legacy form) >
+ * ledger MODE row field 7 > last_seat_standing. A duplicate WIN_KIND
+ * row is a bad-row exit 2. With a RESULT row under pts_/captures_, the
+ * winner is OK iff it names the first crossing seat (or draw when no
+ * seat crossed and 0 seats are alive); otherwise RESULT-MISMATCH.
+ * With no RESULT row under pts_/captures_: crossing seat => WINNER,
+ * else 0 alive => WINNER draw, else ONGOING (1 alive does NOT end a
+ * threshold game early). WINNER/RESULT-OK line shapes are unchanged.
+ * pts derivation (pts_ only; minimal copy of chim_trade_op holdings):
+ * INCOME total field added to its seat; TRADE pts legs move qty
+ * (give leg from->to, want leg to->from, unit/item legs move 0 pts);
+ * TRADE fee field subtracted from the <from> seat. Leg/INCOME syntax
+ * is validated exactly as trade_op (bad row = exit 2) but ONLY in
+ * pts_ mode -- other modes ignore INCOME/TRADE rows as before.
+ * Crossing is checked in file order after each pts-affecting step
+ * (leg order give, want, fee) and the first crossing seat is frozen.
+ * Pts are tracked for SEAT-row seats only (events for a non-SEAT seat
+ * are validated then ignored for the win). captures_ crossing uses
+ * sequential replay: attacker seat = its SPAWN seat seen so far in
+ * the file (the printed captures totals keep the legacy whole-ledger
+ * last-SPAWN derivation; the two agree unless a unit is re-SPAWNed
+ * to another seat after its captures -- documented edge).
+ *
  * Derivation (replay, after the whole ledger is read):
  *   dead units      = units named as CAPTURE target in any CAPTURE row
  *   a seat is alive = it has >=1 SPAWN unit (last SPAWN row for a unit
@@ -49,6 +86,7 @@
  * The captures list covers every SEAT seat, in file order.
  * Usage / file / malformed-row errors: message to stderr, exit 2.
  */
+#define _POSIX_C_SOURCE 200809L /* pace patch: strtok_r in TRADE legs */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -64,6 +102,9 @@ typedef struct {
     int out;               /* has an OUT row */
     int alive;
     long captures;
+    /* pace patch: pts_ / captures_ threshold derivation */
+    long long pts;
+    long seq_captures;     /* captures credited in file order (2nd pass) */
 } Seat;
 
 typedef struct {
@@ -234,10 +275,96 @@ static void print_captures(const Seat *seats, size_t nseats)
     printf("\n");
 }
 
+/* pace patch: win_kind grammar (see header). Returns 1 recognised. */
+enum { WK_LAST = 0, WK_PTS = 1, WK_CAPTURES = 2 };
+
+static int parse_win_kind(const char *tok, int *kind, long long *thr)
+{
+    *thr = 0;
+    if (!tok || !*tok)
+        return 0;
+    if (strcmp(tok, "last_seat_standing") == 0) {
+        *kind = WK_LAST;
+        return 1;
+    }
+    const char *pre = NULL;
+    size_t plen = 0;
+    if (strncmp(tok, "pts_", 4) == 0) {
+        pre = "pts_";
+        plen = 4;
+        *kind = WK_PTS;
+    } else if (strncmp(tok, "captures_", 9) == 0) {
+        pre = "captures_";
+        plen = 9;
+        *kind = WK_CAPTURES;
+    } else {
+        return 0;
+    }
+    int n;
+    if (!parse_int(tok + plen, &n) || n <= 0)
+        return 0;
+    (void)pre;
+    *thr = n;
+    return 1;
+}
+
+/* pace patch: minimal chim_trade_op leg validation for pts derivation.
+ * "<kind>:<id>:<qty>", kind in {unit,item,pts}, no blanks, exactly two
+ * ':', qty a positive int, unit qty exactly 1. Sets *is_pts / *qty. */
+static int parse_leg_pts(const char *s, int *is_pts, long long *qty)
+{
+    *is_pts = 0;
+    *qty = 0;
+    if (!s || !*s || strlen(s) >= 256)
+        return 0;
+    for (const char *p = s; *p; p++)
+        if (isspace((unsigned char)*p))
+            return 0;
+    const char *c1 = strchr(s, ':');
+    if (!c1 || c1 == s)
+        return 0;
+    const char *c2 = strchr(c1 + 1, ':');
+    if (!c2 || c2 == c1 + 1 || strchr(c2 + 1, ':') != NULL)
+        return 0;
+    size_t klen = (size_t)(c1 - s);
+    char kind[32];
+    if (klen >= sizeof kind)
+        return 0;
+    memcpy(kind, s, klen);
+    kind[klen] = '\0';
+    if (strcmp(kind, "unit") != 0 && strcmp(kind, "item") != 0 &&
+        strcmp(kind, "pts") != 0)
+        return 0;
+    int q;
+    if (!parse_int(c2 + 1, &q) || q <= 0)
+        return 0;
+    if (strcmp(kind, "unit") == 0 && q != 1)
+        return 0;
+    *is_pts = (strcmp(kind, "pts") == 0);
+    *qty = q;
+    return 1;
+}
+
+/* pace patch: record the first threshold crossing (frozen thereafter). */
+static void note_cross(char *cross_seat, int *have_cross,
+                       const char *seat, long long value, long long thr)
+{
+    if (!*have_cross && value >= thr) {
+        snprintf(cross_seat, NAME_CAP, "%s", seat);
+        *have_cross = 1;
+    }
+}
+/* pace patch end (helpers) */
+
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        fprintf(stderr, "usage: chim_win_op <ledger.pdl>\n");
+    /* pace patch: optional argv[2] win_kind (see header precedence). */
+    if (argc != 2 && argc != 3) {
+        fprintf(stderr, "usage: chim_win_op <ledger.pdl> [win_kind]\n");
+        return 2;
+    }
+    if (argc == 3 && !*argv[2]) {
+        fprintf(stderr, "chim_win_op: empty win_kind argument\n");
         return 2;
     }
     const char *ledger_path = argv[1];
@@ -254,6 +381,10 @@ int main(int argc, char **argv)
     size_t nout = 0, outcap = 0;
     char result_winner[NAME_CAP] = "";
     int have_result = 0;
+    /* pace patch: win_kind token candidates from the ledger */
+    char led_win[NAME_CAP] = "", clock_win[NAME_CAP] = "";
+    char mode_win[NAME_CAP] = "";
+    int have_led_win = 0, have_clock_win = 0, have_mode_win = 0;
 
     char line[LINE_CAP];
     FILE *f = open_path(ledger_path);
@@ -343,6 +474,29 @@ int main(int argc, char **argv)
                 return bad_row(ledger_path, lineno, "OUT");
             str_list_add(&out_seats, &nout, &outcap, fields[1],
                          ledger_path);
+        } else if (strcmp(fields[0], "WIN_KIND") == 0) {
+            /* pace patch: explicit ledger token, duplicate = bad row */
+            if (nf < 2 || !*fields[1] || !nonempty_name(fields[1]) ||
+                have_led_win)
+                return bad_row(ledger_path, lineno,
+                               have_led_win ? "WIN_KIND (duplicate)" :
+                                              "WIN_KIND");
+            snprintf(led_win, sizeof led_win, "%s", fields[1]);
+            have_led_win = 1;
+        } else if (strcmp(fields[0], "CLOCK") == 0) {
+            /* pace patch: optional 5th field carries win_kind */
+            if (nf >= 5 && *fields[4] && !have_clock_win &&
+                nonempty_name(fields[4])) {
+                snprintf(clock_win, sizeof clock_win, "%s", fields[4]);
+                have_clock_win = 1;
+            }
+        } else if (strcmp(fields[0], "MODE") == 0) {
+            /* pace patch: MODE row field 7 is win_kind (modes.pdl form) */
+            if (nf >= 7 && *fields[6] && !have_mode_win &&
+                nonempty_name(fields[6])) {
+                snprintf(mode_win, sizeof mode_win, "%s", fields[6]);
+                have_mode_win = 1;
+            }
         } else if (strcmp(fields[0], "RESULT") == 0) {
             int turns;
             if (have_result)
@@ -372,6 +526,171 @@ int main(int argc, char **argv)
                 ledger_path);
         return 2;
     }
+
+    /* --- pace patch: resolve win_kind, replay pts/captures crossings --- */
+    char win_token[NAME_CAP] = "last_seat_standing";
+    {
+        const char *env_win = getenv("CHIM_WIN_KIND");
+        const char *src = NULL;
+        if (argc == 3)
+            src = argv[2];
+        else if (env_win && *env_win)
+            src = env_win;
+        else if (have_led_win)
+            src = led_win;
+        else if (have_clock_win)
+            src = clock_win;
+        else if (have_mode_win)
+            src = mode_win;
+        if (src) {
+            if (!nonempty_name(src)) {
+                fprintf(stderr,
+                        "chim_win_op: win_kind token too long, "
+                        "using last_seat_standing\n");
+            } else {
+                snprintf(win_token, sizeof win_token, "%s", src);
+            }
+        }
+    }
+    int win_kind = WK_LAST;
+    long long win_thr = 0;
+    if (!parse_win_kind(win_token, &win_kind, &win_thr)) {
+        fprintf(stderr,
+                "chim_win_op: unknown win_kind '%s', "
+                "using last_seat_standing\n", win_token);
+        win_kind = WK_LAST;
+        win_thr = 0;
+    }
+    char cross_seat[NAME_CAP] = "";
+    int have_cross = 0;
+    if (win_kind != WK_LAST) {
+        /* Second pass in file order (token may sit anywhere in the
+         * ledger). pts_ validates INCOME/TRADE exactly as trade_op;
+         * captures_ credits attackers by SPAWN seat seen so far. */
+        Unit *seq_units = NULL;
+        size_t nseq = 0, seqcap = 0;
+        if (win_kind == WK_CAPTURES && nunits > 0) {
+            seq_units = xrealloc(NULL, nunits * sizeof *seq_units,
+                                 ledger_path);
+            memset(seq_units, 0, nunits * sizeof *seq_units);
+            seqcap = nunits;
+        }
+        FILE *f2 = open_path(ledger_path);
+        char line2[LINE_CAP];
+        long lineno2 = 0;
+        int bad2 = 0;
+        while (!bad2 && fgets(line2, sizeof line2, f2)) {
+            lineno2++;
+            char *t2 = trim(line2);
+            if (*t2 == '\0' || *t2 == '#')
+                continue;
+            char *fld[MAX_FIELDS];
+            int nf2 = split_fields(t2, fld, MAX_FIELDS);
+            if (nf2 < 1 || nf2 > MAX_FIELDS)
+                continue;
+            if (win_kind == WK_PTS &&
+                strcmp(fld[0], "INCOME") == 0) {
+                int basev, terrv, totalv;
+                if (nf2 < 9 || strcmp(fld[3], "base") != 0 ||
+                    strcmp(fld[5], "territory") != 0 ||
+                    strcmp(fld[7], "total") != 0 ||
+                    !parse_int(fld[4], &basev) ||
+                    !parse_int(fld[6], &terrv) ||
+                    !parse_int(fld[8], &totalv)) {
+                    (void)basev; (void)terrv;
+                    bad2 = bad_row(ledger_path, lineno2, "INCOME");
+                    break;
+                }
+                int si = seat_find(seats, nseats, fld[1]);
+                if (si >= 0) {
+                    seats[si].pts += totalv;
+                    note_cross(cross_seat, &have_cross, seats[si].name,
+                               seats[si].pts, win_thr);
+                }
+            } else if (win_kind == WK_PTS &&
+                       strcmp(fld[0], "TRADE") == 0) {
+                int feev;
+                if (nf2 < 7 || strcmp(fld[5], "fee") != 0 ||
+                    !parse_int(fld[6], &feev) || feev < 0) {
+                    bad2 = bad_row(ledger_path, lineno2, "TRADE");
+                    break;
+                }
+                char legs_copy[LINE_CAP];
+                snprintf(legs_copy, sizeof legs_copy, "%s", fld[4]);
+                char *toks[4];
+                int ntok = 0;
+                char *save = NULL;
+                char *tok = strtok_r(legs_copy, " \t", &save);
+                while (tok && ntok < 4) {
+                    toks[ntok++] = tok;
+                    tok = strtok_r(NULL, " \t", &save);
+                }
+                int give_pts, want_pts;
+                long long give_qty, want_qty;
+                if (ntok != 4 || strcmp(toks[0], "gave") != 0 ||
+                    strcmp(toks[2], "got") != 0 ||
+                    !parse_leg_pts(toks[1], &give_pts, &give_qty) ||
+                    !parse_leg_pts(toks[3], &want_pts, &want_qty)) {
+                    bad2 = bad_row(ledger_path, lineno2, "TRADE legs");
+                    break;
+                }
+                int from_i = seat_find(seats, nseats, fld[2]);
+                int to_i = seat_find(seats, nseats, fld[3]);
+                /* leg order exactly as trade_op: give, want, fee */
+                if (give_pts) {
+                    if (from_i >= 0)
+                        seats[from_i].pts -= give_qty;
+                    if (to_i >= 0) {
+                        seats[to_i].pts += give_qty;
+                        note_cross(cross_seat, &have_cross,
+                                   seats[to_i].name, seats[to_i].pts,
+                                   win_thr);
+                    }
+                }
+                if (want_pts) {
+                    if (to_i >= 0)
+                        seats[to_i].pts -= want_qty;
+                    if (from_i >= 0) {
+                        seats[from_i].pts += want_qty;
+                        note_cross(cross_seat, &have_cross,
+                                   seats[from_i].name, seats[from_i].pts,
+                                   win_thr);
+                    }
+                }
+                if (from_i >= 0)
+                    seats[from_i].pts -= feev;
+            } else if (win_kind == WK_CAPTURES &&
+                       strcmp(fld[0], "SPAWN") == 0) {
+                if (nf2 >= 7) {
+                    int idx = unit_find_or_add(&seq_units, &nseq,
+                                               &seqcap, fld[1]);
+                    snprintf(seq_units[idx].seat,
+                             sizeof seq_units[idx].seat, "%s", fld[2]);
+                    seq_units[idx].has_spawn = 1;
+                }
+            } else if (win_kind == WK_CAPTURES &&
+                       strcmp(fld[0], "CAPTURE") == 0) {
+                if (nf2 >= 5) {
+                    int u = unit_find(seq_units, nseq, fld[1]);
+                    if (u >= 0 && seq_units[u].has_spawn) {
+                        int si = seat_find(seats, nseats,
+                                           seq_units[u].seat);
+                        if (si >= 0) {
+                            seats[si].seq_captures++;
+                            note_cross(cross_seat, &have_cross,
+                                       seats[si].name,
+                                       seats[si].seq_captures, win_thr);
+                        }
+                    }
+                }
+            }
+        }
+        fclose(f2);
+        free(seq_units);
+        if (bad2)
+            return bad2;
+    }
+    /* pace patch end (resolve + second pass) */
 
     /* --- derivation --- */
     for (size_t i = 0; i < nseats; i++) {
@@ -407,9 +726,18 @@ int main(int argc, char **argv)
 
     int rc = 0;
     if (have_result) {
-        int winner_ok =
-            (n_alive == 1 && strcmp(result_winner, alive_seat) == 0) ||
-            (n_alive == 0 && strcmp(result_winner, "draw") == 0);
+        /* pace patch: threshold modes check the crossing seat */
+        int winner_ok;
+        if (win_kind == WK_LAST) {
+            winner_ok =
+                (n_alive == 1 && strcmp(result_winner, alive_seat) == 0) ||
+                (n_alive == 0 && strcmp(result_winner, "draw") == 0);
+        } else {
+            winner_ok =
+                (have_cross && strcmp(result_winner, cross_seat) == 0) ||
+                (!have_cross && n_alive == 0 &&
+                 strcmp(result_winner, "draw") == 0);
+        }
         if (!winner_ok) {
             /* Also covers a RESULT winner naming a non-SEAT seat. */
             printf("REFUSE | RESULT-MISMATCH\n");
@@ -418,10 +746,17 @@ int main(int argc, char **argv)
             printf("RESULT-OK | winner | %s | ", result_winner);
             print_captures(seats, nseats);
         }
-    } else if (n_alive == 1) {
+    } else if (win_kind != WK_LAST && have_cross) {
+        /* pace patch: first threshold crosser wins (shape unchanged) */
+        printf("WINNER | %s | ", cross_seat);
+        print_captures(seats, nseats);
+    } else if (win_kind != WK_LAST && n_alive == 0) {
+        printf("WINNER | draw | ");
+        print_captures(seats, nseats);
+    } else if (win_kind == WK_LAST && n_alive == 1) {
         printf("WINNER | %s | ", alive_seat);
         print_captures(seats, nseats);
-    } else if (n_alive == 0) {
+    } else if (win_kind == WK_LAST && n_alive == 0) {
         printf("WINNER | draw | ");
         print_captures(seats, nseats);
     } else {

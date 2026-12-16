@@ -1,0 +1,10 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+WIN_KIND | captures_2
+SPAWN | u1 | P1 | knight | 0 | 5 | 5
+SPAWN | u2 | P2 | pawn | 1 | 6 | 5
+SPAWN | u3 | P2 | pawn | 1 | 7 | 5
+SPAWN | u4 | P1 | knight | 0 | 8 | 5
+TURN | 1 | P1
+CAPTURE | u1 | takes | u2 | 6,5
+CAPTURE | u4 | takes | u3 | 7,5

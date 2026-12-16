@@ -1,0 +1,211 @@
+== gcc (c11 -Wall -Wextra -Werror) patched ops
+ok: chim_win_op.c builds
+ok: chim_auto_op.c builds
+   445 /tmp/opencode/chim-build54/orig/chim_win_op.c
+   780 /tmp/opencode/chim-build54/chim_win_op.c
+   789 /tmp/opencode/chim-build54/orig/chim_auto_op.c
+   839 /tmp/opencode/chim-build54/chim_auto_op.c
+  2853 total
+diff win (old->new +/- lines): 351
+diff auto (old->new +/- lines): 74
+- *   3. Per seat turn, up to 8 ACTs. Each ACT runs
++ *   3. Per seat turn, up to cap ACTs (pace patch: env
++ *      CHIM_ACTS_PER_TURN, default 8; see env note at file end). Each ACT runs
+- *          <seed + turn_counter*8 + act_index>
++ *          <seed + turn_counter*cap + act_index>   (cap = pace cap)
+- *      8-ACT cap (with a fresh seed per ACT) is what prevents an
++ *      cap (with a fresh seed per ACT) is what prevents an
+- *      400 ms (nanosleep; the usleep(400000) equivalent). A live
++ *      CHIM_VISUAL_MS ms (pace patch env, default 400; nanosleep;
++ *      0 = no sleep). A live
+- *   5. Force-pass: after 8 ACTs without a pass, or on AUTOREFUSE,
++ *   5. Force-pass: after cap ACTs without a pass, or on AUTOREFUSE,
++ *
++ * Pace patch env knobs (CHIM_ACTS_PER_TURN / CHIM_VISUAL_MS), chosen
++ * policy -- invalid stays alive: unset = documented default (8 acts,
++ * 400 ms, exactly today's behaviour). Set but invalid (non-integer,
++ * empty, out of range: acts < 1, visual < 0) is IGNORED with one
++ * stderr note and the default is used; exit codes and stdout are
++ * unchanged, so a typo cannot kill a running auto game. Surrounding
++ * whitespace is trimmed. Seed note: the per-ACT seed is
++ * seed + turn*cap + act, so cap != 8 changes seed spacing and thus
++ * ai3 picks across runs -- expected; cap == 8 (incl. env unset or
++ * invalid-fallback) reproduces pre-patch seeds byte for byte.
+-#define ACTS_PER_TURN 8
++/* pace patch: defaults = pre-patch constants; env overrides in main */
++#define DEFAULT_ACTS_PER_TURN 8
++#define DEFAULT_VISUAL_MS 400
++static int g_acts_per_turn = DEFAULT_ACTS_PER_TURN;
++static int g_visual_ms = DEFAULT_VISUAL_MS;
++/* pace patch: env int knob. Unset = default silently. Invalid
++ * (empty, non-integer, < minv, overflow) = stderr note + default. */
++static int env_int_or_default(const char *name, int dflt, int minv)
++{
++    const char *v = getenv(name);
++    if (!v)
++        return dflt;
++    char buf[64];
++    if (strlen(v) >= sizeof buf) {
++        fprintf(stderr,
++                "chim_auto_op: ignoring invalid %s='%s' "
++                "(need int >= %d), using %d\n", name, v, minv, dflt);
++        return dflt;
++    }
++    snprintf(buf, sizeof buf, "%s", v);
++    long long val;
++    if (!parse_ll(trim(buf), &val) || val < minv || val > INT_MAX) {
++        fprintf(stderr,
++                "chim_auto_op: ignoring invalid %s='%s' "
++                "(need int >= %d), using %d\n", name, v, minv, dflt);
++        return dflt;
++    }
++    return (int)val;
++}
++/* pace patch end (env helper) */
++
++    /* pace patch: CHIM_VISUAL_MS (default 400) replaces fixed 400 ms */
+-    req.tv_sec = 0;
+-    req.tv_nsec = 400000000L;
++    req.tv_sec = g_visual_ms / 1000;
++    req.tv_nsec = (long)(g_visual_ms % 1000) * 1000000L;
++    /* pace patch: env pace knobs (invalid = note + default, see header) */
++    g_acts_per_turn = env_int_or_default("CHIM_ACTS_PER_TURN",
++                                         DEFAULT_ACTS_PER_TURN, 1);
++    g_visual_ms = env_int_or_default("CHIM_VISUAL_MS",
++                                     DEFAULT_VISUAL_MS, 0);
+-        for (int act = 0; act < ACTS_PER_TURN; act++) {
++        for (int act = 0; act < g_acts_per_turn; act++) {
+-            long long act_seed = seed + turn_n * ACTS_PER_TURN + act;
++            /* pace patch: cap in seed spacing (8 = legacy seeds) */
++            long long act_seed = seed + turn_n * g_acts_per_turn + act;
+-            /* 8 ACTs spent without a pass, or AUTOREFUSE: force-pass.
++            /* cap ACTs spent without a pass, or AUTOREFUSE: force-pass.
+== win_op legacy fixtures a-f: patched byte-identical stdout+exit vs orig (env unset)
+-- legacy/a orig(exit=0)=[WINNER | P1 | captures | P1=1,P2=0] new(exit=0)=[WINNER | P1 | captures | P1=1,P2=0]
+ok: legacy/a identical
+-- legacy/b orig(exit=0)=[ONGOING | alive=P1,P2 | captures | P1=0,P2=0] new(exit=0)=[ONGOING | alive=P1,P2 | captures | P1=0,P2=0]
+ok: legacy/b identical
+-- legacy/c orig(exit=0)=[RESULT-OK | winner | P1 | captures | P1=1,P2=0] new(exit=0)=[RESULT-OK | winner | P1 | captures | P1=1,P2=0]
+ok: legacy/c identical
+-- legacy/d orig(exit=3)=[REFUSE | RESULT-MISMATCH] new(exit=3)=[REFUSE | RESULT-MISMATCH]
+ok: legacy/d identical
+-- legacy/e orig(exit=0)=[WINNER | P1 | captures | P1=0,P2=0] new(exit=0)=[WINNER | P1 | captures | P1=0,P2=0]
+ok: legacy/e identical
+-- legacy/f orig(exit=3)=[REFUSE | RESULT-MISMATCH] new(exit=3)=[REFUSE | RESULT-MISMATCH]
+ok: legacy/f identical
+== win_op legacy bad fixtures
+-- legacy/bad.pdl new: exit=0 out=[WINNER | draw | captures | P1=0] err=[]
+ok: legacy/bad.pdl new stdout exact
+-- legacy/bad2.pdl new: exit=2 out=[] err=[/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/tests/win/bad2.pdl: malformed ledger: no SEAT rows]
+== win_op pts_ crossings
+-- pts_cross WIN_KIND row pts_100: exit=0 out=[WINNER | P1 | captures | P1=0,P2=0] err=[]
+ok: pts_cross WIN_KIND row pts_100 stdout exact
+-- pts_cross argv pts_1000 (no cross, both alive): exit=0 out=[ONGOING | alive=P1,P2 | captures | P1=0,P2=0] err=[]
+ok: pts_cross argv pts_1000 (no cross, both alive) stdout exact
+-- pts_cross env pts_1000: exit=0 out=[ONGOING | alive=P1,P2 | captures | P1=0,P2=0]
+ok: env CHIM_WIN_KIND honoured
+-- pts_fee argv pts_100 (receipt crosses, fee on giver): exit=0 out=[WINNER | P2 | captures | P1=0,P2=0] err=[]
+ok: pts_fee argv pts_100 (receipt crosses, fee on giver) stdout exact
+-- CLOCK 5th field pts_100: exit=0 out=[WINNER | P1 | captures | P1=0,P2=0] err=[]
+ok: CLOCK 5th field pts_100 stdout exact
+-- MODE row field7 pts_100: exit=0 out=[WINNER | P1 | captures | P1=0,P2=0] err=[]
+ok: MODE row field7 pts_100 stdout exact
+== win_op pts RESULT cross-check
+-- pts RESULT winner=P1: exit=0 out=[RESULT-OK | winner | P1 | captures | P1=0,P2=0] err=[]
+ok: pts RESULT winner=P1 stdout exact
+-- pts RESULT winner=P2 mismatch: exit=3 out=[REFUSE | RESULT-MISMATCH] err=[]
+ok: pts RESULT winner=P2 mismatch stdout exact
+-- bad INCOME under pts_10 argv: exit=2 out=[] err=[/tmp/opencode/chim-build54/fixtures/bad_income.pdl:7: bad INCOME row]
+-- bad INCOME ignored when argv overrides to last_seat_standing: exit=0 out=[ONGOING | alive=P1,P2 | captures | P1=0,P2=0] err=[]
+ok: bad INCOME ignored when argv overrides to last_seat_standing stdout exact
+== win_op captures_ crossings
+-- captures_2 WIN_KIND row: exit=0 out=[WINNER | P1 | captures | P1=2,P2=0] err=[]
+ok: captures_2 WIN_KIND row stdout exact
+-- captures_3 argv (1 alive but threshold unmet): exit=0 out=[ONGOING | alive=P1 | captures | P1=2,P2=0] err=[]
+ok: captures_3 argv (1 alive but threshold unmet) stdout exact
+== win_op unknown kind -> legacy + stderr note (documented policy)
+-- unknown objective_hold on b: exit=0 out=[ONGOING | alive=P1,P2 | captures | P1=0,P2=0] err=[chim_win_op: unknown win_kind 'objective_hold', using last_seat_standing]
+ok: objective_hold falls back to legacy stdout
+ok: unknown-kind stderr note present
+-- malformed pts_x on a: exit=0 out=[WINNER | P1 | captures | P1=1,P2=0]
+ok: pts_x falls back to legacy
+== auto_op fixtures (siblings: frozen build33 bin, patched auto+win swapped in)
+== (auto-default) patched env-unset vs orig env-unset: stdout byte-identical, normalised ledger identical
+exit new=0 orig=0
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTO | turn=2 | P2 | skill p2b bolt 19 20 | OK | p2b casts bolt on p1a | power=2 | mp_after=3
+AUTO | turn=2 | P2 | skill p2a bolt 18 20 | OK | p2a casts bolt on p1b | power=2 | mp_after=7
+AUTO | turn=2 | P2 | move p2b 22 21 | OK | p2b | cost=3 | path=19,21;20,21;21,21;22,21
+AUTO | turn=2 | P2 | pass | TURN | 3 | P1
+AUTOSTOP | turns=2
+ok: default AUTO stdout byte-identical (seeds unchanged)
+ok: default normalised ledger identical
+== (auto-cap2) CHIM_ACTS_PER_TURN=2 caps ACTs per turn (AUTO+AUTORE lines/turn <=2, then pass/forcepass)
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTO | turn=2 | P2 | move p2a 23 19 | OK | p2a | cost=4 | path=19,19;20,19;21,19;22,19;23,19
+AUTO | turn=2 | P2 | pass | TURN | 3 | P1
+AUTOSTOP | turns=2
+exit=0
+turn 1 acts=2
+turn 2 acts=2
+max acts/turn=2
+ok: cap2 max acts/turn <=2
+PASS rows=2
+ok: cap2 turns advanced via pass/forcepass (PASS=2)
+== (auto-invalid) CHIM_ACTS_PER_TURN=abc + CHIM_VISUAL_MS=-9: ignored, stderr note, default behaviour
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTO | turn=2 | P2 | skill p2b bolt 19 20 | OK | p2b casts bolt on p1a | power=2 | mp_after=3
+AUTO | turn=2 | P2 | skill p2a bolt 18 20 | OK | p2a casts bolt on p1b | power=2 | mp_after=7
+AUTO | turn=2 | P2 | move p2b 22 21 | OK | p2b | cost=3 | path=19,21;20,21;21,21;22,21
+AUTO | turn=2 | P2 | pass | TURN | 3 | P1
+AUTOSTOP | turns=2
+exit=0
+stderr:
+chim_auto_op: ignoring invalid CHIM_ACTS_PER_TURN='abc' (need int >= 1), using 8
+chim_auto_op: ignoring invalid CHIM_VISUAL_MS='-9' (need int >= 0), using 400
+ok: acts invalid note
+ok: visual invalid note
+ok: invalid-env stdout == orig default stdout
+== (auto-visual0) CHIM_VISUAL_MS=0 with relay env: relay still appended, no sleep needed
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTOSTOP | turns=1
+exit=0
+ok: vis0 visual relay non-empty
+== (modes) modes.pdl + modes_add.pdl passes live chim_setup_op (read-only)
+OK | rules=36 modes=21
+setup_exit=0
+ok: combined modes pass setup_op
+modes_add MODE rows: 4
+== final
+ALL PASS
+== (rebase) patches re-applied onto CURRENT live sources (scratch rebase/, 2026-12-16)
+note: live chim_auto_op.c gained a disjoint surv patch (build47, 789->857 lines) during this session.
+note: win_p1.diff applies clean to current live chim_win_op.c (unchanged); auto_p1.diff applies clean (offsets only) onto surv-patched live chim_auto_op.c.
+REBASE_BOTH_GCC_OK (gcc -std=c11 -Wall -Wextra -Werror on both rebased files; surv patch retained)
+diff counts vs session-start orig: win +343/-8 (351 +/- lines, 445->780 lines), auto +62/-12 (74 +/- lines, 789->839 lines)

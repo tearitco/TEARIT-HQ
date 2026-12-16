@@ -60,10 +60,11 @@
  *      "AUTOWIN | <win first line>", exit 0. (Win beats AUTOSTOP when
  *      both trigger on the same pass.) max_turns==0 therefore prints
  *      AUTOSTOP after the initial win check.
- *   3. Per seat turn, up to 8 ACTs. Each ACT runs
+ *   3. Per seat turn, up to cap ACTs (pace patch: env
+ *      CHIM_ACTS_PER_TURN, default 8; see env note at file end). Each ACT runs
  *        chim_ai3_op <mapdir> <appdir>/rules.pdl <pers.pdl>
  *          <seat-personality> <ledger> <relay> <brain_op_path>
- *          <seed + turn_counter*8 + act_index>
+ *          <seed + turn_counter*cap + act_index>   (cap = pace cap)
  *      with act_index 0-based within the turn (documented choice;
  *      turn_counter is the current TURN number). ai3 exit != 0:
  *      print "AUTOREFUSE | <ai3 first line>" and force-pass. The
@@ -94,7 +95,7 @@
  *        "AUTORE | turn=<n> | <seat> | <action> | <refusal line>"
  *      and continue with the next ACT. The ledger is unchanged by a
  *      refused play verb, so ai3 may re-pick the same action; the
- *      8-ACT cap (with a fresh seed per ACT) is what prevents an
+ *      cap (with a fresh seed per ACT) is what prevents an
  *      infinite loop, ending in a force-pass. A refused "pass" is
  *      treated the same way (counts as an ACT, retried by ai3, and
  *      finally by the force-pass).
@@ -104,13 +105,14 @@
  *      set to a path, after EACH ai3 call this op appends the relay
  *      file (<ledger>.auto_relay, the ai3 keycode protocol: cursor
  *      select/arrows/confirm/pass codes) to that path and sleeps
- *      400 ms (nanosleep; the usleep(400000) equivalent). A live
+ *      CHIM_VISUAL_MS ms (pace patch env, default 400; nanosleep;
+ *      0 = no sleep). A live
  *      editor session watching that path therefore animates the
  *      cursor/possession while auto runs, exactly as a human-path
  *      relay drive would. A missing/unreadable relay file is skipped
  *      silently (no sleep); an unwritable visual path is reported on
  *      stderr and skipped. Unset env = no copy, no sleep.
- *   5. Force-pass: after 8 ACTs without a pass, or on AUTOREFUSE,
+ *   5. Force-pass: after cap ACTs without a pass, or on AUTOREFUSE,
  *      run chim_play_op pass and print
  *      "AUTOFORCEPASS | turn=<n> | <seat>". If that pass itself
  *      fails (any nonzero exit), print "AUTOREFUSE | <play first
@@ -126,6 +128,17 @@
  * (AUTOREFUSE paths that cannot force-pass, win failures); 3
  * REFUSE | NOTURN. Ledger rows are the only state: this op derives
  * seat/turn by replay and after each pass, and writes nothing itself.
+ *
+ * Pace patch env knobs (CHIM_ACTS_PER_TURN / CHIM_VISUAL_MS), chosen
+ * policy -- invalid stays alive: unset = documented default (8 acts,
+ * 400 ms, exactly today's behaviour). Set but invalid (non-integer,
+ * empty, out of range: acts < 1, visual < 0) is IGNORED with one
+ * stderr note and the default is used; exit codes and stdout are
+ * unchanged, so a typo cannot kill a running auto game. Surrounding
+ * whitespace is trimmed. Seed note: the per-ACT seed is
+ * seed + turn*cap + act, so cap != 8 changes seed spacing and thus
+ * ai3 picks across runs -- expected; cap == 8 (incl. env unset or
+ * invalid-fallback) reproduces pre-patch seeds byte for byte.
  */
 #define _POSIX_C_SOURCE 200809L
 
@@ -144,7 +157,11 @@
 #define NAME_CAP 128
 #define MAX_FIELDS 16
 #define MAX_PERS 64
-#define ACTS_PER_TURN 8
+/* pace patch: defaults = pre-patch constants; env overrides in main */
+#define DEFAULT_ACTS_PER_TURN 8
+#define DEFAULT_VISUAL_MS 400
+static int g_acts_per_turn = DEFAULT_ACTS_PER_TURN;
+static int g_visual_ms = DEFAULT_VISUAL_MS;
 
 static void die2(const char *path, const char *msg)
 {
@@ -210,6 +227,32 @@ static int parse_int_strict(const char *s, int *out)
     *out = (int)v;
     return 1;
 }
+
+/* pace patch: env int knob. Unset = default silently. Invalid
+ * (empty, non-integer, < minv, overflow) = stderr note + default. */
+static int env_int_or_default(const char *name, int dflt, int minv)
+{
+    const char *v = getenv(name);
+    if (!v)
+        return dflt;
+    char buf[64];
+    if (strlen(v) >= sizeof buf) {
+        fprintf(stderr,
+                "chim_auto_op: ignoring invalid %s='%s' "
+                "(need int >= %d), using %d\n", name, v, minv, dflt);
+        return dflt;
+    }
+    snprintf(buf, sizeof buf, "%s", v);
+    long long val;
+    if (!parse_ll(trim(buf), &val) || val < minv || val > INT_MAX) {
+        fprintf(stderr,
+                "chim_auto_op: ignoring invalid %s='%s' "
+                "(need int >= %d), using %d\n", name, v, minv, dflt);
+        return dflt;
+    }
+    return (int)val;
+}
+/* pace patch end (env helper) */
 
 static void join_path(char *buf, size_t cap, const char *dir, const char *name)
 {
@@ -475,9 +518,10 @@ static void visual_relay_copy(const char *relay_path)
     if (fclose(out) != 0)
         fprintf(stderr, "chim_auto_op: %s: %s (visual relay close failed)\n",
                 vis, strerror(errno));
+    /* pace patch: CHIM_VISUAL_MS (default 400) replaces fixed 400 ms */
     struct timespec req;
-    req.tv_sec = 0;
-    req.tv_nsec = 400000000L;
+    req.tv_sec = g_visual_ms / 1000;
+    req.tv_nsec = (long)(g_visual_ms % 1000) * 1000000L;
     while (nanosleep(&req, &req) != 0 && errno == EINTR)
         ;
 }
@@ -612,6 +656,11 @@ int main(int argc, char **argv)
         fprintf(stderr, "chim_auto_op: bad pers_csv '%s'\n", argv[6]);
         return 2;
     }
+    /* pace patch: env pace knobs (invalid = note + default, see header) */
+    g_acts_per_turn = env_int_or_default("CHIM_ACTS_PER_TURN",
+                                         DEFAULT_ACTS_PER_TURN, 1);
+    g_visual_ms = env_int_or_default("CHIM_VISUAL_MS",
+                                     DEFAULT_VISUAL_MS, 0);
 
     char rules_path[LINE_CAP];
     join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
@@ -652,9 +701,10 @@ int main(int argc, char **argv)
         const char *pers = pers_for_seat(seat);
 
         int passed = 0, forced = 0;
-        for (int act = 0; act < ACTS_PER_TURN; act++) {
+        for (int act = 0; act < g_acts_per_turn; act++) {
             char seedbuf[64];
-            long long act_seed = seed + turn_n * ACTS_PER_TURN + act;
+            /* pace patch: cap in seed spacing (8 = legacy seeds) */
+            long long act_seed = seed + turn_n * g_acts_per_turn + act;
             snprintf(seedbuf, sizeof seedbuf, "%lld", act_seed);
             char *const ai3_args[] = {ai3_sib, (char *)mapdir, rules_path,
                                       (char *)pers_path, (char *)pers,
@@ -820,7 +870,7 @@ int main(int argc, char **argv)
         }
 
         if (!passed) {
-            /* 8 ACTs spent without a pass, or AUTOREFUSE: force-pass.
+            /* cap ACTs spent without a pass, or AUTOREFUSE: force-pass.
              * (forced is descriptive; both paths land here.) */
             (void)forced;
             char pass_first[LINE_CAP];

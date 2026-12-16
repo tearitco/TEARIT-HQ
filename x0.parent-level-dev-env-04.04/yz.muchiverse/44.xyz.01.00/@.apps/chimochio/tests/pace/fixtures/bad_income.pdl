@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+WIN_KIND | pts_10
+SPAWN | u1 | P1 | knight | 0 | 5 | 5
+SPAWN | u2 | P2 | pawn | 1 | 6 | 5
+TURN | 1 | P1
+INCOME | P1 | 1 | base | xx | territory | 0 | total | 90
