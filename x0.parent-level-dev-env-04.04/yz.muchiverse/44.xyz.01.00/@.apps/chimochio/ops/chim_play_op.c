@@ -56,6 +56,15 @@
  * Sibling binaries are resolved next to this binary: the directory part
  * of argv[0] ("." when argv[0] has no slash) + "/chim_<verb>_op.+x".
  * t_ms values are CLOCK_MONOTONIC milliseconds.
+ *
+ * Chat (optional): when env CHIM_CHAT_TICK is set to
+ * "<chatfile>|<preffile>|<audiofile>|<editorstatedir>", every verb
+ * that appended rows (start/move/capture/pass) then runs the sibling
+ * chim_chat_op.+x tick with rules+voices from <appdir> and relays its
+ * stdout (SAID|/HELD|/DROPPED| lines). Chat is cosmetic: a missing
+ * sibling or nonzero chat exit is reported on stderr and NEVER fails
+ * the game verb (the ledger row already stands). Unset env = no chat
+ * (harness/scratch runs without an editor stay silent).
  * File / usage errors: message to stderr, exit 2.
  * Refusals: "REFUSE | <CODE>" on stdout, exit 3.
  *
@@ -295,6 +304,58 @@ static void sibling_path(char *buf, size_t cap, const char *argv0,
 }
 
 /*
+ * Chat tick (see header): env-gated, cosmetic. Runs sibling
+ * chim_chat_op.+x tick and relays stdout; failures go to stderr and
+ * never change the caller's exit code.
+ */
+static void chat_tick(const char *argv0, const char *appdir,
+                      const char *ledger_path)
+{
+    const char *env = getenv("CHIM_CHAT_TICK");
+    if (!env || !*env)
+        return;
+    char spec[LINE_CAP];
+    if (snprintf(spec, sizeof spec, "%s", env) >= (int)sizeof spec) {
+        fprintf(stderr, "chim_play_op: CHIM_CHAT_TICK too long, chat skipped\n");
+        return;
+    }
+    char *fields[4];
+    int nf = 0;
+    char *save = NULL;
+    for (char *tok = strtok_r(spec, "|", &save); tok && nf < 4;
+         tok = strtok_r(NULL, "|", &save))
+        fields[nf++] = tok;
+    if (nf != 4) {
+        fprintf(stderr, "chim_play_op: CHIM_CHAT_TICK needs 4 '|'-separated "
+                        "paths (chat|pref|audio|editorstate), chat skipped\n");
+        return;
+    }
+    char rules_path[LINE_CAP], voices_path[LINE_CAP], sib[LINE_CAP];
+    {
+        char suffix[LINE_CAP];
+        if (snprintf(suffix, sizeof suffix, "%s/rules.pdl", appdir) >= (int)sizeof suffix ||
+            snprintf(rules_path, sizeof rules_path, "%s", suffix) >= (int)sizeof rules_path ||
+            snprintf(suffix, sizeof suffix, "%s/voices.pdl", appdir) >= (int)sizeof suffix ||
+            snprintf(voices_path, sizeof voices_path, "%s", suffix) >= (int)sizeof voices_path) {
+            fprintf(stderr, "chim_play_op: appdir path too long, chat skipped\n");
+            return;
+        }
+    }
+    sibling_path(sib, sizeof sib, argv0, "chim_chat_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path, fields[0],
+                          fields[1], fields[2], voices_path, fields[3],
+                          (char *)"tick", NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    if (out) {
+        fputs(out, stdout);
+        free(out);
+    }
+    if (code != 0)
+        fprintf(stderr, "chim_play_op: chat tick skipped (exit %d)\n", code);
+}
+
+/*
  * Derived position of a unit: last MOVE target, else its SPAWN (x,y);
  * replay in file order, last wins. Returns 1 found, 0 not found,
  * -1 malformed row for this unit (message already on stderr).
@@ -390,7 +451,7 @@ static const char *seat_of(int x, int y, int w, int h, long long players)
     return "P4";
 }
 
-static int verb_start(const char *appdir, const char *mapdir,
+static int verb_start(const char *argv0, const char *appdir, const char *mapdir,
                       const char *ledger_path, const char *mode_id)
 {
     char line[LINE_CAP];
@@ -649,6 +710,7 @@ static int verb_start(const char *appdir, const char *mapdir,
     append_line(ledger_path, row);
 
     printf("STARTED | %s | seats=%d | spawns=%zu\n", mode_id, nseats, nevents);
+    chat_tick(argv0, appdir, ledger_path);
     free(events);
     free(sheets);
     return 0;
@@ -737,6 +799,7 @@ static int verb_move(const char *argv0, const char *appdir, const char *mapdir,
         die2(ledger_path, "MOVE row too long");
     append_line(ledger_path, row);
     printf("MOVED | %s -> %d,%d\n", unit, tx, ty);
+    chat_tick(argv0, appdir, ledger_path);
     return 0;
 }
 
@@ -772,12 +835,14 @@ static int verb_capture(const char *argv0, const char *appdir,
              attacker, target, tx, ty);
     append_line(ledger_path, row);
     printf("CAPTURED | %s takes %s\n", attacker, target);
+    chat_tick(argv0, appdir, ledger_path);
     return 0;
 }
 
 /* ---------------- pass / resign ---------------- */
 
-static int verb_pass(const char *ledger_path)
+static int verb_pass(const char *argv0, const char *appdir,
+                     const char *ledger_path)
 {
     char line[LINE_CAP];
     char seats[256][NAME_CAP];
@@ -852,6 +917,7 @@ static int verb_pass(const char *ledger_path)
     snprintf(row, sizeof row, "TURN | %lld | %s | %lld\n", turn_n + 1, next, t);
     append_line(ledger_path, row);
     printf("TURN | %lld | %s\n", turn_n + 1, next);
+    chat_tick(argv0, appdir, ledger_path);
     return 0;
 }
 
@@ -903,7 +969,7 @@ int main(int argc, char **argv)
 
     if (strcmp(verb, "start") == 0) {
         if (argc != 6) { usage(); return 2; }
-        return verb_start(appdir, mapdir, ledger_path, argv[5]);
+        return verb_start(argv[0], appdir, mapdir, ledger_path, argv[5]);
     }
     if (strcmp(verb, "move") == 0) {
         if (argc != 8) { usage(); return 2; }
@@ -916,7 +982,7 @@ int main(int argc, char **argv)
     }
     if (strcmp(verb, "pass") == 0) {
         if (argc != 5) { usage(); return 2; }
-        return verb_pass(ledger_path);
+        return verb_pass(argv[0], appdir, ledger_path);
     }
     if (strcmp(verb, "resign") == 0) {
         if (argc != 6) { usage(); return 2; }
