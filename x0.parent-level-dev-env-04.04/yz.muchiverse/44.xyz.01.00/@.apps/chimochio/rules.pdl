@@ -119,3 +119,36 @@ RULE | range_lim | air_ship_20_mvs_4_storppl | 10
 RULE | range_lim | sleeping_mutant_4mv | 4
 RULE | range_lim | clown_3mv_2 | 3
 RULE | range_lim | calif_mohammed_bin_lauden_2 | 1
+# chim_chat_op RULE rows (append to rules.pdl). TO-TEST until played
+# (owner tunes by playing; chim_chat_op defaults documented in its
+# header apply when a row is absent).
+RULE | chat_max_per_turn | 1
+RULE | chat_queue_cap    | 8
+RULE | chat_voice_min_ms | 2500
+RULE | hunger_line       | 3
+RULE | starving_line     | 5
+RULE | chat_pri | capture    | 100
+RULE | chat_pri | captured   | 90
+RULE | chat_pri | trade_done | 80
+RULE | chat_pri | starving   | 70
+RULE | chat_pri | parched    | 70
+RULE | chat_pri | offer      | 60
+RULE | chat_pri | crop_ready | 60
+RULE | chat_pri | harvest    | 50
+RULE | chat_pri | hungry     | 40
+RULE | chat_pri | thirsty    | 40
+RULE | chat_pri | skill      | 30
+RULE | say | capture    | {target} is mine - taken!
+RULE | say | captured   | Down... {atker} got me.
+RULE | say | trade_done | Trade {id} done: {from} -> {to}.
+RULE | say | offer      | I offer {id}: my {give}, for {want}.
+RULE | say | hungry     | I could eat.
+RULE | say | starving   | I am starving.
+RULE | say | thirsty    | I could drink.
+RULE | say | parched    | I am parched.
+RULE | say | crop_ready | My {crop} is ready at {x},{y}.
+RULE | say | harvest    | Harvested {item}x{qty}.
+RULE | say | skill      | {what}!
+# Example crop row so crop_ready timing has a grow_turns authority
+# (chim_yield_op shape; TO-TEST).
+RULE | crop | wheat | grow_turns=2 | yield_item=wheat | yield_qty=1

@@ -1,0 +1,27 @@
+# chimochio voices.pdl - how each unit sheet sounds. Edit, no rebuild.
+# VOICE | <sheet> | <edge voice> | <rate> | <pitch> | <lang>
+# Edge names are KMAP-proven in ../pet-trainer/voices.pdl (the single
+# KMAP authority; no KMAP rows here):
+#   en-US-AnaNeural    -> af_heart  (pet-trainer/voices.pdl:20)
+#   en-US-GuyNeural    -> am_michael (pet-trainer/voices.pdl:21)
+#   en-GB-MaisieNeural -> bf_lily   (pet-trainer/voices.pdl:22)
+#   en-US-EricNeural   -> am_eric   (pet-trainer/voices.pdl:23)
+#   en-GB-RyanNeural   -> bm_george (pet-trainer/voices.pdl:24)
+#   en-GB-ThomasNeural -> bm_daniel (pet-trainer/voices.pdl:25)
+#   en-GB-FableNeural  -> bm_fable  (pet-trainer/voices.pdl:33)
+# Sheets are the 12 RULE unit_sheet rows in rules.pdl. Monster/Evil/
+# $BigMonster/Vehicle reuse proven names at slower/faster rates
+# (rate maps to Kokoro speed; pitch is ignored by the offline voice).
+# No row for a sheet => en-US-AnaNeural +0% +0Hz (voice_of default).
+VOICE | People1      | en-US-AnaNeural    | +0%  | +0Hz  | en
+VOICE | People2      | en-GB-MaisieNeural | +0%  | +0Hz  | en
+VOICE | People3      | en-US-EricNeural   | +0%  | +0Hz  | en
+VOICE | People4      | en-GB-RyanNeural   | +0%  | +0Hz  | en
+VOICE | Actor1       | en-US-GuyNeural    | +0%  | +0Hz  | en
+VOICE | Actor2       | en-GB-ThomasNeural | +0%  | +0Hz  | en
+VOICE | Actor3       | en-GB-FableNeural  | +0%  | +0Hz  | en
+VOICE | Monster      | en-US-GuyNeural    | -20% | -10Hz | en
+VOICE | Evil         | en-GB-RyanNeural   | -20% | -10Hz | en
+VOICE | $BigMonster1 | en-US-GuyNeural    | -40% | -20Hz | en
+VOICE | $BigMonster2 | en-GB-RyanNeural   | -40% | -20Hz | en
+VOICE | Vehicle      | en-US-EricNeural   | +20% | +0Hz  | en
