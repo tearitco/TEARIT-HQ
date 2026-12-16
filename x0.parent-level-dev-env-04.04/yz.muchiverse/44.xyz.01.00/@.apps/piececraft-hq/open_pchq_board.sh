@@ -261,20 +261,25 @@ done
 # hit every other khtpm_core_render window) + the projector.
 # A window that runs EXACTLY this launch'"'"'s custom template (a game'"'"'s own board, PCHQ_BOARD_TPL) is this game'"'"'s board whatever its environment says: one started without PCHQ_PKG (owner 2026-10-12, a cdda-hq board with no
 # engine session and no INT, left open beside the good one) used to survive the replace because same_instance() only matches the environment.
+# 2026-12-16: set PCHQ_ALLOW_MULTI=1 to keep existing same-instance board(s) open (two agents / two boards). Default stays single-instance.
 board_pids() { for _bp in $(pgrep -f "khtpm_core_render\.\+x .*pchq-board\.xhtpm" 2>/dev/null); do
     if same_instance "$_bp"; then echo "$_bp"; elif [ -n "${PCHQ_BOARD_TPL:-}" ] && tr '\0' '\n' < "/proc/$_bp/cmdline" 2>/dev/null | grep -qxF "$BOARD_TPL"; then echo "$_bp"; fi
 done; true; }
 proj_pids()  { for _bp in $(pgrep -f "pchq_board_projector\.\+x" 2>/dev/null); do same_instance "$_bp" && echo "$_bp"; done; true; }
 
-existing="$(board_pids) $(proj_pids)"
-existing="$(echo "$existing" | tr ' ' '\n' | grep -v '^$' | sort -u || true)"
-if [ -n "$existing" ]; then
-    echo "open_pchq_board: replacing board window: $(echo $existing | tr '\n' ' ')"
-    echo "$existing" | xargs -r kill -TERM 2>/dev/null || true
-    sleep 1
-    still="$(board_pids) $(proj_pids)"
-    still="$(echo "$still" | tr ' ' '\n' | grep -v '^$' | sort -u || true)"
-    [ -n "$still" ] && { echo "$still" | xargs -r kill -KILL 2>/dev/null || true; sleep 1; }
+if [ "${PCHQ_ALLOW_MULTI:-}" != "1" ]; then
+  existing="$(board_pids) $(proj_pids)"
+  existing="$(echo "$existing" | tr ' ' '\n' | grep -v '^$' | sort -u || true)"
+  if [ -n "$existing" ]; then
+      echo "open_pchq_board: replacing board window: $(echo $existing | tr '\n' ' ')"
+      echo "$existing" | xargs -r kill -TERM 2>/dev/null || true
+      sleep 1
+      still="$(board_pids) $(proj_pids)"
+      still="$(echo "$still" | tr ' ' '\n' | grep -v '^$' | sort -u || true)"
+      [ -n "$still" ] && { echo "$still" | xargs -r kill -KILL 2>/dev/null || true; sleep 1; }
+  fi
+else
+  echo "open_pchq_board: PCHQ_ALLOW_MULTI=1 - keeping existing same-instance board(s)"
 fi
 
 # ── ensure a board-viewer engine session exists ─────────────────────

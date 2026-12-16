@@ -104,6 +104,52 @@
  *   errors: message to stderr, exit 2.
  * No SEAT rows are required globally: SETUP/NOGAME derivation must
  * work on INIT-only and empty ledgers (unlike chim_win_op).
+ *
+ * fsm2 patch (per-unit FSM: IDLE, ENGAGE, RETREAT, WORK, QUEST)
+ * Usage additions (the legacy verbs above are unchanged):
+ *   chim_fsm_op <ledger.pdl> state <unit> [rules.pdl]
+ *   chim_fsm_op <ledger.pdl> tick  <unit> [rules.pdl]
+ * RULE grammar (exact field order, 9 fields):
+ *   RULE | fsm | <state> | on | <trigger> | -> | <state> | cost | <n>
+ * <state> is one of IDLE ENGAGE RETREAT WORK QUEST (uppercase, exact).
+ * Triggers: enemy_adjacent, hp_below_<n> (n = 1..100 percent),
+ * no_enemy_near, on_farm, quest_active, turn_start, defended.
+ * A malformed RULE fsm row (wrong field count/token, unknown state or
+ * trigger, bad percent, negative cost) is exit 2. First matching
+ * transition wins in file order. RULE rows are read from [rules.pdl]
+ * when given, else from the ledger (only fsm/hp_max rows are parsed;
+ * every other RULE kind is ignored).
+ * Ledger rows read (in addition to the legacy replay):
+ *   FSM   | <unit> | <state> | <turn>   (exact 4 fields; last wins)
+ *   FARM  | <unit> | <x>,<y> | <crop> | plant_turn | <n>  (on_farm)
+ *   QUEST | <unit> | ...               (quest_active; if no QUEST row
+ *                                       exists at all the fact is none)
+ *   EFFECT | <unit> | <kind> | <hp_delta> | ...  (capture2 HP sum)
+ *   DEFEND | <unit> (cleared at the next TURN of its own seat)
+ *   CAPTURE | <unit> | takes | <unit> | <x>,<y>  (target dead)
+ * SPAWN/MOVE give a unit's position (MOVE field 4 best-effort).
+ * Derived facts per unit: enemy_adjacent = living enemy Manhattan 1;
+ * no_enemy_near = no living enemy Manhattan <= 3; hp_below_<n> uses
+ * hp percent = floor((hp_max + EFFECT hp sum) * 100 / hp_max), 100
+ * when the sheet has no hp_max row; turn_start = a TURN row is newer
+ * than the unit's last FSM row (default when it has none); defended =
+ * DEFEND since its seat's last TURN.
+ * state <unit> prints:
+ *   STATE | <unit> | <state> | since | <turn> | next=<trigger or ->
+ * (state defaults to IDLE, since 0; next is the first matching
+ * transition's trigger, or -> when none matches).
+ * tick <unit> derives the same, takes the first matching transition
+ * and prints:
+ *   FSM | <unit> | <from> | -> | <to> | trigger=<t>
+ * It APPENDS NOTHING (the caller appends the FSM row). Budget: the
+ * transition cost is charged against the same 2-action turn budget as
+ * MOVE/CAPTURE/SKILL/DEFEND (turn_open/turn_full). tick only takes the
+ * transition when actions+cost <= 2; otherwise it prints to=<from> and
+ * trigger=->. An appended FSM row is charged its cost during replay
+ * (first rule from the previous state to the new one), so a later
+ * `state`/`check` sees TURN_FULL exactly as a real action would.
+ * An unknown <unit> (no SPAWN and no FSM row) is exit 2.
+ * fsm2 patch end
  */
 #include <ctype.h>
 #include <limits.h>
@@ -124,10 +170,40 @@ typedef enum {
     ST_GAME_OVER
 } FsmState;
 
+/* fsm2 patch start */
+typedef enum { US_IDLE, US_ENGAGE, US_RETREAT, US_WORK, US_QUEST } UnitState;
+typedef enum {
+    TR_ENEMY_ADJACENT, TR_HP_BELOW, TR_NO_ENEMY_NEAR,
+    TR_ON_FARM, TR_QUEST_ACTIVE, TR_TURN_START, TR_DEFENDED
+} TrigKind;
+typedef struct {
+    UnitState from, to;
+    char trig[NAME_CAP]; /* trigger token as written */
+    TrigKind kind;
+    int n;               /* hp_below_<n> percent, else 0 */
+    int cost;
+} FsmRule;
+typedef struct {
+    char sheet[NAME_CAP];
+    int value;
+} HpRule;
+/* fsm2 patch end */
+
 typedef struct {
     char name[NAME_CAP]; /* unit id */
     char seat[NAME_CAP]; /* seat from its (last) SPAWN row */
     int has_spawn;
+    /* fsm2 patch start */
+    char sheet[NAME_CAP];
+    int x, y, has_pos;
+    int defended;
+    int has_farm;
+    int quest_active;
+    int has_fsm;
+    int fsm_state;        /* UnitState, 0 = IDLE */
+    int fsm_since;
+    long hp_delta;
+    /* fsm2 patch end */
 } Unit;
 
 typedef struct {
@@ -137,6 +213,12 @@ typedef struct {
     int actions; /* budget rows by turn seat since last TURN, capped */
     int have_result;
     char winner[NAME_CAP]; /* RESULT field 3, or "?" */
+    /* fsm2 patch start */
+    FsmRule *frules; size_t nfrules, frulecap;
+    HpRule *hprules; size_t nhprules, hprulecap;
+    char (*dead)[NAME_CAP]; size_t ndead, deadcap;
+    int current_turn;
+    /* fsm2 patch end */
 } Derivation;
 
 static void *xrealloc(void *p, size_t n, const char *what)
@@ -224,6 +306,257 @@ static int bad_row(const char *path, long lineno, const char *what)
     return 2;
 }
 
+/* fsm2 patch start: per-unit FSM helpers */
+static const char *ustate_name(UnitState s)
+{
+    switch (s) {
+    case US_IDLE:    return "IDLE";
+    case US_ENGAGE:  return "ENGAGE";
+    case US_RETREAT: return "RETREAT";
+    case US_WORK:    return "WORK";
+    case US_QUEST:   return "QUEST";
+    }
+    return "?";
+}
+
+static int ustate_parse(const char *s, UnitState *out)
+{
+    static const struct { const char *n; UnitState s; } tbl[] = {
+        {"IDLE", US_IDLE}, {"ENGAGE", US_ENGAGE},
+        {"RETREAT", US_RETREAT}, {"WORK", US_WORK}, {"QUEST", US_QUEST}
+    };
+    for (size_t i = 0; i < sizeof tbl / sizeof tbl[0]; i++)
+        if (strcmp(s, tbl[i].n) == 0) {
+            *out = tbl[i].s;
+            return 1;
+        }
+    return 0;
+}
+
+static int trigger_parse(const char *tok, TrigKind *k, int *n)
+{
+    *n = 0;
+    if (strcmp(tok, "enemy_adjacent") == 0) { *k = TR_ENEMY_ADJACENT; return 1; }
+    if (strcmp(tok, "no_enemy_near") == 0)  { *k = TR_NO_ENEMY_NEAR; return 1; }
+    if (strcmp(tok, "on_farm") == 0)        { *k = TR_ON_FARM; return 1; }
+    if (strcmp(tok, "quest_active") == 0)   { *k = TR_QUEST_ACTIVE; return 1; }
+    if (strcmp(tok, "turn_start") == 0)     { *k = TR_TURN_START; return 1; }
+    if (strcmp(tok, "defended") == 0)       { *k = TR_DEFENDED; return 1; }
+    if (strncmp(tok, "hp_below_", 9) == 0) {
+        int v;
+        if (!parse_int(tok + 9, &v) || v < 1 || v > 100)
+            return 0;
+        *k = TR_HP_BELOW;
+        *n = v;
+        return 1;
+    }
+    return 0;
+}
+
+static int fsm_pair(const char *s, int *x, int *y)
+{
+    const char *comma = strchr(s, ',');
+    if (!comma)
+        return 0;
+    char left[32];
+    size_t llen = (size_t)(comma - s);
+    if (llen == 0 || llen >= sizeof left)
+        return 0;
+    memcpy(left, s, llen);
+    left[llen] = '\0';
+    return parse_int(trim(left), x) && parse_int(trim((char *)comma + 1), y);
+}
+
+static int fsm_manhattan(int x0, int y0, int x1, int y1)
+{
+    int dx = x0 - x1, dy = y0 - y1;
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    return dx + dy;
+}
+
+static int unit_is_dead(const Derivation *d, const char *name)
+{
+    for (size_t i = 0; i < d->ndead; i++)
+        if (strcmp(d->dead[i], name) == 0)
+            return 1;
+    return 0;
+}
+
+static int unit_is_living(const Unit *u, const Derivation *d)
+{
+    return u->has_spawn && !unit_is_dead(d, u->name);
+}
+
+static int nearest_enemy_dist(const Unit *u, const Unit *units, size_t nunits,
+                              const Derivation *d)
+{
+    int best = INT_MAX;
+    if (!u->has_pos)
+        return best;
+    for (size_t i = 0; i < nunits; i++) {
+        const Unit *e = &units[i];
+        if (!unit_is_living(e, d) || strcmp(e->seat, u->seat) == 0)
+            continue;
+        if (!e->has_pos)
+            continue;
+        int m = fsm_manhattan(u->x, u->y, e->x, e->y);
+        if (m < best)
+            best = m;
+    }
+    return best;
+}
+
+static int fsm_hp_max(const Derivation *d, const char *sheet)
+{
+    for (size_t i = 0; i < d->nhprules; i++)
+        if (strcmp(d->hprules[i].sheet, sheet) == 0)
+            return d->hprules[i].value;
+    return 0;
+}
+
+/* floor percent; 100 when the sheet has no hp_max row (documented). */
+static int fsm_hp_percent(const Unit *u, const Derivation *d)
+{
+    int hpmax = fsm_hp_max(d, u->sheet);
+    if (hpmax <= 0)
+        return 100;
+    long hp = (long)hpmax + u->hp_delta;
+    return (int)(hp * 100 / hpmax);
+}
+
+static int trigger_true(const FsmRule *r, const Unit *u,
+                        const Unit *units, size_t nunits,
+                        const Derivation *d)
+{
+    switch (r->kind) {
+    case TR_ENEMY_ADJACENT:
+        return nearest_enemy_dist(u, units, nunits, d) == 1;
+    case TR_HP_BELOW:
+        return fsm_hp_percent(u, d) < r->n;
+    case TR_NO_ENEMY_NEAR:
+        return nearest_enemy_dist(u, units, nunits, d) > 3;
+    case TR_ON_FARM:
+        return u->has_farm;
+    case TR_QUEST_ACTIVE:
+        return u->quest_active;
+    case TR_TURN_START:
+        return d->have_turn &&
+               (!u->has_fsm || d->current_turn > u->fsm_since);
+    case TR_DEFENDED:
+        return u->defended;
+    }
+    return 0;
+}
+
+/* First transition out of the unit's current state whose trigger
+ * holds, in rule file order; NULL when none matches. */
+static const FsmRule *first_transition(const Derivation *d, const Unit *u,
+                                       const Unit *units, size_t nunits)
+{
+    for (size_t i = 0; i < d->nfrules; i++)
+        if (d->frules[i].from == (UnitState)u->fsm_state &&
+            trigger_true(&d->frules[i], u, units, nunits, d))
+            return &d->frules[i];
+    return NULL;
+}
+
+static int add_hp_rule(Derivation *d, const char *sheet, int value)
+{
+    if (d->nhprules == d->hprulecap) {
+        d->hprulecap = d->hprulecap ? d->hprulecap * 2 : 8;
+        d->hprules = xrealloc(d->hprules,
+                              d->hprulecap * sizeof *d->hprules, "rules");
+    }
+    snprintf(d->hprules[d->nhprules].sheet,
+             sizeof d->hprules[d->nhprules].sheet, "%s", sheet);
+    d->hprules[d->nhprules].value = value;
+    d->nhprules++;
+    return 1;
+}
+
+static int add_fsm_rule(Derivation *d, UnitState from, const char *trig,
+                        TrigKind kind, int n, UnitState to, int cost)
+{
+    if (d->nfrules == d->frulecap) {
+        d->frulecap = d->frulecap ? d->frulecap * 2 : 8;
+        d->frules = xrealloc(d->frules,
+                             d->frulecap * sizeof *d->frules, "rules");
+    }
+    FsmRule *r = &d->frules[d->nfrules++];
+    memset(r, 0, sizeof *r);
+    r->from = from;
+    r->to = to;
+    snprintf(r->trig, sizeof r->trig, "%s", trig);
+    r->kind = kind;
+    r->n = n;
+    r->cost = cost;
+    return 1;
+}
+
+/* One RULE row. Only fsm/hp_max are ours; every other kind is ignored
+ * (return 0). Returns 2 on a malformed fsm/hp_max row. */
+static int parse_rule_row(const char *path, long lineno, char *fields[],
+                          int nf, Derivation *d)
+{
+    if (nf < 2 || strcmp(fields[0], "RULE") != 0)
+        return 0;
+    if (strcmp(fields[1], "fsm") == 0) {
+        UnitState from, to;
+        TrigKind kind;
+        int n, cost;
+        if (nf != 9 || !ustate_parse(fields[2], &from) ||
+            strcmp(fields[3], "on") != 0 ||
+            !trigger_parse(fields[4], &kind, &n) ||
+            strcmp(fields[5], "->") != 0 ||
+            !ustate_parse(fields[6], &to) ||
+            strcmp(fields[7], "cost") != 0 ||
+            !parse_int(fields[8], &cost) || cost < 0) {
+            fprintf(stderr, "%s:%ld: bad fsm RULE row\n", path, lineno);
+            return 2;
+        }
+        add_fsm_rule(d, from, fields[4], kind, n, to, cost);
+        return 1;
+    }
+    if (strcmp(fields[1], "hp_max") == 0) {
+        int v;
+        if (nf != 4 || !nonempty_name(fields[2]) ||
+            !parse_int(fields[3], &v) || v <= 0) {
+            fprintf(stderr, "%s:%ld: bad hp_max RULE row\n", path, lineno);
+            return 2;
+        }
+        add_hp_rule(d, fields[2], v);
+        return 1;
+    }
+    return 0;
+}
+
+/* RULE rows from an explicit rules file (fsm/hp_max only). */
+static int load_rules_file(const char *path, Derivation *d)
+{
+    char line[LINE_CAP];
+    FILE *f = open_path(path);
+    long lineno = 0;
+    int rc = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 1 || nf > MAX_FIELDS) {
+            rc = 2;
+            break;
+        }
+        int r = parse_rule_row(path, lineno, fields, nf, d);
+        if (r == 2) { rc = 2; break; }
+    }
+    fclose(f);
+    return rc;
+}
+/* fsm2 patch end */
+
 /* Find or append a unit by name. Returns index. */
 static int unit_find_or_add(Unit **arr, size_t *n, size_t *cap,
                             const char *name, const char *path)
@@ -250,24 +583,29 @@ static int unit_find(const Unit *arr, size_t n, const char *name)
 }
 
 /* One budget row seen: count it iff nothing has ended the turn and
- * the actor is a spawned unit of the current TURN seat. */
+ * the actor is a spawned unit of the current TURN seat. n = its cost
+ * (1 for MOVE/CAPTURE/SKILL/DEFEND, the RULE cost for an FSM row). */
 static void count_action(Derivation *d, const Unit *units, size_t nunits,
-                         const char *actor)
+                         const char *actor, int n)
 {
-    if (!d->have_turn || d->actions >= ACTIONS_PER_TURN)
+    if (n <= 0 || !d->have_turn || d->actions >= ACTIONS_PER_TURN)
         return;
     int u = unit_find(units, nunits, actor);
     if (u < 0 || !units[u].has_spawn)
         return;
-    if (strcmp(units[u].seat, d->turn_seat) == 0)
-        d->actions++;
+    if (strcmp(units[u].seat, d->turn_seat) == 0) {
+        d->actions += n;
+        if (d->actions > ACTIONS_PER_TURN)
+            d->actions = ACTIONS_PER_TURN;
+    }
 }
 
 /*
  * Replay the ledger once. Returns 0 on success, 2 on a malformed
  * row (message on stderr).
  */
-static int derive(const char *ledger_path, Derivation *d)
+static int derive(const char *ledger_path, const char *rules_path,
+                  Derivation *d, Unit **units_out, size_t *nunits_out)
 {
     char (*seats)[NAME_CAP] = NULL;
     size_t nseats = 0, seatcap = 0;
@@ -278,9 +616,35 @@ static int derive(const char *ledger_path, Derivation *d)
     snprintf(d->winner, sizeof d->winner, "%s", "?");
 
     char line[LINE_CAP];
+    int rc = 0;
+    /* fsm2 patch start: RULE rows come from [rules.pdl] when given,
+     * else from the ledger. Read them before the replay so an FSM row
+     * is priced by a rule written later in the file too. */
+    if (rules_path) {
+        rc = load_rules_file(rules_path, d);
+        if (rc != 0)
+            return rc;
+    } else {
+        FILE *rf = open_path(ledger_path);
+        long rlineno = 0;
+        while (fgets(line, sizeof line, rf)) {
+            rlineno++;
+            char *t = trim(line);
+            if (*t == '\0' || *t == '#')
+                continue;
+            char *fields[MAX_FIELDS];
+            int nf = split_fields(t, fields, MAX_FIELDS);
+            if (nf < 1 || nf > MAX_FIELDS)
+                continue;
+            int r = parse_rule_row(ledger_path, rlineno, fields, nf, d);
+            if (r == 2) { fclose(rf); return 2; }
+        }
+        fclose(rf);
+    }
+    /* fsm2 patch end */
+
     FILE *f = open_path(ledger_path);
     long lineno = 0;
-    int rc = 0;
     while (fgets(line, sizeof line, f)) {
         lineno++;
         size_t len = strlen(line);
@@ -299,7 +663,9 @@ static int derive(const char *ledger_path, Derivation *d)
             break;
         }
 
-        if (strcmp(fields[0], "INIT") == 0) {
+        if (strcmp(fields[0], "RULE") == 0) {
+            continue; /* fsm2: already parsed above */
+        } else if (strcmp(fields[0], "INIT") == 0) {
             d->have_init = 1;
         } else if (strcmp(fields[0], "SEAT") == 0) {
             if (nf < 5 || !is_seat_name(fields[1]) ||
@@ -329,7 +695,7 @@ static int derive(const char *ledger_path, Derivation *d)
                 !is_seat_name(fields[2]) || !nonempty_name(fields[2]) ||
                 !*fields[3] || !parse_int(fields[4], &ci) ||
                 !parse_int(fields[5], &sx) || !parse_int(fields[6], &sy)) {
-                (void)ci; (void)sx; (void)sy;
+                (void)ci;
                 rc = bad_row(ledger_path, lineno, "SPAWN");
                 break;
             }
@@ -337,18 +703,29 @@ static int derive(const char *ledger_path, Derivation *d)
                                        fields[1], ledger_path);
             snprintf(units[idx].seat, sizeof units[idx].seat,
                      "%s", fields[2]);
+            snprintf(units[idx].sheet, sizeof units[idx].sheet,
+                     "%s", fields[3]);
             units[idx].has_spawn = 1;
+            units[idx].x = sx;
+            units[idx].y = sy;
+            units[idx].has_pos = 1;
         } else if (strcmp(fields[0], "TURN") == 0) {
             int n;
             if (nf < 3 || !parse_int(fields[1], &n) ||
                 !nonempty_name(fields[2])) {
-                (void)n;
                 rc = bad_row(ledger_path, lineno, "TURN");
                 break;
             }
             snprintf(d->turn_seat, sizeof d->turn_seat, "%s", fields[2]);
             d->have_turn = 1;
             d->actions = 0;
+            /* fsm2 patch start */
+            d->current_turn = n;
+            for (size_t i = 0; i < nunits; i++)
+                if (units[i].has_spawn &&
+                    strcmp(units[i].seat, fields[2]) == 0)
+                    units[i].defended = 0;
+            /* fsm2 patch end */
         } else if (strcmp(fields[0], "MOVE") == 0 ||
                    strcmp(fields[0], "CAPTURE") == 0 ||
                    strcmp(fields[0], "SKILL") == 0 ||
@@ -357,7 +734,31 @@ static int derive(const char *ledger_path, Derivation *d)
                 rc = bad_row(ledger_path, lineno, fields[0]);
                 break;
             }
-            count_action(d, units, nunits, fields[1]);
+            count_action(d, units, nunits, fields[1], 1);
+            /* fsm2 patch start: positions / death / defended, lenient
+             * (legacy verbs gain no new parse errors). */
+            int u = unit_find(units, nunits, fields[1]);
+            if (strcmp(fields[0], "MOVE") == 0 && u >= 0 && nf >= 4) {
+                int mx, my;
+                if (fsm_pair(fields[3], &mx, &my)) {
+                    units[u].x = mx;
+                    units[u].y = my;
+                    units[u].has_pos = 1;
+                }
+            } else if (strcmp(fields[0], "CAPTURE") == 0 && nf >= 4) {
+                if (d->ndead == d->deadcap) {
+                    d->deadcap = d->deadcap ? d->deadcap * 2 : 8;
+                    d->dead = xrealloc(d->dead,
+                                       d->deadcap * sizeof *d->dead,
+                                       ledger_path);
+                }
+                snprintf(d->dead[d->ndead], sizeof d->dead[d->ndead],
+                         "%s", fields[3]);
+                d->ndead++;
+            } else if (strcmp(fields[0], "DEFEND") == 0 && u >= 0) {
+                units[u].defended = 1;
+            }
+            /* fsm2 patch end */
         } else if (strcmp(fields[0], "RESULT") == 0) {
             if (d->have_result) {
                 rc = bad_row(ledger_path, lineno,
@@ -376,13 +777,69 @@ static int derive(const char *ledger_path, Derivation *d)
             }
             /* nf < 3: winner stays "?" (documented above). */
             d->have_result = 1;
+        /* fsm2 patch start: per-unit FSM / facts */
+        } else if (strcmp(fields[0], "FSM") == 0) {
+            UnitState st;
+            int tn;
+            if (nf != 4 || !nonempty_name(fields[1]) ||
+                !ustate_parse(fields[2], &st) ||
+                !parse_int(fields[3], &tn) || tn < 0) {
+                rc = bad_row(ledger_path, lineno, "FSM");
+                break;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap,
+                                       fields[1], ledger_path);
+            UnitState prev = units[idx].has_fsm
+                                 ? (UnitState)units[idx].fsm_state
+                                 : US_IDLE;
+            int cost = 0;
+            for (size_t ri = 0; ri < d->nfrules; ri++)
+                if (d->frules[ri].from == prev &&
+                    d->frules[ri].to == st) {
+                    cost = d->frules[ri].cost;
+                    break;
+                }
+            count_action(d, units, nunits, fields[1], cost);
+            units[idx].has_fsm = 1;
+            units[idx].fsm_state = st;
+            units[idx].fsm_since = tn;
+        } else if (strcmp(fields[0], "FARM") == 0) {
+            int fx, fy, pt;
+            if (nf >= 6 && nonempty_name(fields[1]) &&
+                fsm_pair(fields[2], &fx, &fy) && *fields[3] &&
+                strcmp(fields[4], "plant_turn") == 0 &&
+                parse_int(fields[5], &pt)) {
+                int idx = unit_find_or_add(&units, &nunits, &unitcap,
+                                           fields[1], ledger_path);
+                units[idx].has_farm = 1;
+            }
+        } else if (strcmp(fields[0], "QUEST") == 0) {
+            if (nf >= 2 && nonempty_name(fields[1])) {
+                int idx = unit_find_or_add(&units, &nunits, &unitcap,
+                                           fields[1], ledger_path);
+                units[idx].quest_active = 1;
+            }
+        } else if (strcmp(fields[0], "EFFECT") == 0) {
+            int hd;
+            if (nf >= 5 && nonempty_name(fields[1]) &&
+                parse_int(fields[3], &hd)) {
+                int idx = unit_find_or_add(&units, &nunits, &unitcap,
+                                           fields[1], ledger_path);
+                units[idx].hp_delta += hd;
+            }
         }
+        /* fsm2 patch end */
         /* TRADE/OFFER/ACCEPT and every other row kind: no FSM
          * effect (see header: economy does not spend actions). */
     }
     fclose(f);
     free(seats);
-    free(units);
+    if (units_out) {
+        *units_out = units;
+        *nunits_out = nunits;
+    } else {
+        free(units);
+    }
     return rc;
 }
 
@@ -458,9 +915,41 @@ static void usage(void)
     fprintf(stderr,
             "usage: chim_fsm_op <ledger.pdl> state\n"
             "       chim_fsm_op <ledger.pdl> check <action>\n"
+            "       chim_fsm_op <ledger.pdl> state <unit> [rules.pdl]\n"
+            "       chim_fsm_op <ledger.pdl> tick <unit> [rules.pdl]\n"
             "  actions: move | capture | skill | trade | defend |\n"
             "           pass | resign\n");
 }
+
+/* fsm2 patch start: state <unit> / tick <unit> */
+static int fsm_query(int is_tick, const char *name, const Derivation *d,
+                     const Unit *units, size_t nunits)
+{
+    int ui = unit_find(units, nunits, name);
+    if (ui < 0) {
+        fprintf(stderr, "chim_fsm_op: unknown unit '%s'\n", name);
+        return 2;
+    }
+    const Unit *u = &units[ui];
+    UnitState cur = u->has_fsm ? (UnitState)u->fsm_state : US_IDLE;
+    const FsmRule *r = first_transition(d, u, units, nunits);
+    if (!is_tick) {
+        printf("STATE | %s | %s | since | %d | next=%s\n",
+               name, ustate_name(cur), u->has_fsm ? u->fsm_since : 0,
+               r ? r->trig : "->");
+        return 0;
+    }
+    UnitState to = cur;
+    const char *trig = "->";
+    if (r && d->actions + r->cost <= ACTIONS_PER_TURN) {
+        to = r->to;
+        trig = r->trig;
+    }
+    printf("FSM | %s | %s | -> | %s | trigger=%s\n",
+           name, ustate_name(cur), ustate_name(to), trig);
+    return 0;
+}
+/* fsm2 patch end */
 
 int main(int argc, char **argv)
 {
@@ -472,11 +961,30 @@ int main(int argc, char **argv)
     const char *verb = argv[2];
 
     const char *action = NULL;
+    const char *unit_name = NULL;
+    const char *rules_path = NULL;
+    int fsm_verb = 0; /* 1 = state <unit>, 2 = tick <unit> */
     if (strcmp(verb, "state") == 0) {
-        if (argc != 3) {
+        if (argc == 3) {
+            /* legacy state */
+        } else if (argc == 4 || argc == 5) {
+            unit_name = argv[3];
+            if (argc == 5)
+                rules_path = argv[4];
+            fsm_verb = 1;
+        } else {
             usage();
             return 2;
         }
+    } else if (strcmp(verb, "tick") == 0) {
+        if (argc != 4 && argc != 5) {
+            usage();
+            return 2;
+        }
+        unit_name = argv[3];
+        if (argc == 5)
+            rules_path = argv[4];
+        fsm_verb = 2;
     } else if (strcmp(verb, "check") == 0) {
         if (argc != 4) {
             usage();
@@ -497,9 +1005,24 @@ int main(int argc, char **argv)
     }
 
     Derivation d;
-    int rc = derive(ledger_path, &d);
+    Unit *units = NULL;
+    size_t nunits = 0;
+    int rc = derive(ledger_path, rules_path, &d,
+                    fsm_verb ? &units : NULL, &nunits);
     if (rc != 0)
         return rc;
+
+    if (fsm_verb) {
+        rc = fsm_query(fsm_verb == 2, unit_name, &d, units, nunits);
+        free(units);
+        free(d.frules);
+        free(d.hprules);
+        free(d.dead);
+        return rc;
+    }
+    free(d.frules);
+    free(d.hprules);
+    free(d.dead);
 
     FsmState s = fsm_state(&d);
 

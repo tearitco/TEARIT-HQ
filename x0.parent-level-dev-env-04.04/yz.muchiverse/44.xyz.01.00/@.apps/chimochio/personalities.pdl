@@ -100,3 +100,25 @@ WEIGHT | cautious | attention | 1
 WEIGHT | loyal | attention | 1
 WEIGHT | schemer | attention | 2
 WEIGHT | randomish | attention | 0
+
+# fsm2 patch: state features (chim_ai3_op adds `; state=<S> ; state_<lower>=1`
+# to every ACT line; brain_op reads the weighted one). Values TO-TEST.
+# Only non-IDLE states are weighted, so a ledger with no FSM rows scores
+# exactly as before. Which features: state_engage (unit is ENGAGE),
+# state_retreat (RETREAT), state_work (WORK), state_quest (QUEST).
+WEIGHT | aggressive | state_engage | 3
+WEIGHT | aggressive | state_retreat | 0
+WEIGHT | aggressive | state_work | 0
+WEIGHT | aggressive | state_quest | 1
+WEIGHT | greedy | state_engage | 1
+WEIGHT | greedy | state_retreat | 0
+WEIGHT | greedy | state_work | 2
+WEIGHT | greedy | state_quest | 3
+WEIGHT | cautious | state_engage | 0
+WEIGHT | cautious | state_retreat | 6
+WEIGHT | cautious | state_work | 1
+WEIGHT | cautious | state_quest | 1
+WEIGHT | loyal | state_engage | 1
+WEIGHT | loyal | state_retreat | 1
+WEIGHT | loyal | state_work | 2
+WEIGHT | loyal | state_quest | 2
