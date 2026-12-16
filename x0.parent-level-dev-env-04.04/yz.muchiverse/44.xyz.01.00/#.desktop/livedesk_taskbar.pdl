@@ -202,7 +202,7 @@ SECTION      | header_snap_px         | 90
 # The cell is: pad + nav_badge + (sprite + sprite_gap) + label + text_pad,
 # clamped to cell_min..cell_max (hq_max for hqwin cells).
 SECTION      | dock_cell_sprite_px    | 24
-SECTION      | dock_cell_gap_px       | 16
+SECTION      | dock_cell_gap_px       | 6
 SECTION      | dock_cell_pad_px       | 6
 SECTION      | dock_sprite_gap_px     | 4
 SECTION      | dock_text_pad_px       | 10
@@ -211,9 +211,11 @@ SECTION      | dock_status_min_px     | 40
 SECTION      | dock_font_px           | 12
 SECTION      | dock_cell_max_px       | 180
 SECTION      | dock_hq_max_px         | 240
-SECTION      | dock_nav_badge_px      | 36
+SECTION      | dock_nav_badge_px      | 30
 SECTION      | dock_focus_box_px      | 64
 SECTION      | dock_pager_px          | 110
+# 0 or a missing row is square. 12 is the old rounded look (livedesk_icon_op: radius 12 of the bars).
+SECTION      | bar_corner_radius      | 12
 SECTION      | strip_user_cmd         |
 SECTION      | datetime_lang          | zh
 SECTION      | warn_windows           | 7
