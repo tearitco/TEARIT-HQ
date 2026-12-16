@@ -8,7 +8,16 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; APP="$(dirname "$HERE")"; HOUSE="$(cd "$A
 # Ask first (cpu_gate, hq-cpu-safety.md section 10): a relaunch starts a daemon, an engine and a window; do not start it on a machine that is already hot (waits up to 90 s for it to calm).
 GATE="$HOUSE/&.widgits/_shared-lib/ops/+x/cpu_gate.+x"
 [ -x "$GATE" ] && { "$GATE" "$HOUSE" check --wait 90 >/dev/null || { echo "open_board: the machine is too busy right now (cpu_gate); not relaunching" >&2; exit 1; }; }
+# One editor window per session (2026-12-16). The first open uses rpg-edit-hq-pchq, which the rest of the house addresses by that path. A later open, while that window's pid is still alive, gets its own instance directory instances/<unix-time>-<pid> and does not kill the one already open. Closing one window ends only that session's engine.
 export PCHQ_PKG="$APP/rpg-edit-hq-pchq"
+_LIVE_WPID="$(cat "$PCHQ_PKG/pieces/system/board_window.pid" 2>/dev/null)"
+if [ -n "$_LIVE_WPID" ] && [ -d "/proc/$_LIVE_WPID" ]; then
+    _SID="$(date +%s)-$$"
+    export PCHQ_PKG="$APP/instances/$_SID"
+    export PCHQ_KEEP_OPEN=1
+    mkdir -p "$PCHQ_PKG"
+    printf '%s\n' "$_SID" > "$PCHQ_PKG/session.id"
+fi
 export PCHQ_NO_HERO=1   # this editor drives its own characters (rig: tokens): no hero_01 placeholder in its instance (owner 2026-11-26; pchq_instance_init.sh)
 # D235: list the game letter keys in the editor's (git-ignored) keybinds.pdl so the engine forwards them: one GAMEKEY row per missing code, from gamekeys.pdl (idempotent)
 KB="$PCHQ_PKG/pieces/system/keybinds.pdl"; if [ -f "$KB" ] && [ -f "$APP/gamekeys.pdl" ]; then while IFS= read -r gk; do case "$gk" in GAMEKEY*) code=$(printf '%s' "$gk" | cut -d'|' -f3 | sed 's/#.*//' | tr -d ' \t'); grep -q "^GAMEKEY.*|[ ]*$code[ ]*\(#.*\)\?$" "$KB" || printf '%s\n' "$gk" >> "$KB" ;; esac; done < "$APP/gamekeys.pdl"; fi
@@ -34,7 +43,8 @@ if [ -z "$DPID" ] || [ ! -d "/proc/$DPID" ]; then
     KH_ROLE=daemon KH_APP=rpg-edit-hq sh "$FUNNEL" "$HOUSE" 0 rpg-edit-hq-daemon -- "$APP/ops/+x/rpg_edit_hq.+x" "$HOUSE" "$APP" >/dev/null 2>&1; sleep 2
     DPID="$([ -x "$REG" ] && "$REG" "$HOUSE" list 2>/dev/null | awk -F' [|] ' '$10 == "rpg-edit-hq-daemon" {print $2}' | tail -1)"
 fi
-if [ "$KEEP" != "1" ] && [ -x "$REG" ] && [ -n "$WPID" ] && [ -n "$DPID" ] && [ -d "/proc/$WPID" ] && [ -d "/proc/$DPID" ]; then
+# An extra session must not become the owner of the shared town daemon. Closing that window would end the daemon the first editor still uses. Its own engine is owned by its own window pid inside open_pchq_board.sh.
+if [ -z "${PCHQ_KEEP_OPEN:-}" ] && [ "$KEEP" != "1" ] && [ -x "$REG" ] && [ -n "$WPID" ] && [ -n "$DPID" ] && [ -d "/proc/$WPID" ] && [ -d "/proc/$DPID" ]; then
     "$REG" "$HOUSE" register "$DPID" owner "$WPID" daemon rpg-edit-hq rpg-edit-hq-daemon "$APP/ops/+x/rpg_edit_hq.+x $HOUSE $APP" >/dev/null 2>&1 || true
 fi
 # The joystick (owner 2026-11-26: "make sure it starts when rpg-edit starts, if plugged in"). The house already has the daemon (_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c, arrows from the D-pad into the FOCUSED window's relay file) but nothing launched it, so the controller did nothing anywhere.
@@ -45,7 +55,7 @@ JPID="$(jreg)"
 if [ -x "$JSD" ] && { [ -z "$JPID" ] || [ ! -d "/proc/$JPID" ]; }; then
     KH_ROLE=daemon KH_APP=rpg-edit-hq sh "$FUNNEL" "$HOUSE" 0 joystick-daemon -- "$JSD" "$HOUSE" >/dev/null 2>&1; sleep 1; JPID="$(jreg)"
 fi
-if [ "$KEEP" != "1" ] && [ -x "$REG" ] && [ -n "$WPID" ] && [ -n "$JPID" ] && [ -d "/proc/$WPID" ] && [ -d "/proc/$JPID" ]; then
+if [ -z "${PCHQ_KEEP_OPEN:-}" ] && [ "$KEEP" != "1" ] && [ -x "$REG" ] && [ -n "$WPID" ] && [ -n "$JPID" ] && [ -d "/proc/$WPID" ] && [ -d "/proc/$JPID" ]; then
     "$REG" "$HOUSE" register "$JPID" owner "$WPID" daemon rpg-edit-hq joystick-daemon "$JSD $HOUSE" >/dev/null 2>&1 || true
 fi
 INBOX="$PCHQ_PKG/pieces/system/widget_cmds/inbox.txt"
