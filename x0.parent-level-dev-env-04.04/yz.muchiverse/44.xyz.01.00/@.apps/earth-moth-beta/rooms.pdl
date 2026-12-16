@@ -1,0 +1,8 @@
+# Book earth-moth. Page id earth. The editor lists it from this row and from game.pdl.
+ROOM | earth | earth | 1 | 4 | over | 24 | 17 | 24 | interior
+# planet: the play page. Same ETOPO heights as earth, so the ground is hills and mountains, not a flat slab. Wrap-around sphere play is the goal (see the MONVERSE doc). earth itself stays the reference ball.
+ROOM | planet | planet | 1 | 4 | over | 24 | 17 | 24 | interior
+ROOM | backup | backup | 1 | 4 | over | 24 | 17 | 24 | interior
+ROOM | moon | moon | 1 | 4 | over | 24 | 17 | 24 | interior
+ROOM | mars | mars | 1 | 4 | over | 24 | 17 | 24 | interior
+ROOM | solar | solar | 1 | 4 | over | 24 | 17 | 24 | interior
