@@ -28,6 +28,21 @@
  * execute time, on top of the legs: derived pts[from] -= fee. A missing
  * trade_fee row is NORULE at execute (never a silent default 0).
  *
+ * merchant patch:
+ * Merchant-alive gate (backlog item 1): offer AND execute refuse
+ * "REFUSE | NOMERCHANT" when no living merchant-token unit of the
+ * OFFERING seat exists. Token: "RULE | merchant_token | <tok>"
+ * (first-match wins, default "merchant"; every merchant_token row is
+ * validated, a malformed one is exit 2). Case-insensitive substring
+ * on the unit id; unit must be SPAWNed and not a CAPTURE target.
+ * Seat = the unit's SPAWN seat (fields[2] of SPAWN, kept separately
+ * from the TRADE-derived owner) compared to the offering seat: the
+ * offer arg <from-seat> for offer, the OFFER row's "from <seat>" for
+ * execute. Position: LAST check, after all existing checks (offer:
+ * BADLEG->DUP->DEAD->NOTOWN->NOMERCHANT; execute: NOID->DUP->
+ * NOACCEPT->SELF->NORULE->DEAD->NOTOWN->NOMERCHANT).
+ * end merchant patch:
+ *
  * Derived holdings (replay of the ledger in file order, no state file):
  *   points per seat = sum of INCOME totals for that seat, plus/minus
  *     TRADE legs (give leg moves from->to, want leg moves to->from;
@@ -57,6 +72,9 @@
  *   NORULE   no "RULE | trade_fee | all | <n>" row (execute only; the
  *            fee is charged at execute, offers do not need it yet)
  *   NOTOWN   giver does not own the unit / insufficient points
+ *   NOMERCHANT merchant patch: no living merchant-token unit
+ *            of the offering seat (offer and execute, last check)
+ *            end merchant patch:
  *   DEAD     a unit leg names a CAPTUREd (dead) unit
  *   BADLEG   malformed kind/qty (unknown kind, qty not a positive int,
  *            unit qty != 1, empty id, extra ':')
@@ -64,11 +82,12 @@
  * Check order (first failure wins; leg syntax always first):
  *   offer:   BADLEG -> DUP -> DEAD -> NOTOWN (give leg vs offerer;
  *            DEAD also covers a dead unit in the want leg)
+ *            -> NOMERCHANT merchant patch: last
  *   accept:  NOID -> SELF -> DUP   (SELF before DUP: accepting your
  *            own already-executed offer reports SELF, fixture case d)
  *   execute: NOID -> DUP -> NOACCEPT -> SELF -> NORULE -> DEAD ->
  *            NOTOWN (give leg vs offerer incl. fee cover, then want
- *            leg vs acceptor)
+ *            leg vs acceptor) -> NOMERCHANT merchant patch: last
  * Usage / file / malformed-ledger-row errors: stderr, exit 2.
  *
  * Parsing style copied from @.apps/chimochio/ops/chim_capture_op.c
@@ -104,6 +123,9 @@ typedef struct {
 typedef struct {
     char name[NAME_CAP];        /* unit name */
     char owner[NAME_CAP];       /* derived owner seat */
+    /* merchant patch: SPAWN seat (never rewritten by TRADE legs) */
+    char spawn_seat[NAME_CAP];
+    /* end merchant patch */
     int has_spawn;
 } Unit;
 
@@ -340,6 +362,33 @@ static int unit_is_dead(const char *name)
     return 0;
 }
 
+/* merchant patch: case-insensitive substring + living merchant of a seat */
+static char merchant_token_buf[NAME_CAP] = "merchant";
+static int merchant_alive_for_seat(const char *seat)
+{
+    const char *needle = merchant_token_buf;
+    size_t nlen = strlen(needle);
+    for (size_t i = 0; i < nunits; i++) {
+        if (!units[i].has_spawn || unit_is_dead(units[i].name))
+            continue;
+        if (strcmp(units[i].spawn_seat, seat) != 0)
+            continue;
+        if (nlen == 0)
+            return 1;
+        for (const char *p = units[i].name; *p; p++) {
+            size_t j = 0;
+            while (needle[j] && p[j] &&
+                   tolower((unsigned char)p[j]) ==
+                   tolower((unsigned char)needle[j]))
+                j++;
+            if (j == nlen)
+                return 1;
+        }
+    }
+    return 0;
+}
+/* end merchant patch */
+
 /* Giver owns this unit leg? (SPAWNed and derived owner == giver seat.) */
 static int owns_unit(const char *seat, const char *unit)
 {
@@ -455,6 +504,9 @@ int main(int argc, char **argv)
     /* --- rules.pdl: first "RULE | trade_fee | all | <n>" row wins --- */
     int have_fee = 0;
     long long fee_value = 0;
+    /* merchant patch: first merchant_token wins; every such row validated */
+    int have_merchant_tok = 0;
+    /* end merchant patch */
     FILE *f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -477,6 +529,21 @@ int main(int argc, char **argv)
             fee_value = v;
             have_fee = 1;
         }
+        /* merchant patch */
+        if (nf >= 2 && strcmp(fields[1], "merchant_token") == 0) {
+            if (nf != 3 || !*fields[2] ||
+                strlen(fields[2]) >= NAME_CAP) {
+                fprintf(stderr, "%s:%ld: bad merchant_token RULE\n",
+                        rules_path, lineno);
+                return 2;
+            }
+            if (!have_merchant_tok) {
+                snprintf(merchant_token_buf,
+                         sizeof merchant_token_buf, "%s", fields[2]);
+                have_merchant_tok = 1;
+            }
+        }
+        /* end merchant patch */
     }
     fclose(f);
 
@@ -510,6 +577,10 @@ int main(int argc, char **argv)
             (void)sx; (void)sy;
             int idx = unit_find_or_add(fields[1]);
             snprintf(units[idx].owner, sizeof units[idx].owner, "%s", fields[2]);
+            /* merchant patch */
+            snprintf(units[idx].spawn_seat,
+                     sizeof units[idx].spawn_seat, "%s", fields[2]);
+            /* end merchant patch */
             units[idx].has_spawn = 1;
             seat_find_or_add(fields[2]);
         } else if (strcmp(fields[0], "INCOME") == 0) {
@@ -662,6 +733,10 @@ int main(int argc, char **argv)
             return refuse("DEAD");
         if (!leg_satisfied(from, &give, 0))
             return refuse("NOTOWN");
+        /* merchant patch: last check, offerer seat from arg */
+        if (!merchant_alive_for_seat(from))
+            return refuse("NOMERCHANT");
+        /* end merchant patch */
         snprintf(row, sizeof row,
                  "OFFER | %s | from %s | gives | %s | wants | %s\n",
                  tid, from, give.raw, want.raw);
@@ -708,6 +783,10 @@ int main(int argc, char **argv)
         if (!leg_satisfied(o->from, &o->give, fee_value) ||
             !leg_satisfied(to, &o->want, 0))
             return refuse("NOTOWN");
+        /* merchant patch: last check, offerer seat from OFFER row */
+        if (!merchant_alive_for_seat(o->from))
+            return refuse("NOMERCHANT");
+        /* end merchant patch */
         snprintf(row, sizeof row,
                  "TRADE | %s | %s | %s | gave %s got %s | fee | %lld\n",
                  tid, o->from, to, o->give.raw, o->want.raw, fee_value);

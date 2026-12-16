@@ -238,3 +238,5 @@ RULE | skill | sword | cost_mp=0 | cd=1 | range=1 | power=5 | kind=damage | soul
 RULE | skill | nothing | cost_mp=5 | cd=3 | range=3 | power=10 | kind=damage | lv=3 | soul=2 | wait=2
 RULE | wait_per_lv | 1
 RULE | wait_late_window | 1
+# Banker tax (2026-12-16, SECRETS EV1 'Pays 15,000 tax').
+RULE | banker_tax | 15000

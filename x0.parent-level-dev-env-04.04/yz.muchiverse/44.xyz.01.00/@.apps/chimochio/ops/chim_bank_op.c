@@ -13,6 +13,9 @@
  *   repay      <unit> <amount>
  *   invest     <unit> <amount>
  *   balance    <unit>
+ *   tax        <unit>                  (banker2 patch)
+ *   loanto     <unit> <opp-unit> <amount>  (banker2 patch)
+ *   withdraw   <unit> <amount>         (banker2 patch)
  *
  * VALIDATE / DERIVE ONLY: this op appends NOTHING to any file. On an
  * acting-verb OK the CALLER appends the matching row through its
@@ -20,6 +23,14 @@
  *   LOAN  | <unit> | <amount> | <turn=counter> | loan
  *   LOAN  | <unit> | <amount> | <turn=counter> | invest
  *   REPAY | <unit> | <amount> | <turn=counter>
+ * banker2 patch caller rows:
+ *   TAX     | <unit> | <amt> | <counter>
+ *   LOANTO  | <lender> | <borrower> | <amt> | <counter>
+ *   WITHDRAW| <unit> | <amt> | <counter>
+ *   (WITHDRAW clean form adopted; backlog replica form was
+ *    "WITHDRAW | <unit> <amt> | turn=<counter>" -- documented
+ *    deviation: field2 carries a space-valued composite there,
+ *    clean split chosen here.)
  * No state file; all state is derived by replaying the ledger.
  *
  * PRESENCE (definitions, TO-TEST -- the design names banker/merchant
@@ -43,6 +54,13 @@
  *                                    turn; default 0 if absent)
  *   RULE | invest_pct     | <n>     (invest interest, same form,
  *                                    separate bucket; default 0)
+ *   RULE | banker_tax     | <n>     (banker2 patch; tax amount,
+ *                                    n>=0; default 0 if absent --
+ *                                    backlog source amount 15000 is
+ *                                    a RULE row to add in data, not
+ *                                    a compiled default; first wins,
+ *                                    every matching row validated,
+ *                                    malformed = exit 2)
  *   interest/invest pct may be negative (design: deposits can go
  *   negative / bank failure); floor division below handles it.
  *   Amounts are expected to stay well inside 64-bit range.
@@ -56,9 +74,16 @@
  *   LEVEL   | <unit> | <lv>     (lv 1..99; LAST row wins; default 1)
  *   LOAN    | <unit> | <principal> | <turn> | <loan|invest>
  *   REPAY   | <unit> | <amount> | <turn>
+ *   TAX     | <unit> | <amt> | <turn>          (banker2 patch)
+ *   WITHDRAW| <unit> | <amt> | <turn>          (banker2 patch)
+ *   LOANTO  | <lender> | <borrower> | <amt> | <turn> (banker2 patch)
  *   Malformed SPAWN/TURN/CAPTURE/LEVEL/LOAN/REPAY rows: stderr, exit 2
  *   (LOAN: principal must be a positive int, turn a non-negative int,
  *   kind exactly "loan" or "invest"; REPAY amount positive int).
+ *   banker2 patch malformed = exit 2: TAX amt non-negative int and
+ *   turn non-negative int (0 allowed: default banker_tax=0 rows);
+ *   WITHDRAW amt positive int, turn non-negative; LOANTO amt
+ *   positive int, turn non-negative, lender/borrower nonempty.
  *
  * TURN COUNTER (choice, documented; chim_yield_op precedent): the
  * current turn counter = number of TURN rows replayed so far (first
@@ -90,8 +115,26 @@
  *     itself never allows that -- see OVERPAY).
  *   - Invest money is a SEPARATE bucket: REPAY never touches it and
  *     repay on a unit with invest rows but no loan-kind LOAN row is
- *     NOLOAN. Withdrawal is phase 2 (not modelled here).
+ *     NOLOAN. (banker2 patch: withdrawal now modelled, see below.)
  *   - Future-dated LOAN rows (turn > counter) accrue 0 interest.
+ * banker2 patch derivation extensions:
+ *   - tax_paid = sum of TAX amt for U (balance token tax_paid=<sum>).
+ *   - loan_owed also includes, per LOANTO row where borrower==U:
+ *     principal + floor(principal*interest_pct*borrower_level*
+ *     elapsed/100)  (interest by BORROWER level, elapsed from its
+ *     turn to counter; REPAY sums subtract from the total as before).
+ *   - lent_out (lender balance token) = sum over LOANTO rows where
+ *     lender==U of principal+interest computed exactly as the
+ *     borrower's owed term above (borrower level), so lent_out
+ *     mirrors the borrower's LOANTO owed portion.
+ *   - invest bucket nets WITHDRAW sums: invest_derived = (invest
+ *     LOAN principals+interest) - sum(WITHDRAW amt for U). Like
+ *     REPAY, WITHDRAW does not reduce the interest base. No clamp:
+ *     hand-written WITHDRAW rows above the bucket make it negative.
+ *   - Balance line gains appended tokens tax_paid=<sum> and
+ *     lent_out=<sum> after banker=<id|none>; existing tokens are
+ *     prefix-stable (legacy ledgers without new rows print
+ *     tax_paid=0 | lent_out=0 appended).
  *
  * CHECK ORDER (first failure wins; refusals print
  * "REFUSE | <CODE>..." to stdout, exit 3, nothing appended):
@@ -111,6 +154,15 @@
  *   repay:  NOLOAN (no kind=loan LOAN row for the unit) ->
  *           BADAMOUNT (amount <= 0) ->
  *           OVERPAY | owed=<derived loan_owed> (amount > owed)
+ *   banker2 patch additions:
+ *   tax:    (common acting order) -> TAXED (a TAX row for the unit
+ *           with turn == current counter)
+ *   loanto: NOUNIT(lender) -> NOUNIT(borrower) -> DEAD(lender) ->
+ *           DEAD(borrower) -> NOTURN(lender seat is current) ->
+ *           NOBANKER -> BADAMOUNT (<=0 or >loan_max)
+ *   withdraw: NOINVEST (derived invest bucket <=0) -> BADAMOUNT
+ *           (<=0) -> OVERDRAW | have=<derived invest>
+ *           (amount > derived invest; documented format)
  *   A non-integer <amount> is a usage error (stderr, exit 2)
  *   detected before any file is read.
  *
@@ -122,10 +174,17 @@
  *   OK | <unit> repays <amt> | owed_after=<loan_owed-amt>
  *   BALANCE | <unit> | loan_owed=<n> | invest=<n> | banker=<id|none>
  *   (balance always exits 0 once the unit is spawned, dead or alive)
+ *   OK | <unit> tax <amt> | turn=<counter>        (banker2 patch)
+ *   OK | <lender> loans <amt> to <borrower> | turn=<counter> |
+ *      rate_pct=<interest_pct*lender_level>       (banker2 patch;
+ *      OK-line rate uses LENDER level per spec, derivation of the
+ *      borrower's owed uses BORROWER level -- documented asymmetry)
+ *   OK | <unit> withdraws <amt> | invest_after=<n> (banker2 patch)
+ *   BALANCE gains: | tax_paid=<sum> | lent_out=<sum> (banker2 patch)
  *
- * NOT MODELLED (phase 2): the banker's 15000 tax and item-holding,
- * loan-to-opponent, invest withdrawal, per-seat wallets (this op is
- * per-UNIT, matching EV97 pieces-hold-own-money).
+ * NOT MODELLED (phase 2): item-holding, per-seat wallets (this op is
+ * per-UNIT, matching EV97 pieces-hold-own-money). Tax, loan-to-
+ * opponent and invest withdrawal are modelled by banker2 patch.
  *
  * Parsing style copied from chim_yield_op.c / chim_trade_op.c
  * (trim / split_fields on '|' / parse_int / parse_pair / first-match
@@ -160,10 +219,33 @@ typedef struct {
     int is_invest;          /* 0 = loan kind, 1 = invest kind */
 } MoneyRec;
 
+/* banker2 patch: TAX / WITHDRAW / LOANTO records */
+typedef struct {
+    char unit[NAME_CAP];
+    long long amt;
+    int turn;
+} AmtRec;
+
+typedef struct {
+    char lender[NAME_CAP];
+    char borrower[NAME_CAP];
+    long long principal;
+    int turn;
+} LoanToRec;
+/* end banker2 patch */
+
 static Unit *units = NULL;
 static size_t nunits = 0, unitcap = 0;
 static MoneyRec *money = NULL;
 static size_t nmoney = 0, moneycap = 0;
+/* banker2 patch */
+static AmtRec *taxrecs = NULL;
+static size_t ntaxrecs = 0, taxcap = 0;
+static AmtRec *withdrawrecs = NULL;
+static size_t nwithdrawrecs = 0, withdrawcap = 0;
+static LoanToRec *loantorecs = NULL;
+static size_t nloantorecs = 0, loantocap = 0;
+/* end banker2 patch */
 static char current_seat[NAME_CAP] = "";
 static int have_turn = 0;
 static int turn_counter = 0;    /* count of TURN rows replayed */
@@ -175,6 +257,9 @@ static char merchant_token[NAME_CAP] = "merchant";
 static long long loan_max = LLONG_MAX;  /* absent RULE = no cap */
 static long long interest_pct = 0;
 static long long invest_pct = 0;
+/* banker2 patch */
+static long long banker_tax = 0;  /* absent RULE = 0 (documented) */
+/* end banker2 patch */
 
 static void die2(const char *path, const char *msg)
 {
@@ -347,9 +432,64 @@ static void derive(const Unit *u, long long *owed_out, long long *invest_out)
         else
             owed += money[i].principal + interest;
     }
+    /* banker2 patch: LOANTO owed (borrower level) + WITHDRAW net */
+    for (size_t i = 0; i < nloantorecs; i++) {
+        if (strcmp(loantorecs[i].borrower, u->name) != 0)
+            continue;
+        long long elapsed = (long long)turn_counter -
+                            loantorecs[i].turn;
+        if (elapsed < 0)
+            elapsed = 0;
+        long long interest = floor_div100(loantorecs[i].principal *
+            interest_pct * (long long)u->level * elapsed);
+        owed += loantorecs[i].principal + interest;
+    }
+    for (size_t i = 0; i < nwithdrawrecs; i++)
+        if (strcmp(withdrawrecs[i].unit, u->name) == 0)
+            invest -= withdrawrecs[i].amt;
+    /* end banker2 patch */
     *owed_out = owed;
     *invest_out = invest;
 }
+
+/* banker2 patch helpers */
+static long long tax_paid_sum(const char *name)
+{
+    long long s = 0;
+    for (size_t i = 0; i < ntaxrecs; i++)
+        if (strcmp(taxrecs[i].unit, name) == 0)
+            s += taxrecs[i].amt;
+    return s;
+}
+
+static int taxed_this_counter(const char *name)
+{
+    for (size_t i = 0; i < ntaxrecs; i++)
+        if (strcmp(taxrecs[i].unit, name) == 0 &&
+            taxrecs[i].turn == turn_counter)
+            return 1;
+    return 0;
+}
+
+static long long lent_out_sum(const char *lender)
+{
+    long long s = 0;
+    for (size_t i = 0; i < nloantorecs; i++) {
+        if (strcmp(loantorecs[i].lender, lender) != 0)
+            continue;
+        int bi = unit_find(loantorecs[i].borrower);
+        long long blv = bi >= 0 ? (long long)units[bi].level : 1;
+        long long elapsed = (long long)turn_counter -
+                            loantorecs[i].turn;
+        if (elapsed < 0)
+            elapsed = 0;
+        long long interest = floor_div100(loantorecs[i].principal *
+            interest_pct * blv * elapsed);
+        s += loantorecs[i].principal + interest;
+    }
+    return s;
+}
+/* end banker2 patch */
 
 static int has_loan_row(const char *name)
 {
@@ -369,7 +509,10 @@ int main(int argc, char **argv)
                 "  loan       <unit> <amount>\n"
                 "  repay      <unit> <amount>\n"
                 "  invest     <unit> <amount>\n"
-                "  balance    <unit>\n");
+                "  balance    <unit>\n"
+                "  tax        <unit>\n"
+                "  loanto     <unit> <opp-unit> <amount>\n"
+                "  withdraw   <unit> <amount>\n");
         return 2;
     }
     const char *rules_path = argv[1];
@@ -377,12 +520,16 @@ int main(int argc, char **argv)
     const char *verb = argv[3];
 
     enum { V_BANKEROK, V_MERCHANTOK, V_LOAN, V_REPAY, V_INVEST,
-           V_BALANCE } vop;
+           V_BALANCE,
+           /* banker2 patch */ V_TAX, V_LOANTO, V_WITHDRAW
+           /* end banker2 patch */ } vop;
     const char *unit_name = NULL;
+    const char *opp_name = NULL;   /* banker2 patch: loanto borrower */
     int amount = 0;
 
     if (strcmp(verb, "bankerok") == 0 || strcmp(verb, "merchantok") == 0 ||
-        strcmp(verb, "balance") == 0) {
+        strcmp(verb, "balance") == 0 ||
+        strcmp(verb, "tax") == 0) { /* banker2 patch: tax shape */
         if (argc != 5) {
             fprintf(stderr,
                     "usage: chim_bank_op %s %s %s <unit>\n",
@@ -392,9 +539,11 @@ int main(int argc, char **argv)
         unit_name = argv[4];
         vop = (strcmp(verb, "bankerok") == 0) ? V_BANKEROK :
               (strcmp(verb, "merchantok") == 0) ? V_MERCHANTOK :
+              (strcmp(verb, "tax") == 0) ? V_TAX : /* banker2 patch */
               V_BALANCE;
     } else if (strcmp(verb, "loan") == 0 || strcmp(verb, "repay") == 0 ||
-               strcmp(verb, "invest") == 0) {
+               strcmp(verb, "invest") == 0 ||
+               strcmp(verb, "withdraw") == 0) { /* banker2 patch */
         if (argc != 6) {
             fprintf(stderr,
                     "usage: chim_bank_op %s %s %s <unit> <amount>\n",
@@ -407,7 +556,23 @@ int main(int argc, char **argv)
         }
         unit_name = argv[4];
         vop = (strcmp(verb, "loan") == 0) ? V_LOAN :
-              (strcmp(verb, "repay") == 0) ? V_REPAY : V_INVEST;
+              (strcmp(verb, "repay") == 0) ? V_REPAY :
+              (strcmp(verb, "withdraw") == 0) ? V_WITHDRAW : /* banker2 */
+              V_INVEST;
+    } else if (strcmp(verb, "loanto") == 0) { /* banker2 patch */
+        if (argc != 7) {
+            fprintf(stderr,
+                    "usage: chim_bank_op %s %s %s <unit> <opp-unit> <amount>\n",
+                    rules_path, ledger_path, verb);
+            return 2;
+        }
+        if (!parse_int(argv[6], &amount)) {
+            fprintf(stderr, "chim_bank_op: bad amount '%s'\n", argv[6]);
+            return 2;
+        }
+        unit_name = argv[4];
+        opp_name = argv[5];
+        vop = V_LOANTO;
     } else {
         fprintf(stderr, "chim_bank_op: unknown verb '%s'\n", verb);
         return 2;
@@ -418,6 +583,7 @@ int main(int argc, char **argv)
     /* --- rules.pdl: tokens / loan_max / pcts (first wins) --- */
     int have_banker_tok = 0, have_merchant_tok = 0, have_loan_max = 0;
     int have_interest = 0, have_invest = 0;
+    int have_banker_tax = 0;   /* banker2 patch */
     FILE *f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -469,6 +635,16 @@ int main(int argc, char **argv)
                 invest_pct = v;
                 have_invest = 1;
             }
+        } else if (strcmp(fields[1], "banker_tax") == 0) {
+            /* banker2 patch: first wins, every row validated */
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0)
+                bad_row(rules_path, lineno, "banker_tax RULE");
+            if (!have_banker_tax) {
+                banker_tax = v;
+                have_banker_tax = 1;
+            }
+            /* end banker2 patch */
         }
         /* other RULE kinds are ignored here */
     }
@@ -548,6 +724,68 @@ int main(int argc, char **argv)
             (void)turn;    /* repays subtract in full (see header) */
             int idx = unit_find_or_add(fields[1]);
             units[idx].repay_sum += amt;
+        } else if (strcmp(fields[0], "TAX") == 0) {
+            /* banker2 patch */
+            int amt, turn;
+            if (nf != 4 || !*fields[1] || !parse_int(fields[2], &amt) ||
+                amt < 0 || !parse_int(fields[3], &turn) || turn < 0)
+                bad_row(ledger_path, lineno, "TAX");
+            if (ntaxrecs == taxcap) {
+                taxcap = taxcap ? taxcap * 2 : 16;
+                taxrecs = xrealloc(taxrecs, taxcap * sizeof *taxrecs,
+                                   ledger_path);
+            }
+            memset(&taxrecs[ntaxrecs], 0, sizeof taxrecs[ntaxrecs]);
+            snprintf(taxrecs[ntaxrecs].unit,
+                     sizeof taxrecs[ntaxrecs].unit, "%s", fields[1]);
+            taxrecs[ntaxrecs].amt = amt;
+            taxrecs[ntaxrecs].turn = turn;
+            ntaxrecs++;
+            unit_find_or_add(fields[1]);
+        } else if (strcmp(fields[0], "WITHDRAW") == 0) {
+            int amt, turn;
+            if (nf != 4 || !*fields[1] || !parse_int(fields[2], &amt) ||
+                amt <= 0 || !parse_int(fields[3], &turn) || turn < 0)
+                bad_row(ledger_path, lineno, "WITHDRAW");
+            if (nwithdrawrecs == withdrawcap) {
+                withdrawcap = withdrawcap ? withdrawcap * 2 : 16;
+                withdrawrecs = xrealloc(withdrawrecs,
+                    withdrawcap * sizeof *withdrawrecs, ledger_path);
+            }
+            memset(&withdrawrecs[nwithdrawrecs], 0,
+                   sizeof withdrawrecs[nwithdrawrecs]);
+            snprintf(withdrawrecs[nwithdrawrecs].unit,
+                     sizeof withdrawrecs[nwithdrawrecs].unit,
+                     "%s", fields[1]);
+            withdrawrecs[nwithdrawrecs].amt = amt;
+            withdrawrecs[nwithdrawrecs].turn = turn;
+            nwithdrawrecs++;
+            unit_find_or_add(fields[1]);
+        } else if (strcmp(fields[0], "LOANTO") == 0) {
+            int amt, turn;
+            if (nf != 5 || !*fields[1] || !*fields[2] ||
+                !parse_int(fields[3], &amt) || amt <= 0 ||
+                !parse_int(fields[4], &turn) || turn < 0)
+                bad_row(ledger_path, lineno, "LOANTO");
+            if (nloantorecs == loantocap) {
+                loantocap = loantocap ? loantocap * 2 : 16;
+                loantorecs = xrealloc(loantorecs,
+                    loantocap * sizeof *loantorecs, ledger_path);
+            }
+            memset(&loantorecs[nloantorecs], 0,
+                   sizeof loantorecs[nloantorecs]);
+            snprintf(loantorecs[nloantorecs].lender,
+                     sizeof loantorecs[nloantorecs].lender,
+                     "%s", fields[1]);
+            snprintf(loantorecs[nloantorecs].borrower,
+                     sizeof loantorecs[nloantorecs].borrower,
+                     "%s", fields[2]);
+            loantorecs[nloantorecs].principal = amt;
+            loantorecs[nloantorecs].turn = turn;
+            nloantorecs++;
+            unit_find_or_add(fields[1]);
+            unit_find_or_add(fields[2]);
+            /* end banker2 patch */
         }
         /* SEAT, MOVE, INCOME, TRADE, etc. carry no bank state here. */
     }
@@ -558,15 +796,27 @@ int main(int argc, char **argv)
     if (mi < 0 || !units[mi].has_spawn)
         return refuse("NOUNIT");
     Unit *me = &units[mi];
+    /* banker2 patch: loanto borrower NOUNIT right after lender */
+    int oi_borrower = -1;
+    if (vop == V_LOANTO) {
+        oi_borrower = unit_find(opp_name);
+        if (oi_borrower < 0 || !units[oi_borrower].has_spawn)
+            return refuse("NOUNIT");
+    }
+    /* end banker2 patch */
 
     /* --- derive-only verbs: NOUNIT only (dead allowed, any seat) --- */
     if (vop == V_BALANCE) {
         long long owed, invest;
         derive(me, &owed, &invest);
         int bi = first_present(banker_token);
-        printf("BALANCE | %s | loan_owed=%lld | invest=%lld | banker=%s\n",
+        /* banker2 patch: appended tokens, prefix-stable */
+        printf("BALANCE | %s | loan_owed=%lld | invest=%lld | banker=%s"
+               " | tax_paid=%lld | lent_out=%lld\n",
                unit_name, owed, invest,
-               bi >= 0 ? units[bi].name : "none");
+               bi >= 0 ? units[bi].name : "none",
+               tax_paid_sum(unit_name), lent_out_sum(unit_name));
+        /* end banker2 patch */
         return 0;
     }
     if (vop == V_BANKEROK) {
@@ -587,6 +837,10 @@ int main(int argc, char **argv)
     /* --- acting verbs: DEAD -> NOTURN -> NOBANKER -> verb checks --- */
     if (me->dead)
         return refuse("DEAD");
+    /* banker2 patch: borrower DEAD before NOTURN (loanto order) */
+    if (vop == V_LOANTO && units[oi_borrower].dead)
+        return refuse("DEAD");
+    /* end banker2 patch */
     if (!have_turn || strcmp(me->seat, current_seat) != 0)
         return refuse("NOTURN");
     if (first_present(banker_token) < 0)
@@ -608,6 +862,39 @@ int main(int argc, char **argv)
                invest_pct * (long long)me->level);
         return 0;
     }
+    /* banker2 patch */
+    if (vop == V_TAX) {
+        if (taxed_this_counter(unit_name))
+            return refuse("TAXED");
+        printf("OK | %s tax %lld | turn=%d\n",
+               unit_name, banker_tax, turn_counter);
+        return 0;
+    }
+    if (vop == V_LOANTO) {
+        if (amount <= 0 || (long long)amount > loan_max)
+            return refuse("BADAMOUNT");
+        printf("OK | %s loans %d to %s | turn=%d | rate_pct=%lld\n",
+               unit_name, amount, opp_name, turn_counter,
+               interest_pct * (long long)me->level);
+        return 0;
+    }
+    if (vop == V_WITHDRAW) {
+        long long owed_w, invest_w;
+        derive(me, &owed_w, &invest_w);
+        (void)owed_w;
+        if (invest_w <= 0)
+            return refuse("NOINVEST");
+        if (amount <= 0)
+            return refuse("BADAMOUNT");
+        if ((long long)amount > invest_w) {
+            printf("REFUSE | OVERDRAW | have=%lld\n", invest_w);
+            return 3;
+        }
+        printf("OK | %s withdraws %d | invest_after=%lld\n",
+               unit_name, amount, invest_w - amount);
+        return 0;
+    }
+    /* end banker2 patch */
     /* V_REPAY */
     if (!has_loan_row(unit_name))
         return refuse("NOLOAN");
