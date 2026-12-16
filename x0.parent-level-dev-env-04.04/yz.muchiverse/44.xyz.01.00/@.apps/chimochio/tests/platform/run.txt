@@ -1,0 +1,286 @@
+== chim_platform_op fixtures 2026-12-16T06:46:14Z ==
+exe=/tmp/opencode/chim-build44/chim_platform_op.+x app=/tmp/opencode/chim-build44/app feed=/tmp/opencode/chim-build44/feed.txt history=/tmp/opencode/chim-build44/history.pdl
+gcc: gcc -std=c11 -Wall -Wextra -O2 -o chim_platform_op.+x chim_platform_op.c -> exit 0, warnings 0 (gcc.log bytes: 0)
+
+-- sha256 inputs BEFORE --
+cec9fd49fddea56e5c62694634d9f586ebe049916babf9e5bd83bacd22a3d73f  app/modes.pdl
+66cdb30b24393f0948ea5fe294f20d5d28cf4962e2248bfb609e3640f46e749b  app/pieces.pdl
+7b6a025777cdab29953eb84a6575ef70d749b9b6fa971f67648a267a84a8cab1  app/rules.pdl
+2c3f98d1b61ba5e756e8135dfbee3b724930d893d45553b30bcb7e736805104a  app/data/classes.pdl
+a2ad1622c86c1ddbf29084fc985d7de7626d485020f9110937ed43d9107f09a3  automatch.pdl
+
+-- menu --
+$ chim_platform_op app feed history menu
+MENU|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed]
+gm_on=1
+gm_title=Chimochio
+gmt_0_text=17 modes
+gmt_1_text=76 pieces
+n_modes=17
+n_pieces=76
+gmb_0_label=Play auto match
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' start auto_blitz_5_3
+gmb_1_label=Pieces
+gmb_1_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' pieces
+gmb_2_label=History
+gmb_2_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' history
+gmb_3_label=Close
+gmb_3_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' close
+gm_nt=2
+gm_nb=4
+-- modes --
+$ chim_platform_op app feed history modes
+MODES|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed modes grep]
+gm_title=Modes
+gmb_16_label=auto_blitz_5_3
+gmb_16_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' start auto_blitz_5_3
+-- start bogus (REFUSE NOMODE, feed unchanged) --
+feed sha before=0d79454df878fb5804841e38ec29a9292839e63d73b822ea1721576269d0f6b5
+$ chim_platform_op app feed history start bogus_mode
+REFUSE|NOMODE
+exit=3
+feed sha after =0d79454df878fb5804841e38ec29a9292839e63d73b822ea1721576269d0f6b5
+FEED_UNCHANGED=YES
+-- start auto_blitz_5_3 (setup) --
+$ chim_platform_op app feed history start auto_blitz_5_3
+SETUP|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed]
+gm_on=1
+gm_title=Setup auto_blitz_5_3
+gmt_0_text=id=auto_blitz_5_3
+gmt_1_text=label=Auto Blitz 5+3 TO-TEST
+gmt_2_text=bank_s=300
+gmt_3_text=increment_s=3
+gmt_4_text=players=4
+gmt_5_text=win_kind=last_seat_standing
+gmb_0_label=Start match
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' launch auto_blitz_5_3
+gmb_1_label=Change mode
+gmb_1_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' modes
+gmb_2_label=Back
+gmb_2_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' menu
+gm_nt=6
+gm_nb=3
+-- launch auto_blitz_5_3 (phase-2 stub, no fork) --
+$ chim_platform_op app feed history launch auto_blitz_5_3
+LAUNCH | auto_blitz_5_3
+exit=0
+[feed]
+gm_on=1
+gm_title=Chimochio
+gmt_0_text=Match starting...
+gmb_0_label=Back
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' menu
+gm_nt=1
+gm_nb=1
+-- pieces (top list; clone_001_3moves is PIECE #14, TOP_PIECES=20) --
+$ chim_platform_op app feed history pieces
+PIECES|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed grep clone]
+31:gmb_13_label=clone_001_3moves
+32:gmb_13_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece clone_001_3moves
+[feed]
+gm_on=1
+gm_title=Pieces
+gmt_0_text=76 pieces
+n_pieces=76
+gmb_0_label=trade_stachs
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece trade_stachs
+gmb_1_label=race_car
+gmb_1_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece race_car
+gmb_2_label=ev007
+gmb_2_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece ev007
+gmb_3_label=lead_programer_tony_stark
+gmb_3_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece lead_programer_tony_stark
+gmb_4_label=judge_justice
+gmb_4_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece judge_justice
+gmb_5_label=ceo_software_merchant
+gmb_5_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece ceo_software_merchant
+gmb_6_label=martian_vampire_bat
+gmb_6_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece martian_vampire_bat
+gmb_7_label=sniper_clone_001_3mvs
+gmb_7_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece sniper_clone_001_3mvs
+gmb_8_label=ev025
+gmb_8_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece ev025
+gmb_9_label=teacher
+gmb_9_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece teacher
+gmb_10_label=clown_3mv
+gmb_10_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece clown_3mv
+gmb_11_label=clone_001
+gmb_11_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece clone_001
+gmb_12_label=clone_001_3_moves
+gmb_12_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece clone_001_3_moves
+gmb_13_label=clone_001_3moves
+gmb_13_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece clone_001_3moves
+gmb_14_label=clone_001_2
+gmb_14_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece clone_001_2
+gmb_15_label=teacher_2
+gmb_15_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece teacher_2
+gmb_16_label=god_delusion
+gmb_16_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece god_delusion
+gmb_17_label=ai_hacker_sis_rock
+gmb_17_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece ai_hacker_sis_rock
+gmb_18_label=alpha_dog
+gmb_18_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece alpha_dog
+gmb_19_label=alpha_male_sinder
+gmb_19_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' piece alpha_male_sinder
+gmb_20_label=Back
+gmb_20_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' menu
+gm_nt=1
+gm_nb=21
+-- piece clone_001_3moves --
+$ chim_platform_op app feed history piece clone_001_3moves
+PIECE|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed]
+gm_on=1
+gm_title=Piece clone_001_3moves
+gmt_0_text=unit=clone_001_3moves
+gmt_1_text=sheet=Actor1
+gmt_2_text=char=2
+gmt_3_text=x=29
+gmt_4_text=y=25
+gmt_5_text=class=the_s_word
+gmt_6_text=atk=3
+gmt_7_text=def=2
+gmt_8_text=move=4
+gmt_9_text=range=3
+gmt_10_text=hp=10
+gmt_11_text=skills=-
+gmb_0_label=Back
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' pieces
+gm_nt=12
+gm_nb=1
+-- piece bogus (REFUSE NOUNIT, feed unchanged) --
+$ chim_platform_op app feed history piece no_such_unit
+REFUSE|NOUNIT
+exit=3
+FEED_UNCHANGED=YES
+-- history empty (no file yet) --
+$ chim_platform_op app feed history history
+HISTORY|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed]
+gm_on=1
+gm_title=History
+gmt_0_text=(no archived matches yet)
+gmb_0_label=Back
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' menu
+gm_nt=1
+gm_nb=1
+-- archive automatch.pdl (copy of live tests/stats/fixtures/automatch.pdl) --
+$ chim_platform_op app feed history archive /tmp/opencode/chim-build44/automatch.pdl
+ARCHIVED|HIST | turns=25 | result=ongoing | mvp=lucky | xp=30 | ledger=automatch.pdl
+exit=0
+[historyfile]
+HIST | turns=25 | result=ongoing | mvp=lucky | xp=30 | ledger=automatch.pdl
+-- history after archive --
+$ chim_platform_op app feed history history
+HISTORY|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed]
+gm_on=1
+gm_title=History
+gmt_0_text=1 archived matches
+gmb_0_label=turns=25 ongoing MVP lucky
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' histshow 1
+gmb_1_label=Back
+gmb_1_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' menu
+gm_nt=1
+gm_nb=2
+-- histshow 1 --
+$ chim_platform_op app feed history histshow 1
+HISTSHOW|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed]
+gm_on=1
+gm_title=History 1
+gmt_0_text=row=1
+gmt_1_text=turns=25
+gmt_2_text=result=ongoing
+gmt_3_text=mvp=lucky
+gmt_4_text=xp=30
+gmt_5_text=ledger=automatch.pdl
+gmt_6_text=HIST | turns=25 | result=ongoing | mvp=lucky | xp=30 | ledger=automatch.pdl
+gmb_0_label=Back
+gmb_0_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' history
+gmb_1_label=Menu
+gmb_1_act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' menu
+gm_nt=7
+gm_nb=2
+-- histshow 9 (REFUSE NOHIST) --
+$ chim_platform_op app feed history histshow 9
+REFUSE|NOHIST
+exit=3
+-- close --
+$ chim_platform_op app feed history close
+CLOSE|/tmp/opencode/chim-build44/feed.txt
+exit=0
+[feed exact]
+gm_on=$
+
+-- eval a published gm act (menu Play auto match button is shell-runnable) --
+act='/tmp/opencode/chim-build44/chim_platform_op.+x' '/tmp/opencode/chim-build44/app' '/tmp/opencode/chim-build44/feed.txt' '/tmp/opencode/chim-build44/history.pdl' start auto_blitz_5_3
+SETUP|/tmp/opencode/chim-build44/feed.txt
+eval_act_exit=0
+gm_title=Setup auto_blitz_5_3
+-- archive nonexistent ledger (malformed stats path: exit2, history unchanged) --
+$ chim_platform_op app feed history archive /tmp/opencode/chim-build44/no_such_ledger.pdl
+chim_stats_op: /tmp/opencode/chim-build44/no_such_ledger.pdl: cannot open (missing?)
+chim_platform_op: sibling chim_stats_op exited 2 for /tmp/opencode/chim-build44/no_such_ledger.pdl
+exit=2
+HISTORY_UNCHANGED=YES
+[feed after final close]
+gm_on=$
+-- sha256 inputs AFTER (must match BEFORE; feed/history excluded) --
+cec9fd49fddea56e5c62694634d9f586ebe049916babf9e5bd83bacd22a3d73f  app/modes.pdl
+66cdb30b24393f0948ea5fe294f20d5d28cf4962e2248bfb609e3640f46e749b  app/pieces.pdl
+7b6a025777cdab29953eb84a6575ef70d749b9b6fa971f67648a267a84a8cab1  app/rules.pdl
+2c3f98d1b61ba5e756e8135dfbee3b724930d893d45553b30bcb7e736805104a  app/data/classes.pdl
+a2ad1622c86c1ddbf29084fc985d7de7626d485020f9110937ed43d9107f09a3  automatch.pdl
+
+-- Task B: layout_window_op (built in scratch from house source) --
+WINDOW chim-menu depth=0
+  COLUMN chim-menu.main grow=1 panel
+    TEXT chim-menu.main title
+    TEXT chim-menu.main modes-line
+    TEXT chim-menu.main pieces-line
+    TEXT chim-menu.main n-modes
+    TEXT chim-menu.main n-pieces
+    BUTTON chim-menu.main play-auto-btn
+    BUTTON chim-menu.main pieces-btn
+    BUTTON chim-menu.main history-btn
+    BUTTON chim-menu.main close-btn
+parse chim-menu exit=0
+WINDOW chim-modes depth=0
+  COLUMN chim-modes.nav 260px sidebar
+  COLUMN chim-modes.main grow=2 panel
+    TEXT chim-modes.nav side-hdr
+    LIST chim-modes.nav <- modes
+    TEXT chim-modes.main title
+    TEXT chim-modes.main modes-line
+    TEXT chim-modes.main n-modes
+    TEXT chim-modes.main pick-hint
+    BUTTON chim-modes.main back-btn
+parse chim-modes exit=0
+compiled chim-menu: 1386 + 304 + 62 bytes
+compile chim-menu exit=0
+compiled chim-modes: 1404 + 349 + 52 bytes
+compile chim-modes exit=0
+identical
+verify chim-menu exit=0
+identical
+verify chim-modes exit=0
+total 24
+-rw-r--r-- 1 debil debil  304 Dec 15 23:46 chim-menu.css
+-rw-r--r-- 1 debil debil   62 Dec 15 23:46 chim-menu_ui.txt
+-rw-r--r-- 1 debil debil 1386 Dec 15 23:46 chim-menu.xhtpm
+-rw-r--r-- 1 debil debil  349 Dec 15 23:46 chim-modes.css
+-rw-r--r-- 1 debil debil   52 Dec 15 23:46 chim-modes_ui.txt
+-rw-r--r-- 1 debil debil 1404 Dec 15 23:46 chim-modes.xhtpm
