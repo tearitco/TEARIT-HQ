@@ -248,3 +248,5 @@ RULE | space_min_structure | 1
 RULE | space_min_component | 1
 RULE | space_min_module | 1
 RULE | space_flight_turns | 15
+
+RULE | road | 1
