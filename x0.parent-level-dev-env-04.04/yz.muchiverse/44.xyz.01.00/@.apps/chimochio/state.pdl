@@ -1,0 +1,3 @@
+# Chimochio state files (no-ghost-data standard). Ledger is the only authority.
+FILE | ledger.pdl | LEDGER | chim ops via event pages | append-only, replay derives all state
+FILE | board_view.pdl | PROJECTION | chim_board_op | chim_board_op <mapdir> (regenerable byte-for-byte)

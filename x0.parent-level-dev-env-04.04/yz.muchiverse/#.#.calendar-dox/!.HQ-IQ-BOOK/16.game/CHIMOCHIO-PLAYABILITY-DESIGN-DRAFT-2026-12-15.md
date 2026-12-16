@@ -229,3 +229,11 @@ later. Deciding reason: one authority, re-checkable everywhere.
   cost cannot be finished before OD-4 supplies or approves a mapping.
 - The slice proves move/capture/win on subset units; full-army play
   balance is unproven until OD-1..OD-3 are answered and played.
+
+## 12. Owner decisions (2026-12-15, after the questions video)
+SAID by owner after watching the questions deck (XO DEC-15 `1.chimochio-playability-questions-2026-12-15`): "Sounds good, let's go!" — assumptions A1-A5 accepted as the working defaults; questions OD-1..OD-13 remain tunable RULE rows (TO-TEST), not blockers for the first slice.
+- OD-9 ANSWERED: height/extrusion does NOT matter for gameplay (render-only).
+- Wanted in playability proof: skills, armies, trade between same entities and between different armies.
+- Multiple play modes with different mechanics; test which feels fun (named references: Final Fantasy, Disgaea, Monopoly, Civilization, Farmville, SimCity, LoL, TFT, Advance Wars, Pokemon, Pokemon TCG, PvP CTF, free-for-all).
+- Setup must look like chess.com choices (bullet/blitz/rapid/classical time controls, vs computer / matched opponent) on a platform shell using the house layout-menu/title-screen shapes.
+- Mode/rule catalogue, platform shell spec, and `chim_board_op` slice were swarmed to free workers 2026-12-15 (scratch outputs judged by lead before install).
