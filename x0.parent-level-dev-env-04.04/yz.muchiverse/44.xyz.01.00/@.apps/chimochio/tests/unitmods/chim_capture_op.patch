@@ -1,0 +1,70 @@
+--- /tmp/opencode/chim-build60/app/ops-orig/chim_capture_op.c	2026-12-15 17:31:35.122360383 -0700
++++ /tmp/opencode/chim-build60/app/ops/chim_capture_op.c	2026-12-16 08:10:55.048127733 -0700
+@@ -14,6 +14,13 @@
+  *
+  * Rules file rows:  RULE | attack  | <sheet> | <n>
+  *                   RULE | defence | <sheet> | <n>
++ * PER-UNIT OVERRIDE (chim_pieces_op apply shadow file): the same rows may
++ * be keyed by the UNIT NAME instead of the sheet,
++ *   RULE | attack  | <unit> | <n>      RULE | defence | <unit> | <n>
++ * Lookup is first by unit name (exact first match), then, only if no
++ * name row exists, by sheet (legacy). A shadow rules file placed FIRST
++ * therefore overrides the sheet number for that one unit. A unit name
++ * identical to some sheet name is ambiguous: the name pass wins.
+  * (other RULE kinds, e.g. move_points, are ignored here)
+  *
+  * Ledger rows (pipe-separated, fields trimmed):
+@@ -183,6 +190,26 @@
+     return 3;
+ }
+ 
++/* First matching RULE of this kind keyed by the unit NAME wins; else the
++ * first keyed by its SHEET (legacy). See the header's PER-UNIT OVERRIDE. */
++static int rule_find(const Rule *rules, size_t n, int is_attack,
++                     const char *unit, const char *sheet, int *out)
++{
++    for (size_t i = 0; i < n; i++)
++        if (rules[i].is_attack == is_attack &&
++            strcmp(rules[i].sheet, unit) == 0) {
++            *out = rules[i].value;
++            return 1;
++        }
++    for (size_t i = 0; i < n; i++)
++        if (rules[i].is_attack == is_attack &&
++            strcmp(rules[i].sheet, sheet) == 0) {
++            *out = rules[i].value;
++            return 1;
++        }
++    return 0;
++}
++
+ int main(int argc, char **argv)
+ {
+     if (argc != 5) {
+@@ -335,21 +362,11 @@
+     if (strcmp(tgt->seat, atk->seat) == 0)
+         return refuse("FRIENDLY");
+ 
+-    int attack = 0, defence = 0, have_attack = 0, have_defence = 0;
+-    for (size_t i = 0; i < nrules; i++) {
+-        if (!have_attack && rules[i].is_attack &&
+-            strcmp(rules[i].sheet, atk->sheet) == 0) {
+-            attack = rules[i].value;
+-            have_attack = 1;
+-        }
+-        if (!have_defence && !rules[i].is_attack &&
+-            strcmp(rules[i].sheet, tgt->sheet) == 0) {
+-            defence = rules[i].value;
+-            have_defence = 1;
+-        }
+-        if (have_attack && have_defence)
+-            break;
+-    }
++    int attack = 0, defence = 0;
++    int have_attack = rule_find(rules, nrules, 1, atk->name, atk->sheet,
++                                &attack);
++    int have_defence = rule_find(rules, nrules, 0, tgt->name, tgt->sheet,
++                                 &defence);
+     if (!have_attack || !have_defence)
+         return refuse("NORULE");
+ 

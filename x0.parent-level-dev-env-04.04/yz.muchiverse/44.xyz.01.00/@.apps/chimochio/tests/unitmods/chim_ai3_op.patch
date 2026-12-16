@@ -1,0 +1,187 @@
+--- /tmp/opencode/chim-build60/app/ops-orig/chim_ai3_op.c	2026-12-16 00:48:37.224190822 -0700
++++ /tmp/opencode/chim-build60/app/ops/chim_ai3_op.c	2026-12-16 08:15:21.544362294 -0700
+@@ -20,6 +20,15 @@
+  *   rules : RULE | move_points|attack|defence|hp_max|mp_max|mp_start|
+  *           loyalty_start | <sheet> | <n>   (first match wins)
+  *           RULE | range_lim | <unit> | <n>  (per-unit budget, wins)
++ *           PER-UNIT OVERRIDE (chim_pieces_op apply shadow file): the
++ *           same RULE kinds may be keyed by the UNIT NAME,
++ *             RULE | attack | <unit> | <n>   (etc for every kind above)
++ *           and are looked up first by unit name (exact first match),
++ *           then by sheet (legacy); loyalty_start tries unit, then
++ *           sheet, then `all`. This op does NOT read classes.pdl, so the
++ *           RULE | class override is not mirrored here (chim_xp_op is
++ *           the class consumer). A unit name identical to a sheet name
++ *           is ambiguous: the name pass wins.
+  *           RULE | capture_loyalty_max | <n> (global, first wins)
+  *           RULE | mp_regen | <n>            (global, first wins)
+  *           RULE | skill | <name> | cost_mp=<n> | cd=<n> | range=<n> |
+@@ -153,8 +162,9 @@
+  *     target else 0>` where kills uses HPraw-power<=0. KO by skill earns no
+  *     banker/king bonus (only kills do), per the "keep simple" spec.
+  *   moves: per own living unit, BFS (R,L,D,U; enterable tiles; tiles
+- *     occupied by living units blocked) within budget (range_lim(unit)
+- *     else move_points(sheet); no budget row -> no moves for that unit).
++ *     occupied by living units blocked) within budget (range_lim(unit),
++ *     else move_points(unit name), else move_points(sheet); no budget
++ *     row -> no moves for that unit).
+  *     At most 3 ACTs per unit, distinct tiles, in this deterministic order:
+  *       (a) best dist_improve tile (max curNearest-newNearest; tie: BFS
+  *           discovery order) -- emitted only if dist_improve>0;
+@@ -495,6 +505,18 @@
+     return 0;
+ }
+ 
++/* PER-UNIT OVERRIDE (chim_pieces_op apply shadow file): every sheet-keyed
++ * RULE below may also be keyed by the UNIT NAME. First by unit name (exact
++ * first match), else by sheet (legacy). A shadow rules file placed FIRST
++ * therefore overrides the number for one unit. A unit name identical to a
++ * sheet name is ambiguous: the name pass wins. */
++static int rule_lookup_unit(const Rule *rules, size_t nrules, int kind,
++                            const char *unit, const char *sheet, int *out)
++{
++    return rule_lookup(rules, nrules, kind, unit, out) ||
++           rule_lookup(rules, nrules, kind, sheet, out);
++}
++
+ static const Skill *skill_find(const Skill *arr, size_t n, const char *name)
+ {
+     for (size_t i = 0; i < n; i++)
+@@ -700,7 +722,7 @@
+ static int loyalty_of(const Unit *u, long *out)
+ {
+     int start;
+-    if (rule_lookup(g_rules, g_nrules, RK_LOYALTY_START, u->sheet, &start) ||
++    if (rule_lookup_unit(g_rules, g_nrules, RK_LOYALTY_START, u->name, u->sheet, &start) ||
+         rule_lookup(g_rules, g_nrules, RK_LOYALTY_START, "all", &start)) {
+         *out = (long)start + u->loy_delta_sum;
+         return 1;
+@@ -721,9 +743,9 @@
+ static int beats(const Unit *a, const Unit *e)
+ {
+     int atk, def;
+-    if (!rule_lookup(g_rules, g_nrules, RK_ATTACK, a->sheet, &atk))
++    if (!rule_lookup_unit(g_rules, g_nrules, RK_ATTACK, a->name, a->sheet, &atk))
+         return 0;
+-    if (!rule_lookup(g_rules, g_nrules, RK_DEFENCE, e->sheet, &def))
++    if (!rule_lookup_unit(g_rules, g_nrules, RK_DEFENCE, e->name, e->sheet, &def))
+         return 0;
+     return atk > def;
+ }
+@@ -1394,11 +1416,11 @@
+             u->own_turns_seen = 0;
+             /* surv patch start */ u->hunger = u->thirst = u->fatigue = 0; /* surv patch end */
+             int hpmax, mpmax, mpstart;
+-            u->hp_skill = rule_lookup(rules, nrules, RK_HP_MAX, u->sheet,
++            u->hp_skill = rule_lookup_unit(rules, nrules, RK_HP_MAX, u->name, u->sheet,
+                                       &hpmax) ? hpmax : 0;
+-            if (rule_lookup(rules, nrules, RK_MP_START, u->sheet, &mpstart))
++            if (rule_lookup_unit(rules, nrules, RK_MP_START, u->name, u->sheet, &mpstart))
+                 u->mp = mpstart;
+-            else if (rule_lookup(rules, nrules, RK_MP_MAX, u->sheet, &mpmax))
++            else if (rule_lookup_unit(rules, nrules, RK_MP_MAX, u->name, u->sheet, &mpmax))
+                 u->mp = mpmax;
+             else
+                 u->mp = 0;
+@@ -1463,7 +1485,7 @@
+                 if (u->own_turns_seen >= 2 && mp_regen != 0) {
+                     u->mp += mp_regen;
+                     int mpmax;
+-                    if (rule_lookup(rules, nrules, RK_MP_MAX, u->sheet,
++                    if (rule_lookup_unit(rules, nrules, RK_MP_MAX, u->name, u->sheet,
+                                     &mpmax) && u->mp > mpmax)
+                         u->mp = mpmax;
+                 }
+@@ -1512,10 +1534,10 @@
+             u->hp_skill += hp_delta;
+             u->mp += mp_delta;
+             int lim;
+-            if (rule_lookup(rules, nrules, RK_HP_MAX, u->sheet, &lim) &&
++            if (rule_lookup_unit(rules, nrules, RK_HP_MAX, u->name, u->sheet, &lim) &&
+                 u->hp_skill > lim)
+                 u->hp_skill = lim;
+-            if (rule_lookup(rules, nrules, RK_MP_MAX, u->sheet, &lim) &&
++            if (rule_lookup_unit(rules, nrules, RK_MP_MAX, u->name, u->sheet, &lim) &&
+                 u->mp > lim)
+                 u->mp = lim;
+         }
+@@ -1733,9 +1755,9 @@
+             }
+             int atk, def, hpmax;
+             if (!e->defended &&
+-                rule_lookup(rules, nrules, RK_ATTACK, u->sheet, &atk) &&
+-                rule_lookup(rules, nrules, RK_DEFENCE, e->sheet, &def) &&
+-                rule_lookup(rules, nrules, RK_HP_MAX, e->sheet, &hpmax) &&
++                rule_lookup_unit(rules, nrules, RK_ATTACK, u->name, u->sheet, &atk) &&
++                rule_lookup_unit(rules, nrules, RK_DEFENCE, e->name, e->sheet, &def) &&
++                rule_lookup_unit(rules, nrules, RK_HP_MAX, e->name, e->sheet, &hpmax) &&
+                 atk > def && nacts < NONPASS_CAP) {
+                 long hp_raw = (long)hpmax + e->hp_delta_sum;
+                 long hp_after = hp_raw - (long)(atk - def);
+@@ -1761,8 +1783,8 @@
+         if (!living(u) || strcmp(u->seat, current_seat) != 0)
+             continue;
+         int mpmax_r, hpmax_r;
+-        if (!rule_lookup(rules, nrules, RK_MP_MAX, u->sheet, &mpmax_r) ||
+-            !rule_lookup(rules, nrules, RK_HP_MAX, u->sheet, &hpmax_r))
++        if (!rule_lookup_unit(rules, nrules, RK_MP_MAX, u->name, u->sheet, &mpmax_r) ||
++            !rule_lookup_unit(rules, nrules, RK_HP_MAX, u->name, u->sheet, &hpmax_r))
+             continue;
+         (void)mpmax_r; (void)hpmax_r;
+         for (size_t si = 0; si < nskills; si++) {
+@@ -1810,7 +1832,7 @@
+                     if (!same_seat)
+                         continue;
+                     int thpmax;
+-                    if (!rule_lookup(rules, nrules, RK_HP_MAX, tgt->sheet,
++                    if (!rule_lookup_unit(rules, nrules, RK_HP_MAX, tgt->name, tgt->sheet,
+                                      &thpmax))
+                         continue;
+                     if (!(tgt->hp_skill < thpmax))
+@@ -1827,7 +1849,7 @@
+                         continue;
+                     int banker = 0, king = 0;
+                     int thpmax;
+-                    if (rule_lookup(rules, nrules, RK_HP_MAX, tgt->sheet,
++                    if (rule_lookup_unit(rules, nrules, RK_HP_MAX, tgt->name, tgt->sheet,
+                                     &thpmax)) {
+                         long hp_after = (long)thpmax + tgt->hp_delta_sum -
+                                         (long)sk->power;
+@@ -1877,7 +1899,7 @@
+                 continue;
+             int heal = g_surv_eat_heal;
+             int hpmax_r;
+-            if (rule_lookup(rules, nrules, RK_HP_MAX, u->sheet, &hpmax_r)) {
++            if (rule_lookup_unit(rules, nrules, RK_HP_MAX, u->name, u->sheet, &hpmax_r)) {
+                 int missing = hpmax_r - u->hp_skill;
+                 if (missing < 0)
+                     missing = 0;
+@@ -1932,7 +1954,7 @@
+                 }
+             }
+             int hpmax_r;
+-            int low_hp = rule_lookup(rules, nrules, RK_HP_MAX, u->sheet,
++            int low_hp = rule_lookup_unit(rules, nrules, RK_HP_MAX, u->name, u->sheet,
+                                      &hpmax_r) &&
+                          u->hp_skill <= hpmax_r / 2;
+             if (!enemy_beats && !low_hp)
+@@ -2081,7 +2103,7 @@
+                     break;
+                 }
+             if (!have_budget &&
+-                !rule_lookup(rules, nrules, RK_MOVE_POINTS, u->sheet, &budget))
++                !rule_lookup_unit(rules, nrules, RK_MOVE_POINTS, u->name, u->sheet, &budget))
+                 continue;
+             if (budget < 0)
+                 continue;
+@@ -2241,8 +2263,8 @@
+                     break;
+                 }
+             if (!have_budget)
+-                have_budget = rule_lookup(rules, nrules, RK_MOVE_POINTS,
+-                                          units[ui].sheet, &budget);
++                have_budget = rule_lookup_unit(rules, nrules, RK_MOVE_POINTS,
++                                          units[ui].name, units[ui].sheet, &budget);
+             int *dist, *parent, *queue;
+             size_t qlen;
+             bfs_run(units[ui].x, units[ui].y, 0, &dist, &parent, &queue,

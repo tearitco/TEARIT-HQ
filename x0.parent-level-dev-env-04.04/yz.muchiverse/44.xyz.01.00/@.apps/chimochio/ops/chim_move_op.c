@@ -11,6 +11,12 @@
  * Rules file rows:  RULE | move_points | <sheet> | <n>
  *                   RULE | range_lim   | <unit>  | <n>  (per-unit original
  *                   rangeLim from TSOTSSECRETS names/notes; wins over sheet)
+ * PER-UNIT OVERRIDE: RULE | move_points | <unit> | <n> is also accepted
+ * (chim_pieces_op apply shadow file). Budget lookup order, first match
+ * wins: range_lim keyed by unit, then move_points keyed by unit NAME,
+ * then move_points keyed by sheet (legacy). A shadow file placed FIRST
+ * therefore overrides the sheet budget. A unit name identical to a
+ * sheet name is ambiguous: the name pass wins.
  * Ledger rows (pipe-separated, fields trimmed):
  *   SEAT  | P<n> | <quadrant> | <kind> | <name>
  *   SPAWN | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
@@ -512,6 +518,12 @@ int main(int argc, char **argv)
     for (size_t i = 0; i < nlim; i++)
         if (strcmp(lims[i].unit, me->name) == 0) {
             move_points = lims[i].range_lim;
+            have_rule = 1;
+            break;
+        }
+    for (size_t i = 0; !have_rule && i < nrules; i++)
+        if (strcmp(rules[i].sheet, me->name) == 0) {
+            move_points = rules[i].move_points;
             have_rule = 1;
             break;
         }

@@ -24,6 +24,13 @@
  *   RULE | hp_max  | <sheet> | <n>
  *   RULE | mp_start| <sheet> | <n>          (optional; default mp_max)
  *   RULE | mp_regen| <n>                    (global; default 0, first wins)
+ * PER-UNIT OVERRIDE (chim_pieces_op apply shadow file): hp_max, mp_max
+ * and mp_start may also be keyed by the UNIT NAME instead of the sheet
+ *   RULE | hp_max | <unit> | <n>   (same for mp_max / mp_start)
+ * Lookup is first by unit name (exact first match), else by sheet
+ * (legacy). A shadow rules file placed FIRST therefore overrides those
+ * pools for one unit. A unit name identical to a sheet name is
+ * ambiguous: the name pass wins.
  *
  * waitcast patch (SECRETS-BACKLOG-V2 items 4+6, validator-only; play
  *   wiring -- appending the caller rows below -- is lead phase-2):
@@ -126,8 +133,9 @@
  *   unit position = target of last MOVE row, else its SPAWN
  *   dead units    = units named as CAPTURE target (field 3)
  *   current turn/seat = last TURN row
- *   HP at SPAWN = hp_max (sheet RULE); MP at SPAWN = mp_start if the
- *     sheet has one, else mp_max. A unit with no EFFECT rows therefore
+ *   HP at SPAWN = hp_max (unit-name RULE first, else sheet RULE); MP at
+ *     SPAWN = mp_start if there is one, else mp_max (same lookup). A
+ *     unit with no EFFECT rows therefore
  *     starts at hp_max / (mp_start or mp_max).
  *   On a TURN row for seat S, every spawned unit of S gains mp_regen
  *     MP (capped at mp_max) -- EXCEPT at the first TURN row of its seat
@@ -399,6 +407,42 @@ static const SheetRule *sheet_find(const SheetRule *arr, size_t n,
         if (strcmp(arr[i].sheet, sheet) == 0)
             return &arr[i];
     return NULL;
+}
+
+/* PER-UNIT OVERRIDE (chim_pieces_op apply shadow file): a hp_max/mp_max/
+ * mp_start row may be keyed by the UNIT NAME instead of the sheet. Each
+ * FIELD resolves on its own: the unit-name row's field if it has it,
+ * else the sheet row's field (legacy). A unit-name row carrying only
+ * hp_max therefore still inherits the sheet's mp_max. A unit name
+ * identical to a sheet name is ambiguous: the name pass wins. */
+static int hp_max_for(const SheetRule *arr, size_t n, const char *unit,
+                      const char *sheet, int *out)
+{
+    const SheetRule *r = sheet_find(arr, n, unit);
+    if (r && r->has_hp_max) { *out = r->hp_max; return 1; }
+    r = sheet_find(arr, n, sheet);
+    if (r && r->has_hp_max) { *out = r->hp_max; return 1; }
+    return 0;
+}
+
+static int mp_max_for(const SheetRule *arr, size_t n, const char *unit,
+                      const char *sheet, int *out)
+{
+    const SheetRule *r = sheet_find(arr, n, unit);
+    if (r && r->has_mp_max) { *out = r->mp_max; return 1; }
+    r = sheet_find(arr, n, sheet);
+    if (r && r->has_mp_max) { *out = r->mp_max; return 1; }
+    return 0;
+}
+
+static int mp_start_for(const SheetRule *arr, size_t n, const char *unit,
+                        const char *sheet, int *out)
+{
+    const SheetRule *r = sheet_find(arr, n, unit);
+    if (r && r->has_mp_start) { *out = r->mp_start; return 1; }
+    r = sheet_find(arr, n, sheet);
+    if (r && r->has_mp_start) { *out = r->mp_start; return 1; }
+    return 0;
 }
 
 static const Skill *skill_find(const Skill *arr, size_t n, const char *name)
@@ -728,10 +772,14 @@ int main(int argc, char **argv)
             u->spawn_y = sy;
             u->has_spawn = 1;
             u->own_turns_seen = 0;
-            const SheetRule *sr = sheet_find(sheets, nsheets, u->sheet);
-            u->hp = (sr && sr->has_hp_max) ? sr->hp_max : 0;
-            u->mp = (sr && sr->has_mp_start) ? sr->mp_start
-                    : (sr && sr->has_mp_max) ? sr->mp_max : 0;
+            int v;
+            u->hp = hp_max_for(sheets, nsheets, u->name, u->sheet, &v)
+                    ? v : 0;
+            if (mp_start_for(sheets, nsheets, u->name, u->sheet, &v))
+                u->mp = v;
+            else
+                u->mp = mp_max_for(sheets, nsheets, u->name, u->sheet, &v)
+                        ? v : 0;
             if (!u->has_move) {
                 u->x = sx;
                 u->y = sy;
@@ -798,10 +846,10 @@ int main(int argc, char **argv)
                 u->own_turns_seen++;
                 if (u->own_turns_seen >= 2 && mp_regen != 0) {
                     u->mp += mp_regen;
-                    const SheetRule *sr = sheet_find(sheets, nsheets,
-                                                     u->sheet);
-                    if (sr && sr->has_mp_max && u->mp > sr->mp_max)
-                        u->mp = sr->mp_max;
+                    int mpmax;
+                    if (mp_max_for(sheets, nsheets, u->name, u->sheet,
+                                   &mpmax) && u->mp > mpmax)
+                        u->mp = mpmax;
                 }
             }
         } else if (strcmp(fields[0], "SKILL") == 0) {
@@ -874,11 +922,13 @@ int main(int argc, char **argv)
             Unit *u = &units[idx];
             u->hp += hp_delta;
             u->mp += mp_delta;
-            const SheetRule *sr = sheet_find(sheets, nsheets, u->sheet);
-            if (sr && sr->has_hp_max && u->hp > sr->hp_max)
-                u->hp = sr->hp_max;
-            if (sr && sr->has_mp_max && u->mp > sr->mp_max)
-                u->mp = sr->mp_max;
+            int lim;
+            if (hp_max_for(sheets, nsheets, u->name, u->sheet, &lim) &&
+                u->hp > lim)
+                u->hp = lim;
+            if (mp_max_for(sheets, nsheets, u->name, u->sheet, &lim) &&
+                u->mp > lim)
+                u->mp = lim;
         }
         /* SEAT and PASS rows carry no state needed here. */
     }
@@ -925,8 +975,9 @@ int main(int argc, char **argv)
     }
     /* waitcast patch end */
 
-    const SheetRule *sr = sheet_find(sheets, nsheets, me->sheet);
-    if (!sr || !sr->has_mp_max || !sr->has_hp_max)
+    int pool;
+    if (!mp_max_for(sheets, nsheets, me->name, me->sheet, &pool) ||
+        !hp_max_for(sheets, nsheets, me->name, me->sheet, &pool))
         return refuse("NORULE");
 
     long dx = (long)me->x - (long)tx;

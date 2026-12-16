@@ -62,6 +62,13 @@
  *   RULE | class | <sheet> | <class-slug>   unit sheet -> class slug;
  *                                            first match wins. NO
  *                                            default sheet->class.
+ *   PER-UNIT OVERRIDE (chim_pieces_op apply shadow file):
+ *   RULE | class | <unit> | <class-slug>    looked up FIRST by unit name
+ *                                            (exact first match), then
+ *                                            by sheet (legacy); a unit
+ *                                            name identical to a sheet
+ *                                            name is ambiguous and the
+ *                                            name pass wins.
  *   RULE | xp_capture | <n>   RULE | xp_skill  | <n>
  *   RULE | xp_chest   | <n>   RULE | xp_harvest | <n>
  *   RULE | xp_summon  | <n>   flat globals; first match wins;
@@ -374,9 +381,13 @@ static Unit *unit_find(Unit *arr, size_t n, const char *name)
     return NULL;
 }
 
+/* First class RULE keyed by the unit NAME; else by `sheet` (legacy). */
 static const char *sheet_slug(const SheetClass *arr, size_t n,
-                              const char *sheet)
+                              const char *unit, const char *sheet)
 {
+    for (size_t i = 0; i < n; i++)
+        if (strcmp(arr[i].sheet, unit) == 0)
+            return arr[i].slug;
     for (size_t i = 0; i < n; i++)
         if (strcmp(arr[i].sheet, sheet) == 0)
             return arr[i].slug;
@@ -651,7 +662,7 @@ int main(int argc, char **argv)
     if (!me || !me->has_spawn)
         return refuse("NOUNIT");
 
-    const char *slug = sheet_slug(sheets, nsheets, me->sheet);
+    const char *slug = sheet_slug(sheets, nsheets, me->name, me->sheet);
     const ClassRec *cls = slug ? class_by_slug(classes, nclasses, slug)
                                : NULL;
 
