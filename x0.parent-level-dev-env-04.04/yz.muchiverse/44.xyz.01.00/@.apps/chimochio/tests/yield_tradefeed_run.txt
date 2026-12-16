@@ -1,0 +1,21 @@
+== yield stage0 plant ==
+OK | u1 plants wheat at 6,5 | plant_turn=1 | grow_turns=3 | yield=foodx2
+exit=0
+== yield stage2 harvest (ready) ==
+OK | u1 harvests foodx2 at 6,5
+exit=0
+== yield stage1 harvest (not ready) ==
+REFUSE | NOTREADY | turns_left=1
+exit=3
+== tradefeed open ==
+OPEN | P1 -> P2
+exit=0
+tp_on=1
+tpa_0_label=u1
+tpb_0_label=u2
+DRAFT | give=unit:u1:1 get=- give_pts=0 get_pts=0
+DRAFT | give=unit:u1:1 get=- give_pts=0 get_pts=5
+OFFERED | t1
+SENT | t1 | gives unit:u1:1 wants pts:gold:5
+send-exit=0
+OFFER | t1 | from P1 | gives | unit:u1:1 | wants | pts:gold:5

@@ -1,0 +1,27 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P2 | People2 | 0 | 9 | 6
+TILE | 5,5 | floor=1 | wall=0 | glyph=.
+TILE | 6,5 | floor=1 | wall=0 | glyph=.
+TILE | 7,5 | floor=1 | wall=0 | glyph=.
+TILE | 8,5 | floor=1 | wall=1 | glyph=.
+TILE | 9,5 | floor=0 | wall=0 | glyph=.
+TILE | 10,5 | floor=1 | wall=0 | glyph=W
+TILE | 11,5 | floor=1 | wall=0 | glyph=.
+TILE | 9,6 | floor=1 | wall=0 | glyph=.
+TILE | 1,1 | floor=1 | wall=0 | glyph=.
+INCOME | P1 | 1 | base | 10 | territory | 0 | total | 10
+INCOME | P2 | 1 | base | 2 | territory | 0 | total | 2
+PET | Rex | P1 | dog
+TURN | 1 | P1
+FARM | u1 | 6,5 | wheat | plant_turn | 1
+BUILD | u1 | 7,5 | wall | cost | 3
+TURN | 1 | P2
+TURN | 2 | P1
+TURN | 2 | P2
+TURN | 3 | P1
+TEND | u1 | 6,5
+HARVEST | u1 | 6,5 | food | 2
+BUILD | u1 | 7,5 | ladder | cost | 1
+BUILD | u1 | 11,5 | well | cost | 5
