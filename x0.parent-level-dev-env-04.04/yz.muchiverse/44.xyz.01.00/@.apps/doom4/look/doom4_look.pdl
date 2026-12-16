@@ -1,0 +1,71 @@
+NODE | w_imp_skin
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_imp_belly
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_eye_yellow
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_dark_mouth
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_claws_dark
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_bone
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_demon_skin
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_demon_belly
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
+
+NODE | w_eye_orange
+KIND | spoke
+N_SLOTS | 4
+SLOT | 0 | POINTS_TO=color | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=form | WEIGHT=0.60
+SLOT | 2 | POINTS_TO=light | WEIGHT=0.40
+SLOT | 3 | POINTS_TO=creature | WEIGHT=0.50
