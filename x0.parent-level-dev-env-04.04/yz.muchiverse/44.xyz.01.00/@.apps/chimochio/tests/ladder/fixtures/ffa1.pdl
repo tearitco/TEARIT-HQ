@@ -1,0 +1,5 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SEAT | P3 | SW | human | Carol
+SEAT | P4 | SE | human | Dave
+RESULT | winner | P1 | turns | 30 | captures | P1=3,P2=0,P3=1,P4=0

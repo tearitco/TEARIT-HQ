@@ -1,0 +1,2 @@
+# no elo rows -> defaults 1200/32; other RULE rows ignored
+RULE | move_points | People1 | 3

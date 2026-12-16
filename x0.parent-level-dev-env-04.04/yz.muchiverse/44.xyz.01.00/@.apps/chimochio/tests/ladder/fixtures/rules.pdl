@@ -1,0 +1,4 @@
+# fixture rules: explicit ELO (same as defaults 1200/32)
+RULE | elo_start | 1200
+RULE | elo_k | 32
+RULE | move_points | People1 | 3
