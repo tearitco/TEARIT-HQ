@@ -4,6 +4,27 @@ Owner, 2026-12-16: the Minecraft-style play world is a planet you can walk aroun
 
 Owner, 2026-12-15: "you used a round planet + teleport to flat land; I wished both could be on the same solar system map, that is the ultimate goal. Use Mario Galaxy as inspiration. /Downloads/hlorenzi.github.io.html: it is easy. Make a model of OUR solar system, with the height-accurate Earth we have in the house, the Moon, Mars, a space station, and show a black hole (Sagittarius A*) and our Sun with accurate orbit physics. NO TELEPORTS. Everything on ONE map. A new map if you need: MONVERSE. Swarm it on debil with free workers." Status: design plus first verified pieces; the continuous renderer is NOT built.
 
+## 0b. Reuse, read 2026-12-16 (do not write a third block engine)
+
+Two apps already split the job. The planet page should call them.
+
+**Earth and the round body** (`@.apps/earth-moth/ops/earth_moth_op.c`, READ):
+
+- Heights: `#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT`, 4320 by 2160, big-endian int16. `elev_at` samples it. `desk` writes the page. Page `earth` is that ball. Page `planet` is a copy of that desk.
+- Art is Mineclonia, not Mojang. The texture root is `#.NNEST_ASSETS/mineclonia/mods` (`MINECLONIA-ASSET-SOURCE-LOCATION.pdl`).
+- Verbs that exist: `formula`, `pages`, `desk`, `spawn`, `step n|e|s|w`, `animals`. `step` walks the disc. Longitude is clamped. Walking off the edge and coming out the other side is not in this op.
+- Moon, mars, and solar are the same writer (`pages`). `planet_ball_op` is the shared ball formula.
+- The 72-cell ringed dome is page `backup`. Leave it.
+
+**Minecraft play** is two layers. The sprint design is `16.game/GAME-MECHANICS-SPRINT.md` section mcl-hq (break, place, hotbar, gravity, craft, hunger, mobs, day). What is actually compiled:
+
+- `@.apps/mcl-hq/ops/mcl_hq.c` verbs `mine`, `place`, `hold`, `craft`, `bag`, `recipes`. A dig or build is an event row. The world is the BLOCK rows of rooms, not the ETOPO ball. This is the flat room prototype.
+- `@.apps/vox/ops/vox_op.c` is the play set to call: `walk`, `face`, `jump`, `mine`, `place`, `craft`, `eat`, `give`, `wait`, `sleep`, `bag`, `hunger`, `status` (day and light), `fire`, `light`, plus the vehicle verbs. The ledger is the authority (`replay` refuses a hand edit, exit 14). The desk is a projection (`desk`).
+
+**Do not use** `@.apps/tearit-map` for this. `16.game/TEARITIZATION-FORWARD-GUIDANCE-2026-11-23.md` section 0: that book stays the civ slice. No break stages and no new generator there.
+
+**The join, not built:** page `planet` keeps the earth-moth desk (hills). Break, place, and the hotbar are `vox_op` rows. Wrap-around and "down" toward the centre are still missing. They are a walk rule on this page, not a new app.
+
 ## 1. What the Mario Galaxy demo does (READ from the owner's download, hlorenzi: gravityMesh.js, objPlayer.js, objLaunchStar.js, objCamera.js)
 - Gravity is not "down": it is a VECTOR FIELD defined by the surface. `gravityMesh.getGravity(pos)` finds the nearest surface patch and returns its normal (a cross product of two bezier tangents), so "up" is the local surface normal.
 - The player keeps its own `gravity` vector; speed is projected onto the plane perpendicular to up (`vec3.projectOnPlane`); gravity accelerates along it (`gravityForce` 0.05 per step); the body and the camera re-align their up axis to -gravity.
