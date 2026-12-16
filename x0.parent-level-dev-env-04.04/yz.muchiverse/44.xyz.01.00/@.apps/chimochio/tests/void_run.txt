@@ -1,0 +1,12 @@
+== board ==
+SEAT | SE | 34
+WALKABLE | 2066
+FLOORLESS | 374
+== move fixtures (must be unchanged) ==
+REFUSE | VOID
+exit=3
+REFUSE | WALL
+exit=3
+== VOID new case: u1 (5,5) -> (6,20) floorless 0,0 ==
+REFUSE | VOID
+exit=3

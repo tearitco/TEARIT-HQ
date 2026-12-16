@@ -20,6 +20,7 @@
  *   SEAT | SW | < quadrant count >
  *   SEAT | SE | < quadrant count >
  *   WALKABLE | <count of non-W cells>
+ *   FLOORLESS | <count of cells.txt tokens "0,0" (no floor tile)>
  *
  * Exit 0 on parse ok; 2 (message to stderr) on missing/bad file,
  * wrong argument count, or a dimension mismatch.
@@ -91,6 +92,26 @@ int main(int argc, char **argv)
     fclose(f);
     if (w <= 0 || h <= 0)
         die2(path, "cells.txt: missing/bad width=/height= header");
+
+    /* --- cells.txt rows: count "0,0" (floorless) tokens --- */
+    long floorless = 0;
+    {
+        int in_cells = 0; long crow2 = 0;
+        FILE *cf = open_in(dir, "cells.txt", path, sizeof path);
+        while (fgets(line, sizeof line, cf)) {
+            if (!in_cells) { if (strncmp(line, "cells", 5) == 0) in_cells = 1; continue; }
+            if (crow2 >= h) break;
+            const char *q = line;
+            for (int cx2 = 0; cx2 < w; cx2++) {
+                while (*q == ' ' || *q == '\t') q++;
+                const char *tok = q;
+                while (*q && *q != ' ' && *q != '\t' && *q != '\n' && *q != '\r') q++;
+                if ((size_t)(q - tok) == 3 && tok[0] == '0' && tok[1] == ',' && tok[2] == '0') floorless++;
+            }
+            crow2++;
+        }
+        fclose(cf);
+    }
 
     /* --- map.txt: h rows of w glyphs --- */
     long walls = 0, walkable = 0, rows = 0;
@@ -215,6 +236,7 @@ int main(int argc, char **argv)
     printf("SEAT | SW | %ld\n", sw);
     printf("SEAT | SE | %ld\n", se);
     printf("WALKABLE | %ld\n", walkable);
+    printf("FLOORLESS | %ld\n", floorless);
 
     free(ev);
     free(sheets);

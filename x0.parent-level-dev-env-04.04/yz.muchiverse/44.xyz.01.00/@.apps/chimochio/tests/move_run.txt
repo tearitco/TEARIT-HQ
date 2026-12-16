@@ -1,12 +1,21 @@
-OK | u1 | cost=2 | path=5,5;6,5;7,5
+legal u1 7,19 -> 6,19:
+OK | u1 | cost=1 | path=7,19;6,19
 exit=0
+wall u1 -> 0,9:
 REFUSE | WALL
 exit=3
+budget u1 -> 35,19:
 REFUSE | BUDGET
 exit=3
+noturn u2 -> 12,19:
 REFUSE | NOTURN
 exit=3
+nounit ghost:
 REFUSE | NOUNIT
 exit=3
+occupied u1 -> 10,19 (u2):
 REFUSE | OCCUPIED
+exit=3
+VOID u1 -> 6,20 (token 0,0):
+REFUSE | VOID
 exit=3

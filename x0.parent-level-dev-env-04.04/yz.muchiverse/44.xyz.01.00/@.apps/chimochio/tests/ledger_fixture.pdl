@@ -1,5 +1,5 @@
 SEAT | P1 | NW | human | Alice
 SEAT | P2 | NE | human | Bob
-SPAWN | u1 | P1 | People1 | 0 | 5 | 5
-SPAWN | u2 | P2 | People2 | 0 | 10 | 5
+SPAWN | u1 | P1 | People1 | 0 | 7 | 19
+SPAWN | u2 | P2 | People2 | 0 | 10 | 19
 TURN | 1 | P1
