@@ -1,0 +1,2 @@
+# no crime_escalate_pct row: default 0 (no escalation); crime_seize 50.
+RULE | crime_seize | 50

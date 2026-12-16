@@ -1,0 +1,4 @@
+# custom lawyer_token fixture: only ids containing "advocate" (case-insensitive) may seize.
+RULE | lawyer_token | advocate
+RULE | crime_seize | 50
+RULE | crime_escalate_pct | 25

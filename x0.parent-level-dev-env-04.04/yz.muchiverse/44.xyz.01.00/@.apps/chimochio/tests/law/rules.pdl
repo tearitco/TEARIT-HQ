@@ -1,0 +1,3 @@
+# chim_law_op fixture rules: NO lawyer_token row (default "lawyer" applies); crime_seize live value 50; escalate 25 TO-TEST.
+RULE | crime_seize | 50
+RULE | crime_escalate_pct | 25

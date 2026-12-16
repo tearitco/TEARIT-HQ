@@ -1,0 +1,413 @@
+chim_law_op fixtures (scratch /tmp/opencode/chim-build51)
+== build ==
+$ gcc -std=c11 -Wall -Wextra -O2 -o chim_law_op chim_law_op.c
+gcc exit: 0 (stderr follows, must be empty)
+wc: 533 chim_law_op.c
+All RULE values TO-TEST (crime_seize 50 + escalate 25 per backlog item 3).
+Op appends NOTHING; sha256 of rules+ledger checked unchanged per call.
+Caller-appended rows between calls are in ledger_seized1/ledger_seized_selfdef (SEIZE+INCOME, CRIME selfdefence).
+INCOME credit row uses literal field3 'base' (chim_trade_op parser form), NOT 'seize'.
+
+=== FIXTURE FILES ===
+--- rules.pdl ---
+# chim_law_op fixture rules: NO lawyer_token row (default "lawyer" applies); crime_seize live value 50; escalate 25 TO-TEST.
+RULE | crime_seize | 50
+RULE | crime_escalate_pct | 25
+--- rules_token.pdl ---
+# custom lawyer_token fixture: only ids containing "advocate" (case-insensitive) may seize.
+RULE | lawyer_token | advocate
+RULE | crime_seize | 50
+RULE | crime_escalate_pct | 25
+--- rules_noesc.pdl ---
+# no crime_escalate_pct row: default 0 (no escalation); crime_seize 50.
+RULE | crime_seize | 50
+--- rules_noseize.pdl ---
+# no crime_seize row: default 0 (seize credits 0 pts); escalate 25 present.
+RULE | lawyer_token | lawyer
+RULE | crime_escalate_pct | 25
+--- rules_badseize.pdl ---
+RULE | crime_seize | 101
+RULE | crime_escalate_pct | 25
+--- rules_badtoken.pdl ---
+RULE | lawyer_token |
+RULE | crime_seize | 50
+--- ledger_main.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | advocate_joe | P1 | People1 | 0 | 1 | 2
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+SPAWN | deadguy | P2 | People2 | 0 | 6 | 1
+SPAWN | clean | P2 | People2 | 0 | 7 | 1
+SPAWN | saint | P2 | People2 | 0 | 8 | 1
+SPAWN | repeat | P2 | People2 | 0 | 9 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+CRIME | deadguy | 80 | kill
+CRIME | saint | 30 | selfdefence
+CRIME | repeat | 10 | seize
+CAPTURE | criminal | takes | deadguy | 6,1
+--- ledger_seized1.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | advocate_joe | P1 | People1 | 0 | 1 | 2
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+SPAWN | deadguy | P2 | People2 | 0 | 6 | 1
+SPAWN | clean | P2 | People2 | 0 | 7 | 1
+SPAWN | saint | P2 | People2 | 0 | 8 | 1
+SPAWN | repeat | P2 | People2 | 0 | 9 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+CRIME | deadguy | 80 | kill
+CRIME | saint | 30 | selfdefence
+CRIME | repeat | 10 | seize
+CAPTURE | criminal | takes | deadguy | 6,1
+SEIZE | Lawyer_1 | criminal | 50 | 1
+INCOME | P1 | 1 | base | 50 | territory | 0 | total | 50
+--- ledger_seized_selfdef.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | advocate_joe | P1 | People1 | 0 | 1 | 2
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+SPAWN | deadguy | P2 | People2 | 0 | 6 | 1
+SPAWN | clean | P2 | People2 | 0 | 7 | 1
+SPAWN | saint | P2 | People2 | 0 | 8 | 1
+SPAWN | repeat | P2 | People2 | 0 | 9 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+CRIME | deadguy | 80 | kill
+CRIME | saint | 30 | selfdefence
+CRIME | repeat | 10 | seize
+CAPTURE | criminal | takes | deadguy | 6,1
+SEIZE | Lawyer_1 | criminal | 50 | 1
+INCOME | P1 | 1 | base | 50 | territory | 0 | total | 50
+CRIME | criminal | 30 | selfdefence
+--- ledger_deadlawyer.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+CAPTURE | criminal | takes | Lawyer_1 | 1,1
+--- ledger_noturn.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+TURN | 2 | P2
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+--- ledger_bad_crime.pdl ---
+SEAT | P1 | NW | human | Alice
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+CRIME | criminal | -1 | kill
+--- ledger_bad_crime2.pdl ---
+SEAT | P1 | NW | human | Alice
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+CRIME | criminal | 10
+--- ledger_bad_seize.pdl ---
+SEAT | P1 | NW | human | Alice
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+SEIZE | Lawyer_1 | criminal | x | 1
+--- ledger_bad_seize2.pdl ---
+SEAT | P1 | NW | human | Alice
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+SEIZE | Lawyer_1 | criminal | 30 | turn=1
+
+=== crime criminal: raw 60+40=100 effective 100 seizes 0 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl crime criminal
+CRIME | criminal | points=100 | effective=100 | seizes=0
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== crime saint: selfdefence-only raw 30 effective 0 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl crime saint
+CRIME | saint | points=30 | effective=0 | seizes=0
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== crime repeat: hand-written source=seize counts normally raw=eff=10 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl crime repeat
+CRIME | repeat | points=10 | effective=10 | seizes=0
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== crime deadguy: dead allowed raw=eff=80 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl crime deadguy
+CRIME | deadguy | points=80 | effective=80 | seizes=0
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== crime nobody: NOUNIT ===
+$ ./chim_law_op rules.pdl ledger_main.pdl crime nobody
+REFUSE | NOUNIT
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize 1st: floor(100*100/100)*50/100 = 50 n=1 turn=1 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize Lawyer_1 criminal
+OK | Lawyer_1 seizes criminal | pts=50 | n=1 | turn=1
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== crime criminal after caller SEIZE row: seizes=1 points unchanged 100 ===
+$ ./chim_law_op rules.pdl ledger_seized1.pdl crime criminal
+CRIME | criminal | points=100 | effective=100 | seizes=1
+exit=0
+sha256 unchanged: 50df4d9f2b2ae68f2cc78db144cc9ec86554ac140bd1762fd21ac8b0601ac013
+
+=== seize 2nd escalated: floor(100*125/100)=125 -> pts=floor(125*50/100)=62 n=2 ===
+$ ./chim_law_op rules.pdl ledger_seized1.pdl seize Lawyer_1 criminal
+OK | Lawyer_1 seizes criminal | pts=62 | n=2 | turn=1
+exit=0
+sha256 unchanged: 50df4d9f2b2ae68f2cc78db144cc9ec86554ac140bd1762fd21ac8b0601ac013
+
+=== crime criminal + CRIME 30 selfdefence: raw 130 effective unchanged 100 ===
+$ ./chim_law_op rules.pdl ledger_seized_selfdef.pdl crime criminal
+CRIME | criminal | points=130 | effective=100 | seizes=1
+exit=0
+sha256 unchanged: bebc25d15f74501b02480b619a4385e7dff2326855e66be88d066832eaf1b1a2
+
+=== seize after selfdefence row: still 62 n=2 (effective unchanged) ===
+$ ./chim_law_op rules.pdl ledger_seized_selfdef.pdl seize Lawyer_1 criminal
+OK | Lawyer_1 seizes criminal | pts=62 | n=2 | turn=1
+exit=0
+sha256 unchanged: bebc25d15f74501b02480b619a4385e7dff2326855e66be88d066832eaf1b1a2
+
+=== seize dead target allowed: deadguy eff80 -> pts40 n=1 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize Lawyer_1 deadguy
+OK | Lawyer_1 seizes deadguy | pts=40 | n=1 | turn=1
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize NOLAWYER: actor criminal has no lawyer token ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize criminal criminal
+REFUSE | NOLAWYER
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize NOLAWYER precedes DEAD: dead non-lawyer actor deadguy ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize deadguy criminal
+REFUSE | NOLAWYER
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize NOCRIME: saint effective 0 (raw 30 selfdefence) ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize Lawyer_1 saint
+REFUSE | NOCRIME
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize NOCRIME: clean has no CRIME rows ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize Lawyer_1 clean
+REFUSE | NOCRIME
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize DEAD lawyer actor (token passes, then DEAD) ===
+$ ./chim_law_op rules.pdl ledger_deadlawyer.pdl seize Lawyer_1 criminal
+REFUSE | DEAD
+exit=3
+sha256 unchanged: 6700d23c64314d44aa887ca64516a2c81017ffa80c6dd33d6b1d0a026fa1ce21
+
+=== seize NOTURN: lawyer P1, last TURN seat P2 ===
+$ ./chim_law_op rules.pdl ledger_noturn.pdl seize Lawyer_1 criminal
+REFUSE | NOTURN
+exit=3
+sha256 unchanged: 2d89ac324a2c95d3b9fc6b11bf8dddf24c8b78847426aa0466201caf0ff97bcf
+
+=== seize NOLAWYER precedes NOTURN on noturn ledger ===
+$ ./chim_law_op rules.pdl ledger_noturn.pdl seize criminal criminal
+REFUSE | NOLAWYER
+exit=3
+sha256 unchanged: 2d89ac324a2c95d3b9fc6b11bf8dddf24c8b78847426aa0466201caf0ff97bcf
+
+=== seize NOUNIT lawyer ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize nobody criminal
+REFUSE | NOUNIT
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize NOUNIT target ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize Lawyer_1 nobody
+REFUSE | NOUNIT
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record criminal 10 sword: eff10 total=110 (effective sum preview) ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal 10 sword
+OK | record crime 10 on criminal (sword) | effective=10 | total=110
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record criminal 30 selfdefence: eff0 total=100 unchanged ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal 30 selfdefence
+OK | record crime 30 on criminal (selfdefence) | effective=0 | total=100
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record criminal 5 seize: source seize counts normally eff5 total=105 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal 5 seize
+OK | record crime 5 on criminal (seize) | effective=5 | total=105
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record deadguy 20 kill: dead allowed eff20 total=100 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record deadguy 20 kill
+OK | record crime 20 on deadguy (kill) | effective=20 | total=100
+exit=0
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record nobody: NOUNIT ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record nobody 5 kill
+REFUSE | NOUNIT
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record points -1: usage exit2 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal -1 kill
+chim_law_op: record points must be int >= 0 and source one token without '|': '-1' 'kill'
+exit=2
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record points x: usage exit2 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal x kill
+chim_law_op: record points must be int >= 0 and source one token without '|': 'x' 'kill'
+exit=2
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record source 'a|b' (one arg): usage exit2 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal 5 a|b
+chim_law_op: record points must be int >= 0 and source one token without '|': '5' 'a|b'
+exit=2
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== record source 'two words' (one arg): usage exit2 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl record criminal 5 two words
+chim_law_op: record source must be one token
+exit=2
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== custom token default: advocate_joe under default lawyer token -> NOLAWYER ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize advocate_joe criminal
+REFUSE | NOLAWYER
+exit=3
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== custom token RULE advocate: advocate_joe seizes -> pts50 n=1 ===
+$ ./chim_law_op rules_token.pdl ledger_main.pdl seize advocate_joe criminal
+OK | advocate_joe seizes criminal | pts=50 | n=1 | turn=1
+exit=0
+sha256 unchanged: 3524ce549e20ea680339eb7c7c832611478d4faec27179a04ba3f74cd991aeff
+
+=== custom token RULE advocate: Lawyer_1 no longer matches -> NOLAWYER ===
+$ ./chim_law_op rules_token.pdl ledger_main.pdl seize Lawyer_1 criminal
+REFUSE | NOLAWYER
+exit=3
+sha256 unchanged: 3524ce549e20ea680339eb7c7c832611478d4faec27179a04ba3f74cd991aeff
+
+=== no escalate_pct row (default 0): 2nd seize pts=50 n=2 no growth ===
+$ ./chim_law_op rules_noesc.pdl ledger_seized1.pdl seize Lawyer_1 criminal
+OK | Lawyer_1 seizes criminal | pts=50 | n=2 | turn=1
+exit=0
+sha256 unchanged: 5e820844568aa3f3c61c2eb1e710a746d034b88f0102c4a9574332f87884e232
+
+=== no crime_seize row (default 0): seize OK pts=0 n=1 ===
+$ ./chim_law_op rules_noseize.pdl ledger_main.pdl seize Lawyer_1 criminal
+OK | Lawyer_1 seizes criminal | pts=0 | n=1 | turn=1
+exit=0
+sha256 unchanged: eebc6a4bd97f0bfae7e5e30fa02ba9d0b9b10b8ab755ab12302544eff06ab190
+
+=== malformed CRIME points -1: exit2 ===
+$ ./chim_law_op rules.pdl ledger_bad_crime.pdl crime criminal
+chim_law_op: ledger_bad_crime.pdl:5: bad CRIME row
+exit=2
+sha256 unchanged: dd543ca0ff24f99d436fee972eef68c9531991f4cc89f95b52a479db33505765
+
+=== malformed CRIME nf!=4 (source missing): exit2 ===
+$ ./chim_law_op rules.pdl ledger_bad_crime2.pdl crime criminal
+chim_law_op: ledger_bad_crime2.pdl:5: bad CRIME row
+exit=2
+sha256 unchanged: 8ea5ab475c3dd2795ea25da2b50957888cebe69f8f21310884bb4451a2166329
+
+=== malformed SEIZE pts x: exit2 ===
+$ ./chim_law_op rules.pdl ledger_bad_seize.pdl crime criminal
+chim_law_op: ledger_bad_seize.pdl:6: bad SEIZE row
+exit=2
+sha256 unchanged: 0e267639bdc51c1f0fe9357b4a260b75bd83bc2c0156b874f6629bf323979cdc
+
+=== malformed SEIZE turn field 'turn=1' (bare counter required): exit2 ===
+$ ./chim_law_op rules.pdl ledger_bad_seize2.pdl crime criminal
+chim_law_op: ledger_bad_seize2.pdl:6: bad SEIZE row
+exit=2
+sha256 unchanged: 7c992a5213a083d79fcc4fd06190a52ea2f411bdcbe8c05b193e857ab0655e2d
+
+=== malformed RULE crime_seize 101: exit2 ===
+$ ./chim_law_op rules_badseize.pdl ledger_main.pdl crime criminal
+chim_law_op: rules_badseize.pdl:1: bad crime_seize RULE row
+exit=2
+sha256 unchanged: 847daa89d4c8b16d0ba1e62dfbfdf1d8900b9555d1fbe6678247c668d3768366
+
+=== malformed RULE lawyer_token empty: exit2 ===
+$ ./chim_law_op rules_badtoken.pdl ledger_main.pdl crime criminal
+chim_law_op: rules_badtoken.pdl:1: bad lawyer_token RULE row
+exit=2
+sha256 unchanged: 5fea9429494d32d7496ade9ae81464b0cd00f349d7faf2dddb4527748ac54014
+
+=== unknown verb: usage exit2 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl frobnicate criminal
+chim_law_op: unknown verb 'frobnicate'
+usage: chim_law_op <rules.pdl> <ledger.pdl> <verb> [args]
+  seize   <lawyer> <unit>
+  crime   <unit>
+  record  <unit> <points> <source>
+exit=2
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== seize missing target arg: usage exit2 ===
+$ ./chim_law_op rules.pdl ledger_main.pdl seize Lawyer_1
+usage: chim_law_op rules.pdl ledger_main.pdl seize <lawyer> <unit>
+exit=2
+sha256 unchanged: 7c31fe794224496ee996124cc419b8a12d2ab615004ba1af0ecf8e2c91716df2
+
+=== sha256sum all fixtures (after) ===
+27a6be050083afd1ed892ab6cb531c491a0fdb053cbe10aeeed12e2aa5102bdb  rules.pdl
+58627262f7ca05506e199ef89c523c00150d8d2105a6a43fa2fab9191c88d782  rules_token.pdl
+564f3438ce19b5ec6178311c6ca5385f93232bf876ac69bd28100162a0d96c00  rules_noesc.pdl
+04b757cf0a38f92e2ffd10a3ef67d461ff003adf11c2c8ae480802f838ac61d3  rules_noseize.pdl
+ce5b9728711f12556619027f9c51de4c106b9057ff15335be2780e2c1399f65f  rules_badseize.pdl
+9e92f8da905714d0c150406dd436f26751db8f056f17a2c0150fba49365bf1a3  rules_badtoken.pdl
+7665641a9106df2d54d821210341945a84f4eccecc1138bb0f8664802c766e45  ledger_main.pdl
+09abc114af5fb8ac45fdc1fa716a65155651d3788ae88b681088f306757fe44c  ledger_seized1.pdl
+6d5f2a92ed3f609ad5469561ab803531b26f07b8eb60de63cec11ddb342ab56c  ledger_seized_selfdef.pdl
+2db1dec22cc0cd5129f4b665b712622fec29762294920c0abbb74e4fda790c80  ledger_deadlawyer.pdl
+ead95f3517f498ce4159cf8de2426f7b32b1b15658c6a4a1b55b2c3f6c5fad2c  ledger_noturn.pdl
+1b503d70f3bab90cd9c7b7893f769e98e39f305348c59d859e919bf071a8dd8d  ledger_bad_crime.pdl
+4364aec38ca515d85c4dbf4312b8b09bfc1b3951ca693e120038b463e97bed0e  ledger_bad_crime2.pdl
+96427cf8fed737c202112f39edb60417f4ae5b34151a89105c39556f456eabe4  ledger_bad_seize.pdl
+4bad1a438b3ab73de9b4c75c13ca82d47fb8e8e1fac21c9c38826eb0456a2587  ledger_bad_seize2.pdl
+
+=== NOTES ===
+- Op appends nothing; caller appends SEIZE+INCOME (base form) after seize OK, CRIME after record OK.
+- Seize does not reduce crime points in v1 (no CRIME row appended); escalation is via SEIZE count.
+- Hand-written CRIME source=seize counts normally (repeat fixture); seize itself never writes CRIME.
+- Dead target seize OK (estate); dead lawyer DEAD; dead record/crime allowed (NOUNIT only).
+- Check order seize: NOUNIT(lawyer)->NOUNIT(target)->NOLAWYER->DEAD->NOTURN->NOCRIME.

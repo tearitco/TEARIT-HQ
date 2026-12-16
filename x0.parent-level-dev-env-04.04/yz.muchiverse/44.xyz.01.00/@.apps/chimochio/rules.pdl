@@ -227,3 +227,6 @@ RULE | drink_heal | 0
 RULE | sleep_heal | 2
 RULE | sleep_heal_per_fatigue | 3
 RULE | sleep_heal_cap | 4
+# Lawyer/crime (2026-12-15, SECRETS §7; TO-TEST escalation).
+RULE | lawyer_token | lawyer
+RULE | crime_escalate_pct | 25

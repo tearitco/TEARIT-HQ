@@ -1,0 +1,8 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+CAPTURE | criminal | takes | Lawyer_1 | 1,1
