@@ -165,6 +165,8 @@
  * crop with no such row never becomes ready here (documented).
  */
 #define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE 1
+#define _DARWIN_C_SOURCE 1
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
