@@ -1,0 +1,212 @@
+== build scratch siblings from live sources
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/chim_train_op.c
+exit=0
+[PASS] gcc chim_train_op
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_play_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c
+exit=0
+/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c: In function ‘verb_start’:
+/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c:789:65: warning: ‘snprintf’ output may be truncated before the last format character [-Wformat-truncation=]
+  789 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                                                                 ^
+/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c:789:25: note: ‘snprintf’ output 2 or more bytes (assuming 129) into a destination of size 128
+  789 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c:799:68: warning: ‘%d’ directive output may be truncated writing between 1 and 10 bytes into a region of size between 0 and 127 [-Wformat-truncation=]
+  799 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                    ^~
+/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c:799:64: note: directive argument in the range [2, 2147483647]
+  799 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                ^~~~~~~
+/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_play_op.c:799:30: note: ‘snprintf’ output between 3 and 139 bytes into a destination of size 128
+  799 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[PASS] gcc chim_play_op
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_xp_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_xp_op.c
+exit=0
+[PASS] gcc chim_xp_op
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_skill_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_skill_op.c
+exit=0
+[PASS] gcc chim_skill_op
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_capture_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_capture_op.c
+exit=0
+[PASS] gcc chim_capture_op
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_capture2_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_capture2_op.c
+exit=0
+[PASS] gcc chim_capture2_op
+gcc -std=c11 -Wall -Wextra -O2 -o /tmp/opencode/chim-build43/bin/chim_unit_at_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_unit_at_op.c
+exit=0
+[PASS] gcc chim_unit_at_op
+live play_op pre-existing -Wformat-truncation warnings (2, site: its verb_start unit_id snprintf) are in build_chim_play_op.log; chim_train_op build log bytes: 0
+743 /tmp/opencode/chim-build43/chim_train_op.c
+== (1) init trainee Actor1@(18,22) vs dummy People2@(19,22)
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl init trainee Actor1 0 18 22 People2 19 22
+INIT | /tmp/opencode/chim-build43/train.pdl | trainee vs dummy
+exit=0 (want 0)
+[PASS] init exit
+[PASS] init print
+# train ledger (dojo authority, not a game ledger)
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | ai | P2
+SPAWN | trainee | P1 | Actor1 | 0 | 18 | 22
+SPAWN | dummy | P2 | People2 | 0 | 19 | 22
+TURN | 1 | P1 | 80138295
+[PASS] init header comment
+[PASS] init SEAT P1 human
+[PASS] init SEAT P2 ai (dummy seat)
+[PASS] init SPAWN trainee
+[PASS] init SPAWN dummy char0
+[PASS] init TURN 1 P1
+== (2) init again -> EXISTS refusal, ledger unchanged
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl init trainee Actor1 0 18 22 People2 19 22
+REFUSE | EXISTS
+exit=3 (want 3)
+[PASS] init-exists exit
+[PASS] EXISTS relayed
+[PASS] EXISTS (ledger unchanged)
+== (3) drill-skill bolt @(19,22) -> play SKILL+EFFECT+XP(skill) on train ledger, then TRAIN row
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-skill trainee bolt 19 22
+OK | trainee casts bolt on dummy | power=2 | mp_after=7
+SKILLED | trainee casts bolt on dummy
+XPAWARD | trainee | +5 xp (skill)
+DRILLED | trainee skill:bolt
+exit=0 (want 0)
+[PASS] drill-skill1 exit
+[PASS] play skill relayed
+[PASS] play xp_award on train ledger (xp_skill=5)
+[PASS] DRILLED print
+[PASS] TRAIN row skill turn=1
+[PASS] train XP row
+== (4) drill-skill bolt again immediately -> COOLDOWN refusal (cd=2 until turn 3), nothing appended
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-skill trainee bolt 19 22
+REFUSE | COOLDOWN
+exit=3 (want 3)
+[PASS] drill-skill2 exit
+[PASS] COOLDOWN relayed
+[PASS] COOLDOWN (ledger unchanged)
+== (5) drill-pass cycle: P1 -> P2 (dummy turn, dummy never acts) -> drill refuses NOTURN -> P1
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-pass
+TURN | 2 | P2
+exit=0 (want 0)
+[PASS] pass1 exit
+[PASS] pass to dummy seat
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-skill trainee bolt 19 22
+REFUSE | NOTURN
+exit=3 (want 3)
+[PASS] skill-on-dummy-turn exit
+[PASS] NOTURN at P2 turn (drill rhythm)
+[PASS] NOTURN (ledger unchanged)
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-pass
+TURN | 3 | P1
+exit=0 (want 0)
+[PASS] pass2 exit
+[PASS] pass back to P1
+== (6) status mid-way: xp=5 drills=1
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl status trainee
+XP | trainee | xp=5 | lv=1 | next=30 | class=the_s_word
+TRAINED | trainee | drills=1
+exit=0 (want 0)
+[PASS] status1 exit
+[PASS] status xp relay
+[PASS] status drills=1
+== (7) drill-capture dummy @(19,22): unit_at finds dummy, play capture atk3>def2 -> CAPTURE+XP25 (+LEVEL lv2 via play xp_award) + TRAIN row
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-capture trainee 19 22
+OK | trainee takes dummy | atk=3 | def=2
+CAPTURED | trainee takes dummy
+XPAWARD | trainee | +25 xp (capture)
+LEVELLED | trainee | lv=2 | mhp+50 | mmp+43
+DRILLED | trainee capture:dummy
+exit=0 (want 0)
+[PASS] drill-capture exit
+[PASS] play capture relayed
+[PASS] capture xp (xp_capture=25)
+[PASS] DRILLED capture print
+[PASS] TRAIN row capture turn=3
+[PASS] play LEVELLED train ledger at lv2 (xp30 >= exp2=30 the_s_word)
+== (8) drill-capture again on dead dummy -> REFUSE NONE (unit_at excludes dead), unchanged
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl drill-capture trainee 19 22
+REFUSE | NONE
+exit=3 (want 3)
+[PASS] capture-dead exit
+[PASS] dead dummy refuses
+[PASS] dead-capture (ledger unchanged)
+== (9) status after: drills>=2, xp>0
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl status trainee
+XP | trainee | xp=30 | lv=2 | next=81 | class=the_s_word
+TRAINED | trainee | drills=2
+exit=0 (want 0)
+[PASS] status2 exit
+[PASS] status xp=30 lv=2
+[PASS] status drills=2
+[PASS] XP row sum=30 == xp_op show xp=30
+== (10) promote trainee: derive-only exact rows; total matches show sum; no LEVEL row (play already LEVELed train ledger -> levelup nochange)
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl promote trainee
+PROMOTE | trainee | train=/tmp/opencode/chim-build43/train.pdl
+XP | trainee | 30 | train:2
+exit=0 (want 0)
+[PASS] promote exit
+[PASS] promote appends nothing (ledger unchanged)
+[PASS] PROMOTE header
+[PASS] promote XP row total30 drills2
+[PASS] no LEVEL printed (nochange branch)
+[PASS] promote XP total 30 == xp_op show 30
+== (11) promote untrained (dummy xp=0) -> NOTRAINED; promote ghost -> NOUNIT; both append nothing
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl promote dummy
+REFUSE | NOTRAINED
+exit=3 (want 3)
+[PASS] promote-untrained exit
+[PASS] NOTRAINED
+[PASS] NOTRAINED (ledger unchanged)
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train.pdl promote ghost
+REFUSE | NOUNIT
+exit=3 (want 3)
+[PASS] promote-ghost exit
+[PASS] NOUNIT
+[PASS] NOUNIT (ledger unchanged)
+== (12) simulate promotion: append printed XP rows to a COPY of tests/xp/wire_ledger_after.pdl shape (same unit id spawned there first)
++ xp_op show trainee on game copy BEFORE promotion
+XP | trainee | xp=0 | lv=1 | next=30 | class=the_s_word
+exit=0
+--- game_promote.pdl tail:
+LEVEL | atk | 2
+EFFECT | atk | levelup | 50 | 43 | none | 0
+SPAWN | trainee | P1 | Actor1 | 0 | 5 | 5
+XP | trainee | 30 | train:2
++ xp_op show trainee on game copy AFTER appended promotion rows
+XP | trainee | xp=30 | lv=2 | next=81 | class=the_s_word
+exit=0
+[PASS] game copy reflects promoted xp=30 lv=2
+== (13) promote LEVEL/EFFECT branch: synthetic train ledger with XP but no LEVEL row (levelup has deltas)
++ /tmp/opencode/chim-build43/bin/chim_train_op.+x /tmp/opencode/chim-build43/appdir /tmp/opencode/chim-build43/mapdir /tmp/opencode/chim-build43/train2.pdl promote student
+PROMOTE | student | train=/tmp/opencode/chim-build43/train2.pdl
+XP | student | 30 | train:2
+LEVEL | student | 2
+EFFECT | student | levelup | 50 | 43 | none | 0
+exit=0 (want 0)
+[PASS] promote2 exit
+[PASS] promote2 XP row
+[PASS] promote2 LEVEL row
+[PASS] promote2 EFFECT mhp+50 mmp+43 (the_s_word lv1->2)
+XP | student | xp=30 | lv=2 | next=81 | class=the_s_word
+[PASS] game copy2 reflects promoted xp=30 lv=2
+== final train ledger
+# train ledger (dojo authority, not a game ledger)
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | ai | P2
+SPAWN | trainee | P1 | Actor1 | 0 | 18 | 22
+SPAWN | dummy | P2 | People2 | 0 | 19 | 22
+TURN | 1 | P1 | 80138295
+SKILL | trainee | bolt | target | 19,22 | mp_after | 7 | cd_until | 3
+EFFECT | dummy | damage | -2 | 0 | - | 0
+XP | trainee | 5 | skill
+TRAIN | trainee | skill:bolt | turn | 1
+PASS | P1 | t_ms | 80138348
+TURN | 2 | P2 | 80138348
+PASS | P2 | t_ms | 80138362
+TURN | 3 | P1 | 80138362
+CAPTURE | trainee | takes | dummy | 19,22
+XP | trainee | 25 | capture
+LEVEL | trainee | 2
+EFFECT | trainee | levelup | 50 | 43 | none | 0
+TRAIN | trainee | capture:dummy | turn | 3
+sha256 train.pdl: d9c6210f250737fd6bcce6296b6a2e22726f73a055dc4e1e57698ae933ee2c93
+RESULT: pass=68 fail=0
