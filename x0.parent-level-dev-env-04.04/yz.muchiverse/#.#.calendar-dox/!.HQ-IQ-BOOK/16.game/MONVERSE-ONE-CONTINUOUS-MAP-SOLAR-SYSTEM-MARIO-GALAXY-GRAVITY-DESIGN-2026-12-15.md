@@ -12,7 +12,7 @@ Two apps already split the job. The planet page should call them.
 
 - Heights: `#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT`, 4320 by 2160, big-endian int16. `elev_at` samples it. `desk` writes the page. Page `earth` is that ball. Page `planet` is a copy of that desk.
 - Art is Mineclonia, not Mojang. The texture root is `#.NNEST_ASSETS/mineclonia/mods` (`MINECLONIA-ASSET-SOURCE-LOCATION.pdl`).
-- Verbs that exist: `formula`, `pages`, `desk`, `spawn`, `step n|e|s|w`, `animals`. `step` walks the disc. Longitude is clamped. Walking off the edge and coming out the other side is not in this op.
+- Verbs that exist: `formula`, `pages`, `desk`, `spawn`, `step n|e|s|w`, `rim`, `animals`. `step` walks the disc. A step that would leave the disc reflects through the centre (east/west keeps the latitude; north/south crosses the pole onto the other meridian) and prints `wrap=1`. RAN 2026-12-16: from grass `154,26` one east step printed `wrap=1` and `step=45,26`. Both cells are open land. The bottom bar title while Play is on is `Sphere walk`. No new book: this is still `earth-moth`, so the hills stay. A free-worker draft was not used for this function; the proof had to run on the real op against ETOPO5.
 - Moon, mars, and solar are the same writer (`pages`). `planet_ball_op` is the shared ball formula.
 - The 72-cell ringed dome is page `backup`. Leave it.
 

@@ -454,6 +454,27 @@ static int step_op(const char *etopo, const char *ledger, const char *dir) {
     else if (!strcmp(dir, "n")) dy = -1;
     else { free(e); printf("fail dir\n"); return 2; }
     nx = x + dx; ny = y + dy;
+    /* Off the disc is the far side of the same ball: east/west reflect through
+     * the centre (date line). North/south over a pole come back on the other
+     * meridian. One step inward if the reflection still sits in the empty rim. */
+    {
+        double cx = (N - 1) / 2.0, cy = cx;
+        double ddx = nx - cx, ddy = cy - ny;
+        int wrapped = 0;
+        if (hypot(ddx, ddy) > R_BALL) {
+            wrapped = 1;
+            nx = (int)lround(2.0 * cx - x);
+            ny = (int)lround(2.0 * cy - y);
+            if (dx) ny = y;
+            ddx = nx - cx; ddy = cy - ny;
+            if (hypot(ddx, ddy) > R_BALL) {
+                if (nx > cx) nx--; else if (nx < cx) nx++;
+                if (ny > cy) ny--; else if (ny < cy) ny++;
+            }
+            printf("wrap=1\n");
+        }
+        (void)wrapped;
+    }
     /* Open land: grass, sand, or snow. Water and a tree refuse the step. */
     if (!grass_open(e, nx, ny)) { free(e); printf("fail step\n"); return 4; }
     f = fopen(ledger, "a");
@@ -672,6 +693,27 @@ int main(int argc, char **argv) {
     if (argc >= 6 && !strcmp(cmd, "desk")) return desk(argv[2], argv[3], argv[4], argv[5]);
     if (argc >= 4 && !strcmp(cmd, "spawn")) return ensure_ledger(argv[2], argv[3]);
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
+    if (argc >= 3 && !strcmp(cmd, "rim")) {
+        int16_t *e = load_etopo(argv[2]);
+        int x, y;
+        if (!e) return 5;
+        for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+            double cx = (N - 1) / 2.0;
+            int nx, ny;
+            if (!grass_open(e, x, y)) continue;
+            if (hypot((x + 1) - cx, cx - y) <= R_BALL) continue;
+            nx = (int)lround(2.0 * cx - x);
+            ny = y;
+            if (hypot(nx - cx, cx - ny) > R_BALL) { if (nx > cx) nx--; else nx++; }
+            if (!grass_open(e, nx, ny)) continue;
+            printf("rim=%d,%d east %d,%d\n", x, y, nx, ny);
+            free(e);
+            return 0;
+        }
+        free(e);
+        printf("fail rim\n");
+        return 4;
+    }
     if (argc >= 4 && !strcmp(cmd, "animals")) return animals_op(argv[2], argv[3]);
     fprintf(stderr, "usage: earth_moth_op formula\n"
                     "       earth_moth_op pages <etopo> <mineclonia-mods> <maps-dir>\n"

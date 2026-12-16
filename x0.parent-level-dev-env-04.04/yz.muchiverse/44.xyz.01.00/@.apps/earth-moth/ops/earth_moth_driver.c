@@ -58,7 +58,7 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
     if (!on) fputs("gm_on=\ngm_pop=\ngmbar_on=\n", f);
     else {
         fprintf(f, "gm_on=1\ngm_pid=%ld\ngm_pop=\ngmbar_on=1\n", (long)getpid());
-        fputs("gmbar_title=Earth moth\ngmbar_n=4\n", f);
+        fputs("gmbar_title=Sphere walk\ngmbar_n=4\n", f);
         fprintf(f, "gmbar_0_label=North\ngmbar_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "gmbar_1_label=East\ngmbar_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "gmbar_2_label=South\ngmbar_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
