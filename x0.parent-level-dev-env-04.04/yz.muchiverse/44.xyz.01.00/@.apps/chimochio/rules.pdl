@@ -211,3 +211,9 @@ RULE | soul_revive | 5
 RULE | soul_zombie | 1
 RULE | soul_revive_hp | 5
 RULE | crime_seize | 50
+# Banker/merchant gates + loans (2026-12-15, SECRETS EV1/EV51; TO-TEST).
+RULE | banker_token | banker
+RULE | merchant_token | merchant
+RULE | loan_max | 5000
+RULE | interest_pct | 2
+RULE | invest_pct | 2

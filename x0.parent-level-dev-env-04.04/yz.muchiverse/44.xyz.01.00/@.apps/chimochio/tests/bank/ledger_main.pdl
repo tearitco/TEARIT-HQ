@@ -1,0 +1,16 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Banker_1 | P2 | People2 | 1 | 7 | 5
+SPAWN | Merchant_1 | P2 | People2 | 1 | 8 | 5
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P1 | People1 | 0 | 6 | 5
+SPAWN | u3 | P1 | People1 | 0 | 4 | 5
+LEVEL | u1 | 3
+TURN | 1 | P1
+LOAN | u1 | 1000 | 1 | loan
+LOAN | u1 | 500 | 1 | invest
+LOAN | u3 | 200 | 1 | invest
+TURN | 2 | P2
+TURN | 3 | P1
+TURN | 4 | P2
+TURN | 5 | P1

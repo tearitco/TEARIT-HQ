@@ -1,0 +1,209 @@
+== build ==
+$ gcc -std=c11 -Wall -Wextra -O2 -o chim_bank_op chim_bank_op.c
+gcc exit: 0
+628 chim_bank_op.c
+
+== fixtures ==
+rules.pdl: banker_token=banker merchant_token=merchant loan_max=5000 interest_pct=2 invest_pct=1
+ledger_main.pdl: Banker_1+Merchant_1 (P2), u1 LEVEL 3 (P1), LOAN u1 1000@1 loan, LOAN u1 500@1 invest, LOAN u3 200@1 invest; 5 TURN rows ending P1 (counter=5)
+expected balance u1: loan_owed=1000+floor(1000*2*3*4/100)=1240 invest=500+floor(500*1*3*4/100)=560
+ledger_repay.pdl: ledger_main shape + REPAY u1 240@5 (caller-appended row) => loan_owed=1240-240=1000
+
+== banker present (case-insensitive token Banker_1) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl bankerok u1
+OK | banker present | banker=Banker_1
+exit: 0
+
+== merchant present (case-insensitive token Merchant_1) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl merchantok u1
+OK | merchant present | merchant=Merchant_1
+exit: 0
+
+== balance interest math loan=1240 invest=560 ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl balance u1
+BALANCE | u1 | loan_owed=1240 | invest=560 | banker=Banker_1
+exit: 0
+
+== balance invest-only unit u3 separate bucket ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl balance u3
+BALANCE | u3 | loan_owed=0 | invest=208 | banker=Banker_1
+exit: 0
+
+== loan OK (rate_pct=interest_pct*level=2*3) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl loan u1 2000
+OK | u1 loan 2000 | turn=5 | rate_pct=6
+exit: 0
+
+== loan BADAMOUNT zero ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl loan u1 0
+REFUSE | BADAMOUNT
+exit: 3
+
+== loan BADAMOUNT over cap 5001>5000 ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl loan u1 5001
+REFUSE | BADAMOUNT
+exit: 3
+
+== loan non-integer amount usage exit2 ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl loan u1 abc
+chim_bank_op: bad amount 'abc'
+exit: 2
+
+== invest OK (rate_pct=invest_pct*level=1*3, kind=invest) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl invest u1 500
+OK | u1 invest 500 | turn=5 | rate_pct=3 | kind=invest
+exit: 0
+
+== invest BADAMOUNT zero ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl invest u1 0
+REFUSE | BADAMOUNT
+exit: 3
+
+== invest BADAMOUNT over cap (cap applies to invest too) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl invest u1 5001
+REFUSE | BADAMOUNT
+exit: 3
+
+== repay partial on main ledger (owed 1240, repay 240) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl repay u1 240
+OK | u1 repays 240 | owed_after=1000
+exit: 0
+
+== repay-state balance after caller REPAY row (owed=1000) ==
+$ ./chim_bank_op rules.pdl ledger_repay.pdl balance u1
+BALANCE | u1 | loan_owed=1000 | invest=560 | banker=Banker_1
+exit: 0
+
+== repay OVERPAY 1001 > owed=1000 ==
+$ ./chim_bank_op rules.pdl ledger_repay.pdl repay u1 1001
+REFUSE | OVERPAY | owed=1000
+exit: 3
+
+== repay exact owed=1000 ==
+$ ./chim_bank_op rules.pdl ledger_repay.pdl repay u1 1000
+OK | u1 repays 1000 | owed_after=0
+exit: 0
+
+== repay BADAMOUNT zero (loan exists) ==
+$ ./chim_bank_op rules.pdl ledger_repay.pdl repay u1 0
+REFUSE | BADAMOUNT
+exit: 3
+
+== repay NOLOAN unit u2 (no LOAN rows) ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl repay u2 10
+REFUSE | NOLOAN
+exit: 3
+
+== repay NOLOAN invest-only unit u3 ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl repay u3 10
+REFUSE | NOLOAN
+exit: 3
+
+== dead banker bankerok -> NOBANKER ==
+$ ./chim_bank_op rules.pdl ledger_deadbanker.pdl bankerok u1
+REFUSE | NOBANKER
+exit: 3
+
+== dead banker loan -> NOBANKER (before BADAMOUNT) ==
+$ ./chim_bank_op rules.pdl ledger_deadbanker.pdl loan u1 0
+REFUSE | NOBANKER
+exit: 3
+
+== dead banker merchantok still OK ==
+$ ./chim_bank_op rules.pdl ledger_deadbanker.pdl merchantok u1
+OK | merchant present | merchant=Merchant_1
+exit: 0
+
+== dead banker balance banker=none ==
+$ ./chim_bank_op rules.pdl ledger_deadbanker.pdl balance u1
+BALANCE | u1 | loan_owed=0 | invest=0 | banker=none
+exit: 0
+
+== dead merchant merchantok -> NOMERCHANT ==
+$ ./chim_bank_op rules.pdl ledger_deadmerchant.pdl merchantok u1
+REFUSE | NOMERCHANT
+exit: 3
+
+== dead merchant bankerok still OK ==
+$ ./chim_bank_op rules.pdl ledger_deadmerchant.pdl bankerok u1
+OK | banker present | banker=Banker_1
+exit: 0
+
+== NOTURN acting loan (last TURN seat P2, u1 is P1) ==
+$ ./chim_bank_op rules.pdl ledger_noturn.pdl loan u1 100
+REFUSE | NOTURN
+exit: 3
+
+== NOTURN skipped for bankerok (derive-only, any seat) ==
+$ ./chim_bank_op rules.pdl ledger_noturn.pdl bankerok u1
+OK | banker present | banker=Banker_1
+exit: 0
+
+== DEAD acting loan (u1 CAPTUREd) ==
+$ ./chim_bank_op rules.pdl ledger_deadunit.pdl loan u1 100
+REFUSE | DEAD
+exit: 3
+
+== DEAD allowed for balance (derive-only) ==
+$ ./chim_bank_op rules.pdl ledger_deadunit.pdl balance u1
+BALANCE | u1 | loan_owed=0 | invest=0 | banker=Banker_1
+exit: 0
+
+== DEAD allowed for bankerok (NOUNIT only) ==
+$ ./chim_bank_op rules.pdl ledger_deadunit.pdl bankerok u1
+OK | banker present | banker=Banker_1
+exit: 0
+
+== NOUNIT loan ghost ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl loan ghost 100
+REFUSE | NOUNIT
+exit: 3
+
+== NOUNIT balance ghost ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl balance ghost
+REFUSE | NOUNIT
+exit: 3
+
+== NOUNIT bankerok ghost ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl bankerok ghost
+REFUSE | NOUNIT
+exit: 3
+
+== custom banker_token RULE (treasurer) present ==
+$ ./chim_bank_op rules_token.pdl ledger_token.pdl bankerok u1
+OK | banker present | banker=TreasurerBob
+exit: 0
+
+== same ledger under default banker token -> NOBANKER ==
+$ ./chim_bank_op rules.pdl ledger_token.pdl bankerok u1
+REFUSE | NOBANKER
+exit: 3
+
+== malformed LOAN principal exit2 ==
+$ ./chim_bank_op rules.pdl ledger_badloan.pdl balance u1
+chim_bank_op: ledger_badloan.pdl:5: bad LOAN row
+exit: 2
+
+== malformed LOAN kind exit2 ==
+$ ./chim_bank_op rules.pdl ledger_badkind.pdl balance u1
+chim_bank_op: ledger_badkind.pdl:5: bad LOAN row
+exit: 2
+
+== unknown verb usage exit2 ==
+$ ./chim_bank_op rules.pdl ledger_main.pdl frobnicate u1
+chim_bank_op: unknown verb 'frobnicate'
+exit: 2
+
+== sha256 unchanged ==
+diff exit: 0
+9db394eb2e61972aaea72b88e8f9128ba4aab48505b8f14e98d54aa90f510f58  rules.pdl
+4f0afd91f9b7c6f0c0557df4aa8eaacce6f6a8852112b6bb52a200853e14771c  rules_token.pdl
+9c6f0fc3a58a03bcd9a92e02774c212432194a423d225c1f46f51e00eb3f207f  ledger_badkind.pdl
+e7dfea88275bdf7d4ddb61b61789c2622f4cd261fa852802be3ff8f6fb89bfa0  ledger_badloan.pdl
+df50a0f586a5ff0eb6010bd58f588e1aeb53a38f3cadb5957a2e1c522b15d79e  ledger_deadbanker.pdl
+8774057449f788f19117a58dd7331e0377fca68adb377bf90b9799e72d02b770  ledger_deadmerchant.pdl
+e4181bdf5eb52a450ee202267329f7b6ee606a1f78c4b9f83447cf8349f8fd3b  ledger_deadunit.pdl
+353268843592e154f8c66784f92674165b7846e6e8b735221c07797c4e341346  ledger_main.pdl
+6f2b1c3e0d18777a46c3308e3adab49270f5328e698b05cab36e4c5c18dd7f68  ledger_noturn.pdl
+90d12b12c8d9623c86a5c40a9311514a8a4a580a62a0e7b6bb946b1a3d4c91b0  ledger_repay.pdl
+574bad2b9a40135fad452a471e64261941667f35034cb043d1445aa20911520b  ledger_token.pdl
