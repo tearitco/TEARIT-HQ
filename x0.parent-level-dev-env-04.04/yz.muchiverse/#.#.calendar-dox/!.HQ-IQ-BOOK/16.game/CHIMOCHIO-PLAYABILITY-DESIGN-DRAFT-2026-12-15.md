@@ -237,3 +237,15 @@ SAID by owner after watching the questions deck (XO DEC-15 `1.chimochio-playabil
 - Multiple play modes with different mechanics; test which feels fun (named references: Final Fantasy, Disgaea, Monopoly, Civilization, Farmville, SimCity, LoL, TFT, Advance Wars, Pokemon, Pokemon TCG, PvP CTF, free-for-all).
 - Setup must look like chess.com choices (bullet/blitz/rapid/classical time controls, vs computer / matched opponent) on a platform shell using the house layout-menu/title-screen shapes.
 - Mode/rule catalogue, platform shell spec, and `chim_board_op` slice were swarmed to free workers 2026-12-15 (scratch outputs judged by lead before install).
+
+## 13. TSOTSSECRETS reconciliation (added 2026-12-15, extract in `TSOTSSECRETS-DESIGN-EXTRACT-2026-12-15.md`)
+Originals pulled from the project machine (`xv...RMMV+sec]linux`, `RMMV_TSOTS.../www/data/Map071.json` + `xdb/TSOTS_SECRETS*.zip`). READ findings that CONFLICT with §§2-8 assumptions - owner to ratify which governs:
+- Movement: NO chess vectors anywhere. Scalar hidden `rangeLim` per piece (human 3 spaces, merchant 1, race car/airship 10; prototype default 5; map071 names carry it: "3moves", "3mv", "1mv(HEAVY)", "20 mvs"). Our per-sheet move_points is compatible in shape; per-UNIT ranges from names/notes differ.
+- Capture: loyalty-based ("loyalty below 1 u can capture peice", diplomacy -3 enemy loyalty; clone <30% loyalty swaps to clown), NOT attack>defence HP removal. KO at <10% HP = revivable; death <=0% + crime penalty.
+- Turn: 2 ACTIONS per turn (EV97, MOVES=2); defend lasts through enemy turn; preempt 50% counter. Our 1-move+optional-capture differs.
+- Skills: cost WAIT TURNS not MP (highest skill "takes wait time, instead of mp"); job/method levels by teaching/practice. Spell table (EV58, Sol): Soul-blast 2dmg/10sp/1soul, Fire 3/5/2, Spirit blast 5/2/3, sword 5dmg/1soul/+10crime, diplomacy -3/+2 loyalty.
+- Trade: NEGOTIATION MENU; merchant dead => no buy/sell; banker holds all items, loans/interest, 15,000 tax; banker death => opponent takes ALL money+items (checkmate hint).
+- Win: NONE coded. Hints: king/queen victory (EV97 truncated), banker-death financial collapse. Our last-standing is INVENTED - label GAME CONVENTION.
+- Clock: chess clocks started/stopped on END TURN (EV12 switch), 1 turn = 1 game hour; limit 1min-infinity.
+- Evolution: 10% per-move rolls in names (vampire bat->demonpyre, fairy->soul demon faerie), Alpha Sinder clown->soldier 1 turn, seeds->tree 5 turns.
+Proposals (owner decides): adopt per-unit rangeLim from names; 2 actions/turn; KO<10% revivable + death<=0 crime; loyalty capture as Classic mode rule; wait-turn skill costs (keep MP as Story-mode resource); merchant/banker trade gates; king/queen+banker win variants as modes.
