@@ -41,3 +41,16 @@ RULE | defence | Vehicle | 4
 RULE | move_points | $BigMonster1 | 3
 RULE | move_points | $BigMonster2 | 3
 RULE | move_points | Vehicle | 6
+# unit sheets (spawn filter for chim_play_op start; TO-TEST classification OD-2)
+RULE | unit_sheet | People1 | 1
+RULE | unit_sheet | People2 | 1
+RULE | unit_sheet | People3 | 1
+RULE | unit_sheet | People4 | 1
+RULE | unit_sheet | Actor1 | 1
+RULE | unit_sheet | Actor2 | 1
+RULE | unit_sheet | Actor3 | 1
+RULE | unit_sheet | Monster | 1
+RULE | unit_sheet | Evil | 1
+RULE | unit_sheet | $BigMonster1 | 1
+RULE | unit_sheet | $BigMonster2 | 1
+RULE | unit_sheet | Vehicle | 1

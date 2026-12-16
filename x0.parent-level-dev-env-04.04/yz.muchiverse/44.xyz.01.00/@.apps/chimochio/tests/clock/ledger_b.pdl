@@ -1,0 +1,7 @@
+CLOCK | friendly_none | -1 | 0
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+TURN | 1 | P1 | 0
+PASS | P1 | t_ms | 999999999
+TURN | 2 | P2 | 1000000000
+MOVE | u2 | 5,5 | 6,5 | cost | 1 | path | 5,5;6,5 | t_ms | 1999999999

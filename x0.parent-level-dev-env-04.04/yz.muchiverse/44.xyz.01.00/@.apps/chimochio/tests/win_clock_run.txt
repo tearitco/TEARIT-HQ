@@ -1,0 +1,30 @@
+== win a ==
+WINNER | P1 | captures | P1=1,P2=0
+exit=0
+== win b ==
+ONGOING | alive=P1,P2 | captures | P1=0,P2=0
+exit=0
+== win c ==
+RESULT-OK | winner | P1 | captures | P1=1,P2=0
+exit=0
+== win d ==
+REFUSE | RESULT-MISMATCH
+exit=3
+== win e ==
+WINNER | P1 | captures | P1=0,P2=0
+exit=0
+== clock ledger_a ==
+SEAT | P1 | remaining_ms=177000
+SEAT | P2 | FLAGGED | remaining_ms=-58000
+exit=0
+== clock ledger_b ==
+SEAT | P1 | unlimited
+SEAT | P2 | unlimited
+exit=0
+== clock ledger_c ==
+REFUSE | NOCLOCK
+exit=3
+== clock ledger_d ==
+SEAT | P1 | remaining_ms=180000
+SEAT | P2 | remaining_ms=180000
+exit=0

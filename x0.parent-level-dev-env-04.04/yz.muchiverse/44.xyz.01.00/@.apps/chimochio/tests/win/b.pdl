@@ -1,0 +1,6 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | u1 | P1 | knight | 0 | 5 | 5
+SPAWN | u2 | P2 | pawn | 1 | 6 | 5
+TURN | 1 | P1
+MOVE | u1 | 5,5 | 5,6 | cost | 1 | path | 5,6
