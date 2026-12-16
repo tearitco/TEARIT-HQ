@@ -34,6 +34,11 @@ HOUSE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 run_widget_session() {
     local FOCUS_PROJECT_ROOT="${1:-}"
+    # SOLVED 2026-12-16 (multi-window boards): the piececraft session id,
+    # passed by the spawn sites. It scopes the widget ledger id per SESSION
+    # instead of per host project, so two boards of the same project can be
+    # open at once. Empty = standalone launch (old identity kept).
+    local INSTANCE_UID="${2:-}"
     local PROFILE="${RUN_PROFILE:-}"
     if [ -z "$PROFILE" ]; then
         if [ -z "$DISPLAY" ]; then
@@ -164,6 +169,8 @@ EOSTATE
     LEDGER_PROJECT_ID="board-viewer"
     if [ -n "$FOCUS_PROJECT_ROOT" ]; then
         LEDGER_PROJECT_ID="board-viewer:$(basename "$FOCUS_PROJECT_ROOT")"
+        # SOLVED 2026-12-16: one widget per SESSION, not per project.
+        [ -n "$INSTANCE_UID" ] && LEDGER_PROJECT_ID="$LEDGER_PROJECT_ID:$INSTANCE_UID"
     fi
       if [ -x ./ops/+x/ledger_append.+x ]; then
           ./ops/+x/ledger_append.+x ONLINE widget "$LEDGER_PROJECT_ID" "$SESSION_DIR" "$$" "Board Viewer" "$SESSION_DIR/inbox"

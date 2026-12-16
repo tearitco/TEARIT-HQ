@@ -554,6 +554,32 @@ static const char *host_project_id(void) {
     return "piececraft-hq";
 }
 
+/* SOLVED 2026-12-16 - MULTI-WINDOW BOARDS. DO NOT RE-FIX.
+ * Two rpg-edit boards could not be open at once: the widget ledger id was
+ * per HOST ("board-viewer:<host>"), so a second board found the first's
+ * session and REFOCUSED it instead of spawning its own. The id is now per
+ * SESSION: the piececraft session folder name is appended
+ * ("board-viewer:<host>:<session-id>"), and the same uid is passed to
+ * board-viewer/button.sh run-widget as its second argument so the widget
+ * registers under the identical id. The quit-side kill in button.sh is
+ * scoped the same way (only this session's widget). A standalone launch
+ * (no session uid) keeps the old identity. If you are reading this
+ * because boards still close each other: check that the spawn site passes
+ * the uid (both the C menu and button.sh's auto-boot), not that this
+ * function needs changing. */
+static void instance_uid(const char *project_root, char *out, size_t cap) {
+    out[0] = '\0';
+    if (!project_root) return;
+    const char *m = strstr(project_root, "/pieces/sessions/");
+    if (!m) return;
+    const char *p = m + strlen("/pieces/sessions/");
+    const char *e = strchr(p, '/');
+    size_t n = e ? (size_t)(e - p) : strlen(p);
+    if (n == 0 || n >= cap) return;
+    memcpy(out, p, n);
+    out[n] = '\0';
+}
+
 /* Spawn or refocus &.widgits/board-viewer (GL map widget).
  * Linux: button.sh run-widget. Windows: button.ps1 run-widget.
  * Only triggered by the OPEN_BOARD_WIDGET menu command (restored to 00.10
@@ -569,8 +595,11 @@ static void open_board_widget(const char *project_root, char *message, size_t me
     loc_real_root(project_root, real_root, sizeof(real_root));   /* shared: absolute / house-relative / stale (rebased); falls back to project_root */
 
     const char *host = host_project_id();
+    char uid[128];
+    instance_uid(project_root, uid, sizeof uid);   /* SOLVED 2026-12-16: per-session boards */
     char ledger_id[256];
-    snprintf(ledger_id, sizeof(ledger_id), "board-viewer:%s", host);
+    snprintf(ledger_id, sizeof(ledger_id), "board-viewer:%s%s%s", host,
+             uid[0] ? ":" : "", uid);
 
     char widget_button[PATH_BUF];
 #ifdef _WIN32
@@ -660,8 +689,8 @@ static void open_board_widget(const char *project_root, char *message, size_t me
          * real 3D data this khtpm window reads - is entirely
          * independent of it. */
         snprintf(cmd_buf, sizeof(cmd_buf),
-                 "setsid env RUN_PROFILE=widget NO_GL=1 bash '%s' run-widget '%s' >/dev/null 2>&1 < /dev/null &",
-                 widget_button, real_root);
+                 "setsid env RUN_PROFILE=widget NO_GL=1 bash '%s' run-widget '%s' '%s' >/dev/null 2>&1 < /dev/null &",
+                 widget_button, real_root, uid);
         { int _rc = system(cmd_buf); (void)_rc; }
         /* REAL, NEW 2026-08-30, direct live report ("the khtpm
          * piececraft is the one that is supposed to open when

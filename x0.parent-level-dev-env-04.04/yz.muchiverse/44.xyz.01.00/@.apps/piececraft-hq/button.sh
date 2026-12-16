@@ -44,8 +44,18 @@ kill_own_board_widget() {
     # exists is the board that is up. Signaling it is what left the pane
     # on loading... (2026-10-29, ledger OFFLINE twice = SIGTERM then EXIT).
     # Quit passes no argument and still signals this instance's widget.
+    # SOLVED 2026-12-16 - MULTI-WINDOW BOARDS, DO NOT RE-FIX: on QUIT the
+    # match is scoped to THIS session's uid (the second run-widget arg),
+    # because two boards of the same project can now be open at once and
+    # the old project-wide pattern closed the sibling's widget too. On
+    # START (spare-live) the broad pattern stays on purpose: it finds
+    # orphans, and live sessions are skipped by the cwd check below.
     local pid cwd spare="$1"
-    for pid in $(pgrep -f "board-viewer/button.sh run-widget $SCRIPT_DIR" 2>/dev/null); do
+    local pat="board-viewer/button.sh run-widget $SCRIPT_DIR"
+    if [ "$spare" != "spare-live" ] && [ -n "${SESSION_ID:-}" ]; then
+        pat="board-viewer/button.sh run-widget .*${SESSION_ID}"
+    fi
+    for pid in $(pgrep -f "$pat" 2>/dev/null); do
         if [ "$spare" = "spare-live" ]; then
             cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null)" || cwd=""
             case "$cwd" in
@@ -460,7 +470,7 @@ EOSTATE
                 # entirely independent of it (confirmed via default_op
                 # .txt's own comment: "bypasses system/chtpm_rgb_
                 # render"), so the real data pipeline is unaffected.
-                NO_GL=1 setsid bash "$BOARD_BTN" run-widget "${PCHQ_FOCUS_PROJECT_ROOT:-$SCRIPT_DIR}" >/dev/null 2>&1 < /dev/null &
+                NO_GL=1 setsid bash "$BOARD_BTN" run-widget "${PCHQ_FOCUS_PROJECT_ROOT:-$SCRIPT_DIR}" "$SESSION_ID" >/dev/null 2>&1 < /dev/null &
             fi
             # REAL, NEW 2026-08-30, direct live report ("the khtpm
             # piececraft is the one that is supposed to open when

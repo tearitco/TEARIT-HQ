@@ -1380,3 +1380,24 @@ Owner: no voice from rpg-edit or rpg-dust any more. Measured: the newest spoken 
 4. **Free-worker jobs (`oc_job_op`) fail on paths, not models.** Absolute task/input paths -> `oc_job_op: unsafe task path`; paths must be relative to the job dir and the "house" argument must be that job dir. Even then both 2026-12-15 jobs failed (models returned no output; one printed `Host key verification failed` from an ssh transport). S1 was finished as a deterministic extract and judge-passed (`maps=98 uniq=98 evidence=10`). RULE: show judges failing first, and never report a worker as having run when its log says otherwise.
 5. **Model choice matters (owner SAID 2026-12-15, not measured here):** the owner was on the "iceman" model for this work and switched to Muse Ember; the session then landed the diagnosis and the fix. Reminder for future OC sessions: use Muse Ember for live-window/engine/shared-C debugging (multi-hypothesis, screenshot-verified); reserve weaker/free models for bounded drafts behind a judge. SAID vs READ: the switch is the owner's report; the fixes above are READ/MEAS on debil.
 6. **Still open (not fixed 2026-12-15):** opening rpg-edit a second time closes the first — `@.apps/piececraft-hq/button.sh` kill helpers are scoped per project (`SCRIPT_DIR`), not per window/session UID, so two instances of the same project collide. It needs per-session UID scoping of its kill/find logic. Do not claim multi-window works until that lands.
+
+## ✅ SOLVED 2026-12-16 - "only one rpg-edit board can be open at once" (DO NOT RE-FIX)
+
+**Symptom:** opening a second piececraft/rpg-edit board refocused or closed the first.
+
+**Cause:** the board-viewer widget ledger identity was per HOST project
+(`board-viewer:<host>`), so a second board found the first's session and refocused it;
+on quit, `kill_own_board_widget` also matched the whole project and signalled the sibling's widget.
+
+**Fix (three files, all marked with this date):**
+- `@.apps/piececraft-hq/ops/pc_menu_input.c` - `instance_uid()` appends the piececraft
+  session folder name to the ledger id (`board-viewer:<host>:<session>`) and passes it as
+  the second `run-widget` argument.
+- `&.widgits/board-viewer/button.sh` - `run_widget_session` takes `$2` as the uid and
+  registers under the same scoped id.
+- `@.apps/piececraft-hq/button.sh` - the quit-side kill is scoped to this session's uid;
+  the start-side "spare-live" sweep stays broad on purpose (orphans only).
+
+**If boards still close each other:** check that BOTH spawn sites pass the uid
+(the C menu and button.sh's auto-boot line), not that the scoping logic needs changing.
+A standalone launch (no session uid) intentionally keeps the old identity.
