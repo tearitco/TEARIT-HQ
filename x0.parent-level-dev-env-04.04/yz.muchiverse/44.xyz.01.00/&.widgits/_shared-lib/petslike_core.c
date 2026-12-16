@@ -824,7 +824,7 @@ static void speak(int i, const char *text) {
         char *cv[] = {"nice", "-n", "15", "ffmpeg", "-loglevel", "quiet", "-y", "-i", mp3, "-ar", "22050", "-ac", "1", wav, NULL}; run_quiet(cv, 1); remove(mp3); }
     if (sfd >= 0) close(sfd);      /* synthesis over: the next greeting may synthesize while this one plays */
     if (!fexists(wav) || !viewer_kinds() || !page_is_up()) _exit(0);
-    { char lp[PATH_MAX], pp[PATH_MAX]; snprintf(lp, sizeof lp, "%s/play.lock", dir); snprintf(pp, sizeof pp, "%s/play.pid", dir); FILE *pf = fopen(pp, "w"); if (pf) { fprintf(pf, "%d\n", (int)getpid()); fclose(pf); } int fd = open(lp, O_CREAT | O_RDWR, 0644); if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB) != 0 || !viewer_kinds()) { remove(pp); _exit(0); } char *pv[] = {"nice", "-n", "10", "paplay", "--volume=32000", wav, NULL}; run_quiet(pv, 1); remove(pp); }
+    { char lp[PATH_MAX], pp[PATH_MAX]; snprintf(lp, sizeof lp, "%s/play.lock", dir); snprintf(pp, sizeof pp, "%s/play.pid", dir); FILE *pf = fopen(pp, "w"); if (pf) { fprintf(pf, "%d\n", (int)getpid()); fclose(pf); } int fd = open(lp, O_CREAT | O_RDWR, 0644); if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB) != 0 || !viewer_kinds()) { remove(pp); _exit(0); } char *pv[] = {"nice", "-n", "10", "paplay", "--volume=32000", wav, NULL}; /* 2026-12-16: paplay is absent on machines with only PulseAudio + ffmpeg (debil): a failed exec (127) retries through ffmpeg's pulse output. */ if (run_quiet(pv, 1) == 127) { char *fv[] = {"nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error", "-i", wav, "-f", "pulse", "default", NULL}; run_quiet(fv, 1); } remove(pp); }
     _exit(0);
 }
 
