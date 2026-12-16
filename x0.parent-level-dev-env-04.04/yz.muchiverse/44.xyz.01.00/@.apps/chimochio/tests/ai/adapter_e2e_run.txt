@@ -1,0 +1,39 @@
+== capture fixture: ai emits relay, ledger untouched ==
+5
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 201
+RELAY | KEY_PRESSED: 13
+AI | P2 | capture a1 -> e1
+exit=0
+5
+-- adapter consumes relay --
+ADAPTER | codes= [13, 201, 13]
+SELECT a1 at [29, 25]
+PLAY ('capture', 'a1', 'e1') -> OK | a1 takes e1 | atk=3 | def=2
+CAPTURED | a1 takes e1 (exit 0)
+ADAPTER-DONE rc= 0
+adapter-exit=0
+CAPTURE | a1 | takes | e1 | 29,26
+== move fixture ==
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 32
+AI | P2 | move a2 -> 8,36 cost=2
+ADAPTER | codes= [13, 200, 200, 32]
+SELECT a2 at [8, 38]
+PLAY ('move', 'a2', '8', '36') -> OK | a2 | cost=2 | path=8,38;8,37;8,36
+MOVED | a2 -> 8,36 (exit 0)
+ADAPTER-DONE rc= 0
+adapter-exit=0
+MOVE | a2 | 8,38 | 8,36 | cost | 2 | path | 8,38;8,37;8,36 | t_ms | 59504533
+== pass fixture ==
+RELAY | KEY_PRESSED: 112
+AI | P2 | pass
+ADAPTER | codes= [112]
+PLAY ('pass',) -> TURN | 2 | P1 (exit 0)
+ADAPTER-DONE rc= 0
+adapter-exit=0
+TURN | 1 | P2
+PASS | P2 | t_ms | 59504568
+TURN | 2 | P1 | 59504568
