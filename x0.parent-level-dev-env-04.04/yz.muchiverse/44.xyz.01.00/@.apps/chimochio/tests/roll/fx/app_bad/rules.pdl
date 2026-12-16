@@ -1,0 +1,3 @@
+# convert row malformed (loyalty_below is not an int): exit 2 expected
+RULE | convert | Clone | Clown | loyalty_below=x | chance=600
+RULE | loyalty_start | all | 5

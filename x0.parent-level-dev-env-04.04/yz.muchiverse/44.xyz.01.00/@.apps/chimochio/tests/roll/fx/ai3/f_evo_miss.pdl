@@ -1,0 +1,8 @@
+# ai3 evolve miss: same roll 297 but chance=200 -> no evolve ACT (pass chosen)
+INIT | game | chim-scratch | seed | 1 | rules_hash | none
+SEAT | P1 | NW | ai | Alice
+SEAT | P2 | NE | ai | Bob
+SPAWN | u1 | P1 | People1 | 0 | 2 | 2
+SPAWN | e1 | P2 | People2 | 1 | 6 | 4
+TURN | 1 | P1
+XP | u1 | 6 | skill

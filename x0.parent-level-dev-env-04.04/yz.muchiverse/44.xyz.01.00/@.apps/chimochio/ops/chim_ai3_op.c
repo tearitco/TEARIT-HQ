@@ -117,27 +117,17 @@
  * [surv patch] verbs) is the v1 consumer -- same limitation class as the
  * [surv patch] skill relay note below. Seeded choice unchanged (brain_op).
  * [/surv patch]
- * [farm patch] Farm ACT candidates (2026-12-16). Derivation: crop RULE rows
- * [farm patch] (chim_yield_op form) are read (malformed = exit 2); FARM rows
- * [farm patch] activate their tile (planter seat = seat of the FARM unit at
- * [farm patch] replay time), a HARVEST row deactivates it; turn_rows counts
- * [farm patch] TURN rows (yield_op turn_counter: first = 1, so readiness is
- * [farm patch] turn_rows >= plant_turn + grow_turns, not the TURN number).
- * [farm patch] Generated after surv, before moves, cap-gated:
- * [farm patch]   plant <u> <x> <y> <crop>  nearest enterable floor tile in
- * [farm patch]        rings 0..1 (row-major) with no ACTIVE farm and not
- * [farm patch]        occupied by another living unit; crop = first crop
- * [farm patch]        RULE in file order; ; farm_value=150. Replanting a
- * [farm patch]        harvested tile is allowed (yield FARM LIFECYCLE).
- * [farm patch]   tend <u> <x> <y>   own active farm (planter seat == unit
- * [farm patch]        seat), Manhattan<=1; ; farm_value=80
- * [farm patch]   harvest <u> <x> <y> active farm, crop ready, Manhattan<=1;
- * [farm patch]        ; farm_value=250 ; eat_ready=10 (inventory grows on
- * [farm patch]        HARVEST replay, so the next eat ACT sees the food)
- * [farm patch] Relay: ENTER select, cursor to tile, ENTER confirm
- * [farm patch] (surv_cursor_codes). The live-editor applier is PHASE-2 as
- * [farm patch] for the other surv ACTs; headless chim_auto_op is the v1
- * [farm patch] consumer. [/farm patch]
+ * [evo patch] Evolution / conversion ACT candidates (SECRETS-BACKLOG-V2 item 7):
+ * [evo patch] RULE rows `evo | <from> | <to> | <xp> [| chance=<permille>]` and
+ * [evo patch] `convert | <from> | <to> | loyalty_below=<n> | chance=<permille>`
+ * [evo patch] (legacy evo row without chance = 1000 = always). For each own
+ * [evo patch] living unit, roll = sm64(sm64(sm64(seed) ^ turn_count) ^
+ * [evo patch] spawn_seq) % 1000 (same code as chim_monster_op/play). Emits
+ * [evo patch] `ACT evolve <u> ; evolve_value=200` when xp >= xp threshold and
+ * [evo patch] roll < chance, and `ACT convert <u> ; convert_value=200` when
+ * [evo patch] derived loyalty < n and roll < chance. Relay: ENTER + ENTER.
+ * [evo patch] Generation is after surv ACTs and before moves.
+ * [/evo patch]
  * Step 1: if current seat kind != "ai": print `REFUSE | NOTAI`, exit 3,
  *         write NOTHING (no relay, no .legal file).
  * Step 2: candidate ACT lines (cap 249 non-pass + pass = 250 max, under
@@ -244,7 +234,7 @@
 
 enum {
     RK_MOVE_POINTS, RK_ATTACK, RK_DEFENCE, RK_HP_MAX, RK_MP_MAX, RK_MP_START,
-    RK_LOYALTY_START, RK_KIND_COUNT
+    RK_LOYALTY_START, /* evo patch */ RK_EVO, RK_CONVERT, RK_KIND_COUNT
 };
 
 typedef struct {
@@ -265,12 +255,15 @@ typedef struct {
     /* surv patch start */ int hunger, thirst, fatigue; /* life_op needs */ /* surv patch end */
     /* lv patch start */ int level; /* derived level, default 1 */ /* lv patch end */
     /* waitcast ai3 patch start */ long soul_delta_sum; /* SOUL rows */ /* waitcast ai3 patch end */
+    /* evo patch start */ long xp_balance; /* XP gains - legacy EVOLVE xp_spent */ /* evo patch end */
 } Unit;
 
 typedef struct {
     char sheet[NAME_CAP];
     int kind;
     int value;
+    /* evo patch: RK_EVO chance in permille (1000 = legacy row = always) */
+    int chance;
 } Rule;
 
 typedef struct {
@@ -327,23 +320,6 @@ typedef struct {
     char name[NAME_CAP];
 } SurvSummonRow;
 /* surv patch end */
-/* farm patch start: farm/tend/harvest derivation types (chim_yield_op
- * FARM row and crop RULE forms; see the [farm patch] header note). */
-typedef struct {
-    int x, y;
-    char crop[NAME_CAP];
-    int plant_turn;
-    char planter_seat[NAME_CAP];
-    int active;
-} FarmRow;
-
-typedef struct {
-    char name[NAME_CAP];
-    int grow_turns;
-    char yield_item[NAME_CAP];
-    int yield_qty;
-} CropRule;
-/* farm patch end */
 
 static void die2(const char *path, const char *msg)
 {
@@ -504,21 +480,6 @@ static int unit_find(const Unit *arr, size_t n, const char *name)
         if (strcmp(arr[i].name, name) == 0)
             return (int)i;
     return -1;
-}
-
-/* Un-dead: drop every list entry named <name> (REVIVE row). A later
- * CAPTURE appends it again, so file order still decides. */
-static void dead_clear(char (*dead)[NAME_CAP], size_t *ndead, const char *name)
-{
-    size_t w = 0;
-    for (size_t i = 0; i < *ndead; i++) {
-        if (strcmp(dead[i], name) == 0)
-            continue;
-        if (w != i)
-            memcpy(dead[w], dead[i], NAME_CAP);
-        w++;
-    }
-    *ndead = w;
 }
 
 static int unit_is_dead(const char (*dead)[NAME_CAP], size_t ndead,
@@ -1012,6 +973,31 @@ static int surv_cursor_codes(const Unit *units, size_t nunits,
 }
 /* surv patch end */
 
+/* evo patch start -------------------------------------------------------------------
+ * Shared roll definition (SECRETS-BACKLOG-V2 item 7). This exact code lives in
+ * chim_monster_op.c, chim_play_op.c and chim_ai3_op.c (no shared lib in this app):
+ *   roll_permille = sm64(sm64(sm64(seed) ^ turn_counter) ^ unit_index) % 1000
+ * where sm64 is the splitmix64 finaliser, seed is the trailing int of the INIT
+ * row's seed field (else 1), turn_counter counts TURN rows and unit_index is the
+ * 0-based SPAWN order index. The roll is never stored: every op derives it.
+ */
+static unsigned long long sm64(unsigned long long x)
+{
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
+
+static int roll_permille(unsigned long long seed, long long turns, int unit_index)
+{
+    unsigned long long h = sm64(seed);
+    h = sm64(h ^ (unsigned long long)turns);
+    h = sm64(h ^ (unsigned long long)unit_index);
+    return (int)(h % 1000ULL);
+}
+/* evo patch end --------------------------------------------------------------------- */
+
 int main(int argc, char **argv)
 {
     if (argc != 9) {
@@ -1132,11 +1118,6 @@ int main(int argc, char **argv)
     SurvSummonRule *surv_summons = NULL;
     size_t n_surv_summons = 0, surv_summoncap = 0;
     /* surv patch end */
-    /* farm patch start: crop RULE rows (rules are parsed before the
-     * ledger locals below, so these live here). */
-    CropRule *crop_rules = NULL;
-    size_t n_crop_rules = 0, crop_rulecap = 0;
-    /* farm patch end */
     f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -1346,32 +1327,55 @@ int main(int argc, char **argv)
             }
             surv_summons[n_surv_summons++] = sr;
         /* surv patch end */
-        /* farm patch start: RULE | crop | <name> | grow_turns=<n> |
-         * yield_item=<i> | yield_qty=<n> (chim_yield_op form; malformed
-         * row = exit 2, first row per name wins at lookup). */
-        } else if (strcmp(fields[1], "crop") == 0) {
-            CropRule cr;
-            memset(&cr, 0, sizeof cr);
-            if (nf != 6 ||
-                !parse_kv_int(fields[3], "grow_turns=", &cr.grow_turns) ||
-                strncmp(fields[4], "yield_item=", 11) != 0 ||
-                !fields[4][11] || strlen(fields[4] + 11) >= sizeof cr.yield_item ||
-                !parse_kv_int(fields[5], "yield_qty=", &cr.yield_qty) ||
-                cr.grow_turns < 0 || cr.yield_qty <= 0) {
-                fprintf(stderr, "%s:%ld: bad crop RULE row\n",
+        /* evo patch start: RULE | evo | <from> | <to> | <xp> [| chance=<p>] */
+        } else if (strcmp(fields[1], "evo") == 0) {
+            int th, ch = 1000;
+            if ((nf != 5 && nf != 6) || !parse_int(fields[4], &th) || th < 0 ||
+                (nf == 6 &&
+                 (strncmp(fields[5], "chance=", 7) != 0 ||
+                  !parse_int(fields[5] + 7, &ch) || ch < 0 || ch > 1000))) {
+                fprintf(stderr, "%s:%ld: bad evo RULE row\n",
                         rules_path, lineno);
                 return 2;
             }
-            snprintf(cr.name, sizeof cr.name, "%s", fields[2]);
-            snprintf(cr.yield_item, sizeof cr.yield_item, "%s", fields[4] + 11);
-            if (n_crop_rules == crop_rulecap) {
-                crop_rulecap = crop_rulecap ? crop_rulecap * 2 : 16;
-                crop_rules = xrealloc(crop_rules,
-                                      crop_rulecap * sizeof *crop_rules,
-                                      rules_path);
+            if (nrules == rulecap) {
+                rulecap = rulecap ? rulecap * 2 : 16;
+                rules = xrealloc(rules, rulecap * sizeof *rules, rules_path);
             }
-            crop_rules[n_crop_rules++] = cr;
-        /* farm patch end */
+            snprintf(rules[nrules].sheet, sizeof rules[nrules].sheet,
+                     "%s", fields[2]);
+            rules[nrules].kind = RK_EVO;
+            rules[nrules].value = th;
+            rules[nrules].chance = ch;
+            nrules++;
+        /* evo patch: RULE | convert | <from> | <to> | loyalty_below=<n> | chance=<p> */
+        } else if (strcmp(fields[1], "convert") == 0) {
+            int ch;
+            if (nf != 6 || !*fields[3] ||
+                strncmp(fields[4], "loyalty_below=", 14) != 0 ||
+                strncmp(fields[5], "chance=", 7) != 0 ||
+                !parse_int(fields[5] + 7, &ch) || ch < 0 || ch > 1000) {
+                fprintf(stderr, "%s:%ld: bad convert RULE row\n",
+                        rules_path, lineno);
+                return 2;
+            }
+            int below;
+            if (!parse_int(fields[4] + 14, &below) || below < 0) {
+                fprintf(stderr, "%s:%ld: bad convert loyalty_below\n",
+                        rules_path, lineno);
+                return 2;
+            }
+            if (nrules == rulecap) {
+                rulecap = rulecap ? rulecap * 2 : 16;
+                rules = xrealloc(rules, rulecap * sizeof *rules, rules_path);
+            }
+            snprintf(rules[nrules].sheet, sizeof rules[nrules].sheet,
+                     "%s", fields[2]);
+            rules[nrules].kind = RK_CONVERT;
+            rules[nrules].value = below;
+            rules[nrules].chance = ch;
+            nrules++;
+        /* evo patch end */
         } else if (strcmp(fields[1], "range_lim") == 0) {
             int v;
             if (nf != 4 || !parse_int(fields[3], &v)) {
@@ -1442,15 +1446,13 @@ int main(int argc, char **argv)
     SurvSummonRow *surv_summonrows = NULL;
     size_t n_surv_summonrows = 0, surv_summonrowcap = 0;
     /* surv patch end */
-    /* farm patch start: FARM rows + TURN-row counter (yield_op
-     * turn_counter semantics: count of TURN rows, first = 1). */
-    FarmRow *farm_rows = NULL;
-    size_t n_farm_rows = 0, farm_rowcap = 0;
-    long long turn_rows = 0;
-    /* farm patch end */
     char current_seat[NAME_CAP] = "";
     int current_turn = 0, have_turn = 0;
     int next_spawn_seq = 0;
+    /* evo patch start: roll inputs (never stored; derived on replay) */
+    unsigned long long roll_seed = 1;
+    long long turn_count = 0;
+    /* evo patch end */
     f = open_path(ledger_path);
     lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -1462,7 +1464,18 @@ int main(int argc, char **argv)
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1)
             continue;
-        if (strcmp(fields[0], "SEAT") == 0) {
+        /* evo patch start: INIT seed (trailing int of its seed field, else 1) */
+        if (strcmp(fields[0], "INIT") == 0) {
+            for (int fi = 1; fi + 1 < nf; fi++) {
+                int sv;
+                if (strcmp(fields[fi], "seed") == 0 &&
+                    parse_int(fields[fi + 1], &sv)) {
+                    roll_seed = (unsigned long long)(long long)sv;
+                    break;
+                }
+            }
+        /* evo patch end */
+        } else if (strcmp(fields[0], "SEAT") == 0) {
             if (nf < 4) {
                 fprintf(stderr, "%s:%ld: bad SEAT row\n", ledger_path, lineno);
                 return 2;
@@ -1523,16 +1536,6 @@ int main(int argc, char **argv)
             }
             snprintf(dead[ndead], sizeof dead[ndead], "%s", fields[3]);
             ndead++;
-        } else if (strcmp(fields[0], "REVIVE") == 0) {
-            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
-             * after REVIVE makes it dead again, file order). */
-            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
-                !*fields[1] || !*fields[3]) {
-                fprintf(stderr, "%s:%ld: bad REVIVE row\n",
-                        ledger_path, lineno);
-                return 2;
-            }
-            dead_clear(dead, &ndead, fields[1]);
         /* lv patch start: LEVEL | <unit> | <lv>, last wins, default 1 */
         } else if (strcmp(fields[0], "LEVEL") == 0) {
             int lv;
@@ -1544,6 +1547,30 @@ int main(int argc, char **argv)
             int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
             units[idx].level = lv;
         /* lv patch end */
+        /* evo patch start: XP gains and EVOLVE sheet changes */
+        } else if (strcmp(fields[0], "XP") == 0) {
+            int gain;
+            if (nf >= 4 && parse_int(fields[3], &gain)) {
+                /* legacy monster form: XP | u | src | +<n> | ... */
+            } else if (nf >= 3 && parse_int(fields[2], &gain)) {
+                /* chim_play_op form: XP | u | <amt> | <source> */
+            } else {
+                fprintf(stderr, "%s:%ld: bad XP row\n", ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].xp_balance += gain;
+        } else if (strcmp(fields[0], "EVOLVE") == 0) {
+            if (nf >= 4) {
+                int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+                snprintf(units[idx].sheet, sizeof units[idx].sheet,
+                         "%s", fields[3]);
+                int spent;
+                if (nf >= 6 && strcmp(fields[4], "xp_spent") == 0 &&
+                    parse_int(fields[5], &spent))
+                    units[idx].xp_balance -= spent;
+            }
+        /* evo patch end */
         } else if (strcmp(fields[0], "TURN") == 0) {
             int turn_no;
             if (nf < 3 || !parse_int(fields[1], &turn_no)) {
@@ -1553,7 +1580,8 @@ int main(int argc, char **argv)
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
             current_turn = turn_no;
             have_turn = 1;
-            /* farm patch */ turn_rows++;
+            /* evo patch: turn_counter = count of TURN rows */
+            turn_count++;
             for (size_t i = 0; i < nunits; i++) {
                 Unit *u = &units[i];
                 if (!u->has_spawn || strcmp(u->seat, fields[2]) != 0)
@@ -1620,41 +1648,6 @@ int main(int argc, char **argv)
                 u->mp > lim)
                 u->mp = lim;
         }
-        /* farm patch start: FARM activates its tile (replacing any older
-         * entry, yield farm_set); malformed row = exit 2. */
-        else if (strcmp(fields[0], "FARM") == 0) {
-            int fx, fy, pt;
-            if (nf < 6 || !parse_pair(fields[2], &fx, &fy) ||
-                strcmp(fields[4], "plant_turn") != 0 ||
-                !parse_int(fields[5], &pt)) {
-                fprintf(stderr, "%s:%ld: bad FARM row\n",
-                        ledger_path, lineno);
-                return 2;
-            }
-            FarmRow *fr = NULL;
-            for (size_t fi = 0; fi < n_farm_rows; fi++)
-                if (farm_rows[fi].x == fx && farm_rows[fi].y == fy)
-                    fr = &farm_rows[fi];
-            if (!fr) {
-                if (n_farm_rows == farm_rowcap) {
-                    farm_rowcap = farm_rowcap ? farm_rowcap * 2 : 16;
-                    farm_rows = xrealloc(farm_rows,
-                                         farm_rowcap * sizeof *farm_rows,
-                                         ledger_path);
-                }
-                fr = &farm_rows[n_farm_rows++];
-                memset(fr, 0, sizeof *fr);
-                fr->x = fx;
-                fr->y = fy;
-            }
-            snprintf(fr->crop, sizeof fr->crop, "%s", fields[3]);
-            fr->plant_turn = pt;
-            fr->active = 1;
-            int pi = unit_find(units, nunits, fields[1]);
-            snprintf(fr->planter_seat, sizeof fr->planter_seat, "%s",
-                     pi >= 0 && units[pi].has_spawn ? units[pi].seat : "");
-        }
-        /* farm patch end */
         /* surv patch start: needs/inventory/chest/summon replay
          * (life_op forms for HARVEST/EAT/DRINK/SLEEP, summon_op forms
          * for CHEST/SUMMON; malformed relevant rows exit 2) */
@@ -1667,11 +1660,6 @@ int main(int argc, char **argv)
                 return 2;
             }
             (void)fx; (void)fy;
-            /* farm patch: a harvest deactivates the farm at its tile
-             * (yield_op FARM LIFECYCLE), so the tile may be replanted. */
-            for (size_t fi = 0; fi < n_farm_rows; fi++)
-                if (farm_rows[fi].x == fx && farm_rows[fi].y == fy)
-                    farm_rows[fi].active = 0;
             int idx = unit_find(units, nunits, fields[1]);
             if (idx >= 0 && units[idx].has_spawn)
                 surv_inv_add(&surv_invs, &n_surv_invs, &surv_invcap,
@@ -2203,92 +2191,41 @@ int main(int argc, char **argv)
     }
     /* surv patch end */
 
-    /* farm patch start: farm candidates (plant, tend, harvest), after
-     * surv and before moves; every emit is cap-gated like surv, so moves
-     * (generated last) trim first. One plant candidate per unit (first
-     * legal ring-0/1 tile), all legal tend/harvest candidates. */
-    if (n_crop_rules > 0) {
-        for (size_t oi = 0; oi < norder; oi++) {
-            Unit *u = order[oi];
-            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+    /* evo patch start: evolution / loyalty-conversion candidates. The roll is
+     * the shared derivation above (seed, TURN count, 0-based SPAWN index), so
+     * play's evolve/convert see the same number. */
+    for (size_t oi = 0; oi < norder; oi++) {
+        Unit *u = order[oi];
+        if (!living(u) || strcmp(u->seat, current_seat) != 0)
+            continue;
+        int roll = roll_permille(roll_seed, turn_count, u->spawn_seq);
+        for (size_t ri = 0; ri < nrules; ri++) {
+            if (rules[ri].kind != RK_EVO ||
+                strcmp(rules[ri].sheet, u->sheet) != 0)
                 continue;
-            /* plant: nearest enterable floor tile (rings 0..1, row-major
-             * within a ring) with no ACTIVE farm and not occupied by
-             * another living unit; crop = first crop RULE in file order. */
-            int px = -1, py = -1;
-            for (int ring = 0; ring <= 1 && px < 0; ring++)
-                for (int ty2 = u->y - ring;
-                     ty2 <= u->y + ring && px < 0; ty2++)
-                    for (int tx2 = u->x - ring; tx2 <= u->x + ring; tx2++) {
-                        if (manhattan(u->x, u->y, tx2, ty2) != ring)
-                            continue;
-                        if (tx2 < 0 || tx2 >= w || ty2 < 0 || ty2 >= h)
-                            continue;
-                        size_t tidx = (size_t)ty2 * (size_t)w + (size_t)tx2;
-                        if (!g_enterable[tidx] || g_grid[tidx] == 'W')
-                            continue;
-                        int farmed = 0;
-                        for (size_t fi = 0; fi < n_farm_rows; fi++)
-                            if (farm_rows[fi].active &&
-                                farm_rows[fi].x == tx2 &&
-                                farm_rows[fi].y == ty2)
-                                farmed = 1;
-                        if (farmed)
-                            continue;
-                        int occ = 0;
-                        for (size_t ui = 0; ui < nunits; ui++)
-                            if (&units[ui] != u && living(&units[ui]) &&
-                                units[ui].x == tx2 && units[ui].y == ty2)
-                                occ = 1;
-                        if (occ)
-                            continue;
-                        px = tx2;
-                        py = ty2;
-                        break;
-                    }
-            if (px >= 0 && nacts < NONPASS_CAP) {
-                fprintf(legal,
-                        "ACT plant %s %d %d %s ; farm_value=150\n",
-                        u->name, px, py, crop_rules[0].name);
+            if (nacts < NONPASS_CAP &&
+                u->xp_balance >= rules[ri].value &&
+                roll < rules[ri].chance) {
+                fprintf(legal, "ACT evolve %s ; evolve_value=200\n", u->name);
                 nacts++;
             }
-            /* tend: own ACTIVE farm (planter seat == unit seat) within
-             * Manhattan <= 1. */
-            for (size_t fi = 0; fi < n_farm_rows && nacts < NONPASS_CAP; fi++) {
-                FarmRow *fr = &farm_rows[fi];
-                if (!fr->active ||
-                    strcmp(fr->planter_seat, u->seat) != 0 ||
-                    manhattan(u->x, u->y, fr->x, fr->y) > 1)
-                    continue;
-                fprintf(legal, "ACT tend %s %d %d ; farm_value=80\n",
-                        u->name, fr->x, fr->y);
+            break;
+        }
+        long loy;
+        for (size_t ri = 0; ri < nrules; ri++) {
+            if (rules[ri].kind != RK_CONVERT ||
+                strcmp(rules[ri].sheet, u->sheet) != 0)
+                continue;
+            if (nacts < NONPASS_CAP && loyalty_of(u, &loy) &&
+                loy < rules[ri].value && roll < rules[ri].chance) {
+                fprintf(legal, "ACT convert %s ; convert_value=200\n",
+                        u->name);
                 nacts++;
             }
-            /* harvest: ACTIVE farm whose crop is ready (turn_rows >=
-             * plant_turn + grow_turns) within Manhattan <= 1. */
-            for (size_t fi = 0; fi < n_farm_rows && nacts < NONPASS_CAP; fi++) {
-                FarmRow *fr = &farm_rows[fi];
-                if (!fr->active ||
-                    manhattan(u->x, u->y, fr->x, fr->y) > 1)
-                    continue;
-                const CropRule *cr = NULL;
-                for (size_t ci = 0; ci < n_crop_rules; ci++)
-                    if (strcmp(crop_rules[ci].name, fr->crop) == 0) {
-                        cr = &crop_rules[ci];
-                        break;
-                    }
-                if (!cr)
-                    continue;
-                if (turn_rows < (long long)fr->plant_turn + cr->grow_turns)
-                    continue;
-                fprintf(legal,
-                        "ACT harvest %s %d %d ; farm_value=250 ; eat_ready=10\n",
-                        u->name, fr->x, fr->y);
-                nacts++;
-            }
+            break;
         }
     }
-    /* farm patch end */
+    /* evo patch end */
 
     /* moves */
     int have_enemy = 0;
@@ -2533,7 +2470,10 @@ int main(int argc, char **argv)
     } else if (!relay_ok && nwords == 2 &&
                (strcmp(words[0], "drink") == 0 ||
                 strcmp(words[0], "sleep") == 0 ||
-                strcmp(words[0], "defend") == 0)) {
+                strcmp(words[0], "defend") == 0 ||
+                /* evo patch: unit-target transforms relay as select+confirm */
+                strcmp(words[0], "evolve") == 0 ||
+                strcmp(words[0], "convert") == 0)) {
         int ui = unit_find(units, nunits, words[1]);
         if (ui >= 0 && units[ui].has_spawn) {
             codes_push(&codes, &ncodes, &codecap, KEY_ENTER);
@@ -2558,24 +2498,6 @@ int main(int argc, char **argv)
                                          &codes, &ncodes, &codecap);
     }
     /* surv patch end */
-    /* farm patch start: plant/tend/harvest relay = ENTER select actor,
-     * cursor to tile, ENTER confirm (skill-shaped, surv_cursor_codes).
-     * HONESTY: the live-editor applier for these is PHASE-2, like the
-     * other surv ACTs; headless chim_auto_op is the v1 consumer. */
-    else if (!relay_ok && nwords == 5 && strcmp(words[0], "plant") == 0) {
-        int tx, ty;
-        if (parse_int(words[2], &tx) && parse_int(words[3], &ty))
-            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
-                                         &codes, &ncodes, &codecap);
-    } else if (!relay_ok && nwords == 4 &&
-               (strcmp(words[0], "tend") == 0 ||
-                strcmp(words[0], "harvest") == 0)) {
-        int tx, ty;
-        if (parse_int(words[2], &tx) && parse_int(words[3], &ty))
-            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
-                                         &codes, &ncodes, &codecap);
-    }
-    /* farm patch end */
     if (!relay_ok) {
         printf("REFUSE | BRAINACT | %s\n", action);
         free(codes);

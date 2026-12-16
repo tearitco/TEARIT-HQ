@@ -1,0 +1,9 @@
+# play evolve legacy row (no chance = always): People2, roll 533, chance 1000
+INIT | game | chim-scratch | seed | 7 | rules_hash | none
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | u2 | P1 | People2 | 0 | 2 | 2
+SPAWN | e1 | P2 | People2 | 1 | 6 | 4
+TURN | 1 | P1
+TURN | 2 | P2
+XP | u2 | cap | +6 | total | 6

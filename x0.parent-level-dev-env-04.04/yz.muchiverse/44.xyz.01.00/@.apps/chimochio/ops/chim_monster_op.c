@@ -4,6 +4,7 @@
  * Usage:
  *   chim_monster_op <rules.pdl> <ledger.pdl> evolve <unit>
  *   chim_monster_op <rules.pdl> <ledger.pdl> type <attacker-sheet> <defender-sheet>
+ *   chim_monster_op <rules.pdl> <ledger.pdl> roll <unit>   [roll patch]
  *
  * Parsing approach copied from @.apps/chimochio/ops/chim_capture_op.c
  * (trim / split_fields on '|' / parse_int / parse_pair / first-match
@@ -15,10 +16,34 @@
  * the caller appends the EVOLVE row.
  *
  * Rules rows:
- *   RULE | evo        | <from-sheet> | <to-sheet> | <xp_threshold>
+ *   RULE | evo        | <from-sheet> | <to-sheet> | <xp_threshold> [| chance=<permille>]
  *   RULE | type_wheel | <atk-type>   | <def-type> | <permille>
  *   RULE | unit_type  | <sheet>      | <typename>
  * (other RULE kinds are ignored here)
+ *
+ * [roll patch] Verb "roll": deterministic chance for the evo row of the
+ * unit's current sheet. The roll is DERIVED, never stored:
+ *   roll_permille = sm64(sm64(sm64(seed) ^ turn_counter) ^ unit_index) % 1000
+ *   sm64 = splitmix64 finaliser (x += 0x9E3779B97F4A7C15; x = (x^(x>>30))
+ *          * 0xBF58476D1CE4E5B9; x = (x^(x>>27)) * 0x94D049BB133111EB;
+ *          return x ^ (x>>31)) -- the identical code is in chim_play_op.c
+ *          and chim_ai3_op.c under the same comment.
+ *   seed        = trailing int after a "seed" token on the INIT row, else 1
+ *   turn_counter= count of TURN rows
+ *   unit_index  = 0-based order of the unit's first SPAWN row among SPAWNs
+ * The evo row is the first `RULE | evo | <current sheet>` row; a row
+ * without chance= is legacy and means chance=1000 (always). XP balance =
+ * sum of XP gains (field 4 "+<n>" legacy form, else field 3 when it is an
+ * int -- chim_play_op writes `XP | <unit> | <amt> | <source>`) minus the
+ * xp_spent of legacy `EVOLVE | ... | xp_spent | <n>` rows.
+ * Prints, exit 0:
+ *   EVOLVE   | <unit> | <from> | <to> | roll=<n> | chance=<p>   (xp>=threshold
+ *                                                              and roll<chance)
+ *   NOEVOLVE | <unit> | roll=<n> | chance=<p> | reason=xp<       (xp<threshold)
+ *   NOEVOLVE | <unit> | roll=<n> | chance=<p> | reason=roll>=     (roll>=chance)
+ * Refusals (exit 3): NOUNIT (no SPAWN row for <unit>), NORULE (no evo row).
+ * A malformed chance= field is an exit-2 error.
+ * [roll patch end]
  *
  * Ledger rows (pipe-separated, fields trimmed):
  *   SEAT    | P<n> | <quadrant> | <kind> | <name>
@@ -80,6 +105,8 @@ typedef struct {
     char to[NAME_CAP];      /* evo: to-sheet;   type_wheel: def-type; unit_type: typename */
     int value;              /* evo: threshold;  type_wheel: permille */
     int kind;               /* 0 = evo, 1 = type_wheel, 2 = unit_type */
+    /* roll patch: evo chance in permille; 1000 = legacy row (always) */
+    int chance;
 } Rule;
 
 static void die2(const char *path, const char *msg)
@@ -179,21 +206,6 @@ static int unit_find_or_add(Unit **arr, size_t *n, size_t *cap, const char *name
     return (int)(*n)++;
 }
 
-/* Un-dead: drop every list entry named <name> (REVIVE row). A later
- * CAPTURE appends it again, so file order still decides. */
-static void dead_clear(char (*dead)[NAME_CAP], size_t *ndead, const char *name)
-{
-    size_t w = 0;
-    for (size_t i = 0; i < *ndead; i++) {
-        if (strcmp(dead[i], name) == 0)
-            continue;
-        if (w != i)
-            memcpy(dead[w], dead[i], NAME_CAP);
-        w++;
-    }
-    *ndead = w;
-}
-
 static int unit_find(const Unit *arr, size_t n, const char *name)
 {
     for (size_t i = 0; i < n; i++)
@@ -208,6 +220,31 @@ static int refuse(const char *code)
     return 3;
 }
 
+/* roll patch start ------------------------------------------------------------------
+ * Shared roll definition (SECRETS-BACKLOG-V2 item 7). This exact code lives in
+ * chim_monster_op.c, chim_play_op.c and chim_ai3_op.c (no shared lib in this app):
+ *   roll_permille = sm64(sm64(sm64(seed) ^ turn_counter) ^ unit_index) % 1000
+ * where sm64 is the splitmix64 finaliser, seed is the trailing int of the INIT
+ * row's seed field (else 1), turn_counter counts TURN rows and unit_index is the
+ * 0-based SPAWN order index. The roll is never stored: every op derives it.
+ */
+static unsigned long long sm64(unsigned long long x)
+{
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
+
+static int roll_permille(unsigned long long seed, long long turns, int unit_index)
+{
+    unsigned long long h = sm64(seed);
+    h = sm64(h ^ (unsigned long long)turns);
+    h = sm64(h ^ (unsigned long long)unit_index);
+    return (int)(h % 1000ULL);
+}
+/* roll patch end -------------------------------------------------------------------- */
+
 int main(int argc, char **argv)
 {
     if (argc < 4) {
@@ -220,14 +257,10 @@ int main(int argc, char **argv)
     const char *rules_path = argv[1];
     const char *ledger_path = argv[2];
     const char *verb = argv[3];
-    int is_evolve, is_type;
-    if (strcmp(verb, "evolve") == 0 && argc == 5) {
-        is_evolve = 1;
-        is_type = 0;
-    } else if (strcmp(verb, "type") == 0 && argc == 6) {
-        is_evolve = 0;
-        is_type = 1;
-    } else {
+    int is_type = strcmp(verb, "type") == 0 && argc == 6;
+    int is_roll = strcmp(verb, "roll") == 0 && argc == 5; /* roll patch */
+    int is_evolve = strcmp(verb, "evolve") == 0 && argc == 5;
+    if (!is_type && !is_roll && !is_evolve) {
         fprintf(stderr,
                 "usage: chim_monster_op <rules.pdl> <ledger.pdl> evolve <unit>\n"
                 "       chim_monster_op <rules.pdl> <ledger.pdl> type "
@@ -235,6 +268,7 @@ int main(int argc, char **argv)
         return 2;
     }
     (void)is_type;
+    (void)is_evolve;
 
     char line[LINE_CAP];
 
@@ -253,7 +287,7 @@ int main(int argc, char **argv)
         if (nf < 1 || strcmp(fields[0], "RULE") != 0)
             continue;
         int kind = -1;
-        if (nf == 5 && strcmp(fields[1], "evo") == 0)
+        if (nf >= 5 && strcmp(fields[1], "evo") == 0) /* roll patch: optional chance= */
             kind = 0;
         else if (nf == 5 && strcmp(fields[1], "type_wheel") == 0)
             kind = 1;
@@ -267,6 +301,17 @@ int main(int argc, char **argv)
                     rules_path, lineno, fields[1], fields[4]);
             return 2;
         }
+        /* roll patch: evo chance= is optional (legacy = always = 1000) */
+        int chance = 1000;
+        if (kind == 0 && nf > 5) {
+            if (nf != 6 || strncmp(fields[5], "chance=", 7) != 0 ||
+                !parse_int(fields[5] + 7, &chance) ||
+                chance < 0 || chance > 1000) {
+                fprintf(stderr, "%s:%ld: bad evo chance '%s'\n",
+                        rules_path, lineno, nf > 5 ? fields[5] : "");
+                return 2;
+            }
+        }
         if (nrules == rulecap) {
             rulecap = rulecap ? rulecap * 2 : 16;
             rules = xrealloc(rules, rulecap * sizeof *rules, rules_path);
@@ -275,11 +320,12 @@ int main(int argc, char **argv)
         snprintf(rules[nrules].to, sizeof rules[nrules].to, "%s", fields[3]);
         rules[nrules].value = v;
         rules[nrules].kind = kind;
+        rules[nrules].chance = chance; /* roll patch */
         nrules++;
     }
     fclose(f);
 
-    if (!is_evolve) {
+    if (is_type) {
         /* --- verb "type": unit_type for both sheets, then wheel --- */
         const char *atk_sheet = argv[4];
         const char *def_sheet = argv[5];
@@ -308,6 +354,108 @@ int main(int argc, char **argv)
         }
         printf("TYPE | %s | %s | permille=%d\n",
                atk_sheet, def_sheet, permille);
+        free(rules);
+        return 0;
+    }
+
+    if (is_roll) {
+        /* roll patch: derive seed / turn counter / SPAWN index / XP / sheet */
+        const char *unit_name = argv[4];
+        unsigned long long seed = 1;
+        long long turns = 0, xp = 0;
+        int spawn_seen = 0, unit_index = -1;
+        char sheet[NAME_CAP] = "";
+        int have_sheet = 0, have_evolve = 0;
+        f = open_path(ledger_path);
+        lineno = 0;
+        while (fgets(line, sizeof line, f)) {
+            lineno++;
+            char *t = trim(line);
+            if (*t == '\0' || *t == '#')
+                continue;
+            char *fields[MAX_FIELDS];
+            int nf = split_fields(t, fields, MAX_FIELDS);
+            if (nf < 1)
+                continue;
+            if (strcmp(fields[0], "INIT") == 0) {
+                for (int fi = 1; fi + 1 < nf; fi++) {
+                    int sv;
+                    if (strcmp(fields[fi], "seed") == 0 &&
+                        parse_int(fields[fi + 1], &sv)) {
+                        seed = (unsigned long long)(long long)sv;
+                        break;
+                    }
+                }
+            } else if (strcmp(fields[0], "TURN") == 0) {
+                turns++;
+            } else if (strcmp(fields[0], "SPAWN") == 0) {
+                if (strcmp(fields[1], unit_name) == 0 && unit_index < 0)
+                    unit_index = spawn_seen;
+                spawn_seen++;
+                if (strcmp(fields[1], unit_name) == 0 && !have_sheet) {
+                    snprintf(sheet, sizeof sheet, "%s", fields[3]);
+                    have_sheet = 1;
+                }
+            } else if (strcmp(fields[0], "XP") == 0) {
+                int gain;
+                if (strcmp(fields[1], unit_name) != 0)
+                    continue;
+                if (nf >= 4 && parse_int(fields[3], &gain)) /* "+<n>" legacy */
+                    xp += gain;
+                else if (nf >= 3 && parse_int(fields[2], &gain)) /* play form */
+                    xp += gain;
+                else {
+                    fprintf(stderr, "%s:%ld: bad XP row\n",
+                            ledger_path, lineno);
+                    return 2;
+                }
+            } else if (strcmp(fields[0], "EVOLVE") == 0) {
+                if (strcmp(fields[1], unit_name) != 0)
+                    continue;
+                if (nf >= 4) {
+                    snprintf(sheet, sizeof sheet, "%s", fields[3]);
+                    have_sheet = 1;
+                    have_evolve = 1;
+                }
+                int spent;
+                if (nf >= 6 && strcmp(fields[4], "xp_spent") == 0 &&
+                    parse_int(fields[5], &spent))
+                    xp -= spent;
+            }
+        }
+        fclose(f);
+
+        if (unit_index < 0 || !have_sheet) {
+            free(rules);
+            return refuse("NOUNIT");
+        }
+        (void)have_evolve;
+        const Rule *evo = NULL;
+        for (size_t i = 0; i < nrules; i++) {
+            if (rules[i].kind == 0 && strcmp(rules[i].from, sheet) == 0) {
+                evo = &rules[i];
+                break;
+            }
+        }
+        if (!evo) {
+            free(rules);
+            return refuse("NORULE");
+        }
+        int r = roll_permille(seed, turns, unit_index);
+        if (xp < evo->value) {
+            printf("NOEVOLVE | %s | roll=%d | chance=%d | reason=xp<\n",
+                   unit_name, r, evo->chance);
+            free(rules);
+            return 0;
+        }
+        if (r >= evo->chance) {
+            printf("NOEVOLVE | %s | roll=%d | chance=%d | reason=roll>=\n",
+                   unit_name, r, evo->chance);
+            free(rules);
+            return 0;
+        }
+        printf("EVOLVE | %s | %s | %s | roll=%d | chance=%d\n",
+               unit_name, sheet, evo->to, r, evo->chance);
         free(rules);
         return 0;
     }
@@ -379,16 +527,6 @@ int main(int argc, char **argv)
             }
             snprintf(dead[ndead], sizeof dead[ndead], "%s", fields[3]);
             ndead++;
-        } else if (strcmp(fields[0], "REVIVE") == 0) {
-            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
-             * after REVIVE makes it dead again, file order). */
-            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
-                !*fields[1] || !*fields[3]) {
-                fprintf(stderr, "%s:%ld: bad REVIVE row\n",
-                        ledger_path, lineno);
-                return 2;
-            }
-            dead_clear(dead, &ndead, fields[1]);
         }
         /* SEAT, TURN, MOVE, SKILL, EFFECT and PASS rows carry no state
          * needed here. */

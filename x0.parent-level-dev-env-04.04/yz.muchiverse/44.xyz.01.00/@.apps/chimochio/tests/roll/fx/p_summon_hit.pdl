@@ -1,0 +1,9 @@
+# play summon-chance hit: clown_hit_3mv, seed=7, 2 TURN rows -> roll 533 < 600
+INIT | game | chim-scratch | seed | 7 | rules_hash | none
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | clown_hit_3mv | P1 | People1 | 0 | 2 | 2
+SPAWN | e1 | P2 | People2 | 1 | 6 | 4
+TURN | 1 | P2
+TURN | 2 | P1
+CHEST | clown_hit_3mv | 2,2 | prize | summon | seat | P1

@@ -112,24 +112,6 @@
  *     and prints NEEDDRAINED lines, before chat_tick. A drain sibling
  *     failure is stderr-only (the TURN row already stands).
  *   [life patch end]
- *   [farm patch]
- *   plant <unit> <x> <y> <crop> | tend <unit> <x> <y> |
- *   harvest <unit> <x> <y> | build <unit> <x> <y> <structure>
- *     Tile legality (WALL/WALLSLOT/VOID, chim_move_op order, from
- *     <mapdir>) is checked by THIS op. The rest is validated by sibling
- *     chim_yield_op.+x, which takes no mapdir and reads board legality
- *     from ledger TILE rows. BRIDGE (documented limitation): this op
- *     writes a TEMP copy of the ledger (mkstemp in the ledger's
- *     directory, unlinked on every path) with ONE TILE row for the
- *     target tile, runs yield on that temp file, and appends to the
- *     real ledger only on OK. On OK appends (yield_op header forms)
- *       FARM    | <unit> | <x>,<y> | <crop> | plant_turn | <n>
- *       TEND    | <unit> | <x>,<y>
- *       HARVEST | <unit> | <x>,<y> | <item> | <qty>
- *       BUILD   | <unit> | <x>,<y> | <structure> | cost | <n>
- *     and prints PLANTED|/TENDED|/HARVESTED|/BUILT|; harvest also runs
- *     xp_award "harvest". REFUSE relays and appends nothing (exit 3).
- *     chat_tick after appends. [farm patch end]
  *   pass
  *     Current seat = seat of the last TURN row. Appends
  *       PASS | <seat> | t_ms | <now_ms>
@@ -166,6 +148,36 @@
  * File / usage errors: message to stderr, exit 2.
  * Refusals: "REFUSE | <CODE>" on stdout, exit 3.
  *
+ * [evo patch] Roll-driven transforms (SECRETS-BACKLOG-V2 item 7):
+ *   evolve <unit>
+ *     Runs sibling chim_monster_op.+x roll on the ledger. On its EVOLVE line
+ *     appends `EVOLVE | <unit> | <from> | <to> | roll | <n> | chance | <p>`
+ *     and prints `EVOLVED | <unit> | <from> -> <to> | roll=<n> | chance=<p>`.
+ *     NOEVOLVE is relayed and exits 0 (nothing appended); REFUSE is relayed
+ *     with exit 3. The roll is DERIVED (never stored):
+ *       roll_permille = sm64(sm64(sm64(seed) ^ turn_counter) ^ unit_index) % 1000
+ *     sm64 = splitmix64 finaliser; seed = trailing int of the INIT row's seed
+ *     field (else 1); turn_counter = count of TURN rows; unit_index = 0-based
+ *     SPAWN order index. The identical code lives in chim_monster_op.c and
+ *     chim_ai3_op.c under the same comment.
+ *   convert <unit>
+ *     First `RULE | convert | <from-sheet> | <to-sheet> | loyalty_below=<n> |
+ *     chance=<permille>` row matching the unit's current sheet. Loyalty is
+ *     derived like capture2 (RULE loyalty_start for the sheet else all, plus
+ *     EFFECT loyalty mp_delta sums). If loyalty < n AND the same roll is
+ *     < chance, appends the same EVOLVE row form and prints
+ *     `CONVERTED | <unit> | <from> -> <to> | roll=<n> | chance=<p> | loyalty=<l>`;
+ *     else prints `NOEVOLVE | <unit> | roll=<n> | chance=<p> | reason=<...>`
+ *     (reason = norule/nounit/loyalty/roll) and exits 0.
+ *   summon-chance <unit> <name> <x> <y>
+ *     First `RULE | summon_chance | <actor-sheet-or-token> | <summon> |
+ *     <permille>` row whose token is a case-insensitive substring of the
+ *     unit's sheet or id and whose summon equals <name> (case-insensitive).
+ *     No matching row: the normal summon path runs. Hit (roll < permille):
+ *     the normal summon path runs (same args). Miss: prints
+ *     `NOCHANCE | roll=<n> | need=<p>`, exits 0. Malformed row/args: exit 2.
+ * [/evo patch]
+ *
  * Ledger rows are the only state (house no-ghost-data standard); this
  * op derives positions/seats by replaying the ledger, never stores them.
  */
@@ -178,6 +190,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <time.h>
+#include <strings.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -283,6 +296,31 @@ static int refuse(const char *code)
     printf("REFUSE | %s\n", code);
     return 3;
 }
+
+/* evo patch start -------------------------------------------------------------------
+ * Shared roll definition (SECRETS-BACKLOG-V2 item 7). This exact code lives in
+ * chim_monster_op.c, chim_play_op.c and chim_ai3_op.c (no shared lib in this app):
+ *   roll_permille = sm64(sm64(sm64(seed) ^ turn_counter) ^ unit_index) % 1000
+ * where sm64 is the splitmix64 finaliser, seed is the trailing int of the INIT
+ * row's seed field (else 1), turn_counter counts TURN rows and unit_index is the
+ * 0-based SPAWN order index. The roll is never stored: every op derives it.
+ */
+static unsigned long long sm64(unsigned long long x)
+{
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
+
+static int roll_permille(unsigned long long seed, long long turns, int unit_index)
+{
+    unsigned long long h = sm64(seed);
+    h = sm64(h ^ (unsigned long long)turns);
+    h = sm64(h ^ (unsigned long long)unit_index);
+    return (int)(h % 1000ULL);
+}
+/* evo patch end --------------------------------------------------------------------- */
 
 /* Join dir + "/" + name into buf (dir may or may not end in '/'). */
 static void join_path(char *buf, size_t cap, const char *dir, const char *name)
@@ -1605,6 +1643,400 @@ static int verb_summon_family(const char *argv0, const char *appdir,
     return 0;
 }
 
+/* evo patch start -------------------------------------------------------------------
+ * Roll-driven transforms (evolve / convert / summon-chance), SECRETS-BACKLOG-V2
+ * item 7. The roll code is the shared definition above.
+ */
+
+/* Derive the roll inputs for a unit: current sheet (last EVOLVE new-sheet else
+ * SPAWN), 0-based SPAWN order index, INIT seed and TURN count.
+ * Returns 1 found, 0 no SPAWN row for the unit, -1 malformed row. */
+static int derive_roll_inputs(const char *ledger_path, const char *unit,
+                              char *sheet, size_t sheetcap, int *spawn_index,
+                              unsigned long long *seed, long long *turns)
+{
+    char line[LINE_CAP];
+    int spawn_seen = 0, index = -1, have_sheet = 0;
+    long long nturn = 0;
+    unsigned long long sd = 1;
+    FILE *f = open_read(ledger_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 1)
+            continue;
+        if (strcmp(fields[0], "INIT") == 0) {
+            for (int fi = 1; fi + 1 < nf; fi++) {
+                int sv;
+                if (strcmp(fields[fi], "seed") == 0 &&
+                    parse_int_strict(fields[fi + 1], &sv)) {
+                    sd = (unsigned long long)(long long)sv;
+                    break;
+                }
+            }
+        } else if (strcmp(fields[0], "TURN") == 0) {
+            nturn++;
+        } else if (strcmp(fields[0], "SPAWN") == 0) {
+            if (nf < 4) {
+                fprintf(stderr, "%s:%ld: bad SPAWN row\n", ledger_path, lineno);
+                fclose(f);
+                return -1;
+            }
+            if (strcmp(fields[1], unit) == 0) {
+                if (index < 0)
+                    index = spawn_seen;
+                if (!have_sheet) {
+                    snprintf(sheet, sheetcap, "%s", fields[3]);
+                    have_sheet = 1;
+                }
+            }
+            spawn_seen++;
+        } else if (strcmp(fields[0], "EVOLVE") == 0 && nf >= 4 &&
+                   strcmp(fields[1], unit) == 0) {
+            snprintf(sheet, sheetcap, "%s", fields[3]);
+            have_sheet = 1;
+        }
+    }
+    fclose(f);
+    if (index < 0 || !have_sheet)
+        return 0;
+    *spawn_index = index;
+    *seed = sd;
+    *turns = nturn;
+    return 1;
+}
+
+/* evo patch: first RULE | loyalty_start | <sheet> | <n>, else the "all" row.
+ * Returns 1 ok, 0 missing, -1 malformed. */
+static int lookup_loyalty_start(const char *rules_path, const char *sheet,
+                                long long *out)
+{
+    char line[LINE_CAP];
+    int have_sheet = 0, have_all = 0;
+    long long sheet_v = 0, all_v = 0;
+    FILE *f = open_read(rules_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 2 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "loyalty_start") != 0)
+            continue;
+        long long v;
+        if (nf != 4 || !parse_ll(fields[3], &v)) {
+            fprintf(stderr, "%s:%ld: bad loyalty_start RULE row\n",
+                    rules_path, lineno);
+            fclose(f);
+            return -1;
+        }
+        if (!have_sheet && strcmp(fields[2], sheet) == 0) {
+            sheet_v = v;
+            have_sheet = 1;
+        } else if (!have_all && strcmp(fields[2], "all") == 0) {
+            all_v = v;
+            have_all = 1;
+        }
+    }
+    fclose(f);
+    if (have_sheet) { *out = sheet_v; return 1; }
+    if (have_all) { *out = all_v; return 1; }
+    return 0;
+}
+
+/* evo patch: loyalty = loyalty_start(sheet, else all, else 0) + sum of
+ * EFFECT | <unit> | loyalty | <hp> | <delta> ... rows (capture2 derivation).
+ * Returns 1 ok, -1 malformed. */
+static int derive_loyalty(const char *rules_path, const char *ledger_path,
+                          const char *unit, const char *sheet, long long *out)
+{
+    long long loyalty = 0;
+    int lr = lookup_loyalty_start(rules_path, sheet, &loyalty);
+    if (lr < 0)
+        return -1;
+    if (lr == 0)
+        loyalty = 0;
+    char line[LINE_CAP];
+    FILE *f = open_read(ledger_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 5 || strcmp(fields[0], "EFFECT") != 0 ||
+            strcmp(fields[1], unit) != 0 || strcmp(fields[2], "loyalty") != 0)
+            continue;
+        int delta;
+        if (!parse_int_strict(fields[4], &delta)) {
+            fprintf(stderr, "%s:%ld: bad EFFECT loyalty row\n",
+                    ledger_path, lineno);
+            fclose(f);
+            return -1;
+        }
+        loyalty += delta;
+    }
+    fclose(f);
+    *out = loyalty;
+    return 1;
+}
+
+/* evo patch: first RULE | convert row for <sheet>. 1 found, 0 none, -1
+ * malformed (a matching row that is not
+ * `RULE | convert | <from> | <to> | loyalty_below=<n> | chance=<permille>`). */
+static int lookup_convert_rule(const char *rules_path, const char *sheet,
+                               char *to, size_t tocap, long long *below,
+                               int *chance)
+{
+    char line[LINE_CAP];
+    FILE *f = open_read(rules_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 3 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "convert") != 0 ||
+            strcmp(fields[2], sheet) != 0)
+            continue;
+        long long b;
+        int c;
+        if (nf != 6 || !*fields[3] ||
+            strncmp(fields[4], "loyalty_below=", 14) != 0 ||
+            strncmp(fields[5], "chance=", 7) != 0 ||
+            !parse_ll(fields[4] + 14, &b) || b < 0 ||
+            !parse_int_strict(fields[5] + 7, &c) || c < 0 || c > 1000) {
+            fprintf(stderr, "%s:%ld: bad convert RULE row\n",
+                    rules_path, lineno);
+            fclose(f);
+            return -1;
+        }
+        snprintf(to, tocap, "%s", fields[3]);
+        *below = b;
+        *chance = c;
+        fclose(f);
+        return 1;
+    }
+    fclose(f);
+    return 0;
+}
+
+/* evo patch: case-insensitive substring test (the "banker" token precedent). */
+static int ci_contains(const char *hay, const char *needle)
+{
+    if (!needle || !*needle)
+        return 0;
+    for (const char *p = hay; *p; p++) {
+        const char *a = p, *b = needle;
+        while (*a && *b && tolower((unsigned char)*a) ==
+                           tolower((unsigned char)*b)) {
+            a++;
+            b++;
+        }
+        if (!*b)
+            return 1;
+    }
+    return 0;
+}
+
+/* evo patch: first summon_chance row whose actor token is a case-insensitive
+ * substring of the unit's sheet or id and whose summon equals <name>
+ * (case-insensitive). 1 found, 0 none, -1 malformed matching row. */
+static int lookup_summon_chance(const char *rules_path, const char *sheet,
+                                const char *unit, const char *name,
+                                int *permille)
+{
+    char line[LINE_CAP];
+    FILE *f = open_read(rules_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 3 || strcmp(fields[0], "RULE") != 0 ||
+            strcmp(fields[1], "summon_chance") != 0)
+            continue;
+        if (!ci_contains(sheet, fields[2]) && !ci_contains(unit, fields[2]))
+            continue;
+        if (nf < 4 || strcasecmp(fields[3], name) != 0)
+            continue;
+        int p;
+        if (nf != 5 || !parse_int_strict(fields[4], &p) || p < 0 || p > 1000) {
+            fprintf(stderr, "%s:%ld: bad summon_chance RULE row\n",
+                    rules_path, lineno);
+            fclose(f);
+            return -1;
+        }
+        *permille = p;
+        fclose(f);
+        return 1;
+    }
+    fclose(f);
+    return 0;
+}
+
+/* evo patch: evolve <unit> via sibling chim_monster_op roll. */
+static int verb_evolve(const char *argv0, const char *appdir,
+                       const char *ledger_path, const char *unit)
+{
+    char rules_path[LINE_CAP], sib[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    sibling_path(sib, sizeof sib, argv0, "chim_monster_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path,
+                          (char *)"roll", (char *)unit, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    if (!out)
+        return code;
+    if (code != 0) {
+        fputs(out, stdout);
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    char buf[LINE_CAP];
+    snprintf(buf, sizeof buf, "%s", out);
+    free(out);
+    char *bt = trim(buf);
+    if (strncmp(bt, "NOEVOLVE", 8) == 0) {
+        printf("%s\n", bt); /* relayed; nothing appended */
+        return 0;
+    }
+    char *fields[MAX_FIELDS];
+    int nf = split_fields(bt, fields, MAX_FIELDS);
+    if (nf != 6 || strcmp(fields[0], "EVOLVE") != 0 ||
+        strncmp(fields[4], "roll=", 5) != 0 ||
+        strncmp(fields[5], "chance=", 7) != 0) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_monster_op roll output: %s\n", buf);
+        return 2;
+    }
+    long long roll_n, chance;
+    if (!parse_ll(fields[4] + 5, &roll_n) || !parse_ll(fields[5] + 7, &chance)) {
+        fprintf(stderr, "chim_play_op: bad roll/chance in chim_monster_op output: %s\n", buf);
+        return 2;
+    }
+    char row[LINE_CAP];
+    snprintf(row, sizeof row,
+             "EVOLVE | %s | %s | %s | roll | %lld | chance | %lld\n",
+             unit, fields[2], fields[3], roll_n, chance);
+    append_line(ledger_path, row);
+    printf("EVOLVED | %s | %s -> %s | roll=%lld | chance=%lld\n",
+           unit, fields[2], fields[3], roll_n, chance);
+    return 0;
+}
+
+/* evo patch: convert <unit> (loyalty below n and roll < chance). */
+static int verb_convert(const char *appdir, const char *ledger_path,
+                        const char *unit)
+{
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sheet[NAME_CAP];
+    int spawn_index = 0;
+    unsigned long long seed = 1;
+    long long turns = 0;
+    int dr = derive_roll_inputs(ledger_path, unit, sheet, sizeof sheet,
+                                &spawn_index, &seed, &turns);
+    if (dr < 0)
+        return 2;
+    int roll = dr == 1 ? roll_permille(seed, turns, spawn_index) : 0;
+    if (dr == 0) {
+        printf("NOEVOLVE | %s | roll=%d | chance=0 | reason=nounit\n",
+               unit, roll);
+        return 0;
+    }
+    char to[NAME_CAP];
+    long long below = 0;
+    int chance = 0;
+    int lr = lookup_convert_rule(rules_path, sheet, to, sizeof to,
+                                 &below, &chance);
+    if (lr < 0)
+        return 2;
+    if (lr == 0) {
+        printf("NOEVOLVE | %s | roll=%d | chance=0 | reason=norule\n",
+               unit, roll);
+        return 0;
+    }
+    long long loyalty;
+    if (derive_loyalty(rules_path, ledger_path, unit, sheet, &loyalty) < 0)
+        return 2;
+    if (loyalty >= below) {
+        printf("NOEVOLVE | %s | roll=%d | chance=%d | reason=loyalty\n",
+               unit, roll, chance);
+        return 0;
+    }
+    if (roll >= chance) {
+        printf("NOEVOLVE | %s | roll=%d | chance=%d | reason=roll\n",
+               unit, roll, chance);
+        return 0;
+    }
+    char row[LINE_CAP];
+    snprintf(row, sizeof row,
+             "EVOLVE | %s | %s | %s | roll | %d | chance | %d\n",
+             unit, sheet, to, roll, chance);
+    append_line(ledger_path, row);
+    printf("CONVERTED | %s | %s -> %s | roll=%d | chance=%d | loyalty=%lld\n",
+           unit, sheet, to, roll, chance, loyalty);
+    return 0;
+}
+
+/* evo patch: summon-chance <unit> <name> <x> <y> -- gate the summon path. */
+static int verb_summon_chance(const char *argv0, const char *appdir,
+                              const char *mapdir, const char *ledger_path,
+                              const char *unit, const char *name,
+                              const char *x_s, const char *y_s)
+{
+    int x, y;
+    if (!parse_int_strict(x_s, &x) || !parse_int_strict(y_s, &y)) {
+        fprintf(stderr, "chim_play_op: summon-chance target must be integers, got '%s' '%s'\n",
+                x_s, y_s);
+        return 2;
+    }
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sheet[NAME_CAP];
+    int spawn_index = 0;
+    unsigned long long seed = 1;
+    long long turns = 0;
+    int dr = derive_roll_inputs(ledger_path, unit, sheet, sizeof sheet,
+                                &spawn_index, &seed, &turns);
+    if (dr < 0)
+        return 2;
+    int permille = 0;
+    int lr = 0;
+    if (dr == 1) {
+        lr = lookup_summon_chance(rules_path, sheet, unit, name, &permille);
+        if (lr < 0)
+            return 2;
+    }
+    if (lr == 1) {
+        int roll = roll_permille(seed, turns, spawn_index);
+        if (roll >= permille) {
+            printf("NOCHANCE | roll=%d | need=%d\n", roll, permille);
+            return 0;
+        }
+    }
+    /* delegate to the existing summon family path with the same args */
+    return verb_summon_family(argv0, appdir, mapdir, ledger_path,
+                              "summon", unit, name, x_s, y_s);
+}
+/* evo patch end --------------------------------------------------------------------- */
+
 /* life patch start: eat/drink/sleep via chim_life_op, NO xp_award
  * (basic needs give no XP; harvest already awards XP). */
 static int verb_life(const char *argv0, const char *appdir,
@@ -1711,300 +2143,6 @@ static void life_drain_pass(const char *argv0, const char *appdir,
     free(copy);
 }
 /* life patch end */
-
-/* farm patch start
- *
- * farm_tile_probe(): tile legality from <mapdir>, in chim_move_op's
- * order (WALL then WALLSLOT then VOID). It also hands back the raw
- * floor/wall values and the map glyph so the temp-ledger TILE row can
- * describe the very tile that was checked. Out-of-board = VOID
- * (there is no floor there), same as a missing TILE row in yield.
- */
-static const char *farm_tile_probe(const char *mapdir, int tx, int ty,
-                                   int *floor_out, int *wall_out,
-                                   char *glyph_out)
-{
-    char path[LINE_CAP], line[LINE_CAP];
-    int w = -1, h = -1;
-    *floor_out = 0;
-    *wall_out = 0;
-    *glyph_out = '.';
-
-    join_path(path, sizeof path, mapdir, "cells.txt");
-    FILE *f = open_read(path);
-    while (fgets(line, sizeof line, f)) {
-        if (w < 0 && strncmp(line, "width=", 6) == 0)
-            w = atoi(line + 6);
-        else if (h < 0 && strncmp(line, "height=", 7) == 0)
-            h = atoi(line + 7);
-        if (w > 0 && h > 0)
-            break;
-    }
-    fclose(f);
-    if (w <= 0 || h <= 0)
-        die2(path, "cells.txt: missing/bad width=/height= header");
-    if (tx < 0 || tx >= w || ty < 0 || ty >= h)
-        return "VOID";
-
-    {
-        int crow = 0, in_cells = 0, cx;
-        f = open_read(path);
-        while (fgets(line, sizeof line, f)) {
-            if (!in_cells) {
-                if (strncmp(line, "cells", 5) == 0)
-                    in_cells = 1;
-                continue;
-            }
-            if (crow == ty) {
-                const char *q = line;
-                for (cx = 0; cx < w; cx++) {
-                    char *e;
-                    long fl = strtol(q, &e, 10);
-                    if (e == q || *e != ',') {
-                        fclose(f);
-                        die2(path, "bad cells row");
-                    }
-                    long wl = strtol(e + 1, &e, 10);
-                    if (cx == tx) {
-                        *floor_out = (fl != 0);
-                        *wall_out = (int)(wl != 0);
-                    }
-                    while (*e && *e != ' ' && *e != '\t' &&
-                           *e != '\n' && *e != '\r')
-                        e++;
-                    q = e;
-                }
-                break;
-            }
-            crow++;
-        }
-        fclose(f);
-        if (crow != ty)
-            return "VOID";
-    }
-
-    join_path(path, sizeof path, mapdir, "map.txt");
-    f = open_read(path);
-    {
-        int row = 0;
-        while (fgets(line, sizeof line, f)) {
-            size_t len = strlen(line);
-            while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r'))
-                line[--len] = '\0';
-            if (len == 0)
-                continue;
-            if (row == ty) {
-                if ((size_t)tx < len)
-                    *glyph_out = line[tx];
-                break;
-            }
-            row++;
-        }
-    }
-    fclose(f);
-
-    if (*glyph_out == 'W')
-        return "WALL";
-    if (*wall_out != 0)
-        return "WALLSLOT";
-    if (*floor_out == 0)
-        return "VOID";
-    return NULL;
-}
-
-/*
- * farm_yield_bridge(): copy <ledger> to a mkstemp temp file in the same
- * directory, append one TILE row for (tx,ty), run chim_yield_op on the
- * temp copy, unlink the temp file on EVERY path, and return the sibling
- * exit code with its stdout in *out (caller frees). The real ledger is
- * never written here; the caller appends only after an OK.
- */
-static int farm_yield_bridge(const char *argv0, const char *rules_path,
-                             const char *ledger_path, int tx, int ty,
-                             int floor_v, int wall_v, char glyph,
-                             const char *verbword, const char *unit,
-                             const char *x_s, const char *y_s,
-                             const char *word1, char **out)
-{
-    char dir[LINE_CAP], tmp[LINE_CAP + 32];
-    const char *slash = strrchr(ledger_path, '/');
-    if (slash == ledger_path)
-        snprintf(dir, sizeof dir, "/");
-    else if (slash)
-        snprintf(dir, sizeof dir, "%.*s", (int)(slash - ledger_path),
-                 ledger_path);
-    else
-        snprintf(dir, sizeof dir, ".");
-    if (snprintf(tmp, sizeof tmp, "%s/.chim_farm_XXXXXX", dir) >=
-        (int)sizeof tmp)
-        die2(ledger_path, "temp ledger path too long");
-
-    /* Open the source first: a missing ledger must not leave a temp file. */
-    FILE *src = open_read(ledger_path);
-    int fd = mkstemp(tmp);
-    if (fd < 0)
-        die2(ledger_path, strerror(errno));
-    FILE *dst = fdopen(fd, "w");
-    if (!dst) {
-        int e = errno;
-        close(fd);
-        unlink(tmp);
-        die2(ledger_path, strerror(e));
-    }
-    char line[LINE_CAP];
-    int last_nl = 1;
-    while (fgets(line, sizeof line, src)) {
-        size_t len = strlen(line);
-        if (len > 0)
-            last_nl = (line[len - 1] == '\n');
-        if (fputs(line, dst) == EOF) {
-            int e = errno;
-            fclose(src);
-            fclose(dst);
-            unlink(tmp);
-            die2(ledger_path, strerror(e));
-        }
-    }
-    fclose(src);
-    if (!last_nl)
-        fputc('\n', dst);
-    if (glyph == 'W')
-        fprintf(dst, "TILE | %d,%d | floor=%d | wall=%d | glyph=%c\n",
-                tx, ty, floor_v, wall_v, glyph);
-    else
-        fprintf(dst, "TILE | %d,%d | floor=%d | wall=%d\n",
-                tx, ty, floor_v, wall_v);
-    if (fclose(dst) != 0) {
-        int e = errno;
-        unlink(tmp);
-        die2(ledger_path, strerror(e));
-    }
-
-    char sib[LINE_CAP];
-    sibling_path(sib, sizeof sib, argv0, "chim_yield_op.+x");
-    char *const args_word[] = {sib, (char *)rules_path, tmp,
-                               (char *)verbword, (char *)unit,
-                               (char *)x_s, (char *)y_s, (char *)word1, NULL};
-    char *const args_plain[] = {sib, (char *)rules_path, tmp,
-                                (char *)verbword, (char *)unit,
-                                (char *)x_s, (char *)y_s, NULL};
-    int code = run_sibling(sib, word1 ? args_word : args_plain, out);
-    unlink(tmp);
-    return code;
-}
-
-/* farm patch: plant/tend/harvest/build driver. Validates the tile from
- * mapdir, bridges the rest to sibling chim_yield_op on a temp ledger
- * copy, and appends the yield row form on OK. */
-static int verb_farm(const char *argv0, const char *appdir,
-                     const char *mapdir, const char *ledger_path,
-                     const char *verbword, const char *unit,
-                     const char *x_s, const char *y_s, const char *word1)
-{
-    int tx, ty;
-    if (!parse_int_strict(x_s, &tx) || !parse_int_strict(y_s, &ty)) {
-        fprintf(stderr, "chim_play_op: %s target must be integers, got '%s' '%s'\n",
-                verbword, x_s, y_s);
-        return 2;
-    }
-    int floor_v, wall_v;
-    char glyph;
-    const char *tc = farm_tile_probe(mapdir, tx, ty, &floor_v, &wall_v,
-                                    &glyph);
-    if (tc)
-        return refuse(tc);
-
-    char rules_path[LINE_CAP];
-    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
-    char *out = NULL;
-    int code = farm_yield_bridge(argv0, rules_path, ledger_path, tx, ty,
-                                 floor_v, wall_v, glyph, verbword, unit,
-                                 x_s, y_s, word1, &out);
-    fputs(out, stdout);
-    if (code != 0) {
-        free(out);
-        return code == 3 ? 3 : code;
-    }
-    if (strncmp(out, "OK", 2) != 0) {
-        fprintf(stderr, "chim_play_op: cannot parse chim_yield_op output: %s",
-                out);
-        free(out);
-        return 2;
-    }
-
-    char row[LINE_CAP];
-    if (strcmp(verbword, "plant") == 0) {
-        char pt_s[64];
-        long long plant_turn;
-        if (!extract_token(out, "plant_turn=", pt_s, sizeof pt_s) ||
-            !parse_ll(pt_s, &plant_turn)) {
-            fprintf(stderr, "chim_play_op: bad plant_turn in chim_yield_op output: %s", out);
-            free(out);
-            return 2;
-        }
-        free(out);
-        snprintf(row, sizeof row, "FARM | %s | %d,%d | %s | plant_turn | %lld\n",
-                 unit, tx, ty, word1, plant_turn);
-        append_line(ledger_path, row);
-        printf("PLANTED | %s plants %s at %d,%d\n", unit, word1, tx, ty);
-    } else if (strcmp(verbword, "tend") == 0) {
-        free(out);
-        snprintf(row, sizeof row, "TEND | %s | %d,%d\n", unit, tx, ty);
-        append_line(ledger_path, row);
-        printf("TENDED | %s tends at %d,%d\n", unit, tx, ty);
-    } else if (strcmp(verbword, "harvest") == 0) {
-        const char *hs = strstr(out, " harvests ");
-        const char *at = hs ? strstr(hs + 10, " at ") : NULL;
-        const char *xsep = NULL;
-        for (const char *q = hs ? hs + 10 : NULL; at && q < at; q++)
-            if (*q == 'x')
-                xsep = q;
-        long long qty;
-        char item[NAME_CAP];
-        char qty_s[32];
-        size_t ilen = (hs && xsep) ? (size_t)(xsep - (hs + 10)) : 0;
-        size_t qlen = (hs && xsep) ? (size_t)(at - (xsep + 1)) : 0;
-        if (!hs || !at || !xsep || ilen == 0 || ilen >= sizeof item ||
-            qlen == 0 || qlen >= sizeof qty_s) {
-            fprintf(stderr, "chim_play_op: cannot parse harvest yield in: %s", out);
-            free(out);
-            return 2;
-        }
-        memcpy(item, hs + 10, ilen);
-        item[ilen] = '\0';
-        memcpy(qty_s, xsep + 1, qlen);
-        qty_s[qlen] = '\0';
-        if (!parse_ll(qty_s, &qty) || qty <= 0) {
-            fprintf(stderr, "chim_play_op: bad harvest qty in: %s", out);
-            free(out);
-            return 2;
-        }
-        free(out);
-        snprintf(row, sizeof row, "HARVEST | %s | %d,%d | %s | %lld\n",
-                 unit, tx, ty, item, qty);
-        append_line(ledger_path, row);
-        printf("HARVESTED | %s harvests %sx%lld at %d,%d\n",
-               unit, item, qty, tx, ty);
-        xp_award(argv0, appdir, ledger_path, unit, "harvest");
-    } else { /* build */
-        char cost_s[64];
-        long long cost;
-        if (!extract_token(out, "cost=", cost_s, sizeof cost_s) ||
-            !parse_ll(cost_s, &cost)) {
-            fprintf(stderr, "chim_play_op: bad cost in chim_yield_op output: %s", out);
-            free(out);
-            return 2;
-        }
-        free(out);
-        snprintf(row, sizeof row, "BUILD | %s | %d,%d | %s | cost | %lld\n",
-                 unit, tx, ty, word1, cost);
-        append_line(ledger_path, row);
-        printf("BUILT | %s builds %s at %d,%d\n", unit, word1, tx, ty);
-    }
-    chat_tick(argv0, appdir, ledger_path);
-    return 0;
-}
-/* farm patch end */
 
 /* ---------------- pass / resign ---------------- */
 
@@ -2131,12 +2269,12 @@ static void usage(void)
             /* act patch */
             "         defend <unit> | diplo <unit> <tx> <ty> <enemy|friend> |\n"
             /* act patch end */
+            /* evo patch */
+            "         evolve <unit> | convert <unit> |\n"
+            "         summon-chance <unit> <name> <x> <y> |\n"
+            /* evo patch end */
             /* life patch */
-            "         eat <unit> <item> | drink <unit> | sleep <unit> |\n"
-            /* farm patch */
-            "         plant <unit> <x> <y> <crop> | tend <unit> <x> <y> |\n"
-            "         harvest <unit> <x> <y> | build <unit> <x> <y> <wall|ladder|well>\n");
-            /* farm patch end */
+            "         eat <unit> <item> | drink <unit> | sleep <unit>\n");
             /* life patch end */
 }
 
@@ -2181,6 +2319,21 @@ int main(int argc, char **argv)
                           argv[5], argv[6], argv[7], argv[8]);
     }
     /* act patch end */
+    /* evo patch start */
+    if (strcmp(verb, "evolve") == 0) {
+        if (argc != 6) { usage(); return 2; }
+        return verb_evolve(argv[0], appdir, ledger_path, argv[5]);
+    }
+    if (strcmp(verb, "convert") == 0) {
+        if (argc != 6) { usage(); return 2; }
+        return verb_convert(appdir, ledger_path, argv[5]);
+    }
+    if (strcmp(verb, "summon-chance") == 0) {
+        if (argc != 9) { usage(); return 2; }
+        return verb_summon_chance(argv[0], appdir, mapdir, ledger_path,
+                                  argv[5], argv[6], argv[7], argv[8]);
+    }
+    /* evo patch end */
     if (strcmp(verb, "chest") == 0) {
         if (argc != 8) { usage(); return 2; }
         return verb_summon_family(argv[0], appdir, mapdir, ledger_path,
@@ -2206,18 +2359,6 @@ int main(int argc, char **argv)
         return verb_life(argv[0], appdir, ledger_path, verb, argv[5], NULL);
     }
     /* life patch end */
-    /* farm patch start */
-    if (strcmp(verb, "plant") == 0 || strcmp(verb, "build") == 0) {
-        if (argc != 9) { usage(); return 2; }
-        return verb_farm(argv[0], appdir, mapdir, ledger_path, verb,
-                         argv[5], argv[6], argv[7], argv[8]);
-    }
-    if (strcmp(verb, "tend") == 0 || strcmp(verb, "harvest") == 0) {
-        if (argc != 8) { usage(); return 2; }
-        return verb_farm(argv[0], appdir, mapdir, ledger_path, verb,
-                         argv[5], argv[6], argv[7], NULL);
-    }
-    /* farm patch end */
     if (strcmp(verb, "pass") == 0) {
         if (argc != 5) { usage(); return 2; }
         return verb_pass(argv[0], appdir, ledger_path);

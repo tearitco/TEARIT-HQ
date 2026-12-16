@@ -1,0 +1,4 @@
+# summon_chance row malformed (permille is not an int): exit 2 expected
+RULE | summon | rainbowdash | sheet=People4 | char=0 | kind=fly | home=9,9
+RULE | summon_duration | 0
+RULE | summon_chance | clown_hit | rainbowdash | abc

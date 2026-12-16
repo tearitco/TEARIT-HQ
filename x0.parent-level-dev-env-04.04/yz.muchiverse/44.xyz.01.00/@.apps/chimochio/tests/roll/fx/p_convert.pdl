@@ -1,0 +1,9 @@
+# play convert hit: Clone loyalty 5-3=2 < 3, roll 533 < 600
+INIT | game | chim-scratch | seed | 7 | rules_hash | none
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | c1 | P1 | Clone | 0 | 2 | 2
+SPAWN | e1 | P2 | People2 | 1 | 6 | 4
+TURN | 1 | P1
+TURN | 2 | P2
+EFFECT | c1 | loyalty | 0 | -3 | none | 0

@@ -1,0 +1,9 @@
+# play evolve miss (roll): same roll 533 but People3 chance=500
+INIT | game | chim-scratch | seed | 7 | rules_hash | none
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | u1 | P1 | People3 | 0 | 2 | 2
+SPAWN | e1 | P2 | People2 | 1 | 6 | 4
+TURN | 1 | P1
+TURN | 2 | P2
+XP | u1 | 6 | skill
