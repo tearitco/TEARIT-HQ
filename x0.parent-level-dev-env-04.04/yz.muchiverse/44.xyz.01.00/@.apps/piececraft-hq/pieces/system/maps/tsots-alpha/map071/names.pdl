@@ -1,0 +1,115 @@
+# Original RPG Maker event names for map071 spawns (from Map071.json on the project machine, pulled 2026-12-15). NAME | x | y | sheet | event name
+NAME | 30 | 37 | People1 | Trade stachs
+NAME | 35 | 22 | Vehicle | Race car
+NAME | 32 | 21 | !Other2 | EV005
+NAME | 18 | 13 | !Flame | AI Games brain disk
+NAME | 30 | 18 | People3 | EV007
+NAME | 30 | 27 | Monster | lead programer tony stark
+NAME | 30 | 28 | People1 | judge justice
+NAME | 30 | 30 | People3 | Ceo-software merchant
+NAME | 3 | 28 | !Crystal | sword location
+NAME | 18 | 23 | !Chest | move cells
+NAME | 34 | 38 | !Other1 | NOTHING NIHILATOR BOMB
+NAME | 33 | 37 | $BigMonster1 | martian vampire bat
+NAME | 32 | 22 | !Flame | EV020
+NAME | 32 | 35 | !Flame | sol blast
+NAME | 32 | 38 | !Other1 | snowbll
+NAME | 29 | 34 | Actor3 | Sniper clone #001 3mvs
+NAME | 29 | 38 | People3 | EV025
+NAME | 32 | 37 | !Door2 | spiritual practice
+NAME | 30 | 34 | Nature | Clown
+NAME | 30 | 32 | People2 | TEacher
+NAME | 30 | 23 | People2 | Clown 3mv
+NAME | 29 | 33 | Actor1 | clone #001
+NAME | 29 | 24 | Actor1 | clone #001 3 moves
+NAME | 29 | 25 | Actor1 | clone #001 3moves
+NAME | 29 | 32 | Actor1 | clone #001
+NAME | 30 | 25 | People2 | TEacher
+NAME | 34 | 18 | $BigMonster2 | God Delusion
+NAME | 29 | 26 | People1 | AI hacker sis ROCK
+NAME | 33 | 35 | Monster | alpha dog
+NAME | 34 | 21 | !Other2 | Graven Statue
+NAME | 30 | 38 | Actor3 | Alpha Male Sinder
+NAME | 30 | 19 | Actor3 | hel.
+NAME | 30 | 39 | People4 | smokey(shady illuminati fem)
+NAME | 29 | 19 | Actor3 | Death (shady assasin fem) killer
+NAME | 29 | 20 | People2 | cpt america
+NAME | 30 | 33 | Monster | sleeping mutant
+NAME | 29 | 27 | Evil | yogi das alami 1mv(HEAVY)
+NAME | 29 | 30 | People4 | Calif mohammed bin lauden
+NAME | 29 | 21 | Vehicle | Air ship
+NAME | 29 | 36 | !Flame | Air ship 20 mvs 4 storppl
+NAME | 11 | 30 | !Switch1 | Key box
+NAME | 34 | 20 | Monster | EV056
+NAME | 30 | 24 | Monster | sleeping mutant 4mv
+NAME | 33 | 22 | Nature | diplomat cat
+NAME | 33 | 20 | Damage3 | Fairy tinkerbell
+NAME | 30 | 22 | People1 | chef qwizine
+NAME | 30 | 35 | People1 | chef qwizine
+NAME | 30 | 36 | People2 | maid- cleans poop-
+NAME | 30 | 21 | People2 | maid- cleans poop-
+NAME | 32 | 39 | Actor3 | LILLY GREAT ANGELLLLLLLLLLLLLLLLLLLL
+NAME | 34 | 19 | $BigMonster2 | The beast 666
+NAME | 33 | 39 | $BigMonster2 | dragon
+NAME | 33 | 19 | !Other1 | snowbll
+NAME | 32 | 36 | !Other2 | EV071
+NAME | 33 | 18 | !Other1 | 
+NAME | 29 | 39 | Evil | Lucky
+NAME | 33 | 36 | Nature | EV075
+NAME | 34 | 35 | !Chest | healing mana bowl
+NAME | 34 | 22 | !Other2 | EV078
+NAME | 33 | 21 | Nature | EV081
+NAME | 34 | 39 | $BigMonster2 | God Delusion
+NAME | 19 | 23 | !Switch1 | Key box lever
+NAME | 19 | 34 | !Switch1 | Key box
+NAME | 11 | 27 | !Chest | Key box
+NAME | 7 | 23 | !Chest | RANDOM PRIZE STAR WARS
+NAME | 18 | 34 | !Chest | RANDOM PRIZE STAR WARS
+NAME | 7 | 34 | !Chest | RANDOM PRIZE STAR WARS
+NAME | 1 | 30 | !Switch1 | End turn switch
+NAME | 30 | 20 | People1 | Trade stachs
+NAME | 1 | 32 | !Other1 | box 2
+NAME | 1 | 25 | !Other1 | box 2
+NAME | 33 | 34 | !Other1 | Mine craft
+NAME | 32 | 18 | Evil | Nihilator
+NAME | 40 | 35 | !Switch1 | EV122
+NAME | 32 | 20 | Monster | Love spirit
+NAME | 9 | 19 | Nature | EV126
+NAME | 29 | 22 | !Flame | tear-it mage/merchant
+NAME | 4 | 21 | Nature | chimo var
+NAME | 15 | 26 | !Door2 | EV131
+NAME | 7 | 19 | People3 | EV142
+NAME | 8 | 19 | People3 | EV143
+NAME | 8 | 38 | People2 | Clown 3mv
+NAME | 7 | 38 | Actor3 | Alpha Male Sinder
+NAME | 7 | 39 | People2 | shemale
+NAME | 9 | 38 | People2 | EV147
+NAME | 10 | 38 | People2 | EV148
+NAME | 11 | 38 | People2 | EV149
+NAME | 12 | 38 | People2 | EV150
+NAME | 12 | 39 | People4 | Calif mohammed bin lauden
+NAME | 16 | 39 | Actor2 | rainbowdash
+NAME | 11 | 39 | Nature | clown hippie mother
+NAME | 16 | 38 | People4 | kaile
+NAME | 10 | 39 | Monster | EV165
+NAME | 9 | 39 | Monster | EV166
+NAME | 8 | 39 | Monster | EV167
+NAME | 10 | 19 | Actor3 | EV168
+NAME | 12 | 19 | People2 | EV169
+NAME | 10 | 18 | Evil | EV170
+NAME | 13 | 18 | Evil | EV171
+NAME | 13 | 19 | Evil | EV172
+NAME | 11 | 18 | Evil | rooneys bodyguard driver
+NAME | 12 | 18 | Monster | EV174
+NAME | 11 | 19 | People2 | EV175
+NAME | 14 | 18 | People4 | EV176
+NAME | 8 | 18 | Actor2 | EV177
+NAME | 14 | 19 | Actor3 | EV178
+NAME | 9 | 18 | Actor2 | EV179
+NAME | 7 | 18 | People1 | prince ino
+NAME | 16 | 19 | Actor3 | gabriel legal mech lol
+NAME | 16 | 18 | Actor3 | gabriel legal mech lol
+NAME | 17 | 19 | Actor3 | gabriel legal mech lol
+NAME | 17 | 18 | Actor3 | gabriel legal mech lol
+NAME | 15 | 19 | People3 | EV185
+NAME | 15 | 18 | People3 | brave night

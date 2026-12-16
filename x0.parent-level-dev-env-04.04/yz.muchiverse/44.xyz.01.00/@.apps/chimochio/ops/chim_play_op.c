@@ -358,7 +358,26 @@ typedef struct {
     int x, y;
     char sheet[NAME_CAP];
     char charindex[32];
+    char evname[256];   /* original RPG Maker event name from names.pdl ("" = none) */
 } EventRow;
+
+/* Slugify an event name into a ledger-safe unit id: lowercase, [a-z0-9]
+ * kept, every other run becomes one '_', edge '_' trimmed. Empty -> "". */
+static void slugify(const char *in, char *out, size_t cap)
+{
+    size_t n = 0; int last_us = 1; /* suppress leading '_' */
+    for (const char *s = in; *s && n + 1 < cap; s++) {
+        char c = *s;
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            out[n++] = c; last_us = 0;
+        } else if (!last_us) {
+            out[n++] = '_'; last_us = 1;
+        }
+    }
+    while (n > 0 && out[n - 1] == '_') n--;
+    out[n] = 0;
+}
 
 static const char *seat_of(int x, int y, int w, int h, long long players)
 {
@@ -530,6 +549,35 @@ static int verb_start(const char *appdir, const char *mapdir,
     }
     fclose(f);
 
+    /* Original RPG Maker event names (optional names.pdl beside events.txt):
+     * NAME | x | y | sheet | <event name>. Matched by (x,y,sheet) in file
+     * order; unmatched spawns fall back to <sheet>-<n> ids. */
+    {
+        char names_path[LINE_CAP];
+        join_path(names_path, sizeof names_path, mapdir, "names.pdl");
+        FILE *nf = fopen(names_path, "r");
+        if (nf) {
+            while (fgets(line, sizeof line, nf)) {
+                char *tt = trim(line);
+                if (*tt == '\0' || *tt == '#') continue;
+                char *fields[MAX_FIELDS];
+                int nf2 = split_fields(tt, fields, MAX_FIELDS);
+                if (nf2 < 5 || strcmp(fields[0], "NAME") != 0) continue;
+                int nx, ny;
+                if (!parse_int_strict(fields[1], &nx) || !parse_int_strict(fields[2], &ny)) continue;
+                for (size_t ei = 0; ei < nevents; ei++) {
+                    if (events[ei].evname[0] == '\0' &&
+                        events[ei].x == nx && events[ei].y == ny &&
+                        strcmp(events[ei].sheet, fields[3]) == 0) {
+                        snprintf(events[ei].evname, sizeof events[ei].evname, "%s", fields[4]);
+                        break;
+                    }
+                }
+            }
+            fclose(nf);
+        }
+    }
+
     /* --- all inputs validated; append the ledger rows --- */
     char row[LINE_CAP];
     snprintf(row, sizeof row, "INIT | game | chim-%s | seed | 1 | rules_hash | none\n",
@@ -562,8 +610,35 @@ static int verb_start(const char *appdir, const char *mapdir,
                 break;
         /* s < nsheets is guaranteed: only unit sheets were collected. */
         sheets[s].counter++;
-        snprintf(row, sizeof row, "SPAWN | %s-%ld | %s | %s | %s | %d | %d\n",
-                 events[i].sheet, sheets[s].counter,
+        char unit_id[NAME_CAP];
+        {
+            char slug[NAME_CAP];
+            slugify(events[i].evname, slug, sizeof slug);
+            if (slug[0]) {
+                /* de-duplicate identical names (e.g. four "gabriel legal mech lol") */
+                snprintf(unit_id, sizeof unit_id, "%s", slug);
+                for (size_t k = 0; k < i; k++) {
+                    char prev[NAME_CAP];
+                    slugify(events[k].evname, prev, sizeof prev);
+                    if (strcmp(prev, slug) == 0 && unit_id[0])
+                        snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+                }
+                static char seen_ids[1024][NAME_CAP]; static size_t nseen = 0;
+                /* uniqueness suffix by occurrence count of the base slug */
+                int occ = 0;
+                for (size_t k = 0; k < i; k++) {
+                    char prev[NAME_CAP];
+                    slugify(events[k].evname, prev, sizeof prev);
+                    if (strcmp(prev, slug) == 0) occ++;
+                }
+                if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+                (void)seen_ids; (void)nseen;
+            } else {
+                snprintf(unit_id, sizeof unit_id, "%s-%ld", events[i].sheet, sheets[s].counter);
+            }
+        }
+        snprintf(row, sizeof row, "SPAWN | %s | %s | %s | %s | %d | %d\n",
+                 unit_id,
                  seat_of(events[i].x, events[i].y, w, h, mode.players),
                  events[i].sheet, events[i].charindex,
                  events[i].x, events[i].y);
