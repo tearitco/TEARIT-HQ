@@ -1,0 +1,280 @@
+--- /tmp/opencode/chim-build46/live/chim_chat_op.c	2026-12-15 23:46:47.464110584 -0700
++++ /tmp/opencode/chim-build46/work/chim_chat_op.c	2026-12-15 23:47:52.386975383 -0700
+@@ -8,7 +8,8 @@
+  * the ledger. Parsing/replay shape copied from chim_trade_feed_op.c
+  * (trim/split_fields/parse_int/parse_pair/parse_leg/die2, atomic
+  * tmp+rename); needs/crop derivation copied from chim_yield_op.c
+- * (hunger/thirst ++ per own-seat TURN, EAT/DRINK reset, crop ready
++ * (hunger/thirst ++ per own-seat TURN, EAT/DRINK reset,
++ * sleep patch: fatigue ++ per own-seat TURN, SLEEP reset, crop ready
+  * iff turn_counter >= plant_turn + grow_turns); append shape from
+  * petslike_core.c say() via ":743" and chim_trade_op.c append_line;
+  * voice self-play shape copied from petslike_core.c speak()
+@@ -26,20 +27,33 @@
+  *
+  * PREFERENCE FILE (deletable; decides nothing in the game, re-derives
+  * from the ledger; written atomically tmp+rename by tick only):
+- *   # chim_chat pref v1 (PREFERENCE, deletable; re-derives from ledger)
++ *   # chim_chat pref v2 (PREFERENCE, deletable; re-derives from ledger)
++ *        sleep patch: v1->v2: BAND gains a 5th field <fband>;
++ *        see BACKWARD COMPAT / DOWNGRADE below.
+  *   CURSOR|<ledger byte offset processed so far>
+  *   LASTSPOKEN|<ms, CLOCK_MONOTONIC, last voice launch>
+  *   Q|<pri>|<offset>|<speaker>|<sheet>|<text>     (held queue, stored
+  *        order; text is the last field and may contain '|')
+- *   BAND|<unit>|<hband>|<tband>    hband/tband: 0 none, 1 hungry/
+- *        thirsty crossed, 2 starving/parched crossed (rising edges)
++ *   BAND|<unit>|<hband>|<tband>|<fband>
++ *        hband/tband/fband: 0 none, 1 hungry/thirsty/tired crossed,
++ *        2 starving/parched/exhausted crossed (rising edges)
++ *   BACKWARD COMPAT (v1 pref under this v2 binary): a legacy 4-field
++ *        BAND|<unit>|<hband>|<tband> line loads with fband=0 (the
++ *        BAND branch requires nf>=4 and reads fields[4] only when
++ *        present). Downgrade (v2 pref under an old v1 binary): its
++ *        pref_load BAND branch (nf>=4) reads fields[1..3] and IGNORES
++ *        the extra <fband> field entirely, so hband/tband survive,
++ *        the fatigue band is invisible and lost; on its next tick
++ *        its pref_save rewrites the pref as v1 BAND without fband,
++ *        after which this binary starting again with fband=0 may
++ *        re-say tired/exhausted lines. No crash either direction.
+  *   CROP|<farm ledger offset>|<announced 0/1>  crop-ready said yet?
+  * A missing/unreadable pref means cursor 0, empty queue, bands 0,
+  * last-spoken 0. Malformed pref lines are ignored (it is a cache).
+  *
+  * WHAT SPEAKS (candidates generated only from rows at/after the pref
+  * cursor; derived state -- units, sheets, seats, farms, hunger/
+- * thirst counters, turn_counter -- is replayed from byte 0 each run,
++ * thirst sleep patch: fatigue counters, turn_counter -- is replayed from byte 0 each run,
+  * chim_yield_op derivation):
+  *   pri 100 capture    CAPTURE row        speaker=attacker
+  *        template {target} is mine - taken!
+@@ -55,6 +69,9 @@
+  *   pri  40 hungry     hunger crosses RULE hunger_line (rising edge)
+  *   pri  70 parched / 40 thirsty: thirst mirrors hunger with the same
+  *        two lines (spec: "thirst same lines TO-TEST")
++ *   pri  70 exhausted / 40 tired: fatigue crosses RULE exhausted_line /
++ *        tired_line (rising edge; sleep patch: same priority band
++ *        as starving/parched 70 and hungry/thirsty 40 respectively)
+  *   pri  60 crop_ready active FARM reaches plant_turn+grow_turns at a
+  *        TURN (rising edge per FARM activation), speaker=planter
+  *   pri  60 offer      OFFER row          speaker=unit:-leg unit,
+@@ -64,10 +81,12 @@
+  *   pri  30 skill      SKILL row          speaker=caster, {skill}!
+  * Priorities overridable by RULE | chat_pri | <kind> | <n> rows;
+  * kinds: capture captured trade_done offer hungry starving thirsty
+- * parched crop_ready harvest skill. Defaults above.
++ * parched sleep patch: tired exhausted crop_ready harvest skill.
++ * Defaults above (tired 40, exhausted 70: same band as hungry/starving).
+  * MOVE/PASS/TURN(candidates only via needs/crop edges)/EAT/DRINK/
+- * ACCEPT/SEAT/SPAWN/INCOME never speak directly (EAT/DRINK reset the
+- * matching band and counter). Needs/crop edges are checks on the
++ * sleep patch: SLEEP/
++ * ACCEPT/SEAT/SPAWN/INCOME never speak directly (EAT/DRINK sleep patch:
++ * and SLEEP reset the matching band and counter). Needs/crop edges are checks on the
+  * yield derivation as-is: dead units are NOT suppressed (the yield
+  * derivation increments them too; documented v1 choice).
+  *
+@@ -84,6 +103,7 @@
+  *   offer      I offer {id}: my {give}, for {want}.
+  *   hungry     I could eat.        starving I am starving.
+  *   thirsty    I could drink.      parched  I am parched.
++ *   sleep patch: tired      I am tired.     exhausted I need sleep.
+  *   crop_ready My {crop} is ready at {x},{y}.
+  *   harvest    Harvested {item}x{qty}.
+  *   skill      {what}!
+@@ -100,6 +120,7 @@
+  *   RULE | chat_voice_min_ms | <n>   [2500]
+  *   RULE | hunger_line       | <n>   [3]
+  *   RULE | starving_line     | <n>   [5]
++ *   sleep patch: RULE | tired_line | <n> [4]; RULE | exhausted_line | <n> [7]
+  * Emission is interleaved with replay: candidates queue in ledger
+  * order; after each processed TURN row (needs/crop candidates from
+  * that TURN included) up to chat_max_per_turn lines leave the queue,
+@@ -143,7 +164,9 @@
+  *
+  * status: prints CURSOR| LASTSPOKEN| QUEUE|n, the pref queue as Q|
+  * rows, and BAND|<unit>|hunger=<freshly derived>|thirst=<derived>|
+- * hband=<pref>|tband=<pref> per SPAWNed unit. Writes nothing.
++ * hband=<pref>|tband=<pref>|fband=<pref> per SPAWNed unit
++ * (sleep patch: fband appended last so prefix parsers still parse).
++ * Writes nothing.
+  *
+  * Ledger rows read (pipe-separated, trimmed; malformed => exit 2):
+  *   SEAT | <P<n>> | <quadrant> | <kind> | <name>
+@@ -159,6 +182,9 @@
+  *   FARM | <unit> | <x>,<y> | <crop> | plant_turn | <n>
+  *   HARVEST | <unit> | <x>,<y> | <item> | <qty>
+  *   EAT | <unit> | <item>          DRINK | <unit>
++ *   sleep patch: SLEEP | <unit> | ... (chim_life_op spec: fields[0]=="SLEEP",
++ *        unit fields[1]; nf<2 malformed => exit 2; resets fatigue counter,
++ *        and fband post-cursor only, mirror of EAT/DRINK)
+  * All other row kinds are ignored unvalidated. Crop grow times come
+  * from RULE | crop | <name> | grow_turns=<n> | yield_item=<item> |
+  * yield_qty=<n> rows (chim_yield_op shape, malformed => exit 2); a
+@@ -191,14 +217,15 @@
+ #define MAX_FIELDS 24
+ 
+ /* candidate kinds */
++/* sleep patch */
+ enum { K_CAPTURE, K_CAPTURED, K_TRADE, K_OFFER, K_HUNGRY, K_STARVING,
+-       K_THIRSTY, K_PARCHED, K_CROP, K_HARVEST, K_SKILL, K_COUNT };
++       K_THIRSTY, K_PARCHED, K_TIRED, K_EXHAUSTED, K_CROP, K_HARVEST, K_SKILL, K_COUNT };
+ static const char *const KIND_NAMES[K_COUNT] = {
+     "capture", "captured", "trade_done", "offer", "hungry", "starving",
+-    "thirsty", "parched", "crop_ready", "harvest", "skill"
++    "thirsty", "parched", "tired", "exhausted", "crop_ready", "harvest", "skill"
+ };
+ static const int KIND_DEF_PRI[K_COUNT] = {
+-    100, 90, 80, 60, 40, 70, 40, 70, 60, 50, 30
++    100, 90, 80, 60, 40, 70, 40, 70, 40, 70, 60, 50, 30
+ };
+ static const char *const KIND_DEF_TMPL[K_COUNT] = {
+     "{target} is mine - taken!",
+@@ -209,6 +236,8 @@
+     "I am starving.",
+     "I could drink.",
+     "I am parched.",
++    /* sleep patch */ "I am tired.",
++    /* sleep patch */ "I need sleep.",
+     "My {crop} is ready at {x},{y}.",
+     "Harvested {item}x{qty}.",
+     "{what}!"
+@@ -222,14 +251,15 @@
+ } Leg;
+ 
+ typedef struct { char name[NAME_CAP]; char seat[NAME_CAP]; char sheet[NAME_CAP];
+-                 int x, y, has_spawn, dead, hunger, thirst; } Unit;
++                 int x, y, has_spawn, dead, hunger, thirst;
++                 /* sleep patch */ int fatigue; } Unit;
+ typedef struct { char token[NAME_CAP]; char display[NAME_CAP]; } Seat;
+ typedef struct { char name[NAME_CAP]; int grow_turns; } Crop;
+ typedef struct { int x, y; char crop[NAME_CAP]; char planter[NAME_CAP];
+                  int plant_turn, active, announced; long long offset; } Farm;
+ typedef struct { int pri; long long offset; char speaker[NAME_CAP];
+                  char sheet[NAME_CAP]; char text[TEXT_CAP]; } QEnt;
+-typedef struct { char name[NAME_CAP]; int hband, tband; } Band;
++/* sleep patch */ typedef struct { char name[NAME_CAP]; int hband, tband, fband; } Band;
+ typedef struct { long long offset; int announced; } CropFlag;
+ 
+ static void die2(const char *path, const char *msg)
+@@ -334,6 +364,7 @@
+ static int g_max_per_turn = 1, g_queue_cap = 8;
+ static long long g_voice_min_ms = 2500;
+ static int g_hunger_line = 3, g_starving_line = 5;
++/* sleep patch */ static int g_tired_line = 4, g_exhausted_line = 7;
+ static int g_pri[K_COUNT];
+ static char *g_say[K_COUNT];
+ static Crop *g_crops; static size_t g_ncrops, g_cropcap;
+@@ -388,6 +419,14 @@
+         } else if (strcmp(fields[1], "starving_line") == 0) {
+             if (nf != 3 || !parse_int(fields[2], &g_starving_line))
+                 bad_rule(path, lineno, "starving_line");
++        /* sleep patch */
++        } else if (strcmp(fields[1], "tired_line") == 0) {
++            if (nf != 3 || !parse_int(fields[2], &g_tired_line))
++                bad_rule(path, lineno, "tired_line");
++        /* sleep patch */
++        } else if (strcmp(fields[1], "exhausted_line") == 0) {
++            if (nf != 3 || !parse_int(fields[2], &g_exhausted_line))
++                bad_rule(path, lineno, "exhausted_line");
+         } else if (strcmp(fields[1], "chat_pri") == 0) {
+             int ki = (nf >= 3) ? kind_index(fields[2]) : -1;
+             int v;
+@@ -565,6 +604,7 @@
+             Band *bd = band_get(fields[1]);
+             bd->hband = (int)strtol(fields[2], NULL, 10);
+             bd->tband = (int)strtol(fields[3], NULL, 10);
++            /* sleep patch */ bd->fband = (nf >= 5) ? (int)strtol(fields[4], NULL, 10) : 0; /* v1 4-field BAND loads fband=0 */
+         } else if (strcmp(fields[0], "CROP") == 0 && nf >= 3) {
+             flag_set(strtoll(fields[1], NULL, 10),
+                      (int)strtol(fields[2], NULL, 10));
+@@ -591,7 +631,7 @@
+ {
+     StrBuf b; memset(&b, 0, sizeof b);
+     char tmp[LINE_CAP];
+-    sb_puts(&b, "# chim_chat pref v1 (PREFERENCE, deletable; re-derives from ledger)\n");
++    /* sleep patch */ sb_puts(&b, "# chim_chat pref v2 (PREFERENCE, deletable; re-derives from ledger)\n");
+     snprintf(tmp, sizeof tmp, "CURSOR|%lld\n", cursor); sb_puts(&b, tmp);
+     snprintf(tmp, sizeof tmp, "LASTSPOKEN|%lld\n", g_last_spoken); sb_puts(&b, tmp);
+     for (size_t i = 0; i < g_nqueue; i++) {
+@@ -601,8 +641,8 @@
+         sb_puts(&b, tmp);
+     }
+     for (size_t i = 0; i < g_nbands; i++) {
+-        snprintf(tmp, sizeof tmp, "BAND|%s|%d|%d\n", g_bands[i].name,
+-                 g_bands[i].hband, g_bands[i].tband);
++        /* sleep patch */ snprintf(tmp, sizeof tmp, "BAND|%s|%d|%d|%d\n", g_bands[i].name,
++                 g_bands[i].hband, g_bands[i].tband, g_bands[i].fband);
+         sb_puts(&b, tmp);
+     }
+     for (size_t i = 0; i < g_nflags; i++) {
+@@ -991,6 +1031,22 @@
+         c.n = u->thirst;
+         enqueue(K_THIRSTY, &c, u->name, u->sheet, offset);
+     }
++    /* sleep patch */
++    if (u->fatigue >= g_exhausted_line && bd->fband < 2) {
++        bd->fband = 2;
++        Ctx c; memset(&c, 0, sizeof c);
++        snprintf(c.who, sizeof c.who, "%s", u->name);
++        snprintf(c.what, sizeof c.what, "%s", "fatigue");
++        c.n = u->fatigue;
++        enqueue(K_EXHAUSTED, &c, u->name, u->sheet, offset);
++    } else if (u->fatigue >= g_tired_line && bd->fband < 1) {
++        bd->fband = 1;
++        Ctx c; memset(&c, 0, sizeof c);
++        snprintf(c.who, sizeof c.who, "%s", u->name);
++        snprintf(c.what, sizeof c.what, "%s", "fatigue");
++        c.n = u->fatigue;
++        enqueue(K_TIRED, &c, u->name, u->sheet, offset);
++    }
+ }
+ static void crop_edges(long long offset)
+ {
+@@ -1041,6 +1097,7 @@
+             snprintf(u->seat, sizeof u->seat, "%s", fields[2]);
+             snprintf(u->sheet, sizeof u->sheet, "%s", fields[3]);
+             u->has_spawn = 1; u->hunger = 0; u->thirst = 0;
++            /* sleep patch */ u->fatigue = 0;
+             if (sx != 0 || sy != 0) { u->x = sx; u->y = sy; }
+             seat_add(fields[2]);
+             (void)band_get(fields[1]);
+@@ -1082,6 +1139,7 @@
+                 Unit *u = &g_units[i];
+                 if (u->has_spawn && strcmp(u->seat, fields[2]) == 0) {
+                     u->hunger++; u->thirst++;
++                    /* sleep patch */ u->fatigue++;
+                 }
+             }
+             if (gen) {
+@@ -1227,6 +1285,18 @@
+                 g_units[idx].thirst = 0;
+                 if (gen) band_get(fields[1])->tband = 0;
+             }
++        /* sleep patch */
++        } else if (strcmp(fields[0], "SLEEP") == 0) {
++            if (nf < 2) bad_row(ledger_path, lineno, "SLEEP");
++            int idx = unit_add(fields[1]);
++            if (g_units[idx].has_spawn) {
++                g_units[idx].fatigue = 0;
++                /* band reset is chat state, not derivation: only the
++                 * post-cursor replay may move it (a pre-cursor SLEEP
++                 * replayed on a later tick must not wipe the pref
++                 * band snapshot taken at the cursor; mirror EAT/DRINK) */
++                if (gen) band_get(fields[1])->fband = 0;
++            }
+         }
+         /* ACCEPT/PASS/INCOME/TILE/TEND/PETCARE etc: no chat state */
+     }
+@@ -1276,9 +1346,9 @@
+         for (size_t i = 0; i < g_nunits; i++) {
+             if (!g_units[i].has_spawn) continue;
+             Band *bd = band_get(g_units[i].name);
+-            printf("BAND|%s|hunger=%d|thirst=%d|hband=%d|tband=%d\n",
++            /* sleep patch */ printf("BAND|%s|hunger=%d|thirst=%d|hband=%d|tband=%d|fband=%d\n",
+                    g_units[i].name, g_units[i].hunger, g_units[i].thirst,
+-                   bd->hband, bd->tband);
++                   bd->hband, bd->tband, bd->fband);
+         }
+         return 0;
+     }

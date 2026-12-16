@@ -1,0 +1,120 @@
+=== binaries ===
+-rwxr-xr-x 1 debil debil 45576 Dec 15 23:47 /tmp/opencode/chim-build46/live/chim_chat_op_live
+-rwxr-xr-x 1 debil debil 49752 Dec 15 23:47 /tmp/opencode/chim-build46/work/chim_chat_op_patched
+=== (a) legacy v1 pref (4-field BAND) loads under patched ===
+  exit=0 out:  
+  pref after tick:
+    # chim_chat pref v2 (PREFERENCE, deletable; re-derives from ledger)
+    CURSOR|100
+    LASTSPOKEN|0
+    BAND|Ada|1|0|0
+PASS a1 pref rewritten as v2
+PASS a2 legacy hband preserved, fband=0 defaulted
+  exit=0 out: CURSOR|100 LASTSPOKEN|0 QUEUE|0 BAND|Ada|hunger=2|thirst=2|hband=1|tband=0|fband=0 
+PASS a3 status loads legacy pref, tick works (also e)
+=== (b) fatigue edges exactly once, staged ticks ===
+ -- after own TURN 1:
+  exit=0 out:  
+ -- after own TURN 2:
+  exit=0 out:  
+ -- after own TURN 3:
+  exit=0 out:  
+ -- after own TURN 4:
+  exit=0 out: SAID|Ada|I am tired. 
+ -- after own TURN 5:
+  exit=0 out:  
+ -- after own TURN 6:
+  exit=0 out:  
+ -- after own TURN 7:
+  exit=0 out: SAID|Ada|I need sleep. 
+ -- after own TURN 8:
+  exit=0 out:  
+ -- after own TURN 9:
+  exit=0 out:  
+  chat.txt:
+    Ada: I am tired.
+    Ada: I need sleep.
+  pref BAND:
+BAND|Ada|0|0|2
+PASS b1 tired exactly once (at 4 own TURNs)
+PASS b2 exhausted exactly once (at 7 own TURNs)
+PASS b3 silent after exhausted (turns 8,9 no lines)
+PASS b4 pref fband=2 after exhausted
+=== (e) status shows fband (on case_b end state) ===
+  exit=0 out: CURSOR|198 LASTSPOKEN|0 QUEUE|0 BAND|Ada|hunger=9|thirst=9|hband=0|tband=0|fband=2 
+PASS e1 status BAND token fband=2 appended after tband
+PASS e2 status prefix parseable (hunger/thirst/hband/tband unchanged)
+=== (c) SLEEP resets counter+band -> tired again after 4 more own TURNs ===
+  exit=0 out: SAID|Ada|I am tired. 
+  exit=0 out:  
+  chat after SLEEP+3 turns:
+    Ada: I am tired.
+PASS c1 silent 3 turns after SLEEP (counter reset)
+  exit=0 out: SAID|Ada|I am tired. 
+  chat after 4th post-SLEEP turn:
+    Ada: I am tired.
+    Ada: I am tired.
+PASS c2 tired again after 4 more own TURNs (band reset)
+PASS c3 no exhausted in case_c
+=== (d) pre-cursor SLEEP does not duplicate lines on later tick ===
+  exit=0 out: SAID|Ada|I am tired. SAID|Ada|I am tired. 
+  after tick1 chat:
+    Ada: I am tired.
+    Ada: I am tired.
+BAND|Ada|0|0|1
+PASS d0 tick1 tired twice (pre/post SLEEP)
+  exit=0 out:  
+PASS d1 no duplicate tired on later tick (pre-cursor SLEEP)
+  exit=0 out: SAID|Ada|I need sleep. 
+  final chat:
+    Ada: I am tired.
+    Ada: I am tired.
+    Ada: I need sleep.
+PASS d2 exhausted once at fatigue=7 after SLEEP
+PASS d3 tired still exactly twice
+=== (g) RULE say/chat_pri tired|exhausted overrides (held queue exposes pri) ===
+  exit=0 out: HELD|2 
+  exit=0 out: CURSOR|170 LASTSPOKEN|0 QUEUE|2 Q|41|114|Ada|People1|So tired 4. Q|71|156|Ada|People1|Must sleep 7. BAND|Ada|hunger=7|thirst=7|hband=0|tband=0|fband=2 
+CURSOR|170
+LASTSPOKEN|0
+QUEUE|2
+Q|41|114|Ada|People1|So tired 4.
+Q|71|156|Ada|People1|Must sleep 7.
+BAND|Ada|hunger=7|thirst=7|hband=0|tband=0|fband=2
+PASS g1 chat_pri tired=41 + say tired template
+PASS g2 chat_pri exhausted=71 + say exhausted template
+=== (f1) malformed tired_line -> exit 2 patched ===
+  exit=2 out: chim_chat_op: /tmp/opencode/chim-build46/case_f1/rules_bad.pdl:1: bad tired_line RULE row 
+PASS f1 patched exit2 on malformed tired_line
+PASS f1b stderr names tired_line
+=== (f2) malformed exhausted_line -> exit 2 patched ===
+  exit=2 out: chim_chat_op: /tmp/opencode/chim-build46/case_f1/rules_bad2.pdl:1: bad exhausted_line RULE row 
+PASS f2 patched exit2 on malformed exhausted_line
+=== (f3) malformed SLEEP (nf<2) -> exit 2 patched; live ignores ===
+  exit=2 out: chim_chat_op: /tmp/opencode/chim-build46/case_f3/ledger.pdl:3: bad SLEEP row 
+PASS f3 patched exit2 on malformed SLEEP
+  exit=0 out:  
+PASS f3-live live exit0 (SLEEP unknown/ignored, negative control)
+=== (f4) malformed say tired (no template) -> exit 2 patched ===
+  exit=2 out: chim_chat_op: /tmp/opencode/chim-build46/case_f4/rules_bad.pdl:1: bad say RULE row 
+PASS f4 patched exit2 on malformed say|tired
+=== (neg) live binary: no fatigue lines; v2 pref downgrade observed ===
+  exit=0 out:  
+  live chat.txt bytes: 0
+PASS neg1 live says no tired (feature absent)
+  exit=0 out: SAID|Ada|I am tired. SAID|Ada|I need sleep. 
+BAND|Ada|0|0|2
+  exit=0 out: CURSOR|170 LASTSPOKEN|0 QUEUE|0 BAND|Ada|hunger=7|thirst=7|hband=0|tband=0 
+  live status on v2 pref: CURSOR|170 LASTSPOKEN|0 QUEUE|0 BAND|Ada|hunger=7|thirst=7|hband=0|tband=0 
+OBSERVED live status ignores fband field (expected downgrade)
+PASS neg2 live status has NO fband token (ignores 5th field)
+  exit=0 out:  
+  pref after live tick:
+    # chim_chat pref v1 (PREFERENCE, deletable; re-derives from ledger)
+    CURSOR|170
+    LASTSPOKEN|0
+    BAND|Ada|0|0
+PASS neg3 live rewrites pref as v1 (fband dropped)
+PASS neg4 live BAND back to 4 fields, fband lost
+=== summary ===
+ALL CHECKS PASS
