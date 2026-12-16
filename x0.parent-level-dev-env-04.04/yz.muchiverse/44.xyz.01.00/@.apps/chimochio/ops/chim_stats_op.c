@@ -713,6 +713,14 @@ int main(int argc, char **argv)
             Unit *d = unit_find_or_add(&units, &nunits, &unitcap, fields[3]);
             d->dead = 1;
             n_capture++;
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !nonempty_name(fields[1]) || !nonempty_name(fields[3]))
+                BADROW("REVIVE");
+            Unit *d = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            d->dead = 0;
         } else if (strcmp(fields[0], "SKILL") == 0) {
             if (nf < 3 || !nonempty_name(fields[1]) ||
                 !nonempty_name(fields[2]))

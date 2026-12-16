@@ -1129,6 +1129,14 @@ static long long replay(const char *ledger_path, int generate)
                 c2.x = cx; c2.y = cy;
                 enqueue(K_CAPTURED, &c2, fields[3], unit_sheet(fields[3]), offset);
             }
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3])
+                bad_row(ledger_path, lineno, "REVIVE");
+            int ti = unit_add(fields[1]);
+            g_units[ti].dead = 0;
         } else if (strcmp(fields[0], "TURN") == 0) {
             int turn_no;
             if (nf < 3 || !parse_int(fields[1], &turn_no))

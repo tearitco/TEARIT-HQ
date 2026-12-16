@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | X | P1 | People1 | 0 | 6 | 5
+SPAWN | Y | P2 | People2 | 0 | 5 | 5
+TURN | 1 | P1 | 0
+CAPTURE | Y | takes | X | 6,5
+REVIVE | X | by | Y

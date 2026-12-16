@@ -218,6 +218,19 @@ static int str_in_list(char (*list)[NAME_CAP], size_t n, const char *s)
     return 0;
 }
 
+static void str_list_remove(char (*list)[NAME_CAP], size_t *n, const char *s)
+{
+    size_t w = 0;
+    for (size_t i = 0; i < *n; i++) {
+        if (strcmp(list[i], s) == 0)
+            continue;
+        if (w != i)
+            memcpy(list[w], list[i], NAME_CAP);
+        w++;
+    }
+    *n = w;
+}
+
 static void str_list_add(char (**list)[NAME_CAP], size_t *n, size_t *cap,
                          const char *s, const char *path)
 {
@@ -463,6 +476,13 @@ int main(int argc, char **argv)
                          ledger_path);
             str_list_add(&attackers, &nattackers, &attackercap,
                          fields[1], ledger_path);
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !nonempty_name(fields[1]) || !nonempty_name(fields[3]))
+                return bad_row(ledger_path, lineno, "REVIVE");
+            str_list_remove(dead, &ndead, fields[1]);
         } else if (strcmp(fields[0], "PASS") == 0) {
             if (nf < 2 || !*fields[1])
                 return bad_row(ledger_path, lineno, "PASS");

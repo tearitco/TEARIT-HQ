@@ -83,10 +83,10 @@
  *           deviation from the backlog doc's "turn=<n>" spelling,
  *           chosen to match the LOAN row's bare turn field in
  *           chim_bank_op.c; the turn= form is malformed here)
- *   Malformed SPAWN/TURN/CAPTURE/CRIME/SEIZE rows: stderr, exit 2.
- *   REVIVE and all other rows carry no state here (dead = CAPTURE
- *   target only, as in chim_bank_op.c; cross-op un-dead is the
- *   phase-2 warning documented in chim_soul_op.c).
+ *   Malformed SPAWN/TURN/CAPTURE/REVIVE/CRIME/SEIZE rows: stderr, exit 2.
+ *   REVIVE | <target> | by | <unit> clears the target's dead flag in
+ *   file order (a CAPTURE after it makes the unit dead again); all other
+ *   rows carry no state here (see the phase-2 note in chim_soul_op.c).
  *
  * TURN COUNTER (chim_bank_op.c precedent): current turn counter =
  * number of TURN rows replayed so far (first TURN row => 1),
@@ -460,6 +460,15 @@ int main(int argc, char **argv)
             (void)cx; (void)cy;
             int idx = unit_find_or_add(fields[3]);
             units[idx].dead = 1;
+            /* (CAPTURE of a REVIVEd unit makes it dead again, file order;
+             * see the REVIVE branch below.) */
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target. */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3])
+                bad_row(ledger_path, lineno, "REVIVE");
+            int idx = unit_find_or_add(fields[1]);
+            units[idx].dead = 0;
         } else if (strcmp(fields[0], "CRIME") == 0) {
             int points;
             if (nf != 4 || !*fields[1] || !parse_int(fields[2], &points) ||
@@ -480,7 +489,7 @@ int main(int argc, char **argv)
             int idx = unit_find_or_add(fields[2]);
             units[idx].seize_count++;
         }
-        /* REVIVE/MOVE/EFFECT/INCOME/etc. carry no law state here. */
+        /* MOVE/EFFECT/INCOME/etc. carry no law state here. */
     }
     fclose(f);
 

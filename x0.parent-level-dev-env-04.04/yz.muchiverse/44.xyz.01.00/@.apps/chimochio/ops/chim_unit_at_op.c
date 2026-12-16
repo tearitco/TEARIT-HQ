@@ -63,6 +63,21 @@ static int unit_find_or_add(Unit **a, size_t *n, size_t *cap, const char *name) 
     snprintf((*a)[*n].name, NAME_CAP, "%s", name);
     return (int)(*n)++;
 }
+/* Un-dead: drop every list entry named <name> (REVIVE row). A later
+ * CAPTURE appends it again, so file order still decides. */
+static void dead_clear(char (*dead)[NAME_CAP], size_t *ndead, const char *name)
+{
+    size_t w = 0;
+    for (size_t i = 0; i < *ndead; i++) {
+        if (strcmp(dead[i], name) == 0)
+            continue;
+        if (w != i)
+            memcpy(dead[w], dead[i], NAME_CAP);
+        w++;
+    }
+    *ndead = w;
+}
+
 int main(int argc, char **argv) {
     if (argc != 5 || (strcmp(argv[2], "unit") && strcmp(argv[2], "seat"))) {
         fprintf(stderr, "usage: chim_unit_at_op <ledger.pdl> unit|seat <x> <y>\n"); return 2;
@@ -96,6 +111,9 @@ int main(int argc, char **argv) {
             if (nf < 4) { fclose(f); fprintf(stderr, "%s:%ld: bad CAPTURE row\n", argv[1], lineno); return 2; }
             if (ndead == dcap) { dcap = dcap ? dcap * 2 : 16; dead = xrealloc(dead, dcap * sizeof *dead, argv[1]); }
             snprintf(dead[ndead++], NAME_CAP, "%s", fields[3]);
+        } else if (!strcmp(fields[0], "REVIVE")) {
+            if (nf != 4 || strcmp(fields[2], "by") || !*fields[1] || !*fields[3]) { fclose(f); fprintf(stderr, "%s:%ld: bad REVIVE row\n", argv[1], lineno); return 2; }
+            dead_clear(dead, &ndead, fields[1]);
         }
     }
     fclose(f);

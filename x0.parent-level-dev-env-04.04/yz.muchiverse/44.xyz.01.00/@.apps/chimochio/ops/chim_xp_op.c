@@ -609,6 +609,17 @@ int main(int argc, char **argv)
             }
             Unit *u = unit_find_or_add(&units, &nunits, &unitcap, fields[3]);
             u->dead = 1;
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3]) {
+                fprintf(stderr, "%s:%ld: bad REVIVE row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            Unit *u = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            u->dead = 0;
         } else if (strcmp(fields[0], "XP") == 0) {
             long long amt;
             if (nf != 4 || !parse_ll(fields[2], &amt) || amt < 0 ||

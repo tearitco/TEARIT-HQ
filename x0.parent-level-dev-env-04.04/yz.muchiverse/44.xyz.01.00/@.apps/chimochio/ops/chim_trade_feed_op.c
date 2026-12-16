@@ -332,6 +332,21 @@ static int unit_is_dead(const char *name)
     return 0;
 }
 
+/* Un-dead: drop every list entry named <name> (REVIVE row). A later
+ * CAPTURE appends it again, so file order still decides. */
+static void dead_clear(char (*dead)[NAME_CAP], size_t *ndead, const char *name)
+{
+    size_t w = 0;
+    for (size_t i = 0; i < *ndead; i++) {
+        if (strcmp(dead[i], name) == 0)
+            continue;
+        if (w != i)
+            memcpy(dead[w], dead[i], NAME_CAP);
+        w++;
+    }
+    *ndead = w;
+}
+
 /* Move one leg from seat a to seat b in the derived state (chim_trade_op). */
 static void apply_leg(const char *a, const char *b, const Leg *leg)
 {
@@ -405,6 +420,15 @@ static void replay(const char *ledger_path)
             }
             snprintf(dead[ndead], sizeof dead[ndead], "%s", fields[3]);
             ndead++;
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3]) {
+                fclose(f);
+                die2(ledger_path, "bad REVIVE row");
+            }
+            dead_clear(dead, &ndead, fields[1]);
         } else if (strcmp(fields[0], "OFFER") == 0) {
             Leg give, want;
             if (nf < 7 || strncmp(fields[2], "from ", 5) != 0 ||

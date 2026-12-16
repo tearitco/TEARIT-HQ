@@ -506,6 +506,21 @@ static int unit_find(const Unit *arr, size_t n, const char *name)
     return -1;
 }
 
+/* Un-dead: drop every list entry named <name> (REVIVE row). A later
+ * CAPTURE appends it again, so file order still decides. */
+static void dead_clear(char (*dead)[NAME_CAP], size_t *ndead, const char *name)
+{
+    size_t w = 0;
+    for (size_t i = 0; i < *ndead; i++) {
+        if (strcmp(dead[i], name) == 0)
+            continue;
+        if (w != i)
+            memcpy(dead[w], dead[i], NAME_CAP);
+        w++;
+    }
+    *ndead = w;
+}
+
 static int unit_is_dead(const char (*dead)[NAME_CAP], size_t ndead,
                         const char *name)
 {
@@ -1508,6 +1523,16 @@ int main(int argc, char **argv)
             }
             snprintf(dead[ndead], sizeof dead[ndead], "%s", fields[3]);
             ndead++;
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3]) {
+                fprintf(stderr, "%s:%ld: bad REVIVE row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            dead_clear(dead, &ndead, fields[1]);
         /* lv patch start: LEVEL | <unit> | <lv>, last wins, default 1 */
         } else if (strcmp(fields[0], "LEVEL") == 0) {
             int lv;

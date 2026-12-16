@@ -757,6 +757,17 @@ int main(int argc, char **argv)
             (void)cx; (void)cy;
             int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[3]);
             units[idx].dead = 1;
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3]) {
+                fprintf(stderr, "%s:%ld: bad REVIVE row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].dead = 0;
         /* xp patch start: LEVEL | <unit> | <lv>, last wins, default 1 */
         } else if (strcmp(fields[0], "LEVEL") == 0) {
             int lv;

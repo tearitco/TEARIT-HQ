@@ -685,6 +685,14 @@ int main(int argc, char **argv)
             (void)cx; (void)cy;
             int idx = unit_find_or_add(fields[3]);
             units[idx].dead = 1;
+        } else if (strcmp(fields[0], "REVIVE") == 0) {
+            /* REVIVE | <target> | by | <unit>: un-dead the target (CAPTURE
+             * after REVIVE makes it dead again, file order). */
+            if (nf != 4 || strcmp(fields[2], "by") != 0 ||
+                !*fields[1] || !*fields[3])
+                bad_row(ledger_path, lineno, "REVIVE");
+            int idx = unit_find_or_add(fields[1]);
+            units[idx].dead = 0;
         } else if (strcmp(fields[0], "TURN") == 0) {
             int turn_no;
             if (nf < 3 || !parse_int(fields[1], &turn_no))
