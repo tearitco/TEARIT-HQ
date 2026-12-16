@@ -1,0 +1,31 @@
+SEAT | P1 | NW | ai | Alice
+SEAT | P2 | SE | ai | Bob
+SPAWN | a1 | P1 | Actor1 | 0 | 18 | 22
+SPAWN | e1 | P2 | People2 | 0 | 30 | 30
+HARVEST | a1 | 18,22 | wheat | 2
+TURN | 1 | P1 | 0
+TURN | 2 | P2 | 0
+TURN | 3 | P1 | 0
+TURN | 4 | P2 | 0
+TURN | 5 | P1 | 0
+TURN | 6 | P2 | 0
+TURN | 7 | P1 | 0
+CHEST | a1 | 18,23 | prize | summon | seat | P1
+XP | a1 | 15 | chest
+SUMMON | a1 | air_ship | as | air_ship | at | 18,21 | turn | 7
+SPAWN | air_ship | P1 | Vehicle | 3 | 18 | 21
+XP | a1 | 10 | summon
+EAT | a1 | wheat
+SLEEP | a1
+MOVE | air_ship | 18,21 | 28,21 | cost | 10 | path | 18,21;19,21;20,21;21,21;22,21;23,21;24,21;25,21;26,21;27,21;28,21 | t_ms | 83749660
+MOVE | air_ship | 28,21 | 30,29 | cost | 10 | path | 28,21;29,21;30,21;30,22;30,23;30,24;30,25;30,26;30,27;30,28;30,29 | t_ms | 83749665
+DRINK | a1
+MOVE | a1 | 18,22 | 22,22 | cost | 4 | path | 18,22;19,22;20,22;21,22;22,22 | t_ms | 83749675
+PASS | P1 | t_ms | 83749677
+TURN | 8 | P2 | 83749677
+DRINK | e1
+SKILL | e1 | bolt | target | 30,29 | mp_after | 7 | cd_until | 10
+EFFECT | air_ship | damage | -2 | 0 | - | 0
+XP | e1 | 5 | skill
+PASS | P2 | t_ms | 83749697
+TURN | 9 | P1 | 83749697

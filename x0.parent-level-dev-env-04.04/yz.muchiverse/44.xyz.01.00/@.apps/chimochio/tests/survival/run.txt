@@ -1,0 +1,383 @@
+== builds (patched scratch + live siblings) ==
+gcc brain_op: OK
+gcc chim_ai3_op patched (-Werror): OK
+gcc chim_auto_op patched (-Werror): OK
+gcc chim_ai3_op live (negative control): OK
+gcc chim_win_op (live): OK warnings=0
+gcc chim_move_op (live): OK warnings=0
+gcc chim_capture_op (live): OK warnings=0
+gcc chim_capture2_op (live): OK warnings=0
+gcc chim_skill_op (live): OK warnings=0
+gcc chim_act_op (live): OK warnings=0
+gcc chim_summon_op (live): OK warnings=0
+gcc chim_life_op (live): OK warnings=0
+gcc chim_chat_op (live): OK warnings=0
+gcc chim_xp_op (live, -lm): OK
+gcc chim_play_op (live): OK warnings=16 (pre-existing verb_start snprintf-truncation)
+patched gcc stderr bytes: ai3=0 auto=0 brain=0
+PASS patched ai3+auto compile with zero warnings (-Werror)
+== (a) negative control: fresh units, no needs pressure ==
+orig rc=0 patched rc=0
+-- a_patch stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 32
+AI3 | P2 | cautious | move e1 27 30 | acts=3
+-- a_patch .legal:
+ACT move e1 27 30 ; dist_improve=3 ; threat=0
+ACT move e1 33 30 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- a_patch stderr:
+PASS (a) .legal byte-identical patched vs unpatched
+PASS (a) stdout byte-identical
+PASS (a) relay byte-identical
+PASS (a) no eat ACT (fresh unit)
+PASS (a) no drink ACT (fresh unit)
+PASS (a) no sleep ACT (fresh unit)
+PASS (a) no defend ACT (fresh unit)
+PASS (a) no diplo ACT (fresh unit)
+PASS (a) no chest ACT (fresh unit)
+PASS (a) no summon ACT (fresh unit)
+== (b) hungry unit + HARVEST food -> eat ACT chosen by cautious ==
+rc=0
+-- b stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | eat a1 wheat | acts=6
+-- b .legal:
+ACT skill a1 mend 10 10 ; dmg=0 ; heal=2 ; banker_cap=0 ; king_cap=0
+ACT eat a1 wheat ; hunger_relief=3 ; heal=2
+ACT drink a1 ; thirst_relief=3
+ACT move a1 13 10 ; dist_improve=3 ; threat=0
+ACT move a1 7 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- b stderr:
+PASS (b) eat ACT present (hunger3, heal capped at missing2)
+PASS (b) cautious CHOOSES eat
+PASS (b) eat relay = ENTER+ENTER (2 codes)
+== (c) exhausted unit -> sleep ACT ==
+rc=0
+-- c stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | sleep a1 | acts=5
+-- c .legal:
+ACT drink a1 ; thirst_relief=4
+ACT sleep a1 ; energy_relief=4
+ACT move a1 13 10 ; dist_improve=3 ; threat=0
+ACT move a1 7 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- c stderr:
+PASS (c) sleep ACT present (fatigue4>=tired_line4)
+PASS (c) cautious CHOOSES sleep
+PASS (c) no eat ACT (empty inventory, control)
+== (d) threatened low-hp unit -> defend ACT ==
+rc=0
+-- d stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | defend a1 | acts=5
+-- d .legal:
+ACT skill a1 bolt 10 11 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 mend 10 10 ; dmg=0 ; heal=2 ; banker_cap=0 ; king_cap=0
+ACT defend a1 ; threat_blocked=10
+ACT move a1 13 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- d stderr:
+PASS (d) defend ACT threat_blocked=10 (enemy atk4>def2 AND hp4<=5)
+rc=0
+-- d2 stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | defend a1 | acts=5
+-- d2 .legal:
+ACT skill a1 bolt 10 11 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 mend 10 10 ; dmg=0 ; heal=2 ; banker_cap=0 ; king_cap=0
+ACT defend a1 ; threat_blocked=5
+ACT move a1 13 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- d2 stderr:
+PASS (d2) defend ACT threat_blocked=5 (low-hp only, enemy atk2 not > def2)
+== (e) loyalty setup: diplo enables capture ==
+rc=0
+-- epos stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 201
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | diplo a1 10 11 enemy | acts=4
+-- epos .legal:
+ACT skill a1 bolt 10 11 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT diplo a1 10 11 enemy ; loyalty_drop=3 ; cap_setup=400
+ACT move a1 13 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- epos stderr:
+PASS (e+) diplo ACT present at loyalty=max+3 (4)
+rc=0
+-- eneg stdout:
+RELAY | KEY_PRESSED: 112
+AI3 | P2 | cautious | pass | acts=3
+-- eneg .legal:
+ACT skill a1 bolt 10 11 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 13 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- eneg stderr:
+PASS (e-) diplo ACT absent at loyalty=max+4 (5)
+PASS (e-) positive control: .legal exists and has pass line
+rc=0
+-- edef stdout:
+RELAY | KEY_PRESSED: 112
+AI3 | P2 | cautious | pass | acts=3
+-- edef .legal:
+ACT skill a1 bolt 10 11 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 13 10 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- edef stderr:
+PASS (e-def) defended target excluded from diplo
+== (f) chest adjacent + summon right -> summon ACT on legal tile ==
+rc=0
+-- fchest stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 201
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | chest a1 18 23 | acts=4
+-- fchest .legal:
+ACT chest a1 18 23 ; chest_open=200
+ACT move a1 15 22 ; dist_improve=3 ; threat=0
+ACT move a1 21 22 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- fchest stderr:
+PASS (f0) chest ACT present (adjacent to unused RULE chest 18,23)
+rc=0
+-- f stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 203
+RELAY | KEY_PRESSED: 203
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | cautious | summon a1 air_ship 20 19 | acts=4
+-- f .legal:
+ACT summon a1 air_ship 20 19 ; summon_value=300
+ACT move a1 15 22 ; dist_improve=3 ; threat=0
+ACT move a1 21 22 ; dist_improve=-3 ; threat=0
+ACT pass ; pass_penalty=-50
+-- f stderr:
+PASS (f) summon ACT: first fly in RULE order (air_ship) at first legal in-zone tile (20,19)
+PASS (f) chest tile USED -> no chest ACT
+-- summon_op direct verification of the emitted tile:
+OK | a1 summons air_ship as air_ship at 20,19 | sheet=Vehicle | seat=P2
+summon_op rc=0
+PASS (f) live chim_summon_op ACCEPTS the emitted summon tile
+rc=0
+-- fspent stdout:
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 202
+RELAY | KEY_PRESSED: 32
+AI3 | P2 | cautious | move air_ship 10 19 | acts=5
+-- fspent .legal:
+ACT move a1 15 22 ; dist_improve=3 ; threat=0
+ACT move a1 21 22 ; dist_improve=-3 ; threat=0
+ACT move air_ship 10 19 ; dist_improve=10 ; threat=0
+ACT move air_ship 30 19 ; dist_improve=-10 ; threat=0
+ACT pass ; pass_penalty=-50
+-- fspent stderr:
+PASS (f-spent) summon right spent per seat -> no summon ACT
+== (g) auto_op end-to-end: 6 turns on crafted ledger ==
+auto rc=0
+AUTO | turn=9 | P1 | eat p1a wheat | OK | p1a eats wheat | hunger=0 | heal=2
+AUTO | turn=9 | P1 | eat foe wheat | OK | foe eats wheat | hunger=0 | heal=0
+AUTO | turn=9 | P1 | sleep foe | OK | foe sleeps | fatigue=0 | heal=0
+AUTO | turn=9 | P1 | sleep p1a | OK | p1a sleeps | fatigue=0 | heal=2
+AUTO | turn=9 | P1 | drink foe | OK | foe drinks | thirst=0 | heal=0
+AUTO | turn=9 | P1 | drink p1a | OK | p1a drinks | thirst=0 | heal=0
+AUTO | turn=9 | P1 | move p1a 13 10 | OK | p1a | cost=3 | path=10,10;11,10;12,10;13,10
+AUTO | turn=9 | P1 | move p1a 16 10 | OK | p1a | cost=3 | path=13,10;14,10;15,10;16,10
+AUTOFORCEPASS | turn=9 | P1
+AUTO | turn=10 | P2 | chest p2a 18 23 | OK | p2a opens chest 18,23 | prize=summon | seat=P2
+AUTO | turn=10 | P2 | summon p2a air_ship 20 19 | OK | p2a summons air_ship as air_ship at 20,19 | sheet=Vehicle | seat=P2
+AUTO | turn=10 | P2 | eat p2b wheat | OK | p2b eats wheat | hunger=0 | heal=2
+AUTO | turn=10 | P2 | eat p2a wheat | OK | p2a eats wheat | hunger=0 | heal=2
+AUTO | turn=10 | P2 | sleep p2b | OK | p2b sleeps | fatigue=0 | heal=0
+AUTO | turn=10 | P2 | defend p2a | OK | p2a defends | until_turn=10
+AUTO | turn=10 | P2 | sleep p2a | OK | p2a sleeps | fatigue=0 | heal=3
+AUTO | turn=10 | P2 | drink p2a | OK | p2a drinks | thirst=0 | heal=0
+AUTOFORCEPASS | turn=10 | P2
+AUTO | turn=11 | P1 | move p1a 19 10 | OK | p1a | cost=3 | path=16,10;17,10;18,10;19,10
+AUTO | turn=11 | P1 | move p1a 20 12 | OK | p1a | cost=3 | path=19,10;20,10;20,11;20,12
+AUTO | turn=11 | P1 | move p1a 20 15 | OK | p1a | cost=3 | path=20,12;20,13;20,14;20,15
+AUTO | turn=11 | P1 | move p1a 20 18 | OK | p1a | cost=3 | path=20,15;20,16;20,17;20,18
+AUTO | turn=11 | P1 | skill foe bolt 19 23 | OK | foe casts bolt on p2a | power=2 | mp_after=7
+AUTO | turn=11 | P1 | pass | TURN | 12 | P2
+AUTO | turn=12 | P2 | defend p2a | OK | p2a defends | until_turn=12
+AUTO | turn=12 | P2 | drink p2b | OK | p2b drinks | thirst=0 | heal=0
+AUTO | turn=12 | P2 | skill p2b mend 30 30 | OK | p2b casts mend on p2b | power=2 | mp_after=8
+AUTO | turn=12 | P2 | skill p2a mend 19 23 | OK | p2a casts mend on p2a | power=2 | mp_after=8
+AUTO | turn=12 | P2 | move p2b 27 30 | OK | p2b | cost=3 | path=30,30;29,30;28,30;27,30
+AUTO | turn=12 | P2 | move p2b 24 30 | OK | p2b | cost=3 | path=27,30;26,30;25,30;24,30
+AUTO | turn=12 | P2 | move p2b 21 30 | OK | p2b | cost=3 | path=24,30;23,30;22,30;21,30
+AUTO | turn=12 | P2 | move p2b 19 29 | OK | p2b | cost=3 | path=21,30;20,30;19,30;19,29
+AUTOFORCEPASS | turn=12 | P2
+AUTO | turn=13 | P1 | skill p1a bolt 20 19 | OK | p1a casts bolt on air_ship | power=2 | mp_after=7
+AUTO | turn=13 | P1 | pass | TURN | 14 | P2
+AUTO | turn=14 | P2 | skill air_ship mend 20 19 | OK | air_ship casts mend on air_ship | power=2 | mp_after=8
+AUTO | turn=14 | P2 | skill p2a mend 19 23 | OK | p2a casts mend on p2a | power=2 | mp_after=7
+AUTO | turn=14 | P2 | move p2b 19 26 | OK | p2b | cost=3 | path=19,29;19,28;19,27;19,26
+AUTO | turn=14 | P2 | move p2b 19 25 | OK | p2b | cost=1 | path=19,26;19,25
+AUTO | turn=14 | P2 | skill p2b mend 19 23 | OK | p2b casts mend on p2a | power=2 | mp_after=7
+AUTO | turn=14 | P2 | skill p2a bolt 19 24 | OK | p2a casts bolt on foe | power=2 | mp_after=4
+AUTO | turn=14 | P2 | pass | TURN | 15 | P1
+AUTOSTOP | turns=6
+-- stderr:
+PASS (g) auto_op exit 0
+PASS (g) ran 6 turns to AUTOSTOP
+INFO (g) EAT rows=4
+PASS (g) ledger has EAT row(s)
+INFO (g) DRINK rows=4
+PASS (g) ledger has DRINK row(s)
+INFO (g) SLEEP rows=4
+PASS (g) ledger has SLEEP row(s)
+INFO (g) DEFEND rows=2
+PASS (g) ledger has DEFEND row(s)
+INFO (g) CHEST rows=1
+PASS (g) ledger has CHEST row(s)
+INFO (g) SUMMON rows=1
+PASS (g) ledger has SUMMON row(s)
+-- (g) final ledger:
+SEAT | P1 | NW | ai | Auto1
+SEAT | P2 | SE | ai | Auto2
+SPAWN | p1a | P1 | People1 | 0 | 10 | 10
+SPAWN | foe | P1 | People2 | 0 | 19 | 24
+SPAWN | p2a | P2 | People2 | 0 | 19 | 23
+SPAWN | p2b | P2 | People1 | 0 | 30 | 30
+HARVEST | p1a | 10,10 | wheat | 3
+HARVEST | p2a | 19,23 | wheat | 3
+EFFECT | p1a | damage | -4 | 0 | none | 0
+EFFECT | p2a | damage | -6 | 0 | none | 0
+TURN | 1 | P1
+TURN | 2 | P2
+TURN | 3 | P1
+TURN | 4 | P2
+TURN | 5 | P1
+TURN | 6 | P2
+TURN | 7 | P1
+TURN | 8 | P2
+TURN | 9 | P1
+EAT | p1a | wheat
+EFFECT | p1a | eat | 2 | 0 | none | 0
+EAT | foe | wheat
+SLEEP | foe
+SLEEP | p1a
+EFFECT | p1a | sleep | 2 | 0 | none | 0
+DRINK | foe
+DRINK | p1a
+MOVE | p1a | 10,10 | 13,10 | cost | 3 | path | 10,10;11,10;12,10;13,10 | t_ms | 83708519
+MOVE | p1a | 13,10 | 16,10 | cost | 3 | path | 13,10;14,10;15,10;16,10 | t_ms | 83708523
+PASS | P1 | t_ms | 83708524
+TURN | 10 | P2 | 83708524
+EFFECT | p2a | needs | -2 | 0 | none | 0
+EFFECT | p2b | needs | -2 | 0 | none | 0
+CHEST | p2a | 18,23 | prize | summon | seat | P2
+XP | p2a | 15 | chest
+SUMMON | p2a | air_ship | as | air_ship | at | 20,19 | turn | 10
+SPAWN | air_ship | P2 | Vehicle | 3 | 20 | 19
+XP | p2a | 10 | summon
+EAT | p2b | wheat
+EFFECT | p2b | eat | 2 | 0 | none | 0
+EAT | p2a | wheat
+EFFECT | p2a | eat | 2 | 0 | none | 0
+SLEEP | p2b
+DEFEND | p2a
+SLEEP | p2a
+EFFECT | p2a | sleep | 3 | 0 | none | 0
+DRINK | p2a
+PASS | P2 | t_ms | 83708577
+TURN | 11 | P1 | 83708577
+MOVE | p1a | 16,10 | 19,10 | cost | 3 | path | 16,10;17,10;18,10;19,10 | t_ms | 83708583
+MOVE | p1a | 19,10 | 20,12 | cost | 3 | path | 19,10;20,10;20,11;20,12 | t_ms | 83708588
+MOVE | p1a | 20,12 | 20,15 | cost | 3 | path | 20,12;20,13;20,14;20,15 | t_ms | 83708592
+MOVE | p1a | 20,15 | 20,18 | cost | 3 | path | 20,15;20,16;20,17;20,18 | t_ms | 83708597
+SKILL | foe | bolt | target | 19,23 | mp_after | 7 | cd_until | 13
+EFFECT | p2a | damage | -2 | 0 | - | 0
+XP | foe | 5 | skill
+PASS | P1 | t_ms | 83708612
+TURN | 12 | P2 | 83708612
+EFFECT | p2b | needs | -1 | 0 | none | 0
+DEFEND | p2a
+DRINK | p2b
+SKILL | p2b | mend | target | 30,30 | mp_after | 8 | cd_until | 13
+EFFECT | p2b | heal | 2 | 0 | - | 0
+XP | p2b | 5 | skill
+SKILL | p2a | mend | target | 19,23 | mp_after | 8 | cd_until | 13
+EFFECT | p2a | heal | 2 | 0 | - | 0
+XP | p2a | 5 | skill
+MOVE | p2b | 30,30 | 27,30 | cost | 3 | path | 30,30;29,30;28,30;27,30 | t_ms | 83708649
+MOVE | p2b | 27,30 | 24,30 | cost | 3 | path | 27,30;26,30;25,30;24,30 | t_ms | 83708653
+MOVE | p2b | 24,30 | 21,30 | cost | 3 | path | 24,30;23,30;22,30;21,30 | t_ms | 83708658
+MOVE | p2b | 21,30 | 19,29 | cost | 3 | path | 21,30;20,30;19,30;19,29 | t_ms | 83708662
+PASS | P2 | t_ms | 83708663
+TURN | 13 | P1 | 83708663
+SKILL | p1a | bolt | target | 20,19 | mp_after | 7 | cd_until | 15
+EFFECT | air_ship | damage | -2 | 0 | - | 0
+XP | p1a | 5 | skill
+PASS | P1 | t_ms | 83708677
+TURN | 14 | P2 | 83708677
+SKILL | air_ship | mend | target | 20,19 | mp_after | 8 | cd_until | 15
+EFFECT | air_ship | heal | 2 | 0 | - | 0
+XP | air_ship | 5 | skill
+SKILL | p2a | mend | target | 19,23 | mp_after | 7 | cd_until | 15
+EFFECT | p2a | heal | 2 | 0 | - | 0
+XP | p2a | 5 | skill
+MOVE | p2b | 19,29 | 19,26 | cost | 3 | path | 19,29;19,28;19,27;19,26 | t_ms | 83708700
+MOVE | p2b | 19,26 | 19,25 | cost | 1 | path | 19,26;19,25 | t_ms | 83708704
+SKILL | p2b | mend | target | 19,23 | mp_after | 7 | cd_until | 15
+EFFECT | p2a | heal | 2 | 0 | - | 0
+XP | p2b | 5 | skill
+SKILL | p2a | bolt | target | 19,24 | mp_after | 4 | cd_until | 16
+EFFECT | foe | damage | -2 | 0 | - | 0
+XP | p2a | 5 | skill
+PASS | P2 | t_ms | 83708726
+TURN | 15 | P1 | 83708726
+== (h) cap: flood ledger ==
+rc=0
+legal lines=132
+ACT pass ; pass_penalty=-50
+25
+PASS (h) .legal lines <=250 (=132)
+PASS (h) survival ACTs present under flood (generated before moves)
+PASS (h) pass line last
+== (h2) cap saturation: bigger flood must trim at exactly 250 lines ==
+rc=0
+h2 legal lines=250 (non-pass skills may fill the 249 cap before surv/moves: generation order captures,skills,surv,moves)
+PASS (h2) saturated flood trims to exactly 250 lines (249 non-pass + pass)
+PASS (h2) pass line last at cap
+== SUMMARY pass=41 fail=0 ==
+
+== diffstat (live -> patched scratch copies) ==
+chim_ai3_op.surv.patch: patch_lines=748 added=635 removed=1
+chim_auto_op.surv.patch: patch_lines=86 added=70 removed=2
+personalities.surv.patch: patch_lines=51 added=46 removed=1
+note: added/removed counts above include the +++/--- header lines (2 each)
+  1556 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_ai3_op.c
+  2190 /tmp/opencode/chim-build47/ops/chim_ai3_op.c
+   789 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_auto_op.c
+   857 /tmp/opencode/chim-build47/ops/chim_auto_op.c
+    36 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/personalities.pdl
+    81 /tmp/opencode/chim-build47/personalities.pdl
+  5509 total
+surv markers: ai3=86 auto=11 pers=11
+live files untouched check (mtimes):
+-rw-r--r-- 1 debil debil 57939 2026-12-15 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_ai3_op.c
+-rw-r--r-- 1 debil debil 27593 2026-12-15 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/ops/chim_auto_op.c
+-rw-r--r-- 1 debil debil  1575 2026-12-15 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/personalities.pdl

@@ -68,7 +68,16 @@
  *      turn_counter is the current TURN number). ai3 exit != 0:
  *      print "AUTOREFUSE | <ai3 first line>" and force-pass. The
  *      action text must be exactly one of "pass", "move <u> <x> <y>",
- *      "capture <a> <t>", "skill <u> <s> <x> <y>" (integer coords);
+ *      "capture <a> <t>", "skill <u> <s> <x> <y>" (integer coords)
+ *      [surv patch] plus, via chim_ai3_op surv patch (build47):
+ *      [surv patch] "eat <u> <item>", "drink <u>", "sleep <u>",
+ *      [surv patch] "defend <u>", "diplo <u> <x> <y> enemy|friend",
+ *      [surv patch] "chest <u> <x> <y>", "summon <u> <name> <x> <y>",
+ *      [surv patch] "lever <u> <x> <y>"; each translates to the play verb
+ *      [surv patch] of the same name (eat/drink/sleep via chim_life_op,
+ *      [surv patch] defend/diplo via chim_act_op, chest/summon/lever via
+ *      [surv patch] chim_summon_op, all through chim_play_op). Anything
+ *      [surv patch] else still AUTOREFUSEs as before. [/surv patch];
  *      anything else, an absent/malformed AI3 line, a seat mismatch
  *      with the replayed current seat, or a bad acts= field is also
  *      AUTOREFUSE + force-pass, with the ai3 line (or "(empty)") as
@@ -719,6 +728,65 @@ int main(int argc, char **argv)
                 verb_args[nverb++] = toks[2];
                 verb_args[nverb++] = xbuf;
                 verb_args[nverb++] = ybuf;
+            /* surv patch start: new ACT texts -> play verbs of the
+             * same name (chim_play_op routes eat/drink/sleep to
+             * chim_life_op, defend/diplo to chim_act_op, and
+             * chest/summon/lever to chim_summon_op). Coordinates are
+             * integer-validated exactly like move/skill above. */
+            } else if (ntok == 3 && strcmp(toks[0], "eat") == 0) {
+                verb_args[nverb++] = (char *)"eat";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = toks[2];
+            } else if (ntok == 2 && strcmp(toks[0], "drink") == 0) {
+                verb_args[nverb++] = (char *)"drink";
+                verb_args[nverb++] = toks[1];
+            } else if (ntok == 2 && strcmp(toks[0], "sleep") == 0) {
+                verb_args[nverb++] = (char *)"sleep";
+                verb_args[nverb++] = toks[1];
+            } else if (ntok == 2 && strcmp(toks[0], "defend") == 0) {
+                verb_args[nverb++] = (char *)"defend";
+                verb_args[nverb++] = toks[1];
+            } else if (ntok == 5 && strcmp(toks[0], "diplo") == 0 &&
+                       (strcmp(toks[4], "enemy") == 0 ||
+                        strcmp(toks[4], "friend") == 0) &&
+                       parse_int_strict(toks[2], &cx) &&
+                       parse_int_strict(toks[3], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = (char *)"diplo";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+                verb_args[nverb++] = toks[4];
+            } else if (ntok == 4 && strcmp(toks[0], "chest") == 0 &&
+                       parse_int_strict(toks[2], &cx) &&
+                       parse_int_strict(toks[3], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = (char *)"chest";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+            } else if (ntok == 5 && strcmp(toks[0], "summon") == 0 &&
+                       parse_int_strict(toks[3], &cx) &&
+                       parse_int_strict(toks[4], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = (char *)"summon";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = toks[2];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+            } else if (ntok == 4 && strcmp(toks[0], "lever") == 0 &&
+                       parse_int_strict(toks[2], &cx) &&
+                       parse_int_strict(toks[3], &cy)) {
+                snprintf(xbuf, sizeof xbuf, "%d", cx);
+                snprintf(ybuf, sizeof ybuf, "%d", cy);
+                verb_args[nverb++] = (char *)"lever";
+                verb_args[nverb++] = toks[1];
+                verb_args[nverb++] = xbuf;
+                verb_args[nverb++] = ybuf;
+            /* surv patch end */
             } else {
                 verb_args[0] = NULL;
             }

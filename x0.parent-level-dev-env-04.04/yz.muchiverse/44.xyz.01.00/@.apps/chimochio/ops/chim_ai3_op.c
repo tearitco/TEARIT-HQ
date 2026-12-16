@@ -55,6 +55,68 @@
  *                  -skill cost on SKILL rows (or mp_after if skill unknown);
  *                  EFFECT mp_delta applied with upper clamp at mp_max.
  *
+ * [surv patch] Survival/diplo/chest/summon ACT candidates (build47):
+ * [surv patch] needs derivation copies chim_life_op (SPAWN=0; own-seat TURN
+ * [surv patch] ++hunger/thirst/fatigue; EAT resets hunger, DRINK thirst,
+ * [surv patch] SLEEP fatigue; seat inventory = HARVEST qty - EAT count per
+ * [surv patch] seat, insertion order; TRADE/PETCARE legs NOT mirrored,
+ * [surv patch] task scope). RULE rows (first wins, malformed = exit 2):
+ * [surv patch] hunger_line [3], thirst_line [absent -> hunger_line value;
+ * [surv patch] DOCUMENTED analogy], tired_line [4], eat_heal [2] (heal on
+ * [surv patch] eat = min(eat_heal, hp_max - clamped hp), raw eat_heal if
+ * [surv patch] no hp_max row, life_op heal_capped form). ACT texts:
+ * [surv patch]   eat <u> <item>    hunger>=hunger_line, first inventory
+ * [surv patch]                     item (insertion order) with qty>0;
+ * [surv patch]                     ; hunger_relief=<hunger> ; heal=<n>
+ * [surv patch]   drink <u>         thirst>=thirst_line; ; thirst_relief=<t>
+ * [surv patch]   sleep <u>         fatigue>=tired_line; ; energy_relief=<f>
+ * [surv patch]   defend <u>        not defended AND (adjacent living enemy
+ * [surv patch]                     beating it (enemy atk>unit def) OR
+ * [surv patch]                     derived clamped HP <= hp_max/2);
+ * [surv patch]                     ; threat_blocked=10 if the enemy-beats
+ * [surv patch]                     condition holds else 5 (DOCUMENTED)
+ * [surv patch]   diplo <u> <x> <y> enemy
+ * [surv patch]                     adjacent living enemy, not defended,
+ * [surv patch]                     capture_loyalty_max < loyalty <= max+3
+ * [surv patch]                     (loyalty-3 <= max: diplo ENABLES loyalty
+ * [surv patch]                     capture next turn); loyalty derived as
+ * [surv patch]                     capture2 (loyalty_start + loyalty EFFECT
+ * [surv patch]                     mp_delta sums); MP/cooldown NOT checked
+ * [surv patch]                     here (chim_act_op/play refuse, auto
+ * [surv patch]                     retries -- same precedent as capture);
+ * [surv patch]                     ; loyalty_drop=3 ; cap_setup=400
+ * [surv patch]   chest <u> <x> <y> Manhattan<=1 to an unused RULE chest
+ * [surv patch]                     tile; ; chest_open=200
+ * [surv patch]   summon <u> <name> <x> <y>
+ * [surv patch]                     ONE candidate max: seat has unspent
+ * [surv patch]                     summon right (CHEST prize=summon by
+ * [surv patch]                     seat, no SUMMON by a unit of that seat;
+ * [surv patch]                     summon_op derivation); name = first
+ * [surv patch]                     fly-kind RULE summon in file order
+ * [surv patch]                     whose name is unused (ground kinds are
+ * [surv patch]                     NOT a fallback in v1 -- DOCUMENTED);
+ * [surv patch]                     tile = first summon_op-legal tile
+ * [surv patch]                     (in bounds, map!=W, no wallslot, fly
+ * [surv patch]                     skips VOID, zone==summoner seat,
+ * [surv patch]                     unoccupied by any spawned unit incl
+ * [surv patch]                     dead) scanning Manhattan rings 0..6
+ * [surv patch]                     around the summoner, row-major within
+ * [surv patch]                     each ring; no legal tile -> no ACT;
+ * [surv patch]                     ; summon_value=300. Units scanned in
+ * [surv patch]                     spawn order, summons in RULE order.
+ * [surv patch] Generation order: captures, skills, surv (eat, drink,
+ * [surv patch] sleep, defend, diplo, chest, summon), moves, pass. The
+ * [surv patch] 249 non-pass cap applies over ALL kinds in that order, so
+ * [surv patch] surv ACTs are never trimmed by moves (moves trim first).
+ * [surv patch] Relay Step 4: eat/drink/sleep/defend = ENTER select actor
+ * [surv patch] + ENTER confirm (no cursor move); diplo/chest/summon =
+ * [surv patch] ENTER select, cursor to target/landing (BFS cursor path
+ * [surv patch] like skill, Manhattan fallback), ENTER confirm. HONESTY:
+ * [surv patch] the live-editor applier for eat/drink/sleep/defend/
+ * [surv patch] diplo/chest/summon is PHASE-2; headless auto_op (play
+ * [surv patch] verbs) is the v1 consumer -- same limitation class as the
+ * [surv patch] skill relay note below. Seeded choice unchanged (brain_op).
+ * [/surv patch]
  * Step 1: if current seat kind != "ai": print `REFUSE | NOTAI`, exit 3,
  *         write NOTHING (no relay, no .legal file).
  * Step 2: candidate ACT lines (cap 249 non-pass + pass = 250 max, under
@@ -179,6 +241,7 @@ typedef struct {
     int mp;                   /* skill_op MP replay */
     int own_turns_seen;
     int defended;
+    /* surv patch start */ int hunger, thirst, fatigue; /* life_op needs */ /* surv patch end */
     /* lv patch start */ int level; /* derived level, default 1 */ /* lv patch end */
 } Unit;
 
@@ -210,6 +273,37 @@ typedef struct {
     char seat[NAME_CAP];
     char kind[NAME_CAP];
 } Seat;
+
+/* surv patch start: types for needs/inventory/chest/summon derivation */
+typedef struct {
+    char seat[NAME_CAP];
+    char item[NAME_CAP];
+    long long qty;
+} SurvInv;
+
+typedef struct {
+    int x, y;
+    char prize[NAME_CAP];
+} SurvChestRule;
+
+typedef struct {
+    char name[NAME_CAP];
+    char sheet[NAME_CAP];
+    int ch;
+    int is_fly;
+} SurvSummonRule;
+
+typedef struct {
+    int x, y;
+    char prize[NAME_CAP];
+    char seat[NAME_CAP];
+} SurvChestRow;
+
+typedef struct {
+    char unit[NAME_CAP];
+    char name[NAME_CAP];
+} SurvSummonRow;
+/* surv patch end */
 
 static void die2(const char *path, const char *msg)
 {
@@ -550,6 +644,7 @@ static int arrow_for_step(int dx, int dy)
 static const char *g_mapdir_rules_path = NULL;
 static int g_w, g_h;
 static unsigned char *g_enterable = NULL; /* floor>0 && wall==0 */
+/* surv patch start */ static unsigned char *g_wallslot = NULL; /* wall!=0 (summon_op WALLSLOT) */ /* surv patch end */
 static char *g_grid = NULL;               /* map.txt, 'W' = wall */
 static const Rule *g_rules = NULL;
 static size_t g_nrules = 0;
@@ -559,6 +654,12 @@ static size_t g_norder = 0;
 static char (*g_dead)[NAME_CAP] = NULL;
 static size_t g_ndead = 0;
 static char g_current_seat[NAME_CAP] = "";
+/* surv patch start: life RULE values, first row wins (chim_life_op forms) */
+static int g_surv_hunger_line = 3, g_surv_have_hunger = 0;
+static int g_surv_thirst_line = 3, g_surv_have_thirst = 0;
+static int g_surv_tired_line = 4, g_surv_have_tired = 0;
+static int g_surv_eat_heal = 2, g_surv_have_eat_heal = 0;
+/* surv patch end */
 
 static int living(const Unit *u)
 {
@@ -746,6 +847,87 @@ static void codes_push(int **codes, size_t *ncodes, size_t *cap, int code)
     (*codes)[(*ncodes)++] = code;
 }
 
+/* surv patch start: inventory/zone/occupancy helpers + cursor relay.
+ * These use only globals/files/flow already present (bfs_run, path_codes,
+ * codes_push, units passed in); no existing helper is modified. */
+static void surv_inv_add(SurvInv **arr, size_t *n, size_t *cap,
+                         const char *seat, const char *item, long long delta)
+{
+    if (!seat || !*seat || !item || !*item)
+        return;
+    for (size_t i = 0; i < *n; i++)
+        if (strcmp((*arr)[i].seat, seat) == 0 &&
+            strcmp((*arr)[i].item, item) == 0) {
+            (*arr)[i].qty += delta;
+            return;
+        }
+    if (*n == *cap) {
+        *cap = *cap ? *cap * 2 : 16;
+        *arr = xrealloc(*arr, *cap * sizeof **arr, "ledger");
+    }
+    memset(&(*arr)[*n], 0, sizeof **arr);
+    snprintf((*arr)[*n].seat, sizeof (*arr)[*n].seat, "%s", seat);
+    snprintf((*arr)[*n].item, sizeof (*arr)[*n].item, "%s", item);
+    (*arr)[*n].qty = delta;
+    (*n)++;
+}
+
+static const char *surv_zone_seat(int x, int y)
+{
+    int east = x >= g_w / 2;
+    int south = y >= g_h / 2;
+    if (!east && !south) return "P1";
+    if (east && !south) return "P2";
+    if (!east && south) return "P3";
+    return "P4";
+}
+
+/* Occupied by ANY spawned unit (dead included) -- summon_op OCCUPIED. */
+static int surv_occupied_spawned(const Unit *units, size_t nunits,
+                                 int x, int y)
+{
+    for (size_t i = 0; i < nunits; i++)
+        if (units[i].has_spawn && units[i].x == x && units[i].y == y)
+            return 1;
+    return 0;
+}
+
+/* Relay: ENTER select actor, cursor (BFS cursor-mode, Manhattan fallback
+ * like skill) to (tx,ty), ENTER confirm. Returns 1 ok. */
+static int surv_cursor_codes(const Unit *units, size_t nunits,
+                             const char *uname, int tx, int ty,
+                             int **codes, size_t *ncodes, size_t *cap)
+{
+    int ui = unit_find(units, nunits, uname);
+    if (ui < 0 || !units[ui].has_spawn)
+        return 0;
+    if (tx < 0 || tx >= g_w || ty < 0 || ty >= g_h)
+        return 0;
+    int *dist, *parent, *queue;
+    size_t qlen;
+    bfs_run(units[ui].x, units[ui].y, 1, &dist, &parent, &queue, &qlen);
+    codes_push(codes, ncodes, cap, KEY_ENTER);
+    int tidx = ty * g_w + tx;
+    int ok;
+    if (dist[tidx] >= 0) {
+        ok = path_codes(parent, tx, ty, codes, ncodes, cap);
+    } else {
+        int cx = units[ui].x, cy = units[ui].y;
+        ok = 1;
+        while (cx < tx) { codes_push(codes, ncodes, cap, KEY_RIGHT); cx++; }
+        while (cx > tx) { codes_push(codes, ncodes, cap, KEY_LEFT); cx--; }
+        while (cy < ty) { codes_push(codes, ncodes, cap, KEY_DOWN); cy++; }
+        while (cy > ty) { codes_push(codes, ncodes, cap, KEY_UP); cy--; }
+    }
+    free(dist);
+    free(parent);
+    free(queue);
+    if (ok)
+        codes_push(codes, ncodes, cap, KEY_ENTER);
+    return ok;
+}
+/* surv patch end */
+
 int main(int argc, char **argv)
 {
     if (argc != 9) {
@@ -786,6 +968,7 @@ int main(int argc, char **argv)
     g_h = h;
 
     unsigned char *enterable = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt");
+    /* surv patch start */ g_wallslot = xrealloc(NULL, (size_t)w * (size_t)h, "cells.txt"); /* surv patch end */
     {
         long crow = 0;
         int in_cells = 0;
@@ -807,6 +990,7 @@ int main(int argc, char **argv)
                 long wl = strtol(e + 1, &e, 10);
                 enterable[(size_t)crow * (size_t)w + (size_t)cx2] =
                     (fl > 0 && wl == 0);
+                /* surv patch start */ g_wallslot[(size_t)crow * (size_t)w + (size_t)cx2] = (wl != 0); /* surv patch end */
                 while (*e && *e != ' ' && *e != '\t' && *e != '\n' &&
                        *e != '\r')
                     e++;
@@ -858,6 +1042,12 @@ int main(int argc, char **argv)
     Skill *skills = NULL;
     size_t nskills = 0, skillcap = 0;
     int mp_regen = 0, have_regen = 0;
+    /* surv patch start: chest/summon RULE storage (main-local) */
+    SurvChestRule *surv_chests = NULL;
+    size_t n_surv_chests = 0, surv_chestcap = 0;
+    SurvSummonRule *surv_summons = NULL;
+    size_t n_surv_summons = 0, surv_summoncap = 0;
+    /* surv patch end */
     f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -920,6 +1110,95 @@ int main(int argc, char **argv)
                 mp_regen = v;
                 have_regen = 1;
             }
+        /* surv patch start: life/chest/summon RULE rows (life_op and
+         * summon_op forms; first wins for scalar rows, malformed=exit2) */
+        } else if (strcmp(fields[1], "hunger_line") == 0 ||
+                   strcmp(fields[1], "thirst_line") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v)) {
+                fprintf(stderr, "%s:%ld: bad %s value '%s'\n",
+                        rules_path, lineno, fields[1],
+                        nf >= 3 ? fields[2] : "");
+                return 2;
+            }
+            if (strcmp(fields[1], "hunger_line") == 0) {
+                if (!g_surv_have_hunger) {
+                    g_surv_hunger_line = v;
+                    g_surv_have_hunger = 1;
+                }
+            } else if (!g_surv_have_thirst) {
+                g_surv_thirst_line = v;
+                g_surv_have_thirst = 1;
+            }
+        } else if (strcmp(fields[1], "tired_line") == 0 ||
+                   strcmp(fields[1], "eat_heal") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0) {
+                fprintf(stderr, "%s:%ld: bad %s value '%s'\n",
+                        rules_path, lineno, fields[1],
+                        nf >= 3 ? fields[2] : "");
+                return 2;
+            }
+            if (strcmp(fields[1], "tired_line") == 0) {
+                if (!g_surv_have_tired) {
+                    g_surv_tired_line = v;
+                    g_surv_have_tired = 1;
+                }
+            } else if (!g_surv_have_eat_heal) {
+                g_surv_eat_heal = v;
+                g_surv_have_eat_heal = 1;
+            }
+        } else if (strcmp(fields[1], "chest") == 0) {
+            SurvChestRule cr;
+            memset(&cr, 0, sizeof cr);
+            const char *pv = nf == 4 ? fields[3] + 6 : "";
+            int tok_ok = nf == 4 && strncmp(fields[3], "prize=", 6) == 0 &&
+                         *pv && strlen(pv) < sizeof cr.prize;
+            if (tok_ok)
+                for (const char *p = pv; *p; p++)
+                    if (isspace((unsigned char)*p) || *p == '=')
+                        tok_ok = 0;
+            if (nf != 4 || !parse_pair(fields[2], &cr.x, &cr.y) || !tok_ok) {
+                fprintf(stderr, "%s:%ld: bad chest RULE row\n", rules_path, lineno);
+                return 2;
+            }
+            snprintf(cr.prize, sizeof cr.prize, "%s", pv);
+            if (n_surv_chests == surv_chestcap) {
+                surv_chestcap = surv_chestcap ? surv_chestcap * 2 : 16;
+                surv_chests = xrealloc(surv_chests,
+                                       surv_chestcap * sizeof *surv_chests,
+                                       rules_path);
+            }
+            surv_chests[n_surv_chests++] = cr;
+        } else if (strcmp(fields[1], "summon") == 0) {
+            SurvSummonRule sr;
+            memset(&sr, 0, sizeof sr);
+            int ch, hx, hy;
+            if (nf != 7 || !*fields[2] ||
+                strncmp(fields[3], "sheet=", 6) != 0 || !fields[3][6] ||
+                strlen(fields[3] + 6) >= sizeof sr.sheet ||
+                !parse_kv_int(fields[4], "char=", &ch) || ch < 0 ||
+                (strcmp(fields[5], "kind=ground") != 0 &&
+                 strcmp(fields[5], "kind=fly") != 0) ||
+                strncmp(fields[6], "home=", 5) != 0 ||
+                !parse_pair(fields[6] + 5, &hx, &hy)) {
+                fprintf(stderr, "%s:%ld: bad summon RULE row\n",
+                        rules_path, lineno);
+                return 2;
+            }
+            (void)hx; (void)hy;
+            snprintf(sr.name, sizeof sr.name, "%s", fields[2]);
+            snprintf(sr.sheet, sizeof sr.sheet, "%s", fields[3] + 6);
+            sr.ch = ch;
+            sr.is_fly = (strcmp(fields[5], "kind=fly") == 0);
+            if (n_surv_summons == surv_summoncap) {
+                surv_summoncap = surv_summoncap ? surv_summoncap * 2 : 16;
+                surv_summons = xrealloc(surv_summons,
+                                        surv_summoncap * sizeof *surv_summons,
+                                        rules_path);
+            }
+            surv_summons[n_surv_summons++] = sr;
+        /* surv patch end */
         } else if (strcmp(fields[1], "range_lim") == 0) {
             int v;
             if (nf != 4 || !parse_int(fields[3], &v)) {
@@ -982,6 +1261,14 @@ int main(int argc, char **argv)
     size_t ndead = 0, deadcap = 0;
     Cooldown *cds = NULL;
     size_t ncds = 0, cdcap = 0;
+    /* surv patch start: inventory + CHEST/SUMMON row storage */
+    SurvInv *surv_invs = NULL;
+    size_t n_surv_invs = 0, surv_invcap = 0;
+    SurvChestRow *surv_chestrows = NULL;
+    size_t n_surv_chestrows = 0, surv_chestrowcap = 0;
+    SurvSummonRow *surv_summonrows = NULL;
+    size_t n_surv_summonrows = 0, surv_summonrowcap = 0;
+    /* surv patch end */
     char current_seat[NAME_CAP] = "";
     int current_turn = 0, have_turn = 0;
     int next_spawn_seq = 0;
@@ -1016,6 +1303,7 @@ int main(int argc, char **argv)
             u->spawn_x = sx;
             u->spawn_y = sy;
             u->own_turns_seen = 0;
+            /* surv patch start */ u->hunger = u->thirst = u->fatigue = 0; /* surv patch end */
             int hpmax, mpmax, mpstart;
             u->hp_skill = rule_lookup(rules, nrules, RK_HP_MAX, u->sheet,
                                       &hpmax) ? hpmax : 0;
@@ -1081,6 +1369,7 @@ int main(int argc, char **argv)
                 if (!u->has_spawn || strcmp(u->seat, fields[2]) != 0)
                     continue;
                 u->defended = 0; /* capture2 */
+                /* surv patch start */ u->hunger++; u->thirst++; u->fatigue++; /* life_op own-seat TURN */ /* surv patch end */
                 u->own_turns_seen++;
                 if (u->own_turns_seen >= 2 && mp_regen != 0) {
                     u->mp += mp_regen;
@@ -1141,6 +1430,100 @@ int main(int argc, char **argv)
                 u->mp > lim)
                 u->mp = lim;
         }
+        /* surv patch start: needs/inventory/chest/summon replay
+         * (life_op forms for HARVEST/EAT/DRINK/SLEEP, summon_op forms
+         * for CHEST/SUMMON; malformed relevant rows exit 2) */
+        else if (strcmp(fields[0], "HARVEST") == 0) {
+            int fx, fy, qty;
+            if (nf < 5 || !parse_pair(fields[2], &fx, &fy) ||
+                !parse_int(fields[4], &qty)) {
+                fprintf(stderr, "%s:%ld: bad HARVEST row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            (void)fx; (void)fy;
+            int idx = unit_find(units, nunits, fields[1]);
+            if (idx >= 0 && units[idx].has_spawn)
+                surv_inv_add(&surv_invs, &n_surv_invs, &surv_invcap,
+                             units[idx].seat, fields[3], qty);
+        } else if (strcmp(fields[0], "EAT") == 0) {
+            if (nf < 3) {
+                fprintf(stderr, "%s:%ld: bad EAT row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            if (units[idx].has_spawn) {
+                units[idx].hunger = 0;
+                surv_inv_add(&surv_invs, &n_surv_invs, &surv_invcap,
+                             units[idx].seat, fields[2], -1);
+            }
+        } else if (strcmp(fields[0], "DRINK") == 0) {
+            if (nf < 2) {
+                fprintf(stderr, "%s:%ld: bad DRINK row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            if (units[idx].has_spawn)
+                units[idx].thirst = 0;
+        } else if (strcmp(fields[0], "SLEEP") == 0) {
+            if (nf < 2) {
+                fprintf(stderr, "%s:%ld: bad SLEEP row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            if (units[idx].has_spawn)
+                units[idx].fatigue = 0;
+        } else if (strcmp(fields[0], "CHEST") == 0) {
+            SurvChestRow cr;
+            int cx2, cy2;
+            memset(&cr, 0, sizeof cr);
+            if (nf != 7 || !*fields[1] ||
+                !parse_pair(fields[2], &cx2, &cy2) ||
+                strcmp(fields[3], "prize") != 0 || !*fields[4] ||
+                strcmp(fields[5], "seat") != 0 || !*fields[6]) {
+                fprintf(stderr, "%s:%ld: bad CHEST row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            cr.x = cx2; cr.y = cy2;
+            snprintf(cr.prize, sizeof cr.prize, "%s", fields[4]);
+            snprintf(cr.seat, sizeof cr.seat, "%s", fields[6]);
+            if (n_surv_chestrows == surv_chestrowcap) {
+                surv_chestrowcap = surv_chestrowcap ? surv_chestrowcap * 2 : 16;
+                surv_chestrows = xrealloc(surv_chestrows,
+                                          surv_chestrowcap * sizeof *surv_chestrows,
+                                          ledger_path);
+            }
+            surv_chestrows[n_surv_chestrows++] = cr;
+        } else if (strcmp(fields[0], "SUMMON") == 0) {
+            SurvSummonRow sr;
+            int sx2, sy2, turn_no2;
+            memset(&sr, 0, sizeof sr);
+            if (nf != 9 || !*fields[1] || !*fields[2] ||
+                strcmp(fields[3], "as") != 0 || !*fields[4] ||
+                strcmp(fields[5], "at") != 0 ||
+                !parse_pair(fields[6], &sx2, &sy2) ||
+                strcmp(fields[7], "turn") != 0 ||
+                !parse_int(fields[8], &turn_no2)) {
+                fprintf(stderr, "%s:%ld: bad SUMMON row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            (void)sx2; (void)sy2; (void)turn_no2;
+            snprintf(sr.unit, sizeof sr.unit, "%s", fields[1]);
+            snprintf(sr.name, sizeof sr.name, "%s", fields[2]);
+            if (n_surv_summonrows == surv_summonrowcap) {
+                surv_summonrowcap = surv_summonrowcap ? surv_summonrowcap * 2 : 16;
+                surv_summonrows = xrealloc(surv_summonrows,
+                                           surv_summonrowcap * sizeof *surv_summonrows,
+                                           ledger_path);
+            }
+            surv_summonrows[n_surv_summonrows++] = sr;
+        }
+        /* surv patch end */
         /* PASS rows carry no state needed here. */
     }
     fclose(f);
@@ -1305,6 +1688,217 @@ int main(int argc, char **argv)
             }
         }
     }
+
+    /* surv patch start: survival/diplo/chest/summon candidates.
+     * Generated AFTER captures/skills and BEFORE moves; every emit is
+     * gated by nacts < NONPASS_CAP, so the 249 cap applies over all
+     * kinds and moves (generated last) trim first. See header. */
+    {
+        int thirst_line = g_surv_have_thirst ? g_surv_thirst_line
+                                             : g_surv_hunger_line;
+        /* eat: hunger>=hunger_line, first inventory item (insertion
+         * order) of the unit's seat with qty>0. */
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            if (u->hunger < g_surv_hunger_line)
+                continue;
+            const char *item = NULL;
+            for (size_t ii = 0; ii < n_surv_invs; ii++)
+                if (strcmp(surv_invs[ii].seat, current_seat) == 0 &&
+                    surv_invs[ii].qty > 0) {
+                    item = surv_invs[ii].item;
+                    break;
+                }
+            if (!item || nacts >= NONPASS_CAP)
+                continue;
+            int heal = g_surv_eat_heal;
+            int hpmax_r;
+            if (rule_lookup(rules, nrules, RK_HP_MAX, u->sheet, &hpmax_r)) {
+                int missing = hpmax_r - u->hp_skill;
+                if (missing < 0)
+                    missing = 0;
+                if (heal > missing)
+                    heal = missing;
+            }
+            fprintf(legal, "ACT eat %s %s ; hunger_relief=%d ; heal=%d\n",
+                    u->name, item, u->hunger, heal);
+            nacts++;
+        }
+        /* drink: thirst>=thirst_line (hunger_line value if no
+         * thirst_line row -- documented analogy). */
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            if (u->thirst < thirst_line || nacts >= NONPASS_CAP)
+                continue;
+            fprintf(legal, "ACT drink %s ; thirst_relief=%d\n",
+                    u->name, u->thirst);
+            nacts++;
+        }
+        /* sleep: fatigue>=tired_line. */
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            if (u->fatigue < g_surv_tired_line || nacts >= NONPASS_CAP)
+                continue;
+            fprintf(legal, "ACT sleep %s ; energy_relief=%d\n",
+                    u->name, u->fatigue);
+            nacts++;
+        }
+        /* defend: not defended AND (adjacent living enemy beating it
+         * OR clamped HP <= hp_max/2). threat_blocked 10/5 documented. */
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            if (u->defended || nacts >= NONPASS_CAP)
+                continue;
+            int enemy_beats = 0;
+            for (size_t oj = 0; oj < norder; oj++) {
+                Unit *e = order[oj];
+                if (!living(e) || strcmp(e->seat, current_seat) == 0)
+                    continue;
+                if (manhattan(u->x, u->y, e->x, e->y) != 1)
+                    continue;
+                if (beats(e, u)) {
+                    enemy_beats = 1;
+                    break;
+                }
+            }
+            int hpmax_r;
+            int low_hp = rule_lookup(rules, nrules, RK_HP_MAX, u->sheet,
+                                     &hpmax_r) &&
+                         u->hp_skill <= hpmax_r / 2;
+            if (!enemy_beats && !low_hp)
+                continue;
+            fprintf(legal, "ACT defend %s ; threat_blocked=%d\n",
+                    u->name, enemy_beats ? 10 : 5);
+            nacts++;
+        }
+        /* diplo: adjacent living enemy, not defended, loyalty in
+         * (capture_loyalty_max, capture_loyalty_max+3]. */
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            for (size_t oj = 0; oj < norder; oj++) {
+                Unit *e = order[oj];
+                if (!living(e) || strcmp(e->seat, current_seat) == 0)
+                    continue;
+                if (e->defended || !g_have_capture_max)
+                    continue;
+                if (manhattan(u->x, u->y, e->x, e->y) != 1)
+                    continue;
+                long loy;
+                if (!loyalty_of(e, &loy))
+                    continue;
+                if (!(loy > (long)g_capture_max &&
+                      loy - 3 <= (long)g_capture_max))
+                    continue;
+                if (nacts >= NONPASS_CAP)
+                    continue;
+                fprintf(legal,
+                        "ACT diplo %s %d %d enemy ; loyalty_drop=3 ; cap_setup=400\n",
+                        u->name, e->x, e->y);
+                nacts++;
+            }
+        }
+        /* chest: Manhattan<=1 to a RULE chest tile not yet USED. */
+        for (size_t oi = 0; oi < norder; oi++) {
+            Unit *u = order[oi];
+            if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                continue;
+            for (size_t ci = 0; ci < n_surv_chests; ci++) {
+                int cx = surv_chests[ci].x, cy = surv_chests[ci].y;
+                if (manhattan(u->x, u->y, cx, cy) > 1)
+                    continue;
+                int used = 0;
+                for (size_t ri = 0; ri < n_surv_chestrows; ri++)
+                    if (surv_chestrows[ri].x == cx &&
+                        surv_chestrows[ri].y == cy)
+                        used = 1;
+                if (used || nacts >= NONPASS_CAP)
+                    continue;
+                fprintf(legal, "ACT chest %s %d %d ; chest_open=200\n",
+                        u->name, cx, cy);
+                nacts++;
+            }
+        }
+        /* summon: ONE candidate max (see header). */
+        {
+            int have_right = 0;
+            for (size_t ri = 0; ri < n_surv_chestrows; ri++)
+                if (strcmp(surv_chestrows[ri].prize, "summon") == 0 &&
+                    strcmp(surv_chestrows[ri].seat, current_seat) == 0)
+                    have_right = 1;
+            if (have_right)
+                for (size_t ri = 0; ri < n_surv_summonrows; ri++) {
+                    int si = unit_find(units, nunits,
+                                       surv_summonrows[ri].unit);
+                    if (si >= 0 && units[si].has_spawn &&
+                        strcmp(units[si].seat, current_seat) == 0) {
+                        have_right = 0;
+                        break;
+                    }
+                }
+            int emitted = 0;
+            for (size_t oi = 0; oi < norder && have_right && !emitted &&
+                 nacts < NONPASS_CAP; oi++) {
+                Unit *u = order[oi];
+                if (!living(u) || strcmp(u->seat, current_seat) != 0)
+                    continue;
+                for (size_t si = 0; si < n_surv_summons && !emitted; si++) {
+                    const SurvSummonRule *sr = &surv_summons[si];
+                    if (!sr->is_fly)
+                        continue;
+                    int name_used = 0;
+                    for (size_t ri = 0; ri < n_surv_summonrows; ri++)
+                        if (strcmp(surv_summonrows[ri].name, sr->name) == 0)
+                            name_used = 1;
+                    if (name_used)
+                        continue;
+                    int lx = -1, ly = -1;
+                    for (int ring = 0; ring <= 6 && lx < 0; ring++)
+                        for (int ty2 = u->y - ring; ty2 <= u->y + ring &&
+                             lx < 0; ty2++)
+                            for (int tx2 = u->x - ring; tx2 <= u->x + ring;
+                                 tx2++) {
+                                if (manhattan(u->x, u->y, tx2, ty2) != ring)
+                                    continue;
+                                if (tx2 < 0 || tx2 >= w || ty2 < 0 || ty2 >= h)
+                                    continue;
+                                size_t tidx2 = (size_t)ty2 * (size_t)w + (size_t)tx2;
+                                if (g_grid[tidx2] == 'W')
+                                    continue;
+                                if (g_wallslot[tidx2])
+                                    continue;
+                                /* fly: VOID skipped (summon_op) */
+                                if (strcmp(surv_zone_seat(tx2, ty2),
+                                           current_seat) != 0)
+                                    continue;
+                                if (surv_occupied_spawned(units, nunits,
+                                                          tx2, ty2))
+                                    continue;
+                                lx = tx2;
+                                ly = ty2;
+                                break;
+                            }
+                    if (lx < 0)
+                        continue;
+                    fprintf(legal,
+                            "ACT summon %s %s %d %d ; summon_value=300\n",
+                            u->name, sr->name, lx, ly);
+                    nacts++;
+                    emitted = 1;
+                }
+            }
+        }
+    }
+    /* surv patch end */
 
     /* moves */
     int have_enemy = 0;
@@ -1534,6 +2128,46 @@ int main(int argc, char **argv)
                 codes_push(&codes, &ncodes, &codecap, KEY_ENTER);
         }
     }
+    /* surv patch start: relay for survival/diplo/chest/summon ACTs.
+     * eat/drink/sleep/defend: ENTER select + ENTER confirm on the
+     * actor tile (cursor starts there, v1 adapter assumption).
+     * diplo/chest/summon: ENTER select, cursor to tile, ENTER confirm
+     * (skill-shaped; live-editor applier is phase-2, see header). */
+    else if (!relay_ok && nwords == 3 && strcmp(words[0], "eat") == 0) {
+        int ui = unit_find(units, nunits, words[1]);
+        if (ui >= 0 && units[ui].has_spawn) {
+            codes_push(&codes, &ncodes, &codecap, KEY_ENTER);
+            codes_push(&codes, &ncodes, &codecap, KEY_ENTER);
+            relay_ok = 1;
+        }
+    } else if (!relay_ok && nwords == 2 &&
+               (strcmp(words[0], "drink") == 0 ||
+                strcmp(words[0], "sleep") == 0 ||
+                strcmp(words[0], "defend") == 0)) {
+        int ui = unit_find(units, nunits, words[1]);
+        if (ui >= 0 && units[ui].has_spawn) {
+            codes_push(&codes, &ncodes, &codecap, KEY_ENTER);
+            codes_push(&codes, &ncodes, &codecap, KEY_ENTER);
+            relay_ok = 1;
+        }
+    } else if (!relay_ok && nwords == 5 && strcmp(words[0], "diplo") == 0 &&
+               strcmp(words[4], "enemy") == 0) {
+        int tx, ty;
+        if (parse_int(words[2], &tx) && parse_int(words[3], &ty))
+            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
+                                         &codes, &ncodes, &codecap);
+    } else if (!relay_ok && nwords == 4 && strcmp(words[0], "chest") == 0) {
+        int tx, ty;
+        if (parse_int(words[2], &tx) && parse_int(words[3], &ty))
+            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
+                                         &codes, &ncodes, &codecap);
+    } else if (!relay_ok && nwords == 5 && strcmp(words[0], "summon") == 0) {
+        int tx, ty;
+        if (parse_int(words[3], &tx) && parse_int(words[4], &ty))
+            relay_ok = surv_cursor_codes(units, nunits, words[1], tx, ty,
+                                         &codes, &ncodes, &codecap);
+    }
+    /* surv patch end */
     if (!relay_ok) {
         printf("REFUSE | BRAINACT | %s\n", action);
         free(codes);
