@@ -299,7 +299,7 @@ label_for() {
         # a different face index, so this is a labelled heuristic -- the
         # exact sprite always follows it, never replaced.
         if [ -n "${_SHEET:-}" ] && [ -n "${_CHAR:-}" ] && [ -f "$CHIMDIR/faces/${_SHEET}_${_CHAR}.png" ]; then
-            printf '    <item label="%s (face)" class="sprite-inline sprite-big" sprite="%s/faces/%s_%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SHEET" "$_CHAR"
+            printf '    <item label="%s (face)" class="sprite-inline" sprite="%s/faces/%s_%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SHEET" "$_CHAR"
         fi
         if [ -n "$_SP" ] && [ -f "$CHIMDIR/sprites/$_SP.png" ]; then
             printf '    <item label="%s" class="sprite-inline sprite-big" sprite="%s/sprites/%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SP"
