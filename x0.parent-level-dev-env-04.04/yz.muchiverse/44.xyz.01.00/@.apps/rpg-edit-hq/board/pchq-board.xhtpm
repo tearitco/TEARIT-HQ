@@ -188,6 +188,14 @@
           <item id="hbs${hb.#}" class="hb-slot skin-bar" label="${hb.text}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire use ${hb.key}"/>
         </repeat>
       </row>
+      <!-- in-board entity context menu (piececraft pchq-board.xhtpm:210-218 shape; pc_entity_ctx.sh writes
+           state/ctx_menu.chtpm + state/ctx.txt when state/ctx_overlay.on exists, seeded by open_pchq_board.sh
+           because this template carries id="ctx". ov-slide-x = the hotbar's slide-in animation class. -->
+      <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ov-slide-x ctx-menu theme" show="${ctx_visible}">
+        <overlay src="@.apps/rpg-edit-hq/board/state/ctx_menu.chtpm" inner="page"/>
+        <item id="ctx-min" class="ov-min theme-3" label="_" action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_ctx_close.sh' '${HOUSE}/@.apps/rpg-edit-hq/board/state'"/>
+        <item id="ctx-x" class="ov-close theme-3" label="x" action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_ctx_close.sh' '${HOUSE}/@.apps/rpg-edit-hq/board/state'"/>
+      </row>
       <!-- 2026-11-04 the coin shop popup: pick an item in the Coin shop tab, then Buy / Sell / Close here (the "Show Choices" pattern of the rpg-space helm popup); it stays open so you can repeat, and shows the last answer -->
       <!-- 2026-11-08 the GAME BAR: the open book's game (state/game_ui.txt, published by the driver its game.pdl names, started by Play) draws its screens here. Generic: a title, gm_nt text rows and gm_nb buttons whose label and FULL action string come from the feed, so a new game adds data and no row. Hidden when gm_on is empty. -->
       <row id="game-ov" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${gm_pop}">

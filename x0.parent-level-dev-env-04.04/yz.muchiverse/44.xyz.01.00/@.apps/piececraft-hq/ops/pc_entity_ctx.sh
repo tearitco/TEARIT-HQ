@@ -229,6 +229,12 @@ if [ "$KIND" = mapev ]; then
         fi
         HEADER="chimochio: ${CHIMUNIT:-event $ID} @ $SX,$SY"
         VERBS="INSPECT MOVEHERE CAPTURE CAPTURE2 SKILL TRADE EXIT"
+        # in-board overlay: honour the ctx_dir this board recorded at launch
+        # (open_pchq_board.sh) so the popup publishes into ITS window.
+        if [ -f "$_ROOT/pieces/system/ctx_dir.txt" ]; then
+            CTXDIR=$(cat "$_ROOT/pieces/system/ctx_dir.txt" 2>/dev/null)
+            [ -n "${CTXDIR:-}" ] && [ ! -f "$CTXDIR/state/ctx_overlay.on" ] && CTXDIR=""
+        fi
         break
     done
 fi
