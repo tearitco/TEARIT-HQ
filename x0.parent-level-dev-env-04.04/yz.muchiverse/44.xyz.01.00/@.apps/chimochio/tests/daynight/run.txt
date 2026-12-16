@@ -1,0 +1,66 @@
+chim_life_op day/night patch (build52, SECRETS-BACKLOG-V2 item 5) -- scratch only
+scratch: /tmp/opencode/chim-build52/ (chim_life_op.c patched, chim_life_op binary, patch.diff, fx/, run_tests.sh, run.txt)
+source copied from: 44.xyz.01.00/@.apps/chimochio/ops/chim_life_op.c (live repo NOT edited)
+spec: !.HQ-IQ-BOOK/16.game/SECRETS-BACKLOG-V2-2026-12-16.md item 5 (lines 235-244); Classical Cited: C:346-354 (1turn=1h, 12h=1day), C:452-454 (night tired +15%, bed sleep), C:233 (24h conflict)
+gcc -std=c11 -Wall -Wextra -O2 -o chim_life_op chim_life_op.c : OK, zero warnings (exit 0)
+diff vs house source: patch.diff 250 lines (128 '+' lines incl. +++ header, 16 '-' lines incl. --- header)
+
+PATCH SUMMARY (delimited /* daynight patch */ ... /* end daynight patch */ in code; header note is [daynight patch ...] text inside the file header comment):
+1. Clock: turn_counter = count of TURN rows (all seats), incremented on each TURN row before fatigue. First TURN => counter 1 => hour 1 (morning, documented). hour = turn_counter % (2*hours_per_day); is_night = hour >= hours_per_day. RULE | hours_per_day | 12|24, default 12; nf!=3/non-integer/other value => exit 2 bad row (every matching row validated, first wins). 12h: counter12->hour12/night1, counter24->hour0/day.
+2. Night fatigue permille accumulator: own-seat TURN adds 1000 by day, night_fatigue_permille (RULE, default 1150, <0 => exit 2) at night. Exact 15% (10 night turns = 11500 permille -> fatigue=11), NOT per-turn tenths truncation (would be +10%). Displayed fatigue = fatigue_permille/1000 integer division. SLEEP resets accumulator to 0. tired/exhausted thresholds (cond_of + severe_flags/drain) compare fatigue_permille >= line*1000.
+3. Sleep heal bonus divisor uses DISPLAYED fatigue (fatigue_permille/1000) as before.
+4. NEEDS token order changed: NEEDS | <unit> | hunger= | thirst= | fatigue= | hour= | night= | cond= | drain_next= (hour/night = clock at end of replay).
+5. CHAT SPLIT (plain): chim_chat_op fatigue stays a plain per-own-TURN counter, no day/night permille (cosmetic split, phase-2 unify). This op is authority for needs/drain/sleep heal.
+
+OLD ASSERTS THAT CHANGE (documented break):
+- tests/life/run.txt (house) NEEDS exact strings at lines 26,30,34,42,48,74,112,195: each gains "| hour=<h> | night=<0|1>" after fatigue=. Those ledgers are day-only (counters <12 at the asserted unit), so numbers/cond/drain_next are unchanged; only token insertion. E.g. line26 old "...fatigue=3 | cond=hungry..." becomes "...fatigue=3 | hour=3 | night=0 | cond=hungry..." (fixture G below proves the legacy form).
+- No other house test file contains a chim_life_op NEEDS string (grep tests/ 2026-12-16). chim_yield_op's own NEEDS line is a different op/shape, unchanged.
+
+== A 12h clock tokens (counter12=hour12/night, counter24=hour0/day) ==
+PASS A12 needs (exit 0)
+NEEDS | u1 | hunger=12 | thirst=12 | fatigue=12 | hour=12 | night=1 | cond=starving | drain_next=3
+PASS A24 needs (exit 0)
+NEEDS | u1 | hunger=24 | thirst=24 | fatigue=25 | hour=0 | night=0 | cond=starving | drain_next=3
+PASS A1 first TURN hour1 morning (exit 0)
+NEEDS | u1 | hunger=1 | thirst=1 | fatigue=1 | hour=1 | night=0 | cond=ok | drain_next=0
+PASS A0 no TURN hour0 day (exit 0)
+NEEDS | u1 | hunger=0 | thirst=0 | fatigue=0 | hour=0 | night=0 | cond=ok | drain_next=0
+== B fatigue 10 night own-turns vs 10 day (default permille 1150) ==
+PASS Bday10 fatigue10 (exit 0)
+NEEDS | u1 | hunger=10 | thirst=10 | fatigue=10 | hour=10 | night=0 | cond=starving | drain_next=3
+PASS Bnight10 fatigue11 (11500 permille) (exit 0)
+NEEDS | u1 | hunger=10 | thirst=10 | fatigue=11 | hour=21 | night=1 | cond=starving | drain_next=3
+== C drain exhausted permille threshold (iso lines tired4/exhausted7) ==
+PASS C6night fatigue6 cond=tired drain0 (6900<7000) (exit 0)
+NEEDS | u1 | hunger=6 | thirst=6 | fatigue=6 | hour=17 | night=1 | cond=tired | drain_next=0
+PASS C6 drain empty (exit 0)
+
+PASS C7night fatigue8 cond=exhausted drain1 (8050>=7000) (exit 0)
+NEEDS | u1 | hunger=7 | thirst=7 | fatigue=8 | hour=18 | night=1 | cond=exhausted | drain_next=1
+PASS C7 drain exhausted -1 (exit 0)
+DRAIN | u1 | -1 | exhausted
+== D SLEEP resets permille accumulator ==
+PASS D sleep-row fatigue0 permille0 (exit 0)
+NEEDS | u1 | hunger=6 | thirst=6 | fatigue=0 | hour=17 | night=1 | cond=ok | drain_next=0
+PASS D sleep+1night fatigue1 not 8 (reset proven) (exit 0)
+NEEDS | u1 | hunger=7 | thirst=7 | fatigue=1 | hour=18 | night=1 | cond=ok | drain_next=0
+PASS D sleep verb heal uses displayed fatigue6/3 bonus2 raw4 (exit 0)
+OK | u1 sleeps | fatigue=0 | heal=4
+== E 24h rule variant ==
+PASS E24h counter12 hour12 day (exit 0)
+NEEDS | u1 | hunger=12 | thirst=12 | fatigue=12 | hour=12 | night=0 | cond=starving | drain_next=3
+PASS E24h counter24 hour24 night (exit 0)
+NEEDS | u1 | hunger=24 | thirst=24 | fatigue=24 | hour=24 | night=1 | cond=starving | drain_next=3
+PASS E24h counter48 hour0 day (exit 0)
+NEEDS | u1 | hunger=48 | thirst=48 | fatigue=51 | hour=0 | night=0 | cond=starving | drain_next=3
+== F malformed new RULE rows exit2 ==
+PASS F hours_per_day13 exit2 (exit 2)
+chim_life_op: fx/rules_bad13.pdl:1: bad hours_per_day row
+PASS F second hours row13 exit2 (all rows validated) (exit 2)
+chim_life_op: fx/rules_bad_second.pdl:2: bad hours_per_day row
+PASS F night_fatigue_permille -5 exit2 (exit 2)
+chim_life_op: fx/rules_badnight.pdl:1: bad night_fatigue_permille row
+== G legacy ledger (no new RULE rows): defaults 12h/1150, tokens added ==
+PASS G legacy 3 day turns (exit 0)
+NEEDS | u1 | hunger=3 | thirst=3 | fatigue=3 | hour=3 | night=0 | cond=hungry | drain_next=0
+SUMMARY pass=20 fail=0

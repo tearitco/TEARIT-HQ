@@ -230,3 +230,6 @@ RULE | sleep_heal_cap | 4
 # Lawyer/crime (2026-12-15, SECRETS §7; TO-TEST escalation).
 RULE | lawyer_token | lawyer
 RULE | crime_escalate_pct | 25
+# Day/night clock (2026-12-16, SECRETS 1turn=1hour; TO-TEST hours).
+RULE | hours_per_day | 12
+RULE | night_fatigue_permille | 1150

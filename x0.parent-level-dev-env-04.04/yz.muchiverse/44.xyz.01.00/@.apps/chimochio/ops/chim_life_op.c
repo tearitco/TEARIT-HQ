@@ -27,10 +27,45 @@
  * incremented -- drain/needs treat dead units as read below).
  *   at SPAWN:     hunger = thirst = fatigue = 0.
  *   TURN row of the unit's own seat:
- *                 hunger++, thirst++, fatigue++.
+ *                 hunger++, thirst++, fatigue++ (see daynight note).
  *   EAT row:      that unit's hunger = 0.
  *   DRINK row:    that unit's thirst = 0.
- *   SLEEP row:    that unit's fatigue = 0.
+ *   SLEEP row:    that unit's fatigue = 0 (permille accumulator too).
+ *
+ * [daynight patch (SECRETS-BACKLOG-V2 item 5; C:346-354 1turn=1h,
+ *  * 12h=1day and C:452-454 night tired +15%, bed sleep)]
+ *  * CLOCK: turn_counter = count of TURN rows in the ledger (all
+ *  * seats; the first TURN row makes it 1, so hour 1 = morning --
+ *  * no TURN row yet: counter 0, hour 0, day). hour =
+ *  * turn_counter % (2*hours_per_day); is_night = hour >=
+ *  * hours_per_day. hours_per_day is RULE | hours_per_day | 12|24
+ *  * [default 12; any other value, or nf!=3 / non-integer, is a bad
+ *  * row => stderr exit 2]. Example (12h): counter 12 -> hour 12,
+ *  * night 1; counter 23 -> hour 23 night; counter 24 -> hour 0 day.
+ *  * NIGHT FATIGUE: fatigue accumulates in PERMILLE units, not plain
+ *  * tenths: each own-seat TURN adds 1000 by day, or
+ *  * night_fatigue_permille at night (RULE | night_fatigue_permille |
+ *  * <n> [default 1150 = +15%; <0 or nf!=3/non-integer => exit 2]).
+ *  * A permille accumulator keeps the 15% exact (10*1150=11500),
+ *  * where per-turn tenths (10*1150)/1000 would truncate to 11
+ *  * tenths/turn = +10%. Displayed fatigue = fatigue_permille/1000
+ *  * (integer division, truncating). SLEEP resets the permille
+ *  * accumulator to 0. tired/exhausted thresholds compare the
+ *  * permille accumulator: fatigue_permille >= line*1000 (so 6 night
+ *  * turns = 6900 permille displays fatigue=6 but is NOT exhausted
+ *  * at exhausted_line 7, while 7 night turns = 8050 IS). The sleep
+ *  * heal bonus divisor uses DISPLAYED fatigue (integer division)
+ *  * exactly as before. NEEDS output gains tokens (order change,
+ *  * breaks old exact-string fixtures -- see run.txt):
+ *  *   NEEDS | <unit> | hunger=<n> | thirst=<n> | fatigue=<n> |
+ *  *         hour=<h> | night=<0|1> | cond=<word> | drain_next=<n>
+ *  * hour/night are the clock at end of replay (last TURN row).
+ *  * CHAT SPLIT (plain, cosmetic): chim_chat_op fatigue derivation
+ *  * stays a plain per-own-TURN counter with NO day/night permille;
+ *  * its tired/exhausted speech edges can therefore differ from
+ *  * this op at night. Deliberate split, phase-2 unify planned;
+ *  * this op is the authority for needs/drain/sleep heal.
+ * end daynight patch]
  *   HARVEST row:  +qty of <item> to the harvester's SEAT inventory.
  *   EAT row:      -1 of <item> from the eater's seat inventory.
  *   (yield inventory semantics reused: PETCARE feed also deducts
@@ -55,6 +90,8 @@
  *   RULE | sleep_heal            | <n>   [2]
  *   RULE | sleep_heal_per_fatigue| <divisor> [3, must be >= 1]
  *   RULE | sleep_heal_cap        | <n>   [4]
+ *   RULE | hours_per_day         | 12|24 [12; other => exit 2]
+ *   RULE | night_fatigue_permille| <n>   [1150, must be >= 0]
  *   RULE | hp_max | <sheet> | <n>              (skill_op form)
  * hunger_line/starving_line are parsed exactly like chim_chat_op
  * (nf != 3 or non-integer => exit 2; no range check) and drive BOTH
@@ -85,7 +122,9 @@
  *
  * SUCCESS LINES (exit 0):
  *   needs: NEEDS | <unit> | hunger=<n> | thirst=<n> | fatigue=<n> |
- *          cond=<word> | drain_next=<n>
+ *          hour=<h> | night=<0|1> | cond=<word> | drain_next=<n>
+ *          (daynight patch: hour/night inserted after fatigue;
+ *          displayed fatigue = fatigue_permille/1000 -- see above)
  *   eat:   OK | <unit> eats <item> | hunger=0 | heal=<n>
  *   drink: OK | <unit> drinks | thirst=0 | heal=<n>
  *   sleep: OK | <unit> sleeps | fatigue=0 | heal=<n>
@@ -129,6 +168,9 @@ typedef struct {
     int has_spawn;
     int dead;
     int hunger, thirst, fatigue;
+    /* daynight patch */
+    int fatigue_permille; /* accumulator; fatigue == fatigue_permille/1000 */
+    /* end daynight patch */
     int hp;
 } Unit;
 
@@ -168,6 +210,11 @@ static int g_have_hunger = 0, g_have_starving = 0;
 static int g_have_tired = 0, g_have_exhausted = 0;
 static int g_have_eat = 0, g_have_drink = 0;
 static int g_have_sleep = 0, g_have_sleep_per = 0, g_have_sleep_cap = 0;
+/* daynight patch */
+static int g_hours_per_day = 12, g_night_fatigue_permille = 1150;
+static int g_have_hours = 0, g_have_night_fatigue = 0;
+static long long turn_counter = 0; /* count of TURN rows (all seats) */
+/* end daynight patch */
 
 static void die2(const char *path, const char *msg)
 {
@@ -390,13 +437,33 @@ static const char *band_name(int b)
     return names[b];
 }
 
+/* daynight patch: clock derived from turn_counter (count of TURN
+ * rows; 0 before any TURN => hour 0 day). First TURN => counter 1
+ * => hour 1 (morning). */
+static int clock_hour_at(long long counter)
+{
+    return (int)(counter % (2LL * g_hours_per_day));
+}
+static int clock_is_night_at(long long counter)
+{
+    return clock_hour_at(counter) >= g_hours_per_day;
+}
+static int display_fatigue(const Unit *u)
+{
+    return u->fatigue_permille / 1000;
+}
+/* end daynight patch */
+
 /* Severe flags for one unit: *n = count of severe needs active. */
 static void severe_flags(const Unit *u, int *starving, int *parched,
                          int *exhausted, int *n)
 {
     *starving = u->hunger >= g_starving_line;
     *parched = u->thirst >= g_starving_line;
-    *exhausted = u->fatigue >= g_exhausted_line;
+    /* daynight patch: exhausted compares the permille accumulator */
+    *exhausted = (long long)u->fatigue_permille >=
+                 (long long)g_exhausted_line * 1000LL;
+    /* end daynight patch */
     *n = (*starving ? 1 : 0) + (*parched ? 1 : 0) +
          (*exhausted ? 1 : 0);
 }
@@ -417,8 +484,11 @@ static const char *cond_of(const Unit *u)
         return band_name(B_HUNGRY);
     if (u->thirst >= g_hunger_line)
         return band_name(B_THIRSTY);
-    if (u->fatigue >= g_tired_line)
+    /* daynight patch: tired compares the permille accumulator */
+    if ((long long)u->fatigue_permille >=
+        (long long)g_tired_line * 1000LL)
         return band_name(B_TIRED);
+    /* end daynight patch */
     return band_name(B_OK);
 }
 
@@ -550,6 +620,21 @@ int main(int argc, char **argv)
                     g_sleep_cap = v; g_have_sleep_cap = 1;
                 }
             }
+        /* daynight patch */
+        } else if (strcmp(fields[1], "hours_per_day") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) ||
+                (v != 12 && v != 24))
+                bad_row(rules_path, lineno, "hours_per_day");
+            if (!g_have_hours) { g_hours_per_day = v; g_have_hours = 1; }
+        } else if (strcmp(fields[1], "night_fatigue_permille") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0)
+                bad_row(rules_path, lineno, "night_fatigue_permille");
+            if (!g_have_night_fatigue) {
+                g_night_fatigue_permille = v; g_have_night_fatigue = 1;
+            }
+        /* end daynight patch */
         } else if (strcmp(fields[1], "hp_max") == 0) {
             int v;
             if (nf != 4 || !parse_int(fields[3], &v))
@@ -588,6 +673,9 @@ int main(int argc, char **argv)
             u->hunger = 0;
             u->thirst = 0;
             u->fatigue = 0;
+            /* daynight patch */
+            u->fatigue_permille = 0;
+            /* end daynight patch */
             const SheetHp *sr = sheet_find(u->sheet);
             u->hp = (sr && sr->has_hp_max) ? sr->hp_max : 0;
         } else if (strcmp(fields[0], "CAPTURE") == 0) {
@@ -604,14 +692,25 @@ int main(int argc, char **argv)
             (void)turn_no;
             have_turn = 1;
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
-            for (size_t i = 0; i < nunits; i++) {
-                Unit *u = &units[i];
-                if (u->has_spawn && strcmp(u->seat, fields[2]) == 0) {
-                    u->hunger++;
-                    u->thirst++;
-                    u->fatigue++;
+            /* daynight patch: this TURN is counted first, so the
+             * first TURN row is counter 1 / hour 1 (morning); night
+             * status for fatigue is the clock at this counter. */
+            turn_counter++;
+            {
+                int night_now = clock_is_night_at(turn_counter);
+                for (size_t i = 0; i < nunits; i++) {
+                    Unit *u = &units[i];
+                    if (u->has_spawn &&
+                        strcmp(u->seat, fields[2]) == 0) {
+                        u->hunger++;
+                        u->thirst++;
+                        u->fatigue_permille += night_now
+                            ? g_night_fatigue_permille : 1000;
+                        u->fatigue = display_fatigue(u);
+                    }
                 }
             }
+            /* end daynight patch */
         } else if (strcmp(fields[0], "EFFECT") == 0) {
             int hp_delta, mp_delta, turns_left;
             if (nf < 7 || !parse_int(fields[3], &hp_delta) ||
@@ -652,8 +751,12 @@ int main(int argc, char **argv)
             if (nf < 2)
                 bad_row(ledger_path, lineno, "SLEEP");
             int idx = unit_find_or_add(fields[1]);
-            if (units[idx].has_spawn)
+            if (units[idx].has_spawn) {
                 units[idx].fatigue = 0;
+                /* daynight patch: reset the permille accumulator */
+                units[idx].fatigue_permille = 0;
+                /* end daynight patch */
+            }
         } else if (strcmp(fields[0], "PETCARE") == 0) {
             if (nf < 4)
                 bad_row(ledger_path, lineno, "PETCARE");
@@ -735,10 +838,16 @@ int main(int argc, char **argv)
         int s, p, e, n;
         severe_flags(me, &s, &p, &e, &n);
         (void)s; (void)p; (void)e;
+        /* daynight patch: hour/night tokens after fatigue;
+         * displayed fatigue = fatigue_permille/1000. */
         printf("NEEDS | %s | hunger=%d | thirst=%d | fatigue=%d | "
-               "cond=%s | drain_next=%d\n",
-               unit_name, me->hunger, me->thirst, me->fatigue,
+               "hour=%d | night=%d | cond=%s | drain_next=%d\n",
+               unit_name, me->hunger, me->thirst,
+               display_fatigue(me),
+               clock_hour_at(turn_counter),
+               clock_is_night_at(turn_counter),
                cond_of(me), n);
+        /* end daynight patch */
         return 0;
     }
 
@@ -763,8 +872,11 @@ int main(int argc, char **argv)
     /* sleep: bonus = min(cap, fatigue/divisor);
      * raw = min(cap, sleep_heal + bonus); then hp-missing cap. */
     {
+        /* daynight patch: divisor uses DISPLAYED fatigue
+         * (fatigue_permille/1000, integer division) as before. */
         int bonus = g_sleep_per_fatigue > 0
-                    ? me->fatigue / g_sleep_per_fatigue : 0;
+                    ? display_fatigue(me) / g_sleep_per_fatigue : 0;
+        /* end daynight patch */
         if (bonus > g_sleep_cap)
             bonus = g_sleep_cap;
         int raw = g_sleep_heal + bonus;
