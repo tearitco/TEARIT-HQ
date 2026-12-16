@@ -290,10 +290,31 @@ label_for() {
     # CHIMOCHIO sprite header (2026-12-15): the clicked unit's own sprite,
     # resolved from the desk events.txt row at (SX,SY) to the app sprites dir.
     if [ "$KIND" = mapev ] && [ -n "${CHIMUNIT:-}" ] && [ -n "${CHIMMAP:-}" ]; then
-        _SP=$(awk -v x="$SX" -v y="$SY" '$1==x && $2==y {printf "%s_%s_%s_%s", $6, $7, $8, $9; exit}' "$CHIMMAP/events.txt" 2>/dev/null)
+        _ROW=$(awk -v x="$SX" -v y="$SY" '$1==x && $2==y {printf "%s %s %s %s %s", $6, $7, $8, $9, $5; exit}' "$CHIMMAP/events.txt" 2>/dev/null)
+        _SHEET=${_ROW%% *}; _REST=${_ROW#* }; _CHAR=${_REST%% *}
+        _SP=$(printf '%s %s %s %s' $_ROW | awk '{printf "%s_%s_%s_%s", $1, $2, $3, $4}')
+        # Face first (RMMV portrait, 144x144 crop of img/faces/<sheet>.png at
+        # block <charIndex>, 4x2 grid). The sheet name IS the face file here
+        # (10 sheets have faces); Actors.json maps some (sheet,char) pairs to
+        # a different face index, so this is a labelled heuristic -- the
+        # exact sprite always follows it, never replaced.
+        if [ -n "${_SHEET:-}" ] && [ -n "${_CHAR:-}" ] && [ -f "$CHIMDIR/faces/${_SHEET}_${_CHAR}.png" ]; then
+            printf '    <item label="%s (face)" class="sprite-inline sprite-big" sprite="%s/faces/%s_%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SHEET" "$_CHAR"
+        fi
         if [ -n "$_SP" ] && [ -f "$CHIMDIR/sprites/$_SP.png" ]; then
             printf '    <item label="%s" class="sprite-inline sprite-big" sprite="%s/sprites/%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SP"
         fi
+        # AAA polish: derived stats for the clicked unit, one compact line
+        # per op that answers (class/lv/xp, needs, soul/crime). Refusals
+        # print nothing -- the popup never shows an error line for these.
+        _XP=$("$CHIMDIR/ops/+x/chim_xp_op.+x" "$CHIMDIR/data/classes.pdl" "$CHIMDIR/rules.pdl" "$CHIMLED" show "$CHIMUNIT" 2>/dev/null)
+        case "$_XP" in XP*) printf '    <text label="%s" />\n' "$_XP" ;; esac
+        _ND=$("$CHIMDIR/ops/+x/chim_life_op.+x" "$CHIMDIR/rules.pdl" "$CHIMLED" needs "$CHIMUNIT" 2>/dev/null)
+        case "$_ND" in NEEDS*) printf '    <text label="%s" />\n' "$_ND" ;; esac
+        _SL=$("$CHIMDIR/ops/+x/chim_soul_op.+x" "$CHIMDIR/rules.pdl" "$CHIMLED" balance "$CHIMUNIT" 2>/dev/null)
+        case "$_SL" in SOUL*) printf '    <text label="%s" />\n' "$_SL" ;; esac
+        _CR=$("$CHIMDIR/ops/+x/chim_soul_op.+x" "$CHIMDIR/rules.pdl" "$CHIMLED" crime "$CHIMUNIT" 2>/dev/null)
+        case "$_CR" in CRIME*) printf '    <text label="%s" />\n' "$_CR" ;; esac
     fi
     for v in $VERBS; do
         [ "$v" = EXIT ] && continue
