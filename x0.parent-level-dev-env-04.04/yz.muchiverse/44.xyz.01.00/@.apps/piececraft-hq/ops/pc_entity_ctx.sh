@@ -229,6 +229,8 @@ if [ "$KIND" = mapev ]; then
         fi
         HEADER="chimochio: ${CHIMUNIT:-event $ID} @ $SX,$SY"
         VERBS="INSPECT MOVEHERE CAPTURE CAPTURE2 SKILL TRADE EXIT"
+        # dock off to the side of the centred board (owner 2026-12-15: taste)
+        : "${CTX_AT_X:=950}"; : "${CTX_AT_Y:=150}"
         # in-board overlay: honour the ctx_dir this board recorded at launch
         # (open_pchq_board.sh) so the popup publishes into ITS window.
         if [ -f "$_ROOT/pieces/system/ctx_dir.txt" ]; then
@@ -285,6 +287,14 @@ label_for() {
     printf '  <page name="main">\n'
     printf '    <text label="%s" />\n' "$HEADER"
     [ -n "$NOTE" ] && printf '    <text label="%s" />\n' "$NOTE"
+    # CHIMOCHIO sprite header (2026-12-15): the clicked unit's own sprite,
+    # resolved from the desk events.txt row at (SX,SY) to the app sprites dir.
+    if [ "$KIND" = mapev ] && [ -n "${CHIMUNIT:-}" ] && [ -n "${CHIMMAP:-}" ]; then
+        _SP=$(awk -v x="$SX" -v y="$SY" '$1==x && $2==y {printf "%s_%s_%s_%s", $6, $7, $8, $9; exit}' "$CHIMMAP/events.txt" 2>/dev/null)
+        if [ -n "$_SP" ] && [ -f "$CHIMDIR/sprites/$_SP.png" ]; then
+            printf '    <item label="%s" class="sprite-inline sprite-big" sprite="%s/sprites/%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SP"
+        fi
+    fi
     for v in $VERBS; do
         [ "$v" = EXIT ] && continue
         # REAL FIX 2026-09-29, direct live report ("act submenu doesn't
