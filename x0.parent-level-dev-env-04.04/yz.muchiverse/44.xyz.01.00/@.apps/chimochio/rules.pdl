@@ -85,3 +85,22 @@ RULE | mp_max | Vehicle | 10
 RULE | hp_max | Vehicle | 10
 RULE | mp_start | People1 | 5
 RULE | mp_start | Actor3 | 5
+# monsters (TO-TEST proposals 2026-12-15, catalogue s.4; chim_monster_op)
+RULE | unit_type | People1 | fire
+RULE | unit_type | People2 | leaf
+RULE | unit_type | People3 | water
+RULE | unit_type | People4 | earth
+RULE | unit_type | Actor1 | fire
+RULE | unit_type | Actor2 | earth
+RULE | unit_type | Actor3 | air
+RULE | unit_type | Monster | water
+RULE | unit_type | Evil | dark
+RULE | unit_type | $BigMonster1 | dark
+RULE | unit_type | $BigMonster2 | dark
+RULE | unit_type | Vehicle | steel
+RULE | type_wheel | fire | leaf | 2000
+RULE | type_wheel | fire | water | 500
+RULE | type_wheel | leaf | water | 2000
+RULE | type_wheel | water | fire | 2000
+RULE | evo | People1 | Actor1 | 6
+RULE | evo | Actor1 | Actor3 | 14
