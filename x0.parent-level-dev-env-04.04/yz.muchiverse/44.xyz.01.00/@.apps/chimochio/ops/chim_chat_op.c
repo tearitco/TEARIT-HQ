@@ -873,11 +873,11 @@ static unsigned long djb(const char *s)
     for (const char *c = s; *c; c++) h = h * 33 + (unsigned char)*c;
     return h & 0xffffffffUL;
 }
-static void say_voice(const char *sheet, const char *text)
+static void say_voice(const char *sheet, const char *text, int force)
 {
     if (!voice_gates_ok()) return;
     long long now = now_ms();
-    if (now - g_last_spoken < g_voice_min_ms) return;
+    if (!force && now - g_last_spoken < g_voice_min_ms) return;
     g_last_spoken = now;
     char voice[64], rate[32], pitch[32];
     resolve_voice(sheet, voice, sizeof voice, rate, sizeof rate, pitch, sizeof pitch);
@@ -987,8 +987,17 @@ static void say_voice(const char *sheet, const char *text)
         if (pf) { fprintf(pf, "%d\n", (int)getpid()); fclose(pf); }
         int fd = open(lp, O_CREAT | O_RDWR, 0644);
         if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB) != 0) { remove(pp); _exit(0); }
+        /* player fallback (2026-12-16): paplay is absent on machines with
+         * only PulseAudio + ffmpeg (debil has the ffmpeg pulse output and
+         * no paplay), so a failed paplay exec (127) retries through
+         * ffmpeg's pulse device. Both run niced; failures stay silent. */
         char *pv[] = {"nice", "-n", "10", "paplay", "--volume=32000", playwav, NULL};
-        run_wait(pv);
+        if (run_wait(pv) == 127) {
+            char *fv[] = {"nice", "-n", "10", "ffmpeg", "-nostdin",
+                          "-loglevel", "error", "-i", playwav,
+                          "-f", "pulse", "default", NULL};
+            run_wait(fv);
+        }
         remove(pp);
         close(fd);
     }
@@ -1018,7 +1027,7 @@ static void emit_best(void)
     append_chat_line(e.speaker, e.text);
     printf("SAID|%s|%s\n", e.speaker, e.text);
     fflush(stdout);
-    say_voice(e.sheet, e.text);
+    say_voice(e.sheet, e.text, 0);
 }
 
 /* --- replay --- */
@@ -1465,7 +1474,7 @@ static int verb_reply(const char *ledger_path, const char *unit)
         snprintf(reply, sizeof reply, "Hi! I am %s.", unit);
     printf("CHATBACK | %s | %s\n", unit, reply);
     fflush(stdout);
-    say_voice(unit_sheet(unit), reply);
+    say_voice(unit_sheet(unit), reply, 1); /* a direct reply always speaks */
     return 0;
 }
 
