@@ -38,6 +38,30 @@ Until that's set up, follow the discipline rule in
 `GIT-WORKFLOW-FOR-BEGINNERS.md` §4 (know your branch; commit + push
 ONLY your own; never touch another branch or `main`).
 
+## A merge must not drop the other side (2026-12-16)
+
+Event pages do not cause this. Git drops a change only when both sides
+edited the same file and the resolution keeps one whole side.
+
+Before `git merge` finishes:
+
+- List files changed on each side since the merge base:
+  `git diff --name-only $(git merge-base HEAD MERGE_HEAD) HEAD` and the
+  same with `MERGE_HEAD`.
+- A conflict is resolved line by line. Do not `checkout --ours` or
+  `--theirs` on a whole file unless the other side's diff has been read
+  and the reason is written in the commit message.
+- After the merge, `git diff MERGE_HEAD --stat` must be read. A file the
+  other side changed that is gone from that stat was kept from our side.
+  Put those lines back or say why in the commit.
+
+The 2026-12-16 kilo merge kept local `WSR_PAL-PREFERED/pal/main_loop.pal`
+because `update_history_cursor` is not an opcode prisc runs. The other
+copy of that loop still has the opcode. Book-stack's Rand and Rand Tao
+rows were on the kilo seed the whole time. The open pal under
+`xyzfs/users/.../pals/book-stack` had an older menu and was not part of
+the merge. That pal is local user data. A merge does not refresh it.
+
 ## One working branch per tool
 
 Every coding agent gets its **own named branch**, never shared. This is
