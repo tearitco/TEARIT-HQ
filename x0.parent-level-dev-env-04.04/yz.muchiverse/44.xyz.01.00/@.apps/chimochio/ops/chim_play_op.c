@@ -94,6 +94,24 @@
  *       LEVER  | <unit> | <x>,<y> | <state>
  *         prints "LEVERED | <x>,<y> | fence=<id> | state=<state>"
  *     REFUSE appends nothing, exit 3. chat_tick after appends.
+ *   [life patch]
+ *   eat <unit> <item> | drink <unit> | sleep <unit>
+ *     Runs sibling chim_life_op.+x <rules.pdl> <ledger> eat|drink|sleep ...,
+ *     relays stdout. On OK parses heal= and appends
+ *       EAT   | <unit> | <item>            (eat only)
+ *       DRINK | <unit>                     (drink only)
+ *       SLEEP | <unit>                     (sleep only)
+ *       EFFECT | <unit> | eat|drink|sleep | <heal> | 0 | none | 0
+ *         (only when heal > 0)             prints ATE|/DRANK|/SLEPT|
+ *     REFUSE appends nothing, exit 3. NO xp_award (documented: basic
+ *     needs give no XP; harvest already awards). chat_tick both.
+ *   pass drain wiring [life patch]: after the PASS/TURN appends, runs
+ *     sibling chim_life_op drain <nextseat> (counters already include
+ *     the new TURN row for the incoming seat), appends per DRAIN line
+ *       EFFECT | <unit> | needs | <delta> | 0 | none | 0
+ *     and prints NEEDDRAINED lines, before chat_tick. A drain sibling
+ *     failure is stderr-only (the TURN row already stands).
+ *   [life patch end]
  *   pass
  *     Current seat = seat of the last TURN row. Appends
  *       PASS | <seat> | t_ms | <now_ms>
@@ -1499,6 +1517,113 @@ static int verb_summon_family(const char *argv0, const char *appdir,
     return 0;
 }
 
+/* life patch start: eat/drink/sleep via chim_life_op, NO xp_award
+ * (basic needs give no XP; harvest already awards XP). */
+static int verb_life(const char *argv0, const char *appdir,
+                     const char *ledger_path, const char *verbword,
+                     const char *unit, const char *item)
+{
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_life_op.+x");
+    int is_eat = strcmp(verbword, "eat") == 0;
+    char *const args_eat[] = {sib, rules_path, (char *)ledger_path,
+                              (char *)verbword, (char *)unit,
+                              (char *)item, NULL};
+    char *const args_plain[] = {sib, rules_path, (char *)ledger_path,
+                                (char *)verbword, (char *)unit, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, is_eat ? args_eat : args_plain, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    /* Parse "OK | <unit> eats|drinks|sleeps ... | heal=<n>" */
+    char heal_s[64];
+    long long heal;
+    if (strncmp(out, "OK", 2) != 0 ||
+        !extract_token(out, "heal=", heal_s, sizeof heal_s) ||
+        !parse_ll(heal_s, &heal) || heal < 0) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_life_op output: %s", out);
+        free(out);
+        return 2; /* life patch: parse failure BEFORE appending */
+    }
+    free(out);
+    char row[LINE_CAP];
+    if (is_eat)
+        snprintf(row, sizeof row, "EAT | %s | %s\n", unit, item);
+    else if (strcmp(verbword, "drink") == 0)
+        snprintf(row, sizeof row, "DRINK | %s\n", unit);
+    else
+        snprintf(row, sizeof row, "SLEEP | %s\n", unit);
+    append_line(ledger_path, row);
+    if (heal > 0) {
+        snprintf(row, sizeof row, "EFFECT | %s | %s | %lld | 0 | none | 0\n",
+                 unit, verbword, heal);
+        append_line(ledger_path, row);
+    }
+    if (is_eat)
+        printf("ATE | %s eats %s | heal=%lld\n", unit, item, heal);
+    else if (strcmp(verbword, "drink") == 0)
+        printf("DRANK | %s drinks | heal=%lld\n", unit, heal);
+    else
+        printf("SLEPT | %s sleeps | heal=%lld\n", unit, heal);
+    /* life patch: no xp_award here by design (see header). */
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+
+/* life patch: pass drain for the incoming seat. Runs sibling
+ * chim_life_op drain <seat> AFTER the PASS/TURN rows stand (so the
+ * counters include the new seat's TURN), appends one EFFECT needs
+ * row per DRAIN line and prints NEEDDRAINED lines. Sibling failure
+ * is stderr-only: the TURN row already stands and must not fail. */
+static void life_drain_pass(const char *argv0, const char *appdir,
+                            const char *ledger_path, const char *next_seat)
+{
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_life_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path,
+                          (char *)"drain", (char *)next_seat, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    if (code != 0 || !out) {
+        fprintf(stderr, "chim_play_op: life drain skipped (exit %d)\n", code);
+        free(out);
+        return;
+    }
+    char *copy = xrealloc(NULL, strlen(out) + 1, "life drain");
+    strcpy(copy, out);
+    free(out);
+    char *save = NULL;
+    for (char *ln = strtok_r(copy, "\n", &save); ln;
+         ln = strtok_r(NULL, "\n", &save)) {
+        char *t = trim(ln);
+        if (*t == '\0')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        long long delta;
+        if (nf < 4 || strcmp(fields[0], "DRAIN") != 0 ||
+            !parse_ll(fields[2], &delta) || delta >= 0) {
+            fprintf(stderr, "chim_play_op: bad life drain line skipped: %s\n", t);
+            continue;
+        }
+        char row[LINE_CAP];
+        snprintf(row, sizeof row, "EFFECT | %s | needs | %lld | 0 | none | 0\n",
+                 fields[1], delta);
+        append_line(ledger_path, row);
+        printf("NEEDDRAINED | %s | delta=%lld | reasons=%s\n",
+               fields[1], delta, fields[3]);
+    }
+    free(copy);
+}
+/* life patch end */
+
 /* ---------------- pass / resign ---------------- */
 
 static int verb_pass(const char *argv0, const char *appdir,
@@ -1577,6 +1702,9 @@ static int verb_pass(const char *argv0, const char *appdir,
     snprintf(row, sizeof row, "TURN | %lld | %s | %lld\n", turn_n + 1, next, t);
     append_line(ledger_path, row);
     printf("TURN | %lld | %s\n", turn_n + 1, next);
+    /* life patch start: drain the incoming seat before chat. */
+    life_drain_pass(argv0, appdir, ledger_path, next);
+    /* life patch end */
     chat_tick(argv0, appdir, ledger_path);
     return 0;
 }
@@ -1619,8 +1747,11 @@ static void usage(void)
             "         chest <unit> <x> <y> | summon <unit> <name> <x> <y> |\n"
             "         lever <unit> <x> <y> |\n"
             /* act patch */
-            "         defend <unit> | diplo <unit> <tx> <ty> <enemy|friend>\n"
-            /* act patch end */);
+            "         defend <unit> | diplo <unit> <tx> <ty> <enemy|friend> |\n"
+            /* act patch end */
+            /* life patch */
+            "         eat <unit> <item> | drink <unit> | sleep <unit>\n");
+            /* life patch end */
 }
 
 int main(int argc, char **argv)
@@ -1679,6 +1810,16 @@ int main(int argc, char **argv)
         return verb_summon_family(argv[0], appdir, mapdir, ledger_path,
                                   verb, argv[5], NULL, argv[6], argv[7]);
     }
+    /* life patch start */
+    if (strcmp(verb, "eat") == 0) {
+        if (argc != 7) { usage(); return 2; }
+        return verb_life(argv[0], appdir, ledger_path, verb, argv[5], argv[6]);
+    }
+    if (strcmp(verb, "drink") == 0 || strcmp(verb, "sleep") == 0) {
+        if (argc != 6) { usage(); return 2; }
+        return verb_life(argv[0], appdir, ledger_path, verb, argv[5], NULL);
+    }
+    /* life patch end */
     if (strcmp(verb, "pass") == 0) {
         if (argc != 5) { usage(); return 2; }
         return verb_pass(argv[0], appdir, ledger_path);

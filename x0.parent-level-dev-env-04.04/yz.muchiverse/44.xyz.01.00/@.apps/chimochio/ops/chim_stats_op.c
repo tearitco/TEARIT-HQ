@@ -730,6 +730,9 @@ int main(int argc, char **argv)
                 u->dmg_taken += -hp;
             else if (strcmp(fields[2], "heal") == 0)
                 u->heal_taken += hp;
+            else if (hp > 0 && strcmp(fields[2], "loyalty") != 0 &&
+                     strcmp(fields[2], "needs") != 0)
+                u->heal_taken += hp; /* eat/drink/sleep/levelup/revive heals */
         } else if (strcmp(fields[0], "XP") == 0) {
             long long amt;
             if (nf != 4 || !parse_ll(fields[2], &amt) || amt < 0 ||

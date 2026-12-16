@@ -1,0 +1,18 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | sim | P1 | People1 | 0 | 18 | 22
+SPAWN | foe | P2 | People2 | 0 | 19 | 22
+HARVEST | sim | 18,22 | wheat | 2
+EFFECT | sim | damage | -4 | 0 | none | 0
+TURN | 1 | P1 | 0
+TURN | 2 | P2 | 0
+TURN | 3 | P1 | 0
+TURN | 4 | P2 | 0
+TURN | 5 | P1 | 0
+TURN | 6 | P2 | 0
+TURN | 7 | P1 | 0
+EAT | sim | wheat
+EFFECT | sim | eat | 2 | 0 | none | 0
+DRINK | sim
+SLEEP | sim
+EFFECT | sim | sleep | 2 | 0 | none | 0
