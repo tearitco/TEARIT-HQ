@@ -24,6 +24,11 @@
  *           RULE | mp_regen | <n>            (global, first wins)
  *           RULE | skill | <name> | cost_mp=<n> | cd=<n> | range=<n> |
  *                power=<n> | kind=damage|heal  (exact field order)
+ *                [lv patch] optional field 8 (fields[8], nf=9):
+ *                | lv=<n> (1..99). Absent (legacy nf=8 rows) means
+ *                lv=1 (no gate). Field 8 present but not lv=<int in
+ *                1..99>, or any other nf, is a malformed row: stderr,
+ *                exit 2 (same "bad skill RULE row" path as before). [lv patch]
  *   ledger: SEAT | P<n> | <quadrant> | <kind> | <name>
  *           SPAWN | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
  *           TURN | <n> | P<n> [| ...]     (current seat/turn = last TURN)
@@ -33,6 +38,9 @@
  *           SKILL | <unit> | <skill> | target | <x>,<y> | mp_after | <n> |
  *                   cd_until | <turn>
  *           EFFECT | <unit> | <kind> | <hp_delta> | <mp_delta> | ...
+ *           [lv patch] LEVEL | <unit> | <lv>  (lv 1..99; malformed
+ *           [lv patch] row: stderr, exit 2) -- derived caster level
+ *           [lv patch] is the last LEVEL row for the unit, default 1.
  *           Replay in file order, combining chim_capture2_op.c and
  *           chim_skill_op.c derivations in one pass:
  *             loyalty = loyalty_start(sheet, else `all`) + sum of mp_delta
@@ -68,7 +76,16 @@
  *     mp_max+hp_max (skill_op NORULE), derived MP>=cost_mp, not on cooldown
  *     (current_turn >= cd_until), Manhattan<=range; damage skills target a
  *     living enemy, heal skills a living same-seat unit with HP(skill)<
- *     hp_max(target sheet). Line: `ACT skill <u> <s> <tx> <ty> ; dmg=<power|0>
+ *     hp_max(target sheet).
+ *     [lv patch] Check order: caster sheet NORULE check
+ *     [lv patch] (outer loop), then per skill the LEVEL gate --
+ *     [lv patch] a skill whose req_level > caster derived level
+ *     [lv patch] (last LEVEL row, default 1) is excluded SILENTLY
+ *     [lv patch] like other illegal candidates (no ACT line, no
+ *     [lv patch] REFUSE; mirrors skill_op's gate right after
+ *     [lv patch] NOSKILL). Only then MP/cooldown/range/friendly.
+ *     [/lv patch]
+ *     Line: `ACT skill <u> <s> <tx> <ty> ; dmg=<power|0>
  *     ; heal=<power|0> ; banker_cap=<1000 iff damage kills a banker-named
  *     target else 0> ; king_cap=<900 iff damage kills a king/queen-named
  *     target else 0>` where kills uses HPraw-power<=0. KO by skill earns no
@@ -162,6 +179,7 @@ typedef struct {
     int mp;                   /* skill_op MP replay */
     int own_turns_seen;
     int defended;
+    /* lv patch start */ int level; /* derived level, default 1 */ /* lv patch end */
 } Unit;
 
 typedef struct {
@@ -179,6 +197,7 @@ typedef struct {
     char name[NAME_CAP];
     int cost_mp, cd, range, power;
     int is_heal;
+    /* lv patch start */ int req_level; /* lv= gate, default 1 */ /* lv patch end */
 } Skill;
 
 typedef struct {
@@ -341,6 +360,7 @@ static int unit_find_or_add(Unit **arr, size_t *n, size_t *cap,
     memset(u, 0, sizeof *u);
     snprintf(u->name, sizeof u->name, "%s", name);
     u->spawn_seq = -1;
+    /* lv patch start */ u->level = 1; /* lv patch end */
     return (int)(*n)++;
 }
 
@@ -852,7 +872,13 @@ int main(int argc, char **argv)
         if (strcmp(fields[1], "skill") == 0) {
             Skill sk;
             memset(&sk, 0, sizeof sk);
-            if (nf != 8 ||
+            /* lv patch start: optional field 8 lv=<1..99>; absent (nf=8) = lv 1 */
+            sk.req_level = 1;
+            int lv_ok = (nf == 8) ||
+                (nf == 9 && parse_kv_int(fields[8], "lv=", &sk.req_level) &&
+                 sk.req_level >= 1 && sk.req_level <= 99);
+            /* lv patch end */
+            if ((nf != 8 && nf != 9) || !lv_ok ||
                 !parse_kv_int(fields[3], "cost_mp=", &sk.cost_mp) ||
                 !parse_kv_int(fields[4], "cd=", &sk.cd) ||
                 !parse_kv_int(fields[5], "range=", &sk.range) ||
@@ -1030,6 +1056,17 @@ int main(int argc, char **argv)
             }
             snprintf(dead[ndead], sizeof dead[ndead], "%s", fields[3]);
             ndead++;
+        /* lv patch start: LEVEL | <unit> | <lv>, last wins, default 1 */
+        } else if (strcmp(fields[0], "LEVEL") == 0) {
+            int lv;
+            if (nf != 3 || !parse_int(fields[2], &lv) || lv < 1 || lv > 99) {
+                fprintf(stderr, "%s:%ld: bad LEVEL row\n",
+                        ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].level = lv;
+        /* lv patch end */
         } else if (strcmp(fields[0], "TURN") == 0) {
             int turn_no;
             if (nf < 3 || !parse_int(fields[1], &turn_no)) {
@@ -1204,6 +1241,12 @@ int main(int argc, char **argv)
         (void)mpmax_r; (void)hpmax_r;
         for (size_t si = 0; si < nskills; si++) {
             const Skill *sk = &skills[si];
+            /* lv patch start: LEVEL gate (right after NOSKILL in
+             * skill_op); excluded silently like other illegal
+             * candidates -- no ACT line. */
+            if (u->level < sk->req_level)
+                continue;
+            /* lv patch end */
             if (u->mp < sk->cost_mp)
                 continue;
             int found_cd = 0;

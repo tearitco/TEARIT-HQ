@@ -197,3 +197,8 @@ RULE | xp_skill | 5
 RULE | xp_chest | 15
 RULE | xp_harvest | 5
 RULE | xp_summon | 10
+# Gated RMMV-named skills (2026-12-15, TO-TEST strengths; names/mp from
+# data/skills.pdl Fire id9 mp5 / Heal id8 mp5; ranges are GAME CONVENTION).
+# lv= gate enforced by chim_skill_op + chim_ai3_op (LEVEL rows).
+RULE | skill | fire | cost_mp=5 | cd=2 | range=4 | power=4 | kind=damage | lv=2
+RULE | skill | heal | cost_mp=5 | cd=1 | range=2 | power=3 | kind=heal | lv=2
