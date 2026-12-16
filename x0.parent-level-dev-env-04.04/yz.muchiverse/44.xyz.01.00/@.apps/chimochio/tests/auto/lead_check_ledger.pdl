@@ -1,0 +1,56 @@
+SEAT | P1 | NW | ai | P1
+SEAT | P2 | SE | ai | P2
+SPAWN | a1 | P1 | Actor1 | 0 | 29 | 25
+SPAWN | e1 | P2 | People2 | 0 | 29 | 24
+SPAWN | a2 | P1 | People1 | 0 | 10 | 10
+SPAWN | e2 | P2 | People3 | 0 | 20 | 20
+TURN | 1 | P1 | 0
+MOVE | a2 | 10,10 | 13,10 | cost | 3 | path | 10,10;11,10;12,10;13,10 | t_ms | 67407981
+MOVE | a2 | 13,10 | 16,10 | cost | 3 | path | 13,10;14,10;15,10;16,10 | t_ms | 67407985
+MOVE | a2 | 16,10 | 18,11 | cost | 3 | path | 16,10;17,10;17,11;18,11 | t_ms | 67407990
+MOVE | a2 | 18,11 | 20,12 | cost | 3 | path | 18,11;19,11;20,11;20,12 | t_ms | 67407995
+MOVE | a2 | 20,12 | 20,15 | cost | 3 | path | 20,12;20,13;20,14;20,15 | t_ms | 67408000
+SKILL | a1 | bolt | target | 29,24 | mp_after | 7 | cd_until | 3
+EFFECT | e1 | damage | -2 | 0 | - | 0
+XP | a1 | 5 | skill
+PASS | P1 | t_ms | 67408012
+TURN | 2 | P2 | 67408012
+MOVE | e1 | 29,24 | 30,22 | cost | 3 | path | 29,24;30,24;30,23;30,22 | t_ms | 67408019
+MOVE | e1 | 30,22 | 29,24 | cost | 3 | path | 30,22;29,22;29,23;29,24 | t_ms | 67408023
+MOVE | e2 | 20,20 | 23,20 | cost | 3 | path | 20,20;21,20;22,20;23,20 | t_ms | 67408027
+MOVE | e2 | 23,20 | 20,20 | cost | 3 | path | 23,20;22,20;21,20;20,20 | t_ms | 67408031
+MOVE | e2 | 20,20 | 20,17 | cost | 3 | path | 20,20;20,19;20,18;20,17 | t_ms | 67408035
+MOVE | e2 | 20,17 | 23,17 | cost | 3 | path | 20,17;21,17;22,17;23,17 | t_ms | 67408040
+SKILL | e1 | mend | target | 29,24 | mp_after | 8 | cd_until | 3
+EFFECT | e1 | heal | 2 | 0 | - | 0
+XP | e1 | 5 | skill
+SKILL | e1 | bolt | target | 29,25 | mp_after | 5 | cd_until | 4
+EFFECT | a1 | damage | -2 | 0 | - | 0
+XP | e1 | 5 | skill
+PASS | P2 | t_ms | 67408061
+TURN | 3 | P1 | 67408061
+MOVE | a2 | 20,15 | 23,15 | cost | 3 | path | 20,15;21,15;22,15;23,15 | t_ms | 67408066
+SKILL | a2 | bolt | target | 23,17 | mp_after | 3 | cd_until | 5
+EFFECT | e2 | damage | -2 | 0 | - | 0
+XP | a2 | 5 | skill
+SKILL | a1 | bolt | target | 29,24 | mp_after | 5 | cd_until | 5
+EFFECT | e1 | damage | -2 | 0 | - | 0
+XP | a1 | 5 | skill
+MOVE | a2 | 23,15 | 23,16 | cost | 1 | path | 23,15;23,16 | t_ms | 67408088
+SKILL | a1 | mend | target | 29,25 | mp_after | 3 | cd_until | 4
+EFFECT | a1 | heal | 2 | 0 | - | 0
+XP | a1 | 5 | skill
+PASS | P1 | t_ms | 67408102
+TURN | 4 | P2 | 67408102
+SKILL | e1 | mend | target | 29,24 | mp_after | 4 | cd_until | 5
+EFFECT | e1 | heal | 2 | 0 | - | 0
+XP | e1 | 5 | skill
+MOVE | e2 | 23,17 | 26,17 | cost | 3 | path | 23,17;24,17;25,17;26,17 | t_ms | 67408116
+MOVE | e2 | 26,17 | 29,17 | cost | 3 | path | 26,17;27,17;28,17;29,17 | t_ms | 67408121
+MOVE | e2 | 29,17 | 26,17 | cost | 3 | path | 29,17;28,17;27,17;26,17 | t_ms | 67408125
+MOVE | e1 | 29,24 | 30,22 | cost | 3 | path | 29,24;30,24;30,23;30,22 | t_ms | 67408130
+MOVE | e1 | 30,22 | 30,19 | cost | 3 | path | 30,22;30,21;30,20;30,19 | t_ms | 67408136
+MOVE | e2 | 26,17 | 29,17 | cost | 3 | path | 26,17;27,17;28,17;29,17 | t_ms | 67408140
+MOVE | e1 | 30,19 | 29,21 | cost | 3 | path | 30,19;29,19;29,20;29,21 | t_ms | 67408146
+PASS | P2 | t_ms | 67408147
+TURN | 5 | P1 | 67408147

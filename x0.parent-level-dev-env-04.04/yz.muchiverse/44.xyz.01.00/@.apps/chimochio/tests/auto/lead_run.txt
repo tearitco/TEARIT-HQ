@@ -1,0 +1,6 @@
+lead auto check 2026-12-15 (installed binaries, live appdir/rules/personalities)
+ledger: a1 Actor1 P1 (29,25), e1 People2 P2 (29,24), a2 People1 (10,10), e2 People3 (20,20); TURN1 P1
+cmd: chim_auto_op aggressive,greedy max_turns=4 seed=42
+result: AUTOSTOP turns=4; kinds MOVE20 SKILL7 EFFECT7 XP7 PASS4 TURN5
+notes: units may act repeatedly within a turn until pass (8-ACT cap ->
+AUTOFORCEPASS); FSM 2-action budget not enforced in auto mode (TO-TEST).

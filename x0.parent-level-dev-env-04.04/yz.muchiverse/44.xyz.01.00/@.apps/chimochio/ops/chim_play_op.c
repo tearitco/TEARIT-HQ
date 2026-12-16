@@ -50,6 +50,9 @@
  *       CAPTURE | <attacker> | takes | <target> | <tx>,<ty>
  *     (target's derived position) and prints
  *     "CAPTURED | <attacker> takes <target>". REFUSE: append nothing, exit 3.
+ *     Loyalty fallback: on v1 WEAK, chim_capture2_op loyalty is tried;
+ *     its captures outcome appends the same CAPTURE row and prints
+ *     "CAPTURED | ... (loyalty)".
  *   [summon/auto patch]
  *   skill <unit> <skill> <tx> <ty>
  *     Runs sibling chim_skill_op.+x <rules.pdl> <ledger> <unit> <skill>
@@ -914,6 +917,40 @@ static int verb_capture(const char *argv0, const char *appdir,
                           (char *)attacker, (char *)target, NULL};
     char *out = NULL;
     int code = run_sibling(sib, args, &out);
+    if (code == 3 && out && strstr(out, "WEAK")) {
+        /* Loyalty fallback (2026-12-15): v1 attack>defence refused, so
+         * try TSOTSSECRETS loyalty capture via chim_capture2_op. Its
+         * refusal is relayed after the WEAK line; a loyalty success
+         * appends the same CAPTURE row as v1. Damage-mode outcomes of
+         * capture2 are unreachable here (v1 already captures whenever
+         * attack>defence), deliberately not handled. */
+        fputs(out, stdout);
+        free(out);
+        sibling_path(sib, sizeof sib, argv0, "chim_capture2_op.+x");
+        char *const args2[] = {sib, rules_path, (char *)ledger_path,
+                               (char *)attacker, (char *)target,
+                               (char *)"loyalty", NULL};
+        out = NULL;
+        code = run_sibling(sib, args2, &out);
+        fputs(out, stdout);
+        int loyalty_ok = code == 0 && out && strstr(out, "captures");
+        free(out);
+        if (!loyalty_ok)
+            return code == 3 ? 3 : code;
+        if (!have) {
+            fprintf(stderr, "chim_play_op: validator said OK but target %s has no position\n",
+                    target);
+            return 2;
+        }
+        char row[LINE_CAP];
+        snprintf(row, sizeof row, "CAPTURE | %s | takes | %s | %d,%d\n",
+                 attacker, target, tx, ty);
+        append_line(ledger_path, row);
+        printf("CAPTURED | %s takes %s (loyalty)\n", attacker, target);
+        xp_award(argv0, appdir, ledger_path, attacker, "capture");
+        chat_tick(argv0, appdir, ledger_path);
+        return 0;
+    }
     fputs(out, stdout);
     free(out);
     if (code != 0)
