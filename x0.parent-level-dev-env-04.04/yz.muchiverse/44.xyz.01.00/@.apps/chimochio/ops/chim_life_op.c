@@ -138,6 +138,28 @@
  *          new TURN row. needs' drain_next is the same number
  *          derived prospectively for one unit.)
  *
+ * [pet patch: pieces are pets/companions, not tamagotchis -- neglect
+ *  WEAKENS, never kills. The drain per-unit delta is
+ *  -(min(severe_count, max(0, hp-1))): a need can never take a unit
+ *  below 1 hp (combat/CAPTURE still kills). A DRAIN line is printed
+ *  only when delta < 0 (hp <= 1 prints nothing).
+ *  MOOD (needs verb): derived per unit, appended after drain_next as
+ *  the extra tokens "| mood=<word>| bond=<n>" (token gain -- breaks
+ *  old exact-string fixtures, see run.txt):
+ *    sick  if hp <= 1
+ *    sad   else if severe_count >= 2
+ *    happy else if hunger == 0 && thirst == 0 && fatigue == 0
+ *    ok    otherwise
+ *  BOND rows in the ledger replay (file order, like EFFECT):
+ *    BOND | <unit> | <delta> | <source>
+ *  delta is a signed int, source a nonempty token; malformed (nf != 4,
+ *  bad int, bad source) => stderr exit 2. The raw sum is floored at 0
+ *  and capped at RULE bond_cap when read/printed (bond=<n>). A source
+ *  starting with "care-" counts as a care (cares=<n>, used by
+ *  chim_pet_op).
+ *  RULE | bond_cap | <n>   [100; must be >= 0, first row wins]
+ * end pet patch]
+ *
  * CHECKS (first failure wins; prints "REFUSE | <CODE>", exit 3):
  *   needs/drain: needs = NOUNIT only (dead allowed); drain = no
  *                unit checks (malformed seat token => exit 2).
@@ -172,6 +194,9 @@ typedef struct {
     int fatigue_permille; /* accumulator; fatigue == fatigue_permille/1000 */
     /* end daynight patch */
     int hp;
+    /* pet patch: raw bond sum + care count from BOND rows */
+    int bond;
+    int cares;
 } Unit;
 
 typedef struct {
@@ -215,6 +240,9 @@ static int g_hours_per_day = 12, g_night_fatigue_permille = 1150;
 static int g_have_hours = 0, g_have_night_fatigue = 0;
 static long long turn_counter = 0; /* count of TURN rows (all seats) */
 /* end daynight patch */
+/* pet patch */
+static int g_bond_cap = 100, g_have_bond_cap = 0;
+/* end pet patch */
 
 static void die2(const char *path, const char *msg)
 {
@@ -492,6 +520,32 @@ static const char *cond_of(const Unit *u)
     return band_name(B_OK);
 }
 
+/* pet patch: bond is the raw BOND sum, floored at 0 and capped. */
+static int unit_bond(const Unit *u)
+{
+    int b = u->bond;
+    if (b < 0)
+        b = 0;
+    if (b > g_bond_cap)
+        b = g_bond_cap;
+    return b;
+}
+
+/* pet patch: sick beats sad beats happy beats ok (see header). */
+static const char *mood_of(const Unit *u)
+{
+    int s, p, e, n;
+    severe_flags(u, &s, &p, &e, &n);
+    (void)s; (void)p; (void)e;
+    if (u->hp <= 1)
+        return "sick";
+    if (n >= 2)
+        return "sad";
+    if (u->hunger == 0 && u->thirst == 0 && display_fatigue(u) == 0)
+        return "happy";
+    return "ok";
+}
+
 static int valid_token(const char *s)
 {
     if (!s || !*s || strlen(s) >= NAME_CAP)
@@ -642,6 +696,16 @@ int main(int argc, char **argv)
             SheetHp *sr = sheet_find_or_add(fields[2]);
             sr->hp_max = v;
             sr->has_hp_max = 1;
+        /* pet patch */
+        } else if (strcmp(fields[1], "bond_cap") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0)
+                bad_row(rules_path, lineno, "bond_cap");
+            if (!g_have_bond_cap) {
+                g_bond_cap = v;
+                g_have_bond_cap = 1;
+            }
+        /* end pet patch */
         }
         /* other RULE kinds are ignored here */
     }
@@ -773,6 +837,16 @@ int main(int argc, char **argv)
                 if (idx >= 0 && units[idx].has_spawn)
                     inv_add(units[idx].seat, "food", -1);
             }
+        } else if (strcmp(fields[0], "BOND") == 0) {
+            /* pet patch: BOND | <unit> | <delta> | <source> */
+            int delta;
+            if (nf != 4 || !parse_int(fields[2], &delta) ||
+                !valid_token(fields[3]))
+                bad_row(ledger_path, lineno, "BOND");
+            int idx = unit_find_or_add(fields[1]);
+            units[idx].bond += delta;
+            if (strncmp(fields[3], "care-", 5) == 0)
+                units[idx].cares++;
         } else if (strcmp(fields[0], "TRADE") == 0) {
             int fee_int;
             if (nf < 7 || strcmp(fields[5], "fee") != 0 ||
@@ -817,6 +891,15 @@ int main(int argc, char **argv)
             severe_flags(u, &s, &p, &e, &n);
             if (n == 0)
                 continue;
+            /* pet patch: neglect weakens, never kills -- a need can
+             * never take hp below 1 (combat still kills). */
+            int room = u->hp - 1;
+            if (room < 0)
+                room = 0;
+            int delta = -(n < room ? n : room);
+            if (delta == 0)
+                continue;
+            /* end pet patch */
             char reasons[64];
             reasons[0] = '\0';
             if (s)
@@ -831,7 +914,7 @@ int main(int argc, char **argv)
                 snprintf(reasons + strlen(reasons),
                          sizeof reasons - strlen(reasons), "%sexhausted",
                          reasons[0] ? "," : "");
-            printf("DRAIN | %s | %d | %s\n", u->name, -n, reasons);
+            printf("DRAIN | %s | %d | %s\n", u->name, delta, reasons);
         }
         return 0;
     }
@@ -849,12 +932,13 @@ int main(int argc, char **argv)
         /* daynight patch: hour/night tokens after fatigue;
          * displayed fatigue = fatigue_permille/1000. */
         printf("NEEDS | %s | hunger=%d | thirst=%d | fatigue=%d | "
-               "hour=%d | night=%d | cond=%s | drain_next=%d\n",
+               "hour=%d | night=%d | cond=%s | drain_next=%d | "
+               "mood=%s| bond=%d\n",
                unit_name, me->hunger, me->thirst,
                display_fatigue(me),
                clock_hour_at(turn_counter),
                clock_is_night_at(turn_counter),
-               cond_of(me), n);
+               cond_of(me), n, mood_of(me), unit_bond(me));
         /* end daynight patch */
         return 0;
     }

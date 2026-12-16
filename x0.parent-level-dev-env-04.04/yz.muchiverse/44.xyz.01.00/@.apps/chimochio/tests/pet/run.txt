@@ -1,0 +1,90 @@
+CHIMOCHIO PET PATCH FIXTURES (chim-build61) -- observed 2026-12-16
+rules = fixtures/rules.pdl (hunger 3, starving 5, tired 4, exhausted 7,
+        hours_per_day 12, hp_max pet 5, bond_cap 10)
+binaries built with: gcc -std=c11 -Wall -Wextra -O2
+
+--- A. chim_life_op: non-lethal drain ---------------------------------------
+# severe needs: hunger/thirst 5 after 5 own-seat TURNs (fatigue 5 < 7)
+./chim_life_op rules.pdl drain_hp5.pdl drain a
+  DRAIN | u | -2 | starving,parched          (hp 5, min(2,4)=2)
+./chim_life_op rules.pdl drain_hp2.pdl drain a
+  DRAIN | u | -1 | starving,parched          (hp 2, min(2,1)=1)
+./chim_life_op rules.pdl drain_hp1.pdl drain a
+  (no line: hp 1, min(2,0)=0)
+
+# lethal check: 7 TURNs (3 severe), apply each DRAIN as an EFFECT row
+# and re-derive: round1 hp=5 delta=-3; round2 hp=2 delta=-1;
+# round3..5 hp=1 delta=none. FINAL hp=1 -- neglect never kills.
+
+--- A. mood bands (needs line) ---------------------------------------------
+./chim_life_op rules.pdl mood_happy.pdl needs u
+  NEEDS | u | hunger=0 | thirst=0 | fatigue=0 | hour=0 | night=0 | cond=ok | drain_next=0 | mood=happy| bond=0
+./chim_life_op rules.pdl mood_ok.pdl needs u
+  NEEDS | u | hunger=1 | thirst=1 | fatigue=1 | hour=1 | night=0 | cond=ok | drain_next=0 | mood=ok| bond=0
+./chim_life_op rules.pdl mood_sad.pdl needs u
+  NEEDS | u | hunger=5 | thirst=5 | fatigue=5 | hour=5 | night=0 | cond=starving | drain_next=2 | mood=sad| bond=0
+./chim_life_op rules.pdl mood_sick.pdl needs u
+  NEEDS | u | hunger=0 | thirst=0 | fatigue=0 | hour=0 | night=0 | cond=ok | drain_next=0 | mood=sick| bond=0
+
+--- A. BOND rows ------------------------------------------------------------
+./chim_life_op rules.pdl bond_cap.pdl needs u
+  NEEDS ... | mood=happy| bond=10          (raw 7+7=14, capped 10)
+./chim_life_op rules.pdl bond_bad.pdl needs u
+  chim_life_op: bond_bad.pdl:2: bad BOND row      exit=2
+RULE | bond_cap | x  => chim_life_op: bad bond_cap row  exit=2
+
+--- B. chim_pet_op ---------------------------------------------------------
+./chim_pet_op rules.pdl bond_cap.pdl bond u
+  BOND | u | bond=10 | cap=10 | cares=2
+./chim_pet_op rules.pdl bond_floor.pdl bond u    (BOND -3)
+  BOND | u | bond=0 | cap=10 | cares=0            (floored at 0)
+./chim_pet_op rules.pdl mood_sad.pdl mood u
+  PET | u | mood=sad | bond=0 | hunger=5 | thirst=5 | fatigue=5
+./chim_pet_op rules.pdl care_ok.pdl care u feed
+  OK | u cared (feed) | bond_after=1
+./chim_pet_op rules.pdl care_cap.pdl care u play
+  OK | u cared (play) | bond_after=10               (at cap still OK)
+./chim_pet_op rules.pdl care_dead.pdl care u feed
+  REFUSE | DEAD                                   exit=3
+./chim_pet_op rules.pdl care_noturn.pdl care u feed
+  REFUSE | NOTURN                                 exit=3
+./chim_pet_op rules.pdl care_nounit.pdl care u feed
+  REFUSE | NOUNIT                                 exit=3
+./chim_pet_op rules.pdl care_ok.pdl care u nap
+  usage...                                        exit=2
+./chim_pet_op rules.pdl bond_bad.pdl bond u
+  chim_pet_op: bond_bad.pdl:2: bad BOND row        exit=2
+
+--- C. chim_play_op care/watch end-to-end ----------------------------------
+# e2e/app/rules.pdl; e2e/bin/chim_play_op + chim_pet_op.+x; ledger
+# SPAWN u a pet c 0 0 / TURN 1 a 0  (CHIM_CHAT_TICK unset -> no chat)
+e2e/bin/chim_play_op e2e/app e2e e2e/ledger.pdl care u feed
+  OK | u cared (feed) | bond_after=1
+  CARED | u cared (feed) | bond_after=1
+e2e/bin/chim_play_op e2e/app e2e e2e/ledger.pdl watch u watcher1
+  WATCHED | u | watcher1 | 1
+# appended rows:
+  BOND | u | +1 | care-feed
+  WATCH | u | watcher1 | 1
+./chim_pet_op e2e/app/rules.pdl e2e/ledger.pdl bond u
+  BOND | u | bond=1 | cap=10 | cares=1
+e2e/bin/chim_play_op e2e/app e2e e2e/ledger.pdl care u nap   => exit=2
+e2e/bin/chim_play_op e2e/app e2e e2e/ledger.pdl watch u 'bad|token'
+  chim_play_op: malformed watch token              exit=2
+
+--- LEGACY (no BOND rows): documented breaks -------------------------------
+# needs line gains " | mood=<word>| bond=<n>" (old exact-string
+# fixtures break; parsers of the prefix still work):
+ old: NEEDS | u | hunger=5 | thirst=5 | fatigue=5 | hour=5 | night=0 | cond=starving | drain_next=2
+ new: NEEDS | u | hunger=5 | thirst=5 | fatigue=5 | hour=5 | night=0 | cond=starving | drain_next=2 | mood=sad| bond=0
+# drain identical where hp > severe:
+ hp5 severe2: old -2 / new -2   identical
+ hp2 severe2: old -2 / new -1   differs (non-lethal floor)
+
+--- DIFF COUNTS vs the live ops --------------------------------------------
+chim_life_op.c : +87 / -3  (all pet patch)
+chim_pet_op.c  : new, 568 lines
+chim_play_op.c : +71 / -0 of mine (pet patch). The live file gained an
+  unrelated chatback "talk" patch at 09:57 after this session's 09:36
+  copy, so a diff against it also shows 138 lines of ANOTHER agent's
+  work as removals -- not part of this change.

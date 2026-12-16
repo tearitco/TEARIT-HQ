@@ -2178,6 +2178,86 @@ static void life_drain_pass(const char *argv0, const char *appdir,
 }
 /* life patch end */
 
+/* pet patch start: care/watch -- attention and affection are ROWS, no
+ * xp_award (companionship is not a level grind). */
+static int pet_token_ok(const char *s)
+{
+    if (!s || !*s || strlen(s) >= NAME_CAP)
+        return 0;
+    for (const char *p = s; *p; p++)
+        if (isspace((unsigned char)*p) || *p == '|')
+            return 0;
+    return 1;
+}
+
+/* care <unit> <kind>: runs sibling chim_pet_op care, then appends
+ *   BOND | <unit> | +1 | care-<kind>
+ * and prints "CARED | <unit> cared (<kind>) | bond_after=<n>". The cap
+ * is enforced by derivation (chim_pet_op prints bond_after=cap at the
+ * cap; the row is still appended). REFUSE appends nothing. */
+static int verb_care(const char *argv0, const char *appdir,
+                     const char *ledger_path, const char *unit,
+                     const char *kind)
+{
+    if (!pet_token_ok(unit) || !pet_token_ok(kind)) {
+        fprintf(stderr, "chim_play_op: malformed care token\n");
+        return 2;
+    }
+    char rules_path[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_pet_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path,
+                          (char *)"care", (char *)unit, (char *)kind, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    char bond_s[64];
+    long long bond_after;
+    if (strncmp(out, "OK", 2) != 0 ||
+        !extract_token(out, "bond_after=", bond_s, sizeof bond_s) ||
+        !parse_ll(bond_s, &bond_after) || bond_after < 0) {
+        fprintf(stderr, "chim_play_op: cannot parse chim_pet_op output: %s",
+                out);
+        free(out);
+        return 2; /* parse failure BEFORE appending */
+    }
+    free(out);
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "BOND | %s | +1 | care-%s\n", unit, kind);
+    append_line(ledger_path, row);
+    printf("CARED | %s cared (%s) | bond_after=%lld\n",
+           unit, kind, bond_after);
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+
+/* watch <unit> <viewer>: attention is a row, no state:
+ *   WATCH | <unit> | <viewer> | <turncounter>
+ * prints "WATCHED | <unit> | <viewer> | <turncounter>". Only token
+ * validation (nonempty, no '|'), else usage exit 2. */
+static int verb_watch(const char *argv0, const char *appdir,
+                      const char *ledger_path, const char *unit,
+                      const char *viewer)
+{
+    if (!pet_token_ok(unit) || !pet_token_ok(viewer)) {
+        fprintf(stderr, "chim_play_op: malformed watch token\n");
+        return 2;
+    }
+    long long turn = count_turns(ledger_path);
+    char row[LINE_CAP];
+    snprintf(row, sizeof row, "WATCH | %s | %s | %lld\n", unit, viewer, turn);
+    append_line(ledger_path, row);
+    printf("WATCHED | %s | %s | %lld\n", unit, viewer, turn);
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+/* pet patch end */
+
 /* ---------------- chatback patch: talk ---------------- */
 
 /* Validate a token for a CHAT row (no '|', newline or CR). */
@@ -2528,8 +2608,11 @@ static void usage(void)
             "         eat <unit> <item> | drink <unit> | sleep <unit>\n"
             /* life patch end */
             /* chatback patch */
-            "         talk <unit> <text...>\n");
+            "         talk <unit> <text...>\n"
             /* chatback patch end */
+            /* pet patch */
+            "         care <unit> <kind> | watch <unit> <viewer>\n");
+            /* pet patch end */
 }
 
 int main(int argc, char **argv)
@@ -2613,6 +2696,16 @@ int main(int argc, char **argv)
         return verb_life(argv[0], appdir, ledger_path, verb, argv[5], NULL);
     }
     /* life patch end */
+    /* pet patch start */
+    if (strcmp(verb, "care") == 0) {
+        if (argc != 7) { usage(); return 2; }
+        return verb_care(argv[0], appdir, ledger_path, argv[5], argv[6]);
+    }
+    if (strcmp(verb, "watch") == 0) {
+        if (argc != 7) { usage(); return 2; }
+        return verb_watch(argv[0], appdir, ledger_path, argv[5], argv[6]);
+    }
+    /* pet patch end */
     /* chatback patch start */
     if (strcmp(verb, "talk") == 0) {
         if (argc < 7) { usage(); return 2; }

@@ -1,0 +1,9 @@
+SEAT | P1 | NW | human | Alice
+SPAWN | weak | P1 | People1 | 0 | 5 | 5
+EFFECT | weak | damage | -8 | 0 | none | 0
+TURN | 1 | P1
+TURN | 2 | P1
+TURN | 3 | P1
+TURN | 4 | P1
+TURN | 5 | P1
+TURN | 6 | P1

@@ -248,3 +248,5 @@ RULE | price | food | base=12 | gas_permille=40 | decay_permille=25
 RULE | ship_delay_max | 3
 RULE | ship_cost | 250
 RULE | gas_per_turn | 1
+# Pet bond cap (2026-12-16, vision section 6; TO-TEST).
+RULE | bond_cap | 100
