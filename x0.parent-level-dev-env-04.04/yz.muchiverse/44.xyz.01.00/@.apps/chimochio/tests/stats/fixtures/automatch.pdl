@@ -1,0 +1,405 @@
+INIT | game | chim-auto_blitz_5_3 | seed | 1 | rules_hash | none
+CLOCK | auto_blitz_5_3 | 300 | 3
+SEAT | P1 | NW | ai | P1
+SEAT | P2 | NE | ai | P2
+SEAT | P3 | SW | ai | P3
+SEAT | P4 | SE | ai | P4
+SPAWN | trade_stachs | P4 | People1 | 6 | 30 | 37
+SPAWN | ev007 | P2 | People3 | 3 | 30 | 18
+SPAWN | lead_programer_tony_stark | P4 | Monster | 5 | 30 | 27
+SPAWN | judge_justice | P4 | People1 | 2 | 30 | 28
+SPAWN | ceo_software_merchant | P4 | People3 | 5 | 30 | 30
+SPAWN | sniper_clone_001_3mvs | P4 | Actor3 | 4 | 29 | 34
+SPAWN | ev025 | P4 | People3 | 1 | 29 | 38
+SPAWN | teacher | P4 | People2 | 5 | 30 | 32
+SPAWN | clown_3mv | P2 | People2 | 6 | 30 | 23
+SPAWN | clone_001 | P4 | Actor1 | 2 | 29 | 33
+SPAWN | clone_001_3_moves | P2 | Actor1 | 2 | 29 | 24
+SPAWN | clone_001_3moves | P2 | Actor1 | 2 | 29 | 25
+SPAWN | clone_001_2 | P4 | Actor1 | 2 | 29 | 32
+SPAWN | teacher_2 | P2 | People2 | 5 | 30 | 25
+SPAWN | god_delusion | P2 | $BigMonster2 | 0 | 34 | 18
+SPAWN | ai_hacker_sis_rock | P4 | People1 | 3 | 29 | 26
+SPAWN | alpha_male_sinder | P4 | Actor3 | 0 | 30 | 38
+SPAWN | hel | P2 | Actor3 | 5 | 30 | 19
+SPAWN | smokey_shady_illuminati_fem | P4 | People4 | 0 | 30 | 39
+SPAWN | death_shady_assasin_fem_killer | P2 | Actor3 | 6 | 29 | 19
+SPAWN | cpt_america | P2 | People2 | 3 | 29 | 20
+SPAWN | sleeping_mutant | P4 | Monster | 3 | 30 | 33
+SPAWN | yogi_das_alami_1mv_heavy | P4 | Evil | 7 | 29 | 27
+SPAWN | calif_mohammed_bin_lauden | P4 | People4 | 6 | 29 | 30
+SPAWN | ev056 | P2 | Monster | 7 | 34 | 20
+SPAWN | sleeping_mutant_4mv | P2 | Monster | 3 | 30 | 24
+SPAWN | chef_qwizine | P2 | People1 | 5 | 30 | 22
+SPAWN | chef_qwizine_2 | P4 | People1 | 5 | 30 | 35
+SPAWN | maid_cleans_poop | P4 | People2 | 2 | 30 | 36
+SPAWN | maid_cleans_poop_2 | P2 | People2 | 2 | 30 | 21
+SPAWN | lilly_great_angellllllllllllllllllll | P4 | Actor3 | 3 | 32 | 39
+SPAWN | lucky | P4 | Evil | 3 | 29 | 39
+SPAWN | trade_stachs_2 | P2 | People1 | 6 | 30 | 20
+SPAWN | love_spirit | P2 | Monster | 5 | 32 | 20
+SPAWN | ev142 | P1 | People3 | 0 | 7 | 19
+SPAWN | ev143 | P1 | People3 | 2 | 8 | 19
+SPAWN | clown_3mv_2 | P3 | People2 | 6 | 8 | 38
+SPAWN | alpha_male_sinder_2 | P3 | Actor3 | 0 | 7 | 38
+SPAWN | shemale | P3 | People2 | 0 | 7 | 39
+SPAWN | ev147 | P3 | People2 | 6 | 9 | 38
+SPAWN | ev148 | P3 | People2 | 6 | 10 | 38
+SPAWN | ev149 | P3 | People2 | 6 | 11 | 38
+SPAWN | ev150 | P3 | People2 | 6 | 12 | 38
+SPAWN | calif_mohammed_bin_lauden_2 | P3 | People4 | 6 | 12 | 39
+SPAWN | rainbowdash | P3 | Actor2 | 7 | 16 | 39
+SPAWN | kaile | P3 | People4 | 1 | 16 | 38
+SPAWN | ev165 | P3 | Monster | 0 | 10 | 39
+SPAWN | ev166 | P3 | Monster | 5 | 9 | 39
+SPAWN | ev167 | P3 | Monster | 7 | 8 | 39
+SPAWN | ev168 | P1 | Actor3 | 3 | 10 | 19
+SPAWN | ev169 | P1 | People2 | 2 | 12 | 19
+SPAWN | ev170 | P1 | Evil | 2 | 10 | 18
+SPAWN | ev171 | P1 | Evil | 6 | 13 | 18
+SPAWN | ev172 | P1 | Evil | 7 | 13 | 19
+SPAWN | rooneys_bodyguard_driver | P1 | Evil | 0 | 11 | 18
+SPAWN | ev174 | P1 | Monster | 4 | 12 | 18
+SPAWN | ev175 | P1 | People2 | 1 | 11 | 19
+SPAWN | ev176 | P1 | People4 | 5 | 14 | 18
+SPAWN | ev177 | P1 | Actor2 | 4 | 8 | 18
+SPAWN | ev178 | P1 | Actor3 | 7 | 14 | 19
+SPAWN | ev179 | P1 | Actor2 | 5 | 9 | 18
+SPAWN | prince_ino | P1 | People1 | 0 | 7 | 18
+SPAWN | gabriel_legal_mech_lol | P1 | Actor3 | 3 | 16 | 19
+SPAWN | gabriel_legal_mech_lol_2 | P1 | Actor3 | 3 | 16 | 18
+SPAWN | gabriel_legal_mech_lol_3 | P1 | Actor3 | 3 | 17 | 19
+SPAWN | gabriel_legal_mech_lol_4 | P1 | Actor3 | 3 | 17 | 18
+SPAWN | ev185 | P1 | People3 | 7 | 15 | 19
+SPAWN | brave_night | P1 | People3 | 6 | 15 | 18
+TURN | 1 | P1 | 67421122
+MOVE | gabriel_legal_mech_lol_4 | 17,18 | 22,18 | cost | 5 | path | 17,18;18,18;19,18;20,18;21,18;22,18 | t_ms | 67422153
+MOVE | gabriel_legal_mech_lol_2 | 16,18 | 21,18 | cost | 5 | path | 16,18;17,18;18,18;19,18;20,18;21,18 | t_ms | 67422168
+MOVE | ev168 | 10,19 | 10,24 | cost | 5 | path | 10,19;10,20;10,21;10,22;10,23;10,24 | t_ms | 67422182
+MOVE | gabriel_legal_mech_lol_3 | 17,19 | 22,19 | cost | 5 | path | 17,19;18,19;19,19;20,19;21,19;22,19 | t_ms | 67422197
+MOVE | ev168 | 10,24 | 10,29 | cost | 5 | path | 10,24;10,25;10,26;10,27;10,28;10,29 | t_ms | 67422212
+MOVE | gabriel_legal_mech_lol | 16,19 | 21,19 | cost | 5 | path | 16,19;17,19;18,19;19,19;20,19;21,19 | t_ms | 67422227
+MOVE | gabriel_legal_mech_lol_4 | 22,18 | 27,18 | cost | 5 | path | 22,18;23,18;24,18;25,18;26,18;27,18 | t_ms | 67422243
+MOVE | gabriel_legal_mech_lol_4 | 27,18 | 29,18 | cost | 2 | path | 27,18;28,18;29,18 | t_ms | 67422258
+PASS | P1 | t_ms | 67422260
+TURN | 2 | P2 | 67422260
+SKILL | clone_001_3_moves | bolt | target | 29,27 | mp_after | 7 | cd_until | 4
+EFFECT | yogi_das_alami_1mv_heavy | damage | -2 | 0 | - | 0
+XP | clone_001_3_moves | 5 | skill
+MOVE | clown_3mv | 30,23 | 27,23 | cost | 3 | path | 30,23;29,23;28,23;27,23 | t_ms | 67422290
+SKILL | teacher_2 | bolt | target | 30,28 | mp_after | 7 | cd_until | 4
+EFFECT | judge_justice | damage | -2 | 0 | - | 0
+XP | teacher_2 | 5 | skill
+MOVE | cpt_america | 29,20 | 26,20 | cost | 3 | path | 29,20;28,20;27,20;26,20 | t_ms | 67422317
+MOVE | trade_stachs_2 | 30,20 | 27,20 | cost | 3 | path | 30,20;29,20;28,20;27,20 | t_ms | 67422330
+MOVE | god_delusion | 34,18 | 37,18 | cost | 3 | path | 34,18;35,18;36,18;37,18 | t_ms | 67422342
+MOVE | love_spirit | 32,20 | 35,19 | cost | 4 | path | 32,20;32,19;33,19;34,19;35,19 | t_ms | 67422353
+MOVE | ev007 | 30,18 | 33,18 | cost | 3 | path | 30,18;31,18;32,18;33,18 | t_ms | 67422365
+PASS | P2 | t_ms | 67422368
+TURN | 3 | P3 | 67422368
+MOVE | alpha_male_sinder_2 | 7,38 | 10,36 | cost | 5 | path | 7,38;7,37;8,37;9,37;10,37;10,36 | t_ms | 67422381
+MOVE | alpha_male_sinder_2 | 10,36 | 10,31 | cost | 5 | path | 10,36;10,35;10,34;10,33;10,32;10,31 | t_ms | 67422391
+MOVE | rainbowdash | 16,39 | 20,39 | cost | 4 | path | 16,39;17,39;18,39;19,39;20,39 | t_ms | 67422404
+MOVE | rainbowdash | 20,39 | 24,39 | cost | 4 | path | 20,39;21,39;22,39;23,39;24,39 | t_ms | 67422416
+MOVE | rainbowdash | 24,39 | 28,39 | cost | 4 | path | 24,39;25,39;26,39;27,39;28,39 | t_ms | 67422431
+MOVE | kaile | 16,38 | 19,38 | cost | 3 | path | 16,38;17,38;18,38;19,38 | t_ms | 67422443
+MOVE | kaile | 19,38 | 22,38 | cost | 3 | path | 19,38;20,38;21,38;22,38 | t_ms | 67422476
+MOVE | shemale | 7,39 | 8,37 | cost | 3 | path | 7,39;7,38;7,37;8,37 | t_ms | 67422525
+PASS | P3 | t_ms | 67422528
+TURN | 4 | P4 | 67422528
+MOVE | clone_001 | 29,33 | 28,36 | cost | 4 | path | 29,33;28,33;28,34;28,35;28,36 | t_ms | 67422539
+SKILL | lead_programer_tony_stark | mend | target | 30,28 | mp_after | 8 | cd_until | 5
+EFFECT | judge_justice | heal | 2 | 0 | - | 0
+XP | lead_programer_tony_stark | 5 | skill
+SKILL | yogi_das_alami_1mv_heavy | mend | target | 29,27 | mp_after | 8 | cd_until | 5
+EFFECT | yogi_das_alami_1mv_heavy | heal | 2 | 0 | - | 0
+XP | yogi_das_alami_1mv_heavy | 5 | skill
+MOVE | sleeping_mutant | 30,33 | 28,35 | cost | 4 | path | 30,33;29,33;28,33;28,34;28,35 | t_ms | 67422583
+MOVE | lilly_great_angellllllllllllllllllll | 32,39 | 28,40 | cost | 5 | path | 32,39;32,40;31,40;30,40;29,40;28,40 | t_ms | 67422596
+MOVE | trade_stachs | 30,37 | 28,38 | cost | 3 | path | 30,37;29,37;28,37;28,38 | t_ms | 67422609
+MOVE | chef_qwizine_2 | 30,35 | 29,37 | cost | 3 | path | 30,35;29,35;29,36;29,37 | t_ms | 67422621
+MOVE | clone_001 | 28,36 | 27,39 | cost | 4 | path | 28,36;27,36;27,37;27,38;27,39 | t_ms | 67422633
+PASS | P4 | t_ms | 67422635
+TURN | 5 | P1 | 67422635
+MOVE | ev168 | 10,29 | 10,30 | cost | 1 | path | 10,29;10,30 | t_ms | 67422651
+MOVE | ev178 | 14,19 | 18,20 | cost | 5 | path | 14,19;14,20;15,20;16,20;17,20;18,20 | t_ms | 67422665
+MOVE | gabriel_legal_mech_lol_2 | 21,18 | 26,18 | cost | 5 | path | 21,18;22,18;23,18;24,18;25,18;26,18 | t_ms | 67422680
+MOVE | ev178 | 18,20 | 23,20 | cost | 5 | path | 18,20;19,20;20,20;21,20;22,20;23,20 | t_ms | 67422695
+MOVE | ev172 | 13,19 | 16,20 | cost | 4 | path | 13,19;14,19;14,20;15,20;16,20 | t_ms | 67422709
+MOVE | ev171 | 13,18 | 15,20 | cost | 4 | path | 13,18;13,19;14,19;14,20;15,20 | t_ms | 67422724
+MOVE | ev172 | 16,20 | 20,20 | cost | 4 | path | 16,20;17,20;18,20;19,20;20,20 | t_ms | 67422738
+MOVE | gabriel_legal_mech_lol_3 | 22,19 | 26,19 | cost | 4 | path | 22,19;23,19;24,19;25,19;26,19 | t_ms | 67422753
+PASS | P1 | t_ms | 67422755
+TURN | 6 | P2 | 67422755
+SKILL | clone_001_3_moves | bolt | target | 29,27 | mp_after | 5 | cd_until | 8
+EFFECT | yogi_das_alami_1mv_heavy | damage | -2 | 0 | - | 0
+XP | clone_001_3_moves | 5 | skill
+SKILL | hel | bolt | target | 29,18 | mp_after | 3 | cd_until | 8
+EFFECT | gabriel_legal_mech_lol_4 | damage | -2 | 0 | - | 0
+XP | hel | 5 | skill
+PASS | P2 | t_ms | 67422798
+TURN | 7 | P3 | 67422798
+MOVE | shemale | 8,37 | 10,36 | cost | 3 | path | 8,37;9,37;10,37;10,36 | t_ms | 67422809
+MOVE | clown_3mv_2 | 8,38 | 10,37 | cost | 3 | path | 8,38;8,37;9,37;10,37 | t_ms | 67422819
+MOVE | ev167 | 8,39 | 9,36 | cost | 4 | path | 8,39;8,38;8,37;9,37;9,36 | t_ms | 67422829
+MOVE | ev167 | 9,36 | 10,33 | cost | 4 | path | 9,36;9,35;10,35;10,34;10,33 | t_ms | 67422840
+MOVE | ev149 | 11,38 | 11,35 | cost | 3 | path | 11,38;11,37;11,36;11,35 | t_ms | 67422850
+MOVE | kaile | 22,38 | 25,38 | cost | 3 | path | 22,38;23,38;24,38;25,38 | t_ms | 67422862
+MOVE | ev149 | 11,35 | 11,32 | cost | 3 | path | 11,35;11,34;11,33;11,32 | t_ms | 67422874
+MOVE | ev150 | 12,38 | 11,36 | cost | 3 | path | 12,38;11,38;11,37;11,36 | t_ms | 67422884
+PASS | P3 | t_ms | 67422887
+TURN | 8 | P4 | 67422887
+SKILL | lead_programer_tony_stark | mend | target | 29,27 | mp_after | 7 | cd_until | 9
+EFFECT | yogi_das_alami_1mv_heavy | heal | 2 | 0 | - | 0
+XP | lead_programer_tony_stark | 5 | skill
+MOVE | maid_cleans_poop | 30,36 | 28,37 | cost | 3 | path | 30,36;29,36;28,36;28,37 | t_ms | 67422915
+MOVE | sniper_clone_001_3mvs | 29,34 | 28,36 | cost | 3 | path | 29,34;29,35;29,36;28,36 | t_ms | 67422928
+MOVE | clone_001_2 | 29,32 | 29,36 | cost | 4 | path | 29,32;29,33;29,34;29,35;29,36 | t_ms | 67422940
+MOVE | sleeping_mutant | 28,35 | 25,36 | cost | 4 | path | 28,35;27,35;26,35;25,35;25,36 | t_ms | 67422953
+MOVE | teacher | 30,32 | 30,31 | cost | 1 | path | 30,32;30,31 | t_ms | 67422964
+MOVE | maid_cleans_poop | 28,37 | 25,37 | cost | 3 | path | 28,37;27,37;26,37;25,37 | t_ms | 67422976
+MOVE | sleeping_mutant | 25,36 | 26,38 | cost | 3 | path | 25,36;26,36;26,37;26,38 | t_ms | 67422988
+PASS | P4 | t_ms | 67422992
+TURN | 9 | P1 | 67422992
+MOVE | gabriel_legal_mech_lol | 21,19 | 25,20 | cost | 5 | path | 21,19;22,19;23,19;24,19;25,19;25,20 | t_ms | 67423007
+MOVE | ev170 | 10,18 | 10,22 | cost | 4 | path | 10,18;10,19;10,20;10,21;10,22 | t_ms | 67423021
+MOVE | rooneys_bodyguard_driver | 11,18 | 10,21 | cost | 4 | path | 11,18;10,18;10,19;10,20;10,21 | t_ms | 67423035
+MOVE | ev170 | 10,22 | 10,26 | cost | 4 | path | 10,22;10,23;10,24;10,25;10,26 | t_ms | 67423050
+MOVE | ev179 | 9,18 | 9,22 | cost | 4 | path | 9,18;9,19;9,20;9,21;9,22 | t_ms | 67423064
+MOVE | rooneys_bodyguard_driver | 10,21 | 10,25 | cost | 4 | path | 10,21;10,22;10,23;10,24;10,25 | t_ms | 67423079
+MOVE | ev179 | 9,22 | 9,26 | cost | 4 | path | 9,22;9,23;9,24;9,25;9,26 | t_ms | 67423095
+MOVE | ev177 | 8,18 | 10,20 | cost | 4 | path | 8,18;9,18;10,18;10,19;10,20 | t_ms | 67423110
+PASS | P1 | t_ms | 67423112
+TURN | 10 | P2 | 67423112
+MOVE | maid_cleans_poop_2 | 30,21 | 28,22 | cost | 3 | path | 30,21;29,21;28,21;28,22 | t_ms | 67423123
+MOVE | trade_stachs_2 | 27,20 | 27,19 | cost | 1 | path | 27,20;27,19 | t_ms | 67423136
+MOVE | god_delusion | 37,18 | 34,18 | cost | 3 | path | 37,18;36,18;35,18;34,18 | t_ms | 67423146
+MOVE | chef_qwizine | 30,22 | 29,20 | cost | 3 | path | 30,22;29,22;29,21;29,20 | t_ms | 67423158
+MOVE | god_delusion | 34,18 | 37,18 | cost | 3 | path | 34,18;35,18;36,18;37,18 | t_ms | 67423170
+MOVE | maid_cleans_poop_2 | 28,22 | 25,22 | cost | 3 | path | 28,22;27,22;26,22;25,22 | t_ms | 67423180
+SKILL | cpt_america | bolt | target | 26,18 | mp_after | 7 | cd_until | 12
+EFFECT | gabriel_legal_mech_lol_2 | damage | -2 | 0 | - | 0
+XP | cpt_america | 5 | skill
+PASS | P2 | t_ms | 67423206
+TURN | 11 | P3 | 67423206
+MOVE | ev150 | 11,36 | 10,34 | cost | 3 | path | 11,36;11,35;10,35;10,34 | t_ms | 67423217
+MOVE | ev147 | 9,38 | 9,35 | cost | 3 | path | 9,38;9,37;9,36;9,35 | t_ms | 67423228
+MOVE | ev147 | 9,35 | 9,32 | cost | 3 | path | 9,35;9,34;9,33;9,32 | t_ms | 67423239
+MOVE | ev166 | 9,39 | 9,35 | cost | 4 | path | 9,39;9,38;9,37;9,36;9,35 | t_ms | 67423251
+MOVE | ev165 | 10,39 | 11,36 | cost | 4 | path | 10,39;11,39;11,38;11,37;11,36 | t_ms | 67423262
+MOVE | ev165 | 11,36 | 11,33 | cost | 3 | path | 11,36;11,35;11,34;11,33 | t_ms | 67423273
+MOVE | ev166 | 9,35 | 9,33 | cost | 2 | path | 9,35;9,34;9,33 | t_ms | 67423286
+MOVE | ev149 | 11,32 | 11,30 | cost | 2 | path | 11,32;11,31;11,30 | t_ms | 67423298
+PASS | P3 | t_ms | 67423302
+TURN | 12 | P4 | 67423302
+MOVE | sniper_clone_001_3mvs | 28,36 | 28,37 | cost | 1 | path | 28,36;28,37 | t_ms | 67423316
+MOVE | clone_001_2 | 29,36 | 25,36 | cost | 4 | path | 29,36;28,36;27,36;26,36;25,36 | t_ms | 67423330
+MOVE | clone_001_2 | 25,36 | 24,38 | cost | 3 | path | 25,36;24,36;24,37;24,38 | t_ms | 67423345
+MOVE | lead_programer_tony_stark | 30,27 | 30,26 | cost | 1 | path | 30,27;30,26 | t_ms | 67423358
+MOVE | ceo_software_merchant | 30,30 | 30,29 | cost | 1 | path | 30,30;30,29 | t_ms | 67423371
+MOVE | teacher | 30,31 | 30,30 | cost | 1 | path | 30,31;30,30 | t_ms | 67423384
+MOVE | judge_justice | 30,28 | 30,27 | cost | 1 | path | 30,28;30,27 | t_ms | 67423397
+MOVE | ceo_software_merchant | 30,29 | 30,28 | cost | 1 | path | 30,29;30,28 | t_ms | 67423410
+PASS | P4 | t_ms | 67423413
+TURN | 13 | P1 | 67423413
+MOVE | rooneys_bodyguard_driver | 10,25 | 11,28 | cost | 4 | path | 10,25;11,25;11,26;11,27;11,28 | t_ms | 67423431
+MOVE | ev179 | 9,26 | 10,29 | cost | 4 | path | 9,26;9,27;10,27;10,28;10,29 | t_ms | 67423449
+MOVE | ev177 | 10,20 | 11,23 | cost | 4 | path | 10,20;11,20;11,21;11,22;11,23 | t_ms | 67423467
+MOVE | ev177 | 11,23 | 11,27 | cost | 4 | path | 11,23;11,24;11,25;11,26;11,27 | t_ms | 67423485
+MOVE | ev171 | 15,20 | 19,20 | cost | 4 | path | 15,20;16,20;17,20;18,20;19,20 | t_ms | 67423503
+MOVE | ev171 | 19,20 | 22,21 | cost | 4 | path | 19,20;19,21;20,21;21,21;22,21 | t_ms | 67423522
+MOVE | prince_ino | 7,18 | 10,18 | cost | 3 | path | 7,18;8,18;9,18;10,18 | t_ms | 67423542
+MOVE | prince_ino | 10,18 | 11,20 | cost | 3 | path | 10,18;10,19;10,20;11,20 | t_ms | 67423562
+PASS | P1 | t_ms | 67423566
+TURN | 14 | P2 | 67423566
+SKILL | teacher_2 | bolt | target | 29,26 | mp_after | 7 | cd_until | 16
+EFFECT | ai_hacker_sis_rock | damage | -2 | 0 | - | 0
+XP | teacher_2 | 5 | skill
+SKILL | clone_001_3_moves | bolt | target | 30,26 | mp_after | 4 | cd_until | 16
+EFFECT | lead_programer_tony_stark | damage | -2 | 0 | - | 0
+XP | clone_001_3_moves | 5 | skill
+MOVE | god_delusion | 37,18 | 34,18 | cost | 3 | path | 37,18;36,18;35,18;34,18 | t_ms | 67423621
+MOVE | ev056 | 34,20 | 31,19 | cost | 4 | path | 34,20;34,19;33,19;32,19;31,19 | t_ms | 67423636
+MOVE | chef_qwizine | 29,20 | 28,18 | cost | 3 | path | 29,20;28,20;28,19;28,18 | t_ms | 67423652
+SKILL | cpt_america | bolt | target | 25,20 | mp_after | 5 | cd_until | 16
+EFFECT | gabriel_legal_mech_lol | damage | -2 | 0 | - | 0
+XP | cpt_america | 5 | skill
+SKILL | trade_stachs_2 | bolt | target | 26,19 | mp_after | 5 | cd_until | 16
+EFFECT | gabriel_legal_mech_lol_3 | damage | -2 | 0 | - | 0
+XP | trade_stachs_2 | 5 | skill
+SKILL | clone_001_3moves | bolt | target | 29,26 | mp_after | 7 | cd_until | 16
+EFFECT | ai_hacker_sis_rock | damage | -2 | 0 | - | 0
+XP | clone_001_3moves | 5 | skill
+PASS | P2 | t_ms | 67423712
+TURN | 15 | P3 | 67423712
+MOVE | ev165 | 11,33 | 10,32 | cost | 2 | path | 11,33;11,32;10,32 | t_ms | 67423727
+MOVE | ev147 | 9,32 | 9,30 | cost | 2 | path | 9,32;9,31;9,30 | t_ms | 67423742
+MOVE | ev166 | 9,33 | 9,31 | cost | 2 | path | 9,33;9,32;9,31 | t_ms | 67423757
+MOVE | ev166 | 9,31 | 9,29 | cost | 4 | path | 9,31;8,31;8,30;8,29;9,29 | t_ms | 67423771
+MOVE | ev167 | 10,33 | 11,31 | cost | 3 | path | 10,33;11,33;11,32;11,31 | t_ms | 67423785
+MOVE | ev167 | 11,31 | 11,29 | cost | 4 | path | 11,31;12,31;12,30;12,29;11,29 | t_ms | 67423797
+MOVE | ev150 | 10,34 | 10,33 | cost | 1 | path | 10,34;10,33 | t_ms | 67423809
+MOVE | shemale | 10,36 | 10,34 | cost | 2 | path | 10,36;10,35;10,34 | t_ms | 67423821
+PASS | P3 | t_ms | 67423823
+TURN | 16 | P4 | 67423823
+SKILL | ai_hacker_sis_rock | mend | target | 30,26 | mp_after | 6 | cd_until | 17
+EFFECT | lead_programer_tony_stark | heal | 2 | 0 | - | 0
+XP | ai_hacker_sis_rock | 5 | skill
+SKILL | yogi_das_alami_1mv_heavy | mend | target | 29,26 | mp_after | 8 | cd_until | 17
+EFFECT | ai_hacker_sis_rock | heal | 2 | 0 | - | 0
+XP | yogi_das_alami_1mv_heavy | 5 | skill
+SKILL | lead_programer_tony_stark | mend | target | 29,26 | mp_after | 7 | cd_until | 17
+EFFECT | ai_hacker_sis_rock | heal | 2 | 0 | - | 0
+XP | lead_programer_tony_stark | 5 | skill
+MOVE | teacher | 30,30 | 30,29 | cost | 1 | path | 30,30;30,29 | t_ms | 67423885
+SKILL | judge_justice | bolt | target | 29,25 | mp_after | 5 | cd_until | 18
+EFFECT | clone_001_3moves | damage | -2 | 0 | - | 0
+XP | judge_justice | 5 | skill
+SKILL | yogi_das_alami_1mv_heavy | bolt | target | 30,25 | mp_after | 5 | cd_until | 18
+EFFECT | teacher_2 | damage | -2 | 0 | - | 0
+XP | yogi_das_alami_1mv_heavy | 5 | skill
+SKILL | lucky | bolt | target | 28,39 | mp_after | 7 | cd_until | 18
+EFFECT | rainbowdash | damage | -2 | 0 | - | 0
+XP | lucky | 5 | skill
+SKILL | ai_hacker_sis_rock | bolt | target | 30,24 | mp_after | 3 | cd_until | 18
+EFFECT | sleeping_mutant_4mv | damage | -2 | 0 | - | 0
+XP | ai_hacker_sis_rock | 5 | skill
+PASS | P4 | t_ms | 67423951
+TURN | 17 | P1 | 67423951
+MOVE | ev171 | 22,21 | 25,21 | cost | 3 | path | 22,21;23,21;24,21;25,21 | t_ms | 67423968
+MOVE | ev170 | 10,26 | 9,28 | cost | 3 | path | 10,26;9,26;9,27;9,28 | t_ms | 67423982
+MOVE | prince_ino | 11,20 | 11,23 | cost | 3 | path | 11,20;11,21;11,22;11,23 | t_ms | 67423996
+MOVE | brave_night | 15,18 | 18,18 | cost | 3 | path | 15,18;16,18;17,18;18,18 | t_ms | 67424012
+MOVE | ev143 | 8,19 | 9,21 | cost | 3 | path | 8,19;9,19;9,20;9,21 | t_ms | 67424028
+MOVE | ev176 | 14,18 | 17,18 | cost | 3 | path | 14,18;15,18;16,18;17,18 | t_ms | 67424045
+MOVE | ev143 | 9,21 | 9,24 | cost | 3 | path | 9,21;9,22;9,23;9,24 | t_ms | 67424062
+MOVE | ev169 | 12,19 | 11,21 | cost | 3 | path | 12,19;12,20;11,20;11,21 | t_ms | 67424078
+PASS | P1 | t_ms | 67424081
+TURN | 18 | P2 | 67424081
+MOVE | clown_3mv | 27,23 | 26,21 | cost | 3 | path | 27,23;26,23;26,22;26,21 | t_ms | 67424095
+SKILL | cpt_america | bolt | target | 25,21 | mp_after | 3 | cd_until | 20
+EFFECT | ev171 | damage | -2 | 0 | - | 0
+XP | cpt_america | 5 | skill
+MOVE | chef_qwizine | 28,18 | 28,20 | cost | 2 | path | 28,18;28,19;28,20 | t_ms | 67424123
+SKILL | teacher_2 | mend | target | 29,25 | mp_after | 6 | cd_until | 19
+EFFECT | clone_001_3moves | heal | 2 | 0 | - | 0
+XP | teacher_2 | 5 | skill
+SKILL | clone_001_3moves | bolt | target | 30,27 | mp_after | 5 | cd_until | 20
+EFFECT | judge_justice | damage | -2 | 0 | - | 0
+XP | clone_001_3moves | 5 | skill
+MOVE | ev007 | 33,18 | 35,17 | cost | 3 | path | 33,18;33,17;34,17;35,17 | t_ms | 67424169
+SKILL | teacher_2 | bolt | target | 29,27 | mp_after | 3 | cd_until | 20
+EFFECT | yogi_das_alami_1mv_heavy | damage | -2 | 0 | - | 0
+XP | teacher_2 | 5 | skill
+SKILL | sleeping_mutant_4mv | mend | target | 30,25 | mp_after | 8 | cd_until | 19
+EFFECT | teacher_2 | heal | 2 | 0 | - | 0
+XP | sleeping_mutant_4mv | 5 | skill
+PASS | P2 | t_ms | 67424209
+TURN | 19 | P3 | 67424209
+SKILL | rainbowdash | mend | target | 28,39 | mp_after | 8 | cd_until | 20
+EFFECT | rainbowdash | heal | 2 | 0 | - | 0
+XP | rainbowdash | 5 | skill
+MOVE | clown_3mv_2 | 10,37 | 10,35 | cost | 2 | path | 10,37;10,36;10,35 | t_ms | 67424237
+MOVE | ev148 | 10,38 | 10,36 | cost | 2 | path | 10,38;10,37;10,36 | t_ms | 67424248
+MOVE | ev148 | 10,36 | 11,34 | cost | 3 | path | 10,36;11,36;11,35;11,34 | t_ms | 67424259
+MOVE | ev148 | 11,34 | 11,31 | cost | 3 | path | 11,34;11,33;11,32;11,31 | t_ms | 67424270
+MOVE | shemale | 10,34 | 11,32 | cost | 3 | path | 10,34;11,34;11,33;11,32 | t_ms | 67424283
+MOVE | clown_3mv_2 | 10,35 | 10,34 | cost | 1 | path | 10,35;10,34 | t_ms | 67424298
+MOVE | clown_3mv_2 | 10,34 | 9,32 | cost | 3 | path | 10,34;9,34;9,33;9,32 | t_ms | 67424310
+PASS | P3 | t_ms | 67424314
+TURN | 20 | P4 | 67424314
+SKILL | yogi_das_alami_1mv_heavy | mend | target | 29,27 | mp_after | 4 | cd_until | 21
+EFFECT | yogi_das_alami_1mv_heavy | heal | 2 | 0 | - | 0
+XP | yogi_das_alami_1mv_heavy | 5 | skill
+SKILL | ai_hacker_sis_rock | mend | target | 30,27 | mp_after | 2 | cd_until | 21
+EFFECT | judge_justice | heal | 2 | 0 | - | 0
+XP | ai_hacker_sis_rock | 5 | skill
+SKILL | yogi_das_alami_1mv_heavy | bolt | target | 30,25 | mp_after | 1 | cd_until | 22
+EFFECT | teacher_2 | damage | -2 | 0 | - | 0
+XP | yogi_das_alami_1mv_heavy | 5 | skill
+SKILL | alpha_male_sinder | bolt | target | 28,39 | mp_after | 6 | cd_until | 22
+EFFECT | rainbowdash | damage | -2 | 0 | - | 0
+XP | alpha_male_sinder | 5 | skill
+SKILL | smokey_shady_illuminati_fem | bolt | target | 28,39 | mp_after | 7 | cd_until | 22
+EFFECT | rainbowdash | damage | -2 | 0 | - | 0
+XP | smokey_shady_illuminati_fem | 5 | skill
+SKILL | sleeping_mutant | bolt | target | 25,38 | mp_after | 7 | cd_until | 22
+EFFECT | kaile | damage | -2 | 0 | - | 0
+XP | sleeping_mutant | 5 | skill
+SKILL | trade_stachs | bolt | target | 28,39 | mp_after | 6 | cd_until | 22
+EFFECT | rainbowdash | damage | -2 | 0 | - | 0
+XP | trade_stachs | 5 | skill
+SKILL | clone_001 | bolt | target | 25,38 | mp_after | 7 | cd_until | 22
+EFFECT | kaile | damage | -2 | 0 | - | 0
+XP | clone_001 | 5 | skill
+PASS | P4 | t_ms | 67424453
+TURN | 21 | P1 | 67424453
+MOVE | ev174 | 12,18 | 12,22 | cost | 4 | path | 12,18;12,19;12,20;12,21;12,22 | t_ms | 67424470
+MOVE | ev174 | 12,22 | 11,25 | cost | 4 | path | 12,22;12,23;12,24;11,24;11,25 | t_ms | 67424485
+MOVE | ev185 | 15,19 | 18,19 | cost | 3 | path | 15,19;16,19;17,19;18,19 | t_ms | 67424502
+MOVE | ev172 | 20,20 | 23,21 | cost | 4 | path | 20,20;21,20;22,20;22,21;23,21 | t_ms | 67424516
+MOVE | ev143 | 9,24 | 9,27 | cost | 3 | path | 9,24;9,25;9,26;9,27 | t_ms | 67424531
+MOVE | ev143 | 9,27 | 8,29 | cost | 3 | path | 9,27;8,27;8,28;8,29 | t_ms | 67424547
+MOVE | brave_night | 18,18 | 21,18 | cost | 3 | path | 18,18;19,18;20,18;21,18 | t_ms | 67424561
+MOVE | ev176 | 17,18 | 20,18 | cost | 3 | path | 17,18;18,18;19,18;20,18 | t_ms | 67424576
+PASS | P1 | t_ms | 67424579
+TURN | 22 | P2 | 67424579
+SKILL | clown_3mv | bolt | target | 26,19 | mp_after | 7 | cd_until | 24
+EFFECT | gabriel_legal_mech_lol_3 | damage | -2 | 0 | - | 0
+XP | clown_3mv | 5 | skill
+MOVE | god_delusion | 34,18 | 37,18 | cost | 3 | path | 34,18;35,18;36,18;37,18 | t_ms | 67424608
+SKILL | clone_001_3_moves | bolt | target | 29,26 | mp_after | 3 | cd_until | 24
+EFFECT | ai_hacker_sis_rock | damage | -2 | 0 | - | 0
+XP | clone_001_3_moves | 5 | skill
+SKILL | trade_stachs_2 | bolt | target | 26,18 | mp_after | 4 | cd_until | 24
+EFFECT | gabriel_legal_mech_lol_2 | damage | -2 | 0 | - | 0
+XP | trade_stachs_2 | 5 | skill
+SKILL | chef_qwizine | bolt | target | 25,20 | mp_after | 7 | cd_until | 24
+EFFECT | gabriel_legal_mech_lol | damage | -2 | 0 | - | 0
+XP | chef_qwizine | 5 | skill
+SKILL | death_shady_assasin_fem_killer | bolt | target | 26,19 | mp_after | 7 | cd_until | 24
+EFFECT | gabriel_legal_mech_lol_3 | damage | -2 | 0 | - | 0
+XP | death_shady_assasin_fem_killer | 5 | skill
+SKILL | sleeping_mutant_4mv | bolt | target | 30,26 | mp_after | 6 | cd_until | 24
+EFFECT | lead_programer_tony_stark | damage | -2 | 0 | - | 0
+XP | sleeping_mutant_4mv | 5 | skill
+MOVE | love_spirit | 35,19 | 39,19 | cost | 4 | path | 35,19;36,19;37,19;38,19;39,19 | t_ms | 67424705
+PASS | P2 | t_ms | 67424708
+TURN | 23 | P3 | 67424708
+SKILL | rainbowdash | mend | target | 28,39 | mp_after | 7 | cd_until | 24
+EFFECT | rainbowdash | heal | 2 | 0 | - | 0
+XP | rainbowdash | 5 | skill
+SKILL | kaile | mend | target | 25,38 | mp_after | 8 | cd_until | 24
+EFFECT | kaile | heal | 2 | 0 | - | 0
+XP | kaile | 5 | skill
+MOVE | clown_3mv_2 | 9,32 | 8,30 | cost | 3 | path | 9,32;8,32;8,31;8,30 | t_ms | 67424752
+MOVE | shemale | 11,32 | 12,30 | cost | 3 | path | 11,32;12,32;12,31;12,30 | t_ms | 67424765
+MOVE | ev150 | 10,33 | 9,31 | cost | 3 | path | 10,33;9,33;9,32;9,31 | t_ms | 67424777
+MOVE | calif_mohammed_bin_lauden_2 | 12,39 | 11,39 | cost | 1 | path | 12,39;11,39 | t_ms | 67424789
+MOVE | calif_mohammed_bin_lauden_2 | 11,39 | 10,39 | cost | 1 | path | 11,39;10,39 | t_ms | 67424801
+MOVE | calif_mohammed_bin_lauden_2 | 10,39 | 10,38 | cost | 1 | path | 10,39;10,38 | t_ms | 67424810
+PASS | P3 | t_ms | 67424813
+TURN | 24 | P4 | 67424813
+SKILL | ai_hacker_sis_rock | mend | target | 29,26 | mp_after | 1 | cd_until | 25
+EFFECT | ai_hacker_sis_rock | heal | 2 | 0 | - | 0
+XP | ai_hacker_sis_rock | 5 | skill
+SKILL | ceo_software_merchant | mend | target | 30,26 | mp_after | 8 | cd_until | 25
+EFFECT | lead_programer_tony_stark | heal | 2 | 0 | - | 0
+XP | ceo_software_merchant | 5 | skill
+SKILL | sniper_clone_001_3mvs | bolt | target | 28,39 | mp_after | 7 | cd_until | 26
+EFFECT | rainbowdash | damage | -2 | 0 | - | 0
+XP | sniper_clone_001_3mvs | 5 | skill
+SKILL | ceo_software_merchant | bolt | target | 30,25 | mp_after | 5 | cd_until | 26
+EFFECT | teacher_2 | damage | -2 | 0 | - | 0
+XP | ceo_software_merchant | 5 | skill
+SKILL | lead_programer_tony_stark | bolt | target | 29,25 | mp_after | 6 | cd_until | 26
+EFFECT | clone_001_3moves | damage | -2 | 0 | - | 0
+XP | lead_programer_tony_stark | 5 | skill
+SKILL | alpha_male_sinder | bolt | target | 28,39 | mp_after | 4 | cd_until | 26
+EFFECT | rainbowdash | damage | -2 | 0 | - | 0
+XP | alpha_male_sinder | 5 | skill
+CAPTURE | lucky | takes | rainbowdash | 28,39
+XP | lucky | 25 | capture
+MOVE | lilly_great_angellllllllllllllllllll | 28,40 | 25,39 | cost | 4 | path | 28,40;27,40;26,40;25,40;25,39 | t_ms | 67424956
+PASS | P4 | t_ms | 67424958
+TURN | 25 | P1 | 67424958

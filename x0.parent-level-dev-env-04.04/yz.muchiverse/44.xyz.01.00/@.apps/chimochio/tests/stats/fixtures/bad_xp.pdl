@@ -1,0 +1,3 @@
+SEAT | P1 | NW | human | Alice
+SPAWN | u1 | P1 | Actor1 | 0 | 5 | 5
+XP | u1 | xx | skill

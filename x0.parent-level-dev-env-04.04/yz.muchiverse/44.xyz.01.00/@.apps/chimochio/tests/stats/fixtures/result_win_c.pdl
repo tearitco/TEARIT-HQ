@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | u1 | P1 | knight | 0 | 5 | 5
+SPAWN | u2 | P2 | pawn | 1 | 6 | 5
+TURN | 1 | P1
+CAPTURE | u1 | takes | u2 | 6,5
+RESULT | winner | P1 | turns | 3 | captures | P1=1,P2=0
