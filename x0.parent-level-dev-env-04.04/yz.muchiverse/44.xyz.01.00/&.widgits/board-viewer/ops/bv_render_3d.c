@@ -5333,6 +5333,53 @@ static int render_one_frame(void) {
             }
         }
         g_view_ox = vox; g_view_oy = voy; g_view_w = vww; g_view_h = vwh;
+        if (sc.globe && g_mk.key[0]) {
+            /* walker.txt is the ledger cell the step verb last reached. stake.txt is where that walk started. The eye sits just above the walker so a step is a move you can see; cam.* is not written. */
+            char wp[4500]; int wx = 0, wy = 0, have = 0;
+            snprintf(wp, sizeof wp, "%s/walker.txt", g_mk.key);
+            FILE *wf = fopen(wp, "r");
+            if (wf && fscanf(wf, "%d %d", &wx, &wy) == 2) have = 1;
+            if (wf) fclose(wf);
+            float cx = sc.globe_c[0], cz = sc.globe_c[2], R = sc.globe_c[3];
+            if (have && R > 1.f && sc.part_n < BV_GPU_MAX_PART) {
+                float dx = (float)wx - cx, dz = (float)wy - cz, d2 = dx * dx + dz * dz;
+                if (d2 < (R - 1.f) * (R - 1.f)) {
+                    float d = sqrtf(d2), yy = sqrtf(R * R - d * d), inv = 1.f / R, pr = 3.5f;
+                    float nx = dx * inv, ny = yy * inv, nz = dz * inv;
+                    int pi = sc.part_n++;
+                    sc.part_p[pi][0] = cx + nx * (R + pr * 0.5f);
+                    sc.part_p[pi][1] = ny * (R + pr * 0.5f);
+                    sc.part_p[pi][2] = cz + nz * (R + pr * 0.5f);
+                    sc.part_p[pi][3] = pr;
+                    sc.part_c[pi][0] = 0.95f; sc.part_c[pi][1] = 0.15f; sc.part_c[pi][2] = 0.12f; sc.part_c[pi][3] = 1.f;
+                    sc.eye[0] = cx + nx * (R + 22.f) + nz * 8.f;
+                    sc.eye[1] = ny * (R + 22.f);
+                    sc.eye[2] = cz + nz * (R + 22.f) - nx * 8.f;
+                    Vec3 look = v3_norm((Vec3){ sc.part_p[pi][0] - sc.eye[0], sc.part_p[pi][1] - sc.eye[1], sc.part_p[pi][2] - sc.eye[2] });
+                    Vec3 wu = { nx, ny, nz };
+                    Vec3 right = v3_norm(v3_cross(wu, look)), upv = v3_norm(v3_cross(look, right));
+                    sc.fwd[0] = (float)look.x; sc.fwd[1] = (float)look.y; sc.fwd[2] = (float)look.z;
+                    sc.right[0] = (float)right.x; sc.right[1] = (float)right.y; sc.right[2] = (float)right.z;
+                    sc.up[0] = (float)upv.x; sc.up[1] = (float)upv.y; sc.up[2] = (float)upv.z;
+                }
+            }
+            snprintf(wp, sizeof wp, "%s/stake.txt", g_mk.key);
+            wf = fopen(wp, "r");
+            int sx = 0, sy = 0;
+            if (wf && fscanf(wf, "%d %d", &sx, &sy) == 2 && sc.part_n < BV_GPU_MAX_PART) {
+                float dx = (float)sx - cx, dz = (float)sy - cz, d2 = dx * dx + dz * dz;
+                if (R > 1.f && d2 < (R - 1.f) * (R - 1.f)) {
+                    float d = sqrtf(d2), yy = sqrtf(R * R - d * d), inv = 1.f / R, pr = 2.2f;
+                    int pi = sc.part_n++;
+                    sc.part_p[pi][0] = cx + dx * inv * (R + pr);
+                    sc.part_p[pi][1] = yy * inv * (R + pr);
+                    sc.part_p[pi][2] = cz + dz * inv * (R + pr);
+                    sc.part_p[pi][3] = pr;
+                    sc.part_c[pi][0] = 0.95f; sc.part_c[pi][1] = 0.85f; sc.part_c[pi][2] = 0.15f; sc.part_c[pi][3] = 1.f;
+                }
+            }
+            if (wf) fclose(wf);
+        }
         {   /* SCENE REPORT (2026-12-07, D225; the "scene-tree introspection" a test can read as TEXT): what this frame READ and DREW, so "does the engine see my event row" is one cat, not a guess from pixels.
              * pieces/display/scene_report.txt, rewritten each frame (one small file, no growth): the desk folder, the event rows read and how many of each kind (name up to the first ':'), the GPU boxes and models used
              * (the scene holds BV_GPU_MAX_BOX 128 boxes), the box cap hit, and the camera eye. Read by board_probe_op and by hand. */
@@ -5344,7 +5391,7 @@ static int render_one_frame(void) {
                 fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_dropped=%d\ngpu_geo_culled=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, g_geo_dropped, g_geo_culled, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
-                fprintf(rf, "globe=%d\nglobe_r=%g\n", sc.globe, sc.globe_c[3]);
+                fprintf(rf, "globe=%d\nglobe_r=%g\nwalker_body=%d\n", sc.globe, sc.globe_c[3], sc.part_n);
                 fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");
