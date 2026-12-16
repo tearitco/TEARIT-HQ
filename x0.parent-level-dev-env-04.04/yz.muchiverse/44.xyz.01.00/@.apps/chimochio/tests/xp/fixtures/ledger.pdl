@@ -1,0 +1,8 @@
+SEAT | P1 | north | player | Tester
+SPAWN | U1 | P1 | People1 | 0 | 10 | 10
+SPAWN | U2 | P1 | Vehicle | 0 | 11 | 10
+SPAWN | Udead | P1 | People1 | 1 | 12 | 10
+TURN | 1 | P1 | 1000
+CAPTURE | U1 | takes | Udead | 12,10
+XP | U1 | 100 | capture
+XP | U1 | 62 | skill

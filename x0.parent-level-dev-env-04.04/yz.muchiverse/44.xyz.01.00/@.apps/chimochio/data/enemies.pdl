@@ -1,0 +1,37 @@
+# enemies.pdl -- converted verbatim from owner's Enemies.json 2026-12-15.
+# ENEMY | <id> | <slug> | exp=<exp> | gold=<gold>
+# NOTE: exp=0 for every enemy in source (gold=0 likewise all rows). XP values in game are therefore
+#       RULE TO-TEST (chim rules.pdl xp_* rows), NOT RMMV enemy exp -- do not expect curve gains from this file.
+# Slug: lowercase, non-alnum->_ , no collapsing/stripping (trailing '_' below = source trailing space/punct, verbatim);
+# empty name -> enemy<id> (ids 24..31 in source are empty-named). Duplicate slugs exist (Clone ids 2,5): <id> is the key.
+ENEMY | 1 | sol | exp=0 | gold=0
+ENEMY | 2 | clone | exp=0 | gold=0
+ENEMY | 3 | orc | exp=0 | gold=0
+ENEMY | 4 | minotaur | exp=0 | gold=0
+ENEMY | 5 | clone | exp=0 | gold=0
+ENEMY | 6 | lilly__ | exp=0 | gold=0
+ENEMY | 7 | lawyer | exp=0 | gold=0
+ENEMY | 8 | vampbat | exp=0 | gold=0
+ENEMY | 9 | zombie | exp=0 | gold=0
+ENEMY | 10 | longshot_clone | exp=0 | gold=0
+ENEMY | 11 | stella | exp=0 | gold=0
+ENEMY | 12 | sinder | exp=0 | gold=0
+ENEMY | 13 | chimochio_ | exp=0 | gold=0
+ENEMY | 14 | god_delusion | exp=0 | gold=0
+ENEMY | 15 | nightmara | exp=0 | gold=0
+ENEMY | 16 | alien_dinngerguest_ | exp=0 | gold=0
+ENEMY | 17 | pigmare_ | exp=0 | gold=0
+ENEMY | 18 | soul_ | exp=0 | gold=0
+ENEMY | 19 | summondragon_spirit | exp=0 | gold=0
+ENEMY | 20 | firespirit | exp=0 | gold=0
+ENEMY | 21 | earthspirit | exp=0 | gold=0
+ENEMY | 22 | waterspirit__ | exp=0 | gold=0
+ENEMY | 23 | puppet_diplomacy | exp=0 | gold=0
+ENEMY | 24 | enemy24 | exp=0 | gold=0
+ENEMY | 25 | enemy25 | exp=0 | gold=0
+ENEMY | 26 | enemy26 | exp=0 | gold=0
+ENEMY | 27 | enemy27 | exp=0 | gold=0
+ENEMY | 28 | enemy28 | exp=0 | gold=0
+ENEMY | 29 | enemy29 | exp=0 | gold=0
+ENEMY | 30 | enemy30 | exp=0 | gold=0
+ENEMY | 31 | enemy31 | exp=0 | gold=0

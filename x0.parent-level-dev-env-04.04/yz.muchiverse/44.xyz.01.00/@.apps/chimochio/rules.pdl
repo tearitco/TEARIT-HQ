@@ -176,3 +176,24 @@ RULE | summon | alpha_dog | sheet=Monster | char=1 | kind=ground | home=33,35
 RULE | summon_duration | 0
 RULE | fence | middle | tiles=18,28;18,29
 RULE | lever | 19,23 | fence=middle
+# RMMV progression (2026-12-15): sheet -> TSOTS class (flavour map, TO-TEST;
+# data in data/classes.pdl converted from owner's Classes.json; exp curve is
+# RMMV Game_Actor.expForLevel verbatim). XP amounts are TO-TEST (source
+# enemy exp=0). lv2 at 50xp for basis=30 classes: 2 captures level up.
+RULE | class | People1 | sol
+RULE | class | People2 | gem
+RULE | class | People3 | luna
+RULE | class | People4 | sinder
+RULE | class | Actor1 | the_s_word
+RULE | class | Actor2 | healer
+RULE | class | Actor3 | queen
+RULE | class | Monster | clown
+RULE | class | Evil | king
+RULE | class | $BigMonster1 | lawyer
+RULE | class | $BigMonster2 | merchant
+RULE | class | Vehicle | lucky
+RULE | xp_capture | 25
+RULE | xp_skill | 5
+RULE | xp_chest | 15
+RULE | xp_harvest | 5
+RULE | xp_summon | 10
