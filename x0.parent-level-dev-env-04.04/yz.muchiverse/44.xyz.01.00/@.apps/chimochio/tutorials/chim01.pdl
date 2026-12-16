@@ -1,0 +1,31 @@
+# chim01.pdl - Chimochio slice 1: open tsots-alpha/map071 in 2D, In ON, arrows to a unit,
+# Enter possess, footer popup, tap Capture. INSTALLED 2026-12-15 (chim-build21 draft, lead-reviewed).
+# Drive sequence proven live per @.apps/chimochio/REAL-PLAY-DRIVE-PLAN.md (chim-build19):
+#   load-map/desk via pchq_board_action.sh (plan s.1b), render_mode=0 2D (s.1c),
+#   gentle relay In ON via STEP in on + see tb-in (s.2), engine arrows 1000-1003 + 126 (s.0, s.4),
+#   Enter possess via bv_keys, assert possessed_id in xelector state (s.3).
+# Popup route per chim-build20 entity_popup_reuse.md s.1.1 trigger C: the footer entity cell
+# calls rpg_edit_hq selev, which opens pc_entity_ctx.sh; its Capture row is a direct-action row.
+# Field hygiene (verified in harness_menu_op.c tut_show): a STEP line is split on | into at
+# most 5 fields, so no field below contains a pipe character. Commands avoid shell pipes.
+# Variables read fresh every run (plan s.1a, s.7): $H house root, $SESSION from bv_session= in
+# @.apps/rpg-edit-hq/board/state/ui.txt, $PID the pchq-board render pid, $WINID from findwin.
+# Step 2 needs this exact step file (relay_drive STEP verbs, plan s.7), written at film time:
+#   STEP | in | on
+#   STEP | see | tb-in
+# CONCEPT priors are honest first guesses, TODO-OWNER: confirm or adjust each prior (0..100).
+LESSON | chim01_slice1 | 1. Open, possess, capture
+NOTE | Slice 1 only: open the desk, turn In on, put the cursor on a unit, possess it, open its popup and capture. Photograph every step and open the PNG. A same-bytes PNG or an unchanged ledger is a fail, not a flaky pass.
+STEP | 1 | Open the desk in 2D | Load book tsots-alpha and desk map071 with the board action script. Then make sure the board is flat 2D: read render_mode first, and only if it is 1 press p once through bv_keys. The HUD line reads tsots-alpha:map071 and the picture is flat tiles, not perspective. | sh "$H/@.apps/piececraft-hq/ops/pchq_board_action.sh" "$SESSION" load-map tsots-alpha; sh "$H/@.apps/piececraft-hq/ops/pchq_board_action.sh" "$SESSION" desk map071; if [ "$(sed -n 's/^render_mode=//p' "$SESSION/pieces/system/bv_state.txt")" != "0" ]; then "$H/&.widgits/board-viewer/tools/+x/bv_keys.+x" "$SESSION" 'p'; fi; "$H/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x" "$WINID" /tmp/opencode/chim-build21/01-open-2d.png
+STEP | 2 | Turn In on, gently | Use the gentle relay (RELAY_DRIVE_NO_ESC=1) and the in-on step file described in the header of this lesson. The in verb reads tb-in, presses it only if its label lacks ON, then re-reads; the see verb asserts tb-in on screen. Open the PNG: the toolbar must read In: ON. Never blind-toggle, and never send digits while In is off. | RELAY_DRIVE_NO_ESC=1 "$H/&.widgits/_shared-lib/ops/+x/relay_drive.+x" "$PID" run /tmp/opencode/chim-build21/in-on.pdl "$WINID"
+STEP | 3 | Arrows onto a unit | Engine arrows are raw codes in the player interact relay, numbed 1000 left, 1001 right, 1002 up, 1003 down, each pair followed by 126 (the redraw nudge). Window codes 200 to 203 do not move the xelector. One pair per cell, read pos_x and pos_y after each, and stop on the unit cell: (29,24), Actor1-2 on map071. The command shows one right step; left is 1000, up is 1002, down is 1003. | printf '1001\n126\n' >> "$SESSION/pieces/apps/player_app/interact_relay.txt"; sleep 1; grep '^pos_x=' '@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt'; grep '^pos_y=' '@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt'
+STEP | 4 | Enter: possess | Press Enter through the engine relay (bv_keys) while the xelector stands on the unit. The authority is possessed_id in the xelector state file: it must name the unit and must not be none. The HUD label can lie here: for non-hero ids it prints none (free camera) even when possession worked, so photograph the HUD but assert the state file. | "$H/&.widgits/board-viewer/tools/+x/bv_keys.+x" "$SESSION" '\n'; grep '^possessed_id=' '@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt'; "$H/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x" "$WINID" /tmp/opencode/chim-build21/04-possessed.png
+STEP | 5 | Footer popup | Tap the unit footer cell (Actor1 at 29,24). The cell calls selev, which opens the pc_entity_ctx popup for that unit in its own window: read its pid and window id fresh, photograph it, and confirm a Capture row is on screen before touching anything. | RELAY_DRIVE_NO_ESC=1 "$H/&.widgits/_shared-lib/ops/+x/relay_drive.+x" "$PID" tapid label:Actor1
+STEP | 6 | Tap Capture | Tap the Capture row in the popup window (its own pid, read fresh). The row fires the capture direct action. Proof is the ledger, not the popup closing: a CAPTURE row naming attacker, target and cell must appear in the chimochio ledger. | RELAY_DRIVE_NO_ESC=1 "$H/&.widgits/_shared-lib/ops/+x/relay_drive.+x" "$POPUP_PID" tapid label:Capture; grep '^CAPTURE' '@.apps/chimochio/state/ledger.pdl'
+NOTE | Limit, filmed honestly: possessed desk tokens do not move with arrows. Arrows always move the xelector only, and no chim daemon tails the gamekey relay, so this lesson sends arrows before possessing and never claims to move the unit.
+NOTE | Limit: releasing possession needs a physical Esc key at film time. A relay or bv_keys release is not proven for this desk, so do not narrate one as done. (Conflicts with the drive plan s.3 and s.8, which expect bv_keys 9 to release; resolve live before filming a release.)
+CONCEPT | possess | 30 | TODO-OWNER prior: Enter on a unit cell possesses it; possessed_id in the xelector state file is the fact, the HUD label can read none
+CONCEPT | engine_arrows | 25 | TODO-OWNER prior: engine arrows are codes 1000 to 1003 plus a 126 nudge; window codes 200 to 203 never move the xelector
+CONCEPT | in_on | 35 | TODO-OWNER prior: In ON sends keys to the game world; read tb-in, assert ON on screen, never blind-toggle
+CONCEPT | entity_popup | 20 | TODO-OWNER prior: the footer cell calls selev and pc_entity_ctx opens the popup window; Capture is a row in it
+CONCEPT | ledger_capture | 40 | TODO-OWNER prior: a landed capture is one CAPTURE row in the ledger, and the target unit is dead from that row on

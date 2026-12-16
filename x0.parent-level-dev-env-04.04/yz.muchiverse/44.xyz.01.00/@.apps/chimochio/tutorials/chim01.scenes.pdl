@@ -1,0 +1,22 @@
+# chim01.scenes.pdl - the PHOTOGRAPHS of lesson chim01_slice1 (SCRATCH chim-build21).
+# Shape from @.apps/pre-design/tutorials/c1_sky.scenes.pdl (APP + SCENE | step | args).
+# UNKNOWN, verified by reading the tools: there is no *.scenes.pdl under @.apps/rmmc at all,
+# and neither scene_shot.sh nor tutorial_shoot_op (verb scene) accepts a book or desk argument.
+# APP names the app whose LIVE session is copied; the copy must already be on book tsots-alpha,
+# desk map071 (opened by lesson step 1) for these pictures to show that desk. No book= or desk=
+# word is invented here, because scene_shot.sh would only write it into the copy bv_state.txt
+# where the engine ignores it.
+# Args are scene_shot key=value overrides for the copy bv_state.txt (scene_shot.sh header):
+# render_mode=0 is the flat 2D state (drive plan s.1c), view_2d_style=tiles is stamped by the
+# engine on entering 2D, view_2d_zoom=3 was the observed live value, selector_x/selector_y are
+# bv_state keys. Offline engine renders cannot show window chrome (In: ON, the footer popup,
+# possessed highlighting): steps 2, 4 and 5 photograph the same desk view and say so in the film.
+# UNKNOWN: whether the 2D offline render draws the selector from bv_state selector_x/selector_y
+# or from xelector pos_x/pos_y in the copy (the live xelector is the authority, plan s.3).
+APP | @.apps/rpg-edit-hq
+SCENE | 1 | render_mode=0 view_2d_style=tiles view_2d_zoom=3 selector_x=8 selector_y=8
+SCENE | 2 | render_mode=0 view_2d_style=tiles view_2d_zoom=3 selector_x=8 selector_y=8
+SCENE | 3 | render_mode=0 view_2d_style=tiles view_2d_zoom=3 selector_x=29 selector_y=24
+SCENE | 4 | render_mode=0 view_2d_style=tiles view_2d_zoom=3 selector_x=29 selector_y=24
+SCENE | 5 | render_mode=0 view_2d_style=tiles view_2d_zoom=3 selector_x=29 selector_y=24
+SCENE | 6 | render_mode=0 view_2d_style=tiles view_2d_zoom=3 selector_x=29 selector_y=25

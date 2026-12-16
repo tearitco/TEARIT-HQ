@@ -1,0 +1,11 @@
+# tutorials.pdl (index fragment, SCRATCH chim-build21 - not installed in the live repo).
+# Install target: @.apps/chimochio/tutorials.pdl (the chimochio book has no tutorials.pdl today).
+# Shape verified against @.apps/rmmc/videos.pdl:3  TUTORIAL | l1_drive | * | 1 Drive Asa | tutorials/l1_drive.pdl
+#   and @.apps/pre-design/tutorials.pdl header: page is * (every page) or one page id.
+# Page tsots-alpha is per the task brief (the book this lesson plays in). Reader check:
+# harness_menu_op.c tut_load keeps a row only when page is * or equals the open page, and
+# refuses a lesson path containing .. or starting with / - tutorials/chim01.pdl passes both.
+# NOTE: rmmc keeps its TUTORIAL row in videos.pdl, not tutorials.pdl, because a tutorials.pdl
+# there would replace the office lessons (videos.pdl:2). No such conflict exists in chimochio.
+# No VIDEO row: out of scope for this fragment (est_seconds and face are film-time choices).
+TUTORIAL | chim01_slice1 | tsots-alpha | 1 Open, possess, capture | tutorials/chim01.pdl
