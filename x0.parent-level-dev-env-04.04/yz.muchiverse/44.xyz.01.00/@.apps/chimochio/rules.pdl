@@ -202,3 +202,12 @@ RULE | xp_summon | 10
 # lv= gate enforced by chim_skill_op + chim_ai3_op (LEVEL rows).
 RULE | skill | fire | cost_mp=5 | cd=2 | range=4 | power=4 | kind=damage | lv=2
 RULE | skill | heal | cost_mp=5 | cd=1 | range=2 | power=3 | kind=heal | lv=2
+# Soul + crime (2026-12-15, TSOTSSECRETS EV58/EV26 table; TO-TEST values,
+# defaults in chim_soul_op.c header if a row is absent).
+RULE | soul_start | all | 1
+RULE | soul_start | Evil | 2
+RULE | soul_charge | 1
+RULE | soul_revive | 5
+RULE | soul_zombie | 1
+RULE | soul_revive_hp | 5
+RULE | crime_seize | 50

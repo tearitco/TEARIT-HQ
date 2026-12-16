@@ -1,0 +1,13 @@
+RULE | soul_start | lucky | 2
+RULE | soul_start | sol | 0
+RULE | soul_start | all | 1
+RULE | soul_charge | 1
+RULE | soul_revive | 5
+RULE | soul_zombie | 1
+RULE | soul_revive_hp | 5
+RULE | crime_seize | 50
+RULE | soul_kind | zombie | zombie
+RULE | hp_max | lucky | 10
+RULE | hp_max | sol | 10
+RULE | hp_max | victim | 10
+RULE | hp_max | zombie | 10
