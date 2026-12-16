@@ -9,6 +9,8 @@
  * (events.txt is not needed here; units and positions come from the ledger.)
  *
  * Rules file rows:  RULE | move_points | <sheet> | <n>
+ *                   RULE | range_lim   | <unit>  | <n>  (per-unit original
+ *                   rangeLim from TSOTSSECRETS names/notes; wins over sheet)
  * Ledger rows (pipe-separated, fields trimmed):
  *   SEAT  | P<n> | <quadrant> | <kind> | <name>
  *   SPAWN | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
@@ -66,6 +68,11 @@ typedef struct {
     char sheet[NAME_CAP];
     int move_points;
 } Rule;
+
+typedef struct {
+    char unit[NAME_CAP];
+    int range_lim;
+} UnitLim;
 
 static void die2(const char *path, const char *msg)
 {
@@ -291,6 +298,8 @@ int main(int argc, char **argv)
     /* --- rules.pdl: RULE | move_points | <sheet> | <n> --- */
     Rule *rules = NULL;
     size_t nrules = 0, rulecap = 0;
+    UnitLim *lims = NULL;
+    size_t nlim = 0, limcap = 0;
     f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -302,7 +311,21 @@ int main(int argc, char **argv)
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1 || strcmp(fields[0], "RULE") != 0)
             continue;
-        if (nf == 4 && strcmp(fields[1], "move_points") == 0) {
+        if (nf == 4 && strcmp(fields[1], "range_lim") == 0) {
+            int v;
+            if (!parse_int(fields[3], &v)) {
+                fprintf(stderr, "%s:%ld: bad range_lim value '%s'\n",
+                        rules_path, lineno, fields[3]);
+                return 2;
+            }
+            if (nlim == limcap) {
+                limcap = limcap ? limcap * 2 : 16;
+                lims = xrealloc(lims, limcap * sizeof *lims, rules_path);
+            }
+            snprintf(lims[nlim].unit, sizeof lims[nlim].unit, "%s", fields[2]);
+            lims[nlim].range_lim = v;
+            nlim++;
+        } else if (nf == 4 && strcmp(fields[1], "move_points") == 0) {
             int pts;
             if (!parse_int(fields[3], &pts)) {
                 fprintf(stderr, "%s:%ld: bad move_points value '%s'\n",
@@ -387,7 +410,13 @@ int main(int argc, char **argv)
         return refuse("NOTURN");
 
     int move_points = 0, have_rule = 0;
-    for (size_t i = 0; i < nrules; i++)
+    for (size_t i = 0; i < nlim; i++)
+        if (strcmp(lims[i].unit, me->name) == 0) {
+            move_points = lims[i].range_lim;
+            have_rule = 1;
+            break;
+        }
+    for (size_t i = 0; !have_rule && i < nrules; i++)
         if (strcmp(rules[i].sheet, me->sheet) == 0) {
             move_points = rules[i].move_points;
             have_rule = 1;
@@ -486,6 +515,7 @@ int main(int argc, char **argv)
     free(dist);
     free(units);
     free(rules);
+    free(lims);
     free(grid);
     free(exists);
     free(wallslot);

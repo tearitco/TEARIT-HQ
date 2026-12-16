@@ -1,0 +1,112 @@
+# SCRATCH-ONLY TEST ROWS - NOT OWNER VALUES - chim-build12 fixture, do not install (prepended; first-match wins over the live copy below).
+# Test row: People1 attack=1 (extra case: 1 <= People2 defence 2 -> WEAK).
+RULE | attack | People1 | 1
+RULE | loyalty_start | all | 5
+RULE | capture_loyalty_max | 1
+# --- copy of live rules.pdl follows ---
+# Modes/time controls live in modes.pdl (single authority, TO-TEST rows). This file holds per-type RULE numbers only.
+# Chimochio RULE rows. TO-TEST proposals 2026-12-15 (owner tunes by playing).
+# Modes: MODE | id | label | bank_s | increment_s | players | win_kind
+# Per-type numbers (TO-TEST defaults; chim_setup must refuse if a row is missing)
+RULE | move_points | People1 | 3
+RULE | move_points | People2 | 3
+RULE | move_points | People3 | 3
+RULE | move_points | People4 | 3
+RULE | move_points | Actor1  | 4
+RULE | move_points | Actor2  | 4
+RULE | move_points | Actor3  | 5
+RULE | move_points | Monster | 4
+RULE | move_points | Evil    | 4
+RULE | defence     | People1 | 2
+RULE | defence     | Monster | 3
+RULE | flag_fall   | lose_seat
+RULE | turn_limit  | 200
+# attack/defence per sheet (TO-TEST defaults 2026-12-15, owner tunes by playing)
+RULE | attack  | People1 | 2
+RULE | attack  | People2 | 2
+RULE | attack  | People3 | 2
+RULE | attack  | People4 | 2
+RULE | attack  | Actor1  | 3
+RULE | attack  | Actor2  | 3
+RULE | attack  | Actor3  | 4
+RULE | attack  | Monster | 3
+RULE | attack  | Evil    | 4
+RULE | attack  | $BigMonster1 | 6
+RULE | attack  | $BigMonster2 | 6
+RULE | attack  | Vehicle | 1
+RULE | defence | People2 | 2
+RULE | defence | People3 | 2
+RULE | defence | People4 | 2
+RULE | defence | Actor1  | 2
+RULE | defence | Actor2  | 3
+RULE | defence | Actor3  | 3
+RULE | defence | Evil    | 3
+RULE | defence | $BigMonster1 | 5
+RULE | defence | $BigMonster2 | 5
+RULE | defence | Vehicle | 4
+RULE | move_points | $BigMonster1 | 3
+RULE | move_points | $BigMonster2 | 3
+RULE | move_points | Vehicle | 6
+# unit sheets (spawn filter for chim_play_op start; TO-TEST classification OD-2)
+RULE | unit_sheet | People1 | 1
+RULE | unit_sheet | People2 | 1
+RULE | unit_sheet | People3 | 1
+RULE | unit_sheet | People4 | 1
+RULE | unit_sheet | Actor1 | 1
+RULE | unit_sheet | Actor2 | 1
+RULE | unit_sheet | Actor3 | 1
+RULE | unit_sheet | Monster | 1
+RULE | unit_sheet | Evil | 1
+RULE | unit_sheet | $BigMonster1 | 1
+RULE | unit_sheet | $BigMonster2 | 1
+RULE | unit_sheet | Vehicle | 1
+# skills (TO-TEST proposals 2026-12-15 from catalogue s.2; chim_skill_op)
+RULE | skill | bolt | cost_mp=3 | cd=2 | range=3 | power=2 | kind=damage
+RULE | skill | mend | cost_mp=2 | cd=1 | range=2 | power=2 | kind=heal
+RULE | mp_regen | 1
+RULE | trade_fee | all | 0
+RULE | mp_max | People1 | 10
+RULE | hp_max | People1 | 10
+RULE | mp_max | People2 | 10
+RULE | hp_max | People2 | 10
+RULE | mp_max | People3 | 10
+RULE | hp_max | People3 | 10
+RULE | mp_max | People4 | 10
+RULE | hp_max | People4 | 10
+RULE | mp_max | Actor1 | 10
+RULE | hp_max | Actor1 | 10
+RULE | mp_max | Actor2 | 10
+RULE | hp_max | Actor2 | 10
+RULE | mp_max | Actor3 | 10
+RULE | hp_max | Actor3 | 10
+RULE | mp_max | Monster | 10
+RULE | hp_max | Monster | 10
+RULE | mp_max | Evil | 10
+RULE | hp_max | Evil | 10
+RULE | mp_max | $BigMonster1 | 10
+RULE | hp_max | $BigMonster1 | 10
+RULE | mp_max | $BigMonster2 | 10
+RULE | hp_max | $BigMonster2 | 10
+RULE | mp_max | Vehicle | 10
+RULE | hp_max | Vehicle | 10
+RULE | mp_start | People1 | 5
+RULE | mp_start | Actor3 | 5
+# monsters (TO-TEST proposals 2026-12-15, catalogue s.4; chim_monster_op)
+RULE | unit_type | People1 | fire
+RULE | unit_type | People2 | leaf
+RULE | unit_type | People3 | water
+RULE | unit_type | People4 | earth
+RULE | unit_type | Actor1 | fire
+RULE | unit_type | Actor2 | earth
+RULE | unit_type | Actor3 | air
+RULE | unit_type | Monster | water
+RULE | unit_type | Evil | dark
+RULE | unit_type | $BigMonster1 | dark
+RULE | unit_type | $BigMonster2 | dark
+RULE | unit_type | Vehicle | steel
+RULE | type_wheel | fire | leaf | 2000
+RULE | type_wheel | fire | water | 500
+RULE | type_wheel | leaf | water | 2000
+RULE | type_wheel | water | fire | 2000
+RULE | evo | People1 | Actor1 | 6
+RULE | evo | Actor1 | Actor3 | 14

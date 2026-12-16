@@ -1,0 +1,8 @@
+OK | u1 captures u2 | loyalty=1 | max=1
+exit=0
+REFUSE | LOYALTY
+exit=3
+OK | u1 kills u2 | hp_after=-87 | crime=+1
+exit=0
+OK | u1 KO u2 | hp_after=1 | revivable
+exit=0

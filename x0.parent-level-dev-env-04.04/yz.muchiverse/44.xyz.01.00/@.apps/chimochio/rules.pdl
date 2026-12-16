@@ -104,3 +104,18 @@ RULE | type_wheel | leaf | water | 2000
 RULE | type_wheel | water | fire | 2000
 RULE | evo | People1 | Actor1 | 6
 RULE | evo | Actor1 | Actor3 | 14
+# loyalty capture (TO-TEST; capture_loyalty_max=1 READ from TSOTSSECRETS EV58 "loyalty below 1")
+RULE | loyalty_start | all | 5
+RULE | capture_loyalty_max | 1
+RULE | range_lim | race_car | 10
+RULE | range_lim | sniper_clone_001_3mvs | 3
+RULE | range_lim | clown_3mv | 3
+RULE | range_lim | clone_001_3_moves | 3
+RULE | range_lim | clone_001_3moves | 3
+RULE | range_lim | yogi_das_alami_1mv_heavy | 1
+RULE | range_lim | calif_mohammed_bin_lauden | 1
+RULE | range_lim | air_ship | 10
+RULE | range_lim | air_ship_20_mvs_4_storppl | 10
+RULE | range_lim | sleeping_mutant_4mv | 4
+RULE | range_lim | clown_3mv_2 | 3
+RULE | range_lim | calif_mohammed_bin_lauden_2 | 1

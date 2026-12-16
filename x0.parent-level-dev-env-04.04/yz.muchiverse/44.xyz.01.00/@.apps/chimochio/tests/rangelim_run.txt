@@ -1,0 +1,6 @@
+yogi range_lim=1: move 2 steps west (sheet Evil would allow 4):
+REFUSE | BUDGET
+exit=3
+yogi 1 step west:
+OK | yogi_das_alami_1mv_heavy | cost=1 | path=29,27;28,27
+exit=0
