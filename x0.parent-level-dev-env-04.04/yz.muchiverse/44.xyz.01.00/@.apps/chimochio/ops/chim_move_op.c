@@ -1,0 +1,444 @@
+/*
+ * chim_move_op -- validate one Chimochio move against board+ledger rules.
+ *
+ * Usage: chim_move_op <mapdir> <rules.pdl> <ledger.pdl> <unit> <tx> <ty>
+ *
+ * Board parsing copies the approach of @.apps/chimochio/ops/chim_board_op.c:
+ *   cells.txt header lines "width=<w>" / "height=<h>"
+ *   map.txt    h rows of w glyphs; 'W' = wall, anything else walkable
+ * (events.txt is not needed here; units and positions come from the ledger.)
+ *
+ * Rules file rows:  RULE | move_points | <sheet> | <n>
+ * Ledger rows (pipe-separated, fields trimmed):
+ *   SEAT  | P<n> | <quadrant> | <kind> | <name>
+ *   SPAWN | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
+ *   TURN  | <n> | P<n>
+ *   MOVE  | <unit> | <x0>,<y0> | <x1>,<y1> | cost | <n> | path | <x>,<y>;...
+ *   PASS  | P<n>
+ *
+ * Derived position of a unit = target of its last MOVE row, else its SPAWN.
+ * Current seat = seat of the last TURN row.
+ *
+ * Checks, in order (first failure wins; prints "REFUSE | <CODE>", exit 3):
+ *   NOUNIT   unit not in ledger
+ *   NOTURN   unit's seat != current seat (including: no TURN row at all)
+ *   NORULE   no RULE | move_points | <unit sheet> | <n> row
+ *   BOUNDS   target outside board
+ *   WALL     target map.txt cell is W
+ *   OCCUPIED target holds any unit (derived positions, incl. the mover)
+ *   BLOCKED  no 4-neighbour BFS path over non-W, unoccupied cells
+ *   BUDGET   shortest path cost (steps) > move_points
+ *
+ * Success: prints "OK | <unit> | cost=<steps> | path=<x>,<y>;<x>,<y>;..."
+ * with the path including start and target, exit 0.
+ * Usage / file errors: message to stderr, exit 2.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <limits.h>
+
+#define LINE_CAP 8192
+#define NAME_CAP 64
+#define MAX_FIELDS 16
+
+typedef struct {
+    char name[NAME_CAP];
+    char seat[NAME_CAP];
+    char sheet[NAME_CAP];
+    int spawn_x, spawn_y;
+    int x, y;          /* derived current position */
+    int has_spawn;
+    int has_move;
+} Unit;
+
+typedef struct {
+    char sheet[NAME_CAP];
+    int move_points;
+} Rule;
+
+static void die2(const char *path, const char *msg)
+{
+    fprintf(stderr, "chim_move_op: %s: %s\n", path, msg);
+    exit(2);
+}
+
+static void *xrealloc(void *p, size_t n, const char *what)
+{
+    void *q = realloc(p, n);
+    if (!q)
+        die2(what, "out of memory");
+    return q;
+}
+
+static FILE *open_path(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f)
+        die2(path, "cannot open (missing?)");
+    return f;
+}
+
+/* chim_board_op.c open_in(): join mapdir + name, exit 2 if it cannot open. */
+static FILE *open_in(const char *dir, const char *name, char *buf, size_t cap)
+{
+    size_t dlen = strlen(dir);
+    int need_slash = (dlen > 0 && dir[dlen - 1] != '/');
+    int n = snprintf(buf, cap, "%s%s%s", dir, need_slash ? "/" : "", name);
+    if (n < 0 || (size_t)n >= cap) {
+        fprintf(stderr, "chim_move_op: path too long: %s/%s\n", dir, name);
+        exit(2);
+    }
+    FILE *f = fopen(buf, "r");
+    if (!f)
+        die2(buf, "cannot open (missing?)");
+    return f;
+}
+
+/* Trim leading/trailing blanks in place; return pointer to trimmed start. */
+static char *trim(char *s)
+{
+    while (*s && isspace((unsigned char)*s))
+        s++;
+    size_t len = strlen(s);
+    while (len > 0 && isspace((unsigned char)s[len - 1]))
+        s[--len] = '\0';
+    return s;
+}
+
+/* Split a line on '|' in place; trim each field. Returns field count. */
+static int split_fields(char *line, char *fields[], int maxf)
+{
+    int n = 0;
+    char *p = line;
+    for (;;) {
+        char *bar = strchr(p, '|');
+        if (bar)
+            *bar = '\0';
+        if (n < maxf)
+            fields[n] = trim(p);
+        n++;
+        if (!bar)
+            break;
+        p = bar + 1;
+    }
+    return n;
+}
+
+/* Strict whole-string int parse. Returns 1 on success. */
+static int parse_int(const char *s, int *out)
+{
+    if (!s || !*s)
+        return 0;
+    char *end = NULL;
+    long v = strtol(s, &end, 10);
+    if (end == s || *end != '\0' || v < INT_MIN || v > INT_MAX)
+        return 0;
+    *out = (int)v;
+    return 1;
+}
+
+/* Parse "<x>,<y>" (the <x0>,<y0> / <x1>,<y1> ledger form). */
+static int parse_pair(const char *s, int *x, int *y)
+{
+    const char *comma = strchr(s, ',');
+    if (!comma)
+        return 0;
+    char left[32];
+    size_t llen = (size_t)(comma - s);
+    if (llen == 0 || llen >= sizeof left)
+        return 0;
+    memcpy(left, s, llen);
+    left[llen] = '\0';
+    /* trim the two halves (fields are already trimmed as a whole) */
+    return parse_int(trim(left), x) && parse_int(trim((char *)comma + 1), y);
+}
+
+/* Find or append a unit by name. Returns index. */
+static int unit_find_or_add(Unit **arr, size_t *n, size_t *cap, const char *name)
+{
+    for (size_t i = 0; i < *n; i++)
+        if (strcmp((*arr)[i].name, name) == 0)
+            return (int)i;
+    if (*n == *cap) {
+        *cap = *cap ? *cap * 2 : 16;
+        *arr = xrealloc(*arr, *cap * sizeof **arr, "ledger");
+    }
+    Unit *u = &(*arr)[*n];
+    memset(u, 0, sizeof *u);
+    snprintf(u->name, sizeof u->name, "%s", name);
+    return (int)(*n)++;
+}
+
+static int unit_find(const Unit *arr, size_t n, const char *name)
+{
+    for (size_t i = 0; i < n; i++)
+        if (strcmp(arr[i].name, name) == 0)
+            return (int)i;
+    return -1;
+}
+
+static int refuse(const char *code)
+{
+    printf("REFUSE | %s\n", code);
+    return 3;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 7) {
+        fprintf(stderr,
+                "usage: chim_move_op <mapdir> <rules.pdl> <ledger.pdl> "
+                "<unit> <tx> <ty>\n");
+        return 2;
+    }
+    const char *mapdir = argv[1];
+    const char *rules_path = argv[2];
+    const char *ledger_path = argv[3];
+    const char *unit_name = argv[4];
+    int tx, ty;
+    if (!parse_int(argv[5], &tx) || !parse_int(argv[6], &ty)) {
+        fprintf(stderr, "chim_move_op: bad target coordinates: %s %s\n",
+                argv[5], argv[6]);
+        return 2;
+    }
+
+    char path[LINE_CAP];
+    char line[LINE_CAP];
+
+    /* --- board: cells.txt width=/height=, map.txt rows (chim_board_op) --- */
+    int w = -1, h = -1;
+    FILE *f = open_in(mapdir, "cells.txt", path, sizeof path);
+    while (fgets(line, sizeof line, f)) {
+        if (w < 0 && strncmp(line, "width=", 6) == 0)
+            w = atoi(line + 6);
+        else if (h < 0 && strncmp(line, "height=", 7) == 0)
+            h = atoi(line + 7);
+        if (w > 0 && h > 0)
+            break;
+    }
+    fclose(f);
+    if (w <= 0 || h <= 0)
+        die2(path, "cells.txt: missing/bad width=/height= header");
+
+    char *grid = xrealloc(NULL, (size_t)w * (size_t)h, "map.txt");
+    long rows = 0;
+    f = open_in(mapdir, "map.txt", path, sizeof path);
+    while (fgets(line, sizeof line, f)) {
+        size_t len = strlen(line);
+        while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r'))
+            line[--len] = '\0';
+        if (len == 0)
+            continue;
+        if ((long)len != w) {
+            fprintf(stderr, "chim_move_op: %s: row %ld has length %zu, want %d\n",
+                    path, rows + 1, len, w);
+            return 2;
+        }
+        if (rows >= h) {
+            fprintf(stderr, "chim_move_op: %s: more than %d rows\n", path, h);
+            return 2;
+        }
+        memcpy(grid + (size_t)rows * (size_t)w, line, (size_t)w);
+        rows++;
+    }
+    fclose(f);
+    if (rows != h) {
+        fprintf(stderr, "chim_move_op: %s: %ld rows, want %d\n", path, rows, h);
+        return 2;
+    }
+
+    /* --- rules.pdl: RULE | move_points | <sheet> | <n> --- */
+    Rule *rules = NULL;
+    size_t nrules = 0, rulecap = 0;
+    f = open_path(rules_path);
+    long lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 1 || strcmp(fields[0], "RULE") != 0)
+            continue;
+        if (nf == 4 && strcmp(fields[1], "move_points") == 0) {
+            int pts;
+            if (!parse_int(fields[3], &pts)) {
+                fprintf(stderr, "%s:%ld: bad move_points value '%s'\n",
+                        rules_path, lineno, fields[3]);
+                return 2;
+            }
+            if (nrules == rulecap) {
+                rulecap = rulecap ? rulecap * 2 : 16;
+                rules = xrealloc(rules, rulecap * sizeof *rules, rules_path);
+            }
+            snprintf(rules[nrules].sheet, sizeof rules[nrules].sheet,
+                     "%s", fields[2]);
+            rules[nrules].move_points = pts;
+            nrules++;
+        }
+    }
+    fclose(f);
+
+    /* --- ledger.pdl: SPAWN defines units; last MOVE/TURN wins --- */
+    Unit *units = NULL;
+    size_t nunits = 0, unitcap = 0;
+    char current_seat[NAME_CAP] = "";
+    int have_turn = 0;
+    f = open_path(ledger_path);
+    lineno = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf < 1)
+            continue;
+        if (strcmp(fields[0], "SPAWN") == 0) {
+            int sx, sy;
+            if (nf < 7 || !parse_int(fields[5], &sx) || !parse_int(fields[6], &sy)) {
+                fprintf(stderr, "%s:%ld: bad SPAWN row\n", ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            Unit *u = &units[idx];
+            snprintf(u->seat, sizeof u->seat, "%s", fields[2]);
+            snprintf(u->sheet, sizeof u->sheet, "%s", fields[3]);
+            u->spawn_x = sx;
+            u->spawn_y = sy;
+            u->has_spawn = 1;
+            if (!u->has_move) {
+                u->x = sx;
+                u->y = sy;
+            }
+        } else if (strcmp(fields[0], "MOVE") == 0) {
+            int x1, y1;
+            if (nf < 4 || !parse_pair(fields[3], &x1, &y1)) {
+                fprintf(stderr, "%s:%ld: bad MOVE row\n", ledger_path, lineno);
+                return 2;
+            }
+            int idx = unit_find_or_add(&units, &nunits, &unitcap, fields[1]);
+            units[idx].x = x1;
+            units[idx].y = y1;
+            units[idx].has_move = 1;
+        } else if (strcmp(fields[0], "TURN") == 0) {
+            if (nf < 3) {
+                fprintf(stderr, "%s:%ld: bad TURN row\n", ledger_path, lineno);
+                return 2;
+            }
+            snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
+            have_turn = 1;
+        }
+        /* SEAT and PASS rows carry no position/turn state needed here. */
+    }
+    fclose(f);
+
+    /* --- checks, in the specified order; first failure wins --- */
+    int mi = unit_find(units, nunits, unit_name);
+    if (mi < 0)
+        return refuse("NOUNIT");
+    Unit *me = &units[mi];
+    /* A unit seen only in a MOVE row has no seat/sheet: it cannot be the
+     * current seat's unit, so NOTURN below is the honest first failure. */
+    if (!have_turn || !me->has_spawn || strcmp(me->seat, current_seat) != 0)
+        return refuse("NOTURN");
+
+    int move_points = 0, have_rule = 0;
+    for (size_t i = 0; i < nrules; i++)
+        if (strcmp(rules[i].sheet, me->sheet) == 0) {
+            move_points = rules[i].move_points;
+            have_rule = 1;
+            break;
+        }
+    if (!have_rule)
+        return refuse("NORULE");
+
+    if (tx < 0 || tx >= w || ty < 0 || ty >= h)
+        return refuse("BOUNDS");
+
+    if (grid[(size_t)ty * (size_t)w + (size_t)tx] == 'W')
+        return refuse("WALL");
+
+    for (size_t i = 0; i < nunits; i++)
+        if (units[i].x == tx && units[i].y == ty)
+            return refuse("OCCUPIED");
+
+    /* BFS, 4-neighbour, over non-W unoccupied cells. The mover's own
+     * start cell is allowed (it is occupied by the mover). */
+    size_t ncells = (size_t)w * (size_t)h;
+    int *dist = xrealloc(NULL, ncells * sizeof *dist, "bfs");
+    int *parent = xrealloc(NULL, ncells * sizeof *parent, "bfs");
+    int *queue = xrealloc(NULL, ncells * sizeof *queue, "bfs");
+    for (size_t i = 0; i < ncells; i++) {
+        dist[i] = -1;
+        parent[i] = -1;
+    }
+    /* A derived start outside the board cannot step anywhere; the target
+     * checks above have passed, so this surfaces as BLOCKED, not a crash. */
+    int start_ok = (me->x >= 0 && me->x < w && me->y >= 0 && me->y < h);
+    int target_idx = ty * w + tx;
+    if (start_ok) {
+        static const int dx[4] = {1, -1, 0, 0};
+        static const int dy[4] = {0, 0, 1, -1};
+        size_t qh = 0, qt = 0;
+        int sidx = me->y * w + me->x;
+        dist[sidx] = 0;
+        queue[qt++] = sidx;
+        while (qh < qt) {
+            int cur = queue[qh++];
+            int cx = cur % w, cy = cur / w;
+            for (int k = 0; k < 4; k++) {
+                int nx = cx + dx[k], ny = cy + dy[k];
+                if (nx < 0 || nx >= w || ny < 0 || ny >= h)
+                    continue;
+                int nidx = ny * w + nx;
+                if (dist[nidx] >= 0)
+                    continue;
+                if (grid[nidx] == 'W')
+                    continue;
+                int occupied = 0;
+                for (size_t i = 0; i < nunits; i++)
+                    if (units[i].x == nx && units[i].y == ny) {
+                        occupied = 1;
+                        break;
+                    }
+                if (occupied)
+                    continue;
+                dist[nidx] = dist[cur] + 1;
+                parent[nidx] = cur;
+                queue[qt++] = nidx;
+            }
+        }
+    }
+    if (!start_ok || dist[target_idx] < 0)
+        return refuse("BLOCKED");
+
+    int cost = dist[target_idx];
+    if (cost > move_points)
+        return refuse("BUDGET");
+
+    /* Reconstruct path start..target via parents, then print reversed. */
+    int *rev = xrealloc(NULL, (size_t)(cost + 1) * sizeof *rev, "path");
+    int nrev = 0;
+    for (int cur = target_idx; cur != -1; cur = parent[cur])
+        rev[nrev++] = cur;
+    /* nrev should equal cost+1 (start has parent -1). */
+    printf("OK | %s | cost=%d | path=", unit_name, cost);
+    for (int i = nrev - 1; i >= 0; i--)
+        printf("%s%d,%d", (i == nrev - 1) ? "" : ";",
+               rev[i] % w, rev[i] / w);
+    printf("\n");
+
+    free(rev);
+    free(queue);
+    free(parent);
+    free(dist);
+    free(units);
+    free(rules);
+    free(grid);
+    return 0;
+}

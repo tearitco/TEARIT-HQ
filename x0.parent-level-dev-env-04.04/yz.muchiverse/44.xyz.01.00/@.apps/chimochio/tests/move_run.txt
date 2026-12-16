@@ -1,0 +1,12 @@
+OK | u1 | cost=2 | path=5,5;6,5;7,5
+exit=0
+REFUSE | WALL
+exit=3
+REFUSE | BUDGET
+exit=3
+REFUSE | NOTURN
+exit=3
+REFUSE | NOUNIT
+exit=3
+REFUSE | OCCUPIED
+exit=3

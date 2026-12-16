@@ -17,3 +17,31 @@ RULE | defence     | People1 | 2
 RULE | defence     | Monster | 3
 RULE | flag_fall   | lose_seat
 RULE | turn_limit  | 200
+# attack/defence per sheet (TO-TEST defaults 2026-12-15, owner tunes by playing)
+RULE | attack  | People1 | 2
+RULE | attack  | People2 | 2
+RULE | attack  | People3 | 2
+RULE | attack  | People4 | 2
+RULE | attack  | Actor1  | 3
+RULE | attack  | Actor2  | 3
+RULE | attack  | Actor3  | 4
+RULE | attack  | Monster | 3
+RULE | attack  | Evil    | 4
+RULE | attack  | $BigMonster1 | 6
+RULE | attack  | $BigMonster2 | 6
+RULE | attack  | Vehicle | 1
+RULE | defence | People1 | 2
+RULE | defence | People2 | 2
+RULE | defence | People3 | 2
+RULE | defence | People4 | 2
+RULE | defence | Actor1  | 2
+RULE | defence | Actor2  | 3
+RULE | defence | Actor3  | 3
+RULE | defence | Monster | 3
+RULE | defence | Evil    | 3
+RULE | defence | $BigMonster1 | 5
+RULE | defence | $BigMonster2 | 5
+RULE | defence | Vehicle | 4
+RULE | move_points | $BigMonster1 | 3
+RULE | move_points | $BigMonster2 | 3
+RULE | move_points | Vehicle | 6
