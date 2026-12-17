@@ -2898,7 +2898,7 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
      * The size itself is minimap_max_px / minimap_px_per_col as before. */
     int mm_margin = hud_pdl_int(pdl, "minimap_margin", 0); if (mm_margin < 0) mm_margin = 0; if (mm_margin > 64) mm_margin = 64;
     int wx0 = -mm_margin, wy0 = -mm_margin, ww = g_mm_board_w + 2 * mm_margin, wh = g_mm_board_h + 2 * mm_margin;
-    if (hud_pdl_int(pdl, "minimap_follow", 0) && g_mm_cam_ok) {
+    if (!g_mk.globe && hud_pdl_int(pdl, "minimap_follow", 0) && g_mm_cam_ok) {
         int view = hud_pdl_int(pdl, "minimap_view", 24); if (view < 4) view = 4;
         int vw = view < ww ? view : ww, vh = view < wh ? view : wh, cx0 = (int)floor(g_mm_cam_x) - vw / 2, cy0 = (int)floor(g_mm_cam_z) - vh / 2;
         if (cx0 < wx0) cx0 = wx0; if (cx0 > wx0 + ww - vw) cx0 = wx0 + ww - vw; if (cy0 < wy0) cy0 = wy0; if (cy0 > wy0 + wh - vh) cy0 = wy0 + wh - vh;
@@ -2930,17 +2930,19 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
      * that matched the pre-flip follow camera, so desk-left items showed on its right (owner 2026-10-08). */
 
     /* dark backing + 1px light border, same legibility convention as
-     * bv_blit_text's own box. */
+     * bv_blit_text's own box. A globe desk is a disc: no square plate behind it. */
+    if (!g_mk.globe) {
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x + mm_w + 2, mm_y + mm_h + 2, 30, 30, 34);
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x + mm_w + 2, mm_y - 1, 150, 150, 160);
     bv_fill_rect(mm_x - 2, mm_y + mm_h + 1, mm_x + mm_w + 2, mm_y + mm_h + 2, 150, 150, 160);
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x - 1, mm_y + mm_h + 2, 150, 150, 160);
     bv_fill_rect(mm_x + mm_w + 1, mm_y - 2, mm_x + mm_w + 2, mm_y + mm_h + 2, 150, 150, 160);
+    }
 
     /* Real tile colours (2026-11-16, owner: "why dont i see snow on mini map?" on ark-age and live): one average colour per atlas slot, rebuilt only when the atlas is reloaded
      * (g_mk.id changes on every reload, including a skin swap). A cell paints the colour of its wall tile, else its floor tile; the old flat colours stay as the fallback. */
     static unsigned char s_mm_col[1024][3]; static unsigned char s_mm_has[1024]; static int s_mm_id = -1;
-    if (g_mm_maker && g_mk.atlas && g_mk.id != s_mm_id) {
+    if ((g_mm_maker || g_mk.globe) && g_mk.atlas && g_mk.id != s_mm_id) {
         int nt = g_mk.tiles < 1024 ? g_mk.tiles : 1024;
         memset(s_mm_has, 0, sizeof s_mm_has);
         for (int s = 1; s < nt; s++) { int tr, tg, tb; if (bv_minimap_tile_avg(g_mk.atlas, g_mk.aw, g_mk.ah, g_mk.cols, g_mk.tile_px, s, &tr, &tg, &tb)) { s_mm_col[s][0] = (unsigned char)tr; s_mm_col[s][1] = (unsigned char)tg; s_mm_col[s][2] = (unsigned char)tb; s_mm_has[s] = 1; } }
@@ -2960,8 +2962,25 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
                 x0 = mm_x + col; y0 = mm_y + row; x1 = x0 + 1; y1 = y0 + 1;
             }
             unsigned char r, g, b;
+            if (g_mk.globe) {
+                float dx = (float)bx - (g_mk.w - 1) * 0.5f, dz = (float)by - (g_mk.h - 1) * 0.5f;
+                if (dx * dx + dz * dz > 92.f * 92.f) { bv_fill_rect(x0, y0, x1, y1, 3, 4, 10); continue; }
+                /* Floor slot is the biome. The wall is stone on every cell, and its atlas average is grey. */
+                int slot = 0;
+                if (g_mk.cells && bx >= 0 && by >= 0 && bx < g_mk.w && by < g_mk.h)
+                    slot = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2];
+                if (slot == 2 && ((bx * 7 + by * 3) % 9) == 0) slot = 5;   /* rmmc tree hash: a forest only where the close view also draws one */
+                if (slot == 4) { r = 230; g = 237; b = 242; }
+                else if (slot == 5) { r = 41; g = 107; b = 46; }
+                else if (slot == 2) { r = 61; g = 148; b = 51; }
+                else if (slot == 3) { r = 194; g = 173; b = 102; }
+                else if (slot == 1) { r = 26; g = 82; b = 158; }
+                else { r = 13; g = 41; b = 97; }
+                bv_fill_rect(x0, y0, x1, y1, r, g, b);
+                continue;
+            }
             if (bx < 0 || by < 0 || bx >= g_mm_board_w || by >= g_mm_board_h) { r = 12; g = 12; b = 24; }
-            else if (g_mm_maker && g_mk.cells && bx < g_mk.w && by < g_mk.h) {
+            else if ((g_mm_maker || g_mk.globe) && g_mk.cells && bx < g_mk.w && by < g_mk.h) {
                 unsigned short fl = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2];
                 unsigned short wl = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2 + 1];
                 if (!fl && !wl) { r = 90; g = 150; b = 210; }
@@ -4599,23 +4618,10 @@ static int render_one_frame(void) {
             sc.legend_has_tex[0] = 0;
             sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0); sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
             if (g_mk.globe) {
-                /* The ball is framed from the owner's existing yaw and pitch. cam.* is not written. Yaw and pitch keys orbit this frame only. */
+                /* Same camera as every other desk. cam.* is not written. The pole is one cell under the cursor, so the usual third-person eye is a few units over the grass. */
                 float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
-                sc.globe = 1; sc.globe_c[0] = cx; sc.globe_c[1] = 0.f; sc.globe_c[2] = cz; sc.globe_c[3] = R;
-                float yaw = atan2f(cam.forward.x, cam.forward.z);
-                float pitch = asinf(cam.forward.y > 0.95f ? 0.95f : cam.forward.y < -0.35f ? -0.35f : cam.forward.y);
-                float dist = 1.7f * R;
-                float cp = cosf(pitch), sp = sinf(pitch);
-                sc.eye[0] = cx + dist * cp * sinf(yaw);
-                sc.eye[1] = sp * dist;
-                sc.eye[2] = cz + dist * cp * cosf(yaw);
-                if (sc.eye[1] < 0.25f * R) sc.eye[1] = 0.25f * R;
-                Vec3 look = v3_norm((Vec3){ cx - sc.eye[0], 0.12f * R - sc.eye[1], cz - sc.eye[2] });
-                Vec3 wu = { 0, 1, 0 };
-                sc.fwd[0] = (float)look.x; sc.fwd[1] = (float)look.y; sc.fwd[2] = (float)look.z;
-                Vec3 right = v3_norm(v3_cross(wu, look)), upv = v3_norm(v3_cross(look, right));
-                sc.right[0] = (float)right.x; sc.right[1] = (float)right.y; sc.right[2] = (float)right.z;
-                sc.up[0] = (float)upv.x; sc.up[1] = (float)upv.y; sc.up[2] = (float)upv.z;
+                float top = g_xelector_present ? (float)g_xelector_z - 1.f : 0.f;
+                sc.globe = 1; sc.globe_c[0] = cx; sc.globe_c[1] = top - R; sc.globe_c[2] = cz; sc.globe_c[3] = R;
             }
             sc.atlas = g_mk.atlas; sc.atlas_w = g_mk.aw; sc.atlas_h = g_mk.ah; sc.atlas_cols = g_mk.cols; sc.tile_px = g_mk.tile_px;
             sc.cells = (cropped || card_furn || g_bspr_any) ? view_cells : g_mk.cells;
@@ -5215,8 +5221,7 @@ static int render_one_frame(void) {
                    g_hero_x+0.5+hs/2.0, g_hero_z+hs,  g_hero_y+0.5+hs/2.0, 200,90,60, 0);
             if (hm >= 0) sc.box[sc.box_n-1].model = hm;
         }
-        if (camera_mode == 2 && tp_collide > 0 && sc.grid) {      /* THIRD-PERSON SPRING ARM (owner 2026-10-28: "cam shouldn't start in floor"; found with scene_shot: the game's reported character height is not a world level (here -8), so eye = that + tp_height
-             * landed INSIDE a tall hull wall and every ray hit its inside face = one flat colour). Pull the eye along the line to the character until it is in air. */
+        if (camera_mode == 2 && tp_collide > 0 && sc.grid && !sc.globe) {      /* THIRD-PERSON SPRING ARM. A globe skips this: the chord columns are not a floor. */
             double zo = sc.maker ? (double)sc.zoff : 0.0;      /* a maker (desk) map: the grid floor is level zoff but the eye is floor-relative, so test the eye in GRID levels (it was tested 8 levels too low in the rmmc trench, read as "inside the wall", and the arm pulled the camera onto the character; owner 2026-11-26) */
             double tgt[3] = { anchor_x - vox, 0.0, anchor_z - voy }, eyp[3] = { sc.eye[0], sc.eye[1] + zo, sc.eye[2] };
             int ft = bv_gpu_column_top(&sc, (int)floor(tgt[0]), (int)floor(tgt[2]));
@@ -5355,11 +5360,30 @@ static int render_one_frame(void) {
                     float nx = dx * inv, ny = yy * inv, nz = dz * inv;
                     int pi = sc.part_n++;
                     sc.part_p[pi][0] = cx + nx * (R + pr * 0.5f);
-                    sc.part_p[pi][1] = ny * (R + pr * 0.5f);
+                    sc.part_p[pi][1] = sc.globe_c[1] + ny * (R + pr * 0.5f);
                     sc.part_p[pi][2] = cz + nz * (R + pr * 0.5f);
                     sc.part_p[pi][3] = pr;
                     sc.part_c[pi][0] = 0.95f; sc.part_c[pi][1] = 0.15f; sc.part_c[pi][2] = 0.12f; sc.part_c[pi][3] = 1.f;
                 }
+            }
+            snprintf(wp, sizeof wp, "%s/ship.txt", g_mk.key);
+            wf = fopen(wp, "r");
+            if (wf) {
+                int hx, hy, nship = 0;
+                while (nship < 4 && fscanf(wf, "%d %d", &hx, &hy) == 2 && sc.part_n < BV_GPU_MAX_PART) {
+                    float dx = (float)hx - cx, dz = (float)hy - cz, d2 = dx * dx + dz * dz;
+                    if (R > 1.f && d2 < (R - 1.f) * (R - 1.f)) {
+                        float d = sqrtf(d2), yy = sqrtf(R * R - d * d), inv = 1.f / R, pr = 2.8f;
+                        int pi = sc.part_n++;
+                        sc.part_p[pi][0] = cx + dx * inv * (R + pr);
+                        sc.part_p[pi][1] = sc.globe_c[1] + yy * inv * (R + pr);
+                        sc.part_p[pi][2] = cz + dz * inv * (R + pr);
+                        sc.part_p[pi][3] = pr;
+                        sc.part_c[pi][0] = 0.75f; sc.part_c[pi][1] = 0.82f; sc.part_c[pi][2] = 0.95f; sc.part_c[pi][3] = 1.f;
+                    }
+                    nship++;
+                }
+                fclose(wf);
             }
             snprintf(wp, sizeof wp, "%s/stake.txt", g_mk.key);
             wf = fopen(wp, "r");
@@ -5370,7 +5394,7 @@ static int render_one_frame(void) {
                     float d = sqrtf(d2), yy = sqrtf(R * R - d * d), inv = 1.f / R, pr = 2.2f;
                     int pi = sc.part_n++;
                     sc.part_p[pi][0] = cx + dx * inv * (R + pr);
-                    sc.part_p[pi][1] = yy * inv * (R + pr);
+                    sc.part_p[pi][1] = sc.globe_c[1] + yy * inv * (R + pr);
                     sc.part_p[pi][2] = cz + dz * inv * (R + pr);
                     sc.part_p[pi][3] = pr;
                     sc.part_c[pi][0] = 0.95f; sc.part_c[pi][1] = 0.85f; sc.part_c[pi][2] = 0.15f; sc.part_c[pi][3] = 1.f;
