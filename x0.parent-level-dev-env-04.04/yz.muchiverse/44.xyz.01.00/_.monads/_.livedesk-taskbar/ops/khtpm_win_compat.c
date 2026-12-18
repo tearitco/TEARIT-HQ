@@ -330,6 +330,14 @@ ssize_t readlink(const char *path, char *buf, size_t bufsiz) {
     return (ssize_t)got;
 }
 
+/* ---------------------------------------------------------------- lstat */
+/* stat() wrapper: house trees contain no symlinks (they do not survive
+ * Windows checkouts - standing house rule), so lstat == stat here.
+ * See the prelude's own note (2026-12-18). */
+int lstat(const char *path, struct khtpm_stat *buf) {
+    return stat(path, buf);
+}
+
 /* ---------------------------------------------------------- win_package_rel */
 void win_package_rel(char *path) {
     if (!path || !path[0]) return;

@@ -1,0 +1,597 @@
+livedesk-win-gap-audit-2026-12-18.txt
+======================================================================
+Livedesk on Windows vs Linux — live A/B audit (2026-12-18)
+Relay-driven both desktops, file-state + pixel evidence, historic git
+======================================================================
+Date:     2026-12-18
+Author:   opencode agent (this session, via SSH relay-drive of .187)
+Audience: the next agent who fixes the Windows livedesk look/nav.
+          READ THIS FIRST, then the Dec-14 checkpoint in
+          !.HQ-IQ-BOOK/07-install-and-ship/windows-mac/8.21.GROK-win.md
+          (win-runtime worktree copy) before touching renderer code.
+
+TL;DR VERDICT
+----------------------------------------------------------------------
+The Windows desk that looks bad today is NOT the current Windows port.
+It is the 2026-08-21 / 2026-09-25 binary generation running from the
+Oct-01 `kilo` checkout:
+
+  strip   = retired khtpm_strip_parser.exe (Sep 25 build, source deleted)
+  pals    = retired tp_desktop_window_rgb.exe (Sep 25 build, source deleted)
+  manager = khtpm_taskbar_manager_main.exe (Sep 26 build)
+
+All four real Windows fixes that followed (Sep 27-29) and the Dec-14
+verified stack live on OTHER branches/worktrees on this same machine
+(`opencode-win32`, `attrition-win`, `claude-into-win32-2026-12-06` in
+`.opencode/worktrees/win-runtime`, builds dated 2026-12-14 21:57).
+None of them is an ancestor of the running checkout (verified:
+`git merge-base --is-ancestor <fix> HEAD` = false for all four).
+
+Fastest correct fix is therefore NOT a new port. It is: adopt/merge
+the Dec-14 win32 line (see "Fix order" §9), rebuild with its
+build_khtpm_strip_win.ps1, and re-verify with DPI-aware screenshots.
+Do not resurrect the retired parser/rgb binaries, and do not grow
+feature parity inside tp_desktop_window_win.c (house ARCH RULE,
+livedesk-win-fix-lvl2.txt §16).
+
+======================================================================
+1. Method + house rules applied
+======================================================================
+Read before acting (HQ-IQ-BOOK subset relevant to this task):
+  01-orientation/ (WHAT-IS-THIS-HOUSE, BRANCH-STRATEGY, GLOSSARY)
+  02-architecture/CENTROID_GOLD_STD.md (esp. §3 rules 7-10),
+    RENDERING-ORIENTATION, STATE-AND-PDL-CONVENTIONS,
+    INPUT-RELAY-PIPELINE, TWO-PARSER-FAMILIES, LEGACY-GL-PIPELINE,
+    reference/tpmos-vs-khtpm_pal.md (headings)
+  02-architecture/xperiments/khtpm-generic-dispatch-design.md (top,
+    2026-09-03 read-handoff block)
+  03-pitfalls/OPERATIONAL-LANDMINES.md (all 11 + verification),
+    X11-AND-SESSION-PITFALLS.md, HOUSE_CODE_PITFALLS.md (headings),
+    00-INDEX (CPU safety / proc-mon)
+  07-install-and-ship/windows-mac/: WIN-COMPAT-RULE.md,
+    WIN-CONVERSION-STATUS.md, windows-house-guide.md, 8.21.GROK-win.md
+  08-roadmap/design-docs/TPMOS-COMPLIANCE-DEBT.md (top + §4),
+    khtpm-merge-how2.md, SHARED-SOURCE-COMPILE-IN-PLACE.md,
+    CROSS-PLATFORM-SEAM-AND-SHARED-INFRA.md,
+    CROSS-PLATFORM-PENDING-2026-08-29.md,
+    FRAME-HISTORY-RECEIPTS-x11-hq-windows.md,
+    LIVEDESK-UI-SCALE.md, NO_X11-blitting.md,
+    RELAY-WINDOW-TARGETING-DESIGN.md
+  .claude/skills/khtpm-house-standards/SKILL.md (Tier-1 duty +
+    relay-first driving; note: its Tier-1 file
+    `#.#.calendar-dox/1.^V-hq/INDEX.md` does NOT exist in this
+    checkout — verified by find; the skill's listed docs were read
+    at their HQ-IQ-BOOK locations instead)
+  44.xyz.01.00/livedesk-win-fix-lvl2.txt (§15-16 arch rule),
+    44.xyz.01.00/khtpm-win-fix.txt (referenced; Phase-1/2 history)
+
+Rules that governed this audit:
+  - WIN-COMPAT-RULE: Linux canonical; Win = thin shims over shared C;
+    egg_window.c (#ifdef) is the pattern; button.ps1 owns no design.
+  - CENTROID_GOLD_STD: one Elem tree; manager owns logic; renderer
+    gains no new g_is_<mode>; marker/dirty repaint; receipts.
+  - LANDMINES: relay-file driving, never xdotool at absolute coords;
+    dump_frame_png_op is the Linux pixel truth; verify with fresh
+    run + evidence, never "clean compile = done"; sandbox entities
+    for tests (this audit only used RAISE relay + strip menus).
+  - Branch discipline: this doc was committed from a fresh worktree
+    `.opencode/worktrees/win-gap-audit` on branch
+    `opencode-win-gap-audit-2026-12-18` because (a) main checkout is
+    shared on branch `kilo` with another agent's dirty tree, and
+    (b) the standing `opencode` branch tip (90029c720, Sep 25)
+    contains NTFS-illegal literal `*.monads/...` paths and cannot be
+    checked out on Windows at all (verified twice).
+
+Machines (LAN sweep 10.0.0.0/24, port-22 banner probe, 2026-12-18):
+  10.0.0.16   this Windows box (windell\jbro8, OpenSSH_for_Windows 9.5)
+  10.0.0.187  Linux desktop "jb-Inspiron-3655", Ubuntu 22.04,
+              OpenSSH 8.9p1 — login jb (documented in
+              045.muchi-pal-agent/lan-paths.txt + iqa-fork/run.sh).
+              This is "jb 187".
+  10.0.0.238  "no-Surface-Laptop-3", Ubuntu (not used; .187 is the
+              livedesk reference box per HQ-House.desktop launcher)
+  10.0.0.144  MacBook (not used)
+
+======================================================================
+2. Linux live truth (.187, booted this session, still running)
+======================================================================
+Boot path (unchanged house way):
+  ~/Desktop/HQ-House.desktop ->
+  ele-desk+cal/0.opencode-desk/tearit-hq/.../44.xyz.01.00/$.crypts/button.sh run
+  -> crypt_autostart.+x -> autostart.pdl:
+       LAUNCH tool-bar      | run_khtpm_strip.sh boot
+       LAUNCH world-manager | &.hq-apps/world-manager/button.sh boot
+  (autostart.pdl is 2,111 bytes: NO per-pal rows. The manager spawns
+  the active desk itself — see §5.3.)
+
+Processes after boot (ps, argv-verified):
+  khtpm_taskbar_manager_main.+x <house_root>          (manager)
+  khtpm_core_render.+x <house_root> <.../khtpm_strip_header.xhtpm>
+                                                       (strip, folded
+                                                        strip_main mode)
+  khtpm_entity.+x <house>/xyzfs/.../pals/<pal>  x10   (cursword,
+    book-stack, door_civ, terumon_001..004, robot_chat_001, asa,
+    page_ai_chat_demo)
+  world-manager prisc+x (+ its session stack)
+  NO tp_desktop_window_rgb of any kind (retired 2026-09-01).
+
+Geometry/state (DISPLAY :0 Xwayland under GNOME/Wayland,
+1360x768, xwininfo -root -tree):
+  strip top    948x23  @200,50     (0xa00002, unnamed)
+  strip bottom 960x23  @200,745    (0xa00005, unnamed)
+  pals         40x40 at desktop_pos grid coords, e.g.
+               cursword 0,0  book-stack 80,0  asa 200,40
+               Titles carry the real emoji: tile:asa-G9JB:👨
+  strip_ascii_current_frame.txt (live, per FRAME-HISTORY doc):
+    header cells 1..16: HQ, jb, book:pre-design, page:teru-test,
+      menu, pals, palettes, edit, player, db, plugins, toys, store,
+      network, h-ai, <date>
+    bottom tabs 17..26: the 10 live pals
+  Theme: livedesk_theme.pdl bg #e5e5e5 fg #000000 opacity 0.90.
+
+Pixel evidence (dump_frame_png_op.+x <hexid> <png>, the only
+reliable Linux capture; files in /tmp/livedesk-audit/ on .187):
+  asa.png          full-frame pixel portrait, sprite fills the tile,
+                   no foreign background square
+  cursword.png     sword sprite on TRANSPARENT surround (XShape
+                   silhouette from build_shape_mask, -lXext)
+  bookstack.png    sprite present (asset itself is a wide/flat
+                   sprite squished into the square tile — a Linux-
+                   side asset quirk, NOT a Windows bug)
+  strip_top.png    crisp Xft text, real sprite icons in cells,
+                   nav badges; BUT cramped at 1360px: labels clip
+                   ("book:pre-desi|gn" wraps mid-word). Linux is
+                   functional, not pretty, at this resolution.
+
+Relay drive performed (nav.sh harnesses/khtpm-livedesk-taskbar):
+  hqcell 1   -> strip_state hq_open=1 hq_n_menu=14; ascii frame
+                lists @ always-on-top, $.restart, hide/show, dir,
+                X.quit, settings, stats, cli, cursword, !kill hq,
+                debug, proc-mon, notes-hq, cancel
+  hqcell 6   -> pals submenu lists all 24 registered pals
+                (asa, ava, book-stack, castle, cursword, door_civ,
+                dsr_*, m1_ninjadragon, m9_missingno, ...)
+  interact_relay.txt "RAISE" on asa -> history INJECTED: RAISE,
+                relay truncated. (Button3 context menu has no relay
+                verb in khtpm_entity.c — real X event only; the
+                entity_menu_history click was a verified no-op.)
+
+======================================================================
+3. Windows live truth (this box, kilo checkout, relaunched today)
+======================================================================
+Boot path used: $.crypts/win-start-livedesk.ps1 (Start-Process
+leg; button.ps1 run via crypt_autostart.exe is documented to drop
+pals). It replayed autostart.pdl's 17 LAUNCH rows (see §5.3).
+
+Processes (verified):
+  khtpm_strip_parser.exe            x1   (RETIRED binary, Sep 25)
+  khtpm_taskbar_manager_main.exe    x1   (Sep 26 build)
+  tp_desktop_window_rgb.exe         x16  (RETIRED binary, Sep 25)
+  NO khtpm_core_render.exe, NO khtpm_entity.exe — both missing from
+  ops/+x/, so every HQ window (settings/db/events/chat/palettes/
+  stats/proc-mon/notes) and every manager-spawned pal is a silent
+  no-op (`access(exe,F_OK)!=0) return` in livedesk_spawn_pal).
+
+Geometry (EnumWindows; rects are logical @125% DPI, x1.25=physical):
+  strip header  51x29 @160,0     VIS=True   "khtpm"
+  strip popup   160x29 @160,29   VIS=False  "khtpm" (never shown)
+  strip bottom  1517x29 @0,787   VIS=True   "khtpm"
+  pals          51x51 on an 80px reference grid at x640..1459
+                Titles: tile:dsr_bank_a1-DBA1:??  (glyph = "??")
+
+Pixel evidence (CopyFromScreen crops, physical px, this session):
+  pal_castle_a / pal_bank_a1 / pal_store_a1:
+                sprite art itself renders beautifully (full-frame
+                pixel art) BUT the transparent surround is painted
+                flat theme RED (#ef4444 family) — one solid red
+                square per pal. No shape mask / no layered alpha.
+  strip_top_fragment (51px header window):
+                black box, red border, one squished red glyph
+                sliver ("A") at left edge. The 948px-class header
+                pixmap is StretchBlt-squashed into 51px
+                (khtpm_strip_x11_win.c XCopyArea: StretchBlt to the
+                whole client rect; window itself was created 51px
+                wide by the old parser's sizing — root sizing code
+                is in the deleted strip_parser.c, recoverable from
+                git pre-19774224).
+  strip_bottom: BLANK black bar (thin red top edge only). No tab
+                labels/icons drawn at all in the left 600 physical
+                px. Bottom pixmap present (manager strip_state.txt
+                is live with all 16 tabs) but never visibly drawn.
+  HQ menu drive: strip_history code 4001 ->
+                strip_state hq_open=1 hq_n_menu=14 (manager logic
+                IDENTICAL to Linux) — yet no window changes:
+                dropdown HWND stays VIS=False, header stays 51px.
+                State correct, pixels absent. (Esc 27 closed it.)
+
+File-state evidence:
+  strip_state.txt     LIVE (16 tabs, theme_bg #000000 theme_fg
+                      #ef4444 — the red pal fill is this fg colour
+                      painted under transparent sprite pixels)
+  strip_ui.txt        FROZEN 2026-09-26 02:10, n_tabs=1
+  strip_var_*.txt     FROZEN 2026-09-26; fresh copies pile up as
+                      strip_var_*.txt.tmp + strip_ui.txt.tmp every
+                      tick (MinGW rename() EEXIST — fixed Sep 28 in
+                      2bf9f15d6, not in this checkout's binaries)
+  strip_header.chtpm  Sep 25 stale: labels file:pre-design /
+                      desks:office, jb avatar sprite =
+                      /home/no/Desktop/... absolute Linux path,
+                      datetime cell mojibake'd in the file itself
+  livedesk_open.txt   append-only duplicates from the double-spawn
+                      (static rows + manager spawn race): stale
+                      dead PIDs made dsr_bank_a2/b2 self-kill with
+                      exit 15 on every launch until the registry
+                      was pruned to live PIDs (backup in
+                      %TEMP%\livedesk_open.bak-2026-12-18.txt).
+
+Relay drive performed:
+  4001 (HQ header) -> manager state correct (above), no pixels
+  27 (Esc)         -> hq_open=0. File protocol works.
+  interact_relay "RAISE" on dsr_bank_a1 via tp rgb ->
+                      history INJECTED: RAISE, relay truncated.
+                      Pal relay parity with Linux: CONFIRMED.
+
+Theme: livedesk_theme.pdl bg #000000 fg #ef4444 (vs Linux light
+#e5e5e5/#000000). hq_ui.pdl is also older (3,690 vs 4,558 bytes;
+the 2026-09-19 ui_scale auto block differs) — and the old binaries
+do not implement ui_scale at all, so saved desktop_pos.txt
+reference px land on the 80px grid unconverted.
+
+======================================================================
+4. Gap table (Windows-current vs Linux-live)
+======================================================================
+#  Area                  Linux (.187, live)            Windows (kilo, live)                 Severity
+-- --------------------- ----------------------------- ------------------------------------ --------
+1  Strip renderer        khtpm_core_render.+x          khtpm_strip_parser.exe RETIRED       CRITICAL
+                         (strip_main folded 09-01)     (source deleted 19774224)
+2  Pal renderer          khtpm_entity.+x               tp_desktop_window_rgb.exe RETIRED    CRITICAL
+3  HQ app windows        same core_render binary       NO core_render.exe built —           CRITICAL
+                         (settings/db/events/chat/     settings/stats/cli/db/events/
+                         palettes/stats/proc-mon...)   chat/palettes/proc-mon dead
+4  Strip geometry        948x23 top + 960x23 bottom    51x29 header sliver; bottom bar      CRITICAL
+                         @x200 (content-sized)         1517x29 blank black. HQ dropdown
+                                                       window never shown.
+5  Pal alpha/shape       XShape silhouette;           Flat red opaque square;              HIGH
+                         transparent surround          transparency parked since Aug
+6  Spawn path            manager ktb_init spawns       autostart.pdl static 16 dsr rows    HIGH
+                         active desk (drift-free)      + manager spawn attempt (exe
+                                                       missing = silent no-op) => double
+                                                       spawn race, registry dup-kill
+7  State publish         tmp+rename atomic works       rename() EEXIST: strip_ui.txt +     HIGH
+                                                       strip_var_*.txt frozen Sep 26,
+                                                       .tmp litter every tick
+8  Pal titles/emoji      tile:asa-G9JB:<emoji>         tile:...:?? (ANSI title loss)       MED
+9  Theme                 light #e5e5e5/#000000 0.90    dark #000000/#ef4444 1.00 — red      MED
+                                                       fg becomes the pal background
+10 METHOD dispatch       sh -c rows all work (bash)    Dir->Explorer shim only;            HIGH
+                                                       Events/Chat/Inventory/Play sh rows
+                                                       fail (no bash leg / abs paths)
+11 Fonts/icons           Xft + sprite-atlas cell       Segoe UI 13px GDI text via shim;    MED
+                         icons (phymoji)               header pixmap StretchBlt HALFTONE
+                                                       squash; no cell sprite icons
+12 DPI/ui_scale          ui_scale auto (09-19) on      old binaries: no ui_scale;          MED
+                         1360x768 Xwayland 100%        1920x1080@125% unhandled (logical
+                                                       1536x864), positions unconverted
+13 Header content        manager-regenerated live      Sep-25 stale .chtpm; /home/no abs    MED
+                         (book:/page: labels, date)   avatar path; mojibake datetime
+14 Nav keyboard          XGrabKeyboard real (LH prof)  old parser: no WH_KEYBOARD_LL      HIGH
+                                                       grab (fix fea0cac7c not in build);
+                                                       relay-file drive works, real keys
+                                                       foregrounded-app dependent
+15 Renderer trace        ascii_frames/<pid>.frame.txt  strip_parser.exe writes NO ascii    MED
+                         + strip_ascii_current_frame   mirror (pre-fold binary); only
+                         + frame history               khtpm_strip_frame_history.txt
+16 Build reproducibility build_core_render.sh hash-     button.ps1 keeps tracked .exe for    HIGH
+                         gated, sources in tree        deleted sources ("SKIP ... keeping
+                                                       tracked binary") — cannot rebuild
+                                                       the running strip/pal binaries
+17 Active desk          session desk spawned by       desk_01.pdl empty -> office.pdl      MED
+                         manager (teru-test here)      fallback in manager C; actual
+                                                       pals come from static dsr rows,
+                                                       NOT from sessions/*/desks/*.pdl
+18 Screens                1360x768                      1920x1080 physical / 1536x864
+                                                       logical @125% (measurement trap,
+                                                       see Dec-14 checkpoint §8.21)
+
+Not gaps (verified identical behaviour):
+  - Manager logic/state machine: strip_state transitions, 14-item
+    HQ menu, pals registry listing logic — byte-identical results
+    for the same relay codes on both boxes (shared C, Sep 26 vs
+    Sep 29 manager sources differ only slightly, see §6).
+  - File relay protocols: strip_history.txt codes and pal
+    interact_relay.txt (RAISE) work identically.
+  - khtpm_strip_x11_win.c/.h as of Sep 25 are hash-identical in
+    both trees — the shim is not the diverged part; the binaries
+    built from it are stale. (Dec-14 shim is a later, bigger file:
+    105,806 bytes, with layered alpha + keyboard hook + trace.)
+
+======================================================================
+5. Why Windows diverged (three compounding drifts)
+======================================================================
+5.1 Renderer generations (the big one)
+  Aug 21 generation (what runs today on Windows):
+    strip_parser.exe + tp_desktop_window_rgb.exe, each compiled
+    from its own .c + khtpm_strip_x11_win.c shim. Worked, visibly
+    limited (8.21.GROK-win.md Aug-21: "sprites in colored squares",
+    "transparency not restored").
+  Sep 01 consolidation (Linux, verified live on .187):
+    strip_parser.c AND tp_desktop_window_rgb.c folded into
+    khtpm_core_render.c (strip_main + tp_main modes);
+    khtpm_entity.c split out as the pal binary. Sources of the two
+    retired files deleted in 19774224 ("cleanup: delete dead
+    source files from the consolidation", 2026-09-01, -9,558 lines).
+  Sep 27-29 Windows recovery (opencode-win32 line, NOT in kilo):
+    397a409a6 one-bar-stack milestone (entity ensure_taskbar probe
+      was spawning the RETIRED parser over the real bars — the
+      "cluttered and mangled" double-draw),
+    fea0cac7c WH_KEYBOARD_LL nav grab + backslash argv fix,
+    2bf9f15d6 rename()-replace atomic publish fix,
+    9f57e949b per-pixel alpha: ARGB visual + WS_EX_LAYERED +
+      UpdateLayeredWindow + sprite-silhouette region in the shim.
+  Dec 06-14 (claude-into-win32-2026-12-06, win-runtime worktree):
+    origin/claude merged (7e9b08ff2), 3 shim gaps fixed
+    (acae3b2af), fresh builds Dec 14 21:57:
+    khtpm_core_render.exe 1,064,277 B, khtpm_entity.exe 657,282 B,
+    khtpm_taskbar_manager_main.exe 600,104 B. Commit 920ca7ecc:
+    "both bars live ... photographed at 1920x1080" (top bar 1279px
+    content-sized, bottom 1880x27 @8,897 physical).
+    NOTE: Dec-14 state is commit-message/evidence-claimed, was NOT
+    re-driven live in this audit (would mean killing today's desk
+    and launching the win-runtime house — next agent's fix step,
+    §9 gate G1 does exactly this).
+
+5.2 Branch divergence
+  kilo HEAD d11fa69e4 (2026-10-01) vs origin/opencode-fix
+  65b480b67 (2026-10-05): diverged, 3 vs 415 commits. The four
+  Sep 27-29 Windows fixes are ancestors of NONE of kilo; they are
+  contained in opencode-win32, attrition-win (worktree
+  .kilo/worktrees/attrition-win) and claude-into-win32-2026-12-06
+  (worktree .opencode/worktrees/win-runtime). The running .exe
+  files (Sep 25 23:18) predate all of them.
+
+5.3 Autostart drift (own-goal, still in tree)
+  Linux autostart.pdl: tool-bar + world-manager only; manager's
+  ktb_init() -> livedesk_spawn_active_desk() owns pal spawning
+  (drift-free single source of truth, comment dated 2026-08-31 in
+  the Windows file itself explains exactly this).
+  Windows autostart.pdl (kilo): kept the explanatory comment but
+  re-added 16 static dsr_* LAUNCH rows of tp_desktop_window_rgb.
+  Result, observed live: double-spawn (static rows race manager
+  spawn), duplicate livedesk_open.txt registrations, stale-PID
+  dup-kill of dsr_bank_a2 (exit 15) until registry prune. This is
+  the same failure the Aug-31 comment warns about, reintroduced.
+
+5.4 The unwired better renderer
+  &.widgits/tile-picker/ops/tp_desktop_window_win.c (27,428 B,
+  Win32+WGL sprite texture + SetWindowRgn alpha + TrackPopupMenu
+  from objects.pdl/meta.pdl, L2-A/B shape) still exists and
+  $.crypts/button.ps1 builds it — but deliberately does not wire
+  it into autostart ("parity unproven... inert until verified by
+  eye", button.ps1:237-281). With khtpm_entity.exe now carrying
+  the official per-pixel-alpha fix (9f57e949b lineage), this file
+  is a reference/rollback, NOT the path forward. Do not revive it
+  as a third renderer (WIN-COMPAT-RULE non-goal).
+
+======================================================================
+6. Source comparison (.187 ele-desk tree vs this Windows tree)
+======================================================================
+MD5 (sizes in bytes). IDENTICAL = same hash both trees.
+  khtpm_strip_x11_win.c        95191cc7 39084  IDENTICAL
+  khtpm_strip_x11_win.h        e6496d27 10899  IDENTICAL
+  khtpm_core_render.c          WIN cc6dc4a5 657370
+                               LIN c549d472 1042930  (+58% Linux)
+  khtpm_entity.c               WIN d6579758 359395
+                               LIN 7e8c1e44 380616
+  khtpm_taskbar_manager.c      WIN 8740e041 302599
+                               LIN 9d85574f 301767  (near-size, diverged)
+  khtpm_taskbar_manager_main.c WIN 05e3468b 57952 / LIN df3375e4 58801
+  khtpm_strip_parser_win.c     WIN 7de06492 17569 / LIN 79b8c31e 17049
+                               (GDI sketch; both trees agree: legacy)
+  run_khtpm_strip.sh           WIN 479b6a92 12106 / LIN 0c9265bb 14117
+  build_khtpm_strip.sh         WIN e6652818 13492 / LIN ae5d00f1 16866
+  build_core_render.sh         WIN f1d25acb 4295  / LIN 889e3225 6674
+                               (Linux: hash-gated, -lX11 -lXext shape,
+                                ui_scale+reparse_diff in CR_SRCS;
+                                Windows kilo copy predates all that)
+  _shared-lib (render_core/draw_core/css_parser/reparse_diff/
+    kh_plat.h)                 all slightly older on Windows
+                               (draw_core 108388 vs 110599, etc.)
+  tp_desktop_window_win.c      WIN 0c51ef67 27428 / LIN 2d466ee9 26663
+  autostart.pdl                WIN 36f0ba31 4999 (17 rows)
+                               LIN 695b1349 2111 (2 rows)
+  livedesk_theme.pdl           WIN 37485926 223 (#000000/#ef4444)
+                               LIN 83f78d99 218 (#e5e5e5/#000000, .90)
+  hq_ui.pdl                    WIN 49e52f51 3690 / LIN b6501e3a 4558
+  strip_header/bottom.chtpm    differ (runtime-generated, both stale
+                               in tree; Linux regenerates live,
+                               Windows old parser does not)
+  tp_desktop_window_rgb.c      MISSING both trees (deleted 19774224;
+                               recoverable: git show 19774224^:<path>)
+  Dec-14 win-runtime stack for scale: khtpm_core_render.c 1,429,449 B,
+  khtpm_entity.c 411,040 B, khtpm_strip_x11_win.c 105,806 B — i.e.
+  the Dec-14 Windows shim alone is 2.7x the Sep-25 shim above.
+  (Caveat: Windows checkout CRLF conversion inflates some small
+  diffs; core_render/entity gaps are far beyond line-endings.)
+
+Git refs:
+  linux box repo: ~/Desktop/ele-desk+cal/0.opencode-desk/tearit-hq
+    branch opencode-fix @54ebfa3ba9 (2026-10-05), stale origin refs
+    (measured behind origin/opencode-fix by 250 — fetch before use)
+  this box repo:  branch kilo @d11fa69e4 (2026-10-01)
+  win-runtime:    branch claude-into-win32-2026-12-06 @920ca7ecc
+    (2026-12-14) = origin/claude 31a3d6d49 + win32 fixes acae3b2af
+
+======================================================================
+7. Relay-drive transcript (what was actually driven, both boxes)
+======================================================================
+Linux (.187, HOUSE=<ele-desk house>, nav.sh from
+  #.desktop/harnesses/khtpm-livedesk-taskbar/nav.sh):
+  hqcell 1 -> hq_open=1, 14 menu rows in ascii frame          OK
+  esc      -> hq_open=0                                        OK
+  hqcell 6 -> pals submenu: 24 pals listed                    OK
+  NAV_PID=38454 click 20 20 3 (Button3) -> no-op (entity window
+             does not poll entity_menu_history; real X event only)
+  interact_relay RAISE (asa) -> INJECTED logged, truncated     OK
+
+Windows (this box, same codes appended to strip_history.txt):
+  4001     -> hq_open=1, hq_n_menu=14 in strip_state.txt       OK state
+             -> NO visual change (51px header, dropdown hidden) FAIL pixels
+  27       -> hq_open=0                                        OK
+  interact_relay RAISE (dsr_bank_a1) -> INJECTED, truncated    OK
+  (pals submenu 4006 not driven on Windows: manager would list
+   pals from xyzfs scan, but with strip_ui.txt publish frozen the
+   parser cannot show rows anyway — predicted fail by §3 evidence,
+   listed as fix-gate G3 below rather than re-proven here.)
+
+Takeaway: the file/IPC layer is healthy and identical. Every
+visible defect is in (a) which renderer binaries run, (b) the
+Win32 shim generation they were built from, (c) spawn/publish
+plumbing around them. No design-logic rewrite is needed or wanted.
+
+======================================================================
+8. Historic-git answers ("it looked better before?")
+======================================================================
+Yes — three distinct "better" states exist in history, in order:
+  (a) 2026-08-21 (WIN-CONVERSION-STATUS §1, 8.21.GROK-win Aug-21):
+      strip + rgb pals visible with sprites, RMB menus, bottom
+      tabs register — but sprites in opaque squares, header
+      pixmap already scaled. This is essentially what runs today.
+  (b) 2026-09-27..29 (opencode-win32): one-bar-stack (397a409a6),
+      real nav grab (fea0cac7c), atomic publish (2bf9f15d6),
+      per-pixel alpha entities (9f57e949b). User reports quoted in
+      397a409a6 ("no entries in top tb, bottom looks cluttered
+      and mangled") match today's symptoms almost verbatim —
+      because today's running binaries predate the fixes.
+  (c) 2026-12-14 (claude-into-win32, win-runtime worktree):
+      both bars photographed live at 1920x1080 by its author.
+      This is the newest verified-good Windows state on record.
+Also: pre-2026-09-01 sources (strip_parser.c 3,089 lines,
+tp_desktop_window_rgb.c 5,574 lines) are recoverable via
+`git show 19774224^:...` if a next agent must diff old-vs-new
+sizing logic (e.g. the 51px header width) — for diagnosis only.
+
+======================================================================
+9. Fix order for the next agent (do not skip gates)
+======================================================================
+G0 PREP: read Dec-14 checkpoint (8.21.GROK-win.md in win-runtime
+   worktree, last section) + this file. Fetch on .187 before
+   trusting its git state (refs are stale, §6).
+G1 ADOPT, DON'T PORT: take the Dec-14 line as the Windows base —
+   merge/cherry-pick per BRANCH-STRATEGY (merge, never force) the
+   four Sep 27-29 fixes + Dec-14 shim/entity/renderer state into
+   your own branch/worktree, OR start from the win-runtime
+   worktree state. Kill today's desk first
+   ($.crypts/button.ps1 kill; manager locks its .exe).
+G2 BUILD via the Dec-14 scripts (from
+   _.monads/_.livedesk-taskbar/ops/ in that tree):
+     powershell -ExecutionPolicy Bypass -File .\build_khtpm_strip_win.ps1
+     powershell -ExecutionPolicy Bypass -File .\run_khtpm_strip_win.ps1 boot
+   Expected +x: khtpm_core_render.exe, khtpm_entity.exe,
+   khtpm_taskbar_manager_main.exe. NO strip_parser/rgb revival.
+G3 PHOTOGRAPH CORRECTLY (DPI trap, Dec-14 doc): SetProcessDPIAware
+   in the capturing PowerShell BEFORE VirtualScreen/CopyFromScreen,
+   or read %TEMP%\khtpm_win_trace.log XCreateWindow lines. Gates:
+   top bar content-sized (~1279px class, NOT 51px), bottom bar
+   tabs VISIBLE with labels+icons, HQ dropdown renders 14 rows,
+   pals show sprite silhouette (transparent surround, NOT red
+   square), pal titles keep emoji (Wide titles in shim).
+G4 RELAY-DRIVE parity: same transcript as §7 on Windows —
+   hqcell 1/6, pals submenu lists xyzfs pals, interact_relay
+   RAISE, RUN_METHOD:Dir opens Explorer, RUN_METHOD:Close closes
+   exactly that pal. strip_ui.txt must be LIVE (rename fix).
+G5 AUTOSTART simplify: delete the 16 static dsr_* LAUNCH rows;
+   keep tool-bar (win runner) + world-manager rows like Linux.
+   Manager spawn must produce the active desk (verify against
+   sessions/<active>/desks/*.pdl, office.pdl fallback noted).
+   Re-check livedesk_open.txt has NO duplicate/stale PIDs after
+   two consecutive boots (the exit-15 dup-kill must stay gone).
+G6 LIVE-USE pass: real mouse/keyboard (not only relay): strip
+   nav grab arrows/digits, pal drag (desktop_pos persists),
+   pal RMB menu (TrackPopupMenu path in entity), HQ windows
+   settings/db/events/chat open as real windows.
+G7 COMMIT per AGENTS.md: own-branch worktree, git add <path> per
+   file only, runtime state (strip_ui.txt.tmp litter, history.txt,
+   livedesk_open.txt, *.pdl state, trace log) NEVER committed.
+   A/B evidence: fresh DPI-correct screenshots + relay transcript
+   pasted into the commit-message-era doc update (append a dated
+   section to 8.21.GROK-win.md; do not rewrite Aug-21 history).
+
+Explicit non-goals / do-nots:
+  - Do not point autostart at tile-picker tp_desktop_window.exe
+    (tp_desktop_window_win.c) — superseded by khtpm_entity.exe.
+  - Do not resurrect khtpm_strip_parser_win.c GDI sketch as the bar.
+  - Do not rewrite Linux PDL to _.monads; alias *. -> _. at resolve.
+  - Do not flip livedesk_override_redirect.pdl house-wide (the
+    2026-09-04 toys-menu regression, X11-AND-SESSION-PITFALLS).
+  - Do not chase keyboard into gl_mirror / re-open CHTPM app
+    launches (event-ez etc.) until G1-G6 pass — those are §2 of
+    WIN-CONVERSION-STATUS, downstream of a working desk.
+
+======================================================================
+10. Evidence index (paths at audit time; TEMP is ephemeral)
+======================================================================
+This Windows box:
+  %TEMP%\opencode\win-audit\   strip_bottom2.png (blank bar),
+    strip_top_fragment2.png (51px sliver), pal_castle_a2.png /
+    pal_bank_a1.png / pal_store_a1.png (red-square sprites),
+    full_desktop.png
+  %TEMP%\opencode\linux-audit\ strip_top/bottom.png, asa/bookstack/
+    cursword/terumon_ember.png (+_big upscale), hashes-*.txt
+  %TEMP%\khtpm_win_trace.log   Dec-14 stack's own trace (15 KB,
+    last write 2026-12-14 21:57) — renderer-asked geometry
+  %TEMP%\livedesk_open.bak-2026-12-18.txt  pre-prune registry
+Linux .187:
+  /tmp/livedesk-audit/         dump_frame_png_op captures +
+    windows.txt (xwininfo tree), boot log /tmp/livedesk-boot-2026-12-18.log
+  #.desktop/strip_ascii_current_frame.txt, strip_state.txt,
+    strip_ui.txt (all live), ascii_frames/
+Repos/worktrees on this box:
+  .opencode/worktrees/win-runtime  Dec-14 stack + checkpoint doc
+  .kilo/worktrees/attrition-win    contains Sep 27-29 fixes too
+
+Live state left behind by this audit (intentional):
+  .187 Linux desk: RUNNING (booted §2; user said it works great —
+    stop with $.crypts/button.sh kill from the ele-desk house)
+  This box Windows desk: RUNNING old stack, 16/16 pals up after
+    registry prune (dsr_bank_a2 relaunched manually). It will
+    look exactly as §3 describes until §9 G1-G2 are done.
+
+======================================================================
+11. POST-FIX OUTCOME (2026-12-18, same day, swarm fix run)
+======================================================================
+Fix branch: opencode-fix-livedesk-win-2026-12-18 (from 920ca7ecc,
+worktree .opencode/worktrees/fix-livedesk-win). Owner directed
+"fix it by all means, swarm it, push remote". Swarm = 3 free
+workers (Dec-14 readiness audit, DPI-aware verify harness,
+Linux .187 read-only refresh) + orchestrator on build/boot/code.
+
+VERIFIED LIVE on Windows after fixes (fresh build + fresh boot):
+  G2 build_khtpm_strip_win.ps1 OK x7 exes (core_render, manager,
+     entity, swatch_picker_manager, taskbar_settings_projector,
+     stats_hq_manager, prisc+x) + events pair (evhq_projector,
+     khtpm_events_hq_manager). Sizes in build log.
+  G3 bars: top 1365x27 @0,0, bottom 1880x27 @8,897 (physical,
+     DPI-aware harness). Pal sprites shaped, NO red squares.
+     strip_ui.txt live (publish rename fix from 2bf9f15d6 lineage).
+  G4 relay parity: manager codes 4001/5005/5006/2000, renderer
+     KEY nav (49+13) dropdown, MOUSE_EVENT click on HQ cell,
+     pal OPEN_CONTEXT + RUN_METHOD — all dispatch correctly.
+  Pal context menu: legacy black popup REPLACED by the
+     launch_khtpm_menu redirect on _WIN32 (core_render menu).
+  Settings row: DIRECT SPAWN (was bash-dead). 788x508 verified.
+  Stats row: DIRECT SPAWN + prisc+x projector. Data verified.
+  Events (hq) pal row: dispatch translation to button-pal.sh's
+     two spawns. Verified on dsr_castle_a (620x504 window).
+  Entities: 17/17 after runtime INDEX dedup (see §9 G5 note in
+     8.21.GROK-win.md Dec-18 checkpoint; code-level registry
+     dedup fix remains open, also present on Linux).
+
+REMAINING NON-PARITY (documented in the Dec-18 checkpoint):
+  hai-cli (external package, install-on-click), h-ai-lab (.sh
+  module), pal METHOD rows Inventory/Chat/Events (ez)/Play/
+  Ledger (sh-only), network launchers, $.crypts/button.ps1
+  still building the retired stack (use run_khtpm_strip_win.ps1
+  or win-start-livedesk.ps1), renderer single-instance guards
+  for Settings/Stats are pid-tracked in-manager (no argv scan).
+
+END livedesk-win-gap-audit-2026-12-18.txt

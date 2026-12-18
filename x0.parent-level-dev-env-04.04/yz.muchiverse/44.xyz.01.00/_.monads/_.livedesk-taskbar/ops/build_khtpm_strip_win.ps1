@@ -214,6 +214,95 @@ if ($LASTEXITCODE -ne 0) {
     $script:EntityBuilt = $true
 }
 
+# --- Settings pair (added 2026-12-18) -------------------------------------
+# The HQ menu's "settings" row spawns swatch_picker_manager.exe <house>
+# plus khtpm_core_render.exe on &.widgits/taskbar-settings/
+# taskbar-settings-pal.xhtpm, whose <module> is
+# taskbar_settings_projector.exe (module src resolves under
+# &.widgits/taskbar-settings/ops/+x/, so the projector is copied to
+# BOTH +x dirs). Plain file/poll C, no X11 - the Linux
+# build_core_render.sh compiles the same two the same way. Non-
+# blocking like the entity leg: a broken settings build must not
+# stop the bars from launching.
+$SWATCH_OUT = Join-Path $OUTDIR "swatch_picker_manager.exe"
+Write-Host "-- swatch picker manager (settings) -> +x/swatch_picker_manager.exe"
+& gcc @CFLAGS @GUI -o $SWATCH_OUT (Join-Path $OPS "swatch_picker_manager.c")
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "SWATCH BUILD FAILED (exit $LASTEXITCODE) - Settings row will not open."
+} else {
+    Write-Host ("   OK {0} ({1} bytes)" -f (Split-Path -Leaf $SWATCH_OUT), (Get-Item -LiteralPath $SWATCH_OUT).Length)
+}
+$PROJ_SRC = Join-Path $HOUSE "&.widgits\taskbar-settings\ops\taskbar_settings_projector.c"
+$PROJ_OUT = Join-Path $OUTDIR "taskbar_settings_projector.exe"
+$PROJ_DEST = Join-Path $HOUSE "&.widgits\taskbar-settings\ops\+x\taskbar_settings_projector.exe"
+Write-Host "-- taskbar settings projector (settings module) -> +x/taskbar_settings_projector.exe"
+& gcc @CFLAGS @GUI -o $PROJ_OUT $PROJ_SRC
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "PROJECTOR BUILD FAILED (exit $LASTEXITCODE) - Settings window will open empty."
+} else {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROJ_DEST) | Out-Null
+    Copy-Item -LiteralPath $PROJ_OUT -Destination $PROJ_DEST -Force
+    Write-Host ("   OK {0} ({1} bytes, copied to &.widgits/taskbar-settings/ops/+x/)" -f (Split-Path -Leaf $PROJ_OUT), (Get-Item -LiteralPath $PROJ_OUT).Length)
+}
+
+# --- Stats pair (added 2026-12-18) ----------------------------------------
+# stats-hq window = stats_hq_manager.exe <house> (house-wide scanner,
+# plain file C) + khtpm_core_render.exe on stats-hq-pal.xhtpm, whose
+# <module> forks prisc+x.exe (the PAL VM, canonical source
+# &.widgits/_shared-lib/system/prisc+x.c) on pal/stats_projector.pal.
+# The prisc exe must land in _shared-lib/system/+x/ (the module src
+# dir the xhtpm names); libwinpthread-1.dll is copied beside it
+# best-effort so the module spawn resolves its import without
+# depending on the spawning PATH. Non-blocking like the entity leg.
+$STATSMGR_OUT = Join-Path $OUTDIR "stats_hq_manager.exe"
+Write-Host "-- stats-hq manager -> +x/stats_hq_manager.exe"
+& gcc @CFLAGS @GUI -o $STATSMGR_OUT (Join-Path $OPS "stats_hq_manager.c")
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "STATS MGR BUILD FAILED (exit $LASTEXITCODE) - Stats row will not open."
+} else {
+    Write-Host ("   OK {0} ({1} bytes)" -f (Split-Path -Leaf $STATSMGR_OUT), (Get-Item -LiteralPath $STATSMGR_OUT).Length)
+}
+$PRISC_SRC = Join-Path $HOUSE "&.widgits\_shared-lib\system\prisc+x.c"
+$PRISC_DIR = Join-Path $HOUSE "&.widgits\_shared-lib\system\+x"
+$PRISC_OUT = Join-Path $PRISC_DIR "prisc+x.exe"
+Write-Host "-- prisc+x (PAL VM, stats projector + CHTPM apps) -> _shared-lib/system/+x/prisc+x.exe"
+New-Item -ItemType Directory -Force -Path $PRISC_DIR | Out-Null
+& gcc @CFLAGS @GUI -o $PRISC_OUT $PRISC_SRC -lm
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "PRISC BUILD FAILED (exit $LASTEXITCODE) - projector modules will not run."
+} else {
+    $dll = Join-Path $MSYS "libwinpthread-1.dll"
+    if (Test-Path -LiteralPath $dll) { Copy-Item -LiteralPath $dll -Destination $PRISC_DIR -Force }
+    Write-Host ("   OK {0} ({1} bytes)" -f (Split-Path -Leaf $PRISC_OUT), (Get-Item -LiteralPath $PRISC_OUT).Length)
+}
+
+# --- Events-hq pair (added 2026-12-18) ------------------------------------
+# Pal context menu "Events (hq)" spawns (entity dispatch _WIN32 leg):
+# khtpm_events_hq_manager.exe <house> <pkg>/event_pkg <label> plus
+# khtpm_core_render.exe on &.widgits/events-hq/events-hq.xhtpm whose
+# <module> is evhq_projector.exe (module src dir wins). The manager
+# needs the win-compat prelude (mkdir/lstat) + khtpm_win_compat.c,
+# same include order as the renderer leg. Non-blocking like above.
+$EVHQ_DIR = Join-Path $HOUSE "&.widgits\events-hq\ops"
+$EVHQ_OUT = Join-Path $EVHQ_DIR "+x"
+New-Item -ItemType Directory -Force -Path $EVHQ_OUT | Out-Null
+Write-Host "-- events-hq manager -> &.widgits/events-hq/ops/+x/khtpm_events_hq_manager.exe"
+& gcc @CFLAGS @GUI @INCS -o (Join-Path $EVHQ_OUT "khtpm_events_hq_manager.exe") `
+    (Join-Path $EVHQ_DIR "khtpm_events_hq_manager.c") `
+    (Join-Path $OPS "khtpm_win_compat.c") @LIBS
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "EVENTS MGR BUILD FAILED (exit $LASTEXITCODE) - Events (hq) row will not open."
+} else {
+    Write-Host "   OK khtpm_events_hq_manager.exe"
+}
+Write-Host "-- evhq projector (events-hq module) -> &.widgits/events-hq/ops/+x/evhq_projector.exe"
+& gcc @CFLAGS @GUI -o (Join-Path $EVHQ_OUT "evhq_projector.exe") (Join-Path $EVHQ_DIR "evhq_projector.c")
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "EVHQ PROJECTOR BUILD FAILED (exit $LASTEXITCODE) - Events (hq) window will open empty."
+} else {
+    Write-Host "   OK evhq_projector.exe"
+}
+
 # Report size, because "it compiled" is not evidence it produced a real
 # binary - a truncated or stub output still exits 0 on some toolchains.
 foreach ($o in @($RENDER_OUT, $MANAGER_OUT)) {

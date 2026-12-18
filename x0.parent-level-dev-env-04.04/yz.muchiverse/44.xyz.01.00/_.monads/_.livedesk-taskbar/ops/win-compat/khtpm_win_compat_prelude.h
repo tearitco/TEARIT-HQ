@@ -132,6 +132,23 @@ int khtpm_win_rename(const char *oldp, const char *newp);
 #define rename khtpm_win_rename
 #endif
 
+/* --- <sys/stat.h> lstat ---------------------------------------------------
+ * REAL, NEW 2026-12-18 - khtpm_events_hq_manager.c:1028 calls lstat() to
+ * tell a regular file from anything else while scanning an event_pkg
+ * dir. MinGW-w64 only declares lstat under feature-test macros this
+ * build does not set, so the call is implicit (a hard error with
+ * -Werror=implicit-function-declaration on newer gcc). Implemented
+ * for real in khtpm_win_compat.c over stat(): the house never uses
+ * symlinks anywhere (they do not survive Windows checkouts), so
+ * lstat and stat are the same question here. */
+/* Declared against the shim's own tag (win-compat/sys/stat.h renames
+ * struct stat to struct khtpm_stat by macro for every TU that includes
+ * it) - including <sys/stat.h> HERE would pull <time.h> in with strict
+ * -std=c11 hiding localtime_r for every later include (2026-12-18
+ * renderer build break, found live). */
+struct khtpm_stat;
+int lstat(const char *path, struct khtpm_stat *buf);
+
 /* --- <sys/wait.h> is shimmed by win-compat/sys/wait.h; <sys/select.h> and
  * <X11/*> by the rest of this directory. Nothing to declare here. */
 

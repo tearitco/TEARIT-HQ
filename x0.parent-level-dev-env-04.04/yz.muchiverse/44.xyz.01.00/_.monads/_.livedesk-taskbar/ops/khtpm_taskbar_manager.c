@@ -275,7 +275,7 @@ static void win_exe_suffix(char *path) {
     else if (n > 4 && _stricmp(path + n - 4, ".exe") != 0)
         strcat(path, ".exe");
 }
-static int win_spawn_n(const char *exe, const char **args, int nargs) {
+static int win_spawn_n_ex(const char *exe, const char **args, int nargs, int *out_pid) {
     char e[KTB_PATH_BUF];
     snprintf(e, sizeof(e), "%s", exe);
     win_star_alias(e);
@@ -310,8 +310,12 @@ static int win_spawn_n(const char *exe, const char **args, int nargs) {
         ok = CreateProcessW(NULL, wcmd, NULL, NULL, FALSE, flags, NULL, L".", &si, &pi);
     }
     if (!ok) return 0;
+    if (out_pid) *out_pid = (int)pi.dwProcessId;
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
     return 1;
+}
+static int win_spawn_n(const char *exe, const char **args, int nargs) {
+    return win_spawn_n_ex(exe, args, nargs, NULL);
 }
 static int win_spawn_cwd(const char *exe, const char *arg) {
     const char *a = arg ? arg : ".";
@@ -6202,6 +6206,37 @@ void ktb_hq_activate(KtbState *s, int row) {
          * nohup + button-script launch pattern as open-hai above.
          * Launcher script path now comes from the house-standard
          * livedesk_launchers.pdl registry, not hardcoded here. */
+#ifdef _WIN32
+        /* REAL WIN FIX 2026-12-18: the POSIX body below shells out to
+         * bash button_taskbar_settings.sh, which cannot run here
+         * (ktb_system_recorded is a -1 stub on Windows, so Settings
+         * silently never opened). button-pal.sh's real work is just
+         * two spawns, reproduced with win_spawn_n_ex(): the swatch
+         * pick manager (single-instance house-wide, killed by exe
+         * name) and khtpm_core_render.exe on
+         * taskbar-settings-pal.xhtpm (its <module> projector is
+         * spawned by the renderer via khtpm_win_spawn_module).
+         * The prior renderer instance is tracked by pid here (the
+         * manager is a singleton) and terminated on re-open - the
+         * /proc cmdline match button-pal.sh uses on Linux has no
+         * Toolhelp equivalent for argv. Verified live 2026-12-18:
+         * settings window 788x508 with projector data present. */
+        static int settings_pid = -1;
+        char exe[KTB_PATH_BUF], xhtpm[KTB_PATH_BUF];
+        ktb_kill_by_exe("swatch_picker_manager");
+        if (settings_pid > 0 && ktb_win_pid_alive(settings_pid))
+            kill(settings_pid, SIGTERM);
+        settings_pid = -1;
+        snprintf(exe, sizeof(exe), "%s/_.monads/_.livedesk-taskbar/ops/+x/swatch_picker_manager.+x", s->house_root);
+        win_spawn_cwd(exe, s->house_root);
+        snprintf(xhtpm, sizeof(xhtpm), "%s/&.widgits/taskbar-settings/taskbar-settings-pal.xhtpm", s->house_root);
+        {
+            const char *rargs[2];
+            rargs[0] = s->house_root; rargs[1] = xhtpm;
+            snprintf(exe, sizeof(exe), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", s->house_root);
+            win_spawn_n_ex(exe, rargs, 2, &settings_pid);
+        }
+#else
         char launcher[KTB_PATH_BUF];
         if (ktb_hq_launcher_path(s->house_root, "settings", launcher, sizeof(launcher))) {
             char sh[KTB_PATH_BUF * 3];
@@ -6210,6 +6245,7 @@ void ktb_hq_activate(KtbState *s, int row) {
             int rc = ktb_system_recorded(s->house_root, sh);
             (void)rc;
         }
+#endif
         ktb_hq_close(s);
     } else if (strcmp(m->command, "livedesk:open-stats") == 0) {
         /* HQ menu's "stats" row - REAL FIX 2026-08-13 (direct live
@@ -6232,6 +6268,34 @@ void ktb_hq_activate(KtbState *s, int row) {
          *    (dedicated setsid nohup + button-script/launcher pattern),
          *    with the launcher script path read from the house-standard
          *    livedesk_launchers.pdl registry. */
+#ifdef _WIN32
+        /* REAL WIN FIX 2026-12-18: same shape as open-settings above -
+         * button-pal.sh's real work is two spawns (stats_hq_manager
+         * if absent, then the renderer on stats-hq-pal.xhtpm whose
+         * <module> forks prisc+x on stats_projector.pal, both exes
+         * built by build_khtpm_strip_win.ps1). Verified live
+         * 2026-12-18: window + projector + manager data present. */
+        static int stats_pid = -1;
+        static int stats_mgr_pid = -1;
+        char exe[KTB_PATH_BUF], xhtpm2[KTB_PATH_BUF];
+        if (stats_pid > 0 && ktb_win_pid_alive(stats_pid))
+            kill(stats_pid, SIGTERM);
+        stats_pid = -1;
+        if (!(stats_mgr_pid > 0 && ktb_win_pid_alive(stats_mgr_pid))) {
+            const char *margs[1];
+            margs[0] = s->house_root;
+            snprintf(exe, sizeof(exe), "%s/_.monads/_.livedesk-taskbar/ops/+x/stats_hq_manager.+x", s->house_root);
+            win_spawn_n_ex(exe, margs, 1, &stats_mgr_pid);
+        }
+        snprintf(xhtpm2, sizeof(xhtpm2), "%s/&.hq-apps/stats-hq/stats-hq-pal.xhtpm", s->house_root);
+        {
+            const char *rargs[2];
+            rargs[0] = s->house_root; rargs[1] = xhtpm2;
+            snprintf(exe, sizeof(exe), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", s->house_root);
+            win_spawn_n_ex(exe, rargs, 2, &stats_pid);
+        }
+        (void)xhtpm2;
+#else
         char launcher[KTB_PATH_BUF];
         if (ktb_hq_launcher_path(s->house_root, "stats", launcher, sizeof(launcher))) {
             char sh[KTB_PATH_BUF * 3];
@@ -6240,6 +6304,7 @@ void ktb_hq_activate(KtbState *s, int row) {
             int rc = ktb_system_recorded(s->house_root, sh);
             (void)rc;
         }
+#endif
         ktb_hq_close(s);
     } else if (strcmp(m->command, "livedesk:new-game") == 0) {
         /* player cell's "new-game" row (2026-10-16): the audit manifest of the current entity tree goes into the LAST save slot (16, same op and files as save-game: it
