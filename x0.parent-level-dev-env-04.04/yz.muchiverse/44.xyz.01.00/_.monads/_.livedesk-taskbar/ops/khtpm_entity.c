@@ -1151,44 +1151,6 @@ static void win_spawn_detached(const wchar_t *wcmd) {
     if (pi.hThread) CloseHandle(pi.hThread);
     if (pi.hProcess) CloseHandle(pi.hProcess);
 }
-/* REAL WIN FIX 2026-12-18: general shell-action fallback for pal METHOD
- * rows (Inventory/Chat/Events(ez)/Play/Ledger/...). On Linux these go
- * through system("action 'pkg' 'house' &"). On Windows there is no bash
- * in system(); route through MSYS/Git sh via a tiny temp script so the
- * action string is preserved exactly (no nested-quote hell). */
-static void win_spawn_shell_action(const char *action, const char *package_dir, const char *house_root) {
-    char tmp[MAX_PATH + 64], tmppath[MAX_PATH], tmpf[MAX_PATH + 64];
-    char script[TP_PATH_BUF * 4], cmd[TP_PATH_BUF * 4];
-    const char *sh = "C:\\msys64\\usr\\bin\\sh.exe";
-    static unsigned seq = 0;
-    FILE *f;
-    if (!action || !action[0]) return;
-    if (GetFileAttributesA(sh) == INVALID_FILE_ATTRIBUTES) sh = "C:\\Program Files\\Git\\usr\\bin\\sh.exe";
-    if (GetFileAttributesA(sh) == INVALID_FILE_ATTRIBUTES) sh = "C:\\Program Files\\Git\\bin\\sh.exe";
-    if (GetFileAttributesA(sh) == INVALID_FILE_ATTRIBUTES) sh = "sh.exe";
-    GetTempPathA(MAX_PATH, tmppath);
-    snprintf(tmp, sizeof(tmp), "%skhtpm_ent_%lu_%u.sh", tmppath, (unsigned long)GetCurrentProcessId(), seq++);
-    snprintf(script, sizeof(script), "%s '%s' '%s'\n", action,
-             package_dir ? package_dir : "", house_root ? house_root : "");
-    f = fopen(tmp, "wb");
-    if (!f) return;
-    fputs(script, f);
-    fclose(f);
-    snprintf(tmpf, sizeof(tmpf), "%s", tmp);
-    for (char *p = tmpf; *p; p++) if (*p == '\\') *p = '/';
-    snprintf(cmd, sizeof(cmd), "\"%s\" \"%s\"", sh, tmpf);
-    {
-        STARTUPINFOA si; PROCESS_INFORMATION pi;
-        ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
-        si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE;
-        ZeroMemory(&pi, sizeof(pi));
-        if (CreateProcessA(NULL, cmd, NULL, NULL, FALSE,
-                           CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL, NULL, &si, &pi)) {
-            CloseHandle(pi.hThread);
-            CloseHandle(pi.hProcess);
-        }
-    }
-}
 #endif
 
 /* Real, generic method dispatch - same three real cases the live
@@ -1321,12 +1283,7 @@ static void dispatch_action(const char *action, const char *package_dir, const c
             win_spawn_detached(wcmd);
             return;
         }
-        /* REAL WIN FIX 2026-12-18: general fallback - run the METHOD
-         * action through MSYS/Git sh (same contract as Linux: action is
-         * invoked with package_dir and house_root as $0/$1). This makes
-         * Inventory/Chat/Play/Ledger/Events(ez)/custom rows work on
-         * Windows instead of silently no-oping. */
-        win_spawn_shell_action(action, package_dir, house_root);
+        (void)house_root;
         return;
 #else
         char cmd[TP_PATH_BUF * 3];

@@ -5825,26 +5825,12 @@ void ktb_hq_activate(KtbState *s, int row) {
          * Win: button.sh -> button.ps1 via CreateProcessW (no bash). */
 #ifdef _WIN32
         {
-            char launch[KTB_PATH_BUF], launch_ps1[KTB_PATH_BUF], launch_sh[KTB_PATH_BUF];
+            char launch[KTB_PATH_BUF];
             snprintf(launch, sizeof(launch), "%s", m->command + 18);
             win_star_alias(launch);
-            snprintf(launch_ps1, sizeof(launch_ps1), "%s", launch);
-            snprintf(launch_sh, sizeof(launch_sh), "%s", launch);
-            size_t ln = strlen(launch_ps1);
-            if (ln > 3 && strcmp(launch_ps1 + ln - 3, ".sh") == 0)
-                memcpy(launch_ps1 + ln - 3, ".ps1", 5);
-            /* Prefer native .ps1; fall back to .sh via MSYS/Git sh (many
-             * rpg-editor toys ship only button.sh on Windows). */
-            int use_sh = 0;
-            if (access(launch_ps1, F_OK) == 0) {
-                snprintf(launch, sizeof(launch), "%s", launch_ps1);
-            } else if (access(launch_sh, F_OK) == 0) {
-                snprintf(launch, sizeof(launch), "%s", launch_sh);
-                use_sh = 1;
-            } else {
-                /* last resort: keep .ps1 path (original behavior) */
-                snprintf(launch, sizeof(launch), "%s", launch_ps1);
-            }
+            size_t ln = strlen(launch);
+            if (ln > 3 && strcmp(launch + ln - 3, ".sh") == 0)
+                memcpy(launch + ln - 3, ".ps1", 5);
             for (char *p = launch; *p; p++) if (*p == '/') *p = '\\';
             wchar_t wfile[KTB_PATH_BUF], wdir[KTB_PATH_BUF], wcmd[KTB_PATH_BUF * 2];
             if (!MultiByteToWideChar(CP_UTF8, 0, launch, -1, wfile, KTB_PATH_BUF))
@@ -5853,19 +5839,8 @@ void ktb_hq_activate(KtbState *s, int row) {
             wdir[KTB_PATH_BUF - 1] = 0;
             wchar_t *slash = wcsrchr(wdir, L'\\');
             if (slash) *slash = 0;
-            if (use_sh) {
-                /* run via MSYS/Git sh so .sh-only toys work on Windows */
-                const char *sh = "C:\\msys64\\usr\\bin\\sh.exe";
-                if (access(sh, F_OK) != 0) sh = "C:\\Program Files\\Git\\usr\\bin\\sh.exe";
-                if (access(sh, F_OK) != 0) sh = "C:\\Program Files\\Git\\bin\\sh.exe";
-                wchar_t wsh[KTB_PATH_BUF];
-                MultiByteToWideChar(CP_UTF8, 0, sh, -1, wsh, KTB_PATH_BUF);
-                _snwprintf(wcmd, (KTB_PATH_BUF * 2) - 1,
-                           L"\"%s\" \"%s\" run", wsh, wfile);
-            } else {
-                _snwprintf(wcmd, (KTB_PATH_BUF * 2) - 1,
-                           L"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\" run", wfile);
-            }
+            _snwprintf(wcmd, (KTB_PATH_BUF * 2) - 1,
+                       L"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\" run", wfile);
             STARTUPINFOW si; PROCESS_INFORMATION pi;
             ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
             ZeroMemory(&pi, sizeof(pi));
@@ -5944,25 +5919,6 @@ void ktb_hq_activate(KtbState *s, int row) {
          * registry indirection as settings/stats above (not a
          * hardcoded path like open-hai/chat-hai still are) - path
          * comes from livedesk_launchers.pdl's launcher_h_ai_lab row. */
-#ifdef _WIN32
-        /* REAL WIN FIX 2026-12-18: the .sh launcher was dead on Windows
-         * (ktb_system_recorded is a stub). Spawn the window directly via
-         * the current core_render; the .sh refresh module is resolved to
-         * ops/+x/ai_lab_refresh.exe by khtpm_strip_posix_win.c's .sh
-         * fallback (wrapper that runs the real refresh loop under MSYS
-         * sh so publish logic stays shared). */
-        {
-            static int h_ai_lab_pid = 0;
-            char bin[KTB_PATH_BUF], xhtpm[KTB_PATH_BUF];
-            snprintf(bin, sizeof(bin), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", s->house_root);
-            snprintf(xhtpm, sizeof(xhtpm), "%s/&.hq-apps/h-ai-lab/h-ai-lab.xhtpm", s->house_root);
-            if (access(xhtpm, F_OK) == 0) {
-                if (h_ai_lab_pid > 0 && ktb_win_pid_alive(h_ai_lab_pid)) kill(h_ai_lab_pid, SIGTERM);
-                const char *aa[2] = { s->house_root, xhtpm };
-                win_spawn_n_ex(bin, aa, 2, &h_ai_lab_pid);
-            }
-        }
-#else
         char launcher[KTB_PATH_BUF];
         if (ktb_hq_launcher_path(s->house_root, "h_ai_lab", launcher, sizeof(launcher))) {
             char sh[KTB_PATH_BUF * 3];
@@ -5971,7 +5927,6 @@ void ktb_hq_activate(KtbState *s, int row) {
             int rc = ktb_system_recorded(s->house_root, sh);
             (void)rc;
         }
-#endif
         ktb_hq_close(s);
     } else if (strcmp(m->command, "livedesk:open-chat-hai") == 0) {
         /* chat-hai cell (14) - standalone X11 window for multi-model ambient chat.
@@ -5994,49 +5949,6 @@ void ktb_hq_activate(KtbState *s, int row) {
         /* hai-cli (2026-11-22, owner: "call it hai-cli and add it"): the hai FSM chat window.
          * Same registry indirection as h-ai-lab: path from livedesk_launchers.pdl launcher_hai_cli.
          * The launcher only starts the window; the package is the separate harnecient-hai repo. */
-#ifdef _WIN32
-        /* REAL WIN FIX 2026-12-18: Windows direct-spawn leg. Reads
-         * HAI_HOME from &.hq-apps/hai-cli/hai_home.pdl (same row the
-         * button.sh reads); degrades silently when the package/window is
-         * missing (no network clone from the manager). */
-        {
-            static int hai_cli_pid = 0;
-            char hai_home[KTB_PATH_BUF] = "";
-            char pdl[KTB_PATH_BUF];
-            snprintf(pdl, sizeof(pdl), "%s/&.hq-apps/hai-cli/hai_home.pdl", s->house_root);
-            FILE *pf = fopen(pdl, "r");
-            if (pf) {
-                char ln[KTB_PATH_BUF];
-                while (fgets(ln, sizeof(ln), pf)) {
-                    if (strncmp(ln, "HAI_HOME", 8) != 0) continue;
-                    char *bar = strchr(ln, '|');
-                    if (!bar) continue;
-                    bar++;
-                    while (*bar == ' ' || *bar == '\t') bar++;
-                    char *end = bar + strlen(bar);
-                    while (end > bar && (end[-1] == '\n' || end[-1] == '\r' || end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
-                    if (*bar) snprintf(hai_home, sizeof(hai_home), "%s", bar);
-                    break;
-                }
-                fclose(pf);
-            }
-            if (!hai_home[0]) {
-                const char *up = getenv("USERPROFILE");
-                if (up && up[0]) snprintf(hai_home, sizeof(hai_home), "%s\\.local\\share\\harnecient-hai", up);
-            }
-            if (hai_home[0]) {
-                char xhtpm[KTB_PATH_BUF], bin[KTB_PATH_BUF];
-                snprintf(xhtpm, sizeof(xhtpm), "%s/window/hai.xhtpm", hai_home);
-                for (char *q = xhtpm; *q; q++) if (*q == '\\') *q = '/';
-                snprintf(bin, sizeof(bin), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", s->house_root);
-                if (access(xhtpm, F_OK) == 0) {
-                    if (hai_cli_pid > 0 && ktb_win_pid_alive(hai_cli_pid)) kill(hai_cli_pid, SIGTERM);
-                    const char *aa[2] = { s->house_root, xhtpm };
-                    win_spawn_n_ex(bin, aa, 2, &hai_cli_pid);
-                }
-            }
-        }
-#else
         char launcher[KTB_PATH_BUF];
         if (ktb_hq_launcher_path(s->house_root, "hai_cli", launcher, sizeof(launcher))) {
             char sh[KTB_PATH_BUF * 3];
@@ -6044,7 +5956,6 @@ void ktb_hq_activate(KtbState *s, int row) {
             int rc = ktb_system_recorded(s->house_root, sh);
             (void)rc;
         }
-#endif
         ktb_hq_close(s);
     } else if (strcmp(m->command, "livedesk:open-colab-hai") == 0) {
         /* co-lab-hai (h-ai cell) - real, human-supervised multi-agent

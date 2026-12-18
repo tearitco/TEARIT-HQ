@@ -136,35 +136,156 @@ function Write-LockedAdvice([string]$What) {
 }
 
 function Invoke-CompileKhtpm {
-    # REAL WIN FIX 2026-12-18: delegate to the canonical Dec-14 build
-    # script. The legacy body that used to live here built the RETIRED
-    # strip_parser/rgb stack, omitted the manager's 8MB stack
-    # reservation (0xC00000FD on spawn), and never built
-    # khtpm_core_render.exe / khtpm_entity.exe at all - so
-    # "compile" could never reproduce the running desk. One build
-    # script owns this now (WIN-COMPAT-RULE: button.ps1 launches and
-    # builds, it does not own design logic).
-    $build = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops\build_khtpm_strip_win.ps1")
-    if (-not (Test-Path -LiteralPath $build)) {
-        Write-Host "MISS build_khtpm_strip_win.ps1 at $build"
-        return 1
+    # Current taskbar lives in _.monads/_.livedesk-taskbar/ops (Win: _.monads\...).
+    # Linux build_khtpm_strip.sh is unchanged. We compile:
+    #   khtpm_taskbar_manager_main.exe  (shared C, already has _WIN32 shims)
+    #   khtpm_strip_parser.exe          (same khtpm_strip_parser.c as Linux + x11_win shim)
+    # Do NOT resurrect archived tp_taskbar_win.c / khtpm_taskbar_plat_win.c.
+    $tbOps = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops")
+    $tbOutDir = ConvertTo-WinHousePath (Join-Path $tbOps "+x")
+    $shared = ConvertTo-WinHousePath (Join-Path $HOUSE "&.widgits\_shared-lib")
+    Write-Host "  taskbar ops: $tbOps"
+
+    if (-not (Test-Path -LiteralPath $tbOutDir)) {
+        New-Item -ItemType Directory -LiteralPath $tbOutDir -Force | Out-Null
     }
-    Write-Host "delegating to build_khtpm_strip_win.ps1"
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $build
-    if ($null -eq $LASTEXITCODE) { return 0 }
-    return $LASTEXITCODE
+
+    $rc = 0
+    $mgrMain = Join-Path $tbOps "khtpm_taskbar_manager_main.c"
+    $mgrCore = Join-Path $tbOps "khtpm_taskbar_manager.c"
+    if ((Test-Path -LiteralPath $mgrMain) -and (Test-Path -LiteralPath $mgrCore)) {
+        $mgrOut = Join-Path $tbOutDir "khtpm_taskbar_manager_main.exe"
+        if (Test-ExeLocked $mgrOut) {
+            Write-LockedAdvice "khtpm_taskbar_manager_main"
+            $rc = 1
+        } else {
+        Write-Host "gcc khtpm_taskbar_manager_main.c + manager.c -> khtpm_taskbar_manager_main.exe"
+        Push-Location -LiteralPath $tbOutDir
+        try {
+            # -I "$shared" is required: khtpm_taskbar_manager.c includes
+            # kh_proc_registry.h from &.widgits/_shared-lib, same as
+            # build_khtpm_strip.sh's own manager line on Linux.
+            & gcc -Wall -O2 -mwindows -I "$shared" -o "khtpm_taskbar_manager_main.exe" `
+                "..\khtpm_taskbar_manager_main.c" "..\khtpm_taskbar_manager.c"
+            if ($LASTEXITCODE -ne 0) { $rc = 1; Write-Host "FAIL khtpm_taskbar_manager_main" }
+            else { Write-Host "OK khtpm_taskbar_manager_main" }
+        } finally { Pop-Location }
+        }
+    } else {
+        Write-Host "MISS khtpm_taskbar_manager sources"
+        $rc = 1
+    }
+
+    $parserCore = Join-Path $tbOps "khtpm_strip_parser.c"
+    $parserLay = Join-Path $tbOps "khtpm_strip_layout.c"
+    $parserShim = Join-Path $tbOps "khtpm_strip_x11_win.c"
+    if ((Test-Path -LiteralPath $parserCore) -and (Test-Path -LiteralPath $parserLay) -and (Test-Path -LiteralPath $parserShim)) {
+        Write-Host "gcc khtpm_strip_parser.c + layout + x11_win shim -> khtpm_strip_parser.exe"
+        Push-Location -LiteralPath $tbOutDir
+        try {
+            & gcc -Wall -O2 -mwindows -o "khtpm_strip_parser.exe" `
+                "..\khtpm_strip_parser.c" "..\khtpm_strip_layout.c" "..\khtpm_strip_x11_win.c" `
+                -lgdi32 -luser32
+            if ($LASTEXITCODE -ne 0) { $rc = 1; Write-Host "FAIL khtpm_strip_parser (shared core + win shim)" }
+            else { Write-Host "OK khtpm_strip_parser (shared core + win shim)" }
+        } finally { Pop-Location }
+    } else {
+        # khtpm_strip_parser.c + khtpm_strip_layout.c were deleted upstream in
+        # 19774224 ("delete dead source files from the consolidation"). The
+        # tracked .exe still runs, so keep it and say so rather than failing
+        # the whole compile over a source that is intentionally gone.
+        $pre = Join-Path $tbOutDir "khtpm_strip_parser.exe"
+        if (Test-Path -LiteralPath $pre) {
+            Write-Host "SKIP khtpm_strip_parser - sources deleted in 19774224; keeping tracked binary"
+        } else {
+            Write-Host "FAIL khtpm_strip_parser - sources deleted upstream and no tracked binary"
+            $rc = 1
+        }
+    }
+
+    $rgb = Join-Path $tbOps "tp_desktop_window_rgb.c"
+    if ((Test-Path -LiteralPath $rgb) -and (Test-Path -LiteralPath $parserShim)) {
+        Write-Host "gcc tp_desktop_window_rgb.c + x11_win shim -> tp_desktop_window_rgb.exe"
+        # gcc -o into the emoji house path can fail (Invalid argument); compile to TEMP then copy.
+        $rgbTmp = Join-Path $env:TEMP "tp_desktop_window_rgb.exe"
+        Push-Location -LiteralPath $tbOps
+        try {
+            & gcc -Wall -O2 -mwindows -o $rgbTmp `
+                ".\tp_desktop_window_rgb.c" ".\khtpm_strip_x11_win.c" `
+                -lgdi32 -luser32
+            if ($LASTEXITCODE -ne 0) { $rc = 1; Write-Host "FAIL tp_desktop_window_rgb" }
+            else {
+                Copy-Item -LiteralPath $rgbTmp -Destination (Join-Path $tbOutDir "tp_desktop_window_rgb.exe") -Force
+                Write-Host "OK tp_desktop_window_rgb (shared entity + win shim)"
+            }
+        } finally { Pop-Location }
+    } else {
+        # tp_desktop_window_rgb.c was deleted upstream in 19774224 (folded into
+        # khtpm_core_render.c, which is X11-only: 0 _WIN32, 93 X11 refs).
+        # khtpm_entity.c is its designated successor and is partially ported, but
+        # its X11 includes are unconditional (lines 31-36) and it still needs
+        # POSIX sys/wait.h + sys/select.h, so it cannot build under MinGW without
+        # a real port. Keep the tracked binary.
+        $pre = Join-Path $tbOutDir "tp_desktop_window_rgb.exe"
+        if (Test-Path -LiteralPath $pre) {
+            Write-Host "SKIP tp_desktop_window_rgb - source deleted in 19774224, successor khtpm_entity.c still needs X11 + POSIX sys/wait.h; keeping tracked binary"
+        } else {
+            Write-Host "FAIL tp_desktop_window_rgb - sources deleted upstream and no tracked binary"
+            $rc = 1
+        }
+
+        # The rgb binary above is NOT rebuildable (its source never existed in
+        # git - it was untracked, so 19774224 could only remove it from disk).
+        # There IS a tracked, buildable Windows pal renderer, following the same
+        # _win convention as khtpm_strip_parser_win.c:
+        #   &.widgits/tile-picker/ops/tp_desktop_window_win.c  (765 lines, 0 X11)
+        # It reads the same pal protocol (package_dir argv[1], find_house_root,
+        # sprite.csv, history.txt, interact_relay.txt) and renders real sprite
+        # art. We build it here so the tree can reproduce a Windows pal renderer,
+        # but we deliberately do NOT point autostart.pdl at it: feature parity
+        # against the rgb binary is unproven, and swapping a working desktop on
+        # faith is not worth it. Inert until someone verifies it by eye.
+        $tpOps = ConvertTo-WinHousePath (Join-Path $HOUSE "&.widgits\tile-picker\ops")
+        $tpOutDir = ConvertTo-WinHousePath (Join-Path $tpOps "+x")
+        $tpWin = Join-Path $tpOps "tp_desktop_window_win.c"
+        $tpOut = Join-Path $tpOutDir "tp_desktop_window.exe"
+        if (Test-ExeLocked $tpOut) {
+            Write-LockedAdvice "tp_desktop_window (tile-picker pal renderer)"
+            $rc = 1
+        } elseif (Test-Path -LiteralPath $tpWin) {
+            Write-Host "gcc tp_desktop_window_win.c -> tp_desktop_window.exe (reproducible pal renderer, not wired into the pdl)"
+            # Same emoji-path hazard as the rgb build above: compile to TEMP, then copy.
+            $tpTmp = Join-Path $env:TEMP "tp_desktop_window_win_build.exe"
+            Push-Location -LiteralPath $tpOps
+            try {
+                # opengl32's import lib ships in mingw64\lib rather than the
+                # target triple dir on some MSYS2 layouts, so resolve it.
+                $ogl = (& gcc -print-file-name=libopengl32.a 2>$null)
+                $oglDir = $null
+                if ($ogl -and (Test-Path -LiteralPath $ogl)) { $oglDir = Split-Path $ogl -Parent }
+                $oglArgs = @()
+                if ($oglDir) { $oglArgs += @("-L", $oglDir) }
+                & gcc -Wall -O2 -mwindows @oglArgs -o $tpTmp ".\tp_desktop_window_win.c" `
+                    -lgdi32 -luser32 -lshell32 -lopengl32
+                if ($LASTEXITCODE -ne 0) { $rc = 1; Write-Host "FAIL tp_desktop_window (win pal renderer)" }
+                else {
+                    if (-not (Test-Path -LiteralPath $tpOutDir)) {
+                        New-Item -ItemType Directory -LiteralPath $tpOutDir -Force | Out-Null
+                    }
+                    Copy-Item -LiteralPath $tpTmp -Destination $tpOut -Force
+                    Write-Host "OK tp_desktop_window (win pal renderer)"
+                }
+            } finally { Pop-Location }
+        } else {
+            Write-Host "MISS tp_desktop_window_win.c"
+        }
+    }
+    return $rc
 }
 
 function Invoke-KillLivedesk {
     Write-Host "Stopping KHTPM processes (name-only)..."
-    # REAL WIN FIX 2026-12-18: current-stack process names added
-    # (2026-12-14 Dec stack) - the old list could not stop the
-    # running renderer/entities at all. Retired names kept for
-    # stale-stack cleanup.
-    $names = @("khtpm_core_render", "khtpm_entity", "swatch_picker_manager",
-               "taskbar_settings_projector", "stats_hq_manager", "prisc+x",
-               "khtpm_events_hq_manager", "evhq_projector",
-               "tp_desktop_window", "tp_desktop_window_rgb", "tp_taskbar",
+    $names = @("tp_desktop_window", "tp_desktop_window_rgb", "tp_taskbar",
                "khtpm_strip_parser", "khtpm_taskbar_manager_main", "crypt_autostart",
                "tp_desktop_window.+x", "tp_taskbar.+x", "crypt_autostart.+x")
     foreach ($n in $names) {
@@ -215,36 +336,21 @@ function Invoke-Run {
         exit 1
     }
 
-    Write-Host "[2/3] Ensure KHTPM Win bins (if missing)..."
-    # REAL WIN FIX 2026-12-18: current-stack trio (the retired
-    # strip_parser check could never trigger the right build).
-    $tbRender = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops\+x\khtpm_core_render.exe")
+    Write-Host "[2/3] Ensure KHTPM Win stubs (if missing)..."
+    $tbParser = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops\+x\khtpm_strip_parser.exe")
     $tbMgr = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops\+x\khtpm_taskbar_manager_main.exe")
-    $tbEnt = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops\+x\khtpm_entity.exe")
-    $needK = -not (Test-Path -LiteralPath $tbRender) -or -not (Test-Path -LiteralPath $tbMgr) -or -not (Test-Path -LiteralPath $tbEnt)
+    $needK = -not (Test-Path -LiteralPath $tbParser) -or -not (Test-Path -LiteralPath $tbMgr)
     if ($needK) {
         $null = Invoke-CompileKhtpm
     } else {
         Write-Host "  KHTPM bins present"
     }
 
-    # REAL WIN FIX 2026-12-18: run via win-start-livedesk.ps1 (the
-    # proven Start-Process path: run_khtpm_strip_win.ps1 boot +
-    # pdl replay skipping retired leaves). crypt_autostart.exe
-    # replays the .sh tool-bar row, which cannot start the Win
-    # strip - fallback only when the starter is missing.
-    $winStart = Join-Path $SCRIPT_DIR "win-start-livedesk.ps1"
-    if (Test-Path -LiteralPath $winStart) {
-        Write-Host "[3/3] Run win-start-livedesk.ps1"
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $winStart
-        $rc = $LASTEXITCODE
-        if ($null -eq $rc) { $rc = 0 }
-        Write-Host "win-start-livedesk exit=$rc"
-        return $rc
-    }
     Write-Host "[3/3] Run crypt_autostart (CWD=house, relative pdl)"
+    # CWD = house root: emoji-safe relative paths (no long abs Unicode in argv)
     Push-Location -LiteralPath $HOUSE
     try {
+        # Relative path from house root avoids CreateProcessA/ACP issues
         $relPdl = "$.crypts\autostart.pdl"
         & $bin $relPdl
         $rc = $LASTEXITCODE
@@ -288,10 +394,7 @@ elseif ($act -eq "check") {
     if ($bin) { Write-Host "OK $bin" } else { Write-Host "MISSING crypt_autostart" }
     if (Test-Path -LiteralPath $PDL) { Write-Host "OK $PDL" } else { Write-Host "MISSING $PDL" }
     $tb = ConvertTo-WinHousePath (Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops\+x")
-    # REAL WIN FIX 2026-12-18: current-stack trio (strip_parser retired)
-    Get-ChildItem -LiteralPath $tb -Filter "khtpm_core_render.exe" -ErrorAction SilentlyContinue |
-        ForEach-Object { Write-Host "OK $($_.FullName)" }
-    Get-ChildItem -LiteralPath $tb -Filter "khtpm_entity.exe" -ErrorAction SilentlyContinue |
+    Get-ChildItem -LiteralPath $tb -Filter "khtpm_strip_parser*" -ErrorAction SilentlyContinue |
         ForEach-Object { Write-Host "OK $($_.FullName)" }
     Get-ChildItem -LiteralPath $tb -Filter "khtpm_taskbar_manager_main*" -ErrorAction SilentlyContinue |
         ForEach-Object { Write-Host "OK $($_.FullName)" }

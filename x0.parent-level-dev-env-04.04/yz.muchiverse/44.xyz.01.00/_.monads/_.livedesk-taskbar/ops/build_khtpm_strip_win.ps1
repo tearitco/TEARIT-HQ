@@ -303,26 +303,6 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "   OK evhq_projector.exe"
 }
 
-# h-ai-lab refresh module wrapper (REAL WIN FIX 2026-12-18): the xhtpm
-# names ai_lab_refresh.sh as its module; .sh is not spawnable via
-# CreateProcessW. khtpm_strip_posix_win.c now falls back .sh -> ops/+x/
-# <stem>.exe, so this tiny wrapper runs the real refresh loop under
-# MSYS/Git sh (publish logic stays in ai_lab_refresh.sh / ai_lab_scan.sh).
-$HAILAB_DIR = Join-Path $HOUSE "&.hq-apps\h-ai-lab\ops"
-$HAILAB_OUT = Join-Path $HAILAB_DIR "+x"
-if (-not (Test-Path -LiteralPath $HAILAB_OUT)) { New-Item -ItemType Directory -Force -Path $HAILAB_OUT | Out-Null }
-if (Test-Path -LiteralPath (Join-Path $HAILAB_DIR "ai_lab_refresh_win.c")) {
-    Write-Host "-- h-ai-lab refresh module -> &.hq-apps/h-ai-lab/ops/+x/ai_lab_refresh.exe"
-    & gcc @CFLAGS @GUI -o (Join-Path $HAILAB_OUT "ai_lab_refresh.exe") (Join-Path $HAILAB_DIR "ai_lab_refresh_win.c")
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "H-AI-LAB REFRESH BUILD FAILED (exit $LASTEXITCODE) - h-ai-lab window will open but not auto-refresh on Windows."
-    } else {
-        Write-Host "   OK ai_lab_refresh.exe"
-    }
-} else {
-    Write-Host "   (skip) ai_lab_refresh_win.c not present"
-}
-
 # Report size, because "it compiled" is not evidence it produced a real
 # binary - a truncated or stub output still exits 0 on some toolchains.
 foreach ($o in @($RENDER_OUT, $MANAGER_OUT)) {
