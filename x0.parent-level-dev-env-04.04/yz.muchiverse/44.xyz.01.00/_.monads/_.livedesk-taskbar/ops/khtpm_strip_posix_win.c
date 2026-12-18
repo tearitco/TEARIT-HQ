@@ -121,11 +121,41 @@ long khtpm_win_spawn_module(const char *path, char *const argv[]) {
 
     /* The canonical tree names managers *.+x; this platform builds them
      * *.exe. Apply the same rewrite khtpm_taskbar_manager.c's
-     * win_star_alias() applies, then fall back to "append .exe". */
+     * win_star_alias() applies, then fall back to "append .exe".
+     * REAL WIN FIX 2026-12-18: a .sh module (e.g. h-ai-lab refresh) is
+     * not directly spawnable on Windows; prefer a compiled .exe sibling
+     * (same basename, .exe) or ops/+x/<stem>.exe before falling back. */
     snprintf(exe, sizeof(exe), "%s", path);
     n = strlen(exe);
     if (n > 3 && strcmp(exe + n - 3, ".+x") == 0) {
         snprintf(exe, sizeof(exe), "%.*s.exe", (int)(n - 3), path);
+    } else if (n > 3 && strcmp(exe + n - 3, ".sh") == 0) {
+        char base[MAX_PATH * 2];
+        snprintf(base, sizeof(base), "%.*s", (int)(n - 3), path);
+        char alt[MAX_PATH * 2];
+        snprintf(alt, sizeof(alt), "%s.exe", base);
+        if (GetFileAttributesA(alt) != INVALID_FILE_ATTRIBUTES) {
+            snprintf(exe, sizeof(exe), "%s", alt);
+        } else {
+            const char *slash = strrchr(base, '/');
+            const char *bslash = strrchr(base, '\\');
+            const char *stem = base;
+            if (slash && slash + 1 > stem) stem = slash + 1;
+            if (bslash && bslash + 1 > stem) stem = bslash + 1;
+            size_t dirlen = (size_t)(stem - base);
+            char alt2[MAX_PATH * 2];
+            snprintf(alt2, sizeof(alt2), "%.*s+x\\%s.exe", (int)dirlen, base, stem);
+            if (GetFileAttributesA(alt2) != INVALID_FILE_ATTRIBUTES) {
+                snprintf(exe, sizeof(exe), "%s", alt2);
+            } else {
+                /* also try <dir>/ops/+x/<stem>.exe (h-ai-lab layout) */
+                char alt3[MAX_PATH * 2];
+                snprintf(alt3, sizeof(alt3), "%.*sops\\+x\\%s.exe", (int)dirlen, base, stem);
+                if (GetFileAttributesA(alt3) != INVALID_FILE_ATTRIBUTES)
+                    snprintf(exe, sizeof(exe), "%s", alt3);
+            }
+            /* else leave .sh as-is; CreateProcessW will fail cleanly below */
+        }
     } else if (GetFileAttributesA(exe) == INVALID_FILE_ATTRIBUTES) {
         char alt[MAX_PATH * 2];
         snprintf(alt, sizeof(alt), "%s.exe", exe);
