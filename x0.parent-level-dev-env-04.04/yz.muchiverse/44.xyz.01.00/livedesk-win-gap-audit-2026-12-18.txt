@@ -556,4 +556,42 @@ Live state left behind by this audit (intentional):
     registry prune (dsr_bank_a2 relaunched manually). It will
     look exactly as §3 describes until §9 G1-G2 are done.
 
+======================================================================
+11. POST-FIX OUTCOME (2026-12-18, same day, swarm fix run)
+======================================================================
+Fix branch: opencode-fix-livedesk-win-2026-12-18 (from 920ca7ecc,
+worktree .opencode/worktrees/fix-livedesk-win). Owner directed
+"fix it by all means, swarm it, push remote". Swarm = 3 free
+workers (Dec-14 readiness audit, DPI-aware verify harness,
+Linux .187 read-only refresh) + orchestrator on build/boot/code.
+
+VERIFIED LIVE on Windows after fixes (fresh build + fresh boot):
+  G2 build_khtpm_strip_win.ps1 OK x7 exes (core_render, manager,
+     entity, swatch_picker_manager, taskbar_settings_projector,
+     stats_hq_manager, prisc+x) + events pair (evhq_projector,
+     khtpm_events_hq_manager). Sizes in build log.
+  G3 bars: top 1365x27 @0,0, bottom 1880x27 @8,897 (physical,
+     DPI-aware harness). Pal sprites shaped, NO red squares.
+     strip_ui.txt live (publish rename fix from 2bf9f15d6 lineage).
+  G4 relay parity: manager codes 4001/5005/5006/2000, renderer
+     KEY nav (49+13) dropdown, MOUSE_EVENT click on HQ cell,
+     pal OPEN_CONTEXT + RUN_METHOD — all dispatch correctly.
+  Pal context menu: legacy black popup REPLACED by the
+     launch_khtpm_menu redirect on _WIN32 (core_render menu).
+  Settings row: DIRECT SPAWN (was bash-dead). 788x508 verified.
+  Stats row: DIRECT SPAWN + prisc+x projector. Data verified.
+  Events (hq) pal row: dispatch translation to button-pal.sh's
+     two spawns. Verified on dsr_castle_a (620x504 window).
+  Entities: 17/17 after runtime INDEX dedup (see §9 G5 note in
+     8.21.GROK-win.md Dec-18 checkpoint; code-level registry
+     dedup fix remains open, also present on Linux).
+
+REMAINING NON-PARITY (documented in the Dec-18 checkpoint):
+  hai-cli (external package, install-on-click), h-ai-lab (.sh
+  module), pal METHOD rows Inventory/Chat/Events (ez)/Play/
+  Ledger (sh-only), network launchers, $.crypts/button.ps1
+  still building the retired stack (use run_khtpm_strip_win.ps1
+  or win-start-livedesk.ps1), renderer single-instance guards
+  for Settings/Stats are pid-tracked in-manager (no argv scan).
+
 END livedesk-win-gap-audit-2026-12-18.txt
