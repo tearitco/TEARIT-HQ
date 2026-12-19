@@ -10,11 +10,9 @@
 # which an earlier hand init missed), board-viewer widget session ensure
 # (ledger-checked), single-instance board-window replace, renderer spawn
 # with PCHQ_PKG set, and the CONFIRM_START_MAP / CONFIRM_SET_DESK inbox
-# confirms. NOT YET parity: piececraft-hq's detached ENGINE MODE (its
-# button.ps1 run foregrounds an interactive keyboard reader; the host
-# session loop that consumes the inbox book-switch is the Linux
-# button.sh engine-mode stack) - the confirms are sent and honoured as
-# soon as that loop exists; do not claim book-switch parity until then.
+# confirms. Host engine: piececraft-hq button.ps1 run-engine (detached
+# PCHQ_ENGINE_MODE stack, added 2026-12-18 session 7) - its pc_menu_input
+# drains the inbox and switches the book.
 param([string]$Action = "run")
 $ErrorActionPreference = "Continue"
 $SCRIPT_DIR = $PSScriptRoot
@@ -93,11 +91,42 @@ function Get-BvSessionRow {
     return $null
 }
 
+function Invoke-EnsureEngine {
+    # Host engine loop (piececraft session: orchestrator + its prisc/parser
+    # stack + pc_menu_input inbox drain). Detached engine mode mirrors
+    # open_pchq_board.sh start_engine (PCHQ_ENGINE_MODE=1 + PCHQ_PKG=DATA).
+    # Dedup: session_dir.txt written by engine mode + a live session prisc.
+    $sdFile = Join-Path $DATA "pieces\system\session_dir.txt"
+    if (Test-Path -LiteralPath $sdFile) {
+        $sd = (Get-Content -LiteralPath $sdFile -Raw).Trim()
+        $alivePrisc = Get-CimInstance Win32_Process -Filter "Name='prisc+x.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.ExecutablePath -like "*piececraft-hq\system\prisc+x.exe" }
+        if ($sd -and (Test-Path -LiteralPath $sd) -and $alivePrisc) {
+            Write-Host "  host engine already live (session=$sd)"
+            return $true
+        }
+    }
+    Write-Host "  starting host engine (piececraft run-engine, detached)..."
+    $pcBtn = Join-Path $PKG "button.ps1"
+    $env:PCHQ_ENGINE_MODE = "1"
+    $env:PCHQ_PKG = $DATA
+    $p = Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$pcBtn,'run-engine' `
+        -WorkingDirectory $PKG -WindowStyle Hidden -PassThru
+    Write-Host "  engine launcher pid=$($p.Id)"
+    for ($i = 0; $i -lt 15; $i++) {
+        Start-Sleep -Seconds 2
+        if (Test-Path -LiteralPath $sdFile) { return $true }
+    }
+    Write-Warning "  engine session_dir.txt did not appear in ~30s (see piececraft session orchestrator.log)"
+    return $false
+}
+
 function Invoke-Run {
     Write-Host "=== rpg-edit-hq Windows launcher ===" -ForegroundColor Cyan
     if (-not (Test-Path -LiteralPath $RENDER_BIN)) { Write-Error "MISSING $RENDER_BIN (build the strip first)"; return 1 }
     if (-not (Test-Path -LiteralPath $BOARD_TPL)) { Write-Error "MISSING $BOARD_TPL"; return 1 }
     Invoke-InstanceInit
+    [void](Invoke-EnsureEngine)
 
     # board-viewer engine session (once): ledger-checked, detached like
     # open_pchq_board.sh's start_engine (a job-hosted session dies with it).
@@ -147,7 +176,7 @@ function Invoke-Run {
         if ((Test-Path -LiteralPath $wstate) -and ((Get-Content -LiteralPath $wstate -Raw) -match '(?m)^map_id=rpg-edit-hq$')) { break }
     }
     Add-Content -LiteralPath $inbox -Value "CONFIRM_SET_DESK:start" -Encoding ascii
-    Write-Host "  sent CONFIRM_SET_DESK:start (book switch completes when the host engine loop consumes the inbox)"
+    Write-Host "  sent CONFIRM_SET_DESK:start"
     return 0
 }
 

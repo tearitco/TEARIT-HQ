@@ -41,7 +41,17 @@ function Build-One([string]$Src, [string]$Out, [string[]]$Extra = @()) {
     }
     Write-Host "gcc $Src -> $Out"
     & gcc @CFLAGS $Src -o $Out @Extra
-    if ($LASTEXITCODE -eq 0) { Write-Host "  OK $Out" }
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "  OK $Out"
+        # REAL WIN FIX 2026-12-18: CreateProcessW cannot exec a PE named
+        # *.+x ("cannot find all the information required") - pal execs of
+        # ops/+x/*.+x silently fail on Windows. Emit the .exe sibling too
+        # (prisc's run_custom_bin_win prefers it when present).
+        if ($Out -like "*.+x") {
+            $exeSibling = $Out -replace '\.\+x$', '.exe'
+            try { Copy-Item -LiteralPath $Out -Destination $exeSibling -Force -ErrorAction Stop } catch {}
+        }
+    }
     else {
         Write-Host "  FAIL $Out (exit $LASTEXITCODE)" -ForegroundColor Red
         $script:rc = 1
