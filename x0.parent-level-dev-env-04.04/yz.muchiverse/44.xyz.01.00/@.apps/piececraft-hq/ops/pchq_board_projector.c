@@ -469,11 +469,38 @@ static int renderer_says_minimized(const char *house) {
 }
 /* ENGINE LABEL (D154, owner 2026-11-27: "it says playing on screen ... would be good if in red letters somewhere it said its not expected to work"): is the 3D engine process of this board alive? */
 /* The engine daemon writes <session>/pieces/display/.gpu_render.pid; a board that runs it has .gpu_enabled beside it. Alive = the pid answers kill(pid, 0) and is not a zombie. 1 alive, 0 dead, -1 this board has no daemon (one-shot renders). */
+/* REAL WIN FIX 2026-12-18 (also helps headless-Linux CPU builds): the
+ * label said "ENGINE OFF - keys will not work" on the CPU one-shot path,
+ * where no daemon pid ever exists but bv_render_3d demonstrably renders
+ * a fresh overlay every tick. Dead/missing daemon pid now falls back to
+ * overlay-receipt freshness: a receipt written within the last minute
+ * means the engine is producing frames, keys included. */
+static int file_fresh_within(const char *path, long long max_age_ms) {
+#ifdef _WIN32
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fad)) return 0;
+    FILETIME now; GetSystemTimeAsFileTime(&now);
+    unsigned long long w = ((unsigned long long)fad.ftLastWriteTime.dwHighDateTime << 32) | fad.ftLastWriteTime.dwLowDateTime;
+    unsigned long long n = ((unsigned long long)now.dwHighDateTime << 32) | now.dwLowDateTime;
+    if (n <= w) return 1;
+    return (n - w) <= (unsigned long long)max_age_ms * 10000ULL;
+#else
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
+    long long age_ms = (long long)(ts.tv_sec - st.st_mtim.tv_sec) * 1000LL + (ts.tv_nsec - st.st_mtim.tv_nsec) / 1000000LL;
+    return age_ms >= 0 && age_ms <= max_age_ms;
+#endif
+}
 static int pchq_engine_state(const char *bv_session) {
     char gf[PATH_MAX], gp[PATH_MAX]; snprintf(gf, sizeof gf, "%s/pieces/display/.gpu_enabled", bv_session); snprintf(gp, sizeof gp, "%s/pieces/display/.gpu_render.pid", bv_session);
     if (access(gf, F_OK) != 0) return -1;
     long pid = 0; FILE *pf = fopen(gp, "r"); if (pf) { if (fscanf(pf, "%ld", &pid) != 1) pid = 0; fclose(pf); }
-    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM)) return 0;
+    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM)) {
+        char rp[PATH_MAX]; snprintf(rp, sizeof rp, "%s/pieces/display/rgb_frame_3d_overlay.receipt.txt", bv_session);
+        if (file_fresh_within(rp, 60000)) return 1;   /* CPU one-shot path: fresh overlay = engine alive */
+        return 0;
+    }
 #ifndef _WIN32
     char sp[64], sl[512]; snprintf(sp, sizeof sp, "/proc/%ld/stat", pid); FILE *sf = fopen(sp, "r");
     if (sf) { if (fgets(sl, sizeof sl, sf)) { char *rp = strrchr(sl, ')'); if (rp && rp[1] == ' ' && rp[2] == 'Z') { fclose(sf); return 0; } } fclose(sf); }
