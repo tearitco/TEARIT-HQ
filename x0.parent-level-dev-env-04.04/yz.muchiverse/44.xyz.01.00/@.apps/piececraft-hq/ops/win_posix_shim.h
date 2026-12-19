@@ -11,6 +11,14 @@
 #include <process.h>
 #include <direct.h>
 #include <string.h>
+/* REAL WIN FIX 2026-12-18: unistd.h BEFORE the usleep macro below.
+ * MinGW-w64's unistd.h declares `int usleep(useconds_t)`, and the
+ * object-like macro turned that declaration into
+ * `int Sleep((DWORD)((useconds_t) / 1000));` - a parse error reported
+ * against the macro line ("expected declaration specifiers ... before
+ * '(' token"). Including the header first means the declaration is
+ * already parsed (its include guard makes any later include a no-op). */
+#include <unistd.h>
 
 #ifndef F_OK
 #define F_OK 0
