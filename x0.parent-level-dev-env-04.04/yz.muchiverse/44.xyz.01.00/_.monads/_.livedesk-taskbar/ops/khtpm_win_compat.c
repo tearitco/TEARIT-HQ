@@ -338,6 +338,24 @@ int lstat(const char *path, struct khtpm_stat *buf) {
     return stat(path, buf);
 }
 
+/* ------------------------------------------------- realpath / localtime_r */
+/* The recurring POSIX pair MinGW's CRT lacks under strict c11 - declared in
+ * the prelude, fixed once here for every house C file (2026-12-18). */
+char *realpath(const char *path, char *resolved_path) {
+    static char fallback[4096];
+    char *out = resolved_path ? resolved_path : fallback;
+    if (!path || !path[0]) { errno = EINVAL; return NULL; }
+    /* House callers always pass a char[PATH_MAX] (4096) buffer; PATH_MAX is
+     * 4096 in house code, matching the size given to _fullpath here. */
+    if (!_fullpath(out, path, 4096)) return NULL;
+    return out;
+}
+
+struct tm *localtime_r(const time_t *timep, struct tm *result) {
+    if (!timep || !result) return NULL;
+    return localtime_s(result, timep) ? NULL : result;
+}
+
 /* ---------------------------------------------------------- win_package_rel */
 void win_package_rel(char *path) {
     if (!path || !path[0]) return;

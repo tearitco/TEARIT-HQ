@@ -152,6 +152,21 @@ int lstat(const char *path, struct khtpm_stat *buf);
 /* --- <sys/wait.h> is shimmed by win-compat/sys/wait.h; <sys/select.h> and
  * <X11/*> by the rest of this directory. Nothing to declare here. */
 
+/* --- the recurring POSIX pair MinGW's CRT lacks under strict c11 ----------
+ * REAL WIN FIX 2026-12-18: found first in pchq_board_projector.c, then
+ * again in board-viewer's bv_menu_input/bv_move_range - the same two
+ * functions every house C file eventually reaches. Fixed ONCE here
+ * instead of per file (WIN-COMPAT-RULE):
+ *   - realpath(): MinGW has no POSIX realpath; _fullpath is its CRT
+ *     equivalent (absolute + normalized). House callers always pass a
+ *     char[PATH_MAX] buffer, and PATH_MAX is 4096 in house code.
+ *   - localtime_r(): MinGW's CRT only offers localtime_s under strict
+ *     -std=c11. Same POSIX signature kept so no call site changes.
+ * Both are implemented in khtpm_win_compat.c. */
+#include <time.h>
+char *realpath(const char *path, char *resolved_path);
+struct tm *localtime_r(const time_t *timep, struct tm *result);
+
 #ifdef __cplusplus
 }
 #endif
