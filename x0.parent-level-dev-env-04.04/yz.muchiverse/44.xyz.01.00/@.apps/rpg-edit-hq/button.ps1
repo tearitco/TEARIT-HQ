@@ -85,7 +85,27 @@ function Get-BvSessionRow {
     foreach ($line in $out) {
         if ($line -match '\|board-viewer:rpg-edit-hq-pchq\|(\d+)\s*$') {
             $pidv = [int]$Matches[1]
-            if (Get-Process -Id $pidv -ErrorAction SilentlyContinue) { return $line }
+            if (-not (Get-Process -Id $pidv -ErrorAction SilentlyContinue)) { continue }
+            # A live launcher pid is not a live ENGINE (proven live
+            # 2026-12-19: pal ended by loop_guard during a window-replace
+            # gap, launcher+ledger still reported ONLINE, board frozen
+            # with no pal). Require the session's prisc VM itself, by
+            # ExecutablePath under the ledger's session dir - same check
+            # as open_pchq_board.sh engine_up().
+            $sessDir = ($line -split '\|')[0].Trim()
+            # CIM reports 8.3 SHORT paths for processes started via staged
+            # short-path exes (board-viewer Invoke-HouseBin), so match the
+            # short form of the session dir too (proven live 2026-12-19:
+            # long-form match never fired, launcher re-waited full 30s).
+            $sessShort = $sessDir
+            try {
+                $fso = New-Object -ComObject Scripting.FileSystemObject
+                if (Test-Path -LiteralPath $sessDir) { $sessShort = $fso.GetFolder($sessDir).ShortPath }
+            } catch {}
+            $palAlive = Get-CimInstance Win32_Process -Filter "Name='prisc+x.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.ExecutablePath -like "*$sessDir\system\prisc+x.exe" -or $_.ExecutablePath -like "*$sessShort\system\prisc+x.exe" }
+            if ($palAlive) { return $line }
+            Write-Host "  bv session $sessDir registered but its pal is dead - treating as not live"
         }
     }
     return $null
