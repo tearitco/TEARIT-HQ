@@ -2041,6 +2041,15 @@ static int fire_main(int vargc, char **vargv) {
 int main(int argc, char **argv) {
     int mode = 0; char *vargv[32]; int vargc = 0; char textbuf[400];          /* 0 verb, 1 resident, 2 event runner */
     char exe[PATH_MAX]; if (!realpath(argv[0], exe)) snprintf(exe, sizeof exe, "%s", argv[0]); snprintf(SELF, sizeof SELF, "%s", exe);
+#ifdef _WIN32
+    /* REAL WIN FIX 2026-12-19: the APP derivation and house walk-up below
+     * split on '/' (strrchr), but Windows argv[0]/realpath(_fullpath)
+     * yields '\' - so APP stayed the full exe path and the walk found no
+     * house ("no #.NNEST_ASSETS / &.widgits above ..."). Normalize once;
+     * every Win32 API here accepts '/' separators. */
+    for (char *p = exe; *p; p++) if (*p == '\\') *p = '/';
+    snprintf(SELF, sizeof SELF, "%s", exe);
+#endif
     if (argc == 3 && is_dir(argv[1]) && is_dir(argv[2])) { mode = 1; snprintf(APP, sizeof APP, "%s", argv[2]); }     /* module form: house, pkg */
     else {
         for (int up = 0; up < 3; up++) { char *s = strrchr(exe, '/'); if (s) *s = 0; } snprintf(APP, sizeof APP, "%s", exe);          /* .../<app>/ops/+x/<op>.+x -> .../<app> */
@@ -2052,6 +2061,9 @@ int main(int argc, char **argv) {
 #include PET_SKIN
 #undef PET_SECTION
     { char d[PATH_MAX]; snprintf(d, sizeof d, "%s", APP); ASSETS[0] = HOUSE[0] = 0;
+#ifdef _WIN32
+      for (char *p = d; *p; p++) if (*p == '\\') *p = '/';   /* argv-supplied APP (daemon form) - same separator fix as exe above */
+#endif
       for (int up = 0; up < 8; up++) { char *s = strrchr(d, '/'); if (!s) break; *s = 0; char p[PATH_MAX]; snprintf(p, sizeof p, "%s/&.widgits", d); if (!HOUSE[0] && is_dir(p)) snprintf(HOUSE, sizeof HOUSE, "%s", d); snprintf(ASSETS, sizeof ASSETS, "%s/#.NNEST_ASSETS/rmmv-www-img", d); if (is_dir(ASSETS)) break; ASSETS[0] = 0; }
       if (!ASSETS[0] || !HOUSE[0]) { fprintf(stderr, "" PET_OP ": no #.NNEST_ASSETS / &.widgits above %s\n", APP); return 1; } }
     cfg_load(); snprintf(g_sibling, sizeof g_sibling, "/@.apps/%s/", cfg("sibling", "rpg-pet"));      /* per-game constants from toy.pdl, before anything reads them */

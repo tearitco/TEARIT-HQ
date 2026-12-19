@@ -178,6 +178,37 @@ FILE *fmemopen(void *buf, size_t size, const char *mode);
  * 2026-12-18. */
 #include <sys/types.h>
 pid_t getppid(void);
+/* --- petslike_core POSIX smalls (2026-12-19, first reached via
+ * rpg_edit_hq.c): MinGW lacks pipe/SIGKILL/SIGPIPE/SIGHUP/setsid/setpgid/
+ * fsync/link/nice/fcntl declarations. Signal numbers are the POSIX ones
+ * (win-compat kill() passes them through as TerminateProcess exit codes -
+ * symbols first, semantics where a site depends on them). fork() is
+ * DECLARED here and DEFINED by khtpm_strip_posix_win.c's stub (-1: no
+ * child arm ever runs) in builds that link it. */
+#include <signal.h>
+#ifndef SIGKILL
+#define SIGKILL 9
+#endif
+#ifndef SIGPIPE
+#define SIGPIPE 13
+#endif
+#ifndef SIGHUP
+#define SIGHUP 1
+#endif
+#ifndef F_SETFD
+#define F_SETFD 2
+#endif
+#ifndef FD_CLOEXEC
+#define FD_CLOEXEC 1
+#endif
+int pipe(int fds[2]);
+int fork(void);    /* defined by khtpm_strip_posix_win.c (stub -1) */
+int setsid(void);  /* defined by khtpm_strip_posix_win.c (stub) */
+int setpgid(pid_t pid, pid_t pgid);
+int fsync(int fd);
+int link(const char *oldp, const char *newp);
+int nice(int inc);
+int fcntl(int fd, int cmd, ...);
 
 #ifdef __cplusplus
 }

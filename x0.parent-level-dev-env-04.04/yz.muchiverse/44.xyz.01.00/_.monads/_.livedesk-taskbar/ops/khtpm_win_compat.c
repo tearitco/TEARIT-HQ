@@ -386,6 +386,69 @@ pid_t getppid(void) {
     return (pid_t)ppid;
 }
 
+/* ------------------------------------------------------------- sys/mman */
+/* Fail-clean stubs (win-compat/sys/mman.h): the shmem demo backend in
+ * kh_state_notify.h never engages on Windows; file mode is the default. */
+int shm_open(const char *name, int oflag, ...) { (void)name; (void)oflag; errno = ENOSYS; return -1; }
+int shm_unlink(const char *name) { (void)name; errno = ENOSYS; return -1; }
+void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset) {
+    (void)addr; (void)length; (void)prot; (void)flags; (void)fd; (void)offset;
+    errno = ENOSYS; return (void *)-1;
+}
+int munmap(void *addr, size_t length) { (void)addr; (void)length; return 0; }
+
+/* ------------------------------------------------- petslike POSIX smalls */
+/* pipe/setsid/setpgid/fsync/link/nice/fcntl (declared in the prelude,
+ * 2026-12-19). Semantics: pipe is real (_pipe); setsid/setpgid are no-ops
+ * (fork is stubbed to -1 in strip builds, so child-arm detachment never
+ * runs); fsync is _commit; link is CopyFile (hardlink semantics differ
+ * only for later in-place edits of the same path, unused that way);
+ * nice is a hint only; fcntl honours F_SETFD as a no-op (house sites set
+ * CLOEXEC on pipe/socket fds whose Windows handles are not inherited by
+ * CreateProcess children anyway with bInheritHandles=FALSE). */
+#include <io.h>
+#include <fcntl.h>
+int pipe(int fds[2]) { return _pipe(fds, 4096, O_BINARY); }
+/* fork/setsid: defined by khtpm_strip_posix_win.c stubs - not duplicated here. */
+int setpgid(pid_t pid, pid_t pgid) { (void)pid; (void)pgid; return 0; }
+int fsync(int fd) { return _commit(fd); }
+int link(const char *oldp, const char *newp) {
+    return CopyFileA(oldp, newp, FALSE) ? 0 : -1;
+}
+int nice(int inc) { (void)inc; return 0; }
+int fcntl(int fd, int cmd, ...) { (void)fd; (void)cmd; return 0; }
+
+/* ------------------------------------------------------------------ poll */
+/* poll() shim (win-compat/poll.h): pipes via PeekNamedPipe on the CRT fd's
+ * OS handle, 5ms slices to the caller's deadline. The house's only poll()
+ * site is petslike_core.c's shop-refresh pipe read with timeout.
+ * Sockets are deliberately NOT handled here (winsock2.h conflicts with the
+ * prelude's windows.h winsock1 surface - found live 2026-12-19); a socket
+ * fd simply never reports ready. Add a select()-based path if a socket
+ * poll site ever appears. 2026-12-19. */
+#include "poll.h"
+int poll(struct pollfd *fds, unsigned long nfds, int timeout) {
+    ULONGLONG deadline = (timeout < 0) ? (ULONGLONG)-1 : GetTickCount64() + (ULONGLONG)timeout;
+    for (;;) {
+        int ready = 0;
+        for (unsigned long i = 0; i < nfds; i++) {
+            fds[i].revents = 0;
+            HANDLE h = (HANDLE)_get_osfhandle(fds[i].fd);
+            if (h == INVALID_HANDLE_VALUE || !h) { fds[i].revents = 0x008; ready++; continue; }
+            if (fds[i].events & 0x001) {
+                DWORD avail = 0;
+                if (PeekNamedPipe(h, NULL, 0, NULL, &avail, NULL) && avail > 0) {
+                    fds[i].revents |= 0x001; ready++;
+                }
+            }
+        }
+        if (ready > 0) return ready;
+        if (timeout == 0) return 0;
+        if (deadline != (ULONGLONG)-1 && GetTickCount64() >= deadline) return 0;
+        Sleep(5);
+    }
+}
+
 /* ---------------------------------------------------------- win_package_rel */
 void win_package_rel(char *path) {
     if (!path || !path[0]) return;
