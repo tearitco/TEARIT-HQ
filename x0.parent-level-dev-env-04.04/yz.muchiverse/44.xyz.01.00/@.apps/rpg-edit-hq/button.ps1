@@ -99,8 +99,13 @@ function Invoke-EnsureEngine {
     $sdFile = Join-Path $DATA "pieces\system\session_dir.txt"
     if (Test-Path -LiteralPath $sdFile) {
         $sd = (Get-Content -LiteralPath $sdFile -Raw).Trim()
+        # ExecutablePath of session processes is <session>\system\*.exe
+        # (junctions unresolved) - match the SESSION path, not the program
+        # dir. The program-dir match spawned duplicate engines live
+        # 2026-12-19 (three stacks, one DATA root). engine.pid (launcher
+        # pid, written below) is the second signal, same as Linux.
         $alivePrisc = Get-CimInstance Win32_Process -Filter "Name='prisc+x.exe'" -ErrorAction SilentlyContinue |
-            Where-Object { $_.ExecutablePath -like "*piececraft-hq\system\prisc+x.exe" }
+            Where-Object { $_.ExecutablePath -like "*$sd\system\prisc+x.exe" }
         if ($sd -and (Test-Path -LiteralPath $sd) -and $alivePrisc) {
             Write-Host "  host engine already live (session=$sd)"
             return $true
@@ -113,6 +118,7 @@ function Invoke-EnsureEngine {
     $p = Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$pcBtn,'run-engine' `
         -WorkingDirectory $PKG -WindowStyle Hidden -PassThru
     Write-Host "  engine launcher pid=$($p.Id)"
+    Set-Content -LiteralPath (Join-Path $DATA "pieces\system\engine.pid") -Value $p.Id -Encoding ascii
     for ($i = 0; $i -lt 15; $i++) {
         Start-Sleep -Seconds 2
         if (Test-Path -LiteralPath $sdFile) { return $true }
@@ -121,11 +127,45 @@ function Invoke-EnsureEngine {
     return $false
 }
 
+function Invoke-Export3d {
+    # open_board.sh step 1: export the rooms as maps/rpg-edit-hq (the book
+    # pc_generate_chunk loads). Best-effort: a missing/failed export leaves
+    # the previous maps in place and the confirms still go out.
+    $exe = Join-Path $APP "ops\+x\rpg_edit_hq.exe"
+    if (-not (Test-Path -LiteralPath $exe)) {
+        Write-Warning "  export3d skipped: $exe missing (build rpg_edit_hq for Windows first)"
+        return
+    }
+    $env:PCHQ_PKG = $DATA
+    Push-Location -LiteralPath $APP
+    try {
+        $out = & $exe export3d 2>&1 | Select-Object -First 3
+        if ($out) { Write-Host "  export3d: $out" }
+        if ($LASTEXITCODE -ne 0) { Write-Warning "  export3d exited $LASTEXITCODE (continuing with existing maps)" }
+    } finally { Pop-Location }
+}
+
+function Invoke-EnsureDaemon {
+    # The ONE editor daemon (walks pets, chat, clock, writes state/ui.txt):
+    # resident form `rpg_edit_hq <house> <app>`. Detached hidden; dedup by
+    # process name. Fork-stubbed verb paths (hai_op apply etc.) stay inert
+    # on Windows - the loop itself is file/stat driven.
+    $alive = Get-Process -Name "rpg_edit_hq" -ErrorAction SilentlyContinue
+    if ($alive) { Write-Host "  editor daemon already live pid=$($alive[0].Id)"; return }
+    $exe = Join-Path $APP "ops\+x\rpg_edit_hq.exe"
+    if (-not (Test-Path -LiteralPath $exe)) { Write-Warning "  daemon skipped: $exe missing"; return }
+    $p = Start-Process -FilePath $exe -ArgumentList @($HOUSE, $APP) -WorkingDirectory $APP -WindowStyle Hidden -PassThru
+    Write-Host "  editor daemon pid=$($p.Id)"
+    Start-Sleep -Seconds 3
+    if ($p.HasExited) { Write-Warning "  editor daemon exited immediately (code=$($p.ExitCode))" }
+}
+
 function Invoke-Run {
     Write-Host "=== rpg-edit-hq Windows launcher ===" -ForegroundColor Cyan
     if (-not (Test-Path -LiteralPath $RENDER_BIN)) { Write-Error "MISSING $RENDER_BIN (build the strip first)"; return 1 }
     if (-not (Test-Path -LiteralPath $BOARD_TPL)) { Write-Error "MISSING $BOARD_TPL"; return 1 }
     Invoke-InstanceInit
+    Invoke-Export3d
     [void](Invoke-EnsureEngine)
 
     # board-viewer engine session (once): ledger-checked, detached like
@@ -144,6 +184,8 @@ function Invoke-Run {
     } else {
         Write-Host "  board-viewer session already live"
     }
+
+    Invoke-EnsureDaemon
 
     # single-instance replace: this template's renderer + its projector.
     $tplWin = $BOARD_TPL -replace '\\', '\'

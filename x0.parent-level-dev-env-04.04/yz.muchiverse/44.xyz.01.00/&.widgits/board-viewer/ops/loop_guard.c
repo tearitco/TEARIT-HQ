@@ -201,6 +201,14 @@ int main(int argc, char **argv) {
     char here[4200] = ""; if (!getcwd(here, sizeof here)) here[0] = 0;
     sleep(3); if (engine_alive(pidfile)) return 0;      /* a respawn writes a new pid within this window */
     if (file_fresh_within(rp, 60000)) return 0;      /* a one-shot frame landed during the re-check window */
+    /* REAL WIN FIX 2026-12-19 (proven live): the launcher's single-instance
+     * window replace kills the renderer before spawning its replacement;
+     * a guard tick landing in that ~1-3s gap saw "no window + stale
+     * receipt" and ended the pal loop (guard log: "ending loop pid 11324"
+     * while the board was relaunched seconds later). Re-check the window
+     * AFTER the settle sleep, same as the engine re-checks above. */
+    { char root2[3800] = ""; FILE *rf2 = fopen("pieces/system/real_project_root.txt", "r"); if (rf2) { if (fgets(root2, sizeof root2, rf2)) root2[strcspn(root2, "\r\n")] = 0; fclose(rf2); }
+      if (root2[0] && board_window_alive(root2)) { guard_log("engine stale (%s) but the board window is (back) open: loop kept", pidfile, "window re-check"); return 0; } }
     if (here[0] && engine_process_here(here)) { guard_log("pid file %s is missing or dead but an engine process runs here: loop kept (%s)", pidfile, "process scan"); return 0; }
     { char idle[4200]; snprintf(idle, sizeof idle, "%s", pidfile); char *sl2 = strrchr(idle, '/'); snprintf(sl2 ? sl2 + 1 : idle, sizeof idle - (sl2 ? (size_t)(sl2 + 1 - idle) : 0), ".engine_idle_exit");      /* the engine left this when it exited by its own idle timeout */
       char root[3800] = ""; FILE *rf = fopen("pieces/system/real_project_root.txt", "r"); if (rf) { if (fgets(root, sizeof root, rf)) root[strcspn(root, "\r\n")] = 0; fclose(rf); }
