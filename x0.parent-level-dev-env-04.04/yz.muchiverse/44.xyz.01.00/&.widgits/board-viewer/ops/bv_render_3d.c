@@ -83,6 +83,20 @@ typedef struct { float d; int i; } BvPOrd; static int bvp_ord_cmp(const void *a,
 #define BV_MODEL_SOFT 80   /* D239: every model user except the torch sprite stops at the OLD limit of 80 slots, so nothing else changes; BV_GPU_MAX_MODEL (88) leaves 8 more slots only the torch cutout may take */
 #endif
 
+#ifndef BV_HAVE_GPU
+/* REAL WIN FIX 2026-12-18: the CPU-only build (no EGL/GLES3 - exactly the
+ * Windows case, and any headless Linux box) never compiled: load_house_root
+ * and page_bound_pdl call loc_house_root()/pin_path_pick() unconditionally,
+ * but those text-includes lived inside the BV_HAVE_GPU block above. Linux
+ * always had the GPU headers, so the gap stayed latent. Same includes,
+ * outside the GPU guard; the GPU build keeps its own copies above. */
+#include "bv_move_range.c"    /* shared Move range finder file helpers */
+#include "../../_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
+#include "../../_shared-lib/pchq_book_path.c"   /* bp_dir(): where a book lives, no symlinks (owner 2026-11-18) */
+#include "../../_shared-lib/khtpm_pin_pick.c"   /* pin_path_pick(): a board obeys its OWN open_book_page.txt before the house-wide one (S3b-1) */
+#include "../../_shared-lib/asset_ptr.c"   /* ap_fopen(): follow a desk ASSET row (assets.pdl) for parallax.rgba (D202, no symlinks) */
+#endif
+
 #define MAX_LINE 512
 #define MAX_PATH 4096
 #define PATH_BUF (MAX_PATH + 256)
@@ -148,6 +162,7 @@ static double g_fov_deg = 82.0;
 #ifdef _WIN32
 #include <windows.h>
 #include <io.h>
+#include <sys/stat.h>   /* REAL WIN FIX 2026-12-18: bv_prefer_session_file/bv_wait_session_size use struct stat unconditionally; <sys/stat.h> was inside the BV_HAVE_GPU block, so the Windows CPU build had an incomplete type. MinGW's real header is correct here (no win-compat shim on this TU's include path). */
 #ifndef F_OK
 #define F_OK 0
 #endif
@@ -691,8 +706,11 @@ static int maker_load_base(const char *root) {
     }
     g_mk.ok = 1;
     if (!g_ml_dir_override) { snprintf(s_good_dir, sizeof(s_good_dir), "%s", dir); snprintf(s_good_root, sizeof(s_good_root), "%s", root); }
+#ifdef BV_HAVE_GPU
     if (!g_ml_dir_override) { char gp[4500]; snprintf(gp, sizeof gp, "%s/geom3d.txt", dir); g_geo_n = bvg_load(gp, g_geo, BV_GPU_MAX_GEO); }      /* true geometry of this desk (cell space), reloaded with it; no file = 0 shapes, the picture is as before */
     if (!g_ml_dir_override) { char pp[4500]; snprintf(pp, sizeof pp, "%s/particles.pdl", dir); g_part_n = bvp_load(pp, &g_part); { struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt); g_part_t0 = ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0; }  }  /* the desk particles, reloaded with it; no file = 0 emitters, the picture is as before */
+#endif
+    /* REAL WIN FIX 2026-12-18: both loads above are BV_HAVE_GPU-only state (g_geo/bvg_load, g_part/bvp_load live in the GPU block). The CPU build (Windows, headless Linux) referenced them unconditionally and never compiled - latent because Linux always had EGL headers. Guarded; CPU path simply has no true-geometry/particles, exactly as a desk without those files does. */
     return 1;
 }
 
@@ -3668,7 +3686,7 @@ static void write_overlay_receipt(const char *path, int ov_w, int ov_h) {
  * error (alloc), 2 = nothing to do (2D mode / session not ready).
  * bv_render_3d.+x runs this once; bv_render_3d.+x --daemon runs it in
  * a loop with the GPU context kept resident (Path A v2). */
-#ifdef BV_HAVE_GPU
+#if 1   /* REAL WIN FIX 2026-12-18: this AIM block is pure CPU code (bv_draw_aim_outline even says "CPU path") but sat inside #ifdef BV_HAVE_GPU, so the CPU-only build (Windows/headless) failed on the aim symbols at its unconditional call sites. Unguarded; no GPU symbols inside. */
 static double g_prof_load_ms = 0, g_prof_gpu_ms = 0, g_prof_write_ms = 0;
 /* AIM (D147, owner 2026-11-27: "digging should be what hand literally contacts, or that mine pointer is pointed on. there should be a aim for that like in game"). Opt-in per board: `aim=1` in the host's
  * pieces/system/arrow_config.txt (no per-book code here; `aim_reach=<cells>`, default 5). In first person the engine casts the SCREEN-CENTRE ray with the same voxel walk as bv_ray_click (world X = column, Y = up,

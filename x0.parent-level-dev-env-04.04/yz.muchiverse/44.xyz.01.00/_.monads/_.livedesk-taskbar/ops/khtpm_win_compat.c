@@ -356,6 +356,17 @@ struct tm *localtime_r(const time_t *timep, struct tm *result) {
     return localtime_s(result, timep) ? NULL : result;
 }
 
+/* fmemopen(): read-mode shim over tmpfile() (the only mode house code
+ * uses - bv_render_3d.c reads its events snapshot through it). 2026-12-18. */
+FILE *fmemopen(void *buf, size_t size, const char *mode) {
+    (void)mode;
+    FILE *f = tmpfile();
+    if (!f) return NULL;
+    if (buf && size) (void)fwrite(buf, 1, size, f);
+    rewind(f);
+    return f;
+}
+
 /* ---------------------------------------------------------- win_package_rel */
 void win_package_rel(char *path) {
     if (!path || !path[0]) return;

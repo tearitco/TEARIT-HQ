@@ -166,6 +166,12 @@ int lstat(const char *path, struct khtpm_stat *buf);
 #include <time.h>
 char *realpath(const char *path, char *resolved_path);
 struct tm *localtime_r(const time_t *timep, struct tm *result);
+/* fmemopen(): MinGW-w64 declares no fmemopen under strict modes either
+ * (bv_render_3d.c's events snapshot reads memory through it). Read-mode
+ * shim over tmpfile() in khtpm_win_compat.c - the only mode the house
+ * uses. 2026-12-18. */
+#include <stddef.h>
+FILE *fmemopen(void *buf, size_t size, const char *mode);
 
 #ifdef __cplusplus
 }
