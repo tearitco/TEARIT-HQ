@@ -50,6 +50,9 @@
 #include <dirent.h>
 #include <sys/wait.h>
 #include <poll.h>
+#ifdef _WIN32
+#include <process.h>   /* _spawnl for speak()'s detached synth/play worker (2026-12-19) */
+#endif
 #include <sys/file.h>
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -808,6 +811,28 @@ static int reuse_line(const char *dir, unsigned long h, const char *voice, const
     }
     closedir(d); return hit;
 }
+#ifdef _WIN32
+/* Detached worker spawn for speak(): _spawnl children inherit the verb
+ * process's pipe handles and die with them (proven live 2026-12-19:
+ * worker file written, script never completed). CreateProcessW with
+ * NUL std handles is fully detached. */
+static void win_detached_cmd(const char *cmdline) {
+    wchar_t wcmd[8192];
+    MultiByteToWideChar(CP_UTF8, 0, cmdline, -1, wcmd, 8192);
+    HANDLE hn = CreateFileA("NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    STARTUPINFOW si; PROCESS_INFORMATION pi;
+    ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+    si.hStdOutput = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+    si.hStdError = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+    ZeroMemory(&pi, sizeof(pi));
+    if (CreateProcessW(NULL, wcmd, NULL, NULL, hn != INVALID_HANDLE_VALUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+        CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    }
+    if (hn != INVALID_HANDLE_VALUE) CloseHandle(hn);
+}
+#endif
 static void speak(int i, const char *text) {
     /* No window: do not synthesize and do not play. A closed board must stay quiet. */
     if (!flag_on("voice", 1) || !viewer_kinds() || !page_is_up() || i < 0 || !text || !text[0]) return; static long last = 0; long now = now_ms(); if (now - last < 2500) return; last = now;     /* a pet speaks aloud only while on screen */
@@ -817,6 +842,71 @@ static void speak(int i, const char *text) {
     if (!fexists(wav)) { char other[PATH_MAX]; if (reuse_line(dir, h, voice, rate, pitch, other, sizeof other) && strcmp(other, wav) != 0 && link(other, wav) != 0) snprintf(wav, sizeof wav, "%s", other); }
     /* one synthesis at a time, decided BEFORE the fork: each greeting is a fresh verb process, so a static timer cannot throttle; this lock is held by the grandchild until its wav exists, a speech that finds it taken is dropped, not queued (20 queued Kokoro processes at 200 MB each pegged the machine, 2026-10-16) */
     int sfd = -1; if (!fexists(wav)) { char sp[PATH_MAX]; snprintf(sp, sizeof sp, "%s/synth.busy", dir); sfd = open(sp, O_CREAT | O_RDWR, 0644); if (sfd < 0 || flock(sfd, LOCK_EX | LOCK_NB) != 0) { if (sfd >= 0) close(sfd); return; } }
+#ifdef _WIN32
+    /* REAL WIN FIX 2026-12-19: fork is a -1 stub and paplay/nice/
+     * pet_tts_local.py do not exist here, so speak() returned silently
+     * (board mute on Windows). Same contract via a detached PowerShell
+     * worker: synthesize on the Linux Kokoro host (one_line.py over SSH,
+     * SSH_ASKPASS inherited from the launcher env), scp the WAV back,
+     * play it with SoundPlayer. Rate/pitch are not honored by
+     * one_line.py (speed fixed) - voice only. The synth.busy lock is
+     * released at spawn (v1 approximation; the 2.5s throttle above
+     * remains). Cached wav (reuse_line above) plays without synthesis. */
+    {
+        char ps[8192];
+        static const char b64tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        char b64[1024]; size_t bl = 0;
+        size_t tlen = strlen(text);   /* bound by length: text buffers are not always zero-filled past the NUL (proven live: garbage group appended) */
+        for (size_t k = 0; k < tlen; k += 3) {
+            unsigned char a = (unsigned char)text[k];
+            unsigned char b = (k + 1 < tlen) ? (unsigned char)text[k + 1] : 0;
+            unsigned char c = (k + 2 < tlen) ? (unsigned char)text[k + 2] : 0;
+            b64[bl++] = b64tab[a >> 2]; b64[bl++] = b64tab[((a & 3) << 4) | (b >> 4)];
+            b64[bl++] = (k + 1 < tlen) ? b64tab[((b & 15) << 2) | (c >> 6)] : '=';
+            b64[bl++] = (k + 2 < tlen) ? b64tab[c & 63] : '=';
+            if (bl > sizeof(b64) - 5) break;
+        }
+        b64[bl] = 0;
+        if (!fexists(wav)) {
+            /* voices.pdl names EDGE voices; one_line.py wants Kokoro names.
+             * Map through the same KMAP rows pet_tts_local.py reads
+             * (../pet-trainer/voices.pdl) at runtime - single source. */
+            char kvoice[48], klang[16];
+            snprintf(kvoice, sizeof kvoice, "%s", voice); snprintf(klang, sizeof klang, "en-us");
+            { char kp[PATH_MAX]; snprintf(kp, sizeof kp, "%s/../pet-trainer/voices.pdl", APP);
+              FILE *kf = fopen(kp, "r");
+              if (kf) { char line[300], *f[6];
+                while (fgets(line, sizeof line, kf)) {
+                    if (split_bar(line, f, 6) >= 4 && !strcmp(f[0], "KMAP") && !strcmp(f[1], voice) && strcmp(f[2], "-")) {
+                        snprintf(kvoice, sizeof kvoice, "%s", f[2]); snprintf(klang, sizeof klang, "%s", f[3]);
+                    }
+                }
+                fclose(kf);
+              } }
+            /* Write the worker to a temp .ps1 and spawn -File: _spawnl's CRT
+             * argv quoting mangles an inline -Command script containing
+             * double quotes (proven live 2026-12-19: ssh never ran). */
+            const char *tmpd = getenv("TEMP");
+            char spath2[PATH_MAX];
+            snprintf(spath2, sizeof spath2, "%s\\kh_say_%08lx.ps1", tmpd ? tmpd : ".", h & 0xffffffffUL);
+            FILE *sf = fopen(spath2, "w");
+            if (!sf) { if (sfd >= 0) close(sfd); return; }
+            fprintf(sf,
+                     "$env:SSH_ASKPASS_REQUIRE='force'\n"
+                     "ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o PubkeyAuthentication=no jb@10.0.0.187 \"PYTHONPATH=~/house-tts/lib python3 ~/house-tts/one_line.py %s %s 4 %s > /tmp/say_%08lx.wav\"\n"
+                     "if ($LASTEXITCODE -eq 0) { scp -o StrictHostKeyChecking=no jb@10.0.0.187:/tmp/say_%08lx.wav '%s'; if (Test-Path '%s') { (New-Object System.Media.SoundPlayer '%s').PlaySync() } }\n",
+                     b64, kvoice, klang, h & 0xffffffffUL, h & 0xffffffffUL, wav, wav, wav);
+            fclose(sf);
+            { char cmd[8192]; snprintf(cmd, sizeof(cmd), "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%s\"", spath2); win_detached_cmd(cmd); }
+            if (sfd >= 0) close(sfd);
+            return;
+        }
+        snprintf(ps, sizeof(ps), "powershell.exe -NoProfile -Command \"(New-Object System.Media.SoundPlayer '%s').PlaySync()\"", wav);
+        win_detached_cmd(ps);
+        if (sfd >= 0) close(sfd);
+        return;
+    }
+#else
     pid_t pid = fork(); if (pid < 0) { if (sfd >= 0) close(sfd); return; } if (pid > 0) { waitpid(pid, NULL, 0); if (sfd >= 0) close(sfd); return; }          /* double fork: the grandchild does the slow work and is reparented */
     if (fork() != 0) _exit(0); setsid();
     if (!fexists(wav)) { char rateA[40], pitchA[40], home[PATH_MAX], edge[PATH_MAX]; snprintf(rateA, sizeof rateA, "--rate=%s", rate); snprintf(pitchA, sizeof pitchA, "--pitch=%s", pitch); const char *hm = getenv("HOME"); snprintf(home, sizeof home, "%s", hm ? hm : ""); snprintf(edge, sizeof edge, "%s/../pet-trainer/ops/pet_tts_local.py", APP); (void)home;   /* offline Kokoro, same arguments as edge-tts (edge: HTTP 403 since 2026-10-12, rate-limit risk); writes a WAV into the "mp3" path, ffmpeg below re-encodes it */
@@ -826,6 +916,7 @@ static void speak(int i, const char *text) {
     if (!fexists(wav) || !viewer_kinds() || !page_is_up()) _exit(0);
     { char lp[PATH_MAX], pp[PATH_MAX]; snprintf(lp, sizeof lp, "%s/play.lock", dir); snprintf(pp, sizeof pp, "%s/play.pid", dir); FILE *pf = fopen(pp, "w"); if (pf) { fprintf(pf, "%d\n", (int)getpid()); fclose(pf); } int fd = open(lp, O_CREAT | O_RDWR, 0644); if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB) != 0 || !viewer_kinds()) { remove(pp); _exit(0); } char *pv[] = {"nice", "-n", "10", "paplay", "--volume=32000", wav, NULL}; run_quiet(pv, 1); remove(pp); }
     _exit(0);
+#endif
 }
 
 /* association: two pets side by side greet each other (at most once per 25 real seconds per pair). Every meeting is an append-only MEET row: the data a later
