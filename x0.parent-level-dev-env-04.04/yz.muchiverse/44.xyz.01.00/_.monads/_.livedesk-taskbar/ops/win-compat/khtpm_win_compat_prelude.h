@@ -172,6 +172,12 @@ struct tm *localtime_r(const time_t *timep, struct tm *result);
  * uses. 2026-12-18. */
 #include <stddef.h>
 FILE *fmemopen(void *buf, size_t size, const char *mode);
+/* getppid(): MinGW has none. Toolhelp-snapshot parent lookup in
+ * khtpm_win_compat.c (loop_guard.c needs its real pal-VM parent on
+ * Windows; the projector carries its own copy for the same reason).
+ * 2026-12-18. */
+#include <sys/types.h>
+pid_t getppid(void);
 
 #ifdef __cplusplus
 }

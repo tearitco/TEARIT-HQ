@@ -367,6 +367,25 @@ FILE *fmemopen(void *buf, size_t size, const char *mode) {
     return f;
 }
 
+/* getppid(): process-snapshot parent lookup (no MinGW equivalent). */
+#include <tlhelp32.h>
+pid_t getppid(void) {
+    DWORD me = GetCurrentProcessId();
+    int ppid = (int)me;
+    HANDLE h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (h != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32 pe;
+        pe.dwSize = sizeof(pe);
+        if (Process32First(h, &pe)) {
+            do {
+                if (pe.th32ProcessID == me) { ppid = (int)pe.th32ParentProcessID; break; }
+            } while (Process32Next(h, &pe));
+        }
+        CloseHandle(h);
+    }
+    return (pid_t)ppid;
+}
+
 /* ---------------------------------------------------------- win_package_rel */
 void win_package_rel(char *path) {
     if (!path || !path[0]) return;
