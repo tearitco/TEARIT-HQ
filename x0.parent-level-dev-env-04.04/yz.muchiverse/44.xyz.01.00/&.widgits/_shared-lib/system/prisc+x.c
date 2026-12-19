@@ -124,6 +124,63 @@ static void run_custom_bin(const char *cmd) {
 }
 #endif
 
+#ifdef _WIN32
+/* REAL WIN FIX 2026-12-18: the Windows leg of exec_custom_op() below used
+ * to build a POSIX single-quoted shell string ('<path>' <arg>) and hand it
+ * to popen() - MinGW's _popen is cmd.exe, which does not parse single
+ * quotes, so EVERY pal custom-op exec on Windows silently failed (the
+ * board-viewer pal loop never ticked bv_dispatch; the board stayed frozen
+ * on its boot frame while manual op runs worked). Same contract as
+ * run_custom_bin() above - no pipe, child stdio to NUL, 4 s watchdog,
+ * then the VM loop continues - via CreateProcessW. Custom ops in this
+ * house communicate through files, so dropping the child's stdout (the
+ * old popen leg echoed it to the VM's own stdout) loses nothing. */
+static void run_custom_bin_win(const char *path, const char *arg) {
+    char exe[4096];
+    snprintf(exe, sizeof(exe), "%s", path ? path : "");
+    size_t en = strlen(exe);
+    if (en > 3 && strcmp(exe + en - 3, ".+x") == 0) {
+        char alt[4096];
+        snprintf(alt, sizeof(alt), "%.*s.exe", (int)(en - 3), exe);
+        if (GetFileAttributesA(alt) != INVALID_FILE_ATTRIBUTES)
+            snprintf(exe, sizeof(exe), "%s", alt);
+    }
+    char cl[8192] = "";
+    const char *toks[2] = { exe, arg };
+    for (int i = 0; i < 2; i++) {
+        if (!toks[i]) continue;
+        if (i) strncat(cl, " ", sizeof(cl) - strlen(cl) - 1);
+        size_t o = strlen(cl);
+        if (o + 2 < sizeof(cl)) cl[o++] = '"';
+        for (const char *q = toks[i]; *q && o + 2 < sizeof(cl); q++) {
+            if (*q == '"' || *q == '\\') cl[o++] = '\\';
+            cl[o++] = *q;
+        }
+        if (o + 1 < sizeof(cl)) cl[o++] = '"';
+        cl[o] = 0;
+    }
+    wchar_t wexe[4096], wcl[8192];
+    MultiByteToWideChar(CP_UTF8, 0, exe, -1, wexe, 4096);
+    MultiByteToWideChar(CP_UTF8, 0, cl, -1, wcl, 8192);
+    HANDLE hn = CreateFileA("NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    STARTUPINFOW si; PROCESS_INFORMATION pi;
+    ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+    si.hStdOutput = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+    si.hStdError = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+    ZeroMemory(&pi, sizeof(pi));
+    BOOL ok = CreateProcessW(wexe, wcl, NULL, NULL, hn != INVALID_HANDLE_VALUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+    if (hn != INVALID_HANDLE_VALUE) CloseHandle(hn);
+    if (!ok) return;
+    if (WaitForSingleObject(pi.hProcess, 4000) == WAIT_TIMEOUT) {
+        TerminateProcess(pi.hProcess, 1);
+        WaitForSingleObject(pi.hProcess, 1000);
+    }
+    CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+}
+#endif
+
 #ifndef MAX_PATH
 #define MAX_PATH 4096
 #endif
@@ -1097,12 +1154,7 @@ void exec_custom_op(Inst *i) {
                     if (asprintf(&cmd, "'%s' \"%s\"",
                              full_script_path, i->literal_arg) != -1) {
 #ifdef _WIN32
-                        FILE *pipe = popen(cmd, "r");
-                        if (pipe) {
-                            char result[256];
-                            while (fgets(result, sizeof(result), pipe)) printf("%s", result);
-                            pclose(pipe);
-                        }
+                        run_custom_bin_win(full_script_path, i->literal_arg);
 #else
                         run_custom_bin(cmd); /* fork+exec+waitpid + 4s watchdog - never blocks the VM */
 #endif
@@ -1112,12 +1164,7 @@ void exec_custom_op(Inst *i) {
                     if (asprintf(&cmd, "'%s' %d",
                              full_script_path, regs[i->rs1]) != -1) {
 #ifdef _WIN32
-                        FILE *pipe = popen(cmd, "r");
-                        if (pipe) {
-                            char result[256];
-                            while (fgets(result, sizeof(result), pipe)) printf("%s", result);
-                            pclose(pipe);
-                        }
+                        { char nb[32]; snprintf(nb, sizeof(nb), "%d", regs[i->rs1]); run_custom_bin_win(full_script_path, nb); }
 #else
                         run_custom_bin(cmd);
 #endif
