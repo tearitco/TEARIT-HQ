@@ -50,13 +50,26 @@ function Write-Utf8NoBom([string]$Path, [string]$Text) {
     [System.IO.File]::WriteAllText($Path, $Text, $utf8)
 }
 
-# Prefer house-relative host path so MinGW ANSI fopen can open chunks
+# Focused root written into bv_state.txt. REAL WIN FIX 2026-12-18: this used
+# to return a HOUSE-RELATIVE path ("Prefer house-relative so MinGW ANSI fopen
+# can open chunks") - but every op (bv_menu_input, bv_compose_frame,
+# bv_render_2d/3d) uses focused_project_root verbatim relative to the SESSION
+# cwd, so <session>/@.apps/... never existed and selector/board resolution
+# silently no-opped (fresh Windows sessions could not be driven until
+# bv_state.txt was hand-edited). Linux button.sh writes the absolute path;
+# match it whenever the absolute path is ANSI-safe (pure ASCII - '&' segments
+# are fine). Emoji/non-ASCII house paths keep the old relative behaviour:
+# those ops' ANSI fopen would fail on the absolute form anyway, wide-fopen
+# hosts (bv_render_3d host_fopen) are unaffected either way.
 function Normalize-FocusRoot([string]$Focus) {
     if (-not $Focus) { return "" }
     $full = $Focus
     try { $full = (Resolve-Path -LiteralPath $Focus -EA Stop).Path } catch {}
     $houseFull = $HOUSE_DIR
     try { $houseFull = (Resolve-Path -LiteralPath $HOUSE_DIR -EA Stop).Path } catch {}
+    $ansiSafe = $true
+    foreach ($ch in $full.ToCharArray()) { if ([int]$ch -ge 128) { $ansiSafe = $false; break } }
+    if ($ansiSafe) { return ($full -replace '\\', '/') }
     if ($full.StartsWith($houseFull, [StringComparison]::OrdinalIgnoreCase)) {
         $rel = $full.Substring($houseFull.Length).TrimStart('\', '/')
         return ($rel -replace '\\', '/')
