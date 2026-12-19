@@ -1138,7 +1138,13 @@ static void ktb_hq_cache_upsert(const HqWinEntry *ent) {
  * own files - see the cache helpers and their own header just above. */
 void ktb_merge_hq_windows(KtbState *s) {
     s->n_hq_wins = 0;
-#ifndef _WIN32
+    /* REAL WIN FIX 2026-12-19: this whole merge was #ifndef _WIN32 - the
+     * bottom taskbar NEVER showed HQ windows on Windows (n_hqwins pinned
+     * at 0 while Linux shows them; a minimized board window had no cell
+     * to restore from). Everything it needs already works on Windows:
+     * core_render writes the same registry files + marker, the identity
+     * check fails open to the OpenProcess alive probe, and the strip
+     * publisher (hw_i_*) is platform-independent. Unguarded. */
     char deskdir[KTB_PATH_BUF];
     snprintf(deskdir, sizeof(deskdir), "%s/#.desktop",
              (s->house_root && s->house_root[0]) ? s->house_root : ".");
@@ -1269,9 +1275,6 @@ void ktb_merge_hq_windows(KtbState *s) {
     }
     closedir(d);
     s_hq_marker_sz = marker_sz;   /* -1 if still no marker file yet */
-#else
-    (void)s;
-#endif
 }
 
 /* REAL, NEW 2026-09-01 - global always-on-top ("@") mode mirror. The
