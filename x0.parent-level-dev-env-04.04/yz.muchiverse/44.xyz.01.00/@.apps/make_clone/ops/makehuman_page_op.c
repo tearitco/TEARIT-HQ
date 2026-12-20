@@ -28,6 +28,9 @@ static int flat_page(const char *dir) {
     snprintf(path, sizeof path, "%s/view.pdl", dir);
     if (!(f = fopen(path, "r"))) { f = fopen(path, "w"); if (!f) return 2; fprintf(f, "start | %ld %ld\n", tw / 2, th / 2); vw = 1; }
     fclose(f);
+    snprintf(path, sizeof path, "%s/START.txt", dir);      /* pc_generate_chunk (a desk SWITCH) puts the cursor and camera on 8,8 without this: the body stood outside the view */
+    if (!(f = fopen(path, "r"))) { f = fopen(path, "w"); if (!f) return 2; fprintf(f, "x=%ld\ny=%ld\n", tw / 2, th / 2); }
+    fclose(f);
     printf("flat map=%s view=%s tiles_w=%ld tiles_h=%ld\n", mw ? "written" : "kept", vw ? "written" : "kept", tw, th);
     return 0;
 }
@@ -68,6 +71,7 @@ int main(int argc, char **argv) {
     for (long ty = 0; ty < th; ty++) { for (long tx = 0; tx < tw; tx++) fputc('.', o); fputc('\n', o); }
     if (fclose(o)) return 2;
     snprintf(path, sizeof path, "%s/view.pdl", argv[5]); o = fopen(path, "w"); if (!o) return 2; fprintf(o, "start | %ld %ld\n", tw / 2, th / 2); fclose(o);
+    snprintf(path, sizeof path, "%s/START.txt", argv[5]); o = fopen(path, "w"); if (!o) return 2; fprintf(o, "x=%ld\ny=%ld\n", tw / 2, th / 2); fclose(o);
     snprintf(path, sizeof path, "%s/cells.marker", argv[5]); o = fopen(path, "w"); if (!o) return 2; fputc('1', o); fclose(o);
     printf("page tiles_w=%ld tiles_h=%ld slots=%ld\n", tw, th, nslots);
     return 0;

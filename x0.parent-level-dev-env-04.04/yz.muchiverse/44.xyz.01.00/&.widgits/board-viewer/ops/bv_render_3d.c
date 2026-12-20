@@ -5493,7 +5493,7 @@ static int render_one_frame(void) {
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
                 fprintf(rf, "globe=%d\nglobe_r=%g\nwalker_body=%d\n", sc.globe, sc.globe_c[3], sc.part_n);
-                fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
+                fprintf(rf, "mesh_on=%d\nmesh_gpu_ver=%u\nmesh_key=%s\nmesh_pos=%.2f,%.2f,%.2f\nmesh_in_scene=%d\n", g_mesh.on, g_mesh.gpu_ver, g_mesh.key, g_mesh.x, g_mesh.y, g_mesh.z, sc.mesh_blob != NULL); fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (g_mesh.on && g_mesh.blob && g_mesh.len >= 40) {      /* MESH PIECE (load_mesh_piece): the feet stand at pos_z, so the mesh origin sits scale * (grid minimum y) below that */
             unsigned bu = (unsigned)g_mesh.blob[28] | ((unsigned)g_mesh.blob[29] << 8) | ((unsigned)g_mesh.blob[30] << 16) | ((unsigned)g_mesh.blob[31] << 24); float bmin_y; memcpy(&bmin_y, &bu, 4);
             sc.mesh_blob = g_mesh.blob; sc.mesh_len = g_mesh.len; sc.mesh_ver = g_mesh.gpu_ver;
