@@ -1177,12 +1177,17 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  *   pieces/mesh_01/state.txt   pos_x / pos_y (grid cell, may be fractional), pos_z (world height of the FEET), scale (world units per mesh unit), yaw_deg (turn about the up axis), col_r / col_g / col_b (0..255),
  *                              mesh_ver (a number: the blob is read again ONLY when it changes), desk=<desk id>|* (the page it shows on; empty or * = every page)
  *   pieces/mesh_01/mesh.bin    the grid file written by makehuman_grid_op (triangles + a uniform grid, format in bv_gpu_raymarch.h); bounded to 64 MB
- * World (X, Y = height, Z) = (grid x, up, grid y), like the vehicle pieces. Needs the GPU backend (the CPU fallback does not draw it). No file = nothing drawn, the picture is exactly as before. */
-static struct { int on; unsigned char *blob; unsigned long len; long file_ver; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3]; } g_mesh;
+ * World (X, Y = height, Z) = (grid x, up, grid y), like the vehicle pieces. Needs the GPU backend (the CPU fallback does not draw it). No file = nothing drawn, the picture is exactly as before.
+ * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
+ * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
+static struct { int on; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3]; } g_mesh;
 static void load_mesh_piece(const char *root) {
-    g_mesh.on = 0; char path[PATH_BUF], cur[128] = "", mdesk[128] = "", line[MAX_LINE];
-    snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); { char bv_tmp_m[128]; bv_world_ids(path, bv_tmp_m, sizeof(bv_tmp_m), cur, sizeof(cur)); }
-    snprintf(path, sizeof(path), "%s/pieces/mesh_01/state.txt", root); FILE *f = host_fopen(path, "r"); if (!f) return;
+    g_mesh.on = 0; char path[PATH_BUF], blobp[PATH_BUF], cur[128] = "", mid[128] = "", mdesk[128] = "", line[MAX_LINE];
+    snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); bv_world_ids(path, mid, sizeof(mid), cur, sizeof(cur));
+    snprintf(path, sizeof(path), "%s/%s/mesh.txt", bp_dir(root, mid), cur); snprintf(blobp, sizeof(blobp), "%s/%s/mesh.bin", bp_dir(root, mid), cur);
+    FILE *f = (mid[0] && cur[0]) ? host_fopen(path, "r") : NULL;
+    if (!f) { snprintf(path, sizeof(path), "%s/pieces/mesh_01/state.txt", root); snprintf(blobp, sizeof(blobp), "%s/pieces/mesh_01/mesh.bin", root); f = host_fopen(path, "r"); }
+    if (!f) return;
     float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0;
     while (fgets(line, sizeof(line), f)) {
         if (!strncmp(line, "pos_x=", 6)) { x = (float)atof(line + 6); have |= 1; }
@@ -1198,13 +1203,13 @@ static void load_mesh_piece(const char *root) {
     }
     fclose(f);
     if (have != 3 || sc <= 0.0f || (mdesk[0] && strcmp(mdesk, "*") && strcmp(cur, mdesk))) return;
-    if (!g_mesh.blob || ver != g_mesh.file_ver) {      /* read the blob again only when mesh_ver changed (or the first time) */
-        snprintf(path, sizeof(path), "%s/pieces/mesh_01/mesh.bin", root); FILE *bf = host_fopen(path, "rb"); if (!bf) return;
+    if (!g_mesh.blob || ver != g_mesh.file_ver || strcmp(blobp, g_mesh.key)) {      /* read the blob again only when mesh_ver or the file changed (or the first time) */
+        FILE *bf = host_fopen(blobp, "rb"); if (!bf) return;
         fseek(bf, 0, SEEK_END); long n = ftell(bf); fseek(bf, 0, SEEK_SET);
         if (n < 40 || n > 64L * 1024 * 1024) { fclose(bf); return; }
         unsigned char *nb = (unsigned char *)malloc((size_t)n);
         if (!nb || fread(nb, 1, (size_t)n, bf) != (size_t)n) { free(nb); fclose(bf); return; }
-        fclose(bf); free(g_mesh.blob); g_mesh.blob = nb; g_mesh.len = (unsigned long)n; g_mesh.file_ver = ver; g_mesh.gpu_ver++;
+        fclose(bf); free(g_mesh.blob); g_mesh.blob = nb; g_mesh.len = (unsigned long)n; g_mesh.file_ver = ver; snprintf(g_mesh.key, sizeof(g_mesh.key), "%s", blobp); g_mesh.gpu_ver++;
     }
     g_mesh.x = x; g_mesh.y = y; g_mesh.z = z; g_mesh.scale = sc; g_mesh.yaw_deg = yaw; g_mesh.col[0] = cr / 255.0f; g_mesh.col[1] = cg / 255.0f; g_mesh.col[2] = cb / 255.0f; g_mesh.on = 1;
 }

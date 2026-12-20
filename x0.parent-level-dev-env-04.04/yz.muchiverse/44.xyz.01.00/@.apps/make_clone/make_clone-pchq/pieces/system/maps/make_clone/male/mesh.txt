@@ -1,0 +1,10 @@
+# the 3D body of this page (read by bv_render_3d load_mesh_piece): feet at pos_z, scale = world units per mesh unit, yaw 180 = facing the default camera
+pos_x=13
+pos_y=20
+pos_z=1
+scale=0.5
+yaw_deg=180
+col_r=224
+col_g=172
+col_b=105
+mesh_ver=1
