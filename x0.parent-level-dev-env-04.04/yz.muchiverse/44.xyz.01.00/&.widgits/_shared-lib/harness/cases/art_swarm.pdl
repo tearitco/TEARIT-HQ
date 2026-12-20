@@ -1,0 +1,27 @@
+# art_swarm (2026-12-20): art_swarm_op PLAN mode (no worker is started): which catalog names have no picture yet, how they are grouped into briefs and spread over the machines. Hand values; bad input must refuse.
+RESULTS | ../results/art_swarm.txt
+CASE    | art_swarm
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/sw | $HOUSE/@.apps/civ-planet/ops/art_swarm_op.c
+EXPECT_EXIT | 0 | art_swarm-builds-strict
+RUN | sh | -c | printf 'ASSET \p g1 \p hint one \p a b c\nASSET \p g2 \p hint two \p d e f\n' > "$1" | sh | $T/cat.pdl
+RUN | mkdir | -p | $T/b
+RUN | sh | -c | : > "$1" | sh | $T/b/civ1_a-front.txt
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil,mac,jb | plan
+EXPECT_OUT | JOB art000 debil civ_b civ_c | existing-picture-a-is-skipped-and-group-one-fills-job-0
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil,mac,jb | plan
+EXPECT_OUT | JOB art001 mac civ_d civ_e | groups-never-mix-in-one-brief-and-machines-go-round-robin
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil,mac,jb | plan
+EXPECT_OUT | JOB art002 jb civ_f | the-last-name-gets-its-own-brief-on-the-third-machine
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil,mac | plan
+EXPECT_OUT | JOB art002 debil civ_f | two-machines-wrap-around
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil,mac,jb | plan | 1
+EXPECT_OUT | JOB art000 debil civ_b civ_c | max-jobs-limits-the-plan
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 4 | debil | plan
+EXPECT_EXIT | 2 | NEGATIVE-width-4-refused-the-runner-allows-three-rc2
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | nosuchbox | plan
+EXPECT_EXIT | 2 | NEGATIVE-unknown-machine-refused-rc2
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 9 | 3 | debil | plan
+EXPECT_EXIT | 2 | NEGATIVE-seven-or-more-per-brief-refused-rc2
+RUN | $T/sw | / | $T/nosuch.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil | plan
+EXPECT_EXIT | 3 | NEGATIVE-missing-catalog-rc3

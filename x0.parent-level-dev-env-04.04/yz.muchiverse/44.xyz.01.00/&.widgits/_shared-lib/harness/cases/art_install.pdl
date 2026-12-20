@@ -1,0 +1,31 @@
+# art_install (2026-12-20): art_install_op installs a worker's sprite sheet as the blue and red civ. Hand-value checks; a bad section must refuse and write nothing; a rerun must skip.
+RESULTS | ../results/art_install.txt
+CASE    | art_install
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ai | $HOUSE/@.apps/civ-planet/ops/art_install_op.c
+EXPECT_EXIT | 0 | art_install-builds-strict
+RUN | mkdir | -p | $T/d
+COPY | shared/brixels/civ1_worker-front.txt | kane.txt
+RUN | sh | -c | { echo '=== civ_testman'; grep -v '^#' $T/kane.txt \p cat; } > "$1" | sh | $T/sheet.txt
+RUN | $T/ai | $T/sheet.txt | $T/d
+EXPECT_OUT | INSTALLED 2 SKIPPED 0 | a-valid-section-becomes-two-files-blue-and-red
+RUN | grep | -c | J | $T/d/civ1_testman-front.txt
+EXPECT_OUT | 7 | blue-keeps-the-J-rows-hand-count-7
+RUN | grep | -c | J | $T/d/civ2_testman-front.txt
+EXPECT_OUT | 1 | red-has-J-only-in-its-comment-line-no-picture-row
+RUN | grep | -c | R | $T/d/civ2_testman-front.txt
+EXPECT_OUT | 8 | red-has-the-7-recoloured-rows-plus-the-comment-line
+RUN | $T/ai | $T/sheet.txt | $T/d
+EXPECT_OUT | INSTALLED 0 SKIPPED 2 | a-rerun-skips-existing-pictures
+RUN | $T/ai | $T/sheet.txt | $T/d | force
+EXPECT_OUT | INSTALLED 2 SKIPPED 0 | force-overwrites
+RUN | sh | -c | printf '=== civ_thin\n................................\n' > "$1" | sh | $T/bad.txt
+RUN | $T/ai | $T/bad.txt | $T/d
+EXPECT_EXIT | 3 | NEGATIVE-a-section-with-one-row-refuses-rc3
+RUN | test | -e | $T/d/civ1_thin-front.txt
+EXPECT_EXIT | 1 | NEGATIVE-the-refused-section-wrote-no-file
+RUN | sh | -c | printf '=== civ_../evil\n' > "$1" | sh | $T/evil.txt
+RUN | $T/ai | $T/evil.txt | $T/d
+EXPECT_EXIT | 2 | NEGATIVE-a-path-in-the-name-is-refused-rc2
+RUN | $T/ai | only
+EXPECT_EXIT | 2 | NEGATIVE-bad-usage-rc2
