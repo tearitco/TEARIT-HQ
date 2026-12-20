@@ -1,0 +1,3 @@
+data/targets/a/alpha.target
+data/targets/a/beta.target
+data/targets/b/gamma.target

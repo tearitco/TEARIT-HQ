@@ -31,7 +31,7 @@ Re-fetch the data if the scratch folder is gone:
 - Layout: target j, component i at `targetData[i + j*m]`, with `m = 19158*3`. Values are Int16.
 - Target order: the sorted list of paths. The paths are the keys of `src/json/targets/target-list.json` (1258 `.target` paths, e.g. `data/targets/macrodetails/african-female-young.target`). Sort them, and the sorted index is the binary index. (JS: `targets.js` line ~229, `paths.sort()`.)
 - Blend (JS `targets.js` `applyTargets`, ~lines 272-327): `dVert[i] = sum_j w_j * targetData[i+j*m]` (only where `w_j != 0`), then each vertex is `reference + dVert*1e-3`.
-- The JS assertion `sum(targetData[3m .. 4m]) === 2952` is a free TEST ORACLE: the sum of target index 1 must equal 2952. Any C reader that reads the bin differently fails this.
+- The JS assertion `sum(targetData[3m .. 4m]) === 2952` is a free TEST ORACLE: the sum of target index 3 must equal 2952 (CORRECTED 2026-12-20: an earlier note said index 1; measured sums are index 0 = -462367, 1 = -490787, 2 = 382035, 3 = 2952, 4 = -3900, all by an independent node sum). Any C reader that reads the bin differently fails this.
 - Base mesh: `public/data/models/human_full_size.json` is a three.js-style JSON (vertices, faces, uvs, normals).
 - Gender: 0 = female, 1 = male (JS `factors.js` `setGender`, lines ~194-212). The JS starts at 0.5.
 - The package has NO `.target` text files, only the compiled `targets.bin`. The `.target` text files are not needed.
@@ -48,7 +48,7 @@ The house has NO MakeHuman data. The 10 `*.target` files found in the house are 
 
 ## 5. Plan (in order; each step ends in a check)
 
-1. `makehuman_op` reader (C, in `@.apps/make_clone/ops/`): read `targets.bin` with `fread` into a buffer of `int16_t`, read the sorted path list, and expose `blend <weights-file>` that prints the mesh. CHECK: `sum(target 1) == 2952`.
+1. `makehuman_op` reader (C, in `@.apps/make_clone/ops/`): read `targets.bin` with `fread` into a buffer of `int16_t`, read the sorted path list, and expose `blend <weights-file>` that prints the mesh. CHECK: `sum(target 3) == 2952`.
 2. Mesh export: base mesh JSON -> the blend -> an OBJ or a flat binary the board can read. CHECK: vertex count 19158; a zero-weight blend equals the base mesh.
 3. Macro port: `factors.js` gender/age/weight/muscle/height/race -> target weights. CHECK: gender 0 gives the same weights as the JS (write the JS numbers as the fixture, computed by running the JS in a scratch copy).
 4. Harness case `make_human` (pal + case .pdl + C ops, per house rules; NO Python, no new .sh).

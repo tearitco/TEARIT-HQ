@@ -1,0 +1,24 @@
+set -e
+gcc -O2 -Wall -Wextra -Werror -o mh makehuman_op.c -lm
+T=mh_tiny.bin; P=mh_tiny_paths.txt
+test "$(./mh info $T $P)" = "targets=3 vertices=4"
+test "$(./mh sum $T $P 0)" = "sum index=0 total=78 nonzero=12 path=data/targets/a/alpha.target"
+test "$(./mh sum $T $P 1)" = "sum index=1 total=-156 nonzero=12 path=data/targets/a/beta.target"
+test "$(./mh sum $T $P 2)" = "sum index=2 total=234 nonzero=12 path=data/targets/b/gamma.target"
+printf "0 1\n" > w1.txt; test "$(./mh blend $T $P w1.txt o1.f32)" = "blend floats=12 nonzero=12 sum=0.078000"
+printf "data/targets/a/beta.target 0.5\n" > w2.txt; test "$(./mh blend $T $P w2.txt o2.f32)" = "blend floats=12 nonzero=12 sum=-0.078000"
+printf "# none\n\n" > w3.txt; test "$(./mh blend $T $P w3.txt o3.f32)" = "blend floats=12 nonzero=0 sum=0.000000"
+head -c 48 /dev/zero > z48.bin; cmp o3.f32 z48.bin
+printf "0 1\n0 1\n" > w4.txt; ./mh blend $T $P w4.txt o4.f32 > /dev/null; test "$(wc -c < o4.f32)" = "48"
+printf "9 1\n" > w5.txt; if ./mh blend $T $P w5.txt o5.f32 2>/dev/null; then exit 1; fi
+if ./mh sum $T $P 3 2>/dev/null; then exit 1; fi
+if ./mh bogus 2>/dev/null; then exit 1; fi
+B=/home/no/Downloads/makehuman-data-scratch/x/package/public/data/targets/targets.bin
+test "$(./mh info $B mh_paths.txt)" = "targets=1258 vertices=19158"
+./mh sum $B mh_paths.txt 3 | grep -q "total=2952 nonzero=1596 path=data/targets/armslegs/l-foot-scale-horiz-decr.target"
+./mh sum $B mh_paths.txt 0 | grep -q "total=-462367 nonzero=4785"
+./mh sum $B mh_paths.txt 1 | grep -q "total=-490787 nonzero=1600"
+./mh sum $B mh_paths.txt 2 | grep -q "total=382035 nonzero=1596"
+./mh sum $B mh_paths.txt 4 | grep -q "total=-3900 nonzero=1597"
+printf "3 1\n" > w6.txt; ./mh blend $B mh_paths.txt w6.txt o6.f32 | grep -q "floats=57474 nonzero=1596 sum=2.952000"
+test "$(wc -c < o6.f32)" = "229896"

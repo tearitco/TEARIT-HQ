@@ -1,0 +1,9 @@
+set -e
+gcc -O2 -Wall -Wextra -Werror -o mm makehuman_macro_op.c -lm
+./mm rows mh_paths.txt 0 0.5 0.5 0.5 0.5 0.333333333 0.333333333 0.333333333 0.5 > A.out; cmp A.out mh_macro_A.exp
+./mm rows mh_paths.txt 0.25 0.3 0.8 0.2 0.9 0.5 0.25 0.25 0.1 > B.out; cmp B.out mh_macro_B.exp
+./mm rows mh_paths.txt 1 0 0 1 0 1 0 0 1 > C.out; cmp C.out mh_macro_C.exp
+./mm rows mh_paths.txt 0.5 0.8 0.5 0.5 0.5 0.2 0.3 0.5 0.75 > D.out; cmp D.out mh_macro_D.exp
+./mm rows mh_paths.txt 9 -3 9 9 9 1 0 0 9 > E.out; ./mm rows mh_paths.txt 1 0 1 1 1 1 0 0 1 > E2.out; cmp E.out E2.out
+if ./mm rows mh_paths.txt 1 2 3 2>/dev/null; then exit 1; fi
+if ./mm rows mh_paths.txt a 0 0 0 0 0 0 0 0 2>/dev/null; then exit 1; fi

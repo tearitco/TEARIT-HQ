@@ -1,0 +1,27 @@
+TASK: extend the existing C program in mh_base_op.c.txt (a copy of makehuman_op.c) and write the result as makehuman_op.c (C99, libc and libm only, no Python, no shell scripts). KEEP the three existing verbs (info, sum, blend) and their output byte for byte. Read mh_base_op.c.txt first.
+Work ONLY inside this folder. If a path outside it is refused, skip that step and finish from the hand values; write what you could not run in NOTES.md.
+
+WHY: the blob holds 1258 targets and is 144 MB. A human needs only a few. We split it into ONE SMALL TEXT FILE (.pdl, the house data format) PER TARGET and blend straight from those, so only the used ones are ever read.
+
+NEW VERB 1:  split <blob> <paths> <outdir>
+  <outdir> already exists (do not create it). For every target index j (0..T-1) write  <outdir>/t%04d.pdl  (j as 4 digits, zero padded, e.g. t0003.pdl). Plain text, '\n' line ends:
+    line 1:  # makehuman target (data derived from makehuman-data, AGPL). Do not edit.
+    line 2:  TARGET | <j> | <path from the paths file> | <V>
+    then one line per vertex v (v = 0..V-1, ascending) that has at least one non-zero of its three int16 values:
+             D | <v> | <dx> | <dy> | <dz>
+    dx dy dz are the three int16 values of that vertex (flat positions 3v, 3v+1, 3v+2) printed as plain decimal integers (may be negative or 0). Vertices whose three values are all zero get NO line.
+  prints exactly one line:  split files=<T> rows=<total number of D lines over all files>
+
+NEW VERB 2:  dblend <dir> <paths> <weights> <out>
+  Exactly like blend (same weights file rules, same limit of 64 rows, same output file format and the same printed line  blend floats=.. nonzero=.. sum=..), but each target is read from <dir>/t%04d.pdl instead of the blob. V comes from the TARGET line of the files it opens; all opened files must agree on V (else "error: mixed sizes", exit 2); each file's TARGET line must carry the index you asked for (else error, exit 2). Only the files of targets named in the weights file are opened, never any other file. If the weights file names no target, open t0000.pdl just to learn V. A D line outside 0..V-1, a missing file or a line you cannot parse is an error (stderr, exit 2). Lines starting with # are skipped.
+  Accumulate exactly as blend does: double accumulation of weight * value, then d[k] = (float)(0.001 * acc[k]).
+
+TEST FIXTURE: mh_tiny.bin and mh_tiny_paths.txt (T=3, V=4; target j value k = (j+1)*(k+1)*(-1 if j odd else 1)). Make a second fixture yourself: sparse_blob.bin with T=3, V=4 (little-endian int16): target 0 has only flat index 2 (value 5) and flat index 7 (value -9), target 1 all zero, target 2 only flat index 0 (value 1000); a paths file sparse_paths.txt with 3 lines.
+HAND VALUES:
+  split on mh_tiny: prints  split files=3 rows=12  (every vertex has non-zero values)
+  its t0000.pdl has the line  D | 0 | 1 | 2 | 3  and the line  D | 3 | 10 | 11 | 12
+  dblend with a weights file "0 1" prints  blend floats=12 nonzero=12 sum=0.078000 and its output file is byte-identical (cmp) to what the old blend verb gives for the same weights.
+  split on sparse_blob: prints  split files=3 rows=3 ; t0000.pdl has exactly two D lines:  D | 0 | 0 | 0 | 5  and  D | 2 | 0 | -9 | 0 ; t0001.pdl has no D line.
+  dblend on that dir with weights "0 2" prints  blend floats=12 nonzero=2 sum=-0.008000
+Compile with:  gcc -O2 -Wall -Wextra -Werror -o makehuman_op makehuman_op.c -lm   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.
