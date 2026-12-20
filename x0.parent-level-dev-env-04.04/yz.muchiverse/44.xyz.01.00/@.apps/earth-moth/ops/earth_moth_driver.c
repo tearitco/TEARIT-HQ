@@ -117,7 +117,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         fprintf(f, "stamp_3_label=West\nstamp_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
         for (i = 0; i < np; i++) {
             fprintf(f, "stamp_%d_label=> %s\n", 4 + i, nm[i]);
-            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt'\n", 4 + i, op, etopo, ledger, la[i], lo[i], book);
+            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + i, op, etopo, ledger, la[i], lo[i], book, edit);
         }
     }
     fclose(f);

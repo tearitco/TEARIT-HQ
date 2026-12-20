@@ -486,12 +486,40 @@ static int step_op(const char *etopo, const char *ledger, const char *dir) {
     return 0;
 }
 
+/* jump the board camera (2026-12-20, owner: "it should work like google maps"): the engine re-reads selector_x/selector_y from the session's
+ * bv_state.txt on its next key, so write both, then append one redraw nudge (126) to the engine relay. <edit> is the editor folder; its
+ * board/state/ui.txt names the live session (bv_session=). A camera/selector is a view preference, never game state: the ledger row is the fact. */
+static void jump_view(const char *edit, int x, int y) {
+    char ui[1100], sess[1300] = "", ln[1200], bp[1400], np[1410], rp[1400];
+    FILE *f, *o;
+    if (!edit || !edit[0]) return;
+    snprintf(ui, sizeof ui, "%s/board/state/ui.txt", edit);
+    f = fopen(ui, "r");
+    if (!f) return;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "bv_session=", 11)) { snprintf(sess, sizeof sess, "%s", ln + 11); sess[strcspn(sess, "\r\n")] = 0; break; }
+    fclose(f);
+    if (!sess[0]) return;
+    snprintf(bp, sizeof bp, "%s/pieces/system/bv_state.txt", sess);
+    snprintf(np, sizeof np, "%s.jump", bp);
+    f = fopen(bp, "r");
+    o = fopen(np, "w");
+    if (!o) { if (f) fclose(f); return; }
+    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11)) fputs(ln, o);
+    fprintf(o, "selector_x=%d\nselector_y=%d\n", x, y);
+    if (f) fclose(f);
+    fclose(o);
+    if (rename(np, bp)) { remove(np); return; }
+    snprintf(rp, sizeof rp, "%s/pieces/apps/player_app/interact_relay.txt", sess);
+    f = fopen(rp, "a");
+    if (f) { fputs("1001\n1000\n126\n", f); fclose(f); }   /* Right then Left (net zero): the camera follows the cursor only when an arrow is processed; 126 = redraw nudge */
+}
+
 /* goto (2026-12-20, owner: "a button for each hotpoint that would teleport us there"): put the walker at a real latitude/longitude.
  *   earth_moth_op goto <etopo> <ledger> <lat> <lon> [walker.txt]     exit 0 and "goto=<x>,<y> near=<lat>,<lon>"; 2 bad number; 4 off the ball or no open land within 6 cells; 5 files
  * The cell is the page's own mapping (cell_of: x = c + lon/180*R, y = c - lat/90*R, north is smaller y). A coastal place whose own cell is water or a tree
  * (the page is about 218 km per cell) takes the nearest open land cell, searching rings outward. The state change is ONE ledger row, MOVE | x | y | goto,
  * the same row the step verb writes, so replay and the ledger stay the authority. */
-static int goto_op(const char *etopo, const char *ledger, const char *lat_s, const char *lon_s, const char *walker) {
+static int goto_op(const char *etopo, const char *ledger, const char *lat_s, const char *lon_s, const char *walker, const char *edit) {
     int16_t *e = load_etopo(etopo);
     double lat, lon, cx = (N - 1) / 2.0;
     char *end;
@@ -523,6 +551,11 @@ static int goto_op(const char *etopo, const char *ledger, const char *lat_s, con
         FILE *wf = fopen(walker, "w");
         if (wf) { fprintf(wf, "%d %d\n", bx, by); fclose(wf); }
     }
+    jump_view(edit, bx, by);
+    /* A click on a sidebar button also reaches the board as a ground pick (observed: HUD "click 416,313 ray 5,8,0" after the jump), which moves the
+     * selector after our write. Re-assert once, 2 s later, from a short-lived child (plain fork, no setsid, exits by itself); the parent returns now. */
+    fflush(stdout);
+    if (edit && edit[0] && fork() == 0) { fclose(stdout); sleep(2); jump_view(edit, bx, by); _exit(0); }
     printf("goto=%d,%d near=%.2f,%.2f\n", bx, by, lat, lon);
     free(e);
     return 0;
@@ -735,7 +768,7 @@ int main(int argc, char **argv) {
     if (argc >= 6 && !strcmp(cmd, "desk")) return desk(argv[2], argv[3], argv[4], argv[5]);
     if (argc >= 4 && !strcmp(cmd, "spawn")) return ensure_ledger(argv[2], argv[3]);
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
-    if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL);
+    if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {
         int16_t *e = load_etopo(argv[2]);
         int x, y;
