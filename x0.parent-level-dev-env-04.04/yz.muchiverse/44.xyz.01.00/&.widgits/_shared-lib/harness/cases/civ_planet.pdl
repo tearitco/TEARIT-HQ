@@ -40,3 +40,7 @@ EXPECT_EXIT | 2 | NEGATIVE-slot-100-refused
 RUN | sh | -c | printf 'unit u1 civ1 settler 3 4 mp=1 vet=0 fort=0\ncity c1 civ2 5 6 size=1 build=warrior stock=0 box=0\nunit u9 civ1 junk\n' > "$1" | sh | $T/pts.txt
 RUN | $T/cp | project | $T/cells.txt | 11 | $T/pts.txt | $T/projpts.txt | 7
 EXPECT_OUT | PROJECT 2 | civ-op-unit-and-city-lines-are-projected-and-junk-skipped
+RUN | $T/cp | events | $T/pts.txt | $T/ev.txt
+EXPECT_OUT | EVENTS 2 | events-verb-writes-one-row-per-unit-and-city
+RUN | grep | -c | item:settler 0 0 0 | $T/ev.txt
+EXPECT_OUT | 1 | settler-row-is-the-2d-floating-cube-kind

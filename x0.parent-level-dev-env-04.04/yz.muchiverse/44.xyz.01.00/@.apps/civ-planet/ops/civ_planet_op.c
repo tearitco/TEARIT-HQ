@@ -441,6 +441,40 @@ static int cmd_project(int argc, char **argv)
     return 0;
 }
 
+/* events <points.txt> <events.txt>: the SAME piece rows civ_op project writes for the 2D desk (settler = item:settler cube, warrior etc. = block pillar, city = tree:2:0:1 tower), coloured by civ, so the globe shows the 2D units extruded */
+static int cmd_events(int argc, char **argv)
+{
+    static const int pal[5][3] = { {200,200,200}, {80,140,255}, {255,90,80}, {250,220,60}, {200,90,230} };
+    FILE *f, *o;
+    char line[LINE_BUF];
+    int n = 0;
+    if (argc != 4 || !(f = fopen(argv[2], "r")))
+        return 2;
+    if (!(o = fopen(argv[3], "w"))) { fclose(f); return 2; }
+    while (read_line(f, line, sizeof line)) {
+        char id[64], kind[64], who[LINE_BUF];
+        long long x, y;
+        int civ, isunit = strncmp(line, "unit ", 5) == 0;
+        const int *c;
+        if (!parse_city_line(line, who, sizeof who, &x, &y) || sscanf(who, "civ%d", &civ) != 1 || civ < 1 || civ > 4)
+            continue;
+        c = pal[civ];
+        if (isunit) {
+            if (sscanf(line, "unit %63s civ%*d %63s", id, kind) != 2) continue;
+            if (strcmp(kind, "settler") == 0)
+                fprintf(o, "%lld %lld %d %d %d item:settler 0 0 0\n", x, y, c[0], c[1], c[2]);
+            else
+                fprintf(o, "%lld %lld %d %d %d block 0 2 1\n", x, y, c[0], c[1], c[2]);
+        } else
+            fprintf(o, "%lld %lld %d %d %d tree:2:0:1 0 0 0\n", x, y, c[0], c[1], c[2]);
+        n++;
+    }
+    fclose(f);
+    if (fclose(o) != 0) return 2;
+    printf("EVENTS %d\n", n);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2)
@@ -450,6 +484,8 @@ int main(int argc, char **argv)
             return 2;
         return cmd_cities(argv[2]);
     }
+    if (strcmp(argv[1], "events") == 0)
+        return cmd_events(argc, argv);
     if (strcmp(argv[1], "project") == 0)
         return cmd_project(argc, argv);
     if (strcmp(argv[1], "found") == 0)
