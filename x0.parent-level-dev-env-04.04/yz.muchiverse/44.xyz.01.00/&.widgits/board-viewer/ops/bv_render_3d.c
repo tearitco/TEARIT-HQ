@@ -2990,7 +2990,8 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
                 if (g_mk.cells && bx >= 0 && by >= 0 && bx < g_mk.w && by < g_mk.h)
                     slot = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2];
                 if (slot == 2 && ((bx * 7 + by * 3) % 9) == 0) slot = 5;   /* rmmc tree hash: a forest only where the close view also draws one */
-                if (slot == 4) { r = 230; g = 237; b = 242; }
+                if (slot == 7) { r = 255; g = 26; b = 179; }   /* a placed piece (2026-12-20, place_mark_op): hot pink, a raised pillar in the 3D view */
+                else if (slot == 4) { r = 230; g = 237; b = 242; }
                 else if (slot == 5) { r = 41; g = 107; b = 46; }
                 else if (slot == 2) { r = 61; g = 148; b = 51; }
                 else if (slot == 3) { r = 194; g = 173; b = 102; }

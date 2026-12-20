@@ -302,7 +302,7 @@ void main() {
       ivec2 cc = clamp(ivec2(floor(gp.xz - gc.xz + gc.xz + vec2(0.5))), ivec2(0), textureSize(u_cells, 0) - ivec2(1));
       uint tile = texelFetch(u_cells, cc, 0).r;
       if (kmax > 1 && tile == 2u) { uint hh = uint(cc.x) * 7u + uint(cc.y) * 3u; if ((hh % 9u) == 0u) tile = 5u; }   /* rmmc tree hash, close only */
-      float bh = tile == 4u ? 6.0 : tile == 5u ? 4.5 : tile == 2u ? 3.2 : tile == 3u ? 1.4 : 0.0;
+      float bh = tile == 7u ? 9.0 : tile == 4u ? 6.0 : tile == 5u ? 4.5 : tile == 2u ? 3.2 : tile == 3u ? 1.4 : 0.0;
       Rt = R0 + bh;
     }
     if (gok && gt < bestT) {
@@ -310,7 +310,7 @@ void main() {
       ivec2 cc = clamp(ivec2(floor(gp.xz - gc.xz + gc.xz + vec2(0.5))), ivec2(0), textureSize(u_cells, 0) - ivec2(1));
       uint tile = texelFetch(u_cells, cc, 0).r;
       if (kmax > 1 && tile == 2u) { uint hh = uint(cc.x) * 7u + uint(cc.y) * 3u; if ((hh % 9u) == 0u) tile = 5u; }
-      vec3 biome = tile == 4u ? vec3(0.90, 0.93, 0.95) : tile == 5u ? vec3(0.16, 0.42, 0.18) : tile == 2u ? vec3(0.24, 0.58, 0.20) : tile == 3u ? vec3(0.76, 0.68, 0.40) : tile == 1u ? vec3(0.10, 0.32, 0.62) : vec3(0.05, 0.16, 0.38);
+      vec3 biome = tile == 7u ? vec3(1.0, 0.10, 0.70) : tile == 4u ? vec3(0.90, 0.93, 0.95) : tile == 5u ? vec3(0.16, 0.42, 0.18) : tile == 2u ? vec3(0.24, 0.58, 0.20) : tile == 3u ? vec3(0.76, 0.68, 0.40) : tile == 1u ? vec3(0.10, 0.32, 0.62) : vec3(0.05, 0.16, 0.38);
       bestT = gt; col = biome; hit = true; self_lit = false; face = -1;
       mshade = clamp(dot(n, normalize(vec3(0.45, 0.55, 0.15))) * 0.9 + 0.12, 0.06, 1.2);
     }

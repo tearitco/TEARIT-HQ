@@ -1,0 +1,7 @@
+TASK: write ONE C file latlon_cell_op.c (gnu11, libc + libm only, strict: -std=gnu11 -Wall -Wextra -Werror -O2). No Python, no shell scripts.
+It converts between latitude/longitude and a cell of an Earth-disc page. The page is N x N cells; the disc centre is c = (N-1)/2 in both axes; R is the ball radius in cells (92 for earth, see bodies.pdl.txt). The exact mapping is in earth_cell_of.c.txt (cell_of): dx = x - c, dy = c - y (so NORTH is toward smaller y), lon = (dx / R) * 180, lat = (dy / R) * 90, and a cell is on the page's ball only if sqrt(dx*dx + dy*dy) <= R.
+USAGE:
+  latlon_cell_op <N> <R> to_cell <lat> <lon>     prints one line: CELL <x %.2f> <y %.2f> <ix> <iy> in=<0|1>
+  latlon_cell_op <N> <R> to_latlon <x> <y>       prints one line: LATLON <lat %.2f> <lon %.2f> in=<0|1>
+ x = c + (lon / 180) * R ; y = c - (lat / 90) * R ; ix and iy are x and y rounded to the nearest integer (half up, floor(v + 0.5)). in=1 when the point is within R of the centre, else in=0 (still print the numbers). Exit 0 ok, 2 usage or a number that does not parse or lat outside -90..90 or lon outside -180..180 (message on stderr, nothing on stdout).
+Create latlon_cell_op.c in the current directory and nothing else.
