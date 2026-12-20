@@ -113,3 +113,27 @@ RUN | grep | -c | found | $T/sb2.txt
 EXPECT_OUT | 0 | NEGATIVE-a-city-is-never-offered-found
 RUN | $T/cp | statebar | nosuch | $T/pts.txt | $T/sb3.txt
 EXPECT_EXIT | 3 | NEGATIVE-unknown-id-rc3
+RUN | test | -s | $HOUSE/shared/brixels/civ1_worker-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-worker
+RUN | test | -s | $HOUSE/shared/brixels/civ1_galley-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-galley
+RUN | test | -s | $HOUSE/shared/brixels/civ1_caravan-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-caravan
+RUN | test | -s | $HOUSE/shared/brixels/civ1_archer-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-archer
+RUN | test | -s | $HOUSE/shared/brixels/civ1_horseman-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-horseman
+RUN | test | -s | $HOUSE/shared/brixels/civ1_catapult-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-catapult
+RUN | test | -s | $HOUSE/shared/brixels/civ2_worker-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-worker
+RUN | test | -s | $HOUSE/shared/brixels/civ2_galley-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-galley
+RUN | test | -s | $HOUSE/shared/brixels/civ2_caravan-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-caravan
+RUN | test | -s | $HOUSE/shared/brixels/civ2_archer-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-archer
+RUN | test | -s | $HOUSE/shared/brixels/civ2_horseman-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-horseman
+RUN | test | -s | $HOUSE/shared/brixels/civ2_catapult-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-catapult
