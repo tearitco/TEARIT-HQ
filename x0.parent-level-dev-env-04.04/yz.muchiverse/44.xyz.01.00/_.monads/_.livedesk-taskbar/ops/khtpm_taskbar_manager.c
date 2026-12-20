@@ -1326,6 +1326,42 @@ void ktb_activate_tab(KtbState *s, int idx) {
     if (idx >= s->n_tabs && idx < s->n_tabs + s->n_hq_wins) {
         s->strip_focus_cell = -1;
         s->tab_focus_idx = idx;
+        /* REAL WIN FIX 2026-12-19: keyboard/relay activation (Enter on the
+         * focused HW cell) used to only record focus - restore was
+         * mouse-click-only via the renderer's FOCUSWIN onclick, so a
+         * minimized HQ window could not be brought back from the
+         * keyboard. Now: minimized (registry flag, or IsIconic ground
+         * truth on Windows) -> write the restore-file the owning window
+         * polls (all platforms) and, on Windows, restore+raise the real
+         * HWND directly. Non-minimized on Windows: raise+focus directly
+         * (the manager has no X on Linux - there the file protocol +
+         * renderer click remain the path). */
+        {
+            int hi = idx - s->n_tabs;
+            HqWinEntry *hw = &s->hq_wins[hi];
+            int minimized = hw->minimized;
+#ifdef _WIN32
+            HWND fh = (HWND)(uintptr_t)hw->win;
+            if (fh && IsWindow(fh) && IsIconic(fh)) minimized = 1;
+            if (minimized && hw->pid > 0) {
+                char rp[KTB_PATH_BUF];
+                snprintf(rp, sizeof(rp), "%s/#.desktop/livedesk_hq_restore_%d.txt", s->house_root, hw->pid);
+                FILE *rf = ktb_fopen(rp, "w");
+                if (rf) { fprintf(rf, "restore=1\n"); fclose(rf); }
+            }
+            if (fh && IsWindow(fh)) {
+                ShowWindow(fh, minimized ? SW_RESTORE : SW_SHOW);
+                SetForegroundWindow(fh);
+            }
+#else
+            if (minimized && hw->pid > 0) {
+                char rp[KTB_PATH_BUF];
+                snprintf(rp, sizeof(rp), "%s/#.desktop/livedesk_hq_restore_%d.txt", s->house_root, hw->pid);
+                FILE *rf = ktb_fopen(rp, "w");
+                if (rf) { fprintf(rf, "restore=1\n"); fclose(rf); }
+            }
+#endif
+        }
         return;
     }
     if (idx < 0 || idx >= s->n_tabs) return;
