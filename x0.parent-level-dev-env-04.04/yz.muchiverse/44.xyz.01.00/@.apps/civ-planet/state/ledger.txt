@@ -1,0 +1,8 @@
+CITY | roma | 106 | 57
+CITY | nile | 115 | 69
+CITY | usa | 58 | 65
+CITY | usa | 37 | 60
+CITY | usa | 55 | 57
+CITY | nippon | 171 | 63
+CITY | maya | 49 | 80
+CITY | china | 150 | 60

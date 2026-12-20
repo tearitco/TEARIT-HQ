@@ -6,7 +6,7 @@ GAME         | label              | Earth moth
 GAME         | n_chunks           | 1
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 9
+GAME         | n_desks            | 10
 GAME         | desk_1_id          | earth
 GAME         | desk_1_label       | earth
 GAME         | desk_2_id          | backup
@@ -25,3 +25,5 @@ GAME         | desk_8_id          | metalsun_alpha
 GAME         | desk_8_label       | metalsun_alpha
 GAME         | desk_9_id          | metalsun_beta
 GAME         | desk_9_label       | metalsun_beta
+GAME         | desk_10_id         | civ_planet
+GAME         | desk_10_label      | civ_planet

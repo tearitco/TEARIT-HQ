@@ -360,6 +360,76 @@ static int cmd_found(int argc, char **argv)
     return 0;
 }
 
+/* project (2026-12-20, hand-written, the page the owner sees): copy <cells.txt> to <out> and set the floor slot of every CITY tile of <ledger> to <slot>
+ * (the globe draws a slot as a coloured tile; 7 = the pink raised pillar). A projection: safe to delete, rewritten byte for byte from the ledger.
+ * usage: civ_planet_op project <cells.txt> <N> <ledger> <out_cells.txt> <slot>   -> `PROJECT <cities marked>`; exit 2 bad input, 3 a city outside the grid */
+static int cmd_project(int argc, char **argv)
+{
+    static char rows[256][CELL_LINE];
+    char head[64][LINE_BUF];
+    int n, slot, nh = 0, i, marked = 0;
+    FILE *f, *o;
+    char line[LINE_BUF];
+    if (argc != 7 || !parse_int(argv[3], &n) || !parse_int(argv[6], &slot) || n < 1 || n > 256 || slot < 0 || slot > 99)
+        return 2;
+    f = fopen(argv[2], "r");
+    if (!f)
+        return 2;
+    for (;;) {
+        if (!read_line(f, line, sizeof line) || nh >= 63) { fclose(f); return 2; }
+        snprintf(head[nh++], LINE_BUF, "%s", line);
+        if (strcmp(line, "cells") == 0)
+            break;
+    }
+    for (i = 0; i < n; i++)
+        if (!read_line(f, rows[i], CELL_LINE)) { fclose(f); return 2; }
+    fclose(f);
+    f = fopen(argv[4], "r");
+    while (f && read_line(f, line, sizeof line)) {
+        char player[LINE_BUF];
+        long long cx, cy;
+        char *p, *q;
+        int col = 0;
+        static char tmp[CELL_LINE];
+        size_t used = 0;
+        if (!parse_city_line(line, player, sizeof player, &cx, &cy))
+            continue;
+        if (cx < 0 || cy < 0 || cx >= n || cy >= n) { fclose(f); return 3; }
+        tmp[0] = 0;
+        for (p = rows[cy]; *p; col++) {
+            size_t tl;
+            q = strchr(p, ' ');
+            tl = q ? (size_t)(q - p) : strlen(p);
+            if (col == cx) {
+                char *comma = memchr(p, ',', tl);
+                int w = snprintf(tmp + used, sizeof tmp - used, "%s%d%.*s", used ? " " : "", slot, (int)(comma ? tl - (size_t)(comma - p) : 0), comma ? comma : "");
+                if (w < 0 || (size_t)w >= sizeof tmp - used) { fclose(f); return 2; }
+                used += (size_t)w;
+            } else {
+                int w = snprintf(tmp + used, sizeof tmp - used, "%s%.*s", used ? " " : "", (int)tl, p);
+                if (w < 0 || (size_t)w >= sizeof tmp - used) { fclose(f); return 2; }
+                used += (size_t)w;
+            }
+            p = q ? q + 1 : p + tl;
+        }
+        memcpy(rows[cy], tmp, used + 1);
+        marked++;
+    }
+    if (f)
+        fclose(f);
+    o = fopen(argv[5], "w");
+    if (!o)
+        return 2;
+    for (i = 0; i < nh; i++)
+        fprintf(o, "%s\n", head[i]);
+    for (i = 0; i < n; i++)
+        fprintf(o, "%s\n", rows[i]);
+    if (fclose(o) != 0)
+        return 2;
+    printf("PROJECT %d\n", marked);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2)
@@ -369,6 +439,8 @@ int main(int argc, char **argv)
             return 2;
         return cmd_cities(argv[2]);
     }
+    if (strcmp(argv[1], "project") == 0)
+        return cmd_project(argc, argv);
     if (strcmp(argv[1], "found") == 0)
         return cmd_found(argc, argv);
     return 2;

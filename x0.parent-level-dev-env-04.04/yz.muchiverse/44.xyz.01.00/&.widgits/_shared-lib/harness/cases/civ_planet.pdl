@@ -27,3 +27,13 @@ RUN | $T/cp | found | $HOUSE/@.apps/earth-moth/earth-moth-pchq/pieces/system/map
 EXPECT_EXIT | 4 | NEGATIVE-real-planet-mid-pacific-is-sea-rc4
 RUN | $T/cp | found | $HOUSE/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/cells.txt | 200 | 92 | $HOUSE/@.apps/civ-snes/rules.pdl | $T/real.txt | rome2 | 107 | 57
 EXPECT_EXIT | 5 | NEGATIVE-real-planet-citygap-from-the-civ-snes-rule-rc5
+RUN | $T/cp | project | $T/cells.txt | 11 | $T/led.txt | $T/proj.txt | 7
+EXPECT_OUT | PROJECT 2 | project-marks-the-two-cities-of-the-ledger
+RUN | grep | -c | 7,7,3 | $T/proj.txt
+EXPECT_OUT | 1 | both-pillar-tiles-sit-in-the-one-row-of-the-fixture
+RUN | $T/cp | project | $T/cells.txt | 11 | $T/led.txt | $T/proj2.txt | 7
+EXPECT_EXIT | 0 | project-is-repeatable
+RUN | cmp | $T/proj.txt | $T/proj2.txt
+EXPECT_EXIT | 0 | projection-is-byte-identical-on-rerun
+RUN | $T/cp | project | $T/cells.txt | 11 | $T/led.txt | $T/proj3.txt | 100
+EXPECT_EXIT | 2 | NEGATIVE-slot-100-refused
