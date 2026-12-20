@@ -1,0 +1,25 @@
+TASK: write ONE C file, makehuman_mesh_op.c (C99, libc only, no Python, no shell scripts).
+Work ONLY inside this folder. If a path outside it is refused, skip that step and finish from the hand values; write what you could not run in NOTES.md.
+
+WHAT IT IS
+Reads a base mesh stored as a three.js JSON file (one line, about 2 MB), optionally adds per-component float deltas to the vertices, and writes the BODY faces as a Wavefront OBJ.
+
+THE JSON (only these parts matter; there is NO need for a general JSON parser):
+ - the FIRST occurrence of the exact text  "vertices":[  starts a flat array of numbers (x,y,z,x,y,z,...) ending at the matching ]. (Later in the file there is another  "vertices": followed by a plain number, not [ ; ignore it.)
+ - the FIRST occurrence of the exact text  "faces":[  starts a flat array of integers ending at ]. Every face is exactly 10 integers:  11, a, b, c, d, material, u0, u1, u2, u3.  (11 = a quad with material and uv; a,b,c,d are vertex indices; material is the material index). Anything else in the first slot is an error ("error: unsupported face type", exit 2).
+ - numbers may be like -0.3492, 7.3299, 1.4076, 0, 5, 6.5 (plain decimals, possibly integers); parse with strtod. Use the text only up to the closing ] of each array.
+
+USAGE:  makehuman_mesh_op obj <json> <delta> <out.obj>
+  <delta> is either a file of little-endian float32 (V*3 floats, V = number of vertices in the JSON; wrong size: "error: bad delta size", exit 2) or the single character - meaning no delta. Wrong argument count: usage to stderr, exit 2.
+  Vertex value = the JSON value (double) + (double)delta float. Read the delta bytes explicitly little-endian (do not cast a char buffer to float*).
+  KEEP ONLY the faces whose material is 0. The vertices written are exactly those used by the kept faces, in ASCENDING original index order, renumbered 1,2,3,... in that order.
+  Output file text, '\n' line ends:
+     line 1:  # makehuman body mesh vertices=<number of vertices written> faces=<number of kept faces>
+     then one line per written vertex:   v <x> <y> <z>     each printed with "%.5f"
+     then one line per kept face in the original order:   f <i1> <i2> <i3> <i4>     (the NEW 1-based vertex numbers of a,b,c,d)
+  A face index outside 0..V-1 is an error ("error: bad face index", exit 2).
+  prints exactly one line to stdout:  mesh vertices=<written> faces=<kept>
+
+FIXTURE in this folder: mh_mesh_tiny.json (8 vertices, 3 quads: two with material 0, one with material 1 which is dropped), mh_mesh_tiny.f32 (24 floats), and the EXPECTED outputs mh_mesh_tiny_base.obj (run with delta "-") and mh_mesh_tiny_delta.obj (run with mh_mesh_tiny.f32). Run both and cmp byte for byte; fix your code until identical. Printed lines: "mesh vertices=6 faces=2" for both.
+Compile with:  gcc -O2 -Wall -Wextra -Werror -o makehuman_mesh_op makehuman_mesh_op.c   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

@@ -1,0 +1,10 @@
+set -e
+gcc -O2 -Wall -Wextra -Werror -o mo makehuman_mesh_op.c
+test "$(./mo obj mh_mesh_tiny.json - o1.obj)" = "mesh vertices=6 faces=2"; cmp o1.obj mh_mesh_tiny_base.obj
+test "$(./mo obj mh_mesh_tiny.json mh_mesh_tiny.f32 o2.obj)" = "mesh vertices=6 faces=2"; cmp o2.obj mh_mesh_tiny_delta.obj
+head -c 40 mh_mesh_tiny.f32 > short.f32; if ./mo obj mh_mesh_tiny.json short.f32 o3.obj 2>/dev/null; then exit 1; fi
+if ./mo obj mh_mesh_tiny.json 2>/dev/null; then exit 1; fi
+R=/tmp/claude-1000/s/259318073799/scratchpad/mh1
+J=/home/no/Downloads/makehuman-data-scratch/x/package/public/data/models/human_full_size.json
+test "$(./mo obj $J - r1.obj)" = "mesh vertices=13380 faces=13378"; cmp r1.obj $R/real_base.obj
+./mo obj $J $R/e2e/dir_female_default.f32 r2.obj > /dev/null; cmp r2.obj $R/real_female.obj
