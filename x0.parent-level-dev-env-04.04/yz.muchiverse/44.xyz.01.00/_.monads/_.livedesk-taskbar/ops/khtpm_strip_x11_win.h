@@ -49,6 +49,10 @@ extern "C" {
 #define GrabSuccess        0
 #define ShapeBounding      0
 #define ShapeSet           0
+#define Unsorted           0
+#define YSorted            1
+#define YXSorted           2
+#define YXBanded           3
 /* REAL, NEW 2026-09-26 - the SHAPE-EXTENSION OPERATOR set (the last argument
  * to XShapeCombineMask), which is a different enum from dest_kind above and
  * so needs its own real X11 numbers. ShapeBounding/ShapeClip/ShapeInput (the
@@ -58,6 +62,8 @@ extern "C" {
  * khtpm_entity.c:2030 passes ShapeUnion when merging cursword's per-pixel
  * silhouette disc into the mask it already built. */
 #define ShapeUnion         1
+/* Windows shim stub: shape combining not implemented (no XShape extension). */
+#define XShapeCombineRectangles(d,w,dk,x,y,r,n,op,ord) ((void)0)
 #define ShapeIntersect     2
 #define ShapeSubtract      3
 #define ShapeInvert        4
@@ -123,7 +129,11 @@ extern "C" {
  * character's own ASCII value - which is the same number as the keysym for
  * every character in this group. So a real keypress really does reach
  * cursword_handle_camera_key() as a matching XK_*, not as a miss. */
+#define XK_plus  0x02b
+#define XK_minus 0x02d
+#define XK_equal 0x03d
 #define XK_0 0x030
+#define XK_KP_0  0xffb0
 #define XK_a 0x061
 #define XK_c 0x063
 #define XK_d 0x064
@@ -170,6 +180,8 @@ extern "C" {
 #define ShiftMask               128L
 #define ControlMask             1024L
 #define Button1Mask             256L
+#define Button2Mask             512L
+#define Button3Mask             16384L
 #define SubstructureNotifyMask  4096L
 #define SubstructureRedirectMask 8192L
 /* REAL, NEW 2026-09-26 - PointerMotionMask. Real Xlib spells this 1<<6 == 64,
@@ -187,14 +199,34 @@ extern "C" {
 #define SelectionRequest  30
 #define SelectionNotify   31
 
-/* Notify* modes (XSetIC/Xinerama style owner modes). */
+/* FocusIn/FocusOut MODE (xfocus.mode) - X.h values. */
 #define NotifyNormal        0
 #define NotifyGrab          1
 #define NotifyUngrab        2
 #define NotifyWhileGrabbed  3
-#define NotifyInferior      4
-#define NotifyPointer       5
-#define NotifyPointerRoot   6
+
+/* FocusIn/FocusOut DETAIL (xfocus.detail) - X.h values, added 2026-12-14 so
+ * khtpm_entity.c's focus_detail_name (the 2026-12-13 FOCUS TRACE) compiles and
+ * the log reads the same strings as on Linux.
+ *
+ * The shim previously borrowed NotifyInferior/NotifyPointer/NotifyPointerRoot
+ * for the numbers 4/5/6. Those are this field's names but not X11's numbering
+ * for it (2/5/6), and the names sat inside the mode block above, which is a
+ * different xfocus member. Both readers of these constants
+ * (khtpm_core_render.c's repaint filter, khtpm_entity.c's name table) read
+ * xfocus.detail, so they are corrected here to the real X11 detail values.
+ * The Windows shim never populates xfocus.detail (WM_SETFOCUS/WM_KILLFOCUS
+ * zero the event, so it reads 0 = NotifyAncestor, which is not in either
+ * reader's skip set), so this changes no Windows behaviour - only the compile
+ * and the logged detail name on Linux. */
+#define NotifyAncestor          0
+#define NotifyVirtual           1
+#define NotifyInferior          2
+#define NotifyNonlinear         3
+#define NotifyNonlinearVirtual  4
+#define NotifyPointer           5
+#define NotifyPointerRoot       6
+#define NotifyDetailNone        7
 #define NormalState         1
 
 /* WM_STATE / XSizeHints flag. */
@@ -343,6 +375,7 @@ typedef struct {
 
 typedef struct {
     int width, height, xoffset, format, byte_order, bitmap_pad, depth, bytes_per_line, bits_per_pixel;
+    unsigned long red_mask, green_mask, blue_mask;
     char *data;
 } XImage;
 
@@ -533,6 +566,14 @@ Window XCreateWindow(Display *dpy, Window parent, int x, int y,
                      unsigned w, unsigned h, unsigned border, int depth, unsigned cls,
                      Visual *vis, unsigned long valuemask, XSetWindowAttributes *swa);
 void XDestroyWindow(Display *dpy, Window w);
+/* REAL, NEW 2026-12-14 - khtpm_entity.c's 2026-12-13 FOCUS TRACE selects
+ * FocusChangeMask on its verse popup through this. The shim records the mask
+ * on the window record but does NOT filter events by it: its WndProc delivers
+ * the FocusIn/FocusOut Windows sends (WM_SETFOCUS/WM_KILLFOCUS) regardless,
+ * which is what every existing caller already relies on - khtpm_core_render.c
+ * says as much at its own focus-handling site ("no XSelectInput change is
+ * needed"). So this is storage only, not a behaviour gate. */
+void XSelectInput(Display *dpy, Window w, long mask);
 void XMapRaised(Display *dpy, Window w);
 void XUnmapWindow(Display *dpy, Window w);
 void XRaiseWindow(Display *dpy, Window w);

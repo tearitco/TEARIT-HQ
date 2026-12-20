@@ -464,8 +464,18 @@ static void launch_khtpm_menu(int px, int py) {
      * by ava's own single-page menu.chtpm yet, but correct to guard
      * for now rather than after it's hit live). */
     if (g_khtpm_menu_pid > 0) {
+#ifndef _WIN32
         kill(g_khtpm_menu_pid, SIGTERM);
         waitpid(g_khtpm_menu_pid, NULL, WNOHANG);
+#else
+        /* REAL WIN FIX 2026-12-18: TerminateProcess leg of the same
+         * kill-then-relaunch rule (kill()/waitpid() have no meaning
+         * for a CreateProcessW pid here). */
+        {
+            HANDLE hproc = OpenProcess(PROCESS_TERMINATE, FALSE, (DWORD)g_khtpm_menu_pid);
+            if (hproc) { TerminateProcess(hproc, 0); CloseHandle(hproc); }
+        }
+#endif
         g_khtpm_menu_pid = -1;
     }
     char bin_path[TP_PATH_BUF];
@@ -490,12 +500,48 @@ static void launch_khtpm_menu(int px, int py) {
         g_khtpm_menu_pid = pid;
     }
 #else
-    (void)bin_path;
-    (void)chtpm_path;
-    (void)px_str;
-    (void)py_str;
-    /* Entity-menu CHTPM renderer is a later Win pass; keep legacy popup. */
-    g_khtpm_menu_pid = -1;
+    /* REAL WIN FIX 2026-12-18: the Aug-2026 "later Win pass" is now -
+     * khtpm_core_render.exe exists (build_khtpm_strip_win.ps1) and
+     * paints dock/entity menus correctly through the shim, while
+     * the legacy direct-draw popup paints black on Windows (its
+     * GDI draws are erased by the next WM_PAINT; PrintWindow proof
+     * 2026-12-18). Same detached wide spawn shape as the prisc
+     * launch in dispatch_action() above. */
+    {
+        char bin_win[TP_PATH_BUF];
+        wchar_t wbin[TP_PATH_BUF], wcmd[TP_PATH_BUF * 2];
+        char *suf;
+        snprintf(bin_win, sizeof(bin_win), "%s", bin_path);
+        suf = strstr(bin_win, ".+x");
+        if (suf && suf[3] == '\0') strcpy(suf, ".exe");
+        for (char *p = bin_win; *p; p++) if (*p == '/') *p = '\\';
+        for (char *p = chtpm_path; *p; p++) if (*p == '/') *p = '\\';
+        for (char *p = g_khtpm_menu_house_root; *p; p++) if (*p == '/') *p = '\\';
+        MultiByteToWideChar(CP_UTF8, 0, bin_win, -1, wbin, TP_PATH_BUF);
+        {
+            wchar_t whs[TP_PATH_BUF], wcht[TP_PATH_BUF];
+            STARTUPINFOW si; PROCESS_INFORMATION pi;
+            MultiByteToWideChar(CP_UTF8, 0, g_khtpm_menu_house_root, -1, whs, TP_PATH_BUF);
+            MultiByteToWideChar(CP_UTF8, 0, chtpm_path, -1, wcht, TP_PATH_BUF);
+            _snwprintf(wcmd, TP_PATH_BUF * 2 - 1, L"\"%s\" \"%s\" \"%s\" %hs %hs",
+                       wbin, whs, wcht, px_str, py_str);
+            wcmd[TP_PATH_BUF * 2 - 1] = 0;
+            ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+            if (!CreateProcessW(NULL, wcmd, NULL, NULL, FALSE,
+                                CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | DETACHED_PROCESS,
+                                NULL, NULL, &si, &pi) &&
+                !CreateProcessW(NULL, wcmd, NULL, NULL, FALSE,
+                                CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS,
+                                NULL, NULL, &si, &pi)) {
+                g_khtpm_menu_pid = -1;
+            } else {
+                g_khtpm_menu_pid = (pid_t)pi.dwProcessId;
+                if (pi.hThread) CloseHandle(pi.hThread);
+                if (pi.hProcess) CloseHandle(pi.hProcess);
+            }
+        }
+        (void)wcmd;
+    }
 #endif
 }
 
@@ -1088,6 +1134,25 @@ static void append_history(const char *fmt, ...) {
     fclose(f);
 }
 
+#ifdef _WIN32
+/* Detached wide spawn with the manager's own fallback shape
+ * (win_spawn_n): breakaway-from-job first, plain detached-group
+ * retry when the breakaway is refused (e.g. an entity that was
+ * itself spawned inside a job object). 2026-12-18. */
+static void win_spawn_detached(const wchar_t *wcmd) {
+    STARTUPINFOW si; PROCESS_INFORMATION pi;
+    DWORD flags = CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | DETACHED_PROCESS;
+    ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+    if (!CreateProcessW(NULL, (LPWSTR)wcmd, NULL, NULL, FALSE, flags, NULL, NULL, &si, &pi)) {
+        flags = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS;
+        if (!CreateProcessW(NULL, (LPWSTR)wcmd, NULL, NULL, FALSE, flags, NULL, NULL, &si, &pi))
+            return;
+    }
+    if (pi.hThread) CloseHandle(pi.hThread);
+    if (pi.hProcess) CloseHandle(pi.hProcess);
+}
+#endif
+
 /* Real, generic method dispatch - same three real cases the live
  * click-handling ButtonPress branch already handles (CLOSE/void/real
  * command), factored out here so interact_relay.txt injection (below,
@@ -1170,6 +1235,52 @@ static void dispatch_action(const char *action, const char *package_dir, const c
                 if (pi.hThread) CloseHandle(pi.hThread);
                 if (pi.hProcess) CloseHandle(pi.hProcess);
             }
+            return;
+        }
+        if (strstr(action, "events-hq/button.sh")) {
+            /* REAL WIN FIX 2026-12-18: Events (hq) row - the canonical
+             * action is `sh -c 'exec "$1/&.widgits/events-hq/button.sh"
+             * "$0" "$1"'`, and button.sh routes to button-pal.sh whose
+             * real work is: mkdir <pkg>/event_pkg/.hq_manager +
+             * label.txt, spawn khtpm_events_hq_manager <house>
+             * <pkg>/event_pkg <label>, spawn khtpm_core_render
+             * <house> <events-hq.xhtpm> <pkg>/event_pkg <label>
+             * (evhq_projector module exe built by
+             * build_khtpm_strip_win.ps1). Reproduced directly here -
+             * no bash on Windows. Verified live 2026-12-18. */
+            const char *hr = (house_root && house_root[0]) ? house_root : ".";
+            char mgrdir[TP_PATH_BUF], labpath[TP_PATH_BUF], label[128];
+            const char *base;
+            wchar_t wcmd[TP_PATH_BUF * 3];
+            STARTUPINFOW si; PROCESS_INFORMATION pi;
+            base = strrchr(package_dir, '/');
+            if (!base || !base[1]) base = strrchr(package_dir, '\\');
+            snprintf(label, sizeof(label), "%s", (base && base[1]) ? base + 1 : package_dir);
+            snprintf(mgrdir, sizeof(mgrdir), "%s\\event_pkg\\.hq_manager", package_dir);
+            {   /* mkdir -p of mgrdir (prelude mkdir macro drops the mode) */
+                char tmp2[TP_PATH_BUF];
+                snprintf(tmp2, sizeof(tmp2), "%s", mgrdir);
+                for (char *p = tmp2 + 1; *p; p++) {
+                    if (*p == '\\' || *p == '/') { *p = '\0'; mkdir(tmp2, 0755); *p = '\\'; }
+                }
+                mkdir(tmp2, 0755);
+            }
+            snprintf(labpath, sizeof(labpath), "%s\\label.txt", mgrdir);
+            {
+                FILE *lf = fopen(labpath, "w");
+                if (lf) { fprintf(lf, "%s\n", label); fclose(lf); }
+            }
+            (void)si; (void)pi;
+            _snwprintf(wcmd, TP_PATH_BUF * 3 - 1,
+                       L"\"%hs\\&.widgits\\events-hq\\ops\\+x\\khtpm_events_hq_manager.exe\" \"%hs\" \"%hs\\event_pkg\" \"%hs\"",
+                       hr, hr, package_dir, label);
+            wcmd[TP_PATH_BUF * 3 - 1] = 0;
+            win_spawn_detached(wcmd);
+            _snwprintf(wcmd, TP_PATH_BUF * 3 - 1,
+                       L"\"%hs\\_.monads\\_.livedesk-taskbar\\ops\\+x\\khtpm_core_render.exe\" \"%hs\" \"%hs\\&.widgits\\events-hq\\events-hq.xhtpm\" \"%hs\\event_pkg\" \"%hs\"",
+                       hr, hr, hr, package_dir, label);
+            wcmd[TP_PATH_BUF * 3 - 1] = 0;
+            win_spawn_detached(wcmd);
             return;
         }
         (void)house_root;
@@ -4046,14 +4157,16 @@ static Window open_context_menu(Display *dpy, GC gc, int *root_x, int *root_y, i
      * need to run at all now, instead of running fully then being
      * destroyed a moment later. Zero semantic change - every entity
      * behaves identically to before, just without the wasted work. */
-#ifndef _WIN32
+    /* REAL WIN FIX 2026-12-18: redirect enabled on Windows too -
+     * khtpm_core_render.exe now exists there and the legacy popup
+     * paints black through the shim. Falls back to legacy below
+     * only when no menu.chtpm exists (g_use_khtpm_menu==0). */
     if (g_use_khtpm_menu) {
         int px = root_x ? *root_x : 0;
         int py = root_y ? *root_y : 0;
         launch_khtpm_menu(px, py);
         return None;
     }
-#endif
     popup_lock_acquire();
     /* +1 row for the id header (see g_full_id comment above). */
     int h = POPUP_ROW_H * ((nitems > 0 ? nitems : 1) + 1);

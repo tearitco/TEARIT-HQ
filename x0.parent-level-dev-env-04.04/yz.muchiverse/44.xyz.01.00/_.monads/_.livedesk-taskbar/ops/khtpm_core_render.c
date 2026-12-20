@@ -77,7 +77,9 @@
 #include <dirent.h> /* REAL, chat-hai mode only - session-dir listing */
 #include <fcntl.h> /* REAL, NEW 2026-09-01 - strip mode's own zorder toggle respawn (open("/dev/null", O_RDWR)) */
 #include <unistd.h>
+#ifndef _WIN32
 #include <sys/resource.h> /* REAL, NEW 2026-10-03 - nice(), ktb_toggle_zorder_respawn()'s real mild CPU-priority yield (~line 2869). glibc declares nice() HERE, not in <unistd.h>, so this include is the whole fix for that "implicit declaration" error. */
+#endif
 #include <sys/stat.h>
 #ifdef __APPLE__
 /* macOS leg (2026-10-07): BSD stat names mtime st_mtimespec, not st_mtim. */
@@ -633,6 +635,32 @@ static void apply_dock_window_hints(Display *dpy, Window w, int x, int y) {
     Atom win_type = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE", False);
     Atom dock = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE_DOCK", False);
     XChangeProperty(dpy, w, win_type, XA_ATOM, 32, PropModeReplace, (unsigned char *)&dock, 1);
+    /* 2026-12-06: publish struts so WSLg/Weston (and other WMs) place the
+     * dock at the intended screen edge instead of repositioning it (observed:
+     * bottom bar ended up mid-screen on WSLg). Values are in root-window
+     * coordinates. */
+    {
+        Atom strut = XInternAtom(dpy, "_NET_WM_STRUT_PARTIAL", False);
+        Atom strut_old = XInternAtom(dpy, "_NET_WM_STRUT", False);
+        long s[12] = {0,0,0,0, 0,0,0,0, 0,0,0,0};
+        int scr = DefaultScreen(dpy);
+        int sw = DisplayWidth(dpy, scr);
+        int sh = DisplayHeight(dpy, scr);
+        Window rr; int gx, gy; unsigned int bw = 1, bh = 1, bd, dd;
+        if (!XGetGeometry(dpy, w, &rr, &gx, &gy, &bw, &bh, &bd, &dd)) { bw = 1; bh = 1; }
+        if (y > sh / 2) {
+            long bottom = (long)sh - (long)y;
+            if (bottom < 0) bottom = 0;
+            s[3] = bottom; s[10] = (long)x; s[11] = (long)x + (long)bw - 1;
+        } else {
+            long top = (long)y + (long)bh;
+            if (top < 0) top = 0;
+            s[2] = top; s[8] = (long)x; s[9] = (long)x + (long)bw - 1;
+        }
+        XChangeProperty(dpy, w, strut, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)s, 12);
+        XChangeProperty(dpy, w, strut_old, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)s, 4);
+        (void)sw;
+    }
     XSizeHints *shints = XAllocSizeHints();
     if (shints) { shints->flags = PPosition | USPosition; shints->x = x; shints->y = y; XSetWMNormalHints(dpy, w, shints); XFree(shints); }
     XWMHints *wh = XAllocWMHints();
@@ -4158,7 +4186,9 @@ static void ktb_toggle_zorder_respawn(void) {
             char *av[9];
             int n, j, devnull;
             setsid();
-            nice(8); /* real, mild CPU-priority yield to the strip above - see header comment */
+        #ifndef _WIN32
+    nice(8); /* real, mild CPU-priority yield to the strip above - see header comment */
+#endif
             devnull = open("/dev/null", O_RDWR);
             if (devnull >= 0) {
                 dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
@@ -8942,7 +8972,9 @@ static int layout_dock_bar(Elem *page) {
         bar_max = sw - inset * 2;
         if (bar_max < 80) bar_max = 80;
         g_win_x = inset;
-        g_win_y = sh - g_win_h;
+        /* Margin keeps the bar visible above Windows taskbar / WSLg edges. */
+        g_win_y = sh - g_win_h - 96;
+        if (g_win_y < 0) g_win_y = 0;
         g_win_w = (g_dock_bottom_fit_w >= 80 && g_dock_bottom_fit_w < bar_max) ? g_dock_bottom_fit_w : bar_max;   /* flex bottom bar keeps its fitted width */
     } else {
         g_win_x = ox;
@@ -9133,10 +9165,8 @@ static void dock_paint_peer(void) {
 
 #ifdef _WIN32
 /* REAL FIX 2026-10-01 - see the map guard inside dock_paint_menu(). Win32
- * only: Linux keeps the original unconditional move+raise every paint. */
-static int g_dock_menu_mapped = 0;
-static int g_dock_menu_msx = 0, g_dock_menu_msy = 0;
-static int g_dock_menu_mw = 0, g_dock_menu_mh = 0;
+ * only: Linux keeps the original unconditional move+raise every paint.
+ * (mw/mh/mapped/msx/msy declared above; this block kept as a no-op marker.) */
 #endif
 
 /* Thumb / track drag of the long dock dropdown: pointer y inside the menu window -> first visible content row. Same thumb
@@ -11773,6 +11803,13 @@ static void kh_clipboard_request_paste(void) {
      * out via XSendEvent which never lands back (propagate skips
      * windows not selecting the type), so no SelectionNotify ever
      * arrives. Short-circuit: insert our own text directly. */
+#ifdef _WIN32
+    /* Windows: no X selection round-trip; paste our own clipboard text. */
+    if (g_default_input_elem) {
+        kh_clipboard_insert_text(g_default_input_elem, g_clipboard_text);
+        if (!g_quit) redraw();
+    }
+#else
     if (XGetSelectionOwner(dpy, g_atom_clipboard) == win && g_default_input_elem) {
         kh_clipboard_insert_text(g_default_input_elem, g_clipboard_text);
         if (!g_quit) redraw();
@@ -11782,6 +11819,7 @@ static void kh_clipboard_request_paste(void) {
      * KH_CLIP_PASTE property - answered async by a SelectionNotify. */
     XConvertSelection(dpy, g_atom_clipboard, g_atom_utf8, g_atom_paste_prop, win, CurrentTime);
     XFlush(dpy);
+#endif
 }
 
 /* Insert an arbitrary run of bytes at an armed field's cursor, reusing
@@ -12713,7 +12751,12 @@ static void kh_write_frame_receipt(const char *dir, int pid, const char *base, u
     if (of) { kh_receipt_objects_walk(of, g_window); fclose(of); }
 
     char *rbuf = NULL; size_t rlen = 0;
-    FILE *r = open_memstream(&rbuf, &rlen);
+    FILE *r = NULL;
+#ifdef _WIN32
+    r = tmpfile();
+#else
+    r = open_memstream(&rbuf, &rlen);
+#endif
     if (!r) return;
     fprintf(r, "receipt_type=kh_x11_framesnapshot\n");
     fprintf(r, "generated_by=khtpm_core_render\n");
@@ -12733,7 +12776,11 @@ static void kh_write_frame_receipt(const char *dir, int pid, const char *base, u
     fprintf(r, "n_nav=%d\n", g_n_nav);
     fprintf(r, "objects_pdl=ascii_frames/%d.%d.objects.pdl\n", pid, seq);
     fprintf(r, "png=-\n");
+#ifdef _WIN32
+    { long _sz = ftell(r); if(_sz<0)_sz=0; rbuf=(char*)malloc((size_t)_sz+1); if(rbuf){ rewind(r); rlen=fread(rbuf,1,(size_t)_sz,r); rbuf[rlen]='\0'; } else rlen=0; fclose(r); }
+#else
     fclose(r);
+#endif
 
     FILE *fa = fopen(rsnap, "w");
     if (fa) { fwrite(rbuf, 1, rlen, fa); fclose(fa); }
@@ -12829,7 +12876,12 @@ static void kh_write_ascii_frame(void) {
      * presenter, the live file, the durable history block and the
      * receipt all describe one canonical serialization - no drift. */
     char *fbuf = NULL; size_t flen = 0;
-    FILE *ms = open_memstream(&fbuf, &flen);
+    FILE *ms = NULL;
+#ifdef _WIN32
+    ms = tmpfile();
+#else
+    ms = open_memstream(&fbuf, &flen);
+#endif
     if (!ms) return;
     fprintf(ms, "--- %s  pid %d  %s ---\n", base, (int)getpid(), ts);
     /* 2026-10-08: say so when the element pool overflowed. A truncated
@@ -12897,7 +12949,11 @@ static void kh_write_ascii_frame(void) {
         if (hi > lo)
             fprintf(ms, "[SEL] rows %d..%d (%d selected)\n", lo, hi, hi - lo + 1);
     }
+#ifdef _WIN32
+    { long _sz = ftell(ms); if(_sz<0)_sz=0; fbuf=(char*)malloc((size_t)_sz+1); if(fbuf){ rewind(ms); flen=fread(fbuf,1,(size_t)_sz,ms); fbuf[flen]='\0'; } else flen=0; fclose(ms); }
+#else
     fclose(ms);
+#endif
 
     FILE *f = fopen(fpath, "w");
     if (f) { fwrite(fbuf, 1, flen, f); fclose(f); }
@@ -18077,6 +18133,9 @@ static void dispatch_action(const char *action, const char *package_dir, const c
         /* Do not system() bash. Dir → Explorer. Read → prisc+x.exe + event.pal
          * (Choose-Read/Hear/Tao lives in that pal, not meta.pdl). */
         if (strstr(action, "xdg-open") || strstr(action, "explorer")) {
+#ifndef SW_SHOWNORMAL
+#define SW_SHOWNORMAL 1
+#endif
             ShellExecuteA(NULL, "open", package_dir, NULL, NULL, SW_SHOWNORMAL);
             return;
         }
@@ -18184,6 +18243,11 @@ static int self_exe_path(char *out, size_t out_sz) {
     if (_NSGetExecutablePath(out, &sz) != 0) return 0;
     char resolved[TP_PATH_BUF];
     if (realpath(out, resolved)) snprintf(out, out_sz, "%s", resolved);
+    return 1;
+#elif defined(_WIN32)
+    /* Windows: no /proc/self/exe. GetModuleFileNameA gives the exe path. */
+    DWORD n = GetModuleFileNameA(NULL, out, (DWORD)out_sz);
+    if (n == 0 || n >= (DWORD)out_sz) return 0;
     return 1;
 #else
     ssize_t slen = readlink("/proc/self/exe", out, out_sz - 1);
@@ -21563,7 +21627,7 @@ static int tp_main(int argc, char **argv) {
     char package_buf[TP_PATH_BUF];
     snprintf(package_buf, sizeof(package_buf), "%s", argv[1]);
 #ifdef _WIN32
-    win_package_rel(package_buf);
+    { void win_package_rel(char *path); win_package_rel(package_buf); }
 #endif
     const char *package_dir = package_buf;
     /* REAL, NEW 2026-09-13, direct instruction ("dig into whats
@@ -24227,7 +24291,9 @@ static void kh_ensure_dock_peer_window(void) {
 
     XSetWindowAttributes pswa;
     pswa.background_pixel = alloc_pixel(g_theme_bg);
-    pswa.override_redirect = False;
+    /* 2026-12-06: match main dock window WSLg behavior (override-redirect on WSLg
+     * so Weston doesn't reposition the bar mid-screen). */
+    pswa.override_redirect = (getenv("WSL_DISTRO_NAME") || getenv("WSL_INTEROP")) ? True : False;
     pswa.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask | KeyPressMask | StructureNotifyMask | FocusChangeMask;
     g_dock_peer_win = XCreateWindow(dpy, RootWindow(dpy, screen),
         g_dock_peer_x, g_dock_peer_y,
@@ -24812,7 +24878,12 @@ int main(int argc, char **argv) {
      * that IS the 217d97eb regression's real fix already in place
      * (short-lived popups/submenus correctly stay override_redirect,
      * per 03-pitfalls/X11-AND-SESSION-PITFALLS.md) - not touched here. */
-    int dock_managed = window_is_dock();
+    /* 2026-12-06: on WSLg/Weston, WM-managed dock windows were repositioned
+     * (bottom bar ended up mid-screen). WSLg is not Mutter; keep override-redirect
+     * there so our geometry sticks. Keep WM-managed on non-WSL desktops for the
+     * Mutter/XWayland keyboard-focus fix described above. */
+    int is_wslg = (getenv("WSL_DISTRO_NAME") != NULL || getenv("WSL_INTEROP") != NULL);
+    int dock_managed = window_is_dock() && !is_wslg;
     /* pc-hq-leg-vs-nu-fix.md §5-A-ii: <window class="managed"> is
      * WM-managed like the dock. Only pchq-board sets the class. */
     int win_managed = dock_managed || elem_has_class(g_window, "managed");

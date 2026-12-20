@@ -10,20 +10,36 @@ param(
 
 $ErrorActionPreference = "Continue"
 $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
+# REAL WIN ADD 2026-12-18 (engine mode): PCHQ_PKG redirects the DATA root
+# (session + persistent state) to an instance folder, exactly like
+# button.sh line 15 - programs stay in CODE_DIR. Without PCHQ_PKG this is
+# the plain interactive piececraft-hq instance, behaviour unchanged.
+$CODE_DIR = $SCRIPT_DIR
+if ($env:PCHQ_PKG -and (Test-Path -LiteralPath $env:PCHQ_PKG)) {
+    try { $SCRIPT_DIR = (Resolve-Path -LiteralPath $env:PCHQ_PKG).Path } catch {}
+}
 Set-Location -LiteralPath $SCRIPT_DIR
+$EngineMode = ($env:PCHQ_ENGINE_MODE -eq "1")
 
 $MSYS = "C:\msys64\mingw64\bin"
 if (Test-Path $MSYS) {
     if ($env:Path -notlike "*$MSYS*") { $env:Path = "$MSYS;$env:Path" }
 }
 
-# House = two levels up from @.apps/piececraft-hq
-$HOUSE_DIR = Split-Path (Split-Path $SCRIPT_DIR -Parent) -Parent
+# House = two levels up from @.apps/piececraft-hq. REAL WIN FIX 2026-12-18:
+# derive from CODE_DIR (programs), not SCRIPT_DIR - in engine mode
+# SCRIPT_DIR is the instance DATA root (@.apps/rpg-edit-hq/rpg-edit-hq-pchq),
+# two-ups from which is @.apps, and every house-relative resolution
+# (loc_house_root/loc_real_root in the session ops) then lands one level
+# wrong: house_root.txt held <house>/@.apps, the inbox resolved to a
+# nonexistent path, and pc_menu_input never drained it.
+$HOUSE_DIR = Split-Path (Split-Path $CODE_DIR -Parent) -Parent
 
 function Get-Bin([string]$rel) {
-    $exe = Join-Path $SCRIPT_DIR ($rel + ".exe")
+    # Programs live in CODE_DIR even when SCRIPT_DIR is an instance DATA root.
+    $exe = Join-Path $CODE_DIR ($rel + ".exe")
     if (Test-Path -LiteralPath $exe) { return $exe }
-    $plain = Join-Path $SCRIPT_DIR $rel
+    $plain = Join-Path $CODE_DIR $rel
     if (Test-Path -LiteralPath $plain) { return $plain }
     return $null
 }
@@ -51,7 +67,7 @@ function Invoke-Kill {
 }
 
 function Invoke-Compile {
-    $build = Join-Path $SCRIPT_DIR "scripts\build.ps1"
+    $build = Join-Path $CODE_DIR "scripts\build.ps1"
     if (-not (Test-Path -LiteralPath $build)) {
         Write-Error "MISSING scripts\build.ps1"
         return 1
@@ -91,7 +107,7 @@ function Invoke-Run {
         "ops\+x\pc_menu_input.+x",
         "ops\+x\pc_compose_frame.+x"
     )
-    $missing = @($need | Where-Object { -not (Test-Path (Join-Path $SCRIPT_DIR $_)) })
+    $missing = @($need | Where-Object { -not (Test-Path (Join-Path $CODE_DIR $_)) })
     if ($missing.Count -gt 0) {
         Write-Host "Missing bins - compiling..." -ForegroundColor Yellow
         $rc = Invoke-Compile
@@ -100,8 +116,17 @@ function Invoke-Run {
         Write-Host "  required bins present"
     }
 
-    Write-Host "[2/4] Kill previous session..."
-    Invoke-Kill
+    if ($EngineMode) {
+        # Engine mode (taskbar path): never Invoke-Kill here - its name-only
+        # sweep would kill the board-viewer pal/widget stack too. Dedup is
+        # the caller's job (rpg-edit button.ps1 checks session_dir.txt).
+        Write-Host "[2/4] Engine mode: no kill sweep (detached stack owns its lifetime)"
+        $env:NO_GL = "1"    # widget owns the GL display, same as Linux engine mode
+        $env:NO_TERM = "1"  # no console renderer without a tty
+    } else {
+        Write-Host "[2/4] Kill previous session..."
+        Invoke-Kill
+    }
 
     Write-Host "[3/4] Session isolation..."
     $sid = "{0}-{1}" -f [int][double]::Parse((Get-Date -UFormat %s)), $PID
@@ -114,13 +139,13 @@ function Invoke-Run {
     }
     New-Item -ItemType Directory -Path (Join-Path $SCRIPT_DIR "data") -Force | Out-Null
 
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "system") (Join-Path $SESSION "system")
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "ops") (Join-Path $SESSION "ops")
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "pal") (Join-Path $SESSION "pal")
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "default_op.txt") (Join-Path $SESSION "default_op.txt")
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "pieces\chtpm") (Join-Path $SESSION "pieces\chtpm")
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "pieces\registry") (Join-Path $SESSION "pieces\registry")
-    Copy-TreeLink (Join-Path $SCRIPT_DIR "projects\piececraft-hq\pieces") (Join-Path $SESSION "projects\piececraft-hq\pieces")
+    Copy-TreeLink (Join-Path $CODE_DIR "system") (Join-Path $SESSION "system")
+    Copy-TreeLink (Join-Path $CODE_DIR "ops") (Join-Path $SESSION "ops")
+    Copy-TreeLink (Join-Path $CODE_DIR "pal") (Join-Path $SESSION "pal")
+    Copy-TreeLink (Join-Path $CODE_DIR "default_op.txt") (Join-Path $SESSION "default_op.txt")
+    Copy-TreeLink (Join-Path $CODE_DIR "pieces\chtpm") (Join-Path $SESSION "pieces\chtpm")
+    Copy-TreeLink (Join-Path $CODE_DIR "pieces\registry") (Join-Path $SESSION "pieces\registry")
+    Copy-TreeLink (Join-Path $CODE_DIR "projects\piececraft-hq\pieces") (Join-Path $SESSION "projects\piececraft-hq\pieces")
     Copy-TreeLink (Join-Path $SCRIPT_DIR "data") (Join-Path $SESSION "data")
 
     # persistent config / board / entities
@@ -193,11 +218,48 @@ display_name=Aomorai-editor
     Write-NoBom (Join-Path $SESSION "pieces\system\real_project_root.txt") ($realRel + "`n")
     Write-Host ("  real_project_root={0}" -f $realRel)
 
-    Write-NoBom (Join-Path $SESSION "pieces\apps\player_app\state.txt") @"
+    # REAL WIN FIX 2026-12-18 (engine-mode parity): mirror button.sh's
+    # playing-state branch. This used to unconditionally write the
+    # new_game module - in engine mode (no tty keyboard) that pal never
+    # drains the widget inbox, so CONFIRM_START_MAP sat forever and the
+    # board stayed on the template book. Read the REAL config's
+    # game_state; auto-seed a world when still setup (pc_generate_chunk,
+    # same call CREATE_WORLD_SEEDED makes), then main_module/main.chtpm.
+    $gameState = "setup"
+    if (Test-Path -LiteralPath $cfg) {
+        $gm = [regex]::Match((Get-Content -LiteralPath $cfg -Raw), '(?m)^game_state=(\S+)')
+        if ($gm.Success) { $gameState = $gm.Groups[1].Value }
+    }
+    if ($gameState -ne "playing") {
+        $gen = Join-Path $SESSION "ops\+x\pc_generate_chunk.+x"
+        if (Test-Path -LiteralPath $gen) {
+            $env:PRISC_PROJECT_ROOT = $SESSION
+            Push-Location -LiteralPath $SESSION
+            try { & $gen ([int][double]::Parse((Get-Date -UFormat %s))) 0 0 | Out-Null } finally { Pop-Location }
+            foreach ($cf in @($cfg, (Join-Path $SESSION "pieces\system\config.txt"))) {
+                if (Test-Path -LiteralPath $cf) {
+                    ((Get-Content -LiteralPath $cf -Raw) -replace '(?m)^game_state=.*$', 'game_state=playing') | Set-Content -LiteralPath $cf -Encoding utf8
+                }
+            }
+            $gameState = "playing"
+            Write-Host "  auto-seeded world (game_state=playing)"
+        }
+    }
+    if ($gameState -eq "playing") {
+        Write-NoBom (Join-Path $SESSION "pieces\apps\player_app\state.txt") @"
+module_path=system/prisc+x pal/main_module.pal
+project_id=piececraft-hq
+active_target_id=main
+"@
+        $PalLayout = "pieces/chtpm/layouts/main.chtpm"
+    } else {
+        Write-NoBom (Join-Path $SESSION "pieces\apps\player_app\state.txt") @"
 module_path=system/prisc+x pal/new_game_module.pal
 project_id=piececraft-hq
 active_target_id=new_game
 "@
+        $PalLayout = "pieces/chtpm/layouts/new_game.chtpm"
+    }
 
     Write-Host "[4/4] Launch (session=$sid)..."
     # CRITICAL (wsr/TPMOS Win pitfall): use relative "." not absolute
@@ -205,8 +267,9 @@ active_target_id=new_game
     # fopen → empty current_frame / empty terminal / black GL.
     $env:PRISC_PROJECT_ROOT = "."
     $env:PRISC_PROJECT_ID = "piececraft-hq"
+    $env:PCHQ_HOST_ID = Split-Path -Leaf $SCRIPT_DIR   # board-viewer scopes its engine session by host folder name (button.sh parity)
     $env:NO_NET = "1"
-    $env:PAL_LAYOUT = "pieces/chtpm/layouts/new_game.chtpm"
+    $env:PAL_LAYOUT = $PalLayout
     $env:SKIP_ORCH_COMPILE = "1"
 
     # Prefer bins from session (junction) so relative paths resolve
@@ -277,7 +340,7 @@ active_target_id=new_game
     foreach ($glutDll in $glutCandidates) {
         if (-not (Test-Path $glutDll)) { continue }
         $dllName = Split-Path $glutDll -Leaf
-        foreach ($destDir in @((Join-Path $SCRIPT_DIR "system"), (Join-Path $SESSION "system"))) {
+        foreach ($destDir in @((Join-Path $CODE_DIR "system"), (Join-Path $SESSION "system"))) {
             if (-not (Test-Path -LiteralPath $destDir)) { continue }
             $dest = Join-Path $destDir $dllName
             if (-not (Test-Path -LiteralPath $dest)) {
@@ -365,14 +428,34 @@ public class WinRaise {
 
     Push-Location -LiteralPath $SESSION
     try {
-        & $kb
+        if ($EngineMode) {
+            # Linux engine-mode parity: no tty keyboard reader (it would exit
+            # instantly detached and tear the session down); block on the
+            # orchestrator - the game's real lifetime. session_dir.txt lets
+            # the rpg launcher dedup/find this session.
+            Write-NoBom (Join-Path $SCRIPT_DIR "pieces\system\session_dir.txt") ($SESSION + "`n")
+            Write-Host "ENGINE MODE: blocking on orchestrator pid=$($pOrch.Id) (session=$SESSION)"
+            $pOrch.WaitForExit()
+        } else {
+            & $kb
+        }
     } finally {
         Pop-Location
         if ($pOrch -and -not $pOrch.HasExited) { Stop-Process -Id $pOrch.Id -Force -EA SilentlyContinue }
         if ($pGl -and -not $pGl.HasExited) { Stop-Process -Id $pGl.Id -Force -EA SilentlyContinue }
         if ($pRgb -and -not $pRgb.HasExited) { Stop-Process -Id $pRgb.Id -Force -EA SilentlyContinue }
         if ($pRend -and -not $pRend.HasExited) { Stop-Process -Id $pRend.Id -Force -EA SilentlyContinue }
-        Invoke-Kill
+        if ($EngineMode) {
+            # Scoped teardown (Linux kill_own_module by cwd; Windows has no
+            # cross-process cwd read): stop this program dir's session-stack
+            # processes by executable path. Never the broad Invoke-Kill -
+            # it would take the board-viewer pal/widget with it.
+            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+                Where-Object { $_.ExecutablePath -like "*piececraft-hq\system\prisc+x.exe" -or $_.ExecutablePath -like "*piececraft-hq\system\chtpm_parser_pal.exe" -or $_.ExecutablePath -like "*piececraft-hq\system\chtpm_rgb_render.exe" } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        } else {
+            Invoke-Kill
+        }
         if (Test-Path -LiteralPath $SESSION) {
             Remove-Item -LiteralPath $SESSION -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -387,11 +470,11 @@ function Invoke-Check {
         "ops\+x\pc_menu_input.+x", "ops\+x\pc_compose_frame.+x"
     )
     foreach ($b in $bins) {
-        if (Test-Path (Join-Path $SCRIPT_DIR $b)) { Write-Host "OK   $b" }
+        if (Test-Path (Join-Path $CODE_DIR $b)) { Write-Host "OK   $b" }
         else { Write-Host "MISSING $b" }
     }
     foreach ($b in @("system\chtpm_rgb_render.exe", "system\gl_mirror.exe")) {
-        if (Test-Path (Join-Path $SCRIPT_DIR $b)) { Write-Host "OK   $b (GL)" }
+        if (Test-Path (Join-Path $CODE_DIR $b)) { Write-Host "OK   $b (GL)" }
         else { Write-Host "OPTIONAL-MISS $b" }
     }
     return 0
@@ -399,6 +482,7 @@ function Invoke-Check {
 
 $a = $Action.ToLowerInvariant()
 if ($a -in @("compile", "c", "build")) { exit (Invoke-Compile) }
+elseif ($a -in @("run-engine", "engine")) { $env:PCHQ_ENGINE_MODE = "1"; exit (Invoke-Run) }   # REAL WIN ADD 2026-12-18: detached taskbar engine mode (Linux PCHQ_ENGINE_MODE parity)
 elseif ($a -in @("run", "r", "start")) { exit (Invoke-Run) }
 elseif ($a -in @("kill", "k", "stop")) { Invoke-Kill; exit 0 }
 elseif ($a -in @("check", "verify")) { exit (Invoke-Check) }

@@ -431,6 +431,29 @@ static void read_kv(const char *path, const char *key, char *out, size_t outsz) 
  * session (not read directly by bv_dispatch.+x, which has no reason to
  * know about khtpm registries) as a plain "1"/"0" file - see
  * bv_dispatch.c's own read of it for the render-skip/pause logic. */
+#ifdef _WIN32
+/* REAL WIN FIX 2026-12-18: getppid() does not exist on Windows. The
+ * renderer's pid is still what names the registry file, so walk the
+ * process snapshot for this process's real parent instead of a guess. */
+#include <tlhelp32.h>
+static int board_parent_pid(void) {
+    DWORD me = GetCurrentProcessId();
+    int ppid = (int)me;
+    HANDLE h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (h != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32 pe;
+        pe.dwSize = sizeof(pe);
+        if (Process32First(h, &pe)) {
+            do {
+                if (pe.th32ProcessID == me) { ppid = (int)pe.th32ParentProcessID; break; }
+            } while (Process32Next(h, &pe));
+        }
+        CloseHandle(h);
+    }
+    return ppid;
+}
+#define getppid() board_parent_pid()
+#endif
 static int renderer_says_minimized(const char *house) {
     char path[PATH_MAX];
     snprintf(path, sizeof(path), "%s/#.desktop/livedesk_hq_windows_%d.txt", house, (int)getppid());
@@ -446,13 +469,45 @@ static int renderer_says_minimized(const char *house) {
 }
 /* ENGINE LABEL (D154, owner 2026-11-27: "it says playing on screen ... would be good if in red letters somewhere it said its not expected to work"): is the 3D engine process of this board alive? */
 /* The engine daemon writes <session>/pieces/display/.gpu_render.pid; a board that runs it has .gpu_enabled beside it. Alive = the pid answers kill(pid, 0) and is not a zombie. 1 alive, 0 dead, -1 this board has no daemon (one-shot renders). */
+/* REAL WIN FIX 2026-12-18 (also helps headless-Linux CPU builds): the
+ * label said "ENGINE OFF - keys will not work" on the CPU one-shot path,
+ * where no daemon pid ever exists but bv_render_3d demonstrably renders
+ * a fresh overlay every tick. Dead/missing daemon pid now falls back to
+ * overlay-receipt freshness: a receipt written within the last minute
+ * means the engine is producing frames, keys included. */
+static int file_fresh_within(const char *path, long long max_age_ms) {
+#ifdef _WIN32
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fad)) return 0;
+    FILETIME now; GetSystemTimeAsFileTime(&now);
+    unsigned long long w = ((unsigned long long)fad.ftLastWriteTime.dwHighDateTime << 32) | fad.ftLastWriteTime.dwLowDateTime;
+    unsigned long long n = ((unsigned long long)now.dwHighDateTime << 32) | now.dwLowDateTime;
+    if (n <= w) return 1;
+    return (n - w) <= (unsigned long long)max_age_ms * 10000ULL;
+#else
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
+    long long age_ms = (long long)(ts.tv_sec - st.st_mtim.tv_sec) * 1000LL + (ts.tv_nsec - st.st_mtim.tv_nsec) / 1000000LL;
+    return age_ms >= 0 && age_ms <= max_age_ms;
+#endif
+}
 static int pchq_engine_state(const char *bv_session) {
     char gf[PATH_MAX], gp[PATH_MAX]; snprintf(gf, sizeof gf, "%s/pieces/display/.gpu_enabled", bv_session); snprintf(gp, sizeof gp, "%s/pieces/display/.gpu_render.pid", bv_session);
     if (access(gf, F_OK) != 0) return -1;
     long pid = 0; FILE *pf = fopen(gp, "r"); if (pf) { if (fscanf(pf, "%ld", &pid) != 1) pid = 0; fclose(pf); }
-    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM)) return 0;
+    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM)) {
+        char rp[PATH_MAX]; snprintf(rp, sizeof rp, "%s/pieces/display/rgb_frame_3d_overlay.receipt.txt", bv_session);
+        if (file_fresh_within(rp, 60000)) return 1;   /* CPU one-shot path: fresh overlay = engine alive */
+        return 0;
+    }
+#ifndef _WIN32
     char sp[64], sl[512]; snprintf(sp, sizeof sp, "/proc/%ld/stat", pid); FILE *sf = fopen(sp, "r");
     if (sf) { if (fgets(sl, sizeof sl, sf)) { char *rp = strrchr(sl, ')'); if (rp && rp[1] == ' ' && rp[2] == 'Z') { fclose(sf); return 0; } } fclose(sf); }
+#endif
+    /* _WIN32: kill(pid,0) above is already a real OpenProcess existence
+     * probe (khtpm_win_compat.c), and Windows has no zombie state to
+     * filter - the /proc stat parse is Linux-only. */
     return 1;
 }
 static void write_window_minimized_flag(const char *bv_session, int minimized) {
@@ -529,10 +584,41 @@ static void run_page_hooks(const char *house, const char *pkg, const char *book,
             o[on] = 0; av[ac++] = o;
         }
         av[ac] = NULL;
+#ifdef _WIN32
+        /* REAL WIN FIX 2026-12-18: fork/execv/waitpid do not exist on
+         * Windows. Same contract: run the hook, give it 5 s, kill it if
+         * it overruns. Quoting follows CommandLineToArgvW (the same rule
+         * khtpm_strip_posix_win.c's spawn uses). */
+        {
+            char cl[4096] = "";
+            for (int i = 0; av[i] && i < 10; i++) {
+                if (i) strncat(cl, " ", sizeof(cl) - strlen(cl) - 1);
+                size_t o = strlen(cl);
+                if (o + 2 < sizeof(cl)) cl[o++] = '"';
+                for (const char *q = av[i]; *q && o + 2 < sizeof(cl); q++) {
+                    if (*q == '"') cl[o++] = '\\';
+                    cl[o++] = *q;
+                }
+                if (o + 1 < sizeof(cl)) cl[o++] = '"';
+                cl[o] = 0;
+            }
+            wchar_t wexe[PATH_MAX], wcl[4096];
+            MultiByteToWideChar(CP_UTF8, 0, exe, -1, wexe, PATH_MAX);
+            MultiByteToWideChar(CP_UTF8, 0, cl, -1, wcl, 4096);
+            STARTUPINFOW si; PROCESS_INFORMATION pi;
+            ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+            ZeroMemory(&pi, sizeof(pi));
+            if (CreateProcessW(wexe, wcl, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+                if (WaitForSingleObject(pi.hProcess, 5000) == WAIT_TIMEOUT) TerminateProcess(pi.hProcess, 1);
+                CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+            }
+        }
+#else
         pid_t c = fork(); if (c < 0) continue;
         if (c == 0) { int nul = open("/dev/null", O_RDWR); if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); } execv(exe, av); _exit(127); }
         for (int i = 0; i < 100; i++) { int st; pid_t r = waitpid(c, &st, WNOHANG); if (r == c || r < 0) { c = 0; break; } usleep(50000); }
         if (c > 0) { kill(c, SIGKILL); waitpid(c, NULL, 0); }
+#endif
     }
     fclose(fp);
 }
@@ -556,7 +642,13 @@ static const char *host_root(const char *house, const char *host_id) {
     if (g_board_pkg && g_board_pkg[0] && host_id && host_id[0]) {
         char alt[PATH_MAX], resolved[PATH_MAX];
         snprintf(alt, sizeof(alt), "%s/../%s", g_board_pkg, host_id);
+#ifdef _WIN32
+        /* REAL WIN FIX 2026-12-18: MinGW has no POSIX realpath();
+         * _fullpath is its CRT equivalent (absolute, normalized). */
+        if (_fullpath(resolved, alt, PATH_MAX)) { snprintf(buf, sizeof(buf), "%s", resolved); return buf; }
+#else
         if (realpath(alt, resolved)) { snprintf(buf, sizeof(buf), "%s", resolved); return buf; }
+#endif
     }
     snprintf(buf, sizeof(buf), "%s", fallback);
     return buf;
@@ -786,7 +878,12 @@ static void quad_text_panes(const char *root, unsigned char *o, int w, int h, in
         }
     }
     struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
-    struct tm tmv; localtime_r(&ts.tv_sec, &tmv);
+    struct tm tmv;
+#ifdef _WIN32
+    localtime_s(&tmv, &ts.tv_sec);   /* REAL WIN FIX 2026-12-18: MinGW's CRT has localtime_s, not localtime_r under strict c11 */
+#else
+    localtime_r(&ts.tv_sec, &tmv);
+#endif
     char ftime[32]; snprintf(ftime, sizeof(ftime), "%02d:%02d:%02d.%03ld", tmv.tm_hour, tmv.tm_min, tmv.tm_sec, ts.tv_nsec / 1000000L);
     int y0 = hh + 1 + 4, step = QG_H + 2;
     char cl[8][96]; int nc = 0;

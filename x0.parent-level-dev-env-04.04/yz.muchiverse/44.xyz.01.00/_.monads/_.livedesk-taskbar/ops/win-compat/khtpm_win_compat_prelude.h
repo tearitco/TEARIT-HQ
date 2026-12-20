@@ -132,8 +132,83 @@ int khtpm_win_rename(const char *oldp, const char *newp);
 #define rename khtpm_win_rename
 #endif
 
+/* --- <sys/stat.h> lstat ---------------------------------------------------
+ * REAL, NEW 2026-12-18 - khtpm_events_hq_manager.c:1028 calls lstat() to
+ * tell a regular file from anything else while scanning an event_pkg
+ * dir. MinGW-w64 only declares lstat under feature-test macros this
+ * build does not set, so the call is implicit (a hard error with
+ * -Werror=implicit-function-declaration on newer gcc). Implemented
+ * for real in khtpm_win_compat.c over stat(): the house never uses
+ * symlinks anywhere (they do not survive Windows checkouts), so
+ * lstat and stat are the same question here. */
+/* Declared against the shim's own tag (win-compat/sys/stat.h renames
+ * struct stat to struct khtpm_stat by macro for every TU that includes
+ * it) - including <sys/stat.h> HERE would pull <time.h> in with strict
+ * -std=c11 hiding localtime_r for every later include (2026-12-18
+ * renderer build break, found live). */
+struct khtpm_stat;
+int lstat(const char *path, struct khtpm_stat *buf);
+
 /* --- <sys/wait.h> is shimmed by win-compat/sys/wait.h; <sys/select.h> and
  * <X11/*> by the rest of this directory. Nothing to declare here. */
+
+/* --- the recurring POSIX pair MinGW's CRT lacks under strict c11 ----------
+ * REAL WIN FIX 2026-12-18: found first in pchq_board_projector.c, then
+ * again in board-viewer's bv_menu_input/bv_move_range - the same two
+ * functions every house C file eventually reaches. Fixed ONCE here
+ * instead of per file (WIN-COMPAT-RULE):
+ *   - realpath(): MinGW has no POSIX realpath; _fullpath is its CRT
+ *     equivalent (absolute + normalized). House callers always pass a
+ *     char[PATH_MAX] buffer, and PATH_MAX is 4096 in house code.
+ *   - localtime_r(): MinGW's CRT only offers localtime_s under strict
+ *     -std=c11. Same POSIX signature kept so no call site changes.
+ * Both are implemented in khtpm_win_compat.c. */
+#include <time.h>
+char *realpath(const char *path, char *resolved_path);
+struct tm *localtime_r(const time_t *timep, struct tm *result);
+/* fmemopen(): MinGW-w64 declares no fmemopen under strict modes either
+ * (bv_render_3d.c's events snapshot reads memory through it). Read-mode
+ * shim over tmpfile() in khtpm_win_compat.c - the only mode the house
+ * uses. 2026-12-18. */
+#include <stddef.h>
+FILE *fmemopen(void *buf, size_t size, const char *mode);
+/* getppid(): MinGW has none. Toolhelp-snapshot parent lookup in
+ * khtpm_win_compat.c (loop_guard.c needs its real pal-VM parent on
+ * Windows; the projector carries its own copy for the same reason).
+ * 2026-12-18. */
+#include <sys/types.h>
+pid_t getppid(void);
+/* --- petslike_core POSIX smalls (2026-12-19, first reached via
+ * rpg_edit_hq.c): MinGW lacks pipe/SIGKILL/SIGPIPE/SIGHUP/setsid/setpgid/
+ * fsync/link/nice/fcntl declarations. Signal numbers are the POSIX ones
+ * (win-compat kill() passes them through as TerminateProcess exit codes -
+ * symbols first, semantics where a site depends on them). fork() is
+ * DECLARED here and DEFINED by khtpm_strip_posix_win.c's stub (-1: no
+ * child arm ever runs) in builds that link it. */
+#include <signal.h>
+#ifndef SIGKILL
+#define SIGKILL 9
+#endif
+#ifndef SIGPIPE
+#define SIGPIPE 13
+#endif
+#ifndef SIGHUP
+#define SIGHUP 1
+#endif
+#ifndef F_SETFD
+#define F_SETFD 2
+#endif
+#ifndef FD_CLOEXEC
+#define FD_CLOEXEC 1
+#endif
+int pipe(int fds[2]);
+int fork(void);    /* defined by khtpm_strip_posix_win.c (stub -1) */
+int setsid(void);  /* defined by khtpm_strip_posix_win.c (stub) */
+int setpgid(pid_t pid, pid_t pgid);
+int fsync(int fd);
+int link(const char *oldp, const char *newp);
+int nice(int inc);
+int fcntl(int fd, int cmd, ...);
 
 #ifdef __cplusplus
 }

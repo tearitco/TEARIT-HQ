@@ -33,7 +33,9 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
-#include <sys/resource.h>
+#ifndef _WIN32
+#include <sys/resource.h>   /* REAL WIN FIX 2026-12-18: MinGW has no sys/resource.h and this file never calls rusage/rlimit - include is dead on Windows */
+#endif
 #include <sys/stat.h>
 #include <signal.h>
 #include <fcntl.h>
@@ -103,6 +105,50 @@ static int engine_spawn_allowed(void) {
  * stdout/stderr -> /dev/null so a chatty op never pollutes the pal VM's
  * own stdout (same as game_dispatch.c's run_op). */
 static int run_argv(char *const argv[]) {
+#ifdef _WIN32
+    /* REAL WIN FIX 2026-12-18: fork/execv/waitpid do not exist on Windows.
+     * Same contract via CreateProcessW: run, wait, return the exit code,
+     * child stdout/stderr to NUL. The canonical tree names ops *.+x; the
+     * Windows build installs both names, but prefer the .exe sibling so
+     * the loader never has to guess at a non-.exe extension. */
+    {
+        char exe[PATH_BUF];
+        snprintf(exe, sizeof(exe), "%s", argv[0] ? argv[0] : "");
+        size_t en = strlen(exe);
+        if (en > 3 && strcmp(exe + en - 3, ".+x") == 0) memcpy(exe + en - 3, ".exe", 5);
+        char cl[8192] = "";
+        for (int i = 0; argv[i]; i++) {
+            const char *tok = (i == 0) ? exe : argv[i];
+            if (i) strncat(cl, " ", sizeof(cl) - strlen(cl) - 1);
+            size_t o = strlen(cl);
+            if (o + 2 < sizeof(cl)) cl[o++] = '"';
+            for (const char *q = tok; *q && o + 2 < sizeof(cl); q++) {
+                if (*q == '"' || *q == '\\') cl[o++] = '\\';
+                cl[o++] = *q;
+            }
+            if (o + 1 < sizeof(cl)) cl[o++] = '"';
+            cl[o] = 0;
+        }
+        wchar_t wexe[PATH_BUF], wcl[8192];
+        MultiByteToWideChar(CP_UTF8, 0, exe, -1, wexe, PATH_BUF);
+        MultiByteToWideChar(CP_UTF8, 0, cl, -1, wcl, 8192);
+        HANDLE hn = CreateFileA("NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        STARTUPINFOW si; PROCESS_INFORMATION pi;
+        ZeroMemory(&si, sizeof(si)); si.cb = sizeof(si);
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdInput = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+        si.hStdOutput = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+        si.hStdError = hn != INVALID_HANDLE_VALUE ? hn : NULL;
+        ZeroMemory(&pi, sizeof(pi));
+        BOOL ok = CreateProcessW(wexe, wcl, NULL, NULL, hn != INVALID_HANDLE_VALUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+        if (hn != INVALID_HANDLE_VALUE) CloseHandle(hn);
+        if (!ok) return -1;
+        WaitForSingleObject(pi.hProcess, INFINITE);
+        DWORD rc = 1; GetExitCodeProcess(pi.hProcess, &rc);
+        CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+        return (int)rc;
+    }
+#else
     pid_t pid = fork();
     if (pid == 0) {
         if (!freopen("/dev/null", "w", stdout)) _exit(1);
@@ -115,6 +161,7 @@ static int run_argv(char *const argv[]) {
         return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
     }
     return -1;
+#endif
 }
 static int run_op(const char *path, const char *arg1) {
     char *av[3] = { (char *)path, (char *)arg1, NULL };
@@ -478,6 +525,8 @@ int main(void) {
                  * the bv_compose_frame + marker below still fire so the
                  * window repaints even if the daemon is a beat behind. */
             } else {
+#ifndef _WIN32
+                /* REAL WIN FIX 2026-12-18: the double-fork daemon spawn below is POSIX-only (setsid/SIGHUP/setpriority). On Windows this falls through to the one-shot run_op() right after, which is the same fallback the CPU path uses. */
                 if (gpu_enabled && !daemon_live && engine_spawn_allowed()) {
                     pid_t dp = fork();
                     if (dp == 0) {
@@ -509,6 +558,7 @@ int main(void) {
                         waitpid(dp, NULL, 0);   /* reap the immediate child (it _exit(0)s after its own fork) */
                     }
                 }
+#endif
                 pj(op_path, sizeof(op_path), "ops/+x/bv_render_3d.+x");
                 run_op(op_path, NULL);
             }
