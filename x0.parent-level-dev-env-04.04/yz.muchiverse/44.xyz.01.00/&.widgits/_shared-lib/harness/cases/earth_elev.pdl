@@ -1,0 +1,21 @@
+# earth_elev (2026-12-20): hgt_read_op, the SRTM tile reader (free-worker draft, read in full). Fixture: a 3x3 big-endian tile N10E020, rows north to south: 100 200 300 / 400 500 VOID / 700 800 900.
+RESULTS | ../results/earth_elev.txt
+CASE    | earth_elev
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/hgt/t3.hgt | t3.hgt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hr | $HOUSE/@.apps/earth-moth/ops/hgt_read_op.c | -lm
+EXPECT_EXIT | 0 | hgt_read_op-builds-strict
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 3 | 10.0 | 20.0
+EXPECT_OUT | ELEV 700 | south-west-corner
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 3 | 11.0 | 21.0
+EXPECT_OUT | ELEV 300 | north-east-corner
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 3 | 10.5 | 20.5
+EXPECT_OUT | ELEV 500 | centre
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 3 | 11.0 | 20.0
+EXPECT_OUT | ELEV 100 | north-west-corner-row-0-is-north
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 3 | 10.5 | 21.0
+EXPECT_EXIT | 3 | NEGATIVE-void-sample-rc3
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 3 | 12.0 | 20.5
+EXPECT_EXIT | 2 | NEGATIVE-outside-the-tile-rc2
+RUN | $T/hr | $T/t3.hgt | 10 | 20 | 4 | 10.5 | 20.5
+EXPECT_EXIT | 2 | NEGATIVE-wrong-sample-count-rc2
