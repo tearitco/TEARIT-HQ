@@ -1,0 +1,39 @@
+# legend of map.txt (written by rmmc_biome_op from biomes.pdl; do not edit by hand)
+# glyph = the cell's height H in levels above the floor level. '.' = no land.
+# glyph | H | engine extrusion value
+GLYPH | 1 | 1 | 1
+GLYPH | E | 14 | 14
+GLYPH | H | 17 | 17
+GLYPH | I | 18 | 18
+GLYPH | K | 20 | 20
+GLYPH | L | 21 | 21
+GLYPH | N | 23 | 23
+GLYPH | V | 31 | 31
+GLYPH | Z | 35 | 35
+# atlas slot | tile name | source png
+SLOT | 8 | water | ITEMS/mcl_core/textures/default_water_source_animated.png
+SLOT | 9 | water_deep | ITEMS/mcl_core/textures/default_water_source_animated.png
+SLOT | 1 | deck | ITEMS/mcl_wool/textures/wool_dark_grey.png
+SLOT | 2 | deckedge | ITEMS/mcl_wool/textures/wool_grey.png
+SLOT | 1 | rust | -
+SLOT | 1 | brown | -
+SLOT | 1 | yellow | -
+SLOT | 6 | pad | ITEMS/mcl_wool/textures/wool_dark_green.png
+SLOT | 1 | cred | -
+SLOT | 1 | cblue | -
+SLOT | 1 | black | -
+SLOT | 1 | cglass | -
+SLOT | 1 | cgreen | -
+SLOT | 1 | cgrey | -
+SLOT | 1 | colive | -
+SLOT | 1 | corange | -
+SLOT | 1 | csand | -
+SLOT | 1 | csilver | -
+SLOT | 1 | cteal | -
+SLOT | 1 | cwhite | -
+SLOT | 1 | road_asphalt | -
+SLOT | 1 | road_line | -
+SLOT | 1 | cblack | -
+SLOT | 1 | cdarkgrey | -
+SLOT | 1 | cyellow | -
+SLOT | rock_slot | deck | blocks hung under the island

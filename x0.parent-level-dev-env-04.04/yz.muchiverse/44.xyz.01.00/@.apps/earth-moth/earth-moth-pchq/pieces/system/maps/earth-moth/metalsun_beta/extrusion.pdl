@@ -1,0 +1,13 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+META         | map_id             | try
+META         | desk_id            | page
+EXTRUDE      | 1                  | 1
+EXTRUDE      | E                  | 14
+EXTRUDE      | H                  | 17
+EXTRUDE      | I                  | 18
+EXTRUDE      | K                  | 20
+EXTRUDE      | L                  | 21
+EXTRUDE      | N                  | 23
+EXTRUDE      | V                  | 31
+EXTRUDE      | Z                  | 35
