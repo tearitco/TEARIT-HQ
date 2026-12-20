@@ -51,6 +51,70 @@ static void put_if_changed(const char *path, const char *buf, size_t n) {
     rename(tmp, path);
 }
 
+/* CIV FEED (2026-12-20, owner: the right sidebar shows the game's status and menus; the bottom strip the turn button). Uses the SAME feed keys the Teropoly driver uses: the right bar takes gm_chat_title + gml_i_text lines (the chat is replaced while the game is on), the bottom strip gmbar_*. Built from civ_op ui/cities on the game ledger named in @.apps/civ-planet/play.pdl; rebuilt only when the ledger grew. One button: End turn = civ_op endturn, then the page projections are regenerated (same refresh as the state buttons). Returns 1 when it wrote the civ feed, 0 to use the plain walk strip. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-truncation"   /* the civ feed and state rows build long shell lines from CONFIG paths; every use is bounded by sizeof and a too-long line is dropped (cache check), never overflowed */
+static char g_house[1100];
+static char g_book[1100];
+static int cfg_get(const char *key, char *out, size_t cap) {
+    char cfg[1200], ln[1700]; FILE *c; int got = 0;
+    snprintf(cfg, sizeof cfg, "%s/../civ-planet/play.pdl", g_book);
+    c = fopen(cfg, "r");
+    if (!c) return 0;
+    while (fgets(ln, sizeof ln, c)) {
+        char k[100], v[1500], *p;
+        if (strncmp(ln, "PLAY | ", 7) || sscanf(ln + 7, "%99[^|] | %1499[^\n]", k, v) != 2) continue;
+        for (p = k + strlen(k); p > k && p[-1] == ' '; ) *--p = 0;
+        for (p = v + strlen(v); p > v && (p[-1] == ' ' || p[-1] == '\r'); ) *--p = 0;
+        if (strcmp(k, key)) continue;
+        { char *h; size_t gl = strlen(g_house); while ((h = strstr(v, "${HOUSE}"))) { size_t tail = strlen(h + 8); if ((size_t)(h - v) + gl + tail + 1 > sizeof v) break; memmove(h + gl, h + 8, tail + 1); memcpy(h, g_house, gl); } }
+        if (strpbrk(v, "'\"\\$`;&|")) continue;
+        snprintf(out, cap, "%s", v); got = 1;
+    }
+    fclose(c);
+    return got;
+}
+static int civ_feed(FILE *f) {
+    char civop[700], planet[700], ledger[700], rules[700], text[700], tech[700], etopo[700], cells[900], page[900], env[5000], cmd[9000], tmp[1200];
+    static char cache[12000]; static long cache_n = -1;
+    struct stat st; FILE *t; char ln[400]; int nl = 0; char title[120] = "Civilization", turn[40] = "";
+    if (!cfg_get("civ_op", civop, sizeof civop) || !cfg_get("planet_op", planet, sizeof planet) || !cfg_get("ledger", ledger, sizeof ledger) || !cfg_get("page_dir", page, sizeof page) || !cfg_get("cells_src", cells, sizeof cells)) return 0;
+    cfg_get("rules", rules, sizeof rules); cfg_get("text", text, sizeof text); cfg_get("tech", tech, sizeof tech); cfg_get("etopo", etopo, sizeof etopo);
+    if (stat(ledger, &st)) return 0;
+    if (cache_n == (long)st.st_size && cache[0]) { fputs(cache, f); return 1; }
+    snprintf(env, sizeof env, "env CIV_RULES='%s' CIV_TEXT='%s' CIV_TECH='%s' CIV_ETOPO='%s'", rules, text, tech, etopo);
+    snprintf(tmp, sizeof tmp, "%s/state/civ_feed.tmp", g_book);
+    {   /* the lines: ui (key=value) then the city rows */
+        char body[9000]; size_t bl = 0; body[0] = 0;
+        snprintf(cmd, sizeof cmd, "%s '%s' '%s' ui civ1 > '%s' 2>/dev/null; %s '%s' '%s' cities >> '%s' 2>/dev/null", env, civop, ledger, tmp, env, civop, ledger, tmp);
+        if (system(cmd) != 0) return 0;
+        t = fopen(tmp, "r");
+        if (!t) return 0;
+        while (nl < 24 && fgets(ln, sizeof ln, t)) {
+            char *e = strpbrk(ln, "\r\n"), line[300]; line[0] = 0;
+            if (e) *e = 0;
+            if (!strncmp(ln, "nick_line=", 10)) snprintf(turn, sizeof turn, "%.39s", ln + 10);
+            if (!strncmp(ln, "nick_line=", 10) || !strncmp(ln, "stat_line=", 10) || !strncmp(ln, "stat_line2=", 11) || !strncmp(ln, "score_line=", 11) || !strncmp(ln, "research_line=", 14) || !strncmp(ln, "next=", 5)) snprintf(line, sizeof line, "%.280s", strchr(ln, '=') + 1);
+            else if (!strncmp(ln, "city ", 5)) { char id[32], b[32]; int civ, x, y, sz; if (sscanf(ln, "city %31s civ%d %d %d size=%d build=%31s", id, &civ, &x, &y, &sz, b) == 6) snprintf(line, sizeof line, "%s %s at %d,%d size %d making %.20s", civ == 1 ? "blue" : "red", id, x, y, sz, b); }
+            if (!line[0] || strpbrk(line, "'\"\\$`;&|")) continue;
+            bl += (size_t)snprintf(body + bl, sizeof body - bl, "gml_%d_text=%s\ngml_%d_cls=\n", nl, line, nl); nl++;
+        }
+        fclose(t);
+        if (!nl) return 0;
+        {   /* the cache = the whole feed block */
+            size_t cl = (size_t)snprintf(cache, sizeof cache, "chat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_chat=0\ngm_chat_title=%s\ngm_nl=%d\n%s", title, nl, body);
+            char refresh[7000];
+            snprintf(refresh, sizeof refresh, "{ %s '%s' '%s' units; %s '%s' '%s' cities; } > '%s/state/game_points.txt'; '%s' project '%s' 200 '%s/state/game_points.txt' '%s/cells.txt' 7 >/dev/null; '%s' events '%s/state/game_points.txt' '%s/events.txt' >/dev/null; '%s' buttons '%s/state/game_points.txt' '%s/state/game_buttons.txt' >/dev/null",
+                     env, civop, ledger, env, civop, ledger, g_book, planet, cells, g_book, page, planet, g_book, page, planet, g_book, g_book);
+            if (cl < sizeof cache) cl += (size_t)snprintf(cache + cl, sizeof cache - cl, "gmbar_title=%s\ngmbar_n=1\ngmbar_0_label=End turn\ngmbar_0_act=%s '%s' '%s' endturn; %s\n", turn[0] ? turn : "Civilization", env, civop, ledger, refresh);
+        }
+    }
+    cache_n = (long)st.st_size;
+    fputs(cache, f);
+    return 1;
+}
+
+#pragma GCC diagnostic pop
 static void publish(const char *feed, int on, const char *op, const char *etopo, const char *ledger) {
     char *mb = NULL; size_t ml = 0;
     FILE *f = open_memstream(&mb, &ml);
@@ -58,11 +122,13 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
     if (!on) fputs("gm_on=\ngm_pop=\ngmbar_on=\n", f);
     else {
         fprintf(f, "gm_on=1\ngm_pid=%ld\ngm_pop=\ngmbar_on=1\n", (long)getpid());
+        if (!civ_feed(f)) {   /* no civ game configured: the plain Earth walk strip */
         fputs("gmbar_title=Sphere walk\ngmbar_n=4\n", f);
         fprintf(f, "gmbar_0_label=North\ngmbar_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "gmbar_1_label=East\ngmbar_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "gmbar_2_label=South\ngmbar_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
         fprintf(f, "gmbar_3_label=West\ngmbar_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
+        }
     }
     fclose(f);
     put_if_changed(feed, mb, ml);
@@ -70,7 +136,6 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
 }
 
 /* STATE MODE (2026-12-20, owner: "when jumped to we could also show ... a sidebar with state options"). After a jump to a game entity the left bar shows what that unit or city can do. The marker is the last line of <book>/state/state_target.txt (`earth_moth_op target`, id or "none"); the rows come from `civ_planet_op statebar` over <book>/state/game_points.txt (a projection the refresh writes). Each button runs civ_op on the game ledger, then REFRESHES the page projections (cells, events, points, jump rows), so the ledger stays the one authority. Config (data): @.apps/civ-planet/play.pdl, rows `PLAY | key | value` (civ_op, planet_op, ledger, rules, text, tech, etopo, cells_src, page_dir; ${HOUSE} is replaced). Returns 1 when it wrote the bar, 0 to fall back to the list. */
-static char g_house[1100];
 static int state_rows(FILE *f, const char *book, const char *op, const char *id) {
     char cfg[1100], ln[1700], key[24][2][1500], out[1100], pts[1100], cmd[8000], env[7000], refresh[30000];
     int nk = 0, i, n = 0;
@@ -268,7 +333,7 @@ int main(int argc, char **argv) {
     struct sigaction sa;
     struct stat st;
     if (argc < 4) { fprintf(stderr, "usage: earth_moth_driver <house> <book> <editor>\n"); return 2; }
-    house = argv[1]; book = argv[2]; edit = argv[3]; snprintf(g_house, sizeof g_house, "%s", house);
+    house = argv[1]; book = argv[2]; edit = argv[3]; snprintf(g_house, sizeof g_house, "%s", house); snprintf(g_book, sizeof g_book, "%s", book);
     snprintf(op, sizeof op, "%s/ops/+x/earth_moth_op.+x", book);
     snprintf(etopo, sizeof etopo, "%s/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT", house);
     if (access(etopo, R_OK) != 0) snprintf(etopo, sizeof etopo, "%s/&.hq-apps/plus-phone/deps/etopo5/ETOPO5.DAT", house);      /* D168: the file is not in git; a fresh install gets it as the etopo5 dep of the approved-apps store (data-only package, tree hash verified) */
@@ -328,7 +393,7 @@ int main(int argc, char **argv) {
                 desk(op, etopo, mine, ledger, deskdir);
             }
             publish(feed, 1, op, etopo, ledger);
-            stamps(edit, book, 1, op, etopo, ledger);
+            stamps(edit, book, 1, op, etopo, ledger); publish(feed, 1, op, etopo, ledger);
             usleep(250000);
         }
     }
