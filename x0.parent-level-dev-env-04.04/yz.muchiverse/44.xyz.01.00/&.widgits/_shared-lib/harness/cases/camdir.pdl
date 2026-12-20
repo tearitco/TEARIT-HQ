@@ -1,0 +1,32 @@
+# camdir (2026-12-20): the camera director op (board-viewer/tools/camdir_op.c). It writes target cell, cursor, free-camera base and the camera numbers together and keeps every other line of bv_state.txt. Hand-value checks; refusals must refuse and write nothing.
+RESULTS | ../results/camdir.txt
+CASE    | camdir
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cd | $HOUSE/&.widgits/board-viewer/tools/camdir_op.c
+EXPECT_EXIT | 0 | camdir-builds-strict
+RUN | mkdir | -p | $T/s/pieces/system
+RUN | sh | -c | printf 'render_mode=1\nselector_x=1\nselector_y=2\ncam_yaw=90\ncam_base_x=9\nkeepme=yes\n' > "$1" | sh | $T/s/pieces/system/bv_state.txt
+RUN | $T/cd | shot | $T/s | 106 | 52 | 180 | -75 | 0 | 0 | 0 | -49
+EXPECT_OUT | SHOT 106,52 yaw 180 pitch -75 pan 0,0,0 level -49 | shot-prints-what-it-wrote
+RUN | grep | -c | ^selector_x=106$ | $T/s/pieces/system/bv_state.txt
+EXPECT_OUT | 1 | cursor-x-follows-the-target
+RUN | grep | -c | ^cam_base_x=106$ | $T/s/pieces/system/bv_state.txt
+EXPECT_OUT | 1 | camera-base-x-follows-the-target-the-measured-cause-of-the-drift
+RUN | grep | -c | ^cam_base_z=52$ | $T/s/pieces/system/bv_state.txt
+EXPECT_OUT | 1 | camera-base-z-is-written-when-it-was-missing
+RUN | grep | -c | ^cam_z_level=-49$ | $T/s/pieces/system/bv_state.txt
+EXPECT_OUT | 1 | level-written
+RUN | grep | -c | ^keepme=yes$ | $T/s/pieces/system/bv_state.txt
+EXPECT_OUT | 1 | other-lines-are-kept
+RUN | grep | -c | ^cam_yaw=180$ | $T/s/pieces/system/bv_state.txt
+EXPECT_OUT | 1 | yaw-replaced-not-duplicated
+RUN | $T/cd | show | $T/s
+EXPECT_OUT | camera_mode=3 | show-lists-the-camera-keys
+RUN | $T/cd | shot | $T/s | 1000 | 52 | 180 | -75 | 0 | 0 | 0 | -49
+EXPECT_EXIT | 2 | NEGATIVE-x-out-of-range-rc2
+RUN | $T/cd | shot | $T/s | 10 | 52 | 360 | -75 | 0 | 0 | 0 | -49
+EXPECT_EXIT | 2 | NEGATIVE-yaw-360-rc2
+RUN | $T/cd | shot | $T/nosuch | 10 | 52 | 180 | -75 | 0 | 0 | 0 | -49
+EXPECT_EXIT | 3 | NEGATIVE-missing-session-rc3
+RUN | $T/cd | shot | $T/s | 10
+EXPECT_EXIT | 2 | NEGATIVE-wrong-argument-count-rc2

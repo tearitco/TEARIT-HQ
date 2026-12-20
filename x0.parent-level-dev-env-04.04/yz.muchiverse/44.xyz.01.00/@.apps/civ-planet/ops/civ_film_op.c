@@ -1,5 +1,5 @@
 /* civ_film_op (2026-12-20): play a civ-planet game ON SCREEN and photograph it, the reusable half of the narrated video.
- * Usage: civ_film_op <house> <window_id> <out_dir> <turns> <x,y> [<x,y> ...]
+ * Usage: [FILM_SHOT=city|region|orbit] civ_film_op <house> <window_id> <out_dir> <turns> <x,y> [<x,y> ...]
  * Turn 0, then after each of <turns> End-turn presses, for every cell given: jump the camera there (earth_moth_op goto_cell), wait, nudge the engine, dump the window to out_dir/tTT_cN.png (dump_frame_png_op). The End-turn press is the STORED action of the game bar (gmbar_0_act in <house>/@.apps/rpg-edit-hq/state/game_ui.txt), so the ledger is the only authority and the page is refreshed by the same chain a real click runs.
  * The film is real photos of the real window; open every PNG before it goes into a deck. Exit 0 all shots written; 2 bad usage; 3 a step failed (message says which). Prints "SHOT <file>" per photo. The caller sets the window (the board must be on the civ page, game bar showing End turn). Slow on purpose (about 12 s a shot): the engine redraws on a nudge. Paths must not contain a single quote. */
 #include <stdio.h>
@@ -37,19 +37,21 @@ static int session_of(const char *house, char *out, size_t cap) {
     fclose(f);
     return got;
 }
-static int shoot(const char *house, const char *win, const char *file, int x, int y) {
+/* named shots (the FILM STANDARD, measured 2026-12-20 on the Earth civ page; see BOOK !.PRESENTATIONS... "Film standard"): yaw, pitch, pan x/y/z, z_level for camdir_op. city = one city and its units mid-frame; region = a wider view; orbit = the whole ball. */
+static const char *shot_args(const char *name) {
+    if (!strcmp(name, "region")) return "180 -50 0 0 6 -47";
+    if (!strcmp(name, "orbit")) return "180 -60 0 0 6 -20";
+    return "180 -75 0 0 0 -49";   /* city (default) */
+}
+static int shoot(const char *house, const char *win, const char *file, int x, int y, const char *shot) {
     char cmd[9000], sess[4400];
-    snprintf(cmd, sizeof cmd, "'%s/@.apps/earth-moth/ops/+x/earth_moth_op.+x' goto_cell %d %d '%s/@.apps/rpg-edit-hq' >/dev/null", house, x, y, house);
-    if (sh(cmd) != 0) { fprintf(stderr, "goto_cell failed\n"); return 3; }
-    sleep(6);
-    snprintf(cmd, sizeof cmd, "'%s/&.widgits/board-viewer/tools/+x/board_ctl.+x' camset '%s/@.apps/rpg-edit-hq' camera_mode=3 cam_yaw=180 cam_pitch=-50 cam_pan_x=0 cam_pan_y=-8 cam_pan_z=6 cam_z_level=-49 >/dev/null 2>&1", house, house);   /* the close camera: Europe fills the frame, sprites readable */
+    if (!session_of(house, sess, sizeof sess)) { fprintf(stderr, "no board session\n"); return 3; }
+    snprintf(cmd, sizeof cmd, "'%s/&.widgits/board-viewer/tools/+x/camdir_op.+x' shot '%s' %d %d %s >/dev/null", house, sess, x, y, shot_args(shot));
+    if (sh(cmd) != 0) { fprintf(stderr, "camdir_op failed\n"); return 3; }
+    sleep(3);
+    snprintf(cmd, sizeof cmd, "'%s/&.widgits/board-viewer/tools/+x/bv_keys.+x' '%s' '~' >/dev/null", house, sess);
     sh(cmd);
-    sleep(4);
-    if (session_of(house, sess, sizeof sess)) {
-        snprintf(cmd, sizeof cmd, "'%s/&.widgits/board-viewer/tools/+x/bv_keys.+x' '%s' '~' >/dev/null", house, sess);
-        sh(cmd);
-    }
-    sleep(5);
+    sleep(6);   /* the engine redraws on the nudge */
     snprintf(cmd, sizeof cmd, "'%s/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x' '%s' '%s' >/dev/null 2>&1", house, win, file);
     if (sh(cmd) != 0) { fprintf(stderr, "dump failed\n"); return 3; }
     printf("SHOT %s\n", file);
@@ -74,7 +76,7 @@ int main(int argc, char **argv) {
             int x, y; char file[4400];
             sscanf(argv[c], "%d,%d", &x, &y);
             snprintf(file, sizeof file, "%s/t%02d_c%d.png", argv[3], t, c - 4);
-            if (shoot(argv[1], argv[2], file, x, y) != 0) return 3;
+            if (shoot(argv[1], argv[2], file, x, y, getenv("FILM_SHOT") ? getenv("FILM_SHOT") : "city") != 0) return 3;
         }
     }
     return 0;
