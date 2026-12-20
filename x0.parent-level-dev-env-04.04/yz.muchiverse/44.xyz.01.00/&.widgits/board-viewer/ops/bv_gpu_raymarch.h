@@ -110,6 +110,7 @@ typedef struct {
     int   cut_base;             /* a column must reach this many levels above cut_y to count as a wall (the map's own extrusion height); 0 = no height test */
     int   cloud_on, cloud_clump, cloud_pct, cloud_seed;   /* D226 SKY LAYER: ray-plane cloud slab, zero boxes */
     float cloud_y, cloud_h, cloud_w, cloud_d;             /* slab bottom (world y), thickness, map width, map depth in cells */
+    int   space;                  /* view.pdl space_sky=1 (2026-12-19): the globe pages' space background (dark sky, stars, sun, moon, black hole) on ANY page; 0 = unchanged. */
     int   globe;                  /* cells.txt globe=1: one smooth sphere instead of the voxel columns. 0 = the picture is unchanged. */
     float globe_c[4];             /* xyz centre in the same space as the eye, w = sea-level radius */
     int   cl_n; float cl_a[10][4]; int cl_b[10][4];        /* D227 SKY LAYERS (up to 10 kinds): a = y, thickness, map width, map depth; b = clump, pct, seed, look (0 puffy 1 flat 2 thin 3 dark) */

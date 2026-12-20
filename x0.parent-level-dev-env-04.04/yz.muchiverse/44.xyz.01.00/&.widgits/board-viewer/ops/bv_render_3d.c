@@ -439,6 +439,7 @@ typedef struct {
     int rock;               /* cells.txt rock_slot=: atlas slot painted on the hung (negative z) blocks; 0 = the cell floor tile. */
     int nocard;             /* cells.txt furniture_cards=0: this desk is TERRAIN, a glyph of height 2 is a 2-high column, never a table card (the editor view.pdl event_draw=billboard turned every height-2 glyph of the rmmc island into a tile-less card over a black fill, seen 2026-11-25). */
     int evlift;             /* cells.txt event_lift=1 (D114, the voxel desk): a map event stands ON TOP of its column (the extrusion height of its map.txt glyph minus the floor level) instead of inside it. */
+    int space;              /* cells.txt space_sky=1 (2026-12-19): this page gets the globe pages' space background (dark sky, stars, sun, moon) while staying flat. */
     int globe;              /* cells.txt globe=1: draw one smooth sphere (sea level = radius 92) and skip the voxel columns. Other desks stay voxels. */
     int side;               /* cells.txt axis=side: a row is the game's up. 3D draws that row as height over the column's ground, not as the next floor cell. */
     unsigned char depth[128]; /* DEPTH row: blocks hung BELOW the floor (negative z levels), the float depth of an island. */
@@ -625,6 +626,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "axis=side", 9) == 0) g_mk.side = 1;
             else if (strncmp(line, "event_lift=1", 12) == 0) g_mk.evlift = 1;
             else if (strncmp(line, "globe=1", 7) == 0) g_mk.globe = 1;
+            else if (strncmp(line, "space_sky=1", 11) == 0) g_mk.space = 1;
             else if (strncmp(line, "furniture_cards=0", 17) == 0) g_mk.nocard = 1;
             else if (strncmp(line, "cells", 5) == 0) {
                 if (g_mk.w < 1 || g_mk.h < 1 || g_mk.w > 512 || g_mk.h > 512 || g_mk.cols < 1 || g_mk.tile_px < 1) { fclose(f); return 0; }
@@ -2916,7 +2918,7 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
      * The size itself is minimap_max_px / minimap_px_per_col as before. */
     int mm_margin = hud_pdl_int(pdl, "minimap_margin", 0); if (mm_margin < 0) mm_margin = 0; if (mm_margin > 64) mm_margin = 64;
     int wx0 = -mm_margin, wy0 = -mm_margin, ww = g_mm_board_w + 2 * mm_margin, wh = g_mm_board_h + 2 * mm_margin;
-    if (!g_mk.globe && hud_pdl_int(pdl, "minimap_follow", 0) && g_mm_cam_ok) {
+    if (!g_mk.globe && !g_mk.space && hud_pdl_int(pdl, "minimap_follow", 0) && g_mm_cam_ok) {   /* a space page shows the whole disc like a globe page */
         int view = hud_pdl_int(pdl, "minimap_view", 24); if (view < 4) view = 4;
         int vw = view < ww ? view : ww, vh = view < wh ? view : wh, cx0 = (int)floor(g_mm_cam_x) - vw / 2, cy0 = (int)floor(g_mm_cam_z) - vh / 2;
         if (cx0 < wx0) cx0 = wx0; if (cx0 > wx0 + ww - vw) cx0 = wx0 + ww - vw; if (cy0 < wy0) cy0 = wy0; if (cy0 > wy0 + wh - vh) cy0 = wy0 + wh - vh;
@@ -2949,7 +2951,7 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
 
     /* dark backing + 1px light border, same legibility convention as
      * bv_blit_text's own box. A globe desk is a disc: no square plate behind it. */
-    if (!g_mk.globe) {
+    if (!g_mk.globe && !g_mk.space) {
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x + mm_w + 2, mm_y + mm_h + 2, 30, 30, 34);
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x + mm_w + 2, mm_y - 1, 150, 150, 160);
     bv_fill_rect(mm_x - 2, mm_y + mm_h + 1, mm_x + mm_w + 2, mm_y + mm_h + 2, 150, 150, 160);
@@ -2960,7 +2962,7 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
     /* Real tile colours (2026-11-16, owner: "why dont i see snow on mini map?" on ark-age and live): one average colour per atlas slot, rebuilt only when the atlas is reloaded
      * (g_mk.id changes on every reload, including a skin swap). A cell paints the colour of its wall tile, else its floor tile; the old flat colours stay as the fallback. */
     static unsigned char s_mm_col[1024][3]; static unsigned char s_mm_has[1024]; static int s_mm_id = -1;
-    if ((g_mm_maker || g_mk.globe) && g_mk.atlas && g_mk.id != s_mm_id) {
+    if ((g_mm_maker || g_mk.globe || g_mk.space) && g_mk.atlas && g_mk.id != s_mm_id) {
         int nt = g_mk.tiles < 1024 ? g_mk.tiles : 1024;
         memset(s_mm_has, 0, sizeof s_mm_has);
         for (int s = 1; s < nt; s++) { int tr, tg, tb; if (bv_minimap_tile_avg(g_mk.atlas, g_mk.aw, g_mk.ah, g_mk.cols, g_mk.tile_px, s, &tr, &tg, &tb)) { s_mm_col[s][0] = (unsigned char)tr; s_mm_col[s][1] = (unsigned char)tg; s_mm_col[s][2] = (unsigned char)tb; s_mm_has[s] = 1; } }
@@ -2998,10 +3000,10 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
                 continue;
             }
             if (bx < 0 || by < 0 || bx >= g_mm_board_w || by >= g_mm_board_h) { r = 12; g = 12; b = 24; }
-            else if ((g_mm_maker || g_mk.globe) && g_mk.cells && bx < g_mk.w && by < g_mk.h) {
+            else if ((g_mm_maker || g_mk.globe || g_mk.space) && g_mk.cells && bx < g_mk.w && by < g_mk.h) {
                 unsigned short fl = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2];
                 unsigned short wl = g_mk.cells[((size_t)by * (size_t)g_mk.w + (size_t)bx) * 2 + 1];
-                if (!fl && !wl) { r = 90; g = 150; b = 210; }
+                if (!fl && !wl) { if (g_mk.space) { r = 3; g = 4; b = 10; } else { r = 90; g = 150; b = 210; } }   /* a space page: empty cell = space, like the globe disc */
                 else if (s_mm_id == g_mk.id && bv_cell_top_slot(fl, wl) < 1024 && s_mm_has[bv_cell_top_slot(fl, wl)]) { int sl = bv_cell_top_slot(fl, wl); r = s_mm_col[sl][0]; g = s_mm_col[sl][1]; b = s_mm_col[sl][2]; }
                 else if (wl) { r = 150; g = 100; b = 60; }
                 else { r = 70; g = 160; b = 55; }
@@ -4705,7 +4707,7 @@ static int render_one_frame(void) {
         }
         { unsigned char *cp = FB(g_fw/2, g_fh/2);   /* clear_sky already ran */
           sc.sky[0]=cp[0]/255.0f; sc.sky[1]=cp[1]/255.0f; sc.sky[2]=cp[2]/255.0f;
-          if (sc.globe) { sc.sky[0] = 0.012f; sc.sky[1] = 0.015f; sc.sky[2] = 0.032f; } }
+          sc.space = g_mk.space; if (sc.globe || sc.space) { sc.sky[0] = 0.012f; sc.sky[1] = 0.015f; sc.sky[2] = 0.032f; } }
         /* boxes: xelector, sun, moon, entities, hero, world phymoji.
          * world (X,Y,Z) = (grid_x, grid_z, grid_y) - see bv_render_3d
          * CPU box tests. */

@@ -24,6 +24,7 @@ uniform vec3  u_sky;
 uniform int   u_cloud_on, u_cloud_clump, u_cloud_pct, u_cloud_seed;   // D226 SKY LAYER: a floating cloud slab drawn by a ray-plane test, zero boxes (the 128-box GPU budget is full on the rmmc island)
 uniform vec4  u_cloud;   // x = altitude (world y of the slab bottom), y = thickness, z = map width, w = map depth (cells; clouds only over the map)
 uniform int   u_globe;   // cells.txt globe=1: one smooth ball, the voxel columns are not drawn
+uniform int   u_space;   // view.pdl space_sky=1: the space background (dark sky, stars, sun, moon) on a flat page
 uniform vec4  u_globe_c; // xyz centre, w = sea-level radius
 uniform int   u_clear;
 uniform float u_fog_start, u_fog_end;
@@ -528,7 +529,7 @@ void main() {
     if (u_clear != 0) fa = 1.0 - f;
     else col = mix(col, u_sky, f);
   }
-  if (u_globe != 0 && !hit) {
+  if ((u_globe != 0 || u_space != 0) && !hit) {
     col = vec3(0.012, 0.015, 0.032);
     vec2 sg = floor(rd.xy * 380.0 + rd.z * 90.0);
     float star = fract(sin(dot(sg, vec2(12.9898, 78.233))) * 43758.5453);
