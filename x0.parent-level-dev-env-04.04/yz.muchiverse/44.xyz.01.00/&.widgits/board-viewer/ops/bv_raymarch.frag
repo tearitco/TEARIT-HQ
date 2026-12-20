@@ -23,6 +23,8 @@ uniform vec4  u_lpos[8], u_lcol[8];
 uniform vec3  u_sky;
 uniform int   u_cloud_on, u_cloud_clump, u_cloud_pct, u_cloud_seed;   // D226 SKY LAYER: a floating cloud slab drawn by a ray-plane test, zero boxes (the 128-box GPU budget is full on the rmmc island)
 uniform vec4  u_cloud;   // x = altitude (world y of the slab bottom), y = thickness, z = map width, w = map depth (cells; clouds only over the map)
+uniform int   u_globe;   // cells.txt globe=1: one smooth ball, the voxel columns are not drawn
+uniform vec4  u_globe_c; // xyz centre, w = sea-level radius
 uniform int   u_clear;
 uniform float u_fog_start, u_fog_end;
 uniform int   u_maker;
@@ -289,12 +291,16 @@ void main() {
 
   if (u_globe != 0) {
     vec3 gc = u_globe_c.xyz; float R0 = max(u_globe_c.w, 1.0); float Rt = R0 + 2.2; float gt = 0.0; bool gok = false; vec3 gp = vec3(0.0);
+    float camH = length(ro - gc) - R0;
+    int kmax = camH > 28.0 ? 1 : 4;   /* far: one sphere hit. Close: the bump refine. A far view does not pay for forests. */
     for (int k = 0; k < 4; k++) {
+      if (k >= kmax) break;
       float ts;
       if (!geo_sphere(ro, rd, gc, Rt, ts) || ts >= bestT) { gok = false; break; }
       gp = ro + rd * ts; gok = true; gt = ts;
       ivec2 cc = clamp(ivec2(floor(gp.xz - gc.xz + gc.xz + vec2(0.5))), ivec2(0), textureSize(u_cells, 0) - ivec2(1));
       uint tile = texelFetch(u_cells, cc, 0).r;
+      if (kmax > 1 && tile == 2u) { uint hh = uint(cc.x) * 7u + uint(cc.y) * 3u; if ((hh % 9u) == 0u) tile = 5u; }   /* rmmc tree hash, close only */
       float bh = tile == 4u ? 6.0 : tile == 5u ? 4.5 : tile == 2u ? 3.2 : tile == 3u ? 1.4 : 0.0;
       Rt = R0 + bh;
     }
@@ -302,6 +308,7 @@ void main() {
       vec3 n = normalize(gp - gc);
       ivec2 cc = clamp(ivec2(floor(gp.xz - gc.xz + gc.xz + vec2(0.5))), ivec2(0), textureSize(u_cells, 0) - ivec2(1));
       uint tile = texelFetch(u_cells, cc, 0).r;
+      if (kmax > 1 && tile == 2u) { uint hh = uint(cc.x) * 7u + uint(cc.y) * 3u; if ((hh % 9u) == 0u) tile = 5u; }
       vec3 biome = tile == 4u ? vec3(0.90, 0.93, 0.95) : tile == 5u ? vec3(0.16, 0.42, 0.18) : tile == 2u ? vec3(0.24, 0.58, 0.20) : tile == 3u ? vec3(0.76, 0.68, 0.40) : tile == 1u ? vec3(0.10, 0.32, 0.62) : vec3(0.05, 0.16, 0.38);
       bestT = gt; col = biome; hit = true; self_lit = false; face = -1;
       mshade = clamp(dot(n, normalize(vec3(0.45, 0.55, 0.15))) * 0.9 + 0.12, 0.06, 1.2);
@@ -445,6 +452,7 @@ void main() {
       c[ax]   += st[ax];
       tmax[ax] += tdelta[ax];
     }
+  }
   }
 
   if (mirror_hit && bounce == 0) {   // D198: restart from the mirror along the reflected ray; the accumulated see-through layers stay, bounce cap 1
