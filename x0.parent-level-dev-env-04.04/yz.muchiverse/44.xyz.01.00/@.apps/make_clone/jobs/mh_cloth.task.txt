@@ -1,0 +1,31 @@
+TASK: write ONE C file, makehuman_cloth_op.c (C99, libc only, no Python, no shell scripts).
+Work ONLY inside this folder. If a path outside it is refused, skip that step and finish from the hand values; write what you could not run in NOTES.md.
+
+WHAT IT IS
+A MakeHuman garment ("clothes proxy") follows the body: every garment vertex is bound to THREE body vertices. This op fits one garment onto a body and writes the garment as a Wavefront OBJ.
+
+THE BASE BODY MESH: a three.js JSON file (one line); the FIRST occurrence of the exact text  "vertices":[  starts a flat array of numbers x,y,z,x,y,z,... ending at the matching ]. Optional deltas (a file of little-endian float32, V*3 floats, V = number of base vertices; or the single character - for none) are ADDED to those numbers (read the delta bytes explicitly little-endian, not via a float* cast). Wrong delta size: "error: bad delta size", exit 2.
+
+THE GARMENT: another three.js JSON file (one line). Only these parts matter, NO general JSON parser is needed. Take the FIRST occurrence of each exact text (later copies inside "metadata" must be ignored):
+ - "vertices":[   a flat number array x,y,z,... (the garment's own vertices; only their COUNT is used, N = length/3)
+ - "faces":[      a flat integer array; every face is exactly 10 integers: 11, a, b, c, d, material, u0, u1, u2, u3 (11 = quad). Any other first number: "error: unsupported face type", exit 2.
+ - "ref_vIdxs":[  N rows, each a nested array of 3 integers  [i0,i1,i2]  (BODY vertex indices)  e.g. [[4390,4201,4200],[4322,4320,4369],...]
+ - "weights":[    N rows of 3 numbers [w0,w1,w2]
+ - "offsets":[    N rows of 3 numbers [ox,oy,oz]
+ The nested arrays end at the bracket that closes the key's own array (count brackets). Numbers are plain decimals or integers; parse with strtod.
+
+THE FIT (garment vertex k, k = 0..N-1):
+   position[c] = w0*B[i0][c] + w1*B[i1][c] + w2*B[i2][c] + offset[c]      for c = x,y,z      with B[i] = base vertex i (plus its delta). Use doubles.
+ A body index outside 0..V-1: "error: bad body index", exit 2. A face index outside 0..N-1: "error: bad face index", exit 2. Arrays of different lengths (ref_vIdxs, weights, offsets rows must each be N): "error: row count", exit 2.
+
+USAGE:  makehuman_cloth_op obj <garment.json> <base.json> <delta|-> <out.obj>
+  Wrong argument count: usage to stderr, exit 2.
+  Output file text, '\n' line ends:
+     line 1:  # makehuman cloth vertices=<N> faces=<number of faces>
+     then N lines:   v <x> <y> <z>     each printed with "%.5f"      (ALL garment vertices, in order)
+     then one line per face in the original order:   f <a+1> <b+1> <c+1> <d+1>     (1-based; ALL faces, whatever their material)
+  prints exactly one line to stdout:  cloth vertices=<N> faces=<F>
+
+FIXTURE in this folder: mh_cloth_tiny.json (5 garment vertices, 2 quads), mh_mesh_tiny.json (the 8-vertex base body) with mh_mesh_tiny.f32 (24 floats of delta), and the EXPECTED outputs mh_cloth_tiny_base.obj (delta "-") and mh_cloth_tiny_delta.obj (with mh_mesh_tiny.f32). Run both and cmp byte for byte; fix your code until identical. Printed line: "cloth vertices=5 faces=2" for both.
+Compile with:  gcc -O2 -Wall -Wextra -Werror -o makehuman_cloth_op makehuman_cloth_op.c -lm   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

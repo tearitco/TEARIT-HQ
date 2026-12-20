@@ -1,0 +1,16 @@
+set -e
+gcc -O2 -Wall -Wextra -Werror -o mc makehuman_cloth_op.c -lm
+test "$(./mc obj mh_cloth_tiny.json mh_mesh_tiny.json - o1.obj)" = "cloth vertices=5 faces=2"
+cmp o1.obj mh_cloth_tiny_base.obj
+test "$(./mc obj mh_cloth_tiny.json mh_mesh_tiny.json mh_mesh_tiny.f32 o2.obj)" = "cloth vertices=5 faces=2"
+cmp o2.obj mh_cloth_tiny_delta.obj
+if ./mc obj mh_cloth_tiny.json mh_mesh_tiny.json 2>/dev/null; then exit 1; fi
+head -c 20 mh_mesh_tiny.f32 > bad.f32; if ./mc obj mh_cloth_tiny.json mh_mesh_tiny.json bad.f32 o3.obj 2>/dev/null; then exit 1; fi
+sed 's/\[0,1,2\],\[4,5,6\]/[0,1,2],[4,5,99]/' mh_cloth_tiny.json > badref.json; if ./mc obj badref.json mh_mesh_tiny.json - o4.obj 2>/dev/null; then exit 1; fi
+sed 's/"faces":\[11,0,1,2,3/"faces":[11,0,1,2,77/' mh_cloth_tiny.json > badface.json; if ./mc obj badface.json mh_mesh_tiny.json - o5.obj 2>/dev/null; then exit 1; fi
+sed 's/"faces":\[11,/"faces":[40,/' mh_cloth_tiny.json > badtype.json; if ./mc obj badtype.json mh_mesh_tiny.json - o6.obj 2>/dev/null; then exit 1; fi
+R=/tmp/claude-1000/s/259318073799/scratchpad/mh1
+B=/home/no/Downloads/makehuman-data-scratch/x/package/public/data/models/human_full_size.json
+test "$(./mc obj $R/Tank_Top_01.json $B $R/bodies/female.f32 real.obj)" = "cloth vertices=903 faces=836"
+cmp real.obj $R/tank_female.obj
+rm -f real.obj

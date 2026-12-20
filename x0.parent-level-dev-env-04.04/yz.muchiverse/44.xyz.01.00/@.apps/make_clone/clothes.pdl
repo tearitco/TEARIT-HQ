@@ -1,0 +1,10 @@
+# make_clone garment catalog (read by makehuman_body_op): CLOTH | slot | id | label | red | green | blue
+# slot = top, bottom or feet (one garment per slot, material 1..3 in the 3D grid); id = the folder and file name in the MakeHuman clothes data ($MH_CLOTHES_DIR/<id>/<id>.json, outside the repo);
+# red green blue = the garment colour 0..255 (the MakeHuman textures are not used: the 3D path colours per material). Add a row to offer another garment; quad-only garments (face type 11) work.
+CLOTH | top | Tank_Top_01 | tank top | 200 | 60 | 60
+CLOTH | top | Sleeveless | sleeveless | 70 | 120 | 200
+CLOTH | bottom | ShortJeans | short jeans | 60 | 80 | 170
+CLOTH | bottom | Tightjeans | tight jeans | 40 | 50 | 110
+CLOTH | bottom | miniskirt | miniskirt | 190 | 70 | 150
+CLOTH | feet | shoes01 | shoes | 235 | 235 | 235
+CLOTH | feet | shoes02 | boots | 90 | 60 | 40

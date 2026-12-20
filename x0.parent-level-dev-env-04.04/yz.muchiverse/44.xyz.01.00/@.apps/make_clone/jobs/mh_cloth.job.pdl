@@ -1,0 +1,10 @@
+# mh_cloth.job.pdl: free-worker job: garment (MakeHuman proxy json) + base body json + delta -> the garment fitted onto the body, OBJ. Expected files from an independent node oracle.
+JOB | mh_cloth | opencode/subq-savant-1.4-free,opencode/big-pickle,opencode/seaglass-alpha-free,opencode/deepseek-v4.1-flash-free | 900 | @.apps/make_clone/jobs/mh_cloth.task.txt | makehuman_cloth_op.c
+INPUT | @.apps/make_clone/jobs/mh_cloth_tiny.json
+INPUT | @.apps/make_clone/jobs/mh_mesh_tiny.json
+INPUT | @.apps/make_clone/jobs/mh_mesh_tiny.f32
+INPUT | @.apps/make_clone/jobs/mh_cloth_tiny_base.obj
+INPUT | @.apps/make_clone/jobs/mh_cloth_tiny_delta.obj
+INPUT | @.apps/make_clone/jobs/mh_cloth_judge.txt
+JUDGE | sh mh_cloth_judge.txt
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

@@ -7,6 +7,8 @@ ENV | LC_ALL | C
 CASE | grid_op
 SCRATCH |
 COPY | @.apps/make_clone/ops/makehuman_grid_op.c | grid.c
+COPY | @.apps/make_clone/ops/makehuman_cloth_op.c | cloth.c
+COPY | @.apps/make_clone/clothes.pdl | h/@.apps/make_clone/clothes.pdl
 COPY | @.apps/make_clone/jobs/mh_grid_tiny.obj | tiny.obj
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/grid.+x | $T/grid.c | -lm
 EXPECT_EXIT | 0 | grid-op-compiles-clean
@@ -20,6 +22,14 @@ RUN | sh | -c | if $T/grid.+x build $T/tiny.obj 0 $T/x.bin 2>/dev/null; then ech
 EXPECT_OUT_IS | refused | NEGATIVE-resolution-0-is-refused
 RUN | sh | -c | if $T/grid.+x bogus 2>/dev/null; then echo accepted; else echo refused; fi
 EXPECT_OUT_IS | refused | NEGATIVE-an-unknown-verb-is-refused
+RUN | $T/grid.+x | buildm | 4 | $T/v2.bin | $T/tiny.obj | $T/tiny.obj
+EXPECT_OUT_IS | grid nx=4 ny=3 nz=4 tris=6 list=72 check=1248 | HAND-two-files-in-one-grid-double-the-triangles
+RUN | sh | -c | od -An -tx4 -N4 $T/v2.bin
+EXPECT_OUT | 4d475232 | the-multi-material-file-has-the-v2-magic
+RUN | sh | -c | wc -c < $T/v2.bin
+EXPECT_OUT_IS | 936 | HAND-v1-size-for-6-triangles-40+216+384+288-plus-8-trailer-bytes
+RUN | sh | -c | $T/grid.+x info $T/v2.bin
+EXPECT_OUT_IS | grid nx=4 ny=3 nz=4 tris=6 list=72 check=1248 | info-reads-a-v2-file
 CLEAN |
 CASE | page_op
 SCRATCH |
@@ -34,6 +44,33 @@ EXPECT_HAS | p/START.txt | y=1 | HAND-y-too
 EXPECT_FILE | p/map.txt | the-page-has-a-map
 RUN | sh | -c | printf 'x=9\ny=7\n' > $T/p/START.txt; $T/page.+x flat $T/p > /dev/null
 EXPECT_HAS | p/START.txt | x=9 | NEGATIVE-flat-keeps-a-START.txt-that-is-already-there
+CLEAN |
+CASE | cloth_op
+SCRATCH |
+COPY | @.apps/make_clone/ops/makehuman_cloth_op.c | cloth.c
+COPY | @.apps/make_clone/jobs/mh_cloth_tiny.json | g.json
+COPY | @.apps/make_clone/jobs/mh_mesh_tiny.json | b.json
+COPY | @.apps/make_clone/jobs/mh_mesh_tiny.f32 | b.f32
+COPY | @.apps/make_clone/jobs/mh_cloth_tiny_base.obj | exp_base.obj
+COPY | @.apps/make_clone/jobs/mh_cloth_tiny_delta.obj | exp_delta.obj
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cloth.+x | $T/cloth.c
+EXPECT_EXIT | 0 | cloth-op-compiles-clean
+RUN | $T/cloth.+x | obj | $T/g.json | $T/b.json | - | $T/o1.obj
+EXPECT_OUT_IS | cloth vertices=5 faces=2 | HAND-the-tiny-garment
+RUN | cmp | $T/o1.obj | $T/exp_base.obj
+EXPECT_EXIT | 0 | no-delta-matches-the-node-oracle-byte-for-byte
+RUN | $T/cloth.+x | obj | $T/g.json | $T/b.json | $T/b.f32 | $T/o2.obj
+RUN | cmp | $T/o2.obj | $T/exp_delta.obj
+EXPECT_EXIT | 0 | with-delta-matches-the-node-oracle-byte-for-byte
+EXPECT_HAS | o2.obj | v 1.00000 0.00000 0.00000 | HAND-vertex-0-is-weight-1-on-body-vertex-0-plus-its-delta-0.5-plus-the-offset-0.5
+RUN | cmp | $T/o1.obj | $T/o2.obj
+EXPECT_EXIT | 1 | NEGATIVE-the-delta-really-moves-the-garment
+RUN | sh | -c | head -c 20 $T/b.f32 > $T/bad.f32; if $T/cloth.+x obj $T/g.json $T/b.json $T/bad.f32 $T/o3.obj 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-a-delta-of-the-wrong-size-is-refused
+RUN | sh | -c | sed 's/\[0,1,2\],\[4,5,6\]/[0,1,2],[4,5,99]/' $T/g.json > $T/badref.json; if $T/cloth.+x obj $T/badref.json $T/b.json - $T/o4.obj 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-a-body-index-out-of-range-is-refused
+RUN | sh | -c | sed 's/"faces":\[11,/"faces":[40,/' $T/g.json > $T/badtype.json; if $T/cloth.+x obj $T/badtype.json $T/b.json - $T/o5.obj 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-a-face-type-other-than-11-is-refused
 CLEAN |
 CASE | body_op_no_data
 SCRATCH |
@@ -56,7 +93,7 @@ WRITE | app/instances/w1/pieces/world_01/state.txt | map_id=make_clone\ndesk_id=
 RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h open; echo $?
 EXPECT_OUT | 0 | open-on-a-body-page
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_on=1 | the-bar-is-on
-EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | n_body=16 | HAND-7-sliders-x-2-plus-reset-plus-close
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | n_body=19 | HAND-7-sliders-x-2-plus-3-garment-slots-plus-reset-plus-close
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_0_label=gender - 0.0 | HAND-the-female-page-starts-at-gender-0
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_title=body: female_alpha | the-title-names-the-page
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | step gender - | the-action-steps-a-slider
@@ -70,15 +107,20 @@ EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | side_pal=1 | close-gives
 RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=/nonexistent MH_BASE_JSON=/nonexistent $T/body.+x $T/h step weight + 2>/dev/null; echo $?
 EXPECT_OUT | 2 | NEGATIVE-a-step-with-no-data-exits-2
 EXPECT_NOFILE | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/male_alpha/body.pdl | NEGATIVE-and-leaves-NO-ledger-row-(no-ghost-slider)
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=/nonexistent MH_BASE_JSON=/nonexistent MH_CLOTHES_DIR=/nonexistent $T/body.+x $T/h cycle top 2>/dev/null; echo $?
+EXPECT_OUT | 2 | NEGATIVE-a-garment-cycle-with-no-data-exits-2
+EXPECT_NOFILE | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/male_alpha/body.pdl | NEGATIVE-and-still-NO-ledger-row
 CLEAN |
 CASE | body_op_real_chain
 SCRATCH |
-NEEDENV | MH_PDL_DIR | MH_BASE_JSON
+NEEDENV | MH_PDL_DIR | MH_BASE_JSON | MH_CLOTHES_DIR
 COPY | @.apps/make_clone/ops/makehuman_body_op.c | body.c
 COPY | @.apps/make_clone/ops/makehuman_macro_op.c | macro.c
 COPY | @.apps/make_clone/ops/makehuman_dblend_op.c | dblend.c
 COPY | @.apps/make_clone/ops/makehuman_mesh_op.c | mesh.c
 COPY | @.apps/make_clone/ops/makehuman_grid_op.c | grid.c
+COPY | @.apps/make_clone/ops/makehuman_cloth_op.c | cloth.c
+COPY | @.apps/make_clone/clothes.pdl | h/@.apps/make_clone/clothes.pdl
 COPY | @.apps/make_clone/jobs/mh_paths.txt | h/@.apps/make_clone/jobs/mh_paths.txt
 MKDIR | h/@.apps/make_clone/ops/+x
 MKDIR | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha
@@ -91,6 +133,8 @@ RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_mesh
 EXPECT_EXIT | 0 | mesh-op-compiles
 RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_grid_op.+x | $T/grid.c | -lm
 EXPECT_EXIT | 0 | grid-op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_cloth_op.+x | $T/cloth.c | -lm
+EXPECT_EXIT | 0 | cloth-op-compiles
 RUN | gcc | -std=gnu11 | -O2 | -Wno-format-truncation | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x | $T/body.c
 EXPECT_EXIT | 0 | body-op-compiles
 COPY | @.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt
@@ -119,4 +163,17 @@ EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/f
 EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | col_b=106 | HAND-skin-0.4-blue
 RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h step nonsense +  2>/dev/null; echo $?
 EXPECT_OUT | 2 | NEGATIVE-an-unknown-slider-is-refused
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON MH_CLOTHES_DIR=$MH_CLOTHES_DIR $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h cycle top; echo $?
+EXPECT_OUT | 0 | a-garment-cycle-runs-the-whole-chain-with-the-garment-fitted
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/body.pdl | Tank_Top_01 | the-first-top-is-the-tank-top-(clothes-pdl-order)
+RUN | sh | -c | $T/h/@.apps/make_clone/ops/+x/makehuman_grid_op.+x info $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin > $T/info2.txt; od -An -tx4 -N4 $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin
+EXPECT_OUT | 4d475232 | a-dressed-body-is-a-v2-multi-material-file
+EXPECT_HAS | info2.txt | tris=28428 | HAND-26756-body-plus-836-garment-quads-x-2
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | col1_r=200 | HAND-the-tank-top-is-red-200-60-60
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | col1_g=60 | the-garment-green
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON MH_CLOTHES_DIR=$MH_CLOTHES_DIR $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h cycle top; PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON MH_CLOTHES_DIR=$MH_CLOTHES_DIR $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h cycle top; echo $?
+RUN | cmp | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/orig.bin
+EXPECT_EXIT | 0 | REPLAY-top-on-then-off-(three-cycles)-gives-the-ORIGINAL-undressed-bytes
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON MH_CLOTHES_DIR=$MH_CLOTHES_DIR $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h cycle nonsense 2>/dev/null; echo $?
+EXPECT_OUT | 2 | NEGATIVE-an-unknown-slot-is-refused
 CLEAN |

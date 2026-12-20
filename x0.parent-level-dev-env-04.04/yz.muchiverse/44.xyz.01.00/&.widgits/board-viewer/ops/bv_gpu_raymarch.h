@@ -127,6 +127,7 @@ typedef struct {
      * bytes. mesh_ver changes whenever the blob does (the textures are rebuilt then and only then). world = mesh_pos + mesh_scale * R(mesh_yaw about +y) * mesh. mesh_blob NULL (a zero-initialised scene) = no mesh, the picture is exactly as before. */
     const unsigned char *mesh_blob; unsigned long mesh_len; unsigned mesh_ver;
     float mesh_pos[3], mesh_scale, mesh_yaw, mesh_col[3];
+    float mesh_col1[3], mesh_col2[3], mesh_col3[3];   /* colours of materials 1..3 (garments); the file format v2 (magic 0x4D475232) adds a trailer of one material byte per triangle, padded to 4 bytes */
     int   part_n;                /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres drawn after the scene, far to near; 0 = none, the picture is exactly as before */
     float part_p[BV_GPU_MAX_PART][4];   /* world x, y, z, radius */
     float part_c[BV_GPU_MAX_PART][4];   /* r, g, b, alpha */

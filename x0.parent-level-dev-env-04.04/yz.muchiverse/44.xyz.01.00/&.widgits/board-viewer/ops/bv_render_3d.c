@@ -1180,7 +1180,7 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  * World (X, Y = height, Z) = (grid x, up, grid y), like the vehicle pieces. Needs the GPU backend (the CPU fallback does not draw it). No file = nothing drawn, the picture is exactly as before.
  * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
  * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
-static struct { int on; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3]; } g_mesh;
+static struct { int on; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[3][3]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
 static void load_mesh_piece(const char *root) {
     g_mesh.on = 0; char path[PATH_BUF], blobp[PATH_BUF], cur[128] = "", mid[128] = "", mdesk[128] = "", line[MAX_LINE];
     snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); bv_world_ids(path, mid, sizeof(mid), cur, sizeof(cur));
@@ -1188,7 +1188,7 @@ static void load_mesh_piece(const char *root) {
     FILE *f = (mid[0] && cur[0]) ? host_fopen(path, "r") : NULL;
     if (!f) { snprintf(path, sizeof(path), "%s/pieces/mesh_01/state.txt", root); snprintf(blobp, sizeof(blobp), "%s/pieces/mesh_01/mesh.bin", root); f = host_fopen(path, "r"); }
     if (!f) return;
-    float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0;
+    float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0; float gc[3][3] = { { 200, 60, 60 }, { 60, 90, 200 }, { 230, 220, 80 } };
     while (fgets(line, sizeof(line), f)) {
         if (!strncmp(line, "pos_x=", 6)) { x = (float)atof(line + 6); have |= 1; }
         else if (!strncmp(line, "pos_y=", 6)) { y = (float)atof(line + 6); have |= 2; }
@@ -1199,6 +1199,7 @@ static void load_mesh_piece(const char *root) {
         else if (!strncmp(line, "col_g=", 6)) cg = (float)atof(line + 6);
         else if (!strncmp(line, "col_b=", 6)) cb = (float)atof(line + 6);
         else if (!strncmp(line, "mesh_ver=", 9)) ver = atol(line + 9);
+        else if (!strncmp(line, "col", 3) && line[3] >= '1' && line[3] <= '3' && line[4] == '_' && (line[5] == 'r' || line[5] == 'g' || line[5] == 'b') && line[6] == '=') gc[line[3] - '1'][line[5] == 'r' ? 0 : line[5] == 'g' ? 1 : 2] = (float)atof(line + 7);   /* col1_r= .. col3_b= : garment colours */
         else if (!strncmp(line, "desk=", 5)) { line[strcspn(line, "\r\n")] = 0; snprintf(mdesk, sizeof(mdesk), "%s", line + 5); }
     }
     fclose(f);
@@ -1211,7 +1212,7 @@ static void load_mesh_piece(const char *root) {
         if (!nb || fread(nb, 1, (size_t)n, bf) != (size_t)n) { free(nb); fclose(bf); return; }
         fclose(bf); free(g_mesh.blob); g_mesh.blob = nb; g_mesh.len = (unsigned long)n; g_mesh.file_ver = ver; snprintf(g_mesh.key, sizeof(g_mesh.key), "%s", blobp); g_mesh.gpu_ver++;
     }
-    g_mesh.x = x; g_mesh.y = y; g_mesh.z = z; g_mesh.scale = sc; g_mesh.yaw_deg = yaw; g_mesh.col[0] = cr / 255.0f; g_mesh.col[1] = cg / 255.0f; g_mesh.col[2] = cb / 255.0f; g_mesh.on = 1;
+    g_mesh.x = x; g_mesh.y = y; g_mesh.z = z; g_mesh.scale = sc; g_mesh.yaw_deg = yaw; g_mesh.col[0] = cr / 255.0f; g_mesh.col[1] = cg / 255.0f; g_mesh.col[2] = cb / 255.0f; for (int gi = 0; gi < 3; gi++) for (int ci = 0; ci < 3; ci++) g_mesh.gcol[gi][ci] = gc[gi][ci] / 255.0f; g_mesh.on = 1;
 }
 
 /* Real xelector cursor marker, added 2026-08-03 (direct user report:
@@ -5498,7 +5499,7 @@ static int render_one_frame(void) {
             unsigned bu = (unsigned)g_mesh.blob[28] | ((unsigned)g_mesh.blob[29] << 8) | ((unsigned)g_mesh.blob[30] << 16) | ((unsigned)g_mesh.blob[31] << 24); float bmin_y; memcpy(&bmin_y, &bu, 4);
             sc.mesh_blob = g_mesh.blob; sc.mesh_len = g_mesh.len; sc.mesh_ver = g_mesh.gpu_ver;
             sc.mesh_pos[0] = g_mesh.x; sc.mesh_pos[1] = g_mesh.z - bmin_y * g_mesh.scale; sc.mesh_pos[2] = g_mesh.y;
-            sc.mesh_scale = g_mesh.scale; sc.mesh_yaw = g_mesh.yaw_deg * 3.14159265f / 180.0f; for (int ci = 0; ci < 3; ci++) sc.mesh_col[ci] = g_mesh.col[ci];
+            sc.mesh_scale = g_mesh.scale; sc.mesh_yaw = g_mesh.yaw_deg * 3.14159265f / 180.0f; for (int ci = 0; ci < 3; ci++) { sc.mesh_col[ci] = g_mesh.col[ci]; sc.mesh_col1[ci] = g_mesh.gcol[0][ci]; sc.mesh_col2[ci] = g_mesh.gcol[1][ci]; sc.mesh_col3[ci] = g_mesh.gcol[2][ci]; }
         }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");
