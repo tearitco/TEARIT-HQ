@@ -515,6 +515,42 @@ static int cmd_buttons(int argc, char **argv)
     return 0;
 }
 
+/* statebar <id> <points.txt> <out.txt> (2026-12-20): what the left bar offers for the jumped-to entity (STATE MODE). Reads the civ_op units|cities lines of <points.txt>; writes `ACT | <label> | <civ_op verb and args>` rows: a unit gets found (settlers only), fortify and move n/e/s/w; a city gets build settler/warrior/phalanx/legion. The driver turns each row into a button that runs civ_op, then refreshes the page. Prints `STATE <kind> <id> <rows>`; rc3 when the id is not in the file, rc2 bad input. A PROJECTION: the game's own refusals still apply when a button runs. */
+static int cmd_statebar(int argc, char **argv)
+{
+    FILE *f, *o;
+    char line[LINE_BUF], id[64], kind[64], want[64];
+    int rows = 0, isunit = 0, found = 0;
+    if (argc != 5 || strlen(argv[2]) > 40 || !(f = fopen(argv[3], "r")))
+        return 2;
+    snprintf(want, sizeof want, "%s", argv[2]);
+    kind[0] = 0;
+    while (read_line(f, line, sizeof line)) {
+        if (strncmp(line, "unit ", 5) == 0 && sscanf(line, "unit %63s civ%*d %63s", id, kind) == 2 && !strcmp(id, want)) { isunit = 1; found = 1; break; }
+        if (strncmp(line, "city ", 5) == 0 && sscanf(line, "city %63s", id) == 1 && !strcmp(id, want)) { isunit = 0; found = 1; break; }
+    }
+    fclose(f);
+    if (!found)
+        return 3;
+    if (!(o = fopen(argv[4], "w")))
+        return 2;
+    if (isunit) {
+        static const char *dir[4] = { "n", "e", "s", "w" }, *dn[4] = { "north", "east", "south", "west" };
+        int i;
+        if (!strcmp(kind, "settler")) { fprintf(o, "ACT | found a city here | found %s\n", want); rows++; }
+        fprintf(o, "ACT | fortify | fortify %s\n", want); rows++;
+        for (i = 0; i < 4; i++) { fprintf(o, "ACT | move %s | move %s %s\n", dn[i], want, dir[i]); rows++; }
+    } else {
+        static const char *k[4] = { "settler", "warrior", "phalanx", "legion" };
+        int i;
+        for (i = 0; i < 4; i++) { fprintf(o, "ACT | build %s | build %s %s\n", k[i], want, k[i]); rows++; }
+    }
+    if (fclose(o) != 0)
+        return 2;
+    printf("STATE %s %s %d\n", isunit ? "unit" : "city", want, rows);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2)
@@ -524,6 +560,8 @@ int main(int argc, char **argv)
             return 2;
         return cmd_cities(argv[2]);
     }
+    if (strcmp(argv[1], "statebar") == 0)
+        return cmd_statebar(argc, argv);
     if (strcmp(argv[1], "buttons") == 0)
         return cmd_buttons(argc, argv);
     if (strcmp(argv[1], "events") == 0)

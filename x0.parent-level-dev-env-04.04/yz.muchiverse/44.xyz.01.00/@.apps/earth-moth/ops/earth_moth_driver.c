@@ -69,6 +69,55 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
     free(mb);
 }
 
+/* STATE MODE (2026-12-20, owner: "when jumped to we could also show ... a sidebar with state options"). After a jump to a game entity the left bar shows what that unit or city can do. The marker is the last line of <book>/state/state_target.txt (`earth_moth_op target`, id or "none"); the rows come from `civ_planet_op statebar` over <book>/state/game_points.txt (a projection the refresh writes). Each button runs civ_op on the game ledger, then REFRESHES the page projections (cells, events, points, jump rows), so the ledger stays the one authority. Config (data): @.apps/civ-planet/play.pdl, rows `PLAY | key | value` (civ_op, planet_op, ledger, rules, text, tech, etopo, cells_src, page_dir; ${HOUSE} is replaced). Returns 1 when it wrote the bar, 0 to fall back to the list. */
+static char g_house[1100];
+static int state_rows(FILE *f, const char *book, const char *op, const char *id) {
+    char cfg[1100], ln[1700], key[24][2][1500], out[1100], pts[1100], cmd[8000], env[7000], refresh[30000];
+    int nk = 0, i, n = 0;
+    FILE *c;
+    char rowl[16][120], rowa[16][100];
+    snprintf(cfg, sizeof cfg, "%s/../civ-planet/play.pdl", book);
+    c = fopen(cfg, "r");
+    if (!c) return 0;
+    while (nk < 24 && fgets(ln, sizeof ln, c)) {
+        char k[700], v[1500], *p;
+        if (strncmp(ln, "PLAY | ", 7) || sscanf(ln + 7, "%699[^|] | %1499[^\n]", k, v) != 2) continue;
+        for (p = k + strlen(k); p > k && p[-1] == ' '; ) *--p = 0;
+        for (p = v + strlen(v); p > v && (p[-1] == ' ' || p[-1] == '\r'); ) *--p = 0;
+        { char *h; size_t gl = strlen(g_house); while ((h = strstr(v, "${HOUSE}"))) { size_t tail = strlen(h + 8); if ((size_t)(h - v) + gl + tail + 1 > sizeof v) break; memmove(h + gl, h + 8, tail + 1); memcpy(h, g_house, gl); } }
+        if (strpbrk(v, "'\"\\$`;&|")) continue;
+        snprintf(key[nk][0], 1500, "%s", k); snprintf(key[nk][1], 1500, "%s", v); nk++;
+    }
+    fclose(c);
+#define PV(name) ({ const char *r_ = ""; for (int q_ = 0; q_ < nk; q_++) if (!strcmp(key[q_][0], name)) r_ = key[q_][1]; r_; })
+    if (!PV("civ_op")[0] || !PV("planet_op")[0] || !PV("ledger")[0] || !PV("page_dir")[0]) return 0;
+    snprintf(pts, sizeof pts, "%s/state/game_points.txt", book);
+    snprintf(out, sizeof out, "%s/state/state_buttons.txt", book);
+    snprintf(cmd, sizeof cmd, "'%s' statebar '%.40s' '%s' '%s' >/dev/null 2>&1", PV("planet_op"), id, pts, out);
+    if (system(cmd) != 0) return 0;
+    c = fopen(out, "r");
+    if (!c) return 0;
+    while (n < 16 && fgets(ln, sizeof ln, c)) {
+        char l[120], a[100];
+        if (strncmp(ln, "ACT | ", 6) || sscanf(ln + 6, "%119[^|] | %99[^\n]", l, a) != 2) continue;
+        { size_t L = strlen(l); while (L && l[L - 1] == ' ') l[--L] = 0; }
+        if (strpbrk(l, "'\"\\$`;&|") || strpbrk(a, "'\"\\$`;&|")) continue;
+        snprintf(rowl[n], sizeof rowl[n], "%s", l); snprintf(rowa[n], sizeof rowa[n], "%s", a); n++;
+    }
+    fclose(c);
+    if (!n) return 0;
+    snprintf(env, sizeof env, "env CIV_RULES='%s' CIV_TEXT='%s' CIV_TECH='%s' CIV_ETOPO='%s'", PV("rules"), PV("text"), PV("tech"), PV("etopo"));
+    snprintf(refresh, sizeof refresh, "{ %s '%s' '%s' units; %s '%s' '%s' cities; } > '%s'; '%s' project '%s' 200 '%s' '%s/cells.txt' 7 >/dev/null; '%s' events '%s' '%s/events.txt' >/dev/null; '%s' buttons '%s' '%s/state/game_buttons.txt' >/dev/null",
+             env, PV("civ_op"), PV("ledger"), env, PV("civ_op"), PV("ledger"), pts, PV("planet_op"), PV("cells_src"), pts, PV("page_dir"), PV("planet_op"), pts, PV("page_dir"), PV("planet_op"), pts, book);
+    fprintf(f, "stamp_on=1\nstamp_search=\nn_stamp=%d\n", 1 + n);
+    fprintf(f, "stamp_0_label=< back to the list (%.30s)\nstamp_0_act='%s' target '%s' none\n", id, op, g_house);
+    for (i = 0; i < n; i++) {
+        fprintf(f, "stamp_%d_label=> %s\n", 1 + i, rowl[i]);
+        fprintf(f, "stamp_%d_act=%s '%s' '%s' %s; %s\n", 1 + i, env, PV("civ_op"), PV("ledger"), rowa[i], refresh);
+    }
+    return 1;
+}
+
 static void stamps(const char *edit, const char *book, int on, const char *op, const char *etopo, const char *ledger) {
     char path[1000];
     char *mb = NULL; size_t ml = 0;
@@ -77,6 +126,9 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
     if (!f) return;
     if (!on) fputs("stamp_on=\nstamp_search=\nn_stamp=0\n", f);
     else {
+        { char tgp[1100], tg[40] = ""; FILE *tf; snprintf(tgp, sizeof tgp, "%s/state/state_target.txt", book); tf = fopen(tgp, "r");
+          if (tf) { char l3[64]; while (fgets(l3, sizeof l3, tf)) { l3[strcspn(l3, "\r\n")] = 0; if (l3[0]) snprintf(tg, sizeof tg, "%.39s", l3); } fclose(tf); }
+          if (tg[0] && strcmp(tg, "none") && state_rows(f, book, op, tg)) goto state_done; }
         /* HOTPOINTS (2026-12-20, owner: "a button for each hotpoint that would teleport us there"): one button per PLACE row of <book>/places.pdl
          * (PLACE | name | lat | lon | note), up to 16, each runs `earth_moth_op goto`. The list is data: add a row, get a button. */
         char pp[1100], ln[300], nm[16][64], la[16][24], lo[16][24];
@@ -148,8 +200,9 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         for (i = 0; i < ng; i++) {
             int base = 4 + np + (fcoord ? 1 : 0) + i;
             fprintf(f, "stamp_%d_label=> %s\n", base, gl[i]);
-            fprintf(f, "stamp_%d_act='%s' goto_cell %d %d '%s'\n", base, op, gx[i], gy[i], edit);
+            { char gid[40] = "none"; sscanf(gl[i], "%*s %39s", gid); fprintf(f, "stamp_%d_act='%s' goto_cell %d %d '%s'; '%s' target '%s' %s\n", base, op, gx[i], gy[i], edit, op, g_house, gid); }
         }
+        state_done: ;
     }
     fclose(f);
     put_if_changed(path, mb, ml);
@@ -215,7 +268,7 @@ int main(int argc, char **argv) {
     struct sigaction sa;
     struct stat st;
     if (argc < 4) { fprintf(stderr, "usage: earth_moth_driver <house> <book> <editor>\n"); return 2; }
-    house = argv[1]; book = argv[2]; edit = argv[3];
+    house = argv[1]; book = argv[2]; edit = argv[3]; snprintf(g_house, sizeof g_house, "%s", house);
     snprintf(op, sizeof op, "%s/ops/+x/earth_moth_op.+x", book);
     snprintf(etopo, sizeof etopo, "%s/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT", house);
     if (access(etopo, R_OK) != 0) snprintf(etopo, sizeof etopo, "%s/&.hq-apps/plus-phone/deps/etopo5/ETOPO5.DAT", house);      /* D168: the file is not in git; a fresh install gets it as the etopo5 dep of the approved-apps store (data-only package, tree hash verified) */

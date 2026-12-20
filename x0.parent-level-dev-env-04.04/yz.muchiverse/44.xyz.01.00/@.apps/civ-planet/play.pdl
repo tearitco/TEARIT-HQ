@@ -1,0 +1,10 @@
+# play.pdl (2026-12-20): CONFIG for the civ-planet left-bar STATE MODE (read by earth_moth_driver, never written by the game). PLAY | key | value; ${HOUSE} is the house folder. The ledger is the only authority; points, buttons, cells and events are projections regenerated after every button.
+PLAY | civ_op | ${HOUSE}/@.apps/civ-planet/ops/+x/civ_op.+x
+PLAY | planet_op | ${HOUSE}/@.apps/civ-planet/ops/+x/civ_planet_op.+x
+PLAY | ledger | ${HOUSE}/@.apps/civ-planet/state/game.txt
+PLAY | rules | ${HOUSE}/@.apps/civ-planet/rules.pdl
+PLAY | text | ${HOUSE}/@.apps/civ-snes/text.pdl
+PLAY | tech | ${HOUSE}/@.apps/civ-snes/tech.pdl
+PLAY | etopo | ${HOUSE}/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT
+PLAY | cells_src | ${HOUSE}/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/planet beta/cells.txt
+PLAY | page_dir | ${HOUSE}/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/civ_planet

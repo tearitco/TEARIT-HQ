@@ -55,3 +55,13 @@ RUN | env | HOUSE=$HOUSE | $T/em | goto_cell | abc | 52 | $T/h
 EXPECT_EXIT | 2 | NEGATIVE-goto_cell-not-a-number-rc2
 RUN | env | HOUSE=$HOUSE | $T/em | goto_cell | -1 | 52 | $T/h
 EXPECT_EXIT | 2 | NEGATIVE-goto_cell-negative-rc2
+RUN | mkdir | -p | $T/hh/@.apps/earth-moth/state
+RUN | env | HOUSE=$HOUSE | $T/em | target | $T/hh | u5
+EXPECT_OUT | target=u5 | target-appends-the-state-marker
+RUN | env | HOUSE=$HOUSE | $T/em | target | $T/hh | none
+RUN | tail | -n | 1 | $T/hh/@.apps/earth-moth/state/state_target.txt
+EXPECT_OUT | none | the-last-line-is-the-current-target
+RUN | env | HOUSE=$HOUSE | $T/em | target | $T/hh | bad;id
+EXPECT_EXIT | 2 | NEGATIVE-target-refuses-shell-characters-rc2
+RUN | env | HOUSE=$HOUSE | $T/em | target | $T/hh | aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+EXPECT_EXIT | 2 | NEGATIVE-target-refuses-a-too-long-id-rc2

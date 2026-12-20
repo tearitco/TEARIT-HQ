@@ -788,6 +788,20 @@ static int goto_cell_op(const char *sx, const char *sy, const char *edit) {
     return 0;
 }
 
+/* target <house> <id|none> (2026-12-20): the STATE-MODE marker of the left bar. One APPEND to <house>/@.apps/earth-moth/state/state_target.txt (a marker file: the driver reads its last line). id = the civ entity the player jumped to (u5, c1); "none" = back to the list. Letters, digits, _ and - only, at most 20 bytes; anything else rc2 and nothing written. A camera/bar state, not a game fact. */
+static int target_op(const char *house, const char *id) {
+    char path[4400]; FILE *f; size_t i, n = strlen(id);
+    if (!house || !house[0] || n == 0 || n > 20) { fprintf(stderr, "fail target\n"); return 2; }
+    for (i = 0; i < n; i++) if (!((id[i] >= 'a' && id[i] <= 'z') || (id[i] >= 'A' && id[i] <= 'Z') || (id[i] >= '0' && id[i] <= '9') || id[i] == '_' || id[i] == '-')) { fprintf(stderr, "fail target\n"); return 2; }
+    snprintf(path, sizeof path, "%s/@.apps/earth-moth/state/state_target.txt", house);
+    f = fopen(path, "a");
+    if (!f) { fprintf(stderr, "fail target\n"); return 2; }
+    fprintf(f, "%s\n", id);
+    fclose(f);
+    printf("target=%s\n", id);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     const char *cmd = argc > 1 ? argv[1] : "";
     if (load_bodies(argc > 0 ? argv[0] : 0) != 0) {
@@ -803,6 +817,7 @@ int main(int argc, char **argv) {
     if (argc >= 4 && !strcmp(cmd, "spawn")) return ensure_ledger(argv[2], argv[3]);
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
     if (argc >= 5 && !strcmp(cmd, "find")) return find_op(argv[3], argv[4]);
+    if (argc == 4 && !strcmp(cmd, "target")) return target_op(argv[2], argv[3]);
     if (argc == 5 && !strcmp(cmd, "goto_cell")) return goto_cell_op(argv[2], argv[3], argv[4]);
     if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {

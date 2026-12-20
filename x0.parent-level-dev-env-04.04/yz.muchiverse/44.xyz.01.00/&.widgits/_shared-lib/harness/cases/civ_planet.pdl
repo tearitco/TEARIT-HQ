@@ -103,3 +103,13 @@ RUN | test | -s | $HOUSE/shared/brixels/civ2_phalanx_b-front.txt
 EXPECT_EXIT | 0 | sprite-file-exists-civ2-phalanx_b
 RUN | grep | -c | civ1_settler_b 0 0 0 | $T/evb.txt
 EXPECT_OUT | 1 | frame-1-uses-the-second-walk-frame-of-a-settler
+RUN | $T/cp | statebar | u1 | $T/pts.txt | $T/sb.txt
+EXPECT_OUT | STATE unit u1 6 | statebar-settler-has-found-fortify-and-four-moves
+RUN | grep | -c | found u1 | $T/sb.txt
+EXPECT_OUT | 1 | settler-state-offers-found-a-city
+RUN | $T/cp | statebar | c1 | $T/pts.txt | $T/sb2.txt
+EXPECT_OUT | STATE city c1 4 | statebar-city-offers-four-builds
+RUN | grep | -c | found | $T/sb2.txt
+EXPECT_OUT | 0 | NEGATIVE-a-city-is-never-offered-found
+RUN | $T/cp | statebar | nosuch | $T/pts.txt | $T/sb3.txt
+EXPECT_EXIT | 3 | NEGATIVE-unknown-id-rc3
