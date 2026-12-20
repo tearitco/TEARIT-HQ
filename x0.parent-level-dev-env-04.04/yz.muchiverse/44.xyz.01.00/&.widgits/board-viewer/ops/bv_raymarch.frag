@@ -199,6 +199,67 @@ bool geo_cap(vec3 ro, vec3 rd, int g, out float t, out vec3 nrm, out bool inside
   if (best > 1e29) return false;
   t = best; nrm = bn; return true;
 }
+// ---- TRIANGLE MESH (2026-12-20, owner: "i want it in real 3d"): ONE triangle mesh (the MakeHuman body, 26,756 triangles) in a uniform grid. A ray walks the grid cells (3D DDA, Amanatides-Woo)
+// and tests only the triangles listed in each cell (Moeller-Trumbore, two-sided). Data comes from makehuman_grid_op (file format in its header) as three data textures, 4096 texels wide:
+//   unit 9  u_mtri  RGBA32F  triangle k = texels 3k, 3k+1, 3k+2 = v0, v1, v2 (xyz, w unused), in mesh units
+//   unit 10 u_mcell RG32UI   cell (flat index x + nx*(y + ny*z)) -> (offset into the list, count)
+//   unit 11 u_mlist R32UI    triangle numbers
+// u_mesh = 0 draws exactly as before. The mesh frame is turned about +y by the yaw, scaled and moved into the world: world = pos + scale * R(yaw) * mesh. Checked against a CPU ray-triangle test by bv_gpu_mesh_test.
+uniform int   u_mesh;
+uniform vec4  u_mpos;      // xyz = world position of the mesh origin, w = scale (world units per mesh unit)
+uniform vec2  u_myaw;      // cos, sin of the yaw
+uniform vec4  u_mmin;      // xyz = grid minimum (mesh units), w = cell size (mesh units)
+uniform ivec3 u_mn;        // grid cells along x, y, z
+uniform vec3  u_mcol;      // base colour
+uniform highp sampler2D  u_mtri;
+uniform highp usampler2D u_mcell;
+uniform highp usampler2D u_mlist;
+#define MTX(i) ivec2(int((i) & 4095u), int((i) >> 12))
+bool mesh_ray(vec3 ro, vec3 rd, out float tw, out vec3 nw) {
+  float sc = u_mpos.w, cs = u_mmin.w, cy = u_myaw.x, sy = u_myaw.y;
+  vec3 o = ro - u_mpos.xyz;
+  vec3 ob = vec3(cy * o.x - sy * o.z, o.y, sy * o.x + cy * o.z) / sc;           // the ray in the mesh frame (inverse of the yaw, then 1/scale)
+  vec3 db = vec3(cy * rd.x - sy * rd.z, rd.y, sy * rd.x + cy * rd.z);           // still unit length, so t is in mesh units
+  vec3 inv = 1.0 / vec3(abs(db.x) < 1e-9 ? 1e-9 : db.x, abs(db.y) < 1e-9 ? 1e-9 : db.y, abs(db.z) < 1e-9 ? 1e-9 : db.z);
+  vec3 bmin = u_mmin.xyz, bmax = bmin + vec3(u_mn) * cs;
+  vec3 t0 = (bmin - ob) * inv, t1 = (bmax - ob) * inv;
+  vec3 tlo = min(t0, t1), thi = max(t0, t1);
+  float tin = max(max(tlo.x, tlo.y), max(tlo.z, 0.0)), tex = min(min(thi.x, thi.y), thi.z);
+  if (tin >= tex) return false;
+  ivec3 c = clamp(ivec3(floor((ob + db * (tin + 1e-5 * cs) - bmin) / cs)), ivec3(0), u_mn - ivec3(1));
+  ivec3 stp = ivec3(db.x < 0.0 ? -1 : 1, db.y < 0.0 ? -1 : 1, db.z < 0.0 ? -1 : 1);
+  vec3 tdel = abs(cs * inv);
+  vec3 edge = bmin + (vec3(c) + vec3(db.x > 0.0 ? 1.0 : 0.0, db.y > 0.0 ? 1.0 : 0.0, db.z > 0.0 ? 1.0 : 0.0)) * cs;
+  vec3 tnext = (edge - ob) * inv;
+  float best = 1e30; vec3 bn = vec3(0.0);
+  for (int it = 0; it < 300; it++) {
+    uint ci = uint(c.x + u_mn.x * (c.y + u_mn.y * c.z));
+    uvec2 cc = texelFetch(u_mcell, MTX(ci), 0).rg;
+    for (uint k = 0u; k < cc.y; k++) {
+      uint li = cc.x + k;
+      uint b0 = texelFetch(u_mlist, MTX(li), 0).r * 3u;
+      vec3 v0 = texelFetch(u_mtri, MTX(b0), 0).xyz;
+      vec3 e1 = texelFetch(u_mtri, MTX(b0 + 1u), 0).xyz - v0, e2 = texelFetch(u_mtri, MTX(b0 + 2u), 0).xyz - v0;
+      vec3 pv = cross(db, e2); float det = dot(e1, pv);
+      if (abs(det) < 1e-12) continue;
+      float idet = 1.0 / det; vec3 tv = ob - v0;
+      float u = dot(tv, pv) * idet; if (u < 0.0 || u > 1.0) continue;
+      vec3 qv = cross(tv, e1); float v = dot(db, qv) * idet; if (v < 0.0 || u + v > 1.0) continue;
+      float t = dot(e2, qv) * idet;
+      if (t > 1e-6 && t < best) { best = t; bn = cross(e1, e2); }
+    }
+    float tcell = min(min(tnext.x, tnext.y), tnext.z);
+    if (best <= tcell) break;                                                   // a hit inside this cell cannot be beaten by a farther cell
+    if (tnext.x < tnext.y && tnext.x < tnext.z) { c.x += stp.x; if (c.x < 0 || c.x >= u_mn.x) break; tnext.x += tdel.x; }
+    else if (tnext.y < tnext.z) { c.y += stp.y; if (c.y < 0 || c.y >= u_mn.y) break; tnext.y += tdel.y; }
+    else { c.z += stp.z; if (c.z < 0 || c.z >= u_mn.z) break; tnext.z += tdel.z; }
+  }
+  if (best > 1e29) return false;
+  bn = normalize(bn);
+  vec3 nwld = vec3(cy * bn.x + sy * bn.z, bn.y, -sy * bn.x + cy * bn.z);        // the normal back into the world (forward yaw)
+  if (dot(nwld, rd) > 0.0) nwld = -nwld;                                        // two-sided: face the viewer
+  tw = best * sc; nw = nwld; return true;
+}
 void main() {
   float a = (u_res.x * 0.5 - gl_FragCoord.x) / u_focal;
   float b = (u_res.y * 0.5 - gl_FragCoord.y) / u_focal;
@@ -298,6 +359,14 @@ void main() {
     if (!gh || gin || gt >= bestT) continue;
     bestT = gt; col = GB(g).rgb; hit = true; self_lit = false; face = -1;
     mshade = gn.y > 0.5 ? 1.0 : (gn.y < -0.5 ? 0.5 : (abs(gn.x) >= abs(gn.z) ? 0.82 : 0.66));   // the same face shades the terrain uses
+  }
+  // TRIANGLE MESH (2026-12-20): competes through bestT like the shapes above; lit by one fixed light so the form reads (0.35 ambient + 0.65 diffuse, the same shade the CPU rasteriser uses)
+  if (u_mesh != 0) {
+    float mt = 0.0; vec3 mn = vec3(0.0);
+    if (mesh_ray(ro, rd, mt, mn) && mt < bestT) {
+      bestT = mt; col = u_mcol; hit = true; self_lit = false; face = -1;
+      mshade = 0.35 + 0.65 * max(0.0, dot(mn, normalize(vec3(0.3, 0.5, -1.0))));   // the board looks along +z, so the light comes from the camera side (-z)
+    }
   }
 
   if (u_globe != 0) {

@@ -106,10 +106,71 @@ static int        s_gw = 0, s_gh = 0, s_gd = 0; /* current grid-tex dims */
 static int        s_leg_alloc = 0;            /* legend tex storage created */
 static int        s_terr_alloc = 0;           /* terrain-array storage created */
 static int        s_mdl_alloc = 0;
+/* TRIANGLE MESH (2026-12-20): three data textures, 4096 texels wide, rebuilt only when BvGpuScene.mesh_ver changes (units 9, 10, 11; see bv_raymarch.frag mesh_ray) */
+static GLuint     s_tex_mtri = 0, s_tex_mcell = 0, s_tex_mlist = 0;
+static unsigned   s_mesh_loaded_ver = 0; static int s_mesh_ok = 0, s_mesh_n[3] = { 0, 0, 0 }; static float s_mesh_min[4] = { 0, 0, 0, 1 };
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
+    GLint mesh, mpos, myaw, mmin, mn, mcol, mtri, mcell, mlist;   /* bv_mesh_upload() below builds the textures these name */
     GLint np, pp, pc, ngeo, gtex, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, globe, space, globe_c, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bup, bpv, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
+
+/* TRIANGLE MESH upload (2026-12-20): parse the makehuman_grid_op blob (format in bv_gpu_raymarch.h) and build the three data textures, 4096 texels wide. Returns 1 when the mesh is usable.
+ * Every size is checked against the byte length BEFORE anything is read, and the grid is limited (a texture is at most 4096 x 4096 texels), so a damaged or hostile file cannot read out of range. */
+static unsigned bv_rd32(const unsigned char *p) { return (unsigned)p[0] | ((unsigned)p[1] << 8) | ((unsigned)p[2] << 16) | ((unsigned)p[3] << 24); }
+static float bv_rdf(const unsigned char *p) { unsigned u = bv_rd32(p); float f; memcpy(&f, &u, 4); return f; }
+static GLuint bv_mesh_tex(GLenum ifmt, GLenum fmt, GLenum type, size_t texels, const void *data_padded) {
+    GLuint t = 0; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t);
+    GLsizei rows = (GLsizei)((texels + 4095) / 4096); if (rows < 1) rows = 1;
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, (GLint)ifmt, 4096, rows, 0, fmt, type, data_padded);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return t;
+}
+/* Three small empty textures of the right TYPES on units 9, 10, 11. GLES refuses a draw (GL_INVALID_OPERATION 0x502) when samplers of different types (sampler2D, usampler2D) point at the SAME
+ * texture unit, even if the code path that reads them never runs, and an unset sampler uniform points at unit 0. So the mesh samplers are ALWAYS aimed at 9..11 and these dummies sit there
+ * whenever no mesh is loaded (found by bv_gpu_mesh_test "none", 2026-12-20: every board WITHOUT a mesh would have drawn nothing). */
+static void bv_mesh_dummy(void) {
+    static float tf[4096 * 4]; static unsigned tu[4096 * 2];
+    memset(tf, 0, sizeof tf); memset(tu, 0, sizeof tu);
+    if (s_tex_mtri) glDeleteTextures(1, &s_tex_mtri);
+    if (s_tex_mcell) glDeleteTextures(1, &s_tex_mcell);
+    if (s_tex_mlist) glDeleteTextures(1, &s_tex_mlist);
+    glActiveTexture(GL_TEXTURE9);  s_tex_mtri = bv_mesh_tex(GL_RGBA32F, GL_RGBA, GL_FLOAT, 1, tf);
+    glActiveTexture(GL_TEXTURE10); s_tex_mcell = bv_mesh_tex(GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, 1, tu);
+    glActiveTexture(GL_TEXTURE11); s_tex_mlist = bv_mesh_tex(GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 1, tu);
+    glActiveTexture(GL_TEXTURE0);
+    s_mesh_ok = 0;
+}
+static int bv_mesh_upload(const unsigned char *b, unsigned long len) {
+    if (s_tex_mtri) { glDeleteTextures(1, &s_tex_mtri); s_tex_mtri = 0; }
+    if (s_tex_mcell) { glDeleteTextures(1, &s_tex_mcell); s_tex_mcell = 0; }
+    if (s_tex_mlist) { glDeleteTextures(1, &s_tex_mlist); s_tex_mlist = 0; }
+    if (len < 40 || bv_rd32(b) != 0x4D475231u) return 0;
+    unsigned nx = bv_rd32(b + 4), ny = bv_rd32(b + 8), nz = bv_rd32(b + 12), nt = bv_rd32(b + 16), nl = bv_rd32(b + 20);
+    if (!nx || !ny || !nz || nx > 512 || ny > 512 || nz > 512 || !nt) return 0;
+    unsigned long ncell = (unsigned long)nx * ny * nz;
+    if (ncell > 4096UL * 4096UL || (unsigned long)nt * 3 > 4096UL * 4096UL || nl > 4096UL * 4096UL) return 0;
+    unsigned long need = 40 + 36UL * nt + 8UL * ncell + 4UL * nl;
+    if (need != len) return 0;
+    const unsigned char *tp = b + 40, *cp = tp + 36UL * nt, *lp = cp + 8UL * ncell;
+    size_t ttex = (size_t)nt * 3, trows = (ttex + 4095) / 4096, crows = (ncell + 4095) / 4096, lrows = ((size_t)nl + 4095) / 4096; if (!crows) crows = 1; if (!lrows) lrows = 1;
+    float *tf = (float *)calloc(trows * 4096 * 4, sizeof(float));
+    unsigned *cf = (unsigned *)calloc(crows * 4096 * 2, sizeof(unsigned)), *lf = (unsigned *)calloc(lrows * 4096, sizeof(unsigned));
+    if (!tf || !cf || !lf) { free(tf); free(cf); free(lf); return 0; }
+    for (unsigned k = 0; k < nt; k++) for (int v = 0; v < 3; v++) for (int c = 0; c < 3; c++) tf[((size_t)k * 3 + v) * 4 + c] = bv_rdf(tp + 36UL * k + 12 * v + 4 * c);   /* w stays 0 */
+    for (unsigned long i = 0; i < ncell; i++) { unsigned off = bv_rd32(cp + 8 * i), cnt = bv_rd32(cp + 8 * i + 4); if ((unsigned long)off + cnt > nl) { free(tf); free(cf); free(lf); return 0; } cf[i * 2] = off; cf[i * 2 + 1] = cnt; }
+    for (unsigned i = 0; i < nl; i++) { unsigned tk = bv_rd32(lp + 4UL * i); if (tk >= nt) { free(tf); free(cf); free(lf); return 0; } lf[i] = tk; }
+    glActiveTexture(GL_TEXTURE9);  s_tex_mtri = bv_mesh_tex(GL_RGBA32F, GL_RGBA, GL_FLOAT, ttex, tf);
+    glActiveTexture(GL_TEXTURE10); s_tex_mcell = bv_mesh_tex(GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, ncell, cf);
+    glActiveTexture(GL_TEXTURE11); s_tex_mlist = bv_mesh_tex(GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, nl, lf);
+    glActiveTexture(GL_TEXTURE0);
+    free(tf); free(cf); free(lf);
+    s_mesh_n[0] = (int)nx; s_mesh_n[1] = (int)ny; s_mesh_n[2] = (int)nz;
+    s_mesh_min[0] = bv_rdf(b + 24); s_mesh_min[1] = bv_rdf(b + 28); s_mesh_min[2] = bv_rdf(b + 32); s_mesh_min[3] = bv_rdf(b + 36);
+    return s_mesh_min[3] > 0.0f;
+}
 
 static GLuint compile(GLenum type, const char *src) {
     GLuint sh = glCreateShader(type);
@@ -271,6 +332,8 @@ static int gl_ensure_context(void) {
     s_u.cut=UL("u_cut"); s_u.cuty=UL("u_cuty"); s_u.cutp=UL("u_cutp"); s_u.cutr=UL("u_cutr"); s_u.cuta=UL("u_cuta"); s_u.cutt=UL("u_cutt"); s_u.cutb=UL("u_cutb");
     s_u.np=UL("u_np"); s_u.pp=UL("u_pp"); s_u.pc=UL("u_pc");   /* particles */
     s_u.ngeo=UL("u_ngeo"); s_u.gtex=UL("u_gtex");   /* true geometry */
+    s_u.mesh=UL("u_mesh"); s_u.mpos=UL("u_mpos"); s_u.myaw=UL("u_myaw"); s_u.mmin=UL("u_mmin"); s_u.mn=UL("u_mn"); s_u.mcol=UL("u_mcol");   /* triangle mesh */
+    s_u.mtri=UL("u_mtri"); s_u.mcell=UL("u_mcell"); s_u.mlist=UL("u_mlist");
     s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim"); s_u.plants=UL("u_plants"); s_u.plant_seed=UL("u_plant_seed");
     #undef UL
     return 0;
@@ -330,6 +393,10 @@ void bv_gpu_shutdown(void) {
     if (s_tex_mdl) glDeleteTextures(1, &s_tex_mdl);
     if (s_tex_ptex) glDeleteTextures(1, &s_tex_ptex);
     if (s_tex_geo) glDeleteTextures(1, &s_tex_geo);
+    if (s_tex_mtri) glDeleteTextures(1, &s_tex_mtri);
+    if (s_tex_mcell) glDeleteTextures(1, &s_tex_mcell);
+    if (s_tex_mlist) glDeleteTextures(1, &s_tex_mlist);
+    s_tex_mtri = s_tex_mcell = s_tex_mlist = 0; s_mesh_loaded_ver = 0; s_mesh_ok = 0;
     if (s_rbo) glDeleteRenderbuffers(1, &s_rbo);
     if (s_fbo) glDeleteFramebuffers(1, &s_fbo);
     eglMakeCurrent(s_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -568,6 +635,23 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
             glActiveTexture(GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, s_tex_geo); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 8, ng, GL_RGBA, GL_FLOAT, gt);
             glActiveTexture(GL_TEXTURE0);
+        }
+    }
+    {   /* TRIANGLE MESH (2026-12-20): upload when the blob version changed, then set the placement uniforms; no blob = u_mesh 0 = the picture is exactly as before */
+        int on = 0;
+        if (s->mesh_blob && s->mesh_len >= 40) {
+            if (s->mesh_ver != s_mesh_loaded_ver || !s_mesh_ok) { s_mesh_loaded_ver = s->mesh_ver; s_mesh_ok = bv_mesh_upload(s->mesh_blob, s->mesh_len); }
+            on = s_mesh_ok;
+        }
+        if (!on && (!s_tex_mtri || !s_tex_mcell || !s_tex_mlist)) bv_mesh_dummy();   /* no mesh (or a refused one): valid empty textures of the right types, see bv_mesh_dummy */
+        glUniform1i(s_u.mesh, on);
+        glUniform1i(s_u.mtri, 9); glUniform1i(s_u.mcell, 10); glUniform1i(s_u.mlist, 11);   /* ALWAYS, even with no mesh: an unset sampler points at unit 0 and mixing sampler types on one unit is a GL error */
+        if (on) {
+            glUniform4f(s_u.mpos, s->mesh_pos[0], s->mesh_pos[1], s->mesh_pos[2], s->mesh_scale > 0 ? s->mesh_scale : 1.0f);
+            glUniform2f(s_u.myaw, cosf(s->mesh_yaw), sinf(s->mesh_yaw));
+            glUniform4f(s_u.mmin, s_mesh_min[0], s_mesh_min[1], s_mesh_min[2], s_mesh_min[3]);
+            glUniform3i(s_u.mn, s_mesh_n[0], s_mesh_n[1], s_mesh_n[2]);
+            glUniform3f(s_u.mcol, s->mesh_col[0], s->mesh_col[1], s->mesh_col[2]);
         }
     }
 

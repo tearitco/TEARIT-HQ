@@ -1,0 +1,17 @@
+set -e
+gcc -O2 -Wall -Wextra -Werror -o mg makehuman_grid_op.c -lm
+test "$(./mg build mh_grid_tiny.obj 4 g4.bin)" = "$(cat mh_grid_tiny_r4.exp)"
+test "$(./mg info g4.bin)" = "$(cat mh_grid_tiny_r4.exp)"
+test "$(./mg build mh_grid_tiny.obj 8 g8.bin)" = "$(cat mh_grid_tiny_r8.exp)"
+test "$(wc -c < g4.bin)" = "$((40 + 36*3 + 8*48 + 4*36))"
+test "$(od -An -tx4 -N4 g4.bin | tr -d " ")" = "4d475231"
+: > got.cells; for z in 0 1 2 3; do for y in 0 1 2; do for x in 0 1 2 3; do ./mg cell g4.bin $x $y $z >> got.cells; done; done; done
+diff got.cells mh_grid_tiny_r4.cells
+if ./mg cell g4.bin 4 0 0 2>/dev/null; then exit 1; fi
+if ./mg bogus 2>/dev/null; then exit 1; fi
+if ./mg build mh_grid_tiny.obj 0 x.bin 2>/dev/null; then exit 1; fi
+printf "v 0 0 0\n" > empty.obj; if ./mg build empty.obj 4 e.bin 2>/dev/null; then exit 1; fi
+R=/tmp/claude-1000/s/259318073799/scratchpad/mh1
+test "$(./mg build $R/real_female.obj 64 gr.bin)" = "$(cat $R/real_grid_r64.exp)"
+test "$(./mg info gr.bin)" = "$(cat $R/real_grid_r64.exp)"
+rm -f gr.bin

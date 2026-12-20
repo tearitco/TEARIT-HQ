@@ -1,0 +1,32 @@
+TASK: write ONE C file, makehuman_grid_op.c (C99, libc and libm only, no Python, no shell scripts).
+Work ONLY inside this folder. If a path outside it is refused, skip that step and finish from the hand values; write what you could not run in NOTES.md.
+
+WHAT IT IS
+Builds a uniform spatial GRID over a triangle mesh, so a GPU ray tracer can test only the triangles near a ray. Input: a Wavefront OBJ (only "v x y z" and "f a b c [d]" lines, 1-based indices, 3 or 4 indices per face, ignore every other line; no "/" forms).
+
+VERBS
+1. makehuman_grid_op build <obj> <res> <out.bin>      res is an integer 1..256
+2. makehuman_grid_op info <grid.bin>
+3. makehuman_grid_op cell <grid.bin> <x> <y> <z>
+Wrong argument counts, unknown verb, bad numbers, an unreadable or malformed file: message to stderr, exit 2.
+
+TRIANGLES: a quad (a,b,c,d) becomes two triangles (a,b,c) and (a,c,d), in that order; a 3-index face is one triangle. Triangle numbers are 0,1,2,... in the order they are produced. A face index outside the vertex list is an error ("error: bad face index", exit 2).
+
+GRID (all arithmetic in double unless said): bmin = per-axis minimum over ALL vertices, bmax = maximum. ext[c] = bmax[c] - bmin[c]. longest = the largest ext. cs = longest / res (one cube cell size). n[c] = max(1, ceil(ext[c]/cs - 1e-9)) for x,y,z (nx,ny,nz). A cell (x,y,z) has the flat index  x + nx*(y + ny*z).
+A triangle is listed in every cell of its bounding box: for each axis c, lo[c] = clamp(floor((tmin[c] - bmin[c]) / cs), 0, n[c]-1) and hi[c] likewise with tmax[c] (tmin/tmax = the min/max of the triangle's 3 vertices on that axis). It is listed in every cell with lo <= cell <= hi on all three axes. Within one cell the triangle numbers are in ASCENDING order (build the lists by walking the triangles in order).
+If the mesh has no triangles or no vertices: "error: empty mesh", exit 2.
+
+OUTPUT FILE (little-endian, written byte by byte, not by dumping structs):
+  header 40 bytes:  u32 magic = 0x4D475231 ; u32 nx ; u32 ny ; u32 nz ; u32 ntris ; u32 nlist ;  f32 bminx ; f32 bminy ; f32 bminz ; f32 cs
+  triangles: ntris records of 9 f32 each (v0.xyz, v1.xyz, v2.xyz)
+  cells: nx*ny*nz records of 2 u32 each: offset (into the list, in entries) and count, in flat index order
+  list: nlist u32 triangle numbers (cell lists back to back in flat index order)
+  File size = 40 + 36*ntris + 8*nx*ny*nz + 4*nlist.   nlist = the sum of all cell counts.
+PRINTED LINES:
+  build and info print exactly:  grid nx=<nx> ny=<ny> nz=<nz> tris=<ntris> list=<nlist> check=<c>
+  where c = ( sum over all cells of (flat index + 1) * count ) modulo 4294967296 (info recomputes it from the cell table it reads).
+  cell prints exactly:  cell <x> <y> <z>: <i> <j> ...   (the triangle numbers of that cell, each preceded by one space; an empty cell prints "cell x y z:" with nothing after the colon). A cell outside the grid: error, exit 2.
+
+FIXTURES in this folder: mh_grid_tiny.obj (7 vertices, one quad and one triangle, so 3 triangles). Expected: mh_grid_tiny_r4.exp (the line for res 4), mh_grid_tiny_r8.exp (res 8), mh_grid_tiny_r4.cells (the expected "cell" line of EVERY cell for res 4, flat order x fastest, then y, then z). Check by running build with res 4 and 8 and comparing the printed line with the .exp files, then running cell for every x y z of the res 4 grid and comparing with the .cells file (diff must be empty). Also check the file size formula with wc -c.
+Compile with:  gcc -O2 -Wall -Wextra -Werror -o makehuman_grid_op makehuman_grid_op.c -lm   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

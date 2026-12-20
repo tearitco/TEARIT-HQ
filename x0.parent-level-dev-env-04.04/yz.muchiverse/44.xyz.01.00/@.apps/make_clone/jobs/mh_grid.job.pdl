@@ -1,0 +1,9 @@
+# mh_grid.job.pdl: free-worker job: triangle mesh -> uniform grid file for the GPU triangle path. Expected values come from an independent node oracle.
+JOB | mh_grid | opencode/subq-savant-1.4-free,opencode/big-pickle,opencode/seaglass-alpha-free,opencode/deepseek-v4.1-flash-free | 900 | @.apps/make_clone/jobs/mh_grid.task.txt | makehuman_grid_op.c
+INPUT | @.apps/make_clone/jobs/mh_grid_tiny.obj
+INPUT | @.apps/make_clone/jobs/mh_grid_tiny_r4.exp
+INPUT | @.apps/make_clone/jobs/mh_grid_tiny_r8.exp
+INPUT | @.apps/make_clone/jobs/mh_grid_tiny_r4.cells
+INPUT | @.apps/make_clone/jobs/mh_grid_judge.txt
+JUDGE | sh mh_grid_judge.txt
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -
