@@ -1,0 +1,7 @@
+PARALLAX | show | 1
+PARALLAX | name | nebula
+PARALLAX | loop_x | 1
+PARALLAX | loop_y | 0
+PARALLAX | width | 240
+PARALLAX | height | 160
+PARALLAX | stamp | 1

@@ -1,0 +1,6 @@
+item=pistol
+swing=0
+kind=
+skin=138,90,58
+sleeve=21,22,26
+shape=pistol

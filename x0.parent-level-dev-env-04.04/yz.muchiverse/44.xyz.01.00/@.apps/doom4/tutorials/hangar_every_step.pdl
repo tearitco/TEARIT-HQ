@@ -1,0 +1,24 @@
+# Lesson hangar_every_step. One step per photographed frame of one live play. The page becomes the annex only on the exit step.
+LESSON | hangar_every_step | Every step of the hangar
+NOTE | Each frame is one action. Health falls while the imps are alive. The annex opens only when cell fifteen, sixty six is stepped.
+STEP | 1 | Start | Cell 9, 66. Page E1M1 Hangar. Health 100. Ammo 50. The pistol is in view. | -
+STEP | 2 | North | Walk north to 9, 65. | -
+STEP | 3 | The red key | Walk north to 9, 64. The red key is taken. | -
+STEP | 4 | Face the door | Walk east to 10, 64. | -
+STEP | 5 | Use the door | Use the door on 10, 64. The red door opens. | -
+STEP | 6 | Shoot north | Shoot north. Ammo 49. Health 100. | -
+STEP | 7 | Shoot north | Shoot north. Ammo 48. Health 100. | -
+STEP | 8 | Shoot north | Shoot north. The north imp hits. Health 85. Ammo 47. | -
+STEP | 9 | Shoot north | Shoot north. Health 60. Ammo 46. | -
+STEP | 10 | Shoot north | Shoot north. Health 35. Ammo 45. | -
+STEP | 11 | North imp dies | Shoot north. The north imp dies. Health 25. Ammo 44. | -
+STEP | 12 | Shoot south | Shoot south. Health 15. Ammo 43. | -
+STEP | 13 | Shoot south | Shoot south. Health 5. Ammo 42. | -
+STEP | 14 | South imp dies | Shoot south. The south imp dies. Health 5. Ammo 41. | -
+STEP | 15 | East | Walk east to 11, 64. | -
+STEP | 16 | East | Walk east to 12, 64. | -
+STEP | 17 | East | Walk east to 13, 64. | -
+STEP | 18 | East | Walk east to 14, 64. | -
+STEP | 19 | East | Walk east to 15, 64. The page is still the hangar. | -
+STEP | 20 | South | Walk south to 15, 65. The page is still the hangar. | -
+STEP | 21 | The exit | Step south onto 15, 66. The level completes and the page becomes e1m2_annex. You stand on 2, 7. Two enemies are idle, an imp at 10, 3 and a bolt at 13, 13. | -

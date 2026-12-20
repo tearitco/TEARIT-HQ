@@ -1,0 +1,18 @@
+SECTION | KEY | VALUE
+------------------------------
+# skins.pdl (2026-12-09, owner: the generator reuses our diffusion and concept banks). The PALETTE of the skins that ops/doom_skin_op.c paints, as DATA.
+# PALETTE | kind | role | r | g | b | word id        kind: imp | demon.  role: skin belly eye mouth dark bone.
+# The last column is a WORD ID of the concept bank's image word bank (&.widgits/concept-bank/data/img/words.pdl): the same words build the diffusion prompt (img_prompt) for a draft of the skin
+# on debil, so the colour is stated once. A role missing here falls back to the op's built-in value (a stopgap: delete the fallback once every role is a row).
+PALETTE | imp   | skin  | 120 | 72  | 44  | w_imp_skin
+PALETTE | imp   | belly | 168 | 112 | 72  | w_imp_belly
+PALETTE | imp   | eye   | 255 | 210 | 40  | w_eye_yellow
+PALETTE | imp   | mouth | 50  | 20  | 16  | w_dark_mouth
+PALETTE | imp   | dark  | 40  | 28  | 24  | w_claws_dark
+PALETTE | imp   | bone  | 225 | 215 | 190 | w_bone
+PALETTE | demon | skin  | 110 | 30  | 26  | w_demon_skin
+PALETTE | demon | belly | 200 | 150 | 120 | w_demon_belly
+PALETTE | demon | eye   | 255 | 120 | 20  | w_eye_orange
+PALETTE | demon | mouth | 50  | 20  | 16  | w_dark_mouth
+PALETTE | demon | dark  | 28  | 18  | 18  | w_claws_dark
+PALETTE | demon | bone  | 225 | 215 | 190 | w_bone

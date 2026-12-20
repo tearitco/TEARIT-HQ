@@ -1,0 +1,11 @@
+KEY | 106 | move N
+KEY | 107 | move S
+KEY | 108 | move E
+KEY | 98 | move W
+KEY | 110 | fire
+KEY | 32 | use
+KEY | 122 | restart
+KEY | 93 | possess
+KEY | 44 | crouch
+KEY | 46 | vault
+KEY | 47 | jump

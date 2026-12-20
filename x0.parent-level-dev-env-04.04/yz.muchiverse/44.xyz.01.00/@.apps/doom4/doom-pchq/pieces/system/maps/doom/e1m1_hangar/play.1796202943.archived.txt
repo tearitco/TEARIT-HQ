@@ -1,0 +1,568 @@
+IN | tick | 0
+TICK | player
+IN | phase | sight
+MON | imp1 | chase | 11 | 70
+IN | phase | attack
+IN | phase | chase
+IN | shoot | S
+SHOT | player | S | 49 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 11 | 69
+IN | shoot | S
+SHOT | player | S | 48 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 11 | 68
+IN | move | S
+MOVE | player | 9 | 67
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 10 | 68
+IN | move | S
+MOVE | player | 9 | 68
+IN | phase | sight
+MON | imp2 | chase | 13 | 62
+IN | phase | attack
+HURT | player | 100 | 90 | imp1
+IN | phase | chase
+IN | turn | L
+TURN | player | L
+IN | phase | sight
+IN | phase | attack
+HURT | player | 90 | 80 | imp1
+IN | phase | chase
+MON | imp2 | chase | 13 | 63
+IN | shoot | E
+SHOT | player | E | 47 | imp1 | 10
+HIT | imp1 | 30 | 20
+IN | phase | sight
+IN | phase | attack
+HURT | player | 80 | 70 | imp1
+IN | phase | chase
+MON | imp2 | chase | 13 | 64
+IN | shoot | E
+SHOT | player | E | 46 | imp1 | 10
+HIT | imp1 | 20 | 10
+IN | phase | sight
+IN | phase | attack
+HURT | player | 70 | 60 | imp1
+IN | phase | chase
+MON | imp2 | chase | 12 | 64
+IN | shoot | E
+SHOT | player | E | 45 | imp1 | 10
+HIT | imp1 | 10 | 0
+DEAD | imp1
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 12 | 65
+IN | move | N
+MOVE | player | 9 | 67
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 11 | 65
+IN | move | N
+MOVE | player | 9 | 66
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 10 | 65
+IN | move | E
+MOVE | player | 10 | 66
+IN | phase | sight
+IN | phase | attack
+HURT | player | 60 | 45 | imp2
+IN | phase | chase
+IN | move | E
+MOVE | player | 11 | 66
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 11 | 65
+IN | move | E
+MOVE | player | 12 | 66
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 12 | 65
+IN | move | E
+MOVE | player | 13 | 66
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 13 | 65
+IN | move | E
+MOVE | player | 14 | 66
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp2 | chase | 14 | 65
+IN | move | E
+MOVE | player | 15 | 66
+COMPLETE | player | 15 | 66
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | level | e1m2_annex
+LEVEL | e1m2_annex | 2 | 7
+IN | move | E
+MOVE | player | 3 | 7
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | E
+MOVE | player | 4 | 7
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | E
+SHOT | player | E | 44 | none | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | N
+MOVE | player | 4 | 6
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 43 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 42 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 41 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 40 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 39 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 38 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 37 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 36 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 35 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 34 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 33 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 32 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 31 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 30 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 29 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 28 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 27 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 26 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 25 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 24 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 23 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 22 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 21 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 20 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 19 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 18 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 17 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 16 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 15 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 14 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | shoot | N
+SHOT | player | N | 13 | wall | 0
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | N
+MOVE | player | 4 | 5
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 6
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 7
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 9
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | E
+MOVE | player | 5 | 9
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | N
+MOVE | player | 5 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | W
+MOVE | player | 4 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | N
+MOVE | player | 4 | 7
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | E
+MOVE | player | 5 | 7
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 5 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | W
+MOVE | player | 4 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | E
+MOVE | player | 5 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | W
+MOVE | player | 4 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 9
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 10
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+IN | move | S
+MOVE | player | 4 | 11
+IN | phase | sight
+MON | imp1 | chase | 10 | 3
+IN | phase | attack
+IN | phase | chase
+IN | move | W
+MOVE | player | 3 | 11
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 10 | 4
+IN | move | S
+MOVE | player | 3 | 12
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 10 | 5
+IN | move | S
+MOVE | player | 3 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 10 | 6
+IN | move | N
+MOVE | player | 3 | 12
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 9 | 6
+IN | move | N
+MOVE | player | 3 | 11
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 8 | 6
+IN | move | N
+MOVE | player | 3 | 10
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 8 | 7
+IN | move | N
+MOVE | player | 3 | 9
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 7 | 7
+IN | move | N
+MOVE | player | 3 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 6 | 7
+IN | move | N
+MOVE | player | 3 | 7
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 5 | 7
+IN | move | N
+MOVE | player | 3 | 6
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 4 | 7
+IN | move | S
+MOVE | player | 3 | 7
+IN | phase | sight
+IN | phase | attack
+HURT | player | 45 | 35 | imp1
+IN | phase | chase
+IN | move | S
+MOVE | player | 3 | 8
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 7
+IN | move | S
+MOVE | player | 3 | 9
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 8
+IN | move | S
+MOVE | player | 3 | 10
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 9
+IN | move | S
+MOVE | player | 3 | 11
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 10
+IN | move | S
+MOVE | player | 3 | 12
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 11
+IN | move | S
+MOVE | player | 3 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 12
+IN | move | E
+MOVE | player | 4 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 4 | 12
+IN | move | E
+MOVE | player | 5 | 13
+IN | phase | sight
+MON | bolt | chase | 13 | 13
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 5 | 12
+IN | move | E
+MOVE | player | 6 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 6 | 12
+MON | bolt | chase | 12 | 13
+IN | move | W
+MOVE | player | 5 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 5 | 12
+MON | bolt | chase | 11 | 13
+IN | move | W
+MOVE | player | 4 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 4 | 12
+MON | bolt | chase | 10 | 13
+IN | move | W
+MOVE | player | 3 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 3 | 12
+MON | bolt | chase | 9 | 13
+IN | move | W
+MOVE | player | 2 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 2 | 12
+MON | bolt | chase | 8 | 13
+IN | move | W
+MOVE | player | 1 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 1 | 12
+MON | bolt | chase | 7 | 13
+IN | move | E
+MOVE | player | 2 | 13
+IN | phase | sight
+IN | phase | attack
+IN | phase | chase
+MON | imp1 | chase | 2 | 12
+MON | bolt | chase | 6 | 13
+IN | move | E
+MOVE | player | 3 | 13
+IN | phase | sight
+IN | phase | attack
+BOLT | bolt | 6 | 13
+HURT | player | 35 | 25 | bolt
+IN | phase | chase
+MON | imp1 | chase | 3 | 12
+IN | move | E
+MOVE | player | 4 | 13
+IN | phase | sight
+IN | phase | attack
+BOLT | bolt | 6 | 13
+HURT | player | 25 | 15 | bolt
+IN | phase | chase
+MON | imp1 | chase | 4 | 12
+IN | move | E
+MOVE | player | 5 | 13
+IN | phase | sight
+IN | phase | attack
+HURT | player | 15 | 5 | bolt
+IN | phase | chase
+MON | imp1 | chase | 5 | 12
+IN | move | W
+MOVE | player | 4 | 13
+IN | phase | sight
+IN | phase | attack
+BOLT | bolt | 6 | 13
+HURT | player | 5 | 0 | bolt
+DEAD | player | bolt
+IN | phase | chase

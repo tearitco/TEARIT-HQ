@@ -1,0 +1,28 @@
+Write ONE new C file named doom4_stage_op.c in this folder. Do not edit any other file.
+
+doom4_stage_op paints a Doom4 match frame from the 16x16 letter sprites already in a folder.
+
+Usage:
+  doom4_stage_op <sprites_dir> <scene.txt> <out.ppm>
+Exit 0 on success, 2 on bad args, a missing path, or a bad sprite.
+
+Canvas is exactly 640 by 360. Fill every pixel with r=18 g=16 b=22 first.
+Write a binary PPM: the bytes P6, newline, 640 360, newline, 255, newline, then 640*360*3 rgb bytes. No comments.
+
+Scene lines (skip blanks):
+  TILE | <file> | <scale>
+  PLACE | <file> | <x> | <y> | <scale>
+File names are basenames inside sprites_dir. Scale, x, and y are integers. Scale is 1 to 20.
+
+A sprite file has lines:
+  PAL | <one letter> | <r> | <g> | <b>
+  ROW | <exactly 16 characters>
+The dot character is empty and must not be painted. Other letters use the PAL rgb. There are 16 ROW lines. Read at most 16 PAL letters.
+
+TILE paints that sprite as a repeating tile across the whole canvas. Each cell is scale by scale pixels.
+PLACE paints one sprite with its top-left at x,y. Cell (column c, row r) covers x+c*scale, y+r*scale. Clip anything outside 0..639 and 0..359.
+Apply lines in order, so a later PLACE covers a TILE.
+
+Do not print on success. On failure print one line to stderr and exit 2.
+Compile clean with: gcc -std=gnu11 -Wall -Wextra -Werror -O2
+Work only inside this folder.

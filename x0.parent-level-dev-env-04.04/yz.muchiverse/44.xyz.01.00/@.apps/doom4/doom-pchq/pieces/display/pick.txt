@@ -1,0 +1,8 @@
+sel_x=2
+sel_y=7
+sel_z=0
+kind=voxel
+id=
+template=
+glyph=s
+asset_hex=1FAA8

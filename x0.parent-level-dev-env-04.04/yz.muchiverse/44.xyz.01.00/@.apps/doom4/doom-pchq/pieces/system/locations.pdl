@@ -1,0 +1,6 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+LOCATION     | house_root         | HOUSE
+LOCATION     | pchq_root          | HOUSE/@.apps/doom4/doom-pchq
+LOCATION     | board_dir          | HOUSE/@.apps/doom4/doom-pchq
+LOCATION     | desk_user_home     | HOUSE/xyzfs/users/sandbox/home/livedesk

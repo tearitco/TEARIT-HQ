@@ -1,0 +1,7 @@
+# Kept from commit 837bb5873. The film 0.doom-hangar-to-the-annex.mp4 speaks these lines.
+LINE | 1 | You start on cell 9, 66. The hall is in view, and the pistol is in your hand. | 開始地点は9、66です。廊下が見え、手にピストルがあります。
+LINE | 2 | Walk north twice. You pick up the red key on cell 9, 64. | 北へ二歩進むと、9、64の赤い鍵を拾います。
+LINE | 3 | At 10, 64 you face east and use the door. The red door opens. | 10、64で東を向き、扉を使います。赤い扉が開きます。
+LINE | 4 | Shoot the north imp, then the south imp. Both die. Your health is 5. | 北のインプを撃ち、その後に南のインプを撃ちます。両方倒れ、体力は5です。
+LINE | 5 | Walk east to 15, 64, then south onto 15, 66. The hangar is complete. | 東へ15、64まで歩き、南の15、66に入ります。格納庫は完了です。
+LINE | 6 | The next desk is the annex. You stand on 2, 7. The page tab still says the hangar. | 次の場は別棟です。立っているのは2、7です。ページの見出しはまだ格納庫です。
