@@ -1,0 +1,8 @@
+photo orbit.png: the whole Earth turning in space, minimap shows the land.
+photo europe_close.png: close view, Europe and North Africa fill the frame.
+photo cities_pink.png: pink marks on the globe are the eight starting cities.
+photo hotpoint_sidebar.png: the left sidebar lists places; clicking one flies the camera there.
+photo search.png: typing in the search box narrows the places list.
+photo turn01.png turn05.png turn10.png turn16.png: the same land at four turns, towers in blue and red move.
+photo units_close.png: units are towers that stand straight out of the planet.
+Facts: the world is 200 by 200 tiles; the rules come from the 2D Civilization game of this house; a game turn is one row of a ledger; the ledger replays clean (verify ok); one rival plays itself as an agent; settlers and warriors move each turn; the blue civ and the red civ.

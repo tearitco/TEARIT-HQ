@@ -35,3 +35,17 @@ RUN | test | -s | $T/to/turn03.events.txt
 EXPECT_EXIT | 0 | turn-3-events-projection-exists
 RUN | $T/ct | only | three
 EXPECT_EXIT | 2 | NEGATIVE-bad-usage-rc2
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rot | $HOUSE/@.apps/civ-planet/ops/globe_rot_op.c | -lm
+EXPECT_EXIT | 0 | globe-rot-op-builds-strict
+RUN | $T/rot | 0 | 1 | 0 | 1 | 2 | 3
+EXPECT_OUT | LOCAL 1.000 2.000 3.000 | tilt-of-straight-up-changes-nothing
+RUN | $T/rot | 1 | 0 | 0 | 1 | 0 | 0
+EXPECT_OUT | LOCAL 0.000 1.000 0.000 | normal-along-x-carries-x-to-up-hand-value
+RUN | $T/rot | 0 | 0 | 1 | 0 | 0 | 1
+EXPECT_OUT | LOCAL 0.000 1.000 0.000 | normal-along-z-carries-z-to-up-hand-value
+RUN | $T/rot | 1 | 0 | 0 | 0 | 1 | 0
+EXPECT_OUT | LOCAL -1.000 0.000 0.000 | normal-along-x-carries-up-to-minus-x-hand-value
+RUN | $T/rot | 0 | 0 | 0 | 1 | 1 | 1
+EXPECT_EXIT | 2 | NEGATIVE-zero-normal-refused-rc2
+RUN | $T/rot | 1 | 2 | 3
+EXPECT_EXIT | 2 | NEGATIVE-bad-argument-count-rc2
