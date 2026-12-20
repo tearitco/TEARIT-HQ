@@ -1,0 +1,26 @@
+TASK: write ONE C file, makehuman_raster_op.c (C99, libc and libm only, no Python, no shell scripts).
+Work ONLY inside this folder. If a path outside it is refused, skip that step and finish from the hand values; write what you could not run in NOTES.md.
+
+WHAT IT IS
+A tiny software renderer: reads a Wavefront OBJ (only lines "v x y z" and "f a b c [d]" with 1-based indices, 3 or 4 indices per face; ignore every other line; no "/" forms) and writes an RGBA picture of it, lit, as a raw file (w*h*4 bytes, row 0 = top, no header).
+
+USAGE:  makehuman_raster_op render <obj> <yaw_degrees> <w> <h> <out.rgba>
+  w and h are integers 16..4096. Wrong argument count or bad numbers: usage to stderr, exit 2. A face index outside the vertex list: "error: bad face index", exit 2.
+  prints exactly one line:  render opaque=<number of pixels with alpha 255>
+
+STEPS (follow exactly; the hand values depend on them)
+1. Faces: a quad (a,b,c,d) becomes two triangles (a,b,c) and (a,c,d). A triangle face stays one.
+2. Rotate every vertex about the Y axis by yaw_degrees:  x' = x*cos(t) + z*sin(t) ;  z' = -x*sin(t) + z*cos(t) ;  y' = y   (t = yaw in radians). The camera looks from +z toward -z (orthographic), x to the right, y up.
+3. Fit: take the minimum and maximum of y' over ALL vertices (ymin, ymax) and of x' (xmin, xmax). margin = 4 pixels. scale = (h - 2*margin) / (ymax - ymin)   (if ymax == ymin use scale 1). A point maps to the pixel position  px = w/2 + (x' - (xmin+xmax)/2) * scale ;  py = margin + (ymax - y') * scale.   (all in double; pixel (i,j) has its centre at (i+0.5, j+0.5)).
+4. Normal of a triangle (p0,p1,p2) in the ROTATED space: n = (p1-p0) x (p2-p0), normalised. Skip (cull) triangles with n.z <= 0 (they face away from the camera) and triangles whose normal has length 0.
+5. Light: L = normalised (0.3, 0.5, 1.0). shade = 0.35 + 0.65 * max(0, dot(n, L)). Colour = skin (224, 172, 105) * shade, each channel rounded to the nearest integer (round half up, i.e. floor(v + 0.5)), alpha 255.
+6. Rasterise: for each pixel centre inside the triangle in screen space (all three barycentric weights >= 0), interpolate z' linearly with the barycentric weights and keep the pixel only if z' is greater than the stored z (nearer to the camera, since the camera is at +z). Start with z = -1e30 and every pixel (0,0,0,0).
+7. Write the w*h*4 bytes; print the line.
+
+FIXTURES in this folder (OBJ files): mh_rast_quad.obj (a 1x1 quad facing the camera), mh_rast_quad_back.obj (the same quad with the other winding), mh_rast_two.obj (a 2x2 quad at z=0 and, in front of it at z=1, a 1x2 quad covering the left half).
+HAND VALUES (run them and fix your code until they hold):
+  render mh_rast_quad.obj 0 100 100 q.rgba      -> render opaque=8464 ; every opaque pixel is (204,157,96,255) ; pixel (50,50) is opaque ; pixel (2,2) and pixel (97,50) are (0,0,0,0)
+  render mh_rast_quad_back.obj 0 100 100 b.rgba -> render opaque=0
+  render mh_rast_two.obj 0 100 100 t.rgba       -> render opaque=8464 ... (the fit is on y: the 2x2 quad gives scale 46, so it covers 92x92 pixels) ; the two quads have the SAME normal so the same colour: the check is only the count, and that the file is 40000 bytes.
+Compile with:  gcc -O2 -Wall -Wextra -Werror -o makehuman_raster_op makehuman_raster_op.c -lm   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

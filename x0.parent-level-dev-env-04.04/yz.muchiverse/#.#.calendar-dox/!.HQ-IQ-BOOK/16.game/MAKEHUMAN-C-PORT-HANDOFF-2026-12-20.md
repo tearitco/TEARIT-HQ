@@ -69,3 +69,26 @@ Free workers: bounded drafts (the reader, the harness case) go to the free worke
 
 - Licence of a C port: the JS is AGPLv3. The port is written from the logic, and the data stays under the MakeHuman licence. Owner said "yes" to converting; confirm this is accepted.
 - AGENTS.md route table: a row for "MakeHuman / make_clone human" should point here. AGENTS.md must not be edited by an agent without the owner's OK, so the row is NOT added.
+
+## 8. PROGRESS 2026-12-20 (second stretch). Read this before section 5.
+
+DONE and committed (ops in `@.apps/make_clone/ops/`, jobs + judges + fixtures in `@.apps/make_clone/jobs/`, binaries in `ops/+x/`, git-ignored):
+| Step | Op | Proof (real data, not only the judge) |
+|---|---|---|
+| 1 | `makehuman_op` info / sum / blend over the blob | info 1258 x 19158; target 3 sums to 2952 (oracle), targets 0..4 = -462367 -490787 382035 2952 -3900 |
+| 3 | `makehuman_macro_op rows <paths> gender age weight muscle height caucasian asian african proportions` | 4 states byte-identical to an independent node oracle (the macro weight of a target is the PRODUCT of one number per file-name token) |
+| data | `makehuman_split_op` (blob -> 1258 `t%04d.pdl`, 159 MB text, kept OUTSIDE the repo in `/home/no/Downloads/makehuman-data-scratch/pdl/`) and `makehuman_dblend_op` (blend from those files only) | blend from the files == blend from the blob byte for byte (3 states); the default adult female needs 4 files = 1.6 MB, 0.01 s |
+| 2 | `makehuman_mesh_op obj <json> <delta|-> <out.obj>` | body = material 0 of the base mesh: 13,380 vertices, 13,378 quads; byte-identical to the node oracle |
+| 5a | `makehuman_raster_op render <obj> <yaw> <w> <h> <out.rgba>` (written BY HAND after 4 free-worker models failed the judge) | 1x1 quad = exactly 8464 opaque pixels; the PNG of the female default was OPENED and shows a real MakeHuman woman |
+| 5b | `makehuman_page_op page <rgba> <w> <h> <outdir>` -> a board page (cells.txt, cells.rgba atlas, map.txt, view.pdl) | hand case (2 tiles, 3 slots, atlas 16384 bytes) |
+The 2952 oracle is target index 3 (earlier text said 1: wrong).
+
+PLAN CHANGE (labelled stopgap, removal = a triangle path in the shader): the shader's voxel path is far too coarse for a body (a model is at most 32 cubed, 25 vehicle slots of 4096 voxels) and a brute-force triangle test over 26,000 triangles per pixel is too slow (needs a BVH texture). So the body is rendered to a SPRITE (rasteriser) and shown as a page of 16 px tiles. 2D parity comes with it. The book is `@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/` (the locator's step 2); page `human` is desk 28 in `@.apps/make_clone/game.pdl`.
+
+FREE-WORKER LESSONS (this stretch): `opencode/subq-savant-1.4-free` on the Mac passed 5 jobs at the first model (reader, macro, split, dblend, mesh); a BUNDLED brief (two new verbs + two fixtures inside an existing file) failed on all 4 models; one unit of work per job, standalone file, works. The rasteriser failed the judge on 3 of 4 models (one wrote nothing, one failed): I wrote it myself. One judge hand value of mine was wrong (a pixel offset); a judge can be wrong too: trace it with `sh -x` before blaming the worker.
+
+NOT DONE / HOW I GOT IT WRONG on screen (2026-12-20, read before opening any window):
+1. A SECOND rpg-edit window (`sh @.apps/rpg-edit-hq/button.sh run` while one is live) does start its own instance (`instances/<time>-<pid>`), but (a) it opens the book in `state/last_book.txt` (a SHARED owner file: record its sha, set, launch, restore by hash) and (b) in the run of 2026-12-20 it showed `book:default page:Desk 1`, its world had no `map_id`, and its canvas was the FIRST window's stale Earth frame (same `pid` line, `state/ui.txt` is shared and was overwritten with an empty `bv_session=`). Treat the second window as UNPROVEN.
+2. `printf 'CONFIRM_START_MAP:make_clone\n' >> <pchq>/pieces/system/widget_cmds/inbox.txt` was sent to the LIVE window's inbox: the inbox was consumed, then the live window showed `book:default page:Desk 1` with an empty `map_id`. NEVER send it to the live window. The live window was `earth-moth / civ_planet` (turn 11) before; restoring it was attempted with `CONFIRM_START_MAP:earth-moth` then `CONFIRM_SET_DESK:civ_planet` and was blocked: CHECK the live window first (photograph it), the civ game itself is in the ledger and is not lost.
+3. A page counts as real only with `map.txt` (edit_last.sh `page_real`); a make_clone page with only `cells.txt` is refused and the editor falls back to the demo book.
+4. The human is NOT yet shown in an rpg-edit window. The make_clone book resolves for a fresh instance (book_path_op exit 0) and `edit_last.sh resolve` now accepts `make_clone / human`, but the window never opened it.

@@ -1,0 +1,18 @@
+set -e
+gcc -O2 -Wall -Wextra -Werror -o mr makehuman_raster_op.c -lm
+test "$(./mr render mh_rast_quad.obj 0 100 100 q.rgba)" = "render opaque=8464"
+test "$(wc -c < q.rgba)" = "40000"
+# pixel (50,50): offset (50*100+50)*4 = 20200 ; pixel (2,2): 808 ; pixel (97,50): 20388
+test "$(od -An -tu1 -j20200 -N4 q.rgba | tr -s " " | sed s/^.//)" = "204 157 96 255"
+test "$(od -An -tu1 -j808 -N4 q.rgba | tr -s " " | sed s/^.//)" = "0 0 0 0"
+test "$(od -An -tu1 -j20388 -N4 q.rgba | tr -s " " | sed s/^.//)" = "0 0 0 0"
+test "$(./mr render mh_rast_quad_back.obj 0 100 100 b.rgba)" = "render opaque=0"
+test "$(./mr render mh_rast_two.obj 0 100 100 t.rgba)" = "render opaque=8464"
+# turning the quad 90 degrees edge-on: it has no front face any more or only a sliver; the plane faces +x so the normal z is 0 (culled)
+test "$(./mr render mh_rast_quad.obj 90 100 100 e.rgba)" = "render opaque=0"
+if ./mr render mh_rast_quad.obj 0 100 2>/dev/null; then exit 1; fi
+if ./mr render nonexist.obj 0 100 100 x.rgba 2>/dev/null; then exit 1; fi
+R=/tmp/claude-1000/s/259318073799/scratchpad/mh1
+./mr render $R/real_female.obj 0 400 800 f0.rgba > f0.out; ./mr render $R/real_female.obj 90 400 800 f90.rgba > f90.out
+O=$(sed s/render\ opaque=// f0.out); test "$O" -gt 20000; test "$O" -lt 200000
+O2=$(sed s/render\ opaque=// f90.out); test "$O2" -gt 8000; test "$O2" -lt "$O"
