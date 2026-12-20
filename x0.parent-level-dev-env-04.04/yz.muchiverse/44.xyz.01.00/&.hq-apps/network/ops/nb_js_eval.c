@@ -19,6 +19,7 @@
  *   ERROR|<message>     (still writes OK|0)
  */
 #include "nb_host.h"
+#include "nb_worker_blob.c"   /* nb_host.h calls nb_blob_from_parts/nb_blob_slice; the Blob extract (6c5731b0e) left eval without them */
 
 int main(int argc, char **argv) {
     if (argc < 3) {
