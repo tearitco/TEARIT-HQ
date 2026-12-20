@@ -118,7 +118,21 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             np++;
         }
         if (pf) fclose(pf);
-        fprintf(f, "stamp_on=1\nstamp_search=1\nn_stamp=%d\n", 4 + np + (fcoord ? 1 : 0));
+        /* GAME ENTITIES (2026-12-20, owner: every planet's game reuses the jump bar for its entities and states): rows `BTN | label | x | y` of <book>/state/game_buttons.txt, a PROJECTION written by `civ_planet_op buttons` from the civ ledger (delete it and the buttons go). Up to 12, same search filter as the places, each button runs `earth_moth_op goto_cell x y`. */
+        char gl[12][72]; int gx[12], gy[12], ng = 0;
+        if (!fcoord) {
+            char gp[1100]; FILE *gf; snprintf(gp, sizeof gp, "%s/state/game_buttons.txt", book); gf = fopen(gp, "r");
+            while (gf && ng < 12 && fgets(ln, sizeof ln, gf)) {
+                char lab[72]; int x, y;
+                if (strncmp(ln, "BTN | ", 6) || sscanf(ln + 6, "%71[^|] | %d | %d", lab, &x, &y) != 3) continue;
+                { size_t L = strlen(lab); while (L && lab[L - 1] == ' ') lab[--L] = 0; }
+                if (!lab[0] || strpbrk(lab, "'\"\\$`;&|") || x < 0 || y < 0 || x > 999 || y > 999) continue;
+                if (flt[0]) { char low[72]; int k; for (k = 0; lab[k] && k < 71; k++) low[k] = (lab[k] >= 'A' && lab[k] <= 'Z') ? lab[k] + 32 : lab[k]; low[k] = 0; if (!strstr(low, flt)) continue; }
+                snprintf(gl[ng], sizeof gl[ng], "%s", lab); gx[ng] = x; gy[ng] = y; ng++;
+            }
+            if (gf) fclose(gf);
+        }
+        fprintf(f, "stamp_on=1\nstamp_search=1\nn_stamp=%d\n", 4 + np + (fcoord ? 1 : 0) + ng);
         fprintf(f, "stamp_0_label=North\nstamp_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "stamp_1_label=East\nstamp_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "stamp_2_label=South\nstamp_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
@@ -130,6 +144,11 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         for (i = 0; i < np; i++) {
             fprintf(f, "stamp_%d_label=> %s\n", 4 + i, nm[i]);
             fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + i, op, etopo, ledger, la[i], lo[i], book, edit);
+        }
+        for (i = 0; i < ng; i++) {
+            int base = 4 + np + (fcoord ? 1 : 0) + i;
+            fprintf(f, "stamp_%d_label=> %s\n", base, gl[i]);
+            fprintf(f, "stamp_%d_act='%s' goto_cell %d %d '%s'\n", base, op, gx[i], gy[i], edit);
         }
     }
     fclose(f);

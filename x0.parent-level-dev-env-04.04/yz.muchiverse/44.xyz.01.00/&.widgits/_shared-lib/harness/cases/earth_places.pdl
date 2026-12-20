@@ -47,3 +47,11 @@ RUN | env | HOUSE=$HOUSE | $T/em | find | /pkg | $T/h | 41.9,12.5
 EXPECT_OUT | find=41.9,12.5 | coordinate-text-kept
 RUN | grep | -c | . | $T/h/@.apps/earth-moth/state/place_filter.txt
 EXPECT_OUT | 2 | append-only-two-lines
+RUN | env | HOUSE=$HOUSE | $T/em | goto_cell | 106 | 52 | $T/h
+EXPECT_OUT | JUMP 106 52 | goto_cell-jumps-to-a-game-cell
+RUN | env | HOUSE=$HOUSE | $T/em | goto_cell | 200 | 52 | $T/h
+EXPECT_EXIT | 2 | NEGATIVE-goto_cell-x-off-the-planet-rc2
+RUN | env | HOUSE=$HOUSE | $T/em | goto_cell | abc | 52 | $T/h
+EXPECT_EXIT | 2 | NEGATIVE-goto_cell-not-a-number-rc2
+RUN | env | HOUSE=$HOUSE | $T/em | goto_cell | -1 | 52 | $T/h
+EXPECT_EXIT | 2 | NEGATIVE-goto_cell-negative-rc2

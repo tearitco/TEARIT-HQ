@@ -41,6 +41,7 @@ RUN | sh | -c | printf 'unit u1 civ1 settler 3 4 mp=1 vet=0 fort=0\ncity c1 civ2
 RUN | $T/cp | project | $T/cells.txt | 11 | $T/pts.txt | $T/projpts.txt | 7
 EXPECT_OUT | PROJECT 2 | civ-op-unit-and-city-lines-are-projected-and-junk-skipped
 RUN | $T/cp | events | $T/pts.txt | $T/ev.txt
+RUN | $T/cp | events | $T/pts.txt | $T/evb.txt | 1
 EXPECT_OUT | EVENTS 2 | events-verb-writes-one-row-per-unit-and-city
 RUN | grep | -c | civ1_settler 0 0 0 | $T/ev.txt
 EXPECT_OUT | 1 | settler-row-names-the-civ1-settler-sprite
@@ -82,3 +83,23 @@ RUN | test | -s | $HOUSE/shared/brixels/civ2_wall-front.txt
 EXPECT_EXIT | 0 | sprite-file-exists-civ2-wall
 RUN | grep | -c | civ2_city_small 0 0 0 | $T/ev.txt
 EXPECT_OUT | 1 | city-size-1-maps-to-the-small-sprite
+RUN | $T/cp | buttons | $T/pts.txt | $T/btn.txt
+EXPECT_OUT | BUTTONS 2 | buttons-one-row-per-unit-and-city-junk-skipped
+RUN | head | -1 | $T/btn.txt
+EXPECT_OUT | BTN \p city c1 red 5,6 s1 \p 5 \p 6 | city-button-comes-first-with-civ-colour-and-size
+RUN | $T/cp | buttons | $T/none.txt | $T/btn2.txt
+EXPECT_EXIT | 2 | NEGATIVE-buttons-missing-points-file-rc2
+RUN | test | -s | $HOUSE/shared/brixels/civ1_settler_b-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-settler_b
+RUN | test | -s | $HOUSE/shared/brixels/civ1_warrior_b-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-warrior_b
+RUN | test | -s | $HOUSE/shared/brixels/civ1_phalanx_b-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-phalanx_b
+RUN | test | -s | $HOUSE/shared/brixels/civ2_settler_b-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-settler_b
+RUN | test | -s | $HOUSE/shared/brixels/civ2_warrior_b-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-warrior_b
+RUN | test | -s | $HOUSE/shared/brixels/civ2_phalanx_b-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-phalanx_b
+RUN | grep | -c | civ1_settler_b 0 0 0 | $T/evb.txt
+EXPECT_OUT | 1 | frame-1-uses-the-second-walk-frame-of-a-settler

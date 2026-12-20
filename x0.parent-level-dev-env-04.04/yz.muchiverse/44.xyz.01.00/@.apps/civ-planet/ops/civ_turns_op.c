@@ -1,5 +1,6 @@
 /* civ_turns_op (2026-12-20): play N turns of a civ ledger and write, for EACH turn, the three projections the globe page needs, so a film can photograph the units walking.
  * Usage: civ_turns_op <civ_op> <ledger> <civ_planet_op> <cells.txt> <size> <slot> <out_dir> <turns>
+ * Per turn t (01..N) also turnTT.buttons.txt (the jump-bar rows).
  * Per turn t (01..N): `civ_op <ledger> endturn`, then out_dir/turnTT.pts (civ_op units + cities), turnTT.cells.txt (civ_planet_op project, slot) and turnTT.events.txt (civ_planet_op events).
  * Copy turnTT.cells.txt / turnTT.events.txt over the page's cells.txt / events.txt to show that turn. The ledger stays the only authority: every file here is a projection, safe to delete.
  * Exit 0 all turns done; 2 bad usage; 3 a step failed (message says which). Prints "TURN t units u cities c".
@@ -33,7 +34,8 @@ int main(int argc, char **argv) {
         if (run("'%s' '%s' endturn >/dev/null 2>&1", argv[1], argv[2], "", "", "") != 0) { fprintf(stderr, "endturn failed at turn %d\n", i); return 3; }
         { char cmd[20000]; snprintf(cmd, sizeof cmd, "{ '%s' '%s' units; '%s' '%s' cities; } > '%s'", argv[1], argv[2], argv[1], argv[2], pts); if (system(cmd) != 0) { fprintf(stderr, "units/cities failed at turn %d\n", i); return 3; } }
         { char cmd[20000]; snprintf(cmd, sizeof cmd, "'%s' project '%s' %s '%s' '%s' %s >/dev/null", argv[3], argv[4], argv[5], pts, cel, argv[6]); if (system(cmd) != 0) { fprintf(stderr, "project failed at turn %d\n", i); return 3; } }
-        { char cmd[20000]; snprintf(cmd, sizeof cmd, "'%s' events '%s' '%s' >/dev/null", argv[3], pts, ev); if (system(cmd) != 0) { fprintf(stderr, "events failed at turn %d\n", i); return 3; } }
+        { char cmd[20000]; snprintf(cmd, sizeof cmd, "'%s' events '%s' '%s' %d >/dev/null", argv[3], pts, ev, i % 2 == 0); if (system(cmd) != 0) { fprintf(stderr, "events failed at turn %d\n", i); return 3; } }
+        { char cmd[20000]; snprintf(cmd, sizeof cmd, "'%s' buttons '%s' '%s/turn%s.buttons.txt' >/dev/null", argv[3], pts, argv[7], t); if (system(cmd) != 0) { fprintf(stderr, "buttons failed at turn %d\n", i); return 3; } }
         printf("TURN %d units %d cities %d\n", i, count_prefix(pts, "unit "), count_prefix(pts, "city "));
     }
     return 0;

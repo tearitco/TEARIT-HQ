@@ -777,6 +777,17 @@ static int formula_op(void) {
     return 0;
 }
 
+/* goto_cell <x> <y> <edit_dir> (2026-12-20): jump the cursor and the camera to a GAME cell of a planet page (a city or a unit of the civ ledger). Same jump_view as `goto`, no ledger row (a camera move is not a game fact). rc2 bad number or out of 0..N-1; prints JUMP x y. */
+static int goto_cell_op(const char *sx, const char *sy, const char *edit) {
+    char *e1, *e2; long x = strtol(sx, &e1, 10), y = strtol(sy, &e2, 10);
+    if (*sx == 0 || *sy == 0 || *e1 || *e2 || x < 0 || y < 0 || x >= N || y >= N || !edit || !edit[0]) { fprintf(stderr, "fail goto_cell\n"); return 2; }
+    jump_view(edit, (int)x, (int)y);
+    printf("JUMP %ld %ld\n", x, y);
+    fflush(stdout);
+    if (fork() == 0) { fclose(stdout); sleep(2); jump_view(edit, (int)x, (int)y); _exit(0); }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     const char *cmd = argc > 1 ? argv[1] : "";
     if (load_bodies(argc > 0 ? argv[0] : 0) != 0) {
@@ -792,6 +803,7 @@ int main(int argc, char **argv) {
     if (argc >= 4 && !strcmp(cmd, "spawn")) return ensure_ledger(argv[2], argv[3]);
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
     if (argc >= 5 && !strcmp(cmd, "find")) return find_op(argv[3], argv[4]);
+    if (argc == 5 && !strcmp(cmd, "goto_cell")) return goto_cell_op(argv[2], argv[3], argv[4]);
     if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {
         int16_t *e = load_etopo(argv[2]);

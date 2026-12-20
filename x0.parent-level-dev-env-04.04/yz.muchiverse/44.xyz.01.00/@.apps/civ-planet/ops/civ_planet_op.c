@@ -442,13 +442,14 @@ static int cmd_project(int argc, char **argv)
 }
 
 /* events <points.txt> <events.txt>: the SAME piece rows civ_op project writes for the 2D desk (settler = item:settler cube, warrior etc. = block pillar, city = tree:2:0:1 tower), coloured by civ, so the globe shows the 2D units extruded */
-static int cmd_events(int argc, char **argv)
+static int cmd_events(int argc, char **argv)  /* [frame] = 1: the second walk frame (_b) of settler/warrior/phalanx, so units step between turns */
 {
     /* events <points.txt> <events.txt>: one event row per unit and city of a civ_op turn, as the game's SPRITE pieces (2026-12-20): `x y 255 255 255 civ<N>_<kind> 0 0 0`, drawn by the engine from shared/brixels/civ<N>_<kind>-front.txt and extruded like every other sprite. settler/warrior/phalanx/legion by unit kind; a city by size: 1-2 small, 3-5 mid, 6+ large. Other kinds (apollo and parts) are skipped until they have art. */
     FILE *f, *o;
-    char line[LINE_BUF];
+    char line[LINE_BUF], nb[96];
+    int frame = argc == 5 ? atoi(argv[4]) : 0;
     int n = 0;
-    if (argc != 4 || !(f = fopen(argv[2], "r")))
+    if ((argc != 4 && argc != 5) || !(f = fopen(argv[2], "r")))
         return 2;
     if (!(o = fopen(argv[3], "w"))) { fclose(f); return 2; }
     while (read_line(f, line, sizeof line)) {
@@ -467,6 +468,7 @@ static int cmd_events(int argc, char **argv)
             name = size >= 6 ? "city_large" : size >= 3 ? "city_mid" : "city_small";
         }
         if (!name) continue;
+        if (frame == 1 && isunit && (!strcmp(name, "settler") || !strcmp(name, "warrior") || !strcmp(name, "phalanx"))) { snprintf(nb, sizeof nb, "%s_b", name); name = nb; }
         fprintf(o, "%lld %lld 255 255 255 civ%d_%s 0 0 0\n", x, y, civ, name);
         n++;
     }
@@ -477,6 +479,42 @@ static int cmd_events(int argc, char **argv)
 }
 
 
+/* buttons <points.txt> <out.txt>: the jump-bar rows of a played turn (2026-12-20, owner: every planet's game reuses the jump sidebar for its entities). One line per city then per unit: `BTN | <label> | <x> | <y>`, label like "city c1 blue 106,52 s2" / "unit u1 settler blue 106,51". A PROJECTION of civ_op units|cities, safe to delete. The earth-moth driver turns each row into a `> label` button that runs `earth_moth_op goto_cell x y`. */
+static int cmd_buttons(int argc, char **argv)
+{
+    FILE *f, *o;
+    char line[LINE_BUF];
+    int pass, n = 0;
+    static const char *civname[5] = { "?", "blue", "red", "gold", "violet" };
+    if (argc != 4 || !(o = fopen(argv[3], "w")))
+        return 2;
+    for (pass = 0; pass < 2; pass++) {
+        if (!(f = fopen(argv[2], "r"))) { fclose(o); return 2; }
+        while (read_line(f, line, sizeof line)) {
+            char id[64], kind[64], who[LINE_BUF];
+            long long x, y;
+            int civ, isunit = strncmp(line, "unit ", 5) == 0;
+            if ((pass == 0) == isunit)
+                continue;
+            if (!parse_city_line(line, who, sizeof who, &x, &y) || sscanf(who, "civ%d", &civ) != 1 || civ < 1 || civ > 4)
+                continue;
+            if (isunit) {
+                if (sscanf(line, "unit %63s civ%*d %63s", id, kind) != 2) continue;
+                fprintf(o, "BTN | unit %s %s %s %lld,%lld | %lld | %lld\n", id, kind, civname[civ], x, y, x, y);
+            } else {
+                const char *sz = strstr(line, "size=");
+                if (sscanf(line, "city %63s", id) != 1) continue;
+                fprintf(o, "BTN | city %s %s %lld,%lld s%d | %lld | %lld\n", id, civname[civ], x, y, sz ? atoi(sz + 5) : 1, x, y);
+            }
+            n++;
+        }
+        fclose(f);
+    }
+    if (fclose(o) != 0) return 2;
+    printf("BUTTONS %d\n", n);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2)
@@ -486,6 +524,8 @@ int main(int argc, char **argv)
             return 2;
         return cmd_cities(argv[2]);
     }
+    if (strcmp(argv[1], "buttons") == 0)
+        return cmd_buttons(argc, argv);
     if (strcmp(argv[1], "events") == 0)
         return cmd_events(argc, argv);
     if (strcmp(argv[1], "project") == 0)
