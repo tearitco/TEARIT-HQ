@@ -1173,6 +1173,42 @@ static void load_vehicle(const char *root) {      /* every vehicle piece that ex
 }
 static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_veh[k].vox); free(g_veh[k].tvox); free(g_veh[k].tex); } g_veh_cnt = 0; }
 
+/* MESH PIECE (2026-12-20, owner: "i want it in real 3d"): ONE triangle mesh standing on the board, drawn by the GPU shader (bv_raymarch.frag mesh_ray, BvGpuScene.mesh_*). Same shape as the vehicle pieces:
+ *   pieces/mesh_01/state.txt   pos_x / pos_y (grid cell, may be fractional), pos_z (world height of the FEET), scale (world units per mesh unit), yaw_deg (turn about the up axis), col_r / col_g / col_b (0..255),
+ *                              mesh_ver (a number: the blob is read again ONLY when it changes), desk=<desk id>|* (the page it shows on; empty or * = every page)
+ *   pieces/mesh_01/mesh.bin    the grid file written by makehuman_grid_op (triangles + a uniform grid, format in bv_gpu_raymarch.h); bounded to 64 MB
+ * World (X, Y = height, Z) = (grid x, up, grid y), like the vehicle pieces. Needs the GPU backend (the CPU fallback does not draw it). No file = nothing drawn, the picture is exactly as before. */
+static struct { int on; unsigned char *blob; unsigned long len; long file_ver; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3]; } g_mesh;
+static void load_mesh_piece(const char *root) {
+    g_mesh.on = 0; char path[PATH_BUF], cur[128] = "", mdesk[128] = "", line[MAX_LINE];
+    snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); { char bv_tmp_m[128]; bv_world_ids(path, bv_tmp_m, sizeof(bv_tmp_m), cur, sizeof(cur)); }
+    snprintf(path, sizeof(path), "%s/pieces/mesh_01/state.txt", root); FILE *f = host_fopen(path, "r"); if (!f) return;
+    float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (!strncmp(line, "pos_x=", 6)) { x = (float)atof(line + 6); have |= 1; }
+        else if (!strncmp(line, "pos_y=", 6)) { y = (float)atof(line + 6); have |= 2; }
+        else if (!strncmp(line, "pos_z=", 6)) z = (float)atof(line + 6);
+        else if (!strncmp(line, "scale=", 6)) sc = (float)atof(line + 6);
+        else if (!strncmp(line, "yaw_deg=", 8)) yaw = (float)atof(line + 8);
+        else if (!strncmp(line, "col_r=", 6)) cr = (float)atof(line + 6);
+        else if (!strncmp(line, "col_g=", 6)) cg = (float)atof(line + 6);
+        else if (!strncmp(line, "col_b=", 6)) cb = (float)atof(line + 6);
+        else if (!strncmp(line, "mesh_ver=", 9)) ver = atol(line + 9);
+        else if (!strncmp(line, "desk=", 5)) { line[strcspn(line, "\r\n")] = 0; snprintf(mdesk, sizeof(mdesk), "%s", line + 5); }
+    }
+    fclose(f);
+    if (have != 3 || sc <= 0.0f || (mdesk[0] && strcmp(mdesk, "*") && strcmp(cur, mdesk))) return;
+    if (!g_mesh.blob || ver != g_mesh.file_ver) {      /* read the blob again only when mesh_ver changed (or the first time) */
+        snprintf(path, sizeof(path), "%s/pieces/mesh_01/mesh.bin", root); FILE *bf = host_fopen(path, "rb"); if (!bf) return;
+        fseek(bf, 0, SEEK_END); long n = ftell(bf); fseek(bf, 0, SEEK_SET);
+        if (n < 40 || n > 64L * 1024 * 1024) { fclose(bf); return; }
+        unsigned char *nb = (unsigned char *)malloc((size_t)n);
+        if (!nb || fread(nb, 1, (size_t)n, bf) != (size_t)n) { free(nb); fclose(bf); return; }
+        fclose(bf); free(g_mesh.blob); g_mesh.blob = nb; g_mesh.len = (unsigned long)n; g_mesh.file_ver = ver; g_mesh.gpu_ver++;
+    }
+    g_mesh.x = x; g_mesh.y = y; g_mesh.z = z; g_mesh.scale = sc; g_mesh.yaw_deg = yaw; g_mesh.col[0] = cr / 255.0f; g_mesh.col[1] = cg / 255.0f; g_mesh.col[2] = cb / 255.0f; g_mesh.on = 1;
+}
+
 /* Real xelector cursor marker, added 2026-08-03 (direct user report:
  * "everything looks really great but i cant see the xelector indicator
  * anymore"). Root cause: the OLD selector-highlight code only ever lit
@@ -3940,7 +3976,7 @@ static int render_one_frame(void) {
     }
 #endif
     load_hero(focused_project_root);
-    free_vehicles(); load_vehicle(focused_project_root);
+    free_vehicles(); load_vehicle(focused_project_root); load_mesh_piece(focused_project_root);
     if (desk_page) {   /* one floor layer: the cursor stands in the air tile just above it (z = 1) */
         if (g_xelector_present) g_xelector_z = 1;
         if (g_hero_present) g_hero_z = 1;
@@ -5453,6 +5489,12 @@ static int render_one_frame(void) {
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
                 fprintf(rf, "globe=%d\nglobe_r=%g\nwalker_body=%d\n", sc.globe, sc.globe_c[3], sc.part_n);
                 fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
+        if (g_mesh.on && g_mesh.blob && g_mesh.len >= 40) {      /* MESH PIECE (load_mesh_piece): the feet stand at pos_z, so the mesh origin sits scale * (grid minimum y) below that */
+            unsigned bu = (unsigned)g_mesh.blob[28] | ((unsigned)g_mesh.blob[29] << 8) | ((unsigned)g_mesh.blob[30] << 16) | ((unsigned)g_mesh.blob[31] << 24); float bmin_y; memcpy(&bmin_y, &bu, 4);
+            sc.mesh_blob = g_mesh.blob; sc.mesh_len = g_mesh.len; sc.mesh_ver = g_mesh.gpu_ver;
+            sc.mesh_pos[0] = g_mesh.x; sc.mesh_pos[1] = g_mesh.z - bmin_y * g_mesh.scale; sc.mesh_pos[2] = g_mesh.y;
+            sc.mesh_scale = g_mesh.scale; sc.mesh_yaw = g_mesh.yaw_deg * 3.14159265f / 180.0f; for (int ci = 0; ci < 3; ci++) sc.mesh_col[ci] = g_mesh.col[ci];
+        }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");
         g_prof_gpu_ms = bv_now_ms_() - gpu_t0;

@@ -1,6 +1,6 @@
 # make_clone pages in rpg-edit. The working page is the clone name. Each other page is one demo group.
 GAME | title | make_clone
-GAME | n_desks | 28
+GAME | n_desks | 29
 GAME | desk_1_id | clone_name_at_make
 GAME | desk_1_label | clone_name_at_make
 GAME | desk_2_id | head
@@ -57,3 +57,5 @@ GAME | desk_27_id | clothes
 GAME | desk_27_label | clothes
 GAME | desk_28_id | human
 GAME | desk_28_label | human
+GAME | desk_29_id | human3d
+GAME | desk_29_label | human3d
