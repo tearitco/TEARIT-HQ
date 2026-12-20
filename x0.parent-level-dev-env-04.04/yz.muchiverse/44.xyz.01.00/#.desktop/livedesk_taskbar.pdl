@@ -189,7 +189,7 @@ SECTION      | network_menu_11_label | cancel
 # instruction 2026-08-09.
 # strip_user_cmd runs when the user/guest button is clicked (a no-op until
 # wired to a user-switcher - DIRECT INSTRUCTION 2026-08-08).
-SECTION      | strip_x_offset         | 200
+SECTION      | strip_x_offset         | 140
 # Top bar only. Smaller than strip_x_offset widens the bar to the left.
 # The right edge stays strip_x_offset in from the screen's right, so the
 # pid and % cells gain room without the bar growing further right.
