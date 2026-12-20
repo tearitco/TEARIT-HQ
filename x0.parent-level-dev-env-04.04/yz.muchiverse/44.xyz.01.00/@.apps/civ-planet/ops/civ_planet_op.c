@@ -1,0 +1,375 @@
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define LINE_LIMIT 400
+#define LINE_BUF 512
+#define MAX_FIELDS 8
+
+static int read_line(FILE *f, char *buf, size_t cap)
+{
+    size_t len;
+
+    if (cap == 0 || fgets(buf, (int)cap, f) == NULL)
+        return 0;
+    len = strlen(buf);
+    if (len > 0 && buf[len - 1] != '\n' && !feof(f)) {
+        int ch;
+        while ((ch = fgetc(f)) != EOF && ch != '\n') {
+        }
+    }
+    while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
+        buf[--len] = '\0';
+    return 1;
+}
+
+static void trim(char *s)
+{
+    size_t len = strlen(s);
+    size_t start = 0;
+
+    while (start < len && isspace((unsigned char)s[start]))
+        start++;
+    while (len > start && isspace((unsigned char)s[len - 1]))
+        len--;
+    if (start > 0)
+        memmove(s, s + start, len - start);
+    s[len - start] = '\0';
+}
+
+static int split_pipe(char *s, char *out[], int max)
+{
+    int n = 0;
+    char *p = s;
+
+    while (n < max) {
+        char *bar = strchr(p, '|');
+        if (bar != NULL)
+            *bar = '\0';
+        trim(p);
+        out[n++] = p;
+        if (bar == NULL)
+            break;
+        p = bar + 1;
+    }
+    return n;
+}
+
+static int parse_ll(const char *s, long long *out)
+{
+    char *end;
+    long long v;
+
+    if (s == NULL || *s == '\0')
+        return 0;
+    errno = 0;
+    v = strtoll(s, &end, 10);
+    if (errno != 0 || end == s || *end != '\0')
+        return 0;
+    *out = v;
+    return 1;
+}
+
+static int parse_int(const char *s, int *out)
+{
+    long long v;
+
+    if (!parse_ll(s, &v) || v < INT_MIN || v > INT_MAX)
+        return 0;
+    *out = (int)v;
+    return 1;
+}
+
+static int parse_double(const char *s, double *out)
+{
+    char *end;
+    double v;
+
+    if (s == NULL || *s == '\0')
+        return 0;
+    errno = 0;
+    v = strtod(s, &end);
+    if (errno != 0 || end == s || *end != '\0')
+        return 0;
+    *out = v;
+    return 1;
+}
+
+static int valid_player(const char *p)
+{
+    size_t n = strlen(p);
+    size_t i;
+
+    if (n < 1 || n > 24)
+        return 0;
+    for (i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)p[i];
+        if (!isalnum(c) && c != '_')
+            return 0;
+    }
+    return 1;
+}
+
+static int token_fields(const char *tok)
+{
+    int count = 0;
+    const char *p = tok;
+
+    for (;;) {
+        const char *comma = strchr(p, ',');
+        size_t len = comma ? (size_t)(comma - p) : strlen(p);
+        size_t i;
+
+        if (len == 0)
+            return 0;
+        for (i = 0; i < len; i++)
+            if (!isdigit((unsigned char)p[i]))
+                return 0;
+        count++;
+        if (comma == NULL)
+            break;
+        p = comma + 1;
+    }
+    return (count == 2 || count == 3) ? count : 0;
+}
+
+/* HAND FIX 2026-12-20: a real planet row is N tokens x up to 8 bytes (about 1,400 bytes at N=200); the worker draft used a 512-byte buffer and skipped lines over 400 bytes (my spec said so), which made every real row malformed. Cell rows get their own large buffer and are never skipped. */
+#define CELL_LINE 32768
+static int read_cells(const char *path, int n, int tx, int ty, int *land)
+{
+    FILE *f;
+    static char line[CELL_LINE];
+    int marker = 0;
+    int row;
+
+    f = fopen(path, "r");
+    if (f == NULL)
+        return 0;
+    while (read_line(f, line, sizeof line)) {
+        if (strlen(line) > LINE_LIMIT)
+            continue;
+        if (strcmp(line, "cells") == 0) {
+            marker = 1;
+            break;
+        }
+    }
+    if (!marker) {
+        fclose(f);
+        return 0;
+    }
+    *land = 0;
+    row = 0;
+    while (row < n) {
+        int col = 0;
+        char *p;
+
+        if (!read_line(f, line, sizeof line)) {
+            fclose(f);
+            return 0;
+        }
+        p = line;
+        for (;;) {
+            char *end;
+            int fields;
+
+            if (*p == '\0')
+                break;
+            end = strchr(p, ' ');
+            if (end != NULL)
+                *end = '\0';
+            fields = token_fields(p);
+            if (fields == 0 || col >= n) {
+                fclose(f);
+                return 0;
+            }
+            if (row == ty && col == tx)
+                *land = (atoi(p) >= 2);   /* HAND FIX 2026-12-20: land = floor slot >= 2 (1 sea, 2 grass, 3 sand, 4 snow, 5 forest, 7 placed). The worker/spec rule "three fields = land" was WRONG: every on-disc tile has three fields (26612 of them = the whole disc). */
+            col++;
+            if (end == NULL)
+                break;
+            p = end + 1;
+        }
+        if (col != n) {
+            fclose(f);
+            return 0;
+        }
+        row++;
+    }
+    fclose(f);
+    return 1;
+}
+
+static int read_citygap(const char *path, long long *gap)
+{
+    FILE *f;
+    char line[LINE_BUF];
+    int ok = 0;
+
+    f = fopen(path, "r");
+    if (f == NULL)
+        return 0;
+    while (read_line(f, line, sizeof line)) {
+        char *fields[MAX_FIELDS];
+        int nf;
+
+        if (strlen(line) > LINE_LIMIT)
+            continue;
+        nf = split_pipe(line, fields, MAX_FIELDS);
+        if (nf >= 3 && strcmp(fields[0], "RULE") == 0 &&
+            strcmp(fields[1], "citygap") == 0) {
+            ok = parse_ll(fields[2], gap);
+            break;
+        }
+    }
+    fclose(f);
+    return ok;
+}
+
+static int parse_city_line(char *line, char *player, size_t pcap,
+                           long long *x, long long *y)
+{
+    char *fields[MAX_FIELDS];
+    int nf;
+    size_t plen;
+
+    if (strncmp(line, "CITY |", 6) != 0)
+        return 0;
+    nf = split_pipe(line, fields, MAX_FIELDS);
+    if (nf < 4)
+        return 0;
+    if (!parse_ll(fields[2], x) || !parse_ll(fields[3], y))
+        return 0;
+    plen = strlen(fields[1]);
+    if (plen >= pcap)
+        plen = pcap - 1;
+    memcpy(player, fields[1], plen);
+    player[plen] = '\0';
+    return 1;
+}
+
+static int ledger_has_near(const char *path, int x, int y, long long gap)
+{
+    FILE *f;
+    char line[LINE_BUF];
+    int near = 0;
+
+    f = fopen(path, "r");
+    if (f == NULL)
+        return 0;
+    while (!near && read_line(f, line, sizeof line)) {
+        char player[LINE_BUF];
+        long long cx, cy;
+        __int128 dx, dy, dist;
+
+        if (strlen(line) > LINE_LIMIT)
+            continue;
+        if (!parse_city_line(line, player, sizeof player, &cx, &cy))
+            continue;
+        dx = (__int128)cx - (__int128)x;
+        dy = (__int128)cy - (__int128)y;
+        if (dx < 0)
+            dx = -dx;
+        if (dy < 0)
+            dy = -dy;
+        dist = dx + dy;
+        if (dist < (__int128)gap)
+            near = 1;
+    }
+    fclose(f);
+    return near;
+}
+
+static int cmd_cities(const char *path)
+{
+    FILE *f;
+    char line[LINE_BUF];
+    long long count = 0;
+
+    f = fopen(path, "r");
+    if (f != NULL) {
+        while (read_line(f, line, sizeof line)) {
+            char player[LINE_BUF];
+            long long x, y;
+
+            if (strlen(line) > LINE_LIMIT)
+                continue;
+            if (!parse_city_line(line, player, sizeof player, &x, &y))
+                continue;
+            printf("CITY %s %lld %lld\n", player, x, y);
+            count++;
+        }
+        fclose(f);
+    }
+    printf("n=%lld\n", count);
+    return 0;
+}
+
+static int cmd_found(int argc, char **argv)
+{
+    const char *cells_path, *rules_path, *ledger_path, *player;
+    int n, x, y;
+    double r, c;
+    long long gap;
+    int land = 0;
+    FILE *f;
+
+    if (argc != 10)
+        return 2;
+    cells_path = argv[2];
+    rules_path = argv[5];
+    ledger_path = argv[6];
+    player = argv[7];
+    if (!parse_int(argv[3], &n) || n < 1)
+        return 2;
+    if (!parse_double(argv[4], &r))
+        return 2;
+    if (!parse_int(argv[8], &x) || !parse_int(argv[9], &y))
+        return 2;
+    if (!read_cells(cells_path, n, x, y, &land))
+        return 2;
+    if (!valid_player(player))
+        return 2;
+    if (x < 0 || x >= n || y < 0 || y >= n)
+        return 2;
+    if (!read_citygap(rules_path, &gap))
+        return 2;
+    c = (n - 1) / 2.0;
+    if (hypot((double)x - c, c - (double)y) > r) {
+        printf("fail off\n");
+        return 3;
+    }
+    if (!land) {
+        printf("fail sea\n");
+        return 4;
+    }
+    if (ledger_has_near(ledger_path, x, y, gap)) {
+        printf("fail gap\n");
+        return 5;
+    }
+    f = fopen(ledger_path, "a");
+    if (f == NULL)
+        return 2;
+    fprintf(f, "CITY | %s | %d | %d\n", player, x, y);
+    if (fclose(f) != 0)
+        return 2;
+    printf("FOUND %s %d %d\n", player, x, y);
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 2)
+        return 2;
+    if (strcmp(argv[1], "cities") == 0) {
+        if (argc != 3)
+            return 2;
+        return cmd_cities(argv[2]);
+    }
+    if (strcmp(argv[1], "found") == 0)
+        return cmd_found(argc, argv);
+    return 2;
+}

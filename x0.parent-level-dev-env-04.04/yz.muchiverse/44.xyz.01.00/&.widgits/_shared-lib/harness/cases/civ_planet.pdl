@@ -1,0 +1,29 @@
+# civ_planet (2026-12-20): civ_planet_op found/cities (free-worker draft + two hand fixes: big cell rows; land = floor slot >= 2, NOT "three fields"). Fixture 11x11 R5 + the REAL planet alpha page.
+RESULTS | ../results/civ_planet.txt
+CASE    | civ_planet
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/civop/cells.txt | cells.txt
+COPY | @.apps/0_the_title_screen/jobs/civop/rules.pdl | rules.pdl
+COPY | @.apps/0_the_title_screen/jobs/civop/rules_nogap.pdl | rules_nogap.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cp | $HOUSE/@.apps/civ-planet/ops/civ_planet_op.c | -lm
+EXPECT_EXIT | 0 | civ_planet_op-builds-strict
+RUN | $T/cp | found | $T/cells.txt | 11 | 5 | $T/rules.pdl | $T/led.txt | a | 5 | 5
+EXPECT_OUT | FOUND a 5 5 | land-tile-founds-a-city
+RUN | $T/cp | found | $T/cells.txt | 11 | 5 | $T/rules.pdl | $T/led.txt | b | 6 | 5
+EXPECT_EXIT | 5 | NEGATIVE-too-close-manhattan-1-rc5
+RUN | $T/cp | found | $T/cells.txt | 11 | 5 | $T/rules.pdl | $T/led.txt | b | 5 | 1
+EXPECT_EXIT | 4 | NEGATIVE-sea-tile-with-THREE-fields-is-sea-rc4
+RUN | $T/cp | found | $T/cells.txt | 11 | 5 | $T/rules.pdl | $T/led.txt | a | 1 | 1
+EXPECT_EXIT | 3 | NEGATIVE-off-the-disc-rc3
+RUN | $T/cp | found | $T/cells.txt | 11 | 5 | $T/rules_nogap.pdl | $T/led.txt | a | 5 | 9
+EXPECT_EXIT | 2 | NEGATIVE-no-citygap-rule-rc2
+RUN | $T/cp | found | $T/cells.txt | 11 | 5 | $T/rules.pdl | $T/led.txt | b | 9 | 5
+EXPECT_OUT | FOUND b 9 5 | second-city-outside-the-gap
+RUN | $T/cp | cities | $T/led.txt
+EXPECT_OUT | n=2 | ledger-lists-two-cities
+RUN | $T/cp | found | $HOUSE/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/cells.txt | 200 | 92 | $HOUSE/@.apps/civ-snes/rules.pdl | $T/real.txt | rome | 106 | 57
+EXPECT_OUT | FOUND rome 106 57 | real-planet-rome-is-land
+RUN | $T/cp | found | $HOUSE/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/cells.txt | 200 | 92 | $HOUSE/@.apps/civ-snes/rules.pdl | $T/real.txt | pacific | 20 | 100
+EXPECT_EXIT | 4 | NEGATIVE-real-planet-mid-pacific-is-sea-rc4
+RUN | $T/cp | found | $HOUSE/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/cells.txt | 200 | 92 | $HOUSE/@.apps/civ-snes/rules.pdl | $T/real.txt | rome2 | 107 | 57
+EXPECT_EXIT | 5 | NEGATIVE-real-planet-citygap-from-the-civ-snes-rule-rc5
