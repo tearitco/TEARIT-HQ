@@ -75,13 +75,19 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
     FILE *f = open_memstream(&mb, &ml);
     snprintf(path, sizeof path, "%s/state/stamps_ui.txt", edit);
     if (!f) return;
-    if (!on) fputs("stamp_on=\nn_stamp=0\n", f);
+    if (!on) fputs("stamp_on=\nstamp_search=\nn_stamp=0\n", f);
     else {
         /* HOTPOINTS (2026-12-20, owner: "a button for each hotpoint that would teleport us there"): one button per PLACE row of <book>/places.pdl
          * (PLACE | name | lat | lon | note), up to 16, each runs `earth_moth_op goto`. The list is data: add a row, get a button. */
         char pp[1100], ln[300], nm[16][64], la[16][24], lo[16][24];
         int np = 0, i;
         FILE *pf;
+        char flt[64] = "", fp[1100]; double flat = 0, flon = 0; int fcoord = 0;
+        /* SEARCH (2026-12-20): the typed text is the last line of <book>/state/place_filter.txt (append-only marker, written by `earth_moth_op find`). Empty = every place; "lat,lon" = one coordinate button; else a case-insensitive substring of the place name, underscores as spaces. */
+        snprintf(fp, sizeof fp, "%s/state/place_filter.txt", book);
+        { FILE *ff = fopen(fp, "r"); char l2[64]; if (ff) { while (fgets(l2, sizeof l2, ff)) { l2[strcspn(l2, "\r\n")] = 0; snprintf(flt, sizeof flt, "%.63s", l2); } fclose(ff); } }
+        { int k; for (k = 0; flt[k]; k++) if (flt[k] >= 'A' && flt[k] <= 'Z') flt[k] += 32; }
+        { double a, b; char tail; if (flt[0] && sscanf(flt, "%lf , %lf %c", &a, &b, &tail) == 2 && a >= -90 && a <= 90 && b >= -180 && b <= 180) { fcoord = 1; flat = a; flon = b; } }
         snprintf(pp, sizeof pp, "%s/places.pdl", book);
         pf = fopen(pp, "r");
         while (pf && np < 16 && fgets(ln, sizeof ln, pf)) {
@@ -105,16 +111,22 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             if (strpbrk(fld[1], "'\"\\$`;&|") || strpbrk(fld[2], "'\"\\$`;&|") || strpbrk(fld[3], "'\"\\$`;&|")) continue;   /* the action is a shell line: refuse odd characters */
             snprintf(nm[np], sizeof nm[np], "%s", fld[1]);
             for (i = 0; nm[np][i]; i++) if (nm[np][i] == '_') nm[np][i] = ' ';
+            if (fcoord) continue;   /* a typed coordinate shows only its own button */
+            if (flt[0]) { char low[64]; int k; for (k = 0; nm[np][k] && k < 63; k++) low[k] = (nm[np][k] >= 'A' && nm[np][k] <= 'Z') ? nm[np][k] + 32 : nm[np][k]; low[k] = 0; if (!strstr(low, flt)) continue; }
             snprintf(la[np], sizeof la[np], "%s", fld[2]);
             snprintf(lo[np], sizeof lo[np], "%s", fld[3]);
             np++;
         }
         if (pf) fclose(pf);
-        fprintf(f, "stamp_on=1\nn_stamp=%d\n", 4 + np);
+        fprintf(f, "stamp_on=1\nstamp_search=1\nn_stamp=%d\n", 4 + np + (fcoord ? 1 : 0));
         fprintf(f, "stamp_0_label=North\nstamp_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "stamp_1_label=East\nstamp_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "stamp_2_label=South\nstamp_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
         fprintf(f, "stamp_3_label=West\nstamp_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
+        if (fcoord) {
+            fprintf(f, "stamp_%d_label=> %.2f, %.2f\n", 4 + np, flat, flon);
+            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %.4f %.4f '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + np, op, etopo, ledger, flat, flon, book, edit);
+        }
         for (i = 0; i < np; i++) {
             fprintf(f, "stamp_%d_label=> %s\n", 4 + i, nm[i]);
             fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + i, op, etopo, ledger, la[i], lo[i], book, edit);
@@ -208,6 +220,7 @@ int main(int argc, char **argv) {
     memset(&sa, 0, sizeof sa); sa.sa_handler = on_term;
     sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL);
     cursor = stat(act, &st) ? 0 : (long)st.st_size;
+    { char fp[1100]; FILE *ff; snprintf(fp, sizeof fp, "%s/state/place_filter.txt", book); ff = fopen(fp, "a"); if (ff) { fputc('\n', ff); fclose(ff); } }   /* a new play session starts with every place shown (an empty line is the newest filter) */
     bars(house, book, edit, "play");
     hotbar_read(edit);
     hotbar(edit, "0");

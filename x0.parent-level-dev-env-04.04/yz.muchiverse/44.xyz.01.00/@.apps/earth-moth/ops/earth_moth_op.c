@@ -563,6 +563,27 @@ static int goto_op(const char *etopo, const char *ledger, const char *lat_s, con
     return 0;
 }
 
+/* find (2026-12-20, the sidebar search field): the field's action is `earth_moth_op find`, and the renderer appends <dir> <house> <typed text>.
+ * One APPEND to <house>/@.apps/earth-moth/state/place_filter.txt (a marker file: the driver reads the last line; the page never trusts the text as a command).
+ * Only letters, digits, space, comma, dot, minus and underscore are kept; at most 60 bytes. Empty text is a line too (show every place again). */
+static int find_op(const char *house, const char *text) {
+    char path[1100], clean[64];
+    size_t n = 0;
+    FILE *f;
+    for (; text && *text && n < 60; text++) {
+        unsigned char c = (unsigned char)*text;
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == ',' || c == '.' || c == '-' || c == '_') clean[n++] = (char)c;
+    }
+    clean[n] = 0;
+    snprintf(path, sizeof path, "%s/@.apps/earth-moth/state/place_filter.txt", house);
+    f = fopen(path, "a");
+    if (!f) return 5;
+    fprintf(f, "%s\n", clean);
+    fclose(f);
+    printf("find=%s\n", clean);
+    return 0;
+}
+
 static int animals_op(const char *etopo, const char *ledger) {
     int16_t *e = load_etopo(etopo);
     int sx, sy, x, y, i, n = 0;
@@ -770,6 +791,7 @@ int main(int argc, char **argv) {
     if (argc >= 6 && !strcmp(cmd, "desk")) return desk(argv[2], argv[3], argv[4], argv[5]);
     if (argc >= 4 && !strcmp(cmd, "spawn")) return ensure_ledger(argv[2], argv[3]);
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
+    if (argc >= 5 && !strcmp(cmd, "find")) return find_op(argv[3], argv[4]);
     if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {
         int16_t *e = load_etopo(argv[2]);

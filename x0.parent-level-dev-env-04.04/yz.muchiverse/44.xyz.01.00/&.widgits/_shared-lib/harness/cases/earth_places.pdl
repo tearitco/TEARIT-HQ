@@ -37,3 +37,13 @@ RUN | env | HOUSE=$HOUSE | $T/em | goto | $HOUSE/../../../#.NNEST_ASSETS/rta-sou
 EXPECT_EXIT | 4 | NEGATIVE-mid-pacific-no-land-rc4
 RUN | test | -e | $T/w2.txt
 EXPECT_EXIT | 1 | NEGATIVE-refused-goto-wrote-no-walker
+RUN | mkdir | -p | $T/h/@.apps/earth-moth/state
+EXPECT_EXIT | 0 | scratch-house-for-find
+RUN | env | HOUSE=$HOUSE | $T/em | find | /pkg | $T/h | Rome and more
+EXPECT_OUT | find=Rome and more | find-keeps-only-letters-digits-space-comma-dot-minus-underscore
+RUN | cat | $T/h/@.apps/earth-moth/state/place_filter.txt
+EXPECT_OUT | Rome and more | filter-line-appended
+RUN | env | HOUSE=$HOUSE | $T/em | find | /pkg | $T/h | 41.9,12.5
+EXPECT_OUT | find=41.9,12.5 | coordinate-text-kept
+RUN | grep | -c | . | $T/h/@.apps/earth-moth/state/place_filter.txt
+EXPECT_OUT | 2 | append-only-two-lines

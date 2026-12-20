@@ -148,6 +148,7 @@
         <text label="stamps" class="hb-quiet ov-title theme-3 ov-line"/>
         <item id="ss-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' none"/>
         <text label="open Make and press new level" class="ph-quiet ov-line" show="${stamp_off}"/>
+        <cli_io id="ss-search" target_id="ss-search" class="pchq-ft skin-bar" label="find: " show="${stamp_search}" action="'${HOUSE}/@.apps/earth-moth/ops/+x/earth_moth_op.+x' find"/>
         <repeat count="${n_stamp}" bind="stamp">
           <item id="st${stamp.#}" class="pchq-ft skin-bar ${stamp.cls}" label="${stamp.label}" action="${stamp.act}"/>
         </repeat>
