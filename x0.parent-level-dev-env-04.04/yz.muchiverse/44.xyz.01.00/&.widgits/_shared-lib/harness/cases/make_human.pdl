@@ -94,14 +94,15 @@ RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h open; echo $?
 EXPECT_OUT | 0 | open-on-a-body-page
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_on=1 | the-bar-is-on
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | n_body=19 | HAND-7-sliders-x-2-plus-3-garment-slots-plus-reset-plus-close
-EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_0_label=gender - 0.0 | HAND-the-female-page-starts-at-gender-0
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_0_label=top: none | HAND-the-garment-rows-come-first
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_3_label=gender - 0.0 | HAND-the-female-page-starts-at-gender-0
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_title=body: female_alpha | the-title-names-the-page
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | step gender - | the-action-steps-a-slider
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | /h/@.apps/make_clone/ops/+x/makehuman_body_op.+x | the-action-path-is-the-scratch-house-not-a-placeholder
 EXPECT_LACKS | app/instances/w1/board/state/body_ui.txt | __HOUSE__ | NEGATIVE-no-placeholder-is-left
 WRITE | app/instances/w1/pieces/world_01/state.txt | map_id=make_clone\ndesk_id=male_alpha\n
 RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h open; echo $?
-EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_0_label=gender - 1.0 | HAND-the-male-page-starts-at-gender-1
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_3_label=gender - 1.0 | HAND-the-male-page-starts-at-gender-1
 RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h close; echo $?
 EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | side_pal=1 | close-gives-the-palettes-bar-back
 RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=/nonexistent MH_BASE_JSON=/nonexistent $T/body.+x $T/h step weight + 2>/dev/null; echo $?

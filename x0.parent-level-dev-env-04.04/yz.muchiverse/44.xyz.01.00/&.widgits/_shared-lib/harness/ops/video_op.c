@@ -37,6 +37,18 @@ static int wrap(const char *s, int width, char lines[][200], int max) {      /* 
         snprintf(lines[n], 200, "%.*s", take, p); n++; p += take; }
     return n;
 }
+/* 2026-12-20: a subtitle (CJK) wraps by CHARACTERS: after maxcp code points a newline goes in at the next character boundary (a byte wrap would cut a UTF-8 character in half). Returns the line count. */
+static int wrap_utf8(const char *s, int maxcp, char *out, size_t n) {
+    size_t o = 0; int cp = 0, lines = 1;
+    for (const char *p = s; *p && o + 2 < n; p++) {
+        if (((unsigned char)*p & 0xC0) != 0x80) {
+            if (cp == maxcp) { out[o++] = '\n'; cp = 0; lines++; }
+            cp++;
+        }
+        out[o++] = *p;
+    }
+    out[o] = 0; return lines;
+}
 static char *trim(char *s) { while (*s == ' ' || *s == '\t') s++; char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; return s; }
 static void mk(const char *d) { mkdir(d, 0755); }
 
@@ -169,8 +181,10 @@ static int cmd_render(const char *outdir, int captions, int notts) {
         char src[P], dst[P], wav[P], tf[P]; snprintf(src, sizeof src, "%s/snapshots/%s", outdir, file[i]); snprintf(dst, sizeof dst, "%s/f%02d.png", tmp, i); snprintf(wav, sizeof wav, "%s/n%02d.wav", tmp, i);
         if (access(src, R_OK) != 0) { fprintf(stderr, "video_op: manifest names a missing snapshot: %s\n", src); return 1; }
         char flt[2048]; size_t fl = (size_t)snprintf(flt, sizeof flt, "scale=1280:-2");
-        if (captions && sub[i][0]) {   /* a subtitle column: drawn as one line in a CJK font (no wrap: a byte wrap would split a UTF-8 character) */
-            snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, sub[i]); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FJ, tf); }
+        int sublines = 1;
+        if (captions && sub[i][0]) {   /* a subtitle column: a CJK font, wrapped by characters (wrap_utf8) */
+            char wsub[4096]; sublines = wrap_utf8(sub[i], 50, wsub, sizeof wsub);
+            snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, wsub); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FJ, tf); }
         else if (captions && cap[i][0]) { char L[8][200]; int nl = wrap(cap[i], 78, L, 8); char txt[2048] = ""; for (int k = 0; k < nl; k++) { strncat(txt, L[k], sizeof txt - strlen(txt) - 2); if (k + 1 < nl) strcat(txt, "\n"); }
             snprintf(tf, sizeof tf, "%s/c%02d.txt", tmp, i); wfile(tf, txt); snprintf(flt + fl, sizeof flt - fl, ",drawtext=fontfile=%s:textfile=%s:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=10:x=(w-text_w)/2:y=h-text_h-24", FR, tf); }
         /* 2026-12-13: a row with a FACE gets its face picture: the cell of the sheet, overlaid bottom right (clear of the subtitle) */
@@ -179,7 +193,7 @@ static int cmd_render(const char *outdir, int captions, int notts) {
             snprintf(cr, sizeof cr, "crop=iw/4:ih/2:(iw/4)*%d:(ih/2)*%d,scale=%d:%d", fc->col, fc->row, FACE_PX, FACE_PX);
             char *fa[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", sheetp, "-vf", cr, "-frames:v", "1", fcf, NULL };
             if (run(fa, NULL) != 0) { fprintf(stderr, "video_op: row %d: could not crop face %s from %s\n", i + 1, frow[i], sheetp); return 1; }
-            snprintf(fcx, sizeof fcx, "[0:v]%s[bg];[bg][1:v]overlay=x=main_w-overlay_w-%d:y=main_h-overlay_h-%d[v]", flt, FACE_MARGIN, FACE_LIFT);
+            snprintf(fcx, sizeof fcx, "[0:v]%s[bg];[bg][1:v]overlay=x=main_w-overlay_w-%d:y=main_h-overlay_h-%d[v]", flt, FACE_MARGIN, FACE_LIFT + 34 * (sublines - 1));
             char *av[] = { "nice", "-n", "15", "ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", fcf, "-filter_complex", fcx, "-map", "[v]", "-frames:v", "1", dst, NULL };
             if (run(av, NULL) != 0) { fprintf(stderr, "video_op: ffmpeg could not prepare frame %d\n", i + 1); return 1; } }
         else {

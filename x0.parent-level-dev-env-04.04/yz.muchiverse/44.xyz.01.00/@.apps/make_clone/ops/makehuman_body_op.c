@@ -103,14 +103,14 @@ static void feed(const char *board, const char *pg, const char *desk, const char
     strcat(buf, "body_on=1\nbody_off=\nside_pal=\nside_left=\nside_stamp=\n");
     snprintf(tmp, sizeof tmp, "body_title=body: %s\nn_body=%d\n", desk, NS * 2 + NSLOT + 2); strcat(buf, tmp);
     int i = 0;
+    for (int s = 0; s < NSLOT; s++) {      /* one row per garment slot: a click goes to the next garment of the slot, then none */
+        char cur[64]; str_get(pg, SLOT[s], cur, sizeof cur); const Cloth *cl = cat_find(SLOT[s], cur);
+        snprintf(tmp, sizeof tmp, "body_%d_label=%s: %s\nbody_%d_act='%s' '%s' cycle %s\n", i, SLOT[s], cl ? cl->label : "none", i, self, "__HOUSE__", SLOT[s]); strcat(buf, tmp); i++;
+    }
     for (int s = 0; s < NS; s++) {
         double v = slider_get(pg, desk, SKEY[s]);
         snprintf(tmp, sizeof tmp, "body_%d_label=%s - %.1f\nbody_%d_act='%s' '%s' step %s -\n", i, SLAB[s], v, i, self, "__HOUSE__", SKEY[s]); strcat(buf, tmp); i++;
         snprintf(tmp, sizeof tmp, "body_%d_label=%s + %.1f\nbody_%d_act='%s' '%s' step %s +\n", i, SLAB[s], v, i, self, "__HOUSE__", SKEY[s]); strcat(buf, tmp); i++;
-    }
-    for (int s = 0; s < NSLOT; s++) {      /* one row per garment slot: a click goes to the next garment of the slot, then none */
-        char cur[64]; str_get(pg, SLOT[s], cur, sizeof cur); const Cloth *cl = cat_find(SLOT[s], cur);
-        snprintf(tmp, sizeof tmp, "body_%d_label=%s: %s\nbody_%d_act='%s' '%s' cycle %s\n", i, SLOT[s], cl ? cl->label : "none", i, self, "__HOUSE__", SLOT[s]); strcat(buf, tmp); i++;
     }
     snprintf(tmp, sizeof tmp, "body_%d_label=reset body\nbody_%d_act='%s' '%s' reset\n", i, i, self, "__HOUSE__"); strcat(buf, tmp); i++;
     snprintf(tmp, sizeof tmp, "body_%d_label=close\nbody_%d_act='%s' '%s' close\n", i, i, self, "__HOUSE__"); strcat(buf, tmp);
