@@ -8980,8 +8980,15 @@ static int layout_dock_bar(Elem *page) {
         bar_max = sw - inset * 2;
         if (bar_max < 80) bar_max = 80;
         g_win_x = inset;
-        /* Margin keeps the bar visible above Windows taskbar / WSLg edges. */
-        g_win_y = sh - g_win_h - 96;
+        /* Margin keeps the bar visible above the Windows taskbar / WSLg edge. OS-dependent (owner 2026-12-19: native Linux sat 96 px too high): native Windows
+         * build or a WSL session gets 96 px, a Linux desktop gets 0 (the bar sits on the screen edge as before the Windows merge). */
+        int bottom_margin = 0;
+#ifdef _WIN32
+        bottom_margin = 96;
+#else
+        if (getenv("WSL_DISTRO_NAME") || getenv("WSL_INTEROP")) bottom_margin = 96;
+#endif
+        g_win_y = sh - g_win_h - bottom_margin;
         if (g_win_y < 0) g_win_y = 0;
         g_win_w = (g_dock_bottom_fit_w >= 80 && g_dock_bottom_fit_w < bar_max) ? g_dock_bottom_fit_w : bar_max;   /* flex bottom bar keeps its fitted width */
     } else {
