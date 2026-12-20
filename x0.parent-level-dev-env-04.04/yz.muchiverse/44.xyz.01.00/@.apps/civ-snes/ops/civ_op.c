@@ -32,7 +32,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef CIV_PLANET   /* civ-planet flavour (2026-12-20): the whole planet page is one world, 200 x 200 = 40000 tiles; civ-snes is built WITHOUT this define and is unchanged */
+#define MAXT 40000
+#else
 #define MAXT 4096
+#endif
 #define MAXU 256
 #define MAXC 64
 #define MAXCIV 5
@@ -109,8 +113,13 @@ static int load_tech(void) {      /* 0 ok (or no file), 1 a bad table: a prerequ
     return bad; }
 
 /* ---------- setup names and presets (every number is a RULE row; D157 setup) ---------- */
+#ifdef CIV_PLANET
+static const char *sizename[] = { "small", "medium", "large", "huge", "planet" };
+#define NSIZE 5
+#else
 static const char *sizename[] = { "small", "medium", "large", "huge" };
 #define NSIZE 4
+#endif
 static const char *diffname[] = { "easy", "normal", "hard" };
 /* D170 map profiles: 0 random, 1 earth = earth_classic (lat 75 to -60, the first Earth map; its name stays "earth" so every old NEW row and grid hash holds), 2 earth_world (lat 90 to -90: the Arctic and Antarctica), 3 random_wrap (the random terrain on a map that wraps east-west). earth_classic is accepted as another name of 1. */
 static const char *mapname[] = { "random", "earth", "earth_world", "random_wrap" };

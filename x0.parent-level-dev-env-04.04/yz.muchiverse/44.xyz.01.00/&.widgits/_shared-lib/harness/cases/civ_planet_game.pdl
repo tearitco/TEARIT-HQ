@@ -1,0 +1,24 @@
+# civ_planet_game (2026-12-20): civ_op built with -DCIV_PLANET plays a 200 x 200 world (MAXT 40000, size "planet" from civ-planet/rules.pdl). The standard build must still refuse it. Seed 7 earth_world: civ1 settler 106,52 (RAN), the rival founds c1 at 117,70 on the first endturn (RAN).
+RESULTS | ../results/civ_planet_game.txt
+CASE    | civ_planet_game
+SCRATCH |
+COPY | @.apps/civ-planet/rules.pdl | planet_rules.pdl
+COPY | @.apps/civ-snes/rules.pdl | std_rules.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -DCIV_PLANET | -o | $T/civ_pl | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | planet-flavour-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/civ_std | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | standard-build-still-builds-strict
+RUN | env | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_pl | $T/led.txt | new | 4 | planet
+EXPECT_OUT | new game seed 4, planet | planet-game-starts
+RUN | head | -1 | $T/led.txt
+EXPECT_OUT | NEW\p4\p200\p200\p | the-world-is-200-by-200
+RUN | env | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_pl | $T/led.txt | verify
+EXPECT_OUT | ok: 7 rows replay | replay-verifies
+RUN | env | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_pl | $T/led.txt | endturn
+EXPECT_OUT | ok: TURN\p1 | one-turn-plays
+RUN | env | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_pl | $T/led.txt | verify
+EXPECT_OUT | rows replay | still-verifies-after-the-turn
+RUN | env | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_std | $T/led2.txt | new | 4 | planet
+EXPECT_EXIT | 4 | NEGATIVE-the-standard-build-refuses-size-planet
+RUN | test | -e | $T/led2.txt
+EXPECT_EXIT | 1 | NEGATIVE-a-refused-new-wrote-no-ledger
