@@ -1,14 +1,16 @@
-# mh_split.job.pdl: free-worker job: split verb + dblend verb for makehuman_op.c. The judge proves dir-blend == blob-blend byte for byte on the real data, and that 4 files are enough for the default human.
-JOB | mh_split | opencode/subq-savant-1.4-free,opencode/seaglass-alpha-free,opencode/big-pickle,opencode/deepseek-v4.1-flash-free | 900 | @.apps/make_clone/jobs/mh_split.task.txt | makehuman_op.c
-INPUT | @.apps/make_clone/jobs/mh_base_op.c.txt
+# mh_split.job.pdl: one unit of work per job (the bundled version failed on all 4 models 2026-12-20). Expected files are made by an independent node oracle.
+JOB | mh_split | opencode/subq-savant-1.4-free,opencode/big-pickle,opencode/seaglass-alpha-free,opencode/deepseek-v4.1-flash-free | 900 | @.apps/make_clone/jobs/mh_split.task.txt | makehuman_split_op.c
 INPUT | @.apps/make_clone/jobs/mh_tiny.bin
 INPUT | @.apps/make_clone/jobs/mh_tiny_paths.txt
+INPUT | @.apps/make_clone/jobs/mh_sparse.bin
+INPUT | @.apps/make_clone/jobs/mh_sparse_paths.txt
 INPUT | @.apps/make_clone/jobs/mh_paths.txt
-INPUT | @.apps/make_clone/jobs/mh_macro_A.exp
-INPUT | @.apps/make_clone/jobs/mh_macro_B.exp
-INPUT | @.apps/make_clone/jobs/mh_macro_C.exp
-INPUT | @.apps/make_clone/jobs/mh_macro_D.exp
-INPUT | @.apps/make_clone/jobs/mh_idx.awk
+INPUT | @.apps/make_clone/jobs/mh_tiny_t0000.pdl
+INPUT | @.apps/make_clone/jobs/mh_tiny_t0001.pdl
+INPUT | @.apps/make_clone/jobs/mh_tiny_t0002.pdl
+INPUT | @.apps/make_clone/jobs/mh_sparse_t0000.pdl
+INPUT | @.apps/make_clone/jobs/mh_sparse_t0001.pdl
+INPUT | @.apps/make_clone/jobs/mh_sparse_t0002.pdl
 INPUT | @.apps/make_clone/jobs/mh_split_judge.txt
 JUDGE | sh mh_split_judge.txt
 WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

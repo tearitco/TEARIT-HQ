@@ -1,24 +1,15 @@
 set -e
-gcc -O2 -Wall -Wextra -Werror -o mh makehuman_op.c -lm
-T=mh_tiny.bin; P=mh_tiny_paths.txt
-mkdir -p tinyd; test "$(./mh split $T $P tinyd)" = "split files=3 rows=12"
-test "$(ls tinyd | wc -l)" = "3"; grep -q "^D | 3 | 10 | 11 | 12$" tinyd/t0000.pdl
-printf "0 1\n" > w1.txt; test "$(./mh dblend tinyd $P w1.txt d1.f32)" = "blend floats=12 nonzero=12 sum=0.078000"
-./mh blend $T $P w1.txt b1.f32 > /dev/null; cmp b1.f32 d1.f32
-test "$(./mh sum $T $P 3 2>/dev/null; echo $?)" = "2"
-if ./mh dblend tinyd $P nonexist.txt x.f32 2>/dev/null; then exit 1; fi
+gcc -O2 -Wall -Wextra -Werror -o ms makehuman_split_op.c
+mkdir -p td sd
+test "$(./ms split mh_tiny.bin mh_tiny_paths.txt td)" = "split files=3 rows=12"
+for j in 0 1 2; do cmp td/t000$j.pdl mh_tiny_t000$j.pdl; done
+test "$(./ms split mh_sparse.bin mh_sparse_paths.txt sd)" = "split files=3 rows=3"
+for j in 0 1 2; do cmp sd/t000$j.pdl mh_sparse_t000$j.pdl; done
+if ./ms bogus 2>/dev/null; then exit 1; fi
+if ./ms split mh_tiny.bin mh_tiny_paths.txt 2>/dev/null; then exit 1; fi
+R=/tmp/claude-1000/s/259318073799/scratchpad/mh1/real
 B=/home/no/Downloads/makehuman-data-scratch/x/package/public/data/targets/targets.bin
-rm -rf big; mkdir big; ./mh split $B mh_paths.txt big | grep -q "split files=1258 rows="
+mkdir -p big; test "$(./ms split $B mh_paths.txt big)" = "split files=1258 rows=6044173"
 test "$(ls big | wc -l)" = "1258"
-test "$(du -sk big | cut -f1)" -lt 400000
-for S in A B C D; do
-  case $S in A) a="0 0.5 0.5 0.5 0.5 0.333333333 0.333333333 0.333333333 0.5";; B) a="0.25 0.3 0.8 0.2 0.9 0.5 0.25 0.25 0.1";; C) a="1 0 0 1 0 1 0 0 1";; D) a="0.5 0.8 0.5 0.5 0.5 0.2 0.3 0.5 0.75";; esac
-  cp mh_macro_$S.exp w_$S.txt
-  ./mh blend $B mh_paths.txt w_$S.txt blob_$S.f32 > blob_$S.out
-  ./mh dblend big mh_paths.txt w_$S.txt dir_$S.f32 > dir_$S.out
-  cmp blob_$S.f32 dir_$S.f32; cmp blob_$S.out dir_$S.out
-done
-rm -rf few; mkdir few; awk -f mh_idx.awk mh_paths.txt w_A.txt > few.lst; for f in $(cat few.lst); do cp big/$f few/; done
-test "$(ls few | wc -l)" = "4"
-./mh dblend few mh_paths.txt w_A.txt few_A.f32 > few_A.out; cmp few_A.f32 dir_A.f32
-rm -rf big few
+cmp big/t0003.pdl $R/mh_real_t0003.pdl; cmp big/t1000.pdl $R/mh_real_t1000.pdl
+rm -rf big

@@ -1,0 +1,25 @@
+TASK: write ONE C file, makehuman_dblend_op.c (C99, libc only, no Python, no shell scripts).
+Work ONLY inside this folder. If a path outside it is refused, skip that step and finish from the hand values; write what you could not run in NOTES.md.
+
+WHAT IT IS
+A morph blend that reads one small TEXT FILE PER TARGET from a directory. A paths file lists one target path per line (T lines, in order). Target j lives in <dir>/t%04d.pdl (j as 4 digits, zero padded, e.g. t0003.pdl). A target file is text:
+    lines starting with # are comments, skipped
+    TARGET | <j> | <path> | <V>        (V = number of vertices of the mesh)
+    D | <v> | <dx> | <dy> | <dz>       one per vertex that moves (v in 0..V-1, integers, may be negative); vertices without a D line have all-zero deltas
+Fields are separated by " | " (space, bar, space); parse with sscanf or strtol, no regex.
+
+USAGE:  makehuman_dblend_op dblend <dir> <paths> <weights> <out>
+  <weights> file: one row per line "<target> <weight>", where <target> is an integer index or a full path from the paths file, <weight> a decimal number (double). Blank lines and lines starting with # are skipped. A target not found is an error (stderr, exit 2). The same target twice adds both weights. More than 64 rows is an error. Wrong argument count: usage to stderr, exit 2.
+  Only the files of targets named in the weights file are opened (never any other file in <dir>). All opened files must agree on V (else "error: mixed sizes", exit 2) and each TARGET line must carry the index asked for (else error, exit 2). A D line with v outside 0..V-1, a missing file or an unparsable line is an error (stderr, exit 2). If the weights file names no target, open t0000.pdl only to learn V.
+  Compute for k in 0..V*3-1 (component c of vertex v is k = 3v + c): acc[k] = sum over rows of weight * (that target's value at k), in double; d[k] = (float)(0.001 * acc[k]).
+  Write d as V*3 little-endian float32 to the file <out> (raw, no header; write the 4 bytes of each float explicitly).
+  prints exactly one line:  blend floats=<V*3> nonzero=<count of d[k] != 0> sum=<sum of d[k] as %.6f>
+
+FIXTURES in this folder: directory-ready files mh_tiny_t0000.pdl mh_tiny_t0001.pdl mh_tiny_t0002.pdl (V=4) and mh_tiny_paths.txt (3 lines); mh_sparse_t0000..2.pdl with mh_sparse_paths.txt (V=4). To make a target dir, mkdir it and copy the files in under the names t0000.pdl, t0001.pdl, t0002.pdl.
+HAND VALUES:
+  tiny dir, weights file with one row "0 1"                     -> blend floats=12 nonzero=12 sum=0.078000
+  tiny dir, one row "data/targets/a/beta.target 0.5"            -> blend floats=12 nonzero=12 sum=-0.078000
+  sparse dir (copy the mh_sparse_t000N.pdl files), one row "0 2" -> blend floats=12 nonzero=2 sum=-0.008000
+  empty weights file                                            -> blend floats=12 nonzero=0 sum=0.000000 and the out file is 48 bytes of zeros
+Compile with:  gcc -O2 -Wall -Wextra -Werror -o makehuman_dblend_op makehuman_dblend_op.c   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

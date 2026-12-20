@@ -1,0 +1,6 @@
+# makehuman target (data derived from makehuman-data, AGPL). Do not edit.
+TARGET | 2 | data/targets/b/gamma.target | 4
+D | 0 | 3 | 6 | 9
+D | 1 | 12 | 15 | 18
+D | 2 | 21 | 24 | 27
+D | 3 | 30 | 33 | 36

@@ -1,0 +1,6 @@
+# makehuman target (data derived from makehuman-data, AGPL). Do not edit.
+TARGET | 1 | data/targets/a/beta.target | 4
+D | 0 | -2 | -4 | -6
+D | 1 | -8 | -10 | -12
+D | 2 | -14 | -16 | -18
+D | 3 | -20 | -22 | -24
