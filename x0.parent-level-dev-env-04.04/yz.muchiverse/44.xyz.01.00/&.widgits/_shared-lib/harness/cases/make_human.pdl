@@ -45,6 +45,25 @@ EXPECT_FILE | p/map.txt | the-page-has-a-map
 RUN | sh | -c | printf 'x=9\ny=7\n' > $T/p/START.txt; $T/page.+x flat $T/p > /dev/null
 EXPECT_HAS | p/START.txt | x=9 | NEGATIVE-flat-keeps-a-START.txt-that-is-already-there
 CLEAN |
+CASE | dblend_bundle
+SCRATCH |
+COPY | @.apps/make_clone/ops/makehuman_dblend_op.c | db.c
+COPY | @.apps/make_clone/jobs/mh_tiny_paths.txt | paths.txt
+COPY | @.apps/make_clone/jobs/mh_tiny_t0000.pdl | td/t0000.pdl
+COPY | @.apps/make_clone/jobs/mh_tiny_t0001.pdl | td/t0001.pdl
+COPY | @.apps/make_clone/jobs/mh_tiny_t0002.pdl | td/t0002.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/db.+x | $T/db.c | -lm
+EXPECT_EXIT | 0 | dblend-op-compiles-clean
+RUN | sh | -c | mkdir -p $T/bd; cat $T/td/t0000.pdl $T/td/t0001.pdl $T/td/t0002.pdl > $T/bd/b00.pdl; printf '0 1\n' > $T/w1.txt
+RUN | $T/db.+x | dblend | $T/td | $T/paths.txt | $T/w1.txt | $T/f.f32
+EXPECT_OUT_IS | blend floats=12 nonzero=12 sum=0.078000 | HAND-file-mode-unchanged
+RUN | $T/db.+x | dblend | $T/bd | $T/paths.txt | $T/w1.txt | $T/b.f32
+EXPECT_OUT_IS | blend floats=12 nonzero=12 sum=0.078000 | the-same-blend-from-ONE-bundle-file
+RUN | cmp | $T/f.f32 | $T/b.f32
+EXPECT_EXIT | 0 | BUNDLE-mode-is-byte-identical-to-file-mode
+RUN | sh | -c | rm $T/bd/b00.pdl; cat $T/td/t0001.pdl $T/td/t0002.pdl > $T/bd/b00.pdl; if $T/db.+x dblend $T/bd $T/paths.txt $T/w1.txt $T/x.f32 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-a-target-missing-from-its-bundle-is-refused
+CLEAN |
 CASE | cloth_op
 SCRATCH |
 COPY | @.apps/make_clone/ops/makehuman_cloth_op.c | cloth.c

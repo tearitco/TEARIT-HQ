@@ -198,11 +198,17 @@ static long *load_target(const char *dir, int index)
     long *delta = NULL;
     int seen_target = 0;
     int file_verts = -1;
+    int bundle = 0, skipping = 0;       /* bundle mode (2026-12-20): <dir>/bNN.pdl holds targets 100*NN .. 100*NN+99, concatenated; the App Store caps a package at 600 files */
 
     sprintf(path, "%s/t%04d.pdl", dir, index);
     f = fopen(path, "r");
     if (f == NULL) {
-        fprintf(stderr, "error: cannot open %s\n", path);
+        sprintf(path, "%s/b%02d.pdl", dir, index / 100);
+        f = fopen(path, "r");
+        bundle = 1;
+    }
+    if (f == NULL) {
+        fprintf(stderr, "error: cannot open %s (nor the single target file)\n", path);
         exit(2);
     }
     free(path);
@@ -215,12 +221,19 @@ static long *load_target(const char *dir, int index)
         if (strncmp(s, "TARGET", 6) == 0 &&
             (s[6] == ' ' || s[6] == '\t' || s[6] == '\0')) {
             int j, v;
+            if (seen_target && bundle)
+                break;                  /* the next target of the bundle starts: ours is complete */
             if (seen_target)
                 fail("duplicate TARGET line");
             if (!parse_target_line(s, &j, &v))
                 fail("bad TARGET line");
+            if (j != index && bundle) {
+                skipping = 1;           /* someone else's target in the bundle: skip its D rows without parsing */
+                continue;
+            }
             if (j != index)
                 fail("target index mismatch");
+            skipping = 0;
             if (g_verts < 0) {
                 size_t count = (size_t)v * 3;
                 g_verts = v;
@@ -235,6 +248,8 @@ static long *load_target(const char *dir, int index)
             seen_target = 1;
         } else if (s[0] == 'D' && (s[1] == ' ' || s[1] == '\t' || s[1] == '\0')) {
             long v, dx, dy, dz;
+            if (skipping)
+                continue;
             if (!seen_target)
                 fail("D line before TARGET");
             if (!parse_d_line(s, &v, &dx, &dy, &dz))
@@ -249,7 +264,7 @@ static long *load_target(const char *dir, int index)
         }
     }
     if (!seen_target)
-        fail("missing TARGET line");
+        fail(bundle ? "target not found in its bundle" : "missing TARGET line");
     free(buf);
     fclose(f);
     return delta;
