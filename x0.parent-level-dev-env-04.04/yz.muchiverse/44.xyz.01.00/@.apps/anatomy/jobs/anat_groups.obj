@@ -1,0 +1,16 @@
+# split fixture: Bone A (a quad), Nerve B (a thin triangle), Lonely (a degenerate face, dropped)
+v 10 0 0
+v 11 0 0
+v 11 1 0
+v 10 1 0
+v 0 0 0
+v 0.2 0 0
+v 0 0.2 0
+v 5 5 5
+g Bone A
+usemtl m
+f 1 2 3 4
+g Nerve B
+f 5//1 6//2 7//3
+g Lonely
+f 8 8 8

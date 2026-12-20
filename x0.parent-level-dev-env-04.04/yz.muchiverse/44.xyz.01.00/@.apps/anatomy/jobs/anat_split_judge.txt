@@ -1,0 +1,26 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o as anat_split_op.c -lm
+mkdir -p o1; : > o1/index.pdl
+test "$(./as split anat_groups.obj o1 sk 1 0 0 0 4 0.001 100000)" = "split structures=2 faces=3 from=4 bundles=1"
+test "$(grep -c '^S | ' o1/index.pdl)" = "2"
+grep -q '^S | Bone A | sk_00.pdl | sk | 4 | 2 | ' o1/index.pdl
+grep -q '^S | Nerve B | sk_00.pdl | sk | 3 | 1 | ' o1/index.pdl
+grep -q '^STRUCT | Nerve B | 3 | 1$' o1/sk_00.pdl
+if grep -q Lonely o1/index.pdl; then exit 1; fi
+test "$(./as list o1 sk 2>&1 | grep -c ' | sk | ')" = "2"
+test "$(./as load o1 sk out_all.obj none)" = "load structures=2 vertices=7 faces=3 cut_dropped=0"
+grep -q '^f 5 6 7$' out_all.obj
+grep -q '^g Bone A$' out_all.obj
+test "$(./as load o1 sk out_cut.obj 5)" = "load structures=2 vertices=7 faces=1 cut_dropped=2"
+if ./as load o1 other out_x.obj none | grep -qv 'structures=0'; then exit 1; fi
+# bundle rollover: 40 one-triangle structures, a 1000 byte cap -> several bundles, nothing lost
+awk 'BEGIN{for(i=0;i<40;i++){printf "v %d 0 0\nv %d 1 0\nv %d 0 1\n", i*3, i*3, i*3} for(i=0;i<40;i++){printf "g S%d\nf %d %d %d\n", i, i*3+1, i*3+2, i*3+3}}' > many.obj
+mkdir -p o2; : > o2/index.pdl
+r=$(./as split many.obj o2 sk 1 0 0 0 4 0.001 1000); echo "$r" | grep -q 'structures=40 faces=40 from=40'
+n=$(ls o2/sk_*.pdl | wc -l); test "$n" -ge 5
+test "$(./as load o2 sk many_out.obj none)" = "load structures=40 vertices=120 faces=40 cut_dropped=0"
+# refusals
+printf 'v 0 0 0\nv 1 0 0\nv 0 1 0\ng X\nf -1 -2 -3\n' > neg.obj; mkdir -p o3; : > o3/index.pdl; if ./as split neg.obj o3 sk 1 0 0 0 4 0.001 100000 2>/dev/null; then exit 1; fi
+if ./as split anat_groups.obj nodir sk 1 0 0 0 4 0.001 100000 2>/dev/null; then exit 1; fi
+if ./as load nodir sk x.obj none 2>/dev/null; then exit 1; fi
+if ./as bogus 2>/dev/null; then exit 1; fi
