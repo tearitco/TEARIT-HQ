@@ -1,0 +1,4 @@
+# death_star_tiles.pdl (2026-12-19, DATA): the three colour names the Death Star drum plan (death_star_finished_vs_unfinished.pdl) uses that city_tiles.pdl lacks. Colours are Claude's choice (OPEN: the owner may choose).
+TILE | cblack | 1 | - | 15161a | - | -
+TILE | cdarkgrey | 1 | - | 3a3f45 | - | -
+TILE | cyellow | 1 | - | e8c53a | - | -

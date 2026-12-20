@@ -1,0 +1,6 @@
+# station_tiles.pdl (2026-12-19, DATA): the colour names the Grok orbital-station plan (orbital-stations.pdl, the ring-stack sphere) uses that city_tiles.pdl lacks.
+# Use with geom_op's tiles argument and in the biome file for rmmc_biome_op: cat city_tiles.pdl death_star_tiles.pdl station_tiles.pdl.
+# Colours are Claude's choice from the viewer screenshots (OPEN: the owner may choose). TILE | name | slot | png | rrggbb | - | -
+TILE | chull | 1 | - | 7a8088 | - | -
+TILE | cdark | 1 | - | 2b2e33 | - | -
+TILE | camber | 1 | - | e8892a | - | -
