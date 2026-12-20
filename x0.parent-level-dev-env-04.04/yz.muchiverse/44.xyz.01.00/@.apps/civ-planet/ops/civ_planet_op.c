@@ -236,6 +236,17 @@ static int parse_city_line(char *line, char *player, size_t pcap,
     int nf;
     size_t plen;
 
+    /* civ_op output: "unit id civN kind x y ..." and "city id civN x y ..." (civ_op units | cities) */
+    if (strncmp(line, "unit ", 5) == 0 || strncmp(line, "city ", 5) == 0) {
+        char id[64], kind[64];
+        int civ;
+        if (line[0] == 'u' ? sscanf(line, "unit %63s civ%d %63s %lld %lld", id, &civ, kind, x, y) == 5
+                              : sscanf(line, "city %63s civ%d %lld %lld", id, &civ, x, y) == 4) {
+            snprintf(player, pcap, "civ%d", civ);
+            return 1;
+        }
+        return 0;
+    }
     if (strncmp(line, "CITY |", 6) != 0)
         return 0;
     nf = split_pipe(line, fields, MAX_FIELDS);
