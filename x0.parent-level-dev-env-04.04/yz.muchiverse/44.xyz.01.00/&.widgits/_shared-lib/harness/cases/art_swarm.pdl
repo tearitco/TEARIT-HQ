@@ -25,3 +25,5 @@ RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 9 | 3 | debil | plan
 EXPECT_EXIT | 2 | NEGATIVE-seven-or-more-per-brief-refused-rc2
 RUN | $T/sw | / | $T/nosuch.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil | plan
 EXPECT_EXIT | 3 | NEGATIVE-missing-catalog-rc3
+RUN | $T/sw | / | $T/cat.pdl | $T/b | $T/kit | $T/w | 2 | 3 | debil,local | plan
+EXPECT_OUT | JOB art001 local civ_d civ_e | local-is-accepted-as-a-machine-kilo-worker

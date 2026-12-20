@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
     house = argv[1]; cat = argv[2]; dir = argv[3]; kit = argv[4]; work = argv[5]; per = atoi(argv[6]); width = atoi(argv[7]); machines = argv[8]; run = !strcmp(argv[9], "run");
     if (argc == 11) maxj = atoi(argv[10]);
     if (per < 1 || per > 6 || width < 1 || width > 3 || maxj < 1 || (!run && strcmp(argv[9], "plan"))) return 2;
-    { char m[200], *t; snprintf(m, sizeof m, "%.190s", machines); for (t = strtok(m, ","); t && nm < 8; t = strtok(NULL, ",")) { if (strcmp(t, "debil") && strcmp(t, "mac") && strcmp(t, "jb")) return 2; snprintf(mach[nm++], 24, "%s", t); } }
+    { char m[200], *t; snprintf(m, sizeof m, "%.190s", machines); for (t = strtok(m, ","); t && nm < 8; t = strtok(NULL, ",")) { if (strcmp(t, "debil") && strcmp(t, "mac") && strcmp(t, "jb") && strcmp(t, "local")) return 2; snprintf(mach[nm++], 24, "%s", t); } }
     if (!nm) return 2;
     { char p[4600]; snprintf(p, sizeof p, "%.1500s/%.1500s", house, cat); if (!(f = fopen(p, "r"))) { fprintf(stderr, "cannot read catalog\n"); return 3; } }
     while (fgets(ln, sizeof ln, f) && nj < maxj) {
@@ -54,6 +54,7 @@ int main(int argc, char **argv) {
         snprintf(jobp, sizeof jobp, "%.1500s/%.1500s/art%03d.job.pdl", house, work, k);
         snprintf(cmd, sizeof cmd, "cd '%s' && '%s/&.widgits/_shared-lib/ops/+x/oc_job_new_op.+x' art%03d %s '%s/task_art%03d.txt' SPRITES.txt 'NEED=%d sh judge.sh' '%s/example_kane-front.txt' '%s/good_city_mid.txt' '%s/good_apollo.txt' '%s/palette.txt' '%s/judge.sh' > '%s'", house, house, k, mach[k % nm], work, k, J[k].n, kit, kit, kit, kit, kit, jobp);
         if (system(cmd) != 0) { fprintf(stderr, "job build failed\n"); return 3; }
+        { const char *t = getenv("ART_TIMEOUT"); int tv = t ? atoi(t) : 300; char sc[9400]; if (tv < 60 || tv > 900) tv = 300; snprintf(sc, sizeof sc, "sed -i 's/ [|] 900 [|] / | %d | /' '%s'", tv, jobp); if (system(sc) != 0) return 3; }
     }
     if (run) {
         int acc = 0;
