@@ -64,6 +64,21 @@ EXPECT_EXIT | 0 | BUNDLE-mode-is-byte-identical-to-file-mode
 RUN | sh | -c | rm $T/bd/b00.pdl; cat $T/td/t0001.pdl $T/td/t0002.pdl > $T/bd/b00.pdl; if $T/db.+x dblend $T/bd $T/paths.txt $T/w1.txt $T/x.f32 2>/dev/null; then echo accepted; else echo refused; fi
 EXPECT_OUT_IS | refused | NEGATIVE-a-target-missing-from-its-bundle-is-refused
 CLEAN |
+CASE | mesh_silhouette
+SCRATCH |
+COPY | &.widgits/board-viewer/ops/bv_mesh_sil.h | bv_mesh_sil.h
+COPY | &.widgits/board-viewer/ops/bv_mesh_sil_test.c | bv_mesh_sil_test.c
+COPY | @.apps/make_clone/ops/makehuman_grid_op.c | grid.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/sil.+x | $T/bv_mesh_sil_test.c | -lm
+EXPECT_EXIT | 0 | silhouette-test-compiles-clean
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/grid.+x | $T/grid.c | -lm
+RUN | sh | -c | printf 'v 0 0 5\nv 10 0 5\nv 0 20 5\nv 10 20 5\nf 1 2 3\nf 2 4 3\n' > $T/body.obj; printf 'v 0 0 1\nv 10 0 1\nv 0 10 1\nv 10 10 1\nf 1 2 3\nf 2 4 3\n' > $T/gar.obj; $T/grid.+x buildm 4 $T/g.bin $T/body.obj $T/gar.obj > /dev/null; printf garbage > $T/bad.bin
+RUN | $T/sil.+x | $T/g.bin | 20 | 40
+EXPECT_OUT | minx=1 maxx=19 miny=2 maxy=38 | HAND-the-body-fills-x-1..19-y-2..38-of-a-20x40-box-aspect-kept
+EXPECT_OUT | mat1=324 mat2=0 mat3=0 | HAND-garment-pixels-are-18x18-the-lower-half
+RUN | sh | -c | $T/sil.+x $T/bad.bin 20 40; echo "exit=$?"
+EXPECT_OUT | exit=1 | NEGATIVE-a-bad-blob-is-refused
+CLEAN |
 CASE | cloth_op
 SCRATCH |
 COPY | @.apps/make_clone/ops/makehuman_cloth_op.c | cloth.c

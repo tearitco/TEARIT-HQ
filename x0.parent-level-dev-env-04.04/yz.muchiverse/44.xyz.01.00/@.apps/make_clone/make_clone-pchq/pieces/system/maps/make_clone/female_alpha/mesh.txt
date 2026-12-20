@@ -8,3 +8,4 @@ col_r=224
 col_g=172
 col_b=105
 mesh_ver=1
+minimap=body

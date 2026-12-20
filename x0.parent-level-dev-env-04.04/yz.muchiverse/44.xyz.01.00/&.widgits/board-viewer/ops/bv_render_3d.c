@@ -1180,7 +1180,7 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  * World (X, Y = height, Z) = (grid x, up, grid y), like the vehicle pieces. Needs the GPU backend (the CPU fallback does not draw it). No file = nothing drawn, the picture is exactly as before.
  * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
  * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
-static struct { int on; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[3][3]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
+static struct { int on, mm_body; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[3][3]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
 static void load_mesh_piece(const char *root) {
     g_mesh.on = 0; char path[PATH_BUF], blobp[PATH_BUF], cur[128] = "", mid[128] = "", mdesk[128] = "", line[MAX_LINE];
     snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); bv_world_ids(path, mid, sizeof(mid), cur, sizeof(cur));
@@ -1188,7 +1188,7 @@ static void load_mesh_piece(const char *root) {
     FILE *f = (mid[0] && cur[0]) ? host_fopen(path, "r") : NULL;
     if (!f) { snprintf(path, sizeof(path), "%s/pieces/mesh_01/state.txt", root); snprintf(blobp, sizeof(blobp), "%s/pieces/mesh_01/mesh.bin", root); f = host_fopen(path, "r"); }
     if (!f) return;
-    float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0; float gc[3][3] = { { 200, 60, 60 }, { 60, 90, 200 }, { 230, 220, 80 } };
+    float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0; int mmb = 0; float gc[3][3] = { { 200, 60, 60 }, { 60, 90, 200 }, { 230, 220, 80 } };
     while (fgets(line, sizeof(line), f)) {
         if (!strncmp(line, "pos_x=", 6)) { x = (float)atof(line + 6); have |= 1; }
         else if (!strncmp(line, "pos_y=", 6)) { y = (float)atof(line + 6); have |= 2; }
@@ -1199,6 +1199,7 @@ static void load_mesh_piece(const char *root) {
         else if (!strncmp(line, "col_g=", 6)) cg = (float)atof(line + 6);
         else if (!strncmp(line, "col_b=", 6)) cb = (float)atof(line + 6);
         else if (!strncmp(line, "mesh_ver=", 9)) ver = atol(line + 9);
+        else if (!strncmp(line, "minimap=body", 12)) mmb = 1;      /* the corner map shows the body silhouette instead of the page field (owner 2026-12-20) */
         else if (!strncmp(line, "col", 3) && line[3] >= '1' && line[3] <= '3' && line[4] == '_' && (line[5] == 'r' || line[5] == 'g' || line[5] == 'b') && line[6] == '=') gc[line[3] - '1'][line[5] == 'r' ? 0 : line[5] == 'g' ? 1 : 2] = (float)atof(line + 7);   /* col1_r= .. col3_b= : garment colours */
         else if (!strncmp(line, "desk=", 5)) { line[strcspn(line, "\r\n")] = 0; snprintf(mdesk, sizeof(mdesk), "%s", line + 5); }
     }
@@ -1212,6 +1213,7 @@ static void load_mesh_piece(const char *root) {
         if (!nb || fread(nb, 1, (size_t)n, bf) != (size_t)n) { free(nb); fclose(bf); return; }
         fclose(bf); free(g_mesh.blob); g_mesh.blob = nb; g_mesh.len = (unsigned long)n; g_mesh.file_ver = ver; snprintf(g_mesh.key, sizeof(g_mesh.key), "%s", blobp); g_mesh.gpu_ver++;
     }
+    g_mesh.mm_body = mmb;
     g_mesh.x = x; g_mesh.y = y; g_mesh.z = z; g_mesh.scale = sc; g_mesh.yaw_deg = yaw; g_mesh.col[0] = cr / 255.0f; g_mesh.col[1] = cg / 255.0f; g_mesh.col[2] = cb / 255.0f; for (int gi = 0; gi < 3; gi++) for (int ci = 0; ci < 3; ci++) g_mesh.gcol[gi][ci] = gc[gi][ci] / 255.0f; g_mesh.on = 1;
 }
 
@@ -2598,6 +2600,7 @@ static int g_mm_board_w = 0, g_mm_board_h = 0, g_mm_selx = 0, g_mm_sely = 0;
 /* Maker pages draw the cells file, not the glyph board. The corner map reads those cells directly, including a page wider than MAX_BOARD_DIM. */
 static int g_mm_maker = 0;
 #include "bv_minimap_fit.h"
+#include "bv_mesh_sil.h"
 #include "bv_piece_flag.h"
 #include "bv_rig.h"      /* box-limb rig: an event whose charset starts with rig: is six boxes (BOOK 16.game/BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md) */
 /* 2026-12-01 (Doom death pose): a rig row whose pattern is 6 lies flat along its facing (the rig's rest pose, squashed: see the rig branch). */
@@ -2968,6 +2971,8 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
     }
     int cellpx = 0, mm_w = 0, mm_h = 0;
     bv_minimap_box(ww, wh, px_per_col, max_px, &mm_w, &mm_h, &cellpx);
+    int body_mm = (g_mesh.on && g_mesh.mm_body && g_mesh.blob);      /* a BODY page (mesh.txt minimap=body): the corner map is a portrait box that shows only the body (owner 2026-12-20) */
+    if (body_mm) { mm_h = max_px; if (mm_h > g_fh - 2 * pad) mm_h = g_fh - 2 * pad; mm_w = mm_h / 2; cellpx = 0; if (mm_h < 16) return; }
     if (mm_w <= 0 || mm_h <= 0 || mm_w > g_fw || mm_h > g_fh) return;
 
     int mm_y = top_anchor ? (pad + text_block_h) : (g_fh - pad - mm_h - text_block_h);
@@ -2999,6 +3004,20 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
     bv_fill_rect(mm_x - 2, mm_y + mm_h + 1, mm_x + mm_w + 2, mm_y + mm_h + 2, 150, 150, 160);
     bv_fill_rect(mm_x - 2, mm_y - 2, mm_x - 1, mm_y + mm_h + 2, 150, 150, 160);
     bv_fill_rect(mm_x + mm_w + 1, mm_y - 2, mm_x + mm_w + 2, mm_y + mm_h + 2, 150, 150, 160);
+    }
+
+    if (body_mm) {      /* the body only: front silhouette in the skin and garment colours, painted into the dark box; no field, camera cone or dots, and a click on it does nothing */
+        g_mm_hit.valid = 0;
+        static unsigned char *s_rgb, *s_mask; static unsigned s_ver; static int s_w, s_h; static float s_col[3], s_g[3][3]; static int s_ok;
+        if (!s_rgb || s_w != mm_w || s_h != mm_h || s_ver != g_mesh.gpu_ver || memcmp(s_col, g_mesh.col, sizeof s_col) || memcmp(s_g, g_mesh.gcol, sizeof s_g)) {
+            free(s_rgb); free(s_mask); s_rgb = (unsigned char *)malloc((size_t)mm_w * mm_h * 3); s_mask = (unsigned char *)malloc((size_t)mm_w * mm_h);
+            s_w = mm_w; s_h = mm_h; s_ver = g_mesh.gpu_ver; memcpy(s_col, g_mesh.col, sizeof s_col); memcpy(s_g, g_mesh.gcol, sizeof s_g);
+            s_ok = (s_rgb && s_mask) ? bv_mesh_sil(g_mesh.blob, g_mesh.len, mm_w, mm_h, g_mesh.col, g_mesh.gcol, s_rgb, s_mask) : 0;
+        }
+        if (s_ok) for (int y = 0; y < mm_h; y++) for (int x = 0; x < mm_w; x++) if (s_mask[y * mm_w + x]) {
+            unsigned char *p = FB(mm_x + x, mm_y + y); const unsigned char *q = s_rgb + ((size_t)y * mm_w + x) * 3; p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; p[3] = 255;
+        }
+        return;
     }
 
     /* Real tile colours (2026-11-16, owner: "why dont i see snow on mini map?" on ark-age and live): one average colour per atlas slot, rebuilt only when the atlas is reloaded
