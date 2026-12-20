@@ -36,6 +36,8 @@ typedef struct {
     int   self_lit;              /* 1 = skip the ground-light multiply (sun/moon) */
     int   wire;                  /* 0 = solid, 1 = edges only (wire_edge wide), 2 = thin edges (wire_thin wide), 3 = translucent (D196: blended over what is behind, poured water) */
     int   model;                 /* >=0 -> raymarch phymoji model[model] inside the box instead of a flat fill */
+    float up_x, up_y, up_z;      /* GLOBE pieces (2026-12-20): the direction this piece points (planet centre to its cell); 0,0,0 = upright (the default). The shader rotates the ray into the box frame about pv_*, so a tower stands straight out of the ball at every cell */
+    float pv_x, pv_y, pv_z;      /* the pivot the rotation turns about (centre of the piece's base) */
 } BvGpuBox;
 
 /* TRUE GEOMETRY (2026-12-13, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): analytic shapes beside the boxes, tested per pixel in the shader with the same maths as bv_geom_ray.inc.

@@ -47,6 +47,8 @@ uniform float u_wire_edge;
 uniform float u_wire_thin;
 uniform vec3  u_bmin[128];
 uniform vec3  u_bmax[128];
+uniform vec3  u_bup[128];   // GLOBE pieces: direction the piece points (0 = upright), see BvGpuBox.up_*
+uniform vec3  u_bpv[128];   // pivot the piece is turned about
 uniform vec4  u_bcol[128];
 uniform int   u_bmdl[128];
 uniform highp sampler3D u_mdl;
@@ -216,7 +218,15 @@ void main() {
 
   for (int i = 0; i < u_nbox; i++) {
     float t; int f;
-    if (!slab(ro, rd, u_bmin[i], u_bmax[i], t, f) || t >= bestT) continue;
+    /* ORIENTED BOX (2026-12-20): on a globe a piece points along the ball normal. Turn the RAY into the box frame (the rotation that carries world up onto n, applied transposed, about the pivot); a rigid turn keeps t, so it still competes with bestT. Everything below uses the BOX-frame bro/brd. */
+    vec3 bro = ro, brd = rd;
+    if (u_globe != 0 && dot(u_bup[i], u_bup[i]) > 0.25) {
+      vec3 bn = normalize(u_bup[i]); vec3 bv = vec3(bn.z, 0.0, -bn.x); float bk = 1.0 / max(1.0 + bn.y, 1e-3);
+      vec3 o = ro - u_bpv[i];
+      bro = u_bpv[i] + (o - cross(bv, o) + cross(bv, cross(bv, o)) * bk);
+      brd = rd - cross(bv, rd) + cross(bv, cross(bv, rd)) * bk;
+    }
+    if (!slab(bro, brd, u_bmin[i], u_bmax[i], t, f) || t >= bestT) continue;
     int raw = u_bmdl[i];
     bool tiled = raw >= 256;      // a tile-faced piece: the model voxels are CELLS, r = top tile, g = side tile
     if (tiled) raw -= 256;
@@ -226,7 +236,7 @@ void main() {
       if (u_bcol[i].a > 0.6 && u_bcol[i].a < 0.8) { if (t < wT) { wT = t; wC = u_bcol[i].rgb; } continue; }   // D196 translucent box: do not stop the ray
       bool wire = (u_bcol[i].a > 0.12 && u_bcol[i].a < 0.4);
       float we = (u_bcol[i].a < 0.2) ? u_wire_thin : u_wire_edge;
-      if (wire && !on_edge(ro + rd * t, u_bmin[i], u_bmax[i], we)) continue;
+      if (wire && !on_edge(bro + brd * t, u_bmin[i], u_bmax[i], we)) continue;
       bestT = t; col = u_bcol[i].rgb; hit = true; mshade = -1.0;
       self_lit = (u_bcol[i].a < 0.5); face = f;
       continue;
@@ -237,11 +247,11 @@ void main() {
     ivec3 md = swp ? md0.zyx : md0;
     vec3  cellw = bsz / vec3(md);
     float mn = min(min(cellw.x, cellw.y), cellw.z);
-    float stepT = 0.5 * mn / max(length(rd), 1e-4);
+    float stepT = 0.5 * mn / max(length(brd), 1e-4);
     float mt = max(t, 0.0) + stepT * 0.5;
     ivec3 pli = ivec3(-1);
     for (int k = 0; k < 220; k++) {
-      vec3 wp = ro + rd * mt;
+      vec3 wp = bro + brd * mt;
       vec3 lf = (wp - u_bmin[i]) / bsz;
       if (lf.x < -0.02 || lf.y < -0.02 || lf.z < -0.02 ||
           lf.x > 1.02 || lf.y > 1.02 || lf.z > 1.02) break;
@@ -252,8 +262,8 @@ void main() {
         // the exact entry point on the CELL, so each face shows the whole tile picture (the ship's tile cubes are drawn the same way)
         vec3 vmin = u_bmin[i] + vec3(li0) * cellw;
         float tt; int ff;
-        vec3 hp = ro + rd * mt;
-        if (slab(ro, rd, vmin - 0.0004, vmin + cellw + 0.0004, tt, ff)) { tt = max(tt, t); hp = ro + rd * tt; } else { tt = mt; ff = f; }
+        vec3 hp = bro + brd * mt;
+        if (slab(bro, brd, vmin - 0.0004, vmin + cellw + 0.0004, tt, ff)) { tt = max(tt, t); hp = bro + brd * tt; } else { tt = mt; ff = f; }
         vec3 fr = clamp((hp - vmin) / cellw, 0.0, 0.999);
         vec2 tuv;
         if (ff == 2 || ff == 3)      tuv = vec2(fr.x, fr.z);

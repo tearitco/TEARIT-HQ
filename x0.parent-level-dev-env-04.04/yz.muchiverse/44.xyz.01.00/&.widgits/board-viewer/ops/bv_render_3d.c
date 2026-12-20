@@ -4916,7 +4916,8 @@ static int render_one_frame(void) {
             char used_key[96][64];
             int used_n = 0;
             { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8) || !strncmp(g_mk.ev[i].name, "animal:", 7)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
-            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1;
+            int gl_b0[400], gl_n = 0;   /* box index where each event group starts (globe lift below; a `continue` inside the loop must not skip it) */
+            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1; if (i < 399) { gl_b0[i] = sc.box_n; gl_n = i + 1; }
                 int hm = -1;
                 char key[64];
                 snprintf(key, sizeof(key), "%s_%d_%d_%d",
@@ -5227,6 +5228,22 @@ static int render_one_frame(void) {
                 }
                 if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
                 { char kd[24]; size_t kl = strcspn(g_mk.ev[i].name, ":"); if (kl > 23) kl = 23; memcpy(kd, g_mk.ev[i].name, kl); kd[kl] = 0; int f = -1; for (int k = 0; k < g_rb_nk; k++) if (!strcmp(g_rb_kind[k], kd)) f = k; if (f < 0 && g_rb_nk < 24) { f = g_rb_nk++; snprintf(g_rb_kind[f], 24, "%s", kd); g_rb_n[f] = 0; } if (f >= 0) g_rb_n[f] += sc.box_n - rb_b0; }
+            }
+            if (sc.globe) {   /* GLOBE PIECES (2026-12-20, owner: the civ units walk on the planet). Measured: an event's boxes are placed at the flat desk's COLUMN height (y 53..90 on this page), so they hung in the sky. Per event group: its lowest box edge is its ground; move the group so that ground sits on the ball under the event's cell (ball top at that x,z, +3 for the land bump). Done AFTER the loop so no `continue` skips it. Upright boxes: right near the cursor top, they lean wrong toward the limb. */
+                float gcx = sc.globe_c[0], gcy = sc.globe_c[1], gcz = sc.globe_c[2], gR = sc.globe_c[3];
+                for (int bi = 0; bi < sc.box_n; bi++) { sc.box[bi].up_x = sc.box[bi].up_y = sc.box[bi].up_z = 0.f; sc.box[bi].pv_x = sc.box[bi].pv_y = sc.box[bi].pv_z = 0.f; }   /* upright unless a group below says otherwise */
+                for (int gi = 0; gi < gl_n; gi++) {
+                    int b0 = gl_b0[gi], b1 = gi + 1 < gl_n ? gl_b0[gi + 1] : sc.box_n;
+                    if (b1 <= b0) continue;
+                    float ex = (float)g_mk.ev[gi].x + 0.5f - gcx, ez = (float)g_mk.ev[gi].y + 0.5f - gcz, d2 = ex * ex + ez * ez, base = 1e9f;
+                    for (int bi = b0; bi < b1; bi++) if (sc.box[bi].min_y < base) base = sc.box[bi].min_y;
+                    float dy = d2 < gR * gR ? gcy + sqrtf(gR * gR - d2) + 3.0f - base - (float)g_mk.zoff : -1000.f;   /* every box is lifted by zoff again further down (D-zoff pass), so take it out here: this was the sky bug, measured 2026-12-20 */
+                    for (int bi = b0; bi < b1; bi++) { sc.box[bi].min_y += dy; sc.box[bi].max_y += dy; }
+                    if (d2 < gR * gR) {   /* ORIENTED: point along the ball normal at the cell; pivot = base centre of the piece (its y here is final minus the zoff lift added later, so add zoff). The shader turns the ray about the pivot. */
+                        float ny = sqrtf(gR * gR - d2), il = 1.f / gR;
+                        for (int bi = b0; bi < b1; bi++) { sc.box[bi].up_x = ex * il; sc.box[bi].up_y = ny * il; sc.box[bi].up_z = ez * il; sc.box[bi].pv_x = (float)g_mk.ev[gi].x + 0.5f; sc.box[bi].pv_y = gcy + ny + 3.0f;   /* same space as the final box base: dy already took zoff out and the later lift puts it back (3 free workers + my check, 2026-12-20: a +zoff here shifted every tilted piece sideways) */ sc.box[bi].pv_z = (float)g_mk.ev[gi].y + 0.5f; }
+                    }
+                }
             }
         }
 

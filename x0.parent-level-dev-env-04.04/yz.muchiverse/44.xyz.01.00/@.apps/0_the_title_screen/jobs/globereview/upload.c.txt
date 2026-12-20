@@ -1,0 +1,21 @@
+            float bmin[128*3], bmax[128*3], bcol[128*4]; float bup[128*3], bpv[128*3];
+            int bmdl[128];
+            for (int i = 0; i < nb; i++) {
+                bmin[i*3+0]=s->box[i].min_x; bmin[i*3+1]=s->box[i].min_y; bmin[i*3+2]=s->box[i].min_z;
+                bmax[i*3+0]=s->box[i].max_x; bmax[i*3+1]=s->box[i].max_y; bmax[i*3+2]=s->box[i].max_z;
+                bup[i*3+0]=s->box[i].up_x; bup[i*3+1]=s->box[i].up_y; bup[i*3+2]=s->box[i].up_z; bpv[i*3+0]=s->box[i].pv_x; bpv[i*3+1]=s->box[i].pv_y; bpv[i*3+2]=s->box[i].pv_z;
+                bcol[i*4+0]=s->box[i].r; bcol[i*4+1]=s->box[i].g; bcol[i*4+2]=s->box[i].b;
+                bcol[i*4+3]=s->box[i].wire == 3 ? 0.7f : s->box[i].wire == 2 ? 0.15f : s->box[i].wire ? 0.25f : (s->box[i].self_lit ? 0.0f : 1.0f);
+                {
+                    int m = s->box[i].model, sw = 0, ti = 0;
+                    if (m >= 256) { ti = 1; m -= 256; }      /* tile-faced piece (BvGpuScene.ptex) */
+                    if (m >= 128) { sw = 1; m -= 128; }
+                    bmdl[i] = (m >= 0 && m < BV_GPU_MAX_MODEL) ? (m + (sw ? 128 : 0) + (ti ? 256 : 0)) : -1;
+                }
+            }
+            glUniform3fv(s_u.bmin, nb, bmin);
+            glUniform3fv(s_u.bmax, nb, bmax);
+            glUniform3fv(s_u.bup, nb, bup);
+            glUniform3fv(s_u.bpv, nb, bpv);
+            glUniform4fv(s_u.bcol, nb, bcol);
+            glUniform1iv(s_u.bmdl, nb, bmdl);
