@@ -4596,6 +4596,25 @@ static int render_one_frame(void) {
             sc.legend_rgb[0][0] = sc.legend_rgb[0][1] = sc.legend_rgb[0][2] = 0.5f;
             sc.legend_has_tex[0] = 0;
             sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0); sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
+            if (g_mk.globe) {
+                /* The ball is framed from the owner's existing yaw and pitch. cam.* is not written. Yaw and pitch keys orbit this frame only. */
+                float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
+                sc.globe = 1; sc.globe_c[0] = cx; sc.globe_c[1] = 0.f; sc.globe_c[2] = cz; sc.globe_c[3] = R;
+                float yaw = atan2f(cam.forward.x, cam.forward.z);
+                float pitch = asinf(cam.forward.y > 0.95f ? 0.95f : cam.forward.y < -0.35f ? -0.35f : cam.forward.y);
+                float dist = 1.7f * R;
+                float cp = cosf(pitch), sp = sinf(pitch);
+                sc.eye[0] = cx + dist * cp * sinf(yaw);
+                sc.eye[1] = sp * dist;
+                sc.eye[2] = cz + dist * cp * cosf(yaw);
+                if (sc.eye[1] < 0.25f * R) sc.eye[1] = 0.25f * R;
+                Vec3 look = v3_norm((Vec3){ cx - sc.eye[0], 0.12f * R - sc.eye[1], cz - sc.eye[2] });
+                Vec3 wu = { 0, 1, 0 };
+                sc.fwd[0] = (float)look.x; sc.fwd[1] = (float)look.y; sc.fwd[2] = (float)look.z;
+                Vec3 right = v3_norm(v3_cross(wu, look)), upv = v3_norm(v3_cross(look, right));
+                sc.right[0] = (float)right.x; sc.right[1] = (float)right.y; sc.right[2] = (float)right.z;
+                sc.up[0] = (float)upv.x; sc.up[1] = (float)upv.y; sc.up[2] = (float)upv.z;
+            }
             sc.atlas = g_mk.atlas; sc.atlas_w = g_mk.aw; sc.atlas_h = g_mk.ah; sc.atlas_cols = g_mk.cols; sc.tile_px = g_mk.tile_px;
             sc.cells = (cropped || card_furn || g_bspr_any) ? view_cells : g_mk.cells;
             sc.cells_w = vww; sc.cells_h = vwh; sc.under = g_mk.under_any ? view_under : NULL;      /* the under-run tile slots of this view (BvGpuScene.under) */
@@ -4658,7 +4677,8 @@ static int render_one_frame(void) {
             sc.see_through = read_kv_int(vp, "see_through", 0);
         }
         { unsigned char *cp = FB(g_fw/2, g_fh/2);   /* clear_sky already ran */
-          sc.sky[0]=cp[0]/255.0f; sc.sky[1]=cp[1]/255.0f; sc.sky[2]=cp[2]/255.0f; }
+          sc.sky[0]=cp[0]/255.0f; sc.sky[1]=cp[1]/255.0f; sc.sky[2]=cp[2]/255.0f;
+          if (sc.globe) { sc.sky[0] = 0.012f; sc.sky[1] = 0.015f; sc.sky[2] = 0.032f; } }
         /* boxes: xelector, sun, moon, entities, hero, world phymoji.
          * world (X,Y,Z) = (grid_x, grid_z, grid_y) - see bv_render_3d
          * CPU box tests. */
@@ -5317,6 +5337,44 @@ static int render_one_frame(void) {
             }
         }
         g_view_ox = vox; g_view_oy = voy; g_view_w = vww; g_view_h = vwh;
+        if (sc.globe && g_mk.key[0]) {
+            /* walker.txt is the ledger cell the step verb last reached. stake.txt is where that walk started. The body is a mark. The eye stays on the orbit set above so the yaw and pitch keys still move. */
+            char wp[4500]; int wx = 0, wy = 0, have = 0;
+            snprintf(wp, sizeof wp, "%s/walker.txt", g_mk.key);
+            FILE *wf = fopen(wp, "r");
+            if (wf && fscanf(wf, "%d %d", &wx, &wy) == 2) have = 1;
+            if (wf) fclose(wf);
+            float cx = sc.globe_c[0], cz = sc.globe_c[2], R = sc.globe_c[3];
+            if (have && R > 1.f && sc.part_n < BV_GPU_MAX_PART) {
+                float dx = (float)wx - cx, dz = (float)wy - cz, d2 = dx * dx + dz * dz;
+                if (d2 < (R - 1.f) * (R - 1.f)) {
+                    float d = sqrtf(d2), yy = sqrtf(R * R - d * d), inv = 1.f / R, pr = 3.5f;
+                    float nx = dx * inv, ny = yy * inv, nz = dz * inv;
+                    int pi = sc.part_n++;
+                    sc.part_p[pi][0] = cx + nx * (R + pr * 0.5f);
+                    sc.part_p[pi][1] = ny * (R + pr * 0.5f);
+                    sc.part_p[pi][2] = cz + nz * (R + pr * 0.5f);
+                    sc.part_p[pi][3] = pr;
+                    sc.part_c[pi][0] = 0.95f; sc.part_c[pi][1] = 0.15f; sc.part_c[pi][2] = 0.12f; sc.part_c[pi][3] = 1.f;
+                }
+            }
+            snprintf(wp, sizeof wp, "%s/stake.txt", g_mk.key);
+            wf = fopen(wp, "r");
+            int sx = 0, sy = 0;
+            if (wf && fscanf(wf, "%d %d", &sx, &sy) == 2 && sc.part_n < BV_GPU_MAX_PART) {
+                float dx = (float)sx - cx, dz = (float)sy - cz, d2 = dx * dx + dz * dz;
+                if (R > 1.f && d2 < (R - 1.f) * (R - 1.f)) {
+                    float d = sqrtf(d2), yy = sqrtf(R * R - d * d), inv = 1.f / R, pr = 2.2f;
+                    int pi = sc.part_n++;
+                    sc.part_p[pi][0] = cx + dx * inv * (R + pr);
+                    sc.part_p[pi][1] = yy * inv * (R + pr);
+                    sc.part_p[pi][2] = cz + dz * inv * (R + pr);
+                    sc.part_p[pi][3] = pr;
+                    sc.part_c[pi][0] = 0.95f; sc.part_c[pi][1] = 0.85f; sc.part_c[pi][2] = 0.15f; sc.part_c[pi][3] = 1.f;
+                }
+            }
+            if (wf) fclose(wf);
+        }
         {   /* SCENE REPORT (2026-12-07, D225; the "scene-tree introspection" a test can read as TEXT): what this frame READ and DREW, so "does the engine see my event row" is one cat, not a guess from pixels.
              * pieces/display/scene_report.txt, rewritten each frame (one small file, no growth): the desk folder, the event rows read and how many of each kind (name up to the first ':'), the GPU boxes and models used
              * (the scene holds BV_GPU_MAX_BOX 128 boxes), the box cap hit, and the camera eye. Read by board_probe_op and by hand. */

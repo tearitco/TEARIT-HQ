@@ -455,7 +455,7 @@ int main(int argc, char **argv) {
     const char *desk_id = desk_id_buf;
     /* A book whose desks are not named desk1 (TSOTS: map001 ...): when no desk was given and desk1 has no map.txt, use the book's
      * first desk - game.pdl desk_1_id. Without this the File-menu load of such a book fell back to flat. */
-    if (map_id) {
+    if (map_id && strcmp(desk_id_buf, "desk1") == 0) {
         char probe[PATH_BUF];
         snprintf(probe, sizeof(probe), "%s/%s/map.txt", gbk(map_id), desk_id_buf);
         if (host_access(probe) != 0) {
@@ -469,7 +469,8 @@ int main(int argc, char **argv) {
                     if (!bar) continue;
                     bar++;
                     while (*bar == ' ') bar++;
-                    bar[strcspn(bar, " \r\n")] = '\0';
+                    bar[strcspn(bar, "\r\n")] = '\0';
+                    while (bar[0] && bar[strlen(bar) - 1] == ' ') bar[strlen(bar) - 1] = '\0';
                     if (bar[0]) snprintf(desk_id_buf, sizeof(desk_id_buf), "%s", bar);
                     break;
                 }

@@ -3,3 +3,18 @@ GAME   | name        | earth-moth
 GAME   | title       | Earth moth
 GAME   | driver      | {book}/ops/+x/earth_moth_driver.+x {house} {book} {editor}
 GAME   | clock       | pause
+GAME   | n_desks     | 7
+GAME   | desk_1_id   | earth
+GAME   | desk_1_label| earth
+GAME   | desk_2_id   | backup
+GAME   | desk_2_label| backup
+GAME   | desk_3_id   | moon
+GAME   | desk_3_label| moon
+GAME   | desk_4_id   | mars
+GAME   | desk_4_label| mars
+GAME   | desk_5_id   | solar
+GAME   | desk_5_label| solar
+GAME   | desk_6_id   | planet alpha
+GAME   | desk_6_label| planet alpha
+GAME   | desk_7_id   | planet beta
+GAME   | desk_7_label| planet beta
