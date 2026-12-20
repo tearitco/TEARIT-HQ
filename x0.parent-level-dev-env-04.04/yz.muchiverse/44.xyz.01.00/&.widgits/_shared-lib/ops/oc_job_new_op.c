@@ -1,5 +1,5 @@
 /* oc_job_new_op (2026-12-15; drafted by opencode/subq-savant-1.4-free via job oc_job_new, judged by jobs/oc_job_new_judge.c, read by me; build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/oc_job_new_op.+x ops/oc_job_new_op.c): prints a free-worker job RECIPE (an oc_job_op recipe) to stdout.
- * Usage: oc_job_new_op <name> <machine debil|mac> <task_file> <out_file> <judge_command> [input_path ...]
+ * Usage: oc_job_new_op <name> <machine debil|mac|jb> <task_file> <out_file> <judge_command> [input_path ...]
  * Exit 0 with the recipe, or exit 2 with nothing on stdout (message on stderr) on bad input. */
 #include <stdio.h>
 #include <string.h>
@@ -23,6 +23,15 @@ static const char *MAC_WORKER =
     "current directory.\\\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf "
     "\\$R\"|tar xf -";
 
+/* JB (2026-12-19, hand addition): Linux, opencode 1.18.32 at ~/.opencode/bin, has --dir and --auto. Checked live: ssh ok, version printed, --dir and --auto listed in `run --help`. */
+static const char *JB_WORKER =
+    "WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 "
+    "jb@10.0.0.187 \"R=/tmp/ocr_\\$\\$; rm -rf \\$R; mkdir -p \\$R; cd \\$R; tar xf -; "
+    "perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \\$R --auto "
+    "\\\"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the "
+    "current directory.\\\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf "
+    "\\$R\"|tar xf -";
+
 static int name_ok(const char *s) {
     if (*s == '\0') return 0;
     for (; *s != '\0'; s++) {
@@ -44,7 +53,7 @@ int main(int argc, char **argv) {
     int i;
 
     if (argc < 6) {
-        fprintf(stderr, "usage: oc_job_new_op <name> <machine debil|mac> <task_file> "
+        fprintf(stderr, "usage: oc_job_new_op <name> <machine debil|mac|jb> <task_file> "
                         "<out_file> <judge_command> [input_path ...]\n");
         return 2;
     }
@@ -58,8 +67,10 @@ int main(int argc, char **argv) {
         worker = DEBIL_WORKER;
     else if (strcmp(machine, "mac") == 0)
         worker = MAC_WORKER;
+    else if (strcmp(machine, "jb") == 0)
+        worker = JB_WORKER;
     else {
-        fprintf(stderr, "oc_job_new_op: unknown machine '%s' (expected debil or mac)\n", machine);
+        fprintf(stderr, "oc_job_new_op: unknown machine '%s' (expected debil, mac or jb)\n", machine);
         return 2;
     }
     if (!name_ok(name)) {
