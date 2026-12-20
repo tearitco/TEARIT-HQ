@@ -1,0 +1,122 @@
+# make_human (2026-12-20): the MakeHuman C port: grid builder, page op (START.txt), and the BODY bar op (slider ledger -> rebuilt mesh). Source of the ops: @.apps/make_clone/ops.
+# HAND facts: the tiny grid = nx=4 ny=3 nz=4 tris=3 list=36 check=624 (from the judge written before the op); a 32x32 picture is 2x2 tiles so the page middle is 1,1; the female default skin 0.3 gives col 194,150,117 and one skin step 0.4 gives 180,137,106
+# (236-140t, 188-126t, 150-108t, truncated); the male page starts at gender 1.0, the female at 0.0; a body has 26756 triangles. The first three cases need no outside data. The last two NEED the 1258 split MakeHuman targets
+# (not in the repo, AGPL-derived): run with MH_PDL_DIR=<folder of t0000.pdl ...> MH_BASE_JSON=<human_full_size.json>; unset = SKIP, never FAIL.
+RESULTS | ../results/make_human.txt
+ENV | LC_ALL | C
+CASE | grid_op
+SCRATCH |
+COPY | @.apps/make_clone/ops/makehuman_grid_op.c | grid.c
+COPY | @.apps/make_clone/jobs/mh_grid_tiny.obj | tiny.obj
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/grid.+x | $T/grid.c | -lm
+EXPECT_EXIT | 0 | grid-op-compiles-clean
+RUN | $T/grid.+x | build | $T/tiny.obj | 4 | $T/g4.bin
+EXPECT_OUT_IS | grid nx=4 ny=3 nz=4 tris=3 list=36 check=624 | HAND-the-tiny-grid-summary
+RUN | sh | -c | od -An -tx4 -N4 $T/g4.bin
+EXPECT_OUT | 4d475231 | the-file-starts-with-the-magic
+RUN | sh | -c | wc -c < $T/g4.bin
+EXPECT_OUT_IS | 676 | HAND-size-40+36*3+8*48+4*36-is-676
+RUN | sh | -c | if $T/grid.+x build $T/tiny.obj 0 $T/x.bin 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-resolution-0-is-refused
+RUN | sh | -c | if $T/grid.+x bogus 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-an-unknown-verb-is-refused
+CLEAN |
+CASE | page_op
+SCRATCH |
+COPY | @.apps/make_clone/ops/makehuman_page_op.c | page.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/page.+x | $T/page.c | -lm
+EXPECT_EXIT | 0 | page-op-compiles-clean
+RUN | sh | -c | head -c 4096 /dev/zero > $T/blank.rgba; mkdir -p $T/p
+RUN | $T/page.+x | page | $T/blank.rgba | 32 | 32 | $T/p | 52 | 70 | 96
+EXPECT_EXIT | 0 | page-written
+EXPECT_HAS | p/START.txt | x=1 | HAND-a-2x2-tile-page-starts-in-the-middle
+EXPECT_HAS | p/START.txt | y=1 | HAND-y-too
+EXPECT_FILE | p/map.txt | the-page-has-a-map
+RUN | sh | -c | printf 'x=9\ny=7\n' > $T/p/START.txt; $T/page.+x flat $T/p > /dev/null
+EXPECT_HAS | p/START.txt | x=9 | NEGATIVE-flat-keeps-a-START.txt-that-is-already-there
+CLEAN |
+CASE | body_op_no_data
+SCRATCH |
+COPY | @.apps/make_clone/ops/makehuman_body_op.c | body.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/body.+x | $T/body.c
+EXPECT_EXIT | 0 | body-op-compiles-clean
+MKDIR | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha
+MKDIR | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/male_alpha
+MKDIR | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/plain
+MKDIR | app/instances/w1/pieces/world_01
+COPY | @.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt
+COPY | @.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/male_alpha/mesh.txt | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/male_alpha/mesh.txt
+RUN | sh | -c | env -u PCHQ_PKG $T/body.+x $T/h open; echo $?
+EXPECT_OUT | 2 | NEGATIVE-no-PCHQ_PKG-is-refused-with-exit-2
+WRITE | app/instances/w1/pieces/world_01/state.txt | map_id=make_clone\ndesk_id=plain\n
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h open 2>/dev/null; echo $?
+EXPECT_OUT | 1 | NEGATIVE-a-page-with-no-mesh-txt-is-not-a-body-page-exit-1
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_off=1 | and-the-bar-feed-says-hidden
+WRITE | app/instances/w1/pieces/world_01/state.txt | map_id=make_clone\ndesk_id=female_alpha\n
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h open; echo $?
+EXPECT_OUT | 0 | open-on-a-body-page
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_on=1 | the-bar-is-on
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | n_body=16 | HAND-7-sliders-x-2-plus-reset-plus-close
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_0_label=gender - 0.0 | HAND-the-female-page-starts-at-gender-0
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_title=body: female_alpha | the-title-names-the-page
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | step gender - | the-action-steps-a-slider
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | /h/@.apps/make_clone/ops/+x/makehuman_body_op.+x | the-action-path-is-the-scratch-house-not-a-placeholder
+EXPECT_LACKS | app/instances/w1/board/state/body_ui.txt | __HOUSE__ | NEGATIVE-no-placeholder-is-left
+WRITE | app/instances/w1/pieces/world_01/state.txt | map_id=make_clone\ndesk_id=male_alpha\n
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h open; echo $?
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | body_0_label=gender - 1.0 | HAND-the-male-page-starts-at-gender-1
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 $T/body.+x $T/h close; echo $?
+EXPECT_HAS | app/instances/w1/board/state/body_ui.txt | side_pal=1 | close-gives-the-palettes-bar-back
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=/nonexistent MH_BASE_JSON=/nonexistent $T/body.+x $T/h step weight + 2>/dev/null; echo $?
+EXPECT_OUT | 2 | NEGATIVE-a-step-with-no-data-exits-2
+EXPECT_NOFILE | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/male_alpha/body.pdl | NEGATIVE-and-leaves-NO-ledger-row-(no-ghost-slider)
+CLEAN |
+CASE | body_op_real_chain
+SCRATCH |
+NEEDENV | MH_PDL_DIR | MH_BASE_JSON
+COPY | @.apps/make_clone/ops/makehuman_body_op.c | body.c
+COPY | @.apps/make_clone/ops/makehuman_macro_op.c | macro.c
+COPY | @.apps/make_clone/ops/makehuman_dblend_op.c | dblend.c
+COPY | @.apps/make_clone/ops/makehuman_mesh_op.c | mesh.c
+COPY | @.apps/make_clone/ops/makehuman_grid_op.c | grid.c
+COPY | @.apps/make_clone/jobs/mh_paths.txt | h/@.apps/make_clone/jobs/mh_paths.txt
+MKDIR | h/@.apps/make_clone/ops/+x
+MKDIR | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha
+MKDIR | app/instances/w1/pieces/world_01
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_macro_op.+x | $T/macro.c | -lm
+EXPECT_EXIT | 0 | macro-op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_dblend_op.+x | $T/dblend.c | -lm
+EXPECT_EXIT | 0 | dblend-op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_mesh_op.+x | $T/mesh.c | -lm
+EXPECT_EXIT | 0 | mesh-op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_grid_op.+x | $T/grid.c | -lm
+EXPECT_EXIT | 0 | grid-op-compiles
+RUN | gcc | -std=gnu11 | -O2 | -Wno-format-truncation | -o | $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x | $T/body.c
+EXPECT_EXIT | 0 | body-op-compiles
+COPY | @.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt
+COPY | @.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/orig.bin
+COPY | @.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin
+WRITE | app/instances/w1/pieces/world_01/state.txt | map_id=make_clone\ndesk_id=female_alpha\n
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h step weight +; echo $?
+EXPECT_OUT | 0 | a-real-step-runs-the-whole-chain
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/body.pdl | SET \p weight \p 0.600 | HAND-one-step-is-0.1-from-the-default-0.5
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | mesh_ver=2 | the-mesh-version-went-up-by-one
+RUN | cmp | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/orig.bin
+EXPECT_EXIT | 1 | the-body-CHANGED-(a-heavier-body-is-a-different-file)
+RUN | sh | -c | $T/h/@.apps/make_clone/ops/+x/makehuman_grid_op.+x info $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin > $T/info.txt
+EXPECT_HAS | info.txt | tris=26756 | HAND-still-a-whole-body-26756-triangles
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h step weight -; echo $?
+RUN | cmp | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/orig.bin
+EXPECT_EXIT | 0 | REPLAY-up-then-down-gives-the-ORIGINAL-bytes-(the-file-is-derived-from-the-ledger)
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | mesh_ver=3 | and-the-version-still-counts-up
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h step gender -; echo $?
+RUN | cmp | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.bin | $T/h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/orig.bin
+EXPECT_EXIT | 0 | CLAMP-gender-below-0-stays-0-and-the-body-is-unchanged
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/body.pdl | SET \p gender \p 0.000 | the-clamped-value-is-the-row
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h step skin +; echo $?
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | col_r=180 | HAND-skin-0.4-red
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | col_g=137 | HAND-skin-0.4-green
+EXPECT_HAS | h/@.apps/make_clone/make_clone-pchq/pieces/system/maps/make_clone/female_alpha/mesh.txt | col_b=106 | HAND-skin-0.4-blue
+RUN | sh | -c | PCHQ_PKG=$T/app/instances/w1 MH_PDL_DIR=$MH_PDL_DIR MH_BASE_JSON=$MH_BASE_JSON $T/h/@.apps/make_clone/ops/+x/makehuman_body_op.+x $T/h step nonsense +  2>/dev/null; echo $?
+EXPECT_OUT | 2 | NEGATIVE-an-unknown-slider-is-refused
+CLEAN |

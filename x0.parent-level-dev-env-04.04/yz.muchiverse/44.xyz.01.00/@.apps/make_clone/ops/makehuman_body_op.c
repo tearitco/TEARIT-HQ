@@ -65,7 +65,7 @@ static void write_atomic(const char *path, const char *text) {
 
 static void feed(const char *board, const char *pg, const char *desk, const char *self, int on) {
     char path[PATH_MAX], *buf = malloc(8192); if (!buf) return; buf[0] = 0; char tmp[512];
-    snprintf(path, sizeof path, "%s/state", board); mkdir(path, 0755); snprintf(path, sizeof path, "%s/state/body_ui.txt", board);
+    mkdir(board, 0755); snprintf(path, sizeof path, "%s/state", board); mkdir(path, 0755); snprintf(path, sizeof path, "%s/state/body_ui.txt", board);
     if (!on) { write_atomic(path, "body_on=\nbody_off=1\n"); free(buf); return; }
     strcat(buf, "body_on=1\nbody_off=\nside_pal=\nside_left=\nside_stamp=\n");
     snprintf(tmp, sizeof tmp, "body_title=body: %s\nn_body=%d\n", desk, NS * 2 + 2); strcat(buf, tmp);
@@ -86,6 +86,15 @@ static void fix_house(const char *board, const char *house) {   /* the feed hold
     char *out = malloc(32768); out[0] = 0; char *p = buf, *q;
     while ((q = strstr(p, "__HOUSE__"))) { strncat(out, p, (size_t)(q - p)); strcat(out, house); p = q + 9; }
     strcat(out, p); write_atomic(path, out); free(buf); free(out); (void)cmd;
+}
+
+/* data present? checked BEFORE a ledger row is appended: a step that cannot rebuild must not leave a slider value the body never got */
+static int data_ok(void) {
+    const char *pd = getenv("MH_PDL_DIR"), *bj = getenv("MH_BASE_JSON");
+    char a[PATH_MAX], b[PATH_MAX]; snprintf(a, sizeof a, "%s", pd && pd[0] ? pd : "/home/no/Downloads/makehuman-data-scratch/pdl");
+    snprintf(b, sizeof b, "%s", bj && bj[0] ? bj : "/home/no/Downloads/makehuman-data-scratch/x/package/public/data/models/human_full_size.json");
+    if (access(a, R_OK) == 0 && access(b, R_OK) == 0) return 1;
+    fprintf(stderr, "makehuman_body_op: data not found (MH_PDL_DIR=%s MH_BASE_JSON=%s)\n", a, b); return 0;
 }
 
 static int rebuild(const char *house, const char *pg, const char *desk) {
@@ -124,9 +133,10 @@ int main(int argc, char **argv) {
     char board[PATH_MAX]; if (strstr(pkg, "/instances/")) snprintf(board, sizeof board, "%s/board", pkg); else { snprintf(board, sizeof board, "%s", pkg); char *s = strrchr(board, '/'); if (s) { snprintf(s, 8, "/board"); } }
     char self[PATH_MAX]; snprintf(self, sizeof self, "%s/@.apps/make_clone/ops/+x/makehuman_body_op.+x", house);
     char pg[PATH_MAX], desk[128];
-    if (!strcmp(verb, "close")) { char path[PATH_MAX]; snprintf(path, sizeof path, "%s/state", board); mkdir(path, 0755); snprintf(path, sizeof path, "%s/state/body_ui.txt", board); write_atomic(path, "body_on=\nbody_off=1\nside_pal=1\nside_left=1\n"); return 0; }
+    if (!strcmp(verb, "close")) { char path[PATH_MAX]; mkdir(board, 0755); snprintf(path, sizeof path, "%s/state", board); mkdir(path, 0755); snprintf(path, sizeof path, "%s/state/body_ui.txt", board); write_atomic(path, "body_on=\nbody_off=1\nside_pal=1\nside_left=1\n"); return 0; }
     if (!page_dir(house, pkg, pg, sizeof pg, desk, sizeof desk)) { fprintf(stderr, "makehuman_body_op: the page on show has no mesh.txt (not a body page)\n"); feed(board, pg, desk, self, 0); return 1; }
     if (!strcmp(verb, "open") || !strcmp(verb, "refresh")) { feed(board, pg, desk, self, 1); fix_house(board, house); return 0; }
+    if ((!strcmp(verb, "reset") || !strcmp(verb, "step")) && !data_ok()) return 2;
     if (!strcmp(verb, "reset")) { char p[PATH_MAX]; snprintf(p, sizeof p, "%s/body.pdl", pg); FILE *f = fopen(p, "a"); if (!f) return 2; for (int s = 0; s < NS; s++) fprintf(f, "SET | %s | %.3f\n", SKEY[s], def_of(SKEY[s], desk)); fclose(f); }
     else if (!strcmp(verb, "step") && argc >= 5) {
         int s = -1; for (int i = 0; i < NS; i++) if (!strcmp(argv[3], SKEY[i])) s = i; if (s < 0) { fprintf(stderr, "unknown slider %s\n", argv[3]); return 2; }
