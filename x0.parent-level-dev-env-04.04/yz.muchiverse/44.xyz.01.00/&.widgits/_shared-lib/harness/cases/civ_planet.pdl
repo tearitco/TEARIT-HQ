@@ -137,3 +137,15 @@ RUN | test | -s | $HOUSE/shared/brixels/civ2_horseman-front.txt
 EXPECT_EXIT | 0 | sprite-file-exists-civ2-horseman
 RUN | test | -s | $HOUSE/shared/brixels/civ2_catapult-front.txt
 EXPECT_EXIT | 0 | sprite-file-exists-civ2-catapult
+RUN | test | -s | $HOUSE/shared/brixels/civ1_colossus-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-colossus
+RUN | test | -s | $HOUSE/shared/brixels/civ1_lighthouse-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-lighthouse
+RUN | test | -s | $HOUSE/shared/brixels/civ1_oracle-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-oracle
+RUN | test | -s | $HOUSE/shared/brixels/civ2_colossus-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-colossus
+RUN | test | -s | $HOUSE/shared/brixels/civ2_lighthouse-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-lighthouse
+RUN | test | -s | $HOUSE/shared/brixels/civ2_oracle-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-oracle
