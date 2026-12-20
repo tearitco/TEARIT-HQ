@@ -22,3 +22,16 @@ RUN | env | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text
 EXPECT_EXIT | 4 | NEGATIVE-the-standard-build-refuses-size-planet
 RUN | test | -e | $T/led2.txt
 EXPECT_EXIT | 1 | NEGATIVE-a-refused-new-wrote-no-ledger
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cp | $HOUSE/@.apps/civ-planet/ops/civ_planet_op.c | -lm
+EXPECT_EXIT | 0 | civ-planet-op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ct | $HOUSE/@.apps/civ-planet/ops/civ_turns_op.c
+EXPECT_EXIT | 0 | civ-turns-op-builds-strict
+RUN | env | CIV_ETOPO=$HOUSE/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_pl | $T/tl.txt | new | 7 | planet | normal | 1 | earth_world
+RUN | env | CIV_ETOPO=$HOUSE/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/civ_pl | $T/tl.txt | seat | civ1 | agent:basic
+RUN | mkdir | -p | $T/to
+RUN | env | CIV_ETOPO=$HOUSE/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT | CIV_RULES=$T/planet_rules.pdl | CIV_TEXT=$HOUSE/@.apps/civ-snes/text.pdl | CIV_TECH=$HOUSE/@.apps/civ-snes/tech.pdl | $T/ct | $T/civ_pl | $T/tl.txt | $T/cp | $HOUSE/@.apps/earth-moth/earth-moth-pchq/pieces/system/maps/earth-moth/planet beta/cells.txt | 200 | 7 | $T/to | 3
+EXPECT_OUT | TURN 3 units 2 cities 2 | three-turns-played-and-projected-seed-7
+RUN | test | -s | $T/to/turn03.events.txt
+EXPECT_EXIT | 0 | turn-3-events-projection-exists
+RUN | $T/ct | only | three
+EXPECT_EXIT | 2 | NEGATIVE-bad-usage-rc2
