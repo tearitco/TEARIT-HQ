@@ -28,3 +28,10 @@ model library (`planet_model_library.pdl`, Death Star plans in XO `#.GROKIN/deat
 ## Never
 - Never `-f` add a gitignored binary (`ops/+x/` is ignored); commit the source.
 - Never print keys, never override ssh host-key checks, never touch `xyzfs/users`.
+
+## UPDATE 2026-12-20: art swarm tools, local kilo, timeout (read before any bulk free-worker job)
+- **Catalog + swarm (civ art, reusable pattern):** `@.apps/civ-planet/art_catalog.pdl` (data: every sprite the game could need) -> `art_swarm_op <house> <catalog> <brixels_dir> <kit_dir> <workdir> <per_job> <width> <machines> plan|run [max]` writes one brief per few names, builds the jobs, runs waves, installs accepted sheets with `art_install_op` (validated, all-or-none, blue + red). A failed job is simply redrawn on the next run. A person still READS every picture. Cases `art_swarm`, `art_install`.
+- **Runner limit:** `oc_job_op` allows THREE jobs at once ACROSS ALL AGENTS (a fourth gets `BUSY`). Never launch nine at once: use waves of <= 3, and check `ps` for other agents' jobs.
+- **Timeout:** the generator wrote 900 s per model, so one failed job cost ~75 min (5 models). Use `ART_TIMEOUT=300` (art_swarm_op sets it in the job row); owner: 5 min is enough. Use ONE sprite per brief when the models are overloaded.
+- **Machines:** `oc_job_new_op <name> debil|mac|jb|local ...`. `local` = this machine with the `kilo` CLI (kilo free models, no ssh), verified live. `kilo` is also installed on debil (`/usr/local/bin/kilo`) and jb (`~/.kilo/bin/kilo`, NOT on the default ssh PATH: a plain `which kilo` there says "not found"); a remote kilo worker template is not built yet. Check a tool with the full PATH before saying a machine lacks it.
+- **Hygiene:** never write a stray `python3 -` (it waits on stdin and hangs the shell); stop only your own pids.
