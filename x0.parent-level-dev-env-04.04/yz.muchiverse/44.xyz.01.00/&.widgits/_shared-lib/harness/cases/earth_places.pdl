@@ -1,0 +1,39 @@
+# earth_places (2026-12-20): the Earth-population ops. latlon_cell_op (lat/lon <-> cell), place_mark_op (mark one cell of a cells.txt), earth_moth_op goto (the hotpoint teleport). Hand-value judges, refusals must refuse and write nothing.
+RESULTS | ../results/earth_places.txt
+CASE    | earth_places
+SCRATCH |
+COPY | @.apps/0_the_title_screen/jobs/placemark/fixture_in.txt | in.txt
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ll | $HOUSE/@.apps/earth-moth/ops/latlon_cell_op.c | -lm
+EXPECT_EXIT | 0 | latlon-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pm | $HOUSE/@.apps/earth-moth/ops/place_mark_op.c | -lm
+EXPECT_EXIT | 0 | place_mark-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/em | $HOUSE/@.apps/earth-moth/ops/earth_moth_op.c | -lm | -lpng | -lz
+EXPECT_EXIT | 0 | earth_moth_op-builds-strict
+RUN | $T/ll | 200 | 92 | to_cell | 41.07 | 14.33
+EXPECT_OUT | CELL 106.82 57.52 107 58 in=1 | caserta-cell-hand-value
+RUN | $T/ll | 200 | 92 | to_cell | 10 | 10
+EXPECT_OUT | CELL 104.61 89.28 105 89 in=1 | rounding-point-lat10-lon10
+RUN | $T/ll | 200 | 92 | to_latlon | 104.61 | 89.28
+EXPECT_OUT | LATLON 10.00 10.00 in=1 | round-trip-back-to-latlon
+RUN | $T/ll | 200 | 92 | to_cell | 60 | 150
+EXPECT_OUT | in=0 | NEGATIVE-far-corner-is-off-the-disc
+RUN | $T/ll | 200 | 92 | to_cell | 91 | 0
+EXPECT_EXIT | 2 | NEGATIVE-lat-91-refused
+RUN | $T/pm | $T/in.txt | $T/o1.txt | 11 | 5 | 0 | 0 | 4
+EXPECT_OUT | MARK 5 5 1 4 | centre-cell-marked
+RUN | $T/pm | $T/in.txt | $T/o2.txt | 11 | 5 | 0 | 46.8 | 2
+EXPECT_OUT | MARK 6 5 1 2 | rounding-point-46.8
+RUN | $T/pm | $T/in.txt | $T/o3.txt | 11 | 5 | 60 | 150 | 4
+EXPECT_EXIT | 3 | NEGATIVE-off-ball-refused-rc3
+RUN | test | -e | $T/o3.txt
+EXPECT_EXIT | 1 | NEGATIVE-off-ball-wrote-no-file
+RUN | env | HOUSE=$HOUSE | $T/em | goto | $HOUSE/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT | $T/led.txt | 41.90 | 12.50 | $T/walker.txt
+EXPECT_OUT | goto=106,57 near=41.90,12.50 | rome-goto-cell
+RUN | cat | $T/walker.txt
+EXPECT_OUT | 106 57 | walker-projection-written-from-the-row
+RUN | grep | -c | goto | $T/led.txt
+EXPECT_OUT | 1 | exactly-one-ledger-row
+RUN | env | HOUSE=$HOUSE | $T/em | goto | $HOUSE/../../../#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT | $T/led.txt | 0 | -150 | $T/w2.txt
+EXPECT_EXIT | 4 | NEGATIVE-mid-pacific-no-land-rc4
+RUN | test | -e | $T/w2.txt
+EXPECT_EXIT | 1 | NEGATIVE-refused-goto-wrote-no-walker
