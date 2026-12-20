@@ -444,7 +444,7 @@ static int cmd_project(int argc, char **argv)
 /* events <points.txt> <events.txt>: the SAME piece rows civ_op project writes for the 2D desk (settler = item:settler cube, warrior etc. = block pillar, city = tree:2:0:1 tower), coloured by civ, so the globe shows the 2D units extruded */
 static int cmd_events(int argc, char **argv)
 {
-    static const int pal[5][3] = { {200,200,200}, {80,140,255}, {255,90,80}, {250,220,60}, {200,90,230} };
+    /* events <points.txt> <events.txt>: one event row per unit and city of a civ_op turn, as the game's SPRITE pieces (2026-12-20): `x y 255 255 255 civ<N>_<kind> 0 0 0`, drawn by the engine from shared/brixels/civ<N>_<kind>-front.txt and extruded like every other sprite. settler/warrior/phalanx/legion by unit kind; a city by size: 1-2 small, 3-5 mid, 6+ large. Other kinds (apollo and parts) are skipped until they have art. */
     FILE *f, *o;
     char line[LINE_BUF];
     int n = 0;
@@ -455,18 +455,19 @@ static int cmd_events(int argc, char **argv)
         char id[64], kind[64], who[LINE_BUF];
         long long x, y;
         int civ, isunit = strncmp(line, "unit ", 5) == 0;
-        const int *c;
+        const char *name = NULL;
         if (!parse_city_line(line, who, sizeof who, &x, &y) || sscanf(who, "civ%d", &civ) != 1 || civ < 1 || civ > 4)
             continue;
-        c = pal[civ];
         if (isunit) {
             if (sscanf(line, "unit %63s civ%*d %63s", id, kind) != 2) continue;
-            if (strcmp(kind, "settler") == 0)
-                fprintf(o, "%lld %lld %d %d %d item:settler 0 0 0\n", x, y, c[0], c[1], c[2]);
-            else
-                fprintf(o, "%lld %lld %d %d %d block 0 2 1\n", x, y, c[0], c[1], c[2]);
-        } else
-            fprintf(o, "%lld %lld %d %d %d tree:2:0:1 0 0 0\n", x, y, c[0], c[1], c[2]);
+            if (!strcmp(kind, "settler") || !strcmp(kind, "warrior") || !strcmp(kind, "phalanx") || !strcmp(kind, "legion")) name = kind;
+        } else {
+            const char *sz = strstr(line, "size=");
+            int size = sz ? atoi(sz + 5) : 1;
+            name = size >= 6 ? "city_large" : size >= 3 ? "city_mid" : "city_small";
+        }
+        if (!name) continue;
+        fprintf(o, "%lld %lld 255 255 255 civ%d_%s 0 0 0\n", x, y, civ, name);
         n++;
     }
     fclose(f);
@@ -474,6 +475,7 @@ static int cmd_events(int argc, char **argv)
     printf("EVENTS %d\n", n);
     return 0;
 }
+
 
 int main(int argc, char **argv)
 {

@@ -42,5 +42,43 @@ RUN | $T/cp | project | $T/cells.txt | 11 | $T/pts.txt | $T/projpts.txt | 7
 EXPECT_OUT | PROJECT 2 | civ-op-unit-and-city-lines-are-projected-and-junk-skipped
 RUN | $T/cp | events | $T/pts.txt | $T/ev.txt
 EXPECT_OUT | EVENTS 2 | events-verb-writes-one-row-per-unit-and-city
-RUN | grep | -c | item:settler 0 0 0 | $T/ev.txt
-EXPECT_OUT | 1 | settler-row-is-the-2d-floating-cube-kind
+RUN | grep | -c | civ1_settler 0 0 0 | $T/ev.txt
+EXPECT_OUT | 1 | settler-row-names-the-civ1-settler-sprite
+RUN | test | -s | $HOUSE/shared/brixels/civ1_settler-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-settler
+RUN | test | -s | $HOUSE/shared/brixels/civ1_warrior-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-warrior
+RUN | test | -s | $HOUSE/shared/brixels/civ1_phalanx-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-phalanx
+RUN | test | -s | $HOUSE/shared/brixels/civ1_legion-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-legion
+RUN | test | -s | $HOUSE/shared/brixels/civ1_city_small-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-city_small
+RUN | test | -s | $HOUSE/shared/brixels/civ1_city_mid-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-city_mid
+RUN | test | -s | $HOUSE/shared/brixels/civ1_city_large-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-city_large
+RUN | test | -s | $HOUSE/shared/brixels/civ1_apollo-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-apollo
+RUN | test | -s | $HOUSE/shared/brixels/civ1_wall-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ1-wall
+RUN | test | -s | $HOUSE/shared/brixels/civ2_settler-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-settler
+RUN | test | -s | $HOUSE/shared/brixels/civ2_warrior-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-warrior
+RUN | test | -s | $HOUSE/shared/brixels/civ2_phalanx-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-phalanx
+RUN | test | -s | $HOUSE/shared/brixels/civ2_legion-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-legion
+RUN | test | -s | $HOUSE/shared/brixels/civ2_city_small-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-city_small
+RUN | test | -s | $HOUSE/shared/brixels/civ2_city_mid-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-city_mid
+RUN | test | -s | $HOUSE/shared/brixels/civ2_city_large-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-city_large
+RUN | test | -s | $HOUSE/shared/brixels/civ2_apollo-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-apollo
+RUN | test | -s | $HOUSE/shared/brixels/civ2_wall-front.txt
+EXPECT_EXIT | 0 | sprite-file-exists-civ2-wall
+RUN | grep | -c | civ2_city_small 0 0 0 | $T/ev.txt
+EXPECT_OUT | 1 | city-size-1-maps-to-the-small-sprite
