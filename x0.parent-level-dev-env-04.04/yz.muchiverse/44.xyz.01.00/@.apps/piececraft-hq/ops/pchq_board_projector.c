@@ -711,6 +711,22 @@ static int find_board_session(const char *house, const char *host_id, char *out,
 
     char want[256];
     snprintf(want, sizeof(want), "board-viewer:%s", host_id);
+    /* 2026-12-20 (owner: "the engine needs a fix"): an EXTRA editor window (PCHQ_PKG = <app>/instances/<sid>, made by the app's open_board.sh) registers its engine session as
+     * board-viewer:<sid>, but every projector asked for board-viewer:<host id>, so a second window latched onto the FIRST window's engine and showed its picture. When PCHQ_PKG sits in a
+     * folder named `instances`, look for that instance's own session. Any other board (PCHQ_PKG unset or not under instances) keeps the old name. */
+    {
+        const char *ip = getenv("PCHQ_PKG");
+        if (ip && ip[0]) {
+            char ipc[PATH_MAX]; snprintf(ipc, sizeof(ipc), "%s", ip);
+            size_t n = strlen(ipc); while (n > 1 && ipc[n - 1] == '/') ipc[--n] = '\0';
+            char *base = strrchr(ipc, '/');
+            if (base && base > ipc) {
+                *base++ = '\0';
+                char *par = strrchr(ipc, '/'); par = par ? par + 1 : ipc;
+                if (!strcmp(par, "instances") && base[0]) snprintf(want, sizeof(want), "board-viewer:%s", base);
+            }
+        }
+    }
     char line[1024];
     int found = 0;
     while (fgets(line, sizeof(line), pf)) {

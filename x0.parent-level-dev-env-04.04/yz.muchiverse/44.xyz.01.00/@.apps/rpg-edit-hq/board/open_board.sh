@@ -31,7 +31,18 @@ AIMCFG="$PCHQ_PKG/pieces/system/arrow_config.txt"; [ -f "$AIMCFG" ] && { grep -q
 FUNNEL="$HOUSE/&.widgits/_shared-lib/kh_spawn.sh"; REG="$HOUSE/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x"
 ps -eo stat,comm | awk '$2=="rpg_edit_hq.+x" && $1 !~ /Z/{f=1} END{exit !f}' || {
     KH_ROLE=daemon KH_APP=rpg-edit-hq sh "$FUNNEL" "$HOUSE" 0 rpg-edit-hq-daemon -- "$APP/ops/+x/rpg_edit_hq.+x" "$HOUSE" "$APP" >/dev/null 2>&1; }
-PCHQ_BOARD_TPL="$HERE/pchq-board.xhtpm" sh "$HOUSE/@.apps/piececraft-hq/open_pchq_board.sh" "$HOUSE" || exit 1
+# EXTRA WINDOW (2026-12-20, owner: "the engine needs a fix"): every window of this app used ONE board state folder ($HERE/state), and the projector writes bv_session and canvas_raw into
+# $HERE/state/ui.txt, so a second window mirrored the FIRST window's picture and book (root cause found in handoff MAKEHUMAN-C-PORT-HANDOFF section 8b). The renderer resolves a relative
+# vars= token against the template's own folder and an absolute one as it is, and the projector writes <template folder>/state/ui.txt, so an extra window gets its OWN board folder
+# $PCHQ_PKG/board: a copy of the template whose vars= keep state/ui.txt and state/pchq/ui.txt RELATIVE (per window: bv_session, canvas_raw, labels) and point every other token at the
+# shared files (the daemon's ../state/*, sides, pal, prefs, ctx, gm_defaults) by absolute path, exactly as the first window reads them. The first window (BD = $HERE) is unchanged.
+BD="$HERE"
+if [ -n "${PCHQ_KEEP_OPEN:-}" ]; then
+    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"
+    for _f in pchq-board.css page_hooks.pdl side_style.pdl layout_runtime_keys.txt; do [ -f "$HERE/$_f" ] && cp "$HERE/$_f" "$BD/$_f"; done
+    sed "5s#\.\./state/#$APP/state/#g; 5s# state/sides.txt# $HERE/state/sides.txt#; 5s# state/pal.txt# $HERE/state/pal.txt#; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# state/ctx.txt# $HERE/state/ctx.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"
+fi
+PCHQ_BOARD_TPL="$BD/pchq-board.xhtpm" sh "$HOUSE/@.apps/piececraft-hq/open_pchq_board.sh" "$HOUSE" || exit 1
 # The world stops with its window (owner decision 2026-11-02): hand the daemon to the board window, so closing the window ends the daemon (and the game clock it owns) within ~35 s.
 # Opt-in to a world that keeps running with the window closed: SECTION | keep_running | 1 in this app's toy.pdl (the row then stays lifetime keep, still listed in the registry).
 KEEP="$(awk -F'|' '$2 ~ /keep_running/ {gsub(/[ \t]/, "", $3); print $3}' "$APP/toy.pdl" 2>/dev/null)"
@@ -84,14 +95,14 @@ sleep 8; printf 'CONFIRM_START_MAP:%s\n' "$BOOK" >> "$INBOX"
 for _i in $(seq 1 20); do sleep 2; [ "$(sed -n 's/^map_id=//p' "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1)" = "$BOOK" ] && break; done
 sleep 6; printf 'CONFIRM_SET_DESK:%s\n' "$PAGE" >> "$INBOX"
 # 2026-11-17 (owner: start over land so there is something to see): once the page has loaded, put the cursor on the page's start cell (a `start | x y` row of the page's view.pdl, else its middle): the same shared op the phone editor uses.
-if [ -x "$PSTART" ] && [ -n "$PAGE" ]; then sleep 8; _S="$(sed -n 's/^bv_session=//p' "$HERE/state/ui.txt" 2>/dev/null | head -1)"; [ -n "$_S" ] && [ -d "$_S" ] && "$PSTART" "$PCHQ_PKG" "$BOOK" "$PAGE" "$_S" >/dev/null 2>&1; fi
+if [ -x "$PSTART" ] && [ -n "$PAGE" ]; then sleep 8; _S="$(sed -n 's/^bv_session=//p' "$BD/state/ui.txt" 2>/dev/null | head -1)"; [ -n "$_S" ] && [ -d "$_S" ] && "$PSTART" "$PCHQ_PKG" "$BOOK" "$PAGE" "$_S" >/dev/null 2>&1; fi
 # Declare the window the OWNER of the engine's detached stack: it leaves the process we registered, and it RESPAWNS when the board reloads its book, which is how a closed board
 # used to leave a trigger watcher, a clock daemon and the board-viewer prisc / parser / renderer running for hours. Two explicit rules in #.desktop/proc_adopt_rules.pdl, applied on
 # every registry pass (the guard, every ~30 s) while the window lives: this instance's session folder, and the board-viewer session this window reports in state/ui.txt
 # (bv_session, re-read each pass). What they adopt becomes rows in proc_registry.pdl (auditable) and ends with the window.
 if [ -x "$REG" ] && [ -n "$WPID" ] && [ -d "/proc/$WPID" ]; then
     "$REG" "$HOUSE" rule-add "$WPID" "$PCHQ_PKG/pieces/sessions/" engine rpg-edit-hq pchq-session >/dev/null 2>&1 || true
-    "$REG" "$HOUSE" rule-add "$WPID" "@file:$HERE/state/ui.txt#bv_session" engine rpg-edit-hq bv-session >/dev/null 2>&1 || true
+    "$REG" "$HOUSE" rule-add "$WPID" "@file:$BD/state/ui.txt#bv_session" engine rpg-edit-hq bv-session >/dev/null 2>&1 || true
     "$REG" "$HOUSE" apply-rules >/dev/null 2>&1 || true
 fi
 # Sidebar start layout: last used (state/sides_history.pdl), or the `sidebar_start=` preference in state/prefs.txt (last|pets|palettes|none); first run = palettes with pets minimized.
