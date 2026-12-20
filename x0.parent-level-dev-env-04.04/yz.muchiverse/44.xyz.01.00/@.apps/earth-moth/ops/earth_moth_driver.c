@@ -69,7 +69,7 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
     free(mb);
 }
 
-static void stamps(const char *edit, int on, const char *op, const char *etopo, const char *ledger) {
+static void stamps(const char *edit, const char *book, int on, const char *op, const char *etopo, const char *ledger) {
     char path[1000];
     char *mb = NULL; size_t ml = 0;
     FILE *f = open_memstream(&mb, &ml);
@@ -77,11 +77,48 @@ static void stamps(const char *edit, int on, const char *op, const char *etopo, 
     if (!f) return;
     if (!on) fputs("stamp_on=\nn_stamp=0\n", f);
     else {
-        fputs("stamp_on=1\nn_stamp=4\n", f);
+        /* HOTPOINTS (2026-12-20, owner: "a button for each hotpoint that would teleport us there"): one button per PLACE row of <book>/places.pdl
+         * (PLACE | name | lat | lon | note), up to 16, each runs `earth_moth_op goto`. The list is data: add a row, get a button. */
+        char pp[1100], ln[300], nm[16][64], la[16][24], lo[16][24];
+        int np = 0, i;
+        FILE *pf;
+        snprintf(pp, sizeof pp, "%s/places.pdl", book);
+        pf = fopen(pp, "r");
+        while (pf && np < 16 && fgets(ln, sizeof ln, pf)) {
+            char *fld[5]; int nf = 0; char *p = ln, *bar;
+            if (strncmp(ln, "PLACE", 5)) continue;
+            while (nf < 5) {
+                fld[nf++] = p;
+                bar = strchr(p, '|');
+                if (!bar) break;
+                *bar = 0; p = bar + 1;
+            }
+            if (nf < 4) continue;
+            for (i = 1; i <= 3; i++) {
+                char *s = fld[i], *t;
+                while (*s == ' ') s++;
+                t = s + strlen(s);
+                while (t > s && (t[-1] == ' ' || t[-1] == '\n' || t[-1] == '\r')) *--t = 0;
+                fld[i] = s;
+            }
+            if (!fld[1][0] || !fld[2][0] || !fld[3][0] || strlen(fld[1]) > 60 || strlen(fld[2]) > 20 || strlen(fld[3]) > 20) continue;
+            if (strpbrk(fld[1], "'\"\\$`;&|") || strpbrk(fld[2], "'\"\\$`;&|") || strpbrk(fld[3], "'\"\\$`;&|")) continue;   /* the action is a shell line: refuse odd characters */
+            snprintf(nm[np], sizeof nm[np], "%s", fld[1]);
+            for (i = 0; nm[np][i]; i++) if (nm[np][i] == '_') nm[np][i] = ' ';
+            snprintf(la[np], sizeof la[np], "%s", fld[2]);
+            snprintf(lo[np], sizeof lo[np], "%s", fld[3]);
+            np++;
+        }
+        if (pf) fclose(pf);
+        fprintf(f, "stamp_on=1\nn_stamp=%d\n", 4 + np);
         fprintf(f, "stamp_0_label=North\nstamp_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "stamp_1_label=East\nstamp_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "stamp_2_label=South\nstamp_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
         fprintf(f, "stamp_3_label=West\nstamp_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
+        for (i = 0; i < np; i++) {
+            fprintf(f, "stamp_%d_label=> %s\n", 4 + i, nm[i]);
+            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt'\n", 4 + i, op, etopo, ledger, la[i], lo[i], book);
+        }
     }
     fclose(f);
     put_if_changed(path, mb, ml);
@@ -174,7 +211,7 @@ int main(int argc, char **argv) {
     bars(house, book, edit, "play");
     hotbar_read(edit);
     hotbar(edit, "0");
-    stamps(edit, 1, op, etopo, ledger);
+    stamps(edit, book, 1, op, etopo, ledger);
     publish(feed, 1, op, etopo, ledger);
     {
         const char *ow = getenv("GAME_OWNER_PID");
@@ -206,13 +243,13 @@ int main(int argc, char **argv) {
                 desk(op, etopo, mine, ledger, deskdir);
             }
             publish(feed, 1, op, etopo, ledger);
-            stamps(edit, 1, op, etopo, ledger);
+            stamps(edit, book, 1, op, etopo, ledger);
             usleep(250000);
         }
     }
     bars(house, book, edit, "edit");
     hotbar(edit, hb_was);
-    stamps(edit, 0, op, etopo, ledger);
+    stamps(edit, book, 0, op, etopo, ledger);
     publish(feed, 0, op, etopo, ledger);
     return 0;
 }

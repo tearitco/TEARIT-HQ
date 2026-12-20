@@ -486,6 +486,48 @@ static int step_op(const char *etopo, const char *ledger, const char *dir) {
     return 0;
 }
 
+/* goto (2026-12-20, owner: "a button for each hotpoint that would teleport us there"): put the walker at a real latitude/longitude.
+ *   earth_moth_op goto <etopo> <ledger> <lat> <lon> [walker.txt]     exit 0 and "goto=<x>,<y> near=<lat>,<lon>"; 2 bad number; 4 off the ball or no open land within 6 cells; 5 files
+ * The cell is the page's own mapping (cell_of: x = c + lon/180*R, y = c - lat/90*R, north is smaller y). A coastal place whose own cell is water or a tree
+ * (the page is about 218 km per cell) takes the nearest open land cell, searching rings outward. The state change is ONE ledger row, MOVE | x | y | goto,
+ * the same row the step verb writes, so replay and the ledger stay the authority. */
+static int goto_op(const char *etopo, const char *ledger, const char *lat_s, const char *lon_s, const char *walker) {
+    int16_t *e = load_etopo(etopo);
+    double lat, lon, cx = (N - 1) / 2.0;
+    char *end;
+    int x, y, r, dx, dy, found = 0, bx = 0, by = 0;
+    FILE *f;
+    if (!e) return 5;
+    lat = strtod(lat_s, &end);
+    if (end == lat_s || *end || !(lat >= -90.0 && lat <= 90.0)) { free(e); printf("fail lat\n"); return 2; }
+    lon = strtod(lon_s, &end);
+    if (end == lon_s || *end || !(lon >= -180.0 && lon <= 180.0)) { free(e); printf("fail lon\n"); return 2; }
+    if (ensure_ledger(etopo, ledger)) { free(e); return 5; }
+    x = (int)floor(cx + (lon / 180.0) * R_BALL + 0.5);
+    y = (int)floor(cx - (lat / 90.0) * R_BALL + 0.5);
+    if (hypot(x - cx, cx - y) > R_BALL) { free(e); printf("fail off\n"); return 4; }
+    for (r = 0; r <= 6 && !found; r++)
+        for (dy = -r; dy <= r && !found; dy++)
+            for (dx = -r; dx <= r && !found; dx++) {
+                int nx = x + dx, ny = y + dy;
+                if ((dx < 0 ? -dx : dx) != r && (dy < 0 ? -dy : dy) != r) continue;
+                if (hypot(nx - cx, cx - ny) > R_BALL) continue;
+                if (grass_open(e, nx, ny)) { found = 1; bx = nx; by = ny; }
+            }
+    if (!found) { free(e); printf("fail land\n"); return 4; }
+    f = fopen(ledger, "a");
+    if (!f) { free(e); return 5; }
+    fprintf(f, "MOVE | %d | %d | goto\n", bx, by);
+    fclose(f);
+    if (walker && walker[0]) {   /* the projection the renderer reads (the cell the walker last reached), derived from the row just written; safe to delete */
+        FILE *wf = fopen(walker, "w");
+        if (wf) { fprintf(wf, "%d %d\n", bx, by); fclose(wf); }
+    }
+    printf("goto=%d,%d near=%.2f,%.2f\n", bx, by, lat, lon);
+    free(e);
+    return 0;
+}
+
 static int animals_op(const char *etopo, const char *ledger) {
     int16_t *e = load_etopo(etopo);
     int sx, sy, x, y, i, n = 0;
@@ -693,6 +735,7 @@ int main(int argc, char **argv) {
     if (argc >= 6 && !strcmp(cmd, "desk")) return desk(argv[2], argv[3], argv[4], argv[5]);
     if (argc >= 4 && !strcmp(cmd, "spawn")) return ensure_ledger(argv[2], argv[3]);
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
+    if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {
         int16_t *e = load_etopo(argv[2]);
         int x, y;
