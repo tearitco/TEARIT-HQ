@@ -1,0 +1,44 @@
+static int candidates(World *W, int civ, Cand *out, int max) {
+    int n = 0;
+    for (int i = 0; i < W->nu && n < max; i++) { Unit *u = &W->u[i]; if (!u->alive || u->civ != civ || u->mp <= 0) continue;
+        if (found_ok(W, u)) { out[n++] = (Cand){ rule("aiw_found"), 0, u, NULL, 0, 0 }; }
+        for (int d = 0; d < 8 && n < max; d++) {
+            int ex = wnx(W, u->x + DX[d]), ey = u->y + DY[d];
+            if (in_map(W, ex, ey) && W->ter[ey * W->w + ex] != WATER && u->kind && unit_stat(u->kind, "att") > 0) { Unit *e = unit_at(W, ex, ey); City *ec = city_at(W, ex, ey);
+                if (e && e->civ != civ) { int dstr; Unit *df = pick_defender(W, ex, ey, civ, unit_stat(u->kind, "att"), &dstr); int pm = df ? win_pm(att_strength(unit_stat(u->kind, "att"), u->vet), dstr) : 0;
+                    if (pm >= rule_diff(W->diff, "attack_min_pm")) { out[n++] = (Cand){ pm, 3, u, NULL, d, 0 }; } continue; }
+                if (!e && ec && ec->civ != civ && n < max) { out[n++] = (Cand){ rule("aiw_capture"), 4, u, NULL, d, 0 }; continue; } }
+            if (n >= max || !mp_ok_move(W, u, d)) continue;
+            int sc = (rule("aiw_explore") * rule_civ(W->civid[civ], "explore_pct") / 100) * unseen_at(W, civ, u->x + DX[d], u->y + DY[d]) + rule("aiw_walk");
+            if (u->kind == 0 && ncity_of(W, civ) == 0) sc += rule("aiw_walk");
+            out[n++] = (Cand){ sc, 2, u, NULL, d, 0 }; } }
+    for (int i = 0; i < W->nc && n < max; i++) { City *c = &W->c[i]; if (c->civ != civ) continue;
+        int want = ncity_of(W, civ) < rule("ai_cities") ? 0 : 1;
+        if (c->build != want) out[n++] = (Cand){ rule("aiw_build"), 1, NULL, c, 0, want }; }
+    return n; }
+static int agent_turn(World *W, int civ, Rows *R) {
+    int acted = 0, lim = rule_diff(W->diff, "agent_actions");
+    for (int a = 0; a < lim; a++) {
+        Cand cs[MAXU * 9 + MAXC]; int n = candidates(W, civ, cs, (int)(sizeof cs / sizeof cs[0])), best = -1;
+        for (int i = 0; i < n; i++) if (cs[i].score > 0 && (best < 0 || cs[i].score > cs[best].score)) best = i;
+        if (best < 0) break;
+        Cand *c = &cs[best]; int rc;
+        if (c->verb == 3) { rowf(R, "AGENT|civ%d|attack|%s", civ, c->u->id); rc = do_attack(W, c->u, wnx(W, c->u->x + DX[c->d]), c->u->y + DY[c->d], R); }
+        else if (c->verb == 4) { rowf(R, "AGENT|civ%d|move|%s", civ, c->u->id); rc = do_move(W, c->u, c->d, R); }
+        else if (c->verb == 0) { rowf(R, "AGENT|civ%d|found|%s", civ, c->u->id); rc = do_found(W, c->u, R); }
+        else if (c->verb == 1) { rowf(R, "AGENT|civ%d|build|%s", civ, c->c->id); rc = do_build(W, c->c, c->kind, R); }
+        else { rowf(R, "AGENT|civ%d|move|%s", civ, c->u->id); rc = do_move(W, c->u, c->d, R); }
+        if (rc) { fprintf(stderr, "civ_op: agent chose an illegal action (%s): a bug\n", msg); exit(5); }
+        acted++; if (W->victory || W->elim[civ]) break; }
+    return acted; }
+
+/* ---------- RULE: yields, growth, production, trade (D173 stage B; BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 3, 5, 6) ----------
+ * A city works its centre tile (free) and `size` more tiles of its radius (RULE city_radius_sq: 5 = the 21-square fat cross). WHICH tiles is a GAP in the sources (the manual does not give the governor): STOPGAP, the best score
+ * work_w_food*F + work_w_res*R + work_w_trade*T, the first in scan order on a tie, a tile worked once, a centre never worked by another city, cities served in id order. Removal: the Civilopedia/governor rule when found.
+ * Terrain yields are RULE rows (PC-MAN terrain chart); under Despotism a square producing despot_cap or more of one thing loses one (PC-MAN). Nothing here is stored: yields are a pure function of the fold. */
+static int yl(int k, int what, int gov) { static const char *tn[] = { "water", "grass", "forest", "hills", "mount" }, *wn[] = { "f", "r", "t" }; char n[40]; snprintf(n, sizeof n, "yield_%s_%s", tn[k], wn[what]); int v = rule(n); if (gov <= 1) return v >= rule("despot_cap") ? v - 1 : v;      /* despotism and anarchy: a square of 3 or more loses one (PC-MAN) */
+    return (gov == 3 && what == 2 && v >= 1) ? v + rule("republic_trade_bonus") : v; }      /* the republic: +1 trade on a square that already has trade (PC-MAN) */
+static int wk[MAXC][32][2], wkn[MAXC];      /* the tiles each city works (the last all_yields): the query `worked` prints them */
+static void tile_yield(World *W, int civ, int x, int y, int o[3]) { int k = W->ter[y * W->w + wnx(W, x)]; for (int i = 0; i < 3; i++) o[i] = yl(k, i, W->gov[civ]); }
+/* the yields of every city (out[ci][0..2] = food resources trade), tiles claimed in city id order */
+static void all_yields(World *W, int out[MAXC][3]) {

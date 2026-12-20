@@ -1,0 +1,65 @@
+# text.pdl - the words of the "next" line of the side panel (CONFIG). The panel is the same for every civ; the line says what to do next.
+TEXT | next_pick | Next: press M for a unit
+TEXT | next_walk | Next: walk to open land
+TEXT | next_found | Next: press B to found
+TEXT | next_endturn | Next: Space ends the turn
+TEXT | next_move | Move, or Space ends turn
+TEXT | next_end | Next: Space ends the turn
+TEXT | setup_next | Up/Down pick, Left/Right change, Space starts
+TEXT | civ_1_id | romans
+TEXT | civ_1_name | Romans
+TEXT | civ_1_leader | Caesar
+TEXT | civ_1_colour | red
+TEXT | civ_2_id | egyptians
+TEXT | civ_2_name | Egyptians
+TEXT | civ_2_leader | Ramesses
+TEXT | civ_2_colour | gold
+TEXT | civ_3_id | chinese
+TEXT | civ_3_name | Chinese
+TEXT | civ_3_leader | Qin
+TEXT | civ_3_colour | green
+TEXT | civ_4_id | americans
+TEXT | civ_4_name | Americans
+TEXT | civ_4_leader | Lincoln
+TEXT | civ_4_colour | blue
+TEXT | civ_5_id | aztecs
+TEXT | civ_5_name | Aztecs
+TEXT | civ_5_leader | Montezuma
+TEXT | civ_5_colour | teal
+TEXT | civ_6_id | zulus
+TEXT | civ_6_name | Zulus
+TEXT | civ_6_leader | Shaka
+TEXT | civ_6_colour | orange
+TEXT | civ_7_id | mongols
+TEXT | civ_7_name | Mongols
+TEXT | civ_7_leader | Genghis
+TEXT | civ_7_colour | brown
+TEXT | civ_8_id | english
+TEXT | civ_8_name | English
+TEXT | civ_8_leader | Elizabeth
+TEXT | civ_8_colour | purple
+# ---- STAGE A (D169): every refusal and result sentence of combat and conquest, at most 40 characters ({U} = the unit's name, {C} = the civ's name)
+TEXT | unit_0_name | Settler
+TEXT | unit_1_name | Warrior
+TEXT | ref_cant_attack | Settlers cannot attack
+TEXT | ref_nothing | Nothing to attack there
+TEXT | ref_cant_take | Only soldiers take cities
+TEXT | ref_cant_fortify | Settlers cannot fortify
+TEXT | ref_already_fort | Already fortified
+TEXT | res_won | {U} won
+TEXT | res_won_vet | {U} won: now a veteran
+TEXT | res_lost | {U} lost
+TEXT | res_fort | {U} fortified
+TEXT | res_taken | City taken
+TEXT | res_taken_last | City taken: {C} are gone
+TEXT | res_rival | Rivals fought this turn
+TEXT | res_over | Game over: {C} win
+# ---- STAGE B (D173): rates refusals (at most 40 characters)
+TEXT | ref_rates_sum | Rates must add up to 10
+TEXT | ref_rates_max | No rate may be above 6
+# ---- STAGE C (D174): advances (at most 40 characters)
+TEXT | unit_2_name | Phalanx
+TEXT | unit_3_name | Legion
+TEXT | ref_no_tech | No such advance
+TEXT | ref_tech_known | Already known
+TEXT | ref_needs | Needs {U}
