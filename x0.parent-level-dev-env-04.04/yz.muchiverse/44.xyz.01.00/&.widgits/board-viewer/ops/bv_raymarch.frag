@@ -293,11 +293,16 @@ void main() {
   if (u_globe != 0) {
     vec3 gc = u_globe_c.xyz; float R0 = max(u_globe_c.w, 1.0); float Rt = R0 + 2.2; float gt = 0.0; bool gok = false; vec3 gp = vec3(0.0);
     float camH = length(ro - gc) - R0;
+    /* CORE (2026-12-20, owner: fill the Earth so it does not look see-through up close): a ray that starts under the crust sees a solid interior, magma orange darkening with depth. */
+    if (camH < 2.2 && length(ro - gc) < Rt && 0.0 < bestT) {
+      float dep = clamp(length(ro - gc) / R0, 0.0, 1.0);
+      bestT = 0.02; col = mix(vec3(1.0, 0.55, 0.12), vec3(0.45, 0.10, 0.02), 1.0 - dep); hit = true; self_lit = true; face = -1; mshade = 1.0;
+    }
     int kmax = camH > 28.0 ? 1 : 4;   /* far: one sphere hit. Close: the bump refine. A far view does not pay for forests. */
     for (int k = 0; k < 4; k++) {
       if (k >= kmax) break;
       float ts;
-      if (!geo_sphere(ro, rd, gc, Rt, ts) || ts >= bestT) { gok = false; break; }
+      if (!geo_sphere(ro, rd, gc, Rt, ts) || ts >= bestT) { if (k == 0) gok = false; break; }   /* a refine miss at a grazing angle keeps the shell hit already found (2026-12-20: it used to drop the surface and show space through the ground) */
       gp = ro + rd * ts; gok = true; gt = ts;
       ivec2 cc = clamp(ivec2(floor(gp.xz - gc.xz + gc.xz + vec2(0.5))), ivec2(0), textureSize(u_cells, 0) - ivec2(1));
       uint tile = texelFetch(u_cells, cc, 0).r;

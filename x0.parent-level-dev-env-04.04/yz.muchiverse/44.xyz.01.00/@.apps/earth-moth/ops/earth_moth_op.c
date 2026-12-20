@@ -504,8 +504,10 @@ static void jump_view(const char *edit, int x, int y) {
     f = fopen(bp, "r");
     o = fopen(np, "w");
     if (!o) { if (f) fclose(f); return; }
-    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11)) fputs(ln, o);
+    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11) && strncmp(ln, "camera_mode=", 12) && strncmp(ln, "cam_yaw=", 8) && strncmp(ln, "cam_pitch=", 10) && strncmp(ln, "cam_pan_", 8) && strncmp(ln, "cam_z_level=", 12)) fputs(ln, o);
     fprintf(o, "selector_x=%d\nselector_y=%d\n", x, y);
+    /* CLOSE view (measured 2026-12-20 on planet alpha): free camera, straight down at the cursor, height level -30 = Europe fills the frame with the pink pillars readable; -50 touches the ground. */
+    fputs("camera_mode=3\ncam_yaw=180\ncam_pitch=-80\ncam_pan_x=0\ncam_pan_y=-8\ncam_pan_z=0\ncam_z_level=-30\n", o);
     if (f) fclose(f);
     fclose(o);
     if (rename(np, bp)) { remove(np); return; }
