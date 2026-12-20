@@ -1,5 +1,18 @@
 # pc-hq sessions: several pc-hq boards at once, one binary set, one instance directory each (design, 2026-10-12)
 
+## rpg-edit: a second open keeps the first window (2026-12-16)
+
+The single-instance guard in `open_pchq_board.sh` killed every window whose template was `rpg-edit-hq/board/pchq-board.xhtpm`, so opening the editor again closed the one already open. That is one instance, not one window hogging the house.
+
+Fix, same shape as the IRC session id and this doc's `PCHQ_PKG` instance:
+
+- The first open still uses `@.apps/rpg-edit-hq/rpg-edit-hq-pchq`. Other tools address that path. Its window pid is `pieces/system/board_window.pid`.
+- If that pid is alive, the next open sets `PCHQ_PKG` to `@.apps/rpg-edit-hq/instances/<unix-time>-<launcher-pid>`, writes `session.id` there, and sets `PCHQ_KEEP_OPEN=1`.
+- `PCHQ_KEEP_OPEN` skips the replace-kill. The new instance gets its own engine and its own window pid.
+- The shared town daemon and the joystick stay owned by the first window. Closing the extra window does not reap them.
+
+Not done: the extra session does not copy the first session's world. It is a new instance. A second editor was not launched in the session that wrote this (a second engine is a heavy start).
+
 Status: BUILT 2026-10-12 for the dsr-rpg instance (decisions: env var PCHQ_PKG, instance under the game, no symlinks, no map sharing, dsr-rpg first). What exists: button.sh CODE_DIR/data split, scoped launcher, pchq_instance_init.sh, session-local board_view/canvas_click, host id for the engine session, right-click scripts. Still house-wide: pc_synch_request.txt; instance chunks/maps. (Original design text below.) Written by claude from the owner's words and from reading the real files (launcher, board-viewer launcher, projector sources, rpg-pet daemon, the IRC app).
 
 ## 1. The owner's ask (2026-10-12)

@@ -1124,8 +1124,15 @@ int main(int argc, char **argv) {
             snprintf(h2, sizeof(h2), "%s/pieces/keyboard/history.txt", bv);
         }
         int interact = have && file_has_nonzero(typing);
-        char engine_label[48] = "Engine: -", engine_class[16] = "";      /* D154: shown first in the toolbar; red (engine-off) when the daemon is gone */
+        char engine_label[72] = "Engine: -", engine_class[16] = "";      /* D154: shown first in the toolbar; red (engine-off) when the daemon is gone */
         if (have) { int es = pchq_engine_state(bv); if (es == 1) snprintf(engine_label, sizeof engine_label, "Engine: ON"); else if (es == 0) { snprintf(engine_label, sizeof engine_label, "ENGINE OFF - keys will not work"); snprintf(engine_class, sizeof engine_class, "engine-off"); } else snprintf(engine_label, sizeof engine_label, "Engine: on demand"); }
+        /* Each board window has its own pid (board_window.pid). The header Engine cell shows it so two boards are not both a generic name. */
+        {
+            char pp[PATH_MAX], pline[32] = "";
+            snprintf(pp, sizeof pp, "%s/pieces/system/board_window.pid", host_root(house, host_id));
+            FILE *pf = fopen(pp, "r");
+            if (pf) { if (fgets(pline, sizeof pline, pf)) { int wpid = atoi(pline); if (wpid > 1) { char tmp[72]; snprintf(tmp, sizeof tmp, "%s #%d", engine_label, wpid); snprintf(engine_label, sizeof engine_label, "%s", tmp); } } fclose(pf); }
+        }
 #if !defined(_WIN32) && !defined(PCHQ_NO_ESC_FIRST)
         {   /* D117 (2026-11-22): ESC BACKS OUT ONE LEVEL on every board of this projector (owner 2026-11-05; petslike_core publishes it for its boards): while the xelector holds a possession, publish
              * <board>/state/esc_first.txt = 57 ('9', the release key) ONCE per possession; khtpm_core_render sends it for the next Esc and deletes the file, so the first Esc releases, the second leaves In.

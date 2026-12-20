@@ -214,6 +214,13 @@ SECTION      | dock_hq_max_px         | 240
 SECTION      | dock_nav_badge_px      | 30
 SECTION      | dock_focus_box_px      | 64
 SECTION      | dock_pager_px          | 110
+# OWNER LOCK 2026-12-16. Do not change these geometry rows: header_x_offset 140,
+# strip_x_offset 200, strip_y_offset 50, dock_cell_gap_px 6, dock_nav_badge_px 30,
+# bar_corner_radius 12, window_corner_radius 12. The bar was signed off at this size.
+# 0 or a missing row is square. 12 is the old rounded look (livedesk_icon_op: radius 12 of the bars).
+SECTION      | bar_corner_radius      | 12
+# Normal windows. A missing row stays square (g_window_radius starts at 0). The bars do not copy this; they use bar_corner_radius. Cap in the renderer is 14.
+SECTION      | window_corner_radius   | 12
 SECTION      | strip_user_cmd         |
 SECTION      | datetime_lang          | zh
 SECTION      | warn_windows           | 7

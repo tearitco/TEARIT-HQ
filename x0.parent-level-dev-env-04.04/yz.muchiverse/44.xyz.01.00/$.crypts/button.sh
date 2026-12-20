@@ -343,6 +343,8 @@ EOF
                                # (real login-time autostart - one-time setup)
   sh button.sh install-desktop [name]  # themed app-grid shortcut in
                                # ~/.local/share/applications (pre-compile safe)
+  sh button.sh seed-user      # copy starter files for current user (after fresh clone)
+  sh button.sh save-data      # commit desk user data to local data branches
 EOF
         ;;
 esac

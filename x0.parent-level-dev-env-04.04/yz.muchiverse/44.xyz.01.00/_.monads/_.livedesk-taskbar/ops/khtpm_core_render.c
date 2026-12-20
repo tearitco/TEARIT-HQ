@@ -8172,6 +8172,8 @@ static void dock_release_keyboard_if_left(void) {
 static int g_hdr_dx = 0, g_hdr_dy = 0, g_hdr_pos_loaded = 0;
 static int g_hdr_dragging = 0, g_hdr_drag_xr = 0, g_hdr_drag_yr = 0, g_hdr_drag_dx0 = 0, g_hdr_drag_dy0 = 0, g_hdr_home_x = 0, g_hdr_home_y = 0;
 static int g_hdr_snap_px = 90;
+/* header_x_offset: top bar left edge only. -1 means use strip_x_offset. The right edge stays at strip_x_offset in from the screen's right. */
+static int g_hdr_left_px = -1;
 
 static void hdr_pos_path(char *out, size_t n) { snprintf(out, n, "%s/#.desktop/strip_header_pos.txt", g_house_root); }
 static void hdr_pos_load_once(void) {
@@ -8299,6 +8301,7 @@ static void window_rounding(Window w, Drawable d, GC g, int ww, int hh) {
 static void load_dock_strip_offset(int *out_x, int *out_y) {
     g_dock_bottom_flex = 0;
     g_dock_bar_radius = 0;
+    g_hdr_left_px = -1;
     *out_x = 0;
     *out_y = 40;
     char path[PATH_BUF];
@@ -8325,6 +8328,7 @@ static void load_dock_strip_offset(int *out_x, int *out_y) {
         while (*v == ' ') v++;
         v[strcspn(v, "\r\n")] = '\0';
         if (strcmp(key, "strip_x_offset") == 0) *out_x = atoi(v);
+        else if (strcmp(key, "header_x_offset") == 0) g_hdr_left_px = atoi(v);
         else if (strcmp(key, "bottom_bar_flex") == 0) g_dock_bottom_flex = atoi(v) != 0;
         else if (strcmp(key, "window_corner_radius") == 0) { g_window_radius = atoi(v); if (g_window_radius < 0) g_window_radius = 0; if (g_window_radius > 14) g_window_radius = 14; }
         else if (strcmp(key, "bar_corner_radius") == 0) { g_dock_bar_radius = atoi(v); if (g_dock_bar_radius < 0) g_dock_bar_radius = 0; if (g_dock_bar_radius > 40) g_dock_bar_radius = 40; }
@@ -8622,7 +8626,7 @@ static void dock_draw_separators(Elem *page) {
 
 /* Screen-edge taskbar bars: packed cells, pdl offset, no X/! chrome. */
 static int layout_dock_bar(Elem *page) {
-    int is_bottom, sw, sh, y, i, ox, oy, row_w, content_w = 0;
+    int is_bottom, sw, sh, y, i, ox, oy, hx, row_w, content_w = 0;
     if (!page || !window_is_dock()) return 0;
     kh_ui_apply_scale(); /* every DOCK_* constant below is scale-derived */
     is_bottom = elem_has_class(g_window, "dock-bottom");
@@ -8632,6 +8636,9 @@ static int layout_dock_bar(Elem *page) {
     sh = kh_screen_h();
     load_theme_colors();
     load_dock_strip_offset(&ox, &oy);
+    hx = ox;
+    if (g_hdr_left_px >= 0) hx = g_hdr_left_px;
+    if (hx < 0) hx = 0;
     if (is_bottom) {
         int inset = ox;
         if (inset < 8) inset = 8;
@@ -8746,7 +8753,8 @@ static int layout_dock_bar(Elem *page) {
                 c->x = 0; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
                 continue;
             }
-            row_max = (is_bottom ? g_win_w : (sw - ox * 2)) - DOCK_FOCUS_BOX_W;
+            /* Right edge stays at sw - strip_x_offset. A smaller header_x_offset widens only toward the left. */
+            row_max = (sw - ox - hx) - DOCK_FOCUS_BOX_W;
             if (row_max < 40) row_max = 40;
             row_w = layout_dock_toolbar_row(c, DOCK_FOCUS_BOX_W, y, row_max);
             if (row_w > content_w) content_w = row_w;
@@ -8977,7 +8985,7 @@ static int layout_dock_bar(Elem *page) {
         if (g_win_y < 0) g_win_y = 0;
         g_win_w = (g_dock_bottom_fit_w >= 80 && g_dock_bottom_fit_w < bar_max) ? g_dock_bottom_fit_w : bar_max;   /* flex bottom bar keeps its fitted width */
     } else {
-        g_win_x = ox;
+        g_win_x = hx;
         g_win_y = oy;
         /* row_w is measured from where the row STARTS (x = DOCK_FOCUS_BOX_W),
          * not from 0, so the focus-box offset has to be added here or the
@@ -8995,7 +9003,7 @@ static int layout_dock_bar(Elem *page) {
         s_hdr_w_latch = g_win_w;      /* after the screen clamp, so a smaller screen / new offset still wins */
         /* top bar drag offset (see g_hdr_dx): applied after the width clamp above, which must keep using the home x */
         hdr_pos_load_once();
-        g_hdr_home_x = ox; g_hdr_home_y = oy;
+        g_hdr_home_x = hx; g_hdr_home_y = oy;
         if (g_hdr_dx || g_hdr_dy) {
             g_win_x = ox + g_hdr_dx; g_win_y = oy + g_hdr_dy;
             hdr_clamp(&g_win_x, &g_win_y, g_win_w, g_win_h);

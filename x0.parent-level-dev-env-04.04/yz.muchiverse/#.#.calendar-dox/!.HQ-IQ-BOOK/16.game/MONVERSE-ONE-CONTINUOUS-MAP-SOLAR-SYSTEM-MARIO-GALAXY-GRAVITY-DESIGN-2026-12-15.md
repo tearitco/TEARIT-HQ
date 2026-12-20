@@ -1,6 +1,29 @@
 # MONVERSE: one continuous map, the real solar system, Mario Galaxy gravity (design + first pieces, 2026-12-15)
 
+Owner, 2026-12-16: the Minecraft-style play world is a planet you can walk around, Mario Galaxy style, not a flat map with a teleport to a globe. Scale is a display scale, not real kilometres. The ground must use the ETOPO hills we already have. Recommendation, and what was started: a new PAGE `planet` on the existing book `earth-moth`, not a new book. Page `earth` stays the reference ball. Page `planet` is a copy of that desk (same cells, same heights). Walking off one side and coming out the other, and "down" toward the centre, are not built yet. They are the next play rules, as ops, on this page.
+
 Owner, 2026-12-15: "you used a round planet + teleport to flat land; I wished both could be on the same solar system map, that is the ultimate goal. Use Mario Galaxy as inspiration. /Downloads/hlorenzi.github.io.html: it is easy. Make a model of OUR solar system, with the height-accurate Earth we have in the house, the Moon, Mars, a space station, and show a black hole (Sagittarius A*) and our Sun with accurate orbit physics. NO TELEPORTS. Everything on ONE map. A new map if you need: MONVERSE. Swarm it on debil with free workers." Status: design plus first verified pieces; the continuous renderer is NOT built.
+
+## 0b. Reuse, read 2026-12-16 (do not write a third block engine)
+
+Two apps already split the job. The planet page should call them.
+
+**Earth and the round body** (`@.apps/earth-moth/ops/earth_moth_op.c`, READ):
+
+- Heights: `#.NNEST_ASSETS/rta-sources/earth-moth/ETOPO5.DAT`, 4320 by 2160, big-endian int16. `elev_at` samples it. `desk` writes the page. Page `earth` is that ball. Page `planet` is a copy of that desk.
+- Art is Mineclonia, not Mojang. The texture root is `#.NNEST_ASSETS/mineclonia/mods` (`MINECLONIA-ASSET-SOURCE-LOCATION.pdl`).
+- Verbs that exist: `formula`, `pages`, `desk`, `spawn`, `step n|e|s|w`, `rim`, `animals`. `step` walks the disc. A step that would leave the disc reflects through the centre (east/west keeps the latitude; north/south crosses the pole onto the other meridian) and prints `wrap=1`. RAN 2026-12-16: from grass `154,26` one east step printed `wrap=1` and `step=45,26`. Both cells are open land. The bottom bar title while Play is on is `Sphere walk`. No new book: this is still `earth-moth`, so the hills stay. A free-worker draft was not used for this function; the proof had to run on the real op against ETOPO5.
+- Moon, mars, and solar are the same writer (`pages`). `planet_ball_op` is the shared ball formula.
+- The 72-cell ringed dome is page `backup`. Leave it.
+
+**Minecraft play** is two layers. The sprint design is `16.game/GAME-MECHANICS-SPRINT.md` section mcl-hq (break, place, hotbar, gravity, craft, hunger, mobs, day). What is actually compiled:
+
+- `@.apps/mcl-hq/ops/mcl_hq.c` verbs `mine`, `place`, `hold`, `craft`, `bag`, `recipes`. A dig or build is an event row. The world is the BLOCK rows of rooms, not the ETOPO ball. This is the flat room prototype.
+- `@.apps/vox/ops/vox_op.c` is the play set to call: `walk`, `face`, `jump`, `mine`, `place`, `craft`, `eat`, `give`, `wait`, `sleep`, `bag`, `hunger`, `status` (day and light), `fire`, `light`, plus the vehicle verbs. The ledger is the authority (`replay` refuses a hand edit, exit 14). The desk is a projection (`desk`).
+
+**Do not use** `@.apps/tearit-map` for this. `16.game/TEARITIZATION-FORWARD-GUIDANCE-2026-11-23.md` section 0: that book stays the civ slice. No break stages and no new generator there.
+
+**The join, not built:** page `planet` keeps the earth-moth desk (hills). Break, place, and the hotbar are `vox_op` rows. Wrap-around and "down" toward the centre are still missing. They are a walk rule on this page, not a new app.
 
 ## 1. What the Mario Galaxy demo does (READ from the owner's download, hlorenzi: gravityMesh.js, objPlayer.js, objLaunchStar.js, objCamera.js)
 - Gravity is not "down": it is a VECTOR FIELD defined by the surface. `gravityMesh.getGravity(pos)` finds the nearest surface patch and returns its normal (a cross product of two bezier tangents), so "up" is the local surface normal.

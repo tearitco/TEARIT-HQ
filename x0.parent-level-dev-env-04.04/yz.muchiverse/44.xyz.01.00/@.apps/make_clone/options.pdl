@@ -1,0 +1,379 @@
+# make_clone options. Every slider, measure, pose and clothing name from makehuman-data 0.0.2 (the demo pack).
+# SLIDER | group | target | min | max
+# MEASURE | name
+# POSE | name
+# CLOTHES | name
+SLIDER | head | head-age | less | more
+SLIDER | head | head-angle | in | out
+SLIDER | head | head | skinny | fat
+SLIDER | head | head-oval | min | max
+SLIDER | head | head-round | min | max
+SLIDER | head | head-rectangular | min | max
+SLIDER | head | head-square | min | max
+SLIDER | head | head-triangular | min | max
+SLIDER | head | head-invertedtriangular | min | max
+SLIDER | head | head-diamond | min | max
+SLIDER | head | head-scale-depth | less | more
+SLIDER | head | head-scale-horiz | less | more
+SLIDER | head | head-scale-vert | less | more
+SLIDER | head | head-trans | in | out
+SLIDER | head | head-trans | down | up
+SLIDER | head | head-trans | backward | forward
+SLIDER | head | head-back-scale-depth | less | more
+SLIDER | forehead | forehead-trans-depth | forward | backward
+SLIDER | forehead | forehead-scale-vert | less | more
+SLIDER | forehead | forehead-nubian | less | more
+SLIDER | forehead | forehead-temple | in | out
+SLIDER | eyebrows | eyebrows-trans-depth | less | more
+SLIDER | eyebrows | eyebrows-angle | up | down
+SLIDER | eyebrows | eyebrows-trans-vert | less | more
+SLIDER | neck | neck-double | less | more
+SLIDER | neck | neck-scale-depth | less | more
+SLIDER | neck | neck-scale-horiz | less | more
+SLIDER | neck | neck-scale-vert | less | more
+SLIDER | neck | neck-trans-horiz | in | out
+SLIDER | neck | neck-trans-vert | down | up
+SLIDER | neck | neck-trans-depth | forward | backward
+SLIDER | neck | neck-back-scale-depth | less | more
+SLIDER | eyes | r-eye-bag | min | max
+SLIDER | eyes | r-eye-bag | in | out
+SLIDER | eyes | r-eye-bag-height | min | max
+SLIDER | eyes | r-eye-eyefold-angle | down | up
+SLIDER | eyes | r-eye-epicanthus | in | out
+SLIDER | eyes | r-eye-eyefold | concave | convex
+SLIDER | eyes | r-eye-eyefold | down | up
+SLIDER | eyes | r-eye-height1 | min | max
+SLIDER | eyes | r-eye-height2 | min | max
+SLIDER | eyes | r-eye-height3 | min | max
+SLIDER | eyes | r-eye-push1 | in | out
+SLIDER | eyes | r-eye-push2 | out | in
+SLIDER | eyes | r-eye-move | in | out
+SLIDER | eyes | r-eye-move | down | up
+SLIDER | eyes | r-eye-size | small | big
+SLIDER | eyes | r-eye-corner1 | down | up
+SLIDER | eyes | r-eye-corner2 | down | up
+SLIDER | eyes | l-eye-bag | min | max
+SLIDER | eyes | l-eye-bag | in | out
+SLIDER | eyes | l-eye-bag-height | min | max
+SLIDER | eyes | l-eye-eyefold-angle | down | up
+SLIDER | eyes | l-eye-epicanthus | in | out
+SLIDER | eyes | l-eye-eyefold | concave | convex
+SLIDER | eyes | l-eye-eyefold | down | up
+SLIDER | eyes | l-eye-height1 | min | max
+SLIDER | eyes | l-eye-height2 | min | max
+SLIDER | eyes | l-eye-height3 | min | max
+SLIDER | eyes | l-eye-push1 | in | out
+SLIDER | eyes | l-eye-push2 | out | in
+SLIDER | eyes | l-eye-move | in | out
+SLIDER | eyes | l-eye-move | down | up
+SLIDER | eyes | l-eye-size | small | big
+SLIDER | eyes | l-eye-corner1 | down | up
+SLIDER | eyes | l-eye-corner2 | down | up
+SLIDER | nose | nose-trans-vert | down | up
+SLIDER | nose | nose-trans-depth | backward | forward
+SLIDER | nose | nose-trans-horiz | in | out
+SLIDER | nose | nose-scale-vert | decr | incr
+SLIDER | nose | nose-scale-horiz | decr | incr
+SLIDER | nose | nose-scale-depth | decr | incr
+SLIDER | nose | nose-nostril-width | min | max
+SLIDER | nose | nose-point-width | less | more
+SLIDER | nose | nose-height | min | max
+SLIDER | nose | nose-width1 | min | max
+SLIDER | nose | nose-width2 | min | max
+SLIDER | nose | nose-width3 | min | max
+SLIDER | nose | nose-compression | compress | uncompress
+SLIDER | nose | nose-curve | concave | convex
+SLIDER | nose | nose-greek | lessgreek | moregreek
+SLIDER | nose | nose-hump | lesshump | morehump
+SLIDER | nose | nose-volume | potato | point
+SLIDER | nose | nose-nostrils-angle | down | up
+SLIDER | nose | nose-point | down | up
+SLIDER | nose | nose-septumangle | decr | incr
+SLIDER | nose | nose-flaring | decr | incr
+SLIDER | mouth | mouth-scale-horiz | decr | incr
+SLIDER | mouth | mouth-scale-vert | decr | incr
+SLIDER | mouth | mouth-scale-depth | decr | incr
+SLIDER | mouth | mouth-trans | in | out
+SLIDER | mouth | mouth-trans | down | up
+SLIDER | mouth | mouth-trans | backward | forward
+SLIDER | mouth | mouth-lowerlip-height | min | max
+SLIDER | mouth | mouth-lowerlip-width | min | max
+SLIDER | mouth | mouth-upperlip-height | min | max
+SLIDER | mouth | mouth-upperlip-width | min | max
+SLIDER | mouth | mouth-cupidsbow-width | min | max
+SLIDER | mouth | mouth-dimples | in | out
+SLIDER | mouth | mouth-laugh-lines | in | out
+SLIDER | mouth | mouth-lowerlip-ext | up | down
+SLIDER | mouth | mouth-angles | down | up
+SLIDER | mouth | mouth-lowerlip-middle | up | down
+SLIDER | mouth | mouth-lowerlip-volume | deflate | inflate
+SLIDER | mouth | mouth-philtrum-volume | increase | decrease
+SLIDER | mouth | mouth-upperlip-volume | deflate | inflate
+SLIDER | mouth | mouth-upperlip-ext | down | up
+SLIDER | mouth | mouth-upperlip-middle | down | up
+SLIDER | mouth | mouth-cupidsbow | decr | incr
+SLIDER | ears | r-ear-trans-depth | backward | forward
+SLIDER | ears | r-ear-size | small | big
+SLIDER | ears | r-ear-trans-vert | down | up
+SLIDER | ears | r-ear-height | min | max
+SLIDER | ears | r-ear-lobe | min | max
+SLIDER | ears | r-ear-shape1 | pointed | triangle
+SLIDER | ears | r-ear-rot | backward | forward
+SLIDER | ears | r-ear-shape2 | square | round
+SLIDER | ears | r-ear-width | min | max
+SLIDER | ears | r-ear-wing | in | out
+SLIDER | ears | r-ear-flap | in | out
+SLIDER | ears | l-ear-trans-depth | backward | forward
+SLIDER | ears | l-ear-size | small | big
+SLIDER | ears | l-ear-trans-vert | down | up
+SLIDER | ears | l-ear-height | min | max
+SLIDER | ears | l-ear-lobe | min | max
+SLIDER | ears | l-ear-shape1 | pointed | triangle
+SLIDER | ears | l-ear-rot | backward | forward
+SLIDER | ears | l-ear-shape2 | square | round
+SLIDER | ears | l-ear-width | min | max
+SLIDER | ears | l-ear-wing | in | out
+SLIDER | ears | l-ear-flap | in | out
+SLIDER | chin | chin-jaw-drop | less | more
+SLIDER | chin | chin-cleft | in | out
+SLIDER | chin | chin-prominent | less | more
+SLIDER | chin | chin-width | min | max
+SLIDER | chin | chin-height | min | max
+SLIDER | chin | chin-bones | in | out
+SLIDER | chin | chin-prognathism | less | more
+SLIDER | cheek | l-cheek-volume | deflate | inflate
+SLIDER | cheek | l-cheek-bones | in | out
+SLIDER | cheek | l-cheek-inner | deflate | inflate
+SLIDER | cheek | l-cheek-trans-vert | down | up
+SLIDER | cheek | r-cheek-volume | deflate | inflate
+SLIDER | cheek | r-cheek-bones | in | out
+SLIDER | cheek | r-cheek-inner | deflate | inflate
+SLIDER | cheek | r-cheek-trans-vert | down | up
+SLIDER | torso | torso-scale-depth | decr | incr
+SLIDER | torso | torso-scale-horiz | decr | incr
+SLIDER | torso | torso-scale-vert | decr | incr
+SLIDER | torso | torso-trans-horiz | in | out
+SLIDER | torso | torso-trans-vert | down | up
+SLIDER | torso | torso-trans-depth | forward | backward
+SLIDER | torso | torso-vshape | less | more
+SLIDER | torso | torso-muscle-dorsi | decr | incr
+SLIDER | torso | torso-muscle-pectoral | decr | incr
+SLIDER | hip | hip-scale-depth | decr | incr
+SLIDER | hip | hip-scale-horiz | decr | incr
+SLIDER | hip | hip-scale-vert | decr | incr
+SLIDER | hip | hip-trans | in | out
+SLIDER | hip | hip-trans | down | up
+SLIDER | hip | hip-trans | forward | backward
+SLIDER | hip | hip-waist | down | up
+SLIDER | stomach | stomach-navel | in | out
+SLIDER | stomach | stomach-tone | decr | incr
+SLIDER | stomach | stomach-pregnant | decr | incr
+SLIDER | stomach | stomach-navel | down | up
+SLIDER | buttocks | buttocks-volume | decr | incr
+SLIDER | pelvis | pelvis-tone | decr | incr
+SLIDER | pelvis | bulge | decr | incr
+SLIDER | armslegs | r-hand-fingers-distance | decr | incr
+SLIDER | armslegs | r-hand-fingers-diameter | decr | incr
+SLIDER | armslegs | r-hand-fingers-length | decr | incr
+SLIDER | armslegs | r-hand-scale | decr | incr
+SLIDER | armslegs | r-hand-trans | in | out
+SLIDER | armslegs | l-hand-fingers-distance | decr | incr
+SLIDER | armslegs | l-hand-fingers-diameter | decr | incr
+SLIDER | armslegs | l-hand-fingers-length | decr | incr
+SLIDER | armslegs | l-hand-scale | decr | incr
+SLIDER | armslegs | l-hand-trans | in | out
+SLIDER | armslegs | r-foot-scale | decr | incr
+SLIDER | armslegs | r-foot-trans | in | out
+SLIDER | armslegs | r-foot-trans | forward | backward
+SLIDER | armslegs | l-foot-scale | decr | incr
+SLIDER | armslegs | l-foot-trans | in | out
+SLIDER | armslegs | l-foot-trans | forward | backward
+SLIDER | armslegs | r-lowerarm-scale-depth | decr | incr
+SLIDER | armslegs | r-lowerarm-scale-horiz | decr | incr
+SLIDER | armslegs | r-lowerarm-scale-vert | decr | incr
+SLIDER | armslegs | r-lowerarm | skinny | fat
+SLIDER | armslegs | r-lowerarm-muscle | decr | incr
+SLIDER | armslegs | r-upperarm-scale-depth | decr | incr
+SLIDER | armslegs | r-upperarm-scale-horiz | decr | incr
+SLIDER | armslegs | r-upperarm-scale-vert | decr | incr
+SLIDER | armslegs | r-upperarm | skinny | fat
+SLIDER | armslegs | r-upperarm-shoulder-muscle | decr | incr
+SLIDER | armslegs | r-upperarm-muscle | decr | incr
+SLIDER | armslegs | l-lowerarm-scale-depth | decr | incr
+SLIDER | armslegs | l-lowerarm-scale-horiz | decr | incr
+SLIDER | armslegs | l-lowerarm-scale-vert | decr | incr
+SLIDER | armslegs | l-lowerarm | skinny | fat
+SLIDER | armslegs | l-lowerarm-muscle | decr | incr
+SLIDER | armslegs | l-upperarm-scale-depth | decr | incr
+SLIDER | armslegs | l-upperarm-scale-horiz | decr | incr
+SLIDER | armslegs | l-upperarm-scale-vert | decr | incr
+SLIDER | armslegs | l-upperarm | skinny | fat
+SLIDER | armslegs | l-upperarm-shoulder-muscle | decr | incr
+SLIDER | armslegs | l-upperarm-muscle | decr | incr
+SLIDER | armslegs | r-leg-genu | varun | valgus
+SLIDER | armslegs | r-lowerleg-scale-depth | decr | incr
+SLIDER | armslegs | r-lowerleg-scale-horiz | decr | incr
+SLIDER | armslegs | r-lowerleg | skinny | fat
+SLIDER | armslegs | r-lowerleg-muscle | decr | incr
+SLIDER | armslegs | r-upperleg-scale-depth | decr | incr
+SLIDER | armslegs | r-upperleg-scale-horiz | decr | incr
+SLIDER | armslegs | r-upperleg-scale-vert | decr | incr
+SLIDER | armslegs | r-upperleg | skinny | fat
+SLIDER | armslegs | r-upperleg-muscle | decr | incr
+SLIDER | armslegs | l-leg-genu | varun | valgus
+SLIDER | armslegs | l-lowerleg-scale-depth | decr | incr
+SLIDER | armslegs | l-lowerleg-scale-horiz | decr | incr
+SLIDER | armslegs | l-lowerleg | skinny | fat
+SLIDER | armslegs | l-lowerleg-muscle | decr | incr
+SLIDER | armslegs | l-upperleg-scale-depth | decr | incr
+SLIDER | armslegs | l-upperleg-scale-horiz | decr | incr
+SLIDER | armslegs | l-upperleg-scale-vert | decr | incr
+SLIDER | armslegs | l-upperleg | skinny | fat
+SLIDER | armslegs | l-upperleg-muscle | decr | incr
+SLIDER | breast | BreastSize | min | max
+SLIDER | breast | BreastFirmness | min | max
+SLIDER | breast | breast-trans-vert | down | up
+SLIDER | breast | breast-dist | min | max
+SLIDER | breast | breast-point | min | max
+SLIDER | breast | breast-volume-vert | up | down
+SLIDER | breast | nipple-size | min | max
+SLIDER | breast | nipple-point | in | out
+SLIDER | genitals | penis-length | min | max
+SLIDER | genitals | penis-circ | min | max
+SLIDER | genitals | penis-testicles | min | max
+SLIDER | macrodetails | Gender | min | max
+SLIDER | macrodetails | Age | min | max
+SLIDER | macrodetails | African | min | max
+SLIDER | macrodetails | Asian | min | max
+SLIDER | macrodetails | Caucasian | min | max
+SLIDER | macrodetails-universal | Muscle | min | max
+SLIDER | macrodetails-universal | Weight | min | max
+SLIDER | macrodetails-height | Height | min | max
+SLIDER | macrodetails-proportions | BodyProportions | min | max
+SLIDER | legs | legs-upperlegheight | decr | incr
+SLIDER | legs | legs-lowerlegheight | decr | incr
+MEASURE | measure-neckcirc
+MEASURE | measure-neckheight
+MEASURE | measure-upperarm
+MEASURE | measure-upperarmlenght
+MEASURE | measure-lowerarmlenght
+MEASURE | measure-wrist
+MEASURE | measure-frontchest
+MEASURE | measure-bust
+MEASURE | measure-underbust
+MEASURE | measure-waist
+MEASURE | measure-napetowaist
+MEASURE | measure-waisttohip
+MEASURE | measure-shoulder
+MEASURE | measure-hips
+MEASURE | measure-upperlegheight
+MEASURE | measure-thighcirc
+MEASURE | measure-lowerlegheight
+MEASURE | measure-calf
+MEASURE | measure-kneecirc
+MEASURE | measure-ankle
+POSE | prostrate01
+POSE | Harvey_StandingFashion1
+POSE | Harvey_IDunno
+POSE | sit_on_ground01
+POSE | Harvey_StandingFashion3
+POSE | run01
+POSE | sit01
+POSE | Harvey_FashionCloseup2
+POSE | Harvey_sittingfashion1
+POSE | Harvey_Fightpose2
+POSE | tpose
+POSE | Harvey_FashionCloseup1
+POSE | mh-rigging351-benchmark1
+POSE | sitting
+POSE | lie_pensive_01
+POSE | Harvey_Super1
+POSE | Harvey_Super2
+POSE | Harvey_selfie1
+POSE | fight04
+POSE | fight01
+POSE | Harvey_Fightpose1
+POSE | fight03
+POSE | fight02
+POSE | standing02
+POSE | standing03
+POSE | standing01
+POSE | standing06
+POSE | standing04
+POSE | standing05
+POSE | Snorkel_Diver_01
+POSE | Harvey_SittingFashion2
+POSE | Harvey_StandingFashion2
+POSE | gym01
+POSE | akimbo01
+POSE | genuflect01
+POSE | fly02
+POSE | fly01
+CLOTHES | armsleeve_fishnet_medium
+CLOTHES | armsleeve_white_s
+CLOTHES | Asymmetric_Tunic_and_Sash
+CLOTHES | Babydoll
+CLOTHES | bandbikinibra
+CLOTHES | bandbikinislip
+CLOTHES | bandeau_bra
+CLOTHES | BrazBikiniBra
+CLOTHES | BrazBikiniSlip
+CLOTHES | Coat
+CLOTHES | Cocktaildress
+CLOTHES | F_Beach_Dress_01
+CLOTHES | F_Bikini_01
+CLOTHES | F_Dress_01
+CLOTHES | F_Dress_02
+CLOTHES | F_Dress_03
+CLOTHES | F_Dress_04
+CLOTHES | fedora
+CLOTHES | fedora_cocked
+CLOTHES | female_casualsuit01
+CLOTHES | female_casualsuit02
+CLOTHES | female_elegantsuit01
+CLOTHES | female_panties_01
+CLOTHES | female_sportsuit01
+CLOTHES | female_top_01
+CLOTHES | Fishing_Hat_01
+CLOTHES | F_One-piece_Swimsuit_01
+CLOTHES | frenchbra
+CLOTHES | glasses
+CLOTHES | HarveyCapeV1
+CLOTHES | Harvey_MadScientistGlovesV1
+CLOTHES | Harvey_PantsBootsV1
+CLOTHES | Harvey_Sweater2
+CLOTHES | Harvey_VestV1
+CLOTHES | JeansSkirt
+CLOTHES | male_casualsuit01
+CLOTHES | male_casualsuit02
+CLOTHES | male_casualsuit03
+CLOTHES | male_casualsuit04
+CLOTHES | male_casualsuit05
+CLOTHES | male_casualsuit06
+CLOTHES | male_elegantsuit01
+CLOTHES | male_worksuit01
+CLOTHES | miniskirt
+CLOTHES | pith_helmet
+CLOTHES | Rolled_neck_blouse
+CLOTHES | Rucksack1
+CLOTHES | Sari1
+CLOTHES | shoes01
+CLOTHES | shoes02
+CLOTHES | shoes03
+CLOTHES | shoes04
+CLOTHES | shoes05
+CLOTHES | shoes06
+CLOTHES | ShortJeans
+CLOTHES | short_tail_camo_tee
+CLOTHES | Sleeveless
+CLOTHES | spaghetti-top
+CLOTHES | String3
+CLOTHES | Tank_Top_01
+CLOTHES | Teddy
+CLOTHES | Tightjeans
+CLOTHES | toenail
+CLOTHES | transparent_bra
+CLOTHES | TubeDress
+CLOTHES | TubeTop
+CLOTHES | VNeckTop
+CLOTHES | WinterBoots

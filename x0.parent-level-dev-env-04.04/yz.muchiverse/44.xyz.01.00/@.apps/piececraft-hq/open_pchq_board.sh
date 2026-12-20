@@ -268,6 +268,10 @@ proj_pids()  { for _bp in $(pgrep -f "pchq_board_projector\.\+x" 2>/dev/null); d
 
 existing="$(board_pids) $(proj_pids)"
 existing="$(echo "$existing" | tr ' ' '\n' | grep -v '^$' | sort -u || true)"
+# PCHQ_KEEP_OPEN=1 (rpg-edit extra session): do not kill a window that is already open. Each session is its own PCHQ_PKG and its own window pid.
+if [ -n "${PCHQ_KEEP_OPEN:-}" ]; then
+    existing=""
+fi
 if [ -n "$existing" ]; then
     echo "open_pchq_board: replacing board window: $(echo $existing | tr '\n' ' ')"
     echo "$existing" | xargs -r kill -TERM 2>/dev/null || true
