@@ -1,0 +1,7 @@
+# cn_circuit.job.pdl: free-worker job: circuit_op.c, a rate-model stepper over a connectome graph. Expected output from an independent awk oracle (cn_judge.txt).
+JOB | cn_circuit | opencode/big-pickle,opencode/seaglass-alpha-free,opencode/deepseek-v4.1-flash-free | 900 | @.apps/connectome/jobs/cn_circuit.task.txt | circuit_op.c
+INPUT | @.apps/connectome/jobs/cn_tiny_graph.pdl
+INPUT | @.apps/connectome/jobs/cn_tiny_stim.pdl
+INPUT | @.apps/connectome/jobs/cn_judge.txt
+JUDGE | sh cn_judge.txt
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

@@ -1,0 +1,3 @@
+# STIM | step | name | value  (added to that neuron input at that step)
+STIM | 0 | A | 1.0
+STIM | 2 | B | 0.5

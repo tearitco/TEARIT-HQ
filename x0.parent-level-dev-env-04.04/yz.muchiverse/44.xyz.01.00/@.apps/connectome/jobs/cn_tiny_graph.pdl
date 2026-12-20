@@ -1,0 +1,9 @@
+# tiny circuit: N | name ; E | from | to | weight
+N | A
+N | B
+N | C
+N | D
+E | A | B | 0.5
+E | B | C | -1.0
+E | C | C | 0.3
+E | A | D | 2.0

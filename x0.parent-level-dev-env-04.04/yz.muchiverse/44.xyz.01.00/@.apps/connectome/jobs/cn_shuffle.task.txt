@@ -1,0 +1,21 @@
+TASK: write ONE C file, shuffle_op.c (C99, libc only, no Python, no shell scripts). Work ONLY inside this folder.
+
+WHAT IT IS
+The CONTROL for a wiring experiment: take a connectome graph and rewire it at random while keeping every neuron's in-degree and out-degree, and keeping the multiset of weights. If the real wiring does no better than its shuffled twin, the wiring is not what matters.
+
+GRAPH FILE (text; fields separated by " | " with optional spaces; # lines and blank lines ignored):
+   N | <name>                    a neuron
+   E | <from> | <to> | <weight>  a directed edge (self edges and repeated pairs are allowed in the INPUT)
+
+USAGE:  shuffle_op <graph> <seed> <swaps> <out>
+  seed: unsigned integer (use a 64-bit xorshift or splitmix generator you write yourself; do NOT use rand()/time, the result must be the same on every machine for the same seed).
+  swaps: number of double-edge-swap ATTEMPTS (integer >= 0).
+  One attempt: pick two distinct edges (a->b, w1) and (c->d, w2) uniformly; the swap makes them (a->d, w1) and (c->b, w2). REFUSE the attempt (leave both edges as they were) if it would create a self edge that neither edge was, or would create an edge pair (from,to) that already exists elsewhere in the current graph. Weights stay with their SOURCE side (w1 stays on the edge that still starts at a).
+  out file: all N rows first, in the input order, then all E rows in the CURRENT edge order (the edge array order, not sorted), weights printed with the shortest form "%.6g".
+  stdout, exactly one line:   shuffle neurons=<N> edges=<E> swaps_done=<number of attempts that were NOT refused>
+  Errors (stderr, exit 2, no output file): wrong argument count, unreadable file, duplicate neuron name, an edge naming an unknown neuron, a bad number, swaps < 0.
+  Store the graph as arrays and a hash set of the (from,to) pairs; no N x N matrix.
+
+PROPERTIES the judge checks (cn_shuffle_judge.txt; run:  bash cn_shuffle_judge.txt): same neuron rows; same number of edges; per-neuron out-degree and in-degree equal to the input; the sorted list of weights equal to the input's; no duplicate (from,to) pair that was not already duplicated... (the judge's fixture has none); the same seed gives identical bytes; a different seed gives different bytes; with swaps=0 the edge rows equal the input's; with 2000 swaps the edge list differs from the input.
+Compile with:  gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o shuffle_op shuffle_op.c -lm   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

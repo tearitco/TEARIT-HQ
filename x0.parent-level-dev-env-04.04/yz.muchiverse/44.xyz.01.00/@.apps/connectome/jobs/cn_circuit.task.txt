@@ -1,0 +1,26 @@
+TASK: write ONE C file, circuit_op.c (C99, libc only, no Python, no shell scripts). Work ONLY inside this folder.
+
+WHAT IT IS
+A tiny rate-model circuit stepper. A connectome (wiring diagram) is a list of neurons and weighted directed edges. The op runs a synchronous update for a number of steps with a stimulus table and writes every neuron's final state.
+
+FILES (text, one row per line, fields separated by " | " with optional spaces; lines starting # and blank lines are ignored)
+ graph:  N | <name>                      a neuron (names unique, no spaces or bars, at most 100000 neurons)
+         E | <from> | <to> | <weight>    an edge (weight is a decimal; self edges and repeated pairs allowed; repeated pairs ADD)
+ stim:   STIM | <step> | <name> | <value>   value is added to that neuron's input at that step (step 0 is the first update)
+
+THE UPDATE (x(0) = 0 for every neuron; synchronous: every neuron reads the OLD states of the others)
+   for t = 0 .. steps-1:   a_j = leak * x_j(t) + sum of STIM values for (t, j) + sum over edges i->j of weight * x_i(t)
+                           x_j(t+1) = tanh(a_j)
+ Use doubles and tanh() from math.h.
+
+USAGE:  circuit_op run <graph> <stim> <steps> <leak> <out>
+  steps is an integer >= 1; leak is a number in [0, 1].
+  out file: one line per neuron IN GRAPH ORDER:   X | <name> | <value printed with %.6f>
+  stdout, exactly one line:   circuit neurons=<N> edges=<E> steps=<S>
+  Errors (message to stderr, exit 2, no output file left written): wrong argument count or unknown first word; an unreadable file; a duplicate neuron name; an edge or STIM naming an unknown neuron; steps < 1; leak outside [0,1]; a bad number; a malformed row.
+  Memory: store edges as arrays (from, to, weight); do not build an N x N matrix.
+
+HAND VALUES (graph cn_tiny_graph.pdl, stim cn_tiny_stim.pdl): leak 0, 1 step: A = 0.761594, B = 0.000000. leak 0, 2 steps: B = 0.363399, D = 0.909252.
+The judge cn_judge.txt compares your output byte for byte with an independent awk implementation (leak 0.2, 4 steps) and tests the refusals. Run it: sh cn_judge.txt  (it compiles your file as circuit_op.c in this folder).
+Compile with:  gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o circuit_op circuit_op.c -lm   (must be clean)
+Write a short NOTES.md: what you ran and what it printed. Do not claim a check you did not run.

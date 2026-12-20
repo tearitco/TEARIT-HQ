@@ -1,0 +1,24 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o shf shuffle_op.c -lm
+awk 'BEGIN{for(i=0;i<12;i++)printf "N | n%d\n",i; k=0; for(i=0;i<12;i++)for(d=1;d<=3;d++){printf "E | n%d | n%d | %d.5\n",i,(i*5+d*d+d)%12,(i+d)%4+1}}' > g.pdl
+# the generator may create a self edge or duplicates; drop them so the fixture is clean
+awk -F' [|] ' '/^N/{print;next} $2!=$3 && !(($2 SUBSEP $3) in s){s[$2,$3]=1;print}' g.pdl > g1.pdl
+NE=$(grep -c '^E' g1.pdl); test "$NE" -ge 20
+test "$(./shf g1.pdl 7 2000 o1.pdl)" != ""
+./shf g1.pdl 7 2000 o1b.pdl >/dev/null; cmp o1.pdl o1b.pdl
+./shf g1.pdl 8 2000 o2.pdl >/dev/null; if cmp -s o1.pdl o2.pdl; then exit 1; fi
+./shf g1.pdl 7 0 o0.pdl >/dev/null; diff <(grep '^E' g1.pdl | sed 's/ *| */|/g') <(grep '^E' o0.pdl | sed 's/ *| */|/g') >/dev/null
+if diff <(grep '^E' g1.pdl | sed 's/ *| */|/g') <(grep '^E' o1.pdl | sed 's/ *| */|/g') >/dev/null; then exit 1; fi
+test "$(grep -c '^E' o1.pdl)" = "$NE"
+diff <(grep '^N' g1.pdl | sed 's/ *| */|/g') <(grep '^N' o1.pdl | sed 's/ *| */|/g') >/dev/null
+deg() { awk -F' *[|] *' '/^E/{o[$2]++; i[$3]++} END{for(k in o)print "out",k,o[k]; for(k in i)print "in",k,i[k]}' "$1" | sort; }
+test "$(deg g1.pdl)" = "$(deg o1.pdl)"
+wts() { awk -F' *[|] *' '/^E/{print $4+0}' "$1" | sort -g; }
+test "$(wts g1.pdl)" = "$(wts o1.pdl)"
+test "$(awk -F' *[|] *' '/^E/{k=$2 SUBSEP $3; if(k in s)d++; s[k]=1} END{print d+0}' o1.pdl)" = "0"
+test "$(awk -F' *[|] *' '/^E/&&$2==$3{n++} END{print n+0}' o1.pdl)" = "0"
+# refusals
+printf 'N | A\nE | A | Z | 1\n' > b1.pdl; if ./shf b1.pdl 1 1 x.pdl 2>/dev/null; then exit 1; fi
+if ./shf g1.pdl 1 -5 x.pdl 2>/dev/null; then exit 1; fi
+if ./shf nothere.pdl 1 1 x.pdl 2>/dev/null; then exit 1; fi
+if ./shf 2>/dev/null; then exit 1; fi

@@ -1,0 +1,30 @@
+# connectome (2026-12-20): the rate-model circuit op over a wiring graph (@.apps/connectome/ops/circuit_op.c). HAND values, computed by hand from tanh(): 4 neurons A,B,C,D; edges A>B 0.5, B>C -1.0, C>C 0.3, A>D 2.0;
+# stim A=1.0 at step 0, B=0.5 at step 2. Leak 0, 1 step: A = tanh(1) = 0.761594, B = 0. Leak 0, 2 steps: B = tanh(0.5*0.761594) = 0.363399, D = tanh(2*0.761594) = 0.909252.
+# The byte-for-byte check against an independent awk oracle (leak 0.2, 4 steps) lives in jobs/cn_judge.txt. Experiment plan: XO 32.Dec/dec-20/2.fly-and-worm-connectomes-x-our-ai-stack.md.
+RESULTS | ../results/connectome.txt
+ENV | LC_ALL | C
+CASE | circuit_op
+SCRATCH |
+COPY | @.apps/connectome/ops/circuit_op.c | c.c
+COPY | @.apps/connectome/jobs/cn_tiny_graph.pdl | g.pdl
+COPY | @.apps/connectome/jobs/cn_tiny_stim.pdl | s.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/c.+x | $T/c.c | -lm
+EXPECT_EXIT | 0 | circuit-op-compiles-clean
+RUN | $T/c.+x | run | $T/g.pdl | $T/s.pdl | 1 | 0 | $T/o1.txt
+EXPECT_OUT_IS | circuit neurons=4 edges=4 steps=1 | summary-line
+RUN | cat | $T/o1.txt
+EXPECT_OUT | X \p A \p 0.761594 | HAND-A-is-tanh-1
+EXPECT_OUT | X \p B \p 0.000000 | HAND-B-has-not-heard-yet
+RUN | $T/c.+x | run | $T/g.pdl | $T/s.pdl | 2 | 0 | $T/o2.txt
+RUN | cat | $T/o2.txt
+EXPECT_OUT | X \p B \p 0.363399 | HAND-B-is-tanh-0.5-times-0.761594
+EXPECT_OUT | X \p D \p 0.909252 | HAND-D-is-tanh-2-times-0.761594
+RUN | sh | -c | printf '# none\n' > $T/n.pdl; $T/c.+x run $T/g.pdl $T/n.pdl 5 0.5 $T/z.txt > /dev/null; grep -c ' 0.000000' $T/z.txt
+EXPECT_OUT_IS | 4 | NEGATIVE-with-no-stimulus-every-neuron-stays-0
+RUN | sh | -c | printf 'N \p A\nE \p A \p Z \p 1\n' > $T/b1.pdl; if $T/c.+x run $T/b1.pdl $T/n.pdl 1 0 $T/x.txt 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-an-edge-to-an-unknown-neuron-is-refused
+RUN | sh | -c | if $T/c.+x run $T/g.pdl $T/n.pdl 0 0 $T/x.txt 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-zero-steps-is-refused
+RUN | sh | -c | if $T/c.+x run $T/g.pdl $T/n.pdl 1 2 $T/x.txt 2>/dev/null; then echo accepted; else echo refused; fi
+EXPECT_OUT_IS | refused | NEGATIVE-leak-above-1-is-refused
+CLEAN |

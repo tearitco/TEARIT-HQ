@@ -1,0 +1,40 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o cn circuit_op.c -lm
+# independent oracle: awk, same equation, written separately from the op
+cat > oracle.awk <<'AW'
+BEGIN { FS=" *\\| *" }
+FILENAME==G && $1=="N" { n++; nm[n]=$2; id[$2]=n; next }
+FILENAME==G && $1=="E" { e++; ef[e]=id[$2]; et[e]=id[$3]; ew[e]=$4; next }
+FILENAME==S && $1=="STIM" { s++; ss[s]=$2; sn[s]=id[$3]; sv[s]=$4; next }
+END {
+  for (i=1;i<=n;i++) x[i]=0
+  for (t=0;t<STEPS;t++) {
+    for (j=1;j<=n;j++) a[j]=LEAK*x[j]
+    for (k=1;k<=s;k++) if (ss[k]==t) a[sn[k]]+=sv[k]
+    for (k=1;k<=e;k++) a[et[k]]+=ew[k]*x[ef[k]]
+    for (j=1;j<=n;j++) { y=a[j]; if (y>20) y=20; if (y<-20) y=-20; q=exp(2*y); y2=(q-1)/(q+1); nx[j]=y2 }
+    for (j=1;j<=n;j++) x[j]=nx[j]
+  }
+  for (i=1;i<=n;i++) printf "X | %s | %.6f\n", nm[i], x[i]
+}
+AW
+awk -v G=cn_tiny_graph.pdl -v S=cn_tiny_stim.pdl -v STEPS=4 -v LEAK=0.2 -f oracle.awk cn_tiny_graph.pdl cn_tiny_stim.pdl > want.txt
+test "$(./cn run cn_tiny_graph.pdl cn_tiny_stim.pdl 4 0.2 got.txt)" = "circuit neurons=4 edges=4 steps=4"
+cmp want.txt got.txt
+# HAND values (leak 0, 2 steps, stim A=1 at step 0): x1 = tanh(1) at A, D=0 ; x2: B = tanh(0.5*0.761594)=0.363...; D = tanh(2*0.761594)
+test "$(./cn run cn_tiny_graph.pdl cn_tiny_stim.pdl 1 0 h1.txt)" = "circuit neurons=4 edges=4 steps=1"
+grep -qx 'X | A | 0.761594' h1.txt
+grep -qx 'X | B | 0.000000' h1.txt
+./cn run cn_tiny_graph.pdl cn_tiny_stim.pdl 2 0 h2.txt >/dev/null
+grep -qx 'X | B | 0.363399' h2.txt
+grep -qx 'X | D | 0.909252' h2.txt
+# stimulus does not touch an unconnected change: zero stimulus gives zeros
+printf '# none\n' > nostim.pdl; ./cn run cn_tiny_graph.pdl nostim.pdl 5 0.5 z.txt >/dev/null; test "$(grep -c '0.000000' z.txt)" = "4"
+# refusals
+printf 'N | A\nE | A | Z | 1\n' > bad1.pdl; if ./cn run bad1.pdl nostim.pdl 1 0 x.txt 2>/dev/null; then exit 1; fi
+printf 'N | A\nN | A\n' > bad2.pdl; if ./cn run bad2.pdl nostim.pdl 1 0 x.txt 2>/dev/null; then exit 1; fi
+printf 'STIM | 0 | Q | 1\n' > bad3.pdl; if ./cn run cn_tiny_graph.pdl bad3.pdl 1 0 x.txt 2>/dev/null; then exit 1; fi
+if ./cn run cn_tiny_graph.pdl nostim.pdl 0 0 x.txt 2>/dev/null; then exit 1; fi
+if ./cn run nothere.pdl nostim.pdl 1 0 x.txt 2>/dev/null; then exit 1; fi
+if ./cn run cn_tiny_graph.pdl nostim.pdl 1 2 x.txt 2>/dev/null; then exit 1; fi
+if ./cn 2>/dev/null; then exit 1; fi
