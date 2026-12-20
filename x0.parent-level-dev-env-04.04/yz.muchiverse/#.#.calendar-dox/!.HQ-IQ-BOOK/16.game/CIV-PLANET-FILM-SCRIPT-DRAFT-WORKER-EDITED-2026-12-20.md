@@ -29,3 +29,19 @@ JA | 9 | もう一つのターン。ゲームの1ターンは台帳の一行。
 JA | 10 | 近くで見ると、ユニットは惑星からまっすぐ立つ塔。
 JA | 11 | 世界は200×200タイル。ルールはこのプロジェクトの2D Civilizationから。
 JA | 12 | 開拓民と戦士が毎ターン動く。ライバルは自動で動き、台帳はきれいに再生される。
+
+## HOW TO PLAY (MANDATORY, owner 2026-12-20; place these shots FIRST, repeat card 6 at the end)
+Real frames, EN voice + JA subtitles. Not worker-drafted: written by me from the verified GUI.
+SHOT | H1 | open_editor.png | First, open the game window: in the editor top bar choose the book Earth moth, then the page civ planet.
+SHOT | H2 | player_menu.png | To start, open the Player menu at the top and press Play. The label changes to Player: playing.
+SHOT | H3 | stop_menu.png | To pause, open the same menu and press Stop. Everything freezes; press Play to continue.
+SHOT | H4 | stamps_tab.png | Open the stamps tab at the bottom. It lists places, cities and units: click a button twice to fly there.
+SHOT | H5 | state_bar.png | Click a unit or city and the left bar shows its actions: found a city, fortify, move, build. Press back to return.
+SHOT | H6 | end_turn.png | When you are ready, press End turn. Save and load are in the Player menu, slot one. If you are stuck, press Stop, then Play.
+JA | H1 | まず上のバーで本「Earth moth」、ページ「civ planet」を選びます。
+JA | H2 | 開始は「Player」メニューから「Play」。表示が「Player: playing」に変わります。
+JA | H3 | 一時停止は同じメニューの「Stop」。すべて止まり、「Play」で再開します。
+JA | H4 | 下の「stamps」タブに場所・都市・ユニットが並びます。ボタンを2回クリックするとそこへ飛びます。
+JA | H5 | ユニットや都市を選ぶと、左のバーに行動(都市建設、要塞化、移動、建設)が出ます。「戻る」で一覧に戻ります。
+JA | H6 | 準備ができたら「End turn」。セーブとロードは「Player」メニューのスロット1。困ったら「Stop」のあと「Play」。
+Photos still to take (real frames): open_editor, player_menu (menu open), stop_menu, stamps_tab, state_bar, end_turn. Japanese NOT native-verified.

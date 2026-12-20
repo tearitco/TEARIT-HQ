@@ -50,3 +50,6 @@ description: How presentations were made from REAL windows on debil (debil@10.0.
 - Frame the subject with `board_ctl camset <app> key=value ...` (exact camera numbers), not with relative camera keys. Presets live in `&.widgits/board-viewer/tools/camera_presets.pdl`; add a row for a new view. Source: `board_ctl.c` header.
 - Photograph after a fresh frame: a nudge, a short wait, then `dump_frame_png_op`. `board_ctl snap` can report "stale" on a camera change; then use the direct dump.
 - Full index with the traps: `02-architecture/FEATURE-INDEX-CHECK-BEFORE-BUILDING-2026-12-01.md`.
+
+## 7. GAME FILMS MUST TEACH THE VIEWER HOW TO PLAY (owner 2026-12-20, very important)
+Any deck or video where a game is being played needs a clear on-screen and narrated HOW TO START / PAUSE (Stop) / RESUME (Play) / SAVE / LOAD / TAKE A TURN section from the GUI, or the viewer will be stuck forever. Read skill `game-viewer-instructions` first; put those shots at the start; repeat a one-line card at the end.

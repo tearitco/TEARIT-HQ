@@ -13,3 +13,4 @@ description: Use BEFORE filming or photographing any 3D board page (globe, plane
 6. **Not built yet (design in the doc, 28.5):** hide the HUD and strip, freeze the world, time of day. Say so on screen; do not fake them.
 7. A browser-style relay click sometimes only arms a button: run its stored action instead and say that you did.
 8. Heavy work (voice, ffmpeg) on debil; see skill `debil-window-presentations`.
+9. **MANDATORY (owner 2026-12-20, "or they will be stuck forever"): a film of a game being played must contain a HOW TO START / PAUSE / PLAY section for the viewer, from the GUI, with real frames.** Read skill `game-viewer-instructions` BEFORE planning the shot list; put those shots first. A game film without it is not finished.
