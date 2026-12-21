@@ -23,3 +23,7 @@ GONE | 21 | mothra_base
 PIECE | 22 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0625 | 5.0000
 GONE | 23 | iss
 PIECE | 24 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.0625 | 6.5000
+GONE | 25 | mothra_base
+PIECE | 26 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 27 | iss
+PIECE | 28 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.0312 | 6.5000

@@ -1,0 +1,27 @@
+# solar_place_judge.txt: run in a folder holding solar_place_op.c and system.pdl (copies). FAKE book; hand values; silent exit 0 = right.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o spo solar_place_op.c -lm
+rm -rf bk; B=$PWD/bk; mkdir -p $B/bk-pchq/pieces/system/maps/bk/solar; cp system.pdl $B/system.pdl
+# hand values (independent awk maths): r = 48 * au^0.3, x = 128 + r cos a, y = 128 - r sin a, rounded
+pos() { awk -v au=$1 -v a=$2 'BEGIN{r=48*exp(0.3*log(au)); pi=3.14159265358979; printf "%d %d", int(128+r*cos(a*pi/180)+0.5), int(128-r*sin(a*pi/180)+0.5)}'; }
+./spo $B list > list.txt
+test "$(grep '^earth ' list.txt)" = "earth 94 94"
+test "$(grep '^earth ' list.txt)" = "earth $(pos 1.0 135)"
+test "$(grep '^venus ' list.txt)" = "venus $(pos 0.723 20)"
+test "$(grep '^neptune ' list.txt)" = "neptune $(pos 30.07 40)"
+test "$(grep '^sun ' list.txt)" = "sun 128 128"
+V=$(grep '^venus ' list.txt | cut -d' ' -f2,3); VX=${V% *}; VY=${V#* }
+test "$(grep '^metalsun ' list.txt)" = "metalsun $((VX + 6)) $((VY + 5))"
+test "$(./spo $B place)" = "placed 11 bodies, 92 blocks on solar"
+test "$(wc -l < $B/bk-pchq/pieces/system/maps/bk/solar/events.txt)" -eq 92
+grep -q '^94 94 210 170 120 block 0 2 1$' $B/bk-pchq/pieces/system/maps/bk/solar/events.txt
+cp $B/bk-pchq/pieces/system/maps/bk/solar/events.txt first.txt; ./spo $B place > /dev/null; cmp first.txt $B/bk-pchq/pieces/system/maps/bk/solar/events.txt
+# refusals: a body off the page (exit 3), a missing system.pdl (exit 4), bad usage (exit 2); nothing is written on a refusal
+printf '%s\n' 'SYSTEM | page | solar | 256' 'SYSTEM | sun | 128 | 128' 'SYSTEM | scale | 48 | 0.3' 'BODY | far | 1000 | 0 | 1 | 1 | 1 | 1 | Far' > $B/system.pdl
+cp first.txt keep.txt; cp first.txt $B/bk-pchq/pieces/system/maps/bk/solar/events.txt
+set +e
+./spo $B place > /dev/null 2>&1; rc=$?; test $rc -eq 3
+rm $B/system.pdl; ./spo $B place > /dev/null 2>&1; rc=$?; test $rc -eq 4
+./spo $B > /dev/null 2>&1; rc=$?; test $rc -eq 2
+set -e
+cmp keep.txt $B/bk-pchq/pieces/system/maps/bk/solar/events.txt

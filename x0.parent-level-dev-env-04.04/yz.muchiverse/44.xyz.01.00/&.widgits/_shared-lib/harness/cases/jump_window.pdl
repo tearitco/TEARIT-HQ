@@ -28,6 +28,16 @@ RUN | sh | -c | cd $T; $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/
 EXPECT_OUT_IS | 1 | without-a-window-package-the-first-editor-still-works
 RUN | sh | -c | cd $T; $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/edit -300 > /dev/null 2>&1; echo "exit=$?"
 EXPECT_OUT_IS | exit=2 | a-level-outside-minus-200-to-minus-1-is-refused
+RUN | sh | -c | cd $T; mkdir -p instances/x/pieces/world_01; echo desk_id=solar > instances/x/pieces/world_01/state.txt; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 240 200 $T/edit 0 solar > /dev/null; sleep 1; grep -c "selector_x=240" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | a-jump-that-names-the-page-the-window-shows-moves-it-even-past-the-globe-grid
+RUN | sh | -c | cd $T; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 240 200 $T/edit 0 planet_charlie
+EXPECT_OUT_IS | NOT_HERE this jump is for page planet_charlie (this window shows solar) | on-another-page-it-says-so
+RUN | sh | -c | cd $T; sleep 1; grep -c "selector_x=240" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-and-does-not-move-the-camera
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/edit 0 planet_charlie,solar > /dev/null; sleep 1; grep -c "selector_x=70" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | a-comma-list-of-pages-matches-any-of-them
+RUN | sh | -c | cd $T; $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 240 200 $T/edit > /dev/null 2>&1; echo "exit=$?"
+EXPECT_OUT_IS | exit=2 | NEGATIVE-a-cell-past-the-globe-grid-without-a-page-is-still-refused
 CASE | old_op
 RUN | sh | -c | cd $T; printf 'selector_x=1\nselector_y=1\n' > sessA/pieces/system/bv_state.txt; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_old goto_cell 64 73 $T/edit > /dev/null; sleep 1; grep -c "selector_x=64" sessB/pieces/system/bv_state.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-the-old-op-never-moved-the-pressed-window

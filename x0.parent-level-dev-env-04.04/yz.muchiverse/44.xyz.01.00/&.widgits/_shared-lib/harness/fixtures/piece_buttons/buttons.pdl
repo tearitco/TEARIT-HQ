@@ -2,3 +2,4 @@
 BUTTON | Mothra smaller | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base 0.5
 BUTTON | Mothra bigger | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base 2
 BUTTON | bad | rm -rf /tmp/x; echo hi
+LEFTBUTTON | Left fixture | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base 2

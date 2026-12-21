@@ -291,6 +291,31 @@ int main(int argc, char **argv) {
         char ll[32] = "", lr[32] = "";      /* layout.pdl (default): LAYOUT | left | palettes|pets|none, LAYOUT | right | hai|edit|network|none */
         if (!want[0] || !strcmp(want, "layout")) { char lp[4200], lb[2000] = ""; snprintf(lp, sizeof lp, "%s/@.apps/rpg-edit-hq/layout.pdl", house); FILE *lf = fopen(lp, "r");
             if (lf) { char row[200]; while (fgets(row, sizeof row, lf)) { char a[24], b[24], c[32]; if (row[0] == '#') continue; if (sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2) { (void)b; (void)lb; if (!strcmp(a, "left")) snprintf(ll, sizeof ll, "%s", c); else if (!strcmp(a, "right")) snprintf(lr, sizeof lr, "%s", c); } } fclose(lf); } }
+        /* THE OPEN BOOK'S OWN DEFAULT (2026-12-21, owner: "why is palettes on the sidebar again instead of jump"): when the start layout is `layout`, the book of the window (state/last_book.txt) may name its left panel in <book>/layout.pdl (LAYOUT | left | stamps ...); it wins over the editor-wide default, never over an explicit sidebar_start preference. book_layout alone only fired on a BOOK CHANGE, so every new window of the same book opened on palettes. */
+        if (!want[0] || !strcmp(want, "layout")) {
+            char lbp[4200], bk[80] = "";
+            int okb;
+            snprintf(lbp, sizeof lbp, "%s/@.apps/rpg-edit-hq/state/last_book.txt", house);
+            kv_get(lbp, "book", bk, sizeof bk);
+            okb = bk[0] != 0;
+            for (char *q = bk; *q; q++) {
+                if (*q == ' ') *q = '-';
+                if (*q >= 'A' && *q <= 'Z') *q = (char)(*q - 'A' + 'a');
+                if (!((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '-' || *q == '_')) okb = 0;
+            }
+            if (okb) {
+                char bp[4300];
+                snprintf(bp, sizeof bp, "%s/@.apps/%s/layout.pdl", house, bk);
+                FILE *bf = fopen(bp, "r");
+                if (bf) {
+                    char row[200], a[24], c[32];
+                    while (fgets(row, sizeof row, bf)) {
+                        if (row[0] != '#' && sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "left")) snprintf(ll, sizeof ll, "%s", c);
+                    }
+                    fclose(bf);
+                }
+            }
+        }
         if (ll[0] && strcmp(ll, "palettes") && strcmp(ll, "pets") && strcmp(ll, "none") && strcmp(ll, "stamps")) ll[0] = 0;   /* stamps allowed 2026-11-19 (per-book default, verb book_layout) */
         if (lr[0]) { char cm[4200]; snprintf(cm, sizeof cm, "%s/@.apps/rpg-edit-hq/state/flag_chatmode.txt", house);
             if (!strcmp(lr, "none")) kv_set(sides, "side_right", "");

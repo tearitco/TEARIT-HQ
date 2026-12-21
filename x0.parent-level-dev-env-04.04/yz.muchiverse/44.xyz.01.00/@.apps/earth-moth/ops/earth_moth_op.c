@@ -790,9 +790,37 @@ static int formula_op(void) {
 }
 
 /* goto_cell <x> <y> <edit_dir> (2026-12-20): jump the cursor and the camera to a GAME cell of a planet page (a city or a unit of the civ ledger). Same jump_view as `goto`, no ledger row (a camera move is not a game fact). rc2 bad number or out of 0..N-1; prints JUMP x y. */
-static int goto_cell_op(const char *sx, const char *sy, const char *edit, int level) {
+static int goto_cell_op(const char *sx, const char *sy, const char *edit, int level, const char *only_page) {
     char *e1, *e2; long x = strtol(sx, &e1, 10), y = strtol(sy, &e2, 10);
-    if (*sx == 0 || *sy == 0 || *e1 || *e2 || x < 0 || y < 0 || x >= N || y >= N || !edit || !edit[0]) { fprintf(stderr, "fail goto_cell\n"); return 2; }
+    long lim = only_page && only_page[0] ? 512 : N;   /* a jump row that names its page (the flat solar page is 256 wide) may point past the 200 x 200 globe grid */
+    if (*sx == 0 || *sy == 0 || *e1 || *e2 || x < 0 || y < 0 || x >= lim || y >= lim || !edit || !edit[0]) { fprintf(stderr, "fail goto_cell\n"); return 2; }
+    if (only_page && only_page[0]) {   /* the page of the window that was pressed: <PCHQ_PKG>/pieces/world_01/state.txt, desk_id= (else page=) */
+        const char *pkg = getenv("PCHQ_PKG");
+        char sp[1100], ln[200], cur[80] = "";
+        FILE *sf;
+        if (pkg && strlen(pkg) < 900) {
+            snprintf(sp, sizeof sp, "%s/pieces/world_01/state.txt", pkg);
+            sf = fopen(sp, "r");
+            while (sf && fgets(ln, sizeof ln, sf)) {
+                ln[strcspn(ln, "\r\n")] = 0;
+                if (!strncmp(ln, "desk_id=", 8)) snprintf(cur, sizeof cur, "%s", ln + 8);
+                else if (!cur[0] && !strncmp(ln, "page=", 5)) snprintf(cur, sizeof cur, "%s", ln + 5);
+            }
+            if (sf) fclose(sf);
+        }
+        int here = 0;   /* only_page may be a comma list (planet_charlie,planet_delta) */
+        {
+            char lst[200], *sv = NULL, *tk;
+            snprintf(lst, sizeof lst, "%s", only_page);
+            for (tk = strtok_r(lst, ",", &sv); tk; tk = strtok_r(NULL, ",", &sv)) {
+                if (!strcmp(tk, cur)) here = 1;
+            }
+        }
+        if (!here) {
+            printf("NOT_HERE this jump is for page %s (this window shows %s)\n", only_page, cur[0] ? cur : "?");
+            return 0;
+        }
+    }
     jump_view_lv(edit, (int)x, (int)y, level);
     printf("JUMP %ld %ld\n", x, y);
     fflush(stdout);
@@ -830,15 +858,15 @@ int main(int argc, char **argv) {
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
     if (argc >= 5 && !strcmp(cmd, "find")) return find_op(argv[3], argv[4]);
     if (argc == 4 && !strcmp(cmd, "target")) return target_op(argv[2], argv[3]);
-    if ((argc == 5 || argc == 6) && !strcmp(cmd, "goto_cell")) {   /* goto_cell <x> <y> <edit> [level]: level = a camera level between -200 and -1 (straight down); none = the generic close view */
+    if ((argc >= 5 && argc <= 7) && !strcmp(cmd, "goto_cell")) {   /* goto_cell <x> <y> <edit> [level [page]]: level -200..-1 = straight down at that camera level, 0 or none = the generic close view; page = only act when the pressed window shows that page */
         int lv = 0;
-        if (argc == 6) {
+        if (argc >= 6) {
             char *le;
             long l = strtol(argv[5], &le, 10);
-            if (!argv[5][0] || *le || l > -1 || l < -200) { fprintf(stderr, "fail goto_cell level\n"); return 2; }
+            if (!argv[5][0] || *le || l > 0 || l < -200) { fprintf(stderr, "fail goto_cell level\n"); return 2; }
             lv = (int)l;
         }
-        return goto_cell_op(argv[2], argv[3], argv[4], lv);
+        return goto_cell_op(argv[2], argv[3], argv[4], lv, argc == 7 ? argv[6] : NULL);
     }
     if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {
