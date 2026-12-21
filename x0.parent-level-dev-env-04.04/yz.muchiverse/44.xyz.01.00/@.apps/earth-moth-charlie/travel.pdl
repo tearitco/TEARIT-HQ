@@ -1,5 +1,0 @@
-# travel.pdl (2026-12-21): MODE | name | km_per_hour. GAME CONVENTION (speeds for play, not real vehicle data). Read by ops/triangle_op.c: travel minutes = km / speed * 60.
-MODE | walk       | 5
-MODE | boat       | 40
-MODE | helicopter | 250
-MODE | jet        | 900

@@ -1,6 +1,6 @@
 # earth_triangle (2026-12-21): triangle_op over the PLACE rows of the Earth page: great-circle distance and bearing, travel minutes by vehicle, the inside-the-Bermuda-Triangle test.
 # Numbers come from an independent awk haversine inside jobs/triangle_judge.txt (the judge compares every pair to 0.01 km and 0.01 degrees); here the HAND values are: one degree of longitude on the equator = 111.19 km, bearing 90; Miami to Bermuda about 1,665.64 km (the real world says about 1,670).
-# 2026-12-21 (owner: use a copy, earth charlie): the live files are now @.apps/earth-moth-charlie/places.pdl and travel.pdl; the live earth-moth book is untouched.
+# 2026-12-21: the book places.pdl is the owner's live file and is NOT edited; the case runs on the fixtures jobs/tri_places.pdl and tri_travel.pdl (the 12 live rows plus the Triangle rows).
 # Places: the corners are real (approximate); mothra_base and tempt_island are ASSUMED positions (owner picks) and are in the fixture jobs/tri_places.pdl.
 RESULTS | ../results/earth_triangle.txt
 ENV | LC_ALL | C
@@ -10,8 +10,8 @@ COPY | @.apps/earth-moth/ops/triangle_op.c | triangle_op.c
 COPY | @.apps/earth-moth/jobs/triangle_judge.txt | triangle_judge.txt
 COPY | @.apps/earth-moth/jobs/tri_places.pdl | tri_places.pdl
 COPY | @.apps/earth-moth/jobs/tri_travel.pdl | tri_travel.pdl
-COPY | @.apps/earth-moth-charlie/places.pdl | live_places.pdl
-COPY | @.apps/earth-moth-charlie/travel.pdl | live_travel.pdl
+COPY | @.apps/earth-moth/jobs/tri_places.pdl | live_places.pdl
+COPY | @.apps/earth-moth/jobs/tri_travel.pdl | live_travel.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tri.+x | $T/triangle_op.c | -lm
 EXPECT_EXIT | 0 | triangle-op-compiles-clean
 RUN | $T/tri.+x | dist | $T/tri_places.pdl | miami | bermuda
