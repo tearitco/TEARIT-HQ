@@ -1376,14 +1376,15 @@ static int handle_one_key(int key) {
         if (fz_min >= 0 && rel_min <= 1 && fz_min + rel_min >= 0) z_min = fz_min + rel_min;
         if (xz < z_min) xz = z_min;
 
+        /* UNLIMITED UP (2026-12-21, owner: "my zoom x key is limited ... unlimit it on any board"): the xelector level has no upper cap any more; only the lower bound above stays. The 2D slice (current_z) still has to name a real layer, so it alone is kept inside the manifest z range. */
         char z_base[PATH_BUF];
-        int z_count = 0;
+        int z_count = 0, slice_z = xz;
         if (has_z_manifest(focused_project_root, z_base, sizeof(z_base), &z_count) && z_count > 0) {
-            xz = clamp_int(xz, z_min, z_count - 1);
+            slice_z = clamp_int(xz, z_min, z_count - 1);
         }
 
         write_kv_int(xelector_state_path, "pos_z", xz);
-        write_kv_int(state_path, "current_z", xz);
+        write_kv_int(state_path, "current_z", slice_z);
 
         /* REAL FIX 2026-08-03 - same real possession gating as arrow-
          * key movement above (civ-vs-piece.md §6a/§6b, direct

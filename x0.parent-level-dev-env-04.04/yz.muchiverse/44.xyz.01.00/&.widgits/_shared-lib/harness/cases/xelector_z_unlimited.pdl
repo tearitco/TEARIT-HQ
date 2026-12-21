@@ -1,0 +1,21 @@
+# xelector_z_unlimited (2026-12-21, owner: "my zoom x key is limited ... unlimit it on any board"): the xelector level key `x` had an upper cap at the map's z_count - 1 (bv_menu_input.c, clamp_int(xz, z_min, z_count - 1)). Now only the lower bound stays; the 2D slice (current_z) alone is kept inside the real layers.
+# Scratch project: a 4-layer map (z_count 4), xelector at level 3 (the old cap), five `x` presses (decimal key 120). HAND VALUES: xelector pos_z = 3 + 5 = 8; current_z = 3 (the slice names a real layer); `z` (key 122) three times then goes down to 5. NEGATIVE: the same source from before the change stays at 3.
+RESULTS | ../results/xelector_z_unlimited.txt
+CASE | build
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/menu_new | $HOUSE/&.widgits/board-viewer/ops/bv_menu_input.c | -lm
+EXPECT_EXIT | 0 | the-input-op-builds-from-source
+COPY | &.widgits/_shared-lib/harness/fixtures/xelector_z/bv_menu_input_before.c | menu_old.c
+RUN | gcc | -O2 | -w | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/menu_old | $T/menu_old.c | -lm
+EXPECT_EXIT | 0 | the-fixture-from-before-the-change-builds
+CASE | new_op
+RUN | sh | -c | cd $T; mkdir -p p/pieces/system p/pieces/display p/pieces/xelector_01 p/pieces/world_01; printf 'z_base=board_z\nz_count=4\nfloor_z=0\n' > p/pieces/system/board_manifest.txt; for i in 0 1 2 3; do echo "...." > p/pieces/system/board_z$i.txt; done; printf 'focused_project_root=%s/p\nrender_mode=1\ncamera_mode=3\nselector_x=1\nselector_y=1\n' $T > p/pieces/system/bv_state.txt; printf 'entity_type=xelector\npos_x=1\npos_y=1\npos_z=3\n' > p/pieces/xelector_01/state.txt; printf 'desk_id=d1\nmap_id=m\n' > p/pieces/world_01/state.txt; cd p; PRISC_PROJECT_ROOT=$T/p $T/menu_new 120 120 120 120 120 > /dev/null 2>&1; grep "^pos_z=" pieces/xelector_01/state.txt
+EXPECT_OUT_IS | pos_z=8 | five-x-presses-take-the-xelector-from-level-3-to-8-past-the-old-cap
+RUN | sh | -c | grep "^current_z=" $T/p/pieces/system/bv_state.txt
+EXPECT_OUT_IS | current_z=3 | the-2D-slice-still-names-a-real-layer
+RUN | sh | -c | cd $T/p; PRISC_PROJECT_ROOT=$T/p $T/menu_new 122 122 122 > /dev/null 2>&1; grep "^pos_z=" pieces/xelector_01/state.txt
+EXPECT_OUT_IS | pos_z=5 | z-still-goes-down-one-level-per-press
+CASE | old_op
+RUN | sh | -c | cd $T; printf 'entity_type=xelector\npos_x=1\npos_y=1\npos_z=3\n' > p/pieces/xelector_01/state.txt; cd p; PRISC_PROJECT_ROOT=$T/p $T/menu_old 120 120 120 120 120 > /dev/null 2>&1; grep "^pos_z=" pieces/xelector_01/state.txt
+EXPECT_OUT_IS | pos_z=3 | NEGATIVE-the-op-from-before-the-change-stays-at-the-cap
+CLEAN |
