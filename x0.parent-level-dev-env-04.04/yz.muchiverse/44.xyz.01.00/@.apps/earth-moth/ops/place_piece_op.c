@@ -3,8 +3,12 @@
  * Usage:
  *   place_piece_op add <ledger> <id> <model> <lat> <lon> <yaw> <scale>
  *   place_piece_op remove <ledger> <id>
+ *   place_piece_op scale <ledger> <id> <factor>
  *   place_piece_op list <ledger>
  *   place_piece_op get <ledger> <id>
+ *
+ * scale appends a GONE row for a live id and then a PIECE row for the same id
+ * with the same model, lat, lon and yaw and scale = old scale * factor.
  *
  * Ledger rows (fields separated by " | "):
  *   PIECE | <seq> | <id> | <model> | <lat> | <lon> | <yaw> | <scale>
@@ -13,8 +17,8 @@
  * A piece is live when its id has a PIECE row and no later GONE row.
  *
  * Exit codes: 0 ok; 1 I/O error or corrupt ledger; 2 usage error or invalid
- * input (nothing written); 3 add of an id that is already live; 4 get/remove of
- * an id that is not live, or the ledger is missing.
+ * input (nothing written); 3 add of an id that is already live; 4 get/remove/scale
+ * of an id that is not live, or the ledger is missing.
  */
 #include <ctype.h>
 #include <errno.h>
@@ -56,6 +60,7 @@ static void usage(void)
     fputs("usage:\n"
           "  place_piece_op add <ledger> <id> <model> <lat> <lon> <yaw> <scale>\n"
           "  place_piece_op remove <ledger> <id>\n"
+          "  place_piece_op scale <ledger> <id> <factor>\n"
           "  place_piece_op list <ledger>\n"
           "  place_piece_op get <ledger> <id>\n",
           stderr);
@@ -454,6 +459,85 @@ static int cmd_remove(const char *path, const char *id)
     return EXIT_OK;
 }
 
+/* args = id, factor. Appends GONE then PIECE (same model, lat, lon, yaw). */
+static int cmd_scale(const char *path, const char *id, const char *factor_s)
+{
+    struct ledger L;
+    int exists = 0;
+    long idx;
+    struct piece *p;
+    double factor = 0.0;
+    double old_scale = 0.0;
+    double new_scale = 0.0;
+    double rounded = 0.0;
+    char scale_s[64];
+    size_t seq;
+    FILE *f;
+    int ok = 1;
+
+    if (!valid_token(id, ID_MAX, 0)) {
+        fputs("place_piece_op: id must be 1-48 characters of A-Z a-z 0-9 _ -\n", stderr);
+        return EXIT_USAGE;
+    }
+    if (!parse_number(factor_s, &factor) || !(factor > 0.0)) {
+        fputs("place_piece_op: factor must be a number greater than 0\n", stderr);
+        return EXIT_USAGE;
+    }
+    if (ledger_load(path, &L, &exists) != 0) {
+        fprintf(stderr, "place_piece_op: cannot read ledger %s\n", path);
+        return EXIT_IO;
+    }
+    if (!exists) {
+        fprintf(stderr, "place_piece_op: ledger %s does not exist\n", path);
+        return EXIT_NOT_LIVE;
+    }
+    idx = ledger_find(&L, id);
+    if (idx < 0) {
+        fprintf(stderr, "place_piece_op: id %s is not live\n", id);
+        ledger_free(&L);
+        return EXIT_NOT_LIVE;
+    }
+    p = &L.live[idx];
+    if (!parse_number(p->scale, &old_scale)) {
+        fprintf(stderr, "place_piece_op: ledger %s has a corrupt scale for %s\n", path, id);
+        ledger_free(&L);
+        return EXIT_IO;
+    }
+    new_scale = old_scale * factor;
+    fmt_fixed(new_scale, 4, scale_s, sizeof scale_s);
+    if (!(new_scale > 0.0 && new_scale <= 1000000.0) || !parse_number(scale_s, &rounded)
+        || !(rounded > 0.0)) {
+        fputs("place_piece_op: new scale must be greater than 0 and at most 1000000\n", stderr);
+        ledger_free(&L);
+        return EXIT_USAGE;
+    }
+    seq = L.nrows + 1;
+
+    f = fopen(path, "a");
+    if (f == NULL) {
+        fprintf(stderr, "place_piece_op: cannot open ledger %s for append\n", path);
+        ledger_free(&L);
+        return EXIT_IO;
+    }
+    if (fprintf(f, "GONE | %zu | %s\n", seq, id) < 0) {
+        ok = 0;
+    }
+    if (fprintf(f, "PIECE | %zu | %s | %s | %s | %s | %s | %s\n",
+                seq + 1, id, p->model, p->lat, p->lon, p->yaw, scale_s) < 0) {
+        ok = 0;
+    }
+    if (fclose(f) != 0) {
+        ok = 0;
+    }
+    ledger_free(&L);
+    if (!ok) {
+        fprintf(stderr, "place_piece_op: write to %s failed\n", path);
+        return EXIT_IO;
+    }
+    printf("scaled %zu %s %s\n", seq + 1, id, scale_s);
+    return EXIT_OK;
+}
+
 static int cmd_list(const char *path)
 {
     struct ledger L;
@@ -524,6 +608,13 @@ int main(int argc, char **argv)
             return EXIT_USAGE;
         }
         return cmd_remove(argv[2], argv[3]);
+    }
+    if (strcmp(cmd, "scale") == 0) {
+        if (argc != 5) {
+            usage();
+            return EXIT_USAGE;
+        }
+        return cmd_scale(argv[2], argv[3], argv[4]);
     }
     if (strcmp(cmd, "list") == 0) {
         if (argc != 3) {

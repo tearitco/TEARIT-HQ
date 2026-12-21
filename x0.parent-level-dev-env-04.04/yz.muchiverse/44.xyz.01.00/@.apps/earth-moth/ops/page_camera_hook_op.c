@@ -1,0 +1,212 @@
+/* page_camera_hook_op.c - a page opens on its own first camera (owner 2026-12-21: "we will start with a zoom in on mothra base").
+ *   page_camera_hook_op <house> <book> <page> [--wait SEC] [--dry]
+ * Run by the editor as a page_change hook (rpg-edit-hq/board/page_hooks.pdl row; the projector runs it with the window's PCHQ_PKG in the environment). For every other page it does nothing and exits 0.
+ * A page opts in with <house>/@.apps/<book>/<book>-pchq/pieces/system/maps/<book>/<page>/camera.pdl:
+ *     GLOBE  | <N> | <R>                      the page grid width and the ball radius (default 200 and 92)
+ *     FOLLOW | <piece id> | <height> | <yaw> | <pitch> | <pan_x> | <pan_y> | <pan_z>      (see page_camera_op)
+ * and the piece ledger next to it (pieces.pdl, written by place_piece_op). Steps: read the GLOBE row; find THIS window's engine session (PCHQ_PKG: <app>/instances/<id> or <app>/<app>-pchq, the session name is
+ * `bv_session=` in <that window's board folder>/state/ui.txt); run  <book>/ops/+x/page_camera_op.+x plan  to get `shot x y yaw pitch pan_x pan_y pan_z level`; run the camera director
+ * (&.widgits/board-viewer/tools/+x/camdir_op.+x shot <session> ...) once. The engine session may not exist yet when a page opens, so the hook FORKS one short child that waits up to --wait seconds (default 120, one
+ * check a second) for bv_session and its bv_state.txt, applies the shot once and exits; the parent returns at once (it must not hold up the projector). --dry prints the plan line and the session and does nothing else
+ * (no fork). Never writes a file itself; camdir_op writes the camera keys. Judge: jobs/page_camera_hook_judge.txt.
+ * Build: gcc -std=gnu11 -O2 -Wall -Wextra -o ops/+x/page_camera_hook_op.+x ops/page_camera_hook_op.c */
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#define PB 4352
+
+static int exists(const char *p) {
+    struct stat s;
+    return stat(p, &s) == 0;
+}
+static int kv(const char *file, const char *key, char *out, size_t cap) {
+    out[0] = 0;
+    FILE *f = fopen(file, "r");
+    if (!f) {
+        return 0;
+    }
+    char ln[1024];
+    size_t kl = strlen(key);
+    while (fgets(ln, sizeof ln, f)) {
+        if (!strncmp(ln, key, kl) && ln[kl] == '=') {
+            snprintf(out, cap, "%s", ln + kl + 1);
+            out[strcspn(out, "\r\n")] = 0;
+            fclose(f);
+            return out[0] != 0;
+        }
+    }
+    fclose(f);
+    return 0;
+}
+/* the engine session of the window that ran this hook; 1 and `out` set, or 0 */
+static int window_session(char *out, size_t cap) {
+    const char *pkg = getenv("PCHQ_PKG");
+    char ui[PB];
+    if (!pkg || !*pkg) {
+        return 0;
+    }
+    if (strstr(pkg, "/instances/")) {
+        snprintf(ui, sizeof ui, "%s/board/state/ui.txt", pkg);
+    } else {
+        char up[PB];
+        snprintf(up, sizeof up, "%s", pkg);
+        char *sl = strrchr(up, '/');
+        if (!sl) {
+            return 0;
+        }
+        *sl = 0;
+        snprintf(ui, sizeof ui, "%s/board/state/ui.txt", up);
+    }
+    return kv(ui, "bv_session", out, cap);
+}
+static int plan_line(const char *house, const char *book, const char *cam, const char *ledger, char *out, size_t cap) {
+    char tool[PB], plan[PB], n[32] = "200", r[32] = "92", cmd[PB * 3];
+    FILE *f = fopen(cam, "r");
+    if (f) {
+        char ln[512];
+        while (fgets(ln, sizeof ln, f)) {
+            if (!strncmp(ln, "GLOBE", 5)) {
+                char a[64] = "", b[64] = "";
+                if (sscanf(ln, "GLOBE | %63s | %63s", a, b) == 2) {
+                    snprintf(n, sizeof n, "%s", a);
+                    snprintf(r, sizeof r, "%s", b);
+                }
+            }
+        }
+        fclose(f);
+    }
+    snprintf(tool, sizeof tool, "%s/@.apps/%s/ops/+x/latlon_cell_op.+x", house, book);
+    snprintf(plan, sizeof plan, "%s/@.apps/%s/ops/+x/page_camera_op.+x", house, book);
+    if (!exists(plan) || !exists(tool)) {
+        return 0;
+    }
+    snprintf(cmd, sizeof cmd, "'%s' plan '%s' '%s' '%s' '%s' '%s' 2>/dev/null", plan, cam, ledger, tool, n, r);
+    FILE *p = popen(cmd, "r");
+    if (!p) {
+        return 0;
+    }
+    out[0] = 0;
+    if (!fgets(out, (int)cap, p)) {
+        out[0] = 0;
+    }
+    int rc = pclose(p);
+    out[strcspn(out, "\r\n")] = 0;
+    return rc == 0 && !strncmp(out, "shot ", 5);
+}
+
+/* The editor passes the book LABEL (game.pdl `GAME | title`, e.g. "Earth moth") as ${BOOK}, not its folder id (earth-moth). A folder named like the argument wins (it is already the id); otherwise the first book folder whose game.pdl title or name equals it (ignoring case) gives the id. */
+static int resolve_book(const char *house, const char *arg, char *id, size_t cap) {
+    char p[PB];
+    snprintf(p, sizeof p, "%s/@.apps/%s", house, arg);
+    if (exists(p)) {
+        snprintf(id, cap, "%s", arg);
+        return 1;
+    }
+    snprintf(p, sizeof p, "%s/@.apps", house);
+    DIR *d = opendir(p);
+    if (!d) {
+        return 0;
+    }
+    struct dirent *e;
+    int found = 0;
+    while (!found && (e = readdir(d))) {
+        if (e->d_name[0] == '.') {
+            continue;
+        }
+        char gp[PB], ln[512];
+        snprintf(gp, sizeof gp, "%s/@.apps/%s/game.pdl", house, e->d_name);
+        FILE *f = fopen(gp, "r");
+        if (!f) {
+            continue;
+        }
+        while (!found && fgets(ln, sizeof ln, f)) {
+            char k[64] = "", v[256] = "";
+            if (sscanf(ln, "GAME | %63s | %255[^\r\n]", k, v) == 2 && (!strcmp(k, "title") || !strcmp(k, "name")) && !strcasecmp(v, arg)) {
+                snprintf(id, cap, "%s", e->d_name);
+                found = 1;
+            }
+        }
+        fclose(f);
+    }
+    closedir(d);
+    return found;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 4) {
+        fprintf(stderr, "usage: page_camera_hook_op <house> <book> <page> [--wait SEC] [--dry]\n");
+        return 2;
+    }
+    const char *house = argv[1], *page = argv[3];
+    char book[128];
+    if (!resolve_book(house, argv[2], book, sizeof book)) {
+        return 0;   /* not a book we know: nothing to do */
+    }
+    int wait_s = 120, dry = 0;
+    for (int i = 4; i < argc; i++) {
+        if (!strcmp(argv[i], "--wait") && i + 1 < argc) {
+            wait_s = atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--dry")) {
+            dry = 1;
+        } else {
+            fprintf(stderr, "page_camera_hook_op: unknown argument %s\n", argv[i]);
+            return 2;
+        }
+    }
+    char dir[PB], cam[PB], ledger[PB], line[256];
+    snprintf(dir, sizeof dir, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s/%s", house, book, book, book, page);
+    snprintf(cam, sizeof cam, "%s/camera.pdl", dir);
+    snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
+    if (!exists(cam) || !exists(ledger)) {
+        return 0;   /* this page has no first camera: nothing to do */
+    }
+    if (!plan_line(house, book, cam, ledger, line, sizeof line)) {
+        fprintf(stderr, "page_camera_hook_op: no plan for %s/%s\n", book, page);
+        return 3;
+    }
+    char sess[PB];
+    if (dry) {
+        printf("%s\nsession=%s\n", line, window_session(sess, sizeof sess) ? sess : "-");
+        return 0;
+    }
+    pid_t c = fork();
+    if (c != 0) {
+        return c < 0 ? 1 : 0;   /* the parent returns at once */
+    }
+    if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
+        _exit(126);
+    }
+    char state[PB];
+    int ok = 0;
+    for (int t = 0; t < wait_s && !ok; t++) {
+        if (window_session(sess, sizeof sess)) {
+            snprintf(state, sizeof state, "%s/pieces/system/bv_state.txt", sess);
+            ok = exists(state);
+        }
+        if (!ok) {
+            sleep(1);
+        }
+    }
+    if (!ok) {
+        _exit(4);
+    }
+    sleep(3);   /* let the engine finish its first frame so the shot is not overwritten by the page's own start camera */
+    char *f[10];
+    int k = 0;
+    for (char *tok = strtok(line, " "); tok && k < 10; tok = strtok(NULL, " ")) {
+        f[k++] = tok;
+    }
+    if (k != 9) {
+        _exit(5);
+    }
+    char camdir[PB];
+    snprintf(camdir, sizeof camdir, "%s/&.widgits/board-viewer/tools/+x/camdir_op.+x", house);
+    execl(camdir, camdir, "shot", sess, f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], (char *)NULL);
+    _exit(127);
+}

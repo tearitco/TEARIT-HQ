@@ -5,3 +5,4 @@
 HOOK | page_change | @.apps/rpg-edit-hq/ops/+x/pal_side.+x | ${HOUSE} harness ${BOOK} ${PAGE}
 HOOK | page_change | @.apps/rpg-edit-hq/ops/+x/pal_side.+x | ${HOUSE} book_layout ${BOOK} ${PAGE}
 HOOK | page_change | @.apps/0_the_title_screen/ops/+x/title_menu.+x | ${HOUSE}/@.apps/0_the_title_screen hook ${BOOK} ${PAGE} ${HOUSE}/@.apps/rpg-edit-hq/state/layout_ui.txt
+HOOK | page_change | @.apps/earth-moth/ops/+x/page_camera_hook_op.+x | ${HOUSE} ${BOOK} ${PAGE}

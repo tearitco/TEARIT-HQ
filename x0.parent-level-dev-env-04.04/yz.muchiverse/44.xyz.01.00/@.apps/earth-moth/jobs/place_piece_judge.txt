@@ -31,3 +31,17 @@ cmp led.pdl before2.pdl
 rm -f none.pdl; test -z "$(./pp list none.pdl)"; set +e; ./pp get none.pdl a 2>/dev/null; rc=$?; set -e; test $rc -eq 4
 # usage errors are exit 2
 set +e; ./pp 2>/dev/null; rc=$?; ./pp frob led.pdl 2>/dev/null; rc2=$?; set -e; test $rc -eq 2; test $rc2 -eq 2
+# ---- scale verb (2026-12-21): `scale <ledger> <id> <factor>` = remove + add with scale x factor, same model, place and yaw
+rm -f s.pdl; ./pp add s.pdl a m 10 20 30 2 > /dev/null
+test "$(./pp scale s.pdl a 0.5)" = "scaled 3 a 1.0000"
+test "$(./pp get s.pdl a)" = "a m 10.0000 20.0000 30.0 1.0000"
+grep -v '^#' s.pdl | tail -2 > s_tail.txt
+printf '%s\n' 'GONE | 2 | a' 'PIECE | 3 | a | m | 10.0000 | 20.0000 | 30.0 | 1.0000' > s_want.txt
+cmp s_tail.txt s_want.txt
+test "$(./pp scale s.pdl a 3)" = "scaled 5 a 3.0000"
+test "$(./pp list s.pdl)" = "a m 10.0000 20.0000 30.0 3.0000"
+cp s.pdl s_before.pdl
+set +e; ./pp scale s.pdl nosuch 2 2>/dev/null; rc=$?; set -e; test $rc -eq 4
+for bad in 0 -1 abc 2000000 ""; do set +e; ./pp scale s.pdl a $bad 2>/dev/null; rc=$?; set -e; test $rc -eq 2; done
+cmp s.pdl s_before.pdl
+set +e; ./pp scale s.pdl a 2>/dev/null; rc=$?; set -e; test $rc -eq 2

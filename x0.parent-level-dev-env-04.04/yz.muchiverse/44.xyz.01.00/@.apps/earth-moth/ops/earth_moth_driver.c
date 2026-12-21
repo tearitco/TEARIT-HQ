@@ -74,6 +74,61 @@ static int cfg_get(const char *key, char *out, size_t cap) {
     fclose(c);
     return got;
 }
+/* BOOK BUTTONS (2026-12-21, owner: a button the user or the relay can press to change a variable): <book>/buttons.pdl rows `BUTTON | label | command` become game-bar cells after the ones the driver makes itself. The command is data (${HOUSE} is replaced) and is refused if it holds a shell metacharacter, so a button runs ONE op with plain arguments. Writes `gmbar_<i>_label` and `gmbar_<i>_act` from index `first`; returns how many were written. */
+static int book_buttons(char *out, size_t cap, int first) {
+    char p[1200], ln[700];
+    int n = 0;
+    size_t o = 0;
+    out[0] = 0;
+    snprintf(p, sizeof p, "%s/buttons.pdl", g_book);
+    FILE *f = fopen(p, "r");
+    if (!f) {
+        return 0;
+    }
+    while (n < 8 && fgets(ln, sizeof ln, f)) {
+        char *a, *b;
+        if (strncmp(ln, "BUTTON", 6) != 0) {
+            continue;
+        }
+        ln[strcspn(ln, "\r\n")] = 0;
+        a = strstr(ln, "| ");
+        if (!a) {
+            continue;
+        }
+        a += 2;
+        b = strstr(a, " | ");
+        if (!b) {
+            continue;
+        }
+        *b = 0;
+        b += 3;
+        char chk[900];
+        snprintf(chk, sizeof chk, "%s", b);
+        char *ph;
+        while ((ph = strstr(chk, "${HOUSE}")) != NULL) {
+            memmove(ph, ph + 8, strlen(ph + 8) + 1);   /* the one allowed placeholder is not checked */
+        }
+        if (!*a || !*b || strpbrk(a, "'\"\\$`;&|") || strpbrk(chk, "'\"\\$`;&|{}")) {
+            continue;
+        }
+        char cmd[900];
+        snprintf(cmd, sizeof cmd, "%s", b);
+        char *h;
+        size_t gl = strlen(g_house);
+        char tmp[900];
+        while ((h = strstr(cmd, "${HOUSE}")) != NULL) {
+            snprintf(tmp, sizeof tmp, "%.*s%s%s", (int)(h - cmd), cmd, g_house, h + 8);
+            snprintf(cmd, sizeof cmd, "%s", tmp);
+            if (gl == 0) {
+                break;
+            }
+        }
+        o += (size_t)snprintf(out + o, cap - o, "gmbar_%d_label=%s\ngmbar_%d_act=%s\n", first + n, a, first + n, cmd);
+        n++;
+    }
+    fclose(f);
+    return n;
+}
 static int civ_feed(FILE *f) {
     char civop[700], planet[700], ledger[700], rules[700], text[700], tech[700], etopo[700], cells[900], page[900], env[5000], cmd[9000], tmp[1200];
     static char cache[12000]; static long cache_n = -1;
@@ -106,7 +161,9 @@ static int civ_feed(FILE *f) {
             char refresh[7000];
             snprintf(refresh, sizeof refresh, "{ %s '%s' '%s' units; %s '%s' '%s' cities; } > '%s/state/game_points.txt'; '%s' project '%s' 200 '%s/state/game_points.txt' '%s/cells.txt' 7 >/dev/null; '%s' events '%s/state/game_points.txt' '%s/events.txt' >/dev/null; '%s' buttons '%s/state/game_points.txt' '%s/state/game_buttons.txt' >/dev/null",
                      env, civop, ledger, env, civop, ledger, g_book, planet, cells, g_book, page, planet, g_book, page, planet, g_book, g_book);
-            if (cl < sizeof cache) cl += (size_t)snprintf(cache + cl, sizeof cache - cl, "gmbar_title=%s\ngmbar_n=1\ngmbar_0_label=End turn\ngmbar_0_act=%s '%s' '%s' endturn; %s\n", turn[0] ? turn : "Civilization", env, civop, ledger, refresh);
+            char bbuf[3000];
+            int nbtn = book_buttons(bbuf, sizeof bbuf, 1);
+            if (cl < sizeof cache) cl += (size_t)snprintf(cache + cl, sizeof cache - cl, "gmbar_title=%s\ngmbar_n=%d\ngmbar_0_label=End turn\ngmbar_0_act=%s '%s' '%s' endturn; %s\n%s", turn[0] ? turn : "Civilization", 1 + nbtn, env, civop, ledger, refresh, bbuf);
         }
     }
     cache_n = (long)st.st_size;
@@ -123,11 +180,14 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
     else {
         fprintf(f, "gm_on=1\ngm_pid=%ld\ngm_pop=\ngmbar_on=1\n", (long)getpid());
         if (!civ_feed(f)) {   /* no civ game configured: the plain Earth walk strip */
-        fputs("gmbar_title=Sphere walk\ngmbar_n=4\n", f);
+        char bbuf2[3000];
+        int nbtn2 = book_buttons(bbuf2, sizeof bbuf2, 4);
+        fprintf(f, "gmbar_title=Sphere walk\ngmbar_n=%d\n", 4 + nbtn2);
         fprintf(f, "gmbar_0_label=North\ngmbar_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "gmbar_1_label=East\ngmbar_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "gmbar_2_label=South\ngmbar_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
         fprintf(f, "gmbar_3_label=West\ngmbar_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
+        fputs(bbuf2, f);
         }
     }
     fclose(f);

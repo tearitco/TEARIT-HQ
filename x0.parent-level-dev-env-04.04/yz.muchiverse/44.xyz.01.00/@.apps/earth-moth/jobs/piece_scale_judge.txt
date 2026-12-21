@@ -1,0 +1,30 @@
+# piece_scale_judge.txt: run in a folder holding piece_scale_op.c piece_project_op.c place_piece_op.c latlon_cell_op.c (copies). FAKE house; hand values.
+set -e
+for o in piece_scale_op piece_project_op place_piece_op; do gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o $o.bin $o.c -lm; done
+gcc -std=gnu11 -O2 -w -o latlon_cell_op.bin latlon_cell_op.c -lm
+rm -rf H; H=$PWD/H; B=$H/@.apps/bk; PG=$B/bk-pchq/pieces/system/maps/bk/pg
+mkdir -p $PG $B/ops/+x $B/models
+cp piece_project_op.bin $B/ops/+x/piece_project_op.+x; cp place_piece_op.bin $B/ops/+x/place_piece_op.+x; cp latlon_cell_op.bin $B/ops/+x/latlon_cell_op.+x
+printf '%s\n' '# ORIGIN | 96 | 80' 'GEO | CYL | c1 | 0 | 2 | a | b | 5 | 5 | 1 | #101010' 'GEO | BOX | b1 | 0 | 1 | 0 | a | b | 2 | 2 | 1 | 1 | #202020' > $B/models/mb.geom3d.txt
+printf '%s\n' 'GLOBE | 200 | 92' 'PROJECT | 0.05' > $PG/camera.pdl
+$B/ops/+x/place_piece_op.+x add $PG/pieces.pdl mb mb 25.5 -70.4 0 1 > /dev/null
+test "$(./piece_scale_op.bin $H bk pg mb 2)" = "scaled mb 2.0000 shapes=2"
+test "$($B/ops/+x/place_piece_op.+x get $PG/pieces.pdl mb)" = "mb mb 25.5000 -70.4000 0.0 2.0000"
+grep '^ANCHOR' $PG/geom3d.txt > a1.txt; printf '%s\n' 'ANCHOR | 64 | 73 | 0.1000 | 96 | 80' > a1w.txt; cmp a1.txt a1w.txt
+test "$(wc -c < $PG/geom3d.marker)" -eq 1
+test "$(./piece_scale_op.bin $H bk pg mb 0.5)" = "scaled mb 1.0000 shapes=2"
+grep '^ANCHOR' $PG/geom3d.txt > a2.txt; printf '%s\n' 'ANCHOR | 64 | 73 | 0.0500 | 96 | 80' > a2w.txt; cmp a2.txt a2w.txt
+test "$(wc -c < $PG/geom3d.marker)" -eq 2
+# refusals change nothing: unknown piece (exit 4), factor 0 / a word / a shell character (exit 2), wrong argument count (exit 2)
+cp $PG/geom3d.txt g_before.txt; cp $PG/pieces.pdl l_before.txt
+set +e
+./piece_scale_op.bin $H bk pg nosuch 2 2>/dev/null; rc=$?; test $rc -eq 4
+./piece_scale_op.bin $H bk pg mb 0 2>/dev/null; rc=$?; test $rc -eq 2
+./piece_scale_op.bin $H bk pg mb abc 2>/dev/null; rc=$?; test $rc -eq 2
+./piece_scale_op.bin $H bk pg mb '2;ls' 2>/dev/null; rc=$?; test $rc -eq 2
+./piece_scale_op.bin $H bk 'pg x' mb 2 2>/dev/null; rc=$?; test $rc -eq 2
+./piece_scale_op.bin $H bk pg mb 2>/dev/null; rc=$?; test $rc -eq 2
+./piece_scale_op.bin $H bk nopage mb 2 2>/dev/null; rc=$?; test $rc -eq 1
+set -e
+cmp $PG/geom3d.txt g_before.txt; cmp $PG/pieces.pdl l_before.txt
+test "$(wc -c < $PG/geom3d.marker)" -eq 2

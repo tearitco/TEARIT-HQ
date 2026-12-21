@@ -1,0 +1,41 @@
+# page_camera_hook_judge.txt: run in a folder holding page_camera_hook_op.c page_camera_op.c latlon_cell_op.c place_piece_op.c (copies). FAKE house: a logging stand-in plays the camera director; no window is touched.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o hk page_camera_hook_op.c
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o pcop page_camera_op.c -lm
+gcc -std=gnu11 -O2 -w -o llop latlon_cell_op.c -lm
+gcc -std=gnu11 -O2 -w -o ppop place_piece_op.c -lm
+rm -rf H; H=$PWD/H; B=$H/@.apps/bk; PG=$B/bk-pchq/pieces/system/maps/bk
+mkdir -p $PG/with $PG/without $B/ops/+x $H/'&.widgits'/board-viewer/tools/+x $H/@.apps/rpg/board/state $H/@.apps/rpg/rpg-pchq $H/@.apps/rpg/instances/i1/board/state $H/sess1/pieces/system $H/sess2/pieces/system
+cp pcop $B/ops/+x/page_camera_op.+x; cp llop $B/ops/+x/latlon_cell_op.+x
+./ppop add $PG/with/pieces.pdl mothra_base mothra_base 25.5 -70.4 0 1 > /dev/null
+printf '%s\n' 'GLOBE | 200 | 92' 'FOLLOW | mothra_base | 3 | 180 | -60 | 0 | 0 | 0' > $PG/with/camera.pdl
+printf 'x\n' > $PG/without/pieces.pdl
+printf '%s\n' '#!/bin/sh' 'echo "$@" >> '"$H"'/camdir.log' > $H/'&.widgits'/board-viewer/tools/+x/camdir_op.+x; chmod +x $H/'&.widgits'/board-viewer/tools/+x/camdir_op.+x
+printf 'bv_session=%s\n' "$H/sess1" > $H/@.apps/rpg/board/state/ui.txt
+printf 'bv_session=%s\n' "$H/sess2" > $H/@.apps/rpg/instances/i1/board/state/ui.txt
+touch $H/sess1/pieces/system/bv_state.txt $H/sess2/pieces/system/bv_state.txt
+# dry: the plan line and the session of the MAIN window (PCHQ_PKG = <app>/<app>-pchq)
+export PCHQ_PKG=$H/@.apps/rpg/rpg-pchq
+printf '%s\n' 'shot 64 73 180 -60 0 0 0 -56' "session=$H/sess1" > want_dry.txt
+./hk $H bk with --dry > dry.txt; cmp dry.txt want_dry.txt
+# the INSTANCE window's session comes from <app>/instances/<id>/board/state/ui.txt
+export PCHQ_PKG=$H/@.apps/rpg/instances/i1
+printf '%s\n' 'shot 64 73 180 -60 0 0 0 -56' "session=$H/sess2" > want_dry2.txt
+./hk $H bk with --dry > dry2.txt; cmp dry2.txt want_dry2.txt
+# a page with no camera.pdl: exit 0, silent, no log
+./hk $H bk without > out.txt; test ! -s out.txt; test ! -e $H/camdir.log
+# the real run returns at once and the forked child applies the shot once the session exists
+t0=$(date +%s); ./hk $H bk with --wait 20; t1=$(date +%s); test $((t1 - t0)) -le 2
+i=0; while [ ! -s $H/camdir.log ] && [ $i -lt 14 ]; do sleep 1; i=$((i+1)); done
+test "$(cat $H/camdir.log)" = "shot $H/sess2 64 73 180 -60 0 0 0 -56"
+test "$(wc -l < $H/camdir.log)" -eq 1
+# no PCHQ_PKG: dry prints session=- ; usage errors are exit 2
+unset PCHQ_PKG; ./hk $H bk with --dry | tail -1 | grep -qx 'session=-'
+set +e; ./hk 2>/dev/null; rc=$?; ./hk $H bk with --frob 2>/dev/null; rc2=$?; set -e; test $rc -eq 2; test $rc2 -eq 2
+# the editor passes the book LABEL (game.pdl GAME | title), not the folder id: a label with a space resolves to the book folder
+printf '%s\n' 'GAME | name | bk' 'GAME | title | Fancy Book' > $B/game.pdl
+export PCHQ_PKG=$H/@.apps/rpg/rpg-pchq
+./hk $H "Fancy Book" with --dry > dry3.txt; cmp dry3.txt want_dry.txt
+./hk $H "fancy book" with --dry > dry4.txt; cmp dry4.txt want_dry.txt
+# an unknown book label is a silent no-op (exit 0, no output)
+./hk $H "No Such Book" with --dry > dry5.txt; test ! -s dry5.txt

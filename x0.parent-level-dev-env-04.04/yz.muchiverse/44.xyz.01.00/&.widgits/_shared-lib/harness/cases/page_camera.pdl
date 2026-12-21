@@ -1,0 +1,18 @@
+# page_camera (2026-12-21, owner: "we will start with a zoom in on mothra base"): a page opens on its own first camera. page_camera_op.c (plan: FOLLOW row + piece ledger -> the camera director's shot line, using the MEASURED globe rule eye y = 104 + 2 x level; written by a haiku subagent, judge jobs/page_camera_judge.txt with hand values, mutants EYE_BASE and floor-not-round turn it red) and page_camera_hook_op.c (the editor page_change hook: finds the window's session from PCHQ_PKG, forks a waiter, applies the shot once; judge jobs/page_camera_hook_judge.txt on a FAKE house with a logging camera-director stand-in; mutants: broken instance lookup, parent waiting for the child). Live proof by photo is in the Earth roadmap 5b.
+RESULTS | ../results/page_camera.txt
+ENV | LC_ALL | C
+CASE | judges
+SCRATCH |
+COPY | @.apps/earth-moth/ops/page_camera_op.c | page_camera_op.c
+COPY | @.apps/earth-moth/ops/page_camera_hook_op.c | page_camera_hook_op.c
+COPY | @.apps/earth-moth/ops/latlon_cell_op.c | latlon_cell_op.c
+COPY | @.apps/earth-moth/ops/place_piece_op.c | place_piece_op.c
+COPY | @.apps/earth-moth/jobs/page_camera_judge.txt | page_camera_judge.txt
+COPY | @.apps/earth-moth/jobs/page_camera_hook_judge.txt | page_camera_hook_judge.txt
+RUN | sh | -c | cd $T; sh page_camera_judge.txt > /dev/null 2>&1; echo "plan-judge-exit=$?"
+EXPECT_OUT_IS | plan-judge-exit=0 | page-camera-plan-judge-hand-values-refusals
+RUN | sh | -c | cd $T; sh page_camera_hook_judge.txt > /dev/null 2>&1; echo "hook-judge-exit=$?"
+EXPECT_OUT_IS | hook-judge-exit=0 | page-camera-hook-judge-session-lookup-fork-once-no-camera-no-op
+RUN | sh | -c | cd $T; sed -i 's/#define EYE_BASE 104.0/#define EYE_BASE 100.0/' page_camera_op.c; sh page_camera_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
+EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-a-wrong-eye-base-turns-the-plan-judge-red
+CLEAN |
