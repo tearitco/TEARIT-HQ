@@ -115,7 +115,7 @@ font_family=M+ 1m
 # CHTPM-INCREMENTAL-REPARSE-DESIGN.md and 04-bugs/bug_bounty.md for the
 # full writeup. Do not flip this back to 1 without fixing that first.
 incremental_reparse=0
-bar_skin=timber-brace
+bar_skin=mcl-chest
 
 # dropdown_max_rows: a dropdown with more rows than this scrolls (livedesk top-bar menus and pc-hq tab menus). 0 or missing = only when it would run off the screen.
 dropdown_max_rows=0
@@ -124,3 +124,6 @@ dropdown_max_rows=0
 view_fog_start=18
 view_fog_end=48
 sound_theme=soft
+
+# 2026-12-21 (owner: "pid should show in rpg-edit windows and in bottom tb"): 1 = every HQ window draws " #<pid>" after its title text (khtpm_core_render.c g_title_show_pid); 0 or absent = no pid. Live-reloaded.
+title_show_pid=1

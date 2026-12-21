@@ -489,6 +489,8 @@ static int g_dock_dd_drag = 0;   /* 1 while button 1 drags the thumb / track of 
  * the in-window dropdowns (pc-hq tabs). Live: the loader re-runs on the hq_ui_pdl_changed marker. Debug sheet:
  * 08-roadmap/design-docs/DROPDOWN-SCROLL-DEBUG-SHEET.md. */
 static int g_dropdown_max_rows = 0;
+/* 2026-12-21 (owner: "pid should show in rpg-edit windows and in bottom tb"): #.desktop/hq_ui.pdl `title_show_pid=1` appends " #<pid>" to the title text this window draws (every window, not one app; OFF unless the key is present and non-zero). The taskbar has its own switch, hq_show_pid in livedesk_taskbar.pdl. */
+static int g_title_show_pid = 0;
 /* POINTER MARKER (owner 2026-11-04: "there should also be a light/cursor on screen where the mouse is; and we will work together to calibrate mouse position"): hq_ui.pdl
  * `show_pointer=1` draws a crosshair + ring at the live pointer over a <canvas>, and a small square at the last click this window published (the numbers the 3D engine picks
  * from). OFF by default: it costs one redraw per ~2 px of pointer travel over the canvas while on. */
@@ -13199,8 +13201,10 @@ static void redraw_body(void) {
          * the desk bars ("^12 title"). Every non-dock window - x11-hq and pc-hq alike. */
         char tmark[16], techo[16];
         nve_text((focus_win == win) ? "^" : ".", kh_nav_echo_digits(techo, sizeof(techo)), tmark, sizeof(tmark));
-        snprintf(title_buf, sizeof(title_buf), "%s %s%s%s",
-                 tmark, title_raw,
+        char tpid[24] = "";
+        if (g_title_show_pid) snprintf(tpid, sizeof(tpid), " #%d", (int)getpid());
+        snprintf(title_buf, sizeof(title_buf), "%s %s%s%s%s",
+                 tmark, title_raw, tpid,
                  g_default_scope_confine ? "  Active [^]: (ESC to exit)" : "",
                  g_window_malformed ? "  \xE2\x9A\xA0 malformed template" : "");
         const char *title = title_buf;
@@ -17715,6 +17719,7 @@ static void desktop_load_click_two_step(const char *house_root) {
     if (!f) return;
     char line[128];
     g_dropdown_max_rows = 0;   /* key removed from the pdl = back to screen-limited */
+    g_title_show_pid = 0;      /* key removed = no pid in the title */
     g_show_pointer = 0;
     g_sbar_track = -1;         /* key removed = auto */
     while (fgets(line, sizeof(line), f)) {
@@ -17734,6 +17739,7 @@ static void desktop_load_click_two_step(const char *house_root) {
         else if (strcmp(line, "sound_ui") == 0) g_sound_ui = atoi(val) != 0;
         else if (strcmp(line, "sound_relay") == 0) g_sound_relay = atoi(val) != 0;
         else if (strcmp(line, "dropdown_max_rows") == 0) g_dropdown_max_rows = atoi(val) >= 3 ? atoi(val) : 0;
+        else if (strcmp(line, "title_show_pid") == 0) g_title_show_pid = atoi(val) != 0;
         else if (strcmp(line, "show_pointer") == 0) g_show_pointer = atoi(val) > 0;
         /* 2026-09-11, CHTPM-INCREMENTAL-REPARSE-DESIGN.md - runtime
          * toggle for the incremental reparse path, OFF (0) unless this

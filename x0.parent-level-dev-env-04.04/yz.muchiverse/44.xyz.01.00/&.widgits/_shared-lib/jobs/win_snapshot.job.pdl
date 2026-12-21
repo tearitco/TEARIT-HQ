@@ -1,0 +1,5 @@
+# win_snapshot.job.pdl: free-worker job: win_snapshot_op.c, save the live windows and plan their restart, hand values.
+JOB | win_snapshot | opencode/big-pickle,opencode/seaglass-alpha-free,opencode/deepseek-v4.1-flash-free | 900 | &.widgits/_shared-lib/jobs/win_snapshot.task.txt | win_snapshot_op.c
+INPUT | &.widgits/_shared-lib/jobs/win_snapshot_judge.txt
+JUDGE | sh win_snapshot_judge.txt
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

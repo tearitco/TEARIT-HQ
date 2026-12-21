@@ -749,9 +749,18 @@ static void publish_strip_ui(const KtbState *s, const char *house_root) {
         snprintf(nbuf, sizeof(nbuf), "%d", s->n_hq_wins);
         ui_put(body, &off, sizeof(body), "n_hqwins", nbuf);
     }
+    int hq_show_pid = 0;
+    {
+        char pdlp[KTB_PATH_BUF], pv[16] = "";
+        snprintf(pdlp, sizeof(pdlp), "%s/#.desktop/livedesk_taskbar.pdl", house_root);
+        read_key_value(pdlp, "hq_show_pid", pv, sizeof(pv));
+        hq_show_pid = pv[0] && atoi(pv) != 0;
+    }
     for (i = 0; i < s->n_hq_wins; i++) {
         char lab[768], oc[128];
-        snprintf(lab, sizeof(lab), "🪟 %s", s->hq_wins[i].title);
+        /* 2026-12-21 (owner: "pid should show in rpg-edit windows and in bottom tb"): livedesk_taskbar.pdl `hq_show_pid | 1` appends " #<pid>" to every window cell (the registry row already carries pid=). Data switch, off when the key is absent. */
+        if (hq_show_pid) snprintf(lab, sizeof(lab), "🪟 %s #%d", s->hq_wins[i].title, s->hq_wins[i].pid);
+        else snprintf(lab, sizeof(lab), "🪟 %s", s->hq_wins[i].title);
         snprintf(key, sizeof(key), "hw_%d_label", i);
         ui_put(body, &off, sizeof(body), key, lab);
         snprintf(key, sizeof(key), "hw_%d_minclass", i);

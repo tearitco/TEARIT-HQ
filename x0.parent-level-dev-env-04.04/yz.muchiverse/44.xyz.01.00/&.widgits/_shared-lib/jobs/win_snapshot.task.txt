@@ -1,0 +1,42 @@
+TASK: write ONE C file, win_snapshot_op.c (C99 + POSIX, libc only, no Python, no shell scripts). Work ONLY inside this folder.
+
+WHAT IT IS
+A desktop shows several windows. Each live window process leaves a one-line file <desktop_dir>/livedesk_hq_windows_<pid>.txt:
+  win=0x1a00003|pid=342771|title=rpg-edit-hq board|x=221|y=96|w=1432|h=692|minimized=0|focused=0
+(fields separated by '|', each key=value; a title never contains '|'; extra keys must be ignored.)
+The program saves the live windows to a file, and later plans which of them must be started again. It never starts anything itself.
+
+USAGE
+  win_snapshot_op snapshot <desktop_dir> <proc_dir> <out.pdl>
+  win_snapshot_op plan     <saved.pdl>   <desktop_dir> <proc_dir>
+<proc_dir> is a stand-in for /proc (so a test can build a fake one): the process <pid> is ALIVE when the file <proc_dir>/<pid>/cmdline exists and can be read.
+
+snapshot: for every file matching livedesk_hq_windows_<digits>.txt in <desktop_dir> whose pid (the pid= field; if it is missing use the number in the file name) is ALIVE, write one row to <out.pdl>; windows that are not alive are skipped. Rows are sorted by pid ascending (numeric). The output file starts with the one comment line
+  # win_snapshot_op snapshot (generated): one WINDOW row per live window
+and then the rows, each exactly
+  WINDOW | <title> | <x> | <y> | <w> | <h> | <minimized> | <cwd> | <argv>
+ - title, x, y, w, h exactly as in the registry file (x, y, w, h and minimized as the decimal text found there; minimized is 0 when the key is missing).
+ - cwd = the target of the symlink <proc_dir>/<pid>/cwd (use readlink), percent-encoded as below; if it cannot be read, the single character -
+ - argv = the arguments from <proc_dir>/<pid>/cmdline (the file holds arguments each ended by a NUL byte), each percent-encoded, joined by ONE space.
+ - percent-encoding of an argument or cwd: every byte that is a space, '|', '%', a control character (below 0x20) or 0x7f becomes % followed by two UPPERCASE hex digits (so a space is %20, '|' is %7C, '%' is %25, a tab is %09); all other bytes (including bytes above 0x7f and '+') stay as they are. An empty argument (or an empty cwd) is written as the single character ~ (tilde); a real tilde byte is written %7E.
+stdout, exactly one line:  snapshot windows=<N>   (N = rows written).
+
+plan: read the WINDOW rows of <saved.pdl> (lines starting with the word WINDOW; ignore every other line), in file order. For each row print one line to stdout:
+  KEEP <pid>      when some ALIVE window of <desktop_dir> (as in snapshot) has the SAME title and the SAME encoded argv as the row (the pid printed is that live window's pid; if several match, the smallest pid)
+  RUN <cwd> <argv>   otherwise, where <cwd> and <argv> are copied from the row unchanged.
+Then one last line:  plan keep=<K> run=<R>
+
+Errors (one message on stderr, exit 2, and for snapshot NO output file left behind): wrong argument count or unknown first word; <desktop_dir> or <proc_dir> not a directory; <saved.pdl> unreadable; <out.pdl> not writable.
+A registry file that cannot be parsed (no title key) is skipped. Row fields are separated by " | ".
+
+HAND VALUES (the judge builds a fake desktop and a fake proc):
+  registry 100: win=0x1a00003|pid=100|title=rpg-edit-hq board|x=221|y=96|w=1432|h=692|minimized=0|focused=0 ; proc/100/cmdline = three arguments  khtpm_core_render.+x , /path with space/board.xhtpm , pkg|x  ; proc/100/cwd -> /work/dir
+  registry 50: win=0x1800001|pid=50|title=Hotbar (desk)|x=1320|y=1427|w=950|h=188|minimized=1|focused=0 ; proc/50/cmdline = a , b ; no cwd link
+  registry 200: a window whose proc/200 does not exist (skipped).
+  snapshot writes (after the comment line), in this order:
+    WINDOW | Hotbar (desk) | 1320 | 1427 | 950 | 188 | 1 | - | a b
+    WINDOW | rpg-edit-hq board | 221 | 96 | 1432 | 692 | 0 | /work/dir | khtpm_core_render.+x /path%20with%20space/board.xhtpm pkg%7Cx
+  and prints: snapshot windows=2
+  plan with both alive prints: KEEP 50 / KEEP 100 / plan keep=2 run=0.  After removing proc/100: KEEP 50 / RUN /work/dir khtpm_core_render.+x /path%20with%20space/board.xhtpm pkg%7Cx / plan keep=1 run=1.
+
+JUDGE: run `sh win_snapshot_judge.txt` in this folder; it compiles your file with gcc -std=gnu11 -Wall -Wextra -Werror (put every statement on its own line: no `if (a) x; if (b) y;` on one line) and checks everything above. It prints nothing and exits 0 when you are right. Do not edit the judge. Write only win_snapshot_op.c.

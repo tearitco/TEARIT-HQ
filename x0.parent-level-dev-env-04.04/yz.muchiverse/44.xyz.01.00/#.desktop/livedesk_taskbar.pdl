@@ -349,3 +349,6 @@ SECTION      | db_ez_menu_14_cmd     | livedesk:db-ez-common-events
 SECTION      | db_ez_menu_15_label   | back
 SECTION      | db_ez_menu_15_cmd     | livedesk:db-ez-back
 SECTION      | db_ez_menu_16_label   | Cancel
+
+# 2026-12-21 (owner: "pid should show in rpg-edit windows and in bottom tb"): 1 = every window cell in the bottom taskbar shows " #<pid>" after its title. 0 = title only. Read live by the taskbar manager (khtpm_taskbar_manager_main.c, publish_strip_ui).
+SECTION      | hq_show_pid         | 1
