@@ -1,5 +1,5 @@
 # piece_project_op (generated from the ledger; do not edit): ANCHOR rows then the model shapes
-ANCHOR | 64 | 73 | 1.0000 | 96 | 80
+ANCHOR | 64 | 73 | 0.5000 | 96 | 80
 GEO | PRISM | deck | 0 | 2.95 | deck | rust | 84,66 108,66 113,71 113,89 108,94 84,94 79,89 79,71 | #5a5a5a
 GEO | PRISM | br_w | 0 | 2.95 | deckedge | rust | 49,79 79,79 79,83 49,83 | #8a8a8a
 GEO | PRISM | br_e | 0 | 2.95 | deckedge | rust | 113,79 143,79 143,83 113,83 | #8a8a8a

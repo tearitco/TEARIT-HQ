@@ -74,8 +74,8 @@ static int cfg_get(const char *key, char *out, size_t cap) {
     fclose(c);
     return got;
 }
-/* BOOK BUTTONS (2026-12-21, owner: a button the user or the relay can press to change a variable): <book>/buttons.pdl rows `BUTTON | label | command` become game-bar cells after the ones the driver makes itself. The command is data (${HOUSE} is replaced) and is refused if it holds a shell metacharacter, so a button runs ONE op with plain arguments. Writes `gmbar_<i>_label` and `gmbar_<i>_act` from index `first`; returns how many were written. */
-static int book_buttons(char *out, size_t cap, int first) {
+/* BOOK BUTTONS (2026-12-21, owner: a button the user or the relay can press to change a variable): <book>/buttons.pdl rows `BUTTON | label | command` become game-bar cells after the ones the driver makes itself. The command is data (${HOUSE} is replaced) and is refused if it holds a shell metacharacter, so a button runs ONE op with plain arguments. Writes `<pfx>_<i>_label` (pfx gmbar = bottom bar, stamp = left bar) and `gmbar_<i>_act` from index `first`; returns how many were written. */
+static int book_buttons(char *out, size_t cap, int first, const char *pfx) {
     char p[1200], ln[700];
     int n = 0;
     size_t o = 0;
@@ -123,7 +123,7 @@ static int book_buttons(char *out, size_t cap, int first) {
                 break;
             }
         }
-        o += (size_t)snprintf(out + o, cap - o, "gmbar_%d_label=%s\ngmbar_%d_act=%s\n", first + n, a, first + n, cmd);
+        o += (size_t)snprintf(out + o, cap - o, "%s_%d_label=%s\n%s_%d_act=%s\n", pfx, first + n, a, pfx, first + n, cmd);
         n++;
     }
     fclose(f);
@@ -162,7 +162,7 @@ static int civ_feed(FILE *f) {
             snprintf(refresh, sizeof refresh, "{ %s '%s' '%s' units; %s '%s' '%s' cities; } > '%s/state/game_points.txt'; '%s' project '%s' 200 '%s/state/game_points.txt' '%s/cells.txt' 7 >/dev/null; '%s' events '%s/state/game_points.txt' '%s/events.txt' >/dev/null; '%s' buttons '%s/state/game_points.txt' '%s/state/game_buttons.txt' >/dev/null",
                      env, civop, ledger, env, civop, ledger, g_book, planet, cells, g_book, page, planet, g_book, page, planet, g_book, g_book);
             char bbuf[3000];
-            int nbtn = book_buttons(bbuf, sizeof bbuf, 1);
+            int nbtn = book_buttons(bbuf, sizeof bbuf, 1, "gmbar");
             if (cl < sizeof cache) cl += (size_t)snprintf(cache + cl, sizeof cache - cl, "gmbar_title=%s\ngmbar_n=%d\ngmbar_0_label=End turn\ngmbar_0_act=%s '%s' '%s' endturn; %s\n%s", turn[0] ? turn : "Civilization", 1 + nbtn, env, civop, ledger, refresh, bbuf);
         }
     }
@@ -181,7 +181,7 @@ static void publish(const char *feed, int on, const char *op, const char *etopo,
         fprintf(f, "gm_on=1\ngm_pid=%ld\ngm_pop=\ngmbar_on=1\n", (long)getpid());
         if (!civ_feed(f)) {   /* no civ game configured: the plain Earth walk strip */
         char bbuf2[3000];
-        int nbtn2 = book_buttons(bbuf2, sizeof bbuf2, 4);
+        int nbtn2 = book_buttons(bbuf2, sizeof bbuf2, 4, "gmbar");
         fprintf(f, "gmbar_title=Sphere walk\ngmbar_n=%d\n", 4 + nbtn2);
         fprintf(f, "gmbar_0_label=North\ngmbar_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "gmbar_1_label=East\ngmbar_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
@@ -297,6 +297,8 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         if (pf) fclose(pf);
         /* GAME ENTITIES (2026-12-20, owner: every planet's game reuses the jump bar for its entities and states): rows `BTN | label | x | y` of <book>/state/game_buttons.txt, a PROJECTION written by `civ_planet_op buttons` from the civ ledger (delete it and the buttons go). Up to 12, same search filter as the places, each button runs `earth_moth_op goto_cell x y`. */
         char gl[12][72]; int gx[12], gy[12], ng = 0;
+        char sbuf[3000];
+        int nb = book_buttons(sbuf, sizeof sbuf, 4, "stamp");   /* the book buttons sit right under the walk cells (2026-12-21) */
         if (!fcoord) {
             char gp[1100]; FILE *gf; snprintf(gp, sizeof gp, "%s/state/game_buttons.txt", book); gf = fopen(gp, "r");
             while (gf && ng < 12 && fgets(ln, sizeof ln, gf)) {
@@ -309,21 +311,22 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             }
             if (gf) fclose(gf);
         }
-        fprintf(f, "stamp_on=1\nstamp_search=1\nn_stamp=%d\n", 4 + np + (fcoord ? 1 : 0) + ng);
+        fprintf(f, "stamp_on=1\nstamp_search=1\nn_stamp=%d\n", 4 + nb + np + (fcoord ? 1 : 0) + ng);
         fprintf(f, "stamp_0_label=North\nstamp_0_act='%s' step '%s' '%s' n\n", op, etopo, ledger);
         fprintf(f, "stamp_1_label=East\nstamp_1_act='%s' step '%s' '%s' e\n", op, etopo, ledger);
         fprintf(f, "stamp_2_label=South\nstamp_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
         fprintf(f, "stamp_3_label=West\nstamp_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
+        fputs(sbuf, f);
         if (fcoord) {
-            fprintf(f, "stamp_%d_label=> %.2f, %.2f\n", 4 + np, flat, flon);
-            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %.4f %.4f '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + np, op, etopo, ledger, flat, flon, book, edit);
+            fprintf(f, "stamp_%d_label=> %.2f, %.2f\n", 4 + nb + np, flat, flon);
+            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %.4f %.4f '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + nb + np, op, etopo, ledger, flat, flon, book, edit);
         }
         for (i = 0; i < np; i++) {
-            fprintf(f, "stamp_%d_label=> %s\n", 4 + i, nm[i]);
-            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + i, op, etopo, ledger, la[i], lo[i], book, edit);
+            fprintf(f, "stamp_%d_label=> %s\n", 4 + nb + i, nm[i]);
+            fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %s %s '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + nb + i, op, etopo, ledger, la[i], lo[i], book, edit);
         }
         for (i = 0; i < ng; i++) {
-            int base = 4 + np + (fcoord ? 1 : 0) + i;
+            int base = 4 + nb + np + (fcoord ? 1 : 0) + i;
             fprintf(f, "stamp_%d_label=> %s\n", base, gl[i]);
             { char gid[40] = "none"; sscanf(gl[i], "%*s %39s", gid); fprintf(f, "stamp_%d_act='%s' goto_cell %d %d '%s'; '%s' target '%s' %s\n", base, op, gx[i], gy[i], edit, op, g_house, gid); }
         }
