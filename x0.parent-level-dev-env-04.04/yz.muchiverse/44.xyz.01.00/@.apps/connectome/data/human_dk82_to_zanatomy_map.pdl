@@ -1,0 +1,83 @@
+# region -> Z-Anatomy structure (a structure shared by several regions shows their mean activity); left/right = x<0 / x>=0 of the structure, a convention
+M | L_bankssts | Superior temporal gyrus (Lateral part)
+M | R_bankssts | Superior temporal gyrus (Lateral part)
+M | L_caudalanteriorcingulate | Cingulate gyrus and sulcus (Middle anterior part)
+M | R_caudalanteriorcingulate | Cingulate gyrus and sulcus (Middle anterior part)
+M | L_caudalmiddlefrontal | Middle frontal gyrus
+M | R_caudalmiddlefrontal | Middle frontal gyrus
+M | L_cuneus | Cuneus
+M | R_cuneus | Cuneus
+M | L_entorhinal | Medial occipitotemporal gyrus (Parahippocampal*)
+M | R_entorhinal | Medial occipitotemporal gyrus (Parahippocampal*)
+M | L_fusiform | Lateral occipitotemporal gyrus
+M | R_fusiform | Lateral occipitotemporal gyrus
+M | L_inferiorparietal | Angular gyrus
+M | R_inferiorparietal | Angular gyrus
+M | L_inferiortemporal | Inferior temporal gyrus
+M | R_inferiortemporal | Inferior temporal gyrus
+M | L_isthmuscingulate | Cingulate gyrus (Posteroventral part*)
+M | R_isthmuscingulate | Cingulate gyrus (Posteroventral part*)
+M | L_lateraloccipital | Lateral occipital gyrus (Middle occipital gyrus*)
+M | R_lateraloccipital | Lateral occipital gyrus (Middle occipital gyrus*)
+M | L_lateralorbitofrontal | Orbital gyri
+M | R_lateralorbitofrontal | Orbital gyri
+M | L_lingual | Lingual gyrus
+M | R_lingual | Lingual gyrus
+M | L_medialorbitofrontal | Straight gyrus (Gyrus rectus)
+M | R_medialorbitofrontal | Straight gyrus (Gyrus rectus)
+M | L_middletemporal | Middle temporal gyrus
+M | R_middletemporal | Middle temporal gyrus
+M | L_parahippocampal | Medial occipitotemporal gyrus (Parahippocampal*)
+M | R_parahippocampal | Medial occipitotemporal gyrus (Parahippocampal*)
+M | L_paracentral | Paracentral gyrus and sulcus*
+M | R_paracentral | Paracentral gyrus and sulcus*
+M | L_parsopercularis | Opercular part of inferior frontal gyrus
+M | R_parsopercularis | Opercular part of inferior frontal gyrus
+M | L_parsorbitalis | Orbital part of  inferior frontal gyrus
+M | R_parsorbitalis | Orbital part of  inferior frontal gyrus
+M | L_parstriangularis | Triangular part of inferior frontal gyrus
+M | R_parstriangularis | Triangular part of inferior frontal gyrus
+M | L_pericalcarine | Calcarine sulcus
+M | R_pericalcarine | Calcarine sulcus
+M | L_postcentral | Postcentral gyrus
+M | R_postcentral | Postcentral gyrus
+M | L_posteriorcingulate | Cingulate gyrus and sulcus (Posterior dorsal part)
+M | R_posteriorcingulate | Cingulate gyrus and sulcus (Posterior dorsal part)
+M | L_posteriorcingulate | Cingulate gyrus and sulcus (Middle posterior part)
+M | R_posteriorcingulate | Cingulate gyrus and sulcus (Middle posterior part)
+M | L_precentral | Precentral gyrus
+M | R_precentral | Precentral gyrus
+M | L_precuneus | Precuneus
+M | R_precuneus | Precuneus
+M | L_rostralanteriorcingulate | Cingulate gyrus and sulcus (Middle anterior part)
+M | R_rostralanteriorcingulate | Cingulate gyrus and sulcus (Middle anterior part)
+M | L_rostralmiddlefrontal | Middle frontal gyrus
+M | R_rostralmiddlefrontal | Middle frontal gyrus
+M | L_superiorfrontal | Superior frontal gyrus
+M | R_superiorfrontal | Superior frontal gyrus
+M | L_superiorparietal | Superior parietal lobule
+M | R_superiorparietal | Superior parietal lobule
+M | L_superiortemporal | Superior temporal gyrus (Lateral part)
+M | R_superiortemporal | Superior temporal gyrus (Lateral part)
+M | L_supramarginal | Supramarginal gyrus
+M | R_supramarginal | Supramarginal gyrus
+M | L_frontalpole | Transverse frontopolar gyrus and sulcus*
+M | R_frontalpole | Transverse frontopolar gyrus and sulcus*
+M | L_temporalpole | Temporal pole
+M | R_temporalpole | Temporal pole
+M | L_transversetemporal | Transverse temporal gyri
+M | R_transversetemporal | Transverse temporal gyri
+M | L_insula | Insula (Subcentral gyrus and ant. and post. sulci*)
+M | R_insula | Insula (Subcentral gyrus and ant. and post. sulci*)
+M | Lamyg | Amygdaloid body
+M | Ramyg | Amygdaloid body
+M | Lcaud | Caudate nucleus
+M | Rcaud | Caudate nucleus
+M | Lhippo | Hippocampus
+M | Rhippo | Hippocampus
+M | Lpal | Globus pallidus
+M | Rpal | Globus pallidus
+M | Lput | Putamen
+M | Rput | Putamen
+M | Lthal | Thalamus
+M | Rthal | Thalamus

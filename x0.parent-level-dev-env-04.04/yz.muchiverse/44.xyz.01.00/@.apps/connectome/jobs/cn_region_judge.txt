@@ -1,0 +1,29 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o rp region_page_op.c -lm
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o cn circuit_op.c -lm
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o as anat_split_op.c -lm
+gcc -std=gnu11 -O2 -o gr makehuman_grid_op.c -lm
+mkdir -p an page; : > an/index.pdl
+./as split cn_region_anat.obj an sys 1 0 0 0 4 0.001 100000 > /dev/null
+./cn trace cn_region_graph.pdl cn_region_stim.pdl 3 0 tr.txt > /dev/null
+printf 'mesh_ver=1\nminimap=body\n' > page/mesh.txt
+# HAND (leak 0): step 1: L_a = tanh(1) = 0.7616 -> level 6 (sqrt .8727 x 8 = 6.98); R_a = 0 -> level 0. Two mapped records (the unmapped "Other" is not drawn), 2 quads = 4 triangles.
+test "$(./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl an 1 ./gr page)" = "frame step=1 records=2 drawn_triangles=4 levels=0:1 1:0 2:0 3:0 4:0 5:0 6:1 7:0"
+# 4 triangles + one filler triangle in each of the 6 empty levels
+./gr info page/mesh.bin | grep -q 'tris=10 '
+grep -qx 'mesh_ver=2' page/mesh.txt
+grep -qx 'minimap=body' page/mesh.txt
+# step 2: L_a = 0, R_a = tanh(0.5 x 0.7616) = 0.3634 -> level 4 (sqrt .6028 x 8 = 4.82)
+test "$(./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl an 2 ./gr page)" = "frame step=2 records=2 drawn_triangles=4 levels=0:1 1:0 2:0 3:0 4:1 5:0 6:0 7:0"
+# NEGATIVE: with the left region unmapped, the left record never lights (always level 0)
+printf 'M | R_a | GyrusA\n' > map_r.pdl
+test "$(./rp frame cn_region_graph.pdl tr.txt map_r.pdl an 1 ./gr page)" = "frame step=1 records=2 drawn_triangles=4 levels=0:2 1:0 2:0 3:0 4:0 5:0 6:0 7:0"
+# the gain stretches small activities: gain 16 puts R_a (0.3634) at level 7 at step 2
+test "$(CIRCUIT_GAIN=16 ./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl an 2 ./gr page | cut -d' ' -f5-)" = "levels=0:1 1:0 2:0 3:0 4:0 5:0 6:0 7:1"
+# deterministic bytes
+./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl an 2 ./gr page > /dev/null; cp page/mesh.bin a.bin; ./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl an 2 ./gr page > /dev/null; cmp a.bin page/mesh.bin
+# refusals
+if ./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl an 99 ./gr page 2>/dev/null; then exit 1; fi
+if ./rp frame cn_region_graph.pdl tr.txt cn_region_map.pdl nodir 1 ./gr page 2>/dev/null; then exit 1; fi
+printf 'M | Q_zz | GyrusA\n' > map_bad.pdl; if ./rp frame cn_region_graph.pdl tr.txt map_bad.pdl an 1 ./gr page 2>/dev/null; then exit 1; fi
+printf 'M | L_a | NoSuchStructure\n' > map_none.pdl; if ./rp frame cn_region_graph.pdl tr.txt map_none.pdl an 1 ./gr page 2>/dev/null; then exit 1; fi

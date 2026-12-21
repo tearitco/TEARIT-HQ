@@ -1,0 +1,4 @@
+# two regions, left drives right
+N | L_a
+N | R_a
+E | L_a | R_a | 0.5

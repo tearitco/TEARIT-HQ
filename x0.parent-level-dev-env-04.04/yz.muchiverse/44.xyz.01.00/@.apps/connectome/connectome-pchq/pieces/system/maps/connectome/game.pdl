@@ -1,5 +1,7 @@
-# connectome pages in rpg-edit. worm = the C. elegans wiring running live (circuit_page_op play), neurons as spheres coloured by activity, body muscles as cubes.
+# connectome pages in rpg-edit. worm = the C. elegans wiring running live (circuit_page_op play), neurons as spheres coloured by activity, body muscles as cubes. brain = the human brain: Z-Anatomy structures shaded by the activity of their region in a published structural connectome (region_page_op play).
 GAME | title | connectome
-GAME | n_desks | 1
+GAME | n_desks | 2
 GAME | desk_1_id | worm
 GAME | desk_1_label | worm
+GAME | desk_2_id | brain
+GAME | desk_2_label | brain
