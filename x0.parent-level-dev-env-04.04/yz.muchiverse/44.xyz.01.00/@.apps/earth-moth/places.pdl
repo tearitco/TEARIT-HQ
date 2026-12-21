@@ -1,5 +1,11 @@
 # places.pdl (2026-12-19, DATA): real places for the Earth page. PLACE | name | lat (deg N) | lon (deg E) | note
+# 2026-12-21 (owner: spawn on Earth; the city is on an island inside the Bermuda Triangle; Mothra base at sea): the first five rows are the Triangle. The Earth page shows the first 16 PLACE rows as buttons; the rest are reached by the search box.
 # Coordinates are approximate city-centre values from common knowledge (Claude); OPEN: verify before any public use.
+PLACE | bermuda | 32.30 | -64.75 | corner of the Bermuda Triangle (READ: common knowledge, approximate)
+PLACE | miami | 25.76 | -80.19 | corner of the Bermuda Triangle (READ: approximate)
+PLACE | san_juan | 18.47 | -66.11 | corner of the Bermuda Triangle (READ: approximate)
+PLACE | mothra_base | 25.50 | -70.40 | ASSUMED: the Mothra base in the high seas, put at the middle of the Triangle; the owner picks the real spot
+PLACE | tempt_island | 23.00 | -72.00 | ASSUMED: the island with the city, inside the Triangle; the name is the lore "Tempt Island", the spot is mine
 PLACE | caserta_palace | 41.07 | 14.33 | Reggia di Caserta
 PLACE | charleston_battery | 32.77 | -79.93 | rta-battery slice (book centon)
 PLACE | san_francisco_bay | 37.77 | -122.40 | rta-bay slice (book bay-slice)

@@ -1,0 +1,28 @@
+# earth_triangle (2026-12-21): triangle_op over the PLACE rows of the Earth page: great-circle distance and bearing, travel minutes by vehicle, the inside-the-Bermuda-Triangle test.
+# Numbers come from an independent awk haversine inside jobs/triangle_judge.txt (the judge compares every pair to 0.01 km and 0.01 degrees); here the HAND values are: one degree of longitude on the equator = 111.19 km, bearing 90; Miami to Bermuda about 1,665.64 km (the real world says about 1,670).
+# Places: the corners are real (approximate); mothra_base and tempt_island are ASSUMED positions (owner picks) and are in the fixture jobs/tri_places.pdl.
+RESULTS | ../results/earth_triangle.txt
+ENV | LC_ALL | C
+CASE | triangle_op
+SCRATCH |
+COPY | @.apps/earth-moth/ops/triangle_op.c | triangle_op.c
+COPY | @.apps/earth-moth/jobs/triangle_judge.txt | triangle_judge.txt
+COPY | @.apps/earth-moth/jobs/tri_places.pdl | tri_places.pdl
+COPY | @.apps/earth-moth/jobs/tri_travel.pdl | tri_travel.pdl
+COPY | @.apps/earth-moth/places.pdl | live_places.pdl
+COPY | @.apps/earth-moth/travel.pdl | live_travel.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tri.+x | $T/triangle_op.c | -lm
+EXPECT_EXIT | 0 | triangle-op-compiles-clean
+RUN | $T/tri.+x | dist | $T/tri_places.pdl | miami | bermuda
+EXPECT_OUT | dist km=1665.64 | HAND-miami-bermuda-1665-km
+RUN | $T/tri.+x | inside | $T/tri_places.pdl | 25.5 | -70.4
+EXPECT_OUT_IS | inside=1 | mothra-base-inside-the-triangle
+RUN | $T/tri.+x | inside | $T/live_places.pdl | 23.0 | -72.0
+EXPECT_OUT_IS | inside=1 | city-island-inside-the-triangle-by-the-LIVE-places-file
+RUN | $T/tri.+x | inside | $T/live_places.pdl | 41.9 | 12.5
+EXPECT_OUT_IS | inside=0 | rome-is-not
+RUN | $T/tri.+x | travel | $T/live_places.pdl | $T/live_travel.pdl | mothra_base | tempt_island | helicopter
+EXPECT_OUT_IS | travel minutes=77.2 | base-to-city-island-by-helicopter-77-minutes
+RUN | sh | -c | cd $T; sh triangle_judge.txt > /dev/null 2>&1; echo "judge-exit=$?"
+EXPECT_OUT_IS | judge-exit=0 | op-judge-vs-awk-haversine-oracle-travel-inside-refusals
+CLEAN |

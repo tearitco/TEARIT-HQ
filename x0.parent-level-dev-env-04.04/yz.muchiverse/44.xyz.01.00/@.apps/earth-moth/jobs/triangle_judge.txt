@@ -1,0 +1,32 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o tri triangle_op.c -lm
+# the oracle: an independent awk haversine and initial bearing (radius 6371 km); the op must agree to 0.01
+orc() { awk -F' [|] ' -v A="$1" -v B="$2" '$1=="PLACE"{n[$2]=$2; la[$2]=$3; lo[$2]=$4} END{pi=3.14159265358979; r=pi/180; p1=la[A]*r; p2=la[B]*r; dl=(lo[B]-lo[A])*r; dp=p2-p1; h=sin(dp/2)^2+cos(p1)*cos(p2)*sin(dl/2)^2; km=2*6371*atan2(sqrt(h),sqrt(1-h)); y=sin(dl)*cos(p2); x=cos(p1)*sin(p2)-sin(p1)*cos(p2)*cos(dl); d=atan2(y,x)/r; if(d<0)d+=360; printf "dist km=%.2f bearing=%.2f\n", km, d}' tri_places.pdl; }
+for pair in "miami bermuda" "bermuda san_juan" "san_juan miami" "mothra_base tempt_island" "tempt_island mothra_base" "miami mothra_base"; do set -- $pair; test "$(./tri dist tri_places.pdl $1 $2)" = "$(orc $1 $2)"; done
+# sanity against the real world: Miami to Bermuda is about 1,670 km (range check, not a hand value)
+km=$(./tri dist tri_places.pdl miami bermuda | sed 's/dist km=\([0-9.]*\).*/\1/'); awk -v k=$km 'BEGIN{exit !(k>1640 && k<1700)}'
+# the base is due north-east of the city island ... check by bearing 0..90
+b=$(./tri dist tri_places.pdl tempt_island mothra_base | sed 's/.*bearing=//'); awk -v b=$b 'BEGIN{exit !(b>0 && b<90)}'
+# travel: minutes = km / speed * 60 (10 km/h -> hand value with a fixture)
+printf 'PLACE | a | 0 | 0 | x\nPLACE | b | 0 | 1 | x\n' > ab.pdl
+printf 'MODE | slow | 10\n' > slow.pdl
+want=$(awk 'BEGIN{pi=3.14159265358979; k=6371*pi/180; printf "travel minutes=%.1f\n", k/10*60}')
+test "$(./tri travel ab.pdl slow.pdl a b slow)" = "$want"
+# one degree of longitude on the equator is 111.19 km
+test "$(./tri dist ab.pdl a b)" = "dist km=111.19 bearing=90.00"
+# helicopter is 6.25x faster than a 40 km/h boat... 250 / 40
+t1=$(./tri travel tri_places.pdl tri_travel.pdl mothra_base tempt_island boat | sed 's/.*=//'); t2=$(./tri travel tri_places.pdl tri_travel.pdl mothra_base tempt_island helicopter | sed 's/.*=//'); awk -v a=$t1 -v b=$t2 'BEGIN{r=a/b; exit !(r>6.2 && r<6.3)}'
+# inside the Triangle: the base and the city island yes, Charleston / Rome / the middle of the Pacific no
+test "$(./tri inside tri_places.pdl 25.5 -70.4)" = "inside=1"
+test "$(./tri inside tri_places.pdl 23.0 -72.0)" = "inside=1"
+test "$(./tri inside tri_places.pdl 32.77 -79.93)" = "inside=0"
+test "$(./tri inside tri_places.pdl 41.9 12.5)" = "inside=0"
+test "$(./tri inside tri_places.pdl 0 -150)" = "inside=0"
+# refusals
+if ./tri dist tri_places.pdl miami atlantis 2>/dev/null; then exit 1; fi
+if ./tri travel tri_places.pdl tri_travel.pdl miami bermuda teleport 2>/dev/null; then exit 1; fi
+if ./tri dist nosuch.pdl miami bermuda 2>/dev/null; then exit 1; fi
+if ./tri inside tri_places.pdl abc 1 2>/dev/null; then exit 1; fi
+printf 'PLACE | bermuda | 0 | 0 | x\n' > one.pdl
+if ./tri inside one.pdl 0 0 2>/dev/null; then exit 1; fi
+if ./tri frobnicate tri_places.pdl 2>/dev/null; then exit 1; fi
