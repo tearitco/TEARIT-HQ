@@ -447,6 +447,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                     int lv2 = (int)ceil((up + 0.8 - 104.0) / 2.0);   /* the lowest eye (level step = 2 units) that is at least 0.8 above the frontier floor: the frontier is one globe cell wide, its car museum (about 0.4 cell from the jump point) and buildings are only a few pixels, so the eye must be as low as the integer levels allow */
                     snprintf(fl2, sizeof fl2, "Frontier on %.58s", lab);
                     if (lv2 > -1) lv2 = -1;
+                    if (lv2 < -35) lv2 = -35;      /* 2026-12-21: never closer than level -35 (eye 34 over a body top near -67): a ball seen from closer than about 60 units above it was NOT drawn (black field, photos of the Moon at levels -84..-55), the owner called it a see-through effect; at -35 and above the Moon disc shows. Unverified exactly where it starts. */
                     if (lv2 < -200) lv2 = -200;
                     if (!flt[0] || strstr(fl2, flt) || strstr(lab, flt)) {
                         snprintf(jl[nj], sizeof jl[nj], "%s", fl2);

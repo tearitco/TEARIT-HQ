@@ -1,4 +1,4 @@
 # jumps.pdl - the book-level jump list (owner 2026-12-21). JUMP | label | cell x | cell y [| camera level -200..-1, 0 = the generic close view]
 # One list, same page: a jump moves the window that was pressed (its own PCHQ_PKG session) and never changes page. Hidden with the Jump-to switch (ops/bank_places_op.c). Every BODY of space.pdl is a jump too, and every planet with a frontier copy has a "Frontier on <body>" jump (the driver reads space.pdl).
 JUMP | Mothra base | 64 | 73 | -52
-JUMP | Frontier (Earth island) | 60 | 81 | -55
+JUMP | Frontier (Earth island) | 60 | 81 | -45
