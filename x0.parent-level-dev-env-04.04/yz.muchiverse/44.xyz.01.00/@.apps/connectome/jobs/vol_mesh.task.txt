@@ -1,0 +1,27 @@
+TASK: write ONE C file, vol_mesh_op.c (C99, libc only, no Python, no shell scripts). Work ONLY inside this folder.
+
+WHAT IT IS
+Turns a 3D block of voxels (a stack of image slices, already converted to raw bytes) into a surface mesh (Wavefront OBJ). Used to turn organ masks of a frog into 3D shapes.
+
+USAGE:  vol_mesh_op mesh <raw> <nx> <ny> <nz> <step> <sx> <sy> <sz> <out.obj>
+  <raw> is a file of exactly nx*ny*nz bytes; the byte for voxel (x,y,z) is at offset x + nx*(y + ny*z); a byte > 0 means filled.
+  <step> (integer >= 1) is a downsample factor: the volume is cut into blocks of step*step*step voxels (blocks at the far edges may be smaller: use only the voxels that exist); a block is FILLED when MORE THAN HALF of the voxels in it exist and are > 0, counting only the voxels that exist in that block (so a block of n voxels needs at least floor(n/2)+1 filled voxels).
+  <sx> <sy> <sz> are positive numbers: the size of one voxel along x, y, z.
+  The block grid is bx = ceil(nx/step), by = ceil(ny/step), bz = ceil(nz/step). Block (i,j,k) spans x from i*step*sx to (i+1)*step*sx (and likewise y with sy, z with sz); lattice vertex (i,j,k) for i in 0..bx, j in 0..by, k in 0..bz sits at (i*step*sx, j*step*sy, k*step*sz). NOTE: a block at the far edge still spans a full step*sx (do not shrink it).
+  Surface: for every filled block, every one of its 6 faces whose neighbour block is empty or outside the grid becomes a quad, written as TWO triangles, with the triangle corners ordered counter-clockwise when seen from OUTSIDE the block (outward normals). Faces between two filled blocks are not written.
+  Output file: first every USED lattice vertex, in ascending lattice index (index = i + (bx+1)*(j + (by+1)*k)), one per line, exactly `v %.6f %.6f %.6f`; then all triangles, one per line, exactly `f %d %d %d` (1-based indices into that vertex list; vertices are numbered 1.. in the order written). Only vertices that some triangle uses are written. Triangle order is free.
+  stdout, exactly one line:  mesh vertices=<V> triangles=<T> voxels=<N>   where N is the number of FILLED BLOCKS.
+  If there are no filled blocks the output file is still written (empty) and V, T, N are 0.
+  Errors (one message on stderr, exit 2, NO output file left): wrong argument count or first word not `mesh`; unreadable raw file; raw size not equal to nx*ny*nz; nx, ny, nz or step not an integer >= 1; sx, sy or sz not a number > 0; nx*ny*nz above 2000000000.
+  Memory: use a lattice index array of (bx+1)*(by+1)*(bz+1) ints (volumes up to about 500 x 470 x 136 with step 1 must work: ~32 million voxels, use 32-bit ints and keep it simple); do not build anything larger.
+
+HAND VALUES (all with sx=sy=sz=1 unless said): 
+  1 voxel filled (nx=ny=nz=1, step 1): vertices=8 triangles=12 voxels=1, signed volume of the mesh = 1.
+  2 voxels in a row (nx=2, ny=nz=1, both filled): vertices=12 triangles=20 voxels=2, volume 2.
+  1 voxel with spacing 2 3 0.5: volume 3.
+  4x4x4 all filled, step 2: vertices=26 triangles=48 voxels=8, volume 64.
+  2x2x2 with only the first 3 bytes filled, step 2: vertices=0 triangles=0 voxels=0.  With the first 5 bytes filled: vertices=8 triangles=12 voxels=1, volume 8.
+  3x3x3 all filled except the centre voxel (offset 13), step 1: vertices=64 triangles=120 voxels=26, volume 26.
+  (signed volume = sum over triangles of dot(v1, cross(v2, v3)) / 6; it is positive only when the triangles face outward.)
+
+JUDGE: run `sh vol_mesh_judge.txt` in this folder; it compiles your file with gcc -std=gnu11 -Wall -Wextra -Werror (put every statement on its own line: no `if (a) x; if (b) y;` on one line) and checks everything above. It prints nothing and exits 0 when you are right. Do not edit the judge. Write only vol_mesh_op.c.

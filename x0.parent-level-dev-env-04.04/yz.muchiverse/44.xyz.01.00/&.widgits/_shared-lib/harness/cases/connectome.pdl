@@ -46,6 +46,11 @@ COPY | @.apps/connectome/jobs/cn_region_anat.obj | cn_region_anat.obj
 COPY | @.apps/connectome/jobs/cn_region_graph.pdl | cn_region_graph.pdl
 COPY | @.apps/connectome/jobs/cn_region_stim.pdl | cn_region_stim.pdl
 COPY | @.apps/connectome/jobs/cn_region_map.pdl | cn_region_map.pdl
+COPY | @.apps/connectome/ops/obj_fit_op.c | obj_fit_op.c
+COPY | @.apps/connectome/jobs/obj_fit_judge.txt | obj_fit_judge.txt
+COPY | @.apps/connectome/jobs/fit_tiny.obj | fit_tiny.obj
+COPY | @.apps/connectome/ops/vol_mesh_op.c | vol_mesh_op.c
+COPY | @.apps/connectome/jobs/vol_mesh_judge.txt | vol_mesh_judge.txt
 RUN | sh | -c | cd $T; sh cn_judge.txt > /dev/null 2>&1; echo "circuit-judge-exit=$?"
 EXPECT_OUT_IS | circuit-judge-exit=0 | circuit-op-judge-incl-trace-mode-byte-for-byte-vs-awk-oracle
 RUN | sh | -c | cd $T; sh cn_viz_judge.txt > /dev/null 2>&1; echo "viz-judge-exit=$?"
@@ -54,4 +59,8 @@ RUN | sh | -c | cd $T; sh cn_page_judge.txt > /dev/null 2>&1; echo "page-judge-e
 EXPECT_OUT_IS | page-judge-exit=0 | page-op-judge-levels-A0-B4-C0-D7-at-step-2-325-triangles-mesh_ver-bumped-deterministic-refusals
 RUN | sh | -c | cd $T; sh cn_region_judge.txt > /dev/null 2>&1; echo "region-judge-exit=$?"
 EXPECT_OUT_IS | region-judge-exit=0 | region-page-op-judge-two-regions-levels-6-and-4-sides-by-x-gain-unmapped-and-bad-map-refused-deterministic
+RUN | sh | -c | cd $T; sh obj_fit_judge.txt > /dev/null 2>&1; echo "fit-judge-exit=$?"
+EXPECT_OUT_IS | fit-judge-exit=0 | obj-fit-op-judge-hand-values-fan-slash-items-refusals-leave-no-file
+RUN | sh | -c | cd $T; sh vol_mesh_judge.txt > /dev/null 2>&1; echo "volmesh-judge-exit=$?"
+EXPECT_OUT_IS | volmesh-judge-exit=0 | vol-mesh-op-judge-hand-volumes-counts-majority-edge-block-refusals
 CLEAN |

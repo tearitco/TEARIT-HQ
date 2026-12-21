@@ -1,0 +1,31 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o ofit obj_fit_op.c -lm
+out=$(./ofit fit fit_tiny.obj o1.obj 10)
+test "$out" = "fit vertices=4 triangles=3 scale=2.500000"
+printf 'v -5.000000 0.000000 -2.500000\nv 5.000000 0.000000 -2.500000\nv 5.000000 10.000000 2.500000\nv -5.000000 10.000000 2.500000\nf 1 2 3\nf 1 3 4\nf 1 3 4\n' > want1.obj
+cmp o1.obj want1.obj
+./ofit fit fit_tiny.obj o2.obj 5 > /dev/null
+test "$(head -1 o2.obj)" = "v -2.500000 0.000000 -1.250000"
+# fan of a pentagon, extra colour numbers, a // item
+printf 'v 0 0 0 1 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0.5 2 0\nf 1//1 2//1 3//1 4//1 5//1\n' > pent.obj
+./ofit fit pent.obj o3.obj 2 > /dev/null
+test "$(grep -c '^f ' o3.obj)" = "3"
+grep -qx 'f 1 3 4' o3.obj; grep -qx 'f 1 4 5' o3.obj
+# the longest side is y (2): scale = 1 -> top vertex y = 2
+grep -qx 'v 0.000000 2.000000 0.000000' o3.obj
+# refusals leave no output file
+rm -f bad.obj
+if ./ofit fit fit_tiny.obj bad.obj 0 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./ofit fit fit_tiny.obj bad.obj abc 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./ofit fit nosuch.obj bad.obj 10 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./ofit fit 2>/dev/null; then exit 1; fi
+printf 'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n' > badidx.obj
+if ./ofit fit badidx.obj bad.obj 3 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+printf 'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 -2 3\n' > neg.obj
+if ./ofit fit neg.obj bad.obj 3 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+printf 'f 1 2 3\n' > nov.obj
+if ./ofit fit nov.obj bad.obj 3 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+printf 'v 1 1 1\nv 1 1 1\nv 1 1 1\nf 1 2 3\n' > flat.obj
+if ./ofit fit flat.obj bad.obj 3 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+printf 'v 0 0 0\nv 1 0 0\nf 1 2\n' > two.obj
+if ./ofit fit two.obj bad.obj 3 2>/dev/null; then exit 1; fi; test ! -e bad.obj

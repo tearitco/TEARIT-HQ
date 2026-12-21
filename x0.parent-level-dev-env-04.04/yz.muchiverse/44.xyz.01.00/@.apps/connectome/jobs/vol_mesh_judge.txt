@@ -1,0 +1,37 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o vm vol_mesh_op.c -lm
+vol() { awk '/^v /{x[++n]=$2;y[n]=$3;z[n]=$4} /^f /{a=$2;b=$3;c=$4; s+=x[a]*(y[b]*z[c]-z[b]*y[c])-y[a]*(x[b]*z[c]-z[b]*x[c])+z[a]*(x[b]*y[c]-y[b]*x[c])} END{printf "%.4f", s/6}' "$1"; }
+fill() { n=$1; head -c "$n" /dev/zero | tr '\0' '\1'; }
+printf '\001' > r1.raw
+test "$(./vm mesh r1.raw 1 1 1 1 1 1 1 o1.obj)" = "mesh vertices=8 triangles=12 voxels=1"
+test "$(vol o1.obj)" = "1.0000"
+printf '\001\001' > r2.raw
+test "$(./vm mesh r2.raw 2 1 1 1 1 1 1 o2.obj)" = "mesh vertices=12 triangles=20 voxels=2"
+test "$(vol o2.obj)" = "2.0000"
+./vm mesh r1.raw 1 1 1 1 2 3 0.5 o3.obj > /dev/null
+test "$(vol o3.obj)" = "3.0000"
+fill 64 > r4.raw
+test "$(./vm mesh r4.raw 4 4 4 2 1 1 1 o4.obj)" = "mesh vertices=26 triangles=48 voxels=8"
+test "$(vol o4.obj)" = "64.0000"
+printf '\001\001\001\000\000\000\000\000' > r5.raw
+test "$(./vm mesh r5.raw 2 2 2 2 1 1 1 o5.obj)" = "mesh vertices=0 triangles=0 voxels=0"
+test ! -s o5.obj
+printf '\001\001\001\001\001\000\000\000' > r6.raw
+test "$(./vm mesh r6.raw 2 2 2 2 1 1 1 o6.obj)" = "mesh vertices=8 triangles=12 voxels=1"
+test "$(vol o6.obj)" = "8.0000"
+(fill 13; printf '\000'; fill 13) > r7.raw
+test "$(./vm mesh r7.raw 3 3 3 1 1 1 1 o7.obj)" = "mesh vertices=64 triangles=120 voxels=26"
+test "$(vol o7.obj)" = "26.0000"
+# an edge block: 3 voxels long, step 2: the second block has 1 voxel (needs 1 of 1) and still spans a full step on every axis: 2 blocks of 2x2x2 = 16
+printf '\001\001\001' > r8.raw
+test "$(./vm mesh r8.raw 3 1 1 2 1 1 1 o8.obj)" = "mesh vertices=12 triangles=20 voxels=2"
+test "$(vol o8.obj)" = "16.0000"
+# refusals leave no file
+rm -f bad.obj
+if ./vm mesh r2.raw 3 1 1 1 1 1 1 bad.obj 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./vm mesh nosuch.raw 1 1 1 1 1 1 1 bad.obj 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./vm mesh r1.raw 1 1 1 0 1 1 1 bad.obj 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./vm mesh r1.raw 1 1 1 1 0 1 1 bad.obj 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./vm mesh r1.raw 0 1 1 1 1 1 1 bad.obj 2>/dev/null; then exit 1; fi; test ! -e bad.obj
+if ./vm mesh r1.raw 1 1 1 1 1 1 2>/dev/null; then exit 1; fi
+if ./vm grid r1.raw 1 1 1 1 1 1 1 bad.obj 2>/dev/null; then exit 1; fi; test ! -e bad.obj

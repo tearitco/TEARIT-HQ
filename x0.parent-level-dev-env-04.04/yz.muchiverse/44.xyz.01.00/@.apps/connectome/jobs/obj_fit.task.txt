@@ -1,0 +1,28 @@
+TASK: write ONE C file, obj_fit_op.c (C99, libc only, no Python, no shell scripts). Work ONLY inside this folder.
+
+WHAT IT IS
+Fits a 3D model (Wavefront OBJ) into a standard box so any model can be shown on the same page camera. Y is up.
+
+USAGE:  obj_fit_op fit <in.obj> <out.obj> <size>
+  <size> is a number > 0: the longest side of the model's bounding box (over x, y and z) becomes exactly <size>.
+  Steps: find the bounding box of all `v` rows; scale = size / (largest of the x, y and z extents); then every vertex becomes
+      x' = (x - (xmin + xmax) / 2) * scale      (centred on x)
+      y' = (y - ymin) * scale                    (feet on y = 0)
+      z' = (z - (zmin + zmax) / 2) * scale      (centred on z)
+  Input rows: `v x y z` are vertices (extra numbers after the third, such as colours, are ignored). `f` rows are faces whose items look like `3`, `3/1`, `3/1/2` or `3//2` (only the first number, the vertex index, counts; 1-based). A face with more than 3 items is cut into a fan of triangles: items a b c d e -> (a b c) (a c d) (a d e). Every other row (comments, vt, vn, g, o, s, usemtl, mtllib, blank) is ignored.
+  Output file: first all vertices in input order, one per line, exactly `v %.6f %.6f %.6f`, then all triangles in input order, one per line, exactly `f %d %d %d` (indices into the output vertices, same numbering as the input). Nothing else.
+  stdout, exactly one line:  fit vertices=<V> triangles=<T> scale=<scale printed with %.6f>
+  Errors (one message on stderr, exit 2, and NO output file left behind): wrong argument count or first word not `fit`; an unreadable input; <size> not a number > 0; no `v` rows; a face index < 1 or greater than the vertex count (negative indices are NOT supported: refuse them); a face with fewer than 3 items; all three extents zero.
+  Memory: arrays that grow (realloc); no fixed limit on vertices below 5 million.
+
+HAND VALUES (fixture fit_tiny.obj, size 10): the box is x 10..14, y 5..9, z 10..12, so the largest extent is 4 and scale = 2.5. Output:
+  v -5.000000 0.000000 -2.500000
+  v 5.000000 0.000000 -2.500000
+  v 5.000000 10.000000 2.500000
+  v -5.000000 10.000000 2.500000
+  f 1 2 3
+  f 1 3 4
+  f 1 3 4
+ stdout: fit vertices=4 triangles=3 scale=2.500000.   With size 5 the scale is 1.25 and the first vertex is -2.500000 0.000000 -1.250000.
+
+JUDGE: run `sh obj_fit_judge.txt` in this folder; it compiles your file with gcc -std=gnu11 -Wall -Wextra -Werror and checks everything above. It must print nothing and exit 0. Do not edit the judge or the fixture. Write only obj_fit_op.c.

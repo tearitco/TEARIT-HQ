@@ -1,0 +1,10 @@
+# fox: a free 3D model fitted to the page box (obj_fit_op fit ... 10, makehuman_grid_op build 128); side view; one colour
+pos_x=13
+pos_y=20
+pos_z=1
+scale=0.6
+yaw_deg=90
+col_r=220
+col_g=120
+col_b=40
+mesh_ver=1

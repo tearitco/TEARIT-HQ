@@ -1,0 +1,10 @@
+# flamingo: a free 3D model fitted to the page box (obj_fit_op fit ... 10, makehuman_grid_op build 128); side view; one colour
+pos_x=13
+pos_y=20
+pos_z=1
+scale=0.6
+yaw_deg=90
+col_r=240
+col_g=130
+col_b=150
+mesh_ver=1
