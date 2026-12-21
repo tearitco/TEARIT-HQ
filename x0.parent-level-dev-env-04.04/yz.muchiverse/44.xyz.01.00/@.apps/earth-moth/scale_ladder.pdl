@@ -1,0 +1,4 @@
+# scale_ladder.pdl (2026-12-21, decision D255 option 6, stage S0): the scale LADDER. One row per rung: how many metres ONE UNIT of that rung is. The engine knows none of these numbers.
+# RUNG | name | metres_per_unit      (the frontier cell is the human-scale unit: 1 m; one globe cell is 512 of them: 512 m, the ratio of the frontier page to a globe cell, 0.0020 = 1/512)
+RUNG | frontier_cell | 1
+RUNG | globe_cell | 512

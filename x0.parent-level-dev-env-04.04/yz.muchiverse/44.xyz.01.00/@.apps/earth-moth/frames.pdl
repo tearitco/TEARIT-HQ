@@ -1,0 +1,7 @@
+# frames.pdl (2026-12-21, D255 option 6, stage S0): the FRAME table. A position is (frame, x, y, z) in THAT frame's own units; resolve to the root by walking parents.
+# FRAME | id | parent | rung | parent_x | parent_y | parent_z | local_x | local_y | local_z      the point local_* of this frame sits at the point parent_* of the parent frame (parent `-` = the root frame)
+FRAME | root | - | globe_cell | 0 | 0 | 0 | 0 | 0 | 0
+# the Moon frontier copy: its page centre (200,256) stands at globe cell 250,99 (the Moon ball centre 245,99 plus the frontier offset 5, space.pdl frontier_offset)
+FRAME | moon_frontier | root | frontier_cell | 250 | 99 | 0 | 200 | 256 | 0
+# the Earth island frontier: page centre (200,256) at the lone tan cell 60,81 (piece frontier, scale 0.0020)
+FRAME | earth_frontier | root | frontier_cell | 60 | 81 | 0 | 200 | 256 | 0

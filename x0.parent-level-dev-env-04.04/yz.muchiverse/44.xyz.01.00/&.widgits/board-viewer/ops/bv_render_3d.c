@@ -4196,10 +4196,14 @@ static int render_one_frame(void) {
                     if (sl) { snprintf(sl + 1, 24, "cam_home.txt"); FILE *hf = fopen(hp, "w"); if (hf) { fprintf(hf, "%d %d %d %d\n", cam_pan_x, cam_pan_y, cam_pan_z, cam_z_level); fclose(hf); } }
                 }
             }
-            cam_z_level -= floor_cam_z;
-            cam_pan_x -= floor_pan_x;
-            cam_pan_y -= floor_pan_y;
-            cam_pan_z -= floor_pan_z;
+            if (g_mk.globe) {      /* S1 (2026-12-21, D255): a GLOBE page has an ABSOLUTE camera. The rebase below made the first level an engine process saw its zero (eye = 12 + 2*(level - first level)), so the same jump level landed at a different height in every session, sometimes inside the planet (orange core / ball not drawn). Absolute: eye = 12 + 2*(level + 46) = 104 + 2*level, the baseline most sessions had; pans are not rebased. */
+                cam_z_level += 46;
+            } else {
+                cam_z_level -= floor_cam_z;
+                cam_pan_x -= floor_pan_x;
+                cam_pan_y -= floor_pan_y;
+                cam_pan_z -= floor_pan_z;
+            }
             if (camera_mode == 4) {
                 cam_pan_x += selector_x;
                 cam_pan_y += selector_y;

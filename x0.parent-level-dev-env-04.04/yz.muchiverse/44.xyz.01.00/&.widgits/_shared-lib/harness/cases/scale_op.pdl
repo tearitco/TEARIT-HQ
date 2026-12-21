@@ -1,0 +1,32 @@
+# scale_op (2026-12-21, D255 option 6, stage S0): rung conversion and frame resolve/back. HAND: 1 globe cell = 512 frontier cells (rungs 512 m and 1 m); 1.7 frontier cells = 1.7/512 = 0.0033203125 globe cells; the Moon frontier frame puts its local point 200,256 at root 250,99, so local 712,256 (512 cells east) is root 251,99 and local 200,0 (256 cells north) is root 250,98.5. Body drafted by a haiku agent after two free kilo/opencode workers failed (doc 5r), judged and read by hand.
+RESULTS | ../results/scale_op.txt
+
+CASE | scale
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/earth-moth/ops/scale_op.c
+EXPECT_EXIT | 0 | the-op-compiles-without-warnings
+COPY | @.apps/earth-moth/scale_ladder.pdl | scale_ladder.pdl
+COPY | @.apps/earth-moth/frames.pdl | frames.pdl
+RUN | $T/op | convert | $T/scale_ladder.pdl | 1 | globe_cell | frontier_cell
+EXPECT_OUT_IS | 512 | HAND-one-globe-cell-is-512-frontier-cells
+RUN | $T/op | convert | $T/scale_ladder.pdl | 1.7 | frontier_cell | globe_cell
+EXPECT_OUT_IS | 0.0033203125 | HAND-1.7-over-512
+RUN | $T/op | convert | $T/scale_ladder.pdl | 1 | globe_cell | nope
+EXPECT_EXIT | 3 | NEGATIVE-unknown-rung-refused
+RUN | $T/op | convert | $T/scale_ladder.pdl | 1x | globe_cell | frontier_cell
+EXPECT_EXIT | 2 | NEGATIVE-trailing-junk-number-refused
+RUN | $T/op | resolve | $T/scale_ladder.pdl | $T/frames.pdl | moon_frontier | 200 | 256 | 0
+EXPECT_OUT_IS | ROOT 250 99 0 | HAND-page-centre-is-root-250-99
+RUN | $T/op | resolve | $T/scale_ladder.pdl | $T/frames.pdl | moon_frontier | 712 | 256 | 0
+EXPECT_OUT_IS | ROOT 251 99 0 | HAND-512-cells-east-is-one-globe-cell
+RUN | $T/op | resolve | $T/scale_ladder.pdl | $T/frames.pdl | moon_frontier | 200 | 0 | 0
+EXPECT_OUT_IS | ROOT 250 98.5 0 | HAND-256-cells-north-is-half-a-globe-cell
+RUN | $T/op | back | $T/scale_ladder.pdl | $T/frames.pdl | moon_frontier | 251 | 99 | 0
+EXPECT_OUT_IS | LOCAL 712 256 0 | HAND-back-is-the-inverse
+RUN | $T/op | resolve | $T/scale_ladder.pdl | $T/frames.pdl | root | 5 | 6 | 7
+EXPECT_OUT_IS | ROOT 5 6 7 | HAND-root-is-identity
+RUN | $T/op | resolve | $T/scale_ladder.pdl | $T/frames.pdl | nowhere | 0 | 0 | 0
+EXPECT_EXIT | 4 | NEGATIVE-unknown-frame-refused
+WRITE | loop.pdl | FRAME \p a \p b \p globe_cell \p 0 \p 0 \p 0 \p 0 \p 0 \p 0\nFRAME \p b \p a \p globe_cell \p 0 \p 0 \p 0 \p 0 \p 0 \p 0\n
+RUN | $T/op | resolve | $T/scale_ladder.pdl | $T/loop.pdl | a | 1 | 1 | 1
+EXPECT_EXIT | 5 | NEGATIVE-a-parent-loop-is-refused
