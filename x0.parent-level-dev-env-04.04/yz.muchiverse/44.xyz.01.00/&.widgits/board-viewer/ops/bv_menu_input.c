@@ -1083,6 +1083,18 @@ static int handle_one_key(int key) {
         bump_screen_changed(project_root);
         return 0;
     }
+    if ((key == 43 || key == 61 || key == 45) && read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) != 0) {      /* S2 (2026-12-21, roadmap 5u): the 3D ZOOM keys. + or = halves, - doubles the eye height ABOVE THE GROUND (cam_eye_floor, default 25.5 = the Moon top measured 2026-12-21: eye 25.47 is inside the ball, 25.52 on the surface, scene coordinates); the first press starts the exact eye (cam_eye_x/y/z, see bv_render_3d.c) over the free camera base. Limit 0.0005 .. 400 above the floor. The 2D map keeps its own + and - above. */
+        char b[48] = ""; double fl = 25.5, ex = -1e30, ey = -1e30, ez = -1e30; char o[48];
+        read_kv_str(state_path, "cam_eye_floor", b, sizeof b); if (b[0]) fl = atof(b);
+        read_kv_str(state_path, "cam_eye_x", b, sizeof b); if (b[0]) ex = atof(b);
+        read_kv_str(state_path, "cam_eye_y", b, sizeof b); if (b[0]) ey = atof(b);
+        read_kv_str(state_path, "cam_eye_z", b, sizeof b); if (b[0]) ez = atof(b);
+        if (ex < -1e29 || ey < -1e29 || ez < -1e29) { ex = read_kv_int(state_path, "cam_base_x", 0) + 0.5 + read_kv_int(state_path, "cam_pan_x", 0); ez = read_kv_int(state_path, "cam_base_z", 0) + 0.5 + read_kv_int(state_path, "cam_pan_z", 0); ey = fl + 2.0; }
+        { double h = ey - fl; h = (key == 45) ? h * 2.0 : h * 0.5; if (h < 0.0005) h = 0.0005; if (h > 400.0) h = 400.0; ey = fl + h; }
+        snprintf(o, sizeof o, "%.9g", ex); write_kv(state_path, "cam_eye_x", o); snprintf(o, sizeof o, "%.9g", ey); write_kv(state_path, "cam_eye_y", o); snprintf(o, sizeof o, "%.9g", ez); write_kv(state_path, "cam_eye_z", o);
+        bump_screen_changed(project_root);
+        return 0;
+    }
 
     /* backslash (92) - 2D style toggle between the book's own painted frame ("scene": view.pdl scene_raw, rpg-pet draws its own picture) and the engine's tiles. Always lands in 2D. A book with no
      * scene file shows tiles either way. */
