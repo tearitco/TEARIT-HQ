@@ -14,7 +14,7 @@
  *   FOLLOW | <piece id> | <height> | <yaw> | <pitch> | <pan_x> | <pan_y> | <pan_z>
  *
  * Ledger: place_piece_op's append-only file.
- *   PIECE | <seq> | <id> | <model> | <lat> | <lon> | <yaw> | <scale>
+ *   PIECE | <seq> | <id> | <model> | <lat> | <lon> | <yaw> | <scale> [| <alt>]
  *   GONE | <seq> | <id>
  * The piece must be live: a PIECE row with its id and no later GONE row.
  *
@@ -390,7 +390,7 @@ static int read_piece(const char *path, const char *id, struct placed *pl)
             rc = EXIT_IO;
             break;
         }
-        if (nf == 8 && strcmp(fields[0], "PIECE") == 0) {
+        if ((nf == 8 || nf == 9) && strcmp(fields[0], "PIECE") == 0) {   /* the optional 9th field is the altitude (2026-12-21); the camera does not need it */
             if (strcmp(fields[2], id) == 0) {
                 free(pl->lat);
                 free(pl->lon);

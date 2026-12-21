@@ -39,3 +39,17 @@ grep '^ANCHOR' $PG/geom3d.txt > a4.txt; cmp a4.txt a2w.txt
 set +e; ./piece_scale_op.bin $H bk pg mb 2 lower 2>/dev/null; rc=$?; test $rc -eq 2
 ./piece_scale_op.bin $H bk pg mb 5000 raise 2>/dev/null; rc=$?; test $rc -eq 2
 set -e
+# ---- several pages at once (2026-12-21): `pg,pg2` runs the op per page; both ledgers change by the same factor; a missing page in the list gives exit 1 but the good page is still done; an unsafe name gives exit 2
+PG2=$B/bk-pchq/pieces/system/maps/bk/pg2; mkdir -p $PG2; cp $PG/camera.pdl $PG/pieces.pdl $PG2/
+./piece_scale_op.bin $H bk pg,pg2 mb 0.5 > multi_out.txt
+test "$(wc -l < multi_out.txt)" -eq 2
+grep -q "^scaled mb 0.5000 shapes=2 \[pg\]$" multi_out.txt
+grep -q "^scaled mb 0.5000 shapes=2 \[pg2\]$" multi_out.txt
+test "$($B/ops/+x/place_piece_op.+x get $PG2/pieces.pdl mb)" = "mb mb 25.5000 -70.4000 0.0 0.5000"
+cp $PG/pieces.pdl p1_mid.txt
+set +e; ./piece_scale_op.bin $H bk pg,nopage mb 2 > multi_out2.txt 2>/dev/null; rc=$?; set -e
+test $rc -eq 1
+grep -q "\[pg\]$" multi_out2.txt
+! cmp -s $PG/pieces.pdl p1_mid.txt
+set +e; ./piece_scale_op.bin $H bk 'pg,x;y' mb 2 2>/dev/null; rc=$?; set -e
+test $rc -eq 2

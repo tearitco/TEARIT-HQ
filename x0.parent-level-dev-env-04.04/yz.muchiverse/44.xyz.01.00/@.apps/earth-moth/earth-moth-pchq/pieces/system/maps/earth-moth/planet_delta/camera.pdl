@@ -1,9 +1,6 @@
-# BACKUP page planet_delta (owner 2026-12-21: "save large base as delta as backup"): the LARGE state of planet_charlie at that moment (ledger scale 1.0, PROJECT 1.0, orbit start camera). Static: the scale buttons act on planet_charlie, never on this page.
+# planet_delta (owner 2026-12-21): the same as planet_charlie at this point (small base + ISS); the Mothra buttons act on both pages. The large state is in git history (commit 86f607556, planet_delta as first committed).
 # planet_charlie first camera (owner 2026-12-21: start with a zoom in on Mothra base). FOLLOW | piece | height above the surface | yaw | pitch | pan x y z. Geometry MEASURED 2026-12-21: eye y = 104 + 2 x level; the ball centre is ((N-1)/2, -R, (N-1)/2). Run by ops/+x/page_camera_hook_op.+x from the editor page_change hook.
 GLOBE | 200 | 92
-FOLLOW | mothra_base | 55 | 180 | -89 | 0 | 0 | 0
-
-# PROJECT | k : the ledger scale 1 is drawn at k x the base model (the base model is about 34 planet cells wide at k 1.0: LARGE on purpose, owner 2026-12-21 "start scale of base back large ... and tweak using the human driver"). The Mothra buttons multiply the ledger scale by 0.5 or 2. The saved large state is the page planet_delta.
+FOLLOW | mothra_base | 14 | 180 | -89 | 0 | 0 | 0
+# PROJECT | k : the ledger scale 1 is drawn at k x the base model (the base model is about 94 planet cells wide at scale 1 and k 1.0: LARGE on purpose, owner 2026-12-21 "start scale of base back large ... and tweak using the human driver"). The Mothra buttons multiply the ledger scale by 0.5 or 2. The saved large state is the page planet_delta.
 PROJECT | 1.0
-
-# BUTTONS: the Mothra buttons act on planet_charlie (buttons.pdl); this page is the saved large state + the ISS for scale (owner 2026-12-21).

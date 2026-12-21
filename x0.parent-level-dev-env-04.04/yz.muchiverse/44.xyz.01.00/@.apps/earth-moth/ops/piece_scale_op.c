@@ -1,5 +1,5 @@
 /* piece_scale_op.c - the ONE action behind an on-screen scale button (owner 2026-12-21: "add a button to scale it manually ... not guessing").
- *   piece_scale_op <house> <book> <page> <piece id> <factor> [raise]
+ *   piece_scale_op <house> <book> <page[,page...]> <piece id> <factor> [raise]   (a comma list runs the op once per page)
  * With the 6th word `raise` the number is an ALTITUDE DELTA in cells (place_piece_op raise: the piece moves up or down); without it the number multiplies the ledger scale (2026-12-21).
  * Page folder: <house>/@.apps/<book>/<book>-pchq/pieces/system/maps/<book>/<page>/ with camera.pdl (rows GLOBE | N | R and PROJECT | k), pieces.pdl (the ledger) and geom3d.txt.
  * Steps: (1) place_piece_op scale: appends GONE + PIECE with scale x factor to the ledger (the ledger is the only authority); (2) piece_project_op: rewrites geom3d.txt from the live pieces
@@ -67,6 +67,23 @@ int main(int argc, char **argv) {
     if (strcmp(verb, "scale") != 0 && strcmp(verb, "raise") != 0) {
         fprintf(stderr, "piece_scale_op: the 6th word must be raise\n");
         return 2;
+    }
+    if (strchr(page, ',') != NULL) {   /* several pages at once (2026-12-21): `planet_charlie,planet_delta` runs this op once per page (a child each) so the pages stay identical; the worst exit code wins */
+        char list[256];
+        int worst = 0;
+        snprintf(list, sizeof list, "%s", page);
+        for (char *tok = strtok(list, ","); tok != NULL; tok = strtok(NULL, ",")) {
+            char out1[256];
+            char *cav[8] = { "/proc/self/exe", (char *)house, (char *)book, tok, (char *)id, (char *)factor, (char *)(argc == 7 ? verb : NULL), NULL };
+            int crc = run(cav, out1, sizeof out1);
+            if (crc != 0 && crc > worst) {
+                worst = crc;
+            }
+            if (crc == 0) {
+                printf("%s [%s]\n", out1, tok);
+            }
+        }
+        return worst;
     }
     if (!idok(book) || !idok(page) || !idok(id) || !idok(factor)) {
         fprintf(stderr, "piece_scale_op: refusing an argument with other characters than letters, digits, _ - .\n");

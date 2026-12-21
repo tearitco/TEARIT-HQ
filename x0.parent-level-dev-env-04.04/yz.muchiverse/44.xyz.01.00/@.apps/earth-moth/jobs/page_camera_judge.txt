@@ -32,3 +32,7 @@ done
 set +e; ./pc plan nosuch.pdl led.pdl ./ll 200 92 2>/dev/null; rc=$?; ./pc 2>/dev/null; rc2=$?; ./pc plan cam.pdl led.pdl ./ll 200 abc 2>/dev/null; rc3=$?; set -e; test $rc -eq 1; test $rc2 -eq 2; test $rc3 -eq 2
 # a level outside the director's -200..200 is exit 3 (R 5000 puts the eye far outside the range)
 set +e; ./pc plan cam.pdl led.pdl ./ll 200 5000 2>/dev/null; rc=$?; set -e; test $rc -eq 3
+# ---- a ledger with an altitude field (2026-12-21): the 9-field PIECE row must still parse; the shot is the same as without the altitude (the camera follows the cell)
+rm -f led_alt.pdl; ./pp add led_alt.pdl mothra_base mothra_base 25.5 -70.4 0 0.125 5 > /dev/null
+printf '%s\n' '# camera' 'FOLLOW | mothra_base | 14 | 180 | -89 | 0 | 0 | 0' > cam_alt.pdl
+test "$(./pc plan cam_alt.pdl led_alt.pdl ./ll 200 92)" = "shot 64 73 180 -89 0 0 0 -50"

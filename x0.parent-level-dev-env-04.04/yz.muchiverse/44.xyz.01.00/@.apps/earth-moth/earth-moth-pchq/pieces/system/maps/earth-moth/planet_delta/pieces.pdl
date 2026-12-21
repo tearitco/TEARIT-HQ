@@ -5,3 +5,13 @@ PIECE | 3 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 30.0000
 GONE | 4 | mothra_base
 PIECE | 5 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 1.0000
 PIECE | 6 | iss | iss | 25.5000 | -70.4000 | 0.0 | 1.0000 | 12.0000
+GONE | 7 | mothra_base
+PIECE | 8 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250
+GONE | 9 | mothra_base
+PIECE | 10 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250 | 5.0000
+GONE | 11 | iss
+PIECE | 12 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.1250 | 12.0000
+GONE | 13 | iss
+PIECE | 14 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.1250 | 6.5000
+GONE | 15 | mothra_base
+PIECE | 16 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250 | 5.0000

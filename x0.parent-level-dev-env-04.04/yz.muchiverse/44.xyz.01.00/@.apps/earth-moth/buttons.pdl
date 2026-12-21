@@ -1,5 +1,5 @@
 # book buttons (owner 2026-12-21: a button the user or the relay can press to change a variable). BUTTON | label | command; ${HOUSE} is replaced; no shell characters. Read by earth_moth_driver.c book_buttons into the game bar.
-BUTTON | Mothra smaller | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base 0.5
-BUTTON | Mothra bigger | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base 2
-BUTTON | Mothra up | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base 0.5 raise
-BUTTON | Mothra down | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie mothra_base -0.5 raise
+BUTTON | Mothra smaller | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie,planet_delta mothra_base 0.5
+BUTTON | Mothra bigger | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie,planet_delta mothra_base 2
+BUTTON | Mothra up | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie,planet_delta mothra_base 0.5 raise
+BUTTON | Mothra down | ${HOUSE}/@.apps/earth-moth/ops/+x/piece_scale_op.+x ${HOUSE} earth-moth planet_charlie,planet_delta mothra_base -0.5 raise

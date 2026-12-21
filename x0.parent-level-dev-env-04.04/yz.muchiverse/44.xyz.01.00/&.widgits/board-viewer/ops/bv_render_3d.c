@@ -4772,7 +4772,7 @@ static int render_one_frame(void) {
                     sc.geo_nframe = bvg_nanc;
                 }
                 /* FOG CULL (2026-12-14, owner: "widen the per-frame limit"): the shader loops over EVERY shape for EVERY pixel, so a big town costs per shape (measured: one town frame 1.2 s at 256 shapes, 1.9 s at 994). A shape wholly beyond fog_end is sky colour anyway, so with fog on and a page of more than 48 shapes the far ones are not sent at all (they are NOT counted as dropped: nothing is lost). */
-                int fogcull = (fog_end > fog_start && g_geo_n > 48);
+                int fogcull = (fog_end > fog_start && g_geo_n > 48 && sc.geo_nframe == 0);   /* 2026-12-21: never for globe shape groups (ANCHOR pieces): a close camera over a planet piece sits beyond fog_end of every shape and culled the whole base once the page passed 48 shapes (53, base + ISS: gpu_geo_culled=53) */
                 if (g_geo_n <= BV_GPU_MAX_GEO && !fogcull) { memcpy(sc.geo, gpl, (size_t)g_geo_n * sizeof gpl[0]); sc.geo_n = g_geo_n; g_geo_culled = 0; }
                 else {
                     int gkept = 0; g_geo_culled = 0;
