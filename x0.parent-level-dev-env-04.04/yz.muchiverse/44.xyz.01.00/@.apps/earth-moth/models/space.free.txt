@@ -1,0 +1,4 @@
+# space.free.txt - bodies in the space around the Earth globe on the planet pages (owner 2026-12-21: planets near Earth, on the same page). GEO | SEG | name | height | radius | top | top | x,y | x,y | #colour : equal endpoints = a ball. Cell space; the globe centre is 99.5,99.5 and its radius is 92 cells.
+# Radii are in Earth ratio (Moon 25, Mars 49: bodies.pdl). Distances are COMPRESSED (a true Moon distance is about 5,500 cells). The ball centre height must match the globe centre height; see the harness case space_free.
+GEO | SEG | moon | -92 | 25 | grey | grey | 245,99 | 245,99 | #b8b8b8
+GEO | SEG | mars | -92 | 49 | red | red | 240,240 | 240,240 | #c1553a

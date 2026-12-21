@@ -1,0 +1,22 @@
+# space_free_judge.txt: run in a folder holding piece_project_op.c, latlon_cell_op.c and place_piece_op.c (copies). models/space.free.txt GEO rows are copied verbatim BEFORE the first ANCHOR; no file = no extra rows; a non GEO line is not copied. Silent exit 0 = right.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o pj piece_project_op.c -lm
+gcc -std=gnu11 -O2 -w -o ll latlon_cell_op.c -lm
+gcc -std=gnu11 -O2 -w -o pp place_piece_op.c -lm
+rm -rf m led.pdl out.txt; mkdir m
+printf '%s\n' 'GEO | CYL | c1 | 0 | 2 | a | b | 5 | 5 | 1 | #101010' > m/small.geom3d.txt
+./pp add led.pdl tempt_city small 23 -72 0 1 > /dev/null
+# without the file: ANCHOR first, no moon
+./pj led.pdl m ./ll 200 92 0.04 out.txt > /dev/null
+test "$(grep -c moon out.txt)" -eq 0
+test "$(grep -v '^#' out.txt | head -1 | cut -c1-6)" = "ANCHOR"
+# with the file: the GEO rows come first, in order, a comment line is dropped, then the ANCHOR
+printf '%s\n' '# a comment, not copied' 'GEO | SEG | moon | -92 | 25 | grey | grey | 245,99 | 245,99 | #b8b8b8' 'GEO | SEG | mars | -92 | 49 | red | red | 240,240 | 240,240 | #c1553a' > m/space.free.txt
+./pj led.pdl m ./ll 200 92 0.04 out.txt > /dev/null
+grep -v '^#' out.txt > rows.txt
+test "$(sed -n 1p rows.txt)" = "GEO | SEG | moon | -92 | 25 | grey | grey | 245,99 | 245,99 | #b8b8b8"
+test "$(sed -n 2p rows.txt)" = "GEO | SEG | mars | -92 | 49 | red | red | 240,240 | 240,240 | #c1553a"
+test "$(sed -n 3p rows.txt | cut -c1-6)" = "ANCHOR"
+test "$(grep -c 'comment' out.txt)" -eq 0
+# the same bytes twice (a re-projection keeps the bodies)
+cp out.txt first.txt; ./pj led.pdl m ./ll 200 92 0.04 out.txt > /dev/null; cmp first.txt out.txt

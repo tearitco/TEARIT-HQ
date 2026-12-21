@@ -1,7 +1,6 @@
-# jumps.pdl - the book-level jump list (owner 2026-12-21). JUMP | label | cell x | cell y [| camera level -200..-1, 0 = the generic close view [| page(s)]]
-# With a level the camera lands straight down at that level; with page(s) (comma list) the jump only acts when the PRESSED window shows one of those pages (otherwise it says so and does nothing), so one list serves the globe pages and the flat solar page. The jump moves the window that was pressed (its own PCHQ_PKG session). Hidden with the Jump-to switch (ops/bank_places_op.c).
-JUMP | Mothra base | 64 | 73 | -52 | planet_charlie,planet_delta
-# the solar page: the discs it really holds (Earth 94,94 r92; Moon 211,94 r25; Mars 206,206 r49, centres from the page cells). Other planets are NOT here yet (no fake pages): they come back when they are drawn at ratio.
-JUMP | solar: Earth | 94 | 94 | 0 | solar
-JUMP | solar: Moon | 211 | 94 | 0 | solar
-JUMP | solar: Mars | 206 | 206 | 0 | solar
+# jumps.pdl - the book-level jump list (owner 2026-12-21). JUMP | label | cell x | cell y [| camera level -200..-1, 0 = the generic close view]
+# One list, same page: a jump moves the window that was pressed (its own PCHQ_PKG session) and never changes page. Hidden with the Jump-to switch (ops/bank_places_op.c).
+JUMP | Mothra base | 64 | 73 | -52
+# the bodies beside the Earth globe (models/space.free.txt, same page): ball centres in cells; level -1 = high enough to see the whole ball
+JUMP | Moon | 245 | 99 | -1
+JUMP | Mars | 240 | 240 | -1

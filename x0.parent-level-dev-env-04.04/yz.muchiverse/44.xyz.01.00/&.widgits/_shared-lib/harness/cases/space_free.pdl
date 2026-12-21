@@ -1,0 +1,14 @@
+# space_free (2026-12-21, owner: planets sit near Earth on the SAME page, planet_charlie): piece_project_op copies models/space.free.txt GEO rows (balls: SEG with equal endpoints) before the first ANCHOR, so every reprojection (Mothra scale / raise) keeps the Moon and Mars. Judge jobs/space_free_judge.txt; mutant: copy every line (the comment line leaks) turns it red.
+RESULTS | ../results/space_free.txt
+ENV | LC_ALL | C
+CASE | judge
+SCRATCH |
+COPY | @.apps/earth-moth/ops/piece_project_op.c | piece_project_op.c
+COPY | @.apps/earth-moth/ops/latlon_cell_op.c | latlon_cell_op.c
+COPY | @.apps/earth-moth/ops/place_piece_op.c | place_piece_op.c
+COPY | @.apps/earth-moth/jobs/space_free_judge.txt | space_free_judge.txt
+RUN | sh | -c | cd $T; sh space_free_judge.txt > /dev/null 2>&1; echo "judge-exit=$?"
+EXPECT_OUT_IS | judge-exit=0 | the-free-space-bodies-come-first-in-order-and-survive-a-reprojection
+RUN | sh | -c | cd $T; sed -i 's/strncmp(sln, "GEO", 3) == 0 \&\& //' piece_project_op.c; sh space_free_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
+EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-copying-every-line-turns-the-judge-red
+CLEAN |

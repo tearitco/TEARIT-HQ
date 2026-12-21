@@ -643,6 +643,28 @@ static int write_output(const struct pieces *P, const char *models, const char *
     if (fprintf(f, "%s\n", HEADER_LINE) < 0) {
         rc = EXIT_IO;
     }
+    /* free-space shapes (2026-12-21, owner: the planets sit near Earth on the SAME page): <models>/space.free.txt, if present, is copied verbatim (its GEO rows are in page cell space, not anchored to the globe: they come before the first ANCHOR row). Data lives in the file, so a re-projection never drops them. */
+    if (rc == EXIT_OK) {
+        size_t sl = strlen(models) + 24;
+        char *sp = malloc(sl);
+        FILE *sf;
+        char sln[512];
+        if (sp == NULL) {
+            rc = EXIT_IO;
+        } else {
+            snprintf(sp, sl, "%s/space.free.txt", models);
+            sf = fopen(sp, "r");
+            while (sf != NULL && fgets(sln, sizeof sln, sf) != NULL) {
+                if (strncmp(sln, "GEO", 3) == 0 && fputs(sln, f) < 0) {
+                    rc = EXIT_IO;
+                }
+            }
+            if (sf != NULL) {
+                fclose(sf);
+            }
+            free(sp);
+        }
+    }
     for (i = 0; rc == EXIT_OK && i < P->n; i++) {
         const struct piece *p = &P->v[i];
         long long cx = 0;

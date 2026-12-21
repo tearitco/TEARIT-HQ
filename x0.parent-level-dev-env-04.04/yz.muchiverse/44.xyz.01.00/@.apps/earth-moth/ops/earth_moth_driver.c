@@ -340,7 +340,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             fcoord = 0;
         }
         /* BOOK JUMPS (2026-12-21, owner: charlie wants a jump entry for Mothra base): rows `JUMP | label | x | y` of <book>/jumps.pdl, up to 8, shown right under the switch cell; same filter and the same hide switch as the places. A jump only moves the camera (goto_cell); it never sets a game target. */
-        char jl[16][72], jpg[16][40];
+        char jl[16][72];
         int jx[16], jy[16], jv[16], nj = 0;
         if (!fcoord && !hide) {
             char jp[1100];
@@ -348,22 +348,13 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             snprintf(jp, sizeof jp, "%s/jumps.pdl", book);
             jf = fopen(jp, "r");
             while (jf && nj < 16 && fgets(ln, sizeof ln, jf)) {
-                char lab[72], pg[40] = "";
+                char lab[72];
                 int x, y, lv = 0;
-                if (strncmp(ln, "JUMP | ", 7) != 0 || sscanf(ln + 7, "%71[^|] | %d | %d | %d | %39[^|\r\n]", lab, &x, &y, &lv, pg) < 3) {
+                if (strncmp(ln, "JUMP | ", 7) != 0 || sscanf(ln + 7, "%71[^|] | %d | %d | %d", lab, &x, &y, &lv) < 3) {
                     continue;
                 }
                 if (lv != 0 && (lv > -1 || lv < -200)) {
                     continue;
-                }
-                {
-                    size_t pl = strlen(pg);
-                    while (pl && pg[pl - 1] == ' ') {
-                        pg[--pl] = 0;
-                    }
-                    if (strpbrk(pg, "'\"\\$`;&|/ ")) {
-                        continue;
-                    }
                 }
                 size_t L = strlen(lab);
                 while (L && lab[L - 1] == ' ') {
@@ -387,7 +378,6 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 jx[nj] = x;
                 jy[nj] = y;
                 jv[nj] = lv;
-                snprintf(jpg[nj], sizeof jpg[nj], "%s", pg);
                 nj++;
             }
             if (jf) {
@@ -415,9 +405,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         fputs(sbuf, f);
         fprintf(f, "stamp_%d_label=Jump-to list: %s\nstamp_%d_act='%s/@.apps/earth-moth/ops/+x/bank_places_op.+x' '%s' 'toggle'\n", 4 + nbtn, hide ? "show" : "hide", 4 + nbtn, g_house, book);
         for (i = 0; i < nj; i++) {
-            if (jpg[i][0]) {
-                fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s' '%d' '%s'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jv[i], jpg[i]);
-            } else if (jv[i] != 0) {
+            if (jv[i] != 0) {
                 fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s' '%d'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jv[i]);
             } else {
                 fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit);
