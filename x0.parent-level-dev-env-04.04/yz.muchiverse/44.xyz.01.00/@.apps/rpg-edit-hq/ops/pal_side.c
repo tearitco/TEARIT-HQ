@@ -157,11 +157,48 @@ static void run_menu(const char *house, const char *verb, const char *val) {
  * Start layout, applied by `pal_side <house> restore` when the window opens: state/prefs.txt (set from the editor's Settings tab) `sidebar_start=last|pets|palettes|none`; default `last`; with no history yet, SIDE_FIRST_RUN. */
 #define SIDE_FIRST_RUN "palettes"
 static void hist_path(const char *house, char *o, size_t n) { snprintf(o, n, "%s/@.apps/rpg-edit-hq/state/sides_history.pdl", house); }
+/* PER BOOK AND PAGE MEMORY (2026-12-21, owner: "it needs to be per book / page, fix it"): every USER choice of the left panel (open/pets/none/stamps/tiles, the ones hist_add logs) is also one append-only row
+ * `SIDEPAGE | <epoch> | <book id> | <page id> | stamps|palettes|pets|none` in state/sides_pages.pdl (capped: past 16 KB the last 100 rows stay; the last row for a (book, page) wins). The window open (`restore`) and the page change
+ * hook (`book_layout <book> <page>`) re-apply the last row of the page being shown; a page with no row falls back to the book default (layout.pdl) and the editor default, exactly as before. The (book, page) of a user
+ * click comes from the window's own env (PCHQ_PKG/pieces/world_01/state.txt map_id + desk_id), else state/last_book.txt. Ids are [A-Za-z0-9_.- ] only (a book is lower-cased, spaces to dashes). */
+static int idchars(const char *s) { if (!*s) return 0; for (; *s; s++) { if (!((*s >= 'a' && *s <= 'z') || (*s >= 'A' && *s <= 'Z') || (*s >= '0' && *s <= '9') || *s == '_' || *s == '-' || *s == '.' || *s == ' ')) return 0; } return 1; }
+static void norm_book(char *b) { for (; *b; b++) { if (*b == ' ') *b = '-'; else if (*b >= 'A' && *b <= 'Z') *b = (char)(*b + 32); } }
+static void pages_path(const char *house, char *o, size_t n) { snprintf(o, n, "%s/@.apps/rpg-edit-hq/state/sides_pages.pdl", house); }
+static int cur_book_page(const char *house, char *bk, size_t nb, char *pg, size_t np) {
+    bk[0] = pg[0] = 0;
+    const char *pkg = getenv("PCHQ_PKG");
+    if (pkg && strlen(pkg) < 3000) { char sp[3300]; snprintf(sp, sizeof sp, "%s/pieces/world_01/state.txt", pkg); kv_get(sp, "map_id", bk, nb); kv_get(sp, "desk_id", pg, np); }
+    if (!bk[0] || !pg[0]) { char lb[4300]; snprintf(lb, sizeof lb, "%s/@.apps/rpg-edit-hq/state/last_book.txt", house); kv_get(lb, "book", bk, nb); kv_get(lb, "page", pg, np); }
+    if (!bk[0] || !pg[0]) return 0;
+    norm_book(bk);
+    return idchars(bk) && idchars(pg);
+}
+static void page_last(const char *house, const char *bk, const char *pg, char *o, size_t n) {
+    char p[4200]; pages_path(house, p, sizeof p); o[0] = 0; FILE *f = fopen(p, "r"); if (!f) return; static char ln[400];
+    while (fgets(ln, sizeof ln, f)) {
+        char *fl[6]; int k = 0; char *c = ln;
+        if (strncmp(ln, "SIDEPAGE", 8)) continue;
+        while (k < 6) { fl[k++] = c; char *b = strchr(c, '|'); if (!b) break; *b = 0; c = b + 1; }
+        if (k < 5) continue;
+        for (int i = 1; i < 5; i++) { while (*fl[i] == ' ') fl[i]++; fl[i][strcspn(fl[i], "\r\n")] = 0; size_t L = strlen(fl[i]); while (L && fl[i][L - 1] == ' ') fl[i][--L] = 0; }
+        if (!strcmp(fl[2], bk) && !strcmp(fl[3], pg) && (!strcmp(fl[4], "stamps") || !strcmp(fl[4], "palettes") || !strcmp(fl[4], "pets") || !strcmp(fl[4], "none"))) snprintf(o, n, "%s", fl[4]);
+    }
+    fclose(f);
+}
+static void page_hist_add(const char *house, const char *mode) {
+    char bk[80], pg[80], p[4200]; struct stat st;
+    if (!cur_book_page(house, bk, sizeof bk, pg, sizeof pg)) return;
+    pages_path(house, p, sizeof p);
+    if (stat(p, &st) == 0 && st.st_size > 16384) { static char rows[100][400]; int nr = 0; FILE *r = fopen(p, "r"); if (r) { static char ln[400]; while (fgets(ln, sizeof ln, r)) { snprintf(rows[nr % 100], 400, "%s", ln); nr++; } fclose(r);
+        FILE *w = fopen(p, "w"); if (w) { int from = nr > 100 ? nr - 100 : 0; for (int i = from; i < nr; i++) fputs(rows[i % 100], w); fclose(w); } } }
+    FILE *f = fopen(p, "a"); if (f) { fprintf(f, "SIDEPAGE | %ld | %s | %s | %s\n", (long)time(NULL), bk, pg, mode); fclose(f); }
+}
 static void hist_add(const char *house, const char *mode) {
     char p[4200]; hist_path(house, p, sizeof p); struct stat st;
     if (stat(p, &st) == 0 && st.st_size > 8192) { static char rows[64][64]; int nr = 0; FILE *r = fopen(p, "r"); if (r) { static char ln[256]; while (fgets(ln, sizeof ln, r)) { snprintf(rows[nr % 64], 64, "%.63s", ln); nr++; } fclose(r); }
         FILE *w = fopen(p, "w"); if (w) { int from = nr > 20 ? nr - 20 : 0; for (int i = from; i < nr; i++) fputs(rows[i % 64], w); fclose(w); } }
     FILE *f = fopen(p, "a"); if (f) { fprintf(f, "SIDES | %ld | %s\n", (long)time(NULL), mode); fclose(f); }
+    page_hist_add(house, mode);
 }
 static void hist_last(const char *house, char *o, size_t n) {
     char p[4200]; hist_path(house, p, sizeof p); o[0] = 0; FILE *f = fopen(p, "r"); if (!f) return; static char ln[256];
@@ -267,6 +304,11 @@ int main(int argc, char **argv) {
     char sides[4200], pal[4200]; snprintf(sides, sizeof sides, "%s/@.apps/rpg-edit-hq/board/state/sides.txt", house); snprintf(pal, sizeof pal, "%s/@.apps/rpg-edit-hq/board/state/pal.txt", house);
     load_cats(house);
     int log_hist = 1; char title[96] = "";
+    if (!strcmp(verb, "book_layout") && argc > 4 && argv[4][0] && idchars(argv[4])) {   /* a page with a remembered choice (sides_pages.pdl) beats the book default and the unchanged-book rule */
+        char bkn[80], pm[32] = ""; snprintf(bkn, sizeof bkn, "%s", arg); norm_book(bkn);
+        if (idchars(bkn)) page_last(house, bkn, argv[4], pm, sizeof pm);
+        if (pm[0]) { verb = !strcmp(pm, "stamps") ? "stamps" : !strcmp(pm, "pets") ? "pets" : !strcmp(pm, "none") ? "none" : "open"; log_hist = 0; printf("BOOK_LAYOUT %s/%s -> %s (remembered for this page)\n", bkn, argv[4], verb); }
+    }
     if (!strcmp(verb, "book_layout")) {   /* 2026-11-19 (Teario stamp bank): a BOOK names its own default left panel in @.apps/<book>/layout.pdl (`LAYOUT | left | stamps|palettes|pets|none`); the projector runs this through board/page_hooks.pdl when the book or page changes.
          * It acts only when the BOOK CHANGED since the last time (board/state/book_layout_last.txt), so a user's own minimize / toggle inside the book is never undone by a page change; an explicit sidebar_start preference (pets|palettes|none) wins; a book with no
          * default that is entered while the stamp bank is showing gets the palettes back (the bank is empty outside a Make game). Same chain as `restore`: it sets `verb` and falls through, nothing is logged as a user choice. */
@@ -320,7 +362,8 @@ int main(int argc, char **argv) {
         if (lr[0]) { char cm[4200]; snprintf(cm, sizeof cm, "%s/@.apps/rpg-edit-hq/state/flag_chatmode.txt", house);
             if (!strcmp(lr, "none")) kv_set(sides, "side_right", "");
             else if (!strcmp(lr, "hai") || !strcmp(lr, "edit") || !strcmp(lr, "network")) { kv_set(sides, "side_right", "1"); FILE *cf = fopen(cm, "w"); if (cf) { fprintf(cf, "%s\n", lr); fclose(cf); } } }
-        const char *m = ll[0] ? ll : (!strcmp(want, "pets") || !strcmp(want, "palettes") || !strcmp(want, "none")) ? want : (last[0] ? last : SIDE_FIRST_RUN);
+        char pgm[32] = ""; { char b2[80], p2[80]; if (cur_book_page(house, b2, sizeof b2, p2, sizeof p2)) page_last(house, b2, p2, pgm, sizeof pgm); }   /* the page shown: its remembered choice wins */
+        const char *m = pgm[0] ? pgm : ll[0] ? ll : (!strcmp(want, "pets") || !strcmp(want, "palettes") || !strcmp(want, "none")) ? want : (last[0] ? last : SIDE_FIRST_RUN);
         static char mv[16]; snprintf(mv, sizeof mv, "%s", !strcmp(m, "palettes") ? "open" : !strcmp(m, "pets") ? "pets" : !strcmp(m, "none") ? "none" : !strcmp(m, "stamps") ? "stamps" : "open"); verb = mv; log_hist = 0;
     }
     if (!strcmp(verb, "open")) { if (log_hist) hist_add(house, "palettes"); kv_set(sides, "side_pal", "1"); kv_set(sides, "side_left", ""); kv_set(sides, "side_stamp", ""); }

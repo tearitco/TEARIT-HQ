@@ -1,0 +1,21 @@
+# side_pages (2026-12-21, owner: "the sidebar must be per book / page, fix it"): pal_side remembers every user choice of the left panel per (book, page) in state/sides_pages.pdl (SIDEPAGE rows) and re-applies the last row of a page on page change (book_layout hook) and on window open (restore); a page with no row falls back to the book layout.pdl. Hand values: stamps on page a, palettes on page b, the hook returns each page its own choice, page c (no memory) gets the book default (pets), restore on page x gives its remembered stamps after pets was chosen on page y. Mutant: the memory lookup disabled turns it red.
+RESULTS | ../results/side_pages.txt
+ENV | LC_ALL | C
+CASE | memory
+SCRATCH |
+COPY | @.apps/rpg-edit-hq/ops/pal_side.c | pal_side.c
+COPY | &.widgits/_shared-lib/harness/fixtures/side_pages/layout.pdl | layout.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/side_pages/prefs.txt | prefs.txt
+RUN | sh | -c | cd $T; gcc -std=gnu11 -O2 -w -o ps pal_side.c; mkdir -p h/@.apps/rpg-edit-hq/board/state h/@.apps/rpg-edit-hq/state pkg/pieces/world_01 h/@.apps/earth-moth; cp prefs.txt h/@.apps/rpg-edit-hq/state/prefs.txt; cp layout.pdl h/@.apps/earth-moth/layout.pdl; echo built
+EXPECT_OUT_IS | built | the-copy-of-pal_side-builds
+RUN | sh | -c | cd $T; printf 'map_id=earth-moth\ndesk_id=page_a\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h stamps > /dev/null; printf 'map_id=earth-moth\ndesk_id=page_b\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h open > /dev/null; PCHQ_PKG=$T/pkg ./ps $T/h book_layout Earth-moth page_a > /dev/null; grep -h side_stamp h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_stamp=1 | the-page-change-hook-gives-page-a-its-remembered-stamps
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/pkg ./ps $T/h book_layout Earth-moth page_b > /dev/null; grep -h side_pal h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_pal=1 | and-page-b-its-remembered-palettes
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/pkg ./ps $T/h book_layout Earth-moth page_c > /dev/null; grep -h side_left h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_left=1 | a-page-with-no-memory-gets-the-book-default-pets
+RUN | sh | -c | cd $T; printf 'map_id=earth-moth\ndesk_id=page_x\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h stamps > /dev/null; printf 'map_id=earth-moth\ndesk_id=page_y\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h pets > /dev/null; printf 'map_id=earth-moth\ndesk_id=page_x\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h restore > /dev/null; grep -h side_stamp h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_stamp=1 | window-open-restores-the-page-x-choice-after-pets-was-chosen-on-page-y
+RUN | sh | -c | cd $T; sed -i 's/snprintf(o, n, "%s", fl\[4\]);/;/' pal_side.c; gcc -std=gnu11 -O2 -w -o ps2 pal_side.c; PCHQ_PKG=$T/pkg ./ps2 $T/h book_layout Earth-moth page_x > /dev/null; PCHQ_PKG=$T/pkg ./ps2 $T/h pets > /dev/null; PCHQ_PKG=$T/pkg ./ps2 $T/h book_layout Earth-moth page_x > /dev/null; grep -h side_stamp h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_stamp= | NEGATIVE-with-the-memory-lookup-disabled-the-page-x-stamps-are-lost
+CLEAN |
