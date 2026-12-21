@@ -2,3 +2,5 @@
 # One list, same page: a jump moves the window that was pressed (its own PCHQ_PKG session) and never changes page. Hidden with the Jump-to switch (ops/bank_places_op.c). Every BODY of space.pdl is a jump too, and every planet with a frontier copy has a "Frontier on <body>" jump (the driver reads space.pdl).
 JUMP | Mothra base | 64 | 73 | -52
 JUMP | Frontier (Earth island) | 60 | 81 | -45
+# Saved view 2026-12-21 (owner screen #3854999): the Moon frontier seen from level -38, straight down; pan (4,0,1) from base 245,99 = target cell 249,100. Kept until the camera can zoom to the pal scale (doc 5q steps A and B).
+JUMP | Moon frontier view (saved) | 249 | 100 | -38
