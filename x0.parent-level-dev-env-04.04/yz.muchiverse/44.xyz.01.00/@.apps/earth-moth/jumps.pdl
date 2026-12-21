@@ -1,15 +1,7 @@
 # jumps.pdl - the book-level jump list (owner 2026-12-21). JUMP | label | cell x | cell y [| camera level -200..-1, 0 = the generic close view [| page(s)]]
 # With a level the camera lands straight down at that level; with page(s) (comma list) the jump only acts when the PRESSED window shows one of those pages (otherwise it says so and does nothing), so one list serves the globe pages and the flat solar page. The jump moves the window that was pressed (its own PCHQ_PKG session). Hidden with the Jump-to switch (ops/bank_places_op.c).
 JUMP | Mothra base | 64 | 73 | -52 | planet_charlie,planet_delta
-# DISABLED 2026-12-21: the solar page (flat, 256) already draws Earth, Moon and Mars as terrain DISCS at real radius ratios (bodies.pdl); block events from solar_place_op did not show in the 3D view (engine read them: events_read=92). Re-enable these rows when the other bodies are placed the same way (discs). Cells below come from ops/solar_place_op.c list.
-# JUMP | solar: Sun | 128 | 128 | 0 | solar
-# JUMP | solar: Mercury | 146 | 159 | 0 | solar
-# JUMP | solar: Venus | 169 | 113 | 0 | solar
-# JUMP | solar: Metal sun | 175 | 118 | 0 | solar
-# JUMP | solar: Earth | 94 | 94 | 0 | solar
-# JUMP | solar: Mars | 74 | 119 | 0 | solar
-# JUMP | solar: Jupiter | 196 | 167 | 0 | solar
-# JUMP | solar: Saturn | 112 | 35 | 0 | solar
-# JUMP | solar: Uranus | 88 | 237 | 0 | solar
-# JUMP | solar: Neptune | 230 | 42 | 0 | solar
-# JUMP | solar: Black hole | 14 | 14 | 0 | solar
+# the solar page: the discs it really holds (Earth 94,94 r92; Moon 211,94 r25; Mars 206,206 r49, centres from the page cells). Other planets are NOT here yet (no fake pages): they come back when they are drawn at ratio.
+JUMP | solar: Earth | 94 | 94 | 0 | solar
+JUMP | solar: Moon | 211 | 94 | 0 | solar
+JUMP | solar: Mars | 206 | 206 | 0 | solar

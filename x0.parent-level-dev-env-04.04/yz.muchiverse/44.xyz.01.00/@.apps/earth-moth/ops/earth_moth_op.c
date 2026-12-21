@@ -844,6 +844,8 @@ static int target_op(const char *house, const char *id) {
 
 int main(int argc, char **argv) {
     const char *cmd = argc > 1 ? argv[1] : "";
+    /* the khtpm renderer appends two arguments (the window dir and the house path, both absolute) to every stored action: a goto_cell with a level and a page then arrives with 9 arguments (found 2026-12-21 by logging a real click: rc=2, usage). Drop trailing absolute-path arguments for goto_cell (the edit path is argv[4], never dropped). */
+    if (argc > 2 && !strcmp(cmd, "goto_cell")) while (argc > 5 && argv[argc - 1][0] == '/') argc--;
     if (load_bodies(argc > 0 ? argv[0] : 0) != 0) {
         fprintf(stderr, "fail bodies\n");
         return 3;

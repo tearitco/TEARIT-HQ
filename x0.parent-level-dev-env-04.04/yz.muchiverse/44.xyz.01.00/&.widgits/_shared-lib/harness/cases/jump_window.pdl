@@ -38,6 +38,10 @@ RUN | sh | -c | cd $T; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo
 EXPECT_OUT_IS | 1 | a-comma-list-of-pages-matches-any-of-them
 RUN | sh | -c | cd $T; $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 240 200 $T/edit > /dev/null 2>&1; echo "exit=$?"
 EXPECT_OUT_IS | exit=2 | NEGATIVE-a-cell-past-the-globe-grid-without-a-page-is-still-refused
+RUN | sh | -c | cd $T; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/edit 0 solar /some/window/dir /some/house > /dev/null; sleep 1; grep -c "selector_x=70" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | the-two-absolute-paths-the-renderer-appends-to-every-stored-action-are-ignored-a-real-click-passed-them
+RUN | sh | -c | cd $T; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/edit 0 planet_charlie /some/window/dir /some/house; sleep 1; grep -c "selector_x=70" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_HAS | 0 | NEGATIVE-with-the-appended-paths-the-page-filter-still-refuses-another-page
 CASE | old_op
 RUN | sh | -c | cd $T; printf 'selector_x=1\nselector_y=1\n' > sessA/pieces/system/bv_state.txt; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_old goto_cell 64 73 $T/edit > /dev/null; sleep 1; grep -c "selector_x=64" sessB/pieces/system/bv_state.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-the-old-op-never-moved-the-pressed-window

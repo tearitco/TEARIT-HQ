@@ -6,7 +6,7 @@ GAME         | label              | Earth moth
 GAME         | n_chunks           | 1
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 22
+GAME         | n_desks            | 12
 GAME         | desk_1_id          | earth
 GAME         | desk_1_label       | earth
 GAME         | desk_2_id          | backup
@@ -31,23 +31,3 @@ GAME   | desk_11_id  | planet_charlie
 GAME   | desk_11_label| planet_charlie
 GAME   | desk_12_id  | planet_delta
 GAME   | desk_12_label| planet_delta
-GAME   | desk_13_id  | sgra
-GAME   | desk_13_label| sgra
-GAME   | desk_14_id  | sun
-GAME   | desk_14_label| sun
-GAME   | desk_15_id  | mercury
-GAME   | desk_15_label| mercury
-GAME   | desk_16_id  | venus
-GAME   | desk_16_label| venus
-GAME   | desk_17_id  | moon_globe
-GAME   | desk_17_label| moon_globe
-GAME   | desk_18_id  | mars_globe
-GAME   | desk_18_label| mars_globe
-GAME   | desk_19_id  | jupiter
-GAME   | desk_19_label| jupiter
-GAME   | desk_20_id  | saturn
-GAME   | desk_20_label| saturn
-GAME   | desk_21_id  | uranus
-GAME   | desk_21_label| uranus
-GAME   | desk_22_id  | neptune
-GAME   | desk_22_label| neptune
