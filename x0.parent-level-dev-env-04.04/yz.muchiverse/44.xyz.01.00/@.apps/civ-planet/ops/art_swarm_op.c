@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
     house = argv[1]; cat = argv[2]; dir = argv[3]; kit = argv[4]; work = argv[5]; per = atoi(argv[6]); width = atoi(argv[7]); machines = argv[8]; run = !strcmp(argv[9], "run");
     if (argc == 11) maxj = atoi(argv[10]);
     if (per < 1 || per > 6 || width < 1 || width > 3 || maxj < 1 || (!run && strcmp(argv[9], "plan"))) return 2;
-    { char m[200], *t; snprintf(m, sizeof m, "%.190s", machines); for (t = strtok(m, ","); t && nm < 8; t = strtok(NULL, ",")) { if (strcmp(t, "debil") && strcmp(t, "mac") && strcmp(t, "jb") && strcmp(t, "local")) return 2; snprintf(mach[nm++], 24, "%s", t); } }
+    { char m[200], *t; snprintf(m, sizeof m, "%.190s", machines); for (t = strtok(m, ","); t && nm < 8; t = strtok(NULL, ",")) { if (strcmp(t, "debil") && strcmp(t, "mac") && strcmp(t, "jb") && strcmp(t, "local") && strcmp(t, "jbk")) return 2; snprintf(mach[nm++], 24, "%s", t); } }
     if (!nm) return 2;
     { char p[4600]; snprintf(p, sizeof p, "%.1500s/%.1500s", house, cat); if (!(f = fopen(p, "r"))) { fprintf(stderr, "cannot read catalog\n"); return 3; } }
     while (fgets(ln, sizeof ln, f) && nj < maxj) {

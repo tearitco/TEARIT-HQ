@@ -39,6 +39,15 @@ static const char *JB_WORKER =
     "current directory.\\\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf "
     "\\$R\"|tar xf -";
 
+/* JBK (2026-12-20, owner: prefer jb kilo): the same as JB but the kilo CLI at ~/.kilo/bin/kilo (checked live: it wrote OUT.txt); kilo free models. */
+static const char *JBK_WORKER =
+    "WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 "
+    "jb@10.0.0.187 \"R=/tmp/ocr_\\$\\$; rm -rf \\$R; mkdir -p \\$R; cd \\$R; tar xf -; "
+    "perl -e 'alarm {timeout}; exec @ARGV' ~/.kilo/bin/kilo run -m {model} --dir \\$R --auto "
+    "\\\"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the "
+    "current directory.\\\" >w.log 2>&1; tar cf - .; cd /tmp; rm -rf "
+    "\\$R\"|tar xf -";
+
 static int name_ok(const char *s) {
     if (*s == '\0') return 0;
     for (; *s != '\0'; s++) {
@@ -77,11 +86,14 @@ int main(int argc, char **argv) {
         worker = MAC_WORKER;
     else if (strcmp(machine, "jb") == 0)
         worker = JB_WORKER;
-    else if (strcmp(machine, "local") == 0) {
+    else if (strcmp(machine, "jbk") == 0) {
+        worker = JBK_WORKER;
+        use_local = 1;   /* kilo models */
+    } else if (strcmp(machine, "local") == 0) {
         worker = LOCAL_WORKER;
         use_local = 1;
     } else {
-        fprintf(stderr, "oc_job_new_op: unknown machine '%s' (expected debil, mac, jb or local)\n", machine);
+        fprintf(stderr, "oc_job_new_op: unknown machine '%s' (expected debil, mac, jb, jbk or local)\n", machine);
         return 2;
     }
     if (!name_ok(name)) {
