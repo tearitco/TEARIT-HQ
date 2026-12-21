@@ -4718,6 +4718,33 @@ static int render_one_frame(void) {
                  * (centre distance minus the shape's own extent) are kept, so a city streams by distance and the rest is COUNTED in gpu_geo_dropped, never lost silently (2026-12-14) */
                 static BvGpuGeo gpl[BV_PAGE_MAX_GEO]; static BvPOrd gor[BV_PAGE_MAX_GEO]; struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); double tnow = (double)gt.tv_sec + gt.tv_nsec * 1e-9;
                 for (int gi = 0; gi < g_geo_n; gi++) { bvg_spin(&g_geo[gi], tnow, &gpl[gi]); bvg_place(&gpl[gi], vox, voy, g_mk.zoff); }
+                /* GLOBE SHAPE GROUPS (2026-12-21, owner: Mothra base placed on the Earth, "do it proper"): a group authored upright around an ANCHOR cell (geom3d.txt ANCHOR row) is lifted so its lowest point sits on the ball under that cell and turned to stand along the ball normal, the way the events block above does for pieces. The shader turns the ray about the pivot (u_gup / u_gpv). Shapes without an anchor, and pages that are not a globe, are untouched (geo_nframe 0). */
+                sc.geo_nframe = 0;
+                if (sc.globe && bvg_nanc > 0) {
+                    float gcx = sc.globe_c[0], gcy = sc.globe_c[1], gcz = sc.globe_c[2], gR = sc.globe_c[3];
+                    for (int fr = 0; fr < bvg_nanc; fr++) {
+                        float ax = bvg_anc[fr][0] + 0.5f - (float)vox, az = bvg_anc[fr][1] + 0.5f - (float)voy;
+                        float ex = ax - gcx, ez = az - gcz, d2 = ex * ex + ez * ez;
+                        if (d2 >= gR * gR) continue;
+                        float ny = sqrtf(gR * gR - d2), il = 1.f / gR, base = 1e9f;
+                        for (int gi = 0; gi < g_geo_n; gi++) {
+                            const BvGpuGeo *q = &gpl[gi];
+                            if (q->frame1 != fr + 1) continue;
+                            float lo = q->kind == 2 ? ((q->a[1] < q->b[1] ? q->a[1] : q->b[1]) - q->rad) : q->y0;
+                            if (lo < base) base = lo;
+                        }
+                        if (base > 1e8f) continue;
+                        float top = gcy + ny + 0.05f, dy = top - base;
+                        for (int gi = 0; gi < g_geo_n; gi++) {
+                            BvGpuGeo *q = &gpl[gi];
+                            if (q->frame1 != fr + 1) continue;
+                            if (q->kind == 2) { q->a[1] += dy; q->b[1] += dy; } else { q->y0 += dy; q->y1 += dy; }
+                        }
+                        sc.geo_up[fr][0] = ex * il; sc.geo_up[fr][1] = ny * il; sc.geo_up[fr][2] = ez * il;
+                        sc.geo_pv[fr][0] = ax; sc.geo_pv[fr][1] = top; sc.geo_pv[fr][2] = az;
+                    }
+                    sc.geo_nframe = bvg_nanc;
+                }
                 /* FOG CULL (2026-12-14, owner: "widen the per-frame limit"): the shader loops over EVERY shape for EVERY pixel, so a big town costs per shape (measured: one town frame 1.2 s at 256 shapes, 1.9 s at 994). A shape wholly beyond fog_end is sky colour anyway, so with fog on and a page of more than 48 shapes the far ones are not sent at all (they are NOT counted as dropped: nothing is lost). */
                 int fogcull = (fog_end > fog_start && g_geo_n > 48);
                 if (g_geo_n <= BV_GPU_MAX_GEO && !fogcull) { memcpy(sc.geo, gpl, (size_t)g_geo_n * sizeof gpl[0]); sc.geo_n = g_geo_n; g_geo_culled = 0; }

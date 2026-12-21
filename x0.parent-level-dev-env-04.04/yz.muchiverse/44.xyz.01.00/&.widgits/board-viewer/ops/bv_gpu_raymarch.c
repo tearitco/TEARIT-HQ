@@ -112,7 +112,7 @@ static unsigned   s_mesh_loaded_ver = 0; static int s_mesh_ok = 0, s_mesh_n[3] =
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
     GLint mesh, mpos, myaw, mmin, mn, mcol, mcol1, mcol2, mcol3, mcolx, mtri, mcell, mlist;   /* bv_mesh_upload() below builds the textures these name */
-    GLint np, pp, pc, ngeo, gtex, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, globe, space, globe_c, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bup, bpv, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
+    GLint np, pp, pc, ngeo, gtex, gup, gpv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, globe, space, globe_c, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bup, bpv, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
 
 /* TRIANGLE MESH upload (2026-12-20): parse the makehuman_grid_op blob (format in bv_gpu_raymarch.h) and build the three data textures, 4096 texels wide. Returns 1 when the mesh is usable.
@@ -333,7 +333,7 @@ static int gl_ensure_context(void) {
     s_u.wire_edge=UL("u_wire_edge"); s_u.wire_thin=UL("u_wire_thin"); s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol"); s_u.bup=UL("u_bup"); s_u.bpv=UL("u_bpv");
     s_u.cut=UL("u_cut"); s_u.cuty=UL("u_cuty"); s_u.cutp=UL("u_cutp"); s_u.cutr=UL("u_cutr"); s_u.cuta=UL("u_cuta"); s_u.cutt=UL("u_cutt"); s_u.cutb=UL("u_cutb");
     s_u.np=UL("u_np"); s_u.pp=UL("u_pp"); s_u.pc=UL("u_pc");   /* particles */
-    s_u.ngeo=UL("u_ngeo"); s_u.gtex=UL("u_gtex");   /* true geometry */
+    s_u.ngeo=UL("u_ngeo"); s_u.gtex=UL("u_gtex"); s_u.gup=UL("u_gup"); s_u.gpv=UL("u_gpv");   /* true geometry */
     s_u.mesh=UL("u_mesh"); s_u.mpos=UL("u_mpos"); s_u.myaw=UL("u_myaw"); s_u.mmin=UL("u_mmin"); s_u.mn=UL("u_mn"); s_u.mcol=UL("u_mcol"); s_u.mcol1=UL("u_mcol1"); s_u.mcol2=UL("u_mcol2"); s_u.mcol3=UL("u_mcol3"); s_u.mcolx=UL("u_mcolx");   /* triangle mesh */
     s_u.mtri=UL("u_mtri"); s_u.mcell=UL("u_mcell"); s_u.mlist=UL("u_mlist");
     s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim"); s_u.plants=UL("u_plants"); s_u.plant_seed=UL("u_plant_seed");
@@ -624,12 +624,14 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
         int ng = s->geo_n; if (ng < 0) ng = 0; if (ng > BV_GPU_MAX_GEO) ng = BV_GPU_MAX_GEO;
         glUniform1i(s_u.ngeo, ng);
         glUniform1i(s_u.gtex, 8);
+        glUniform3fv(s_u.gup, 16, &s->geo_up[0][0]);      /* GLOBE shape frames (2026-12-21): see BvGpuGeo.frame1 */
+        glUniform3fv(s_u.gpv, 16, &s->geo_pv[0][0]);
         if (ng > 0 && s_tex_geo) {
             memset(gt, 0, (size_t)ng * 8 * 4 * sizeof(float));
             for (int i = 0; i < ng; i++) {
                 const BvGpuGeo *q = &s->geo[i]; float *r = &gt[(size_t)i * 32];   /* texel k = r[k*4 .. k*4+3] */
                 r[0] = (float)q->kind; r[1] = q->y0; r[2] = q->y1; r[3] = q->kind == 0 ? (float)(q->n > 8 ? 8 : q->n) : q->rad;      /* A */
-                r[4] = q->rgb[0]; r[5] = q->rgb[1]; r[6] = q->rgb[2];                                                                  /* B */
+                r[4] = q->rgb[0]; r[5] = q->rgb[1]; r[6] = q->rgb[2]; r[7] = (float)q->frame1;                                                                  /* B */
                 if (q->kind == 1) { r[8] = q->a[0]; r[9] = q->a[2]; }                                                                  /* C: cylinder centre */
                 else { r[8] = q->a[0]; r[9] = q->a[1]; r[10] = q->a[2]; r[12] = q->b[0]; r[13] = q->b[1]; r[14] = q->b[2]; }          /* C and D: capsule ends */
                 for (int k = 0; k < 8 && k < q->n; k++) { r[16 + k * 2] = q->vx[k]; r[16 + k * 2 + 1] = q->vz[k]; }                  /* texels 4..7: corner k = texel 4 + k/2, xy for even k, zw for odd k */

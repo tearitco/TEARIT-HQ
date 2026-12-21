@@ -135,6 +135,8 @@ uniform int   u_ngeo;
 // The shapes live in a DATA TEXTURE (unit 8, RGBA32F, 8 texels wide, ONE ROW PER SHAPE) instead of uniform arrays: the old 64-entry vec4 arrays capped a page at 64 shapes and dropped the rest silently.
 // texels 0..3 = A (kind, y0, y1, radius or corner count), B (rgb), C (cylinder cx, cz | capsule end a), D (capsule end b); texels 4..7 = the prism corners, 2 per texel (x0,z0,x1,z1).
 uniform highp sampler2D u_gtex;
+uniform vec3  u_gup[16];   // GLOBE shape frames (2026-12-21): the ball normal at an ANCHOR row; a shape with frame1 = n (texel B alpha) is turned about u_gpv[n-1] like an oriented box
+uniform vec3  u_gpv[16];
 #define GA(g) texelFetch(u_gtex, ivec2(0, (g)), 0)
 #define GB(g) texelFetch(u_gtex, ivec2(1, (g)), 0)
 #define GC(g) texelFetch(u_gtex, ivec2(2, (g)), 0)
@@ -357,7 +359,15 @@ void main() {
   for (int g = 0; g < u_ngeo; g++) {
     float gt = 0.0; vec3 gn = vec3(0.0); bool gin = false, gh = false;
     int gk = int(GA(g).x + 0.5);
-    if (gk == 0) gh = geo_prism(ro, rd, g, gt, gn, gin); else if (gk == 1) gh = geo_cyl(ro, rd, g, gt, gn, gin); else gh = geo_cap(ro, rd, g, gt, gn, gin);
+    vec3 gro = ro, grd = rd;
+    int gfr = int(GB(g).a + 0.5) - 1;
+    if (u_globe != 0 && gfr >= 0 && dot(u_gup[gfr], u_gup[gfr]) > 0.25) {   // the box maths above: a rigid turn keeps t, so the shape still competes with bestT
+      vec3 bn = normalize(u_gup[gfr]); vec3 bv = vec3(bn.z, 0.0, -bn.x); float bk = 1.0 / max(1.0 + bn.y, 1e-3);
+      vec3 o = ro - u_gpv[gfr];
+      gro = u_gpv[gfr] + (o - cross(bv, o) + cross(bv, cross(bv, o)) * bk);
+      grd = rd - cross(bv, rd) + cross(bv, cross(bv, rd)) * bk;
+    }
+    if (gk == 0) gh = geo_prism(gro, grd, g, gt, gn, gin); else if (gk == 1) gh = geo_cyl(gro, grd, g, gt, gn, gin); else gh = geo_cap(gro, grd, g, gt, gn, gin);
     if (!gh || gin || gt >= bestT) continue;
     bestT = gt; col = GB(g).rgb; hit = true; self_lit = false; face = -1;
     mshade = gn.y > 0.5 ? 1.0 : (gn.y < -0.5 ? 0.5 : (abs(gn.x) >= abs(gn.z) ? 0.82 : 0.66));   // the same face shades the terrain uses

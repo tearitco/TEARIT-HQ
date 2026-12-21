@@ -11,16 +11,38 @@
 #include <math.h>
 static int bvg_fields(char *ln, char **fl, int max) { int n = 0; for (char *p = ln; n < max;) { fl[n++] = p; char *q = strchr(p, 0x7c); if (!q) break; *q = 0; p = q + 1; } for (int i = 0; i < n; i++) { while (*fl[i] == 0x20) fl[i]++; char *e = fl[i] + strlen(fl[i]); while (e > fl[i] && (e[-1] == 0x20 || e[-1] == 10 || e[-1] == 13)) *--e = 0; } return n; }
 static int bvg_rgb(const char *s, float *rgb) { unsigned v; if (s[0] != 0x23 || strlen(s) != 7 || sscanf(s + 1, "%x", &v) != 1) { rgb[0] = rgb[1] = rgb[2] = 0.5f; return 0; } rgb[0] = ((v >> 16) & 255) / 255.0f; rgb[1] = ((v >> 8) & 255) / 255.0f; rgb[2] = (v & 255) / 255.0f; return 1; }
+/* ANCHOR rows (2026-12-21): `ANCHOR | x | y` starts a group; every GEO row after it (until the next ANCHOR) is authored upright around that cell and is placed on the globe there (BvGpuGeo.frame1). Cell coordinates, like every geometry number. */
+static float bvg_anc[16][2], bvg_ancs[16], bvg_anco[16][2];   /* target cell, scale, source origin */
+static int bvg_nanc, bvg_cur;
 static int bvg_load(const char *path, BvGpuGeo *out, int max) {
+    bvg_nanc = 0;
+    bvg_cur = 0;
     FILE *f = fopen(path, "r"); if (!f) return 0;
     char ln[2048]; int cnt = 0;
     while (cnt < max && fgets(ln, sizeof ln, f)) {
+        if (!strncmp(ln, "ANCHOR", 6)) {
+            char *af[8];
+            int an = bvg_fields(ln, af, 8);   /* ANCHOR | x | y [| scale | ox | oy]: the group's source point (ox,oy) lands on cell x,y, every number scaled about it (whole-cell geometry cannot be shrunk in the file: it rounds) */
+            if (an >= 3 && bvg_nanc < 16) {
+                bvg_anc[bvg_nanc][0] = (float)atof(af[1]);
+                bvg_anc[bvg_nanc][1] = (float)atof(af[2]);
+                bvg_ancs[bvg_nanc] = an >= 4 ? (float)atof(af[3]) : 1.0f;
+                if (bvg_ancs[bvg_nanc] <= 0.0f) {
+                    bvg_ancs[bvg_nanc] = 1.0f;
+                }
+                bvg_anco[bvg_nanc][0] = an >= 6 ? (float)atof(af[4]) : bvg_anc[bvg_nanc][0] + 0.5f;
+                bvg_anco[bvg_nanc][1] = an >= 6 ? (float)atof(af[5]) : bvg_anc[bvg_nanc][1] + 0.5f;
+                bvg_nanc++;
+                bvg_cur = bvg_nanc;
+            }
+            continue;
+        }
         if (!strncmp(ln, "SPIN", 4)) {   /* SPIN | name | pivot x | pivot y | degrees per second: attaches motion to the shape of that name loaded above */
             char *sf[8]; int sn = bvg_fields(ln, sf, 8);
             if (sn >= 5) for (int i = 0; i < cnt; i++) if (!strcmp(out[i].name, sf[1])) { out[i].spin_dps = (float)atof(sf[4]); out[i].spin_x = (float)atof(sf[2]) + 0.5f; out[i].spin_z = (float)atof(sf[3]) + 0.5f; }
             continue; }
         if (strncmp(ln, "GEO", 3)) continue;
-        char *fl[16]; int n = bvg_fields(ln, fl, 16); BvGpuGeo *g = &out[cnt]; memset(g, 0, sizeof *g);
+        char *fl[16]; int n = bvg_fields(ln, fl, 16); BvGpuGeo *g = &out[cnt]; memset(g, 0, sizeof *g); g->frame1 = bvg_cur;
         if (n >= 3) snprintf(g->name, sizeof g->name, "%s", fl[2]);
         if (n >= 9 && !strcmp(fl[1], "PRISM")) {
             g->kind = 0; g->y0 = (float)atof(fl[3]); g->y1 = (float)atof(fl[4]); char pts[900]; snprintf(pts, sizeof pts, "%s", fl[7]); int np = 0, bad = 0;
@@ -44,6 +66,36 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
             static const int sx[4] = { -1, 1, 1, -1 }, sz[4] = { -1, -1, 1, 1 }; g->n = 4;
             for (int i = 0; i < 4; i++) { double lx = sx[i] * hx, lz = sz[i] * hz; g->vx[i] = (float)(cx + lx * c - lz * s); g->vz[i] = (float)(cz + lx * s + lz * c); }
             bvg_rgb(fl[12], g->rgb); cnt++;
+        }
+    }
+    for (int i = 0; i < cnt; i++) {   /* ANCHOR groups: source point -> anchor cell, scaled (cell space, before bvg_place) */
+        BvGpuGeo *g = &out[i];
+        int fr = g->frame1 - 1;
+        if (fr < 0) {
+            continue;
+        }
+        float s = bvg_ancs[fr], tx = bvg_anc[fr][0] + 0.5f, ty = bvg_anc[fr][1] + 0.5f, ox = bvg_anco[fr][0], oy = bvg_anco[fr][1];
+        if (g->kind == 0) {
+            for (int k = 0; k < g->n; k++) {
+                g->vx[k] = tx + (g->vx[k] - ox) * s;
+                g->vz[k] = ty + (g->vz[k] - oy) * s;
+            }
+            g->y0 *= s;
+            g->y1 *= s;
+        } else if (g->kind == 1) {
+            g->a[0] = tx + (g->a[0] - ox) * s;
+            g->a[2] = ty + (g->a[2] - oy) * s;
+            g->y0 *= s;
+            g->y1 *= s;
+            g->rad *= s;
+        } else {
+            g->a[0] = tx + (g->a[0] - ox) * s;
+            g->a[2] = ty + (g->a[2] - oy) * s;
+            g->b[0] = tx + (g->b[0] - ox) * s;
+            g->b[2] = ty + (g->b[2] - oy) * s;
+            g->a[1] *= s;
+            g->b[1] *= s;
+            g->rad *= s;
         }
     }
     fclose(f); return cnt;

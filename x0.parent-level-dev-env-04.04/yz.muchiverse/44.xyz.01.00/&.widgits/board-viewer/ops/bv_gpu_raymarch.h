@@ -54,6 +54,7 @@ typedef struct {
     float vx[8], vz[8];
     char  name[24];              /* the geometry row name (the loader matches SPIN rows by it) */
     float spin_dps, spin_x, spin_z; /* MOTION: degrees per second about the pivot (cell space), 0 = still; applied by bvg_spin before placing; the GPU never reads these */
+    int   frame1;                /* GLOBE (2026-12-21): 0 = none; n = this shape belongs to anchor n-1 (geom3d.txt ANCHOR row): it is lifted onto the ball at that cell and the shader turns the ray about the anchor so the shape stands along the surface normal (same maths as BvGpuBox.up_*). */
 } BvGpuGeo;
 
 typedef struct {
@@ -122,6 +123,9 @@ typedef struct {
     BvGpuBox box[BV_GPU_MAX_BOX];
     int   geo_n;                  /* true-geometry shapes (BvGpuGeo above); 0 = none, the picture is exactly as before */
     BvGpuGeo geo[BV_GPU_MAX_GEO];
+    int   geo_nframe;             /* GLOBE shape frames (one per ANCHOR row, at most 16): up = the ball normal at the anchor, pv = the pivot (centre of the group's base); the frame of a shape is BvGpuGeo.frame1 - 1 */
+    float geo_up[16][3];
+    float geo_pv[16][3];
     /* TRIANGLE MESH (2026-12-20, owner: "i want it in real 3d"): ONE triangle mesh drawn per pixel by the shader through a uniform grid (bv_raymarch.frag mesh_ray). mesh_blob is the file written by
      * makehuman_grid_op (header: u32 magic 0x4D475231, nx, ny, nz, ntris, nlist; f32 bmin x y z, cell size; then ntris*9 f32, nx*ny*nz*(u32 offset, u32 count), nlist u32). The scene does NOT own the
      * bytes. mesh_ver changes whenever the blob does (the textures are rebuilt then and only then). world = mesh_pos + mesh_scale * R(mesh_yaw about +y) * mesh. mesh_blob NULL (a zero-initialised scene) = no mesh, the picture is exactly as before. */
