@@ -1,12 +1,26 @@
-# Sphere charlie (2026-12-21, owner: "use a copy of earth alpha or beta, earth charlie"): the MAIN GAME world, a copy of Sphere charlie so the live earth-moth book is never touched. Round ETOPO5 globe; the Bermuda Triangle places are in places.pdl. The world clock stays paused.
+# Earth moth. Page earth is the round ETOPO5 globe. The world clock stays paused.
 GAME   | name        | earth-moth-charlie
 GAME   | title       | Sphere charlie
 GAME   | driver      | {book}/ops/+x/earth_moth_driver.+x {house} {book} {editor}
 GAME   | clock       | pause
-GAME   | n_desks     | 3
-GAME   | desk_1_id   | planet alpha
-GAME   | desk_1_label| planet alpha
-GAME   | desk_2_id   | planet beta
-GAME   | desk_2_label| planet beta
-GAME   | desk_3_id   | earth
-GAME   | desk_3_label| earth
+GAME   | n_desks     | 10
+GAME   | desk_1_id   | earth
+GAME   | desk_1_label| earth
+GAME   | desk_2_id   | backup
+GAME   | desk_2_label| backup
+GAME   | desk_3_id   | moon
+GAME   | desk_3_label| moon
+GAME   | desk_4_id   | mars
+GAME   | desk_4_label| mars
+GAME   | desk_5_id   | solar
+GAME   | desk_5_label| solar
+GAME   | desk_6_id   | planet alpha
+GAME   | desk_6_label| planet alpha
+GAME   | desk_7_id   | planet beta
+GAME   | desk_7_label| planet beta
+GAME   | desk_8_id   | metalsun_alpha
+GAME   | desk_8_label| metalsun_alpha
+GAME   | desk_9_id   | metalsun_beta
+GAME   | desk_9_label| metalsun_beta
+GAME   | desk_10_id  | civ_planet
+GAME   | desk_10_label| civ_planet
