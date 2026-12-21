@@ -96,6 +96,7 @@ extern char **environ;
 #include <X11/Xatom.h> /* 2026-08-24 - XA_WINDOW for the XdndAware property (XDND drop support) */
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
+#include <X11/cursorfont.h>   /* 2026-12-21 - the themed arrow of the HQ app windows (XC_left_ptr, recoloured) */
 #include <X11/Xft/Xft.h>
 #include <X11/extensions/shape.h> /* REAL, NEW 2026-09-01 - tile mode's own real per-pixel window shape (build_shape_mask()/cursword_update_shape()), folded in verbatim from tp_desktop_window_rgb.c */
 #include <math.h> /* REAL, NEW 2026-09-01 - tile mode's own real raymarch camera math (fabs/sqrt/sin/cos/tan), folded in verbatim from tp_desktop_window_rgb.c */
@@ -24951,6 +24952,13 @@ int main(int argc, char **argv) {
      * :17113, and the class value the house already documents at :16142 as the
      * one Xwayland's xwayland-grab-access-rules allowlists by. */
     if (kh_is_hyprland()) XSetClassHint(dpy, win, &(XClassHint){(char *)"MuchiverseLivedesk", (char *)"MuchiverseLivedesk"});
+    /* THEMED ARROW (2026-12-21, owner: "just make themed arrow, on screen follow mouse"): an X cursor set on the window follows the mouse with no redraw. A hot-pink arrow with a dark edge on every HQ app window (not the docks, not the menus). */
+    if (!window_is_dock() && !kh_is_entity_context_menu()) {      /* not HQ_APP_WINDOW(): its flags are not set yet when the window is created */
+        Cursor kc = XCreateFontCursor(dpy, XC_left_ptr);
+        XColor kfg = { 0, 0xFFFF, 0x2828, 0xDCDC, DoRed | DoGreen | DoBlue, 0 }, kbg = { 0, 0x1414, 0x1414, 0x1414, DoRed | DoGreen | DoBlue, 0 };
+        XRecolorCursor(dpy, kc, &kfg, &kbg);
+        XDefineCursor(dpy, win, kc);
+    }
     /* kh_is_entity_context_menu() forced override_redirect=True just
      * above regardless of g_override_redirect - never apply managed WM
      * hints on top of that (2026-09-28, same fix as the override_redirect
