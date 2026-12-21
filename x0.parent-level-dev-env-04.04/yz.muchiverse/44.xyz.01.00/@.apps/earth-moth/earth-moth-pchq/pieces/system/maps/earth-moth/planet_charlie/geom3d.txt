@@ -2709,3 +2709,8 @@ GEO | BOX | home_h269 | 3.01 | 3.05 | -49 | gk_d4d0c8 | gk_d4d0c8 | 377.61 | 156
 GEO | BOX | home_h270 | 3.06 | 3.09 | -49 | gk_f0eee9 | gk_f0eee9 | 377.61 | 156.45 | 2.85 | 1.6 | #f0eee9
 GEO | BOX | home_h271 | 3.09 | 3.12 | -49 | gk_2ab7d6 | gk_2ab7d6 | 377.61 | 156.45 | 2.6 | 1.35 | #2ab7d6
 GEO | BOX | home_h272 | 4.6 | 4.72 | -49 | gk_e06d53 | gk_e06d53 | 379.85 | 153.89 | 0.8 | 0.8 | #e06d53
+ANCHOR | 60 | 81 | 0.0833 | 0 | 0 | 2.0000
+GEO | SEG | x_a | 3 | 0.9 | red | red | -6,-6 | 6,6 | #ff0000
+GEO | SEG | x_b | 3 | 0.9 | red | red | -6,6 | 6,-6 | #ff0000
+GEO | SEG | x_c | 3 | 0.9 | red | red | -6,0 | 6,0 | #ff2020
+GEO | SEG | x_d | 3 | 0.9 | red | red | 0,-6 | 0,6 | #ff2020

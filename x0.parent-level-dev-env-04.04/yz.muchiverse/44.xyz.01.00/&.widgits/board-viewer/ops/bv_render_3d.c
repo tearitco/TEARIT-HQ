@@ -3502,14 +3502,27 @@ static int g_pick_globe = 0;
 static double g_pick_gc[4];
 /* the sea-level shell of the globe page: ray (o + t d, pick coordinates column, row, up) -> the cell the shader would paint there; 0 = the ray misses the globe */
 static int bv_globe_pick(double ox, double oy, double oz, double dx, double dy, double dz, int *hx, int *hy) {
-    double lx = ox - g_pick_gc[0], ly = oy - g_pick_gc[2], lz = oz - g_pick_gc[1], gr = g_pick_gc[3] + 1.0;
-    double bq = lx * dx + ly * dy + lz * dz, cq = lx * lx + ly * ly + lz * lz - gr * gr, disc = bq * bq - cq;
-    if (!g_pick_globe || disc < 0) return 0;
-    double ts = -bq - sqrt(disc);
-    if (ts < 0) ts = -bq + sqrt(disc);
-    if (ts <= 0) return 0;
-    int gx = (int)floor(ox + dx * ts + 0.5), gy = (int)floor(oy + dy * ts + 0.5);
-    if (gx < 0 || gy < 0) return 0;
+    /* the shader's own order (bv_raymarch.frag, globe block): hit the outer shell (R + 2.2), name the cell, re-hit at that tile's height (R + bh), up to 4 passes; a refine that misses keeps the hit before it. Near the limb a fixed radius is several cells off. */
+    if (!g_pick_globe) return 0;
+    double R0 = g_pick_gc[3], Rt = R0 + 2.2;
+    double lx = ox - g_pick_gc[0], ly = oy - g_pick_gc[2], lz = oz - g_pick_gc[1];
+    int ok = 0, gx = 0, gy = 0;
+    for (int k = 0; k < 4; k++) {
+        double bq = lx * dx + ly * dy + lz * dz, cq = lx * lx + ly * ly + lz * lz - Rt * Rt, disc = bq * bq - cq;
+        if (disc < 0) break;
+        double ts = -bq - sqrt(disc);
+        if (ts < 0) ts = -bq + sqrt(disc);
+        if (ts <= 0) break;
+        gx = (int)floor(ox + dx * ts + 0.5); gy = (int)floor(oy + dy * ts + 0.5); ok = 1;
+        double bh = 0.0;
+        if (g_mk.cells && gx >= 0 && gy >= 0 && gx < g_mk.w && gy < g_mk.h) {
+            unsigned tl = g_mk.cells[((size_t)gy * g_mk.w + gx) * 2];
+            bh = tl == 7 ? 9.0 : tl == 4 ? 6.0 : tl == 5 ? 4.5 : tl == 2 ? 3.2 : tl == 3 ? 1.4 : 0.0;
+            if (g_mk.gpal_on) bh = g_mk.gpal[tl < 8 ? tl : 7][3];
+        }
+        Rt = R0 + bh;
+    }
+    if (!ok || gx < 0 || gy < 0) return 0;
     *hx = gx; *hy = gy;
     return 1;
 }

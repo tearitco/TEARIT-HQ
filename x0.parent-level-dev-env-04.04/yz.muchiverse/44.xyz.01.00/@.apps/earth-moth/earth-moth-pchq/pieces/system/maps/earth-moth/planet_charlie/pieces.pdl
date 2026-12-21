@@ -40,3 +40,12 @@ GONE | 38 | frontier
 PIECE | 39 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020
 GONE | 40 | frontier
 PIECE | 41 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 42 | frontier
+PIECE | 43 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0200 | 1.6000
+GONE | 44 | frontier
+PIECE | 45 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+PIECE | 46 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833
+GONE | 47 | red_x
+PIECE | 48 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833
+GONE | 49 | red_x
+PIECE | 50 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833 | 2.0000

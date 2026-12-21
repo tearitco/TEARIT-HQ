@@ -1,0 +1,6 @@
+# marker_x.geom3d.txt - a red X (two crossed bars, 12 model units wide) to mark a tile: place it as a piece (place_piece_op add ... marker_x ... 0.0833) so it is one globe cell wide. Owner 2026-12-21: "pick one of the tiles and color it with a red x so I know we are on the same page".
+# ORIGIN | 0 | 0
+GEO | SEG | x_a | 3 | 0.9 | red | red | -6,-6 | 6,6 | #ff0000
+GEO | SEG | x_b | 3 | 0.9 | red | red | -6,6 | 6,-6 | #ff0000
+GEO | SEG | x_c | 3 | 0.9 | red | red | -6,0 | 6,0 | #ff2020
+GEO | SEG | x_d | 3 | 0.9 | red | red | 0,-6 | 0,6 | #ff2020
