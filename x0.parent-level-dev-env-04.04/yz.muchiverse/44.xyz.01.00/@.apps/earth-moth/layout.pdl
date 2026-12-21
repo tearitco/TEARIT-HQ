@@ -1,0 +1,5 @@
+# layout.pdl - this book's default editor layout (2026-12-21, owner: the Mothra scale control as a minimizable option bank in the left sidebar, like the pets / chat banks).
+# Read by `pal_side <house> book_layout <book> <page>` (same standard as @.apps/teario-make/layout.pdl): the LEFT slot opens as the stamp bank, which the Earth driver (ops/earth_moth_driver.c) fills
+# from the game feed state/stamps_ui.txt: the walk cells, then the book buttons (<book>/buttons.pdl rows `BUTTON | label | command`, e.g. Mothra smaller / bigger), then the places and game entities.
+# The bank's `_` cell hides it (a user's own minimize sticks until another book is entered); a page needs no row here. LAYOUT | left | stamps | palettes | pets | none
+LAYOUT | left | stamps

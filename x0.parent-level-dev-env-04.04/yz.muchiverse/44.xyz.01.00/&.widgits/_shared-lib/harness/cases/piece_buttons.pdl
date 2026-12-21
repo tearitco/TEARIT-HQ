@@ -35,4 +35,19 @@ RUN | sh | -c | grep -c "^stamp_5_act=.*piece_scale_op.+x .* earth-moth planet_c
 EXPECT_OUT_IS | 1 | left-bar-second-button-runs-one-op
 RUN | sh | -c | grep -c "label=bad" $T/snap2.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-unsafe-row-not-in-the-left-bar-either
+CASE | left_bank
+SCRATCH |
+COPY | @.apps/rpg-edit-hq/ops/pal_side.c | pal_side.c
+COPY | @.apps/earth-moth/layout.pdl | layout.pdl
+RUN | sh | -c | cd $T; gcc -std=gnu11 -O2 -w -o ps pal_side.c; echo "build-exit=$?"
+EXPECT_OUT_IS | build-exit=0 | pal-side-builds
+RUN | sh | -c | cd $T; mkdir -p h/@.apps/earth-moth h/@.apps/rpg-edit-hq/board/state h/@.apps/rpg-edit-hq/state; cp layout.pdl h/@.apps/earth-moth/; ./ps $T/h book_layout "Earth moth" planet_charlie
+EXPECT_OUT_IS | BOOK_LAYOUT earth-moth -> stamps | the-hook-passes-the-LABEL-with-a-space-and-the-Earth-book-opens-the-option-bank
+RUN | sh | -c | grep -c "^side_stamp=1" $T/h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | 1 | the-left-slot-is-the-stamp-bank
+RUN | sh | -c | cd $T; echo "side_stamp=" >> h/@.apps/rpg-edit-hq/board/state/sides.txt; ./ps $T/h book_layout "Earth moth" planet_alpha
+EXPECT_OUT_IS | BOOK_LAYOUT earth-moth unchanged | NEGATIVE-a-page-change-never-undoes-the-users-own-minimize
+RUN | sh | -c | cd $T; ./ps $T/h book_layout "bad;book" p
+EXPECT_OUT_IS | BOOK_LAYOUT refused (book name) | NEGATIVE-an-unsafe-book-name-is-still-refused
+CLEAN |
 CLEAN |

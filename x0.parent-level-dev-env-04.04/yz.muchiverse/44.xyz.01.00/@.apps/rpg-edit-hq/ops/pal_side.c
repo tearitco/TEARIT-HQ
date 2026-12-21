@@ -271,6 +271,7 @@ int main(int argc, char **argv) {
          * It acts only when the BOOK CHANGED since the last time (board/state/book_layout_last.txt), so a user's own minimize / toggle inside the book is never undone by a page change; an explicit sidebar_start preference (pets|palettes|none) wins; a book with no
          * default that is entered while the stamp bank is showing gets the palettes back (the bank is empty outside a Make game). Same chain as `restore`: it sets `verb` and falls through, nothing is logged as a user choice. */
         char bk[80]; snprintf(bk, sizeof bk, "%s", arg); int okb = bk[0] != 0;
+        for (char *q = bk; *q; q++) { if (*q == ' ') *q = '-'; }   /* 2026-12-21: the hook passes the book LABEL ("Earth moth"); a label with spaces is the folder id with dashes (earth-moth) */
         for (char *q = bk; *q; q++) { if (*q >= 'A' && *q <= 'Z') *q = (char)(*q - 'A' + 'a'); if (!((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '-' || *q == '_')) okb = 0; }
         if (!okb) { printf("BOOK_LAYOUT refused (book name)\n"); return 0; }
         char lastp[4300], prev[80] = ""; snprintf(lastp, sizeof lastp, "%s/@.apps/rpg-edit-hq/board/state/book_layout_last.txt", house); kv_get(lastp, "book", prev, sizeof prev);
