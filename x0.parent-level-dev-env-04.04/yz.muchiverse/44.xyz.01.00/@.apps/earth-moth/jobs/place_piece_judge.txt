@@ -1,0 +1,33 @@
+# place_piece_judge.txt: run in a folder that holds place_piece_op.c. Hand values; prints nothing and exits 0 when right.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o pp place_piece_op.c -lm
+rm -f led.pdl
+test "$(./pp add led.pdl mothra_base mothra_base 25.5 -70.4 0 1)" = "added 1 mothra_base"
+test "$(./pp add led.pdl tempt_city city_island 23 -72 90 2.5)" = "added 2 tempt_city"
+grep -v '^#' led.pdl > rows.txt
+printf '%s\n' 'PIECE | 1 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 1.0000' 'PIECE | 2 | tempt_city | city_island | 23.0000 | -72.0000 | 90.0 | 2.5000' > want1.txt
+cmp rows.txt want1.txt
+test "$(head -1 led.pdl | cut -c1-1)" = "#"
+printf '%s\n' 'mothra_base mothra_base 25.5000 -70.4000 0.0 1.0000' 'tempt_city city_island 23.0000 -72.0000 90.0 2.5000' > want_list.txt
+./pp list led.pdl > list1.txt; cmp list1.txt want_list.txt
+test "$(./pp get led.pdl tempt_city)" = "tempt_city city_island 23.0000 -72.0000 90.0 2.5000"
+# a live id cannot be added twice (exit 3) and the ledger is unchanged
+cp led.pdl before.pdl
+set +e; ./pp add led.pdl mothra_base other 1 1 0 1 2>/dev/null; rc=$?; set -e; test $rc -eq 3; cmp led.pdl before.pdl
+# remove appends a GONE row (never edits), list and get stop showing it, a second remove is exit 4
+test "$(./pp remove led.pdl tempt_city)" = "removed 3 tempt_city"
+tail -1 led.pdl | grep -qx 'GONE | 3 | tempt_city'
+./pp list led.pdl > list2.txt; printf '%s\n' 'mothra_base mothra_base 25.5000 -70.4000 0.0 1.0000' > want_list2.txt; cmp list2.txt want_list2.txt
+set +e; ./pp get led.pdl tempt_city 2>/dev/null; rc=$?; ./pp remove led.pdl tempt_city 2>/dev/null; rc2=$?; set -e; test $rc -eq 4; test $rc2 -eq 4
+# after a remove the id can be added again, with the next sequence number
+test "$(./pp add led.pdl tempt_city city_island 23.5 -72 0 1)" = "added 4 tempt_city"
+# validation: every bad input is exit 2 and writes nothing
+cp led.pdl before2.pdl
+for bad in "x y 91 0 0 1" "x y -91 0 0 1" "x y 0 181 0 1" "x y 0 -181 0 1" "x y 0 0 361 1" "x y 0 0 -1 1" "x y 0 0 0 0" "x y 0 0 0 -2" "x y abc 0 0 1" "bad/id y 0 0 0 1" "x bad/model 0 0 0 1" ""; do
+  set +e; ./pp add led.pdl $bad 2>/dev/null; rc=$?; set -e; test $rc -eq 2
+done
+cmp led.pdl before2.pdl
+# a ledger that does not exist: list is empty and exits 0; get is exit 4
+rm -f none.pdl; test -z "$(./pp list none.pdl)"; set +e; ./pp get none.pdl a 2>/dev/null; rc=$?; set -e; test $rc -eq 4
+# usage errors are exit 2
+set +e; ./pp 2>/dev/null; rc=$?; ./pp frob led.pdl 2>/dev/null; rc2=$?; set -e; test $rc -eq 2; test $rc2 -eq 2

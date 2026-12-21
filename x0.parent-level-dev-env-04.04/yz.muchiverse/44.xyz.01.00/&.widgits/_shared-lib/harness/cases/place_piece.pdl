@@ -1,0 +1,12 @@
+# place_piece (2026-12-21, owner decision D253: Mothra base goes on the Earth as pieces): the ledger op @.apps/earth-moth/ops/place_piece_op.c, an append-only ledger of PIECE / GONE rows by latitude and longitude. Judge: jobs/place_piece_judge.txt (hand values, duplicate id refused, remove appends, validation writes nothing). Written by a haiku subagent against the judge; two mutants (a live id may be added twice, the ledger is rewritten instead of appended) were run and turned the judge red.
+RESULTS | ../results/place_piece.txt
+ENV | LC_ALL | C
+CASE | judge
+SCRATCH |
+COPY | @.apps/earth-moth/ops/place_piece_op.c | place_piece_op.c
+COPY | @.apps/earth-moth/jobs/place_piece_judge.txt | place_piece_judge.txt
+RUN | sh | -c | cd $T; sh place_piece_judge.txt > /dev/null 2>&1; echo "judge-exit=$?"
+EXPECT_OUT_IS | judge-exit=0 | place-piece-op-judge-add-list-get-remove-validation
+RUN | sh | -c | cd $T; sed -i 's/#define EXIT_LIVE 3/#define EXIT_LIVE 0/' place_piece_op.c; sh place_piece_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
+EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-a-live-id-added-twice-turns-the-judge-red
+CLEAN |
