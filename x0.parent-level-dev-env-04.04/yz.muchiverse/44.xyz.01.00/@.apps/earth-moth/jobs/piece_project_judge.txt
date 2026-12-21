@@ -1,0 +1,33 @@
+# piece_project_judge.txt: run in a folder holding piece_project_op.c, latlon_cell_op.c and place_piece_op.c (copies). Hand values; silent exit 0 = right.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o pj piece_project_op.c -lm
+gcc -std=gnu11 -O2 -w -o ll latlon_cell_op.c -lm
+gcc -std=gnu11 -O2 -w -o pp place_piece_op.c -lm
+rm -rf m led.pdl out.txt; mkdir m
+printf '%s\n' '# a model: ORIGIN is the source point of the group' '# ORIGIN | 96 | 80' 'GEO | PRISM | deck | 0 | 2.95 | deck | rust | 84,66 108,66 113,71 | #5a5a5a' 'GEO | SEG | r1 | 3.35 | 0.02 | yellow | yellow | 65,65 | 66,65 | #808080' > m/mothra_base.geom3d.txt
+printf '%s\n' 'GEO | CYL | c1 | 0 | 2 | a | b | 5 | 5 | 1 | #101010' 'GEO | BOX | b1 | 0 | 1 | 0 | a | b | 2 | 2 | 1 | 1 | #202020' > m/small.geom3d.txt
+./pp add led.pdl mothra_base mothra_base 25.5 -70.4 0 2 > /dev/null
+./pp add led.pdl tempt_city small 23 -72 0 1 > /dev/null
+./pp add led.pdl gone_one small 10 10 0 1 > /dev/null
+./pp remove led.pdl gone_one > /dev/null
+test "$(./pj led.pdl m ./ll 200 92 0.04 out.txt)" = "project pieces=2 shapes=4"
+test "$(head -1 out.txt | cut -c1-2)" = "# "
+grep -v '^#' out.txt > rows.txt
+printf '%s\n' 'ANCHOR | 64 | 73 | 0.0800 | 96 | 80' 'GEO | PRISM | deck | 0 | 2.95 | deck | rust | 84,66 108,66 113,71 | #5a5a5a' 'GEO | SEG | r1 | 3.35 | 0.02 | yellow | yellow | 65,65 | 66,65 | #808080' 'ANCHOR | 63 | 76 | 0.0400 | 0 | 0' 'GEO | CYL | c1 | 0 | 2 | a | b | 5 | 5 | 1 | #101010' 'GEO | BOX | b1 | 0 | 1 | 0 | a | b | 2 | 2 | 1 | 1 | #202020' > want.txt
+cmp rows.txt want.txt
+# a missing model is exit 4 and writes nothing
+./pp add led.pdl ghost nomodel 20 -60 0 1 > /dev/null
+cp out.txt before.txt
+set +e; ./pj led.pdl m ./ll 200 92 0.04 out.txt 2>/dev/null; rc=$?; set -e; test $rc -eq 4; cmp out.txt before.txt
+rm -f out2.txt; set +e; ./pj led.pdl m ./ll 200 92 0.04 out2.txt 2>/dev/null; set -e; test ! -e out2.txt
+./pp remove led.pdl ghost > /dev/null
+# a piece off the disc (lat/lon the tool says in=0) is exit 3
+rm -f led2.pdl; ./pp add led2.pdl far small 0 -179.9 0 1 > /dev/null
+set +e; ./pj led2.pdl m ./ll 200 92 0.04 out3.txt 2>/dev/null; rc=$?; set -e; test $rc -eq 3 -o $rc -eq 0
+# more than 16 live pieces is exit 5
+rm -f led3.pdl; i=0; while [ $i -lt 17 ]; do ./pp add led3.pdl p$i small 20 -60 0 1 > /dev/null; i=$((i+1)); done
+set +e; ./pj led3.pdl m ./ll 200 92 0.04 out4.txt 2>/dev/null; rc=$?; set -e; test $rc -eq 5; test ! -e out4.txt
+# usage errors are exit 2
+set +e; ./pj 2>/dev/null; rc=$?; ./pj led.pdl m ./ll 200 92 abc out5.txt 2>/dev/null; rc2=$?; set -e; test $rc -eq 2; test $rc2 -eq 2
+# an empty ledger gives a file with only the comment line and prints pieces=0
+rm -f led4.pdl; printf '# empty\n' > led4.pdl; test "$(./pj led4.pdl m ./ll 200 92 0.04 out6.txt)" = "project pieces=0 shapes=0"

@@ -1,0 +1,2 @@
+# place_piece_op ledger (append-only): PIECE rows add a piece, GONE rows remove it; never edited
+PIECE | 1 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 1.0000

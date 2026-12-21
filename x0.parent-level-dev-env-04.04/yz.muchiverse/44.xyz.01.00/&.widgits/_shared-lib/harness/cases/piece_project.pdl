@@ -1,0 +1,14 @@
+# piece_project (2026-12-21, owner D253): @.apps/earth-moth/ops/piece_project_op.c turns the LIVE pieces of a place_piece_op ledger into the page's geom3d.txt: one ANCHOR row per piece (cell from latlon_cell_op, scale x k, source origin from the model's `# ORIGIN` line) followed by the model's GEO rows. Judge: jobs/piece_project_judge.txt (hand values: Mothra base at 25.5,-70.4 lands on cell 64,73; a removed piece is absent; a missing model is exit 4 and leaves no file; more than 16 live pieces is exit 5). Written by a haiku subagent; two mutants (no 16-group limit, scale printed with 2 decimals) turn the judge red.
+RESULTS | ../results/piece_project.txt
+ENV | LC_ALL | C
+CASE | judge
+SCRATCH |
+COPY | @.apps/earth-moth/ops/piece_project_op.c | piece_project_op.c
+COPY | @.apps/earth-moth/ops/latlon_cell_op.c | latlon_cell_op.c
+COPY | @.apps/earth-moth/ops/place_piece_op.c | place_piece_op.c
+COPY | @.apps/earth-moth/jobs/piece_project_judge.txt | piece_project_judge.txt
+RUN | sh | -c | cd $T; sh piece_project_judge.txt > /dev/null 2>&1; echo "judge-exit=$?"
+EXPECT_OUT_IS | judge-exit=0 | piece-project-judge-cells-scale-origin-live-pieces-refusals
+RUN | sh | -c | cd $T; sed -i 's/#define MAX_GROUPS 16/#define MAX_GROUPS 99/' piece_project_op.c; sh piece_project_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
+EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-no-16-group-limit-turns-the-judge-red
+CLEAN |
