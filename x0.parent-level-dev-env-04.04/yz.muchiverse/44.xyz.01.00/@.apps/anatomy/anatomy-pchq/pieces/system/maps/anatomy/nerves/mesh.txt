@@ -1,0 +1,11 @@
+# nerves: the whole male nervous system on its own, uncut (the honest default data, one system; anat_split_op load ... none, makehuman_grid_op buildm)
+pos_x=13
+pos_y=20
+pos_z=1
+scale=0.5
+yaw_deg=0
+col_r=235
+col_g=210
+col_b=70
+mesh_ver=1
+minimap=body
