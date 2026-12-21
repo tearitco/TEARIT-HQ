@@ -1,4 +1,4 @@
-/* bv_geom_load.inc (2026-12-13): PURE loader of a desk's geom3d.txt (written by geom_op) into BvGpuGeo shapes, and their placement in world space. Text-included (the renderer and the test op), needs bv_gpu_raymarch.h first.
+/* bv_geom_load.inc (2026-12-13; 2026-12-21 PRISM corners may be fractional: a Mothra base copy on a small body needs them): PURE loader of a desk's geom3d.txt (written by geom_op) into BvGpuGeo shapes, and their placement in world space. Text-included (the renderer and the test op), needs bv_gpu_raymarch.h first.
  * geom3d.txt rows (cell space; heights are cell levels above the floor top): GEO | PRISM | name | z0 | z1 | top | side | x,y x,y ... | #rrggbb
  *   GEO | SEG | name | z | radius | top | top | x1,y1 | x2,y2 | #rrggbb      GEO | CYL | name | z0 | z1 | top | side | cx | cy | r | #rrggbb      GEO | BOX | name | z0 | z1 | yaw | top | side | cx | cy | hx | hy | #rrggbb
  * bvg_load fills out[] in CELL space (a cell (x,y) spans x..x+1, y..y+1; a centre cx,cy is the middle of its cell = cx+0.5); a BOX becomes a 4-corner PRISM. Rows it cannot read are skipped (never half-read). Returns the count.
@@ -47,7 +47,7 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
         if (n >= 3) snprintf(g->name, sizeof g->name, "%s", fl[2]);
         if (n >= 9 && !strcmp(fl[1], "PRISM")) {
             g->kind = 0; g->y0 = (float)atof(fl[3]); g->y1 = (float)atof(fl[4]); char pts[900]; snprintf(pts, sizeof pts, "%s", fl[7]); int np = 0, bad = 0;
-            for (char *t = strtok(pts, " "); t; t = strtok(NULL, " ")) { int x, y; if (sscanf(t, "%d,%d", &x, &y) != 2) { bad = 1; break; } if (np >= 8) { bad = 1; break; } g->vx[np] = (float)x; g->vz[np] = (float)y; np++; }
+            for (char *t = strtok(pts, " "); t; t = strtok(NULL, " ")) { double x, y; if (sscanf(t, "%lf,%lf", &x, &y) != 2) { bad = 1; break; } if (np >= 8) { bad = 1; break; } g->vx[np] = (float)x; g->vz[np] = (float)y; np++; }
             if (bad || np < 3 || g->y1 <= g->y0) continue;
             g->n = np; bvg_rgb(fl[8], g->rgb); cnt++;
         } else if (n >= 10 && !strcmp(fl[1], "SEG")) {

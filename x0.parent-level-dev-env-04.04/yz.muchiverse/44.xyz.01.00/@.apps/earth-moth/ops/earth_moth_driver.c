@@ -340,14 +340,14 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             fcoord = 0;
         }
         /* BOOK JUMPS (2026-12-21, owner: charlie wants a jump entry for Mothra base): rows `JUMP | label | x | y` of <book>/jumps.pdl, up to 8, shown right under the switch cell; same filter and the same hide switch as the places. A jump only moves the camera (goto_cell); it never sets a game target. */
-        char jl[16][72];
-        int jx[16], jy[16], jv[16], nj = 0;
+        char jl[32][72];
+        int jx[32], jy[32], jv[32], nj = 0;
         if (!fcoord && !hide) {
             char jp[1100];
             FILE *jf;
             snprintf(jp, sizeof jp, "%s/jumps.pdl", book);
             jf = fopen(jp, "r");
-            while (jf && nj < 16 && fgets(ln, sizeof ln, jf)) {
+            while (jf && nj < 32 && fgets(ln, sizeof ln, jf)) {
                 char lab[72];
                 int x, y, lv = 0;
                 if (strncmp(ln, "JUMP | ", 7) != 0 || sscanf(ln + 7, "%71[^|] | %d | %d | %d", lab, &x, &y, &lv) < 3) {
@@ -360,7 +360,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 while (L && lab[L - 1] == ' ') {
                     lab[--L] = 0;
                 }
-                if (!lab[0] || strpbrk(lab, "'\"\\$`;&|") || x < 0 || y < 0 || x > 999 || y > 999) {
+                if (!lab[0] || strpbrk(lab, "'\"\\$`;&|") || x < 0 || y < 0 || x > 2000 || y > 2000) {
                     continue;
                 }
                 if (flt[0]) {
@@ -383,6 +383,49 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             if (jf) {
                 fclose(jf);
             }
+            /* every BODY of <book>/space.pdl is a jump too (one place per body: ops/space_bodies_op.c): the ball centre, camera level -1 */
+            snprintf(jp, sizeof jp, "%s/space.pdl", book);
+            jf = fopen(jp, "r");
+            while (jf && nj < 32 && fgets(ln, sizeof ln, jf)) {
+                char id[40], lab[72] = "";
+                int cx, cy, rr;
+                char col[12];
+                int bs;
+                if (strncmp(ln, "BODY | ", 7) != 0 || sscanf(ln + 7, "%39[^|] | %d | %d | %d | %11[^|] | %d | %71[^\n]", id, &cx, &cy, &rr, col, &bs, lab) < 6) {
+                    continue;
+                }
+                if (!lab[0]) {
+                    snprintf(lab, sizeof lab, "%s", id);
+                }
+                {
+                    size_t L = strlen(lab);
+                    while (L && (lab[L - 1] == ' ' || lab[L - 1] == '\r')) {
+                        lab[--L] = 0;
+                    }
+                }
+                if (strpbrk(lab, "'\"\\$`;&|") || cx < 0 || cy < 0 || cx > 2000 || cy > 2000) {
+                    continue;
+                }
+                if (flt[0]) {
+                    char low[72];
+                    int k;
+                    for (k = 0; lab[k] && k < 71; k++) {
+                        low[k] = (lab[k] >= 'A' && lab[k] <= 'Z') ? lab[k] + 32 : lab[k];
+                    }
+                    low[k] = 0;
+                    if (!strstr(low, flt)) {
+                        continue;
+                    }
+                }
+                snprintf(jl[nj], sizeof jl[nj], "%s", lab);
+                jx[nj] = cx;
+                jy[nj] = cy;
+                jv[nj] = -1;
+                nj++;
+            }
+            if (jf) {
+                fclose(jf);
+            }
         }
         nb += nj;
         if (!fcoord && !hide) {
@@ -391,7 +434,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 char lab[72]; int x, y;
                 if (strncmp(ln, "BTN | ", 6) || sscanf(ln + 6, "%71[^|] | %d | %d", lab, &x, &y) != 3) continue;
                 { size_t L = strlen(lab); while (L && lab[L - 1] == ' ') lab[--L] = 0; }
-                if (!lab[0] || strpbrk(lab, "'\"\\$`;&|") || x < 0 || y < 0 || x > 999 || y > 999) continue;
+                if (!lab[0] || strpbrk(lab, "'\"\\$`;&|") || x < 0 || y < 0 || x > 2000 || y > 2000) continue;
                 if (flt[0]) { char low[72]; int k; for (k = 0; lab[k] && k < 71; k++) low[k] = (lab[k] >= 'A' && lab[k] <= 'Z') ? lab[k] + 32 : lab[k]; low[k] = 0; if (!strstr(low, flt)) continue; }
                 snprintf(gl[ng], sizeof gl[ng], "%s", lab); gx[ng] = x; gy[ng] = y; ng++;
             }

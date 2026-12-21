@@ -1,0 +1,18 @@
+# space.pdl - bodies in the space around the Earth globe, on the SAME page as Earth (owner 2026-12-21). Read by ops/space_bodies_op.c (gen -> models/space.free.txt) and by the driver (every BODY is a jump). Radii are Earth ratio (Earth 92 cells: Moon 25, Mars 49, Venus 87); distances are COMPRESSED. Venus and metal sun positions are ASSUMED (free space, nothing overlaps).
+SPACE | centre_height | -92
+SPACE | base_scale | 0.0312
+SPACE | origin | 96 | 80
+BODY | moon | 245 | 99 | 25 | #b8b8b8 | 1 | Moon
+BODY | mars | 240 | 240 | 49 | #c1553a | 1 | Mars
+BODY | venus | 140 | 400 | 87 | #e1be6e | 1 | Venus
+BODY | metalsun | 270 | 400 | 20 | #8a8f99 | 0 | Metal sun (Death Star)
+BODY | a1_0170c5 | 620 | 100 | 46 | #527486 | 1 | Andromeda a1_0170c5
+BODY | a1_923f7c | 880 | 100 | 49 | #bd8daa | 1 | Andromeda a1_923f7c
+BODY | a1_d6570d | 1140 | 100 | 81 | #b690bb | 1 | Andromeda a1_d6570d
+BODY | a1_59b06a | 1400 | 100 | 46 | #4c7c5c | 1 | Andromeda a1_59b06a
+BODY | a1_509bda | 620 | 360 | 65 | #83599a | 1 | Andromeda a1_509bda
+BODY | a1_218aec | 880 | 360 | 72 | #74774e | 1 | Andromeda a1_218aec
+BODY | a1_717593 | 1140 | 360 | 67 | #9f7462 | 1 | Andromeda a1_717593
+BODY | a1_b3a129 | 1400 | 360 | 83 | #58bab2 | 1 | Andromeda a1_b3a129
+BODY | a1_f59d56 | 620 | 620 | 39 | #9b79c3 | 1 | Andromeda a1_f59d56
+BODY | a1_eee304 | 880 | 620 | 81 | #76a2c1 | 1 | Andromeda a1_eee304

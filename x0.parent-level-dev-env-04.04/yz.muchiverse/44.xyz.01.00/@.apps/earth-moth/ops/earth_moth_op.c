@@ -792,7 +792,7 @@ static int formula_op(void) {
 /* goto_cell <x> <y> <edit_dir> (2026-12-20): jump the cursor and the camera to a GAME cell of a planet page (a city or a unit of the civ ledger). Same jump_view as `goto`, no ledger row (a camera move is not a game fact). rc2 bad number or out of 0..N-1; prints JUMP x y. */
 static int goto_cell_op(const char *sx, const char *sy, const char *edit, int level) {
     char *e1, *e2; long x = strtol(sx, &e1, 10), y = strtol(sy, &e2, 10);
-    long lim = 512;   /* a jump may point past the 200 x 200 globe grid: bodies in the space around the globe (models/space.free.txt) */
+    long lim = 2048;   /* a jump may point past the 200 x 200 globe grid: bodies in the space around the globe (models/space.free.txt) */
     if (*sx == 0 || *sy == 0 || *e1 || *e2 || x < 0 || y < 0 || x >= lim || y >= lim || !edit || !edit[0]) { fprintf(stderr, "fail goto_cell\n"); return 2; }
     jump_view_lv(edit, (int)x, (int)y, level);
     printf("JUMP %ld %ld\n", x, y);

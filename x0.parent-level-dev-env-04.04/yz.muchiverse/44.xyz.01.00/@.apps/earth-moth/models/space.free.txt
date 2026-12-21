@@ -1,4 +1,730 @@
-# space.free.txt - bodies in the space around the Earth globe on the planet pages (owner 2026-12-21: planets near Earth, on the same page). GEO | SEG | name | height | radius | top | top | x,y | x,y | #colour : equal endpoints = a ball. Cell space; the globe centre is 99.5,99.5 and its radius is 92 cells.
-# Radii are in Earth ratio (Moon 25, Mars 49: bodies.pdl). Distances are COMPRESSED (a true Moon distance is about 5,500 cells). The ball centre height must match the globe centre height; see the harness case space_free.
-GEO | SEG | moon | -92 | 25 | grey | grey | 245,99 | 245,99 | #b8b8b8
-GEO | SEG | mars | -92 | 49 | red | red | 240,240 | 240,240 | #c1553a
+# space_bodies_op (generated from space.pdl; do not edit): balls and Mothra base copies in page cell space, copied by piece_project_op before the first ANCHOR
+GEO | SEG | moon | -92.00000 | 25 | ball | ball | 245,99 | 245,99 | #b8b8b8
+GEO | PRISM | moon_deck | -67.00000 | -66.90796 | deck | rust | 244.6256,98.5632 245.3744,98.5632 245.5304,98.7192 245.5304,99.2808 245.3744,99.4368 244.6256,99.4368 244.4696,99.2808 244.4696,98.7192 | #5a5a5a
+GEO | PRISM | moon_br_w | -67.00000 | -66.90796 | deckedge | rust | 243.5336,98.9688 244.4696,98.9688 244.4696,99.0936 243.5336,99.0936 | #8a8a8a
+GEO | PRISM | moon_br_e | -67.00000 | -66.90796 | deckedge | rust | 245.5304,98.9688 246.4664,98.9688 246.4664,99.0936 245.5304,99.0936 | #8a8a8a
+GEO | PRISM | moon_br_n | -67.00000 | -66.90796 | deckedge | rust | 244.9688,97.6272 244.9688,98.5632 245.0936,98.5632 245.0936,97.6272 | #8a8a8a
+GEO | PRISM | moon_br_s | -67.00000 | -66.90796 | deckedge | rust | 244.9688,99.4368 244.9688,100.3728 245.0936,100.3728 245.0936,99.4368 | #8a8a8a
+GEO | SEG | moon_rail_n1 | -66.89080 | 0.006240 | yellow | yellow | 244.6256,98.5632 | 244.9688,98.5632 | #d4a017
+GEO | SEG | moon_rail_n2 | -66.89080 | 0.006240 | yellow | yellow | 245.0936,98.5632 | 245.3744,98.5632 | #d4a017
+GEO | SEG | moon_rail_ne | -66.89080 | 0.006240 | yellow | yellow | 245.3744,98.5632 | 245.5304,98.7192 | #d4a017
+GEO | SEG | moon_rail_e1 | -66.89080 | 0.006240 | yellow | yellow | 245.5304,98.7192 | 245.5304,98.9688 | #d4a017
+GEO | SEG | moon_rail_e2 | -66.89080 | 0.006240 | yellow | yellow | 245.5304,99.0936 | 245.5304,99.2808 | #d4a017
+GEO | SEG | moon_rail_se | -66.89080 | 0.006240 | yellow | yellow | 245.5304,99.2808 | 245.3744,99.4368 | #d4a017
+GEO | SEG | moon_rail_s1 | -66.89080 | 0.006240 | yellow | yellow | 245.3744,99.4368 | 245.0936,99.4368 | #d4a017
+GEO | SEG | moon_rail_s2 | -66.89080 | 0.006240 | yellow | yellow | 244.9688,99.4368 | 244.6256,99.4368 | #d4a017
+GEO | SEG | moon_rail_sw | -66.89080 | 0.006240 | yellow | yellow | 244.6256,99.4368 | 244.4696,99.2808 | #d4a017
+GEO | SEG | moon_rail_w1 | -66.89080 | 0.006240 | yellow | yellow | 244.4696,99.2808 | 244.4696,99.0936 | #d4a017
+GEO | SEG | moon_rail_w2 | -66.89080 | 0.006240 | yellow | yellow | 244.4696,98.9688 | 244.4696,98.7192 | #d4a017
+GEO | SEG | moon_rail_nw | -66.89080 | 0.006240 | yellow | yellow | 244.4696,98.7192 | 244.6256,98.5632 | #d4a017
+GEO | CYL | moon_pad_rim | -66.90952 | -66.90734 | yellow | yellow | 245.2808 | 98.8128 | 0.162240 | #d4a017
+GEO | CYL | moon_pad_disc | -66.90952 | -66.90640 | pad | deckedge | 245.2808 | 98.8128 | 0.140400 | #2e5a1c
+GEO | SEG | moon_crane_boom | -66.81280 | 0.012480 | yellow | yellow | 244.5320,99.0000 | 244.2512,99.0000 | #d4a017
+GEO | SEG | moon_pipe_s1a | -66.89704 | 0.007800 | brown | brown | 244.6880,99.3744 | 244.9376,99.3744 | #8b4513
+GEO | SEG | moon_pipe_s1b | -66.89704 | 0.007800 | brown | brown | 245.1248,99.3744 | 245.3120,99.3744 | #8b4513
+GEO | SEG | moon_pipe_s2a | -66.89704 | 0.007800 | brown | brown | 244.6880,99.4056 | 244.9376,99.4056 | #8b4513
+GEO | SEG | moon_pipe_s2b | -66.89704 | 0.007800 | brown | brown | 245.1248,99.4056 | 245.3120,99.4056 | #8b4513
+GEO | BOX | moon_heli_body | -66.89080 | -66.83464 | 0 | deck | black | 245.2496 | 98.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | moon_heli_cockpit | -66.88768 | -66.84400 | 0 | cblue | cblue | 245.1560 | 98.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | moon_heli_tail | -66.85648 | 0.009360 | black | black | 245.3432,98.8128 | 245.4680,98.8128 | #202020
+GEO | BOX | moon_heli_fin | -66.85648 | -66.80032 | 0 | yellow | yellow | 245.4680 | 98.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | moon_heli_mast | -66.83464 | -66.81592 | black | black | 245.2496 | 98.8128 | 0.009360 | #202020
+GEO | SEG | moon_heli_rotor_a | -66.81592 | 0.003744 | black | black | 245.0936,98.7504 | 245.4368,98.9064 | #202020
+GEO | SEG | moon_heli_rotor_b | -66.81592 | 0.003744 | black | black | 245.0936,98.9064 | 245.4368,98.7504 | #202020
+GEO | SEG | moon_heli_skid_l | -66.90172 | 0.004368 | yellow | yellow | 245.1716,98.7878 | 245.3432,98.7878 | #d4a017
+GEO | SEG | moon_heli_skid_r | -66.90172 | 0.004368 | yellow | yellow | 245.1716,98.8690 | 245.3432,98.8690 | #d4a017
+GEO | BOX | moon_truck_chassis | -66.89704 | -66.88144 | 0 | deckedge | deckedge | 245.0624 | 99.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | moon_truck_cabin | -66.88144 | -66.84712 | 0 | brown | brown | 245.1061 | 99.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | moon_truck_bed | -66.88144 | -66.86272 | 0 | rust | rust | 245.0312 | 99.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | moon_truck_axle_f | -66.89548 | 0.010920 | black | black | 245.1123,99.1373 | 245.1123,99.2059 | #202020
+GEO | SEG | moon_truck_axle_r | -66.89548 | 0.010920 | black | black | 245.0187,99.1373 | 245.0187,99.2059 | #202020
+GEO | SEG | moon_truck_mg | -66.84400 | 0.003120 | black | black | 245.0312,99.1716 | 245.0749,99.1716 | #202020
+GEO | BOX | moon_crew_p1_body | -66.90796 | -66.85180 | 0 | deckedge | deckedge | 244.8128 | 98.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | moon_crew_p1_head | -66.85180 | -66.82996 | deckedge | deckedge | 244.8128 | 98.7504 | 0.009984 | #e0b090
+GEO | BOX | moon_crew_p2_body | -66.90796 | -66.85180 | 0 | deckedge | deckedge | 244.8752 | 98.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | moon_crew_p2_head | -66.85180 | -66.82996 | deckedge | deckedge | 244.8752 | 98.8440 | 0.009984 | #e0b090
+GEO | BOX | moon_crew_p3_body | -66.90796 | -66.85180 | 0 | deckedge | deckedge | 245.0624 | 99.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | moon_crew_p3_head | -66.85180 | -66.82996 | deckedge | deckedge | 245.0624 | 99.1872 | 0.009984 | #e0b090
+GEO | BOX | moon_crew_p4_body | -66.90796 | -66.85180 | 0 | deckedge | deckedge | 244.7504 | 99.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | moon_crew_p4_head | -66.85180 | -66.82996 | deckedge | deckedge | 244.7504 | 99.1248 | 0.009984 | #e0b090
+GEO | BOX | moon_crew_p5_body | -66.90796 | -66.85180 | 0 | deckedge | deckedge | 245.1560 | 99.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | moon_crew_p5_head | -66.85180 | -66.82996 | deckedge | deckedge | 245.1560 | 99.0000 | 0.009984 | #e0b090
+GEO | BOX | moon_crew_dog_body | -66.90796 | -66.88300 | 0 | deckedge | deckedge | 244.9376 | 99.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | moon_crew_dog_head | -66.89704 | -66.87520 | 0 | deckedge | deckedge | 244.9719 | 99.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | moon_crew_cat_body | -66.90796 | -66.89080 | 0 | deckedge | deckedge | 244.6880 | 98.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | moon_crew_cat_head | -66.90016 | -66.88300 | 0 | deckedge | deckedge | 244.7098 | 98.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | moon_crew_goat_body | -66.90796 | -66.87208 | 0 | deckedge | deckedge | 245.0000 | 99.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | moon_crew_goat_head | -66.88768 | -66.85960 | 0 | deckedge | deckedge | 245.0374 | 99.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | mars | -92.00000 | 49 | ball | ball | 240,240 | 240,240 | #c1553a
+GEO | PRISM | mars_deck | -43.00000 | -42.90796 | deck | rust | 239.6256,239.5632 240.3744,239.5632 240.5304,239.7192 240.5304,240.2808 240.3744,240.4368 239.6256,240.4368 239.4696,240.2808 239.4696,239.7192 | #5a5a5a
+GEO | PRISM | mars_br_w | -43.00000 | -42.90796 | deckedge | rust | 238.5336,239.9688 239.4696,239.9688 239.4696,240.0936 238.5336,240.0936 | #8a8a8a
+GEO | PRISM | mars_br_e | -43.00000 | -42.90796 | deckedge | rust | 240.5304,239.9688 241.4664,239.9688 241.4664,240.0936 240.5304,240.0936 | #8a8a8a
+GEO | PRISM | mars_br_n | -43.00000 | -42.90796 | deckedge | rust | 239.9688,238.6272 239.9688,239.5632 240.0936,239.5632 240.0936,238.6272 | #8a8a8a
+GEO | PRISM | mars_br_s | -43.00000 | -42.90796 | deckedge | rust | 239.9688,240.4368 239.9688,241.3728 240.0936,241.3728 240.0936,240.4368 | #8a8a8a
+GEO | SEG | mars_rail_n1 | -42.89080 | 0.006240 | yellow | yellow | 239.6256,239.5632 | 239.9688,239.5632 | #d4a017
+GEO | SEG | mars_rail_n2 | -42.89080 | 0.006240 | yellow | yellow | 240.0936,239.5632 | 240.3744,239.5632 | #d4a017
+GEO | SEG | mars_rail_ne | -42.89080 | 0.006240 | yellow | yellow | 240.3744,239.5632 | 240.5304,239.7192 | #d4a017
+GEO | SEG | mars_rail_e1 | -42.89080 | 0.006240 | yellow | yellow | 240.5304,239.7192 | 240.5304,239.9688 | #d4a017
+GEO | SEG | mars_rail_e2 | -42.89080 | 0.006240 | yellow | yellow | 240.5304,240.0936 | 240.5304,240.2808 | #d4a017
+GEO | SEG | mars_rail_se | -42.89080 | 0.006240 | yellow | yellow | 240.5304,240.2808 | 240.3744,240.4368 | #d4a017
+GEO | SEG | mars_rail_s1 | -42.89080 | 0.006240 | yellow | yellow | 240.3744,240.4368 | 240.0936,240.4368 | #d4a017
+GEO | SEG | mars_rail_s2 | -42.89080 | 0.006240 | yellow | yellow | 239.9688,240.4368 | 239.6256,240.4368 | #d4a017
+GEO | SEG | mars_rail_sw | -42.89080 | 0.006240 | yellow | yellow | 239.6256,240.4368 | 239.4696,240.2808 | #d4a017
+GEO | SEG | mars_rail_w1 | -42.89080 | 0.006240 | yellow | yellow | 239.4696,240.2808 | 239.4696,240.0936 | #d4a017
+GEO | SEG | mars_rail_w2 | -42.89080 | 0.006240 | yellow | yellow | 239.4696,239.9688 | 239.4696,239.7192 | #d4a017
+GEO | SEG | mars_rail_nw | -42.89080 | 0.006240 | yellow | yellow | 239.4696,239.7192 | 239.6256,239.5632 | #d4a017
+GEO | CYL | mars_pad_rim | -42.90952 | -42.90734 | yellow | yellow | 240.2808 | 239.8128 | 0.162240 | #d4a017
+GEO | CYL | mars_pad_disc | -42.90952 | -42.90640 | pad | deckedge | 240.2808 | 239.8128 | 0.140400 | #2e5a1c
+GEO | SEG | mars_crane_boom | -42.81280 | 0.012480 | yellow | yellow | 239.5320,240.0000 | 239.2512,240.0000 | #d4a017
+GEO | SEG | mars_pipe_s1a | -42.89704 | 0.007800 | brown | brown | 239.6880,240.3744 | 239.9376,240.3744 | #8b4513
+GEO | SEG | mars_pipe_s1b | -42.89704 | 0.007800 | brown | brown | 240.1248,240.3744 | 240.3120,240.3744 | #8b4513
+GEO | SEG | mars_pipe_s2a | -42.89704 | 0.007800 | brown | brown | 239.6880,240.4056 | 239.9376,240.4056 | #8b4513
+GEO | SEG | mars_pipe_s2b | -42.89704 | 0.007800 | brown | brown | 240.1248,240.4056 | 240.3120,240.4056 | #8b4513
+GEO | BOX | mars_heli_body | -42.89080 | -42.83464 | 0 | deck | black | 240.2496 | 239.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | mars_heli_cockpit | -42.88768 | -42.84400 | 0 | cblue | cblue | 240.1560 | 239.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | mars_heli_tail | -42.85648 | 0.009360 | black | black | 240.3432,239.8128 | 240.4680,239.8128 | #202020
+GEO | BOX | mars_heli_fin | -42.85648 | -42.80032 | 0 | yellow | yellow | 240.4680 | 239.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | mars_heli_mast | -42.83464 | -42.81592 | black | black | 240.2496 | 239.8128 | 0.009360 | #202020
+GEO | SEG | mars_heli_rotor_a | -42.81592 | 0.003744 | black | black | 240.0936,239.7504 | 240.4368,239.9064 | #202020
+GEO | SEG | mars_heli_rotor_b | -42.81592 | 0.003744 | black | black | 240.0936,239.9064 | 240.4368,239.7504 | #202020
+GEO | SEG | mars_heli_skid_l | -42.90172 | 0.004368 | yellow | yellow | 240.1716,239.7878 | 240.3432,239.7878 | #d4a017
+GEO | SEG | mars_heli_skid_r | -42.90172 | 0.004368 | yellow | yellow | 240.1716,239.8690 | 240.3432,239.8690 | #d4a017
+GEO | BOX | mars_truck_chassis | -42.89704 | -42.88144 | 0 | deckedge | deckedge | 240.0624 | 240.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | mars_truck_cabin | -42.88144 | -42.84712 | 0 | brown | brown | 240.1061 | 240.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | mars_truck_bed | -42.88144 | -42.86272 | 0 | rust | rust | 240.0312 | 240.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | mars_truck_axle_f | -42.89548 | 0.010920 | black | black | 240.1123,240.1373 | 240.1123,240.2059 | #202020
+GEO | SEG | mars_truck_axle_r | -42.89548 | 0.010920 | black | black | 240.0187,240.1373 | 240.0187,240.2059 | #202020
+GEO | SEG | mars_truck_mg | -42.84400 | 0.003120 | black | black | 240.0312,240.1716 | 240.0749,240.1716 | #202020
+GEO | BOX | mars_crew_p1_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 239.8128 | 239.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | mars_crew_p1_head | -42.85180 | -42.82996 | deckedge | deckedge | 239.8128 | 239.7504 | 0.009984 | #e0b090
+GEO | BOX | mars_crew_p2_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 239.8752 | 239.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | mars_crew_p2_head | -42.85180 | -42.82996 | deckedge | deckedge | 239.8752 | 239.8440 | 0.009984 | #e0b090
+GEO | BOX | mars_crew_p3_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 240.0624 | 240.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | mars_crew_p3_head | -42.85180 | -42.82996 | deckedge | deckedge | 240.0624 | 240.1872 | 0.009984 | #e0b090
+GEO | BOX | mars_crew_p4_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 239.7504 | 240.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | mars_crew_p4_head | -42.85180 | -42.82996 | deckedge | deckedge | 239.7504 | 240.1248 | 0.009984 | #e0b090
+GEO | BOX | mars_crew_p5_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 240.1560 | 240.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | mars_crew_p5_head | -42.85180 | -42.82996 | deckedge | deckedge | 240.1560 | 240.0000 | 0.009984 | #e0b090
+GEO | BOX | mars_crew_dog_body | -42.90796 | -42.88300 | 0 | deckedge | deckedge | 239.9376 | 240.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | mars_crew_dog_head | -42.89704 | -42.87520 | 0 | deckedge | deckedge | 239.9719 | 240.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | mars_crew_cat_body | -42.90796 | -42.89080 | 0 | deckedge | deckedge | 239.6880 | 239.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | mars_crew_cat_head | -42.90016 | -42.88300 | 0 | deckedge | deckedge | 239.7098 | 239.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | mars_crew_goat_body | -42.90796 | -42.87208 | 0 | deckedge | deckedge | 240.0000 | 240.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | mars_crew_goat_head | -42.88768 | -42.85960 | 0 | deckedge | deckedge | 240.0374 | 240.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | venus | -92.00000 | 87 | ball | ball | 140,400 | 140,400 | #e1be6e
+GEO | PRISM | venus_deck | -5.00000 | -4.90796 | deck | rust | 139.6256,399.5632 140.3744,399.5632 140.5304,399.7192 140.5304,400.2808 140.3744,400.4368 139.6256,400.4368 139.4696,400.2808 139.4696,399.7192 | #5a5a5a
+GEO | PRISM | venus_br_w | -5.00000 | -4.90796 | deckedge | rust | 138.5336,399.9688 139.4696,399.9688 139.4696,400.0936 138.5336,400.0936 | #8a8a8a
+GEO | PRISM | venus_br_e | -5.00000 | -4.90796 | deckedge | rust | 140.5304,399.9688 141.4664,399.9688 141.4664,400.0936 140.5304,400.0936 | #8a8a8a
+GEO | PRISM | venus_br_n | -5.00000 | -4.90796 | deckedge | rust | 139.9688,398.6272 139.9688,399.5632 140.0936,399.5632 140.0936,398.6272 | #8a8a8a
+GEO | PRISM | venus_br_s | -5.00000 | -4.90796 | deckedge | rust | 139.9688,400.4368 139.9688,401.3728 140.0936,401.3728 140.0936,400.4368 | #8a8a8a
+GEO | SEG | venus_rail_n1 | -4.89080 | 0.006240 | yellow | yellow | 139.6256,399.5632 | 139.9688,399.5632 | #d4a017
+GEO | SEG | venus_rail_n2 | -4.89080 | 0.006240 | yellow | yellow | 140.0936,399.5632 | 140.3744,399.5632 | #d4a017
+GEO | SEG | venus_rail_ne | -4.89080 | 0.006240 | yellow | yellow | 140.3744,399.5632 | 140.5304,399.7192 | #d4a017
+GEO | SEG | venus_rail_e1 | -4.89080 | 0.006240 | yellow | yellow | 140.5304,399.7192 | 140.5304,399.9688 | #d4a017
+GEO | SEG | venus_rail_e2 | -4.89080 | 0.006240 | yellow | yellow | 140.5304,400.0936 | 140.5304,400.2808 | #d4a017
+GEO | SEG | venus_rail_se | -4.89080 | 0.006240 | yellow | yellow | 140.5304,400.2808 | 140.3744,400.4368 | #d4a017
+GEO | SEG | venus_rail_s1 | -4.89080 | 0.006240 | yellow | yellow | 140.3744,400.4368 | 140.0936,400.4368 | #d4a017
+GEO | SEG | venus_rail_s2 | -4.89080 | 0.006240 | yellow | yellow | 139.9688,400.4368 | 139.6256,400.4368 | #d4a017
+GEO | SEG | venus_rail_sw | -4.89080 | 0.006240 | yellow | yellow | 139.6256,400.4368 | 139.4696,400.2808 | #d4a017
+GEO | SEG | venus_rail_w1 | -4.89080 | 0.006240 | yellow | yellow | 139.4696,400.2808 | 139.4696,400.0936 | #d4a017
+GEO | SEG | venus_rail_w2 | -4.89080 | 0.006240 | yellow | yellow | 139.4696,399.9688 | 139.4696,399.7192 | #d4a017
+GEO | SEG | venus_rail_nw | -4.89080 | 0.006240 | yellow | yellow | 139.4696,399.7192 | 139.6256,399.5632 | #d4a017
+GEO | CYL | venus_pad_rim | -4.90952 | -4.90734 | yellow | yellow | 140.2808 | 399.8128 | 0.162240 | #d4a017
+GEO | CYL | venus_pad_disc | -4.90952 | -4.90640 | pad | deckedge | 140.2808 | 399.8128 | 0.140400 | #2e5a1c
+GEO | SEG | venus_crane_boom | -4.81280 | 0.012480 | yellow | yellow | 139.5320,400.0000 | 139.2512,400.0000 | #d4a017
+GEO | SEG | venus_pipe_s1a | -4.89704 | 0.007800 | brown | brown | 139.6880,400.3744 | 139.9376,400.3744 | #8b4513
+GEO | SEG | venus_pipe_s1b | -4.89704 | 0.007800 | brown | brown | 140.1248,400.3744 | 140.3120,400.3744 | #8b4513
+GEO | SEG | venus_pipe_s2a | -4.89704 | 0.007800 | brown | brown | 139.6880,400.4056 | 139.9376,400.4056 | #8b4513
+GEO | SEG | venus_pipe_s2b | -4.89704 | 0.007800 | brown | brown | 140.1248,400.4056 | 140.3120,400.4056 | #8b4513
+GEO | BOX | venus_heli_body | -4.89080 | -4.83464 | 0 | deck | black | 140.2496 | 399.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | venus_heli_cockpit | -4.88768 | -4.84400 | 0 | cblue | cblue | 140.1560 | 399.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | venus_heli_tail | -4.85648 | 0.009360 | black | black | 140.3432,399.8128 | 140.4680,399.8128 | #202020
+GEO | BOX | venus_heli_fin | -4.85648 | -4.80032 | 0 | yellow | yellow | 140.4680 | 399.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | venus_heli_mast | -4.83464 | -4.81592 | black | black | 140.2496 | 399.8128 | 0.009360 | #202020
+GEO | SEG | venus_heli_rotor_a | -4.81592 | 0.003744 | black | black | 140.0936,399.7504 | 140.4368,399.9064 | #202020
+GEO | SEG | venus_heli_rotor_b | -4.81592 | 0.003744 | black | black | 140.0936,399.9064 | 140.4368,399.7504 | #202020
+GEO | SEG | venus_heli_skid_l | -4.90172 | 0.004368 | yellow | yellow | 140.1716,399.7878 | 140.3432,399.7878 | #d4a017
+GEO | SEG | venus_heli_skid_r | -4.90172 | 0.004368 | yellow | yellow | 140.1716,399.8690 | 140.3432,399.8690 | #d4a017
+GEO | BOX | venus_truck_chassis | -4.89704 | -4.88144 | 0 | deckedge | deckedge | 140.0624 | 400.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | venus_truck_cabin | -4.88144 | -4.84712 | 0 | brown | brown | 140.1061 | 400.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | venus_truck_bed | -4.88144 | -4.86272 | 0 | rust | rust | 140.0312 | 400.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | venus_truck_axle_f | -4.89548 | 0.010920 | black | black | 140.1123,400.1373 | 140.1123,400.2059 | #202020
+GEO | SEG | venus_truck_axle_r | -4.89548 | 0.010920 | black | black | 140.0187,400.1373 | 140.0187,400.2059 | #202020
+GEO | SEG | venus_truck_mg | -4.84400 | 0.003120 | black | black | 140.0312,400.1716 | 140.0749,400.1716 | #202020
+GEO | BOX | venus_crew_p1_body | -4.90796 | -4.85180 | 0 | deckedge | deckedge | 139.8128 | 399.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | venus_crew_p1_head | -4.85180 | -4.82996 | deckedge | deckedge | 139.8128 | 399.7504 | 0.009984 | #e0b090
+GEO | BOX | venus_crew_p2_body | -4.90796 | -4.85180 | 0 | deckedge | deckedge | 139.8752 | 399.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | venus_crew_p2_head | -4.85180 | -4.82996 | deckedge | deckedge | 139.8752 | 399.8440 | 0.009984 | #e0b090
+GEO | BOX | venus_crew_p3_body | -4.90796 | -4.85180 | 0 | deckedge | deckedge | 140.0624 | 400.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | venus_crew_p3_head | -4.85180 | -4.82996 | deckedge | deckedge | 140.0624 | 400.1872 | 0.009984 | #e0b090
+GEO | BOX | venus_crew_p4_body | -4.90796 | -4.85180 | 0 | deckedge | deckedge | 139.7504 | 400.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | venus_crew_p4_head | -4.85180 | -4.82996 | deckedge | deckedge | 139.7504 | 400.1248 | 0.009984 | #e0b090
+GEO | BOX | venus_crew_p5_body | -4.90796 | -4.85180 | 0 | deckedge | deckedge | 140.1560 | 400.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | venus_crew_p5_head | -4.85180 | -4.82996 | deckedge | deckedge | 140.1560 | 400.0000 | 0.009984 | #e0b090
+GEO | BOX | venus_crew_dog_body | -4.90796 | -4.88300 | 0 | deckedge | deckedge | 139.9376 | 400.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | venus_crew_dog_head | -4.89704 | -4.87520 | 0 | deckedge | deckedge | 139.9719 | 400.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | venus_crew_cat_body | -4.90796 | -4.89080 | 0 | deckedge | deckedge | 139.6880 | 399.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | venus_crew_cat_head | -4.90016 | -4.88300 | 0 | deckedge | deckedge | 139.7098 | 399.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | venus_crew_goat_body | -4.90796 | -4.87208 | 0 | deckedge | deckedge | 140.0000 | 400.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | venus_crew_goat_head | -4.88768 | -4.85960 | 0 | deckedge | deckedge | 140.0374 | 400.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | metalsun | -92.00000 | 20 | ball | ball | 270,400 | 270,400 | #8a8f99
+GEO | SEG | a1_0170c5 | -92.00000 | 46 | ball | ball | 620,100 | 620,100 | #527486
+GEO | PRISM | a1_0170c5_deck | -46.00000 | -45.90796 | deck | rust | 619.6256,99.5632 620.3744,99.5632 620.5304,99.7192 620.5304,100.2808 620.3744,100.4368 619.6256,100.4368 619.4696,100.2808 619.4696,99.7192 | #5a5a5a
+GEO | PRISM | a1_0170c5_br_w | -46.00000 | -45.90796 | deckedge | rust | 618.5336,99.9688 619.4696,99.9688 619.4696,100.0936 618.5336,100.0936 | #8a8a8a
+GEO | PRISM | a1_0170c5_br_e | -46.00000 | -45.90796 | deckedge | rust | 620.5304,99.9688 621.4664,99.9688 621.4664,100.0936 620.5304,100.0936 | #8a8a8a
+GEO | PRISM | a1_0170c5_br_n | -46.00000 | -45.90796 | deckedge | rust | 619.9688,98.6272 619.9688,99.5632 620.0936,99.5632 620.0936,98.6272 | #8a8a8a
+GEO | PRISM | a1_0170c5_br_s | -46.00000 | -45.90796 | deckedge | rust | 619.9688,100.4368 619.9688,101.3728 620.0936,101.3728 620.0936,100.4368 | #8a8a8a
+GEO | SEG | a1_0170c5_rail_n1 | -45.89080 | 0.006240 | yellow | yellow | 619.6256,99.5632 | 619.9688,99.5632 | #d4a017
+GEO | SEG | a1_0170c5_rail_n2 | -45.89080 | 0.006240 | yellow | yellow | 620.0936,99.5632 | 620.3744,99.5632 | #d4a017
+GEO | SEG | a1_0170c5_rail_ne | -45.89080 | 0.006240 | yellow | yellow | 620.3744,99.5632 | 620.5304,99.7192 | #d4a017
+GEO | SEG | a1_0170c5_rail_e1 | -45.89080 | 0.006240 | yellow | yellow | 620.5304,99.7192 | 620.5304,99.9688 | #d4a017
+GEO | SEG | a1_0170c5_rail_e2 | -45.89080 | 0.006240 | yellow | yellow | 620.5304,100.0936 | 620.5304,100.2808 | #d4a017
+GEO | SEG | a1_0170c5_rail_se | -45.89080 | 0.006240 | yellow | yellow | 620.5304,100.2808 | 620.3744,100.4368 | #d4a017
+GEO | SEG | a1_0170c5_rail_s1 | -45.89080 | 0.006240 | yellow | yellow | 620.3744,100.4368 | 620.0936,100.4368 | #d4a017
+GEO | SEG | a1_0170c5_rail_s2 | -45.89080 | 0.006240 | yellow | yellow | 619.9688,100.4368 | 619.6256,100.4368 | #d4a017
+GEO | SEG | a1_0170c5_rail_sw | -45.89080 | 0.006240 | yellow | yellow | 619.6256,100.4368 | 619.4696,100.2808 | #d4a017
+GEO | SEG | a1_0170c5_rail_w1 | -45.89080 | 0.006240 | yellow | yellow | 619.4696,100.2808 | 619.4696,100.0936 | #d4a017
+GEO | SEG | a1_0170c5_rail_w2 | -45.89080 | 0.006240 | yellow | yellow | 619.4696,99.9688 | 619.4696,99.7192 | #d4a017
+GEO | SEG | a1_0170c5_rail_nw | -45.89080 | 0.006240 | yellow | yellow | 619.4696,99.7192 | 619.6256,99.5632 | #d4a017
+GEO | CYL | a1_0170c5_pad_rim | -45.90952 | -45.90734 | yellow | yellow | 620.2808 | 99.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_0170c5_pad_disc | -45.90952 | -45.90640 | pad | deckedge | 620.2808 | 99.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_0170c5_crane_boom | -45.81280 | 0.012480 | yellow | yellow | 619.5320,100.0000 | 619.2512,100.0000 | #d4a017
+GEO | SEG | a1_0170c5_pipe_s1a | -45.89704 | 0.007800 | brown | brown | 619.6880,100.3744 | 619.9376,100.3744 | #8b4513
+GEO | SEG | a1_0170c5_pipe_s1b | -45.89704 | 0.007800 | brown | brown | 620.1248,100.3744 | 620.3120,100.3744 | #8b4513
+GEO | SEG | a1_0170c5_pipe_s2a | -45.89704 | 0.007800 | brown | brown | 619.6880,100.4056 | 619.9376,100.4056 | #8b4513
+GEO | SEG | a1_0170c5_pipe_s2b | -45.89704 | 0.007800 | brown | brown | 620.1248,100.4056 | 620.3120,100.4056 | #8b4513
+GEO | BOX | a1_0170c5_heli_body | -45.89080 | -45.83464 | 0 | deck | black | 620.2496 | 99.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_0170c5_heli_cockpit | -45.88768 | -45.84400 | 0 | cblue | cblue | 620.1560 | 99.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_0170c5_heli_tail | -45.85648 | 0.009360 | black | black | 620.3432,99.8128 | 620.4680,99.8128 | #202020
+GEO | BOX | a1_0170c5_heli_fin | -45.85648 | -45.80032 | 0 | yellow | yellow | 620.4680 | 99.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_0170c5_heli_mast | -45.83464 | -45.81592 | black | black | 620.2496 | 99.8128 | 0.009360 | #202020
+GEO | SEG | a1_0170c5_heli_rotor_a | -45.81592 | 0.003744 | black | black | 620.0936,99.7504 | 620.4368,99.9064 | #202020
+GEO | SEG | a1_0170c5_heli_rotor_b | -45.81592 | 0.003744 | black | black | 620.0936,99.9064 | 620.4368,99.7504 | #202020
+GEO | SEG | a1_0170c5_heli_skid_l | -45.90172 | 0.004368 | yellow | yellow | 620.1716,99.7878 | 620.3432,99.7878 | #d4a017
+GEO | SEG | a1_0170c5_heli_skid_r | -45.90172 | 0.004368 | yellow | yellow | 620.1716,99.8690 | 620.3432,99.8690 | #d4a017
+GEO | BOX | a1_0170c5_truck_chassis | -45.89704 | -45.88144 | 0 | deckedge | deckedge | 620.0624 | 100.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_0170c5_truck_cabin | -45.88144 | -45.84712 | 0 | brown | brown | 620.1061 | 100.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_0170c5_truck_bed | -45.88144 | -45.86272 | 0 | rust | rust | 620.0312 | 100.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_0170c5_truck_axle_f | -45.89548 | 0.010920 | black | black | 620.1123,100.1373 | 620.1123,100.2059 | #202020
+GEO | SEG | a1_0170c5_truck_axle_r | -45.89548 | 0.010920 | black | black | 620.0187,100.1373 | 620.0187,100.2059 | #202020
+GEO | SEG | a1_0170c5_truck_mg | -45.84400 | 0.003120 | black | black | 620.0312,100.1716 | 620.0749,100.1716 | #202020
+GEO | BOX | a1_0170c5_crew_p1_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 619.8128 | 99.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_0170c5_crew_p1_head | -45.85180 | -45.82996 | deckedge | deckedge | 619.8128 | 99.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_0170c5_crew_p2_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 619.8752 | 99.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_0170c5_crew_p2_head | -45.85180 | -45.82996 | deckedge | deckedge | 619.8752 | 99.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_0170c5_crew_p3_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 620.0624 | 100.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_0170c5_crew_p3_head | -45.85180 | -45.82996 | deckedge | deckedge | 620.0624 | 100.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_0170c5_crew_p4_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 619.7504 | 100.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_0170c5_crew_p4_head | -45.85180 | -45.82996 | deckedge | deckedge | 619.7504 | 100.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_0170c5_crew_p5_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 620.1560 | 100.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_0170c5_crew_p5_head | -45.85180 | -45.82996 | deckedge | deckedge | 620.1560 | 100.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_0170c5_crew_dog_body | -45.90796 | -45.88300 | 0 | deckedge | deckedge | 619.9376 | 100.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_0170c5_crew_dog_head | -45.89704 | -45.87520 | 0 | deckedge | deckedge | 619.9719 | 100.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_0170c5_crew_cat_body | -45.90796 | -45.89080 | 0 | deckedge | deckedge | 619.6880 | 99.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_0170c5_crew_cat_head | -45.90016 | -45.88300 | 0 | deckedge | deckedge | 619.7098 | 99.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_0170c5_crew_goat_body | -45.90796 | -45.87208 | 0 | deckedge | deckedge | 620.0000 | 100.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_0170c5_crew_goat_head | -45.88768 | -45.85960 | 0 | deckedge | deckedge | 620.0374 | 100.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_923f7c | -92.00000 | 49 | ball | ball | 880,100 | 880,100 | #bd8daa
+GEO | PRISM | a1_923f7c_deck | -43.00000 | -42.90796 | deck | rust | 879.6256,99.5632 880.3744,99.5632 880.5304,99.7192 880.5304,100.2808 880.3744,100.4368 879.6256,100.4368 879.4696,100.2808 879.4696,99.7192 | #5a5a5a
+GEO | PRISM | a1_923f7c_br_w | -43.00000 | -42.90796 | deckedge | rust | 878.5336,99.9688 879.4696,99.9688 879.4696,100.0936 878.5336,100.0936 | #8a8a8a
+GEO | PRISM | a1_923f7c_br_e | -43.00000 | -42.90796 | deckedge | rust | 880.5304,99.9688 881.4664,99.9688 881.4664,100.0936 880.5304,100.0936 | #8a8a8a
+GEO | PRISM | a1_923f7c_br_n | -43.00000 | -42.90796 | deckedge | rust | 879.9688,98.6272 879.9688,99.5632 880.0936,99.5632 880.0936,98.6272 | #8a8a8a
+GEO | PRISM | a1_923f7c_br_s | -43.00000 | -42.90796 | deckedge | rust | 879.9688,100.4368 879.9688,101.3728 880.0936,101.3728 880.0936,100.4368 | #8a8a8a
+GEO | SEG | a1_923f7c_rail_n1 | -42.89080 | 0.006240 | yellow | yellow | 879.6256,99.5632 | 879.9688,99.5632 | #d4a017
+GEO | SEG | a1_923f7c_rail_n2 | -42.89080 | 0.006240 | yellow | yellow | 880.0936,99.5632 | 880.3744,99.5632 | #d4a017
+GEO | SEG | a1_923f7c_rail_ne | -42.89080 | 0.006240 | yellow | yellow | 880.3744,99.5632 | 880.5304,99.7192 | #d4a017
+GEO | SEG | a1_923f7c_rail_e1 | -42.89080 | 0.006240 | yellow | yellow | 880.5304,99.7192 | 880.5304,99.9688 | #d4a017
+GEO | SEG | a1_923f7c_rail_e2 | -42.89080 | 0.006240 | yellow | yellow | 880.5304,100.0936 | 880.5304,100.2808 | #d4a017
+GEO | SEG | a1_923f7c_rail_se | -42.89080 | 0.006240 | yellow | yellow | 880.5304,100.2808 | 880.3744,100.4368 | #d4a017
+GEO | SEG | a1_923f7c_rail_s1 | -42.89080 | 0.006240 | yellow | yellow | 880.3744,100.4368 | 880.0936,100.4368 | #d4a017
+GEO | SEG | a1_923f7c_rail_s2 | -42.89080 | 0.006240 | yellow | yellow | 879.9688,100.4368 | 879.6256,100.4368 | #d4a017
+GEO | SEG | a1_923f7c_rail_sw | -42.89080 | 0.006240 | yellow | yellow | 879.6256,100.4368 | 879.4696,100.2808 | #d4a017
+GEO | SEG | a1_923f7c_rail_w1 | -42.89080 | 0.006240 | yellow | yellow | 879.4696,100.2808 | 879.4696,100.0936 | #d4a017
+GEO | SEG | a1_923f7c_rail_w2 | -42.89080 | 0.006240 | yellow | yellow | 879.4696,99.9688 | 879.4696,99.7192 | #d4a017
+GEO | SEG | a1_923f7c_rail_nw | -42.89080 | 0.006240 | yellow | yellow | 879.4696,99.7192 | 879.6256,99.5632 | #d4a017
+GEO | CYL | a1_923f7c_pad_rim | -42.90952 | -42.90734 | yellow | yellow | 880.2808 | 99.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_923f7c_pad_disc | -42.90952 | -42.90640 | pad | deckedge | 880.2808 | 99.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_923f7c_crane_boom | -42.81280 | 0.012480 | yellow | yellow | 879.5320,100.0000 | 879.2512,100.0000 | #d4a017
+GEO | SEG | a1_923f7c_pipe_s1a | -42.89704 | 0.007800 | brown | brown | 879.6880,100.3744 | 879.9376,100.3744 | #8b4513
+GEO | SEG | a1_923f7c_pipe_s1b | -42.89704 | 0.007800 | brown | brown | 880.1248,100.3744 | 880.3120,100.3744 | #8b4513
+GEO | SEG | a1_923f7c_pipe_s2a | -42.89704 | 0.007800 | brown | brown | 879.6880,100.4056 | 879.9376,100.4056 | #8b4513
+GEO | SEG | a1_923f7c_pipe_s2b | -42.89704 | 0.007800 | brown | brown | 880.1248,100.4056 | 880.3120,100.4056 | #8b4513
+GEO | BOX | a1_923f7c_heli_body | -42.89080 | -42.83464 | 0 | deck | black | 880.2496 | 99.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_923f7c_heli_cockpit | -42.88768 | -42.84400 | 0 | cblue | cblue | 880.1560 | 99.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_923f7c_heli_tail | -42.85648 | 0.009360 | black | black | 880.3432,99.8128 | 880.4680,99.8128 | #202020
+GEO | BOX | a1_923f7c_heli_fin | -42.85648 | -42.80032 | 0 | yellow | yellow | 880.4680 | 99.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_923f7c_heli_mast | -42.83464 | -42.81592 | black | black | 880.2496 | 99.8128 | 0.009360 | #202020
+GEO | SEG | a1_923f7c_heli_rotor_a | -42.81592 | 0.003744 | black | black | 880.0936,99.7504 | 880.4368,99.9064 | #202020
+GEO | SEG | a1_923f7c_heli_rotor_b | -42.81592 | 0.003744 | black | black | 880.0936,99.9064 | 880.4368,99.7504 | #202020
+GEO | SEG | a1_923f7c_heli_skid_l | -42.90172 | 0.004368 | yellow | yellow | 880.1716,99.7878 | 880.3432,99.7878 | #d4a017
+GEO | SEG | a1_923f7c_heli_skid_r | -42.90172 | 0.004368 | yellow | yellow | 880.1716,99.8690 | 880.3432,99.8690 | #d4a017
+GEO | BOX | a1_923f7c_truck_chassis | -42.89704 | -42.88144 | 0 | deckedge | deckedge | 880.0624 | 100.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_923f7c_truck_cabin | -42.88144 | -42.84712 | 0 | brown | brown | 880.1061 | 100.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_923f7c_truck_bed | -42.88144 | -42.86272 | 0 | rust | rust | 880.0312 | 100.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_923f7c_truck_axle_f | -42.89548 | 0.010920 | black | black | 880.1123,100.1373 | 880.1123,100.2059 | #202020
+GEO | SEG | a1_923f7c_truck_axle_r | -42.89548 | 0.010920 | black | black | 880.0187,100.1373 | 880.0187,100.2059 | #202020
+GEO | SEG | a1_923f7c_truck_mg | -42.84400 | 0.003120 | black | black | 880.0312,100.1716 | 880.0749,100.1716 | #202020
+GEO | BOX | a1_923f7c_crew_p1_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 879.8128 | 99.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_923f7c_crew_p1_head | -42.85180 | -42.82996 | deckedge | deckedge | 879.8128 | 99.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_923f7c_crew_p2_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 879.8752 | 99.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_923f7c_crew_p2_head | -42.85180 | -42.82996 | deckedge | deckedge | 879.8752 | 99.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_923f7c_crew_p3_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 880.0624 | 100.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_923f7c_crew_p3_head | -42.85180 | -42.82996 | deckedge | deckedge | 880.0624 | 100.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_923f7c_crew_p4_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 879.7504 | 100.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_923f7c_crew_p4_head | -42.85180 | -42.82996 | deckedge | deckedge | 879.7504 | 100.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_923f7c_crew_p5_body | -42.90796 | -42.85180 | 0 | deckedge | deckedge | 880.1560 | 100.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_923f7c_crew_p5_head | -42.85180 | -42.82996 | deckedge | deckedge | 880.1560 | 100.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_923f7c_crew_dog_body | -42.90796 | -42.88300 | 0 | deckedge | deckedge | 879.9376 | 100.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_923f7c_crew_dog_head | -42.89704 | -42.87520 | 0 | deckedge | deckedge | 879.9719 | 100.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_923f7c_crew_cat_body | -42.90796 | -42.89080 | 0 | deckedge | deckedge | 879.6880 | 99.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_923f7c_crew_cat_head | -42.90016 | -42.88300 | 0 | deckedge | deckedge | 879.7098 | 99.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_923f7c_crew_goat_body | -42.90796 | -42.87208 | 0 | deckedge | deckedge | 880.0000 | 100.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_923f7c_crew_goat_head | -42.88768 | -42.85960 | 0 | deckedge | deckedge | 880.0374 | 100.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_d6570d | -92.00000 | 81 | ball | ball | 1140,100 | 1140,100 | #b690bb
+GEO | PRISM | a1_d6570d_deck | -11.00000 | -10.90796 | deck | rust | 1139.6256,99.5632 1140.3744,99.5632 1140.5304,99.7192 1140.5304,100.2808 1140.3744,100.4368 1139.6256,100.4368 1139.4696,100.2808 1139.4696,99.7192 | #5a5a5a
+GEO | PRISM | a1_d6570d_br_w | -11.00000 | -10.90796 | deckedge | rust | 1138.5336,99.9688 1139.4696,99.9688 1139.4696,100.0936 1138.5336,100.0936 | #8a8a8a
+GEO | PRISM | a1_d6570d_br_e | -11.00000 | -10.90796 | deckedge | rust | 1140.5304,99.9688 1141.4664,99.9688 1141.4664,100.0936 1140.5304,100.0936 | #8a8a8a
+GEO | PRISM | a1_d6570d_br_n | -11.00000 | -10.90796 | deckedge | rust | 1139.9688,98.6272 1139.9688,99.5632 1140.0936,99.5632 1140.0936,98.6272 | #8a8a8a
+GEO | PRISM | a1_d6570d_br_s | -11.00000 | -10.90796 | deckedge | rust | 1139.9688,100.4368 1139.9688,101.3728 1140.0936,101.3728 1140.0936,100.4368 | #8a8a8a
+GEO | SEG | a1_d6570d_rail_n1 | -10.89080 | 0.006240 | yellow | yellow | 1139.6256,99.5632 | 1139.9688,99.5632 | #d4a017
+GEO | SEG | a1_d6570d_rail_n2 | -10.89080 | 0.006240 | yellow | yellow | 1140.0936,99.5632 | 1140.3744,99.5632 | #d4a017
+GEO | SEG | a1_d6570d_rail_ne | -10.89080 | 0.006240 | yellow | yellow | 1140.3744,99.5632 | 1140.5304,99.7192 | #d4a017
+GEO | SEG | a1_d6570d_rail_e1 | -10.89080 | 0.006240 | yellow | yellow | 1140.5304,99.7192 | 1140.5304,99.9688 | #d4a017
+GEO | SEG | a1_d6570d_rail_e2 | -10.89080 | 0.006240 | yellow | yellow | 1140.5304,100.0936 | 1140.5304,100.2808 | #d4a017
+GEO | SEG | a1_d6570d_rail_se | -10.89080 | 0.006240 | yellow | yellow | 1140.5304,100.2808 | 1140.3744,100.4368 | #d4a017
+GEO | SEG | a1_d6570d_rail_s1 | -10.89080 | 0.006240 | yellow | yellow | 1140.3744,100.4368 | 1140.0936,100.4368 | #d4a017
+GEO | SEG | a1_d6570d_rail_s2 | -10.89080 | 0.006240 | yellow | yellow | 1139.9688,100.4368 | 1139.6256,100.4368 | #d4a017
+GEO | SEG | a1_d6570d_rail_sw | -10.89080 | 0.006240 | yellow | yellow | 1139.6256,100.4368 | 1139.4696,100.2808 | #d4a017
+GEO | SEG | a1_d6570d_rail_w1 | -10.89080 | 0.006240 | yellow | yellow | 1139.4696,100.2808 | 1139.4696,100.0936 | #d4a017
+GEO | SEG | a1_d6570d_rail_w2 | -10.89080 | 0.006240 | yellow | yellow | 1139.4696,99.9688 | 1139.4696,99.7192 | #d4a017
+GEO | SEG | a1_d6570d_rail_nw | -10.89080 | 0.006240 | yellow | yellow | 1139.4696,99.7192 | 1139.6256,99.5632 | #d4a017
+GEO | CYL | a1_d6570d_pad_rim | -10.90952 | -10.90734 | yellow | yellow | 1140.2808 | 99.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_d6570d_pad_disc | -10.90952 | -10.90640 | pad | deckedge | 1140.2808 | 99.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_d6570d_crane_boom | -10.81280 | 0.012480 | yellow | yellow | 1139.5320,100.0000 | 1139.2512,100.0000 | #d4a017
+GEO | SEG | a1_d6570d_pipe_s1a | -10.89704 | 0.007800 | brown | brown | 1139.6880,100.3744 | 1139.9376,100.3744 | #8b4513
+GEO | SEG | a1_d6570d_pipe_s1b | -10.89704 | 0.007800 | brown | brown | 1140.1248,100.3744 | 1140.3120,100.3744 | #8b4513
+GEO | SEG | a1_d6570d_pipe_s2a | -10.89704 | 0.007800 | brown | brown | 1139.6880,100.4056 | 1139.9376,100.4056 | #8b4513
+GEO | SEG | a1_d6570d_pipe_s2b | -10.89704 | 0.007800 | brown | brown | 1140.1248,100.4056 | 1140.3120,100.4056 | #8b4513
+GEO | BOX | a1_d6570d_heli_body | -10.89080 | -10.83464 | 0 | deck | black | 1140.2496 | 99.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_d6570d_heli_cockpit | -10.88768 | -10.84400 | 0 | cblue | cblue | 1140.1560 | 99.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_d6570d_heli_tail | -10.85648 | 0.009360 | black | black | 1140.3432,99.8128 | 1140.4680,99.8128 | #202020
+GEO | BOX | a1_d6570d_heli_fin | -10.85648 | -10.80032 | 0 | yellow | yellow | 1140.4680 | 99.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_d6570d_heli_mast | -10.83464 | -10.81592 | black | black | 1140.2496 | 99.8128 | 0.009360 | #202020
+GEO | SEG | a1_d6570d_heli_rotor_a | -10.81592 | 0.003744 | black | black | 1140.0936,99.7504 | 1140.4368,99.9064 | #202020
+GEO | SEG | a1_d6570d_heli_rotor_b | -10.81592 | 0.003744 | black | black | 1140.0936,99.9064 | 1140.4368,99.7504 | #202020
+GEO | SEG | a1_d6570d_heli_skid_l | -10.90172 | 0.004368 | yellow | yellow | 1140.1716,99.7878 | 1140.3432,99.7878 | #d4a017
+GEO | SEG | a1_d6570d_heli_skid_r | -10.90172 | 0.004368 | yellow | yellow | 1140.1716,99.8690 | 1140.3432,99.8690 | #d4a017
+GEO | BOX | a1_d6570d_truck_chassis | -10.89704 | -10.88144 | 0 | deckedge | deckedge | 1140.0624 | 100.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_d6570d_truck_cabin | -10.88144 | -10.84712 | 0 | brown | brown | 1140.1061 | 100.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_d6570d_truck_bed | -10.88144 | -10.86272 | 0 | rust | rust | 1140.0312 | 100.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_d6570d_truck_axle_f | -10.89548 | 0.010920 | black | black | 1140.1123,100.1373 | 1140.1123,100.2059 | #202020
+GEO | SEG | a1_d6570d_truck_axle_r | -10.89548 | 0.010920 | black | black | 1140.0187,100.1373 | 1140.0187,100.2059 | #202020
+GEO | SEG | a1_d6570d_truck_mg | -10.84400 | 0.003120 | black | black | 1140.0312,100.1716 | 1140.0749,100.1716 | #202020
+GEO | BOX | a1_d6570d_crew_p1_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 1139.8128 | 99.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_d6570d_crew_p1_head | -10.85180 | -10.82996 | deckedge | deckedge | 1139.8128 | 99.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_d6570d_crew_p2_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 1139.8752 | 99.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_d6570d_crew_p2_head | -10.85180 | -10.82996 | deckedge | deckedge | 1139.8752 | 99.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_d6570d_crew_p3_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 1140.0624 | 100.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_d6570d_crew_p3_head | -10.85180 | -10.82996 | deckedge | deckedge | 1140.0624 | 100.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_d6570d_crew_p4_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 1139.7504 | 100.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_d6570d_crew_p4_head | -10.85180 | -10.82996 | deckedge | deckedge | 1139.7504 | 100.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_d6570d_crew_p5_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 1140.1560 | 100.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_d6570d_crew_p5_head | -10.85180 | -10.82996 | deckedge | deckedge | 1140.1560 | 100.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_d6570d_crew_dog_body | -10.90796 | -10.88300 | 0 | deckedge | deckedge | 1139.9376 | 100.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_d6570d_crew_dog_head | -10.89704 | -10.87520 | 0 | deckedge | deckedge | 1139.9719 | 100.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_d6570d_crew_cat_body | -10.90796 | -10.89080 | 0 | deckedge | deckedge | 1139.6880 | 99.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_d6570d_crew_cat_head | -10.90016 | -10.88300 | 0 | deckedge | deckedge | 1139.7098 | 99.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_d6570d_crew_goat_body | -10.90796 | -10.87208 | 0 | deckedge | deckedge | 1140.0000 | 100.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_d6570d_crew_goat_head | -10.88768 | -10.85960 | 0 | deckedge | deckedge | 1140.0374 | 100.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_59b06a | -92.00000 | 46 | ball | ball | 1400,100 | 1400,100 | #4c7c5c
+GEO | PRISM | a1_59b06a_deck | -46.00000 | -45.90796 | deck | rust | 1399.6256,99.5632 1400.3744,99.5632 1400.5304,99.7192 1400.5304,100.2808 1400.3744,100.4368 1399.6256,100.4368 1399.4696,100.2808 1399.4696,99.7192 | #5a5a5a
+GEO | PRISM | a1_59b06a_br_w | -46.00000 | -45.90796 | deckedge | rust | 1398.5336,99.9688 1399.4696,99.9688 1399.4696,100.0936 1398.5336,100.0936 | #8a8a8a
+GEO | PRISM | a1_59b06a_br_e | -46.00000 | -45.90796 | deckedge | rust | 1400.5304,99.9688 1401.4664,99.9688 1401.4664,100.0936 1400.5304,100.0936 | #8a8a8a
+GEO | PRISM | a1_59b06a_br_n | -46.00000 | -45.90796 | deckedge | rust | 1399.9688,98.6272 1399.9688,99.5632 1400.0936,99.5632 1400.0936,98.6272 | #8a8a8a
+GEO | PRISM | a1_59b06a_br_s | -46.00000 | -45.90796 | deckedge | rust | 1399.9688,100.4368 1399.9688,101.3728 1400.0936,101.3728 1400.0936,100.4368 | #8a8a8a
+GEO | SEG | a1_59b06a_rail_n1 | -45.89080 | 0.006240 | yellow | yellow | 1399.6256,99.5632 | 1399.9688,99.5632 | #d4a017
+GEO | SEG | a1_59b06a_rail_n2 | -45.89080 | 0.006240 | yellow | yellow | 1400.0936,99.5632 | 1400.3744,99.5632 | #d4a017
+GEO | SEG | a1_59b06a_rail_ne | -45.89080 | 0.006240 | yellow | yellow | 1400.3744,99.5632 | 1400.5304,99.7192 | #d4a017
+GEO | SEG | a1_59b06a_rail_e1 | -45.89080 | 0.006240 | yellow | yellow | 1400.5304,99.7192 | 1400.5304,99.9688 | #d4a017
+GEO | SEG | a1_59b06a_rail_e2 | -45.89080 | 0.006240 | yellow | yellow | 1400.5304,100.0936 | 1400.5304,100.2808 | #d4a017
+GEO | SEG | a1_59b06a_rail_se | -45.89080 | 0.006240 | yellow | yellow | 1400.5304,100.2808 | 1400.3744,100.4368 | #d4a017
+GEO | SEG | a1_59b06a_rail_s1 | -45.89080 | 0.006240 | yellow | yellow | 1400.3744,100.4368 | 1400.0936,100.4368 | #d4a017
+GEO | SEG | a1_59b06a_rail_s2 | -45.89080 | 0.006240 | yellow | yellow | 1399.9688,100.4368 | 1399.6256,100.4368 | #d4a017
+GEO | SEG | a1_59b06a_rail_sw | -45.89080 | 0.006240 | yellow | yellow | 1399.6256,100.4368 | 1399.4696,100.2808 | #d4a017
+GEO | SEG | a1_59b06a_rail_w1 | -45.89080 | 0.006240 | yellow | yellow | 1399.4696,100.2808 | 1399.4696,100.0936 | #d4a017
+GEO | SEG | a1_59b06a_rail_w2 | -45.89080 | 0.006240 | yellow | yellow | 1399.4696,99.9688 | 1399.4696,99.7192 | #d4a017
+GEO | SEG | a1_59b06a_rail_nw | -45.89080 | 0.006240 | yellow | yellow | 1399.4696,99.7192 | 1399.6256,99.5632 | #d4a017
+GEO | CYL | a1_59b06a_pad_rim | -45.90952 | -45.90734 | yellow | yellow | 1400.2808 | 99.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_59b06a_pad_disc | -45.90952 | -45.90640 | pad | deckedge | 1400.2808 | 99.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_59b06a_crane_boom | -45.81280 | 0.012480 | yellow | yellow | 1399.5320,100.0000 | 1399.2512,100.0000 | #d4a017
+GEO | SEG | a1_59b06a_pipe_s1a | -45.89704 | 0.007800 | brown | brown | 1399.6880,100.3744 | 1399.9376,100.3744 | #8b4513
+GEO | SEG | a1_59b06a_pipe_s1b | -45.89704 | 0.007800 | brown | brown | 1400.1248,100.3744 | 1400.3120,100.3744 | #8b4513
+GEO | SEG | a1_59b06a_pipe_s2a | -45.89704 | 0.007800 | brown | brown | 1399.6880,100.4056 | 1399.9376,100.4056 | #8b4513
+GEO | SEG | a1_59b06a_pipe_s2b | -45.89704 | 0.007800 | brown | brown | 1400.1248,100.4056 | 1400.3120,100.4056 | #8b4513
+GEO | BOX | a1_59b06a_heli_body | -45.89080 | -45.83464 | 0 | deck | black | 1400.2496 | 99.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_59b06a_heli_cockpit | -45.88768 | -45.84400 | 0 | cblue | cblue | 1400.1560 | 99.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_59b06a_heli_tail | -45.85648 | 0.009360 | black | black | 1400.3432,99.8128 | 1400.4680,99.8128 | #202020
+GEO | BOX | a1_59b06a_heli_fin | -45.85648 | -45.80032 | 0 | yellow | yellow | 1400.4680 | 99.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_59b06a_heli_mast | -45.83464 | -45.81592 | black | black | 1400.2496 | 99.8128 | 0.009360 | #202020
+GEO | SEG | a1_59b06a_heli_rotor_a | -45.81592 | 0.003744 | black | black | 1400.0936,99.7504 | 1400.4368,99.9064 | #202020
+GEO | SEG | a1_59b06a_heli_rotor_b | -45.81592 | 0.003744 | black | black | 1400.0936,99.9064 | 1400.4368,99.7504 | #202020
+GEO | SEG | a1_59b06a_heli_skid_l | -45.90172 | 0.004368 | yellow | yellow | 1400.1716,99.7878 | 1400.3432,99.7878 | #d4a017
+GEO | SEG | a1_59b06a_heli_skid_r | -45.90172 | 0.004368 | yellow | yellow | 1400.1716,99.8690 | 1400.3432,99.8690 | #d4a017
+GEO | BOX | a1_59b06a_truck_chassis | -45.89704 | -45.88144 | 0 | deckedge | deckedge | 1400.0624 | 100.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_59b06a_truck_cabin | -45.88144 | -45.84712 | 0 | brown | brown | 1400.1061 | 100.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_59b06a_truck_bed | -45.88144 | -45.86272 | 0 | rust | rust | 1400.0312 | 100.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_59b06a_truck_axle_f | -45.89548 | 0.010920 | black | black | 1400.1123,100.1373 | 1400.1123,100.2059 | #202020
+GEO | SEG | a1_59b06a_truck_axle_r | -45.89548 | 0.010920 | black | black | 1400.0187,100.1373 | 1400.0187,100.2059 | #202020
+GEO | SEG | a1_59b06a_truck_mg | -45.84400 | 0.003120 | black | black | 1400.0312,100.1716 | 1400.0749,100.1716 | #202020
+GEO | BOX | a1_59b06a_crew_p1_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 1399.8128 | 99.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_59b06a_crew_p1_head | -45.85180 | -45.82996 | deckedge | deckedge | 1399.8128 | 99.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_59b06a_crew_p2_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 1399.8752 | 99.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_59b06a_crew_p2_head | -45.85180 | -45.82996 | deckedge | deckedge | 1399.8752 | 99.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_59b06a_crew_p3_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 1400.0624 | 100.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_59b06a_crew_p3_head | -45.85180 | -45.82996 | deckedge | deckedge | 1400.0624 | 100.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_59b06a_crew_p4_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 1399.7504 | 100.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_59b06a_crew_p4_head | -45.85180 | -45.82996 | deckedge | deckedge | 1399.7504 | 100.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_59b06a_crew_p5_body | -45.90796 | -45.85180 | 0 | deckedge | deckedge | 1400.1560 | 100.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_59b06a_crew_p5_head | -45.85180 | -45.82996 | deckedge | deckedge | 1400.1560 | 100.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_59b06a_crew_dog_body | -45.90796 | -45.88300 | 0 | deckedge | deckedge | 1399.9376 | 100.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_59b06a_crew_dog_head | -45.89704 | -45.87520 | 0 | deckedge | deckedge | 1399.9719 | 100.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_59b06a_crew_cat_body | -45.90796 | -45.89080 | 0 | deckedge | deckedge | 1399.6880 | 99.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_59b06a_crew_cat_head | -45.90016 | -45.88300 | 0 | deckedge | deckedge | 1399.7098 | 99.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_59b06a_crew_goat_body | -45.90796 | -45.87208 | 0 | deckedge | deckedge | 1400.0000 | 100.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_59b06a_crew_goat_head | -45.88768 | -45.85960 | 0 | deckedge | deckedge | 1400.0374 | 100.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_509bda | -92.00000 | 65 | ball | ball | 620,360 | 620,360 | #83599a
+GEO | PRISM | a1_509bda_deck | -27.00000 | -26.90796 | deck | rust | 619.6256,359.5632 620.3744,359.5632 620.5304,359.7192 620.5304,360.2808 620.3744,360.4368 619.6256,360.4368 619.4696,360.2808 619.4696,359.7192 | #5a5a5a
+GEO | PRISM | a1_509bda_br_w | -27.00000 | -26.90796 | deckedge | rust | 618.5336,359.9688 619.4696,359.9688 619.4696,360.0936 618.5336,360.0936 | #8a8a8a
+GEO | PRISM | a1_509bda_br_e | -27.00000 | -26.90796 | deckedge | rust | 620.5304,359.9688 621.4664,359.9688 621.4664,360.0936 620.5304,360.0936 | #8a8a8a
+GEO | PRISM | a1_509bda_br_n | -27.00000 | -26.90796 | deckedge | rust | 619.9688,358.6272 619.9688,359.5632 620.0936,359.5632 620.0936,358.6272 | #8a8a8a
+GEO | PRISM | a1_509bda_br_s | -27.00000 | -26.90796 | deckedge | rust | 619.9688,360.4368 619.9688,361.3728 620.0936,361.3728 620.0936,360.4368 | #8a8a8a
+GEO | SEG | a1_509bda_rail_n1 | -26.89080 | 0.006240 | yellow | yellow | 619.6256,359.5632 | 619.9688,359.5632 | #d4a017
+GEO | SEG | a1_509bda_rail_n2 | -26.89080 | 0.006240 | yellow | yellow | 620.0936,359.5632 | 620.3744,359.5632 | #d4a017
+GEO | SEG | a1_509bda_rail_ne | -26.89080 | 0.006240 | yellow | yellow | 620.3744,359.5632 | 620.5304,359.7192 | #d4a017
+GEO | SEG | a1_509bda_rail_e1 | -26.89080 | 0.006240 | yellow | yellow | 620.5304,359.7192 | 620.5304,359.9688 | #d4a017
+GEO | SEG | a1_509bda_rail_e2 | -26.89080 | 0.006240 | yellow | yellow | 620.5304,360.0936 | 620.5304,360.2808 | #d4a017
+GEO | SEG | a1_509bda_rail_se | -26.89080 | 0.006240 | yellow | yellow | 620.5304,360.2808 | 620.3744,360.4368 | #d4a017
+GEO | SEG | a1_509bda_rail_s1 | -26.89080 | 0.006240 | yellow | yellow | 620.3744,360.4368 | 620.0936,360.4368 | #d4a017
+GEO | SEG | a1_509bda_rail_s2 | -26.89080 | 0.006240 | yellow | yellow | 619.9688,360.4368 | 619.6256,360.4368 | #d4a017
+GEO | SEG | a1_509bda_rail_sw | -26.89080 | 0.006240 | yellow | yellow | 619.6256,360.4368 | 619.4696,360.2808 | #d4a017
+GEO | SEG | a1_509bda_rail_w1 | -26.89080 | 0.006240 | yellow | yellow | 619.4696,360.2808 | 619.4696,360.0936 | #d4a017
+GEO | SEG | a1_509bda_rail_w2 | -26.89080 | 0.006240 | yellow | yellow | 619.4696,359.9688 | 619.4696,359.7192 | #d4a017
+GEO | SEG | a1_509bda_rail_nw | -26.89080 | 0.006240 | yellow | yellow | 619.4696,359.7192 | 619.6256,359.5632 | #d4a017
+GEO | CYL | a1_509bda_pad_rim | -26.90952 | -26.90734 | yellow | yellow | 620.2808 | 359.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_509bda_pad_disc | -26.90952 | -26.90640 | pad | deckedge | 620.2808 | 359.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_509bda_crane_boom | -26.81280 | 0.012480 | yellow | yellow | 619.5320,360.0000 | 619.2512,360.0000 | #d4a017
+GEO | SEG | a1_509bda_pipe_s1a | -26.89704 | 0.007800 | brown | brown | 619.6880,360.3744 | 619.9376,360.3744 | #8b4513
+GEO | SEG | a1_509bda_pipe_s1b | -26.89704 | 0.007800 | brown | brown | 620.1248,360.3744 | 620.3120,360.3744 | #8b4513
+GEO | SEG | a1_509bda_pipe_s2a | -26.89704 | 0.007800 | brown | brown | 619.6880,360.4056 | 619.9376,360.4056 | #8b4513
+GEO | SEG | a1_509bda_pipe_s2b | -26.89704 | 0.007800 | brown | brown | 620.1248,360.4056 | 620.3120,360.4056 | #8b4513
+GEO | BOX | a1_509bda_heli_body | -26.89080 | -26.83464 | 0 | deck | black | 620.2496 | 359.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_509bda_heli_cockpit | -26.88768 | -26.84400 | 0 | cblue | cblue | 620.1560 | 359.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_509bda_heli_tail | -26.85648 | 0.009360 | black | black | 620.3432,359.8128 | 620.4680,359.8128 | #202020
+GEO | BOX | a1_509bda_heli_fin | -26.85648 | -26.80032 | 0 | yellow | yellow | 620.4680 | 359.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_509bda_heli_mast | -26.83464 | -26.81592 | black | black | 620.2496 | 359.8128 | 0.009360 | #202020
+GEO | SEG | a1_509bda_heli_rotor_a | -26.81592 | 0.003744 | black | black | 620.0936,359.7504 | 620.4368,359.9064 | #202020
+GEO | SEG | a1_509bda_heli_rotor_b | -26.81592 | 0.003744 | black | black | 620.0936,359.9064 | 620.4368,359.7504 | #202020
+GEO | SEG | a1_509bda_heli_skid_l | -26.90172 | 0.004368 | yellow | yellow | 620.1716,359.7878 | 620.3432,359.7878 | #d4a017
+GEO | SEG | a1_509bda_heli_skid_r | -26.90172 | 0.004368 | yellow | yellow | 620.1716,359.8690 | 620.3432,359.8690 | #d4a017
+GEO | BOX | a1_509bda_truck_chassis | -26.89704 | -26.88144 | 0 | deckedge | deckedge | 620.0624 | 360.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_509bda_truck_cabin | -26.88144 | -26.84712 | 0 | brown | brown | 620.1061 | 360.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_509bda_truck_bed | -26.88144 | -26.86272 | 0 | rust | rust | 620.0312 | 360.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_509bda_truck_axle_f | -26.89548 | 0.010920 | black | black | 620.1123,360.1373 | 620.1123,360.2059 | #202020
+GEO | SEG | a1_509bda_truck_axle_r | -26.89548 | 0.010920 | black | black | 620.0187,360.1373 | 620.0187,360.2059 | #202020
+GEO | SEG | a1_509bda_truck_mg | -26.84400 | 0.003120 | black | black | 620.0312,360.1716 | 620.0749,360.1716 | #202020
+GEO | BOX | a1_509bda_crew_p1_body | -26.90796 | -26.85180 | 0 | deckedge | deckedge | 619.8128 | 359.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_509bda_crew_p1_head | -26.85180 | -26.82996 | deckedge | deckedge | 619.8128 | 359.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_509bda_crew_p2_body | -26.90796 | -26.85180 | 0 | deckedge | deckedge | 619.8752 | 359.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_509bda_crew_p2_head | -26.85180 | -26.82996 | deckedge | deckedge | 619.8752 | 359.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_509bda_crew_p3_body | -26.90796 | -26.85180 | 0 | deckedge | deckedge | 620.0624 | 360.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_509bda_crew_p3_head | -26.85180 | -26.82996 | deckedge | deckedge | 620.0624 | 360.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_509bda_crew_p4_body | -26.90796 | -26.85180 | 0 | deckedge | deckedge | 619.7504 | 360.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_509bda_crew_p4_head | -26.85180 | -26.82996 | deckedge | deckedge | 619.7504 | 360.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_509bda_crew_p5_body | -26.90796 | -26.85180 | 0 | deckedge | deckedge | 620.1560 | 360.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_509bda_crew_p5_head | -26.85180 | -26.82996 | deckedge | deckedge | 620.1560 | 360.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_509bda_crew_dog_body | -26.90796 | -26.88300 | 0 | deckedge | deckedge | 619.9376 | 360.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_509bda_crew_dog_head | -26.89704 | -26.87520 | 0 | deckedge | deckedge | 619.9719 | 360.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_509bda_crew_cat_body | -26.90796 | -26.89080 | 0 | deckedge | deckedge | 619.6880 | 359.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_509bda_crew_cat_head | -26.90016 | -26.88300 | 0 | deckedge | deckedge | 619.7098 | 359.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_509bda_crew_goat_body | -26.90796 | -26.87208 | 0 | deckedge | deckedge | 620.0000 | 360.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_509bda_crew_goat_head | -26.88768 | -26.85960 | 0 | deckedge | deckedge | 620.0374 | 360.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_218aec | -92.00000 | 72 | ball | ball | 880,360 | 880,360 | #74774e
+GEO | PRISM | a1_218aec_deck | -20.00000 | -19.90796 | deck | rust | 879.6256,359.5632 880.3744,359.5632 880.5304,359.7192 880.5304,360.2808 880.3744,360.4368 879.6256,360.4368 879.4696,360.2808 879.4696,359.7192 | #5a5a5a
+GEO | PRISM | a1_218aec_br_w | -20.00000 | -19.90796 | deckedge | rust | 878.5336,359.9688 879.4696,359.9688 879.4696,360.0936 878.5336,360.0936 | #8a8a8a
+GEO | PRISM | a1_218aec_br_e | -20.00000 | -19.90796 | deckedge | rust | 880.5304,359.9688 881.4664,359.9688 881.4664,360.0936 880.5304,360.0936 | #8a8a8a
+GEO | PRISM | a1_218aec_br_n | -20.00000 | -19.90796 | deckedge | rust | 879.9688,358.6272 879.9688,359.5632 880.0936,359.5632 880.0936,358.6272 | #8a8a8a
+GEO | PRISM | a1_218aec_br_s | -20.00000 | -19.90796 | deckedge | rust | 879.9688,360.4368 879.9688,361.3728 880.0936,361.3728 880.0936,360.4368 | #8a8a8a
+GEO | SEG | a1_218aec_rail_n1 | -19.89080 | 0.006240 | yellow | yellow | 879.6256,359.5632 | 879.9688,359.5632 | #d4a017
+GEO | SEG | a1_218aec_rail_n2 | -19.89080 | 0.006240 | yellow | yellow | 880.0936,359.5632 | 880.3744,359.5632 | #d4a017
+GEO | SEG | a1_218aec_rail_ne | -19.89080 | 0.006240 | yellow | yellow | 880.3744,359.5632 | 880.5304,359.7192 | #d4a017
+GEO | SEG | a1_218aec_rail_e1 | -19.89080 | 0.006240 | yellow | yellow | 880.5304,359.7192 | 880.5304,359.9688 | #d4a017
+GEO | SEG | a1_218aec_rail_e2 | -19.89080 | 0.006240 | yellow | yellow | 880.5304,360.0936 | 880.5304,360.2808 | #d4a017
+GEO | SEG | a1_218aec_rail_se | -19.89080 | 0.006240 | yellow | yellow | 880.5304,360.2808 | 880.3744,360.4368 | #d4a017
+GEO | SEG | a1_218aec_rail_s1 | -19.89080 | 0.006240 | yellow | yellow | 880.3744,360.4368 | 880.0936,360.4368 | #d4a017
+GEO | SEG | a1_218aec_rail_s2 | -19.89080 | 0.006240 | yellow | yellow | 879.9688,360.4368 | 879.6256,360.4368 | #d4a017
+GEO | SEG | a1_218aec_rail_sw | -19.89080 | 0.006240 | yellow | yellow | 879.6256,360.4368 | 879.4696,360.2808 | #d4a017
+GEO | SEG | a1_218aec_rail_w1 | -19.89080 | 0.006240 | yellow | yellow | 879.4696,360.2808 | 879.4696,360.0936 | #d4a017
+GEO | SEG | a1_218aec_rail_w2 | -19.89080 | 0.006240 | yellow | yellow | 879.4696,359.9688 | 879.4696,359.7192 | #d4a017
+GEO | SEG | a1_218aec_rail_nw | -19.89080 | 0.006240 | yellow | yellow | 879.4696,359.7192 | 879.6256,359.5632 | #d4a017
+GEO | CYL | a1_218aec_pad_rim | -19.90952 | -19.90734 | yellow | yellow | 880.2808 | 359.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_218aec_pad_disc | -19.90952 | -19.90640 | pad | deckedge | 880.2808 | 359.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_218aec_crane_boom | -19.81280 | 0.012480 | yellow | yellow | 879.5320,360.0000 | 879.2512,360.0000 | #d4a017
+GEO | SEG | a1_218aec_pipe_s1a | -19.89704 | 0.007800 | brown | brown | 879.6880,360.3744 | 879.9376,360.3744 | #8b4513
+GEO | SEG | a1_218aec_pipe_s1b | -19.89704 | 0.007800 | brown | brown | 880.1248,360.3744 | 880.3120,360.3744 | #8b4513
+GEO | SEG | a1_218aec_pipe_s2a | -19.89704 | 0.007800 | brown | brown | 879.6880,360.4056 | 879.9376,360.4056 | #8b4513
+GEO | SEG | a1_218aec_pipe_s2b | -19.89704 | 0.007800 | brown | brown | 880.1248,360.4056 | 880.3120,360.4056 | #8b4513
+GEO | BOX | a1_218aec_heli_body | -19.89080 | -19.83464 | 0 | deck | black | 880.2496 | 359.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_218aec_heli_cockpit | -19.88768 | -19.84400 | 0 | cblue | cblue | 880.1560 | 359.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_218aec_heli_tail | -19.85648 | 0.009360 | black | black | 880.3432,359.8128 | 880.4680,359.8128 | #202020
+GEO | BOX | a1_218aec_heli_fin | -19.85648 | -19.80032 | 0 | yellow | yellow | 880.4680 | 359.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_218aec_heli_mast | -19.83464 | -19.81592 | black | black | 880.2496 | 359.8128 | 0.009360 | #202020
+GEO | SEG | a1_218aec_heli_rotor_a | -19.81592 | 0.003744 | black | black | 880.0936,359.7504 | 880.4368,359.9064 | #202020
+GEO | SEG | a1_218aec_heli_rotor_b | -19.81592 | 0.003744 | black | black | 880.0936,359.9064 | 880.4368,359.7504 | #202020
+GEO | SEG | a1_218aec_heli_skid_l | -19.90172 | 0.004368 | yellow | yellow | 880.1716,359.7878 | 880.3432,359.7878 | #d4a017
+GEO | SEG | a1_218aec_heli_skid_r | -19.90172 | 0.004368 | yellow | yellow | 880.1716,359.8690 | 880.3432,359.8690 | #d4a017
+GEO | BOX | a1_218aec_truck_chassis | -19.89704 | -19.88144 | 0 | deckedge | deckedge | 880.0624 | 360.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_218aec_truck_cabin | -19.88144 | -19.84712 | 0 | brown | brown | 880.1061 | 360.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_218aec_truck_bed | -19.88144 | -19.86272 | 0 | rust | rust | 880.0312 | 360.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_218aec_truck_axle_f | -19.89548 | 0.010920 | black | black | 880.1123,360.1373 | 880.1123,360.2059 | #202020
+GEO | SEG | a1_218aec_truck_axle_r | -19.89548 | 0.010920 | black | black | 880.0187,360.1373 | 880.0187,360.2059 | #202020
+GEO | SEG | a1_218aec_truck_mg | -19.84400 | 0.003120 | black | black | 880.0312,360.1716 | 880.0749,360.1716 | #202020
+GEO | BOX | a1_218aec_crew_p1_body | -19.90796 | -19.85180 | 0 | deckedge | deckedge | 879.8128 | 359.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_218aec_crew_p1_head | -19.85180 | -19.82996 | deckedge | deckedge | 879.8128 | 359.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_218aec_crew_p2_body | -19.90796 | -19.85180 | 0 | deckedge | deckedge | 879.8752 | 359.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_218aec_crew_p2_head | -19.85180 | -19.82996 | deckedge | deckedge | 879.8752 | 359.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_218aec_crew_p3_body | -19.90796 | -19.85180 | 0 | deckedge | deckedge | 880.0624 | 360.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_218aec_crew_p3_head | -19.85180 | -19.82996 | deckedge | deckedge | 880.0624 | 360.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_218aec_crew_p4_body | -19.90796 | -19.85180 | 0 | deckedge | deckedge | 879.7504 | 360.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_218aec_crew_p4_head | -19.85180 | -19.82996 | deckedge | deckedge | 879.7504 | 360.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_218aec_crew_p5_body | -19.90796 | -19.85180 | 0 | deckedge | deckedge | 880.1560 | 360.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_218aec_crew_p5_head | -19.85180 | -19.82996 | deckedge | deckedge | 880.1560 | 360.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_218aec_crew_dog_body | -19.90796 | -19.88300 | 0 | deckedge | deckedge | 879.9376 | 360.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_218aec_crew_dog_head | -19.89704 | -19.87520 | 0 | deckedge | deckedge | 879.9719 | 360.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_218aec_crew_cat_body | -19.90796 | -19.89080 | 0 | deckedge | deckedge | 879.6880 | 359.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_218aec_crew_cat_head | -19.90016 | -19.88300 | 0 | deckedge | deckedge | 879.7098 | 359.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_218aec_crew_goat_body | -19.90796 | -19.87208 | 0 | deckedge | deckedge | 880.0000 | 360.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_218aec_crew_goat_head | -19.88768 | -19.85960 | 0 | deckedge | deckedge | 880.0374 | 360.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_717593 | -92.00000 | 67 | ball | ball | 1140,360 | 1140,360 | #9f7462
+GEO | PRISM | a1_717593_deck | -25.00000 | -24.90796 | deck | rust | 1139.6256,359.5632 1140.3744,359.5632 1140.5304,359.7192 1140.5304,360.2808 1140.3744,360.4368 1139.6256,360.4368 1139.4696,360.2808 1139.4696,359.7192 | #5a5a5a
+GEO | PRISM | a1_717593_br_w | -25.00000 | -24.90796 | deckedge | rust | 1138.5336,359.9688 1139.4696,359.9688 1139.4696,360.0936 1138.5336,360.0936 | #8a8a8a
+GEO | PRISM | a1_717593_br_e | -25.00000 | -24.90796 | deckedge | rust | 1140.5304,359.9688 1141.4664,359.9688 1141.4664,360.0936 1140.5304,360.0936 | #8a8a8a
+GEO | PRISM | a1_717593_br_n | -25.00000 | -24.90796 | deckedge | rust | 1139.9688,358.6272 1139.9688,359.5632 1140.0936,359.5632 1140.0936,358.6272 | #8a8a8a
+GEO | PRISM | a1_717593_br_s | -25.00000 | -24.90796 | deckedge | rust | 1139.9688,360.4368 1139.9688,361.3728 1140.0936,361.3728 1140.0936,360.4368 | #8a8a8a
+GEO | SEG | a1_717593_rail_n1 | -24.89080 | 0.006240 | yellow | yellow | 1139.6256,359.5632 | 1139.9688,359.5632 | #d4a017
+GEO | SEG | a1_717593_rail_n2 | -24.89080 | 0.006240 | yellow | yellow | 1140.0936,359.5632 | 1140.3744,359.5632 | #d4a017
+GEO | SEG | a1_717593_rail_ne | -24.89080 | 0.006240 | yellow | yellow | 1140.3744,359.5632 | 1140.5304,359.7192 | #d4a017
+GEO | SEG | a1_717593_rail_e1 | -24.89080 | 0.006240 | yellow | yellow | 1140.5304,359.7192 | 1140.5304,359.9688 | #d4a017
+GEO | SEG | a1_717593_rail_e2 | -24.89080 | 0.006240 | yellow | yellow | 1140.5304,360.0936 | 1140.5304,360.2808 | #d4a017
+GEO | SEG | a1_717593_rail_se | -24.89080 | 0.006240 | yellow | yellow | 1140.5304,360.2808 | 1140.3744,360.4368 | #d4a017
+GEO | SEG | a1_717593_rail_s1 | -24.89080 | 0.006240 | yellow | yellow | 1140.3744,360.4368 | 1140.0936,360.4368 | #d4a017
+GEO | SEG | a1_717593_rail_s2 | -24.89080 | 0.006240 | yellow | yellow | 1139.9688,360.4368 | 1139.6256,360.4368 | #d4a017
+GEO | SEG | a1_717593_rail_sw | -24.89080 | 0.006240 | yellow | yellow | 1139.6256,360.4368 | 1139.4696,360.2808 | #d4a017
+GEO | SEG | a1_717593_rail_w1 | -24.89080 | 0.006240 | yellow | yellow | 1139.4696,360.2808 | 1139.4696,360.0936 | #d4a017
+GEO | SEG | a1_717593_rail_w2 | -24.89080 | 0.006240 | yellow | yellow | 1139.4696,359.9688 | 1139.4696,359.7192 | #d4a017
+GEO | SEG | a1_717593_rail_nw | -24.89080 | 0.006240 | yellow | yellow | 1139.4696,359.7192 | 1139.6256,359.5632 | #d4a017
+GEO | CYL | a1_717593_pad_rim | -24.90952 | -24.90734 | yellow | yellow | 1140.2808 | 359.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_717593_pad_disc | -24.90952 | -24.90640 | pad | deckedge | 1140.2808 | 359.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_717593_crane_boom | -24.81280 | 0.012480 | yellow | yellow | 1139.5320,360.0000 | 1139.2512,360.0000 | #d4a017
+GEO | SEG | a1_717593_pipe_s1a | -24.89704 | 0.007800 | brown | brown | 1139.6880,360.3744 | 1139.9376,360.3744 | #8b4513
+GEO | SEG | a1_717593_pipe_s1b | -24.89704 | 0.007800 | brown | brown | 1140.1248,360.3744 | 1140.3120,360.3744 | #8b4513
+GEO | SEG | a1_717593_pipe_s2a | -24.89704 | 0.007800 | brown | brown | 1139.6880,360.4056 | 1139.9376,360.4056 | #8b4513
+GEO | SEG | a1_717593_pipe_s2b | -24.89704 | 0.007800 | brown | brown | 1140.1248,360.4056 | 1140.3120,360.4056 | #8b4513
+GEO | BOX | a1_717593_heli_body | -24.89080 | -24.83464 | 0 | deck | black | 1140.2496 | 359.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_717593_heli_cockpit | -24.88768 | -24.84400 | 0 | cblue | cblue | 1140.1560 | 359.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_717593_heli_tail | -24.85648 | 0.009360 | black | black | 1140.3432,359.8128 | 1140.4680,359.8128 | #202020
+GEO | BOX | a1_717593_heli_fin | -24.85648 | -24.80032 | 0 | yellow | yellow | 1140.4680 | 359.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_717593_heli_mast | -24.83464 | -24.81592 | black | black | 1140.2496 | 359.8128 | 0.009360 | #202020
+GEO | SEG | a1_717593_heli_rotor_a | -24.81592 | 0.003744 | black | black | 1140.0936,359.7504 | 1140.4368,359.9064 | #202020
+GEO | SEG | a1_717593_heli_rotor_b | -24.81592 | 0.003744 | black | black | 1140.0936,359.9064 | 1140.4368,359.7504 | #202020
+GEO | SEG | a1_717593_heli_skid_l | -24.90172 | 0.004368 | yellow | yellow | 1140.1716,359.7878 | 1140.3432,359.7878 | #d4a017
+GEO | SEG | a1_717593_heli_skid_r | -24.90172 | 0.004368 | yellow | yellow | 1140.1716,359.8690 | 1140.3432,359.8690 | #d4a017
+GEO | BOX | a1_717593_truck_chassis | -24.89704 | -24.88144 | 0 | deckedge | deckedge | 1140.0624 | 360.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_717593_truck_cabin | -24.88144 | -24.84712 | 0 | brown | brown | 1140.1061 | 360.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_717593_truck_bed | -24.88144 | -24.86272 | 0 | rust | rust | 1140.0312 | 360.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_717593_truck_axle_f | -24.89548 | 0.010920 | black | black | 1140.1123,360.1373 | 1140.1123,360.2059 | #202020
+GEO | SEG | a1_717593_truck_axle_r | -24.89548 | 0.010920 | black | black | 1140.0187,360.1373 | 1140.0187,360.2059 | #202020
+GEO | SEG | a1_717593_truck_mg | -24.84400 | 0.003120 | black | black | 1140.0312,360.1716 | 1140.0749,360.1716 | #202020
+GEO | BOX | a1_717593_crew_p1_body | -24.90796 | -24.85180 | 0 | deckedge | deckedge | 1139.8128 | 359.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_717593_crew_p1_head | -24.85180 | -24.82996 | deckedge | deckedge | 1139.8128 | 359.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_717593_crew_p2_body | -24.90796 | -24.85180 | 0 | deckedge | deckedge | 1139.8752 | 359.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_717593_crew_p2_head | -24.85180 | -24.82996 | deckedge | deckedge | 1139.8752 | 359.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_717593_crew_p3_body | -24.90796 | -24.85180 | 0 | deckedge | deckedge | 1140.0624 | 360.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_717593_crew_p3_head | -24.85180 | -24.82996 | deckedge | deckedge | 1140.0624 | 360.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_717593_crew_p4_body | -24.90796 | -24.85180 | 0 | deckedge | deckedge | 1139.7504 | 360.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_717593_crew_p4_head | -24.85180 | -24.82996 | deckedge | deckedge | 1139.7504 | 360.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_717593_crew_p5_body | -24.90796 | -24.85180 | 0 | deckedge | deckedge | 1140.1560 | 360.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_717593_crew_p5_head | -24.85180 | -24.82996 | deckedge | deckedge | 1140.1560 | 360.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_717593_crew_dog_body | -24.90796 | -24.88300 | 0 | deckedge | deckedge | 1139.9376 | 360.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_717593_crew_dog_head | -24.89704 | -24.87520 | 0 | deckedge | deckedge | 1139.9719 | 360.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_717593_crew_cat_body | -24.90796 | -24.89080 | 0 | deckedge | deckedge | 1139.6880 | 359.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_717593_crew_cat_head | -24.90016 | -24.88300 | 0 | deckedge | deckedge | 1139.7098 | 359.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_717593_crew_goat_body | -24.90796 | -24.87208 | 0 | deckedge | deckedge | 1140.0000 | 360.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_717593_crew_goat_head | -24.88768 | -24.85960 | 0 | deckedge | deckedge | 1140.0374 | 360.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_b3a129 | -92.00000 | 83 | ball | ball | 1400,360 | 1400,360 | #58bab2
+GEO | PRISM | a1_b3a129_deck | -9.00000 | -8.90796 | deck | rust | 1399.6256,359.5632 1400.3744,359.5632 1400.5304,359.7192 1400.5304,360.2808 1400.3744,360.4368 1399.6256,360.4368 1399.4696,360.2808 1399.4696,359.7192 | #5a5a5a
+GEO | PRISM | a1_b3a129_br_w | -9.00000 | -8.90796 | deckedge | rust | 1398.5336,359.9688 1399.4696,359.9688 1399.4696,360.0936 1398.5336,360.0936 | #8a8a8a
+GEO | PRISM | a1_b3a129_br_e | -9.00000 | -8.90796 | deckedge | rust | 1400.5304,359.9688 1401.4664,359.9688 1401.4664,360.0936 1400.5304,360.0936 | #8a8a8a
+GEO | PRISM | a1_b3a129_br_n | -9.00000 | -8.90796 | deckedge | rust | 1399.9688,358.6272 1399.9688,359.5632 1400.0936,359.5632 1400.0936,358.6272 | #8a8a8a
+GEO | PRISM | a1_b3a129_br_s | -9.00000 | -8.90796 | deckedge | rust | 1399.9688,360.4368 1399.9688,361.3728 1400.0936,361.3728 1400.0936,360.4368 | #8a8a8a
+GEO | SEG | a1_b3a129_rail_n1 | -8.89080 | 0.006240 | yellow | yellow | 1399.6256,359.5632 | 1399.9688,359.5632 | #d4a017
+GEO | SEG | a1_b3a129_rail_n2 | -8.89080 | 0.006240 | yellow | yellow | 1400.0936,359.5632 | 1400.3744,359.5632 | #d4a017
+GEO | SEG | a1_b3a129_rail_ne | -8.89080 | 0.006240 | yellow | yellow | 1400.3744,359.5632 | 1400.5304,359.7192 | #d4a017
+GEO | SEG | a1_b3a129_rail_e1 | -8.89080 | 0.006240 | yellow | yellow | 1400.5304,359.7192 | 1400.5304,359.9688 | #d4a017
+GEO | SEG | a1_b3a129_rail_e2 | -8.89080 | 0.006240 | yellow | yellow | 1400.5304,360.0936 | 1400.5304,360.2808 | #d4a017
+GEO | SEG | a1_b3a129_rail_se | -8.89080 | 0.006240 | yellow | yellow | 1400.5304,360.2808 | 1400.3744,360.4368 | #d4a017
+GEO | SEG | a1_b3a129_rail_s1 | -8.89080 | 0.006240 | yellow | yellow | 1400.3744,360.4368 | 1400.0936,360.4368 | #d4a017
+GEO | SEG | a1_b3a129_rail_s2 | -8.89080 | 0.006240 | yellow | yellow | 1399.9688,360.4368 | 1399.6256,360.4368 | #d4a017
+GEO | SEG | a1_b3a129_rail_sw | -8.89080 | 0.006240 | yellow | yellow | 1399.6256,360.4368 | 1399.4696,360.2808 | #d4a017
+GEO | SEG | a1_b3a129_rail_w1 | -8.89080 | 0.006240 | yellow | yellow | 1399.4696,360.2808 | 1399.4696,360.0936 | #d4a017
+GEO | SEG | a1_b3a129_rail_w2 | -8.89080 | 0.006240 | yellow | yellow | 1399.4696,359.9688 | 1399.4696,359.7192 | #d4a017
+GEO | SEG | a1_b3a129_rail_nw | -8.89080 | 0.006240 | yellow | yellow | 1399.4696,359.7192 | 1399.6256,359.5632 | #d4a017
+GEO | CYL | a1_b3a129_pad_rim | -8.90952 | -8.90734 | yellow | yellow | 1400.2808 | 359.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_b3a129_pad_disc | -8.90952 | -8.90640 | pad | deckedge | 1400.2808 | 359.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_b3a129_crane_boom | -8.81280 | 0.012480 | yellow | yellow | 1399.5320,360.0000 | 1399.2512,360.0000 | #d4a017
+GEO | SEG | a1_b3a129_pipe_s1a | -8.89704 | 0.007800 | brown | brown | 1399.6880,360.3744 | 1399.9376,360.3744 | #8b4513
+GEO | SEG | a1_b3a129_pipe_s1b | -8.89704 | 0.007800 | brown | brown | 1400.1248,360.3744 | 1400.3120,360.3744 | #8b4513
+GEO | SEG | a1_b3a129_pipe_s2a | -8.89704 | 0.007800 | brown | brown | 1399.6880,360.4056 | 1399.9376,360.4056 | #8b4513
+GEO | SEG | a1_b3a129_pipe_s2b | -8.89704 | 0.007800 | brown | brown | 1400.1248,360.4056 | 1400.3120,360.4056 | #8b4513
+GEO | BOX | a1_b3a129_heli_body | -8.89080 | -8.83464 | 0 | deck | black | 1400.2496 | 359.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_b3a129_heli_cockpit | -8.88768 | -8.84400 | 0 | cblue | cblue | 1400.1560 | 359.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_b3a129_heli_tail | -8.85648 | 0.009360 | black | black | 1400.3432,359.8128 | 1400.4680,359.8128 | #202020
+GEO | BOX | a1_b3a129_heli_fin | -8.85648 | -8.80032 | 0 | yellow | yellow | 1400.4680 | 359.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_b3a129_heli_mast | -8.83464 | -8.81592 | black | black | 1400.2496 | 359.8128 | 0.009360 | #202020
+GEO | SEG | a1_b3a129_heli_rotor_a | -8.81592 | 0.003744 | black | black | 1400.0936,359.7504 | 1400.4368,359.9064 | #202020
+GEO | SEG | a1_b3a129_heli_rotor_b | -8.81592 | 0.003744 | black | black | 1400.0936,359.9064 | 1400.4368,359.7504 | #202020
+GEO | SEG | a1_b3a129_heli_skid_l | -8.90172 | 0.004368 | yellow | yellow | 1400.1716,359.7878 | 1400.3432,359.7878 | #d4a017
+GEO | SEG | a1_b3a129_heli_skid_r | -8.90172 | 0.004368 | yellow | yellow | 1400.1716,359.8690 | 1400.3432,359.8690 | #d4a017
+GEO | BOX | a1_b3a129_truck_chassis | -8.89704 | -8.88144 | 0 | deckedge | deckedge | 1400.0624 | 360.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_b3a129_truck_cabin | -8.88144 | -8.84712 | 0 | brown | brown | 1400.1061 | 360.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_b3a129_truck_bed | -8.88144 | -8.86272 | 0 | rust | rust | 1400.0312 | 360.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_b3a129_truck_axle_f | -8.89548 | 0.010920 | black | black | 1400.1123,360.1373 | 1400.1123,360.2059 | #202020
+GEO | SEG | a1_b3a129_truck_axle_r | -8.89548 | 0.010920 | black | black | 1400.0187,360.1373 | 1400.0187,360.2059 | #202020
+GEO | SEG | a1_b3a129_truck_mg | -8.84400 | 0.003120 | black | black | 1400.0312,360.1716 | 1400.0749,360.1716 | #202020
+GEO | BOX | a1_b3a129_crew_p1_body | -8.90796 | -8.85180 | 0 | deckedge | deckedge | 1399.8128 | 359.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_b3a129_crew_p1_head | -8.85180 | -8.82996 | deckedge | deckedge | 1399.8128 | 359.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_b3a129_crew_p2_body | -8.90796 | -8.85180 | 0 | deckedge | deckedge | 1399.8752 | 359.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_b3a129_crew_p2_head | -8.85180 | -8.82996 | deckedge | deckedge | 1399.8752 | 359.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_b3a129_crew_p3_body | -8.90796 | -8.85180 | 0 | deckedge | deckedge | 1400.0624 | 360.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_b3a129_crew_p3_head | -8.85180 | -8.82996 | deckedge | deckedge | 1400.0624 | 360.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_b3a129_crew_p4_body | -8.90796 | -8.85180 | 0 | deckedge | deckedge | 1399.7504 | 360.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_b3a129_crew_p4_head | -8.85180 | -8.82996 | deckedge | deckedge | 1399.7504 | 360.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_b3a129_crew_p5_body | -8.90796 | -8.85180 | 0 | deckedge | deckedge | 1400.1560 | 360.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_b3a129_crew_p5_head | -8.85180 | -8.82996 | deckedge | deckedge | 1400.1560 | 360.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_b3a129_crew_dog_body | -8.90796 | -8.88300 | 0 | deckedge | deckedge | 1399.9376 | 360.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_b3a129_crew_dog_head | -8.89704 | -8.87520 | 0 | deckedge | deckedge | 1399.9719 | 360.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_b3a129_crew_cat_body | -8.90796 | -8.89080 | 0 | deckedge | deckedge | 1399.6880 | 359.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_b3a129_crew_cat_head | -8.90016 | -8.88300 | 0 | deckedge | deckedge | 1399.7098 | 359.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_b3a129_crew_goat_body | -8.90796 | -8.87208 | 0 | deckedge | deckedge | 1400.0000 | 360.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_b3a129_crew_goat_head | -8.88768 | -8.85960 | 0 | deckedge | deckedge | 1400.0374 | 360.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_f59d56 | -92.00000 | 39 | ball | ball | 620,620 | 620,620 | #9b79c3
+GEO | PRISM | a1_f59d56_deck | -53.00000 | -52.90796 | deck | rust | 619.6256,619.5632 620.3744,619.5632 620.5304,619.7192 620.5304,620.2808 620.3744,620.4368 619.6256,620.4368 619.4696,620.2808 619.4696,619.7192 | #5a5a5a
+GEO | PRISM | a1_f59d56_br_w | -53.00000 | -52.90796 | deckedge | rust | 618.5336,619.9688 619.4696,619.9688 619.4696,620.0936 618.5336,620.0936 | #8a8a8a
+GEO | PRISM | a1_f59d56_br_e | -53.00000 | -52.90796 | deckedge | rust | 620.5304,619.9688 621.4664,619.9688 621.4664,620.0936 620.5304,620.0936 | #8a8a8a
+GEO | PRISM | a1_f59d56_br_n | -53.00000 | -52.90796 | deckedge | rust | 619.9688,618.6272 619.9688,619.5632 620.0936,619.5632 620.0936,618.6272 | #8a8a8a
+GEO | PRISM | a1_f59d56_br_s | -53.00000 | -52.90796 | deckedge | rust | 619.9688,620.4368 619.9688,621.3728 620.0936,621.3728 620.0936,620.4368 | #8a8a8a
+GEO | SEG | a1_f59d56_rail_n1 | -52.89080 | 0.006240 | yellow | yellow | 619.6256,619.5632 | 619.9688,619.5632 | #d4a017
+GEO | SEG | a1_f59d56_rail_n2 | -52.89080 | 0.006240 | yellow | yellow | 620.0936,619.5632 | 620.3744,619.5632 | #d4a017
+GEO | SEG | a1_f59d56_rail_ne | -52.89080 | 0.006240 | yellow | yellow | 620.3744,619.5632 | 620.5304,619.7192 | #d4a017
+GEO | SEG | a1_f59d56_rail_e1 | -52.89080 | 0.006240 | yellow | yellow | 620.5304,619.7192 | 620.5304,619.9688 | #d4a017
+GEO | SEG | a1_f59d56_rail_e2 | -52.89080 | 0.006240 | yellow | yellow | 620.5304,620.0936 | 620.5304,620.2808 | #d4a017
+GEO | SEG | a1_f59d56_rail_se | -52.89080 | 0.006240 | yellow | yellow | 620.5304,620.2808 | 620.3744,620.4368 | #d4a017
+GEO | SEG | a1_f59d56_rail_s1 | -52.89080 | 0.006240 | yellow | yellow | 620.3744,620.4368 | 620.0936,620.4368 | #d4a017
+GEO | SEG | a1_f59d56_rail_s2 | -52.89080 | 0.006240 | yellow | yellow | 619.9688,620.4368 | 619.6256,620.4368 | #d4a017
+GEO | SEG | a1_f59d56_rail_sw | -52.89080 | 0.006240 | yellow | yellow | 619.6256,620.4368 | 619.4696,620.2808 | #d4a017
+GEO | SEG | a1_f59d56_rail_w1 | -52.89080 | 0.006240 | yellow | yellow | 619.4696,620.2808 | 619.4696,620.0936 | #d4a017
+GEO | SEG | a1_f59d56_rail_w2 | -52.89080 | 0.006240 | yellow | yellow | 619.4696,619.9688 | 619.4696,619.7192 | #d4a017
+GEO | SEG | a1_f59d56_rail_nw | -52.89080 | 0.006240 | yellow | yellow | 619.4696,619.7192 | 619.6256,619.5632 | #d4a017
+GEO | CYL | a1_f59d56_pad_rim | -52.90952 | -52.90734 | yellow | yellow | 620.2808 | 619.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_f59d56_pad_disc | -52.90952 | -52.90640 | pad | deckedge | 620.2808 | 619.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_f59d56_crane_boom | -52.81280 | 0.012480 | yellow | yellow | 619.5320,620.0000 | 619.2512,620.0000 | #d4a017
+GEO | SEG | a1_f59d56_pipe_s1a | -52.89704 | 0.007800 | brown | brown | 619.6880,620.3744 | 619.9376,620.3744 | #8b4513
+GEO | SEG | a1_f59d56_pipe_s1b | -52.89704 | 0.007800 | brown | brown | 620.1248,620.3744 | 620.3120,620.3744 | #8b4513
+GEO | SEG | a1_f59d56_pipe_s2a | -52.89704 | 0.007800 | brown | brown | 619.6880,620.4056 | 619.9376,620.4056 | #8b4513
+GEO | SEG | a1_f59d56_pipe_s2b | -52.89704 | 0.007800 | brown | brown | 620.1248,620.4056 | 620.3120,620.4056 | #8b4513
+GEO | BOX | a1_f59d56_heli_body | -52.89080 | -52.83464 | 0 | deck | black | 620.2496 | 619.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_f59d56_heli_cockpit | -52.88768 | -52.84400 | 0 | cblue | cblue | 620.1560 | 619.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_f59d56_heli_tail | -52.85648 | 0.009360 | black | black | 620.3432,619.8128 | 620.4680,619.8128 | #202020
+GEO | BOX | a1_f59d56_heli_fin | -52.85648 | -52.80032 | 0 | yellow | yellow | 620.4680 | 619.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_f59d56_heli_mast | -52.83464 | -52.81592 | black | black | 620.2496 | 619.8128 | 0.009360 | #202020
+GEO | SEG | a1_f59d56_heli_rotor_a | -52.81592 | 0.003744 | black | black | 620.0936,619.7504 | 620.4368,619.9064 | #202020
+GEO | SEG | a1_f59d56_heli_rotor_b | -52.81592 | 0.003744 | black | black | 620.0936,619.9064 | 620.4368,619.7504 | #202020
+GEO | SEG | a1_f59d56_heli_skid_l | -52.90172 | 0.004368 | yellow | yellow | 620.1716,619.7878 | 620.3432,619.7878 | #d4a017
+GEO | SEG | a1_f59d56_heli_skid_r | -52.90172 | 0.004368 | yellow | yellow | 620.1716,619.8690 | 620.3432,619.8690 | #d4a017
+GEO | BOX | a1_f59d56_truck_chassis | -52.89704 | -52.88144 | 0 | deckedge | deckedge | 620.0624 | 620.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_f59d56_truck_cabin | -52.88144 | -52.84712 | 0 | brown | brown | 620.1061 | 620.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_f59d56_truck_bed | -52.88144 | -52.86272 | 0 | rust | rust | 620.0312 | 620.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_f59d56_truck_axle_f | -52.89548 | 0.010920 | black | black | 620.1123,620.1373 | 620.1123,620.2059 | #202020
+GEO | SEG | a1_f59d56_truck_axle_r | -52.89548 | 0.010920 | black | black | 620.0187,620.1373 | 620.0187,620.2059 | #202020
+GEO | SEG | a1_f59d56_truck_mg | -52.84400 | 0.003120 | black | black | 620.0312,620.1716 | 620.0749,620.1716 | #202020
+GEO | BOX | a1_f59d56_crew_p1_body | -52.90796 | -52.85180 | 0 | deckedge | deckedge | 619.8128 | 619.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_f59d56_crew_p1_head | -52.85180 | -52.82996 | deckedge | deckedge | 619.8128 | 619.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_f59d56_crew_p2_body | -52.90796 | -52.85180 | 0 | deckedge | deckedge | 619.8752 | 619.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_f59d56_crew_p2_head | -52.85180 | -52.82996 | deckedge | deckedge | 619.8752 | 619.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_f59d56_crew_p3_body | -52.90796 | -52.85180 | 0 | deckedge | deckedge | 620.0624 | 620.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_f59d56_crew_p3_head | -52.85180 | -52.82996 | deckedge | deckedge | 620.0624 | 620.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_f59d56_crew_p4_body | -52.90796 | -52.85180 | 0 | deckedge | deckedge | 619.7504 | 620.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_f59d56_crew_p4_head | -52.85180 | -52.82996 | deckedge | deckedge | 619.7504 | 620.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_f59d56_crew_p5_body | -52.90796 | -52.85180 | 0 | deckedge | deckedge | 620.1560 | 620.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_f59d56_crew_p5_head | -52.85180 | -52.82996 | deckedge | deckedge | 620.1560 | 620.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_f59d56_crew_dog_body | -52.90796 | -52.88300 | 0 | deckedge | deckedge | 619.9376 | 620.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_f59d56_crew_dog_head | -52.89704 | -52.87520 | 0 | deckedge | deckedge | 619.9719 | 620.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_f59d56_crew_cat_body | -52.90796 | -52.89080 | 0 | deckedge | deckedge | 619.6880 | 619.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_f59d56_crew_cat_head | -52.90016 | -52.88300 | 0 | deckedge | deckedge | 619.7098 | 619.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_f59d56_crew_goat_body | -52.90796 | -52.87208 | 0 | deckedge | deckedge | 620.0000 | 620.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_f59d56_crew_goat_head | -52.88768 | -52.85960 | 0 | deckedge | deckedge | 620.0374 | 620.3120 | 0.010920 | 0.008736 | #f2efe6
+GEO | SEG | a1_eee304 | -92.00000 | 81 | ball | ball | 880,620 | 880,620 | #76a2c1
+GEO | PRISM | a1_eee304_deck | -11.00000 | -10.90796 | deck | rust | 879.6256,619.5632 880.3744,619.5632 880.5304,619.7192 880.5304,620.2808 880.3744,620.4368 879.6256,620.4368 879.4696,620.2808 879.4696,619.7192 | #5a5a5a
+GEO | PRISM | a1_eee304_br_w | -11.00000 | -10.90796 | deckedge | rust | 878.5336,619.9688 879.4696,619.9688 879.4696,620.0936 878.5336,620.0936 | #8a8a8a
+GEO | PRISM | a1_eee304_br_e | -11.00000 | -10.90796 | deckedge | rust | 880.5304,619.9688 881.4664,619.9688 881.4664,620.0936 880.5304,620.0936 | #8a8a8a
+GEO | PRISM | a1_eee304_br_n | -11.00000 | -10.90796 | deckedge | rust | 879.9688,618.6272 879.9688,619.5632 880.0936,619.5632 880.0936,618.6272 | #8a8a8a
+GEO | PRISM | a1_eee304_br_s | -11.00000 | -10.90796 | deckedge | rust | 879.9688,620.4368 879.9688,621.3728 880.0936,621.3728 880.0936,620.4368 | #8a8a8a
+GEO | SEG | a1_eee304_rail_n1 | -10.89080 | 0.006240 | yellow | yellow | 879.6256,619.5632 | 879.9688,619.5632 | #d4a017
+GEO | SEG | a1_eee304_rail_n2 | -10.89080 | 0.006240 | yellow | yellow | 880.0936,619.5632 | 880.3744,619.5632 | #d4a017
+GEO | SEG | a1_eee304_rail_ne | -10.89080 | 0.006240 | yellow | yellow | 880.3744,619.5632 | 880.5304,619.7192 | #d4a017
+GEO | SEG | a1_eee304_rail_e1 | -10.89080 | 0.006240 | yellow | yellow | 880.5304,619.7192 | 880.5304,619.9688 | #d4a017
+GEO | SEG | a1_eee304_rail_e2 | -10.89080 | 0.006240 | yellow | yellow | 880.5304,620.0936 | 880.5304,620.2808 | #d4a017
+GEO | SEG | a1_eee304_rail_se | -10.89080 | 0.006240 | yellow | yellow | 880.5304,620.2808 | 880.3744,620.4368 | #d4a017
+GEO | SEG | a1_eee304_rail_s1 | -10.89080 | 0.006240 | yellow | yellow | 880.3744,620.4368 | 880.0936,620.4368 | #d4a017
+GEO | SEG | a1_eee304_rail_s2 | -10.89080 | 0.006240 | yellow | yellow | 879.9688,620.4368 | 879.6256,620.4368 | #d4a017
+GEO | SEG | a1_eee304_rail_sw | -10.89080 | 0.006240 | yellow | yellow | 879.6256,620.4368 | 879.4696,620.2808 | #d4a017
+GEO | SEG | a1_eee304_rail_w1 | -10.89080 | 0.006240 | yellow | yellow | 879.4696,620.2808 | 879.4696,620.0936 | #d4a017
+GEO | SEG | a1_eee304_rail_w2 | -10.89080 | 0.006240 | yellow | yellow | 879.4696,619.9688 | 879.4696,619.7192 | #d4a017
+GEO | SEG | a1_eee304_rail_nw | -10.89080 | 0.006240 | yellow | yellow | 879.4696,619.7192 | 879.6256,619.5632 | #d4a017
+GEO | CYL | a1_eee304_pad_rim | -10.90952 | -10.90734 | yellow | yellow | 880.2808 | 619.8128 | 0.162240 | #d4a017
+GEO | CYL | a1_eee304_pad_disc | -10.90952 | -10.90640 | pad | deckedge | 880.2808 | 619.8128 | 0.140400 | #2e5a1c
+GEO | SEG | a1_eee304_crane_boom | -10.81280 | 0.012480 | yellow | yellow | 879.5320,620.0000 | 879.2512,620.0000 | #d4a017
+GEO | SEG | a1_eee304_pipe_s1a | -10.89704 | 0.007800 | brown | brown | 879.6880,620.3744 | 879.9376,620.3744 | #8b4513
+GEO | SEG | a1_eee304_pipe_s1b | -10.89704 | 0.007800 | brown | brown | 880.1248,620.3744 | 880.3120,620.3744 | #8b4513
+GEO | SEG | a1_eee304_pipe_s2a | -10.89704 | 0.007800 | brown | brown | 879.6880,620.4056 | 879.9376,620.4056 | #8b4513
+GEO | SEG | a1_eee304_pipe_s2b | -10.89704 | 0.007800 | brown | brown | 880.1248,620.4056 | 880.3120,620.4056 | #8b4513
+GEO | BOX | a1_eee304_heli_body | -10.89080 | -10.83464 | 0 | deck | black | 880.2496 | 619.8128 | 0.068640 | 0.028080 | #5a5a5a
+GEO | BOX | a1_eee304_heli_cockpit | -10.88768 | -10.84400 | 0 | cblue | cblue | 880.1560 | 619.8128 | 0.028080 | 0.021840 | #304fb0
+GEO | SEG | a1_eee304_heli_tail | -10.85648 | 0.009360 | black | black | 880.3432,619.8128 | 880.4680,619.8128 | #202020
+GEO | BOX | a1_eee304_heli_fin | -10.85648 | -10.80032 | 0 | yellow | yellow | 880.4680 | 619.8128 | 0.009360 | 0.003744 | #d4a017
+GEO | CYL | a1_eee304_heli_mast | -10.83464 | -10.81592 | black | black | 880.2496 | 619.8128 | 0.009360 | #202020
+GEO | SEG | a1_eee304_heli_rotor_a | -10.81592 | 0.003744 | black | black | 880.0936,619.7504 | 880.4368,619.9064 | #202020
+GEO | SEG | a1_eee304_heli_rotor_b | -10.81592 | 0.003744 | black | black | 880.0936,619.9064 | 880.4368,619.7504 | #202020
+GEO | SEG | a1_eee304_heli_skid_l | -10.90172 | 0.004368 | yellow | yellow | 880.1716,619.7878 | 880.3432,619.7878 | #d4a017
+GEO | SEG | a1_eee304_heli_skid_r | -10.90172 | 0.004368 | yellow | yellow | 880.1716,619.8690 | 880.3432,619.8690 | #d4a017
+GEO | BOX | a1_eee304_truck_chassis | -10.89704 | -10.88144 | 0 | deckedge | deckedge | 880.0624 | 620.1560 | 0.046800 | 0.023400 | #8a8a8a
+GEO | BOX | a1_eee304_truck_cabin | -10.88144 | -10.84712 | 0 | brown | brown | 880.1061 | 620.1560 | 0.018720 | 0.021840 | #8b4513
+GEO | BOX | a1_eee304_truck_bed | -10.88144 | -10.86272 | 0 | rust | rust | 880.0312 | 620.1560 | 0.028080 | 0.021840 | #c45c26
+GEO | SEG | a1_eee304_truck_axle_f | -10.89548 | 0.010920 | black | black | 880.1123,620.1373 | 880.1123,620.2059 | #202020
+GEO | SEG | a1_eee304_truck_axle_r | -10.89548 | 0.010920 | black | black | 880.0187,620.1373 | 880.0187,620.2059 | #202020
+GEO | SEG | a1_eee304_truck_mg | -10.84400 | 0.003120 | black | black | 880.0312,620.1716 | 880.0749,620.1716 | #202020
+GEO | BOX | a1_eee304_crew_p1_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 879.8128 | 619.7504 | 0.012480 | 0.009360 | #c0392b
+GEO | CYL | a1_eee304_crew_p1_head | -10.85180 | -10.82996 | deckedge | deckedge | 879.8128 | 619.7504 | 0.009984 | #e0b090
+GEO | BOX | a1_eee304_crew_p2_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 879.8752 | 619.8440 | 0.012480 | 0.009360 | #2e86c1
+GEO | CYL | a1_eee304_crew_p2_head | -10.85180 | -10.82996 | deckedge | deckedge | 879.8752 | 619.8440 | 0.009984 | #e0b090
+GEO | BOX | a1_eee304_crew_p3_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 880.0624 | 620.1872 | 0.012480 | 0.009360 | #27ae60
+GEO | CYL | a1_eee304_crew_p3_head | -10.85180 | -10.82996 | deckedge | deckedge | 880.0624 | 620.1872 | 0.009984 | #e0b090
+GEO | BOX | a1_eee304_crew_p4_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 879.7504 | 620.1248 | 0.012480 | 0.009360 | #d4ac0d
+GEO | CYL | a1_eee304_crew_p4_head | -10.85180 | -10.82996 | deckedge | deckedge | 879.7504 | 620.1248 | 0.009984 | #e0b090
+GEO | BOX | a1_eee304_crew_p5_body | -10.90796 | -10.85180 | 0 | deckedge | deckedge | 880.1560 | 620.0000 | 0.012480 | 0.009360 | #8e44ad
+GEO | CYL | a1_eee304_crew_p5_head | -10.85180 | -10.82996 | deckedge | deckedge | 880.1560 | 620.0000 | 0.009984 | #e0b090
+GEO | BOX | a1_eee304_crew_dog_body | -10.90796 | -10.88300 | 0 | deckedge | deckedge | 879.9376 | 620.0000 | 0.024960 | 0.009360 | #8b5a2b
+GEO | BOX | a1_eee304_crew_dog_head | -10.89704 | -10.87520 | 0 | deckedge | deckedge | 879.9719 | 620.0000 | 0.009360 | 0.007800 | #8b5a2b
+GEO | BOX | a1_eee304_crew_cat_body | -10.90796 | -10.89080 | 0 | deckedge | deckedge | 879.6880 | 619.6880 | 0.015600 | 0.006240 | #d0d0d0
+GEO | BOX | a1_eee304_crew_cat_head | -10.90016 | -10.88300 | 0 | deckedge | deckedge | 879.7098 | 619.6880 | 0.006240 | 0.005616 | #d0d0d0
+GEO | BOX | a1_eee304_crew_goat_body | -10.90796 | -10.87208 | 0 | deckedge | deckedge | 880.0000 | 620.3120 | 0.028080 | 0.012480 | #f2efe6
+GEO | BOX | a1_eee304_crew_goat_head | -10.88768 | -10.85960 | 0 | deckedge | deckedge | 880.0374 | 620.3120 | 0.010920 | 0.008736 | #f2efe6
