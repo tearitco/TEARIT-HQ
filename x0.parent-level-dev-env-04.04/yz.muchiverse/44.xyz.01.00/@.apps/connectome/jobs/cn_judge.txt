@@ -38,3 +38,9 @@ if ./cn run cn_tiny_graph.pdl nostim.pdl 0 0 x.txt 2>/dev/null; then exit 1; fi
 if ./cn run nothere.pdl nostim.pdl 1 0 x.txt 2>/dev/null; then exit 1; fi
 if ./cn run cn_tiny_graph.pdl nostim.pdl 1 2 x.txt 2>/dev/null; then exit 1; fi
 if ./cn 2>/dev/null; then exit 1; fi
+# trace mode (2026-12-20): the state after every step; the last step equals run with the same steps, and step 1 equals run with 1 step
+./cn trace cn_tiny_graph.pdl cn_tiny_stim.pdl 4 0.2 tr.txt > /dev/null
+test "$(wc -l < tr.txt)" = "16"
+awk -F' [|] ' '$2==4{printf "X | %s | %s\n",$3,$4}' tr.txt > tr4.txt; cmp tr4.txt got.txt
+./cn run cn_tiny_graph.pdl cn_tiny_stim.pdl 1 0.2 one.txt > /dev/null; awk -F' [|] ' '$2==1{printf "X | %s | %s\n",$3,$4}' tr.txt > tr1.txt; cmp tr1.txt one.txt
+if ./cn trace cn_tiny_graph.pdl nostim.pdl 0 0 x.txt 2>/dev/null; then exit 1; fi

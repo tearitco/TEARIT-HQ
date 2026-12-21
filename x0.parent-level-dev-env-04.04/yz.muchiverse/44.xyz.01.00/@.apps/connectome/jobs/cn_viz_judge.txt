@@ -1,0 +1,28 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o cv circuit_viz_op.c -lm
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o cn circuit_op.c -lm
+./cn trace cn_tiny_graph.pdl cn_tiny_stim.pdl 4 0 tr.txt > /dev/null
+printf 'H | A | 255 | 0 | 0\n' > hl.txt
+mkdir -p fr
+# HAND: 4 steps x 3 frames per step + frame 0 = 13 frames; 4 neurons, 0 muscles
+test "$(./cv cn_tiny_graph.pdl tr.txt fr 64 64 3 hl.txt | cut -d' ' -f1-4)" = "viz frames=13 neurons=4 muscles=0"
+test "$(ls fr | grep -c '^f.*ppm$')" = "13"
+test "$(wc -l < fr/labels.txt)" = "1"
+read NAME X Y < fr/labels.txt; test "$NAME" = "A"
+# the pixel at the neuron's centre: dim before the pulse (step 0), bright after it (step 1 = frame 3: A = tanh(1) = 0.76)
+HL=$(head -c 20 fr/f0000.ppm | head -3 | wc -c)
+off() { echo $(( HL + (Y * 64 + X) * 3 )); }
+px() { od -An -tu1 -j "$(off)" -N3 "$1" | awk '{print $1+$2+$3}'; }
+b0=$(px fr/f0000.ppm); b1=$(px fr/f0003.ppm)
+test "$b1" -gt "$b0"
+# step 0 is all zero activity: the centre pixel is the dim colour (about 40,55,90 = 185) not a bright one
+test "$b0" -lt 260
+# negative control: a trace with no stimulus keeps the neuron dim in every frame
+printf '# none\n' > nostim.pdl; ./cn trace cn_tiny_graph.pdl nostim.pdl 4 0 tr0.txt > /dev/null; mkdir -p fr0; ./cv cn_tiny_graph.pdl tr0.txt fr0 64 64 3 hl.txt > /dev/null
+c3=$(px fr0/f0003.ppm); test "$c3" -lt 260
+# deterministic: the same input gives the same bytes
+mkdir -p frb; ./cv cn_tiny_graph.pdl tr.txt frb 64 64 3 hl.txt > /dev/null; cmp fr/f0005.ppm frb/f0005.ppm
+# refusals
+if ./cv cn_tiny_graph.pdl tr.txt fr 10 10 3 hl.txt 2>/dev/null; then exit 1; fi
+if ./cv cn_tiny_graph.pdl tr.txt nodir 64 64 3 hl.txt 2>/dev/null; then exit 1; fi
+if ./cv cn_tiny_graph.pdl nothere.txt fr 64 64 3 hl.txt 2>/dev/null; then exit 1; fi

@@ -1,4 +1,4 @@
-# connectome (2026-12-20): the rate-model circuit op over a wiring graph (@.apps/connectome/ops/circuit_op.c). HAND values, computed by hand from tanh(): 4 neurons A,B,C,D; edges A>B 0.5, B>C -1.0, C>C 0.3, A>D 2.0;
+# connectome (2026-12-20; case judges added later that day: trace mode and the renderer circuit_viz_op): the rate-model circuit op over a wiring graph (@.apps/connectome/ops/circuit_op.c). HAND values, computed by hand from tanh(): 4 neurons A,B,C,D; edges A>B 0.5, B>C -1.0, C>C 0.3, A>D 2.0;
 # stim A=1.0 at step 0, B=0.5 at step 2. Leak 0, 1 step: A = tanh(1) = 0.761594, B = 0. Leak 0, 2 steps: B = tanh(0.5*0.761594) = 0.363399, D = tanh(2*0.761594) = 0.909252.
 # The byte-for-byte check against an independent awk oracle (leak 0.2, 4 steps) lives in jobs/cn_judge.txt. Experiment plan: XO 32.Dec/dec-20/2.fly-and-worm-connectomes-x-our-ai-stack.md.
 RESULTS | ../results/connectome.txt
@@ -27,4 +27,17 @@ RUN | sh | -c | if $T/c.+x run $T/g.pdl $T/n.pdl 0 0 $T/x.txt 2>/dev/null; then 
 EXPECT_OUT_IS | refused | NEGATIVE-zero-steps-is-refused
 RUN | sh | -c | if $T/c.+x run $T/g.pdl $T/n.pdl 1 2 $T/x.txt 2>/dev/null; then echo accepted; else echo refused; fi
 EXPECT_OUT_IS | refused | NEGATIVE-leak-above-1-is-refused
+CLEAN |
+CASE | judges
+SCRATCH |
+COPY | @.apps/connectome/ops/circuit_op.c | circuit_op.c
+COPY | @.apps/connectome/ops/circuit_viz_op.c | circuit_viz_op.c
+COPY | @.apps/connectome/jobs/cn_tiny_graph.pdl | cn_tiny_graph.pdl
+COPY | @.apps/connectome/jobs/cn_tiny_stim.pdl | cn_tiny_stim.pdl
+COPY | @.apps/connectome/jobs/cn_judge.txt | cn_judge.txt
+COPY | @.apps/connectome/jobs/cn_viz_judge.txt | cn_viz_judge.txt
+RUN | sh | -c | cd $T; sh cn_judge.txt > /dev/null 2>&1; echo "circuit-judge-exit=$?"
+EXPECT_OUT_IS | circuit-judge-exit=0 | circuit-op-judge-incl-trace-mode-byte-for-byte-vs-awk-oracle
+RUN | sh | -c | cd $T; sh cn_viz_judge.txt > /dev/null 2>&1; echo "viz-judge-exit=$?"
+EXPECT_OUT_IS | viz-judge-exit=0 | renderer-judge-13-frames-pixel-bright-after-the-pulse-dim-without-it-deterministic-refusals
 CLEAN |

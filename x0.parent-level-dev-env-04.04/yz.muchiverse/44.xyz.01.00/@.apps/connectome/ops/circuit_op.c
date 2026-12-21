@@ -1,5 +1,6 @@
 /* circuit_op - a tiny rate-model stepper over a connectome graph (2026-12-20). Spec and hand values: jobs/cn_circuit.task.txt, judge jobs/cn_judge.txt (independent awk oracle).
- *   circuit_op run <graph> <stim> <steps> <leak> <out>
+ *   circuit_op run   <graph> <stim> <steps> <leak> <out>      final state
+ *   circuit_op trace <graph> <stim> <steps> <leak> <out>      the state after EVERY step: rows  T | <step 1..steps> | <name> | <value %.6f>  (step s = the state after s updates; the last step equals `run` with the same steps)
  * graph rows:  N | <name>   and   E | <from> | <to> | <weight>      stim rows:  STIM | <step> | <name> | <value>      (# lines and blank lines ignored)
  * Update (x(0)=0, synchronous): a_j = leak*x_j + stim(t,j) + sum over edges i->j of w*x_i ;  x_j(t+1) = tanh(a_j).
  * Output: one row per neuron in graph order  X | <name> | %.6f ; stdout one line  circuit neurons=N edges=E steps=S. Errors: stderr, exit 2, no output file.
@@ -52,8 +53,9 @@ static int find(const char *nm) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 7 || strcmp(argv[1], "run")) {
-        fprintf(stderr, "usage: circuit_op run <graph> <stim> <steps> <leak> <out>\n");
+    int trace = argc == 7 && !strcmp(argv[1], "trace");
+    if (argc != 7 || (strcmp(argv[1], "run") && !trace)) {
+        fprintf(stderr, "usage: circuit_op run|trace <graph> <stim> <steps> <leak> <out>\n");
         return 2;
     }
     char *end;
@@ -119,6 +121,7 @@ int main(int argc, char **argv) {
     }
     fclose(sf);
 
+    FILE *o = NULL;
     double *x = calloc((size_t)(nn ? nn : 1), sizeof *x), *a = calloc((size_t)(nn ? nn : 1), sizeof *a);
     if (!x || !a) die("out of memory");
     for (long t = 0; t < steps; t++) {
@@ -126,11 +129,17 @@ int main(int argc, char **argv) {
         for (long k = 0; k < ns; k++) if (ss[k] == t) a[sn[k]] += sv[k];
         for (long k = 0; k < ne; k++) a[et[k]] += ew[k] * x[ef[k]];
         for (int j = 0; j < nn; j++) x[j] = tanh(a[j]);
+        if (trace) {
+            if (!o) { o = fopen(argv[6], "w"); if (!o) die("cannot write the output"); }
+            for (int j = 0; j < nn; j++) fprintf(o, "T | %ld | %s | %.6f\n", t + 1, names[j], x[j]);
+        }
     }
 
-    FILE *o = fopen(argv[6], "w");
-    if (!o) die("cannot write the output");
-    for (int j = 0; j < nn; j++) fprintf(o, "X | %s | %.6f\n", names[j], x[j]);
+    if (!trace) {
+        o = fopen(argv[6], "w");
+        if (!o) die("cannot write the output");
+        for (int j = 0; j < nn; j++) fprintf(o, "X | %s | %.6f\n", names[j], x[j]);
+    }
     if (fclose(o)) die("cannot write the output");
     printf("circuit neurons=%d edges=%ld steps=%ld\n", nn, ne, steps);
     return 0;
