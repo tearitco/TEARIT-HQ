@@ -26,6 +26,12 @@
 #include <sys/wait.h>
 #include <dirent.h>
 #define MAXC 40
+/* PER-WINDOW STATE (2026-12-21, owner: "the sidebar should be specific per board pid, not shared"): the sidebar switch files (sides.txt, pal.txt, pal_nav.txt, ...) of an EXTRA editor window live in that window's own board folder, $PCHQ_PKG/board/state (open_board.sh seeds them and keeps vars= relative); the first window keeps the shared folder under the app. A caller without PCHQ_PKG (a daemon, a game driver) writes the shared one. */
+static const char *bdir(const char *house) {
+    static char d[4400]; const char *pkg = getenv("PCHQ_PKG");
+    if (pkg && strstr(pkg, "/rpg-edit-hq/instances/")) { snprintf(d, sizeof d, "%s/board/state", pkg); if (access(d, W_OK) == 0) return d; }
+    snprintf(d, sizeof d, "%s/@.apps/rpg-edit-hq/board/state", house); return d;
+}
 static char KEY[MAXC][64], LAB[MAXC][96]; static int nc, SIDE[MAXC];
 static void trim(char *s) { size_t n = strlen(s); while (n && (s[n-1]==' '||s[n-1]=='\n'||s[n-1]=='\r'||s[n-1]=='\t')) s[--n]=0; char *p=s; while (*p==' '||*p=='\t') p++; if (p!=s) memmove(s,p,strlen(p)+1); }
 static void load_cats(const char *house) {
@@ -214,15 +220,15 @@ int main(int argc, char **argv) {
         /* 2026-11-07 (decision D52): rebuild ONLY the Harness rows of pal.txt for the open book and page, touching nothing else (no sidebar change, unlike `restore`). The board projector runs this through
          * board/page_hooks.pdl when the book or page changes and at its first sample, so a freshly opened book no longer shows a stale list (it showed 6 rows instead of 13 until another verb ran). */
         char palp[4300], ui[4200], bl[80] = "", pl[80] = "", hop[4300], hrows[4300];
-        snprintf(palp, sizeof palp, "%s/@.apps/rpg-edit-hq/board/state/pal.txt", house);
-        snprintf(ui, sizeof ui, "%s/@.apps/rpg-edit-hq/board/state/ui.txt", house);
+        snprintf(palp, sizeof palp, "%s/pal.txt", bdir(house));
+        snprintf(ui, sizeof ui, "%s/ui.txt", bdir(house));
         kv_get(ui, "book_label", bl, sizeof bl); kv_get(ui, "page_label", pl, sizeof pl);
         char *bc = strchr(bl, ':'); if (bc) memmove(bl, bc + 1, strlen(bc + 1) + 1);
         char *pc = strchr(pl, ':'); if (pc) memmove(pl, pc + 1, strlen(pc + 1) + 1);
         prefer_book_id(house, bl, sizeof bl);
         if (argc > 4 && argv[3][0] && argv[4][0]) { char dp_[4400]; snprintf(dp_, sizeof dp_, "%s/@.apps/%s", house, argv[3]); if (!strchr(argv[3], '/') && access(dp_, F_OK) == 0) snprintf(bl, sizeof bl, "%s", argv[3]); /* a book LABEL such as "RM sandbox" is not a folder: keep the id prefer_book_id found (2026-12-13: the ? tab vanished) */ snprintf(pl, sizeof pl, "%s", argv[4]); }   /* the projector passes the ids: ui.txt may not be written yet this tick */
         snprintf(hop, sizeof hop, "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", house);
-        snprintf(hrows, sizeof hrows, "%s/@.apps/rpg-edit-hq/board/state/harness_rows.txt", house);
+        snprintf(hrows, sizeof hrows, "%s/harness_rows.txt", bdir(house));
         int nhr = 0, ntut = 0, nhelp = 0;
         if (access(hop, X_OK) == 0) {
             pid_t c = fork();
@@ -256,9 +262,9 @@ int main(int argc, char **argv) {
         /* 2026-11-07 (decision D52): the rows, their kind (CASE or ACTION), their confirm and what they run come from DATA read by harness_menu_op (#.desktop/harness_menu.pdl and
          * @.apps/<book>/harness.pdl); this verb only runs the picked row. Before this, seven centroid rows were hard-coded here, `clear` did not bump cells.marker (the window did not redraw),
          * and any other key ran /tmp/prisc (gone after a reboot, failing silently). A row that asks first (confirm yes) turns its own label into `CONFIRM <label>?` until it is picked again. */
-        char palp[4300]; snprintf(palp, sizeof palp, "%s/@.apps/rpg-edit-hq/board/state/pal.txt", house);
+        char palp[4300]; snprintf(palp, sizeof palp, "%s/pal.txt", bdir(house));
         char ui[4200], bl[80] = "", pl[80] = "", pend[64] = "", hop[4300];
-        snprintf(ui, sizeof ui, "%s/@.apps/rpg-edit-hq/board/state/ui.txt", house);
+        snprintf(ui, sizeof ui, "%s/ui.txt", bdir(house));
         kv_get(ui, "book_label", bl, sizeof bl); kv_get(ui, "page_label", pl, sizeof pl);
         char *bc = strchr(bl, ':'); if (bc) memmove(bl, bc + 1, strlen(bc + 1) + 1);
         char *pc = strchr(pl, ':'); if (pc) memmove(pl, pc + 1, strlen(pc + 1) + 1);
@@ -297,11 +303,11 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(verb, "toparm") && arg[0]) {
-        char np0[4300]; snprintf(np0, sizeof np0, "%s/@.apps/rpg-edit-hq/board/state/pal_nav.txt", house);
+        char np0[4300]; snprintf(np0, sizeof np0, "%s/pal_nav.txt", bdir(house));
         kv_set(np0, "kind", ""); kv_set(np0, "level", "0");
         topix = argc > 4 ? atoi(argv[4]) : 0; verb = "pick";
     }
-    char sides[4200], pal[4200]; snprintf(sides, sizeof sides, "%s/@.apps/rpg-edit-hq/board/state/sides.txt", house); snprintf(pal, sizeof pal, "%s/@.apps/rpg-edit-hq/board/state/pal.txt", house);
+    char sides[4200], pal[4200]; snprintf(sides, sizeof sides, "%s/sides.txt", bdir(house)); snprintf(pal, sizeof pal, "%s/pal.txt", bdir(house));
     load_cats(house);
     int log_hist = 1; char title[96] = "";
     if (!strcmp(verb, "book_layout") && argc > 4 && argv[4][0] && idchars(argv[4])) {   /* a page with a remembered choice (sides_pages.pdl) beats the book default and the unchanged-book rule */
@@ -316,14 +322,14 @@ int main(int argc, char **argv) {
         for (char *q = bk; *q; q++) { if (*q == ' ') *q = '-'; }   /* 2026-12-21: the hook passes the book LABEL ("Earth moth"); a label with spaces is the folder id with dashes (earth-moth) */
         for (char *q = bk; *q; q++) { if (*q >= 'A' && *q <= 'Z') *q = (char)(*q - 'A' + 'a'); if (!((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '-' || *q == '_')) okb = 0; }
         if (!okb) { printf("BOOK_LAYOUT refused (book name)\n"); return 0; }
-        char lastp[4300], prev[80] = ""; snprintf(lastp, sizeof lastp, "%s/@.apps/rpg-edit-hq/board/state/book_layout_last.txt", house); kv_get(lastp, "book", prev, sizeof prev);
+        char lastp[4300], prev[80] = ""; snprintf(lastp, sizeof lastp, "%s/book_layout_last.txt", bdir(house)); kv_get(lastp, "book", prev, sizeof prev);
         if (!strcmp(prev, bk)) { printf("BOOK_LAYOUT %s unchanged\n", bk); return 0; }
         kv_set(lastp, "book", bk);
         char prp[4300], pst[32] = ""; snprintf(prp, sizeof prp, "%s/@.apps/rpg-edit-hq/state/prefs.txt", house); kv_get(prp, "sidebar_start", pst, sizeof pst);
         if (pst[0] && strcmp(pst, "last") && strcmp(pst, "layout")) { printf("BOOK_LAYOUT %s skipped (sidebar_start=%s wins)\n", bk, pst); return 0; }
         char lp[4300], want[32] = ""; snprintf(lp, sizeof lp, "%s/@.apps/%s/layout.pdl", house, bk); FILE *lf = fopen(lp, "r");
         if (lf) { char row[200], a[24], c[32]; while (fgets(row, sizeof row, lf)) { if (row[0] == '#') continue; if (sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "left")) snprintf(want, sizeof want, "%s", c); } fclose(lf); }
-        char sp0[4200], cur[8] = ""; snprintf(sp0, sizeof sp0, "%s/@.apps/rpg-edit-hq/board/state/sides.txt", house); kv_get(sp0, "side_stamp", cur, sizeof cur);
+        char sp0[4200], cur[8] = ""; snprintf(sp0, sizeof sp0, "%s/sides.txt", bdir(house)); kv_get(sp0, "side_stamp", cur, sizeof cur);
         if (!strcmp(want, "stamps")) verb = "stamps"; else if (!strcmp(want, "palettes")) verb = "open"; else if (!strcmp(want, "pets")) verb = "pets"; else if (!strcmp(want, "none")) verb = "none";
         else if (cur[0]) verb = "open"; else { printf("BOOK_LAYOUT %s no default\n", bk); return 0; }
         printf("BOOK_LAYOUT %s -> %s\n", bk, verb); log_hist = 0;
@@ -372,7 +378,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "stamps")) { if (log_hist) hist_add(house, "stamps"); kv_set(sides, "side_stamp", "1"); kv_set(sides, "side_left", ""); kv_set(sides, "side_pal", ""); }   /* the Make stamp bank (a Mario Maker style item bank, 2026-11-18): the left slot shows it instead of pets or palettes; the list itself is the game feed state/stamps_ui.txt */
     else if (!strcmp(verb, "tiles") || !strcmp(verb, "pick")) { if (log_hist) hist_add(house, "palettes");
         /* pick <key>: at the list = open that palette (at its first level with a choice), at a level = choose it and go down */
-        char np[4300]; snprintf(np, sizeof np, "%s/@.apps/rpg-edit-hq/board/state/pal_nav.txt", house); char nk[64], nl[16]; kv_get(np, "kind", nk, sizeof nk); kv_get(np, "level", nl, sizeof nl);
+        char np[4300]; snprintf(np, sizeof np, "%s/pal_nav.txt", bdir(house)); char nk[64], nl[16]; kv_get(np, "kind", nk, sizeof nk); kv_get(np, "level", nl, sizeof nl);
         int lvl = nk[0] && nl[0] ? atoi(nl) : 0;
         g_off = 0;      /* a pick starts at the first page of whatever it opens */
         if (lvl == 0) {
@@ -391,11 +397,11 @@ int main(int argc, char **argv) {
         int i = atoi(arg); char g[64], sp[1024], k[64], pm[4200];
         char kk[64]; snprintf(kk, sizeof kk, "ptile_%d_glyph", i); kv_get(pal, kk, g, sizeof g); snprintf(kk, sizeof kk, "ptile_%d_sprite", i); kv_get(pal, kk, sp, sizeof sp); kv_get(pal, "pal_key", k, sizeof k);
         if (!g[0] && !sp[0]) { fprintf(stderr, "pal_side: no tile %d\n", i); return 1; }
-        char bp[4200], bt[4300]; snprintf(bp, sizeof bp, "%s/@.apps/rpg-edit-hq/board/state/brush.txt", house); snprintf(bt, sizeof bt, "%s.tmp", bp);
+        char bp[4200], bt[4300]; snprintf(bp, sizeof bp, "%s/brush.txt", bdir(house)); snprintf(bt, sizeof bt, "%s.tmp", bp);
         FILE *o = fopen(bt, "w"); if (!o) return 1; fprintf(o, "key=%s\nglyph=%s\nsprite=%s\n", k, g, sp); fclose(o); rename(bt, bp);
         kv_set(pal, "pal_armed", g[0] ? g : "tile");
         {   /* engine side: brush mode + the green placer armed at the selector (the Move placer's shape; Enter then places, Esc leaves) */
-            char ui[4200], sess[4200], xp[4300], xb[512] = "", bm[4400], pp[4400]; snprintf(ui, sizeof ui, "%s/@.apps/rpg-edit-hq/board/state/ui.txt", house); kv_get(ui, "bv_session", sess, sizeof sess);
+            char ui[4200], sess[4200], xp[4300], xb[512] = "", bm[4400], pp[4400]; snprintf(ui, sizeof ui, "%s/ui.txt", bdir(house)); kv_get(ui, "bv_session", sess, sizeof sess);
             if (sess[0] && access(sess, F_OK) == 0) {
                 int px = 8, py = 8, pz = 0; snprintf(xp, sizeof xp, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt", house);
                 char v[32]; kv_get(xp, "pos_x", v, sizeof v); if (v[0]) px = atoi(v); kv_get(xp, "pos_y", v, sizeof v); if (v[0]) py = atoi(v); kv_get(xp, "pos_z", v, sizeof v); if (v[0]) pz = atoi(v); (void)xb;
@@ -411,7 +417,7 @@ int main(int argc, char **argv) {
         return 0;
     } else if (strcmp(verb, "back") && strcmp(verb, "list") && strcmp(verb, "next") && strcmp(verb, "prev")) { fprintf(stderr, "pal_side: unknown verb %s\n", verb); return 2; }
     /* the view = the nav state (kind, level): back goes up to the previous level that has a choice, list resets, every other verb (open / pets / none / restore / pick) shows where you are */
-    char np[4300]; snprintf(np, sizeof np, "%s/@.apps/rpg-edit-hq/board/state/pal_nav.txt", house); char nk[64] = "", nl[16] = ""; kv_get(np, "kind", nk, sizeof nk); kv_get(np, "level", nl, sizeof nl);
+    char np[4300]; snprintf(np, sizeof np, "%s/pal_nav.txt", bdir(house)); char nk[64] = "", nl[16] = ""; kv_get(np, "kind", nk, sizeof nk); kv_get(np, "level", nl, sizeof nl);
     int lvl = nk[0] && nl[0] ? atoi(nl) : 0; if (lvl < 0 || lvl > 4) lvl = 0;
     if (!strcmp(verb, "list")) lvl = 0;
     int page = 0; { char pg[16]; kv_get(np, "page", pg, sizeof pg); page = atoi(pg); if (page < 0) page = 0; }
@@ -473,13 +479,13 @@ int main(int argc, char **argv) {
          * each CASE row carrying its last verdict). board/state/harness_rows.txt is a PROJECTION the op rewrites on every call (label TAB id per line, at most 48 rows, replaced atomically). */
         {
             char ui[4200], bl[80] = "", pl[80] = "", hop[4300], hrows[4300];
-            snprintf(ui, sizeof ui, "%s/@.apps/rpg-edit-hq/board/state/ui.txt", house);
+            snprintf(ui, sizeof ui, "%s/ui.txt", bdir(house));
             kv_get(ui, "book_label", bl, sizeof bl); kv_get(ui, "page_label", pl, sizeof pl);
             char *bc = strchr(bl, ':'); if (bc) memmove(bl, bc + 1, strlen(bc + 1) + 1);
             char *pc = strchr(pl, ':'); if (pc) memmove(pl, pc + 1, strlen(pc + 1) + 1);
         prefer_book_id(house, bl, sizeof bl);
             snprintf(hop, sizeof hop, "%s/&.widgits/_shared-lib/ops/+x/harness_menu_op.+x", house);
-            snprintf(hrows, sizeof hrows, "%s/@.apps/rpg-edit-hq/board/state/harness_rows.txt", house);
+            snprintf(hrows, sizeof hrows, "%s/harness_rows.txt", bdir(house));
             int nhr = 0;
             if (access(hop, X_OK) == 0) {
                 pid_t c = fork();
@@ -506,7 +512,7 @@ int main(int argc, char **argv) {
     if (lvl == 4) for (int i = 0; i < nt; i++) fprintf(o, "ptile_%d_glyph=%s\nptile_%d_sprite=%s\n", i, TG[i], i, TS[i]);
     fclose(o); rename(tmp, pal);
     if (topix >= 0 && topix < nt && (TG[topix][0] || TS[topix][0])) {
-        char bp[4200], bt[4300]; snprintf(bp, sizeof bp, "%s/@.apps/rpg-edit-hq/board/state/brush.txt", house); snprintf(bt, sizeof bt, "%s.tmp", bp);
+        char bp[4200], bt[4300]; snprintf(bp, sizeof bp, "%s/brush.txt", bdir(house)); snprintf(bt, sizeof bt, "%s.tmp", bp);
         FILE *bf = fopen(bt, "w"); if (bf) { fprintf(bf, "key=%s\nglyph=%s\nsprite=%s\n", arg, TG[topix], TS[topix]); fclose(bf); rename(bt, bp); }
         kv_set(pal, "pal_armed", TG[topix][0] ? TG[topix] : "tile");
     }

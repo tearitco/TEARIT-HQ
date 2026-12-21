@@ -38,9 +38,9 @@ ps -eo stat,comm | awk '$2=="rpg_edit_hq.+x" && $1 !~ /Z/{f=1} END{exit !f}' || 
 # shared files (the daemon's ../state/*, sides, pal, prefs, ctx, gm_defaults) by absolute path, exactly as the first window reads them. The first window (BD = $HERE) is unchanged.
 BD="$HERE"
 if [ -n "${PCHQ_KEEP_OPEN:-}" ]; then
-    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"
+    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"; for _s in sides.txt pal.txt; do [ -f "$BD/state/$_s" ] || { [ -f "$HERE/state/$_s" ] && cp "$HERE/state/$_s" "$BD/state/$_s"; }; done   # 2026-12-21: the sidebar switches (sides.txt, pal.txt) are PER WINDOW: seeded from the first window once, read and written in this window own folder (vars= keeps them relative, pal_side bdir())
     for _f in pchq-board.css page_hooks.pdl side_style.pdl layout_runtime_keys.txt; do [ -f "$HERE/$_f" ] && cp "$HERE/$_f" "$BD/$_f"; done
-    sed "5s#\.\./state/#$APP/state/#g; 5s# state/sides.txt# $HERE/state/sides.txt#; 5s# state/pal.txt# $HERE/state/pal.txt#; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# state/ctx.txt# $HERE/state/ctx.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"
+    sed "5s#\.\./state/#$APP/state/#g; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# state/ctx.txt# $HERE/state/ctx.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"
 fi
 PCHQ_BOARD_TPL="$BD/pchq-board.xhtpm" sh "$HOUSE/@.apps/piececraft-hq/open_pchq_board.sh" "$HOUSE" || exit 1
 # The world stops with its window (owner decision 2026-11-02): hand the daemon to the board window, so closing the window ends the daemon (and the game clock it owns) within ~35 s.

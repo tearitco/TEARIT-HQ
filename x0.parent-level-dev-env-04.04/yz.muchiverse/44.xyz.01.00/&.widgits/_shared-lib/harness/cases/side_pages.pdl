@@ -19,3 +19,21 @@ EXPECT_OUT_IS | side_stamp=1 | window-open-restores-the-page-x-choice-after-pets
 RUN | sh | -c | cd $T; sed -i 's/snprintf(o, n, "%s", fl\[4\]);/;/' pal_side.c; gcc -std=gnu11 -O2 -w -o ps2 pal_side.c; PCHQ_PKG=$T/pkg ./ps2 $T/h book_layout Earth-moth page_x > /dev/null; PCHQ_PKG=$T/pkg ./ps2 $T/h pets > /dev/null; PCHQ_PKG=$T/pkg ./ps2 $T/h book_layout Earth-moth page_x > /dev/null; grep -h side_stamp h/@.apps/rpg-edit-hq/board/state/sides.txt
 EXPECT_OUT_IS | side_stamp= | NEGATIVE-with-the-memory-lookup-disabled-the-page-x-stamps-are-lost
 CLEAN |
+CASE | per_window
+SCRATCH |
+COPY | @.apps/rpg-edit-hq/ops/pal_side.c | pal_side.c
+COPY | &.widgits/_shared-lib/harness/fixtures/side_pages/layout.pdl | layout.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/side_pages/prefs.txt | prefs.txt
+RUN | sh | -c | cd $T; gcc -std=gnu11 -O2 -w -o ps pal_side.c; mkdir -p h/@.apps/rpg-edit-hq/board/state h/@.apps/rpg-edit-hq/state h/@.apps/rpg-edit-hq/instances/x/board/state h/@.apps/rpg-edit-hq/instances/x/pieces/world_01 h/@.apps/earth-moth; cp prefs.txt h/@.apps/rpg-edit-hq/state/prefs.txt; cp layout.pdl h/@.apps/earth-moth/layout.pdl; echo built
+EXPECT_OUT_IS | built | the-copy-builds
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/h/@.apps/rpg-edit-hq/instances/x ./ps $T/h stamps > /dev/null; grep -h side_stamp h/@.apps/rpg-edit-hq/instances/x/board/state/sides.txt
+EXPECT_OUT_IS | side_stamp=1 | an-instance-window-writes-its-own-sides-file
+RUN | sh | -c | cd $T; test -f h/@.apps/rpg-edit-hq/board/state/sides.txt; echo $?
+EXPECT_OUT_IS | 1 | and-leaves-the-editor-base-file-alone
+RUN | sh | -c | cd $T; ./ps $T/h open > /dev/null; grep -h side_pal h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_pal=1 | the-first-window-writes-the-base-file
+RUN | sh | -c | cd $T; grep -h side_stamp h/@.apps/rpg-edit-hq/instances/x/board/state/sides.txt
+EXPECT_OUT_IS | side_stamp=1 | and-the-instance-window-is-not-moved-by-it
+RUN | sh | -c | cd $T; rm -f h/@.apps/rpg-edit-hq/instances/x/board/state/sides.txt; sed -i 's/strstr(pkg, "\/rpg-edit-hq\/instances\/")/strstr(pkg, "\/NEVER\/")/' pal_side.c; gcc -std=gnu11 -O2 -w -o ps2 pal_side.c; PCHQ_PKG=$T/h/@.apps/rpg-edit-hq/instances/x ./ps2 $T/h stamps > /dev/null; test -f h/@.apps/rpg-edit-hq/instances/x/board/state/sides.txt; echo $?
+EXPECT_OUT_IS | 1 | NEGATIVE-with-the-per-window-rule-disabled-the-instance-gets-no-file
+CLEAN |
