@@ -42,7 +42,7 @@ RUN | sh | -c | grep -c "^stamp_6_act='.*bank_places_op.+x' '.*' 'toggle'$" $T/s
 EXPECT_OUT_IS | 1 | its-action-is-the-one-op-in-house-form
 RUN | sh | -c | grep -c "^stamp_7_label=> Mothra base" $T/snap2.txt
 EXPECT_OUT_IS | 1 | the-jump-sits-right-under-the-switch
-RUN | sh | -c | grep -c "^stamp_7_act='.*earth_moth_op.+x' goto_cell 64 73 '.*'$" $T/snap2.txt
+RUN | sh | -c | grep -c "^stamp_7_act='.*earth_moth_op.+x' goto_cell 64 73 '.*' '-52'$" $T/snap2.txt
 EXPECT_OUT_IS | 1 | the-jump-only-moves-the-camera
 RUN | sh | -c | grep -c "target" $T/snap2.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-a-jump-never-sets-a-game-target

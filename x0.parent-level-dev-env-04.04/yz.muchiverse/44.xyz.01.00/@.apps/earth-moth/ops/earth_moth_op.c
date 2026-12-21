@@ -489,11 +489,22 @@ static int step_op(const char *etopo, const char *ledger, const char *dir) {
 /* jump the board camera (2026-12-20, owner: "it should work like google maps"): the engine re-reads selector_x/selector_y from the session's
  * bv_state.txt on its next key, so write both, then append one redraw nudge (126) to the engine relay. <edit> is the editor folder; its
  * board/state/ui.txt names the live session (bv_session=). A camera/selector is a view preference, never game state: the ledger row is the fact. */
-static void jump_view(const char *edit, int x, int y) {
+static void jump_view_lv(const char *edit, int x, int y, int level);
+static void jump_view(const char *edit, int x, int y) { jump_view_lv(edit, x, y, 0); }
+/* level 0 = the generic close view below; a negative level = straight down at that camera level (JUMP rows of jumps.pdl, 2026-12-21).
+ * WHICH WINDOW (2026-12-21, owner: "button jumps aren't working"): the action runs as a child of the window that was pressed, and every window process carries its own PCHQ_PKG; an extra window's package is <app>/instances/<id> with its own board/state/ui.txt. That session is used when it exists; only otherwise (the first window, whose board dir is <edit>/board) the editor folder
+ * <edit> is used. Before this the jump always moved the FIRST window, so a press in any other window did nothing visible. */
+static void jump_view_lv(const char *edit, int x, int y, int level) {
     char ui[1100], sess[1300] = "", ln[1200], bp[1400], np[1410], rp[1400];
     FILE *f, *o;
+    const char *pkg = getenv("PCHQ_PKG");
     if (!edit || !edit[0]) return;
-    snprintf(ui, sizeof ui, "%s/board/state/ui.txt", edit);
+    ui[0] = 0;
+    if (pkg && pkg[0] && strstr(pkg, "/instances/") && strlen(pkg) < 1000) {
+        snprintf(ui, sizeof ui, "%s/board/state/ui.txt", pkg);
+        if (access(ui, R_OK) != 0) ui[0] = 0;
+    }
+    if (!ui[0]) snprintf(ui, sizeof ui, "%s/board/state/ui.txt", edit);
     f = fopen(ui, "r");
     if (!f) return;
     while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "bv_session=", 11)) { snprintf(sess, sizeof sess, "%s", ln + 11); sess[strcspn(sess, "\r\n")] = 0; break; }
@@ -504,10 +515,11 @@ static void jump_view(const char *edit, int x, int y) {
     f = fopen(bp, "r");
     o = fopen(np, "w");
     if (!o) { if (f) fclose(f); return; }
-    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11) && strncmp(ln, "camera_mode=", 12) && strncmp(ln, "cam_yaw=", 8) && strncmp(ln, "cam_pitch=", 10) && strncmp(ln, "cam_pan_", 8) && strncmp(ln, "cam_z_level=", 12)) fputs(ln, o);
+    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11) && strncmp(ln, "camera_mode=", 12) && strncmp(ln, "cam_yaw=", 8) && strncmp(ln, "cam_pitch=", 10) && strncmp(ln, "cam_pan_", 8) && strncmp(ln, "cam_z_level=", 12) && (level >= 0 || strncmp(ln, "cam_base_", 9))) fputs(ln, o);
     fprintf(o, "selector_x=%d\nselector_y=%d\n", x, y);
     /* CLOSE view (measured 2026-12-20 on planet alpha): free camera, straight down at the cursor, height level -30 = Europe fills the frame with the pink pillars readable; -50 touches the ground. */
-    fputs("camera_mode=3\ncam_yaw=180\ncam_pitch=-80\ncam_pan_x=0\ncam_pan_y=-8\ncam_pan_z=0\ncam_z_level=-30\n", o);
+    if (level < 0) fprintf(o, "cam_base_x=%d\ncam_base_z=%d\ncamera_mode=3\ncam_yaw=180\ncam_pitch=-89\ncam_pan_x=0\ncam_pan_y=0\ncam_pan_z=0\ncam_z_level=%d\n", x, y, level);   /* the free camera sits on cam_base (camdir_op writes it too), so a level jump sets it */
+    else fputs("camera_mode=3\ncam_yaw=180\ncam_pitch=-80\ncam_pan_x=0\ncam_pan_y=-8\ncam_pan_z=0\ncam_z_level=-30\n", o);
     if (f) fclose(f);
     fclose(o);
     if (rename(np, bp)) { remove(np); return; }
@@ -778,13 +790,13 @@ static int formula_op(void) {
 }
 
 /* goto_cell <x> <y> <edit_dir> (2026-12-20): jump the cursor and the camera to a GAME cell of a planet page (a city or a unit of the civ ledger). Same jump_view as `goto`, no ledger row (a camera move is not a game fact). rc2 bad number or out of 0..N-1; prints JUMP x y. */
-static int goto_cell_op(const char *sx, const char *sy, const char *edit) {
+static int goto_cell_op(const char *sx, const char *sy, const char *edit, int level) {
     char *e1, *e2; long x = strtol(sx, &e1, 10), y = strtol(sy, &e2, 10);
     if (*sx == 0 || *sy == 0 || *e1 || *e2 || x < 0 || y < 0 || x >= N || y >= N || !edit || !edit[0]) { fprintf(stderr, "fail goto_cell\n"); return 2; }
-    jump_view(edit, (int)x, (int)y);
+    jump_view_lv(edit, (int)x, (int)y, level);
     printf("JUMP %ld %ld\n", x, y);
     fflush(stdout);
-    if (fork() == 0) { fclose(stdout); sleep(2); jump_view(edit, (int)x, (int)y); _exit(0); }
+    if (fork() == 0) { fclose(stdout); sleep(2); jump_view_lv(edit, (int)x, (int)y, level); _exit(0); }
     return 0;
 }
 
@@ -818,7 +830,16 @@ int main(int argc, char **argv) {
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
     if (argc >= 5 && !strcmp(cmd, "find")) return find_op(argv[3], argv[4]);
     if (argc == 4 && !strcmp(cmd, "target")) return target_op(argv[2], argv[3]);
-    if (argc == 5 && !strcmp(cmd, "goto_cell")) return goto_cell_op(argv[2], argv[3], argv[4]);
+    if ((argc == 5 || argc == 6) && !strcmp(cmd, "goto_cell")) {   /* goto_cell <x> <y> <edit> [level]: level = a camera level between -200 and -1 (straight down); none = the generic close view */
+        int lv = 0;
+        if (argc == 6) {
+            char *le;
+            long l = strtol(argv[5], &le, 10);
+            if (!argv[5][0] || *le || l > -1 || l < -200) { fprintf(stderr, "fail goto_cell level\n"); return 2; }
+            lv = (int)l;
+        }
+        return goto_cell_op(argv[2], argv[3], argv[4], lv);
+    }
     if (argc >= 6 && !strcmp(cmd, "goto")) return goto_op(argv[2], argv[3], argv[4], argv[5], argc >= 7 ? argv[6] : NULL, argc >= 8 ? argv[7] : NULL);
     if (argc >= 3 && !strcmp(cmd, "rim")) {
         int16_t *e = load_etopo(argv[2]);

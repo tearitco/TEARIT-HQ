@@ -1,2 +1,2 @@
-# jumps.pdl - the book-level jump list (owner 2026-12-21: charlie wants a jump entry for Mothra base; moon and mars copies come next). JUMP | label | cell x | cell y. Read by ops/earth_moth_driver.c into the left bank right under the Jump-to switch; hidden with the switch (ops/bank_places_op.c). A jump only moves the camera.
-JUMP | Mothra base | 64 | 73
+# jumps.pdl - the book-level jump list (owner 2026-12-21). JUMP | label | cell x | cell y [| camera level -200..-1]: with a level the camera lands straight down at that level (Mothra base -52 = the small base fills the view), without it the generic close view. The jump moves the window that was PRESSED (its own PCHQ_PKG session). Hidden with the Jump-to switch (ops/bank_places_op.c).
+JUMP | Mothra base | 64 | 73 | -52

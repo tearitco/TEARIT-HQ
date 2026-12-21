@@ -339,7 +339,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         }
         /* BOOK JUMPS (2026-12-21, owner: charlie wants a jump entry for Mothra base): rows `JUMP | label | x | y` of <book>/jumps.pdl, up to 8, shown right under the switch cell; same filter and the same hide switch as the places. A jump only moves the camera (goto_cell); it never sets a game target. */
         char jl[8][72];
-        int jx[8], jy[8], nj = 0;
+        int jx[8], jy[8], jv[8], nj = 0;
         if (!fcoord && !hide) {
             char jp[1100];
             FILE *jf;
@@ -347,8 +347,11 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             jf = fopen(jp, "r");
             while (jf && nj < 8 && fgets(ln, sizeof ln, jf)) {
                 char lab[72];
-                int x, y;
-                if (strncmp(ln, "JUMP | ", 7) != 0 || sscanf(ln + 7, "%71[^|] | %d | %d", lab, &x, &y) != 3) {
+                int x, y, lv = 0;
+                if (strncmp(ln, "JUMP | ", 7) != 0 || sscanf(ln + 7, "%71[^|] | %d | %d | %d", lab, &x, &y, &lv) < 3) {
+                    continue;
+                }
+                if (lv != 0 && (lv > -1 || lv < -200)) {
                     continue;
                 }
                 size_t L = strlen(lab);
@@ -372,6 +375,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 snprintf(jl[nj], sizeof jl[nj], "%s", lab);
                 jx[nj] = x;
                 jy[nj] = y;
+                jv[nj] = lv;
                 nj++;
             }
             if (jf) {
@@ -399,7 +403,11 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         fputs(sbuf, f);
         fprintf(f, "stamp_%d_label=Jump-to list: %s\nstamp_%d_act='%s/@.apps/earth-moth/ops/+x/bank_places_op.+x' '%s' 'toggle'\n", 4 + nbtn, hide ? "show" : "hide", 4 + nbtn, g_house, book);
         for (i = 0; i < nj; i++) {
-            fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit);
+            if (jv[i] != 0) {
+                fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s' '%d'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jv[i]);
+            } else {
+                fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit);
+            }
         }
         if (fcoord) {
             fprintf(f, "stamp_%d_label=> %.2f, %.2f\n", 4 + nb + np, flat, flon);

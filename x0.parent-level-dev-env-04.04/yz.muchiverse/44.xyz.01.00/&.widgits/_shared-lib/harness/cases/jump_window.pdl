@@ -1,0 +1,36 @@
+# jump_window (2026-12-21, owner: "button jumps aren't working"): earth_moth_op goto_cell moved ONLY the first editor's session (<edit>/board/state/ui.txt); a press in any other window (an instance, PCHQ_PKG = <app>/instances/<id>) did nothing visible. Now the pressed window's own session moves; the first editor's does not. Scratch only.
+# HAND VALUES: jump to cell 64,73 with level -52: selector_x=64 selector_y=73 cam_z_level=-52 cam_pitch=-89 in the INSTANCE session; the first editor session keeps selector_x=1.
+# NEGATIVE: the op from before the change (fixture) moves the first session and leaves the instance session alone.
+RESULTS | ../results/jump_window.txt
+CASE | build
+SCRATCH |
+MKDIR | h/@.apps/earth-moth/ops/+x
+COPY | @.apps/earth-moth/bodies.pdl | h/@.apps/earth-moth/bodies.pdl
+RUN | gcc | -O2 | -w | -o | $T/h/@.apps/earth-moth/ops/+x/emo_new | $HOUSE/@.apps/earth-moth/ops/earth_moth_op.c | -lm | -lpng
+EXPECT_EXIT | 0 | the-op-builds-from-source
+COPY | &.widgits/_shared-lib/harness/fixtures/jump_window/earth_moth_op_before.c | emo_old.c
+RUN | gcc | -O2 | -w | -o | $T/h/@.apps/earth-moth/ops/+x/emo_old | $T/emo_old.c | -lm | -lpng
+EXPECT_EXIT | 0 | the-fixture-from-before-the-change-builds
+CASE | new_op
+RUN | sh | -c | cd $T; mkdir -p edit/board/state sessA/pieces/system inst/board/state sessB/pieces/system sessB/pieces/apps/player_app sessA/pieces/apps/player_app; echo "bv_session=$T/sessA" > edit/board/state/ui.txt; echo "bv_session=$T/sessB" > inst/board/state/ui.txt; printf 'selector_x=1\nselector_y=1\n' > sessA/pieces/system/bv_state.txt; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x; mkdir -p $T/instances; rm -rf $T/instances/x; cp -r inst $T/instances/x; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 64 73 $T/edit -52 > /dev/null; sleep 1; grep -c "selector_x=64" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | the-pressed-window-session-moved
+RUN | sh | -c | grep -c "cam_z_level=-52" $T/sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | to-the-level-of-the-jump-row
+RUN | sh | -c | grep -c "^cam_base_x=64$" $T/sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | the-camera-base-is-the-jump-cell-x
+RUN | sh | -c | grep -c "^cam_base_z=73$" $T/sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | and-z-so-the-camera-is-centred-on-it
+RUN | sh | -c | grep -c "cam_pitch=-89" $T/sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | straight-down
+RUN | sh | -c | grep -c "selector_x=1" $T/sessA/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-the-first-editor-session-did-not-move
+RUN | sh | -c | cd $T; $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/edit > /dev/null; sleep 1; grep -c "selector_x=70" sessA/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | without-a-window-package-the-first-editor-still-works
+RUN | sh | -c | cd $T; $T/h/@.apps/earth-moth/ops/+x/emo_new goto_cell 70 80 $T/edit -300 > /dev/null 2>&1; echo "exit=$?"
+EXPECT_OUT_IS | exit=2 | a-level-outside-minus-200-to-minus-1-is-refused
+CASE | old_op
+RUN | sh | -c | cd $T; printf 'selector_x=1\nselector_y=1\n' > sessA/pieces/system/bv_state.txt; printf 'selector_x=1\nselector_y=1\n' > sessB/pieces/system/bv_state.txt; PCHQ_PKG=$T/instances/x $T/h/@.apps/earth-moth/ops/+x/emo_old goto_cell 64 73 $T/edit > /dev/null; sleep 1; grep -c "selector_x=64" sessB/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-the-old-op-never-moved-the-pressed-window
+RUN | sh | -c | grep -c "selector_x=64" $T/sessA/pieces/system/bv_state.txt
+EXPECT_OUT_IS | 1 | it-moved-the-first-editor-instead
+CLEAN |
