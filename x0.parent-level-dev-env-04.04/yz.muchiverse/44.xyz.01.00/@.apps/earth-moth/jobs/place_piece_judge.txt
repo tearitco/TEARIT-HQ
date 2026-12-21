@@ -45,3 +45,25 @@ set +e; ./pp scale s.pdl nosuch 2 2>/dev/null; rc=$?; set -e; test $rc -eq 4
 for bad in 0 -1 abc 2000000 ""; do set +e; ./pp scale s.pdl a $bad 2>/dev/null; rc=$?; set -e; test $rc -eq 2; done
 cmp s.pdl s_before.pdl
 set +e; ./pp scale s.pdl a 2>/dev/null; rc=$?; set -e; test $rc -eq 2
+# ---- alt (altitude, 2026-12-21): optional 8th number on add, an optional trailing `| alt` field on PIECE rows (written only when alt != 0; absent = 0), `raise <ledger> <id> <delta>` (alt += delta), scale keeps alt
+rm -f a.pdl; ./pp add a.pdl q m 10 20 30 2 > /dev/null
+test "$(./pp raise a.pdl q 2.5)" = "raised 3 q 2.5000"
+test "$(./pp get a.pdl q)" = "q m 10.0000 20.0000 30.0 2.0000 2.5000"
+grep -v '^#' a.pdl | tail -1 > a_row.txt
+printf '%s\n' 'PIECE | 3 | q | m | 10.0000 | 20.0000 | 30.0 | 2.0000 | 2.5000' > a_want.txt
+cmp a_row.txt a_want.txt
+test "$(./pp scale a.pdl q 0.5)" = "scaled 5 q 1.0000"
+test "$(./pp get a.pdl q)" = "q m 10.0000 20.0000 30.0 1.0000 2.5000"
+test "$(./pp raise a.pdl q -2.5)" = "raised 7 q 0.0000"
+test "$(./pp get a.pdl q)" = "q m 10.0000 20.0000 30.0 1.0000"
+grep -v '^#' a.pdl | tail -1 > a_row2.txt
+printf '%s\n' 'PIECE | 7 | q | m | 10.0000 | 20.0000 | 30.0 | 1.0000' > a_want2.txt
+cmp a_row2.txt a_want2.txt
+rm -f b.pdl; ./pp add b.pdl w m 1 2 3 4 4 > /dev/null
+test "$(./pp get b.pdl w)" = "w m 1.0000 2.0000 3.0 4.0000 4.0000"
+test "$(./pp list b.pdl)" = "w m 1.0000 2.0000 3.0 4.0000 4.0000"
+cp b.pdl b_before.pdl
+for bad in abc 1e400 -60 2000 ""; do set +e; ./pp raise b.pdl w $bad 2>/dev/null; rc=$?; set -e; test $rc -eq 2; done
+set +e; ./pp raise b.pdl nosuch 1 2>/dev/null; rc=$?; set -e; test $rc -eq 4
+set +e; ./pp raise b.pdl w 2>/dev/null; rc=$?; set -e; test $rc -eq 2
+cmp b.pdl b_before.pdl

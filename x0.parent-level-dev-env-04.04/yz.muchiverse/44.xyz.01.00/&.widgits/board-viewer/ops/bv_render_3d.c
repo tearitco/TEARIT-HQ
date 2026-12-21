@@ -4760,7 +4760,7 @@ static int render_one_frame(void) {
                             if (lo < base) base = lo;
                         }
                         if (base > 1e8f) continue;
-                        float top = gcy + ny + 0.05f, dy = top - base;
+                        float top = gcy + ny + 0.05f + bvg_anca[fr], dy = top - base;   /* + the ANCHOR altitude (2026-12-21) */
                         for (int gi = 0; gi < g_geo_n; gi++) {
                             BvGpuGeo *q = &gpl[gi];
                             if (q->frame1 != fr + 1) continue;

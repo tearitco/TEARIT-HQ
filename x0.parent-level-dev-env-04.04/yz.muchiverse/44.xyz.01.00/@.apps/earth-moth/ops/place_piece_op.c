@@ -1,23 +1,29 @@
 /* place_piece_op: append-only ledger of pieces placed at a latitude/longitude on a planet.
  *
  * Usage:
- *   place_piece_op add <ledger> <id> <model> <lat> <lon> <yaw> <scale>
+ *   place_piece_op add <ledger> <id> <model> <lat> <lon> <yaw> <scale> [alt]
  *   place_piece_op remove <ledger> <id>
  *   place_piece_op scale <ledger> <id> <factor>
+ *   place_piece_op raise <ledger> <id> <delta>
  *   place_piece_op list <ledger>
  *   place_piece_op get <ledger> <id>
  *
- * scale appends a GONE row for a live id and then a PIECE row for the same id
- * with the same model, lat, lon and yaw and scale = old scale * factor.
+ * alt is the altitude of the piece in the same units as the model (a number in
+ * -50..1000, default 0). raise appends a GONE row for a live id and then a PIECE
+ * row for the same id with alt = old alt + delta. scale appends a GONE row for a
+ * live id and then a PIECE row for the same id with the same model, lat, lon,
+ * yaw and alt and scale = old scale * factor.
  *
  * Ledger rows (fields separated by " | "):
- *   PIECE | <seq> | <id> | <model> | <lat> | <lon> | <yaw> | <scale>
+ *   PIECE | <seq> | <id> | <model> | <lat> | <lon> | <yaw> | <scale> [| <alt>]
  *   GONE | <seq> | <id>
+ * The trailing alt field is written only when alt != 0; a PIECE row without it
+ * has alt 0. get and list print alt as one more token only when alt != 0.
  * <seq> is 1 + the number of PIECE and GONE rows already in the file.
  * A piece is live when its id has a PIECE row and no later GONE row.
  *
  * Exit codes: 0 ok; 1 I/O error or corrupt ledger; 2 usage error or invalid
- * input (nothing written); 3 add of an id that is already live; 4 get/remove/scale
+ * input (nothing written); 3 add of an id that is already live; 4 get/remove/scale/raise
  * of an id that is not live, or the ledger is missing.
  */
 #include <ctype.h>
@@ -38,6 +44,9 @@
 #define ID_MAX 48
 #define MODEL_MAX 64
 #define FIELDS_MAX 9
+#define ALT_MIN (-50.0)
+#define ALT_MAX 1000.0
+#define NUM_MAX 400
 
 struct piece {
     char *id;
@@ -46,6 +55,7 @@ struct piece {
     char *lon;
     char *yaw;
     char *scale;
+    double alt;
 };
 
 struct ledger {
@@ -58,9 +68,10 @@ struct ledger {
 static void usage(void)
 {
     fputs("usage:\n"
-          "  place_piece_op add <ledger> <id> <model> <lat> <lon> <yaw> <scale>\n"
+          "  place_piece_op add <ledger> <id> <model> <lat> <lon> <yaw> <scale> [alt]\n"
           "  place_piece_op remove <ledger> <id>\n"
           "  place_piece_op scale <ledger> <id> <factor>\n"
+          "  place_piece_op raise <ledger> <id> <delta>\n"
           "  place_piece_op list <ledger>\n"
           "  place_piece_op get <ledger> <id>\n",
           stderr);
@@ -238,6 +249,44 @@ static void fmt_fixed(double v, int prec, char *out, size_t cap)
     }
 }
 
+/* True when v is a legal altitude (NaN is not). */
+static int alt_ok(double v)
+{
+    return v >= ALT_MIN && v <= ALT_MAX;
+}
+
+/* Writes one PIECE row. The trailing alt field is written only when alt != 0.
+ * Returns 0 on success, -1 on a write error. */
+static int write_piece_row(FILE *f, size_t seq, const char *id, const char *model,
+                           const char *lat, const char *lon, const char *yaw,
+                           const char *scale, double alt)
+{
+    char alt_s[NUM_MAX];
+    int rc;
+    if (alt == 0.0) {
+        rc = fprintf(f, "PIECE | %zu | %s | %s | %s | %s | %s | %s\n",
+                     seq, id, model, lat, lon, yaw, scale);
+    } else {
+        fmt_fixed(alt, 4, alt_s, sizeof alt_s);
+        rc = fprintf(f, "PIECE | %zu | %s | %s | %s | %s | %s | %s | %s\n",
+                     seq, id, model, lat, lon, yaw, scale, alt_s);
+    }
+    return rc < 0 ? -1 : 0;
+}
+
+/* One listing line for a live piece. The altitude token is printed only when alt != 0. */
+static void print_piece(const struct piece *p)
+{
+    char alt_s[NUM_MAX];
+    if (p->alt == 0.0) {
+        printf("%s %s %s %s %s %s\n", p->id, p->model, p->lat, p->lon, p->yaw, p->scale);
+    } else {
+        fmt_fixed(p->alt, 4, alt_s, sizeof alt_s);
+        printf("%s %s %s %s %s %s %s\n", p->id, p->model, p->lat, p->lon, p->yaw, p->scale,
+               alt_s);
+    }
+}
+
 /* Reads the whole ledger. *exists is 0 when the file is missing (not an error).
  * Returns 0 on success, -1 on I/O error or a corrupt row. */
 static int ledger_load(const char *path, struct ledger *L, int *exists)
@@ -275,17 +324,27 @@ static int ledger_load(const char *path, struct ledger *L, int *exists)
             rc = -1;
             break;
         }
-        if (nf == 8 && strcmp(fields[0], "PIECE") == 0) {
+        if ((nf == 8 || nf == 9) && strcmp(fields[0], "PIECE") == 0) {
             struct piece p;
+            double alt = 0.0;
+            if (nf == 9 && !parse_number(fields[8], &alt)) {
+                free_fields(fields, nf);
+                rc = -1;
+                break;
+            }
             p.id = fields[2];
             p.model = fields[3];
             p.lat = fields[4];
             p.lon = fields[5];
             p.yaw = fields[6];
             p.scale = fields[7];
+            p.alt = alt;
             L->nrows++;
             free(fields[0]);
             free(fields[1]);
+            if (nf == 9) {
+                free(fields[8]);
+            }
             if (ledger_push(L, &p) != 0) {
                 piece_free(&p);
                 rc = -1;
@@ -320,8 +379,10 @@ static int ledger_load(const char *path, struct ledger *L, int *exists)
     return rc;
 }
 
-/* Validates the six add arguments: id, model, lat, lon, yaw, scale. */
-static int check_add_args(char **a, double *lat, double *lon, double *yaw, double *scale)
+/* Validates the add arguments: id, model, lat, lon, yaw, scale and the optional alt
+ * (nargs is 6 or 7; alt stays 0 when it is absent). */
+static int check_add_args(char **a, int nargs, double *lat, double *lon, double *yaw,
+                          double *scale, double *alt)
 {
     if (!valid_token(a[0], ID_MAX, 0)) {
         fputs("place_piece_op: id must be 1-48 characters of A-Z a-z 0-9 _ -\n", stderr);
@@ -347,16 +408,21 @@ static int check_add_args(char **a, double *lat, double *lon, double *yaw, doubl
         fputs("place_piece_op: scale must be a number greater than 0 and at most 1000000\n", stderr);
         return 0;
     }
+    if (nargs == 7 && (!parse_number(a[6], alt) || !alt_ok(*alt))) {
+        fputs("place_piece_op: alt must be a number in -50..1000\n", stderr);
+        return 0;
+    }
     return 1;
 }
 
-/* args = id, model, lat, lon, yaw, scale */
-static int cmd_add(const char *path, char **args)
+/* args = id, model, lat, lon, yaw, scale [, alt]; nargs is 6 or 7 */
+static int cmd_add(const char *path, char **args, int nargs)
 {
     double lat = 0.0;
     double lon = 0.0;
     double yaw = 0.0;
     double scale = 0.0;
+    double alt = 0.0;
     char lat_s[64];
     char lon_s[64];
     char yaw_s[64];
@@ -367,7 +433,7 @@ static int cmd_add(const char *path, char **args)
     FILE *f;
     int ok = 1;
 
-    if (!check_add_args(args, &lat, &lon, &yaw, &scale)) {
+    if (!check_add_args(args, nargs, &lat, &lon, &yaw, &scale, &alt)) {
         return EXIT_USAGE;
     }
     if (ledger_load(path, &L, &exists) != 0) {
@@ -397,8 +463,7 @@ static int cmd_add(const char *path, char **args)
             ok = 0;
         }
     }
-    if (fprintf(f, "PIECE | %zu | %s | %s | %s | %s | %s | %s\n",
-                seq, args[0], args[1], lat_s, lon_s, yaw_s, scale_s) < 0) {
+    if (write_piece_row(f, seq, args[0], args[1], lat_s, lon_s, yaw_s, scale_s, alt) != 0) {
         ok = 0;
     }
     if (fclose(f) != 0) {
@@ -522,8 +587,7 @@ static int cmd_scale(const char *path, const char *id, const char *factor_s)
     if (fprintf(f, "GONE | %zu | %s\n", seq, id) < 0) {
         ok = 0;
     }
-    if (fprintf(f, "PIECE | %zu | %s | %s | %s | %s | %s | %s\n",
-                seq + 1, id, p->model, p->lat, p->lon, p->yaw, scale_s) < 0) {
+    if (write_piece_row(f, seq + 1, id, p->model, p->lat, p->lon, p->yaw, scale_s, p->alt) != 0) {
         ok = 0;
     }
     if (fclose(f) != 0) {
@@ -549,8 +613,7 @@ static int cmd_list(const char *path)
         return EXIT_IO;
     }
     for (i = 0; i < L.nlive; i++) {
-        printf("%s %s %s %s %s %s\n", L.live[i].id, L.live[i].model, L.live[i].lat,
-               L.live[i].lon, L.live[i].yaw, L.live[i].scale);
+        print_piece(&L.live[i]);
     }
     ledger_free(&L);
     return EXIT_OK;
@@ -580,9 +643,79 @@ static int cmd_get(const char *path, const char *id)
         ledger_free(&L);
         return EXIT_NOT_LIVE;
     }
-    printf("%s %s %s %s %s %s\n", L.live[idx].id, L.live[idx].model, L.live[idx].lat,
-           L.live[idx].lon, L.live[idx].yaw, L.live[idx].scale);
+    print_piece(&L.live[idx]);
     ledger_free(&L);
+    return EXIT_OK;
+}
+
+/* args = id, delta. Appends GONE then PIECE (same model, lat, lon, yaw, scale) with
+ * alt = old alt + delta. */
+static int cmd_raise(const char *path, const char *id, const char *delta_s)
+{
+    struct ledger L;
+    int exists = 0;
+    long idx;
+    struct piece *p;
+    double delta = 0.0;
+    double new_alt = 0.0;
+    char alt_s[NUM_MAX];
+    size_t seq;
+    FILE *f;
+    int ok = 1;
+
+    if (!valid_token(id, ID_MAX, 0)) {
+        fputs("place_piece_op: id must be 1-48 characters of A-Z a-z 0-9 _ -\n", stderr);
+        return EXIT_USAGE;
+    }
+    if (!parse_number(delta_s, &delta)) {
+        fputs("place_piece_op: delta must be a number\n", stderr);
+        return EXIT_USAGE;
+    }
+    if (ledger_load(path, &L, &exists) != 0) {
+        fprintf(stderr, "place_piece_op: cannot read ledger %s\n", path);
+        return EXIT_IO;
+    }
+    if (!exists) {
+        fprintf(stderr, "place_piece_op: ledger %s does not exist\n", path);
+        return EXIT_NOT_LIVE;
+    }
+    idx = ledger_find(&L, id);
+    if (idx < 0) {
+        fprintf(stderr, "place_piece_op: id %s is not live\n", id);
+        ledger_free(&L);
+        return EXIT_NOT_LIVE;
+    }
+    p = &L.live[idx];
+    new_alt = p->alt + delta;
+    if (!alt_ok(new_alt)) {
+        fputs("place_piece_op: new alt must be a number in -50..1000\n", stderr);
+        ledger_free(&L);
+        return EXIT_USAGE;
+    }
+    seq = L.nrows + 1;
+    fmt_fixed(new_alt, 4, alt_s, sizeof alt_s);
+
+    f = fopen(path, "a");
+    if (f == NULL) {
+        fprintf(stderr, "place_piece_op: cannot open ledger %s for append\n", path);
+        ledger_free(&L);
+        return EXIT_IO;
+    }
+    if (fprintf(f, "GONE | %zu | %s\n", seq, id) < 0) {
+        ok = 0;
+    }
+    if (write_piece_row(f, seq + 1, id, p->model, p->lat, p->lon, p->yaw, p->scale, new_alt) != 0) {
+        ok = 0;
+    }
+    if (fclose(f) != 0) {
+        ok = 0;
+    }
+    ledger_free(&L);
+    if (!ok) {
+        fprintf(stderr, "place_piece_op: write to %s failed\n", path);
+        return EXIT_IO;
+    }
+    printf("raised %zu %s %s\n", seq + 1, id, alt_s);
     return EXIT_OK;
 }
 
@@ -596,11 +729,11 @@ int main(int argc, char **argv)
     }
     cmd = argv[1];
     if (strcmp(cmd, "add") == 0) {
-        if (argc != 9) {
+        if (argc != 9 && argc != 10) {
             usage();
             return EXIT_USAGE;
         }
-        return cmd_add(argv[2], argv + 3);
+        return cmd_add(argv[2], argv + 3, argc - 3);
     }
     if (strcmp(cmd, "remove") == 0) {
         if (argc != 4) {
@@ -615,6 +748,13 @@ int main(int argc, char **argv)
             return EXIT_USAGE;
         }
         return cmd_scale(argv[2], argv[3], argv[4]);
+    }
+    if (strcmp(cmd, "raise") == 0) {
+        if (argc != 5) {
+            usage();
+            return EXIT_USAGE;
+        }
+        return cmd_raise(argv[2], argv[3], argv[4]);
     }
     if (strcmp(cmd, "list") == 0) {
         if (argc != 3) {

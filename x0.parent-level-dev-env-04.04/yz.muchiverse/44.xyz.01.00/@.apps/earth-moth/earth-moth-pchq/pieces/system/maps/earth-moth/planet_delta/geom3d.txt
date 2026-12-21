@@ -39,3 +39,18 @@ GEO | BOX | truck_bed | 3.8 | 4.4 | 0 | rust | rust | 97 | 85 | 0.9 | 0.7 | #c45
 GEO | SEG | truck_axle_f | 3.35 | 0.35 | black | black | 99.6,84.4 | 99.6,86.6 | #202020
 GEO | SEG | truck_axle_r | 3.35 | 0.35 | black | black | 96.6,84.4 | 96.6,86.6 | #202020
 GEO | SEG | truck_mg | 5.0 | 0.1 | black | black | 97,85.5 | 98.4,85.5 | #202020
+ANCHOR | 64 | 73 | 1.0000 | 100 | 100 | 12.0000
+GEO | BOX | truss | 0 | 1.2 | 0 | deckedge | deckedge | 100 | 100 | 11 | 0.6 | #b0b0b0
+GEO | BOX | panel_1 | 0.3 | 0.5 | 0 | cblue | cblue | 89.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_2 | 0.3 | 0.5 | 0 | cblue | cblue | 89.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_3 | 0.3 | 0.5 | 0 | cblue | cblue | 92.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_4 | 0.3 | 0.5 | 0 | cblue | cblue | 92.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_5 | 0.3 | 0.5 | 0 | cblue | cblue | 107.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_6 | 0.3 | 0.5 | 0 | cblue | cblue | 107.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_7 | 0.3 | 0.5 | 0 | cblue | cblue | 110.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_8 | 0.3 | 0.5 | 0 | cblue | cblue | 110.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | lab | 0 | 2.2 | 0 | deck | deckedge | 100 | 100 | 1.1 | 7 | #d8d8d8
+GEO | BOX | node_cross | 0.2 | 2 | 0 | deck | deckedge | 100 | 103 | 5 | 0.9 | #c8c8c8
+GEO | BOX | cupola | 2.2 | 3.2 | 0 | cblue | deckedge | 100 | 94.5 | 0.8 | 0.8 | #304fb0
+GEO | BOX | radiator_a | 0.1 | 0.3 | 0 | yellow | yellow | 96 | 100 | 0.4 | 3.5 | #e8e8e8
+GEO | BOX | radiator_b | 0.1 | 0.3 | 0 | yellow | yellow | 104 | 100 | 0.4 | 3.5 | #e8e8e8

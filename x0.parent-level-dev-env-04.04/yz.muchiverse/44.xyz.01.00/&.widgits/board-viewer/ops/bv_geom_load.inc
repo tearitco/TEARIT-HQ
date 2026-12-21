@@ -12,7 +12,7 @@
 static int bvg_fields(char *ln, char **fl, int max) { int n = 0; for (char *p = ln; n < max;) { fl[n++] = p; char *q = strchr(p, 0x7c); if (!q) break; *q = 0; p = q + 1; } for (int i = 0; i < n; i++) { while (*fl[i] == 0x20) fl[i]++; char *e = fl[i] + strlen(fl[i]); while (e > fl[i] && (e[-1] == 0x20 || e[-1] == 10 || e[-1] == 13)) *--e = 0; } return n; }
 static int bvg_rgb(const char *s, float *rgb) { unsigned v; if (s[0] != 0x23 || strlen(s) != 7 || sscanf(s + 1, "%x", &v) != 1) { rgb[0] = rgb[1] = rgb[2] = 0.5f; return 0; } rgb[0] = ((v >> 16) & 255) / 255.0f; rgb[1] = ((v >> 8) & 255) / 255.0f; rgb[2] = (v & 255) / 255.0f; return 1; }
 /* ANCHOR rows (2026-12-21): `ANCHOR | x | y` starts a group; every GEO row after it (until the next ANCHOR) is authored upright around that cell and is placed on the globe there (BvGpuGeo.frame1). Cell coordinates, like every geometry number. */
-static float bvg_anc[16][2], bvg_ancs[16], bvg_anco[16][2];   /* target cell, scale, source origin */
+static float bvg_anc[16][2], bvg_ancs[16], bvg_anco[16][2], bvg_anca[16];   /* target cell, scale, source origin, altitude (cells above the surface; ANCHOR 7th field, 2026-12-21: lift a group off the sea or terrain) */
 static int bvg_nanc, bvg_cur;
 static int bvg_load(const char *path, BvGpuGeo *out, int max) {
     bvg_nanc = 0;
@@ -21,8 +21,8 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
     char ln[2048]; int cnt = 0;
     while (cnt < max && fgets(ln, sizeof ln, f)) {
         if (!strncmp(ln, "ANCHOR", 6)) {
-            char *af[8];
-            int an = bvg_fields(ln, af, 8);   /* ANCHOR | x | y [| scale | ox | oy]: the group's source point (ox,oy) lands on cell x,y, every number scaled about it (whole-cell geometry cannot be shrunk in the file: it rounds) */
+            char *af[9];
+            int an = bvg_fields(ln, af, 9);   /* ANCHOR | x | y [| scale | ox | oy [| alt]]: the group's source point (ox,oy) lands on cell x,y, every number scaled about it (whole-cell geometry cannot be shrunk in the file: it rounds) */
             if (an >= 3 && bvg_nanc < 16) {
                 bvg_anc[bvg_nanc][0] = (float)atof(af[1]);
                 bvg_anc[bvg_nanc][1] = (float)atof(af[2]);
@@ -32,6 +32,7 @@ static int bvg_load(const char *path, BvGpuGeo *out, int max) {
                 }
                 bvg_anco[bvg_nanc][0] = an >= 6 ? (float)atof(af[4]) : bvg_anc[bvg_nanc][0] + 0.5f;
                 bvg_anco[bvg_nanc][1] = an >= 6 ? (float)atof(af[5]) : bvg_anc[bvg_nanc][1] + 0.5f;
+                bvg_anca[bvg_nanc] = an >= 7 ? (float)atof(af[6]) : 0.0f;
                 bvg_nanc++;
                 bvg_cur = bvg_nanc;
             }

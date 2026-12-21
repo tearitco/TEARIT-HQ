@@ -19,7 +19,7 @@
  *
  * Output:
  *   # piece_project_op (generated from the ledger; do not edit): ...
- *   ANCHOR | cx | cy | scale*scale_k | ox | oy
+ *   ANCHOR | cx | cy | scale*scale_k | ox | oy [| alt: only when the piece has an altitude]
  *   GEO ... (that model's lines)
  *   ... and so on for each live piece ...
  *
@@ -56,7 +56,7 @@
 #define MAX_GROUPS 16
 #define ID_MAX 48
 #define MODEL_MAX 64
-#define FIELDS_MAX 8
+#define FIELDS_MAX 9
 
 struct piece {
     unsigned long seq;
@@ -65,6 +65,7 @@ struct piece {
     double lat;
     double lon;
     double scale;
+    double alt;   /* altitude in cells, optional trailing PIECE field (2026-12-21); 0 = on the surface */
 };
 
 struct pieces {
@@ -281,8 +282,8 @@ static int valid_token(const char *s, size_t maxlen, int allow_dot)
     return 1;
 }
 
-/* PIECE | seq | id | model | lat | lon | yaw | scale */
-static int piece_row(struct pieces *P, char **f)
+/* PIECE | seq | id | model | lat | lon | yaw | scale [| alt] */
+static int piece_row(struct pieces *P, char **f, size_t nf)
 {
     struct piece p;
     unsigned long seq = 0;
@@ -290,12 +291,16 @@ static int piece_row(struct pieces *P, char **f)
     double lon = 0.0;
     double yaw = 0.0;
     double scale = 0.0;
+    double alt = 0.0;
 
     if (!parse_seq(f[1], &seq) || !valid_token(f[2], ID_MAX, 0) || !valid_token(f[3], MODEL_MAX, 1)) {
         return -1;
     }
     if (!parse_double(f[4], &lat) || !parse_double(f[5], &lon) || !parse_double(f[6], &yaw)
         || !parse_double(f[7], &scale)) {
+        return -1;
+    }
+    if (nf == 9 && !parse_double(f[8], &alt)) {
         return -1;
     }
     if (pieces_find(P, f[2]) >= 0) {
@@ -307,6 +312,7 @@ static int piece_row(struct pieces *P, char **f)
     p.lat = lat;
     p.lon = lon;
     p.scale = scale;
+    p.alt = alt;
     if (p.id == NULL || p.model == NULL) {
         piece_free(&p);
         return -1;
@@ -360,8 +366,8 @@ static int ledger_load(const char *path, struct pieces *P)
         }
         if (split_bar(line, fields, FIELDS_MAX, &nf) != 0) {
             bad = 1;
-        } else if (nf == 8 && strcmp(fields[0], "PIECE") == 0) {
-            bad = piece_row(P, fields) != 0;
+        } else if ((nf == 8 || nf == 9) && strcmp(fields[0], "PIECE") == 0) {
+            bad = piece_row(P, fields, nf) != 0;
         } else if (nf == 3 && strcmp(fields[0], "GONE") == 0) {
             bad = gone_row(P, fields) != 0;
         } else {
@@ -548,7 +554,7 @@ static int cell_of(const char *tool, double n, double r, double lat, double lon,
 /* Writes one ANCHOR row and the model's GEO lines to f and adds the GEO count
  * to *shapes. Returns EXIT_OK, EXIT_MODEL (missing, unreadable or malformed
  * model) or EXIT_IO (write failure). */
-static int emit_model(FILE *f, const char *path, long long cx, long long cy, double scale,
+static int emit_model(FILE *f, const char *path, long long cx, long long cy, double scale, double alt,
                       size_t *shapes)
 {
     FILE *m;
@@ -576,7 +582,13 @@ static int emit_model(FILE *f, const char *path, long long cx, long long cy, dou
     if (rc == EXIT_OK) {
         char scale_s[TEXT_MAX];
         snprintf(scale_s, sizeof scale_s, "%.4f", scale);
-        if (fprintf(f, "ANCHOR | %lld | %lld | %s | %g | %g\n", cx, cy, scale_s, ox, oy) < 0) {
+        int wr;
+        if (alt != 0.0) {
+            wr = fprintf(f, "ANCHOR | %lld | %lld | %s | %g | %g | %.4f\n", cx, cy, scale_s, ox, oy, alt);
+        } else {
+            wr = fprintf(f, "ANCHOR | %lld | %lld | %s | %g | %g\n", cx, cy, scale_s, ox, oy);
+        }
+        if (wr < 0) {
             rc = EXIT_IO;
         }
     }
@@ -650,7 +662,7 @@ static int write_output(const struct pieces *P, const char *models, const char *
             break;
         }
         snprintf(path, pathlen, "%s/%s%s", models, p->model, MODEL_SUFFIX);
-        r2 = emit_model(f, path, cx, cy, p->scale * k, shapes);
+        r2 = emit_model(f, path, cx, cy, p->scale * k, p->alt, shapes);
         if (r2 == EXIT_MODEL) {
             fprintf(stderr, "piece_project_op: model file missing, unreadable or malformed: %s\n",
                     path);

@@ -5,3 +5,5 @@ FOLLOW | mothra_base | 55 | 180 | -89 | 0 | 0 | 0
 
 # PROJECT | k : the ledger scale 1 is drawn at k x the base model (the base model is about 34 planet cells wide at k 1.0: LARGE on purpose, owner 2026-12-21 "start scale of base back large ... and tweak using the human driver"). The Mothra buttons multiply the ledger scale by 0.5 or 2. The saved large state is the page planet_delta.
 PROJECT | 1.0
+
+# BUTTONS: the Mothra buttons act on planet_charlie (buttons.pdl); this page is the saved large state + the ISS for scale (owner 2026-12-21).

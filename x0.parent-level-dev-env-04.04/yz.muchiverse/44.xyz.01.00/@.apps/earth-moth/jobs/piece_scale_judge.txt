@@ -28,3 +28,14 @@ set +e
 set -e
 cmp $PG/geom3d.txt g_before.txt; cmp $PG/pieces.pdl l_before.txt
 test "$(wc -c < $PG/geom3d.marker)" -eq 2
+# ---- raise (2026-12-21): the 6th word `raise` makes the number an altitude delta (cells); the projection carries it as the 7th ANCHOR field
+cp $PG/pieces.pdl l_raise_before.txt
+test "$(./piece_scale_op.bin $H bk pg mb 2.5 raise)" = "raised mb 2.5000 shapes=2"
+test "$($B/ops/+x/place_piece_op.+x get $PG/pieces.pdl mb)" = "mb mb 25.5000 -70.4000 0.0 1.0000 2.5000"
+grep '^ANCHOR' $PG/geom3d.txt > a3.txt; printf '%s\n' 'ANCHOR | 64 | 73 | 0.0500 | 96 | 80 | 2.5000' > a3w.txt; cmp a3.txt a3w.txt
+test "$(wc -c < $PG/geom3d.marker)" -eq 3
+test "$(./piece_scale_op.bin $H bk pg mb -2.5 raise)" = "raised mb 0.0000 shapes=2"
+grep '^ANCHOR' $PG/geom3d.txt > a4.txt; cmp a4.txt a2w.txt
+set +e; ./piece_scale_op.bin $H bk pg mb 2 lower 2>/dev/null; rc=$?; test $rc -eq 2
+./piece_scale_op.bin $H bk pg mb 5000 raise 2>/dev/null; rc=$?; test $rc -eq 2
+set -e
