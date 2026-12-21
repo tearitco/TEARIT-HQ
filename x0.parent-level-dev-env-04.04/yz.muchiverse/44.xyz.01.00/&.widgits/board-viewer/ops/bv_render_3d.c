@@ -5539,7 +5539,14 @@ static int render_one_frame(void) {
             for (int bi = 0; bi < sc.box_n; bi++) { sc.box[bi].min_y += (float)g_mk.zoff; sc.box[bi].max_y += (float)g_mk.zoff; }
         {   /* S2 (2026-12-21, D255, roadmap 5u): the EXACT EYE command. bv_state.txt cam_eye_x / cam_eye_y / cam_eye_z (decimals, the same coordinates scene_report scene_eye prints) override the eye of any mode, so a camera can sit 0.02 of a globe cell above a 1/512-cell frontier: the whole-number level, pan and the +-200 caps of camdir_op cannot. All three must be present (a missing one leaves the normal camera); remove the lines to go back. Written by camdir_op eye. */
             double ex = read_kv_double(state_path, "cam_eye_x", -1e30), ey = read_kv_double(state_path, "cam_eye_y", -1e30), ez = read_kv_double(state_path, "cam_eye_z", -1e30);
-            if (ex > -1e29 && ey > -1e29 && ez > -1e29) { sc.eye[0] = (float)ex; sc.eye[1] = (float)ey; sc.eye[2] = (float)ez; }
+            if (ex > -1e29 && ey > -1e29 && ez > -1e29) {
+                /* the other camera keys stay alive (owner 2026-12-21: "the rest of the camera is no longer working"): w a s d (cam_pan_x / cam_pan_z) move the eye by half its height above the ground per press, so the step shrinks as you zoom in; c v (cam_z_level, jump base -38) scale that height by 1.5 per level; yaw and pitch were never affected. The jump writes pan 0. */
+                double fl = read_kv_double(state_path, "cam_eye_floor", 25.5), h = ey - fl; if (h < 0.0005) h = 0.0005;
+                int kpx = read_kv_int(state_path, "cam_pan_x", 0), kpz = read_kv_int(state_path, "cam_pan_z", 0), klv = read_kv_int(state_path, "cam_z_level", -38);
+                if (klv < -80) klv = -80; if (klv > 20) klv = 20;
+                ex += kpx * h * 0.5; ez += kpz * h * 0.5; ey = fl + h * pow(1.5, (double)(klv + 38));
+                sc.eye[0] = (float)ex; sc.eye[1] = (float)ey; sc.eye[2] = (float)ez;
+            }
         }
         }
         if (vox || voy) {
