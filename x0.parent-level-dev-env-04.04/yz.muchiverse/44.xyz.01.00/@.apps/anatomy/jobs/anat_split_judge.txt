@@ -24,3 +24,24 @@ printf 'v 0 0 0\nv 1 0 0\nv 0 1 0\ng X\nf -1 -2 -3\n' > neg.obj; mkdir -p o3; : 
 if ./as split anat_groups.obj nodir sk 1 0 0 0 4 0.001 100000 2>/dev/null; then exit 1; fi
 if ./as load nodir sk x.obj none 2>/dev/null; then exit 1; fi
 if ./as bogus 2>/dev/null; then exit 1; fi
+# comma list of systems (2026-12-20): two systems into one OBJ, and the same name in neither is refused-as-empty
+mkdir -p o4; : > o4/index.pdl
+./as split anat_groups.obj o4 sa 1 0 0 0 4 0.001 100000 > /dev/null
+./as split anat_groups.obj o4 sb 1 0 0 0 4 0.001 100000 > /dev/null
+test "$(./as load o4 sa,sb two.obj none)" = "load structures=4 vertices=14 faces=6 cut_dropped=0"
+test "$(./as load o4 sb,zz one.obj none)" = "load structures=2 vertices=7 faces=3 cut_dropped=0"
+test "$(./as load o4 s none.obj none)" = "load structures=0 vertices=0 faces=0 cut_dropped=0"
+# optional front cut (2026-12-20): maxz drops triangles whose centroid z is above it (the quad of Bone A has z 0; Nerve B z 0) -> use a fixture shifted in z
+awk 'BEGIN{print "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 5\nv 1 0 5\nv 0 1 5\ng Back\nf 1 2 3\ng Front\nf 4 5 6"}' > zg.obj
+mkdir -p o5; : > o5/index.pdl; ./as split zg.obj o5 sz 1 0 0 0 4 0.001 100000 > /dev/null
+test "$(./as load o5 sz zo.obj none)" = "load structures=2 vertices=6 faces=2 cut_dropped=0"
+test "$(./as load o5 sz zo.obj none 2)" = "load structures=2 vertices=6 faces=1 cut_dropped=1"
+test "$(./as load o5 sz zo.obj none none)" = "load structures=2 vertices=6 faces=2 cut_dropped=0"
+test "$(./as load o5 sz zo.obj 100 2)" = "load structures=2 vertices=6 faces=1 cut_dropped=1"
+# keepx (2026-12-20): triangles with centroid x >= minx. anat_groups.obj has 4 triangles: the Bone A quad fanned into 2 (x 10..11), Nerve B (x about 0.07) and the degenerate Lonely (x 5)
+test "$(./as keepx anat_groups.obj kx.obj 6)" = "keepx vertices=4 faces=2 dropped=2"
+grep -q '^f 1 2 3$' kx.obj
+test "$(./as keepx anat_groups.obj kx2.obj -1)" = "keepx vertices=8 faces=4 dropped=0"
+test "$(./as keepx anat_groups.obj kx3.obj 100)" = "keepx vertices=0 faces=0 dropped=4"
+if ./as keepx neg.obj x.obj 0 2>/dev/null; then exit 1; fi
+if ./as keepx nothere.obj x.obj 0 2>/dev/null; then exit 1; fi

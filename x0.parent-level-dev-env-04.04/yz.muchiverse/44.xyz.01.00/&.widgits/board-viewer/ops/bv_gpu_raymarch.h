@@ -128,6 +128,7 @@ typedef struct {
     const unsigned char *mesh_blob; unsigned long mesh_len; unsigned mesh_ver;
     float mesh_pos[3], mesh_scale, mesh_yaw, mesh_col[3];
     float mesh_col1[3], mesh_col2[3], mesh_col3[3];   /* colours of materials 1..3 (garments); the file format v2 (magic 0x4D475232) adds a trailer of one material byte per triangle, padded to 4 bytes */
+    float mesh_colx[4][3];       /* colours of materials 4..7 (2026-12-20: 8 colour slots, the anatomy showpiece) */
     int   part_n;                /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres drawn after the scene, far to near; 0 = none, the picture is exactly as before */
     float part_p[BV_GPU_MAX_PART][4];   /* world x, y, z, radius */
     float part_c[BV_GPU_MAX_PART][4];   /* r, g, b, alpha */

@@ -212,6 +212,7 @@ uniform vec4  u_mmin;      // xyz = grid minimum (mesh units), w = cell size (me
 uniform ivec3 u_mn;        // grid cells along x, y, z
 uniform vec3  u_mcol;      // material 0 colour (the body)
 uniform vec3  u_mcol1, u_mcol2, u_mcol3;   // materials 1..3 (garments)
+uniform vec3  u_mcolx[4];   // materials 4..7 (the anatomy showpiece: 8 colour slots)
 uniform highp sampler2D  u_mtri;
 uniform highp usampler2D u_mcell;
 uniform highp usampler2D u_mlist;
@@ -365,7 +366,7 @@ void main() {
   if (u_mesh != 0) {
     float mt = 0.0, mid = 0.0; vec3 mn = vec3(0.0);
     if (mesh_ray(ro, rd, mt, mn, mid) && mt < bestT) {
-      bestT = mt; col = mid > 2.5 ? u_mcol3 : mid > 1.5 ? u_mcol2 : mid > 0.5 ? u_mcol1 : u_mcol; hit = true; self_lit = false; face = -1;
+      bestT = mt; col = mid > 6.5 ? u_mcolx[3] : mid > 5.5 ? u_mcolx[2] : mid > 4.5 ? u_mcolx[1] : mid > 3.5 ? u_mcolx[0] : mid > 2.5 ? u_mcol3 : mid > 1.5 ? u_mcol2 : mid > 0.5 ? u_mcol1 : u_mcol; hit = true; self_lit = false; face = -1;
       mshade = 0.35 + 0.65 * max(0.0, dot(mn, normalize(vec3(0.3, 0.5, -1.0))));   // the board looks along +z, so the light comes from the camera side (-z)
     }
   }

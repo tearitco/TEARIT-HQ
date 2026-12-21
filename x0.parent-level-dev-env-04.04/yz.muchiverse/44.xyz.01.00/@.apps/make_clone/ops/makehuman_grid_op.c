@@ -1,6 +1,6 @@
 /* makehuman_grid_op: a uniform spatial GRID over a triangle mesh, the data the GPU triangle path walks (bv_raymarch.frag mesh_ray, bv_gpu_raymarch.c bv_mesh_upload).
  *   makehuman_grid_op build <obj> <res> <out.bin>     res 1..256 = cells along the longest axis
- *   makehuman_grid_op buildm <res> <out.bin> <body.obj> <garment.obj> [<garment.obj> ..]   up to 4 OBJ files in ONE grid; file number = material 0..3 (file format v2: magic 0x4D475232 and, after the cell list, one material byte per triangle padded to 4)
+ *   makehuman_grid_op buildm <res> <out.bin> <body.obj> <garment.obj> [<garment.obj> ..]   up to 8 OBJ files in ONE grid; file number = material 0..7 (file format v2: magic 0x4D475232 and, after the cell list, one material byte per triangle padded to 4)
  *   makehuman_grid_op info <grid.bin>
  *   makehuman_grid_op cell <grid.bin> <x> <y> <z>
  * Spec, file format and hand values: jobs/mh_grid.task.txt (judge jobs/mh_grid_judge.txt, oracle from an independent node script). Written by hand 2026-12-20 after the free workers
@@ -113,7 +113,7 @@ static int cmd_build(const char **objps, int nobj, const char *resp, const char 
 
 int main(int argc, char **argv) {
     if (argc == 5 && !strcmp(argv[1], "build")) return cmd_build((const char **)&argv[2], 1, argv[3], argv[4]);
-    if (argc >= 6 && argc <= 9 && !strcmp(argv[1], "buildm")) return cmd_build((const char **)&argv[4], argc - 4, argv[2], argv[3]);   /* buildm <res> <out> <body.obj> <garment.obj> [..]: material = the file number (v2 file) */
+    if (argc >= 6 && argc <= 12 && !strcmp(argv[1], "buildm")) return cmd_build((const char **)&argv[4], argc - 4, argv[2], argv[3]);   /* buildm <res> <out> <body.obj> <garment.obj> [..]: material = the file number (v2 file) */
     uint32_t nx, ny, nz, nt, nl; const unsigned char *cells;
     if (argc == 3 && !strcmp(argv[1], "info")) { open_grid(argv[2], &nx, &ny, &nz, &nt, &nl, &cells); summary(nx, ny, nz, nt, nl, cells); return 0; }
     if (argc == 6 && !strcmp(argv[1], "cell")) {

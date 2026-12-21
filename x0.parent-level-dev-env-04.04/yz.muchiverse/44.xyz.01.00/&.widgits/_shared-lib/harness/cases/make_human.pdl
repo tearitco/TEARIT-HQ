@@ -78,6 +78,9 @@ EXPECT_OUT | minx=1 maxx=19 miny=2 maxy=38 | HAND-the-body-fills-x-1..19-y-2..38
 EXPECT_OUT | mat1=324 mat2=0 mat3=0 | HAND-garment-pixels-are-18x18-the-lower-half
 RUN | sh | -c | $T/sil.+x $T/bad.bin 20 40; echo "exit=$?"
 EXPECT_OUT | exit=1 | NEGATIVE-a-bad-blob-is-refused
+RUN | sh | -c | cd $T; ./grid.+x buildm 4 e8.bin body.obj gar.obj body.obj gar.obj body.obj gar.obj body.obj gar.obj; if ./grid.+x buildm 4 e9.bin body.obj gar.obj body.obj gar.obj body.obj gar.obj body.obj gar.obj body.obj 2>/dev/null; then echo nine-accepted; else echo nine-refused; fi
+EXPECT_OUT | tris=16 | HAND-eight-OBJ-files-of-two-triangles-make-16-triangles-in-one-grid-8-material-slots
+EXPECT_OUT | nine-refused | NEGATIVE-a-ninth-material-file-is-refused
 CLEAN |
 CASE | cloth_op
 SCRATCH |

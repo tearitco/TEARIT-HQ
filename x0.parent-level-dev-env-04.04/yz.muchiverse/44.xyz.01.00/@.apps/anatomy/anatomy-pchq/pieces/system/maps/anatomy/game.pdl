@@ -1,0 +1,9 @@
+# anatomy pages in rpg-edit. default = the honest whole male Z-Anatomy body, uncut, one colour per system (kept alone). male_complete / female_complete = the showpieces (8 colour slots): MakeHuman skin and garments on one half, the dissected anatomy on the other; the female page uses the MALE anatomy scaled to her height (no female organs yet). Data = bundles from anat_split_op (decimated Z-Anatomy structures, CC BY-SA; see the plan doc).
+GAME | title | anatomy
+GAME | n_desks | 3
+GAME | desk_1_id | default
+GAME | desk_1_label | default
+GAME | desk_2_id | male_complete
+GAME | desk_2_label | male_complete
+GAME | desk_3_id | female_complete
+GAME | desk_3_label | female_complete

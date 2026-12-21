@@ -1,0 +1,20 @@
+# the HONEST default anatomy, kept alone (owner 2026-12-20): the whole male Z-Anatomy body, uncut (no skin to see through), four colour slots: bones, muscles, organs+vessels, nerves (anat_split_op load ... none, makehuman_grid_op buildm). Do not add skin, clothes or a cut to this page: those are the _complete pages.
+pos_x=13
+pos_y=20
+pos_z=1
+scale=0.5
+yaw_deg=0
+col_r=232
+col_g=220
+col_b=190
+col1_r=170
+col1_g=50
+col1_b=50
+col2_r=190
+col2_g=110
+col2_b=90
+col3_r=235
+col3_g=210
+col3_b=70
+mesh_ver=2
+minimap=body

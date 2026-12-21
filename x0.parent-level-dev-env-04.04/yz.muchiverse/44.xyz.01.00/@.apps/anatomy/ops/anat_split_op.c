@@ -131,14 +131,27 @@ static void read_index(const char *dir) {
 }
 static int cmd_list(char **a, int n) { read_index(a[0]); size_t m = 0; for (size_t i = 0; i < nrow; i++) if (n < 2 || !strcmp(R[i].sys, a[1])) { printf("%s | %s | %zu | %zu\n", R[i].name, R[i].sys, R[i].nv, R[i].nf); m++; } fprintf(stderr, "rows=%zu\n", m); return 0; }
 
+/* <list> is one system or several joined by commas (load visceral,cardiovascular: organs and vessels into one OBJ, one colour slot) */
+static int sysin(const char *list, const char *s) {
+    size_t n = strlen(s);
+    for (const char *p = list; *p;) {
+        const char *e = strchr(p, 44);
+        size_t l = e ? (size_t)(e - p) : strlen(p);
+        if (l == n && !strncmp(p, s, n)) return 1;
+        p += l + (e ? 1 : 0);
+    }
+    return 0;
+}
+
 static int cmd_load(char **a) {
-    const char *dir = a[0], *sys = a[1]; int cut = strcmp(a[3], "none") != 0; double cutx = cut ? atof(a[3]) : 0; read_index(dir);
+    const char *dir = a[0], *sys = a[1]; int cut = strcmp(a[3], "none") != 0; double cutx = cut ? atof(a[3]) : 0;
+    int zc = a[4] && strcmp(a[4], "none") != 0; double maxz = zc ? atof(a[4]) : 0;      /* optional: also drop the triangles whose centroid z is above maxz (the FRONT layer of a system: a dissection seen from the front) */ read_index(dir);
     FILE *o = fopen(a[2], "w"); if (!o) die("cannot write output");
     size_t outv = 0, outf = 0, base = 0, dropped = 0; size_t nstruct = 0;
     /* bundles in index order, each read once; structures of the system are taken when their STRUCT line matches an index row of that system */
     char done[64][300]; int nd = 0;
     for (size_t i = 0; i < nrow; i++) {
-        if (strcmp(R[i].sys, sys)) continue;
+        if (!sysin(sys, R[i].sys)) continue;
         int seen = 0;
         for (int d = 0; d < nd; d++) if (!strcmp(done[d], R[i].bundle)) seen = 1;
         if (seen) continue;
@@ -148,7 +161,7 @@ static int cmd_load(char **a) {
         while (fgets(ln, sizeof ln, b)) {
             if (!strncmp(ln, "STRUCT | ", 9)) {
                 char *nm = ln + 9, *e = strstr(nm, " | "); if (!e) continue; *e = 0; in = 0; npv = 0;
-                for (size_t j = 0; j < nrow; j++) if (!strcmp(R[j].sys, sys) && !strcmp(R[j].name, nm) && !strcmp(R[j].bundle, R[i].bundle)) { in = 1; break; }
+                for (size_t j = 0; j < nrow; j++) if (sysin(sys, R[j].sys) && !strcmp(R[j].name, nm) && !strcmp(R[j].bundle, R[i].bundle)) { in = 1; break; }
                 if (in) {
                     nstruct++; base = outv;      /* face numbers in a record are local: the structure starts after the vertices already written */
                     fprintf(o, "g %s\n", nm);
@@ -160,6 +173,7 @@ static int cmd_load(char **a) {
             } else if (in && ln[0] == 'f') {
                 long a1, b1, c1; if (sscanf(ln + 2, "%ld %ld %ld", &a1, &b1, &c1) != 3 || a1 < 1 || b1 < 1 || c1 < 1 || (size_t)a1 > npv || (size_t)b1 > npv || (size_t)c1 > npv) die("bad face in a bundle");
                 if (cut) { double mx = (pv[a1 - 1][0] + pv[b1 - 1][0] + pv[c1 - 1][0]) / 3.0; if (mx > cutx) { dropped++; continue; } }
+                if (zc) { double mz = (pv[a1 - 1][2] + pv[b1 - 1][2] + pv[c1 - 1][2]) / 3.0; if (mz > maxz) { dropped++; continue; } }
                 fprintf(o, "f %zu %zu %zu\n", base + (size_t)a1, base + (size_t)b1, base + (size_t)c1); outf++;
             }
         }
@@ -169,9 +183,58 @@ static int cmd_load(char **a) {
     printf("load structures=%zu vertices=%zu faces=%zu cut_dropped=%zu\n", nstruct, outv, outf, dropped); return 0;
 }
 
+/* keepx <in.obj> <out.obj> <minx>: the other half of a showpiece. Keeps the triangles (any polygon is fanned) whose centroid x is >= minx, compacts the vertices, drops normals and uvs. Prints  keepx vertices=<n> faces=<m> dropped=<d>. */
+static int cmd_keepx(char **a) {
+    FILE *f = fopen(a[0], "r");
+    if (!f) die("cannot read input");
+    double minx = atof(a[2]);
+    float *v = NULL; size_t nv2 = 0, cv2 = 0;
+    int32_t (*t)[3] = NULL; size_t nt2 = 0, ct2 = 0, dropped2 = 0;
+    char *ln = NULL; size_t lc = 0; ssize_t ll;
+    while ((ll = getline(&ln, &lc, f)) > 0) {
+        if (ln[0] == 118 && ln[1] == 32) {
+            double x, y, z;
+            if (sscanf(ln + 2, "%lf %lf %lf", &x, &y, &z) != 3) continue;
+            if (nv2 == cv2) { cv2 = cv2 ? cv2 * 2 : 4096; v = xr(v, cv2 * 3 * sizeof *v); }
+            v[nv2 * 3] = (float)x; v[nv2 * 3 + 1] = (float)y; v[nv2 * 3 + 2] = (float)z; nv2++;
+        } else if (ln[0] == 102 && ln[1] == 32) {
+            long ix[64]; int n = 0; char *q = ln + 2;
+            while (*q && n < 64) {
+                while (*q == 32 || *q == 9) q++;
+                if (*q == 10 || *q == 13 || !*q) break;
+                char *e; long id = strtol(q, &e, 10);
+                if (e == q) break;
+                if (id < 1 || (size_t)id > nv2) die("bad face index (negative or out of range)");
+                ix[n++] = id - 1; q = e;
+                while (*q && *q != 32 && *q != 9 && *q != 10 && *q != 13) q++;
+            }
+            for (int k = 1; k + 1 < n; k++) {
+                double cx = (v[ix[0] * 3] + v[ix[k] * 3] + v[ix[k + 1] * 3]) / 3.0;
+                if (cx < minx) { dropped2++; continue; }
+                if (nt2 == ct2) { ct2 = ct2 ? ct2 * 2 : 4096; t = xr(t, ct2 * sizeof *t); }
+                t[nt2][0] = (int32_t)ix[0]; t[nt2][1] = (int32_t)ix[k]; t[nt2][2] = (int32_t)ix[k + 1]; nt2++;
+            }
+        }
+    }
+    free(ln); fclose(f);
+    int32_t *map = xr(NULL, (nv2 ? nv2 : 1) * sizeof *map);
+    for (size_t i = 0; i < nv2; i++) map[i] = -1;
+    for (size_t i = 0; i < nt2; i++) for (int k = 0; k < 3; k++) map[t[i][k]] = 0;
+    FILE *o = fopen(a[1], "w");
+    if (!o) die("cannot write output");
+    size_t w = 0;
+    for (size_t i = 0; i < nv2; i++) if (map[i] == 0) { map[i] = (int32_t)w++; fprintf(o, "v %.4f %.4f %.4f\n", v[i * 3], v[i * 3 + 1], v[i * 3 + 2]); }
+    for (size_t i = 0; i < nt2; i++) fprintf(o, "f %d %d %d\n", map[t[i][0]] + 1, map[t[i][1]] + 1, map[t[i][2]] + 1);
+    if (fclose(o)) die("cannot write output");
+    printf("keepx vertices=%zu faces=%zu dropped=%zu\n", w, nt2, dropped2);
+    free(v); free(t); free(map);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc >= 12 && !strcmp(argv[1], "split")) return cmd_split(argv + 2);
-    if (argc == 6 && !strcmp(argv[1], "load")) return cmd_load(argv + 2);
+    if ((argc == 6 || argc == 7) && !strcmp(argv[1], "load")) { char *q[5] = { argv[2], argv[3], argv[4], argv[5], argc == 7 ? argv[6] : NULL }; return cmd_load(q); }
+    if (argc == 5 && !strcmp(argv[1], "keepx")) return cmd_keepx(argv + 2);
     if ((argc == 3 || argc == 4) && !strcmp(argv[1], "list")) return cmd_list(argv + 2, argc - 2);
-    fprintf(stderr, "usage: anat_split_op split <in.obj> <outdir> <system> <scale> <cx> <miny> <cz> <kdiv> <mincell> <bundle_bytes> | load <dir> <system> <out.obj> <cutx|none> | list <dir> [<system>]\n"); return 2;
+    fprintf(stderr, "usage: anat_split_op split <in.obj> <outdir> <system> <scale> <cx> <miny> <cz> <kdiv> <mincell> <bundle_bytes> | load <dir> <system> <out.obj> <cutx|none> [<maxz|none>] | list <dir> [<system>] | keepx <in.obj> <out.obj> <minx>\n"); return 2;
 }
