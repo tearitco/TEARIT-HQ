@@ -127,3 +127,6 @@ sound_theme=soft
 
 # 2026-12-21 (owner: "pid should show in rpg-edit windows and in bottom tb"): 1 = every HQ window draws " #<pid>" after its title text (khtpm_core_render.c g_title_show_pid); 0 or absent = no pid. Live-reloaded.
 title_show_pid=1
+
+# show_pointer: 1 = draw a magenta crosshair + ring at the live mouse pointer over a 3D board canvas, and an orange square at the last click (commit 02dba3e60, 2026-11-04; off by default). Turned on 2026-12-21 at the owner request: "something on screen followed the mouse".
+show_pointer=1
