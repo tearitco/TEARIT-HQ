@@ -519,9 +519,9 @@ static void jump_view_lv(const char *edit, int x, int y, int level) {
     while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11) && strncmp(ln, "camera_mode=", 12) && strncmp(ln, "cam_yaw=", 8) && strncmp(ln, "cam_pitch=", 10) && strncmp(ln, "cam_pan_", 8) && strncmp(ln, "cam_z_level=", 12) && strncmp(ln, "cam_eye", 7) && (level >= 0 || strncmp(ln, "cam_base_", 9))) fputs(ln, o);
     fprintf(o, "selector_x=%d\nselector_y=%d\n", x, y);
     /* CLOSE view (measured 2026-12-20 on planet alpha): free camera, straight down at the cursor, height level -30 = Europe fills the frame with the pink pillars readable; -50 touches the ground. */
-    if (level < 0) fprintf(o, "cam_base_x=%d\ncam_base_z=%d\ncamera_mode=3\ncam_yaw=180\ncam_pitch=-89\ncam_pan_x=0\ncam_pan_y=0\ncam_pan_z=0\ncam_z_level=%d\n", x, y, level);   /* the free camera sits on cam_base (camdir_op writes it too), so a level jump sets it */
+    if (level < 0) fprintf(o, "cam_base_x=%d\ncam_base_z=%d\ncamera_mode=3\ncam_yaw=180\ncam_pitch=%d\ncam_pan_x=0\ncam_pan_y=0\ncam_pan_z=0\ncam_z_level=%d\n", x, y, g_eye_floor > 0 ? -5 : -89, level);   /* the free camera sits on cam_base (camdir_op writes it too), so a level jump sets it */
     else fputs("camera_mode=3\ncam_yaw=180\ncam_pitch=-80\ncam_pan_x=0\ncam_pan_y=-8\ncam_pan_z=0\ncam_z_level=-30\n", o);
-    if (g_eye_floor > 0) fprintf(o, "cam_eye_x=%.4f\ncam_eye_y=%.4f\ncam_eye_z=%.4f\ncam_eye_floor=%.4f\n", x + 0.5, g_eye_floor + 0.06, y + 0.5, g_eye_floor);
+    if (g_eye_floor > 0) fprintf(o, "cam_eye_x=%.4f\ncam_eye_y=%.4f\ncam_eye_z=%.4f\ncam_eye_floor=%.4f\n", x + 0.5, g_eye_floor + 0.0033, y + 0.5, g_eye_floor);
     if (f) fclose(f);
     fclose(o);
     if (rename(np, bp)) { remove(np); return; }
@@ -803,7 +803,7 @@ static int goto_cell_op(const char *sx, const char *sy, const char *edit, int le
     return 0;
 }
 
-/* goto_eye <x> <y> <edit_dir> <ground_y> (2026-12-21, owner: "i clicked frontier on moon, why didn't the button go there"): the FRONTIER jump. Same as goto_cell at level -38, then the camera sits at the EXACT eye 0.06 above <ground_y> (scene coordinates, decimal) over cell x,y: close enough to see the frontier's cars and planes; + and - (bv_menu_input.c) zoom from there. rc2 bad number. */
+/* goto_eye <x> <y> <edit_dir> <ground_y> (2026-12-21, owner: "i clicked frontier on moon, why didn't the button go there"): the FRONTIER jump. Same as goto_cell at level -38, then the camera sits at the EXACT eye 0.0033 (1.7 m, human eye level) above <ground_y>, looking nearly level (pitch -5) (scene coordinates, decimal) over cell x,y: close enough to see the frontier's cars and planes; + and - (bv_menu_input.c) zoom from there. rc2 bad number. */
 static int goto_eye_op(const char *sx, const char *sy, const char *edit, const char *sg) {
     char *e3; double g = strtod(sg, &e3);
     if (!*sg || *e3 || g < -1000.0 || g > 1000.0) { fprintf(stderr, "fail goto_eye\n"); return 2; }
