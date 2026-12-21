@@ -60,6 +60,13 @@ static int run_out(char *const av[], char *out, size_t osz) { int p[2]; if (pipe
 static void put_if_changed(const char *path, const char *buf, size_t n) {
     char cur[4096]; FILE *f = fopen(path, "r"); if (f) { size_t got = fread(cur, 1, sizeof cur, f); int more = fgetc(f) != EOF; fclose(f); if (!more && got == n && !memcmp(cur, buf, n)) return; }
     char t[4400]; snprintf(t, sizeof t, "%s.tmp", path); f = fopen(t, "w"); if (!f) return; fwrite(buf, 1, n, f); fclose(f); rename(t, path); }
+/* 2026-12-21 (owner: the left bar flashed a second Asa pets bar): the feed file is SHARED by every game driver of the editor. When another LIVE driver owns it (its gm_pid is alive and is not us), this one must not write: two drivers took turns, and each rewrite showed the other game's bars for a moment. */
+static int feed_owned_by_other(const char *path) {
+    char ln[256]; FILE *f = fopen(path, "r"); long pid = 0; if (!f) return 0;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "gm_pid=", 7)) { pid = atol(ln + 7); break; }
+    fclose(f);
+    return pid > 1 && pid != (long)getpid() && kill((pid_t)pid, 0) == 0;
+}
 /* The editor chrome of this book (owner 2026-11-25: "we dont need palettes side bar, it can get custom sidebar of its own, can have pals; we still have a hotbar too, that can be used for MC").
  * Feed keys only, no new window code (BOOK 02-architecture/BOARD-SIDEBAR-HOTBAR-AND-SELECTION-UI-2026-11-20.md):
  *   LEFT BAR = the PALS bar, not the palettes: side_pal empty hides the tile palettes, side_left=1 shows the pals bar (party_<i>_*, n_party): Asa now, Terumon later (a data row, not code).
@@ -391,7 +398,7 @@ int main(int argc, char **argv) {
             fclose(f); }
         if (strcmp(msg, shown)) { snprintf(shown, sizeof shown, "%s", msg); shown_at = now_ms(); } else if (now_ms() - shown_at > 8000 && strncmp(msg, "page ", 5) && strcmp(msg, HINT) && strcmp(msg, "waiting for keys")) { snprintf(msg, sizeof msg, "%s", HINT); last_feed = 0; }
         if ((last_feed == 0 || now_ms() - last_feed >= 300) && (last_key > last_feed || g_pick_dirty || feed_inputs_changed(led, book) || now_ms() - last_feed >= 30000)) { last_feed = now_ms(); g_pick_dirty = 0; char o2[300]; char *av[] = { vop, "where", data, led, (char *)actor, NULL }; run_out(av, o2, sizeof o2); snprintf(where, sizeof where, "%s", o2[0] ? o2 : "not spawned"); char o3[100]; char *a3[] = { vop, "seat", data, led, (char *)actor, NULL }; run_out(a3, o3, sizeof o3); snprintf(seatn, sizeof seatn, "%s", strncmp(o3, "seat=", 5) ? "harness" : o3 + 5); { char ob[400]; char *ab[] = { vop, "bag", data, led, (char *)actor, NULL }; run_out(ab, ob, sizeof ob); snprintf(g_bag, sizeof g_bag, "%s", strncmp(ob, "bag=", 4) ? "" : ob + 4); }
-        if (feed) { char fb[32768]; g_tut_led = led[0] ? led : NULL; g_vop = vop; g_desk = desk; g_seed = seed; g_led = led; g_data = data; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); put_if_changed(feed, fb, (size_t)n); } }
+        if (feed) { char fb[32768]; g_tut_led = led[0] ? led : NULL; g_vop = vop; g_desk = desk; g_seed = seed; g_led = led; g_data = data; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); if (!feed_owned_by_other(feed)) put_if_changed(feed, fb, (size_t)n); } }
         if (once) return first_refusal;
         if (idle_pending && now_ms() - last_key >= idle_ms) { char o2[200], go[4400], gr[4400], gl[4500], ao[4400], ad[4400], al2[4500]; snprintf(al2, sizeof al2, "%s", led); { char *s2 = strrchr(al2, '/'); if (s2) snprintf(s2, 24, "/animal_ledger.txt"); } snprintf(ao, sizeof ao, "%s/@.apps/rmmc/ops/+x/animal_op.+x", house); snprintf(ad, sizeof ad, "%s/@.apps/rmmc/animals.pdl", house); snprintf(gl, sizeof gl, "%s", led); { char *sl = strrchr(gl, '/'); if (sl) snprintf(sl, 20, "/gym_ledger.txt"); } snprintf(go, sizeof go, "%s/@.apps/simple-machines/ops/+x/gym_op.+x", house); snprintf(gr, sizeof gr, "%s/@.apps/simple-machines/rules.pdl", house); char *av[] = { pop, "project", seed, desk, led, pose, hm, "--idle", "--no-marker", "--sky-layers", vop, data, "--gym", go, gr, gl, "--animals", ao, ad, al2, "--lights", vop, data, led, NULL }; run_out(av, o2, sizeof o2); idle_pending = 0; }   /* D229: the idle re-projection keeps the gym machine row (it wiped it before: found live, 2026-12-08) */
         if (stop_ || (owner > 0 && owner_gone(owner))) { if (pkg) hint_set(pkg, ""); return 0; }
