@@ -51,3 +51,9 @@ GONE | 49 | red_x
 PIECE | 50 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833 | 2.0000
 GONE | 51 | mothra_base
 PIECE | 52 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 53 | frontier
+PIECE | 54 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.1000 | 1.6000
+GONE | 55 | frontier
+PIECE | 56 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 57 | frontier
+PIECE | 58 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
