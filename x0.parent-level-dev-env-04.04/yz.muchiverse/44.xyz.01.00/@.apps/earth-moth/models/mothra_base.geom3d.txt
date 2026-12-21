@@ -39,3 +39,20 @@ GEO | BOX | truck_bed | 3.8 | 4.4 | 0 | rust | rust | 97 | 85 | 0.9 | 0.7 | #c45
 GEO | SEG | truck_axle_f | 3.35 | 0.35 | black | black | 99.6,84.4 | 99.6,86.6 | #202020
 GEO | SEG | truck_axle_r | 3.35 | 0.35 | black | black | 96.6,84.4 | 96.6,86.6 | #202020
 GEO | SEG | truck_mg | 5.0 | 0.1 | black | black | 97,85.5 | 98.4,85.5 | #202020
+# --- crew (2026-12-21, owner: humans and animals on the base for scale and function). Simple box-built stand-ins, NOT the MakeHuman / animal meshes (a shape group draws only box, prism, cylinder and segment shapes; meshes are a separate path, a later step). Person: body box 1.8 tall + head cylinder, deck top is z 2.95. Positions are base cell coordinates, ASSUMED, off the helipad.
+GEO | BOX | crew_p1_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 90 | 72 | 0.4 | 0.3 | #c0392b
+GEO | CYL | crew_p1_head | 4.75 | 5.45 | deckedge | deckedge | 90 | 72 | 0.32 | #e0b090
+GEO | BOX | crew_p2_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 92 | 75 | 0.4 | 0.3 | #2e86c1
+GEO | CYL | crew_p2_head | 4.75 | 5.45 | deckedge | deckedge | 92 | 75 | 0.32 | #e0b090
+GEO | BOX | crew_p3_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 98 | 86 | 0.4 | 0.3 | #27ae60
+GEO | CYL | crew_p3_head | 4.75 | 5.45 | deckedge | deckedge | 98 | 86 | 0.32 | #e0b090
+GEO | BOX | crew_p4_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 88 | 84 | 0.4 | 0.3 | #d4ac0d
+GEO | CYL | crew_p4_head | 4.75 | 5.45 | deckedge | deckedge | 88 | 84 | 0.32 | #e0b090
+GEO | BOX | crew_p5_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 101 | 80 | 0.4 | 0.3 | #8e44ad
+GEO | CYL | crew_p5_head | 4.75 | 5.45 | deckedge | deckedge | 101 | 80 | 0.32 | #e0b090
+GEO | BOX | crew_dog_body | 2.95 | 3.75 | 0 | deckedge | deckedge | 94 | 80 | 0.8 | 0.3 | #8b5a2b
+GEO | BOX | crew_dog_head | 3.3 | 4.0 | 0 | deckedge | deckedge | 95.1 | 80 | 0.3 | 0.25 | #8b5a2b
+GEO | BOX | crew_cat_body | 2.95 | 3.5 | 0 | deckedge | deckedge | 86 | 70 | 0.5 | 0.2 | #d0d0d0
+GEO | BOX | crew_cat_head | 3.2 | 3.75 | 0 | deckedge | deckedge | 86.7 | 70 | 0.2 | 0.18 | #d0d0d0
+GEO | BOX | crew_goat_body | 2.95 | 4.1 | 0 | deckedge | deckedge | 96 | 90 | 0.9 | 0.4 | #f2efe6
+GEO | BOX | crew_goat_head | 3.6 | 4.5 | 0 | deckedge | deckedge | 97.2 | 90 | 0.35 | 0.28 | #f2efe6

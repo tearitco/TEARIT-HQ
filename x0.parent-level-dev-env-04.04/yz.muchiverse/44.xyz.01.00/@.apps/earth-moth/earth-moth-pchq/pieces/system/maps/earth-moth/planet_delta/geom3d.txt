@@ -1,20 +1,5 @@
 # piece_project_op (generated from the ledger; do not edit): ANCHOR rows then the model shapes
-ANCHOR | 64 | 73 | 0.1250 | 100 | 100 | 6.5000
-GEO | BOX | truss | 0 | 1.2 | 0 | deckedge | deckedge | 100 | 100 | 11 | 0.6 | #b0b0b0
-GEO | BOX | panel_1 | 0.3 | 0.5 | 0 | cblue | cblue | 89.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_2 | 0.3 | 0.5 | 0 | cblue | cblue | 89.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_3 | 0.3 | 0.5 | 0 | cblue | cblue | 92.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_4 | 0.3 | 0.5 | 0 | cblue | cblue | 92.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_5 | 0.3 | 0.5 | 0 | cblue | cblue | 107.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_6 | 0.3 | 0.5 | 0 | cblue | cblue | 107.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_7 | 0.3 | 0.5 | 0 | cblue | cblue | 110.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | panel_8 | 0.3 | 0.5 | 0 | cblue | cblue | 110.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
-GEO | BOX | lab | 0 | 2.2 | 0 | deck | deckedge | 100 | 100 | 1.1 | 7 | #d8d8d8
-GEO | BOX | node_cross | 0.2 | 2 | 0 | deck | deckedge | 100 | 103 | 5 | 0.9 | #c8c8c8
-GEO | BOX | cupola | 2.2 | 3.2 | 0 | cblue | deckedge | 100 | 94.5 | 0.8 | 0.8 | #304fb0
-GEO | BOX | radiator_a | 0.1 | 0.3 | 0 | yellow | yellow | 96 | 100 | 0.4 | 3.5 | #e8e8e8
-GEO | BOX | radiator_b | 0.1 | 0.3 | 0 | yellow | yellow | 104 | 100 | 0.4 | 3.5 | #e8e8e8
-ANCHOR | 64 | 73 | 0.1250 | 96 | 80 | 5.0000
+ANCHOR | 64 | 73 | 0.0625 | 96 | 80 | 5.0000
 GEO | PRISM | deck | 0 | 2.95 | deck | rust | 84,66 108,66 113,71 113,89 108,94 84,94 79,89 79,71 | #5a5a5a
 GEO | PRISM | br_w | 0 | 2.95 | deckedge | rust | 49,79 79,79 79,83 49,83 | #8a8a8a
 GEO | PRISM | br_e | 0 | 2.95 | deckedge | rust | 113,79 143,79 143,83 113,83 | #8a8a8a
@@ -54,3 +39,34 @@ GEO | BOX | truck_bed | 3.8 | 4.4 | 0 | rust | rust | 97 | 85 | 0.9 | 0.7 | #c45
 GEO | SEG | truck_axle_f | 3.35 | 0.35 | black | black | 99.6,84.4 | 99.6,86.6 | #202020
 GEO | SEG | truck_axle_r | 3.35 | 0.35 | black | black | 96.6,84.4 | 96.6,86.6 | #202020
 GEO | SEG | truck_mg | 5.0 | 0.1 | black | black | 97,85.5 | 98.4,85.5 | #202020
+GEO | BOX | crew_p1_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 90 | 72 | 0.4 | 0.3 | #c0392b
+GEO | CYL | crew_p1_head | 4.75 | 5.45 | deckedge | deckedge | 90 | 72 | 0.32 | #e0b090
+GEO | BOX | crew_p2_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 92 | 75 | 0.4 | 0.3 | #2e86c1
+GEO | CYL | crew_p2_head | 4.75 | 5.45 | deckedge | deckedge | 92 | 75 | 0.32 | #e0b090
+GEO | BOX | crew_p3_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 98 | 86 | 0.4 | 0.3 | #27ae60
+GEO | CYL | crew_p3_head | 4.75 | 5.45 | deckedge | deckedge | 98 | 86 | 0.32 | #e0b090
+GEO | BOX | crew_p4_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 88 | 84 | 0.4 | 0.3 | #d4ac0d
+GEO | CYL | crew_p4_head | 4.75 | 5.45 | deckedge | deckedge | 88 | 84 | 0.32 | #e0b090
+GEO | BOX | crew_p5_body | 2.95 | 4.75 | 0 | deckedge | deckedge | 101 | 80 | 0.4 | 0.3 | #8e44ad
+GEO | CYL | crew_p5_head | 4.75 | 5.45 | deckedge | deckedge | 101 | 80 | 0.32 | #e0b090
+GEO | BOX | crew_dog_body | 2.95 | 3.75 | 0 | deckedge | deckedge | 94 | 80 | 0.8 | 0.3 | #8b5a2b
+GEO | BOX | crew_dog_head | 3.3 | 4.0 | 0 | deckedge | deckedge | 95.1 | 80 | 0.3 | 0.25 | #8b5a2b
+GEO | BOX | crew_cat_body | 2.95 | 3.5 | 0 | deckedge | deckedge | 86 | 70 | 0.5 | 0.2 | #d0d0d0
+GEO | BOX | crew_cat_head | 3.2 | 3.75 | 0 | deckedge | deckedge | 86.7 | 70 | 0.2 | 0.18 | #d0d0d0
+GEO | BOX | crew_goat_body | 2.95 | 4.1 | 0 | deckedge | deckedge | 96 | 90 | 0.9 | 0.4 | #f2efe6
+GEO | BOX | crew_goat_head | 3.6 | 4.5 | 0 | deckedge | deckedge | 97.2 | 90 | 0.35 | 0.28 | #f2efe6
+ANCHOR | 64 | 73 | 0.0625 | 100 | 100 | 6.5000
+GEO | BOX | truss | 0 | 1.2 | 0 | deckedge | deckedge | 100 | 100 | 11 | 0.6 | #b0b0b0
+GEO | BOX | panel_1 | 0.3 | 0.5 | 0 | cblue | cblue | 89.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_2 | 0.3 | 0.5 | 0 | cblue | cblue | 89.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_3 | 0.3 | 0.5 | 0 | cblue | cblue | 92.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_4 | 0.3 | 0.5 | 0 | cblue | cblue | 92.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_5 | 0.3 | 0.5 | 0 | cblue | cblue | 107.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_6 | 0.3 | 0.5 | 0 | cblue | cblue | 107.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_7 | 0.3 | 0.5 | 0 | cblue | cblue | 110.5 | 105.4 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | panel_8 | 0.3 | 0.5 | 0 | cblue | cblue | 110.5 | 94.6 | 1.1 | 4.5 | #1c3a8a
+GEO | BOX | lab | 0 | 2.2 | 0 | deck | deckedge | 100 | 100 | 1.1 | 7 | #d8d8d8
+GEO | BOX | node_cross | 0.2 | 2 | 0 | deck | deckedge | 100 | 103 | 5 | 0.9 | #c8c8c8
+GEO | BOX | cupola | 2.2 | 3.2 | 0 | cblue | deckedge | 100 | 94.5 | 0.8 | 0.8 | #304fb0
+GEO | BOX | radiator_a | 0.1 | 0.3 | 0 | yellow | yellow | 96 | 100 | 0.4 | 3.5 | #e8e8e8
+GEO | BOX | radiator_b | 0.1 | 0.3 | 0 | yellow | yellow | 104 | 100 | 0.4 | 3.5 | #e8e8e8

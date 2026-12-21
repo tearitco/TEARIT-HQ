@@ -123,7 +123,25 @@ static int book_buttons(char *out, size_t cap, int first, const char *pfx) {
                 break;
             }
         }
-        o += (size_t)snprintf(out + o, cap - o, "%s_%d_label=%s\n%s_%d_act=%s\n", pfx, first + n, a, pfx, first + n, cmd);
+        char qcmd[1900];   /* the house form of an action: every token in single quotes, like the driver own cells ('op' step 'etopo' ...); the characters refused above make this safe */
+        size_t qo = 0;
+        char *tok = cmd;
+        qcmd[0] = 0;
+        while (*tok) {
+            while (*tok == ' ') {
+                tok++;
+            }
+            if (!*tok) {
+                break;
+            }
+            char *te = tok;
+            while (*te && *te != ' ') {
+                te++;
+            }
+            qo += (size_t)snprintf(qcmd + qo, sizeof qcmd - qo, "%s'%.*s'", qo ? " " : "", (int)(te - tok), tok);
+            tok = te;
+        }
+        o += (size_t)snprintf(out + o, cap - o, "%s_%d_label=%s\n%s_%d_act=%s\n", pfx, first + n, a, pfx, first + n, qcmd);
         n++;
     }
     fclose(f);
@@ -298,8 +316,70 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         /* GAME ENTITIES (2026-12-20, owner: every planet's game reuses the jump bar for its entities and states): rows `BTN | label | x | y` of <book>/state/game_buttons.txt, a PROJECTION written by `civ_planet_op buttons` from the civ ledger (delete it and the buttons go). Up to 12, same search filter as the places, each button runs `earth_moth_op goto_cell x y`. */
         char gl[12][72]; int gx[12], gy[12], ng = 0;
         char sbuf[3000];
-        int nb = book_buttons(sbuf, sizeof sbuf, 4, "stamp");   /* the book buttons sit right under the walk cells (2026-12-21) */
-        if (!fcoord) {
+        int nbtn = book_buttons(sbuf, sizeof sbuf, 4, "stamp");   /* the book buttons sit right under the walk cells (2026-12-21) */
+        int nb = nbtn + 1;   /* + the jump-to switch cell */
+        int hide = 0;   /* the jump-to list can be hidden by its own button (bank_places_op, owner 2026-12-21: charlie does not need it): last line of <book>/state/bank_hide_places.txt is 1 */
+        {
+            char hp[1100], hl[16];
+            FILE *hf;
+            snprintf(hp, sizeof hp, "%s/state/bank_hide_places.txt", book);
+            hf = fopen(hp, "r");
+            while (hf && fgets(hl, sizeof hl, hf)) {
+                if (hl[0] == '0' || hl[0] == '1') {
+                    hide = hl[0] - '0';
+                }
+            }
+            if (hf) {
+                fclose(hf);
+            }
+        }
+        if (hide) {
+            np = 0;
+            fcoord = 0;
+        }
+        /* BOOK JUMPS (2026-12-21, owner: charlie wants a jump entry for Mothra base): rows `JUMP | label | x | y` of <book>/jumps.pdl, up to 8, shown right under the switch cell; same filter and the same hide switch as the places. A jump only moves the camera (goto_cell); it never sets a game target. */
+        char jl[8][72];
+        int jx[8], jy[8], nj = 0;
+        if (!fcoord && !hide) {
+            char jp[1100];
+            FILE *jf;
+            snprintf(jp, sizeof jp, "%s/jumps.pdl", book);
+            jf = fopen(jp, "r");
+            while (jf && nj < 8 && fgets(ln, sizeof ln, jf)) {
+                char lab[72];
+                int x, y;
+                if (strncmp(ln, "JUMP | ", 7) != 0 || sscanf(ln + 7, "%71[^|] | %d | %d", lab, &x, &y) != 3) {
+                    continue;
+                }
+                size_t L = strlen(lab);
+                while (L && lab[L - 1] == ' ') {
+                    lab[--L] = 0;
+                }
+                if (!lab[0] || strpbrk(lab, "'\"\\$`;&|") || x < 0 || y < 0 || x > 999 || y > 999) {
+                    continue;
+                }
+                if (flt[0]) {
+                    char low[72];
+                    int k;
+                    for (k = 0; lab[k] && k < 71; k++) {
+                        low[k] = (lab[k] >= 'A' && lab[k] <= 'Z') ? lab[k] + 32 : lab[k];
+                    }
+                    low[k] = 0;
+                    if (!strstr(low, flt)) {
+                        continue;
+                    }
+                }
+                snprintf(jl[nj], sizeof jl[nj], "%s", lab);
+                jx[nj] = x;
+                jy[nj] = y;
+                nj++;
+            }
+            if (jf) {
+                fclose(jf);
+            }
+        }
+        nb += nj;
+        if (!fcoord && !hide) {
             char gp[1100]; FILE *gf; snprintf(gp, sizeof gp, "%s/state/game_buttons.txt", book); gf = fopen(gp, "r");
             while (gf && ng < 12 && fgets(ln, sizeof ln, gf)) {
                 char lab[72]; int x, y;
@@ -317,6 +397,10 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         fprintf(f, "stamp_2_label=South\nstamp_2_act='%s' step '%s' '%s' s\n", op, etopo, ledger);
         fprintf(f, "stamp_3_label=West\nstamp_3_act='%s' step '%s' '%s' w\n", op, etopo, ledger);
         fputs(sbuf, f);
+        fprintf(f, "stamp_%d_label=Jump-to list: %s\nstamp_%d_act='%s/@.apps/earth-moth/ops/+x/bank_places_op.+x' '%s' 'toggle'\n", 4 + nbtn, hide ? "show" : "hide", 4 + nbtn, g_house, book);
+        for (i = 0; i < nj; i++) {
+            fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit);
+        }
         if (fcoord) {
             fprintf(f, "stamp_%d_label=> %.2f, %.2f\n", 4 + nb + np, flat, flon);
             fprintf(f, "stamp_%d_act='%s' goto '%s' '%s' %.4f %.4f '%s/earth-moth-pchq/pieces/system/maps/earth-moth/planet alpha/walker.txt' '%s'\n", 4 + nb + np, op, etopo, ledger, flat, flon, book, edit);

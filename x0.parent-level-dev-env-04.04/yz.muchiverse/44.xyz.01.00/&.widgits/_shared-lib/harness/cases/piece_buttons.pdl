@@ -17,24 +17,44 @@ CASE | driver_feed
 SCRATCH |
 COPY | @.apps/earth-moth/ops/earth_moth_driver.c | earth_moth_driver.c
 COPY | &.widgits/_shared-lib/harness/fixtures/piece_buttons/buttons.pdl | buttons.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/piece_buttons/jumps.pdl | jumps.pdl
 RUN | sh | -c | cd $T; gcc -std=gnu11 -O2 -w -o drv earth_moth_driver.c -lm; echo "build-exit=$?"
 EXPECT_OUT_IS | build-exit=0 | the-driver-with-book-buttons-builds
-RUN | sh | -c | mkdir -p $T/book/ops/+x $T/edit/state; cp $T/buttons.pdl $T/book/buttons.pdl; cd $T; (timeout 3 ./drv $T $T/book $T/edit > /dev/null 2>&1 &); sleep 1; cp $T/edit/state/game_ui.txt $T/snap.txt; cp $T/edit/state/stamps_ui.txt $T/snap2.txt; sleep 3; grep -c "^gmbar_n=6" $T/snap.txt
+RUN | sh | -c | mkdir -p $T/book/ops/+x $T/edit/state; cp $T/buttons.pdl $T/book/buttons.pdl; cp $T/jumps.pdl $T/book/jumps.pdl; cd $T; (timeout 3 ./drv $T $T/book $T/edit > /dev/null 2>&1 &); sleep 1; cp $T/edit/state/game_ui.txt $T/snap.txt; cp $T/edit/state/stamps_ui.txt $T/snap2.txt; sleep 3; grep -c "^gmbar_n=6" $T/snap.txt
 EXPECT_OUT_IS | 1 | the-bar-has-4-walk-cells-plus-2-button-cells
 RUN | sh | -c | grep -c "^gmbar_4_label=Mothra smaller" $T/snap.txt
 EXPECT_OUT_IS | 1 | first-button-label
 RUN | sh | -c | grep -c "gmbar_.*_label=bad" $T/snap.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-the-row-with-a-shell-semicolon-is-refused
-RUN | sh | -c | grep -c "^gmbar_5_act=.*piece_scale_op.+x .* earth-moth planet_charlie mothra_base 2$" $T/snap.txt
+RUN | sh | -c | grep -c "^gmbar_5_act='.*piece_scale_op.+x' '.*' 'earth-moth' 'planet_charlie' 'mothra_base' '2'$" $T/snap.txt
 EXPECT_OUT_IS | 1 | second-button-runs-one-op-with-plain-arguments-and-HOUSE-replaced
-RUN | sh | -c | grep -c "^n_stamp=6" $T/snap2.txt
-EXPECT_OUT_IS | 1 | LEFT-BAR-has-4-walk-cells-plus-2-book-buttons
+RUN | sh | -c | grep -c "^n_stamp=8" $T/snap2.txt
+EXPECT_OUT_IS | 1 | LEFT-BAR-has-4-walk-cells-2-book-buttons-the-switch-and-1-jump
 RUN | sh | -c | grep -c "^stamp_4_label=Mothra smaller" $T/snap2.txt
 EXPECT_OUT_IS | 1 | left-bar-first-button-sits-right-under-the-walk-cells
-RUN | sh | -c | grep -c "^stamp_5_act=.*piece_scale_op.+x .* earth-moth planet_charlie mothra_base 2$" $T/snap2.txt
+RUN | sh | -c | grep -c "^stamp_5_act='.*piece_scale_op.+x' '.*' 'earth-moth' 'planet_charlie' 'mothra_base' '2'$" $T/snap2.txt
 EXPECT_OUT_IS | 1 | left-bar-second-button-runs-one-op
 RUN | sh | -c | grep -c "label=bad" $T/snap2.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-unsafe-row-not-in-the-left-bar-either
+RUN | sh | -c | grep -c "^stamp_6_label=Jump-to list: hide" $T/snap2.txt
+EXPECT_OUT_IS | 1 | the-jump-to-switch-cell-follows-the-book-buttons
+RUN | sh | -c | grep -c "^stamp_6_act='.*bank_places_op.+x' '.*' 'toggle'$" $T/snap2.txt
+EXPECT_OUT_IS | 1 | its-action-is-the-one-op-in-house-form
+RUN | sh | -c | grep -c "^stamp_7_label=> Mothra base" $T/snap2.txt
+EXPECT_OUT_IS | 1 | the-jump-sits-right-under-the-switch
+RUN | sh | -c | grep -c "^stamp_7_act='.*earth_moth_op.+x' goto_cell 64 73 '.*'$" $T/snap2.txt
+EXPECT_OUT_IS | 1 | the-jump-only-moves-the-camera
+RUN | sh | -c | grep -c "target" $T/snap2.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-a-jump-never-sets-a-game-target
+RUN | sh | -c | grep -c "bad" $T/snap2.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-the-unsafe-jump-row-is-refused
+RUN | sh | -c | cd $T; mkdir -p book/state; echo 1 > book/state/bank_hide_places.txt; rm -rf edit2; mkdir -p edit2/state; (timeout 3 ./drv $T $T/book $T/edit2 > /dev/null 2>&1 &); sleep 2; cp $T/edit2/state/stamps_ui.txt $T/snap3.txt; sleep 2; grep -c "^n_stamp=7" $T/snap3.txt
+EXPECT_OUT_IS | 1 | HIDDEN-the-bank-keeps-walk-buttons-and-the-switch-only
+RUN | sh | -c | grep -c "^stamp_6_label=Jump-to list: show" $T/snap3.txt
+EXPECT_OUT_IS | 1 | the-switch-now-offers-show
+RUN | sh | -c | grep -c "Mothra base" $T/snap3.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-hidden-means-no-jump-cell
+CLEAN |
 CASE | left_bank
 SCRATCH |
 COPY | @.apps/rpg-edit-hq/ops/pal_side.c | pal_side.c

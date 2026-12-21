@@ -1,0 +1,3 @@
+# fixture: one good jump row, one unsafe row (a semicolon) the driver must refuse
+JUMP | Mothra base | 64 | 73
+JUMP | bad; row | 1 | 1

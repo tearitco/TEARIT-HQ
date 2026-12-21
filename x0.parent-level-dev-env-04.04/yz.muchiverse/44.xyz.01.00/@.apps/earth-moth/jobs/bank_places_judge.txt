@@ -1,0 +1,25 @@
+# bank_places_judge.txt: run in a folder holding bank_places_op.c (copy). Hand values; silent exit 0 = right.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o bp bank_places_op.c
+rm -rf bk; mkdir bk
+test "$(./bp $PWD/bk toggle)" = "places hidden"
+test "$(tail -1 bk/state/bank_hide_places.txt)" = "1"
+test "$(./bp $PWD/bk toggle)" = "places shown"
+test "$(tail -1 bk/state/bank_hide_places.txt)" = "0"
+test "$(./bp $PWD/bk hide)" = "places hidden"
+test "$(./bp $PWD/bk hide)" = "places hidden"
+test "$(./bp $PWD/bk show)" = "places shown"
+test "$(wc -l < bk/state/bank_hide_places.txt)" -eq 5
+# cap: past 4096 bytes the file becomes the one last line
+yes 1 | head -c 5000 > bk/state/bank_hide_places.txt; echo 0 >> bk/state/bank_hide_places.txt
+test "$(./bp $PWD/bk toggle)" = "places hidden"
+test "$(wc -l < bk/state/bank_hide_places.txt)" -eq 1
+test "$(cat bk/state/bank_hide_places.txt)" = "1"
+# refusals change nothing
+cp bk/state/bank_hide_places.txt before.txt
+set +e
+./bp 'bk;ls' toggle 2>/dev/null; rc=$?; test $rc -eq 2
+./bp $PWD/bk flip 2>/dev/null; rc=$?; test $rc -eq 2
+./bp $PWD/bk 2>/dev/null; rc=$?; test $rc -eq 2
+set -e
+cmp bk/state/bank_hide_places.txt before.txt
