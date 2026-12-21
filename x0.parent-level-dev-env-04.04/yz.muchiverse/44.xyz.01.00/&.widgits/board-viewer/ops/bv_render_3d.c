@@ -3500,7 +3500,6 @@ static int g_pick_cw = 0, g_pick_ch = 0;      /* the canvas size of the last cli
 /* GLOBE PICK (2026-12-21, owner: "ray miss is a bad error", he had the whole Earth on screen): a globe page is drawn by the GPU shader and its columns are not in board3d, so the voxel walk found nothing. The frame loop publishes the globe centre/radius here; a click that the walk misses is intersected with the sea-level shell and named by the SAME cell rule as the shader (floor of x,z + 0.5). */
 static int g_pick_globe = 0;
 static double g_pick_gc[4];
-static double g_tgt[3]; static int g_tgt_on = 0;      /* TARGET (2026-12-21, owner: "whenever that clicks place target in last position clicked"): the world point (column, row, up) of the last globe or floor click; drawn as a magenta reticle every frame (bv_draw_target) */
 /* the sea-level shell of the globe page: ray (o + t d, pick coordinates column, row, up) -> the cell the shader would paint there; 0 = the ray misses the globe */
 static int bv_globe_pick(double ox, double oy, double oz, double dx, double dy, double dz, int *hx, int *hy) {
     /* the shader's own order (bv_raymarch.frag, globe block): hit the outer shell (R + 2.2), name the cell, re-hit at that tile's height (R + bh), up to 4 passes; a refine that misses keeps the hit before it. Near the limb a fixed radius is several cells off. */
@@ -3515,7 +3514,6 @@ static int bv_globe_pick(double ox, double oy, double oz, double dx, double dy, 
         if (ts < 0) ts = -bq + sqrt(disc);
         if (ts <= 0) break;
         gx = (int)floor(ox + dx * ts + 0.5); gy = (int)floor(oy + dy * ts + 0.5); ok = 1;
-        g_tgt[0] = ox + dx * ts; g_tgt[1] = oy + dy * ts; g_tgt[2] = oz + dz * ts;
         double bh = 0.0;
         if (g_mk.cells && gx >= 0 && gy >= 0 && gx < g_mk.w && gy < g_mk.h) {
             unsigned tl = g_mk.cells[((size_t)gy * g_mk.w + gx) * 2];
@@ -3579,7 +3577,6 @@ static int bv_ray_click(const char *house, const Camera *cam,
     if (g_pick_globe) {   /* a globe page is a painted-map page too: try the ball first, the flat floor pick below is for ordinary maps */
         int gx = 0, gy = 0;
         if (bv_globe_pick(ox, oy, oz, dx, dy, dz, &gx, &gy)) {
-            g_tgt_on = 1;
             f = host_fopen(seen_path, "w"); if (f) { fputs(stamp, f); fclose(f); }
             *hx = gx; *hy = gy; *hz = 0;
             return 1;
@@ -3591,7 +3588,7 @@ static int bv_ray_click(const char *house, const Camera *cam,
         int ok = 0, gx = 0, gy = 0;
         if (t_hit > 0) { double fx = ox + dx * t_hit, fy = oy + dy * t_hit; gx = (int)floor(fx); gy = (int)floor(fy); ok = gx >= 0 && gx < g_pick_mw && gy >= 0 && gy < g_pick_mh; }
         f = host_fopen(seen_path, "w"); if (f) { fputs(stamp, f); fclose(f); }
-        if (ok) { g_tgt[0] = ox + dx * t_hit; g_tgt[1] = oy + dy * t_hit; g_tgt[2] = 1.0; g_tgt_on = 1; *hx = gx; *hy = gy; *hz = 0; return 1; }
+        if (ok) { *hx = gx; *hy = gy; *hz = 0; return 1; }
         return -1;
     }
     if (dx == 0) dx = 1e-9;
@@ -3895,19 +3892,6 @@ static void bv_draw_crosshair(void) {      /* a Minecraft-style "+" at the centr
         int pts[2][2] = { { cx + d, cy + w }, { cx + w, cy + d } };
         for (int k = 0; k < 2; k++) { int px = pts[k][0], py = pts[k][1]; if (px < 0 || px >= g_fw || py < 0 || py >= g_fh) continue; unsigned char *p = FB(px, py);
             unsigned char v = pass == 0 ? 20 : 235; if (pass == 1 && (w < -1 || w > 1)) continue; p[0] = v; p[1] = v; p[2] = v; p[3] = 255; } }
-}
-static void bv_tgt_dot(int px, int py, unsigned char r, unsigned char g, unsigned char b) { if (px < 0 || px >= g_fw || py < 0 || py >= g_fh) return; unsigned char *p = FB(px, py); p[0] = r; p[1] = g; p[2] = b; p[3] = 255; }
-static void bv_draw_target(const Camera *cam) {      /* TARGET (2026-12-21, owner: "place target in last position clicked"): a magenta ring with four ticks at the last clicked point, projected every frame with the same maths as the click round trip, so it stays on that spot of the world while the camera moves; dark edge so it shows on sea and on snow. Hidden when the point is behind the eye. */
-    if (!g_fbuf || !g_tgt_on) return;
-    double tt = tan(g_fov_deg * M_PI_LOCAL / 180.0 / 2.0), asp = (double)g_fw / (double)g_fh;
-    Vec3 v = { g_tgt[0] - cam->eye.x, g_tgt[2] - cam->eye.y, g_tgt[1] - cam->eye.z };      /* world X = column, Y = level, Z = row (the click point is stored as column, row, up) */
-    double d = v3_dot(v, cam->forward); if (d <= 0.05) return;
-    int cx = (int)((1.0 - v3_dot(v, cam->right) / (d * tt * asp)) * 0.5 * g_fw), cy = (int)((1.0 - v3_dot(v, cam->up) / (d * tt)) * 0.5 * g_fh);
-    int R = g_fh / 45 < 9 ? 9 : g_fh / 45;
-    for (int a = 0; a < 720; a++) { double t = a * M_PI_LOCAL / 360.0, c = cos(t), s = sin(t);
-        for (int w = -2; w <= 3; w++) { int x = cx + (int)lround((R + w) * c), y = cy + (int)lround((R + w) * s); if (w == -2 || w == 3) bv_tgt_dot(x, y, 20, 20, 20); else bv_tgt_dot(x, y, 255, 40, 220); } }
-    for (int k = R - 6; k <= R + 6; k++) for (int w = -1; w <= 1; w++) { int pts[4][2] = { { cx + k, cy + w }, { cx - k, cy + w }, { cx + w, cy + k }, { cx + w, cy - k } };
-        for (int q = 0; q < 4; q++) bv_tgt_dot(pts[q][0], pts[q][1], w == 0 ? 255 : 20, w == 0 ? 40 : 20, w == 0 ? 220 : 20); }
 }
 static double bv_now_ms_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
     return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
@@ -6242,7 +6226,6 @@ static int render_one_frame(void) {
     bv_draw_hud(focused_project_root, current_z, selector_x, selector_y);
     if (camera_mode == 1) bv_draw_hand(focused_project_root);      /* first-person held item and arm (held.txt), after the HUD so it paints over the world only */
     bv_aim_write(focused_project_root, g_aim_on);      /* AIM (D147): publish what the crosshair is on (rewritten only on change) */
-    if (g_tgt_on) bv_draw_target(&cam);      /* TARGET: the last click, magenta */
     if (g_aim_on) { if (g_aim_hit && !g_aim_wired) bv_draw_aim_outline(&cam); bv_draw_crosshair(); }      /* AIM (D147): the crosshair (and on the CPU path the block outline), only where aim is on */
 
     size_t byte_count = (size_t)g_fw * (size_t)g_fh * 4;
