@@ -434,7 +434,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 if (fr == 1 && cx + (int)fdx >= 0 && cy + (int)fdy >= 0) {   /* the frontier copy beside the Mothra base copy: a jump with the camera a few levels above the ball surface there */
                     char fl2[72];
                     double up = hcen + sqrt((double)rr * rr - fdx * fdx - fdy * fdy);
-                    int lv2 = (int)lround((up + 1.5 - 104.0) / 2.0);   /* the frontier is about one globe cell wide: the eye sits 1.5 above the surface there (the level step is 2 units), so its structures fill the view */
+                    int lv2 = (int)ceil((up + 0.8 - 104.0) / 2.0);   /* the lowest eye (level step = 2 units) that is at least 0.8 above the frontier floor: the frontier is one globe cell wide, its car museum (about 0.4 cell from the jump point) and buildings are only a few pixels, so the eye must be as low as the integer levels allow */
                     snprintf(fl2, sizeof fl2, "Frontier on %.58s", lab);
                     if (lv2 > -1) lv2 = -1;
                     if (lv2 < -200) lv2 = -200;
