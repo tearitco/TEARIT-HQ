@@ -509,19 +509,14 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
 }
 
 static void bars(const char *house, const char *book, const char *edit, const char *mode) {
+    /* 2026-12-21 (owner: the sidebar is specific per board window, rmmc-0000 must never get a second left panel): this driver no longer writes the shared first-window sides.txt at all (the ui_mode_op call below put the earth-moth layout, stamp bank on, into the file the rmmc windows read). Each window gets its bars from its own sides.txt and the page layout hook. */
+    (void)house; (void)book; (void)edit; (void)mode; return;
     char sides[1100], elay[1100], blay[1100], uiop[1100];
     snprintf(sides, sizeof sides, "%s/board/state/sides.txt", edit);
     snprintf(elay, sizeof elay, "%s/layouts.pdl", edit);
     snprintf(blay, sizeof blay, "%s/layouts.pdl", book);
     snprintf(uiop, sizeof uiop, "%s/&.widgits/_shared-lib/ops/+x/ui_mode_op.+x", house);
-    if (!strcmp(mode, "play")) {
-        char ps[1100];
-        snprintf(ps, sizeof ps, "%s/@.apps/rpg-edit-hq/ops/+x/pal_side.+x", house);
-        if (access(ps, X_OK) == 0) {
-            char *pv[] = { ps, (char *)house, "stamps", NULL };
-            run_op(pv);
-        }
-    }
+    /* 2026-12-21: no pal_side call here any more. It had no window context, so it wrote the SHARED first-window sides.txt (stamp bank on) and every rmmc window on that file showed a stamp bank beside its pets bar (the second left panel). The earth-moth layout row (layout.pdl LAYOUT left stamps) sets the bank per window on its page change. */
     if (access(uiop, X_OK) != 0 || access(elay, R_OK) != 0) return;
     if (access(blay, R_OK) == 0) {
         char *av[] = { uiop, sides, "--bars", blay, "--bars", elay, "--no-settings", (char *)mode, NULL };
