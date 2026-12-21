@@ -1,0 +1,303 @@
+# 🐺🧊 NIGHT 56 — Three Pictures Make a Creature 🧊🐺
+# ====================================================================
+# Title: "🐺🧊 NIGHT 56 — Three Pictures Make a Creature 🧊🐺"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Voice profiles: as in night_voices.pdl. The owner judges the voices by ear.
+# Topic: The foundations laid on 2026-10-27 and 2026-10-28 before the visuals work is handed to Grok. How three flat pictures become a three dimensional model, and how the maths says whether the pictures agree. How a creature can evolve for good or shapeshift for a while. How an entity could research a new form by asking a model for pictures. What the pets in the game actually learn today, and what they do not. Two mistakes in the tests, found and fixed.
+# Long-form: about 4,400 spoken words, roughly 27 to 30 minutes at a relaxed pace (estimated from the word count, not yet recorded). Everything called built or measured was run on those two days. Everything called a plan is a plan. Nothing here is claimed to work in a live window, because nothing was drawn in one.
+# Companion documents, all in the same folder: the Grok handoff for the visuals track, the terumon design, the tech tree and research pipeline design, the AI side answers, the companion brief, and the roadmap.
+
+**THE NARRATOR:** Tonight is a lesson about foundations. The owner is about to hand a big, creative job to another assistant: a voxel world in the style of Minecraft, and pictures of the natural world, from the first moments of the universe up through chemistry, planets, animals, cars and spaceships. Before that hand-off, the owner asked for the basics to be put down, so that the creative work has something solid to stand on.
+
+**MAXINE:** And the owner said the roadmap felt murky.
+
+**TOMO:** Yes. Their words were close to this: it is a murky roadmap for me, you see everything, help make it clearer.
+
+**RAHWEH:** So the first job was not to build. It was to draw the map.
+
+**THE NARRATOR:** Right. Let us start there, with the map, because everything else tonight hangs on it.
+
+**MAXINE:** Five layers.
+
+**TOMO:** Layer zero is the engine baseline. A grid of voxels, a model file, pieces, palettes, a two dimensional view and a three dimensional view, cameras, and rows of settings. All of that exists already, and the two test games, a space game and a planet game, use it.
+
+**RAHWEH:** Layer one is the asset pipeline. How a picture becomes a model, and how a family tree of things gets checked. That one was built these two days.
+
+**TOMO:** Layer two is forms. The creatures. How a creature can become another kind of creature. Designed, not built.
+
+**MAXINE:** Layer three is the research loop. How a creature learns a new form by asking a model for pictures. Designed, not built.
+
+**RAHWEH:** And layer four is the big one for the other assistant: the ladder of scales, from the beginning of the universe down to atoms and cells and up to planets and machines, as zoom levels of one scene.
+
+**THE NARRATOR:** Next to those five sits a sixth strand that runs in parallel: the chain, the store, and signed payments. That belongs to this assistant, and the last few days finished its signing work.
+
+**MAXINE:** Who owns what?
+
+**TOMO:** The small tools and the logic belong to this assistant. The drawing, the feel of the game, the image generation and the training belong to the other. The dividing line is simple. If it can be tested by a number, it is here. If it has to be judged by eye, it is theirs.
+
+**THE NARRATOR:** Hold on to that line. It comes back when we talk about pictures.
+
+**MAXINE:** Now the first tool. Three pictures make a creature.
+
+**TOMO:** The tool is called views to voxel. You give it three flat pictures of one thing: a front view, a side view and a top view. It gives you back a model in the engine's own format.
+
+**RAHWEH:** How does it decide what is solid?
+
+**TOMO:** It asks one question for every little cube in the box. Does this cube fall inside the front silhouette, and the side silhouette, and the top silhouette, all three? If yes, keep it. If it is outside even one, throw it away.
+
+**MAXINE:** Picture three cookie cutters, cutting the same lump of dough from three directions.
+
+**THE NARRATOR:** That is the visual hull. Intersect three shadows and you get a solid. It is old mathematics, and it is exact. Nobody trained it. Nobody weighs it. It is a law, in the house's own words: written by hand, deterministic, tested, never negotiable.
+
+**RAHWEH:** But three pictures can lie to each other.
+
+**TOMO:** That is the clever part. Suppose the side picture shows a wing that the front picture cannot see. Then no solid thing can cast both shadows. The tool measures this. For each picture it asks: of all the filled pixels in this picture, how many does the finished solid actually reproduce when you cast its shadow back?
+
+**MAXINE:** And if the pictures agree, the answer is everything.
+
+**TOMO:** One point zero, exactly. The shadow of the solid can never be bigger than the picture it came from, so the number tops out at one. It reaches one only when the three pictures describe one real solid. The tool takes the smallest of the three numbers and calls it consistency.
+
+**RAHWEH:** And if the number is low?
+
+**TOMO:** The tool refuses. It reports the numbers, exits with an error, and leaves no model file behind. A person can lower the bar on purpose, say to ninety percent, and accept a looser set knowingly. The default is strict.
+
+**THE NARRATOR:** Notice what this does. It turns a fuzzy question, do these pictures look like the same thing, into a number that code computes. The model never decides. The maths and the gate decide.
+
+**MAXINE:** What does it not do?
+
+**TOMO:** It reconstructs the largest solid the shadows allow. So anything hidden is filled in. The inside of a mug is lost. A doughnut seen from the side comes out solid. The colours come from three flat pictures, so the back and the underside are guesses. And the pictures must be true orthographic views, flat shadows without perspective. A drawing of a wolf at a slight angle is not an input.
+
+**RAHWEH:** And it knows the engine's limits.
+
+**TOMO:** It reports whether the model fits the graphics card's model slot: thirty two cubes wide, thirty two tall, and sixteen deep. That was checked against the header file, not remembered.
+
+**THE NARRATOR:** Good. Second tool. It has a plainer name: tree lint.
+
+**MAXINE:** A linter for family trees.
+
+**TOMO:** For any tree of things. A tree of creature evolutions, where each form comes from a parent form. A tree of technologies, where each node needs other nodes to be known first. A tree of body parts, where each part belongs to a bigger part. One checker for all three.
+
+**RAHWEH:** What does it catch?
+
+**TOMO:** Duplicate names. A parent that does not exist. Something that is its own parent. A loop where A comes from B comes from A, and also a loop in the prerequisites. A forest with no root. Numbers that are not numbers. Trees that go too deep. And, if you ask, a rule that every child must sit at a higher tier than its parent.
+
+**MAXINE:** It lists every problem in one run, not just the first.
+
+**TOMO:** Yes, so a person fixes them all at once. And there is a question you can ask it: what does it take to reach this node? It prints everything that must come first, and the total cost.
+
+**RAHWEH:** What does it take to be a wolf?
+
+**TOMO:** In the test tree, to reach the fox you need the egg, the pup, and a piece of knowledge called glow, and the total cost is twenty two. The tool prints that, and the test checks the number.
+
+**THE NARRATOR:** Now the part of the lesson that matters most. How do we know these two tools are right?
+
+**MAXINE:** Tests.
+
+**TOMO:** Locked tests, in the house's own test language. The views to voxel test has sixty checks. The tree lint test has fifty three. Every check passes. And I want to tell you honestly how I first got those numbers wrong.
+
+**THE NARRATOR:** This is the confession of the night.
+
+**TOMO:** I wrote the tests, ran them, and the report said pass. Thirty two passes for one tool, twenty four for the other. I felt fine.
+
+**RAHWEH:** And then?
+
+**TOMO:** Then I did what the house rules require. I broke the code on purpose, to see whether the tests notice. One deliberate break, in the line that adds up the cost of a path, did not make any test fail. But when I ran the broken tool by hand, it printed zero where it should print twenty two.
+
+**MAXINE:** So the test could not see the error.
+
+**TOMO:** I went looking. And I found that the test file used a verb that does not exist. I had written the name of a check that the test machine has never had. The machine does not complain about unknown verbs. It silently skips the line.
+
+**RAHWEH:** So every check of a printed value was a no-op.
+
+**TOMO:** Every one. Twenty seven in one file, twenty nine in the other. The report said pass because nothing had been checked. The count was wrong too, but I only noticed by comparing what I expected with what I saw.
+
+**THE NARRATOR:** Say the lesson plainly.
+
+**TOMO:** A test that has never been seen to fail is not a test. And check that the count of checks went up when you added checks.
+
+**MAXINE:** What happened after the fix?
+
+**TOMO:** I used the right verb. The counts jumped to sixty and fifty three. And three of the new checks failed immediately. All three were my own mistakes, not the tools'. I had written that a small tree has two parent links when it has three. I had assumed a flat blue picture with no background colour would produce a solid. It produces nothing, correctly, because the tool treats the top left pixel as the background and a flat picture is all background. And I had written a vertical bar in a place where the test language needs it escaped.
+
+**RAHWEH:** Fixed and re-run?
+
+**TOMO:** Yes. Then fifteen deliberate breaks, eight in one tool and seven in the other. Every one now makes a test fail. The union of shadows instead of the intersection. The surface test turned off. The consistency forced to one. A picture mirrored. A limit ignored. A wrong slot size. A colour never used. An off by one in the ratio. And for the other tool: duplicates allowed, both kinds of loops missed, the tier rule loosened, the cost not summed, the depth not tracked, the links not counted.
+
+**MAXINE:** You said there was a second mistake.
+
+**TOMO:** There was. My first random test solid happened to have a left and right symmetric side view. When I mirrored the side picture on purpose, the result was the same, and the tests passed. A mirror bug can hide behind a symmetric shape. I replaced the solid with an asymmetric one, and the mirror break was caught.
+
+**THE NARRATOR:** Two lessons. A test needs an input that can tell the difference. And the expected answers came from a second, independent implementation written in a different language, a small script that computes the same shadows and counts. Not from the C program's own output. Otherwise the program grades itself.
+
+**RAHWEH:** The test machine still ignores unknown verbs.
+
+**TOMO:** It does. I left it alone, because other tests might rely on that behaviour, and I reported it. The handoff warns the next assistant about it.
+
+**THE NARRATOR:** Good. Now let us leave the tools and talk about creatures.
+
+**MAXINE:** The owner's word was terumon.
+
+**TOMO:** Four of them exist in the owner's desk data: Ember, Glacine, Murmur and Solvent. Each has a level, experience, health, six stats, a skill book, a phone and a word bank. In the skill book, every care action is a skill. It costs magic points, called MP, gives experience, and experience raises the level.
+
+**RAHWEH:** And they already change shape.
+
+**TOMO:** A little. A file lists growth stages, baby, child, adult and elder, and habits like how often it has played. These change the proportions and the colour of one body. They never change what kind of creature it is.
+
+**MAXINE:** And the owner wants more.
+
+**TOMO:** They want a terumon to move through the evolution trees of different creatures at will, paying MP, and to level up and evolve.
+
+**THE NARRATOR:** The design splits that one wish into two different verbs, and keeping them apart is the whole idea.
+
+**TOMO:** The first is evolve. Evolving unlocks a form for good. It is slow and earned. It needs a level, or an exam passed, or something researched. It costs experience and time, not MP. And it is one way: the form joins the set of forms the terumon owns.
+
+**RAHWEH:** The second is shapeshift.
+
+**TOMO:** Shapeshifting means wearing one of the forms you already own. It is fast, it is reversible, and it costs MP to put on and a little more to hold. When the MP runs out, the terumon falls back to its base form.
+
+**MAXINE:** So an egg becomes a pup by evolving. The pup unlocks a wolf by evolving. And then, with enough MP, it can put the wolf on and take it off.
+
+**TOMO:** Yes. And different creatures live in different trees. A dog tree, a bird tree, a water tree. Unlocking a form from another tree is a research task, which we come to next.
+
+**RAHWEH:** What changes when it wears a form?
+
+**TOMO:** The cheap version: a set of multipliers on its stats, and a different model on screen. A wolf might be eleven fifty out of a thousand on health, twelve fifty on attack. The form never replaces the terumon's stats. It scales them. The deep version, opt in only, swaps the body plan, so wings enable flight and lungs change what air it needs.
+
+**THE NARRATOR:** And all of it follows the house's three way split. Laws, choices and state.
+
+**TOMO:** Laws: you can only wear an unlocked form, MP never goes below zero, a model must pass the consistency gate, a tree must pass the linter. Never weighted. Choices: which form a wild terumon prefers in which situation. Those are weights in the concept bank, changed only when a person approves. State: this terumon's current form, its unlocked list, its MP. That is per entity data with a ledger row for every change.
+
+**MAXINE:** One question is open for the owner.
+
+**TOMO:** Is shapeshifting temporary, with upkeep and a fall back at zero MP? Or is it a one time permanent change? The design supports both. It is one number in a settings row.
+
+**THE NARRATOR:** None of this is built yet. It is a design, with the tree checker and the picture tool already standing ready for it.
+
+**RAHWEH:** Now research.
+
+**TOMO:** The owner's idea: a terumon researches a technology by asking a model, or Claude, for text or picture renders of a thing from different angles, then distils them against a baseline, empty, customisable engine.
+
+**MAXINE:** And now the pieces fit.
+
+**TOMO:** Yes. Follow the loop. A node in the tech tree comes with a fixed question. The terumon spends MP to ask, at most once a day. The question goes up a ladder of providers: first the small model on the owner's Mac, then free services the owner has keys for, and nothing paid, nothing on this machine's own processor. Each provider has a daily budget. A refusal means skip it for the day. And the standing rule, set by the owner after a probe once ate a whole day of free calls: never loop to find the limit. Read the headers from one call.
+
+**RAHWEH:** The answer must be a fixed shape.
+
+**TOMO:** One block, three views and a size line. Anything that does not parse is rejected and logged. The pictures land in a pending folder as candidates. They are not in any bank, not in any form.
+
+**MAXINE:** Then views to voxel.
+
+**TOMO:** Then views to voxel. If the consistency is too low, it stops there. If it passes, a candidate model appears, and a person reviews it. The proposer can never promote its own work. That is the same two judge rule the image window already uses.
+
+**THE NARRATOR:** Every stage before the last one produces a candidate. The loop is the house's old pattern: watch, describe in a fixed way, let code decide, validate, review, and only then does a person promote.
+
+**RAHWEH:** There is a catch with pictures.
+
+**TOMO:** A big one. An image model cannot give you true orthographic views. If you ask for three pictures of a wolf, you get three drawings of a wolf, not three shadows of one wolf. They will not agree, and the consistency number will say so.
+
+**MAXINE:** So text grids?
+
+**TOMO:** Text grids are one answer. A text model draws three small pictures in characters. Cheap, free, no graphics card. The weakness is that text models are bad at keeping three grids consistent, and that is exactly what the gate measures.
+
+**RAHWEH:** The better answer?
+
+**TOMO:** Go the other way first. Take a model we already have, render its three true views with the engine, and give those to the image model to restyle, with the silhouette as a mask so the geometry stays. Then distil the result back with views to voxel. The consistency number tells you whether the restyle drifted.
+
+**THE NARRATOR:** That is a closed loop. And it gives a law you can test: render the views of a model, distil them back, and you must get the model. Convex shapes first, then shapes with corners cut away. The places where you do not get it back, hollow things, tell you exactly what the hull loses.
+
+**MAXINE:** That is the other assistant's playground.
+
+**TOMO:** The prompts, the restyle, the training of an image model on a remote machine, niced, one job at a time. And the owner's rule for any picture work: show a before and an after the owner can see.
+
+**THE NARRATOR:** The designs also list the other mathematics, honestly marked by how real each is. Only the first three exist: the hull, the consistency, the slot fit. Colour budgeting, comparing two models by how much they overlap, detecting left to right symmetry, scaling mass with volume, and splitting a model into parts. Those are small, each with a test, and each planned.
+
+**RAHWEH:** Let us turn to the second half. The questions about the pets.
+
+**TOMO:** The owner passed along a brief written for the other assistant, full of questions about how the game connects to learning. I answered the ones I could ground in code, and I found three things that surprised me.
+
+**MAXINE:** Start with the good news.
+
+**TOMO:** The brief said no pet learns from play. That is too strong. In the space game, every autonomous choice a pet makes appends one line to a ledger. A small tool digests the ledger. As of the day I looked, there were five thousand five hundred and thirty two rows. The tool counted four thousand six hundred and ninety one successful walks and five hundred and sixteen blocked ones, and computed a walk weight of point nine zero zero seven.
+
+**RAHWEH:** And something reads that weight.
+
+**TOMO:** The game reads a number derived from it, every ten seconds: the chance that a pet without a target picks a new one. The formula starts at forty five, then adds sixty times the gap between one half and the weight. With a weight of point nine, that gap is negative, and the answer comes out at twenty one. The file on disk says twenty one. The arithmetic matches.
+
+**MAXINE:** So one loop is closed.
+
+**TOMO:** One loop, for one choice, how often a pet picks a target. Not which target. And here is the second surprise. Look at the direction. The more successfully pets walk, the lower the number gets. Pets that succeed become lazier. That is probably backwards.
+
+**THE NARRATOR:** Notice how it was found. Not by watching the game. By reading the formula and the numbers, and noticing that the sign pushes against what a person would want. The fix is small: those constants, forty five and sixty, are in code, and the tool's own header says they should become rows in a policy file.
+
+**RAHWEH:** The third surprise?
+
+**TOMO:** The biggest. I searched the file that chooses where a pet goes. The word hunger does not appear in it. Not once.
+
+**MAXINE:** So the pets get hungry.
+
+**TOMO:** They get hungry. Their health drains. They starve and die and respawn at the safe place. And at no point does a hungry pet walk toward food. Needs and choices are two systems that never touch.
+
+**THE NARRATOR:** I want to be careful here. This is a search result, not a trace. I did not read every line, and I did not watch the game. It is strong evidence, but it is a grep.
+
+**RAHWEH:** What did you propose?
+
+**TOMO:** Three linked ideas. First, give the target chooser a third kind of candidate, seek food, that reads the pet's hunger. Second, put a floor under it: a law that says when hunger passes a threshold, the weight for seeking food cannot fall below a minimum. Two walls. A clamp in code at run time, and a checker that refuses any weight edit that breaks the law, naming the rule it broke. Third, a test: a hungry pet in a room with food must reach it before half its health is gone, and it must fail when the clamp is removed.
+
+**MAXINE:** And the replay problem.
+
+**TOMO:** Today's ledger line says what happened, not why. It records the actor, the state, the action, the target and the outcome. It does not say what the alternatives were, what the weights were, or what random number was drawn. And the random number is seeded from the clock and the process number, so every run is different.
+
+**RAHWEH:** So you cannot replay it.
+
+**TOMO:** You cannot. My proposal is a sibling ledger, not wider rows, because the existing tools expect eight columns and would break. One extra line per decision: the actor, the action, the seed and the draw number, how many candidates there were and which won, the weights as they were at that moment, the rule version, and the few inputs the rule read, like hunger and health.
+
+**MAXINE:** And the test is a replay.
+
+**TOMO:** Run the same ledger with the same seed in a scratch copy and require the same sequence of targets. Change one weight or the seed, and require a difference. That is the claim same seed, same bytes, made testable for pets.
+
+**THE NARRATOR:** The same ledger answers a player's question. A verb called why could read the last line for a pet and print one sentence, through the same message path every verb already uses. Ember picked the cell four, nine, by the door branch, among three candidates, with walk weight point nine, and was blocked there none of the last eight times. No new renderer.
+
+**RAHWEH:** Two more answers in the document.
+
+**TOMO:** The first is about generated models, the asteroid pipeline. Yes, it can reuse the same loop, draft, describe, two yes votes, bank row. The describe checks that exist are the ones from views to voxel. The one that does not exist, and that I think matters most, is connectivity. A text model can produce three grids that agree perfectly and still describe a cloud of dust. One flood fill finds that. About thirty lines.
+
+**MAXINE:** The second?
+
+**TOMO:** Possession. When the player controls a pet, what happens mechanically? The code already does two things: the pet that is controlled is skipped by the automatic stepping, and the arrow keys are routed to it. So possession is already, in effect, suppressing the automatic behaviour and routing keys. What is missing is any record of who took over and when.
+
+**RAHWEH:** And the proposal?
+
+**TOMO:** Three separate parts, each recorded: suppress the automatic behaviour, swap the command set, and optionally follow with the camera. Write a possess row and a release row to the game ledger, with who did it, a player or an agent. Then the learner can leave out human moves, a person's input is not the pet's decision, but include moves made by an agent as that agent's decisions.
+
+**THE NARRATOR:** Now the housekeeping, because honesty includes housekeeping. The owner pointed out that I had put the new documents in the folder for the twenty seventh, when they belonged in the twenty eighth. I moved them. In doing so, I had earlier overwritten a roadmap copy that already lived in the old folder. I restored it from the repository's previous version. It might be slightly newer than the original copy was. I cannot check that.
+
+**MAXINE:** What did the day not do?
+
+**TOMO:** Let me list it, plainly. Nothing was run live in a game window. No model was asked for a set of views. Neither tool has seen a real picture from a real image model; they have only seen small test shapes. I have not measured how long they take on this machine. No terumon form has been drawn. The forms and research operations do not exist yet. And three of the four blocks of questions in the brief, the role playing game maker comparison, the menu and the first ten minutes, and the play test, are not answered.
+
+**RAHWEH:** And what is next?
+
+**TOMO:** In order, cheapest and most central first. One: the seek food choice with its starving test, because it is the first thing that makes a need change a choice. Two: the why ledger, the seeded draw and the replay test. Three: move the pick formula's constants into policy rows. Four: the weight checker. Five: the why verb. Six: the connectivity check for generated models. Seven: possession rows. And on the creature side: the form operation with its test, then the research ask operation, tested against a pretend provider that returns a good block, a broken block, and a refusal.
+
+**THE NARRATOR:** Let me put the whole night into a few lines for the exercises.
+
+**MAXINE:** Exercises?
+
+**THE NARRATOR:** One. Take any three silhouettes you can draw, a simple chair, say, from the front, the side and the top. Work out by hand which cubes survive the intersection. Then change the side view so it shows a part the front cannot. Predict what the consistency number would be.
+
+**THE NARRATOR:** Two. Write down a tree from your own life: a skill tree, a family of tools, a set of courses with prerequisites. Mark every node's parent and its needs. Check it for loops by hand. Then ask the question the tool answers: what is everything I must do first to reach the last node, and what does it cost?
+
+**THE NARRATOR:** Three. Find a test you trust. Break the thing it tests on purpose, in one small way. If the test still passes, you have found a check that cannot fail.
+
+**THE NARRATOR:** Four. Choose one decision made by a program you use. Write down what you would have to record, beyond what it did, to replay the decision exactly. Include the random number.
+
+**RAHWEH:** And the sentence to keep?
+
+**THE NARRATOR:** A picture is only a claim until a law checks it; and a check that has never failed has never checked anything.
+
+**MAXINE:** Good night.
+
+**TOMO:** Good night.
+
+**RAHWEH:** Good night.

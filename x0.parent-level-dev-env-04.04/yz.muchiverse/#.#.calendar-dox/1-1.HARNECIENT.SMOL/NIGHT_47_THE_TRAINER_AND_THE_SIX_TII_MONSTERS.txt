@@ -1,0 +1,120 @@
+# 🧢🐾 NIGHT 47 — The Trainer and the Six Tii-monsters 🐾🧢
+# ====================================================================
+# Title: "🧢🐾 NIGHT 47 — The Trainer and the Six Tii-monsters 🐾🧢"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaNeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: One long working day on October ninth. A broken git branch that was repaired, a merge and the mistake made while moving it into the live folder, then the pet trainer: six pets stored in the RPG Maker database, a village where you are the trainer, keys that work like the piece craft board, and the lessons about processor use and shared files. Ends with where the layout studio really stands.
+# Long-form: a working-day night with an honesty checkpoint. Everything described was run on the day, and the checkpoint says what was not.
+# Companion documents: 19.phypet/PHYPET.md and PHYPET.html, part two. 20.git-repair-2026-10-09/README.md.
+
+**THE NARRATOR:** Tonight is about a day of small repairs and one new toy. It starts with a branch that would not fetch.
+
+**MAXINE:** What was wrong with it?
+
+---
+
+**THE NARRATOR:** Part one. The broken branch and the mistake.
+
+**TOMO:** Grok pushed its work, but on this machine the repository refused to fetch. Nine objects were files of zero bytes, all written in the same second. One of them was the newest commit of Grok's branch, so the branch pointed at a commit that did not exist locally.
+
+**RAHWEH:** Was the work lost?
+
+**TOMO:** No. The remote already had the commit. Removing the nine empty files, which hold nothing, and fetching again brought it back. The check of the whole repository came out clean.
+
+**MAXINE:** And then the merge.
+
+**TOMO:** Yes. The merge was made in a scratch copy, three conflicts were settled, and the result was pushed. Here is the honest part. When moving the merged files into the live folder, I overwrote four files that Grok had edited after its last commit. The list of files to protect had never been saved, because the step that saved it had been blocked.
+
+**RAHWEH:** What was recovered?
+
+**TOMO:** Two of the four came back from the session snapshots that the renderer keeps. Two generated data files were lost and Grok has to regenerate them. The lesson is simple. Save the list of files you must not touch before you copy anything, and check that the list exists.
+
+---
+
+**THE NARRATOR:** Part two. Six pets in the RPG Maker database.
+
+**MAXINE:** You said the party must come from the database.
+
+**TOMO:** The house already has an RPG Maker style database, with actors, classes and a system file that lists the party. The pet trainer adds a class called Pet, six actors, and a second party row called the pet party. The hero party is not touched.
+
+**RAHWEH:** Which six?
+
+**TOMO:** A bunny called Pochi, a bear called Momo, a cat called Kuro, a frog called Gumi, a mouse called Rin and a small dragon called Dai. Each actor has a note holding its species and a seed. The generator draws a different shape and colour for each species.
+
+**MAXINE:** And a seventh?
+
+**TOMO:** Add one actor row and one member row. The folder, the art and the event pages appear on the next refresh. The party file in the toy is only a copy of the database.
+
+---
+
+**THE NARRATOR:** Part three. The trainer and the village.
+
+**RAHWEH:** Where do I see them?
+
+**TOMO:** In the window there are three pages. Room is the pet's house, with a fridge, a bed, a bath, and now a door at the left. Manage shows all six in a row, like the party screen in a monster game. World is the village from above.
+
+**MAXINE:** And who walks in the village?
+
+**TOMO:** You do. You are the trainer, with a red cap, not a monster. Your active pet follows one step behind. The other five wander as creatures you can talk to.
+
+**RAHWEH:** What is the door?
+
+**TOMO:** A teleport written as an event. Walk into your own door and the page changes to the pet's room. The other doors are locked houses. It is the same idea as moving between desks in the board game.
+
+---
+
+**THE NARRATOR:** Part four. Keys, the way the board does it.
+
+**MAXINE:** How do the arrow keys reach the game?
+
+**TOMO:** Through the interact mode of the piece craft board. A tab in the header is marked as a relay. While it is on, the window forwards every key to a file, with a time stamp. The pet manager reads the file and uses the same key table as the board. Arrows walk. Zero switches two or three dimensions, the numbers one to four choose the point of view, and the camera keys are stored for the day the village is drawn in three dimensions.
+
+**RAHWEH:** And how do you get out?
+
+**TOMO:** Escape. Entering the village turns interact mode on by itself. Leaving turns it off. While it is on, digits go to the game, so use the mouse or Escape for the buttons.
+
+**MAXINE:** Anything surprising?
+
+**TOMO:** Two things. Inside an open dropdown, digits do not jump to a row. You press Down and then Enter. And a run of arrow presses is limited to three moves per tick, so the extra presses must wait for the next tick, not be thrown away. That bug was found by testing.
+
+---
+
+**THE NARRATOR:** Part five. Two lessons about cost.
+
+**RAHWEH:** The window felt slow.
+
+**TOMO:** It used almost half a processor while doing nothing. A window with a canvas repaints about sixty times a second unless the state file names the picture file. Once the file was named, the window repainted only when the picture changed, and the use fell to about nine percent. I also stopped rewriting files that had not changed.
+
+**MAXINE:** And the unreliable input?
+
+**TOMO:** One real cause was found. The state script is run by the manager every second and by every button, and they shared the same temporary files. Two runs at once could corrupt the list of buttons. Now every run uses its own temporary names. I tested six runs at the same time with no errors. I did not reproduce the original symptom, so I cannot say it is fully solved.
+
+**RAHWEH:** And the pictures in the hotbar?
+
+**TOMO:** The window font draws only some emoji. An apple, a fish, soap, milk, an orange, a lemon, an egg, a candy, a drop, a heart and fire draw. A tennis ball, a teddy bear and a cookie show as empty boxes. So the ball is an orange.
+
+---
+
+**THE NARRATOR:** Part six. Where the layout studio really stands.
+
+**MAXINE:** Is there an editor, with a palette and drag and drop?
+
+**TOMO:** Not yet. The studio today is a checker, a catalog of tags, a few starter layouts, and a new flow tool. The flow tool reads one file that names the layout, the buttons, the verbs and the keys. It checks that every button has a matching verb, prints the real button numbers, and presses a button by its label through the relay. It cannot yet draw or edit.
+
+**RAHWEH:** What is the goal?
+
+**TOMO:** A meta quest. Agents and users should be able to build layouts and game scenes with events, through the studio. And you told me entities will be dragged into the game, out onto the desktop, and into other levels. The pet is already a folder, the board has a drag placer, and the window is an entity, so the pieces exist. None of that is built.
+
+---
+
+**THE NARRATOR:** Honesty checkpoint.
+
+**MAXINE:** What did you not prove?
+
+**TOMO:** Real mouse clicks on the new dropdowns, the hotbar slots and the bottom bar were not tried. Everything went through the relay, and the house already knows that the relay can hide real focus bugs. One run left interact mode on after Escape. The window is wider than the pet picture because five tabs set its width. The village is drawn with hand made tiles, not the role playing tiles you asked for, and it is not yet a board in the piece craft window.
+
+**RAHWEH:** What is next?
+
+**TOMO:** The village as a real book on the board window, with proper tiles and sprite animation, then the editor itself.
+
+**THE NARRATOR:** A day of repairs, and a trainer who can walk. The next step is to make it look like the game you asked for.

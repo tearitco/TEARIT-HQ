@@ -1,0 +1,116 @@
+# NIGHT 82 — The Field Station: The Worm, the Brain, the Body, and the Map Not Yet Drawn
+# ====================================================================
+# Title: "NIGHT 82 — The Field Station: The Worm, the Brain, the Body, and the Map Not Yet Drawn"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Topic: One long working stretch on 2026-12-20 and 2026-12-21, told as a walk round a small field station on an island. Bay one: the real wiring of a worm's nervous system running live inside the editor. Bay two: a published map of the human brain lighting real anatomy pieces. Bay three: the anatomy atlas as seven pages, the clothed and cut showpieces, and the honest limits. Bay four: the workshop of free three D models, animals and machines, built but not yet photographed. Bay five: the weather room and the data we tested. Bay six: the free workers, and what they got wrong. Bay seven: the map room, the scrum plan toward a playable Earth with a base at Bermuda, and the questions we want outsiders to answer.
+# Labels used below: RAN = run this stretch and the result looked at, READ = read in a document and not re-run, OPEN = not built or not verified, ASSUMED = judgement, not evidence.
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 68 to 76.
+
+**THE NARRATOR:** Welcome to the field station. It stands on a rock in the western Atlantic, a short boat ride from Bermuda, and tonight it is a place for walking, not for racing. A new agent is coming ashore with a clipboard, knowing nothing about our code. We will walk bay by bay and say, for each one, what we ran, what we only read, and what is plainly not built yet. The labels carry the facts. The stories are only the paint.
+
+**MAXINE:** Before we open any door, what is the headline? In one honest sentence, please, without the paint.
+
+**TOMO:** RAN: the engine can now draw real three D meshes with eight colour slots on a page, and with that we put a worm's brain and a human brain on screen, driven by real published wiring, and we made three voiced films about it. OPEN: none of this is the Earth yet. The Earth is the plan on the last wall.
+
+**RAHWEH:** So the island has a laboratory, an observatory, a museum and a workshop, and a map room with the map still blank. Good. Blank maps are honest. Let us start with the laboratory.
+
+**THE NARRATOR:** Bay one. The laboratory. A glass tank holds a roundworm, Caenorhabditis elegans, a creature about a millimetre long, and the one animal whose whole nervous system has been mapped, wire by wire.
+
+**MAXINE:** I want to be sure I understand what we actually have. Do we have a worm?
+
+**TOMO:** No. We have its wiring diagram, a table that says which neuron talks to which, and how strongly. READ: that table comes from a public project that collects it. We kept three hundred neurons and ninety five body wall muscles, and we dropped the rest, because they are not neurons. Then we wrote a tiny stepper: every neuron looks at the old values of its neighbours, adds up what arrives, squashes it with a smooth curve, and that is its new value.
+
+**RAHWEH:** Which is the simplest possible brain model. No signs, no fitting, no chemistry. A neuron that should calm another one just excites it in our model. I want that said out loud before anyone is impressed.
+
+**TOMO:** Said. ASSUMED: it is a sign-less rate model, and we did not tune it to match any experiment. Now the result. RAN: we touched the worm's nose in the model, which means we pulsed the touch sensors, three times. The signal went through the sensors, then the command neurons, then the motor neurons, then the muscles, head first and tail after. That order came out of the wiring alone.
+
+**MAXINE:** And then you broke something on purpose?
+
+**TOMO:** We silenced three command neurons, the ones called A V A, A V D and A V E, which in real worms drive backward crawling. RAN: total muscle drive fell by forty five percent. Two backward motor neurons, called V A five and D A five, went from about point zero five to almost nothing. Two forward ones, V B five and D B five, barely moved. That is the textbook picture, and the model produced it without being told.
+
+**RAHWEH:** And I will say the cautious part. A model that gets a textbook pattern is not a worm deciding anything. It shows which motors depend on which neurons in the wiring. That is all it shows, and the film says exactly that on its last card.
+
+**THE NARRATOR:** Then the part that mattered most to the owner: seeing it in the editor and not only in a clip. Each neuron became a small sphere, each muscle a little cube in a strip underneath, and the page rebuilds its mesh at every step.
+
+**MAXINE:** How does a page change shape every step? I thought pages were fixed.
+
+**TOMO:** RAN: the page holds a mesh file. A small program writes a new mesh file for each step, sorting the neurons into eight activity levels, one for each colour slot, and bumps a version number. The engine sees the new version and redraws. We photographed a second editor window while it played: the wave starts, spreads, and fades, and the muscles follow.
+
+**RAHWEH:** And the first try was a disaster, which is worth telling. The spheres came out black. The cause was that I had wound the triangles the wrong way round, so every sphere was inside out and the renderer culled the visible side. Reverse the order of the corners, and they lit. The cloud also did not fit the view until we shrank it. These are the boring bugs that eat afternoons.
+
+**THE NARRATOR:** Bay two. The observatory. A telescope pointed not at the sky but at the inside of a head.
+
+**MAXINE:** The human brain, then. Do we have a wiring diagram of a human?
+
+**TOMO:** Not neuron by neuron. Nobody does. READ: what exists is a region level map. Many healthy brains were scanned, and the strength of the fibre bundles between eighty two regions was averaged: sixty eight cortical regions and fourteen deep ones. We downloaded that matrix, and turned it into the same graph format as the worm. It has two thousand two hundred and twenty eight directed connections.
+
+**RAHWEH:** Then we needed something to light up. We had the open anatomy atlas already, split into named pieces. A small program maps each region to its gyrus or nucleus, a hundred and thirty six real anatomy pieces and about seventy five thousand triangles, and one frame builds in about a fifth of a second.
+
+**TOMO:** RAN: we flashed the visual cortex, which sits at the back of the head. Side view, the back lit first, then the colour spread forward along the wiring, through the deep structures, and across the whole cortex within a few steps. Eight photographs of the editor window are in the film.
+
+**MAXINE:** You said there was a trap in the colours.
+
+**RAHWEH:** There was, and it is the best lesson of the stretch. The first picture showed the left half of the brain gold and the right half blue, even though the flash was symmetric. I checked the numbers. The left value was point zero three five seven and the right was point zero three one one. A difference of five thousandths. But my colour ramp jumped from light blue to gold between levels three and four, and those two values sat on opposite sides of the jump.
+
+**TOMO:** RAN: we asked the program to print each piece's side and level, and the code was symmetric. The palette lied, not the data. The fix was a smooth heat ramp, from dark blue through purple and orange to pale yellow. The lesson is about honesty: a colour scale can turn a rounding difference into a story. When a picture shows an asymmetry, print the numbers before you believe it.
+
+**RAHWEH:** And a second trap. We offered a mode where each step is divided by its own largest value, so it shows where the wave is and not how strong it is. At the end of the wave every region is equal, so the whole brain turns one flat colour. We did not film those frames, because they say nothing.
+
+**THE NARRATOR:** Bay three. The museum. Seven pages in one book, each a different view of the same body.
+
+**MAXINE:** Seven pages. Can you walk me through them?
+
+**TOMO:** RAN: the page called default is the whole male body, uncut, muscles over bones, kept alone on purpose, so that nothing is edited for show. The male complete page is the showpiece: one half clothed, with a top and trousers, the other half opened, so you see muscle, bone and organs inside the same body. The female complete page has the same layout. Then skeleton, muscles, organs, and nerves.
+
+**RAHWEH:** And the honest limits, which are on the screen in the film. The female page uses the male anatomy scaled to point nine two, because the atlas we used only has a male body. Real female organs are open. The nerves page is nearly invisible, because nerves are thinner than one cell of our grid, so most of them vanish. The organs page is speckled. We showed it anyway, because a deck with only the best pages would be a poster.
+
+**TOMO:** RAN: the film for this bay, one hundred thirty four seconds, shows six of the seven pages and says which one is left out and why.
+
+**THE NARRATOR:** Bay four. The workshop. Benches with models that other people made and shared freely.
+
+**MAXINE:** You went shopping. What did you bring home?
+
+**TOMO:** RAN: from public example collections we downloaded a horse, a fox, a duck, a flamingo, a parrot, a stork and a barramundi fish, plus a milk truck, a rigged robot, a toy car, a refrigerator and a flower vase. The owner said any animals will do, and also plants, machines, chips and anything that helps a simulation. A small program fits any model to the page box: centre it, put its feet on the ground, scale its longest side to ten units.
+
+**RAHWEH:** And here is where I have to be careful. OPEN: eleven pages of this workshop are built, with sizes from two to twelve megabytes each, but I have not opened them in a window. They are probably fine, and they are unproven. The three dedicated plant models crash the converter on this machine, so plants are thin: only the flower vase works. And chips have no free model at all. We will generate a chip in code, a body with pins.
+
+**THE NARRATOR:** Bay five. The weather room. A wall of instruments that does not need to be bought.
+
+**MAXINE:** The owner wants weather at every coordinate, simulated the same way. Is that possible?
+
+**TOMO:** RAN: one request each, no loops. A free weather service answered for a point near Bermuda with a live reading: about twenty four degrees, wind about twenty three kilometres an hour, plus pressure and cloud. Its history service for past years also answered. A public cloud bucket answered with a height tile. A land cover index answered, which tells trees from grass from water from buildings. The country economy interface answered with income and population by country. Road and building data from the open map answered with an error, so we have not fetched it yet.
+
+**RAHWEH:** Which is a good shape for the idea, honestly. Weather, terrain, cover and economy are all functions of latitude, longitude and time. One method for the whole planet. But a test must never call the live service. We keep an offline, deterministic mode, so the same inputs give the same bytes.
+
+**THE NARRATOR:** Bay six. The back room. Three tired machines humming in the corner, the free workers.
+
+**MAXINE:** The owner likes the free AI workers. How did they do this time?
+
+**TOMO:** RAN: badly. Three jobs this stretch, a neural circuit stepper, a shuffle control, and the model fitter. The providers returned server errors, or produced nothing, or produced code that failed our strict compiler rules, for example two statements squeezed on one line. We wrote all three by hand, always against the same judge, so the work was still checked. Earlier in the project a free model delivered a small program in two hundred fifteen seconds with no fixes. So roughly one job in three lands.
+
+**RAHWEH:** The lesson is to give the worker a judge it can run itself, tiny hand worked examples, and the exact error text. And to keep a hand version ready. A judge is only believable if it fails on a stub, so we always run the stub too.
+
+**THE NARRATOR:** Bay seven. The map room. A big table, a plain sheet, and a pencil.
+
+**MAXINE:** This is the part I have waited for. What do you actually want to build?
+
+**TOMO:** The owner's goal, restated: populate the Earth with height maps, trees, roads, buildings and neighbourhoods at a reasonable scale, put a copy of the Mothra base in the high seas at Bermuda, where the lore puts the Triangle, and make all of it playable and deep, like a very involved open world crime game. ASSUMED: tone and content are the owner's decisions, and stakes are tears and cones, never cash.
+
+**RAHWEH:** That is far too large for one step, so the plan is a ladder. Rung A is one square kilometre of Bermuda: height, sea and trees, and you can walk. Rung B adds streets, buildings and a car. Rung C adds people, animals and weather. Rung D adds an economy with jobs. Rung E adds missions and the base. Rung F adds brains, contests and other players. Stop at any rung, and you still have a game.
+
+**MAXINE:** And what makes it more than a copy of a game you already know?
+
+**TOMO:** Three things. Inspectable brains: click an animal and see a brain light up like the films. Rules as data: every mechanic is a small program called from a readable page, so a person or an AI can change it. And a judge for every claim: does the road network connect, does money stay conserved over a day. Each sprint ends with a photograph a stranger can check and a test that can fail.
+
+**RAHWEH:** There is a long list of questions in the report, seventy of them, and I want to read a few aloud, because outsiders may answer better than we can. What is the scale of one world unit? One metre? How long should it take to cross a neighbourhood? Is crime the core loop, an option, or absent, and what is the tone? How smart should traffic be on a weak laptop? And what is the Mothra base, exactly: a ship, an island, a nest?
+
+**TOMO:** And a small hope. If you are an outside brain reading this without our code, pick any question number and answer in one line. Or say we should cut the idea in half. We would rather hear that now.
+
+**THE NARRATOR:** One more thing, as a checklist at the door. What is proven: a worm's wiring and a human region map running live in the editor, a clothed and cut anatomy atlas, three voiced films, and tests that can fail. What is only built: eleven pages of animals and machines, not yet photographed. What is not done: the Earth, trees, roads, buildings, female organs, nerves, a play button for the waves, and chips. The machine is a weak laptop, so every feature gets a cost line.
+
+**MAXINE:** And the next three days?
+
+**TOMO:** Photograph the animal pages and commit them. Fetch one tile of Bermuda, build its height page, and take three photographs. Retry the road and building request properly. And collect four answers from the owner: the size of the first tile, the scale, the tone, and what the base is.
+
+**THE NARRATOR:** The boat is at the jetty and the tide is turning. The laboratory, the observatory, the museum, the workshop, the weather room, the back room and the map room have all been walked. New agent, clipboard out, labels on, and remember: a picture of a brain is not a brain until the numbers behind it have been printed and looked at.

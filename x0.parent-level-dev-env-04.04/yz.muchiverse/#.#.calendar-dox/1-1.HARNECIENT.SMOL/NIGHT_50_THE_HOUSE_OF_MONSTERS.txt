@@ -1,0 +1,100 @@
+# 🏠👾 NIGHT 50 — The House of Monsters 👾🏠
+# ====================================================================
+# Title: "🏠👾 NIGHT 50 — The House of Monsters 👾🏠"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaNeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: rpg-pet, the new pet game. A house made only of RPG Maker tiles, six monster pets read from the RPG Maker database, a shop, doors that teleport, a pet that walks by itself, interact mode, and the plan for the third dimension, the village and a room for every pet.
+# Long-form: a build night. Everything called "ran" was run and looked at. Everything called a plan is a plan.
+# Companion documents: 44.xyz.01.00/@.apps/rpg-pet/HOW-TO-RPG-PET.md, XO/22.rpg-pet/RPG-PET-SPRINT.md, XO/22.rpg-pet/ROADMAP.md, @.apps/pet-trainer/CAMERA-DESIGN.md, @.apps/piececraft-hq/BOARD-CONTROLS.md.
+
+**THE NARRATOR:** Tonight a second pet game was born next to the first one, and the first one was not touched.
+
+**MAXINE:** Start simple. What did the owner ask for?
+
+---
+
+**THE NARRATOR:** Part one. The ask.
+
+**TOMO:** A new toy in the toys menu called rpg-pet. Only RPG Maker tile sets. An RPG Maker starting house and an RPG Maker sprite. The player buys items from RPG Maker sheets, and puts them in the house as decorations or as working furniture. Later a two dimensional and three dimensional screen, with the same camera keys as the pc-hq window, and the Chinese character view too.
+
+**RAHWEH:** And the old pet game?
+
+**TOMO:** Left alone. The rule was explicit. Two games, side by side.
+
+---
+
+**THE NARRATOR:** Part two. What exists, and how it was proven.
+
+**TOMO:** A folder with a toy file. The toys menu finds a toy by that file alone, so the game appeared in the menu with no change to the menu code. A room is thirteen tiles by eight, drawn from three RPG Maker sheets: the inside floor and wall sheet, the inside furniture sheet, and the door sheet. A shop catalog lists fourteen items with a price, a size and what they do, sleep, eat, read, play or decorate.
+
+**MAXINE:** And the player's purchases?
+
+**TOMO:** Written as lines in a ledger that only ever grows. Buy, place, move, remove. The room is not saved as a picture. It is rebuilt by replaying the ledger. That is the house habit, and it made one mistake easy to fix. During a test I reset the house and the furniture vanished. Because the ledger is the truth, I could buy the same six things back. And the reset now moves the old ledger aside instead of deleting it.
+
+**RAHWEH:** What is the lesson?
+
+**TOMO:** Never let a convenience verb destroy a record.
+
+---
+
+**THE NARRATOR:** Part three. The pets.
+
+**TOMO:** The pets are not invented here. The six pets, Pochi, Momo, Kuro, Gumi, Rin and Dai, are entries in the RPG Maker database that the first game already uses. The new game reads the same party list and the same stat rows. Health, magic, attack, defense, agility, luck. The only thing it adds is a picture, chosen from the RPG Maker monster sheet. The owner wanted monsters as pets, and the person is the trainer who lives in the village.
+
+**MAXINE:** Is there a mismatch?
+
+**TOMO:** One. The database still describes Kuro as an orange cat with a long tail, and the picture is now a gargoyle. That is the owner's data, so I flagged it and did not touch it.
+
+---
+
+**THE NARRATOR:** Part four. Walking, doors and interact mode.
+
+**TOMO:** A door is a tile and an event. The tile is the door picture on the wall. The event is the floor cell in front of it. Step on that cell and you are in the next room. The rows that describe doors have the same shape as the first game, in tile units, so one contract can serve both games.
+
+**RAHWEH:** And the walking?
+
+**TOMO:** Two sources. When interact mode is off, a small resident program makes the active pet take one tile step every second or so, toward a random spot, and sometimes toward a door that it is allowed to use by itself. Every step is a line in an events ledger. I watched it. In twenty five seconds it took thirty seven steps and changed rooms. When interact mode is on, the arrow keys arrive through the same relay file as in the pc-hq window, and each key moves the pet one tile. Escape turns it off. It is a toggle you choose.
+
+**MAXINE:** What is the interact mode, exactly?
+
+**TOMO:** A switch in the top bar. On, the window forwards the keyboard to the game. Off, the keys do nothing to it. Arrow keys and the number keys go to one file, Enter and Escape to another, and sending both once doubled every move, so the old bug is why the two files exist.
+
+---
+
+**THE NARRATOR:** Part five. The cost, in processor time.
+
+**TOMO:** The first version used between forty and forty seven percent of a core, doing nothing. I bisected the window, removing one element at a time, and measured each time. Removing the picture canvas dropped it to zero, which pointed at the canvas, and then the real cause was a missing line of window style. Add the classes fixed size, managed and user resizable, as the first pet game has, and it fell to six percent. The resident program itself uses two tenths of a percent, because it writes nothing when nothing changed.
+
+**RAHWEH:** Any later surprise?
+
+**TOMO:** Later all the windows read forty five percent together. That was not rpg-pet. The browser had two busy tabs, and the system load doubled. Measure, then compare against a sibling, before blaming your own code.
+
+---
+
+**THE NARRATOR:** Part six. The camera keys, explained.
+
+**TOMO:** The board window has a cursor, spelled in the house with an x, the xlector. Arrow keys move it, and the keys z and x move it down and up a level. Pressing enter on a piece possesses it, and nine lets go. The number keys one to four choose the viewpoint: first person, third person, free roam, bird's eye. Zero flips between two dimensions and three. The backtick key shows the terminal view, where each cell is a character, and the Chinese characters are drawn from a real font by a small FreeType program. Q and e turn, r and t tilt, c and v change height.
+
+**MAXINE:** Which of these does rpg-pet have?
+
+**TOMO:** The interact toggle and the arrows. The rest are stored but not drawn yet. The three dimensional picture will come from exporting the house in the same format as the old Tsots levels and using the board viewer that already draws them.
+
+---
+
+**THE NARRATOR:** Part seven. The hundred levels.
+
+**TOMO:** Tsots has about a hundred levels. I counted ninety four maps on disk. Thirty six use an interior tile set. Their sizes run from thirteen by fifteen tiles up to fifty six by fifty, with a typical area of nine hundred fifty cells. Five of them are small enough to be houses. The owner called this the diffusion: use the levels as examples of how to build a house. I read that as statistics first, generation second. Learn the sizes, wall thickness, door positions and furniture density from the thirty six, then sample a house from those numbers, and check it with the same placement rules the shop uses. A real diffusion model can sit on top later, with the plain sampler always there as the fallback.
+
+---
+
+**THE NARRATOR:** Part eight. Honesty checkpoint.
+
+**MAXINE:** What did you run, and what is only a plan?
+
+**TOMO:** Run and looked at: the room, the furniture, the door and the teleport, six monsters in one room, the party read from the database, interact mode on and off, the walking events. Done in code but not seen working in the window: the chat panel and the bag hotbar. Their buttons work, but the panels do not draw over the room, and I have not found why. Not built: pictures in the shop, smooth walking between tiles, three dimensions, the glyph view, the xlector, the village, the houses made from the Tsots statistics.
+
+**RAHWEH:** And the next idea?
+
+**TOMO:** The owner's own. Every pet gets a room of its own, and some will share, because of relationships. Not built, only written down. A room gets an owner list. Sharing is a line in a ledger that is replayed, so it can be undone. Visiting is just a door whose other side is someone else's room.
+
+**THE NARRATOR:** One house, six monsters, and a ledger that remembers everything. 🏠👾

@@ -1,0 +1,221 @@
+# 🌾 NIGHT 32 — Twenty-Nine Markets 🌾
+# ====================================================================
+# Title: "🌾 NIGHT 32 — Twenty-Nine Markets 🌾"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaNeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: The WSR_PAL-PREFERED market and economy simulation — what it
+# actually builds, the three decisions in it that are genuinely good, and
+# the specific places where its own documentation says something the code
+# does not do. One subject, treated properly. The chat harness is a
+# separate class, because giving two subjects twenty minutes each in one
+# sitting teaches the wrong thing about proportion.
+# Long-form: this class stays on the subject matter for its full length.
+
+**THE NARRATOR:** Say what grew in this house in three days that we are actually going to talk about tonight, and be specific about the size of it.
+
+**MAXINE:** A market. Real bidders, real settlement, money that actually moves, and a goods economy sitting on top of the industry taxonomy that was already sitting in the world.
+
+**TOMO:** Say the size, because nobody outside this house knows.
+
+**RAHWEH:** Forty-seven C files in the operations directory, close to eleven thousand lines, plus eleven documents. Actors that hold cash and stock, a quote operation, a settlement operation, a goods producer, a goods settler, a consumption and obsolescence sink, a payroll leg, and a daily repricing loop.
+
+**MAXINE:** Say the one sentence that decides how the rest of the class is framed.
+
+**TOMO:** That is a lot of code, and the question is not whether it is a lot of code. The question is whether it works.
+
+**RAHWEH:** And the answer is genuinely split down the middle. There is engineering in here that a reviewer should be impressed by, and there are places where a file's own comment asserts a bug is impossible, directly above the code that has it.
+
+---
+
+**THE NARRATOR:** Say what a market in this house actually is, precisely, because "an economy" sounds like a spreadsheet with ambition.
+
+**MAXINE:** Actors holding two things. Cash, and holdings — a list of instruments and how many of each. That is it. Everything else in the system is a function of those two numbers moving.
+
+**TOMO:** Say the three operations that move them, and give each its honest one-line description.
+
+**RAHWEH:** The quote operation computes what each participant thinks something is worth and writes those beliefs into an order book, without moving anything. The settlement operation matches the book, moves the cash on one side and the holdings on the other, and writes a ledger line. And there is a goods market on top: producers manufacture, households bid, and a sink consumes what it cannot use.
+
+**MAXINE:** Now say the first decision, which is the best one in the project and the one a reviewer should check first.
+
+**TOMO:** Quoting and settling are separate processes with separate jobs. Quoting provably cannot move money. It computes an opinion and posts it. Nothing else.
+
+**RAHWEH:** And why that matters is that the opinion layer is where all the fudge lives — the momentum term, the view offsets, the spread that widens on a thin book, the anti-self-marking print rule. All of it lives in an operation that by construction cannot move a dollar. Every one of those fudges would be dangerous in an operation that also settled, and harmless in one that does not.
+
+**MAXINE:** And the second half of that decision.
+
+**TOMO:** Settlement reads both legs back after every single fill and aborts the entire run if either leg disagrees with what was written. Not at the end. Per fill.
+
+**RAHWEH:** That is a real discipline and this house arrived at it by being burned rather than by taste.
+
+---
+
+**THE NARRATOR:** Say how a participant's view of value is formed, and then say why that makes the auction real rather than decorative.
+
+**MAXINE:** A fair value, from book value over shares outstanding. A momentum term from recent prices. Then each participant gets their own view, not a uniform one — a household sees differently from a corporation, and a corporation differently again, scaled by how much it is supposed to know. Spread widens when the book is thin.
+
+**TOMO:** Say the part that makes disagreement structural rather than incidental.
+
+**RAHWEH:** Each participant is given exactly one order, on exactly one side, per round. You cannot both want to sell and buy in the same tick. So two participants can genuinely disagree, and the auction only settles where they do.
+
+**MAXINE:** And the price at which a fill prints.
+
+**TOMO:** At the resting price — the ask, not the mid, not the bid.
+
+**RAHWEH:** Which is deliberate, and costs something. It stops a participant marking the price to their own advantage. But it also means the recorded price sits a spread below consensus every time, and that is worth knowing before anyone builds a valuation on top of it.
+
+---
+
+**THE NARRATOR:** Say what the goods economy does that equities do not, because "two markets built the same way" is the obvious first criticism.
+
+**TOMO:** It has a production side. A corporation does not have goods appear — it pays cash, commits a fraction of its treasury to producing, and how much depends on how much of its last offering actually sold.
+
+**RAHWEH:** And the rule itself, because it looks like an arbitrary multiplier until you see what it prevents. Read last turn's sell-through. If everything sold, produce more than you sold. If a tenth sold, back off hard. If none sold, produce nothing.
+
+**MAXINE:** And the naive version it replaced, which is written out in the file's own header as a warning.
+
+**TOMO:** Produce half of what you sold last time. A hundred becomes fifty, then twenty-five, then twelve. The market is empty by the sixth tick and never recovers, because there is nothing left to sell.
+
+**RAHWEH:** And that pattern is not confined to markets. Any state that feeds itself has it. A model that retrains on its own output. A test that asserts against numbers it produced. An agent that rewrites the instructions the next agent will follow. Feedback that reads the head of its own history decays to nothing and looks like stability while it happens.
+
+**MAXINE:** And we are going to hear about two real instances of exactly that tonight.
+
+---
+
+**THE NARRATOR:** Say what the payroll leg does, because it is the one place where the arithmetic is provably exact and it deserves to be the high point of this class.
+
+**MAXINE:** When a producer sells, it computes gross margin and pays sixty percent of the margin out to every household, split evenly.
+
+**TOMO:** Say how it splits it, because this is where systems of this kind normally lose money and this one does not.
+
+**RAHWEH:** In whole cents. The owed amount is rounded to a cent, divided by the household count, and the remainder is handed out one cent at a time to the first few households, so the parts sum exactly to the whole. Both legs are read back per payment. And there is a final assertion that total wages paid equals total wages received, which fails the run if they ever differ.
+
+**MAXINE:** Say why that arithmetic — not the feature, the arithmetic — is the thing to learn from.
+
+**TOMO:** Because a one-cent-per-period leak is invisible for a hundred ticks and then the economy is quietly wrong forever. The comment in the file records an earlier version that had precisely that leak. Whole cents, a residual, and an equality assertion is what correct looks like when you have actually been burned rather than when you have been careful.
+
+**RAHWEH:** And the design decision underneath it was measured too, not chosen by taste.
+
+**MAXINE:** Sixty percent of margin, not sixty percent of revenue. Revenue-basis payroll bankrupted the corporations — thirty-seven thousand down to ten thousand over sixteen ticks. That counter-example is written into the file. The rule changed because it was measured.
+
+**TOMO:** Say the other arithmetic worth naming, because it is the same instinct in a harder place.
+
+**RAHWEH:** The dividend allocation. When a payout is larger than the sum of positive holdings, the excess has to go somewhere, and the obvious implementation gives it to a holder who is net short — paying a short position a dividend. This one allocates toward negative infinity instead, so a net-short holder pays *in*, and the sum of the credits equals the payout exactly. The comment records the leak the earlier version had.
+
+---
+
+**THE NARRATOR:** Say what is actually broken, and start with the one that would matter most to an outside reader.
+
+**TOMO:** The valuation rests on a number that does not move.
+
+**MAXINE:** Say where it comes from.
+
+**RAHWEH:** It is scraped once, from a legacy corporate profile, as a seed. Two operations ever change it. There is no balance sheet, no assets, no liabilities, no equity account and no income statement anywhere in the tree.
+
+**MAXINE:** And what that costs the project's central claim.
+
+**TOMO:** The whole reason a market is worth having rather than a random number generator is a discounted cash flow chain — value the business, discount it, adjust for momentum and depth. Every link in that chain is anchored to a figure that is essentially constant. The sophistication is real. The input it is sophisticated about is a seed.
+
+**RAHWEH:** And the documentation asserts the opposite, in the strongest possible terms.
+
+**MAXINE:** It says all accounting in the project is computed, that the identity holds by construction, and that an imbalance is reported loudly. There is no balance sheet for the identity to hold in.
+
+---
+
+**THE NARRATOR:** Say the second serious one, and this is a live money bug rather than a missing feature.
+
+**TOMO:** The equity fill path mints shares.
+
+**MAXINE:** Say how.
+
+**RAHWEH:** The player trading operation writes holdings keyed by the bare ticker — the symbol alone. Settlement writes them keyed by the piece identifier with a corporate prefix. So when a fill settles against the player, settlement looks for a row under one name, does not find it, writes a brand new row under the other, and leaves the original untouched. Every equity fill creates shares from nothing.
+
+**TOMO:** And the comment.
+
+**MAXINE:** Directly above the code, an extended comment explaining that this key mismatch was a bug in an earlier draft and is now fixed. It is not fixed. And because the registry accepts both spellings and normalises them to the same corporation, the position then gets indexed twice.
+
+**RAHWEH:** Which brings us to why nobody caught it.
+
+**MAXINE:** Because neither test harness ever invokes the equity market.
+
+**TOMO:** Say that again, because it is the single most important sentence in this section. Two harnesses exist. The one that asserts real things asserts them entirely against the goods market. Not one test in this project has run a buy, a sell, or a fill.
+
+---
+
+**THE NARRATOR:** Say the rest of the unfinished work, briskly, because it is a list and it should not be softened but it also should not be a wall.
+
+**MAXINE:** Obsolescence writes a price multiplier per good, and nothing reads it. The entire category of goods that exist to go obsolete has no effect on any price or any trade.
+
+**TOMO:** Momentum is documented as reading the recent end of the price history. It reads the first three rows of a file that is only ever appended to. So momentum is frozen at the world's first three prints, for the life of the world — and nobody notices, because the number it produces is plausible.
+
+**RAHWEH:** Which is the same head-instead-of-tail failure as the production damper, in a different subsystem, found in the same week.
+
+**MAXINE:** The field that would identify a bank is written by exactly one operation, on an optional path that nothing takes. So there are no banks — which means the mechanism for funding a short position has no participants at all.
+
+**TOMO:** And a fresh world seeds no share ownership for anyone, so the equity auction cannot start. It reports that it found no traded tickers and exits successfully.
+
+**RAHWEH:** Say the twenty-nine goods problem, because it sounds like a number and is actually an indictment.
+
+**MAXINE:** All twenty-nine prices are the same formula with different labels. A semiconductor and a brewery are quoted by identical arithmetic, with no production-cost difference between them. Twenty-nine markets are twenty-nine copies of one market.
+
+**TOMO:** And the research side, which is the most disappointing thing in the project, because it is built so carefully and wired to a knob nobody turns.
+
+**MAXINE:** The pool only fills if a research percentage is set. That only happens if a human owns the corporation, and a human owning thirty-eight of the fifty corporations is not the path anyone is on. So the whole generation ladder, the named technology tiers, the obsolescence cascade — all inert in normal play.
+
+---
+
+**THE NARRATOR:** Say what the harnesses actually assert, because the project has two and only one runs.
+
+**MAXINE:** The invariant net is real. No entity anywhere may hold negative cash, and it is re-checked after every tick, not just at the end. Every produced good must have a classification. The consumption sink must be strong enough to bound supply growth, and strong enough is defined by a table rather than a multiple.
+
+**TOMO:** Say why the table, because that is the thoughtful part.
+
+**RAHWEH:** Because healthy early growth is linear and collapse is exponential, and no single multiple separates them. A ratio would have flagged the good run or missed the bad one. They worked that out by running both and looking.
+
+**MAXINE:** And it caught its own bug on the first run, which is the test of a test.
+
+**TOMO:** And it is PowerShell only.
+
+**RAHWEH:** The Linux script beside it claims the two must stay behaviourally identical, and is missing the one assertion that would have caught the market being closed to a player with no money. It also cannot execute at all — it looks for a source file that does not exist.
+
+**MAXINE:** And the convergence table in the status document.
+
+**TOMO:** One run, of a harness that asserts nothing, at a tick cadence the game itself does not use — the sink rates were tuned against a loop the game does not run.
+
+**RAHWEH:** It is presented in a table, which is the format a reader takes for a result.
+
+---
+
+**THE NARRATOR:** Say what the documentation is, honestly, because it is simultaneously the best feature of the project and the biggest hazard to a reader.
+
+**MAXINE:** It is genuinely excellent at recording what it learned. It retracts claims in writing. It names counter-examples. The design documents separate what is built from what is aspirational and mark it.
+
+**TOMO:** And it is out of date in both directions at once, which is the dangerous kind.
+
+**MAXINE:** One status document claims wiring that now exists. Three documents give three different counts of how many menu items work, and none of the three matches the file. One issue document says a source file is missing from the tree when it is present.
+
+**RAHWEH:** Say what that does to someone reading it cold.
+
+**MAXINE:** They form a wrong picture in both directions — believing things work that do not, and disbelieving things that do.
+
+**TOMO:** And a document that overstates in one direction and understates in the other is worse than one that is simply wrong, because the reader cannot tell which parts to trust.
+
+**RAHWEH:** The correct posture is to read the code and treat the prose as a record of intent from a point in time.
+
+---
+
+**TOMO:** Say what's actually true tonight about the market, the way this track always has to end.
+
+**RAHWEH:** A market that moves real money exists. Its settlement discipline, its payroll arithmetic, its dividend allocation and its consumption damper are genuinely well built and worth crediting to whoever wrote them.
+
+**MAXINE:** And its valuation rests on a seed. Its equity path mints shares. Its momentum is frozen at the world's first three prints. Its obsolescence writes a file nobody reads, and its research ladder is wired to a knob nobody turns.
+
+**TOMO:** And both its harnesses are PowerShell-only, and neither one has ever run a buy, a sell, or a fill.
+
+**RAHWEH:** Say the one thing that is true of both this project and the one we skipped, because they are the same shape.
+
+**MAXINE:** Both wrote down what they had done, and then kept changing the code. Here the documentation is stale in both directions at once. Over there, a fix that was real got overwritten and the note saying it was fixed stayed.
+
+**TOMO:** And say the line to carry, and make it about this project rather than about tonight's script.
+
+**RAHWEH:** The settlement discipline is real and the price discovery is not — the market moves money correctly and decides what things are worth using a number nobody updates. Everything a reviewer would want to check first, the two-sided book, the settlement key, the momentum term, is the part that has never been run.
+# ====================================================================

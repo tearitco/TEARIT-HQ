@@ -1,0 +1,82 @@
+# 🪖️ NIGHT 31 — Onboarding the Outside Models 🪖️
+# ====================================================================
+# Title: "🪖️ NIGHT 31 — Onboarding the Outside Models 🪖️"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaNeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: why the house wants open-hai/robot-chat to become a real, driveable, auditable surface for kilo and same-size OpenRouter models — what already exists, what doesn't, and how that connects back to the attrition-model's own stalled promotion gap
+# Continues directly from NIGHT_30. Same law: stay on the subject
+# matter for its full length, no drift into session bug-fix narration.
+
+**THE NARRATOR:** Say what changed since NIGHT_30, because tonight starts from a direct instruction, not from a new discovery.
+
+**MAXINE:** The owner said it plainly. Use open-hai, use robot-chat — the same chat-window shape this house already built — as an interface other agents can control, drive, audit, and learn from. Not just a human-facing window anymore. A surface.
+
+**TOMO:** Say why that's not the same thing as just "let kilo use the chat window," since it sounds almost that simple.
+
+**RAHWEH:** Because kilo already has a CLI. It doesn't need a chat window to talk to anyone. The point isn't giving kilo a mouth. It's giving the house a single, shared, auditable place where kilo's answers and a comparable outside model's answers land side by side, on the identical prompt, in the identical window — so the difference between them is actually visible instead of living in two separate terminals nobody compares.
+
+**MAXINE:** Say the word "weaning," then, since that's the word that was used.
+
+**TOMO:** Kilo runs everything directly today — every edit, every command, every judgment call, straight through its own CLI session. Weaning doesn't mean replacing kilo. It means kilo's own role slowly moves onto the same hosted surface the outside models use, tested side by side, until the hosted path is trusted enough that it's not a downgrade to prefer it.
+
+---
+
+**THE NARRATOR:** Say what's actually real today, on disk, not proposed.
+
+**RAHWEH:** Three real pieces. An OpenRouter round trip — direct, with a real bearer token, cycling through a short list of free models until one answers. A real chat window, multi-instance, one per entity, that already knows how to pick between a local model and that OpenRouter path by reading one small file. And the relay — the same mechanism this house has used for a season now to drive any window at all, one line per keypress, appended to a per-process file.
+
+**MAXINE:** Say why that third piece matters more than it sounds like it should.
+
+**TOMO:** Because it means there's no new plumbing required to let an agent drive this chat window like a person would. The mechanism that already lets an agent test a file browser or a board game window works exactly the same way here. Nothing about "agent drives chat" needed to be invented from zero.
+
+**RAHWEH:** Say what's missing, then, since it clearly isn't finished.
+
+**MAXINE:** No way yet to pin one specific, named outside model instead of letting it cycle through a fallback list. No real bridge from kilo's own process into that per-window relay file — kilo would have to either share the same display and write to that file directly, or go through some small script that does it on its behalf, and neither exists yet. And no dedicated place to actually audit a session afterward — today that just means reading two plain text files by hand.
+
+**TOMO:** Say the question underneath the bridge problem, the one that isn't answered yet.
+
+**RAHWEH:** Whether kilo, once it can reach the window at all, should act like a user — going through the relay, seeing exactly what a human would see — or act like a peer, reading and writing the chat history file directly and skipping the interface entirely. The peer path is more robust. The relay path is the only one that actually tests the real experience. Nobody's picked yet, and picking too early, before either path has been tried once for real, would be a guess wearing the shape of a decision.
+
+---
+
+**MAXINE:** Say what a driving loop like this is actually supposed to be looking for, once it's running.
+
+**TOMO:** Not architecture bugs. Not rendering bugs. Those need a real code change and real verification — a rebuild, a relaunch, a frame dump — and a fast dogfooding loop is the wrong mode for that kind of careful work. What it should be looking for is smaller and closer to the surface: a prompt that produces a garbled reply, a wrong default in a config file, a stale value nobody updated, a label that doesn't match what the window actually does.
+
+**RAHWEH:** Say why that boundary matters, drawing the line where it is.
+
+**MAXINE:** Because this house already has a standing rule about exactly the file this loop would be most tempted to touch — the shared renderer that every window in the house draws through. That file has its own real incident behind it: a full session spent hand-rewriting logic that already existed elsewhere, because nobody checked first. A chat-driven testing loop moving fast is the exact wrong moment to relearn that lesson the hard way. Content and config, yes. The shared renderer, no — not from this loop, not without stopping and reading the standing rules first.
+
+**TOMO:** Say the one real open question this whole loop still carries.
+
+**RAHWEH:** Whether "ask an API for a second opinion" should mean asking the very same model that's under test — which risks it grading its own homework — or keeping a separate, larger model in reserve specifically to judge the others. Nobody's answered that yet either. The honest plan is to let it come up for real, once, and write down what actually happened, rather than deciding the abstract case now.
+
+---
+
+**THE NARRATOR:** Say how tonight connects back to NIGHT_30, since this isn't a separate thread.
+
+**MAXINE:** NIGHT_30 named the real ceiling on the whole attrition-model: a validated edit lands in a review file, and nothing moves it from "validated" to "the house believes this now." That gap didn't close tonight. But robot-chat, once it's actually driveable by an outside model, becomes a second, independent source feeding that same review file — not just the one narrow describe-loop NIGHT_30 already covered.
+
+**TOMO:** Say plainly why that's worth being careful about, not just excited about.
+
+**RAHWEH:** Because more sources feeding an already-stalled gap doesn't unstall it. It just means more material piles up waiting on a promotion rule that still doesn't exist. The honest sequence from NIGHT_30 still holds — build the missing pieces, let real review entries accumulate, and only then design promotion rules from what actually shows up. Robot-chat driven by outside models is a new way to generate real material for that pile. It is not a shortcut past the pile itself.
+
+**MAXINE:** Say what's genuinely new tonight, then, that NIGHT_30 didn't already say.
+
+**TOMO:** The training question. NIGHT_30 named tomom as dormant and left it there. Tonight goes one step further and admits, honestly, that even the question of HOW tomom would eventually train — hand-tuning, reinforcement learning, learning from demonstrated preference instead of a scored reward — isn't settled anywhere in this house's own design material. Not glossed over. Actually unanswered, on record, with a real next step: read the feasibility notes that already exist before anyone, human or agent, picks an answer by assumption.
+
+**RAHWEH:** Say why naming an unanswered question honestly is itself real progress, and not just a admission of not knowing something.
+
+**MAXINE:** Because the alternative — quietly picking an answer to sound finished — is exactly how a house ends up with two disconnected halves of the same feature, built on two different assumptions, by two different people, months apart. A flagged, honest gap is cheap to fix later. A confidently wrong answer, built on top of, is not.
+
+---
+
+**TOMO:** Say what's actually true tonight, the way this track always has to end — about the work, not about how the script got written.
+
+**RAHWEH:** The mechanism to let an outside model drive this house's own chat windows already exists and needed nothing new invented to work. What's missing is narrower than it sounds — one named backend value, one small bridge script, one dedicated place to read back what happened. The testing loop this enables has a real, useful boundary already drawn around it, learned the hard way by an earlier mistake in this same house. And the training question underneath all of it — how tomom would actually learn, not just from what, but how — stays honestly unanswered tonight, on purpose, with a real next step written down instead of a guess dressed up as one.
+
+**MAXINE:** Say the one line to carry into whatever comes next.
+
+**TOMO:** Weaning off kilo was never really about kilo. It's about building one surface trustworthy enough that it doesn't matter anymore which model is behind it that day.
+
+# ====================================================================

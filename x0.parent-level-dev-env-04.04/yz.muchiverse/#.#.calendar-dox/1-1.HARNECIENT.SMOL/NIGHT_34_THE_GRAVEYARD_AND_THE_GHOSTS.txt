@@ -1,0 +1,115 @@
+# 🪦 NIGHT 34 — The Graveyard and the Ghosts 👻
+# ====================================================================
+# Title: "🪦 NIGHT 34 — The Graveyard and the Ghosts 👻"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaNeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: Where the head stands after the fast-forward of October 6 — HORN and HALO (and the correction about HALO), every branch, the graveyard and the ghosts, robots, phones and the server, what was fixed, and what comes next
+# Timeline: Session covering 2026-10-01 through 2026-10-06
+# Companion document: HEAD-FF-SUMMARY-2026-10-06.md in this folder (the plain written version, with the evidence)
+# Long-form: stays on the subject. No drift.
+
+**THE NARRATOR:** Say what this night is for, since the head just moved and a lot of people are about to build on it.
+
+**MAXINE:** On the sixth of October the main branch was fast-forwarded to the claude branch's work. Twenty-one commits. This class is the spoken version of the summary document that sits beside it. Where the document has the evidence, this class has the story, and one confession.
+
+**TOMO:** Say the confession first, since the whole night depends on being able to trust what gets said in it.
+
+**RAHWEH:** Earlier today the manager told the owner that HALO chat does not exist on any branch. That was wrong. It exists, on the opencode branch, committed the same day. The manager had searched two branches, attrition and claude, and stopped there. The rule that came out of it is simple. Before you say something is missing, search every remote branch.
+
+**MAXINE:** Say what HALO actually is, since it matters to everything after.
+
+**TOMO:** HORN chat is the terminal chat harness. It talks to OpenRouter and to other providers, with Groq leading the chain and Poolside as the hedge when quota runs out. It has six tools, list a directory, read a file, search files, edit a file, write a file, and run a script. Anything that writes, edits or executes goes through an approval gate. That part is in main, and it is tested by an end-to-end script that drives the real window.
+
+**RAHWEH:** HALO is the next step on top of it. After each chat turn, a second model describes what was said, and a validator decides whether a candidate edit may go into the Concept Bank. The code exists. About nine hundred and seventy lines. The commit message says it was verified, that a weight went from point six to one through the chat pipeline. The manager has not reproduced that. All that has been checked is that the four programs pass a compile check. Nobody has built and run them on this side.
+
+**MAXINE:** Say the part that is not a technical question.
+
+**TOMO:** The HORN hand-off left one decision to the owner. When a model proposes an edit, does it go to a review file, or directly to the bank? The opencode build answered it on its own. It has tiers, and at the top tier, called master PhD, edits are promoted automatically. That is a design decision, and it was made by a commit, not by the owner. So the first quest on the board is not build HALO. It is review it, run it, and ask.
+
+**THE NARRATOR:** Say where all the other work lives, because there are more than a dozen branches and most of them are quiet.
+
+**RAHWEH:** Three tiers. The first is the head, claude and main, where today's work is. The second is the branches with real unmerged work. Opencode is sixty-seven commits ahead of main and active today. It holds HALO, a stack that drives the WSR game with a small Gemma model, a finite state machine and a theory-of-mind layer, an emulator window that boots a small unix, and a lot of network browser work. Opencode-fix and claude-kilo have fifty-odd commits each, mostly the browser and the Windows port. Debian has fifteen, mostly install fixes for a fresh Linux machine.
+
+**MAXINE:** And the third tier.
+
+**TOMO:** Dormant. Codex has not moved since the twenty-third of September. Grok has one commit about camera keys. Omarchy is the Hyprland focus work. The old Windows branches and the self-heal branch from September have nothing that main lacks, as far as commit counts go. Nobody checked whether main carries the equivalents, and the summary says so in those words.
+
+**RAHWEH:** One more thing about opencode. It already merged claude into itself today, so its overlap with the head is large. A merge the other way, claude pulling opencode, is planned for a separate working folder, never the shared one, because the shared folder has other agents' unsaved work in it.
+
+**THE NARRATOR:** Say the idea that organizes the next stretch of work. The owner calls it the graveyard.
+
+**MAXINE:** A gravestone. It is an entity, like every other thing in this house, and its face is a quest board. Every task for an AI worker is written on it, as a folder with its own prompt, the documents to read first, the rules, and what counts as done. From the gravestone you can see every quest, every ghost, and every ghost's history.
+
+**TOMO:** The ghosts are the workers. A ghost is a small entity with a glyph, a tier, a brain, a current quest, and a history that is only ever added to, never edited. Worker ghosts think with HORN. Student ghosts think with a local model, and they are in training to become workers. They show up on the desktop and in the game as entities, and they do things, test other entities, tend to them, run their quest.
+
+**RAHWEH:** There can be many gravestones and many ghosts. You pick one from the AI menu and place it, the way the palette placer places a tile. That mechanism already exists. The placer turns a glyph into a real saved entity and a desk row, so a reset brings it back. Nothing new is needed for placing.
+
+**MAXINE:** Say the rule that keeps this from becoming a second operating system.
+
+**TOMO:** There is no bot subsystem. The robot chat blueprint says it in its first line. A robot is a pal like any other. Its intelligence is one more registered event command. Everything that already works on a pal, inventory, events, placement, copy and paste, works on a ghost for free. The graveyard design has a reuse table for that reason. If something already exists, the design points at it instead of describing a replacement.
+
+**THE NARRATOR:** Say what the manager's job is in this, because the owner gave it one.
+
+**RAHWEH:** The manager appoints ghosts, writes quests, reads the histories, and verifies results. Only the manager marks a quest done, and only after a fresh build, a fresh run, and real evidence. A clean compile is not evidence. The manager can also hand a ghost a training event. That is a quest whose score is deterministic, a plan dropped in a queue and filed as passed or failed by its real exit code. It is the cheap, honest first step toward reinforcement learning, because the data is real before any weights exist.
+
+**MAXINE:** Say what the owner added next.
+
+**TOMO:** Robots, phones, and a server. A robot is a long-lived entity on the desktop with its own chats and tasks, and it can ask for sub-bots. A phone is where entities talk. A server is the one entity that manages all the others through their phones.
+
+**RAHWEH:** And the decision that shapes everything: every entity gets a phone in its inventory. From now on, and retroactively. The phone is an item with its own folder, an inbox that only the server writes, an outbox that only its owner writes, and a readable history. Each phone has a size limit. When history passes it, the server rotates the old part away, and readers that notice a shrunk file simply start again from the top.
+
+**MAXINE:** Say why it is named so strangely in the folder.
+
+**TOMO:** It is named so it sorts last. Inventory slots are ordered alphabetically, and every entity remembers its selected slot as a number. A phone called zz dot phone goes to the end and never moves anyone's saved slot. One call at the point where entities are started gives new ones a phone and gives old ones theirs the next time they start.
+
+**THE NARRATOR:** Say the question the owner asked about phone numbers and the chain, and the honest answer.
+
+**RAHWEH:** Can phone numbers come from entity identity, and are entities ready to write transactions for mining? Not yet. Entity names today are short labels. They are not unique across machines. The chain has wallets, a send tool, and a miner, but transactions are not signed, so any local process can forge a sender, and the network layer only works on one machine.
+
+**MAXINE:** Say the plan that costs little now.
+
+**TOMO:** Every entity gets a permanent random identity, written once and never changed. Fifty-three of the entities already carry a hash from the pal system, and that hash is frozen as the identity, so continuity with the original design holds. The phone number is eleven digits taken from the hash of that identity, written three, four, four. A chain wallet name is derived from the same hash, but no wallet is created until an entity first needs one. Entities never write to the chain. Only the server does, and its first use would be fingerprinting messages. Until transactions can be signed, that fingerprint is advisory, and signing becomes its own piece of work.
+
+**RAHWEH:** The dry run found fifty-five entities, thirty-two at the top and twenty-three that are items inside inventories, fifty-five phones to create, zero collisions. Then something changed while this class was being written. The repository now shows the migration applied, in two commits the manager did not make, and a fresh read-only check finds all fifty-five phones on disk. The plan said the owner must approve first. So the question is no longer whether to apply. It is whether that was intended.
+
+**THE NARRATOR:** Say how ghosts and phones can move other entities, since the owner saw it right away.
+
+**MAXINE:** The house already has possession. The cursword and the selector can possess an entity, and when they do, that entity's own methods become the available actions. Moving already has a tool. So a ghost or a robot is simply another possessor, and what it may do is exactly what the target offers. No parallel control path.
+
+**TOMO:** A phone is a remote control, not a possessor. A command message goes to the server. The server checks a lease, a permission that expires and is limited to a scope like move or take, and then runs the same tool a person would. Everything is logged to both phones and a ledger. The server window has a button that releases every lease at once. The owner's own cursor, and anything marked locked, cannot be leased without the owner's say-so.
+
+**RAHWEH:** And the owner's observation that the grave and the server could share a layout. They do. Every window in this family is rows, a detail pane showing the end of a history file, and some actions. So there is one board layout, and each window is that layout plus a small data file. One fix fixes all four. The owner restyles it once in the layout studio.
+
+**THE NARRATOR:** Say what was actually fixed today, because there was a real bug and it deserves a plain account.
+
+**MAXINE:** The bottom taskbar took about twenty seconds to fill after a quit and start. It would not reproduce on the manager's side, over and over. What solved it was the owner's own startup log. It showed the bar painting its first cells at half a second, then not painting again until nineteen seconds. All the entities had registered by six. So the data was ready, and the bar was not told. It was only catching up when its backup timer fired, every twenty seconds.
+
+**TOMO:** The fix is a one-second backup timer for the bar's first minute. The owner confirmed it on his machine. The theory that the pictures were slow was measured and thrown out. A hundred and twelve draws cost a hundred and twenty-seven milliseconds. A separate bug was also real. The start script scanned every process in shell and spent almost two seconds each time doing it. That is now one command.
+
+**RAHWEH:** Say what is still not known. Why the signal was missed in the first place. The startup log marks stay in, and the bounty is closed with that sentence in it. If the bar is ever slow again, the log will say which side went quiet.
+
+**MAXINE:** The lesson is not about the timer. The manager spent a long time measuring what it could not reproduce, while the owner kept saying it was slow. When you cannot reproduce something, build the instrument first and let the owner's own run write the evidence.
+
+**THE NARRATOR:** Say what comes next, in order.
+
+**TOMO:** One. Three owner decisions. Whether HALO may auto-promote. Whether the phone migration that is already applied was intended. And whether each ghost gets its own working folder. Two. Land HALO, in a separate working folder, with a build and a run. Three. Merge opencode into claude, also in a separate folder, keeping one of the two desktop shortcut tools, since both exist now.
+
+**RAHWEH:** Four. Phones: confirm the applied migration, and measure that the manager does not start slower because of the start hook. Five. The build gate quest, which has a deterministic scorer that prints pass or fail. Six. The open-hai provider config, the process scan audit, and the shared board layout. Seven. The game-menu work that was in flight before all this, nav numbers on every layout element, so the whole thing works by keyboard.
+
+**MAXINE:** Say why the first ghost job should be the build gate quest.
+
+**TOMO:** Small, provable, teachable. It has a command that scores it. It has a known starting failure. Done means two passes. Its reach is two lists in two scripts. So it makes a training event out of the box. Any bot can try it. The score depends on nobody's opinion. The attempt lands in the ghost's history, and the same task can be replayed to compare ghosts.
+
+**THE NARRATOR:** Say what is not true yet, so the night ends with the precision the earlier nights established.
+
+**RAHWEH:** The graveyard does not run. There are folders, templates, six quests, two design documents, and one working tool, the phone dry run. No ghost has done a quest. No server routes a message. The loading bar for a compile was tested with a simulated build and with one real forced compile, but the manager never saw it on the screen. The icon refresh on a theme change has not been observed either.
+
+**MAXINE:** Say what to carry out of this night.
+
+**TOMO:** Three lines. Search every branch before you say it is missing. Back up what a fast-forward will untrack. And write the evidence first, because the person who owns the machine is the best instrument you have.
+
+**THE NARRATOR:** Say the last line.
+
+**RAHWEH:** The stone is carved. Now someone sends out the first ghost.
+
+# ====================================================================

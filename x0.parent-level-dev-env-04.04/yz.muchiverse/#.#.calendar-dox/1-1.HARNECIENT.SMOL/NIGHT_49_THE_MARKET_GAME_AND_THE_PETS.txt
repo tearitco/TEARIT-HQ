@@ -1,0 +1,126 @@
+# 🏛️📈 NIGHT 49 — The Market Game and the Pets 📈🏛️
+# ====================================================================
+# Title: "🏛️📈 NIGHT 49 — The Market Game and the Pets 📈🏛️"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaNeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: WSR, the mysterious market game. What it is, how its artificial minds decide, whether it is a real economy yet, why it has no window yet and when it might, and how it connects to tomom, inverse reinforcement learning, the finite state machines, the event system and the pets.
+# Long-form: an exploration night. Everything called "ran" was run in a scratch copy. Everything called a plan is a plan.
+# Companion documents: 44.xyz.01.00/@.apps/pet-trainer/WSR-ECONOMY-AND-PETS-EXPLORATION.md, CHAIN-ECONOMY-DESIGN.md, WSR_PAL-PREFERED/SOCIETY-ECONOMY-ARCHITECTURE.txt, XOD-ROADMAP.md, TOMOM-HQ-DESIGN.md, NIGHT 11 Inverse RL and the Famous LLM.
+
+**THE NARRATOR:** Tonight is about a market game with fifty companies and seven governments, and the question of whether pets can walk into it with a purse and buy a bond.
+
+**MAXINE:** Start with the basic question. What is WSR?
+
+---
+
+**THE NARRATOR:** Part one. What it is.
+
+**TOMO:** A terminal game about money. Fifty corporations, seven governments, a player, a population, weather and two real estate pieces. You can trade stocks, take loans, merge companies, open derivatives, buy property. It started as a port of an older game, and the honest history is that the first port had a lot of scaffolding and very little machinery. Some loops were placeholders. The menus said set dividend, and nothing happened.
+
+**RAHWEH:** And now?
+
+**TOMO:** Now there are two copies of the folder, and each holds half. The original has the data, the fifty companies and seven governments as little state files. The preferred copy has the newer engine, an order book, a shareholder registry, a goods market, a daily tick. But the preferred copy has none of the companies, and its script that should create them finds nothing to read and makes zero. To run the engine you have to put the two halves together. That is the first thing to fix.
+
+---
+
+**THE NARRATOR:** Part two. What I actually ran.
+
+**TOMO:** In a scratch copy, never in the real folders. I combined the halves and ticked the economy three rounds. It took one point seven seconds. A stock moved from one hundred fifteen to ninety eight. The player bought two shares at ninety eight seventy one. Then a market round. Fifty nine participants posted thirty one orders into an order book. The settle step matched them, seventeen fills at one hundred nine thirteen, and wrote every trade as a line in an append only ledger: who paid, who got paid, which ticker, what price, how many shares.
+
+**MAXINE:** So it is a real market.
+
+**TOMO:** The stock market part is real. Orders are written by one program and money only moves in another, so an order can never create money by existing. That separation is a good design. But I ran only that part. I did not run the goods market, the derivatives, the real estate, the news, or the interactive game.
+
+**RAHWEH:** Anything broken?
+
+**TOMO:** Yes. The settle program tries to rebuild the shareholder registry by running a helper from the wrong folder. It prints that the helper was not found, and says dividends will use a stale index. The trading still worked. That is in the bug bounty now.
+
+---
+
+**THE NARRATOR:** Part three. How its artificial minds decide.
+
+**TOMO:** Every company and every government is a tiny state machine with three states. Idle, deciding, trading. A tick moves each one forward. What differs is the decision mode, a number on its state file.
+
+**MAXINE:** Walk through them.
+
+**TOMO:** Mode zero is a preset. Mode one is weighted, and it is real. It works out a fair value from the book value per share, a market cap multiplier, a leverage factor and a risk bias, blends that with recent price momentum, and says buy if fair value is above the price, sell if it is well below, otherwise hold. Governments use a deficit rule. A big deficit with heavy debt means cut spending. A big deficit with light debt means raise taxes. Mode two is labeled reinforcement learning, but it is a stub that quietly falls back to weighted. Mode three asks a small language model over the network for one answer. Mode four is a human, and the machine waits until a person chooses.
+
+**RAHWEH:** So the learning slot exists, and nothing fills it.
+
+**TOMO:** Exactly. Mode two is the empty chair. That is where a learner would sit.
+
+**MAXINE:** And the analysts?
+
+**TOMO:** Banks double as analysts. They carry a view of fair value and they also lend. The quoting program forms a bid and an ask from fair value and momentum, widens the spread when the book is thin, and clamps quotes to a reasonable band so prices cannot spiral. Any new folder with a state file becomes a participant, because discovery is a directory scan and not a hard coded list.
+
+---
+
+**THE NARRATOR:** Part four. Is it a real economy yet?
+
+**TOMO:** Partly. Stocks, order book, holdings, pro rata dividends and loans from banks are real. Prices move from fundamentals and momentum. But there is a hole where bonds should be. A company can issue bonds, and the number goes into its books, and every day it pays interest. To whom? To nobody. There is no holder. The interest just disappears. So bonds are an accounting entry, not an asset anyone can own.
+
+**RAHWEH:** And money?
+
+**TOMO:** WSR money is floating point dollars in text files. The chain's money is whole thousandths of a cone. There is no bridge between them yet. And the human player's trading program is hard wired to one folder, the player's. A pet could not use it.
+
+**MAXINE:** Would you call it a closed economy?
+
+**TOMO:** I would call it a good engine with the wiring half done. Real prices, real trades, no bondholders, no currency bridge, and the companies' learning mode empty.
+
+---
+
+**THE NARRATOR:** Part five. Does it have a window?
+
+**MAXINE:** The question you were asked. Is there an X eleven window for it?
+
+**TOMO:** No. WSR is a terminal game, three processes, one reads the keyboard, one runs the logic and one draws characters. The training harness has a dashboard, but that is just a terminal inside an xterm wrapper. There is no real house window with menus, no table of companies, no order book you can watch.
+
+**RAHWEH:** When?
+
+**TOMO:** There is no date, and I will not invent one. Here is the order of the plans. First, put the two halves together and fix the settle bug. Second, let a pet hold shares, through a holder folder. Third, bonds with real holders. Those are the economy steps. The window comes with the exchange. The exchange window is the first of the new network windows to build, and it already has to show a table of every coin, the fee settings and a live feed of who traded. A market view for WSR stocks is the same shape of window, so it should be a second tab there, and not a second app. The older plan also says to turn each WSR menu into an entity menu on a store or a bank in the village. Those are two roads to a window, and the exchange tab is the shorter one.
+
+---
+
+**THE NARRATOR:** Part six. The learning machinery in the house.
+
+**MAXINE:** You mentioned tomom, inverse reinforcement learning and finite state machines. How do they fit?
+
+**TOMO:** Start with tomom. It is a hand built language model pipeline that lives in the house as plain text. There is a vocabulary file with about thirteen hundred words and their weights, and a file of fifty five meta learning numbers. There is a window just for reading and editing those weights by hand, and every edit is a line in an audit file that can be undone. Edits go to a scratch copy, never the live files, until someone deliberately points it at the live ones.
+
+**RAHWEH:** And the inverse learning?
+
+**TOMO:** That is the idea from NIGHT eleven. Normal reinforcement learning is handed a reward and finds a policy. Inverse learning runs backward. You show it recorded behavior, and it works out the reward. The house has recorded behavior everywhere, agent logs, chat transcripts, human input. Layer zero is that real history. Layer one infers rewards from it. Layer two proposes attention weights and a human reviews the difference. Layer three routes a question to the right curriculum cheaply. Layer four is the real neural network, running only on what was routed to it. And wrapped around all of it is a finite state machine that makes sure the system is never stuck.
+
+**MAXINE:** And the state machine in WSR?
+
+**TOMO:** The same idea, smaller. Idle, deciding, trading. The reason it exists is the one thing the house insists on, the model is optional and a plain rule is always present as the fallback. Weighted mode is the rule. The language model mode is the optional extra. Human mode is the override.
+
+---
+
+**THE NARRATOR:** Part seven. How it fits with events and pets.
+
+**RAHWEH:** Where do events come in?
+
+**TOMO:** Events are the hands. An event is a page with a trigger and a small program, and everything it does ends as lines in a ledger. A state machine decides, an event acts, a ledger remembers. A company deciding to buy is the same shape as a door touched by a pet. The clock fires the daily tick as a common event. Prices, wages, rent and interest all happen there.
+
+**MAXINE:** And the pets?
+
+**TOMO:** A pet is a holder in this world. Give it a folder with a cash file and a holdings file, the same shape as the player's, and the registry already counts it as a shareholder. Dividends reach its cash. The money comes from the exchange, mined cones converted at the averaged rate, with the fee, into a capped amount of market dollars. When the pet sells or cashes out, it goes back the same way, and a check confirms the books still add up.
+
+**RAHWEH:** Where does the learning go?
+
+**TOMO:** Into mode two, the empty chair. First the pet uses the plain weighted rule, scaled by its own appetite for risk, and its needs. Hunger and rent are the pressure that makes it sell. Then reinforcement learning on play money, with the harness as the judge and the pet never allowed to edit the judge. The pet watches human trades as examples, the inverse learning layer turns those into rewards, and the pet drives the exchange through the same relay a person's keys use. Fitness is the preferred value of its cash plus holdings, and a tournament in isolated sessions, the way the training harness already does for agents, declares a winner.
+
+---
+
+**THE NARRATOR:** Honesty checkpoint.
+
+**MAXINE:** What did you run, and what is only a plan?
+
+**TOMO:** Run: three economy rounds, a player buy, the registry, a market quote and settle round with seventeen fills, all in a scratch copy. Read but not run: the decision programs, the bank loan program, the bond code, the training harness and its tournaments. Not built: pet holder folders, the currency bridge, bondholders, a real learning mode, any window.
+
+**RAHWEH:** And what is the next step?
+
+**TOMO:** Put the two halves together, fix the settle path, and write a harness that copies, ticks, quotes and settles and checks that prices moved and the ledger grew. Then give one pet a holder folder, let it buy a stock, and check that the books add up.
+
+**THE NARRATOR:** A game that never had anyone to trade with finally has someone. The work is making sure nobody loses a coin they did not mean to. 🏛️🐾

@@ -1,0 +1,132 @@
+# 🪖️ NIGHT 33 — Opening the Terminal 🪖️
+# ====================================================================
+# Title: "🪖️ NIGHT 33 — Opening the Terminal 🪖️"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (zh-CN-XiaoxiaoNeural), RAHWEH (zh-CN-YunxiaHeural), THE NARRATOR (zh-CN-XiaoxiaoNeural)
+# Topic: What changed since NIGHT_31 — a working prototype (HORN_CHAT v0.1), what it proves, where it sits in the attrition pipeline, what the next sprints look like, and how kilo walks in
+# Timeline: Session covering 2026-09-30 through 2026-10-03
+# Long-form: stays on the subject. No drift.
+
+**THE NARRATOR:** Say what was built since last night, since this one starts with proof, not a plan.
+
+**MAXINE:** A working chat harness. Terminal-based. Reads a prompt, ships it to OpenRouter, displays the reply. Built on the same rendering engine gem-dev uses (a shared parser, nothing new), borrowed the OpenRouter round-trip that robot-chat already proved, wrapped it in a launcher shell. One real test: user typed "what is the capital of france?" and the model answered "Paris." History file got the whole transcript with a timestamp. That's it. It works.
+
+**TOMO:** Say why this matters more than just another chat harness, since this house already has open-hai and robot-chat doing nearly the same thing.
+
+**RAHWEH:** Because it's a new entry point. Open-hai and robot-chat are graphical windows inside the big desktop manager. This one is a bare terminal. Kilo can start here without needing X11 or a GUI, and once kilo reaches this window, it can drive it the exact same way it drives any other khtpm window — through a text relay file, no special mechanism needed. That proximity, that simplicity, is what makes weaning off kilo's CLI possible.
+
+**MAXINE:** Say where this prototype already plugs into the house's bigger machinery.
+
+**TOMO:** The prompt goes straight to OpenRouter (three models in a fallback chain, same as open-hai uses). The reply lands in a history file (same shape as robot-chat's own `chat_history.txt`). The history file is readable by any process that wants to audit or analyze it later. And the window itself is driven through a relay file (the same mechanism every agent already uses to test any other khtpm window). Nothing in the plumbing is new. The harness just threads them together in a simpler shape.
+
+**RAHWEH:** Say what this proves about the bigger plan, not just this one tool.
+
+**MAXINE:** That the attrition model can feed itself through a terminal. That you don't need graphical windows or special infrastructure to onboard an outside model (kilo) onto the house's own learning pipeline. That a simple, textual entry point can do the whole job.
+
+---
+
+**THE NARRATOR:** Say where HORN_CHAT sits in the four pieces of the attrition model, since that's the real frame for why this matters.
+
+**TOMO:** It sits OUTSIDE all four pieces, for now. The attrition model is about learning — TEARIT loop, Concept Bank, tomom training, decision layer FSM. HORN_CHAT is just a chat window. It doesn't feed the loop yet.
+
+**RAHWEH:** But it's the foundation for one that does. The next version, HALO_CHAT, adds one piece: after each chat turn, it runs the DESCRIBE step (Gemma with the "describe, never classify" law), which generates a candidate edit. That candidate goes to `pending_review.txt`, exactly like robot-chat's Chat-bank backend already does. Same pipeline entry point, new door.
+
+**MAXINE:** Say the version after that, and why it's still just design.
+
+**TOMO:** IRL harness. That's where the learning actually happens — kilo grades both HORN and HALO's answers on the same prompt, collects feedback, builds a weight signal for the Concept Bank. But that version is genuinely not designed yet. Three big decisions are still open: how to grade (same model judging itself, or a different judge?), what the weight definition even is mechanically, and how to collect enough real feedback to retrain tomom. Flagging those as open, rather than building on a guess, is the honest move.
+
+**RAHWEH:** Say the reason those three decisions are still open, not hidden.
+
+**MAXINE:** Because the owner wanted the handoff clear. No secrets, no "we'll figure it out later." The docs explicitly list what's decided (HORN works, HALO is the next build step), what's been built but not yet integrated (Concept Bank validator, tomom source code), and what's completely open (the IRL learning mechanism). That separation is load-bearing — it keeps kilo from building on assumptions, and keeps the owner informed about what actually needs to be decided before the next sprint begins.
+
+---
+
+**THE NARRATOR:** Say how kilo walks in and what kilo's role is now, since this whole handoff was for kilo to continue.
+
+**MAXINE:** Kilo gets a working terminal harness (HORN_CHAT v0.1), a full directory with all the code needed, and a handoff document that lists: what code is where, what decisions are open, what the testing gates are, how to commit changes per house rules. Kilo's job is to build HALO_CHAT (add DESCRIBE + validator), test it end-to-end, and then come back with "what's the right answer on these three decisions?"
+
+**TOMO:** Say what kilo IS in the house now, since this is a real change.
+
+**RAHWEH:** An agent with its own branch, its own working directory, and a clear set of tasks that don't require knowing the whole architecture first. Kilo can follow the handoff, build what's asked, test it real, and raise flags without reading three design docs that might be wrong anyway. That's the whole point of handing off to a separate agent — they bring fresh eyes and clear constraints, not assumptions.
+
+**MAXINE:** Say what kilo ISN'T, since that's equally important.
+
+**TOMO:** Kilo isn't a manager. Kilo isn't deciding what the learning algorithm should be. Kilo isn't building tomom or redesigning the Concept Bank. Kilo is building a concrete tool (HALO_CHAT) and reporting back "here's what I found" or "here's where I'm blocked." That scope clarity is what makes this handoff work instead of sprawling.
+
+---
+
+**THE NARRATOR:** Say what changed in the bigger picture since NIGHT_31, since the docs got published but this is where the real work starts.
+
+**MAXINE:** The gap is narrower. NIGHT_31 said "here's how kilo could drive open-hai/robot-chat and test them." This session says "here's a working example, here's where you start, here are the three sprint goals, here are the decisions you need to raise." The guessing got reduced. The evidence increased.
+
+**TOMO:** Say what the house NOW HAS in terms of infrastructure, mapped against what the LEARNING still needs.
+
+**RAHWEH:** Real, proven pieces:
+- OpenRouter integration (three-model fallback chain, tested, works)
+- Terminal harness rendering (chtpm parser, shared, proven across multiple projects)
+- Relay mechanism for agent-driven testing (works for every khtpm window, relay-file-per-process)
+- DESCRIBE step (ai_describe.c, converts chat history to candidate edits per the house law)
+- Concept Bank validator (one type working: weight nudge on existing concept)
+- Gemma local model (LAN-accessible, used by DESCRIBE, Chat-bank, tool-calling modes)
+- tomom dormant source code (exists, waiting on training signal)
+
+What's STILL NOT THERE:
+- Automatic promotion (edits land in review file, no gate moves them to the bank yet)
+- IRL weight collection (no mechanism to score HORN vs HALO outputs, no reward signal for tomom)
+- Curriculum generation (no code that takes Concept Bank + weights and generates ordered learning items)
+- Kilo integration (bridge from kilo's own process into relay-file-driven windows)
+- Named single-model backends (can't pin "use ONLY Nemotron" without getting the fallback cycle)
+
+That's the real map. What works, what doesn't, what's waiting on what.
+
+**MAXINE:** Say what the most immediate blocker is, the thing that MUST happen before HALO can even be tested.
+
+**TOMO:** A decision on the edit promotion strategy. Does HALO_CHAT feed `pending_review.txt` (human reads before the edit goes to the bank) or does it write directly to the bank (faster, higher error risk)? That's a design call, not an implementation choice. Kilo will hit it the moment they start building HALO. The owner needs to pick before kilo wastes time building the wrong path.
+
+**RAHWEH:** Say what that decision teaches about the whole pipeline, not just this one tool.
+
+**MAXINE:** That the bottleneck is still the promotion gate. NIGHT_30 said that plainly, and nothing has changed. We can add more chat windows, more models, more DESCRIBE steps — they all feed the same `pending_review.txt`, and nothing happens until somebody decides what makes an edit "ready to promote." Kilo building another chat path just means more material piles up in the same review queue. The real ceiling hasn't moved.
+
+---
+
+**THE NARRATOR:** Say what it looks like on a timeline — what's real now, what comes next, what's still years away.
+
+**MAXINE:** Real NOW (2026-10-03):
+- HORN_CHAT v0.1 works end-to-end
+- Handoff docs are clear and complete
+- Kilo has everything they need to build HALO_CHAT
+- The relay mechanism unifies all testing (no new plumbing needed)
+
+Next SPRINT (2-4 weeks, kilo's work):
+- HALO_CHAT v0.1 built and tested
+- Validated edits land in `pending_review.txt`
+- Promotion strategy chosen (review gate or direct)
+- Owner gets a report: "here's what doesn't work yet"
+
+Then (after promotion is decided):
+- IRL learning mechanism designed
+- Grade signal chosen and implemented
+- Weight collection starts (real HALO runs, generates real feedback)
+- First tomom retraining signal arrives
+
+That's the horizon. Years away: a tomom that actually learns from house-generated data fast enough to be useful. But the path from here to there is clear now, and Kilo walks it.
+
+**TOMO:** Say what this session proved that NIGHT_31 only predicted.
+
+**RAHWEH:** NIGHT_31 said "here's how it COULD work." This session built it and proved it does. That shift from "theoretically possible" to "actually tested" is the difference between a plan and a commitment.
+
+---
+
+**THE NARRATOR:** Say what's actually true tonight, keeping the precision NIGHT_30 and NIGHT_31 established.
+
+**MAXINE:** The attrition model has two working entry points now: robot-chat's Chat-bank (graphical window, already in house) and HORN_CHAT (terminal window, new this week). Both feed the same Concept Bank through the same DESCRIBE step. Neither learns from their output yet — that's still waiting on the IRL harness, which isn't built, and on a promotion decision, which isn't made. Kilo's job is to close the first gap (HALO proves the chat→DESCRIBE→bank chain works end-to-end). The owner's job is to close the second gap (pick a promotion rule). After that, IRL becomes real, and tomom stops being dormant.
+
+**TOMO:** Say what kilo should not assume.
+
+**RAHWEH:** That the terminal window is inherently simpler or more trustworthy than the graphical one. The complexity isn't in the rendering. It's in the learning. A terminal chat that feeds a broken promotion gate is no faster than a graphical chat that does the same. Kilo's value is proving the chain works, not inventing a shortcut around the actual bottleneck.
+
+**MAXINE:** Say the one line to carry from this night into whatever comes next.
+
+**TOMO:** The gap got narrower. Now someone builds it.
+
+# ====================================================================
