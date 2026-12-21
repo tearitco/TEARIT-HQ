@@ -36,8 +36,13 @@ COPY | @.apps/connectome/jobs/cn_tiny_graph.pdl | cn_tiny_graph.pdl
 COPY | @.apps/connectome/jobs/cn_tiny_stim.pdl | cn_tiny_stim.pdl
 COPY | @.apps/connectome/jobs/cn_judge.txt | cn_judge.txt
 COPY | @.apps/connectome/jobs/cn_viz_judge.txt | cn_viz_judge.txt
+COPY | @.apps/connectome/ops/circuit_page_op.c | circuit_page_op.c
+COPY | @.apps/make_clone/ops/makehuman_grid_op.c | makehuman_grid_op.c
+COPY | @.apps/connectome/jobs/cn_page_judge.txt | cn_page_judge.txt
 RUN | sh | -c | cd $T; sh cn_judge.txt > /dev/null 2>&1; echo "circuit-judge-exit=$?"
 EXPECT_OUT_IS | circuit-judge-exit=0 | circuit-op-judge-incl-trace-mode-byte-for-byte-vs-awk-oracle
 RUN | sh | -c | cd $T; sh cn_viz_judge.txt > /dev/null 2>&1; echo "viz-judge-exit=$?"
 EXPECT_OUT_IS | viz-judge-exit=0 | renderer-judge-13-frames-pixel-bright-after-the-pulse-dim-without-it-deterministic-refusals
+RUN | sh | -c | cd $T; sh cn_page_judge.txt > /dev/null 2>&1; echo "page-judge-exit=$?"
+EXPECT_OUT_IS | page-judge-exit=0 | page-op-judge-levels-A0-B4-C0-D7-at-step-2-325-triangles-mesh_ver-bumped-deterministic-refusals
 CLEAN |

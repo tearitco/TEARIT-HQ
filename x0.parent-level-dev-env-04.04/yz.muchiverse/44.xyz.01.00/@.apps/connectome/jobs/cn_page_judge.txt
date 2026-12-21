@@ -1,0 +1,28 @@
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o pg circuit_page_op.c -lm
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -o cn circuit_op.c -lm
+gcc -std=gnu11 -O2 -o gr makehuman_grid_op.c -lm
+./cn trace cn_tiny_graph.pdl cn_tiny_stim.pdl 4 0 tr.txt > /dev/null
+test "$(./pg layout cn_tiny_graph.pdl lay.txt)" = "layout neurons=4"
+test "$(wc -l < lay.txt)" = "4"
+# every coordinate inside the page box x -6..6, y 0..10, z -3..3
+awk '{ if ($2<-6.0001||$2>6.0001||$3<-0.0001||$3>10.0001||$4<-3.0001||$4>3.0001) bad=1 } END { exit bad }' lay.txt
+./pg layout cn_tiny_graph.pdl lay2.txt > /dev/null; cmp lay.txt lay2.txt
+mkdir -p page; printf 'pos_x=13\nmesh_ver=1\nminimap=body\n' > page/mesh.txt
+# HAND (leak 0, step 2): A = 0 (level 0), B = 0.3634 (sqrt .6028 x 8 = 4.8 -> 4), C = 0 (level 0), D = 0.9093 (sqrt .9535 x 8 = 7.6 -> 7)
+test "$(./pg frame cn_tiny_graph.pdl tr.txt lay.txt 2 ./gr page)" = "frame step=2 spheres=4 cubes=0 levels=0:2 1:0 2:0 3:0 4:1 5:0 6:0 7:1"
+# 4 spheres x 80 triangles + one filler triangle in each of the 5 empty levels
+./gr info page/mesh.bin | grep -q 'tris=325 '
+grep -qx 'mesh_ver=2' page/mesh.txt
+grep -qx 'minimap=body' page/mesh.txt
+# step 0: everything level 0; 4 spheres, 7 filler levels
+test "$(./pg frame cn_tiny_graph.pdl tr.txt lay.txt 0 ./gr page)" = "frame step=0 spheres=4 cubes=0 levels=0:4 1:0 2:0 3:0 4:0 5:0 6:0 7:0"
+./gr info page/mesh.bin | grep -q 'tris=327 '
+grep -qx 'mesh_ver=3' page/mesh.txt
+# deterministic bytes
+./pg frame cn_tiny_graph.pdl tr.txt lay.txt 2 ./gr page > /dev/null; cp page/mesh.bin a.bin; ./pg frame cn_tiny_graph.pdl tr.txt lay.txt 2 ./gr page > /dev/null; cmp a.bin page/mesh.bin
+# refusals
+if ./pg frame cn_tiny_graph.pdl tr.txt lay.txt 99 ./gr page 2>/dev/null; then exit 1; fi
+if ./pg frame cn_tiny_graph.pdl tr.txt lay.txt 2 ./gr nodir 2>/dev/null; then exit 1; fi
+if ./pg frame cn_tiny_graph.pdl tr.txt nolayout.txt 2 ./gr page 2>/dev/null; then exit 1; fi
+if ./pg frame cn_tiny_graph.pdl tr.txt lay.txt 2 ./nogrid page 2>/dev/null; then exit 1; fi

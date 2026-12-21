@@ -1,0 +1,5 @@
+# connectome pages in rpg-edit. worm = the C. elegans wiring running live (circuit_page_op play), neurons as spheres coloured by activity, body muscles as cubes.
+GAME | title | connectome
+GAME | n_desks | 1
+GAME | desk_1_id | worm
+GAME | desk_1_label | worm
