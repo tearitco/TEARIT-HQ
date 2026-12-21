@@ -35,7 +35,7 @@ static int running(const char *sw) {
 }
 
 /* Write buf to path only when the bytes differ from what is on disk (temp + rename as before). */
-static void put_if_changed(const char *path, const char *buf, size_t n) {
+static void put_one(const char *path, const char *buf, size_t n) {
     char tmp[1700];
     FILE *f = fopen(path, "r");
     if (f) {
@@ -50,6 +50,16 @@ static void put_if_changed(const char *path, const char *buf, size_t n) {
     fwrite(buf, 1, n, f);
     fclose(f);
     rename(tmp, path);
+}
+/* FEED PER BOOK (2026-12-21, owner: the sidebar and its feed belong to the window, not to the editor): the left bank and the bars of this game are also written to state/feeds/earth-moth/ (the window's projector copies the feed of ITS book into the window), so a second game running in another window no longer overwrites them. The shared state/game_ui.txt and state/stamps_ui.txt are still written for the readers that have not moved (the daemon's liveness check). */
+static void put_if_changed(const char *path, const char *buf, size_t n) {
+    const char *base = strrchr(path, '/'); base = base ? base + 1 : path;
+    put_one(path, buf, n);
+    if (!strcmp(base, "game_ui.txt") || !strcmp(base, "stamps_ui.txt")) {
+        char d[1500], p2[1600]; size_t dl = (size_t)(base - path);
+        if (dl > 0 && dl < sizeof d - 40) { memcpy(d, path, dl); d[dl] = 0; strncat(d, "feeds", sizeof d - strlen(d) - 1); mkdir(d, 0755); strncat(d, "/earth-moth", sizeof d - strlen(d) - 1); mkdir(d, 0755);
+            snprintf(p2, sizeof p2, "%s/%s", d, base); put_one(p2, buf, n); }
+    }
 }
 
 /* CIV FEED (2026-12-20, owner: the right sidebar shows the game's status and menus; the bottom strip the turn button). Uses the SAME feed keys the Teropoly driver uses: the right bar takes gm_chat_title + gml_i_text lines (the chat is replaced while the game is on), the bottom strip gmbar_*. Built from civ_op ui/cities on the game ledger named in @.apps/civ-planet/play.pdl; rebuilt only when the ledger grew. One button: End turn = civ_op endturn, then the page projections are regenerated (same refresh as the state buttons). Returns 1 when it wrote the civ feed, 0 to use the plain walk strip. */

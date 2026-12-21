@@ -955,6 +955,28 @@ static int quad_compose(const char *p3d, const char *p2d, const char *out, int w
     return ok ? 0 : -1;
 }
 
+/* FEED PER WINDOW (2026-12-21, owner: the sidebar and its feed are specific per board window, not shared): a window whose state folder holds feed_sync.pdl (rows `FEEDS | <folder of per-book feeds>`, `SHARED | <fallback folder>`, `WORLD | <this window's world_01/state.txt>`) gets its own copy of game_ui.txt and stamps_ui.txt here, taken from FEEDS/<the book this window shows>/ or, when that game has no per-book feed yet, from SHARED. The window's vars= reads the copy, so two windows on two books keep their own bars. Data only: no game name in this file. */
+static int fs_read(const char *p, char *b, size_t cap) { FILE *f = fopen(p, "r"); if (!f) return -1; size_t n = fread(b, 1, cap - 1, f); int more = fgetc(f) != EOF; fclose(f); b[n] = 0; return more ? -2 : (int)n; }
+static void feed_sync(const char *state_dir) {
+    char cfg[PATH_MAX + 32], cb[4096], feeds[PATH_MAX] = "", shared[PATH_MAX] = "", world[PATH_MAX] = "", book[96] = "";
+    snprintf(cfg, sizeof cfg, "%s/feed_sync.pdl", state_dir); if (fs_read(cfg, cb, sizeof cb) < 0) return;
+    for (char *l = strtok(cb, "\n"); l; l = strtok(NULL, "\n")) { char *a = strchr(l, '|'); if (!a) continue; char *v = a + 1; while (*v == ' ') v++; char *e = v + strlen(v); while (e > v && (e[-1] == ' ' || e[-1] == '\r')) *--e = 0;
+        if (!strncmp(l, "FEEDS", 5)) snprintf(feeds, sizeof feeds, "%s", v); else if (!strncmp(l, "SHARED", 6)) snprintf(shared, sizeof shared, "%s", v); else if (!strncmp(l, "WORLD", 5)) snprintf(world, sizeof world, "%s", v); }
+    if (!feeds[0] || !shared[0]) return;
+    if (world[0]) { char wb[2048]; if (fs_read(world, wb, sizeof wb) >= -2) for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) if (!strncmp(l, "map_id=", 7)) snprintf(book, sizeof book, "%.90s", l + 7); }
+    for (const char *c = book; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-')) { book[0] = 0; break; }
+    static const char *names[2] = { "game_ui.txt", "stamps_ui.txt" };
+    for (int i = 0; i < 2; i++) {
+        char src[PATH_MAX + 160], dst[PATH_MAX + 64]; static char sb[65536], db[65536];
+        snprintf(src, sizeof src, "%s/%s/%s", feeds, book, names[i]); int n = book[0] ? fs_read(src, sb, sizeof sb) : -1;
+        if (n < 0) { snprintf(src, sizeof src, "%s/%s", shared, names[i]); n = fs_read(src, sb, sizeof sb); }
+        if (n < 0) continue;      /* -2 = longer than the buffer: the first 64 KB are used */
+        if (n == -2) n = (int)strlen(sb);
+        snprintf(dst, sizeof dst, "%s/%s", state_dir, names[i]); int m = fs_read(dst, db, sizeof db); if (m == -2) m = (int)strlen(db);
+        if (m == n && !memcmp(sb, db, (size_t)n)) continue;
+        char tmp[PATH_MAX + 80]; snprintf(tmp, sizeof tmp, "%s.tmp", dst); FILE *w = fopen(tmp, "w"); if (!w) continue; fwrite(sb, 1, (size_t)n, w); fclose(w); rename(tmp, dst);
+    }
+}
 int main(int argc, char **argv) {
     if (argc == 4 && !strcmp(argv[1], "--book-label")) { char d[80]; book_display(argv[2], argv[3], d, sizeof d); printf("book:%s\n", d); return 0; }   /* test mode: the label a book would get (see harness case book_label) */
     /* 2026-10-02, real live catch (board window went BLACK): the board
@@ -1015,6 +1037,7 @@ int main(int argc, char **argv) {
 
     long long last_full_ms = 0; unsigned long n_build = 0, n_skip = 0; const char *want_stats = getenv("PCHQ_PROJ_STATS");
     for (;;) {
+        { char fsd[PATH_MAX]; snprintf(fsd, sizeof fsd, "%s/state", pkg); feed_sync(fsd); }      /* FEED PER WINDOW: this window's own copy of the game feed (a no-op without state/feed_sync.pdl) */
 #ifndef _WIN32
         {   struct timespec tsn; clock_gettime(CLOCK_MONOTONIC, &tsn); long long nowm = (long long)tsn.tv_sec * 1000LL + tsn.tv_nsec / 1000000;
             if (g_ntr > 0 && !g_tr_over && nowm - last_full_ms < PRJ_FULL_MS && !tr_changed()) { n_skip++; usleep(300000); continue; }      /* nothing it reads changed: same ui, no rebuild */

@@ -38,10 +38,12 @@ ps -eo stat,comm | awk '$2=="rpg_edit_hq.+x" && $1 !~ /Z/{f=1} END{exit !f}' || 
 # shared files (the daemon's ../state/*, sides, pal, prefs, ctx, gm_defaults) by absolute path, exactly as the first window reads them. The first window (BD = $HERE) is unchanged.
 BD="$HERE"
 if [ -n "${PCHQ_KEEP_OPEN:-}" ]; then
-    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"; for _s in sides.txt pal.txt; do [ -f "$BD/state/$_s" ] || { [ -f "$HERE/state/$_s" ] && cp "$HERE/state/$_s" "$BD/state/$_s"; }; done   # 2026-12-21: the sidebar switches (sides.txt, pal.txt) are PER WINDOW: seeded from the first window once, read and written in this window own folder (vars= keeps them relative, pal_side bdir())
+    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"; [ -f "$BD/state/sides.txt" ] || printf "side_left=1\nside_right=1\n" > "$BD/state/sides.txt"   # 2026-12-21: the sidebar switches (sides.txt, pal.txt) are PER WINDOW: seeded neutral (pets bar left, chat right) and then set by the book layout of the page it shows, read and written in this window own folder (vars= keeps them relative, pal_side bdir())
     for _f in pchq-board.css page_hooks.pdl side_style.pdl layout_runtime_keys.txt; do [ -f "$HERE/$_f" ] && cp "$HERE/$_f" "$BD/$_f"; done
     sed "5s#\.\./state/#$APP/state/#g; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# state/ctx.txt# $HERE/state/ctx.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"
 fi
+# FEED PER WINDOW (2026-12-21): this window reads ITS OWN copy of the game feed (board/state/game_ui.txt, stamps_ui.txt); the projector refreshes it from the feed of the book the window shows (state/feeds/<book>/), else from the shared file. Config rows only, no game name.
+mkdir -p "$BD/state"; printf 'FEEDS | %s\nSHARED | %s\nWORLD | %s\n' "$APP/state/feeds" "$APP/state" "$PCHQ_PKG/pieces/world_01/state.txt" > "$BD/state/feed_sync.pdl"
 PCHQ_BOARD_TPL="$BD/pchq-board.xhtpm" sh "$HOUSE/@.apps/piececraft-hq/open_pchq_board.sh" "$HOUSE" || exit 1
 # The world stops with its window (owner decision 2026-11-02): hand the daemon to the board window, so closing the window ends the daemon (and the game clock it owns) within ~35 s.
 # Opt-in to a world that keeps running with the window closed: SECTION | keep_running | 1 in this app's toy.pdl (the row then stays lifetime keep, still listed in the registry).
