@@ -3497,6 +3497,22 @@ static char g_click_focus[PATH_BUF];
  * the rasterizer: world (X, Y, Z) = (grid_x, height, grid_y). */
 static int g_pick_maker = 0, g_pick_mw = 0, g_pick_mh = 0;
 static int g_pick_cw = 0, g_pick_ch = 0;      /* the canvas size of the last click (for the round-trip check) */      /* 2026-11-04: a painted (maker) map has no solid voxels to hit: the click is a ray against the floor plane (top = world Y 1.0) inside the map's w x h */
+/* GLOBE PICK (2026-12-21, owner: "ray miss is a bad error", he had the whole Earth on screen): a globe page is drawn by the GPU shader and its columns are not in board3d, so the voxel walk found nothing. The frame loop publishes the globe centre/radius here; a click that the walk misses is intersected with the sea-level shell and named by the SAME cell rule as the shader (floor of x,z + 0.5). */
+static int g_pick_globe = 0;
+static double g_pick_gc[4];
+/* the sea-level shell of the globe page: ray (o + t d, pick coordinates column, row, up) -> the cell the shader would paint there; 0 = the ray misses the globe */
+static int bv_globe_pick(double ox, double oy, double oz, double dx, double dy, double dz, int *hx, int *hy) {
+    double lx = ox - g_pick_gc[0], ly = oy - g_pick_gc[2], lz = oz - g_pick_gc[1], gr = g_pick_gc[3] + 1.0;
+    double bq = lx * dx + ly * dy + lz * dz, cq = lx * lx + ly * ly + lz * lz - gr * gr, disc = bq * bq - cq;
+    if (!g_pick_globe || disc < 0) return 0;
+    double ts = -bq - sqrt(disc);
+    if (ts < 0) ts = -bq + sqrt(disc);
+    if (ts <= 0) return 0;
+    int gx = (int)floor(ox + dx * ts + 0.5), gy = (int)floor(oy + dy * ts + 0.5);
+    if (gx < 0 || gy < 0) return 0;
+    *hx = gx; *hy = gy;
+    return 1;
+}
 static int bv_ray_click(const char *house, const Camera *cam,
                         char board3d[MAX_VOXEL_Z][MAX_BOARD_DIM][MAX_BOARD_DIM],
                         int board_w, int board_h, int z_count,
@@ -3545,6 +3561,14 @@ static int bv_ray_click(const char *house, const Camera *cam,
                v3_scale(cam->up, ndc_y * t))));
     double ox = cam->eye.x, oy = cam->eye.z, oz = cam->eye.y;
     double dx = dir.x, dy = dir.z, dz = dir.y;
+    if (g_pick_globe) {   /* a globe page is a painted-map page too: try the ball first, the flat floor pick below is for ordinary maps */
+        int gx = 0, gy = 0;
+        if (bv_globe_pick(ox, oy, oz, dx, dy, dz, &gx, &gy)) {
+            f = host_fopen(seen_path, "w"); if (f) { fputs(stamp, f); fclose(f); }
+            *hx = gx; *hy = gy; *hz = 0;
+            return 1;
+        }
+    }
     if (g_pick_maker && g_pick_mw > 0 && g_pick_mh > 0) {      /* floor-plane pick */
         char seenw[PATH_BUF]; (void)seenw;
         double t_hit = (fabs(dz) > 1e-9) ? (1.0 - oz) / dz : -1.0;
@@ -4306,7 +4330,7 @@ static int render_one_frame(void) {
     snprintf(g_click_focus, sizeof(g_click_focus), "%s", focused_project_root);
     {
         int hx, hy, hz, cx = 0, cy = 0, hit = 0;
-        g_pick_maker = maker_ground; g_pick_mw = g_mk.w; g_pick_mh = g_mk.h;
+        g_pick_maker = maker_ground; g_pick_mw = g_mk.w; g_pick_mh = g_mk.h; g_pick_globe = g_pick_globe && g_mk.globe;   /* the previous frame published the centre; valid only while this page is a globe */
         if (bv_fp_drag_look_at(project_root, focused_project_root, house_root)) hit = 0;
         else hit = bv_ray_click(house_root, &cam, board3d, board_w, board_h, z_count,
                                &hx, &hy, &hz, &cx, &cy);
@@ -4707,6 +4731,7 @@ static int render_one_frame(void) {
                 float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
                 float top = g_xelector_present ? (float)g_xelector_z - 1.f : 0.f;
                 sc.globe = 1; sc.globe_c[0] = cx; sc.globe_c[1] = top - R; sc.globe_c[2] = cz; sc.globe_c[3] = R;
+                g_pick_globe = 1; g_pick_gc[0] = cx; g_pick_gc[1] = top - R; g_pick_gc[2] = cz; g_pick_gc[3] = R;
                 sc.gpal_on = g_mk.gpal_on; memcpy(sc.gpal, g_mk.gpal, sizeof sc.gpal);
             }
             sc.atlas = g_mk.atlas; sc.atlas_w = g_mk.aw; sc.atlas_h = g_mk.ah; sc.atlas_cols = g_mk.cols; sc.tile_px = g_mk.tile_px;
@@ -4858,10 +4883,12 @@ static int render_one_frame(void) {
                 /* z / x move the selector in levels: the floor (board_manifest floor_z + 1) is where it stands, each level down goes into the hung rock (the grid is lifted by zoff, so that is room for zoff levels) */
                 double mdz = (double)g_xelector_z;      /* already relative to the floor (see maker_ground above) and clamped to the hung depth */
                 double xey = g_xelector_y;
+                double xgl = 0;   /* GLOBE page (2026-12-21, owner: "I do not see the click or the hover target"): the cursor box was drawn at the flat board height, about 11 levels above the ball at a cell 40 cells from the pole, out of sight. Drop it by the curvature at its cell: 0 on the pole cell, the sphere follows from there. */
+                if (sc.globe) { double gdx = g_xelector_x - sc.globe_c[0], gdz = g_xelector_y - sc.globe_c[2], gq = (double)sc.globe_c[3] * sc.globe_c[3] - gdx * gdx - gdz * gdz; if (gq > 0) xgl = sqrt(gq) - sc.globe_c[3]; }
                 if (g_mk.side) { int dep = 0; mdz += mk_side_lift(g_xelector_x, g_xelector_y, &dep); xey = dep; }
                 char xlv[PATH_BUF]; snprintf(xlv, sizeof(xlv), "%s/pieces/system/view.pdl", focused_project_root); XelLook xl3 = xel_look_3d(xlv);      /* bolder while free, lighter while controlling (xelector_look.c) */
-                if (xel_look_controlling(g_xelector_possessed_id)) ADDWIRE(g_xelector_x+0.02, 1.0+mdz, xey+0.02, g_xelector_x+0.98, 1.05+mdz, xey+0.98, xl3.r, xl3.g, xl3.b);      /* controlling someone: only a flat ring round their FEET, in the control colour (owner 2026-11-26: "just the bottom, xelecting yellow highlighting their feet") */
-                else ADDWIRE(g_xelector_x+0.15, 1.0+mdz, xey+0.15, g_xelector_x+0.85, 2.6+mdz, xey+0.85, xl3.r, xl3.g, xl3.b);
+                if (xel_look_controlling(g_xelector_possessed_id)) ADDWIRE(g_xelector_x+0.02, 1.0+mdz+xgl, xey+0.02, g_xelector_x+0.98, 1.05+mdz+xgl, xey+0.98, xl3.r, xl3.g, xl3.b);      /* controlling someone: only a flat ring round their FEET, in the control colour (owner 2026-11-26: "just the bottom, xelecting yellow highlighting their feet") */
+                else ADDWIRE(g_xelector_x+0.15, 1.0+mdz+xgl, xey+0.15, g_xelector_x+0.85, 2.6+mdz+xgl, xey+0.85, xl3.r, xl3.g, xl3.b);
             }      /* event voxels, orange, while In: is off (see MakerAtlas.hot_n); the same lifted box space as the selector above */
             if (sc.maker && g_mk.hot_n > 0) {
                 char gp[PATH_BUF]; snprintf(gp, sizeof(gp), "%s/pieces/display/active_gui_is_typing.txt", project_root);
