@@ -36,3 +36,5 @@ GONE | 34 | frontier
 PIECE | 35 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020
 GONE | 36 | frontier
 PIECE | 37 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 38 | mothra_base
+PIECE | 39 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000

@@ -3,6 +3,7 @@
  * earth_moth_op. A step is refused off the grass. */
 #include <errno.h>
 #include <signal.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -340,8 +341,8 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             fcoord = 0;
         }
         /* BOOK JUMPS (2026-12-21, owner: charlie wants a jump entry for Mothra base): rows `JUMP | label | x | y` of <book>/jumps.pdl, up to 8, shown right under the switch cell; same filter and the same hide switch as the places. A jump only moves the camera (goto_cell); it never sets a game target. */
-        char jl[32][72];
-        int jx[32], jy[32], jv[32], nj = 0;
+        char jl[48][72];
+        int jx[48], jy[48], jv[48], nj = 0;
         if (!fcoord && !hide) {
             char jp[1100];
             FILE *jf;
@@ -386,12 +387,20 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             /* every BODY of <book>/space.pdl is a jump too (one place per body: ops/space_bodies_op.c): the ball centre, camera level -1 */
             snprintf(jp, sizeof jp, "%s/space.pdl", book);
             jf = fopen(jp, "r");
-            while (jf && nj < 32 && fgets(ln, sizeof ln, jf)) {
+            double hcen = -92.0, fdx = 5.0, fdy = 0.0;   /* SPACE rows of space.pdl: the ball centre height and the frontier offset from the pole */
+            while (jf && nj < 46 && fgets(ln, sizeof ln, jf)) {
                 char id[40], lab[72] = "";
+                int fr = 0;
+                if (strncmp(ln, "SPACE | centre_height | ", 24) == 0) {
+                    hcen = atof(ln + 24);
+                }
+                if (strncmp(ln, "SPACE | frontier_offset | ", 26) == 0) {
+                    sscanf(ln + 26, "%lf | %lf", &fdx, &fdy);
+                }
                 int cx, cy, rr;
                 char col[12];
                 int bs;
-                if (strncmp(ln, "BODY | ", 7) != 0 || sscanf(ln + 7, "%39[^|] | %d | %d | %d | %11[^|] | %d | %71[^\n]", id, &cx, &cy, &rr, col, &bs, lab) < 6) {
+                if (strncmp(ln, "BODY | ", 7) != 0 || sscanf(ln + 7, "%39[^|] | %d | %d | %d | %11[^|] | %d | %71[^|\n] | %d", id, &cx, &cy, &rr, col, &bs, lab, &fr) < 6) {
                     continue;
                 }
                 if (!lab[0]) {
@@ -422,6 +431,21 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 jy[nj] = cy;
                 jv[nj] = -1;
                 nj++;
+                if (fr == 1 && cx + (int)fdx >= 0 && cy + (int)fdy >= 0) {   /* the frontier copy beside the Mothra base copy: a jump with the camera a few levels above the ball surface there */
+                    char fl2[72];
+                    double up = hcen + sqrt((double)rr * rr - fdx * fdx - fdy * fdy);
+                    int lv2 = (int)lround((up + 4.0 - 104.0) / 2.0);
+                    snprintf(fl2, sizeof fl2, "Frontier on %.58s", lab);
+                    if (lv2 > -1) lv2 = -1;
+                    if (lv2 < -200) lv2 = -200;
+                    if (!flt[0] || strstr(fl2, flt) || strstr(lab, flt)) {
+                        snprintf(jl[nj], sizeof jl[nj], "%s", fl2);
+                        jx[nj] = cx + (int)fdx;
+                        jy[nj] = cy + (int)fdy;
+                        jv[nj] = lv2;
+                        nj++;
+                    }
+                }
             }
             if (jf) {
                 fclose(jf);

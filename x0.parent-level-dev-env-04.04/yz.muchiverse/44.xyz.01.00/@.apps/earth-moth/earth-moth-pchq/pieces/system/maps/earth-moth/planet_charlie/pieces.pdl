@@ -49,3 +49,5 @@ GONE | 47 | red_x
 PIECE | 48 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833
 GONE | 49 | red_x
 PIECE | 50 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833 | 2.0000
+GONE | 51 | mothra_base
+PIECE | 52 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000

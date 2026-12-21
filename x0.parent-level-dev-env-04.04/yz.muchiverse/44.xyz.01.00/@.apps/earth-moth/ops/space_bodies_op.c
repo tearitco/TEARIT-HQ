@@ -26,12 +26,13 @@
 
 typedef struct {
     char id[40], color[10], label[80];
-    int cx, cy, r, base;
+    int cx, cy, r, base, frontier;
 } Body;
 
 static Body bodies[MAXB];
 static int nb;
 static double centre_h = -92.0, bscale = 0.0312, ox = 96, oy = 80;
+static double fscale = 0.0020, fox = 200, foy = 256, fdx = 5, fdy = 0;   /* the frontier copy: SPACE | frontier_scale, frontier_origin, frontier_offset */
 
 static int split(char *ln, char **fl, int max) {
     int n = 0;
@@ -112,6 +113,14 @@ static int load(const char *dir) {
                 centre_h = v[0];
             } else if (!strcmp(fl[1], "base_scale") && num(fl[2], &v[0]) && v[0] > 0 && v[0] < 10) {
                 bscale = v[0];
+            } else if (!strcmp(fl[1], "frontier_scale") && num(fl[2], &v[0]) && v[0] > 0 && v[0] < 10) {
+                fscale = v[0];
+            } else if (!strcmp(fl[1], "frontier_origin") && n >= 4 && num(fl[2], &v[0]) && num(fl[3], &v[1])) {
+                fox = v[0];
+                foy = v[1];
+            } else if (!strcmp(fl[1], "frontier_offset") && n >= 4 && num(fl[2], &v[0]) && num(fl[3], &v[1])) {
+                fdx = v[0];
+                fdy = v[1];
             } else if (!strcmp(fl[1], "origin") && n >= 4 && num(fl[2], &v[0]) && num(fl[3], &v[1])) {
                 ox = v[0];
                 oy = v[1];
@@ -132,17 +141,21 @@ static int load(const char *dir) {
             b->cy = (int)v[1];
             b->r = (int)v[2];
             b->base = (int)v[3];
+            b->frontier = (n >= 9 && !strcmp(fl[8], "1")) ? 1 : 0;
         }
     }
     fclose(f);
     return 0;
 }
 
-/* a base shape's numbers -> the ball's top: x/y points "a,b" -> "cx + (a - ox) * s" */
+/* the model being placed: scale, source point, offset from the ball centre (cells) and a name tag (the Mothra base at the pole, the frontier beside it) */
+static double ecale = 0.0312, eox = 96, eoy = 80, edx = 0, edy = 0;
+static const char *etag = "";
+/* a base shape's numbers -> the ball's top: x/y points "a,b" -> "cx + (a - eox) * s" */
 static void pt(char *out, size_t cap, const char *in, const Body *b) {
     double x, y;
     if (sscanf(in, "%lf,%lf", &x, &y) == 2) {
-        snprintf(out, cap, "%.4f,%.4f", b->cx + (x - ox) * bscale, b->cy + (y - oy) * bscale);
+        snprintf(out, cap, "%.4f,%.4f", b->cx + edx + (x - eox) * ecale, b->cy + edy + (y - eoy) * ecale);
     } else {
         snprintf(out, cap, "0,0");
     }
@@ -154,7 +167,7 @@ static int emit_base(FILE *o, const char *model, const Body *b) {
     if (!m) {
         return 4;
     }
-    double top = centre_h + b->r;
+    double top = centre_h + sqrt((double)b->r * b->r - edx * edx - edy * edy);
     while (fgets(ln, sizeof ln, m)) {
         char *fl[16];
         char c1[64], c2[64], name[120];
@@ -165,7 +178,7 @@ static int emit_base(FILE *o, const char *model, const Body *b) {
         if (n < 9) {
             continue;
         }
-        snprintf(name, sizeof name, "%s_%s", b->id, fl[2]);
+        snprintf(name, sizeof name, "%s%s_%s", b->id, etag, fl[2]);
         if (!strcmp(fl[1], "PRISM") && n >= 9) {
             char pts[1000] = "", one[64];
             char *sv = NULL;
@@ -178,15 +191,15 @@ static int emit_base(FILE *o, const char *model, const Body *b) {
                 }
                 strncat(pts, one, sizeof pts - strlen(pts) - 1);
             }
-            fprintf(o, "GEO | PRISM | %s | %.5f | %.5f | %s | %s | %s | %s\n", name, top + atof(fl[3]) * bscale, top + atof(fl[4]) * bscale, fl[5], fl[6], pts, fl[8]);
+            fprintf(o, "GEO | PRISM | %s | %.5f | %.5f | %s | %s | %s | %s\n", name, top + atof(fl[3]) * ecale, top + atof(fl[4]) * ecale, fl[5], fl[6], pts, fl[8]);
         } else if (!strcmp(fl[1], "SEG") && n >= 10) {
             pt(c1, sizeof c1, fl[7], b);
             pt(c2, sizeof c2, fl[8], b);
-            fprintf(o, "GEO | SEG | %s | %.5f | %.6f | %s | %s | %s | %s | %s\n", name, top + atof(fl[3]) * bscale, atof(fl[4]) * bscale, fl[5], fl[6], c1, c2, fl[9]);
+            fprintf(o, "GEO | SEG | %s | %.5f | %.6f | %s | %s | %s | %s | %s\n", name, top + atof(fl[3]) * ecale, atof(fl[4]) * ecale, fl[5], fl[6], c1, c2, fl[9]);
         } else if (!strcmp(fl[1], "CYL") && n >= 11) {
-            fprintf(o, "GEO | CYL | %s | %.5f | %.5f | %s | %s | %.4f | %.4f | %.6f | %s\n", name, top + atof(fl[3]) * bscale, top + atof(fl[4]) * bscale, fl[5], fl[6], b->cx + (atof(fl[7]) - ox) * bscale, b->cy + (atof(fl[8]) - oy) * bscale, atof(fl[9]) * bscale, fl[10]);
+            fprintf(o, "GEO | CYL | %s | %.5f | %.5f | %s | %s | %.4f | %.4f | %.6f | %s\n", name, top + atof(fl[3]) * ecale, top + atof(fl[4]) * ecale, fl[5], fl[6], b->cx + edx + (atof(fl[7]) - eox) * ecale, b->cy + edy + (atof(fl[8]) - eoy) * ecale, atof(fl[9]) * ecale, fl[10]);
         } else if (!strcmp(fl[1], "BOX") && n >= 13) {
-            fprintf(o, "GEO | BOX | %s | %.5f | %.5f | %s | %s | %s | %.4f | %.4f | %.6f | %.6f | %s\n", name, top + atof(fl[3]) * bscale, top + atof(fl[4]) * bscale, fl[5], fl[6], fl[7], b->cx + (atof(fl[8]) - ox) * bscale, b->cy + (atof(fl[9]) - oy) * bscale, atof(fl[10]) * bscale, atof(fl[11]) * bscale, fl[12]);
+            fprintf(o, "GEO | BOX | %s | %.5f | %.5f | %s | %s | %s | %.4f | %.4f | %.6f | %.6f | %s\n", name, top + atof(fl[3]) * ecale, top + atof(fl[4]) * ecale, fl[5], fl[6], fl[7], b->cx + edx + (atof(fl[8]) - eox) * ecale, b->cy + edy + (atof(fl[9]) - eoy) * ecale, atof(fl[10]) * ecale, atof(fl[11]) * ecale, fl[12]);
         }
     }
     fclose(m);
@@ -275,11 +288,12 @@ int main(int argc, char **argv) {
         return 5;
     }
     fprintf(o, "# space_bodies_op (generated from space.pdl; do not edit): balls and Mothra base copies in page cell space, copied by piece_project_op before the first ANCHOR\n");
-    int nbase = 0;
+    int nbase = 0, nfr = 0;
     for (int i = 0; i < nb; i++) {
         Body *b = &bodies[i];
         fprintf(o, "GEO | SEG | %s | %.5f | %d | %s | %s | %d,%d | %d,%d | %s\n", b->id, centre_h, b->r, "ball", "ball", b->cx, b->cy, b->cx, b->cy, b->color);
         if (b->base) {
+            ecale = bscale; eox = ox; eoy = oy; edx = 0; edy = 0; etag = "";
             int r2 = emit_base(o, model, b);
             if (r2) {
                 fclose(o);
@@ -289,11 +303,24 @@ int main(int argc, char **argv) {
             }
             nbase++;
         }
+        if (b->frontier) {
+            char fm[PB];
+            snprintf(fm, sizeof fm, "%s/models/frontier_lod.geom3d.txt", argv[1]);
+            ecale = fscale; eox = fox; eoy = foy; edx = fdx; edy = fdy; etag = "_f";
+            int r3 = emit_base(o, fm, b);
+            if (r3) {
+                fclose(o);
+                remove(tmp);
+                fprintf(stderr, "space_bodies_op: frontier model missing\n");
+                return r3;
+            }
+            nfr++;
+        }
     }
     if (fclose(o) != 0 || rename(tmp, out) != 0) {
         remove(tmp);
         return 5;
     }
-    printf("gen %d bodies, %d bases\n", nb, nbase);
+    printf("gen %d bodies, %d bases, %d frontiers\n", nb, nbase, nfr);
     return 0;
 }

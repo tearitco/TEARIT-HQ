@@ -1,0 +1,59 @@
+# frontier_lod.geom3d.txt - a COARSE copy (2026-12-21) of frontier.geom3d.txt for the frontier on each planet body: the 30 biggest BOX (by footprint), the 8 biggest CYL (by radius) and all PRISM of the full model, 57 shapes of 1909 (a page holds at most 4096 shapes; 13 bodies x 1909 would not fit). Same ORIGIN. Derived with awk from frontier.geom3d.txt, re-derive when it changes.
+# ORIGIN | 200 | 256
+GEO | BOX | hotel_g1 | 2.88 | 2.98 | 0 | gk_061220 | gk_061220 | 327 | 53 | 55 | 45 | #061220
+GEO | BOX | cent_g1 | 2.8 | 3 | 0 | gk_166534 | gk_166534 | 312 | 144 | 40 | 40 | #166534
+GEO | BOX | whs_fulfilment_roof | 10.0 | 10.4 | 0 | cwhite | cwhite | 178 | 147 | 45.0 | 20.0 | #e8e8e8
+GEO | BOX | hotel_g19 | 3 | 3.2 | 0 | gk_081b2e | gk_081b2e | 327 | 50.5 | 35 | 25 | #081b2e
+GEO | BOX | hotel_g122 | 8.95 | 9.25 | 0 | gk_0a2c4a | gk_0a2c4a | 311 | 50.5 | 19 | 25 | #0a2c4a
+GEO | BOX | car_carrier_deck | 9.0 | 10.0 | 0 | cgrey | cgrey | 62 | 222 | 50 | 9.5 | #7d8590
+GEO | BOX | mall_west_roof | 7.50 | 8.00 | 0 | csand | csand | 300.5 | 221 | 27.50 | 16.50 | #c9b27a
+GEO | BOX | mall_east_roof | 7.50 | 8.00 | 0 | csand | csand | 355.5 | 221 | 27.50 | 16.50 | #c9b27a
+GEO | BOX | prt_quay_deck | 3.0 | 3.5 | 0 | cgrey | cgrey | 182 | 220 | 46 | 9 | #7d8590
+GEO | BOX | hotel_g123 | 8.95 | 9.25 | 0 | gk_0a2c4a | gk_0a2c4a | 346 | 50.5 | 16 | 25 | #0a2c4a
+GEO | BOX | road_h3 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 168 | 198 | 1.5 | #3a3d42
+GEO | BOX | road_h2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 112 | 198 | 1.5 | #3a3d42
+GEO | BOX | road_h1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 56 | 198 | 1.5 | #3a3d42
+GEO | BOX | wal_supermarket_roof | 7.0 | 7.4 | 0 | cgrey | cgrey | 82 | 152 | 27.5 | 10.0 | #7d8590
+GEO | BOX | han_hangar_arch_1 | 8.0 | 9.5 | 0 | cwhite | cwhite | 30 | 196 | 17.5 | 15 | #e8e8e8
+GEO | BOX | mall_central_concourse_floor | 3.00 | 3.15 | 0 | cgrey | cgrey | 328 | 221 | 24.00 | 10.00 | #7d8590
+GEO | BOX | han_hangar_arch_2 | 9.5 | 11.0 | 0 | cwhite | cwhite | 30 | 196 | 17.5 | 12 | #e8e8e8
+GEO | BOX | road_v2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 262 | 128 | 1.5 | 128 | #3a3d42
+GEO | BOX | hotel_g2 | 3 | 3.04 | 0 | gk_0a2239 | gk_0a2239 | 327 | 83.5 | 35 | 4.5 | #0a2239
+GEO | BOX | han_hangar_arch_3 | 11.0 | 12.2 | 0 | cgrey | cgrey | 30 | 196 | 17.5 | 9 | #7d8590
+GEO | BOX | whs_fulfilment_apron | 3.0 | 3.2 | 0 | cgrey | cgrey | 178 | 171 | 44.0 | 3.2 | #7d8590
+GEO | BOX | road_v1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 112 | 148 | 1.5 | 92 | #3a3d42
+GEO | BOX | mall_south_roof | 7.50 | 8.00 | 0 | csand | csand | 328 | 209 | 27.50 | 5.00 | #c9b27a
+GEO | BOX | mall_north_roof | 7.50 | 8.00 | 0 | csand | csand | 328 | 233 | 27.50 | 5.00 | #c9b27a
+GEO | BOX | mall_parking_surface | 3.00 | 3.12 | 0 | deck | deck | 328 | 242 | 49.50 | 2.50 | #5a5a5a
+GEO | BOX | hos_hospital_band_5 | 12.0 | 12.15 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_4 | 10.2 | 10.35 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_3 | 8.4 | 8.55 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_2 | 6.6 | 6.75 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_1 | 4.8 | 4.95 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | CYL | cent_g97 | 2.95 | 3.1 | gk_1e3a5f | gk_1e3a5f | 298 | 135 | 6 | #1e3a5f
+GEO | CYL | cent_g164 | 12.25 | 13.25 | gk_3b0764 | gk_3b0764 | 312 | 144 | 5.83 | #3b0764
+GEO | CYL | hotel_g133 | 9.25 | 9.5 | gk_0f2942 | gk_0f2942 | 303 | 36.5 | 5.5 | #0f2942
+GEO | CYL | cent_g4 | 3 | 3.05 | gk_57534e | gk_57534e | 312 | 143 | 4 | #57534e
+GEO | CYL | cent_g198 | 6.25 | 6.92 | gk_3b0764 | gk_3b0764 | 312 | 151.5 | 3.75 | #3b0764
+GEO | CYL | hotel_g3 | 3 | 3.45 | gk_0e3a5c | gk_0e3a5c | 327 | 83.5 | 3.5 | #0e3a5c
+GEO | CYL | cent_g165 | 13.25 | 14.25 | gk_3b0764 | gk_3b0764 | 312 | 144 | 3.5 | #3b0764
+GEO | CYL | hotel_g4 | 3 | 3.48 | gk_0284c7 | gk_0284c7 | 327 | 83.5 | 2.9 | #0284c7
+GEO | PRISM | air_fighter_wing_r | 3.6 | 3.9 | cgrey | cgrey | 17,16 16,18 15,18 16,16 | #7d8590
+GEO | PRISM | air_fighter_wing_l | 3.6 | 3.9 | cgrey | cgrey | 17,16 16,14 15,14 16,16 | #7d8590
+GEO | PRISM | air_fighter_nose | 3.5 | 3.95 | cgrey | cgrey | 18,15 19,16 18,17 | #7d8590
+GEO | PRISM | air_trainer_wing_r | 3.5 | 3.8 | cgrey | cgrey | 17,28 16,30 15,30 16,28 | #7d8590
+GEO | PRISM | air_trainer_wing_l | 3.5 | 3.8 | cgrey | cgrey | 17,28 16,26 15,26 16,28 | #7d8590
+GEO | PRISM | air_airliner_wing_r | 4.6 | 5.2 | cwhite | cgrey | 49,19 44,27 42,27 46,19 | #e8e8e8
+GEO | PRISM | air_airliner_wing_l | 4.6 | 5.2 | cwhite | cgrey | 49,17 44,9 42,9 46,17 | #e8e8e8
+GEO | PRISM | land_t34_hull | 3.2 | 3.75 | cgreen | colive | 106,13 110,13 109,15 107,15 | #2f8f3f
+GEO | PRISM | land_haul_bed | 4.8 | 6.85 | yellow | brown | 135,12 141,12 141,16 135,16 | #d4a017
+GEO | PRISM | sea_fishboat_hull | 3.0 | 4.3 | cwhite | cwhite | 174,13 178,13 178,14 174,14 | #e8e8e8
+GEO | PRISM | sea_speedboat_hull | 3.0 | 4.2 | cblue | cblue | 174,23 177,24 174,25 | #304fb0
+GEO | PRISM | han_hangar_fighter_wing_l | 3.8 | 4.2 | cgrey | cgrey | 42,196 37,196 38,193 40,193 | #7d8590
+GEO | PRISM | han_hangar_fighter_wing_r | 3.8 | 4.2 | cgrey | cgrey | 42,196 37,196 38,199 40,199 | #7d8590
+GEO | PRISM | whs_fulfilment_sort_roof | 6.0 | 7.5 | cnavy | cgrey | 178,175.4 184,177 178,178.6 172,177 | #1f2f5a
+GEO | PRISM | car_carrier_hull | 3.0 | 9.0 | cgrey | cgrey | 12,213 12,231 106,231 112,222 106,213 | #7d8590
+GEO | PRISM | car_carrier_ski_jump | 10.0 | 12.0 | cgrey | cgrey | 106,213 112,222 106,231 | #7d8590
+GEO | PRISM | car_carrier_stern_ramp | 3.0 | 9.0 | cgrey | cgrey | 12,213 12,231 8,222 | #7d8590
+GEO | PRISM | prt_ship_hull | 3.0 | 10.0 | cnavy | cnavy | 140,197 208,197 225,204 208,211 140,211 | #1f2f5a
+GEO | PRISM | sch_school_slide | 3.1 | 4.0 | yellow | yellow | 13,150 16,150 16,151 13,151 | #d4a017
