@@ -26,6 +26,8 @@ uniform vec4  u_cloud;   // x = altitude (world y of the slab bottom), y = thick
 uniform int   u_globe;   // cells.txt globe=1: one smooth ball, the voxel columns are not drawn
 uniform int   u_space;   // view.pdl space_sky=1: the space background (dark sky, stars, sun, moon) on a flat page
 uniform vec4  u_globe_c; // xyz centre, w = sea-level radius
+uniform int   u_gpal_on;   // cells.txt gpal_<tile>=r,g,b,h rows (2026-12-21): 0 = the built-in biome colours and heights below
+uniform vec4  u_gpal[8];  // per tile code 0..7: rgb colour, w = height above sea level (cells)
 uniform int   u_clear;
 uniform float u_fog_start, u_fog_end;
 uniform int   u_maker;
@@ -399,6 +401,7 @@ void main() {
       uint tile = texelFetch(u_cells, cc, 0).r;
       if (kmax > 1 && tile == 2u) { uint hh = uint(cc.x) * 7u + uint(cc.y) * 3u; if ((hh % 9u) == 0u) tile = 5u; }   /* rmmc tree hash, close only */
       float bh = tile == 7u ? 9.0 : tile == 4u ? 6.0 : tile == 5u ? 4.5 : tile == 2u ? 3.2 : tile == 3u ? 1.4 : 0.0;
+      if (u_gpal_on != 0) { bh = u_gpal[min(tile, 7u)].w; }
       Rt = R0 + bh;
     }
     if (gok && gt < bestT) {
@@ -407,6 +410,7 @@ void main() {
       uint tile = texelFetch(u_cells, cc, 0).r;
       if (kmax > 1 && tile == 2u) { uint hh = uint(cc.x) * 7u + uint(cc.y) * 3u; if ((hh % 9u) == 0u) tile = 5u; }
       vec3 biome = tile == 7u ? vec3(1.0, 0.10, 0.70) : tile == 4u ? vec3(0.90, 0.93, 0.95) : tile == 5u ? vec3(0.16, 0.42, 0.18) : tile == 2u ? vec3(0.24, 0.58, 0.20) : tile == 3u ? vec3(0.76, 0.68, 0.40) : tile == 1u ? vec3(0.10, 0.32, 0.62) : vec3(0.05, 0.16, 0.38);
+      if (u_gpal_on != 0) { biome = u_gpal[min(tile, 7u)].rgb; }
       bestT = gt; col = biome; hit = true; self_lit = false; face = -1;
       mshade = clamp(dot(n, normalize(vec3(0.45, 0.55, 0.15))) * 0.9 + 0.12, 0.06, 1.2);
     }

@@ -1,0 +1,48 @@
+# planet_gen_judge.txt: run in a folder holding copies of planet_gen_op.c place_piece_op.c piece_project_op.c piece_scale_op.c latlon_cell_op.c palettes.pdl. FAKE house; hand values; silent exit 0 = right.
+set -e
+for o in planet_gen_op place_piece_op piece_project_op piece_scale_op; do gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o $o.bin $o.c -lm; done
+gcc -std=gnu11 -O2 -w -o latlon_cell_op.bin latlon_cell_op.c -lm
+rm -rf H; H=$PWD/H; B=$H/@.apps/bk; MP=$B/bk-pchq/pieces/system/maps/bk
+mkdir -p $B/ops/+x $B/models $MP/planet_charlie
+for o in planet_gen_op place_piece_op piece_project_op piece_scale_op latlon_cell_op; do cp $o.bin $B/ops/+x/$o.+x; done
+printf '%s\n' '# ORIGIN | 96 | 80' 'GEO | CYL | c1 | 0 | 2 | a | b | 5 | 5 | 1 | #101010' > $B/models/mothra_base.geom3d.txt
+head -c 8192 /dev/zero > $MP/planet_charlie/cells.rgba
+for f in extrusion.pdl map.txt view.pdl ship.txt stake.txt walker.txt; do echo x > $MP/planet_charlie/$f; done
+printf '%s\n' 'GAME   | name        | bk' 'GAME   | n_desks     | 2' 'GAME   | desk_1_id   | a' 'GAME   | desk_1_label| a' 'GAME   | desk_2_id   | planet_charlie' 'GAME   | desk_2_label| planet_charlie' > $B/game.pdl
+cp $B/game.pdl $MP/game.pdl
+printf '%s\n' 'ROOM | a | a | 1 | 4 | over | 24 | 17 | 24 | interior' > $B/rooms.pdl
+cp palettes.pdl $B/palettes.pdl
+printf '%s\n' 'PLANET | bh | blackhole | blackhole | 0 | 1 | 0 | BH' 'PLANET | hotx | rock | auto | 0.387 | 3 | 0 | H' 'PLANET | wet | rock | earthlike | 1.0 | 5 | 0.7 | W' 'PLANET | wet2 | rock | earthlike | 1.0 | 6 | 0.7 | W2' 'PLANET | badw | rock | earthlike | 1.0 | 6 | 2 | bad water' > $B/planets.pdl
+G="./planet_gen_op.bin $H $B"
+# independent hand value: the number of cells inside the disc of radius 92 around 99.5,99.5
+DISC=$(awk 'BEGIN{n=0; for(y=0;y<200;y++) for(x=0;x<200;x++) if (sqrt((x-99.5)^2+(y-99.5)^2) <= 92.0) n++; print n}')
+test "$($G gen bh)" = "generated bh climate=blackhole disc=$DISC"
+cells() { awk '/^cells$/{f=1;next} f' $MP/$1/cells.txt; }
+test "$(cells bh | tr ' ' '\n' | grep -c '^0,0$')" -eq $((40000 - DISC))
+test "$(cells bh | tr ' ' '\n' | grep -c '^1,6,')" -eq "$DISC"
+grep -q '^gpal_1=0.01,0.01,0.02,0$' $MP/bh/cells.txt
+grep -q '^globe=1$' $MP/bh/cells.txt
+test "$($G gen hotx)" = "generated hotx climate=hot disc=$DISC"
+test "$(cells hotx | tr ' ' '\n' | grep -c '^1,6,')" -eq 0
+test "$(cells hotx | sed -n 74p | tr ' ' '\n' | sed -n 65p | cut -d, -f1)" = "3"
+$G gen wet > /dev/null; cp $MP/wet/cells.txt wet_first.txt; $G gen wet > /dev/null; cmp wet_first.txt $MP/wet/cells.txt
+$G gen wet2 > /dev/null; ! cmp -s $MP/wet/cells.txt $MP/wet2/cells.txt
+SEA=$(cells wet | tr ' ' '\n' | grep -c '^1,6,')
+WANT=$(awk -v d=$DISC 'BEGIN{printf "%d", d*0.7+0.5}')
+test "$SEA" -ge $((WANT - 49)); test "$SEA" -le $((WANT + 49))
+test "$(cells wet | sed -n 74p | tr ' ' '\n' | sed -n 65p | cut -d, -f1)" = "1"
+# registration: 4 planets generated (bh twice would still be one desk): n_desks 2 + 4 = 6, rows once, in both game.pdl copies, one ROOM row each
+$G gen bh > /dev/null
+for g in $B/game.pdl $MP/game.pdl; do grep -q 'n_desks *| *6$' $g; test "$(grep -c '| bh$' $g)" -eq 2; done
+test "$(grep -c '^ROOM | bh | bh |' $B/rooms.pdl)" -eq 1
+# the ledger piece and its projection (the Mothra base copy)
+test "$($B/ops/+x/place_piece_op.+x get $MP/wet/pieces.pdl mothra_base)" = "mothra_base mothra_base 25.5000 -70.4000 0.0 0.0625 5.0000"
+grep '^ANCHOR' $MP/wet/geom3d.txt > anc.txt; printf '%s\n' 'ANCHOR | 64 | 73 | 0.0625 | 96 | 80 | 5.0000' > anc_want.txt; cmp anc.txt anc_want.txt
+grep -q '^FOLLOW | mothra_base | 10 |' $MP/wet/camera.pdl
+# refusals
+set +e
+$G gen nosuch > /dev/null 2>&1; rc=$?; test $rc -eq 2
+$G gen 'a;b' > /dev/null 2>&1; rc=$?; test $rc -eq 2
+$G gen badw > /dev/null 2>&1; rc=$?; test $rc -eq 3
+set -e
+test ! -e $MP/badw/cells.txt

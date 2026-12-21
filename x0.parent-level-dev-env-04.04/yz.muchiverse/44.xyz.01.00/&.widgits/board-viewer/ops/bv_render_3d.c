@@ -441,6 +441,7 @@ typedef struct {
     int evlift;             /* cells.txt event_lift=1 (D114, the voxel desk): a map event stands ON TOP of its column (the extrusion height of its map.txt glyph minus the floor level) instead of inside it. */
     int space;              /* cells.txt space_sky=1 (2026-12-19): this page gets the globe pages' space background (dark sky, stars, sun, moon) while staying flat. */
     int globe;              /* cells.txt globe=1: draw one smooth sphere (sea level = radius 92) and skip the voxel columns. Other desks stay voxels. */
+    int gpal_on; float gpal[8][4];   /* cells.txt gpal_<tile>=r,g,b,h: this page own per-tile colour and height (2026-12-21); gpal_on 0 = the built-in biomes */
     int side;               /* cells.txt axis=side: a row is the game's up. 3D draws that row as height over the column's ground, not as the next floor cell. */
     unsigned char depth[128]; /* DEPTH row: blocks hung BELOW the floor (negative z levels), the float depth of an island. */
     int zoff;               /* the deepest DEPTH in use: every grid level and every box is lifted by this so levels below the floor have a place. With DEPTH in use a cell with no floor and no wall tile has no block (the sky shows), so there is no separate hole key. */
@@ -626,6 +627,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "axis=side", 9) == 0) g_mk.side = 1;
             else if (strncmp(line, "event_lift=1", 12) == 0) g_mk.evlift = 1;
             else if (strncmp(line, "globe=1", 7) == 0) g_mk.globe = 1;
+            else if (strncmp(line, "gpal_", 5) == 0 && line[5] >= '0' && line[5] <= '7' && line[6] == '=') { int gt = line[5] - '0'; float gr, gg, gb, gh; if (sscanf(line + 7, "%f,%f,%f,%f", &gr, &gg, &gb, &gh) == 4) { g_mk.gpal[gt][0] = gr; g_mk.gpal[gt][1] = gg; g_mk.gpal[gt][2] = gb; g_mk.gpal[gt][3] = gh; g_mk.gpal_on = 1; } }
             else if (strncmp(line, "space_sky=1", 11) == 0) g_mk.space = 1;
             else if (strncmp(line, "furniture_cards=0", 17) == 0) g_mk.nocard = 1;
             else if (strncmp(line, "cells", 5) == 0) {
@@ -4705,6 +4707,7 @@ static int render_one_frame(void) {
                 float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
                 float top = g_xelector_present ? (float)g_xelector_z - 1.f : 0.f;
                 sc.globe = 1; sc.globe_c[0] = cx; sc.globe_c[1] = top - R; sc.globe_c[2] = cz; sc.globe_c[3] = R;
+                sc.gpal_on = g_mk.gpal_on; memcpy(sc.gpal, g_mk.gpal, sizeof sc.gpal);
             }
             sc.atlas = g_mk.atlas; sc.atlas_w = g_mk.aw; sc.atlas_h = g_mk.ah; sc.atlas_cols = g_mk.cols; sc.tile_px = g_mk.tile_px;
             sc.cells = (cropped || card_furn || g_bspr_any) ? view_cells : g_mk.cells;
@@ -4748,6 +4751,7 @@ static int render_one_frame(void) {
                             if (g_mk.cells && tcx >= 0 && tcy >= 0 && tcx < g_mk.w && tcy < g_mk.h) {
                                 unsigned tl = g_mk.cells[((size_t)tcy * g_mk.w + tcx) * 2];
                                 bh = tl == 7 ? 9.f : tl == 4 ? 6.f : tl == 5 ? 4.5f : tl == 2 ? 3.2f : tl == 3 ? 1.4f : 0.f;
+                                if (g_mk.gpal_on) bh = g_mk.gpal[tl < 8 ? tl : 7][3];
                             }
                         }
                         float gRb = gR + bh;

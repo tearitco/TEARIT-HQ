@@ -116,6 +116,8 @@ typedef struct {
     int   space;                  /* view.pdl space_sky=1 (2026-12-19): the globe pages' space background (dark sky, stars, sun, moon, black hole) on ANY page; 0 = unchanged. */
     int   globe;                  /* cells.txt globe=1: one smooth sphere instead of the voxel columns. 0 = the picture is unchanged. */
     float globe_c[4];             /* xyz centre in the same space as the eye, w = sea-level radius */
+    int   gpal_on;                /* 1 = this page carries its own per-tile palette (cells.txt gpal_<tile>=r,g,b,h) */
+    float gpal[8][4];             /* per tile code 0..7: rgb 0..1 and height in cells */
     int   cl_n; float cl_a[10][4]; int cl_b[10][4];        /* D227 SKY LAYERS (up to 10 kinds): a = y, thickness, map width, map depth; b = clump, pct, seed, look (0 puffy 1 flat 2 thin 3 dark) */
     float plants;                                          /* crossed-sprite plants on empty cells above solid ground: density 0..1, 0 = off (zero-initialised scenes keep the old picture) */
     int   plant_seed;                                      /* plant placement hash seed */

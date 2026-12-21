@@ -1,0 +1,13 @@
+# planets.pdl - the planet presets (2026-12-21, owner: planets generated from presets; biomes by position near the sun; "dont worry about lore"). PLANET | id | kind | climate | au | seed | water | label
+# kind rock|gas|star|blackhole; climate auto = from the distance to the star (Teq = 278 K / sqrt(au): >400 hot, >300 desert, >250 earthlike, >150 cold, else ice) or a palette name from palettes.pdl; au = distance to its star in AU; seed any integer; water = sea fraction 0..1. Read by ops/planet_gen_op.c (gen <id>).
+# Real distances (READ: public figures). Venus is forced hot (its real surface is about 735 K, the greenhouse is not in the formula); the Moon is airless cold rock.
+PLANET | sgra      | blackhole | blackhole | 0     | 1  | 0    | Sagittarius A* (a black ball for now)
+PLANET | sun       | star      | star      | 0     | 2  | 0    | Sun
+PLANET | mercury   | rock      | hot       | 0.387 | 3  | 0    | Mercury
+PLANET | venus     | rock      | hot       | 0.723 | 4  | 0    | Venus
+PLANET | moon_globe| rock      | cold      | 1.0   | 5  | 0    | Moon (globe copy)
+PLANET | mars_globe| rock      | desert    | 1.524 | 6  | 0    | Mars (globe copy)
+PLANET | jupiter   | gas       | jupiter   | 5.203 | 7  | 0    | Jupiter
+PLANET | saturn    | gas       | saturn    | 9.537 | 8  | 0    | Saturn
+PLANET | uranus    | gas       | uranus    | 19.19 | 9  | 0    | Uranus
+PLANET | neptune   | gas       | neptune   | 30.07 | 10 | 0    | Neptune

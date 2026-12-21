@@ -112,7 +112,7 @@ static unsigned   s_mesh_loaded_ver = 0; static int s_mesh_ok = 0, s_mesh_n[3] =
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
     GLint mesh, mpos, myaw, mmin, mn, mcol, mcol1, mcol2, mcol3, mcolx, mtri, mcell, mlist;   /* bv_mesh_upload() below builds the textures these name */
-    GLint np, pp, pc, ngeo, gtex, gup, gpv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, globe, space, globe_c, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bup, bpv, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
+    GLint gpal_on, gpal, np, pp, pc, ngeo, gtex, gup, gpv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, globe, space, globe_c, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bup, bpv, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
 
 /* TRIANGLE MESH upload (2026-12-20): parse the makehuman_grid_op blob (format in bv_gpu_raymarch.h) and build the three data textures, 4096 texels wide. Returns 1 when the mesh is usable.
@@ -327,7 +327,7 @@ static int gl_ensure_context(void) {
     s_u.eye=UL("u_eye"); s_u.fwd=UL("u_fwd"); s_u.right=UL("u_right"); s_u.up=UL("u_up");
     s_u.focal=UL("u_focal"); s_u.res=UL("u_res"); s_u.wext=UL("u_wext");
     s_u.grid=UL("u_grid"); s_u.leg=UL("u_leg"); s_u.terr=UL("u_terr"); s_u.lbbox=UL("u_lbbox");
-    s_u.light=UL("u_light"); s_u.nl=UL("u_nl"); s_u.amb_on=UL("u_amb_on"); s_u.amb=UL("u_amb"); s_u.lpos=UL("u_lpos"); s_u.lcol=UL("u_lcol"); s_u.sky=UL("u_sky"); s_u.cloud_on=UL("u_cloud_on"); s_u.cl_n=UL("u_cl_n"); s_u.cl_a=UL("u_cl_a"); s_u.cl_b=UL("u_cl_b"); s_u.cloud_clump=UL("u_cloud_clump"); s_u.cloud_pct=UL("u_cloud_pct"); s_u.cloud_seed=UL("u_cloud_seed"); s_u.cloud=UL("u_cloud"); s_u.globe=UL("u_globe"); s_u.space=UL("u_space"); s_u.globe_c=UL("u_globe_c"); s_u.clear=UL("u_clear"); s_u.fog_start=UL("u_fog_start"); s_u.fog_end=UL("u_fog_end");
+    s_u.gpal_on=UL("u_gpal_on"); s_u.gpal=UL("u_gpal"); s_u.light=UL("u_light"); s_u.nl=UL("u_nl"); s_u.amb_on=UL("u_amb_on"); s_u.amb=UL("u_amb"); s_u.lpos=UL("u_lpos"); s_u.lcol=UL("u_lcol"); s_u.sky=UL("u_sky"); s_u.cloud_on=UL("u_cloud_on"); s_u.cl_n=UL("u_cl_n"); s_u.cl_a=UL("u_cl_a"); s_u.cl_b=UL("u_cl_b"); s_u.cloud_clump=UL("u_cloud_clump"); s_u.cloud_pct=UL("u_cloud_pct"); s_u.cloud_seed=UL("u_cloud_seed"); s_u.cloud=UL("u_cloud"); s_u.globe=UL("u_globe"); s_u.space=UL("u_space"); s_u.globe_c=UL("u_globe_c"); s_u.clear=UL("u_clear"); s_u.fog_start=UL("u_fog_start"); s_u.fog_end=UL("u_fog_end");
     s_u.maker=UL("u_maker"); s_u.zoff=UL("u_zoff"); s_u.rock=UL("u_rock"); s_u.mk=UL("u_mk"); s_u.atlas=UL("u_atlas"); s_u.cells=UL("u_cells"); s_u.under=UL("u_under");
     s_u.para=UL("u_para"); s_u.para_on=UL("u_para_on"); s_u.para_size=UL("u_para_size"); s_u.para_loop=UL("u_para_loop");
     s_u.wire_edge=UL("u_wire_edge"); s_u.wire_thin=UL("u_wire_thin"); s_u.nbox=UL("u_nbox"); s_u.bmin=UL("u_bmin"); s_u.bmax=UL("u_bmax"); s_u.bcol=UL("u_bcol"); s_u.bup=UL("u_bup"); s_u.bpv=UL("u_bpv");
@@ -578,7 +578,7 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     glUniform3fv(s_u.sky,   1, s->sky);
     glUniform1i(s_u.cl_n, s->cl_n); glUniform4fv(s_u.cl_a, 10, &s->cl_a[0][0]); glUniform4iv(s_u.cl_b, 10, &s->cl_b[0][0]);
     glUniform1i(s_u.cloud_on, s->cloud_on); glUniform1i(s_u.cloud_clump, s->cloud_clump); glUniform1i(s_u.cloud_pct, s->cloud_pct); glUniform1i(s_u.cloud_seed, s->cloud_seed); glUniform4f(s_u.cloud, s->cloud_y, s->cloud_h, s->cloud_w, s->cloud_d);
-    glUniform1i(s_u.globe, s->globe); glUniform1i(s_u.space, s->space); glUniform4fv(s_u.globe_c, 1, s->globe_c);
+    glUniform1i(s_u.globe, s->globe); glUniform1i(s_u.space, s->space); glUniform4fv(s_u.globe_c, 1, s->globe_c); glUniform1i(s_u.gpal_on, s->gpal_on); if (s->gpal_on) glUniform4fv(s_u.gpal, 8, &s->gpal[0][0]);
     glUniform1i(s_u.clear, s->see_through ? 1 : 0);
     glUniform1f(s_u.fog_start, s->fog_start);
     glUniform1f(s_u.fog_end,   s->fog_end);

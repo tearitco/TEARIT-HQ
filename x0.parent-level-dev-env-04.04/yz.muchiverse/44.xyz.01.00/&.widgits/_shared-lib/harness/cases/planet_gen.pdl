@@ -1,0 +1,16 @@
+# planet_gen (2026-12-21, owner: a planet generator; biomes by position near the sun; black ball for the black hole): planet_gen_op writes a globe page from a preset row (kind, climate or distance in AU, seed, water), a palette into the cells.txt header (gpal_<tile>=r,g,b,h, read by the engine), the 7 x 7 Mothra pad, the registry rows and the Mothra base ledger piece. Judge jobs/planet_gen_judge.txt (hand values: disc 26612 cells from an independent awk count, sea fraction within the pad tolerance, same seed = same bytes, different seed differs, registration idempotent, refusals) run in a scratch house; three mutants (water quantile, pad, registration) turn it red.
+RESULTS | ../results/planet_gen.txt
+CASE | judge
+SCRATCH |
+COPY | @.apps/earth-moth/ops/planet_gen_op.c | planet_gen_op.c
+COPY | @.apps/earth-moth/ops/place_piece_op.c | place_piece_op.c
+COPY | @.apps/earth-moth/ops/piece_project_op.c | piece_project_op.c
+COPY | @.apps/earth-moth/ops/piece_scale_op.c | piece_scale_op.c
+COPY | @.apps/earth-moth/ops/latlon_cell_op.c | latlon_cell_op.c
+COPY | @.apps/earth-moth/palettes.pdl | palettes.pdl
+COPY | @.apps/earth-moth/jobs/planet_gen_judge.txt | planet_gen_judge.txt
+RUN | sh | -c | cd $T; sh planet_gen_judge.txt > /dev/null 2>&1; echo "judge-exit=$?"
+EXPECT_OUT_IS | judge-exit=0 | the-generator-judge-passes
+RUN | sh | -c | cd $T; sed -i 's/int sea_n = (int)floor(pr->water \* disc + 0.5);/int sea_n = (int)floor(pr->water * disc * 0.5 + 0.5);/' planet_gen_op.c; sh planet_gen_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
+EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-half-the-sea-turns-the-judge-red
+CLEAN |
