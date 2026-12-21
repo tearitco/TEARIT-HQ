@@ -1,0 +1,18 @@
+# win_layout (2026-12-21, owner: "restart all my windows. they should be saved and auto restart"): win_snapshot_op (save the live windows with their command lines, plan the restart) and win_layout_op (save the book windows with book, page and real position; plan / restore). Both are judged on a FAKE desktop, proc and app tree: nothing touches a live window.
+# What each judge checks: jobs/win_snapshot_judge.txt (hand rows, percent-encoding, KEEP/RUN plan, refusals leave no file); jobs/win_layout_judge.txt (save rows, plan has/open, dry restore changes nothing, an unsafe id is refused, an empty desktop keeps the old file).
+# The live restore (a third window opened, moved to 300,300 by X's own report, last_book.txt byte-identical, then closed) was RUN by hand on 2026-12-21 and is not repeated here: it opens a real window.
+RESULTS | ../results/win_layout.txt
+ENV | LC_ALL | C
+CASE | judges
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/win_snapshot_op.c | win_snapshot_op.c
+COPY | &.widgits/_shared-lib/jobs/win_snapshot_judge.txt | win_snapshot_judge.txt
+COPY | &.widgits/_shared-lib/ops/win_layout_op.c | win_layout_op.c
+COPY | &.widgits/_shared-lib/jobs/win_layout_judge.txt | win_layout_judge.txt
+RUN | sh | -c | cd $T; sh win_snapshot_judge.txt > /dev/null 2>&1; echo "snapshot-judge-exit=$?"
+EXPECT_OUT_IS | snapshot-judge-exit=0 | snapshot-op-judge-encoding-keep-run-plan-refusals
+RUN | sh | -c | cd $T; sh win_layout_judge.txt > /dev/null 2>&1; echo "layout-judge-exit=$?"
+EXPECT_OUT_IS | layout-judge-exit=0 | layout-op-judge-save-plan-dry-restore-unsafe-id-empty-save-keeps-file
+RUN | sh | -c | cd $T; sed -i 's/!strcmp(w\[i\].page, page)) return 1;/1) return 0;/' win_layout_op.c; sh win_layout_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
+EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-a-plan-that-ignores-open-windows-turns-the-judge-red
+CLEAN |

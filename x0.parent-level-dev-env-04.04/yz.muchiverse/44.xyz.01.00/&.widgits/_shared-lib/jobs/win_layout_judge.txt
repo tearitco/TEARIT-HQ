@@ -1,0 +1,30 @@
+# win_layout_judge.txt: run from a scratch folder that holds win_layout_op.c. Builds a fake house (apps, packages, desktop registry, /proc) and checks save / plan / restore --dry.
+set -e
+gcc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -o wl win_layout_op.c -lX11
+rm -rf H; H=$PWD/H; mkdir -p $H/#.desktop $H/proc/100 $H/proc/101 $H/proc/102 $H/@.apps/ed/state $H/@.apps/ed/ed-pchq/pieces/world_01 $H/@.apps/ed/instances/77-5/pieces/world_01
+printf 'map_id=earth-moth\ndesk_id=civ_planet\n' > $H/@.apps/ed/ed-pchq/pieces/world_01/state.txt
+printf 'name=x\nmap_id=anatomy\ndesk_id=male_complete\n' > $H/@.apps/ed/instances/77-5/pieces/world_01/state.txt
+printf 'win=0x10|pid=100|title=t|x=221|y=96|w=1432|h=692|minimized=0|focused=0\n' > $H/#.desktop/livedesk_hq_windows_100.txt
+printf 'win=0x11|pid=101|title=t|x=974|y=167|w=1260|h=556|minimized=1|focused=0\n' > $H/#.desktop/livedesk_hq_windows_101.txt
+printf 'win=0x12|pid=102|title=Hotbar|x=1|y=2|w=3|h=4|minimized=0|focused=0\n' > $H/#.desktop/livedesk_hq_windows_102.txt
+printf 'r\0%s\0%s/@.apps/ed/board/pchq-board.xhtpm\0ed\0' $H $H > $H/proc/100/cmdline
+printf 'r\0%s\0%s/@.apps/ed/instances/77-5/board/pchq-board.xhtpm\0ed\0' $H $H > $H/proc/101/cmdline
+printf 'r\0%s\0%s/@.apps/hotbar-hq/hotbar-desk.xhtpm\0' $H $H > $H/proc/102/cmdline
+printf 'book=keep\npage=me\n' > $H/@.apps/ed/state/last_book.txt
+test "$(./wl save $H $PWD/lay.pdl --proc $H/proc)" = "save windows=2"
+grep -v '^#' lay.pdl > rows.txt
+printf '%s\n' 'LAYOUT | ed | main | earth-moth | civ_planet | 221 | 96 | 1432 | 692 | 0' 'LAYOUT | ed | 77-5 | anatomy | male_complete | 974 | 167 | 1260 | 556 | 1' > want.txt
+cmp rows.txt want.txt
+printf 'plan open=0 have=2\n' > want_p.txt; ./wl plan $H lay.pdl --proc $H/proc > p1.txt; cmp p1.txt want_p.txt
+rm -rf $H/proc/101
+printf 'OPEN ed anatomy male_complete 974 167\nplan open=1 have=1\n' > want_p2.txt; ./wl plan $H lay.pdl --proc $H/proc > p2.txt; cmp p2.txt want_p2.txt
+cp $H/@.apps/ed/state/last_book.txt before.txt
+./wl restore $H lay.pdl --proc $H/proc --dry > p3.txt; cmp p3.txt want_p2.txt; cmp $H/@.apps/ed/state/last_book.txt before.txt
+printf 'LAYOUT | ed | main | bad book | x | 1 | 2 | 3 | 4 | 0\n' > bad.pdl
+./wl plan $H bad.pdl --proc $H/proc > p4.txt 2>/dev/null; test "$(tail -1 p4.txt)" = "plan open=0 have=0"
+if ./wl plan $H nosuch.pdl --proc $H/proc 2>/dev/null; then exit 1; fi
+if ./wl frob $H lay.pdl --proc $H/proc 2>/dev/null; then exit 1; fi
+if ./wl save $H lay.pdl --proc $H/nodir 2>/dev/null; then exit 1; fi
+# save with no book window left must keep the old file byte for byte
+rm -f $H/#.desktop/livedesk_hq_windows_*.txt; cp lay.pdl lay_before.pdl
+test "$(./wl save $H lay.pdl --proc $H/proc)" = "save windows=0 (kept the old file)"; cmp lay.pdl lay_before.pdl

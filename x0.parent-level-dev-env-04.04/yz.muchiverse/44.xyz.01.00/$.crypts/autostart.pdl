@@ -2,6 +2,7 @@ SECTION      | KEY                | VALUE
 ----------------------------------------
 STATE        | enabled              | 1
 STATE        | restore-last-open     | 0
+STATE        | restore-windows       | 1
 MOUNT        | uuid                 | b7ced73c-5231-4462-b98d-64e38fe2df9e
 MOUNT        | mountpoint           | /media/no/b7ced73c-5231-4462-b98d-64e38fe2df9e
 # REAL FIX 2026-08-31, direct instruction ("yes have the active desk be

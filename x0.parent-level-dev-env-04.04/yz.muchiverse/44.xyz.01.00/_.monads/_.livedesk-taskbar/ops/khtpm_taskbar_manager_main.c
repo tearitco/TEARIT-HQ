@@ -120,6 +120,7 @@ static int ktb_is_header_cell(int n) { return (n >= 1 && n <= KTB_STRIP_N_CELLS)
 #ifndef _WIN32
 #include <sys/types.h>
 #include <unistd.h>
+#include <sys/wait.h>
 #endif
 #include "kh_boot_mark.h"   /* startup timeline marks -> #.desktop/boot_timeline.txt */
 
@@ -602,6 +603,47 @@ static void ui_put(char *buf, size_t *off, size_t cap, const char *key, const ch
     if (n > 0) *off += (size_t)n;
 }
 
+
+/* 2026-12-21 (owner: "they should be saved and auto restart"): remember where the book windows are. Runs the shared op `win_layout_op save --xgeom` in a plain child (short-lived: no setsid, no registry row; reaped here with waitpid) at most once a minute, and at once when the number of windows changed. The op keeps the old file when no book window is open. Data switch: livedesk_taskbar.pdl `layout_autosave | 0` turns it off (absent or 1 = on). */
+static void ktb_layout_autosave(const char *house_root, int windows_changed) {
+    static pid_t child = 0;
+    static struct timespec last;
+    struct timespec now;
+    if (child > 0 && waitpid(child, NULL, WNOHANG) == child) {
+        child = 0;
+    }
+    if (child > 0) {
+        return;
+    }
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    double ms = (now.tv_sec - last.tv_sec) * 1000.0 + (now.tv_nsec - last.tv_nsec) / 1e6;
+    if (!windows_changed && last.tv_sec != 0 && ms < 60000.0) {
+        return;
+    }
+    last = now;
+    char pdl[KTB_PATH_BUF], v[16] = "", op[KTB_PATH_BUF], out[KTB_PATH_BUF];
+    snprintf(pdl, sizeof(pdl), "%s/#.desktop/livedesk_taskbar.pdl", house_root);
+    read_key_value(pdl, "layout_autosave", v, sizeof(v));
+    if (v[0] && atoi(v) == 0) {
+        return;
+    }
+    snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/win_layout_op.+x", house_root);
+    snprintf(out, sizeof(out), "%s/#.desktop/window_layout.pdl", house_root);
+    if (access(op, X_OK) != 0) {
+        return;
+    }
+    child = fork();
+    if (child == 0) {
+        if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
+            _exit(126);
+        }
+        execl(op, op, "save", house_root, out, "--xgeom", (char *)NULL);
+        _exit(127);
+    }
+    if (child < 0) {
+        child = 0;
+    }
+}
 
 static void publish_strip_ui(const KtbState *s, const char *house_root) {
     char body[96 * 1024], key[64], relay[KTB_PATH_BUF], act[KTB_PATH_BUF];
@@ -1211,6 +1253,7 @@ int main(int argc, char **argv) {
                 double _rms = (_r1.tv_sec - _r0.tv_sec) * 1000.0 + (_r1.tv_nsec - _r0.tv_nsec) / 1e6;
                 if (_rms > 100.0) { char m[96]; snprintf(m, sizeof(m), "SLOW ktb_reload %.0fms (n_tabs=%d)", _rms, st.n_tabs); kh_boot_mark(house_root, "manager", m); }
             }
+            ktb_layout_autosave(house_root, st.n_hq_wins != prev_n_hq);
             reload_changed = (st.n_tabs != prev_n_tabs || st.n_shortcuts != prev_n_sc ||
                                st.tab_focus_idx != prev_focus || st.zorder_above != prev_zorder ||
                                st.n_hq_wins != prev_n_hq);

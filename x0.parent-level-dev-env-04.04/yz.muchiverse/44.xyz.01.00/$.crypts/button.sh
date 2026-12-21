@@ -87,6 +87,15 @@ read_restore_mode() {
     ' "$PDL"
 }
 
+# 2026-12-21 (owner: "they should be saved and auto restart"): remember and reopen the book windows with the shared op win_layout_op. Row `STATE | restore-windows | 1` in autostart.pdl switches it (absent = off). Save runs BEFORE the kills of quit|reset; the op keeps its old file when no book window is open, so a save never erases the memory. restore runs in the background after run|reset: it starts only windows that are not already open (editor launcher, one at a time, then moves each to its saved spot).
+WL="$SCRIPT_DIR/../&.widgits/_shared-lib/ops/+x/win_layout_op.+x"
+WL_FILE="$HOUSE/#.desktop/window_layout.pdl"
+read_state_key() {
+    awk -F'|' -v k="$1" '$1 ~ /^STATE[[:space:]]*$/ { gsub(/[[:space:]]+/, "", $2); gsub(/[[:space:]]+/, "", $3); if ($2 == k) { print $3; f=1; exit } } END { if (!f) print "0" }' "$PDL"
+}
+layout_save() { [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && "$WL" save "$HOUSE" "$WL_FILE" --xgeom >/dev/null 2>&1 || true; }
+layout_restore() { [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && [ -f "$WL_FILE" ] && { "$WL" restore "$HOUSE" "$WL_FILE" >/dev/null 2>&1 & } || true; }
+
 # THE FIRST THING on every start path: the loading strip (owner 2026-10-23), before the icon refresh, the closes, the kills, the data snapshot or the build.
 # boot-splash.sh is a singleton (the launcher may have started it already) and traces to #.desktop/boot_trace.txt.
 case "$ACTION" in
@@ -107,8 +116,10 @@ case "$ACTION" in
             [ -x "$BIN" ] || gcc -Wall -O2 -o "$BIN" "$SCRIPT_DIR/ops/crypt_autostart.c"
             "$BIN" "$PDL"
         fi
+        layout_restore
         ;;
     quit|close)
+        layout_save
         # Kill all running toolbars and entities (no relaunch)
         all_khtpm_and_hq_pids | xargs -r kill -TERM
         sh "$SCRIPT_DIR/close_listed.sh" "$HOUSE" || true   # processes listed in close_on_restart.pdl that the pattern kill does not know
@@ -150,6 +161,7 @@ case "$ACTION" in
         ;;
     reset)
         sh "$SCRIPT_DIR/livedesk-icon-refresh.sh" </dev/null >/dev/null 2>&1 &   # icon follows the current theme colors
+        layout_save
         # Guaranteed-clean kill-everything-then-relaunch — for when the
         # normal autostart sweep (crypt_autostart's own /proc scan, which
         # only matches known taskbar/entity process names) isn't enough,
@@ -207,6 +219,7 @@ case "$ACTION" in
         [ -x "$BIN" ] || gcc -Wall -O2 -o "$BIN" "$SCRIPT_DIR/ops/crypt_autostart.c"
         DISPLAY="${DISPLAY:-:0}" "$BIN" "$PDL"
         sleep 2
+        layout_restore
         echo "--- status ---"
         pgrep -af "$KHTPM_PAT" 2>/dev/null
         ;;
