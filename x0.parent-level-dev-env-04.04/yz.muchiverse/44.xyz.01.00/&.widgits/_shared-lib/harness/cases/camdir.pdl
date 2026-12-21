@@ -30,3 +30,21 @@ RUN | $T/cd | shot | $T/nosuch | 10 | 52 | 180 | -75 | 0 | 0 | 0 | -49
 EXPECT_EXIT | 3 | NEGATIVE-missing-session-rc3
 RUN | $T/cd | shot | $T/s | 10
 EXPECT_EXIT | 2 | NEGATIVE-wrong-argument-count-rc2
+
+CASE | eye-command
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cd | $HOUSE/&.widgits/board-viewer/tools/camdir_op.c
+EXPECT_EXIT | 0 | compiles
+RUN | mkdir | -p | $T/s/pieces/system
+WRITE | s/pieces/system/bv_state.txt | keepme=yes\ncam_z_level=-38\n
+RUN | $T/cd | eye | $T/s | 250.5 | 26.06 | 99.5
+EXPECT_HAS | s/pieces/system/bv_state.txt | cam_eye_y=26.06 | HAND-the-exact-decimal-eye-is-written
+EXPECT_HAS | s/pieces/system/bv_state.txt | keepme=yes | the-other-keys-are-kept
+RUN | $T/cd | eye | $T/s | 250.5 | 26.5 | 99.5
+EXPECT_HAS | s/pieces/system/bv_state.txt | cam_eye_y=26.5 | the-eye-is-replaced-in-place
+EXPECT_LACKS | s/pieces/system/bv_state.txt | cam_eye_y=26.06 | NEGATIVE-the-old-eye-is-gone
+RUN | $T/cd | eye | $T/s | 250.5 | high | 99.5
+EXPECT_EXIT | 2 | NEGATIVE-a-bad-number-is-refused
+RUN | $T/cd | eye | $T/s | off
+EXPECT_LACKS | s/pieces/system/bv_state.txt | cam_eye | HAND-off-removes-all-three-keys
+EXPECT_HAS | s/pieces/system/bv_state.txt | cam_z_level=-38 | off-keeps-the-normal-camera-values

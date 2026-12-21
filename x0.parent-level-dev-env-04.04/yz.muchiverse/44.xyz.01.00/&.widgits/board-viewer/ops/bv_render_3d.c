@@ -5537,6 +5537,10 @@ static int render_one_frame(void) {
         if (sc.maker && g_mk.zoff) {      /* everything stands on level zoff now, not level 0 */
             sc.eye[1] += (float)g_mk.zoff;
             for (int bi = 0; bi < sc.box_n; bi++) { sc.box[bi].min_y += (float)g_mk.zoff; sc.box[bi].max_y += (float)g_mk.zoff; }
+        {   /* S2 (2026-12-21, D255, roadmap 5u): the EXACT EYE command. bv_state.txt cam_eye_x / cam_eye_y / cam_eye_z (decimals, the same coordinates scene_report scene_eye prints) override the eye of any mode, so a camera can sit 0.02 of a globe cell above a 1/512-cell frontier: the whole-number level, pan and the +-200 caps of camdir_op cannot. All three must be present (a missing one leaves the normal camera); remove the lines to go back. Written by camdir_op eye. */
+            double ex = read_kv_double(state_path, "cam_eye_x", -1e30), ey = read_kv_double(state_path, "cam_eye_y", -1e30), ez = read_kv_double(state_path, "cam_eye_z", -1e30);
+            if (ex > -1e29 && ey > -1e29 && ez > -1e29) { sc.eye[0] = (float)ex; sc.eye[1] = (float)ey; sc.eye[2] = (float)ez; }
+        }
         }
         if (vox || voy) {
             for (int bi = 0; bi < sc.box_n; bi++) {
