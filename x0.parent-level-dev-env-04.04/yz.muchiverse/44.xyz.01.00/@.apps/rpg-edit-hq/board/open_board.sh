@@ -22,7 +22,7 @@ export PCHQ_NO_HERO=1   # this editor drives its own characters (rig: tokens): n
 # D235: list the game letter keys in the editor's (git-ignored) keybinds.pdl so the engine forwards them: one GAMEKEY row per missing code, from gamekeys.pdl (idempotent)
 KB="$PCHQ_PKG/pieces/system/keybinds.pdl"; if [ -f "$KB" ] && [ -f "$APP/gamekeys.pdl" ]; then while IFS= read -r gk; do case "$gk" in GAMEKEY*) code=$(printf '%s' "$gk" | cut -d'|' -f3 | sed 's/#.*//' | tr -d ' \t'); grep -q "^GAMEKEY.*|[ ]*$code[ ]*\(#.*\)\?$" "$KB" || printf '%s\n' "$gk" >> "$KB" ;; esac; done < "$APP/gamekeys.pdl"; fi
 sh "$HOUSE/@.apps/piececraft-hq/ops/pchq_instance_init.sh" "$PCHQ_PKG" >/dev/null 2>&1
-mkdir -p "$HERE/state"; [ -f "$HERE/state/sides.txt" ] || printf "side_left=1\nside_right=1\n" > "$HERE/state/sides.txt"
+mkdir -p "$HERE/state"; [ -f "$HERE/state/sides.txt" ] || printf "side_left=\nside_right=1\n" > "$HERE/state/sides.txt"
 # AIM (D147, owner 2026-11-27: dig what the crosshair points at): first person in this editor casts the screen-centre ray and writes pieces/system/aim.txt. Seeded only when the line is MISSING, so an edit you make stays (aim=0 turns it off); aim_reach matches the game's RULE reach (rmmc vox/rules.pdl)
 AIMCFG="$PCHQ_PKG/pieces/system/arrow_config.txt"; [ -f "$AIMCFG" ] && { grep -q '^aim=' "$AIMCFG" || printf '# AIM (D147): crosshair + aim.txt in first person (aim=0 = off)\naim=1\naim_reach=4\n' >> "$AIMCFG"; }
 "$APP/ops/+x/rpg_edit_hq.+x" export3d >/dev/null 2>&1
@@ -38,7 +38,7 @@ ps -eo stat,comm | awk '$2=="rpg_edit_hq.+x" && $1 !~ /Z/{f=1} END{exit !f}' || 
 # shared files (the daemon's ../state/*, sides, pal, prefs, ctx, gm_defaults) by absolute path, exactly as the first window reads them. The first window (BD = $HERE) is unchanged.
 BD="$HERE"
 if [ -n "${PCHQ_KEEP_OPEN:-}" ]; then
-    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"; [ -f "$BD/state/sides.txt" ] || printf "side_left=1\nside_right=1\n" > "$BD/state/sides.txt"   # 2026-12-21: the sidebar switches (sides.txt, pal.txt) are PER WINDOW: seeded neutral (pets bar left, chat right) and then set by the book layout of the page it shows, read and written in this window own folder (vars= keeps them relative, pal_side bdir())
+    BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"; [ -f "$BD/state/sides.txt" ] || printf "side_left=\nside_right=1\n" > "$BD/state/sides.txt"   # 2026-12-21: the sidebar switches (sides.txt, pal.txt) are PER WINDOW: seeded neutral (pets bar left, chat right) and then set by the book layout of the page it shows, read and written in this window own folder (vars= keeps them relative, pal_side bdir())
     for _f in pchq-board.css page_hooks.pdl side_style.pdl layout_runtime_keys.txt; do [ -f "$HERE/$_f" ] && cp "$HERE/$_f" "$BD/$_f"; done
     sed "5s#\.\./state/#$APP/state/#g; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# state/ctx.txt# $HERE/state/ctx.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"
 fi
@@ -57,7 +57,8 @@ if [ -z "$DPID" ] || [ ! -d "/proc/$DPID" ]; then
     DPID="$([ -x "$REG" ] && "$REG" "$HOUSE" list 2>/dev/null | awk -F' [|] ' '$10 == "rpg-edit-hq-daemon" {print $2}' | tail -1)"
 fi
 # An extra session must not become the owner of the shared town daemon. Closing that window would end the daemon the first editor still uses. Its own engine is owned by its own window pid inside open_pchq_board.sh.
-if [ -z "${PCHQ_KEEP_OPEN:-}" ] && [ "$KEEP" != "1" ] && [ -x "$REG" ] && [ -n "$WPID" ] && [ -n "$DPID" ] && [ -d "/proc/$WPID" ] && [ -d "/proc/$DPID" ]; then
+# 2026-12-21 (owner: "make the daemon outlive any window"): the daemon is NO LONGER handed to the first window as its owner. Closing that window ended it within ~35 s and every other editor window lost its feed and left bank. It stays lifetime keep; the CPU guard ends house processes when NO LyfeDesk window exists for 120 s (hq-cpu-safety.md 8b).
+if false && [ -z "${PCHQ_KEEP_OPEN:-}" ] && [ "$KEEP" != "1" ] && [ -x "$REG" ] && [ -n "$WPID" ] && [ -n "$DPID" ] && [ -d "/proc/$WPID" ] && [ -d "/proc/$DPID" ]; then
     "$REG" "$HOUSE" register "$DPID" owner "$WPID" daemon rpg-edit-hq rpg-edit-hq-daemon "$APP/ops/+x/rpg_edit_hq.+x $HOUSE $APP" >/dev/null 2>&1 || true
 fi
 # The joystick (owner 2026-11-26: "make sure it starts when rpg-edit starts, if plugged in"). The house already has the daemon (_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c, arrows from the D-pad into the FOCUSED window's relay file) but nothing launched it, so the controller did nothing anywhere.

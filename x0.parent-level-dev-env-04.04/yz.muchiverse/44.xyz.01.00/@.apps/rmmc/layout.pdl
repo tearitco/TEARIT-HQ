@@ -1,0 +1,5 @@
+# layout.pdl - this book's default editor layout (2026-12-21, owner: "make sure pets starts minimized" and "u should be able to control what starts up or minimized").
+# Read by `pal_side <house> book_layout <book> <page>` (same standard as @.apps/earth-moth/layout.pdl and @.apps/teario-make/layout.pdl) when a window first shows this book.
+# LAYOUT | left | stamps | palettes | pets | none      none = the pets bar starts MINIMIZED (the `pets` cell in the bottom bar opens it; the bar's `_` hides it again).
+# Change the word here to change what starts up. The Settings tab `sidebar_start` pref still wins over this row when it is set to something other than last or layout.
+LAYOUT | left | none
