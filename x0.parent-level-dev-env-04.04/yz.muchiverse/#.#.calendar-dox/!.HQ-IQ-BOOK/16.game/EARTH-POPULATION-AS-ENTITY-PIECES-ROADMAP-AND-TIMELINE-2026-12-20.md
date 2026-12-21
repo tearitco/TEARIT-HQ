@@ -236,3 +236,9 @@ Each line: symptom, cause, what to do. OBSERVED unless it says UNVERIFIED.
 3. One frontier per planet means 14 copies: should the player be able to walk between a planet frontier and its Mothra copy in place, or are they separate playgrounds?
 
 **Do not forget:** the pal on the frontier needs the pet's own rig (`rig:` tokens, `PCHQ_NO_HERO=1`); the active pal is a ledger row (party order), never a second file (see the hai pals guide).
+
+**5q answers to the three open questions (owner, 2026-12-21, same day):**
+1. The player is whatever size the Asa / Ava rig already is on the frontier page: no separate number. The pal piece uses the rig as authored for the frontier desk (`rig_asa.pdl`, `rig_ava.pdl`, cell size of that page) and is scaled with the frontier piece scale (0.0020), so a person next to a building has the proportion the level was drawn with. Camera eye height and speed are then multiples of that pal height (step B).
+2. Mothra stays as it is (scale 0.0312) until the zoom / camera problem (step A and B) is fixed; it is not shrunk before.
+3. Everything is ONE open world on one page: a pal can walk from a frontier piece to the Mothra copy in place (no page change, no separate playgrounds). Consequence for step C: movement and picking must work across pieces at different scales on the same globe page (the walk speed follows the scale of the piece the pal stands on).
+Step A (the close-up fix) is the first build item; nothing in 5q was built on 2026-12-21.
