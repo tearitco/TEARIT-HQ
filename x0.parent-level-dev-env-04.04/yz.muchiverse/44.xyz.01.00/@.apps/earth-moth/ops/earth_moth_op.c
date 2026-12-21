@@ -489,6 +489,7 @@ static int step_op(const char *etopo, const char *ledger, const char *dir) {
 /* jump the board camera (2026-12-20, owner: "it should work like google maps"): the engine re-reads selector_x/selector_y from the session's
  * bv_state.txt on its next key, so write both, then append one redraw nudge (126) to the engine relay. <edit> is the editor folder; its
  * board/state/ui.txt names the live session (bv_session=). A camera/selector is a view preference, never game state: the ledger row is the fact. */
+static double g_eye_floor = 0;   /* S2 (2026-12-21): > 0 = a frontier jump: also write the EXACT eye 0.06 above this ground height (scene coordinates); every other jump clears cam_eye* (the filter below), so no jump leaves a window stuck on an exact eye */
 static void jump_view_lv(const char *edit, int x, int y, int level);
 static void jump_view(const char *edit, int x, int y) { jump_view_lv(edit, x, y, 0); }
 /* level 0 = the generic close view below; a negative level = straight down at that camera level (JUMP rows of jumps.pdl, 2026-12-21).
@@ -515,11 +516,12 @@ static void jump_view_lv(const char *edit, int x, int y, int level) {
     f = fopen(bp, "r");
     o = fopen(np, "w");
     if (!o) { if (f) fclose(f); return; }
-    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11) && strncmp(ln, "camera_mode=", 12) && strncmp(ln, "cam_yaw=", 8) && strncmp(ln, "cam_pitch=", 10) && strncmp(ln, "cam_pan_", 8) && strncmp(ln, "cam_z_level=", 12) && (level >= 0 || strncmp(ln, "cam_base_", 9))) fputs(ln, o);
+    while (f && fgets(ln, sizeof ln, f)) if (strncmp(ln, "selector_x=", 11) && strncmp(ln, "selector_y=", 11) && strncmp(ln, "camera_mode=", 12) && strncmp(ln, "cam_yaw=", 8) && strncmp(ln, "cam_pitch=", 10) && strncmp(ln, "cam_pan_", 8) && strncmp(ln, "cam_z_level=", 12) && strncmp(ln, "cam_eye", 7) && (level >= 0 || strncmp(ln, "cam_base_", 9))) fputs(ln, o);
     fprintf(o, "selector_x=%d\nselector_y=%d\n", x, y);
     /* CLOSE view (measured 2026-12-20 on planet alpha): free camera, straight down at the cursor, height level -30 = Europe fills the frame with the pink pillars readable; -50 touches the ground. */
     if (level < 0) fprintf(o, "cam_base_x=%d\ncam_base_z=%d\ncamera_mode=3\ncam_yaw=180\ncam_pitch=-89\ncam_pan_x=0\ncam_pan_y=0\ncam_pan_z=0\ncam_z_level=%d\n", x, y, level);   /* the free camera sits on cam_base (camdir_op writes it too), so a level jump sets it */
     else fputs("camera_mode=3\ncam_yaw=180\ncam_pitch=-80\ncam_pan_x=0\ncam_pan_y=-8\ncam_pan_z=0\ncam_z_level=-30\n", o);
+    if (g_eye_floor > 0) fprintf(o, "cam_eye_x=%.4f\ncam_eye_y=%.4f\ncam_eye_z=%.4f\ncam_eye_floor=%.4f\n", x + 0.5, g_eye_floor + 0.06, y + 0.5, g_eye_floor);
     if (f) fclose(f);
     fclose(o);
     if (rename(np, bp)) { remove(np); return; }
@@ -801,6 +803,14 @@ static int goto_cell_op(const char *sx, const char *sy, const char *edit, int le
     return 0;
 }
 
+/* goto_eye <x> <y> <edit_dir> <ground_y> (2026-12-21, owner: "i clicked frontier on moon, why didn't the button go there"): the FRONTIER jump. Same as goto_cell at level -38, then the camera sits at the EXACT eye 0.06 above <ground_y> (scene coordinates, decimal) over cell x,y: close enough to see the frontier's cars and planes; + and - (bv_menu_input.c) zoom from there. rc2 bad number. */
+static int goto_eye_op(const char *sx, const char *sy, const char *edit, const char *sg) {
+    char *e3; double g = strtod(sg, &e3);
+    if (!*sg || *e3 || g < -1000.0 || g > 1000.0) { fprintf(stderr, "fail goto_eye\n"); return 2; }
+    g_eye_floor = g;
+    return goto_cell_op(sx, sy, edit, -38);
+}
+
 /* target <house> <id|none> (2026-12-20): the STATE-MODE marker of the left bar. One APPEND to <house>/@.apps/earth-moth/state/state_target.txt (a marker file: the driver reads its last line). id = the civ entity the player jumped to (u5, c1); "none" = back to the list. Letters, digits, _ and - only, at most 20 bytes; anything else rc2 and nothing written. A camera/bar state, not a game fact. */
 static int target_op(const char *house, const char *id) {
     char path[4400]; FILE *f; size_t i, n = strlen(id);
@@ -833,6 +843,8 @@ int main(int argc, char **argv) {
     if (argc >= 5 && !strcmp(cmd, "step")) return step_op(argv[2], argv[3], argv[4]);
     if (argc >= 5 && !strcmp(cmd, "find")) return find_op(argv[3], argv[4]);
     if (argc == 4 && !strcmp(cmd, "target")) return target_op(argv[2], argv[3]);
+    if (argc > 2 && !strcmp(cmd, "goto_eye")) while (argc > 6 && argv[argc - 1][0] == '/') argc--;   /* the renderer appends two absolute args */
+    if (argc == 6 && !strcmp(cmd, "goto_eye")) return goto_eye_op(argv[2], argv[3], argv[4], argv[5]);
     if (argc >= 5 && argc <= 6 && !strcmp(cmd, "goto_cell")) {   /* goto_cell <x> <y> <edit> [level]: level -200..-1 = straight down at that camera level, 0 or none = the generic close view */
         int lv = 0;
         if (argc >= 6) {
