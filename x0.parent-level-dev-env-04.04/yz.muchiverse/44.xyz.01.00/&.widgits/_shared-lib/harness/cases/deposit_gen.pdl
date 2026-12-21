@@ -1,0 +1,62 @@
+# deposit_gen (2026-12-21, roadmap doc 5q step G): oil and ore deposits with depth and the sea floor as an append-only ledger. HAND numbers on the 5x4 map (rows ..... / .###. / .###. / .....): 14 sea cells, ten touching land at depth 2+1=3 and four corners at 2+2=4; with n_oil 2 and n_ore 2 the file has 14 + 4 = 18 rows plus the comment line (19 lines), deposits are seq 15..18, oil only on the ten shelf cells, ore only on the six land cells; mining 5 of deposit 15 appends `MINE | 19 | 15 | 5 | asa`. Written by hand after two free workers failed (doc 5r).
+RESULTS | ../results/deposit_gen.txt
+
+CASE | gen
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/op | $HOUSE/@.apps/earth-moth/ops/deposit_gen_op.c
+EXPECT_EXIT | 0 | the-op-compiles-without-warnings
+WRITE | map.txt | .....\n.###.\n.###.\n.....\n
+EXPECT_NOFILE | a.pdl | NEGATIVE-no-ledger-before-gen
+RUN | $T/op | gen | $T/a.pdl | $T/map.txt | moon | 7 | 2 | 2
+EXPECT_EXIT | 0 | gen-ok
+EXPECT_HAS | a.pdl | SEAFLOOR \p 1 \p moon \p 0 \p 0 \p 4 | HAND-corner-sea-cell-is-depth-4
+EXPECT_HAS | a.pdl | SEAFLOOR \p 6 \p moon \p 0 \p 1 \p 3 | HAND-sea-cell-touching-land-is-depth-3
+EXPECT_HAS | a.pdl | SEAFLOOR \p 14 \p moon \p 4 \p 3 \p 4 | HAND-last-sea-cell-is-the-far-corner-depth-4
+EXPECT_LACKS | a.pdl | SEAFLOOR \p 15 | HAND-only-14-sea-cells
+EXPECT_HAS | a.pdl | DEPOSIT \p 18 \p moon | HAND-4-deposits-are-seq-15-to-18
+EXPECT_LACKS | a.pdl | DEPOSIT \p 19 | NEGATIVE-no-fifth-deposit
+RUN | $T/op | audit | $T/a.pdl
+EXPECT_OUT_IS | OK 18 | HAND-18-rows-audit-ok
+RUN | $T/op | gen | $T/b.pdl | $T/map.txt | moon | 7 | 2 | 2
+EXPECT_EXIT | 0 | second-gen-with-the-same-seed-ok
+RUN | cmp | $T/a.pdl | $T/b.pdl
+EXPECT_EXIT | 0 | HAND-same-seed-same-bytes
+RUN | $T/op | gen | $T/c.pdl | $T/map.txt | moon | 8 | 2 | 2
+RUN | cmp | $T/a.pdl | $T/c.pdl
+EXPECT_EXIT | 1 | NEGATIVE-another-seed-gives-other-bytes
+
+CASE | refusals
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/op | $HOUSE/@.apps/earth-moth/ops/deposit_gen_op.c
+WRITE | map.txt | .....\n.###.\n.###.\n.....\n
+RUN | $T/op | gen | $T/d.pdl | $T/map.txt | moon | 7 | 2 | 7
+EXPECT_EXIT | 2 | NEGATIVE-more-ore-than-land-candidates-is-refused
+EXPECT_NOFILE | d.pdl | NEGATIVE-a-refused-gen-writes-no-file
+RUN | $T/op | gen | $T/a.pdl | $T/map.txt | moon | 7 | 2 | 2
+RUN | cp | $T/a.pdl | $T/a0.pdl
+RUN | $T/op | gen | $T/a.pdl | $T/map.txt | moon | 9 | 1 | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-second-gen-for-the-same-body-is-refused
+RUN | cmp | $T/a.pdl | $T/a0.pdl
+EXPECT_EXIT | 0 | HAND-the-refused-gen-left-the-ledger-unchanged
+RUN | $T/op | mine | $T/a.pdl | 15 | 1000 | asa
+EXPECT_EXIT | 4 | NEGATIVE-mining-more-than-is-left-is-refused
+RUN | $T/op | mine | $T/a.pdl | 3 | 1 | asa
+EXPECT_EXIT | 4 | NEGATIVE-a-seafloor-row-is-not-a-deposit
+RUN | $T/op | mine | $T/a.pdl | 15 | 0 | asa
+EXPECT_EXIT | 4 | NEGATIVE-mining-zero-is-refused
+
+CASE | mine-and-audit
+SCRATCH
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/op | $HOUSE/@.apps/earth-moth/ops/deposit_gen_op.c
+WRITE | map.txt | .....\n.###.\n.###.\n.....\n
+RUN | $T/op | gen | $T/a.pdl | $T/map.txt | moon | 7 | 2 | 2
+RUN | $T/op | mine | $T/a.pdl | 15 | 5 | asa
+EXPECT_EXIT | 0 | mine-5-ok
+EXPECT_HAS | a.pdl | MINE \p 19 \p 15 \p 5 \p asa | HAND-the-mine-row-is-seq-19
+RUN | $T/op | audit | $T/a.pdl
+EXPECT_OUT_IS | OK 19 | HAND-19-rows-after-the-mine
+RUN | $T/op | state | $T/a.pdl | moon
+EXPECT_OUT | left=72 | HAND-deposit-15-had-77-left-72
+WRITE | e.pdl | SEAFLOOR \p 1 \p moon \p 0 \p 0 \p 4\nSEAFLOOR \p 3 \p moon \p 1 \p 0 \p 3\n
+RUN | $T/op | audit | $T/e.pdl
+EXPECT_EXIT | 5 | NEGATIVE-a-seq-gap-fails-the-audit
