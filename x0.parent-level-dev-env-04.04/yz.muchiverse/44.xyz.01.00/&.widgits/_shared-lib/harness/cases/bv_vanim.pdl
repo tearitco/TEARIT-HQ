@@ -1,0 +1,41 @@
+# bv_vanim: the engine side of baked voxel animation (&.widgits/board-viewer/ops/bv_vanim.h, step S4 of D258). The header is compiled ALONE with a test main (bv_vanim_test.c).
+# HAND VALUES (8-wide grid, voxels A=(2,0,3) red and B=(5,1,0) green): facing (0,1) keeps them; (1,0) turns (x,z) to (z,7-x): A=(3,0,5) B=(0,1,2); (-1,0) to (7-z,x): A=(4,0,2) B=(7,1,5); (0,-1) to (7-x,7-z): A=(5,0,4) B=(2,1,7).
+# A hurt flash turns green (0,255,0) into 160,63,0 and keeps red at 255,0,0. The scratch house is built here: a rig file with MODEL and CLIP rows, a baked file under @.apps/doom/models/monsters.
+RESULTS | ../results/bv_vanim.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | vanim_in_the_engine
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bvt | $HOUSE/&.widgits/board-viewer/ops/bv_vanim_test.c
+EXPECT_EXIT | 0 | the-header-compiles-alone-clean
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/vo | $HOUSE/@.apps/doom/ops/vanim_op.c
+EXPECT_EXIT | 0 | the-pack-op-compiles
+RUN | sh | -c | mkdir -p $T/h/@.apps/doom/models/monsters $T/h/@.apps/piececraft-hq/maps/doom/d $T/w && cd $T/w && printf 'V 2 0 3 255 0 0\nV 5 1 0 0 255 0\n' > a0.vf && printf 'V 7 7 7 9 9 9\n' > a1.vf && printf 'V 1 1 1 50 60 70\n' > d0.vf && printf 'DIM \p 8 \p 8 \p 8\nCLIP \p Idle \p 10 \p 1 \p a0.vf a1.vf\nCLIP \p Death \p 5 \p 0 \p d0.vf\nCLIP \p HitReact \p 5 \p 1 \p a1.vf\n' > spec.pdl && $T/vo pack $T/h/@.apps/doom/models/monsters/t.vanim spec.pdl && printf 'MODEL \p t.vanim\nCLIP \p idle \p Idle\nCLIP \p hurt \p HitReact\nCLIP \p dead \p Death\n' > $T/h/@.apps/piececraft-hq/maps/doom/d/rig_tt.pdl
+EXPECT_EXIT | 0 | the-scratch-house-is-built
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 0 | 0 | 0 | 1 | 0
+EXPECT_OUT | 2 0 3 255 0 0 | facing-0-1-keeps-the-red-voxel
+EXPECT_OUT | 5 1 0 0 255 0 | facing-0-1-keeps-the-green-voxel
+EXPECT_OUT | clips idle=0 hurt=2 dead=1 | the-rig-rows-map-the-states-to-the-clips
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 0 | 0 | 1 | 0 | 0
+EXPECT_OUT | 3 0 5 255 0 0 | facing-1-0-turns-the-red-voxel
+EXPECT_OUT | 0 1 2 0 255 0 | facing-1-0-turns-the-green-voxel
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 0 | 0 | -1 | 0 | 0
+EXPECT_OUT | 4 0 2 255 0 0 | facing-minus-1-0-turns-the-red-voxel
+EXPECT_OUT | 7 1 5 0 255 0 | facing-minus-1-0-turns-the-green-voxel
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 0 | 0 | 0 | -1 | 0
+EXPECT_OUT | 5 0 4 255 0 0 | facing-0-minus-1-turns-the-red-voxel
+EXPECT_OUT | 2 1 7 0 255 0 | facing-0-minus-1-turns-the-green-voxel
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 0 | 100 | 0 | 1 | 0
+EXPECT_OUT | 7 7 7 9 9 9 | idle-at-100-ms-is-the-second-frame
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 4 | 0 | 0 | 1 | 0
+EXPECT_OUT | 1 1 1 50 60 70 | the-dead-state-plays-the-death-clip
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:tt | 0 | 0 | 0 | 1 | 1
+EXPECT_OUT | 5 1 0 160 63 0 | the-hurt-flash-turns-green-to-160-63-0
+EXPECT_OUT | 2 0 3 255 0 0 | the-hurt-flash-keeps-red-at-255
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:nosuch | 0 | 0 | 0 | 1 | 0
+EXPECT_EXIT | 3 | a-rig-with-no-rig-file-has-no-animation-and-keeps-its-boxes
+RUN | sh | -c | cd $T/w && printf 'DIM \p 8 \p 8 \p 4\nCLIP \p Idle \p 10 \p 1 \p a0.vf\n' > ns.pdl && printf 'V 2 0 3 255 0 0\n' > ns0.vf && printf 'DIM \p 8 \p 8 \p 4\nCLIP \p Idle \p 10 \p 1 \p ns0.vf\n' > ns.pdl && $T/vo pack $T/h/@.apps/doom/models/monsters/ns.vanim ns.pdl && printf 'MODEL \p ns.vanim\nCLIP \p idle \p Idle\n' > $T/h/@.apps/piececraft-hq/maps/doom/d/rig_ns.pdl
+EXPECT_EXIT | 0 | a-non-square-footprint-file-is-built
+RUN | $T/bvt | $T/h/@.apps/piececraft-hq/maps/doom/d | rig:ns | 0 | 0 | 0 | 1 | 0
+EXPECT_EXIT | 3 | a-non-square-footprint-is-not-used-by-the-engine

@@ -2606,6 +2606,7 @@ static int g_mm_maker = 0;
 #include "bv_mesh_sil.h"
 #include "bv_piece_flag.h"
 #include "bv_rig.h"      /* box-limb rig: an event whose charset starts with rig: is six boxes (BOOK 16.game/BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md) */
+#include "bv_vanim.h"      /* D258: baked voxel animation for rigs (a rig file MODEL row) */
 /* 2026-12-01 (Doom death pose): a rig row whose pattern is 6 lies flat along its facing (the rig's rest pose, squashed: see the rig branch). */
 #define BV_RIG_POSE_LYING 6
 #include "bv_rig_anim_draw.h"   /* schema-2 rig (PART/ANIM/TRACK/STATE rows in rig_<name>.pdl): the same pure evaluator rig_pose_op tests (decision D140, stage 1) */
@@ -5278,8 +5279,16 @@ static int render_one_frame(void) {
                      * the hair / sleeve / shoe / face extras are in the skin already, so they are skipped. No file: the flat-colour boxes as before. */
                     const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(g_mk.ev[i].dir, &sfx, &sfz);
                     int skhit = 0; { char hn2[48]; snprintf(hn2, sizeof(hn2), "hurt:%s", g_mk.ev[i].name + 4); for (int hj = 0; hj < g_mk.ev_n && !skhit; hj++) skhit = !strcmp(g_mk.ev[hj].name, hn2) && g_mk.ev[hj].x == g_mk.ev[i].x && g_mk.ev[hj].y == g_mk.ev[i].y; }   /* 2026-12-09: the hurt flash must show on a PAINTED rig too: the flat-colour recolour above only reaches the limb boxes, and a skin model covers them */
+                    const BvVanimEnt *vaE = bv_vanim_get(g_mk.key, g_mk.ev[i].name); int vdone = 0;      /* D258: a rig whose rig file has a MODEL row (a baked voxel animation) is ONE box carrying the frame of its state's clip; no row or no usable file = the limb boxes below */
+                    if (vaE && sc.model_n < BV_MODEL_SOFT) {
+                        struct timespec vt; clock_gettime(CLOCK_MONOTONIC, &vt);
+                        long long vms = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000 + (long long)(((long long)g_mk.ev[i].x * 7919 + (long long)g_mk.ev[i].y * 104729) % 2400);      /* each figure on its own phase */
+                        int vst = g_mk.ev[i].pat == BV_RIG_POSE_LYING ? BV_VA_DEAD : (skhit ? BV_VA_HURT : BV_VA_IDLE), vdim[3] = { 0, 0, 0 }, bnv = sc.box_n; float vh = (float)vaE->va.dx * 0.5f * BV_RIG_SCALE;
+                        ADDBOX(g_mk.ev[i].x + 0.5f - vh, 1.0f + lift, g_mk.ev[i].y + 0.5f - vh, g_mk.ev[i].x + 0.5f + vh, 1.0f + lift + (float)vaE->va.dy * BV_RIG_SCALE, g_mk.ev[i].y + 0.5f + vh, 255, 255, 255, 0);
+                        if (sc.box_n > bnv) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); bv_vanim_fill(vaE, vst, vms, sfx, sfz, skhit, sc.model_vox[mm], vdim);
+                            sc.model_dim[mm][0] = vdim[0]; sc.model_dim[mm][1] = vdim[1]; sc.model_dim[mm][2] = vdim[2]; sc.box[sc.box_n - 1].model = mm; vdone = 1; } }
                     int skinned = bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, 0, &skv, sdim) != NULL;
-                    for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 6) break;
+                    if (!vdone) for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 6) break;
                         int bn0 = sc.box_n;
                         ADDBOX(g_mk.ev[i].x + 0.5f + rb[rp][0], 1.0f + lift + rb[rp][1], g_mk.ev[i].y + 0.5f + rb[rp][2], g_mk.ev[i].x + 0.5f + rb[rp][3], 1.0f + lift + rb[rp][4], g_mk.ev[i].y + 0.5f + rb[rp][5], k[0], k[1], k[2], 0);
                         if (skinned && sc.box_n > bn0 && sc.model_n < BV_MODEL_SOFT && bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, rp, &skv, sdim)) {
