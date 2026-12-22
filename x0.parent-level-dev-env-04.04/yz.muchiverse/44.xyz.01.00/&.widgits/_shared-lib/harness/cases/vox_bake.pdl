@@ -1,0 +1,38 @@
+# vox_bake: one frame of voxels from a posed OBJ with vertex colours (@.apps/doom/ops/vox_bake_op.c, drafted by a free worker, read by Claude 2026-12-22; step S3 of D258).
+# HAND VALUES: a unit cube fitted to 8x8x8 has scale 0.999*8 = 7.992 and origin 0.5 - 8/(2*7.992) = -0.000501; baked it is 8^3 - 6^3 = 296 surface voxels, all red.
+RESULTS | ../results/vox_bake.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | bake
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/vb | $HOUSE/@.apps/doom/ops/vox_bake_op.c | -lm
+EXPECT_EXIT | 0 | op-compiles-clean
+RUN | $T/vb | fit | $HOUSE/@.apps/doom/models/fixtures/cube.obj | --dim | 8 | 8 | 8
+EXPECT_OUT | FIT scale=7.992000 origin=-0.000501 0.000000 -0.000501 | fit-of-the-unit-cube-is-the-hand-value
+RUN | $T/vb | bake | $HOUSE/@.apps/doom/models/fixtures/cube.obj | $T/cube.vf | --dim | 8 | 8 | 8 | --scale | 7.992 | --origin | -0.000501 | 0 | -0.000501
+EXPECT_EXIT | 0 | cube-bakes
+RUN | /usr/bin/grep | -c | ^V | $T/cube.vf
+EXPECT_OUT | 296 | the-cube-is-296-surface-voxels
+RUN | /usr/bin/grep | -qxF | # vframe dim=8,8,8 voxels=296 | $T/cube.vf
+EXPECT_EXIT | 0 | the-header-states-the-count
+RUN | /usr/bin/grep | -qxF | V 0 0 0 255 0 0 | $T/cube.vf
+EXPECT_EXIT | 0 | the-first-voxel-is-red-at-the-origin
+RUN | /usr/bin/grep | -c | ^V .* 255 0 0$ | $T/cube.vf
+EXPECT_OUT | 296 | every-voxel-is-red
+RUN | $T/vb | bake | $HOUSE/@.apps/doom/models/fixtures/tri.obj | $T/tri.vf | --dim | 4 | 4 | 4 | --scale | 3.996 | --origin | 0 | 0 | 0
+EXPECT_EXIT | 0 | triangle-bakes
+RUN | /usr/bin/grep | -qE | ^V [0-3] [0-3] [0-3] | $T/tri.vf
+EXPECT_EXIT | 0 | triangle-voxels-are-inside-the-grid
+RUN | $T/vb | bake | $HOUSE/@.apps/doom/models/fixtures/cube.obj | $T/bad3.vf | --dim | 0 | 8 | 8 | --scale | 1 | --origin | 0 | 0 | 0
+EXPECT_EXIT | 2 | dim-zero-is-refused
+RUN | /usr/bin/test | -e | $T/bad3.vf
+EXPECT_EXIT | 1 | a-refusal-writes-nothing
+RUN | $T/vb | bake | $HOUSE/@.apps/doom/models/fixtures/cube.obj | $T/bad4.vf | --dim | 8 | 8 | 65 | --scale | 1 | --origin | 0 | 0 | 0
+EXPECT_EXIT | 2 | dim-above-64-is-refused
+RUN | $T/vb | bake | $HOUSE/@.apps/doom/models/fixtures/empty.obj | $T/bad2.vf | --dim | 8 | 8 | 8 | --scale | 1 | --origin | 0 | 0 | 0
+EXPECT_EXIT | 2 | an-obj-with-no-vertices-is-refused
+RUN | $T/vb | bake | $T/missing.obj | $T/bad1.vf | --dim | 8 | 8 | 8 | --scale | 1 | --origin | 0 | 0 | 0
+EXPECT_EXIT | 2 | a-missing-input-is-refused
+RUN | $T/vb | bake | $HOUSE/@.apps/doom/models/fixtures/cube.obj | $T/bad5.vf | --dim | 8 | 8 | 8 | --scale | 0 | --origin | 0 | 0 | 0
+EXPECT_EXIT | 2 | scale-zero-is-refused

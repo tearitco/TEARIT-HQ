@@ -1,0 +1,3 @@
+DIM | 8 | 8 | 4
+CLIP | idle | 10 | 1 | idle0.vf idle1.vf
+CLIP | walk | 5 | 0 | walk0.vf walk1.vf walk2.vf

@@ -1,0 +1,44 @@
+# vanim: the .vanim baked voxel animation file (@.apps/doom/ops/vanim_op.c + &.widgits/_shared-lib/vanim_read.c, drafted by a free worker, read by Claude 2026-12-22; step S4a of D258).
+# HAND VALUES: 2 clips, 5 frames, 10 voxels: 24 + 2*32 + 5*8 + 10*6 = 188 bytes. idle (10 fps, loop) frame at t=100 ms is 1, at 200 ms back to 0; walk (5 fps, no loop) at 10 s is the last frame, 2.
+RESULTS | ../results/vanim.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | pack
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/vo | $HOUSE/@.apps/doom/ops/vanim_op.c
+EXPECT_EXIT | 0 | op-compiles-clean
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/_shared-lib | -o | $T/vt | $HOUSE/@.apps/doom/models/fixtures/vanim_api_test.c
+EXPECT_EXIT | 0 | the-engine-api-test-compiles-against-the-shared-reader
+RUN | sh | -c | cd $HOUSE/@.apps/doom/models/fixtures && $T/vo pack $T/a.vanim clips.pdl
+EXPECT_EXIT | 0 | pack-succeeds
+RUN | /usr/bin/stat | -c | %s | $T/a.vanim
+EXPECT_OUT | 188 | the-file-is-188-bytes
+RUN | $T/vo | info | $T/a.vanim
+EXPECT_OUT | vanim dim=8x8x4 clips=2 frames=5 voxels=10 bytes=188 | info-line
+EXPECT_OUT | clip idle fps=10 loop=1 frames=2 voxels=5 | idle-clip-line
+EXPECT_OUT | clip walk fps=5 loop=0 frames=3 voxels=5 | walk-clip-line
+RUN | $T/vo | frame | $T/a.vanim | idle | 0
+EXPECT_OUT | frame 0 voxels=3 | idle-t0-is-frame-0
+EXPECT_OUT | V 7 7 3 0 0 255 | idle-frame-0-keeps-its-third-voxel
+RUN | $T/vo | frame | $T/a.vanim | idle | 100
+EXPECT_OUT | frame 1 voxels=2 | idle-t100-is-frame-1
+RUN | $T/vo | frame | $T/a.vanim | idle | 200
+EXPECT_OUT | frame 0 voxels=3 | idle-loops-back-at-t200
+RUN | $T/vo | frame | $T/a.vanim | walk | 200
+EXPECT_OUT | frame 1 voxels=0 | an-empty-frame-is-valid
+RUN | $T/vo | frame | $T/a.vanim | walk | 10000
+EXPECT_OUT | frame 2 voxels=4 | walk-does-not-loop-it-clamps-to-the-last-frame
+RUN | $T/vt | $T/a.vanim | walk | 0 | 400 | 99999
+EXPECT_OUT | t=400 frame=2 n=4 first=0,1,2,9,9,9 | the-reader-api-picks-the-same-frame
+EXPECT_OUT | missing=-1 | an-unknown-clip-is-minus-one
+RUN | sh | -c | cd $HOUSE/@.apps/doom/models/fixtures && $T/vo pack $T/b1.vanim bad_clips.pdl
+EXPECT_EXIT | 2 | a-voxel-outside-the-dims-is-refused
+RUN | /usr/bin/test | -e | $T/b1.vanim
+EXPECT_EXIT | 1 | a-refused-pack-writes-nothing
+RUN | $T/vo | frame | $T/a.vanim | nosuch | 0
+EXPECT_EXIT | 2 | an-unknown-clip-is-refused
+RUN | sh | -c | head -c 100 $T/a.vanim > $T/trunc.vanim; $T/vo info $T/trunc.vanim
+EXPECT_EXIT | 2 | a-truncated-file-is-refused
+RUN | sh | -c | cp $T/a.vanim $T/bad.vanim; printf XXXX \p dd of=$T/bad.vanim conv=notrunc 2>/dev/null; $T/vo info $T/bad.vanim
+EXPECT_EXIT | 2 | a-bad-magic-is-refused
