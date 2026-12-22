@@ -48,3 +48,15 @@ EXPECT_EXIT | 2 | NEGATIVE-a-bad-number-is-refused
 RUN | $T/cd | eye | $T/s | off
 EXPECT_LACKS | s/pieces/system/bv_state.txt | cam_eye | HAND-off-removes-all-three-keys
 EXPECT_HAS | s/pieces/system/bv_state.txt | cam_z_level=-38 | off-keeps-the-normal-camera-values
+
+CASE | redraw-nudge
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cd | $HOUSE/&.widgits/board-viewer/tools/camdir_op.c
+RUN | mkdir | -p | $T/s/pieces/system | $T/s/pieces/display | $T/s/pieces/apps/player_app
+WRITE | s/pieces/system/bv_state.txt | keepme=yes\n
+EXPECT_NOFILE | s/pieces/apps/player_app/interact_relay.txt | NEGATIVE-no-nudge-before-the-op-runs
+RUN | $T/cd | shot | $T/s | 10 | 10 | 180 | -3 | 0 | 0 | 0 | -5
+EXPECT_HAS | s/pieces/apps/player_app/interact_relay.txt | 126 | HAND-a-shot-appends-the-redraw-key-126-to-the-relay
+RUN | rm | -f | $T/s/pieces/apps/player_app/interact_relay.txt
+RUN | $T/cd | eye | $T/s | 10.5 | 20 | 10.5
+EXPECT_HAS | s/pieces/apps/player_app/interact_relay.txt | 126 | HAND-an-eye-change-also-appends-126

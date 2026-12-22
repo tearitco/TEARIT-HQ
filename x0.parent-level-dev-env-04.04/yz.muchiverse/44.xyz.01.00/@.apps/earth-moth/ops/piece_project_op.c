@@ -655,7 +655,7 @@ static int write_output(const struct pieces *P, const char *models, const char *
             snprintf(sp, sl, "%s/space.free.txt", models);
             sf = fopen(sp, "r");
             while (sf != NULL && fgets(sln, sizeof sln, sf) != NULL) {
-                if (strncmp(sln, "GEO", 3) == 0 && fputs(sln, f) < 0) {
+                if ((strncmp(sln, "GEO", 3) == 0 || strncmp(sln, "ANCHOR", 6) == 0) && fputs(sln, f) < 0) {      /* 2026-12-21: the body copies are ANCHOR groups now (space_bodies_op), keep their ANCHOR rows */
                     rc = EXIT_IO;
                 }
             }

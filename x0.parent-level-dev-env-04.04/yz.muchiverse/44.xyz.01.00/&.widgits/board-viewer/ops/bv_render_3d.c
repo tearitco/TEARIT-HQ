@@ -4781,11 +4781,23 @@ static int render_one_frame(void) {
                 /* GLOBE SHAPE GROUPS (2026-12-21, owner: Mothra base placed on the Earth, "do it proper"): a group authored upright around an ANCHOR cell (geom3d.txt ANCHOR row) is lifted so its lowest point sits on the ball under that cell and turned to stand along the ball normal, the way the events block above does for pieces. The shader turns the ray about the pivot (u_gup / u_gpv). Shapes without an anchor, and pages that are not a globe, are untouched (geo_nframe 0). */
                 sc.geo_nframe = 0;
                 if (sc.globe && bvg_nanc > 0) {
-                    float gcx = sc.globe_c[0], gcy = sc.globe_c[1], gcz = sc.globe_c[2], gR = sc.globe_c[3];
+                    float Gcx = sc.globe_c[0], Gcy = sc.globe_c[1], Gcz = sc.globe_c[2], GR = sc.globe_c[3];
                     for (int fr = 0; fr < bvg_nanc; fr++) {
                         float ax = bvg_anc[fr][0] + 0.5f - (float)vox, az = bvg_anc[fr][1] + 0.5f - (float)voy;
+                        float gcx = Gcx, gcy = Gcy, gcz = Gcz, gR = GR; int onball = 0;
                         float ex = ax - gcx, ez = az - gcz, d2 = ex * ex + ez * ez;
-                        if (d2 >= gR * gR) continue;
+                        if (d2 >= gR * gR) {      /* S2 (2026-12-21, D255 option 6): not on the Earth: use the BALL (a SEG with both ends equal, no frame, radius >= 5) that holds the anchor cell, so every body copy is lifted onto its ball and turned to its surface like a group on the Earth */
+                            int found = 0;
+                            for (int bi = 0; bi < g_geo_n; bi++) {
+                                const BvGpuGeo *q = &gpl[bi];
+                                if (q->kind != 2 || q->frame1 != 0 || q->rad < 5.f) continue;
+                                if (fabsf(q->a[0] - q->b[0]) > 1e-3f || fabsf(q->a[2] - q->b[2]) > 1e-3f) continue;
+                                float bx = ax - q->a[0], bz = az - q->a[2];
+                                if (bx * bx + bz * bz < q->rad * q->rad) { gcx = q->a[0]; gcy = q->a[1]; gcz = q->a[2]; gR = q->rad; found = 1; break; }
+                            }
+                            if (!found) continue;
+                            ex = ax - gcx; ez = az - gcz; d2 = ex * ex + ez * ez; onball = 1;
+                        }
                         /* the ball is not smooth: the shader raises a land cell above sea level (tile 7 mountain 9, 4 snow 6, 5 forest 4.5, 2 grass 3.2, 3 sand 1.4; bv_raymarch.frag). Lift the group by the height of the cell under its pivot, or a base on a land cell sits buried inside the land (measured 2026-12-21: invisible at scale 0.15, visible at 1.0). */
                         float bh = 0.f;
                         {
@@ -4796,6 +4808,7 @@ static int render_one_frame(void) {
                                 if (g_mk.gpal_on) bh = g_mk.gpal[tl < 8 ? tl : 7][3];
                             }
                         }
+                        if (onball) bh = 0.f;      /* a ball has no land heights */
                         float gRb = gR + bh;
                         if (d2 >= gRb * gRb) continue;
                         float ny = sqrtf(gRb * gRb - d2), il = 1.f / gRb, base = 1e9f;
@@ -4806,7 +4819,7 @@ static int render_one_frame(void) {
                             if (lo < base) base = lo;
                         }
                         if (base > 1e8f) continue;
-                        float top = gcy + ny + 0.05f + bvg_anca[fr], dy = top - base;   /* + the ANCHOR altitude (2026-12-21) */
+                        float top = gcy + ny + (onball ? 0.0002f : 0.05f) + bvg_anca[fr], dy = top - base;   /* + the ANCHOR altitude (2026-12-21) */
                         for (int gi = 0; gi < g_geo_n; gi++) {
                             BvGpuGeo *q = &gpl[gi];
                             if (q->frame1 != fr + 1) continue;

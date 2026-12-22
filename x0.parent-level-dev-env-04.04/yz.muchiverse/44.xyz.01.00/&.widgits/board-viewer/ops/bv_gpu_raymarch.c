@@ -624,8 +624,8 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
         int ng = s->geo_n; if (ng < 0) ng = 0; if (ng > BV_GPU_MAX_GEO) ng = BV_GPU_MAX_GEO;
         glUniform1i(s_u.ngeo, ng);
         glUniform1i(s_u.gtex, 8);
-        glUniform3fv(s_u.gup, 16, &s->geo_up[0][0]);      /* GLOBE shape frames (2026-12-21): see BvGpuGeo.frame1 */
-        glUniform3fv(s_u.gpv, 16, &s->geo_pv[0][0]);
+        glUniform3fv(s_u.gup, 48, &s->geo_up[0][0]);      /* GLOBE shape frames (2026-12-21): see BvGpuGeo.frame1 */
+        glUniform3fv(s_u.gpv, 48, &s->geo_pv[0][0]);
         if (ng > 0 && s_tex_geo) {
             memset(gt, 0, (size_t)ng * 8 * 4 * sizeof(float));
             for (int i = 0; i < ng; i++) {

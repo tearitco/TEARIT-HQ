@@ -126,8 +126,8 @@ typedef struct {
     int   geo_n;                  /* true-geometry shapes (BvGpuGeo above); 0 = none, the picture is exactly as before */
     BvGpuGeo geo[BV_GPU_MAX_GEO];
     int   geo_nframe;             /* GLOBE shape frames (one per ANCHOR row, at most 16): up = the ball normal at the anchor, pv = the pivot (centre of the group's base); the frame of a shape is BvGpuGeo.frame1 - 1 */
-    float geo_up[16][3];
-    float geo_pv[16][3];
+    float geo_up[48][3];
+    float geo_pv[48][3];
     /* TRIANGLE MESH (2026-12-20, owner: "i want it in real 3d"): ONE triangle mesh drawn per pixel by the shader through a uniform grid (bv_raymarch.frag mesh_ray). mesh_blob is the file written by
      * makehuman_grid_op (header: u32 magic 0x4D475231, nx, ny, nz, ntris, nlist; f32 bmin x y z, cell size; then ntris*9 f32, nx*ny*nz*(u32 offset, u32 count), nlist u32). The scene does NOT own the
      * bytes. mesh_ver changes whenever the blob does (the textures are rebuilt then and only then). world = mesh_pos + mesh_scale * R(mesh_yaw about +y) * mesh. mesh_blob NULL (a zero-initialised scene) = no mesh, the picture is exactly as before. */

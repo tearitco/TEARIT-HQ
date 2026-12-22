@@ -137,8 +137,8 @@ uniform int   u_ngeo;
 // The shapes live in a DATA TEXTURE (unit 8, RGBA32F, 8 texels wide, ONE ROW PER SHAPE) instead of uniform arrays: the old 64-entry vec4 arrays capped a page at 64 shapes and dropped the rest silently.
 // texels 0..3 = A (kind, y0, y1, radius or corner count), B (rgb), C (cylinder cx, cz | capsule end a), D (capsule end b); texels 4..7 = the prism corners, 2 per texel (x0,z0,x1,z1).
 uniform highp sampler2D u_gtex;
-uniform vec3  u_gup[16];   // GLOBE shape frames (2026-12-21): the ball normal at an ANCHOR row; a shape with frame1 = n (texel B alpha) is turned about u_gpv[n-1] like an oriented box
-uniform vec3  u_gpv[16];
+uniform vec3  u_gup[48];   // GLOBE shape frames (2026-12-21): the ball normal at an ANCHOR row; a shape with frame1 = n (texel B alpha) is turned about u_gpv[n-1] like an oriented box
+uniform vec3  u_gpv[48];
 #define GA(g) texelFetch(u_gtex, ivec2(0, (g)), 0)
 #define GB(g) texelFetch(u_gtex, ivec2(1, (g)), 0)
 #define GC(g) texelFetch(u_gtex, ivec2(2, (g)), 0)

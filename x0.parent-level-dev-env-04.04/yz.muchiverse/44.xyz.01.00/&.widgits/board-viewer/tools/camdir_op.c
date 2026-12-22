@@ -21,6 +21,7 @@ int main(int argc, char **argv) {
         if (!off) for (j = 0; j < 3; j++) if (!hit[j] && m < MAXL) { char nl[800]; snprintf(nl, sizeof nl, "%s=%s\n", ek[j], val[j]); lines[m++] = strdup(nl); }
         snprintf(tmp, sizeof tmp, "%s.tmp", path); f = fopen(tmp, "w"); if (!f) return 6; for (i = 0; i < m; i++) { fputs(lines[i], f); free(lines[i]); } fclose(f); rename(tmp, path);
         { char np[PATH_MAX]; snprintf(np, sizeof np, "%s/pieces/display/bv_screen_changed.txt", argv[2]); f = fopen(np, "a"); if (f) { fputc(0x2e, f); fclose(f); } }
+        { char rp[PATH_MAX]; snprintf(rp, sizeof rp, "%s/pieces/apps/player_app/interact_relay.txt", argv[2]); f = fopen(rp, "a"); if (f) { fputs("126\n", f); fclose(f); } }   /* REDRAW NUDGE (bug bounty 2026-12-21): a state change plus the marker did NOT make the engine draw a frame (no frame in 40 s, measured); the key 126 in the relay does (0.26 s). Same as pressing ~ and as jump_view_lv does. */
         printf("EYE %s\n", off ? "off" : "set"); return 0;
     }
     if (argc >= 3 && !strcmp(argv[1], "show") && argc == 3) {
@@ -52,6 +53,7 @@ int main(int argc, char **argv) {
         for (i = 0; i < n; i++) { fputs(lines[i], f); free(lines[i]); }
         if (fclose(f) != 0 || rename(tmp, path) != 0) return 3;
         { char np[PATH_MAX]; snprintf(np, sizeof np, "%s/pieces/system/bv_screen_changed.txt", argv[2]); f = fopen(np, "a"); if (f) { fputc('.', f); fclose(f); } }   /* the redraw marker grows */
+        { char rp[PATH_MAX]; snprintf(rp, sizeof rp, "%s/pieces/apps/player_app/interact_relay.txt", argv[2]); f = fopen(rp, "a"); if (f) { fputs("126\n", f); fclose(f); } }   /* REDRAW NUDGE (bug bounty 2026-12-21): a state change plus the marker did NOT make the engine draw a frame (no frame in 40 s, measured); the key 126 in the relay does (0.26 s). Same as pressing ~ and as jump_view_lv does. */
         printf("SHOT %ld,%ld yaw %ld pitch %ld pan %ld,%ld,%ld level %ld\n", x, y, yaw, pitch, px, py, pz, lv);
         return 0;
     }
