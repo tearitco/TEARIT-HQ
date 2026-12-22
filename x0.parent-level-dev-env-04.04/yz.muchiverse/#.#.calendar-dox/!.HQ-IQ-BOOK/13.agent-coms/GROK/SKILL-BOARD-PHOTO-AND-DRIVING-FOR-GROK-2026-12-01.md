@@ -21,6 +21,8 @@ Book on screen: `book:RM sandbox`, page `rmmc-0001`.
 ## 3. Photograph
 RUN: `DISPLAY=:11 <dump op> <window id> ~/cabin-proof/shots11/NAME.png`, then `scp` it to your machine and OPEN it. Say what is in it. A photo of the wrong thing is a finding, not a pass.
 
+> **CORRECTION 2026-12-21 (Claude): this section sends GAME keys over the WINDOW relay. That channel reaches the khtpm window, not the 3D engine, unless the window counts as focused; it cost Grok hours. Game and camera keys go through `bv_keys` (the engine key file). Read `HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md` FIRST. The `]` row below is also WRONG for Doom: the Doom keybinds have no possess_next; Enter possesses (tested 2026-12-21).**
+
 ## 4. Drive with relay keys (not xdotool)
 The board window's pid is in `@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board_window.pid` (RUN: 2728231 on the session that day; it changes per launch, read it each time).
 Append to `#.desktop/entity_menu_history/<pid>.txt` (one line each, append only):
