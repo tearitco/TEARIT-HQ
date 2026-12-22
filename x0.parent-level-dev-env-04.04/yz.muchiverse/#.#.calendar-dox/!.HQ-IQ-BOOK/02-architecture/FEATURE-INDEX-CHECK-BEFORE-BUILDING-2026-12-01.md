@@ -2,6 +2,8 @@
 
 Why this exists: we rebuilt things that were already in the house (a second possession path, a second screenshot tool, a second cabin rule). Owner 2026-12-01: "show the example in code when it exists, instead of redoing things." Rule: search this index, then the file it names, and reuse. Labels: RAN = run and seen today; READ = read in code; NOT = missing.
 
+> **NOTE 2026-12-21:** the `]` / `[` possess rows below are true for the RMMC book only (its `keybinds.pdl`). Doom/piececraft keybinds have NO `possess_next`: only Enter (13) possesses and `9` releases, so `]` does nothing in Doom. Send game and camera keys with `bv_keys`, not the window relay (`KEY_PRESSED` is input to the window shell). Always `grep -n possess <book>/pieces/system/keybinds.pdl` first. See `../13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 ## Input, possession, camera (the game controls)
 | Feature | Where (example in code) | Status |
 |---|---|---|

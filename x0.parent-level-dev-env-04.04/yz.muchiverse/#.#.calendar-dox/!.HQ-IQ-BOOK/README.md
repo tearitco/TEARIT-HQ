@@ -1,4 +1,6 @@
 # TEARIT-HQ Book
+> **NEW AGENT WITH NO CONTEXT? Read first: `01-orientation/START-HERE-FOR-ANY-NEW-AGENT-NO-CONTEXT-2026-12-21.md`** (definitions, repo rules, how to send keys, proof standard, traps).
+
 
 **Start here for the roadmap: [`ROADMAP.md`](ROADMAP.md)** - one page for customers, investors and developers (3D and worlds, AI integration, platform), every row with a status word, a source and a date.
 

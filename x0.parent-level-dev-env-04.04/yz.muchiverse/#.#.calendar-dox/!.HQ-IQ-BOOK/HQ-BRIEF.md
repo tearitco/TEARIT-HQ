@@ -1,4 +1,6 @@
 # HQ-BRIEF — the whole HQ on one page
+> **NEW AGENT WITH NO CONTEXT? Read first: `01-orientation/START-HERE-FOR-ANY-NEW-AGENT-NO-CONTEXT-2026-12-21.md`** (definitions, repo rules, how to send keys, proof standard, traps).
+
 
 **Purpose:** the compact tech + business snapshot to hand another agent
 before a strategy session. Deeper material is linked at the end. Every

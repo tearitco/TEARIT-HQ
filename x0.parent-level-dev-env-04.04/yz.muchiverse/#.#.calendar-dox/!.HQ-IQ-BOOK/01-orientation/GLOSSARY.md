@@ -22,3 +22,10 @@ list.*
 - **xyzfs** — the house's per-user runtime filesystem tree (accounts, home dirs, harness results) — live runtime state, not source.
 - **#.desktop/** — house-root runtime state directory (relay files, history, PDL config) — live runtime state, not source.
 - **Harnecient** — the house's harness-authoring/testing-delegation subsystem and its own guide/lesson series.
+- **board window** — a LyfeDesk window that shows a 3D/2D board (title like `rpg-edit-hq board #<pid>` or `piececraft-hq board`); one process shows it, a separate engine process (`bv_render_3d`) draws it; each window has its own engine **session** (the name is `bv_session=` in the app's `state/ui.txt`).
+- **xelector** — the cyan cursor cube on a board: arrows move it, `z`/`x` change its level; Enter on it possesses the figure standing there. Not the player's sprite and not the camera.
+- **possession** — the xelector's `possessed_id` (`none`, `hero_01`, or `rig:<name>`): which piece the game keys drive. Game verb keys fire only while a token is possessed. Written by Enter (13), by `]`/`[` where the book binds them, or by a game-side op; stored in `pieces/xelector_01/state.txt`.
+- **In: ON** — the top-bar cell `In:` (nav 1). Keys are forwarded to the game only while it is ON; check the bar in a PNG before claiming a key test.
+- **bv_keys** — `&.widgits/board-viewer/tools/+x/bv_keys.+x <session abs path> <text>`: presses keys in the engine's own key file (the engine drains it: an empty file is normal). The channel for every game/camera key. Do not confuse with the **window relay** (`#.desktop/entity_menu_history/<pid>.txt`), which is input to the window shell (buttons, menus, fields).
+- **positive control** — before saying "X does not work", show a key that must work (`e` then read `cam_yaw`) working in the same window the same minute.
+- **XO** — `/home/no/Desktop/github/work/XO/<month>/<day>/`: the owner's folder for photos, decks, docs; deliverables go there (named `0.<name>`), never in `/tmp`, never code.

@@ -1,4 +1,6 @@
 # 01 — Orientation
+> **NEW AGENT WITH NO CONTEXT? Read first: `START-HERE-FOR-ANY-NEW-AGENT-NO-CONTEXT-2026-12-21.md`** (definitions, repo rules, how to send keys, proof standard, traps).
+
 
 - `WHAT-IS-THIS-HOUSE.md` — what TEARIT-HQ is, the core philosophy (file-based state, PIECE/MODULE/OS shape), how a project is laid out.
 - `GLOSSARY.md` — house-specific terms, alphabetical.

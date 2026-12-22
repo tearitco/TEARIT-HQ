@@ -18,6 +18,8 @@ Ask the design-choice test (AGENTS.md; log: `02-architecture/DESIGN-CHOICE-TEST-
 | Drive the real editor window like a person | `RELAY_DRIVE_NO_ESC=1 ops/+x/relay_drive.+x <pid> run <script> <winid>` with `@.apps/deskopoly/tests/*.pdl`; map in `@.apps/deskopoly/nav.pdl` | `live_dsk_seat` 23 (`LIVE_OK=1`) | Gentle mode reads the window's own `#.desktop/ascii_frames/<pid>.<seq>.objects.pdl` (no Esc, no `p`) and polls up to 5 s for the element. Menu rows: `tapid`; popup buttons: `press label:...`. Onboarding: `16.game/TEROPOLY-ONBOARDING-...-2026-11-08.md`. |
 | Find what a hot house process really costs | sample `/proc/<pid>/stat` fields 14+15 (own) and 16+17 (reaped children) twice; `voluntary_ctxt_switches` in `/proc/<pid>/status`; `wchan` (`do_wait` = spawning) | `lc_clock_burn` 7, `dsk_driver` 68 (cost guards) | `top` hides short-lived children; `strace` prints a false 0 here (ptrace_scope=1); read the guard's newest `incidents/*-ACT.txt` table first. CPU-OPTIMIZATION-PITFALLS 23-27. |
 
+> **CORRECTION 2026-12-21:** the first row below says `bv_keys` does NOT reach the game daemon. For Doom/piececraft that is wrong: GAME keys (Enter possess, `l` move, `n` fire) and camera keys sent with `bv_keys` DID reach the game (marine 12,66 -> 13,66, RAN 2026-12-21); the window relay (second row) is the one that reaches the game only when the window counts as focused. Game and camera keys go through `bv_keys`; an EMPTY `interact_relay.txt` is normal (the engine drains it). See `../13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 ## 3. The three key paths (they reach different consumers)
 | Path | Reaches | Does not reach |
 |---|---|---|
