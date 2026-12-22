@@ -6,6 +6,8 @@
 
 > **FIRST, BEFORE ANY KEY, CLICK OR "IT DOES NOT MOVE" (2026-12-21): read `HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.** It is self-contained (you do not have Claude's skills): the two input channels, the 30-second positive control, possession with Enter, the Doom key table, and why an empty `interact_relay.txt` is normal. Game keys = `bv_keys`; window relay = buttons only.
 
+> **SKILLS (2026-12-21): you do not have the skill loader Claude has. Read `HOW-TO-USE-CLAUDES-SKILL-FILES-LIKE-CLAUDE-DOES-2026-12-21.md`: 13 procedures with commands that RAN (key channel, photo tools, free workers, renderer rules). Match your task to the table, open the file in full (`git show claude:.claude/skills/<name>/SKILL.md` works from any worktree), and write `SKILLS-READ: <name>` in your status file.**
+
 **Your scope is the Doom hangar only.** Not the elevator in rmmc (Claude's, parked), not the dump-key chunks (Claude's). If you find yourself in either, stop and say so.
 
 ### Read in this order (about 30 minutes; each one is short)
