@@ -1,0 +1,24 @@
+# bv_vanim_clock (2026-12-22, D259): the CUE STAMP of the engine (bv_va_age / bv_va_choose in &.widgits/board-viewer/ops/bv_vanim.h), compiled alone with bv_vanim_clock_test.c.
+# The real zombie.vanim is used: idle 8 frames, walk 11, attack 6, hurt 5, dead 6, all at 8 fps, so walk lasts 1375 ms, attack 750, hurt 625 (HAND: frames x 1000 / 8).
+# Input lines are `cue_state stamp_ms now_ms phase_ms` (state 0 idle 1 walk 2 attack 3 hurt 4 dead); output is `state=<drawn> t=<ms into the clip>`. The engine is STATELESS (the rmmc swing standard).
+# HAND VALUES with stamp 5000: now 5000 -> walk t=0; 5300 -> t=300; 6374 -> t=1374 (last ms); 6375 -> idle (the clip is over, t = now + phase); attack ends at 5750 (749 still plays); hurt at 5625.
+# Wrap: a stamp of 999999000 read at now 1000 is 2000 ms old, so idle. A rig with no walk clip draws idle. dead holds (t = now, the reader clamps to the last frame).
+RESULTS | ../results/bv_vanim_clock.txt
+ENV | LC_ALL | C
+CASE | cue_stamp
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bvc | $HOUSE/&.widgits/board-viewer/ops/bv_vanim_clock_test.c
+EXPECT_EXIT | 0 | the-helper-compiles-clean
+RUN | mkdir | -p | $T/h/@.apps/doom/models/monsters | $T/h/@.apps/piececraft-hq/maps/doom/d
+RUN | cp | $HOUSE/@.apps/doom/models/monsters/zombie.vanim | $T/h/@.apps/doom/models/monsters/zc.vanim
+EXPECT_EXIT | 0 | the-real-zombie-is-copied
+WRITE | h/@.apps/piececraft-hq/maps/doom/d/rig_zc.pdl | MODEL \p zc.vanim\nCLIP \p idle \p idle\nCLIP \p walk \p walk\nCLIP \p attack \p attack\nCLIP \p hurt \p hurt\nCLIP \p dead \p dead\n
+WRITE | in1.txt | 1 5000 5000 0\n1 5000 5300 0\n1 5000 6374 0\n1 5000 6375 0\n1 5000 9000 50\n2 5000 5749 0\n2 5000 5750 0\n3 5000 5624 0\n3 5000 5625 0\n4 0 9000 0\n0 0 9000 7\n1 999999000 1000 0\n
+RUN | sh | -c | cd $T && ./bvc h/@.apps/piececraft-hq/maps/doom/d rig:zc < in1.txt \p tr '\n' ' '
+EXPECT_EXIT | 0 | the-sequence-runs
+EXPECT_OUT | state=1 t=0 state=1 t=300 state=1 t=1374 state=0 t=6375 state=0 t=9050 state=2 t=749 state=0 t=5750 state=3 t=624 state=0 t=5625 state=4 t=9000 state=0 t=9007 state=0 t=1000 | HAND-age-plays-the-clip-from-its-start-then-idle-dead-holds-wrap-is-old
+WRITE | h/@.apps/piececraft-hq/maps/doom/d/rig_nw.pdl | MODEL \p zc.vanim\nCLIP \p idle \p idle\nCLIP \p dead \p dead\n
+WRITE | in3.txt | 1 5000 5100 0\n
+RUN | sh | -c | cd $T && ./bvc h/@.apps/piececraft-hq/maps/doom/d rig:nw < in3.txt \p tr '\n' ' '
+EXPECT_OUT | state=0 t=5100 | control-a-rig-with-no-walk-clip-draws-idle
+CLEAN |

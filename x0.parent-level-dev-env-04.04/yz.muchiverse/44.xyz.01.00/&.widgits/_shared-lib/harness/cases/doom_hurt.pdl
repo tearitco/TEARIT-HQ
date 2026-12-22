@@ -27,7 +27,7 @@ EXPECT_OUT_IS | ok fire S status=alive pos_x=11 pos_y=67 hp=80 ammo=48 | the-fir
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
 EXPECT_EXIT | 0 | events-after-the-hit
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | last_hit=imp1 | projection-says-the-hit
-EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 255 32 32 hurt:imp1 0 0 0 | hurt-row-on-the-hit-imp-cell
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 255 32 32 hurt:imp1 | hurt-row-on-the-hit-imp-cell
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 200 40 40 rig:imp1 | the-rig-row-on-the-same-cell-is-what-turns-red
 RUN | $T/dh.+x | $T/house | move | W
 EXPECT_EXIT | 0 | one-action-later-move-west

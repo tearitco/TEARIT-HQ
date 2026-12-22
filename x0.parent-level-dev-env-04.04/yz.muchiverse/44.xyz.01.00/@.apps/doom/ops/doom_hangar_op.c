@@ -105,6 +105,13 @@ typedef struct {
     int shot_dir, shot_len;   /* 2026-12-01: the path of the LAST input only (a shot's tracer; 0 length after a move). Derived by the replay, never stored. */
     int last_action;          /* 2026-12-01 (muzzle flash): 0 none (no input yet), 1 move, 2 fire: the kind of the LAST input. Derived by the replay. */
     char last_hit[32];        /* 2026-12-01 (hit flash): the id of the monster the LAST input hit, or empty. Derived by the replay, never stored. */
+    /* 2026-12-22 (D259, animation cues): the number of the CURRENT player action (1 for the first input, +1 for each later player input; a phase
+     * or a level row does not count) and, per kind, the action in which the cue happened. A cue lives until the next player input clears it,
+     * exactly like last_hit. The drawing side restarts a monster's clip when the (kind, number) pair changes. Derived by the replay, never stored.
+     * hit_seq: the action whose input hit last_hit (0 = none). walk_seq[i]: the action in which monster i stepped (chase phase). atk_seq[i]: the
+     * action in which monster i hit the player (attack phase, melee or bolt). */
+    int act, hit_seq;
+    int walk_seq[MAXMON], atk_seq[MAXMON];
     unsigned woke;            /* 2026-12-01 (D196): bit i = monster i woke in THIS player action (sight); attack and chase skip it. Reset by each player input. */
     int level;                /* 2026-12-01 (D197): 0 = the start desk, 1 = the desk the exit led to (derived from the IN | level row) */
     int facing;               /* 0 N 1 E 2 S 3 W. Starts at RULE start_facing. A move sets it. A turn rotates it. */
@@ -505,6 +512,9 @@ static void phase_attack(World *w) {
         }
         if (w->hp < 0) w->hp = 0;
         emit("HURT | player | %d | %d | %s", before, w->hp, m->id);
+#ifndef DH_MUT_NO_ANIM_CUE   /* sabotage build (harness doom_anim_cue): the attack leaves no cue */
+        w->atk_seq[i] = w->act;                  /* D259: this monster attacked in the current player action (melee or bolt) */
+#endif
 #ifndef DH_MUT_NO_DEATH
         if (w->hp == 0) { w->status = ST_DEAD; emit("DEAD | player | %s", m->id); return; }
 #endif
@@ -530,7 +540,12 @@ static void phase_chase(World *w) {
                 m->x = tx; m->y = ty; moved = 1;
             }
         }
-        if (moved) emit("MON | %s | chase | %d | %d", m->id, m->x, m->y);
+        if (moved) {
+#ifndef DH_MUT_NO_ANIM_CUE   /* sabotage build (harness doom_anim_cue): the step leaves no cue */
+            w->walk_seq[i] = w->act;             /* D259: this monster stepped in the current player action */
+#endif
+            emit("MON | %s | chase | %d | %d", m->id, m->x, m->y);
+        }
     }
 }
 
@@ -554,6 +569,7 @@ static void enter_level(World *w, int k) {
     w->shot_dir = -1; w->shot_len = 0;
     w->last_action = 0;
     w->last_hit[0] = 0;
+    w->hit_seq = 0; memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq);   /* D259: the cues of the old desk end with it */
 #endif
     w->level = k;
     memset(w->door_open, 0, sizeof w->door_open);
@@ -636,6 +652,14 @@ static int apply_input(World *w, Input in) {
 #else
     w->last_hit[0] = 0;                  /* 2026-12-01: a hit lasts one action */
 #endif
+    /* D259: the number of this player action. Every cue is cleared by it and set again only by what happens now (hit by the input, step and attack by the phases). */
+    w->act++;
+#ifndef DH_MUT_STICKY_CUE   /* sabotage build (harness doom_anim_cue): the cues of the last action stay after the next player input */
+#ifndef DH_MUT_STICKY_HIT   /* the sticky-hit sabotage keeps the hit mark, so it keeps its action number too */
+    w->hit_seq = 0;
+#endif
+    memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq);
+#endif
     if (in.kind == IN_TURN) {
         w->facing = in.dir ? (w->facing + 1) & 3 : (w->facing + 3) & 3;
         emit("TURN | player | %c", in.dir ? 'R' : 'L');
@@ -689,6 +713,7 @@ static int apply_input(World *w, Input in) {
             res = m->id;
 #ifndef DH_MUT_NO_HIT_MARK
             snprintf(w->last_hit, sizeof w->last_hit, "%s", m->id);
+            w->hit_seq = w->act;      /* D259: the action that made the hit */
 #endif
             emit("MELEE | player | %c | %s | %d", DIRCH[in.dir], res, dmg);
             emit("HIT | %s | %d | %d", m->id, before, m->hp);
@@ -752,6 +777,7 @@ static int apply_input(World *w, Input in) {
                 res = rid;
 #ifndef DH_MUT_NO_HIT_MARK
                 snprintf(w->last_hit, sizeof w->last_hit, "%s", m->id);   /* 2026-12-01 (hit flash): this input hit m */
+                w->hit_seq = w->act;      /* D259: the action that made the hit */
 #endif
                 w->shot_len = s;   /* the tracer reaches the target cell */
                 emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, res, R.rv[R_PISTOL_DAMAGE]);
@@ -812,11 +838,13 @@ static void write_projection(const char *path, const World *w) {
         fprintf(f, "shot_dir=%s\nshot_len=%d\n", sd, w->shot_len);
         fprintf(f, "last_action=%s\n", w->last_action == 2 ? "fire" : w->last_action == 1 ? "move" : "none");
         fprintf(f, "last_hit=%s\n", w->last_hit[0] ? w->last_hit : "none");
+        fprintf(f, "last_hit_seq=%d\n", w->hit_seq);   /* D259: the player action that made the hit (0 = none); the drawing side restarts the hit clip when it changes */
     }
     for (int i = 0; i < w->nmon; i++) {
         fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\nmon.%s.maxhp=%d\n",
                 w->mons[i].id, MS_NAME[w->mons[i].state], w->mons[i].id, w->mons[i].x,
-                w->mons[i].id, w->mons[i].y, w->mons[i].id, w->mons[i].hp, w->mons[i].id, R.mons0[i].hp);   /* 2026-12-09: maxhp is the rules row's starting hp, so the drawing op never hard-codes it */
+                w->mons[i].id, w->mons[i].y, w->mons[i].id, w->mons[i].hp, w->mons[i].id, R.mons0[i].hp);
+        fprintf(f, "mon.%s.walk=%d\nmon.%s.atk=%d\n", w->mons[i].id, w->walk_seq[i], w->mons[i].id, w->atk_seq[i]);   /* D259: the player action in which it stepped / attacked (0 = not in the current action) */   /* 2026-12-09: maxhp is the rules row's starting hp, so the drawing op never hard-codes it */
     }
     fclose(f);
 }

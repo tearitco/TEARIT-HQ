@@ -58,4 +58,23 @@ static int bv_vanim_fill(const BvVanimEnt *e, int state, long long t_ms, int fx,
         q[0] = (unsigned char)r; q[1] = (unsigned char)g; q[2] = (unsigned char)b; q[3] = 255; made++; }
     return made;
 }
+
+/* ---- the CUE STAMP (D259, animation cues; the rmmc standard of the held-arm swing, rmmc_driver.c held.txt `swing=`) ----
+ * A one-shot clip (walk, attack, hurt) must start when the game says so. The WRITER stamps the moment of the event on the cue row (hangar_events_op: CLOCK_MONOTONIC ms modulo
+ * BV_VA_WRAP, the same clock the engine reads, so the two processes agree) and the ENGINE keeps no memory at all: the age of the cue is now - stamp. Under the clip's length it plays
+ * from its start, over it the figure is idle again; so a reopened window, a re-read page or an old stamp replays nothing. The ledger decides WHETHER a cue exists (D259, the
+ * replay), the stamp only says WHEN it was shown. dead holds its last frame (vanim_pick clamps a non-loop clip). */
+#define BV_VA_WRAP 1000000000LL
+static long long bv_va_age(long long stamp_ms, long long now_ms) { long long d = (now_ms % BV_VA_WRAP) - (stamp_ms % BV_VA_WRAP); return d < 0 ? d + BV_VA_WRAP : d; }
+/* the length of the clip a state plays, in ms (frames x 1000 / fps); 0 when the rig has no clip for it (the caller then draws idle) */
+static long long bv_va_clip_ms(const BvVanimEnt *e, int state) {
+    int clip = e->clip[state]; if (clip < 0 || clip >= e->va.nclips) return 0;
+    const unsigned char *c = e->va.buf + e->va.clip_off + 32 * (long long)clip; unsigned fps = vanim_u16le(c + 24), nf = vanim_u16le(c + 26);
+    return fps ? (long long)nf * 1000 / (long long)fps : 0; }
+/* what to draw: cue_state (BV_VA_*) with the cue's stamp, the monotonic clock and a per-figure phase; returns the state to draw and sets *t_ms for vanim_pick */
+static int bv_va_choose(const BvVanimEnt *e, int cue_state, long long stamp_ms, long long now_ms, long long phase_ms, long long *t_ms) {
+    if (cue_state == BV_VA_DEAD && e->clip[BV_VA_DEAD] >= 0) { *t_ms = now_ms; return BV_VA_DEAD; }
+    if (cue_state != BV_VA_IDLE) { long long len = bv_va_clip_ms(e, cue_state), age = bv_va_age(stamp_ms, now_ms); if (len > 0 && age < len) { *t_ms = age; return cue_state; } }
+    *t_ms = now_ms + phase_ms; return BV_VA_IDLE;
+}
 #endif

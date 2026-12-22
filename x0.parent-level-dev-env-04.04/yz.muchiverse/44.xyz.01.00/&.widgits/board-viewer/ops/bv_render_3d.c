@@ -5246,9 +5246,10 @@ static int render_one_frame(void) {
                     ADDBOX(g_mk.ev[i].x, 4.0, g_mk.ev[i].y,
                            g_mk.ev[i].x + 1.0f, 4.10f, g_mk.ev[i].y + 1.0f,
                            g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
-                } else if (!strncmp(g_mk.ev[i].name, "hurt:", 5)) {
+                } else if (!strncmp(g_mk.ev[i].name, "hurt:", 5) || !strncmp(g_mk.ev[i].name, "walk:", 5) || !strncmp(g_mk.ev[i].name, "atk:", 4)) {
                     /* 2026-12-01 (Doom hit flash): a hurt:<id> row has NO geometry of its own; the rig branch of the rig row on the same cell
-                     * reads it and draws that rig red for this action (see the rig branch below). */
+                     * reads it and draws that rig red for this action (see the rig branch below). D259: walk:<id> and atk:<id> are the same kind of row (the cue to
+                     * restart the baked walk or attack clip) and draw nothing either. */
                 } else {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
@@ -5282,10 +5283,17 @@ static int render_one_frame(void) {
                     const BvVanimEnt *vaE = bv_vanim_get(g_mk.key, g_mk.ev[i].name); int vdone = 0;      /* D258: a rig whose rig file has a MODEL row (a baked voxel animation) is ONE box carrying the frame of its state's clip; no row or no usable file = the limb boxes below */
                     if (vaE && sc.model_n < BV_MODEL_SOFT) {
                         struct timespec vt; clock_gettime(CLOCK_MONOTONIC, &vt);
-                        long long vms = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000 + (long long)(((long long)g_mk.ev[i].x * 7919 + (long long)g_mk.ev[i].y * 104729) % 2400);      /* each figure on its own phase */
-                        int vst = g_mk.ev[i].pat == BV_RIG_POSE_LYING ? BV_VA_DEAD : (skhit ? BV_VA_HURT : BV_VA_IDLE), vdim[3] = { 0, 0, 0 }, bnv = sc.box_n; float vk = BV_RIG_SCALE * vaE->scale, vh = (float)vaE->va.dx * 0.5f * vk;
+                        long long vnow = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000, vph = (long long)(((long long)g_mk.ev[i].x * 7919 + (long long)g_mk.ev[i].y * 104729) % 2400);      /* each figure on its own phase */
+                        /* D259: the CUE of this monster: dead when the rig lies (pattern 6), else the cue row on its own cell (hurt before attack before walk); its index field is the
+                         * STAMP the writer put on it (monotonic ms mod 1e9, the rmmc swing standard). bv_va_choose plays the clip while the stamp is younger than the clip, then idle; no memory here. */
+                        int vcue = g_mk.ev[i].pat == BV_RIG_POSE_LYING ? BV_VA_DEAD : BV_VA_IDLE, vcseq = 0;
+                        if (vcue == BV_VA_IDLE) { static const struct { const char *pre; int st; } vck[3] = { { "hurt:", BV_VA_HURT }, { "atk:", BV_VA_ATTACK }, { "walk:", BV_VA_WALK } };
+                            for (int vk2 = 0; vk2 < 3 && vcue == BV_VA_IDLE; vk2++) { char vcn[56]; snprintf(vcn, sizeof vcn, "%s%s", vck[vk2].pre, g_mk.ev[i].name + 4);
+                                for (int vj = 0; vj < g_mk.ev_n; vj++) if (!strcmp(g_mk.ev[vj].name, vcn) && g_mk.ev[vj].x == g_mk.ev[i].x && g_mk.ev[vj].y == g_mk.ev[i].y) { vcue = vck[vk2].st; vcseq = g_mk.ev[vj].index; break; } } }
+                        long long vtm = 0; int vst = bv_va_choose(vaE, vcue, vcseq, vnow, vph, &vtm);
+                        int vdim[3] = { 0, 0, 0 }, bnv = sc.box_n; float vk = BV_RIG_SCALE * vaE->scale, vh = (float)vaE->va.dx * 0.5f * vk;
                         ADDBOX(g_mk.ev[i].x + 0.5f - vh, 1.0f + lift, g_mk.ev[i].y + 0.5f - vh, g_mk.ev[i].x + 0.5f + vh, 1.0f + lift + (float)vaE->va.dy * vk, g_mk.ev[i].y + 0.5f + vh, 255, 255, 255, 0);
-                        if (sc.box_n > bnv) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); bv_vanim_fill(vaE, vst, vms, sfx, sfz, skhit, sc.model_vox[mm], vdim);
+                        if (sc.box_n > bnv) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); bv_vanim_fill(vaE, vst, vtm, sfx, sfz, skhit, sc.model_vox[mm], vdim);
                             sc.model_dim[mm][0] = vdim[0]; sc.model_dim[mm][1] = vdim[1]; sc.model_dim[mm][2] = vdim[2]; sc.box[sc.box_n - 1].model = mm; vdone = 1; } }
                     int skinned = bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, 0, &skv, sdim) != NULL;
                     if (!vdone) for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 6) break;

@@ -4,12 +4,20 @@
  * Each live monster (state not dead) becomes `x y r g b rig:<id> 0 2 0` (rig_<id>.pdl beside the desk). A dead monster leaves a blood POOL row
  * (`pool`, a flat box on its floor cell). The last shot (shot_dir / shot_len in the projection) is a `tracer` row: a thin yellow box along the shot.
  * 2026-12-01: a `flash` row (muzzle, after a fire) and a `hurt:<id>` row (the monster the last fire hit, one action) are written too.
+ * 2026-12-22 (D259, animation cues): three one-action rows tell the board WHICH baked clip to restart, each in the field order `x y r g b name N 0 0` with N = the
+ *   STAMP of the moment the row was written (CLOCK_MONOTONIC ms mod 1e9, the rmmc held-arm swing standard; the projection fields last_hit_seq, mon.<id>.walk, mon.<id>.atk say WHETHER a cue exists, 0 = none, no row): `hurt:<id> S` (hit),
+ *   `walk:<id> S` (the monster stepped), `atk:<id> S` (it hit the player). The engine keeps no memory: it plays the clip while now - S is under its length, then idle.
+ *   walk and atk rows carry the MONSTER'S own colour and are written BEFORE the monster rows, so the flat 2D view (which draws every row without a sheet as a square) shows no
+ *   difference; a `settle` picture (a held still) omits them, so a still shows the monster at rest. A dead monster has none.
  * Writes events.txt whole (temp + rename). Exit 0 ok, 2 usage, 4 no state, 9 IO. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+/* D259: the stamp of a cue row = CLOCK_MONOTONIC ms modulo 1e9, the clock the engine reads (the rmmc held-arm swing standard); see bv_vanim.h */
+static long stamp_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)((t.tv_sec * 1000LL + t.tv_nsec / 1000000) % 1000000000LL); }
 #define MAXM 16
-typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp; } Mon;
+typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp, walk, atk; } Mon;
 static Mon m[MAXM]; static int nm;
 static Mon *get(const char *id) {
     for (int i = 0; i < nm; i++) if (!strcmp(m[i].id, id)) return &m[i];
@@ -23,6 +31,7 @@ int main(int argc, char **argv) {
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
     char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
+    int hitseq = 0;                /* 2026-12-22 (D259): last_hit_seq: the number of the player action that made the hit */
     /* 2026-12-01 (D197, step 5): an optional second folder is where events.txt goes (the rig files sit beside it); the state is always argv[1] */
     /* settle: write the same rows but omit the muzzle flash and the tracer. The ledger is not touched.
      * A still holds a photo for the whole spoken line, so the held frame is this settled picture. */
@@ -43,6 +52,7 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "shot_dir=", 9)) { sdir = line[9] == 'N' || line[9] == 'E' || line[9] == 'S' || line[9] == 'W' ? line[9] : 0; continue; }
         if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
         if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
+        if (!strncmp(line, "last_hit_seq=", 13)) { hitseq = atoi(line + 13); continue; }
         if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
         if (!strncmp(line, "key_red=", 8)) { keyred = atoi(line + 8); have_key = 1; continue; }
         if (strncmp(line, "mon.", 4)) continue;
@@ -56,6 +66,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(key, "y")) { q->y = atoi(val); q->has_y = 1; }
         else if (!strcmp(key, "hp")) q->hp = atoi(val);
         else if (!strcmp(key, "maxhp")) q->maxhp = atoi(val);
+        else if (!strcmp(key, "walk")) q->walk = atoi(val);
+        else if (!strcmp(key, "atk")) q->atk = atoi(val);
     }
     fclose(f);
     snprintf(tp, sizeof tp, "%s.tmp", ep);
@@ -90,10 +102,20 @@ int main(int argc, char **argv) {
     /* The HIT MARK (2026-12-01): one `hurt:<id>` row on the hit monster's cell. It exists only while the projection's last_hit names
      * the monster (a move clears it, so the mark lasts one action). bv_render_3d draws no box for it: it recolours the rig row on the
      * same cell red. */
-    if (have_h == 3 && hitid[0]) {
+    if (have_h == 3 && hitid[0] && hitseq > 0) {   /* D259: last_hit_seq > 0 = the replay says a hit happened in the current action */
         for (int i = 0; i < nm; i++)
-            if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s 0 0 0\n", m[i].x, m[i].y, m[i].id);
+            if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
     }
+    /* D259 (2026-12-22): the WALK and ATTACK cues, one row each, written before the monster rows and in the monster's own colour (see the header).
+     * The number N is the player action in which it happened; the board restarts the baked walk or attack clip when N changes. */
+#ifndef HE_MUT_NO_ANIM_ROWS   /* sabotage build (harness doom_anim_cue): the cue rows are not written */
+    if (!settle && have_h == 3)
+        for (int i = 0; i < nm; i++) {
+            if (!m[i].has_x || !m[i].has_y || !m[i].has_s || !strcmp(m[i].state, "dead")) continue;
+            if (m[i].walk > 0) fprintf(f, "%d %d 200 40 40 walk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
+            if (m[i].atk > 0) fprintf(f, "%d %d 200 40 40 atk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
+        }
+#endif
     /* 2026-12-09 (owner): the BLOOD MARK. A live monster that has lost health carries one small dark-red plate on the face toward the player, at chest height.
      * Its edge grows with health lost over health full (0.08 to 0.30 of a cell, always smaller than the rig, which is about 0.45 wide), it is ABSENT at full health,
      * and a dead monster has the pool instead. The one-beat red flash is the hurt row above; this mark is what is left after it. maxhp comes from the rule op (play_state mon.<id>.maxhp). */

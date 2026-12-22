@@ -5,6 +5,7 @@
 int main(int argc, char **argv)
 {
     static unsigned char m[32 * 32 * 16 * 4];
+    (void)bv_va_choose;   /* D259: the cue stamp functions are tested by bv_vanim_clock_test.c; this helper only references them */
     int dim[3], n;
     const BvVanimEnt *e;
 
