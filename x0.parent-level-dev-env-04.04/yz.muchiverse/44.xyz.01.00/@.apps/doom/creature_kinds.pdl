@@ -1,0 +1,80 @@
+# creature_kinds.pdl (2026-12-21, owner: "make demons RIGGED and in OUR format ... prototype a demon using free workers and REUSABLE tools").
+# DATA for ops/creature_gen_op.c. A new creature kind = new rows here, zero C (while it is a biped with the extra-part families the op knows).
+# KIND    | kind | one-line description
+# AXIS    | kind | name | min | max | int|float|pair     one drawn value per seed; pair = steps of 2 from min (2..4 gives 2 or 4). Required: body_scale bulk horn_count horn_len arm_count tail_len spike_count
+# GEOM    | kind | name | value                           fixed geometry constants in blocks at scale 1. Required: horn_w horn_spread spike_w spike_len tail_w jaw_h eye_s
+# PALETTE | kind | name | skin R G B | dark R G B | horn R G B    RIG colour rows; at least one
+# EYE     | kind | name | R G B                             eye glow colour; at least one
+# ANIM, STATE, TRACK rows (first field after the tag is the kind) are copied into the rig file. {L} = leg height (= torso height) at this scale; {L+0.025} = L plus 0.025 as written. A TRACK row whose part the creature lacks is skipped.
+# Draw order (a seed is stable): the AXIS rows in file order, then the palette, then the eye colour.
+KIND | demon | horned biped, the Doom hangar demon family (scale 1.0 = 1.8 blocks tall, like imp1)
+AXIS | demon | body_scale  | 0.9 | 1.6 | float
+AXIS | demon | bulk        | 0.8 | 1.4 | float
+AXIS | demon | horn_count  | 0   | 4   | int
+AXIS | demon | horn_len    | 0.2 | 0.6 | float
+AXIS | demon | arm_count   | 2   | 4   | pair
+AXIS | demon | tail_len    | 0   | 1.2 | float
+AXIS | demon | spike_count | 0   | 4   | int
+GEOM | demon | horn_w      | 0.12
+GEOM | demon | horn_spread | 0.3
+GEOM | demon | spike_w     | 0.1
+GEOM | demon | spike_len   | 0.2
+GEOM | demon | tail_w      | 0.1
+GEOM | demon | jaw_h       | 0.12
+GEOM | demon | eye_s       | 0.08
+PALETTE | demon | ember | 150 40 30   | 60 15 12 | 220 200 140
+PALETTE | demon | bone  | 215 205 175 | 90 80 65 | 120 110 90
+PALETTE | demon | void  | 50 30 80    | 15 10 30 | 180 150 220
+EYE | demon | amber | 255 170 20
+EYE | demon | green | 80 255 80
+EYE | demon | white | 240 240 255
+EYE | demon | red   | 255 30 30
+ANIM | demon | idle  | 2400 | loop
+ANIM | demon | walk  | 800  | loop
+ANIM | demon | jump  | 600  | loop
+ANIM | demon | mine  | 600  | loop
+ANIM | demon | place | 700  | loop
+STATE | demon | 0 | idle  | 120
+STATE | demon | 1 | walk  | 120
+STATE | demon | 2 | walk  | 120
+STATE | demon | 3 | jump  | 80
+STATE | demon | 4 | mine  | 80
+STATE | demon | 5 | place | 80
+TRACK | demon | idle | head  | pos_y | 0    | {L} | sine
+TRACK | demon | idle | head  | pos_y | 1200 | {L+0.009} | sine
+TRACK | demon | idle | arm_r | rot_z | 0    | 2     | sine
+TRACK | demon | idle | arm_r | rot_z | 1200 | -2    | sine
+TRACK | demon | idle | arm_l | rot_z | 0    | -2    | sine
+TRACK | demon | idle | arm_l | rot_z | 1200 | 2     | sine
+TRACK | demon | walk | arm_r | rot_x | 0   | -45 | sine
+TRACK | demon | walk | arm_r | rot_x | 400 | 45  | sine
+TRACK | demon | walk | arm_l | rot_x | 0   | 45  | sine
+TRACK | demon | walk | arm_l | rot_x | 400 | -45 | sine
+TRACK | demon | walk | leg_r | rot_x | 0   | 45  | sine
+TRACK | demon | walk | leg_r | rot_x | 400 | -45 | sine
+TRACK | demon | walk | leg_l | rot_x | 0   | -45 | sine
+TRACK | demon | walk | leg_l | rot_x | 400 | 45  | sine
+TRACK | demon | walk | torso | pos_y | 0   | {L} | sine
+TRACK | demon | walk | torso | pos_y | 200 | {L+0.025}  | sine
+TRACK | demon | walk | torso | pos_y | 400 | {L} | sine
+TRACK | demon | walk | torso | pos_y | 600 | {L+0.025}  | sine
+TRACK | demon | jump | arm_r | rot_x | 0 | -160
+TRACK | demon | jump | arm_l | rot_x | 0 | -160
+TRACK | demon | jump | leg_r | rot_x | 0 | -15
+TRACK | demon | jump | leg_l | rot_x | 0 | 15
+TRACK | demon | mine | arm_r | rot_x | 0   | -100 | ease_in
+TRACK | demon | mine | arm_r | rot_x | 250 | -30  | ease_out
+TRACK | demon | mine | arm_l | rot_x | 0   | 12   | sine
+TRACK | demon | mine | arm_l | rot_x | 300 | -6   | sine
+TRACK | demon | place | arm_r | rot_x | 0   | -70 | sine
+TRACK | demon | place | arm_r | rot_x | 350 | -40 | sine
+TRACK | demon | place | arm_l | rot_x | 0   | -70 | sine
+TRACK | demon | place | arm_l | rot_x | 350 | -40 | sine
+TRACK | demon | idle | arm2_r | rot_z | 0    | 2     | sine
+TRACK | demon | idle | arm2_r | rot_z | 1200 | -2    | sine
+TRACK | demon | idle | arm2_l | rot_z | 0    | -2    | sine
+TRACK | demon | idle | arm2_l | rot_z | 1200 | 2     | sine
+TRACK | demon | walk | arm2_r | rot_x | 0   | -45 | sine
+TRACK | demon | walk | arm2_r | rot_x | 400 | 45  | sine
+TRACK | demon | walk | arm2_l | rot_x | 0   | 45  | sine
+TRACK | demon | walk | arm2_l | rot_x | 400 | -45 | sine

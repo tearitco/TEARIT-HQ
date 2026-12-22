@@ -1,0 +1,97 @@
+# creature_gen (2026-12-21, owner: "make demons RIGGED and in OUR format"): ops/creature_gen_op.c <seed> <kind> <out_dir> [kinds] writes rig_<kind>_s<seed>.pdl (house biped rig, schema 2, plus horn/arm2/spike/tail/jaw/eye parts) and a card from data rows (@.apps/doom/creature_kinds.pdl). HAND numbers: with every AXIS min==max (scale 1, bulk 1, 2 horns len 0.4, 4 arms, tail 0.5, 2 spikes) torso is 0.45 0.675 0.225; horn_1 x = (1-1-0.5)*0.3*0.45 = -0.0675, y 0.9*0.45 = 0.405; arm2 y = 0.5*0.675 = 0.3375; spike_1 y = 0.675*1.5/2 = 0.50625, z = -0.225/2 = -0.1125; tail y = 0.15*0.675 = 0.10125; jaw size 0.8*0.45 = 0.36 by 0.5*0.45 = 0.225; parts = 16 (torso head jaw 2 eyes 2 horns 4 arms 2 legs 2 spikes tail); height 1.8.
+RESULTS | ../results/creature_gen.txt
+
+CASE | hand-geometry-from-degenerate-ranges
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/creature_gen_op | $HOUSE/@.apps/doom/ops/creature_gen_op.c | -lm
+EXPECT_EXIT | 0 | the-op-compiles-with-werror
+WRITE | deg.pdl | KIND \p demon \p t\nAXIS \p demon \p body_scale \p 1 \p 1 \p float\nAXIS \p demon \p bulk \p 1 \p 1 \p float\nAXIS \p demon \p horn_count \p 2 \p 2 \p int\nAXIS \p demon \p horn_len \p 0.4 \p 0.4 \p float\nAXIS \p demon \p arm_count \p 4 \p 4 \p pair\nAXIS \p demon \p tail_len \p 0.5 \p 0.5 \p float\nAXIS \p demon \p spike_count \p 2 \p 2 \p int\nGEOM \p demon \p horn_w \p 0.12\nGEOM \p demon \p horn_spread \p 0.3\nGEOM \p demon \p spike_w \p 0.1\nGEOM \p demon \p spike_len \p 0.2\nGEOM \p demon \p tail_w \p 0.1\nGEOM \p demon \p jaw_h \p 0.12\nGEOM \p demon \p eye_s \p 0.08\nPALETTE \p demon \p ember \p 150 40 30 \p 60 15 12 \p 220 200 140\nEYE \p demon \p amber \p 255 170 20\nANIM \p demon \p idle \p 2400 \p loop\nTRACK \p demon \p idle \p head \p pos_y \p 0 \p {L+0.009} \p sine\nTRACK \p demon \p idle \p arm2_r \p rot_z \p 0 \p 2 \p sine\nTRACK \p demon \p idle \p wing \p rot_z \p 0 \p 2 \p sine\n
+RUN | $T/creature_gen_op | 7 | demon | $T/out | $T/deg.pdl
+EXPECT_EXIT | 0 | degenerate-run-ok
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p torso \p - \p voxel \p 8 \p 0.45 0.675 0.225 \p 0.225 0 0.1125 \p 0 0.675 0 \p 0 0 0 \p 1 1 1 \p 255 \p skin | HAND-torso-equals-the-imp1-torso
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p horn_1 \p head \p voxel \p 4 \p 0.12 0.4 0.12 \p 0.06 0 0.06 \p -0.0675 0.405 0 \p 0 0 0 \p 1 1 1 \p 255 \p horn | HAND-horn-1
+EXPECT_HAS | out/rig_demon_s7.pdl | \p 0.0675 0.405 0 \p 0 0 0 \p 1 1 1 \p 255 \p horn | HAND-horn-2-mirrors-horn-1
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p arm2_r \p torso \p voxel \p 4 \p 0.225 0.675 0.225 \p 0.1125 0.675 0.1125 \p 0.3375 0.3375 0 \p 0 0 0 \p 1 1 1 \p 255 \p skin | HAND-four-arms-give-arm2
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p arm2_l \p torso | HAND-arm2-left-too
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p spike_1 \p torso \p voxel \p 4 \p 0.1 0.1 0.2 \p 0.05 0.05 0.2 \p 0 0.50625 -0.1125 \p 0 0 0 \p 1 1 1 \p 255 \p spike | HAND-spike-1
+EXPECT_HAS | out/rig_demon_s7.pdl | \p 0 0.16875 -0.1125 \p | HAND-spike-2-y
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p tail \p torso \p voxel \p 4 \p 0.1 0.1 0.5 \p 0.05 0.05 0.5 \p 0 0.10125 -0.1125 \p 0 0 0 \p 1 1 1 \p 255 \p tail | HAND-tail
+EXPECT_HAS | out/rig_demon_s7.pdl | PART \p jaw \p head \p voxel \p 4 \p 0.36 0.12 0.225 \p 0.18 0 0.1125 \p 0 0 0.1125 \p 0 0 0 \p 1 1 1 \p 255 \p jaw | HAND-jaw
+EXPECT_HAS | out/rig_demon_s7.pdl | RIG \p eye \p 255 170 20 | HAND-eye-glow-colour-row
+EXPECT_HAS | out/rig_demon_s7.pdl | RIG \p head \p 150 40 30 | HAND-ember-skin
+EXPECT_HAS | out/rig_demon_s7.pdl | SCHEMA \p rig \p 2 | the-schema-row
+EXPECT_HAS | out/rig_demon_s7.pdl | TRACK \p idle \p head \p pos_y \p 0 \p 0.684 \p sine | HAND-placeholder-L-plus-0.009-is-0.684
+EXPECT_HAS | out/rig_demon_s7.pdl | TRACK \p idle \p arm2_r | arm2-track-kept-when-the-part-exists
+EXPECT_LACKS | out/rig_demon_s7.pdl | wing | NEGATIVE-a-track-for-a-missing-part-is-skipped
+EXPECT_HAS | out/creature_demon_s7.card.txt | height=1.8 | HAND-height
+EXPECT_HAS | out/creature_demon_s7.card.txt | bones=16 | HAND-bones
+EXPECT_HAS | out/creature_demon_s7.card.txt | palette=ember | card-palette
+EXPECT_HAS | out/creature_demon_s7.card.txt | seed=7 | card-seed
+
+CASE | two-arms-no-extras
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/creature_gen_op | $HOUSE/@.apps/doom/ops/creature_gen_op.c | -lm
+WRITE | deg.pdl | KIND \p demon \p t\nAXIS \p demon \p body_scale \p 1 \p 1 \p float\nAXIS \p demon \p bulk \p 1 \p 1 \p float\nAXIS \p demon \p horn_count \p 0 \p 0 \p int\nAXIS \p demon \p horn_len \p 0.4 \p 0.4 \p float\nAXIS \p demon \p arm_count \p 2 \p 2 \p pair\nAXIS \p demon \p tail_len \p 0 \p 0 \p float\nAXIS \p demon \p spike_count \p 0 \p 0 \p int\nGEOM \p demon \p horn_w \p 0.12\nGEOM \p demon \p horn_spread \p 0.3\nGEOM \p demon \p spike_w \p 0.1\nGEOM \p demon \p spike_len \p 0.2\nGEOM \p demon \p tail_w \p 0.1\nGEOM \p demon \p jaw_h \p 0.12\nGEOM \p demon \p eye_s \p 0.08\nPALETTE \p demon \p ember \p 150 40 30 \p 60 15 12 \p 220 200 140\nEYE \p demon \p amber \p 255 170 20\nANIM \p demon \p idle \p 2400 \p loop\nTRACK \p demon \p idle \p head \p pos_y \p 0 \p {L+0.009} \p sine\nTRACK \p demon \p idle \p arm2_r \p rot_z \p 0 \p 2 \p sine\nTRACK \p demon \p idle \p wing \p rot_z \p 0 \p 2 \p sine\n
+RUN | $T/creature_gen_op | 3 | demon | $T/out | $T/deg.pdl
+EXPECT_EXIT | 0 | run-ok
+EXPECT_LACKS | out/rig_demon_s3.pdl | arm2_ | NEGATIVE-two-arms-means-no-arm2
+EXPECT_LACKS | out/rig_demon_s3.pdl | horn_1 | NEGATIVE-zero-horns
+EXPECT_LACKS | out/rig_demon_s3.pdl | PART \p tail | NEGATIVE-zero-tail
+EXPECT_LACKS | out/rig_demon_s3.pdl | spike_1 | NEGATIVE-zero-spikes
+EXPECT_HAS | out/creature_demon_s3.card.txt | bones=9 | HAND-nine-bones
+
+CASE | determinism-and-variation-with-the-real-kinds-file
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/creature_gen_op | $HOUSE/@.apps/doom/ops/creature_gen_op.c | -lm
+COPY | @.apps/doom/creature_kinds.pdl | k.pdl
+RUN | $T/creature_gen_op | 7 | demon | $T/a | $T/k.pdl
+EXPECT_EXIT | 0 | seed-7-first
+RUN | $T/creature_gen_op | 7 | demon | $T/b | $T/k.pdl
+EXPECT_EXIT | 0 | seed-7-second
+RUN | cmp | a/rig_demon_s7.pdl | b/rig_demon_s7.pdl
+EXPECT_EXIT | 0 | same-seed-same-rig-bytes
+RUN | cmp | a/creature_demon_s7.card.txt | b/creature_demon_s7.card.txt
+EXPECT_EXIT | 0 | same-seed-same-card-bytes
+RUN | $T/creature_gen_op | 8 | demon | $T/b8 | $T/k.pdl
+EXPECT_EXIT | 0 | seed-8-ok
+RUN | cmp | -s | a/rig_demon_s7.pdl | b8/rig_demon_s8.pdl
+EXPECT_EXIT | 1 | NEGATIVE-different-seeds-give-different-rigs
+RUN | awk | -F= | NR==FNR{a[$1]=$2;next} ($1!="seed"&&$1!="name"&&$1!="kind"&&a[$1]!=$2){n++} END{exit n>=3?0:1} | a/creature_demon_s7.card.txt | b8/creature_demon_s8.card.txt
+EXPECT_EXIT | 0 | seeds-7-and-8-differ-in-at-least-3-parameters
+RUN | awk | -F= | NR==FNR{a[$1]=$2;next} ($1!="seed"&&$1!="name"&&$1!="kind"&&a[$1]!=$2){n++} END{exit n>=3?0:1} | a/creature_demon_s7.card.txt | a/creature_demon_s7.card.txt
+EXPECT_EXIT | 1 | NEGATIVE-the-same-card-differs-in-0-so-the-judge-can-fail
+RUN | $T/creature_gen_op | 1 | demon | $T/c1 | $T/k.pdl
+RUN | $T/creature_gen_op | 2 | demon | $T/c2 | $T/k.pdl
+RUN | $T/creature_gen_op | 3 | demon | $T/c3 | $T/k.pdl
+RUN | $T/creature_gen_op | 4 | demon | $T/c4 | $T/k.pdl
+RUN | $T/creature_gen_op | 5 | demon | $T/c5 | $T/k.pdl
+RUN | $T/creature_gen_op | 6 | demon | $T/c6 | $T/k.pdl
+RUN | awk | -F= | $1=="body_scale"&&($2<0.9\p\p$2>1.6){b++} $1=="bulk"&&($2<0.8\p\p$2>1.4){b++} $1=="horn_count"&&($2<0\p\p$2>4){b++} $1=="horn_len"&&($2<0.2\p\p$2>0.6){b++} $1=="arm_count"&&($2!=2&&$2!=4){b++} $1=="tail_len"&&($2<0\p\p$2>1.2){b++} $1=="spike_count"&&($2<0\p\p$2>4){b++} $1=="palette"&&($2!="ember"&&$2!="bone"&&$2!="void"){b++} {t++} END{exit (b==0&&t>=60)?0:1} | c1/creature_demon_s1.card.txt | c2/creature_demon_s2.card.txt | c3/creature_demon_s3.card.txt | c4/creature_demon_s4.card.txt | c5/creature_demon_s5.card.txt | c6/creature_demon_s6.card.txt | a/creature_demon_s7.card.txt | b8/creature_demon_s8.card.txt
+EXPECT_EXIT | 0 | every-axis-of-8-seeds-is-inside-its-kinds-row-range
+RUN | awk | -F= | $1=="horn_len"&&($2<0.5){b++} END{exit b>0?1:0} | c1/creature_demon_s1.card.txt | c2/creature_demon_s2.card.txt
+EXPECT_EXIT | 1 | NEGATIVE-the-range-judge-fails-when-a-limit-is-tightened
+EXPECT_HAS | a/rig_demon_s7.pdl | PART \p torso \p - | the-torso-root-part
+EXPECT_HAS | a/rig_demon_s7.pdl | PART \p head \p torso | biped-head
+EXPECT_HAS | a/rig_demon_s7.pdl | PART \p arm_r \p torso | biped-arm-r
+EXPECT_HAS | a/rig_demon_s7.pdl | PART \p arm_l \p torso | biped-arm-l
+EXPECT_HAS | a/rig_demon_s7.pdl | PART \p leg_r \p torso | biped-leg-r
+EXPECT_HAS | a/rig_demon_s7.pdl | PART \p leg_l \p torso | biped-leg-l
+EXPECT_HAS | a/rig_demon_s7.pdl | RIG \p face \p | the-RIG-colour-rows
+EXPECT_HAS | a/rig_demon_s7.pdl | STATE \p 1 \p walk \p 120 | the-walk-state-row
+
+CASE | refusals-write-nothing
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/creature_gen_op | $HOUSE/@.apps/doom/ops/creature_gen_op.c | -lm
+COPY | @.apps/doom/creature_kinds.pdl | k.pdl
+RUN | $T/creature_gen_op | 7 | cyberdemon | $T/u | $T/k.pdl
+EXPECT_EXIT | 2 | NEGATIVE-unknown-kind-exits-2
+EXPECT_NOFILE | u/rig_cyberdemon_s7.pdl | unknown-kind-writes-no-rig
+RUN | $T/creature_gen_op | 7 | demon
+EXPECT_EXIT | 2 | NEGATIVE-too-few-arguments-exit-2
+RUN | $T/creature_gen_op | 7 | demon | $T/m | $T/nofile.pdl
+EXPECT_EXIT | 2 | NEGATIVE-unreadable-kinds-file-exits-2
+WRITE | notail.pdl | KIND \p demon \p t\nAXIS \p demon \p body_scale \p 1 \p 1 \p float\nAXIS \p demon \p bulk \p 1 \p 1 \p float\nAXIS \p demon \p horn_count \p 2 \p 2 \p int\nAXIS \p demon \p horn_len \p 0.4 \p 0.4 \p float\nAXIS \p demon \p arm_count \p 4 \p 4 \p pair\nAXIS \p demon \p spike_count \p 2 \p 2 \p int\nGEOM \p demon \p horn_w \p 0.12\nGEOM \p demon \p horn_spread \p 0.3\nGEOM \p demon \p spike_w \p 0.1\nGEOM \p demon \p spike_len \p 0.2\nGEOM \p demon \p tail_w \p 0.1\nGEOM \p demon \p jaw_h \p 0.12\nGEOM \p demon \p eye_s \p 0.08\nPALETTE \p demon \p ember \p 150 40 30 \p 60 15 12 \p 220 200 140\nEYE \p demon \p amber \p 255 170 20\nANIM \p demon \p idle \p 2400 \p loop\nTRACK \p demon \p idle \p head \p pos_y \p 0 \p {L+0.009} \p sine\nTRACK \p demon \p idle \p arm2_r \p rot_z \p 0 \p 2 \p sine\nTRACK \p demon \p idle \p wing \p rot_z \p 0 \p 2 \p sine\n
+RUN | $T/creature_gen_op | 7 | demon | $T/n | $T/notail.pdl
+EXPECT_EXIT | 2 | NEGATIVE-a-kinds-file-with-a-missing-range-is-refused
+EXPECT_NOFILE | n/rig_demon_s7.pdl | missing-range-writes-no-rig
+EXPECT_NOFILE | n/creature_demon_s7.card.txt | missing-range-writes-no-card
