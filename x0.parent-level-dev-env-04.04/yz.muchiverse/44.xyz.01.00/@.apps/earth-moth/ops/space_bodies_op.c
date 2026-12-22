@@ -327,7 +327,7 @@ int main(int argc, char **argv) {
         if (b->frontier && !(getenv("SB_SKIP") && strstr(getenv("SB_SKIP"), "frontier"))) {
             char fm[PB];
             snprintf(fm, sizeof fm, "%s/models/frontier_lod.geom3d.txt", argv[1]);
-            if (!strcmp(b->id, "moon")) { char fmm[PB]; snprintf(fmm, sizeof fmm, "%s/models/frontier_moon.geom3d.txt", argv[1]); if (access(fmm, R_OK) == 0) snprintf(fm, sizeof fm, "%s", fmm); }      /* the Moon gets the richer frontier (mall walls, cars, planes), 2026-12-21 */
+            if (!strcmp(b->id, "moon")) { char fmm[PB]; snprintf(fmm, sizeof fmm, "%s/models/frontier_moon.geom3d.txt", argv[1]); if (access(fmm, R_OK) == 0) snprintf(fm, sizeof fm, "%s", fmm); if (getenv("SB_MOON_MODEL")) snprintf(fm, sizeof fm, "%s", getenv("SB_MOON_MODEL")); }      /* the Moon gets the richer frontier (mall walls, cars, planes), 2026-12-21 */
             ecale = fscale; eox = fox; eoy = foy; edx = fdx; edy = fdy; etag = "_f";
             int r3 = emit_base(o, fm, b);
             if (r3) {
