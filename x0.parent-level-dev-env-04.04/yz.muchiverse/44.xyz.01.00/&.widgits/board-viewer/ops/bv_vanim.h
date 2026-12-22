@@ -73,7 +73,8 @@ static long long bv_va_clip_ms(const BvVanimEnt *e, int state) {
     return fps ? (long long)nf * 1000 / (long long)fps : 0; }
 /* what to draw: cue_state (BV_VA_*) with the cue's stamp, the monotonic clock and a per-figure phase; returns the state to draw and sets *t_ms for vanim_pick */
 static int bv_va_choose(const BvVanimEnt *e, int cue_state, long long stamp_ms, long long now_ms, long long phase_ms, long long *t_ms) {
-    if (cue_state == BV_VA_DEAD && e->clip[BV_VA_DEAD] >= 0) { *t_ms = now_ms; return BV_VA_DEAD; }
+    /* dead: a stamp >= 0 (the dead:<id> row of the action that killed it) plays the fall from its start; stamp < 0 (an older corpse) holds the last frame, vanim_pick clamps a non-loop clip */
+    if (cue_state == BV_VA_DEAD && e->clip[BV_VA_DEAD] >= 0) { long long len = bv_va_clip_ms(e, BV_VA_DEAD); *t_ms = (stamp_ms >= 0 && bv_va_age(stamp_ms, now_ms) < len) ? bv_va_age(stamp_ms, now_ms) : now_ms; return BV_VA_DEAD; }
     if (cue_state != BV_VA_IDLE) { long long len = bv_va_clip_ms(e, cue_state), age = bv_va_age(stamp_ms, now_ms); if (len > 0 && age < len) { *t_ms = age; return cue_state; } }
     *t_ms = now_ms + phase_ms; return BV_VA_IDLE;
 }

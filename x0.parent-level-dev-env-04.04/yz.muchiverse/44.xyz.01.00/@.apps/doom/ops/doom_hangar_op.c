@@ -111,7 +111,7 @@ typedef struct {
      * hit_seq: the action whose input hit last_hit (0 = none). walk_seq[i]: the action in which monster i stepped (chase phase). atk_seq[i]: the
      * action in which monster i hit the player (attack phase, melee or bolt). */
     int act, hit_seq;
-    int walk_seq[MAXMON], atk_seq[MAXMON];
+    int walk_seq[MAXMON], atk_seq[MAXMON], dead_seq[MAXMON];   /* dead_seq[i]: the action that killed monster i, kept for the whole replay of that action only (the fall plays once) */
     unsigned woke;            /* 2026-12-01 (D196): bit i = monster i woke in THIS player action (sight); attack and chase skip it. Reset by each player input. */
     int level;                /* 2026-12-01 (D197): 0 = the start desk, 1 = the desk the exit led to (derived from the IN | level row) */
     int facing;               /* 0 N 1 E 2 S 3 W. Starts at RULE start_facing. A move sets it. A turn rotates it. */
@@ -569,7 +569,7 @@ static void enter_level(World *w, int k) {
     w->shot_dir = -1; w->shot_len = 0;
     w->last_action = 0;
     w->last_hit[0] = 0;
-    w->hit_seq = 0; memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq);   /* D259: the cues of the old desk end with it */
+    w->hit_seq = 0; memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq); memset(w->dead_seq, 0, sizeof w->dead_seq);   /* D259: the cues of the old desk end with it */
 #endif
     w->level = k;
     memset(w->door_open, 0, sizeof w->door_open);
@@ -618,7 +618,7 @@ static void boom(World *w, int bi) {
         if (abs(m->x - b->x) + abs(m->y - b->y) > b->radius) continue;
         m->hp -= R.rv[R_PISTOL_DAMAGE];
         if (m->hp < 0) m->hp = 0;
-        if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
+        if (m->hp == 0) { m->state = MS_DEAD; w->dead_seq[m - w->mons] = w->act; emit("DEAD | %s", m->id); }   /* D259: the action that killed it */
     }
 }
 
@@ -658,7 +658,7 @@ static int apply_input(World *w, Input in) {
 #ifndef DH_MUT_STICKY_HIT   /* the sticky-hit sabotage keeps the hit mark, so it keeps its action number too */
     w->hit_seq = 0;
 #endif
-    memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq);
+    memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq); memset(w->dead_seq, 0, sizeof w->dead_seq);
 #endif
     if (in.kind == IN_TURN) {
         w->facing = in.dir ? (w->facing + 1) & 3 : (w->facing + 3) & 3;
@@ -717,7 +717,7 @@ static int apply_input(World *w, Input in) {
 #endif
             emit("MELEE | player | %c | %s | %d", DIRCH[in.dir], res, dmg);
             emit("HIT | %s | %d | %d", m->id, before, m->hp);
-            if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
+            if (m->hp == 0) { m->state = MS_DEAD; w->dead_seq[m - w->mons] = w->act; emit("DEAD | %s", m->id); }   /* D259: the action that killed it */
             return 0;
         }
         w->shot_len = 0;
@@ -782,7 +782,7 @@ static int apply_input(World *w, Input in) {
                 w->shot_len = s;   /* the tracer reaches the target cell */
                 emit("SHOT | player | %c | %d | %s | %d", DIRCH[in.dir], w->ammo, res, R.rv[R_PISTOL_DAMAGE]);
                 emit("HIT | %s | %d | %d", m->id, before, m->hp);
-                if (m->hp == 0) { m->state = MS_DEAD; emit("DEAD | %s", m->id); }
+                if (m->hp == 0) { m->state = MS_DEAD; w->dead_seq[m - w->mons] = w->act; emit("DEAD | %s", m->id); }   /* D259: the action that killed it */
                 return 0;
             }
         }
@@ -844,7 +844,7 @@ static void write_projection(const char *path, const World *w) {
         fprintf(f, "mon.%s.state=%s\nmon.%s.x=%d\nmon.%s.y=%d\nmon.%s.hp=%d\nmon.%s.maxhp=%d\n",
                 w->mons[i].id, MS_NAME[w->mons[i].state], w->mons[i].id, w->mons[i].x,
                 w->mons[i].id, w->mons[i].y, w->mons[i].id, w->mons[i].hp, w->mons[i].id, R.mons0[i].hp);
-        fprintf(f, "mon.%s.walk=%d\nmon.%s.atk=%d\n", w->mons[i].id, w->walk_seq[i], w->mons[i].id, w->atk_seq[i]);   /* D259: the player action in which it stepped / attacked (0 = not in the current action) */   /* 2026-12-09: maxhp is the rules row's starting hp, so the drawing op never hard-codes it */
+        fprintf(f, "mon.%s.walk=%d\nmon.%s.atk=%d\nmon.%s.died=%d\n", w->mons[i].id, w->walk_seq[i], w->mons[i].id, w->atk_seq[i], w->mons[i].id, w->dead_seq[i]);   /* D259: the player action in which it stepped / attacked (0 = not in the current action) */   /* 2026-12-09: maxhp is the rules row's starting hp, so the drawing op never hard-codes it */
     }
     fclose(f);
 }

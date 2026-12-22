@@ -83,3 +83,37 @@ RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hang
 RUN | grep | -qF | walk:imp1 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_EXIT | 0 | negative-control-sticky-cue-keeps-the-old-step-after-the-shot-so-the-absence-check-would-fail
 CLEAN |
+
+# CASE 2: the DEATH cue. HAND: the imp has 30 hp and a shot does 10 (the monster case: HIT imp1 30 20), so the third shot kills it; that action carries dead:imp1, the next one does not.
+CASE | death_cue
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -DHE_MUT_NO_ANIM_ROWS | -o | $T/hen.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | S
+RUN | $T/dh.+x | $T/house | shoot | S
+RUN | $T/dh.+x | $T/house | shoot | S
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.died=0 | alive-after-two-shots-no-death-cue
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | dead:imp1 | no-dead-row-while-alive
+RUN | $T/dh.+x | $T/house | shoot | S
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=dead | the-third-shot-kills
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.died=6 | killed-in-player-action-6
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 200 40 40 dead:imp1 | the-dead-row-on-the-corpse-cell
+RUN | grep | -qE | dead:imp1 [0-9]+ 0 0$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 0 | its-index-field-is-a-numeric-stamp
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 200 40 40 rig:imp1 0 2 6 | the-lying-rig-row-is-still-there
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | pool | and-the-blood-pool
+RUN | $T/hen.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -qF | dead:imp1 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_EXIT | 1 | negative-control-no-rows-op-writes-no-dead-row-so-the-presence-check-would-fail
+RUN | $T/dh.+x | $T/house | move | N
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.died=0 | the-next-input-clears-the-death-cue
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | dead:imp1 | an-older-corpse-has-no-dead-row-so-it-holds-its-last-frame
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 11 68 200 40 40 rig:imp1 0 2 6 | the-corpse-still-lies
+CLEAN |

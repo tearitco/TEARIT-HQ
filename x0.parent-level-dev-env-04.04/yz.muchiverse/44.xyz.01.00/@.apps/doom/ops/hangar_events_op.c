@@ -17,7 +17,7 @@
 /* D259: the stamp of a cue row = CLOCK_MONOTONIC ms modulo 1e9, the clock the engine reads (the rmmc held-arm swing standard); see bv_vanim.h */
 static long stamp_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)((t.tv_sec * 1000LL + t.tv_nsec / 1000000) % 1000000000LL); }
 #define MAXM 16
-typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp, walk, atk; } Mon;
+typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp, walk, atk, died; } Mon;
 static Mon m[MAXM]; static int nm;
 static Mon *get(const char *id) {
     for (int i = 0; i < nm; i++) if (!strcmp(m[i].id, id)) return &m[i];
@@ -68,6 +68,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(key, "maxhp")) q->maxhp = atoi(val);
         else if (!strcmp(key, "walk")) q->walk = atoi(val);
         else if (!strcmp(key, "atk")) q->atk = atoi(val);
+        else if (!strcmp(key, "died")) q->died = atoi(val);
     }
     fclose(f);
     snprintf(tp, sizeof tp, "%s.tmp", ep);
@@ -115,6 +116,13 @@ int main(int argc, char **argv) {
             if (m[i].walk > 0) fprintf(f, "%d %d 200 40 40 walk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
             if (m[i].atk > 0) fprintf(f, "%d %d 200 40 40 atk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
         }
+    /* D259: the DEATH cue. A monster that died in the CURRENT player action gets `dead:<id> S` on its cell (the stamp as above); the engine plays the baked death clip from it and then holds the last frame.
+     * An older corpse has no row and shows the held last frame. (The pool and the lying rig row below are unchanged.) */
+#ifndef HE_MUT_NO_ANIM_ROWS
+    if (!settle && have_h == 3)
+        for (int i = 0; i < nm; i++)
+            if (m[i].has_x && m[i].has_y && m[i].has_s && !strcmp(m[i].state, "dead") && m[i].died > 0) fprintf(f, "%d %d 200 40 40 dead:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
+#endif
 #endif
     /* 2026-12-09 (owner): the BLOOD MARK. A live monster that has lost health carries one small dark-red plate on the face toward the player, at chest height.
      * Its edge grows with health lost over health full (0.08 to 0.30 of a cell, always smaller than the rig, which is about 0.45 wide), it is ABSENT at full health,
