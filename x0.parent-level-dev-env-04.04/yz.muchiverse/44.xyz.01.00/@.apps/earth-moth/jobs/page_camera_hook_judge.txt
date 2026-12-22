@@ -39,3 +39,13 @@ export PCHQ_PKG=$H/@.apps/rpg/rpg-pchq
 ./hk $H "fancy book" with --dry > dry4.txt; cmp dry4.txt want_dry.txt
 # an unknown book label is a silent no-op (exit 0, no output)
 ./hk $H "No Such Book" with --dry > dry5.txt; test ! -s dry5.txt
+# SHOT rows (2026-12-22, owner: Doom opens framed like the planets): a page with only  SHOT | x | y | yaw | pitch | pan_x | pan_y | pan_z | level  in camera.pdl (no pieces.pdl) opens on that camera;
+# the page may be given by its LABEL (lower-cased, spaces to underscores); a SHOT row with too few numbers is a silent no-op; a globe FOLLOW page still works (the earlier checks above)
+mkdir -p $PG/shot_page $PG/badshot
+printf '%s\n' '# comment' 'SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8 | 3' > $PG/shot_page/camera.pdl
+printf '%s\n' 'SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8' > $PG/badshot/camera.pdl
+export PCHQ_PKG=$H/@.apps/rpg/rpg-pchq
+printf '%s\n' 'shot 9 66 180 -30 0 0 8 3' "session=$H/sess1" > want_dry6.txt
+./hk $H bk shot_page --dry > dry6.txt; cmp dry6.txt want_dry6.txt
+./hk $H bk "Shot Page" --dry > dry7.txt; cmp dry7.txt want_dry6.txt
+./hk $H bk badshot --dry > dry8.txt; test ! -s dry8.txt

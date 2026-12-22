@@ -65,6 +65,25 @@ static int window_session(char *out, size_t cap) {
     }
     return kv(ui, "bv_session", out, cap);
 }
+/* SHOT row (2026-12-22, owner: Doom should open framed like the planets): a page whose camera.pdl has  SHOT | x | y | yaw | pitch | pan_x | pan_y | pan_z | level  opens on that camera, with no piece and no
+ * ledger (the FOLLOW path needs both). Eight numbers become the plan line  shot x y yaw pitch pan_x pan_y pan_z level  that camdir_op takes. Returns 1 when a well-formed row was found. */
+static int shot_row(const char *cam, char *out, size_t cap) {
+    FILE *f = fopen(cam, "r");
+    if (!f) {
+        return 0;
+    }
+    char ln[512];
+    int ok = 0;
+    while (!ok && fgets(ln, sizeof ln, f)) {
+        double v[8];
+        if (!strncmp(ln, "SHOT", 4) && sscanf(ln, "SHOT | %lf | %lf | %lf | %lf | %lf | %lf | %lf | %lf", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7]) == 8) {
+            snprintf(out, cap, "shot %g %g %g %g %g %g %g %g", v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
+            ok = 1;
+        }
+    }
+    fclose(f);
+    return ok;
+}
 static int plan_line(const char *house, const char *book, const char *cam, const char *ledger, char *out, size_t cap) {
     char tool[PB], plan[PB], n[32] = "200", r[32] = "92", cmd[PB * 3];
     FILE *f = fopen(cam, "r");
@@ -162,13 +181,29 @@ int main(int argc, char **argv) {
     char dir[PB], cam[PB], ledger[PB], line[256];
     snprintf(dir, sizeof dir, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s/%s", house, book, book, book, page);
     snprintf(cam, sizeof cam, "%s/camera.pdl", dir);
+    if (!exists(cam)) {      /* the editor may pass the page LABEL ("E1M1 Hangar"): the folder id is that label lower-cased with underscores */
+        char pid[128];
+        size_t k = 0;
+        for (const char *q = page; *q && k + 1 < sizeof pid; q++) {
+            pid[k++] = *q == ' ' ? '_' : (char)((*q >= 'A' && *q <= 'Z') ? *q + 32 : *q);
+        }
+        pid[k] = 0;
+        snprintf(dir, sizeof dir, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s/%s", house, book, book, book, pid);
+        snprintf(cam, sizeof cam, "%s/camera.pdl", dir);
+        snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
+    }
     snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
-    if (!exists(cam) || !exists(ledger)) {
+    if (!exists(cam)) {
         return 0;   /* this page has no first camera: nothing to do */
     }
-    if (!plan_line(house, book, cam, ledger, line, sizeof line)) {
-        fprintf(stderr, "page_camera_hook_op: no plan for %s/%s\n", book, page);
-        return 3;
+    if (!shot_row(cam, line, sizeof line)) {      /* a plain SHOT row wins; otherwise the globe FOLLOW path (needs the piece ledger) */
+        if (!exists(ledger)) {
+            return 0;
+        }
+        if (!plan_line(house, book, cam, ledger, line, sizeof line)) {
+            fprintf(stderr, "page_camera_hook_op: no plan for %s/%s\n", book, page);
+            return 3;
+        }
     }
     char sess[PB];
     if (dry) {

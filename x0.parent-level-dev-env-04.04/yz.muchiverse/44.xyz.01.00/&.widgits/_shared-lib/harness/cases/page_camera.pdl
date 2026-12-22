@@ -15,4 +15,6 @@ RUN | sh | -c | cd $T; sh page_camera_hook_judge.txt > /dev/null 2>&1; echo "hoo
 EXPECT_OUT_IS | hook-judge-exit=0 | page-camera-hook-judge-session-lookup-fork-once-no-camera-no-op
 RUN | sh | -c | cd $T; sed -i 's/#define EYE_BASE 104.0/#define EYE_BASE 100.0/' page_camera_op.c; sh page_camera_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
 EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-a-wrong-eye-base-turns-the-plan-judge-red
+RUN | sh | -c | cd $T; sed -i 's/&v\[7\]) == 8) {/\&v[7]) == 9) {/' page_camera_hook_op.c; sh page_camera_hook_judge.txt > /dev/null 2>&1; echo "shot-mutant-exit=$?"
+EXPECT_OUT_IS | shot-mutant-exit=1 | NEGATIVE-b-a-SHOT-parser-that-never-matches-turns-the-hook-judge-red
 CLEAN |
