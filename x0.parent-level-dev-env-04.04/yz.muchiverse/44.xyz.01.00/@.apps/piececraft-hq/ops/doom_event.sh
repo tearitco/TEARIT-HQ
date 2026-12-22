@@ -284,8 +284,9 @@ slot_dir() {
 # The bottom strip is the editor game bar. A click runs this verb. Digits stay the rmmc hotbar.
 write_gun() {
     name="$1"
+    model=""
     case "$name" in
-        pistol) item=pistol22; shape=pistol ;;
+        pistol) item=pistol22; shape=pistol; model=m1911 ;;
         rifle) item=autogun; shape=rifle ;;
         tube) item=bazooka; shape=tube ;;
         flame) item=flamer; shape=flame ;;
@@ -297,13 +298,13 @@ write_gun() {
     root="$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"
     held="$root/pieces/system/held.txt"
     mkdir -p "$(dirname "$held")"
-    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\n' "$item" "$shape" > "$held"
+    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\n' "$item" "$shape" "$model" > "$held"
     # 2026-12-22 (owner: the first-person view should show the hand holding the gun): the engine draws the hand from <the window's own root>/pieces/system/held.txt, and an editor window opened after the first one is an INSTANCE with its own root, so the held item must be written to every window that is showing Doom, not only the main editor package.
     for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/ "$HOUSE/@.apps/piececraft-hq/"; do
         [ -f "${wr}pieces/world_01/state.txt" ] || continue
         grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
         mkdir -p "${wr}pieces/system"
-        printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\n' "$item" "$shape" > "${wr}pieces/system/held.txt"
+        printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\n' "$item" "$shape" "$model" > "${wr}pieces/system/held.txt"
     done
     feed="$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt"
     script="$HERE/doom_event.sh"

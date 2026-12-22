@@ -2845,6 +2845,20 @@ static void bv_fill_rect(int x0, int y0, int x1, int y1, unsigned char r, unsign
         }
 }
 
+/* A real gun model as boxes (owner 2026-12-22: first person shows REAL gun models; the arm stays boxes). held.txt may carry `model=<name>`: the rows BOX | x0 | x1 | y0 | y1 | z0 | z1 | r | g | b of
+ * <house>/@.apps/doom/models/guns/<name>.boxes.pdl (written by obj_boxes_op from a downloaded OBJ, hand frame, z = barrel) are drawn in place of the hand-built gun boxes; no file or no rows = the old boxes. */
+static int bv_model_load(const char *root, const char *name, float b[][6], unsigned char c[][3], int cap) {
+    char p[PATH_BUF]; const char *at = strstr(root, "/@.apps/"); if (!at || !name[0]) return 0;
+    for (const char *q = name; *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-')) return 0;
+    snprintf(p, sizeof p, "%.*s/@.apps/doom/models/guns/%s.boxes.pdl", (int)(at - root), root, name);
+    FILE *f = fopen(p, "r"); if (!f) return 0;
+    char l[200]; int n = 0;
+    while (n < cap && fgets(l, sizeof l, f)) { double v[6]; int r, g, bl; if (strncmp(l, "BOX", 3)) continue;
+        if (sscanf(l, "BOX | %lf | %lf | %lf | %lf | %lf | %lf | %d | %d | %d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &r, &g, &bl) != 9) continue;
+        for (int k = 0; k < 6; k++) b[n][k] = (float)v[k]; c[n][0] = (unsigned char)r; c[n][1] = (unsigned char)g; c[n][2] = (unsigned char)bl; n++; }
+    fclose(f); return n;
+}
+
 /* First-person VIEW MODEL (owner 2026-11-26: "can't it just use the real arm"). Minecraft draws the hand in first person as its own small model fixed to the camera, because the body's arm hangs outside the
  * view; so does this: Asa's right arm (the rig's 4x12x4 limb, sleeve colour from rig_<name>.pdl `arm`, hand = its `head` skin) as real 3D boxes in CAMERA space, rotated, perspective-projected with the engine's
  * own focal length and face-lit (top light, front mid, side dark), painted over the finished frame in camera mode 1 only. The held item is built from the same boxes in the arm's frame: a tool = handle + head,
@@ -2882,17 +2896,18 @@ static void bv_hand_color(const char *it, unsigned char *r, unsigned char *g, un
     unsigned h = 7; for (const char *p = it; *p; p++) h = h * 31 + (unsigned char)*p; *r = 90 + h % 120; *g = 90 + (h >> 8) % 120; *b = 90 + (h >> 16) % 120;
 }
 static void bv_draw_hand(const char *root) {
-    static char cached_root[PATH_BUF], item[48], shape[16]; static long long swing = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;
+    static char cached_root[PATH_BUF], item[48], shape[16], model[48], loaded_model[48]; static float mb[600][6]; static unsigned char mc[600][3]; static int nmb = 0; static long long swing = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;
     struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now); long long now_ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
     long long since = (long long)(now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
     if (!g_fbuf || !root || !root[0]) return;
     if (strcmp(cached_root, root) || since > 150 || since < 0) {
-        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; swing = 0;
+        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; model[0] = 0; swing = 0;
         char p[PATH_BUF], l[96]; snprintf(p, sizeof p, "%s/pieces/system/held.txt", root); FILE *f = fopen(p, "r");
-        if (f) { have = 1; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "item=", 5)) snprintf(item, sizeof item, "%s", l + 5); else if (!strncmp(l, "shape=", 6)) snprintf(shape, sizeof shape, "%s", l + 6); else if (!strncmp(l, "swing=", 6)) swing = atoll(l + 6);
+        if (f) { have = 1; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "item=", 5)) snprintf(item, sizeof item, "%s", l + 5); else if (!strncmp(l, "shape=", 6)) snprintf(shape, sizeof shape, "%s", l + 6); else if (!strncmp(l, "model=", 6)) snprintf(model, sizeof model, "%s", l + 6); else if (!strncmp(l, "swing=", 6)) swing = atoll(l + 6);
                 else if (!strncmp(l, "skin=", 5)) sscanf(l + 5, "%d,%d,%d", &skin[0], &skin[1], &skin[2]); else if (!strncmp(l, "sleeve=", 7)) sscanf(l + 7, "%d,%d,%d", &slv[0], &slv[1], &slv[2]); } fclose(f); }
     }
     if (!have) return;
+    if (strcmp(model, loaded_model)) { snprintf(loaded_model, sizeof loaded_model, "%s", model); nmb = model[0] ? bv_model_load(root, model, mb, mc, 600) : 0; }      /* the model file is read again only when the name changes */
     double focal = (g_fh / 2.0) / tan(g_fov_deg * M_PI_LOCAL / 360.0);
     double sw = 0; long long dt = now_ms - swing; if (swing > 0 && dt >= 0 && dt < 300) sw = sin(M_PI_LOCAL * (double)dt / 300.0);
     /* the arm: its shoulder end low and right of the eye, pointing forward, a little up and in; the swing tips it up and toward the centre */
@@ -2902,6 +2917,12 @@ static void bv_draw_hand(const char *root) {
     vm_box(o, ax, ay, az, -A, A, -A, A, LEN * 0.52, LEN, (unsigned char)skin[0], (unsigned char)skin[1], (unsigned char)skin[2], focal);      /* the hand end: skin */
     vm_box(o, ax, ay, az, -A, A, -A, A, 0.0, LEN * 0.52, (unsigned char)slv[0], (unsigned char)slv[1], (unsigned char)slv[2], focal);          /* the sleeve */
     VmV hand = vm_add(o, vm_mul(az, LEN * 0.92)); int tool = strstr(item, "axe") || strstr(item, "shovel") || strstr(item, "pick") || strstr(item, "sword") || strstr(item, "hoe");
+    if (nmb > 0 && shape[0]) {      /* A REAL GUN MODEL (boxes from obj_boxes_op): placed so the grip sits in the hand (MY, MZ), the muzzle flash at its far end */
+        const double MY = -0.05, MZ = -0.20; double zmax = 0, ytop = 0; long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
+        for (int q = 0; q < nmb; q++) { vm_box(hand, ax, ay, az, mb[q][0], mb[q][1], mb[q][2] + MY, mb[q][3] + MY, mb[q][4] + MZ, mb[q][5] + MZ, mc[q][0], mc[q][1], mc[q][2], focal);
+            if (mb[q][5] > zmax) zmax = mb[q][5]; if (mb[q][3] > ytop) ytop = mb[q][3]; }
+        if (fl) vm_box(hand, ax, ay, az, -0.04 * (0.6 + fi), 0.04 * (0.6 + fi), MY + ytop - 0.09, MY + ytop - 0.01, zmax + MZ, zmax + MZ + 0.12 + 0.12 * fi, 255, 230, 100, focal);
+    } else
     if (shape[0]) {      /* A GUN (rmmc D158 D159; the driver writes shape= from the item's GUN row: pistol, rifle, tube, flame, water): boxes in the hand's frame, a muzzle flash / flame / water jet for the length of the swing */
         long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
         if (!strcmp(shape, "tube")) { vm_box(hand, ax, ay, az, -0.10, 0.10, -0.06, 0.14, -0.30, 0.95, 88, 110, 64, focal); vm_box(hand, ax, ay, az, -0.12, 0.12, -0.08, 0.16, 0.85, 1.00, 50, 60, 40, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.20, -0.06, 0.10, 0.30, 60, 50, 40, focal);

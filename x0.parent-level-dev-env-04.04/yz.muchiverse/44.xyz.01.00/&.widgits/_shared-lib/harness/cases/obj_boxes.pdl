@@ -1,0 +1,34 @@
+# obj_boxes: the OBJ-to-boxes converter for real gun models (@.apps/doom/ops/obj_boxes_op.c, drafted by a free worker, read by Claude 2026-12-22).
+# HAND VALUES computed by hand from the spec: a 4x2x1 box at grid 8, length 0.8 is ONE box; an L of two touching boxes is TWO boxes; --flip moves the small one to the far end.
+RESULTS | ../results/obj_boxes.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | convert
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ob | $HOUSE/@.apps/doom/ops/obj_boxes_op.c | -lm
+EXPECT_EXIT | 0 | op-compiles-clean
+RUN | $T/ob | $HOUSE/@.apps/doom/models/fixtures/box.obj | $T/box.out | --grid | 8 | --length | 0.8
+EXPECT_EXIT | 0 | box-converts
+RUN | /usr/bin/grep | -c | ^BOX | $T/box.out
+EXPECT_OUT | 1 | the-box-is-exactly-one-box
+RUN | /usr/bin/grep | -qxF | BOX \p -0.100 \p 0.100 \p 0.000 \p 0.400 \p 0.000 \p 0.800 \p 60 \p 62 \p 70 | $T/box.out
+EXPECT_EXIT | 0 | the-box-row-is-the-hand-value
+RUN | $T/ob | $HOUSE/@.apps/doom/models/fixtures/ell.obj | $T/ell.out | --grid | 8 | --length | 0.8
+EXPECT_EXIT | 0 | ell-converts
+RUN | /usr/bin/grep | -c | ^BOX | $T/ell.out
+EXPECT_OUT | 2 | the-l-shape-is-two-boxes
+RUN | /usr/bin/grep | -qxF | BOX \p -0.100 \p 0.100 \p 0.200 \p 0.400 \p 0.000 \p 0.200 \p 60 \p 62 \p 70 | $T/ell.out
+EXPECT_EXIT | 0 | the-small-box-sits-at-the-near-end
+RUN | $T/ob | $HOUSE/@.apps/doom/models/fixtures/ell.obj | $T/ellf.out | --grid | 8 | --length | 0.8 | --flip | --rgb | 10,20,30
+EXPECT_EXIT | 0 | flip-and-rgb-accepted
+RUN | /usr/bin/grep | -qxF | BOX \p -0.100 \p 0.100 \p 0.200 \p 0.400 \p 0.600 \p 0.800 \p 10 \p 20 \p 30 | $T/ellf.out
+EXPECT_EXIT | 0 | flip-moves-it-to-the-far-end-with-the-colour
+RUN | $T/ob | $HOUSE/@.apps/doom/models/fixtures/bad.obj | $T/bad.out
+EXPECT_EXIT | 2 | a-face-index-out-of-range-is-refused
+RUN | /usr/bin/test | -e | $T/bad.out
+EXPECT_EXIT | 1 | a-refusal-writes-nothing
+RUN | $T/ob | $HOUSE/@.apps/doom/models/fixtures/box.obj | $T/g3.out | --grid | 3
+EXPECT_EXIT | 2 | grid-below-4-is-refused
+RUN | $T/ob | $T/nofile.obj | $T/nf.out
+EXPECT_EXIT | 2 | a-missing-input-is-refused
