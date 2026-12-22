@@ -1,0 +1,30 @@
+# glb_pose: pose a skinned GLB at a time of a clip (D258 step S2; drafted by a free worker on jb, read line by line, judged by a node skinning oracle that is NOT part of the repo).
+# HAND VALUES for fixtures/tiny.glb (2 joints, clip Spin turns joint 1 by 90 degrees about z in 1 s). Bind pose v3 (1,1,0) v4 (2,0,0). Spin t=1: v1 (0,0,0) v2 (1,0,0) v3 (0,0,0) v4 (1,1,0), faces `f 1 2 3` and `f 2 4 3`. Spin t=0.5: v3 (0.2929,0.7071,0) v4 (1.7071,0.7071,0).
+RESULTS | ../results/glb_pose.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | glb_pose_poses_a_skinned_mesh
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gp | $HOUSE/@.apps/doom/ops/glb_pose_op.c | -I | $HOUSE/&.widgits/_shared-lib | -lm
+EXPECT_EXIT | 0 | the-op-compiles-clean-with-werror
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | - | 0 | $T/bind.obj
+EXPECT_EXIT | 0 | the-bind-pose-is-written
+RUN | cat | $T/bind.obj
+EXPECT_OUT | v 1.0000 1.0000 0.0000 | bind-v3-is-1-1-0
+EXPECT_OUT | v 2.0000 0.0000 0.0000 | bind-v4-is-2-0-0
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | Spin | 1 | $T/t1.obj
+EXPECT_EXIT | 0 | spin-at-1-s-is-written
+RUN | cat | $T/t1.obj
+EXPECT_OUT | v 1.0000 1.0000 0.0000 | spin-1-v4-is-1-1-0
+EXPECT_OUT | f 2 4 3 | the-second-face-is-kept
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | Spin | 0.5 | $T/t05.obj
+RUN | cat | $T/t05.obj
+EXPECT_OUT | v 0.2929 0.7071 0.0000 | spin-half-v3-is-0.2929-0.7071
+EXPECT_OUT | v 1.7071 0.7071 0.0000 | spin-half-v4-is-1.7071-0.7071
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | Nope | 0 | $T/x.obj
+EXPECT_EXIT | 2 | an-unknown-clip-exits-2
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/notglb.glb | - | 0 | $T/y.obj
+EXPECT_EXIT | 2 | a-file-that-is-not-a-glb-exits-2
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | Spin | abc | $T/z.obj
+EXPECT_EXIT | 2 | a-bad-time-argument-exits-2
