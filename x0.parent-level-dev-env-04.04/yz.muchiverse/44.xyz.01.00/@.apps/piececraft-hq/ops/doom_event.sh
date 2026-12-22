@@ -204,6 +204,23 @@ build_op() {
 }
 reap_orphan_gcc
 
+# 2026-12-22 (owner: the start must always be ON the board): true when EVERY window showing Doom (piececraft, the main editor package, each editor instance) has the marine possessed AND stands above the floor (pos_z > 0). pc_generate_chunk resets possessed_id and pos_z in each window at its own time, so the New Game loop must watch all of them, not only piececraft.
+doom_windows_ok() {
+    for xe2 in "$PCHQ/pieces/xelector_01/state.txt" "$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt" "$HOUSE/@.apps/rpg-edit-hq/instances"/*/pieces/xelector_01/state.txt; do
+        [ -f "$xe2" ] || continue
+        wr="${xe2%/pieces/xelector_01/state.txt}"
+        if [ "$xe2" != "$PCHQ/pieces/xelector_01/state.txt" ]; then
+            grep -q '^map_id=doom$' "$wr/pieces/world_01/state.txt" 2>/dev/null || continue
+        fi
+        id=$(sed -n 's/^possessed_id=//p' "$xe2" 2>/dev/null | head -1)
+        z=$(sed -n 's/^pos_z=//p' "$xe2" 2>/dev/null | head -1)
+        z=${z%%.*}
+        [ "$id" = "rig:asa" ] || return 1
+        [ "${z:-0}" -gt 0 ] 2>/dev/null || return 1
+    done
+    return 0
+}
+
 # hangar_start: a new hangar play. doom_start_op writes the START and RESET rows; the old play ledger is archived (renamed), never deleted.
 hangar_start() {
     build_op "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE/@.apps/doom/ops/doom_start_op.c" || return 0
@@ -342,8 +359,8 @@ case "$VERB" in
         xe="$PCHQ/pieces/xelector_01/state.txt"
         stable=0
         i=0
-        while [ "$i" -lt 30 ]; do
-            id=$(sed -n 's/^possessed_id=//p' "$xe" 2>/dev/null | head -1)
+        while [ "$i" -lt 80 ]; do
+            doom_windows_ok && id="rig:asa" || id="none"
             if [ "$id" = "rig:asa" ]; then
                 stable=$((stable + 1))
                 [ "$stable" -ge 10 ] && break
