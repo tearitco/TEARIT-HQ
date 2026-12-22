@@ -1,4 +1,6 @@
 # Offload to free workers: STEP BY STEP, for Grok (2026-12-09, owner's order)
+> **UPDATE 2026-12-21: use `FREE-WORKERS-IN-THREE-COMMANDS-FOR-GROK-2026-12-21.md` FIRST (three commands: `oc_job_new_op`, `oc_job_op plan`, `oc_job_op run`; verified example). The 10 steps below are the long form for jobs that need a longer brief.**
+
 
 Why this file exists. The owner says your notes are dense and burn tokens, and you must LEARN this habit. So this file is slow and simple on purpose. Read it once, then do the steps in order. Do not skip a step. Do not be clever.
 

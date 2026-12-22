@@ -1,0 +1,5 @@
+Work ONLY inside this folder. No Python, no shell scripts, libc only, C gnu11. Do not edit any other file.
+Create ONE file sumcol.c: a program `sumcol <file>` that reads a text file with one integer per line (blank lines and lines starting with '#' are skipped) and prints the SUM as one integer and a newline. Exit 2 with a message on stderr if the file cannot be opened or a line is not an integer.
+Example: the file example_sumcol.numbers.txt in this folder must print 42.
+Judge (run by the manager, never edit it): gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o s.bin sumcol.c and ./s.bin example_sumcol.numbers.txt must print 42, and ./s.bin missing.txt must exit 2.
+Write NOTES.md (3 lines: what you did) and stop.

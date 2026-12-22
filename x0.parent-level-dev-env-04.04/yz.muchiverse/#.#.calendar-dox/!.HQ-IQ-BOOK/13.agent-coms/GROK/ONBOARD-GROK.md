@@ -8,6 +8,8 @@
 
 > **SKILLS (2026-12-21): you do not have the skill loader Claude has. Read `HOW-TO-USE-CLAUDES-SKILL-FILES-LIKE-CLAUDE-DOES-2026-12-21.md`: 13 procedures with commands that RAN (key channel, photo tools, free workers, renderer rules). Match your task to the table, open the file in full (`git show claude:.claude/skills/<name>/SKILL.md` works from any worktree), and write `SKILLS-READ: <name>` in your status file.**
 
+> **FREE WORKERS (owner 2026-12-21: use them by default): read `FREE-WORKERS-IN-THREE-COMMANDS-FOR-GROK-2026-12-21.md`. Three commands do what the old 10 steps did. Every report states WRITTEN-BY and, if you wrote more than 10 lines yourself, `SELF-WRITTEN-WHY:`.**
+
 **Your scope is the Doom hangar only.** Not the elevator in rmmc (Claude's, parked), not the dump-key chunks (Claude's). If you find yourself in either, stop and say so.
 
 ### Read in this order (about 30 minutes; each one is short)
