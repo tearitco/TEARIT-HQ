@@ -20,6 +20,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <dirent.h>
 
 #define PB 4096
 
@@ -169,8 +170,12 @@ static int join2(char *dst, size_t n, const char *a, const char *b) {
     return 0;
 }
 
+static int slurp(const char *p, char *buf, size_t n);
+
 /* Possess the marine from the events projection hangar_events_op just wrote.
- * The cell is the rig:asa row. No spawn numbers live in this file. */
+ * The cell is the rig:asa row. No spawn numbers live in this file.
+ * 2026-12-22 (owner: the starting position must always be ON the board, never mid air): the window's xelector also gets pos_z = floor_z + 1,
+ * floor_z read from that window's own pieces/system/board_manifest.txt (the generator resets pos_z to 0, which is 16 levels BELOW the floor). A window with no manifest keeps its pos_z. */
 static int write_xe(const char *house, const char *rel, const char *xs, const char *ys) {
     char dir[PB], xe[PB];
     if (join2(dir, sizeof dir, house, "/")) return 1;
@@ -181,7 +186,46 @@ static int write_xe(const char *house, const char *rel, const char *xs, const ch
     if (set_kv(xe, "pos_x", xs)) return 1;
     if (set_kv(xe, "pos_y", ys)) return 1;
     if (set_kv(xe, "possessed_id", "rig:asa")) return 1;
+    {
+        char mf[PB], mb[2048];
+        const char *q;
+        if (!join2(mf, sizeof mf, dir, "/../system/board_manifest.txt") && !slurp(mf, mb, sizeof mb) && (q = strstr(mb, "floor_z=")) != NULL) {
+            char zs[16];
+            snprintf(zs, sizeof zs, "%d", atoi(q + 8) + 1);
+            if (set_kv(xe, "pos_z", zs)) return 1;
+        }
+    }
     return 0;
+}
+
+/* a window root whose own world_01 shows the Doom book */
+static int world_is_doom(const char *root) {
+    char p[PB], b[512];
+    if (join2(p, sizeof p, root, "/pieces/world_01/state.txt")) return 0;
+    if (slurp(p, b, sizeof b)) return 0;
+    return strstr(b, "map_id=doom\n") != NULL;
+}
+
+/* Every window that is showing Doom gets the marine possessed: the main editor package and each editor instance (an editor window opened second has its own root),
+ * not only piececraft-hq. A window whose world is another book is never touched. */
+static void possess_windows(const char *house, const char *xs, const char *ys) {
+    char dir[PB], idir[PB];
+    DIR *dp;
+    struct dirent *e;
+    if (!join2(dir, sizeof dir, house, "/@.apps/rpg-edit-hq/rpg-edit-hq-pchq") && world_is_doom(dir))
+        (void)write_xe(house, "@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01", xs, ys);
+    if (join2(idir, sizeof idir, house, "/@.apps/rpg-edit-hq/instances")) return;
+    dp = opendir(idir);
+    if (!dp) return;
+    while ((e = readdir(dp)) != NULL) {
+        char base[PB], root[PB], rl[PB], rel[PB];
+        if (e->d_name[0] == '.' || strlen(e->d_name) > 100) continue;
+        if (join2(base, sizeof base, idir, "/") || join2(root, sizeof root, base, e->d_name)) continue;
+        if (!world_is_doom(root)) continue;
+        if (join2(rl, sizeof rl, "@.apps/rpg-edit-hq/instances/", e->d_name) || join2(rel, sizeof rel, rl, "/pieces/xelector_01")) continue;
+        (void)write_xe(house, rel, xs, ys);
+    }
+    closedir(dp);
 }
 
 static int do_possess(const char *house, const char *desk) {
@@ -216,6 +260,7 @@ static int do_possess(const char *house, const char *desk) {
             if (write_xe(house, "@.apps/doom/doom-pchq/pieces/xelector_01", xs, ys)) return 1;
         }
     }
+    possess_windows(house, xs, ys);
     return 0;
 }
 
@@ -267,10 +312,25 @@ static int selftest(const char *d) {
     VERDICT(do_start(d, "e1m1_hangar") == 0, "start-ok");
     join2(p, sizeof p, book, "/e1m1_hangar/events.txt");
     put(p, "7 8 200 40 40 rig:asa 0 2 0\n");
+    /* 2026-12-22: the floor is z 16, so a start must stand at 17 (never 0, which is under the floor); a Doom editor instance is possessed too, a window showing another book is not */
+    snprintf(p, sizeof p, "%s/@.apps/piececraft-hq/pieces/system", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/@.apps/piececraft-hq/pieces/system/board_manifest.txt", d); put(p, "floor_z=16\n");
+    snprintf(p, sizeof p, "%s/@.apps/rpg-edit-hq/instances/a1/pieces/world_01", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/@.apps/rpg-edit-hq/instances/a1/pieces/system", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/@.apps/rpg-edit-hq/instances/a1/pieces/world_01/state.txt", d); put(p, "map_id=doom\ndesk_id=e1m1_hangar\n");
+    snprintf(p, sizeof p, "%s/@.apps/rpg-edit-hq/instances/a1/pieces/system/board_manifest.txt", d); put(p, "floor_z=16\n");
+    snprintf(p, sizeof p, "%s/@.apps/rpg-edit-hq/instances/b2/pieces/world_01", d); mkdir_p(p);
+    snprintf(p, sizeof p, "%s/@.apps/rpg-edit-hq/instances/b2/pieces/world_01/state.txt", d); put(p, "map_id=cdda\ndesk_id=x\n");
     VERDICT(do_possess(d, "e1m1_hangar") == 0, "possess-reads-asa-row");
     join2(p, sizeof p, d, "/@.apps/piececraft-hq/pieces/xelector_01/state.txt");
     slurp(p, buf, sizeof buf);
     VERDICT(strstr(buf, "possessed_id=rig:asa\n") && strstr(buf, "pos_x=7\n") && strstr(buf, "pos_y=8\n"), "possess-cell-is-the-row");
+    VERDICT(strstr(buf, "pos_z=17\n") != NULL, "possess-stands-on-the-floor-z17");
+    join2(p, sizeof p, d, "/@.apps/rpg-edit-hq/instances/a1/pieces/xelector_01/state.txt");
+    slurp(p, buf, sizeof buf);
+    VERDICT(strstr(buf, "possessed_id=rig:asa\n") && strstr(buf, "pos_z=17\n"), "doom-editor-instance-possessed-on-the-floor");
+    join2(p, sizeof p, d, "/@.apps/rpg-edit-hq/instances/b2/pieces/xelector_01/state.txt");
+    VERDICT(access(p, F_OK) != 0, "other-book-window-untouched");
     join2(p, sizeof p, book, "/e1m1_hangar/events.txt");
     put(p, "SECTION | KEY | VALUE\n");
     VERDICT(do_possess(d, "e1m1_hangar") == 4, "possess-absent-refused");

@@ -296,6 +296,37 @@ static int default_yaw(const char *root) {
     return (y >= 0 && y <= 359) ? y : 180;
 }
 
+/* EYE | <level> in the shown page's camera.pdl (owner 2026-12-22: the first view must stand ON the board, never under it or in the air): the cam_z_level a first / third person camera starts and resets to for THIS page.
+ * Doom's floor is at z 16, so level 0 put the eye under the floor (underside of the slab, void below) and level 3 stands on it. Looked up from the page the window shows (world_01 map_id + desk_id), in the book's own folder
+ * <house>/@.apps/<map>/<map>-pchq/pieces/system/maps/<map>/<desk>/camera.pdl, then in this window's own maps folder. No row, no page or no file = 0, exactly the old behaviour for every other book. */
+static int default_eye_level(const char *root) {
+    if (!root || !root[0]) return 0;
+    char wst[PATH_BUF], map[64] = "", desk[96] = "", paths[2][PATH_BUF];
+    snprintf(wst, sizeof(wst), "%s/pieces/world_01/state.txt", root);
+    read_kv_str(wst, "map_id", map, sizeof(map));
+    read_kv_str(wst, "desk_id", desk, sizeof(desk));
+    if (!map[0] || !desk[0] || strchr(map, '/') || strchr(desk, '/') || strstr(map, "..") || strstr(desk, "..")) return 0;
+    const char *at = strstr(root, "/@.apps/");
+    paths[0][0] = 0;
+    if (at) snprintf(paths[0], sizeof(paths[0]), "%.*s/@.apps/%s/%s-pchq/pieces/system/maps/%s/%s/camera.pdl", (int)(at - root), root, map, map, map, desk);
+    snprintf(paths[1], sizeof(paths[1]), "%s/pieces/system/maps/%s/%s/camera.pdl", root, map, desk);
+    for (int i = 0; i < 2; i++) {
+        if (!paths[i][0]) continue;
+        FILE *f = fopen(paths[i], "r");
+        if (!f) continue;
+        char l[256];
+        int lvl = 0, found = 0;
+        while (fgets(l, sizeof l, f)) {
+            if (strncmp(l, "EYE", 3) != 0) continue;
+            char *b = strchr(l, '|');
+            if (b) { lvl = atoi(b + 1); found = 1; break; }
+        }
+        fclose(f);
+        if (found) return (lvl >= -60 && lvl <= 60) ? lvl : 0;
+    }
+    return 0;
+}
+
 static void write_kv(const char *path, const char *key, const char *value) {
     FILE *f = fopen(path, "r");
     char lines[64][MAX_LINE];
@@ -1493,7 +1524,7 @@ static int handle_one_key(int key) {
              * doesn't fling the follow-camera off with a huge offset */
             write_kv_int(state_path, "cam_pan_x", 0);
             write_kv_int(state_path, "cam_pan_z", 0);
-            write_kv_int(state_path, "cam_z_level", 0);
+            write_kv_int(state_path, "cam_z_level", default_eye_level(focused_project_root));
         } else if (camera_mode == 4) {
             /* Center pan on the selector (same as 'f' reset below, and
              * for the same reason: mode 4's pan is ABSOLUTE map coords,
@@ -1586,7 +1617,7 @@ static int handle_one_key(int key) {
             /* also clear any w/a/s/d + c/v offset so 'f' fully re-centres */
             write_kv_int(state_path, "cam_pan_x", 0);
             write_kv_int(state_path, "cam_pan_z", 0);
-            write_kv_int(state_path, "cam_z_level", 0);
+            write_kv_int(state_path, "cam_z_level", default_eye_level(focused_project_root));
         } else if (camera_mode == 3) {
             /* Same real "cam_pan_y is a height, not a row" fix as the
              * '1'-'4' switch block above. */
