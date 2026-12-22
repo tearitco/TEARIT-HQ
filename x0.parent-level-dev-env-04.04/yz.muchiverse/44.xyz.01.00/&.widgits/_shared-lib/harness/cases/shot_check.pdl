@@ -1,0 +1,23 @@
+# shot_check (2026-12-21): proof as data. The checker compares text frames (the output of frame_ascii_op) with expected ranges. HAND: a fixture frame with COUNT T=179 y=734 COLOURS 4 HORIZON 10 passes ranges that contain those numbers and fails a range that excludes them.
+RESULTS | ../results/shot_check.txt
+
+CASE | ranges
+SCRATCH
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/sc | $HOUSE/&.widgits/board-viewer/tools/shot_check_op.c
+EXPECT_EXIT | 0 | compiles-without-warnings
+MKDIR | out
+WRITE | out/a.txt | FRAME 846x395 box 30,40,760,380 hash 0000abcd\nKKKK\nCOUNT S=7 K=591 g=10 G=0 B=42 T=179 y=734 W=0 R=1 O=0 Y=0 U=16 P=4 ?=0\nHORIZON 10\nCOLOURS 4\n
+WRITE | pass.pdl | a | T | 150 | 200\na | y | 700 | 760\na | COLOURS | 3 | 5\na | HORIZON | 10 | 10\n
+RUN | $T/sc | $T/out | $T/pass.pdl
+EXPECT_EXIT | 0 | HAND-all-four-ranges-contain-the-observed-numbers
+EXPECT_OUT | SUMMARY pass=4 fail=0 | HAND-four-pass
+WRITE | failrange.pdl | a | T | 0 | 100\n
+RUN | $T/sc | $T/out | $T/failrange.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-range-that-excludes-179-fails
+EXPECT_OUT | FAIL a T=179 want 0..100 | NEGATIVE-the-fail-line-names-the-value
+WRITE | nofile.pdl | b | T | 0 | 999\n
+RUN | $T/sc | $T/out | $T/nofile.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-missing-frame-file-is-a-fail
+RUN | $T/sc | $T/out | $T/none.pdl
+EXPECT_EXIT | 6 | NEGATIVE-a-missing-expect-file-is-exit-6
+WRITE | horizon.txt | HORIZON none\n

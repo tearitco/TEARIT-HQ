@@ -169,6 +169,22 @@ static int emit_base(FILE *o, const char *model, const Body *b) {
         return 4;
     }
     double top = centre_h + sqrt((double)b->r * b->r - edx * edx - edy * edy);
+    /* ANCHORED COPY (2026-12-21, D255 option 6): the copy is an ANCHOR group (model rows verbatim, scaled about the source origin onto the anchor cell); the engine lifts it onto the ball under the anchor and turns it to the ball surface (bv_render_3d.c frame loop, balls since 2026-12-21). */
+    if (getenv("SB_ANCHOR") && strstr(getenv("SB_ANCHOR"), b->id)) {      /* SB_ANCHOR=moon,mars (a list of body ids): those bodies get ANCHOR groups (tilted onto the ball by the engine); default none = flat baked copies. SB_SKIP=mothra,frontier leaves a copy out (bisecting). Balls are always written first. */
+    fprintf(o, "ANCHOR | %.4f | %.4f | %.6f | %.4f | %.4f | 0.0000\n", b->cx + edx - 0.5, b->cy + edy - 0.5, ecale, eox, eoy);
+    while (fgets(ln, sizeof ln, m)) {
+        char *gf[16]; char copy[1200];
+        if (strncmp(ln, "GEO", 3)) continue;
+        snprintf(copy, sizeof copy, "%s", ln);
+        int gn = split(copy, gf, 16);
+        if (gn < 9) continue;
+        fprintf(o, "GEO | %s | %s%s_%s", gf[1], b->id, etag, gf[2]);
+        for (int q = 3; q < gn; q++) fprintf(o, " | %s", gf[q]);
+        fputc(0x0a, o);
+    }
+    fclose(m);
+    return 0;
+    }      /* end of the Moon-only anchored path; every other body is baked below */
     while (fgets(ln, sizeof ln, m)) {
         char *fl[16];
         char c1[64], c2[64], name[120];
@@ -289,11 +305,15 @@ int main(int argc, char **argv) {
         return 5;
     }
     fprintf(o, "# space_bodies_op (generated from space.pdl; do not edit): balls and Mothra base copies in page cell space, copied by piece_project_op before the first ANCHOR\n");
-    int nbase = 0, nfr = 0;
+    /* BALLS FIRST (2026-12-21, found by a research agent with numbers): a ball written after an ANCHOR row is read by the loader as part of that group and takes its scale and offset (Mars loaded as a 0.098-cell ball inside the Moon frontier). Every ball goes before the first ANCHOR. */
     for (int i = 0; i < nb; i++) {
         Body *b = &bodies[i];
         fprintf(o, "GEO | SEG | %s | %.5f | %d | %s | %s | %d,%d | %d,%d | %s\n", b->id, centre_h, b->r, "ball", "ball", b->cx, b->cy, b->cx, b->cy, b->color);
-        if (b->base) {
+    }
+    int nbase = 0, nfr = 0;
+    for (int i = 0; i < nb; i++) {
+        Body *b = &bodies[i];
+        if (b->base && !(getenv("SB_SKIP") && strstr(getenv("SB_SKIP"), "mothra"))) {
             ecale = bscale; eox = ox; eoy = oy; edx = 0; edy = 0; etag = "";
             int r2 = emit_base(o, model, b);
             if (r2) {
@@ -304,7 +324,7 @@ int main(int argc, char **argv) {
             }
             nbase++;
         }
-        if (b->frontier) {
+        if (b->frontier && !(getenv("SB_SKIP") && strstr(getenv("SB_SKIP"), "frontier"))) {
             char fm[PB];
             snprintf(fm, sizeof fm, "%s/models/frontier_lod.geom3d.txt", argv[1]);
             if (!strcmp(b->id, "moon")) { char fmm[PB]; snprintf(fmm, sizeof fmm, "%s/models/frontier_moon.geom3d.txt", argv[1]); if (access(fmm, R_OK) == 0) snprintf(fm, sizeof fm, "%s", fmm); }      /* the Moon gets the richer frontier (mall walls, cars, planes), 2026-12-21 */

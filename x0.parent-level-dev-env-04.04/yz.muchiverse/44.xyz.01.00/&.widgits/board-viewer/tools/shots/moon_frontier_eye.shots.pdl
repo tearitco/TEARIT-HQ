@@ -1,0 +1,1 @@
+# moon_frontier_eye.shots.pdl: name | x | y | yaw | pitch | pan_x | pan_y | pan_z | level. Under an exact eye (board_shot_op eye) use the eye verb instead; this list is for the cursor-driven view only.

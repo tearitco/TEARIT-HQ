@@ -1,0 +1,6 @@
+# moon_frontier_flat.expect.pdl (2026-12-21): the GOLDEN checks for the Moon frontier seen at human eye level from the flat (baked) copies, state: flat copies + models/frontier_moon.geom3d.txt + balls first. Produced with the shots list moon_frontier_eye.shots.pdl.
+# Observed on 2026-12-21 (frame opened, cars and mall wall visible): T 179, y 734, K 591, B 42, g 10, COLOURS 4. Ranges are about +-25 percent. A change that breaks the picture breaks these.
+mall_front | T | 130 | 230
+mall_front | y | 560 | 900
+mall_front | K | 440 | 740
+mall_front | B | 20 | 80
