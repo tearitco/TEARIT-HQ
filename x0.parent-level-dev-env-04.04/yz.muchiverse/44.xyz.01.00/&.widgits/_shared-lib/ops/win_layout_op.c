@@ -21,6 +21,7 @@
  *         done one at a time. --dry prints the same OPEN lines and does nothing else.
  * save with no open book window leaves the old file alone (after a crash the desktop may be empty for a moment; an empty save would erase the memory).
  * Never kills anything, never writes any file but the out.pdl and (put back) last_book.txt. Judge: jobs/win_layout_judge.txt.
+* Also (2026-12-22): TOOL rows for tool windows in TOOLS[] (co-lab); see load_tools.
  * Build: gcc -std=gnu11 -O2 -Wall -Wextra -o ops/+x/win_layout_op.+x ops/win_layout_op.c -lX11 */
 #define _GNU_SOURCE
 #include <ctype.h>
@@ -37,6 +38,11 @@
 #define MAXW 64
 typedef struct { int pid; unsigned long win; int x, y, w, h, min; char app[128], slot[64], book[96], page[96]; } Win;
 
+/* TOOL windows (2026-12-22, owner: the co-lab window was not restored after a desk restart): a window that is not a book board but has its own launcher.
+ * Matched by the registry row title; launched by `bash <house>/<launcher> <house>` (the launcher takes the house root); saved as  TOOL | <name> | x | y | w | h | minimized. */
+static const struct { const char *title, *name, *launcher; } TOOLS[] = { { "Co-lab-h-ai", "co-lab-hai", "&.hq-apps/co-lab-hai/button.sh" } };
+#define NTOOLS ((int)(sizeof TOOLS / sizeof TOOLS[0]))
+typedef struct { int tool, pid; unsigned long win; int x, y, w, h, min; } ToolWin;
 static int kv(const char *file, const char *key, char *out, size_t cap) {
     out[0] = 0; FILE *f = fopen(file, "r"); if (!f) return 0;
     char ln[512]; size_t kl = strlen(key);
@@ -95,6 +101,28 @@ static int load(const char *desk, const char *proc, Win *w, int cap) {
         n++;
     }
     closedir(d); qsort(w, (size_t)n, sizeof *w, cmpw); return n;
+}
+/* live tool windows: a registry row whose title is in TOOLS and whose process is alive */
+static int load_tools(const char *desk, const char *proc, ToolWin *t, int cap) {
+    DIR *d = opendir(desk); if (!d) return -1;
+    int n = 0; struct dirent *e;
+    while ((e = readdir(d)) && n < cap) {
+        const char *pre = "livedesk_hq_windows_"; if (strncmp(e->d_name, pre, strlen(pre))) continue;
+        char path[PB]; snprintf(path, sizeof path, "%s/%s", desk, e->d_name);
+        FILE *f = fopen(path, "r"); if (!f) continue;
+        char line[2048], v[128]; if (!fgets(line, sizeof line, f)) { fclose(f); continue; } fclose(f);
+        if (!field(line, "title", v, sizeof v)) continue;
+        int k = -1; for (int i = 0; i < NTOOLS; i++) if (!strcmp(v, TOOLS[i].title)) k = i;
+        if (k < 0) continue;
+        char pv[32]; if (!field(line, "pid", pv, sizeof pv)) continue;
+        int pid = atoi(pv); char pp[PB]; snprintf(pp, sizeof pp, "%s/%d", proc, pid); struct stat st; if (pid <= 0 || stat(pp, &st)) continue;   /* a stale row of a dead process */
+        ToolWin *o = &t[n++]; memset(o, 0, sizeof *o); o->tool = k; o->pid = pid;
+        o->win = field(line, "win", v, sizeof v) ? strtoul(v, NULL, 0) : 0;
+        o->x = field(line, "x", v, sizeof v) ? atoi(v) : 0; o->y = field(line, "y", v, sizeof v) ? atoi(v) : 0;
+        o->w = field(line, "w", v, sizeof v) ? atoi(v) : 0; o->h = field(line, "h", v, sizeof v) ? atoi(v) : 0;
+        o->min = field(line, "minimized", v, sizeof v) ? atoi(v) : 0;
+    }
+    closedir(d); return n;
 }
 static int have(const Win *w, int n, const char *app, const char *book, const char *page) {
     for (int i = 0; i < n; i++) if (!strcmp(w[i].app, app) && !strcmp(w[i].book, book) && !strcmp(w[i].page, page)) return 1;
@@ -178,6 +206,9 @@ int main(int argc, char **argv) {
         fprintf(o, "# win_layout_op save (generated): one LAYOUT row per open book window; restored by win_layout_op restore\n");
         for (int i = 0; i < n; i++) fprintf(o, "LAYOUT | %s | %s | %s | %s | %d | %d | %d | %d | %d\n", w[i].app, w[i].slot, w[i].book, w[i].page, w[i].x, w[i].y, w[i].w, w[i].h, w[i].min);
         if (fclose(o) || rename(tmp, file)) { remove(tmp); return 2; }
+        { static ToolWin tw[8]; int nt = load_tools(desk, proc, tw, 8); if (nt > 0) {
+            if (xgeom) { static Win tmp[8]; for (int i = 0; i < nt; i++) { memset(&tmp[i], 0, sizeof tmp[i]); tmp[i].win = tw[i].win; tmp[i].x = tw[i].x; tmp[i].y = tw[i].y; tmp[i].w = tw[i].w; tmp[i].h = tw[i].h; } real_geometry(tmp, nt); for (int i = 0; i < nt; i++) { tw[i].x = tmp[i].x; tw[i].y = tmp[i].y; tw[i].w = tmp[i].w; tw[i].h = tmp[i].h; } }
+            FILE *ap = fopen(file, "a"); if (ap) { for (int i = 0; i < nt; i++) fprintf(ap, "TOOL | %s | %d | %d | %d | %d | %d\n", TOOLS[tw[i].tool].name, tw[i].x, tw[i].y, tw[i].w, tw[i].h, tw[i].min); fclose(ap); } } }
         printf("save windows=%d\n", n); return 0;
     }
     if (strcmp(verb, "plan") && strcmp(verb, "restore")) { fprintf(stderr, "win_layout_op: unknown verb %s\n", verb); return 2; }
@@ -208,5 +239,18 @@ int main(int argc, char **argv) {
         if (sl >= 0) wr_all(lb, saved, (size_t)sl); else remove(lb);   /* the editor's own file goes back byte for byte */
         if (c > 0) waitpid(c, NULL, WNOHANG);
     }
+    { FILE *tf = fopen(file, "r"); char ln[512]; static ToolWin live[8]; int nl2 = load_tools(desk, proc, live, 8);
+      while (tf && fgets(ln, sizeof ln, tf)) { if (strncmp(ln, "TOOL | ", 7)) continue; char nm[64]; int x, y, ww, hh, mn;
+        if (sscanf(ln + 7, "%63[^ ] | %d | %d | %d | %d | %d", nm, &x, &y, &ww, &hh, &mn) < 5) continue;
+        int k = -1; for (int i = 0; i < NTOOLS; i++) if (!strcmp(nm, TOOLS[i].name)) k = i; if (k < 0) continue;
+        int alive = 0; for (int i = 0; i < nl2; i++) if (live[i].tool == k) alive = 1; if (alive) { got++; continue; }
+        printf("OPEN TOOL %s %d %d\n", nm, x, y); open++; if (strcmp(verb, "restore") || dry) continue;
+        char btn[PB]; snprintf(btn, sizeof btn, "%s/%s", house, TOOLS[k].launcher); if (access(btn, R_OK)) { fprintf(stderr, "win_layout_op: no launcher %s\n", btn); continue; }
+        int before[8], nb0 = nl2; for (int i = 0; i < nl2; i++) before[i] = live[i].pid;
+        pid_t c = fork(); if (c == 0) { if (chdir(house) != 0 || !freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) _exit(126); execlp("bash", "bash", btn, house, (char *)NULL); _exit(127); }
+        unsigned long nw = 0; for (int t2 = 0; t2 < wait_s && !nw; t2++) { sleep(1); int m = load_tools(desk, proc, live, 8); if (m < 0) break; nl2 = m; for (int i = 0; i < nl2 && !nw; i++) { int old = 0; for (int j = 0; j < nb0; j++) if (before[j] == live[i].pid) old = 1; if (!old && live[i].tool == k && live[i].win) nw = live[i].win; } }
+        if (nw) { Display *d = XOpenDisplay(NULL); if (d) { sleep(2); XMoveWindow(d, nw, x, y); XFlush(d); XCloseDisplay(d); } printf("MOVED 0x%lx %d %d\n", nw, x, y); } else printf("TIMEOUT TOOL %s\n", nm);
+        if (c > 0) waitpid(c, NULL, WNOHANG); }
+      if (tf) fclose(tf); }
     printf("plan open=%d have=%d\n", open, got); return 0;
 }

@@ -15,4 +15,9 @@ RUN | sh | -c | cd $T; sh win_layout_judge.txt > /dev/null 2>&1; echo "layout-ju
 EXPECT_OUT_IS | layout-judge-exit=0 | layout-op-judge-save-plan-dry-restore-unsafe-id-empty-save-keeps-file
 RUN | sh | -c | cd $T; sed -i 's/!strcmp(w\[i\].page, page)) return 1;/1) return 0;/' win_layout_op.c; sh win_layout_judge.txt > /dev/null 2>&1; echo "mutant-exit=$?"
 EXPECT_OUT_IS | mutant-exit=1 | NEGATIVE-a-plan-that-ignores-open-windows-turns-the-judge-red
+COPY | &.widgits/_shared-lib/ops/win_layout_op.c | win_layout_op.c
+RUN | sh | -c | cd $T; sh win_layout_judge.txt > /dev/null 2>&1; echo "fresh-judge-exit=$?"
+EXPECT_OUT_IS | fresh-judge-exit=0 | the-fresh-copy-is-green-before-the-tool-mutant
+RUN | sh | -c | cd $T; sed -i 's/if (!strcmp(v, TOOLS\[i\].title)) k = i;/if (0) k = i;/' win_layout_op.c; sh win_layout_judge.txt > /dev/null 2>&1; echo "tool-mutant-exit=$?"
+EXPECT_OUT_IS | tool-mutant-exit=1 | NEGATIVE-b-a-loader-that-never-matches-the-tool-title-turns-the-judge-red
 CLEAN |

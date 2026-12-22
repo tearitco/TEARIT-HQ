@@ -25,6 +25,13 @@ printf 'LAYOUT | ed | main | bad book | x | 1 | 2 | 3 | 4 | 0\n' > bad.pdl
 if ./wl plan $H nosuch.pdl --proc $H/proc 2>/dev/null; then exit 1; fi
 if ./wl frob $H lay.pdl --proc $H/proc 2>/dev/null; then exit 1; fi
 if ./wl save $H lay.pdl --proc $H/nodir 2>/dev/null; then exit 1; fi
+# TOOL windows (2026-12-22: the co-lab window was not restored after a desk restart): saved with their position, planned as OPEN TOOL when not alive, a stale registry row of a dead process counts as absent
+mkdir -p $H/proc/103; printf 'win=0x13|pid=103|title=Co-lab-h-ai|x=1557|y=204|w=665|h=1123|minimized=0|focused=0\n' > $H/#.desktop/livedesk_hq_windows_103.txt
+./wl save $H $PWD/lay2.pdl --proc $H/proc > /dev/null; grep '^TOOL' lay2.pdl > tool.txt; printf 'TOOL | co-lab-hai | 1557 | 204 | 665 | 1123 | 0\n' > want_t.txt; cmp tool.txt want_t.txt
+./wl plan $H lay2.pdl --proc $H/proc > p5.txt; if grep -q 'OPEN TOOL' p5.txt; then exit 1; fi
+rm -rf $H/proc/103
+./wl plan $H lay2.pdl --proc $H/proc > p6.txt; grep -q '^OPEN TOOL co-lab-hai 1557 204$' p6.txt
+printf 'TOOL | nosuchtool | 1 | 2 | 3 | 4 | 0\n' > badtool.pdl; ./wl plan $H badtool.pdl --proc $H/proc > p7.txt; test "$(tail -1 p7.txt)" = "plan open=0 have=0"
 # save with no book window left must keep the old file byte for byte
 rm -f $H/#.desktop/livedesk_hq_windows_*.txt; cp lay.pdl lay_before.pdl
 test "$(./wl save $H lay.pdl --proc $H/proc)" = "save windows=0 (kept the old file)"; cmp lay.pdl lay_before.pdl
