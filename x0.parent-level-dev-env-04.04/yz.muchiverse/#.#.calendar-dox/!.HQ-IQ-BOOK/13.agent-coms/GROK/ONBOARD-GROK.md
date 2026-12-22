@@ -6,6 +6,8 @@
 
 > **FIRST, BEFORE ANY KEY, CLICK OR "IT DOES NOT MOVE" (2026-12-21): read `HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.** It is self-contained (you do not have Claude's skills): the two input channels, the 30-second positive control, possession with Enter, the Doom key table, and why an empty `interact_relay.txt` is normal. Game keys = `bv_keys`; window relay = buttons only.
 
+> **PITFALLS (2026-12-22): read `PITFALLS-CHECKLIST-READ-BEFORE-EVERY-TASK-2026-12-22.md` before every task: 22 verified blockers (wrong key channel, drained relay file, unbound `]`, `\n` in bv_keys, the 16 KB harness pipe, stale-case arguments, reused photos...) with the rule for each. Add new rows when you hit one.**
+
 > **SKILLS (2026-12-21): you do not have the skill loader Claude has. Read `HOW-TO-USE-CLAUDES-SKILL-FILES-LIKE-CLAUDE-DOES-2026-12-21.md`: 13 procedures with commands that RAN (key channel, photo tools, free workers, renderer rules). Match your task to the table, open the file in full (`git show claude:.claude/skills/<name>/SKILL.md` works from any worktree), and write `SKILLS-READ: <name>` in your status file.**
 
 > **FREE WORKERS (owner 2026-12-21: use them by default): read `FREE-WORKERS-IN-THREE-COMMANDS-FOR-GROK-2026-12-21.md`. Three commands do what the old 10 steps did. Every report states WRITTEN-BY and, if you wrote more than 10 lines yourself, `SELF-WRITTEN-WHY:`.**

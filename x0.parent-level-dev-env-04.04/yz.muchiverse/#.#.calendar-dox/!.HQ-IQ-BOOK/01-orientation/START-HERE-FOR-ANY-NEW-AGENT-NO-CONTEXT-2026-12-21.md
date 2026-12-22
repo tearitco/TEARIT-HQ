@@ -82,3 +82,5 @@ Trap seen the day these were built: a live played ledger copied into a scratch h
 
 ## Trap found by Grok 2026-12-21 (verified by Claude): a long compiler warning dump makes a harness case FAIL with `exit=2`
 `harness_case_op` keeps only about 16 KB of a RUN row's output and then closes the pipe, so a compile that prints many warnings (a new `snprintf` truncation, say) comes back as `FAIL .../op-compiles exit=2` and every later check as `exit=127`, although a direct `gcc` of the same file exits 0. Symptom: `passed=0 failed=14` on a case that passed an hour earlier. Fix the WARNINGS in the source (Grok did, and the case passed again, RAN by both); do not edit the case. Check first: run the exact gcc line by hand and count the output lines. (The runner itself should drain the pipe: an open fix for the harness owner, not done.)
+
+See also the full verified list for Doom/Grok work: `13.agent-coms/GROK/PITFALLS-CHECKLIST-READ-BEFORE-EVERY-TASK-2026-12-22.md` (22 rows).
