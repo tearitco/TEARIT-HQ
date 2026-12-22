@@ -1,0 +1,4 @@
+# keys.pdl - the controls of df-planet (2026-12-21). Read by cdda-planet/ops/planet_driver.c (one binary for both books).
+BUTTON | Dig | dig_next
+KEYVERB | space | dig_next
+KEYVERB | down | dig_next

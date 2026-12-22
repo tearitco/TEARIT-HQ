@@ -25,6 +25,11 @@ static int pdl_start(const char *file, int *x, int *y) {      /* a row  start | 
     while (fgets(ln, sizeof ln, f)) { char *c = ln; while (*c == ' ') c++; if (strncmp(c, "start", 5)) continue; char *b = strchr(c, '|'); if (!b) continue; if (sscanf(b + 1, " %d %d", x, y) == 2) { ok = 1; break; } }
     fclose(f); return ok;
 }
+static int pdl_row_int(const char *file, const char *key, int *v) {      /* a row  <key> | N  (2026-12-21: `start_z | N` = the z-slice the 2D view draws for a globe page whose cells are flat at one height; bv_menu_input and bv_render_2d read current_z of the session) */
+    FILE *f = fopen(file, "r"); if (!f) return 0; char ln[300]; int ok = 0; size_t kl = strlen(key);
+    while (fgets(ln, sizeof ln, f)) { char *c = ln; while (*c == ' ') c++; if (strncmp(c, key, kl) || (c[kl] != ' ' && c[kl] != '|')) continue; char *b = strchr(c, '|'); if (b && sscanf(b + 1, " %d", v) == 1) { ok = 1; break; } }
+    fclose(f); return ok;
+}
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: page_start_op <data dir> <book> <page> [<session dir>]\n"); return 2; }
     const char *data = argv[1], *book = argv[2], *page = argv[3], *sess = argc > 4 ? argv[4] : "";
@@ -40,7 +45,7 @@ int main(int argc, char **argv) {
     if (x >= w) x = w - 1;
     if (y >= h) y = h - 1;
     kv_set(xp, "pos_x", x); kv_set(xp, "pos_y", y);
-    if (sess[0]) { char sp[4500]; snprintf(sp, sizeof sp, "%s/pieces/system/bv_state.txt", sess); kv_set(sp, "selector_x", x); kv_set(sp, "selector_y", y);
+    if (sess[0]) { char sp[4500]; snprintf(sp, sizeof sp, "%s/pieces/system/bv_state.txt", sess); kv_set(sp, "selector_x", x); kv_set(sp, "selector_y", y); { int sz; char vf[4500]; snprintf(vf, sizeof vf, "%s/view.pdl", pd); if (pdl_row_int(vf, "start_z", &sz)) kv_set(sp, "current_z", sz); }
         snprintf(sp, sizeof sp, "%s/pieces/display/bv_screen_changed.txt", sess); FILE *m = fopen(sp, "a"); if (m) { fputs("start\n", m); fclose(m); } }
     printf("START %d %d\n", x, y); return 0;
 }

@@ -1,0 +1,10 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | file_id            | keybinds
+META         | note               | cdda-planet keybinds (2026-12-21): while a rig: token is possessed the engine appends `<code> <ms>` to state/interact_relay.txt and ops/planet_driver.c turns it into a verb page (keys.pdl names it). Camera keys y u i o p stay the engine's.
+# GAMEKEY | name | keycode (arrows 1000 left, 1001 right, 1002 up, 1003 down; space 32)
+GAMEKEY      | left | 1000
+GAMEKEY      | right | 1001
+GAMEKEY      | up | 1002
+GAMEKEY      | down | 1003
+GAMEKEY      | space | 32

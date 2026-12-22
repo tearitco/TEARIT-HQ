@@ -100,3 +100,34 @@ RUN | $T/mutant.+x | $T | cdda | move | n
 RUN | $T/mutant.+x | $T | cdda | status
 EXPECT_OUT_LACKS | temp_mC=36840 | NEGATIVE-the-sabotaged-rule-does-not-give-the-hand-value-36840
 CLEAN |
+
+# CONTROLS + STANDING THINGS + 2D START (2026-12-21, owner: fix 2D / controls / 3D). The player path is the game bar button or the relayed key; both come from DATA rows that must exist and parse (keys.pdl BUTTON / KEYmove_s, keybinds.pdl GAMEKEY, game.pdl driver); the 3D shows upright BOX shapes in geom3d.txt; the 2D starts on the patch (view.pdl start + start_z).
+CASE | controls-and-views
+SCRATCH |
+MKDIR | @.apps/cdda-planet/state
+MKDIR | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe
+COPY | @.apps/cdda-planet/keys.pdl | @.apps/cdda-planet/keys.pdl
+COPY | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/keybinds.pdl | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/keybinds.pdl
+COPY | @.apps/cdda-planet/rules.pdl | @.apps/cdda-planet/rules.pdl
+COPY | @.apps/cdda-planet/tiles.pdl | @.apps/cdda-planet/tiles.pdl
+COPY | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/cells.txt | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/cells.txt
+COPY | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/map.txt | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/map.txt
+RUN | grep | -c | ^GAME.*driver | $HOUSE/@.apps/cdda-planet/game.pdl
+EXPECT_OUT | 1 | the-book-declares-its-driver-so-Play-starts-it
+RUN | grep | -c | ^BUTTON | $HOUSE/@.apps/cdda-planet/keys.pdl
+EXPECT_OUT | 5 | the-game-bar-buttons-exist
+RUN | $HOUSE/@.apps/cdda-planet/ops/+x/planet_driver.+x | $T | $T/@.apps/cdda-planet | --once-key | 9999
+EXPECT_OUT | no verb for key 9999 | the-key-table-parses-and-an-unbound-key-does-nothing
+RUN | $HOUSE/@.apps/cdda-planet/ops/+x/planet_driver.+x | $T | $T/@.apps/cdda-planet | --once-key | 1003
+EXPECT_OUT | -> move_s rc=3 | down-arrow-maps-to-the-verb-page-rc3-because-the-scratch-house-has-no-page
+RUN | sed | -i | /^GAMEKEY/d | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/keybinds.pdl
+RUN | $HOUSE/@.apps/cdda-planet/ops/+x/planet_driver.+x | $T | $T/@.apps/cdda-planet | --once-key | 1003
+EXPECT_EXIT | 2 | NEGATIVE-without-GAMEKEY-rows-the-driver-refuses-the-book
+RUN | $HOUSE/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | render
+EXPECT_OUT | GEOM anchors= | render-writes-the-standing-shapes
+RUN | grep | -c | ^GEO.*BOX | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/geom3d.txt
+RUN | grep | -c | ^ANCHOR | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/geom3d.txt
+EXPECT_OUT | 16 | one-anchor-per-6x6-chunk-16-groups-under-the-48-cap
+RUN | grep | -c | ^start | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/view.pdl
+EXPECT_OUT | 2 | the-2D-view-starts-on-the-patch-start-row-and-start_z
+CLEAN |

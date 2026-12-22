@@ -1,0 +1,13 @@
+# keys.pdl - the controls of cdda-planet (2026-12-21). Read by ops/planet_driver.c. A verb = the event page events/<verb>/ (verbgen).
+# BUTTON | label | verb       a game-bar cell (a click runs the page; no key gate)
+# KEYVERB | gamekey | verb    the GAMEKEY name (cdda-planet-pchq/pieces/system/keybinds.pdl) the engine relays while a rig: token is possessed
+BUTTON | Spawn | spawn
+BUTTON | North | move_n
+BUTTON | East | move_e
+BUTTON | South | move_s
+BUTTON | West | move_w
+KEYVERB | up | move_n
+KEYVERB | right | move_e
+KEYVERB | down | move_s
+KEYVERB | left | move_w
+KEYVERB | space | spawn

@@ -1,1 +1,3 @@
-start | 107 62
+# the 24 x 24 patch (globe cells 94..117 x 70..93) is the play area: the 2D view and the cursor start on its middle (page_start_op reads this row when the page opens)
+start | 105 82
+start_z | 80

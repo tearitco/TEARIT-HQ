@@ -7,6 +7,6 @@ TILE | 1 | water | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain
 TILE | 2 | open  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_grass/t_grass_center.png | 0 | 0 | 0 | 0 | - | - | 1.2
 TILE | 3 | pit   | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_dirt/t_dirt_center.png | 0 | 0 | 0 | 0 | - | - | 0.3
 TILE | 4 | snow  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/snow/snow_smooth.png | 0 | 0 | 0 | 0 | - | - | 1.6
-TILE | 5 | tree  | cdda-tilesets/gfx/UltimateCataclysm/pngs_giant_96x96/terrain/t_tree/t_tree.png | 0 | 0 | 0 | 0 | 80d060 | s2 | 6.0
-TILE | 6 | rock  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_rock/t_rock_center.png | 0 | 0 | 0 | 0 | - | - | 7.0
-TILE | 7 | mover | cdda-tilesets/gfx/UltimateCataclysm/pngs_human_body_plus_32x48/overlay/skin/skin_brown_m.png | 0 | 0 | 0 | 0 | ff7020 | s2 | 9.0
+TILE | 5 | tree  | cdda-tilesets/gfx/UltimateCataclysm/pngs_giant_96x96/terrain/t_tree/t_tree.png | 0 | 0 | 0 | 0 | 80d060 | s2 | 1.2
+TILE | 6 | rock  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_rock/t_rock_center.png | 0 | 0 | 0 | 0 | - | - | 1.2
+TILE | 7 | mover | cdda-tilesets/gfx/UltimateCataclysm/pngs_human_body_plus_32x48/overlay/skin/skin_brown_m.png | 0 | 0 | 0 | 0 | ff7020 | s2 | 1.2

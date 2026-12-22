@@ -105,6 +105,25 @@ static char *slurp(const char *name, size_t *n) { char p[PATH_MAX]; snprintf(p, 
 static int tile_of(int x, int y, Sim *s) {
     if (!strcmp(BOOK, "cdda") && s->spawned && s->x == x && s->y == y) return slot("mover");
     int t = terr(x, y); if (t == 1) return slot("tree"); if (t == 2) return (s->dug[y * 64 + x]) ? slot("pit") : slot("rock"); return slot("open"); }
+/* STANDING THINGS (2026-12-21, owner: fix 3D): the globe layer is a height field, so trees, rocks and the survivor are written as upright BOX shapes in the page's geom3d.txt (a PROJECTION of the ledger, rewritten by `render`, safe to delete). One ANCHOR per GEO_CH x GEO_CH chunk of the patch (the engine lifts a group onto the ball under its anchor and tilts it to the surface: one anchor for the whole 24-cell patch would float its edges, a ball of radius 92 drops about 2.3 cells over 12 cells), scale 1 (rows are plain globe cell coordinates), anchor altitude = the open tile height 1.2 / 2.9 cells. At most 48 anchors per page (bvg_anc). Box = GEO | BOX | name | z0 | z1 | yaw | top | side | cx | cy | hx | hy | #rrggbb (cx,cy a cell, the loader adds 0.5). */
+#define GEO_CH 6
+static int box_row(char *o, size_t cap, const char *nm, int gx, int gy, double ox, double oy, double z0, double z1, double h, const char *rgb) { return snprintf(o, cap, "GEO | BOX | %s_%d_%d | %.3f | %.3f | 0 | %s | %s | %.3f | %.3f | %.3f | %.3f | %s\n", nm, gx, gy, z0, z1, rgb, rgb, gx + ox, gy + oy, h, h, rgb); }
+static void write_geom(Sim *s) {
+    int px0 = (int)rule("patch_x"), py0 = (int)rule("patch_y"); size_t cap = 400000; char *o = malloc(cap); size_t n = 0; int nbox = 0, nanc = 0;
+    n += (size_t)snprintf(o + n, cap - n, "# planet_poc_op render (generated from the ledger; do not edit): upright trees, rocks and the survivor, one ANCHOR per %dx%d chunk\n", GEO_CH, GEO_CH);
+    for (int cy0 = 0; cy0 < PH; cy0 += GEO_CH) for (int cx0 = 0; cx0 < PW; cx0 += GEO_CH) {
+        char *buf = malloc(60000); size_t b = 0; int cnt = 0;
+        for (int y = cy0; y < cy0 + GEO_CH && y < PH; y++) for (int x = cx0; x < cx0 + GEO_CH && x < PW; x++) {
+            int gx = px0 + x, gy = py0 + y, t = terr(x, y);
+            if (!strcmp(BOOK, "cdda") && s->spawned && s->x == x && s->y == y) {      /* the survivor: legs, torso, head (a box figure about 1.3 cells tall) */
+                b += (size_t)box_row(buf + b, 60000 - b, "man_legs", gx, gy, 0, 0, 0.0, 0.5, 0.10, "#3a3a6a"); b += (size_t)box_row(buf + b, 60000 - b, "man_torso", gx, gy, 0, 0, 0.5, 1.0, 0.17, "#ff7020"); b += (size_t)box_row(buf + b, 60000 - b, "man_head", gx, gy, 0, 0, 1.0, 1.3, 0.11, "#e0b090"); cnt += 3; continue; }
+            if (t == 1) { b += (size_t)box_row(buf + b, 60000 - b, "trunk", gx, gy, 0, 0, 0.0, 0.5, 0.08, "#6b4a2b"); b += (size_t)box_row(buf + b, 60000 - b, "crown", gx, gy, 0, 0, 0.5, 1.5, 0.33, "#2f7a2a"); cnt += 2; }
+            else if (t == 2 && !s->dug[y * 64 + x]) { b += (size_t)box_row(buf + b, 60000 - b, "rock", gx, gy, 0, 0, 0.0, 1.0, 0.44, "#808488"); cnt++; } }
+        if (cnt && nanc < 48) { int ax = px0 + cx0 + GEO_CH / 2, ay = py0 + cy0 + GEO_CH / 2; n += (size_t)snprintf(o + n, cap - n, "ANCHOR | %d | %d | 1.0 | %d.5 | %d.5 | 0.41\n", ax, ay, ax, ay); if (n + b < cap) { memcpy(o + n, buf, b); n += b; } nanc++; nbox += cnt; }
+        free(buf); }
+    write_file("geom3d.txt", o, n); free(o);
+    char p[PATH_MAX]; snprintf(p, sizeof p, "%s/geom3d.marker", G); FILE *mk = fopen(p, "a"); if (mk) { fputc('1', mk); fclose(mk); }
+    printf("GEOM anchors=%d boxes=%d\n", nanc, nbox); }
 static void render(void) { Sim s; replay(&s); build_atlas();
     write_file("cells.rgba", (const char *)atlas, sizeof atlas);
     char p[PATH_MAX]; snprintf(p, sizeof p, "%s/cells.png", G); stbi_write_png(p, ACOLS * TP, TP, 4, atlas, ACOLS * TP * 4);
@@ -119,10 +138,13 @@ static void render(void) { Sim s; replay(&s); build_atlas();
     int px0 = (int)rule("patch_x"), py0 = (int)rule("patch_y");
     for (int y = 0; y < nrow; y++) { char *tok[200]; char rowc[4096]; snprintf(rowc, sizeof rowc, "%s", rows[y]); int nt2 = 0; for (char *t = strtok(rowc, " "); t && nt2 < W; t = strtok(NULL, " ")) tok[nt2++] = t;
         for (int x = 0; x < nt2; x++) { if (x) out[o++] = ' '; int lx = x - px0, ly = y - py0; char *rest = strchr(tok[x], ','); if (!rest) rest = ",6,84";
-            if (lx >= 0 && ly >= 0 && lx < PW && ly < PH) o += (size_t)snprintf(out + o, cap - o, "%d%s", tile_of(lx, ly, &s), rest); else o += (size_t)snprintf(out + o, cap - o, "%s", tok[x]); }
+            if (lx >= 0 && ly >= 0 && lx < PW && ly < PH) { int dp = 90; const char *c2 = strchr(rest + 1, ','); if (c2) dp = atoi(c2 + 1); o += (size_t)snprintf(out + o, cap - o, "%d,0,%d", tile_of(lx, ly, &s), dp); }   /* wall slot 0: the 2D slice draws the surface tile, not the rock under it */ else o += (size_t)snprintf(out + o, cap - o, "%s", tok[x]); }
         out[o++] = '\n'; }
     write_file("cells.txt", out, o); free(out); free(ct);
+    { size_t mn; char *mt = slurp("map.txt", &mn);   /* the 2D look: map.txt glyphs say how high a cell stands, and 2D draws ONE z-slice (floor_z + 1): the patch is flattened to glyph '.' (extrusion 1) so the slice shows every patch tile, on the CDDA / DF pictures (2026-12-21, owner: fix 2D) */
+      if (mt) { char *ln = mt; for (int y = 0; y < H && ln && *ln; y++) { char *e = strchr(ln, '\n'); if (y >= py0 && y < py0 + PH) for (int x = px0; x < px0 + PW && ln + x < (e ? e : ln + strlen(ln)); x++) ln[x] = '.'; ln = e ? e + 1 : NULL; } write_file("map.txt", mt, mn); free(mt); } }
     snprintf(p, sizeof p, "%s/cells.marker", G); FILE *mk = fopen(p, "a"); if (mk) { fputc('1', mk); fclose(mk); }
+    write_geom(&s);
     printf("RENDER ok rows=%d dug=%d\n", s.nrows, s.ndug); }
 
 static int find_house(void) { char d[PATH_MAX]; if (!getcwd(d, sizeof d)) return -1; for (;;) { char t[PATH_MAX]; snprintf(t, sizeof t, "%s/xyzfs", d); struct stat st; if (!stat(t, &st)) { snprintf(HOUSE, sizeof HOUSE, "%s", d); return 0; } char *sl = strrchr(d, '/'); if (!sl || sl == d) return -1; *sl = 0; } }

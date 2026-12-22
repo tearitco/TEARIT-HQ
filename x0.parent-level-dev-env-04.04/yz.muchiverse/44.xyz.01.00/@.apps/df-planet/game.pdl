@@ -1,0 +1,6 @@
+# Play starts planet_driver (2026-12-21): see cdda-planet/game.pdl and ops/planet_driver.c.
+GAME   | name        | df-planet
+GAME   | title       | DF planet
+GAME   | kind        | editor
+GAME   | driver      | {book}/ops/+x/planet_driver.+x {house} {book} --feed {editor}/state/game_ui.txt --relay {editor}/state/interact_relay.txt --lock {editor}/state/planet_df_driver.lock
+GAME   | clock       | pause

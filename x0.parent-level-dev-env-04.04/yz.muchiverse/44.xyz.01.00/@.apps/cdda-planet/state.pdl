@@ -8,3 +8,8 @@ FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/cells.marker | PROJ
 FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/ | PROJECTION | the other files (map.txt, extrusion.pdl, camera.pdl, view.pdl, events.txt): copied once from earth-moth planet_charlie, never changed by the game | re-copy from earth-moth planet_charlie
 FILE | events/ | CONFIG | verbgen from verbs.pdl (one page per verb, each runs planet_poc_op <verb>) | verbgen gen @.apps/cdda-planet
 FILE | tiles.pdl | CONFIG | by hand: which CDDA picture is which tile and how high it stands | -
+FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/map.txt | PROJECTION | ops/planet_poc_op.c `render` (the 24 x 24 patch cells are glyph "." = flat at slice z 80+; the rest copied once from earth-moth) | planet_poc_op <house> cdda render
+FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/geom3d.txt | PROJECTION | ops/planet_poc_op.c `render` (upright BOX shapes: trees, rocks, the survivor; one ANCHOR per 6x6 chunk) | planet_poc_op <house> cdda render
+FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/geom3d.marker | PROJECTION | ops/planet_poc_op.c `render` appends one byte so the engine reloads the shapes | planet_poc_op <house> cdda render
+FILE | keys.pdl | CONFIG | by hand: BUTTON (game bar cells) and KEYVERB rows read by ops/planet_driver.c | -
+FILE | game.pdl | CONFIG | by hand: GAME | driver row, started by the editor Play | -

@@ -1,0 +1,6 @@
+# Play starts planet_driver (2026-12-21): the game bar buttons and the relayed keys of keys.pdl run the verb event pages (ledger rows) and re-render the page.
+GAME   | name        | cdda-planet
+GAME   | title       | CDDA planet
+GAME   | kind        | editor
+GAME   | driver      | {book}/ops/+x/planet_driver.+x {house} {book} --feed {editor}/state/game_ui.txt --relay {editor}/state/interact_relay.txt --lock {editor}/state/planet_cdda_driver.lock
+GAME   | clock       | pause
