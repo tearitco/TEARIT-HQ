@@ -37,6 +37,8 @@ KEY          | xelector_z_up      | 120       # 'x'  xelector Z +1
 KEY          | reset_xelector     | 56        # '8'  snap xelector back to the hero
 KEY          | possess_commit     | 13        # Enter  possess the entity the xelector is standing on (if piece.pdl possessable)
 KEY          | possess            | 57        # '9'  release possession (blocked if piece.pdl de_possessible=true); if unpossessed, reverse-jump to last_possessed_id
+KEY          | possess_next       | 93        # ]  possess the next rig on the page (2026-12-22: the same keys as the editor and the planet pages; a window made from this template had no way to cycle possession)
+KEY          | possess_prev       | 91        # [  possess the previous rig
 
 # ── host menu actions (relayed to the game's inbox) ──
 KEY          | file_menu          | 53        # '5'  -> FILE_MENU

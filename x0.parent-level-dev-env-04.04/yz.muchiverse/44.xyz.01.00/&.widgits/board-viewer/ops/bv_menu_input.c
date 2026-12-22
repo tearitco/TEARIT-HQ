@@ -750,11 +750,16 @@ static int handle_one_key(int key) {
         if (pid_[0] && strcmp(pid_, "none") != 0 && !piece_exists(focused_project_root, pid_)) {
             /* Doom arrows are the walk (up/down forward/back, left/right strafe). They are listed as GAMEKEYs for the rmmc hotbar, which would swallow them here. */
             int doom_arrow = 0;
-            if (key >= ARROW_LEFT && key <= ARROW_DOWN) {
+            {
                 char wmap[PATH_BUF], mid[32] = "";
                 snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
                 read_kv_str(wmap, "map_id", mid, sizeof mid);
-                doom_arrow = !strcmp(mid, "doom");
+                if (!strcmp(mid, "doom")) {
+                    /* 2026-12-22 (owner: Doom controls should match the planets in the editor window): the editor's table lists 98 mine, 107 panel, 110 machinenext and 32 jump as GAMEKEYs, so the Doom verbs on the same codes (move W, move S, fire, use) went to the relay that nothing reads and were dead there. In a doom book a key that has a DOOM_HANGAR: VERB row is Doom's, like the arrows. */
+                    char dact[64] = "";
+                    pdl_verb_lookup(kb_pdl_path, key, dact, sizeof(dact));
+                    doom_arrow = (key >= ARROW_LEFT && key <= ARROW_DOWN) || !strncmp(dact, "DOOM_HANGAR:", 12);
+                }
             }
             if (!doom_arrow) {
             char relay[PATH_BUF]; snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);

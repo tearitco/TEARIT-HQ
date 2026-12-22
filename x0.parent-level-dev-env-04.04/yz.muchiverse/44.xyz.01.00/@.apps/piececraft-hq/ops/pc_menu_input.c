@@ -1526,7 +1526,11 @@ int main(int argc, char **argv) {
                 char real_root[PATH_BUF];
                 resolve_real_root(project_root, real_root, sizeof(real_root));
                 char hcmd[PATH_BUF * 2];
-                snprintf(hcmd, sizeof(hcmd), "sh '%s/ops/doom_event.sh' hangar %s", real_root, hv);
+                /* 2026-12-22 (owner: Doom must run in the editor): the script is the Doom book's, found from the HOUSE. The old path was <this window's real root>/ops/doom_event.sh, which only a piececraft window has; the editor package (rpg-edit-hq-pchq) has no ops folder, so the hangar verbs silently never ran there. */
+                char hroot[PATH_BUF] = "";
+                loc_house_root(project_root, hroot, sizeof(hroot));
+                if (hroot[0]) snprintf(hcmd, sizeof(hcmd), "sh '%s/@.apps/piececraft-hq/ops/doom_event.sh' hangar %s", hroot, hv);
+                else snprintf(hcmd, sizeof(hcmd), "sh '%s/ops/doom_event.sh' hangar %s", real_root, hv);
                 int _rc = system(hcmd);
                 (void)_rc;
             }
