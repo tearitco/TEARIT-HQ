@@ -4,6 +4,7 @@
  *   machines: comma list (debil,mac,jb), handed out round robin. width: jobs at once, 1..3 (the runner refuses a fourth). per_job: sprites per brief, 1..6.
  * What it does: for every `ASSET | group | hint | names` row of the catalog it finds the names with no <brixels_dir>/civ1_<name>-front.txt, writes one brief per per_job names (workdir/task_artNNN.txt), builds the job (oc_job_new_op, judge = `NEED=<n> sh judge.sh`, which fails on an empty or short sheet), and in `run` mode runs the jobs in waves of <width>, then installs each ACCEPTED sheet with art_install_op. A job that does not pass is simply drawn again the next time you run it (the missing list is recomputed from the folder): safe to re-run.
  * Output: `JOB artNNN <machine> <names>` per job; in run mode `ACCEPTED artNNN <sheet>` or `FAILED artNNN`, `INSTALLED n` lines from the installer, and a last line `DONE jobs=<j> accepted=<a>`. Exit 0 ok; 2 bad usage; 3 a step failed (catalog unreadable, job build failed). Free workers draft, a script judges, a person reads the pictures: this op does not look at them. */
+#include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,15 +67,16 @@ int main(int argc, char **argv) {
                 pid[cnt++] = p;
             }
             for (i = 0; i < cnt; i++) {
-                int jk = w + i, st = 0; char outp[4600], ln2[1000], sheet[900] = ""; FILE *o;
+                int jk = w + i, st = 0; char outp[4600], ln2[1000], sheet[900] = ""; FILE *o; int busy = 0; char model[120] = "-";
                 waitpid(pid[i], &st, 0);
                 snprintf(outp, sizeof outp, "%.1500s/%.1500s/art%03d.out", house, work, jk);
-                if ((o = fopen(outp, "r"))) { while (fgets(ln2, sizeof ln2, o)) if (!strncmp(ln2, "ACCEPTED ", 9)) { char *sp = strchr(ln2 + 9, ' '); if (sp) *sp = 0; ln2[strcspn(ln2, "\r\n")] = 0; snprintf(sheet, sizeof sheet, "%.890s", ln2 + 9); } fclose(o); }
+                if ((o = fopen(outp, "r"))) { while (fgets(ln2, sizeof ln2, o)) { char *mp; if (strstr(ln2, "BUSY")) busy = 1; if ((mp = strstr(ln2, "model="))) { snprintf(model, sizeof model, "%.110s", mp + 6); model[strcspn(model, " \r\n")] = 0; } else if ((mp = strstr(ln2, "PERCENT 50 model "))) { snprintf(model, sizeof model, "%.100s", mp + 17); model[strcspn(model, " \r\n")] = 0; } } rewind(o); while (fgets(ln2, sizeof ln2, o)) if (!strncmp(ln2, "ACCEPTED ", 9)) { char *sp = strchr(ln2 + 9, ' '); if (sp) *sp = 0; ln2[strcspn(ln2, "\r\n")] = 0; snprintf(sheet, sizeof sheet, "%.890s", ln2 + 9); } fclose(o); }
                 if (sheet[0]) {
                     char cmd[9000]; printf("ACCEPTED art%03d %s\n", jk, sheet); fflush(stdout);
                     snprintf(cmd, sizeof cmd, "'%s/@.apps/civ-planet/ops/+x/art_install_op.+x' '%s' '%s/%s'", house, sheet, house, dir);
                     if (system(cmd) == 0) acc++; else printf("INSTALL-REFUSED art%03d\n", jk);
                 } else printf("FAILED art%03d\n", jk);
+                { char jp[4600]; FILE *jr; snprintf(jp, sizeof jp, "%.1500s/%.1500s/jobrows.txt", house, work); if ((jr = fopen(jp, "a"))) { fprintf(jr, "JOBROW | %ld | art_sprite | art%03d | %s | %s | %s\n", (long)time(NULL), jk, mach[jk % nm], model, busy ? "BUSY" : (sheet[0] ? "ACCEPTED" : "FAILED")); fclose(jr); } }
                 fflush(stdout);
             }
         }
