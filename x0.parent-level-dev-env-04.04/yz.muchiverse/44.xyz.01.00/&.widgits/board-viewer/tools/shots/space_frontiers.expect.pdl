@@ -8,4 +8,15 @@ mars | B | 20 | 60
 venus | Y | 80 | 170
 venus | T | 10 | 40
 venus | K | 520 | 800
-# NOT covered: the ten Andromeda planets (a1_*): their buttons give a black frame (K 828 of 840), see roadmap 5af.
+
+# Andromeda frontier buttons after the engine fix (shape selection around the exact eye): the frame must NOT be the black frame (before the fix K was 828 of 840). Observed K 324-347 on all ten.
+a1_17 | K | 200 | 500
+a1_19 | K | 200 | 500
+a1_21 | K | 200 | 500
+a1_23 | K | 200 | 500
+a1_25 | K | 200 | 500
+a1_27 | K | 200 | 500
+a1_29 | K | 200 | 500
+a1_31 | K | 200 | 500
+a1_33 | K | 200 | 500
+a1_35 | K | 200 | 500

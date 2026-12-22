@@ -4835,12 +4835,15 @@ static int render_one_frame(void) {
                 if (g_geo_n <= BV_GPU_MAX_GEO && !fogcull) { memcpy(sc.geo, gpl, (size_t)g_geo_n * sizeof gpl[0]); sc.geo_n = g_geo_n; g_geo_culled = 0; }
                 else {
                     int gkept = 0; g_geo_culled = 0;
+                    /* SHAPE SELECTION AROUND THE EXACT EYE (2026-12-21, found by a button test): the selector cell tops out at 255, so a planet at x 620 to 1400 (Andromeda) left the camera base at 258 and the nearest-2048 pick dropped every shape of that frontier (black frame at the right eye). With cam_eye_x/y/z set, pick by distance to THAT eye. */
+                    float se[3] = { sc.eye[0], sc.eye[1], sc.eye[2] };
+                    { double sx = read_kv_double(state_path, "cam_eye_x", -1e30), sy = read_kv_double(state_path, "cam_eye_y", -1e30), sz = read_kv_double(state_path, "cam_eye_z", -1e30); if (sx > -1e29 && sy > -1e29 && sz > -1e29) { se[0] = (float)sx; se[1] = (float)sy; se[2] = (float)sz; } }
                     for (int gi = 0; gi < g_geo_n; gi++) {
                         const BvGpuGeo *q = &gpl[gi]; float mx, my, mz, ext;
                         if (q->kind == 0) { mx = mz = 0; for (int k = 0; k < q->n; k++) { mx += q->vx[k]; mz += q->vz[k]; } mx /= (float)q->n; mz /= (float)q->n; ext = 0; for (int k = 0; k < q->n; k++) { float ex = q->vx[k] - mx, ez = q->vz[k] - mz, e = sqrtf(ex * ex + ez * ez); if (e > ext) ext = e; } ext += (q->y1 - q->y0) * 0.5f; my = (q->y0 + q->y1) * 0.5f; }
                         else if (q->kind == 1) { mx = q->a[0]; mz = q->a[2]; my = (q->y0 + q->y1) * 0.5f; ext = q->rad + (q->y1 - q->y0) * 0.5f; }
                         else { mx = (q->a[0] + q->b[0]) * 0.5f; my = (q->a[1] + q->b[1]) * 0.5f; mz = (q->a[2] + q->b[2]) * 0.5f; float ex = q->b[0] - q->a[0], ey = q->b[1] - q->a[1], ez = q->b[2] - q->a[2]; ext = 0.5f * sqrtf(ex * ex + ey * ey + ez * ez) + q->rad; }
-                        float dx = mx - sc.eye[0], dy = my - sc.eye[1], dz = mz - sc.eye[2], dd = sqrtf(dx * dx + dy * dy + dz * dz) - ext; if (dd < 0) dd = 0;
+                        float dx = mx - se[0], dy = my - se[1], dz = mz - se[2], dd = sqrtf(dx * dx + dy * dy + dz * dz) - ext; if (dd < 0) dd = 0;
                         if (fogcull && dd > (float)fog_end) { g_geo_culled++; continue; }
                         gor[gkept].d = dd; gor[gkept].i = gi; gkept++;
                     }
