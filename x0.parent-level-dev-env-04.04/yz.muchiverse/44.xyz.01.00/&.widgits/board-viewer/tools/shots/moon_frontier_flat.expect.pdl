@@ -1,6 +1,6 @@
-# moon_frontier_flat.expect.pdl (2026-12-21): the GOLDEN checks for the Moon frontier seen at human eye level from the flat (baked) copies, state: flat copies + models/frontier_moon.geom3d.txt + balls first. Produced with the shots list moon_frontier_eye.shots.pdl.
-# Observed on 2026-12-21 (frame opened, cars and mall wall visible): T 179, y 734, K 591, B 42, g 10, COLOURS 4. Ranges are about +-25 percent. A change that breaks the picture breaks these.
-mall_front | T | 130 | 230
-mall_front | y | 560 | 900
-mall_front | K | 440 | 740
-mall_front | B | 20 | 80
+# moon_frontier_flat.expect.pdl (2026-12-21, REPLACED after the frontier scale became 0.0010): the GOLDEN checks for the Moon frontier from the "Frontier (Moon mall, eye level)" button: eye (250.6000, 25.5058, 99.6000), yaw 180, pitch -5, flat (baked) copies, frontier_moon model, balls first.
+# Observed 2026-12-21 (frame opened: sand-roofed mall, cars, plane on the grey Moon): S 2, K 666, g 2, B 7, y 148, R 2, P 6. Ranges are wide (grey Moon surface and black sky dominate). The old 0.0020 numbers (T 179, y 734) no longer apply.
+moon_mall_button | K | 500 | 820
+moon_mall_button | y | 90 | 230
+moon_mall_button | P | 2 | 12
+moon_mall_button | B | 2 | 25
