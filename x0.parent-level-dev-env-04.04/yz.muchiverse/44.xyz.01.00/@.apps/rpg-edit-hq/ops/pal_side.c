@@ -376,6 +376,9 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "pets")) { if (log_hist) hist_add(house, "pets"); kv_set(sides, "side_left", "1"); kv_set(sides, "side_pal", ""); kv_set(sides, "side_stamp", ""); }
     else if (!strcmp(verb, "none")) { if (log_hist) hist_add(house, "none"); kv_set(sides, "side_left", ""); kv_set(sides, "side_pal", ""); kv_set(sides, "side_stamp", ""); }
     else if (!strcmp(verb, "stamps")) { if (log_hist) hist_add(house, "stamps"); kv_set(sides, "side_stamp", "1"); kv_set(sides, "side_left", ""); kv_set(sides, "side_pal", ""); }   /* the Make stamp bank (a Mario Maker style item bank, 2026-11-18): the left slot shows it instead of pets or palettes; the list itself is the game feed state/stamps_ui.txt */
+    else if (!strcmp(verb, "side") && !strcmp(arg, "side_right")) {   /* 2026-12-21 (owner: "a layout change on one rpg-edit pid changes the others"): the RIGHT bar show / hide / toggle, written to THIS window's sides.txt (bdir: PCHQ_PKG for an extra window), not the shared one. side <key> [show|hide|toggle]; only side_right is allowed. */
+        char cur[8] = ""; kv_get(sides, arg, cur, sizeof cur); const char *md = argc > 4 ? argv[4] : "toggle";
+        int want = !strcmp(md, "show") ? 1 : !strcmp(md, "hide") ? 0 : !cur[0]; kv_set(sides, arg, want ? "1" : ""); }
     else if (!strcmp(verb, "tiles") || !strcmp(verb, "pick")) { if (log_hist) hist_add(house, "palettes");
         /* pick <key>: at the list = open that palette (at its first level with a choice), at a level = choose it and go down */
         char np[4300]; snprintf(np, sizeof np, "%s/pal_nav.txt", bdir(house)); char nk[64], nl[16]; kv_get(np, "kind", nk, sizeof nk); kv_get(np, "level", nl, sizeof nl);
