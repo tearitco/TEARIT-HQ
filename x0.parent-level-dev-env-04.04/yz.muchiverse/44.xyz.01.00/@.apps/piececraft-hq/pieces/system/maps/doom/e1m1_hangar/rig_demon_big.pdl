@@ -59,3 +59,12 @@ TRACK | place | arm_r | rot_x | 0   | -70 | sine
 TRACK | place | arm_r | rot_x | 350 | -40 | sine
 TRACK | place | arm_l | rot_x | 0   | -70 | sine
 TRACK | place | arm_l | rot_x | 350 | -40 | sine
+
+# D258 baked voxel animation: orc-bruiser (models/monsters/orc-bruiser.monster.pdl, made by monster_bake_op; delete these rows to get the old box figure back)
+MODEL | orc-bruiser.vanim
+SCALE | 2.76
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead
