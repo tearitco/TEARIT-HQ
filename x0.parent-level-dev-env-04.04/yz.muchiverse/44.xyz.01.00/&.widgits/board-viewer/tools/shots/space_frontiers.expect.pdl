@@ -1,0 +1,11 @@
+# space_frontiers.expect.pdl (2026-12-21): golden checks for the GENERATED "Frontier on <body>" buttons (driver goto_eye_abs: eye = frontier centre + 0.6 cells, ground + 0.0109). Capture with `frame_ascii_op <session> 60 14 30 40 760 380` (the grid matters). Observed on the test window after running each button's stored action.
+# moon_auto: K 666 y 148 P 6 B 7 | mars: K 680 T 34 R 67 B 39 O 10 | venus: K 678 Y 121 T 22 g 8
+moon_auto | K | 500 | 820
+moon_auto | y | 90 | 230
+mars | R | 30 | 110
+mars | T | 15 | 60
+mars | B | 20 | 60
+venus | Y | 80 | 170
+venus | T | 10 | 40
+venus | K | 520 | 800
+# NOT covered: the ten Andromeda planets (a1_*): their buttons give a black frame (K 828 of 840), see roadmap 5af.

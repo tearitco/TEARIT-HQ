@@ -484,7 +484,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
         fputs(sbuf, f);
         fprintf(f, "stamp_%d_label=Jump-to list: %s\nstamp_%d_act='%s/@.apps/earth-moth/ops/+x/bank_places_op.+x' '%s' 'toggle'\n", 4 + nbtn, hide ? "show" : "hide", 4 + nbtn, g_house, book);
         for (i = 0; i < nj; i++) {
-            if (jabs[i]) { fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_eye_abs %d %d '%s' '%.4f' '%.4f' '%.4f'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jeye[i][0], jeye[i][1], jeye[i][2]); } else if (jgnd[i] > 0) { fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_eye %d %d '%s' '%.4f'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jgnd[i]); } else if (jv[i] != 0) {
+            if (jabs[i]) { fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_eye_abs %d %d '%s' '%.4f' '%.4f' '%.4f'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jeye[i][0], jeye[i][1], jeye[i][2]); } else if (jgnd[i] > 0) { fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_eye_abs %d %d '%s' '%.4f' '%.4f' '%.4f'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jx[i] + 0.6, jgnd[i] + 0.0109, jy[i] + 0.6);   /* 2026-12-21: eye level on the baked frontier: centre + 0.6 cells, ground + 10.9 cells x frontier_scale 0.0010 (roof 7.5 + human 3.4); matched on the Moon, Mars, Venus */ } else if (jv[i] != 0) {
                 fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s' '%d'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit, jv[i]);
             } else {
                 fprintf(f, "stamp_%d_label=> %s\nstamp_%d_act='%s' goto_cell %d %d '%s'\n", 5 + nbtn + i, jl[i], 5 + nbtn + i, op, jx[i], jy[i], edit);
