@@ -1,0 +1,7 @@
+# CDDA planet. One globe page (globe), copied from earth-moth planet_charlie without its bases. No driver yet: no mechanics exist.
+GAME   | name        | cdda-planet
+GAME   | title       | CDDA planet
+GAME   | clock       | pause
+GAME   | n_desks     | 1
+GAME   | desk_1_id   | globe
+GAME   | desk_1_label| globe

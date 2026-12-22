@@ -1,0 +1,44 @@
+# planet_books (2026-12-21): the books cdda-planet and df-planet exist as books: files, ledger declaration, game.pdl desk row, the shared book locator lists them. NEGATIVE: a missing book folder fails the same check.
+RESULTS | ../results/planet_books.txt
+
+CASE | cdda-planet
+SCRATCH
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/README.md | cdda-planet-README.md-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/rules.pdl | cdda-planet-rules.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/state.pdl | cdda-planet-state.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/game.pdl | cdda-planet-game.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/cells.txt | cdda-planet-globe/cells.txt-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/map.txt | cdda-planet-globe/map.txt-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/camera.pdl | cdda-planet-globe/camera.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/view.pdl | cdda-planet-globe/view.pdl-exists
+EXPECT_HAS | $HOUSE/@.apps/cdda-planet/state.pdl | LEDGER | cdda-planet-ledger-declared
+EXPECT_HAS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/game.pdl | desk_1_id   \p globe | cdda-planet-registration-desk-row
+EXPECT_HAS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/game.pdl | GAME   \p name        \p cdda-planet | cdda-planet-registration-name-row
+EXPECT_NOFILE | $HOUSE/@.apps/cdda-planet/state/ledger.txt | cdda-planet-no-ledger-file-yet
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x | list | $HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq | $HOUSE
+EXPECT_OUT | cdda-planet | cdda-planet-listed-by-the-shared-book-locator
+
+CASE | df-planet
+SCRATCH
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/README.md | df-planet-README.md-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/rules.pdl | df-planet-rules.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/state.pdl | df-planet-state.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/game.pdl | df-planet-game.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/cells.txt | df-planet-globe/cells.txt-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/map.txt | df-planet-globe/map.txt-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/camera.pdl | df-planet-globe/camera.pdl-exists
+EXPECT_EXISTS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/view.pdl | df-planet-globe/view.pdl-exists
+EXPECT_HAS | $HOUSE/@.apps/df-planet/state.pdl | LEDGER | df-planet-ledger-declared
+EXPECT_HAS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/game.pdl | desk_1_id   \p globe | df-planet-registration-desk-row
+EXPECT_HAS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/game.pdl | GAME   \p name        \p df-planet | df-planet-registration-name-row
+EXPECT_NOFILE | $HOUSE/@.apps/df-planet/state/ledger.txt | df-planet-no-ledger-file-yet
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x | list | $HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq | $HOUSE
+EXPECT_OUT | df-planet | df-planet-listed-by-the-shared-book-locator
+
+CASE | negative
+SCRATCH
+RUN | test | -f | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/game.pdl
+EXPECT_EXIT | 0 | POSITIVE-control-the-test-passes-on-a-real-book
+RUN | test | -f | $HOUSE/@.apps/no-such-planet/no-such-planet-pchq/pieces/system/maps/no-such-planet/game.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-missing-book-folder-fails-the-check
+EXPECT_NOFILE | $HOUSE/@.apps/no-such-planet/state.pdl | NEGATIVE-no-ledger-declaration-for-a-missing-book

@@ -46,3 +46,6 @@ A worker cannot drive a live window, so give it DATA jobs: (a) write or extend a
 
 ## 9. After a crash or a killed desktop
 The house saves its book windows (`#.desktop/window_layout.pdl`). Restore them with `cpu_gate.+x <house> run restore_windows --wait 300 -- win_layout_op.+x restore <house> #.desktop/window_layout.pdl --wait 120` (add `--dry` to see what it would open). Window ids, pids and session folders are new afterwards: re-read them. Verified 2026-12-21 (4 windows back, driver respawned).
+
+## 10. Opening a window on a NEW book (found 2026-12-21 while making cdda-planet and df-planet)
+Writing `last_book.txt` and running `button.sh run` is NOT enough for a book that is not already the window's persisted world: `open_board.sh` overwrites `last_book.txt` from the window's own `world_01/state.txt` (the first window opened on rmmc, the second on doom/title). What worked: after the window is up, append `CONFIRM_START_MAP:<book>` and then `CONFIRM_SET_DESK:<desk>` to THAT window's own `widget_cmds/inbox.txt` (the relay `open_board.sh` itself uses). A book needs no registry row: it is found by the folder layout `@.apps/<b>/<b>-pchq/pieces/system/maps/<b>/game.pdl`. Always restore `last_book.txt` (sha prefix 177f96c8eb3e) and open the PNG: the top bar says `book:<name>`.

@@ -1,0 +1,2 @@
+# rules.pdl - the numbers of df-planet (CONFIG: an input, never written by the game). Empty on purpose: no mechanic exists yet.
+# When one is added: RULE | name | integer, read by an OP called from an event page (skill game-mechanics-are-events), never hard-coded in an engine.

@@ -1,0 +1,4 @@
+# state.pdl - every file cdda-planet may leave, and what kind of fact it is (no ghost data).
+# FILE | name | kind | writer | regenerate_with
+FILE | state/ledger.txt | LEDGER | not written yet; the future rules op appends rows (one game tile = one globe tile) | - (the ledger is the authority)
+FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/ | PROJECTION | none yet; copied once from earth-moth planet_charlie (cells, map, extrusion, view, camera) | re-copy from earth-moth planet_charlie
