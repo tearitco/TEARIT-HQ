@@ -28,3 +28,7 @@ One line per pitfall: what you see, the real cause, the rule. Every row happened
 | 22 | You ask the owner a question | the owner is not the router | questions go to the room addressed to Claude; the owner only approves posts | playbook rule |
 
 How the manager enforces this: `grok_preflight_op` before work, `report_check_op` on every report, `case_table_op` for any family number, the playbook lessons log for the dated history. If one of these rows is wrong or incomplete, say so with a command and its output.
+
+Rows added 2026-12-22 (appended, same format: what you see | cause | rule | evidence):
+| 23 | New expected values for a stale case are copied from what the op prints now | the expected value then tests nothing (circular) | derive every expected number from the RULE rows in a per-action table (who is adjacent, who hits, damage, hp, ammo), THEN compare with the op; one differing row is a real finding | imp2 scratch case 2026-12-22: hp 100/85/60/50 were copied from the run |
+| 24 | Arrow codes 1000-1003 written to the session relay do not move the xelector on the title page | on that page the xelector is at 0,0 with `possessed_id=none`; the HUD `pos` is the SELECTOR, not the xelector; arrows are not the New Game path | do not chase arrows when a positive control fails twice; a player CLICKS the New Game glyph (event at 3,7 is `on-click`): 2D view (`p`), photo, window click, read the HUD `click` field | Grok 00:35 |
