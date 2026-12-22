@@ -4,6 +4,8 @@
 **FIRST (2026-12-09, owner): learn to offload small jobs to the free workers.** Read `OFFLOAD-TO-FREE-WORKERS-STEP-BY-STEP-FOR-GROK-2026-12-09.md` in this folder before anything else. It is short, simple and in numbered steps; it saves your tokens.
 ## START HERE: Doom hangar, the whole job (2026-12-01, supersedes the older sections below for Doom work)
 
+> **FIRST, BEFORE ANY KEY, CLICK OR "IT DOES NOT MOVE" (2026-12-21): read `HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.** It is self-contained (you do not have Claude's skills): the two input channels, the 30-second positive control, possession with Enter, the Doom key table, and why an empty `interact_relay.txt` is normal. Game keys = `bv_keys`; window relay = buttons only.
+
 **Your scope is the Doom hangar only.** Not the elevator in rmmc (Claude's, parked), not the dump-key chunks (Claude's). If you find yourself in either, stop and say so.
 
 ### Read in this order (about 30 minutes; each one is short)
