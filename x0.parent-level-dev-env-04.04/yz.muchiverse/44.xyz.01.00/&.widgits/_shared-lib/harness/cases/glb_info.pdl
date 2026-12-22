@@ -1,0 +1,27 @@
+# glb_info: the shared GLB reader (&.widgits/_shared-lib/glb_core.c, text-included) through its first op, @.apps/doom/ops/glb_info_op.c (D258 step S1; drafted by a free worker on debil, read line by line and judged by a node oracle that is NOT part of the repo).
+# HAND VALUES for fixtures/tiny.glb (built by hand: 2 joints, one 4-vertex strip = 2 triangles, clip Spin of 1.0 s with 1 channel): nodes=3 meshes=1 skins=1 joints=2 animations=1 triangles=2; clip Spin duration=1.000 channels=1.
+RESULTS | ../results/glb_info.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | glb_info_reads_a_glb
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gi | $HOUSE/@.apps/doom/ops/glb_info_op.c | -I | $HOUSE/&.widgits/_shared-lib | -lm
+EXPECT_EXIT | 0 | the-op-compiles-clean-with-werror
+RUN | $T/gi | $HOUSE/@.apps/doom/models/fixtures/tiny.glb
+EXPECT_OUT | glb_info: tiny.glb | prints-the-file-name
+EXPECT_OUT | nodes=3 meshes=1 skins=1 joints=2 animations=1 triangles=2 | counts-match-the-hand-values
+EXPECT_OUT | clip Spin duration=1.000 channels=1 | the-clip-line-matches
+RUN | $T/gi | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | --acc | 0
+EXPECT_EXIT | 0 | accessor-0-is-readable
+EXPECT_OUT | acc 0 count= | the-accessor-line-has-a-count
+RUN | $T/gi | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | --acc | 999
+EXPECT_EXIT | 2 | a-bad-accessor-index-exits-2
+RUN | $T/gi | $HOUSE/@.apps/doom/models/fixtures/truncated.glb
+EXPECT_EXIT | 2 | a-truncated-file-exits-2
+RUN | $T/gi | $HOUSE/@.apps/doom/models/fixtures/notglb.glb
+EXPECT_EXIT | 2 | a-file-that-is-not-a-glb-exits-2
+RUN | $T/gi | $T/does-not-exist.glb
+EXPECT_EXIT | 2 | a-missing-file-exits-2
+RUN | $T/gi
+EXPECT_EXIT | 2 | no-arguments-exits-2
