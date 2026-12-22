@@ -43,3 +43,6 @@ Write `book=<book>` and `page=<page>` into `@.apps/rpg-edit-hq/state/last_book.t
 
 ## 6. For free swarm agents (opencode / kilo / cline workers)
 A worker cannot drive a live window, so give it DATA jobs: (a) write or extend a `*.shots.pdl` list (the format above) for a page; (b) read `<name>.txt` text frames produced by `board_batch_op` and answer a question (is a mall visible: T and B cells in rows around HORIZON; how many coloured things: COLOURS); (c) draft a model file (`frontier_*.geom3d.txt`) by filtering rows of the full model by name prefix (see section 3), judged by a script (`grep -c ^GEO`) and by a shot. Job template: `.claude/skills/cline-free-worker/TASK-TEMPLATE.md`. Judge by script AND read every line; the worker never runs the live window.
+
+## 9. After a crash or a killed desktop
+The house saves its book windows (`#.desktop/window_layout.pdl`). Restore them with `cpu_gate.+x <house> run restore_windows --wait 300 -- win_layout_op.+x restore <house> #.desktop/window_layout.pdl --wait 120` (add `--dry` to see what it would open). Window ids, pids and session folders are new afterwards: re-read them. Verified 2026-12-21 (4 windows back, driver respawned).
