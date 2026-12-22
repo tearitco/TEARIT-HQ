@@ -1,0 +1,49 @@
+# doom_hangar_fsm (2026-12-01): the fight is the phase FSM, and the drawn grid covers the start cell.
+# The player verbs and the monster phases are event pages (move_e, move_s, fire, mon_sight, mon_attack, mon_chase).
+# No model is called. Proven: the monster page scripts name doom_page_op and do not name a chat backend; cells.txt is
+# the full map (height=108) so the start at y=66 is inside the mesh the board draws; the page chain writes a SHOT,
+# an IN | phase row, and HIT | imp1; the replay exits 0. Scratch dir only.
+RESULTS | ../results/doom_hangar_fsm.txt
+ENV | LC_ALL | C
+CASE | fsm
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | height=108 | the-drawn-grid-is-the-full-map
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | height=55 | the-cropped-grid-that-left-the-start-outside-the-mesh-is-gone
+EXPECT_HAS | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh | doom_page_op | the-chase-page-calls-the-dispatcher
+EXPECT_LACKS | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh | ai_chat | sight-does-not-call-a-model
+EXPECT_LACKS | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh | ai_chat | attack-does-not-call-a-model
+EXPECT_LACKS | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh | ai_chat | chase-does-not-call-a-model
+MKDIR | house/xyzfs
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/house/@.apps/doom/ops/+x/doom_page_op.+x | $T/house/@.apps/doom/ops/doom_page_op.c
+EXPECT_EXIT | 0 | the-dispatcher-is-built-from-source
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/house/@.apps/doom/ops/+x/doom_hangar_op.+x | $T/house/@.apps/doom/ops/doom_hangar_op.c
+EXPECT_EXIT | 0 | the-rule-op-the-pages-exec-is-built-from-source
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start-for-fsm
+RUN | sh | $T/house/@.apps/doom/events/move_e/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/move_e/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/fire/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | the-first-shot-is-the-fire-page
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/move_s/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | step-south-through-the-page
+RUN | sh | $T/house/@.apps/doom/events/mon_sight/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_attack/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/mon_chase/event_pkg/pages/page_1/cmd_1.sh
+RUN | sh | $T/house/@.apps/doom/events/fire/event_pkg/pages/page_1/cmd_1.sh
+EXPECT_EXIT | 0 | the-south-shot-is-the-fire-page
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | SHOT \p player | the-shot-is-a-ledger-row
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | IN \p phase \p sight | the-fight-step-is-a-phase-row
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HIT \p imp1 | the-page-chain-hit-the-imp
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 0 | replay-of-the-fsm-ledger-reproduces-the-file
+CLEAN |
