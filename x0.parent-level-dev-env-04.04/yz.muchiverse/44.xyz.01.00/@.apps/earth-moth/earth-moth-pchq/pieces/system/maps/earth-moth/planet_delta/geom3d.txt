@@ -1814,7 +1814,7 @@ GEO | BOX | crew_cat_body | 2.95 | 3.5 | 0 | deckedge | deckedge | 86 | 70 | 0.5
 GEO | BOX | crew_cat_head | 3.2 | 3.75 | 0 | deckedge | deckedge | 86.7 | 70 | 0.2 | 0.18 | #d0d0d0
 GEO | BOX | crew_goat_body | 2.95 | 4.1 | 0 | deckedge | deckedge | 96 | 90 | 0.9 | 0.4 | #f2efe6
 GEO | BOX | crew_goat_head | 3.6 | 4.5 | 0 | deckedge | deckedge | 97.2 | 90 | 0.35 | 0.28 | #f2efe6
-ANCHOR | 60 | 81 | 0.0020 | 200 | 256 | 1.6000
+ANCHOR | 60 | 81 | 0.0020 | 200 | 256 | 2.5700
 GEO | PRISM | air_fighter_wing_r | 3.6 | 3.9 | cgrey | cgrey | 17,16 16,18 15,18 16,16 | #7d8590
 GEO | PRISM | air_fighter_wing_l | 3.6 | 3.9 | cgrey | cgrey | 17,16 16,14 15,14 16,16 | #7d8590
 GEO | BOX | air_fighter_tailplane | 3.9 | 4.15 | 0 | cgrey | cgrey | 13 | 16 | 0.5 | 1.3 | #7d8590
