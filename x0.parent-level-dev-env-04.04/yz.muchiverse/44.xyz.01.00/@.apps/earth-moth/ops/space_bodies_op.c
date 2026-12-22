@@ -33,6 +33,9 @@ typedef struct {
 static Body bodies[MAXB];
 static int nb;
 static double centre_h = -92.0, bscale = 0.0312, ox = 96, oy = 80;
+static char g_fmodel[64] = "frontier_lod";   /* SPACE | frontier_model */
+static char g_anchor_list[256] = "";   /* SPACE | anchor | moon,mars: bodies whose copies are ANCHOR groups (tilted onto the ball by the engine); the env SB_ANCHOR overrides, an empty one means none */
+static int is_anchored(const char *id) { const char *e = getenv("SB_ANCHOR"); const char *l = e ? e : g_anchor_list; return l[0] && strstr(l, id) != NULL; }
 static double fscale = 0.0020, fox = 200, foy = 256, fdx = 5, fdy = 0;   /* the frontier copy: SPACE | frontier_scale, frontier_origin, frontier_offset */
 
 static int split(char *ln, char **fl, int max) {
@@ -110,7 +113,9 @@ static int load(const char *dir) {
         }
         int n = split(ln, fl, 10);
         if (n >= 3 && !strcmp(fl[0], "SPACE")) {
-            if (!strcmp(fl[1], "centre_height") && num(fl[2], &v[0])) {
+            if (!strcmp(fl[1], "frontier_model")) { snprintf(g_fmodel, sizeof g_fmodel, "%.60s", fl[2]); }
+            else if (!strcmp(fl[1], "anchor")) { snprintf(g_anchor_list, sizeof g_anchor_list, "%s", fl[2]); }
+            else if (!strcmp(fl[1], "centre_height") && num(fl[2], &v[0])) {
                 centre_h = v[0];
             } else if (!strcmp(fl[1], "base_scale") && num(fl[2], &v[0]) && v[0] > 0 && v[0] < 10) {
                 bscale = v[0];
@@ -170,7 +175,7 @@ static int emit_base(FILE *o, const char *model, const Body *b) {
     }
     double top = centre_h + sqrt((double)b->r * b->r - edx * edx - edy * edy);
     /* ANCHORED COPY (2026-12-21, D255 option 6): the copy is an ANCHOR group (model rows verbatim, scaled about the source origin onto the anchor cell); the engine lifts it onto the ball under the anchor and turns it to the ball surface (bv_render_3d.c frame loop, balls since 2026-12-21). */
-    if (getenv("SB_ANCHOR") && strstr(getenv("SB_ANCHOR"), b->id)) {      /* SB_ANCHOR=moon,mars (a list of body ids): those bodies get ANCHOR groups (tilted onto the ball by the engine); default none = flat baked copies. SB_SKIP=mothra,frontier leaves a copy out (bisecting). Balls are always written first. */
+    if (is_anchored(b->id)) {      /* SB_ANCHOR=moon,mars (a list of body ids): those bodies get ANCHOR groups (tilted onto the ball by the engine); default none = flat baked copies. SB_SKIP=mothra,frontier leaves a copy out (bisecting). Balls are always written first. */
     fprintf(o, "ANCHOR | %.4f | %.4f | %.6f | %.4f | %.4f | 0.0000\n", b->cx + edx - 0.5, b->cy + edy - 0.5, ecale, eox, eoy);
     while (fgets(ln, sizeof ln, m)) {
         char *gf[16]; char copy[1200];
@@ -311,8 +316,9 @@ int main(int argc, char **argv) {
         fprintf(o, "GEO | SEG | %s | %.5f | %d | %s | %s | %d,%d | %d,%d | %s\n", b->id, centre_h, b->r, "ball", "ball", b->cx, b->cy, b->cx, b->cy, b->color);
     }
     int nbase = 0, nfr = 0;
-    for (int i = 0; i < nb; i++) {
-        Body *b = &bodies[i];
+    /* ORDER (2026-12-21, found by the engine group diagnostic: the anchored Moon frontier group held 1670 shapes, every flat body that followed it): an ANCHOR group runs until the NEXT ANCHOR row, so pass 0 writes every FLAT (baked) body and pass 1 the ANCHORED ones (SB_ANCHOR), last. */
+    for (int pass = 0; pass < 2; pass++) for (int i = 0; i < nb; i++) {
+        Body *b = &bodies[i]; { int anc = is_anchored(b->id) ? 1 : 0; if (anc != pass) continue; }
         if (b->base && !(getenv("SB_SKIP") && strstr(getenv("SB_SKIP"), "mothra"))) {
             ecale = bscale; eox = ox; eoy = oy; edx = 0; edy = 0; etag = "";
             int r2 = emit_base(o, model, b);
@@ -326,8 +332,9 @@ int main(int argc, char **argv) {
         }
         if (b->frontier && !(getenv("SB_SKIP") && strstr(getenv("SB_SKIP"), "frontier"))) {
             char fm[PB];
-            snprintf(fm, sizeof fm, "%s/models/frontier_lod.geom3d.txt", argv[1]);
-            if (!strcmp(b->id, "moon")) { char fmm[PB]; snprintf(fmm, sizeof fmm, "%s/models/frontier_moon.geom3d.txt", argv[1]); if (access(fmm, R_OK) == 0) snprintf(fm, sizeof fm, "%s", fmm); if (getenv("SB_MOON_MODEL")) snprintf(fm, sizeof fm, "%s", getenv("SB_MOON_MODEL")); }      /* the Moon gets the richer frontier (mall walls, cars, planes), 2026-12-21 */
+            snprintf(fm, sizeof fm, "%s/models/%s.geom3d.txt", argv[1], g_fmodel);   /* SPACE | frontier_model | <name>: the frontier model of EVERY body (default frontier_lod, the coarse 59 rows with roofs and floors only) */
+            if (access(fm, R_OK) != 0) snprintf(fm, sizeof fm, "%s/models/frontier_lod.geom3d.txt", argv[1]);
+            if (getenv("SB_MODEL")) snprintf(fm, sizeof fm, "%s", getenv("SB_MODEL"));   /* test override: a model file path for every body */
             ecale = fscale; eox = fox; eoy = foy; edx = fdx; edy = fdy; etag = "_f";
             int r3 = emit_base(o, fm, b);
             if (r3) {

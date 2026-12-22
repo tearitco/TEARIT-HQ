@@ -1,7 +1,0 @@
-# moon_frontier_flat.expect.pdl (2026-12-21, REPLACED after the frontier scale became 0.0010): the GOLDEN checks for the Moon frontier from the "Frontier (Moon mall, eye level)" button: eye (250.6000, 25.5058, 99.6000), yaw 180, pitch -5, flat (baked) copies, frontier_moon model, balls first.
-# Observed 2026-12-21 (frame opened: sand-roofed mall, cars, plane on the grey Moon): S 2, K 666, g 2, B 7, y 148, R 2, P 6. Ranges are wide (grey Moon surface and black sky dominate). The old 0.0020 numbers (T 179, y 734) no longer apply.
-# GRID MATTERS: these counts are from `frame_ascii_op <session> 60 14 30 40 760 380` (60 x 14 cells, box 30 40 760 380). The same frame at 72 x 22 gives different counts (K 1258, y 270) and fails. Capture the fixture with the same grid.
-moon_mall_button | K | 500 | 820
-moon_mall_button | y | 90 | 230
-moon_mall_button | P | 2 | 12
-moon_mall_button | B | 2 | 25

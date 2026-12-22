@@ -11,6 +11,21 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+/* TILTED EYE (2026-12-21): where the exact eye goes for a frontier copy that the engine anchors on its ball. The engine (bv_render_3d.c, GLOBE SHAPE GROUPS) puts the group's pivot at (ax, ball centre y + sqrt(R^2 - d^2) + 0.0002, az) and turns it by up = (anchor - centre) / R. The eye is the local mall-front offset (128 x scale, 10.9 x scale, 60 x scale: in front of the mall, 1.7 m above the roof line reference) rotated about the pivot. cx,cy = ball cell, R = radius, ax,az = the frontier centre cell, hc = ball centre height before the +93 lift. Checked against the engine's scene_frame pivots on the Moon (250.0, 25.5868, 99.0) and Mars (245.0, 49.7906, 240.0). */
+static void tilted_eye(double cx, double cy, double R, double ax, double az, double hc, double s, double *out) {
+    double gcx = cx + 0.5, gcy = hc + 93.0, gcz = cy + 0.5, ex = ax - gcx, ez = az - gcz, d2 = ex * ex + ez * ez;
+    if (d2 >= R * R) { out[0] = ax; out[1] = gcy + R; out[2] = az; return; }
+    double ny = sqrt(R * R - d2), top = gcy + ny + 0.0002, ux = ex / R, uy = ny / R, uz = ez / R;
+    double dx = 128.0 * s, dy = 10.9 * s, dz = 60.0 * s, ax_ = uz, az_ = -ux, sl = sqrt(ax_ * ax_ + az_ * az_);
+    double c = uy, sn = sqrt(1.0 - c * c), kx, ky, kz, dd;
+    if (sl > 1e-12) { ax_ /= sl; az_ /= sl; } else { ax_ = 1.0; az_ = 0.0; }
+    kx = -az_ * dy; ky = az_ * dx - ax_ * dz; kz = ax_ * dy; dd = ax_ * dx + az_ * dz;
+    out[0] = ax + dx * c + kx * sn + ax_ * dd * (1.0 - c);
+    out[1] = top + dy * c + ky * sn;
+    out[2] = az + dz * c + kz * sn + az_ * dd * (1.0 - c);
+}
+/* is <id> (a BODY row field, trailing spaces allowed) in the comma list of SPACE | anchor? */
+static int anchored_id(const char *list, const char *id) { char t[48]; snprintf(t, sizeof t, "%.40s", id); size_t n = strlen(t); while (n && (t[n - 1] == 0x20 || t[n - 1] == 0x09)) t[--n] = 0; return t[0] && strstr(list, t) != NULL; }
 
 static volatile sig_atomic_t stop_;
 static void on_term(int s) { (void)s; stop_ = 1; }
@@ -398,10 +413,12 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
             /* every BODY of <book>/space.pdl is a jump too (one place per body: ops/space_bodies_op.c): the ball centre, camera level -1 */
             snprintf(jp, sizeof jp, "%s/space.pdl", book);
             jf = fopen(jp, "r");
-            double hcen = -92.0, fdx = 5.0, fdy = 0.0;   /* SPACE rows of space.pdl: the ball centre height and the frontier offset from the pole */
+            double hcen = -92.0, fdx = 5.0, fdy = 0.0, fsc = 0.0010; char anch[256] = "";   /* SPACE rows of space.pdl: the ball centre height and the frontier offset from the pole */
             while (jf && nj < 46 && fgets(ln, sizeof ln, jf)) {
                 char id[40], lab[72] = "";
                 int fr = 0;
+                if (strncmp(ln, "SPACE | frontier_scale | ", 25) == 0) { fsc = atof(ln + 25); }
+                if (strncmp(ln, "SPACE | anchor | ", 17) == 0) { snprintf(anch, sizeof anch, "%.250s", ln + 17); anch[strcspn(anch, "\r\n")] = 0; while (anch[0] && anch[strlen(anch) - 1] == 0x20) anch[strlen(anch) - 1] = 0; }
                 if (strncmp(ln, "SPACE | centre_height | ", 24) == 0) {
                     hcen = atof(ln + 24);
                 }
@@ -442,7 +459,7 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                 jy[nj] = cy;
                 jv[nj] = -1;
                 nj++;
-                if (fr == 1 && cx + (int)fdx >= 0 && cy + (int)fdy >= 0) {   /* the frontier copy beside the Mothra base copy: a jump with the camera a few levels above the ball surface there */
+                if (fr == 1 && cx + (int)fdx >= 0 && cy + (int)fdy >= 0 ) {
                     char fl2[72];
                     double up = hcen + sqrt((double)rr * rr - fdx * fdx - fdy * fdy);
                     int lv2 = (int)ceil((up + 0.8 - 104.0) / 2.0);   /* the lowest eye (level step = 2 units) that is at least 0.8 above the frontier floor: the frontier is one globe cell wide, its car museum (about 0.4 cell from the jump point) and buildings are only a few pixels, so the eye must be as low as the integer levels allow */
@@ -454,7 +471,8 @@ static void stamps(const char *edit, const char *book, int on, const char *op, c
                         snprintf(jl[nj], sizeof jl[nj], "%s", fl2);
                         jx[nj] = cx + (int)fdx;
                         jy[nj] = cy + (int)fdy;
-                        jv[nj] = lv2; jgnd[nj] = up + 93.0;   /* 93 = zoff + 1: the lift of every page shape on the globe pages (the Moon top at the frontier measured 25.5 = -67.5 + 93) */
+                        jv[nj] = lv2; jgnd[nj] = up + 93.0;
+                        if (anch[0] && anchored_id(anch, id)) { double te[3]; tilted_eye((double)cx, (double)cy, (double)rr, (double)(cx + (int)fdx), (double)(cy + (int)fdy), hcen, fsc, te); jabs[nj] = 1; jeye[nj][0] = te[0]; jeye[nj][1] = te[1]; jeye[nj][2] = te[2]; }   /* an ANCHORED copy is tilted: its eye is computed from the engine rule (tilted_eye) */   /* 93 = zoff + 1: the lift of every page shape on the globe pages (the Moon top at the frontier measured 25.5 = -67.5 + 93) */
                         nj++;
                     }
                 }

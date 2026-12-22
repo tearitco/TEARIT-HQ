@@ -64,7 +64,7 @@
 #ifdef BV_HAVE_GPU
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
 #include "bv_geom_load.inc"    /* the desk's geom3d.txt -> BvGpuGeo shapes (G4) */
-#define BV_PAGE_MAX_GEO 4096   /* shapes a PAGE may hold; the GPU sees at most BV_GPU_MAX_GEO of them per frame (the nearest), the rest are counted in gpu_geo_dropped, never lost silently (2026-12-14) */
+#define BV_PAGE_MAX_GEO 12288 /* 2026-12-21: was 4096; every planet frontier is a 326 shape group (13 of them) plus the Mothra copies and Earth: 6949 rows, the last groups (Earth) were dropped silently at 4096 */   /* shapes a PAGE may hold; the GPU sees at most BV_GPU_MAX_GEO of them per frame (the nearest), the rest are counted in gpu_geo_dropped, never lost silently (2026-12-14) */
 static BvGpuGeo g_geo[BV_PAGE_MAX_GEO]; static int g_geo_n = 0, g_geo_dropped = 0, g_geo_culled = 0; static char g_geo_dir[4500]; static long g_geo_mark = -2;   /* the page folder of the loaded geometry and the size of its geom3d.marker when it was loaded (2026-12-21: a button that changes the geometry appends a byte to the marker; the frame path reloads when the size changes) */   /* the loaded desk's true geometry, cell space, replaced whenever the desk reloads */
 #include <ctype.h>
 #include <stdint.h>
@@ -3207,6 +3207,7 @@ static int bv_snap_chunk(int v) {
     return -(((-v + BV_VIEW_CHUNK - 1) / BV_VIEW_CHUNK) * BV_VIEW_CHUNK);
 }
 
+static char g_dbg_big[3000];   /* scene_fgrp_<n> lines for scene_report (the group diagnostic) */
 static void bv_view_window(int map_w, int map_h, double eye_x, double eye_z,
                            int *ox, int *oy, int *vw, int *vh) {
     if (map_w < 1) map_w = 1;
@@ -4855,6 +4856,17 @@ static int render_one_frame(void) {
                 g_geo_dropped = g_geo_n - g_geo_culled - sc.geo_n;
                 { static int warned = -1; if (g_geo_dropped != warned) { warned = g_geo_dropped; if (g_geo_dropped > 0) fprintf(stderr, "geometry: page holds %d shapes, the GPU takes the %d nearest per frame, %d not drawn this frame (gpu_geo_dropped)\n", g_geo_n, BV_GPU_MAX_GEO, g_geo_dropped); } }
             }
+            /* GROUP DIAGNOSTIC (2026-12-21, the anchored-Moon slab): for every ANCHOR group, the bounding box of its PLACED shapes and its largest extent, written to scene_report as scene_fgrp_<n>. A degenerate or giant shape in a group shows here without a shader change. */
+            { g_dbg_big[0] = 0; size_t go = 0;
+              for (int fr = 0; fr < sc.geo_nframe && fr < 48 && go + 260 < sizeof g_dbg_big; fr++) {
+                int cnt = 0, mk = -1, mkind = -1; float bx0 = 1e30f, bx1 = -1e30f, by0 = 1e30f, by1 = -1e30f, bz0 = 1e30f, bz1 = -1e30f, mr = 0, me = 0;
+                for (int gi = 0; gi < sc.geo_n; gi++) { const BvGpuGeo *q = &sc.geo[gi]; if (q->frame1 != fr + 1) continue; cnt++;
+                    float x, y, z, r = 0, ex = 0;
+                    if (q->kind == 0) { x = q->vx[0]; z = q->vz[0]; y = q->y0; ex = q->y1 - q->y0; for (int k = 0; k < q->n; k++) { float dx = fabsf(q->vx[k] - x), dz = fabsf(q->vz[k] - z); if (dx > ex) ex = dx; if (dz > ex) ex = dz; } }
+                    else if (q->kind == 1) { x = q->a[0]; y = (q->y0 + q->y1) * 0.5f; z = q->a[2]; r = q->rad; ex = r; }
+                    else { x = (q->a[0] + q->b[0]) * 0.5f; y = (q->a[1] + q->b[1]) * 0.5f; z = (q->a[2] + q->b[2]) * 0.5f; r = q->rad; float ex1 = q->b[0] - q->a[0], ey1 = q->b[1] - q->a[1], ez1 = q->b[2] - q->a[2]; ex = 0.5f * sqrtf(ex1 * ex1 + ey1 * ey1 + ez1 * ez1) + r; }
+                    if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z; if (r > mr) mr = r; if (ex > me) { me = ex; mk = gi; mkind = q->kind; } }
+                if (cnt) go += (size_t)snprintf(g_dbg_big + go, sizeof g_dbg_big - go, "scene_fgrp_%d=n %d bbox x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f maxrad %.4f maxext %.4f (shape %d kind %d)\n", fr, cnt, bx0, bx1, by0, by1, bz0, bz1, mr, me, mk, mkind); } }
             /* PARTICLES (2026-12-14, bv_particles.inc): the desk's emitters evaluated at the engine clock (nothing stored), cell space -> world like a shape (X = x - vox, Z = y - voy, Y = zoff + 1 + z), the nearest
              * BV_GPU_MAX_PART kept, drawn far to near by the shader as soft spheres. Looks only. */
             if (g_part_n > 0) {
@@ -5639,6 +5651,7 @@ static int render_one_frame(void) {
                 fprintf(rf, "gpu_boxes=%d\ngpu_box_cap=%d\ngpu_models=%d\ngpu_box_full=%d\nboxes_before_events=%d\n", sc.box_n, BV_GPU_MAX_BOX, sc.model_n, sc.box_n >= BV_GPU_MAX_BOX, g_rb_pre);
                 fprintf(rf, "scene_eye=%.2f,%.2f,%.2f\nscene_globe_c=%.2f,%.2f,%.2f,%.2f\nscene_geo_frames=%d\n", sc.eye[0], sc.eye[1], sc.eye[2], sc.globe_c[0], sc.globe_c[1], sc.globe_c[2], sc.globe_c[3], sc.geo_nframe);   /* 2026-12-21: the eye and the globe in world space, so a camera for a globe page is computed, not guessed */
                 for (int fk = 0; fk < sc.geo_nframe && fk < 48; fk++) fprintf(rf, "scene_frame_%d=up %.4f,%.4f,%.4f pv %.4f,%.4f,%.4f\n", fk, sc.geo_up[fk][0], sc.geo_up[fk][1], sc.geo_up[fk][2], sc.geo_pv[fk][0], sc.geo_pv[fk][1], sc.geo_pv[fk][2]);   /* diagnostics 2026-12-21: where the engine put each ANCHOR group (up = ball normal, pv = pivot; all 0 = not placed) */
+                fputs(g_dbg_big, rf);
                 fprintf(rf, "gpu_geo=%d\ngpu_geo_loaded=%d\ngpu_geo_dropped=%d\ngpu_geo_culled=%d\ngpu_geo_cap=%d\ngpu_part=%d\ngpu_part_emitters=%d\ngpu_part_cap=%d\n", sc.geo_n, g_geo_n, g_geo_dropped, g_geo_culled, BV_GPU_MAX_GEO, sc.part_n, g_part_n, BV_GPU_MAX_PART);   /* TRUE GEOMETRY: shapes handed to the GPU this frame / loaded from the desk geom3d.txt */
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);

@@ -1073,3 +1073,5 @@ Five questions: one authority per fact: B and C yes (the window owns its mode), 
 RECOMMENDATION: B. Not built (the daemon is live and the owner's windows depend on it; a harness case with two instances must come first). Removal condition for the stopgap A: when B lands.
 
 D256 BUILT (2026-12-21): option B, as recommended. Parts and proof in BOOK 16.game roadmap 5aj (harness case `window_chat_mode` 16/16 with two failing mutants; live: one window set to edit, the others stayed h-ai, photographed). The stopgap A is removed.
+
+D255/D256 follow-up (2026-12-21): the anchored-Moon slab was an emitter ORDER bug (flat bodies after an ANCHOR row join its group), see roadmap 5ak; all 13 frontiers now anchored by data (SPACE | anchor).

@@ -5,6 +5,8 @@ SPACE | origin | 96 | 80
 SPACE | frontier_scale | 0.0010
 SPACE | frontier_origin | 200 | 256
 SPACE | frontier_offset | 5 | 0
+SPACE | frontier_model | frontier_moon
+SPACE | anchor | moon,mars,venus,metalsun,a1_0170c5,a1_923f7c,a1_d6570d,a1_59b06a,a1_509bda,a1_218aec,a1_717593,a1_b3a129,a1_f59d56,a1_eee304
 BODY | moon | 245 | 99 | 25 | #b8b8b8 | 1 | Moon | 1
 BODY | mars | 240 | 240 | 49 | #c1553a | 1 | Mars | 1
 BODY | venus | 140 | 400 | 87 | #e1be6e | 1 | Venus | 1

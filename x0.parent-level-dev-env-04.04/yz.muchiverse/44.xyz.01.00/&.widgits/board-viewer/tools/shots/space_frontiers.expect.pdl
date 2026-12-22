@@ -1,22 +1,17 @@
-# space_frontiers.expect.pdl (2026-12-21): golden checks for the GENERATED "Frontier on <body>" buttons (driver goto_eye_abs: eye = frontier centre + 0.6 cells, ground + 0.0109). Capture with `frame_ascii_op <session> 60 14 30 40 760 380` (the grid matters). Observed on the test window after running each button's stored action.
-# moon_auto: K 666 y 148 P 6 B 7 | mars: K 680 T 34 R 67 B 39 O 10 | venus: K 678 Y 121 T 22 g 8
-moon_auto | K | 500 | 820
-moon_auto | y | 90 | 230
-mars | R | 30 | 110
-mars | T | 15 | 60
-mars | B | 20 | 60
-venus | Y | 80 | 170
-venus | T | 10 | 40
-venus | K | 520 | 800
-
-# Andromeda frontier buttons after the engine fix (shape selection around the exact eye): the frame must NOT be the black frame (before the fix K was 828 of 840). Observed K 324-347 on all ten.
-a1_17 | K | 200 | 500
-a1_19 | K | 200 | 500
-a1_21 | K | 200 | 500
-a1_23 | K | 200 | 500
-a1_25 | K | 200 | 500
-a1_27 | K | 200 | 500
-a1_29 | K | 200 | 500
-a1_31 | K | 200 | 500
-a1_33 | K | 200 | 500
-a1_35 | K | 200 | 500
+# space_frontiers.expect.pdl (2026-12-21): golden checks for the 13 GENERATED frontier buttons, all ANCHORED (tilted onto the ball by the engine, SPACE | anchor) with the full model frontier_moon (326 shapes: walls, roofs, cars). Eye = tilted_eye() of the driver. Captured with frame_ascii_op 60 14 30 40 760 380 on engine build 21 (BV_PAGE_MAX_GEO 12288). Pictures opened: walls and cars visible, not only roofs.
+moon_auto | K | 250 | 480
+moon_auto | y | 350 | 560
+mars | R | 300 | 560
+mars | K | 250 | 420
+venus | Y | 360 | 560
+venus | K | 250 | 420
+a1_0170c5 | K | 250 | 480
+a1_923f7c | K | 250 | 480
+a1_d6570d | K | 250 | 480
+a1_59b06a | K | 250 | 480
+a1_509bda | K | 250 | 480
+a1_218aec | K | 250 | 480
+a1_717593 | K | 250 | 480
+a1_b3a129 | K | 250 | 480
+a1_f59d56 | K | 250 | 480
+a1_eee304 | K | 250 | 480

@@ -1,0 +1,38 @@
+# frame_ascii (2026-12-21): the text equivalent of a board frame (tools/frame_ascii_op). A fixture session holds an 8 x 4 RGBA frame: the left four pixels of every row black, the right four pure RED (R=255 G=0 B=0 A=255). HAND: 4 columns x 2 rows, so each cell is 2 x 2 pixels: the rows are KKRR / KKRR, COUNT K=4 R=4. The byte order is R,G,B,A: if the tool read B,G,R the red cells would come out as the BLUE class U (the trap that cost an hour on 2026-12-21), so R=4 proves the order. NEGATIVE: a missing frame exits 6, a truncated frame exits 7, bad arguments exit 2, a changed pixel changes the hash.
+RESULTS | ../results/frame_ascii.txt
+ENV | LC_ALL | C
+
+CASE    | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/fa | $HOUSE/&.widgits/board-viewer/tools/frame_ascii_op.c
+EXPECT_EXIT | 0 | compiles-without-warnings
+MKDIR | s/pieces/display
+WRITE | s/pieces/display/board_view.txt | 8 4\n
+RUN | sh | -c | for r in 1 2 3 4; do printf '\000\000\000\377\000\000\000\377\000\000\000\377\000\000\000\377\377\000\000\377\377\000\000\377\377\000\000\377\377\000\000\377'; done > $T/s/pieces/display/rgb_frame_3d_overlay.raw
+EXPECT_EXIT | 0 | fixture-written
+
+CASE    | a-black-and-red-frame-reads-as-KKRR
+RUN | $T/fa | $T/s | 4 | 2
+EXPECT_EXIT | 0 | the-tool-ran
+EXPECT_OUT | FRAME 8x4 box 0,0,8,4 | the-frame-size-and-box
+EXPECT_OUT | KKRR | HAND-each-row-is-KKRR
+EXPECT_OUT | COUNT S=0 K=4 g=0 G=0 B=0 T=0 y=0 W=0 R=4 | HAND-4-black-4-red-and-red-is-not-read-as-blue
+
+CASE    | NEGATIVE-the-same-frame-gives-the-same-hash-and-a-changed-pixel-does-not
+RUN | sh | -c | $T/fa $T/s 4 2 \p head -1 > $T/h1.txt
+RUN | sh | -c | printf '\377' \p dd of=$T/s/pieces/display/rgb_frame_3d_overlay.raw bs=1 seek=1 count=1 conv=notrunc 2>/dev/null
+RUN | sh | -c | $T/fa $T/s 4 2 \p head -1 > $T/h2.txt
+RUN | cmp | -s | $T/h1.txt | $T/h2.txt
+EXPECT_EXIT | 1 | NEGATIVE-one-changed-pixel-changes-the-hash-line
+RUN | sh | -c | $T/fa $T/s 4 2 \p head -1 > $T/h3.txt
+RUN | cmp | -s | $T/h2.txt | $T/h3.txt
+EXPECT_EXIT | 0 | the-same-frame-gives-the-same-hash-line
+
+CASE    | NEGATIVE-errors
+RUN | $T/fa | $T/missing | 4 | 2
+EXPECT_EXIT | 6 | a-missing-session-exits-6
+RUN | sh | -c | head -c 40 $T/s/pieces/display/rgb_frame_3d_overlay.raw > $T/s/pieces/display/short.raw; mv $T/s/pieces/display/short.raw $T/s/pieces/display/rgb_frame_3d_overlay.raw
+RUN | $T/fa | $T/s | 4 | 2
+EXPECT_EXIT | 7 | a-truncated-frame-exits-7
+RUN | $T/fa | $T/s | 1 | 1
+EXPECT_EXIT | 2 | too-few-cells-exits-2
