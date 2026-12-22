@@ -2,7 +2,7 @@
 SPACE | centre_height | -92
 SPACE | base_scale | 0.0312
 SPACE | origin | 96 | 80
-SPACE | frontier_scale | 0.0020
+SPACE | frontier_scale | 0.0010
 SPACE | frontier_origin | 200 | 256
 SPACE | frontier_offset | 5 | 0
 BODY | moon | 245 | 99 | 25 | #b8b8b8 | 1 | Moon | 1

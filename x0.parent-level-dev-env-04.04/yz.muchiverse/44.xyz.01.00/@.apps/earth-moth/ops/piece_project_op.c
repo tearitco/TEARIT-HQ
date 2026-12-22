@@ -35,6 +35,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <math.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -578,6 +579,12 @@ static int emit_model(FILE *f, const char *path, long long cx, long long cy, dou
     }
     if (rc == EXIT_OK && ferror(m)) {
         rc = EXIT_MODEL;
+    }
+    if (rc == EXIT_OK) {   /* ORIGIN SHIFT (2026-12-21, owner: move the frontier onto its tile): an optional file <model>.shift holding two numbers (dx dy, in source cells) moves the group's origin, so the model's centre lands that far from the anchor cell; the data, not the C, says where a copy sits. */
+        char shp[PATH_MAX + 8]; FILE *sh; double sdx = 0.0, sdy = 0.0;
+        snprintf(shp, sizeof shp, "%s.shift", path);
+        sh = fopen(shp, "r");
+        if (sh != NULL) { if (fscanf(sh, "%lf %lf", &sdx, &sdy) == 2) { ox += sdx; oy += sdy; } fclose(sh); }
     }
     if (rc == EXIT_OK) {
         char scale_s[TEXT_MAX];
