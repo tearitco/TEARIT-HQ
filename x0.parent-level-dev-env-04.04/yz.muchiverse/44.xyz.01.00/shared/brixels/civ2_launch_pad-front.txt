@@ -1,0 +1,25 @@
+# civ launch_pad, red (J recoloured to R) civ (free-worker drawn, art_install_op)
+...............RR...............
+..............TRHH..............
+.............TRRHHH.............
+............TRORHHOH............
+..K..PK....TRRRLLHHHH....KP..K..
+..PPPPP...TORRRRHHHHOH...PPPPP..
+..KP..K..TRRRRRRHHHHHHH..K.P.K..
+..K..PK.TORRRRRRHHHHHHHO.KP..K..
+..K.P.KTRRRRRRRRHHHHHHHHHK..PK..
+..KP..KORRRRRRRRHHHHHHHHHK.P.K..
+..K..PKTTTTTTTTTTTTTTTPPLKP..K..
+..K.P.KORRRRRRRRHHHHHHHHHK..PK..
+..KP..KTTTTTTTTTTTTTTTTTTK.P.K..
+..K..PKTRRRRRRRLLHHHHHHHHKP..K..
+..PPPPP.TRRRRRRRHHHHHHHH.PPPPP..
+..KP..K..TRRRRLRHLHHHHH..K.P.K..
+..K..PK..TRRRRRRHHHHHRH..KP..K..
+..K.P.K...TRRRRRHHHHRH...K..PK..
+..KP..K....TRRRYYHHRH....K.P.K..
+.............YYYYYY.............
+.............RRRRRR.............
+............YYYYYYYY............
+PPPPPPPPPPPPPPYRRYPPPPPPPPPPPPPP
+ZZZZZZZZZZZZZZOOOOZZZZZZZZZZZZZZ

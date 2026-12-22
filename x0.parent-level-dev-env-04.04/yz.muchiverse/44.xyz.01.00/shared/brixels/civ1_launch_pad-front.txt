@@ -1,0 +1,25 @@
+# civ launch_pad, blue civ (free-worker drawn, art_install_op)
+...............JJ...............
+..............TJHH..............
+.............TJJHHH.............
+............TJOJHHOH............
+..K..PK....TJJJLLHHHH....KP..K..
+..PPPPP...TOJJJJHHHHOH...PPPPP..
+..KP..K..TJJJJJJHHHHHHH..K.P.K..
+..K..PK.TOJJJJJJHHHHHHHO.KP..K..
+..K.P.KTJJJJJJJJHHHHHHHHHK..PK..
+..KP..KOJJJJJJJJHHHHHHHHHK.P.K..
+..K..PKTTTTTTTTTTTTTTTPPLKP..K..
+..K.P.KOJJJJJJJJHHHHHHHHHK..PK..
+..KP..KTTTTTTTTTTTTTTTTTTK.P.K..
+..K..PKTJJJJJJJLLHHHHHHHHKP..K..
+..PPPPP.TJJJJJJJHHHHHHHH.PPPPP..
+..KP..K..TJJJJLJHLHHHHH..K.P.K..
+..K..PK..TRJJJJJHHHHHRH..KP..K..
+..K.P.K...TRJJJJHHHHRH...K..PK..
+..KP..K....TRJJYYHHRH....K.P.K..
+.............YYYYYY.............
+.............RRRRRR.............
+............YYYYYYYY............
+PPPPPPPPPPPPPPYRRYPPPPPPPPPPPPPP
+ZZZZZZZZZZZZZZOOOOZZZZZZZZZZZZZZ
