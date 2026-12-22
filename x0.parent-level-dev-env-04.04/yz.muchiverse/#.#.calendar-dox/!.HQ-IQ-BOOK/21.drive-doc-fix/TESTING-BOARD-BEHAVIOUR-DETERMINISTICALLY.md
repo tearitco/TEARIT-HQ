@@ -1,5 +1,7 @@
 # Testing board behaviour you cannot pin down live (method, 2026-11-05)
 
+> **NOTE 2026-12-21:** the window relay (`entity_menu_history/<pid>.txt`) reaches the 3D engine only while the window counts as focused; GAME and CAMERA keys are sent reliably with `bv_keys` (the engine key file, no focus needed). Where this page drives game keys by `relay_drive` or `KEY_PRESSED`, that worked only on a focused window. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 Written after trying to prove "Enter on a pet possesses it" on the live editor and failing for reasons that were not the feature. Labels: **OBS** = I ran it, **LESSON** = what to do next time.
 
 ## The rule

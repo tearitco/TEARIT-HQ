@@ -1,5 +1,7 @@
 # DOOM4: a PvP arena shooter in a SANDBOX copy of Doom (owner order 2026-12-15)
 
+> **CORRECTION 2026-12-21:** in Doom and piececraft the key `]` (possess_next) is NOT bound; only Enter (13) possesses and `9` releases (the book `keybinds.pdl` decides which keys exist; `]` exists in rmmc). Game and camera keys go through `bv_keys`. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 Owner, in his words: "pvp shooting, click to control an entity, 4 panes or a 1 pane switch, pvp look, guns, rank ups, matchmaking, die and spawn, CTF, win and lose, every man for himself or teams, the options at a startup menu screen before the game like Mothra before Doom. DO NOT WORK ON DOOM: copy Doom and call it QUAKE, DOOM4, FORTNITE or something. As cool and fun as Fortnite. Grok should not personally spend its tokens: swarm the free workers. DOOM4 is the sandbox because Grok can make mistakes, so use the minimum tokens and use swarms to check it. Test Grok first: can it start, possess, do everything basic, BEFORE it is told to swarm."
 
 This replaces nothing: the earlier Doom handoff (HANDOFF-2026-12-15-CLAUDE-TO-GROK-DOOM-MODERN-FPS-SWARM.md) stays valid for the real Doom; **you do not touch `@.apps/doom` in this job**.

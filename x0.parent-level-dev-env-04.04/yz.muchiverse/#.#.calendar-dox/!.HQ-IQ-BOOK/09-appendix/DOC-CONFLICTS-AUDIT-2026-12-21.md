@@ -22,3 +22,18 @@ Scope: about 25 files read or grepped (187 .md mention relay words; not all read
 Proposed (not applied, skills are out of scope): in `pchq-3d-board-driving/SKILL.md` line 48 add "(CORRECTION 2026-12-21: send `]` `[` `y` with `bv_keys`, not the window relay; Doom has no `]`)". Also check `06-testing/WHAT-TO-LOOK-FOR...COMPENDIUM` line 124 (rpg-space "one real key changes trainer.txt") names no channel: UNVERIFIED.
 
 Other confusions seen: two docs name different channels for the same rpg-edit arrow (ONBOARD-GROK 178-200 vs SKILL-BOARD-PHOTO); `17.ai` and `16.game` Doom docs were not read (60-file cap not reached, time cap); AGENTS.md route table is huge and not read by Grok in order.
+
+## PASS 2 (2026-12-22): free workers read, a script judged, Claude verified
+**Method:** 222 candidate docs (234 mention relay words minus pass 1), 53 files in 6 chunks (each line prefixed `doc:LINENO:`), 6 free-worker read jobs via `oc_job_new_op` / `oc_job_op` (all ACCEPTED by the first model `subq-savant-1.4-free`; wall 459, 543, 543, 361, 875, 119 s). A script (`judge.awk`) rejects any FINDING whose quote is not on the cited line. Findings returned 22 (12, 5, 3, 2, 0, 0); the two zero chunks say NONE; chunk 6 holds three `Press ]` lines that are about rmmc, where `]` IS bound (worker right). Not covered: 7 files over 45 KB (incl. the 531 KB decision log) and the 162 candidates beyond the first 60.
+| doc : line | what it says | verdict | fix |
+|---|---|---|---|
+| 13.agent-coms/GROK/ANSWERS-FROM-CLAUDE.md : 78 | set possessed_id with `]` (possess_next) | WRONG for Doom (no possess_next in the Doom/piececraft keybinds) | CORRECTION line under the title |
+| 13.agent-coms/GROK/HANDOFF-2026-12-15-...DOOM4...: 13, 27 | banner "Press ]" | WRONG for Doom (design text; ] unbound) | CORRECTION line |
+| HANDOFF-2026-12-01-...DOOM-STYLE-LEVEL...: 30, 49, 65, 97 | drive with relay_drive / arrow steps | MISLEADING: worked on a focused window only | NOTE line |
+| 16.game/DOOM-MP4-HOW-TO...: 16 ; DOOM-FAST-FORWARD...: 17 ; HANDOFF-2026-11-23-...COLAB-TEARITIZATION: 32 ; 21.drive-doc-fix/TESTING-BOARD-BEHAVIOUR...: 36 ; HANDOFF-2026-12-01-FINAL...CABIN...: 83 ; 21.drive-doc-fix/PLAY-SENSE: 61 | window relay for game keys | MISLEADING (focus caveat) | NOTE line each |
+| 18.pc-hq/VIEWS-LAYOUT-STUDIO...: 113, 117, 119, 125 | Enter via window relay | DROPPED: the page itself says the relay Enter works only while the window believes it has X focus (daemon-driven pets), RIGHT for its case | none |
+| 06-testing/WHAT-TO-LOOK-FOR...COMPENDIUM : 39 | "4 presses by bv_keys, 4 by the window relay: camera_mode stayed 2" | DROPPED: a comparison, consistent with the facts | none |
+| HARNESS-AUTHORING-GUIDE : 339 | map-view reads pieces/keyboard/history.txt | UNVERIFIED (different path, not tested) | none |
+| 13.agent-coms/GROK/HOW-TO-META-CONTROL...PLAYBOOK : 67 | the wrong-channel lesson | DROPPED: that IS the lesson | none |
+| 13.agent-coms/KILO/2026-09-18 and 09-23 /understanding-01 : 46, 54 | "relay injection is the house standard" | UNVERIFIED, historic (two files of the same name, September) | none |
+**Counts of 22:** WRONG 3, MISLEADING 10, DROPPED 7, UNVERIFIED 2. Worker precision: quotes 22/22 existed (script); useful after verification 13/22 (59 percent); strictly wrong 3. The workers over-flag a doc that already states the caveat: keep the verification step. 9 files edited (insert-only, after the title line).

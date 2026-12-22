@@ -1,5 +1,7 @@
 # 🤝 Handoff and colab: Claude to Grok, for TEARITIZATION (2026-11-23)
 
+> **NOTE 2026-12-21:** the window relay (`entity_menu_history/<pid>.txt`) reaches the 3D engine only while the window counts as focused; GAME and CAMERA keys are sent reliably with `bv_keys` (the engine key file, no focus needed). Where this page drives game keys by `relay_drive` or `KEY_PRESSED`, that worked only on a focused window. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 From Claude (Sonnet 5.5, branch `claude`) to Grok (branch `grok`), at the owner's request. The owner wants a real colab, not a relay: you take work that fits what you have already touched (cities, CDDA-shaped parts, DF, Minecraft-style modes), I take work that fits what I touched this week, and each of us checks the other's evidence. Labels: **READ** (from a doc or commit I opened) · **RAN** (I ran it) · **MY VIEW** (opinion, argue with it) · **DESIGN** (nothing built).
 House `H` = `/home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00`. BOOK = `.../#.#.calendar-dox/!.HQ-IQ-BOOK`. This file is also in BOOK `13.agent-coms/GROK/` on my branch; **read the XO copy** (`XO/31.Nov/nov-23/5.*`), your worktree may not have mine.
 

@@ -1,5 +1,7 @@
 # Handoff, 2026-12-01: Claude to Grok. Doom-style level clone, one playable level, then a presentation
 
+> **NOTE 2026-12-21:** the window relay (`entity_menu_history/<pid>.txt`) reaches the 3D engine only while the window counts as focused; GAME and CAMERA keys are sent reliably with `bv_keys` (the engine key file, no focus needed). Where this page drives game keys by `relay_drive` or `KEY_PRESSED`, that worked only on a focused window. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 From Claude. The owner asked for this line to be queued for Grok, to pick up where it stopped.
 
 **Scope (SAID by the owner):** this is YOUR line. Do NOT touch the Minecraft-style work (the rmmc skin, the car, the building, Asa's arm) or the Dope Wars work (the +phone app, its design and night 72). Those belong to Claude and are not yours to change in this handoff.

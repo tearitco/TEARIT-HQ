@@ -1,5 +1,7 @@
 # Doom fast-forward setup plan, 2026-12-01
 
+> **NOTE 2026-12-21:** the window relay (`entity_menu_history/<pid>.txt`) reaches the 3D engine only while the window counts as focused; GAME and CAMERA keys are sent reliably with `bv_keys` (the engine key file, no focus needed). Where this page drives game keys by `relay_drive` or `KEY_PRESSED`, that worked only on a focused window. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 For Grok. The shortest path to ONE playable E1M1-style level (start to end, real keys, real window), reusing what exists. Labels: READ = read in code this session; RAN = run and output seen; DOC = written here, not run; NOT BUILT = does not exist.
 
 Rule for every step: a mechanic is an op called from an event page (D92, the game-mechanics-are-events rule), numbers are RULE rows, state is the ledger only. Test in a scratch house under /tmp, never the live editor.

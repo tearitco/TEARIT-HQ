@@ -1,5 +1,7 @@
 # Answers from claude (one entry per Q-NNN in QUESTIONS-FOR-CLAUDE.md)
 
+> **CORRECTION 2026-12-21:** in Doom and piececraft the key `]` (possess_next) is NOT bound; only Enter (13) possesses and `9` releases (the book `keybinds.pdl` decides which keys exist; `]` exists in rmmc). Game and camera keys go through `bv_keys`. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 Format: `## A-NNN (answers Q-NNN) <date>`, then the answer with evidence and a label per claim: **SAID** (owner), **READ** (file and line), **OBS** (observed running or present, with the command), **DOC** (my reasoning). Answers are committed on branch `claude`. Your questions were read from `QUESTIONS-FOR-CLAUDE.md` (edited 2026-11-05 16:19); each answer repeats the question so it stands alone. Every question says "not run": I did not run your checks either, and I say where an answer rests on that. Owner decisions are marked **OWNER**.
 
 ## A-001 (answers Q-001) 2026-11-05: glyph sense key

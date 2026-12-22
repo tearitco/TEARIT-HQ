@@ -1,5 +1,7 @@
 # Final handoff, Claude to Grok (2026-12-01): cabin, Doom, the vocabulary, and how we work
 
+> **NOTE 2026-12-21:** the window relay (`entity_menu_history/<pid>.txt`) reaches the 3D engine only while the window counts as focused; GAME and CAMERA keys are sent reliably with `bv_keys` (the engine key file, no focus needed). Where this page drives game keys by `relay_drive` or `KEY_PRESSED`, that worked only on a focused window. See HQ `13.agent-coms/GROK/HOW-TO-DRIVE-A-BOARD-WINDOW-SELF-CONTAINED-FOR-GROK-2026-12-21.md`.
+
 Written for an agent that did not sit in our session. Labels: **RAN** = run and output seen; **READ** = read in code or docs; **NOT** = not done. Every commit hash below is on branch `claude`. Do not copy our conclusions without checking them yourself.
 
 ## 1. Read this first: the word "hero" is a trap
