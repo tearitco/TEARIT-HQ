@@ -1,0 +1,6 @@
+ACTIVE_DIR|flats
+ACTIVE_TILESET|freedoom
+ACTIVE_CATEGORY|freedoom
+DIR|flats|flats
+DIR|sprites|sprites
+TILESET|freedoom|Freedoom

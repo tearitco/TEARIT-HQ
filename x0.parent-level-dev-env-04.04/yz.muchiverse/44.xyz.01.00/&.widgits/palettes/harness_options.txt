@@ -1,0 +1,4 @@
+ACTIVE_DIR|centroid
+ACTIVE_TILESET|centroid
+ACTIVE_CATEGORY|centroid
+DIR|centroid|Centroid

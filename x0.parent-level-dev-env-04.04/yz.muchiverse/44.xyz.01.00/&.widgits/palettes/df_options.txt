@@ -1,0 +1,9 @@
+ACTIVE_DIR|Spacefox
+ACTIVE_TILESET|sheet
+ACTIVE_CATEGORY|sheet
+DIR|Spacefox|Spacefox
+DIR|Phoebus|Phoebus
+DIR|GemSet|GemSet
+DIR|CLA|CLA
+DIR|Mayday|Mayday
+TILESET|sheet|CP437 sheet
