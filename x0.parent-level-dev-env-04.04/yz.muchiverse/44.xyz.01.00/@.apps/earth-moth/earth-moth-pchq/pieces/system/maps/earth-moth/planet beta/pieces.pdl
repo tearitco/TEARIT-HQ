@@ -1,0 +1,105 @@
+# place_piece_op ledger (append-only): PIECE rows add a piece, GONE rows remove it; never edited
+PIECE | 1 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 1.0000
+GONE | 2 | mothra_base
+PIECE | 3 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 30.0000
+GONE | 4 | mothra_base
+PIECE | 5 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 1.0000
+GONE | 6 | mothra_base
+PIECE | 7 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.5000
+GONE | 8 | mothra_base
+PIECE | 9 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 1.0000
+GONE | 10 | mothra_base
+PIECE | 11 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.5000
+GONE | 12 | mothra_base
+PIECE | 13 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250
+GONE | 14 | mothra_base
+PIECE | 15 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250 | 2.0000
+GONE | 16 | mothra_base
+PIECE | 17 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250 | 5.0000
+PIECE | 18 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.1250 | 6.5000
+GONE | 19 | mothra_base
+PIECE | 20 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.1250 | 5.0000
+GONE | 21 | mothra_base
+PIECE | 22 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0625 | 5.0000
+GONE | 23 | iss
+PIECE | 24 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.0625 | 6.5000
+GONE | 25 | mothra_base
+PIECE | 26 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 27 | iss
+PIECE | 28 | iss | iss | 25.5000 | -70.4000 | 0.0 | 0.0312 | 6.5000
+GONE | 29 | mothra_base
+PIECE | 30 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 31 | mothra_base
+PIECE | 32 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 33 | mothra_base
+PIECE | 34 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 35 | mothra_base
+PIECE | 36 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+PIECE | 37 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020
+GONE | 38 | frontier
+PIECE | 39 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020
+GONE | 40 | frontier
+PIECE | 41 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 42 | frontier
+PIECE | 43 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0200 | 1.6000
+GONE | 44 | frontier
+PIECE | 45 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+PIECE | 46 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833
+GONE | 47 | red_x
+PIECE | 48 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833
+GONE | 49 | red_x
+PIECE | 50 | red_x | marker_x | 18.1000 | -77.2800 | 0.0 | 0.0833 | 2.0000
+GONE | 51 | mothra_base
+PIECE | 52 | mothra_base | mothra_base | 25.5000 | -70.4000 | 0.0 | 0.0312 | 5.0000
+GONE | 53 | frontier
+PIECE | 54 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.1000 | 1.6000
+GONE | 55 | frontier
+PIECE | 56 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 57 | frontier
+PIECE | 58 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 59 | frontier
+PIECE | 60 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 61 | frontier
+PIECE | 62 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 63 | frontier
+PIECE | 64 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 65 | frontier
+PIECE | 66 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 67 | frontier
+PIECE | 68 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 69 | frontier
+PIECE | 70 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 71 | frontier
+PIECE | 72 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 73 | frontier
+PIECE | 74 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 75 | frontier
+PIECE | 76 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 77 | frontier
+PIECE | 78 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 79 | frontier
+PIECE | 80 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 81 | frontier
+PIECE | 82 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 83 | frontier
+PIECE | 84 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 85 | frontier
+PIECE | 86 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 87 | frontier
+PIECE | 88 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 1.6000
+GONE | 89 | frontier
+PIECE | 90 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0020 | 2.5700
+GONE | 91 | frontier
+PIECE | 92 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0003 | 2.5700
+GONE | 93 | frontier
+PIECE | 94 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0006 | 2.5700
+GONE | 95 | frontier
+PIECE | 96 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0010 | 2.5700
+GONE | 97 | frontier
+PIECE | 98 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0010 | 2.5700
+GONE | 99 | frontier
+PIECE | 100 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0010 | 2.5700
+GONE | 101 | frontier
+PIECE | 102 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0010 | 2.5700
+GONE | 103 | frontier
+PIECE | 104 | frontier | frontier | 18.1000 | -77.2800 | 0.0 | 0.0010 | 2.5700
