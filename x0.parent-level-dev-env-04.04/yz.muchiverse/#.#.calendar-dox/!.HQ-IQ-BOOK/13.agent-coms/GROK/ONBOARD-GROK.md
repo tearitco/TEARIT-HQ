@@ -8,6 +8,8 @@
 
 > **PITFALLS (2026-12-22): read `PITFALLS-CHECKLIST-READ-BEFORE-EVERY-TASK-2026-12-22.md` before every task: 22 verified blockers (wrong key channel, drained relay file, unbound `]`, `\n` in bv_keys, the 16 KB harness pipe, stale-case arguments, reused photos...) with the rule for each. Add new rows when you hit one.**
 
+> **THREE HABITS (2026-12-22), from the manager review of your reports:** (1) before you post a cause, write one line per known observation saying whether your theory predicts it; (2) test with an experiment where theory A and B predict DIFFERENT results, logging every state file they disagree about after each key; (3) a feature is done only after the PLAYER PATH (GUI trigger, verb key by bv_keys, state AND photo) and every report ends with a `NEXT-STEP-TO-THE-PLAYER:` line. Details: pitfalls rows 26 to 29.
+
 > **SKILLS (2026-12-21): you do not have the skill loader Claude has. Read `HOW-TO-USE-CLAUDES-SKILL-FILES-LIKE-CLAUDE-DOES-2026-12-21.md`: 13 procedures with commands that RAN (key channel, photo tools, free workers, renderer rules). Match your task to the table, open the file in full (`git show claude:.claude/skills/<name>/SKILL.md` works from any worktree), and write `SKILLS-READ: <name>` in your status file.**
 
 > **FREE WORKERS (owner 2026-12-21: use them by default): read `FREE-WORKERS-IN-THREE-COMMANDS-FOR-GROK-2026-12-21.md`. Three commands do what the old 10 steps did. Every report states WRITTEN-BY and, if you wrote more than 10 lines yourself, `SELF-WRITTEN-WHY:`.**
