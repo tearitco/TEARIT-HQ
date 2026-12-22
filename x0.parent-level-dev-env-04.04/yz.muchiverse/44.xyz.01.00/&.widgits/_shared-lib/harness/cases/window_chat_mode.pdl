@@ -1,0 +1,38 @@
+# window_chat_mode (2026-12-21, D256 option B; owner: "one rpg-edit window's layout changes the others"): the CHAT MODE (edit / hai / network) is per WINDOW. The real resident rpg_edit_hq.+x runs in a scratch house with two scratch windows (instance folders winA, winB). HAND: the daemon writes the chat variables of ALL THREE modes (ui_chat_<mode>.txt); a window's `chatmode` verb (run with that window's PCHQ_PKG) writes ONLY that window's board/state/flag_chatmode.txt and never the shared flag or another window; without PCHQ_PKG (the daemon / driver) it writes the shared default. NEGATIVE checks: the other window's file does not exist or is unchanged. The screen half (chat_ui.txt -> the window's chat tab) is proven live (XO 0.chat-mode-per-window).
+RESULTS | ../results/window_chat_mode.txt
+ENV | LC_ALL | C
+
+INCLUDE | ../fixtures/editor_house.pdl
+
+MKDIR | house/@.apps/rpg-edit-hq/instances/winA/board/state
+MKDIR | house/@.apps/rpg-edit-hq/instances/winB/board/state
+WRITE | house/@.apps/rpg-edit-hq/state/flag_chatmode.txt | hai\n
+SPAWN | D | $T/house/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | $T/house | $T/house/@.apps/rpg-edit-hq
+SLEEP | 2500
+
+CASE    | the-daemon-writes-the-chat-variables-of-all-three-modes
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/ui_chat_edit.txt | chat_mode_label=chat: edit | edit-variant
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/ui_chat_hai.txt | chat_mode_label=chat: h-ai | hai-variant
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/ui_chat_network.txt | chat_mode_label=chat: network | network-variant
+EXPECT_EXISTS | house/@.apps/rpg-edit-hq/state/ui_chat_edit.txt | variant-files-exist
+EXPECT_ALIVE | $D | the-daemon-is-running
+
+CASE    | window-A-chooses-edit-and-nothing-else-changes
+RUN | env | PCHQ_PKG=$T/house/@.apps/rpg-edit-hq/instances/winA | $T/house/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | chatmode | edit
+EXPECT_EXIT | 0 | the-verb-ran
+EXPECT_HAS | house/@.apps/rpg-edit-hq/instances/winA/board/state/flag_chatmode.txt | edit | window-A-has-its-own-mode
+EXPECT_NOFILE | house/@.apps/rpg-edit-hq/instances/winB/board/state/flag_chatmode.txt | NEGATIVE-window-B-got-no-file
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/flag_chatmode.txt | hai | NEGATIVE-the-shared-default-is-unchanged
+
+CASE    | window-B-chooses-network-and-A-keeps-edit
+RUN | env | PCHQ_PKG=$T/house/@.apps/rpg-edit-hq/instances/winB | $T/house/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | chatmode | network
+EXPECT_EXIT | 0 | the-verb-ran
+EXPECT_HAS | house/@.apps/rpg-edit-hq/instances/winB/board/state/flag_chatmode.txt | network | window-B-has-its-own-mode
+EXPECT_HAS | house/@.apps/rpg-edit-hq/instances/winA/board/state/flag_chatmode.txt | edit | NEGATIVE-window-A-is-unchanged-by-B
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/flag_chatmode.txt | hai | NEGATIVE-the-shared-default-is-still-unchanged
+
+CASE    | no-window-context-writes-the-shared-default
+RUN | $T/house/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x | chatmode | edit
+EXPECT_EXIT | 0 | the-verb-ran
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/flag_chatmode.txt | edit | the-shared-default-follows-a-process-with-no-window
+EXPECT_HAS | house/@.apps/rpg-edit-hq/instances/winB/board/state/flag_chatmode.txt | network | NEGATIVE-window-B-keeps-its-own-mode

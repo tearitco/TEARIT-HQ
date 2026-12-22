@@ -962,6 +962,18 @@ static void feed_sync(const char *state_dir) {
     snprintf(cfg, sizeof cfg, "%s/feed_sync.pdl", state_dir); if (fs_read(cfg, cb, sizeof cb) < 0) return;
     for (char *l = strtok(cb, "\n"); l; l = strtok(NULL, "\n")) { char *a = strchr(l, '|'); if (!a) continue; char *v = a + 1; while (*v == ' ') v++; char *e = v + strlen(v); while (e > v && (e[-1] == ' ' || e[-1] == '\r')) *--e = 0;
         if (!strncmp(l, "FEEDS", 5)) snprintf(feeds, sizeof feeds, "%s", v); else if (!strncmp(l, "SHARED", 6)) snprintf(shared, sizeof shared, "%s", v); else if (!strncmp(l, "WORLD", 5)) snprintf(world, sizeof world, "%s", v); }
+    /* PICK rows (2026-12-21, D256 option B; the projector stays generic): `PICK | <dst name> | <source path with %v> | <flag file 1> | <flag file 2> | <default value>`. The value is the first word found in flag file 1, else flag file 2, else the default; %v in the source path becomes that word and the source is copied to <state dir>/<dst name> (compared first, written atomically). A window uses it to follow ITS OWN switch (rpg-edit-hq: its chat mode -> state/chat_ui.txt). A missing source leaves the old copy alone. */
+    { char pb[4096]; if (fs_read(cfg, pb, sizeof pb) >= -2) for (char *l = strtok(pb, "\n"); l; l = strtok(NULL, "\n")) {
+        if (strncmp(l, "PICK", 4)) continue;
+        char *f[8]; int nf = 0; for (char *p = l;;) { char *b = strchr(p, '|'); if (b) *b = 0; while (*p == ' ') p++; char *e = p + strlen(p); while (e > p && (e[-1] == ' ' || e[-1] == '\r')) *--e = 0; if (nf < 8) f[nf++] = p; if (!b) break; p = b + 1; }
+        if (nf < 6 || strchr(f[1], '/') || !f[1][0]) continue;
+        char val[40] = ""; for (int k = 3; k < 5 && !val[0]; k++) { char fb[128]; if (fs_read(f[k], fb, sizeof fb) >= 0) { fb[strcspn(fb, "\r\n")] = 0; int ok = fb[0] != 0; for (char *c = fb; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-')) ok = 0; if (ok) snprintf(val, sizeof val, "%.39s", fb); } }
+        if (!val[0]) snprintf(val, sizeof val, "%.39s", f[5]);
+        char *pv = strstr(f[2], "%v"); if (!pv) continue;
+        char src[PATH_MAX + 160], dst[PATH_MAX + 96]; snprintf(src, sizeof src, "%.*s%s%s", (int)(pv - f[2]), f[2], val, pv + 2); snprintf(dst, sizeof dst, "%s/%s", state_dir, f[1]);
+        static char sb[65536], db[65536]; int n = fs_read(src, sb, sizeof sb); if (n < 0) continue; if (n == -2) n = (int)strlen(sb);
+        int m = fs_read(dst, db, sizeof db); if (m == -2) m = (int)strlen(db); if (m == n && !memcmp(sb, db, (size_t)n)) continue;
+        char tmp[PATH_MAX + 120]; snprintf(tmp, sizeof tmp, "%s.tmp", dst); FILE *w = fopen(tmp, "w"); if (!w) continue; fwrite(sb, 1, (size_t)n, w); fclose(w); rename(tmp, dst); } }
     if (!feeds[0] || !shared[0]) return;
     if (world[0]) { char wb[2048]; if (fs_read(world, wb, sizeof wb) >= -2) for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) if (!strncmp(l, "map_id=", 7)) snprintf(book, sizeof book, "%.90s", l + 7); }
     for (const char *c = book; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-')) { book[0] = 0; break; }

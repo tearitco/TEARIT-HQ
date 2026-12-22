@@ -365,7 +365,7 @@ int main(int argc, char **argv) {
             }
         }
         if (ll[0] && strcmp(ll, "palettes") && strcmp(ll, "pets") && strcmp(ll, "none") && strcmp(ll, "stamps")) ll[0] = 0;   /* stamps allowed 2026-11-19 (per-book default, verb book_layout) */
-        if (lr[0]) { char cm[4200]; snprintf(cm, sizeof cm, "%s/@.apps/rpg-edit-hq/state/flag_chatmode.txt", house);
+        if (lr[0]) { char cm[4200]; snprintf(cm, sizeof cm, "%s/flag_chatmode.txt", bdir(house));   /* 2026-12-21 (D256 B): the chat mode is PER WINDOW, in the same folder as this window's sides.txt */
             if (!strcmp(lr, "none")) kv_set(sides, "side_right", "");
             else if (!strcmp(lr, "hai") || !strcmp(lr, "edit") || !strcmp(lr, "network")) { kv_set(sides, "side_right", "1"); FILE *cf = fopen(cm, "w"); if (cf) { fprintf(cf, "%s\n", lr); fclose(cf); } } }
         char pgm[32] = ""; { char b2[80], p2[80]; if (cur_book_page(house, b2, sizeof b2, p2, sizeof p2)) page_last(house, b2, p2, pgm, sizeof pgm); }   /* the page shown: its remembered choice wins */

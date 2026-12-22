@@ -57,7 +57,8 @@ static void context(char *out, size_t on) {
     P(f, sizeof f, "board/state/brush.txt"); kv(f, "sprite", brush, sizeof brush); if (!brush[0]) kv(f, "glyph", brush, sizeof brush);
     char xp[PATH_MAX]; snprintf(xp, sizeof xp, "%s/pieces/xelector_01/state.txt", sess[0] ? sess : "/nonexistent"); char px[24] = "", py[24] = ""; if (sess[0]) { snprintf(xp, sizeof xp, "%s/rpg-edit-hq-pchq/pieces/xelector_01/state.txt", APP); kv(xp, "pos_x", px, sizeof px); kv(xp, "pos_y", py, sizeof py); }
     snprintf(pos, sizeof pos, "%s,%s", px, py);
-    char md[16]; P(f, sizeof f, "state/flag_chatmode.txt"); rd(f, md, sizeof md); md[strcspn(md, "\r\n")] = 0;
+    char md[16] = ""; { const char *pk = getenv("PCHQ_PKG"); char wf[PATH_MAX]; if (pk && strstr(pk, "/rpg-edit-hq/instances/")) snprintf(wf, sizeof wf, "%s/board/state/flag_chatmode.txt", pk); else P(wf, sizeof wf, "board/state/flag_chatmode.txt"); rd(wf, md, sizeof md); md[strcspn(md, "\r\n")] = 0; }   /* 2026-12-21 (D256 B): this window's own mode, else the shared default */
+    if (!md[0]) { P(f, sizeof f, "state/flag_chatmode.txt"); rd(f, md, sizeof md); md[strcspn(md, "\r\n")] = 0; }
     snprintf(out, on, "app=rpg-edit-hq\nwindow_pid=%ld\nsession_status=%s\nbv_session=%s\nbook=%s\nroom=%s\nselector=%s\narmed_brush=%s\nchat_mode=%s\nupdated=%ld\n", pid, rc == 0 ? "live" : why, sess, book, room, pos, brush, md, (long)time(NULL));
     P(f, sizeof f, "state/hai_context.txt"); wr(f, out);
     if (rc == 0) pointer_set(pid, f); }

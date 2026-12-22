@@ -47,6 +47,37 @@ static void netchat_fill(char *out, size_t cap) {
     for (char *l = strtok(raw, "\n"); l && o + 400 < cap; l = strtok(NULL, "\n")) { char *fl[6]; int k = 0; char *q = l; while (k < 6) { fl[k++] = q; char *b = strchr(q, '|'); if (!b || k == 6) break; *b = 0; q = b + 1; }
         if (k < 6 || strcmp(fl[0], "MSG")) continue; o += (size_t)snprintf(out + o, cap - o, "%.24s: %.300s\n", fl[3], fl[5]); }
 }
+/* PER-WINDOW CHAT MODE (2026-12-21, D256 option B; owner: "one rpg-edit window's layout changes the others"). The chat mode (edit / hai / network) used to be ONE shared flag, state/flag_chatmode.txt. Now each WINDOW keeps its own in <its board folder>/state/flag_chatmode.txt (an extra window: $PCHQ_PKG/board/state; the first window: $APP/board/state; the same folders pal_side uses for sides.txt). A process that is not a window action (the daemon, the earth-moth driver) has no PCHQ_PKG: it reads and writes the shared flag, which stays the DEFAULT for a window that has not chosen. The daemon also writes the chat variables of ALL THREE modes to state/ui_chat_<mode>.txt (chat_vars_for), and each window copies the one its own flag names into its own state/chat_ui.txt (pchq_board_projector feed_sync PICK row), which the window's vars= list reads last. */
+static void set_flag(const char *name, const char *v);
+static void cm_window_file(char *o, size_t cap) { o[0] = 0; const char *pkg = getenv("PCHQ_PKG"); if (!pkg || !pkg[0]) return;
+    if (strstr(pkg, "/rpg-edit-hq/instances/")) snprintf(o, cap, "%s/board/state/flag_chatmode.txt", pkg); else snprintf(o, cap, "%s/board/state/flag_chatmode.txt", APP); }
+static void cm_get(char *out, size_t cap) { char wf[PATH_MAX]; cm_window_file(wf, sizeof wf); out[0] = 0;
+    if (wf[0]) { FILE *f = fopen(wf, "r"); if (f) { if (!fgets(out, (int)cap, f)) out[0] = 0; fclose(f); out[strcspn(out, "\r\n")] = 0; } }
+    if (strcmp(out, "hai") && strcmp(out, "network") && strcmp(out, "edit")) flag_str("chatmode", "edit", out, cap); }
+static void cm_set(const char *m) { char wf[PATH_MAX]; cm_window_file(wf, sizeof wf);
+    if (wf[0]) { char tmp[PATH_MAX + 8]; snprintf(tmp, sizeof tmp, "%s.tmp", wf); FILE *f = fopen(tmp, "w"); if (f) { fprintf(f, "%s\n", m); fclose(f); rename(tmp, wf); } } else set_flag("chatmode", m); }
+/* the chat variables of one mode as text (what the daemon used to write inline into ui.txt) */
+static void chat_vars_for(const char *cm, char *o, size_t cap) { size_t n = 0; o[0] = 0;
+#define CW(...) do { if (n + 1 < cap) { int w_ = snprintf(o + n, cap - n, __VA_ARGS__); if (w_ > 0) n += (size_t)w_; if (n + 1 >= cap) n = cap - 1; } } while (0)
+    { int hai = !strcmp(cm, "hai"), net = !strcmp(cm, "network");
+      CW("chat_mode_label=chat: %s\nchat_is_edit=%s\nchat_is_hai=%s\nchat_is_net=%s\n", hai ? "h-ai" : net ? "network" : "edit", !hai && !net ? "1" : "", hai ? "1" : "", net ? "1" : ""); }
+    { char cp[PATH_MAX], cb[16000]; spath(cp, !strcmp(cm, "hai") ? "hai_chat.txt" : !strcmp(cm, "network") ? "net_chat.txt" : "chat.txt"); if (!strcmp(cm, "network")) netchat_fill(cb, sizeof cb); else read_tail(cp, cb, sizeof cb);      /* 2026-11-04: cb is 16000 bytes now (was 4000): older lines are reachable with chatscroll */
+      /* 2026-11-04: a wrapped chat line used to be drawn over the next row (fixed-height rows). Wrap each message to the pane width HERE (word boundaries, continuation rows indented) and show the newest 6 ROWS. */
+      /* each message = one NAME row (bright, bold) + its wrapped BODY rows (a slightly dimmer shade of the same hue); kinds 1/2 you, 3/4 h-ai, 5/6 anyone else */
+      enum { CWRAP = 25, CMAXR = 128, CSHOW = 12 }; static char rows[CMAXR][CWRAP + 8]; static char rk[CMAXR]; int nr = 0;
+      for (char *l = strtok(cb, "\n"); l; l = strtok(NULL, "\n")) { char *colon = strstr(l, ": "); char who[40] = "", *body = l; char base = 5;
+          if (colon && colon - l < 30) { snprintf(who, sizeof who, "%.*s", (int)(colon - l), l); body = colon + 2; base = !strcmp(who, "you") ? 1 : !strcmp(who, "h-ai") ? 3 : (!strcmp(cm, "network") && !strncmp(who, "guard", 5)) ? 9 : (!strcmp(cm, "network") && strncmp(who, "pet-", 4)) ? 7 : 5; }
+          if (who[0] && nr < CMAXR) { snprintf(rows[nr], sizeof rows[0], "%.24s", who); rk[nr] = base; nr++; }
+          size_t len = strlen(body), pos = 0;
+          while (pos < len && nr < CMAXR) { size_t w = CWRAP, take = len - pos < w ? len - pos : w; if (pos + take < len) { size_t sp = take; while (sp > w / 2 && body[pos + sp] != ' ') sp--; if (sp > w / 2) take = sp; }
+              snprintf(rows[nr], sizeof rows[0], "%.*s", (int)take, body + pos); rk[nr] = base + 1; nr++; pos += take; while (pos < len && body[pos] == ' ') pos++; }
+          if (nr >= CMAXR - 20) { memmove(rows[0], rows[CMAXR / 2], (size_t)(CMAXR / 2) * sizeof rows[0]); memmove(rk, rk + CMAXR / 2, (size_t)(CMAXR / 2)); nr -= CMAXR / 2; } }
+      /* 2026-11-04 (owner: "we have a normal thumb scroll"): every wrapped row is written (CMAXR newest) and the pane's repeat of ov-scrolltext rows scrolls with the house's generic bar (thumb, arrows, wheel, page keys); it follows the newest row until the user scrolls up */
+      CW("n_chat=%d\n", nr);
+      static const char *kcls[11] = { "", "rp-chat-youn", "rp-chat-yout", "rp-chat-hain", "rp-chat-hait", "rp-chat-petn", "rp-chat-pett", "rp-chat-humn", "rp-chat-humt", "rp-chat-gdn", "rp-chat-gdt" };
+      for (int j = 0; j < nr; j++) { int kk = rows[j][0] ? rk[j] : 0; if (kk < 0 || kk > 10) kk = 0; CW("chat_%d_label=%s\nchat_%d_cls=%s\n", j, rows[j], j, kcls[kk]); } }
+#undef CW
+}
 static void hai_line(const char *who, const char *text) {
     char b[400]; snprintf(b, sizeof b, "%s: %s", who, text); append_line("hai_chat.txt", b);
     char p[PATH_MAX]; spath(p, "hai_chat.txt"); struct stat st; if (stat(p, &st) || st.st_size < 24000) return;
@@ -184,23 +215,9 @@ static int ui_wrap_keys(char *u, int o, size_t cap) {
     W("left_visible=%s\n", flag_on("left", 1) ? "1" : "");      /* the pinned info bar (default on, Menu > Info show / hide, its _ button) */
     W("chat_visible=%s\nhb_visible=%s\nview_label=view %s\nchat_toggle_label=window %s\n", chat ? "1" : "", hb ? "1" : "", view, chat ? "on" : "off");
     { char lb[1200]; pl_life_ui(lb, sizeof lb); W("%s", lb); }      /* the bottom bar: a life bar per character (petslike_life.c) */
-    { char cm[16]; flag_str("chatmode", "edit", cm, sizeof cm); int hai = !strcmp(cm, "hai"), net = !strcmp(cm, "network");
-      W("chat_mode_label=chat: %s\nchat_is_edit=%s\nchat_is_hai=%s\nchat_is_net=%s\n", hai ? "h-ai" : net ? "network" : "edit", !hai && !net ? "1" : "", hai ? "1" : "", net ? "1" : ""); }
-    { char cp[PATH_MAX], cb[16000], cm[16]; flag_str("chatmode", "edit", cm, sizeof cm); spath(cp, !strcmp(cm, "hai") ? "hai_chat.txt" : !strcmp(cm, "network") ? "net_chat.txt" : "chat.txt"); if (!strcmp(cm, "network")) netchat_fill(cb, sizeof cb); else read_tail(cp, cb, sizeof cb);      /* 2026-11-04: cb is 16000 bytes now (was 4000): older lines are reachable with chatscroll */
-      /* 2026-11-04: a wrapped chat line used to be drawn over the next row (fixed-height rows). Wrap each message to the pane width HERE (word boundaries, continuation rows indented) and show the newest 6 ROWS. */
-      /* each message = one NAME row (bright, bold) + its wrapped BODY rows (a slightly dimmer shade of the same hue); kinds 1/2 you, 3/4 h-ai, 5/6 anyone else */
-      enum { CWRAP = 25, CMAXR = 128, CSHOW = 12 }; static char rows[CMAXR][CWRAP + 8]; static char rk[CMAXR]; int nr = 0;
-      for (char *l = strtok(cb, "\n"); l; l = strtok(NULL, "\n")) { char *colon = strstr(l, ": "); char who[40] = "", *body = l; char base = 5;
-          if (colon && colon - l < 30) { snprintf(who, sizeof who, "%.*s", (int)(colon - l), l); body = colon + 2; base = !strcmp(who, "you") ? 1 : !strcmp(who, "h-ai") ? 3 : (!strcmp(cm, "network") && !strncmp(who, "guard", 5)) ? 9 : (!strcmp(cm, "network") && strncmp(who, "pet-", 4)) ? 7 : 5; }
-          if (who[0] && nr < CMAXR) { snprintf(rows[nr], sizeof rows[0], "%.24s", who); rk[nr] = base; nr++; }
-          size_t len = strlen(body), pos = 0;
-          while (pos < len && nr < CMAXR) { size_t w = CWRAP, take = len - pos < w ? len - pos : w; if (pos + take < len) { size_t sp = take; while (sp > w / 2 && body[pos + sp] != ' ') sp--; if (sp > w / 2) take = sp; }
-              snprintf(rows[nr], sizeof rows[0], "%.*s", (int)take, body + pos); rk[nr] = base + 1; nr++; pos += take; while (pos < len && body[pos] == ' ') pos++; }
-          if (nr >= CMAXR - 20) { memmove(rows[0], rows[CMAXR / 2], (size_t)(CMAXR / 2) * sizeof rows[0]); memmove(rk, rk + CMAXR / 2, (size_t)(CMAXR / 2)); nr -= CMAXR / 2; } }
-      /* 2026-11-04 (owner: "we have a normal thumb scroll"): every wrapped row is written (CMAXR newest) and the pane's repeat of ov-scrolltext rows scrolls with the house's generic bar (thumb, arrows, wheel, page keys); it follows the newest row until the user scrolls up */
-      W("n_chat=%d\n", nr);
-      static const char *kcls[11] = { "", "rp-chat-youn", "rp-chat-yout", "rp-chat-hain", "rp-chat-hait", "rp-chat-petn", "rp-chat-pett", "rp-chat-humn", "rp-chat-humt", "rp-chat-gdn", "rp-chat-gdt" };
-      for (int j = 0; j < nr; j++) { int kk = rows[j][0] ? rk[j] : 0; if (kk < 0 || kk > 10) kk = 0; W("chat_%d_label=%s\nchat_%d_cls=%s\n", j, rows[j], j, kcls[kk]); } }
+    { char cm[16]; flag_str("chatmode", "edit", cm, sizeof cm); if (strcmp(cm, "hai") && strcmp(cm, "network")) snprintf(cm, sizeof cm, "edit");      /* 2026-12-21 (D256 B): ui.txt keeps the SHARED default mode; the chat variables of all three modes are also written to state/ui_chat_<mode>.txt, and each window picks its own (feed_sync PICK) */
+      static const char *md[3] = { "edit", "hai", "network" }; static char vv[3][24000];
+      for (int mi = 0; mi < 3; mi++) { chat_vars_for(md[mi], vv[mi], sizeof vv[mi]); char vp[PATH_MAX], vn[40]; snprintf(vn, sizeof vn, "ui_chat_%s.txt", md[mi]); spath(vp, vn); write_if_changed(vp, vv[mi], strlen(vv[mi])); if (!strcmp(md[mi], cm)) W("%s", vv[mi]); } }
 #elif PET_SECTION == 29
 #elif PET_SECTION == 30
 #elif PET_SECTION == 31
@@ -281,7 +298,7 @@ static int copy_file(const char *from, const char *to) { FILE *in = fopen(from, 
         if (!strcmp(a, "kill")) { if (access(kp, F_OK) == 0) { remove(kp); snprintf(msg, cap, "pet kill switch: off"); } else { FILE *f = fopen(kp, "w"); if (f) { fputs("stop\n", f); fclose(f); } snprintf(msg, cap, "pet kill switch: ON"); } return; }
         if (!strcmp(a, "approve") || !strcmp(a, "veto")) { char op[PATH_MAX]; snprintf(op, sizeof op, "%s/&.hq-apps/irc-chat-hq/ops/+x/pet_post.+x", HOUSE); setenv("PRISC_PROJECT_ROOT", nd, 1); pid_t pid = fork(); if (pid == 0) { execl(op, op, a, "first", (char *)NULL); _exit(127); } if (pid > 0) { int st; waitpid(pid, &st, 0); } snprintf(msg, cap, "guard: %s sent", a); return; }
         snprintf(msg, cap, "netguard kill|approve|veto"); return; }
-    if (!strcmp(v, "chatmode") && argc >= 2) { const char *m = !strcmp(argv[1], "hai") ? "hai" : !strcmp(argv[1], "network") ? "network" : "edit"; set_flag("chatmode", m); snprintf(msg, cap, "chat: %s", m); return; }
+    if (!strcmp(v, "chatmode") && argc >= 2) { const char *m = !strcmp(argv[1], "hai") ? "hai" : !strcmp(argv[1], "network") ? "network" : "edit"; cm_set(m); snprintf(msg, cap, "chat: %s", m); return; }
     if (!strcmp(v, "haisay") && argc >= 2) {      /* typed text while the pane is in h-ai mode (section 70 turns it into this verb): hand it to hai_op ask, started through the registered funnel (kh_spawn.sh); the answer / proposal lands in hai_chat.txt (sprint 2026-11-04) */
         char op[PATH_MAX], ks[PATH_MAX]; snprintf(op, sizeof op, "%s/@.apps/rpg-edit-hq/ops/+x/hai_op.+x", HOUSE); snprintf(ks, sizeof ks, "%s/&.widgits/_shared-lib/kh_spawn.sh", HOUSE);
         if (access(op, X_OK) != 0) { hai_line("you", argv[1]); hai_line("h-ai", "hai_op is not built (ops/build_rpg_edit_hq.sh)."); snprintf(msg, cap, "h-ai: not built"); return; }
@@ -290,11 +307,11 @@ static int copy_file(const char *from, const char *to) { FILE *in = fopen(from, 
     if (!strcmp(v, "apply") || !strcmp(v, "no")) {      /* /apply and /no in the h-ai pane: write or drop the proposal (hai_op re-validates; the old file is kept as .hai.bak) */
         char op[PATH_MAX]; snprintf(op, sizeof op, "%s/@.apps/rpg-edit-hq/ops/+x/hai_op.+x", HOUSE); pid_t hp = fork(); if (hp == 0) { char *av[] = { op, HOUSE, !strcmp(v, "apply") ? "apply" : "discard", NULL }; execv(op, av); _exit(127); } int st = 0; if (hp > 0) waitpid(hp, &st, 0); snprintf(msg, cap, "h-ai: %s", !strcmp(v, "apply") ? "apply" : "dropped"); return; }
     if (!strcmp(v, "chathelp")) {      /* /help in the chat box: the commands, as chat lines of the current mode */
-        char cm[16]; flag_str("chatmode", "edit", cm, sizeof cm); int hai = !strcmp(cm, "hai"); const char *f = hai ? "hai_chat.txt" : "chat.txt";
+        char cm[16]; cm_get(cm, sizeof cm); int hai = !strcmp(cm, "hai"); const char *f = hai ? "hai_chat.txt" : "chat.txt";
         append_line(f, hai ? "help: /clear wipes this chat (a .bak copy is kept). /apply writes the h-ai proposal into the event page (old file kept as .hai.bak). /no drops it. /help shows this." : "help: /clear wipes this chat (a .bak copy is kept). /help shows this."); snprintf(msg, cap, "help"); return; }
     if (!strcmp(v, "netsay")) { snprintf(msg, cap, "network chat comes later"); return; }
     if (!strcmp(v, "chatclear")) {      /* clear the chat of the current mode (edit: the same rename the core clearchat does) */
-        char cm[16], p[PATH_MAX], q[PATH_MAX]; flag_str("chatmode", "edit", cm, sizeof cm); spath(p, !strcmp(cm, "hai") ? "hai_chat.txt" : "chat.txt");
+        char cm[16], p[PATH_MAX], q[PATH_MAX]; cm_get(cm, sizeof cm); spath(p, !strcmp(cm, "hai") ? "hai_chat.txt" : "chat.txt");
         snprintf(q, sizeof q, "%s.%ld.bak", p, now); if (fexists(p)) rename(p, q); snprintf(msg, cap, "chat cleared (kept as %s.%ld.bak)", !strcmp(cm, "hai") ? "hai_chat.txt" : "chat.txt", now); return; }
     if (!strcmp(v, "life")) { pl_life_verb(argc, argv, msg, cap); return; }
     if (!strcmp(v, "toggle") && argc >= 2 && (!strcmp(argv[1], "chat") || !strcmp(argv[1], "hb") || !strcmp(argv[1], "voice") || !strcmp(argv[1], "left"))) { set_flag(argv[1], flag_on(argv[1], !strcmp(argv[1], "voice") || !strcmp(argv[1], "left")) ? "0" : "1"); snprintf(msg, cap, "%s toggled", argv[1]); return; }
@@ -318,9 +335,9 @@ static int copy_file(const char *from, const char *to) { FILE *in = fopen(from, 
     signal(SIGPIPE, SIG_IGN);      /* a closed pipe / dead child must never kill a verb or the daemon */
     signal(SIGPIPE, SIG_IGN);      /* a closed pipe / dead child must never kill a verb or the daemon */
     snprintf(ST, sizeof ST, "%s/state", APP); mkdir(ST, 0755); sn_init(&g_sn, ST);
-    if (mode == 0 && argc >= 4 && is_dir(argv[1]) && (!strcmp(argv[3], "/apply") || !strcmp(argv[3], "/no") || !strcmp(argv[3], "/clear") || !strcmp(argv[3], "/help"))) { char cm0[16]; flag_str("chatmode", "edit", cm0, sizeof cm0); if (!strcmp(argv[3], "/clear")) { vargv[0] = "chatclear"; vargc = 1; } else if (!strcmp(argv[3], "/help")) { vargv[0] = "chathelp"; vargc = 1; } else if (!strcmp(cm0, "hai")) { vargv[0] = strcmp(argv[3], "/no") ? "apply" : "no"; vargc = 1; } }      /* /clear works in every chat mode; /apply and /no answer a proposal in the h-ai pane */      /* in the h-ai pane /apply and /no answer a proposal */
+    if (mode == 0 && argc >= 4 && is_dir(argv[1]) && (!strcmp(argv[3], "/apply") || !strcmp(argv[3], "/no") || !strcmp(argv[3], "/clear") || !strcmp(argv[3], "/help"))) { char cm0[16]; cm_get(cm0, sizeof cm0); if (!strcmp(argv[3], "/clear")) { vargv[0] = "chatclear"; vargc = 1; } else if (!strcmp(argv[3], "/help")) { vargv[0] = "chathelp"; vargc = 1; } else if (!strcmp(cm0, "hai")) { vargv[0] = strcmp(argv[3], "/no") ? "apply" : "no"; vargc = 1; } }      /* /clear works in every chat mode; /apply and /no answer a proposal in the h-ai pane */      /* in the h-ai pane /apply and /no answer a proposal */
     else if (mode == 0 && argc >= 4 && is_dir(argv[1]) && argv[3][0] && argv[3][0] != '/') {      /* the chat box: in h-ai / network mode its text is not a pet line (a leading / still runs a verb) */
-        char cm[16]; flag_str("chatmode", "edit", cm, sizeof cm); static char full[300];
+        char cm[16]; cm_get(cm, sizeof cm); static char full[300];
         { char gp[PATH_MAX], g1[32] = "", gc[1024], gb[PATH_MAX + 96]; snprintf(gp, sizeof gp, "%s/game_ui.txt", ST); FILE *gf = fopen(gp, "r"); if (gf) { if (!fgets(g1, sizeof g1, gf)) g1[0] = 0; fclose(gf); }
           if (!HOUSE[0]) { char d[PATH_MAX]; snprintf(d, sizeof d, "%s", APP); for (int up = 0; up < 2; up++) { char *s = strrchr(d, '/'); if (s) *s = 0; } snprintf(HOUSE, sizeof HOUSE, "%s", d); }      /* section 70 runs before main() has found the house root: the app folder is <house>/@.apps/<app> */
           if (!strncmp(g1, "gm_on=1", 7) && game_row("chat", gc, sizeof gc, gb, sizeof gb)) snprintf(cm, sizeof cm, "edit"); }      /* A RUNNING GAME WHOSE BOOK HAS A `GAME | chat` ROW OWNS THE CHAT BOX (2026-11-08): its pane is titled with the game ("TEROPOLY table talk"), so a line typed there is a game line, never an h-ai API call or a network post. Without a running game or without the row nothing changes. */
