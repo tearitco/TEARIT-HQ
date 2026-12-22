@@ -49,7 +49,8 @@ int main(int argc, char **argv) {
         char *a[] = { cam, "shot", (char *)ses, argv[5], argv[6], argv[7], argv[8], argv[9], argv[10], argv[11], argv[12], NULL };
         rc = run(a);
     } else if (!strcmp(verb, "eye") && argc == 10) {
-        char *a[] = { cam, "shot", (char *)ses, "0", "0", argv[8], argv[9], "0", "0", "0", "-5", NULL };      /* yaw and pitch (the cell is irrelevant under an exact eye) */
+        char cxs[24], czs[24]; snprintf(cxs, sizeof cxs, "%d", (int)atof(argv[5])); snprintf(czs, sizeof czs, "%d", (int)atof(argv[7]));      /* the cursor and camera base go to the eye cell: the board crops around the cursor, a cursor at 0,0 hid the Moon */
+        char *a[] = { cam, "shot", (char *)ses, cxs, czs, argv[8], argv[9], "0", "0", "0", "-38", NULL };      /* level -38 = the baseline of the c/v height scale under an exact eye (bv_render_3d.c: h * 1.5^(level+38)); yaw and pitch (the cell is irrelevant under an exact eye) */
         rc = run(a);
         if (!rc) { char *b[] = { cam, "eye", (char *)ses, argv[5], argv[6], argv[7], NULL }; rc = run(b); }
     } else if (!strcmp(verb, "keys") && argc == 6) {

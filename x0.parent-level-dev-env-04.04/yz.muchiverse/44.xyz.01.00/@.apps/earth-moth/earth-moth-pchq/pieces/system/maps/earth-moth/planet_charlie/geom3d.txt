@@ -112,6 +112,275 @@ GEO | PRISM | moon_f_car_carrier_ski_jump | -67.48510 | -67.48110 | cgrey | cgre
 GEO | PRISM | moon_f_car_carrier_stern_ramp | -67.49910 | -67.48710 | cgrey | cgrey | 249.6240,98.9140 249.6240,98.9500 249.6160,98.9320 | #7d8590
 GEO | PRISM | moon_f_prt_ship_hull | -67.49910 | -67.48510 | cnavy | cnavy | 249.8800,98.8820 250.0160,98.8820 250.0500,98.8960 250.0160,98.9100 249.8800,98.9100 | #1f2f5a
 GEO | PRISM | moon_f_sch_school_slide | -67.49890 | -67.49710 | yellow | yellow | 249.6260,98.7880 249.6320,98.7880 249.6320,98.7900 249.6260,98.7900 | #d4a017
+GEO | BOX | moon_f_air_fighter_tailplane | -67.49730 | -67.49680 | 0 | cgrey | cgrey | 249.6260 | 98.5200 | 0.001000 | 0.002600 | #7d8590
+GEO | SEG | moon_f_air_fighter_body | -67.49750 | 0.001200 | cgrey | cgrey | 249.6257,98.5200 | 249.6383,98.5200 | #7d8590
+GEO | BOX | moon_f_air_fighter_intake | -67.49870 | -67.49760 | 0 | black | cgrey | 249.6350 | 98.5200 | 0.001200 | 0.000900 | #202020
+GEO | BOX | moon_f_air_fighter_tailfin | -67.49670 | -67.49420 | 0 | cgrey | cgrey | 249.6266 | 98.5200 | 0.001600 | 0.000240 | #7d8590
+GEO | BOX | moon_f_air_fighter_canopy | -67.49640 | -67.49600 | 0 | cglass | cglass | 249.6332 | 98.5200 | 0.001800 | 0.000700 | #9fc8e0
+GEO | SEG | moon_f_air_fighter_missile_r | -67.49710 | 0.000300 | cwhite | cwhite | 249.6270,98.5240 | 249.6270,98.5247 | #e8e8e8
+GEO | SEG | moon_f_air_fighter_missile_l | -67.49710 | 0.000300 | cwhite | cwhite | 249.6270,98.5160 | 249.6270,98.5153 | #e8e8e8
+GEO | BOX | moon_f_air_trainer_tailplane | -67.49750 | -67.49710 | 0 | cgrey | cgrey | 249.6262 | 98.5440 | 0.000900 | 0.001800 | #7d8590
+GEO | SEG | moon_f_air_trainer_body | -67.49770 | 0.000900 | csilver | csilver | 249.6260,98.5440 | 249.6380,98.5440 | #b0b8c0
+GEO | SEG | moon_f_air_trainer_engine_l | -67.49810 | 0.000500 | black | black | 249.6268,98.5434 | 249.6292,98.5434 | #202020
+GEO | SEG | moon_f_air_trainer_engine_r | -67.49810 | 0.000500 | black | black | 249.6268,98.5446 | 249.6292,98.5446 | #202020
+GEO | BOX | moon_f_air_trainer_tailfin | -67.49710 | -67.49520 | 0 | csilver | csilver | 249.6266 | 98.5440 | 0.001200 | 0.000200 | #b0b8c0
+GEO | BOX | moon_f_air_trainer_canopy | -67.49710 | -67.49650 | 0 | cglass | cglass | 249.6336 | 98.5440 | 0.001600 | 0.000600 | #9fc8e0
+GEO | SEG | moon_f_air_airliner_engine_l | -67.49670 | 0.001200 | cgrey | cgrey | 249.6910,98.5140 | 249.6940,98.5140 | #7d8590
+GEO | SEG | moon_f_air_airliner_engine_r | -67.49670 | 0.001200 | cgrey | cgrey | 249.6910,98.5340 | 249.6940,98.5340 | #7d8590
+GEO | BOX | moon_f_air_airliner_tailplane | -67.49510 | -67.49450 | 0 | cwhite | cwhite | 249.6764 | 98.5240 | 0.001600 | 0.004400 | #e8e8e8
+GEO | SEG | moon_f_air_airliner_body | -67.49510 | 0.002000 | cwhite | cwhite | 249.6752,98.5240 | 249.7088,98.5240 | #e8e8e8
+GEO | BOX | moon_f_air_airliner_windows | -67.49450 | -67.49390 | 0 | cglass | cglass | 249.6920 | 98.5240 | 0.012000 | 0.001700 | #9fc8e0
+GEO | BOX | moon_f_air_airliner_cockpit | -67.49410 | -67.49330 | 0 | cglass | cglass | 249.7068 | 98.5240 | 0.001200 | 0.001500 | #9fc8e0
+GEO | BOX | moon_f_air_airliner_tailfin | -67.49390 | -67.48730 | 0 | cblue | cblue | 249.6768 | 98.5240 | 0.002000 | 0.000300 | #304fb0
+GEO | CYL | moon_f_air_v2_base | -67.49910 | -67.49850 | black | cgrey | 249.6320 | 98.5660 | 0.001100 | #202020
+GEO | BOX | moon_f_air_v2_fin_n | -67.49910 | -67.49590 | 0 | cgrey | cgrey | 249.6320 | 98.5669 | 0.000140 | 0.000900 | #7d8590
+GEO | BOX | moon_f_air_v2_fin_s | -67.49910 | -67.49590 | 0 | cgrey | cgrey | 249.6320 | 98.5651 | 0.000140 | 0.000900 | #7d8590
+GEO | BOX | moon_f_air_v2_fin_e | -67.49910 | -67.49590 | 0 | cgrey | cgrey | 249.6329 | 98.5660 | 0.000900 | 0.000140 | #7d8590
+GEO | BOX | moon_f_air_v2_fin_w | -67.49910 | -67.49590 | 0 | cgrey | cgrey | 249.6311 | 98.5660 | 0.000900 | 0.000140 | #7d8590
+GEO | CYL | moon_f_air_v2_body | -67.49910 | -67.49190 | cwhite | cgrey | 249.6320 | 98.5660 | 0.000840 | #e8e8e8
+GEO | CYL | moon_f_air_v2_nose1 | -67.49190 | -67.48990 | cwhite | cwhite | 249.6320 | 98.5660 | 0.000700 | #e8e8e8
+GEO | CYL | moon_f_air_v2_nose2 | -67.48990 | -67.48830 | cwhite | cwhite | 249.6320 | 98.5660 | 0.000540 | #e8e8e8
+GEO | CYL | moon_f_air_v2_nose3 | -67.48830 | -67.48670 | cwhite | cwhite | 249.6320 | 98.5660 | 0.000360 | #e8e8e8
+GEO | CYL | moon_f_air_v2_nose4 | -67.48670 | -67.48510 | cred | cred | 249.6320 | 98.5660 | 0.000180 | #b03030
+GEO | BOX | moon_f_air_falcon_trailer | -67.49870 | -67.49720 | 0 | yellow | cgrey | 249.6840 | 98.5760 | 0.035000 | 0.002200 | #d4a017
+GEO | BOX | moon_f_air_falcon_wheel1 | -67.49910 | -67.49820 | 0 | black | black | 249.6560 | 98.5746 | 0.001000 | 0.000600 | #202020
+GEO | BOX | moon_f_air_falcon_wheel2 | -67.49910 | -67.49820 | 0 | black | black | 249.6560 | 98.5774 | 0.001000 | 0.000600 | #202020
+GEO | BOX | moon_f_air_falcon_wheel3 | -67.49910 | -67.49820 | 0 | black | black | 249.7120 | 98.5746 | 0.001000 | 0.000600 | #202020
+GEO | BOX | moon_f_air_falcon_wheel4 | -67.49910 | -67.49820 | 0 | black | black | 249.7120 | 98.5774 | 0.001000 | 0.000600 | #202020
+GEO | BOX | moon_f_air_falcon_engine | -67.49770 | -67.49470 | 0 | black | cgrey | 249.6492 | 98.5760 | 0.001000 | 0.001400 | #202020
+GEO | SEG | moon_f_air_falcon_body | -67.49540 | 0.001800 | cwhite | cwhite | 249.6500,98.5760 | 249.7182,98.5760 | #e8e8e8
+GEO | BOX | moon_f_air_falcon_band1 | -67.49720 | -67.49360 | 0 | cgrey | cgrey | 249.6640 | 98.5760 | 0.000300 | 0.001800 | #7d8590
+GEO | BOX | moon_f_air_falcon_band2 | -67.49720 | -67.49360 | 0 | cgrey | cgrey | 249.6800 | 98.5760 | 0.000300 | 0.001800 | #7d8590
+GEO | BOX | moon_f_air_falcon_band3 | -67.49720 | -67.49360 | 0 | cgrey | cgrey | 249.7000 | 98.5760 | 0.000300 | 0.001800 | #7d8590
+GEO | BOX | moon_f_lot_hatch_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6207 | 98.6320 | 0.000560 | 0.001440 | #202020
+GEO | BOX | moon_f_lot_hatch_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6233 | 98.6320 | 0.000560 | 0.001440 | #202020
+GEO | BOX | moon_f_lot_hatch_body | -67.49870 | -67.49760 | 0 | cgreen | cgreen | 249.6220 | 98.6320 | 0.002200 | 0.001200 | #2f8f3f
+GEO | BOX | moon_f_lot_hatch_cab | -67.49760 | -67.49670 | 0 | cgreen | cglass | 249.6217 | 98.6320 | 0.001300 | 0.001080 | #2f8f3f
+GEO | BOX | moon_f_lot_sedan_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6402 | 98.6320 | 0.000560 | 0.001640 | #202020
+GEO | BOX | moon_f_lot_sedan_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6438 | 98.6320 | 0.000560 | 0.001640 | #202020
+GEO | BOX | moon_f_lot_sedan_body | -67.49870 | -67.49770 | 0 | cblue | cblue | 249.6420 | 98.6320 | 0.003000 | 0.001400 | #304fb0
+GEO | BOX | moon_f_lot_sedan_cab | -67.49770 | -67.49670 | 0 | cblue | cglass | 249.6418 | 98.6320 | 0.001500 | 0.001260 | #304fb0
+GEO | BOX | moon_f_lot_coupe_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6602 | 98.6320 | 0.000560 | 0.001740 | #202020
+GEO | BOX | moon_f_lot_coupe_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6638 | 98.6320 | 0.000560 | 0.001740 | #202020
+GEO | BOX | moon_f_lot_coupe_body | -67.49870 | -67.49800 | 0 | cred | cred | 249.6620 | 98.6320 | 0.003000 | 0.001500 | #b03030
+GEO | BOX | moon_f_lot_coupe_cab | -67.49800 | -67.49730 | 0 | cred | cglass | 249.6614 | 98.6320 | 0.001100 | 0.001360 | #b03030
+GEO | BOX | moon_f_lot_pickup_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6801 | 98.6320 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_pickup_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6839 | 98.6320 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_pickup_body | -67.49870 | -67.49770 | 0 | corange | corange | 249.6820 | 98.6320 | 0.003200 | 0.001600 | #e8851a
+GEO | BOX | moon_f_lot_pickup_cab | -67.49770 | -67.49650 | 0 | corange | cglass | 249.6838 | 98.6320 | 0.001200 | 0.001440 | #e8851a
+GEO | BOX | moon_f_lot_van_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6202 | 98.6480 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_van_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6238 | 98.6480 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_van_body | -67.49870 | -67.49710 | 0 | cwhite | cwhite | 249.6220 | 98.6480 | 0.003000 | 0.001600 | #e8e8e8
+GEO | BOX | moon_f_lot_van_cab | -67.49710 | -67.49630 | 0 | cwhite | cglass | 249.6248 | 98.6480 | 0.000300 | 0.001440 | #e8e8e8
+GEO | BOX | moon_f_lot_bus_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6444 | 98.6480 | 0.000560 | 0.002040 | #202020
+GEO | BOX | moon_f_lot_bus_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6516 | 98.6480 | 0.000560 | 0.002040 | #202020
+GEO | BOX | moon_f_lot_bus_body | -67.49870 | -67.49600 | 0 | cmaroon | cmaroon | 249.6480 | 98.6480 | 0.006000 | 0.001800 | #6a1f2a
+GEO | BOX | moon_f_lot_bus_cab | -67.49600 | -67.49550 | 0 | csilver | cglass | 249.6480 | 98.6480 | 0.005800 | 0.001620 | #b0b8c0
+GEO | BOX | moon_f_lot_suv_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6743 | 98.6480 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_suv_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6777 | 98.6480 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_suv_body | -67.49870 | -67.49730 | 0 | cteal | cteal | 249.6760 | 98.6480 | 0.002800 | 0.001600 | #1f9aa0
+GEO | BOX | moon_f_lot_suv_cab | -67.49730 | -67.49610 | 0 | cteal | cglass | 249.6758 | 98.6480 | 0.002000 | 0.001440 | #1f9aa0
+GEO | BOX | moon_f_lot_jeep_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6206 | 98.6640 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_jeep_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6234 | 98.6640 | 0.000560 | 0.001840 | #202020
+GEO | BOX | moon_f_lot_jeep_body | -67.49870 | -67.49750 | 0 | cgreen | cgreen | 249.6220 | 98.6640 | 0.002400 | 0.001600 | #2f8f3f
+GEO | BOX | moon_f_lot_jeep_cab | -67.49750 | -67.49630 | 0 | black | cglass | 249.6216 | 98.6640 | 0.001000 | 0.001440 | #202020
+GEO | BOX | moon_f_lot_taxi_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6362 | 98.6640 | 0.000560 | 0.001640 | #202020
+GEO | BOX | moon_f_lot_taxi_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6398 | 98.6640 | 0.000560 | 0.001640 | #202020
+GEO | BOX | moon_f_lot_taxi_body | -67.49870 | -67.49770 | 0 | yellow | yellow | 249.6380 | 98.6640 | 0.003000 | 0.001400 | #d4a017
+GEO | BOX | moon_f_lot_taxi_cab | -67.49770 | -67.49670 | 0 | yellow | cglass | 249.6378 | 98.6640 | 0.001500 | 0.001260 | #d4a017
+GEO | BOX | moon_f_lot_police_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6522 | 98.6640 | 0.000560 | 0.001640 | #202020
+GEO | BOX | moon_f_lot_police_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6558 | 98.6640 | 0.000560 | 0.001640 | #202020
+GEO | BOX | moon_f_lot_police_body | -67.49870 | -67.49770 | 0 | cblue | cblue | 249.6540 | 98.6640 | 0.003000 | 0.001400 | #304fb0
+GEO | BOX | moon_f_lot_police_cab | -67.49770 | -67.49670 | 0 | cwhite | cglass | 249.6538 | 98.6640 | 0.001500 | 0.001260 | #e8e8e8
+GEO | BOX | moon_f_lot_boxtruck_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6678 | 98.6640 | 0.000560 | 0.002040 | #202020
+GEO | BOX | moon_f_lot_boxtruck_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6722 | 98.6640 | 0.000560 | 0.002040 | #202020
+GEO | BOX | moon_f_lot_boxtruck_body | -67.49870 | -67.49590 | 0 | csilver | csilver | 249.6700 | 98.6640 | 0.003600 | 0.001800 | #b0b8c0
+GEO | BOX | moon_f_lot_boxtruck_cab | -67.49590 | -67.49570 | 0 | csilver | cglass | 249.6700 | 98.6640 | 0.000200 | 0.001620 | #b0b8c0
+GEO | BOX | moon_f_lot_armored_axle-1 | -67.49910 | -67.49820 | 0 | black | black | 249.6836 | 98.6640 | 0.000560 | 0.002240 | #202020
+GEO | BOX | moon_f_lot_armored_axle1 | -67.49910 | -67.49820 | 0 | black | black | 249.6884 | 98.6640 | 0.000560 | 0.002240 | #202020
+GEO | BOX | moon_f_lot_armored_body | -67.49870 | -67.49590 | 0 | brown | brown | 249.6860 | 98.6640 | 0.004000 | 0.002000 | #8b4513
+GEO | BOX | moon_f_lot_armored_cab | -67.49590 | -67.49470 | 0 | black | cglass | 249.6860 | 98.6640 | 0.001600 | 0.001800 | #202020
+GEO | BOX | moon_f_lot_taxi_sign | -67.49670 | -67.49630 | 0 | cwhite | cwhite | 249.6380 | 98.6640 | 0.000400 | 0.000600 | #e8e8e8
+GEO | BOX | moon_f_lot_police_bar | -67.49670 | -67.49630 | 0 | cred | cred | 249.6540 | 98.6640 | 0.000300 | 0.000900 | #b03030
+GEO | BOX | moon_f_lot_boxtruck_glass | -67.49750 | -67.49690 | 0 | cglass | cglass | 249.6758 | 98.6640 | 0.000300 | 0.001500 | #9fc8e0
+GEO | BOX | moon_f_lot_pickup_rim | -67.49770 | -67.49730 | 0 | csilver | csilver | 249.6804 | 98.6320 | 0.001600 | 0.001560 | #b0b8c0
+GEO | BOX | moon_f_mall_rear_wall | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.2560 | 98.9645 | 0.085000 | 0.001500 | #c9b27a
+GEO | BOX | moon_f_mall_west_wall | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.1710 | 98.9300 | 0.001500 | 0.033000 | #c9b27a
+GEO | BOX | moon_f_mall_east_wall | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.3410 | 98.9300 | 0.001500 | 0.033000 | #c9b27a
+GEO | BOX | moon_f_mall_front_wall_1 | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.1805 | 98.8955 | 0.009500 | 0.001500 | #c9b27a
+GEO | BOX | moon_f_mall_front_wall_2 | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.2190 | 98.8955 | 0.013000 | 0.001500 | #c9b27a
+GEO | BOX | moon_f_mall_front_wall_3 | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.2930 | 98.8955 | 0.013000 | 0.001500 | #c9b27a
+GEO | BOX | moon_f_mall_front_wall_4 | -67.49910 | -67.49010 | 0 | csand | cwhite | 250.3315 | 98.8955 | 0.009500 | 0.001500 | #c9b27a
+GEO | BOX | moon_f_mall_front_sign_band | -67.49230 | -67.49010 | 0 | yellow | yellow | 250.2560 | 98.8955 | 0.085000 | 0.000700 | #d4a017
+GEO | BOX | moon_f_mall_front_glazing_band | -67.49650 | -67.49270 | 0 | cglass | cglass | 250.2560 | 98.8955 | 0.085000 | 0.000360 | #9fc8e0
+GEO | BOX | moon_f_mall_rear_glazing_band | -67.49650 | -67.49270 | 0 | cglass | cglass | 250.2560 | 98.9645 | 0.085000 | 0.000360 | #9fc8e0
+GEO | BOX | moon_f_mall_anchor_red_rear | -67.49910 | -67.48410 | 0 | cred | cred | 250.1990 | 98.9260 | 0.015000 | 0.001200 | #b03030
+GEO | BOX | moon_f_mall_anchor_red_west | -67.49910 | -67.48410 | 0 | cred | cred | 250.1852 | 98.9110 | 0.001200 | 0.015000 | #b03030
+GEO | BOX | moon_f_mall_anchor_red_east | -67.49910 | -67.48410 | 0 | cred | cred | 250.2128 | 98.9110 | 0.001200 | 0.015000 | #b03030
+GEO | BOX | moon_f_mall_anchor_red_front_left | -67.49910 | -67.48410 | 0 | cred | cred | 250.1900 | 98.8960 | 0.006000 | 0.001200 | #b03030
+GEO | BOX | moon_f_mall_anchor_red_front_right | -67.49910 | -67.48410 | 0 | cred | cred | 250.2080 | 98.8960 | 0.006000 | 0.001200 | #b03030
+GEO | BOX | moon_f_mall_anchor_red_sign | -67.48830 | -67.48590 | 0 | yellow | yellow | 250.1990 | 98.8958 | 0.013800 | 0.000700 | #d4a017
+GEO | BOX | moon_f_mall_anchor_red_entry_glass | -67.49870 | -67.49070 | 0 | cglass | cglass | 250.1990 | 98.8960 | 0.003200 | 0.000440 | #9fc8e0
+GEO | BOX | moon_f_mall_anchor_red_roof | -67.48410 | -67.48310 | 0 | csand | csand | 250.1990 | 98.9110 | 0.015000 | 0.015000 | #c9b27a
+GEO | BOX | moon_f_mall_anchor_blue_rear | -67.49910 | -67.48410 | 0 | cblue | cblue | 250.2550 | 98.9260 | 0.017000 | 0.001200 | #304fb0
+GEO | BOX | moon_f_mall_anchor_blue_west | -67.49910 | -67.48410 | 0 | cblue | cblue | 250.2392 | 98.9110 | 0.001200 | 0.015000 | #304fb0
+GEO | BOX | moon_f_mall_anchor_blue_east | -67.49910 | -67.48410 | 0 | cblue | cblue | 250.2708 | 98.9110 | 0.001200 | 0.015000 | #304fb0
+GEO | BOX | moon_f_mall_anchor_blue_front_left | -67.49910 | -67.48410 | 0 | cblue | cblue | 250.2440 | 98.8960 | 0.006000 | 0.001200 | #304fb0
+GEO | BOX | moon_f_mall_anchor_blue_front_right | -67.49910 | -67.48410 | 0 | cblue | cblue | 250.2660 | 98.8960 | 0.006000 | 0.001200 | #304fb0
+GEO | BOX | moon_f_mall_anchor_blue_sign | -67.48830 | -67.48590 | 0 | yellow | yellow | 250.2550 | 98.8958 | 0.015800 | 0.000700 | #d4a017
+GEO | BOX | moon_f_mall_anchor_blue_entry_glass | -67.49870 | -67.49070 | 0 | cglass | cglass | 250.2550 | 98.8960 | 0.003200 | 0.000440 | #9fc8e0
+GEO | BOX | moon_f_mall_anchor_blue_roof | -67.48410 | -67.48310 | 0 | csand | csand | 250.2550 | 98.9110 | 0.017000 | 0.015000 | #c9b27a
+GEO | BOX | moon_f_mall_anchor_green_rear | -67.49910 | -67.48410 | 0 | cgreen | cgreen | 250.3150 | 98.9260 | 0.017000 | 0.001200 | #2f8f3f
+GEO | BOX | moon_f_mall_anchor_green_west | -67.49910 | -67.48410 | 0 | cgreen | cgreen | 250.2992 | 98.9110 | 0.001200 | 0.015000 | #2f8f3f
+GEO | BOX | moon_f_mall_anchor_green_east | -67.49910 | -67.48410 | 0 | cgreen | cgreen | 250.3308 | 98.9110 | 0.001200 | 0.015000 | #2f8f3f
+GEO | BOX | moon_f_mall_anchor_green_front_left | -67.49910 | -67.48410 | 0 | cgreen | cgreen | 250.3040 | 98.8960 | 0.006000 | 0.001200 | #2f8f3f
+GEO | BOX | moon_f_mall_anchor_green_front_right | -67.49910 | -67.48410 | 0 | cgreen | cgreen | 250.3260 | 98.8960 | 0.006000 | 0.001200 | #2f8f3f
+GEO | BOX | moon_f_mall_anchor_green_sign | -67.48830 | -67.48590 | 0 | yellow | yellow | 250.3150 | 98.8958 | 0.015800 | 0.000700 | #d4a017
+GEO | BOX | moon_f_mall_anchor_green_entry_glass | -67.49870 | -67.49070 | 0 | cglass | cglass | 250.3150 | 98.8960 | 0.003200 | 0.000440 | #9fc8e0
+GEO | BOX | moon_f_mall_anchor_green_roof | -67.48410 | -67.48310 | 0 | csand | csand | 250.3150 | 98.9110 | 0.017000 | 0.015000 | #c9b27a
+GEO | BOX | moon_f_mall_atrium_glass_base | -67.48910 | -67.48790 | 0 | cglass | cglass | 250.2560 | 98.9300 | 0.024000 | 0.016000 | #9fc8e0
+GEO | BOX | moon_f_mall_atrium_glass_step_1 | -67.48790 | -67.48650 | 0 | cglass | cglass | 250.2560 | 98.9300 | 0.019000 | 0.013000 | #9fc8e0
+GEO | BOX | moon_f_mall_atrium_glass_step_2 | -67.48650 | -67.48510 | 0 | cglass | cglass | 250.2560 | 98.9300 | 0.014000 | 0.009000 | #9fc8e0
+GEO | BOX | moon_f_mall_atrium_ridge | -67.48510 | -67.48410 | 0 | csilver | csilver | 250.2560 | 98.9300 | 0.009000 | 0.002000 | #b0b8c0
+GEO | BOX | moon_f_mall_atrium_frame_front | -67.48910 | -67.48410 | 0 | csilver | csilver | 250.2560 | 98.9136 | 0.024000 | 0.000500 | #b0b8c0
+GEO | BOX | moon_f_mall_atrium_frame_back | -67.48910 | -67.48410 | 0 | csilver | csilver | 250.2560 | 98.9464 | 0.024000 | 0.000500 | #b0b8c0
+GEO | BOX | moon_f_mall_atrium_frame_west | -67.48910 | -67.48410 | 0 | csilver | csilver | 250.2316 | 98.9300 | 0.000500 | 0.016000 | #b0b8c0
+GEO | BOX | moon_f_mall_atrium_frame_east | -67.48910 | -67.48410 | 0 | csilver | csilver | 250.2804 | 98.9300 | 0.000500 | 0.016000 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_canopy_1 | -67.49470 | -67.49370 | 0 | csilver | csilver | 250.1800 | 98.8914 | 0.008000 | 0.004000 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_1a | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.1732 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_1b | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.1868 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_door_1 | -67.49910 | -67.49510 | 0 | cglass | cglass | 250.1800 | 98.8956 | 0.003000 | 0.000400 | #9fc8e0
+GEO | BOX | moon_f_mall_entry_canopy_2 | -67.49470 | -67.49370 | 0 | csilver | csilver | 250.2220 | 98.8914 | 0.008000 | 0.004000 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_2a | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.2152 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_2b | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.2288 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_door_2 | -67.49910 | -67.49510 | 0 | cglass | cglass | 250.2220 | 98.8956 | 0.003000 | 0.000400 | #9fc8e0
+GEO | BOX | moon_f_mall_entry_canopy_3 | -67.49470 | -67.49370 | 0 | csilver | csilver | 250.2900 | 98.8914 | 0.008000 | 0.004000 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_3a | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.2832 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_3b | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.2968 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_door_3 | -67.49910 | -67.49510 | 0 | cglass | cglass | 250.2900 | 98.8956 | 0.003000 | 0.000400 | #9fc8e0
+GEO | BOX | moon_f_mall_entry_canopy_4 | -67.49470 | -67.49370 | 0 | csilver | csilver | 250.3320 | 98.8914 | 0.008000 | 0.004000 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_4a | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.3252 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_post_4b | -67.49910 | -67.49470 | 0 | csilver | csilver | 250.3388 | 98.8900 | 0.000360 | 0.000360 | #b0b8c0
+GEO | BOX | moon_f_mall_entry_door_4 | -67.49910 | -67.49510 | 0 | cglass | cglass | 250.3320 | 98.8956 | 0.003000 | 0.000400 | #9fc8e0
+GEO | BOX | moon_f_mall_foodcourt_counter | -67.49910 | -67.49670 | 0 | brown | csand | 250.2560 | 98.9500 | 0.016000 | 0.002400 | #8b4513
+GEO | BOX | moon_f_mall_interior_shop_row_west | -67.49910 | -67.49510 | 0 | csand | brown | 250.2180 | 98.9300 | 0.002400 | 0.018000 | #c9b27a
+GEO | BOX | moon_f_mall_interior_shop_row_east | -67.49910 | -67.49510 | 0 | csand | brown | 250.2940 | 98.9300 | 0.002400 | 0.018000 | #c9b27a
+GEO | BOX | moon_f_mall_interior_kiosk_north | -67.49910 | -67.49670 | 0 | yellow | brown | 250.2560 | 98.9560 | 0.008000 | 0.002000 | #d4a017
+GEO | BOX | moon_f_mall_roof_hvac_1 | -67.48910 | -67.48710 | 0 | cgrey | csilver | 250.1860 | 98.9520 | 0.004000 | 0.002400 | #7d8590
+GEO | BOX | moon_f_mall_roof_hvac_2 | -67.48910 | -67.48710 | 0 | cgrey | csilver | 250.2160 | 98.9520 | 0.004000 | 0.002400 | #7d8590
+GEO | BOX | moon_f_mall_roof_hvac_3 | -67.48910 | -67.48710 | 0 | cgrey | csilver | 250.2960 | 98.9520 | 0.004000 | 0.002400 | #7d8590
+GEO | BOX | moon_f_mall_roof_hvac_4 | -67.48910 | -67.48710 | 0 | cgrey | csilver | 250.3260 | 98.9520 | 0.004000 | 0.002400 | #7d8590
+GEO | BOX | moon_f_mall_roof_hvac_5 | -67.48910 | -67.48710 | 0 | cgrey | csilver | 250.1960 | 98.9080 | 0.004000 | 0.002400 | #7d8590
+GEO | BOX | moon_f_mall_roof_hvac_6 | -67.48910 | -67.48710 | 0 | cgrey | csilver | 250.3160 | 98.9080 | 0.004000 | 0.002400 | #7d8590
+GEO | BOX | moon_f_mall_parking_stripe_1 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.1660 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_3 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.1860 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_5 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.2060 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_7 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.2260 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_9 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.2460 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_11 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.2660 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_13 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.2860 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_15 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.3060 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_17 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.3260 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_parking_stripe_19 | -67.49886 | -67.49874 | 0 | cwhite | cwhite | 250.3460 | 98.9720 | 0.000160 | 0.004200 | #e8e8e8
+GEO | BOX | moon_f_mall_planter_1 | -67.49910 | -67.49810 | 0 | cgreen | brown | 250.1640 | 98.9580 | 0.003200 | 0.002000 | #2f8f3f
+GEO | BOX | moon_f_mall_planter_2 | -67.49910 | -67.49810 | 0 | cgreen | brown | 250.2040 | 98.9580 | 0.003200 | 0.002000 | #2f8f3f
+GEO | BOX | moon_f_mall_planter_3 | -67.49910 | -67.49810 | 0 | cgreen | brown | 250.2440 | 98.9580 | 0.003200 | 0.002000 | #2f8f3f
+GEO | BOX | moon_f_mall_planter_4 | -67.49910 | -67.49810 | 0 | cgreen | brown | 250.2840 | 98.9580 | 0.003200 | 0.002000 | #2f8f3f
+GEO | BOX | moon_f_mall_planter_5 | -67.49910 | -67.49810 | 0 | cgreen | brown | 250.3240 | 98.9580 | 0.003200 | 0.002000 | #2f8f3f
+GEO | BOX | moon_f_mall_planter_6 | -67.49910 | -67.49810 | 0 | cgreen | brown | 250.3480 | 98.9580 | 0.003200 | 0.002000 | #2f8f3f
+GEO | BOX | moon_f_mall_pylon_base | -67.49910 | -67.49750 | 0 | csand | csand | 250.1620 | 98.9040 | 0.002400 | 0.002400 | #c9b27a
+GEO | BOX | moon_f_mall_pylon_column | -67.49750 | -67.48610 | 0 | csilver | csilver | 250.1620 | 98.9040 | 0.001100 | 0.001100 | #b0b8c0
+GEO | BOX | moon_f_mall_pylon_sign_red | -67.49110 | -67.48870 | 0 | cred | cred | 250.1620 | 98.9040 | 0.004400 | 0.000700 | #b03030
+GEO | BOX | moon_f_mall_pylon_sign_yellow | -67.48870 | -67.48710 | 0 | yellow | yellow | 250.1620 | 98.9040 | 0.004400 | 0.000700 | #d4a017
+GEO | BOX | moon_f_mall_car_1_body | -67.49860 | -67.49710 | 0 | cblue | cblue | 250.1740 | 98.9680 | 0.003400 | 0.001300 | #304fb0
+GEO | BOX | moon_f_mall_car_1_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.1738 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_1_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.1718 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_1_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.1762 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_2_body | -67.49860 | -67.49710 | 0 | cred | cred | 250.1900 | 98.9680 | 0.003400 | 0.001300 | #b03030
+GEO | BOX | moon_f_mall_car_2_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.1898 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_2_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.1878 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_2_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.1922 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_3_body | -67.49860 | -67.49710 | 0 | cwhite | cwhite | 250.2060 | 98.9680 | 0.003400 | 0.001300 | #e8e8e8
+GEO | BOX | moon_f_mall_car_3_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.2058 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_3_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2038 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_3_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2082 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_4_body | -67.49860 | -67.49710 | 0 | cgreen | cgreen | 250.2220 | 98.9680 | 0.003400 | 0.001300 | #2f8f3f
+GEO | BOX | moon_f_mall_car_4_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.2218 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_4_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2198 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_4_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2242 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_5_body | -67.49860 | -67.49710 | 0 | csilver | csilver | 250.2380 | 98.9680 | 0.003400 | 0.001300 | #b0b8c0
+GEO | BOX | moon_f_mall_car_5_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.2378 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_5_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2358 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_5_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2402 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_6_body | -67.49860 | -67.49710 | 0 | corange | corange | 250.2540 | 98.9680 | 0.003400 | 0.001300 | #e8851a
+GEO | BOX | moon_f_mall_car_6_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.2538 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_6_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2518 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_6_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2562 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_7_body | -67.49860 | -67.49710 | 0 | cblue | cblue | 250.2700 | 98.9680 | 0.003400 | 0.001300 | #304fb0
+GEO | BOX | moon_f_mall_car_7_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.2698 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_7_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2678 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_7_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2722 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_8_body | -67.49860 | -67.49710 | 0 | cred | cred | 250.2860 | 98.9680 | 0.003400 | 0.001300 | #b03030
+GEO | BOX | moon_f_mall_car_8_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.2858 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_8_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2838 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_8_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2882 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_9_body | -67.49860 | -67.49710 | 0 | cwhite | cwhite | 250.3020 | 98.9680 | 0.003400 | 0.001300 | #e8e8e8
+GEO | BOX | moon_f_mall_car_9_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.3018 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_9_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.2998 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_9_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3042 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_10_body | -67.49860 | -67.49710 | 0 | cgreen | cgreen | 250.3180 | 98.9680 | 0.003400 | 0.001300 | #2f8f3f
+GEO | BOX | moon_f_mall_car_10_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.3178 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_10_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3158 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_10_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3202 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_11_body | -67.49860 | -67.49710 | 0 | csilver | csilver | 250.3340 | 98.9680 | 0.003400 | 0.001300 | #b0b8c0
+GEO | BOX | moon_f_mall_car_11_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.3338 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_11_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3318 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_11_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3362 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_12_body | -67.49860 | -67.49710 | 0 | corange | corange | 250.3480 | 98.9680 | 0.003400 | 0.001300 | #e8851a
+GEO | BOX | moon_f_mall_car_12_cab | -67.49740 | -67.49600 | 0 | cglass | cglass | 250.3478 | 98.9680 | 0.001700 | 0.001100 | #9fc8e0
+GEO | BOX | moon_f_mall_car_12_front_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3458 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_mall_car_12_rear_wheel_pair | -67.49910 | -67.49820 | 0 | black | black | 250.3502 | 98.9680 | 0.000700 | 0.000640 | #202020
+GEO | BOX | moon_f_car_carrier_island_base | -67.48510 | -67.48110 | 0 | cgrey | cgrey | 249.7520 | 98.9440 | 0.008000 | 0.004000 | #7d8590
+GEO | BOX | moon_f_car_carrier_island_mid | -67.48110 | -67.47710 | 0 | cgrey | cgrey | 249.7520 | 98.9440 | 0.006000 | 0.003200 | #7d8590
+GEO | BOX | moon_f_car_carrier_island_top | -67.47710 | -67.47510 | 0 | cgrey | cgrey | 249.7520 | 98.9440 | 0.004000 | 0.002400 | #7d8590
+GEO | SEG | moon_f_car_carrier_radar | -67.47510 | 0.000600 | cgrey | cgrey | 249.7480,98.9440 | 249.7560,98.9440 | #7d8590
+GEO | BOX | moon_f_car_carrier_centre_line | -67.48510 | -67.48490 | 0 | cwhite | cwhite | 249.7240 | 98.9320 | 0.096000 | 0.000300 | #e8e8e8
+GEO | BOX | moon_f_car_carrier_landing_line | -67.48510 | -67.48490 | 0 | yellow | yellow | 249.6920 | 98.9320 | 0.024000 | 0.000400 | #d4a017
+GEO | BOX | moon_f_car_carrier_elev1 | -67.48710 | -67.48550 | 0 | cnavy | cnavy | 249.7020 | 98.9200 | 0.006000 | 0.004000 | #1f2f5a
+GEO | BOX | moon_f_car_carrier_elev2 | -67.48710 | -67.48550 | 0 | cnavy | cnavy | 249.7020 | 98.9440 | 0.006000 | 0.004000 | #1f2f5a
+GEO | CYL | moon_f_car_carrier_gun1 | -67.48510 | -67.48310 | cgrey | cgrey | 249.7820 | 98.9200 | 0.000800 | #7d8590
+GEO | CYL | moon_f_car_carrier_gun2 | -67.48510 | -67.48310 | cgrey | cgrey | 249.7820 | 98.9440 | 0.000800 | #7d8590
+GEO | CYL | moon_f_car_carrier_gun3 | -67.48510 | -67.48310 | cgrey | cgrey | 249.6720 | 98.9200 | 0.000800 | #7d8590
+GEO | BOX | moon_f_car_f1_fus | -67.48510 | -67.48430 | 0 | cgrey | cgrey | 249.6520 | 98.9240 | 0.002400 | 0.000600 | #7d8590
+GEO | BOX | moon_f_car_f1_wing | -67.48510 | -67.48470 | 0 | cgrey | cgrey | 249.6520 | 98.9240 | 0.000600 | 0.002800 | #7d8590
+GEO | BOX | moon_f_car_f1_tail | -67.48510 | -67.48450 | 0 | cgrey | cgrey | 249.6496 | 98.9240 | 0.000800 | 0.000400 | #7d8590
+GEO | BOX | moon_f_car_f2_fus | -67.48510 | -67.48430 | 0 | cwhite | cwhite | 249.6520 | 98.9400 | 0.002400 | 0.000600 | #e8e8e8
+GEO | BOX | moon_f_car_f2_wing | -67.48510 | -67.48470 | 0 | cwhite | cwhite | 249.6520 | 98.9400 | 0.000600 | 0.002800 | #e8e8e8
+GEO | BOX | moon_f_car_f2_tail | -67.48510 | -67.48450 | 0 | cwhite | cwhite | 249.6496 | 98.9400 | 0.000800 | 0.000400 | #e8e8e8
+GEO | BOX | moon_f_car_f3_fus | -67.48510 | -67.48430 | 0 | cgrey | cgrey | 249.6760 | 98.9240 | 0.002400 | 0.000600 | #7d8590
+GEO | BOX | moon_f_car_f3_wing | -67.48510 | -67.48470 | 0 | cgrey | cgrey | 249.6760 | 98.9240 | 0.000600 | 0.002800 | #7d8590
+GEO | BOX | moon_f_car_f3_tail | -67.48510 | -67.48450 | 0 | cgrey | cgrey | 249.6736 | 98.9240 | 0.000800 | 0.000400 | #7d8590
+GEO | BOX | moon_f_car_f4_fus | -67.48510 | -67.48430 | 0 | cwhite | cwhite | 249.6760 | 98.9400 | 0.002400 | 0.000600 | #e8e8e8
+GEO | BOX | moon_f_car_f4_wing | -67.48510 | -67.48470 | 0 | cwhite | cwhite | 249.6760 | 98.9400 | 0.000600 | 0.002800 | #e8e8e8
+GEO | BOX | moon_f_car_f4_tail | -67.48510 | -67.48450 | 0 | cwhite | cwhite | 249.6736 | 98.9400 | 0.000800 | 0.000400 | #e8e8e8
+GEO | BOX | moon_f_car_f5_fus | -67.48510 | -67.48430 | 0 | cgrey | cgrey | 249.7280 | 98.9240 | 0.002400 | 0.000600 | #7d8590
+GEO | BOX | moon_f_car_f5_wing | -67.48510 | -67.48470 | 0 | cgrey | cgrey | 249.7280 | 98.9240 | 0.000600 | 0.002800 | #7d8590
+GEO | BOX | moon_f_car_f5_tail | -67.48510 | -67.48450 | 0 | cgrey | cgrey | 249.7256 | 98.9240 | 0.000800 | 0.000400 | #7d8590
+GEO | BOX | moon_f_car_f6_fus | -67.48510 | -67.48430 | 0 | cwhite | cwhite | 249.7280 | 98.9400 | 0.002400 | 0.000600 | #e8e8e8
+GEO | BOX | moon_f_car_f6_wing | -67.48510 | -67.48470 | 0 | cwhite | cwhite | 249.7280 | 98.9400 | 0.000600 | 0.002800 | #e8e8e8
+GEO | BOX | moon_f_car_f6_tail | -67.48510 | -67.48450 | 0 | cwhite | cwhite | 249.7256 | 98.9400 | 0.000800 | 0.000400 | #e8e8e8
+GEO | BOX | moon_f_car_f7_fus | -67.48510 | -67.48430 | 0 | cgrey | cgrey | 249.7720 | 98.9240 | 0.002400 | 0.000600 | #7d8590
+GEO | BOX | moon_f_car_f7_wing | -67.48510 | -67.48470 | 0 | cgrey | cgrey | 249.7720 | 98.9240 | 0.000600 | 0.002800 | #7d8590
+GEO | BOX | moon_f_car_f7_tail | -67.48510 | -67.48450 | 0 | cgrey | cgrey | 249.7696 | 98.9240 | 0.000800 | 0.000400 | #7d8590
+GEO | BOX | moon_f_car_f8_fus | -67.48510 | -67.48430 | 0 | cwhite | cwhite | 249.7720 | 98.9400 | 0.002400 | 0.000600 | #e8e8e8
+GEO | BOX | moon_f_car_f8_wing | -67.48510 | -67.48470 | 0 | cwhite | cwhite | 249.7720 | 98.9400 | 0.000600 | 0.002800 | #e8e8e8
+GEO | BOX | moon_f_car_f8_tail | -67.48510 | -67.48450 | 0 | cwhite | cwhite | 249.7696 | 98.9400 | 0.000800 | 0.000400 | #e8e8e8
+GEO | CYL | moon_f_car_carrier_bollard1 | -67.48510 | -67.48390 | cgrey | cgrey | 249.6360 | 98.9200 | 0.000400 | #7d8590
+GEO | CYL | moon_f_car_carrier_bollard2 | -67.48510 | -67.48390 | cgrey | cgrey | 249.6360 | 98.9440 | 0.000400 | #7d8590
+GEO | CYL | moon_f_car_carrier_bollard3 | -67.48510 | -67.48390 | cgrey | cgrey | 249.7120 | 98.9200 | 0.000400 | #7d8590
+GEO | CYL | moon_f_car_carrier_bollard4 | -67.48510 | -67.48390 | cgrey | cgrey | 249.7120 | 98.9440 | 0.000400 | #7d8590
+GEO | CYL | moon_f_car_carrier_bollard5 | -67.48510 | -67.48390 | cgrey | cgrey | 249.7920 | 98.9320 | 0.000400 | #7d8590
+GEO | CYL | moon_f_car_carrier_bollard6 | -67.48510 | -67.48390 | cgrey | cgrey | 249.7920 | 98.9200 | 0.000400 | #7d8590
 GEO | SEG | mars | -92.00000 | 49 | ball | ball | 240,240 | 240,240 | #c1553a
 GEO | PRISM | mars_deck | -43.00000 | -42.90796 | deck | rust | 239.6256,239.5632 240.3744,239.5632 240.5304,239.7192 240.5304,240.2808 240.3744,240.4368 239.6256,240.4368 239.4696,240.2808 239.4696,239.7192 | #5a5a5a
 GEO | PRISM | mars_br_w | -43.00000 | -42.90796 | deckedge | rust | 238.5336,239.9688 239.4696,239.9688 239.4696,240.0936 238.5336,240.0936 | #8a8a8a

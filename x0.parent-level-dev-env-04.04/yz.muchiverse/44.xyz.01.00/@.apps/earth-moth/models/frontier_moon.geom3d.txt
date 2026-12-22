@@ -1,0 +1,328 @@
+# frontier_moon.geom3d.txt - the frontier for the MOON only (2026-12-21, owner: non-flat mall on the moon ASAP): the coarse frontier_lod rows PLUS every mall_, car_, air_, road_, lot_ row of frontier.geom3d.txt (the coarse model kept only the mall's roofs and floors, no walls, so it looked flat).
+# ORIGIN | 200 | 256
+GEO | BOX | hotel_g1 | 2.88 | 2.98 | 0 | gk_061220 | gk_061220 | 327 | 53 | 55 | 45 | #061220
+GEO | BOX | cent_g1 | 2.8 | 3 | 0 | gk_166534 | gk_166534 | 312 | 144 | 40 | 40 | #166534
+GEO | BOX | whs_fulfilment_roof | 10.0 | 10.4 | 0 | cwhite | cwhite | 178 | 147 | 45.0 | 20.0 | #e8e8e8
+GEO | BOX | hotel_g19 | 3 | 3.2 | 0 | gk_081b2e | gk_081b2e | 327 | 50.5 | 35 | 25 | #081b2e
+GEO | BOX | hotel_g122 | 8.95 | 9.25 | 0 | gk_0a2c4a | gk_0a2c4a | 311 | 50.5 | 19 | 25 | #0a2c4a
+GEO | BOX | car_carrier_deck | 9.0 | 10.0 | 0 | cgrey | cgrey | 62 | 222 | 50 | 9.5 | #7d8590
+GEO | BOX | mall_west_roof | 7.50 | 8.00 | 0 | csand | csand | 300.5 | 221 | 27.50 | 16.50 | #c9b27a
+GEO | BOX | mall_east_roof | 7.50 | 8.00 | 0 | csand | csand | 355.5 | 221 | 27.50 | 16.50 | #c9b27a
+GEO | BOX | prt_quay_deck | 3.0 | 3.5 | 0 | cgrey | cgrey | 182 | 220 | 46 | 9 | #7d8590
+GEO | BOX | hotel_g123 | 8.95 | 9.25 | 0 | gk_0a2c4a | gk_0a2c4a | 346 | 50.5 | 16 | 25 | #0a2c4a
+GEO | BOX | road_h3 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 168 | 198 | 1.5 | #3a3d42
+GEO | BOX | road_h2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 112 | 198 | 1.5 | #3a3d42
+GEO | BOX | road_h1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 200 | 56 | 198 | 1.5 | #3a3d42
+GEO | BOX | wal_supermarket_roof | 7.0 | 7.4 | 0 | cgrey | cgrey | 82 | 152 | 27.5 | 10.0 | #7d8590
+GEO | BOX | han_hangar_arch_1 | 8.0 | 9.5 | 0 | cwhite | cwhite | 30 | 196 | 17.5 | 15 | #e8e8e8
+GEO | BOX | mall_central_concourse_floor | 3.00 | 3.15 | 0 | cgrey | cgrey | 328 | 221 | 24.00 | 10.00 | #7d8590
+GEO | BOX | han_hangar_arch_2 | 9.5 | 11.0 | 0 | cwhite | cwhite | 30 | 196 | 17.5 | 12 | #e8e8e8
+GEO | BOX | road_v2 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 262 | 128 | 1.5 | 128 | #3a3d42
+GEO | BOX | hotel_g2 | 3 | 3.04 | 0 | gk_0a2239 | gk_0a2239 | 327 | 83.5 | 35 | 4.5 | #0a2239
+GEO | BOX | han_hangar_arch_3 | 11.0 | 12.2 | 0 | cgrey | cgrey | 30 | 196 | 17.5 | 9 | #7d8590
+GEO | BOX | whs_fulfilment_apron | 3.0 | 3.2 | 0 | cgrey | cgrey | 178 | 171 | 44.0 | 3.2 | #7d8590
+GEO | BOX | road_v1 | 3.0 | 3.02 | 0 | road_asphalt | road_asphalt | 112 | 148 | 1.5 | 92 | #3a3d42
+GEO | BOX | mall_south_roof | 7.50 | 8.00 | 0 | csand | csand | 328 | 209 | 27.50 | 5.00 | #c9b27a
+GEO | BOX | mall_north_roof | 7.50 | 8.00 | 0 | csand | csand | 328 | 233 | 27.50 | 5.00 | #c9b27a
+GEO | BOX | mall_parking_surface | 3.00 | 3.12 | 0 | deck | deck | 328 | 242 | 49.50 | 2.50 | #5a5a5a
+GEO | BOX | hos_hospital_band_5 | 12.0 | 12.15 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_4 | 10.2 | 10.35 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_3 | 8.4 | 8.55 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_2 | 6.6 | 6.75 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | BOX | hos_hospital_band_1 | 4.8 | 4.95 | 0 | cgrey | cgrey | 235 | 106.5 | 20.1 | 6.1 | #7d8590
+GEO | CYL | cent_g97 | 2.95 | 3.1 | gk_1e3a5f | gk_1e3a5f | 298 | 135 | 6 | #1e3a5f
+GEO | CYL | cent_g164 | 12.25 | 13.25 | gk_3b0764 | gk_3b0764 | 312 | 144 | 5.83 | #3b0764
+GEO | CYL | hotel_g133 | 9.25 | 9.5 | gk_0f2942 | gk_0f2942 | 303 | 36.5 | 5.5 | #0f2942
+GEO | CYL | cent_g4 | 3 | 3.05 | gk_57534e | gk_57534e | 312 | 143 | 4 | #57534e
+GEO | CYL | cent_g198 | 6.25 | 6.92 | gk_3b0764 | gk_3b0764 | 312 | 151.5 | 3.75 | #3b0764
+GEO | CYL | hotel_g3 | 3 | 3.45 | gk_0e3a5c | gk_0e3a5c | 327 | 83.5 | 3.5 | #0e3a5c
+GEO | CYL | cent_g165 | 13.25 | 14.25 | gk_3b0764 | gk_3b0764 | 312 | 144 | 3.5 | #3b0764
+GEO | CYL | hotel_g4 | 3 | 3.48 | gk_0284c7 | gk_0284c7 | 327 | 83.5 | 2.9 | #0284c7
+GEO | PRISM | air_fighter_wing_r | 3.6 | 3.9 | cgrey | cgrey | 17,16 16,18 15,18 16,16 | #7d8590
+GEO | PRISM | air_fighter_wing_l | 3.6 | 3.9 | cgrey | cgrey | 17,16 16,14 15,14 16,16 | #7d8590
+GEO | PRISM | air_fighter_nose | 3.5 | 3.95 | cgrey | cgrey | 18,15 19,16 18,17 | #7d8590
+GEO | PRISM | air_trainer_wing_r | 3.5 | 3.8 | cgrey | cgrey | 17,28 16,30 15,30 16,28 | #7d8590
+GEO | PRISM | air_trainer_wing_l | 3.5 | 3.8 | cgrey | cgrey | 17,28 16,26 15,26 16,28 | #7d8590
+GEO | PRISM | air_airliner_wing_r | 4.6 | 5.2 | cwhite | cgrey | 49,19 44,27 42,27 46,19 | #e8e8e8
+GEO | PRISM | air_airliner_wing_l | 4.6 | 5.2 | cwhite | cgrey | 49,17 44,9 42,9 46,17 | #e8e8e8
+GEO | PRISM | land_t34_hull | 3.2 | 3.75 | cgreen | colive | 106,13 110,13 109,15 107,15 | #2f8f3f
+GEO | PRISM | land_haul_bed | 4.8 | 6.85 | yellow | brown | 135,12 141,12 141,16 135,16 | #d4a017
+GEO | PRISM | sea_fishboat_hull | 3.0 | 4.3 | cwhite | cwhite | 174,13 178,13 178,14 174,14 | #e8e8e8
+GEO | PRISM | sea_speedboat_hull | 3.0 | 4.2 | cblue | cblue | 174,23 177,24 174,25 | #304fb0
+GEO | PRISM | han_hangar_fighter_wing_l | 3.8 | 4.2 | cgrey | cgrey | 42,196 37,196 38,193 40,193 | #7d8590
+GEO | PRISM | han_hangar_fighter_wing_r | 3.8 | 4.2 | cgrey | cgrey | 42,196 37,196 38,199 40,199 | #7d8590
+GEO | PRISM | whs_fulfilment_sort_roof | 6.0 | 7.5 | cnavy | cgrey | 178,175.4 184,177 178,178.6 172,177 | #1f2f5a
+GEO | PRISM | car_carrier_hull | 3.0 | 9.0 | cgrey | cgrey | 12,213 12,231 106,231 112,222 106,213 | #7d8590
+GEO | PRISM | car_carrier_ski_jump | 10.0 | 12.0 | cgrey | cgrey | 106,213 112,222 106,231 | #7d8590
+GEO | PRISM | car_carrier_stern_ramp | 3.0 | 9.0 | cgrey | cgrey | 12,213 12,231 8,222 | #7d8590
+GEO | PRISM | prt_ship_hull | 3.0 | 10.0 | cnavy | cnavy | 140,197 208,197 225,204 208,211 140,211 | #1f2f5a
+GEO | PRISM | sch_school_slide | 3.1 | 4.0 | yellow | yellow | 13,150 16,150 16,151 13,151 | #d4a017
+GEO | BOX | air_fighter_tailplane | 3.9 | 4.15 | 0 | cgrey | cgrey | 13 | 16 | 0.5 | 1.3 | #7d8590
+GEO | SEG | air_fighter_body | 3.8 | 0.6 | cgrey | cgrey | 12.85,16 | 19.15,16 | #7d8590
+GEO | BOX | air_fighter_intake | 3.2 | 3.75 | 0 | black | cgrey | 17.5 | 16 | 0.6 | 0.45 | #202020
+GEO | BOX | air_fighter_tailfin | 4.2 | 5.45 | 0 | cgrey | cgrey | 13.3 | 16 | 0.8 | 0.12 | #7d8590
+GEO | BOX | air_fighter_canopy | 4.35 | 4.55 | 0 | cglass | cglass | 16.6 | 16 | 0.9 | 0.35 | #9fc8e0
+GEO | SEG | air_fighter_missile_r | 4.0 | 0.15 | cwhite | cwhite | 13.5,18 | 13.5,18.35 | #e8e8e8
+GEO | SEG | air_fighter_missile_l | 4.0 | 0.15 | cwhite | cwhite | 13.5,14 | 13.5,13.65 | #e8e8e8
+GEO | BOX | air_trainer_tailplane | 3.8 | 4.0 | 0 | cgrey | cgrey | 13.1 | 28 | 0.45 | 0.9 | #7d8590
+GEO | SEG | air_trainer_body | 3.7 | 0.45 | csilver | csilver | 13,28 | 19,28 | #b0b8c0
+GEO | SEG | air_trainer_engine_l | 3.5 | 0.25 | black | black | 13.4,27.7 | 14.6,27.7 | #202020
+GEO | SEG | air_trainer_engine_r | 3.5 | 0.25 | black | black | 13.4,28.3 | 14.6,28.3 | #202020
+GEO | BOX | air_trainer_tailfin | 4.0 | 4.95 | 0 | csilver | csilver | 13.3 | 28 | 0.6 | 0.1 | #b0b8c0
+GEO | BOX | air_trainer_canopy | 4.0 | 4.3 | 0 | cglass | cglass | 16.8 | 28 | 0.8 | 0.3 | #9fc8e0
+GEO | SEG | air_airliner_engine_l | 4.2 | 0.6 | cgrey | cgrey | 45.5,13 | 47,13 | #7d8590
+GEO | SEG | air_airliner_engine_r | 4.2 | 0.6 | cgrey | cgrey | 45.5,23 | 47,23 | #7d8590
+GEO | BOX | air_airliner_tailplane | 5.0 | 5.3 | 0 | cwhite | cwhite | 38.2 | 18 | 0.8 | 2.2 | #e8e8e8
+GEO | SEG | air_airliner_body | 5.0 | 1.0 | cwhite | cwhite | 37.6,18 | 54.4,18 | #e8e8e8
+GEO | BOX | air_airliner_windows | 5.3 | 5.6 | 0 | cglass | cglass | 46 | 18 | 6.0 | 0.85 | #9fc8e0
+GEO | BOX | air_airliner_cockpit | 5.5 | 5.9 | 0 | cglass | cglass | 53.4 | 18 | 0.6 | 0.75 | #9fc8e0
+GEO | BOX | air_airliner_tailfin | 5.6 | 8.9 | 0 | cblue | cblue | 38.4 | 18 | 1.0 | 0.15 | #304fb0
+GEO | CYL | air_v2_base | 3.0 | 3.3 | black | cgrey | 16 | 39 | 0.55 | #202020
+GEO | BOX | air_v2_fin_n | 3.0 | 4.6 | 0 | cgrey | cgrey | 16 | 39.45 | 0.07 | 0.45 | #7d8590
+GEO | BOX | air_v2_fin_s | 3.0 | 4.6 | 0 | cgrey | cgrey | 16 | 38.55 | 0.07 | 0.45 | #7d8590
+GEO | BOX | air_v2_fin_e | 3.0 | 4.6 | 0 | cgrey | cgrey | 16.45 | 39 | 0.45 | 0.07 | #7d8590
+GEO | BOX | air_v2_fin_w | 3.0 | 4.6 | 0 | cgrey | cgrey | 15.55 | 39 | 0.45 | 0.07 | #7d8590
+GEO | CYL | air_v2_body | 3.0 | 6.6 | cwhite | cgrey | 16 | 39 | 0.42 | #e8e8e8
+GEO | CYL | air_v2_nose1 | 6.6 | 7.6 | cwhite | cwhite | 16 | 39 | 0.35 | #e8e8e8
+GEO | CYL | air_v2_nose2 | 7.6 | 8.4 | cwhite | cwhite | 16 | 39 | 0.27 | #e8e8e8
+GEO | CYL | air_v2_nose3 | 8.4 | 9.2 | cwhite | cwhite | 16 | 39 | 0.18 | #e8e8e8
+GEO | CYL | air_v2_nose4 | 9.2 | 10.0 | cred | cred | 16 | 39 | 0.09 | #b03030
+GEO | BOX | air_falcon_trailer | 3.2 | 3.95 | 0 | yellow | cgrey | 42 | 44 | 17.5 | 1.1 | #d4a017
+GEO | BOX | air_falcon_wheel1 | 3.0 | 3.45 | 0 | black | black | 28 | 43.3 | 0.5 | 0.3 | #202020
+GEO | BOX | air_falcon_wheel2 | 3.0 | 3.45 | 0 | black | black | 28 | 44.7 | 0.5 | 0.3 | #202020
+GEO | BOX | air_falcon_wheel3 | 3.0 | 3.45 | 0 | black | black | 56 | 43.3 | 0.5 | 0.3 | #202020
+GEO | BOX | air_falcon_wheel4 | 3.0 | 3.45 | 0 | black | black | 56 | 44.7 | 0.5 | 0.3 | #202020
+GEO | BOX | air_falcon_engine | 3.7 | 5.2 | 0 | black | cgrey | 24.6 | 44 | 0.5 | 0.7 | #202020
+GEO | SEG | air_falcon_body | 4.85 | 0.9 | cwhite | cwhite | 25,44 | 59.1,44 | #e8e8e8
+GEO | BOX | air_falcon_band1 | 3.95 | 5.75 | 0 | cgrey | cgrey | 32 | 44 | 0.15 | 0.9 | #7d8590
+GEO | BOX | air_falcon_band2 | 3.95 | 5.75 | 0 | cgrey | cgrey | 40 | 44 | 0.15 | 0.9 | #7d8590
+GEO | BOX | air_falcon_band3 | 3.95 | 5.75 | 0 | cgrey | cgrey | 50 | 44 | 0.15 | 0.9 | #7d8590
+GEO | BOX | lot_hatch_axle-1 | 3.0 | 3.45 | 0 | black | black | 10.34 | 72 | 0.28 | 0.72 | #202020
+GEO | BOX | lot_hatch_axle1 | 3.0 | 3.45 | 0 | black | black | 11.66 | 72 | 0.28 | 0.72 | #202020
+GEO | BOX | lot_hatch_body | 3.2 | 3.75 | 0 | cgreen | cgreen | 11 | 72 | 1.1 | 0.6 | #2f8f3f
+GEO | BOX | lot_hatch_cab | 3.75 | 4.2 | 0 | cgreen | cglass | 10.85 | 72 | 0.65 | 0.54 | #2f8f3f
+GEO | BOX | lot_sedan_axle-1 | 3.0 | 3.45 | 0 | black | black | 20.1 | 72 | 0.28 | 0.82 | #202020
+GEO | BOX | lot_sedan_axle1 | 3.0 | 3.45 | 0 | black | black | 21.9 | 72 | 0.28 | 0.82 | #202020
+GEO | BOX | lot_sedan_body | 3.2 | 3.7 | 0 | cblue | cblue | 21 | 72 | 1.5 | 0.7 | #304fb0
+GEO | BOX | lot_sedan_cab | 3.7 | 4.2 | 0 | cblue | cglass | 20.9 | 72 | 0.75 | 0.63 | #304fb0
+GEO | BOX | lot_coupe_axle-1 | 3.0 | 3.45 | 0 | black | black | 30.1 | 72 | 0.28 | 0.87 | #202020
+GEO | BOX | lot_coupe_axle1 | 3.0 | 3.45 | 0 | black | black | 31.9 | 72 | 0.28 | 0.87 | #202020
+GEO | BOX | lot_coupe_body | 3.2 | 3.55 | 0 | cred | cred | 31 | 72 | 1.5 | 0.75 | #b03030
+GEO | BOX | lot_coupe_cab | 3.55 | 3.9 | 0 | cred | cglass | 30.7 | 72 | 0.55 | 0.68 | #b03030
+GEO | BOX | lot_pickup_axle-1 | 3.0 | 3.45 | 0 | black | black | 40.04 | 72 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_pickup_axle1 | 3.0 | 3.45 | 0 | black | black | 41.96 | 72 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_pickup_body | 3.2 | 3.7 | 0 | corange | corange | 41 | 72 | 1.6 | 0.8 | #e8851a
+GEO | BOX | lot_pickup_cab | 3.7 | 4.3 | 0 | corange | cglass | 41.9 | 72 | 0.6 | 0.72 | #e8851a
+GEO | BOX | lot_van_axle-1 | 3.0 | 3.45 | 0 | black | black | 10.1 | 80 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_van_axle1 | 3.0 | 3.45 | 0 | black | black | 11.9 | 80 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_van_body | 3.2 | 4.0 | 0 | cwhite | cwhite | 11 | 80 | 1.5 | 0.8 | #e8e8e8
+GEO | BOX | lot_van_cab | 4.0 | 4.4 | 0 | cwhite | cglass | 12.4 | 80 | 0.15 | 0.72 | #e8e8e8
+GEO | BOX | lot_bus_axle-1 | 3.0 | 3.45 | 0 | black | black | 22.2 | 80 | 0.28 | 1.02 | #202020
+GEO | BOX | lot_bus_axle1 | 3.0 | 3.45 | 0 | black | black | 25.8 | 80 | 0.28 | 1.02 | #202020
+GEO | BOX | lot_bus_body | 3.2 | 4.55 | 0 | cmaroon | cmaroon | 24 | 80 | 3.0 | 0.9 | #6a1f2a
+GEO | BOX | lot_bus_cab | 4.55 | 4.8 | 0 | csilver | cglass | 24 | 80 | 2.9 | 0.81 | #b0b8c0
+GEO | BOX | lot_suv_axle-1 | 3.0 | 3.45 | 0 | black | black | 37.16 | 80 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_suv_axle1 | 3.0 | 3.45 | 0 | black | black | 38.84 | 80 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_suv_body | 3.2 | 3.9 | 0 | cteal | cteal | 38 | 80 | 1.4 | 0.8 | #1f9aa0
+GEO | BOX | lot_suv_cab | 3.9 | 4.5 | 0 | cteal | cglass | 37.9 | 80 | 1.0 | 0.72 | #1f9aa0
+GEO | BOX | lot_jeep_axle-1 | 3.0 | 3.45 | 0 | black | black | 10.28 | 88 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_jeep_axle1 | 3.0 | 3.45 | 0 | black | black | 11.72 | 88 | 0.28 | 0.92 | #202020
+GEO | BOX | lot_jeep_body | 3.2 | 3.8 | 0 | cgreen | cgreen | 11 | 88 | 1.2 | 0.8 | #2f8f3f
+GEO | BOX | lot_jeep_cab | 3.8 | 4.4 | 0 | black | cglass | 10.8 | 88 | 0.5 | 0.72 | #202020
+GEO | BOX | lot_taxi_axle-1 | 3.0 | 3.45 | 0 | black | black | 18.1 | 88 | 0.28 | 0.82 | #202020
+GEO | BOX | lot_taxi_axle1 | 3.0 | 3.45 | 0 | black | black | 19.9 | 88 | 0.28 | 0.82 | #202020
+GEO | BOX | lot_taxi_body | 3.2 | 3.7 | 0 | yellow | yellow | 19 | 88 | 1.5 | 0.7 | #d4a017
+GEO | BOX | lot_taxi_cab | 3.7 | 4.2 | 0 | yellow | cglass | 18.9 | 88 | 0.75 | 0.63 | #d4a017
+GEO | BOX | lot_police_axle-1 | 3.0 | 3.45 | 0 | black | black | 26.1 | 88 | 0.28 | 0.82 | #202020
+GEO | BOX | lot_police_axle1 | 3.0 | 3.45 | 0 | black | black | 27.9 | 88 | 0.28 | 0.82 | #202020
+GEO | BOX | lot_police_body | 3.2 | 3.7 | 0 | cblue | cblue | 27 | 88 | 1.5 | 0.7 | #304fb0
+GEO | BOX | lot_police_cab | 3.7 | 4.2 | 0 | cwhite | cglass | 26.9 | 88 | 0.75 | 0.63 | #e8e8e8
+GEO | BOX | lot_boxtruck_axle-1 | 3.0 | 3.45 | 0 | black | black | 33.92 | 88 | 0.28 | 1.02 | #202020
+GEO | BOX | lot_boxtruck_axle1 | 3.0 | 3.45 | 0 | black | black | 36.08 | 88 | 0.28 | 1.02 | #202020
+GEO | BOX | lot_boxtruck_body | 3.2 | 4.6 | 0 | csilver | csilver | 35 | 88 | 1.8 | 0.9 | #b0b8c0
+GEO | BOX | lot_boxtruck_cab | 4.6 | 4.7 | 0 | csilver | cglass | 35 | 88 | 0.1 | 0.81 | #b0b8c0
+GEO | BOX | lot_armored_axle-1 | 3.0 | 3.45 | 0 | black | black | 41.8 | 88 | 0.28 | 1.12 | #202020
+GEO | BOX | lot_armored_axle1 | 3.0 | 3.45 | 0 | black | black | 44.2 | 88 | 0.28 | 1.12 | #202020
+GEO | BOX | lot_armored_body | 3.2 | 4.6 | 0 | brown | brown | 43 | 88 | 2.0 | 1.0 | #8b4513
+GEO | BOX | lot_armored_cab | 4.6 | 5.2 | 0 | black | cglass | 43 | 88 | 0.8 | 0.90 | #202020
+GEO | BOX | lot_taxi_sign | 4.2 | 4.4 | 0 | cwhite | cwhite | 19 | 88 | 0.2 | 0.3 | #e8e8e8
+GEO | BOX | lot_police_bar | 4.2 | 4.4 | 0 | cred | cred | 27 | 88 | 0.15 | 0.45 | #b03030
+GEO | BOX | lot_boxtruck_glass | 3.8 | 4.1 | 0 | cglass | cglass | 37.9 | 88 | 0.15 | 0.75 | #9fc8e0
+GEO | BOX | lot_pickup_rim | 3.7 | 3.9 | 0 | csilver | csilver | 40.2 | 72 | 0.8 | 0.78 | #b0b8c0
+GEO | BOX | mall_rear_wall | 3.00 | 7.50 | 0 | csand | cwhite | 328 | 238.25 | 42.50 | 0.75 | #c9b27a
+GEO | BOX | mall_west_wall | 3.00 | 7.50 | 0 | csand | cwhite | 285.5 | 221 | 0.75 | 16.50 | #c9b27a
+GEO | BOX | mall_east_wall | 3.00 | 7.50 | 0 | csand | cwhite | 370.5 | 221 | 0.75 | 16.50 | #c9b27a
+GEO | BOX | mall_front_wall_1 | 3.00 | 7.50 | 0 | csand | cwhite | 290.25 | 203.75 | 4.75 | 0.75 | #c9b27a
+GEO | BOX | mall_front_wall_2 | 3.00 | 7.50 | 0 | csand | cwhite | 309.5 | 203.75 | 6.50 | 0.75 | #c9b27a
+GEO | BOX | mall_front_wall_3 | 3.00 | 7.50 | 0 | csand | cwhite | 346.5 | 203.75 | 6.50 | 0.75 | #c9b27a
+GEO | BOX | mall_front_wall_4 | 3.00 | 7.50 | 0 | csand | cwhite | 365.75 | 203.75 | 4.75 | 0.75 | #c9b27a
+GEO | BOX | mall_front_sign_band | 6.40 | 7.50 | 0 | yellow | yellow | 328 | 203.75 | 42.50 | 0.35 | #d4a017
+GEO | BOX | mall_front_glazing_band | 4.30 | 6.20 | 0 | cglass | cglass | 328 | 203.75 | 42.50 | 0.18 | #9fc8e0
+GEO | BOX | mall_rear_glazing_band | 4.30 | 6.20 | 0 | cglass | cglass | 328 | 238.25 | 42.50 | 0.18 | #9fc8e0
+GEO | BOX | mall_anchor_red_rear | 3.00 | 10.50 | 0 | cred | cred | 299.5 | 219 | 7.50 | 0.60 | #b03030
+GEO | BOX | mall_anchor_red_west | 3.00 | 10.50 | 0 | cred | cred | 292.6 | 211.5 | 0.60 | 7.50 | #b03030
+GEO | BOX | mall_anchor_red_east | 3.00 | 10.50 | 0 | cred | cred | 306.4 | 211.5 | 0.60 | 7.50 | #b03030
+GEO | BOX | mall_anchor_red_front_left | 3.00 | 10.50 | 0 | cred | cred | 295 | 204 | 3.00 | 0.60 | #b03030
+GEO | BOX | mall_anchor_red_front_right | 3.00 | 10.50 | 0 | cred | cred | 304 | 204 | 3.00 | 0.60 | #b03030
+GEO | BOX | mall_anchor_red_sign | 8.40 | 9.60 | 0 | yellow | yellow | 299.5 | 203.9 | 6.90 | 0.35 | #d4a017
+GEO | BOX | mall_anchor_red_entry_glass | 3.20 | 7.20 | 0 | cglass | cglass | 299.5 | 204 | 1.60 | 0.22 | #9fc8e0
+GEO | BOX | mall_anchor_red_roof | 10.50 | 11.00 | 0 | csand | csand | 299.5 | 211.5 | 7.50 | 7.50 | #c9b27a
+GEO | BOX | mall_anchor_blue_rear | 3.00 | 10.50 | 0 | cblue | cblue | 327.5 | 219 | 8.50 | 0.60 | #304fb0
+GEO | BOX | mall_anchor_blue_west | 3.00 | 10.50 | 0 | cblue | cblue | 319.6 | 211.5 | 0.60 | 7.50 | #304fb0
+GEO | BOX | mall_anchor_blue_east | 3.00 | 10.50 | 0 | cblue | cblue | 335.4 | 211.5 | 0.60 | 7.50 | #304fb0
+GEO | BOX | mall_anchor_blue_front_left | 3.00 | 10.50 | 0 | cblue | cblue | 322 | 204 | 3.00 | 0.60 | #304fb0
+GEO | BOX | mall_anchor_blue_front_right | 3.00 | 10.50 | 0 | cblue | cblue | 333 | 204 | 3.00 | 0.60 | #304fb0
+GEO | BOX | mall_anchor_blue_sign | 8.40 | 9.60 | 0 | yellow | yellow | 327.5 | 203.9 | 7.90 | 0.35 | #d4a017
+GEO | BOX | mall_anchor_blue_entry_glass | 3.20 | 7.20 | 0 | cglass | cglass | 327.5 | 204 | 1.60 | 0.22 | #9fc8e0
+GEO | BOX | mall_anchor_blue_roof | 10.50 | 11.00 | 0 | csand | csand | 327.5 | 211.5 | 8.50 | 7.50 | #c9b27a
+GEO | BOX | mall_anchor_green_rear | 3.00 | 10.50 | 0 | cgreen | cgreen | 357.5 | 219 | 8.50 | 0.60 | #2f8f3f
+GEO | BOX | mall_anchor_green_west | 3.00 | 10.50 | 0 | cgreen | cgreen | 349.6 | 211.5 | 0.60 | 7.50 | #2f8f3f
+GEO | BOX | mall_anchor_green_east | 3.00 | 10.50 | 0 | cgreen | cgreen | 365.4 | 211.5 | 0.60 | 7.50 | #2f8f3f
+GEO | BOX | mall_anchor_green_front_left | 3.00 | 10.50 | 0 | cgreen | cgreen | 352 | 204 | 3.00 | 0.60 | #2f8f3f
+GEO | BOX | mall_anchor_green_front_right | 3.00 | 10.50 | 0 | cgreen | cgreen | 363 | 204 | 3.00 | 0.60 | #2f8f3f
+GEO | BOX | mall_anchor_green_sign | 8.40 | 9.60 | 0 | yellow | yellow | 357.5 | 203.9 | 7.90 | 0.35 | #d4a017
+GEO | BOX | mall_anchor_green_entry_glass | 3.20 | 7.20 | 0 | cglass | cglass | 357.5 | 204 | 1.60 | 0.22 | #9fc8e0
+GEO | BOX | mall_anchor_green_roof | 10.50 | 11.00 | 0 | csand | csand | 357.5 | 211.5 | 8.50 | 7.50 | #c9b27a
+GEO | BOX | mall_atrium_glass_base | 8.00 | 8.60 | 0 | cglass | cglass | 328 | 221 | 12.00 | 8.00 | #9fc8e0
+GEO | BOX | mall_atrium_glass_step_1 | 8.60 | 9.30 | 0 | cglass | cglass | 328 | 221 | 9.50 | 6.50 | #9fc8e0
+GEO | BOX | mall_atrium_glass_step_2 | 9.30 | 10.00 | 0 | cglass | cglass | 328 | 221 | 7.00 | 4.50 | #9fc8e0
+GEO | BOX | mall_atrium_ridge | 10.00 | 10.50 | 0 | csilver | csilver | 328 | 221 | 4.50 | 1.00 | #b0b8c0
+GEO | BOX | mall_atrium_frame_front | 8.00 | 10.50 | 0 | csilver | csilver | 328 | 212.8 | 12.00 | 0.25 | #b0b8c0
+GEO | BOX | mall_atrium_frame_back | 8.00 | 10.50 | 0 | csilver | csilver | 328 | 229.2 | 12.00 | 0.25 | #b0b8c0
+GEO | BOX | mall_atrium_frame_west | 8.00 | 10.50 | 0 | csilver | csilver | 315.8 | 221 | 0.25 | 8.00 | #b0b8c0
+GEO | BOX | mall_atrium_frame_east | 8.00 | 10.50 | 0 | csilver | csilver | 340.2 | 221 | 0.25 | 8.00 | #b0b8c0
+GEO | BOX | mall_entry_canopy_1 | 5.20 | 5.70 | 0 | csilver | csilver | 290 | 201.7 | 4.00 | 2.00 | #b0b8c0
+GEO | BOX | mall_entry_post_1a | 3.00 | 5.20 | 0 | csilver | csilver | 286.6 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_post_1b | 3.00 | 5.20 | 0 | csilver | csilver | 293.4 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_door_1 | 3.00 | 5.00 | 0 | cglass | cglass | 290 | 203.8 | 1.50 | 0.20 | #9fc8e0
+GEO | BOX | mall_entry_canopy_2 | 5.20 | 5.70 | 0 | csilver | csilver | 311 | 201.7 | 4.00 | 2.00 | #b0b8c0
+GEO | BOX | mall_entry_post_2a | 3.00 | 5.20 | 0 | csilver | csilver | 307.6 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_post_2b | 3.00 | 5.20 | 0 | csilver | csilver | 314.4 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_door_2 | 3.00 | 5.00 | 0 | cglass | cglass | 311 | 203.8 | 1.50 | 0.20 | #9fc8e0
+GEO | BOX | mall_entry_canopy_3 | 5.20 | 5.70 | 0 | csilver | csilver | 345 | 201.7 | 4.00 | 2.00 | #b0b8c0
+GEO | BOX | mall_entry_post_3a | 3.00 | 5.20 | 0 | csilver | csilver | 341.6 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_post_3b | 3.00 | 5.20 | 0 | csilver | csilver | 348.4 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_door_3 | 3.00 | 5.00 | 0 | cglass | cglass | 345 | 203.8 | 1.50 | 0.20 | #9fc8e0
+GEO | BOX | mall_entry_canopy_4 | 5.20 | 5.70 | 0 | csilver | csilver | 366 | 201.7 | 4.00 | 2.00 | #b0b8c0
+GEO | BOX | mall_entry_post_4a | 3.00 | 5.20 | 0 | csilver | csilver | 362.6 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_post_4b | 3.00 | 5.20 | 0 | csilver | csilver | 369.4 | 201 | 0.18 | 0.18 | #b0b8c0
+GEO | BOX | mall_entry_door_4 | 3.00 | 5.00 | 0 | cglass | cglass | 366 | 203.8 | 1.50 | 0.20 | #9fc8e0
+GEO | BOX | mall_foodcourt_counter | 3.00 | 4.20 | 0 | brown | csand | 328 | 231 | 8.00 | 1.20 | #8b4513
+GEO | BOX | mall_interior_shop_row_west | 3.00 | 5.00 | 0 | csand | brown | 309 | 221 | 1.20 | 9.00 | #c9b27a
+GEO | BOX | mall_interior_shop_row_east | 3.00 | 5.00 | 0 | csand | brown | 347 | 221 | 1.20 | 9.00 | #c9b27a
+GEO | BOX | mall_interior_kiosk_north | 3.00 | 4.20 | 0 | yellow | brown | 328 | 234 | 4.00 | 1.00 | #d4a017
+GEO | BOX | mall_roof_hvac_1 | 8.00 | 9.00 | 0 | cgrey | csilver | 293 | 232 | 2.00 | 1.20 | #7d8590
+GEO | BOX | mall_roof_hvac_2 | 8.00 | 9.00 | 0 | cgrey | csilver | 308 | 232 | 2.00 | 1.20 | #7d8590
+GEO | BOX | mall_roof_hvac_3 | 8.00 | 9.00 | 0 | cgrey | csilver | 348 | 232 | 2.00 | 1.20 | #7d8590
+GEO | BOX | mall_roof_hvac_4 | 8.00 | 9.00 | 0 | cgrey | csilver | 363 | 232 | 2.00 | 1.20 | #7d8590
+GEO | BOX | mall_roof_hvac_5 | 8.00 | 9.00 | 0 | cgrey | csilver | 298 | 210 | 2.00 | 1.20 | #7d8590
+GEO | BOX | mall_roof_hvac_6 | 8.00 | 9.00 | 0 | cgrey | csilver | 358 | 210 | 2.00 | 1.20 | #7d8590
+GEO | BOX | mall_parking_stripe_1 | 3.12 | 3.18 | 0 | cwhite | cwhite | 283 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_3 | 3.12 | 3.18 | 0 | cwhite | cwhite | 293 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_5 | 3.12 | 3.18 | 0 | cwhite | cwhite | 303 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_7 | 3.12 | 3.18 | 0 | cwhite | cwhite | 313 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_9 | 3.12 | 3.18 | 0 | cwhite | cwhite | 323 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_11 | 3.12 | 3.18 | 0 | cwhite | cwhite | 333 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_13 | 3.12 | 3.18 | 0 | cwhite | cwhite | 343 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_15 | 3.12 | 3.18 | 0 | cwhite | cwhite | 353 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_17 | 3.12 | 3.18 | 0 | cwhite | cwhite | 363 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_parking_stripe_19 | 3.12 | 3.18 | 0 | cwhite | cwhite | 373 | 242 | 0.08 | 2.10 | #e8e8e8
+GEO | BOX | mall_planter_1 | 3.00 | 3.50 | 0 | cgreen | brown | 282 | 235 | 1.60 | 1.00 | #2f8f3f
+GEO | BOX | mall_planter_2 | 3.00 | 3.50 | 0 | cgreen | brown | 302 | 235 | 1.60 | 1.00 | #2f8f3f
+GEO | BOX | mall_planter_3 | 3.00 | 3.50 | 0 | cgreen | brown | 322 | 235 | 1.60 | 1.00 | #2f8f3f
+GEO | BOX | mall_planter_4 | 3.00 | 3.50 | 0 | cgreen | brown | 342 | 235 | 1.60 | 1.00 | #2f8f3f
+GEO | BOX | mall_planter_5 | 3.00 | 3.50 | 0 | cgreen | brown | 362 | 235 | 1.60 | 1.00 | #2f8f3f
+GEO | BOX | mall_planter_6 | 3.00 | 3.50 | 0 | cgreen | brown | 374 | 235 | 1.60 | 1.00 | #2f8f3f
+GEO | BOX | mall_pylon_base | 3.00 | 3.80 | 0 | csand | csand | 281 | 208 | 1.20 | 1.20 | #c9b27a
+GEO | BOX | mall_pylon_column | 3.80 | 9.50 | 0 | csilver | csilver | 281 | 208 | 0.55 | 0.55 | #b0b8c0
+GEO | BOX | mall_pylon_sign_red | 7.00 | 8.20 | 0 | cred | cred | 281 | 208 | 2.20 | 0.35 | #b03030
+GEO | BOX | mall_pylon_sign_yellow | 8.20 | 9.00 | 0 | yellow | yellow | 281 | 208 | 2.20 | 0.35 | #d4a017
+GEO | BOX | mall_car_1_body | 3.25 | 4.00 | 0 | cblue | cblue | 287 | 240 | 1.70 | 0.65 | #304fb0
+GEO | BOX | mall_car_1_cab | 3.85 | 4.55 | 0 | cglass | cglass | 286.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_1_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 285.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_1_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 288.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_2_body | 3.25 | 4.00 | 0 | cred | cred | 295 | 240 | 1.70 | 0.65 | #b03030
+GEO | BOX | mall_car_2_cab | 3.85 | 4.55 | 0 | cglass | cglass | 294.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_2_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 293.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_2_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 296.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_3_body | 3.25 | 4.00 | 0 | cwhite | cwhite | 303 | 240 | 1.70 | 0.65 | #e8e8e8
+GEO | BOX | mall_car_3_cab | 3.85 | 4.55 | 0 | cglass | cglass | 302.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_3_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 301.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_3_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 304.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_4_body | 3.25 | 4.00 | 0 | cgreen | cgreen | 311 | 240 | 1.70 | 0.65 | #2f8f3f
+GEO | BOX | mall_car_4_cab | 3.85 | 4.55 | 0 | cglass | cglass | 310.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_4_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 309.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_4_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 312.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_5_body | 3.25 | 4.00 | 0 | csilver | csilver | 319 | 240 | 1.70 | 0.65 | #b0b8c0
+GEO | BOX | mall_car_5_cab | 3.85 | 4.55 | 0 | cglass | cglass | 318.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_5_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 317.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_5_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 320.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_6_body | 3.25 | 4.00 | 0 | corange | corange | 327 | 240 | 1.70 | 0.65 | #e8851a
+GEO | BOX | mall_car_6_cab | 3.85 | 4.55 | 0 | cglass | cglass | 326.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_6_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 325.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_6_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 328.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_7_body | 3.25 | 4.00 | 0 | cblue | cblue | 335 | 240 | 1.70 | 0.65 | #304fb0
+GEO | BOX | mall_car_7_cab | 3.85 | 4.55 | 0 | cglass | cglass | 334.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_7_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 333.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_7_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 336.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_8_body | 3.25 | 4.00 | 0 | cred | cred | 343 | 240 | 1.70 | 0.65 | #b03030
+GEO | BOX | mall_car_8_cab | 3.85 | 4.55 | 0 | cglass | cglass | 342.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_8_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 341.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_8_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 344.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_9_body | 3.25 | 4.00 | 0 | cwhite | cwhite | 351 | 240 | 1.70 | 0.65 | #e8e8e8
+GEO | BOX | mall_car_9_cab | 3.85 | 4.55 | 0 | cglass | cglass | 350.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_9_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 349.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_9_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 352.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_10_body | 3.25 | 4.00 | 0 | cgreen | cgreen | 359 | 240 | 1.70 | 0.65 | #2f8f3f
+GEO | BOX | mall_car_10_cab | 3.85 | 4.55 | 0 | cglass | cglass | 358.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_10_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 357.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_10_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 360.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_11_body | 3.25 | 4.00 | 0 | csilver | csilver | 367 | 240 | 1.70 | 0.65 | #b0b8c0
+GEO | BOX | mall_car_11_cab | 3.85 | 4.55 | 0 | cglass | cglass | 366.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_11_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 365.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_11_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 368.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_12_body | 3.25 | 4.00 | 0 | corange | corange | 374 | 240 | 1.70 | 0.65 | #e8851a
+GEO | BOX | mall_car_12_cab | 3.85 | 4.55 | 0 | cglass | cglass | 373.9 | 240 | 0.85 | 0.55 | #9fc8e0
+GEO | BOX | mall_car_12_front_wheel_pair | 3.00 | 3.45 | 0 | black | black | 372.9 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | mall_car_12_rear_wheel_pair | 3.00 | 3.45 | 0 | black | black | 375.1 | 240 | 0.35 | 0.32 | #202020
+GEO | BOX | car_carrier_island_base | 10.0 | 12.0 | 0 | cgrey | cgrey | 76 | 228 | 4.0 | 2.0 | #7d8590
+GEO | BOX | car_carrier_island_mid | 12.0 | 14.0 | 0 | cgrey | cgrey | 76 | 228 | 3.0 | 1.6 | #7d8590
+GEO | BOX | car_carrier_island_top | 14.0 | 15.0 | 0 | cgrey | cgrey | 76 | 228 | 2.0 | 1.2 | #7d8590
+GEO | SEG | car_carrier_radar | 15.0 | 0.3 | cgrey | cgrey | 74,228 | 78,228 | #7d8590
+GEO | BOX | car_carrier_centre_line | 10.0 | 10.1 | 0 | cwhite | cwhite | 62 | 222 | 48 | 0.15 | #e8e8e8
+GEO | BOX | car_carrier_landing_line | 10.0 | 10.1 | 0 | yellow | yellow | 46 | 222 | 12 | 0.2 | #d4a017
+GEO | BOX | car_carrier_elev1 | 9.0 | 9.8 | 0 | cnavy | cnavy | 51 | 216 | 3.0 | 2.0 | #1f2f5a
+GEO | BOX | car_carrier_elev2 | 9.0 | 9.8 | 0 | cnavy | cnavy | 51 | 228 | 3.0 | 2.0 | #1f2f5a
+GEO | CYL | car_carrier_gun1 | 10.0 | 11.0 | cgrey | cgrey | 91 | 216 | 0.4 | #7d8590
+GEO | CYL | car_carrier_gun2 | 10.0 | 11.0 | cgrey | cgrey | 91 | 228 | 0.4 | #7d8590
+GEO | CYL | car_carrier_gun3 | 10.0 | 11.0 | cgrey | cgrey | 36 | 216 | 0.4 | #7d8590
+GEO | BOX | car_f1_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 26 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f1_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 26 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f1_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 24.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f2_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 26 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f2_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 26 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f2_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 24.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | BOX | car_f3_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 38 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f3_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 38 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f3_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 36.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f4_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 38 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f4_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 38 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f4_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 36.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | BOX | car_f5_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 64 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f5_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 64 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f5_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 62.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f6_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 64 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f6_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 64 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f6_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 62.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | BOX | car_f7_fus | 10.0 | 10.4 | 0 | cgrey | cgrey | 86 | 218 | 1.2 | 0.3 | #7d8590
+GEO | BOX | car_f7_wing | 10.0 | 10.2 | 0 | cgrey | cgrey | 86 | 218 | 0.3 | 1.4 | #7d8590
+GEO | BOX | car_f7_tail | 10.0 | 10.3 | 0 | cgrey | cgrey | 84.8 | 218 | 0.4 | 0.2 | #7d8590
+GEO | BOX | car_f8_fus | 10.0 | 10.4 | 0 | cwhite | cwhite | 86 | 226 | 1.2 | 0.3 | #e8e8e8
+GEO | BOX | car_f8_wing | 10.0 | 10.2 | 0 | cwhite | cwhite | 86 | 226 | 0.3 | 1.4 | #e8e8e8
+GEO | BOX | car_f8_tail | 10.0 | 10.3 | 0 | cwhite | cwhite | 84.8 | 226 | 0.4 | 0.2 | #e8e8e8
+GEO | CYL | car_carrier_bollard1 | 10.0 | 10.6 | cgrey | cgrey | 18 | 216 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard2 | 10.0 | 10.6 | cgrey | cgrey | 18 | 228 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard3 | 10.0 | 10.6 | cgrey | cgrey | 56 | 216 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard4 | 10.0 | 10.6 | cgrey | cgrey | 56 | 228 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard5 | 10.0 | 10.6 | cgrey | cgrey | 96 | 222 | 0.2 | #7d8590
+GEO | CYL | car_carrier_bollard6 | 10.0 | 10.6 | cgrey | cgrey | 96 | 216 | 0.2 | #7d8590

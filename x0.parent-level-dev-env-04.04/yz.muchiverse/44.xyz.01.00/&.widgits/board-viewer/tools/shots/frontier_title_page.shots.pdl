@@ -1,0 +1,5 @@
+# frontier_title_page.shots.pdl (2026-12-21): named camera shots of the REAL frontier page (book 0_the_title_screen, page frontier). Cell units are page cells = metres. Fog hides beyond about 30 cells.
+# camera mode 3 eye height = 12 + 2 x level + 9: level -5 = a human eye (11) above ground 10. Yaw 180 looks toward decreasing z (north). Fields: name | x | y | yaw | pitch | pan_x | pan_y | pan_z | level
+cars_and_mall_eye_level | 328 | 256 | 180 | 8 | 0 | 0 | 0 | -3
+mall_from_above        | 328 | 250 | 180 | -40 | 0 | 0 | 0 | 8
+road_west_view         | 310 | 256 | 270 | 6 | 0 | 0 | 0 | -3
