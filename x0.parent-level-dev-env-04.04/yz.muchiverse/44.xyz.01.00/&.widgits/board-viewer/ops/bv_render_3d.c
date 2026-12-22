@@ -2847,10 +2847,10 @@ static void bv_fill_rect(int x0, int y0, int x1, int y1, unsigned char r, unsign
 
 /* A real gun model as boxes (owner 2026-12-22: first person shows REAL gun models; the arm stays boxes). held.txt may carry `model=<name>`: the rows BOX | x0 | x1 | y0 | y1 | z0 | z1 | r | g | b of
  * <house>/@.apps/doom/models/guns/<name>.boxes.pdl (written by obj_boxes_op from a downloaded OBJ, hand frame, z = barrel) are drawn in place of the hand-built gun boxes; no file or no rows = the old boxes. */
-static int bv_model_load(const char *root, const char *name, float b[][6], unsigned char c[][3], int cap) {
+static int bv_model_load(const char *root, const char *sub, const char *name, float b[][6], unsigned char c[][3], int cap) {
     char p[PATH_BUF]; const char *at = strstr(root, "/@.apps/"); if (!at || !name[0]) return 0;
     for (const char *q = name; *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-')) return 0;
-    snprintf(p, sizeof p, "%.*s/@.apps/doom/models/guns/%s.boxes.pdl", (int)(at - root), root, name);
+    snprintf(p, sizeof p, "%.*s/@.apps/doom/models/%s/%s.boxes.pdl", (int)(at - root), root, sub, name);
     FILE *f = fopen(p, "r"); if (!f) return 0;
     char l[200]; int n = 0;
     while (n < cap && fgets(l, sizeof l, f)) { double v[6]; int r, g, bl; if (strncmp(l, "BOX", 3)) continue;
@@ -2896,29 +2896,32 @@ static void bv_hand_color(const char *it, unsigned char *r, unsigned char *g, un
     unsigned h = 7; for (const char *p = it; *p; p++) h = h * 31 + (unsigned char)*p; *r = 90 + h % 120; *g = 90 + (h >> 8) % 120; *b = 90 + (h >> 16) % 120;
 }
 static void bv_draw_hand(const char *root) {
-    static char cached_root[PATH_BUF], item[48], shape[16], model[48], loaded_model[48]; static float mb[600][6]; static unsigned char mc[600][3]; static int nmb = 0; static long long swing = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;
+    static char cached_root[PATH_BUF], item[48], shape[16], model[48], loaded_model[48], arm[48], loaded_arm[48]; static float mb[600][6], ab[600][6]; static unsigned char mc[600][3], ak[600][3]; static int nmb = 0, nab = 0; static long long swing = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;
     struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now); long long now_ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
     long long since = (long long)(now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
     if (!g_fbuf || !root || !root[0]) return;
     if (strcmp(cached_root, root) || since > 150 || since < 0) {
-        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; model[0] = 0; swing = 0;
+        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; model[0] = 0; arm[0] = 0; swing = 0;
         char p[PATH_BUF], l[96]; snprintf(p, sizeof p, "%s/pieces/system/held.txt", root); FILE *f = fopen(p, "r");
-        if (f) { have = 1; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "item=", 5)) snprintf(item, sizeof item, "%s", l + 5); else if (!strncmp(l, "shape=", 6)) snprintf(shape, sizeof shape, "%s", l + 6); else if (!strncmp(l, "model=", 6)) snprintf(model, sizeof model, "%s", l + 6); else if (!strncmp(l, "swing=", 6)) swing = atoll(l + 6);
+        if (f) { have = 1; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "item=", 5)) snprintf(item, sizeof item, "%s", l + 5); else if (!strncmp(l, "shape=", 6)) snprintf(shape, sizeof shape, "%s", l + 6); else if (!strncmp(l, "model=", 6)) snprintf(model, sizeof model, "%s", l + 6); else if (!strncmp(l, "arm=", 4)) snprintf(arm, sizeof arm, "%s", l + 4); else if (!strncmp(l, "swing=", 6)) swing = atoll(l + 6);
                 else if (!strncmp(l, "skin=", 5)) sscanf(l + 5, "%d,%d,%d", &skin[0], &skin[1], &skin[2]); else if (!strncmp(l, "sleeve=", 7)) sscanf(l + 7, "%d,%d,%d", &slv[0], &slv[1], &slv[2]); } fclose(f); }
     }
     if (!have) return;
-    if (strcmp(model, loaded_model)) { snprintf(loaded_model, sizeof loaded_model, "%s", model); nmb = model[0] ? bv_model_load(root, model, mb, mc, 600) : 0; }      /* the model file is read again only when the name changes */
+    if (strcmp(model, loaded_model)) { snprintf(loaded_model, sizeof loaded_model, "%s", model); nmb = model[0] ? bv_model_load(root, "guns", model, mb, mc, 600) : 0; }      /* the model file is read again only when the name changes */
+    if (strcmp(arm, loaded_arm)) { snprintf(loaded_arm, sizeof loaded_arm, "%s", arm); nab = arm[0] ? bv_model_load(root, "arms", arm, ab, ak, 600) : 0; }      /* a real arm (MakeHuman body, cropped, boxes) replaces the skin and sleeve blocks */
     double focal = (g_fh / 2.0) / tan(g_fov_deg * M_PI_LOCAL / 360.0);
     double sw = 0; long long dt = now_ms - swing; if (swing > 0 && dt >= 0 && dt < 300) sw = sin(M_PI_LOCAL * (double)dt / 300.0);
     /* the arm: its shoulder end low and right of the eye, pointing forward, a little up and in; the swing tips it up and toward the centre */
     VmV az = vm_norm((VmV){ -0.30 - 0.45 * sw, 0.38 + 1.10 * sw, 1.0 }); VmV ax = vm_norm(vm_cross((VmV){ 0, 1, 0 }, az)); VmV ay = vm_cross(az, ax);
     VmV o = { 0.46 - 0.30 * sw, -0.50 + 0.20 * sw, 0.38 + 0.14 * sw };
     const double A = 0.115, LEN = 0.66;                           /* Minecraft's arm is 4 x 12 x 4: a quarter as wide as it is long (half width 0.115 here) */
-    vm_box(o, ax, ay, az, -A, A, -A, A, LEN * 0.52, LEN, (unsigned char)skin[0], (unsigned char)skin[1], (unsigned char)skin[2], focal);      /* the hand end: skin */
-    vm_box(o, ax, ay, az, -A, A, -A, A, 0.0, LEN * 0.52, (unsigned char)slv[0], (unsigned char)slv[1], (unsigned char)slv[2], focal);          /* the sleeve */
+    for (int q = 0; q < nab; q++) { int sl = (ab[q][4] + ab[q][5]) * 0.5 < LEN * 0.5; const int *cc = sl ? slv : skin;      /* the shoulder half in the sleeve colour, the hand half in skin; the model is centred on the arm axis by the -0.095 shift */
+        vm_box(o, ax, ay, az, ab[q][0] * 1.5, ab[q][1] * 1.5, (ab[q][2] - 0.095) * 1.5, (ab[q][3] - 0.095) * 1.5, ab[q][4], ab[q][5], (unsigned char)cc[0], (unsigned char)cc[1], (unsigned char)cc[2], focal); }
+    if (nab <= 0) vm_box(o, ax, ay, az, -A, A, -A, A, LEN * 0.52, LEN, (unsigned char)skin[0], (unsigned char)skin[1], (unsigned char)skin[2], focal);      /* the hand end: skin */
+    if (nab <= 0) vm_box(o, ax, ay, az, -A, A, -A, A, 0.0, LEN * 0.52, (unsigned char)slv[0], (unsigned char)slv[1], (unsigned char)slv[2], focal);          /* the sleeve */
     VmV hand = vm_add(o, vm_mul(az, LEN * 0.92)); int tool = strstr(item, "axe") || strstr(item, "shovel") || strstr(item, "pick") || strstr(item, "sword") || strstr(item, "hoe");
     if (nmb > 0 && shape[0]) {      /* A REAL GUN MODEL (boxes from obj_boxes_op): placed so the grip sits in the hand (MY, MZ), the muzzle flash at its far end */
-        const double MY = -0.05, MZ = -0.20; double zmax = 0, ytop = 0; long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
+        const double MY = -0.10, MZ = -0.20; double zmax = 0, ytop = 0; long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
         for (int q = 0; q < nmb; q++) { vm_box(hand, ax, ay, az, mb[q][0], mb[q][1], mb[q][2] + MY, mb[q][3] + MY, mb[q][4] + MZ, mb[q][5] + MZ, mc[q][0], mc[q][1], mc[q][2], focal);
             if (mb[q][5] > zmax) zmax = mb[q][5]; if (mb[q][3] > ytop) ytop = mb[q][3]; }
         if (fl) vm_box(hand, ax, ay, az, -0.04 * (0.6 + fi), 0.04 * (0.6 + fi), MY + ytop - 0.09, MY + ytop - 0.01, zmax + MZ, zmax + MZ + 0.12 + 0.12 * fi, 255, 230, 100, focal);
