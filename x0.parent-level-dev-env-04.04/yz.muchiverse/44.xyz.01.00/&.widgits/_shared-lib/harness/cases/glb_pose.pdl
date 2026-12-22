@@ -6,7 +6,7 @@ ENV | HOUSE | $HOUSE
 
 CASE | glb_pose_poses_a_skinned_mesh
 SCRATCH |
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gp | $HOUSE/@.apps/doom/ops/glb_pose_op.c | -I | $HOUSE/&.widgits/_shared-lib | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gp | $HOUSE/@.apps/doom/ops/glb_pose_op.c | -I | $HOUSE/&.widgits/_shared-lib | -lm | -lpng | -lz
 EXPECT_EXIT | 0 | the-op-compiles-clean-with-werror
 RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | - | 0 | $T/bind.obj
 EXPECT_EXIT | 0 | the-bind-pose-is-written
@@ -28,3 +28,18 @@ RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/notglb.glb | - | 0 | $T/y.obj
 EXPECT_EXIT | 2 | a-file-that-is-not-a-glb-exits-2
 RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | Spin | abc | $T/z.obj
 EXPECT_EXIT | 2 | a-bad-time-argument-exits-2
+
+CASE | glb_pose_colours_from_the_texture
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny_tex.glb | - | 0 | $T/tx1.obj
+EXPECT_EXIT | 0 | the-textured-quad-is-posed
+RUN | cat | $T/tx1.obj
+EXPECT_OUT | v 0.0000 0.0000 0.0000 1.0000 0.0000 0.0000 | texel-0-0-is-red
+EXPECT_OUT | v 1.0000 0.0000 0.0000 0.0000 1.0000 0.0000 | texel-1-0-is-green
+EXPECT_OUT | v 0.0000 1.0000 0.0000 0.0000 0.0000 1.0000 | texel-0-1-is-blue-row-0-is-the-top
+EXPECT_OUT | v 1.0000 1.0000 0.0000 1.0000 1.0000 0.0000 | texel-1-1-is-yellow
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny_tex_half.glb | - | 0 | $T/tx2.obj
+RUN | cat | $T/tx2.obj
+EXPECT_OUT | v 0.0000 0.0000 0.0000 0.5000 0.0000 0.0000 | the-base-colour-factor-multiplies
+RUN | $T/gp | $HOUSE/@.apps/doom/models/fixtures/tiny.glb | Spin | 0.5 | $T/tx3.obj
+RUN | cat | $T/tx3.obj
+EXPECT_OUT | v 0.2929 0.7071 0.0000 1.0000 0.0000 0.0000 | an-untextured-model-keeps-its-red-factor-colour

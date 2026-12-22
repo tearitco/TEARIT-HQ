@@ -7,7 +7,7 @@ ENV | HOUSE | $HOUSE
 
 CASE | monster_bake_chains_the_three_ops
 SCRATCH |
-RUN | sh | -c | set -e; mkdir -p $T/bin; cd $HOUSE/@.apps/doom/ops && for n in glb_pose_op vox_bake_op vanim_op glb_info_op monster_bake_op; do gcc -std=gnu11 -O2 -I "$HOUSE/&.widgits/_shared-lib" -o $T/bin/$n.+x $n.c -lm; done
+RUN | sh | -c | set -e; mkdir -p $T/bin; cd $HOUSE/@.apps/doom/ops && for n in glb_pose_op vox_bake_op vanim_op glb_info_op monster_bake_op; do gcc -std=gnu11 -O2 -I "$HOUSE/&.widgits/_shared-lib" -o $T/bin/$n.+x $n.c -lm -lpng -lz; done
 EXPECT_EXIT | 0 | the-five-ops-compile
 RUN | sh | -c | cd $T && printf 'GLB \p $HOUSE/@.apps/doom/models/fixtures/tiny.glb\nOUT \p tiny.vanim\nDIM \p 8 \p 8 \p 8\nFPS \p 4\nCLIP \p idle \p Spin \p 1\n' > tiny.monster.pdl && $T/bin/monster_bake_op.+x tiny.monster.pdl --out $T/o1
 EXPECT_OUT | monster_bake: tiny.vanim clips=1 frames=4 scale= | the-tiny-model-bakes-4-frames

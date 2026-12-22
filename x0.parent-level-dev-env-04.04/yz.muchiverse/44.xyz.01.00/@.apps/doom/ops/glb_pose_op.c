@@ -8,6 +8,9 @@
 
 #include "glb_core.c"
 
+#include <png.h>
+#include <setjmp.h>
+
 /* ------------------------------------------------------------------ */
 /* containers and helpers                                             */
 /* ------------------------------------------------------------------ */
@@ -342,11 +345,172 @@ static void apply_animation(const Glb *g, JV *anim, double T, NodeX *nx,
 }
 
 /* ------------------------------------------------------------------ */
+/* texture images (in-memory PNG decode, cached by image index)        */
+/* ------------------------------------------------------------------ */
+
+#define TEX_MAX_IMAGES 8
+
+typedef struct {
+    int index;          /* image index, or -1 when the slot is unused */
+    int ok;             /* 1 when px holds the decoded image */
+    int w, h;
+    unsigned char *px;  /* w*h*4 RGBA, row 0 is v=0 (top of the PNG) */
+} TexImage;
+
+typedef struct {
+    TexImage img[TEX_MAX_IMAGES];
+    int used;
+} TexCache;
+
+typedef struct {
+    const unsigned char *data;
+    size_t len;
+    size_t pos;
+} PngSrc;
+
+static void png_src_read(png_structp png, png_bytep out, png_size_t n) {
+    PngSrc *s = png_get_io_ptr(png);
+    if (n > s->len - s->pos) png_error(png, "png read past bufferView");
+    memcpy(out, s->data + s->pos, n);
+    s->pos += n;
+}
+
+static void tex_cache_init(TexCache *tc) {
+    int i;
+    memset(tc, 0, sizeof *tc);
+    for (i = 0; i < TEX_MAX_IMAGES; i++) tc->img[i].index = -1;
+}
+
+static void tex_cache_free(TexCache *tc) {
+    int i;
+    for (i = 0; i < tc->used; i++) free(tc->img[i].px);
+    tc->used = 0;
+}
+
+/* Decode a PNG held in memory into a malloc'd w*h*4 RGBA buffer.
+ * Returns 0 on success, -1 on any problem (never aborts). */
+static int png_decode_mem(const unsigned char *data, size_t len,
+                          int *out_w, int *out_h, unsigned char **out_px) {
+    png_structp png;
+    png_infop info;
+    PngSrc src;
+    unsigned char *volatile pixels = NULL;
+    png_bytep *volatile rows = NULL;
+    volatile int ok = 0;
+
+    if (!data || len < 8 || png_sig_cmp((png_const_bytep)data, 0, 8) != 0)
+        return -1;
+
+    png = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (!png) return -1;
+    info = png_create_info_struct(png);
+    if (!info) {
+        png_destroy_read_struct(&png, NULL, NULL);
+        return -1;
+    }
+    src.data = data;
+    src.len = len;
+    src.pos = 0;
+    png_set_read_fn(png, &src, png_src_read);
+
+    if (setjmp(png_jmpbuf(png)) != 0) {
+        free(rows);
+        free(pixels);
+        png_destroy_read_struct(&png, &info, NULL);
+        return -1;
+    }
+
+    png_read_info(png, info);
+    {
+        png_uint_32 w = png_get_image_width(png, info);
+        png_uint_32 h = png_get_image_height(png, info);
+        png_size_t rowbytes;
+        png_uint_32 y;
+
+        png_set_expand(png);
+        png_set_strip_16(png);
+        png_set_gray_to_rgb(png);
+        png_set_add_alpha(png, 0xff, PNG_FILLER_AFTER);
+        (void)png_set_interlace_handling(png);
+        png_read_update_info(png, info);
+
+        rowbytes = png_get_rowbytes(png, info);
+        if (w == 0 || h == 0 || w > (png_uint_32)INT_MAX ||
+            h > (png_uint_32)INT_MAX)
+            png_error(png, "png too large");
+        if (rowbytes != (png_size_t)w * 4)
+            png_error(png, "unexpected png row size");
+        if ((size_t)h > SIZE_MAX / ((size_t)w * 4))
+            png_error(png, "png too large");
+
+        pixels = malloc((size_t)w * (size_t)h * 4);
+        if (!pixels) png_error(png, "out of memory");
+        rows = malloc((size_t)h * sizeof *rows);
+        if (!rows) png_error(png, "out of memory");
+        for (y = 0; y < h; y++)
+            rows[y] = pixels + (size_t)y * (size_t)w * 4;
+        png_read_image(png, rows);
+        png_read_end(png, NULL);
+
+        *out_w = (int)w;
+        *out_h = (int)h;
+        *out_px = pixels;
+        pixels = NULL;
+        ok = 1;
+    }
+    free(rows);
+    free(pixels);
+    png_destroy_read_struct(&png, &info, NULL);
+    return ok ? 0 : -1;
+}
+
+/* Decoded image for image index, or NULL (PNG problems are cached as a
+ * failure and silently disable texturing for that image). */
+static TexImage *tex_image(const Glb *g, TexCache *tc, int image_idx) {
+    TexImage *slot;
+    JV *img, *bv, *node;
+    const char *mime;
+    int bvi, i;
+    size_t off = 0, blen = 0;
+    int w = 0, h = 0;
+    unsigned char *px = NULL;
+
+    if (image_idx < 0 || !g->root) return NULL;
+    for (i = 0; i < tc->used; i++)
+        if (tc->img[i].index == image_idx)
+            return tc->img[i].ok ? &tc->img[i] : NULL;
+    if (tc->used >= TEX_MAX_IMAGES) return NULL;
+
+    slot = &tc->img[tc->used++];
+    slot->index = image_idx;
+
+    img = jat(jget(g->root, "images"), image_idx);
+    if (!img) return NULL;
+    mime = jstr(jget(img, "mimeType"));
+    if (mime && strcmp(mime, "image/png") != 0) return NULL;
+    if (!jindex(jget(img, "bufferView"), &bvi)) return NULL;
+    bv = jat(jget(g->root, "bufferViews"), bvi);
+    if (!bv) return NULL;
+    node = jget(bv, "byteOffset");
+    if (node && !glb_size(node, &off)) return NULL;
+    if (!glb_size(jget(bv, "byteLength"), &blen)) return NULL;
+    if (!g->bin || off > g->bin_len || blen > g->bin_len - off) return NULL;
+    if (png_decode_mem(g->bin + off, blen, &w, &h, &px) != 0) return NULL;
+
+    slot->ok = 1;
+    slot->w = w;
+    slot->h = h;
+    slot->px = px;
+    return slot;
+}
+
+/* ------------------------------------------------------------------ */
 /* mesh output                                                        */
 /* ------------------------------------------------------------------ */
 
 static void emit_node(const Glb *g, JV *root, const Mat4 *glob, int nn,
-                      int ni, JV *node, DArr *verts, IArr *faces, int *vbase) {
+                      int ni, JV *node, DArr *verts, IArr *faces, int *vbase,
+                      TexCache *tc) {
     JV *meshes = jget(root, "meshes");
     JV *materials = jget(root, "materials");
     JV *skins = jget(root, "skins");
@@ -407,6 +571,9 @@ static void emit_node(const Glb *g, JV *root, const Mat4 *glob, int nn,
         int jc = 0, jnc = 0, wc = 0, wnc = 0;
         int skinned;
         int vi, k;
+        TexImage *tex = NULL;
+        float *UV = NULL;
+        int uvc = 0, uvn = 0;
 
         if (mv && !(mv->type == JV_NUMBER && mv->num == 4.0)) continue;
         if (!jindex(jget(attrs, "POSITION"), &pa))
@@ -416,12 +583,40 @@ static void emit_node(const Glb *g, JV *root, const Mat4 *glob, int nn,
 
         if (jindex(jget(pr, "material"), &mati)) {
             JV *mat = jat(materials, mati);
-            JV *bcf = jget(jget(mat, "pbrMetallicRoughness"),
-                           "baseColorFactor");
+            JV *pbr = jget(mat, "pbrMetallicRoughness");
+            JV *bcf = jget(pbr, "baseColorFactor");
+            JV *bct = jget(pbr, "baseColorTexture");
             if (bcf) {
                 cr = jnum(jat(bcf, 0), 1.0);
                 cg = jnum(jat(bcf, 1), 1.0);
                 cb = jnum(jat(bcf, 2), 1.0);
+            }
+            if (bct) {
+                int txi, imgi;
+                if (jindex(jget(bct, "index"), &txi)) {
+                    JV *tx = jat(jget(root, "textures"), txi);
+                    if (jindex(jget(tx, "source"), &imgi)) {
+                        int tcoord = (int)jnum(jget(bct, "texCoord"), 0.0);
+                        char attr[32];
+                        int ua;
+                        snprintf(attr, sizeof attr, "TEXCOORD_%d", tcoord);
+                        if (jindex(jget(attrs, attr), &ua)) {
+                            /* glb_accessor does not normalise integers, so a
+                             * normalized-integer UV accessor is ignored. */
+                            JV *nrm = jget(jat(jget(g->root, "accessors"), ua),
+                                           "normalized");
+                            if (!(nrm && nrm->type == JV_BOOL &&
+                                  nrm->num != 0.0)) {
+                                UV = glb_accessor(g, ua, &uvc, &uvn);
+                                if (UV && uvn < 2) {
+                                    free(UV);
+                                    UV = NULL;
+                                }
+                            }
+                        }
+                        tex = tex_image(g, tc, imgi);
+                    }
+                }
             }
         }
 
@@ -471,8 +666,31 @@ static void emit_node(const Glb *g, JV *root, const Mat4 *glob, int nn,
             out[3] = cr;
             out[4] = cg;
             out[5] = cb;
+            if (tex && UV && vi < uvc) {
+                double u = UV[(size_t)vi * (size_t)uvn + 0];
+                double v = UV[(size_t)vi * (size_t)uvn + 1];
+                const unsigned char *p;
+                int tx, ty;
+
+                u -= floor(u);
+                v -= floor(v);
+                if (!(u >= 0.0 && u < 1.0)) u = 0.0;
+                if (!(v >= 0.0 && v < 1.0)) v = 0.0;
+                tx = (int)floor(u * (double)tex->w);
+                ty = (int)floor(v * (double)tex->h);
+                if (tx > tex->w - 1) tx = tex->w - 1;
+                if (ty > tex->h - 1) ty = tex->h - 1;
+                if (tx < 0) tx = 0;
+                if (ty < 0) ty = 0;
+                p = tex->px +
+                    ((size_t)ty * (size_t)tex->w + (size_t)tx) * 4;
+                out[3] = cr * ((double)p[0] / 255.0);
+                out[4] = cg * ((double)p[1] / 255.0);
+                out[5] = cb * ((double)p[2] / 255.0);
+            }
             darr_push(verts, out, 6);
         }
+        free(UV);
 
         if (jindex(jget(pr, "indices"), &ia)) {
             int ic, inc;
@@ -561,6 +779,7 @@ int main(int argc, char **argv) {
     DArr verts = {0, 0, 0};
     IArr faces = {0, 0, 0};
     int vbase = 0;
+    TexCache tc;
 
     if (argc != 5)
         fail("usage: glb_pose_op <in.glb> <clip|-> <t> <out.obj>");
@@ -601,12 +820,14 @@ int main(int argc, char **argv) {
     memset(state, 0, (size_t)nnodes);
     for (i = 0; i < nnodes; i++) node_global(i, nx, parent, glob, state);
 
+    tex_cache_init(&tc);
     for (i = 0; i < nnodes; i++)
         emit_node(&g, root, glob, nnodes, i, jat(jget(root, "nodes"), i),
-                  &verts, &faces, &vbase);
+                  &verts, &faces, &vbase, &tc);
 
     write_obj(outpath, base_name(inpath), cliparg, T, &verts, &faces);
 
+    tex_cache_free(&tc);
     free(verts.v);
     free(faces.v);
     free(nx);
