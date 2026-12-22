@@ -216,8 +216,6 @@ hangar_start() {
     build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || return 0
     "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
     board_events e1m1_hangar
-    # The cell is the rig:asa row hangar_events_op just wrote. No spawn numbers here.
-    "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" possess e1m1_hangar >/dev/null 2>&1
     return 0
 }
 
@@ -331,6 +329,23 @@ case "$VERB" in
         hangar_start
         autosave
         write_gun pistol
+        # pc_generate_chunk sets possessed_id=none after CONFIRM_SET_DESK.
+        # Re-possess until the piececraft xelector has stayed rig:asa for 0.5 s.
+        xe="$PCHQ/pieces/xelector_01/state.txt"
+        stable=0
+        i=0
+        while [ "$i" -lt 30 ]; do
+            id=$(sed -n 's/^possessed_id=//p' "$xe" 2>/dev/null | head -1)
+            if [ "$id" = "rig:asa" ]; then
+                stable=$((stable + 1))
+                [ "$stable" -ge 10 ] && break
+            else
+                stable=0
+                "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" possess e1m1_hangar >/dev/null 2>&1
+            fi
+            sleep 0.05
+            i=$((i + 1))
+        done
         ;;
     player_start)
         printf 'mode=on\n' > "$PM"
