@@ -5,6 +5,8 @@ description: How to drive, measure and photograph the 3D board of any pc-hq wind
 
 # Driving a pc-hq 3D board (verified 2026-11-19 on the Teario-Make window; every row RAN unless it says READ)
 
+> **OWNER RULE 2026-12-22 (do not repeat): never show a wall (or flat floor-texture) point of view as a test result.** A frame that is one wall or one texture filling the screen means the camera is INSIDE the geometry or too close: it is a FAILED SHOT, not evidence, and it must not go into a report, a message or a photo list. Before you photograph: put the camera where a player would stand (the possessed figure at eye height, or third person outside the walls with the level above the wall height), then check the frame has variety (frame_ascii_op COUNT: sky and floor and wall classes, no single class above about 60 percent) and only then open and present it. If the first framing is a wall, fix the camera first and say nothing about the wall shot.
+
 Paths are from the house `44.xyz.01.00/`. Quote them (`&`, `@`). Companions: skills `rpg-space-board-driving` (launch / recover / board_ctl), BOOK `18.pc-hq/3D-CONTROLS-AND-VIEWS-REVIEW-STANDARD-2026-11-19.md` (the review standard) and `18.pc-hq/XELECTOR-ENTITY.md`, `INTENDED.md`. Ask the owner before driving a window he may be using.
 
 ## 1. Vocabulary (I conflated these for hours: do not)
