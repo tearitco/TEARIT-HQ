@@ -216,6 +216,8 @@ hangar_start() {
     build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || return 0
     "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
     board_events e1m1_hangar
+    # The cell is the rig:asa row hangar_events_op just wrote. No spawn numbers here.
+    "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" possess e1m1_hangar >/dev/null 2>&1
     return 0
 }
 

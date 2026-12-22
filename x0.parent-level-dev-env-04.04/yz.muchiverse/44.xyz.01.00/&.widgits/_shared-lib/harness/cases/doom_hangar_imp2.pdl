@@ -21,16 +21,16 @@ RUN | $T/dh.+x | $T/house | move | E
 RUN | $T/dh.+x | $T/house | move | E
 RUN | $T/dh.+x | $T/house | move | E
 EXPECT_OUT_IS | ok move E status=alive pos_x=13 pos_y=66 hp=100 ammo=50 | four-steps-east-under-imp2
-EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp2 \p chase \p 13 \p 65 | imp2-chases-one-cell-per-action
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | MON \p imp2 \p chase \p 13 \p 64 | imp2-chases-one-cell-per-action
 RUN | $T/dh.+x | $T/house | shoot | N
-EXPECT_OUT_IS | ok shoot N status=alive pos_x=13 pos_y=66 hp=85 ammo=49 | first-shot-up-the-line-and-imp2-hits-for-15
-EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HURT \p player \p 100 \p 85 \p imp2 | imp2-hits-for-its-own-15-not-the-rule-10
+EXPECT_OUT_IS | ok shoot N status=alive pos_x=13 pos_y=66 hp=100 ammo=49 | first-shot-hits-imp2-for-10-and-nobody-is-in-reach
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HIT \p imp2 \p 40 \p 30 | the-shot-hit-imp2
 RUN | $T/dh.+x | $T/house | shoot | N
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | HURT \p player \p 100 \p 85 \p imp2 | imp2-hits-for-its-own-15-on-the-second-shot
 RUN | $T/dh.+x | $T/house | shoot | N
-EXPECT_OUT_IS | ok shoot N status=alive pos_x=13 pos_y=66 hp=45 ammo=47 | second-and-third-shots-still-alive
+EXPECT_OUT_IS | ok shoot N status=alive pos_x=13 pos_y=66 hp=60 ammo=47 | third-shot-imp1-10-then-imp2-15
 RUN | $T/dh.+x | $T/house | shoot | N
-EXPECT_OUT_IS | ok shoot N status=alive pos_x=13 pos_y=66 hp=35 ammo=46 | fourth-shot-kills-imp2
+EXPECT_OUT_IS | ok shoot N status=alive pos_x=13 pos_y=66 hp=50 ammo=46 | fourth-shot-kills-imp2-and-imp1-hits-for-10
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | DEAD \p imp2 | imp2-is-dead-in-the-ledger
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp2.state=dead | imp2-dead-in-the-projection
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | mon.imp1.state=chase | imp1-the-other-monster-still-acts

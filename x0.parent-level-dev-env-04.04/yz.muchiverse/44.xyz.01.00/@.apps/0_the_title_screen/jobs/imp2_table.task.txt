@@ -1,0 +1,11 @@
+Work ONLY inside this folder. Do not edit the input copies.
+Read imp2_phases.c, imp2_rules_snip.txt, and doom_hangar_imp2.pdl.
+Create ONE file imp2_table.txt. One row per player action for the four move E in that case. No header. Columns separated by one space:
+action player_x player_y imp2_x imp2_y stepped
+Spawn is START.txt x and y in the rules snip. imp2 starts at the MONSTER row. Sight uses chebyshev and the los in the phase copy. D196: a monster that woke this action does not step. Phases run after the player move.
+These three rows are the hand values. They must appear exactly:
+1 10 66 13 62 no
+2 11 66 13 63 yes
+3 12 66 13 64 yes
+Also write the fourth action on its own line, computed the same way.
+Write NOTES.md (3 lines) and stop.

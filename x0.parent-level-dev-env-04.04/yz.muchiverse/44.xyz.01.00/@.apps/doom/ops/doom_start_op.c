@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #define PB 4096
 
@@ -158,6 +159,66 @@ static int do_start(const char *house, const char *desk) {
     return 0;
 }
 
+/* Join two path pieces. No snprintf: a format the compiler can prove
+ * overflows makes the harness gcc pipe overflow and the case sees exit 2. */
+static int join2(char *dst, size_t n, const char *a, const char *b) {
+    size_t la = strlen(a), lb = strlen(b);
+    if (la + lb + 1 > n) return 1;
+    memcpy(dst, a, la);
+    memcpy(dst + la, b, lb + 1);
+    return 0;
+}
+
+/* Possess the marine from the events projection hangar_events_op just wrote.
+ * The cell is the rig:asa row. No spawn numbers live in this file. */
+static int write_xe(const char *house, const char *rel, const char *xs, const char *ys) {
+    char dir[PB], xe[PB];
+    if (join2(dir, sizeof dir, house, "/")) return 1;
+    if (strlen(dir) + strlen(rel) + 1 > sizeof dir) return 1;
+    memcpy(dir + strlen(dir), rel, strlen(rel) + 1);
+    mkdir_p(dir);
+    if (join2(xe, sizeof xe, dir, "/state.txt")) return 1;
+    if (set_kv(xe, "pos_x", xs)) return 1;
+    if (set_kv(xe, "pos_y", ys)) return 1;
+    if (set_kv(xe, "possessed_id", "rig:asa")) return 1;
+    return 0;
+}
+
+static int do_possess(const char *house, const char *desk) {
+    char book[PB], world[PB], inbox[PB], mode[PB], ev[PB], line[256];
+    char xs[16], ys[16];
+    int x = 0, y = 0, found = 0;
+    FILE *f;
+    paths(house, book, world, inbox, mode);
+    if (!desk[0] || strchr(desk, '/') || strchr(desk, '.')) return 3;
+    if (join2(ev, sizeof ev, book, "/")) return 1;
+    {
+        size_t n = strlen(ev), nd = strlen(desk);
+        if (n + nd + 12 > sizeof ev) return 1;
+        memcpy(ev + n, desk, nd);
+        memcpy(ev + n + nd, "/events.txt", 12);
+    }
+    f = fopen(ev, "r");
+    if (!f) return 4;
+    while (fgets(line, sizeof line, f)) {
+        if (!strstr(line, "rig:asa")) continue;
+        if (sscanf(line, "%d %d", &x, &y) == 2) { found = 1; break; }
+    }
+    fclose(f);
+    if (!found) return 4;
+    snprintf(xs, sizeof xs, "%d", x);
+    snprintf(ys, sizeof ys, "%d", y);
+    if (write_xe(house, "@.apps/piececraft-hq/pieces/xelector_01", xs, ys)) return 1;
+    {
+        char pchq[PB];
+        if (join2(pchq, sizeof pchq, house, "/@.apps/doom/doom-pchq/pieces/xelector_01")) return 1;
+        if (access(pchq, F_OK) == 0) {
+            if (write_xe(house, "@.apps/doom/doom-pchq/pieces/xelector_01", xs, ys)) return 1;
+        }
+    }
+    return 0;
+}
+
 /* Read a whole small file into buf; returns 0 on success. */
 static int slurp(const char *p, char *buf, size_t n) {
     FILE *f = fopen(p, "r");
@@ -204,6 +265,15 @@ static int selftest(const char *d) {
 #define VERDICT(cond, name) do { int _ok = (cond); printf("VERDICT %s | %s\n", _ok ? "PASS" : "FAIL", name); if (!_ok) fails++; } while (0)
 
     VERDICT(do_start(d, "e1m1_hangar") == 0, "start-ok");
+    join2(p, sizeof p, book, "/e1m1_hangar/events.txt");
+    put(p, "7 8 200 40 40 rig:asa 0 2 0\n");
+    VERDICT(do_possess(d, "e1m1_hangar") == 0, "possess-reads-asa-row");
+    join2(p, sizeof p, d, "/@.apps/piececraft-hq/pieces/xelector_01/state.txt");
+    slurp(p, buf, sizeof buf);
+    VERDICT(strstr(buf, "possessed_id=rig:asa\n") && strstr(buf, "pos_x=7\n") && strstr(buf, "pos_y=8\n"), "possess-cell-is-the-row");
+    join2(p, sizeof p, book, "/e1m1_hangar/events.txt");
+    put(p, "SECTION | KEY | VALUE\n");
+    VERDICT(do_possess(d, "e1m1_hangar") == 4, "possess-absent-refused");
     snprintf(p, sizeof p, "%s/state.pdl", book); slurp(p, first, sizeof first);
     VERDICT(!strcmp(first, "hp=100\nammo=50\nkeys=0\nbattle=0\narmor=0\n"), "state-projection");
     slurp(inbox, buf, sizeof buf);
@@ -237,6 +307,7 @@ int main(int argc, char **argv) {
     if (argc < 3) usage();
     paths(argv[1], book, world, inbox, mode);
     if (!strcmp(argv[2], "start") && argc == 4) return do_start(argv[1], argv[3]);
+    if (!strcmp(argv[2], "possess") && argc == 4) return do_possess(argv[1], argv[3]);
     if (!strcmp(argv[2], "project") && argc == 3) return write_state(book);
     usage();
     return 2;

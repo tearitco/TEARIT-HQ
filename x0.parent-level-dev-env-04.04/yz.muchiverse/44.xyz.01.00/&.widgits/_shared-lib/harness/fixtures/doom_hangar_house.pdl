@@ -7,7 +7,7 @@ MKDIR     | house/@.apps/piececraft-hq/pieces/world_01
 MKDIR     | house/@.apps/piececraft-hq/pieces/system/widget_cmds
 WRITE     | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom
 COPYDIR   | @.apps/doom | house/@.apps/doom
-COPYDIR   | @.apps/piececraft-hq/pieces/system/maps/doom | house/@.apps/piececraft-hq/pieces/system/maps/doom | ev,cells.rgba,automap,hud,title,e1m2_nukage,e1m3_toxin,e1m4_command,e1m5_lab,e1m6_central,e1m7_computer,e1m8_anomaly,e1m9_base
+COPYDIR   | @.apps/piececraft-hq/pieces/system/maps/doom | house/@.apps/piececraft-hq/pieces/system/maps/doom | ev,cells.rgba,automap,hud,title,e1m2_nukage,e1m3_toxin,e1m4_command,e1m5_lab,e1m6_central,e1m7_computer,e1m8_anomaly,e1m9_base,play.txt,play_state.txt,ledger.txt
 RUN       | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/dh.+x | $HOUSE/@.apps/doom/ops/doom_hangar_op.c
 EXPECT_EXIT | 0 | hangar-op-compiles
 RUN       | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/dstart.+x | $HOUSE/@.apps/doom/ops/doom_start_op.c
