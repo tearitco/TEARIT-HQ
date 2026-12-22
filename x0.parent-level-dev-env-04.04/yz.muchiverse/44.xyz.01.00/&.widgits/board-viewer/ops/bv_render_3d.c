@@ -5283,8 +5283,8 @@ static int render_one_frame(void) {
                     if (vaE && sc.model_n < BV_MODEL_SOFT) {
                         struct timespec vt; clock_gettime(CLOCK_MONOTONIC, &vt);
                         long long vms = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000 + (long long)(((long long)g_mk.ev[i].x * 7919 + (long long)g_mk.ev[i].y * 104729) % 2400);      /* each figure on its own phase */
-                        int vst = g_mk.ev[i].pat == BV_RIG_POSE_LYING ? BV_VA_DEAD : (skhit ? BV_VA_HURT : BV_VA_IDLE), vdim[3] = { 0, 0, 0 }, bnv = sc.box_n; float vh = (float)vaE->va.dx * 0.5f * BV_RIG_SCALE;
-                        ADDBOX(g_mk.ev[i].x + 0.5f - vh, 1.0f + lift, g_mk.ev[i].y + 0.5f - vh, g_mk.ev[i].x + 0.5f + vh, 1.0f + lift + (float)vaE->va.dy * BV_RIG_SCALE, g_mk.ev[i].y + 0.5f + vh, 255, 255, 255, 0);
+                        int vst = g_mk.ev[i].pat == BV_RIG_POSE_LYING ? BV_VA_DEAD : (skhit ? BV_VA_HURT : BV_VA_IDLE), vdim[3] = { 0, 0, 0 }, bnv = sc.box_n; float vk = BV_RIG_SCALE * vaE->scale, vh = (float)vaE->va.dx * 0.5f * vk;
+                        ADDBOX(g_mk.ev[i].x + 0.5f - vh, 1.0f + lift, g_mk.ev[i].y + 0.5f - vh, g_mk.ev[i].x + 0.5f + vh, 1.0f + lift + (float)vaE->va.dy * vk, g_mk.ev[i].y + 0.5f + vh, 255, 255, 255, 0);
                         if (sc.box_n > bnv) { int mm = sc.model_n++; memset(sc.model_vox[mm], 0, sizeof(sc.model_vox[mm])); bv_vanim_fill(vaE, vst, vms, sfx, sfz, skhit, sc.model_vox[mm], vdim);
                             sc.model_dim[mm][0] = vdim[0]; sc.model_dim[mm][1] = vdim[1]; sc.model_dim[mm][2] = vdim[2]; sc.box[sc.box_n - 1].model = mm; vdone = 1; } }
                     int skinned = bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, 0, &skv, sdim) != NULL;

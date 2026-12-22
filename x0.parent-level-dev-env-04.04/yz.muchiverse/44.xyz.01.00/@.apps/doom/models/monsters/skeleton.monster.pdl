@@ -1,0 +1,11 @@
+GLB | src/skeleton.glb
+OUT | skeleton.vanim
+DIM | 16 | 32 | 16
+FPS | 8
+HEIGHT | 1.8
+# 9143 vertices, 58 joints (table), clips chosen from CLIPMAP.tsv
+CLIP | idle | CharacterArmature|CharacterArmature|CharacterArmature|Idle|CharacterArmature|Idle | 1
+CLIP | walk | CharacterArmature|CharacterArmature|CharacterArmature|Walk|CharacterArmature|Walk | 1
+CLIP | attack | CharacterArmature|CharacterArmature|CharacterArmature|Sword|CharacterArmature|Swo | 0
+CLIP | hurt | CharacterArmature|CharacterArmature|CharacterArmature|HitReact|CharacterArmature| | 0
+CLIP | dead | CharacterArmature|CharacterArmature|CharacterArmature|Death|CharacterArmature|Dea | 0

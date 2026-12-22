@@ -1,0 +1,11 @@
+GLB | src/pink-slime.glb
+OUT | pink-slime.vanim
+DIM | 16 | 32 | 16
+FPS | 8
+HEIGHT | 0.8
+# 581 vertices, 8 joints (table), clips chosen from CLIPMAP.tsv
+CLIP | idle | CharacterArmature|Idle | 1
+CLIP | walk | CharacterArmature|Walk | 1
+CLIP | attack | CharacterArmature|Bite_Front | 0
+CLIP | hurt | CharacterArmature|HitRecieve | 0
+CLIP | dead | CharacterArmature|Death | 0

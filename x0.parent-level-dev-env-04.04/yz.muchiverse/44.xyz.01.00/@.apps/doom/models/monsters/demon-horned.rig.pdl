@@ -1,0 +1,7 @@
+MODEL | demon-horned.vanim
+SCALE | 2.41
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

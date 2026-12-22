@@ -1,0 +1,7 @@
+MODEL | pink-slime.vanim
+SCALE | 0.92
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

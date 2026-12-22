@@ -1,0 +1,7 @@
+MODEL | demon-flying.vanim
+SCALE | 3.27
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

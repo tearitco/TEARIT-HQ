@@ -1,0 +1,7 @@
+MODEL | ghost-skull.vanim
+SCALE | 1.55
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

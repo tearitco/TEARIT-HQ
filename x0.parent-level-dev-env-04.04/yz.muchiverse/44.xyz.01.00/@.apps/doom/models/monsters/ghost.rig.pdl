@@ -1,0 +1,7 @@
+MODEL | ghost.vanim
+SCALE | 1.68
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

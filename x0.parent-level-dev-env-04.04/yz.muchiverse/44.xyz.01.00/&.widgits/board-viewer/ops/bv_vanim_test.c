@@ -18,6 +18,7 @@ int main(int argc, char **argv)
     n = bv_vanim_fill(e, atoi(argv[3]), atoll(argv[4]), atoi(argv[5]), atoi(argv[6]), atoi(argv[7]), m, dim);
     printf("dim %d %d %d clips idle=%d hurt=%d dead=%d\n", dim[0], dim[1], dim[2],
            e->clip[BV_VA_IDLE], e->clip[BV_VA_HURT], e->clip[BV_VA_DEAD]);
+    printf("scale %.2f\n", (double)e->scale);
     for (int z = 0; z < 16; z++)
         for (int y = 0; y < 32; y++)
             for (int x = 0; x < 32; x++) {

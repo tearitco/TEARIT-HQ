@@ -1,6 +1,7 @@
 /* bv_vanim.h - baked voxel animation for rigs (decision D258, step S4, 2026-12-22). A rig file rig_<name>.pdl may carry
  *     MODEL | <file>.vanim             the baked animation, read from <house>/@.apps/doom/models/monsters/<file>
  *     CLIP  | <state> | <clip name>    state = idle, walk, attack, hurt or dead; the clip name is the one baked into the file
+ *     SCALE | <n>                       optional, 0.25 to 4: the world size of a voxel as a multiple of the rig voxel (default 1), so a 13 row monster can stand 1.8 blocks tall
  * With a MODEL row and a usable file the engine draws the rig as ONE box carrying a voxel model (the frame of the clip for its state at the wall clock) instead of the six limb boxes.
  * No row, no file or a file the engine cannot use (the footprint must be square and at most 16 x 16, the height at most 32) = the old boxes. Pure functions (the harness compiles this header alone).
  * The baked figure faces +z; the four facings turn it by 90 degrees (x, z) -> (z, H-1-x) and so on inside the square footprint. Voxel size = BV_RIG_SCALE (0.9 / 16 block), so 32 voxels = a 1.8 block figure. */
@@ -15,15 +16,16 @@
 #define BV_VA_MAXH 16
 #define BV_VA_MAXY 32
 enum { BV_VA_IDLE, BV_VA_WALK, BV_VA_ATTACK, BV_VA_HURT, BV_VA_DEAD, BV_VA_N };
-typedef struct { char key[4600]; Vanim va; int ok; int clip[BV_VA_N]; time_t checked; long long stamp; } BvVanimEnt;
+typedef struct { char key[4600]; Vanim va; int ok; int clip[BV_VA_N]; time_t checked; long long stamp; float scale; } BvVanimEnt;   /* scale: the SCALE row, the world size of one voxel as a multiple of BV_RIG_SCALE */
 static const char *const bv_va_state_name[BV_VA_N] = { "idle", "walk", "attack", "hurt", "dead" };
 static void bv_va_free(BvVanimEnt *e) { if (e->ok) vanim_free(&e->va); e->ok = 0; }
 /* read the MODEL and CLIP rows of rig_<name>.pdl in dir; 1 when a usable animation is loaded into e */
 static int bv_va_load(BvVanimEnt *e, const char *dir, const char *name) {
-    char p[4700], l[256], file[96] = "", cn[BV_VA_N][48]; int have[BV_VA_N] = { 0 };
+    char p[4700], l[256], file[96] = "", cn[BV_VA_N][48]; int have[BV_VA_N] = { 0 }; float sc = 1.0f;
     snprintf(p, sizeof p, "%s/rig_%s.pdl", dir, name); FILE *f = fopen(p, "r"); if (!f) return 0;
     while (fgets(l, sizeof l, f)) { char a[16], b[64], c[48]; if (l[0] == '#') continue;
         if (sscanf(l, " MODEL | %63[^|\n\r ]", b) == 1) { snprintf(file, sizeof file, "%s", b); continue; }
+        { float sv; if (sscanf(l, " SCALE | %f", &sv) == 1) { if (sv >= 0.25f && sv <= 4.0f) sc = sv; continue; } }
         if (sscanf(l, " CLIP | %15[^| ] | %47[^|\n\r ]", a, c) == 2) for (int s = 0; s < BV_VA_N; s++) if (!strcmp(a, bv_va_state_name[s])) { snprintf(cn[s], sizeof cn[s], "%s", c); have[s] = 1; }
         (void)b; }
     fclose(f); if (!file[0] || strchr(file, '/') || strstr(file, "..")) return 0;
@@ -31,7 +33,7 @@ static int bv_va_load(BvVanimEnt *e, const char *dir, const char *name) {
     snprintf(p, sizeof p, "%.*s/@.apps/doom/models/monsters/%s", (int)(at - dir), dir, file);
     Vanim v; if (vanim_load(p, &v) != 0) return 0;
     if (v.dx != v.dz || v.dx > BV_VA_MAXH || v.dy > BV_VA_MAXY) { vanim_free(&v); return 0; }
-    e->va = v; e->ok = 1; for (int s = 0; s < BV_VA_N; s++) e->clip[s] = have[s] ? vanim_clip_index(&e->va, cn[s]) : -1;
+    e->va = v; e->ok = 1; e->scale = sc; for (int s = 0; s < BV_VA_N; s++) e->clip[s] = have[s] ? vanim_clip_index(&e->va, cn[s]) : -1;
     if (e->clip[BV_VA_IDLE] < 0) { bv_va_free(e); return 0; }
     struct stat st; e->stamp = stat(p, &st) == 0 ? (long long)st.st_mtime * 1000003LL + (long long)st.st_size : 0; return 1;
 }

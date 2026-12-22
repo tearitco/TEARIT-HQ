@@ -1,0 +1,11 @@
+GLB | src/pink-block-demon.glb
+OUT | pink-block-demon.vanim
+DIM | 16 | 32 | 16
+FPS | 8
+HEIGHT | 1.8
+# 2802 vertices, 12 joints (table), clips chosen from CLIPMAP.tsv
+CLIP | idle | EnemyArmature|EnemyArmature|EnemyArmature|Idle | 1
+CLIP | walk | EnemyArmature|EnemyArmature|EnemyArmature|Walk | 1
+CLIP | attack | EnemyArmature|EnemyArmature|EnemyArmature|Attack | 0
+CLIP | hurt | EnemyArmature|EnemyArmature|EnemyArmature|HitRecieve | 0
+CLIP | dead | EnemyArmature|EnemyArmature|EnemyArmature|Death | 0

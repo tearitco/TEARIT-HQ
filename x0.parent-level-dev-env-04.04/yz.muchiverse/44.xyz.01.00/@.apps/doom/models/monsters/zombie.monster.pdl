@@ -1,0 +1,11 @@
+GLB | src/zombie.glb
+OUT | zombie.vanim
+DIM | 16 | 32 | 16
+FPS | 8
+HEIGHT | 1.8
+# 4824 vertices, 100 joints (table), clips chosen from CLIPMAP.tsv
+CLIP | idle | CharacterArmature|Idle | 1
+CLIP | walk | CharacterArmature|Walk | 1
+CLIP | attack | CharacterArmature|Punch | 0
+CLIP | hurt | CharacterArmature|HitReact | 0
+CLIP | dead | CharacterArmature|Death | 0

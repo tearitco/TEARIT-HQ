@@ -1,0 +1,7 @@
+MODEL | orc-bruiser.vanim
+SCALE | 2.76
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

@@ -1,0 +1,11 @@
+GLB | src/squidle-flyer.glb
+OUT | squidle-flyer.vanim
+DIM | 16 | 32 | 16
+FPS | 8
+HEIGHT | 1.5
+# 2790 vertices, 43 joints (table), clips chosen from CLIPMAP.tsv
+CLIP | idle | CharacterArmature|Flying_Idle | 1
+CLIP | walk | CharacterArmature|Fast_Flying | 1
+CLIP | attack | CharacterArmature|Headbutt | 0
+CLIP | hurt | CharacterArmature|HitReact | 0
+CLIP | dead | CharacterArmature|Death | 0

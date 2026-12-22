@@ -1,0 +1,7 @@
+MODEL | zombie.vanim
+SCALE | 2.15
+CLIP | idle | idle
+CLIP | walk | walk
+CLIP | attack | attack
+CLIP | hurt | hurt
+CLIP | dead | dead

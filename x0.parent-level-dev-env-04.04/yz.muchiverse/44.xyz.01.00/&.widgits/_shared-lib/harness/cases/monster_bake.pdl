@@ -1,0 +1,40 @@
+# monster_bake: the bake driver of D258 (@.apps/doom/ops/monster_bake_op.c) chaining glb_pose_op, vox_bake_op and vanim_op from one spec file.
+# The driver was written by Claude after two free-worker attempts returned no output; the judge (a manual chain of the three tools compared byte for byte) lives in the untracked jobs folder.
+# HAND VALUES: tiny.glb has one clip Spin of 1.0 s; at FPS 4 that is 4 frames. The real zombie (clips Idle 1.000, Walk 1.333, Punch 0.750, HitReact 0.583, Death 0.750 at FPS 8) is round(8), round(10.7)=11, 6, round(4.7)=5, 6 = 36 frames.
+RESULTS | ../results/monster_bake.txt
+ENV | LC_ALL | C
+ENV | HOUSE | $HOUSE
+
+CASE | monster_bake_chains_the_three_ops
+SCRATCH |
+RUN | sh | -c | set -e; mkdir -p $T/bin; cd $HOUSE/@.apps/doom/ops && for n in glb_pose_op vox_bake_op vanim_op glb_info_op monster_bake_op; do gcc -std=gnu11 -O2 -I "$HOUSE/&.widgits/_shared-lib" -o $T/bin/$n.+x $n.c -lm; done
+EXPECT_EXIT | 0 | the-five-ops-compile
+RUN | sh | -c | cd $T && printf 'GLB \p $HOUSE/@.apps/doom/models/fixtures/tiny.glb\nOUT \p tiny.vanim\nDIM \p 8 \p 8 \p 8\nFPS \p 4\nCLIP \p idle \p Spin \p 1\n' > tiny.monster.pdl && $T/bin/monster_bake_op.+x tiny.monster.pdl --out $T/o1
+EXPECT_OUT | monster_bake: tiny.vanim clips=1 frames=4 scale= | the-tiny-model-bakes-4-frames
+RUN | cat | $T/o1/tiny.rig.pdl
+EXPECT_OUT | MODEL \p tiny.vanim | the-rig-file-names-the-model
+EXPECT_OUT | CLIP \p idle \p idle | the-clip-is-named-by-its-state
+RUN | $T/bin/vanim_op.+x | info | $T/o1/tiny.vanim
+EXPECT_OUT | clip idle fps=4 loop=1 frames=4 | the-vanim-has-4-looping-frames
+RUN | sh | -c | ls -A $T/o1 \p tr '\n' ' '
+EXPECT_OUT | tiny.rig.pdl tiny.vanim | no-work-files-are-left-behind
+RUN | $T/bin/monster_bake_op.+x | $HOUSE/@.apps/doom/models/monsters/zombie.monster.pdl | --out | $T/o2
+EXPECT_OUT | monster_bake: zombie.vanim clips=5 frames=36 | the-real-zombie-bakes-36-frames
+RUN | $T/bin/vanim_op.+x | info | $T/o2/zombie.vanim
+EXPECT_OUT | clip idle fps=8 loop=1 frames=8 | zombie-idle-is-8-frames
+EXPECT_OUT | clip walk fps=8 loop=1 frames=11 | zombie-walk-is-11-frames
+EXPECT_OUT | clip dead fps=8 loop=0 frames=6 | zombie-dead-is-6-frames-and-does-not-loop
+RUN | cat | $T/o2/zombie.rig.pdl
+EXPECT_OUT | SCALE \p 2. | the-zombie-gets-a-derived-world-scale
+RUN | $T/bin/monster_bake_op.+x | $HOUSE/@.apps/doom/models/monsters/skeleton.monster.pdl | --out | $T/o3
+EXPECT_OUT | monster_bake: skeleton.vanim clips=5 frames=34 | the-skeleton-with-nested-clip-names-bakes
+RUN | sh | -c | cd $T && printf 'GLB \p $HOUSE/@.apps/doom/models/fixtures/tiny.glb\nOUT \p a.vanim\nDIM \p 8 \p 8 \p 8\nFPS \p 4\nCLIP \p idle \p Spin \p 1\nCLIP \p idle \p Spin \p 0\n' > dup.pdl && $T/bin/monster_bake_op.+x dup.pdl --out $T/o4 2>&1; echo "exit $?"
+EXPECT_OUT | exit 2 | two-rows-with-the-same-state-are-refused
+RUN | sh | -c | cd $T && printf 'GLB \p nosuch.glb\nOUT \p a.vanim\nDIM \p 8 \p 8 \p 8\nFPS \p 4\nCLIP \p idle \p Spin \p 1\n' > nog.pdl && $T/bin/monster_bake_op.+x nog.pdl --out $T/o5 2>&1; echo "exit $?"
+EXPECT_OUT | exit 2 | a-missing-glb-is-refused
+RUN | sh | -c | cd $T && printf 'GLB \p $HOUSE/@.apps/doom/models/fixtures/tiny.glb\nOUT \p a.vanim\nDIM \p 0 \p 8 \p 8\nFPS \p 4\nCLIP \p idle \p Spin \p 1\n' > dim.pdl && $T/bin/monster_bake_op.+x dim.pdl --out $T/o6 2>&1; echo "exit $?"
+EXPECT_OUT | exit 2 | a-zero-dimension-is-refused
+RUN | sh | -c | cd $T && printf 'GLB \p $HOUSE/@.apps/doom/models/fixtures/tiny.glb\nOUT \p a.vanim\nDIM \p 8 \p 8 \p 8\nFPS \p 4\nCLIP \p idle \p NoSuchClip \p 1\n' > clip.pdl && $T/bin/monster_bake_op.+x clip.pdl --out $T/o7 2>&1; echo "exit $?"
+EXPECT_OUT | exit 2 | a-missing-clip-is-refused
+RUN | sh | -c | $T/bin/monster_bake_op.+x 2>&1; echo "exit $?"
+EXPECT_OUT | exit 2 | no-arguments-is-refused
