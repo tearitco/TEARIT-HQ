@@ -2914,7 +2914,7 @@ static void bv_draw_hand(const char *root) {
     double sw = 0; long long dt = now_ms - swing; if (swing > 0 && dt >= 0 && dt < 300) sw = sin(M_PI_LOCAL * (double)dt / 300.0);
     /* the arm: its shoulder end low and right of the eye, pointing forward, a little up and in; the swing tips it up and toward the centre */
     VmV az = vm_norm((VmV){ -0.30 - 0.45 * sw, 0.38 + 1.10 * sw, 1.0 }); VmV ax = vm_norm(vm_cross((VmV){ 0, 1, 0 }, az)); VmV ay = vm_cross(az, ax);
-    VmV o = { 0.44 - 0.30 * sw, -0.36 + 0.20 * sw, 0.38 + 0.14 * sw };      /* 2026-12-22: raised from -0.50 so the forearm clears the held-item bar that covers the bottom of the view */
+    VmV o = { (nab > 0 ? 0.44 : 0.46) - 0.30 * sw, (nab > 0 ? -0.36 : -0.50) + 0.20 * sw, 0.38 + 0.14 * sw };      /* 2026-12-22: raised from -0.50 so the forearm clears the held-item bar that covers the bottom of the view */
     const double A = 0.115, LEN = 0.66;                           /* Minecraft's arm is 4 x 12 x 4: a quarter as wide as it is long (half width 0.115 here) */
     for (int q = 0; q < nab; q++) { int sl = (ab[q][4] + ab[q][5]) * 0.5 < LEN * 0.5; const int *cc = sl ? slv : skin;      /* the shoulder half in the sleeve colour, the hand half in skin; the model is centred on the arm axis by the -0.095 shift */
         vm_box(o, ax, ay, az, ab[q][0] * 1.5, ab[q][1] * 1.5, (ab[q][2] - 0.095) * 1.5, (ab[q][3] - 0.095) * 1.5, ab[q][4], ab[q][5], (unsigned char)cc[0], (unsigned char)cc[1], (unsigned char)cc[2], focal); }
