@@ -1,0 +1,87 @@
+# grok_preflight (2026-12-21): grok_preflight_op lists what a Grok session needs BEFORE work, so a handoff hits the ground running. HAND values: a fake house on branch feat with 3 cases (2 named in one pal), room session 42, xo folder whose newest subfolder is `new`, load 0.50, temp 36500 mC => OK|git|branch feat, OK|cases|3 cases, 2 with a pal, OK|xo|newest new, OK|load|0.50, OK|temp|36.5 C, READY exit 0. Removing the room gives exactly NOT READY 1; load 5.10, temp 91000, a PATH without opencode and cline each fail their own check.
+RESULTS | ../results/grok_preflight.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gp.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/grok_preflight_op.c
+EXPECT_EXIT | 0 | grok-preflight-op-compiles-with-Werror
+RUN | git | init | -q | -b | feat | $T/house
+EXPECT_EXIT | 0 | fake-house-is-a-git-checkout
+MKDIR | house/&.widgits/_shared-lib/harness/ops/+x
+MKDIR | house/&.widgits/_shared-lib/harness/cases
+MKDIR | house/#.desktop/colab_hai/sessions/42
+MKDIR | xo/old
+MKDIR | xo/new
+MKDIR | bin
+WRITE | house/&.widgits/_shared-lib/harness/ops/+x/harness_case_op.+x | #!/bin/sh\n
+WRITE | house/&.widgits/_shared-lib/harness/ops/+x/harness_verdict_op.+x | #!/bin/sh\n
+WRITE | house/&.widgits/_shared-lib/harness/cases/c1.pdl | # c1\n
+WRITE | house/&.widgits/_shared-lib/harness/cases/c2.pdl | # c2\n
+WRITE | house/&.widgits/_shared-lib/harness/cases/c3.pdl | # c3\n
+WRITE | house/&.widgits/_shared-lib/harness/h.pal | exec ./ops/+x/harness_case_op.+x cases/c1.pdl\nexec ./ops/+x/harness_case_op.+x cases/c2.pdl\nhalt\n
+WRITE | house/#.desktop/colab_hai/current_session.txt | 42\n
+WRITE | house/#.desktop/colab_hai/sessions/42/conversation.txt | hi\n
+WRITE | bin/opencode | #!/bin/sh\n
+WRITE | bin/cline | #!/bin/sh\n
+WRITE | bin/prisc | #!/bin/sh\n
+WRITE | load_ok | 0.50 0.40 0.30 1/200 999\n
+WRITE | load_bad | 5.10 4.00 3.00 1/200 999\n
+WRITE | temp_ok | 36500\n
+WRITE | temp_bad | 91000\n
+RUN | chmod | +x | $T/bin/opencode | $T/bin/cline | $T/bin/prisc | $T/house/&.widgits/_shared-lib/harness/ops/+x/harness_case_op.+x | $T/house/&.widgits/_shared-lib/harness/ops/+x/harness_verdict_op.+x
+RUN | touch | -d | 2020-01-01 | $T/xo/old
+RUN | touch | -d | 2025-01-01 | $T/xo/new
+
+CASE | ready
+ENV | PATH | $T/bin:/usr/bin:/bin
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/bin/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_ok
+EXPECT_EXIT | 0 | HAND-a-complete-fake-house-is-READY
+EXPECT_OUT | OK\pgit\pbranch feat | HAND-branch-name
+EXPECT_OUT | OK\pcases\p3 cases, 2 with a pal | HAND-3-cases-2-with-a-pal
+EXPECT_OUT | OK\pxo\pnewest new | HAND-newest-subfolder
+EXPECT_OUT | OK\pload\p0.50 | HAND-load
+EXPECT_OUT | OK\ptemp\p36.5 C | HAND-temp
+EXPECT_OUT | OK\pcolab-room\psession 42 | HAND-room
+EXPECT_OUT | OK\popencode\p$T/bin/opencode | opencode-found-in-PATH
+EXPECT_OUT | OK\pharness-ops | ops-found
+EXPECT_OUT | OK\pprisc | prisc-found
+RUN | sh | -c | $T/gp.+x $T/house --xo $T/xo --prisc $T/bin/prisc --loadavg $T/load_ok --thermal $T/temp_ok \p tail -n 1
+EXPECT_OUT_IS | READY | HAND-last-line-READY
+RUN | sh | -c | $T/gp.+x $T/house --xo $T/xo --prisc $T/bin/prisc --loadavg $T/load_ok --thermal $T/temp_ok \p grep -c '^FAIL'
+EXPECT_OUT_IS | 0 | HAND-no-FAIL-line
+
+CASE | one-thing-wrong-at-a-time
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/bin/prisc | --loadavg | $T/load_bad | --thermal | $T/temp_ok
+EXPECT_EXIT | 1 | NEGATIVE-load-5.10-fails
+EXPECT_OUT | FAIL\pload | the-failing-check-is-load
+EXPECT_OUT | NOT READY 1 | HAND-exactly-one-failure
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/bin/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_bad
+EXPECT_OUT | FAIL\ptemp | NEGATIVE-91-C-fails
+EXPECT_OUT | NOT READY 1 | HAND-exactly-one-failure-temp
+RUN | $T/gp.+x | $T/house | --xo | $T/nowhere | --prisc | $T/bin/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_ok
+EXPECT_OUT | FAIL\pxo | NEGATIVE-missing-xo-folder
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/nope/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_ok
+EXPECT_OUT | FAIL\pprisc | NEGATIVE-missing-prisc
+ENV | PATH | /usr/bin:/bin
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/bin/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_ok
+EXPECT_EXIT | 1 | NEGATIVE-PATH-without-the-tools
+EXPECT_OUT | FAIL\popencode | opencode-missing-is-named
+EXPECT_OUT | FAIL\pcline | cline-missing-is-named
+EXPECT_OUT | NOT READY 2 | HAND-two-failures
+ENV | PATH | $T/bin:/usr/bin:/bin
+RUN | rm | -rf | $T/house/#.desktop/colab_hai
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/bin/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_ok
+EXPECT_EXIT | 1 | NEGATIVE-no-room-folder
+EXPECT_OUT | FAIL\pcolab-room | HAND-room-is-the-failing-check
+EXPECT_OUT | NOT READY 1 | HAND-exactly-one-failure-room
+RUN | rm | -f | $T/house/&.widgits/_shared-lib/harness/ops/+x/harness_verdict_op.+x
+RUN | $T/gp.+x | $T/house | --xo | $T/xo | --prisc | $T/bin/prisc | --loadavg | $T/load_ok | --thermal | $T/temp_ok
+EXPECT_OUT | FAIL\pharness-ops | NEGATIVE-a-missing-verdict-op-is-named
+RUN | $T/gp.+x | $T/nohouse | --xo | $T/xo
+EXPECT_EXIT | 1 | NEGATIVE-a-house-that-is-not-a-checkout-fails-not-crashes
+EXPECT_OUT | FAIL\pgit | git-names-it
+RUN | $T/gp.+x
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments-exit-2
+RUN | $T/gp.+x | $T/house | --bogus
+EXPECT_EXIT | 2 | NEGATIVE-unknown-option-exit-2
+CLEAN |

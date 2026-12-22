@@ -1,0 +1,87 @@
+# case_table (2026-12-21): case_table_op prints ONE table of harness cases read from results/*.verdict.txt so a handoff report is checked by a script. HAND values: fixture a_one PASS 5/0, a_two PASS 3/0 (both run by shared.pal), a_three FAIL 2/1 (halt.pal) => rows below, SUMMARY pass=2 fail=1; --run executes shared.pal ONCE (2 runs for 3 cases); a live lock pid => exit 3; a verdict older than its case => +STALE; a case with no pal => NO_PAL exit 1.
+RESULTS | ../results/case_table.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ct.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/case_table_op.c
+EXPECT_EXIT | 0 | case-table-op-compiles-with-Werror
+MKDIR | h/cases
+MKDIR | h/results
+WRITE | h/cases/a_one.pdl | # a_one\nRESULTS | ../results/a_one.txt\n
+WRITE | h/cases/a_two.pdl | # a_two\nRESULTS | ../results/a_two.txt\n
+WRITE | h/cases/a_three.pdl | # a_three\nRESULTS | ../results/a_three.txt\n
+WRITE | h/cases/b_lonely.pdl | RESULTS | ../results/b_lonely.txt\n
+WRITE | h/shared.pal | exec ./ops/+x/harness_case_op.+x cases/a_one.pdl\nexec ./ops/+x/harness_case_op.+x cases/a_two.pdl\nhalt\n
+WRITE | h/halt.pal | # runs cases/a_three.pdl\nhalt\n
+WRITE | h/results/a_one.txt.verdict.txt | VERDICT\pPASS\ppassed=5\pfailed=0\pcases=x\n
+WRITE | h/results/a_two.txt.verdict.txt | VERDICT\pPASS\ppassed=3\pfailed=0\pcases=x\n
+WRITE | h/results/a_three.txt.verdict.txt | VERDICT\pFAIL\ppassed=2\pfailed=1\pcases=x\nFAIL\pg/label-x\n
+WRITE | prisc.sh | #!/bin/sh\necho "$1" >> $T/runs.txt\ntouch $T/h/results/a_one.txt.verdict.txt $T/h/results/a_two.txt.verdict.txt $T/h/results/a_three.txt.verdict.txt\n
+WRITE | noop.sh | #!/bin/sh\n
+RUN | chmod | +x | $T/prisc.sh | $T/noop.sh
+RUN | touch | -d | 2020-01-01 | h/cases/a_one.pdl | h/cases/a_two.pdl | h/cases/a_three.pdl | h/cases/b_lonely.pdl | h/shared.pal | h/halt.pal
+RUN | touch | -d | 2021-01-01 | h/results/a_one.txt.verdict.txt | h/results/a_two.txt.verdict.txt | h/results/a_three.txt.verdict.txt
+
+CASE | table-read-only
+RUN | $T/ct.+x | $T/h | a_
+EXPECT_EXIT | 1 | HAND-a-FAIL-row-makes-the-exit-1
+EXPECT_OUT | a_one \p PASS \p 5 \p 0 \p - | HAND-row-a_one
+EXPECT_OUT | a_two \p PASS \p 3 \p 0 \p - | HAND-row-a_two
+EXPECT_OUT | a_three \p FAIL \p 2 \p 1 \p FAIL\pg/label-x | HAND-row-a_three-with-its-first-FAIL-line
+EXPECT_OUT | SUMMARY pass=2 fail=1 nopal=0 noresult=0 stale=0 | HAND-summary
+EXPECT_OUT | case \p status \p passed \p failed \p first FAIL line | the-header-row
+EXPECT_NOFILE | h/results/a_one.txt | NEGATIVE-reading-writes-no-results-file
+RUN | $T/ct.+x | $T/h | zz
+EXPECT_EXIT | 2 | NEGATIVE-no-case-matches-the-prefix-exit-2
+RUN | $T/ct.+x
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments-exit-2
+RUN | $T/ct.+x | $T/h | b_
+EXPECT_EXIT | 1 | NEGATIVE-a-case-with-no-pal-exit-1
+EXPECT_OUT | b_lonely \p NO_PAL \p - \p - \p - | HAND-NO_PAL-row
+EXPECT_OUT | nopal=1 | HAND-nopal-counted
+
+RUN | $T/ct.+x | $T/h | a_one
+EXPECT_EXIT | 0 | HAND-a-prefix-equal-to-a-full-case-name-lists-that-case-(found-by-the-supervisor-the-worker-skipped-it)
+EXPECT_OUT | SUMMARY pass=1 fail=0 nopal=0 | HAND-only-a_one
+
+CASE | stale
+RUN | touch | -d | 2030-01-01 | h/cases/a_one.pdl
+RUN | $T/ct.+x | $T/h | a_
+EXPECT_OUT | a_one \p PASS+STALE \p 5 | HAND-verdict-older-than-case-is-STALE
+EXPECT_OUT | stale=1 | HAND-one-stale
+EXPECT_OUT | a_two \p PASS \p 3 | CONTROL-the-others-are-not-stale
+RUN | touch | -d | 2020-01-01 | h/cases/a_one.pdl
+RUN | touch | -d | 2030-01-01 | h/shared.pal
+RUN | $T/ct.+x | $T/h | a_
+EXPECT_OUT | stale=2 | HAND-a-newer-pal-makes-both-its-cases-STALE
+RUN | touch | -d | 2020-01-01 | h/shared.pal
+
+CASE | run
+ENV | CASE_TABLE_LOCK | $T/lock.txt
+RUN | $T/ct.+x | $T/h | a_ | --run | --prisc | $T/prisc.sh
+EXPECT_EXIT | 1 | the-run-still-reports-the-FAIL-row
+EXPECT_OUT | a_one \p PASS \p 5 | after-run-the-rows-are-not-STALE
+EXPECT_HAS | runs.txt | shared.pal | HAND-the-shared-pal-ran
+EXPECT_HAS | runs.txt | halt.pal | HAND-the-halt-pal-ran
+RUN | sh | -c | wc -l < $T/runs.txt
+EXPECT_OUT_IS | 2 | HAND-two-runs-for-three-cases-the-shared-pal-ran-once
+RUN | sh | -c | grep -c shared.pal $T/runs.txt
+EXPECT_OUT_IS | 1 | HAND-shared-pal-exactly-once
+EXPECT_NOFILE | lock.txt | the-lock-is-removed-after-a-run
+SPAWN | sl | sleep | 60
+WRITE | lock.txt | $sl\n
+RUN | $T/ct.+x | $T/h | a_ | --run | --prisc | $T/prisc.sh
+EXPECT_EXIT | 3 | HAND-a-live-pid-in-the-lock-is-refused-exit-3
+RUN | sh | -c | wc -l < $T/runs.txt
+EXPECT_OUT_IS | 2 | NEGATIVE-the-refused-run-ran-no-pal
+EXPECT_FILE | lock.txt | $sl\n | the-other-runners-lock-is-left-alone
+WRITE | lock.txt | 999999\n
+RUN | $T/ct.+x | $T/h | a_ | --run | --prisc | $T/prisc.sh
+EXPECT_EXIT | 1 | a-lock-with-a-dead-pid-is-replaced
+RUN | sh | -c | wc -l < $T/runs.txt
+EXPECT_OUT_IS | 4 | HAND-the-dead-lock-run-added-two-more-runs
+RUN | touch | -d | 2021-01-01 | h/results/a_one.txt.verdict.txt | h/results/a_two.txt.verdict.txt | h/results/a_three.txt.verdict.txt
+RUN | $T/ct.+x | $T/h | a_ | --run | --prisc | $T/noop.sh
+EXPECT_OUT | a_one \p PASS+STALE \p 5 | HAND-a-pal-that-wrote-nothing-leaves-the-old-verdict-STALE-even-with-run
+EXPECT_OUT | stale=3 | HAND-all-three-stale
+CLEAN |

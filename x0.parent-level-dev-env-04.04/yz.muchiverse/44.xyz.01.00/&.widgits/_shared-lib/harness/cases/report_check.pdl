@@ -1,0 +1,97 @@
+# report_check (2026-12-21): report_check_op judges an agent REPORT mechanically (owner: do not trust Grok). HAND values: the good 9-line report gives 13 OK lines and VERDICT PASS; each negative changes ONE thing and must produce exactly ONE FAIL line named below (counted with grep -c); BEFORE and AFTER copies of the same bytes are refused; a PNG path under /tmp is refused unless --xo-dir holds it; a missing report exits 2.
+RESULTS | ../results/report_check.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rc.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/report_check_op.c
+EXPECT_EXIT | 0 | report-check-op-compiles-with-Werror
+MKDIR | xo
+MKDIR | xo2
+MKDIR | elsewhere
+RUN | sh | -c | printf '\211PNG\r\n\032\n' > $T/xo/before.png; head -c 3000 /dev/zero >> $T/xo/before.png; printf '\211PNG\r\n\032\n' > $T/xo/after.png; head -c 3000 /dev/zero \p tr '\000' 'x' >> $T/xo/after.png; cp $T/xo/before.png $T/xo/same.png; head -c 3008 /dev/zero \p tr '\000' 'y' > $T/xo/notpng.png; head -c 108 $T/xo/before.png > $T/xo/tiny.png; cp $T/xo/after.png $T/xo2/after.png
+RUN | sh | -c | wc -c < $T/xo/before.png
+EXPECT_OUT_IS | 3008 | HAND-the-test-png-is-3008-bytes
+WRITE | good.md | # report\nCMD: ./run --go\nOUT: ok 5 passed\nBEFORE: xo/before.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: worker\nPROVENANCE: cmp a b identical\nNOT-PROVEN: the live window was not driven\n
+WRITE | n_noout.md | CMD: ./run --go\nBEFORE: xo/before.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: nothing about the window\n
+WRITE | n_same.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/same.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | n_notpng.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/notpng.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | n_tiny.md | CMD: ./run\nOUT: ok\nBEFORE: xo/tiny.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | n_nofile.md | CMD: ./run\nOUT: ok\nBEFORE: xo/ghost.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | n_noplayer.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/after.png\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | n_short.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Run.\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | n_noprov.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: worker\nNOT-PROVEN: x y z\n
+WRITE | n_none12.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: none\n\n\n\n\n\n\n
+WRITE | n_mixed.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo2/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: x y z\n
+WRITE | ok_none.md | CMD: ./run\nOUT: ok\nBEFORE: xo/before.png\nAFTER: xo/after.png\nPLAYER-CAN-NOW: Walk down the hall and shoot the imp.\nWRITTEN-BY: self\nNOT-PROVEN: none\n
+WRITE | helper.sh | #!/bin/sh\n# usage: helper.sh <report> [more args]: prints the count of FAIL lines\nR=$1; shift\n$T/rc.+x "$R" "$@" | grep -c '^FAIL'\n
+
+CASE | good
+RUN | $T/rc.+x | $T/good.md | --xo-dir | $T/xo
+EXPECT_EXIT | 0 | HAND-the-good-report-passes
+EXPECT_OUT | VERDICT PASS | HAND-verdict-pass
+EXPECT_OUT | OK\pbefore-path | before-path-ok-through-xo-dir
+EXPECT_OUT | OK\pdiffer | differ-ok
+EXPECT_OUT | OK\pprovenance | provenance-ok
+RUN | sh | -c | $T/rc.+x $T/good.md --xo-dir $T/xo \p grep -c '^OK'
+EXPECT_OUT_IS | 17 | HAND-17-OK-lines-2-plus-5-plus-5-plus-1-plus-4
+RUN | $T/rc.+x | $T/good.md | --xo-dir | $T/xo/
+EXPECT_EXIT | 0 | a-trailing-slash-on-xo-dir-is-fine
+RUN | $T/rc.+x | $T/ok_none.md | --xo-dir | $T/xo
+EXPECT_EXIT | 0 | CONTROL-none-is-allowed-in-a-short-report
+
+CASE | negatives
+RUN | $T/rc.+x | $T/n_noout.md | --xo-dir | $T/xo
+EXPECT_EXIT | 1 | NEGATIVE-no-OUT-line
+EXPECT_OUT | FAIL\pout | the-failing-check-is-out
+EXPECT_OUT | VERDICT FAIL | verdict-fail
+RUN | sh | -c | $T/rc.+x $T/n_noout.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-no-out
+RUN | $T/rc.+x | $T/n_same.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pdiffer | NEGATIVE-before-and-after-identical-bytes
+RUN | sh | -c | $T/rc.+x $T/n_same.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-identical
+RUN | $T/rc.+x | $T/n_notpng.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pafter-png | NEGATIVE-not-a-png
+RUN | sh | -c | $T/rc.+x $T/n_notpng.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-not-png
+RUN | $T/rc.+x | $T/n_tiny.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pbefore-size | NEGATIVE-a-108-byte-file-is-too-small
+RUN | sh | -c | $T/rc.+x $T/n_tiny.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-tiny
+RUN | $T/rc.+x | $T/n_nofile.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pbefore-file | NEGATIVE-the-file-does-not-exist
+RUN | sh | -c | $T/rc.+x $T/n_nofile.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-no-file
+RUN | $T/rc.+x | $T/n_noplayer.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pplayer-can-now | NEGATIVE-no-player-line
+RUN | sh | -c | $T/rc.+x $T/n_noplayer.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-no-player
+RUN | $T/rc.+x | $T/n_short.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pplayer-can-now | NEGATIVE-player-text-under-10-chars
+RUN | sh | -c | $T/rc.+x $T/n_short.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-short
+RUN | $T/rc.+x | $T/n_noprov.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pprovenance | NEGATIVE-worker-without-provenance
+RUN | sh | -c | $T/rc.+x $T/n_noprov.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-no-provenance
+RUN | $T/rc.+x | $T/n_none12.md | --xo-dir | $T/xo
+EXPECT_OUT | FAIL\pnot-proven | NEGATIVE-none-in-a-long-report
+RUN | sh | -c | $T/rc.+x $T/n_none12.md --xo-dir $T/xo \p grep -c '^FAIL'
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-none-long
+RUN | $T/rc.+x | $T/good.md
+EXPECT_EXIT | 1 | NEGATIVE-png-under-tmp-without-xo-dir
+EXPECT_OUT | FAIL\pbefore-path | the-path-rule-names-before
+EXPECT_OUT | FAIL\pafter-path | the-path-rule-names-after
+RUN | sh | -c | $T/rc.+x $T/good.md \p grep -c '^FAIL'
+EXPECT_OUT_IS | 2 | HAND-two-FAIL-lines-both-under-tmp
+RUN | $T/rc.+x | $T/good.md | --xo-dir | $T/elsewhere
+EXPECT_EXIT | 1 | NEGATIVE-a-different-xo-dir-does-not-allow-it
+RUN | $T/rc.+x | $T/n_mixed.md | --xo-dir | $T/xo2
+EXPECT_OUT | FAIL\pbefore-path | NEGATIVE-only-the-xo2-folder-is-allowed-so-BEFORE-in-xo-is-refused
+RUN | sh | -c | $T/rc.+x $T/n_mixed.md --xo-dir $T/xo2 \p grep -c "^FAIL"
+EXPECT_OUT_IS | 1 | HAND-exactly-one-FAIL-line-mixed
+RUN | $T/rc.+x | $T/nope.md
+EXPECT_EXIT | 2 | NEGATIVE-missing-report-exit-2
+RUN | $T/rc.+x
+EXPECT_EXIT | 2 | NEGATIVE-no-arguments-exit-2
+CLEAN |
