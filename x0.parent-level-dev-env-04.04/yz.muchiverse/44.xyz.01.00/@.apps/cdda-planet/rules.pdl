@@ -1,2 +1,25 @@
-# rules.pdl - the numbers of cdda-planet (CONFIG: an input, never written by the game). Empty on purpose: no mechanic exists yet.
-# When one is added: RULE | name | integer, read by an OP called from an event page (skill game-mechanics-are-events), never hard-coded in an engine.
+# rules.pdl - the numbers of cdda-planet (CONFIG: an input, never written by the game). Read by planet_poc_op (ops/), called from the event pages in events/.
+# RULE | name | integer.  Temperatures in milli-degrees C (mC).
+# The patch: a 24 x 24 block of the globe page (globe cell patch_x,patch_y is local 0,0), chosen where 573 of its 576 cells are land (grass, sand, forest) in the copied Earth globe.
+RULE | patch_x | 94
+RULE | patch_y | 70
+RULE | patch_w | 24
+RULE | patch_h | 24
+# terrain: a pure function of the seed; percent of cells that are rock / tree (heights are in tiles.pdl)
+RULE | seed | 7
+RULE | rock_pct | 4
+RULE | tree_pct | 18
+# the survivor starts here (patch-local cell)
+RULE | start_x | 12
+RULE | start_y | 12
+# PROCESS: walking in cold air. Body temperature changes by (metabolic heat of one step) - (convective heat loss to the wind). A tree on one of the 4 sides is a windbreak.
+# GAME CONVENTION: one step = a fixed time; the real loss also depends on wind speed and clothing.
+RULE | temp_start_mC | 37000
+RULE | walk_heat_mC | 60
+RULE | loss_open_mC | 140
+RULE | loss_shelter_mC | 70
+RULE | hypothermia_mC | 35000
+# df-only numbers present so the one op reads one format (unused here)
+RULE | stone_per_dig | 0
+RULE | pit_depth | 2
+RULE | gpal_gain_pct | 170

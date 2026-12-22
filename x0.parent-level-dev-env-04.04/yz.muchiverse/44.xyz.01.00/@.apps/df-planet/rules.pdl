@@ -1,2 +1,21 @@
-# rules.pdl - the numbers of df-planet (CONFIG: an input, never written by the game). Empty on purpose: no mechanic exists yet.
-# When one is added: RULE | name | integer, read by an OP called from an event page (skill game-mechanics-are-events), never hard-coded in an engine.
+# rules.pdl - the numbers of df-planet (CONFIG: an input, never written by the game). Read by planet_poc_op (shared with cdda-planet; ops/planet_poc_op.c), called from events/dig_next.
+# RULE | name | integer.
+# The patch: a 24 x 24 block of the globe page (globe cell patch_x,patch_y is local 0,0), chosen where 573 of its 576 cells are land in the copied Earth globe.
+RULE | patch_x | 94
+RULE | patch_y | 70
+RULE | patch_w | 24
+RULE | patch_h | 24
+# terrain: a pure function of the seed; percent of cells that are rock (a standing stone block) / tree (heights are in tiles.pdl)
+RULE | seed | 11
+RULE | rock_pct | 30
+RULE | tree_pct | 8
+# the dig designation: a rectangle of patch-local cells (dig_next takes the first undug rock cell in reading order)
+RULE | desig_x | 4
+RULE | desig_y | 4
+RULE | desig_w | 10
+RULE | desig_h | 10
+# PROCESS: excavation = removing rock mass by pick work. One dig order removes one rock cell (the block stands above the ground; the dug cell is a pit below it) and yields stone_per_dig stone.
+# GAME CONVENTION: one order = one dwarf-turn; the real work depends on rock hardness and the pick. pit_depth is written in the DIG row (z-levels below the ground).
+RULE | stone_per_dig | 1
+RULE | pit_depth | 1
+RULE | gpal_gain_pct | 100

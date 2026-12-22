@@ -1,0 +1,15 @@
+# verbs.pdl - the cdda-planet VERB pages (EVENT-VERB-PAGES-DESIGN.md). `verbgen gen @.apps/cdda-planet` writes events/<verb>/ for every page=yes row; each page runs ops/+x/planet_poc_op.+x <verb>, which does the rule and then `render`.
+# The RULES are not in the pages: they are in ops/planet_poc_op.c (a walk step = metabolic heat minus convective loss) and the numbers are RULE rows in rules.pdl. A page holds no rule.
+GAME | cdda-planet | cdda_planet_verb | ops/+x/planet_poc_op.+x | ops/planet_poc_op.c
+VERB | spawn | yes | ui | - | put the survivor on the patch start cell (ledger row SPAWN)
+VERB | move_n | yes | ui | - | step one cell north (ledger MOVE or BUMP; body temperature from replay)
+VERB | move_e | yes | ui | - | step one cell east
+VERB | move_s | yes | ui | - | step one cell south
+VERB | move_w | yes | ui | - | step one cell west
+VERB | dig_next | no | ui | - | df-planet only (the same op serves both books)
+VERB | status | no | ui | - | op command line verb (not a page)
+VERB | tile | no | ui | - | op command line verb (not a page)
+VERB | audit | no | ui | - | op command line verb (not a page)
+VERB | render | no | ui | - | op command line verb (not a page)
+VERB | move | no | ui | - | op command line verb (not a page)
+VERB | dig | no | ui | - | op command line verb (not a page)

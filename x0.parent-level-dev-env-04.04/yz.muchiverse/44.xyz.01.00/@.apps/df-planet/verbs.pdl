@@ -1,0 +1,15 @@
+# verbs.pdl - the df-planet VERB pages (EVENT-VERB-PAGES-DESIGN.md). `verbgen gen @.apps/df-planet` writes events/dig_next/; the page runs ops/+x/planet_poc_op.+x dig_next, which does the rule and then `render`.
+# The RULE is not in the page: excavation is in ops/planet_poc_op.c, the numbers are RULE rows in rules.pdl.
+GAME | df-planet | df_planet_verb | ops/+x/planet_poc_op.+x | ../cdda-planet/ops/planet_poc_op.c
+VERB | dig_next | yes | ui | - | dig the next undug rock cell of the dig designation (ledger row DIG, stone counted by replay)
+VERB | spawn | no | ui | - | cdda-planet only
+VERB | move_n | no | ui | - | cdda-planet only
+VERB | move_e | no | ui | - | cdda-planet only
+VERB | move_s | no | ui | - | cdda-planet only
+VERB | move_w | no | ui | - | cdda-planet only
+VERB | status | no | ui | - | op command line verb (not a page)
+VERB | tile | no | ui | - | op command line verb (not a page)
+VERB | audit | no | ui | - | op command line verb (not a page)
+VERB | render | no | ui | - | op command line verb (not a page)
+VERB | move | no | ui | - | op command line verb (not a page)
+VERB | dig | no | ui | - | op command line verb (not a page)

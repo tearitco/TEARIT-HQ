@@ -1,4 +1,10 @@
 # state.pdl - every file df-planet may leave, and what kind of fact it is (no ghost data).
 # FILE | name | kind | writer | regenerate_with
-FILE | state/ledger.txt | LEDGER | not written yet; the future rules op appends rows (one game tile = one globe tile) | - (the ledger is the authority)
-FILE | df-planet-pchq/pieces/system/maps/df-planet/globe/ | PROJECTION | none yet; copied once from earth-moth planet_charlie (cells, map, extrusion, view, camera) | re-copy from earth-moth planet_charlie
+FILE | state/ledger.txt | LEDGER | ops/planet_poc_op.c (`dig`; rows n|DIG|x|y|z|chk, hash-chained; the dug set and the stone count are DERIVED by replay) | - (the ledger is the authority)
+FILE | df-planet-pchq/pieces/system/maps/df-planet/globe/cells.txt | PROJECTION | ops/planet_poc_op.c `render` (header gpal_<tile> colour+height rows, the patch cells) | planet_poc_op <house> df render
+FILE | df-planet-pchq/pieces/system/maps/df-planet/globe/cells.rgba | PROJECTION | ops/planet_poc_op.c `render` (8 Dwarf Fortress Mayday tiles, 2D look) | planet_poc_op <house> df render
+FILE | df-planet-pchq/pieces/system/maps/df-planet/globe/cells.png | PROJECTION | ops/planet_poc_op.c `render` (the same atlas as a picture, for people) | planet_poc_op <house> df render
+FILE | df-planet-pchq/pieces/system/maps/df-planet/globe/cells.marker | PROJECTION | ops/planet_poc_op.c `render` appends one byte so the engine reloads | planet_poc_op <house> df render
+FILE | df-planet-pchq/pieces/system/maps/df-planet/globe/ | PROJECTION | the other files (map.txt, extrusion.pdl, camera.pdl, view.pdl, events.txt): copied once from earth-moth planet_charlie, never changed by the game | re-copy from earth-moth planet_charlie
+FILE | events/ | CONFIG | verbgen from verbs.pdl (events/dig_next runs planet_poc_op dig_next) | verbgen gen @.apps/df-planet
+FILE | tiles.pdl | CONFIG | by hand: which Dwarf Fortress picture is which tile and how high it stands | -

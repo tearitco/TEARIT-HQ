@@ -1,0 +1,12 @@
+# tiles.pdl - the look of cdda-planet: CDDA UltimateCataclysm tiles (the pictures behind the taskbar's cdda tiles palette), box-averaged to 16 px into the 8-slot atlas globe/cells.rgba (2D look).
+# The 3D globe takes its colour from the SAME slot (mean of the opaque pixels, written as the header row gpal_<slot>=r,g,b,h) and its HEIGHT from the last column (units of the ball radius 92; a cell is about 2.9 wide).
+# TILE | slot 0-7 | name | png path under #.NNEST_ASSETS | crop x | y | w | h (w 0 = whole picture) | tint rrggbb or - | background: rrggbb, sN (over slot N, N < slot) or - | height
+# The slot numbers keep the meaning of the copied Earth globe (0 deep water, 1 water, 2 grass, 3 sand, 4 snow, 5 forest) so the sea and land around the patch keep their look; patch cells use: open = 2, tree = 5, rock = 6, pit = 3, mover (the survivor) = 7.
+TILE | 0 | deep  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_water_moving_dp/t_water_moving_dp_center.png | 0 | 0 | 0 | 0 | - | - | 0.0
+TILE | 1 | water | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_water_moving_sh/t_water_moving_sh_center.png | 0 | 0 | 0 | 0 | - | - | 0.0
+TILE | 2 | open  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_grass/t_grass_center.png | 0 | 0 | 0 | 0 | - | - | 1.2
+TILE | 3 | pit   | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_dirt/t_dirt_center.png | 0 | 0 | 0 | 0 | - | - | 0.3
+TILE | 4 | snow  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/snow/snow_smooth.png | 0 | 0 | 0 | 0 | - | - | 1.6
+TILE | 5 | tree  | cdda-tilesets/gfx/UltimateCataclysm/pngs_giant_96x96/terrain/t_tree/t_tree.png | 0 | 0 | 0 | 0 | 80d060 | s2 | 6.0
+TILE | 6 | rock  | cdda-tilesets/gfx/UltimateCataclysm/pngs_normal_32x32/terrain/t_rock/t_rock_center.png | 0 | 0 | 0 | 0 | - | - | 7.0
+TILE | 7 | mover | cdda-tilesets/gfx/UltimateCataclysm/pngs_human_body_plus_32x48/overlay/skin/skin_brown_m.png | 0 | 0 | 0 | 0 | ff7020 | s2 | 9.0

@@ -1,0 +1,91 @@
+# df_planet_poc (2026-12-21): the df-planet proof of concept. Op @.apps/df-planet/ops (the one op shared with cdda-planet, source @.apps/cdda-planet/ops/planet_poc_op.c), book rules.pdl, ledger state/ledger.txt (hash-chained rows).
+# Process: excavation = removing rock mass by pick work; a dig order removes one rock cell and yields stone_per_dig stone, counted by REPLAYING the ledger. NEGATIVE: digging an open cell or the same cell twice, a hand-edited ledger, a stray state file, a sabotaged op.
+# HAND VALUES (every cell rock, designation 2 x 2 at 0,0): reading order 0,0 1,0 0,1 1,1; stone = 2 per cell here.
+RESULTS | ../results/df_planet_poc.txt
+ENV | LC_ALL | C
+ENV | PLANET_ASSETS | $HOUSE/../../../#.NNEST_ASSETS
+
+CASE | all-rock-block
+SCRATCH |
+MKDIR | @.apps/df-planet/state
+WRITE | @.apps/df-planet/rules.pdl | RULE | patch_x | 94\nRULE | patch_y | 70\nRULE | patch_w | 24\nRULE | patch_h | 24\nRULE | seed | 11\nRULE | rock_pct | 100\nRULE | tree_pct | 0\nRULE | desig_x | 0\nRULE | desig_y | 0\nRULE | desig_w | 2\nRULE | desig_h | 2\nRULE | stone_per_dig | 2\nRULE | pit_depth | 1\nRULE | gpal_gain_pct | 100\n
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | status
+EXPECT_OUT | STATE dug=0 stone=0 rows=0 | nothing-dug-before-any-ledger-row
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+EXPECT_OUT | DIG ok 0,0 dug=1 stone=2 | first-order-takes-0-0-and-yields-2-stone
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+EXPECT_OUT | DIG ok 1,0 dug=2 stone=4 | second-order-takes-1-0
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | 0 | 0
+EXPECT_EXIT | 3 | NEGATIVE-the-same-cell-twice-is-refused
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | 99 | 99
+EXPECT_EXIT | 3 | NEGATIVE-a-cell-outside-the-patch-is-refused
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | status
+EXPECT_OUT | STATE dug=2 stone=4 rows=2 | refused-orders-wrote-no-row
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+EXPECT_EXIT | 3 | the-designation-is-used-up-after-4-cells
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | status
+EXPECT_OUT | STATE dug=4 stone=8 rows=4 | four-cells-eight-stone-by-hand
+CLEAN |
+
+CASE | the-books-own-rules
+SCRATCH |
+MKDIR | @.apps/df-planet/state
+COPY | @.apps/df-planet/rules.pdl | @.apps/df-planet/rules.pdl
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | tile | 4 | 4
+EXPECT_OUT | TILE 4,4 open | cell-4-4-is-open-ground-by-the-seed
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | 4 | 4
+EXPECT_EXIT | 3 | NEGATIVE-digging-open-ground-is-refused
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+EXPECT_OUT | DIG ok 6,4 dug=1 stone=1 | first-rock-in-the-designation-is-6-4
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | tile | 6 | 4
+EXPECT_OUT | TILE 6,4 rock dug | the-cell-is-dug-by-replay
+WRITE | @.apps/df-planet/state/dug.txt | 6,4
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | audit
+EXPECT_EXIT | 6 | NEGATIVE-a-stray-state-file-fails-the-audit
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | status
+EXPECT_OUT | STATE dug=1 stone=1 rows=1 | a-stray-file-beside-the-ledger-changes-nothing
+CLEAN |
+
+CASE | tampered-ledger
+SCRATCH |
+MKDIR | @.apps/df-planet/state
+COPY | @.apps/df-planet/rules.pdl | @.apps/df-planet/rules.pdl
+WRITE | @.apps/df-planet/state/ledger.txt | 1|DIG|6|4|-1|00000000\n
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | status
+EXPECT_EXIT | 5 | NEGATIVE-a-hand-written-row-with-a-wrong-checksum-is-refused
+CLEAN |
+
+CASE | render-projection
+SCRATCH |
+MKDIR | @.apps/df-planet/state
+MKDIR | @.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe
+COPY | @.apps/df-planet/rules.pdl | @.apps/df-planet/rules.pdl
+COPY | @.apps/df-planet/tiles.pdl | @.apps/df-planet/tiles.pdl
+COPY | @.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/cells.txt | @.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/cells.txt
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | render
+EXPECT_EXIT | 0 | render-ok
+EXPECT_HAS | @.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/cells.txt | gpal_6= | the-rock-tile-has-a-colour-and-a-height-row
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | dig | next
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | render
+EXPECT_HAS | @.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/globe/cells.txt | gpal_3= | still-a-palette
+RUN | $HOUSE/@.apps/df-planet/ops/+x/planet_poc_op.+x | $T | df | audit
+EXPECT_OUT | AUDIT strays=0 | render-writes-only-projections
+CLEAN |
+
+CASE | mutant
+SCRATCH |
+MKDIR | @.apps/cdda-planet/ops
+MKDIR | &.widgits/_shared-lib
+MKDIR | @.apps/df-planet/state
+COPY | @.apps/cdda-planet/ops/planet_poc_op.c | @.apps/cdda-planet/ops/planet_poc_op.c
+COPY | &.widgits/_shared-lib/stb_image.h | &.widgits/_shared-lib/stb_image.h
+COPY | &.widgits/_shared-lib/stb_image_write.h | &.widgits/_shared-lib/stb_image_write.h
+COPY | @.apps/df-planet/rules.pdl | @.apps/df-planet/rules.pdl
+RUN | sed | -i | s/s->stone += rule("stone_per_dig");/s->stone += 0;/; | @.apps/cdda-planet/ops/planet_poc_op.c
+RUN | gcc | -std=gnu11 | -O0 | -w | -o | mutant.+x | @.apps/cdda-planet/ops/planet_poc_op.c | -lm
+EXPECT_EXIT | 0 | the-sabotaged-op-compiles-it-forgets-the-stone
+RUN | $T/mutant.+x | $T | df | dig | next
+EXPECT_OUT_LACKS | stone=1 | NEGATIVE-the-sabotaged-rule-does-not-give-the-hand-value-1-stone
+CLEAN |

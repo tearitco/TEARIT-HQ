@@ -1,0 +1,12 @@
+# tiles.pdl - the look of df-planet: the Dwarf Fortress "Mayday" graphics pack (#.NNEST_ASSETS/df-tilesets/Mayday/data/art/mayday.png, 16 x 16 tiles) in the 8-slot atlas globe/cells.rgba (2D look);
+# the 3D globe takes colour from the same slot (header row gpal_<slot>) and height from the last column (units of the ball radius 92; a cell is about 2.9 wide). Path "-" = a flat colour (background column).
+# TILE | slot 0-7 | name | png path under #.NNEST_ASSETS | crop x | y | w | h | tint rrggbb or - | background rrggbb, sN or - | height
+# Slots keep the meaning of the copied Earth globe (0 deep water, 1 water, 2 grass, 3 sand, 4 snow, 5 forest); patch cells use: open = 2, tree = 5, rock = 6, pit (a dug cell) = 3, dwarf = 7.
+TILE | 0 | deep  | - | 0 | 0 | 0 | 0 | - | 163a6e | 0.0
+TILE | 1 | water | df-tilesets/Mayday/data/art/mayday.png | 192 | 160 | 16 | 16 | - | - | 0.0
+TILE | 2 | open  | df-tilesets/Mayday/data/art/mayday.png | 208 | 16 | 16 | 16 | 70b050 | - | 1.2
+TILE | 3 | pit   | df-tilesets/Mayday/data/art/mayday.png | 192 | 16 | 16 | 16 | b08850 | - | 0.1
+TILE | 4 | snow  | - | 0 | 0 | 0 | 0 | - | e4f0f8 | 1.6
+TILE | 5 | tree  | df-tilesets/Mayday/data/art/mayday.png | 32 | 128 | 16 | 16 | - | s2 | 3.8
+TILE | 6 | rock  | df-tilesets/Mayday/data/art/mayday.png | 176 | 32 | 16 | 16 | - | - | 6.0
+TILE | 7 | mover | df-tilesets/Mayday/data/art/mayday.png | 16 | 0 | 16 | 16 | - | s2 | 5.0

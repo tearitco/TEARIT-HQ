@@ -1,4 +1,4 @@
-# planet_books (2026-12-21): the books cdda-planet and df-planet exist as books: files, ledger declaration, game.pdl desk row, the shared book locator lists them. NEGATIVE: a missing book folder fails the same check.
+# planet_books (2026-12-21; the "no ledger yet" rows were removed the same day when the proof-of-concept ops, cases cdda_planet_poc and df_planet_poc, began writing the ledgers): the books cdda-planet and df-planet exist as books: files, ledger declaration, game.pdl desk row, the shared book locator lists them. NEGATIVE: a missing book folder fails the same check.
 RESULTS | ../results/planet_books.txt
 
 CASE | cdda-planet
@@ -14,7 +14,6 @@ EXPECT_EXISTS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cd
 EXPECT_HAS | $HOUSE/@.apps/cdda-planet/state.pdl | LEDGER | cdda-planet-ledger-declared
 EXPECT_HAS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/game.pdl | desk_1_id   \p globe | cdda-planet-registration-desk-row
 EXPECT_HAS | $HOUSE/@.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/game.pdl | GAME   \p name        \p cdda-planet | cdda-planet-registration-name-row
-EXPECT_NOFILE | $HOUSE/@.apps/cdda-planet/state/ledger.txt | cdda-planet-no-ledger-file-yet
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x | list | $HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq | $HOUSE
 EXPECT_OUT | cdda-planet | cdda-planet-listed-by-the-shared-book-locator
 
@@ -31,7 +30,6 @@ EXPECT_EXISTS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-pla
 EXPECT_HAS | $HOUSE/@.apps/df-planet/state.pdl | LEDGER | df-planet-ledger-declared
 EXPECT_HAS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/game.pdl | desk_1_id   \p globe | df-planet-registration-desk-row
 EXPECT_HAS | $HOUSE/@.apps/df-planet/df-planet-pchq/pieces/system/maps/df-planet/game.pdl | GAME   \p name        \p df-planet | df-planet-registration-name-row
-EXPECT_NOFILE | $HOUSE/@.apps/df-planet/state/ledger.txt | df-planet-no-ledger-file-yet
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x | list | $HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq | $HOUSE
 EXPECT_OUT | df-planet | df-planet-listed-by-the-shared-book-locator
 
