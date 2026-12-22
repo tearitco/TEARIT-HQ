@@ -2847,13 +2847,14 @@ static void bv_fill_rect(int x0, int y0, int x1, int y1, unsigned char r, unsign
 
 /* A real gun model as boxes (owner 2026-12-22: first person shows REAL gun models; the arm stays boxes). held.txt may carry `model=<name>`: the rows BOX | x0 | x1 | y0 | y1 | z0 | z1 | r | g | b of
  * <house>/@.apps/doom/models/guns/<name>.boxes.pdl (written by obj_boxes_op from a downloaded OBJ, hand frame, z = barrel) are drawn in place of the hand-built gun boxes; no file or no rows = the old boxes. */
+static double s_hold_mz = -0.20, s_hold_my = -0.10;      /* where the gun sits in the hand: a HOLD | z | y row of the model file (a long gun is held further back); defaults suit the pistol */
 static int bv_model_load(const char *root, const char *sub, const char *name, float b[][6], unsigned char c[][3], int cap) {
     char p[PATH_BUF]; const char *at = strstr(root, "/@.apps/"); if (!at || !name[0]) return 0;
     for (const char *q = name; *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-')) return 0;
     snprintf(p, sizeof p, "%.*s/@.apps/doom/models/%s/%s.boxes.pdl", (int)(at - root), root, sub, name);
     FILE *f = fopen(p, "r"); if (!f) return 0;
-    char l[200]; int n = 0;
-    while (n < cap && fgets(l, sizeof l, f)) { double v[6]; int r, g, bl; if (strncmp(l, "BOX", 3)) continue;
+    char l[200]; int n = 0; if (!strcmp(sub, "guns")) { s_hold_mz = -0.20; s_hold_my = -0.10; }
+    while (n < cap && fgets(l, sizeof l, f)) { double v[6]; int r, g, bl; if (!strncmp(l, "HOLD", 4)) { sscanf(l, "HOLD | %lf | %lf", &s_hold_mz, &s_hold_my); continue; } if (strncmp(l, "BOX", 3)) continue;
         if (sscanf(l, "BOX | %lf | %lf | %lf | %lf | %lf | %lf | %d | %d | %d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &r, &g, &bl) != 9) continue;
         for (int k = 0; k < 6; k++) b[n][k] = (float)v[k]; c[n][0] = (unsigned char)r; c[n][1] = (unsigned char)g; c[n][2] = (unsigned char)bl; n++; }
     fclose(f); return n;
@@ -2921,7 +2922,7 @@ static void bv_draw_hand(const char *root) {
     if (nab <= 0) vm_box(o, ax, ay, az, -A, A, -A, A, 0.0, LEN * 0.52, (unsigned char)slv[0], (unsigned char)slv[1], (unsigned char)slv[2], focal);          /* the sleeve */
     VmV hand = vm_add(o, vm_mul(az, LEN * 0.92)); int tool = strstr(item, "axe") || strstr(item, "shovel") || strstr(item, "pick") || strstr(item, "sword") || strstr(item, "hoe");
     if (nmb > 0 && shape[0]) {      /* A REAL GUN MODEL (boxes from obj_boxes_op): placed so the grip sits in the hand (MY, MZ), the muzzle flash at its far end */
-        const double MY = -0.10, MZ = -0.20; double zmax = 0, ytop = 0; long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
+        const double MY = s_hold_my, MZ = s_hold_mz; double zmax = 0, ytop = 0; long long gdt = now_ms - swing; int fl = (swing > 0 && gdt >= 0 && gdt < 300); double fi = fl ? 1.0 - (double)gdt / 300.0 : 0.0;
         for (int q = 0; q < nmb; q++) { vm_box(hand, ax, ay, az, mb[q][0], mb[q][1], mb[q][2] + MY, mb[q][3] + MY, mb[q][4] + MZ, mb[q][5] + MZ, mc[q][0], mc[q][1], mc[q][2], focal);
             if (mb[q][5] > zmax) zmax = mb[q][5]; if (mb[q][3] > ytop) ytop = mb[q][3]; }
         if (fl) vm_box(hand, ax, ay, az, -0.04 * (0.6 + fi), 0.04 * (0.6 + fi), MY + ytop - 0.09, MY + ytop - 0.01, zmax + MZ, zmax + MZ + 0.12 + 0.12 * fi, 255, 230, 100, focal);

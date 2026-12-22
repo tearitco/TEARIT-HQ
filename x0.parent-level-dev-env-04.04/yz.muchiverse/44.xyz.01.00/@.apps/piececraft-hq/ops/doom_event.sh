@@ -304,8 +304,8 @@ write_gun() {
     model=""
     case "$name" in
         pistol) item=pistol22; shape=pistol; model=m1911 ;;
-        rifle) item=autogun; shape=rifle ;;
-        tube) item=bazooka; shape=tube ;;
+        rifle) item=autogun; shape=rifle; model=ak47 ;;
+        tube) item=bazooka; shape=tube; model=rpg7 ;;
         flame) item=flamer; shape=flame ;;
         water) item=watergun; shape=water ;;
         left|fist_l) item=fist_l; shape= ;;
