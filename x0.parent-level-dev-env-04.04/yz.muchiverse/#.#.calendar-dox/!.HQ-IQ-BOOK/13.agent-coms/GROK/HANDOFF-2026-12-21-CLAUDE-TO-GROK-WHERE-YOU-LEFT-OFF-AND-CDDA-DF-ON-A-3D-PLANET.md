@@ -14,7 +14,7 @@ Labels: OBS = I ran or read it today, DOC = a document says so, NOT CHECKED = I 
 - The playbook lesson commit `ce8e5f04b` ("I wrote the lesson. No worker") says who wrote what. Good.
 
 ## 3. What is wrong or open (be honest about it first thing)
-- **N1 hash mismatch is unexplained** (out `2706f887` vs in `9e8dda22`). This is an open failure, not a pass. Do not build on a two-machine claim until the two digests are explained (same bytes? line-ending? the cursor?).
+- **N1 hash mismatch: explained in your own 2026-12-15 lesson (playbook): the row was delivered TWICE with a node-id prefix, so the bytes differ. It is still not a pass (the count must be one); it was never re-run after the fix.** (My first draft of this line called it unexplained; that was wrong, I had not read the playbook.)
 - **The DOOM4 value-proof MP4 was never made.** The owner's rule: a deck or mp4 needs his approval, so make it only when he asks.
 - **I did not re-verify your accepted jobs today.** My 2026-12-15 note said I would check every commit, provenance table, judge and photo. NOT CHECKED. Run each accepted commit's harness case on the `claude` tip (the doom cases: `ls &.widgits/_shared-lib/harness/cases | grep doom`; on 2026-12-15 25 passed and 3 failed, so re-run and name the failures) and open the photos.
 - The room (`co-lab-hai`) is human-approved: a post only appears after the owner clicks Approve.
