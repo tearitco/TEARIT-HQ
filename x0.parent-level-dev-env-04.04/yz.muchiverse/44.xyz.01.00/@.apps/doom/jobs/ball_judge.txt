@@ -1,0 +1,54 @@
+set -e
+cd "$(dirname "$0")"
+gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o bop ballistics_op.c
+mkdir -p bj; cd bj; rm -f *
+ok=0; bad=0
+chk() { want="$1"; shift; got=$("$@" 2>/dev/null) || true; if [ "$got" = "$want" ]; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD: want [$want] got [$got] for $*"; fi; }
+rc() { want=$1; shift; r=0; "$@" >/dev/null 2>&1 || r=$?; if [ "$r" = "$want" ]; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD rc: want $want got $r for $*"; fi; }
+cat > a.pdl <<'EOT'
+# fixture A (zero drag)
+RULE | bullet_mass_mg | 8000
+RULE | charge_mg | 400
+RULE | powder_energy_j_per_g | 3500
+RULE | efficiency_pct | 35
+RULE | barrel_mm | 100
+RULE | drag_ppm_per_m | 0
+RULE | gravity_mm_s2 | 9806
+EOT
+sed 's/drag_ppm_per_m | 0/drag_ppm_per_m | 10000/' a.pdl > b.pdl
+cat > c.pdl <<'EOT'
+RULE | bullet_mass_mg | 4000
+RULE | charge_mg | 200
+RULE | powder_energy_j_per_g | 4000
+RULE | efficiency_pct | 20
+RULE | barrel_mm | 80
+RULE | drag_ppm_per_m | 0
+RULE | gravity_mm_s2 | 9806
+EOT
+chk "MUZZLE energy_mJ=490000 velocity_mm_s=350000 force_mN=4900000" ../bop a.pdl muzzle
+chk "MUZZLE energy_mJ=160000 velocity_mm_s=282842 force_mN=2000000" ../bop c.pdl muzzle
+chk "FLIGHT dist_mm=3000 velocity_mm_s=350000 time_us=8571 drop_um=360" ../bop a.pdl flight 3000
+chk "IMPACT dist_mm=3000 velocity_mm_s=350000 energy_mJ=490000" ../bop a.pdl impact 3000
+chk "FLIGHT dist_mm=3000 velocity_mm_s=339500 time_us=8702 drop_um=371" ../bop b.pdl flight 3000
+chk "IMPACT dist_mm=3000 velocity_mm_s=339500 energy_mJ=461041" ../bop b.pdl impact 3000
+chk "STOPPED dist_mm=100000" ../bop b.pdl flight 100000
+rc 1 ../bop b.pdl flight 100000
+rc 1 ../bop b.pdl impact 100000
+chk "LINT OK rules=7" ../bop a.pdl lint
+rc 0 ../bop a.pdl lint
+sed 's/RULE | efficiency_pct | 35/RULE | efficiency_pct | 101/' a.pdl > e1.pdl
+r=0; ../bop e1.pdl lint >/dev/null 2>&1 || r=$?; [ "$r" = 1 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD lint eff rc $r"; }
+sed '/barrel_mm/d' a.pdl > e2.pdl; rc 2 ../bop e2.pdl muzzle; r=0; ../bop e2.pdl lint >/dev/null 2>&1 || r=$?; [ "$r" = 1 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD lint missing rc $r"; }
+cp a.pdl e3.pdl; echo "RULE | charge_mg | 5" >> e3.pdl; r=0; ../bop e3.pdl lint >/dev/null 2>&1 || r=$?; [ "$r" = 1 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD lint dup rc $r"; }
+sed 's/barrel_mm | 100/barrel_mm | 0/' a.pdl > e4.pdl; r=0; ../bop e4.pdl lint >/dev/null 2>&1 || r=$?; [ "$r" = 1 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD lint zero rc $r"; }
+printf 'RULE | bullet_mass_mg | abc\n' > e5.pdl; rc 2 ../bop e5.pdl muzzle
+printf 'JUNK\n' > e6.pdl; rc 2 ../bop e6.pdl muzzle
+rc 2 ../bop nofile.pdl muzzle
+rc 2 ../bop a.pdl flight 0
+rc 2 ../bop a.pdl flight abc
+rc 2 ../bop a.pdl flight
+rc 2 ../bop a.pdl flight -5
+rc 2 ../bop a.pdl dance
+rc 2 ../bop a.pdl
+rc 2 ../bop
+echo "JUDGE ok=$ok bad=$bad"; [ "$bad" = 0 ]

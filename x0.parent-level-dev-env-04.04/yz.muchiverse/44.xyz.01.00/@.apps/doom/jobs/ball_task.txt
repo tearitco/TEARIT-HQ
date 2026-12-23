@@ -1,0 +1,15 @@
+Write ONE C file ballistics_op.c (C11, standard library only, integers only, NO libm, NO floating point). Compile check: gcc -std=gnu11 -Wall -Wextra -Werror -O2.
+It is the pure PHYSICS op of a gun (energy, speed, force on the bullet, flight). Usage: ballistics_op <rules.pdl> muzzle | flight <dist_mm> | impact <dist_mm> | lint
+Rules file: lines `RULE | name | integer` (fields trimmed, separator `|`; a line whose first non-space character is `#` and blank lines are ignored; any other malformed line = exit 2 with `ERR` on stderr). Required rules: bullet_mass_mg, charge_mg, powder_energy_j_per_g, efficiency_pct, barrel_mm, drag_ppm_per_m, gravity_mm_s2 (all non-negative integers; the first six except drag_ppm_per_m must also be > 0; efficiency_pct 1..100). A missing required rule = exit 2.
+All arithmetic in unsigned long long, truncating division, in EXACTLY this order:
+ energy_mJ   = charge_mg * powder_energy_j_per_g * efficiency_pct / 100          (mg * J/g = mJ)
+ v0_mm_s     = isqrt( 2 * energy_mJ * 1000000000 / bullet_mass_mg )               (isqrt = floor integer square root, exact)
+ force_mN    = energy_mJ * 1000 / barrel_mm                                       (average force over the barrel)
+ muzzle  prints one line:  MUZZLE energy_mJ=<energy_mJ> velocity_mm_s=<v0_mm_s> force_mN=<force_mN>
+ flight <dist_mm> (dist_mm > 0): the drag is a LINEAR loss per metre:  loss = v0 * drag_ppm_per_m * dist_mm / 1000000000 ;  v = v0 - loss. If loss >= v0 (the bullet stops) print `STOPPED dist_mm=<dist_mm>` and exit 1.
+   average speed vavg = (v0 + v) / 2 ;  time_us = dist_mm * 1000000 / vavg ;  drop_um = gravity_mm_s2 * time_us * time_us / 2000000000   (all truncating)
+   prints:  FLIGHT dist_mm=<d> velocity_mm_s=<v> time_us=<time_us> drop_um=<drop_um>
+ impact <dist_mm>: v as in flight (STOPPED -> exit 1); energy_at_target_mJ = bullet_mass_mg * v * v / 2000000000  (use unsigned long long; v*v*mass fits for v up to 1,000,000 mm/s and mass up to 100000 mg)
+   prints:  IMPACT dist_mm=<d> velocity_mm_s=<v> energy_mJ=<energy_at_target_mJ>
+ lint: prints `LINT OK rules=<count of RULE rows>` exit 0, or `LINT FAIL <why>` exit 1 for: a duplicate rule name, a missing required rule, a required value that must be > 0 being 0, efficiency_pct > 100. A rules file that cannot be opened = exit 2 (stderr ERR).
+Exit codes: 0 ok, 1 STOPPED or LINT FAIL, 2 usage / bad number / bad or missing rules. Nothing else on stdout. dist_mm must be a positive integer (digits only) or exit 2.

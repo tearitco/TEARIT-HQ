@@ -1,0 +1,39 @@
+set -e
+cd "$(dirname "$0")"
+gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o sco sync_clip_op.c
+mkdir -p sj; cd sj; rm -f *
+ok=0; bad=0
+ffmpeg -nostdin -v error -y -f lavfi -i color=c=red:s=320x180 -frames:v 1 red.png
+ffmpeg -nostdin -v error -y -f lavfi -i color=c=blue:s=320x180 -frames:v 1 blue.png
+px() { ffmpeg -nostdin -v error -ss "$2" -i "$1" -frames:v 1 -vf "format=rgb24,crop=1:1:$3:$4" -f rawvideo -pix_fmt rgb24 - | od -An -v -tu1 | tr -s ' '; }
+isred() { set -- $1; [ "$1" -gt 190 ] && [ "$2" -lt 90 ] && [ "$3" -lt 90 ]; }
+isblue() { set -- $1; [ "$3" -gt 190 ] && [ "$1" -lt 90 ] && [ "$2" -lt 90 ]; }
+t() { if eval "$2"; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD: $1"; fi; }
+r=0; out=$(../sco red.png blue.png 800 2000 o.mp4 --fps 10) || r=$?
+t "rc 0 and line" '[ "$r" = 0 ] && [ "$out" = "CLIP o.mp4 frames=20 change_frame=8" ]'
+t "size 320x180" '[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 o.mp4)" = "320,180" ]'
+d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 o.mp4); t "duration 2.0 +-0.15" '[ "$(echo "$d" | awk "{print (\$1>1.85 && \$1<2.15)}")" = 1 ]'
+t "no audio stream" '[ -z "$(ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 o.mp4)" ]'
+t "t=0.2 red" 'isred "$(px o.mp4 0.2 160 90)"'
+t "t=0.6 red" 'isred "$(px o.mp4 0.6 160 90)"'
+t "t=1.0 blue" 'isblue "$(px o.mp4 1.0 160 90)"'
+t "t=1.8 blue" 'isblue "$(px o.mp4 1.8 160 90)"'
+r=0; ../sco red.png blue.png 500 1000 c.mp4 --fps 10 --crop 100:60:10:10 >/dev/null || r=$?
+t "crop size 100x60" '[ "$r" = 0 ] && [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 c.mp4)" = "100,60" ]'
+r=0; ../sco red.png blue.png 500 1000 d.mp4 --dry > dry.txt || r=$?
+t "dry rc 0, one RUN line, no file" '[ "$r" = 0 ] && [ "$(wc -l < dry.txt)" = 1 ] && grep -q "^RUN nice -n 15 ffmpeg" dry.txt && [ ! -e d.mp4 ]'
+rc() { want=$1; shift; r=0; "$@" >/dev/null 2>&1 || r=$?; t "rc $want for $*" '[ "$r" = "$want" ]'; }
+rc 2 ../sco red.png blue.png 2000 800 e.mp4
+rc 2 ../sco red.png blue.png 800 800 e.mp4
+rc 2 ../sco red.png blue.png abc 2000 e.mp4
+rc 2 ../sco red.png blue.png 0 2000 e.mp4
+rc 2 ../sco nofile.png blue.png 800 2000 e.mp4
+rc 2 ../sco red.png nofile.png 800 2000 e.mp4
+rc 2 ../sco red.png blue.png 800 2000 e.mp4 --fps 0
+rc 2 ../sco red.png blue.png 800 2000 e.mp4 --fps 99
+rc 2 ../sco red.png blue.png 800 2000 e.mp4 --crop 1:2:3
+rc 2 ../sco red.png blue.png 800 2000 e.mp4 --what
+rc 2 ../sco red.png blue.png 800
+rc 2 ../sco
+[ ! -e e.mp4 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD: a refused call wrote e.mp4"; }
+echo "JUDGE ok=$ok bad=$bad"; [ "$bad" = 0 ]

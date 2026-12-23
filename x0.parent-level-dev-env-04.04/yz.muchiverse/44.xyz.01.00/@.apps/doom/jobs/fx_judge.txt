@@ -1,0 +1,77 @@
+set -e
+cd "$(dirname "$0")"
+gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o fxo fx_op.c -lm
+mkdir -p fj; cd fj; rm -f *
+ok=0; bad=0
+ffmpeg -nostdin -v error -y -f lavfi -i color=c=blue:s=320x180:r=10:d=2 -c:v libx264 -pix_fmt yuv420p base.mp4
+ffmpeg -nostdin -v error -y -f lavfi -i color=c=red:s=60x40 -frames:v 1 red.png
+ffmpeg -nostdin -v error -y -f lavfi -i color=c=blue:s=320x180 -frames:v 1 bluepic.png
+px() { ffmpeg -nostdin -v error -ss "$2" -i "$1" -frames:v 1 -vf "format=rgb24,crop=1:1:$3:$4" -f rawvideo -pix_fmt rgb24 - | od -An -v -tu1 | tr -s ' '; }
+isred() { set -- $1; [ "$1" -gt 190 ] && [ "$2" -lt 90 ] && [ "$3" -lt 90 ]; }
+isblue() { set -- $1; [ "$3" -gt 190 ] && [ "$1" -lt 90 ] && [ "$2" -lt 90 ]; }
+isyel() { set -- $1; [ "$1" -gt 190 ] && [ "$2" -gt 190 ] && [ "$3" -lt 110 ]; }
+isgreen() { set -- $1; [ "$2" -gt 150 ] && [ "$1" -lt 100 ] && [ "$3" -lt 100 ]; }
+iswhite() { set -- $1; [ "$1" -gt 190 ] && [ "$2" -gt 190 ] && [ "$3" -gt 190 ]; }
+t() { if eval "$2"; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD: $1"; fi; }
+cat > a.pdl <<'EOT'
+# fixture
+CIRCLE | 160 | 90 | 40 | 4 | red | 500 | 1500
+ARROW | 20 | 20 | 120 | 20 | 3 | yellow | 0 | 2000
+BOX | 200 | 100 | 60 | 40 | 3 | green | 0 | 2000
+INSET | red.png | 10 | 100 | 60 | 40 | 2 | 0 | 2000
+EOT
+r=0; out=$(../fxo a.pdl base.mp4 o.mp4) || r=$?
+t "rc 0 and summary" '[ "$r" = 0 ] && [ "$out" = "FX o.mp4 frames=20 shapes=3 labels=0 insets=1" ]'
+t "size 320x180" '[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 o.mp4)" = "320,180" ]'
+d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 o.mp4); t "duration 2.0 +-0.15" '[ "$(echo "$d" | awk "{print (\$1>1.85 && \$1<2.15)}")" = 1 ]'
+t "ring red at t=1.0 (200,90)" 'isred "$(px o.mp4 1.0 200 90)"'
+t "ring red at t=1.0 (160,50)" 'isred "$(px o.mp4 1.0 160 50)"'
+t "ring centre blue (160,90)" 'isblue "$(px o.mp4 1.0 160 90)"'
+t "ring absent at t=0.1" 'isblue "$(px o.mp4 0.1 200 90)"'
+t "ring absent at t=1.8" 'isblue "$(px o.mp4 1.8 200 90)"'
+t "arrow shaft yellow (70,20)" 'isyel "$(px o.mp4 0.5 70 20)"'
+t "arrow head yellow (110,20)" 'isyel "$(px o.mp4 0.5 110 20)"'
+t "arrow head wider than the shaft (108,24)" 'isyel "$(px o.mp4 0.5 108 24)"'
+
+t "no arrow beyond the tip (130,20)" 'isblue "$(px o.mp4 0.5 130 20)"'
+t "no arrow below the shaft (70,60)" 'isblue "$(px o.mp4 0.5 70 60)"'
+t "box left edge green (201,120)" 'isgreen "$(px o.mp4 0.5 201 120)"'
+t "box top edge green (230,101)" 'isgreen "$(px o.mp4 0.5 230 101)"'
+t "box interior blue (230,120)" 'isblue "$(px o.mp4 0.5 230 120)"'
+t "inset border white (11,101)" 'iswhite "$(px o.mp4 0.5 11 101)"'
+t "inset picture red (40,120)" 'isred "$(px o.mp4 0.5 40 120)"'
+t "outside the inset blue (100,120)" 'isblue "$(px o.mp4 0.5 100 120)"'
+cat > l.pdl <<'EOT'
+LABEL | HIT | 100 | 60 | 40 | white | 0 | 1500
+EOT
+r=0; ../fxo l.pdl base.mp4 l.mp4 > /dev/null || r=$?
+white() { ffmpeg -nostdin -v error -ss "$2" -i "$1" -frames:v 1 -vf "crop=140:60:100:55" -f rawvideo -pix_fmt rgb24 - | od -An -v -tu1 -w3 | awk '$1>150 && $2>150 && $3>150 {n++} END{print n+0}'; }
+t "label rc 0" '[ "$r" = 0 ]'
+t "label draws white pixels at t=1.0" '[ "$(white l.mp4 1.0)" -gt 40 ]'
+t "label gone at t=1.8" '[ "$(white l.mp4 1.8)" -lt 5 ]'
+# picture input
+printf 'DURATION | 1000\nCIRCLE | 160 | 90 | 40 | 4 | red | 0 | 1000\n' > p.pdl
+r=0; ../fxo p.pdl bluepic.png p.mp4 >/dev/null || r=$?
+t "picture input rc 0, 1 s, ring red" '[ "$r" = 0 ] && isred "$(px p.mp4 0.5 200 90)" && [ "$(ffprobe -v error -show_entries format=duration -of csv=p=0 p.mp4 | awk "{print (\$1>0.9 && \$1<1.15)}")" = 1 ]'
+# dry
+r=0; ../fxo a.pdl base.mp4 dry.mp4 --dry > dry.txt || r=$?
+t "dry" '[ "$r" = 0 ] && [ "$(cat dry.txt)" = "DRY shapes=3 labels=0 insets=1" ] && [ ! -e dry.mp4 ]'
+# hex colour
+printf 'BOX | 10 | 10 | 40 | 40 | 4 | 00FF00 | 0 | 2000\n' > h.pdl
+r=0; ../fxo h.pdl base.mp4 h.mp4 >/dev/null || r=$?
+t "hex colour box green" '[ "$r" = 0 ] && isgreen "$(px h.mp4 0.5 11 30)"'
+# errors never leave an output
+bad_script() { printf '%s\n' "$2" > "$1.pdl"; r=0; ../fxo "$1.pdl" base.mp4 "$1.mp4" >/dev/null 2>&1 || r=$?; t "bad script $1 rc 2 and no output" '[ "$r" = 2 ] && [ ! -e "$1.mp4" ]'; }
+bad_script e1 'WHAT | 1'
+bad_script e2 'CIRCLE | 1 | 2 | 3'
+bad_script e3 'CIRCLE | a | 2 | 3 | 1 | red | 0 | 100'
+bad_script e4 'CIRCLE | 10 | 10 | 5 | 1 | purple | 0 | 100'
+bad_script e5 'CIRCLE | 10 | 10 | 5 | 1 | red | 500 | 100'
+bad_script e6 'LABEL | no;rm | 10 | 10 | 20 | red | 0 | 100'
+bad_script e7 'INSET | nofile.png | 0 | 0 | 20 | 20 | 1 | 0 | 100'
+bad_script e8 'BOX | 1 | 1 | 0 | 5 | 1 | red | 0 | 100'
+r=0; ../fxo a.pdl nofile.mp4 x.mp4 >/dev/null 2>&1 || r=$?; t "missing input rc 2" '[ "$r" = 2 ]'
+r=0; ../fxo nofile.pdl base.mp4 x.mp4 >/dev/null 2>&1 || r=$?; t "missing script rc 2" '[ "$r" = 2 ]'
+r=0; ../fxo a.pdl base.mp4 >/dev/null 2>&1 || r=$?; t "usage rc 2" '[ "$r" = 2 ]'
+r=0; ../fxo >/dev/null 2>&1 || r=$?; t "no args rc 2" '[ "$r" = 2 ]'
+echo "JUDGE ok=$ok bad=$bad"; [ "$bad" = 0 ]
