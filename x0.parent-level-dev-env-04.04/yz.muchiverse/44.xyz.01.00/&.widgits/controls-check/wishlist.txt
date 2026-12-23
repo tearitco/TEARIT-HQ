@@ -93,3 +93,5 @@ WISH | 2026-12-23 | mgsv_stances | crouch, prone, sprint, dive, CQC strike and g
 WISH | 2026-12-23 | kenney_voxel_characters | use the Kenney voxel assets as the house voxel characters (the green monster as the humanoid test enemy); search the checkout and git history first, check the licence file
 WISH | 2026-12-23 | pad_sticks_analog | walk versus jog from the stick tilt (the daemon only has zones today)
 WISH | 2026-12-23 | pad_enter_in_mode | a pad button that enters In mode (Enter alone does not; find the key sequence the editor accepts)
+WISH | 2026-12-23 | shelf_page | a new page next to frontier: all items on shelves (scaled), non-items on the ground at real size, no store; design in 16.game/SHELF-PAGE-ALL-THINGS-ON-SHELVES-AND-GROUND-DESIGN-2026-12-23.md (manifest showroom.pdl + showroom_op + geom_op)
+WISH | 2026-12-23 | text_labels_in_3d | labels for shelf sections and items: the geometry rows have no text, so a shelf page needs a sign box or a text readout
