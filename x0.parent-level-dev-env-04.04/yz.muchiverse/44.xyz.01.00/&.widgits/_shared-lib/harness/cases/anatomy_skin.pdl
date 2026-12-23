@@ -45,7 +45,7 @@ RUN | $T/tools/as.+x | wound | $T/base.csv | $T/anatomy.pdl | humanoid | torso |
 RUN | $T/tools/chk.+x | $T/d4 | t
 EXPECT_OUT | PART torso dim=16x24x8 voxels=2728 | organs-crater-2728
 RUN | $T/tools/chk.+x | $T/d4 | t
-EXPECT_OUT | PART head dim=16x16x16 voxels=1027 | the-head-is-the-skin-shell-only-1027-no-interior
+EXPECT_OUT | PART head dim=16x16x16 voxels=970 | the-head-is-the-skin-shell-only-970-no-interior-1027-minus-57-side-crest-cells
 RUN | $T/tools/as.+x | wound | $T/base.csv | $T/anatomy.pdl | humanoid | torso | fat | $T/x.csv
 EXPECT_EXIT | 5 | NEGATIVE-fat-is-thinner-than-a-voxel-at-this-resolution
 EXPECT_NOFILE | $T/x.csv | and-no-file-is-left

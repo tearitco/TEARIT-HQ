@@ -33,9 +33,11 @@ RUN | awk | -F, | $1=="head" && $2=="F" && ($4==5 \p\p $4==6) && $5==192 && $6==
 EXPECT_OUT_IS | 6 | the-red-crest-comes-down-to-the-hairline-3-cells-times-2-rows
 RUN | awk | -F, | $1=="head" && $2=="F" && ($4==5 \p\p $4==6) && ($5+$6+$7)>120 && !($5==80 && $6==56 && $7==42) && !($5==192 && $6==57 && $7==43) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
 EXPECT_OUT_IS | 0 | the-front-hairline-rows-are-hair-or-crest-only
+RUN | awk | -F, | $1=="head" && ($2=="L" \p\p $2=="R") && $4<=4 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | owner-2026-12-23-NO-CREST-SHAPE-OR-OUTLINE-ON-THE-SIDES-rows-0-to-4-of-the-left-and-right-faces-are-empty
 CASE | invariants
 SCRATCH |
 RUN | awk | -F, | $1=="head" {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
-EXPECT_OUT_IS | 1087 | CONTROL-the-head-keeps-its-1087-cells-the-patch-only-recolours
+EXPECT_OUT_IS | 1030 | CONTROL-the-head-has-1030-cells-1087-minus-the-57-side-crest-cells
 RUN | awk | END{print NR} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
-EXPECT_OUT_IS | 6039 | CONTROL-the-whole-file-keeps-its-6039-rows-torso-arms-and-legs-untouched
+EXPECT_OUT_IS | 5982 | CONTROL-the-whole-file-has-5982-rows-6039-minus-57-torso-arms-and-legs-untouched
