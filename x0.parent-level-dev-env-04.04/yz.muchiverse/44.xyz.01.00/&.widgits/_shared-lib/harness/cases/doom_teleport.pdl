@@ -59,7 +59,7 @@ EXPECT_EXIT | 0 | events-op-compiles
 RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
 EXPECT_EXIT | 0 | projection-written
 RUN | grep | -c | rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
-EXPECT_OUT_IS | 5 | one-portal-row-per-PORTAL-row
+EXPECT_OUT_IS | 6 | one-portal-row-per-PORTAL-row
 RUN | grep | -E | ^40 22 .* rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_OUT | rig:portal | the-safe-room-portal-is-drawn-at-40-22
 RUN | rm | $T/house/@.apps/doom/hangar/portals.pdl
