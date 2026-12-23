@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `side_right`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.side_right
+KIND | spoke
+KEYWORDS | side, right, sidebars, collapsible, optional, layout, editor, minimized, still, exists, portals, minimizes, empty
+SENTENCE | side_right (2026-12-23, D281, owner: "right sidebars should be collapsible and optional per layout editor just like left; chat will be minimized, still exists"): the RIGHT slot is the chat bar or the
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> side_right --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/side_right.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

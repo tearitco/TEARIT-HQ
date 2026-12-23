@@ -1,3 +1,5 @@
 # layout.pdl - the Doom book's default editor layout (2026-12-23). Read by `pal_side <house> book_layout <book> <page>` (see teario-make/layout.pdl).
 # LAYOUT | left | stamps | palettes | pets | none     stamps = the stamp bank; its list is the per-book feed rpg-edit-hq/state/feeds/doom/stamps_ui.txt written by ops/doom_stamp_op.c
+# LAYOUT | right | portals | hai | edit | network | none     (D281, 2026-12-23) the right slot: portals = the teleport portals bar (the chat is MINIMIZED, still exists: footer cell "chat"); the others show the chat in that mode; none = collapsed. Optional: no row = the editor default
 LAYOUT | left | stamps
+LAYOUT | right | portals

@@ -33,10 +33,3 @@ SWITCH       | sw1                | 4 | 65 | lift1
 EXIT         | 15                 | 66
 NEXT         | e1m2_annex
 
-# WRITTEN-BY: grok 2026-12-23. D279 rubber numbers. Existing rows unchanged.
-RULE | rubber_g | 9.8
-RULE | rubber_speed | 12
-RULE | rubber_e | 0.8
-RULE | rubber_life_ms | 4000
-RULE | rubber_stop | 0.4
-RULE | rubber_per_pickup | 10

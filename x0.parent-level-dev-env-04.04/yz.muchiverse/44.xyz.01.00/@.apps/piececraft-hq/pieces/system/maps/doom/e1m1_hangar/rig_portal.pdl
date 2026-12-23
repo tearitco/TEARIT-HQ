@@ -1,0 +1,22 @@
+# The PORTAL marker (D281, 2026-12-23): a small violet column the teleport portals are drawn with (rig:portal rows from hangar_events_op). Like rig_key.pdl it borrows the six drawn parts: the torso is the column, the head its cap, the two arms the two side posts.
+RIG | head | 190 130 255
+RIG | torso | 140 80 240
+RIG | arm | 110 60 220
+RIG | leg | 140 80 240
+SCHEMA | rig | 2
+PART | torso | -     | voxel | 6 | 0.08 0.34 0.06 | 0.04 0 0.03   | 0 0.40 0     | 0 0 0 | 1 1 1 | 255 | skin
+PART | head  | torso | voxel | 6 | 0.22 0.22 0.07 | 0.11 0 0.035  | 0 0.34 0     | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_r | torso | voxel | 4 | 0.13 0.06 0.06 | 0 0.03 0.03   | 0.04 0.14 0  | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_l | torso | voxel | 4 | 0.09 0.06 0.06 | 0 0.03 0.03   | 0.04 0.04 0  | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_r | torso | voxel | 2 | 0.01 0.01 0.01 | 0.005 0 0.005 | 0 0.1 0      | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_l | torso | voxel | 2 | 0.01 0.01 0.01 | 0.005 0 0.005 | 0 0.1 0      | 0 0 0 | 1 1 1 | 255 | skin
+ANIM | idle | 3000 | loop
+ANIM | walk | 3000 | loop
+STATE | 0 | idle | 120
+STATE | 1 | walk | 120
+STATE | 2 | walk | 120
+STATE | 3 | idle | 120
+TRACK | idle | torso | pos_y | 0    | 0.40 | sine
+TRACK | idle | torso | pos_y | 1500 | 0.52 | sine
+TRACK | walk | torso | pos_y | 0    | 0.40 | sine
+TRACK | walk | torso | pos_y | 1500 | 0.52 | sine

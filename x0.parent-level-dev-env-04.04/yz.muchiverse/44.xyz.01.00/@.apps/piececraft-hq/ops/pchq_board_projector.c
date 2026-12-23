@@ -977,8 +977,8 @@ static void feed_sync(const char *state_dir) {
     if (!feeds[0] || !shared[0]) return;
     if (world[0]) { char wb[2048]; if (fs_read(world, wb, sizeof wb) >= -2) for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) if (!strncmp(l, "map_id=", 7)) snprintf(book, sizeof book, "%.90s", l + 7); }
     for (const char *c = book; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-')) { book[0] = 0; break; }
-    static const char *names[2] = { "game_ui.txt", "stamps_ui.txt" };
-    for (int i = 0; i < 2; i++) {
+    static const char *names[3] = { "game_ui.txt", "stamps_ui.txt", "portals_ui.txt" };   /* D281 (2026-12-23): the Doom teleport portals bar */
+    for (int i = 0; i < 3; i++) {
         char src[PATH_MAX + 160], dst[PATH_MAX + 64]; static char sb[65536], db[65536];
         snprintf(src, sizeof src, "%s/%s/%s", feeds, book, names[i]); int n = book[0] ? fs_read(src, sb, sizeof sb) : -1;
         if (n < 0) { snprintf(src, sizeof src, "%s/%s", shared, names[i]); n = fs_read(src, sb, sizeof sb); }

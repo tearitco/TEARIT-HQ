@@ -1,0 +1,35 @@
+# side_right (2026-12-23, D281, owner: "right sidebars should be collapsible and optional per layout editor just like left; chat will be minimized, still exists"): the RIGHT slot is the chat bar or the
+# portals bar. A book's layout.pdl row `LAYOUT | right | portals` shows the portals bar and MINIMIZES the chat (side_right empty, the chat still exists: its footer cell brings it back); a book with no right row
+# gets the chat back; `side side_portal hide` collapses the portals bar; showing one of the two minimizes the other. Per window (the sides file is the window's own). Negative control: the book row disabled.
+RESULTS | ../results/side_right.txt
+ENV | LC_ALL | C
+CASE | right_slot
+SCRATCH |
+COPY | @.apps/rpg-edit-hq/ops/pal_side.c | pal_side.c
+COPY | &.widgits/_shared-lib/harness/fixtures/side_pages/layout.pdl | layout.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/side_pages/prefs.txt | prefs.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/side_right/doom_layout.pdl | doom_layout.pdl
+RUN | sh | -c | cd $T; gcc -std=gnu11 -O2 -w -o ps pal_side.c; mkdir -p h/@.apps/rpg-edit-hq/board/state h/@.apps/rpg-edit-hq/state pkg/pieces/world_01 h/@.apps/earth-moth h/@.apps/doom; cp prefs.txt h/@.apps/rpg-edit-hq/state/prefs.txt; cp layout.pdl h/@.apps/earth-moth/layout.pdl; cp doom_layout.pdl h/@.apps/doom/layout.pdl; printf 'side_right=1\n' > h/@.apps/rpg-edit-hq/board/state/sides.txt; echo built
+EXPECT_OUT_IS | built | the-copy-of-pal_side-builds
+RUN | sh | -c | cd $T; printf 'map_id=doom\ndesk_id=e1m1_hangar\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h book_layout Doom e1m1_hangar > /dev/null; grep -h side_portal h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_portal=1 | entering-doom-shows-the-portals-bar
+RUN | sh | -c | cd $T; grep -c '^side_right=1' h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | 0 | and-the-chat-is-minimized
+RUN | sh | -c | cd $T; grep -h side_right h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | side_right= | the-chat-key-still-exists-it-is-only-empty
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/pkg ./ps $T/h side side_right toggle > /dev/null; cat h/@.apps/rpg-edit-hq/board/state/sides.txt | grep -E 'side_right|side_portal' | tr '\n' ' '
+EXPECT_OUT | side_right=1 | the-chat-cell-brings-the-chat-back
+EXPECT_OUT | side_portal= | and-minimizes-the-portals-bar
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/pkg ./ps $T/h side side_portal toggle > /dev/null; cat h/@.apps/rpg-edit-hq/board/state/sides.txt | grep -E 'side_right|side_portal' | tr '\n' ' '
+EXPECT_OUT | side_portal=1 | the-portals-cell-shows-the-portals-bar
+EXPECT_OUT | side_right= | and-minimizes-the-chat
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/pkg ./ps $T/h side side_portal hide > /dev/null; cat h/@.apps/rpg-edit-hq/board/state/sides.txt | grep -E 'side_right|side_portal' | tr '\n' ' '
+EXPECT_OUT | side_portal= | the-minimize-cell-collapses-the-portals-bar
+RUN | sh | -c | cd $T; grep -c '^side_right=1' h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | 0 | and-nothing-is-forced-open-the-right-side-is-empty
+RUN | sh | -c | cd $T; PCHQ_PKG=$T/pkg ./ps $T/h side side_portal show > /dev/null; printf 'map_id=earth-moth\ndesk_id=page_a\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps $T/h book_layout Earth-moth page_a > /dev/null; cat h/@.apps/rpg-edit-hq/board/state/sides.txt | grep -E 'side_right|side_portal' | tr '\n' ' '
+EXPECT_OUT | side_right=1 | leaving-doom-gives-the-chat-back
+EXPECT_OUT | side_portal= | and-drops-the-portals-bar
+RUN | sh | -c | cd $T; sed -i 's/!strcmp(wantr, "portals")/!strcmp(wantr, "NEVER")/' pal_side.c; gcc -std=gnu11 -O2 -w -o ps2 pal_side.c; rm -f h/@.apps/rpg-edit-hq/board/state/book_layout_last.txt; printf 'side_right=1\n' > h/@.apps/rpg-edit-hq/board/state/sides.txt; printf 'map_id=doom\ndesk_id=e1m1_hangar\n' > pkg/pieces/world_01/state.txt; PCHQ_PKG=$T/pkg ./ps2 $T/h book_layout Doom e1m1_hangar > /dev/null; grep -c '^side_portal=1' h/@.apps/rpg-edit-hq/board/state/sides.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-with-the-portals-row-disabled-the-portals-bar-does-not-open
+CLEAN |

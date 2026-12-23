@@ -10,3 +10,5 @@ HOOK | page_change | @.apps/earth-moth/ops/+x/page_camera_hook_op.+x | ${HOUSE} 
 HOOK | page_change | &.widgits/_shared-lib/ops/+x/hud_op.+x | page ${HOUSE} ${BOOK} ${PAGE}
 # 2026-12-23: the Doom stamp bank. The bar list of the doom book is the per-book feed state/feeds/doom/stamps_ui.txt; `feed` writes it (nothing else) when the open book is doom.
 HOOK | page_change | @.apps/doom/ops/+x/doom_stamp_op.+x | ${HOUSE} feed ${BOOK}
+# 2026-12-23 (D281): the Doom teleport portals. The right bar list is the per-book feed state/feeds/doom/portals_ui.txt; `feed` writes it (nothing else) when the open book is doom.
+HOOK | page_change | @.apps/doom/ops/+x/doom_portal_op.+x | ${HOUSE} feed ${BOOK}

@@ -1,0 +1,91 @@
+# doom_teleport (2026-12-23, D281): the TELEPORT PORTALS. `player teleport <id>` is a ledger verb: one row IN | teleport | <id> plus the effect row TELEPORT | player | <id> | x | y,
+# the marine's cell and facing become the portal's (hangar/portals.pdl), NO monster phase runs, a pickup under the portal is not taken. Refused (exit 3, nothing written) when
+# the portal's cell is a wall, holds a live monster, or lies on another desk; an unknown id is a usage error (exit 2). The ledger replays (a move after a teleport is accepted) and a
+# hand-edited teleport row (an id that is not a portal) is refused on the next op. The events projection draws one rig:portal row per portal of the desk (negative control: no file, no rows).
+# Hand values: the safe pocket is (40,22) facing S; the start room portal (7,66) facing E; the map's spawn is (9,66).
+RESULTS | ../results/doom_teleport.txt
+ENV | LC_ALL | C
+CASE | teleport
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | player | teleport | safe
+EXPECT_EXIT | 0 | teleport-to-the-safe-room
+EXPECT_OUT | pos_x=40 pos_y=22 | the-op-says-the-new-cell
+RUN | cat | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=40 | projection-x
+EXPECT_OUT | pos_y=22 | projection-y
+EXPECT_OUT | facing=S | projection-facing
+RUN | tail | -n | 2 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT | IN \p teleport \p safe | the-input-row
+EXPECT_OUT | TELEPORT \p player \p safe \p 40 \p 22 | the-effect-row
+EXPECT_OUT_LACKS | phase | NO-monster-phase-after-a-teleport
+RUN | $T/dh.+x | $T/house | player | move | S
+EXPECT_EXIT | 0 | CONTROL-a-move-after-the-teleport-replays-and-is-accepted
+EXPECT_OUT | pos_x=40 pos_y=23 | the-move-started-from-the-portal-cell
+RUN | $T/dh.+x | $T/house | player | teleport | start
+EXPECT_EXIT | 0 | teleport-back-to-the-start-room
+EXPECT_OUT | pos_x=7 pos_y=66 | back-at-7-66
+RUN | $T/dh.+x | $T/house | player | teleport | nowhere
+EXPECT_EXIT | 2 | an-unknown-portal-is-a-usage-error
+RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | before
+WRITE | house/@.apps/doom/hangar/portals.pdl | PORTAL | safe | safe room | e1m1_hangar | 40 | 22 | S\nPORTAL | start | start room | e1m1_hangar | 7 | 66 | E\nPORTAL | wall | in a wall | e1m1_hangar | 0 | 63 | N\nPORTAL | imp | on an imp | e1m1_hangar | 11 | 70 | N\nPORTAL | annex | other desk | e1m2_annex | 5 | 5 | N\nPORTAL | ok | fine | e1m1_hangar | 12 | 66 | W\n
+RUN | $T/dh.+x | $T/house | player | teleport | wall
+EXPECT_EXIT | 3 | a-wall-cell-is-refused
+RUN | $T/dh.+x | $T/house | player | teleport | imp
+EXPECT_EXIT | 3 | a-cell-holding-a-live-monster-is-refused
+RUN | $T/dh.+x | $T/house | player | teleport | annex
+EXPECT_EXIT | 3 | a-portal-of-another-desk-is-refused
+RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | $before | three-refusals-wrote-no-row
+RUN | $T/dh.+x | $T/house | player | teleport | ok
+EXPECT_EXIT | 0 | CONTROL-the-same-file-still-teleports-to-a-good-portal
+EXPECT_OUT | pos_x=12 pos_y=66 | at-12-66
+RUN | sh | -c | printf 'IN \p teleport \p ghost\n' >> $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+RUN | $T/dh.+x | $T/house | player | move | E
+EXPECT_EXIT | 4 | a-hand-written-teleport-to-no-portal-is-refused-by-the-replay
+CASE | portal_sprites
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+MKDIR | house/@.apps/doom/ops/+x
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | the-projection-exists
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | projection-written
+RUN | grep | -c | rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT_IS | 4 | one-portal-row-per-PORTAL-row
+RUN | grep | -E | ^40 22 .* rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT | rig:portal | the-safe-room-portal-is-drawn-at-40-22
+RUN | rm | $T/house/@.apps/doom/hangar/portals.pdl
+RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -c | rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-CONTROL-no-portals-file-no-portal-rows
+CASE | shell
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/piececraft-hq/ops
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+WRITE | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom\ndesk_id=e1m1_hangar\n
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+EXPECT_EXIT | 0 | CONTROL-a-move-adds-phase-rows
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | ph1
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | teleport | safe
+EXPECT_EXIT | 0 | the-game-shell-runs-the-teleport-verb
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | $ph1 | NO-monster-phase-after-a-teleport-through-the-shell
+RUN | grep | -E | ^(pos_x\ppos_y)= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=40 | in-the-safe-room-x
+EXPECT_OUT | pos_y=22 | in-the-safe-room-y
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | teleport | nowhere
+EXPECT_EXIT | 2 | an-unknown-portal-through-the-shell-is-refused
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | teleport
+EXPECT_EXIT | 2 | a-teleport-without-an-id-is-refused

@@ -1,0 +1,7 @@
+# rubber_rules.pdl (2026-12-23, D279/D281): the numbers of the blue rubber ball, drafted by Grok (WRITTEN-BY grok 2026-12-23), ONE authority for ball_sim_op and the future ammo verb. They are NOT in rules.pdl: doom_hangar_op refuses any RULE key it does not know ("rules refused"), and merging them there stopped the whole game (found and fixed 2026-12-23, same day).
+RULE | rubber_g | 9.8
+RULE | rubber_speed | 12
+RULE | rubber_e | 0.8
+RULE | rubber_life_ms | 4000
+RULE | rubber_stop | 0.4
+RULE | rubber_per_pickup | 10

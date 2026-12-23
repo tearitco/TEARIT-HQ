@@ -327,8 +327,13 @@ int main(int argc, char **argv) {
         kv_set(lastp, "book", bk);
         char prp[4300], pst[32] = ""; snprintf(prp, sizeof prp, "%s/@.apps/rpg-edit-hq/state/prefs.txt", house); kv_get(prp, "sidebar_start", pst, sizeof pst);
         if (pst[0] && strcmp(pst, "last") && strcmp(pst, "layout")) { printf("BOOK_LAYOUT %s skipped (sidebar_start=%s wins)\n", bk, pst); return 0; }
+        char wantr[32] = "";   /* D281 (2026-12-23): the book's RIGHT bar: LAYOUT | right | portals|hai|edit|network|none */
         char lp[4300], want[32] = ""; snprintf(lp, sizeof lp, "%s/@.apps/%s/layout.pdl", house, bk); FILE *lf = fopen(lp, "r");
-        if (lf) { char row[200], a[24], c[32]; while (fgets(row, sizeof row, lf)) { if (row[0] == '#') continue; if (sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "left")) snprintf(want, sizeof want, "%s", c); } fclose(lf); }
+        if (lf) { char row[200], a[24], c[32]; while (fgets(row, sizeof row, lf)) { if (row[0] == '#') continue; if (sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "left")) snprintf(want, sizeof want, "%s", c); else if (sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "right")) snprintf(wantr, sizeof wantr, "%s", c); } fclose(lf); }
+        { char curp[8] = ""; kv_get(sides, "side_portal", curp, sizeof curp);   /* D281: the right slot is the portals bar or the chat bar, never both; the other one is only minimized (the footer cell brings it back) */
+          if (!strcmp(wantr, "portals")) { kv_set(sides, "side_portal", "1"); kv_set(sides, "side_right", ""); }
+          else if (!strcmp(wantr, "none")) { kv_set(sides, "side_portal", ""); kv_set(sides, "side_right", ""); }
+          else if (wantr[0] || curp[0]) { kv_set(sides, "side_portal", ""); kv_set(sides, "side_right", "1"); } }
         char sp0[4200], cur[8] = ""; snprintf(sp0, sizeof sp0, "%s/sides.txt", bdir(house)); kv_get(sp0, "side_stamp", cur, sizeof cur);
         if (!strcmp(want, "stamps")) verb = "stamps"; else if (!strcmp(want, "palettes")) verb = "open"; else if (!strcmp(want, "pets")) verb = "pets"; else if (!strcmp(want, "none")) verb = "none";
         else if (cur[0]) verb = "open"; else { printf("BOOK_LAYOUT %s no default\n", bk); return 0; }
@@ -359,6 +364,7 @@ int main(int argc, char **argv) {
                     char row[200], a[24], c[32];
                     while (fgets(row, sizeof row, bf)) {
                         if (row[0] != '#' && sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "left")) snprintf(ll, sizeof ll, "%s", c);
+                        else if (row[0] != '#' && sscanf(row, " LAYOUT | %23[a-z] | %31[a-z]", a, c) == 2 && !strcmp(a, "right")) snprintf(lr, sizeof lr, "%s", c);   /* D281: the book's own right bar wins over the editor-wide one */
                     }
                     fclose(bf);
                 }
@@ -366,7 +372,8 @@ int main(int argc, char **argv) {
         }
         if (ll[0] && strcmp(ll, "palettes") && strcmp(ll, "pets") && strcmp(ll, "none") && strcmp(ll, "stamps")) ll[0] = 0;   /* stamps allowed 2026-11-19 (per-book default, verb book_layout) */
         if (lr[0]) { char cm[4200]; snprintf(cm, sizeof cm, "%s/flag_chatmode.txt", bdir(house));   /* 2026-12-21 (D256 B): the chat mode is PER WINDOW, in the same folder as this window's sides.txt */
-            if (!strcmp(lr, "none")) kv_set(sides, "side_right", "");
+            if (!strcmp(lr, "portals")) { kv_set(sides, "side_portal", "1"); kv_set(sides, "side_right", ""); }   /* D281 */
+            else if (!strcmp(lr, "none")) { kv_set(sides, "side_right", ""); kv_set(sides, "side_portal", ""); }
             else if (!strcmp(lr, "hai") || !strcmp(lr, "edit") || !strcmp(lr, "network")) { kv_set(sides, "side_right", "1"); FILE *cf = fopen(cm, "w"); if (cf) { fprintf(cf, "%s\n", lr); fclose(cf); } } }
         char pgm[32] = ""; { char b2[80], p2[80]; if (cur_book_page(house, b2, sizeof b2, p2, sizeof p2)) page_last(house, b2, p2, pgm, sizeof pgm); }   /* the page shown: its remembered choice wins */
         const char *m = pgm[0] ? pgm : ll[0] ? ll : (!strcmp(want, "pets") || !strcmp(want, "palettes") || !strcmp(want, "none")) ? want : (last[0] ? last : SIDE_FIRST_RUN);
@@ -376,9 +383,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "pets")) { if (log_hist) hist_add(house, "pets"); kv_set(sides, "side_left", "1"); kv_set(sides, "side_pal", ""); kv_set(sides, "side_stamp", ""); }
     else if (!strcmp(verb, "none")) { if (log_hist) hist_add(house, "none"); kv_set(sides, "side_left", ""); kv_set(sides, "side_pal", ""); kv_set(sides, "side_stamp", ""); }
     else if (!strcmp(verb, "stamps")) { if (log_hist) hist_add(house, "stamps"); kv_set(sides, "side_stamp", "1"); kv_set(sides, "side_left", ""); kv_set(sides, "side_pal", ""); }   /* the Make stamp bank (a Mario Maker style item bank, 2026-11-18): the left slot shows it instead of pets or palettes; the list itself is the game feed state/stamps_ui.txt */
-    else if (!strcmp(verb, "side") && !strcmp(arg, "side_right")) {   /* 2026-12-21 (owner: "a layout change on one rpg-edit pid changes the others"): the RIGHT bar show / hide / toggle, written to THIS window's sides.txt (bdir: PCHQ_PKG for an extra window), not the shared one. side <key> [show|hide|toggle]; only side_right is allowed. */
+    else if (!strcmp(verb, "side") && (!strcmp(arg, "side_right") || !strcmp(arg, "side_portal"))) {   /* 2026-12-21 (owner: "a layout change on one rpg-edit pid changes the others"): the RIGHT bar show / hide / toggle, written to THIS window's sides.txt (bdir: PCHQ_PKG for an extra window), not the shared one. side <key> [show|hide|toggle]; only side_right is allowed. */
         char cur[8] = ""; kv_get(sides, arg, cur, sizeof cur); const char *md = argc > 4 ? argv[4] : "toggle";
-        int want = !strcmp(md, "show") ? 1 : !strcmp(md, "hide") ? 0 : !cur[0]; kv_set(sides, arg, want ? "1" : ""); }
+        int want = !strcmp(md, "show") ? 1 : !strcmp(md, "hide") ? 0 : !cur[0]; kv_set(sides, arg, want ? "1" : "");
+        if (want) kv_set(sides, !strcmp(arg, "side_portal") ? "side_right" : "side_portal", ""); }   /* D281: portals and chat share the right slot: showing one minimizes the other (it still exists) */
     else if (!strcmp(verb, "tiles") || !strcmp(verb, "pick")) { if (log_hist) hist_add(house, "palettes");
         /* pick <key>: at the list = open that palette (at its first level with a choice), at a level = choose it and go down */
         char np[4300]; snprintf(np, sizeof np, "%s/pal_nav.txt", bdir(house)); char nk[64], nl[16]; kv_get(np, "kind", nk, sizeof nk); kv_get(np, "level", nl, sizeof nl);

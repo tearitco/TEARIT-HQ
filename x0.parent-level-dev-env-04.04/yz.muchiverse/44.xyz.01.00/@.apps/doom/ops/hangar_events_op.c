@@ -61,10 +61,28 @@ static void wound_name(const char *argv0, const char *dir, const char *id, const
     if (strcmp(removed, "none")) { char *tok[16]; int nt = 0; for (char *t = strtok(removed, ","); t && nt < 16; t = strtok(NULL, ",")) tok[nt++] = t; for (int q = nt - 1; q >= 0 && nc < 16; q--) snprintf(cand[nc++], sizeof cand[0], "%.39s", tok[q]); }
     for (int q = 0; q < nc; q++) { char vp[1300]; snprintf(vp, sizeof vp, "%s/rig_%s~%s.skin.csv", dir, id, cand[q]); if (!access(vp, R_OK)) { snprintf(out, on, "%s~%s", id, cand[q]); return; } }
 }
+/* D281 (2026-12-23): PORTALS are drawn as `rig:portal` rows (rig_portal.pdl beside the events, a small violet column) at every PORTAL row of @.apps/doom/hangar/portals.pdl whose desk is the desk of the projection (desk= in play_state.txt). No file, no portals. */
+static void portal_rows(const char *argv0, const char *desk, FILE *out) {
+    char self[4096], path[4200], ln[300], *fl[8];
+    FILE *pf;
+    if (!desk[0] || !realpath(argv0, self)) return;
+    for (int up = 0; up < 3; up++) { char *s = strrchr(self, '/'); if (!s) return; *s = 0; }   /* .../ops/+x/op -> .../doom */
+    snprintf(path, sizeof path, "%s/hangar/portals.pdl", self);
+    pf = fopen(path, "r"); if (!pf) return;
+    while (fgets(ln, sizeof ln, pf)) {
+        int k = 0; char *p = ln;
+        ln[strcspn(ln, "\r\n")] = 0;
+        if (strncmp(ln, "PORTAL", 6)) continue;
+        while (k < 8) { char *bar = strchr(p, '|'); if (bar) *bar = 0; while (*p == ' ') p++; fl[k++] = p; { char *e = p + strlen(p); while (e > p && e[-1] == ' ') *--e = 0; } if (!bar) break; p = bar + 1; }
+        if (k == 7 && !strcmp(fl[3], desk)) fprintf(out, "%d %d 150 90 240 rig:portal 0 2 0\n", atoi(fl[4]), atoi(fl[5]));
+    }
+    fclose(pf);
+}
 int main(int argc, char **argv) {
     char sp[1024], tp[1100], ep[1024], line[256];
     FILE *f;
     int hx = 0, hy = 0, have_h = 0, halive = 0, keyred = 1, have_key = 0;
+    char pdesk[40] = "";           /* desk= in the projection, for the portal rows (D281) */
     int hhp = -1, hmax = 100;   /* the hero hit points (hp=) and the hero maximum: hp_max= when the projection has it, else the HUD value 100 (GAME CONVENTION, D280) */
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
@@ -94,6 +112,7 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
         if (!strncmp(line, "last_hit_seq=", 13)) { hitseq = atoi(line + 13); continue; }
         if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
+        if (!strncmp(line, "desk=", 5)) { snprintf(pdesk, sizeof pdesk, "%s", line + 5); continue; }
         if (!strncmp(line, "key_red=", 8)) { keyred = atoi(line + 8); have_key = 1; continue; }
         if (!strncmp(line, "hp=", 3)) { hhp = atoi(line + 3); continue; }
         if (!strncmp(line, "hp_max=", 7) && atoi(line + 7) > 0) { hmax = atoi(line + 7); continue; }
@@ -132,6 +151,7 @@ int main(int argc, char **argv) {
     /* PICKUP red is cell 9,64 in hangar/rules.pdl. Drawn only while key_red is still 0, and only on the hangar desk. */
     if (have_key && keyred == 0 && !strstr(ep, "e1m2_annex"))
         fprintf(f, "9 64 220 20 30 rig:key 0 2 0\n");   /* 2026-12-23: the red key is a small bobbing rig (rig_key.pdl), not a one-cell red cube */
+    portal_rows(argv[0], pdesk, f);   /* D281 */
     if (!settle && have_h == 3 && sdir && (slen > 0 || lact == 2)) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
         /* Start 1.2 cells out so the eye is not inside the rod. The rod sits above the floor, not across the lens. */

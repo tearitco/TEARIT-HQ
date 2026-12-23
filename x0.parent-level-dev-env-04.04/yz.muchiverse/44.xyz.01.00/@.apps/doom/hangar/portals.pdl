@@ -1,0 +1,8 @@
+# portals.pdl - the Doom hangar's TELEPORT PORTALS (D281, 2026-12-23, owner: "put asa in a safe place; a button to teleport him in the right sidebar, to different locations we will mark with portal sprites").
+# PORTAL | id | label | desk | x | y | facing (N E S W)      read by ops/doom_hangar_op.c (the rule: `player teleport <id>`, ledger row `IN | teleport | <id>`), ops/hangar_events_op.c (draws a rig:portal sprite on the cell) and ops/doom_portal_op.c (the right bar's rows).
+# Cells are (x, y) with y growing SOUTH, as in rules.pdl. A portal cell must be walkable floor. The id is a short word (it is a ledger value).
+# `safe` is the small walled pocket at the top of the hangar map: it is NOT connected to the hangar floor (checked by flood fill 2026-12-23: 36 cells, the start room and every imp are in another region), so no monster can reach the marine there.
+PORTAL | safe  | safe room   | e1m1_hangar | 40 | 22 | S
+PORTAL | start | start room  | e1m1_hangar | 7 | 66 | E
+PORTAL | east  | east yard   | e1m1_hangar | 92 | 68 | W
+PORTAL | north | north hall  | e1m1_hangar | 17 | 59 | S

@@ -122,11 +122,16 @@ typedef struct {
 
 /* 2026-12-01 (D196, roadmap step 4): one ledger input is a player step, a player shot, or ONE monster behaviour (a phase).
  * A phase has no direction: dir is the phase index (PH_SIGHT, PH_ATTACK, PH_CHASE). Every monster action is an IN | phase row. */
-enum { IN_MOVE, IN_SHOOT, IN_MELEE, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK };
+enum { IN_MOVE, IN_SHOOT, IN_MELEE, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK, IN_TELEPORT };
 enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
 static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
 typedef struct { int kind; int dir; int face; } Input; /* face is -1, or the look cardinal kept while strafing or stepping back */
 
+/* D281 (2026-12-23, owner: "a button to teleport him to different locations we will mark with portal sprites"): PORTALS are DATA (hangar/portals.pdl: PORTAL | id | label | desk | x | y | facing). A teleport is a ledger row `IN | teleport | <id>`; the rule is here: the portal must be on the CURRENT desk, its cell must not be solid or hold a live monster, and the player must be alive. It sets the position and the facing and nothing else (no pickup is collected, no door opens). */
+typedef struct { char id[24], desk[24]; int x, y, face; } Portal;
+static Portal PT[16];
+static int npt;
+static int portal_index(const char *id) { for (int i = 0; i < npt; i++) if (!strcmp(PT[i].id, id)) return i; return -1; }
 static Rules R;
 static char map[MAPH][MAPW];
 static int map_len[MAPH];
@@ -423,6 +428,31 @@ static int mon_at(const World *w, int x, int y) {
     return -1;
 }
 
+static int load_portals(const char *house) {
+    char path[4200], line[400], raw[400], *fl[8];
+    FILE *pf;
+    npt = 0;
+    snprintf(path, sizeof path, "%s/@.apps/doom/hangar/portals.pdl", house);
+    pf = fopen(path, "r");
+    if (!pf) return 1;   /* no portals file: no portals (not an error) */
+    while (fgets(line, sizeof line, pf)) {
+        int k, f;
+        line[strcspn(line, "\r\n")] = 0;
+        if (!line[0] || line[0] == '#') continue;
+        snprintf(raw, sizeof raw, "%s", line);
+        k = split(raw, fl, 8);
+        if (k != 7 || strcmp(fl[0], "PORTAL") || npt >= 16) continue;
+        f = fl[6][0] == 'N' ? 0 : fl[6][0] == 'E' ? 1 : fl[6][0] == 'S' ? 2 : fl[6][0] == 'W' ? 3 : -1;
+        if (f < 0) continue;
+        snprintf(PT[npt].id, sizeof PT[0].id, "%.23s", fl[1]);
+        snprintf(PT[npt].desk, sizeof PT[0].desk, "%.23s", fl[3]);
+        PT[npt].x = atoi(fl[4]); PT[npt].y = atoi(fl[5]); PT[npt].face = f;
+        npt++;
+    }
+    fclose(pf);
+    return 1;
+}
+
 static int cheb(int x0, int y0, int x1, int y1) {
     int dx = abs(x1 - x0), dy = abs(y1 - y0);
     return dx > dy ? dx : dy;
@@ -660,6 +690,15 @@ static int apply_input(World *w, Input in) {
 #endif
     memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq); memset(w->dead_seq, 0, sizeof w->dead_seq);
 #endif
+    if (in.kind == IN_TELEPORT) {   /* D281: refused (exit 3) unless alive, the portal is on THIS desk, and its cell is free */
+        const Portal *pt;
+        if (in.dir < 0 || in.dir >= npt || w->status != ST_ALIVE) return 3;
+        pt = &PT[in.dir];
+        if (strcmp(pt->desk, R.desk) || cell_solid(pt->x, pt->y) || mon_at(w, pt->x, pt->y) >= 0) return 3;
+        w->px = pt->x; w->py = pt->y; w->facing = pt->face;
+        emit("TELEPORT | player | %s | %d | %d", pt->id, pt->x, pt->y);
+        return 0;
+    }
     if (in.kind == IN_TURN) {
         w->facing = in.dir ? (w->facing + 1) & 3 : (w->facing + 3) & 3;
         emit("TURN | player | %c", in.dir ? 'R' : 'L');
@@ -805,6 +844,8 @@ static int generate(const Input *ins, int n, World *w) {
 #endif
         } else if (ins[i].kind == IN_LEVEL) {
             emit("IN | level | %s", LV[1].r.desk);          /* the NEXT desk's name (D197); a refused row is not kept */
+        } else if (ins[i].kind == IN_TELEPORT) {
+            emit("IN | teleport | %s", ins[i].dir >= 0 && ins[i].dir < npt ? PT[ins[i].dir].id : "?");   /* D281; a refused row is not kept */
         } else if (ins[i].kind == IN_TURN) {
             emit("IN | turn | %c", ins[i].dir ? 'R' : 'L');
         } else if (ins[i].kind == IN_USE) {
@@ -850,6 +891,7 @@ static void write_projection(const char *path, const World *w) {
 }
 
 int main(int argc, char **argv) {
+    const char *tp_id = NULL;   /* D281: the portal id of `player teleport <id>` */
     char house[PB], book[PB], desk[PB], play[PB], proj[PB], rawl[MAXLINES][LINEW];
     int nraw = 0, rc, i, nin = 0, new_dir = -1, new_kind = -1, new_face = -1;
     int full = 0;             /* 1 = a full turn: the player input, then the three monster phases (the raw verbs move, shoot, fire) */
@@ -904,6 +946,10 @@ int main(int argc, char **argv) {
             else if (argv[4][0] == 'R' && !argv[4][1]) new_dir = 1;
             else usage();
             new_kind = IN_TURN; pl_verb = "turn";
+        } else if (!strcmp(argv[3], "teleport")) {   /* D281: player teleport <portal id> */
+            if (argc != 5) usage();
+            tp_id = argv[4];   /* resolved after the portals are loaded (below) */
+            new_kind = IN_TELEPORT; pl_verb = "teleport";
         } else if (!strcmp(argv[3], "use")) {
             if (argc != 4) usage();
             new_kind = IN_USE; pl_verb = "use";
@@ -945,6 +991,8 @@ int main(int argc, char **argv) {
     }
     snprintf(book, sizeof book, "%s/@.apps/piececraft-hq/pieces/system/maps/doom", house);
     if (load_rules(house) != 1) { fprintf(stderr, "rules refused\n"); return 4; }
+    load_portals(house);   /* D281: data; no file = no portals */
+    if (tp_id && (new_dir = portal_index(tp_id)) < 0) { fprintf(stderr, "unknown portal: %s\n", tp_id); return 2; }
     snprintf(desk, sizeof desk, "%s/%s", book, R.desk);
     snprintf(play, sizeof play, "%s/play.txt", desk);
     snprintf(proj, sizeof proj, "%s/play_state.txt", desk);
@@ -1001,6 +1049,13 @@ int main(int argc, char **argv) {
         }
         if (!strcmp(fl[1], "restart")) {
             ins[nin].kind = IN_RESTART; ins[nin].dir = 0;
+            nin++;
+            continue;
+        }
+        if (!strcmp(fl[1], "teleport")) {   /* D281: an unknown portal id is not parsed here: the whole-file replay refuses the ledger */
+            int pi = portal_index(fl[2]);
+            if (pi < 0) continue;
+            ins[nin].kind = IN_TELEPORT; ins[nin].dir = pi;
             nin++;
             continue;
         }
@@ -1077,7 +1132,7 @@ int main(int argc, char **argv) {
         rc = generate(ins, ncount, &w);
         if (rc) {
             if (new_kind == IN_TURN) fprintf(stderr, "refused by a rule: turn %c\n", new_dir ? 'R' : 'L');
-            else if (new_kind == IN_LEVEL || new_kind == IN_PHASE || new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK)
+            else if (new_kind == IN_LEVEL || new_kind == IN_PHASE || new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK || new_kind == IN_TELEPORT)
                 fprintf(stderr, "refused by a rule: %s\n", pl_verb[0] ? pl_verb : verb);
             else fprintf(stderr, "refused by a rule: %s %c\n", pl_verb[0] ? pl_verb : verb, DIRCH[new_dir]);
             return 3;
@@ -1096,7 +1151,7 @@ int main(int argc, char **argv) {
         printf("ok phase %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", PH_NAME[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else if (new_kind == IN_TURN)
         printf("ok turn %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", new_dir ? 'R' : 'L', ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
-    else if (new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK)
+    else if (new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK || new_kind == IN_TELEPORT)
         printf("ok %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else
         printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);

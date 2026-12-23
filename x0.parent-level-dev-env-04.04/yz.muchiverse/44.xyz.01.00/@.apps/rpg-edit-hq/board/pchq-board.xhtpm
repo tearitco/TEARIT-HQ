@@ -2,7 +2,7 @@
      A copy of the layout-studio sandbox board (pinned side bars) with rpg-edit-hq's own rows: the pets and stats are the LEFT bar, chat is the RIGHT bar, the bag hotbar is the bottom overlay,
      the dropdowns are rpg-edit-hq's. The canvas is the board engine frame (2D default, 0 = 3D, 1-4 POV, camera keys, backtick = glyph view) of the book maps/rpg-edit-hq that rpg_edit_hq.+x exports.
      Launch: sh @.apps/rpg-edit-hq/board/open_board.sh. vars: rpg-edit-hq's state files FIRST, the board's after, so canvas_raw / interact_* are the board's. RULES: no angle brackets inside comments. -->
-<window label="rpg-edit-hq board" class="pchq-board-pal database-window managed user-resizable" vars="../state/ui.txt ../state/clock_ui.txt state/ui.txt state/pchq/ui.txt state/sides.txt state/pal.txt state/prefs_ui.txt state/ctx.txt gm_defaults.txt state/game_ui.txt state/stamps_ui.txt ../state/layout_ui.txt state/body_ui.txt state/chat_ui.txt state/hud_ui.txt">
+<window label="rpg-edit-hq board" class="pchq-board-pal database-window managed user-resizable" vars="../state/ui.txt ../state/clock_ui.txt state/ui.txt state/pchq/ui.txt state/sides.txt state/pal.txt state/prefs_ui.txt state/ctx.txt gm_defaults.txt state/game_ui.txt state/stamps_ui.txt state/portals_ui.txt ../state/layout_ui.txt state/body_ui.txt state/chat_ui.txt state/hud_ui.txt">
   <module src="@.apps/piececraft-hq/ops/+x/pchq_board_projector.+x" args="rpg-edit-hq-pchq"/>
   <page name="main">
     <tabbar id="toolbar" class="pchq-toolbar">
@@ -178,6 +178,14 @@
           <item id="pt-${ptile.#}" class="pchq-ft sprite-inline sprite-big skin-bar" label="${ptile.glyph}" sprite="${ptile.sprite}" show="${pal_is_tiles}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' arm ${ptile.#}"/>
         </repeat>
       </row>
+      <!-- 2026-12-23 (D281, owner: "a button to teleport him in the right sidebar; right sidebars collapsible and optional per layout, just like left; chat will be minimized, still exists"): RIGHT pinned bar, the PORTALS bar. Shares the right slot with the chat bar (pal_side `side side_portal` and `book_layout` write side_portal and side_right together; the _ hides it, the footer `portals` cell brings it back). Fed by the per-book feed state/portals_ui.txt (portal_on, n_portal, portal_<i>_label, portal_<i>_act), written by @.apps/doom/ops/doom_portal_op.c from @.apps/doom/hangar/portals.pdl. -->
+      <row id="side-t" class="canvas-overlay-right ov-pin ov-scroll ov-chrome pchq-hotbar theme" show="${side_portal}">
+        <text label="portals" class="hb-quiet ov-title theme-3 ov-line"/>
+        <item id="st-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' side side_portal hide"/>
+        <repeat count="${n_portal}" bind="portal">
+          <item id="pt${portal.#}" class="pchq-ft skin-bar" label="${portal.label}" action="${portal.act}"/>
+        </repeat>
+      </row>
       <!-- RIGHT pinned bar: chat as the selected entity (Harold or a pet). -->
       <row id="side-r" class="canvas-overlay-right ov-pin ov-scroll ov-chrome pchq-hotbar theme" show="${side_right}">
         <text label="chat - ${active_name}" class="hb-quiet ov-title theme-3 ov-line" show="${chat_is_edit}"/>
@@ -243,6 +251,7 @@
       <item id="bd-toggle" class="pchq-ft" label="body" action="'${HOUSE}/@.apps/make_clone/ops/+x/makehuman_body_op.+x' '${HOUSE}' open"/>
       <item id="sp-toggle" class="pchq-ft" label="palettes" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' open"/>
       <item id="sr-toggle" class="pchq-ft" label="chat" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' side side_right toggle"/>
+      <item id="pt-toggle" class="pchq-ft" label="portals" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' side side_portal toggle"/>
       <item id="hb-toggle" class="pchq-ft" label="hb" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' toggle hb"/>
       <repeat count="${n_ent}" bind="ent">
         <item id="eok${ent.#}" class="pchq-ft sprite-inline sprite-big hpb-ok" label="${ent.label} ${ent.hpb}" sprite="${ent.sprite}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' selev '${ent.kind}' '${ent.label}' '${ent.x}' '${ent.y}' '${ent.z}' '${ent.id}'" show="${ent.hp_ok}"/>

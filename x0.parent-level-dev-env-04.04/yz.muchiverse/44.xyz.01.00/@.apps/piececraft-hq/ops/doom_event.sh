@@ -500,6 +500,7 @@ case "$VERB" in
             restart) PAGE=restart ;;
             tick) ;;
             shoot) ;;
+            teleport) ;;   # D281: a portal button (the right bar); a FREE action: the raw op, no monster phase (like turning)
             *) exit 2 ;;
         esac
         # 2026-12-01 (D196, roadmap step 4): a player move or fire is the PLAYER page alone (`player move|fire`, no monster phase), then the
@@ -511,6 +512,9 @@ case "$VERB" in
             "$OPBIN" "$HOUSE" melee || exit $?
         elif [ "$A2" = tick ]; then
             "$OPBIN" "$HOUSE" tick || exit $?
+        elif [ "$A2" = teleport ]; then
+            [ -n "$A3" ] || exit 2
+            "$OPBIN" "$HOUSE" player teleport "$A3" || exit $?
         else
             RC=127
             if [ -f "$HOUSE/@.apps/doom/events/$PAGE/event_pkg/pages/page_1/cmd_1.sh" ]; then
