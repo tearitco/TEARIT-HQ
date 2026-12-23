@@ -1,0 +1,59 @@
+# doom_free_turn (2026-12-22, D270): TURNING COSTS NO MONSTER PHASE. The real shell doom_event.sh (copied into a scratch house, where it finds its own
+# house by its location) runs `hangar turn R`: the play ledger gets exactly two rows (IN | turn | R, TURN | player | R), no `IN | phase` row, the facing becomes S,
+# the imp does not move; the next fire goes south. A move still adds phase rows (control). Negative control: a sed-mutant of the shell that keeps MON_PHASES after a turn.
+RESULTS | ../results/doom_free_turn.txt
+ENV | LC_ALL | C
+CASE | free-turn
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/piececraft-hq/ops
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+WRITE | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom\ndesk_id=e1m1_hangar\n
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+EXPECT_EXIT | 0 | move-east-1
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | ph1
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+EXPECT_EXIT | 0 | move-east-2
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | ph2
+CALC | gain | $ph2 | - | $ph1
+EXPECT_GE | $gain | 1 | CONTROL-a-move-adds-phase-rows
+RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | n1
+RUN | grep | -E | ^mon.imp1.(x\py)= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+CAPTURE | imp1
+EXPECT_OUT | mon.imp1.x= | imp-x-was-read
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | turn | R
+EXPECT_EXIT | 0 | turn-right
+RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | n2
+CALC | added | $n2 | - | $n1
+EXPECT_EQ | $added | 2 | exactly-two-rows-added-by-a-turn
+RUN | tail | -n | 2 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT | IN \p turn \p R | the-input-row
+EXPECT_OUT | TURN \p player \p R | the-turn-row
+EXPECT_OUT_LACKS | phase | NO-phase-row-after-a-turn
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | $ph2 | phase-row-count-unchanged-by-the-turn
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | facing=S | facing-is-south
+RUN | grep | -E | ^mon.imp1.(x\py)= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+CAPTURE | imp1b
+EXPECT_EQ | $imp1b | $imp1 | the-imp-did-not-move-on-a-turn
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | fire
+EXPECT_EXIT | 0 | fire-after-turn
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | shot_dir=S | the-shot-follows-the-facing
+CASE | negative-control-mutant-shell
+RUN | cp | $HOUSE/@.apps/piececraft-hq/ops/doom_event.sh | $T/house/@.apps/piececraft-hq/ops/doom_event_mut.sh
+RUN | sed | -i | s/\[ "\$A2" = turn \] \&\& MON_PHASES=""/[ "$A2" = turnX ] \&\& MON_PHASES=""/ | $T/house/@.apps/piececraft-hq/ops/doom_event_mut.sh
+RUN | cmp | -s | $HOUSE/@.apps/piececraft-hq/ops/doom_event.sh | $T/house/@.apps/piececraft-hq/ops/doom_event_mut.sh
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event_mut.sh | hangar | turn | L
+EXPECT_EXIT | 0 | mutant-turn-runs
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | ph3
+CALC | mgain | $ph3 | - | $ph2
+EXPECT_GE | $mgain | 1 | CONTROL-the-mutant-turn-adds-phase-rows-so-the-no-phase-check-would-FAIL
+CLEAN |

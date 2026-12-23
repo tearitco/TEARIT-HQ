@@ -1,0 +1,95 @@
+# sfx_mix_op (2026-12-22, D268): mixes timed sound effects under a narration wav. Built from source with -Werror; fixtures by ffmpeg lavfi only. Checks: --dry prints one RUN line and writes nothing;
+# a mix with an SFX at 1000 ms keeps the voice length, is >= 6 dB louder in 1.0-1.3 s and unchanged (+-0.5 dB) in 0-0.5 s; an empty sfx file gives sample-identical output; every bad input exits 2.
+# Negative control: a mutant with the delay forced to 0 is loud before 1.0 s, so the 'quiet before 1.0 s' check would fail.
+RESULTS | ../results/sfx_mix_op.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/s.+x | $HOUSE/&.widgits/_shared-lib/ops/sfx_mix_op.c
+EXPECT_EXIT | 0 | builds-from-source-with-no-warning
+RUN | ffmpeg | -v | error | -y | -nostdin | -f | lavfi | -i | sine=frequency=440:duration=2:sample_rate=24000 | -af | volume=0.05 | -c:a | pcm_s16le | $T/v.wav
+EXPECT_EXIT | 0 | voice-fixture
+RUN | ffmpeg | -v | error | -y | -nostdin | -f | lavfi | -i | sine=frequency=1000:duration=0.3:sample_rate=44100 | -af | volume=0.8 | -c:a | pcm_s16le | $T/x.wav
+EXPECT_EXIT | 0 | sfx-fixture
+WRITE | one.pdl | # one effect\nSFX \p $T/x.wav \p 1000 \p 1.0\n
+WRITE | empty.pdl | # no effects\n
+WRITE | bad_off1.pdl | SFX \p $T/x.wav \p -5 \p 1.0\n
+WRITE | bad_off2.pdl | SFX \p $T/x.wav \p abc \p 1.0\n
+WRITE | bad_off3.pdl | SFX \p $T/x.wav \p 70000 \p 1.0\n
+WRITE | bad_gain.pdl | SFX \p $T/x.wav \p 100 \p 4.0\n
+WRITE | bad_row.pdl | NOISE \p $T/x.wav \p 100 \p 1.0\n
+WRITE | missing_wav.pdl | SFX \p $T/nope.wav \p 100 \p 1.0\n
+CASE | dry
+RUN | $T/s.+x | $T/v.wav | $T/one.pdl | $T/dry.wav | --dry
+EXPECT_EXIT | 0 | dry-exits-0
+EXPECT_OUT | RUN nice -n 15 ffmpeg | dry-prints-a-RUN-line
+RUN | sh | -c | $T/s.+x $T/v.wav $T/one.pdl $T/dry.wav --dry \p wc -l
+EXPECT_OUT_IS | 1 | dry-prints-exactly-one-line
+EXPECT_NOFILE | $T/dry.wav | dry-wrote-nothing
+CASE | mix
+RUN | $T/s.+x | $T/v.wav | $T/one.pdl | $T/out.wav
+EXPECT_EXIT | 0 | mix-exits-0
+EXPECT_EXISTS | $T/out.wav | output-exists
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/v.wav
+CAPTURE | dv
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out.wav
+CAPTURE | do
+CALC | dd | $do | - | $dv
+EXPECT_LE | $dd | 0.05 | duration-not-longer-than-voice-plus-0.05
+EXPECT_GE | $dd | -0.05 | duration-not-shorter-than-voice-minus-0.05
+RUN | sh | -c | ffmpeg -v info -nostdin -ss 1.0 -t 0.3 -i $T/v.wav -af volumedetect -f null - 2>&1 \p sed -n 's/.*max_volume: \([-0-9.]*\) dB.*/\1/p'
+CAPTURE | vloud
+RUN | sh | -c | ffmpeg -v info -nostdin -ss 1.0 -t 0.3 -i $T/out.wav -af volumedetect -f null - 2>&1 \p sed -n 's/.*max_volume: \([-0-9.]*\) dB.*/\1/p'
+CAPTURE | oloud
+CALC | gain | $oloud | - | $vloud
+EXPECT_GE | $gain | 6 | window-1.0-1.3-at-least-6-dB-louder-than-voice-alone
+RUN | sh | -c | ffmpeg -v info -nostdin -ss 0.0 -t 0.5 -i $T/v.wav -af volumedetect -f null - 2>&1 \p sed -n 's/.*max_volume: \([-0-9.]*\) dB.*/\1/p'
+CAPTURE | vq
+RUN | sh | -c | ffmpeg -v info -nostdin -ss 0.0 -t 0.5 -i $T/out.wav -af volumedetect -f null - 2>&1 \p sed -n 's/.*max_volume: \([-0-9.]*\) dB.*/\1/p'
+CAPTURE | oq
+CALC | dq | $oq | - | $vq
+EXPECT_LE | $dq | 0.5 | quiet-before-1.0s-not-louder
+EXPECT_GE | $dq | -0.5 | quiet-before-1.0s-not-quieter
+CASE | empty-sfx
+RUN | $T/s.+x | $T/v.wav | $T/empty.pdl | $T/same.wav
+EXPECT_EXIT | 0 | empty-sfx-exits-0
+RUN | sh | -c | ffmpeg -v error -nostdin -i $T/v.wav -f s16le - \p md5sum
+CAPTURE | h1
+RUN | sh | -c | ffmpeg -v error -nostdin -i $T/same.wav -f s16le - \p md5sum
+CAPTURE | h2
+EXPECT_EQ | $h1 | $h2 | empty-sfx-output-is-sample-identical-to-the-voice
+RUN | sh | -c | ffmpeg -v error -nostdin -i $T/out.wav -f s16le - \p md5sum
+CAPTURE | h4
+EXPECT_NE | $h1 | $h4 | CONTROL-a-real-mix-differs-from-the-voice-so-the-md5-check-can-fail
+CASE | errors
+RUN | $T/s.+x
+EXPECT_EXIT | 2 | no-args-exits-2
+RUN | $T/s.+x | $T/none.wav | $T/one.pdl | $T/e.wav
+EXPECT_EXIT | 2 | missing-voice-exits-2
+RUN | $T/s.+x | $T/v.wav | $T/missing_wav.pdl | $T/e.wav
+EXPECT_EXIT | 2 | missing-sfx-wav-exits-2
+RUN | $T/s.+x | $T/v.wav | $T/bad_off1.pdl | $T/e.wav
+EXPECT_EXIT | 2 | offset-minus-5-exits-2
+RUN | $T/s.+x | $T/v.wav | $T/bad_off2.pdl | $T/e.wav
+EXPECT_EXIT | 2 | offset-abc-exits-2
+RUN | $T/s.+x | $T/v.wav | $T/bad_off3.pdl | $T/e.wav
+EXPECT_EXIT | 2 | offset-70000-exits-2
+RUN | $T/s.+x | $T/v.wav | $T/bad_gain.pdl | $T/e.wav
+EXPECT_EXIT | 2 | gain-4.0-exits-2
+RUN | $T/s.+x | $T/v.wav | $T/bad_row.pdl | $T/e.wav
+EXPECT_EXIT | 2 | row-that-is-not-SFX-exits-2
+EXPECT_NOFILE | $T/e.wav | no-output-written-by-any-refused-input
+CASE | negative-control-no-delay
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/sfx_mix_op.c | $T/m.c
+RUN | sed | -i | s/i + 1, s\[i\].gain, s\[i\].off, s\[i\].off, i/i + 1, s[i].gain, 0L, 0L, i/ | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/sfx_mix_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | mutant-builds
+RUN | $T/m.+x | $T/v.wav | $T/one.pdl | $T/mut.wav
+EXPECT_EXIT | 0 | mutant-runs
+RUN | sh | -c | ffmpeg -v info -nostdin -ss 0.0 -t 0.5 -i $T/mut.wav -af volumedetect -f null - 2>&1 \p sed -n 's/.*max_volume: \([-0-9.]*\) dB.*/\1/p'
+CAPTURE | mq
+CALC | dmq | $mq | - | $vq
+EXPECT_GE | $dmq | 6 | CONTROL-mutant-is-loud-before-1.0s-so-the-quiet-check-would-FAIL
+CLEAN |

@@ -1,0 +1,46 @@
+# doom_bolt_rows (2026-12-22, D268): the shot rows of hangar_events_op are STAMPED. After a fire east: the tracer row has 15 fields, field 7 (stamp) and field 8 (flight ms)
+# positive integers, field 9 = 1 (toward +x); the flash row has a positive stamp; a move removes both; a shot north has field 9 = 2. Negative control: a sed-mutant that writes 0 for the stamp.
+RESULTS | ../results/doom_bolt_rows.txt
+ENV | LC_ALL | C
+CASE | bolt
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | move | E
+RUN | $T/dh.+x | $T/house | fire
+EXPECT_EXIT | 0 | fire-east
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | events-after-fire
+RUN | awk | /tracer/ {print "NF=" NF " stamp=" ($7 ~ /^[0-9]+$/ && $7 > 0) " flight=" ($8 ~ /^[0-9]+$/ && $8 > 0) " pos=" $9} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT_IS | NF=15 stamp=1 flight=1 pos=1 | tracer-east-15-fields-stamp-flight-positive-pos-1
+RUN | awk | /flash/ {print "NF=" NF " stamp=" ($7 ~ /^[0-9]+$/ && $7 > 0)} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT | stamp=1 | flash-stamp-positive
+RUN | $T/dh.+x | $T/house | move | S
+EXPECT_EXIT | 0 | move-south
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EXIT | 0 | events-after-move
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | tracer | tracer-gone-after-a-move
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | flash | flash-gone-after-a-move
+RUN | $T/dh.+x | $T/house | player | turn | L
+RUN | $T/dh.+x | $T/house | player | turn | L
+RUN | $T/dh.+x | $T/house | player | fire
+RUN | grep | -c | shot_dir=N | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT_IS | 1 | shot-dir-is-north-after-two-left-turns-from-south
+RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | awk | /tracer/ {print "NF=" NF " pos=" $9} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT_IS | NF=15 pos=2 | tracer-north-pos-2
+CASE | negative-control-zero-stamp
+RUN | cp | $HOUSE/@.apps/doom/ops/hangar_events_op.c | $T/m.c
+RUN | sed | -i | s/stamp_ms(), flight, pos/0L, flight, pos/ | $T/m.c
+RUN | cmp | -s | $HOUSE/@.apps/doom/ops/hangar_events_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | mutant-builds
+RUN | $T/m.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | awk | /tracer/ {print "stamp=" ($7 ~ /^[0-9]+$/ && $7 > 0)} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT_IS | stamp=0 | CONTROL-mutant-stamp-is-not-positive-so-the-real-assertion-would-FAIL
+CLEAN |
