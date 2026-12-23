@@ -1,0 +1,15 @@
+# hud.pdl: the rmmc (Asa) HUD as a stat TABLE (data), read by `hud_op page` (the editor page-change hook, once per window; owner 2026-12-23: hp and food on screen while possessed, a window shows only its own game).
+# STAT | id | kind | key | max | per | full | half | empty | label | placement | show        (format and rules: the header of &.widgits/_shared-lib/ops/hud_op.c)
+# The two numbers come from play/hud_stats.txt, written by ops/rmmc_stats_op.c (its keys are hp= and hunger=, folded by vox_op hunger; the same lines rmmc_driver.c reads).
+# kind text: a missing key reads as 0, never as a full meter. HUNGER RISES as Asa gets hungrier (hunger_max 40, vox/rules.pdl line 37), so it is shown as a number, not as a full meter.
+# max 20 = survival_hp_max (vox/rules.pdl line 228); max 40 = hunger_max (line 37). text rows do not use max; it is kept as the documented range.
+STAT | health | text | hp     | 20 | - | - | - | - | HP     | above_hotbar | always
+STAT | hunger | text | hunger | 40 | - | - | - | - | HUNGER | above_hotbar | always
+# the one state file this table reads (relative to the house). It exists only after rmmc_stats_op has run with survival on.
+SOURCE | @.apps/rmmc/play/hud_stats.txt
+# THIS WINDOW'S OWN UI (the same rows as the Doom table): the shared editor feed carries whichever game wrote last, so these blank the other games' bar and chat title in this window only.
+SET | gmbar_on |
+SET | gm_pop |
+SET | gm_title |
+SET | gm_chat_title |
+SET | gm_nl | 0

@@ -1,0 +1,76 @@
+# rmmc_hud (2026-12-23): the rmmc (Asa) HP and HUNGER on screen per window. Chain: vox_op folds the ledger -> rmmc_stats_op writes play/hud_stats.txt (hp=, hunger=) -> hud_op page reads it (SOURCE row of @.apps/rmmc/hud.pdl) and writes THIS window's pieces/display/hud_lines.txt and board/state/hud_ui.txt.
+# The ledger is the same fixture as the rmmc_stats_op case: spawn with survival off, survival on, HURT 5, WAIT 4. HAND values: hp 20 - 5 = 15, then the turn-4 regen tick gives hp 16; hunger = 4 (turns 2 to 5). A second HURT 3 gives hp 13, hunger still 4.
+# Everything runs in a SCRATCH house under $T (the live play/ folder, the live ledger and the live windows are never written; the live vox data is only read).
+RESULTS | ../results/rmmc_hud.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hud.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
+EXPECT_EXIT | 0 | hud-op-builds-with-no-warning
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rmmc_stats_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_stats_op.c
+EXPECT_EXIT | 0 | rmmc-stats-op-builds-with-no-warning
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | vox-op-builds-the-fold-the-stats-op-calls
+RUN | mkdir | -p | $T/h/@.apps/rmmc/play | $T/h/inst/instances/w1/pieces/display | $T/h/inst/instances/w1/board/state
+EXPECT_EXIT | 0 | scratch-house-and-one-scratch-window-instance
+RUN | cp | $HOUSE/@.apps/rmmc/hud.pdl | $T/h/@.apps/rmmc/hud.pdl
+EXPECT_EXIT | 0 | the-rmmc-table-is-copied-into-the-scratch-house
+
+CASE | fold-and-page
+RUN | $T/vox_op.+x | move | $HOUSE/@.apps/rmmc/vox | $T/led | asa | 3 | 3 | 3
+EXPECT_EXIT | 0 | asa-spawns-one-turn-with-survival-off
+RUN | $T/vox_op.+x | survival | $HOUSE/@.apps/rmmc/vox | $T/led | on
+EXPECT_EXIT | 0 | survival-on-is-a-ledger-row
+RUN | $T/vox_op.+x | hurt | $HOUSE/@.apps/rmmc/vox | $T/led | asa | 5 | test
+EXPECT_EXIT | 0 | one-hurt-row
+RUN | $T/vox_op.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/led | 4
+EXPECT_EXIT | 0 | four-turn-rows-folded-as-one-wait
+RUN | $T/rmmc_stats_op.+x | $T/vox_op.+x | $HOUSE/@.apps/rmmc/vox | $T/led | asa | $T/h/@.apps/rmmc/play/hud_stats.txt
+EXPECT_EXIT | 0 | the-stats-file-is-written-into-the-scratch-house
+RUN | cat | $T/h/@.apps/rmmc/play/hud_stats.txt
+EXPECT_OUT | hp=16 | the-stats-file-key-hp-is-sixteen
+EXPECT_OUT | hunger=4 | the-stats-file-key-hunger-is-four
+ENV | PCHQ_PKG | $T/h/inst/instances/w1
+RUN | $T/hud.+x | page | $T/h | rmmc | p1
+EXPECT_EXIT | 0 | the-page-hook-runs-for-the-rmmc-book
+RUN | cat | $T/h/inst/instances/w1/pieces/display/hud_lines.txt
+EXPECT_OUT | l0=HP 16 | HP-sixteen-is-drawn-for-this-window
+EXPECT_OUT | l1=HUNGER 4 | HUNGER-four-is-drawn-for-this-window
+EXPECT_OUT_LACKS | HP 20 | a-full-HP-meter-must-not-show-for-a-live-actor
+RUN | cat | $T/h/inst/instances/w1/board/state/hud_ui.txt
+EXPECT_OUT | gmbar_on= | another-games-bar-is-blanked-in-this-window-only
+EXPECT_OUT | gm_nl=0 | a-SET-row-with-a-value
+EXPECT_OUT_LACKS | gm_on | the-window-file-never-claims-the-shared-feed
+EXPECT_OUT_LACKS | hudb_x | the-window-file-has-no-shared-feed-position-vars
+
+CASE | live-update
+RUN | $T/vox_op.+x | hurt | $HOUSE/@.apps/rmmc/vox | $T/led | asa | 3 | test
+EXPECT_EXIT | 0 | a-second-hurt-row
+RUN | $T/rmmc_stats_op.+x | $T/vox_op.+x | $HOUSE/@.apps/rmmc/vox | $T/led | asa | $T/h/@.apps/rmmc/play/hud_stats.txt
+EXPECT_EXIT | 0 | the-stats-file-is-rewritten
+RUN | cat | $T/h/@.apps/rmmc/play/hud_stats.txt
+EXPECT_OUT | hp=13 | the-rewritten-stats-file-says-thirteen
+RUN | $T/hud.+x | page | $T/h | rmmc | p1
+EXPECT_EXIT | 0 | the-page-hook-runs-again
+RUN | cat | $T/h/inst/instances/w1/pieces/display/hud_lines.txt
+EXPECT_OUT | l0=HP 13 | HP-thirteen-is-on-screen-after-the-second-hurt
+EXPECT_OUT_LACKS | l0=HP 16 | NEGATIVE-CONTROL-the-old-HP-must-not-remain-on-screen
+
+CASE | negative-controls
+RUN | mkdir | -p | $T/h2/@.apps/rmmc/play | $T/h2/inst/instances/w2/pieces/display | $T/h2/inst/instances/w2/board/state
+EXPECT_EXIT | 0 | a-second-scratch-house-for-the-controls
+WRITE | h2/@.apps/rmmc/hud.pdl | STAT | health | text | hp | 20 | - | - | - | - | HP | above_hotbar | always\nSTAT | hunger | text | hunger | 40 | - | - | - | - | HUNGER | above_hotbar | always\nSOURCE | @.apps/rmmc/play/nosuch.txt\n
+ENV | PCHQ_PKG | $T/h2/inst/instances/w2
+RUN | $T/hud.+x | page | $T/h2 | rmmc | p1
+EXPECT_EXIT | 3 | NEGATIVE-CONTROL-a-missing-stats-file-exits-3-and-is-not-silent
+WRITE | h2/@.apps/rmmc/hud.pdl | STAT | health | text | hpx | 20 | - | - | - | - | HP | above_hotbar | always\nSTAT | hunger | text | hunger | 40 | - | - | - | - | HUNGER | above_hotbar | always\nSOURCE | @.apps/rmmc/play/hud_stats.txt\n
+RUN | cp | $T/h/@.apps/rmmc/play/hud_stats.txt | $T/h2/@.apps/rmmc/play/hud_stats.txt
+EXPECT_EXIT | 0 | the-stats-file-copied-into-the-second-scratch-house
+RUN | $T/hud.+x | page | $T/h2 | rmmc | p1
+EXPECT_EXIT | 0 | the-wrong-key-table-still-runs
+RUN | cat | $T/h2/inst/instances/w2/pieces/display/hud_lines.txt
+EXPECT_OUT_LACKS | l0=HP 13 | NEGATIVE-CONTROL-a-wrong-key-must-NOT-draw-the-real-HP
+EXPECT_OUT | l0=HP 0 | a-missing-key-reads-as-zero-never-as-a-full-meter
+
+CLEAN |

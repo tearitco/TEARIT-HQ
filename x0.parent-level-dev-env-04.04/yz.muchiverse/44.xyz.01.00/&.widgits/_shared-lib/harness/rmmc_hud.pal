@@ -1,0 +1,4 @@
+# rmmc_hud.pal - wiring check: rmmc HP and HUNGER on screen per window (hud_op page). See cases/rmmc_hud.pdl
+exec ./ops/+x/harness_case_op.+x cases/rmmc_hud.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/rmmc_hud.pdl
+halt
