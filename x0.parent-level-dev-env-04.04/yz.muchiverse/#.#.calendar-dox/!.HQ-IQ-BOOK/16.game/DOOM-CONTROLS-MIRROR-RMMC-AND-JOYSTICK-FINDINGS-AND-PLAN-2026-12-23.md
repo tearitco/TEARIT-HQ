@@ -72,3 +72,5 @@ RESTORE: the game was left in the post-drive state (turn 21, In ON, marine posse
 - The first-person of the older film was a raised, tilted camera (gun in the sky, bolt on the floor): not first person.
 - Wanted next (owner): a visible FACE (eyes), the pistol arm held OUT while idle and walking, shots only along the facing, arrow = face that way and walk.
 - Triangles: the engine has ONE static triangle mesh per page; animated triangle creatures are not built (D276).
+
+- 2026-12-23 incident: clicking the 3D map of the LIVE hangar window fired four shots and the marine (HP 5) died in the live ledger; see skill pchq-3d-board-driving section 9. Mouse clicks on the canvas are look gestures only when the marine is possessed AND no stamp is armed; the fire comes through a different path.
