@@ -1,0 +1,32 @@
+# DRAFT box rig for a Doom duck companion. Not installed. Colours are GUESS.
+# Shape copied from piececraft-hq maps/doom/e1m1_hangar/rig_imp1.pdl.
+# No MODEL or CLIP rows: anatomy duck/mesh.txt is a fitted page header (10 lines) plus mesh.bin, not a .vanim.
+RIG | body | 240 210 60
+RIG | head | 240 220 80
+RIG | beak | 220 140 40
+RIG | wing | 230 230 230
+RIG | foot | 200 120 40
+
+SCHEMA | rig | 2
+PART | torso | -    | voxel | 6 | 0.36 0.22 0.22 | 0.18 0 0.11 | 0 0.16 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | head  | torso | voxel | 4 | 0.18 0.16 0.16 | 0.09 0 0.08 | 0.20 0.18 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | beak  | head  | voxel | 2 | 0.12 0.04 0.04 | 0.06 0 0.02 | 0.12 0.04 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | wing_l | torso | voxel | 3 | 0.16 0.04 0.22 | 0.08 0 0.11 | 0 0.18 0.16 | 0 0 0 | 1 1 1 | 255 | skin
+PART | wing_r | torso | voxel | 3 | 0.16 0.04 0.22 | 0.08 0 0.11 | 0 0.18 -0.16 | 0 0 0 | 1 1 1 | 255 | skin
+PART | foot_l | torso | voxel | 2 | 0.06 0.16 0.08 | 0.03 0.16 0.04 | 0.06 0 0.06 | 0 0 0 | 1 1 1 | 255 | skin
+PART | foot_r | torso | voxel | 2 | 0.06 0.16 0.08 | 0.03 0.16 0.04 | 0.06 0 -0.06 | 0 0 0 | 1 1 1 | 255 | skin
+ANIM | idle | 2400 | loop
+ANIM | walk | 800 | loop
+STATE | 0 | idle | 120
+STATE | 1 | walk | 120
+STATE | 2 | walk | 120
+TRACK | idle | head | pos_y | 0 | 0.18 | sine
+TRACK | idle | head | pos_y | 1200 | 0.20 | sine
+TRACK | idle | wing_l | rot_z | 0 | 6 | sine
+TRACK | idle | wing_l | rot_z | 1200 | -6 | sine
+TRACK | walk | foot_l | rot_x | 0 | 25 | sine
+TRACK | walk | foot_l | rot_x | 400 | -25 | sine
+TRACK | walk | foot_r | rot_x | 0 | -25 | sine
+TRACK | walk | foot_r | rot_x | 400 | 25 | sine
+TRACK | walk | torso | pos_y | 0 | 0.16 | sine
+TRACK | walk | torso | pos_y | 400 | 0.18 | sine

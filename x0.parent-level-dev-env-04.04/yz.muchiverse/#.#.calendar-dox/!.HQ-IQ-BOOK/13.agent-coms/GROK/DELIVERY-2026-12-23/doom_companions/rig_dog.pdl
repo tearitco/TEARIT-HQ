@@ -1,0 +1,38 @@
+# DRAFT box rig for a Doom dog companion. Not installed. Colours are GUESS.
+# Shape copied from piececraft-hq maps/doom/e1m1_hangar/rig_imp1.pdl (SCHEMA 2, PART, ANIM, STATE, TRACK).
+# No MODEL or CLIP rows: there is no dog .vanim. Quadruped: four legs, no arms.
+RIG | body | 140 90 40
+RIG | head | 90 60 30
+RIG | ear | 40 20 20
+RIG | leg | 80 50 20
+RIG | nose | 30 20 20
+
+SCHEMA | rig | 2
+PART | torso | -     | voxel | 8 | 0.70 0.28 0.28 | 0.35 0 0.14 | 0 0.28 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | head  | torso | voxel | 6 | 0.28 0.28 0.28 | 0.14 0 0.14 | 0.42 0.28 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | ear_l | head  | voxel | 2 | 0.08 0.16 0.04 | 0.04 0 0.02 | -0.10 0.28 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | ear_r | head  | voxel | 2 | 0.08 0.16 0.04 | 0.04 0 0.02 | 0.10 0.28 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_fl | torso | voxel | 3 | 0.10 0.28 0.10 | 0.05 0.28 0.05 | 0.22 0 0.10 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_fr | torso | voxel | 3 | 0.10 0.28 0.10 | 0.05 0.28 0.05 | 0.22 0 -0.10 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_bl | torso | voxel | 3 | 0.10 0.28 0.10 | 0.05 0.28 0.05 | -0.22 0 0.10 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_br | torso | voxel | 3 | 0.10 0.28 0.10 | 0.05 0.28 0.05 | -0.22 0 -0.10 | 0 0 0 | 1 1 1 | 255 | skin
+ANIM | idle | 2400 | loop
+ANIM | walk | 800 | loop
+STATE | 0 | idle | 120
+STATE | 1 | walk | 120
+STATE | 2 | walk | 120
+TRACK | idle | head | pos_y | 0 | 0.28 | sine
+TRACK | idle | head | pos_y | 1200 | 0.30 | sine
+TRACK | idle | ear_l | rot_z | 0 | 4 | sine
+TRACK | idle | ear_l | rot_z | 1200 | -4 | sine
+TRACK | walk | leg_fl | rot_x | 0 | 35 | sine
+TRACK | walk | leg_fl | rot_x | 400 | -35 | sine
+TRACK | walk | leg_br | rot_x | 0 | 35 | sine
+TRACK | walk | leg_br | rot_x | 400 | -35 | sine
+TRACK | walk | leg_fr | rot_x | 0 | -35 | sine
+TRACK | walk | leg_fr | rot_x | 400 | 35 | sine
+TRACK | walk | leg_bl | rot_x | 0 | -35 | sine
+TRACK | walk | leg_bl | rot_x | 400 | 35 | sine
+TRACK | walk | torso | pos_y | 0 | 0.28 | sine
+TRACK | walk | torso | pos_y | 200 | 0.32 | sine
+TRACK | walk | torso | pos_y | 400 | 0.28 | sine
