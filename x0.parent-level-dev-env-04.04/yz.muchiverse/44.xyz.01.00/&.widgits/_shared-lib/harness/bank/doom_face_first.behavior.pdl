@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_face_first`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_face_first
+KIND | spoke
+KEYWORDS | doom, face, first, pressing, direction, facing, moving, shell, hangar, engine, sends, turns, marine
+SENTENCE | doom_face_first (2026-12-23, D282, owner: "pressing a direction the unit is not facing should face them once before moving them"): the KEY path of the real game shell (`hangar move <step> <look>`, the form the engine sen
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_face_first --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_face_first.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

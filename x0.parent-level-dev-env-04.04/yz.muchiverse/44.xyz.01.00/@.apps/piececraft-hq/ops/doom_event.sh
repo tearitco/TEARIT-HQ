@@ -485,6 +485,17 @@ case "$VERB" in
         # (events/<verb>/, generated from verbs.pdl), and the page calls doom_page_op, which calls the same rule op. shoot stays raw
         # (harness and manual use). A page that cannot run (126/127, or missing) falls back to the raw op and logs ONE line to
         # e1m1_hangar/page_log.txt (a LOG: never read back). A refused rule (exit 3) exits as before.
+        # D282 (2026-12-23, owner: "pressing a direction the unit is not facing should face them once before moving them"): the KEY path sends `move <step> <look>` (the second letter is only ever sent by the engine key handler; films and harnesses call `move D`). When the facing in the projection is not the step, this press TURNS the marine to face it (one or two free `turn` rows, no monster phase) and does not step; the next press steps. Facing and walking are one rule here, not two keys.
+        if [ "$A2" = move ] && [ -n "$A4" ] && [ "${GAME_FACE_DONE:-}" != 1 ]; then
+            FNOW=$(sed -n 's/^facing=//p' "$BOOKDIR/e1m1_hangar/play_state.txt" 2>/dev/null | head -1)
+            case "$FNOW:$A3" in
+                N:N|E:E|S:S|W:W) A4="$A3" ;;   # facing = the step: the look letter of the camera must not turn the marine back
+                :*) ;;
+                N:E|E:S|S:W|W:N) GAME_FACE_DONE=1 sh "$0" hangar turn R; exit $? ;;
+                N:W|W:S|S:E|E:N) GAME_FACE_DONE=1 sh "$0" hangar turn L; exit $? ;;
+                N:S|S:N|E:W|W:E) GAME_FACE_DONE=1 sh "$0" hangar turn R && GAME_FACE_DONE=1 sh "$0" hangar turn R; exit $? ;;   # 180 degrees: two free turns in the one press
+            esac
+        fi
         PAGE=""
         # Bare hands (fist_l / fist_r) punch. A gun still fires.
         if [ "$A2" = fire ]; then

@@ -1,0 +1,53 @@
+# doom_face_first (2026-12-23, D282, owner: "pressing a direction the unit is not facing should face them once before moving them"): the KEY path of the real game shell (`hangar move <step> <look>`, the form the engine sends) turns the marine to the pressed direction first and steps on the next press. Hand values: the spawn is (9,66) facing S. E: one press turns left (S to E): facing=E, cell unchanged, rows IN turn L; the second press steps to (10,66). W from E is a half turn: ONE press, two turn rows, cell unchanged, facing=W; the next press steps to (9,66). A turn adds no monster phase. CONTROL: the film/harness form `hangar move E` (no look letter) steps at once. NEGATIVE: with the turn-first block removed the key form steps at once.
+RESULTS | ../results/doom_face_first.txt
+ENV | LC_ALL | C
+CASE | face
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/piececraft-hq/ops
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+WRITE | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom\ndesk_id=e1m1_hangar\n
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | the-projection-exists-as-in-a-running-game
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E | N
+EXPECT_EXIT | 0 | first-press-east
+RUN | grep | -E | ^(pos_x\ppos_y\pfacing)= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=9 | the-first-press-did-not-step-x
+EXPECT_OUT | pos_y=66 | the-first-press-did-not-step-y
+EXPECT_OUT | facing=E | the-first-press-faced-east
+RUN | grep | -c | IN \p turn \p L | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | 1 | one-left-turn-row-S-to-E
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E | N
+EXPECT_EXIT | 0 | second-press-east
+RUN | grep | -E | ^(pos_x\ppos_y)= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | the-second-press-stepped-east
+RUN | grep | -c | IN \p turn | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | t1
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | W | N
+EXPECT_EXIT | 0 | one-press-west-is-a-half-turn
+RUN | grep | -E | ^(pos_x\pfacing)= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | the-half-turn-did-not-step
+EXPECT_OUT | facing=W | and-faces-west-after-ONE-press
+RUN | grep | -c | IN \p turn | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | 3 | one-left-turn-row-plus-exactly-two-for-the-half-turn
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | W | N
+RUN | grep | -E | ^pos_x= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=9 | the-next-press-steps-west
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+EXPECT_EXIT | 0 | CONTROL-the-film-form-without-a-look-letter
+RUN | grep | -E | ^pos_x= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | CONTROL-it-steps-at-once-though-facing-west
+CASE | negative
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/piececraft-hq/ops
+RUN | sh | -c | sed 's/\[ "\$A2" = move \] \&\& \[ -n "\$A4" \]/[ "$A2" = NEVER ] \&\& [ -n "$A4" ]/' $HOUSE/@.apps/piececraft-hq/ops/doom_event.sh > $T/house/@.apps/piececraft-hq/ops/doom_event.sh; grep -c 'A2" = NEVER' $T/house/@.apps/piececraft-hq/ops/doom_event.sh
+EXPECT_OUT_IS | 1 | the-mutant-is-built
+WRITE | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom\ndesk_id=e1m1_hangar\n
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+RUN | $T/dh.+x | $T/house | project
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E | N
+RUN | grep | -E | ^pos_x= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | NEGATIVE-without-the-turn-first-block-the-key-form-steps-at-once

@@ -2,7 +2,7 @@
 # the marine's cell and facing become the portal's (hangar/portals.pdl), NO monster phase runs, a pickup under the portal is not taken. Refused (exit 3, nothing written) when
 # the portal's cell is a wall, holds a live monster, or lies on another desk; an unknown id is a usage error (exit 2). The ledger replays (a move after a teleport is accepted) and a
 # hand-edited teleport row (an id that is not a portal) is refused on the next op. The events projection draws one rig:portal row per portal of the desk (negative control: no file, no rows).
-# Hand values: the safe pocket is (40,22) facing S; the start room portal (12,66) facing E; the map's spawn is (9,66).
+# Hand values: the safe pocket is (40,22) facing S; the start room portal (7,66) facing E; the map's spawn is (9,66).
 RESULTS | ../results/doom_teleport.txt
 ENV | LC_ALL | C
 CASE | teleport
@@ -26,12 +26,12 @@ EXPECT_EXIT | 0 | CONTROL-a-move-after-the-teleport-replays-and-is-accepted
 EXPECT_OUT | pos_x=40 pos_y=23 | the-move-started-from-the-portal-cell
 RUN | $T/dh.+x | $T/house | player | teleport | start
 EXPECT_EXIT | 0 | teleport-back-to-the-start-room
-EXPECT_OUT | pos_x=12 pos_y=66 | back-at-12-66
+EXPECT_OUT | pos_x=7 pos_y=66 | back-at-7-66
 RUN | $T/dh.+x | $T/house | player | teleport | nowhere
 EXPECT_EXIT | 2 | an-unknown-portal-is-a-usage-error
 RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
 CAPTURE | before
-WRITE | house/@.apps/doom/hangar/portals.pdl | PORTAL | safe | safe room | e1m1_hangar | 40 | 22 | S\nPORTAL | start | start room | e1m1_hangar | 12 | 66 | E\nPORTAL | wall | in a wall | e1m1_hangar | 0 | 63 | N\nPORTAL | imp | on an imp | e1m1_hangar | 11 | 70 | N\nPORTAL | annex | other desk | e1m2_annex | 5 | 5 | N\nPORTAL | ok | fine | e1m1_hangar | 13 | 66 | W\n
+WRITE | house/@.apps/doom/hangar/portals.pdl | PORTAL | safe | safe room | e1m1_hangar | 40 | 22 | S\nPORTAL | start | start room | e1m1_hangar | 7 | 66 | E\nPORTAL | wall | in a wall | e1m1_hangar | 0 | 63 | N\nPORTAL | imp | on an imp | e1m1_hangar | 11 | 70 | N\nPORTAL | annex | other desk | e1m2_annex | 5 | 5 | N\nPORTAL | ok | fine | e1m1_hangar | 13 | 66 | W\n
 RUN | $T/dh.+x | $T/house | player | teleport | wall
 EXPECT_EXIT | 3 | a-wall-cell-is-refused
 RUN | $T/dh.+x | $T/house | player | teleport | imp
@@ -59,7 +59,7 @@ EXPECT_EXIT | 0 | events-op-compiles
 RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
 EXPECT_EXIT | 0 | projection-written
 RUN | grep | -c | rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
-EXPECT_OUT_IS | 4 | one-portal-row-per-PORTAL-row
+EXPECT_OUT_IS | 5 | one-portal-row-per-PORTAL-row
 RUN | grep | -E | ^40 22 .* rig:portal | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_OUT | rig:portal | the-safe-room-portal-is-drawn-at-40-22
 RUN | rm | $T/house/@.apps/doom/hangar/portals.pdl

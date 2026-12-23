@@ -912,8 +912,8 @@ static int handle_one_key(int key) {
             int step = look;
             static const char *NESW = "NESW";
             if (key == ARROW_DOWN) step = (look + 2) & 3;
-            else if (key == ARROW_RIGHT) step = (look + 3) & 3;
-            else if (key == ARROW_LEFT) step = (look + 1) & 3;
+            else if (key == ARROW_RIGHT) step = (look + 1) & 3;   /* 2026-12-23: Right is the player's right-hand side (look north = east). Grok's 2026-12-02 version had Right and Left swapped (look + 3 / + 1), the opposite of rmmc and of every map with north up */
+            else if (key == ARROW_LEFT) step = (look + 3) & 3;
             char act[40];
             snprintf(act, sizeof act, "DOOM_HANGAR:move:%c:%c", NESW[step], NESW[look]);
             send_action_to_host(focused_project_root, act);
