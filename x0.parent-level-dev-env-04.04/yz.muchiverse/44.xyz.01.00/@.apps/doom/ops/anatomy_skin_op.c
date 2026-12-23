@@ -71,6 +71,8 @@ static int gen(const char *skin, const char *table, const char *spec, const char
     }
     long ncore = 0;
     for (int part = 0; part < 6; part++) {
+        /* 2026-12-23 (owner: "residual yellow on the inner head", photographed: pale slivers at the hair edge): THE HEAD GETS NO INTERIOR. Its clear cells make the round head and the bald top; any interior voxel can show through a gap beside an outline cell. A wounded variant carries interior voxels for the WOUNDED part only (the torso): nothing else is ever cut open. */
+        if (part == 0 || (wound && part != wp)) continue;
         int w = size[part][0] ? size[part][0] : mxF[part][0] + 1, h = size[part][1] ? size[part][1] : mxF[part][1] + 1, d = size[part][2] ? size[part][2] : mxL[part] + 1;
         if (w < 1 || h < 1 || d < 1) { fclose(o); return 3; }
         int mn = w < h ? w : h;
@@ -85,9 +87,14 @@ static int gen(const char *skin, const char *table, const char *spec, const char
         for (int vi = 0; vi < h; vi++) for (int di = 0; di < d; di++) for (int wi = 0; wi < w; wi++) {
             int k = wi; if (w - 1 - wi < k) k = w - 1 - wi; if (di < k) k = di; if (d - 1 - di < k) k = d - 1 - di; if (vi < k) k = vi; if (h - 1 - vi < k) k = h - 1 - vi;
             if (k < 1 || k >= n || shell_layer[k] < 0) continue;
-            { int dd[6] = { di, d - 1 - di, w - 1 - wi, wi, vi, h - 1 - vi }, nf = 0; for (int q = 1; q < 6; q++) if (dd[q] < dd[nf]) nf = q;   /* nearest face, ties to the engine's order F B L R T D */
-              int cu = nf == 0 ? wi : nf == 1 ? w - 1 - wi : nf == 2 ? di : nf == 3 ? d - 1 - di : wi, cv = nf < 4 ? vi : di;
-              if (cu >= 32 || cv >= 32 || !cov[part][nf][cv][cu]) continue; }   /* the skin in front is clear: the cell stays clear */
+            { int dd[6] = { di, d - 1 - di, w - 1 - wi, wi, vi, h - 1 - vi }, bad = 0;   /* STRICT (2026-12-23, owner: "a little residual yellow on the inner head"): no interior voxel in the column behind a clear skin cell on ANY of the six faces, nor within one cell of such a column, near the surface (depth <= 2): a pit wall would show it at an angle */
+              for (int q = 0; q < 6 && !bad; q++) {
+                int cu = q == 0 ? wi : q == 1 ? w - 1 - wi : q == 2 ? di : q == 3 ? d - 1 - di : wi, cv = q < 4 ? vi : di;
+                int fu = (q == 2 || q == 3) ? d : w, fv = q < 4 ? h : d;   /* the face size */
+                int reach = dd[q] <= 2 ? 1 : 0;
+                for (int du = -reach; du <= reach && !bad; du++) for (int dv = -reach; dv <= reach; dv++) { int uu = cu + du, vv = cv + dv; if (uu < 0 || vv < 0 || uu >= fu || vv >= fv || uu >= 32 || vv >= 32) continue; if (!cov[part][q][vv][uu]) { bad = 1; break; } }
+              }
+              if (bad) continue; }   /* the skin in front is clear somewhere around: the cell stays clear */
             if (wound && part == wp && wi >= w / 4 && wi < w - w / 4 && vi >= h / 4 && vi < h - h / 4 && di < rank) continue;   /* the prism cut: shells before the exposed layer are gone */
             fprintf(o, "core,%s,%d,%d,%d,%d,%d,%d\n", PN[part], wi, vi, di, L[shell_layer[k]].rgb[0], L[shell_layer[k]].rgb[1], L[shell_layer[k]].rgb[2]);
             ncore++;

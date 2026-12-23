@@ -1642,7 +1642,8 @@ static int handle_one_key(int key) {
     /* LOOK AROUND, not slide (owner 2026-12-23: "the camera moved independent of the player in 3rd person, instead of moving head around to see like MGSV"). With arrow_config look_orbit=1 (a page opts in by a camera.pdl TP row; default 0 = every other board keeps the pan), in the first and third person views while a piece is possessed, w a s d are the look stick: a d turn the view left and right around the character, w s tilt it up and down (the same effect as q e and t r), and the camera stays on the character instead of sliding off it. */
     if ((camera_mode == 1 || camera_mode == 2) && focused_project_root[0] && (key == key_pan_forward || key == key_pan_left || key == key_pan_back || key == key_pan_right) && read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1) {
         char lxs[PATH_BUF], lpo[64] = ""; snprintf(lxs, sizeof lxs, "%s/pieces/xelector_01/state.txt", focused_project_root); read_kv_str(lxs, "possessed_id", lpo, sizeof lpo);
-        if (lpo[0] && strcmp(lpo, "none") != 0) key = (key == key_pan_left) ? key_yaw_left : (key == key_pan_right) ? key_yaw_right : (key == key_pan_forward) ? key_pitch_up : key_pitch_down;
+        /* 2026-12-23 (owner: "a and d are swapped, like left and right"): the engine yaw grows from north toward WEST, so a turns the view left with yaw_RIGHT (+yaw) and d turns it right with yaw_LEFT (-yaw). q and e keep their own meaning. */
+        if (lpo[0] && strcmp(lpo, "none") != 0) key = (key == key_pan_left) ? key_yaw_right : (key == key_pan_right) ? key_yaw_left : (key == key_pan_forward) ? key_pitch_up : key_pitch_down;
     }
     /* q/e yaw, r/t pitch - all camera modes now (direct instruction
      * 2026-09-09 "all the camera modes should have wasd etc ... put
