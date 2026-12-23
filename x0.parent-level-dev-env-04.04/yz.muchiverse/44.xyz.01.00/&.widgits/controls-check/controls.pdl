@@ -1,0 +1,136 @@
+# controls.pdl (2026-12-22, owner: "tools that make sure you have a full checklist of camera and entity/hero controls before we go further in development ... so that is never the bottleneck").
+# THE CONTROLS CHECKLIST. DATA, not prose: one row per thing a person must be able to DO or SEE in a 3D game window. The status of a row is never stored here: it is derived from evidence.txt
+# (append-only rows written by `controls_check_op evidence`; the last row of an id wins; no row = UNKNOWN). A PASS needs an artifact (a photo opened, a harness case, a state file) named in the evidence row.
+#   CHECK | id | group | what | how (the real keys, verbs or tool) | expect (a measurable thing, not a mood) | case (harness case that locks it, or -)
+# Use:  controls_check_op controls.pdl evidence.txt report|next [group]   gate <group>...   evidence <id> PASS|FAIL|BLOCKED <actor> <note> [artifact]   lint
+# GATE RULE: before building on top of a control group (a new game, a film, a vehicle), run `gate <group>`; a red gate is the first job, not a footnote.
+# GROW IT: when you needed a control that was not here, add a row (and a line in wishlist.txt saying what tool or check you wished you had). Never delete a row: change its text and add evidence.
+# Keys verified or documented: camera y u i o (modes) p (2D/3D) q e (yaw -/+10) r t (pitch) c v (level +/-1) w a s d (pan) f (reset to cam_home.txt) 8 (xelector to hero) 9 possess z x (xelector level) ' (png dump) ~ (redraw);
+#   game keys of the rpg-edit books (gamekeys.pdl): arrows, space jump, b mine, g place, m craft, k panel, j refuel, h lever, n machine, F animal, E inventory, Enter helm, Home spawn, digits hotbar.
+
+# ---- camera: every point of view must work, and be framed (never a wall or sky frame) ----
+CHECK | camera.fp.floor | camera | first person shows the floor, walls and figures from inside the room | keys f y, cam_z_level 4 (c/v), yaw 0 (e/q) | floor and a figure visible; the HUD pos is the hero's cell | camera_keys
+CHECK | camera.fp.hand | camera | first person shows the held item and arm | y with a held item | a hand and the held model at the lower right | -
+CHECK | camera.third | camera | third person behind the hero | key u | the hero visible from behind, the floor under it | camera_3d_free
+CHECK | camera.free | camera | free roam on its own base cell | key i, then camdir_op shot | the frame follows the base cell, not the cursor | camera_3d_free
+CHECK | camera.bird | camera | bird's eye | key o | top-down view of the whole page | camera_3d_free
+CHECK | camera.topdown.shot | camera | scripted top-down third-person shot | board_shot_op shot x y 180 -75 0 0 4 4 | marine, enemies and key all in frame | -
+CHECK | camera.toggle2d3d | camera | 2D flat view and 3D toggle | key p | render_mode flips 0 and 1 and back, both frames drawn | camera_keys
+CHECK | camera.yaw | camera | yaw turns by 10 degrees per key | e and q | cam_yaw changes by 10 per press, wraps by 360 | camera_keys
+CHECK | camera.pitch | camera | pitch up and down within its limits | r and t | cam_pitch clamps; f restores | camera_keys
+CHECK | camera.level | camera | camera level up and down | c and v | cam_z_level +1 and -1; below the floor is the void, above the roof is outside | camera_keys
+CHECK | camera.pan | camera | pan the free camera | w a s d | cam_pan changes, the picture moves | camera_3d_free
+CHECK | camera.reset | camera | f returns to the HOME view | key f | cam_home.txt rows applied; a normal session has 0 0 0 0 (a camera shot overwrites it: restore it) | -
+CHECK | camera.eye.off | camera | an exact eye override can be removed | camdir_op eye <session> off | no cam_eye_ keys left in bv_state.txt, first person back on the floor | -
+CHECK | camera.snap.hero | camera | the xelector snaps to the hero | key 8 | HUD pos equals the hero's cell | possess_enter
+CHECK | camera.follow.lag | camera | follow camera keeps the hero in frame while moving | walk 10 cells in third person | the hero stays inside the middle half of the frame in every photo | -
+CHECK | camera.quad | camera | four-pane view | key P (shift) | four panes drawn, each a different point of view | -
+CHECK | camera.dump | camera | png dump and a NEW frame after a change | board_shot_op now (warm draw first) | the photo shows the change; the file differs from the one before | -
+CHECK | camera.occlusion | camera | the camera does not sit inside a wall or the floor | any shot | no wall-only frame; if one appears the tool refuses to report it | -
+
+# ---- hero: ground movement and the basic verbs ----
+CHECK | hero.walk | hero | walk in four directions | arrows (rmmc), arrows and move verbs (Doom) | the cell changes by one per press; blocked by walls | rmmc_verbs
+CHECK | hero.turn | hero | turn without moving | q e (Doom turn verbs) | facing changes N E S W, the first-person view follows | doom_hangar_walk
+CHECK | hero.collide | hero | a wall, a monster and a closed door stop movement | walk into each | position unchanged, no row for a refused move | doom_hangar_walk
+CHECK | hero.strafe | hero | sidestep keeping the look direction | strafe keys | cell changes, facing does not | -
+CHECK | hero.run | hero | run faster than walk | shift or the run verb | more cells per second, measured | -
+CHECK | hero.crouch | hero | crouch lowers the eye and the box | crouch key | eye height lower, can pass a low gap | -
+CHECK | hero.use | hero | use a door or a switch in front | space or the use verb | the door opens, a ledger row exists | doom_hangar_kit
+CHECK | hero.shoot | hero | fire the held gun along the facing | N (Doom), the aim verbs (rmmc) | ammo -1, a hit changes the target's hp | doom_hangar_fire
+CHECK | hero.melee | hero | fist or tool hit on the next cell | punch verb | damage by RULE melee_damage | doom_hangar_shoot
+CHECK | hero.hotbar | hero | pick the held item from the hotbar | digits 1 to 9 | the held item changes, the hand model changes | rmmc_hotbar
+CHECK | hero.hurt | hero | being hit shows damage | an enemy attack | hp drops by the RULE amount; a visible flash or sound | doom_hurt
+CHECK | hero.death | hero | death and restart | hp 0, then restart | the dead state is shown, restart gives a fresh start | doom_hangar_death
+CHECK | hero.possess | hero | possess a character and release it | key 9 and Esc | HUD poss names the rig; Esc releases first, then leaves In | possess_enter
+CHECK | hero.switch | hero | switch between characters | [ and ] | the possessed id changes | select_follows_possession
+
+# ---- motion: the ANIMATED movements (each needs a measured arc, not just a state flag) ----
+CHECK | motion.jump.arc | motion | an animated jump with a visible arc | space (rmmc jump) | height rises then falls over a measured time; 6 frames show up, apex, down | -
+CHECK | motion.jump.collide | motion | a jump under a low ceiling and onto a ledge | jump at a one-block step | lands on top, hits the ceiling and drops | -
+CHECK | motion.climb.ladder | motion | climb a ladder or a wall | up key on a climbable cell | z rises one per step with a climb animation, stops at the top | -
+CHECK | motion.climb.ledge | motion | grab and pull up onto a ledge | jump toward a ledge | ends standing on the ledge cell | -
+CHECK | motion.fall | motion | falling and landing | step off an edge | z drops, fall damage by a RULE, a landing pose | -
+CHECK | motion.fly | motion | flying: up, down, forward, hover | fly toggle and the vertical keys | z changes freely, no gravity while on, gravity returns when off | -
+CHECK | motion.swim | motion | swimming in water | enter a water cell | swim pose, slower speed, an air or surface rule, can exit | rmmc_fire
+CHECK | motion.ride | motion | mount and dismount an animal or a vehicle | the use verb beside it | the hero moves with it; the hero is released at the same cell | rmmc_ride
+CHECK | motion.knockback | motion | knockback from a hit | an enemy attack | the hero is pushed one cell away, animated | -
+CHECK | motion.facing.anim | motion | walk, idle, attack and hurt clips play on the hero rig | any of them | the clip changes with the action (baked or limb animation) | rmmc_rig_idle
+
+# ---- dig: terrain interaction ----
+CHECK | dig.mine | dig | dig a block | b (rmmc mine) | the block row is removed through the ledger, the item enters the bag | rmmc_verbs
+CHECK | dig.place | dig | place a block | g (rmmc place) | a block row is added in the cell in front | rmmc_verbs
+CHECK | dig.down | dig | dig straight down and up | aim the pitch at the floor, mine | the hero can reach a lower layer; no void hole under the map | -
+CHECK | dig.tool.speed | dig | a better tool digs faster | pickaxe versus hand | fewer swings, measured | -
+CHECK | dig.fill.water | dig | water or lava fills and flows | open a hole beside water | water cells spread by the fluid rule | rmmc_fire
+
+# ---- vehicle: every vehicle must be drivable with the same controls ----
+CHECK | vehicle.enter | vehicle | enter beside the car | Enter (helm popup) | seated, the hero hidden or on the seat, the helm held | rmmc_helm
+CHECK | vehicle.drive | vehicle | drive forward, back and turn | arrows while seated | the car moves and turns by its physics; the camera follows | rmmc_car
+CHECK | vehicle.camera | vehicle | the camera while driving | third person behind the car | the car and the road ahead stay in frame | rmmc_car_view
+CHECK | vehicle.exit | vehicle | leave the car | Enter again | the hero stands beside the car at a free cell | rmmc_seat
+CHECK | vehicle.fuel | vehicle | refuel and run out | j (refuel) | fuel rises by an item; an empty tank stops the car | rmmc_fuel
+CHECK | vehicle.moto | vehicle | the motorbike | Enter beside it | drives and leans, same exit rule | rmmc_moto
+CHECK | vehicle.rocket | vehicle | board, launch, fly and land a rocket | Enter, then the flight keys | leaves the ground, lands on a pad, the camera follows | rmmc_rocket
+CHECK | vehicle.plane | vehicle | an aircraft: take off, fly, land | the flight keys | pitch and roll respond, a stall is possible, landing at speed X is safe | -
+CHECK | vehicle.boat | vehicle | a boat on water | Enter on the shore | floats, steers, cannot leave the water | -
+CHECK | vehicle.damage | vehicle | crash and damage | hit a wall at speed | damage by a RULE; a wreck state | -
+
+# ---- xelector: the meta entity (the cursor) ----
+CHECK | xelector.move | xelector | move the cursor over cells | arrows when not possessing | the cyan cube moves one cell per press, the HUD pos follows | xelector_z_unlimited
+CHECK | xelector.level | xelector | raise and lower the cursor level | z and x | pos_z changes by one, the cube follows | xelector_z_unlimited
+CHECK | xelector.possess | xelector | the cursor possesses an entity | key 9 or a click on a rig | possessed_id is set and the cursor cell is the entity's cell | possess_enter
+CHECK | xelector.release | xelector | release the possession | Esc once | possessed_id none, still in In mode; a second Esc leaves In | esc_first_publish
+CHECK | xelector.pick | xelector | click picks an entity, item or cell | left click in 3D | HUD click and ray show the picked thing | -
+CHECK | xelector.select.many | xelector | select several things | drag or shift-click | a selection set is shown and counted | -
+CHECK | xelector.look | xelector | the cursor looks like itself in 2D and 3D | any view | one cube in 3D, one square in 2D, same cell | -
+
+# ---- build: the BUILD-LEVEL controls on page entities, items, land and planets ----
+CHECK | build.place.entity | build | place a page entity | the place tool or blueprintz | a new row in events.txt or the page's entity list, drawn at the cell | place_piece
+CHECK | build.select.entity | build | select an entity | click or the xelector | the selection is shown and named | live_placer_verb
+CHECK | build.move.entity | build | move a selected entity | drag or the move verb | the row's cell changes, a ledger row exists | live_place_and_move
+CHECK | build.scale.entity | build | scale a selected entity | the scale tool | the rig SCALE or the box size changes and persists | scale_op
+CHECK | build.rotate.entity | build | rotate a selected entity | the rotate tool | the facing changes by 90 degrees | -
+CHECK | build.copy.entity | build | copy an entity | the copy tool | a second identical row at a new cell, the first unchanged | desk_copy
+CHECK | build.delete.entity | build | delete an entity | the delete tool | the row is gone, the cell is empty in 2D and 3D | -
+CHECK | build.undo | build | undo and redo the last build action | undo key | the last change reverts through a compensating row | -
+CHECK | build.place.item | build | place an item or a pickup | the item tool | the item appears and can be picked up | -
+CHECK | build.place.land | build | paint or raise land cells | the cell tool | cells.txt changes, both views show it | dsk_build
+CHECK | build.copy.land | build | copy a region of land | select a region, copy, paste | the pasted region equals the source | teario_stampimg
+CHECK | build.delete.land | build | clear land | the delete tool on cells | the cells become empty or floor | -
+CHECK | build.scale.land | build | scale a stamp or a building | the scale tool | the footprint changes by the factor | scale_op
+CHECK | build.place.planet | build | create or place a planet | the planet tool | a new globe page appears and can be entered | earth_places
+CHECK | build.select.planet | build | select a planet and read its facts | click a globe | name, size and cell count shown | -
+CHECK | build.scale.planet | build | resize a planet | the scale tool | the radius and cell count change together | -
+CHECK | build.save.load | build | the build survives a reload | save, close, open | everything built is still there, byte-compared | -
+CHECK | build.ledger | build | every build action is a ledger row | any of the above | the ledger gains one row per action, none is written outside a verb | -
+
+# ---- feel: the "feel of 3D control" (numbers a person would notice) ----
+CHECK | feel.latency | feel | key to first changed pixel | press a key, time the frame | under 200 ms on this machine, measured | -
+CHECK | feel.repeat | feel | holding a key repeats at a steady rate | hold an arrow | steps per second constant, no stutter, measured | -
+CHECK | feel.input.focus | feel | keys go to the right window | two windows open | only the focused window reacts | -
+CHECK | feel.speed.units | feel | movement speed in cells per second per mode | walk, run, fly, drive | a table of measured speeds, each stated in the doc | -
+CHECK | feel.turn.rate | feel | turn rate is steady and not too fast | hold q or e | degrees per second measured | -
+CHECK | feel.hud | feel | the HUD tells the truth | any state | pos, z, poss, click, ray match the state files | -
+CHECK | feel.sound | feel | an action has a sound when it should | fire, hit, door | audio level measured above -40 dB | -
+CHECK | feel.cpu | feel | the control path is light | idle and active with a browser open | CPU measured with children and wakeups, stated next to the producer state | -
+
+# ---- window: the editor window and its modes ----
+CHECK | window.in.mode | window | In mode on and off | the In cell | keys reach the game only while In is on | live_esc_first
+CHECK | window.play.button | window | Play starts a game from the editor | the Play button | the game desk loads, the hero is placed on the floor | doom_start
+CHECK | window.pov.proof | window | a film shows first person AND top-down | any presentation | both frames present, or the missing one stated on screen | -
+
+# ---- gun: weapon feedback (owner 2026-12-22: distance shots, sights and aim, ballistics viewable, muzzle flash, kickback, reload, sounds; "gameplay should not be slow") ----
+CHECK | gun.flash | gun | a muzzle flash shows on each shot, in first person and top-down | N (fire) | a bright box at the muzzle for one action (BUILT: flash row in hangar_events_op); photographed in both POVs | doom_hangar_fire
+CHECK | gun.tracer | gun | the bullet path is viewable | fire at a monster 3+ cells away | a thin yellow tracer along the shot for one action (BUILT: tracer row); visible at distance in both POVs | doom_hangar_fire
+CHECK | gun.hit.mark | gun | a hit shows on the target | fire and hit | hurt flash plus blood plate at the monster (BUILT D259/D260) | doom_hurt
+CHECK | gun.sound | gun | each shot makes a sound | fire | one shot cue per fire (BUILT: ui_cue_op, doom_event.sh); a recording with volumedetect max above -40 dB | -
+CHECK | gun.kickback | gun | the first-person gun model kicks back and recovers | fire | the held gun moves back then returns over a measured time, in frames (NOT BUILT as of 2026-12-22: the hand model is static) | -
+CHECK | gun.reload | gun | reload: a verb, an animation and a sound | the reload key with an empty or part-empty magazine | ammo moves from reserve to magazine through the ledger, the gun model animates, a reload sound plays (NOT BUILT: no reload verb found) | -
+CHECK | gun.sights | gun | aim down sights | the aim key | the camera narrows (zoom) and the gun centres, crosshair or sight visible; hip fire spreads more (NOT BUILT) | -
+CHECK | gun.distance | gun | hit and miss at distance | fire at 2, 6 and 10 cells | range and damage fall off by RULE; a miss past the range is shown by the tracer ending short | -
+CHECK | gun.shots.far | gun | distance film shots | a camera 8+ cells behind the shooter | shooter, tracer and target all in one frame, both POVs | -
+CHECK | gun.models | gun | each gun has its own model, hand pose and numbers | hotbar 1 to 7 | pistol, rifle, tube, flame, water: different model and different RULE numbers (some are static models) | -
+
+# ---- feel additions ----
+CHECK | feel.action.to.pixel | feel | the time from a key press to the changed frame | press a move or fire key, poll the frame hash | under 200 ms for a move; stated per verb (the ACTION itself is 64 to 163 ms, measured 2026-12-22; the redraw is NOT yet measured) | -
+CHECK | feel.db.speed | feel | the ledger and file path is fast enough, or a memory DB is needed | time a burst of 20 actions | per-action ms and CPU stated; decide wraith-alpha in-memory DB only if this fails (owner 2026-12-22) | -
