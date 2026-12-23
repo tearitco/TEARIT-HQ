@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `camdir`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.camdir
+KIND | spoke
+KEYWORDS | camdir, camera, director, board, viewer, tools, target, cursor, numbers, together, keeps, checks, refusals
+SENTENCE | camdir (2026-12-20): the camera director op (board-viewer/tools/camdir_op.c). It writes target cell, cursor, free-camera base and the camera numbers together and keeps every other line of bv_state.txt. Hand-value checks;
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> camdir --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/camdir.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_trees`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_trees
+KIND | spoke
+KEYWORDS | rmmc, trees, trunks, become, build, projected, biomes, ground, height, column, terrain, heightmap, numbers
+SENTENCE | rmmc_trees (2026-12-09, D238): tree trunks become real wood BUILD rows projected from the TREE rows of biomes.pdl and the ground height of each tree's column in terrain.heightmap. HAND numbers: tree_a (cx 100, cy 100, gr
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_trees --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_trees.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

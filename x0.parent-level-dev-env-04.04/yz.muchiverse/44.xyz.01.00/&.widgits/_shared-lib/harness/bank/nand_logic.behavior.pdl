@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `nand_logic`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.nand_logic
+KIND | spoke
+KEYWORDS | nand, logic, section, evaluator, library, netlists, latch, built, nands, truth, tables, checked, inputs
+SENTENCE | nand_logic (2026-12-01, the NAND plan section 3): the NAND evaluator op @.apps/nand-logic/ops/nand_sim.c, pure, and the gate library in @.apps/nand-logic/netlists. Every gate is ONE NAND; NOT, AND, OR, XOR and an SR latc
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> nand_logic --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/nand_logic.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

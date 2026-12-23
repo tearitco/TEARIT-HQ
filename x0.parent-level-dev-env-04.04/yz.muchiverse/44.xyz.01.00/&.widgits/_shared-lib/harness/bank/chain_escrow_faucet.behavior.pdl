@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chain_escrow_faucet`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chain_escrow_faucet
+KIND | spoke
+KEYWORDS | chain, escrow, faucet, multichain, daily, mining, design, roots, under, never, chains, selects, difficulty
+SENTENCE | pal-chain multichain + faucet + escrow + daily mining cap (PAL-CHAIN-MULTICHAIN-ESCROW-FAUCET-DESIGN.md sec. 8). SCRATCH roots only under $T; never the real chain.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chain_escrow_faucet --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chain_escrow_faucet.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

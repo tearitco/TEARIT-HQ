@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `wu_tutorial`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.wu_tutorial
+KIND | spoke
+KEYWORDS | tutorial, videos, photographs, narration, checks, deliverables, builders, voiced, never, silent, beside, pictures, control
+SENTENCE | wu_tutorial - the two WU tutorial play-through videos (XO/31.Nov/nov-29/7 = the web page, 8 = the in-house wu_op, 9 = photographs, 10 = narration). Checks the DELIVERABLES (the builders are deck_video / video_sync).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> wu_tutorial --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/wu_tutorial.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

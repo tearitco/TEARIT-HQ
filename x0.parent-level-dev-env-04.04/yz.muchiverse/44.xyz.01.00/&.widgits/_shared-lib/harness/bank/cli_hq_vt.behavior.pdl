@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cli_hq_vt`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cli_hq_vt
+KIND | spoke
+KEYWORDS | cli, layer, draft, fixed, builder, recorded, streams, bytes, programs, fixture, expectation, stream, meaning
+SENTENCE | cli_hq_vt (2026-12-23): cli-hq layer B, `&.hq-apps/cli-hq/ops/vt_core.c` (VT100 grid; Grok's draft, fixed by the builder) through `vt_dump.c`.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cli_hq_vt --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cli_hq_vt.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

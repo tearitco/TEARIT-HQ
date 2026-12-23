@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_gpu_seam`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_gpu_seam
+KIND | spoke
+KEYWORDS | gpu, seam, bleed, micro, artifacts, rpgce, petslike, family, investigate, offline, headless, window, engine
+SENTENCE | bv_gpu_seam (2026-11-08, owner: "i dont see those sky bleed-through micro artifacts on civ-rpgce and the petslike family ... investigate and fix"). OFFLINE, headless EGL/GLES, no window and no live engine.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_gpu_seam --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_gpu_seam.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

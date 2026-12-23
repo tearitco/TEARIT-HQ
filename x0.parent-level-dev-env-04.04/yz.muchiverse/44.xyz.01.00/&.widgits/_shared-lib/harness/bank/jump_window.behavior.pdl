@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `jump_window`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.jump_window
+KIND | spoke
+KEYWORDS | jump, window, button, jumps, working, moved, first, editor, session, board, press, instance, instances
+SENTENCE | jump_window (2026-12-21, owner: "button jumps aren't working"): earth_moth_op goto_cell moved ONLY the first editor's session (<edit>/board/state/ui.txt); a press in any other window (an instance, PCHQ_PKG = <app>/instan
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> jump_window --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/jump_window.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

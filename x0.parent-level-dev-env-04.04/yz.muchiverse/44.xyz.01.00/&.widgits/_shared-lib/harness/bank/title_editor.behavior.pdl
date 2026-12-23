@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_editor`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_editor
+KIND | spoke
+KEYWORDS | title, editor, switch, driver, roadmap, teleport, calls, action, ledger, written, first, stays, authority
+SENTENCE | title_editor (2026-12-14): the EDITOR PAGE SWITCH of the title driver (roadmap A1). With --editor <editor app dir> a teleport also calls the editor's own Desk action (pchq_board_action.sh <bv_session> desk <page>); the l
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_editor --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_editor.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `loop_guard_logcap`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.loop_guard_logcap
+KIND | spoke
+KEYWORDS | loop, guard, logcap, session, capped, agents, runtime, files, enforced, found, pieces, display, repeating
+SENTENCE | loop_guard_logcap: the session loop guard's own log is CAPPED (AGENTS.md "runtime files must have an enforced cap"). Found 2026-11-05: pieces/display/.loop_guard.log had 2774 lines / 410 KB after 9 h of one repeating "en
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> loop_guard_logcap --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/loop_guard_logcap.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

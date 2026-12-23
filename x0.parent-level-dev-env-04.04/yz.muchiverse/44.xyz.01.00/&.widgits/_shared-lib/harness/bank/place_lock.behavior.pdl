@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `place_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.place_lock
+KIND | spoke
+KEYWORDS | place, lock, hangar, stays, start, facing, exits, arguments, comment
+SENTENCE | place_lock (2026-12-09): the hangar place stays put. HAND: desk e1m1_hangar, start facing 2, exit cell (15,66), next desk e1m2_annex; a facing of 9 exits 3, no arguments exits 2, a file of only a comment exits 2. This do
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> place_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/place_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

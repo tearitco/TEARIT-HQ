@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_platform`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_platform
+KIND | spoke
+KEYWORDS | teario, platform, universe, level, shared, gravity, field, engine, inputs, ledger, replay, refuses, forged
+SENTENCE | teario_platform (2026-11-18; Teario-universe T2, D90): MODE platform = the walk level plus the shared gravity-field body (_shared-lib/phys_field.c): gravity, run, jump on the SAME shared engine, inputs-only run ledger, r
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_platform --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_platform.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

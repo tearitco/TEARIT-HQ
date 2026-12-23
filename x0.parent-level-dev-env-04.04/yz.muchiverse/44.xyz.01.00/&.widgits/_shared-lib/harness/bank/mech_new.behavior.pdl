@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `mech_new`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.mech_new
+KIND | spoke
+KEYWORDS | mech, new, generates, mechanic, event, skeleton, phase, table, concept, proposal, behind, generated, pseudo
+SENTENCE | mech_new (2026-11-22, D100): mech_new_op generates a mechanic (verb row, event page skeleton, RULE rows, a phase-table case, a concept-bank proposal row) from args + a KIND row; mech_step_op is the one rule op behind eve
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> mech_new --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/mech_new.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

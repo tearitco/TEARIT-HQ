@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `piece_buttons`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.piece_buttons
+KIND | spoke
+KEYWORDS | piece, buttons, button, scale, manually, relay, guessing, skill, reusable, tools, swarm, screen, control
+SENTENCE | piece_buttons (2026-12-21, owner: "add a button to scale it manually through the relay ... not guessing", rule in skill reusable-tools-and-swarm): the on-screen scale control. piece_scale_op.c (scale verb on the piece le
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> piece_buttons --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/piece_buttons.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

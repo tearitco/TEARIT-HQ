@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_rocket_phys`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_rocket_phys
+KIND | spoke
+KEYWORDS | rmmc, rocket, phys, flight, physics, alone, steps, constant, thrust, ledger, platformer, velocity, acceleration
+SENTENCE | rmmc_rocket_phys (2026-11-30, D207): the flight physics of the rocket, ALONE (the read-only verb `flight` of vox_op: n steps at a constant thrust and mass, no ledger rows, no fuel). The platformer law (velocity += accele
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_rocket_phys --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_rocket_phys.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

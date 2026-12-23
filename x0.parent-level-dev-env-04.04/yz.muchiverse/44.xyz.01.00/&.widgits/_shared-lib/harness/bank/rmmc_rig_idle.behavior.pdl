@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_rig_idle`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_rig_idle
+KIND | spoke
+KEYWORDS | rmmc, rig, idle, roadmap, track, breathe, animation, already, schema, appended, actor, played, renderer
+SENTENCE | rmmc_rig_idle (2026-11-30, D205, roadmap Track A step A4): Asa and Ava BREATHE when idle. The animation is DATA already in the house: the schema-2 rows of rigs/biped_anim.pdl (ANIM idle 2400 ms loop, a slow rise of the h
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_rig_idle --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_rig_idle.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

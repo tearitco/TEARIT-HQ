@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ui_player`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ui_player
+KIND | spoke
+KEYWORDS | player, locked, audio, sounds, startup, design, source, under, decisions, sound, server, nothing, heard
+SENTENCE | ui_player: LOCKED cases for U2 of BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md. Source under test: &.widgits/ui-sounds/ops/ui_sound_player.c (--dry-run: decisions only, no sound server, so nothing is heard). Each drain 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ui_player --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ui_player.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

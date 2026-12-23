@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `game_snapshot`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.game_snapshot
+KIND | spoke
+KEYWORDS | game, snapshot, content, addressed, store, restore, roots, never, touches, trees
+SENTENCE | game_snapshot_op (content-addressed snapshot store + real restore) on SCRATCH roots only; never touches real user data, live trees or game_slot_op.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> game_snapshot --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/game_snapshot.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

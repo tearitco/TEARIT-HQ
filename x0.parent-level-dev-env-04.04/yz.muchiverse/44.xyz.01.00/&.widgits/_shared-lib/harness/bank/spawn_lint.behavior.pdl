@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `spawn_lint`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.spawn_lint
+KIND | spoke
+KEYWORDS | spawn, lint, registry, refactor, section, ratchet, against, unregistered, launch, sites, flagged, tests, baseline
+SENTENCE | spawn_lint (PROC-REGISTRY-STANDARD-AND-REFACTOR-PLAN-2026-11-02.md section 3.4): the ratchet against new unregistered launch sites (ops/spawn_lint.c).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> spawn_lint --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/spawn_lint.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

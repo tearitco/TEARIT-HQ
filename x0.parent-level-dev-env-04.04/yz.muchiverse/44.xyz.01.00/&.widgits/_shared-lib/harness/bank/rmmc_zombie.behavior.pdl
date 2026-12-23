@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_zombie`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_zombie
+KIND | spoke
+KEYWORDS | rmmc, zombie, zombies, destroyable, spawner, minecraft, layer, nightspawn, facts, animals, night, minute, hashed
+SENTENCE | rmmc_zombie (2026-12-09, owner: zombies and a destroyable spawner like Minecraft's): the RULE layer of animal_op nightspawn and spawner place/break/tick. HAND facts from animals.pdl:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_zombie --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_zombie.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

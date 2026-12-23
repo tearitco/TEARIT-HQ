@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_brickpic`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_brickpic
+KIND | spoke
+KEYWORDS | teario, brickpic, decision, broken, brick, leave, picture, renderer, blits, engine, reads, cells, break
+SENTENCE | teario_brickpic (2026-11-22; decision D107): a broken brick must leave the 2D PICTURE. The 2D renderer blits the desk map.png (the 3D engine reads cells.txt); the brick-break path used to rewrite only cells.txt, so 2D dr
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_brickpic --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_brickpic.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

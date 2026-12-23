@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `in_session_follow`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.in_session_follow
+KIND | spoke
+KEYWORDS | session, follow, never, turns, voxel, robot, teario, windows, cause, measured, shared, board, projector
+SENTENCE | in_session_follow (D117, 2026-11-22): the BIG BUG "In: off never turns ON" in the Voxel, Robot Trap Auto and Teario windows.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> in_session_follow --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/in_session_follow.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

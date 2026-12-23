@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_vehicles`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_vehicles
+KIND | spoke
+KEYWORDS | rmmc, vehicles, dedicated, strip, roads, tutorial, vehicle, asphalt, runway, concrete, terrain, heightmap, config
+SENTENCE | rmmc_vehicles (2026-11-30, owner: "new map ... dedicated strip and pad ... roads for the cars", then the car tutorial): the new vehicle test map @.apps/rmmc-vehicles/vox (asphalt runway, concrete pad, road loop, lake; te
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_vehicles --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_vehicles.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `generator_sheets`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.generator_sheets
+KIND | spoke
+KEYWORDS | generator, sheets, recolour, person, image, build, sheet, verifier, verify, similar, style, maker, brand
+SENTENCE | generator_sheets: recolour every non-person image (tone-run), build drop-in A2 sheets (sheet-png), and a verifier (verify-png). Owner 2026-11-05: similar style to RPG Maker, our brand.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> generator_sheets --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/generator_sheets.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

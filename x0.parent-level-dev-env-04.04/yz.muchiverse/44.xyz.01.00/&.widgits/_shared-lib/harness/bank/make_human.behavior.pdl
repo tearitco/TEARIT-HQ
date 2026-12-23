@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `make_human`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.make_human
+KIND | spoke
+KEYWORDS | make, human, makehuman, builder, start, slider, ledger, rebuilt, source, facts, check, judge, written
+SENTENCE | make_human (2026-12-20): the MakeHuman C port: grid builder, page op (START.txt), and the BODY bar op (slider ledger -> rebuilt mesh). Source of the ops: @.apps/make_clone/ops.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> make_human --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/make_human.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

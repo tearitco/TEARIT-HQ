@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_path`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_path
+KIND | spoke
+KEYWORDS | doom, path, names, existing, pages, write, solid, player, north, monster, blocks
+SENTENCE | doom_path: names the existing move pages. It does not walk and it does not write. HAND: a 3-row map, solid W, player 1,1, goal 1,0, one north step. A monster on 1,0 blocks that goal.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_path --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_path.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

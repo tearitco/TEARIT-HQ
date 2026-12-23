@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_hud`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_hud
+KIND | spoke
+KEYWORDS | rmmc, hud, hunger, screen, window, chain, folds, ledger, reads, source, pieces, display, board
+SENTENCE | rmmc_hud (2026-12-23): the rmmc (Asa) HP and HUNGER on screen per window. Chain: vox_op folds the ledger -> rmmc_stats_op writes play/hud_stats.txt (hp=, hunger=) -> hud_op page reads it (SOURCE row of @.apps/rmmc/hud.pd
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_hud --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_hud.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

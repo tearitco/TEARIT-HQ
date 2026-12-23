@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `web_mothra`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.web_mothra
+KIND | spoke
+KEYWORDS | web, mothra, title, screen, against, relays, briefing, mission, bridge, sedan, stats, pages, driver
+SENTENCE | web_mothra (2026-12-13): the web copy of the title screen game (&.hq-apps/mothra-web/docs/game.js) against the house C ops. The SAME key relays (those of case title_cars: the briefing, mission 1 down the bridge to the se
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> web_mothra --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/web_mothra.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

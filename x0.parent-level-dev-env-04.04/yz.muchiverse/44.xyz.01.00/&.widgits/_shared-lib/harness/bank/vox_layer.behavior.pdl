@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_layer`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_layer
+KIND | spoke
+KEYWORDS | vox, layer, spawn, first, general, cloud, blocks, config, ledger, named, block, altitude, chosen
+SENTENCE | vox_layer (2026-12-07, D225 SPAWN-LAYER, the first general op of the cloud line): a LAYER row of blocks.pdl (a CONFIG row of the seed, not a ledger row) puts a named block at ONE altitude over chosen columns, determinist
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_layer --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_layer.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

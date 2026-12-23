@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `geom_gpu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.geom_gpu
+KIND | spoke
+KEYWORDS | geom, gpu, geometry, shapes, raymarcher, bvgpuscene, against, tests, headless, overlapping, floor, pixel, predicts
+SENTENCE | geom_gpu (2026-12-13): the true-geometry shapes in the GPU raymarcher (bv_raymarch.frag, BvGpuScene.geo) against the CPU ray tests (bv_geom_ray.inc), headless EGL. Five overlapping shapes on a grey floor: for every pixel
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> geom_gpu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/geom_gpu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

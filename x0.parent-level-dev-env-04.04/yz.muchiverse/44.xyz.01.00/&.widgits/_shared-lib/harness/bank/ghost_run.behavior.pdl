@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ghost_run`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ghost_run
+KIND | spoke
+KEYWORDS | ghost, run, quest, locked, binary, under, pilot, build, finds, itself, network, backend, compiled
+SENTENCE | quest q012 ghost_run: LOCKED cases. Binary under test: &.widgits/quest-pilot/ops/+x/ghost_run.+x (build: ops/build_ghost_run.sh); it finds quest_check.+x next to itself.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ghost_run --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ghost_run.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `hero_place`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.hero_place
+KIND | spoke
+KEYWORDS | hero, place, hangar, placement, piece, lands, projection, reports, status, alive, starts, prints, placed
+SENTENCE | hero_place (2026-12-09, hangar placement): the hero piece lands on the cell the hangar projection reports, and only the pos lines move. HAND: play.pdl is status=alive pos 9,68 and hero.txt starts 9,66 with pos_z=17, so t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> hero_place --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/hero_place.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

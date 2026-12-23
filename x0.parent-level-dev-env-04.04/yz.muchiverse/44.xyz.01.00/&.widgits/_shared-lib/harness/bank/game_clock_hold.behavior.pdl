@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `game_clock_hold`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.game_clock_hold
+KIND | spoke
+KEYWORDS | game, clock, hold, pause, editor, world, paused, driver, resumed, without, untouched, fired, daily
+SENTENCE | game_clock_hold (2026-11-09): a book whose game.pdl says `GAME / clock / pause` has the editor's WORLD clock paused while its game is live (the driver feed says gm_on=1) and resumed when the game ends; a book without the
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> game_clock_hold --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/game_clock_hold.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

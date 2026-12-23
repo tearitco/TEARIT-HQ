@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ui_cue_cap`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ui_cue_cap
+KIND | spoke
+KEYWORDS | cue, cap, runtime, growth, writer, sounds, keeps, capped, appended, nothing, sound, player, newest
+SENTENCE | ui_cue_cap (2026-12-01, RUNTIME-FILE-GROWTH-STANDARD): the UI cue writer ops/ui_cue_op.c (&.widgits/ui-sounds) keeps ui_cue.txt capped. Before this, the Doom
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ui_cue_cap --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ui_cue_cap.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

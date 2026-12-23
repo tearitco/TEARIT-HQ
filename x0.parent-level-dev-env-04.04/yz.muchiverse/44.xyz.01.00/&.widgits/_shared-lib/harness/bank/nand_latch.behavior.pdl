@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `nand_latch`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.nand_latch
+KIND | spoke
+KEYWORDS | nand, latch, clocked, memory, nands, gated, logic, netlists, dlatch, follows, holds, playground, bootstrap
+SENTENCE | nand_latch (2026-12-01): a clocked memory from NANDs. The standard gated D latch (@.apps/nand-logic/netlists/dlatch.pdl) follows D while En=1 and HOLDS while En=0; the stored Q is fed in as @q=<value>. The HDL0 playgroun
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> nand_latch --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/nand_latch.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rig_anim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rig_anim
+KIND | spoke
+KEYWORDS | rig, anim, schema, tutorial, onboarding, gamification, drive, sections, decision, header, window, engine, expected
+SENTENCE | Rig schema 2 (BOOK 16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md sections 9 and 11, decision D140). Pure header bv_rig_anim.h + op rig_pose_op; no window, no engine.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rig_anim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rig_anim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

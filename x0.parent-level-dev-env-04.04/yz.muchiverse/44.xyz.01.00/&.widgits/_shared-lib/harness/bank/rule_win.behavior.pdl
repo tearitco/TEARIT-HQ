@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rule_win`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rule_win
+KIND | spoke
+KEYWORDS | rule, win, architecture, rules, foundation, design, lowest, numbered, centre, built, computed, scenes, designed
+SENTENCE | rule_win (2026-11-19; D92/D93, standard BOOK 02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md): the WIN rule as an op: the lowest-numbered seat whose body centre is in the goal cell wins; none = -1. 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rule_win --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rule_win.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

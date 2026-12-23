@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `planet_gen`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.planet_gen
+KIND | spoke
+KEYWORDS | planet, gen, generator, biomes, position, black, globe, preset, climate, distance, water, palette, cells
+SENTENCE | planet_gen (2026-12-21, owner: a planet generator; biomes by position near the sun; black ball for the black hole): planet_gen_op writes a globe page from a preset row (kind, climate or distance in AU, seed, water), a pa
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> planet_gen --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/planet_gen.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

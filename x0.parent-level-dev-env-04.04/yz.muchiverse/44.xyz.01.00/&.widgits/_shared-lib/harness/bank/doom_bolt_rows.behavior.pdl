@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_bolt_rows`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_bolt_rows
+KIND | spoke
+KEYWORDS | doom, bolt, rows, stamped, tracer, fields, field, stamp, flight, positive, integers, toward, flash
+SENTENCE | doom_bolt_rows (2026-12-22, D268): the shot rows of hangar_events_op are STAMPED. After a fire east: the tracer row has 15 fields, field 7 (stamp) and field 8 (flight ms)
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_bolt_rows --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_bolt_rows.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

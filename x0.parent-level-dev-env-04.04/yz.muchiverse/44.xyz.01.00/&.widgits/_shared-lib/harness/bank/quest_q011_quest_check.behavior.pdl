@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `quest_q011_quest_check`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.quest_q011_quest_check
+KIND | spoke
+KEYWORDS | quest, q011, quest, check, locked, worker, binary, under, pilot, built, scenario, builds, holds
+SENTENCE | quest q011 quest_check: LOCKED cases (the worker may not edit this file). Binary under test: &.widgits/quest-pilot/ops/+x/quest_check.+x (built by ops/build_quest_check.sh)
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> quest_q011_quest_check --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/quest_q011_quest_check.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

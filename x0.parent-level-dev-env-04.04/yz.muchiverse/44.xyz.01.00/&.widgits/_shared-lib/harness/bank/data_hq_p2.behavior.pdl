@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `data_hq_p2`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.data_hq_p2
+KIND | spoke
+KEYWORDS | data, phase, studio, window, backend, wiring, roadmap, design, sections, xhtpm, offline, parts, manager
+SENTENCE | data_hq_p2: data-hq PHASE P2, the Data Studio window's BACKEND and wiring (BOOK 08-roadmap/design-docs/DATA-HQ-DATA-STUDIO-PLAN-2026-11-09.md sections 4 and 8; &.hq-apps/data-hq/ops/data_hq_manager.c, data-hq.xhtpm, stud
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> data_hq_p2 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/data_hq_p2.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

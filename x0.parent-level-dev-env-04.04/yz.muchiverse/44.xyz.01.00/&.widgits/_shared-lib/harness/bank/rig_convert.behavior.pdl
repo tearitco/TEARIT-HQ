@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rig_convert`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rig_convert
+KIND | spoke
+KEYWORDS | rig, convert, maker, charset, colours, walking, characters, settings, header, synthetic, sheets, window, engine
+SENTENCE | RPG Maker MV charset -> box-limb rig colours (BOOK 16.game/BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md). Op rig_from_charset_op + settings data/rig_convert.pdl + header bv_rig.h; synthetic sheets from rig_sheet_mak
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rig_convert --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rig_convert.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

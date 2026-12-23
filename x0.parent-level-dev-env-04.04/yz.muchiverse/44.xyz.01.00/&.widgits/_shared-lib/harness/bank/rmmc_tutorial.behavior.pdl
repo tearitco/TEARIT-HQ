@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_tutorial`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_tutorial
+KIND | spoke
+KEYWORDS | rmmc, tutorial, lesson, progress, derived, ledger, start, offset, never, expect, something, advances, control
+SENTENCE | rmmc_tutorial (2026-11-26): the in-game tutorial op (@.apps/rmmc/ops/rmmc_tutorial_op.c, lesson data @.apps/rmmc/tutorial.pdl). The PROGRESS is derived from the LEDGER from the start offset and never stored; only the sta
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_tutorial --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_tutorial.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

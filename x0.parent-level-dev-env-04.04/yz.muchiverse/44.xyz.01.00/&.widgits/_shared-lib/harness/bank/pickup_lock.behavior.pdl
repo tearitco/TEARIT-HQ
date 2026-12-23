@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pickup_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pickup_lock
+KIND | spoke
+KEYWORDS | pickup, lock, hangar, pickups, armor, exits, arguments, comment, player
+SENTENCE | pickup_lock (2026-12-09): the hangar pickups stay put. HAND: red key at (9,64), clip ammo at (8,64), suit armor at (7,64), stim hp at (10,64); a clip at x=1 exits 3, no arguments exits 2, a file of only a comment exits 2
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pickup_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pickup_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

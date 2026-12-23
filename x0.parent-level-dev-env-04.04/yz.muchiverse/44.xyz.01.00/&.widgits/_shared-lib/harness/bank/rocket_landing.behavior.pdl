@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rocket_landing`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rocket_landing
+KIND | spoke
+KEYWORDS | rocket, landing, track, decided, physics, script, middle, thrust, steps, coasts, flight, brake, falls
+SENTENCE | rocket_landing (2026-12-01, rocket track, the landing step): the rocket's LANDING is decided by the physics rows, not by a script. Case 1: the tank runs dry in the middle of a full-thrust row (19 full steps, then the 20t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rocket_landing --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rocket_landing.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

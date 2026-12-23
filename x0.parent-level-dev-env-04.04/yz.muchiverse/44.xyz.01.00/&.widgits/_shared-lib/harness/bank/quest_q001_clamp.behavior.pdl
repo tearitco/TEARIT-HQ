@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `quest_q001_clamp`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.quest_q001_clamp
+KIND | spoke
+KEYWORDS | quest, q001, clamp, locked, worker, source, under, pilot
+SENTENCE | quest q001 clamp_op: LOCKED cases (the worker may not edit this file). Source under test: &.widgits/quest-pilot/q001-clamp/worker/clamp_op.c
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> quest_q001_clamp --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/quest_q001_clamp.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tutorial_video_make`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tutorial_video_make
+KIND | spoke
+KEYWORDS | tutorial, video, make, recipes, frames, machine, english, narration, voice, matched, render, assemble, deliver
+SENTENCE | tutorial_video_make (2026-12-07, D223): the END-TO-END tutorial video harness: it runs `tutorial_film_op make` for real recipes (frames on this machine, English narration with the voice matched to the face on the render 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tutorial_video_make --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tutorial_video_make.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

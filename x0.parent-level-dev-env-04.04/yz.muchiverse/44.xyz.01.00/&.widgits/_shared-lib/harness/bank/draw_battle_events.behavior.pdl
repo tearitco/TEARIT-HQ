@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `draw_battle_events`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.draw_battle_events
+KIND | spoke
+KEYWORDS | draw, battle, events, paint, bodies, until, weaker, numbers, units, copied, touch
+SENTENCE | Paint two bodies, tick until the weaker one is dead. Numbers come from units.pdl. A copied file with hp 1 must die in one touch.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> draw_battle_events --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/draw_battle_events.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

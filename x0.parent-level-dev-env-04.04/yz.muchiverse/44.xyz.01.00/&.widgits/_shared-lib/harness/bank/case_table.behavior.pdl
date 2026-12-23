@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `case_table`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.case_table
+KIND | spoke
+KEYWORDS | case, table, prints, results, verdict, handoff, report, checked, script, fixture, shared, below, summary
+SENTENCE | case_table (2026-12-21): case_table_op prints ONE table of harness cases read from results/*.verdict.txt so a handoff report is checked by a script. HAND values: fixture a_one PASS 5/0, a_two PASS 3/0 (both run by shared
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> case_table --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/case_table.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

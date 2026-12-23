@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tool_score`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tool_score
+KIND | spoke
+KEYWORDS | tool, score, toolkengpt, ranks, firing, threshold, fills, arguments, network, computed, scores, plant, keyword
+SENTENCE | tool_score (2026-11-22, D100): tool_score_op, the in-house ToolkenGPT: harness_bank_op find ranks, a RULE row sets the firing threshold, a SLOT/entry/arg/from/key row set fills the arguments from a state file. Scratch on
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tool_score --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tool_score.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

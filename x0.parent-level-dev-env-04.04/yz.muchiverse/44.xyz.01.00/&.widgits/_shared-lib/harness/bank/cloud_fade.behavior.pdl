@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cloud_fade`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cloud_fade
+KIND | spoke
+KEYWORDS | cloud, fade, layers, shader, solid, below, translucent, dissolves, camera, ground, never, hidden, white
+SENTENCE | cloud_fade (2026-12-08, D229): the cloud FADE of the sky layers (shader bv_raymarch.frag). A cloud is solid seen from below, a translucent veil seen from above, and it dissolves near the camera, so the ground is never hi
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cloud_fade --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cloud_fade.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

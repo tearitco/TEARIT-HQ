@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `wheel_rule`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.wheel_rule
+KIND | spoke
+KEYWORDS | wheel, rule, reusable, draws, vbody, named, projection, cells, covers, ground, level, outside, wheels
+SENTENCE | wheel_rule (2026-12-01, D209): ONE reusable rule draws every wheel of every model. A wheel is a VBODY row named wheel_* (any model): the projection draws the cells that box covers at ground level, outside the body (a car
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> wheel_rule --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/wheel_rule.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

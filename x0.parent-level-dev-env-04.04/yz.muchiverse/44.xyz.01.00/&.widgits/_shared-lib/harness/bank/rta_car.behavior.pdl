@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rta_car`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rta_car
+KIND | spoke
+KEYWORDS | rta, car, ledger, position, second, moves, stays
+SENTENCE | One car. Ledger is the position. The second step moves +1 x. Off-road stays.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rta_car --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rta_car.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

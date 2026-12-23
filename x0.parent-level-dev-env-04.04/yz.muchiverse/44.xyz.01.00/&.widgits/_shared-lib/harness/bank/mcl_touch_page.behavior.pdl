@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `mcl_touch_page`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.mcl_touch_page
+KIND | spoke
+KEYWORDS | mcl, touch, page, effect, proved, playing, itself, content, trigger, expected, result, runner, judge
+SENTENCE | mcl_touch_page - the mcl-hq touch page city/ev/20 (step onto 8,4) has a real effect, proved by playing the page itself in a scratch house.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> mcl_touch_page --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/mcl_touch_page.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

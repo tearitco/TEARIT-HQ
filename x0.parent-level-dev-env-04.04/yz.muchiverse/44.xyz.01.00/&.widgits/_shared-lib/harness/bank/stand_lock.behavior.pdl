@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `stand_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.stand_lock
+KIND | spoke
+KEYWORDS | stand, lock, hangar, rules, start, exits, arguments, comment, write
+SENTENCE | stand_lock (2026-12-09): the hangar imps stand where the rules say and start idle. HAND: imp1 at (11,70) idle, imp2 at (13,62) idle; an imp1 at x=1 exits 3, no arguments exits 2, a file of only a comment exits 2. This do
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> stand_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/stand_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

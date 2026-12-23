@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chain_send_hostile`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chain_send_hostile
+KIND | spoke
+KEYWORDS | chain, send, hostile, sender, reaches, popen, format, checked, recipient, found, touch, unfixed, copied
+SENTENCE | chain_send_hostile: the SENDER id of chain_send reaches popen() in current_balance(), so it must be format-checked like the recipient (found 2026-11-22: sender "x;touch FILE" ran touch on the unfixed op).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chain_send_hostile --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chain_send_hostile.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

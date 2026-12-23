@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `geom_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.geom_op
+KIND | spoke
+KEYWORDS | geom, geometry, biome, primitives, worked, prism, covers, radius, height, cylinder, turned, degrees
+SENTENCE | geom_op (2026-12-13): GEOMETRY rows -> BIOME span rows (2D) + geom3d.txt (3D primitives) (@.apps/0_the_title_screen/ops/geom_op.c). HAND VALUES worked out before the run: a 4x4 prism covers x10..13 y10..13; a radius 0.5 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> geom_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/geom_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

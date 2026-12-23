@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pvp_skin`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pvp_skin
+KIND | spoke
+KEYWORDS | pvp, skin, locked, shared, conversion, revival, expectations, command, script, built, output, below, printed
+SENTENCE | pvp_skin: LOCKED cases for rpg-pvp-hq as a SKIN of the shared core (petslike_core.c), the conversion of the 1,673-line fork (BOOK 16.game/RPG-PVP-REVIVAL-AS-TOY-AND-BOOK-2026-10-29.md step R1).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pvp_skin --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pvp_skin.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

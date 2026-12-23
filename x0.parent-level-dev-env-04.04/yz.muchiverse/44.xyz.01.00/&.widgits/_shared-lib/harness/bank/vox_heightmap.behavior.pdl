@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_heightmap`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_heightmap
+KIND | spoke
+KEYWORDS | vox, heightmap, second, terrain, source, walking, verbs, reset, ground, raised, limits, island, copied
+SENTENCE | vox_heightmap (2026-11-25, D137, rmmc gate G1): vox's second terrain source terrain.heightmap, the walking verbs (walk face jump reset ground where) and the raised limits (DMAX 64 -> 216).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_heightmap --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_heightmap.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

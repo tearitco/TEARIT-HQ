@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pistol_shape`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pistol_shape
+KIND | spoke
+KEYWORDS | pistol, shape, right, sprite, pixels, shotgun, photographed, stays, concept
+SENTENCE | pistol_shape (2026-12-09, D199): one pistol box on Asa's right hand, and a 16x16 sprite with the same pixels as rmmc pistol22. HAND: one PART pistol line, 16 ROW lines, no shotgun row. Not photographed, so the shape stay
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pistol_shape --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pistol_shape.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

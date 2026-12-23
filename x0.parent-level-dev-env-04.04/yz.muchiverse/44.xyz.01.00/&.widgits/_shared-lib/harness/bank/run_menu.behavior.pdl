@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `run_menu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.run_menu
+KIND | spoke
+KEYWORDS | run, menu, stack, reader, blueprintz, design, events, behind, registry, command, source, branch, scripts
+SENTENCE | run_menu (BOOK-STACK-READER-AS-A-BLUEPRINTZ-BOOK-DESIGN-2026-11-02.md R2b): the events-hq op mr_run_menu.c behind the `run_menu` registry command.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> run_menu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/run_menu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

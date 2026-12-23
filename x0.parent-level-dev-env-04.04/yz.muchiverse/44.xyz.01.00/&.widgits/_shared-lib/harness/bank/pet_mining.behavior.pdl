@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_mining`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_mining
+KIND | spoke
+KEYWORDS | pet, mining, computer, cones, chain, difficulty, until, switched, fills, meter, makes, block, wallet
+SENTENCE | pet_mining - the pet's computer and rigs earn cones on a SCRATCH pet-cones chain (difficulty 2): off until switched on, the base computer fills a work meter tick by tick and one full meter makes ONE real block, rigs cost
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_mining --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_mining.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ui_mode`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ui_mode
+KIND | spoke
+KEYWORDS | mode, proposal, seats, sidebars, flips, window, sidebar, layouts, folders, sides, never, touched, observed
+SENTENCE | ui_mode_op (B1 of PROPOSAL-PLAY-MODE-SEATS-AND-GAME-SIDEBARS, 2026-11-07): edit <-> play flips a window's sidebar state keys from layouts.pdl data. Scratch folders only: the live sides.txt is never touched.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ui_mode --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ui_mode.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

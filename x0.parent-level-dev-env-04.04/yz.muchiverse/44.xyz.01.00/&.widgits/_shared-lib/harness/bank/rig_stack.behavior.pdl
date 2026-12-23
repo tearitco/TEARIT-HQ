@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rig_stack`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rig_stack
+KIND | spoke
+KEYWORDS | rig, stack, demon, float, torso, height, horns, short, exits
+SENTENCE | rig_stack (2026-12-09, D199): the demon body is text, not a float sum. HAND: torso height text 1.0125, leg_r 1.0125, head 0.675, both horns. 1.0125 + 1.0125 + 0.675 = 2.7. A short rig exits 3.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rig_stack --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rig_stack.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

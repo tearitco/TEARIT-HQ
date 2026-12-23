@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `monster_rigs`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.monster_rigs
+KIND | spoke
+KEYWORDS | monster, rigs, folder, names, baked, exists, monsters, found, because, annex, invisible, desks, hangar
+SENTENCE | monster_rigs (2026-12-22, D259): every MONSTER id of a desk has a rig_<id>.pdl in that desk's folder, and that rig's MODEL row names a baked file that exists in @.apps/doom/models/monsters.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> monster_rigs --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/monster_rigs.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

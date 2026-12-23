@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_driver`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_driver
+KIND | spoke
+KEYWORDS | dsk, driver, starts, editor, process, sleeper, switches, standing, player, method, observed, running, first
+SENTENCE | dsk_driver: the REAL deskopoly_driver (what Play starts in the editor) in a scratch house, with a fake owner process (a sleeper) and a fake switches file standing in for the editor's Player menu.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_driver --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_driver.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

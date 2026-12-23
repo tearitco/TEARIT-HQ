@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `elevator_ride`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.elevator_ride
+KIND | spoke
+KEYWORDS | elevator, ride, walker, shaft, rides, standing, level, storey, checks, verify, replays, refused, outside
+SENTENCE | elevator_ride (2026-12-01, D216): the elevator ride. A walker in the shaft cell rides to the standing level of a storey with one LIFT row (bld_op lift). Checks: up to storey 4 (y 17), verify replays it, a storey above th
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> elevator_ride --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/elevator_ride.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `particle_gpu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.particle_gpu
+KIND | spoke
+KEYWORDS | particle, gpu, raymarcher, bvgpuscene, headless, centre, blends, colour, alpha, pixel, gives, baseline, pixels
+SENTENCE | particle_gpu (2026-12-14): the PARTICLE pass of the GPU raymarcher (bv_raymarch.frag, BvGpuScene.part_*), headless EGL. HAND VALUES: a particle on the centre ray blends exactly out = mix(base, colour, alpha) at the centr
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> particle_gpu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/particle_gpu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

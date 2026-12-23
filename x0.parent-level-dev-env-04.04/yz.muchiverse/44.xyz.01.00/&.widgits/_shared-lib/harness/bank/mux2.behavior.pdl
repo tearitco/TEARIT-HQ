@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `mux2`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.mux2
+KIND | spoke
+KEYWORDS | mux2, multiplexer, gates, netlists, built, truth, table, control, sabotaged, netlist, gives, check, expects
+SENTENCE | mux2 (2026-12-01): a 2-to-1 multiplexer from NAND gates (netlists/mux2.pdl, built by tt_to_nand). All 8 rows of the truth table must hold. NEGATIVE CONTROL: the sabotaged netlist (sel=1 a=0 b=1 gives 0) must fail the che
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> mux2 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/mux2.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

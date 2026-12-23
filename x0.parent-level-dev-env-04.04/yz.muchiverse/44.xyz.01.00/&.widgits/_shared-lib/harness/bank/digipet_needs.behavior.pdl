@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `digipet_needs`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.digipet_needs
+KIND | spoke
+KEYWORDS | digipet, needs, rpgmaker, primitives, everything, design, section, first, maker, style, events, clock, roots
+SENTENCE | digipet_needs (RPGMAKER-PRIMITIVES-FOR-EVERYTHING-DESIGN.md section 4): the first NEEDS loop as RPG Maker-style events on the house clock, scratch roots only.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> digipet_needs --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/digipet_needs.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

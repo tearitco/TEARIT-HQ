@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `web_claim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.web_claim
+KIND | spoke
+KEYWORDS | web, claim, hourly, faucet, tearit, chain, fixed, reward, small, proof, fixtures, under, checks
+SENTENCE | web_claim (2026-11-30): the hourly CLAIM faucet of tearit-web chain.js (CLAIM/wallet/ts/proof of work: a fixed reward, once an hour, a small proof of work) and its C twin tear_chain_op.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> web_claim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/web_claim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

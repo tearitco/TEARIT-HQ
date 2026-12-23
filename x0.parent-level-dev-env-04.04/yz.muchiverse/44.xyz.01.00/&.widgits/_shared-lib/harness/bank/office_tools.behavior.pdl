@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `office_tools`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.office_tools
+KIND | spoke
+KEYWORDS | office, tools, local, example, design, plugs, files, valid, check, stamp, stamps, limit, label
+SENTENCE | office_tools (2026-11-14): the LOCAL EXAMPLE tools of the pre-design book (@.apps/pre-design: plugs/office-example.plug.pdl, harness.pdl, ops/office_stamp): the real files are valid (harness_menu_op check), and the real 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> office_tools --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/office_tools.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

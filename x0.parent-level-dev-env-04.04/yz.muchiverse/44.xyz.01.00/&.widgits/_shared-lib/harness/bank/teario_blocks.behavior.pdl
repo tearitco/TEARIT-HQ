@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_blocks`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_blocks
+KIND | spoke
+KEYWORDS | teario, blocks, decision, brick, platform, inputs, level, start, ground, computed, spawns, floor, first
+SENTENCE | teario_blocks (2026-11-22; decision D106): COIN and BRICK blocks in the REAL game_core platform body, inputs only. A scratch copy of teario-play on a 16 x 8 level: a brick at (4,4) over the START cell (4,6), a coin at (6
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_blocks --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_blocks.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

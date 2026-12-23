@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tutorial_watch`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tutorial_watch
+KIND | spoke
+KEYWORDS | tutorial, watch, button, wiring, nothing, running, lesson, window, video, start, refuses, message, render
+SENTENCE | tutorial_watch (2026-12-08, D226): the WATCH button's wiring, in a scratch house with nothing running. The lesson window gets `watch_args=<book> <video id>` from harness_menu_op show ("- -" when the lesson has no VIDEO r
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tutorial_watch --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tutorial_watch.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

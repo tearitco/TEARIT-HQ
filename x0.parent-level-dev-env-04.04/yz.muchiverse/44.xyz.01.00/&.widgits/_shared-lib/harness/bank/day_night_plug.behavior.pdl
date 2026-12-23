@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `day_night_plug`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.day_night_plug
+KIND | spoke
+KEYWORDS | day, night, plug, decision, cycle, visible, plugs, enabled, phase, halves, functions, multipliers, sheet
+SENTENCE | day_night_plug (2026-11-14, decision D74/D75): the day/night cycle is a PLUG, one visible file <app>/plugs/day-night.plug.pdl (ENABLED + PHASE rows). Two halves:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> day_night_plug --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/day_night_plug.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

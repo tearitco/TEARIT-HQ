@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chain_signed`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chain_signed
+KIND | spoke
+KEYWORDS | chain, signed, locked, transactions, signatures, steps, wallet, pubkey, field, signing, signature, nonce, check
+SENTENCE | chain_signed: LOCKED cases for signed transactions on a test chain (signatures steps 2-3): wallet pubkey field, chain.pdl SIGNING row, chain_send signature + nonce check.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chain_signed --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chain_signed.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

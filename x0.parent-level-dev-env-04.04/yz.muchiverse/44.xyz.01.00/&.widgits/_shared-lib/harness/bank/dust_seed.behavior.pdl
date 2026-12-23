@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dust_seed`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dust_seed
+KIND | spoke
+KEYWORDS | dust, seed, locked, source, under, expected, taken, first, pinned, published, anchor, checked, against
+SENTENCE | dust_seed: LOCKED cases for rpg-dust R1. Source under test: @.apps/rpg-dust/ops/dust_seed.c. Expected values were taken from the first run of the op and pinned; mix(0) is the published splitmix64 anchor, so the hash is c
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dust_seed --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dust_seed.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

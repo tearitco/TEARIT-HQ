@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `quest_q002_weighted_pick`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.quest_q002_weighted_pick
+KIND | spoke
+KEYWORDS | quest, q002, weighted, pick, locked, worker, expected, independent, python, reference
+SENTENCE | quest q002 weighted_pick: LOCKED cases (worker may not edit). Expected values come from an independent Python reference of the spec.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> quest_q002_weighted_pick --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/quest_q002_weighted_pick.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

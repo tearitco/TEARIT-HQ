@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_flash`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_flash
+KIND | spoke
+KEYWORDS | doom, flash, muzzle, event, exists, projection, field, derived, replay, never, shooter
+SENTENCE | doom_flash (2026-12-01, feel of a shot, step 2a): the MUZZLE FLASH is an event row that exists only after a fire. The projection
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_flash --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_flash.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

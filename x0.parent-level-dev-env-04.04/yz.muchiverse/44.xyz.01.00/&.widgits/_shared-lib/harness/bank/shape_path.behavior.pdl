@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `shape_path`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.shape_path
+KIND | spoke
+KEYWORDS | shape, path, paths, shared, pistol, missing
+SENTENCE | shape_path (2026-12-09, D198): every shape rig path is a real file. HAND: 5 paths (asa is shared by hero and pistol, plus imp1, imp2, demon_big), 0 missing. rig=- is not a path. A missing file and a .. path exit 3.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> shape_path --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/shape_path.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

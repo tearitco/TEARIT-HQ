@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `terrain_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.terrain_op
+KIND | spoke
+KEYWORDS | terrain, levels, optional, floor, spawn, slope, worked, distance, centre, raises, cells, water, diagonals
+SENTENCE | terrain_op (2026-12-14): TERRAIN with z levels (@.apps/0_the_title_screen/ops/terrain_op.c) and the optional step_up.txt of ops/title_step.c. A 9 x 7 scratch page, floor 3, spawn (0,0), a CONE at (6,3) peak 6 slope 1 r 3
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> terrain_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/terrain_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

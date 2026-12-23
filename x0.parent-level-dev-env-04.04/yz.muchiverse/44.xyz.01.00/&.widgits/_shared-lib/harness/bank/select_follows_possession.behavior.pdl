@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `select_follows_possession`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.select_follows_possession
+KIND | spoke
+KEYWORDS | select, follows, possession, decision, follow, click, xelector, possessing, someone, selection, paler, first, nothing
+SENTENCE | select_follows_possession: decision D1 follow-up. Tab / a click on a pet row run the verb `select <pet id>`; when the xelector is possessing someone, possessed_id must FOLLOW the selection (it used to stay on the old one
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> select_follows_possession --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/select_follows_possession.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

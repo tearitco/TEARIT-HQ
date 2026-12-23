@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `hud_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.hud_op
+KIND | spoke
+KEYWORDS | hud, numbers, reusable, parts, generic, meter, function, hearts, apples, armor, breath, table, variables
+SENTENCE | hud_op (2026-12-23, D275): the HUD numbers as reusable parts. The generic `meter` function (hearts, apples, armor, breath all use it) and `feed` (a game's stat TABLE + its state file -> the feed variables). Hand-valued:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> hud_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/hud_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

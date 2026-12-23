@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `nb_probe`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.nb_probe
+KIND | spoke
+KEYWORDS | probe, replaced, tests, allows, python, agents, drives, framed, digits, newline, payload, window, checked
+SENTENCE | nb_probe (2026-11-08): the C op that replaced tests/nb_probe.py (the owner allows no Python; AGENTS.md). It drives ONE page through nb_js_worker over the framed RPC (six digits, newline, payload) with no window.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> nb_probe --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/nb_probe.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

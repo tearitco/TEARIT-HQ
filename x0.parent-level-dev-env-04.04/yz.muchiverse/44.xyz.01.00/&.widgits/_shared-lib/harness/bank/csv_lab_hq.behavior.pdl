@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `csv_lab_hq`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.csv_lab_hq
+KIND | spoke
+KEYWORDS | csv, lab, locked, source, under, driven, daemon, section, mutants
+SENTENCE | csv_lab_hq: LOCKED cases. Source under test: &.hq-apps/csv-lab-hq/ops/csv_lab_manager.c (driven with --once on a scratch house, plus one daemon section and source mutants).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> csv_lab_hq --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/csv_lab_hq.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

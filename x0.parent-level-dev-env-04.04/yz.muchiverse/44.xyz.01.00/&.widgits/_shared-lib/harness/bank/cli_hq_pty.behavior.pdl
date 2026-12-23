@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cli_hq_pty`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cli_hq_pty
+KIND | spoke
+KEYWORDS | cli, pty, layer, forkpty, wrapper, drafted, fixed, builder, facts, child, prints, without, control
+SENTENCE | cli_hq_pty (2026-12-23): cli-hq layer A, `&.hq-apps/cli-hq/ops/pty_op.c` (forkpty wrapper; drafted by Grok, fixed by the builder). HAND facts: a child on a pty sees a tty
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cli_hq_pty --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cli_hq_pty.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

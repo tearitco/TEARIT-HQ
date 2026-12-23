@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_auction`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_auction
+KIND | spoke
+KEYWORDS | dsk, auction, deskopoly, classic, milestone, auctions, section, video, offered, purchase, opens, active, players
+SENTENCE | dsk_auction: deskopoly classic, milestone M7 AUCTIONS (spec section 8; owner 2026-11-08: "the video-game way, and do auctions"). A `skip` on a tile offered for purchase opens an auction: all active players may bid, the p
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_auction --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_auction.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

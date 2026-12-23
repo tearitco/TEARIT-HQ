@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `token_follow`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.token_follow
+KIND | spoke
+KEYWORDS | token, follow, events, moved, forwarded, possessed, xelector, outline, engine, compiled, source, project, positive
+SENTENCE | token_follow (D118, 2026-11-22): while a desk token (a row of the shown desk events.txt, moved by the game after forwarded keys) is possessed, the xelector (outline cube, HUD pos) must FOLLOW it.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> token_follow --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/token_follow.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

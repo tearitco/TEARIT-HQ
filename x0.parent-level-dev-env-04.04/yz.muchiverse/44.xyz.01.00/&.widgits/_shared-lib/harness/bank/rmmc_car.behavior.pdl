@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_car`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_car
+KIND | spoke
+KEYWORDS | rmmc, car, first, choice, verbs, vspawn, enter, drive, derive, vstate, number, engine, rules
+SENTENCE | rmmc_car (2026-11-29, D178): the first cut of a car, D161 choice C. The verbs vspawn door enter exit drive and the read-only derive and vstate live INSIDE vox_op (@.apps/vox/ops/vox_op.c); every number is a PART / AXLE /
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_car --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_car.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

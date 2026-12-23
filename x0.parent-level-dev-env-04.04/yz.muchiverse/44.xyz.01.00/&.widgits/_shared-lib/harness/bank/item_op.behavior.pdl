@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `item_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.item_op
+KIND | spoke
+KEYWORDS | item, catalog, taxonomy, fixture, variant, collapses, terrain, monster, connection, piece, items, weapon, furniture
+SENTENCE | item_op (2026-12-14): the ITEM CATALOG tool (@.apps/0_the_title_screen/ops/item_op.c, taxonomy catalog/item_types.pdl). HAND VALUES: from a tile fixture of 8 ids the item-like ones are pistol_9mm (its _m variant collapse
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> item_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/item_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

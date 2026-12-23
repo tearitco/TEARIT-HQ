@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ui_shot_sound`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ui_shot_sound
+KIND | spoke
+KEYWORDS | shot, sound, themes, sounds, rendered, generated, sample, player, decides, server, decision, evidence
+SENTENCE | ui_shot_sound (2026-12-01, feel of a shot, step 2b): the Doom SHOT sound is DATA (a `shot` SOUND row in both themes and a CUE row in
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ui_shot_sound --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ui_shot_sound.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

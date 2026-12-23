@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chain_escrow_signed`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chain_escrow_signed
+KIND | spoke
+KEYWORDS | chain, escrow, signed, locked, signatures, slice, design, games, packages, store, section, compiled, source
+SENTENCE | chain_escrow_signed: LOCKED cases for signed escrow rows (signatures, escrow slice; design 16.game/GAMES-AS-PACKAGES-AND-STORE-DESIGN.md section 27). Chain ops are COMPILED FROM SOURCE into the scratch.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chain_escrow_signed --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chain_escrow_signed.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

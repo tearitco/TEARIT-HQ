@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pchq_interact_toggle`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pchq_interact_toggle
+KIND | spoke
+KEYWORDS | pchq, interact, toggle, fundamental, problems, session, enter, engages, engaged, second, click, keyboard, history
+SENTENCE | pchq_interact_toggle (2026-11-18; owner: "see there some fundamental problems with in: mode ... get in like with rpg-edit / pc-hq"): the In: tab verb `interact` of pchq_board_action.sh is a TRUE TOGGLE.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pchq_interact_toggle --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pchq_interact_toggle.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

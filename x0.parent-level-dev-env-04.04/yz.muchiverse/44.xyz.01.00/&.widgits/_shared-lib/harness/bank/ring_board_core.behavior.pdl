@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ring_board_core`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ring_board_core
+KIND | spoke
+KEYWORDS | ring, board, core, events, design, section, neutral, engine, maker, style, event, pages, compiled
+SENTENCE | ring_board_core (RING-BOARD-AS-RMMV-EVENTS-DESIGN.md section 3-5; the neutral ring-board engine): a 40-tile ring board game made only of RPG Maker-style event pages + five tiny compiled ops.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ring_board_core --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ring_board_core.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

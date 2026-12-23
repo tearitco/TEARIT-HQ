@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rule_goal`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rule_goal
+KIND | spoke
+KEYWORDS | rule, goal, decision, architecture, rules, foundation, design, module, called, process, pinned, number, computed
+SENTENCE | rule_goal (2026-11-18; decision log D92/D93, standard BOOK 02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md): the GOAL rule as an op. _shared-lib/rule_goal.c is the pure module (called in-process by 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rule_goal --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rule_goal.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

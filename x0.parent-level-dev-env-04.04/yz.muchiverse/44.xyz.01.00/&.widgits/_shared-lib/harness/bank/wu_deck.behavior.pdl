@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `wu_deck`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.wu_deck
+KIND | spoke
+KEYWORDS | deck, finished, presentation, voice, photographs, photos, checks, deliverable, builder, presentations, place, voiced, never
+SENTENCE | wu_deck - the finished WU presentation (XO/31.Nov/nov-29/4.wu-sim-html-deck-v2-en-voice-ja-subs.mp4 + .mp3, ten photographs in 5.wu-sim-deck-v2-photos). It checks the DELIVERABLE, not the builder (builder cases: deck_vid
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> wu_deck --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/wu_deck.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_menu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_menu
+KIND | spoke
+KEYWORDS | title, menu, found, driving, editor, person, opened, message, nothing, window, keeps, itself, never
+SENTENCE | title_menu (2026-12-15): found by DRIVING the live editor as a person: M opened the menu page but the message said "nothing to go back to", and Esc (which the editor window keeps for itself and never forwards to a game, 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_menu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_menu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

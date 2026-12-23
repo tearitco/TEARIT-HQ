@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `proc_registry_v2`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.proc_registry_v2
+KIND | spoke
+KEYWORDS | proc, registry, refactor, phase, process, throwaway, processes, ended, wrong, start, reuse, never, acted
+SENTENCE | proc_registry_v2 (PROC-REGISTRY-STANDARD-AND-REFACTOR-PLAN-2026-11-02.md, phase 1): the v2 process registry op (ops/proc_reg_op.c) on a scratch house with throwaway processes.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> proc_registry_v2 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/proc_registry_v2.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `geom_check_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.geom_check_op
+KIND | spoke
+KEYWORDS | geom, check, dimension, judge, worker, drafted, designs, shapes, match, table, positive, friend, museum
+SENTENCE | geom_check_op (2026-12-14): the DIMENSION JUDGE for worker-drafted designs: do the shapes of a geom3d.txt match a table of real dimensions? POSITIVE: the friend's Museum of Pals page (museum_cars_geometry.pdl, built by g
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> geom_check_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/geom_check_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pipe_state`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pipe_state
+KIND | spoke
+KEYWORDS | pipe, state, derived, indexed, pipeline, chained, ledger, facts, stage, proven, exited, listed, check
+SENTENCE | pipe_state (2026-12-09, D241 step 1): the DERIVED state of an indexed pipeline from a hash-chained run ledger (ops/pipe_op.c). HAND facts: a stage is proven only when it ran, exited 0, every listed check has a PASS row a
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pipe_state --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pipe_state.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `game_new`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.game_new
+KIND | spoke
+KEYWORDS | game, new, foundation, generator, harnesses, simple, stuff, making, foundations, shared, engine, driver, button
+SENTENCE | game_new: the GAME FOUNDATION GENERATOR (2026-11-09; owner: "harnesses for simple stuff like making new GAME FOUNDATIONS where we could just put in args"). ops/game_new_op.c + the ONE shared engine/driver/button op
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> game_new --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/game_new.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

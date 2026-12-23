@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `report_check`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.report_check
+KIND | spoke
+KEYWORDS | report, check, judges, agent, mechanically, trust, gives, verdict, changes, thing, produce, named, below
+SENTENCE | report_check (2026-12-21): report_check_op judges an agent REPORT mechanically (owner: do not trust Grok). HAND values: the good 9-line report gives 13 OK lines and VERDICT PASS; each negative changes ONE thing and must 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> report_check --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/report_check.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

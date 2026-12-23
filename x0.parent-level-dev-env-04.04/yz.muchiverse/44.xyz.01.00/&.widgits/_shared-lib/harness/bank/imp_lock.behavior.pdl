@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `imp_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.imp_lock
+KIND | spoke
+KEYWORDS | imp, lock, points, damage, exits
+SENTENCE | imp_lock (2026-12-09): imp hit points, imp2 damage, and the next desk stay text. HAND: imp1 30, imp2 40, imp2 hits for 15, NEXT is e1m2_annex. An imp1 of 1 hp exits 3. This does not run the game.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> imp_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/imp_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `class_audio`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.class_audio
+KIND | spoke
+KEYWORDS | class, audio, narrates, night, voices, python, classes, refused, local, voice, because, table, lives
+SENTENCE | class_audio (2026-11-09): ops/class_audio_op.c narrates a DAY/NIGHT class text with the voices read from voices/class_voices.pdl (no Python). Why: CLASSES/convert_night_to_audio_remote.py refused DAY 27 with
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> class_audio --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/class_audio.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

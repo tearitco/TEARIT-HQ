@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `page_camera`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.page_camera
+KIND | spoke
+KEYWORDS | page, camera, start, mothra, opens, first, follow, piece, ledger, director, using, measured, globe
+SENTENCE | page_camera (2026-12-21, owner: "we will start with a zoom in on mothra base"): a page opens on its own first camera. page_camera_op.c (plan: FOLLOW row + piece ledger -> the camera director's shot line, using the MEASUR
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> page_camera --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/page_camera.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

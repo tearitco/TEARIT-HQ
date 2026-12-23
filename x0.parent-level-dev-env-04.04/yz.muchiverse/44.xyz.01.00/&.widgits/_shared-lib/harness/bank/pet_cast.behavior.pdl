@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_cast`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_cast
+KIND | spoke
+KEYWORDS | pet, cast, locked, identity, appearance, piece, lives, master, reads, shared, written, never, mints
+SENTENCE | pet_cast: LOCKED cases for the game core's pet identity (owner 2026-10-28: a pet in a game is only an appearance, the piece with one uid lives in the Master Pal List). The core reads <app>/db/cast.pdl (`CAST / uid / slug
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_cast --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_cast.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

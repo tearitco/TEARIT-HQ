@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_hint`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_hint
+KIND | spoke
+KEYWORDS | hint, screen, things, pieces, display, optional, color, engine, compiled, source, draws, centred, default
+SENTENCE | bv_hint (2026-12-13, owner: "a hint on top of the screen like hud text but in pink; a standard for things like this"): the HUD HINT LINE. A game writes <root>/pieces/display/hint.txt (text=, optional color=r,g,b); the RE
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_hint --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_hint.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

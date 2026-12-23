@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_stamp`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_stamp
+KIND | spoke
+KEYWORDS | doom, stamp, hangar, fixtures, ledger, stamps, authority, cells, extrusion, marker, projections, rewrites, controls
+SENTENCE | doom_stamp (2026-12-23): the Doom hangar stamp tool `@.apps/doom/ops/doom_stamp_op.c` on the scratch hangar house (fixtures/doom_hangar_house.pdl).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_stamp --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_stamp.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

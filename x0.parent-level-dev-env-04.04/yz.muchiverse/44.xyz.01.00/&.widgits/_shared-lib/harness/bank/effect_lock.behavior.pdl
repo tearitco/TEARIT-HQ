@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `effect_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.effect_lock
+KIND | spoke
+KEYWORDS | effect, lock, tracer, flash, event, written, drawn, rendered, exits
+SENTENCE | effect_lock (2026-12-09, D199): the four effect rows tracer, flash, hurt and pool stay ENGINE_ROW (event rows written by hangar_events_op.c, drawn by bv_render_3d.c). HAND: tracer=ENGINE_ROW flash=ENGINE_ROW hurt=ENGINE_
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> effect_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/effect_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

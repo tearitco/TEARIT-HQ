@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_tex`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_tex
+KIND | spoke
+KEYWORDS | rmmc, tex, retint, makes, metal, tiles, flecks, change, stone, stays, arithmetic, pixels, bytes
+SENTENCE | rmmc_tex (2026-12-10, D242): rmmc_tex_op retint makes the metal ore tiles from the coal ore tile: only the dark flecks change, the stone stays byte for byte. HAND ARITHMETIC: tex_coal_ore.rgba is 16 x 16 = 256 pixels = 1
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_tex --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_tex.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

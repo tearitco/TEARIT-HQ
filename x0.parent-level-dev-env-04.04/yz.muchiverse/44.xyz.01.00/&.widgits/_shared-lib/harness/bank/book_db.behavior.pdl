@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `book_db`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.book_db
+KIND | spoke
+KEYWORDS | book, locked, layer, shared, trunk, books, share, branched, reader, takes, holds, files, stamps
+SENTENCE | book_db: LOCKED cases for the per-book db as a LAYER over the shared trunk (owner 2026-10-28: the db is not house-wide, and books share a trunk till branched). A reader takes layer/<file> else trunk/<file>; the layer hol
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> book_db --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/book_db.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_shot_cue`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_shot_cue
+KIND | spoke
+KEYWORDS | doom, shot, cue, wiring, hangar, desktop, accepted, nothing, refused, sequence, start, world
+SENTENCE | doom_shot_cue (2026-12-01, feel of a shot, step 2b wiring): the Doom hangar verb (ops/doom_event.sh hangar) writes ONE `shot` cue line to
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_shot_cue --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_shot_cue.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

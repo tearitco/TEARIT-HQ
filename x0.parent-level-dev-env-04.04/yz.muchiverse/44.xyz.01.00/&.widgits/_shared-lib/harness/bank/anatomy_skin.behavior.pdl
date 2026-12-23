@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `anatomy_skin`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.anatomy_skin
+KIND | spoke
+KEYWORDS | anatomy, skin, solid, wound, crater, voxels, engine, forms, torso, arithmetic, measured, hollow, shell
+SENTENCE | anatomy_skin (2026-12-23, D280): the body is SOLID, and a wound is a crater. anatomy_skin_op (fill, wound) writes `core,` rows; the REAL bv_rig.h (through rig_skin_check_op) counts the voxels the engine would draw.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> anatomy_skin --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/anatomy_skin.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

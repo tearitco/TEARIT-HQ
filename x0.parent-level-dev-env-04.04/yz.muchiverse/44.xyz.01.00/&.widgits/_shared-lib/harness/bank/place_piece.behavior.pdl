@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `place_piece`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.place_piece
+KIND | spoke
+KEYWORDS | place, piece, decision, mothra, earth, pieces, ledger, append, latitude, longitude, judge, duplicate, refused
+SENTENCE | place_piece (2026-12-21, owner decision D253: Mothra base goes on the Earth as pieces): the ledger op @.apps/earth-moth/ops/place_piece_op.c, an append-only ledger of PIECE / GONE rows by latitude and longitude. Judge: j
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> place_piece --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/place_piece.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

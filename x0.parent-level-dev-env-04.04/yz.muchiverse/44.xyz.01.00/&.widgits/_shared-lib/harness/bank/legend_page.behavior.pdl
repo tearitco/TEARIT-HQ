@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `legend_page`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.legend_page
+KIND | spoke
+KEYWORDS | legend, page, determinism, twice, gives, identical, cells, mutated, refused, column
+SENTENCE | legend_page: scratch only. Determinism = same legend twice gives a byte-identical cells.txt; a mutated legend must NOT (so the cmp can fail); bad input is refused with the line and column.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> legend_page --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/legend_page.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

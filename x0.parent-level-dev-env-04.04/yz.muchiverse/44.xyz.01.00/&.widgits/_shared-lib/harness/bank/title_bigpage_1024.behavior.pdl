@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_bigpage_1024`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_bigpage_1024
+KIND | spoke
+KEYWORDS | title, bigpage, 1024, builds, walks, dynamic, grids, calloc, spawn, blocks, right, hotspot, reached
+SENTENCE | title_bigpage_1024 (2026-12-14): a 1024 x 1024 page BUILDS (room_op, geom_op) and WALKS (title_step) with no cap: dynamic grids, one calloc each. Hand values: spawn 1,1; a wall cell at 2,1 blocks 'right'; a hotspot at 10
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_bigpage_1024 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_bigpage_1024.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

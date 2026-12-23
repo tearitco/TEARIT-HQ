@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `asa_copy`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.asa_copy
+KIND | spoke
+KEYWORDS | asa, copy, hangar, annex, bytes, pistol, differing, exits, copies, wrong
+SENTENCE | asa_copy (2026-12-09, D199): hangar and annex Asa rigs are the same bytes, and the pistol box size text is 0.08 0.06 0.28. A differing copy exits 3. Two copies with the wrong size also exit 3.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> asa_copy --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/asa_copy.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

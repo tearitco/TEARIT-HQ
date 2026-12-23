@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `views_to_voxel`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.views_to_voxel
+KIND | spoke
+KEYWORDS | views, voxel, locked, visual, source, compiled, expected, independent, python, oracle, second, implementation, maths
+SENTENCE | views_to_voxel: LOCKED cases for the visual-hull op. Source: &.widgits/_shared-lib/ops/views_to_voxel.c, compiled from source into the scratch. EXPECTED VALUES COME FROM AN INDEPENDENT PYTHON ORACLE
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> views_to_voxel --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/views_to_voxel.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

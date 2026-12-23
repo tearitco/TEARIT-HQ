@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_hangar_gate`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_hangar_gate
+KIND | spoke
+KEYWORDS | doom, hangar, gate, plays, source, level, checks, board, viewer, controls, verbs, token, possessed
+SENTENCE | doom_hangar_gate (2026-12-01, owner: Asa plays the Doom hangar). Source-level checks on the REPO file bv_menu_input.c (board-viewer/ops),
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_hangar_gate --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_hangar_gate.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

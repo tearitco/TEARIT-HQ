@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `window_place`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.window_place
+KIND | spoke
+KEYWORDS | window, place, screen, service, gives, beside, windows, placement, folders, width, passed, result, depend
+SENTENCE | window_place (2026-11-15): `window_place_op place <app_dir> <instance> <w> <h> [--screen-w N]`: the ONE service that gives a window a free slot beside the live windows of the same app (flex-wrap), for any app that opts i
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> window_place --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/window_place.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

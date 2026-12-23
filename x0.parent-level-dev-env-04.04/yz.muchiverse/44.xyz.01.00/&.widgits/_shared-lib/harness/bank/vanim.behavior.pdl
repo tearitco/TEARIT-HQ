@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vanim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vanim
+KIND | spoke
+KEYWORDS | vanim, baked, voxel, animation, drafted, worker, clips, frames, voxels, bytes, frame
+SENTENCE | vanim: the .vanim baked voxel animation file (@.apps/doom/ops/vanim_op.c + &.widgits/_shared-lib/vanim_read.c, drafted by a free worker, read by Claude 2026-12-22; step S4a of D258).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vanim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vanim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

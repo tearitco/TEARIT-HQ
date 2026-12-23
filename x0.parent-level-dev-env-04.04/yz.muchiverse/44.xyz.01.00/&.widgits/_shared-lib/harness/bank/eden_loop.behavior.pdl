@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `eden_loop`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.eden_loop
+KIND | spoke
+KEYWORDS | eden, loop, playable, section, roots, begin, digging, chickens, selling, slots, event, pages, entities
+SENTENCE | eden_loop (EDEN-PLAYABLE-LOOP-AND-BOOK-PAGE-HARNESS-PLAN.md section 2): the Eden PLAYABLE LOOP v1 on scratch roots only. Real eden_op (begin / stop / days / digging / chickens / selling / talk / slots),
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> eden_loop --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/eden_loop.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

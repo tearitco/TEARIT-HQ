@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `exchange_phone`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.exchange_phone
+KIND | spoke
+KEYWORDS | exchange, phone, design, token, between, chains, saved, chain, fixtures, fetched, height, network, balance
+SENTENCE | exchange_phone (2026-12-11): the +phone exchange READ (design: 16.game/PHONE-TOKEN-EXCHANGE-BETWEEN-TWO-CHAINS-DESIGN-2026-12-11.md, 6c-6e).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> exchange_phone --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/exchange_phone.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

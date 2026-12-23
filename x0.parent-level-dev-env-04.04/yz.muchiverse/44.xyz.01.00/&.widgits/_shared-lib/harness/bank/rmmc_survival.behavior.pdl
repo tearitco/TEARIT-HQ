@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_survival`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_survival
+KIND | spoke
+KEYWORDS | rmmc, survival, switch, event, toggle, first, animals, appear, around, start, chickens, sheep, spawn
+SENTENCE | rmmc_survival (2026-12-08, D232 D233): the survival SWITCH as an event page. toggle: on writes ONE SURVIVAL row and, the first time, the animals of animals.pdl appear around Asa (HAND: START rows 2 chickens + 3 sheep = 5
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_survival --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_survival.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

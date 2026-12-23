@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `psr_phone`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.psr_phone
+KIND | spoke
+KEYWORDS | psr, phone, projects, proven, button, verbs, never, numbers, computed, advances, dollar, borrow, cents
+SENTENCE | psr_phone (2026-12-10): the PSR phone op (app-edit/projects/psr/ops/psr_phone_op.c) proven by its button verbs on a scratch MINI HOUSE ($T/h), never the live house.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> psr_phone --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/psr_phone.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

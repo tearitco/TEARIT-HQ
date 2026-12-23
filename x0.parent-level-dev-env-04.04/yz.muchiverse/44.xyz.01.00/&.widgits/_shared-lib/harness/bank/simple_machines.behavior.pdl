@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `simple_machines`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.simple_machines
+KIND | spoke
+KEYWORDS | simple, machines, lever, concept, report, built, source, expected, number, computed, copied, force, moves
+SENTENCE | simple_machines (2026-12-06, D221): the lever gym (@.apps/simple-machines) and the concept report op. Scratch house only ($T); both ops are built from source into $T.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> simple_machines --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/simple_machines.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

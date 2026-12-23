@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `video_brand`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.video_brand
+KIND | spoke
+KEYWORDS | video, brand, still, yellow, black, builds, three, slides, bluepx, dominant, pixels, proves, slide
+SENTENCE | video_brand (2026-11-15): owner "make sure that video isn't still blue: yellow/black or black/red". The REAL video_op builds three slides from a deck, one per BRAND row; img_op bluepx counts blue-dominant pixels.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> video_brand --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/video_brand.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_blueprints`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_blueprints
+KIND | spoke
+KEYWORDS | title, blueprints, build, derived, store, stock, prices, fixture, hammer, bread, shelf, tears, items
+SENTENCE | title_blueprints (2026-12-14): the build list with a DERIVED cost (store/blueprints.pdl x the stock prices). HAND VALUES with the stock fixture (hammer 4, nails_box 2, bread 1): shelf = 1 x 4 + 3 x 2 + 2 x 1 = 12 tears f
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_blueprints --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_blueprints.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

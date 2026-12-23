@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rta_stand`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rta_stand
+KIND | spoke
+KEYWORDS | rta, stand, writer, building, glyph, extrudes, steps, along
+SENTENCE | Desk writer: building glyph B extrudes to 3. Car steps along R.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rta_stand --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rta_stand.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `overlay_wrap_wiring`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.overlay_wrap_wiring
+KIND | spoke
+KEYWORDS | overlay, wrap, wiring, behaviour, itself, needs, metrics, returns, headless, number, cannot, asserted, proof
+SENTENCE | overlay_wrap_wiring: WIRING ONLY, not behaviour. The wrap itself (kh_ov_text_rows -> scroll_row_span) needs X11 font metrics and returns 1 headless, so a number of rows cannot be asserted here; the live proof is the 2026
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> overlay_wrap_wiring --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/overlay_wrap_wiring.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

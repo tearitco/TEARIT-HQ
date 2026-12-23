@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cdda_planet_poc`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cdda_planet_poc
+KIND | spoke
+KEYWORDS | cdda, planet, poc, proof, concept, rules, ledger, chained, process, walking, metabolic, minus, convective
+SENTENCE | cdda_planet_poc (2026-12-21): the cdda-planet proof of concept. Op @.apps/cdda-planet/ops/planet_poc_op.c, book rules.pdl, ledger state/ledger.txt (hash-chained rows).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cdda_planet_poc --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cdda_planet_poc.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

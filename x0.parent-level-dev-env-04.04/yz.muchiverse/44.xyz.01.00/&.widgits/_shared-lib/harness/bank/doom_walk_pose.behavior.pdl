@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_walk_pose`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_walk_pose
+KIND | spoke
+KEYWORDS | doom, walk, pose, arrow, didnt, animation, character, marine, events, carries, facing, stamp, clock
+SENTENCE | doom_walk_pose (2026-12-23, owner: "arrow keys didnt seem to move ... use move animation for character from rmmc"): the marine row of events.txt now carries the FACING and a WALK pose.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_walk_pose --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_walk_pose.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

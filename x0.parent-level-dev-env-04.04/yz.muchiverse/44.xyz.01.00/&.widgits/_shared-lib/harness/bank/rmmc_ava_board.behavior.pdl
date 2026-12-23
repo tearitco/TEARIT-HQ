@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_ava_board`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_ava_board
+KIND | spoke
+KEYWORDS | rmmc, ava, board, design, files, alpha, events, existing, projector, already, rewrites, actor, ledger
+SENTENCE | rmmc_ava_board (2026-11-30, D199 design, step A1): Ava is on the MAIN board. Her rig files (rig_ava.pdl, rig_ava.skin.csv: a data copy from rmmc-alpha) and her events row live in the SEED of rmmc-0001; the existing proje
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_ava_board --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_ava_board.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

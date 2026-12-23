@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dogfight_down`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dogfight_down
+KIND | spoke
+KEYWORDS | dogfight, down, vehicle, points, reach, derived, never, minus, fewer, refuses, shootveh, drive, vstate
+SENTENCE | dogfight_down (2026-12-01, D218, the dogfight step 3): a vehicle whose hit points reach 0 is DOWN. Down is DERIVED, never stored: a model with a veh_hp_<model> rule is down when that rule minus the VHIT sum is 0 or fewer
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dogfight_down --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dogfight_down.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

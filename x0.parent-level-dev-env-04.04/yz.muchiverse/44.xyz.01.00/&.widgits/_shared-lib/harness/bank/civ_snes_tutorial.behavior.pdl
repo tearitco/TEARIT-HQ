@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `civ_snes_tutorial`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.civ_snes_tutorial
+KIND | spoke
+KEYWORDS | civ, snes, tutorial, lesson, stranger, shape, person, reads, screen, finishes, label, sentence, thing
+SENTENCE | civ_snes_tutorial - lesson 1 of civ-snes as a STRANGER (D157, the shape of rmmc_stranger / D146): a person who only reads what the screen says finishes it. Each step: (1) the lesson op must SAY the step (label + sentence
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> civ_snes_tutorial --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/civ_snes_tutorial.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

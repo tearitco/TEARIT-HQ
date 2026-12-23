@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dust_ladder`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dust_ladder
+KIND | spoke
+KEYWORDS | dust, ladder, locked, source, under, scale, refusal, check, right, message
+SENTENCE | dust_ladder: LOCKED cases. Source under test: @.apps/rpg-dust/ops/dust_check.c (mode ladder) + _shared-lib/chem_formula.c; data under test: @.apps/rpg-dust/scale.pdl. Every refusal case is a NEGATIVE test: the check must
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dust_ladder --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dust_ladder.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

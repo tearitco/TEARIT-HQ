@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `concept_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.concept_lock
+KIND | spoke
+KEYWORDS | concept, lock, pistol, shotgun, until, photo, stays, rendered, demon, exits
+SENTENCE | concept_lock (2026-12-09, D199): demon_big, pistol and shotgun stay CONCEPT until a photo. hero_asa stays RENDERED. HAND: demon=CONCEPT pistol=CONCEPT shotgun=CONCEPT hero=RENDERED. A RENDERED demon exits 3.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> concept_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/concept_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

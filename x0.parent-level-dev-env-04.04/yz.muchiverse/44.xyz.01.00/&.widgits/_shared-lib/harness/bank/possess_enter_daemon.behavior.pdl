@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `possess_enter_daemon`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.possess_enter_daemon
+KIND | spoke
+KEYWORDS | possess, enter, daemon, resident, board, names, engine, session, appended, keyboard, history, exact, pressed
+SENTENCE | possess_enter_daemon: the DAEMON half of Enter. The resident rpg_edit_hq.+x runs in a scratch house; its board ui.txt names a scratch engine session, and a line KEY_PRESSED: 13 appended to that session's keyboard/history
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> possess_enter_daemon --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/possess_enter_daemon.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

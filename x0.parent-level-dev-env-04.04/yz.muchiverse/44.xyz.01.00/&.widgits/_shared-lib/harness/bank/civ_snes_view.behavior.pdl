@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `civ_snes_view`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.civ_snes_view
+KIND | spoke
+KEYWORDS | civ, snes, view, sphere, decision, section, everything, folder, under, projection, project, wrote, ledger
+SENTENCE | civ_snes_view - the FLAT and SPHERE view of one civ desk (decision D171, BOOK 16.game/CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md section 14): the pure op civ_sphere_op.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> civ_snes_view --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/civ_snes_view.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

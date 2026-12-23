@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `quest_q019_phrases`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.quest_q019_phrases
+KIND | spoke
+KEYWORDS | quest, q019, phrases, worker, pilot, locked, judge, deterministic, append, sections, compiles, fixture, check
+SENTENCE | quest q019 (Eden talk phrases, FREE-WORKER pilot 3): LOCKED cases. The JUDGE is ops/phrase_lint.c (deterministic); the worker may only append rows to worker/phrases.pdl.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> quest_q019_phrases --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/quest_q019_phrases.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

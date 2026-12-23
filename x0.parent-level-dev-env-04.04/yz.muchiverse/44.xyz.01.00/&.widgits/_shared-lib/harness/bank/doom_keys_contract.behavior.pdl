@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_keys_contract`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_keys_contract
+KIND | spoke
+KEYWORDS | doom, keys, contract, mirrors, controls, arrows, engine, special, enter, camera, letter, codes, scans
+SENTENCE | doom_keys_contract (2026-12-23, owner: Doom mirrors rmmc): the controls CONTRACT as a lint. Arrows walk (engine special case), b = fire, Enter = use, and NO game verb sits on a camera letter
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_keys_contract --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_keys_contract.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

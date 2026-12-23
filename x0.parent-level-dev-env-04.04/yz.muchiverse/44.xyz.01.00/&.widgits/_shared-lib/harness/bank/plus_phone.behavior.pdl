@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `plus_phone`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.plus_phone
+KIND | spoke
+KEYWORDS | plus, phone, lifecycle, design, spawn, funnel, window, renderer, script, sleeps, named, given, arguments
+SENTENCE | plus_phone (2026-11-15): the lifecycle of the plus phone (design: BOOK 16.game/PLUS-PHONE-DESIGN-2026-11-15.md). SCRATCH house, the REAL phone_op, phone_projector and spawn funnel; the window is a STUB renderer (a script
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> plus_phone --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/plus_phone.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

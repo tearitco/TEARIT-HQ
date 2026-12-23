@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tsc_owner`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tsc_owner
+KIND | spoke
+KEYWORDS | tsc, owner, package, itself, process, stray, peers, survived, minutes, phone, windows, closed, setup
+SENTENCE | tsc_owner (2026-11-15): the package's palnet_peer ends by itself when its owner process (PALNET_OWNER_PID) is gone (five stray peers had survived 10-30 minutes after their phone windows closed).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tsc_owner --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tsc_owner.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

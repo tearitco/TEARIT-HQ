@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `nb_shot`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.nb_shot
+KIND | spoke
+KEYWORDS | shot, chrome, worker, frame, needenv, puppeteer, chromium, machine, without, skips, instead, failing, local
+SENTENCE | nb_shot (2026-12-09): the chrome worker's SHOT frame through nb_probe --shot.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> nb_shot --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/nb_shot.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

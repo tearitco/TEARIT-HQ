@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `piece_mint`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.piece_mint
+KIND | spoke
+KEYWORDS | piece, mint, locked, identity, master, design, sections, handoff, pieces, chain, slice, paper, wallet
+SENTENCE | piece_mint: LOCKED cases (BOOK 16.game/PIECE-IDENTITY-AND-MASTER-PAL-LIST-DESIGN-2026-10-28.md sections 3-5, HANDOFF-2026-10-28-PIECES-DB-CHAIN.md slice 1). Paper mint: grant/copy/fork. Scratch house only.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> piece_mint --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/piece_mint.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_bed`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_bed
+KIND | spoke
+KEYWORDS | rmmc, bed, survival, facts, recipe, planks, minecraft, sheep, drops, animals, table, placed, crafted
+SENTENCE | rmmc_bed (2026-12-08, D233): the BED of the survival loop. HAND facts: RECIPE bed = 3 wool + 3 planks at a craft_table (Minecraft); a sheep drops 1 wool (animals.pdl). Asa gets 3 wool, 7 planks and a table: after the tab
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_bed --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_bed.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

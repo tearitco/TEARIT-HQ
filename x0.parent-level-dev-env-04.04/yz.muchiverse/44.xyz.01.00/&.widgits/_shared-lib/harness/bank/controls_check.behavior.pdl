@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `controls_check`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.controls_check
+KIND | spoke
+KEYWORDS | controls, check, expectations, valued, fixture, checks, groups, camera, build, evidence, orphan, ignored, blocked
+SENTENCE | controls_check (2026-12-22): controls_check_op, expectations HAND-valued from the fixture (same as @.apps/doom/jobs/cc_judge.txt): 4 checks in groups camera(2) hero(1) build(1); evidence: cam.fp FAIL then PASS (last wins
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> controls_check --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/controls_check.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `page_camera_tp`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.page_camera_tp
+KIND | spoke
+KEYWORDS | page, camera, player, style, window, original, config, without, built, installed, source, folder, never
+SENTENCE | page_camera_tp (2026-12-23, owner: the idle view must show the player, MGSV style): the page-open hook writes `TP / key / value` rows of a page camera.pdl into THIS window's own arrow_config.txt, and puts the window's or
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> page_camera_tp --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/page_camera_tp.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

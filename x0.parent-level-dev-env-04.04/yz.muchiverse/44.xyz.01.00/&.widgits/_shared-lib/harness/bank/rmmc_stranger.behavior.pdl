@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_stranger`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_stranger
+KIND | spoke
+KEYWORDS | rmmc, stranger, sprint, heavy, shippable, tutorial, vehicles, track, lesson, screen, editor, drawn, driver
+SENTENCE | rmmc_stranger (2026-11-27, D146; sprint plan 16.game/HEAVY-SPRINT-PLAN-SHIPPABLE-TUTORIAL-AND-VEHICLES-2026-11-27.md track A): play lesson 1 as a STRANGER who may only use what the screen says.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_stranger --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_stranger.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

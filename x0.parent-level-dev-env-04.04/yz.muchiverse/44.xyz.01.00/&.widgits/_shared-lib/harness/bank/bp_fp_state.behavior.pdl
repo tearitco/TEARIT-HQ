@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bp_fp_state`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bp_fp_state
+KIND | spoke
+KEYWORDS | state, blueprintz, field, editor, showed, empty, selected, command, photographed, cause, window, positive, control
+SENTENCE | bp_fp_state (2026-11-22, D109): the Blueprintz field editor showed `car =` EMPTY for the selected rta_enter command while the command row said car=car (photographed live).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bp_fp_state --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bp_fp_state.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

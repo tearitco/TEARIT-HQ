@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `earth_elev`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.earth_elev
+KIND | spoke
+KEYWORDS | earth, elev, reader, worker, draft, fixture, endian, north, south
+SENTENCE | earth_elev (2026-12-20): hgt_read_op, the SRTM tile reader (free-worker draft, read in full). Fixture: a 3x3 big-endian tile N10E020, rows north to south: 100 200 300 / 400 500 VOID / 700 800 900.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> earth_elev --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/earth_elev.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

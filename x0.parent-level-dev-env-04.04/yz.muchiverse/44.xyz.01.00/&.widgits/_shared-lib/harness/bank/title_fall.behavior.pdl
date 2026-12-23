@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_fall`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_fall
+KIND | spoke
+KEYWORDS | title, fall, optional, walking, precedent, rules, drafted, worker, judged, worked, drops, allowed, blocked
+SENTENCE | title_fall (2026-12-15): the optional fall_max.txt of the title walking rule (precedent: rmmc rules.pdl fall_max = 3). Drafted by a free worker (job mv_fall), JUDGED by jobs/mv_fall_judge.c with HAND VALUES worked before
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_fall --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_fall.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

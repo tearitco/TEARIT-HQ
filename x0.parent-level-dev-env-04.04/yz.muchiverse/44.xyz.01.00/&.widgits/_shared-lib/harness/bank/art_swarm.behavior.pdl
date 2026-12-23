@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `art_swarm`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.art_swarm
+KIND | spoke
+KEYWORDS | art, swarm, worker, started, catalog, names, picture, grouped, briefs, spread, machines, refuse
+SENTENCE | art_swarm (2026-12-20): art_swarm_op PLAN mode (no worker is started): which catalog names have no picture yet, how they are grouped into briefs and spread over the machines. Hand values; bad input must refuse.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> art_swarm --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/art_swarm.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

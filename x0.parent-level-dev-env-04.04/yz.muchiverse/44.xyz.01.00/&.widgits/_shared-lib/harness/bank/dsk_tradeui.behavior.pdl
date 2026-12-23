@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_tradeui`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_tradeui
+KIND | spoke
+KEYWORDS | dsk, tradeui, trade, screen, teropoly, deskopoly, driven, command, button, popup, panes, publishes, buttons
+SENTENCE | dsk_tradeui: the TRADE SCREEN of Teropoly (deskopoly M9) driven through the REAL deskopoly_driver, in a scratch house, ONLY by deskopoly_ctl command lines (what each button of the popup and of the four panes runs).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_tradeui --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_tradeui.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

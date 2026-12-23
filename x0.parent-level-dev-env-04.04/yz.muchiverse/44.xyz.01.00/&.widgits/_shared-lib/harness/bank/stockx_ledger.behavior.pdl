@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `stockx_ledger`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.stockx_ledger
+KIND | spoke
+KEYWORDS | stockx, ledger, projects, stock, paper, broker, engine, canned, quote, network, yahoo, credit, portfolio
+SENTENCE | stockx_ledger (2026-11-16): &.hq-apps/app-edit/projects/stock-x/ops/stockx_op.c, the stock+x paper-broker engine, on a CANNED quote bus (no network). It must do what the old Yahoo test_suite did (add credit, buy, sell, p
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> stockx_ledger --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/stockx_ledger.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

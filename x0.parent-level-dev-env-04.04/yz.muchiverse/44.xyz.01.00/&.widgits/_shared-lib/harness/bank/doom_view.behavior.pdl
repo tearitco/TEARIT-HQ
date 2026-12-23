@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_view`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_view
+KIND | spoke
+KEYWORDS | doom, view, names, change, picture, identical, fails, moved, passes
+SENTENCE | doom_view: a step that names a new cell must change the picture. The identical pair fails. The moved pair passes.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_view --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_view.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

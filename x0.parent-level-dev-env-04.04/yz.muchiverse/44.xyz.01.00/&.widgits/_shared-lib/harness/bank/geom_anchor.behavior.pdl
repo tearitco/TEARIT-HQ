@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `geom_anchor`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.geom_anchor
+KIND | spoke
+KEYWORDS | geom, anchor, mothra, earth, geometry, loader, reads, scale, starts, group, source, point, lands
+SENTENCE | geom_anchor (2026-12-21, owner D253: Mothra base on the Earth): the geometry loader bv_geom_load.inc reads an ANCHOR row. `ANCHOR / x / y [/ scale / ox / oy]` starts a group: the source point (ox,oy) lands on cell x,y (p
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> geom_anchor --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/geom_anchor.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

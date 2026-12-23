@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `data_hq_p0`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.data_hq_p0
+KIND | spoke
+KEYWORDS | data, phase, dataset, layer, roadmap, design, studio, section, export, deskopoly, number, below, observed
+SENTENCE | data_hq_p0: data-hq PHASE P0, the dataset layer (BOOK 08-roadmap/design-docs/DATA-HQ-DATA-STUDIO-PLAN-2026-11-09.md section 8; ops &.hq-apps/data-hq/ops/data_op.c and the `export` verb of @.apps/deskopoly/ops/deskopoly.c
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> data_hq_p0 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/data_hq_p0.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

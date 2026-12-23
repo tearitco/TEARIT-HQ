@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `colab_watch`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.colab_watch
+KIND | spoke
+KEYWORDS | colab, watch, watcher, route, conversation, approve, action, marker, never, start, prints, agents, without
+SENTENCE | colab_watch (2026-12-23): the room watcher &.widgits/_shared-lib/ops/colab_watch_op.c, registered as the work-intent route work.colab_watch. A scratch house with a fake room: current_session.txt, a conversation of 4 line
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> colab_watch --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/colab_watch.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

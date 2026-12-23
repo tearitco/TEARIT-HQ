@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `machine_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.machine_op
+KIND | spoke
+KEYWORDS | machine, simple, machines, physics, picture, number, computed, copied, incline, effort, wedge, wheel, pulley
+SENTENCE | machine_op (2026-12-08, D229): the five other simple machines' physics and the picture row. Every number is HAND-COMPUTED, not copied from a run:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> machine_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/machine_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

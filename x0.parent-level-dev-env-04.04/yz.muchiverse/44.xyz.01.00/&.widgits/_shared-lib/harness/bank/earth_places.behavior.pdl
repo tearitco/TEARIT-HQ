@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `earth_places`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.earth_places
+KIND | spoke
+KEYWORDS | earth, places, population, cells, hotpoint, teleport, judges, refusals, refuse, write, nothing
+SENTENCE | earth_places (2026-12-20): the Earth-population ops. latlon_cell_op (lat/lon <-> cell), place_mark_op (mark one cell of a cells.txt), earth_moth_op goto (the hotpoint teleport). Hand-value judges, refusals must refuse an
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> earth_places --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/earth_places.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `esc_first_publish`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.esc_first_publish
+KIND | spoke
+KEYWORDS | esc, first, publish, backs, level, innermost, something, possessed, daemon, publishes, board, engine, release
+SENTENCE | esc_first_publish: Esc backs out ONE level, innermost first (owner 2026-11-05). While something is possessed the daemon publishes <app>/board/state/esc_first.txt (the engine's release key, 57); the window then sends that
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> esc_first_publish --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/esc_first_publish.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `gym_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.gym_op
+KIND | spoke
+KEYWORDS | gym, lever, ledger, verbs, computed, effort, heaviest, balanced, lifted, stuck, scene, machine
+SENTENCE | gym_op (2026-12-08, D229): the lever gym ledger and verbs. HAND-COMPUTED: effort arm 3000 mm, load arm 1000 mm -> MA 3.000; Asa's effort RULE gym_actor_force_mN = 686000 (70 kg x 9.8 m/s2) -> the heaviest load balanced =
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> gym_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/gym_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `video_sync`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.video_sync
+KIND | spoke
+KEYWORDS | video, sync, picture, track, lasts, holds, narration, found, frame, narrated, audio, frames, output
+SENTENCE | video_sync (2026-11-09): the PICTURE track of a video_op video lasts as long as its holds (and so as long as the narration). Found 2026-11-09 with a real two-frame narrated test: audio 9.68 s but only 143 video frames (5
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> video_sync --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/video_sync.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

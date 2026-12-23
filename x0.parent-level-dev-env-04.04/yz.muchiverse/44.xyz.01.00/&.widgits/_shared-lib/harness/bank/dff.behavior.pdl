@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dff`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dff
+KIND | spoke
+KEYWORDS | dff, logic, netlists, gated, latches, clock, checked, cycles, cycle, master, slave, clocked, circuit
+SENTENCE | dff (2026-12-01): the D flip-flop of @.apps/nand-logic/netlists/dff.pdl, two gated latches on one clock, checked over the four half-cycles of a clock. Each RUN is one half-cycle: the stored master (mq) and slave (q) are 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dff --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dff.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

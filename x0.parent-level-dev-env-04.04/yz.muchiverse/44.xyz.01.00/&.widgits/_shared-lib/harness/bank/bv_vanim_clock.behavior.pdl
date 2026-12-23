@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_vanim_clock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_vanim_clock
+KIND | spoke
+KEYWORDS | vanim, clock, stamp, engine, board, viewer, compiled, alone, zombie, frames, attack, lasts, output
+SENTENCE | bv_vanim_clock (2026-12-22, D259): the CUE STAMP of the engine (bv_va_age / bv_va_choose in &.widgits/board-viewer/ops/bv_vanim.h), compiled alone with bv_vanim_clock_test.c.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_vanim_clock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_vanim_clock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

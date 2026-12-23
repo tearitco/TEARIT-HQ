@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_train`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_train
+KIND | spoke
+KEYWORDS | pet, train, training, session, verbs, learners, reward, ledger, feeds, concept, report, taught, phrases
+SENTENCE | pet_train - a TRAINING SESSION for all six pets, run through the real verbs on the LIVE pet state (the pets are the learners; their reward ledger obs_feedback_log.txt feeds the concept bank's entity_grade report card).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_train --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_train.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

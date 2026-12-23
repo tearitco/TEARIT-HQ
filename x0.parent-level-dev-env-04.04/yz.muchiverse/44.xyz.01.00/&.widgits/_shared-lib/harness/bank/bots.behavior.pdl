@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bots`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bots
+KIND | spoke
+KEYWORDS | bots, quick, slice, rules, judge, written, pieces, board, ensgkqgs, ppppaane, units, queen, minus
+SENTENCE | bots (2026-12-10): the B.O.T.S. v1 quick slice (@.apps/bots, spec in SPEC.txt, rules in bots_rules.pdl). The judge was written BEFORE the op. HAND values: 16 pieces each; board rows ENSGKQGS / PPPPAANE; tax = ceil(units/
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bots --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bots.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

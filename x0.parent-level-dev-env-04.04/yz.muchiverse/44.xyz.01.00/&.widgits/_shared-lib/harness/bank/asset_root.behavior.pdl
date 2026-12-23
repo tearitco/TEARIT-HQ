@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `asset_root`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.asset_root
+KIND | spoke
+KEYWORDS | asset, root, stack, reader, blueprintz, design, resolver, replaced, three, copied, hunts, trees, stand
+SENTENCE | asset_root (BOOK-STACK-READER-AS-A-BLUEPRINTZ-BOOK-DESIGN-2026-11-02.md R3a): ops/asset_root_op.c, the one resolver that replaced three copied path hunts.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> asset_root --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/asset_root.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

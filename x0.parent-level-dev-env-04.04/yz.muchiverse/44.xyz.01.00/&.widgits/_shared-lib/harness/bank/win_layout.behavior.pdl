@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `win_layout`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.win_layout
+KIND | spoke
+KEYWORDS | win, layout, restart, windows, saved, command, position, restore, judged, desktop, nothing, touches, window
+SENTENCE | win_layout (2026-12-21, owner: "restart all my windows. they should be saved and auto restart"): win_snapshot_op (save the live windows with their command lines, plan the restart) and win_layout_op (save the book windows
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> win_layout --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/win_layout.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

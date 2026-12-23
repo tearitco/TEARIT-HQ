@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `harness_cleanup_a`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.harness_cleanup_a
+KIND | spoke
+KEYWORDS | harness, cleanup, first, kills, detached, daemon, setsid, spawn, group, running, clean, purpose, checks
+SENTENCE | harness_cleanup_a - the first half of the cleanup-kills test: a game-like detached daemon (setsid, so not in a SPAWN group) is left running inside the scratch house. The case ends with no CLEAN on purpose:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> harness_cleanup_a --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/harness_cleanup_a.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

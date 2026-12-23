@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_window`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_window
+KIND | spoke
+KEYWORDS | teario, window, header, edited, level, editor, platformer, phase, checks, files, package, layout, check
+SENTENCE | teario_window (2026-11-19; owner: Teario-Make has its OWN window, header and left bar, rpg-edit top bar not edited; plan BOOK 16.game TEARIO-MAKE-PLAY-LEVEL-EDITOR-AND-PLATFORMER-PLAN, phase P1).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_window --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_window.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

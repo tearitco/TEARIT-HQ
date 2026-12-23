@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_step`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_step
+KIND | spoke
+KEYWORDS | title, step, drafted, opencode, ember, walking, enter, behind, copies, desks, controls, hotspot, block
+SENTENCE | title_step (2026-12-13, drafted by opencode/muse-ember-1.1-free via oc_job_op, read line by line by me): the pure walking and Enter rule of a room page (R2, the rule behind title_driver). Scratch copies of the real title
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_step --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_step.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

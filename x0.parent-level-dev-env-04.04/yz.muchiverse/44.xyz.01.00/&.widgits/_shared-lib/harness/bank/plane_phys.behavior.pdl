@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `plane_phys`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.plane_phys
+KIND | spoke
+KEYWORDS | plane, phys, dogfight, hybrid, flight, ledger, numbers, vehicles, rules, copied, invariants, ground, nothing
+SENTENCE | plane_phys (2026-11-30, DOGFIGHT D212 hybrid model): the flight step op @.apps/vox/ops/plane_phys.c, a PURE op (no ledger). Its numbers are RULE rows in @.apps/rmmc-vehicles/vox/rules.pdl (copied here).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> plane_phys --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/plane_phys.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

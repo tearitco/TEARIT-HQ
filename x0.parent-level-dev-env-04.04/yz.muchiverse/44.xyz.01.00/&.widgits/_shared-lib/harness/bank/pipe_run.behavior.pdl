@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pipe_run`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pipe_run
+KIND | spoke
+KEYWORDS | pipe, run, stages, facts, stage, needed, proven, refused, child, shell, artifact, hashed, checks
+SENTENCE | pipe_run (2026-12-09, D241 step 2): pipe_op RUNS stages. HAND facts: a stage whose needed stage is not proven is refused (5); an op runs as a child with no shell, its artifact is hashed after it, then ITS checks run and 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pipe_run --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pipe_run.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `deposit_gen`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.deposit_gen
+KIND | spoke
+KEYWORDS | deposit, gen, roadmap, deposits, depth, floor, append, ledger, numbers, cells, touching, corners, comment
+SENTENCE | deposit_gen (2026-12-21, roadmap doc 5q step G): oil and ore deposits with depth and the sea floor as an append-only ledger. HAND numbers on the 5x4 map (rows ..... / .###. / .###. / .....): 14 sea cells, ten touching la
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> deposit_gen --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/deposit_gen.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

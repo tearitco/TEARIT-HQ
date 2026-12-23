@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `sig_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.sig_op
+KIND | spoke
+KEYWORDS | sig, locked, signing, signatures, source, fixture, passphrase, never, deterministic, expected, signature, below, literal
+SENTENCE | sig_op: LOCKED cases for the Ed25519 signing op (signatures step 1). Source: &.widgits/_shared-lib/ops/sig_op.c. The fixture key sig_test_key.pem is a TEST key (passphrase harness-test-only), never a real one.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> sig_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/sig_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

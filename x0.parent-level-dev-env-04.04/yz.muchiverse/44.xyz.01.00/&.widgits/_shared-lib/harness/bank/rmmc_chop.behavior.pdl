@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_chop`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_chop
+KIND | spoke
+KEYWORDS | rmmc, chop, chops, third, person, crosshair, numbers, trunk, facing, swing, damaged, stage, progress
+SENTENCE | rmmc_chop (2026-12-09, D239): the B key chops a tree in third person (no crosshair). HAND numbers: tree_c at x=128,z=98 has trunk y=6..10; from 128,6,99 facing n the top y=10 is sqrt(17)>4 away (exit 12) while y=9 is sqr
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_chop --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_chop.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

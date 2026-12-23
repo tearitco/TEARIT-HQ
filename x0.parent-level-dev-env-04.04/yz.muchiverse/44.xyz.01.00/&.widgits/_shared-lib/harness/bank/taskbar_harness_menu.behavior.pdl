@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `taskbar_harness_menu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.taskbar_harness_menu
+KIND | spoke
+KEYWORDS | taskbar, harness, menu, replaced, inert, plugins, wired, decisions, strip, label, global, desktop, manager
+SENTENCE | taskbar_harness_menu: the top taskbar's "harness" cell (cell 11, 2026-11-07, replaced the inert "plugins" cell) is wired end to end by DATA and ONE op (decisions D51 and D52): the strip label, the global rows in
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> taskbar_harness_menu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/taskbar_harness_menu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

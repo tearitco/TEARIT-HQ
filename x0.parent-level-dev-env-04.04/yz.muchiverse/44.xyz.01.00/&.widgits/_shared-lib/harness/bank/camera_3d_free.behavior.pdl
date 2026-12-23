@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `camera_3d_free`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.camera_3d_free
+KIND | spoke
+KEYWORDS | camera, free, arrows, xelector, engine, compiled, source, project, reads, scene, receipt, positive, built
+SENTENCE | 3D free camera (owner 2026-10-27: arrows move the xelector, not the camera; same for 3D). Engine, input op and test are COMPILED FROM SOURCE into the scratch dir; bv_3d_camera_test.c runs the real input op and the real e
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> camera_3d_free --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/camera_3d_free.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

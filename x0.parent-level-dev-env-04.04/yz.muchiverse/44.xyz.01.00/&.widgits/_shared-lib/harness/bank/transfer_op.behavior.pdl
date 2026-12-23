@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `transfer_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.transfer_op
+KIND | spoke
+KEYWORDS | transfer, drafted, opencode, ember, ledger, response, section, thing, vehicle, takes, passengers, along, aboard
+SENTENCE | transfer_op (2026-12-13, drafted by opencode/muse-ember-1.1-free through oc_job_op, read line by line by me): the TRANSFER ledger of RESPONSE-PLAN section 12.1. A thing is on exactly ONE page; a vehicle takes its passeng
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> transfer_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/transfer_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

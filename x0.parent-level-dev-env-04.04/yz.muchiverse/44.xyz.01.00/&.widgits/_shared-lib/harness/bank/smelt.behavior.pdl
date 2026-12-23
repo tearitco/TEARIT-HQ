@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `smelt`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.smelt
+KIND | spoke
+KEYWORDS | smelt, smelting, locked, element, table, arithmetic, copies, output, items, ingot, metal, atoms, gives
+SENTENCE | smelt (2026-12-10, D242): smelt_op over @.apps/rmmc/smelting.pdl and the locked element table. HAND ARITHMETIC (so the pins are not copies of the output):
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> smelt --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/smelt.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

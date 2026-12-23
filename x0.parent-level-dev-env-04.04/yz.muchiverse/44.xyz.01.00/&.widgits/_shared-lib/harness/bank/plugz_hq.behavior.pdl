@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `plugz_hq`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.plugz_hq
+KIND | spoke
+KEYWORDS | plugz, decision, window, layout, three, kinds, plugs, harnz, tests, spawn, funnel, worker, screen
+SENTENCE | plugz_hq (2026-11-14, decision D76): the window ops of plugz-hq: ONE layout, three kinds (plugs, harnz, tests). SCRATCH house, the REAL harness_menu_op, plugz_projector and plugz_act (and the spawn funnel for the worker)
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> plugz_hq --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/plugz_hq.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `face_pick`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.face_pick
+KIND | spoke
+KEYWORDS | face, pick, narrator, drawn, random, presentations, arguments, prints, sheet, check, vacuity, guard, picks
+SENTENCE | face_pick - the narrator face is drawn at random for each deck (owner 2026-12-01; presentations doc 3c and 13b): film-make.sh with no face
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> face_pick --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/face_pick.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

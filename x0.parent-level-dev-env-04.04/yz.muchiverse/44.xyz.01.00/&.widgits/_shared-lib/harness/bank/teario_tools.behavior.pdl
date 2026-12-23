@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_tools`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_tools
+KIND | spoke
+KEYWORDS | teario, tools, level, ledger, document, editor, blank, makes, starter, paint, edits, ordinary, replay
+SENTENCE | teario_tools (2026-11-18; Teario-Make's level tools): the level is the ledger DOCUMENT of the editor-kind game; `blank` makes a starter level and `paint ground/erase/start/goal x y` edits it as ordinary EDIT rows, so a r
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_tools --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_tools.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

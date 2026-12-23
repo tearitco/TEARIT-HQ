@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `fx_rate_flat`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.fx_rate_flat
+KIND | spoke
+KEYWORDS | rate, flat, amplitude, noise, control, source, design, phone, existed, ledger, clock, instance, never
+SENTENCE | fx_rate_flat: amplitude 0, noise 0 (control: the mid) (2026-12-14, claude): the rate source (RATE SOURCE in fx_phone_op.c; design: 16.game/PLUS-PHONE-FX-RATE-MODEL-DESIGN-2026-12-13.md).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> fx_rate_flat --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/fx_rate_flat.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

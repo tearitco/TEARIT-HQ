@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `growth_probe`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.growth_probe
+KIND | spoke
+KEYWORDS | growth, probe, runtime, audit, decision, files, named, candidate, uncapped, writer, stale, mtime, small
+SENTENCE | growth_probe: the runtime-growth audit op (audit decision D9). A scratch house with big files made by `head -c` (1.5 MB): a LIVE one NOT named in the scratch standard is a candidate uncapped writer (exit 1, the line says
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> growth_probe --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/growth_probe.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

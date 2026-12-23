@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `world_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.world_op
+KIND | spoke
+KEYWORDS | world, composer, place, prism, names, prefix, accepted, copied, cannot, moved, output, missing, wrong
+SENTENCE | world_op (2026-12-14): the OPEN WORLD composer (@.apps/0_the_title_screen/ops/world_op.c). HAND VALUES with PLACE a.pdl 10 20 as x: BOX cx 5,6 -> 15,26; CYL 8,9 -> 18,29; SEG 1,2 3,4 -> 11,22 13,24; PRISM 0,0 4,0 4,4 -> 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> world_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/world_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

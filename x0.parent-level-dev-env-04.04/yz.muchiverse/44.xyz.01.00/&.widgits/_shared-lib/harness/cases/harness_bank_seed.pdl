@@ -1,0 +1,42 @@
+# harness_bank_seed (2026-12-23, owner: "every harness we use should be registered ... find keywords, launch harnesses, grade their weight"): harness_bank_op seed (a sidecar for every case that has none) and update-all (refresh every weight from the results ledgers).
+# HAND VALUES: cases foo_bar_baz (header `# Frobnicate the widget ledger carefully`) and quiet (no header comment) and kept (already has a hand-written sidecar). seed -> `seeded 2 kept 1`. foo_bar_baz keywords = the name words foo, bar, baz + the header words of 5+ letters frobnicate, widget, ledger, carefully (the words `the` is too short); its sentence is the header line; quiet gets the placeholder sentence. The hand-written sidecar is byte for byte unchanged (never overwritten). A second seed -> `seeded 0 kept 3`. update-all with a ledger of 3 PASS and 1 FAIL for foo_bar_baz: reward 3, punish 1, weight (3+1)/(3+1+2) = 0.6667; quiet has no RESULTS row -> skipped; kept has a RESULTS row but no ledger yet -> updated at reward 0, weight 0.5000 (no invented score): updated 2 skipped 1. Running update-all twice changes nothing; one more PASS row makes reward 4 and weight (4+1)/(4+1+2) = 0.7143. find for `frobnicate` ranks foo_bar_baz first.
+# NEGATIVES: a missing cases directory exits 2; the hand-written sidecar is not touched; the find for a word no sidecar has prints nothing.
+RESULTS | ../results/harness_bank_seed.txt
+ENV | LC_ALL | C
+CASE | seed-and-weights
+SCRATCH |
+MKDIR | h/cases
+MKDIR | h/bank
+MKDIR | h/results
+RUN | cp | $HOUSE/&.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x | $T/hb.+x
+WRITE | h/cases/foo_bar_baz.pdl | # Frobnicate the widget ledger carefully\nRESULTS \p ../results/foo_bar_baz.txt\nCASE \p x
+WRITE | h/cases/quiet.pdl | CASE \p x
+WRITE | h/cases/kept.pdl | # Something else entirely\nRESULTS \p ../results/kept.txt
+WRITE | h/bank/kept.behavior.pdl | # hand-written\nBEHAVIOR \p harness.kept\nKEYWORDS \p handmade\nCOUNTS \p reward=0 \p punish=0 \p cursor=0\nWEIGHT \p 0.5000
+RUN | cp | $T/h/bank/kept.behavior.pdl | $T/kept.before
+RUN | $T/hb.+x | seed | $T/h/cases | $T/h/bank
+EXPECT_OUT | seeded 2 kept 1 | two-new-sidecars-one-kept
+EXPECT_HAS | $T/h/bank/foo_bar_baz.behavior.pdl | KEYWORDS \p foo, bar, baz, frobnicate, widget, ledger, carefully | keywords-from-the-name-and-the-header
+EXPECT_HAS | $T/h/bank/foo_bar_baz.behavior.pdl | SENTENCE \p Frobnicate the widget ledger carefully | the-sentence-is-the-first-header-line
+EXPECT_HAS | $T/h/bank/quiet.behavior.pdl | no header comment | a-case-with-no-header-gets-the-placeholder
+RUN | cmp | $T/kept.before | $T/h/bank/kept.behavior.pdl
+EXPECT_EXIT | 0 | NEGATIVE-the-hand-written-sidecar-is-byte-for-byte-unchanged
+RUN | $T/hb.+x | seed | $T/h/cases | $T/h/bank
+EXPECT_OUT | seeded 0 kept 3 | the-second-seed-writes-nothing
+WRITE | h/results/foo_bar_baz.txt | RUN\p1\p x\nPASS\pa\nPASS\pb\nPASS\pc\nFAIL\pd
+RUN | $T/hb.+x | update-all | $T/h/cases
+EXPECT_OUT | updated 2 skipped 1 | two-cases-have-a-RESULTS-row-the-quiet-one-is-skipped
+EXPECT_OUT | harness.kept reward=0 punish=0 weight=0.5000 | NEGATIVE-a-case-with-no-ledger-yet-keeps-the-neutral-0.5-no-invented-score
+EXPECT_HAS | $T/h/bank/dev/foo_bar_baz.behavior.pdl | COUNTS \p reward=3 \p punish=1 | three-pass-one-fail
+EXPECT_HAS | $T/h/bank/dev/foo_bar_baz.behavior.pdl | WEIGHT \p 0.6667 | weight-4-over-6
+RUN | $T/hb.+x | update-all | $T/h/cases
+EXPECT_HAS | $T/h/bank/dev/foo_bar_baz.behavior.pdl | COUNTS \p reward=3 \p punish=1 | a-second-run-counts-nothing-twice
+RUN | sh | -c | printf 'PASS\pe\n' >> $T/h/results/foo_bar_baz.txt
+RUN | $T/hb.+x | update-all | $T/h/cases
+EXPECT_HAS | $T/h/bank/dev/foo_bar_baz.behavior.pdl | WEIGHT \p 0.7143 | one-more-pass-weight-5-over-7
+RUN | $T/hb.+x | find | $T/h/bank | frobnicate
+EXPECT_OUT | foo_bar_baz.behavior.pdl | find-ranks-the-seeded-case
+RUN | $T/hb.+x | find | $T/h/bank | zzzzqq
+EXPECT_OUT_IS |  | NEGATIVE-a-word-nobody-has-finds-nothing
+RUN | $T/hb.+x | seed | $T/nothere | $T/h/bank
+EXPECT_EXIT | 2 | NEGATIVE-a-missing-cases-directory-exits-2

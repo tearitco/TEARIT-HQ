@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_session_sync`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_session_sync
+KIND | spoke
+KEYWORDS | session, sync, build, sessions, private, binary, copies, brought, audit, decision, freshly, built, files
+SENTENCE | bv_session_sync: after a build, live sessions' private binary copies are brought up to date (audit decision D5). Scratch house: a freshly built ops/+x with 3 files, two sessions with old copies. Replaced ONLY when the se
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_session_sync --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_session_sync.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

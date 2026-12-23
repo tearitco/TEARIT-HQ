@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `phys_field`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.phys_field
+KIND | spoke
+KEYWORDS | phys, field, teario, universe, mario, galaxy, style, gravity, jumping, games, reuse, level, planets
+SENTENCE | phys_field (2026-11-18; owner: Teario-universe, "mario-galaxy style gravity and jumping that all games can reuse", flat level = one field, planets voxel, hop between asteroids): the shared body step
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> phys_field --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/phys_field.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

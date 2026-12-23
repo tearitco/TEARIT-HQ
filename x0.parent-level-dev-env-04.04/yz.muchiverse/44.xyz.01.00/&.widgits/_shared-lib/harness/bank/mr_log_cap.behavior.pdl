@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `mr_log_cap`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.mr_log_cap
+KIND | spoke
+KEYWORDS | log, cap, events, shared, audit, writer, messages, history, runtime, growth, editor, world, uncapped
+SENTENCE | mr_log_cap: the events-hq ops' shared audit writer (mr_clock_common.h mr_log) caps messages.txt and history.txt (RUNTIME-FILE-GROWTH-STANDARD 2026-11-05: the editor book's state/world/messages.txt had 25,874 rows / 1.2 M
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> mr_log_cap --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/mr_log_cap.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

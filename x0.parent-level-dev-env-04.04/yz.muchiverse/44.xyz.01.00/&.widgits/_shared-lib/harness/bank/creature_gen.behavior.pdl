@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `creature_gen`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.creature_gen
+KIND | spoke
+KEYWORDS | creature, gen, demons, rigged, format, kinds, biped, schema, spike, parts, numbers, scale, horns
+SENTENCE | creature_gen (2026-12-21, owner: "make demons RIGGED and in OUR format"): ops/creature_gen_op.c <seed> <kind> <out_dir> [kinds] writes rig_<kind>_s<seed>.pdl (house biped rig, schema 2, plus horn/arm2/spike/tail/jaw/eye 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> creature_gen --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/creature_gen.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

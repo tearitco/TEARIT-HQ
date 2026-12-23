@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_wheels`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_wheels
+KIND | spoke
+KEYWORDS | rmmc, wheels, drawn, projection, reads, vbody, sixteenths, draws, wheel, cells, outside, footprint, ground
+SENTENCE | rmmc_wheels (2026-12-01, D205): the car's WHEELS are drawn. The projection reads the VBODY wheel_* rows of the model (sixteenths of a cell) and draws each wheel as the cells OUTSIDE the body footprint at ground height, w
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_wheels --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_wheels.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

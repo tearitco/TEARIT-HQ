@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox
+KIND | spoke
+KEYWORDS | vox, hunger, recipe, rules, sections, voxel, foundation, append, ledger, damage, place, sleep, spawnpoint
+SENTENCE | vox (2026-11-22, D105 + D110 hunger and eat; recipe: STANDARD-RULES-AS-OPS sections 12 to 16): the voxel foundation. ONE op (@.apps/vox/ops/vox_op.c) whose only state is the append-only ledger rows
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

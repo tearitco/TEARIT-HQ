@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_hangar_fsm`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_hangar_fsm
+KIND | spoke
+KEYWORDS | doom, hangar, fsm, fight, phase, drawn, covers, start, player, verbs, monster, phases, event
+SENTENCE | doom_hangar_fsm (2026-12-01): the fight is the phase FSM, and the drawn grid covers the start cell.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_hangar_fsm --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_hangar_fsm.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

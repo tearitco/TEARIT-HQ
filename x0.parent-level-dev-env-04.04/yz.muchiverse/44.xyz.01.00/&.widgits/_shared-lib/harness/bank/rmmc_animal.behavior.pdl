@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_animal`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_animal
+KIND | spoke
+KEYWORDS | rmmc, animal, event, facts, animals, chicken, sheep, mutton, stands, called, spawn, stays
+SENTENCE | rmmc_animal (2026-12-08, D233): the animal verb as an EVENT PAGE in the rmmc scratch house. HAND facts (animals.pdl): chicken hp 4, hit_dmg 2, drop 1 chicken; sheep hp 8, drop 2 mutton. Asa stands at 140,100; an animal i
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_animal --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_animal.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

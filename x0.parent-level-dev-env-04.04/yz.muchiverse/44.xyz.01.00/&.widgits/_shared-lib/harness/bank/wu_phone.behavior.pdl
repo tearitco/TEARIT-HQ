@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `wu_phone`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.wu_phone
+KIND | spoke
+KEYWORDS | phone, design, projects, rules, source, truth, project, installed, install, untracked, level, checks, instance
+SENTENCE | wu_phone - the WU Sim +phone app (design BOOK 16.game/PLUS-PHONE-WU-APP-DESIGN-2026-11-29.md, D182): the thin phone op @ &.hq-apps/app-edit/projects/wu/ops/wu_phone_op.c over the rules op @.apps/wu/ops/wu_op.c.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> wu_phone --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/wu_phone.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

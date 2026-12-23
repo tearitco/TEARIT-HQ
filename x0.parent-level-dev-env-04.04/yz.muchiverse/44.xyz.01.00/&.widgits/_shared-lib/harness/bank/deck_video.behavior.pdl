@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `deck_video`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.deck_video
+KIND | spoke
+KEYWORDS | deck, video, slides, narrated, checks, files, exist, audio, stream, silent, track, false, success
+SENTENCE | deck_video: deck text -> 1280x720 slides -> narrated mp4, with checks that the files exist and the video has BOTH a video and an audio stream (a silent track is the false success the pipeline once had).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> deck_video --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/deck_video.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `loop_exit`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.loop_exit
+KIND | spoke
+KEYWORDS | loop, exit, board, loops, themselves, engine, viewer, piececraft, under, session, system, delivers, arguments
+SENTENCE | loop_exit - board pal loops end by themselves when their engine is gone (owner 2026-10-26: "have loops exit as well").
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> loop_exit --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/loop_exit.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

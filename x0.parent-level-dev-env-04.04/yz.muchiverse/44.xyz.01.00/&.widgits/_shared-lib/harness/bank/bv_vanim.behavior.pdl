@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_vanim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_vanim
+KIND | spoke
+KEYWORDS | vanim, engine, baked, voxel, animation, board, viewer, header, compiled, alone, voxels, green, facing
+SENTENCE | bv_vanim: the engine side of baked voxel animation (&.widgits/board-viewer/ops/bv_vanim.h, step S4 of D258). The header is compiled ALONE with a test main (bv_vanim_test.c).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_vanim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_vanim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

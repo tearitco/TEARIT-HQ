@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `shot_check`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.shot_check
+KIND | spoke
+KEYWORDS | shot, check, proof, checker, compares, frames, output, expected, ranges, fixture, frame, count, colours
+SENTENCE | shot_check (2026-12-21): proof as data. The checker compares text frames (the output of frame_ascii_op) with expected ranges. HAND: a fixture frame with COUNT T=179 y=734 COLOURS 4 HORIZON 10 passes ranges that contain t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> shot_check --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/shot_check.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

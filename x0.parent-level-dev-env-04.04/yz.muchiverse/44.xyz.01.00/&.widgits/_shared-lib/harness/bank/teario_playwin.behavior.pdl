@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_playwin`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_playwin
+KIND | spoke
+KEYWORDS | teario, playwin, window, player, realtime, itself, started, running, driver, human, joined, written, editor
+SENTENCE | teario_playwin (2026-11-22, Teario P2): the OWN Teario-Play window has no Player menu, so the realtime game must run by itself once started (game.pdl `GAME / own_run / 1`, game_core running()). The REAL game_core driver 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_playwin --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_playwin.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

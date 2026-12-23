@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_aim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_aim
+KIND | spoke
+KEYWORDS | rmmc, aim, place, crosshair, engine, pieces, system, first, person, level, floor, block, debil
+SENTENCE | rmmc_aim (2026-11-27, D147): dig and place what the crosshair aims at. The ENGINE writes <pkg>/pieces/system/aim.txt in first person (cell=<col>,<row>,<level> face=<dcol>,<drow>,<dlevel>, level 0 = the floor
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_aim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_aim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

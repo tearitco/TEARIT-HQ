@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `hud_button`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.hud_button
+KIND | spoke
+KEYWORDS | hud, button, player, reset, health, clickable, label, action, replaced, missing, numeric, refused
+SENTENCE | hud_button (2026-12-23, D279, owner: "if the player is dead, add a RESET button above health"): BUTTON rows of hud_op. A clickable row shown ONLY while a state key equals a value.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> hud_button --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/hud_button.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

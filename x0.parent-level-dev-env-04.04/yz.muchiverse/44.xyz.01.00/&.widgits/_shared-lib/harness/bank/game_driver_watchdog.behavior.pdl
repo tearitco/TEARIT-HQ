@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `game_driver_watchdog`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.game_driver_watchdog
+KIND | spoke
+KEYWORDS | game, driver, watchdog, never, disappear, again, sidebars, players, session, reset, relaunch, player, playing
+SENTENCE | game_driver_watchdog (2026-11-08, owner: "make sure they never disappear again"). The sidebars, players bar and 3D players come from the open book's driver feed. After a session reset or relaunch the Player tab said "pla
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> game_driver_watchdog --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/game_driver_watchdog.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tutorial_shoot`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tutorial_shoot
+KIND | spoke
+KEYWORDS | tutorial, shoot, stage, halves, nothing, running, turns, lesson, director, keymap, collect, keeps, frame
+SENTENCE | tutorial_shoot (2026-12-07, D224): the SHOOT stage's two pure halves, with nothing running: `plan` turns a lesson's STEP rows into a director shot list through the keymap data file; `collect` keeps the LAST frame of each
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tutorial_shoot --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tutorial_shoot.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

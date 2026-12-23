@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `music_daemon`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.music_daemon
+KIND | spoke
+KEYWORDS | music, daemon, playable, section, independent, everything, under, audio, played, measures, pattern, determinism, validity
+SENTENCE | music daemon v0 (EDEN-PLAYABLE-LOOP plan section 4): the REAL music_seq / music_synth / music_daemon on a scratch dir, plus the independent music_wav_audit_op.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> music_daemon --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/music_daemon.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

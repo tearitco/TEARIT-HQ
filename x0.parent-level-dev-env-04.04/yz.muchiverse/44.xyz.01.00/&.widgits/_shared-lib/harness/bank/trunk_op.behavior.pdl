@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `trunk_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.trunk_op
+KIND | spoke
+KEYWORDS | trunk, shared, versioned, architecture, branch, decision, folder, network, proves, inherited, override, changes, later
+SENTENCE | trunk_op (2026-11-16): the house standard for shared, versioned data (BOOK 02-architecture/TRUNK-AND-BRANCH-SHARED-DATA-STANDARD-2026-11-16.md, decision D87). SCRATCH folder, the REAL op, NO network.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> trunk_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/trunk_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

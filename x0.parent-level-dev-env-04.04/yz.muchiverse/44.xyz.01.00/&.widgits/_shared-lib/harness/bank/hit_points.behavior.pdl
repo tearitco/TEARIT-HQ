@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `hit_points`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.hit_points
+KIND | spoke
+KEYWORDS | hit, points, dogfight, source, happened, vehicle, derived, minus, checks, plane, ledger, verifies, control
+SENTENCE | hit_points (2026-12-01, D216, the dogfight step 1): a VHIT row is a SOURCE row (what happened to a vehicle); the hit points left are derived: RULE veh_hp_<model> minus the sum of the VHIT rows. Checks: a plane (100 hp) h
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> hit_points --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/hit_points.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

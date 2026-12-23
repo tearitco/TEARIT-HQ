@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `survival_optin`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.survival_optin
+KIND | spoke
+KEYWORDS | survival, optin, ledger, switches, numbers, world, computed, against, regen, turns, hunger
+SENTENCE | survival_optin (2026-12-08, D232): survival is OPT-IN. A SURVIVAL on/off ROW in the ledger switches the survival_<rule> numbers; with no row the world is exactly as before. Hand-computed against RULE rows (rmmc): surviva
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> survival_optin --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/survival_optin.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

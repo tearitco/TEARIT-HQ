@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `anatomy`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.anatomy
+KIND | spoke
+KEYWORDS | anatomy, depth, bleed, convention, damage, layer, exposed, removed, deepest, humanoid, torso, layers, muscle
+SENTENCE | anatomy (2026-12-23, D280): the pure depth-and-bleed rule @.apps/doom/ops/anatomy_op.c with the data @.apps/doom/anatomy.pdl.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> anatomy --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/anatomy.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

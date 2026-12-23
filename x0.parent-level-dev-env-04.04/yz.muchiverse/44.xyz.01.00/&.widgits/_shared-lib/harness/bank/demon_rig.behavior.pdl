@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `demon_rig`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.demon_rig
+KIND | spoke
+KEYWORDS | demon, rig, times, height, torso, token, unscaled, triple, positions
+SENTENCE | demon_rig (2026-12-09, D199): demon_big is imp1 times 1.5. HAND: leg height 1.0125 + torso height 1.0125 + head height 0.675 = 2.7. The token 1.0125 is on 10 lines. horn_ is on 2 lines. The unscaled imp torso triple 0.45
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> demon_rig --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/demon_rig.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

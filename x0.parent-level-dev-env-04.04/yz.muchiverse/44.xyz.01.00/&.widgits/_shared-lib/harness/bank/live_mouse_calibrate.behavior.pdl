@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `live_mouse_calibrate`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.live_mouse_calibrate
+KIND | spoke
+KEYWORDS | live, mouse, calibrate, camera, engine, debug, click, longer, moves, twelve, clicks, pixels, published
+SENTENCE | live_mouse_calibrate: pin the camera (state/cam_look.txt, the engine's debug camera: a click no longer moves the view), then twelve REAL clicks on a 4 x 3 grid of pixels. Each click: the published canvas click agrees wit
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> live_mouse_calibrate --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/live_mouse_calibrate.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

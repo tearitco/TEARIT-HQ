@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `sprite_match`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.sprite_match
+KIND | spoke
+KEYWORDS | sprite, match, pistol, pixels, letters, exits
+SENTENCE | sprite_match (2026-12-09, D199): the Doom pistol sprite is the pistol22 pixels. HAND: 16 rows, each 16 letters, match=1. A one-row sprite exits 3.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> sprite_match --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/sprite_match.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

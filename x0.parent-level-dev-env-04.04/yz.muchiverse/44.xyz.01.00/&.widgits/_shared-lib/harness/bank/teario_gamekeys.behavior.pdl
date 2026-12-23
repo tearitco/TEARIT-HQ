@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_gamekeys`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_gamekeys
+KIND | spoke
+KEYWORDS | teario, gamekeys, option, decision, arrow, pressed, window, reached, engine, cursor, keybinds, gamekey, makes
+SENTENCE | teario_gamekeys (2026-11-22, Teario option C, the R14 fix; decision D97): arrow keys pressed in the Teario window reached only the engine cursor. Now a host keybinds.pdl row `GAMEKEY / <name> / <keycode>` makes bv_menu_i
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_gamekeys --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_gamekeys.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

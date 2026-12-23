@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cabin_lift_rules`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cabin_lift_rules
+KIND | spoke
+KEYWORDS | cabin, lift, rules, island, numbers, world, columns, levels, tallest, level, shift, hunger, branch
+SENTENCE | rules.pdl (rmmc skin of vox, D137) - copy of @.apps/vox/rules.pdl with the island numbers: the world is 216 x 156 columns (x 0..215, z = desk row 0..155) and 41 levels high (the tallest peak is level 28, vox y 30 with RU
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cabin_lift_rules --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cabin_lift_rules.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `civ_snes_tech`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.civ_snes_tech
+KIND | spoke
+KEYWORDS | civ, snes, tech, stage, civilization, rules, decision, manuals, change, sections, technology, science, points
+SENTENCE | civ_snes_tech - STAGE C of the real Civilization 1 rules in civ-snes (decision D174, BOOK 16.game/CIV1-REAL-RULES-FROM-THE-MANUALS-AND-WHAT-CIV-SNES-MUST-CHANGE-2026-11-28.md sections 4 and 8): technology as DATA, scienc
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> civ_snes_tech --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/civ_snes_tech.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

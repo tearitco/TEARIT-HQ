@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `layout_windows`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.layout_windows
+KIND | spoke
+KEYWORDS | layout, windows, window, declared, column, button, embed, source, layouts, style, compiles, markup, skeleton
+SENTENCE | layout_windows (2026-11-29, D191): a WINDOW declared as DATA (WINDOW / COLUMN / LIST / TEXT / BUTTON / EMBED / SOURCE rows in a layouts.pdl-style file) compiles to markup + css + a vars-feed skeleton for the SHARED rende
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> layout_windows --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/layout_windows.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

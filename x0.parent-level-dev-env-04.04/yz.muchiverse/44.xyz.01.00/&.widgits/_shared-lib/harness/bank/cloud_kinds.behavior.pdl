@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cloud_kinds`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cloud_kinds
+KIND | spoke
+KEYWORDS | cloud, kinds, shipped, genera, drafted, worker, judged, authority, altitude, prior, layer, blocks, carry
+SENTENCE | cloud_kinds (2026-12-08, D227): the SHIPPED ten cloud genera. @.apps/rmmc/clouds_kinds.pdl (drafted by the free worker, judged, read by me) is the authority for look, altitude, size and prior; the LAYER rows of @.apps/rm
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cloud_kinds --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cloud_kinds.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

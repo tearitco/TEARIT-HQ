@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `civ_snes_wrap`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.civ_snes_wrap
+KIND | spoke
+KEYWORDS | civ, snes, wrap, profiles, roadmap, hypothesis, earth, profile, treat, modulo, width, attack, found
+SENTENCE | civ_snes_wrap - D170 (2026-11-29): EAST-WEST WRAP and the MAP PROFILES of civ-snes (roadmap 1.1 and 1.2; BOOK 16.game/CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> civ_snes_wrap --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/civ_snes_wrap.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

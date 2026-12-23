@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_page`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_page
+KIND | spoke
+KEYWORDS | dsk, page, deskopoly, editor, draws, ledger, refuses, method, autoplayed, prefix, first, hotel, mortgage
+SENTENCE | dsk_page: the deskopoly `page` verb (the map the editor draws while Play runs): what it DRAWS from the ledger, byte for byte, and what it refuses.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_page --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_page.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

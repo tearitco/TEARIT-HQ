@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `emoji_icon`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.emoji_icon
+KIND | spoke
+KEYWORDS | emoji, icon, changed, update, things, shared, setting, edits, sprite, projection, pipeline, record, counting
+SENTENCE | emoji_icon (2026-11-17; owner: "if user changed icon in pdl would it auto update like other things in house?"): the shared op emoji_icon_op. emoji.txt is the SETTING (a user edits it), sprite.csv the PROJECTION made by t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> emoji_icon --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/emoji_icon.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

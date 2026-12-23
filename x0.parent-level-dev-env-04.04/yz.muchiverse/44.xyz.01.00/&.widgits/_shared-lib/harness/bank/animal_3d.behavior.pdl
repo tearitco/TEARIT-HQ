@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `animal_3d`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.animal_3d
+KIND | spoke
+KEYWORDS | animal, engine, draws, passive, animals, injected, board, events, never, edited, report, chicken, boxes
+SENTENCE | animal_3d (2026-12-08, D233): the engine DRAWS the passive animals. Two animal: rows are injected into a SCRATCH copy of the live board's events (scene_shot, the live desk is never edited) and the engine report counts th
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> animal_3d --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/animal_3d.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `road_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.road_op
+KIND | spoke
+KEYWORDS | road, curved, roads, straight, street, lanes, cells, heightmap, ground, centre, points, asphalt, piece
+SENTENCE | road_op (2026-12-14): CURVED ROADS as rows (ops/road_op.c). HAND VALUES: one straight street (10,10)-(20,10), 2 lanes = 3 cells wide, no heightmap = ground 3: 11 centre points, ONE asphalt piece BOX centre 15,10 half siz
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> road_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/road_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

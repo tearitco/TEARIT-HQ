@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `side_pages`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.side_pages
+KIND | spoke
+KEYWORDS | side, pages, sidebar, remembers, choice, panel, sidepage, applies, change, window, restore, falls, layout
+SENTENCE | side_pages (2026-12-21, owner: "the sidebar must be per book / page, fix it"): pal_side remembers every user choice of the left panel per (book, page) in state/sides_pages.pdl (SIDEPAGE rows) and re-applies the last row 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> side_pages --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/side_pages.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

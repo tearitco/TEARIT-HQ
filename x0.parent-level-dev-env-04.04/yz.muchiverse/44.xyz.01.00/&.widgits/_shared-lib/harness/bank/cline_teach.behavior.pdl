@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cline_teach`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cline_teach
+KIND | spoke
+KEYWORDS | cline, teach, teacher, worker, stand, network, quota, judges, print, problem, words, judge, repair
+SENTENCE | cline_teach (2026-12-08, D228): the TEACHER of the free worker, with a STAND-IN worker (cline_fake_op) so no network and no quota is used. Judges print one line per problem in words; cline_job_op --judge --repair 1 sends
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cline_teach --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cline_teach.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

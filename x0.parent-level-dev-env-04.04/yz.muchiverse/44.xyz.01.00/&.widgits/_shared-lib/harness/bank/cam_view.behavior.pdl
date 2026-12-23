@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cam_view`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cam_view
+KIND | spoke
+KEYWORDS | cam, view, named, camera, views, editor, system, follow, unknown, exits, leaves, unchanged, nothing
+SENTENCE | cam_view (2026-12-14): named camera views for the editor (camera_views.pdl, ops/cam_view_op). Hand values read from the data file: view `system` -> look_on=1 eye 256.5,140,330 at 256.5,80,128 and page `system`; `follow` 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cam_view --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cam_view.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

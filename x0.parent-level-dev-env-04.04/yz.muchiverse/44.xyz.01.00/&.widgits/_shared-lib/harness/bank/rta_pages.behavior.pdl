@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rta_pages`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rta_pages
+KIND | spoke
+KEYWORDS | rta, pages, recipe, architecture, rules, foundation, design, section, living, entity, robot, event, registry
+SENTENCE | rta_pages (2026-11-22, D103; recipe: standard BOOK 02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md section 12): the living-entity rules of Robot Trap Auto
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rta_pages --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rta_pages.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

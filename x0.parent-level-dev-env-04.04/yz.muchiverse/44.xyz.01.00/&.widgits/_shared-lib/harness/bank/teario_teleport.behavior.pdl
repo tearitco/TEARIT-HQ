@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_teleport`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_teleport
+KIND | spoke
+KEYWORDS | teario, teleport, decision, block, platform, level, start, tiles, ground, parked, reach, early, computed
+SENTENCE | teario_teleport (2026-11-22; decision D111): the TELEPORT block in the REAL game_core platform body, make and play. A scratch copy of teario-play on a 16 x 8 level Tele: START (4,6), teleport tiles at (6,6) and (12,6), g
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_teleport --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_teleport.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pieces_2d_parity`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pieces_2d_parity
+KIND | spoke
+KEYWORDS | pieces, parity, entity, everything, drawn, views, renderer, compiled, source, follows, builds, project, xelector
+SENTENCE | 2D view of entity pieces (owner 2026-10-27: everything drawn in 3D must also be in the 2D views). The renderer and the test are COMPILED FROM SOURCE into the scratch dir, so the gate follows the code: bv_2d_piece_test.c
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pieces_2d_parity --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pieces_2d_parity.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

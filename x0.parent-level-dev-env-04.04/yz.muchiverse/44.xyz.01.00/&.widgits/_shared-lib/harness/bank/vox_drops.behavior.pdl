@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_drops`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_drops
+KIND | spoke
+KEYWORDS | vox, drops, slice, death, share, pickup, takes, piles, folded, ledger, nothing, derived, regenerated
+SENTENCE | vox_drops (2026-12-06, D222 slice H2): a death drops a share of the bag as a PILE where the body fell; the pickup verb takes it back. Piles are FOLDED from the ledger (nothing stored); pickup writes ONE intent row
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_drops --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_drops.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

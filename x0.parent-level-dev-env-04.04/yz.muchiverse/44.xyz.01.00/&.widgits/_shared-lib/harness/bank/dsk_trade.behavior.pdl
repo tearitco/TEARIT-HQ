@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_trade`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_trade
+KIND | spoke
+KEYWORDS | dsk, trade, deskopoly, classic, milestone, trading, section, requirement, system, doesn, block, gameplay, players
+SENTENCE | dsk_trade: deskopoly classic, milestone M9 TRADING (spec section 7 and the owner requirement 7.8, 2026-11-08: "a trading menu system that doesn't block gameplay but lets players offer some amount of trades per turn and t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_trade --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_trade.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

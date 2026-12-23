@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `play_shots`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.play_shots
+KIND | spoke
+KEYWORDS | play, shots, expectations, computed, header, script, level, first, steps, dryhome, default, presses, command
+SENTENCE | play_shots (2026-12-22): the play_shots_op dry run, expectations HAND-computed from the op header. Base script: top POV (level 8), first POV (level 4, yaw 450), 2 STEPs, DRYHOME default 3/180.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> play_shots --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/play_shots.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

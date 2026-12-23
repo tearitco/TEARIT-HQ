@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `harness_menu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.harness_menu
+KIND | spoke
+KEYWORDS | harness, menu, authority, decision, names, never, shell, action, kinds, confirm, destructive, verdict, beside
+SENTENCE | harness_menu: the one authority for "which harness can I run from here" (harness_menu_op, decision D51/D52, 2026-11-07): rows are DATA, a row names a registered case or op only (never a shell), CASE and ACTION kinds,
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> harness_menu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/harness_menu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

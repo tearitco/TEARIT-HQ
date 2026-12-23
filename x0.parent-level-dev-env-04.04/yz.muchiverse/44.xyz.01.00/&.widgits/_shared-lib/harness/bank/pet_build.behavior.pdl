@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_build`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_build
+KIND | spoke
+KEYWORDS | pet, build, creation, backend, event, appends, merged, becomes, teleport, maker, transfer, player, firing
+SENTENCE | pet_build - the room creation backend, on a SCRATCH pet state: build_room is an EVENT that appends ROOM / DOOR / CELL rows (state/built_*.pdl, merged into rooms_all/home_all), each DOOR row becomes a TELEPORT event page 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_build --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_build.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

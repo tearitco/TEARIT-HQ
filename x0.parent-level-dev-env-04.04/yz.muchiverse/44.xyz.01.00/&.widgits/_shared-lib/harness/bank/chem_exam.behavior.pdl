@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chem_exam`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chem_exam
+KIND | spoke
+KEYWORDS | chem, exam, locked, grade, phase, source, concept, ground, truth, elements, arithmetic, behind, fixture
+SENTENCE | chem_exam: LOCKED cases for chem_label exam-make / exam-grade (plan phase P2). Source: &.widgits/concept-bank/ops/chem_label.c; ground truth: the real locked elements.pdl.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chem_exam --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chem_exam.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

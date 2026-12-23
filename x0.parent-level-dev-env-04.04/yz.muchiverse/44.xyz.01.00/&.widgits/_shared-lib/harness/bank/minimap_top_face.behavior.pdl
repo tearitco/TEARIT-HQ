@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `minimap_top_face`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.minimap_top_face
+KIND | spoke
+KEYWORDS | minimap, top, face, earth, stone, floor
+SENTENCE | Earth minimap was grey: the wall slot (stone) won over the floor. The top face is the floor when set, else the wall (2026-11-16 snow rule kept).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> minimap_top_face --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/minimap_top_face.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

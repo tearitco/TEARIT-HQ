@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `geom_many`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.geom_many
+KIND | spoke
+KEYWORDS | geom, many, shapes, frame, headless, moved, entry, uniform, arrays, texture, shape, silent, cylinders
+SENTENCE | geom_many (2026-12-14): MORE THAN 64 true shapes in one GPU frame (headless EGL). The shapes moved from five 64-entry uniform arrays to a DATA TEXTURE (bv_raymarch.frag u_gtex, one row per shape, 256 rows), after a car l
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> geom_many --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/geom_many.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

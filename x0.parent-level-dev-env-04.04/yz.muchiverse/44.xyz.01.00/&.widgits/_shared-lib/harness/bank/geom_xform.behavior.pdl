@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `geom_xform`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.geom_xform
+KIND | spoke
+KEYWORDS | geom, xform, scale, quarter, turns, recolour, geometry, globe, tower, placed, times, planets, worked
+SENTENCE | geom_xform (2026-12-14): move / scale / turn (quarter turns) / recolour a geometry file with geom_xform_op so ONE model (a globe, a tower) is placed many times (the many-planets view). Hand values worked BEFORE the run: 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> geom_xform --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/geom_xform.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

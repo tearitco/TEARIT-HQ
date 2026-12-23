@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_phones`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_phones
+KIND | spoke
+KEYWORDS | pet, phones, entity, phone, small, server, world, exist, exchange, numbers, contacts, sides, hello
+SENTENCE | pet_phones - every pet is an entity with a house phone (same ops as the rest of the house: phone_ensure_op, phone_send_op, server_route_op) on its own small phone server (state/server of a SCRATCH pet world):
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_phones --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_phones.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

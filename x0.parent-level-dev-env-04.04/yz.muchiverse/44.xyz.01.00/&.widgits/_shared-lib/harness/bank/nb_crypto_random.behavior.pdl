@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `nb_crypto_random`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.nb_crypto_random
+KIND | spoke
+KEYWORDS | crypto, random, tests, shell, allows, agents, drives, window, probe, fixtures, expected, anchoring, console
+SENTENCE | nb_crypto_random (2026-11-08): port of tests/nb_crypto_random_test.sh (shell) to pal + case data (the owner allows no new .sh; AGENTS.md). Drives ONE page through nb_js_worker with the nb_probe op, no window. The probe i
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> nb_crypto_random --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/nb_crypto_random.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

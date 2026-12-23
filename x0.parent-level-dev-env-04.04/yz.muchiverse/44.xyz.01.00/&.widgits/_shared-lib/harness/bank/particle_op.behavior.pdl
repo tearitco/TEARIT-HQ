@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `particle_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.particle_op
+KIND | spoke
+KEYWORDS | particle, stateless, emitter, worked, paper, files, smoke, rising, ember, gravity, expired, alpha, function
+SENTENCE | particle_op (2026-12-14): the stateless particle emitter. HAND VALUES worked on paper before the run (data files in @.apps/0_the_title_screen/jobs/): smoke rate 2 life 2000 rising 1 cell/s from z 1; ember rate 1 life 100
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> particle_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/particle_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

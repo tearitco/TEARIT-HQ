@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `phone_layers`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.phone_layers
+KIND | spoke
+KEYWORDS | phone, layers, layout, window, renderer, appends, launch, count, proves, opening, minimizing, restoring, closing
+SENTENCE | phone_layers (2026-11-16): PLUS-PHONE-LAYOUT-SPEC (BOOK 16.game). SCRATCH house, the REAL phone_op and phone_projector, the window is a STUB renderer that appends every launch to <instance>/launch.log, so a launch COUNT 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> phone_layers --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/phone_layers.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

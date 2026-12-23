@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_desk`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_desk
+KIND | spoke
+KEYWORDS | vox, desk, complaint, voxel, picture, ledger, world, projected, layer, drawn, offline, raymarch, maker
+SENTENCE | vox_desk (2026-11-22, D112, owner complaint: the voxel app had NO picture). The ledger world projected as a pc-hq DESK (vox_op desk / layer / feed / act) and drawn OFFLINE by bv_gpu_desk_render (the same GPU raymarch and
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_desk --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_desk.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

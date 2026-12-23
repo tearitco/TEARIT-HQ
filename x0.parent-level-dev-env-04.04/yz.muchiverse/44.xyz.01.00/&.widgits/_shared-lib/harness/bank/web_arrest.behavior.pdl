@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `web_arrest`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.web_arrest
+KIND | spoke
+KEYWORDS | web, arrest, hospital, copies, browser, arrests, ledger, start, clone, busted, tears, lives, places
+SENTENCE | web_arrest (2026-12-14): the JAIL / HOSPITAL rule in BOTH copies (title_op.c and the browser game.js): the same arrests through the C op and through game.js give the SAME ledger, byte for byte (every row and every hash).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> web_arrest --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/web_arrest.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

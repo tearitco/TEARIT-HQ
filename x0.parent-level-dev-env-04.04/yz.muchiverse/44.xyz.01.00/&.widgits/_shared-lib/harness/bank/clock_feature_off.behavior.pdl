@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `clock_feature_off`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.clock_feature_off
+KIND | spoke
+KEYWORDS | clock, feature, off, needs, installed, reminder, enabled, shipped, still, event, second, firing, nothing
+SENTENCE | clock_feature_off (2026-11-08): an AT row of time.pdl that ends with `needs=<file>` is installed as a reminder ONLY while <app>/<file> says `ENABLED / 1`.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> clock_feature_off --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/clock_feature_off.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

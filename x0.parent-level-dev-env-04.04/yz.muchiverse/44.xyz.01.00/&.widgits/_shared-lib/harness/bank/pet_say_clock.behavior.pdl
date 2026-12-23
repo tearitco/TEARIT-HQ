@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_say_clock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_say_clock
+KIND | spoke
+KEYWORDS | pet, say, clock, folder, layout, daemon, command, trigger, common, never, touches, covered, actually
+SENTENCE | pet_say_clock: SCRATCH house, real folder layout. The clock daemon's own command line is used as the trigger: `rpg_edit_hq.+x <root>/common_events/common:pet_say <abs root>` (petslike_core.c event_main). Never touches th
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_say_clock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_say_clock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

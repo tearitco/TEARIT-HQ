@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rta_walk`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rta_walk
+KIND | spoke
+KEYWORDS | rta, walk, walks, board, ledger, accepted, walkable, glyph, classes, rules, since, enter, beside
+SENTENCE | rta_walk (2026-11-22, D120): Joe walks on foot on the RTA board. ONE `WALK / joe / x / y` ledger row per accepted step (+ a TURN row of RULE walk_turns) through rta_life_op; the walkable glyph classes are the WALKABLE ro
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rta_walk --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rta_walk.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_torch_lights`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_torch_lights
+KIND | spoke
+KEYWORDS | rmmc, torch, lights, projection, engine, reads, frame, event, draws, stick, flame, never, writing
+SENTENCE | rmmc_torch_lights (2026-12-09, D239): the projection writes the per-desk lights.pdl the 3D engine reads every frame, and ONE thin `torch:<level>` event row per torch (the engine draws a 2/8 stick and a self-lit flame, ne
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_torch_lights --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_torch_lights.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

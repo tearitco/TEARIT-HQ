@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `wanted_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.wanted_op
+KIND | spoke
+KEYWORDS | wanted, level, derived, crime, clock, nothing, convention, numbers, decay, second, counted, first, stars
+SENTENCE | wanted_op (2026-12-14): the WANTED level derived from CRIME rows and the clock (nothing stored; GAME CONVENTION numbers in RULE/HEAT/STAR rows). HAND VALUES: c1 car_theft@0 (40) and hit_and_run@10000 (30), decay 1.5 heat
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> wanted_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/wanted_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

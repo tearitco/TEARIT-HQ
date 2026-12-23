@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_fuel`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_fuel
+KIND | spoke
+KEYWORDS | rmmc, fuel, roadmap, track, burns, abstract, numbers, vfuel, items, derived, vburn, drive, throttle
+SENTENCE | rmmc_fuel (2026-11-30, D202, roadmap Track C step C3): the car burns FUEL. ABSTRACT numbers, all RULE rows (veh_fuel_on, veh_fuel_per_item 20, veh_burn_per_drive 1, veh_tank_max 100). Intent row VFUEL (bag items into the
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_fuel --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_fuel.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

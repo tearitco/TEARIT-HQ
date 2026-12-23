@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `world_clock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.world_clock
+KIND | spoke
+KEYWORDS | world, clock, folder, layout, trigger, daemon, command, common, never, touches, covered, firing, schedule
+SENTENCE | world_clock: SCRATCH house, real folder layout. Trigger = the clock daemon's own command line (rpg_edit_hq.+x <root>/common_events/common:world_<x> <abs root>). Never touches the live app or the lab book.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> world_clock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/world_clock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

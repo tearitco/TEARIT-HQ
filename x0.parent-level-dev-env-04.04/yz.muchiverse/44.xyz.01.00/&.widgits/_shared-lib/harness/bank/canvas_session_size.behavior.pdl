@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `canvas_session_size`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.canvas_session_size
+KIND | spoke
+KEYWORDS | canvas, session, size, phone, embedded, editor, slice, design, shared, renderer, layout, named, board
+SENTENCE | canvas_session_size (2026-11-17; phone-embedded editor slice S0, BOOK 16.game/PLUS-PHONE-RPG-EDIT-EMBEDDED-DESIGN-2026-11-17.md): the shared renderer let only a layout FILE NAMED pchq-board.xhtpm publish its canvas size;
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> canvas_session_size --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/canvas_session_size.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

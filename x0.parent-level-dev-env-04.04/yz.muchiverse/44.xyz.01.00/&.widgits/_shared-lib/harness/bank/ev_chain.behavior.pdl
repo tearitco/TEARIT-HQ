@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ev_chain`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ev_chain
+KIND | spoke
+KEYWORDS | chain, locked, event, command, pages, design, games, packages, store, section, never, amounts, verbs
+SENTENCE | ev_chain: LOCKED cases for the event-command op that lets event pages use a TEST chain (design 16.game/GAMES-AS-PACKAGES-AND-STORE-DESIGN.md section 17). SCRATCH only: a scratch house with its own 041.pal-chain root; nev
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ev_chain --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ev_chain.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

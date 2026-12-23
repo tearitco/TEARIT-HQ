@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tutorials`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tutorials
+KIND | spoke
+KEYWORDS | tutorials, decision, lesson, files, proves, office, falls, unknown, refused, points, outside, listed, renders
+SENTENCE | tutorials (2026-12-06, decision D218): the top "?" cell's data path. `harness_menu_op tutorials list/show` over @.apps/<book>/tutorials.pdl and its lesson files.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tutorials --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tutorials.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_talkwrap`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_talkwrap
+KIND | spoke
+KEYWORDS | dsk, talkwrap, wrapped, table, sentence, drawn, presentation, video, rolled, found, birthday, collect, printed
+SENTENCE | dsk_talkwrap: A WRAPPED TABLE-TALK SENTENCE MUST NOT BE DRAWN OVER THE NEXT ONE (2026-11-09; seen in the presentation video: `C rolled 2: Lost & Found - Your birthday: collect $10 from every other ...` printed over the n
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_talkwrap --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_talkwrap.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

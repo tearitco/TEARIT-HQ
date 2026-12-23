@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dope_wars_sim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dope_wars_sim
+KIND | spoke
+KEYWORDS | dope, wars, sim, phone, realty, hotel, owned, brewing, recipe, goods, invariants, legal, property
+SENTENCE | dope_wars_sim (2026-12-01, sim mode): the same op &.hq-apps/plus-phone/apps/dope-wars/ops/dw_op.c with mode=sim. Realty (one per city), rent per day, no hotel in an owned city, brewing a RECIPE row (two goods into one).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dope_wars_sim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dope_wars_sim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

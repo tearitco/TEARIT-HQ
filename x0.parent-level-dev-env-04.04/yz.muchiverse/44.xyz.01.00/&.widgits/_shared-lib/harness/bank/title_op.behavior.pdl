@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_op
+KIND | spoke
+KEYWORDS | title, spike, start, screen, clone, ledger, options, judges, costs, tears, refused, control, clones
+SENTENCE | title_op (2026-12-13, Spike A): the START SCREEN and CLONE ledger op of @.apps/0_the_title_screen (ops/title_op.c, options.pdl). Scratch app only. Judges: new clone costs 1 tear and the 4th (0 tears) is refused (control)
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

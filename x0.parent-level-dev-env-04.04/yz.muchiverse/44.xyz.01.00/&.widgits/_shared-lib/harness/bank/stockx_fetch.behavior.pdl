@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `stockx_fetch`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.stockx_fetch
+KIND | spoke
+KEYWORDS | stockx, fetch, projects, stock, canned, files, network, request, observed, proves, price, previous, close
+SENTENCE | stockx_fetch (2026-11-15): &.hq-apps/app-edit/projects/stock-x/ops/stockx_fetch_op.c on CANNED json files, NO network (the live request was made by hand once; observed AAPL 356.27 USD).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> stockx_fetch --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/stockx_fetch.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

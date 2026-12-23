@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_health`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_health
+KIND | spoke
+KEYWORDS | vox, health, slice, actor, starvation, damage, regeneration, death, respawn, ledger, folded, nothing, missing
+SENTENCE | vox_health (2026-12-06, D220 slice H1): actor health, starvation damage, regeneration, death and respawn in the vox ledger. hp = RULE hp_max - hurt, both FOLDED (nothing stored); hp_max missing = health OFF.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_health --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_health.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

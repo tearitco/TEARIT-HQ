@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `eden_install`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.eden_install
+KIND | spoke
+KEYWORDS | eden, install, apply, refusals, clock, daemon, verbs, start, status, idempotent, pause, slots, everything
+SENTENCE | eden_install: install_eden (dry run / apply / refusals), the pal's ctl.sh, the clock daemon verbs (start/status/stop, idempotent, Stop game/Pause stop it), Next day = exactly one day, 10 save slots.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> eden_install --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/eden_install.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

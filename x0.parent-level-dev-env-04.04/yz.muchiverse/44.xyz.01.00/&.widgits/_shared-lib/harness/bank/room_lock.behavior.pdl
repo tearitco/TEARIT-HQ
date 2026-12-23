@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `room_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.room_lock
+KIND | spoke
+KEYWORDS | room, lock, secret, barrel, switch, hangar, exits
+SENTENCE | room_lock (2026-12-09): secret, barrel, lift and switch stay on the hangar rows. HAND: secret 4,65 barrel 4,64,10 lift 3,65 switch 4,65 lift1. A barrel at x 1 exits 3.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> room_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/room_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

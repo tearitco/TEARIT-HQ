@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `joy_map`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.joy_map
+KIND | spoke
+KEYWORDS | joy, map, authority, agree, daemon, keeps, mapped, button, sends, keybinds, place, craft, changing
+SENTENCE | joy_map (2026-11-26): the pad map and the key authority agree, and the daemon keeps its idle cost. Each mapped button sends a code that keybinds.pdl owns (jump 32, mine 98, place 103, craft 109), so changing a key withou
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> joy_map --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/joy_map.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

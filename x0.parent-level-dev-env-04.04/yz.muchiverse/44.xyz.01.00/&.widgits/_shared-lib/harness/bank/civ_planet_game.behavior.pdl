@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `civ_planet_game`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.civ_planet_game
+KIND | spoke
+KEYWORDS | civ, planet, game, built, plays, world, rules, build, still, refuse, settler, rival, founds
+SENTENCE | civ_planet_game (2026-12-20): civ_op built with -DCIV_PLANET plays a 200 x 200 world (MAXT 40000, size "planet" from civ-planet/rules.pdl). The standard build must still refuse it. Seed 7 earth_world: civ1 settler 106,52
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> civ_planet_game --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/civ_planet_game.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

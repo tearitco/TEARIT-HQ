@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `eat_page`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.eat_page
+KIND | spoke
+KEYWORDS | eat, page, locked, fridge, event, events, actor, scenes, hungry, ember, hunger, meals, written
+SENTENCE | eat_page: LOCKED cases for the fridge EAT EVENT PAGE (events/eat, run by fm_try_eat through run_event_x with the actor in state/life_actor.txt). Four scenes in one scratch house, hungry ember (hunger 70 = two meals, 70 t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> eat_page --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/eat_page.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

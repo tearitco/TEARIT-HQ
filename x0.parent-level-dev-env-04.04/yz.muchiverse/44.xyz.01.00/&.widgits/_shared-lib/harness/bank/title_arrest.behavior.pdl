@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_arrest`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_arrest
+KIND | spoke
+KEYWORDS | title, arrest, hospital, style, killed, money, items, ledger, busted, clone, teleports, separate, pages
+SENTENCE | title_arrest (2026-12-14): JAIL and HOSPITAL, GTA style (owner: "you will go to the jail, or the hospital if killed by a cop, and lose some money / items"). The ledger rows BUSTED and KO move the clone to the jail or hos
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_arrest --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_arrest.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

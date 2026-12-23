@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `lc_clock_burn`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.lc_clock_burn
+KIND | spoke
+KEYWORDS | clock, burn, daemon, budget, found, guard, second, minute, reminder, falls, times, event, until
+SENTENCE | lc_clock_burn: the clock DAEMON's real-time fire budget (2026-11-08). Found by the CPU guard: the rpg clock runs at rate `sec` (1 game hour per real second), a 5-game-minute reminder falls due 12 times a second,
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> lc_clock_burn --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/lc_clock_burn.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

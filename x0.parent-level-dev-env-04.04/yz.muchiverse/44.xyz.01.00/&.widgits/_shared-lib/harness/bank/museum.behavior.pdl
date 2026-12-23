@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `museum`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.museum
+KIND | spoke
+KEYWORDS | museum, generator, small, sized, margin, cells, ground, nothing, numbers, rocket, levels, stands, level
+SENTENCE | museum (2026-11-30, D209 v0.3): the museum book's page generator op. A page is a SMALL desk sized to its item: (L + 2 margin) x (W + 2 margin) cells of flat ground, nothing else. Numbers are by hand from the MODEL rows (
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> museum --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/museum.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

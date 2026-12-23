@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_ride`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_ride
+KIND | spoke
+KEYWORDS | rmmc, ride, roadmap, track, nearest, driver, within, opens, locked, needs, seated, arrows, drive
+SENTENCE | rmmc_ride (2026-11-30, D201, roadmap Track C step C1): the car gets USE KEYS. ONE new rule op verb, vox_op ride (get in: nearest car whose driver door cell is within RULE veh_enter_reach, opens the door, locked needs car
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_ride --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_ride.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

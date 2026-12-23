@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `frame_ascii`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.frame_ascii
+KIND | spoke
+KEYWORDS | frame, ascii, equivalent, board, tools, fixture, session, holds, pixels, black, right, columns, count
+SENTENCE | frame_ascii (2026-12-21): the text equivalent of a board frame (tools/frame_ascii_op). A fixture session holds an 8 x 4 RGBA frame: the left four pixels of every row black, the right four pure RED (R=255 G=0 B=0 A=255). 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> frame_ascii --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/frame_ascii.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

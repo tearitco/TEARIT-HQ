@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `generator_ground`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.generator_ground
+KIND | spoke
+KEYWORDS | generator, ground, blocks, drawn, recipes, knobs, original, transparency
+SENTENCE | generator_ground: ground (A2) blocks drawn from recipes and knobs; only the original transparency is read (D33 step 2, 2026-11-05).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> generator_ground --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/generator_ground.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

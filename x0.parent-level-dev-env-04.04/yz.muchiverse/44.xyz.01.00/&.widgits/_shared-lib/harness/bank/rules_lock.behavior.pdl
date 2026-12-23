@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rules_lock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rules_lock
+KIND | spoke
+KEYWORDS | rules, lock, hangar, facts, solid, pistol, damage, range, melee, colour, amount, exits, still
+SENTENCE | rules_lock (2026-12-09): six hangar facts stay text. HAND: solid W, pistol damage 10, shot range 8, melee 2, door red1 colour red, clip amount 10. A damage of 99 exits 3. This does not run the game. doom_hangar_kit still
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rules_lock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rules_lock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

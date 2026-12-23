@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `live_esc_first`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.live_esc_first
+KIND | spoke
+KEYWORDS | live, esc, first, window, backs, level, installed, interact, armed, sends, release, relay, instead
+SENTENCE | live_esc_first: the WINDOW half of "Esc backs out one level" (owner 2026-11-05). A tiny scratch window (the installed khtpm_core_render.+x, Interact armed through its vars) with <dir>/state/esc_first.txt = 57 sends the r
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> live_esc_first --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/live_esc_first.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

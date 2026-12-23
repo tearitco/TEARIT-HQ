@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_lever`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_lever
+KIND | spoke
+KEYWORDS | rmmc, lever, event, build, board, refused, until, stands, effort, plate, lifted, machine, projection
+SENTENCE | rmmc_lever (2026-12-08, D229): the lever verb as an EVENT PAGE in the rmmc scratch house: build, load, board (refused until she STANDS on the effort plate), push (lifted), the machine: row in the projection. HAND-COMPUTE
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_lever --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_lever.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

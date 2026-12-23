@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `app_package`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.app_package
+KIND | spoke
+KEYWORDS | app, package, reaches, phone, checked, folder, design, section, proves, blank, valid, failing, control
+SENTENCE | app_package (2026-11-15): an app reaches the plus phone only as a CHECKED package folder (design: BOOK 16.game/PLUS-PHONE-DESIGN-2026-11-15.md section 24.4). SCRATCH house; the REAL app_check, phone_op and layout_check.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> app_package --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/app_package.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

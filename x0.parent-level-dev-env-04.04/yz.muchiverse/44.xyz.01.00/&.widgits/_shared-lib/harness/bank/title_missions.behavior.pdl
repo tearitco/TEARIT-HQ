@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_missions`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_missions
+KIND | spoke
+KEYWORDS | title, missions, three, ledger, going, making, purchases, supplies, grocery, driving, buying, truck, mothra
+SENTENCE | title_missions (2026-12-14): the three town missions as LEDGER rows (owner: "going in game from the base to town, making purchases", "supplies from grocery to take back to the dorm and test driving, and buying a truck fo
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_missions --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_missions.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

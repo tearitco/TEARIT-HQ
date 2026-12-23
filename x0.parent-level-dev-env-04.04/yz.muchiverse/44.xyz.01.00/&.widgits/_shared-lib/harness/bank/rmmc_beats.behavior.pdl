@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_beats`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_beats
+KIND | spoke
+KEYWORDS | rmmc, beats, controller, check, resolves, against, island, cells, pages
+SENTENCE | rmmc_beats (2026-11-25, D137, gate G5a): the HARNESS/AI controller. beats.pdl is data; rmmc_beat_op check resolves every beat against the real island cells (no writes); all/next/<n> play them through the verb pages.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_beats --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_beats.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

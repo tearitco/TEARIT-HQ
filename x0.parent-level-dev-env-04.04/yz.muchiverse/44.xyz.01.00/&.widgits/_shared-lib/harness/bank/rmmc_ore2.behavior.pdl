@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_ore2`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_ore2
+KIND | spoke
+KEYWORDS | rmmc, ore2, reads, copper, stone, mountains, numbers, island, columns, modulus, collisions, counted, heightmap
+SENTENCE | rmmc_ore2 (2026-12-10, D242): rmmc_ore_op gen reads ORE rows from a data file (ores.pdl): coal, iron, copper and tin in the stone mountains. HAND numbers: the island has 2366 stone columns; by the rule (x + z_multiplier*
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_ore2 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_ore2.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

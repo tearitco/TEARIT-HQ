@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_free_turn`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_free_turn
+KIND | spoke
+KEYWORDS | doom, free, turn, turning, costs, monster, phase, shell, copied, finds, location, hangar, ledger
+SENTENCE | doom_free_turn (2026-12-22, D270): TURNING COSTS NO MONSTER PHASE. The real shell doom_event.sh (copied into a scratch house, where it finds its own
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_free_turn --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_free_turn.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rule_spawn`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rule_spawn
+KIND | spoke
+KEYWORDS | rule, spawn, architecture, rules, foundation, design, stand, centred, floor, motion, field, cleared, reset
+SENTENCE | rule_spawn (2026-11-19; D92/D93, standard BOOK 02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md): the SPAWN rule as an op: stand a body in a cell (centred, feet on the cell floor, every motion field 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rule_spawn --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rule_spawn.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

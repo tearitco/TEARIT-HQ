@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `draw-battle`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.draw-battle
+KIND | spoke
+KEYWORDS | draw, battle, generated, document, maker, shared, engine, templates, editor, freely, yours, ledger, holds
+SENTENCE | draw-battle (Draw Battle): the generated DATA DOCUMENT maker on the shared engine game_core (made by game_new_op from harness/templates/game/editor/case.pdl; edit freely, it is yours now).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> draw-battle --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/draw-battle.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

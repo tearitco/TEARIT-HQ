@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `camera_piece`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.camera_piece
+KIND | spoke
+KEYWORDS | camera, piece, wishlist, visible, folder, marine, ledger, invented, board, viewer, tools, actor, hangar
+SENTENCE | camera_piece (2026-12-23, D277, wishlist camera_entity_piece; owner: the film camera is a visible folder with data and must be on the SAME marine as the ledger, not an invented one).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> camera_piece --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/camera_piece.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_project`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_project
+KIND | spoke
+KEYWORDS | rmmc, project, folds, ledger, island, projection, engine, reads, direction, cells, marker, grows, never
+SENTENCE | rmmc_project (2026-11-25, D137, gate G3): rmmc_project_op folds the vox ledger over the SEED island and writes the PROJECTION the engine reads: the pose from pose.pdl, the direction from the last move or FACE,
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_project --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_project.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

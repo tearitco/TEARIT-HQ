@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `app_edit_icon`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.app_edit_icon
+KIND | spoke
+KEYWORDS | app, edit, icon, emoji, icons, pipeline, converts, sprite, makes, selected, project, picker, hatching
+SENTENCE | app_edit_icon (2026-11-17; owner: "for emoji icons user can set, use the in-house pipeline that converts emoji to sprite.csv"): app-edit's `icon <emoji> <instance>` verb makes the selected project's icon/sprite.csv throu
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> app_edit_icon --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/app_edit_icon.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

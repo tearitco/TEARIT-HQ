@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `anatomy_events`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.anatomy_events
+KIND | spoke
+KEYWORDS | anatomy, events, projection, names, wounded, deepest, exposed, layer, carry, because, engine, matches, depth
+SENTENCE | anatomy_events (2026-12-23, D280): the events projection (hangar_events_op) names a WOUNDED body's rig row by the deepest exposed layer: rig:<id>~<layer>, and the cue rows (hurt walk atk dead) carry the SAME name because
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> anatomy_events --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/anatomy_events.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

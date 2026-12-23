@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `grok_preflight`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.grok_preflight
+KIND | spoke
+KEYWORDS | grok, preflight, lists, session, needs, handoff, ground, running, branch, named, folder, newest, subfolder
+SENTENCE | grok_preflight (2026-12-21): grok_preflight_op lists what a Grok session needs BEFORE work, so a handoff hits the ground running. HAND values: a fake house on branch feat with 3 cases (2 named in one pal), room session 4
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> grok_preflight --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/grok_preflight.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

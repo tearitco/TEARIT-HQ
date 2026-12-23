@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `biome_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.biome_op
+KIND | spoke
+KEYWORDS | biome, table, altitude, slope, moisture, temperature, paper, fixture, noise, moist, first, matching, order
+SENTENCE | biome_op (2026-12-14): the biome RULE TABLE (altitude, slope, moisture, temperature) of ops/biome_op.c. HAND VALUES on paper before the run, fixture jobs/biome_hand.pdl (no noise): temp = 300 - 50*y/100 - 10*h, moist = 6
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> biome_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/biome_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_keys`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_keys
+KIND | spoke
+KEYWORDS | vox, keys, voxel, window, answers, forwards, gamekey, token, possessed, turns, relayed, refused, nothing
+SENTENCE | vox_keys (2026-11-22, D115): the Voxel window answers KEYS. The REAL input op (bv_menu_input.c) forwards a GAMEKEY key to <host>/../state/interact_relay.txt only while a game token is possessed (D101); the REAL vox_keys_
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_keys --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_keys.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

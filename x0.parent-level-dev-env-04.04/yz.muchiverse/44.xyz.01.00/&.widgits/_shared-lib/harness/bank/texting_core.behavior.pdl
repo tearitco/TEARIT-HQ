@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `texting_core`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.texting_core
+KIND | spoke
+KEYWORDS | texting, core, phone, design, phones, cursword, another, unknown, number, proves, found, contacts, owned
+SENTENCE | texting_core (2026-11-16): the Texting core (ops/text_op.c, BOOK 16.game/PLUS-PHONE-TEXTING-APP-DESIGN-2026-11-16.md). SCRATCH house with 4 phones (me = the self phone of a scratch cursword, my own bot A,
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> texting_core --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/texting_core.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

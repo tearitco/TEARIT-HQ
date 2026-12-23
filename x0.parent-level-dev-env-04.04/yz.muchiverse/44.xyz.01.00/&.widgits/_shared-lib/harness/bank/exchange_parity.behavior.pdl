@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `exchange_parity`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.exchange_parity
+KIND | spoke
+KEYWORDS | exchange, parity, verifier, offline, chain, agree, token, rules, merge, builds, fresh, folder, tests
+SENTENCE | exchange_parity (2026-12-13): the C verifier (tear_chain_op, tear-offline) and chain.js agree on the token rules (PAL-CHAIN-STANDARD sec. 10). THE GATE before the token rows merge.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> exchange_parity --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/exchange_parity.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

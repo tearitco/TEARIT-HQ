@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_orders`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_orders
+KIND | spoke
+KEYWORDS | title, orders, buggy, roadmap, catalog, walmart, start, tears, clone, carry, bread, costs, breads
+SENTENCE | title_orders (2026-12-14): the BUGGY and ORDERS (roadmap W3, W4 of BOOK 16.game/ITEM-CATALOG-WALMART-...). Scratch app, start 20 tears (19 after the clone), carry 5 by hand and 40 with a buggy. HAND VALUES: bread costs 1
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_orders --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_orders.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

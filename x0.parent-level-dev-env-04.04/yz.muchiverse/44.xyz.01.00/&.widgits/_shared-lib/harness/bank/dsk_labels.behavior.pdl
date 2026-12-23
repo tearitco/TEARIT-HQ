@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_labels`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_labels
+KIND | spoke
+KEYWORDS | dsk, labels, names, written, teropoly, board, things, found, deskopoly, bakes, display, label, floor
+SENTENCE | dsk_labels: the names written ON the Teropoly board (2026-11-09, owner: "text labels on the board for names of things, for Luck, and for Lost & Found"). `deskopoly page <desk> <atlas>` bakes each tile's display label (pa
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_labels --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_labels.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

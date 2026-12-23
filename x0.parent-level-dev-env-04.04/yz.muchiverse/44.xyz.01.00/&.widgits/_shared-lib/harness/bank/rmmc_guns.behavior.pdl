@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_guns`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_guns
+KIND | spoke
+KEYWORDS | rmmc, guns, ledger, rules, shoot, outcome, words, derived, number, below, computed, hardness, planks
+SENTENCE | rmmc_guns (2026-11-27, D158): guns as DATA on the vox ledger. GUN rows of @.apps/rmmc/vox/rules.pdl, ONE verb `shoot` of vox_op (@.apps/vox/ops/vox_op.c), rows SHOT (the intent, with the outcome words) + HIT / MINE (deri
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_guns --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_guns.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `coin_shop_ui`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.coin_shop_ui
+KIND | spoke
+KEYWORDS | coin, shop, folder, layout, editor, binary, verbs, lshop, ledger, wallet, never, touches, covered
+SENTENCE | coin_shop_ui: SCRATCH house with the real folder layout; the REAL editor binary runs the verbs (`rpg_edit_hq.+x fire lshop ...`), the ledger is read through shop_op wallet. Never touches the live app or the live shop boo
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> coin_shop_ui --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/coin_shop_ui.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

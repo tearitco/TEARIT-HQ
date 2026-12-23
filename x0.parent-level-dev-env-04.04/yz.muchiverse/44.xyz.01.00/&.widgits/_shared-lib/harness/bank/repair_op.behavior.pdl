@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `repair_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.repair_op
+KIND | spoke
+KEYWORDS | repair, price, repairing, tears, currency, never, computed, output, separate, compose, rounded, wreck, doubled
+SENTENCE | repair_op (2026-12-14): the PRICE of repairing a car in tears (a game currency, never cash), computed from the OUTPUT of damage_op (the ops stay separate and compose by text). HAND VALUES: car_1 lost (100-45)+(60-40)+0+(
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> repair_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/repair_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

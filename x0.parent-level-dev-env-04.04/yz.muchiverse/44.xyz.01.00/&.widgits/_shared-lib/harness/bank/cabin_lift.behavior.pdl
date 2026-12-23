@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cabin_lift`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cabin_lift
+KIND | spoke
+KEYWORDS | cabin, lift, elevator, ledger, rides, venter, vlift, moves, storey, rider, follows, checks, gives
+SENTENCE | cabin_lift (2026-12-01, D216): the elevator RIDE in the vox ledger. Asa rides the cabin (VENTER); vlift <actor> <cabin> <storey> moves the cabin to storey x RULE veh_storey_h, writes VLIFT + VPOS, and a RIDE row for ever
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cabin_lift --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cabin_lift.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

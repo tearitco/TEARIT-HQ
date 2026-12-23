@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vox_bake`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vox_bake
+KIND | spoke
+KEYWORDS | vox, bake, frame, voxels, posed, vertex, colours, drafted, worker, fitted, scale, origin, baked
+SENTENCE | vox_bake: one frame of voxels from a posed OBJ with vertex colours (@.apps/doom/ops/vox_bake_op.c, drafted by a free worker, read by Claude 2026-12-22; step S3 of D258).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vox_bake --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vox_bake.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

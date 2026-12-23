@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `base_layers`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.base_layers
+KIND | spoke
+KEYWORDS | base, layers, layer, switch, using, different, files, toggle, terrain, structure, merges, biome, without
+SENTENCE | base_layers (2026-12-13): the LAYER switch of a page (owner: "layer by using different files and toggle it in .pdl"), op @.apps/0_the_title_screen/ops/layers_op.c. HAND VALUES: a layers file with 3 layers (terrain on, st
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> base_layers --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/base_layers.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

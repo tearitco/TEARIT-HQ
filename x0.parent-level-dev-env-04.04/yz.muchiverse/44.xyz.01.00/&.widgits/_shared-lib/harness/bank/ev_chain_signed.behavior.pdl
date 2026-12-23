@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `ev_chain_signed`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.ev_chain_signed
+KIND | spoke
+KEYWORDS | chain, signed, locked, signing, under, policy, signatures, slice, design, games, packages, store, section
+SENTENCE | ev_chain_signed: LOCKED cases for ev_chain signing through sig_op under a POLICY cap (signatures, ev_chain slice; design 16.game/GAMES-AS-PACKAGES-AND-STORE-DESIGN.md section 28).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> ev_chain_signed --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/ev_chain_signed.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

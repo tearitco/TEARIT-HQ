@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rig_skin_res`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rig_skin_res
+KIND | spoke
+KEYWORDS | rig, skin, res, minivoxel, infinite, fixed, voxels, resolution, engine, board, viewer, sprite, front
+SENTENCE | rig_skin_res (2026-12-23, owner: "minivoxel, infinite, not fixed"): the skin of a box-limb rig is MINI-VOXELS whose resolution is DATA (rig_convert.pdl skin_res_head / skin_res_body), read from the skin csv by bv_rig.h, 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rig_skin_res --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rig_skin_res.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

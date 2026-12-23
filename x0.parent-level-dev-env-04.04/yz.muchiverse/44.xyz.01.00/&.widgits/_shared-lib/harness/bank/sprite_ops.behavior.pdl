@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `sprite_ops`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.sprite_ops
+KIND | spoke
+KEYWORDS | sprite, ops, hotbar, images, folder, khtpm, renderer, draws, worker, draft, transparent, header, resolution
+SENTENCE | sprite_csv_op + sprite_png_op (2026-12-23, D275: the hotbar shows images). sprite_csv_op writes the house sprite FOLDER (sprite.csv) the khtpm renderer draws; sprite_png_op (free-worker draft, read line by line) writes a
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> sprite_ops --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/sprite_ops.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

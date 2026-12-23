@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_loop`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_loop
+KIND | spoke
+KEYWORDS | rmmc, loop, whole, minecraft, survive, pages, sleep, numbers, chicken, sheep, planks, table, minute
+SENTENCE | rmmc_loop (2026-12-08, D232 D233 D238): the whole Minecraft SURVIVE LOOP through the real verb pages, hunt, eat, bed, sleep. HAND numbers: survival_hunger_per_turn 1, food chicken 10, hit_dmg 2, chicken hp 4 (2 hits), sh
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_loop --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_loop.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

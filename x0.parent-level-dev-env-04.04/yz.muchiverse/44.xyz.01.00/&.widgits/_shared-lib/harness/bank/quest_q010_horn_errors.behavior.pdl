@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `quest_q010_horn_errors`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.quest_q010_horn_errors
+KIND | spoke
+KEYWORDS | quest, q010, horn, errors, never, hides, provider, failure, fixtures, project, opsrc, another
+SENTENCE | quest q010: horn_chat_backend never hides a provider failure. Fake curl (fixtures/fake_curl.c) on PATH, fake key FAKEKEY123, scratch project root. Set OPSRC to test another copy.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> quest_q010_horn_errors --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/quest_q010_horn_errors.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

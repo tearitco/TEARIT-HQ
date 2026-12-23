@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tools_menu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tools_menu
+KIND | spoke
+KEYWORDS | tools, menu, decision, editor, lyfedesk, share, three, groups, action, plugs, tests, picking, flips
+SENTENCE | tools_menu (2026-11-14, decision D74, spec step 2): the Tools list (the editor tab and the LyfeDesk cell share harness_menu_op) is three groups: what this page can DO (ACTION rows), the book's PLUGS with
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tools_menu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tools_menu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `solar_sandbox`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.solar_sandbox
+KIND | spoke
+KEYWORDS | solar, sandbox, planet, physics, design, method, shipped, entities, proves, present, exact, action, string
+SENTENCE | solar-sandbox (SOLAR-SANDBOX-AND-PLANET-PHYSICS-DESIGN.md step 1): the REAL METHOD rows of the shipped entities (EXPECT_HAS proves each row is present in the scratch copy of its meta.pdl, then RUN runs that exact action 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> solar_sandbox --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/solar_sandbox.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `fulladder`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.fulladder
+KIND | spoke
+KEYWORDS | fulladder, adder, built, gates, logic, netlists, fulladd, checked, truth, table, bootstrap, converted, matches
+SENTENCE | fulladder (2026-12-01): a 1-bit full adder built from NAND gates only (@.apps/nand-logic/netlists/fulladd.pdl), checked on all 8 rows of the HDL0 truth table (0.hdl0+prisc-bootstrap rv1/full_adder/full_adder_TT.txt). Als
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> fulladder --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/fulladder.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

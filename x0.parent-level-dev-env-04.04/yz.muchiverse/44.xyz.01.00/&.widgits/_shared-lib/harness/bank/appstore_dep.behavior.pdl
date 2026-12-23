@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `appstore_dep`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.appstore_dep
+KIND | spoke
+KEYWORDS | appstore, dep, dependencies, verses, separate, install, needed, design, section, store, local, network, proves
+SENTENCE | appstore_dep (2026-11-16): dependencies (owner: "verses is separate but will install dep if needed", design section 8 of the App Store doc). A LOCAL git repo, the real git/store_op/phone_op/app_check, no network.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> appstore_dep --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/appstore_dep.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

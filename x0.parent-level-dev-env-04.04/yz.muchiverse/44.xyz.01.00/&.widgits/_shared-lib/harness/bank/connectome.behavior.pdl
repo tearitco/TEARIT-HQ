@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `connectome`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.connectome
+KIND | spoke
+KEYWORDS | connectome, judges, added, later, trace, renderer, circuit, wiring, graph, computed, neurons, edges, steps
+SENTENCE | connectome (2026-12-20; case judges added later that day: trace mode and the renderer circuit_viz_op): the rate-model circuit op over a wiring graph (@.apps/connectome/ops/circuit_op.c). HAND values, computed by hand fro
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> connectome --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/connectome.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

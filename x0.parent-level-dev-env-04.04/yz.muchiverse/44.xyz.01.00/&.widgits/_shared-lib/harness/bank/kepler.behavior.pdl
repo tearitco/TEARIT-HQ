@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `kepler`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.kepler
+KIND | spoke
+KEYWORDS | kepler, monverse, orbit, physics, worked, independent, earth, perihelion, aphelion, period, orbiting, bodies, tolerance
+SENTENCE | kepler (2026-12-15): MONVERSE orbit physics, ops/kepler_op.c. Hand values worked BEFORE the run (awk, independent of the C): Earth a=1.495978707e11 e=0.0167086: perihelion a(1-e)=1.470983e11, aphelion a(1+e)=1.520974e11,
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> kepler --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/kepler.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

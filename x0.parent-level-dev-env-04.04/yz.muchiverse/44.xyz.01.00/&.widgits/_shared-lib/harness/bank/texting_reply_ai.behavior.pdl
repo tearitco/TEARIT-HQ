@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `texting_reply_ai`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.texting_reply_ai
+KIND | spoke
+KEYWORDS | texting, reply, backed, command, registry, phone, design, entity, endpoints, place, compiled, network, called
+SENTENCE | texting_reply_ai (2026-11-16): the model-backed reply command (ops/phone_reply_ai_op.c, registry command phone_reply_ai; BOOK 16.game/PLUS-PHONE-TEXTING-APP-DESIGN-2026-11-16.md 3.5e and
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> texting_reply_ai --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/texting_reply_ai.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

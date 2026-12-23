@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `room_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.room_op
+KIND | spoke
+KEYWORDS | room, drafted, opencode, ember, builds, rooms, checks, title, hotspots, spawn, deterministic, bytes, refusals
+SENTENCE | room_op (2026-12-13, drafted by opencode/muse-ember-1.1-free via oc_job_op, read line by line by me): builds a PAGE (desk) of a book from rows (@.apps/0_the_title_screen/ops/room_op.c, rooms.pdl). Scratch only. Checks th
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> room_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/room_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

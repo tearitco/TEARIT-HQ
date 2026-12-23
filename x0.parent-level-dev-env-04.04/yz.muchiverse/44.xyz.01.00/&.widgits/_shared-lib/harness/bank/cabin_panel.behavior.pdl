@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cabin_panel`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cabin_panel
+KIND | spoke
+KEYWORDS | cabin, panel, numbered, button, vehicles, rules, draws, cells, floor, control, remove
+SENTENCE | cabin_panel (2026-12-01, D215): a PANEL row puts one numbered button on a model. The test cabin (3 x 3 x 3, rmmc-vehicles rules) draws 3 panel cells (tile 24), one per floor. NEGATIVE CONTROL: remove the PANEL rows and t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cabin_panel --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cabin_panel.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `centroid_crew`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.centroid_crew
+KIND | spoke
+KEYWORDS | centroid, crew, blueprint, checker, chapel, projection, teropoly, trade, build, reimplemented
+SENTENCE | centroid crew: the blueprint checker, the chapel projection, the pet FSM, and the dig-loop rows.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> centroid_crew --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/centroid_crew.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

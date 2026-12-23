@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_drive`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_drive
+KIND | spoke
+KEYWORDS | title, drive, driving, walking, stands, files, hotspots, geometry, cells, options, vehicles, speed, driver
+SENTENCE | title_drive (2026-12-14): DRIVING in the town and the walking rule it stands on. The REAL town page files (map, hotspots, 87,517 geometry cells), the real options, vehicles and vehicle_data, the real vox_op for the speed
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_drive --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_drive.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

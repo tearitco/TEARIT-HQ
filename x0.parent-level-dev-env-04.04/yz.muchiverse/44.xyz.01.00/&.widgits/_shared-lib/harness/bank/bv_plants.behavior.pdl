@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_plants`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_plants
+KIND | spoke
+KEYWORDS | plants, minecraft, style, grass, flowers, shader, draws, crossed, procedural, sprites, empty, cells, solid
+SENTENCE | bv_plants (2026-12-09, owner: Minecraft style grass and flowers): the GPU shader draws crossed procedural sprites on empty cells over solid ground when u_plants > 0. Proof is headless (EGL): density 0 is BYTE IDENTICAL t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_plants --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_plants.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

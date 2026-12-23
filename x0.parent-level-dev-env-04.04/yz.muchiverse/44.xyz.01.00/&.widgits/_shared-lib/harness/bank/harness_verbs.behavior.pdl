@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `harness_verbs`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.harness_verbs
+KIND | spoke
+KEYWORDS | harness, verbs, runner, silently, ignores, first, knows, never, checks, vacuous, names, proves, passes
+SENTENCE | harness_verbs (2026-12-08): the case runner silently ignores a row whose first word is not a verb it knows (EXPECT_HAS_OUT never ran; 7 EXPECT_OUT_HAS checks are vacuous). `harness_case_op --lint <case>` names such rows 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> harness_verbs --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/harness_verbs.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

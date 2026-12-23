@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dope_wars_screen`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dope_wars_screen
+KIND | spoke
+KEYWORDS | dope, wars, screen, phone, button, action, rewrites, ledger, folder, found, binary, builds, copies
+SENTENCE | dope_wars_screen (2026-12-01): the phone screen's text. dw_op ui <verb> <arg> <instance> runs one button's action and rewrites <instance>/.hq_manager/ui.txt from the ledger. The app folder is found from the binary's own 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dope_wars_screen --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dope_wars_screen.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

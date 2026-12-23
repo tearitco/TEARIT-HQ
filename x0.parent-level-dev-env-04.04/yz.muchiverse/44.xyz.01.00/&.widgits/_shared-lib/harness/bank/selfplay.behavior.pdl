@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `selfplay`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.selfplay
+KIND | spoke
+KEYWORDS | selfplay, learn, design, plays, rules, concept, session, ledger, batches, under, binary, sessions, deterministic
+SENTENCE | selfplay - the self-play harness op (D184, BOOK 17.ai/SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md). It plays the game through its rules op and the game's data in the concept bank; every session is a ledger of t
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> selfplay --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/selfplay.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

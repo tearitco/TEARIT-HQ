@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_moto`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_moto
+KIND | spoke
+KEYWORDS | rmmc, moto, motorcycle, vehicle, spawn, walks, swings, rider, named, driver, drives, ticks, north
+SENTENCE | rmmc_moto (2026-12-01, D208): the motorcycle on the vehicle test map. Spawn, Asa walks to the open left side (no key), swings on as the rider (the seat is named rider and has the driver role), drives 30 ticks north, brak
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_moto --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_moto.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

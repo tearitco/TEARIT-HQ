@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `board_probe`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.board_probe
+KIND | spoke
+KEYWORDS | board, probe, tools, picture, numbers, never, depends, person, count, project, calibrate, budget, inject
+SENTENCE | board_probe (2026-12-07, D225): the tools that read a board picture as NUMBERS, so a test never depends on a person's eyes. frame_region_op (diff, count, project, info) and board_probe_op (the FSM calibrate, base shot, b
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> board_probe --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/board_probe.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

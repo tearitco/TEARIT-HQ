@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pack_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pack_op
+KIND | spoke
+KEYWORDS | pack, reusable, packager, recipe, include, exclude, readme, architecture, shippable, built, controls, tampered, makes
+SENTENCE | pack_op (2026-12-13): the reusable ZIP packager (op ops/pack_op.c, recipe rows PACK/INCLUDE/EXCLUDE/README/RUN, BOOK 02-architecture/PACK-OP-SHIPPABLE-ZIPS-HOW-TO-2026-12-13.md). Scratch house only; the real rmmc zip is 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pack_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pack_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

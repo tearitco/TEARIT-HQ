@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `palnet_peer_net`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.palnet_peer_net
+KIND | spoke
+KEYWORDS | palnet, peer, net, three, processes, loopback, addresses, project, presence, outbox, inbox, under, proves
+SENTENCE | palnet_peer_net: three palnet_peer processes on loopback addresses 127.0.0.2, 127.0.0.3, 127.0.0.4 (each its own scratch project dir, presence dir, outbox and inbox), all under $T.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> palnet_peer_net --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/palnet_peer_net.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

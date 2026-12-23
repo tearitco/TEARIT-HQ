@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_night_mobs`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_night_mobs
+KIND | spoke
+KEYWORDS | rmmc, night, mobs, hostile, zombie, obeys, clock, minute, needs, three, drops, daylight, spawn
+SENTENCE | rmmc_night_mobs (2026-12-09, D233): a hostile ZOMBIE kind obeys the GAME clock. HAND: minute = (420 + 10*turn) mod 1440, night when minute >= 1080 or < 360, so turn 0 = 07:00 day, 65 = 17:50 day, 66 = 18:00 night, 114 = 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_night_mobs --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_night_mobs.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

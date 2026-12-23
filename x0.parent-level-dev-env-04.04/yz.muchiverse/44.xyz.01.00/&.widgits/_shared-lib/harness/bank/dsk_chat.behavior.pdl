@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_chat`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_chat
+KIND | spoke
+KEYWORDS | dsk, chat, deskopoly, classic, front, design, monopoly, build, section, engine, canonical, modes, parse
+SENTENCE | dsk_chat: deskopoly classic, the CHAT FRONT DOOR (spec DESIGN-DESKOPOLY-CLASSIC-MONOPOLY-BUILD-SPEC-2026-11-08 section 7.6): `ops/+x/deskopoly_chat.+x`, text in, the engine's SAME canonical verb out.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_chat --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_chat.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

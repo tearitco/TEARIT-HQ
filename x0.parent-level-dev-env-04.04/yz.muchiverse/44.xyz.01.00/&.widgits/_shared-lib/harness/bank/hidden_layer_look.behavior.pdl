@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `hidden_layer_look`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.hidden_layer_look
+KIND | spoke
+KEYWORDS | hidden, layer, look, dimensions, phrases, reviewed, under, delegation, behaviour, pinned, change
+SENTENCE | hidden_layer_look: hidden_layer with nine look dimensions (HL_KEYS), on 60 phrases reviewed by claude under the owner delegation of 2026-11-06 (D35). The 3-key behaviour is pinned by hidden_layer.pal and must not change.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> hidden_layer_look --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/hidden_layer_look.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

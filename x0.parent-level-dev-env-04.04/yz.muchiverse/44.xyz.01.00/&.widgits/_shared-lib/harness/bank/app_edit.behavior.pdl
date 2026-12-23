@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `app_edit`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.app_edit
+KIND | spoke
+KEYWORDS | app, edit, packages, under, projects, check, export, phone, window, itself, started, opening, reading
+SENTENCE | app_edit (2026-11-15): app-edit v1 = list the app packages under projects/, check them, export one onto the phone. SCRATCH house; the REAL app_edit_op, app_check, phone_op and layout_check; the window itself is NOT start
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> app_edit --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/app_edit.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

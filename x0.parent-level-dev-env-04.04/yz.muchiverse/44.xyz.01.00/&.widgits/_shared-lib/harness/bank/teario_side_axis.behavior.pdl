@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_side_axis`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_side_axis
+KIND | spoke
+KEYWORDS | teario, side, axis, function, maker, calls, ground, stands, present, neighbouring, floor
+SENTENCE | The same function the 3D maker calls. A row above the ground stands on it when axis=side is present, and sits on the neighbouring floor cell when that line is gone.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_side_axis --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_side_axis.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

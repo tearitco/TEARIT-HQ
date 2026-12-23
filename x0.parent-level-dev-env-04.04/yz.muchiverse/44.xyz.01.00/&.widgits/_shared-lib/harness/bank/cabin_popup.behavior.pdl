@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cabin_popup`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cabin_popup
+KIND | spoke
+KEYWORDS | cabin, popup, panel, preference, marker, written, pattern, built, source, beside, folder, control, refused
+SENTENCE | cabin_popup (2026-12-01, D215): the cabin panel popup is a PREFERENCE marker (play/panel_ask.txt) written by rmmc_pick_op, the same pattern as the helm popup. The op is built from source into a scratch book (ops/+x besid
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cabin_popup --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cabin_popup.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

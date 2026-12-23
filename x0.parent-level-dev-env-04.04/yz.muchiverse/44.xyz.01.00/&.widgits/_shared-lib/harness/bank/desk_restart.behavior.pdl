@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `desk_restart`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.desk_restart
+KIND | spoke
+KEYWORDS | desk, restart, houses, under, desktop, process, touched, managers, copies, sleep, named, holds
+SENTENCE | desk_restart: all cases run on fake houses under $T (no real desktop, no real process is touched). Fake managers are copies of /bin/sleep named khtpm_taskbar_manager whose argv[0] holds the fake house path.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> desk_restart --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/desk_restart.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_ore`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_ore
+KIND | spoke
+KEYWORDS | rmmc, ore, becomes, single, blocks, stone, mountains, projected, terrain, heightmap, numbers, columns, first
+SENTENCE | rmmc_ore (2026-12-09, D239): coal becomes real single-cell ore blocks inside the stone mountains, projected from the RUN rows of terrain.heightmap. HAND numbers from the real heightmap: stone_columns=2366 (columns of sto
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_ore --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_ore.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

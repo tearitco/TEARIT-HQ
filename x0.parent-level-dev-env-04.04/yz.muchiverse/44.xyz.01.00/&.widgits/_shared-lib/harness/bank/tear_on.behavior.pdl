@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tear_on`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tear_on
+KIND | spoke
+KEYWORDS | tear, ranch, arena, board, opened, network, under, chain, launcher, atlas, editor, never, touched
+SENTENCE | tear_on.pdl - the tear-on book (TEAR-IT Ranch and Arena as a book in the rpg-edit board, opened from the network menu), 2026-11-24.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tear_on --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tear_on.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

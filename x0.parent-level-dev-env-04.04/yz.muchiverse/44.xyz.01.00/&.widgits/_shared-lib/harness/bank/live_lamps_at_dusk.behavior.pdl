@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `live_lamps_at_dusk`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.live_lamps_at_dusk
+KIND | spoke
+KEYWORDS | live, lamps, dusk, night, bought, event, turns, canvas, measurably, brighter, window, events, required
+SENTENCE | live_lamps_at_dusk: night, one bought lamp, the dusk event page turns lamps on (state/lamps_on.txt = 1) and the 3D canvas gets measurably brighter; the dawn page turns them off. LIVE: real window + real events,
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> live_lamps_at_dusk --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/live_lamps_at_dusk.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

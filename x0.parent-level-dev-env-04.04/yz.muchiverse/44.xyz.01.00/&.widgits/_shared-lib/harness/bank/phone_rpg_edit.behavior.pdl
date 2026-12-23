@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `phone_rpg_edit`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.phone_rpg_edit
+KIND | spoke
+KEYWORDS | phone, rpg, edit, opens, explicitly, prove, projects, editor, launcher, button, appends, launched, launch
+SENTENCE | phone_rpg_edit (2026-11-17; owner: "make sure rpg edit opens as a phone app ... we should explicitly prove/test each"): the rpg-edit PHONE APP (&.hq-apps/app-edit/projects/rpg-edit, op redit_op). SCRATCH house, the REAL 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> phone_rpg_edit --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/phone_rpg_edit.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

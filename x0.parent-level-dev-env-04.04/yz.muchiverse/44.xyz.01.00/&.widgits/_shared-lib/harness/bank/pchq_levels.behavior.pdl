@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pchq_levels`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pchq_levels
+KIND | spoke
+KEYWORDS | pchq, levels, piececraft, proves, diagnoses, level, machinery, really, copies, daemons, clock, daemon, subject
+SENTENCE | pc-hq (piececraft-hq) LEVELS harness: proves/diagnoses what the level (map) machinery really does, on SCRATCH copies only (no GUI, no daemons, no pc_menu_input, no clock daemon).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pchq_levels --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pchq_levels.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

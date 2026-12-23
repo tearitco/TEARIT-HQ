@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_build`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_build
+KIND | spoke
+KEYWORDS | dsk, build, deskopoly, classic, milestone, mortgage, unmortgage, supply, worth, bankruptcy, interest, method, autoplayed
+SENTENCE | dsk_build: deskopoly classic milestone M6 (spec 4.2, 4.6, 4.7, 6.3): build, sell, mortgage, unmortgage, pay_debt, the supply, net worth, bankruptcy with mortgage interest.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_build --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_build.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `generator_level`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.generator_level
+KIND | spoke
+KEYWORDS | generator, level, drawn, asset, replacement, judged, place, start, building, levels, missing, sheet, error
+SENTENCE | generator_level: a test level drawn from any asset root, so a replacement is judged in place (owner 2026-11-05: "start building the levels to test them"). A missing sheet is an error, never a silent fallback.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> generator_level --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/generator_level.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tsc_p2p`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tsc_p2p
+KIND | spoke
+KEYWORDS | tsc, p2p, swords, clash, between, phones, processes, machine, presence, directory, proves, agree, start
+SENTENCE | tsc_p2p (2026-11-15): True Swords Clash between TWO phones over the house p2p peer (palnet_peer, two REAL processes on this machine, a scratch presence directory).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tsc_p2p --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tsc_p2p.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_decor`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_decor
+KIND | spoke
+KEYWORDS | rmmc, decor, grass, flowers, placed, deterministic, compiled, source, numbers, stone, water, density, plant
+SENTENCE | rmmc_decor (2026-12-09): grass and flowers as DATA (@.apps/rmmc/decor.pdl) placed by ONE deterministic op (rmmc_decor_op). Scratch only; the op is compiled from source.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_decor --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_decor.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

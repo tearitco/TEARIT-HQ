@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_building_board`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_building_board
+KIND | spoke
+KEYWORDS | rmmc, building, board, multi, storey, rules, generator, proves, picture, reads, voxedit, engine, single
+SENTENCE | rmmc_building_board (2026-11-29, D182): the multi-storey building on the BOARD. The rules op (vox_op) and the generator (bld_op) are D179/D180; this case proves the PICTURE: rmmc_project_op reads <vox data>/building.gen.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_building_board --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_building_board.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

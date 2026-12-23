@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_cam_follow`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_cam_follow
+KIND | spoke
+KEYWORDS | cam, follow, board, stuck, follows, engine, camera, possessed, driven, token, moved, compiled, source
+SENTENCE | bv_cam_follow (2026-12-13, owner: "the board is stuck in the sky; rpg-dust follows, rmmc does not"): does the REAL engine's follow camera follow a possessed game-driven token (how rmmc's Asa is moved)? Engine compiled fr
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_cam_follow --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_cam_follow.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

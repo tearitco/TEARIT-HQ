@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `prisc_optional_default_ops`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.prisc_optional_default_ops
+KIND | spoke
+KEYWORDS | prisc, optional, default, ops, fallback, binary, found, event, played, system, wrote, error, ledgers
+SENTENCE | prisc_optional_default_ops: prisc's fallback default_op.txt (the one next to its own binary) is OPTIONAL. Found 2026-11-05 with growth_probe: every event page played through the 101.mutaclsym*/system/prisc+x binary wrote
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> prisc_optional_default_ops --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/prisc_optional_default_ops.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

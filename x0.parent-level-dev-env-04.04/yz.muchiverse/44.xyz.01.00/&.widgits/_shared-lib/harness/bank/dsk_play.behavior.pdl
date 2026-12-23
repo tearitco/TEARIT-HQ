@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `dsk_play`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.dsk_play
+KIND | spoke
+KEYWORDS | dsk, play, deskopoly, classic, ruleset, milestone, sections, landing, start, money, bankruptcy, player, observed
+SENTENCE | dsk_play: deskopoly classic ruleset, milestone M3 (spec sections 4.3, 5.4, 6, 9.3, 12.2: roll, landing, Start money, tax, rent, buy, skip, end_turn, bankruptcy to a player, over).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> dsk_play --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/dsk_play.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

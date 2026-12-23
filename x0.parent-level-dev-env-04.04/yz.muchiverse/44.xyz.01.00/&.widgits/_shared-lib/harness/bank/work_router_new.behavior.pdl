@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `work_router_new`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.work_router_new
+KIND | spoke
+KEYWORDS | work, router, new, three, entries, route, goals, disturbed, still, passes, installed, plain, words
+SENTENCE | work_router_new (2026-12-06, D221): the three new work-intent entries (work.vox_health, work.lever_gym, work.concept_report) route their own goals, and the 40 goals of case work_router are NOT disturbed (that case still 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> work_router_new --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/work_router_new.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

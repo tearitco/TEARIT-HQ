@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_town`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_town
+KIND | spoke
+KEYWORDS | pet, town, building, world, spends, coins, stamps, footprint, shipped, untouched, ledger, refuses, without
+SENTENCE | pet_town - town building on a SCRATCH pet world: build_building spends coins (kind cost + land fee) and wood, stamps the footprint on the town map (state/town_all.txt, the shipped map is untouched), writes BUILDING + led
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_town --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_town.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

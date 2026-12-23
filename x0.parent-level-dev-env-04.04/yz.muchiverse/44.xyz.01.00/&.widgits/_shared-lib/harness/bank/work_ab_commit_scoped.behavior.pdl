@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `work_ab_commit_scoped`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.work_ab_commit_scoped
+KIND | spoke
+KEYWORDS | work, commit, scoped, first, route, router, question, following, without, inner, committed, another, agent
+SENTENCE | work_ab_commit_scoped (2026-11-22): the FIRST real A/B of a work route (step 3 of the router plan). Question: does following the route "commit_scoped" beat what I would do without it?
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> work_ab_commit_scoped --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/work_ab_commit_scoped.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

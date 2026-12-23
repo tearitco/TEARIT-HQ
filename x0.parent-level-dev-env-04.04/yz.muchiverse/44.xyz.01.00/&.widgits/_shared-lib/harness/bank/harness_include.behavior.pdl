@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `harness_include`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.harness_include
+KIND | spoke
+KEYWORDS | harness, include, decision, nested, fixtures, place, missing, fixture, fails, loudly, includes, small, files
+SENTENCE | harness_include: the INCLUDE verb of harness_case_op (decision D2). A nested pair of fixtures runs in place and sees the scratch dir; a missing fixture FAILs loudly; includes nested too deep FAIL. The op is run on small 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> harness_include --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/harness_include.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

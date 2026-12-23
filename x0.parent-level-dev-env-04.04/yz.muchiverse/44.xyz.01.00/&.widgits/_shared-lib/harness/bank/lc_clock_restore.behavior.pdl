@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `lc_clock_restore`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.lc_clock_restore
+KIND | spoke
+KEYWORDS | clock, restore, spine, design, double, firing, checkpoint, carries, reminders, extra, files, apply, resume
+SENTENCE | lc_clock_restore (CLOCK-AS-THE-PLAY-SPINE-DESIGN.md 7.5 "no double firing after restore"): a game_snapshot_op checkpoint carries the clock state file, reminders.pdl and
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> lc_clock_restore --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/lc_clock_restore.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

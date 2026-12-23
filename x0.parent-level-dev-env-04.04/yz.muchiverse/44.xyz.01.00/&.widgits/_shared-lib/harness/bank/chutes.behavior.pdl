@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chutes`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chutes
+KIND | spoke
+KEYWORDS | chutes, ladders, generated, based, shared, engine, first, checks, generator, edited, square, board, changed
+SENTENCE | chutes (Chutes and Ladders): the generated TURN BASED game on the shared engine game_core (made by game_new_op; the first 42 checks are the generator's own, edited only where the 100-square board changed a number), then 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chutes --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chutes.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_skin`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_skin
+KIND | spoke
+KEYWORDS | doom, skin, demon, generator, facts, header, pixel, torso, limbs, bytes, differ, yellow, design
+SENTENCE | doom_skin (2026-12-09): the imp and demon skin generator. HAND facts: 1 header + 1632 pixel rows (head 6*64, torso 2*96+2*48+2*32, four limbs 4*48+2*16 each); same input same bytes; imp and demon differ;
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_skin --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_skin.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

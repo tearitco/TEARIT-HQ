@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `reusable_parts`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.reusable_parts
+KIND | spoke
+KEYWORDS | reusable, parts, inventory, cannot, exist, names, unique, columns
+SENTENCE | reusable_parts (2026-12-07): the inventory _shared-lib/reusable_parts.pdl cannot lie. Every PART row with a path other than `-` must exist (path from the house), every harness case it names must have a cases/<name>.pdl, 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> reusable_parts --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/reusable_parts.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

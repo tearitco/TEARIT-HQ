@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_entities`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_entities
+KIND | spoke
+KEYWORDS | title, entities, entity, change, lists, possess, active, cycles, judges, below, refusal, duplicate, clone
+SENTENCE | title_entities (2026-12-14): play ANY entity (owner: "i should be able to play any entity like a pal and change thru them"). entities.pdl lists them; `possess <id>` writes CLONE_NEW cost 0 once, then ACTIVE; `next` cycle
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_entities --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_entities.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

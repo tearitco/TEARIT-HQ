@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_chain`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_chain
+KIND | spoke
+KEYWORDS | pet, chain, blockchain, adapter, difficulty, daily, never, wallet, first, secret, printed, niced, block
+SENTENCE | pet_chain - the pets' blockchain adapter (ops/pet_chain.sh) on a SCRATCH chain (difficulty 2, daily cap 3, never the live chain): init, wallet per pet (id = e + first 24 hex of entity_uid, secret mode 600 and never print
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_chain --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_chain.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

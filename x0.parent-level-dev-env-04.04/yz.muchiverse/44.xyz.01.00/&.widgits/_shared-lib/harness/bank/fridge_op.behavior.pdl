@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `fridge_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.fridge_op
+KIND | spoke
+KEYWORDS | fridge, locked, source, compiled, wextra, werror, expected, worked, program, stocked, largest, nourishment, hunger
+SENTENCE | fridge_op: LOCKED cases. Source: &.widgits/_shared-lib/ops/fridge_op.c compiled -Wall -Wextra -Werror from source into the scratch. Expected values are worked out BY HAND from the rule, not read from the program:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> fridge_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/fridge_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

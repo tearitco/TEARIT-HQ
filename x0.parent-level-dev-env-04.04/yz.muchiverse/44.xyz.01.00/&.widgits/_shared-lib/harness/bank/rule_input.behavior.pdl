@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rule_input`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rule_input
+KIND | spoke
+KEYWORDS | rule, input, architecture, rules, foundation, design, latched, becomes, controls, takes, right, facing, whether
+SENTENCE | rule_input (2026-11-19; D92/D93, standard BOOK 02-architecture/STANDARD-RULES-AS-OPS-FOUNDATION-DESIGN-2026-11-18.md): the INPUT rule as an op: a seat's latched input (dir, jump, fire) becomes this tick's controls (the m
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rule_input --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rule_input.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

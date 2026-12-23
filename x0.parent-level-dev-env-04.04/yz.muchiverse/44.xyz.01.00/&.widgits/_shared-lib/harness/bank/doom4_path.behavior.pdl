@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom4_path`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom4_path
+KIND | spoke
+KEYWORDS | doom4, path, planted, names
+SENTENCE | doom4_path: a planted line that names live @.apps/doom must fail. The doom4 tree must pass.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom4_path --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom4_path.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

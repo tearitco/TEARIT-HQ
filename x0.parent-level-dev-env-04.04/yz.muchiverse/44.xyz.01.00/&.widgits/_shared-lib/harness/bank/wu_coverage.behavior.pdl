@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `wu_coverage`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.wu_coverage
+KIND | spoke
+KEYWORDS | coverage, phone, measured, learn, design, section, presses, button, screens, person, against, expected, derived
+SENTENCE | wu_coverage - MENU COVERAGE of the WU phone app, measured (BOOK 17.ai/SELF-PLAY-FILM-AND-LEARN-HARNESS-DESIGN-2026-11-29.md section 14). ui_walk_op presses every button the screens show, like a person, against an EXPECTE
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> wu_coverage --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/wu_coverage.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

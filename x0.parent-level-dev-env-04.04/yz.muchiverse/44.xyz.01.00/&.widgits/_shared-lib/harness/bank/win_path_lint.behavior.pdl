@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `win_path_lint`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.win_path_lint
+KIND | spoke
+KEYWORDS | win, path, lint, tracked, check, windows, under, proves, linter, sabotage, legal, never, flagged
+SENTENCE | win_path_lint: every TRACKED path must check out on Windows (owner 2026-12-06). A scratch git repo under $T proves the linter can FAIL for each rule (sabotage), then the REAL repo must pass.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> win_path_lint --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/win_path_lint.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

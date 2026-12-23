@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_stranger2`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_stranger2
+KIND | spoke
+KEYWORDS | rmmc, stranger2, lessons, steps, played, stranger, never, action, numbers, presses, facing, damage, craft
+SENTENCE | rmmc_stranger2 (2026-12-09, D239): lessons s0 step 7 and s1 steps 2-5 played by a STRANGER through KEYS ONLY, never vox_op for an action. HAND numbers: four B (98) presses from 128,6,99 facing n on tree_c give DAMAGE the
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_stranger2 --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_stranger2.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `web_word`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.web_word
+KIND | spoke
+KEYWORDS | web, word, teach, hangman, tearit, chain, graded, worker, expected, number, probe, fixtures, worked
+SENTENCE | web_word (2026-12-08): the TEACH verb, the hangman WORD DUEL and the word Elo of &.hq-apps/tearit-web/docs/chain.js (D230, D231) graded in the house JS worker, the same way as web_chain. Every expected number in the prob
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> web_word --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/web_word.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

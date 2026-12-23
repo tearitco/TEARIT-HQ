@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `obj_boxes`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.obj_boxes
+KIND | spoke
+KEYWORDS | obj, boxes, converter, drafted, worker, computed, length, touching, moves, small
+SENTENCE | obj_boxes: the OBJ-to-boxes converter for real gun models (@.apps/doom/ops/obj_boxes_op.c, drafted by a free worker, read by Claude 2026-12-22).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> obj_boxes --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/obj_boxes.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

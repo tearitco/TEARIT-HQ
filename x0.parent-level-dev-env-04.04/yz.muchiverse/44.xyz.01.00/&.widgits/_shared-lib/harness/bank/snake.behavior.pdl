@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `snake`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.snake
+KIND | spoke
+KEYWORDS | snake, realtime, shared, engine, chutes, ladders, plans, milestones, below, built, spikes, tuning, process
+SENTENCE | snake (Snake): ONE snake on a grid, realtime kind on the shared engine game_core, MODE snake (plan CHUTES-LADDERS-AND-SNAKE-GAME-PLANS-2026-11-09 part B; milestones S0, S1 and S6a below).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> snake --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/snake.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

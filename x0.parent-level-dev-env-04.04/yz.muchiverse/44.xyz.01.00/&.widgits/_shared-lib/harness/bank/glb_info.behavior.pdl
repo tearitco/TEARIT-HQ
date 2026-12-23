@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `glb_info`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.glb_info
+KIND | spoke
+KEYWORDS | glb, info, shared, reader, included, first, drafted, worker, debil, judged, oracle, fixtures, built
+SENTENCE | glb_info: the shared GLB reader (&.widgits/_shared-lib/glb_core.c, text-included) through its first op, @.apps/doom/ops/glb_info_op.c (D258 step S1; drafted by a free worker on debil, read line by line and judged by a no
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> glb_info --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/glb_info.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

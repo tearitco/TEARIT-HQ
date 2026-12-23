@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `plug_maker`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.plug_maker
+KIND | spoke
+KEYWORDS | plug, maker, harnz, starter, nothing, overwritten, executable, under, names, plain, result, passes, check
+SENTENCE | plug_maker (2026-11-14, D80): `harness_menu_op make <house> <book> plug <name>` and `... harnz <name> <target> [args]`: one data-only op writes a starter plug (OFF) or one HARNESS row; nothing is overwritten; a harnz mus
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> plug_maker --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/plug_maker.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `planet_books`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.planet_books
+KIND | spoke
+KEYWORDS | planet, books, ledger, removed, proof, concept, began, writing, ledgers, exist, files, declaration, shared
+SENTENCE | planet_books (2026-12-21; the "no ledger yet" rows were removed the same day when the proof-of-concept ops, cases cdda_planet_poc and df_planet_poc, began writing the ledgers): the books cdda-planet and df-planet exist a
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> planet_books --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/planet_books.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

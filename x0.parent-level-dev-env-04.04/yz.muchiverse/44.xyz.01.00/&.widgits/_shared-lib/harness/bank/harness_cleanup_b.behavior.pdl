@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `harness_cleanup_b`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.harness_cleanup_b
+KIND | spoke
+KEYWORDS | harness, cleanup, second, ended, process, command, under, alive, pgrep, exits, nothing, matches
+SENTENCE | harness_cleanup_b - second half: run AFTER harness_cleanup_a ended. No process whose command line is under a /tmp/hc_ scratch dir may be alive (pgrep exits 1 when nothing matches).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> harness_cleanup_b --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/harness_cleanup_b.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

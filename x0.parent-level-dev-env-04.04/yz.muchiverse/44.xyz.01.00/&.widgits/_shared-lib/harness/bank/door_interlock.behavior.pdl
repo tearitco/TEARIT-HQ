@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `door_interlock`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.door_interlock
+KIND | spoke
+KEYWORDS | door, interlock, section, cabin, doors, moving, built, gates, netlists, evaluated, truth, table, control
+SENTENCE | door_interlock (2026-12-01, NAND plan section 2, the cabin doors): door_open = at_floor AND NOT moving, built from NAND gates by tt_to_nand (netlists/door_interlock.pdl) and evaluated by nand_sim. The four truth-table ro
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> door_interlock --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/door_interlock.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

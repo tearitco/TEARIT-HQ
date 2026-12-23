@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `civ_snes_pages`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.civ_snes_pages
+KIND | spoke
+KEYWORDS | civ, snes, pages, event, events, written, verbgen, verbs, registry, command, calls, projects, under
+SENTENCE | civ_snes_pages - the verb PAGES of civ-snes (D157): every rule verb is an event page (events/<verb>/, written by verbgen from verbs.pdl, registry COMMAND civ_verb) that runs civ_verb, which calls ONE rule op and re-proje
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> civ_snes_pages --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/civ_snes_pages.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

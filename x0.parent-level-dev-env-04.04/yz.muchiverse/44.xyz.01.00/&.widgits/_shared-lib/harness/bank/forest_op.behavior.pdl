@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `forest_op`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.forest_op
+KIND | spoke
+KEYWORDS | forest, forests, voxel, columns, cells, layer, shapes, worked, floor, earth, spawn, hotspot, species
+SENTENCE | forest_op (2026-12-14): FORESTS as voxel columns of the cells layer (@.apps/0_the_title_screen/ops/forest_op.c, rows in frontier_forest.pdl). NOT true shapes.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> forest_op --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/forest_op.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `editor_skip_live`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.editor_skip_live
+KIND | spoke
+KEYWORDS | editor, skip, live, closed, board, files, meaningful, written, projector, stale, window, closes, still
+SENTENCE | editor_skip_live - the same closed rows read from the LIVE board state files. Only meaningful while the edit board is open:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> editor_skip_live --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/editor_skip_live.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

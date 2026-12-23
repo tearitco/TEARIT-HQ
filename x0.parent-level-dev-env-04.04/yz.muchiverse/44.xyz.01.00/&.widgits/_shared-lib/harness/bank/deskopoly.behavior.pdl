@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `deskopoly`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.deskopoly
+KIND | spoke
+KEYWORDS | deskopoly, property, board, whole, append, ledger, roadmap, design, handoff, section, number, pinned, below
+SENTENCE | deskopoly: a property board whose WHOLE state is an append-only ledger (pass 1, 2026-11-07; BOOK 08-roadmap/design-docs/HANDOFF-NOV-7 section 10).
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> deskopoly --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/deskopoly.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

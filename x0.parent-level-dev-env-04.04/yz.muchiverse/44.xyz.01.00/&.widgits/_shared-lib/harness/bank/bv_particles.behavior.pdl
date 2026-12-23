@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `bv_particles`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.bv_particles
+KIND | spoke
+KEYWORDS | particles, engine, particle, board, viewer, against, lives, places, reads, clock, person, outputs, compared
+SENTENCE | bv_particles (2026-12-14): the ENGINE particle rule (&.widgits/board-viewer/ops/bv_particles.inc) against the OP rule (@.apps/0_the_title_screen/ops/particle_op.c): the SAME rule lives in two places (the engine reads the
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> bv_particles --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/bv_particles.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

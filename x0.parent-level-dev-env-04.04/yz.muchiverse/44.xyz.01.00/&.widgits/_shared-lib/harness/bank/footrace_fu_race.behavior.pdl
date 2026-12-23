@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `footrace_fu_race`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.footrace_fu_race
+KIND | spoke
+KEYWORDS | footrace, race, games, reference, suite, design, neutral, engine, ninjas, action, tokens, combat, abilities
+SENTENCE | footrace_fu_race (OWN-GAMES-REFERENCE-SUITE-DESIGN.md step 3): Footrace Fu RACE MODE v0 on the neutral engine: ninjas, action tokens, combat roll-off, abilities, finish rule, last army.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> footrace_fu_race --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/footrace_fu_race.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

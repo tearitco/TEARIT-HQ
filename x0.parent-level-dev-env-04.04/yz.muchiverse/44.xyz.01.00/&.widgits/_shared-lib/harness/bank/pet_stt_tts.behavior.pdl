@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pet_stt_tts`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pet_stt_tts
+KIND | spoke
+KEYWORDS | pet, stt, tts, offline, speech, small, against, voices, species, voice, phrases, master, online
+SENTENCE | pet_stt_tts - the pet's offline speech-to-text (ops/pet_stt.py, vosk small-en) against the pet's own TTS voices: each species voice (voices.pdl) says phrases a master would say, edge-tts (ONLINE; no network = FAIL) -> ff
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pet_stt_tts --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pet_stt_tts.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

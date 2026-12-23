@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `teario_makeplay`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.teario_makeplay
+KIND | spoke
+KEYWORDS | teario, makeplay, window, plays, level, being, edited, validates, document, export, publish, rules, copies
+SENTENCE | teario_makeplay (2026-11-22, D104): the Make window's PLAY plays THE LEVEL BEING EDITED. Make's `play <play_app> <play_state>` verb validates the document (the export/publish rules), copies the level into the Play RUN fo
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> teario_makeplay --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/teario_makeplay.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

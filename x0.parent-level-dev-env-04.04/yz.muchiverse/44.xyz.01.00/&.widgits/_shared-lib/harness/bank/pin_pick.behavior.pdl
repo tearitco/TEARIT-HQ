@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `pin_pick`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.pin_pick
+KIND | spoke
+KEYWORDS | pin, pick, locked, board, obeys, driver, compiled, wextra, werror, source, builds, piececraft, folder
+SENTENCE | pin_pick: LOCKED cases for khtpm_pin_pick.c (which open_book_page.txt a board obeys; S3b-1). The driver ops/pin_pick_test.c is compiled -Wall -Wextra -Werror from source into the scratch. Each case builds a tiny house
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> pin_pick --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/pin_pick.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_ava_beats`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_ava_beats
+KIND | spoke
+KEYWORDS | rmmc, ava, beats, controller, human, possesses, refuses, nothing, untouched, either, ledger
+SENTENCE | rmmc_ava_beats (2026-11-30, D199 step A2): Ava acts on her own through the SAME controller as Asa (rmmc_beat_op, RMMC_ACTOR=ava, beats_ava.pdl). While her seat is human (the owner possesses her) it refuses, exit 24, and 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_ava_beats --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_ava_beats.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

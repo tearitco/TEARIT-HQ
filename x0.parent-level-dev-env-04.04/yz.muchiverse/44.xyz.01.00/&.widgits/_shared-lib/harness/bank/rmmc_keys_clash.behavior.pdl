@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rmmc_keys_clash`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rmmc_keys_clash
+KIND | spoke
+KEYWORDS | rmmc, keys, clash, reach, keyboard, engine, forwards, driven, possession, gamekey, editor, keybinds, ignored
+SENTENCE | rmmc_keys_clash (2026-12-08, D235): every game key of the rmmc book must reach the game from a real keyboard. The engine forwards a key to a game-driven possession ONLY when its code is a GAMEKEY row of the editor pchq k
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rmmc_keys_clash --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rmmc_keys_clash.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

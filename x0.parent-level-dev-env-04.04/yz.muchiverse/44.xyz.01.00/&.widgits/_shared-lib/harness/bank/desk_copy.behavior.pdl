@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `desk_copy`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.desk_copy
+KIND | spoke
+KEYWORDS | desk, copy, livedesk, shared, never, touches
+SENTENCE | desk_copy_op on a SCRATCH livedesk tree (2 dsr_ pals + 1 shared pal); never touches real user data.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> desk_copy --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/desk_copy.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

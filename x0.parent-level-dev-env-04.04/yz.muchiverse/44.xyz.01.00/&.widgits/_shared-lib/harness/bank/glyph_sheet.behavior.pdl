@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `glyph_sheet`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.glyph_sheet
+KIND | spoke
+KEYWORDS | glyph, sheet, always, supposed, assigned, chinese, characters, english, ascii, events, column, takes, character
+SENTENCE | glyph_sheet (2026-11-18; owner: "these are always supposed to get assigned Chinese characters, not English", D23): an ASCII-view cell whose events.txt row has no glyph column takes the CHINESE character of its sprite she
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> glyph_sheet --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/glyph_sheet.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

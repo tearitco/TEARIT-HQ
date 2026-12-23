@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `flex_footer`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.flex_footer
+KIND | spoke
+KEYWORDS | flex, footer, window, centre, blank, click, cause, found, build, child, sized, stale, layout
+SENTENCE | flex_footer (2026-12-10): the hai window's centre went blank after any click. HAND CAUSE (found with gdb on a scratch build): a <footer> child of a flex-row page has no css size, so the flex loop sized it from its own st
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> flex_footer --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/flex_footer.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

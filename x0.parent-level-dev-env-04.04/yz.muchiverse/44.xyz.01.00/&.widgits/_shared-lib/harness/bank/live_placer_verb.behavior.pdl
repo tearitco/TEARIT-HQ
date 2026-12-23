@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `live_placer_verb`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.live_placer_verb
+KIND | spoke
+KEYWORDS | live, placer, verb, shared, furniture, palettes, verbs, click, first, voxel, window, restore, placed
+SENTENCE | live_placer_verb: the shared placer (petslike_placer.c) through the verb path: arm a CDDA furniture tile in the palettes bar (pal_side verbs + a click on the first tile row), then `voxel 9 9`.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> live_placer_verb --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/live_placer_verb.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `plug_triggers`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.plug_triggers
+KIND | spoke
+KEYWORDS | plug, triggers, trigger, switch, finished, harnz, fires, hangs, click, refusal, guards, under, control
+SENTENCE | plug_triggers (2026-11-14, D79): <app>/triggers.pdl rows `TRIGGER / id / on / run / note`. A plug switch or a finished harnz/test fires what hangs on it, through the SAME code a click runs; every fire and refusal is one 
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> plug_triggers --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/plug_triggers.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

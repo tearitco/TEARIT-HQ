@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `rta_board`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.rta_board
+KIND | spoke
+KEYWORDS | rta, board, projection, ledger, projected, accepted, beside, enter, entity, drive, moves, stands, sleep
+SENTENCE | D113 the RTA board: the pc-hq desk is a PROJECTION of the life ledger (rta_board_op), re-projected after every accepted rta_life_op verb when rta_board.pdl sits beside the ledger.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> rta_board --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/rta_board.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

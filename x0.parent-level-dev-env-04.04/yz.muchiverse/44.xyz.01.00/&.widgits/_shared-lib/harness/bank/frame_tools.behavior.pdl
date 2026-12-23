@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `frame_tools`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.frame_tools
+KIND | spoke
+KEYWORDS | frame, tools, locked, sources, compiled, wextra, werror, source, fixture, pictures, generated, small, independent
+SENTENCE | frame_tools: LOCKED cases for raw_to_png and frame_stats. Sources: &.widgits/_shared-lib/ops/raw_to_png.c and frame_stats.c compiled -Wall -Wextra -Werror from source into the scratch.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> frame_tools --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/frame_tools.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

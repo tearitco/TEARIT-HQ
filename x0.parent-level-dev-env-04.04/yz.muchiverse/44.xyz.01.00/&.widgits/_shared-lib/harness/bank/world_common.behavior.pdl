@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `world_common`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.world_common
+KIND | spoke
+KEYWORDS | world, common, folder, files, needs, volume, conservation, prove, detectors
+SENTENCE | world_common: SCRATCH book folder only. Each case re-writes the state files it needs. Volume sums are read with awk after EVERY step (conservation), negatives prove the detectors can fail.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> world_common --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/world_common.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

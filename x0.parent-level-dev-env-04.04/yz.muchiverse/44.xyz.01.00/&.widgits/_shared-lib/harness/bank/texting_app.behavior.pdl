@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `texting_app`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.texting_app
+KIND | spoke
+KEYWORDS | texting, app, engine, shipped, package, phone, projector, reads, screen, variables, status, button, proves
+SENTENCE | texting_app (2026-11-16): the Texting APP's engine (the shipped package &.hq-apps/plus-phone/apps/texting, ops/texting_op.c) in a SCRATCH house with the REAL text_op, phone_send_op, server_route_op, trunk_op. The project
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> texting_app --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/texting_app.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

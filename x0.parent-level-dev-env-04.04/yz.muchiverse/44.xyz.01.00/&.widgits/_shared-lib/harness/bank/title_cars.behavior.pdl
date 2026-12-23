@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_cars`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_cars
+KIND | spoke
+KEYWORDS | title, cars, mission, briefing, teleport, garage, recovered, vehicle, stats, pages, driver, folder, traffic
+SENTENCE | title_cars (2026-12-13): MISSION 1 (take it at the briefing desk, TELEPORT to the GARAGE page, have one car recovered to the base), the VEHICLE STATS page and the MENU PAGES, all through the key driver (@.apps/0_the_titl
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_cars --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_cars.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

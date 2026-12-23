@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `title_driver`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.title_driver
+KIND | spoke
+KEYWORDS | title, driver, later, first, enter, briefing, offers, mission, order, second, enters, mothra, clone
+SENTENCE | 2026-12-13 later: the first Enter at the briefing desk now offers MISSION 1 (m_cars, file order); a SECOND Enter offers the fake m_test, so r3 has two Enters.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> title_driver --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/title_driver.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
