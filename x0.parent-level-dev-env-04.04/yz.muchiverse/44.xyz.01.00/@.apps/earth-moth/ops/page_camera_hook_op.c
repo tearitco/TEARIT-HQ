@@ -109,6 +109,16 @@ static int possess_row(const char *cam, char *out, size_t cap) {
     fclose(f);
     return ok;
 }
+/* YAW row (2026-12-23, owner: copy CoD/Halo/MGSV: you spawn FACING the open space): `YAW | <degrees>` in camera.pdl; the first-person key resets the yaw to the page default, so the hook turns the camera afterwards with the engine own yaw keys (q = -10, e = +10 per press, the shorter way round). Returns -1 when the row is absent. */
+static int yaw_row(const char *cam) {
+    FILE *f = fopen(cam, "r");
+    if (!f) return -1;
+    char ln[256];
+    int n = -1, v;
+    while (n < 0 && fgets(ln, sizeof ln, f)) if (!strncmp(ln, "YAW", 3) && sscanf(ln, "YAW | %d", &v) == 1 && v >= 0 && v < 360) n = v;
+    fclose(f);
+    return n;
+}
 static void send_key(const char *keys, const char *sess, const char *k) {
     pid_t p = fork();
     if (p == 0) { execl(keys, keys, sess, k, (char *)NULL); _exit(127); }
@@ -300,6 +310,24 @@ int main(int argc, char **argv) {
             kv(xel, "possessed_id", cur, sizeof cur);
             if (!strcmp(cur, want)) break;
             send_key(keys, sess, "]");
+        }
+    }
+    int ty = yaw_row(cam);
+    if (ty >= 0) {   /* closed loop: press up to 3 keys, wait, re-read the yaw (possession and the view key move it too), stop within 5 degrees; at most 16 rounds */
+        char st[PB];
+        snprintf(st, sizeof st, "%s/pieces/system/bv_state.txt", sess);
+        for (int round = 0; round < 16; round++) {
+            char cy[32] = "";
+            sleep(1);
+            kv(st, "cam_yaw", cy, sizeof cy);
+            int d = ((ty - atoi(cy)) % 360 + 360) % 360;   /* clockwise degrees still to turn */
+            if (d <= 5 || d >= 355) break;
+            int steps = (d + 5) / 10, back = 0;
+            if (steps > 18) { steps = 36 - steps; back = 1; }
+            if (steps > 3) steps = 3;
+            char ks2[4] = "";
+            for (int i = 0; i < steps; i++) ks2[i] = back ? 'q' : 'e';
+            send_key(keys, sess, ks2);
         }
     }
     _exit(0);
