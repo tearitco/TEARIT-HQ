@@ -14,12 +14,12 @@ CHORD | 7 | 6 | 98 | 0
 # Not mapped yet: 4 (L1), 8 (Select), 9 (Start), 10 (L3 sprint), 11 (R3 zoom).
 # THE STICKS (MEASURED 2026-12-23 with the pad in ANALOG mode, raw capture joy_dump_op): the LEFT stick is axes 0 (X) and 1 (Y), the RIGHT stick is axes 2 (X) and 3 (Y), both analog (many values between -32767 and 32767). Owner: left stick = LOOK (a d / w s), right stick = MOVE (the arrows). Negative X = left, negative Y = up (the usual signs; axis 1 neg = up was seen in digital mode, the others are NOT yet confirmed by a photo).
 # The pad must be in ANALOG mode (its mode button, LED on). With analog OFF the sticks do not exist and the D-pad shares axes 0 and 1, which would then send the LOOK keys: turn analog on.
-# The D-pad in analog mode was NOT tested (axes 4 and 5 never moved); the two rows below are a guess for a hat on 4 and 5.
+# D-pad in analog mode MEASURED: a hat on axis 4 (X: negative = Left, positive = Right) and axis 5 (Y: negative = Up, positive = Down).
 AXISKEY | 0 | 97 | 100
 AXISKEY | 1 | 119 | 115
-AXISKEY | 2 | 202 | 203
-AXISKEY | 3 | 201 | 200
-# 2026-12-23 owner: "the right stick seems inverted" (the D-pad arrows are right): axis 3 (the right stick Y) is INVERTED here: its negative value sends Down (201) and its positive value sends Up (200), the opposite of what I assumed (negative = up). If left and right are also reversed on the stick, swap axis 2 the same way (AXISKEY | 2 | 203 | 202).
+# RIGHT STICK = MOVE (arrows), MEASURED 2026-12-23 with a clean recording (pad in analog mode, order up down left right): the right stick axes are SWAPPED against the left stick: axis 2 is VERTICAL (negative = Up, positive = Down) and axis 3 is HORIZONTAL (negative = Left, positive = Right). The earlier "inverted" fix was a wrong guess.
+AXISKEY | 2 | 200 | 201
+AXISKEY | 3 | 202 | 203
 AXISKEY | 4 | 202 | 203
 AXISKEY | 5 | 200 | 201
 # REPEAT: a held direction repeats. First number = ms between repeats, second = ms before the first repeat. Rate 0 = one step per press.
