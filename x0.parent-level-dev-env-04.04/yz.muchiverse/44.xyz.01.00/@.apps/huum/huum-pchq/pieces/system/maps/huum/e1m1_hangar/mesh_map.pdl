@@ -1,10 +1,10 @@
 # mesh_map.pdl (2026-12-23): the numbers huum_mesh_op uses to project the game's play_state.txt onto the MakeHuman body (mesh.txt). DATA, one authority; the op has the same defaults.
 # YAW: the body angle for each facing. N E S W = 0 90 180 270 is the first guess; the facing of the body is MEASURED by photo and these rows corrected (see the doc).
-# OFFSET: added to the cell number, so the body stands in the middle of its cell. FLOOR: the world height of the floor (the page camera.pdl note: the floor is at z 16).
+# OFFSET: added to the cell number, so the body stands in the middle of its cell. FLOOR: the world height of the floor under the feet = 0 on this page (MEASURED 2026-12-23: with 16 the body stood on TOP of the level, above the 12-high walls, and out of the third-person frame; the number 16 in the page notes is the cursor layer index, not the world height).
 # JUMP rows (`JUMP | <n> | <rise>`): none. The Doom hangar rules have NO jump verb (jumping exists on the planets, not in this game); when a jump rule writes `jump=<n>` into play_state.txt, add rows here.
 YAW | N | 0
 YAW | E | 90
 YAW | S | 180
 YAW | W | 270
 OFFSET | 0.5
-FLOOR | 16
+FLOOR | 1

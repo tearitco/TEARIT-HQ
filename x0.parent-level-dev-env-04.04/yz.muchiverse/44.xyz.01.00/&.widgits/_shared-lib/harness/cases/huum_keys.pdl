@@ -24,7 +24,7 @@ EXPECT_OUT | pos_x=10 | the-ledger-position-is-one-cell-east
 RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/mesh.txt
 EXPECT_OUT | pos_x=10.50 | the-body-is-projected-to-the-cell-centre-x
 EXPECT_OUT | pos_y=66.50 | the-body-is-projected-to-the-cell-centre-y
-EXPECT_OUT | pos_z=16.00 | the-feet-stand-at-the-floor-height
+EXPECT_OUT | pos_z=1.00 | the-feet-stand-on-the-floor-top-(MEASURED-1-not-16-0-sank-the-body-to-the-waist-2-floats)
 EXPECT_OUT | scale=0.105 | the-other-mesh-lines-are-kept
 RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/events.txt
 EXPECT_OUT | rig:asa | the-marine-row-exists-so-the-camera-can-possess-and-follow-it
