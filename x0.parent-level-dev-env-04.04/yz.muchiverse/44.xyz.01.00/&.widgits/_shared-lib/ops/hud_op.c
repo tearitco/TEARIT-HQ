@@ -1,0 +1,143 @@
+/* hud_op.c - the survival HUD as small reusable parts (decision D275; owner 2026-12-23: health ABOVE the hotbar, hunger shown even where it is not used, the held gun's ammo near the right hand,
+ * "use modular parts, reusable"). Two verbs, one pure function under both:
+ *   hud_op meter <value> <max> <per> <full> <half> <empty>      one meter as a glyph row: slots = ceil(max / per) (1..20); a slot is FULL when the value covers 2 half-units, HALF when exactly 1,
+ *                                                               else EMPTY; half-units = value * 2 / per (integer floor), value clamped to 0..max. Reusable for hearts, apples, armor, breath, XP.
+ *   hud_op feed  <hud.pdl> <state.txt>                          reads a game's stat TABLE (data) and its state projection (key=value lines) and prints the feed variables the editor HUD rows read.
+ * hud.pdl rows (` | ` separated, # comments):  STAT | id | kind | key | max | per | full | half | empty | label | placement | show
+ *   kind: meter (glyph row) or text (label plus the number). key: the state.txt key that holds the value. max: a number, or a state key name. per: units per slot (meter only; - for text).
+ *   full, half, empty: the glyphs (UTF-8; - for text). placement: above_hotbar or right_hand (the layout anchors of D275). show: always, or nonzero (hidden while the value is 0).
+ *   A key missing from state.txt means FULL for a meter (a game that does not use hunger still shows the apples full) and 0 for text.
+ * feed output (key=value, nothing else): hud_on=1, then for each placement P in {bar, hand}: hud_n_P=<count>, and per stat i: hud_P_i_text=<label> <glyphs or number>.  (placement above_hotbar -> bar, right_hand -> hand.)
+ * Inputs are clamped, never trusted; max/per must be 1..1000 (else exit 2, nothing on stdout); at most 16 stats; a malformed row is exit 2 naming its line number on stderr.
+ * Exit: 0 ok, 2 usage or bad data, 3 a file is missing. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/hud_op.+x ops/hud_op.c */
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define MAXSTAT 16
+static int num(const char *s, long *out) {
+    char *e;
+    if (!*s) return 0;
+    long v = strtol(s, &e, 10);
+    if (*e) return 0;
+    *out = v;
+    return 1;
+}
+static void meter(char *dst, size_t cap, long value, long max, long per, const char *full, const char *half, const char *empty) {
+    long slots = (max + per - 1) / per;
+    if (slots < 1) slots = 1;
+    if (slots > 20) slots = 20;
+    if (value < 0) value = 0;
+    if (value > max) value = max;
+    long halves = value * 2 / per;
+    if (halves > slots * 2) halves = slots * 2;
+    dst[0] = 0;
+    for (long i = 0; i < slots; i++) {
+        long here = halves - i * 2;
+        const char *g = here >= 2 ? full : (here == 1 ? half : empty);
+        if (strlen(dst) + strlen(g) + 1 < cap) strcat(dst, g);
+    }
+}
+static char *trim(char *s) {
+    while (*s && isspace((unsigned char)*s)) s++;
+    char *e = s + strlen(s);
+    while (e > s && isspace((unsigned char)e[-1])) *--e = 0;
+    return s;
+}
+typedef struct { char id[32], kind[8], key[32], maxs[32], full[16], half[16], empty[16], label[32], place[16], show[12]; long per; } Stat;
+static int read_state(const char *path, char keys[][32], long *vals, int cap) {
+    FILE *f = fopen(path, "r");
+    if (!f) return -1;
+    char line[256];
+    int n = 0;
+    while (fgets(line, sizeof line, f) && n < cap) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = 0;
+        long v;
+        if (!num(trim(eq + 1), &v)) continue;
+        snprintf(keys[n], 32, "%s", trim(line));
+        vals[n++] = v;
+    }
+    fclose(f);
+    return n;
+}
+static int lookup(char keys[][32], long *vals, int n, const char *k, long *out) {
+    for (int i = 0; i < n; i++) if (!strcmp(keys[i], k)) { *out = vals[i]; return 1; }
+    return 0;
+}
+int main(int argc, char **argv) {
+    if (argc == 8 && !strcmp(argv[1], "meter")) {
+        long v, mx, per;
+        if (!num(argv[2], &v) || !num(argv[3], &mx) || !num(argv[4], &per)) { fprintf(stderr, "ERR not an integer\n"); return 2; }
+        if (mx < 1 || mx > 1000 || per < 1 || per > 1000) { fprintf(stderr, "ERR range\n"); return 2; }
+        char row[512];
+        meter(row, sizeof row, v, mx, per, argv[5], argv[6], argv[7]);
+        printf("%s\n", row);
+        return 0;
+    }
+    if (argc != 4 || strcmp(argv[1], "feed")) { fprintf(stderr, "ERR usage: hud_op meter <value> <max> <per> <full> <half> <empty> | hud_op feed <hud.pdl> <state.txt>\n"); return 2; }
+    static char keys[64][32];
+    static long vals[64];
+    int nk = read_state(argv[3], keys, vals, 64);
+    FILE *f = fopen(argv[2], "r");
+    if (nk < 0 || !f) { fprintf(stderr, "ERR missing file\n"); if (f) fclose(f); return 3; }
+    static Stat st[MAXSTAT];
+    int ns = 0, lineno = 0;
+    char line[512];
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        char *t = trim(line);
+        if (!*t || *t == '#') continue;
+        char *p[12];
+        int k = 0;
+        for (char *c = t;;) {
+            char *bar = strchr(c, '|');
+            if (bar) *bar = 0;
+            if (k < 12) p[k] = trim(c);
+            k++;
+            if (!bar) break;
+            c = bar + 1;
+        }
+        if (k != 12 || strcmp(p[0], "STAT") || ns >= MAXSTAT) { fprintf(stderr, "ERR line %d: bad STAT row\n", lineno); fclose(f); return 2; }
+        Stat *s = &st[ns];
+        snprintf(s->id, sizeof s->id, "%s", p[1]); snprintf(s->kind, sizeof s->kind, "%s", p[2]); snprintf(s->key, sizeof s->key, "%s", p[3]);
+        snprintf(s->maxs, sizeof s->maxs, "%s", p[4]); snprintf(s->full, sizeof s->full, "%s", p[6]); snprintf(s->half, sizeof s->half, "%s", p[7]);
+        snprintf(s->empty, sizeof s->empty, "%s", p[8]); snprintf(s->label, sizeof s->label, "%s", p[9]); snprintf(s->place, sizeof s->place, "%s", p[10]); snprintf(s->show, sizeof s->show, "%s", p[11]);
+        int meterk = !strcmp(s->kind, "meter");
+        if ((!meterk && strcmp(s->kind, "text")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
+            fprintf(stderr, "ERR line %d: bad kind, placement or show\n", lineno); fclose(f); return 2;
+        }
+        if (meterk && (!num(p[5], &s->per) || s->per < 1 || s->per > 1000)) { fprintf(stderr, "ERR line %d: bad per\n", lineno); fclose(f); return 2; }
+        ns++;
+    }
+    fclose(f);
+    printf("hud_on=1\n");
+    const char *places[2] = { "above_hotbar", "right_hand" }, *tags[2] = { "bar", "hand" };
+    for (int pl = 0; pl < 2; pl++) {
+        int shown = 0;
+        char out[MAXSTAT][600];
+        for (int i = 0; i < ns; i++) {
+            Stat *s = &st[i];
+            if (strcmp(s->place, places[pl])) continue;
+            long v = 0, mx = 0;
+            int have = lookup(keys, vals, nk, s->key, &v);
+            if (!strcmp(s->kind, "meter")) {
+                if (!num(s->maxs, &mx) && !lookup(keys, vals, nk, s->maxs, &mx)) { fprintf(stderr, "ERR stat %s: max is not a number or a state key\n", s->id); return 2; }
+                if (mx < 1 || mx > 1000) { fprintf(stderr, "ERR stat %s: max range\n", s->id); return 2; }
+                if (!have) v = mx;
+                if (!strcmp(s->show, "nonzero") && v <= 0) continue;
+                char row[512];
+                meter(row, sizeof row, v, mx, s->per, s->full, s->half, s->empty);
+                snprintf(out[shown++], sizeof out[0], "%s %s", s->label, row);
+            } else {
+                if (!strcmp(s->show, "nonzero") && v <= 0) continue;
+                if (v < 0) v = 0;
+                snprintf(out[shown++], sizeof out[0], "%s %ld", s->label, v);
+            }
+        }
+        printf("hud_n_%s=%d\n", tags[pl], shown);
+        for (int i = 0; i < shown; i++) printf("hud_%s_%d_text=%s\n", tags[pl], i, out[i]);
+    }
+    return 0;
+}

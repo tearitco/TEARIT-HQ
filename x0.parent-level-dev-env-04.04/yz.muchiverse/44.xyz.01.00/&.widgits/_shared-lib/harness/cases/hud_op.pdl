@@ -1,0 +1,67 @@
+# hud_op (2026-12-23, D275): the HUD numbers as reusable parts. The generic `meter` function (hearts, apples, armor, breath all use it) and `feed` (a game's stat TABLE + its state file -> the feed variables). Hand-valued:
+# 100 hp at 10 per heart = 10 full hearts; 95 = 9 full + 1 half; 5 = 1 half + 9 empty; hp 0 = all empty; a missing hunger key = full apples (Doom does not use hunger); armor 0 is hidden, armor 25 = 2 full + 1 half;
+# ammo is text near the right hand. Bad rows exit 2, a missing file exits 3, a zero max is refused. Negative control: 95 hp must NOT print 10 full hearts.
+RESULTS | ../results/hud_op.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hud.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | cp | $HOUSE/@.apps/doom/hud.pdl | $T/hud.pdl
+WRITE | s_full.txt | hp=100\nammo=50\narmor=0\n
+WRITE | s_95.txt | hp=95\nammo=46\narmor=25\n
+WRITE | s_5.txt | hp=5\nammo=0\n
+WRITE | s_0.txt | hp=0\nammo=3\n
+WRITE | bad.pdl | STAT | health | meter | hp | 100 | 0 | H | h | . | HP | above_hotbar | always\n
+WRITE | badplace.pdl | STAT | health | meter | hp | 100 | 10 | H | h | . | HP | the_moon | always\n
+
+CASE | meter
+RUN | $T/hud.+x | meter | 100 | 100 | 10 | H | h | .
+EXPECT_OUT | HHHHHHHHHH | full-is-ten-full-slots
+RUN | $T/hud.+x | meter | 95 | 100 | 10 | H | h | .
+EXPECT_OUT | HHHHHHHHHh | ninety-five-is-nine-full-and-one-half
+RUN | $T/hud.+x | meter | 5 | 100 | 10 | H | h | .
+EXPECT_OUT | h......... | five-is-one-half
+RUN | $T/hud.+x | meter | 0 | 100 | 10 | H | h | .
+EXPECT_OUT | .......... | zero-is-all-empty
+RUN | $T/hud.+x | meter | 999 | 100 | 10 | H | h | .
+EXPECT_OUT | HHHHHHHHHH | a-value-above-max-is-clamped
+RUN | $T/hud.+x | meter | 3 | 10 | 1 | A | a | .
+EXPECT_OUT | AAA....... | apples-use-the-same-function-with-per-1
+RUN | $T/hud.+x | meter | 5 | 0 | 10 | H | h | .
+EXPECT_EXIT | 2 | a-zero-max-is-refused
+
+CASE | feed
+RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_full.txt
+EXPECT_EXIT | 0 | feed-full-hp
+EXPECT_OUT | hud_on=1 | the-hud-is-on
+EXPECT_OUT | hud_bar_0_text=HP ♥♥♥♥♥♥♥♥♥♥ | ten-full-hearts-above-the-hotbar
+EXPECT_OUT | hud_bar_1_text=FOOD 🍎🍎🍎🍎🍎🍎🍎🍎🍎🍎 | hunger-key-absent-means-full-apples-though-doom-does-not-use-it
+EXPECT_OUT | hud_n_bar=2 | armor-zero-is-hidden-so-two-bar-stats
+EXPECT_OUT | hud_n_hand=1 | one-hand-stat
+EXPECT_OUT | hud_hand_0_text=AMMO 50 | ammo-near-the-right-hand
+RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_95.txt
+EXPECT_OUT | hud_bar_0_text=HP ♥♥♥♥♥♥♥♥♥◐ | ninety-five-hp-is-nine-hearts-and-a-half
+EXPECT_OUT | hud_n_bar=3 | armor-25-is-shown
+EXPECT_OUT | hud_bar_2_text=ARMOR ◆◆◈◇◇◇◇◇◇◇ | armor-25-is-two-full-one-half
+EXPECT_OUT | hud_hand_0_text=AMMO 46 | ammo-follows-the-state
+RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_5.txt
+EXPECT_OUT | hud_bar_0_text=HP ◐♡♡♡♡♡♡♡♡♡ | five-hp-is-one-half-heart
+RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_0.txt
+EXPECT_OUT | hud_bar_0_text=HP ♡♡♡♡♡♡♡♡♡♡ | dead-is-all-empty
+EXPECT_OUT | hud_hand_0_text=AMMO 3 | ammo-3
+
+CASE | refusals
+RUN | $T/hud.+x | feed | $T/bad.pdl | $T/s_full.txt
+EXPECT_EXIT | 2 | per-zero-is-refused
+RUN | $T/hud.+x | feed | $T/badplace.pdl | $T/s_full.txt
+EXPECT_EXIT | 2 | an-unknown-placement-is-refused
+RUN | $T/hud.+x | feed | $T/nosuch.pdl | $T/s_full.txt
+EXPECT_EXIT | 3 | a-missing-table-is-exit-3
+RUN | $T/hud.+x | feed | $T/hud.pdl
+EXPECT_EXIT | 2 | usage
+
+CASE | negative-control
+RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_95.txt
+EXPECT_OUT_LACKS | hud_bar_0_text=HP ♥♥♥♥♥♥♥♥♥♥ | ninety-five-hp-must-NOT-print-ten-full-hearts
+CLEAN |
