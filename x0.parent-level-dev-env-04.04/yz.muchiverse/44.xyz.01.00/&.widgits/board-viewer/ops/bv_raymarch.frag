@@ -287,7 +287,7 @@ void main() {
     float t; int f;
     /* ORIENTED BOX (2026-12-20): on a globe a piece points along the ball normal. Turn the RAY into the box frame (the rotation that carries world up onto n, applied transposed, about the pivot); a rigid turn keeps t, so it still competes with bestT. Everything below uses the BOX-frame bro/brd. */
     vec3 bro = ro, brd = rd;
-    if (u_globe != 0 && dot(u_bup[i], u_bup[i]) > 0.25) {
+    if (dot(u_bup[i], u_bup[i]) > 0.25) {   // 2026-12-23 (rig limbs, STAGE 2): any piece with a non-zero up is turned, not only globe pieces (only globe pieces and tilted rig limbs ever set it)
       vec3 bn = normalize(u_bup[i]); vec3 bv = vec3(bn.z, 0.0, -bn.x); float bk = 1.0 / max(1.0 + bn.y, 1e-3);
       vec3 o = ro - u_bpv[i];
       bro = u_bpv[i] + (o - cross(bv, o) + cross(bv, cross(bv, o)) * bk);

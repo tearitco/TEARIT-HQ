@@ -105,6 +105,7 @@ static int __attribute__((unused)) bv_rig_parse(const char *path, unsigned char 
         char a[16], b[16]; int r, g, bl;
         if (sscanf(line, " %15[^| ] | %15[^| ] | %d %d %d", a, b, &r, &g, &bl) != 5 || strcmp(a, "RIG")) continue;
         for (int i = 0; i < 9; i++) if (!strcmp(b, nm[i])) { col[i][0] = (unsigned char)(r & 255); col[i][1] = (unsigned char)(g & 255); col[i][2] = (unsigned char)(bl & 255); n++; if (mask && i >= 5) *mask |= 1 << (i - 5); }
+        if (!strcmp(b, "gun")) { col[11][0] = (unsigned char)(r & 255); col[11][1] = (unsigned char)(g & 255); col[11][2] = (unsigned char)(bl & 255); n++; }   /* 2026-12-23: RIG | gun, the colour of a `pistol` part (index 11) */
     }
     fclose(f); return n;
 }

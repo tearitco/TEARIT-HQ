@@ -31,6 +31,8 @@ static void ladder(const char *sp, int part, int n, int *shell_layer) {
     int k = 1;
     for (int q = 0; q < m; q++) for (int c = 0; c < cnt[q] && k < n; c++) shell_layer[k++] = cand[q];
 }
+/* D280 fix (2026-12-23, owner: "his no-hair is yellow instead of clear with a round head"): COVERAGE. cov[part][face][v][u] = 1 where the ORIGINAL skin has an opaque face row. An interior voxel is written only where the skin in front of it (the nearest face, the engine's own face and u v mapping in bv_rig_skin_build) is opaque, so a clear skin cell (the round corners, the bald top) stays clear instead of showing the fat layer behind it; a crater (face rows removed by `wound`) still shows what lies under real skin because coverage is taken from the skin BEFORE the cut. */
+static unsigned char cov[6][6][32][32];
 static int gen(const char *skin, const char *table, const char *spec, const char *wpart, const char *wlayer, const char *outp) {
     int wound = wpart[0] != 0;
     for (int i = 0; i < nlines; i++) free(lines[i]);
@@ -43,6 +45,7 @@ static int gen(const char *skin, const char *table, const char *spec, const char
     char ln[160];
     if (!f) return 3;
     memset(size, 0, sizeof size);
+    memset(cov, 0, sizeof cov);
     for (int i = 0; i < 6; i++) { mxF[i][0] = mxF[i][1] = -1; mxL[i] = -1; }
     while (fgets(ln, sizeof ln, f) && nlines < MAXLINES) {
         char p[24], fc;
@@ -50,7 +53,7 @@ static int gen(const char *skin, const char *table, const char *spec, const char
         if (!strncmp(ln, "core,", 5)) continue;                        /* regenerated */
         lines[nlines++] = strdup(ln);
         if (sscanf(ln, " size,%23[^,],%d,%d,%d", p, &a, &b, &c) == 4) { for (int i = 0; i < 6; i++) if (!strcmp(p, PN[i])) { size[i][0] = a; size[i][1] = b; size[i][2] = c; } continue; }
-        if (sscanf(ln, " %23[^,],%c,%d,%d", p, &fc, &u, &v) == 4) for (int i = 0; i < 6; i++) if (!strcmp(p, PN[i])) { if (fc == 'F') { if (u > mxF[i][0]) mxF[i][0] = u; if (v > mxF[i][1]) mxF[i][1] = v; } if (fc == 'L' && u > mxL[i]) mxL[i] = u; }
+        if (sscanf(ln, " %23[^,],%c,%d,%d", p, &fc, &u, &v) == 4) for (int i = 0; i < 6; i++) if (!strcmp(p, PN[i])) { { const char *fnm = strchr("FBLRTD", fc); if (fnm && fc && u >= 0 && u < 32 && v >= 0 && v < 32) cov[i][fnm - "FBLRTD"][v][u] = 1; } if (fc == 'F') { if (u > mxF[i][0]) mxF[i][0] = u; if (v > mxF[i][1]) mxF[i][1] = v; } if (fc == 'L' && u > mxL[i]) mxL[i] = u; }
     }
     fclose(f);
     int wp = -1;
@@ -82,6 +85,9 @@ static int gen(const char *skin, const char *table, const char *spec, const char
         for (int vi = 0; vi < h; vi++) for (int di = 0; di < d; di++) for (int wi = 0; wi < w; wi++) {
             int k = wi; if (w - 1 - wi < k) k = w - 1 - wi; if (di < k) k = di; if (d - 1 - di < k) k = d - 1 - di; if (vi < k) k = vi; if (h - 1 - vi < k) k = h - 1 - vi;
             if (k < 1 || k >= n || shell_layer[k] < 0) continue;
+            { int dd[6] = { di, d - 1 - di, w - 1 - wi, wi, vi, h - 1 - vi }, nf = 0; for (int q = 1; q < 6; q++) if (dd[q] < dd[nf]) nf = q;   /* nearest face, ties to the engine's order F B L R T D */
+              int cu = nf == 0 ? wi : nf == 1 ? w - 1 - wi : nf == 2 ? di : nf == 3 ? d - 1 - di : wi, cv = nf < 4 ? vi : di;
+              if (cu >= 32 || cv >= 32 || !cov[part][nf][cv][cu]) continue; }   /* the skin in front is clear: the cell stays clear */
             if (wound && part == wp && wi >= w / 4 && wi < w - w / 4 && vi >= h / 4 && vi < h - h / 4 && di < rank) continue;   /* the prism cut: shells before the exposed layer are gone */
             fprintf(o, "core,%s,%d,%d,%d,%d,%d,%d\n", PN[part], wi, vi, di, L[shell_layer[k]].rgb[0], L[shell_layer[k]].rgb[1], L[shell_layer[k]].rgb[2]);
             ncore++;

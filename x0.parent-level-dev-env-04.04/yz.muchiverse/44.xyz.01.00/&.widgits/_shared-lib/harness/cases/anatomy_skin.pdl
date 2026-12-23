@@ -1,6 +1,6 @@
 # anatomy_skin (2026-12-23, D280): the body is SOLID, and a wound is a crater. anatomy_skin_op (fill, wound) writes `core,` rows; the REAL bv_rig.h (through rig_skin_check_op) counts the voxels the engine would draw.
 # INPUT: the stored Asa skin at skin_res 2 (@.apps/doom/models/asa-forms/rig_asa.skin.csv): torso 16 x 24 x 8 = 3072 voxels.
-# HAND VALUES (arithmetic on the MEASURED hollow torso): the skin-only torso is a HOLLOW shell, 3072 - 1848 interior = 1224 cells if every shell cell had a skin row; MEASURED 1220 (4 shell cells have no sprite pixel: skin_empty) = the NEGATIVE control, what the engine draws today. `fill` adds the 1848 interior voxels (14*22*6) = 888 muscle (shell 1: 1848 - 12*20*4), 600 bone (shell 2: 960 - 10*18*2), 360 organs (shell 3: 10*18*2): solid = 1220 + 1848 = 3068. The wound patch is the middle half of the torso front: 8 wide x 12 tall = 96 face cells. muscle exposed: 96 face rows gone, no interior shell before it: 3068 - 96 = 2972; bone: also the 96 shell-1 voxels behind the patch: 2876; organs: and the 96 shell-2 voxels: 2780. The head: 1027 hollow + 14^3 = 2744 interior = 3771. `fat` is thinner than one voxel at this resolution: refused (exit 5). Species `dog` (no rows) uses `default`: hide, fat, muscle, bone, so fat IS on its ladder (exit 0).
+# HAND VALUES (arithmetic on the MEASURED hollow torso): the skin-only torso is a HOLLOW shell, 3072 - 1848 interior = 1224 cells if every shell cell had a skin row; MEASURED 1220 (4 shell cells have no sprite pixel: skin_empty) = the NEGATIVE control, what the engine draws today. `fill` adds the 1848 interior voxels (14*22*6) = 888 muscle (shell 1: 1848 - 12*20*4), 600 bone (shell 2: 960 - 10*18*2), 360 organs (shell 3: 10*18*2): solid = 1220 + 1848 = 3068. The wound patch is the middle half of the torso front: 8 wide x 12 tall = 96 face cells. muscle exposed: 96 face rows gone, no interior shell before it: 3068 - 96 = 2972; bone: also the 96 shell-1 voxels behind the patch: 2876; organs: and the 96 shell-2 voxels: 2780. The head: 1027 hollow + 14^3 = 2744 interior = 3524. `fat` is thinner than one voxel at this resolution: refused (exit 5). Species `dog` (no rows) uses `default`: hide, fat, muscle, bone, so fat IS on its ladder (exit 0).
 # NEGATIVES: a part that does not exist (5), a layer that is not drawable (5), a missing skin (3), no layers at all (4); re-running fill on a file that already has core rows gives the same count (idempotent).
 RESULTS | ../results/anatomy_skin.txt
 ENV | LC_ALL | C
@@ -22,7 +22,7 @@ RUN | cp | $T/base.csv | $T/d0/rig_t.skin.csv
 RUN | $T/tools/chk.+x | $T/d0 | t
 EXPECT_OUT | PART torso dim=16x24x8 voxels=1220 | NEGATIVE-the-skin-only-torso-is-a-hollow-shell-1220
 RUN | $T/tools/as.+x | fill | $T/base.csv | $T/anatomy.pdl | humanoid | $T/d1/rig_t.skin.csv
-EXPECT_OUT | core rows=7760 | fill-writes-7760-interior-rows-for-all-six-parts
+EXPECT_OUT | core rows=7501 | fill-writes-7501-interior-rows-for-all-six-parts
 RUN | $T/tools/chk.+x | $T/d1 | t
 EXPECT_OUT | PART torso dim=16x24x8 voxels=3068 | filled-the-torso-is-solid-3068
 RUN | grep | -cE | ^core,torso | $T/d1/rig_t.skin.csv
@@ -34,7 +34,7 @@ EXPECT_OUT | 600 | bone-600
 RUN | grep | -cE | ^core,torso,[0-9]+,[0-9]+,[0-9]+,140,30,60 | $T/d1/rig_t.skin.csv
 EXPECT_OUT | 360 | organs-360
 RUN | $T/tools/as.+x | fill | $T/d1/rig_t.skin.csv | $T/anatomy.pdl | humanoid | $T/d4/rig_t.skin.csv
-EXPECT_OUT | core rows=7760 | idempotent-fill-of-a-filled-file-the-same-7760
+EXPECT_OUT | core rows=7501 | idempotent-fill-of-a-filled-file-the-same-7501
 RUN | $T/tools/as.+x | wound | $T/base.csv | $T/anatomy.pdl | humanoid | torso | muscle | $T/d2/rig_t.skin.csv
 RUN | $T/tools/chk.+x | $T/d2 | t
 EXPECT_OUT | PART torso dim=16x24x8 voxels=2972 | muscle-crater-2972
@@ -45,7 +45,7 @@ RUN | $T/tools/as.+x | wound | $T/base.csv | $T/anatomy.pdl | humanoid | torso |
 RUN | $T/tools/chk.+x | $T/d4 | t
 EXPECT_OUT | PART torso dim=16x24x8 voxels=2780 | organs-crater-2780
 RUN | $T/tools/chk.+x | $T/d4 | t
-EXPECT_OUT | PART head dim=16x16x16 voxels=3771 | the-untouched-head-is-solid-3771
+EXPECT_OUT | PART head dim=16x16x16 voxels=3524 | the-untouched-head-is-solid-3524
 RUN | $T/tools/as.+x | wound | $T/base.csv | $T/anatomy.pdl | humanoid | torso | fat | $T/x.csv
 EXPECT_EXIT | 5 | NEGATIVE-fat-is-thinner-than-a-voxel-at-this-resolution
 EXPECT_NOFILE | $T/x.csv | and-no-file-is-left
@@ -86,3 +86,11 @@ EXPECT_EXIT | 3 | NEGATIVE-no-rig-files-is-refused
 WRITE | nodef.pdl | LAYER \p humanoid \p any \p skin \p 0.00 \p 1.00 \p 1 \p 1 \p 1 \p 0.0
 RUN | $T/tools/as.+x | variants | $T/vh | t | $T/nodef.pdl | dog
 EXPECT_EXIT | 4 | NEGATIVE-no-rows-and-no-default-is-refused
+CASE | clear-skin-stays-clear
+SCRATCH |
+COPY | @.apps/doom/models/asa-forms/rig_asa.skin.csv | sprite.csv
+COPY | @.apps/doom/anatomy.pdl | anatomy.pdl
+RUN | $HOUSE/@.apps/doom/ops/+x/anatomy_skin_op.+x | fill | $T/sprite.csv | $T/anatomy.pdl | humanoid | $T/filled.csv
+EXPECT_OUT | core rows=7501 | COVERAGE-259-interior-voxels-that-lay-behind-clear-skin-cells-are-no-longer-written-7760-minus-259
+RUN | grep | -c | ^core,head, | $T/filled.csv
+EXPECT_OUT_IS | 2497 | the-head-has-2497-interior-voxels-not-2744-the-round-corners-and-the-bald-top-show-nothing-behind-them

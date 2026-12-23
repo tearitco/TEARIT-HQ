@@ -16,8 +16,9 @@ int main(int argc, char **argv) {
     int an = -1, pattern = -1; float t = (float)atof(argv[3]);
     if (argv[2][0] == '@') { pattern = atoi(argv[2] + 1); an = bva_anim_for_pattern(&r, pattern); if (an < 0 && r.nparts > 0 && !boxes) { fprintf(stderr, "rig_pose_op: no STATE for pattern %d\n", pattern); return 3; } }
     else if (strcmp(argv[2], "-")) { an = bva_find_anim(&r, argv[2]); if (an < 0) { fprintf(stderr, "rig_pose_op: no animation %s\n", argv[2]); return 3; } }
-    if (boxes) { float b[6][6]; int ci[6]; int k = bv_rig2_boxes(&r, atoi(argv[5]), pattern, t, b, ci); printf("boxes %d\n", k);
-        for (int i = 0; i < k; i++) printf("box %d %.3f %.3f %.3f %.3f %.3f %.3f\n", i, b[i][0], b[i][1], b[i][2], b[i][3], b[i][4], b[i][5]);
+    if (boxes) { float b[7][6], up[7][3], pv[7][3]; int ci[7], tl[7]; int k = bv_rig2_boxes(&r, atoi(argv[5]), pattern, t, b, ci, up, pv, tl); printf("boxes %d\n", k);
+        for (int i = 0; i < k; i++) { printf("box %d %.3f %.3f %.3f %.3f %.3f %.3f\n", i, b[i][0], b[i][1], b[i][2], b[i][3], b[i][4], b[i][5]);
+            if (tl[i]) printf("tilt %d up %.3f %.3f %.3f pivot %.3f %.3f %.3f\n", i, up[i][0], up[i][1], up[i][2], pv[i][0], pv[i][1], pv[i][2]); }   /* STAGE 2 (2026-12-23): the turn of each tilted limb */
         return 0; }
     static BvaPose po[BVA_MAX_PARTS]; bva_eval(&r, an, t, po);
     printf("schema=%d parts=%d anims=%d tracks=%d\n", r.schema, r.nparts, r.nanims, r.ntracks);

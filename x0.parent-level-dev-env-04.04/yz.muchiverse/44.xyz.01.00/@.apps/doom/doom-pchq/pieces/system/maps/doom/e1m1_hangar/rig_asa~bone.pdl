@@ -17,7 +17,7 @@ PART | torso | -     | voxel | 8 | 0.45 0.675 0.225 | 0.225 0 0.1125     | 0 0.6
 PART | head  | torso | voxel | 8 | 0.45 0.45 0.45   | 0.225 0 0.225      | 0 0.675 0       | 0 0 0 | 1 1 1 | 255 | skin
 # pistol: one box on the right hand (D199). The arm pivot is the shoulder, so local y 0 is the hand. +z is forward. Length 0.28.
 PART | arm_r | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | 0.3375 0.675 0  | 0 0 0 | 1 1 1 | 255 | skin
-PART | pistol | arm_r | voxel | 4 | 0.08 0.06 0.28 | 0.04 0.03 0 | 0 0 0.06 | 0 0 0 | 1 1 1 | 255 | gun
+PART | pistol | arm_r | voxel | 4 | 0.08 0.28 0.06 | 0.04 0.28 0.03 | 0 -0.62 0 | 0 0 0 | 1 1 1 | 255 | gun
 PART | arm_l | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | -0.3375 0.675 0 | 0 0 0 | 1 1 1 | 255 | skin
 PART | leg_r | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | 0.1125 0 0      | 0 0 0 | 1 1 1 | 255 | skin
 PART | leg_l | torso | voxel | 4 | 0.225 0.675 0.225 | 0.1125 0.675 0.1125 | -0.1125 0 0     | 0 0 0 | 1 1 1 | 255 | skin

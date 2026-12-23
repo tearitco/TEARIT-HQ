@@ -93,17 +93,19 @@ RUN | $T/pose | $T/biped.pdl | - | 0
 EXPECT_OUT | schema=2 parts=6 anims=5 tracks=30 | the-template-parses-6-parts-5-animations-and-30-tracks
 RUN | $T/pose | $T/biped.pdl | - | 0 | boxes | 2
 EXPECT_OUT | boxes 6 | six-boxes-for-a-six-part-rig
+EXPECT_OUT_LACKS | tilt | REST-no-limb-is-tilted-nothing-is-sent-to-the-shader
 EXPECT_OUT | box 0 -0.225 1.350 -0.225 0.225 1.800 0.225 | REST-the-head-is-an-8-pixel-cube-on-top-at-1-35-to-1-8-blocks
 EXPECT_OUT | box 1 -0.225 0.675 | REST-the-torso-stands-on-the-hips-at-0-675
 EXPECT_OUT | box 2 -0.450 0.675 | REST-the-right-arm-is-at-the-figures-right-which-faces-south-so-it-is-world-west
 RUN | $T/pose | $T/biped.pdl | @1 | 0 | boxes | 2
-EXPECT_OUT | box 2 -0.450 0.774 0.126 -0.225 1.449 0.351 | WALK-t0-the-right-arm-is-45-degrees-forward-its-centre-moved-0-2386-forward-and-up
+EXPECT_OUT | 0.707 -0.707 pivot -0.338 1.350 0.000 | WALK-t0-STAGE-2-the-right-arm-is-TURNED-45-degrees-forward-about-the-shoulder-up-is-0-cos45-minus-sin45-and-the-pivot-is-the-shoulder-at-1-35
+EXPECT_OUT | box 2 -0.450 0.675 -0.112 -0.225 1.350 0.112 | and-its-box-is-the-UPRIGHT-rest-box-the-shader-turns-it
 RUN | $T/pose | $T/biped.pdl | @2 | 0 | boxes | 2
-EXPECT_OUT | box 2 -0.450 0.774 0.126 -0.225 1.449 0.351 | pattern-2-is-the-same-walk
+EXPECT_OUT | 0.707 -0.707 pivot -0.338 1.350 0.000 | pattern-2-is-the-same-walk
 RUN | $T/pose | $T/biped.pdl | @1 | 0 | boxes | 6
-EXPECT_OUT | box 2 0.126 0.774 0.225 0.351 1.449 0.450 | WALK-facing-east-the-same-arm-is-forward-along-world-x-and-on-the-south-side
+EXPECT_OUT | tilt 2 up -0.707 0.707 0.000 pivot 0.000 1.350 0.338 | WALK-facing-east-the-same-arm-is-turned-forward-along-world-x-up-is-minus-x-and-the-shoulder-is-on-the-south-side
 RUN | $T/pose | $T/biped.pdl | @4 | 0 | boxes | 2
-EXPECT_OUT | box 2 -0.450 1.071 0.220 -0.225 1.746 0.445 | MINE-t0-the-right-arm-is-raised-forward-and-a-little-above-the-shoulder
+EXPECT_OUT | -0.174 -0.985 pivot -0.338 1.350 0.000 | MINE-t0-STAGE-2-the-arm-is-turned-100-degrees-so-up-is-cos-100-sin-100-raised-forward-and-above-the-shoulder
 RUN | $T/pose | $T/biped.pdl | @9 | 0 | boxes | 2
 EXPECT_OUT | box 2 -0.450 0.675 | an-unmapped-pattern-draws-the-rest-pose
 RUN | $T/pose | $T/biped.pdl | @9 | 0
@@ -112,3 +114,28 @@ WRITE | six.pdl | SCHEMA \p rig \p 2\nPART \p head \p - \p box \p 1 \p 1 1 1 \p 
 RUN | $T/pose | $T/six.pdl | - | 0 | boxes | 2
 EXPECT_OUT | boxes 0 | NEGATIVE-a-rig-without-the-six-named-parts-gives-0-boxes-so-the-renderer-keeps-the-old-stepped-rig
 CLEAN |
+CASE | the-marine-holds-a-pistol-in-the-aiming-arm-STAGE-2
+SCRATCH |
+COPY | &.widgits/board-viewer/ops/bv_rig_anim.h | bv_rig_anim.h
+COPY | &.widgits/board-viewer/ops/bv_rig_anim_draw.h | bv_rig_anim_draw.h
+COPY | &.widgits/board-viewer/ops/rig_pose_op.c | rig_pose_op.c
+RUN | /usr/bin/gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/pose | $T/rig_pose_op.c | -lm
+EXPECT_EXIT | 0 | compiles
+COPY | @.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl | asa.pdl
+RUN | $T/pose | $T/asa.pdl | @0 | 0 | boxes | 6
+EXPECT_OUT | boxes 7 | the-marine-has-seven-boxes-six-limbs-and-the-pistol
+EXPECT_OUT | tilt 2 up -1.000 | IDLE-facing-east-the-gun-arm-is-turned-90-degrees-forward-so-its-up-is-minus-x-the-arm-points-along-plus-x
+EXPECT_OUT | tilt 6 up -1.000 | and-the-pistol-follows-the-arm-it-points-along-plus-x-too
+EXPECT_OUT | pivot 0.620 1.350 0.338 | the-pistol-pivot-is-the-hand-0-62-forward-of-the-shoulder-at-shoulder-height-on-the-figures-right-side-south-when-facing-east
+RUN | $T/pose | $T/asa.pdl | @0 | 0 | boxes | 8
+EXPECT_OUT | 1.000 pivot 0.338 1.350 -0.620 | facing-north-the-gun-hand-is-0-62-forward-on-minus-z-and-on-the-east-side-and-the-arm-up-is-plus-z-so-the-barrel-points-along-minus-z
+CASE | no-pistol-part-means-six-boxes-as-before
+SCRATCH |
+COPY | &.widgits/board-viewer/ops/bv_rig_anim.h | bv_rig_anim.h
+COPY | &.widgits/board-viewer/ops/bv_rig_anim_draw.h | bv_rig_anim_draw.h
+COPY | &.widgits/board-viewer/ops/rig_pose_op.c | rig_pose_op.c
+RUN | /usr/bin/gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/pose | $T/rig_pose_op.c | -lm
+COPY | @.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl | asa.pdl
+RUN | sh | -c | grep -v '^PART | pistol' $T/asa.pdl > $T/nogun.pdl; $T/pose $T/nogun.pdl @0 0 boxes 6
+EXPECT_OUT | boxes 6 | NEGATIVE-without-the-pistol-part-the-rig-is-the-six-box-rig-as-before
+EXPECT_OUT_LACKS | tilt 6 | and-no-seventh-box-is-turned
