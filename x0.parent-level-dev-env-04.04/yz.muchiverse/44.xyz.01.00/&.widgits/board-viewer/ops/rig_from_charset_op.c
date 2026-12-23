@@ -223,6 +223,11 @@ static void face_out(FILE *o, const char *part, char face, int w, int h, int x0,
     for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) {
         int ax = x0 + u * (x1 - x0) / w, bx = x0 + (u + 1) * (x1 - x0) / w, ay = y0 + v * (y1 - y0) / h, by_ = y0 + (v + 1) * (y1 - y0) / h;  if (rowmode) { ax = x0; bx = x1; } if (bx <= ax) bx = ax + 1; if (by_ <= ay) by_ = ay + 1;
         int c[3]; g_nopix = 0; cell_avg(ax, ay, bx, by_, base, c); if (SKIN_EMPTY && g_nopix) continue; if (SK.hand_rows > 0 && part[1] == 'a' && v >= h - SK.hand_rows) memcpy(c, g_hand, sizeof c); if (SK.darken > 0 && (face == 'L' || face == 'R' || face == 'D')) for (int q = 0; q < 3; q++) c[q] = (int)(c[q] * (1.0 - SK.darken)); fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, c[0], c[1], c[2]); } }
+/* The TOP and BOTTOM of the head seen from above (owner 2026-12-23: a flat hair-coloured lid looked like a cap wider than the head): with skin_empty 1 the face is a DISK (cells outside the inscribed circle are not written, like the round sprite head) and the top carries only a centre STRIPE of hair colour (the mohawk), the rest is the skin tone. Without skin_empty it stays the old flat fill. */
+static void disk_out(FILE *o, const char *part, char face, int w, int h, const int base[3], const int *stripe) {
+    for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) {
+        double dx = u - (w - 1) / 2.0, dy = v - (h - 1) / 2.0, r = w / 2.0; if (SKIN_EMPTY && dx * dx + dy * dy > r * r) continue;
+        const int *c = (SKIN_EMPTY && stripe && dx * dx <= (w / 8.0 + 0.5) * (w / 8.0 + 0.5)) ? stripe : base; fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, c[0], c[1], c[2]); } }
 static void flat_out(FILE *o, const char *part, char face, int w, int h, const int c[3]) { for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) { const int *cc = (SK.hand_rows > 0 && part[1] == 'a' && face != 'T' && v >= h - SK.hand_rows) ? g_hand : c; fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, cc[0], cc[1], cc[2]); } }
 int main(int argc, char **argv) {
     if (argc < 4 || argc > 5) { fprintf(stderr, "usage: rig_from_charset_op <charset.png> <char_index 0..7> <out_rig.pdl> [convert.pdl]\n"); return 2; }
@@ -324,7 +329,7 @@ int main(int argc, char **argv) {
             face_out(so, "head", fc, HW, HW, ax0, miny, ax1 + 1, hy1, skin); face_out(so, "torso", fc, LW, TH, bx0, hy1, bx1 + 1, ty1, torso);
             face_out(so, arm_n, fc, LW, TH, bx0, hy1, bx1 + 1, ty1, arm); face_out(so, leg_n, fc, LW, TH, cx0, ty1, cx1 + 1, maxy + 1, leg);
             if (!k) { flat_out(so, arm_n, ofc, LW, TH, arm); flat_out(so, arm_o, fc, LW, TH, arm); flat_out(so, leg_n, ofc, LW, TH, leg); flat_out(so, leg_o, fc, LW, TH, leg); } }   /* the hidden faces, once: larm R and rarm L, lleg R and rleg L */
-        flat_out(so, "head", 'T', HW, HW, hc); flat_out(so, "head", 'D', HW, HW, skin); flat_out(so, "torso", 'T', TW, LW, torso); flat_out(so, "torso", 'D', TW, LW, torso);
+        if (SKIN_EMPTY) { disk_out(so, "head", 'T', HW, HW, skin, has_hair ? hair : NULL); disk_out(so, "head", 'D', HW, HW, skin, NULL); } else { flat_out(so, "head", 'T', HW, HW, hc); flat_out(so, "head", 'D', HW, HW, skin); } flat_out(so, "torso", 'T', TW, LW, torso); flat_out(so, "torso", 'D', TW, LW, torso);
         flat_out(so, "rarm", 'T', LW, LW, sleeve); flat_out(so, "larm", 'T', LW, LW, sleeve); flat_out(so, "rarm", 'D', LW, LW, SK.hand_rows > 0 ? skin : arm); flat_out(so, "larm", 'D', LW, LW, SK.hand_rows > 0 ? skin : arm);
         flat_out(so, "rleg", 'T', LW, LW, leg); flat_out(so, "lleg", 'T', LW, LW, leg); flat_out(so, "rleg", 'D', LW, LW, shoe); flat_out(so, "lleg", 'D', LW, LW, shoe);
         if (fclose(so) || rename(st, sp)) { remove(st); free(img); return 6; }

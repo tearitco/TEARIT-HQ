@@ -57,10 +57,16 @@ RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast
 RUN | $T/tools/rsc.+x | $T/e1 | asa
 EXPECT_OUT | PART head dim=16x16x16 voxels=1352 | filled-skin-keeps-the-full-1352-shell
 RUN | $T/tools/rsc.+x | $T/e2 | asa
-EXPECT_OUT | PART head dim=16x16x16 voxels=1051 | empty-corners-the-round-head-has-fewer-voxels-1051-measured
+EXPECT_OUT | PART head dim=16x16x16 voxels=1027 | empty-corners-and-disk-top-the-round-head-has-fewer-voxels-1027-measured-was-1051-before-the-top-fix
 EXPECT_OUT | PART rarm dim=8x24x8 | NEGATIVE-the-arm-keeps-its-nominal-8x24x8-though-its-last-rows-are-empty-no-shrink
 EXPECT_HAS | e2/rig_asa.skin.csv | size,head,16,16,16 | the-nominal-size-is-written-explicitly
 EXPECT_HAS | e2/rig_asa.skin.csv | # chibi head_w= | the-chibi-fractions-are-written-as-data
+RUN | grep | -c | ^head,T, | $T/e2/rig_asa.skin.csv
+EXPECT_OUT | 208 | head-top-is-a-DISK-of-radius-8-on-16x16-208-cells-by-hand
+RUN | grep | -c | ^head,T,.*,192,57,43$ | $T/e2/rig_asa.skin.csv
+EXPECT_OUT | 96 | the-mohawk-stripe-is-6-columns-x-16-rows-96-by-hand-not-a-flat-lid
+RUN | grep | -c | ^head,T, | $T/e1/rig_asa.skin.csv
+EXPECT_OUT | 256 | NEGATIVE-without-skin_empty-the-top-stays-the-old-full-256-cell-flat-fill
 
 # CHIBI (owner 2026-12-23: switch voxel / chibi / triangle): rig_chibi_op builds the six body PART rows from the sprite fractions. HAND VALUES, fractions head_w .5 head_h .5 torso_w .5 torso_h .25 leg_h .15 of H = 1.8: head 0.900 x 0.900 x 0.810, arm 0.225 wide x 0.450 long, torso stands on legs of 0.15 x 1.8 = 0.270.
 CASE | chibi-rows
