@@ -1,0 +1,41 @@
+# asa_skin_look (2026-12-23, D285): how the marine's voxel HEAD looks, as counts on the skin file. Owner's reference pictures (the red-crest Asa screenshot of 2026-12-23 is the real look; jb-gold-alt_1.png is a gold alternative: NOT used): a RED mohawk crest, short DARK BROWN buzzed hair on the rest of the head (not bald, "not a mohawk down the sides"), brown face, thick eyebrows, BIG eyes with white on both sides, a grey-brown iris and a dark pupil. The hands are fine and are NOT changed.
+# Colours: HAIR 80,56,42; BROW 50,36,28; WHITE 240,240,240; IRIS 120,108,108; PUPIL 25,25,30; the old crest red 192,57,43 and 172,51,38. Eyes are two 4x3 cell blocks on face F at u 3..6 and u 9..12, rows v 9..11 (white at both sides, iris top and bottom, a 2-cell pupil in the middle).
+# Run against the ORIGINAL skin first: every look check must FAIL there (negative control), only the row-count invariants pass.
+RESULTS | ../results/asa_skin_look.txt
+ENV | LC_ALL | C
+CASE | eyes
+SCRATCH |
+RUN | awk | -F, | $1=="head" && $2=="F" && $5==240 && $6==240 && $7==240 && ($3==3 \p\p $3==6 \p\p $3==9 \p\p $3==12) && $4>=9 && $4<=11 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 12 | each-big-eye-has-white-on-both-sides-3-rows-times-2-columns-times-2-eyes
+RUN | awk | -F, | $1=="head" && $2=="F" && $5==120 && $6==108 && $7==108 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 8 | the-iris-is-2-cells-above-and-2-below-the-pupil-per-eye
+RUN | awk | -F, | $1=="head" && $2=="F" && $5==25 && $6==25 && $7==30 && ($3==4 \p\p $3==5 \p\p $3==10 \p\p $3==11) && $4==10 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 4 | a-2-cell-pupil-in-the-middle-row-of-each-eye
+RUN | awk | -F, | $1=="head" && $2=="F" && $4==8 && $5==50 && $6==36 && $7==28 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 6 | thick-eyebrows-3-cells-over-each-eye
+CASE | hair
+SCRATCH |
+RUN | awk | -F, | $1=="head" && ($2=="B" \p\p $2=="L" \p\p $2=="R") && $4>=5 && (($5==192 && $6==57 && $7==43) \p\p ($5==172 && $6==51 && $7==38)) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | no-red-mohawk-down-the-back-or-sides-below-the-crest-rows
+RUN | awk | -F, | $1=="head" && $2=="T" && (($5==192 && $6==57 && $7==43) \p\p ($5==172 && $6==51 && $7==38)) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 96 | CONTROL-the-red-crest-strip-on-top-is-kept-96-cells
+RUN | awk | -F, | $1=="head" && $2=="F" && $4<=4 && $5==192 && $6==57 && $7==43 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 12 | CONTROL-the-crest-rising-above-the-front-is-kept-3-cells-times-4-rows
+RUN | awk | -F, | $1=="head" && $2=="T" && $5==138 && $6==90 && $7==58 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | the-top-of-the-head-has-no-bare-skin
+RUN | awk | -F, | $1=="head" && $2=="B" && $4>=5 && $4<=12 && ($5+$6+$7)>120 && !($5==80 && $6==56 && $7==42) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | the-back-of-the-head-rows-5-to-12-is-all-dark-brown-hair
+RUN | awk | -F, | $1=="head" && (($2=="L" && $3>=4) \p\p ($2=="R" && $3<=11)) && $4>=5 && $4<=12 && ($5+$6+$7)>120 && !($5==80 && $6==56 && $7==42) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | the-sides-behind-the-cheek-are-all-hair
+RUN | awk | -F, | $1=="head" && (($2=="L" && $3<=3) \p\p ($2=="R" && $3>=12)) && $4>=5 && $4<=12 && $5==80 && $6==56 && $7==42 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | CONTROL-the-cheek-is-not-hair-it-stays-skin
+RUN | awk | -F, | $1=="head" && $2=="F" && ($4==5 \p\p $4==6) && $5==192 && $6==57 && $7==43 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 6 | the-red-crest-comes-down-to-the-hairline-3-cells-times-2-rows
+RUN | awk | -F, | $1=="head" && $2=="F" && ($4==5 \p\p $4==6) && ($5+$6+$7)>120 && !($5==80 && $6==56 && $7==42) && !($5==192 && $6==57 && $7==43) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | the-front-hairline-rows-are-hair-or-crest-only
+CASE | invariants
+SCRATCH |
+RUN | awk | -F, | $1=="head" {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 1087 | CONTROL-the-head-keeps-its-1087-cells-the-patch-only-recolours
+RUN | awk | END{print NR} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 6039 | CONTROL-the-whole-file-keeps-its-6039-rows-torso-arms-and-legs-untouched
