@@ -238,6 +238,8 @@ pick up context. Save it as `.md` and `.html` in `/home/no/Desktop/github/work/X
 
 ## XO is the owner's folder, not for code (REQUIRED, since 2026-10-25)
 
+**Films are kept (owner 2026-12-23): never delete a film, .srt or film README without his words; copy every film you make into the day's `1.edits-keep-until-owner-agrees-to-delete/` folder in XO and add its row to the index there (HQ-IQ-BOOK presentations doc section 32).**
+
 `/home/no/Desktop/github/work/XO/` is where the owner exfiltrates learnings (docs, mp3, mp4, PNG presentations) to other AI tools. Every owner item there is
 named `<pre>.<name>` (`0.LLMUD_BIZ`, `$.Brainstorm`, `29.marathon-sprint-drive`). Do not put code, scripts, binaries, game data (`.pdl`), logs, scratch trees or
 "safekeeping" copies there, and do not create unprefixed items in it. Scratch work goes in `/tmp` or the session scratchpad; a frozen reference binary is rebuilt
