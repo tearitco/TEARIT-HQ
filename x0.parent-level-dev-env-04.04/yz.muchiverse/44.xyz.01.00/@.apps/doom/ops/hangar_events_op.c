@@ -44,6 +44,7 @@ int main(int argc, char **argv) {
     int hx = 0, hy = 0, have_h = 0, halive = 0, keyred = 1, have_key = 0;
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
+    char face = 'S';           /* 2026-12-23: facing= in the projection (N E S W): the marine row turns to it and walks after a move */
     char hitid[32] = "";           /* 2026-12-01 (hit flash): last_hit in the projection: the monster the last input hit ("" = none) */
     int hitseq = 0;                /* 2026-12-22 (D259): last_hit_seq: the number of the player action that made the hit */
     /* 2026-12-01 (D197, step 5): an optional second folder is where events.txt goes (the rig files sit beside it); the state is always argv[1] */
@@ -65,6 +66,7 @@ int main(int argc, char **argv) {
         if (!strcmp(line, "status=alive")) halive = 1;
         if (!strncmp(line, "shot_dir=", 9)) { sdir = line[9] == 'N' || line[9] == 'E' || line[9] == 'S' || line[9] == 'W' ? line[9] : 0; continue; }
         if (!strncmp(line, "shot_len=", 9)) { slen = atoi(line + 9); continue; }
+        if (!strncmp(line, "facing=", 7)) { face = line[7] == 'N' || line[7] == 'E' || line[7] == 'W' ? line[7] : 'S'; continue; }
         if (!strncmp(line, "last_action=", 12)) { lact = !strcmp(line + 12, "fire") ? 2 : !strcmp(line + 12, "move") ? 1 : 0; continue; }
         if (!strncmp(line, "last_hit_seq=", 13)) { hitseq = atoi(line + 13); continue; }
         if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
@@ -88,7 +90,7 @@ int main(int argc, char **argv) {
     snprintf(tp, sizeof tp, "%s.tmp", ep);
     f = fopen(tp, "w"); if (!f) return 9;
     fprintf(f, "SECTION | KEY | VALUE\n");
-    if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:asa 0 2 0\n", hx, hy);
+    if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:asa %ld %d %d\n", hx, hy, lact == 1 ? stamp_ms() : 0L, face == 'N' ? 8 : face == 'E' ? 6 : face == 'W' ? 4 : 2, lact == 1 ? 1 : 0);   /* index = the move stamp, direction = the facing, pattern 1 = walk (the engine ends it after rig_walk_ms) */
     /* The last shot is a TRACER: a thin yellow box along the shot at eye height, starting 0.35 cells in front of the
      * cell centre so the eye (HUD z 1, centre of the cell) is not inside it. Ankle height 0.20 sat on the floor and
      * read as no bullet. A move clears shot_len, so the tracer lasts one action. */

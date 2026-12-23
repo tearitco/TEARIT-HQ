@@ -1,0 +1,26 @@
+# doom-open-drive.pdl (2026-12-23, owner: "make a harness for these keypress drive opening instead of using scripts or doing it manually"): from ANY editor state to the Doom book on page E1M1 Hangar,
+# driven through the window's own screen words (labels), a stranger's route: the book menu, its search field, the page menu. No hard-coded pixel.
+# Run: RELAY_DRIVE_NO_ESC=1 relay_drive <editor window pid> run @.apps/doom/tests/doom-open-drive.pdl <x window id>   (gentle mode: press sends no Esc and no p)
+# WHY: hand-sent digits landed in an OPEN menu and launched the wrong row (`default`, then the title screen) on 2026-12-23; a number typed into an open top-bar menu launches that row.
+# LESSONS BAKED IN (first two live runs failed 7/6 and 12/6, see the lyfedesk-taskbar-driving skill section 8): (1) `ensure` on label:search: is fooled, another "search:" exists on screen: prove the menu is open by its own `- cancel -` row;
+# (2) the search row is PRE-HIGHLIGHTED when the book menu opens, so ENTER arms it: pressing it by its two-digit nav number types the digits one by one and can land on another row; (3) after a pick the dropdown stays Active: two Esc close it.
+# Evidence: the last STEP reads the package's world_01 state. It names the SHARED package rpg-edit-hq-pchq; a window started from a numbered instance keeps its own world_01 under @.apps/rpg-edit-hq/instances/<id>/ (find yours with /proc/<pid>/environ PCHQ_PKG).
+# (4) a TWO-DIGIT nav number typed inside an open menu jumps on its FIRST digit (the 2 of 24 is already the book cell): `press label:E1M1 Hangar` (nav 24) landed on book default, page Desk 1. Inside a menu use arrow keys: the page list opens on Title, so down + enter is E1M1 Hangar.
+# STEP fields split on a bar, so no expectation holds one.
+STEP | in | off
+STEP | key | esc
+STEP | key | esc
+STEP | press | label:book:
+STEP | see | label:cancel
+STEP | key | enter
+STEP | type | doom
+STEP | see | label:Doom
+STEP | key | enter
+STEP | sleep | 4000
+STEP | key | esc
+STEP | key | esc
+STEP | press | label:page:
+STEP | see | label:E1M1 Hangar
+STEP | key | down
+STEP | key | enter
+STEP | expect | @.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01/state.txt | contains | desk_id=e1m1_hangar | 60

@@ -119,6 +119,16 @@ static int yaw_row(const char *cam) {
     fclose(f);
     return n;
 }
+/* XLEVEL row (2026-12-23, owner: "do something that makes sense to fix that 3rd person showing the bottom of the map"): `XLEVEL | <n>` in camera.pdl = the cursor height above the page floor (the HUD z). The third-person camera follows the cursor height: a window whose saved cursor sat at pos_z 0 on a page whose floor is 16 put the eye 16 levels UNDER the floor (the view showed the underside of the map). The hook presses the engine level keys x (up) and z (down) until pos_z = floor_z + n; no state is edited by hand. -9999 = no row. */
+static int xlevel_row(const char *cam) {
+    FILE *f = fopen(cam, "r");
+    if (!f) return -9999;
+    char ln[256];
+    int n = -9999, v;
+    while (n == -9999 && fgets(ln, sizeof ln, f)) if (!strncmp(ln, "XLEVEL", 6) && sscanf(ln, "XLEVEL | %d", &v) == 1 && v >= -50 && v <= 50) n = v;
+    fclose(f);
+    return n;
+}
 /* TP rows (2026-12-23, owner: "idle: show the player, MGSV view"; copy CoD/Halo/MGSV): `TP | <key> | <value>` rows in camera.pdl set camera-config keys (tp_style, tp_distance, tp_height, tp_look_down_deg, tp_shoulder, fp_eye_height ...)
  * for THIS window only: they are written into <PCHQ_PKG>/pieces/system/arrow_config.txt, which the engine re-reads. The first time, the file is copied to arrow_config.hookbase.txt; EVERY page open then rebuilds the config from that
  * base plus this page's rows, so a page with no TP rows (or no camera.pdl at all) restores the window's own look. A hand edit of arrow_config.txt in the same window is overwritten by the base on the next page open. */
@@ -357,6 +367,16 @@ int main(int argc, char **argv) {
             kv(xel, "possessed_id", cur, sizeof cur);
             if (!strcmp(cur, want)) break;
             send_key(keys, sess, "]");
+        }
+    }
+    int xl = xlevel_row(cam);
+    if (pkg && *pkg && xl != -9999) {   /* put the cursor on the floor (closed loop on the engine level keys, at most 3 rounds) */
+        char xel2[PB], man[PB], vb[64]; snprintf(xel2, sizeof xel2, "%s/pieces/xelector_01/state.txt", pkg); snprintf(man, sizeof man, "%s/pieces/system/board_manifest.txt", pkg);
+        for (int round = 0; round < 3; round++) {
+            vb[0] = 0; kv(man, "floor_z", vb, sizeof vb); int fz = atoi(vb); vb[0] = 0; kv(xel2, "pos_z", vb, sizeof vb); int pz = atoi(vb);
+            int need = fz + xl - pz; if (need == 0 || !vb[0]) break;
+            char burst[48]; int cnt = need > 0 ? need : -need; if (cnt > 40) cnt = 40; for (int i = 0; i < cnt; i++) burst[i] = need > 0 ? 'x' : 'z'; burst[cnt] = 0;
+            send_key(keys, sess, burst); sleep(2 + cnt / 8);
         }
     }
     int ty = yaw_row(cam);
