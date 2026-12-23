@@ -127,14 +127,15 @@ static void __attribute__((unused)) bv_rig_colors(const char *dir, const char *c
  * A model is built once per (skin, part, facing) and cached; a skin file is re-read at most once a second. Pure functions: the harness compiles this header alone. */
 #include <math.h>
 #define BV_RIG_SKIN_MAX 32   /* the largest skin side: the engine model grid (BV_GPU_MDL_DIM). The ONLY resolution limit: raise it with that constant, nothing else in this file is fixed. */
-typedef struct { unsigned char c[6][6][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX][3]; unsigned char a[6][6][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX]; int pd[6][3]; int rows; } BvRigSkin;   /* a = 1 where the csv has a row: a voxel with no row is EMPTY */   /* pd = w, h, d of each part IN VOXELS, read from the file (mini-voxel resolution is data), the defaults below when a part has no rows */
+typedef struct { unsigned char c[6][6][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX][3]; unsigned char a[6][6][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX]; int pd[6][3]; int rows; unsigned char in[6][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX][4]; } BvRigSkin;   /* in[part][di][vi][wi] = r g b 255 : an INTERIOR voxel (csv row `core,<part>,<wi>,<vi>,<di>,r,g,b`, D280: the body is NOT hollow, the inside carries the anatomy layers); alpha 0 = none. A shell cell with no face row but a core entry shows the core entry (a wound hole). Old engines ignore core rows. */   /* a = 1 where the csv has a row: a voxel with no row is EMPTY */   /* pd = w, h, d of each part IN VOXELS, read from the file (mini-voxel resolution is data), the defaults below when a part has no rows */
 static const int BV_RIG_PD[6][3] = { { 8, 8, 8 }, { 8, 12, 4 }, { 4, 12, 4 }, { 4, 12, 4 }, { 4, 12, 4 }, { 4, 12, 4 } };   /* w, h, d */
 static int __attribute__((unused)) bv_rig_skin_parse(const char *path, BvRigSkin *s) {
     int mxu[6][6], mxv[6][6]; memset(mxu, -1, sizeof mxu); memset(mxv, -1, sizeof mxv); int szs[6][3]; memset(szs, 0, sizeof szs);
     static const char *pn[6] = { "head", "torso", "rarm", "larm", "rleg", "lleg" }; static const char fn[7] = "FBLRTD";
     memset(s, 0, sizeof *s); FILE *f = fopen(path, "r"); if (!f) return 0; char line[128]; int n = 0;
     while (fgets(line, sizeof line, f)) { char p[16], fc; int u, v, r, g, b;
-        { char sp[16]; int a1, a2, a3; if (sscanf(line, " size,%15[^,],%d,%d,%d", sp, &a1, &a2, &a3) == 4) { for (int i = 0; i < 6; i++) if (!strcmp(sp, pn[i]) && a1 > 0 && a1 <= BV_RIG_SKIN_MAX && a2 > 0 && a2 <= BV_RIG_SKIN_MAX && a3 > 0 && a3 <= BV_RIG_SKIN_MAX) { szs[i][0] = a1; szs[i][1] = a2; szs[i][2] = a3; } continue; } } if (sscanf(line, " %15[^,],%c,%d,%d,%d,%d,%d", p, &fc, &u, &v, &r, &g, &b) != 7) continue;
+        { char sp[16]; int a1, a2, a3; if (sscanf(line, " size,%15[^,],%d,%d,%d", sp, &a1, &a2, &a3) == 4) { for (int i = 0; i < 6; i++) if (!strcmp(sp, pn[i]) && a1 > 0 && a1 <= BV_RIG_SKIN_MAX && a2 > 0 && a2 <= BV_RIG_SKIN_MAX && a3 > 0 && a3 <= BV_RIG_SKIN_MAX) { szs[i][0] = a1; szs[i][1] = a2; szs[i][2] = a3; } continue; } } { char cp[16]; int cw, cv, cd; if (sscanf(line, " core,%15[^,],%d,%d,%d,%d,%d,%d", cp, &cw, &cv, &cd, &r, &g, &b) == 7) { for (int i = 0; i < 6; i++) if (!strcmp(cp, pn[i]) && cw >= 0 && cw < BV_RIG_SKIN_MAX && cv >= 0 && cv < BV_RIG_SKIN_MAX && cd >= 0 && cd < BV_RIG_SKIN_MAX) { unsigned char *q = s->in[i][cd][cv][cw]; q[0] = (unsigned char)(r & 255); q[1] = (unsigned char)(g & 255); q[2] = (unsigned char)(b & 255); q[3] = 255; n++; } continue; } }
+        if (sscanf(line, " %15[^,],%c,%d,%d,%d,%d,%d", p, &fc, &u, &v, &r, &g, &b) != 7) continue;
         int pi = -1, fi = -1; for (int i = 0; i < 6; i++) if (!strcmp(p, pn[i])) pi = i; for (int i = 0; i < 6; i++) if (fc == fn[i]) fi = i;
         if (pi < 0 || fi < 0 || u < 0 || u >= BV_RIG_SKIN_MAX || v < 0 || v >= BV_RIG_SKIN_MAX) continue;
         s->a[pi][fi][v][u] = 1; if (u > mxu[pi][fi]) mxu[pi][fi] = u; if (v > mxv[pi][fi]) mxv[pi][fi] = v;
@@ -149,15 +150,18 @@ static int __attribute__((unused)) bv_rig_skin_build(const BvRigSkin *s, int par
     int w = s->pd[part][0], h = s->pd[part][1], d = s->pd[part][2], rx = -fz, rz = fx, GX = fx ? d : w, GZ = fx ? w : d, n = 0;
     dim[0] = GX; dim[1] = h; dim[2] = GZ; memset(out, 0, (size_t)GX * (size_t)h * (size_t)GZ * 4);
     for (int vi = 0; vi < h; vi++) for (int di = 0; di < d; di++) for (int wi = 0; wi < w; wi++) {
-        if (!(wi == 0 || wi == w - 1 || di == 0 || di == d - 1 || vi == 0 || vi == h - 1)) continue;            /* a closed shell is enough: the ray meets the surface first */
+        int shell = wi == 0 || wi == w - 1 || di == 0 || di == d - 1 || vi == 0 || vi == h - 1;   /* the SHELL is the skin; an interior voxel exists only where a `core` row says so (D280) */
+        const unsigned char *core = s->in[part][di][vi][wi];
+        if (!shell && !core[3]) continue;
         int fc, u, v;
         if (di == 0) { fc = 0; u = wi; v = vi; } else if (di == d - 1) { fc = 1; u = w - 1 - wi; v = vi; }
         else if (wi == w - 1) { fc = 2; u = di; v = vi; } else if (wi == 0) { fc = 3; u = d - 1 - di; v = vi; }
         else { fc = vi == 0 ? 4 : 5; u = wi; v = di; }
         float lat = (float)wi - (w - 1) / 2.f, fwd = (d - 1) / 2.f - (float)di, wx = -rx * lat + fx * fwd, wz = -rz * lat + fz * fwd;
         int gx = (int)floorf(wx + (GX - 1) / 2.f + 0.5f), gz = (int)floorf(wz + (GZ - 1) / 2.f + 0.5f), gy = h - 1 - vi; if (gx < 0 || gx >= GX || gz < 0 || gz >= GZ) continue;
-        if (!s->a[part][fc][v][u]) continue;
-        unsigned char *o = out + (((size_t)gz * (size_t)h + (size_t)gy) * (size_t)GX + (size_t)gx) * 4; const unsigned char *c = s->c[part][fc][v][u];
+        int skin_here = shell && s->a[part][fc][v][u];
+        if (!skin_here && !core[3]) continue;   /* no skin row and no core row: empty (a hole shows what is behind) */
+        unsigned char *o = out + (((size_t)gz * (size_t)h + (size_t)gy) * (size_t)GX + (size_t)gx) * 4; const unsigned char *c = (skin_here ? s->c[part][fc][v][u] : core);
         o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 255; n++; }
     return n;
 }
@@ -169,7 +173,7 @@ static const BvRigSkin * __attribute__((unused)) bv_rig_skin_get(const char *dir
     for (int i = 0; i < 4; i++) if (!strcmp(c[i].key, key)) s = i;
     if (s < 0 || c[s].t != now) {
         if (s < 0) { s = next; next = (next + 1) & 3; snprintf(c[s].key, sizeof c[s].key, "%s", key); c[s].has = 0; c[s].t = 0; }
-        char p[4700]; snprintf(p, sizeof p, "%s/rig_%s.skin.csv", dir, charset + 4); BvRigSkin t; int had = c[s].has; int n = bv_rig_skin_parse(p, &t);
+        char p[4700]; snprintf(p, sizeof p, "%s/rig_%s.skin.csv", dir, charset + 4); static BvRigSkin t; int had = c[s].has; int n = bv_rig_skin_parse(p, &t);
         if (n > 0 && (!had || memcmp(&t, &c[s].sk, sizeof t))) { c[s].sk = t; c[s].has = 1; for (int a = 0; a < 6; a++) for (int b = 0; b < 4; b++) c[s].m[a][b].built = 0; } else if (n <= 0) c[s].has = 0;
         c[s].t = now; }
     if (!c[s].has) return NULL;
