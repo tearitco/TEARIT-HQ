@@ -120,3 +120,5 @@ window { width: 1074px; height: 556px; background-color: #14161c; font-family: D
 /* 2026-11-18 the picked stamp of the Make stamp bank (Tear-it purple and gold) */
 .stamp-picked { background-color: #5a3b78; color: #f0c040; font-size: 10px; }
 
+/* table-driven (entity inventory) hotbar slots are wider so an icon and a label fit (D275) */
+.hb-wide { width: 150px; }

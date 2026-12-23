@@ -8,3 +8,6 @@ STAT | armor  | number | armor  | 100 | -  | -  | -  | -  | ARMOR | above_hotbar
 STAT | gun   | word   | item  | -  | - | - | - | - | -    | hotbar | always
 STAT | rounds| count  | ammo  | 999| - | - | - | - | 22 ammo | hotbar | always
 STAT | keys  | number | keys  | 9  | - | - | - | - | KEYS | hotbar | always
+ICON | gun | @.apps/doom/icons/pistol
+ICON | rounds | @.apps/doom/icons/ammo
+ICON | keys | @.apps/doom/icons/key

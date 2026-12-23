@@ -194,7 +194,7 @@
         <text label="${hb_title}  ${engine_label}" class="hb-quiet ov-title theme-3"/>
         <item id="hb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' toggle hb"/>
         <repeat count="${hb_n_slots}" bind="hb">
-          <item id="hbs${hb.#}" class="hb-slot skin-bar" label="${hb.text}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire use ${hb.key}"/>
+          <item id="hbs${hb.#}" class="hb-slot skin-bar sprite-inline sprite-big ${hb.cls}" label="${hb.text}" sprite="${hb.sprite}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire use ${hb.key}"/>
         </repeat>
       </row>
       <!-- 2026-11-04 the coin shop popup: pick an item in the Coin shop tab, then Buy / Sell / Close here (the "Show Choices" pattern of the rpg-space helm popup); it stays open so you can repeat, and shows the last answer -->

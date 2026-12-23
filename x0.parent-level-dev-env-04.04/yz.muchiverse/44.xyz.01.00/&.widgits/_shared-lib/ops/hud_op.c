@@ -9,6 +9,8 @@
  *   A key missing from state.txt means FULL for a meter (a game that does not use hunger still shows the apples full) and 0 for text.
  * feed output (key=value, nothing else): hud_on=1, then for each placement P in {bar, hand}: hud_n_P=<count>, and per stat i: hud_P_i_text=<label> <glyphs or number>.  (placement above_hotbar -> bar, right_hand -> hand.)
  * Inputs are clamped, never trusted; max/per must be 1..1000 (else exit 2, nothing on stdout); at most 16 stats; a malformed row is exit 2 naming its line number on stderr.
+
+ * ICON rows: `ICON | <stat id> | <png path>` (a path not starting with / is relative to $HOUSE) give the hotbar slot a picture (hb_i_sprite).
  *   hud_op publish <hud.pdl> <state.txt> <feed_out> <bar_x> <bar_y> <hand_x> <hand_y>   the driver call: writes the feed file atomically (gm_on=1, the feed, the position vars)
  * Exit: 0 ok, 2 usage or bad data, 3 a file is missing or not writable. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/hud_op.+x ops/hud_op.c */
 #include <ctype.h>
@@ -95,7 +97,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
         }
         if (k == 3 && !strcmp(p[0], "ICON")) {   /* ICON | <stat id> | <png path>: the picture of a hotbar slot (the engine/renderer shows it as the slot sprite); the stat row must come first */
             int hit = 0;
-            for (int q = 0; q < ns; q++) if (!strcmp(st[q].id, p[1])) { snprintf(st[q].icon, sizeof st[q].icon, "%s", p[2]); hit = 1; }
+            for (int q = 0; q < ns; q++) if (!strcmp(st[q].id, p[1])) { { const char *hh = getenv("HOUSE"); if (p[2][0] != '/' && hh && hh[0]) snprintf(st[q].icon, sizeof st[q].icon, "%s/%.300s", hh, p[2]); else snprintf(st[q].icon, sizeof st[q].icon, "%.390s", p[2]); }   /* a relative icon path is relative to $HOUSE */ hit = 1; }
             if (!hit) { fprintf(stderr, "ERR line %d: ICON for an unknown stat %s\n", lineno, p[1]); fclose(f); return 2; }
             continue;
         }
@@ -142,7 +144,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             }
         }
         if (pl == 2) {   /* placement hotbar: the entity INVENTORY as the editor hotbar slots (hb_*), only when the table has hotbar rows so every other game keeps its own bar; slots are labels (key none) */
-            if (shown) { fprintf(o, "hb_n_slots=%d\nhb_title=inventory\n", shown); for (int i = 0; i < shown; i++) fprintf(o, "hb_%d_text=%s\nhb_%d_key=none\nhb_%d_sprite=%s\n", i, out[i], i, i, icons[i]); }
+            if (shown) { fprintf(o, "hb_n_slots=%d\nhb_title=inventory\n", shown); for (int i = 0; i < shown; i++) fprintf(o, "hb_%d_text=%s\nhb_%d_key=none\nhb_%d_sprite=%s\nhb_%d_cls=hb-wide\n", i, out[i], i, i, icons[i], i); }
             continue;
         }
         fprintf(o, "hud_n_%s=%d\n", tags[pl], shown);

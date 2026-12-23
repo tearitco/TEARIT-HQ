@@ -1,0 +1,55 @@
+# sprite_csv_op + sprite_png_op (2026-12-23, D275: the hotbar shows images). sprite_csv_op writes the house sprite FOLDER (sprite.csv) the khtpm renderer draws; sprite_png_op (free-worker draft, read line by line) writes a PNG.
+# Hand values: a 3x3 sprite  "a.b / .ab / ba."  with a=255,0,0  b=0,128,255  and . transparent: row 0 = red, transparent, blue ...; header = resolution=3 and 4 comment/header lines; 9 pixel rows.
+# Refusals write nothing: non-square exits 4, an unknown character exits 4, a palette value over 255 exits 4, a missing file exits 3, bad usage exits 2.
+RESULTS | ../results/sprite_ops.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/csv.+x | $HOUSE/&.widgits/_shared-lib/ops/sprite_csv_op.c
+EXPECT_EXIT | 0 | csv-op-builds-with-no-warning
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/png.+x | $HOUSE/&.widgits/_shared-lib/ops/sprite_png_op.c
+EXPECT_EXIT | 0 | png-op-builds-with-no-warning
+WRITE | s.pdl | PAL \p a \p 255 \p 0 \p 0\nPAL \p b \p 0 \p 128 \p 255\nSPRITE \p t\nROW \p a.b\nROW \p .ab\nROW \p ba.\n
+WRITE | notsq.pdl | PAL \p a \p 1 \p 2 \p 3\nSPRITE \p t\nROW \p aa\nROW \p aa\nROW \p aa\n
+WRITE | unk.pdl | PAL \p a \p 1 \p 2 \p 3\nSPRITE \p t\nROW \p az\nROW \p aa\n
+WRITE | big.pdl | PAL \p a \p 1 \p 2 \p 300\nSPRITE \p t\nROW \p a\n
+CASE | csv
+RUN | $T/csv.+x | $T/s.pdl | $T/out
+EXPECT_EXIT | 0 | converts
+EXPECT_OUT | OK 3 | reports-resolution-3
+RUN | head | -n | 4 | $T/out/sprite.csv
+EXPECT_OUT | resolution=3 | header-resolution
+EXPECT_OUT | r,g,b,a | header-columns
+RUN | sed | -n | 5,7p | $T/out/sprite.csv
+EXPECT_OUT | 255,0,0,255 | first-pixel-is-red-opaque
+EXPECT_OUT | 0,0,0,0 | second-pixel-is-transparent
+EXPECT_OUT | 0,128,255,255 | third-pixel-is-blue-opaque
+RUN | wc | -l | $T/out/sprite.csv
+EXPECT_OUT | 13 | four-header-lines-plus-nine-pixels
+RUN | ls | $T/out
+EXPECT_OUT_LACKS | part | no-temp-file-left
+RUN | $T/csv.+x | $T/notsq.pdl | $T/o2
+EXPECT_EXIT | 4 | a-non-square-sprite-is-refused
+RUN | $T/csv.+x | $T/unk.pdl | $T/o3
+EXPECT_EXIT | 4 | a-character-with-no-palette-row-is-refused
+RUN | $T/csv.+x | $T/big.pdl | $T/o4
+EXPECT_EXIT | 4 | a-palette-value-over-255-is-refused
+RUN | $T/csv.+x | $T/nofile.pdl | $T/o5
+EXPECT_EXIT | 3 | a-missing-input-exits-3
+RUN | $T/csv.+x | $T/s.pdl
+EXPECT_EXIT | 2 | bad-usage-exits-2
+RUN | ls | $T
+EXPECT_OUT_LACKS | o2 | a-refusal-creates-no-output-folder
+CASE | png
+RUN | $T/png.+x | $T/s.pdl | $T/s.png | 4
+EXPECT_EXIT | 0 | png-converts
+EXPECT_OUT | OK 12x12 | scaled-by-4-is-12x12
+RUN | head | -c | 4 | $T/s.png
+EXPECT_OUT | PNG | png-signature
+RUN | ffmpeg | -nostdin | -loglevel | error | -y | -i | $T/s.png | -pix_fmt | rgba | -f | rawvideo | $T/s.raw
+EXPECT_EXIT | 0 | an-independent-decoder-reads-it
+RUN | wc | -c | $T/s.raw
+EXPECT_OUT | 576 | decoded-size-12x12x4
+RUN | $T/png.+x | $T/notsq.pdl | $T/bad.png | 99
+EXPECT_EXIT | 2 | a-scale-over-16-is-refused
+CLEAN |
