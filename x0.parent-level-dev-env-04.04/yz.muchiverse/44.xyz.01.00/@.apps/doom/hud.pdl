@@ -17,3 +17,6 @@ SET | gm_pop |
 SET | gm_title |
 SET | gm_chat_title |
 SET | gm_nl | 0
+# the state files this table reads (relative to the house): the marine stats and the held item. `hud_op page` (the page-change hook, every game) reads them.
+SOURCE | @.apps/piececraft-hq/pieces/system/maps/doom/state.pdl
+SOURCE | @.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/held.txt

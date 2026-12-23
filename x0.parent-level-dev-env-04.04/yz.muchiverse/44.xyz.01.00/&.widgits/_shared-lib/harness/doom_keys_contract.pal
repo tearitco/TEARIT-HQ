@@ -1,0 +1,4 @@
+# doom_keys_contract.pal - wiring check for the wrapping popup text. See cases/doom_keys_contract.pdl
+exec ./ops/+x/harness_case_op.+x cases/doom_keys_contract.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/doom_keys_contract.pdl
+halt

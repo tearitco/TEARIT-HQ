@@ -1,0 +1,31 @@
+# doom_keys_contract (2026-12-23, owner: Doom mirrors rmmc): the controls CONTRACT as a lint. Arrows walk (engine special case), b = fire, Enter = use, and NO game verb sits on a camera letter
+# (q e r t w a s d c v f z x y u i o p: the codes 113 101 114 116 119 97 115 100 99 118 102 122 120 121 117 105 111 112). It scans every tracked keybinds file that carries the Doom rows.
+# Negative control: a scratch copy with q (113) bound to turn must be counted as a violation (count 1), so the lint can fail. Patterns live in files because the harness splits RUN arguments on the bar.
+RESULTS | ../results/doom_keys_contract.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+WRITE | camera_pats.txt | ^VERB +[\p] 113 +[\p] DOOM_HANGAR\n^VERB +[\p] 101 +[\p] DOOM_HANGAR\n^VERB +[\p] 114 +[\p] DOOM_HANGAR\n^VERB +[\p] 116 +[\p] DOOM_HANGAR\n^VERB +[\p] 119 +[\p] DOOM_HANGAR\n^VERB +[\p] 97 +[\p] DOOM_HANGAR\n^VERB +[\p] 115 +[\p] DOOM_HANGAR\n^VERB +[\p] 100 +[\p] DOOM_HANGAR\n^VERB +[\p] 99 +[\p] DOOM_HANGAR\n^VERB +[\p] 118 +[\p] DOOM_HANGAR\n^VERB +[\p] 102 +[\p] DOOM_HANGAR\n^VERB +[\p] 122 +[\p] DOOM_HANGAR\n^VERB +[\p] 120 +[\p] DOOM_HANGAR\n^VERB +[\p] 121 +[\p] DOOM_HANGAR\n^VERB +[\p] 117 +[\p] DOOM_HANGAR\n^VERB +[\p] 105 +[\p] DOOM_HANGAR\n^VERB +[\p] 111 +[\p] DOOM_HANGAR\n^VERB +[\p] 112 +[\p] DOOM_HANGAR\n
+WRITE | bad_keybinds.pdl | VERB \p 113 \p DOOM_HANGAR:turn:L\nVERB \p 98 \p DOOM_HANGAR:fire\n
+WRITE | fire_pat.txt | ^VERB +[\p] 98 +[\p] DOOM_HANGAR:fire\n
+WRITE | use_pat.txt | ^VERB +[\p] 13 +[\p] DOOM_HANGAR:use\n
+WRITE | letterwalk_pat.txt | ^VERB +[\p] 106 +[\p] DOOM_HANGAR:move\n^VERB +[\p] 107 +[\p] DOOM_HANGAR:move\n^VERB +[\p] 108 +[\p] DOOM_HANGAR:move\n
+CASE | no-game-verb-on-a-camera-letter
+RUN | grep | -c | -E | -f | $T/camera_pats.txt | $HOUSE/@.apps/doom/doom-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | 0 | doom-pchq-binds-no-camera-letter
+RUN | grep | -c | -E | -f | $T/camera_pats.txt | $HOUSE/@.apps/piececraft-hq/pieces/system/keybinds.pdl
+EXPECT_OUT | 0 | piececraft-hq-binds-no-camera-letter
+RUN | grep | -c | -E | -f | $T/camera_pats.txt | $HOUSE/@.apps/doom4/doom-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | 0 | doom4-binds-no-camera-letter
+RUN | grep | -c | -E | -f | $T/camera_pats.txt | $T/bad_keybinds.pdl
+EXPECT_OUT | 1 | NEGATIVE-CONTROL-the-lint-does-count-a-violation
+CASE | the-rmmc-action-keys
+RUN | grep | -c | -E | -f | $T/fire_pat.txt | $HOUSE/@.apps/doom/doom-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | 1 | b-is-fire
+RUN | grep | -c | -E | -f | $T/use_pat.txt | $HOUSE/@.apps/doom/doom-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | 1 | enter-is-use
+RUN | grep | -c | -E | -f | $T/fire_pat.txt | $HOUSE/@.apps/piececraft-hq/pieces/system/keybinds.pdl
+EXPECT_OUT | 1 | b-is-fire-in-the-shared-template
+RUN | grep | -c | -E | -f | $T/letterwalk_pat.txt | $HOUSE/@.apps/doom/doom-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | 0 | the-old-letter-walk-keys-are-gone-arrows-walk
+CLEAN |

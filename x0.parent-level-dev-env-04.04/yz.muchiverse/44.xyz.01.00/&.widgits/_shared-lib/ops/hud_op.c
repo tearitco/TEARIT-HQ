@@ -15,6 +15,7 @@
  * Exit: 0 ok, 2 usage or bad data, 3 a file is missing or not writable. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/hud_op.+x ops/hud_op.c */
 #include <ctype.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
 #define MAXSTAT 16
@@ -96,6 +97,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             if (!bar) break;
             c = bar + 1;
         }
+        if (k == 2 && !strcmp(p[0], "SOURCE")) continue;   /* read by the `page` hook, not a stat */
         if (k == 3 && !strcmp(p[0], "SET")) {   /* SET | <var> | <value>: a variable this window sets for itself (the table's game owns the window: e.g. gmbar_on 0 hides another game's bar that the SHARED feed carries); the value may be empty */
             if (nset >= 16) { fprintf(stderr, "ERR line %d: too many SET rows\n", lineno); fclose(f); return 2; }
             snprintf(setk[nset], sizeof setk[0], "%.31s", p[1]); snprintf(setv[nset], sizeof setv[0], "%.63s", p[2]); nset++;
@@ -208,7 +210,46 @@ static int window_feed(const char *tabp, const char *statep, const char *out) {
     if (rename(tmp, out) != 0) { remove(tmp); fprintf(stderr, "ERR rename\n"); return 3; }
     return 0;
 }
+/* page: the PAGE-CHANGE HOOK for every game (owner 2026-12-23: health and food on screen for all engines while an entity is possessed). `hud_op page <house> <book> <page>`, run by the editor with the window's
+ * PCHQ_PKG in the environment. A book opts in by shipping <house>/@.apps/<book>/hud.pdl; its `SOURCE | <path relative to the house>` rows name the state files (the entity stats, the held item) the table reads.
+ * Writes THIS window's two files (never the shared feed): <window board folder>/state/hud_ui.txt (hotbar inventory, SET overrides) and <window root>/pieces/display/hud_lines.txt (the engine-drawn stat lines,
+ * which the engine shows only while something is possessed). A book with no hud.pdl: exit 0, nothing written. Exit 0 ok, 2 usage / bad table, 3 a state file is missing. */
+static int page(const char *house, const char *book) {
+    const char *pkg = getenv("PCHQ_PKG");
+    if (!pkg || !*pkg) return 0;
+    char tab[1100], bstate[1100], disp[1100], hui[1100], hln[1100], srcs[2200] = "";
+    snprintf(tab, sizeof tab, "%.500s/@.apps/%.400s/hud.pdl", house, book);
+    FILE *f = fopen(tab, "r");
+    if (!f) return 0;
+    char ln[512];
+    while (fgets(ln, sizeof ln, f)) {
+        if (strncmp(ln, "SOURCE", 6)) continue;
+        char *b1 = strchr(ln, '|');
+        if (!b1) continue;
+        char *s = b1 + 1;
+        while (*s == ' ') s++;
+        size_t n = strlen(s);
+        while (n && (s[n-1] == '\n' || s[n-1] == '\r' || s[n-1] == ' ')) s[--n] = 0;
+        if (!n || strlen(srcs) + n + strlen(house) + 3 >= sizeof srcs) continue;
+        if (srcs[0]) strcat(srcs, ",");
+        strcat(srcs, s[0] == '/' ? "" : house);
+        if (s[0] != '/') strcat(srcs, "/");
+        strcat(srcs, s);
+    }
+    fclose(f);
+    if (!srcs[0]) { fprintf(stderr, "ERR %s has no SOURCE row\n", tab); return 2; }
+    if (strstr(pkg, "/instances/")) snprintf(bstate, sizeof bstate, "%.1000s/board/state", pkg);
+    else { char up[1100]; snprintf(up, sizeof up, "%s", pkg); char *sl = strrchr(up, '/'); if (sl) *sl = 0; snprintf(bstate, sizeof bstate, "%.1000s/board/state", up); }
+    snprintf(disp, sizeof disp, "%.1000s/pieces/display", pkg);
+    mkdir(disp, 0755);
+    snprintf(hui, sizeof hui, "%.1000s/hud_ui.txt", bstate);
+    snprintf(hln, sizeof hln, "%.1000s/hud_lines.txt", disp);
+    int r1 = window_feed(tab, srcs, hui);
+    int r2 = lines(tab, srcs, hln);
+    return r1 ? r1 : r2;
+}
 int main(int argc, char **argv) {
+    if (argc == 5 && !strcmp(argv[1], "page")) return page(argv[2], argv[3]);
     if (argc == 5 && !strcmp(argv[1], "window")) return window_feed(argv[2], argv[3], argv[4]);
     if (argc == 5 && !strcmp(argv[1], "lines")) return lines(argv[2], argv[3], argv[4]);
     if (argc == 8 && !strcmp(argv[1], "meter")) {

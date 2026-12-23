@@ -64,15 +64,10 @@ OPT          | ctx_menu_enabled   | 1
 VERB         | 109                | CTX_MENU
 
 # ── Doom hangar (2026-12-01, owner: the keys): these fire only with In: on; doom_event.sh hangar does nothing outside the Doom hangar desk ──
-VERB         | 106                | DOOM_HANGAR:move:N
-VERB         | 107                | DOOM_HANGAR:move:S
-VERB         | 108                | DOOM_HANGAR:move:E
-VERB         | 98                 | DOOM_HANGAR:move:W
+VERB         | 98                 | DOOM_HANGAR:fire
+VERB         | 13                 | DOOM_HANGAR:use   # Enter (rmmc: use / take the helm); 2026-12-23 owner: b fire, Enter use; walk = arrows, turn = the camera q/e (engine); the old letter walk j k l, turn q e and restart z rows are gone because those are camera keys
 VERB         | 110                | DOOM_HANGAR:fire
-VERB         | 113                | DOOM_HANGAR:turn:L
-VERB         | 101                | DOOM_HANGAR:turn:R
 VERB         | 32                 | DOOM_HANGAR:use
-VERB         | 122                | DOOM_HANGAR:restart
 VERB         | 46                 | DOOM_HANGAR:tick
 
 # ── input options ──

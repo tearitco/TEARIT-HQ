@@ -2823,8 +2823,8 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
 
     /* 2026-12-23 THE ENTITY STAT LINES (D275, owner: hp / food small on black like the other HUD lines, bottom right, no big panel): up to 6 lines the GAME writes to <root>/pieces/display/hud_lines.txt as
      * l0=<text> l1=<text> ... (written by the op hud_op lines from the entity stat table). Drawn bottom-right with the same black-backed blit as the lines above, stacked upward from the bottom. Missing
-     * file or empty text = nothing drawn (frame unchanged). hud.pdl `OPT | hud_lines | 0` turns it off. */
-    if (hud_pdl_int(pdl, "hud_lines", 1)) {
+     * file or empty text = nothing drawn (frame unchanged). hud.pdl `OPT | hud_lines | 0` turns it off. Drawn ONLY while the xelector is possessing something. */
+    if (hud_pdl_int(pdl, "hud_lines", 1) && xel_look_controlling(g_xelector_possessed_id)) {   /* owner 2026-12-23: health and food only while something is POSSESSED (a bare HP with nobody to belong to is confusing); every game, one rule */
         char lp[PATH_BUF], lt[6][64]; int ln = 0;
         snprintf(lp, sizeof(lp), "%s/pieces/display/hud_lines.txt", game_root);
         for (int li = 0; li < 6; li++) { char kk[8]; snprintf(kk, sizeof kk, "l%d", li); lt[ln][0] = 0; read_kv_str(lp, kk, lt[ln], sizeof(lt[0])); if (lt[ln][0]) ln++; }
