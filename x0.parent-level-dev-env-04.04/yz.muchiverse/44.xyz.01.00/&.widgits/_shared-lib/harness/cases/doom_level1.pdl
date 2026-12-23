@@ -14,14 +14,14 @@ EXPECT_EXIT | 0 | start
 RUN | $T/dh.+x | $T/house | project
 EXPECT_EXIT | 0 | project-the-fresh-ledger
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
-EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 9 64 220 20 30 key | the-red-key-is-on-the-desk
+EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 9 64 220 20 30 rig:key | the-red-key-is-on-the-desk
 EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 0 2 6 | nobody-is-dead-yet
 RUN | $T/dh.+x | $T/house | move | N
 RUN | $T/dh.+x | $T/house | move | N
 EXPECT_OUT_IS | ok move N status=alive pos_x=9 pos_y=64 hp=100 ammo=50 | the-second-step-takes-the-red-key
 EXPECT_HAS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | key_red=1 | the-ledger-projection-records-the-key
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
-EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 9 64 220 20 30 key | the-key-leaves-the-desk-once-it-is-taken
+EXPECT_LACKS | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | 9 64 220 20 30 rig:key | the-key-leaves-the-desk-once-it-is-taken
 RUN | $T/dh.+x | $T/house | move | E
 RUN | $T/dh.+x | $T/house | use
 EXPECT_OUT_IS | ok use status=alive pos_x=10 pos_y=64 hp=100 ammo=50 | the-door-is-used

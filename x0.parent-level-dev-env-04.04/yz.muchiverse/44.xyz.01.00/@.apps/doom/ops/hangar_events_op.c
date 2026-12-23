@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
      * A monster or barrel hit stops on the near face of its cell. A wall stop is the face after the last open cell. */
     /* PICKUP red is cell 9,64 in hangar/rules.pdl. Drawn only while key_red is still 0, and only on the hangar desk. */
     if (have_key && keyred == 0 && !strstr(ep, "e1m2_annex"))
-        fprintf(f, "9 64 220 20 30 key 0 2 0\n");
+        fprintf(f, "9 64 220 20 30 rig:key 0 2 0\n");   /* 2026-12-23: the red key is a small bobbing rig (rig_key.pdl), not a one-cell red cube */
     if (!settle && have_h == 3 && sdir && (slen > 0 || lact == 2)) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
         /* Start 1.2 cells out so the eye is not inside the rod. The rod sits above the floor, not across the lens. */
