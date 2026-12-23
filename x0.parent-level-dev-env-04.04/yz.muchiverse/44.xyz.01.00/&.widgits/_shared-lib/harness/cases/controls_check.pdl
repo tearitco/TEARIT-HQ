@@ -1,0 +1,105 @@
+# controls_check (2026-12-22): controls_check_op, expectations HAND-valued from the fixture (same as @.apps/doom/jobs/cc_judge.txt): 4 checks in groups camera(2) hero(1) build(1); evidence: cam.fp FAIL then PASS (last wins), cam.top PASS, orphan zz.none ignored, hero.jump BLOCKED.
+# Negative control: a mutant op ("BLOCKED" -> "BLOCKEX") must refuse BLOCKED evidence and print no "BLOCKED hero.jump" in next.
+RESULTS | ../results/controls_check.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cc.+x | $HOUSE/&.widgits/_shared-lib/ops/controls_check_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | sh | -c | printf '# fixture\nCHECK \p cam.fp \p camera \p first person view \p keys f y \p floor visible \p -\nCHECK \p cam.top \p camera \p top down \p shot 11 69 \p all visible \p cam_case\nCHECK \p hero.jump \p hero \p animated jump \p space \p arc \p -\nCHECK \p build.place \p build \p place entity \p click \p row added \p -\n' > $T/c.pdl
+EXPECT_EXIT | 0 | controls-fixture-written
+RUN | sh | -c | printf 'EVID \p 100 \p cam.fp \p FAIL \p a \p first try \p -\nEVID \p 200 \p cam.fp \p PASS \p a \p level 4 \p x.png\nEVID \p 150 \p cam.top \p PASS \p b \p ok \p -\nEVID \p 300 \p zz.none \p PASS \p b \p orphan \p -\nEVID \p 400 \p hero.jump \p BLOCKED \p b \p no jump yet \p -\n' > $T/e.txt
+EXPECT_EXIT | 0 | evidence-fixture-written
+
+CASE | report
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/e.txt report > $T/r.out
+EXPECT_EXIT | 0 | report-exits-0
+RUN | sh | -c | wc -l < $T/r.out
+EXPECT_OUT_IS | 8 | HAND-3-groups-with-4-check-lines-plus-TOTAL-is-8
+RUN | grep | -cxF | GROUP camera total=2 pass=2 fail=0 blocked=0 unknown=0 | $T/r.out
+EXPECT_OUT_IS | 1 | HAND-camera-both-pass-last-row-wins
+RUN | grep | -cxF | GROUP hero total=1 pass=0 fail=0 blocked=1 unknown=0 | $T/r.out
+EXPECT_OUT_IS | 1 | HAND-hero-blocked
+RUN | grep | -cxF | GROUP build total=1 pass=0 fail=0 blocked=0 unknown=1 | $T/r.out
+EXPECT_OUT_IS | 1 | HAND-build-unknown-no-row
+RUN | grep | -cxF | TOTAL total=4 pass=2 fail=0 blocked=1 unknown=1 | $T/r.out
+EXPECT_OUT_IS | 1 | HAND-total-line-orphan-id-ignored
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/e.txt report hero > $T/rh.out
+RUN | sh | -c | wc -l < $T/rh.out
+EXPECT_OUT_IS | 3 | HAND-one-group-is-3-lines
+RUN | grep | -c | ^[ ][ ]BLOCKED hero[.]jump |  $T/rh.out
+EXPECT_OUT_IS | 1 | HAND-indented-check-line
+RUN | grep | -cxF | TOTAL total=1 pass=0 fail=0 blocked=1 unknown=0 | $T/rh.out
+EXPECT_OUT_IS | 1 | HAND-one-group-total
+
+CASE | next
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/e.txt next
+EXPECT_OUT_IS | UNKNOWN build.place \p click\nBLOCKED hero.jump \p space | HAND-unknown-before-blocked
+RUN | sh | -c | cp $T/e.txt $T/e2.txt; printf 'EVID \p 500 \p build.place \p FAIL \p c \p broke \p -\nEVID \p 600 \p cam.top \p FAIL \p c \p regressed \p -\n' >> $T/e2.txt; $T/cc.+x $T/c.pdl $T/e2.txt next
+EXPECT_OUT_IS | FAIL cam.top \p shot 11 69\nFAIL build.place \p click\nBLOCKED hero.jump \p space | HAND-FAIL-then-UNKNOWN-then-BLOCKED-order
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/missing.txt next
+EXPECT_OUT_IS | UNKNOWN cam.fp \p keys f y\nUNKNOWN cam.top \p shot 11 69\nUNKNOWN hero.jump \p space\nUNKNOWN build.place \p click | HAND-missing-evidence-file-means-all-UNKNOWN
+
+CASE | gate
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/e.txt gate camera
+EXPECT_OUT_IS | GATE OK camera | gate-ok-camera
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/e.txt gate camera hero build > $T/g.out
+EXPECT_EXIT | 1 | gate-fail-exits-1
+RUN | cat | $T/g.out
+EXPECT_OUT_IS | GATE FAIL hero.jump BLOCKED\nGATE FAIL build.place UNKNOWN\nGATE FAIL total=2 | HAND-two-failing-checks-and-total
+RUN | $T/cc.+x | $T/c.pdl | $T/e.txt | gate | nosuchgroup
+EXPECT_EXIT | 2 | unknown-group-exits-2
+
+CASE | evidence
+RUN | cp | $T/e.txt | $T/e3.txt
+RUN | sh | -c | wc -l < $T/e3.txt
+EXPECT_OUT_IS | 5 | HAND-five-rows-before
+RUN | $T/cc.+x | $T/c.pdl | $T/e3.txt | evidence | build.place | PASS | c | placed 1 entity | out.png
+EXPECT_EXIT | 0 | evidence-append-accepted
+RUN | sh | -c | wc -l < $T/e3.txt
+EXPECT_OUT_IS | 6 | HAND-exactly-one-row-appended
+RUN | sh | -c | tail -n 1 $T/e3.txt \p grep -Ec '^EVID [\p] [0-9]+ [\p] build[.]place [\p] PASS [\p] c [\p] placed 1 entity [\p] out[.]png'
+EXPECT_OUT_IS | 1 | the-last-row-has-the-exact-format
+RUN | sh | -c | $T/cc.+x $T/c.pdl $T/e3.txt gate build
+EXPECT_OUT_IS | GATE OK build | gate-flips-to-OK-after-evidence
+RUN | $T/cc.+x | $T/c.pdl | $T/e3.txt | evidence | nope | PASS | a | x
+EXPECT_EXIT | 2 | unknown-id-refused
+RUN | $T/cc.+x | $T/c.pdl | $T/e3.txt | evidence | cam.fp | MAYBE | a | x
+EXPECT_EXIT | 2 | bad-verdict-refused
+RUN | $T/cc.+x | $T/c.pdl | $T/e3.txt | evidence | cam.fp | PASS | a | has\pbar
+EXPECT_EXIT | 2 | note-with-a-bar-refused
+RUN | sh | -c | wc -l < $T/e3.txt
+EXPECT_OUT_IS | 6 | refused-evidence-added-no-row
+
+CASE | lint
+RUN | sh | -c | $T/cc.+x $T/c.pdl lint
+EXPECT_OUT_IS | LINT OK checks=4 groups=3 | HAND-4-checks-3-groups
+RUN | sh | -c | printf 'CHECK \p a \p g \p w \p h \p e \p -\nCHECK \p a \p g \p w \p h \p e \p -\n' > $T/l1.pdl; $T/cc.+x $T/l1.pdl lint
+EXPECT_EXIT | 1 | lint-duplicate-id-fails
+RUN | sh | -c | printf 'CHECK \p a \p g \p w \p h \p e\n' > $T/l2.pdl; $T/cc.+x $T/l2.pdl lint
+EXPECT_EXIT | 1 | lint-six-fields-fails
+RUN | sh | -c | printf 'CHECK \p A B \p g \p w \p h \p e \p -\n' > $T/l3.pdl; $T/cc.+x $T/l3.pdl lint
+EXPECT_EXIT | 1 | lint-bad-id-with-space-fails
+RUN | sh | -c | printf 'NOTE \p a \p g \p w \p h \p e \p -\n' > $T/l4.pdl; $T/cc.+x $T/l4.pdl lint
+EXPECT_EXIT | 1 | lint-non-CHECK-row-fails
+RUN | sh | -c | printf '# only a comment\n' > $T/l5.pdl; $T/cc.+x $T/l5.pdl lint
+EXPECT_EXIT | 1 | lint-empty-file-fails
+RUN | cp | $HOUSE/&.widgits/controls-check/controls.pdl | $T/real.pdl
+RUN | sh | -c | $T/cc.+x $T/real.pdl lint > $T/real.out
+RUN | grep | -c | ^LINT OK | $T/real.out
+EXPECT_OUT_IS | 1 | REAL-DATA-the-live-controls-list-lints-OK
+RUN | $T/cc.+x
+EXPECT_EXIT | 2 | no-arguments-is-usage-exit-2
+
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/controls_check_op.c | $T/m.c
+RUN | sed | -i | s/"BLOCKED"/"BLOCKEX"/g | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/controls_check_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | sh | -c | cp $T/e.txt $T/e4.txt; $T/m.+x $T/c.pdl $T/e4.txt evidence build.place BLOCKED c why
+EXPECT_EXIT | 2 | CONTROL-the-mutant-refuses-BLOCKED-evidence-so-an-accept-assertion-would-go-RED
+RUN | sh | -c | $T/m.+x $T/c.pdl $T/e.txt next \p grep -c '^BLOCKED hero.jump' \p\p true
+EXPECT_OUT_IS | 0 | CONTROL-the-mutant-prints-no-BLOCKED-line

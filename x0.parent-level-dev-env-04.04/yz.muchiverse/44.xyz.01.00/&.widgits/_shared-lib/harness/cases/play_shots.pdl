@@ -1,0 +1,80 @@
+# play_shots (2026-12-22): the play_shots_op dry run, expectations HAND-computed from the op header. Base script: top POV (level 8), first POV (level 4, yaw 450), 2 STEPs, DRYHOME default 3/180.
+# Per step: top = shot+now+now (3); first = f,y,c (4-3=1 level up),9 x q (450-180=270 -> -90 -> 9 presses),now,now (6). Step a also has 1 command: 10 + 9 = 19 lines + DONE = 20; shots = 2 POV x 2 STEP = 4.
+# ONCE: step b has no setup, only 2+2 nows: 10 + 4 = 14 + DONE = 15; bv_keys lines 8 -> 4. Negative control: a mutant op ("now" -> "nowx") must NOT match assertion (a).
+RESULTS | ../results/play_shots.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ps.+x | $HOUSE/&.widgits/_shared-lib/ops/play_shots_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p 0xw\nTOOLS \p /t\nPOV \p t \p top \p 1 2 3 4 5 6 7 8\nPOV \p f \p first \p 4 \p 450\n# STEP \p zz \p c \p echo comment-row\nSTEP \p a \p cap \p /x/#.desktop/a.sh go\nSTEP \p b \p cap2\n' > $T/a.pdl
+EXPECT_EXIT | 0 | the-base-fixture-is-written
+
+CASE | dry-run-lines
+RUN | sh | -c | $T/ps.+x $T/a.pdl /o --dry > $T/a.out
+EXPECT_EXIT | 0 | dry-run-exits-0
+RUN | sh | -c | wc -l < $T/a.out
+EXPECT_OUT_IS | 20 | HAND-19-commands-plus-DONE-is-20-lines
+RUN | grep | -cx | DONE steps=2 shots=4 | $T/a.out
+EXPECT_OUT_IS | 1 | HAND-DONE-steps-2-shots-4
+RUN | grep | -cxF | RUN /t/bv_keys.+x /s qqqqqqqqq | $T/a.out
+EXPECT_OUT_IS | 2 | HAND-nine-yaw-presses-q-once-per-step
+RUN | grep | -cxF | RUN /t/board_shot_op.+x /s 0xw /o/a_t.png shot 1 2 3 4 5 6 7 8 | $T/a.out
+EXPECT_OUT_IS | 1 | HAND-top-camera-line-for-step-a
+RUN | grep | -cxF | RUN /t/board_shot_op.+x /s 0xw /o/b_f.png now | $T/a.out
+EXPECT_OUT_IS | 2 | HAND-photo-taken-twice
+RUN | grep | -cxF | RUN /t/bv_keys.+x /s c | $T/a.out
+EXPECT_OUT_IS | 2 | HAND-one-level-up-key-c-per-step
+RUN | grep | -c | bv_keys | $T/a.out
+EXPECT_OUT_IS | 8 | HAND-eight-bv_keys-lines-without-ONCE
+
+CASE | once
+RUN | sh | -c | cp $T/a.pdl $T/o.pdl; printf 'ONCE\n' >> $T/o.pdl; $T/ps.+x $T/o.pdl /o --dry > $T/o.out
+EXPECT_EXIT | 0 | once-dry-run-exits-0
+RUN | grep | -c | bv_keys | $T/o.out
+EXPECT_OUT_IS | 4 | HAND-ONCE-leaves-4-bv_keys-lines-fewer-than-8
+RUN | sh | -c | wc -l < $T/o.out
+EXPECT_OUT_IS | 15 | HAND-ONCE-gives-15-lines
+
+CASE | third-and-first-keys
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nPOV \p p \p third \p 3 180\nSTEP \p a \p c\n' > $T/th.pdl; $T/ps.+x $T/th.pdl /o --dry > $T/th.out
+EXPECT_EXIT | 0 | third-script-runs
+RUN | grep | -c | bv_keys.+x /s u$ | $T/th.out
+EXPECT_OUT_IS | 1 | HAND-third-uses-key-u
+RUN | grep | -c | bv_keys.+x /s y$ | $T/th.out
+EXPECT_OUT_IS | 0 | HAND-third-does-not-use-y
+RUN | grep | -c | bv_keys.+x /s y$ | $T/a.out
+EXPECT_OUT_IS | 2 | HAND-first-uses-key-y-once-per-step
+
+CASE | hash-handling
+RUN | grep | -cxF | RUN /x/#.desktop/a.sh go | $T/a.out
+EXPECT_OUT_IS | 1 | a-hash-inside-a-line-is-kept
+RUN | grep | -c | comment-row | $T/a.out
+EXPECT_OUT_IS | 0 | a-line-starting-with-hash-is-a-comment
+
+CASE | bad-scripts
+RUN | sh | -c | sed '/^STEP/d' $T/a.pdl > $T/b1.pdl; $T/ps.+x $T/b1.pdl /o --dry
+EXPECT_EXIT | 2 | no-STEP-exits-2
+RUN | sh | -c | sed '/^POV/d' $T/a.pdl > $T/b2.pdl; $T/ps.+x $T/b2.pdl /o --dry
+EXPECT_EXIT | 2 | no-POV-exits-2
+RUN | sh | -c | cp $T/a.pdl $T/b3.pdl; printf 'BOGUS \p x\n' >> $T/b3.pdl; $T/ps.+x $T/b3.pdl /o --dry
+EXPECT_EXIT | 2 | unknown-row-kind-exits-2
+RUN | sh | -c | cp $T/a.pdl $T/b4.pdl; printf 'POV \p z \p sideways \p 1 2\n' >> $T/b4.pdl; $T/ps.+x $T/b4.pdl /o --dry
+EXPECT_EXIT | 2 | bad-POV-kind-exits-2
+RUN | sh | -c | sed '/^WINDOW/d' $T/a.pdl > $T/b5.pdl; $T/ps.+x $T/b5.pdl /o --dry
+EXPECT_EXIT | 2 | WINDOW-missing-exits-2
+RUN | $T/ps.+x
+EXPECT_EXIT | 2 | no-arguments-is-usage-exit-2
+
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/play_shots_op.c | $T/m.c
+RUN | sed | -i | s/"now"/"nowx"/ | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/play_shots_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | sh | -c | $T/m.+x $T/a.pdl /o --dry > $T/m.out
+EXPECT_EXIT | 0 | the-mutant-runs
+RUN | grep | -qxF | RUN /t/board_shot_op.+x /s 0xw /o/b_f.png now | $T/m.out
+EXPECT_EXIT | 1 | CONTROL-assertion-a-does-NOT-match-the-broken-op

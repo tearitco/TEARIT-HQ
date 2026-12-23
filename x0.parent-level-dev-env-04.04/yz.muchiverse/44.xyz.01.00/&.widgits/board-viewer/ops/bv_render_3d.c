@@ -159,6 +159,10 @@ static char house_root[MAX_PATH] = "";
  * instruction 2026-09-09 ("camera should be wider"). Override with
  * `fov_deg` in the host's pieces/system/arrow_config.txt. */
 static double g_fov_deg = 82.0;
+/* Third-person SHOULDER style (D262, owner 2026-12-22: "that's how the 3rd person camera is supposed to work", Metal Gear Solid V): a sideways offset of the
+ * mode-2 eye along the camera's right vector, in cells. `tp_style=shoulder` in arrow_config.txt sets it (default 0.8, key `tp_shoulder`); `orbit` (the default
+ * when the key is absent) leaves it 0 and the camera is byte-for-byte the old one. */
+static double g_tp_shoulder = 0.0;
 
 #ifdef _WIN32
 #include <windows.h>
@@ -3504,6 +3508,8 @@ static Camera build_camera(int camera_mode, double yaw_deg, double pitch_deg,
     }
     cam.right = right;
     cam.up = up;
+    if (camera_mode == 2 && g_tp_shoulder != 0.0)   /* D262: over-the-shoulder, the eye moves sideways and the look direction stays parallel: the hero sits off-centre, the crosshair centre is free */
+        cam.eye = v3_add(cam.eye, v3_scale(right, -g_tp_shoulder));   /* `right` here is the engine's mirrored vector: -shoulder puts a POSITIVE tp_shoulder on the hero's RIGHT (calibrated by photo 2026-12-22) */
 
     double fov_rad = g_fov_deg * M_PI_LOCAL / 180.0;
     cam.focal = (g_fh / 2.0) / tan(fov_rad / 2.0);
@@ -4287,9 +4293,14 @@ static int render_one_frame(void) {
     snprintf(cam_cfg_path, sizeof(cam_cfg_path), "%s/pieces/system/arrow_config.txt", focused_project_root);
     double fp_face_dist = read_kv_double(cam_cfg_path, "fp_face_distance", 0.3);
     double fp_eye_height = read_kv_double(cam_cfg_path, "fp_eye_height", 1.5);
-    double tp_distance = read_kv_double(cam_cfg_path, "tp_distance", 3.0);
-    double tp_height = read_kv_double(cam_cfg_path, "tp_height", 4.0);
-    double tp_look_down_deg = read_kv_double(cam_cfg_path, "tp_look_down_deg", 20.0);
+    /* D262: `tp_style` = orbit (default: today's camera) or shoulder (over the shoulder). The style only picks the DEFAULTS; every tp_* key still overrides. */
+    char tp_style[32] = ""; read_kv_str(cam_cfg_path, "tp_style", tp_style, sizeof(tp_style));
+    int tp_is_shoulder = (strcmp(tp_style, "shoulder") == 0);
+    double tp_distance = read_kv_double(cam_cfg_path, "tp_distance", tp_is_shoulder ? 5.0 : 3.0);
+    double tp_height = read_kv_double(cam_cfg_path, "tp_height", tp_is_shoulder ? 4.5 : 4.0);
+    double tp_look_down_deg = read_kv_double(cam_cfg_path, "tp_look_down_deg", tp_is_shoulder ? 12.0 : 20.0);
+    g_tp_shoulder = read_kv_double(cam_cfg_path, "tp_shoulder", tp_is_shoulder ? 0.9 : 0.0);
+    double tp_aim_fov = read_kv_double(cam_cfg_path, "tp_aim_fov", 55.0);
     int tp_collide = read_kv_int(cam_cfg_path, "tp_collide", 1);      /* 1 = the third-person eye is pulled toward the character out of solid blocks (spring arm); 0 = old behaviour */
     int use_gpu_render = read_kv_int(cam_cfg_path, "use_gpu_render", 0);
     /* leave a flag bv_dispatch can cheaply stat, so it knows whether to
@@ -4304,6 +4315,12 @@ static int render_one_frame(void) {
     g_fov_deg = read_kv_double(cam_cfg_path, "fov_deg", 82.0);
     if (g_fov_deg < 40.0) g_fov_deg = 40.0;
     if (g_fov_deg > 120.0) g_fov_deg = 120.0;
+    /* D262 aim zoom: while `aim=1` is in bv_state.txt (a projection the game bar writes from the aim verb) the third-person view narrows to tp_aim_fov. */
+    if (camera_mode == 2 && read_kv_int(state_path, "aim", 0) == 1) {
+        g_fov_deg = tp_aim_fov;
+        if (g_fov_deg < 30.0) g_fov_deg = 30.0;
+        if (g_fov_deg > 120.0) g_fov_deg = 120.0;
+    }
 
     /* adaptive resolution: bv_dispatch writes "1" to .bv_render_lod for
      * a mid-burst coalesced refresh (camera still moving), "0"/absent

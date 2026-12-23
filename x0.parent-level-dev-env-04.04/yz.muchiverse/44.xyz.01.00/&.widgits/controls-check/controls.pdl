@@ -134,3 +134,11 @@ CHECK | gun.models | gun | each gun has its own model, hand pose and numbers | h
 # ---- feel additions ----
 CHECK | feel.action.to.pixel | feel | the time from a key press to the changed frame | press a move or fire key, poll the frame hash | under 200 ms for a move; stated per verb (the ACTION itself is 64 to 163 ms, measured 2026-12-22; the redraw is NOT yet measured) | -
 CHECK | feel.db.speed | feel | the ledger and file path is fast enough, or a memory DB is needed | time a burst of 20 actions | per-action ms and CPU stated; decide wraith-alpha in-memory DB only if this fails (owner 2026-12-22) | -
+
+# ---- input: digit keys (D263, owner 2026-12-22) ----
+CHECK | input.digits.hotbar.in | input | in In mode the digits 1 to 9 pick hotbar slots | press 1..9 while possessed | held item changes per slot; no nav jump and no menu opens | rmmc_hotbar
+CHECK | input.digits.nav.out | input | outside In mode the digits are nav numbers | press a bar badge number with In off | the matching cell is activated, no game action | -
+CHECK | input.digits.badge.hash | input | in In mode the frame badges read # (inactive) | turn In on, photograph a bar | badges show # not a number (NOT BUILT as of 2026-12-22) | -
+CHECK | input.digits.no.collision | input | no book binds a bare digit to a non-hotbar action | scan every keybinds.pdl | zero rows (today: mcl-hq, cdda-hq, tcg-rpgce camera; rpg-dust, rpg-space, piececraft-hq, pet-trainer menus) | -
+CHECK | input.digits.doom.5.6 | input | Doom board: digits 5 and 6 pick hotbar slots, not menus | press 5 and 6 while In | the held item changes to slot 5 or 6 and no menu opens (piececraft-hq keybinds binds 5 and 6 to menus: UNTESTED collision) | -
+CHECK | input.shift.digits | input | Shift+digit symbols reach the game as actions | press ! @ $ % in In mode | the rebound camera or menu action runs; the layout is stated (US assumed) | -

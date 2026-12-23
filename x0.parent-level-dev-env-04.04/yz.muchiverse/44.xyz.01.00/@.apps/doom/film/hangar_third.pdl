@@ -3,7 +3,7 @@ SESSION | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04
 WINDOW | 0x2600002
 TOOLS | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/board-viewer/tools/+x
 ONCE |
-POV | tp | third | 2 | 180
+POV | tp | third | 3 | 180
 FACTS | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | pos_x,pos_y,hp,ammo,mon.imp1.hp,mon.imp1.x,mon.imp1.y,mon.imp2.x,mon.imp2.y
 STEP | 01 | Start: fresh game | sh @.apps/piececraft-hq/ops/doom_event.sh restart_game
 STEP | 02 | Move east | sh @.apps/piececraft-hq/ops/doom_event.sh hangar move E
