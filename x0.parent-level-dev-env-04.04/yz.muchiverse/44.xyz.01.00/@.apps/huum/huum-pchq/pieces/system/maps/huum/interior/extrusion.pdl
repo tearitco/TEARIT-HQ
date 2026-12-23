@@ -1,5 +1,6 @@
 SECTION      | KEY                | VALUE
 EXTRUDE      | W                  | 3
+EXTRUDE      | X                  | 1
 EXTRUDE      | d                  | 0
 EXTRUDE      | f                  | 0
 EXTRUDE      | 1                  | 0
@@ -30,4 +31,14 @@ EXTRUDE      | 7                  | 2
 EXTRUDE      | 8                  | -2
 EXTRUDE      | 9                  | 1
 EXTRUDE      | 0                  | 1
+EXTRUDE      | O                  | -4
+EXTRUDE      | H                  | -2
+EXTRUDE      | L                  | -3
+EXTRUDE      | B                  | 0
+EXTRUDE      | G                  | 0
+EXTRUDE      | F                  | 0
+EXTRUDE      | C                  | 1
+EXTRUDE      | D                  | 2
+EXTRUDE      | E                  | 3
+EXTRUDE      | R                  | 4
 EXTRUDE      | ~                  | 0

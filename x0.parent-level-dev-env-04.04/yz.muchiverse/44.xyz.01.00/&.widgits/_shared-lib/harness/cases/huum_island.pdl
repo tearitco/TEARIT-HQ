@@ -1,0 +1,67 @@
+# huum_island (2026-12-23, owner: "a small beachy island with trees, a lake and a small island, water all round, house flat; windows in the walls to see in and out"): huum_interior_op build reads island.pdl and windows.pdl (CONFIG drafted by Grok,
+# judged by awk judges and again here) and stamps the house into a 188 x 131 island: terrain letters with their extrusion (level - 1: water is sunk), the house offset by the # stamp (40,40), the wall padding outside the ring turned to grass,
+# windows as low wall cells (letter X, only where a room is behind them), trees as the house's own tree: tokens in scenery.txt, appended to the events by hangar_events_op (and NOT drawn when a desk has no scenery.txt: Doom). NEGATIVES: a tree on
+# water or a window on a floor cell is refused with exit 3 and writes NOTHING. Scratch only. (A literal pipe in a row is \p.)
+RESULTS | ../results/huum_island.txt
+ENV | LC_ALL | C
+
+CASE | the-island-is-built-around-the-house-from-data
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+EXPECT_EXIT | 0 | the-generator-builds-with-warnings-as-errors
+MKDIR | house/@.apps/rmmc
+COPY | @.apps/rmmc/biomes.pdl | house/@.apps/rmmc/biomes.pdl
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+EXPECT_EXIT | 0 | the-island-builds
+EXPECT_OUT | grid=188x131 | the-grid-is-the-island-188-by-131
+EXPECT_OUT | windows=47 of 74 | 47-of-the-74-windows-have-a-room-behind-them-(27-were-on-wall-padding-and-reverted-to-grass)
+EXPECT_OUT | trees=28 | 28-trees
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt | x=80 | the-player-starts-at-h1-shifted-by-the-stamp-offset-40-x
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt | y=80 | and-y
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | WXbwnkuoirjvgqyzmpea56780OHLCDER | the-solid-letters-are-the-house-letters-plus-water-and-hills
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | EXIT         \p 142 | the-exit-moved-with-the-house
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p O                  \p -4 | deep-ocean-is-sunk-(surface-height--3)
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p X                  \p 1 | a-window-is-a-low-wall
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p R                  \p 4 | rock-stands-4-levels-up
+RUN | sh | -c | head -c 4 $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt
+EXPECT_OUT | OOOO | the-top-left-corner-is-deep-ocean
+RUN | sh | -c | sed -n 49p $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt \p cut -c47
+EXPECT_OUT | X | a-window-sits-in-the-north-wall-ring-at-island-46-48-(house-6-8)
+RUN | sh | -c | sed -n 41p $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt \p cut -c41
+EXPECT_OUT | G | the-wall-padding-outside-the-ring-is-grass-now
+RUN | sh | -c | grep -c 'tree:6:2:4' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/scenery.txt
+EXPECT_OUT | 18 | 18-trees-are-the-6-2-4-kinds-(the-numbers-come-from-rmmc-biomes.pdl-not-copied)
+RUN | sh | -c | grep -c 'tree:5:1:4' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/scenery.txt
+EXPECT_OUT | 10 | and-10-are-the-5-1-4-kinds-(28-in-all)
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | the-events-op-builds
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play_state.txt.before-island-2026-12-23 | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play_state.txt
+RUN | $T/he.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior
+RUN | sh | -c | echo trees=$(grep -c 'tree:' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/events.txt) marine=$(grep -c 'rig:asa' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/events.txt)
+EXPECT_OUT | trees=28 marine=1 | the-events-hold-the-marine-AND-the-28-trees
+RUN | rm | -f | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/scenery.txt
+RUN | $T/he.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior
+RUN | sh | -c | echo trees=$(grep -c 'tree:' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/events.txt)
+EXPECT_OUT | trees=0 | NEGATIVE-a-desk-with-no-scenery.txt-draws-no-trees-(Doom-is-unchanged)
+
+CASE | NEGATIVE-a-tree-on-water-and-a-window-on-a-floor-cell-are-refused-and-nothing-is-written
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+MKDIR | house/@.apps/rmmc
+COPY | @.apps/rmmc/biomes.pdl | house/@.apps/rmmc/biomes.pdl
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
+RUN | sh | -c | echo "TREE \p tree_a \p 5 \p 5" >> $T/house/@.apps/huum/interior/island.pdl; $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build; echo rc=$?
+EXPECT_OUT | rc=3 | a-tree-on-deep-water-is-refused-with-exit-3
+EXPECT_OUT | is not on land | and-says-why
+EXPECT_NOFILE | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | and-nothing-was-written
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior_ok
+RUN | cp | $T/house/@.apps/huum/interior_ok/island.pdl | $T/house/@.apps/huum/interior/island.pdl
+RUN | sh | -c | echo "WINDOW \p 50 \p 30 \p on a floor cell" >> $T/house/@.apps/huum/interior/windows.pdl; $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build; echo rc=$?
+EXPECT_OUT | rc=3 | a-window-on-a-floor-cell-is-refused-with-exit-3
+EXPECT_OUT | is not a wall cell | and-says-why
+EXPECT_NOFILE | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | and-nothing-was-written-either

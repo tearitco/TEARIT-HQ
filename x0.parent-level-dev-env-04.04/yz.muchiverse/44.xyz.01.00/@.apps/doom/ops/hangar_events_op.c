@@ -61,6 +61,13 @@ static void wound_name(const char *argv0, const char *dir, const char *id, const
     if (strcmp(removed, "none")) { char *tok[16]; int nt = 0; for (char *t = strtok(removed, ","); t && nt < 16; t = strtok(NULL, ",")) tok[nt++] = t; for (int q = nt - 1; q >= 0 && nc < 16; q--) snprintf(cand[nc++], sizeof cand[0], "%.39s", tok[q]); }
     for (int q = 0; q < nc; q++) { char vp[1300]; snprintf(vp, sizeof vp, "%s/rig_%s~%s.skin.csv", dir, id, cand[q]); if (!access(vp, R_OK)) { snprintf(out, on, "%s~%s", id, cand[q]); return; } }
 }
+/* 2026-12-23 (owner: an island with trees around the huum house): STATIC SCENERY. The events file is written whole on every action, so static event rows (the house's own tree: tokens) would be wiped. A desk may carry
+ * scenery.txt (written by its generator, huum_interior_op build: a projection of its island.pdl TREE rows); its rows are appended unchanged. A desk with no scenery.txt (Doom's) draws exactly as before. */
+static void scenery_rows(const char *desk, FILE *out) {
+    char p[1100], ln[256]; snprintf(p, sizeof p, "%s/scenery.txt", desk); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { if (ln[0] == '#' || ln[0] == '\n' || !strncmp(ln, "SECTION", 7)) continue; fputs(ln, out); }
+    fclose(f);
+}
 /* D281 (2026-12-23): PORTALS are drawn as `rig:portal` rows (rig_portal.pdl beside the events, a small violet column) at every PORTAL row of @.apps/doom/hangar/portals.pdl whose desk is the desk of the projection (desk= in play_state.txt). No file, no portals. */
 static void portal_rows(const char *argv0, const char *desk, FILE *out) {
     char self[4096], path[4200], ln[300], *fl[8];
@@ -154,6 +161,7 @@ int main(int argc, char **argv) {
     if (have_key && keyred == 0 && strstr(ep, "e1m1_hangar"))      /* 2026-12-23: was `!strstr(e1m2_annex)`, so EVERY other desk drew the key too: the huum interior (51 rows) showed it at 9,64, outside the level, and the cursor could possess it (owner: "huum human is now a red voxel, floating outside the level"). Now only the hangar desk, as the comment says. */
         fprintf(f, "9 64 220 20 30 rig:key 0 2 0\n");   /* 2026-12-23: the red key is a small bobbing rig (rig_key.pdl), not a one-cell red cube */
     portal_rows(argv[0], pdesk, f);   /* D281 */
+    scenery_rows(argv[1], f);          /* static scenery of the desk (trees of the huum island), none for Doom */
     if (!settle && have_h == 3 && sdir && (slen > 0 || lact == 2)) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
         /* Start 1.2 cells out so the eye is not inside the rod. The rod sits above the floor, not across the lens. */

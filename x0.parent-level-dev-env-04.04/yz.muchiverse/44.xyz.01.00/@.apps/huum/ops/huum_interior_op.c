@@ -46,6 +46,17 @@ static char house_dir[1100], sol_all[128];
 static char grid[GH][GW + 1]; static int gw, gh;
 static char maps[1024], apps_dir[1100];
 static int errors = 0;
+/* THE ISLAND (2026-12-23, owner: a small beachy island with a forest, a lake and an islet all round the house, windows in the walls): optional CONFIG files island.pdl and windows.pdl beside style.pdl.
+ * TERRAIN | letter | name | level | tile | solid   level = the SURFACE height in metres (the house floor is 1, so the column extrusion is level-1); ROW | y | letters ('#' = the house is stamped here); TREE | kind | x | y
+ * (drawn as the house's own tree: token through <desk>/scenery.txt, which hangar_events_op appends to the events); ANIMAL rows are kept as data and NOT drawn (no body a non-rmmc page can place).
+ * GAME CONVENTION (stopgap until D278 platforms): only level-1 ground is walkable; water and hills are SOLID, so the player cannot wade or clip into a hill column. */
+typedef struct { char letter; char name[24]; int level, tile, solid; } Terr;
+typedef struct { char kind[16]; int x, y; } Tree;
+static Terr TR[24]; static int ntr;
+static Tree TT[96]; static int ntt;
+static int win_xy[128][2]; static int nwin, window_levels = 1;
+static int island_on = 0, ox = 0, oy = 0;
+static char big[GH][GW + 1]; static int bgw, bgh;
 
 #define BAD(...) do { fprintf(stderr, "refused: " __VA_ARGS__); fputc('\n', stderr); errors++; } while (0)
 
@@ -70,6 +81,7 @@ static int read_style(void) {
     while (fgets(ln, sizeof ln, f)) {
         char *fl[8]; if (ln[0] == '#') continue; int n = split(ln, fl, 8);
         if (!strcmp(fl[0], "WALL_LEVELS") && n >= 2) wall_levels = atoi(fl[1]);
+        else if (!strcmp(fl[0], "WINDOW_LEVELS") && n >= 2) window_levels = atoi(fl[1]);
         else if (!strcmp(fl[0], "EXIT") && n >= 3) { exit_x = atoi(fl[1]); exit_y = atoi(fl[2]); }
         else if (!strcmp(fl[0], "LETTER") && n == 6 && nl < MAXL && strlen(fl[1]) == 1) {
             Letter *l = &L[nl++]; l->letter = fl[1][0]; snprintf(l->what, sizeof l->what, "%s", fl[2]); l->ft = atoi(fl[3]); l->wt = atoi(fl[4]); l->solid = !strcmp(fl[5], "yes");
@@ -181,6 +193,87 @@ static int copy_missing(const char *from, const char *to) {
     fclose(a); return fclose(b) == 0;
 }
 
+/* ---- the island (see the comment at the top: island.pdl, windows.pdl) ---- */
+static const Terr *terr_of(char c) { for (int i = 0; i < ntr; i++) if (TR[i].letter == c) return &TR[i]; return NULL; }
+
+static int read_island(void) {
+    char p[1200], ln[1024]; snprintf(p, sizeof p, "%s/island.pdl", apps_dir); FILE *f = fopen(p, "r"); if (!f) return 0;
+    bgh = 0; bgw = 0;
+    while (fgets(ln, sizeof ln, f)) {
+        char *fl[8]; if (ln[0] == '#' || ln[0] == '\n') continue; int n = split(ln, fl, 8);
+        if (!strcmp(fl[0], "TERRAIN") && n == 6 && ntr < 24 && strlen(fl[1]) == 1) { Terr *t = &TR[ntr++]; t->letter = fl[1][0]; snprintf(t->name, sizeof t->name, "%s", fl[2]); t->level = atoi(fl[3]); t->tile = atoi(fl[4]); t->solid = !strcmp(fl[5], "yes") || t->level != 1; }
+        else if (!strcmp(fl[0], "ROW") && n == 3) { int y = atoi(fl[1]); size_t l = strlen(fl[2]); if (y < 0 || y >= GH || l >= GW) { BAD("island: row %d or its width %zu is out of range", y, l); continue; } memcpy(big[y], fl[2], l); big[y][l] = 0; if (y + 1 > bgh) bgh = y + 1; if ((int)l > bgw) bgw = (int)l; }
+        else if (!strcmp(fl[0], "TREE") && n == 4 && ntt < 96) { Tree *t = &TT[ntt++]; snprintf(t->kind, sizeof t->kind, "%s", fl[1]); t->x = atoi(fl[2]); t->y = atoi(fl[3]); }
+        else if (strcmp(fl[0], "ALLOW") && strcmp(fl[0], "ANIMAL") && strcmp(fl[0], "SECTION") && fl[0][0]) BAD("island: unreadable row starting %s (fields %d)", fl[0], n);
+    }
+    fclose(f); island_on = 1; return 1;
+}
+static void read_windows(void) {
+    char p[1200], ln[512]; snprintf(p, sizeof p, "%s/windows.pdl", apps_dir); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) {
+        char *fl[8]; if (ln[0] == '#' || ln[0] == '\n') continue; int n = split(ln, fl, 8);
+        if (!strcmp(fl[0], "WINDOW") && n >= 3 && nwin < 128) { win_xy[nwin][0] = atoi(fl[1]); win_xy[nwin][1] = atoi(fl[2]); nwin++; }
+        else if (strcmp(fl[0], "SECTION") && fl[0][0]) BAD("windows: unreadable row starting %s", fl[0]);
+    }
+    fclose(f);
+}
+static void apply_windows(void) {      /* a window is a wall cell turned into the low letter X (HOUSE coordinates, before the island offset) */
+    for (int i = 0; i < nwin; i++) { int x = win_xy[i][0], y = win_xy[i][1];
+        if (x < 0 || y < 0 || x >= gw || y >= gh || grid[y][x] != 'W') { BAD("window %d,%d is not a wall cell", x, y); continue; }
+        grid[y][x] = 'X'; }
+}
+/* the house grid is padded with solid wall cells outside the room ring (a margin of 3 and more); on the island they would hide the ring windows inside a wall mass. A W cell with no room-interior cell
+ * (not W, X or d) within one cell is OUTSIDE filler: the island's grass takes its place, so the wall ring is the real outer wall. */
+static int near_interior(int hx, int hy) {
+    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int x = hx + dx, y = hy + dy; if (x < 0 || y < 0 || x >= gw || y >= gh) continue; char c = grid[y][x]; if (c != 'W' && c != 'X' && c != 'd') return 1; }
+    return 0;
+}
+static void apply_island(void) {      /* stamp the house into the island grid, shift every house coordinate by the stamp's offset */
+    int minx = 9999, miny = 9999, maxx = -1, maxy = -1, cnt = 0;
+    for (int y = 0; y < bgh; y++) {
+        if ((int)strlen(big[y]) != bgw) { BAD("island: row %d has width %d, not %d", y, (int)strlen(big[y]), bgw); return; }
+        for (int x = 0; x < bgw; x++) if (big[y][x] == '#') { cnt++; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
+    }
+    if (cnt != gw * gh || maxx - minx + 1 != gw || maxy - miny + 1 != gh) { BAD("island: the # stamp is %dx%d with %d cells, the house is %dx%d", maxx - minx + 1, maxy - miny + 1, cnt, gw, gh); return; }
+    ox = minx; oy = miny; char fill = 0; for (int i = 0; i < ntr; i++) if (!strcmp(TR[i].name, "grass")) fill = TR[i].letter; if (!fill) { BAD("island: a TERRAIN named grass is needed (it replaces the wall padding outside the ring)"); return; }
+    for (int i = 0; i < ntr; i++) {
+        if (TR[i].letter == '#') continue;      /* the stamp marker is not a terrain */
+        if (letter_char(TR[i].letter)) { BAD("island: terrain letter %c is already a house letter", TR[i].letter); return; }
+        if (nl >= MAXL) { BAD("island: too many letters"); return; }
+        Letter *l = &L[nl++]; l->letter = TR[i].letter; snprintf(l->what, sizeof l->what, "terrain:%s", TR[i].name); l->ft = TR[i].tile; l->wt = TR[i].tile; l->solid = TR[i].solid;
+    }
+    for (int y = 0; y < bgh; y++) for (int x = 0; x < bgw; x++) {
+        char c = big[y][x];
+        if (c == '#') { char hc = grid[y - oy][x - ox]; if ((hc == 'W' || hc == 'X') && !near_interior(x - ox, y - oy)) hc = fill;      /* padding, and a window with no room behind it, become grass */ big[y][x] = hc; }
+        else if (!terr_of(c)) { BAD("island: letter %c at %d,%d is not a TERRAIN letter", c, x, y); return; }
+    }
+    for (int y = 0; y < bgh; y++) memcpy(grid[y], big[y], (size_t)bgw + 1);
+    for (int i = 0; i < ns; i++) { S[i].x += ox; S[i].y += oy; }
+    exit_x += ox; exit_y += oy; gw = bgw; gh = bgh;
+    for (int i = 0; i < ntt; i++) {
+        const Terr *g = (TT[i].x >= 0 && TT[i].y >= 0 && TT[i].x < gw && TT[i].y < gh) ? terr_of(grid[TT[i].y][TT[i].x]) : NULL;
+        if (!g || g->level < 1) BAD("island: tree %s at %d,%d is not on land", TT[i].kind, TT[i].x, TT[i].y);
+    }
+}
+/* replace every line of a file that starts with <prefix> by <repl> (one line); a missing file is left alone */
+static void rewrite_lines(const char *path, const char *prefix, const char *repl) {
+    FILE *f = fopen(path, "r"); if (!f) return; char *buf = (char *)malloc(65536); size_t n = fread(buf, 1, 65535, f); buf[n] = 0; fclose(f);
+    char *out = (char *)malloc(65536 + 512); size_t o = 0; for (char *s = buf; *s;) { char *e = strchr(s, '\n'); size_t l = e ? (size_t)(e - s) + 1 : strlen(s);
+        if (!strncmp(s, prefix, strlen(prefix))) { o += (size_t)snprintf(out + o, 512, "%s\n", repl); } else { memcpy(out + o, s, l); o += l; } s += l; }
+    out[o] = 0; char t[1400]; snprintf(t, sizeof t, "%s.tmp", path); FILE *w = fopen(t, "w"); if (w) { fputs(out, w); if (fclose(w) == 0) rename(t, path); } free(buf); free(out);
+}
+/* scenery.txt: the trees as the house's own tree: tokens (numbers = the TREE rows of rmmc biomes.pdl, no copy), one event row each; hangar_events_op appends the file to the events it projects */
+static int write_scenery(const char *dir) {
+    char bp[1300], ln[512]; snprintf(bp, sizeof bp, "%s/@.apps/rmmc/biomes.pdl", house_dir); FILE *f = fopen(bp, "r");
+    int tk[8][3], nk = 0; char kn[8][16];
+    if (f) { while (fgets(ln, sizeof ln, f) && nk < 8) { char *fl[8]; if (ln[0] == '#') continue; int n = split(ln, fl, 8); if (n >= 7 && !strcmp(fl[0], "TREE")) { snprintf(kn[nk], sizeof kn[nk], "%s", fl[1]); tk[nk][0] = atoi(fl[4]); tk[nk][1] = atoi(fl[5]); tk[nk][2] = atoi(fl[6]); nk++; } } fclose(f); }
+    char *out = (char *)malloc(16384); size_t o = (size_t)snprintf(out, 16384, "# PROJECTION of island.pdl TREE rows (huum_interior_op build, never hand-edit): static scenery event rows, appended to the events by hangar_events_op. x y r g b name stamp dir pose\n");
+    for (int i = 0; i < ntt; i++) { int k; for (k = 0; k < nk; k++) if (!strcmp(kn[k], TT[i].kind)) break;
+        if (k == nk) { fprintf(stderr, "island: tree kind %s is not a TREE row of rmmc biomes.pdl\n", TT[i].kind); free(out); return 0; }
+        o += (size_t)snprintf(out + o, 16384 - o, "%d %d 40 160 40 tree:%d:%d:%d 0 0 0\n", TT[i].x, TT[i].y, tk[k][0], tk[k][1], tk[k][2]); }
+    int ok = write_text(dir, "scenery.txt", out); free(out); return ok;
+}
+
 static int build(void) {
     char dir[1100], tmpl[1100], p[1300], q[1300]; snprintf(dir, sizeof dir, "%s/interior", maps); snprintf(tmpl, sizeof tmpl, "%s/e1m1_hangar", maps);
     mkdir(dir, 0755);
@@ -198,6 +291,8 @@ static int build(void) {
             unsigned char c = (unsigned char)L[i].letter; if (done[c]) continue; done[c] = 1;
             int lv = 0;
             if (!strncmp(L[i].what, "item:", 5)) { for (int k = 0; k < ni; k++) if (!strcmp(I[k].kind, L[i].what + 5)) { lv = levels_of(I[k].height); break; } }
+            else if (!strncmp(L[i].what, "terrain:", 8)) { const Terr *t = terr_of(L[i].letter); lv = t ? t->level - 1 : 0; }      /* surface height = level, the base surface is 1: extrusion = level - 1 (water: sunk) */
+            else if (!strcmp(L[i].what, "window")) lv = window_levels;
             m += (size_t)snprintf(ex + m, sizeof ex - m, "EXTRUDE      | %c                  | %d\n", L[i].letter, lv);
         }
         m += (size_t)snprintf(ex + m, sizeof ex - m, "EXTRUDE      | ~                  | 0\n");
@@ -237,6 +332,12 @@ static int build(void) {
         }
         snprintf(q, sizeof q, "%s/events.txt", dir);
         if (stat(q, &st) != 0) { char ev[256]; snprintf(ev, sizeof ev, "SECTION | KEY | VALUE\n%d %d 200 40 40 rig:asa 0 2 7\n", S[0].x, S[0].y); write_text(dir, "events.txt", ev); }
+        if (island_on) {      /* the start moved by the island offset: re-aim what depends on it (camera SHOT, the body, the marine row: all projections) and write the scenery */
+            char r1[200]; snprintf(q, sizeof q, "%s/camera.pdl", dir); snprintf(r1, sizeof r1, "SHOT | %d | %d | 180 | -30 | 0 | 0 | 8 | 3", S[0].x, S[0].y); rewrite_lines(q, "SHOT |", r1);
+            snprintf(q, sizeof q, "%s/mesh.txt", dir); snprintf(r1, sizeof r1, "pos_x=%d.50", S[0].x); rewrite_lines(q, "pos_x=", r1); snprintf(r1, sizeof r1, "pos_y=%d.50", S[0].y); rewrite_lines(q, "pos_y=", r1);
+            char ev[256]; snprintf(ev, sizeof ev, "SECTION | KEY | VALUE\n%d %d 200 40 40 rig:asa 0 2 7\n", S[0].x, S[0].y); write_text(dir, "events.txt", ev);
+            if (!write_scenery(dir)) return 9;
+        } else { snprintf(q, sizeof q, "%s/scenery.txt", dir); remove(q); }
     }
     return 0;
 }
@@ -247,12 +348,17 @@ int main(int argc, char **argv) {
     { char *a = strstr(maps, "/pieces/system/maps/huum"); if (!a) { fprintf(stderr, "usage: <maps dir> must end in .../huum-pchq/pieces/system/maps/huum\n"); return 2; }
       char base[1024]; snprintf(base, sizeof base, "%s", maps); char *pc = strstr(base, "/@.apps/huum/"); if (!pc) { fprintf(stderr, "usage: <maps dir> is not under @.apps/huum\n"); return 2; } pc[strlen("/@.apps/huum")] = 0;
       snprintf(apps_dir, sizeof apps_dir, "%s/interior", base); snprintf(house_dir, sizeof house_dir, "%s", base); house_dir[pc - base] = 0; }
-    if (read_style() && read_data()) { make_grid(); if (!errors) flood_check(); }
+    if (read_style() && read_data()) {
+        make_grid(); if (!errors) flood_check();
+        if (!errors) { read_windows(); if (nwin) { if (!letter_char('X')) BAD("windows.pdl needs LETTER X (window) in style.pdl"); else apply_windows(); } }
+        if (!errors && read_island()) apply_island();
+    }
     if (errors) { fprintf(stderr, "%d problem(s): nothing written\n", errors); return 3; }
     if (!strcmp(argv[2], "ascii")) { for (int y = 0; y < gh; y++) puts(grid[y]); return 0; }
     char solid[128]; solid_string(solid, sizeof solid); snprintf(sol_all, sizeof sol_all, "%s", solid);
     int items = 0; for (int i = 0; i < ni; i++) items++;
-    printf("grid=%dx%d rooms=%d doors=%d items=%d spawns=%d wall_levels=%d solid=%s\n", gw, gh, nr, nd, items, ns, wall_levels, solid);
+    int wins = 0; for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) if (grid[y][x] == 'X') wins++;
+    printf("grid=%dx%d rooms=%d doors=%d items=%d spawns=%d wall_levels=%d windows=%d of %d trees=%d solid=%s\n", gw, gh, nr, nd, items, ns, wall_levels, wins, nwin, ntt, solid);
     if (!strcmp(argv[2], "check")) return 0;
     if (!strcmp(argv[2], "build")) { int rc = build(); if (rc) { fprintf(stderr, "write failure\n"); return 9; } printf("built %s/interior\n", maps); return 0; }
     fprintf(stderr, "usage: huum_interior_op <maps dir> check|ascii|build\n"); return 2;

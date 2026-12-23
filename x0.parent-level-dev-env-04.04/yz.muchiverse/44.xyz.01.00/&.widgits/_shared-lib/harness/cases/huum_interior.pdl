@@ -1,3 +1,4 @@
+# 2026-12-23 (island): these cases test the HOUSE ALONE: the scratch copy drops island.pdl and windows.pdl so the expectations (start 40,40, 108x51) stay as they were; the island is case huum_island.
 # huum_interior (2026-12-23, owner: "build the interior page from grok's file"): the generator huum_interior_op turns the DATA (huum-interior.pdl drafted by grok, style.pdl) into the page
 # desk interior/ (map.txt, cells.txt, extrusion.pdl, START.txt ...). It must REFUSE bad data and write nothing (NEGATIVE controls below) and the outputs must be PROJECTIONS (a rebuild gives the same bytes).
 # Scratch house only (the live huum book is never written). The photo of the page is a separate job (a window), this case proves the DATA side.
@@ -8,12 +9,13 @@ CASE | the-interior-builds-from-grok-data-and-the-map-has-what-the-data-says
 SCRATCH |
 RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl | $T/house/@.apps/huum/interior/windows.pdl
 COPYDIR | @.apps/doom/hangar | house/@.apps/doom/hangar
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
 RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
 EXPECT_EXIT | 0 | the-interior-builds
 EXPECT_OUT | rooms=13 doors=12 items=68 spawns=9 | the-counts-are-groks-counts
-EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | Wbwnkuoirjvgqyzmpea56780 | the-rules-file-has-the-solid-letters
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | WXbwnkuoirjvgqyzmpea56780 | the-rules-file-has-the-solid-letters
 EXPECT_OUT | grid=108x51 | the-grid-is-the-rooms-plus-a-margin
 RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt
 EXPECT_OUT | x=40 | the-player-starts-at-spawn-h1-x
@@ -39,6 +41,7 @@ CASE | NEGATIVE-bad-data-is-refused-and-nothing-is-written
 SCRATCH |
 RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl | $T/house/@.apps/huum/interior/windows.pdl
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
 RUN | sed | -i | s/^DOOR \p bed1 \p hall \p 8 \p 27 \p 2 \p h$/DOOR \p bed1 \p hall \p 8 \p 20 \p 2 \p h/ | $T/house/@.apps/huum/interior/huum-interior.pdl
 RUN | sh | -c | $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build 2>&1; echo rc=$?
@@ -50,6 +53,7 @@ CASE | NEGATIVE-an-unreachable-room-and-an-overlapping-item-are-refused
 SCRATCH |
 RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl | $T/house/@.apps/huum/interior/windows.pdl
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
 RUN | sed | -i | /^DOOR \p office \p hall /d | $T/house/@.apps/huum/interior/huum-interior.pdl
 RUN | sh | -c | $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum check 2>&1; echo rc=$?

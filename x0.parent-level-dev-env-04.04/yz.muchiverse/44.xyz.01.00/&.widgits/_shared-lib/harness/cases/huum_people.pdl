@@ -1,0 +1,55 @@
+# huum_people (2026-12-23, owner: "other skaters doing tricks ... all skate, 4 now"): the skateboarding residents of the huum house. huum_people_op (drafted by a sub-agent, read line by line by claude) keeps them as a LEDGER (people.pdl: JOIN, TICK,
+# SKATE, TRICK rows) and projects them into mesh.txt as `inst<k>=` lines (15 numbers) for the engine. THIS case does NOT trust the agent's own checks: an independent awk wall check over the real built map, replay (same ledger = same bytes), the
+# projection touches only inst lines, refusals write nothing, and a NEGATIVE control (the op built with its solid-cell check removed) is caught by the wall check. Scratch only. (A literal pipe in a row is \p.)
+RESULTS | ../results/huum_people.txt
+ENV | LC_ALL | C
+
+CASE | the-skaters-glide-trick-and-never-enter-a-solid-cell
+SCRATCH |
+RUN | gcc | -std=c99 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hp.+x | $HOUSE/@.apps/huum/ops/huum_people_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds-with-warnings-as-errors
+MKDIR | m/interior
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | m/interior/map.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | m/interior/spawns.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/mesh.txt | m/interior/mesh.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/mesh.txt | mesh.orig
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | m/interior/crowd.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | m/interior.rules.pdl
+WRITE | go.sh | EXE=$1; D=$2; N=$3\n$EXE $D init \p\p exit 11\ni=0\nwhile [ $i -lt $N ]; do $EXE $D tick > /dev/null \p\p exit 12; i=$((i+1)); done\n
+WRITE | wall.sh | D=$1\nSOL=$(sed -n 's/^RULE *[\p] *solid *[\p] *//p' $D/../interior.rules.pdl)\nawk -v sol="$SOL" 'FNR==NR{g[FNR-1]=$0; h=FNR; next} /^(JOIN\pSKATE) /{split($0,f," [\p] "); x=int(f[4]); y=int(f[5]); n++; if(x<0\p\py<0\p\py>=h\p\px>=length(g[y])){bad++; next} c=substr(g[y],x+1,1); if(index(sol,c)>0) bad++} END{printf "rows=%d bad=%d\\n", n, bad+0}' $D/map.txt $D/people.pdl\n
+RUN | sh | $T/go.sh | $T/hp.+x | $T/m/interior | 200
+EXPECT_EXIT | 0 | init-and-200-ticks-ran
+RUN | sh | $T/wall.sh | $T/m/interior
+EXPECT_OUT | bad=0 | NO-person-ever-stood-on-a-solid-cell-or-outside-the-map-(my-own-awk-over-the-real-map)
+EXPECT_OUT | rows=804 | the-check-looked-at-804-rows-(4-JOIN-plus-4-times-200-SKATE)
+RUN | sh | -c | grep -c '^TICK' $T/m/interior/people.pdl
+EXPECT_OUT | 200 | one-TICK-row-per-tick
+RUN | sh | -c | grep '^inst' $T/m/interior/mesh.txt \p awk -F, 'NF==15{n++} END{print "inst15=" n+0}'
+EXPECT_OUT | inst15=4 | four-inst-lines-of-15-numbers-for-the-engine
+RUN | sh | -c | grep -v '^inst' $T/m/interior/mesh.txt \p cmp - $T/mesh.orig && echo same-other-lines
+EXPECT_OUT | same-other-lines | the-projection-changed-ONLY-the-inst-lines-of-mesh.txt
+RUN | sh | -c | awk '/^SKATE /{split($0,f," [\p] "); d[f[2]]+=f[7]} END{for(k in d) if(d[k]<100) bad++; printf "moved=%d stuck=%d\\n", length(d), bad+0}' $T/m/interior/people.pdl
+EXPECT_OUT | moved=4 stuck=0 | all-four-people-travelled-over-100-cells-in-200-ticks
+RUN | sh | -c | n=$(grep -c '^TRICK' $T/m/interior/people.pdl); if [ "$n" -gt 0 ]; then echo tricks-yes; else echo tricks-no; fi
+EXPECT_OUT | tricks-yes | the-skaters-did-tricks
+MKDIR | m2/interior
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | m2/interior/map.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | m2/interior/spawns.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/mesh.txt | m2/interior/mesh.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | m2/interior/crowd.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | m2/interior.rules.pdl
+RUN | sh | $T/go.sh | $T/hp.+x | $T/m2/interior | 200
+RUN | sh | -c | cmp $T/m/interior/people.pdl $T/m2/interior/people.pdl && echo replay-identical
+EXPECT_OUT | replay-identical | the-same-200-ticks-from-a-fresh-copy-give-byte-identical-ledgers
+RUN | sh | -c | cp $T/m/interior/mesh.txt $T/mesh.a; $T/hp.+x $T/m/interior project; cmp $T/m/interior/mesh.txt $T/mesh.a && echo project-idempotent
+EXPECT_OUT | project-idempotent | projecting-again-gives-the-same-bytes
+RUN | sh | -c | $T/hp.+x $T/m/interior init; echo rc=$?
+EXPECT_OUT | rc=4 | NEGATIVE-a-second-init-is-refused
+RUN | sh | -c | mkdir -p $T/m3/interior; $T/hp.+x $T/m3/interior tick; echo rc=$?; echo files=$(ls $T/m3/interior \p wc -l)
+EXPECT_OUT | rc=3 | NEGATIVE-no-roster-is-refused-with-exit-3
+EXPECT_OUT | files=0 | and-nothing-was-written
+WRITE | neg.sh | H=$1; T=$2; MD=$H/@.apps/huum/huum-pchq/pieces/system/maps/huum\nsed 's/if (solid_pt(x, y)) return 1;//' $H/@.apps/huum/ops/huum_people_op.c > $T/neg.c\necho solid-check-left=$(grep -c 'solid_pt(x, y)) return 1' $T/neg.c)\ngcc -std=c99 -O2 -w -o $T/neg.+x $T/neg.c -lm \p\p exit 21\nmkdir -p $T/m4/interior\nfor f in map.txt spawns.pdl mesh.txt crowd.pdl; do cp $MD/interior/$f $T/m4/interior/; done\ncp $MD/interior.rules.pdl $T/m4/\nsh $T/go.sh $T/neg.+x $T/m4/interior 200\nsh $T/wall.sh $T/m4/interior\n
+RUN | sh | $T/neg.sh | $HOUSE | $T
+EXPECT_OUT | solid-check-left=0 | the-sabotage-really-removed-the-solid-check
+EXPECT_OUT | rows= | the-sabotaged-op-ran
+EXPECT_OUT_LACKS | bad=0 | NEGATIVE-with-the-solid-cell-check-REMOVED-my-wall-check-FAILS-(so-it-can-fail)

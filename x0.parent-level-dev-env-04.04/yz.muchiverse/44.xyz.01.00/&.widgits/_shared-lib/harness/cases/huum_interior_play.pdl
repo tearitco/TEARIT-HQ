@@ -8,9 +8,10 @@ SCRATCH |
 INCLUDE | ../fixtures/doom_hangar_house.pdl
 RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl | $T/house/@.apps/huum/interior/windows.pdl
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
 RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
-EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | Wbwnkuoirjvgqyzmpea56780 | the-solid-letters-of-the-furniture-are-in-the-rules-file
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | WXbwnkuoirjvgqyzmpea56780 | the-solid-letters-of-the-furniture-are-in-the-rules-file
 RUN | rm | -f | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt
 RUN | env | DOOM_BOOK=huum | $T/dstart.+x | $T/house | start | interior
 EXPECT_EXIT | 0 | the-interior-desk-starts-through-the-same-start-op
@@ -40,6 +41,7 @@ SCRATCH |
 INCLUDE | ../fixtures/doom_hangar_house.pdl
 RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl | $T/house/@.apps/huum/interior/windows.pdl
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
 RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
 RUN | rm | -f | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt

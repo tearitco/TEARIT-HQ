@@ -11,8 +11,10 @@
 #   WALL height: WALL_LEVELS below (the Doom hangar's 12 is a hangar; a room wall is 3).
 SECTION | KEY | VALUE
 WALL_LEVELS | 3 | -
+WINDOW_LEVELS | 1 | - | a WINDOW is a low wall (a sill 1 m high): the engine has no transparent block, so one looks over it; solid, nobody walks through (2026-12-23)
 EXIT | 102 | 29 | the east end of the hall: reaching it completes the level (the rules need one exit)
 LETTER | W | wall | 1 | 2 | yes
+LETTER | X | window | 13 | 2 | yes
 LETTER | d | door | 10 | 0 | no
 LETTER | f | floor:stone | 1 | 0 | no
 LETTER | 1 | floor:wood | 5 | 0 | no
