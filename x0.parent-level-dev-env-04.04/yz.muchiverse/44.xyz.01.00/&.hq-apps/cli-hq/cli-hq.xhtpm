@@ -1,0 +1,29 @@
+<!-- cli-hq.xhtpm - the house's OWN terminal window (2026-12-23). Layout only; zero per-project C in the shared renderer.
+     The <module> is ops/+x/cli_hq_manager.+x: it runs the shells on ptys (pty_op), parses their bytes (vt_core), draws the grid into state/screen.raw
+     (the <canvas> shows it), reads the forwarded keys (Interact relay: relay=bv_h1,bv_h2 from state/ui.txt) and writes the text projection state/screen.txt.
+     Tabs: t1..t4 buttons send "TAB n" to the manager (ctl mode of the same binary); "+" opens a new shell tab; Esc, Enter and every key go to the program in the active tab.
+     Opens from the 1.hq "cli" cell once that row runs cli-hq (see CLI-HQ-OUR-OWN-TERMINAL... plan). -->
+<window label="cli-hq" class="database-window cli-hq user-resizable" vars="state/ui.txt">
+  <module src="&.hq-apps/cli-hq/ops/+x/cli_hq_manager.+x" id="_"/>
+  <page name="main">
+    <tabbar class="tab-bar">
+      <tab id="t1" class="tab cli-tab ${t1_cls}" label="${t1_label}" show="${t1_show}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 1'"/>
+      <tab id="t2" class="tab cli-tab ${t2_cls}" label="${t2_label}" show="${t2_show}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 2'"/>
+      <tab id="t3" class="tab cli-tab ${t3_cls}" label="${t3_label}" show="${t3_show}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 3'"/>
+      <tab id="t4" class="tab cli-tab ${t4_cls}" label="${t4_label}" show="${t4_show}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 4'"/>
+      <tab id="tnew" class="tab cli-tab" label="+" show="${new_show}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'NEW'"/>
+      <tab id="tclose" class="tab cli-tab" label="x"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'CLOSE'"/>
+      <tab id="tkeys" class="tab cli-tab ${interact_class}" label="keys ${interact_label}" relay="${bv_h1},${bv_h2}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 1'"/>
+    </tabbar>
+    <canvas id="screen" class="cli-canvas" sprite="${canvas_raw}"/>
+    <text label="${status}" class="cli-status"/>
+
+  </page>
+</window>

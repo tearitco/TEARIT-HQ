@@ -1,0 +1,3 @@
+$ ls --color=always
+[0m[0malpha.txt[0m  [01;34mdir1[0m  [01;34mdir2[0m  [0medit.txt[0m  [01;36mlink1[0m  [0mlong.txt[0m  [01;32mrun.sh[0m
+$ exit

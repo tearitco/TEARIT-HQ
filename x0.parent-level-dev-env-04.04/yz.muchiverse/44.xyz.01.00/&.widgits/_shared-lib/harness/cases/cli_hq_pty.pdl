@@ -1,0 +1,41 @@
+# cli_hq_pty (2026-12-23): cli-hq layer A, `&.hq-apps/cli-hq/ops/pty_op.c` (forkpty wrapper; drafted by Grok, fixed by the builder). HAND facts: a child on a pty sees a tty
+# (`tty` prints /dev/pts/N, without pty_op it prints "not a tty": the control), the pty size is the one asked (stty size prints "rows cols": 24 80, and 30 100 for a second ask),
+# exit status passes through (7), a missing program is 127, a bad usage is 2, the child dies with pty_op (SIGTERM to pty_op leaves no `sleep 31.5`), stdin EOF does not hang the run.
+RESULTS | ../results/cli_hq_pty.txt
+ENV | LC_ALL | C
+CASE | pty
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pty_op | $HOUSE/&.hq-apps/cli-hq/ops/pty_op.c | -lutil
+EXPECT_EXIT | 0 | pty-op-compiles-with-Werror
+RUN | $T/pty_op | run | 80 | 24 | -- | /bin/echo | hi-from-pty
+EXPECT_EXIT | 0 | echo-runs-and-exits-0
+EXPECT_OUT | hi-from-pty | the-childs-bytes-come-out-of-stdout
+RUN | $T/pty_op | run | 80 | 24 | -- | /usr/bin/tty
+EXPECT_OUT | /dev/pts/ | the-child-sees-a-tty
+RUN | /usr/bin/tty
+EXPECT_OUT | not a tty | CONTROL-without-pty_op-the-same-program-sees-no-tty
+RUN | $T/pty_op | run | 80 | 24 | -- | /bin/stty | size
+EXPECT_OUT_IS | 24 80 | HAND-the-pty-is-24-rows-by-80-columns
+RUN | $T/pty_op | run | 100 | 30 | -- | /bin/stty | size
+EXPECT_OUT_IS | 30 100 | HAND-a-second-ask-gives-30-rows-by-100-columns-(NEGATIVE-it-is-not-24-80)
+RUN | $T/pty_op | run | 80 | 24 | -- | /bin/sh | -c | exit 7
+EXPECT_EXIT | 7 | the-childs-exit-status-passes-through
+RUN | $T/pty_op | run | 80 | 24 | -- | /nonexistent/program
+EXPECT_EXIT | 127 | NEGATIVE-a-missing-program-is-127
+RUN | $T/pty_op | run | 80
+EXPECT_EXIT | 2 | NEGATIVE-bad-usage-is-2
+RUN | $T/pty_op | run | 0 | 24 | -- | /bin/true
+EXPECT_EXIT | 2 | NEGATIVE-zero-columns-is-refused
+RUN | $T/pty_op | nonsense
+EXPECT_EXIT | 2 | NEGATIVE-unknown-command-is-2
+WRITE | size.txt | 60 20
+RUN | sh | -c | $T/pty_op run 80 24 --size-file $T/size.txt -- sh -c 'sleep 1; stty size' > $T/rs.out 2>&1 & P=$!; sleep 0.4; kill -USR1 $P; wait $P; cat $T/rs.out
+EXPECT_OUT | 20 60 | HAND-SIGUSR1-with-a-size-file-resizes-the-pty-(the-child-then-reads-20-rows-60-columns)
+RUN | sh | -c | $T/pty_op run 80 24 -- sleep 31.5 & P=$!; sleep 0.6; echo before=$(pgrep -f '^sleep 31.5$' \p wc -l); kill -TERM $P; wait $P; sleep 0.3; echo after=$(pgrep -f '^sleep 31.5$' \p wc -l)
+EXPECT_OUT | before=1 | the-child-was-running-before-the-signal
+EXPECT_OUT | after=0 | the-child-dies-with-pty_op
+RUN | sh | -c | printf 'echo hello-from-stdin\nexit\n' \p $T/pty_op run 80 24 -- sh
+EXPECT_OUT | hello-from-stdin | stdin-bytes-reach-the-child
+RUN | sh | -c | echo 'ignored' \p timeout 5 $T/pty_op run 80 24 -- sh -c 'sleep 1; echo still-here'
+EXPECT_OUT | still-here | stdin-EOF-does-not-end-the-run-(the-child-keeps-going)
+CLEAN |

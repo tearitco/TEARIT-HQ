@@ -29,6 +29,9 @@ SECTION      | hq_menu_11_label    | !kill hq
 SECTION      | hq_menu_11_cmd      | sh _.monads/_.livedesk-taskbar/ops/kill_hq_windows.sh .
 SECTION      | hq_menu_12_label    | debug
 SECTION      | hq_menu_12_cmd      | livedesk:open-palette:debug
+# cli-hq (2026-12-23, owner: leave the old cli cell, add cli-hq): the house's own terminal window (pty + our VT core, tabs); launcher &.hq-apps/cli-hq/button.sh
+SECTION      | hq_menu_13_label    | cli-hq
+SECTION      | hq_menu_13_cmd      | sh &.hq-apps/cli-hq/button.sh run
 # proc-mon - "session monitor": lists every board/engine/hq process the
 # house spawned, classifies each (shell/pal/singleton/child/orphan/
 # detached), marks the stray ones, one-click KILL ALL STRAY. Wrapper

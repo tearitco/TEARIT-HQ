@@ -1,0 +1,35 @@
+# cli_hq_core draft. Not registered under harness/cases.
+# Recorded streams are the fixtures. A flipped byte of ls.bytes must change the dump.
+RESULTS | ../results/cli_hq_core.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pty_op | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/pty_op.c | -lutil
+EXPECT_EXIT | 0 | pty-op-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/vt_dump | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/vt_dump.c
+EXPECT_EXIT | 0 | vt-dump-builds
+
+CASE | grids
+RUN | $T/vt_dump | 40 | 8 | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/streams/ls.bytes
+EXPECT_OUT | fg 4 | directory-name-is-blue-and-bold-in-the-dump
+RUN | $T/vt_dump | 40 | 8 | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/streams/prompt.bytes
+EXPECT_OUT | bash-5.1$ | coloured-prompt-session-leaves-the-prompt-text
+RUN | $T/vt_dump | 40 | 8 | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/streams/less.bytes
+EXPECT_OUT | cursor 0 2 | less-restores-the-primary-screen
+RUN | $T/vt_dump | 80 | 24 | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/streams/vim.script
+EXPECT_OUT | Script done | vi-via-script-ends-on-the-script-trailer
+
+CASE | negative-control
+RUN | cp | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/13.agent-coms/GROK/DELIVERY-2026-12-23/cli_hq_core/streams/ls.bytes | $T/ls.bad
+RUN | dd | if=/dev/zero | of=$T/ls.bad | bs=1 | count=1 | conv=notrunc
+RUN | $T/vt_dump | 40 | 8 | $T/ls.bad
+EXPECT_OUT_LACKS | U+61 | the-first-letter-a-must-not-survive-a-flipped-byte
+
+CASE | pty
+RUN | $T/pty_op
+EXPECT_EXIT | 2 | usage
+RUN | $T/pty_op | resize | 80 | 24
+EXPECT_EXIT | 3 | resize-on-a-non-pty-stdout-fails
+RUN | $T/pty_op | run | 20 | 5 | -- | stty | size
+EXPECT_OUT | 5 20 | forkpty-winsize-is-20-columns-by-5-rows

@@ -1,0 +1,88 @@
+# cli_hq_vt (2026-12-23): cli-hq layer B, `&.hq-apps/cli-hq/ops/vt_core.c` (VT100 grid; Grok's draft, fixed by the builder) through `vt_dump.c`.
+# RECORDED byte streams (&.hq-apps/cli-hq/streams/*.bytes: real programs run by pty_op on an 80x24 pty with a fixed env and fixture dir) and tiny HAND streams.
+# Every expectation is a HAND value read off the stream's meaning (columns counted by hand), never "whatever the dump printed". Four MUTANTS of vt_core turn the checks red.
+RESULTS | ../results/cli_hq_vt.txt
+ENV | LC_ALL | C
+CASE | vt
+SCRATCH |
+COPY | &.hq-apps/cli-hq/ops/vt_core.c | vt_core.c
+COPY | &.hq-apps/cli-hq/ops/vt_dump.c | vt_dump.c
+COPY | &.hq-apps/cli-hq/streams/ls_color.bytes | ls_color.bytes
+COPY | &.hq-apps/cli-hq/streams/bash_mid.bytes | bash_mid.bytes
+COPY | &.hq-apps/cli-hq/streams/less_open.bytes | less_open.bytes
+COPY | &.hq-apps/cli-hq/streams/less_scroll_quit.bytes | less_scroll_quit.bytes
+COPY | &.hq-apps/cli-hq/streams/vi_insert.bytes | vi_insert.bytes
+COPY | &.hq-apps/cli-hq/streams/vi_edit_quit.bytes | vi_edit_quit.bytes
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/vt_dump | $T/vt_dump.c
+EXPECT_EXIT | 0 | vt-core-compiles-with-Werror
+RUN | sh | -c | $T/vt_dump 80 24 $T/ls_color.bytes > $T/ls.txt
+RUN | sh | -c | $T/vt_dump 80 24 $T/bash_mid.bytes > $T/bash.txt
+RUN | sh | -c | $T/vt_dump 80 24 $T/less_open.bytes > $T/less.txt
+RUN | sh | -c | $T/vt_dump 80 24 $T/less_scroll_quit.bytes > $T/lessq.txt
+RUN | sh | -c | $T/vt_dump 80 24 $T/vi_insert.bytes > $T/vi.txt
+RUN | sh | -c | $T/vt_dump 80 24 $T/vi_edit_quit.bytes > $T/viq.txt
+# ls --color=always: the shell echo, the listing in file order, dir1 is blue (fg 4) and bold (attr 1) at column 11 (hand count: "alpha.txt" 9 + 2 spaces), run.sh green (fg 2) bold at 50, the end prompt
+EXPECT_HAS | ls.txt | $ ls --color=always | the-typed-command-is-on-row-0
+EXPECT_HAS | ls.txt | alpha.txt  dir1  dir2  edit.txt  link1  long.txt  run.sh | the-listing-is-on-row-1-in-order
+EXPECT_HAS | ls.txt | AT 11 1 U+64 fg 4 bg 0 attr 1 | HAND-dir1-d-is-bold-blue-at-column-11
+EXPECT_HAS | ls.txt | AT 50 1 U+72 fg 2 bg 0 attr 1 | HAND-run.sh-r-is-bold-green-at-column-50
+EXPECT_HAS | ls.txt | AT 33 1 U+6C fg 6 bg 0 attr 1 | HAND-link1-l-is-bold-cyan-at-column-33
+EXPECT_HAS | ls.txt | AT 0 1 U+61 fg 7 bg 0 attr 0 | the-reset-sequence-gives-default-colours-back-(alpha.txt)
+EXPECT_HAS | ls.txt | cursor 0 3 alt 0 vis 1 | the-cursor-is-at-the-start-of-row-3-on-the-main-screen
+# bash readline: typed "echo abcdef", three Left, Backspace: readline sends BS BS BS BS ESC[1P (delete char): the line is "echo abdef", the cursor after "ab" = column 9
+EXPECT_HAS | bash.txt | $ echo abdef | HAND-readline-delete-char-removes-the-c-(CSI-P)
+EXPECT_HAS | bash.txt | cursor 9 0 alt 0 | HAND-the-cursor-is-at-column-9
+# less: alternate screen, three j: line 4 on row 0, line 26 on row 22, the ":" prompt on row 23, cursor after it
+EXPECT_HAS | less.txt | cursor 1 23 alt 1 | less-is-on-the-alternate-screen-and-the-cursor-sits-after-the-colon
+EXPECT_HAS | less.txt | line 4 of the long file | HAND-three-lines-scrolled-line-4-is-first
+EXPECT_HAS | less.txt | line 26 of the long file | HAND-line-26-is-the-last-text-row
+EXPECT_LACKS | less.txt | before | HAND-the-shell-text-before-less-is-hidden-by-the-alternate-screen
+# less quit: back on the main screen, the shell text is back (CSI ?1049 l restores the main screen and the cursor)
+EXPECT_HAS | lessq.txt | cursor 0 2 alt 0 | HAND-after-q-the-main-screen-and-the-cursor-below-after
+EXPECT_HAS | lessq.txt | before | the-text-before-less-is-back
+EXPECT_LACKS | lessq.txt | line 4 of | NEGATIVE-the-less-text-is-gone-after-quit
+# vi: insert mode, "hello " typed before "one": row 0 hello one, row 1 two, ~ filler, the status text, cursor column 6
+EXPECT_HAS | vi.txt | hello one | HAND-typed-hello-before-one
+EXPECT_HAS | vi.txt | cursor 6 0 alt 1 | HAND-vi-cursor-after-the-typed-text
+EXPECT_HAS | vi.txt | -- INSERT -- | the-status-line-says-INSERT
+EXPECT_HAS | vi.txt | AT 0 23 U+2D fg 7 bg 0 attr 1 | the-status-line-is-bold
+EXPECT_HAS | viq.txt | cursor 0 2 alt 0 | HAND-after-:q!-the-main-screen-is-back-with-start-and-done
+EXPECT_HAS | viq.txt | done | the-text-after-vi-is-there
+EXPECT_LACKS | viq.txt | INSERT | NEGATIVE-no-vi-text-is-left-after-quit
+# tiny HAND streams (10 columns x 5 rows unless said)
+RUN | sh | -c | printf '\033(BX\033)0Y' > $T/esc.bytes; $T/vt_dump 10 5 $T/esc.bytes > $T/esc.txt
+EXPECT_HAS | esc.txt | XY | HAND-ESC-(-B-and-ESC-)-0-are-swallowed-(the-draft-printed-B-and-0)
+RUN | sh | -c | printf '\033[>4;2m\033[?5mZ' > $T/priv.bytes; $T/vt_dump 10 5 $T/priv.bytes > $T/priv.txt
+EXPECT_HAS | priv.txt | AT 0 0 U+5A fg 7 bg 0 attr 0 | HAND-private-SGR-(CSI->-m)-does-not-underline-or-reverse
+RUN | sh | -c | printf 'abc\033[?1049hXYZ\033[?1049l' > $T/alt.bytes; $T/vt_dump 10 5 $T/alt.bytes > $T/alt.txt
+EXPECT_HAS | alt.txt | cursor 3 0 alt 0 | HAND-the-cursor-is-saved-on-entering-the-alternate-screen-and-restored-on-leaving
+EXPECT_LACKS | alt.txt | XYZ | HAND-the-alternate-screen-text-does-not-leak-to-the-main-screen
+RUN | sh | -c | printf '\033[44m\033[2K' > $T/bce.bytes; $T/vt_dump 10 5 $T/bce.bytes > $T/bce.txt
+EXPECT_HAS | bce.txt | AT 9 0 U+20 fg 7 bg 4 attr 0 | HAND-erase-line-paints-the-current-background-(BCE)
+RUN | sh | -c | printf '\033[3;5H\033[6n\033[5n\033[c' > $T/dsr.bytes; $T/vt_dump 10 5 $T/dsr.bytes > $T/dsr.txt
+EXPECT_HAS | dsr.txt | reply \e[3;5R\e[0n\e[?6c | HAND-cursor-report-row-3-col-5-then-status-ok-then-device-attributes
+RUN | sh | -c | printf '\033[?25l' > $T/cur.bytes; $T/vt_dump 10 5 $T/cur.bytes > $T/cur.txt
+EXPECT_HAS | cur.txt | vis 0 | HAND-cursor-hidden-by-CSI-?25-l
+RUN | sh | -c | printf '\033[2;4r\033[4;1HX\nY' > $T/reg.bytes; $T/vt_dump 10 5 $T/reg.bytes > $T/reg.txt
+EXPECT_HAS | reg.txt | AT 0 2 U+58 fg 7 bg 0 attr 0 | HAND-region-rows-2-4-LF-at-the-bottom-scrolls-X-up-to-row-index-2
+EXPECT_HAS | reg.txt | AT 1 3 U+59 fg 7 bg 0 attr 0 | HAND-Y-is-at-column-1-(LF-does-not-return-the-carriage)-on-the-bottom-region-row
+RUN | sh | -c | printf 'ab\033[2@c\033[1;2H\033[P' > $T/ins.bytes; $T/vt_dump 10 5 $T/ins.bytes > $T/ins.txt
+EXPECT_HAS | ins.txt | ac | HAND-insert-2-blanks-at-col-2-then-c-gives-"abc"-then-CSI-1-P-at-column-1-deletes-the-b-leaving-"ac"
+EXPECT_LACKS | ins.txt | abc | NEGATIVE-the-b-is-gone-after-the-delete
+RUN | sh | -c | printf 'a\r\nb\r\nc' > $T/rs.bytes; $T/vt_dump 10 3 $T/rs.bytes 6 2 > $T/rs.txt
+EXPECT_HAS | rs.txt | cursor 1 1 alt 0 | HAND-resize-3-rows-to-2-the-cursor-row-stays-visible-(cursor-moves-up-one-row)
+EXPECT_HAS | rs.txt | AT 0 0 U+62 | HAND-the-top-row-a-scrolled-off-so-b-is-first
+EXPECT_LACKS | rs.txt | AT 0 1 U+62 | NEGATIVE-b-is-not-on-the-second-row
+# NEGATIVE controls: the same checks must turn RED on a mutant of vt_core
+RUN | sh | -c | sed "s/fin == 'm' \&\& !v->priv/fin == 0/" $T/vt_core.c > $T/mut_sgr.c && cp $T/vt_dump.c $T/vt_dump_m1.c && sed -i 's/"vt_core.c"/"mut_sgr.c"/' $T/vt_dump_m1.c && gcc -std=gnu11 -O2 -w -o $T/m1 $T/vt_dump_m1.c && $T/m1 80 24 $T/ls_color.bytes > $T/m1.txt
+EXPECT_LACKS | m1.txt | AT 11 1 U+64 fg 4 bg 0 attr 1 | MUTANT-SGR-off-the-bold-blue-dir1-is-NOT-produced-(the-check-above-is-not-vacuous)
+RUN | sh | -c | sed "s/else if (fin == 'P') {/else if (fin == 0) {/" $T/vt_core.c > $T/mut_p.c && cp $T/vt_dump.c $T/vt_dump_m2.c && sed -i 's/"vt_core.c"/"mut_p.c"/' $T/vt_dump_m2.c && gcc -std=gnu11 -O2 -w -o $T/m2 $T/vt_dump_m2.c && $T/m2 80 24 $T/bash_mid.bytes > $T/m2.txt
+EXPECT_LACKS | m2.txt | $ echo abdef | MUTANT-no-CSI-P-the-readline-delete-is-NOT-reproduced
+RUN | sh | -c | sed "s/v->alt = on ? 1 : 0;/v->alt = 0;/" $T/vt_core.c > $T/mut_a.c && cp $T/vt_dump.c $T/vt_dump_m3.c && sed -i 's/"vt_core.c"/"mut_a.c"/' $T/vt_dump_m3.c && gcc -std=gnu11 -O2 -w -o $T/m3 $T/vt_dump_m3.c && $T/m3 80 24 $T/less_open.bytes > $T/m3.txt
+EXPECT_LACKS | m3.txt | cursor 1 23 alt 1 | MUTANT-no-alternate-screen-less-is-NOT-on-the-alt-screen
+RUN | sh | -c | sed "s/v->skip = 1; return;/return;/" $T/vt_core.c > $T/mut_e.c && cp $T/vt_dump.c $T/vt_dump_m4.c && sed -i 's/"vt_core.c"/"mut_e.c"/' $T/vt_dump_m4.c && gcc -std=gnu11 -O2 -w -o $T/m4 $T/vt_dump_m4.c && $T/m4 10 5 $T/esc.bytes > $T/m4.txt
+EXPECT_LACKS | m4.txt | XY | MUTANT-no-charset-swallow-the-draft-bug-comes-back
+# the files are not the same: a mutant really differs from the original
+RUN | cmp | $T/vt_core.c | $T/mut_sgr.c
+EXPECT_EXIT | 1 | the-mutant-source-differs-from-the-original
+CLEAN |

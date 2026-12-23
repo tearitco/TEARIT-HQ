@@ -1,0 +1,62 @@
+# cli_hq_win (2026-12-23): cli-hq layers C+D at the manager level, NO X window: `cli_hq_manager` (tabs, ptys, vt_core, key relays, text projection) driven by its own cmd.txt / keys.txt files.
+# HAND facts: $((40+2)) prints 42 and the typed line shows 40+2 (so "42" can only come from the shell's output); each tab has its OWN pty and its OWN screen file (screen_1.txt, screen_2.txt);
+# a number typed in tab 2 never appears in tab 1 (NEGATIVE isolation); TAB 3 when there is no tab 3 changes nothing (NEGATIVE); the 2 numbers the renderer appends to every button action do not become a program;
+# CLOSE ends that tab's program (sleep 33.3 is alive before, gone after); Enter comes from keyboard/history.txt and typed keys from keys.txt in the order they were typed.
+RESULTS | ../results/cli_hq_win.txt
+ENV | LC_ALL | C
+CASE | win
+SCRATCH |
+MKDIR | pkg/ops/+x
+MKDIR | pkg/state
+COPY | &.hq-apps/cli-hq/ops/vt_core.c | pkg/ops/vt_core.c
+COPY | &.hq-apps/cli-hq/ops/cli_font57.inc | pkg/ops/cli_font57.inc
+COPY | &.hq-apps/cli-hq/ops/cli_hq_manager.c | pkg/ops/cli_hq_manager.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pkg/ops/+x/cli_hq_manager.+x | $T/pkg/ops/cli_hq_manager.c
+EXPECT_EXIT | 0 | manager-compiles-with-Werror
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pkg/ops/+x/pty_op | $HOUSE/&.hq-apps/cli-hq/ops/pty_op.c | -lutil
+EXPECT_EXIT | 0 | pty-op-compiles
+ENV | CLI_HQ_SHELL | /bin/sh
+ENV | HOME | $T
+SPAWN | mgr | $T/pkg/ops/+x/cli_hq_manager.+x | $T | $T/pkg
+WAIT_HAS | pkg/state/screen.txt | tab=1/4 | 5000 | the-first-tab-opens-and-projects-its-screen
+WAIT_HAS | pkg/state/screen_1.txt | $ | 5000 | tab-1-has-its-own-screen-file-with-a-prompt
+EXPECT_ALIVE | $mgr | the-manager-is-running
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | SEND | echo $((40+2))\r
+WAIT_HAS | pkg/state/screen_1.txt | 42 | 5000 | HAND-tab-1-ran-the-command-and-shows-42
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | NEW | 12 | 34
+WAIT_HAS | pkg/state/screen.txt | tab=2/4 | 5000 | NEW-opens-tab-2-and-makes-it-active
+EXPECT_HAS | pkg/state/ui.txt | t2_show=1 | tab-2-is-shown-in-the-tab-bar
+EXPECT_HAS | pkg/state/ui.txt | t2_label=bash 2 | the-button-numbers-12-and-34-did-not-become-a-program-(label-is-bash-2-not-12)
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | SEND | echo $((50+5))\r
+WAIT_HAS | pkg/state/screen_2.txt | 55 | 5000 | HAND-tab-2-ran-its-own-command-and-shows-55
+EXPECT_LACKS | pkg/state/screen_1.txt | 55 | NEGATIVE-tab-1-never-saw-what-was-typed-in-tab-2
+EXPECT_LACKS | pkg/state/screen_2.txt | 42 | NEGATIVE-tab-2-has-its-own-pty-so-it-never-saw-tab-1s-output
+EXPECT_HAS | pkg/state/screen.txt | 55 | the-active-projection-is-tab-2
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | TAB 1 | 7 | 8
+WAIT_HAS | pkg/state/screen.txt | tab=1/4 | 5000 | TAB-1-switches-back
+EXPECT_HAS | pkg/state/screen.txt | 42 | the-active-projection-is-tab-1-again
+EXPECT_LACKS | pkg/state/screen.txt | 55 | NEGATIVE-and-it-does-not-show-tab-2
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | TAB 3 | 7 | 8
+SLEEP | 400
+EXPECT_HAS | pkg/state/screen.txt | tab=1/4 | NEGATIVE-TAB-3-with-no-tab-3-changes-nothing
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | NEWP sleep 33.3
+WAIT_HAS | pkg/state/screen.txt | tab=3/4 | 5000 | NEWP-opens-tab-3-running-a-given-program
+RUN | sh | -c | pgrep -f '^sleep 33.3$' \p wc -l
+EXPECT_OUT_IS | 1 | the-program-of-tab-3-is-alive
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | CLOSE | 1 | 2
+SLEEP | 600
+RUN | sh | -c | pgrep -f '^sleep 33.3$' \p wc -l
+EXPECT_OUT_IS | 0 | CLOSE-ends-the-program-of-that-tab
+EXPECT_HAS | pkg/state/ui.txt | t3_show= | the-closed-tab-is-gone-from-the-tab-bar
+EXPECT_ALIVE | $mgr | the-window-backend-lives-on-with-the-other-tabs
+# keys: typed keys (keys.txt, "<code> <ms>") and Enter (keyboard/history.txt), in typing order
+APPEND | pkg/state/keys.txt | 101 1\n99 2\n104 3\n111 4\n32 5\n75 6\n
+APPEND | pkg/state/keyboard/history.txt | KEY_PRESSED: 13\n
+WAIT_HAS | pkg/state/screen_1.txt | K | 5000 | typed-keys-then-Enter-run-echo-K
+EXPECT_HAS | pkg/state/screen.txt | echo K | HAND-the-typed-line-is-echo-K
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | QUIT
+SLEEP | 500
+EXPECT_DEAD | $mgr | QUIT-ends-the-backend
+RUN | sh | -c | pgrep -f 'pkg/ops/\+x/pty_op' \p wc -l
+EXPECT_OUT_IS | 0 | no-pty_op-is-left-behind
+CLEAN |

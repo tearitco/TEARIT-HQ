@@ -1,0 +1,6 @@
+cli-hq needs Ctrl-C and other control keys. NOT APPLIED, NOT RUN (2026-12-23, builder): the shared renderer forwards a Ctrl+letter as the plain letter.
+khtpm_core_render.c, kh_key_history_code(): ch is 1..26 for Ctrl+letter but the function returns (int)ks ('c' = 99). A generic fix (no per-app code):
+    before the last line `return (int)ks;` add:    if (ch >= 1 && ch <= 26 && ch != 9 && ch != 13 && ch != 8) return (unsigned char)ch;
+(Tab 9, Enter 13, Backspace 8 are already handled above it.) Every consumer of the relay would then see Ctrl-C as 3; check the editor board relays first (digits and letters are unchanged).
+cli_hq_manager.c already maps codes 1..26 to the control byte.
+Also: Home/End/Delete/Insert keysyms arrive as 65360/65367/65535/65379 and are mapped; F-keys are not.

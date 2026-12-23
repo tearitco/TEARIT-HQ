@@ -17278,13 +17278,20 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
             int was_dirty = g_frame_dirty;
             static off_t  s_last_sz = -1;
             static time_t s_last_mt = 0;
+            static long   s_last_mt_ns = 0;   /* 2026-12-23: st_mtime is whole SECONDS, so two repaints of a same-size canvas inside one second looked unchanged (cli-hq output reached the picture 2-5 s late); compare the nanoseconds too */
             static time_t s_last_force = 0;
             const char *cr = kh_get_var("canvas_raw");
             struct stat cst;
             if (cr && cr[0] && stat(cr, &cst) == 0) {
-                if (cst.st_size != s_last_sz || cst.st_mtime != s_last_mt) {
+#ifdef _WIN32
+                long mt_ns_now = 0;          /* Windows: struct stat has no st_mtim, so this stays whole seconds there (NOT verified on Windows; the opencode-win32 pass should supply a sub-second file time, see HQ 02-architecture/WINDOWS-PARITY-DEBT-FOR-LINUX-FEATURES-2026-12-23.md) */
+#else
+                long mt_ns_now = cst.st_mtim.tv_nsec;
+#endif
+                if (cst.st_size != s_last_sz || cst.st_mtime != s_last_mt || mt_ns_now != s_last_mt_ns) {
                     s_last_sz = cst.st_size;
                     s_last_mt = cst.st_mtime;
+                    s_last_mt_ns = mt_ns_now;
                     g_frame_dirty = 1;
                     canvas_only_now = !was_dirty;
                 }

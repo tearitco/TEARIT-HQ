@@ -1,0 +1,22 @@
+cursor 0 1 alt 0
+a.txt  b.txt  sub                       
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+AT 0 0 U+61 fg 7 bg 0 attr 0
+AT 1 0 U+2E fg 7 bg 0 attr 0
+AT 2 0 U+74 fg 7 bg 0 attr 0
+AT 3 0 U+78 fg 7 bg 0 attr 0
+AT 4 0 U+74 fg 7 bg 0 attr 0
+AT 7 0 U+62 fg 7 bg 0 attr 0
+AT 8 0 U+2E fg 7 bg 0 attr 0
+AT 9 0 U+74 fg 7 bg 0 attr 0
+AT 10 0 U+78 fg 7 bg 0 attr 0
+AT 11 0 U+74 fg 7 bg 0 attr 0
+AT 14 0 U+73 fg 4 bg 0 attr 1
+AT 15 0 U+75 fg 4 bg 0 attr 1
+AT 16 0 U+62 fg 4 bg 0 attr 1
