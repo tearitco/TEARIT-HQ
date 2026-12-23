@@ -1,0 +1,4 @@
+# cdda_planet_hud.pal - wiring check for the wrapping popup text. See cases/cdda_planet_hud.pdl
+exec ./ops/+x/harness_case_op.+x cases/cdda_planet_hud.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/cdda_planet_hud.pdl
+halt

@@ -13,3 +13,4 @@ FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/geom3d.txt | PROJEC
 FILE | cdda-planet-pchq/pieces/system/maps/cdda-planet/globe/geom3d.marker | PROJECTION | ops/planet_poc_op.c `render` appends one byte so the engine reloads the shapes | planet_poc_op <house> cdda render
 FILE | keys.pdl | CONFIG | by hand: BUTTON (game bar cells) and KEYVERB rows read by ops/planet_driver.c | -
 FILE | game.pdl | CONFIG | by hand: GAME | driver row, started by the editor Play | -
+FILE | play/hud_stats.txt | PROJECTION | ops/planet_poc_op.c `hud` (cdda only; called by planet_driver inside its ledger-change feed gate): body_c (whole degrees C), hypothermia 0/1, steps, derived by the ledger replay | deleted any time; the next `hud` rewrites it; `hud_op page` copies it into each window instance, never read back as input

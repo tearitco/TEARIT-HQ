@@ -1,0 +1,60 @@
+# cdda_planet_hud (2026-12-23, owner: the HUD for Minecraft and maybe CDDA; NOT df-planet, which gets its own sidebar controls): the cdda survivor's numbers on screen, per window.
+# Chain: the ledger -> `planet_poc_op cdda hud` writes play/hud_stats.txt (key=value, a PROJECTION: body_c in whole degrees C, hypothermia 0/1, steps) -> `hud_op page` reads it (SOURCE row of @.apps/cdda-planet/hud.pdl) into the window INSTANCE.
+# planet_driver does the last two calls inside its feed gate (ledger changed), from the relay path <instance>/state/interact_relay.txt; a relay outside /instances/ writes nothing.
+# HAND VALUES (open ground): 37000 + 3 x (60 - 140) = 36760 mC after 3 steps north = 36.76 C, rounds to 37, hypothermia 0 (threshold below). Second case: the RULE hypothermia_mC raised to 36800, above 36760, so the same walk reads COLD 1.
+RESULTS | ../results/cdda_planet_hud.txt
+ENV | LC_ALL | C
+ENV | PLANET_ASSETS | $HOUSE/../../../#.NNEST_ASSETS
+
+CASE | setup
+SCRATCH |
+MKDIR | @.apps/cdda-planet/state
+MKDIR | @.apps/cdda-planet/ops/+x
+MKDIR | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/maps/cdda-planet/globe
+MKDIR | &.widgits/_shared-lib/ops/+x
+MKDIR | inst/instances/w1/state
+MKDIR | inst/instances/w1/pieces/display
+MKDIR | inst/instances/w1/board/state
+MKDIR | inst/instances/w3/pieces/display
+MKDIR | inst/instances/w3/board/state
+COPY | @.apps/cdda-planet/keys.pdl | @.apps/cdda-planet/keys.pdl
+COPY | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/keybinds.pdl | @.apps/cdda-planet/cdda-planet-pchq/pieces/system/keybinds.pdl
+COPY | @.apps/cdda-planet/tiles.pdl | @.apps/cdda-planet/tiles.pdl
+COPY | @.apps/cdda-planet/hud.pdl | @.apps/cdda-planet/hud.pdl
+WRITE | @.apps/cdda-planet/rules.pdl | RULE | patch_x | 94\nRULE | patch_y | 70\nRULE | patch_w | 24\nRULE | patch_h | 24\nRULE | seed | 7\nRULE | rock_pct | 0\nRULE | tree_pct | 0\nRULE | start_x | 12\nRULE | start_y | 12\nRULE | temp_start_mC | 37000\nRULE | walk_heat_mC | 60\nRULE | loss_open_mC | 140\nRULE | loss_shelter_mC | 70\nRULE | hypothermia_mC | 35000\nRULE | stone_per_dig | 0\nRULE | pit_depth | 2\nRULE | gpal_gain_pct | 170\n
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $HOUSE/@.apps/cdda-planet/ops/planet_poc_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds-with-the-hud-verb
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/@.apps/cdda-planet/ops/+x/planet_driver.+x | $HOUSE/@.apps/cdda-planet/ops/planet_driver.c
+EXPECT_EXIT | 0 | the-driver-builds-with-the-hud-hook
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/&.widgits/_shared-lib/ops/+x/hud_op.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
+EXPECT_EXIT | 0 | hud-op-builds
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | spawn
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | move | n
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | move | n
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | move | n
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | status
+EXPECT_OUT | temp_mC=36760 steps=3 | the-ledger-gives-the-hand-value-36760-mC
+
+CASE | hud-file-and-window
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | hud
+EXPECT_EXIT | 0 | the-hud-verb-writes-the-projection
+EXPECT_HAS | @.apps/cdda-planet/play/hud_stats.txt | body_c=37 | body-temperature-rounds-36760-mC-to-37-C
+EXPECT_HAS | @.apps/cdda-planet/play/hud_stats.txt | hypothermia=0 | not-hypothermic-at-36760
+EXPECT_LACKS | @.apps/cdda-planet/play/hud_stats.txt | body_c=36 | NEGATIVE-it-is-not-the-truncated-36
+RUN | timeout | --preserve-status | 3 | $T/@.apps/cdda-planet/ops/+x/planet_driver.+x | $T | $T/@.apps/cdda-planet | --feed | $T/feed.txt | --relay | $T/inst/instances/w1/state/interact_relay.txt
+EXPECT_EXIT | 0 | the-driver-runs-and-stops-on-its-signal
+EXPECT_HAS | inst/instances/w1/pieces/display/hud_lines.txt | BODY C 37 | window-w1-shows-BODY-C-37
+EXPECT_HAS | inst/instances/w1/pieces/display/hud_lines.txt | COLD 0 | and-COLD-0
+RUN | timeout | --preserve-status | 3 | $T/@.apps/cdda-planet/ops/+x/planet_driver.+x | $T | $T/@.apps/cdda-planet | --feed | $T/feed2.txt | --relay | $T/relay_shared.txt
+EXPECT_EXIT | 0 | a-shared-relay-runs
+RUN | sh | -c | test ! -e $T/inst/instances/w3/pieces/display/hud_lines.txt
+EXPECT_EXIT | 0 | NEGATIVE-window-w3-got-nothing-and-the-shared-relay-wrote-no-instance-file
+
+CASE | hypothermia-reads-cold-1
+RUN | sh | -c | sed -i 's/hypothermia_mC \p [0-9]*/hypothermia_mC \p 36800/' $T/@.apps/cdda-planet/rules.pdl
+RUN | grep | -c | hypothermia_mC \p 36800 | $T/@.apps/cdda-planet/rules.pdl
+EXPECT_OUT | 1 | the-threshold-is-raised-above-the-body-temperature
+RUN | $T/@.apps/cdda-planet/ops/+x/planet_poc_op.+x | $T | cdda | hud
+EXPECT_HAS | @.apps/cdda-planet/play/hud_stats.txt | hypothermia=1 | the-same-walk-is-now-below-the-threshold
+RUN | timeout | --preserve-status | 3 | $T/@.apps/cdda-planet/ops/+x/planet_driver.+x | $T | $T/@.apps/cdda-planet | --feed | $T/feed3.txt | --relay | $T/inst/instances/w1/state/interact_relay.txt
+EXPECT_HAS | inst/instances/w1/pieces/display/hud_lines.txt | COLD 1 | window-w1-now-reads-COLD-1

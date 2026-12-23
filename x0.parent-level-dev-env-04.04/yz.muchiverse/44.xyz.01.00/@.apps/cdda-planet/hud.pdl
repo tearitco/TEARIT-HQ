@@ -1,0 +1,7 @@
+# hud.pdl: the cdda-planet survivor HUD as a stat TABLE (data), read by `hud_op page` (the editor page-change hook) and refreshed by planet_driver after every ledger change (2026-12-23, owner: the HUD for Minecraft and maybe CDDA; NOT for df-planet, which gets its own sidebar controls).
+# STAT | id | kind | key | max | per | full | half | empty | label | placement | show        (format and rules: the header of &.widgits/_shared-lib/ops/hud_op.c)
+# The numbers come from play/hud_stats.txt, written by `planet_poc_op <house> cdda hud` (a PROJECTION of the ledger: body_c is the body temperature in whole degrees C, hypothermia is 1 below the RULE hypothermia_mC).
+# kind text: a missing key reads 0, never a full meter. No SET rows: the planet's own game bar and status lines stay (unlike Doom, cdda owns its gm bar).
+STAT | body | text | body_c      | 40 | - | - | - | - | BODY C | above_hotbar | always
+STAT | cold | text | hypothermia | 1  | - | - | - | - | COLD   | above_hotbar | always
+SOURCE | @.apps/cdda-planet/play/hud_stats.txt

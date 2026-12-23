@@ -44,7 +44,18 @@ static void status_text(char *out, size_t n) { char cmd[P + 100]; snprintf(cmd, 
 static void put_if_changed(const char *path, const char *buf, size_t n) { static char cur[20000]; FILE *f = fopen(path, "r"); if (f) { size_t got = fread(cur, 1, sizeof cur, f); int more = fgetc(f) != EOF; fclose(f); if (!more && got == n && !memcmp(cur, buf, n)) return; }
     char t[P + 8]; snprintf(t, sizeof t, "%s.tmp", path); f = fopen(t, "w"); if (!f) return; fwrite(buf, 1, n, f); fclose(f); rename(t, path); }
 static char note[200] = "";
-static void make_feed(const char *feed) { char st[3000], fb[9000]; size_t n = 0; int nl = 0; status_text(st, sizeof st);
+/* PER-WINDOW HUD (owner 2026-12-23; cdda only, df gets its own sidebar controls): runs inside make_feed, which already sits behind the ledger-change gate, so there are no extra idle forks. `planet_poc_op <house> cdda hud` writes play/hud_stats.txt (a PROJECTION of the ledger), then `hud_op page` with PCHQ_PKG = this window's INSTANCE (the folder above state/interact_relay.txt) copies it into that instance. A relay that is not in an /instances/ folder (the shared package) is skipped: a shared write would leak into other windows. */
+static const char *g_relay = NULL;
+static void run_quiet(char *const av[]) { pid_t c = fork(); if (c < 0) return; if (c == 0) { alarm(20); int fd = open("/dev/null", O_RDWR); if (fd >= 0) { dup2(fd, 0); dup2(fd, 1); dup2(fd, 2); } execv(av[0], av); _exit(127); } int st = 0; waitpid(c, &st, 0); }
+static void hud_window(void) {
+    if (strcmp(bname, "cdda-planet") || !g_relay) return;
+    const char *mark = strstr(g_relay, "/instances/"), *st = mark ? strstr(mark, "/state/interact_relay.txt") : NULL; if (!st) return;
+    char inst[P]; size_t il = (size_t)(st - g_relay); if (il >= sizeof inst) return; memcpy(inst, g_relay, il); inst[il] = 0;
+    char op[P + 60], hu[P + 60]; snprintf(op, sizeof op, "%s/ops/+x/planet_poc_op.+x", book); snprintf(hu, sizeof hu, "%s/&.widgits/_shared-lib/ops/+x/hud_op.+x", house);
+    char *a1[] = { op, (char *)house, (char *)"cdda", (char *)"hud", NULL }; run_quiet(a1);
+    setenv("PCHQ_PKG", inst, 1); char *a2[] = { hu, (char *)"page", (char *)house, (char *)"cdda-planet", (char *)"x", NULL }; run_quiet(a2); unsetenv("PCHQ_PKG");
+}
+static void make_feed(const char *feed) { char st[3000], fb[9000]; size_t n = 0; int nl = 0; hud_window(); status_text(st, sizeof st);
     n += (size_t)snprintf(fb + n, sizeof fb - n, "gm_on=1\ngm_pid=%ld\ngm_pop=\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_chat=0\ngm_chat_title=%s\n", (long)getpid(), bname);
     char body[5000]; size_t bl = 0; for (char *s = st; s && *s && nl < 12; ) { size_t k = strcspn(s, "\n"); if (k && !memchr(s, '\'', k) && !memchr(s, '"', k)) { bl += (size_t)snprintf(body + bl, sizeof body - bl, "gml_%d_text=%.*s\ngml_%d_cls=\n", nl, (int)(k > 140 ? 140 : k), s, nl); nl++; } s += k; if (*s) s++; }
     if (note[0]) { bl += (size_t)snprintf(body + bl, sizeof body - bl, "gml_%d_text=%s\ngml_%d_cls=\n", nl, note, nl); nl++; }
@@ -66,6 +77,7 @@ int main(int argc, char **argv) {
     if (lockf) { int lfd = open(lockf, O_CREAT | O_RDWR | O_CLOEXEC, 0644); if (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB)) return 0; }
     signal(SIGTERM, on_term); signal(SIGINT, on_term);
     char led[P]; snprintf(led, sizeof led, "%s/state/ledger.txt", book);
+    g_relay = relay;
     long cur = relay ? fsz(relay) : 0; if (cur < 0) cur = 0; long seen = -2, last_feed = 0;
     while (!stop_ && !(owner > 0 && owner_gone(owner))) {
         if (relay) { FILE *f = fopen(relay, "r"); if (f) { if (fsz(relay) < cur) cur = 0; fseek(f, cur, SEEK_SET); char ln[200];
