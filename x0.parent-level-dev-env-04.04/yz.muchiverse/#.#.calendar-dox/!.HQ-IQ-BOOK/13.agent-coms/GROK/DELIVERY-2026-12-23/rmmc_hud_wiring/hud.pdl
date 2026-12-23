@@ -1,0 +1,5 @@
+# Draft only. Not installed. Max 20 and 40 are survival_hp_max and hunger_max in rmmc/vox/rules.pdl.
+# STAT | id | kind | key | max | per | full | half | empty | label | placement | show
+STAT | health | number | hp     | 20 | - | - | - | - | HP   | above_hotbar | always
+STAT | hunger | number | hunger | 40 | - | - | - | - | FOOD | above_hotbar | always
+SOURCE | @.apps/rmmc/play/hud_stats.txt
