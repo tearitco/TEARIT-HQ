@@ -1,0 +1,43 @@
+# WRITTEN-BY: grok 2026-12-23. Hand values.
+# Solid 8x8x8 = 512 voxels. Patch is the middle half: x and y from 2 to 6, 4 by 4 = 16 per shell.
+# Depth 1 removes 16, leaves 512 - 16 = 496, and recolours the next shell.
+# Depth 2 removes 32, leaves 480.
+# A second depth-1 pass on that output cuts the new front, 496 - 16 = 480. Not idempotent.
+RESULTS | ../results/vanim_wound.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/make.+x | $HOUSE/&.widgits/_shared-lib/harness/fixtures/make_solid_vanim.c
+EXPECT_EXIT | 0 | the-fixture-writer-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/_shared-lib | -o | $T/wound.+x | $HOUSE/@.apps/doom/ops/vanim_wound_op.c
+EXPECT_EXIT | 0 | the-op-builds
+RUN | $T/make.+x | $T/solid.vanim
+EXPECT_EXIT | 0 | the-solid-fixture-is-written
+WRITE | open.txt | hello\n
+
+CASE | depth1
+RUN | $T/wound.+x | wound | $T/solid.vanim | $T/d1.vanim | 255 | 0 | 0 | 1
+EXPECT_EXIT | 0 | depth-1
+EXPECT_OUT | voxels 496 | 512-minus-16
+
+CASE | depth2
+RUN | $T/wound.+x | wound | $T/solid.vanim | $T/d2.vanim | 255 | 0 | 0 | 2
+EXPECT_OUT | voxels 480 | 512-minus-32
+
+CASE | twice
+RUN | $T/wound.+x | wound | $T/d1.vanim | $T/d1b.vanim | 0 | 0 | 255 | 1
+EXPECT_OUT | voxels 480 | a-second-pass-removes-another-16
+
+CASE | refusals
+RUN | $T/wound.+x | wound | $T/solid.vanim | $T/nope.vanim | 1 | 2 | 3 | 0
+EXPECT_EXIT | 2 | depth-0
+RUN | test | ! | -f | $T/nope.vanim
+EXPECT_EXIT | 0 | depth-0-writes-no-file
+RUN | $T/wound.+x | wound | $T/solid.vanim | $T/deep.vanim | 1 | 2 | 3 | 9
+EXPECT_EXIT | 2 | depth-past-the-grid
+RUN | $T/wound.+x | wound | $T/open.txt | $T/bad.vanim | 1 | 2 | 3 | 1
+EXPECT_EXIT | 3 | not-a-vanim
+
+CASE | negative-control
+RUN | $T/wound.+x | wound | $T/solid.vanim | $T/d1.vanim | 255 | 0 | 0 | 1
+EXPECT_OUT_LACKS | voxels 512 | a-wound-must-not-keep-every-voxel

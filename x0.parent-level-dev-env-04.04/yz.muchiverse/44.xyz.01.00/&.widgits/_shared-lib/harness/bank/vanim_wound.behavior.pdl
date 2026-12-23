@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `vanim_wound`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.vanim_wound
+KIND | spoke
+KEYWORDS | vanim, wound, written, solid, voxels, patch, middle, shell, depth, removes, leaves, recolours
+SENTENCE | WRITTEN-BY: grok 2026-12-23. Hand values.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> vanim_wound --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/vanim_wound.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

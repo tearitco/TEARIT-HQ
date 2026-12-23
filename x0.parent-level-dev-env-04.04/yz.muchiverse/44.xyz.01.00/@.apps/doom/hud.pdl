@@ -22,3 +22,7 @@ SET | gm_nl | 0
 # the state files this table reads (relative to the house): the marine stats and the held item. `hud_op page` (the page-change hook, every game) reads them.
 SOURCE | @.apps/piececraft-hq/pieces/system/maps/doom/state.pdl
 SOURCE | @.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/held.txt
+
+# WRITTEN-BY: grok 2026-12-23 (rows), the sprite folder by claude: the slot icons are SPRITE FOLDERS (sprite.csv, 16x16 r,g,b,a), not PNGs. A missing rubber key reads as max 0 (blue rubber x0). The 22 ammo row above is unchanged.
+STAT | rubber | count | rubber | 0 | - | - | - | - | blue rubber | hotbar | always
+ICON | rubber | @.apps/doom/icons/rubber

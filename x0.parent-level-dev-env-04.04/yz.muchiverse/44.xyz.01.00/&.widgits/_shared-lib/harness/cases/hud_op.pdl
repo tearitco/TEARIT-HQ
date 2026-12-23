@@ -103,7 +103,7 @@ WRITE | held.txt | item=pistol22\nshape=pistol\n
 WRITE | st_h.txt | hp=100\nammo=50\nkeys=1\n
 RUN | $T/hud.+x | feed | $T/doom_hud.pdl | $T/st_h.txt,$T/held.txt
 EXPECT_EXIT | 0 | two-state-files-joined-by-a-comma-are-read
-EXPECT_OUT | hb_n_slots=3 | three-inventory-slots
+EXPECT_OUT | hb_n_slots=4 | four-inventory-slots-2026-12-23-the-blue-rubber-slot-was-added-D279-pistol-22-ammo-keys-and-rubber
 EXPECT_OUT | hb_0_text=pistol22 | the-held-weapon-is-slot-one-from-held-txt
 EXPECT_OUT | hb_1_text=22 ammo x50 | ammo-is-slot-two-as-count-x50
 EXPECT_OUT | hb_2_text=KEYS 1 | keys-is-slot-three

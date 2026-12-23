@@ -1,0 +1,48 @@
+# WRITTEN-BY: grok 2026-12-23. Hand values, not copied from a run.
+# N = floor(bleed * seconds * 4). Leave ms = round(1000 * k / (bleed * 4)). Fall = round(1000 * sqrt(2h/9.8)).
+# bleed 1, seconds 2, h 1: N = floor(8) = 8. Fall = round(1000 * sqrt(2/9.8)) = round(451.75) = 452.
+# k=0 leave 0 land 452. k=1 leave 250 land 702. k=7 leave 1750 land 2202.
+# bleed 3, seconds 1, h 1: N = 12. Spacing = round(1000/12) = 83. Drop 1 leaves at 83.
+# Drop 11 leaves at round(1000*11/12) = 917. Land is round(1000*(11/12 + sqrt(2/9.8))) = round(1368.42) = 1368, not 917+452.
+# bleed 0: no DROP, one line STAIN none.
+RESULTS | ../results/blood.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/blood.+x | $HOUSE/@.apps/doom/ops/blood_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds
+WRITE | open.txt | ....\n....\n
+WRITE | wall.txt | ....\n.W..\n
+
+CASE | muscle
+RUN | $T/blood.+x | drops | 1 | 2 | 1 | 0 | 1 | $T/open.txt
+EXPECT_EXIT | 0 | bleed-1-for-2s
+EXPECT_OUT | DROP 0 0 452 1 0 | first-drop-leaves-at-0-lands-at-452
+EXPECT_OUT | DROP 1 250 702 1 0 | second-drop
+EXPECT_OUT | DROP 7 1750 2202 1 0 | eighth-drop-leaves-at-1750
+EXPECT_OUT | STAIN 1 0 8 | eight-drops-one-cell
+
+CASE | organs
+RUN | $T/blood.+x | drops | 3 | 1 | 2 | 0 | 1 | $T/open.txt
+EXPECT_OUT | DROP 1 83 535 2 0 | spacing-83-ms
+EXPECT_OUT | DROP 11 917 1368 2 0 | twelfth-drop-index-11
+EXPECT_OUT | STAIN 2 0 12 | twelve-stains
+
+CASE | none
+RUN | $T/blood.+x | drops | 0 | 2 | 1 | 0 | 1 | $T/open.txt
+EXPECT_OUT | STAIN none | bleed-0-has-no-drops
+EXPECT_OUT_LACKS | DROP | bleed-0-prints-no-drop-line
+
+CASE | refusals
+RUN | $T/blood.+x | drops | 1 | -1 | 1 | 0 | 1 | $T/open.txt
+EXPECT_EXIT | 2 | negative-seconds
+RUN | $T/blood.+x | drops | 1 | 1 | 1 | 0 | 0 | $T/open.txt
+EXPECT_EXIT | 2 | height-zero
+RUN | $T/blood.+x | drops | 1 | 1 | 1 | 0 | 1 | $T/missing.txt
+EXPECT_EXIT | 3 | missing-map
+RUN | $T/blood.+x | drops | 1 | 1 | 1 | 1 | 1 | $T/wall.txt
+EXPECT_EXIT | 4 | wound-inside-a-wall-column
+
+CASE | negative-control
+RUN | $T/blood.+x | drops | 1 | 2 | 1 | 0 | 1 | $T/open.txt
+EXPECT_OUT_LACKS | DROP 0 0 0 1 0 | the-first-landing-is-not-instant

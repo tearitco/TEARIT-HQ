@@ -1,0 +1,27 @@
+# WRITTEN-BY: grok 2026-12-23. Hand values from hud_op.c: a missing count key reads as max.
+# The scratch hud adds one hotbar STAT. Existing hotbar rows stay gun, rounds, keys, so the new slot is index 3.
+# With item, ammo=50, keys=1, rubber=7: hb_n_slots=4, hb_1_text=22 ammo x50, hb_3_text=blue rubber x7.
+# A missing rubber key uses max 0, so the text is blue rubber x0.
+RESULTS | ../results/hud_rubber.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hud.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
+EXPECT_EXIT | 0 | hud-op-builds
+WRITE | state.txt | hp=100\nitem=pistol\nammo=50\nkeys=1\nrubber=7\n
+WRITE | state_miss.txt | hp=100\nitem=pistol\nammo=50\nkeys=1\n
+
+CASE | slot
+RUN | $T/hud.+x | feed | $HOUSE/@.apps/doom/hud.pdl | $T/state.txt
+EXPECT_EXIT | 0 | feed-runs
+EXPECT_OUT | hb_n_slots=4 | one-slot-more-than-the-three-already-there
+EXPECT_OUT | hb_1_text=22 ammo x50 | the-22-slot-text-is-unchanged
+EXPECT_OUT | hb_3_text=blue rubber x7 | rubber-7
+
+CASE | missing
+RUN | $T/hud.+x | feed | $HOUSE/@.apps/doom/hud.pdl | $T/state_miss.txt
+EXPECT_OUT | hb_3_text=blue rubber x0 | a-missing-key-reads-as-max-and-max-is-0
+
+CASE | negative-control
+RUN | $T/hud.+x | feed | $HOUSE/@.apps/doom/hud.pdl | $T/state.txt
+EXPECT_OUT_LACKS | hb_1_text=blue rubber x50 | the-22-slot-must-not-become-the-rubber-slot

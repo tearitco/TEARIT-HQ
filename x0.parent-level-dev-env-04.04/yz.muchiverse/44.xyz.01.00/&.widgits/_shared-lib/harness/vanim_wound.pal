@@ -1,0 +1,4 @@
+# WRITTEN-BY: grok 2026-12-23
+exec ./ops/+x/harness_case_op.+x cases/vanim_wound.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/vanim_wound.pdl
+halt
