@@ -22,12 +22,11 @@ EXPECT_OUT | windows=47 of 74 | 47-of-the-74-windows-have-a-room-behind-them-(27
 EXPECT_OUT | trees=20 animals=6 | 20-trees-and-6-animals-(the-boxes-fit-the-128-a-frame-budget)
 EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt | x=80 | the-player-starts-at-h1-shifted-by-the-stamp-offset-40-x
 EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt | y=80 | and-y
-EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | WXbwnkuoirjvgqyzmpea56780OHLBPQSTUVYZ | the-solid-letters-are-the-house-letters-plus-water-and-every-terrace-below-the-house-floor
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | WXbwnkuoirjvgqyzmpea56780OHLCDER | the-solid-letters-are-the-house-letters-plus-water-and-hills
 EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | EXIT         \p 142 | the-exit-moved-with-the-house
-EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p O                  \p -10 | deep-ocean-is-sunk-10-levels-(surface-height--9)
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p O                  \p -4 | deep-ocean-is-sunk-(surface-height--3)
 EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p X                  \p 1 | a-window-is-a-low-wall
-EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p T                  \p -4 | the-lowest-grass-terrace-T-is-4-levels-below-the-house-floor
-EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p B                  \p -5 | the-beach-is-5-levels-below-the-house-floor-(the-house-is-on-a-mountain-top)
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl | EXTRUDE      \p R                  \p 4 | rock-stands-4-levels-up
 RUN | sh | -c | head -c 4 $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt
 EXPECT_OUT | OOOO | the-top-left-corner-is-deep-ocean
 RUN | sh | -c | sed -n 49p $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt \p cut -c47

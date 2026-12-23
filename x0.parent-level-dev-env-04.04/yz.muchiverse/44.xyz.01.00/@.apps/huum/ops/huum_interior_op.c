@@ -288,14 +288,14 @@ static void scenery_check(void) {      /* kinds exist, every row stands on land 
     for (int i = 0; i < ntt; i++) {
         int k = tree_kind(TT[i].kind); if (k < 0) { BAD("island: tree kind %s is not a TREE row of rmmc biomes.pdl", TT[i].kind); continue; }
         const Terr *g = (TT[i].x >= 0 && TT[i].y >= 0 && TT[i].x < gw && TT[i].y < gh) ? terr_of(grid[TT[i].y][TT[i].x]) : NULL;
-        if (!g || RC.water[(unsigned char)grid[TT[i].y][TT[i].x]]) BAD("island: tree %s at %d,%d is not on land", TT[i].kind, TT[i].x, TT[i].y);
+        if (!g || RC.water[(unsigned char)grid[TT[i].y][TT[i].x]] || (!relief_on && g->level < 1)) BAD("island: tree %s at %d,%d is not on land", TT[i].kind, TT[i].x, TT[i].y);
         boxes += tkv[k][1] >= 2 ? 3 : 2;
     }
     for (int i = 0; i < nani; i++) {
         if (animal_kind(AN[i].kind) < 0) { BAD("island: animal kind %s is not a KIND row of rmmc animals.pdl", AN[i].kind); continue; }
         if (strcmp(AN[i].kind, "chicken") && strcmp(AN[i].kind, "sheep")) { BAD("island: the engine draws only chicken and sheep, not %s", AN[i].kind); continue; }
         const Terr *g = (AN[i].x >= 0 && AN[i].y >= 0 && AN[i].x < gw && AN[i].y < gh) ? terr_of(grid[AN[i].y][AN[i].x]) : NULL;
-        if (!g || RC.water[(unsigned char)grid[AN[i].y][AN[i].x]]) BAD("island: animal %s at %d,%d is not on land", AN[i].kind, AN[i].x, AN[i].y);
+        if (!g || RC.water[(unsigned char)grid[AN[i].y][AN[i].x]] || (!relief_on && g->level < 1)) BAD("island: animal %s at %d,%d is not on land", AN[i].kind, AN[i].x, AN[i].y);
         for (int j = 0; j < ntt; j++) if (TT[j].x == AN[i].x && TT[j].y == AN[i].y) BAD("island: animal %s at %d,%d stands on a tree", AN[i].kind, AN[i].x, AN[i].y);
         boxes += !strcmp(AN[i].kind, "chicken") ? 6 : 8;
     }

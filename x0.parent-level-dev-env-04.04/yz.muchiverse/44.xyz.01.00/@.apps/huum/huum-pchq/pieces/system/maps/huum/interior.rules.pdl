@@ -1,6 +1,6 @@
 # PROJECTION of huum_interior_op build (never hand-edit): the rules of the huum INTERIOR desk. Numbers copied from @.apps/doom/hangar/rules.pdl, solid letters from style.pdl.
 SECTION      | KEY                | VALUE
-RULE         | solid              | WXbwnkuoirjvgqyzmpea56780OHLBPQSTUVYZ
+RULE         | solid              | WXbwnkuoirjvgqyzmpea56780OHLCDER
 RULE         | desk               | interior
 RULE         | ammo_per_shot      | 1
 RULE         | pistol_damage      | 10
