@@ -11,3 +11,8 @@ SOUND | doom | death | blip | wave=sawtooth f0=210 f1=35 dur=0.8 attack=0.01 dec
 SOUND | doom | claw | blip | wave=noise f0=1 dur=0.16 attack=0.01 decay=0.14 vol=0.5 lp=2500 | an imp swipes
 SOUND | doom | reload_click | blip | wave=square f0=1200 f1=700 dur=0.03 attack=0.001 decay=0.025 vol=0.3 lp=3500 | a magazine seats
 SOUND | doom | reload_slide | blip | wave=noise f0=1 dur=0.2 attack=0.01 decay=0.18 vol=0.35 lp=2800 | the slide racks
+# the four cutaway sounds (drafted by Grok 2026-12-22, rendered and checked by claude: peak 0.24 to 0.36, rms at most 0.19)
+SOUND | doom | trigger_click | blip | wave=square f0=1800 f1=900 dur=0.04 attack=0.001 decay=0.035 vol=0.35 lp=4000 | a short metal click as the trigger lever meets the sear
+SOUND | doom | sear_snap | blip | wave=square f0=900 f1=400 dur=0.06 attack=0.001 decay=0.05 vol=0.3 lp=3000 | a small tick as the sear wedge lets go
+SOUND | doom | striker_fall | blip | wave=sawtooth f0=420 f1=80 dur=0.22 attack=0.01 decay=0.20 vol=0.4 lp=1200 | a short falling tone that ends in a tap on the primer
+SOUND | doom | rifling_whir | blip | wave=sawtooth f0=180 f1=420 dur=0.50 attack=0.08 decay=0.40 vol=0.25 lp=1500 | a soft rising tone as the bullet takes the rifling

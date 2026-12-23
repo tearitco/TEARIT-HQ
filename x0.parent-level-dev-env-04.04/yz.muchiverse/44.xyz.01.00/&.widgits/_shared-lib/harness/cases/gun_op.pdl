@@ -173,9 +173,9 @@ EXPECT_EXIT | 0 | real-lint-exits-0
 RUN | grep | -c | ^LINT OK | $T/l.out
 EXPECT_OUT_IS | 1 | real-lint-prints-LINT-OK
 RUN | $T/g.+x | $HOUSE/@.apps/doom/hangar/gun_rules.pdl | kick | 50
-EXPECT_OUT_IS | KICK back_milli=180 pitch_decideg=90 | HAND-real-kick-50
+EXPECT_OUT_IS | KICK back_milli=700 pitch_decideg=300 | HAND-real-kick-50 (rules exaggerated 2026-12-22: peak 700 and 300; was 180 and 90)
 RUN | $T/g.+x | $HOUSE/@.apps/doom/hangar/gun_rules.pdl | kick | 125
-EXPECT_OUT_IS | KICK back_milli=112 pitch_decideg=56 | HAND-real-kick-125
+EXPECT_OUT_IS | KICK back_milli=437 pitch_decideg=187 | HAND-real-kick-125 (700 * 125 / 200 = 437.5 and 300 * 125 / 200 = 187.5, truncated)
 
 CASE | negative-control-broken-op
 RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/gun_op.c | $T/m.c

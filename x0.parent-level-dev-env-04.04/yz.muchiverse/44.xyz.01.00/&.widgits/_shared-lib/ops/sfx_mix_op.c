@@ -1,7 +1,7 @@
 /* sfx_mix_op - mixes timed sound effects under a narration step (2026-12-22, D268; the owner: "we will want the sfx in the videos").
  *   sfx_mix_op <voice.wav> <sfx.pdl> <out.wav> [--dry]
  * sfx.pdl rows (separator |, a line whose first character is # is a comment): SFX | <wav path> | <offset_ms 0..60000> | <gain 0.0..3.0>
- * The output is the voice with every effect added at its offset; its LENGTH is the voice's (an effect that runs past the end is cut), the voice level is NOT changed (amix normalize=0).
+ * D268: a limiter (alimiter, 0.9, level=0 so it never re-levels the voice) follows the mix so LOUD effects (gain up to 3.0) cannot clip the voice. The output is the voice with every effect added at its offset; its LENGTH is the voice's (an effect that runs past the end is cut), the voice level is NOT changed (amix normalize=0).
  * --dry prints the ffmpeg command it would run (`RUN ...`) and writes nothing. An empty sfx.pdl (no SFX rows) copies the voice unchanged. Exit 0 ok, 2 usage or a bad row or a missing file, 6 ffmpeg failed.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/sfx_mix_op.+x ops/sfx_mix_op.c */
 #define _POSIX_C_SOURCE 200809L
@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < n; i++) fl += (size_t)snprintf(filt + fl, sizeof filt - fl, "[%d:a]aresample=44100,volume=%.3f,adelay=%ld|%ld[s%d];", i + 1, s[i].gain, s[i].off, s[i].off, i);
         fl += (size_t)snprintf(filt + fl, sizeof filt - fl, "[v]");
         for (int i = 0; i < n; i++) fl += (size_t)snprintf(filt + fl, sizeof filt - fl, "[s%d]", i);
-        fl += (size_t)snprintf(filt + fl, sizeof filt - fl, "amix=inputs=%d:duration=first:normalize=0:dropout_transition=0[o]", n + 1);
+        fl += (size_t)snprintf(filt + fl, sizeof filt - fl, "amix=inputs=%d:duration=first:normalize=0:dropout_transition=0,alimiter=limit=0.9:level=0[o]", n + 1);
         av[a++] = "-filter_complex"; av[a++] = filt; av[a++] = "-map"; av[a++] = "[o]"; av[a++] = "-c:a"; av[a++] = "pcm_s16le"; av[a++] = argv[3];
     }
     av[a] = NULL;

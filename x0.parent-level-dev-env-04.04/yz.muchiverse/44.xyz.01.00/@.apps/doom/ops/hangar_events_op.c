@@ -16,6 +16,14 @@
 #include <time.h>
 /* D259: the stamp of a cue row = CLOCK_MONOTONIC ms modulo 1e9, the clock the engine reads (the rmmc held-arm swing standard); see bv_vanim.h */
 static long stamp_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)((t.tv_sec * 1000LL + t.tv_nsec / 1000000) % 1000000000LL); }
+/* D268 EXAGGERATION (owner 2026-12-22: "make the effect very exaggerated and noticeable, we can always scale back; I cannot judge effects I cannot see"): FX_BIG scales the SIZE of the bolt and the muzzle flash, FX_SLOW stretches the bolt flight time.
+ * 3.0 and 3.0 are the exaggerated values; build with -DFX_BIG=1.0f -DFX_SLOW=1.0f (or edit here) for the original, realistic sizes. */
+#ifndef FX_BIG
+#define FX_BIG 5.0f
+#endif
+#ifndef FX_SLOW
+#define FX_SLOW 3.0f
+#endif
 /* D260 (2026-12-22): the SCALE row of rig_<id>.pdl beside the events (a baked monster's world size as a multiple of the old box figure; 1 when the rig has none). The pool and the blood
  * mark grow with it, so they are not hidden under a bigger body. Read once per monster per projection; a missing file or row = 1. */
 static float rig_scale(const char *dir, const char *id) {
@@ -101,9 +109,9 @@ int main(int argc, char **argv) {
          * thickened to 0.16 so a far camera sees it. The engine flies a bolt along it, so the bullet MOVES (a row with stamp 0 stays the old static box). */
         {
             int pos = (dx > 0 || dy > 0) ? 1 : 2;
-            int flight = 60 + (int)(45.0f * (far - near) + 0.5f);
-            if (dx) { z0 = 0.42f; z1 = 0.58f; } else { x0 = 0.42f; x1 = 0.58f; }
-            fprintf(f, "%d %d 255 230 80 tracer %ld %d %d %.2f 1.38 %.2f %.2f 1.54 %.2f\n", hx, hy, stamp_ms(), flight, pos, x0, z0, x1, z1);
+            int flight = (int)((60.0f + 45.0f * (far - near)) * FX_SLOW + 0.5f);   /* FX_SLOW stretches the flight so the eye can follow it */
+            if (dx) { z0 = 0.5f - 0.08f * FX_BIG; z1 = 0.5f + 0.08f * FX_BIG; } else { x0 = 0.5f - 0.08f * FX_BIG; x1 = 0.5f + 0.08f * FX_BIG; }
+            fprintf(f, "%d %d 255 235 90 tracer %ld %d %d %.2f %.2f %.2f %.2f %.2f %.2f\n", hx, hy, stamp_ms(), flight, pos, x0, 1.46f - 0.08f * FX_BIG, z0, x1, 1.46f + 0.08f * FX_BIG, z1);
         }
     }
     /* The MUZZLE FLASH (2026-12-01): a small bright box at chest height, inside the shooter's own cell on the muzzle side (0.3 cell
@@ -112,7 +120,7 @@ int main(int argc, char **argv) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
         float cx = 0.5f + 1.15f * (float)dx, cz = 0.5f + 1.15f * (float)dy;
         /* D268: stamped (field 7), so the engine shows it only for 90 ms after the shot; the box is a little larger (0.28) so it reads from a far camera. */
-        fprintf(f, "%d %d 255 240 120 flash %ld 0 0 %.2f 1.50 %.2f %.2f 1.80 %.2f\n", hx, hy, stamp_ms(), cx - 0.14f, cz - 0.14f, cx + 0.14f, cz + 0.14f);
+        fprintf(f, "%d %d 255 240 120 flash %ld 0 0 %.2f %.2f %.2f %.2f %.2f %.2f\n", hx, hy, stamp_ms(), cx - 0.14f * FX_BIG, 1.65f - 0.15f * FX_BIG, cz - 0.14f * FX_BIG, cx + 0.14f * FX_BIG, 1.65f + 0.15f * FX_BIG, cz + 0.14f * FX_BIG);
     }
     /* The HIT MARK (2026-12-01): one `hurt:<id>` row on the hit monster's cell. It exists only while the projection's last_hit names
      * the monster (a move clears it, so the mark lasts one action). bv_render_3d draws no box for it: it recolours the rig row on the

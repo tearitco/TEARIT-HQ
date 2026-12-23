@@ -13,7 +13,7 @@ RULE | aim_range_bonus | 3
 RULE | spread_hip | 6
 RULE | spread_aim | 1
 RULE | reload_ms | 1500
-RULE | kick_back_milli | 180
-RULE | kick_pitch_decideg | 90
+RULE | kick_back_milli | 700
+RULE | kick_pitch_decideg | 300
 RULE | kick_rise_ms | 50
 RULE | kick_fall_ms | 200

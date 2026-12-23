@@ -168,6 +168,10 @@ static double g_tp_shoulder = 0.0;
  * step a clip frame by frame at any rate (slow motion, exact 30 fps) with byte-identical results for the same value. No file = the real clock = behaviour unchanged. Profiling and cache clocks are not touched. */
 static long long g_film_ms = 0;
 #define BV_ANIM_TS(ts) do { if (g_film_ms > 0) { (ts).tv_sec = (time_t)(g_film_ms / 1000); (ts).tv_nsec = (long)(g_film_ms % 1000) * 1000000L; } } while (0)
+/* D268 EXAGGERATION (owner 2026-12-22: "make the effect very exaggerated and noticeable, we can always scale back"): BV_FX_BIG scales the first-person pistol flash and the length of the flying bolt tail. 1.0 = the original size. */
+#ifndef BV_FX_BIG
+#define BV_FX_BIG 3.0
+#endif
 static void bv_film_clock_load(const char *root) {
     char p[4200]; long long v = 0; snprintf(p, sizeof p, "%s/pieces/system/film_clock.txt", root);
     FILE *f = fopen(p, "r"); if (f) { if (fscanf(f, "%lld", &v) != 1) v = 0; fclose(f); }
@@ -2955,7 +2959,7 @@ static void bv_draw_hand(const char *root) {
         if (!strcmp(shape, "tube")) { vm_box(hand, ax, ay, az, -0.10, 0.10, -0.06, 0.14, -0.30, 0.95, 88, 110, 64, focal); vm_box(hand, ax, ay, az, -0.12, 0.12, -0.08, 0.16, 0.85, 1.00, 50, 60, 40, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.20, -0.06, 0.10, 0.30, 60, 50, 40, focal);
             if (fl) { vm_box(hand, ax, ay, az, -0.16 * (1.2 - fi), 0.16 * (1.2 - fi), 0.0, 0.26, 1.0, 1.0 + 0.5 * (1.3 - fi), 255, 170, 50, focal); vm_box(hand, ax, ay, az, -0.08, 0.08, 0.03, 0.17, 1.0, 1.4, 255, 240, 160, focal); } }
         else if (!strcmp(shape, "rifle")) { vm_box(hand, ax, ay, az, -0.04, 0.04, -0.06, 0.06, -0.20, 0.50, 44, 44, 52, focal); vm_box(hand, ax, ay, az, -0.02, 0.02, 0.0, 0.04, 0.50, 0.95, 150, 154, 164, focal); vm_box(hand, ax, ay, az, -0.025, 0.025, -0.20, -0.06, 0.10, 0.22, 60, 62, 70, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.12, -0.04, -0.15, -0.02, 140, 92, 46, focal);
-            if (fl) { vm_box(hand, ax, ay, az, -0.045 * (0.6 + fi), 0.045 * (0.6 + fi), -0.005, 0.055, 0.95, 1.05 + 0.15 * fi, 255, 230, 100, focal); } }
+            if (fl) { double B = BV_FX_BIG; vm_box(hand, ax, ay, az, -0.095 * B * (0.6 + fi), 0.095 * B * (0.6 + fi), -0.045 * B, 0.075 * B, 0.93, 1.05 + 0.12 * B * (0.4 + fi), 255, 160, 40, focal); vm_box(hand, ax, ay, az, -0.045 * B * (0.6 + fi), 0.045 * B * (0.6 + fi), -0.02 * B, 0.05 * B, 0.95, 1.08 + 0.1 * B * (0.4 + fi), 255, 245, 150, focal); } }   /* D268: the pistol flash is EXAGGERATED (an orange halo and a bright core, BV_FX_BIG times the old size); BV_FX_BIG 1.0 gives the old small box */
         else if (!strcmp(shape, "flame")) { vm_box(hand, ax, ay, az, -0.08, 0.08, -0.20, -0.02, -0.12, 0.22, 214, 96, 34, focal); vm_box(hand, ax, ay, az, -0.035, 0.035, -0.03, 0.06, -0.05, 0.60, 44, 44, 52, focal); vm_box(hand, ax, ay, az, -0.045, 0.045, -0.04, 0.07, 0.60, 0.70, 150, 154, 164, focal);
             if (fl) { for (int q = 0; q < 5; q++) { double s0 = 0.70 + 0.18 * q, wd = 0.04 + 0.05 * q; vm_box(hand, ax, ay, az, -wd, wd, -wd * 0.6 + 0.02 * q, wd * 0.9 + 0.03 * q, s0, s0 + 0.2, q % 2 ? 255 : 240, q % 2 ? 214 : 120, q % 2 ? 70 : 30, focal); } } }
         else if (!strcmp(shape, "water")) { vm_box(hand, ax, ay, az, -0.05, 0.05, -0.06, 0.08, -0.10, 0.40, 60, 110, 214, focal); vm_box(hand, ax, ay, az, -0.035, 0.035, -0.02, 0.05, 0.40, 0.62, 150, 196, 250, focal); vm_box(hand, ax, ay, az, -0.03, 0.03, -0.18, -0.06, -0.02, 0.10, 90, 140, 230, focal);
@@ -5278,7 +5282,7 @@ static int render_one_frame(void) {
                     } else {
                         long long fl = g_mk.ev[i].dir > 0 ? g_mk.ev[i].dir : 150;
                         if (bage < fl + 120) {
-                            float fr = bage >= fl ? 1.0f : (float)bage / (float)fl, tail = 0.8f;
+                            float fr = bage >= fl ? 1.0f : (float)bage / (float)fl, tail = 0.8f * (float)BV_FX_BIG;
                             int alongx = (b[3] - b[0]) >= (b[5] - b[2]), pos = g_mk.ev[i].pat == 1;
                             float s0 = alongx ? b[0] : b[2], s1 = alongx ? b[3] : b[5], head = pos ? s0 + (s1 - s0) * fr : s1 - (s1 - s0) * fr, other = pos ? head - tail : head + tail;
                             if (pos && other < s0) other = s0; if (!pos && other > s1) other = s1;

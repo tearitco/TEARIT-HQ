@@ -3,6 +3,7 @@ SESSION | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04
 WINDOW | 0x2600002
 TOOLS | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/board-viewer/tools/+x
 ONCE |
+# D271 (2026-12-22): yaw 450 = 90 = EAST in the engine (yaw 0 = SOUTH). This old film fired SOUTH while the camera looked EAST: the flash and gun pointed away from the monster. Superseded: run fp_face_op before each shot (skill game-film-pov-and-tools section 1).
 POV | fp | first | 4 | 450
 FACTS | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | pos_x,pos_y,hp,ammo,mon.imp1.hp,mon.imp1.x,mon.imp1.y,mon.imp2.x,mon.imp2.y
 STEP | 01 | Start: fresh game | sh @.apps/piececraft-hq/ops/doom_event.sh restart_game
