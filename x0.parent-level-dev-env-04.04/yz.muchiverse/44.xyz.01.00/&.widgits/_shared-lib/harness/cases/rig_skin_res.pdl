@@ -88,3 +88,40 @@ RUN | $T/tools/rco.+x | $T/bad.skin.csv | $T/t.pdl | $T/out2.pdl
 EXPECT_EXIT | 3 | NEGATIVE-a-skin-without-the-chibi-line-is-refused
 RUN | $T/tools/rco.+x | $T/nothere.csv | $T/t.pdl | $T/out3.pdl
 EXPECT_EXIT | 3 | NEGATIVE-a-missing-skin-is-refused
+
+# HAIR STYLES (owner 2026-12-23: Asa "the mohawk runs full down the BACK instead of the face; the sides are bald"; Ava "hair down, full back"). hair_style 1 = mohawk, 2 = long hair; 0 = the sprite as sampled (default, unchanged).
+# HAND CLAIMS: with the mohawk the face (F) and the sides (L, R) carry NO red below the crest (rows 0..4 of 16 are the crest above the head), the back (B) carries red only in the centre columns 5..10 and the centre column 7 is red on every row between the two outline rows (1..14 = 14 cells); with long hair the whole head top is hair (a disk of 208 cells: radius 8 on 16x16).
+CASE | hair-styles
+SCRATCH |
+MKDIR | tools
+MKDIR | h0
+MKDIR | h1
+MKDIR | h2
+MKDIR | h3
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/rfc.+x | $HOUSE/&.widgits/board-viewer/ops/rig_from_charset_op.c | -lpng | -lz | -lm
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | k0.pdl
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | k1.pdl
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | k2.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 2\nCONVERT \p skin_res_body \p 2\nCONVERT \p skin_empty \p 1\n' >> $T/k0.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 2\nCONVERT \p skin_res_body \p 2\nCONVERT \p skin_empty \p 1\n' >> $T/k1.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 2\nCONVERT \p skin_res_body \p 2\nCONVERT \p skin_empty \p 1\n' >> $T/k2.pdl
+RUN | sh | -c | printf 'CONVERT \p hair_style \p 1\n' >> $T/k1.pdl
+RUN | sh | -c | printf 'CONVERT \p hair_style \p 2\n' >> $T/k2.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/h0/rig_asa.pdl | $T/k0.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/h1/rig_asa.pdl | $T/k1.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/ava.png | 0 | $T/h2/rig_ava.pdl | $T/k2.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/ava.png | 0 | $T/h3/rig_ava.pdl | $T/k0.pdl
+RUN | grep | -cE | ^head,F,[0-9]+,(5\p6\p7\p8\p9\p10\p11\p12\p13\p14\p15),192,57,43$ | $T/h0/rig_asa.skin.csv
+EXPECT_OUT | 6 | NEGATIVE-style-0-the-sprite-as-sampled-has-red-down-the-face-6-cells
+RUN | grep | -cE | ^head,F,[0-9]+,(5\p6\p7\p8\p9\p10\p11\p12\p13\p14\p15),192,57,43$ | $T/h1/rig_asa.skin.csv
+EXPECT_OUT | 0 | mohawk-the-face-has-no-red-below-the-crest
+RUN | grep | -cE | ^head,[LR],[0-9]+,(5\p6\p7\p8\p9\p10\p11\p12\p13\p14\p15),192,57,43$ | $T/h1/rig_asa.skin.csv
+EXPECT_OUT | 0 | mohawk-the-sides-are-bald
+RUN | grep | -cE | ^head,B,(0\p1\p2\p3\p4\p11\p12\p13\p14\p15),[0-9]+,192,57,43$ | $T/h1/rig_asa.skin.csv
+EXPECT_OUT | 0 | mohawk-back-red-only-in-the-centre-columns-5-to-10
+RUN | grep | -cE | ^head,B,7,[0-9]+,192,57,43$ | $T/h1/rig_asa.skin.csv
+EXPECT_OUT | 14 | mohawk-full-down-the-back-14-cells-in-the-centre-column
+RUN | grep | -cE | ^head,T,[0-9]+,[0-9]+,90,58,36$ | $T/h2/rig_ava.skin.csv
+EXPECT_OUT | 208 | long-hair-the-whole-top-is-hair-208-cells-by-hand
+RUN | grep | -cE | ^head,T,[0-9]+,[0-9]+,90,58,36$ | $T/h3/rig_ava.skin.csv
+EXPECT_OUT | 96 | NEGATIVE-style-0-the-top-is-skin-with-a-96-cell-hair-stripe

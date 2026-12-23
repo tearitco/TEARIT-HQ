@@ -178,6 +178,7 @@ typedef struct { int mode, quant; double detail_frac, detail_dist, outline_frac,
 static Skn SK = { 0, 4, 0, 60, 0, 0, 0, 0 };
 static int HK = 1, BK = 1, g_nopix = 0;   /* g_nopix: set by cell_avg/cell_dom when a cell had NO sprite pixel and fell back to the base colour */
 static int SKIN_EMPTY = 0;   /* skin_empty 1 (owner 2026-12-23: "corner empty, all empty areas empty, hands etc"): a cell with no sprite pixel is NOT written, so the renderer leaves that voxel empty (a round head is round, not a square with a circle on it). 0 keeps the old fill. */   /* MINI-VOXEL RESOLUTION (owner 2026-12-23: "minivoxel, infinite, not fixed"): skin_res_head scales the head (8 x HK per side, HK 1..4 so a side stays within the engine model grid of 32), skin_res_body scales torso and limbs (BK 1..2: a limb is 12 x BK tall and the cap is 32). 1 = Minecraft 8x8x8. DATA in rig_convert.pdl, never C. */
+static int HAIRSTYLE = 0, g_hairc[3], g_skinc[3], g_has_hair = 0;   /* hair_style (owner 2026-12-23): 0 = the sprite as sampled; 1 = MOHAWK (the red stripe runs along the TOP and FULL DOWN THE BACK of the head, the face and the sides are bald skin); 2 = LONG hair (the whole top is hair, the back and the back half of the sides stay hair as sampled) */
 #define HW (8 * HK)
 #define TW (8 * BK)
 #define TH (12 * BK)
@@ -187,10 +188,10 @@ static void load_skin(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) return; char line[256];
     while (fgets(line, sizeof line, f)) {
         char a[16], key[64]; double v; if (sscanf(line, " %15[^| ] | %63[^| ] | %lf", a, key, &v) != 3 || strcmp(a, "CONVERT")) continue;
-        if (!strcmp(key, "skin_empty")) SKIN_EMPTY = v != 0; else if (!strcmp(key, "skin_res_head")) HK = (int)v; else if (!strcmp(key, "skin_res_body")) BK = (int)v; else if (!strcmp(key, "skin_mode")) SK.mode = (int)v; else if (!strcmp(key, "skin_quant")) SK.quant = (int)v; else if (!strcmp(key, "skin_detail_frac")) SK.detail_frac = v;
+        if (!strcmp(key, "hair_style")) HAIRSTYLE = (int)v; else if (!strcmp(key, "skin_empty")) SKIN_EMPTY = v != 0; else if (!strcmp(key, "skin_res_head")) HK = (int)v; else if (!strcmp(key, "skin_res_body")) BK = (int)v; else if (!strcmp(key, "skin_mode")) SK.mode = (int)v; else if (!strcmp(key, "skin_quant")) SK.quant = (int)v; else if (!strcmp(key, "skin_detail_frac")) SK.detail_frac = v;
         else if (!strcmp(key, "skin_detail_dist")) SK.detail_dist = v; else if (!strcmp(key, "skin_outline_frac")) SK.outline_frac = v; else if (!strcmp(key, "skin_darken")) SK.darken = v; else if (!strcmp(key, "skin_limb_rows")) SK.limb_rows = (int)v; else if (!strcmp(key, "skin_hand_rows")) SK.hand_rows = (int)v; }
     fclose(f);
-    if (HK < 1 || HK > 4) HK = 1; if (BK < 1 || BK > 2) BK = 1; if (SK.mode < 0 || SK.mode > 1) SK.mode = 0; if (SK.quant < 3 || SK.quant > 6) SK.quant = 4;
+    if (HAIRSTYLE < 0 || HAIRSTYLE > 2) HAIRSTYLE = 0; if (HK < 1 || HK > 4) HK = 1; if (BK < 1 || BK > 2) BK = 1; if (SK.mode < 0 || SK.mode > 1) SK.mode = 0; if (SK.quant < 3 || SK.quant > 6) SK.quant = 4;
     if (SK.detail_frac < 0 || SK.detail_frac > 1) SK.detail_frac = 0; if (SK.outline_frac < 0 || SK.outline_frac > 1) SK.outline_frac = 0; if (SK.darken < 0 || SK.darken > 0.8) SK.darken = 0; }
 static int qkey(const unsigned char *p) { int s = SK.quant; return ((p[0] >> s) << 16) | ((p[1] >> s) << 8) | (p[2] >> s); }
 static void cell_dom(int x0, int y0, int x1, int y1, const int base[3], int out[3]) {
@@ -217,12 +218,22 @@ static void cell_avg(int x0, int y0, int x1, int y1, const int base[3], int out[
         for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { const unsigned char *p = P(x, y); if (!opaque(p) || (!pass && outline(p))) continue; r += p[0]; g += p[1]; b += p[2]; n++; }
         if (n) { out[0] = (int)(r / n); out[1] = (int)(g / n); out[2] = (int)(b / n); return; } }
     memcpy(out, base, 3 * sizeof(int)); g_nopix = 1; }
+/* hair_style: recolour one cell of the HEAD by the style. is_hair = near the sprite hair colour; the outline (very dark) cells are never recoloured. */
+static void style_adjust(const char *part, char face, int u, int v, int w, int c[3]) {
+    if (!HAIRSTYLE || !g_has_hair || strcmp(part, "head")) return;
+    int dr = c[0] - g_hairc[0], dg = c[1] - g_hairc[1], db = c[2] - g_hairc[2]; int is_hair = (dr < 0 ? -dr : dr) + (dg < 0 ? -dg : dg) + (db < 0 ? -db : db) < 60, outline = c[0] + c[1] + c[2] < 150;
+    if (outline) return;
+    if (HAIRSTYLE == 1) {
+        if (face == 'B') { double dx = u - (w - 1) / 2.0; if (dx * dx <= (w / 8.0 + 0.5) * (w / 8.0 + 0.5)) memcpy(c, g_hairc, 3 * sizeof(int)); else if (is_hair) memcpy(c, g_skinc, 3 * sizeof(int)); }
+        else if (face == 'F' || face == 'L' || face == 'R') { if (is_hair && v * 16 >= w * 5) memcpy(c, g_skinc, 3 * sizeof(int)); }   /* the CREST above the head (the top rows, about the top third of a 16-row face) stays red, the face and the sides below it are bald */
+    }
+}
 static void face_out(FILE *o, const char *part, char face, int w, int h, int x0, int y0, int x1, int y1, const int base[3]) {
     if (x1 <= x0) x1 = x0 + 1; if (y1 <= y0) y1 = y0 + 1;
     int rowmode = SK.limb_rows && (part[1] == 'a' || part[1] == 'l');   /* rarm larm rleg lleg */
     for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) {
         int ax = x0 + u * (x1 - x0) / w, bx = x0 + (u + 1) * (x1 - x0) / w, ay = y0 + v * (y1 - y0) / h, by_ = y0 + (v + 1) * (y1 - y0) / h;  if (rowmode) { ax = x0; bx = x1; } if (bx <= ax) bx = ax + 1; if (by_ <= ay) by_ = ay + 1;
-        int c[3]; g_nopix = 0; cell_avg(ax, ay, bx, by_, base, c); if (SKIN_EMPTY && g_nopix) continue; if (SK.hand_rows > 0 && part[1] == 'a' && v >= h - SK.hand_rows) memcpy(c, g_hand, sizeof c); if (SK.darken > 0 && (face == 'L' || face == 'R' || face == 'D')) for (int q = 0; q < 3; q++) c[q] = (int)(c[q] * (1.0 - SK.darken)); fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, c[0], c[1], c[2]); } }
+        int c[3]; g_nopix = 0; cell_avg(ax, ay, bx, by_, base, c); if (SKIN_EMPTY && g_nopix) continue; style_adjust(part, face, u, v, w, c); if (SK.hand_rows > 0 && part[1] == 'a' && v >= h - SK.hand_rows) memcpy(c, g_hand, sizeof c); if (SK.darken > 0 && (face == 'L' || face == 'R' || face == 'D')) for (int q = 0; q < 3; q++) c[q] = (int)(c[q] * (1.0 - SK.darken)); fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, c[0], c[1], c[2]); } }
 /* The TOP and BOTTOM of the head seen from above (owner 2026-12-23: a flat hair-coloured lid looked like a cap wider than the head): with skin_empty 1 the face is a DISK (cells outside the inscribed circle are not written, like the round sprite head) and the top carries only a centre STRIPE of hair colour (the mohawk), the rest is the skin tone. Without skin_empty it stays the old flat fill. */
 static void disk_out(FILE *o, const char *part, char face, int w, int h, const int base[3], const int *stripe) {
     for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) {
@@ -309,6 +320,7 @@ int main(int argc, char **argv) {
         /* the NOMINAL part sizes, explicit (w,h,d in voxels): empty cells must not shrink a part, the engine stretches the grid over the part box */
         fprintf(so, "size,head,%d,%d,%d\nsize,torso,%d,%d,%d\nsize,rarm,%d,%d,%d\nsize,larm,%d,%d,%d\nsize,rleg,%d,%d,%d\nsize,lleg,%d,%d,%d\n", HW, HW, HW, TW, TH, LW, LW, TH, LW, LW, TH, LW, LW, TH, LW, LW, TH, LW);
         const int *hc = has_hair ? hair : skin; memcpy(g_hand, skin, sizeof g_hand);
+        g_has_hair = has_hair; if (has_hair) memcpy(g_hairc, hair, sizeof g_hairc); memcpy(g_skinc, skin, sizeof g_skinc);
         {   /* CHIBI PROPORTIONS as data (owner 2026-12-23: switch voxel / chibi / triangle): the sprite's own measured fractions of the figure height, one comment line, read by rig_chibi_op */
             int px0, px1, qx0, qx1, rx0, rx1; extent(miny, hy1, fw, &px0, &px1); extent(hy1, ty1, fw, &qx0, &qx1); extent(ty1, maxy + 1, fw, &rx0, &rx1); double FH = (double)(maxy + 1 - miny);
             fprintf(so, "# chibi head_w=%.4f head_h=%.4f torso_w=%.4f torso_h=%.4f leg_span=%.4f leg_h=%.4f\n", (px1 - px0 + 1) / FH, (hy1 - miny) / FH, (qx1 - qx0 + 1) / FH, (ty1 - hy1) / FH, (rx1 - rx0 + 1) / FH, (maxy + 1 - ty1) / FH); }
@@ -329,7 +341,7 @@ int main(int argc, char **argv) {
             face_out(so, "head", fc, HW, HW, ax0, miny, ax1 + 1, hy1, skin); face_out(so, "torso", fc, LW, TH, bx0, hy1, bx1 + 1, ty1, torso);
             face_out(so, arm_n, fc, LW, TH, bx0, hy1, bx1 + 1, ty1, arm); face_out(so, leg_n, fc, LW, TH, cx0, ty1, cx1 + 1, maxy + 1, leg);
             if (!k) { flat_out(so, arm_n, ofc, LW, TH, arm); flat_out(so, arm_o, fc, LW, TH, arm); flat_out(so, leg_n, ofc, LW, TH, leg); flat_out(so, leg_o, fc, LW, TH, leg); } }   /* the hidden faces, once: larm R and rarm L, lleg R and rleg L */
-        if (SKIN_EMPTY) { disk_out(so, "head", 'T', HW, HW, skin, has_hair ? hair : NULL); disk_out(so, "head", 'D', HW, HW, skin, NULL); } else { flat_out(so, "head", 'T', HW, HW, hc); flat_out(so, "head", 'D', HW, HW, skin); } flat_out(so, "torso", 'T', TW, LW, torso); flat_out(so, "torso", 'D', TW, LW, torso);
+        if (SKIN_EMPTY) { disk_out(so, "head", 'T', HW, HW, (HAIRSTYLE == 2 && has_hair) ? hair : skin, (HAIRSTYLE == 2) ? NULL : (has_hair ? hair : NULL)); disk_out(so, "head", 'D', HW, HW, skin, NULL); } else { flat_out(so, "head", 'T', HW, HW, hc); flat_out(so, "head", 'D', HW, HW, skin); } flat_out(so, "torso", 'T', TW, LW, torso); flat_out(so, "torso", 'D', TW, LW, torso);
         flat_out(so, "rarm", 'T', LW, LW, sleeve); flat_out(so, "larm", 'T', LW, LW, sleeve); flat_out(so, "rarm", 'D', LW, LW, SK.hand_rows > 0 ? skin : arm); flat_out(so, "larm", 'D', LW, LW, SK.hand_rows > 0 ? skin : arm);
         flat_out(so, "rleg", 'T', LW, LW, leg); flat_out(so, "lleg", 'T', LW, LW, leg); flat_out(so, "rleg", 'D', LW, LW, shoe); flat_out(so, "lleg", 'D', LW, LW, shoe);
         if (fclose(so) || rename(st, sp)) { remove(st); free(img); return 6; }
