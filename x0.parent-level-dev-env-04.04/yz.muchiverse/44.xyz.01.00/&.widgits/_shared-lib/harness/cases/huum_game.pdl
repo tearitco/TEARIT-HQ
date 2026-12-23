@@ -1,0 +1,31 @@
+# huum_game (2026-12-23, owner: "get human on floor and get it same movement / shooting / jumping, 3rd person doom clone"): STAGE 1, the RULES. The huum book plays the Doom hangar rules
+# (doom_start_op + doom_hangar_op, ONE rule implementation) on ITS OWN ledger when DOOM_BOOK=huum; the Doom book is never written. Scratch house only. Default (no DOOM_BOOK) is unchanged:
+# the doom_hangar_* and doom_aim cases cover it.
+RESULTS | ../results/huum_game.txt
+ENV | LC_ALL | C
+
+CASE | huum-plays-the-doom-rules-on-its-own-ledger
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | mesh.bin,parallax.rgba,cells.rgba,title
+RUN | rm | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt
+RUN | env | DOOM_BOOK=huum | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | the-huum-game-starts
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt | START \p desk \p e1m1_hangar | the-huum-ledger-has-the-start-row
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | NEGATIVE-the-Doom-book-ledger-was-not-written-by-the-huum-start
+RUN | env | DOOM_BOOK=huum | $T/dh.+x | $T/house | project
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=9 | the-human-starts-on-the-start-cell-x
+EXPECT_OUT | pos_y=66 | the-human-starts-on-the-start-cell-y
+EXPECT_OUT | hp=100 | full-health
+RUN | env | DOOM_BOOK=huum | $T/dh.+x | $T/house | player | move | E
+EXPECT_EXIT | 0 | a-move-is-accepted
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | the-human-moved-one-cell-east
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play.txt | IN \p move \p E | the-move-is-a-ledger-row-of-the-huum-book
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | NEGATIVE-the-Doom-play-ledger-was-not-written-by-a-huum-move
+RUN | env | DOOM_BOOK=huum | $T/dh.+x | $T/house | player | fire
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt
+EXPECT_OUT | ammo=49 | a-shot-spends-one-round-of-the-huum-game
+RUN | env | DOOM_BOOK=bad/name | $T/dh.+x | $T/house | player | move | E
+EXPECT_EXIT | 4 | NEGATIVE-a-book-name-with-a-path-is-ignored-so-the-DOOM-book-is-used-and-refuses-without-a-start

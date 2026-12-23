@@ -12,11 +12,19 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PCHQ="$(cd "$HERE/.." && pwd)"
 HOUSE="$(cd "$HERE/../../.." && pwd)"
 BOOKDIR="$PCHQ/pieces/system/maps/doom"
+# 2026-12-23 (owner: the huum clone of the Doom controls, D286): a window whose world is the HUUM book plays the SAME rules on huum's own folder (DOOM_BOOK=huum is read by doom_start_op and doom_hangar_op). Only the hangar verbs, only when the WINDOW's world says huum (PCHQ_PKG is the window's package); every other caller and every doom window is unchanged.
+HUUM=0
+if [ "$VERB" = hangar ] && [ -n "${PCHQ_PKG:-}" ] && [ "$(sed -n 's/^map_id=//p' "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1)" = huum ]; then
+    HUUM=1; export DOOM_BOOK=huum
+    BOOKDIR="$HOUSE/@.apps/huum/huum-pchq/pieces/system/maps/huum"
+    WORLD_HUUM="$PCHQ_PKG/pieces/world_01/state.txt"
+fi
 PM="$HOUSE/#.desktop/khtpm_play_mode.state.txt"
 ST="$BOOKDIR/state.pdl"
 DP="$BOOKDIR/deadpool.pdl"
 INBOX="$PCHQ/pieces/system/widget_cmds/inbox.txt"
 WORLD="$PCHQ/pieces/world_01/state.txt"
+[ "$HUUM" = 1 ] && WORLD="$WORLD_HUUM"
 AS="$BOOKDIR/autosave.pdl"
 mkdir -p "$(dirname "$PM")" "$(dirname "$INBOX")" "$BOOKDIR" "$BOOKDIR/autosave"
 [ -f "$ST" ] || printf 'hp=100\nammo=50\nkeys=0\nbattle=0\narmor=0\n' > "$ST"
@@ -278,6 +286,11 @@ hangar_start() {
 board_events() {
     desk="$1"
     op="$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x"
+    if [ "$HUUM" = 1 ]; then   # huum: its own events.txt (the marine row the camera follows) and the MakeHuman body position; NEVER the doom board copy below
+        "$op" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$desk" >/dev/null 2>&1
+        build_op "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$HOUSE/@.apps/huum/ops/huum_mesh_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
+        return 0
+    fi
     "$op" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$desk" >/dev/null 2>&1
     inst="$HOUSE/@.apps/doom/doom-pchq/pieces/system/maps/doom/$desk"
     [ -d "$inst" ] || return 0
@@ -469,7 +482,8 @@ case "$VERB" in
         # 2026-12-01 (owner: the hangar keys): doom_hangar_op owns the play ledger (e1m1_hangar/play.txt) and its projection. This verb
         # runs the op, mirrors hp and ammo into state.pdl (the file the HUD reads) and sends a death to died, a completed hangar to
         # next_level. It does nothing outside the Doom hangar desk.
-        [ "$(sed -n 's/^map_id=//p' "$WORLD" 2>/dev/null | head -1)" = doom ] || exit 0
+        WANTBOOK=doom; [ "$HUUM" = 1 ] && WANTBOOK=huum
+        [ "$(sed -n 's/^map_id=//p' "$WORLD" 2>/dev/null | head -1)" = "$WANTBOOK" ] || exit 0
         # 2026-12-01 (D197): the hangar desks are the start desk and the NEXT desk; the ledger stays in the start desk's folder.
         DESK_NOW="$(sed -n 's/^desk_id=//p' "$WORLD" 2>/dev/null | head -1)"
         # Death opens the title desk, so Z would otherwise no-op. Z there is the restart.
@@ -584,6 +598,7 @@ case "$VERB" in
         esac
         # D266 (the gun kit): the same accepted fire stamps the first-person hand (swing = the 300 ms muzzle flash the engine already draws, kick = the kickback curve from gun_rules.pdl). The engine animates from the stamp's age: no memory, no loop.
         case "$A2" in fire|shoot) stamp_held ;; esac
+        [ "$HUUM" = 1 ] && exit 0   # huum: death and the next level write the piececraft window files; not for the clone (restart is the verb)
         case "$(sed -n 's/^status=//p' "$PS" | head -1)" in
             dead) died ;;
             complete)

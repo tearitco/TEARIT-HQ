@@ -4,11 +4,14 @@ SECTION      | KEY                | VALUE
 GAME         | type               | board-game
 GAME         | icon               | 🧍
 GAME         | label              | Huum
+GAME         | rules              | doom
 GAME         | n_chunks           | 1
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 2
+GAME         | n_desks            | 3
 GAME         | desk_1_id          | title
 GAME         | desk_1_label       | Title
 GAME         | desk_2_id          | e1m1_hangar
 GAME         | desk_2_label       | E1M1 Hangar (MakeHuman)
+GAME         | desk_3_id          | e1m2_annex
+GAME         | desk_3_label       | E1M2 Annex

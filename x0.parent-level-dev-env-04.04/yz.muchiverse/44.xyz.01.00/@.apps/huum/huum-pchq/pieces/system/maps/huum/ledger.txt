@@ -1,0 +1,6 @@
+START | desk | e1m1_hangar
+RESET | hp | 100
+RESET | ammo | 50
+RESET | keys | 0
+RESET | battle | 0
+RESET | armor | 0

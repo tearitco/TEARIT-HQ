@@ -42,8 +42,17 @@ static void usage(void) {
     exit(2);
 }
 
+/* DOOM_BOOK=<name> (2026-12-23, the huum clone): another book's own folder, same ledger and state rules; it never writes the piececraft window files. Default doom = unchanged. */
+static const char *other_book(void) {
+    const char *bk = getenv("DOOM_BOOK");
+    if (!bk || !bk[0] || !strcmp(bk, "doom") || strlen(bk) >= 40) return NULL;
+    for (const char *q = bk; *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= 'A' && *q <= 'Z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-')) return NULL;
+    return bk;
+}
 static void paths(const char *house, char *book, char *world, char *inbox, char *mode) {
-    snprintf(book, PB, "%s/@.apps/piececraft-hq/pieces/system/maps/doom", house);
+    const char *ob = other_book();
+    if (ob) snprintf(book, PB, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s", house, ob, ob, ob);
+    else snprintf(book, PB, "%s/@.apps/piececraft-hq/pieces/system/maps/doom", house);
     snprintf(world, PB, "%s/@.apps/piececraft-hq/pieces/world_01/state.txt", house);
     snprintf(inbox, PB, "%s/@.apps/piececraft-hq/pieces/system/widget_cmds/inbox.txt", house);
     snprintf(mode, PB, "%s/#.desktop/khtpm_play_mode.state.txt", house);
@@ -148,6 +157,7 @@ static int do_start(const char *house, const char *desk) {
     for (int i = 0; i < NKEY; i++) fprintf(f, "RESET | %s | %s\n", KEYS[i], DEFAULTS[i]);
     fclose(f);
     if (write_state(book) != 0) return 1;
+    if (other_book()) return 0;   /* another book: no piececraft window files */
     /* Window projections, the files the piececraft window reads. */
     snprintf(line, sizeof line, "CONFIRM_SET_DESK:%s\n", desk);
     f = fopen(inbox, "w");

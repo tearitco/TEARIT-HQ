@@ -1005,6 +1005,11 @@ int main(int argc, char **argv) {
         usage();
     }
     snprintf(book, sizeof book, "%s/@.apps/piececraft-hq/pieces/system/maps/doom", house);
+    {   /* 2026-12-23 (owner: the huum clone of the Doom controls): DOOM_BOOK=<name> runs the SAME rules on another book's own folder (maps/<name> under <name>-pchq); default doom = unchanged. A folder name only. */
+        const char *bk = getenv("DOOM_BOOK"); int okb = bk && bk[0] && strcmp(bk, "doom") && strlen(bk) < 40;
+        for (const char *q = bk; okb && *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= 'A' && *q <= 'Z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-')) okb = 0;
+        if (okb) snprintf(book, sizeof book, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s", house, bk, bk, bk);
+    }
     if (load_rules(house) != 1) { fprintf(stderr, "rules refused\n"); return 4; }
     load_portals(house);   /* D281: data; no file = no portals */
     if (tp_id && (new_dir = portal_index(tp_id)) < 0) { fprintf(stderr, "unknown portal: %s\n", tp_id); return 2; }

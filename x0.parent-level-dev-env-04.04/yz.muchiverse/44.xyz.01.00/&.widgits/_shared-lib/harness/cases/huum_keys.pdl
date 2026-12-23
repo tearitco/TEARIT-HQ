@@ -1,0 +1,44 @@
+# huum_keys (2026-12-23, owner: "make keys / joy same as doom ... same movement / shooting / jumping, 3rd person doom clone"): STAGE 2, the KEY PATH. The engine sends DOOM_HANGAR:<verb> and pc_menu_input runs
+# `doom_event.sh hangar <verb>` with the WINDOW's environment (PCHQ_PKG = the window package). When that window's world is the huum book the script plays the SAME rules on huum's own folder (DOOM_BOOK=huum),
+# projects the marine row (the camera follows it) and the MakeHuman body position (huum_mesh_op), and writes NOTHING of the Doom book or the piececraft window. A doom window and a call with no window are unchanged.
+# Joystick: the pad sends the same keys as the keyboard (khtpm_joystick_daemon), so it is covered by this path (case joy_map covers the pad).
+RESULTS | ../results/huum_keys.txt
+ENV | LC_ALL | C
+
+CASE | the-doom-key-path-drives-the-huum-clone
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/piececraft-hq/ops
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+COPYDIR | @.apps/huum | house/@.apps/huum | mesh.bin,parallax.rgba,cells.rgba,title,+x
+MKDIR | win/pieces/world_01
+WRITE | win/pieces/world_01/state.txt | map_id=huum\ndesk_id=e1m1_hangar\n
+RUN | rm | -f | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+RUN | env | DOOM_BOOK=huum | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | the-huum-game-starts
+RUN | env | DOOM_BOOK=huum | $T/dh.+x | $T/house | project
+RUN | env | PCHQ_PKG=$T/win | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+EXPECT_EXIT | 0 | the-key-path-moves-the-huum-human
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | the-ledger-position-is-one-cell-east
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/mesh.txt
+EXPECT_OUT | pos_x=10.50 | the-body-is-projected-to-the-cell-centre-x
+EXPECT_OUT | pos_y=66.50 | the-body-is-projected-to-the-cell-centre-y
+EXPECT_OUT | pos_z=16.00 | the-feet-stand-at-the-floor-height
+EXPECT_OUT | scale=0.105 | the-other-mesh-lines-are-kept
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/events.txt
+EXPECT_OUT | rig:asa | the-marine-row-exists-so-the-camera-can-possess-and-follow-it
+RUN | env | PCHQ_PKG=$T/win | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | turn | R
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/mesh.txt
+EXPECT_OUT | yaw_deg=180 | turning-right-from-east-faces-south-and-the-body-turns-with-it
+RUN | env | PCHQ_PKG=$T/win | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | fire
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt
+EXPECT_OUT | ammo=49 | a-shot-spends-one-round
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt | NEGATIVE-the-Doom-play-ledger-was-not-written
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/ledger.txt | NEGATIVE-the-Doom-book-ledger-was-not-written
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt | NEGATIVE-the-Doom-events-were-not-written
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | move | E
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt
+EXPECT_OUT | pos_x=10 | NEGATIVE-with-no-window-environment-the-huum-game-does-not-move
+RUN | $T/house/@.apps/huum/ops/+x/huum_mesh_op.+x | $T/nothere
+EXPECT_EXIT | 3 | NEGATIVE-the-projection-refuses-a-desk-with-no-game-state

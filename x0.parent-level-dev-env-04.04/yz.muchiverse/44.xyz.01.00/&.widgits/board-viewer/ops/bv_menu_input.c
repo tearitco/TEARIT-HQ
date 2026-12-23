@@ -398,6 +398,18 @@ static int desk_tokens(const char *root, char names[][48], int *tx, int *ty, int
     fclose(f); return n;
 #endif
 }
+/* 2026-12-23 (owner: the huum clone of the Doom controls): a book plays the Doom hangar rules (arrows walk, the DOOM_HANGAR verbs are forwarded to the host) when it IS doom, or when its game.pdl says `GAME | rules | doom`. DATA, not a name list: no engine edit for the next clone. A folder name only. */
+static int book_plays_doom(const char *root, const char *mid) {
+    if (!mid || !mid[0]) return 0;
+    if (!strcmp(mid, "doom")) return 1;
+    if (strchr(mid, '/') || strstr(mid, "..") || !root) return 0;
+    const char *at = strstr(root, "/@.apps/"); if (!at) return 0;
+    char p[PATH_BUF]; snprintf(p, sizeof p, "%.*s/@.apps/%s/%s-pchq/pieces/system/maps/%s/game.pdl", (int)(at - root), root, mid, mid, mid);
+    FILE *f = fopen(p, "r"); if (!f) return 0;
+    char ln[256]; int ok = 0;
+    while (!ok && fgets(ln, sizeof ln, f)) { char k[64], v[64]; if (sscanf(ln, " GAME | %63s | %63s", k, v) == 2 && !strcmp(k, "rules") && !strcmp(v, "doom")) ok = 1; }
+    fclose(f); return ok;
+}
 /* Possess the next (dir 1) or previous (dir -1) token after the current one (or after last_possessed_id, or from the start): possessed_id and last_possessed_id name it, the cursor goes to its cell. Returns 1 when one was taken. */
 static int possess_cycle(const char *root, const char *xs, const char *state_path, const char *project_root, int dir) {
     char names[16][48]; int tx[16], ty[16]; int nt = desk_tokens(root, names, tx, ty, 16); if (nt <= 0) return 0;
@@ -785,7 +797,7 @@ static int handle_one_key(int key) {
                 char wmap[PATH_BUF], mid[32] = "";
                 snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
                 read_kv_str(wmap, "map_id", mid, sizeof mid);
-                if (!strcmp(mid, "doom")) {
+                if (book_plays_doom(focused_project_root, mid)) {
                     /* 2026-12-22 (owner: Doom controls should match the planets in the editor window): the editor's table lists 98 mine, 107 panel, 110 machinenext and 32 jump as GAMEKEYs, so the Doom verbs on the same codes (move W, move S, fire, use) went to the relay that nothing reads and were dead there. In a doom book a key that has a DOOM_HANGAR: VERB row is Doom's, like the arrows. */
                     char dact[64] = "";
                     pdl_verb_lookup(kb_pdl_path, key, dact, sizeof(dact));
@@ -900,7 +912,7 @@ static int handle_one_key(int key) {
         char wmap[PATH_BUF], mid[32] = "";
         snprintf(wmap, sizeof wmap, "%s/pieces/world_01/state.txt", focused_project_root);
         read_kv_str(wmap, "map_id", mid, sizeof mid);
-        if (!strcmp(mid, "doom")) {
+        if (book_plays_doom(focused_project_root, mid)) {
             /* Look cardinal from the same forward as build_camera (do not change that function):
              * sin(yaw) is east, cos(yaw) is south. Up walks that cardinal. Down walks the opposite.
              * Right walks the camera's right, which is (south, -east). The body keeps the look

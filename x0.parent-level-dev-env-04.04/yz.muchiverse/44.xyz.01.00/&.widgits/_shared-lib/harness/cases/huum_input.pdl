@@ -1,0 +1,36 @@
+# huum_input (2026-12-23, owner: "make keys / joy same as doom"): STAGE 2b, the ENGINE side of the key path. bv_menu_input.c walked the marine only when the open book was named "doom" (map_id check at two sites).
+# Now book_plays_doom(): the book is doom OR its game.pdl says `GAME | rules | doom` (DATA, no name list). The REAL input op is built from source and run on a scratch window whose world is huum with the marine possessed:
+# a Right arrow (engine code 1001) becomes DOOM_HANGAR:move:E:N (the camera looks north), the fire key becomes DOOM_HANGAR:fire. NEGATIVES: a book WITHOUT the rules row sends nothing; a window with nothing possessed sends nothing.
+# The pad sends the same key codes as the keyboard (khtpm_joystick_daemon, case joy_map), so the same path serves the joystick.
+RESULTS | ../results/huum_input.txt
+ENV | LC_ALL | C
+
+CASE | the-real-input-op-forwards-doom-verbs-in-a-huum-window
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/menu_real | $HOUSE/&.widgits/board-viewer/ops/bv_menu_input.c | -lm
+EXPECT_EXIT | 0 | the-real-input-op-builds-from-source
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01
+MKDIR | h1/@.apps/huum/huum-pchq/pieces/system/maps/huum
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl | h1/@.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=huum\ndesk_id=e1m1_hangar\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01/state.txt | pos_x=9\npos_y=66\npossessed_id=rig:asa\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/bv_state.txt | focused_project_root=$T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq\nrender_mode=1\ncamera_mode=2\ncam_yaw=180\nselector_x=9\nselector_y=66\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board.txt | ................\n................\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board_widget_bridge.txt | inbox_path=pieces/system/widget_cmds/inbox.txt\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds/inbox.txt |
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl | SECTION | KEY | VALUE\nVERB | 98 | DOOM_HANGAR:fire\n
+ENV | PRISC_PROJECT_ROOT | $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq
+RUN | $T/menu_real | 1001
+EXPECT_EXIT | 0 | the-input-op-ran
+RUN | cat | $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds/inbox.txt
+EXPECT_OUT | DOOM_HANGAR:move:E:N | a-Right-arrow-walks-the-huum-marine-east-looking-north
+RUN | $T/menu_real | 98
+RUN | cat | $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds/inbox.txt
+EXPECT_OUT | DOOM_HANGAR:fire | the-fire-key-fires
+RUN | sed | -i | /rules/d | $T/h1/@.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds/inbox.txt |
+RUN | $T/menu_real | 1001
+RUN | cat | $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds/inbox.txt
+EXPECT_OUT_LACKS | DOOM_HANGAR | NEGATIVE-a-book-without-the-rules-row-forwards-no-doom-verb
