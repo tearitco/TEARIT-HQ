@@ -1,0 +1,18 @@
+# relief.pdl (2026-12-23): the config of the terrain_relief case: a 96x70 island of deep water O, shallow H, grass G and forest F, a house rectangle W (fixed level 1) at 40,30 to 55,40; the mountain peaks at the house and falls to the beach B (level -2).
+RELIEF | seed | 7
+RELIEF | scale | 14
+RELIEF | octaves | 3
+RELIEF | gain | 0.5
+RELIEF | noise | 0.3
+RELIEF | peak | 1
+RELIEF | base | -2
+RELIEF | radius | 22
+RELIEF | taper | 5
+RELIEF | apron | 3
+RECT | 40 | 30 | 55 | 40
+WATER | OH
+LEVEL | O | -4
+LEVEL | H | -3
+LEVEL | W | 1
+LAND | G | 1:G 0:P -1:Q -2:B
+LAND | F | 1:F 0:S -1:T -2:B

@@ -1,0 +1,4 @@
+# terrain_relief.pal - wiring check for the wrapping popup text. See cases/terrain_relief.pdl
+exec ./ops/+x/harness_case_op.+x cases/terrain_relief.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/terrain_relief.pdl
+halt
