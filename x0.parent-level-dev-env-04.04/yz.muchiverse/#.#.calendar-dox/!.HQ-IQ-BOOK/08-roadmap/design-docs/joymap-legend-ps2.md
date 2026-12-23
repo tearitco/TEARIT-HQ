@@ -62,3 +62,20 @@ that next: a natural v2 default (not yet built) would be:
   primary Enter/confirm is the one labeled "1" here.
 - Select/Start (8/9) and L1/R1/L2/R2 (4-7) - not yet assigned, real
   open question for the .pdl remap default table.
+
+## UPDATE 2026-12-23: the sticks, MEASURED (read this before mapping any pad control)
+
+The "Open, not yet tested" note above is closed. A raw capture (op `44.xyz.01.00/&.widgits/_shared-lib/harness/ops/joy_dump_op.c`, read-only, prints one line per `js_event` plus the kernel's init records) with the owner moving each control gave:
+
+| Pad mode | What each control reports |
+|---|---|
+| **DIGITAL** (the pad's analog LED off, how it was found in 2026-09) | the D-pad AND a stick both land on **axes 0 and 1**, with only `-32767`, `0`, `+32767` (no in-between values). The sticks effectively do not exist. |
+| **ANALOG** (the pad's mode button, LED on) | **LEFT stick = axes 0 (X) and 1 (Y); RIGHT stick = axes 2 (X) and 3 (Y)**, both truly analog (66, 73, 68 and 38 distinct values in one recording; a slow half-push of the left stick passed through 8 intermediate values). The pad reports six axes, all resting at 0; **axes 4 and 5 never moved**, so where the D-pad goes in analog mode is **UNTESTED** (the map has guessed hat rows on 4 and 5). |
+
+- Signs: axis 1 negative = UP and axis 0 negative = LEFT were seen in digital mode; axes 2 and 3 are assumed to follow the same signs and are NOT yet confirmed by a photo.
+- Buttons are exactly as the table above (a 12-press check on 2026-12-23 returned buttons 0 to 11 in order). L2 (6) and R2 (7) are buttons, not analog triggers.
+- **Check the mode first.** If a stick "does nothing" or "is the D-pad", the pad is in digital mode: press its mode button. A map for the analog layout is wrong in digital mode (axes 0 and 1 then carry the D-pad and would send the LOOK keys).
+- **How to learn what a pad sends (reusable recipe):** run `joy_dump_op` as a background task, NOT with a `&` inside the command (the task's shell then ends at once and the dump stops after the 18 init lines; this produced two false "nothing caught" results on 2026-12-23): `exec nice -n 15 timeout 300 joy_dump_op > <scratch file>` with `run_in_background`. Ask the owner to move one control at a time with a pause, then split the stream into groups with a gap rule (events more than 1.5 s apart start a new group) and read axes and distinct values per group. A negative result needs a positive control (a known control that must show).
+- **Test the daemon without a pad:** `harness/ops/joy_feed_op.c` writes synthetic `js_event` records to a file; the real `khtpm_joystick_daemon` reads that file as its device (`khtpm_joystick_daemon <house> <device>`), replaying it after a 300 ms back-off (run under `timeout 0.15` for one pass). Case `joy_map`.
+- **The map is data:** `#.desktop/joystick_map.pdl` (rows `BUTTON | n | down | up`, `CHORD | n | held | code_if_held | code_if_alone`, `AXISKEY | axis | neg | pos`, `REPEAT`), re-read on every event, no restart. The daemon logs the last 16 presses (`joystick_buttons_seen.txt`) and every axis that crosses the threshold (`joystick_axes_seen.txt`).
+- Owner's map today (MGSV style, D284): left stick = look (`a d w s`), right stick = move (arrows), L2 = aim (`j` on press, `k` on release), R2 = fire only while L2 is held, printed button 3 (index 2) = Enter. Still unexplained: "the right stick shoots".
