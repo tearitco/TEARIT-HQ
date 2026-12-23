@@ -176,15 +176,20 @@ static void set_frame(int row, int by, int fh) { g_fy = by + row * fh; g_frow = 
  *   skin_darken          0..1, multiplies every skin cell's brightness by (1 - value) on the SIDE faces L and R and the bottom D only, a cheap shading cue (0 = off) */
 typedef struct { int mode, quant; double detail_frac, detail_dist, outline_frac, darken; int limb_rows, hand_rows; } Skn;
 static Skn SK = { 0, 4, 0, 60, 0, 0, 0, 0 };
+static int HK = 1, BK = 1;   /* MINI-VOXEL RESOLUTION (owner 2026-12-23: "minivoxel, infinite, not fixed"): skin_res_head scales the head (8 x HK per side, HK 1..4 so a side stays within the engine model grid of 32), skin_res_body scales torso and limbs (BK 1..2: a limb is 12 x BK tall and the cap is 32). 1 = Minecraft 8x8x8. DATA in rig_convert.pdl, never C. */
+#define HW (8 * HK)
+#define TW (8 * BK)
+#define TH (12 * BK)
+#define LW (4 * BK)
 static int g_hand[3];   /* the skin tone, set by main before the faces are written */
 static void load_skin(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) return; char line[256];
     while (fgets(line, sizeof line, f)) {
         char a[16], key[64]; double v; if (sscanf(line, " %15[^| ] | %63[^| ] | %lf", a, key, &v) != 3 || strcmp(a, "CONVERT")) continue;
-        if (!strcmp(key, "skin_mode")) SK.mode = (int)v; else if (!strcmp(key, "skin_quant")) SK.quant = (int)v; else if (!strcmp(key, "skin_detail_frac")) SK.detail_frac = v;
+        if (!strcmp(key, "skin_res_head")) HK = (int)v; else if (!strcmp(key, "skin_res_body")) BK = (int)v; else if (!strcmp(key, "skin_mode")) SK.mode = (int)v; else if (!strcmp(key, "skin_quant")) SK.quant = (int)v; else if (!strcmp(key, "skin_detail_frac")) SK.detail_frac = v;
         else if (!strcmp(key, "skin_detail_dist")) SK.detail_dist = v; else if (!strcmp(key, "skin_outline_frac")) SK.outline_frac = v; else if (!strcmp(key, "skin_darken")) SK.darken = v; else if (!strcmp(key, "skin_limb_rows")) SK.limb_rows = (int)v; else if (!strcmp(key, "skin_hand_rows")) SK.hand_rows = (int)v; }
     fclose(f);
-    if (SK.mode < 0 || SK.mode > 1) SK.mode = 0; if (SK.quant < 3 || SK.quant > 6) SK.quant = 4;
+    if (HK < 1 || HK > 4) HK = 1; if (BK < 1 || BK > 2) BK = 1; if (SK.mode < 0 || SK.mode > 1) SK.mode = 0; if (SK.quant < 3 || SK.quant > 6) SK.quant = 4;
     if (SK.detail_frac < 0 || SK.detail_frac > 1) SK.detail_frac = 0; if (SK.outline_frac < 0 || SK.outline_frac > 1) SK.outline_frac = 0; if (SK.darken < 0 || SK.darken > 0.8) SK.darken = 0; }
 static int qkey(const unsigned char *p) { int s = SK.quant; return ((p[0] >> s) << 16) | ((p[1] >> s) << 8) | (p[2] >> s); }
 static void cell_dom(int x0, int y0, int x1, int y1, const int base[3], int out[3]) {
@@ -300,22 +305,22 @@ int main(int argc, char **argv) {
             char fc = k ? 'B' : 'F'; set_frame(k ? 3 : 0, by, fh);
             int ax0, ax1, bx0, bx1, cx0, cx1; extent(miny, hy1, fw, &ax0, &ax1); extent(hy1, ty1, fw, &bx0, &bx1); extent(ty1, maxy + 1, fw, &cx0, &cx1);
             int q = (bx1 - bx0 + 1) / 4; if (q < 1) q = 1; int mid = (cx0 + cx1 + 1) / 2;
-            face_out(so, "head", fc, 8, 8, ax0, miny, ax1 + 1, hy1, skin);
-            face_out(so, "torso", fc, 8, 12, bx0 + q, hy1, bx1 + 1 - q, ty1, torso);
-            face_out(so, k ? "larm" : "rarm", fc, 4, 12, bx0, hy1, bx0 + q, ty1, arm);
-            face_out(so, k ? "rarm" : "larm", fc, 4, 12, bx1 + 1 - q, hy1, bx1 + 1, ty1, arm);
-            face_out(so, k ? "lleg" : "rleg", fc, 4, 12, cx0, ty1, mid, maxy + 1, leg);
-            face_out(so, k ? "rleg" : "lleg", fc, 4, 12, mid, ty1, cx1 + 1, maxy + 1, leg); }
+            face_out(so, "head", fc, HW, HW, ax0, miny, ax1 + 1, hy1, skin);
+            face_out(so, "torso", fc, TW, TH, bx0 + q, hy1, bx1 + 1 - q, ty1, torso);
+            face_out(so, k ? "larm" : "rarm", fc, LW, TH, bx0, hy1, bx0 + q, ty1, arm);
+            face_out(so, k ? "rarm" : "larm", fc, LW, TH, bx1 + 1 - q, hy1, bx1 + 1, ty1, arm);
+            face_out(so, k ? "lleg" : "rleg", fc, LW, TH, cx0, ty1, mid, maxy + 1, leg);
+            face_out(so, k ? "rleg" : "lleg", fc, LW, TH, mid, ty1, cx1 + 1, maxy + 1, leg); }
         for (int k = 0; k < 2; k++) {              /* left (row 1) and right (row 2) frames: head, torso and the limbs on the visible side; the hidden faces of a limb are its base colour */
             char fc = k ? 'R' : 'L', ofc = k ? 'L' : 'R'; set_frame(k ? 2 : 1, by, fh);
             int ax0, ax1, bx0, bx1, cx0, cx1; extent(miny, hy1, fw, &ax0, &ax1); extent(hy1, ty1, fw, &bx0, &bx1); extent(ty1, maxy + 1, fw, &cx0, &cx1);
             const char *arm_n = k ? "rarm" : "larm", *arm_o = k ? "larm" : "rarm", *leg_n = k ? "rleg" : "lleg", *leg_o = k ? "lleg" : "rleg";
-            face_out(so, "head", fc, 8, 8, ax0, miny, ax1 + 1, hy1, skin); face_out(so, "torso", fc, 4, 12, bx0, hy1, bx1 + 1, ty1, torso);
-            face_out(so, arm_n, fc, 4, 12, bx0, hy1, bx1 + 1, ty1, arm); face_out(so, leg_n, fc, 4, 12, cx0, ty1, cx1 + 1, maxy + 1, leg);
-            if (!k) { flat_out(so, arm_n, ofc, 4, 12, arm); flat_out(so, arm_o, fc, 4, 12, arm); flat_out(so, leg_n, ofc, 4, 12, leg); flat_out(so, leg_o, fc, 4, 12, leg); } }   /* the hidden faces, once: larm R and rarm L, lleg R and rleg L */
-        flat_out(so, "head", 'T', 8, 8, hc); flat_out(so, "head", 'D', 8, 8, skin); flat_out(so, "torso", 'T', 8, 4, torso); flat_out(so, "torso", 'D', 8, 4, torso);
-        flat_out(so, "rarm", 'T', 4, 4, sleeve); flat_out(so, "larm", 'T', 4, 4, sleeve); flat_out(so, "rarm", 'D', 4, 4, SK.hand_rows > 0 ? skin : arm); flat_out(so, "larm", 'D', 4, 4, SK.hand_rows > 0 ? skin : arm);
-        flat_out(so, "rleg", 'T', 4, 4, leg); flat_out(so, "lleg", 'T', 4, 4, leg); flat_out(so, "rleg", 'D', 4, 4, shoe); flat_out(so, "lleg", 'D', 4, 4, shoe);
+            face_out(so, "head", fc, HW, HW, ax0, miny, ax1 + 1, hy1, skin); face_out(so, "torso", fc, LW, TH, bx0, hy1, bx1 + 1, ty1, torso);
+            face_out(so, arm_n, fc, LW, TH, bx0, hy1, bx1 + 1, ty1, arm); face_out(so, leg_n, fc, LW, TH, cx0, ty1, cx1 + 1, maxy + 1, leg);
+            if (!k) { flat_out(so, arm_n, ofc, LW, TH, arm); flat_out(so, arm_o, fc, LW, TH, arm); flat_out(so, leg_n, ofc, LW, TH, leg); flat_out(so, leg_o, fc, LW, TH, leg); } }   /* the hidden faces, once: larm R and rarm L, lleg R and rleg L */
+        flat_out(so, "head", 'T', HW, HW, hc); flat_out(so, "head", 'D', HW, HW, skin); flat_out(so, "torso", 'T', TW, LW, torso); flat_out(so, "torso", 'D', TW, LW, torso);
+        flat_out(so, "rarm", 'T', LW, LW, sleeve); flat_out(so, "larm", 'T', LW, LW, sleeve); flat_out(so, "rarm", 'D', LW, LW, SK.hand_rows > 0 ? skin : arm); flat_out(so, "larm", 'D', LW, LW, SK.hand_rows > 0 ? skin : arm);
+        flat_out(so, "rleg", 'T', LW, LW, leg); flat_out(so, "lleg", 'T', LW, LW, leg); flat_out(so, "rleg", 'D', LW, LW, shoe); flat_out(so, "lleg", 'D', LW, LW, shoe);
         if (fclose(so) || rename(st, sp)) { remove(st); free(img); return 6; }
         set_frame(0, by, fh);
     }

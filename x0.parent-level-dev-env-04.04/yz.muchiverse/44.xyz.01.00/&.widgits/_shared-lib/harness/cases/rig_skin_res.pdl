@@ -1,0 +1,41 @@
+# rig_skin_res (2026-12-23, owner: "minivoxel, infinite, not fixed"): the skin of a box-limb rig is MINI-VOXELS whose resolution is DATA (rig_convert.pdl skin_res_head / skin_res_body), read from the skin csv by bv_rig.h, limited only by BV_RIG_SKIN_MAX (the engine model grid, 32).
+# Ops: &.widgits/board-viewer/ops/rig_from_charset_op.c (writes the csv from the real Asa sprite: front, back and both sides), &.widgits/board-viewer/ops/rig_skin_check_op.c (loads it through the REAL bv_rig.h).
+# HAND VALUES: a head shell of side n has n^3 - (n-2)^3 solid voxels: 8 -> 296, 16 -> 1352. Torso 8x12x4 shell = 384 - 6*10*2 = 264.
+# NEGATIVES: a request over the cap is clamped (not a crash, not a bigger grid); a csv row beyond the cap is ignored; default settings give the OLD Minecraft sizes.
+RESULTS | ../results/rig_skin_res.txt
+ENV | LC_ALL | C
+
+CASE | resolution-is-data
+SCRATCH |
+MKDIR | tools
+MKDIR | r1
+MKDIR | r2
+MKDIR | r3
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/rfc.+x | $HOUSE/&.widgits/board-viewer/ops/rig_from_charset_op.c | -lpng | -lz | -lm
+EXPECT_EXIT | 0 | converter-builds
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/rsc.+x | $HOUSE/&.widgits/board-viewer/ops/rig_skin_check_op.c | -lm
+EXPECT_EXIT | 0 | checker-builds-with-the-real-header
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | c1.pdl
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | c2.pdl
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | c3.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 2\nCONVERT \p skin_res_body \p 2\n' >> $T/c2.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 9\nCONVERT \p skin_res_body \p 3\n' >> $T/c3.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/r1/rig_asa.pdl | $T/c1.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/r2/rig_asa.pdl | $T/c2.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/r3/rig_asa.pdl | $T/c3.pdl
+RUN | $T/tools/rsc.+x | $T/r1 | asa
+EXPECT_OUT | PART head dim=8x8x8 voxels=296 | default-is-the-old-minecraft-head-and-296-by-hand
+EXPECT_OUT | PART torso dim=8x12x4 voxels=264 | default-torso-264-by-hand
+RUN | $T/tools/rsc.+x | $T/r2 | asa
+EXPECT_OUT | PART head dim=16x16x16 voxels=1352 | resolution-2-gives-a-16-head-and-1352-by-hand
+EXPECT_OUT | PART torso dim=16x24x8 | torso-and-limbs-double-too
+EXPECT_OUT | PART rarm dim=8x24x8 | limbs-double
+RUN | $T/tools/rsc.+x | $T/r3 | asa
+EXPECT_OUT | PART head dim=8x8x8 voxels=296 | NEGATIVE-9-is-over-the-cap-so-it-falls-back-to-1
+EXPECT_OUT | MAX 12 | NEGATIVE-3-for-the-body-is-over-the-cap-and-no-side-exceeds-12
+RUN | sh | -c | printf 'head,F,40,0,1,2,3\nhead,F,0,99,1,2,3\n' >> $T/r2/rig_asa.skin.csv
+RUN | $T/tools/rsc.+x | $T/r2 | asa
+EXPECT_OUT | CAP 32 | the-cap-is-the-engine-model-grid
+EXPECT_OUT | MAX 24 | NEGATIVE-rows-beyond-the-cap-are-ignored-the-grid-stays-24
+RUN | $T/tools/rsc.+x | $T/r9 | asa
+EXPECT_EXIT | 3 | NEGATIVE-no-skin-file-is-refused-not-a-crash

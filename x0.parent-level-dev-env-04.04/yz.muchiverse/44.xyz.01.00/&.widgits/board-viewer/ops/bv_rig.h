@@ -126,21 +126,26 @@ static void __attribute__((unused)) bv_rig_colors(const char *dir, const char *c
  * (the shader maps the grid onto the box, so the box size IS the voxel scale: 8x8x8 voxels in a 0.45 block head = Minecraft's 1/16 pixels). Parts in box order: head, torso, rarm, larm, rleg, lleg; faces F B L R T D.
  * A model is built once per (skin, part, facing) and cached; a skin file is re-read at most once a second. Pure functions: the harness compiles this header alone. */
 #include <math.h>
-typedef struct { unsigned char c[6][6][12][8][3]; int rows; } BvRigSkin;
+#define BV_RIG_SKIN_MAX 32   /* the largest skin side: the engine model grid (BV_GPU_MDL_DIM). The ONLY resolution limit: raise it with that constant, nothing else in this file is fixed. */
+typedef struct { unsigned char c[6][6][BV_RIG_SKIN_MAX][BV_RIG_SKIN_MAX][3]; int pd[6][3]; int rows; } BvRigSkin;   /* pd = w, h, d of each part IN VOXELS, read from the file (mini-voxel resolution is data), the defaults below when a part has no rows */
 static const int BV_RIG_PD[6][3] = { { 8, 8, 8 }, { 8, 12, 4 }, { 4, 12, 4 }, { 4, 12, 4 }, { 4, 12, 4 }, { 4, 12, 4 } };   /* w, h, d */
 static int __attribute__((unused)) bv_rig_skin_parse(const char *path, BvRigSkin *s) {
+    int mxu[6][6], mxv[6][6]; memset(mxu, -1, sizeof mxu); memset(mxv, -1, sizeof mxv);
     static const char *pn[6] = { "head", "torso", "rarm", "larm", "rleg", "lleg" }; static const char fn[7] = "FBLRTD";
     memset(s, 0, sizeof *s); FILE *f = fopen(path, "r"); if (!f) return 0; char line[128]; int n = 0;
     while (fgets(line, sizeof line, f)) { char p[16], fc; int u, v, r, g, b; if (sscanf(line, " %15[^,],%c,%d,%d,%d,%d,%d", p, &fc, &u, &v, &r, &g, &b) != 7) continue;
         int pi = -1, fi = -1; for (int i = 0; i < 6; i++) if (!strcmp(p, pn[i])) pi = i; for (int i = 0; i < 6; i++) if (fc == fn[i]) fi = i;
-        if (pi < 0 || fi < 0 || u < 0 || u >= 8 || v < 0 || v >= 12) continue;
+        if (pi < 0 || fi < 0 || u < 0 || u >= BV_RIG_SKIN_MAX || v < 0 || v >= BV_RIG_SKIN_MAX) continue;
+        if (u > mxu[pi][fi]) mxu[pi][fi] = u; if (v > mxv[pi][fi]) mxv[pi][fi] = v;
         s->c[pi][fi][v][u][0] = (unsigned char)(r & 255); s->c[pi][fi][v][u][1] = (unsigned char)(g & 255); s->c[pi][fi][v][u][2] = (unsigned char)(b & 255); n++; }
-    fclose(f); s->rows = n; return n;
+    fclose(f); s->rows = n;
+    for (int i = 0; i < 6; i++) { s->pd[i][0] = mxu[i][0] >= 0 ? mxu[i][0] + 1 : BV_RIG_PD[i][0]; s->pd[i][1] = mxv[i][0] >= 0 ? mxv[i][0] + 1 : BV_RIG_PD[i][1]; s->pd[i][2] = mxu[i][2] >= 0 ? mxu[i][2] + 1 : BV_RIG_PD[i][2]; }   /* w, h from the F face, d from the L face */
+    return n;
 }
 /* the dense grid of one limb for one facing, compact: out[((z * dim[1] + y) * dim[0] + x) * 4] = r g b a (a 255 = solid, 0 = empty). The figure's frame: wi runs from the figure's RIGHT to its LEFT, di from the FRONT to the BACK,
- * vi from the top; x east, z south, y up. out must hold 16 * 16 * 16 * 4 bytes. Returns the voxel count. */
+ * vi from the top; x east, z south, y up. out must hold BV_RIG_SKIN_MAX^3 * 4 bytes. Returns the voxel count. */
 static int __attribute__((unused)) bv_rig_skin_build(const BvRigSkin *s, int part, int fx, int fz, int dim[3], unsigned char *out) {
-    int w = BV_RIG_PD[part][0], h = BV_RIG_PD[part][1], d = BV_RIG_PD[part][2], rx = -fz, rz = fx, GX = fx ? d : w, GZ = fx ? w : d, n = 0;
+    int w = s->pd[part][0], h = s->pd[part][1], d = s->pd[part][2], rx = -fz, rz = fx, GX = fx ? d : w, GZ = fx ? w : d, n = 0;
     dim[0] = GX; dim[1] = h; dim[2] = GZ; memset(out, 0, (size_t)GX * (size_t)h * (size_t)GZ * 4);
     for (int vi = 0; vi < h; vi++) for (int di = 0; di < d; di++) for (int wi = 0; wi < w; wi++) {
         if (!(wi == 0 || wi == w - 1 || di == 0 || di == d - 1 || vi == 0 || vi == h - 1)) continue;            /* a closed shell is enough: the ray meets the surface first */
@@ -155,7 +160,7 @@ static int __attribute__((unused)) bv_rig_skin_build(const BvRigSkin *s, int par
     return n;
 }
 /* Cached per (dir, name): the parsed skin and its 6 x 4 models, refreshed once a second. Returns NULL when there is no rig_<name>.skin.csv (the caller keeps the flat-colour rig). */
-typedef struct { int dim[3], built; unsigned char vox[16 * 16 * 16 * 4]; } BvRigModel;
+typedef struct { int dim[3], built; unsigned char vox[BV_RIG_SKIN_MAX * BV_RIG_SKIN_MAX * BV_RIG_SKIN_MAX * 4]; } BvRigModel;
 static const BvRigSkin * __attribute__((unused)) bv_rig_skin_get(const char *dir, const char *charset, int fx, int fz, int part, const unsigned char **vox, int dim[3]) {
     static struct { char key[4600]; time_t t; int has; BvRigSkin sk; BvRigModel m[6][4]; } c[4]; static int next = 0;
     char key[4600]; snprintf(key, sizeof key, "%s/%s", dir, charset); time_t now = time(NULL); int s = -1;
