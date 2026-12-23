@@ -3124,6 +3124,8 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
                 else if (s_mm_id == g_mk.id && bv_cell_top_slot(fl, wl) < 1024 && s_mm_has[bv_cell_top_slot(fl, wl)]) { int sl = bv_cell_top_slot(fl, wl); r = s_mm_col[sl][0]; g = s_mm_col[sl][1]; b = s_mm_col[sl][2]; }
                 else if (wl) { r = 150; g = 100; b = 60; }
                 else { r = 70; g = 160; b = 55; }
+                /* 2026-12-23 (owner: why is the map not drawing on the minimap): Doom's wall and floor atlas averages are both near-black (measured: floor 55,49,38 vs wall 52,52,52), so the walls were invisible. A DARK wall cell is lightened so it reads against the floor; a bright wall (rmmc, Teario) is left exactly as it was. */
+                if (wl && fl && (int)r + (int)g + (int)b < 270) { r = (unsigned char)(r + 110 > 255 ? 255 : r + 110); g = (unsigned char)(g + 110 > 255 ? 255 : g + 110); b = (unsigned char)(b + 110 > 255 ? 255 : b + 110); }
             } else if (!g_mm_col_top || g_mm_col_top[by][bx] < 0 || !g_mm_board3d) { r = 18; g = 18; b = 22; }
             else {
                 char glyph = g_mm_board3d[g_mm_col_top[by][bx]][by][bx];
