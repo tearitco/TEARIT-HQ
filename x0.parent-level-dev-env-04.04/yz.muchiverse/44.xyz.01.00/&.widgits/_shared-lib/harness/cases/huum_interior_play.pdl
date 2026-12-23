@@ -34,3 +34,20 @@ EXPECT_OUT | IN | the-moves-are-rows-of-the-interior-play-ledger
 EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/play.txt | NEGATIVE-the-doom-ledger-was-not-written
 RUN | sh | -c | DOOM_BOOK=huum $T/dh.+x $T/house player move W; echo rc=$?
 EXPECT_OUT | rc=4 | NEGATIVE-without-the-rules-file-name-the-hangar-rules-refuse-the-interior-ledger
+
+CASE | the-interior-page-draws-the-marine-and-NO-Doom-key-outside-the-level
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+RUN | rm | -f | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt
+RUN | env | DOOM_BOOK=huum | $T/dstart.+x | $T/house | start | interior
+RUN | env | DOOM_BOOK=huum | DOOM_RULES_FILE=interior.rules.pdl | $T/dh.+x | $T/house | project
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | the-events-op-builds
+RUN | $T/he.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/events.txt
+EXPECT_OUT | rig:asa | the-marine-is-drawn-on-the-interior-page
+EXPECT_OUT_LACKS | rig:key | the-Doom-red-key-pickup-(cell-9-64-is-outside-the-51-row-interior)-is-NOT-drawn-so-the-cursor-cannot-possess-a-floating-key

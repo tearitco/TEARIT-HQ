@@ -151,7 +151,7 @@ int main(int argc, char **argv) {
     /* slen 0 and a fire means the wall is the next cell: still draw the bullet, stopped on that face.
      * A monster or barrel hit stops on the near face of its cell. A wall stop is the face after the last open cell. */
     /* PICKUP red is cell 9,64 in hangar/rules.pdl. Drawn only while key_red is still 0, and only on the hangar desk. */
-    if (have_key && keyred == 0 && !strstr(ep, "e1m2_annex"))
+    if (have_key && keyred == 0 && strstr(ep, "e1m1_hangar"))      /* 2026-12-23: was `!strstr(e1m2_annex)`, so EVERY other desk drew the key too: the huum interior (51 rows) showed it at 9,64, outside the level, and the cursor could possess it (owner: "huum human is now a red voxel, floating outside the level"). Now only the hangar desk, as the comment says. */
         fprintf(f, "9 64 220 20 30 rig:key 0 2 0\n");   /* 2026-12-23: the red key is a small bobbing rig (rig_key.pdl), not a one-cell red cube */
     portal_rows(argv[0], pdesk, f);   /* D281 */
     if (!settle && have_h == 3 && sdir && (slen > 0 || lact == 2)) {
