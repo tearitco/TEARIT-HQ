@@ -4,7 +4,7 @@
  *                                                               else EMPTY; half-units = value * 2 / per (integer floor), value clamped to 0..max. Reusable for hearts, apples, armor, breath, XP.
  *   hud_op feed  <hud.pdl> <state.txt>                          reads a game's stat TABLE (data) and its state projection (key=value lines) and prints the feed variables the editor HUD rows read.
  * hud.pdl rows (` | ` separated, # comments):  STAT | id | kind | key | max | per | full | half | empty | label | placement | show
- *   kind: meter (glyph row), number (compact: label plus value, a missing key reads as max) or text (label plus the number, missing = 0). key: the state.txt key that holds the value. max: a number, or a state key name. per: units per slot (meter only; - for text).
+ *   kind: meter (glyph row), count (label x value: 22 ammo x50), number (compact: label plus value, a missing key reads as max) or text (label plus the number, missing = 0). key: the state.txt key that holds the value. max: a number, or a state key name. per: units per slot (meter only; - for text).
  *   full, half, empty: the glyphs (UTF-8; - for text). placement: above_hotbar or right_hand (the layout anchors of D275). show: always, or nonzero (hidden while the value is 0).
  *   A key missing from state.txt means FULL for a meter (a game that does not use hunger still shows the apples full) and 0 for text.
  * feed output (key=value, nothing else): hud_on=1, then for each placement P in {bar, hand}: hud_n_P=<count>, and per stat i: hud_P_i_text=<label> <glyphs or number>.  (placement above_hotbar -> bar, right_hand -> hand.)
@@ -99,7 +99,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
         snprintf(s->maxs, sizeof s->maxs, "%s", p[4]); snprintf(s->full, sizeof s->full, "%s", p[6]); snprintf(s->half, sizeof s->half, "%s", p[7]);
         snprintf(s->empty, sizeof s->empty, "%s", p[8]); snprintf(s->label, sizeof s->label, "%s", p[9]); snprintf(s->place, sizeof s->place, "%s", p[10]); snprintf(s->show, sizeof s->show, "%s", p[11]);
         int meterk = !strcmp(s->kind, "meter");
-        if ((!meterk && strcmp(s->kind, "text") && strcmp(s->kind, "number") && strcmp(s->kind, "word")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand") && strcmp(s->place, "hotbar")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
+        if ((!meterk && strcmp(s->kind, "text") && strcmp(s->kind, "number") && strcmp(s->kind, "word") && strcmp(s->kind, "count")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand") && strcmp(s->place, "hotbar")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
             fprintf(stderr, "ERR line %d: bad kind, placement or show\n", lineno); fclose(f); return 2;
         }
         if (meterk && (!num(p[5], &s->per) || s->per < 1 || s->per > 1000)) { fprintf(stderr, "ERR line %d: bad per\n", lineno); fclose(f); return 2; }
@@ -126,10 +126,11 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
                 meter(row, sizeof row, v, mx, s->per, s->full, s->half, s->empty);
                 snprintf(out[shown++], sizeof out[0], "%s %s", s->label, row);
             } else {
-                if (!strcmp(s->kind, "number") && !have) { long m2 = 0; if (num(s->maxs, &m2) || lookup(keys, vals, nk, s->maxs, &m2)) v = m2; }   /* kind number: a missing key reads as its max (a game that does not use hunger shows FOOD full), like the meter */
+                if ((!strcmp(s->kind, "number") || !strcmp(s->kind, "count")) && !have) { long m2 = 0; if (num(s->maxs, &m2) || lookup(keys, vals, nk, s->maxs, &m2)) v = m2; }   /* kind number: a missing key reads as its max (a game that does not use hunger shows FOOD full), like the meter */
                 if (!strcmp(s->show, "nonzero") && v <= 0) continue;
                 if (v < 0) v = 0;
-                snprintf(out[shown++], sizeof out[0], "%s %ld", s->label, v);
+                if (!strcmp(s->kind, "count")) snprintf(out[shown++], sizeof out[0], "%s x%ld", s->label, v);   /* kind count: "<label> x<value>" (22 ammo x50) */
+                else snprintf(out[shown++], sizeof out[0], "%s %ld", s->label, v);
             }
         }
         if (pl == 2) {   /* placement hotbar: the entity INVENTORY as the editor hotbar slots (hb_*), only when the table has hotbar rows so every other game keeps its own bar; slots are labels (key none) */
@@ -158,7 +159,28 @@ static int publish(const char *tabp, const char *statep, const char *out, const 
     if (rename(tmp, out) != 0) { remove(tmp); fprintf(stderr, "ERR rename\n"); return 3; }
     return 0;
 }
+/* lines: the engine-drawn stat lines. Runs the same table logic as `feed`, keeps the `bar` rows and writes them ATOMICALLY as l0=<text> l1=<text> ... to <out> (the engine file <root>/pieces/display/hud_lines.txt,
+ * drawn bottom-right on black like the other HUD lines). No bar rows = an empty file (nothing drawn). */
+static int lines(const char *tabp, const char *statep, const char *out) {
+    FILE *t = tmpfile();
+    if (!t) { fprintf(stderr, "ERR tmpfile\n"); return 3; }
+    int rc = feed(tabp, statep, t);
+    if (rc != 0) { fclose(t); return rc; }
+    rewind(t);
+    char tmp[1100], ln[700];
+    snprintf(tmp, sizeof tmp, "%s.lines.tmp", out);
+    FILE *f = fopen(tmp, "w");
+    if (!f) { fclose(t); fprintf(stderr, "ERR cannot write %s\n", tmp); return 3; }
+    while (fgets(ln, sizeof ln, t)) {
+        int i; char *eq = strchr(ln, '=');
+        if (eq && sscanf(ln, "hud_bar_%d_text=", &i) == 1 && i >= 0 && i < 6) fprintf(f, "l%d=%s", i, eq + 1);
+    }
+    fclose(t);
+    if (fclose(f) != 0 || rename(tmp, out) != 0) { remove(tmp); fprintf(stderr, "ERR write\n"); return 3; }
+    return 0;
+}
 int main(int argc, char **argv) {
+    if (argc == 5 && !strcmp(argv[1], "lines")) return lines(argv[2], argv[3], argv[4]);
     if (argc == 8 && !strcmp(argv[1], "meter")) {
         long v, mx, per;
         if (!num(argv[2], &v) || !num(argv[3], &mx) || !num(argv[4], &per)) { fprintf(stderr, "ERR not an integer\n"); return 2; }
@@ -170,6 +192,6 @@ int main(int argc, char **argv) {
     }
     if (argc == 4 && !strcmp(argv[1], "feed")) return feed(argv[2], argv[3], stdout);
     if (argc == 9 && !strcmp(argv[1], "publish")) return publish(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7], argv[8]);
-    fprintf(stderr, "ERR usage: hud_op meter <value> <max> <per> <full> <half> <empty> | hud_op feed <hud.pdl> <state.txt> | hud_op publish <hud.pdl> <state.txt> <feed_out> <bar_x> <bar_y> <hand_x> <hand_y>\n");
+    fprintf(stderr, "ERR usage: hud_op meter <value> <max> <per> <full> <half> <empty> | hud_op feed <hud.pdl> <state.txt> | hud_op publish <hud.pdl> <state.txt> <feed_out> <bar_x> <bar_y> <hand_x> <hand_y> | hud_op lines <hud.pdl> <state.txt> <out>\n");
     return 2;
 }

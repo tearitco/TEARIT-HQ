@@ -4,8 +4,7 @@
 STAT | health | number | hp     | 100 | -  | -  | -  | -  | HP    | above_hotbar | always
 STAT | hunger | number | hunger | 10  | -  | -  | -  | -  | FOOD  | above_hotbar | always
 STAT | armor  | number | armor  | 100 | -  | -  | -  | -  | ARMOR | above_hotbar | nonzero
-STAT | ammo   | text  | ammo   | -   | -  | -  | -  | -  | AMMO  | right_hand   | always
 # the marine's INVENTORY as the editor hotbar slots (owner 2026-12-23: the entity has a gun and bullets, the bag must not read empty): the held weapon comes from held.txt (pass both state files joined by a comma)
 STAT | gun   | word   | item  | -  | - | - | - | - | -    | hotbar | always
-STAT | rounds| number | ammo  | 999| - | - | - | - | AMMO | hotbar | always
+STAT | rounds| count  | ammo  | 999| - | - | - | - | 22 ammo | hotbar | always
 STAT | keys  | number | keys  | 9  | - | - | - | - | KEYS | hotbar | always

@@ -2821,6 +2821,20 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
         bv_blit_text(x, y, lines[i], 235, 245, 255, scale, 1);
     }
 
+    /* 2026-12-23 THE ENTITY STAT LINES (D275, owner: hp / food small on black like the other HUD lines, bottom right, no big panel): up to 6 lines the GAME writes to <root>/pieces/display/hud_lines.txt as
+     * l0=<text> l1=<text> ... (written by the op hud_op lines from the entity stat table). Drawn bottom-right with the same black-backed blit as the lines above, stacked upward from the bottom. Missing
+     * file or empty text = nothing drawn (frame unchanged). hud.pdl `OPT | hud_lines | 0` turns it off. */
+    if (hud_pdl_int(pdl, "hud_lines", 1)) {
+        char lp[PATH_BUF], lt[6][64]; int ln = 0;
+        snprintf(lp, sizeof(lp), "%s/pieces/display/hud_lines.txt", game_root);
+        for (int li = 0; li < 6; li++) { char kk[8]; snprintf(kk, sizeof kk, "l%d", li); lt[ln][0] = 0; read_kv_str(lp, kk, lt[ln], sizeof(lt[0])); if (lt[ln][0]) ln++; }
+        for (int li = 0; li < ln; li++) {
+            int ty = g_fh - pad - row_h * (ln - li), tw2 = (int)strlen(lt[li]) * GLYPH_PX_W * scale, tx = g_fw - tw2 - pad;
+            if (tx < 0) tx = 0; if (ty < 0) ty = 0;
+            bv_blit_text(tx, ty, lt[li], 235, 245, 255, scale, 1);
+        }
+    }
+
     /* THE HINT LINE (HUD standard, owner 2026-12-13: "a hint on top of the screen like hud text but in pink"). One line the GAME writes
      * to <root>/pieces/display/hint.txt (text=<words>, optional color=r,g,b, default pink 255,105,180), drawn centred at the top in a
      * dark box. Empty or missing text = nothing drawn. hud.pdl `OPT | hud_hint | 0` turns it off. It tells a stranger what to press NEXT

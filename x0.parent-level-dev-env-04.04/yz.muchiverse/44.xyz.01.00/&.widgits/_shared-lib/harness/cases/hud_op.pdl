@@ -105,12 +105,27 @@ RUN | $T/hud.+x | feed | $T/doom_hud.pdl | $T/st_h.txt,$T/held.txt
 EXPECT_EXIT | 0 | two-state-files-joined-by-a-comma-are-read
 EXPECT_OUT | hb_n_slots=3 | three-inventory-slots
 EXPECT_OUT | hb_0_text=pistol22 | the-held-weapon-is-slot-one-from-held-txt
-EXPECT_OUT | hb_1_text=AMMO 50 | ammo-is-slot-two
+EXPECT_OUT | hb_1_text=22 ammo x50 | ammo-is-slot-two-as-count-x50
 EXPECT_OUT | hb_2_text=KEYS 1 | keys-is-slot-three
 EXPECT_OUT | hb_2_key=none | slots-are-labels-key-none
 RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_95.txt
 EXPECT_OUT_LACKS | hb_n_slots | a-table-without-hotbar-rows-writes-no-hb-line-so-other-games-keep-their-bar
 RUN | $T/hud.+x | feed | $T/doom_hud.pdl | $T/st_h.txt,$T/nofile.txt
 EXPECT_EXIT | 3 | a-missing-second-state-file-exits-3
+
+CASE | lines
+RUN | $T/hud.+x | lines | $T/doom_hud.pdl | $T/st_h.txt | $T/hl.txt
+EXPECT_EXIT | 0 | lines-written
+RUN | cat | $T/hl.txt
+EXPECT_OUT | l0=HP 100 | line-zero-is-health
+EXPECT_OUT | l1=FOOD 10 | line-one-is-food-full-when-the-key-is-absent
+EXPECT_OUT_LACKS | AMMO | ammo-is-in-the-inventory-not-in-the-stat-lines
+EXPECT_OUT_LACKS | pistol | the-hotbar-rows-are-not-in-the-stat-lines
+RUN | ls | $T
+EXPECT_OUT_LACKS | hl.txt.lines.tmp | no-temp-file-left-behind
+RUN | $T/hud.+x | lines | $T/nofile.pdl | $T/st_h.txt | $T/hl2.txt
+EXPECT_EXIT | 3 | a-missing-table-exits-3
+RUN | ls | $T
+EXPECT_OUT_LACKS | hl2.txt | a-failed-run-writes-no-file
 
 CLEAN |

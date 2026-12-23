@@ -146,6 +146,13 @@ first_person_start() {
 hud_feed() {
     op="$HOUSE/&.widgits/_shared-lib/ops/+x/hud_op.+x"
     [ -x "$op" ] && "$op" publish "$HOUSE/@.apps/doom/hud.pdl" "$ST,$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/held.txt" "$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt" 0 0 0 0 || true
+    # the engine-drawn HP / FOOD lines (black-backed like the other HUD text, bottom right): one file per Doom editor window, written by the same op from the same table
+    for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/; do
+        [ -f "${wr}pieces/world_01/state.txt" ] || continue
+        grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
+        mkdir -p "${wr}pieces/display"
+        [ -x "$op" ] && "$op" lines "$HOUSE/@.apps/doom/hud.pdl" "$ST" "${wr}pieces/display/hud_lines.txt" || true
+    done
 }
 
 died() {
