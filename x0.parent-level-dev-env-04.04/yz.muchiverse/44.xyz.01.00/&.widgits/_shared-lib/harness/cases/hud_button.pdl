@@ -1,0 +1,24 @@
+# hud_button (2026-12-23, D279, owner: "if the player is dead, add a RESET button above health"): BUTTON rows of hud_op. A clickable row shown ONLY while a state key equals a value.
+# HAND VALUES: hp=0 shows the button (hbtn_n=1, label RESET, the action with {HOUSE} replaced by the house path); hp=5 and a missing hp key show none (hbtn_n=0). NEGATIVES: a BUTTON row with a non-numeric value is refused (exit 2); more than 8 are refused.
+RESULTS | ../results/hud_button.txt
+ENV | LC_ALL | C
+CASE | button
+SCRATCH |
+MKDIR | tools
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tools/hud.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
+EXPECT_EXIT | 0 | hud-op-builds-with-button-rows
+WRITE | t.pdl | STAT | health | number | hp | 100 | - | - | - | - | HP | above_hotbar | always\nBUTTON | reset | RESET | {HOUSE}/doom_hangar_op player restart | hp | 0
+WRITE | dead.txt | hp=0\nammo=3
+WRITE | alive.txt | hp=5\nammo=3
+WRITE | nohp.txt | ammo=3
+WRITE | badt.pdl | STAT | health | number | hp | 100 | - | - | - | - | HP | above_hotbar | always\nBUTTON | reset | RESET | go | hp | zero
+RUN | env | HOUSE=/H/house | $T/tools/hud.+x | feed | $T/t.pdl | $T/dead.txt
+EXPECT_OUT | hbtn_n=1 | dead-shows-one-button
+EXPECT_OUT | hbtn_0_label=RESET | its-label
+EXPECT_OUT | hbtn_0_act=/H/house/doom_hangar_op player restart | the-house-path-replaces-HOUSE-in-the-action
+RUN | env | HOUSE=/H/house | $T/tools/hud.+x | feed | $T/t.pdl | $T/alive.txt
+EXPECT_OUT | hbtn_n=0 | NEGATIVE-hp-5-shows-no-button
+RUN | env | HOUSE=/H/house | $T/tools/hud.+x | feed | $T/t.pdl | $T/nohp.txt
+EXPECT_OUT | hbtn_n=0 | NEGATIVE-a-missing-hp-key-never-shows-it
+RUN | env | HOUSE=/H/house | $T/tools/hud.+x | feed | $T/badt.pdl | $T/dead.txt
+EXPECT_EXIT | 2 | NEGATIVE-a-non-numeric-button-value-is-refused

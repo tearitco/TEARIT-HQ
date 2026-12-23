@@ -190,6 +190,12 @@
         <cli_io id="say" target_id="rp-say" rows="3" class="rp-say" label="&gt; " action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x'"/>
       </row>
       <!-- 2026-12-23 THE ENTITY HUD (D275): HP / FOOD are drawn by the ENGINE (bv_draw_hud, black-backed text bottom right) from pieces/display/hud_lines.txt, written by `hud_op lines`; the inventory is the hotbar (hb_* from `hud_op publish`). No overlay row here any more (owner 2026-12-23: no big panel). -->
+      <!-- 2026-12-23 D279: the RESET button (owner: "if the player is dead, add a reset button above health"): hud_op BUTTON rows (hbtn_*), shown only while the table's state key holds the value (Doom: hp 0); same strip class as the hotbar, drawn above it -->
+      <row id="hud-btn" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme" show="${hbtn_n}">
+        <repeat count="${hbtn_n}" bind="hbtn">
+          <item id="hbtn${hbtn.#}" class="hb-slot skin-bar theme-3" label="${hbtn.label}" action="${hbtn.act}"/>
+        </repeat>
+      </row>
       <row id="hotbar-ov" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme" show="${hb_visible}">
         <text label="${hb_title}  ${engine_label}" class="hb-quiet ov-title theme-3"/>
         <item id="hb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' toggle hb"/>

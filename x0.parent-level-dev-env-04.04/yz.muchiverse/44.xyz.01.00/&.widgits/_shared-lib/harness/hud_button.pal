@@ -1,0 +1,4 @@
+# hud_button.pal - wiring check for the wrapping popup text. See cases/hud_button.pdl
+exec ./ops/+x/harness_case_op.+x cases/hud_button.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/hud_button.pdl
+halt

@@ -10,6 +10,7 @@
  * feed output (key=value, nothing else): hud_on=1, then for each placement P in {bar, hand}: hud_n_P=<count>, and per stat i: hud_P_i_text=<label> <glyphs or number>.  (placement above_hotbar -> bar, right_hand -> hand.)
  * Inputs are clamped, never trusted; max/per must be 1..1000 (else exit 2, nothing on stdout); at most 16 stats; a malformed row is exit 2 naming its line number on stderr.
 
+ * BUTTON rows (D279, 2026-12-23): `BUTTON | id | label | action | key | value` is a clickable row shown ONLY while the state key equals the value (a missing key never shows it); {HOUSE} in the action is replaced by $HOUSE. Feed: hbtn_n=<count> (always written) and hbtn_<i>_label, hbtn_<i>_act for each shown button. Example: BUTTON | reset | RESET | `{HOUSE}/ops/doom_hangar_op player restart` | hp | 0
  * ICON rows: `ICON | <stat id> | <png path>` (a path not starting with / is relative to $HOUSE) give the hotbar slot a picture (hb_i_sprite).
  *   hud_op publish <hud.pdl> <state.txt> <feed_out> <bar_x> <bar_y> <hand_x> <hand_y>   the driver call: writes the feed file atomically (gm_on=1, the feed, the position vars)
  * Exit: 0 ok, 2 usage or bad data, 3 a file is missing or not writable. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/hud_op.+x ops/hud_op.c */
@@ -73,10 +74,11 @@ static int lookup(char keys[][32], long *vals, int n, const char *k, long *out) 
     return 0;
 }
 static char setk[16][32], setv[16][64]; static int nset;   /* SET rows: per-window overrides */
+static struct { char label[48], act[600], key[32]; long want; } btn[8]; static int nbtn;   /* BUTTON rows (D279, owner 2026-12-23: a RESET button above health when dead): shown only while the state key equals the value */
 static int feed(const char *tabp, const char *statep, FILE *o) {
     static char keys[64][32];
     static long vals[64];
-    int nk = 0; nsk = 0; nset = 0;
+    int nk = 0; nsk = 0; nset = 0; nbtn = 0;
     { char sp[1100]; snprintf(sp, sizeof sp, "%s", statep); for (char *sv2, *fp = strtok_r(sp, ",", &sv2); fp; fp = strtok_r(NULL, ",", &sv2)) { int r2 = read_state(fp, keys, vals, nk, 64); if (r2 < 0) { nk = -1; break; } nk = r2; } }   /* the state arg may be several files joined by commas (a game keeps hp in one, the held item in another) */
     FILE *f = fopen(tabp, "r");
     if (nk < 0 || !f) { fprintf(stderr, "ERR missing file\n"); if (f) fclose(f); return 3; }
@@ -98,6 +100,14 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             c = bar + 1;
         }
         if (k == 2 && !strcmp(p[0], "SOURCE")) continue;   /* read by the `page` hook, not a stat */
+        if (k == 6 && !strcmp(p[0], "BUTTON")) {   /* BUTTON | id | label | action | key | value: a clickable row, shown only while the state key equals the value (a missing key never shows it); {HOUSE} in the action is the house path */
+            long wv = 0;
+            if (nbtn >= 8 || !num(p[5], &wv)) { fprintf(stderr, "ERR line %d: bad BUTTON row\n", lineno); fclose(f); return 2; }
+            snprintf(btn[nbtn].label, sizeof btn[0].label, "%.47s", p[2]); snprintf(btn[nbtn].key, sizeof btn[0].key, "%.31s", p[4]); btn[nbtn].want = wv;
+            { const char *hh = getenv("HOUSE"); char *at = strstr(p[3], "{HOUSE}"); if (at && hh) snprintf(btn[nbtn].act, sizeof btn[0].act, "%.*s%s%s", (int)(at - p[3]), p[3], hh, at + 7); else snprintf(btn[nbtn].act, sizeof btn[0].act, "%.599s", p[3]); }
+            nbtn++;
+            continue;
+        }
         if (k == 3 && !strcmp(p[0], "SET")) {   /* SET | <var> | <value>: a variable this window sets for itself (the table's game owns the window: e.g. gmbar_on 0 hides another game's bar that the SHARED feed carries); the value may be empty */
             if (nset >= 16) { fprintf(stderr, "ERR line %d: too many SET rows\n", lineno); fclose(f); return 2; }
             snprintf(setk[nset], sizeof setk[0], "%.31s", p[1]); snprintf(setv[nset], sizeof setv[0], "%.63s", p[2]); nset++;
@@ -158,6 +168,11 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
         }
         fprintf(o, "hud_n_%s=%d\n", tags[pl], shown);
         for (int i = 0; i < shown; i++) fprintf(o, "hud_%s_%d_text=%s\n", tags[pl], i, out[i]);
+    }
+    {   /* the BUTTON rows whose condition holds: hbtn_n and hbtn_<i>_label / _act (always written, so a stale button disappears) */
+        int shownb = 0;
+        for (int i = 0; i < nbtn; i++) { long bv = 0; if (lookup(keys, vals, nk, btn[i].key, &bv) && bv == btn[i].want) { fprintf(o, "hbtn_%d_label=%s\nhbtn_%d_act=%s\n", shownb, btn[i].label, shownb, btn[i].act); shownb++; } }
+        fprintf(o, "hbtn_n=%d\n", shownb);
     }
     return 0;
 }

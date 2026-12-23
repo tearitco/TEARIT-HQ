@@ -8,6 +8,8 @@ STAT | armor  | number | armor  | 100 | -  | -  | -  | -  | ARMOR | above_hotbar
 STAT | gun   | word   | item  | -  | - | - | - | - | -    | hotbar | always
 STAT | rounds| count  | ammo  | 999| - | - | - | - | 22 ammo | hotbar | always
 STAT | keys  | number | keys  | 9  | - | - | - | - | KEYS | hotbar | always
+# RESET (owner 2026-12-23: if the player is dead, a RESET button above health): shown only while hp is 0 (a missing hp never shows it); the action is the game's own restart PAGE (verb restart: after death, replay a fresh start on this desk), run through sh like every verb page
+BUTTON | reset | RESET | sh '{HOUSE}/@.apps/doom/events/restart/event_pkg/pages/page_1/cmd_1.sh' | hp | 0
 ICON | gun | @.apps/doom/icons/pistol
 ICON | rounds | @.apps/doom/icons/ammo
 ICON | keys | @.apps/doom/icons/key
