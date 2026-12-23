@@ -1,0 +1,57 @@
+# rig_expand_op (2026-12-23, D274): expands the shared clip library into a rig by bone ROLES. Drafted by a free worker, judged by 31 hand-valued checks, read line by line, then ported to this case.
+# Hand values: marine (biped, USES slide idle) -> 2 clips, 5 tracks; imp (ROLE arm_r -> claw_r, SCALE 2) -> slide only, pos_y -0.4 becomes -0.8, rot is NOT scaled; re-running is byte-identical; --check changes nothing.
+# Refusals: a USES clip missing from the library exits 3, a clip of another class than the skeleton exits 4, nothing is written in either case. Negative control: the unscaled -0.4 must NOT appear in the imp.
+RESULTS | ../results/rig_expand_op.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rx.+x | $HOUSE/&.widgits/_shared-lib/ops/rig_expand_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+WRITE | clips.pdl | SKELETON \p biped \p torso head arm_l arm_r leg_l leg_r\nSKELETON \p flyer \p torso head wing_l wing_r tail\nCLIP \p slide \p biped \p 600 \p no \p test\nCLIP \p idle \p biped \p 2400 \p yes \p test\nCLIP \p flap \p flyer \p 500 \p yes \p test\nTRACKR \p slide \p torso \p pos_y \p 0 \p 0 \p linear\nTRACKR \p slide \p torso \p pos_y \p 400 \p -0.4 \p sine\nTRACKR \p slide \p arm_r \p rot_x \p 0 \p 10 \p linear\nTRACKR \p slide \p leg_l \p rot_z \p 300 \p -25.5 \p sine\nTRACKR \p idle \p head \p pos_x \p 0 \p 0.2 \p sine\nTRACKR \p flap \p wing_l \p rot_z \p 0 \p 30 \p sine\n
+WRITE | marine.pdl | SKELETON \p biped\nUSES \p slide idle\nPART \p torso \p -\nPART \p head \p torso\nPART \p arm_r \p torso\nPART \p arm_l \p torso\nPART \p leg_r \p torso\nPART \p leg_l \p torso\nTRACK \p old \p torso \p pos_y \p 0 \p 1 \p linear\n
+WRITE | imp.pdl | SKELETON \p biped\nROLE \p arm_r \p claw_r\nSCALE \p 2\nUSES \p slide\nPART \p torso \p -\nPART \p head \p torso\nPART \p claw_r \p torso\nPART \p leg_l \p torso\n
+WRITE | missing.pdl | SKELETON \p biped\nUSES \p slide nosuchclip\nPART \p torso \p -\n
+WRITE | wrongclass.pdl | SKELETON \p biped\nUSES \p flap\nPART \p torso \p -\n
+RUN | cp | $T/marine.pdl | $T/marine0.pdl
+CASE | marine
+RUN | $T/rx.+x | $T/clips.pdl | $T/marine.pdl
+EXPECT_EXIT | 0 | expands-ok
+EXPECT_OUT | clips=2 tracks=5 skipped=0 | summary-two-clips-five-tracks
+RUN | cat | $T/marine.pdl
+EXPECT_OUT | ANIM \p slide \p 600 \p once | slide-is-a-one-shot-600ms
+EXPECT_OUT | ANIM \p idle \p 2400 \p loop | idle-loops
+EXPECT_OUT | TRACK \p slide \p torso \p pos_y \p 400 \p -0.4 \p sine | a-track-row
+EXPECT_OUT | TRACK \p slide \p leg_l \p rot_z \p 300 \p -25.5 \p sine | a-negative-decimal-is-kept
+EXPECT_OUT | TRACK \p old \p torso \p pos_y \p 0 \p 1 \p linear | the-rigs-own-rows-are-kept
+RUN | cp | $T/marine.pdl | $T/m1.pdl
+RUN | $T/rx.+x | $T/clips.pdl | $T/marine.pdl
+RUN | cmp | $T/marine.pdl | $T/m1.pdl
+EXPECT_EXIT | 0 | running-again-is-byte-identical-idempotent
+RUN | $T/rx.+x | $T/clips.pdl | $T/marine.pdl | --check
+EXPECT_EXIT | 0 | check-passes-after-the-expansion
+RUN | $T/rx.+x | $T/clips.pdl | $T/marine0.pdl | --check
+EXPECT_EXIT | 1 | check-detects-a-rig-that-is-not-expanded
+EXPECT_OUT | DIFF | check-prints-DIFF
+RUN | cmp | $T/marine0.pdl | $T/marine0.pdl
+RUN | grep | -c | BEGIN | $T/marine0.pdl
+EXPECT_OUT | 0 | check-wrote-nothing
+CASE | imp
+RUN | $T/rx.+x | $T/clips.pdl | $T/imp.pdl
+EXPECT_OUT | clips=1 tracks=4 skipped=0 | imp-summary
+RUN | cat | $T/imp.pdl
+EXPECT_OUT | TRACK \p slide \p claw_r \p rot_x \p 0 \p 10 \p linear | the-role-arm_r-maps-to-claw_r
+EXPECT_OUT | TRACK \p slide \p torso \p pos_y \p 400 \p -0.8 \p sine | positions-are-scaled-by-2
+EXPECT_OUT | TRACK \p slide \p leg_l \p rot_z \p 300 \p -25.5 \p sine | rotations-are-not-scaled
+EXPECT_OUT_LACKS | pos_y \p 400 \p -0.4 | the-unscaled-value-must-not-be-there
+CASE | refusals
+RUN | $T/rx.+x | $T/clips.pdl | $T/missing.pdl
+EXPECT_EXIT | 3 | a-USES-clip-not-in-the-library-exits-3
+RUN | $T/rx.+x | $T/clips.pdl | $T/wrongclass.pdl
+EXPECT_EXIT | 4 | a-clip-of-another-class-exits-4
+RUN | grep | -c | BEGIN | $T/wrongclass.pdl
+EXPECT_OUT | 0 | nothing-is-written-on-a-refusal
+RUN | $T/rx.+x | $T/clips.pdl | $T/nofile.pdl
+EXPECT_EXIT | 2 | a-missing-rig-file-exits-2
+RUN | $T/rx.+x | $T/clips.pdl
+EXPECT_EXIT | 2 | bad-usage-exits-2
+CLEAN |

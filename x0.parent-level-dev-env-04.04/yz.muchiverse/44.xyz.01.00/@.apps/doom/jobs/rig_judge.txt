@@ -1,0 +1,98 @@
+set -e
+cd "$(dirname "$0")"
+gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o rxo rig_expand_op.c
+mkdir -p rj; cd rj; rm -f *
+ok=0; bad=0
+t() { if eval "$2"; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD: $1"; fi; }
+cat > clips.pdl <<'X'
+# test clip library
+SKELETON | biped | torso head arm_l arm_r leg_l leg_r
+SKELETON | flyer | torso head wing_l wing_r tail
+CLIP | slide | biped | 600 | no | test
+CLIP | idle | biped | 2400 | yes | test
+CLIP | flap | flyer | 500 | yes | test
+TRACKR | slide | torso | pos_y | 0 | 0 | linear
+TRACKR | slide | torso | pos_y | 400 | -0.4 | sine
+TRACKR | slide | arm_r | rot_x | 0 | 10 | linear
+TRACKR | slide | leg_l | rot_z | 300 | -25.5 | sine
+TRACKR | idle | head | pos_x | 0 | 0.2 | sine
+TRACKR | flap | wing_l | rot_z | 0 | 30 | sine
+X
+cat > marine.pdl <<'X'
+# marine rig
+SKELETON | biped
+USES | slide idle
+PART | torso | -
+PART | head | torso
+PART | arm_r | torso
+PART | arm_l | torso
+PART | leg_r | torso
+PART | leg_l | torso
+TRACK | old | torso | pos_y | 0 | 1 | linear
+X
+cat > imp.pdl <<'X'
+SKELETON | biped
+ROLE | arm_r | claw_r
+SCALE | 2
+USES | slide
+PART | torso | -
+PART | head | torso
+PART | claw_r | torso
+PART | leg_l | torso
+X
+cp marine.pdl marine0.pdl
+r=0; out=$(../rxo clips.pdl marine.pdl) || r=$?
+t "marine rc 0" '[ "$r" = 0 ]'
+t "summary line" '[ "$out" = "EXPANDED marine.pdl clips=2 tracks=5 skipped=0" ]'
+t "begin line" 'grep -qx "# BEGIN rig_expand (generated)" marine.pdl'
+t "end line is last" '[ "$(tail -n 1 marine.pdl)" = "# END rig_expand" ]'
+t "anim slide once" 'grep -qx "ANIM | slide | 600 | once" marine.pdl'
+t "anim idle loop" 'grep -qx "ANIM | idle | 2400 | loop" marine.pdl'
+t "track torso" 'grep -qx "TRACK | slide | torso | pos_y | 400 | -0.4 | sine" marine.pdl'
+t "track negative decimal" 'grep -qx "TRACK | slide | leg_l | rot_z | 300 | -25.5 | sine" marine.pdl'
+t "old rows kept" 'grep -qx "TRACK | old | torso | pos_y | 0 | 1 | linear" marine.pdl && grep -qx "USES | slide idle" marine.pdl'
+t "head before block unchanged" '[ "$(head -n 10 marine.pdl)" = "$(head -n 10 marine0.pdl)" ]'
+cp marine.pdl m1.pdl; ../rxo clips.pdl marine.pdl >/dev/null
+t "idempotent bytes" 'cmp -s marine.pdl m1.pdl'
+t "check ok after" '../rxo clips.pdl marine.pdl --check >/dev/null'
+r=0; out=$(../rxo clips.pdl marine0.pdl --check) || r=$?
+t "check detects a difference" '[ "$r" = 1 ] && [ "$out" = "DIFF" ]'
+t "check wrote nothing" 'cmp -s marine0.pdl marine0.pdl && ! grep -q BEGIN marine0.pdl'
+r=0; out=$(../rxo clips.pdl imp.pdl) || r=$?
+t "imp rc 0" '[ "$r" = 0 ]'
+t "imp summary skipped 0 (arm_r maps to claw_r, torso leg_l present)" '[ "$out" = "EXPANDED imp.pdl clips=1 tracks=4 skipped=0" ]'
+t "imp role map" 'grep -qx "TRACK | slide | claw_r | rot_x | 0 | 10 | linear" imp.pdl'
+t "imp scaled pos" 'grep -qx "TRACK | slide | torso | pos_y | 400 | -0.8 | sine" imp.pdl'
+t "imp rot not scaled" 'grep -qx "TRACK | slide | leg_l | rot_z | 300 | -25.5 | sine" imp.pdl'
+cat > blob.pdl <<'X'
+SKELETON | biped
+USES | slide
+PART | torso | -
+X
+out=$(../rxo clips.pdl blob.pdl)
+t "missing parts skipped and counted" '[ "$out" = "EXPANDED blob.pdl clips=1 tracks=2 skipped=2" ]'
+t "no track for a missing part" '! grep -q "arm_r" blob.pdl'
+printf 'SKELETON | flyer\nUSES | slide\nPART | torso | -\n' > wrongclass.pdl; cp wrongclass.pdl wc0.pdl
+r=0; ../rxo clips.pdl wrongclass.pdl >/dev/null 2>&1 || r=$?
+t "class mismatch exit 4" '[ "$r" = 4 ]'
+t "class mismatch wrote nothing" 'cmp -s wrongclass.pdl wc0.pdl'
+printf 'SKELETON | biped\nUSES | nosuch\nPART | torso | -\n' > nosuch.pdl; cp nosuch.pdl ns0.pdl
+r=0; ../rxo clips.pdl nosuch.pdl >/dev/null 2>&1 || r=$?
+t "unknown clip exit 3" '[ "$r" = 3 ]'
+t "unknown clip wrote nothing" 'cmp -s nosuch.pdl ns0.pdl'
+printf 'USES | slide\nPART | torso | -\n' > noskel.pdl
+r=0; ../rxo clips.pdl noskel.pdl >/dev/null 2>&1 || r=$?
+t "no skeleton exit 2" '[ "$r" = 2 ]'
+r=0; ../rxo clips.pdl missing.pdl >/dev/null 2>&1 || r=$?
+t "missing rig exit 2" '[ "$r" = 2 ]'
+r=0; ../rxo >/dev/null 2>&1 || r=$?
+t "usage exit 2" '[ "$r" = 2 ]'
+printf 'SKELETON | flyer\nUSES | flap\nPART | torso | -\nPART | wing_l | torso\n' > fly.pdl
+out=$(../rxo clips.pdl fly.pdl)
+t "flyer expands" '[ "$out" = "EXPANDED fly.pdl clips=1 tracks=1 skipped=0" ]'
+printf 'SKELETON | biped\nUSES | slide\nPART | torso | -\n# BEGIN rig_expand (generated)\nGARBAGE\n# END rig_expand\nEXTRA | after\n' > rep.pdl
+../rxo clips.pdl rep.pdl >/dev/null
+t "old block replaced, text after kept" '! grep -q GARBAGE rep.pdl && grep -qx "EXTRA | after" rep.pdl && [ "$(grep -c "BEGIN rig_expand" rep.pdl)" = 1 ]'
+t "no part file left" '[ -z "$(ls *.part 2>/dev/null)" ]'
+echo "JUDGE ok=$ok bad=$bad"
+[ "$bad" = 0 ]
