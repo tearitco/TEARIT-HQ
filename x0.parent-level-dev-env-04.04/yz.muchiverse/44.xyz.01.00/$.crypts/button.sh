@@ -93,8 +93,10 @@ WL_FILE="$HOUSE/#.desktop/window_layout.pdl"
 read_state_key() {
     awk -F'|' -v k="$1" '$1 ~ /^STATE[[:space:]]*$/ { gsub(/[[:space:]]+/, "", $2); gsub(/[[:space:]]+/, "", $3); if ($2 == k) { print $3; f=1; exit } } END { if (!f) print "0" }' "$PDL"
 }
-layout_save() { [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && "$WL" save "$HOUSE" "$WL_FILE" --xgeom >/dev/null 2>&1 || true; }
-layout_restore() { [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && [ -f "$WL_FILE" ] && { "$WL" restore "$HOUSE" "$WL_FILE" >/dev/null 2>&1 & } || true; }
+# 2026-12-23 (owner: "collab didn't restart with reset"): the CPU guard saves the layout BEFORE it ends house processes and writes this marker; while it exists a save is SKIPPED, because the windows the guard ended are already gone and a save now would overwrite the good layout with a degraded one (that is how the co-lab window was lost). The restore clears the marker when it has finished.
+WL_KILLED="$HOUSE/#.desktop/window_layout.guard_killed"
+layout_save() { [ -f "$WL_KILLED" ] && return 0; [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && "$WL" save "$HOUSE" "$WL_FILE" --xgeom >/dev/null 2>&1 || true; }
+layout_restore() { [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && [ -f "$WL_FILE" ] && { { "$WL" restore "$HOUSE" "$WL_FILE" >/dev/null 2>&1; rm -f "$WL_KILLED"; } & } || true; }
 
 # THE FIRST THING on every start path: the loading strip (owner 2026-10-23), before the icon refresh, the closes, the kills, the data snapshot or the build.
 # boot-splash.sh is a singleton (the launcher may have started it already) and traces to #.desktop/boot_trace.txt.

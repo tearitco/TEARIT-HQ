@@ -538,7 +538,40 @@ static int still_same(int pid, unsigned long long start) {
 typedef struct { int pid; unsigned long long start; } Victim;
 static int blocked;  /* the guard itself slept inside kill_set: the next interval is not a machine stall */
 
+/* 2026-12-23 (owner: "collab didn't restart with reset"): the guard ended the co-lab window with the rest of the house at 23:57, and the reset that followed saved the layout AFTER the kill, so the window was never remembered.
+ * Fix, half 1: before the first house kill of an event, save the window layout while the windows still exist (win_layout_op save), then write the marker #.desktop/window_layout.guard_killed.
+ * Half 2 is in $.crypts/button.sh: layout_save skips while the marker exists, layout_restore clears it. At most one save per 10 minutes (the second kill of an event must not overwrite the good file with a degraded one). */
+static void save_layout_before_kill(void) {
+    static time_t last;
+    time_t now = time(NULL);
+    if (last && now - last < 600) return;
+    last = now;
+    char op[PATH_MAX + 64], out[PATH_MAX + 64], mk[PATH_MAX + 64];
+    snprintf(op, sizeof op, "%s/&.widgits/_shared-lib/ops/+x/win_layout_op.+x", house);
+    snprintf(out, sizeof out, "%s/#.desktop/window_layout.pdl", house);
+    snprintf(mk, sizeof mk, "%s/#.desktop/window_layout.guard_killed", house);
+    if (access(op, X_OK)) { logf_("LAYOUT | no win_layout_op, the window layout was not saved before the kill"); return; }
+    pid_t c = fork();
+    if (c < 0) return;
+    if (c == 0) {
+        int dn = open("/dev/null", O_RDWR);
+        if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); }
+        setenv("DISPLAY", ":0", 0);
+        execl(op, op, "save", house, out, "--xgeom", (char *)NULL);
+        _exit(127);
+    }
+    int st = 0, done = 0;
+    for (int i = 0; i < 30 && !done; i++) { if (waitpid(c, &st, WNOHANG) == c) done = 1; else usleep(100000); }
+    if (!done) { kill(c, SIGKILL); waitpid(c, &st, 0); logf_("LAYOUT | the layout save timed out (3 s), killing on"); return; }
+    if (WIFEXITED(st) && WEXITSTATUS(st) == 0) {
+        FILE *m = fopen(mk, "w");
+        if (m) { fprintf(m, "%ld\n", (long)now); fclose(m); }
+        logf_("LAYOUT | saved the window layout before the kill, marker written");
+    } else logf_("LAYOUT | the layout save failed (exit %d), killing on", WIFEXITED(st) ? WEXITSTATUS(st) : -1);
+}
+
 static int kill_set(int cls, const char *only_comm, int scripts_first, const char *why) {
+    if (cls == 2 && !cfg.dry_run) save_layout_before_kill();
     static Victim v[MAXP];
     int nv = 0;
     for (int pass = 0; pass < (scripts_first ? 2 : 1); pass++) {
