@@ -176,7 +176,8 @@ static void set_frame(int row, int by, int fh) { g_fy = by + row * fh; g_frow = 
  *   skin_darken          0..1, multiplies every skin cell's brightness by (1 - value) on the SIDE faces L and R and the bottom D only, a cheap shading cue (0 = off) */
 typedef struct { int mode, quant; double detail_frac, detail_dist, outline_frac, darken; int limb_rows, hand_rows; } Skn;
 static Skn SK = { 0, 4, 0, 60, 0, 0, 0, 0 };
-static int HK = 1, BK = 1;   /* MINI-VOXEL RESOLUTION (owner 2026-12-23: "minivoxel, infinite, not fixed"): skin_res_head scales the head (8 x HK per side, HK 1..4 so a side stays within the engine model grid of 32), skin_res_body scales torso and limbs (BK 1..2: a limb is 12 x BK tall and the cap is 32). 1 = Minecraft 8x8x8. DATA in rig_convert.pdl, never C. */
+static int HK = 1, BK = 1, g_nopix = 0;   /* g_nopix: set by cell_avg/cell_dom when a cell had NO sprite pixel and fell back to the base colour */
+static int SKIN_EMPTY = 0;   /* skin_empty 1 (owner 2026-12-23: "corner empty, all empty areas empty, hands etc"): a cell with no sprite pixel is NOT written, so the renderer leaves that voxel empty (a round head is round, not a square with a circle on it). 0 keeps the old fill. */   /* MINI-VOXEL RESOLUTION (owner 2026-12-23: "minivoxel, infinite, not fixed"): skin_res_head scales the head (8 x HK per side, HK 1..4 so a side stays within the engine model grid of 32), skin_res_body scales torso and limbs (BK 1..2: a limb is 12 x BK tall and the cap is 32). 1 = Minecraft 8x8x8. DATA in rig_convert.pdl, never C. */
 #define HW (8 * HK)
 #define TW (8 * BK)
 #define TH (12 * BK)
@@ -186,7 +187,7 @@ static void load_skin(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) return; char line[256];
     while (fgets(line, sizeof line, f)) {
         char a[16], key[64]; double v; if (sscanf(line, " %15[^| ] | %63[^| ] | %lf", a, key, &v) != 3 || strcmp(a, "CONVERT")) continue;
-        if (!strcmp(key, "skin_res_head")) HK = (int)v; else if (!strcmp(key, "skin_res_body")) BK = (int)v; else if (!strcmp(key, "skin_mode")) SK.mode = (int)v; else if (!strcmp(key, "skin_quant")) SK.quant = (int)v; else if (!strcmp(key, "skin_detail_frac")) SK.detail_frac = v;
+        if (!strcmp(key, "skin_empty")) SKIN_EMPTY = v != 0; else if (!strcmp(key, "skin_res_head")) HK = (int)v; else if (!strcmp(key, "skin_res_body")) BK = (int)v; else if (!strcmp(key, "skin_mode")) SK.mode = (int)v; else if (!strcmp(key, "skin_quant")) SK.quant = (int)v; else if (!strcmp(key, "skin_detail_frac")) SK.detail_frac = v;
         else if (!strcmp(key, "skin_detail_dist")) SK.detail_dist = v; else if (!strcmp(key, "skin_outline_frac")) SK.outline_frac = v; else if (!strcmp(key, "skin_darken")) SK.darken = v; else if (!strcmp(key, "skin_limb_rows")) SK.limb_rows = (int)v; else if (!strcmp(key, "skin_hand_rows")) SK.hand_rows = (int)v; }
     fclose(f);
     if (HK < 1 || HK > 4) HK = 1; if (BK < 1 || BK > 2) BK = 1; if (SK.mode < 0 || SK.mode > 1) SK.mode = 0; if (SK.quant < 3 || SK.quant > 6) SK.quant = 4;
@@ -198,7 +199,7 @@ static void cell_dom(int x0, int y0, int x1, int y1, const int base[3], int out[
         if (outline(p)) { nout++; orr += p[0]; ogg += p[1]; obb += p[2]; continue; }
         if (n < MAXP) { key[n] = qkey(p); rr[n] = p[0]; gg[n] = p[1]; bb[n] = p[2]; n++; } }
     if (SK.outline_frac > 0 && nopq && (double)nout / nopq >= SK.outline_frac) { out[0] = (int)(orr / nout); out[1] = (int)(ogg / nout); out[2] = (int)(obb / nout); return; }
-    if (!n) { if (nout) { out[0] = (int)(orr / nout); out[1] = (int)(ogg / nout); out[2] = (int)(obb / nout); } else memcpy(out, base, 3 * sizeof(int)); return; }
+    if (!n) { if (nout) { out[0] = (int)(orr / nout); out[1] = (int)(ogg / nout); out[2] = (int)(obb / nout); } else { memcpy(out, base, 3 * sizeof(int)); g_nopix = 1; } return; }
     int best = 0, bc = 0;                                              /* the most common bucket (ties: the first seen) */
     for (int i = 0; i < n; i++) { int c = 0; for (int j = 0; j < n; j++) if (key[j] == key[i]) c++; if (c > bc) { bc = c; best = key[i]; } }
     int pick = best, pc = bc;
@@ -215,13 +216,13 @@ static void cell_avg(int x0, int y0, int x1, int y1, const int base[3], int out[
     for (int pass = 0; pass < 2; pass++) { long r = 0, g = 0, b = 0, n = 0;
         for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { const unsigned char *p = P(x, y); if (!opaque(p) || (!pass && outline(p))) continue; r += p[0]; g += p[1]; b += p[2]; n++; }
         if (n) { out[0] = (int)(r / n); out[1] = (int)(g / n); out[2] = (int)(b / n); return; } }
-    memcpy(out, base, 3 * sizeof(int)); }
+    memcpy(out, base, 3 * sizeof(int)); g_nopix = 1; }
 static void face_out(FILE *o, const char *part, char face, int w, int h, int x0, int y0, int x1, int y1, const int base[3]) {
     if (x1 <= x0) x1 = x0 + 1; if (y1 <= y0) y1 = y0 + 1;
     int rowmode = SK.limb_rows && (part[1] == 'a' || part[1] == 'l');   /* rarm larm rleg lleg */
     for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) {
         int ax = x0 + u * (x1 - x0) / w, bx = x0 + (u + 1) * (x1 - x0) / w, ay = y0 + v * (y1 - y0) / h, by_ = y0 + (v + 1) * (y1 - y0) / h;  if (rowmode) { ax = x0; bx = x1; } if (bx <= ax) bx = ax + 1; if (by_ <= ay) by_ = ay + 1;
-        int c[3]; cell_avg(ax, ay, bx, by_, base, c); if (SK.hand_rows > 0 && part[1] == 'a' && v >= h - SK.hand_rows) memcpy(c, g_hand, sizeof c); if (SK.darken > 0 && (face == 'L' || face == 'R' || face == 'D')) for (int q = 0; q < 3; q++) c[q] = (int)(c[q] * (1.0 - SK.darken)); fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, c[0], c[1], c[2]); } }
+        int c[3]; g_nopix = 0; cell_avg(ax, ay, bx, by_, base, c); if (SKIN_EMPTY && g_nopix) continue; if (SK.hand_rows > 0 && part[1] == 'a' && v >= h - SK.hand_rows) memcpy(c, g_hand, sizeof c); if (SK.darken > 0 && (face == 'L' || face == 'R' || face == 'D')) for (int q = 0; q < 3; q++) c[q] = (int)(c[q] * (1.0 - SK.darken)); fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, c[0], c[1], c[2]); } }
 static void flat_out(FILE *o, const char *part, char face, int w, int h, const int c[3]) { for (int v = 0; v < h; v++) for (int u = 0; u < w; u++) { const int *cc = (SK.hand_rows > 0 && part[1] == 'a' && face != 'T' && v >= h - SK.hand_rows) ? g_hand : c; fprintf(o, "%s,%c,%d,%d,%d,%d,%d\n", part, face, u, v, cc[0], cc[1], cc[2]); } }
 int main(int argc, char **argv) {
     if (argc < 4 || argc > 5) { fprintf(stderr, "usage: rig_from_charset_op <charset.png> <char_index 0..7> <out_rig.pdl> [convert.pdl]\n"); return 2; }
@@ -300,7 +301,12 @@ int main(int argc, char **argv) {
         char sp[4300], st[4400]; snprintf(sp, sizeof sp, "%s", argv[3]); char *dot = strrchr(sp, '.'); if (dot && !strcmp(dot, ".pdl")) *dot = 0; strncat(sp, ".skin.csv", sizeof sp - strlen(sp) - 1); snprintf(st, sizeof st, "%s.tmp", sp);
         FILE *so = fopen(st, "w"); if (!so) { free(img); return 6; }
         fputs("part,face,u,v,r,g,b\n", so);
+        /* the NOMINAL part sizes, explicit (w,h,d in voxels): empty cells must not shrink a part, the engine stretches the grid over the part box */
+        fprintf(so, "size,head,%d,%d,%d\nsize,torso,%d,%d,%d\nsize,rarm,%d,%d,%d\nsize,larm,%d,%d,%d\nsize,rleg,%d,%d,%d\nsize,lleg,%d,%d,%d\n", HW, HW, HW, TW, TH, LW, LW, TH, LW, LW, TH, LW, LW, TH, LW, LW, TH, LW);
         const int *hc = has_hair ? hair : skin; memcpy(g_hand, skin, sizeof g_hand);
+        {   /* CHIBI PROPORTIONS as data (owner 2026-12-23: switch voxel / chibi / triangle): the sprite's own measured fractions of the figure height, one comment line, read by rig_chibi_op */
+            int px0, px1, qx0, qx1, rx0, rx1; extent(miny, hy1, fw, &px0, &px1); extent(hy1, ty1, fw, &qx0, &qx1); extent(ty1, maxy + 1, fw, &rx0, &rx1); double FH = (double)(maxy + 1 - miny);
+            fprintf(so, "# chibi head_w=%.4f head_h=%.4f torso_w=%.4f torso_h=%.4f leg_span=%.4f leg_h=%.4f\n", (px1 - px0 + 1) / FH, (hy1 - miny) / FH, (qx1 - qx0 + 1) / FH, (ty1 - hy1) / FH, (rx1 - rx0 + 1) / FH, (maxy + 1 - ty1) / FH); }
         for (int k = 0; k < 2; k++) {              /* front (down frame) and back (up frame): the viewer-left limb is the figure's right in the front frame, the figure's left in the back frame */
             char fc = k ? 'B' : 'F'; set_frame(k ? 3 : 0, by, fh);
             int ax0, ax1, bx0, bx1, cx0, cx1; extent(miny, hy1, fw, &ax0, &ax1); extent(hy1, ty1, fw, &bx0, &bx1); extent(ty1, maxy + 1, fw, &cx0, &cx1);

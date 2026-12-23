@@ -11,7 +11,7 @@ typedef struct { unsigned char c[6][2][MX][MX][3]; unsigned char has[6][2][MX][M
 static const char *PN[6] = { "head", "torso", "rarm", "larm", "rleg", "lleg" };
 static int load(const char *path, Skin *s) {
     FILE *f = fopen(path, "r"); char ln[160]; if (!f) return 0; memset(s, 0, sizeof *s);
-    while (fgets(ln, sizeof ln, f)) { char p[16], fc; int u, v, r, g, b; if (sscanf(ln, " %15[^,],%c,%d,%d,%d,%d,%d", p, &fc, &u, &v, &r, &g, &b) != 7) continue;
+    while (fgets(ln, sizeof ln, f)) { { char sp[16]; int a1, a2, a3; if (sscanf(ln, " size,%15[^,],%d,%d,%d", sp, &a1, &a2, &a3) == 4) { for (int i = 0; i < 6; i++) if (!strcmp(sp, PN[i])) { s->w[i] = a1; s->h[i] = a2; } continue; } } char p[16], fc; int u, v, r, g, b; if (sscanf(ln, " %15[^,],%c,%d,%d,%d,%d,%d", p, &fc, &u, &v, &r, &g, &b) != 7) continue;
         int pi = -1, fi = fc == 'F' ? 0 : fc == 'B' ? 1 : -1; for (int i = 0; i < 6; i++) if (!strcmp(p, PN[i])) pi = i; if (pi < 0 || fi < 0 || u < 0 || v < 0 || u >= MX || v >= MX) continue;
         s->c[pi][fi][v][u][0] = r; s->c[pi][fi][v][u][1] = g; s->c[pi][fi][v][u][2] = b; s->has[pi][fi][v][u] = 1; if (u + 1 > s->w[pi]) s->w[pi] = u + 1; if (v + 1 > s->h[pi]) s->h[pi] = v + 1; }
     fclose(f); return s->w[0] > 0;

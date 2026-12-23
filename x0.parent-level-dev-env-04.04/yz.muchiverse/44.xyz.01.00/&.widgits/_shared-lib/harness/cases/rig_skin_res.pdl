@@ -39,3 +39,46 @@ EXPECT_OUT | CAP 32 | the-cap-is-the-engine-model-grid
 EXPECT_OUT | MAX 24 | NEGATIVE-rows-beyond-the-cap-are-ignored-the-grid-stays-24
 RUN | $T/tools/rsc.+x | $T/r9 | asa
 EXPECT_EXIT | 3 | NEGATIVE-no-skin-file-is-refused-not-a-crash
+
+# EMPTY CELLS (owner 2026-12-23: "corner empty, all empty areas empty, hands etc"): skin_empty 1 writes no row for a cell with no sprite pixel, and the part SIZE stays nominal (a part must not shrink: the engine stretches the grid over the box).
+CASE | empty-cells-and-nominal-size
+SCRATCH |
+MKDIR | tools
+MKDIR | e1
+MKDIR | e2
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/rfc.+x | $HOUSE/&.widgits/board-viewer/ops/rig_from_charset_op.c | -lpng | -lz | -lm
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/rsc.+x | $HOUSE/&.widgits/board-viewer/ops/rig_skin_check_op.c | -lm
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | ca.pdl
+COPY | &.widgits/board-viewer/data/rig_convert.pdl | cb.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 2\nCONVERT \p skin_res_body \p 2\n' >> $T/ca.pdl
+RUN | sh | -c | printf 'CONVERT \p skin_res_head \p 2\nCONVERT \p skin_res_body \p 2\nCONVERT \p skin_empty \p 1\n' >> $T/cb.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/e1/rig_asa.pdl | $T/ca.pdl
+RUN | $T/tools/rfc.+x | $HOUSE/../../../#.NNEST_ASSETS/generator-hq/interim/cast/asa.png | 0 | $T/e2/rig_asa.pdl | $T/cb.pdl
+RUN | $T/tools/rsc.+x | $T/e1 | asa
+EXPECT_OUT | PART head dim=16x16x16 voxels=1352 | filled-skin-keeps-the-full-1352-shell
+RUN | $T/tools/rsc.+x | $T/e2 | asa
+EXPECT_OUT | PART head dim=16x16x16 voxels=1051 | empty-corners-the-round-head-has-fewer-voxels-1051-measured
+EXPECT_OUT | PART rarm dim=8x24x8 | NEGATIVE-the-arm-keeps-its-nominal-8x24x8-though-its-last-rows-are-empty-no-shrink
+EXPECT_HAS | e2/rig_asa.skin.csv | size,head,16,16,16 | the-nominal-size-is-written-explicitly
+EXPECT_HAS | e2/rig_asa.skin.csv | # chibi head_w= | the-chibi-fractions-are-written-as-data
+
+# CHIBI (owner 2026-12-23: switch voxel / chibi / triangle): rig_chibi_op builds the six body PART rows from the sprite fractions. HAND VALUES, fractions head_w .5 head_h .5 torso_w .5 torso_h .25 leg_h .15 of H = 1.8: head 0.900 x 0.900 x 0.810, arm 0.225 wide x 0.450 long, torso stands on legs of 0.15 x 1.8 = 0.270.
+CASE | chibi-rows
+SCRATCH |
+MKDIR | tools
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/rco.+x | $HOUSE/&.widgits/board-viewer/ops/rig_chibi_op.c
+EXPECT_EXIT | 0 | chibi-op-builds
+WRITE | f.skin.csv | part,face,u,v,r,g,b\n# chibi head_w=0.5000 head_h=0.5000 torso_w=0.5000 torso_h=0.2500 leg_span=0.3000 leg_h=0.1500
+WRITE | bad.skin.csv | part,face,u,v,r,g,b\nhead,F,0,0,1,2,3
+COPY | @.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl | t.pdl
+RUN | $T/tools/rco.+x | $T/f.skin.csv | $T/t.pdl | $T/out.pdl
+EXPECT_OUT | WROTE | the-op-writes-the-rig
+EXPECT_HAS | out.pdl | 0.900 0.900 0.810 | head-0.9-wide-0.9-tall-0.81-deep-by-hand
+EXPECT_HAS | out.pdl | 0.225 0.450 0.225 | arm-0.225-wide-0.45-long-by-hand
+EXPECT_HAS | out.pdl | 0 0.270 0 | torso-stands-on-legs-of-0.27-by-hand
+EXPECT_HAS | out.pdl | PART \p pistol | the-pistol-and-every-other-row-of-the-template-are-kept
+EXPECT_HAS | out.pdl | TRACK | the-animation-tracks-are-kept
+RUN | $T/tools/rco.+x | $T/bad.skin.csv | $T/t.pdl | $T/out2.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-skin-without-the-chibi-line-is-refused
+RUN | $T/tools/rco.+x | $T/nothere.csv | $T/t.pdl | $T/out3.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-skin-is-refused
