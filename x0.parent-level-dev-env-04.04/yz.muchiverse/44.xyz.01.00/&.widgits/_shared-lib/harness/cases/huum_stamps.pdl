@@ -1,0 +1,31 @@
+# huum_stamps (2026-12-23, owner: "huum should get the left sidebar doom had"): the Doom stamp bank works on the huum book (the MakeHuman test copy of the Doom pages)
+# through `doom_stamp_op <house> book huum <verb>`, on huum's OWN desk and feed folder, and never touches the Doom desk. Scratch house only.
+# The op is the one file @.apps/doom/ops/doom_stamp_op.c; the default (no `book`) is unchanged: cases doom_stamp (66) and doom_stamp_place (13) cover it.
+RESULTS | ../results/huum_stamps.txt
+ENV | LC_ALL | C
+
+CASE | the-huum-bar-places-on-the-huum-desk-and-never-on-doom
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/rpg-edit-hq/state
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | mesh.bin,parallax.rgba,cells.rgba
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/ds.+x | $HOUSE/@.apps/doom/ops/doom_stamp_op.c | -lpng
+EXPECT_EXIT | 0 | op-compiles
+RUN | $T/ds.+x | $T/house | book | huum | feed | huum
+EXPECT_EXIT | 0 | the-huum-feed-is-written
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/huum/stamps_ui.txt | stamp_on=1 | the-huum-bar-feed-exists-and-turns-the-bar-on
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/huum/stamps_ui.txt | book huum pick crate | every-huum-bar-action-carries-the-book-so-a-click-acts-on-huum
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/huum/stamps_ui.txt | book huum here | and-the-PLACE-row-too
+EXPECT_NOFILE | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | NEGATIVE-the-huum-feed-wrote-nothing-into-the-doom-feed-folder
+RUN | $T/ds.+x | $T/house | book | huum | feed | doom
+EXPECT_EXIT | 0 | a-feed-for-another-open-book-is-a-quiet-no-op
+RUN | $T/ds.+x | $T/house | book | huum | place | 12 | 66 | crate
+EXPECT_EXIT | 0 | place-by-cell-works-on-huum
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/stamps.txt | PLACE \p 1 \p 12 \p 66 \p | the-huum-ledger-has-the-row
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt | NEGATIVE-the-Doom-ledger-was-not-written-by-a-huum-place
+RUN | $T/ds.+x | $T/house | book | huum | verify
+EXPECT_OUT | stamps=1 ok | the-huum-ledger-replays-clean
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_OUT | stamps=0 ok | NEGATIVE-the-Doom-desk-still-has-no-stamps
+RUN | $T/ds.+x | $T/house | book | ../x | list
+EXPECT_EXIT | 2 | NEGATIVE-a-book-name-with-a-path-is-refused

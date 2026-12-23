@@ -52,6 +52,7 @@
 typedef struct { char id[24], label[40], cls[12], tile[12]; char letter; int height, solid, rgb[3]; } Stamp;
 static Stamp ST[MAXST]; static int nst;
 static char exl[64]; static int exh[64], nex;   /* the extrusion rows (stamps and KEEP glyphs) in the order of stamps.pdl */
+static char BOOK[48] = "doom", BKP[64] = "";   /* the BOOK this call works on (2026-12-23, owner: huum gets the Doom left bar): `doom_stamp_op <house> book <name> <verb> ...` selects another book with the same stamp bank; default doom = the game desk on piececraft-hq, unchanged. BKP = the "book <name> " prefix the bar actions carry (empty for doom) */
 static char BMAP[1100], BCELL[1100], BMARK[1100], BEXT[1100];   /* the BOARD copy of the desk: the editor renders the doom book from @.apps/doom/doom-pchq (book_path_op), the game plays on piececraft-hq; project writes both */
 static char H[900], DESK[1000], BASEP[1100], LEDP[1100], MAPP[1100], CELLP[1100], MARKP[1100], EXTP[1100], PICKP[1100], STAMPP[1000], RULEP[1000], FEEDD[1000], OPP[1000];
 static char G[MAXH][MAXW + 2]; static int gw, gh;
@@ -184,9 +185,9 @@ static void write_feed(void) {
     for (int i = 0; i < nst; i++) {
         int on = !strcmp(ST[i].id, cur);
         fprintf(f, "stamp_%d_sprite=%s/@.apps/doom/icons/stamps/stamp_%s.png\n", i, H, ST[i].id);
-        fprintf(f, "stamp_%d_label=%s%s [%c h%d]\nstamp_%d_cls=%s\nstamp_%d_act='%s' '%s' pick %s\n", i, on ? "> " : "", ST[i].label, ST[i].letter, ST[i].height, i, on ? "stamp-picked" : "", i, OPP, H, ST[i].id);
+        fprintf(f, "stamp_%d_label=%s%s [%c h%d]\nstamp_%d_cls=%s\nstamp_%d_act='%s' '%s' %spick %s\n", i, on ? "> " : "", ST[i].label, ST[i].letter, ST[i].height, i, on ? "stamp-picked" : "", i, OPP, H, BKP, ST[i].id);
     }
-    fprintf(f, "stamp_%d_label=PLACE at the xelector\nstamp_%d_cls=\nstamp_%d_act='%s' '%s' here\n", nst, nst, nst, OPP, H);
+    fprintf(f, "stamp_%d_label=PLACE at the xelector\nstamp_%d_cls=\nstamp_%d_act='%s' '%s' %shere\n", nst, nst, nst, OPP, H, BKP);
     fclose(f); put_if_changed(p, b, bl); free(b);
 }
 static int board_dir_ok(void) { char d[1100]; struct stat sb; snprintf(d, sizeof d, "%s", BMAP); { char *s = strrchr(d, '/'); if (s) *s = 0; } return stat(d, &sb) == 0; }
@@ -228,12 +229,13 @@ static int warn_solid(void) {   /* a stamp declared solid whose letter is not in
     return w;
 }
 static void paths(void) {
-    snprintf(DESK, sizeof DESK, "%s/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar", H);
+    if (!strcmp(BOOK, "doom")) snprintf(DESK, sizeof DESK, "%s/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar", H);
+    else snprintf(DESK, sizeof DESK, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s/e1m1_hangar", H, BOOK, BOOK, BOOK);   /* another book: its own desk, no separate game copy (the board copy below is the same folder) */
     snprintf(BASEP, sizeof BASEP, "%s/map.base.txt", DESK); snprintf(LEDP, sizeof LEDP, "%s/stamps.txt", DESK); snprintf(MAPP, sizeof MAPP, "%s/map.txt", DESK);
     snprintf(CELLP, sizeof CELLP, "%s/cells.txt", DESK); snprintf(MARKP, sizeof MARKP, "%s/cells.marker", DESK); snprintf(EXTP, sizeof EXTP, "%s/extrusion.pdl", DESK);
     snprintf(PICKP, sizeof PICKP, "%s/stamp_pick.txt", DESK); snprintf(STAMPP, sizeof STAMPP, "%s/@.apps/doom/stamps.pdl", H); snprintf(RULEP, sizeof RULEP, "%s/@.apps/doom/hangar/rules.pdl", H);
-    snprintf(FEEDD, sizeof FEEDD, "%s/@.apps/rpg-edit-hq/state/feeds/doom", H);
-    { char bd[1100]; snprintf(bd, sizeof bd, "%s/@.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar", H);
+    snprintf(FEEDD, sizeof FEEDD, "%s/@.apps/rpg-edit-hq/state/feeds/%s", H, BOOK);
+    { char bd[1100]; snprintf(bd, sizeof bd, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s/e1m1_hangar", H, BOOK, BOOK, BOOK);
       snprintf(BMAP, sizeof BMAP, "%s/map.txt", bd); snprintf(BCELL, sizeof BCELL, "%s/cells.txt", bd); snprintf(BMARK, sizeof BMARK, "%s/cells.marker", bd); snprintf(BEXT, sizeof BEXT, "%s/extrusion.pdl", bd); }
     { ssize_t k = readlink("/proc/self/exe", OPP, sizeof OPP - 1); if (k > 0) OPP[k] = 0; else snprintf(OPP, sizeof OPP, "%s/@.apps/doom/ops/+x/doom_stamp_op.+x", H); }
 }
@@ -263,7 +265,7 @@ static int window_sel(int *x, int *y, char *why, size_t wn) {
             { size_t n = fread(env, 1, sizeof env - 2, e); fclose(e); env[n] = 0; env[n + 1] = 0; }
             for (char *q = env; *q; q += strlen(q) + 1) if (!strncmp(q, "PCHQ_PKG=", 9)) snprintf(pkg, sizeof pkg, "%s", q + 9);
             if (!pkg[0]) continue;
-            snprintf(w, sizeof w, "%s/pieces/world_01/state.txt", pkg); wf = fopen(w, "r"); if (!wf) continue; { int doom = 0; while (fgets(wl, sizeof wl, wf)) if (!strncmp(wl, "map_id=", 7) && !strncmp(wl + 7, "doom", 4) && (wl[11] == '\n' || !wl[11])) doom = 1; fclose(wf); if (!doom) continue; }
+            snprintf(w, sizeof w, "%s/pieces/world_01/state.txt", pkg); wf = fopen(w, "r"); if (!wf) continue; { int doom = 0; while (fgets(wl, sizeof wl, wf)) if (!strncmp(wl, "map_id=", 7) && !strncmp(wl + 7, BOOK, strlen(BOOK)) && (wl[7 + strlen(BOOK)] == '\n' || !wl[7 + strlen(BOOK)])) doom = 1; fclose(wf); if (!doom) continue; }
             { char own[1100]; snprintf(own, sizeof own, "%s/@.apps/rpg-edit-hq/rpg-edit-hq-pchq", H); if (!strcmp(pkg, own)) snprintf(board, sizeof board, "%s/@.apps/rpg-edit-hq/board", H); else snprintf(board, sizeof board, "%s/board", pkg); }
             snprintf(ui, sizeof ui, "%s/state/ui.txt", board); u = fopen(ui, "r"); if (!u) continue;
             while (fgets(wl, sizeof wl, u)) {
@@ -290,15 +292,21 @@ static int xelector(int *x, int *y) {
     if (window_sel(x, y, why, sizeof why)) { fprintf(stderr, "%s\n", why); return 3; }
     return 0;
 }
-#define USAGE "usage: doom_stamp_op <house> list|pick <id>|place [x y [id]]|here|icons|project|feed [book]|verify\n"
+#define USAGE "usage: doom_stamp_op <house> [book <name>] list|pick <id>|place [x y [id]]|here|icons|project|feed [book]|verify\n"
 int main(int argc, char **argv) {
     int r, n; uint64_t last;
     if (argc < 3) { fputs(USAGE, stderr); return 2; }
-    snprintf(H, sizeof H, "%s", argv[1]); paths();
+    snprintf(H, sizeof H, "%s", argv[1]); if (argc >= 5 && !strcmp(argv[2], "book")) {   /* `book <name> <verb> ...`: the name is a folder name only (no path), then the verb and its arguments shift down by two */
+        const char *b = argv[3]; size_t bn = strlen(b); if (bn == 0 || bn >= sizeof BOOK) return 2; for (size_t i = 0; i < bn; i++) if (!((b[i] >= 'a' && b[i] <= 'z') || (b[i] >= 'A' && b[i] <= 'Z') || (b[i] >= '0' && b[i] <= '9') || b[i] == '_' || b[i] == '-')) return 2;
+        snprintf(BOOK, sizeof BOOK, "%s", b); if (strcmp(BOOK, "doom")) snprintf(BKP, sizeof BKP, "book %s ", BOOK);
+        for (int i = 2; i + 2 < argc; i++) argv[i] = argv[i + 2];
+        argc -= 2;
+    }
+    paths();
     if ((r = load_stamps())) return r;
     if (!strcmp(argv[2], "list") && argc == 3) { for (int i = 0; i < nst; i++) printf("%s %c %d %s %s\n", ST[i].id, ST[i].letter, ST[i].height, ST[i].cls, ST[i].solid ? "solid" : "-"); return 0; }
     if (!strcmp(argv[2], "icons") && argc == 3) { r = write_icons(1); if (!r) printf("icons %d\n", nst); return r; }
-    if (!strcmp(argv[2], "feed") && (argc == 3 || argc == 4)) { if (argc == 4 && strcmp(argv[3], "doom")) return 0; write_feed(); return 0; }
+    if (!strcmp(argv[2], "feed") && (argc == 3 || argc == 4)) { if (argc == 4 && strcmp(argv[3], BOOK)) return 0; write_feed(); return 0; }
     if (!strcmp(argv[2], "pick") && argc >= 4) {   /* argc >= 4: the khtpm renderer appends two arguments (package dir, house) to every bar action */
         FILE *f; if (!by_id(argv[3])) { fprintf(stderr, "refused: '%s' is not in stamps.pdl\n", argv[3]); return 3; }
         f = fopen(PICKP, "w"); if (!f) return 9; fprintf(f, "%s\n", argv[3]); fclose(f); write_feed(); printf("picked %s\n", argv[3]); return 0;
@@ -330,7 +338,7 @@ int main(int argc, char **argv) {
             /* the desk rebuild resets possessed_id to none and the cursor level to 0 (pc_generate_chunk, measured on debil 2026-12-23): re-take the page's POSSESS token and stand on the floor through the SAME hook code the page change uses (owner: the camera must stay on the ledger marine). Only for a real window (its xelector piece exists); the hook forks and returns at once. */
             { char xs[1300]; snprintf(xs, sizeof xs, "%s/pieces/xelector_01/state.txt", SELPKG);
               if (access(xs, F_OK) == 0) { char hk[1100]; snprintf(hk, sizeof hk, "%s/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x", H);
-                if (access(hk, X_OK) == 0) { pid_t hp = fork(); if (hp == 0) { setenv("PCHQ_PKG", SELPKG, 1); execl(hk, hk, H, "doom", "e1m1_hangar", "--possess-only", "--wait", "10", (char *)NULL); _exit(127); } if (hp > 0) { int hs = 0; waitpid(hp, &hs, 0); } } } }
+                if (access(hk, X_OK) == 0) { pid_t hp = fork(); if (hp == 0) { setenv("PCHQ_PKG", SELPKG, 1); execl(hk, hk, H, BOOK, "e1m1_hangar", "--possess-only", "--wait", "10", (char *)NULL); _exit(127); } if (hp > 0) { int hs = 0; waitpid(hp, &hs, 0); } } } }
         }
         printf("placed %s '%c' at %d,%d (row %d)\n", s->id, s->letter, x, y, n + 1); return 0;
     }

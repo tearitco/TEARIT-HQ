@@ -1,0 +1,14 @@
+# huum (2026-12-23, owner: "copy book doom and its pages as huum, leave the voxel one as is"): the MakeHuman test book. DATA ONLY copy of the Doom title page and E1M1 hangar (cells, map, camera, extrusion, parallax), with NO event pages, NO rule ops, NO ledger and NO rig: nothing here can touch the live Doom game (the Doom title events call doom_event.sh and were removed). The hangar carries one static MakeHuman body (mesh.txt + mesh.bin, a copy of the make_clone male page) next to the marine start cell 9,66, for a side-by-side look with the voxel marine (which lives only in the doom book). Mechanics, stances and animation for a triangle body are NOT built: the engine draws ONE static mesh per page.
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+GAME         | type               | board-game
+GAME         | icon               | 🧍
+GAME         | label              | Huum
+GAME         | n_chunks           | 1
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 2
+GAME         | desk_1_id          | title
+GAME         | desk_1_label       | Title
+GAME         | desk_2_id          | e1m1_hangar
+GAME         | desk_2_label       | E1M1 Hangar (MakeHuman)

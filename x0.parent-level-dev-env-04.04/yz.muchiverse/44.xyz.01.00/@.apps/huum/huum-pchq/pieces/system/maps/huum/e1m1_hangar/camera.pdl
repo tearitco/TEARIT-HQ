@@ -1,0 +1,19 @@
+# Doom hangar first camera (2026-12-22): read by earth-moth/ops/page_camera_hook_op (a page_change hook). SHOT | x | y | yaw | pitch | pan_x | pan_y | pan_z | level
+# Measured: third-person style overview on the marine start cell 9,66; the hangar walls and floor are in frame (photo 0.claude-shot-180_-30_8_3). The sky is the page nebula parallax.
+SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8 | 3
+# EYE (2026-12-22): the cam_z_level first and third person start at on this page (read by bv_menu_input default_eye_level). The floor is at z 16 and level 0 put the eye UNDER it.
+EYE | 3
+# POV (2026-12-23, owner: always start as the play pov, on the ground with the player): the page opens in FIRST PERSON (page_camera_hook_op sends the house first-person key after the shot).
+POV | 2
+# POSSESS (2026-12-23, owner: the arrows must move the player): the page opens with the marine possessed (page_camera_hook_op presses ] until the xelector holds this token).
+POSSESS | rig:asa
+# MGSV idle view (2026-12-23, owner: idle must show the player; copy CoD/Halo/MGSV): third person, over the shoulder, behind the marine at the START cell, framed by hand on photos: the engine eye height = (cursor pos_z - 23) + tp_height + 2 per camera level (RAN 2026-12-23: pos_z 17 gave eye -3.5 with tp_height -3.5 at level 3; each x key +1, each c key +2). XLEVEL | 1 puts the cursor on the floor (pos_z 17), so with level 3 the eye equals tp_height and 4.0 is above the floor; a saved cursor at pos_z 0 had put the eye 16 levels UNDER the floor (the underside-of-the-map bug); look down 12 puts the marine mid-frame above the inventory bar, the red key and both imps beside him. TP rows go into THIS window camera config only and are undone on other pages. YAW 90 faces east, the open hangar side. NOT checked at other marine cells: the spring arm needs open space behind him.
+TP | tp_style | shoulder
+TP | tp_distance | 3.4
+TP | tp_height | 4.0
+TP | tp_look_down_deg | 12
+TP | tp_shoulder | 0.9
+TP | rig_live_fps | 8
+TP | look_orbit | 1
+YAW | 90
+XLEVEL | 1
