@@ -41,6 +41,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <glob.h>
 #include <png.h>
@@ -326,6 +327,10 @@ int main(int argc, char **argv) {
         if (SELPKG[0]) {   /* the window the cell came from re-reads the desk (the same CONFIRM_SET_DESK line a page change writes), or its 3D chunks keep the old boxes */
             char ib[1300]; FILE *ibf; snprintf(ib, sizeof ib, "%s/pieces/system/widget_cmds/inbox.txt", SELPKG);
             ibf = fopen(ib, "a"); if (ibf) { fputs("CONFIRM_SET_DESK:e1m1_hangar\n", ibf); fclose(ibf); }
+            /* the desk rebuild resets possessed_id to none and the cursor level to 0 (pc_generate_chunk, measured on debil 2026-12-23): re-take the page's POSSESS token and stand on the floor through the SAME hook code the page change uses (owner: the camera must stay on the ledger marine). Only for a real window (its xelector piece exists); the hook forks and returns at once. */
+            { char xs[1300]; snprintf(xs, sizeof xs, "%s/pieces/xelector_01/state.txt", SELPKG);
+              if (access(xs, F_OK) == 0) { char hk[1100]; snprintf(hk, sizeof hk, "%s/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x", H);
+                if (access(hk, X_OK) == 0) { pid_t hp = fork(); if (hp == 0) { setenv("PCHQ_PKG", SELPKG, 1); execl(hk, hk, H, "doom", "e1m1_hangar", "--possess-only", "--wait", "10", (char *)NULL); _exit(127); } if (hp > 0) { int hs = 0; waitpid(hp, &hs, 0); } } } }
         }
         printf("placed %s '%c' at %d,%d (row %d)\n", s->id, s->letter, x, y, n + 1); return 0;
     }

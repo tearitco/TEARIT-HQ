@@ -253,9 +253,35 @@ static int resolve_book(const char *house, const char *arg, char *id, size_t cap
     return found;
 }
 
+/* Take the page's POSSESS token and stand the cursor on the floor (XLEVEL): the same two steps the page-change hook ends with, and what a stamp PLACE needs after it rebuilds the desk (the rebuild resets possessed_id to none and the cursor level to 0; owner 2026-12-23: the camera must stay on the ledger marine). */
+static void possess_and_level(const char *cam, const char *pkg, const char *sess, const char *keys) {
+    char want[128];
+    if (pkg && *pkg && possess_row(cam, want, sizeof want)) {
+        char xel[PB], cur[128];
+        snprintf(xel, sizeof xel, "%s/pieces/xelector_01/state.txt", pkg);
+        for (int t = 0; t < 8; t++) {
+            sleep(2);
+            cur[0] = 0;
+            kv(xel, "possessed_id", cur, sizeof cur);
+            if (!strcmp(cur, want)) break;
+            send_key(keys, sess, "]");
+        }
+    }
+    int xl = xlevel_row(cam);
+    if (pkg && *pkg && xl != -9999) {   /* put the cursor on the floor (closed loop on the engine level keys, at most 3 rounds) */
+        char xel2[PB], man[PB], vb[64]; snprintf(xel2, sizeof xel2, "%s/pieces/xelector_01/state.txt", pkg); snprintf(man, sizeof man, "%s/pieces/system/board_manifest.txt", pkg);
+        for (int round = 0; round < 3; round++) {
+            vb[0] = 0; kv(man, "floor_z", vb, sizeof vb); int fz = atoi(vb); vb[0] = 0; kv(xel2, "pos_z", vb, sizeof vb); int pz = atoi(vb);
+            int need = fz + xl - pz; if (need == 0 || !vb[0]) break;
+            char burst[48]; int cnt = need > 0 ? need : -need; if (cnt > 40) cnt = 40; for (int i = 0; i < cnt; i++) burst[i] = need > 0 ? 'x' : 'z'; burst[cnt] = 0;
+            send_key(keys, sess, burst); sleep(2 + cnt / 8);
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 4) {
-        fprintf(stderr, "usage: page_camera_hook_op <house> <book> <page> [--wait SEC] [--dry]\n");
+        fprintf(stderr, "usage: page_camera_hook_op <house> <book> <page> [--wait SEC] [--dry] [--possess-only]\n");
         return 2;
     }
     const char *house = argv[1], *page = argv[3];
@@ -263,12 +289,14 @@ int main(int argc, char **argv) {
     if (!resolve_book(house, argv[2], book, sizeof book)) {
         return 0;   /* not a book we know: nothing to do */
     }
-    int wait_s = 120, dry = 0;
+    int wait_s = 120, dry = 0, poss_only = 0;
     for (int i = 4; i < argc; i++) {
         if (!strcmp(argv[i], "--wait") && i + 1 < argc) {
             wait_s = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--dry")) {
             dry = 1;
+        } else if (!strcmp(argv[i], "--possess-only")) {
+            poss_only = 1;
         } else {
             fprintf(stderr, "page_camera_hook_op: unknown argument %s\n", argv[i]);
             return 2;
@@ -330,6 +358,11 @@ int main(int argc, char **argv) {
         _exit(4);
     }
     sleep(3);   /* let the engine finish its first frame so the shot is not overwritten by the page's own start camera */
+    if (poss_only) {   /* a stamp PLACE rebuilt the desk: only re-take the marine and stand on the floor, no shot, no view key, no yaw */
+        char kp[PB]; snprintf(kp, sizeof kp, "%s/&.widgits/board-viewer/tools/+x/bv_keys.+x", house);
+        possess_and_level(cam, getenv("PCHQ_PKG"), sess, kp);
+        _exit(0);
+    }
     char *f[10];
     int k = 0;
     for (char *tok = strtok(line, " "); tok && k < 10; tok = strtok(NULL, " ")) {
@@ -356,29 +389,7 @@ int main(int argc, char **argv) {
     char keys[PB], ks[2] = { pk, 0 };
     snprintf(keys, sizeof keys, "%s/&.widgits/board-viewer/tools/+x/bv_keys.+x", house);
     send_key(keys, sess, ks);
-    char want[128];
-    const char *pkg = getenv("PCHQ_PKG");
-    if (pkg && *pkg && possess_row(cam, want, sizeof want)) {
-        char xel[PB], cur[128];
-        snprintf(xel, sizeof xel, "%s/pieces/xelector_01/state.txt", pkg);
-        for (int t = 0; t < 8; t++) {
-            sleep(2);
-            cur[0] = 0;
-            kv(xel, "possessed_id", cur, sizeof cur);
-            if (!strcmp(cur, want)) break;
-            send_key(keys, sess, "]");
-        }
-    }
-    int xl = xlevel_row(cam);
-    if (pkg && *pkg && xl != -9999) {   /* put the cursor on the floor (closed loop on the engine level keys, at most 3 rounds) */
-        char xel2[PB], man[PB], vb[64]; snprintf(xel2, sizeof xel2, "%s/pieces/xelector_01/state.txt", pkg); snprintf(man, sizeof man, "%s/pieces/system/board_manifest.txt", pkg);
-        for (int round = 0; round < 3; round++) {
-            vb[0] = 0; kv(man, "floor_z", vb, sizeof vb); int fz = atoi(vb); vb[0] = 0; kv(xel2, "pos_z", vb, sizeof vb); int pz = atoi(vb);
-            int need = fz + xl - pz; if (need == 0 || !vb[0]) break;
-            char burst[48]; int cnt = need > 0 ? need : -need; if (cnt > 40) cnt = 40; for (int i = 0; i < cnt; i++) burst[i] = need > 0 ? 'x' : 'z'; burst[cnt] = 0;
-            send_key(keys, sess, burst); sleep(2 + cnt / 8);
-        }
-    }
+    possess_and_level(cam, getenv("PCHQ_PKG"), sess, keys);
     int ty = yaw_row(cam);
     if (ty >= 0) {   /* closed loop: press up to 3 keys, wait, re-read the yaw (possession and the view key move it too), stop within 5 degrees; at most 16 rounds */
         char st[PB];
