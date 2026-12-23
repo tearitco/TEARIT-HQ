@@ -1,0 +1,36 @@
+# ball_sim (2026-12-23, D279): the pure projectile simulator @.apps/doom/ops/ball_sim_op.c (blue rubber bullet + standard bullet). Deterministic; a floor crossing inside a step is solved exactly.
+# HAND VALUES: a ball dropped from h = 2, g = 9.8, e = 0.8: first floor hit t = sqrt(2h/g) = 639 ms, rebound speed 0.8 x sqrt(2 g h) = 0.8 x 6.261 = 5.009, second hit 639 + 2 x 5.009 / 9.8 = 1661 ms, second rebound 0.64 x 6.261 = 4.007.
+# A ball flying +x at 10 cells/s from x = 2.5 into a wall column at x = 5 (g = 0): wall hit at (5 - 2.5) / 10 = 250 ms, rebound speed 0.8 x 10 = 8.000. A bullet at 40 cells/s over the same 2.5 cells hits at 62.5 ms and reports the struck cell 5,1 face W (the side facing the shooter).
+# NEGATIVES: a start inside a wall (exit 4), an unknown kind, speed 0, e above 1 (exit 2), a missing map (exit 3); the bounce times do NOT depend on the step (dt 100 us gives the same 639).
+RESULTS | ../results/ball_sim.txt
+ENV | LC_ALL | C
+CASE | physics
+SCRATCH |
+MKDIR | tools
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tools/bs.+x | $HOUSE/@.apps/doom/ops/ball_sim_op.c | -lm
+EXPECT_EXIT | 0 | the-simulator-builds-with-werror
+WRITE | room.txt | WWWWWWWWWW\nW........W\nW........W\nW........W\nWWWWWWWWWW
+WRITE | corridor.txt | WWWWWWWWWW\n.....W....\n.....W....\nWWWWWWWWWW
+RUN | $T/tools/bs.+x | $T/room.txt | rubber | 2.5 | 2.5 | 2 | 0 | 0 | -1 | speed=0.000001 | sample_ms=5000
+EXPECT_OUT | BOUNCE 639 2.500 2.500 0.000 floor 5.009 | first-floor-hit-639-ms-rebound-5.009-by-hand
+EXPECT_OUT | BOUNCE 1661 2.500 2.500 0.000 floor 4.007 | second-hit-1661-ms-rebound-4.007-by-hand
+RUN | $T/tools/bs.+x | $T/room.txt | rubber | 2.5 | 2.5 | 2 | 0 | 0 | -1 | speed=0.000001 | sample_ms=5000 | dt_us=100
+EXPECT_OUT | BOUNCE 639 | the-bounce-time-does-not-depend-on-the-step
+RUN | $T/tools/bs.+x | $T/corridor.txt | rubber | 2.5 | 1.5 | 1.5 | 1 | 0 | 0 | speed=10 | g=0 | life=600 | sample_ms=1000
+EXPECT_OUT | BOUNCE 250 5.000 1.500 1.500 wall_x 8.000 | wall-hit-at-250-ms-rebound-8.000-by-hand
+RUN | $T/tools/bs.+x | $T/corridor.txt | bullet | 2.5 | 1.5 | 1.5 | 1 | 0 | 0
+EXPECT_OUT | HIT 63 5.000 1.500 1.500 wall_x 5 1 W | the-bullet-stops-at-the-wall-and-names-the-struck-cell-and-face
+EXPECT_OUT | END 63 wall_hit | and-ends
+RUN | $T/tools/bs.+x | $T/room.txt | bullet | 2.5 | 2.5 | 1 | 0 | 0 | -1
+EXPECT_OUT | HIT | a-bullet-shot-down-hits-the-floor
+EXPECT_OUT | floor | at-the-floor
+RUN | $T/tools/bs.+x | $T/room.txt | bullet | 0.5 | 0.5 | 1 | 1 | 0 | 0
+EXPECT_EXIT | 4 | NEGATIVE-a-start-inside-a-wall-is-refused
+RUN | $T/tools/bs.+x | $T/room.txt | pellet | 2.5 | 2.5 | 1 | 1 | 0 | 0
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-kind-is-refused
+RUN | $T/tools/bs.+x | $T/room.txt | rubber | 2.5 | 2.5 | 1 | 1 | 0 | 0 | speed=0
+EXPECT_EXIT | 2 | NEGATIVE-speed-0-is-refused
+RUN | $T/tools/bs.+x | $T/room.txt | rubber | 2.5 | 2.5 | 1 | 1 | 0 | 0 | e=1.5
+EXPECT_EXIT | 2 | NEGATIVE-restitution-above-1-is-refused
+RUN | $T/tools/bs.+x | $T/nothere.txt | rubber | 2.5 | 2.5 | 1 | 1 | 0 | 0
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-map-is-refused
