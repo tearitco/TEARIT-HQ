@@ -189,6 +189,15 @@
         <repeat count="${gm_nl}" bind="gml"><text label="${gml.text}" class="rp-chat ov-line ov-scrolltext ${gml.cls}"/></repeat>
         <cli_io id="say" target_id="rp-say" rows="3" class="rp-say" label="&gt; " action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x'"/>
       </row>
+      <!-- 2026-12-23 THE ENTITY HUD (D275, owner: the meters are the entity's hunger and health and the hotbar is its inventory, a house-wide standard; health ABOVE the hotbar; hunger shown even where unused; ammo near the right hand).
+           Two rows, hidden unless the game feed sets hud_on=1 (every other game is unchanged). The values come from `hud_op feed` (a stat table plus the entity's state): hud_n_bar / hud_bar_<i>_text above the hotbar, hud_n_hand / hud_hand_<i>_text
+           in the hand row, placed by hudh_x / hudh_y in canvas pixels (STOPGAP until the HUD layout slots exist). Both rows are the at-a-point overlay type (a bottom strip is only laid out when it holds items), placed by hudb_x/hudb_y and hudh_x/hudh_y. -->
+      <row id="hudb" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${hud_on}">
+        <repeat count="${hud_n_bar}" bind="hud_bar"><text label="${hud_bar.text}" class="hb-quiet ov-line ov-scrolltext"/></repeat>
+      </row>
+      <row id="hudh" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${hud_on}">
+        <repeat count="${hud_n_hand}" bind="hud_hand"><text label="${hud_hand.text}" class="hb-quiet ov-line ov-scrolltext"/></repeat>
+      </row>
       <row id="hotbar-ov" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme" show="${hb_visible}">
         <text label="${hb_title}  ${engine_label}" class="hb-quiet ov-title theme-3"/>
         <item id="hb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' toggle hb"/>

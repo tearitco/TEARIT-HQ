@@ -116,6 +116,16 @@ death_screen() {
     } > "$feed"
 }
 
+# 2026-12-23 (D275, owner: health above the hotbar, hunger shown even though Doom does not use it, ammo near the right hand): publish the marine's HUD every action. The numbers come from the entity's stat
+# TABLE (@.apps/doom/hud.pdl, data) and its state projection ($ST) through the reusable C op `hud_op publish`, which writes the feed file atomically. This shell function holds NO logic of its own (owner
+# 2026-12-23: "why is the doom op .sh? we use C, pal or events"): this driver is LEGACY glue (created 2026-10-09, before the no-new-.sh rule) and is to be replaced by event pages calling ops (wishlist
+# doom_driver_events); until then new behaviour goes into a C op and the shell only calls it. The four numbers are the canvas pixels of the bar and the hand row: STOPGAP for the owner's 1260x556 Doom
+# window, removal condition: the HUD layout slots (D275 addendum 1) replace them.
+hud_feed() {
+    op="$HOUSE/&.widgits/_shared-lib/ops/+x/hud_op.+x"
+    [ -x "$op" ] && "$op" publish "$HOUSE/@.apps/doom/hud.pdl" "$ST" "$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt" 410 366 880 420 || true
+}
+
 died() {
     printf 'mode=off\n' > "$PM"
     death_screen
@@ -575,5 +585,6 @@ else
         stop_game|save_slot|load_slot|continue_game|kill_event) ;;
         *) autosave ;;
     esac
+    [ "$VERB" = stop_game ] || hud_feed
 fi
 exit 0

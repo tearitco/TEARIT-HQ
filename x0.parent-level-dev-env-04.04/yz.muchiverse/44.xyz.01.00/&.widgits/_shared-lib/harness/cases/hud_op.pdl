@@ -64,4 +64,29 @@ EXPECT_EXIT | 2 | usage
 CASE | negative-control
 RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_95.txt
 EXPECT_OUT_LACKS | hud_bar_0_text=HP ♥♥♥♥♥♥♥♥♥♥ | ninety-five-hp-must-NOT-print-ten-full-hearts
+
+CASE | publish
+WRITE | old_feed.txt | gm_on=1\nOLD=keep\n
+RUN | cp | $T/old_feed.txt | $T/feed.txt
+RUN | $T/hud.+x | publish | $T/hud.pdl | $T/s_95.txt | $T/feed.txt | 410 | 366 | 880 | 420 | extra
+EXPECT_EXIT | 2 | too-many-arguments-is-usage
+RUN | $T/hud.+x | publish | $T/hud.pdl | $T/s_95.txt | $T/feed.txt | 410 | 366 | 880 | x
+EXPECT_EXIT | 2 | a-non-integer-position-is-refused
+RUN | cat | $T/feed.txt
+EXPECT_OUT | OLD=keep | a-refused-publish-leaves-the-existing-feed-untouched
+RUN | $T/hud.+x | publish | $T/bad.pdl | $T/s_95.txt | $T/feed.txt | 410 | 366 | 880 | 420
+EXPECT_EXIT | 2 | a-bad-table-is-refused
+RUN | cat | $T/feed.txt
+EXPECT_OUT | OLD=keep | a-failed-publish-also-leaves-the-feed-untouched-atomic
+RUN | $T/hud.+x | publish | $T/hud.pdl | $T/s_95.txt | $T/feed.txt | 410 | 366 | 880 | 420
+EXPECT_EXIT | 0 | publish-ok
+RUN | cat | $T/feed.txt
+EXPECT_OUT | gm_on=1 | the-feed-starts-with-the-game-on-flag
+EXPECT_OUT | hud_bar_0_text=HP ♥♥♥♥♥♥♥♥♥◐ | the-hearts-are-in-the-published-feed
+EXPECT_OUT | hudb_x=410 | the-bar-position
+EXPECT_OUT | hudh_y=420 | the-hand-position
+EXPECT_OUT_LACKS | OLD=keep | the-old-feed-was-replaced
+RUN | ls | $T
+EXPECT_OUT_LACKS | feed.txt.hud.tmp | no-temp-file-is-left-behind
+
 CLEAN |

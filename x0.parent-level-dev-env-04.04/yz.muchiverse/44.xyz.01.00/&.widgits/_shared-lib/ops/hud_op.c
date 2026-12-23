@@ -9,7 +9,8 @@
  *   A key missing from state.txt means FULL for a meter (a game that does not use hunger still shows the apples full) and 0 for text.
  * feed output (key=value, nothing else): hud_on=1, then for each placement P in {bar, hand}: hud_n_P=<count>, and per stat i: hud_P_i_text=<label> <glyphs or number>.  (placement above_hotbar -> bar, right_hand -> hand.)
  * Inputs are clamped, never trusted; max/per must be 1..1000 (else exit 2, nothing on stdout); at most 16 stats; a malformed row is exit 2 naming its line number on stderr.
- * Exit: 0 ok, 2 usage or bad data, 3 a file is missing. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/hud_op.+x ops/hud_op.c */
+ *   hud_op publish <hud.pdl> <state.txt> <feed_out> <bar_x> <bar_y> <hand_x> <hand_y>   the driver call: writes the feed file atomically (gm_on=1, the feed, the position vars)
+ * Exit: 0 ok, 2 usage or bad data, 3 a file is missing or not writable. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/hud_op.+x ops/hud_op.c */
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,21 +67,11 @@ static int lookup(char keys[][32], long *vals, int n, const char *k, long *out) 
     for (int i = 0; i < n; i++) if (!strcmp(keys[i], k)) { *out = vals[i]; return 1; }
     return 0;
 }
-int main(int argc, char **argv) {
-    if (argc == 8 && !strcmp(argv[1], "meter")) {
-        long v, mx, per;
-        if (!num(argv[2], &v) || !num(argv[3], &mx) || !num(argv[4], &per)) { fprintf(stderr, "ERR not an integer\n"); return 2; }
-        if (mx < 1 || mx > 1000 || per < 1 || per > 1000) { fprintf(stderr, "ERR range\n"); return 2; }
-        char row[512];
-        meter(row, sizeof row, v, mx, per, argv[5], argv[6], argv[7]);
-        printf("%s\n", row);
-        return 0;
-    }
-    if (argc != 4 || strcmp(argv[1], "feed")) { fprintf(stderr, "ERR usage: hud_op meter <value> <max> <per> <full> <half> <empty> | hud_op feed <hud.pdl> <state.txt>\n"); return 2; }
+static int feed(const char *tabp, const char *statep, FILE *o) {
     static char keys[64][32];
     static long vals[64];
-    int nk = read_state(argv[3], keys, vals, 64);
-    FILE *f = fopen(argv[2], "r");
+    int nk = read_state(statep, keys, vals, 64);
+    FILE *f = fopen(tabp, "r");
     if (nk < 0 || !f) { fprintf(stderr, "ERR missing file\n"); if (f) fclose(f); return 3; }
     static Stat st[MAXSTAT];
     int ns = 0, lineno = 0;
@@ -112,7 +103,7 @@ int main(int argc, char **argv) {
         ns++;
     }
     fclose(f);
-    printf("hud_on=1\n");
+    fprintf(o, "hud_on=1\n");
     const char *places[2] = { "above_hotbar", "right_hand" }, *tags[2] = { "bar", "hand" };
     for (int pl = 0; pl < 2; pl++) {
         int shown = 0;
@@ -136,8 +127,40 @@ int main(int argc, char **argv) {
                 snprintf(out[shown++], sizeof out[0], "%s %ld", s->label, v);
             }
         }
-        printf("hud_n_%s=%d\n", tags[pl], shown);
-        for (int i = 0; i < shown; i++) printf("hud_%s_%d_text=%s\n", tags[pl], i, out[i]);
+        fprintf(o, "hud_n_%s=%d\n", tags[pl], shown);
+        for (int i = 0; i < shown; i++) fprintf(o, "hud_%s_%d_text=%s\n", tags[pl], i, out[i]);
     }
     return 0;
+}
+/* publish: the one call a game driver makes. Writes <feed_out> ATOMICALLY (temp file then rename): gm_on=1, the feed variables of `feed`, then the four position vars of the at-a-point overlay rows
+ * (hudb = the bar above the hotbar, hudh = the hand row) in canvas pixels. Position is a STOPGAP until the HUD layout slots exist (D275 addendum 1); a driver passes the numbers for its window. */
+static int publish(const char *tabp, const char *statep, const char *out, const char *bx, const char *by, const char *hx, const char *hy) {
+    long t;
+    if (!num(bx, &t) || !num(by, &t) || !num(hx, &t) || !num(hy, &t)) { fprintf(stderr, "ERR position is not an integer\n"); return 2; }
+    char tmp[1100];
+    snprintf(tmp, sizeof tmp, "%s.hud.tmp", out);
+    FILE *f = fopen(tmp, "w");
+    if (!f) { fprintf(stderr, "ERR cannot write %s\n", tmp); return 3; }
+    fprintf(f, "gm_on=1\n");
+    int rc = feed(tabp, statep, f);
+    if (rc == 0) fprintf(f, "hudb_x=%s\nhudb_y=%s\nhudh_x=%s\nhudh_y=%s\n", bx, by, hx, hy);
+    fclose(f);
+    if (rc != 0) { remove(tmp); return rc; }
+    if (rename(tmp, out) != 0) { remove(tmp); fprintf(stderr, "ERR rename\n"); return 3; }
+    return 0;
+}
+int main(int argc, char **argv) {
+    if (argc == 8 && !strcmp(argv[1], "meter")) {
+        long v, mx, per;
+        if (!num(argv[2], &v) || !num(argv[3], &mx) || !num(argv[4], &per)) { fprintf(stderr, "ERR not an integer\n"); return 2; }
+        if (mx < 1 || mx > 1000 || per < 1 || per > 1000) { fprintf(stderr, "ERR range\n"); return 2; }
+        char row[512];
+        meter(row, sizeof row, v, mx, per, argv[5], argv[6], argv[7]);
+        printf("%s\n", row);
+        return 0;
+    }
+    if (argc == 4 && !strcmp(argv[1], "feed")) return feed(argv[2], argv[3], stdout);
+    if (argc == 9 && !strcmp(argv[1], "publish")) return publish(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7], argv[8]);
+    fprintf(stderr, "ERR usage: hud_op meter <value> <max> <per> <full> <half> <empty> | hud_op feed <hud.pdl> <state.txt> | hud_op publish <hud.pdl> <state.txt> <feed_out> <bar_x> <bar_y> <hand_x> <hand_y>\n");
+    return 2;
 }
