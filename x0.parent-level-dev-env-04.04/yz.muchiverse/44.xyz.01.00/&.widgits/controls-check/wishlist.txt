@@ -81,3 +81,4 @@ WISH | 2026-12-23 | portals_annex | portals for e1m2_annex and every later desk 
 WISH | 2026-12-23 | portals_thumbnails | the portals bar shows labels only; a thumbnail of the destination (a small photo or a minimap crop) next to each button
 WISH | 2026-12-23 | right_layout_per_page | the right-slot choice (portals/chat/none) is per book + window; the left has per-page memory (SIDEPAGE rows), the right does not yet
 WISH | 2026-12-23 | verb_pages_with_arguments | verbgen pages carry no argument, so `teleport <id>` calls the raw op like tick/melee; a page with an `arg` field passed from the button would make it an event page (D92/D195)
+WISH | 2026-12-23 | camera_collision_spring_arm | third person has no camera collision: the camera sits tp_distance cells behind the marine even through a wall (narrow rooms and the start cell show a wall close-up); shorten the arm when the ray from the marine to the eye hits a solid cell

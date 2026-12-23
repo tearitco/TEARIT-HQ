@@ -284,6 +284,14 @@ Never report "fixed/done" without a fresh build + fresh run + real
 evidence (diff, screenshot, state file). A clean compile is not
 evidence.
 
+### Test the OUTCOME the owner expects, in the state the owner is in, before saying "works" (REQUIRED, since 2026-12-23)
+
+Owner: "you need to check all cases like this before telling me it works. it is very wasteful." What happened: I was asked why the third-person key (`u`) did not show the full body. I sent `u` straight to the engine key file, saw `camera_mode` change 1 to 2, and told the owner "the keys work". They had pressed `u` on their own window and saw a wall close-up and no body: the mode changed, the PICTURE was wrong (the page's first-person eye level 3 also raised the third-person eye to 10 cells, with the look-down at 6 degrees, so the marine was below the frame). I had checked the MECHANISM (a state value) on a different path (engine file, not a real key press) and in a different state (a fresh window, not theirs) and never opened the picture.
+
+Rules:
+1. **Verify the outcome the user expects, not the mechanism.** For anything the user SEES, the proof is a photo I opened that shows what they asked for (here: the whole body in third person). A changed state value, a ledger row or a passing case is not that. Say what is on the photo.
+2. **Reproduce the user's own state and path before answering.** Take a dump of their window first, use the same input path they used (a real key press with In on and focus, not the engine file), the same camera, cell and page, and check each variant they can reach (every camera mode, a narrow place and an open one, first and third person). If a variant is untested, say "untested" in the answer, never "works". Only after that may the answer say it works.
+
 ## Onboarding for the game and harness work: read the Teropoly handoff (REQUIRED, since 2026-11-08)
 
 Most new work is Teropoly (internal name `deskopoly`) played inside the rpg-edit-hq editor, driven by harnesses. Before touching the game, the editor's Play button, the clock daemon or any harness that drives a real window, read HQ-IQ-BOOK `16.game/TEROPOLY-ONBOARDING-HARNESSES-DRIVING-AND-CPU-LESSONS-2026-11-08.md`: the harness list with counts (`live_dsk_seat`, `dsk_driver`, `lc_clock_burn`, ...), how to drive the real window like a person (gentle `relay_drive`, `@.apps/deskopoly/nav.pdl`, STEP scripts in `tests/`), how to measure CPU with children and wakeups (CPU-OPTIMIZATION-PITFALLS 23-27), and the open owner decisions. The user-visible name is **Teropoly**; identifiers keep `deskopoly`.

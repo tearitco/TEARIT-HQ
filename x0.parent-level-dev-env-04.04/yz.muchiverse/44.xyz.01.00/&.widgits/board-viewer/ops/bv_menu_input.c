@@ -1519,12 +1519,12 @@ static int handle_one_key(int key) {
         write_kv_int(state_path, "camera_mode", camera_mode);
         if (camera_mode == 1 || camera_mode == 2) {
             write_kv_int(state_path, "cam_yaw", default_yaw(focused_project_root));
-            write_kv_int(state_path, "cam_pitch", 6);
+            write_kv_int(state_path, "cam_pitch", camera_mode == 2 ? -4 : 6);
             /* drop any leftover free-roam pan so switching from mode 3/4
              * doesn't fling the follow-camera off with a huge offset */
             write_kv_int(state_path, "cam_pan_x", 0);
             write_kv_int(state_path, "cam_pan_z", 0);
-            write_kv_int(state_path, "cam_z_level", default_eye_level(focused_project_root));
+            write_kv_int(state_path, "cam_z_level", camera_mode == 2 ? 0 : default_eye_level(focused_project_root));   /* 2026-12-23: third person must show the WHOLE body: the page eye level (first person, Doom 3) raised the third-person eye to 10 cells and the marine fell out of the frame (owner photo); mode 2 starts at level 0 and a slight look-down */
         } else if (camera_mode == 4) {
             /* Center pan on the selector (same as 'f' reset below, and
              * for the same reason: mode 4's pan is ABSOLUTE map coords,
@@ -1613,11 +1613,11 @@ static int handle_one_key(int key) {
          * handling per mode - see 5-pov-widgit.md §2e table). */
         if (camera_mode == 1 || camera_mode == 2) {
             write_kv_int(state_path, "cam_yaw", default_yaw(focused_project_root));
-            write_kv_int(state_path, "cam_pitch", 6);
+            write_kv_int(state_path, "cam_pitch", camera_mode == 2 ? -4 : 6);
             /* also clear any w/a/s/d + c/v offset so 'f' fully re-centres */
             write_kv_int(state_path, "cam_pan_x", 0);
             write_kv_int(state_path, "cam_pan_z", 0);
-            write_kv_int(state_path, "cam_z_level", default_eye_level(focused_project_root));
+            write_kv_int(state_path, "cam_z_level", camera_mode == 2 ? 0 : default_eye_level(focused_project_root));   /* 2026-12-23: third person must show the WHOLE body: the page eye level (first person, Doom 3) raised the third-person eye to 10 cells and the marine fell out of the frame (owner photo); mode 2 starts at level 0 and a slight look-down */
         } else if (camera_mode == 3) {
             /* Same real "cam_pan_y is a height, not a row" fix as the
              * '1'-'4' switch block above. */
