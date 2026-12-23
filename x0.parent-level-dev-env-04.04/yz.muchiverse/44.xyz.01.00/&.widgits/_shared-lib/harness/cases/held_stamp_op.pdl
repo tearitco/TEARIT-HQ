@@ -1,0 +1,73 @@
+# held_stamp_op (2026-12-22): stamps swing/kick into held.txt. Negative control: a mutant that drops the other lines.
+RESULTS | ../results/held_stamp_op.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/h.+x | $HOUSE/&.widgits/_shared-lib/ops/held_stamp_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | sh | -c | mkdir -p $T/d; printf 'item=pistol22\nswing=0\nkind=\nshape=pistol\nskin=249,193,157\n' > $T/d/held.txt
+EXPECT_EXIT | 0 | fixture-written
+
+CASE | stamp-swing-and-kick
+RUN | sh | -c | $T/h.+x $T/d/held.txt swing kick > $T/s1.out
+EXPECT_EXIT | 0 | stamp-exits-0
+RUN | sh | -c | wc -l < $T/s1.out
+EXPECT_OUT_IS | 2 | two-STAMP-lines
+RUN | grep | -c | ^STAMP swing= | $T/s1.out
+EXPECT_OUT_IS | 1 | STAMP-swing-printed
+RUN | grep | -c | ^STAMP kick= | $T/s1.out
+EXPECT_OUT_IS | 1 | STAMP-kick-printed
+RUN | sh | -c | wc -l < $T/d/held.txt
+EXPECT_OUT_IS | 6 | HAND-5-lines-plus-appended-kick-is-6
+RUN | grep | -cxF | -e | item=pistol22 | -e | kind= | -e | shape=pistol | -e | skin=249,193,157 | $T/d/held.txt
+EXPECT_OUT_IS | 4 | HAND-4-untouched-lines-in-place
+RUN | sh | -c | sed -n 2p $T/d/held.txt > $T/l2.txt; sed s/swing=// $T/l2.txt > $T/sw1.txt; sed -n 1p $T/s1.out > $T/p1.txt; sed s/STAMP.swing=// $T/p1.txt > $T/sp1.txt; cmp $T/sw1.txt $T/sp1.txt
+EXPECT_EXIT | 0 | line-2-swing-equals-the-printed-number
+RUN | grep | -cE | ^swing=[1-9][0-9]*$ | $T/l2.txt
+EXPECT_OUT_IS | 1 | swing-is-a-positive-integer-not-0
+EXPECT_EXIT | 0 | line-2-swing-equals-the-printed-number
+RUN | sh | -c | sed -n 6p $T/d/held.txt > $T/k.txt; grep -c ^kick=[0-9] $T/k.txt
+EXPECT_OUT_IS | 1 | kick-is-the-LAST-line
+RUN | sh | -c | sed -n 1p $T/d/held.txt
+EXPECT_OUT_IS | item=pistol22 | HAND-line-1-untouched
+RUN | sed | -n | 3p | $T/d/held.txt
+EXPECT_OUT_IS | kind= | HAND-line-3-untouched
+RUN | sed | -n | 4p | $T/d/held.txt
+EXPECT_OUT_IS | shape=pistol | HAND-line-4-untouched
+RUN | sed | -n | 5p | $T/d/held.txt
+EXPECT_OUT_IS | skin=249,193,157 | HAND-line-5-untouched
+
+CASE | second-stamp
+RUN | sh | -c | $T/h.+x $T/d/held.txt swing > $T/s2.out
+EXPECT_EXIT | 0 | second-stamp-exits-0
+RUN | sh | -c | wc -l < $T/d/held.txt
+EXPECT_OUT_IS | 6 | still-6-lines
+RUN | sh | -c | sed -n 2p $T/d/held.txt > $T/l2b.txt; sed s/swing=// $T/l2b.txt > $T/sw2.txt; cat $T/sw1.txt $T/sw2.txt > $T/both.txt; sort -n -C $T/both.txt
+EXPECT_EXIT | 0 | second-swing-is-ge-the-first
+RUN | grep | -cxF | -e | item=pistol22 | -e | kind= | -e | shape=pistol | -e | skin=249,193,157 | $T/d/held.txt
+EXPECT_OUT_IS | 4 | the-4-untouched-lines-still-in-place
+
+CASE | errors
+RUN | sh | -c | $T/h.+x $T/nope.txt swing
+EXPECT_EXIT | 3 | missing-file-exits-3
+RUN | sh | -c | test -e $T/nope.txt
+EXPECT_EXIT | 1 | missing-file-is-NOT-created
+RUN | sh | -c | $T/h.+x $T/d/held.txt bogus
+EXPECT_EXIT | 2 | unknown-key-exits-2
+RUN | $T/h.+x
+EXPECT_EXIT | 2 | no-arguments-exits-2
+RUN | ls | $T/d
+EXPECT_OUT_IS | held.txt | no-tmp-file-left-only-held.txt
+
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/held_stamp_op.c | $T/m.c
+RUN | sed | -i | s/if (!rep) fputs(line, out);// | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/held_stamp_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | sh | -c | mkdir -p $T/e; printf 'item=pistol22\nswing=0\nkind=\nshape=pistol\nskin=249,193,157\n' > $T/e/held.txt; $T/m.+x $T/e/held.txt swing kick > $T/m.out
+EXPECT_EXIT | 0 | the-mutant-runs
+RUN | sh | -c | grep -c . $T/e/held.txt > $T/e.cnt; test $(cat $T/e.cnt) -eq 6
+EXPECT_EXIT | 1 | CONTROL-6-lines-assertion-does-NOT-hold-for-the-broken-op

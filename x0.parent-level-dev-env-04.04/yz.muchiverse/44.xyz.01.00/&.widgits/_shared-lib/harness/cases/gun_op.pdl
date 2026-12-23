@@ -1,0 +1,190 @@
+# gun_op (2026-12-22): HAND-valued expectations converted from @.apps/doom/jobs/gun_judge.txt (41 checks) plus the real gun_rules.pdl numbers. Negative control: a mutant op whose dmg is +1.
+RESULTS | ../results/gun_op.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/g.+x | $HOUSE/&.widgits/_shared-lib/ops/gun_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | sh | -c | printf '# fixture rules\nRULE \p mag_size \p 12\nRULE \p damage_base \p 10\nRULE \p range_full \p 4\nRULE \p range_max \p 12\nRULE \p aim_range_bonus \p 3\nRULE \p spread_hip \p 6\nRULE \p spread_aim \p 1\nRULE \p reload_ms \p 1500\nRULE \p kick_back_milli \p 150\nRULE \p kick_pitch_decideg \p 40\nRULE \p kick_rise_ms \p 40\nRULE \p kick_fall_ms \p 160\n' > $T/r.pdl
+EXPECT_EXIT | 0 | fixture-written
+
+CASE | verbs
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 3 > $T/o1.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_3
+RUN | cat | $T/o1.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=10 spread=6 | HAND-fire_12_50_3
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 4 > $T/o2.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_4
+RUN | cat | $T/o2.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=10 spread=6 | HAND-fire_12_50_4
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 8 > $T/o3.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_8
+RUN | cat | $T/o3.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=5 spread=6 | HAND-fire_12_50_8
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 11 > $T/o4.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_11
+RUN | cat | $T/o4.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=1 spread=6 | HAND-fire_12_50_11
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 12 > $T/o5.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_12
+RUN | cat | $T/o5.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=0 spread=6 | HAND-fire_12_50_12
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 20 > $T/o6.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_20
+RUN | cat | $T/o6.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=0 spread=6 | HAND-fire_12_50_20
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 8 aim > $T/o7.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_8_aim
+RUN | cat | $T/o7.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=8 spread=1 | HAND-fire_12_50_8_aim
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 7 aim > $T/o8.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_7_aim
+RUN | cat | $T/o8.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=10 spread=1 | HAND-fire_12_50_7_aim
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 12 50 10 aim > $T/o9.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_12_50_10_aim
+RUN | cat | $T/o9.txt
+EXPECT_OUT_IS | FIRE mag=11 ammo=49 dmg=4 spread=1 | HAND-fire_12_50_10_aim
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 1 50 3 > $T/o10.txt
+EXPECT_EXIT | 0 | rc-0-for-fire_1_50_3
+RUN | cat | $T/o10.txt
+EXPECT_OUT_IS | FIRE mag=0 ammo=49 dmg=10 spread=6 | HAND-fire_1_50_3
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 0 50 3 > $T/o11.txt
+EXPECT_EXIT | 1 | rc-1-for-fire_0_50_3
+RUN | cat | $T/o11.txt
+EXPECT_OUT_IS | EMPTY mag=0 ammo=50 | HAND-fire_0_50_3
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 5 3 3 > $T/o12.txt
+EXPECT_EXIT | 2 | rc-2-for-fire_5_3_3
+RUN | cat | $T/o12.txt
+EXPECT_OUT_IS | | empty-output-12
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 5 50 3 foo > $T/o13.txt
+EXPECT_EXIT | 2 | rc-2-for-fire_5_50_3_foo
+RUN | cat | $T/o13.txt
+EXPECT_OUT_IS | | empty-output-13
+RUN | sh | -c | $T/g.+x $T/r.pdl fire 5 50 > $T/o14.txt
+EXPECT_EXIT | 2 | rc-2-for-fire_5_50
+RUN | cat | $T/o14.txt
+EXPECT_OUT_IS | | empty-output-14
+RUN | sh | -c | $T/g.+x $T/r.pdl reload 3 20 > $T/o15.txt
+EXPECT_EXIT | 0 | rc-0-for-reload_3_20
+RUN | cat | $T/o15.txt
+EXPECT_OUT_IS | RELOAD mag=12 ammo=20 took=9 ms=1500 | HAND-reload_3_20
+RUN | sh | -c | $T/g.+x $T/r.pdl reload 3 5 > $T/o16.txt
+EXPECT_EXIT | 0 | rc-0-for-reload_3_5
+RUN | cat | $T/o16.txt
+EXPECT_OUT_IS | RELOAD mag=5 ammo=5 took=2 ms=1500 | HAND-reload_3_5
+RUN | sh | -c | $T/g.+x $T/r.pdl reload 12 50 > $T/o17.txt
+EXPECT_EXIT | 1 | rc-1-for-reload_12_50
+RUN | cat | $T/o17.txt
+EXPECT_OUT_IS | NORELOAD mag=12 ammo=50 why=full | HAND-reload_12_50
+RUN | sh | -c | $T/g.+x $T/r.pdl reload 0 0 > $T/o18.txt
+EXPECT_EXIT | 1 | rc-1-for-reload_0_0
+RUN | cat | $T/o18.txt
+EXPECT_OUT_IS | NORELOAD mag=0 ammo=0 why=dry | HAND-reload_0_0
+RUN | sh | -c | $T/g.+x $T/r.pdl reload 5 5 > $T/o19.txt
+EXPECT_EXIT | 1 | rc-1-for-reload_5_5
+RUN | cat | $T/o19.txt
+EXPECT_OUT_IS | NORELOAD mag=5 ammo=5 why=dry | HAND-reload_5_5
+RUN | sh | -c | $T/g.+x $T/r.pdl reload 7 3 > $T/o20.txt
+EXPECT_EXIT | 2 | rc-2-for-reload_7_3
+RUN | cat | $T/o20.txt
+EXPECT_OUT_IS | | empty-output-20
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 0 > $T/o21.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_0
+RUN | cat | $T/o21.txt
+EXPECT_OUT_IS | KICK back_milli=0 pitch_decideg=0 | HAND-kick_0
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 20 > $T/o22.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_20
+RUN | cat | $T/o22.txt
+EXPECT_OUT_IS | KICK back_milli=75 pitch_decideg=20 | HAND-kick_20
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 40 > $T/o23.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_40
+RUN | cat | $T/o23.txt
+EXPECT_OUT_IS | KICK back_milli=150 pitch_decideg=40 | HAND-kick_40
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 120 > $T/o24.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_120
+RUN | cat | $T/o24.txt
+EXPECT_OUT_IS | KICK back_milli=75 pitch_decideg=20 | HAND-kick_120
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 100 > $T/o25.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_100
+RUN | cat | $T/o25.txt
+EXPECT_OUT_IS | KICK back_milli=93 pitch_decideg=25 | HAND-kick_100
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 199 > $T/o26.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_199
+RUN | cat | $T/o26.txt
+EXPECT_OUT_IS | KICK back_milli=0 pitch_decideg=0 | HAND-kick_199
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 200 > $T/o27.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_200
+RUN | cat | $T/o27.txt
+EXPECT_OUT_IS | KICK back_milli=0 pitch_decideg=0 | HAND-kick_200
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 5 > $T/o28.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_5
+RUN | cat | $T/o28.txt
+EXPECT_OUT_IS | KICK back_milli=18 pitch_decideg=5 | HAND-kick_5
+RUN | sh | -c | $T/g.+x $T/r.pdl kick 7 > $T/o29.txt
+EXPECT_EXIT | 0 | rc-0-for-kick_7
+RUN | cat | $T/o29.txt
+EXPECT_OUT_IS | KICK back_milli=26 pitch_decideg=7 | HAND-kick_7
+RUN | sh | -c | $T/g.+x $T/r.pdl kick -1 > $T/o30.txt
+EXPECT_EXIT | 2 | rc-2-for-kick_-1
+RUN | cat | $T/o30.txt
+EXPECT_OUT_IS | | empty-output-30
+RUN | sh | -c | $T/g.+x $T/r.pdl kick abc > $T/o31.txt
+EXPECT_EXIT | 2 | rc-2-for-kick_abc
+RUN | cat | $T/o31.txt
+EXPECT_OUT_IS | | empty-output-31
+RUN | sh | -c | $T/g.+x $T/r.pdl lint > $T/o32.txt
+EXPECT_EXIT | 0 | rc-0-for-lint
+RUN | cat | $T/o32.txt
+EXPECT_OUT_IS | LINT OK rules=12 | HAND-lint
+
+CASE | bad-rules-files
+RUN | sh | -c | grep -v reload_ms $T/r.pdl > $T/miss.pdl; $T/g.+x $T/miss.pdl fire 12 50 3
+EXPECT_EXIT | 2 | missing-rule-fire-exits-2
+RUN | sh | -c | $T/g.+x $T/miss.pdl kick 5
+EXPECT_EXIT | 2 | missing-rule-kick-exits-2
+RUN | sh | -c | sed 's/^RULE \p range_max \p 12/RULE \p range_max \p 4/' $T/r.pdl > $T/rng.pdl; $T/g.+x $T/rng.pdl lint > $T/rng.out
+EXPECT_EXIT | 1 | lint-range-exits-1
+RUN | grep | -c | ^LINT FAIL | $T/rng.out
+EXPECT_OUT_IS | 1 | lint-range-says-LINT-FAIL
+RUN | sh | -c | cp $T/r.pdl $T/dup.pdl; printf 'RULE \p mag_size \p 9\n' >> $T/dup.pdl; $T/g.+x $T/dup.pdl lint > $T/dup.out
+EXPECT_EXIT | 1 | lint-duplicate-exits-1
+RUN | grep | -c | ^LINT FAIL | $T/dup.out
+EXPECT_OUT_IS | 1 | lint-duplicate-says-LINT-FAIL
+RUN | sh | -c | sed 's/^RULE \p damage_base \p 10/RULE \p damage_base \p ten/' $T/r.pdl > $T/nan.pdl; $T/g.+x $T/nan.pdl lint > $T/nan.out
+EXPECT_EXIT | 1 | lint-non-integer-exits-1
+RUN | grep | -c | ^LINT FAIL | $T/nan.out
+EXPECT_OUT_IS | 1 | lint-non-integer-says-LINT-FAIL
+RUN | sh | -c | sed 's/^RULE \p kick_rise_ms \p 40/RULE \p kick_rise_ms \p 0/' $T/r.pdl > $T/rise.pdl; $T/g.+x $T/rise.pdl lint > $T/rise.out
+EXPECT_EXIT | 1 | lint-rise-zero-exits-1
+RUN | grep | -c | ^LINT FAIL | $T/rise.out
+EXPECT_OUT_IS | 1 | lint-rise-zero-says-LINT-FAIL
+RUN | $T/g.+x
+EXPECT_EXIT | 2 | no-arguments-is-usage-exit-2
+RUN | $T/g.+x | $T/r.pdl | dance
+EXPECT_EXIT | 2 | unknown-verb-exits-2
+RUN | $T/g.+x | $T/none.pdl | lint
+EXPECT_EXIT | 2 | missing-rules-file-exits-2
+
+CASE | real-data
+RUN | sh | -c | $T/g.+x $HOUSE/@.apps/doom/hangar/gun_rules.pdl lint > $T/l.out
+EXPECT_EXIT | 0 | real-lint-exits-0
+RUN | grep | -c | ^LINT OK | $T/l.out
+EXPECT_OUT_IS | 1 | real-lint-prints-LINT-OK
+RUN | $T/g.+x | $HOUSE/@.apps/doom/hangar/gun_rules.pdl | kick | 50
+EXPECT_OUT_IS | KICK back_milli=180 pitch_decideg=90 | HAND-real-kick-50
+RUN | $T/g.+x | $HOUSE/@.apps/doom/hangar/gun_rules.pdl | kick | 125
+EXPECT_OUT_IS | KICK back_milli=112 pitch_decideg=56 | HAND-real-kick-125
+
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/gun_op.c | $T/m.c
+RUN | sed | -i | s/mag - 1, ammo - 1, dmg, spread/mag - 1, ammo - 1, dmg + 1, spread/ | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/gun_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | sh | -c | $T/m.+x $T/r.pdl fire 12 50 8 > $T/m.out
+EXPECT_EXIT | 0 | the-mutant-runs
+RUN | grep | -q | dmg=5 | $T/m.out
+EXPECT_EXIT | 1 | CONTROL-dmg-5-does-NOT-appear-in-the-broken-op

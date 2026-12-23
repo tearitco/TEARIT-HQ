@@ -222,6 +222,18 @@ static int v_assemble(const char *od) {
         if (access(wav, R_OK) || access(png, R_OK)) { fprintf(stderr, "tutorial_film_op: missing %s or %s\n", png, wav); fclose(lf); return 3; }
         double sec = wav_seconds(wav); if (sec <= 0) { fprintf(stderr, "tutorial_film_op: unreadable audio %s\n", wav); fclose(lf); return 6; }
         snprintf(hold, sizeof hold, "%.2f", sec + 0.7);
+        /* D267 (animation in films): a step may carry an ANIMATED clip, <od>/anim/NNNN.mp4 (frames scrubbed with the engine film clock, see clip_shots_op and ANIMATION-CAPTURE-FILM-CLOCK-AND-CLIP-TOOLS). It plays over the picture
+         * area (the top 540 rows of the 1280x720 frame, scaled and padded exactly like the still's photo so the geometry matches, and cropped above the subtitle box, which can start at about y=552) while the still keeps the caption band and the narrator face; the clip's last frame is held (tpad clone) for the narration. The step's
+         * still should be the clip's LAST frame, so the hold is seamless. The step is exactly as long as the narration plus 0.7 s: a clip longer than that is CUT there, so keep clips short (an action is 0.3 to 2 s). */
+        char anim[PATH_MAX * 2]; snprintf(anim, sizeof anim, "%s/anim/%04d.mp4", od, i);
+        if (!access(anim, R_OK)) {
+            static const char *fg = "[1:v]fps=30,scale=1280:620:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:0:0x101018,crop=1280:540:0:0,tpad=stop_mode=clone:stop_duration=30[a];[0:v][a]overlay=0:0[v]";
+            char *avc[] = {"nice", "-n", "15", "ffmpeg", "-v", "error", "-y", "-threads", "2", "-loop", "1", "-framerate", "30", "-t", hold, "-i", png, "-i", anim, "-i", wav, "-filter_complex", (char *)fg, "-map", "[v]", "-map", "2:a", "-af", (char *)af,
+                           "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "44100", "-t", hold, clip, NULL};
+            if (run(avc)) { fprintf(stderr, "tutorial_film_op: animated clip %d failed\n", i); fclose(lf); return 6; }
+            fprintf(lf, "file '%s'\n", clip);
+            continue;
+        }
         char *av[] = {"nice", "-n", "15", "ffmpeg", "-v", "error", "-y", "-threads", "2", "-loop", "1", "-framerate", "30", "-t", hold, "-i", png, "-i", wav, "-af", (char *)af,
                       "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "44100", "-t", hold, clip, NULL};
         if (run(av)) { fprintf(stderr, "tutorial_film_op: clip %d failed\n", i); fclose(lf); return 6; }

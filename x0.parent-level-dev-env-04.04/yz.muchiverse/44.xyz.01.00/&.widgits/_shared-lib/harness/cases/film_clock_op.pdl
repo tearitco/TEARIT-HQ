@@ -1,0 +1,58 @@
+# film_clock_op (2026-12-22): set/clear/show of pieces/system/film_clock.txt. Negative control: a mutant that writes n+1.
+RESULTS | ../results/film_clock_op.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/f.+x | $HOUSE/&.widgits/_shared-lib/ops/film_clock_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | mkdir | -p | $T/s/pieces/system
+EXPECT_EXIT | 0 | session-folder-made
+
+CASE | set-show-clear
+RUN | $T/f.+x | $T/s | show
+EXPECT_OUT_IS | FILM_CLOCK off | show-without-file-is-off
+RUN | $T/f.+x | $T/s | set | 123456
+EXPECT_OUT_IS | FILM_CLOCK 123456 | set-prints
+RUN | cat | $T/s/pieces/system/film_clock.txt
+EXPECT_OUT_IS | 123456 | file-contains-exactly-123456
+RUN | $T/f.+x | $T/s | show
+EXPECT_OUT_IS | FILM_CLOCK 123456 | show-prints-the-value
+RUN | $T/f.+x | $T/s | set | 0
+EXPECT_EXIT | 2 | set-0-exits-2
+RUN | $T/f.+x | $T/s | set | abc
+EXPECT_EXIT | 2 | set-abc-exits-2
+RUN | $T/f.+x | $T/s | set | -5
+EXPECT_EXIT | 2 | set-minus-5-exits-2
+RUN | $T/f.+x | $T/s | set
+EXPECT_EXIT | 2 | set-without-value-exits-2
+RUN | cat | $T/s/pieces/system/film_clock.txt
+EXPECT_OUT_IS | 123456 | file-unchanged-after-the-bad-sets
+RUN | ls | $T/s/pieces/system
+EXPECT_OUT_IS | film_clock.txt | no-tmp-file-left
+RUN | $T/f.+x | $T/s | clear
+EXPECT_OUT_IS | FILM_CLOCK off | clear-prints-off
+RUN | test | -e | $T/s/pieces/system/film_clock.txt
+EXPECT_EXIT | 1 | clear-removed-the-file
+RUN | $T/f.+x | $T/s | clear
+EXPECT_EXIT | 0 | second-clear-still-exits-0
+
+CASE | errors
+RUN | $T/f.+x | $T/none | show
+EXPECT_EXIT | 3 | no-pieces-system-exits-3
+RUN | $T/f.+x | $T/s | dance
+EXPECT_EXIT | 2 | unknown-verb-exits-2
+RUN | $T/f.+x
+EXPECT_EXIT | 2 | no-arguments-exits-2
+
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/film_clock_op.c | $T/m.c
+RUN | sed | -i | s/, v) < 0/, v + 1) < 0/ | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/film_clock_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | $T/m.+x | $T/s | set | 123456
+EXPECT_EXIT | 0 | the-mutant-runs
+RUN | grep | -qx | 123456 | $T/s/pieces/system/film_clock.txt
+EXPECT_EXIT | 1 | CONTROL-file-is-NOT-exactly-123456-for-the-broken-op
