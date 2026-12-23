@@ -3,3 +3,5 @@
 SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8 | 3
 # EYE (2026-12-22): the cam_z_level first and third person start at on this page (read by bv_menu_input default_eye_level). The floor is at z 16 and level 0 put the eye UNDER it.
 EYE | 3
+# POV (2026-12-23, owner: always start as the play pov, on the ground with the player): the page opens in FIRST PERSON (page_camera_hook_op sends the house first-person key after the shot).
+POV | 1

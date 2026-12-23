@@ -84,6 +84,18 @@ static int shot_row(const char *cam, char *out, size_t cap) {
     fclose(f);
     return ok;
 }
+/* POV row (2026-12-23, owner: "i always want the camera to start as the play pov, on the ground with the player"): `POV | 1` in camera.pdl makes the page open in FIRST PERSON (2 third, 3 free, 4 bird), by sending the house POV key (D152: y u i o) to this window's own session after the shot framed the start cell. Returns the key or 0. */
+static char pov_key(const char *cam) {
+    FILE *f = fopen(cam, "r");
+    if (!f) return 0;
+    char ln[256], k = 0;
+    while (!k && fgets(ln, sizeof ln, f)) {
+        int n;
+        if (!strncmp(ln, "POV", 3) && sscanf(ln, "POV | %d", &n) == 1 && n >= 1 && n <= 4) k = "yuio"[n - 1];
+    }
+    fclose(f);
+    return k;
+}
 static int plan_line(const char *house, const char *book, const char *cam, const char *ledger, char *out, size_t cap) {
     char tool[PB], plan[PB], n[32] = "200", r[32] = "92", cmd[PB * 3];
     FILE *f = fopen(cam, "r");
@@ -242,6 +254,21 @@ int main(int argc, char **argv) {
     }
     char camdir[PB];
     snprintf(camdir, sizeof camdir, "%s/&.widgits/board-viewer/tools/+x/camdir_op.+x", house);
-    execl(camdir, camdir, "shot", sess, f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], (char *)NULL);
+    char pk = pov_key(cam);
+    if (!pk) {
+        execl(camdir, camdir, "shot", sess, f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], (char *)NULL);
+        _exit(127);
+    }
+    pid_t g = fork();   /* POV page: frame the start cell first, then switch to the play view */
+    if (g == 0) {
+        execl(camdir, camdir, "shot", sess, f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], (char *)NULL);
+        _exit(127);
+    }
+    int wst = 0;
+    if (g > 0) waitpid(g, &wst, 0);
+    sleep(2);
+    char keys[PB], ks[2] = { pk, 0 };
+    snprintf(keys, sizeof keys, "%s/&.widgits/board-viewer/tools/+x/bv_keys.+x", house);
+    execl(keys, keys, sess, ks, (char *)NULL);
     _exit(127);
 }

@@ -1,0 +1,7 @@
+# Doom hangar first camera (2026-12-22): read by earth-moth/ops/page_camera_hook_op (a page_change hook). SHOT | x | y | yaw | pitch | pan_x | pan_y | pan_z | level
+# Measured: third-person style overview on the marine start cell 9,66; the hangar walls and floor are in frame (photo 0.claude-shot-180_-30_8_3). The sky is the page nebula parallax.
+SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8 | 3
+# EYE (2026-12-22): the cam_z_level first and third person start at on this page (read by bv_menu_input default_eye_level). The floor is at z 16 and level 0 put the eye UNDER it.
+EYE | 3
+# POV (2026-12-23, owner: always start as the play pov, on the ground with the player): the page opens in FIRST PERSON (page_camera_hook_op sends the house first-person key after the shot).
+POV | 1
