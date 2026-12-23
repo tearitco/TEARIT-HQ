@@ -1,0 +1,25 @@
+# civ pollution, red (J recoloured to R) civ (free-worker drawn, art_install_op)
+...................TTTTPKK......
+.................PPPTPPPPKKK....
+..................TTTTTTTTTPP...
+.....................PPPTPPPPP..
+.......................HHHHHHHH.
+........................OOOOOO..
+........................TOOOOK..
+........................TTTPPK..
+........................TTTPPK..
+........................ZZZZZZ..
+..........HRLLLLLLRH....TTTPPK..
+.......HRRRRRRRRRRRRRRH.TTTPPK..
+.....HRRRRRRRRRRRRRRRRRRTTTPPK..
+.....HKKKKKKKKKKKKKKKKKKZZZZZZ..
+.......TTTPKKKKTPTTPPPHHHTTPPK..
+.......TYYYRRRRKPTTYYYTPPTTPPK..
+.......TYeYRRRRKWWWYeYP.TTTPPK..
+.......TYYYRRRRKOOWYYYP.ZZZZZZ..
+.......TTTPKKKKWOOWPPPP.TTTPPK..
+.......ZZZZZZZZWWWWZZZZ.TTTPPK..
+........HGGGGGGGGGPPPPPHHHHHHHH.
+.....HGGGGGGGGGGGGGGGGPPPPPPH...
+...HPKZZPZZZPZZZPZZZPZZZPZZZKZH.
+.HZKZPZZZZPZZZZKZZZZPZKZZPZZZZKZ

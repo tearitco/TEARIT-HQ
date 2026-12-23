@@ -1,0 +1,25 @@
+# civ pollution, blue civ (free-worker drawn, art_install_op)
+...................TTTTPKK......
+.................PPPTPPPPKKK....
+..................TTTTTTTTTPP...
+.....................PPPTPPPPP..
+.......................HHHHHHHH.
+........................OOOOOO..
+........................TOOOOK..
+........................TTTPPK..
+........................TTTPPK..
+........................ZZZZZZ..
+..........HJLLLLLLJH....TTTPPK..
+.......HJJJJJJJJJJJJJJH.TTTPPK..
+.....HJJJJJJJJJJJJJJJJJJTTTPPK..
+.....HKKKKKKKKKKKKKKKKKKZZZZZZ..
+.......TTTPKKKKTPTTPPPHHHTTPPK..
+.......TYYYJJJJKPTTYYYTPPTTPPK..
+.......TYeYJJJJKWWWYeYP.TTTPPK..
+.......TYYYJJJJKOOWYYYP.ZZZZZZ..
+.......TTTPKKKKWOOWPPPP.TTTPPK..
+.......ZZZZZZZZWWWWZZZZ.TTTPPK..
+........HGGGGGGGGGPPPPPHHHHHHHH.
+.....HGGGGGGGGGGGGGGGGPPPPPPH...
+...HPKZZPZZZPZZZPZZZPZZZPZZZKZH.
+.HZKZPZZZZPZZZZKZZZZPZKZZPZZZZKZ
