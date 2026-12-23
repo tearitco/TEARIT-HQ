@@ -1,0 +1,4 @@
+# follow_step_op.pal - scratch wiring. See cases/follow_step_op.pdl
+exec ./ops/+x/harness_case_op.+x cases/follow_step_op.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/follow_step_op.pdl
+halt

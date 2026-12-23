@@ -1,0 +1,73 @@
+# follow_step_op: one Chebyshev step toward a leader. Hand-valued from the spec in doom_companions/plan.md.
+# Within gap stays and idles. Farther steps one cell, x on a tie. Gap 0 steps onto the leader. Negative gap is exit 3.
+# Chain: marine walks east from 10,10 for 6 turns; dog starts 10,10; duck starts 8,10; gap 1.
+# After those turns the duck is at 14,10 and the dog at 15,10 (Chebyshev 1).
+# Negative control: the stay leader 5,5 changed to 9,5 must not stay idle at 6,5.
+RESULTS | ../results/follow_step_op.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/follow.+x | $HOUSE/@.apps/doom/ops/follow_step_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+
+CASE | stay
+RUN | $T/follow.+x | 5 | 5 | 6 | 5 | 1
+EXPECT_EXIT | 0 | within-gap
+EXPECT_OUT | x=6 y=5 clip=idle | a-neighbour-at-gap-1-does-not-move
+
+CASE | far
+RUN | $T/follow.+x | 8 | 5 | 5 | 5 | 1
+EXPECT_OUT | x=6 y=5 clip=walk | far-on-x-steps-east
+RUN | $T/follow.+x | 5 | 9 | 5 | 5 | 1
+EXPECT_OUT | x=5 y=6 clip=walk | far-on-y-steps-north
+
+CASE | tie
+RUN | $T/follow.+x | 5 | 5 | 3 | 3 | 0
+EXPECT_OUT | x=4 y=3 clip=walk | a-diagonal-tie-steps-x
+
+CASE | gap0
+RUN | $T/follow.+x | 5 | 5 | 5 | 4 | 0
+EXPECT_OUT | x=5 y=5 clip=walk | gap-0-steps-onto-the-leader
+RUN | $T/follow.+x | 5 | 5 | 5 | 5 | 0
+EXPECT_OUT | x=5 y=5 clip=idle | already-on-the-leader-idles
+
+CASE | refusals
+RUN | $T/follow.+x | 5 | 5 | 6 | 5 | -1
+EXPECT_EXIT | 3 | a-negative-gap-is-exit-3
+RUN | $T/follow.+x
+EXPECT_EXIT | 2 | no-arguments-is-usage
+RUN | $T/follow.+x | 5 | 5 | 6 | 5
+EXPECT_EXIT | 2 | four-arguments-is-usage
+RUN | $T/follow.+x | 5 | 5 | 6 | 5 | x
+EXPECT_EXIT | 2 | a-word-is-not-an-integer
+
+CASE | chain
+RUN | $T/follow.+x | 11 | 10 | 10 | 10 | 1
+EXPECT_OUT | x=10 y=10 clip=idle | turn-1-dog-is-still-within-gap
+RUN | $T/follow.+x | 10 | 10 | 8 | 10 | 1
+EXPECT_OUT | x=9 y=10 clip=walk | turn-1-duck-closes-one-cell
+RUN | $T/follow.+x | 12 | 10 | 10 | 10 | 1
+EXPECT_OUT | x=11 y=10 clip=walk | turn-2-dog
+RUN | $T/follow.+x | 11 | 10 | 9 | 10 | 1
+EXPECT_OUT | x=10 y=10 clip=walk | turn-2-duck
+RUN | $T/follow.+x | 13 | 10 | 11 | 10 | 1
+EXPECT_OUT | x=12 y=10 clip=walk | turn-3-dog
+RUN | $T/follow.+x | 12 | 10 | 10 | 10 | 1
+EXPECT_OUT | x=11 y=10 clip=walk | turn-3-duck
+RUN | $T/follow.+x | 14 | 10 | 12 | 10 | 1
+EXPECT_OUT | x=13 y=10 clip=walk | turn-4-dog
+RUN | $T/follow.+x | 13 | 10 | 11 | 10 | 1
+EXPECT_OUT | x=12 y=10 clip=walk | turn-4-duck
+RUN | $T/follow.+x | 15 | 10 | 13 | 10 | 1
+EXPECT_OUT | x=14 y=10 clip=walk | turn-5-dog
+RUN | $T/follow.+x | 14 | 10 | 12 | 10 | 1
+EXPECT_OUT | x=13 y=10 clip=walk | turn-5-duck
+RUN | $T/follow.+x | 16 | 10 | 14 | 10 | 1
+EXPECT_OUT | x=15 y=10 clip=walk | turn-6-dog-at-15
+RUN | $T/follow.+x | 15 | 10 | 13 | 10 | 1
+EXPECT_OUT | x=14 y=10 clip=walk | turn-6-duck-is-within-gap-of-the-dog
+
+CASE | negative-control
+RUN | $T/follow.+x | 9 | 5 | 6 | 5 | 1
+EXPECT_OUT | x=7 y=5 clip=walk | a-changed-leader-must-move
+EXPECT_OUT_LACKS | x=6 y=5 clip=idle | the-stay-answer-must-not-remain
