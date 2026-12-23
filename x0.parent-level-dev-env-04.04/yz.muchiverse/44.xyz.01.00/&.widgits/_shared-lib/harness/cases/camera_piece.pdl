@@ -1,0 +1,38 @@
+# camera_piece (2026-12-23, D277, wishlist camera_entity_piece; owner: the film camera is a visible folder with data and must be on the SAME marine as the ledger, not an invented one).
+# Op &.widgits/board-viewer/tools/camera_piece_op.c. HAND VALUES: the Doom marine is actor rig:asa at ledger cell 9,66 (the hangar start). The audit AGREES only when the piece target, the xelector possession and the cursor cell are all that actor and cell.
+# NEGATIVES (each must fail): target typed as a cell, no target, the cursor parked on a director-tool cell (the 2026-12-23 film bug: 9,8 while the ledger marine is at 9,66), possession of another actor, a target that is not the ledger actor, a hand number out of range.
+RESULTS | ../results/camera_piece.txt
+ENV | LC_ALL | C
+
+CASE | piece-and-audit
+SCRATCH |
+MKDIR | pieces/xelector_01
+MKDIR | tools
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/tools/cp.+x | $HOUSE/&.widgits/board-viewer/tools/camera_piece_op.c
+EXPECT_EXIT | 0 | the-op-builds
+RUN | $T/tools/cp.+x | set | $T/pieces | camera_01 | target_id=rig:asa | mode=third | back=3 | up=4 | yaw=90 | pitch=20 | visible=1
+EXPECT_OUT | SET camera_01 | the-piece-folder-is-written
+EXPECT_HAS | pieces/camera_01/state.txt | entity_type=camera | it-is-a-camera-piece-folder
+EXPECT_HAS | pieces/camera_01/state.txt | target_id=rig:asa | it-names-the-ledger-actor
+EXPECT_LACKS | pieces/camera_01/state.txt | pos_x | NEGATIVE-it-stores-no-copy-of-the-targets-cell
+WRITE | pieces/xelector_01/state.txt | entity_type=xelector\npos_x=9\npos_y=66\npos_z=17\npossessed_id=rig:asa
+RUN | $T/tools/cp.+x | audit | $T/pieces | camera_01 | rig:asa | 9 | 66
+EXPECT_OUT | AGREE rig:asa at 9,66 | camera-on-the-ledger-marine-agrees
+RUN | $T/tools/cp.+x | audit | $T/pieces | camera_01 | rig:asa | 10 | 66
+EXPECT_EXIT | 1 | NEGATIVE-the-marine-moved-in-the-ledger-and-the-cursor-did-not
+WRITE | pieces/xelector_01/state.txt | entity_type=xelector\npos_x=9\npos_y=8\npos_z=17\npossessed_id=rig:asa
+RUN | $T/tools/cp.+x | audit | $T/pieces | camera_01 | rig:asa | 9 | 66
+EXPECT_OUT | DISAGREE cursor=9,8 ledger_cell=9,66 | NEGATIVE-the-film-bug-a-camera-on-a-cursor-cell-that-is-not-the-ledger-marine
+WRITE | pieces/xelector_01/state.txt | entity_type=xelector\npos_x=9\npos_y=66\npos_z=17\npossessed_id=hero_01
+RUN | $T/tools/cp.+x | audit | $T/pieces | camera_01 | rig:asa | 9 | 66
+EXPECT_OUT | DISAGREE possessed_id=hero_01 | NEGATIVE-the-camera-follows-an-invented-actor
+RUN | $T/tools/cp.+x | audit | $T/pieces | camera_01 | hero_01 | 9 | 66
+EXPECT_OUT | DISAGREE target_id=rig:asa ledger_actor=hero_01 | NEGATIVE-the-piece-targets-a-different-actor-than-the-ledger
+RUN | $T/tools/cp.+x | set | $T/pieces | camera_02 | target_id=9,66
+EXPECT_EXIT | 2 | NEGATIVE-a-typed-cell-is-refused-as-a-target
+RUN | $T/tools/cp.+x | set | $T/pieces | camera_02 | mode=third
+EXPECT_EXIT | 2 | NEGATIVE-no-target-is-refused
+RUN | $T/tools/cp.+x | set | $T/pieces | camera_01 | pitch=120
+EXPECT_EXIT | 2 | NEGATIVE-pitch-out-of-range-is-refused
+RUN | $T/tools/cp.+x | audit | $T/pieces | camera_09 | rig:asa | 9 | 66
+EXPECT_EXIT | 1 | NEGATIVE-no-such-camera-piece-is-a-disagree-not-a-pass
