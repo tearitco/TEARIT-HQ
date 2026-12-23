@@ -175,3 +175,5 @@ CHECK | hero.cqc.grab | hero | CQC: grab a monster next to you, then hold or thr
 CHECK | hero.cqc.choke | hero | CQC: a timed non-lethal choke | hold CQC after a grab | the monster is disabled after the RULE ms without dying (D273) | -
 CHECK | motion.vault | motion | vault a low obstacle without a full jump | move into an obstacle below the vault height | the obstacle is crossed in the RULE ms, an obstacle above it refuses (D273) | -
 CHECK | level.obstacle.visible | level | every obstacle and cover row is DRAWN in the world with its id | open the course desk | a box of the row's height is on screen at its cell (D273) | -
+CHECK | anim.reuse | motion | one clip drives different entities: the same slide clip plays on the marine and on an imp at their own scale | expand a clip into two rigs | the generated tracks have the same shape, a rig lacking a role skips that track (D274) | -
+CHECK | anim.idle.variety | motion | idle is a family of clips with a per-entity phase so two entities do not idle in step | two imps idle side by side | different clips or phases at the same moment (D274) | -

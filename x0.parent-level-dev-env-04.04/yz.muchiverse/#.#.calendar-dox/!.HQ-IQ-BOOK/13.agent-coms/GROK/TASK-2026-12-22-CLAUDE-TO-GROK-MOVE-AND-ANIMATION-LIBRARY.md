@@ -16,3 +16,10 @@ Locomotion: walk, run, sprint, backpedal, strafe, crouch walk, prone crawl, slid
 
 ## Gates (paste evidence in the room)
 G1: `wc -l`, `grep -c '^MOVE'` and the per-family counts. G2: `awk -F' [|] ' '/^MOVE/ && NF!=14' moves.pdl | wc -l` is 0 (every row has 14 fields) and no duplicate id (`cut -d'|' -f2 | sort | uniq -d` is empty). G3: the tier-1 rows pasted in full (for me to read). G4: a short note of what you did NOT cover and what you are least sure of.
+
+## ADDENDUM 2026-12-22 (owner: "also idle animations etc.; the animations should be reusable across entities of course"): a second file, the shared CLIP library, over bone ROLES
+Read section 7 of the MGSV design doc (shared clips over roles, D274). Besides `moves/moves.pdl` write `moves/clips.pdl`:
+- `SKELETON | biped | torso head arm_l arm_r leg_l leg_r` (and quadruped, flyer, blob, with the roles listed in section 7).
+- `CLIP | id | skeleton | ms | loop(yes/no) | note` for EVERY clip id used in the `clips` field of `moves.pdl` (one authority: a clip id in the moves file must exist here), including a good set of IDLE clips (at least 6 for a biped, 3 for a quadruped, 3 for a flyer, 2 for a blob).
+- `TRACKR | clip | role | property | t_ms | value | easing` keyframes (property is pos_x, pos_y, pos_z, rot_x, rot_y or rot_z as in the rig schema, angles in degrees, positions in blocks at scale 1; easing sine or linear) for ALL tier-1 clips and all idle clips on the biped, as labelled GUESS values (we tune them by filming). A role a clip does not move needs no row.
+Never put a rig's own part name in a clip. Gates G5: every clip id in moves.pdl exists in clips.pdl (a command that lists the missing ones, empty = pass) and every TRACKR role belongs to its skeleton's role list.
