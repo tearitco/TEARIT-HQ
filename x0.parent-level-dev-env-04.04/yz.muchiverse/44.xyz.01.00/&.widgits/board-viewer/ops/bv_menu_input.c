@@ -160,9 +160,20 @@ static void pdl_verb_lookup(const char *pdl_path, int keycode, char *out, size_t
         pdl_field(l, 1, k, sizeof(k));
         if (atoi(k) != keycode) continue;
         pdl_field(l, 2, out, outsz);
+        { char *hash = strchr(out, '#'); if (hash) { *hash = '\0'; size_t hn = strlen(out); while (hn && (out[hn-1] == ' ' || out[hn-1] == '\t')) out[--hn] = '\0'; } }   /* 2026-12-23: a trailing # comment on a VERB row is NOT part of the action: pc_menu_input drops a verb with any character but letters, spaces and colons, so j (aim on), k (aim off) and Enter (use) were silently dead in a live window */
         break;
     }
     fclose(f);
+}
+/* 2026-12-23 (owner: "b fire, Enter use"; found by a real-key test with the real editor table: Enter did NOTHING for the possessed marine): the possess-commit block below took Enter before the verb lookup, and with a rig: token already possessed it only returned. When the possessed token is a rig: and the key's FIRST VERB row is a DOOM_HANGAR verb (VERB | 13 | DOOM_HANGAR:use), Enter is the game's verb: the block steps aside and the verb dispatch at the end of this file forwards it. Nothing else changes (no rig held = Enter still possesses). */
+static int key_is_game_verb_for_rig(const char *froot, const char *pdl_path, int keycode) {
+    char xs[PATH_BUF], pid_[64] = "", act[64] = "";
+    if (!froot[0] || !pdl_path[0]) return 0;
+    snprintf(xs, sizeof xs, "%s/pieces/xelector_01/state.txt", froot);
+    read_kv_str(xs, "possessed_id", pid_, sizeof pid_);
+    if (strncmp(pid_, "rig:", 4) != 0) return 0;
+    pdl_verb_lookup(pdl_path, keycode, act, sizeof act);
+    return !strncmp(act, "DOOM_HANGAR:", 12);
 }
 /* HOSTKEY | <name> | <keycode>: keys a host's own daemon wants (owner 2026-10-25: a real "m" never reached rpg-space - the session relay is drained by the engine and only the xelector offset
  * reaches the skin). 1 when the code is listed. */
@@ -1265,7 +1276,7 @@ static int handle_one_key(int key) {
      *   the entity's current cell, clear possessed_id.
      * - '9' while NOT possessing but last_possessed_id is set: reverse-
      *   jump - snap to that entity and re-possess it. */
-    if (focused_project_root[0] && (key == key_possess_commit || key == key_possess)) {
+    if (focused_project_root[0] && (key == key_possess_commit || key == key_possess) && !(key == key_possess_commit && key_is_game_verb_for_rig(focused_project_root, kb_pdl_path, key))) {
         char xs[PATH_BUF], hs[PATH_BUF];
         snprintf(xs, sizeof(xs), "%s/pieces/xelector_01/state.txt", focused_project_root);
         snprintf(hs, sizeof(hs), "%s/pieces/hero_01/state.txt", focused_project_root);

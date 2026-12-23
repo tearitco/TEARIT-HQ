@@ -1,0 +1,63 @@
+# huum_keys_real (2026-12-23, owner: "i need a html/md of the kbd and joy equivalents"; an audit of that document found dead keys): the REAL key op (bv_menu_input.c built from source) with the REAL editor keybinds.pdl and the marine possessed,
+# every key printed as the exact text it forwards to the game. Found with this: (1) Enter did NOTHING (the possess-commit block took it before the verb lookup), (2) a trailing `# comment` on a VERB row was forwarded as part of the verb and
+# pc_menu_input drops a verb with any character but letters, spaces and colons, so j (aim on), k (aim off) and Enter (use) were silently dead in a live window. Both fixed. The keys that still do nothing are PINNED too (space, period, M, 5, 8, 9):
+# documented in the controls reference, so a later fix must change this case on purpose. Scratch only. NEGATIVE control: the same table against the frozen code of commit d4a47648c (fixtures/huum_keys_real, before the fix) shows Enter forwarding nothing.
+RESULTS | ../results/huum_keys_real.txt
+ENV | LC_ALL | C
+
+CASE | the-real-editor-key-table-with-the-marine-possessed
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/menu_real | $HOUSE/&.widgits/board-viewer/ops/bv_menu_input.c | -lm
+EXPECT_EXIT | 0 | the-real-input-op-builds
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01
+MKDIR | h1/@.apps/rpg-edit-hq/state
+MKDIR | h1/@.apps/huum/huum-pchq/pieces/system/maps/huum
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl | h1/@.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl
+COPY | @.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=huum\ndesk_id=e1m1_hangar\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board.txt | ................\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board_widget_bridge.txt | inbox_path=pieces/system/widget_cmds/inbox.txt\n
+WRITE | keys.sh | R=$1; H=$2; K=$3; P=$4\nprintf "pos_x=9\\npos_y=66\\npossessed_id=$P\\n" > $R/pieces/xelector_01/state.txt\nprintf "focused_project_root=$R\\nrender_mode=1\\ncamera_mode=2\\ncam_yaw=180\\ncam_pitch=-4\\nselector_x=9\\nselector_y=66\\n" > $R/pieces/system/bv_state.txt\n: > $R/pieces/system/widget_cmds/inbox.txt\n: > $H/@.apps/rpg-edit-hq/state/interact_relay.txt\nPRISC_PROJECT_ROOT=$R $T/menu_real $K > /dev/null 2>&1\nprintf "key $K inbox=[%s] relay=[%s] possessed=%s\\n" "$(tr -d '\\n' < $R/pieces/system/widget_cmds/inbox.txt)" "$(cut -d' ' -f1 $H/@.apps/rpg-edit-hq/state/interact_relay.txt | tr -d '\\n')" "$(sed -n 's/^possessed_id=//p' $R/pieces/xelector_01/state.txt)"\n
+RUN | sh | -c | for k in 98 110 13 106 107 1001 1000 1002 1003 32 46 109 53 56 57 108; do sh $T/keys.sh $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq $T/h1 $k rig:asa; done
+EXPECT_OUT | key 98 inbox=[DOOM_HANGAR:fire] relay=[] possessed=rig:asa | b-fires
+EXPECT_OUT | key 110 inbox=[DOOM_HANGAR:fire] relay=[] possessed=rig:asa | n-also-fires
+EXPECT_OUT | key 13 inbox=[DOOM_HANGAR:use] relay=[] possessed=rig:asa | Enter-is-USE-and-keeps-the-marine-possessed-(was-dead)
+EXPECT_OUT | key 106 inbox=[DOOM_HANGAR:aim:on] relay=[] possessed=rig:asa | j-raises-the-weapon-with-no-comment-text-in-the-verb-(was-dropped-by-the-host)
+EXPECT_OUT | key 107 inbox=[DOOM_HANGAR:aim:off] relay=[] possessed=rig:asa | k-lowers-the-weapon-with-no-comment-text-in-the-verb
+EXPECT_OUT | key 1001 inbox=[DOOM_HANGAR:move:E:N] relay=[] possessed=rig:asa | right-arrow-walks-east
+EXPECT_OUT | key 1000 inbox=[DOOM_HANGAR:move:W:N] relay=[] possessed=rig:asa | left-arrow-walks-west
+EXPECT_OUT | key 1002 inbox=[DOOM_HANGAR:move:N:N] relay=[] possessed=rig:asa | up-arrow-walks-north
+EXPECT_OUT | key 1003 inbox=[DOOM_HANGAR:move:S:N] relay=[] possessed=rig:asa | down-arrow-walks-south
+EXPECT_OUT | key 108 inbox=[] relay=[] possessed=none | l-releases-the-possession
+EXPECT_OUT | key 32 inbox=[] relay=[32] possessed=rig:asa | PINNED-space-does-nothing-it-is-swallowed-as-a-hotbar-jump-key-(no-jump-rule-in-the-hangar)
+EXPECT_OUT | key 46 inbox=[] relay=[] possessed=rig:asa | PINNED-period-does-nothing-(TOGGLE_AUTOTICK-comes-first-and-the-hangar-tick-row-is-shadowed)
+EXPECT_OUT | key 109 inbox=[] relay=[109] possessed=rig:asa | PINNED-M-does-nothing-for-the-marine-(swallowed-as-the-craft-key)
+EXPECT_OUT | key 53 inbox=[] relay=[53] possessed=rig:asa | PINNED-5-is-a-hotbar-slot-not-the-camera-reset
+EXPECT_OUT | key 56 inbox=[] relay=[56] possessed=rig:asa | PINNED-8-is-a-hotbar-slot-not-the-cursor-snap
+EXPECT_OUT | key 57 inbox=[] relay=[57] possessed=rig:asa | PINNED-9-is-a-hotbar-slot-not-the-possession-release
+RUN | sh | -c | sh $T/keys.sh $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq $T/h1 13 none
+EXPECT_OUT | key 13 inbox=[] relay=[] possessed=none | NEGATIVE-Enter-with-nothing-possessed-forwards-no-game-verb
+RUN | sed | -i | /rules/d | $T/h1/@.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl
+RUN | sh | -c | sh $T/keys.sh $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq $T/h1 13 rig:asa
+EXPECT_OUT | key 13 inbox=[] relay=[13] possessed=rig:asa | NEGATIVE-a-book-without-the-rules-row-sends-no-doom-verb-(Enter-goes-to-the-game-own-helm-key-instead)
+
+CASE | NEGATIVE-the-code-before-the-fix-forwarded-nothing-for-Enter-and-a-commented-verb-for-j
+SCRATCH |
+RUN | gcc | -O2 | -w | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/menu_real | $HOUSE/&.widgits/_shared-lib/harness/fixtures/huum_keys_real/bv_menu_input_before_enter_fix.c | -lm
+EXPECT_EXIT | 0 | the-pre-fix-op-builds-from-git
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/widget_cmds
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/xelector_01
+MKDIR | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01
+MKDIR | h1/@.apps/rpg-edit-hq/state
+MKDIR | h1/@.apps/huum/huum-pchq/pieces/system/maps/huum
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl | h1/@.apps/huum/huum-pchq/pieces/system/maps/huum/game.pdl
+COPY | @.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=huum\ndesk_id=e1m1_hangar\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board.txt | ................\n
+WRITE | h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/board_widget_bridge.txt | inbox_path=pieces/system/widget_cmds/inbox.txt\n
+WRITE | keys.sh | R=$1; H=$2; K=$3; P=$4\nprintf "pos_x=9\\npos_y=66\\npossessed_id=$P\\n" > $R/pieces/xelector_01/state.txt\nprintf "focused_project_root=$R\\nrender_mode=1\\ncamera_mode=2\\ncam_yaw=180\\ncam_pitch=-4\\nselector_x=9\\nselector_y=66\\n" > $R/pieces/system/bv_state.txt\n: > $R/pieces/system/widget_cmds/inbox.txt\n: > $H/@.apps/rpg-edit-hq/state/interact_relay.txt\nPRISC_PROJECT_ROOT=$R $T/menu_real $K > /dev/null 2>&1\nprintf "key $K inbox=[%s] relay=[%s] possessed=%s\\n" "$(tr -d '\\n' < $R/pieces/system/widget_cmds/inbox.txt)" "$(cut -d' ' -f1 $H/@.apps/rpg-edit-hq/state/interact_relay.txt | tr -d '\\n')" "$(sed -n 's/^possessed_id=//p' $R/pieces/xelector_01/state.txt)"\n
+RUN | sh | -c | for k in 13 106; do sh $T/keys.sh $T/h1/@.apps/rpg-edit-hq/rpg-edit-hq-pchq $T/h1 $k rig:asa; done
+EXPECT_OUT | key 13 inbox=[] relay=[] possessed=rig:asa | NEGATIVE-the-old-code-forwards-nothing-for-Enter-(this-is-the-bug)
+EXPECT_OUT_LACKS | inbox=[DOOM_HANGAR:aim:on] | NEGATIVE-the-old-code-never-forwarded-a-clean-aim-on
