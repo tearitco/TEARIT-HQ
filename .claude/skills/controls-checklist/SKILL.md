@@ -25,3 +25,5 @@ If the op is not built yet in your checkout (`ls &.widgits/_shared-lib/ops/+x/co
 
 ## State on 2026-12-22 (honest)
 Every row is UNKNOWN except what has an evidence row: nothing was recorded yet. Known by experiment today (needs evidence rows with artifacts): Doom first person at level 4, yaw 0 shows the room (photo `0.claude-first-person-in-the-hangar-level4-yaw0-key-and-imp.png`, XO dec-22); the top-down shot `shot 11 69 180 -75 0 0 4 4` works. Jump, climb, fly, swim, dig-down and the build tools have NOT been exercised by me in this session: they are listed to be run, not claimed.
+
+- **Wishlist rule (owner 2026-12-23): build a wish NOW when it relates to what you or the swarm are doing; only unrelated wishes wait.** Example: filming Doom exposed the hidden-camera confusion, so the `camera_entity_piece` wish (a visible camera folder with data, target = the ledger actor) is built in the same block as the film.
