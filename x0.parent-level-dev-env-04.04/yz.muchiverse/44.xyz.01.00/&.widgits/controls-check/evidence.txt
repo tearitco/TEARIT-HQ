@@ -5,3 +5,5 @@ EVID | 1798005159 | window.pov.proof | PASS | claude | one film per view (first,
 EVID | 1798005159 | hero.walk | PASS | claude | move E,E,S,N changed the cell by one per press: 9,66 to 10,66 to 11,66 to 11,67 to 11,66 (play_state.txt) | steps.tsv of the three runs
 EVID | 1798005159 | hero.shoot | PASS | claude | three fires: ammo 50 to 47 and imp1 hp 30 to 20 to 10 to 0 (play_state.txt) | steps.tsv of the three runs
 EVID | 1798005159 | gun.hit.mark | PASS | claude | red hit patch and blood visible on imp1 in third and top-down frames 5 to 7 | the third-person film
+EVID | 1798006371 | camera.third.shoulder | PASS | claude | shoulder style photographed and filmed: marine in the left foreground, key and flying demon ahead; hotbar covers the bottom quarter so the hero must sit above it | XO 32.Dec/dec-22/0.claude-doom-hangar-three-views/0.doom-hangar-2-THIRD-PERSON-shoulder-MGS5.mp4
+EVID | 1798006371 | camera.third.switch | PASS | claude | original config (no tp_style): new engine and old engine frames both md5 3b4e3e5360d0 (crop right of the HUD, level 2, same game state) | scratch regression run 2026-12-22

@@ -142,3 +142,9 @@ CHECK | input.digits.badge.hash | input | in In mode the frame badges read # (in
 CHECK | input.digits.no.collision | input | no book binds a bare digit to a non-hotbar action | scan every keybinds.pdl | zero rows (today: mcl-hq, cdda-hq, tcg-rpgce camera; rpg-dust, rpg-space, piececraft-hq, pet-trainer menus) | -
 CHECK | input.digits.doom.5.6 | input | Doom board: digits 5 and 6 pick hotbar slots, not menus | press 5 and 6 while In | the held item changes to slot 5 or 6 and no menu opens (piececraft-hq keybinds binds 5 and 6 to menus: UNTESTED collision) | -
 CHECK | input.shift.digits | input | Shift+digit symbols reach the game as actions | press ! @ $ % in In mode | the rebound camera or menu action runs; the layout is stated (US assumed) | -
+
+# ---- camera additions (D262, owner 2026-12-22: third person like Metal Gear Solid V, with a data switch back to bare third person) ----
+CHECK | camera.third.shoulder | camera | over-the-shoulder third person (tp_style=shoulder) | arrow_config.txt tp_style=shoulder, keys f u | hero at the side of the frame above the hotbar, enemies ahead; the numbers are CALIBRATED (see D262) | -
+CHECK | camera.third.switch | camera | one data row switches between shoulder and bare orbit third person | remove tp_style or set tp_style=orbit | with the original config the new engine draws a frame byte-identical to the old engine | -
+CHECK | camera.aim.zoom | camera | aiming narrows the field of view | aim=1 in bv_state.txt (aim verb NOT built) | fov becomes tp_aim_fov (55); a photo pair at fov 82 and 55 (NOT PROVEN) | -
+CHECK | camera.follow.facing | camera | the third-person camera turns with the hero's facing | move and turn the hero | the camera yaw follows the hero without q and e (NOT BUILT: tp_follow_facing) | -
