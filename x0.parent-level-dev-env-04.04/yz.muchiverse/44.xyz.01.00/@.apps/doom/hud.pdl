@@ -1,7 +1,7 @@
 # hud.pdl: the Doom HUD as a stat TABLE (data), read by hud_op feed (D275, owner 2026-12-23: health above the hotbar, hunger shown even though Doom does not use it, ammo near the right hand).
 # STAT | id | kind | key | max | per | full | half | empty | label | placement | show        (format and rules: the header of &.widgits/_shared-lib/ops/hud_op.c)
 # One heart = 10 hp (RULE choice, the owner may change `per`), the marine has 100 hp. Hunger is not used by Doom: the key is absent from the state, so the apples stay full.
-STAT | health | meter | hp     | 100 | 10 | ♥  | ◐  | ♡  | HP    | above_hotbar | always
-STAT | hunger | meter | hunger | 10  | 1  | 🍎 | 🍏 | ·  | FOOD  | above_hotbar | always
-STAT | armor  | meter | armor  | 100 | 10 | ◆  | ◈  | ◇  | ARMOR | above_hotbar | nonzero
+STAT | health | number | hp     | 100 | -  | -  | -  | -  | HP    | above_hotbar | always
+STAT | hunger | number | hunger | 10  | -  | -  | -  | -  | FOOD  | above_hotbar | always
+STAT | armor  | number | armor  | 100 | -  | -  | -  | -  | ARMOR | above_hotbar | nonzero
 STAT | ammo   | text  | ammo   | -   | -  | -  | -  | -  | AMMO  | right_hand   | always

@@ -116,6 +116,14 @@ death_screen() {
     } > "$feed"
 }
 
+# 2026-12-23 (owner: the first-person arm is not the same colour as the voxel arm): the viewmodel's skin= and sleeve= come from the RIG rows (head = the voxel arm's skin colour, arm = its sleeve) through the C op rig_color_op, 
+# so there is one authority per colour. Falls back to the old typed values only if the op or the rig file is missing. Used by the two held.txt writers below.
+arm_colors() {
+    rc="$HOUSE/&.widgits/_shared-lib/ops/+x/rig_color_op.+x"; rg="$HOUSE/@.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl"
+    SKIN=$("$rc" "$rg" head 2>/dev/null) || SKIN=249,193,157
+    SLEEVE=$("$rc" "$rg" arm 2>/dev/null) || SLEEVE=64,72,67
+}
+
 # 2026-12-23 (D275, owner: health above the hotbar, hunger shown even though Doom does not use it, ammo near the right hand): publish the marine's HUD every action. The numbers come from the entity's stat
 # TABLE (@.apps/doom/hud.pdl, data) and its state projection ($ST) through the reusable C op `hud_op publish`, which writes the feed file atomically. This shell function holds NO logic of its own (owner
 # 2026-12-23: "why is the doom op .sh? we use C, pal or events"): this driver is LEGACY glue (created 2026-10-09, before the no-new-.sh rule) and is to be replaced by event pages calling ops (wishlist
@@ -338,13 +346,14 @@ write_gun() {
     root="$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"
     held="$root/pieces/system/held.txt"
     mkdir -p "$(dirname "$held")"
-    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\narm=\n' "$item" "$shape" "$model" > "$held"; kick_lines >> "$held"
+    arm_colors
+    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=%s\nsleeve=%s\nmodel=%s\narm=\n' "$item" "$shape" "$SKIN" "$SLEEVE" "$model" > "$held"; kick_lines >> "$held"
     # 2026-12-22 (owner: the first-person view should show the hand holding the gun): the engine draws the hand from <the window's own root>/pieces/system/held.txt, and an editor window opened after the first one is an INSTANCE with its own root, so the held item must be written to every window that is showing Doom, not only the main editor package.
     for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/ "$HOUSE/@.apps/piececraft-hq/"; do
         [ -f "${wr}pieces/world_01/state.txt" ] || continue
         grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
         mkdir -p "${wr}pieces/system"
-        printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\narm=\n' "$item" "$shape" "$model" > "${wr}pieces/system/held.txt"; kick_lines >> "${wr}pieces/system/held.txt"
+        printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=%s\nsleeve=%s\nmodel=%s\narm=\n' "$item" "$shape" "$SKIN" "$SLEEVE" "$model" > "${wr}pieces/system/held.txt"; kick_lines >> "${wr}pieces/system/held.txt"
     done
     feed="$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt"
     script="$HERE/doom_event.sh"

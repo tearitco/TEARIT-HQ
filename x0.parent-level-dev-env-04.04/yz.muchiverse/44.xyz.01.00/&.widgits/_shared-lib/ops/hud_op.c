@@ -4,7 +4,7 @@
  *                                                               else EMPTY; half-units = value * 2 / per (integer floor), value clamped to 0..max. Reusable for hearts, apples, armor, breath, XP.
  *   hud_op feed  <hud.pdl> <state.txt>                          reads a game's stat TABLE (data) and its state projection (key=value lines) and prints the feed variables the editor HUD rows read.
  * hud.pdl rows (` | ` separated, # comments):  STAT | id | kind | key | max | per | full | half | empty | label | placement | show
- *   kind: meter (glyph row) or text (label plus the number). key: the state.txt key that holds the value. max: a number, or a state key name. per: units per slot (meter only; - for text).
+ *   kind: meter (glyph row), number (compact: label plus value, a missing key reads as max) or text (label plus the number, missing = 0). key: the state.txt key that holds the value. max: a number, or a state key name. per: units per slot (meter only; - for text).
  *   full, half, empty: the glyphs (UTF-8; - for text). placement: above_hotbar or right_hand (the layout anchors of D275). show: always, or nonzero (hidden while the value is 0).
  *   A key missing from state.txt means FULL for a meter (a game that does not use hunger still shows the apples full) and 0 for text.
  * feed output (key=value, nothing else): hud_on=1, then for each placement P in {bar, hand}: hud_n_P=<count>, and per stat i: hud_P_i_text=<label> <glyphs or number>.  (placement above_hotbar -> bar, right_hand -> hand.)
@@ -96,7 +96,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
         snprintf(s->maxs, sizeof s->maxs, "%s", p[4]); snprintf(s->full, sizeof s->full, "%s", p[6]); snprintf(s->half, sizeof s->half, "%s", p[7]);
         snprintf(s->empty, sizeof s->empty, "%s", p[8]); snprintf(s->label, sizeof s->label, "%s", p[9]); snprintf(s->place, sizeof s->place, "%s", p[10]); snprintf(s->show, sizeof s->show, "%s", p[11]);
         int meterk = !strcmp(s->kind, "meter");
-        if ((!meterk && strcmp(s->kind, "text")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
+        if ((!meterk && strcmp(s->kind, "text") && strcmp(s->kind, "number")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
             fprintf(stderr, "ERR line %d: bad kind, placement or show\n", lineno); fclose(f); return 2;
         }
         if (meterk && (!num(p[5], &s->per) || s->per < 1 || s->per > 1000)) { fprintf(stderr, "ERR line %d: bad per\n", lineno); fclose(f); return 2; }
@@ -122,6 +122,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
                 meter(row, sizeof row, v, mx, s->per, s->full, s->half, s->empty);
                 snprintf(out[shown++], sizeof out[0], "%s %s", s->label, row);
             } else {
+                if (!strcmp(s->kind, "number") && !have) { long m2 = 0; if (num(s->maxs, &m2) || lookup(keys, vals, nk, s->maxs, &m2)) v = m2; }   /* kind number: a missing key reads as its max (a game that does not use hunger shows FOOD full), like the meter */
                 if (!strcmp(s->show, "nonzero") && v <= 0) continue;
                 if (v < 0) v = 0;
                 snprintf(out[shown++], sizeof out[0], "%s %ld", s->label, v);

@@ -7482,6 +7482,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             n_it++;
         }
         if (pin_i >= 0) colw = pin_w[pin_i];
+        if (at_pt && (elem_has_class(ov, "ov-anchor-bl") || elem_has_class(ov, "ov-anchor-br"))) colw = scaled(110);   /* 2026-12-23: a corner badge is narrow (owner: the HUD must not overlap the hotbar); wide enough for "FOOD 10" / "AMMO 50" */
         if (n_it == 0 && n_cl == 0 && n_st == 0) continue;      /* 2026-11-04: a bar with a text-input line (cli_io) but no item drew NOTHING (the editor's h-ai pane went blank when its last button was removed); an empty bar is still skipped */
         {
             int pad4 = scaled(4), wx = 0, hh;

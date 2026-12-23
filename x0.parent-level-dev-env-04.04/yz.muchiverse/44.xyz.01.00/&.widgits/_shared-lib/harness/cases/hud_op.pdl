@@ -7,7 +7,7 @@ CASE | setup
 SCRATCH |
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hud.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
 EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
-RUN | cp | $HOUSE/@.apps/doom/hud.pdl | $T/hud.pdl
+RUN | cp | $HOUSE/&.widgits/_shared-lib/harness/fixtures/hud_op.meter_table.pdl | $T/hud.pdl
 WRITE | s_full.txt | hp=100\nammo=50\narmor=0\n
 WRITE | s_95.txt | hp=95\nammo=46\narmor=25\n
 WRITE | s_5.txt | hp=5\nammo=0\n
@@ -88,5 +88,14 @@ EXPECT_OUT | hudh_y=420 | the-hand-position
 EXPECT_OUT_LACKS | OLD=keep | the-old-feed-was-replaced
 RUN | ls | $T
 EXPECT_OUT_LACKS | feed.txt.hud.tmp | no-temp-file-is-left-behind
+
+CASE | number_table
+RUN | cp | $HOUSE/@.apps/doom/hud.pdl | $T/doom_hud.pdl
+RUN | $T/hud.+x | feed | $T/doom_hud.pdl | $T/s_95.txt
+EXPECT_EXIT | 0 | the-live-doom-table-parses
+EXPECT_OUT | hud_bar_0_text=HP 95 | health-is-a-compact-number
+EXPECT_OUT | hud_bar_1_text=FOOD 10 | hunger-absent-from-the-state-reads-as-full-10
+EXPECT_OUT_LACKS | ♥ | no-glyph-hearts-in-the-compact-table
+EXPECT_OUT | hud_bar_2_text=ARMOR 25 | armor-is-a-compact-number-when-nonzero
 
 CLEAN |

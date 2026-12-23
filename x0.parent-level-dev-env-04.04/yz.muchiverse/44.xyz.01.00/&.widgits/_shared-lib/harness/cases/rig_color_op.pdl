@@ -1,0 +1,32 @@
+# rig_color_op (2026-12-23, owner: the first-person arm must be the same colour as the voxel arm): the viewmodel colours are DERIVED from the rig rows, not typed in the driver.
+# Hand values from the Asa rig file: head = 138,90,58 (the voxel arm's `skin` part), arm = 21,22,26 (sleeve). A role that is absent, a bad number, a missing file and a bad usage all fail loudly.
+# Negative control: the OLD hard-coded viewmodel skin 249,193,157 must NOT be what the rig returns.
+RESULTS | ../results/rig_color_op.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rc.+x | $HOUSE/&.widgits/_shared-lib/ops/rig_color_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | cp | $HOUSE/@.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/rig_asa.pdl | $T/rig.pdl
+WRITE | bad.pdl | RIG | head | 300 2 3\nRIG | hair | 1 2\nRIG | torso | 1 2 3 4\n
+CASE | colours
+RUN | $T/rc.+x | $T/rig.pdl | head
+EXPECT_EXIT | 0 | head-found
+EXPECT_OUT | 138,90,58 | head-is-the-voxel-skin-colour
+EXPECT_OUT_LACKS | 249,193,157 | not-the-old-hard-coded-skin
+RUN | $T/rc.+x | $T/rig.pdl | arm
+EXPECT_OUT | 21,22,26 | arm-is-the-sleeve-colour
+CASE | refusals
+RUN | $T/rc.+x | $T/rig.pdl | nosuchrole
+EXPECT_EXIT | 4 | an-absent-role-is-refused
+RUN | $T/rc.+x | $T/bad.pdl | head
+EXPECT_EXIT | 4 | a-number-over-255-is-refused
+RUN | $T/rc.+x | $T/bad.pdl | hair
+EXPECT_EXIT | 4 | two-numbers-is-refused
+RUN | $T/rc.+x | $T/bad.pdl | torso
+EXPECT_EXIT | 4 | four-numbers-is-refused
+RUN | $T/rc.+x | $T/missing.pdl | head
+EXPECT_EXIT | 3 | a-missing-file-exits-3
+RUN | $T/rc.+x | $T/rig.pdl
+EXPECT_EXIT | 2 | bad-usage-exits-2
+CLEAN |
