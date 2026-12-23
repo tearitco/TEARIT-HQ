@@ -1,0 +1,45 @@
+# rmmc_stats_op (draft 2026-12-23). Not installed in harness/cases.
+# The fold is vox_op. Survival on uses rmmc/vox/rules.pdl survival_hp_max 20 and survival_hunger_per_turn 1.
+# HAND: one move is turn 1 with survival still off, so hunger stays 0 (hunger_per_turn is 0 while survival is off).
+# Then SURVIVAL on, HURT 5: hp = 20 - 5 = 15, hunger stays 0 (hurt adds no turn).
+# Then wait 4 (turns 2..5): hunger 1,2,3,4. Turn 4 is a multiple of survival_regen_turns 4 and hunger is under 10, so hurt falls 5 to 4. hp = 16, hunger = 4.
+# A second HURT 3 makes hp 13. The file must not still say hp=16.
+RESULTS | ../results/rmmc_stats_op.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rmmc_stats_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_stats_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-the-draft
+RUN | gcc | -std=gnu11 | -Wall | -O2 | -o | $T/vox_op.+x | $HOUSE/@.apps/vox/ops/vox_op.c | -lm
+EXPECT_EXIT | 0 | vox_op-builds-the-fold-this-op-calls
+
+CASE | fold
+RUN | $T/vox_op.+x | move | $HOUSE/@.apps/rmmc/vox | $T/led | asa | 3 | 3 | 3
+EXPECT_EXIT | 0 | asa-spawns-one-turn-while-survival-is-off
+RUN | $T/vox_op.+x | survival | $HOUSE/@.apps/rmmc/vox | $T/led | on
+EXPECT_EXIT | 0 | survival-on-is-a-ledger-row
+RUN | $T/vox_op.+x | hurt | $HOUSE/@.apps/rmmc/vox | $T/led | asa | 5 | test
+EXPECT_EXIT | 0 | one-hurt-row
+RUN | $T/vox_op.+x | wait | $HOUSE/@.apps/rmmc/vox | $T/led | 4
+EXPECT_EXIT | 0 | four-turn-rows-folded-as-one-wait
+RUN | $T/rmmc_stats_op.+x | $T/vox_op.+x | $HOUSE/@.apps/rmmc/vox | $T/led | asa | $T/stats.txt
+EXPECT_EXIT | 0 | the-flat-file-is-written
+RUN | cat | $T/stats.txt
+EXPECT_OUT | hp=16 | sixteen-after-one-regen-tick
+EXPECT_OUT | hunger=4 | four-hunger-from-four-survival-turns
+
+CASE | negative-control
+RUN | $T/vox_op.+x | hurt | $HOUSE/@.apps/rmmc/vox | $T/led | asa | 3 | test
+EXPECT_EXIT | 0 | a-second-hurt-row
+RUN | $T/rmmc_stats_op.+x | $T/vox_op.+x | $HOUSE/@.apps/rmmc/vox | $T/led | asa | $T/stats.txt
+EXPECT_EXIT | 0 | the-file-is-rewritten
+RUN | cat | $T/stats.txt
+EXPECT_OUT | hp=13 | the-second-hurt-changes-hp
+EXPECT_OUT_LACKS | hp=16 | the-old-hp-must-not-remain
+
+CASE | refusals
+RUN | $T/rmmc_stats_op.+x
+EXPECT_EXIT | 2 | usage
+RUN | $T/rmmc_stats_op.+x | $T/vox_op.+x | $HOUSE/@.apps/rmmc/vox | $T/led | nobody | $T/no.txt
+EXPECT_EXIT | 3 | an-unknown-actor-is-exit-3
