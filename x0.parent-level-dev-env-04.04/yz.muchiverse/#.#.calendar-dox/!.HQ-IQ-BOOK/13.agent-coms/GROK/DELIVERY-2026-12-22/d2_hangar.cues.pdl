@@ -1,0 +1,54 @@
+# d2_hangar.cues.pdl, rewritten for the free-turn facts. Step 4 is the turn. Shots are steps 5 to 8.
+# READ: the bullet leaves at offset 800. A step plays on each move. Step 4 uses the step sound as the turn, because no turn sound exists in sfx.pdl. A growl plays when a monster wakes. A hit plays on arrival. Death plays when the imp dies.
+# GUESS: arrival is 800 plus 300 ms times shot_len. Death is 200 ms after the killing hit. Growl on a wake is at 400. Picture windows are guesses for the editor.
+# Step 1 has no sound. Step 9 has no sound: reload is not built, so reload_click and reload_slide stay unused.
+SFX | 2 | step | 0
+SFX | 2 | growl | 400
+SFX | 3 | step | 0
+SFX | 3 | growl | 400
+SFX | 4 | step | 0
+SFX | 5 | pistol_crack | 800
+SFX | 5 | pistol_thump | 800
+SFX | 5 | hit | 1700
+SFX | 6 | pistol_crack | 800
+SFX | 6 | pistol_thump | 800
+SFX | 6 | hit | 1400
+SFX | 7 | pistol_crack | 800
+SFX | 7 | pistol_thump | 800
+SFX | 7 | hit | 1100
+SFX | 7 | death | 1300
+SFX | 8 | pistol_crack | 800
+SFX | 8 | pistol_thump | 800
+SFX | 8 | growl | 2300
+FX | 1 | circle | marine | 0 | 2500 | fresh marine at 9,66 facing south
+FX | 1 | circle | imp1 | 0 | 2500 | asleep at 11,70
+FX | 1 | inset | imp2 | 0 | 2500 | flying demon at 13,62
+FX | 1 | circle | key | 0 | 2500 | red key block
+FX | 2 | arrow | marine | 0 | 1200 | east step to 10,66, now facing east
+FX | 2 | circle | imp1 | 400 | 2500 | imp1 wakes, still at 11,70
+FX | 2 | inset | imp2 | 0 | 2500 | demon still idle
+FX | 3 | arrow | marine | 0 | 1200 | east step to 11,66
+FX | 3 | circle | imp1 | 0 | 2500 | imp1 at 11,69
+FX | 3 | inset | imp2 | 0 | 2500 | demon chasing, still at 13,62
+FX | 4 | arrow | marine | 0 | 2000 | free turn, now facing south, no monster move
+FX | 4 | circle | imp1 | 0 | 2000 | imp1 stays at 11,69
+FX | 4 | inset | imp2 | 0 | 2000 | demon stays at 13,62
+FX | 5 | circle | flash | 800 | 1100 | muzzle flash, facing south
+FX | 5 | arrow | bolt | 800 | 1700 | bullet south across 3 cells
+FX | 5 | circle | imp1 | 1700 | 2500 | hit, 30 health to 20 at 11,68
+FX | 5 | inset | imp2 | 0 | 2500 | demon inset stays
+FX | 6 | circle | flash | 800 | 1100 | muzzle flash
+FX | 6 | arrow | bolt | 800 | 1400 | bullet south across 2 cells
+FX | 6 | circle | imp1 | 1400 | 2500 | imp1 at 11,67 with 10 health
+FX | 6 | inset | imp2 | 0 | 2500 | demon inset stays
+FX | 7 | circle | flash | 800 | 1100 | muzzle flash
+FX | 7 | arrow | bolt | 800 | 1100 | bullet south across 1 cell
+FX | 7 | circle | imp1 | 1100 | 2500 | imp1 dies at 0 health
+FX | 7 | inset | imp2 | 0 | 2500 | demon inset stays
+FX | 8 | circle | flash | 800 | 1100 | muzzle flash, no hit
+FX | 8 | arrow | bolt | 800 | 2300 | bullet south across 5 cells
+FX | 8 | circle | wall | 2300 | 2800 | the bullet meets the wall
+FX | 8 | circle | imp2 | 0 | 2800 | demon at 12,65, the next threat
+FX | 8 | inset | imp2 | 0 | 2800 | inset through step 8
+FX | 9 | label | marine | 0 | 3000 | built: moves, free turn, far shots, flash, hits, death, sound, inset
+FX | 9 | label | bolt | 0 | 3000 | not built: reload, sights, real-physics numbers, cutaway, real-time clock

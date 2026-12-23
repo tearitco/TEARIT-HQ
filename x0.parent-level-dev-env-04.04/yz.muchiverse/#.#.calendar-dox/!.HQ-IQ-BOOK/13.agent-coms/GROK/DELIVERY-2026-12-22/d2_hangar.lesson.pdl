@@ -1,0 +1,12 @@
+# Lesson d2_hangar (doom, 2026-12-22): far-shot line after the facing correction. Numbers are the new facts table (start, east, east2, free turn, fire1 to fire4).
+LESSON | d2 | The Doom hangar: turn to face, then a far shot
+NOTE | Turning costs no game turn. A shot follows the facing. Numbers come from the correction table, read after hangar move E, hangar turn R, and hangar fire.
+STEP | 1 | A fresh game | The marine is at 9,66 with 100 health and 50 bullets, facing south. Imp1 sleeps at 11,70 with 30 health. The flying demon imp2 is at 13,62 with 40 health, in the inset. The red block is the key. | -
+STEP | 2 | Move east | The marine steps east to 10,66 and faces east. Imp1 wakes and chases, still at 11,70 with 30 health. Imp2 stays idle at 13,62. | -
+STEP | 3 | East again | The marine is at 11,66, still facing east. Imp1 chases at 11,69. Imp2 is chasing and is still at 13,62 with 40 health. | -
+STEP | 4 | Free turn right | The marine stays at 11,66 and now faces south. Ammo is still 50. Imp1 stays at 11,69 and imp2 stays at 13,62. The turn adds no monster phase. | -
+STEP | 5 | Far shot south | Facing south. Shot length is 3. Imp1 falls from 30 health to 20 and is at 11,68. Ammo is 49. The bullet is drawn in slow motion. | -
+STEP | 6 | Shot two | Shot length is 2. Imp1 has 10 health at 11,67. Ammo is 48. The marine still has 100 health and still faces south. | -
+STEP | 7 | Shot three | Shot length is 1. Imp1 dies at 11,67 with 0 health. Ammo is 47. The marine still has 100 health. | -
+STEP | 8 | Shot at nothing | Shot length is 5 and the last hit is none. Ammo is 46. Imp2 is at 12,65 with 40 health, beside the marine at 11,66. | -
+STEP | 9 | Built and not built | Built: moves, a free turn, far shots with a moving bullet, the flash, hits, death, sound effects, and the inset. Not built: reload, aiming down the sights, the real-physics numbers, the cutaway film, and a real-time clock so the demon can move while we turn and fire. | -
