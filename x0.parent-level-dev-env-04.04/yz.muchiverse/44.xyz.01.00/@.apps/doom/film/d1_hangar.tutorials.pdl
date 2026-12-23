@@ -1,0 +1,5 @@
+# Rows to append to a book's tutorials.pdl to make the three Doom hangar films (copy into the scratch book; the book of record is the doom book, see the handoff doc).
+TUTORIAL | d1_hangar | * | D1 The Doom hangar (a film)  | film/d1_hangar.lesson.pdl
+VIDEO | v_d1_fp    | d1_hangar | film/d1_hangar.fp.lines.pdl    | random | 90 | -
+VIDEO | v_d1_third | d1_hangar | film/d1_hangar.third.lines.pdl | random | 90 | -
+VIDEO | v_d1_top   | d1_hangar | film/d1_hangar.top.lines.pdl   | random | 90 | -

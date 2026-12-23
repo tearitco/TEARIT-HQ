@@ -1,0 +1,10 @@
+# d1_hangar.fp.lines.pdl: English voice, Japanese subtitles. FIRST PERSON film.
+LINE | 1 | First person. We see through the marine's eyes, with the pistol in hand. A fresh game: the marine stands at nine, sixty-six, with a hundred health and fifty bullets. | 一人称視点です。海兵隊員の目で見て、手にはピストルを持っています。新しいゲームで、海兵隊員は9,66にいて、体力は100、弾は50発です。
+LINE | 2 | The marine steps east to ten, sixty-six. Every move is a real game command, written to the ledger. | 海兵隊員は東へ一歩進み、10,66に着きました。移動はすべて本物のゲームコマンドで、台帳に記録されます。
+LINE | 3 | East again, to eleven, sixty-six. The first imp walks toward us with its baked walk animation, and is now at eleven, sixty-nine. | もう一歩東へ進み、11,66です。最初のインプが、あらかじめ作られた歩行アニメーションで近づき、今は11,69にいます。
+LINE | 4 | South, to eleven, sixty-seven. The imp is right next to us at eleven, sixty-eight, and the big flying demon has woken up. | 南へ進んで11,67です。インプはすぐ隣の11,68に来て、大きな飛ぶ悪魔も目を覚ましました。
+LINE | 5 | Fire one. Ammo drops to forty-nine and the imp falls from thirty to twenty health. It hits back, and the marine is at ninety. | 一発目を撃ちました。弾は49発になり、インプの体力は30から20に減りました。インプも反撃し、海兵隊員の体力は90になりました。
+LINE | 6 | Fire two. The imp is at ten health, the marine at eighty, and ammo is forty-eight. | 二発目です。インプの体力は10、海兵隊員の体力は80、弾は48発です。
+LINE | 7 | Fire three. The imp reaches zero health and dies. It falls and lies on its blood pool. Ammo is forty-seven. | 三発目です。インプの体力は0になって倒れ、血だまりの上に横たわります。弾は47発です。
+LINE | 8 | The marine steps north to eleven, sixty-six. The corpse stays where it fell, and the big flying demon is closing in at eleven, sixty-five. | 海兵隊員は北へ進んで11,66に戻ります。死体は倒れた場所に残り、大きな飛ぶ悪魔が11,65まで迫っています。
+LINE | 9 | What is built, and what is not. Built: real movement, shooting, hit marks, death, a muzzle flash and a bullet trace for one action, and a shot sound. Not built yet: gun kickback, reload, and aiming down sights. An action takes about a tenth of a second. The redraw speed is still unmeasured. | できていること：本物の移動、射撃、命中の表示、死亡、一回の動作ぶんの銃口の光と弾道の線、発砲音。まだないもの：銃の反動、リロード、照準。一回の動作は約0.1秒ですが、画面の描き直しの速さはまだ測っていません。

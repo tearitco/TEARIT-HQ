@@ -1,0 +1,15 @@
+# hangar_third.pdl: the real Doom hangar playthrough, one point of view (third), camera set ONCE before step 1 (owner 2026-12-22). Run: play_shots_op <this> <outdir> from the house root.
+SESSION | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/board-viewer/pieces/sessions/1797939096-386850
+WINDOW | 0x2600002
+TOOLS | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/board-viewer/tools/+x
+ONCE |
+POV | tp | third | 2 | 180
+FACTS | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt | pos_x,pos_y,hp,ammo,mon.imp1.hp,mon.imp1.x,mon.imp1.y,mon.imp2.x,mon.imp2.y
+STEP | 01 | Start: fresh game | sh @.apps/piececraft-hq/ops/doom_event.sh restart_game
+STEP | 02 | Move east | sh @.apps/piececraft-hq/ops/doom_event.sh hangar move E
+STEP | 03 | Move east again | sh @.apps/piececraft-hq/ops/doom_event.sh hangar move E
+STEP | 04 | Move south | sh @.apps/piececraft-hq/ops/doom_event.sh hangar move S
+STEP | 05 | Fire 1 | sh @.apps/piececraft-hq/ops/doom_event.sh hangar fire
+STEP | 06 | Fire 2 | sh @.apps/piececraft-hq/ops/doom_event.sh hangar fire
+STEP | 07 | Fire 3 | sh @.apps/piececraft-hq/ops/doom_event.sh hangar fire
+STEP | 08 | Move north | sh @.apps/piececraft-hq/ops/doom_event.sh hangar move N

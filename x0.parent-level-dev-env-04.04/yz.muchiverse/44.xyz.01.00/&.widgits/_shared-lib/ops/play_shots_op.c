@@ -1,7 +1,7 @@
 /* play_shots_op - play a script of game steps and photograph each step from several points of view (written 2026-12-22 by a free worker, opencode subq-savant, judged by play_judge; reviewed and fixed by claude:
  * a comment is only a line that STARTS with # (paths here contain #), and real mode waits 1.5 s after key presses before a photo).
  * Usage: play_shots_op <script.pdl> <outdir> [--dry]   (--dry prints every command as `RUN ...` and `DONE steps=S shots=N`, runs and sleeps nothing)
- * Script rows (separator |): SESSION dir | WINDOW id | TOOLS dir (board_shot_op.+x, bv_keys.+x) | DRYHOME level yaw | POV name top x y yaw pitch panx pany panz level | POV name first level yaw | STEP id | caption | command words | FACTS file | key,key
+ * Script rows (separator |): SESSION dir | WINDOW id | TOOLS dir (board_shot_op.+x, bv_keys.+x) | DRYHOME level yaw | POV name top x y yaw pitch panx pany panz level | POV name first|third level yaw | STEP id | caption | command words | FACTS file | key,key
  * Every STEP runs its command, then for every POV sets the camera and takes the photo TWICE (the first draw shows the previous frame). Files: <outdir>/<step>_<pov>.png and steps.tsv (id, caption, facts).
  * Exit 0 ok, 2 bad script or usage, 6 a command failed. Skill game-film-pov-and-tools; harness case play_shots.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/play_shots_op.+x ops/play_shots_op.c */
@@ -44,6 +44,7 @@ typedef struct {
     char *tools;
     int dry_level;
     int dry_yaw;
+    int once;
     Pov *povs;
     int npovs, capovs;
     Step *steps;
@@ -231,6 +232,8 @@ static void parse_script(const char *path, Script *s) {
             if (nf < 2 || f[1][0] == '\0') fail2("TOOLS needs a directory");
             free(s->tools);
             s->tools = strdup(f[1]);
+        } else if (!strcmp(kind, "ONCE")) {
+            s->once = 1;
         } else if (!strcmp(kind, "DRYHOME")) {
             if (nf < 3) fail2("DRYHOME needs level and yaw");
             s->dry_level = atoi(f[1]);
@@ -250,8 +253,8 @@ static void parse_script(const char *path, Script *s) {
                 for (int i = 0; i < 8; i++) p.nums[i] = strdup(toks[i]);
                 p.level = atoi(p.nums[7]);
                 p.yaw = atoi(p.nums[2]);
-            } else if (!strcmp(f[2], "first")) {
-                p.kind = 1;
+            } else if (!strcmp(f[2], "first") || !strcmp(f[2], "third")) {
+                p.kind = !strcmp(f[2], "third") ? 2 : 1;   /* 1 first person (key y), 2 third person over the shoulder (key u) */
                 char **toks;
                 int nt;
                 gather_tokens(f, nf, 3, &toks, &nt);
@@ -487,6 +490,7 @@ int main(int argc, char **argv) {
 
         for (int pi = 0; pi < s.npovs; pi++) {
             Pov *pv = &s.povs[pi];
+            int setup = !(s.once && si > 0);   /* ONCE row: the camera is set before step 1 and never touched again (owner 2026-12-22: no POV change at every step) */
             char *png = make_png(outdir, st->id, pv->name);
 
             if (pv->kind == 0) {
@@ -499,7 +503,7 @@ int main(int argc, char **argv) {
                 av[k++] = (char *)"shot";
                 for (int j = 0; j < 8; j++) av[k++] = pv->nums[j];
                 av[k] = NULL;
-                do_run(av, dry);
+                if (setup) do_run(av, dry);
 
                 if (!dry) msleep(1500);
                 char *now[6] = {shot_tool, s.session, s.window, png,
@@ -511,13 +515,14 @@ int main(int argc, char **argv) {
                 assumed_level = pv->level;
                 assumed_yaw = pv->yaw;
             } else {
+              if (setup) {
                 char *f_av[4] = {bv_tool, s.session, (char *)"f", NULL};
                 do_run(f_av, dry);
                 assumed_level = s.dry_level;
                 assumed_yaw = s.dry_yaw;
                 if (!dry) read_state(s.session, &assumed_level, &assumed_yaw);
 
-                char *y_av[4] = {bv_tool, s.session, (char *)"y", NULL};
+                char *y_av[4] = {bv_tool, s.session, (char *)(pv->kind == 2 ? "u" : "y"), NULL};
                 do_run(y_av, dry);
                 if (!dry) read_state(s.session, &assumed_level, &assumed_yaw);
 
@@ -541,6 +546,7 @@ int main(int argc, char **argv) {
                     free(press);
                 }
                 assumed_yaw = pv->yaw;
+              }
 
                 if (!dry) msleep(1500);
                 char *now[6] = {shot_tool, s.session, s.window, png,

@@ -1,0 +1,12 @@
+# Lesson d1_hangar (doom, 2026-12-22): the real hangar playthrough, told in nine steps. The pictures are PHOTOGRAPHS of the real game window, taken by play_shots_op from hangar_<view>.pdl (one film per point of view: first person, third person, top-down).
+LESSON | d1 | The Doom hangar: a real playthrough
+NOTE | Every move and shot is a real game command (doom_event.sh), recorded in the ledger. Numbers on screen come from play_state.txt.
+STEP | 1 | A fresh game | The marine starts at 9,66 with 100 health and 50 bullets. The red block is the key. | -
+STEP | 2 | Move east | The marine steps east to 10,66. | -
+STEP | 3 | East again | East to 11,66. The first imp walks toward us (baked walk animation) and is at 11,69. | -
+STEP | 4 | Move south | South to 11,67. The imp is next to us at 11,68 and the flying demon wakes. | -
+STEP | 5 | Fire 1 | Ammo 49. The imp goes from 30 to 20 health and hits back: the marine has 90. | -
+STEP | 6 | Fire 2 | The imp has 10 health. The marine has 80. Ammo 48. | -
+STEP | 7 | Fire 3 | The imp reaches 0 health, dies, and lies on its blood pool. Ammo 47. | -
+STEP | 8 | Move north | The marine steps north to 11,66. The corpse stays. The flying demon is closing in at 11,65. | -
+STEP | 9 | Built and not built | Built: movement, shooting, hit marks, death, muzzle flash and bullet trace for one action, a shot sound. NOT built: gun kickback, reload, aiming down sights. An action takes about 0.1 s; the redraw speed is not measured yet. | -
