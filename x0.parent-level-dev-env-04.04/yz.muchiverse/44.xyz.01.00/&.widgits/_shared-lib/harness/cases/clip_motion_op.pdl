@@ -1,0 +1,64 @@
+# clip_motion_op (2026-12-22): fixtures by ffmpeg lavfi. Negative control: mutant verdict always MOVES.
+RESULTS | ../results/clip_motion_op.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/c.+x | $HOUSE/&.widgits/_shared-lib/ops/clip_motion_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | mkdir | -p | $T/st | $T/mv | $T/cr | $T/none
+EXPECT_EXIT | 0 | dirs-made
+RUN | sh | -c | for k in 0 1 2 3; do ffmpeg -v error -y -f lavfi -i color=c=red:s=320x160 -frames:v 1 $T/st/m_000$k.png; done
+EXPECT_EXIT | 0 | static-fixture-4-red-frames
+RUN | sh | -c | k=0; for c in red green blue white; do ffmpeg -v error -y -f lavfi -i color=c=$c:s=320x160 -frames:v 1 $T/mv/m_000$k.png; k=$((k+1)); done
+EXPECT_EXIT | 0 | moving-fixture-red-green-blue-white
+RUN | sh | -c | for k in 0 1 2 3; do ffmpeg -v error -y -f lavfi -i color=c=black:s=320x160 -vf drawbox=x=200:y=0:w=120:h=160:color=white@1:t=fill -frames:v 1 $T/cr/a.png; ffmpeg -v error -y -f lavfi -i color=c=black:s=320x160 -vf drawbox=x=$((200+k*10)):y=0:w=$((120-k*10)):h=160:color=white@1:t=fill -frames:v 1 $T/cr/m_000$k.png; done
+EXPECT_EXIT | 0 | crop-fixture-changes-only-in-right-region
+RUN | sh | -c | printf '4\n' > $T/st/m.fps; printf '4\n' > $T/mv/m.fps
+EXPECT_EXIT | 0 | fps-files-written
+
+CASE | verdicts
+RUN | sh | -c | $T/c.+x $T/st m > $T/st.out
+EXPECT_EXIT | 1 | static-clip-exits-1
+RUN | tail | -n | 1 | $T/st.out
+EXPECT_OUT_IS | CLIP frames=4 moving=0 peak=0 total=0 verdict=STATIC | HAND-static-last-line
+RUN | sh | -c | $T/c.+x $T/mv m > $T/mv.out
+EXPECT_EXIT | 0 | moving-clip-exits-0
+RUN | grep | -c | ^MOTION k=[0-9]* diff=[1-9] | $T/mv.out
+EXPECT_OUT_IS | 3 | three-MOTION-lines-with-diff-above-0
+RUN | grep | -c | verdict=MOVES | $T/mv.out
+EXPECT_OUT_IS | 1 | moving-verdict-MOVES
+RUN | sh | -c | $T/c.+x $T/cr m --crop 150:160:0:0 > $T/cr.out
+EXPECT_EXIT | 1 | crop-outside-the-change-is-STATIC-exit-1
+RUN | tail | -n | 1 | $T/cr.out
+EXPECT_OUT_IS | CLIP frames=4 moving=0 peak=0 total=0 verdict=STATIC | HAND-cropped-static
+RUN | sh | -c | $T/c.+x $T/cr m > $T/cr2.out
+EXPECT_EXIT | 0 | same-frames-uncropped-MOVE-so-crop-is-what-made-it-static
+
+CASE | mp4
+RUN | sh | -c | nice -n 15 $T/c.+x $T/mv m --mp4 $T/o.mp4 > $T/mp.out
+EXPECT_EXIT | 0 | mp4-run-exits-0
+RUN | test | -s | $T/o.mp4
+EXPECT_EXIT | 0 | mp4-file-written
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/o.mp4 \p awk '{d=$1-1.0; if (d<0) d=-d; print (d<=0.05)?"ok":"bad"}'
+EXPECT_OUT_IS | ok | HAND-duration-within-0.05-of-4-frames-at-4-fps
+
+CASE | errors
+RUN | $T/c.+x | $T/none | m
+EXPECT_EXIT | 2 | no-frames-exits-2
+RUN | $T/c.+x
+EXPECT_EXIT | 2 | no-arguments-exits-2
+RUN | $T/c.+x | $T/st | m | --bogus
+EXPECT_EXIT | 2 | unknown-option-exits-2
+
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/clip_motion_op.c | $T/m.c
+RUN | sed | -i | s/int ok = total >= minv;/int ok = 1;/ | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/clip_motion_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | sh | -c | $T/m.+x $T/st m > $T/m.out
+EXPECT_EXIT | 0 | the-mutant-runs-and-exits-0-on-the-static-clip
+RUN | grep | -q | verdict=STATIC | $T/m.out
+EXPECT_EXIT | 1 | CONTROL-static-assertion-FAILS-for-the-broken-op

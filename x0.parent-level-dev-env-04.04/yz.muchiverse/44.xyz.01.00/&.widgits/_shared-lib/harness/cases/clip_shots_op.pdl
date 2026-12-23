@@ -1,0 +1,63 @@
+# clip_shots_op (2026-12-22): dry mode + error exits only, HAND-valued from @.apps/doom/jobs/clip_judge.txt. Negative control: mutant k*step -> k+step.
+RESULTS | ../results/clip_shots_op.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/c.+x | $HOUSE/&.widgits/_shared-lib/ops/clip_shots_op.c
+EXPECT_EXIT | 0 | the-op-builds-from-source-with-no-warning
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p 0xw\nTOOLS \p /t\nFILMCLOCK \p /f/film_clock_op.+x\nT0 \p 1000\nCLIP \p a \p 3 \p 25 \p 30\nT0 \p 5000\nCLIP \p b \p 2 \p 100 \p 10\n' > $T/a.pdl
+EXPECT_EXIT | 0 | fixture-a-written
+RUN | sh | -c | printf 'RUN /f/film_clock_op.+x /s set 1000\nRUN /t/bv_keys.+x /s ~\nRUN /t/board_shot_op.+x /s 0xw /o/a_0000.png now\nRUN /t/board_shot_op.+x /s 0xw /o/a_0000.png now\nRUN /f/film_clock_op.+x /s set 1025\nRUN /t/bv_keys.+x /s ~\nRUN /t/board_shot_op.+x /s 0xw /o/a_0001.png now\nRUN /t/board_shot_op.+x /s 0xw /o/a_0001.png now\nRUN /f/film_clock_op.+x /s set 1050\nRUN /t/bv_keys.+x /s ~\nRUN /t/board_shot_op.+x /s 0xw /o/a_0002.png now\nRUN /t/board_shot_op.+x /s 0xw /o/a_0002.png now\nRUN /f/film_clock_op.+x /s clear\nRUN /f/film_clock_op.+x /s set 5000\nRUN /t/bv_keys.+x /s ~\nRUN /t/board_shot_op.+x /s 0xw /o/b_0000.png now\nRUN /t/board_shot_op.+x /s 0xw /o/b_0000.png now\nRUN /f/film_clock_op.+x /s set 5100\nRUN /t/bv_keys.+x /s ~\nRUN /t/board_shot_op.+x /s 0xw /o/b_0001.png now\nRUN /t/board_shot_op.+x /s 0xw /o/b_0001.png now\nRUN /f/film_clock_op.+x /s clear\nDONE clips=2 frames=5\n' > $T/a_want.txt
+EXPECT_EXIT | 0 | want-written
+
+CASE | dry-output
+RUN | sh | -c | $T/c.+x $T/a.pdl /o --dry > $T/a_got.txt
+EXPECT_EXIT | 0 | dry-run-exits-0
+RUN | cmp | -s | $T/a_got.txt | $T/a_want.txt
+EXPECT_EXIT | 0 | HAND-dry-output-is-exactly-the-21-RUN-lines-and-DONE
+RUN | sh | -c | $T/c.+x $T/a.pdl $T/out --dry > $T/b_got.txt
+EXPECT_EXIT | 0 | dry-run-with-a-real-outdir-name-exits-0
+RUN | test | -e | $T/out
+EXPECT_EXIT | 1 | dry-run-did-not-create-the-outdir
+RUN | sh | -c | printf 'SESSION \p /x/#.s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 7\nCLIP \p c \p 1 \p 1 \p 1\n' > $T/h.pdl; $T/c.+x $T/h.pdl /o --dry \p head -1
+EXPECT_OUT_IS | RUN /f/fc /x/#.s set 7 | hash-inside-a-path-is-kept
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 9\nFROM \p /nonexistent \p swing\nCLIP \p c \p 1 \p 1 \p 1\n' > $T/f.pdl; $T/c.+x $T/f.pdl /o --dry \p head -1
+EXPECT_OUT_IS | RUN /f/fc /s set 9 | FROM-ignored-in-dry-mode
+
+CASE | exit-2-scripts
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 5\n' > $T/noclip.pdl; $T/c.+x $T/noclip.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | noclip-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nCLIP \p c \p 1 \p 1 \p 1\n' > $T/not0.pdl; $T/c.+x $T/not0.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | not0-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nT0 \p 5\nCLIP \p c \p 1 \p 1 \p 1\n' > $T/nofc.pdl; $T/c.+x $T/nofc.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | nofc-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 5\nWHAT \p x\nCLIP \p c \p 1 \p 1 \p 1\n' > $T/badrow.pdl; $T/c.+x $T/badrow.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | badrow-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 5\nCLIP \p c \p 0 \p 1 \p 1\n' > $T/badnum-count0.pdl; $T/c.+x $T/badnum-count0.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | badnum-count0-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 5\nCLIP \p c \p 2 \p x \p 1\n' > $T/badnum-step-x.pdl; $T/c.+x $T/badnum-step-x.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | badnum-step-x-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 5\nCLIP \p c d \p 1 \p 1 \p 1\n' > $T/badname.pdl; $T/c.+x $T/badname.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | badname-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p 5\nCLIP \p c \p 1 \p 1\n' > $T/few-fields.pdl; $T/c.+x $T/few-fields.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | few-fields-exits-2
+RUN | sh | -c | printf 'SESSION \p /s\nWINDOW \p w\nTOOLS \p /t\nFILMCLOCK \p /f/fc\nT0 \p -4\nCLIP \p c \p 1 \p 1 \p 1\n' > $T/negative-t0.pdl; $T/c.+x $T/negative-t0.pdl /o --dry > /dev/null 2>&1
+EXPECT_EXIT | 2 | negative-t0-exits-2
+RUN | $T/c.+x
+EXPECT_EXIT | 2 | no-arguments-is-usage-exit-2
+RUN | $T/c.+x | $T/none.pdl | /o | --dry
+EXPECT_EXIT | 2 | missing-script-file-exits-2
+
+CASE | negative-control-broken-op
+CASE | negative-control-broken-op
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/clip_shots_op.c | $T/m.c
+RUN | sed | -i | s/c->t0 + k \* c->step_ms/c->t0 + k + c->step_ms/ | $T/m.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/ops/clip_shots_op.c | $T/m.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/m.+x | $T/m.c
+EXPECT_EXIT | 0 | the-mutant-builds
+RUN | sh | -c | $T/m.+x $T/a.pdl /o --dry > $T/m_got.txt
+EXPECT_EXIT | 0 | the-mutant-runs
+RUN | cmp | -s | $T/m_got.txt | $T/a_want.txt
+EXPECT_EXIT | 1 | CONTROL-exact-output-assertion-FAILS-for-the-broken-op
