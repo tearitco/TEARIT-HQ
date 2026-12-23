@@ -1,0 +1,95 @@
+# doom_aim (2026-12-23, D284): the WEAPON IS LOWERED until L2 raises it (owner: "arm should start down, but forward in direction of sight, till L2 is pressed"). `player aim on|off` is a ledger verb:
+# one row `IN | aim | on|off` plus the effect row `AIM | player | on|off`, a FREE action (no monster phase, no turn), the projection says aim=1|0, a fresh game is lowered (aim=0).
+# A repeat that changes nothing is refused (exit 3, no row), so a held button cannot flood the ledger; a hand-written row with an unknown value is refused by the replay.
+RESULTS | ../results/doom_aim.txt
+ENV | LC_ALL | C
+CASE | aim
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | $T/dh.+x | $T/house | project
+RUN | cat | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | aim=0 | a-fresh-game-has-the-weapon-LOWERED
+RUN | $T/dh.+x | $T/house | player | aim | on
+EXPECT_EXIT | 0 | aim-on
+RUN | cat | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | aim=1 | the-projection-says-raised
+RUN | tail | -n | 2 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT | IN \p aim \p on | the-input-row
+EXPECT_OUT | AIM \p player \p on | the-effect-row
+EXPECT_OUT_LACKS | phase | NO-monster-phase-after-aiming
+RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+CAPTURE | before
+RUN | $T/dh.+x | $T/house | player | aim | on
+EXPECT_EXIT | 3 | a-repeat-that-changes-nothing-is-refused
+RUN | awk | END{print NR} | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | $before | the-refusal-wrote-no-row
+RUN | $T/dh.+x | $T/house | player | move | E
+EXPECT_EXIT | 0 | CONTROL-a-move-while-aiming-replays-and-is-accepted
+RUN | cat | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | aim=1 | aiming-persists-through-a-move
+RUN | $T/dh.+x | $T/house | player | aim | off
+EXPECT_EXIT | 0 | aim-off
+RUN | cat | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | aim=0 | lowered-again
+RUN | $T/dh.+x | $T/house | player | aim | maybe
+EXPECT_EXIT | 2 | an-unknown-value-is-a-usage-error
+RUN | sh | -c | printf 'IN \p aim \p maybe\n' >> $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+RUN | $T/dh.+x | $T/house | player | move | W
+EXPECT_EXIT | 4 | a-hand-written-aim-row-with-an-unknown-value-is-refused-by-the-replay
+CASE | pose
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/doom/ops/+x
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+RUN | $T/dh.+x | $T/house | project
+RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -E | rig:asa 0 [0-9] 7$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT | rig:asa | a-fresh-marine-is-IDLE-with-the-weapon-LOWERED-pattern-7
+RUN | $T/dh.+x | $T/house | player | aim | on
+RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -E | rig:asa 0 [0-9] 0$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT | rig:asa | aiming-raises-the-weapon-idle-pattern-0
+RUN | $T/dh.+x | $T/house | player | move | E
+RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -E | rig:asa [0-9]{5,} [0-9] 1$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT | rig:asa | walking-while-aiming-is-pattern-1
+RUN | $T/dh.+x | $T/house | player | aim | off
+RUN | $T/dh.+x | $T/house | player | move | E
+RUN | $T/house/@.apps/doom/ops/+x/hangar_events_op.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | grep | -E | rig:asa [0-9]{5,} [0-9] 8$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT | rig:asa | walking-lowered-is-pattern-8
+RUN | grep | -c | rig:asa [0-9]{5,} [0-9] 1$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-CONTROL-lowered-never-writes-the-raised-pattern
+CASE | shell_and_keys
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/piececraft-hq/ops
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+WRITE | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=doom\ndesk_id=e1m1_hangar\n
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+EXPECT_EXIT | 0 | start
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | aim | on
+EXPECT_EXIT | 0 | the-game-shell-raises-the-weapon
+RUN | grep | aim= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | aim=1 | raised-through-the-shell
+RUN | grep | -c | IN \p phase | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play.txt
+EXPECT_OUT_IS | 0 | NO-monster-phase-after-aiming-through-the-shell
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | aim | on
+EXPECT_EXIT | 0 | a-held-button-repeating-aim-on-is-NOT-an-error-the-shell-swallows-the-refusal
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | aim | off
+EXPECT_EXIT | 0 | lowered-through-the-shell
+RUN | grep | aim= | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/play_state.txt
+EXPECT_OUT | aim=0 | lowered-through-the-shell
+RUN | sh | $T/house/@.apps/piececraft-hq/ops/doom_event.sh | hangar | aim | sideways
+EXPECT_EXIT | 2 | an-unknown-aim-value-is-refused
+RUN | grep | -E | ^VERB +\p 106 +\p DOOM_HANGAR:aim:on | $HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | aim:on | the-editor-binds-j-to-raise
+RUN | grep | -E | ^VERB +\p 107 +\p DOOM_HANGAR:aim:off | $HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | aim:off | the-editor-binds-k-to-lower
+RUN | grep | -E | ^VERB +\p 106 +\p DOOM_HANGAR:aim:on | $HOUSE/@.apps/doom/doom-pchq/pieces/system/keybinds.pdl
+EXPECT_OUT | aim:on | the-doom-book-binds-j-to-raise

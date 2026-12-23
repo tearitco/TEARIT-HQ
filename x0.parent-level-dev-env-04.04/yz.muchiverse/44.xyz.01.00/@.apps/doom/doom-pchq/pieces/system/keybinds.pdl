@@ -67,6 +67,8 @@ VERB         | 13                 | DOOM_HANGAR:use   # Enter (rmmc: use / take 
 VERB         | 110                | DOOM_HANGAR:fire
 VERB         | 32                 | DOOM_HANGAR:use
 VERB         | 46                 | DOOM_HANGAR:tick
+VERB         | 106                | DOOM_HANGAR:aim:on    # j: raise the weapon (pad L2 pressed); D284 (2026-12-23, owner: the gun arm hangs lowered until L2 raises it)
+VERB         | 107                | DOOM_HANGAR:aim:off   # k: lower the weapon (pad L2 released)
 
 # ── input options ──
 # multipress_compensator: 1 = bv_dispatch drops stale queued keys (a

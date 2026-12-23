@@ -1,5 +1,5 @@
 # doom_walk_pose (2026-12-23, owner: "arrow keys didnt seem to move ... use move animation for character from rmmc"): the marine row of events.txt now carries the FACING and a WALK pose.
-# A move writes `rig:asa <stamp> <dir> 1` (stamp = clock ms mod 1e9, dir 8 N / 6 E / 2 S / 4 W, pattern 1 = walk); the engine ends the walk by itself after rig_walk_ms, so a row needs no later rewrite.
+# D284 (2026-12-23): with the weapon LOWERED (the default, aim=0) the patterns are 8 (walk) and 7 (idle); a RAISED weapon keeps 1 and 0 (case doom_aim). A move writes `rig:asa <stamp> <dir> 8` (stamp = clock ms mod 1e9, dir 8 N / 6 E / 2 S / 4 W, pattern 1 = walk); the engine ends the walk by itself after rig_walk_ms, so a row needs no later rewrite.
 # A fire writes pattern 0 (the stamp is 0), so the standing pose stays after a shot.
 # FIXED 2026-12-23 (a pass that was luck): the scratch house copies the LIVE desk folder including its events.txt, and the events op writes nothing at turn 0, so a control that read events.txt before any action read the owner's live line (mid-walk, so the control failed). The controls now come after a real action (a shot at the start).
 # Negative control: the grep that passes after a move must FAIL on the line after the opening shot (exit 1), and the standing grep must pass there.
@@ -14,19 +14,19 @@ RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
 EXPECT_EXIT | 0 | start
 RUN | $T/dh.+x | $T/house | fire
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
-RUN | grep | -E | rig:asa [0-9]{5,} [0-9] 1$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+RUN | grep | -E | rig:asa [0-9]{5,} [0-9] 8$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_EXIT | 1 | control-after-the-opening-shot-the-marine-is-not-walking
-RUN | grep | -E | rig:asa 0 [0-9] 0$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+RUN | grep | -E | rig:asa 0 [0-9] 7$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_EXIT | 0 | control-after-the-opening-shot-the-marine-stands
 RUN | $T/dh.+x | $T/house | move | E
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
-RUN | grep | -E | rig:asa [0-9]{5,} 6 1$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+RUN | grep | -E | rig:asa [0-9]{5,} 6 8$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_EXIT | 0 | move-east-walks-and-faces-east
 RUN | $T/dh.+x | $T/house | move | S
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
-RUN | grep | -E | rig:asa [0-9]{5,} 2 1$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+RUN | grep | -E | rig:asa [0-9]{5,} 2 8$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_EXIT | 0 | move-south-walks-and-faces-south
 RUN | $T/dh.+x | $T/house | fire
 RUN | $T/he.+x | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
-RUN | grep | -E | rig:asa 0 2 0$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
+RUN | grep | -E | rig:asa 0 2 7$ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/events.txt
 EXPECT_EXIT | 0 | a-shot-returns-to-the-standing-pose-facing-south

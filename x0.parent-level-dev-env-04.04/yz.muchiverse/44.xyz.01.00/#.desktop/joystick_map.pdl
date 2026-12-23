@@ -1,12 +1,21 @@
-# joystick_map.pdl - which pad button sends which key (read by khtpm_joystick_daemon on every press, no restart needed).
-# Row: BUTTON, the button number the daemon logged in joystick_buttons_seen.txt, the relay key code (same codes as the keyboard: ASCII, 13 Enter, 27 Esc).
-# The key goes to the focused window, so these work as the keyboard letters do: with In ON they reach the game.
-# Owner 2026-11-26: "start mapping the keys to joys for play, like mining, jmp". Numbers 0-3 are the buttons seen being pressed; swap them here if the feel is wrong.
+# joystick_map.pdl - which pad button or stick sends which key (read by khtpm_joystick_daemon on EVERY event, no restart needed).
+# Row kinds (v5, 2026-12-23): BUTTON | n | down_code | up_code      CHORD | n | held_button | code_if_held | code_if_alone      AXISKEY | axis | neg_code | pos_code      REPEAT | rate_ms | first_ms
+# Key codes are the keyboard's: ASCII, 13 Enter, 27 Esc, 200 Up, 201 Down, 202 Left, 203 Right. The key goes to the focused window, so a pad works exactly as the keyboard letters do.
+# Button numbers of this pad (joymap-legend-ps2.md): the face buttons are printed 1 2 3 4 = numbers 0 1 2 3; L1 4, R1 5, L2 6, R2 7, Select 8, Start 9, L3 10, R3 11.
+# Owner 2026-12-23 (MGSV style): WASD look = the LEFT stick, the arrows move = the RIGHT stick and the D-pad; Enter = face button 3; L2 HOLDS the aim (the gun arm comes up while it is held), R2 fires while L2 is held (otherwise CQC, not built). "All changeable in the pdl."
 BUTTON | 0 | 32
 BUTTON | 1 | 98
-BUTTON | 2 | 103
+BUTTON | 2 | 13
 BUTTON | 3 | 109
-# 0 = space = jump | 1 = b = mine the faced block | 2 = g = place a block | 3 = m = craft
-# not mapped yet: Start (probably 9) to enter In mode, the shoulder buttons for turning (q and e), the rest. Press them and they appear in joystick_buttons_seen.txt first.
-# REPEAT: a held D-pad direction repeats. First number = ms between repeats, second = ms before the first repeat. Rate 0 = one step per press (the old behaviour).
+BUTTON | 5 | 103
+BUTTON | 6 | 106 | 107
+CHORD | 7 | 6 | 98 | 0
+# 0 = space (jump) | 1 = b (mine / fire) | 2 = Enter (use; enter In mode: see the design note, not proven) | 3 = m (craft) | 5 = R1 = g (place, moved here from button 2) | 6 = L2 = j on press (aim ON), k on release (aim OFF) | 7 = R2 = b only while L2 is held
+# Not mapped yet: 4 (L1), 8 (Select), 9 (Start), 10 (L3 sprint), 11 (R3 zoom).
+# THE STICKS: the physical axis numbers are NOT known (the D-pad is axes 0 and 1; axes 2 to 5 had never been read). FIRST GUESS: 2 and 3 = the left stick = look (a d / w s), 4 and 5 = the right stick = move (arrows). Move a stick and read #.desktop/joystick_axes_seen.txt, then fix the rows.
+AXISKEY | 2 | 97 | 100
+AXISKEY | 3 | 119 | 115
+AXISKEY | 4 | 202 | 203
+AXISKEY | 5 | 200 | 201
+# REPEAT: a held direction repeats. First number = ms between repeats, second = ms before the first repeat. Rate 0 = one step per press.
 REPEAT | 120 | 250

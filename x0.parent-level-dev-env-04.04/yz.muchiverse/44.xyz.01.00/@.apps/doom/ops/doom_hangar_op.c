@@ -104,6 +104,7 @@ typedef struct {
     int turns;
     int shot_dir, shot_len;   /* 2026-12-01: the path of the LAST input only (a shot's tracer; 0 length after a move). Derived by the replay, never stored. */
     int last_action;          /* 2026-12-01 (muzzle flash): 0 none (no input yet), 1 move, 2 fire: the kind of the LAST input. Derived by the replay. */
+    int aim;                  /* D284 (2026-12-23, owner: "arm starts down but forward until L2 is pressed"): 1 while the weapon is raised (a held L2, ledger rows `IN | aim | on` and `IN | aim | off`), 0 = lowered. Derived by the replay; a fresh game starts lowered. */
     char last_hit[32];        /* 2026-12-01 (hit flash): the id of the monster the LAST input hit, or empty. Derived by the replay, never stored. */
     /* 2026-12-22 (D259, animation cues): the number of the CURRENT player action (1 for the first input, +1 for each later player input; a phase
      * or a level row does not count) and, per kind, the action in which the cue happened. A cue lives until the next player input clears it,
@@ -122,7 +123,7 @@ typedef struct {
 
 /* 2026-12-01 (D196, roadmap step 4): one ledger input is a player step, a player shot, or ONE monster behaviour (a phase).
  * A phase has no direction: dir is the phase index (PH_SIGHT, PH_ATTACK, PH_CHASE). Every monster action is an IN | phase row. */
-enum { IN_MOVE, IN_SHOOT, IN_MELEE, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK, IN_TELEPORT };
+enum { IN_MOVE, IN_SHOOT, IN_MELEE, IN_PHASE, IN_LEVEL, IN_TURN, IN_USE, IN_RESTART, IN_TICK, IN_TELEPORT, IN_AIM };
 enum { PH_SIGHT, PH_ATTACK, PH_CHASE, PH_COUNT };
 static const char *PH_NAME[PH_COUNT] = { "sight", "attack", "chase" };
 typedef struct { int kind; int dir; int face; } Input; /* face is -1, or the look cardinal kept while strafing or stepping back */
@@ -165,7 +166,7 @@ static const char DIRCH[4] = { 'N', 'E', 'S', 'W' };
 static const char *DIRNAME = "NESW";
 
 static void usage(void) {
-    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | turn <L|R> | use | restart | save <1|2|3> | load <1|2|3> | player move <D> | player shoot <D> | player fire | player turn <L|R> | player use | player restart | phase <sight|attack|chase> | next | project | status\n");
+    fprintf(stderr, "usage: doom_hangar_op <house> move <N|E|S|W> | shoot <N|E|S|W> | fire | turn <L|R> | use | restart | save <1|2|3> | load <1|2|3> | player move <D> | player shoot <D> | player fire | player turn <L|R> | player aim <on|off> | player use | player restart | phase <sight|attack|chase> | next | project | status\n");
     exit(2);
 }
 
@@ -598,6 +599,7 @@ static void enter_level(World *w, int k) {
     w->woke = 0;
     w->shot_dir = -1; w->shot_len = 0;
     w->last_action = 0;
+    w->aim = 0;
     w->last_hit[0] = 0;
     w->hit_seq = 0; memset(w->walk_seq, 0, sizeof w->walk_seq); memset(w->atk_seq, 0, sizeof w->atk_seq); memset(w->dead_seq, 0, sizeof w->dead_seq);   /* D259: the cues of the old desk end with it */
 #endif
@@ -666,6 +668,12 @@ static int apply_input(World *w, Input in) {
         /* D197: only from the exit (status complete), only once, and only when a NEXT desk is loaded; otherwise refused (exit 3) */
         if (w->status != ST_COMPLETE || w->level != 0 || nlv < 2) return 3;
         enter_level(w, 1);
+        return 0;
+    }
+    if (in.kind == IN_AIM) {   /* D284: raise or lower the weapon: a STANCE, handled before the preamble below so it clears no cue (muzzle flash, hit mark, walk) and counts as no action; a free action (no monster phase); refused when dead or when it would change nothing, so a held button never floods the ledger */
+        if (w->status != ST_ALIVE || w->aim == (in.dir ? 1 : 0)) return 3;
+        w->aim = in.dir ? 1 : 0;
+        emit("AIM | player | %s", in.dir ? "on" : "off");
         return 0;
     }
     if (w->status != ST_ALIVE) return 3;
@@ -846,6 +854,8 @@ static int generate(const Input *ins, int n, World *w) {
             emit("IN | level | %s", LV[1].r.desk);          /* the NEXT desk's name (D197); a refused row is not kept */
         } else if (ins[i].kind == IN_TELEPORT) {
             emit("IN | teleport | %s", ins[i].dir >= 0 && ins[i].dir < npt ? PT[ins[i].dir].id : "?");   /* D281; a refused row is not kept */
+        } else if (ins[i].kind == IN_AIM) {
+            emit("IN | aim | %s", ins[i].dir ? "on" : "off");
         } else if (ins[i].kind == IN_TURN) {
             emit("IN | turn | %c", ins[i].dir ? 'R' : 'L');
         } else if (ins[i].kind == IN_USE) {
@@ -877,6 +887,7 @@ static void write_projection(const char *path, const World *w) {
         char sd[8] = "none";   /* the direction letter of the last shot, or none after a move */
         if (w->shot_dir >= 0) { sd[0] = DIRCH[w->shot_dir]; sd[1] = 0; }
         fprintf(f, "shot_dir=%s\nshot_len=%d\n", sd, w->shot_len);
+        fprintf(f, "aim=%d\n", w->aim);
         fprintf(f, "last_action=%s\n", w->last_action == 2 ? "fire" : w->last_action == 1 ? "move" : "none");
         fprintf(f, "last_hit=%s\n", w->last_hit[0] ? w->last_hit : "none");
         fprintf(f, "last_hit_seq=%d\n", w->hit_seq);   /* D259: the player action that made the hit (0 = none); the drawing side restarts the hit clip when it changes */
@@ -946,6 +957,10 @@ int main(int argc, char **argv) {
             else if (argv[4][0] == 'R' && !argv[4][1]) new_dir = 1;
             else usage();
             new_kind = IN_TURN; pl_verb = "turn";
+        } else if (!strcmp(argv[3], "aim")) {   /* D284: player aim on|off */
+            if (argc != 5 || (strcmp(argv[4], "on") && strcmp(argv[4], "off"))) usage();
+            new_dir = !strcmp(argv[4], "on");
+            new_kind = IN_AIM; pl_verb = "aim";
         } else if (!strcmp(argv[3], "teleport")) {   /* D281: player teleport <portal id> */
             if (argc != 5) usage();
             tp_id = argv[4];   /* resolved after the portals are loaded (below) */
@@ -1052,6 +1067,11 @@ int main(int argc, char **argv) {
             nin++;
             continue;
         }
+        if (!strcmp(fl[1], "aim") && (!strcmp(fl[2], "on") || !strcmp(fl[2], "off"))) {   /* D284 */
+            ins[nin].kind = IN_AIM; ins[nin].dir = !strcmp(fl[2], "on");
+            nin++;
+            continue;
+        }
         if (!strcmp(fl[1], "teleport")) {   /* D281: an unknown portal id is not parsed here: the whole-file replay refuses the ledger */
             int pi = portal_index(fl[2]);
             if (pi < 0) continue;
@@ -1132,7 +1152,7 @@ int main(int argc, char **argv) {
         rc = generate(ins, ncount, &w);
         if (rc) {
             if (new_kind == IN_TURN) fprintf(stderr, "refused by a rule: turn %c\n", new_dir ? 'R' : 'L');
-            else if (new_kind == IN_LEVEL || new_kind == IN_PHASE || new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK || new_kind == IN_TELEPORT)
+            else if (new_kind == IN_LEVEL || new_kind == IN_PHASE || new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK || new_kind == IN_TELEPORT || new_kind == IN_AIM)
                 fprintf(stderr, "refused by a rule: %s\n", pl_verb[0] ? pl_verb : verb);
             else fprintf(stderr, "refused by a rule: %s %c\n", pl_verb[0] ? pl_verb : verb, DIRCH[new_dir]);
             return 3;
@@ -1151,7 +1171,7 @@ int main(int argc, char **argv) {
         printf("ok phase %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", PH_NAME[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else if (new_kind == IN_TURN)
         printf("ok turn %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", new_dir ? 'R' : 'L', ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
-    else if (new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK || new_kind == IN_TELEPORT)
+    else if (new_kind == IN_USE || new_kind == IN_RESTART || new_kind == IN_TICK || new_kind == IN_TELEPORT || new_kind == IN_AIM)
         printf("ok %s status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);
     else
         printf("ok %s %c status=%s pos_x=%d pos_y=%d hp=%d ammo=%d\n", pl_verb, DIRCH[new_dir], ST_NAME[w.status], w.px, w.py, w.hp, w.ammo);

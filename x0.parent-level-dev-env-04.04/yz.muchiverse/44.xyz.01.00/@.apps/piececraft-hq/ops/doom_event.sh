@@ -512,6 +512,7 @@ case "$VERB" in
             tick) ;;
             shoot) ;;
             teleport) ;;   # D281: a portal button (the right bar); a FREE action: the raw op, no monster phase (like turning)
+            aim) case "$A3" in on|off) ;; *) exit 2 ;; esac ;;   # D284: raise or lower the weapon (a held L2): a STANCE row, a free action, the raw op
             *) exit 2 ;;
         esac
         # 2026-12-01 (D196, roadmap step 4): a player move or fire is the PLAYER page alone (`player move|fire`, no monster phase), then the
@@ -523,6 +524,10 @@ case "$VERB" in
             "$OPBIN" "$HOUSE" melee || exit $?
         elif [ "$A2" = tick ]; then
             "$OPBIN" "$HOUSE" tick || exit $?
+        elif [ "$A2" = aim ]; then
+            "$OPBIN" "$HOUSE" player aim "$A3"; RC=$?
+            [ "$RC" -eq 3 ] && RC=0   # refused = it would change nothing (already raised or lowered): not an error for a held button
+            [ "$RC" -eq 0 ] || exit $RC
         elif [ "$A2" = teleport ]; then
             [ -n "$A3" ] || exit 2
             "$OPBIN" "$HOUSE" player teleport "$A3" || exit $?

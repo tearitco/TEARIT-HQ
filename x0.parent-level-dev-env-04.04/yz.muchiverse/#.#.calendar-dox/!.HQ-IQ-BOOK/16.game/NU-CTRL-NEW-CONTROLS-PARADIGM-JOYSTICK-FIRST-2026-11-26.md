@@ -54,3 +54,23 @@ Owner: use Metal Gear Solid / GTA / Minecraft style controls; the same map shoul
 **Open:** how Start enters In mode (the key sequence the editor accepts is not found yet; a relayed `1` + Enter did nothing, a real click works); whether L1 / R1 cycling should wrap; whether the hotbar is hidden in In mode or only dimmed.
 
 **Animations (owner 2026-11-26: Assassin's Creed, take-downs, weapon animations, climbing: "std animations since they will reappear in lots of games"):** the intents of D143 trigger the same ledger verbs and therefore the same clips. The standard clip list, what exists today and what is not a simple clip (two-actor take-downs, no IK) are in `BOX-LIMB-RIG-FOR-WALKING-CHARACTERS-2026-11-25.md`, last section. Intent -> ledger verb -> pose -> clip is one chain, so a pad, a harness and a model all start the same animation.
+
+## MGSV table, 2026-12-23 (owner pasted the Metal Gear Solid V PS4 controls; the Doom hangar is the first game; all of it changeable in `#.desktop/joystick_map.pdl`)
+Owner decisions: WASD = LOOK = the LEFT stick; the arrows = MOVE = the RIGHT stick (the D-pad too); pad button 3 = Enter; the gun arm starts LOWERED (down and a little forward) until L2 is held, which raises it (up and forward, as before); R2 fires while L2 is held, otherwise it is a CQC strike. Games like this should also move DIAGONALLY. Test the melee and stance ideas on a humanoid enemy (the green voxel Kenney monster).
+| MGSV control | Pad button (this pad) | Status 2026-12-23 |
+|---|---|---|
+| Aim (hold L2) | 6 | BUILT: `j` on press, `k` on release; ledger verb `player aim on/off`; case `doom_aim` 39/0, `joy_map` 37/0; arm raised and lowered photographed |
+| Fire (R2 while aiming) | 7 | BUILT: a CHORD row sends `b` only while L2 is held |
+| CQC strike (tap R2 without L2) | 7 | NOT BUILT: the alone code is 0 (nothing); needs a melee ledger verb on a humanoid enemy |
+| CQC grab / chokehold (hold R2 without L2) | 7 held | NOT BUILT (needs a take-down verb, two actors: see BOX-LIMB-RIG doc last section) |
+| Walk / jog by stick tilt | right stick | NOT BUILT: the stick is digital here (axis zones); tilt needs the analog value |
+| Sprint (L3 while moving) | 10 | NOT BUILT (a pose clip plus a faster move rule) |
+| Crouch / stand (X), prone (hold X) | a face button | NOT BUILT (ledger verb plus clips: Grok task) |
+| Quick dive (Square while moving) | a face button | NOT BUILT |
+| Climb / vault / action (Triangle) | a face button | partly: Enter = use (doors, lifts) |
+| Binoculars (hold R1), zoom (R3) | 5, 11 | NOT BUILT (R1 is `g` place for now) |
+| Radio / call (tap L1), interrogate (hold L1 on a grab) | 4 | NOT BUILT |
+| Carry a body (hold Circle) | a face button | NOT BUILT |
+| iDroid map (touch pad) | Select 8 / Start 9 | NOT BUILT |
+| Diagonal move | stick both axes | NOT BUILT: the grid is four-way and the facing has four values; the stick sends two arrows in turn (a staircase) until the rule op has an eight-way move |
+**Open facts:** which axis numbers the two sticks are (the daemon logs every axis that crosses the threshold in `#.desktop/joystick_axes_seen.txt`; the map's `AXISKEY` rows 2 to 5 are a labelled first guess); and how Enter enters In mode (a relayed `1` plus Enter did nothing in 2026-11-26; Enter by itself is the game's "use"). Both need the owner's hands on the pad once.
