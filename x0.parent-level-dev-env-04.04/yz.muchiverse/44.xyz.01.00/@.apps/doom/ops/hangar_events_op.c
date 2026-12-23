@@ -16,6 +16,12 @@
 #include <time.h>
 /* D259: the stamp of a cue row = CLOCK_MONOTONIC ms modulo 1e9, the clock the engine reads (the rmmc held-arm swing standard); see bv_vanim.h */
 static long stamp_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)((t.tv_sec * 1000LL + t.tv_nsec / 1000000) % 1000000000LL); }
+/* D260 (2026-12-22): the SCALE row of rig_<id>.pdl beside the events (a baked monster's world size as a multiple of the old box figure; 1 when the rig has none). The pool and the blood
+ * mark grow with it, so they are not hidden under a bigger body. Read once per monster per projection; a missing file or row = 1. */
+static float rig_scale(const char *dir, const char *id) {
+    char p[1200], l[200]; float s = 1.0f; snprintf(p, sizeof p, "%s/rig_%s.pdl", dir, id); FILE *rf = fopen(p, "r"); if (!rf) return 1.0f;
+    while (fgets(l, sizeof l, rf)) { char *b = strchr(l, '|'); if (!strncmp(l, "SCALE", 5) && b) { float v = (float)atof(b + 1); if (v >= 0.25f && v <= 4.0f) s = v; } }
+    fclose(rf); return s; }
 #define MAXM 16
 typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp, walk, atk, died; } Mon;
 static Mon m[MAXM]; static int nm;
@@ -132,10 +138,12 @@ int main(int argc, char **argv) {
         for (int i = 0; i < nm; i++) {
             if (!m[i].has_x || !m[i].has_y || !m[i].has_s || !strcmp(m[i].state, "dead") || m[i].maxhp <= 0 || m[i].hp >= m[i].maxhp) continue;
             float fr = (float)(m[i].maxhp - m[i].hp) / (float)m[i].maxhp; if (fr > 1.f) fr = 1.f;
-            float e = 0.04f + 0.13f * fr;   /* half edge */
+            float sc = rig_scale(dest ? dest : argv[1], m[i].id);   /* D260 */
+            float k = 1.0f + 0.6f * (sc - 1.0f), off = 0.28f + 0.29f * (sc - 1.0f), yc = sc > 1.0f ? 2.0f - 0.45f * (sc > 2.0f ? 1.0f : sc - 1.0f) : 2.0f, hh = 0.15f * k;   /* edge, distance from the centre (kept inside the cell: the baked horned demon body reaches 0.41 to 0.68 from its centre (measured from its voxels), the cell edge is at 0.5, a plate beyond it hides inside the neighbour), height of the plate */
+            float e = (0.04f + 0.13f * fr) * k;   /* half edge */
             int ddx = hx - m[i].x, ddy = hy - m[i].y;
-            if (abs(ddx) >= abs(ddy)) { float fx = ddx >= 0 ? 0.78f : 0.22f; fprintf(f, "%d %d 150 8 8 blood 0 0 0 %.3f 1.85 %.3f %.3f 2.15 %.3f\n", m[i].x, m[i].y, fx - 0.02f, 0.5f - e, fx + 0.02f, 0.5f + e); }
-            else { float fz = ddy >= 0 ? 0.78f : 0.22f; fprintf(f, "%d %d 150 8 8 blood 0 0 0 %.3f 1.85 %.3f %.3f 2.15 %.3f\n", m[i].x, m[i].y, 0.5f - e, fz - 0.02f, 0.5f + e, fz + 0.02f); }
+            if (abs(ddx) >= abs(ddy)) { float fx = ddx >= 0 ? 0.5f + off : 0.5f - off; fprintf(f, "%d %d 230 20 20 blood 0 0 0 %.3f %.3f %.3f %.3f %.3f %.3f\n", m[i].x, m[i].y, fx - 0.02f, yc - hh, 0.5f - e, fx + 0.02f, yc + hh, 0.5f + e); }
+            else { float fz = ddy >= 0 ? 0.5f + off : 0.5f - off; fprintf(f, "%d %d 230 20 20 blood 0 0 0 %.3f %.3f %.3f %.3f %.3f %.3f\n", m[i].x, m[i].y, 0.5f - e, yc - hh, fz - 0.02f, 0.5f + e, yc + hh, fz + 0.02f); }
         }
 #endif
     for (int i = 0; i < nm; i++) {
@@ -144,7 +152,8 @@ int main(int argc, char **argv) {
         /* 2026-12-01 (Doom death pose): a dead monster keeps its POOL and its RIG, the rig in pose 6 (the lying pose: no STATE row in the
          * rig file, so the rest pose; bv_render_3d BV_RIG_POSE_LYING flattens it onto the floor along its facing). */
         if (!strcmp(m[i].state, "dead")) {
-            fprintf(f, "%d %d 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88\n", m[i].x, m[i].y);
+            { float ph = 0.38f + 0.18f * (rig_scale(dest ? dest : argv[1], m[i].id) - 1.0f); if (ph > 0.9f) ph = 0.9f; if (ph < 0.2f) ph = 0.2f;   /* D260: half width of the pool */
+              fprintf(f, "%d %d 120 0 0 pool 0 0 0 %.2f 1.00 %.2f %.2f 1.04 %.2f\n", m[i].x, m[i].y, 0.5f - ph, 0.5f - ph, 0.5f + ph, 0.5f + ph); }
 #ifndef HE_MUT_NO_LYING   /* sabotage build (harness doom_dead): the dead monster has no lying rig row */
             /* Field order is index, direction, pattern. Pattern 6 is the lying pose. Direction 2 keeps a facing. 0 6 0 put the 6 in the facing and the body stayed upright. */
             fprintf(f, "%d %d 200 40 40 rig:%s 0 2 6\n", m[i].x, m[i].y, m[i].id);

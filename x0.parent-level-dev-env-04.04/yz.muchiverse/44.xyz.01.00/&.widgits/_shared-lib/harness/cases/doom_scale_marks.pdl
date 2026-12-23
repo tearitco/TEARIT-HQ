@@ -1,0 +1,26 @@
+# doom_scale_marks (2026-12-22, D260): the blood plate and the pool grow with the monster's rig SCALE (the SCALE row of rig_<id>.pdl beside the events), so a baked body does not hide them.
+# Scratch folder with a hand-written play_state.txt (a projection; the events op only reads it) and two rig files. The player is NORTH of every monster (pos 5,3).
+# HAND VALUES (arithmetic by hand from the formulas in hangar_events_op.c; fr = hp lost / max = 20/30):
+#   no rig (scale 1): the OLD numbers: edge e = 0.04 + 0.13 * 0.6667 = 0.12667; the plain monster (8,5) is more east-west than north-south from the player, so its plate is on the x face: x 0.20..0.24 (0.28 west of the centre), y 1.85..2.15, z 0.373..0.627; pool 0.12..0.88.
+#   SCALE 2: k = 1.6, e = 0.12667 * 1.6 = 0.20267 -> x 0.297..0.703; off = 0.28 + 0.29 = 0.57 -> z = 0.5 - 0.57 = -0.07, plate -0.09..-0.05; yc = 2.0 - 0.45 = 1.55, half height 0.15 * 1.6 = 0.24 -> y 1.31..1.79;
+#   pool half width 0.38 + 0.18 = 0.56 -> -0.06..1.06.
+RESULTS | ../results/doom_scale_marks.txt
+ENV | LC_ALL | C
+CASE | scale_marks
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | events-op-compiles
+WRITE | d/rig_big.pdl | MODEL \p x.vanim\nSCALE \p 2\n
+WRITE | d/play_state.txt | status=alive\npos_x=5\npos_y=3\nlast_action=move\nlast_hit=none\nmon.big.state=chase\nmon.big.x=5\nmon.big.y=5\nmon.big.hp=10\nmon.big.maxhp=30\nmon.plain.state=chase\nmon.plain.x=8\nmon.plain.y=5\nmon.plain.hp=10\nmon.plain.maxhp=30\nmon.corpse.state=dead\nmon.corpse.x=5\nmon.corpse.y=8\nmon.corpse.hp=0\nmon.corpse.maxhp=30\n
+WRITE | d/rig_corpse.pdl | SCALE \p 2\n
+RUN | $T/he.+x | $T/d
+EXPECT_EXIT | 0 | events-written
+EXPECT_HAS | $T/d/events.txt | 5 5 230 20 20 blood 0 0 0 0.297 1.310 -0.090 0.703 1.790 -0.050 | scale-2-plate-moves-out-and-grows
+EXPECT_HAS | $T/d/events.txt | 8 5 230 20 20 blood 0 0 0 0.200 1.850 0.373 0.240 2.150 0.627 | no-rig-keeps-the-old-plate-numbers-on-the-x-face
+EXPECT_HAS | $T/d/events.txt | 5 8 120 0 0 pool 0 0 0 -0.06 1.00 -0.06 1.06 1.04 1.06 | scale-2-pool-is-wider
+RUN | grep | -qF | 8 5 120 0 0 pool | $T/d/events.txt
+EXPECT_EXIT | 1 | negative-control-the-live-plain-monster-has-no-pool
+WRITE | e/play_state.txt | status=alive\npos_x=5\npos_y=3\nlast_action=move\nlast_hit=none\nmon.plain.state=dead\nmon.plain.x=8\nmon.plain.y=5\nmon.plain.hp=0\nmon.plain.maxhp=30\n
+RUN | $T/he.+x | $T/e
+EXPECT_HAS | $T/e/events.txt | 8 5 120 0 0 pool 0 0 0 0.12 1.00 0.12 0.88 1.04 0.88 | no-rig-keeps-the-old-pool-numbers
+CLEAN |

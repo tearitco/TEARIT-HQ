@@ -1,0 +1,26 @@
+# monster_rigs (2026-12-22, D259): every MONSTER id of a desk has a rig_<id>.pdl in that desk's folder, and that rig's MODEL row names a baked file that exists in @.apps/doom/models/monsters.
+# Found because the annex bolt monster had no rig at all and was invisible. Desks and ids (HAND, from hangar/rules.pdl and hangar/e1m2_annex.pdl): e1m1_hangar imp1 imp2; e1m2_annex imp1 bolt.
+# The nukage desk (imp1 only, no rig folder yet) is NOT checked: it has no rig files at all, listed as open in the creature doc.
+RESULTS | ../results/monster_rigs.txt
+ENV | LC_ALL | C
+CASE | rigs
+SCRATCH |
+RUN | grep | -h | ^MODEL | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_imp1.pdl
+EXPECT_OUT | MODEL \p demon-horned.vanim | e1m1_hangar-imp1-names-demon-horned
+RUN | test | -f | $HOUSE/@.apps/doom/models/monsters/demon-horned.vanim
+EXPECT_EXIT | 0 | demon-horned-baked-file-exists
+RUN | grep | -h | ^MODEL | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/rig_imp2.pdl
+EXPECT_OUT | MODEL \p demon-flying.vanim | e1m1_hangar-imp2-names-demon-flying
+RUN | test | -f | $HOUSE/@.apps/doom/models/monsters/demon-flying.vanim
+EXPECT_EXIT | 0 | demon-flying-baked-file-exists
+RUN | grep | -h | ^MODEL | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m2_annex/rig_imp1.pdl
+EXPECT_OUT | MODEL \p demon-horned.vanim | e1m2_annex-imp1-names-demon-horned
+RUN | test | -f | $HOUSE/@.apps/doom/models/monsters/demon-horned.vanim
+EXPECT_EXIT | 0 | demon-horned-baked-file-exists
+RUN | grep | -h | ^MODEL | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m2_annex/rig_bolt.pdl
+EXPECT_OUT | MODEL \p skeleton.vanim | e1m2_annex-bolt-names-skeleton
+RUN | test | -f | $HOUSE/@.apps/doom/models/monsters/skeleton.vanim
+EXPECT_EXIT | 0 | skeleton-baked-file-exists
+RUN | test | -f | $HOUSE/@.apps/piececraft-hq/pieces/system/maps/doom/e1m2_annex/rig_nobody.pdl
+EXPECT_EXIT | 1 | negative-control-a-monster-without-a-rig-file-fails-the-same-test
+CLEAN |
