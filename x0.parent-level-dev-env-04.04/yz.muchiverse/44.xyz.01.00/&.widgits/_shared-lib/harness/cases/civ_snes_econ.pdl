@@ -324,7 +324,7 @@ MKDIR | m7/ops/+x
 RUN | cp | $T/fx/rules.pdl | $T/m7/rules.pdl
 RUN | cp | $T/fx/text.pdl | $T/m7/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m7/civ_op.c
-RUN | sed | -i | s/int sh = dis ? 0 : Y\[i\]\[1\] + /int sh = dis ? 0 : Y[i][0] + / | $T/m7/civ_op.c
+RUN | sed | -i | s/int sh = dis ? 0 : Y\[i\]\[1\] \* (100/int sh = dis ? 0 : Y[i][0] * (100/ | $T/m7/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m7: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c

@@ -63,8 +63,8 @@ typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, 
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
-static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module", "granary", "aqueduct", "library", "temple", "marketplace" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
-#define NKIND 13
+static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module", "granary", "aqueduct", "library", "temple", "marketplace", "walls", "harbor", "university", "amphitheater", "smithy" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
+#define NKIND 18
 #define NUNITKIND 4
 static char msg[160];                      /* the last refusal reason */
 
@@ -475,7 +475,7 @@ static void all_yields(World *W, int out[MAXC][3]) {
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i]; tile_yield(W, c->civ, c->x, c->y, out[i]); wkn[i] = 0;
         for (int n = 0; n < c->size; n++) { int best = -1, bx = 0, by = 0, bo[3] = { 0, 0, 0 };
             for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) { if ((!dx && !dy) || dx * dx + dy * dy > rsq || !in_map(W, c->x + dx, c->y + dy)) continue;
-                int x = wnx(W, c->x + dx), y = c->y + dy; if (claimed[y * W->w + x]) continue; int o[3]; tile_yield(W, c->civ, x, y, o); int s = wf * o[0] + wr * o[1] + wt * o[2];
+                int x = wnx(W, c->x + dx), y = c->y + dy; if (claimed[y * W->w + x]) continue; int o[3]; tile_yield(W, c->civ, x, y, o); if ((c->bld & 64) && W->ter[y * W->w + x] == WATER) o[0] += rule("bld_harbor_water_food"); int s = wf * o[0] + wr * o[1] + wt * o[2];
                 if (s > best) { best = s; bx = x; by = y; bo[0] = o[0]; bo[1] = o[1]; bo[2] = o[2]; } }
             if (best < 0) break;
             claimed[by * W->w + bx] = 1; for (int k = 0; k < 3; k++) out[i][k] += bo[k];
@@ -500,6 +500,7 @@ static void city_hap(World *W, int Y[MAXC][3], int i, int o[3]) {
     int lux = Y[i][2] * l / rule("rate_sum");
     for (int k = lux / rule("lux_step"); k > 0; k--) { if (unh > 0) { unh--; con++; } else if (con > 0) { con--; hap++; } }
     if (W->gov[c->civ] == 2) { int m = mil_here(W, c); if (m > rule("martial_max")) m = rule("martial_max"); while (m-- > 0 && unh > 0) { unh--; con++; } }
+    if (c->bld & 256) { int k = rule("bld_amph_content"); while (k-- > 0 && unh > 0) { unh--; con++; } }      /* amphitheater (bit 8) */
     if (c->bld & 8) { int k = rule("bld_temple_content"); while (k-- > 0 && unh > 0) { unh--; con++; } }      /* temple (bit 3): content citizens, like martial law */
     o[0] = hap; o[1] = con; o[2] = unh; }
 static int disorder(const int h[3]) { return h[2] > h[0]; }      /* disorder when the unhappy outnumber the happy (content ignored) */
@@ -525,12 +526,12 @@ static int do_endturn(World *W, Rows *R) {
     static int Y[MAXC][3]; all_yields(W, Y); int lx[MAXCIV] = { 0 }, sc[MAXCIV] = { 0 }, tx[MAXCIV] = { 0 };
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
         int hp[3]; city_hap(W, Y, i, hp); int dis = disorder(hp); if (dis) rowf(R, "DISORDER|%s|%d|%d", c->id, hp[2], hp[0]);      /* D176: no production, tax, luxury or science while in disorder */
-        int sh = dis ? 0 : Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
+        int sh = dis ? 0 : Y[i][1] * (100 + ((c->bld & 512) ? rule("bld_smithy_shield_pct") : 0)) / 100 + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
         rowf(R, "PROD|%s|%d|%d", c->id, sh, c->stock);
         if (c->build >= 5 && c->build < 8 && W->launch[c->civ][0]) c->build = rule("default_build");      /* a launched ship cannot be changed: stop building parts */
         int cost = cost_of(c->build);
         if (c->build >= 8) {      /* a building completes in the city: BUILT row, a bit in c->bld (design 2026-12-22, slice 1: granary, aqueduct) */
-            if (c->stock >= cost) { int pk = c->build; c->stock -= cost; c->bld |= 1 << (pk - 8); c->build = rule("default_build"); rowf(R, "BUILT|%s|%s", c->id, kindname[pk]); } }
+            if (c->stock >= cost) { int pk = c->build; c->stock -= cost; c->bld |= 1 << (pk - 8); if (pk == 13) c->walls = 1; c->build = rule("default_build"); rowf(R, "BUILT|%s|%s", c->id, kindname[pk]); } }
         else if (c->build >= NUNITKIND) {      /* D177: a project completes in place, nothing is born */
             if (c->stock >= cost && !(c->build >= 5 && !W->apollo)) { c->stock -= cost; int pk = c->build;
                 if (pk == 4) { W->apollo = c->civ; c->build = rule("default_build"); } else W->parts[c->civ][pk - 5]++;
@@ -546,7 +547,7 @@ static int do_endturn(World *W, Rows *R) {
         rowf(R, "YIELD|%s|%d|%d|%d|%d|%d|%d", c->id, Y[i][0], Y[i][1], Y[i][2], sur, c->size, c->box);
         if (grew) rowf(R, "GROW|%s|%d", c->id, c->size);
         if (starved) rowf(R, "STARVE|%s|%d", c->id, c->size);
-        int cv = c->civ, el, et, es; eff_rates(W, cv, &el, &et, &es); (void)et; int tr = dis ? 0 : Y[i][2], l = tr * el / rule("rate_sum"), s0 = tr * es / rule("rate_sum"), s = s0 * (100 + ((c->bld & 4) ? rule("bld_library_sci_pct") : 0)) / 100, t0 = tr - l - s0, tt = t0 * (100 + ((c->bld & 16) ? rule("bld_marketplace_tax_pct") : 0)) / 100; lx[cv] += l; sc[cv] += s; tx[cv] += tt; }      /* library (bit 2) multiplies the science share, marketplace (bit 4) the tax share, both on the base share (design 2026-12-22) */
+        int cv = c->civ, el, et, es; eff_rates(W, cv, &el, &et, &es); (void)et; int tr = dis ? 0 : Y[i][2], l = tr * el / rule("rate_sum"), s0 = tr * es / rule("rate_sum"), s = s0 * (100 + ((c->bld & 4) ? rule("bld_library_sci_pct") : 0) + ((c->bld & 128) ? rule("bld_university_sci_pct") : 0)) / 100, t0 = tr - l - s0, tt = t0 * (100 + ((c->bld & 16) ? rule("bld_marketplace_tax_pct") : 0)) / 100; lx[cv] += l; sc[cv] += s; tx[cv] += tt; }      /* library (bit 2) multiplies the science share, marketplace (bit 4) the tax share, both on the base share (design 2026-12-22) */
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->gold[civ] += tx[civ]; W->sci[civ] += sc[civ]; rowf(R, "ECON|civ%d|%d|%d|%d|%d|%d", civ, tx[civ], lx[civ], sc[civ], W->gold[civ], W->sci[civ]); }
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ] && W->gov[civ] == 1 && --W->anarchy[civ] <= 0) { W->gov[civ] = W->newgov[civ]; rowf(R, "GOV|civ%d|%s", civ, govname[W->gov[civ]]); }      /* the revolution ends after anarchy_turns endturns */
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->bulbs[civ] += sc[civ];

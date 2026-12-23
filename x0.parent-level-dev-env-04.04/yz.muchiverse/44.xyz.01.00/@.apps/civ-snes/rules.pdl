@@ -257,6 +257,16 @@ RULE | cost_marketplace | 60
 RULE | bld_library_sci_pct | 50
 RULE | bld_marketplace_tax_pct | 50
 RULE | bld_temple_content | 1
+# slice 3 (GUESS numbers): walls set the existing wall flag; harbor +1 food on a worked water tile; university +50% science (adds to the library); amphitheater +1 content citizen; smithy +50% shields
+RULE | cost_walls | 60
+RULE | cost_harbor | 60
+RULE | cost_university | 160
+RULE | cost_amphitheater | 100
+RULE | cost_smithy | 200
+RULE | bld_harbor_water_food | 1
+RULE | bld_university_sci_pct | 50
+RULE | bld_amph_content | 1
+RULE | bld_smithy_shield_pct | 50
 RULE | space_min_structure | 1
 RULE | space_min_component | 1
 RULE | space_min_module | 1

@@ -20,6 +20,10 @@ RUN | sed | -i | s/^RULE \p cost_aqueduct \p 120/RULE \p cost_aqueduct \p 2/ | $
 RUN | sed | -i | s/^RULE \p cost_library \p 80/RULE \p cost_library \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p cost_temple \p 40/RULE \p cost_temple \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p cost_marketplace \p 60/RULE \p cost_marketplace \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_walls \p 60/RULE \p cost_walls \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_university \p 160/RULE \p cost_university \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_amphitheater \p 100/RULE \p cost_amphitheater \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_smithy \p 200/RULE \p cost_smithy \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p city_cap_noaq \p 10/RULE \p city_cap_noaq \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p city_cap_aq \p 12/RULE \p city_cap_aq \p 3/ | $T/fb/rules.pdl
 # (1) no building
@@ -154,4 +158,112 @@ RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | build | c1 | temple
 RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
 RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
 EXPECT_OUT | DISORDER\pc1\p1\p0 | SABOTAGE m5 CAUGHT: with the temple effect removed the city is in disorder (the real op: none)
+# ---------- SLICE 3: walls, harbor, university, amphitheater, smithy ----------
+# walls: only the BUILT row is asserted here; the wall defence effect itself is the existing combat rule (civ_snes_combat) and is NOT covered for a built-walls city yet.
+RUN | $T/fb/ops/+x/civ_op.+x | $T/w.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fb/ops/+x/civ_op.+x | $T/w.txt | found | u1
+RUN | $T/fb/ops/+x/civ_op.+x | $T/w.txt | build | c1 | walls
+RUN | $T/fb/ops/+x/civ_op.+x | $T/w.txt | endturn
+EXPECT_OUT | BUILT\pc1\pwalls | HAND: stock 2 = the walls cost 2
+# university: library then university. HAND: turn 1 as the library test (ECON 5|0|6|55|6). Turn 2: the size-2 city works two forests, trade 9+9 = 18 (each capped from 10), science 18*5/10 = 9, tax 9; library+university add their percentages: 9*(100+50+50)/100 = 18; gold 55+9 = 64, science total 6+18 = 24.
+RUN | $T/fl/ops/+x/civ_op.+x | $T/u.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fl/ops/+x/civ_op.+x | $T/u.txt | found | u1
+RUN | $T/fl/ops/+x/civ_op.+x | $T/u.txt | build | c1 | library
+RUN | $T/fl/ops/+x/civ_op.+x | $T/u.txt | endturn
+RUN | $T/fl/ops/+x/civ_op.+x | $T/u.txt | build | c1 | university
+RUN | $T/fl/ops/+x/civ_op.+x | $T/u.txt | endturn
+EXPECT_OUT | BUILT\pc1\puniversity | HAND: the university is built on turn 2
+EXPECT_OUT | ECON\pciv1\p9\p0\p18\p64\p24 | HAND: library+university: 9*200/100 = 18 science; tax 9; gold 64; science total 24 (library alone would give 13 and 19)
+# smithy: HAND: turn 1 PROD 2 (no smithy yet) and the smithy is BUILT (stock 0); turn 2 the size-2 city has 4 resources: 4*150/100 = 6
+RUN | $T/fb/ops/+x/civ_op.+x | $T/s.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fb/ops/+x/civ_op.+x | $T/s.txt | found | u1
+RUN | $T/fb/ops/+x/civ_op.+x | $T/s.txt | build | c1 | smithy
+RUN | $T/fb/ops/+x/civ_op.+x | $T/s.txt | endturn
+RUN | $T/fb/ops/+x/civ_op.+x | $T/s.txt | endturn
+EXPECT_OUT | PROD\pc1\p6\p6 | HAND: smithy: 4 shields * 150/100 = 6, stock 0 + 6
+# amphitheater: as the temple test, variant ft2 (content 1)
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/a.txt | new | 4 | small | normal | 1 | random
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/a.txt | found | u1
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/a.txt | build | c1 | amphitheater
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/a.txt | endturn
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/a.txt | endturn
+EXPECT_OUT_LACKS | DISORDER | HAND: the amphitheater makes the one unhappy citizen content on turn 2
+# harbor: variant fh = the REAL rules (sea 42) with grass food 0, forest resources 0 and a free harbor, seed 1: the capital c1 at 5,6 works the water tile 4,4 (food 1, trade 2). HAND: without a harbor food 0 (centre) + 1 = 1; with one 0 + 2 = 2.
+MKDIR | fh/ops/+x
+RUN | cp | $T/fb/ops/+x/civ_op.+x | $T/fh/ops/+x/civ_op.+x
+COPY | @.apps/civ-snes/rules.pdl | fh/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | fh/text.pdl
+RUN | sed | -i | s/^RULE \p yield_grass_f \p 2/RULE \p yield_grass_f \p 0/ | $T/fh/rules.pdl
+RUN | sed | -i | s/^RULE \p yield_forest_r \p 2/RULE \p yield_forest_r \p 0/ | $T/fh/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_harbor \p 60/RULE \p cost_harbor \p 0/ | $T/fh/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fh/rules.pdl
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h0.txt | new | 1 | small | normal | 1 | random
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h0.txt | found | u1
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h0.txt | yield
+EXPECT_OUT | city c1 civ1 food=1 res=0 trade=2 | HAND: no harbor: the water tile gives food 1, trade 2; the centre grass food 0
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h1.txt | new | 1 | small | normal | 1 | random
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h1.txt | found | u1
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h1.txt | build | c1 | harbor
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h1.txt | endturn
+EXPECT_OUT | BUILT\pc1\pharbor | HAND: the harbor cost is 0, so it is built on the first endturn
+RUN | $T/fh/ops/+x/civ_op.+x | $T/h1.txt | yield
+EXPECT_OUT | city c1 civ1 food=2 res=0 trade=2 | HAND: with the harbor the worked water tile gives food 1+1 = 2
+# SABOTAGE m6 university, m7 smithy, m8 amphitheater, m9 harbor
+MKDIR | m6/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+RUN | sed | -i | s/((c->bld & 128) ? rule("bld_university_sci_pct") : 0)/0/ | $T/m6/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m6/civ_op.c
+EXPECT_EXIT | 1 | the m6 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m6/ops/+x/civ_op.+x | $T/m6/civ_op.c
+RUN | cp | $T/fl/rules.pdl | $T/m6/rules.pdl
+RUN | cp | $T/fl/text.pdl | $T/m6/text.pdl
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | found | u1
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | build | c1 | library
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | endturn
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | build | c1 | university
+RUN | $T/m6/ops/+x/civ_op.+x | $T/m6/l.txt | endturn
+EXPECT_OUT_LACKS | ECON\pciv1\p9\p0\p18\p64\p24 | SABOTAGE m6 CAUGHT: without the university term the science is 13, not 18
+MKDIR | m7/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+RUN | sed | -i | s/((c->bld & 512) ? rule("bld_smithy_shield_pct") : 0)/0/ | $T/m7/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m7/civ_op.c
+EXPECT_EXIT | 1 | the m7 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m7/ops/+x/civ_op.+x | $T/m7/civ_op.c
+RUN | cp | $T/fb/rules.pdl | $T/m7/rules.pdl
+RUN | cp | $T/fb/text.pdl | $T/m7/text.pdl
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | found | u1
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | build | c1 | smithy
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | endturn
+RUN | $T/m7/ops/+x/civ_op.+x | $T/m7/l.txt | endturn
+EXPECT_OUT_LACKS | PROD\pc1\p6\p6 | SABOTAGE m7 CAUGHT: without the smithy effect the shields stay 4
+MKDIR | m8/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+RUN | sed | -i | s/if (c->bld & 256) {/if (0) {/ | $T/m8/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
+EXPECT_EXIT | 1 | the m8 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
+RUN | cp | $T/ft2/rules.pdl | $T/m8/rules.pdl
+RUN | cp | $T/ft2/text.pdl | $T/m8/text.pdl
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | found | u1
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | build | c1 | amphitheater
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | endturn
+RUN | $T/m8/ops/+x/civ_op.+x | $T/m8/l.txt | endturn
+EXPECT_OUT | DISORDER\pc1\p1\p0 | SABOTAGE m8 CAUGHT: without the amphitheater effect the city is in disorder
+MKDIR | m9/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+RUN | sed | -i | s/(c->bld & 64) \&\& W->ter/0 \&\& W->ter/ | $T/m9/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m9/civ_op.c
+EXPECT_EXIT | 1 | the m9 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m9/ops/+x/civ_op.+x | $T/m9/civ_op.c
+RUN | cp | $T/fh/rules.pdl | $T/m9/rules.pdl
+RUN | cp | $T/fh/text.pdl | $T/m9/text.pdl
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | new | 1 | small | normal | 1 | random
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | found | u1
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | build | c1 | harbor
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | endturn
+RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | yield
+EXPECT_OUT_LACKS | city c1 civ1 food=2 | SABOTAGE m9 CAUGHT: without the harbor effect the water tile stays food 1
 CLEAN |

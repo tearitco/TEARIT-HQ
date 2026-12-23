@@ -79,5 +79,10 @@ UNLOCK | aqueduct | construction
 UNLOCK | library | writing
 UNLOCK | temple | ceremonial_burial
 UNLOCK | marketplace | currency
+UNLOCK | walls | masonry
+UNLOCK | harbor | map_making
+UNLOCK | university | university
+UNLOCK | amphitheater | mysticism
+UNLOCK | smithy | iron_working
 UNLOCK | component | plastics
 UNLOCK | module | robotics
