@@ -297,6 +297,19 @@ slot_dir() {
     fi
 }
 
+# D266 (2026-12-22, the gun kit): the gun numbers are RULE rows in @.apps/doom/hangar/gun_rules.pdl (one authority). The first-person hand needs only the four kickback numbers, copied into held.txt
+# so the engine carries no game rules; the stamps `swing` (flash) and `kick` (kickback) are written on every accepted fire by held_stamp_op (CLOCK_MONOTONIC ms, the rmmc swing standard).
+GUN_RULES="$HOUSE/@.apps/doom/hangar/gun_rules.pdl"
+grule() { awk -F'|' -v k="$1" '$1 ~ /^RULE/ { n = $2; gsub(/[ \t]/, "", n); if (n == k) { v = $3; gsub(/[ \t]/, "", v); print v } }' "$GUN_RULES" 2>/dev/null | head -1; }
+kick_lines() { for k in kick_back_milli kick_pitch_decideg kick_rise_ms kick_fall_ms; do v=$(grule "$k"); [ -n "$v" ] && printf '%s=%s\n' "$k" "$v"; done; }
+# Every window root that is showing Doom (the same set write_gun fills).
+doom_roots() { printf '%s\n' "$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/"; for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/ "$HOUSE/@.apps/piececraft-hq/"; do [ -f "${wr}pieces/world_01/state.txt" ] && grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" && printf '%s\n' "$wr"; done; }
+stamp_held() {
+    so="$HOUSE/&.widgits/_shared-lib/ops/+x/held_stamp_op.+x"; ss="$HOUSE/&.widgits/_shared-lib/ops/held_stamp_op.c"
+    build_op "$so" "$ss" || return 0
+    doom_roots | while read -r wr; do [ -f "${wr}pieces/system/held.txt" ] && "$so" "${wr}pieces/system/held.txt" swing kick >/dev/null 2>&1; done
+    return 0
+}
 # The first-person hand reads pieces/system/held.txt (shape= pistol rifle tube flame water).
 # The bottom strip is the editor game bar. A click runs this verb. Digits stay the rmmc hotbar.
 write_gun() {
@@ -315,13 +328,13 @@ write_gun() {
     root="$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"
     held="$root/pieces/system/held.txt"
     mkdir -p "$(dirname "$held")"
-    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\narm=\n' "$item" "$shape" "$model" > "$held"
+    printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\narm=\n' "$item" "$shape" "$model" > "$held"; kick_lines >> "$held"
     # 2026-12-22 (owner: the first-person view should show the hand holding the gun): the engine draws the hand from <the window's own root>/pieces/system/held.txt, and an editor window opened after the first one is an INSTANCE with its own root, so the held item must be written to every window that is showing Doom, not only the main editor package.
     for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/ "$HOUSE/@.apps/piececraft-hq/"; do
         [ -f "${wr}pieces/world_01/state.txt" ] || continue
         grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
         mkdir -p "${wr}pieces/system"
-        printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\narm=\n' "$item" "$shape" "$model" > "${wr}pieces/system/held.txt"
+        printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=249,193,157\nsleeve=64,72,67\nmodel=%s\narm=\n' "$item" "$shape" "$model" > "${wr}pieces/system/held.txt"; kick_lines >> "${wr}pieces/system/held.txt"
     done
     feed="$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt"
     script="$HERE/doom_event.sh"
@@ -507,6 +520,8 @@ case "$VERB" in
             # is silent (a cue is presentation, the fire already happened).
             fire|shoot) [ -d "$HOUSE/#.desktop" ] && build_op "$HOUSE/&.widgits/ui-sounds/ops/+x/ui_cue_op.+x" "$HOUSE/&.widgits/ui-sounds/ops/ui_cue_op.c" && "$HOUSE/&.widgits/ui-sounds/ops/+x/ui_cue_op.+x" "$HOUSE/#.desktop/ui_cue.txt" "$(awk '{printf "%.0f", $1 * 1000}' /proc/uptime)" "$$" shot ;;
         esac
+        # D266 (the gun kit): the same accepted fire stamps the first-person hand (swing = the 300 ms muzzle flash the engine already draws, kick = the kickback curve from gun_rules.pdl). The engine animates from the stamp's age: no memory, no loop.
+        case "$A2" in fire|shoot) stamp_held ;; esac
         case "$(sed -n 's/^status=//p' "$PS" | head -1)" in
             dead) died ;;
             complete)

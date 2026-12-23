@@ -1,0 +1,19 @@
+# gun_rules.pdl (2026-12-22, D266): the numbers of the gun kit, ONE authority. `gun_op` reads them (fire damage and spread, reload, kickback); the Doom driver copies the four kick_* numbers into the
+# first-person hand's projection (held.txt) so the engine needs no game rules. All integers. A change here changes the game, the film and the case together.
+#   mag_size            rounds in a full magazine (ammo in the game is the TOTAL: magazine + reserve)
+#   damage_base         damage at point-blank; falls off linearly from range_full to 0 at range_max (cells); aiming adds aim_range_bonus cells to range_full
+#   spread_hip/aim      bullet spread (tenths of a degree) hip-fired / aimed down sights (the aim verb is NOT built yet)
+#   reload_ms           how long a reload takes (the reload verb and animation are NOT built yet)
+#   kick_*              kickback: the gun moves back kick_back_milli (thousandths of a cell) and the muzzle tips up kick_pitch_decideg (tenths of a degree), rising for kick_rise_ms then falling for kick_fall_ms
+RULE | mag_size | 12
+RULE | damage_base | 10
+RULE | range_full | 4
+RULE | range_max | 12
+RULE | aim_range_bonus | 3
+RULE | spread_hip | 6
+RULE | spread_aim | 1
+RULE | reload_ms | 1500
+RULE | kick_back_milli | 180
+RULE | kick_pitch_decideg | 90
+RULE | kick_rise_ms | 50
+RULE | kick_fall_ms | 200

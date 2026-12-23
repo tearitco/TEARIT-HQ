@@ -163,6 +163,16 @@ static double g_fov_deg = 82.0;
  * mode-2 eye along the camera's right vector, in cells. `tp_style=shoulder` in arrow_config.txt sets it (default 0.8, key `tp_shoulder`); `orbit` (the default
  * when the key is absent) leaves it 0 and the camera is byte-for-byte the old one. */
 static double g_tp_shoulder = 0.0;
+/* FILM CLOCK (D267, owner 2026-12-22: "the mp4 presentations must capture the nuances of animation"). Every animation here is a function of a STAMP's age (the rmmc swing standard: the engine keeps no memory), so the scene
+ * time can be told to the renderer: while `<session>/pieces/system/film_clock.txt` holds a positive integer (CLOCK_MONOTONIC milliseconds) every ANIMATION clock below reads THAT instead of the real one, and a film tool can
+ * step a clip frame by frame at any rate (slow motion, exact 30 fps) with byte-identical results for the same value. No file = the real clock = behaviour unchanged. Profiling and cache clocks are not touched. */
+static long long g_film_ms = 0;
+#define BV_ANIM_TS(ts) do { if (g_film_ms > 0) { (ts).tv_sec = (time_t)(g_film_ms / 1000); (ts).tv_nsec = (long)(g_film_ms % 1000) * 1000000L; } } while (0)
+static void bv_film_clock_load(const char *root) {
+    char p[4200]; long long v = 0; snprintf(p, sizeof p, "%s/pieces/system/film_clock.txt", root);
+    FILE *f = fopen(p, "r"); if (f) { if (fscanf(f, "%lld", &v) != 1) v = 0; fclose(f); }
+    g_film_ms = v > 0 ? v : 0;
+}
 
 #ifdef _WIN32
 #include <windows.h>
@@ -720,7 +730,7 @@ static int maker_load_base(const char *root) {
 #ifdef BV_HAVE_GPU
     if (!g_ml_dir_override) { snprintf(g_geo_dir, sizeof g_geo_dir, "%s", dir); g_geo_mark = -2; }
     if (!g_ml_dir_override) { char gp[4500]; snprintf(gp, sizeof gp, "%s/geom3d.txt", dir); g_geo_n = bvg_load(gp, g_geo, BV_PAGE_MAX_GEO); }      /* true geometry of this desk (cell space), reloaded with it; no file = 0 shapes, the picture is as before */
-    if (!g_ml_dir_override) { char pp[4500]; snprintf(pp, sizeof pp, "%s/particles.pdl", dir); g_part_n = bvp_load(pp, &g_part); { struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt); g_part_t0 = ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0; }  }  /* the desk particles, reloaded with it; no file = 0 emitters, the picture is as before */
+    if (!g_ml_dir_override) { char pp[4500]; snprintf(pp, sizeof pp, "%s/particles.pdl", dir); g_part_n = bvp_load(pp, &g_part); { struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt); BV_ANIM_TS(pt); g_part_t0 = ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0; }  }  /* the desk particles, reloaded with it; no file = 0 emitters, the picture is as before */
 #endif
     /* REAL WIN FIX 2026-12-18: both loads above are BV_HAVE_GPU-only state (g_geo/bvg_load, g_part/bvp_load live in the GPU block). The CPU build (Windows, headless Linux) referenced them unconditionally and never compiled - latent because Linux always had EGL headers. Guarded; CPU path simply has no true-geometry/particles, exactly as a desk without those files does. */
     return 1;
@@ -2902,14 +2912,16 @@ static void bv_hand_color(const char *it, unsigned char *r, unsigned char *g, un
     unsigned h = 7; for (const char *p = it; *p; p++) h = h * 31 + (unsigned char)*p; *r = 90 + h % 120; *g = 90 + (h >> 8) % 120; *b = 90 + (h >> 16) % 120;
 }
 static void bv_draw_hand(const char *root) {
-    static char cached_root[PATH_BUF], item[48], shape[16], model[48], loaded_model[48], arm[48], loaded_arm[48]; static float mb[600][6], ab[600][6]; static unsigned char mc[600][3], ak[600][3]; static int nmb = 0, nab = 0; static long long swing = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;
-    struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now); long long now_ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+    static char cached_root[PATH_BUF], item[48], shape[16], model[48], loaded_model[48], arm[48], loaded_arm[48]; static float mb[600][6], ab[600][6]; static unsigned char mc[600][3], ak[600][3]; static int nmb = 0, nab = 0; static long long swing = 0, kick = 0; static int kick_back = 0, kick_pitch = 0, kick_rise = 0, kick_fall = 0; static int have = 0, skin[3] = { 249, 193, 157 }, slv[3] = { 64, 72, 67 }; static struct timespec last;      /* kick* (D266): the gun KICKBACK stamp and its four rule numbers, written into held.txt by the driver from the RULE rows (gun_op kick is the same formula) */
+    struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now); BV_ANIM_TS(now); long long now_ms = (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
     long long since = (long long)(now.tv_sec - last.tv_sec) * 1000 + (now.tv_nsec - last.tv_nsec) / 1000000;
     if (!g_fbuf || !root || !root[0]) return;
-    if (strcmp(cached_root, root) || since > 150 || since < 0) {
-        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; model[0] = 0; arm[0] = 0; swing = 0;
+    if (strcmp(cached_root, root) || since > 150 || since < 0 || g_film_ms > 0) {      /* a film clock re-reads held.txt every frame: the stamp may have just been written */
+        snprintf(cached_root, sizeof cached_root, "%s", root); last = now; have = 0; item[0] = 0; shape[0] = 0; model[0] = 0; arm[0] = 0; swing = 0; kick = 0; kick_back = kick_pitch = kick_rise = kick_fall = 0;
         char p[PATH_BUF], l[96]; snprintf(p, sizeof p, "%s/pieces/system/held.txt", root); FILE *f = fopen(p, "r");
         if (f) { have = 1; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "item=", 5)) snprintf(item, sizeof item, "%s", l + 5); else if (!strncmp(l, "shape=", 6)) snprintf(shape, sizeof shape, "%s", l + 6); else if (!strncmp(l, "model=", 6)) snprintf(model, sizeof model, "%s", l + 6); else if (!strncmp(l, "arm=", 4)) snprintf(arm, sizeof arm, "%s", l + 4); else if (!strncmp(l, "swing=", 6)) swing = atoll(l + 6);
+                else if (!strncmp(l, "kick=", 5)) kick = atoll(l + 5); else if (!strncmp(l, "kick_back_milli=", 16)) kick_back = atoi(l + 16); else if (!strncmp(l, "kick_pitch_decideg=", 19)) kick_pitch = atoi(l + 19);
+                else if (!strncmp(l, "kick_rise_ms=", 13)) kick_rise = atoi(l + 13); else if (!strncmp(l, "kick_fall_ms=", 13)) kick_fall = atoi(l + 13);
                 else if (!strncmp(l, "skin=", 5)) sscanf(l + 5, "%d,%d,%d", &skin[0], &skin[1], &skin[2]); else if (!strncmp(l, "sleeve=", 7)) sscanf(l + 7, "%d,%d,%d", &slv[0], &slv[1], &slv[2]); } fclose(f); }
     }
     if (!have) return;
@@ -2917,9 +2929,15 @@ static void bv_draw_hand(const char *root) {
     if (strcmp(arm, loaded_arm)) { snprintf(loaded_arm, sizeof loaded_arm, "%s", arm); nab = arm[0] ? bv_model_load(root, "arms", arm, ab, ak, 600) : 0; }      /* a real arm (MakeHuman body, cropped, boxes) replaces the skin and sleeve blocks */
     double focal = (g_fh / 2.0) / tan(g_fov_deg * M_PI_LOCAL / 360.0);
     double sw = 0; long long dt = now_ms - swing; if (swing > 0 && dt >= 0 && dt < 300) sw = sin(M_PI_LOCAL * (double)dt / 300.0);
+    if (shape[0] && kick_back > 0) sw *= 0.15;      /* D266: only a gun whose driver wrote kickback numbers (Doom; rmmc guns look as before). A GUN does not swing like a tool (the 300 ms swing lifts the arm out of the frame); the flash below still runs the whole 300 ms from the same stamp and the kickback does the moving */
+    /* D266 KICKBACK: the same integer formula as `gun_op kick` (rise then fall, truncating division), so the engine and the rules op cannot drift; the gun moves back along the arm and the muzzle tips up. No kick= stamp or no numbers = no kick. */
+    double kk_back = 0, kk_pit = 0; { long long kdt = now_ms - kick; if (kick > 0 && kick_rise > 0 && kick_fall > 0 && kdt >= 0 && kdt < (long long)kick_rise + kick_fall) {
+        long long b = kdt <= kick_rise ? (long long)kick_back * kdt / kick_rise : (long long)kick_back * (kick_rise + kick_fall - kdt) / kick_fall;
+        long long pd = kdt <= kick_rise ? (long long)kick_pitch * kdt / kick_rise : (long long)kick_pitch * (kick_rise + kick_fall - kdt) / kick_fall;
+        kk_back = (double)b / 1000.0; kk_pit = sin((double)pd / 10.0 * M_PI_LOCAL / 180.0); } }
     /* the arm: its shoulder end low and right of the eye, pointing forward, a little up and in; the swing tips it up and toward the centre */
-    VmV az = vm_norm((VmV){ -0.30 - 0.45 * sw, 0.38 + 1.10 * sw, 1.0 }); VmV ax = vm_norm(vm_cross((VmV){ 0, 1, 0 }, az)); VmV ay = vm_cross(az, ax);
-    VmV o = { (nab > 0 ? 0.44 : 0.46) - 0.30 * sw, (nab > 0 ? -0.36 : -0.50) + 0.20 * sw, 0.38 + 0.14 * sw };      /* 2026-12-22: raised from -0.50 so the forearm clears the held-item bar that covers the bottom of the view */
+    VmV az = vm_norm((VmV){ -0.30 - 0.45 * sw, 0.38 + 1.10 * sw + kk_pit, 1.0 }); VmV ax = vm_norm(vm_cross((VmV){ 0, 1, 0 }, az)); VmV ay = vm_cross(az, ax);
+    VmV o = { (nab > 0 ? 0.44 : 0.46) - 0.30 * sw, (nab > 0 ? -0.36 : -0.50) + 0.20 * sw, 0.38 + 0.14 * sw - kk_back };      /* 2026-12-22: raised from -0.50 so the forearm clears the held-item bar that covers the bottom of the view */
     const double A = 0.115, LEN = 0.66;                           /* Minecraft's arm is 4 x 12 x 4: a quarter as wide as it is long (half width 0.115 here) */
     for (int q = 0; q < nab; q++) { int sl = (ab[q][4] + ab[q][5]) * 0.5 < LEN * 0.5; const int *cc = sl ? slv : skin;      /* the shoulder half in the sleeve colour, the hand half in skin; the model is centred on the arm axis by the -0.095 shift */
         vm_box(o, ax, ay, az, ab[q][0] * 1.5, ab[q][1] * 1.5, (ab[q][2] - 0.095) * 1.5, (ab[q][3] - 0.095) * 1.5, ab[q][4], ab[q][5], (unsigned char)cc[0], (unsigned char)cc[1], (unsigned char)cc[2], focal); }
@@ -4306,6 +4324,7 @@ static int render_one_frame(void) {
     /* leave a flag bv_dispatch can cheaply stat, so it knows whether to
      * route 3D frames to the resident GPU daemon (no config parsing in
      * bv_dispatch). */
+    bv_film_clock_load(project_root);      /* D267: the film clock for THIS frame (0 = the real clock) */
     {
         char gflag[PATH_BUF];
         snprintf(gflag, sizeof(gflag), "%s/pieces/display/.gpu_enabled", project_root);
@@ -4806,7 +4825,7 @@ static int render_one_frame(void) {
             /* TRUE GEOMETRY (G4, BOOK 16.game ENGINE-GEOMETRY-LAYER-SCOPE...): the desk's geom3d.txt shapes in world space (X = x - vox, Z = y - voy, Y = zoff + 1 + height); drawn by the GPU path only (the CPU loop does not draw them) */
             {   /* every shape is spun and placed into world space each frame (a page may hold up to BV_PAGE_MAX_GEO); the GPU takes at most BV_GPU_MAX_GEO of them: when there are more, the NEAREST to the eye
                  * (centre distance minus the shape's own extent) are kept, so a city streams by distance and the rest is COUNTED in gpu_geo_dropped, never lost silently (2026-12-14) */
-                static BvGpuGeo gpl[BV_PAGE_MAX_GEO]; static BvPOrd gor[BV_PAGE_MAX_GEO]; struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); double tnow = (double)gt.tv_sec + gt.tv_nsec * 1e-9;
+                static BvGpuGeo gpl[BV_PAGE_MAX_GEO]; static BvPOrd gor[BV_PAGE_MAX_GEO]; struct timespec gt; clock_gettime(CLOCK_MONOTONIC, &gt); BV_ANIM_TS(gt); double tnow = (double)gt.tv_sec + gt.tv_nsec * 1e-9;
                 {   /* GEOMETRY RELOAD (2026-12-21): geom3d.marker grows when the page geometry was rewritten (piece_project_op after a scale button); reload then, never every frame */
                     char mp[4600];
                     struct stat mst;
@@ -4913,7 +4932,7 @@ static int render_one_frame(void) {
             /* PARTICLES (2026-12-14, bv_particles.inc): the desk's emitters evaluated at the engine clock (nothing stored), cell space -> world like a shape (X = x - vox, Z = y - voy, Y = zoff + 1 + z), the nearest
              * BV_GPU_MAX_PART kept, drawn far to near by the shader as soft spheres. Looks only. */
             if (g_part_n > 0) {
-                static BvPart pb[512]; static BvPOrd po[512]; struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt);
+                static BvPart pb[512]; static BvPOrd po[512]; struct timespec pt; clock_gettime(CLOCK_MONOTONIC, &pt); BV_ANIM_TS(pt);
                 static int toff_done = 0; static double toff = 0; if (!toff_done) { char ac[PATH_BUF]; snprintf(ac, sizeof ac, "%s/pieces/system/arrow_config.txt", focused_project_root); toff = (double)read_kv_int(ac, "particle_t_ms", 0); toff_done = 1; fprintf(stderr, "particles: %d emitters, clock offset %.0f ms (arrow_config particle_t_ms at %s)\n", g_part_n, toff, ac); }   /* particle_t_ms (arrow_config, default 0): starts the particle clock that many ms in; a PHOTO knob (scene_shot cfg:particle_t_ms=3000 shows the plume at 3 s), read once */
                 int pn = bvp_eval(&g_part, ((double)pt.tv_sec + pt.tv_nsec * 1e-9) * 1000.0 - g_part_t0 + toff, pb, 512);
                 for (int pi = 0; pi < pn; pi++) { float wx = (float)(pb[pi].x - vox), wy = (float)(g_mk.zoff + 1 + pb[pi].z), wz = (float)(pb[pi].y - voy); float dx = wx - sc.eye[0], dy = wy - sc.eye[1], dz = wz - sc.eye[2]; po[pi].d = dx * dx + dy * dy + dz * dz; po[pi].i = pi; }
@@ -5272,7 +5291,7 @@ static int render_one_frame(void) {
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
                 if (g_mk.evlift && g_mk.ev[i].index > 0 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
                 if (bv_rig_is(g_mk.ev[i].name)) {      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
-                    float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt);
+                    float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt); BV_ANIM_TS(rt);
                     bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);
                     { /* 2026-12-01 (Doom hit flash): a hurt:<id> row on this rig's cell (written by hangar_events_op for one action) turns every
                        * part of the rig red. The rig keeps its own pose; only the colour changes. No such row = the rig as before. */
@@ -5299,7 +5318,7 @@ static int render_one_frame(void) {
                     int skhit = 0; { char hn2[48]; snprintf(hn2, sizeof(hn2), "hurt:%s", g_mk.ev[i].name + 4); for (int hj = 0; hj < g_mk.ev_n && !skhit; hj++) skhit = !strcmp(g_mk.ev[hj].name, hn2) && g_mk.ev[hj].x == g_mk.ev[i].x && g_mk.ev[hj].y == g_mk.ev[i].y; }   /* 2026-12-09: the hurt flash must show on a PAINTED rig too: the flat-colour recolour above only reaches the limb boxes, and a skin model covers them */
                     const BvVanimEnt *vaE = bv_vanim_get(g_mk.key, g_mk.ev[i].name); int vdone = 0;      /* D258: a rig whose rig file has a MODEL row (a baked voxel animation) is ONE box carrying the frame of its state's clip; no row or no usable file = the limb boxes below */
                     if (vaE && sc.model_n < BV_MODEL_SOFT) {
-                        struct timespec vt; clock_gettime(CLOCK_MONOTONIC, &vt);
+                        struct timespec vt; clock_gettime(CLOCK_MONOTONIC, &vt); BV_ANIM_TS(vt);
                         long long vnow = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000, vph = (long long)(((long long)g_mk.ev[i].x * 7919 + (long long)g_mk.ev[i].y * 104729) % 2400);      /* each figure on its own phase */
                         /* D259: the CUE of this monster: dead when the rig lies (pattern 6), else the cue row on its own cell (hurt before attack before walk); its index field is the
                          * STAMP the writer put on it (monotonic ms mod 1e9, the rmmc swing standard). bv_va_choose plays the clip while the stamp is younger than the clip, then idle; no memory here. */
@@ -5323,7 +5342,7 @@ static int render_one_frame(void) {
                             if (skhit) for (int mz = 0; mz < sdim[2]; mz++) for (int my = 0; my < sdim[1]; my++) for (int mx = 0; mx < sdim[0]; mx++) { unsigned char *q = &sc.model_vox[mm][(((mz * BV_GPU_MDL_DIM + my) * BV_GPU_MDL_DIM) + mx) * 4]; if (q[3]) { q[0] = (unsigned char)(160 + q[0] / 2 > 255 ? 255 : 160 + q[0] / 2); q[1] = (unsigned char)(q[1] / 4); q[2] = (unsigned char)(q[2] / 4); } }   /* the one-beat red flash on the painted skin */
                             sc.model_dim[mm][0] = sdim[0]; sc.model_dim[mm][1] = sdim[1]; sc.model_dim[mm][2] = sdim[2]; sc.box[sc.box_n - 1].model = mm; } }
                 } else if (!strncmp(g_mk.ev[i].name, "item:", 5)) {      /* a DROPPED item (rmmc): a 0.28 cube in the block's colour hovering above the column top, bobbing on the wall clock; the projection writes it and takes it away when it is collected */
-                    struct timespec it; clock_gettime(CLOCK_MONOTONIC, &it); float bob = 0.06f * sinf((float)(((long long)it.tv_sec * 1000 + it.tv_nsec / 1000000) % 1600) * 6.2831853f / 1600.f), hy = 1.0f + lift + 0.22f + bob;
+                    struct timespec it; clock_gettime(CLOCK_MONOTONIC, &it); BV_ANIM_TS(it); float bob = 0.06f * sinf((float)(((long long)it.tv_sec * 1000 + it.tv_nsec / 1000000) % 1600) * 6.2831853f / 1600.f), hy = 1.0f + lift + 0.22f + bob;
                     ADDBOX(g_mk.ev[i].x + 0.33f, hy, g_mk.ev[i].y + 0.33f, g_mk.ev[i].x + 0.67f, hy + 0.34f, g_mk.ev[i].y + 0.67f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
                 } else if (!strncmp(g_mk.ev[i].name, "machine:", 8)) {      /* SIMPLE-MACHINE GYMS (D229, 2026-12-08): machine:<kind>:<a>:<b>:<c>, a PICTURE of one machine drawn from at most ~24 boxes (the island is near the 128-box cap), standing on the column top of the event cell. The numbers in the name are DERIVED by an op (lever_op), never decided here.
                      * lever:<effort cells>:<load cells>:<state>   a plank bar along +x on a pivot block; state 0 level, 1 effort end down (the load end rises k times as far per cell: a straight bar tilts about the pivot), a stone on the load end
@@ -5442,7 +5461,7 @@ static int render_one_frame(void) {
                 } else if (!strncmp(g_mk.ev[i].name, "plants:", 7)) {      /* PLANTS (2026-12-09, owner: Minecraft grass and flowers): plants:<per mille>:<seed>, ONE row; crossed procedural sprites on empty cells over solid ground, drawn by the shader (u_plants); no row = none, the picture is byte identical to before */
                     int pm = 0, pseed = 1; sscanf(g_mk.ev[i].name + 7, "%d:%d", &pm, &pseed); if (pm < 0) pm = 0; if (pm > 1000) pm = 1000; sc.plants = (float)pm / 1000.0f; sc.plant_seed = pseed;
 } else if (!strncmp(g_mk.ev[i].name, "chip:", 5)) {      /* BREAK CHIPS (rmmc): chip:<n> = n tiny cubes in the block's colour that fly out of the broken cell, rise, fall and shrink, in a 1.6 s loop on the wall clock (half the loop is the burst, half is calm); the projection writes it next to the item: event and takes it away with it */
-                    int nc = atoi(g_mk.ev[i].name + 5); if (nc < 1) nc = 1; if (nc > 12) nc = 12; struct timespec ct; clock_gettime(CLOCK_MONOTONIC, &ct);
+                    int nc = atoi(g_mk.ev[i].name + 5); if (nc < 1) nc = 1; if (nc > 12) nc = 12; struct timespec ct; clock_gettime(CLOCK_MONOTONIC, &ct); BV_ANIM_TS(ct);
                     float ph = (float)(((long long)ct.tv_sec * 1000 + ct.tv_nsec / 1000000) % 1600) / 1600.f;
                     if (ph < 0.5f) { float q = ph / 0.5f;
                         for (int k = 0; k < nc; k++) { float ang = (float)k * 6.2831853f / (float)nc + (float)k * 0.7f, rad = (0.12f + 0.55f * q) * (0.8f + 0.12f * (float)(k % 3)), hgt = 0.15f + 1.7f * q * (1.0f - q) * (1.0f + 0.3f * (float)(k % 2)), sz = 0.07f * (1.0f - 0.5f * q);
@@ -5451,7 +5470,7 @@ static int render_one_frame(void) {
                 } else if (!strncmp(g_mk.ev[i].name, "fire:", 5) || !strncmp(g_mk.ev[i].name, "char:", 5) || !strncmp(g_mk.ev[i].name, "wet:", 4)) {      /* FIRE, CHARCOAL and POURED WATER (rmmc D159): <kind>:<level> = ONE block-sized cube at that level of the column (level 0 = the floor block; a block at level L fills y L..L+1), drawn over whatever the grid holds there. The voxel grid draws every solid with its COLUMN's tile, so a burning, burnt or wet block cannot be a tile; the projection writes these events instead (colour = the event's r g b).
                      * fire: a glowing cube a hair bigger than the block with two flames licking up (flicker on the wall clock; THREE boxes in all: the GPU scene holds only BV_GPU_MAX_BOX 128 boxes, shared with every actor and tree); char: dark with one ember fleck; wet: blue. */
                     int isf = g_mk.ev[i].name[0] == 'f', isc = g_mk.ev[i].name[0] == 'c', lv = atoi(strchr(g_mk.ev[i].name, ':') + 1); float yb = (float)lv, x0 = (float)g_mk.ev[i].x, z0 = (float)g_mk.ev[i].y, e = isf ? 0.03f : (isc ? 0.02f : 0.04f);
-                    struct timespec ft; clock_gettime(CLOCK_MONOTONIC, &ft); long long fms = (long long)ft.tv_sec * 1000 + ft.tv_nsec / 1000000; float ph = (float)(fms % 700) / 700.f;
+                    struct timespec ft; clock_gettime(CLOCK_MONOTONIC, &ft); BV_ANIM_TS(ft); long long fms = (long long)ft.tv_sec * 1000 + ft.tv_nsec / 1000000; float ph = (float)(fms % 700) / 700.f;
                     float hgt = (!isf && !isc && g_mk.ev[i].pat > 0) ? 0.22f + 0.2f * (float)g_mk.ev[i].pat : 1.f; ADDBOX(x0 - e, yb - e, z0 - e, x0 + 1.f + e, yb + hgt + e, z0 + 1.f + e, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, isf ? 1 : 0);
                     if (!isf && !isc && sc.box_n > 0) sc.box[sc.box_n - 1].wire = 3;   /* D196: poured water is a TRANSLUCENT box (the GPU shader blends it over what is behind it; the CPU fallback still draws it opaque: STOPGAP, remove when the OpenMP loop blends) */
                     if (isf) { for (int k = 0; k < 1; k++) { float ang = (float)k * 1.5707963f + ph * 6.2831853f * 0.5f, ox = 0.5f + 0.28f * cosf(ang), oz = 0.5f + 0.28f * sinf(ang), hh = 0.35f + 0.35f * (0.5f + 0.5f * sinf(ph * 6.2831853f + (float)k * 1.7f)); ADDBOX(x0 + ox - 0.12f, yb + 1.f, z0 + oz - 0.12f, x0 + ox + 0.12f, yb + 1.f + hh, z0 + oz + 0.12f, k % 2 ? 255 : 250, k % 2 ? 214 : 150, k % 2 ? 70 : 40, 1); }
