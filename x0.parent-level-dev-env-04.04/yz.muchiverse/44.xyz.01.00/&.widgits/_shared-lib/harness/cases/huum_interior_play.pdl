@@ -1,0 +1,36 @@
+# huum_interior_play (2026-12-23, owner: "i cant even examine the furniture"): the human WALKS in the huum interior through the same rules op as the hangar (doom_hangar_op, DOOM_BOOK=huum), with the page's own
+# rules file (interior.rules.pdl, written by huum_interior_op build: solid furniture, no monsters). Scratch house only. Default (no DOOM_RULES_FILE) is the hangar, unchanged (cases huum_game, huum_keys).
+RESULTS | ../results/huum_interior_play.txt
+ENV | LC_ALL | C
+
+CASE | the-human-walks-in-the-interior-and-furniture-blocks-it
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | Wbwnkuoirjvgqyzmpea56780 | the-solid-letters-of-the-furniture-are-in-the-rules-file
+RUN | rm | -f | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt
+RUN | env | DOOM_BOOK=huum | $T/dstart.+x | $T/house | start | interior
+EXPECT_EXIT | 0 | the-interior-desk-starts-through-the-same-start-op
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt | START \p desk \p interior | the-start-is-a-ledger-row
+RUN | env | DOOM_BOOK=huum | DOOM_RULES_FILE=interior.rules.pdl | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | the-rules-op-projects-the-interior
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play_state.txt
+EXPECT_OUT | pos_x=40 | the-human-starts-in-the-middle-of-the-sports-court-x
+EXPECT_OUT | pos_y=40 | the-human-starts-in-the-middle-of-the-sports-court-y
+RUN | env | DOOM_BOOK=huum | DOOM_RULES_FILE=interior.rules.pdl | $T/dh.+x | $T/house | player | move | E
+EXPECT_EXIT | 0 | walking-on-the-open-court-is-accepted
+RUN | sh | -c | for i in 1 2 3 4 5 6 7 8 9 10 11 12; do DOOM_BOOK=huum DOOM_RULES_FILE=interior.rules.pdl $T/dh.+x $T/house player move W > /dev/null; done; DOOM_BOOK=huum DOOM_RULES_FILE=interior.rules.pdl $T/dh.+x $T/house player move S > /dev/null; cat $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play_state.txt
+EXPECT_OUT | pos_x=29 | twelve-steps-west-of-41-is-x29
+EXPECT_OUT | pos_y=41 | one-step-south-is-y41
+RUN | sh | -c | DOOM_BOOK=huum DOOM_RULES_FILE=interior.rules.pdl $T/dh.+x $T/house player move S; echo rc=$?
+EXPECT_OUT | rc=3 | NEGATIVE-the-bench-at-x29-y42-blocks-the-human
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play_state.txt
+EXPECT_OUT | pos_y=41 | the-refused-step-did-not-move-the-human
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play.txt
+EXPECT_OUT | IN | the-moves-are-rows-of-the-interior-play-ledger
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/play.txt | NEGATIVE-the-doom-ledger-was-not-written
+RUN | sh | -c | DOOM_BOOK=huum $T/dh.+x $T/house player move W; echo rc=$?
+EXPECT_OUT | rc=4 | NEGATIVE-without-the-rules-file-name-the-hangar-rules-refuse-the-interior-ledger

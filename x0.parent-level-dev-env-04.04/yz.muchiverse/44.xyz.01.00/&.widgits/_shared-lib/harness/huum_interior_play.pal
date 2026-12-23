@@ -1,0 +1,4 @@
+# huum_interior_play.pal - wiring check for the wrapping popup text. See cases/huum_interior_play.pdl
+exec ./ops/+x/harness_case_op.+x cases/huum_interior_play.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/huum_interior_play.pdl
+halt

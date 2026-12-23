@@ -25,6 +25,7 @@ DP="$BOOKDIR/deadpool.pdl"
 INBOX="$PCHQ/pieces/system/widget_cmds/inbox.txt"
 WORLD="$PCHQ/pieces/world_01/state.txt"
 [ "$HUUM" = 1 ] && WORLD="$WORLD_HUUM"
+PLAYDESK=e1m1_hangar   # the desk folder whose play ledger and projection the hangar verb uses: the hangar, or (huum only, when the window shows the interior page) interior
 AS="$BOOKDIR/autosave.pdl"
 mkdir -p "$(dirname "$PM")" "$(dirname "$INBOX")" "$BOOKDIR" "$BOOKDIR/autosave"
 [ -f "$ST" ] || printf 'hp=100\nammo=50\nkeys=0\nbattle=0\narmor=0\n' > "$ST"
@@ -287,8 +288,8 @@ board_events() {
     desk="$1"
     op="$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x"
     if [ "$HUUM" = 1 ]; then   # huum: its own events.txt (the marine row the camera follows) and the MakeHuman body position; NEVER the doom board copy below
-        "$op" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$desk" >/dev/null 2>&1
-        build_op "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$HOUSE/@.apps/huum/ops/huum_mesh_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/e1m1_hangar" >/dev/null 2>&1
+        "$op" "$BOOKDIR/$PLAYDESK" "$BOOKDIR/$desk" >/dev/null 2>&1
+        build_op "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$HOUSE/@.apps/huum/ops/huum_mesh_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/$PLAYDESK" >/dev/null 2>&1
         return 0
     fi
     "$op" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$desk" >/dev/null 2>&1
@@ -491,7 +492,17 @@ case "$VERB" in
             sh "$0" restart_game doom title
             exit $?
         fi
-        case "$DESK_NOW" in e1m1_hangar|e1m2_annex) ;; *) exit 0 ;; esac
+        case "$DESK_NOW" in e1m1_hangar|e1m2_annex) ;; interior) [ "$HUUM" = 1 ] || exit 0 ;; *) exit 0 ;; esac
+        # 2026-12-23 (owner: "i cant even examine the furniture": walk in the huum interior): the PAGE the window shows picks the huum desk that is played. The interior has its own rules file (huum_interior_op
+        # writes it: solid furniture, no monsters), selected by DOOM_RULES_FILE for the rules op. When the ledger's current desk differs from the page, ONE `START | desk | <page>` row is appended (a ledger row,
+        # hp and ammo reset like any start); the interior and the hangar each keep their own play ledger and projection folder (PLAYDESK).
+        if [ "$HUUM" = 1 ]; then
+            LEDD=$(grep '^START | desk | ' "$BOOKDIR/ledger.txt" 2>/dev/null | tail -1 | sed 's/^START | desk | //')
+            if { [ "$DESK_NOW" = interior ] && [ "$LEDD" != interior ]; } || { [ "$DESK_NOW" = e1m1_hangar ] && [ "$LEDD" = interior ]; }; then
+                "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start "$DESK_NOW" >/dev/null 2>&1 || exit 9
+            fi
+            if [ "$DESK_NOW" = interior ]; then PLAYDESK=interior; DOOM_RULES_FILE=interior.rules.pdl; export DOOM_RULES_FILE; fi
+        fi
         OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
         build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
         build_op "$HOUSE/@.apps/doom/ops/+x/doom_page_op.+x" "$HOUSE/@.apps/doom/ops/doom_page_op.c" || exit 9
@@ -501,7 +512,7 @@ case "$VERB" in
         # e1m1_hangar/page_log.txt (a LOG: never read back). A refused rule (exit 3) exits as before.
         # D282 (2026-12-23, owner: "pressing a direction the unit is not facing should face them once before moving them"): the KEY path sends `move <step> <look>` (the second letter is only ever sent by the engine key handler; films and harnesses call `move D`). When the facing in the projection is not the step, this press TURNS the marine to face it (one or two free `turn` rows, no monster phase) and does not step; the next press steps. Facing and walking are one rule here, not two keys.
         if [ "$A2" = move ] && [ -n "$A4" ] && [ "${GAME_FACE_DONE:-}" != 1 ]; then
-            FNOW=$(sed -n 's/^facing=//p' "$BOOKDIR/e1m1_hangar/play_state.txt" 2>/dev/null | head -1)
+            FNOW=$(sed -n 's/^facing=//p' "$BOOKDIR/$PLAYDESK/play_state.txt" 2>/dev/null | head -1)
             case "$FNOW:$A3" in
                 N:N|E:E|S:S|W:W) A4="$A3" ;;   # facing = the step: the look letter of the camera must not turn the marine back
                 :*) ;;
@@ -552,7 +563,7 @@ case "$VERB" in
             fi
             case "$RC" in
                 126|127)
-                    printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"
+                    printf 'fallback %s rc=%s\n' "$PAGE" "$RC" >> "$BOOKDIR/$PLAYDESK/page_log.txt"
                     if [ "$A2" = move ]; then
                         if [ -n "$A4" ]; then "$OPBIN" "$HOUSE" player move "$A3" "$A4" || exit $?
                         else "$OPBIN" "$HOUSE" player move "$A3" || exit $?
@@ -573,13 +584,13 @@ case "$VERB" in
                 fi
                 case "$MRC" in
                     126|127)
-                        printf 'fallback %s rc=%s\n' "$MP" "$MRC" >> "$BOOKDIR/e1m1_hangar/page_log.txt"
+                        printf 'fallback %s rc=%s\n' "$MP" "$MRC" >> "$BOOKDIR/$PLAYDESK/page_log.txt"
                         "$OPBIN" "$HOUSE" phase "${MP#mon_}" || exit $? ;;
                     *) [ "$MRC" = 0 ] || exit "$MRC" ;;
                 esac
             done
         fi
-        PS="$BOOKDIR/e1m1_hangar/play_state.txt"
+        PS="$BOOKDIR/$PLAYDESK/play_state.txt"
         "$OPBIN" "$HOUSE" project >/dev/null 2>&1
         # 2026-12-01: redraw the board's events after every action, so a dead imp is no longer drawn (the board reads events.txt).
         build_op "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$HOUSE/@.apps/doom/ops/hangar_events_op.c" || exit 9

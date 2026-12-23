@@ -1,0 +1,7 @@
+# huum sky (2026-12-23, owner: use a parallax from the planets so we know this level is a different one): the rpg-space AREA daylight sky (816x816), not Doom's purple nebula with the orange eclipse. The planet books themselves have no parallax image (the engine draws their sky), so this is the nearest real planet-style sky in the house.
+PARALLAX | show | 1
+PARALLAX | name | day
+PARALLAX | width | 816
+PARALLAX | height | 816
+PARALLAX | loop_x | 1
+PARALLAX | stamp | 58850991

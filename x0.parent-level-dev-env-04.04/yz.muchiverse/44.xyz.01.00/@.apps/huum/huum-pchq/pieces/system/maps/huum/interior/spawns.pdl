@@ -1,0 +1,11 @@
+# PROJECTION of the SPAWN rows of huum-interior.pdl (huum_interior_op build). id | room | x | y. h1 is where the player starts.
+SECTION | KEY | VALUE
+SPAWN | h1 | sports | 40 | 40
+SPAWN | h2 | gym | 60 | 44
+SPAWN | h3 | poolroom | 96 | 33
+SPAWN | h4 | living | 8 | 42
+SPAWN | h5 | hall | 50 | 29
+SPAWN | h6 | kitchen | 80 | 20
+SPAWN | h7 | office | 86 | 18
+SPAWN | h8 | bed1 | 10 | 18
+SPAWN | h9 | sports | 44 | 40

@@ -1,0 +1,19 @@
+# the 3D MakeHuman body of this page (read by bv_render_3d load_mesh_piece): feet stand at pos_z, scale = world units per mesh unit (the body is about 17.3 mesh units tall, so 0.105 = 1.8 m like the marine), yaw 180 = facing the default camera. Copy of @.apps/make_clone male mesh.bin (CC0 base mesh).
+pos_x=40.50
+pos_y=40.50
+pos_z=1.00
+scale=0.105
+yaw_deg=180
+col1_r=200
+col1_g=60
+col1_b=60
+col2_r=60
+col2_g=80
+col2_b=170
+col3_r=235
+col3_g=235
+col3_b=235
+col_r=194
+col_g=150
+col_b=117
+mesh_ver=15

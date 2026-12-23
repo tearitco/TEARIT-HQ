@@ -56,6 +56,17 @@ run_widget_session() {
     # state files (config.txt/data/) symlinked in this block, only
     # code, so no persist_session_state()/EXIT-trap copy-back is
     # needed either.
+    # 2026-12-23 STALE-BINARY GUARD (owner: "it must have gone stale, make sure that stops happening"): a window copies ops/ at launch, so a bv_menu_input.+x older than its source
+    # gave EVERY new window dead huum arrows (the binary was built 12:18, the source changed 14:01, found by a verifier agent). Rebuild it here when the source is newer (or the binary
+    # is missing); keep the old binary and say so when the compile fails. Harness case board_input_fresh covers the test.
+    for src in bv_menu_input; do
+        if [ -f "$SCRIPT_DIR/ops/$src.c" ] && { [ ! -x "$SCRIPT_DIR/ops/+x/$src.+x" ] || [ "$SCRIPT_DIR/ops/$src.c" -nt "$SCRIPT_DIR/ops/+x/$src.+x" ]; }; then
+            echo "button.sh: ops/+x/$src.+x is older than ops/$src.c: rebuilding it (a stale input binary means dead keys)" >&2
+            mkdir -p "$SCRIPT_DIR/ops/+x"
+            if nice -n 15 gcc -Wall -Wextra -O2 -o "$SCRIPT_DIR/ops/+x/$src.+x.new" "$SCRIPT_DIR/ops/$src.c" -lm 2>/dev/null; then mv -f "$SCRIPT_DIR/ops/+x/$src.+x.new" "$SCRIPT_DIR/ops/+x/$src.+x"
+            else rm -f "$SCRIPT_DIR/ops/+x/$src.+x.new"; echo "button.sh: WARNING the rebuild of $src failed, the old binary stays (keys may be dead)" >&2; fi
+        fi
+    done
     cp -r "$SCRIPT_DIR/system" "$SESSION_DIR/system"
     cp -r "$SCRIPT_DIR/ops" "$SESSION_DIR/ops"
     cp -r "$SCRIPT_DIR/pal" "$SESSION_DIR/pal"

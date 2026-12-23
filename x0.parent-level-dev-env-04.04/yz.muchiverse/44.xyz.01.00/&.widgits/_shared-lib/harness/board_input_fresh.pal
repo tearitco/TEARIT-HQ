@@ -1,0 +1,4 @@
+# board_input_fresh.pal - wiring check for the wrapping popup text. See cases/board_input_fresh.pdl
+exec ./ops/+x/harness_case_op.+x cases/board_input_fresh.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/board_input_fresh.pdl
+halt

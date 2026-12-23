@@ -1,0 +1,62 @@
+# huum_interior (2026-12-23, owner: "build the interior page from grok's file"): the generator huum_interior_op turns the DATA (huum-interior.pdl drafted by grok, style.pdl) into the page
+# desk interior/ (map.txt, cells.txt, extrusion.pdl, START.txt ...). It must REFUSE bad data and write nothing (NEGATIVE controls below) and the outputs must be PROJECTIONS (a rebuild gives the same bytes).
+# Scratch house only (the live huum book is never written). The photo of the page is a separate job (a window), this case proves the DATA side.
+RESULTS | ../results/huum_interior.txt
+ENV | LC_ALL | C
+
+CASE | the-interior-builds-from-grok-data-and-the-map-has-what-the-data-says
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/doom/hangar | house/@.apps/doom/hangar
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+EXPECT_EXIT | 0 | the-interior-builds
+EXPECT_OUT | rooms=13 doors=12 items=68 spawns=9 | the-counts-are-groks-counts
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | Wbwnkuoirjvgqyzmpea56780 | the-rules-file-has-the-solid-letters
+EXPECT_OUT | grid=108x51 | the-grid-is-the-rooms-plus-a-margin
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt
+EXPECT_OUT | x=40 | the-player-starts-at-spawn-h1-x
+EXPECT_OUT | y=40 | the-player-starts-at-spawn-h1-y
+RUN | awk | NR==11{print "bed_cell=" substr($0,6,1)} | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt
+EXPECT_OUT | bed_cell=b | the-bed-of-bedroom-one-is-where-the-data-puts-it-x5-y10
+RUN | awk | NR==28{print "door_cell=" substr($0,9,1)} | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt
+EXPECT_OUT | door_cell=d | the-door-of-bedroom-one-is-a-gap-in-the-wall-ring-x8-y27
+RUN | awk | NR==41{print "pool_cell=" substr($0,81,1)} | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt
+EXPECT_OUT | pool_cell=8 | the-pool-is-at-x80-y40
+RUN | awk | NR==1{print "corner=" substr($0,1,1)} | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt
+EXPECT_OUT | corner=W | outside-the-rooms-is-wall
+RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/extrusion.pdl
+EXPECT_OUT | EXTRUDE      \p 8                  \p -2 | the-pool-is-a-sunk-surface-of-2-levels
+EXPECT_OUT | EXTRUDE      \p e                  \p 3 | the-basketball-hoop-is-3-levels-high
+EXPECT_OUT | EXTRUDE      \p W                  \p 3 | a-room-wall-is-3-levels-not-the-hangars-12
+RUN | head | -3 | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/cells.txt
+EXPECT_OUT | width=108 | the-cell-grid-has-the-map-width
+RUN | sh | -c | cd $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior && sha256sum map.txt cells.txt extrusion.pdl START.txt spawns.pdl > $T/sums1.txt && $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build > /dev/null && sha256sum map.txt cells.txt extrusion.pdl START.txt spawns.pdl > $T/sums2.txt && cmp $T/sums1.txt $T/sums2.txt && echo rebuild_same
+EXPECT_OUT | rebuild_same | a-rebuild-gives-the-same-bytes-the-files-are-projections
+
+CASE | NEGATIVE-bad-data-is-refused-and-nothing-is-written
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
+RUN | sed | -i | s/^DOOR \p bed1 \p hall \p 8 \p 27 \p 2 \p h$/DOOR \p bed1 \p hall \p 8 \p 20 \p 2 \p h/ | $T/house/@.apps/huum/interior/huum-interior.pdl
+RUN | sh | -c | $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build 2>&1; echo rc=$?
+EXPECT_OUT | is not on a wall ring | a-door-in-the-middle-of-a-room-is-refused
+EXPECT_OUT | rc=3 | the-exit-code-is-3
+EXPECT_NOFILE | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | nothing-was-written-for-the-refused-data
+
+CASE | NEGATIVE-an-unreachable-room-and-an-overlapping-item-are-refused
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
+RUN | sed | -i | /^DOOR \p office \p hall /d | $T/house/@.apps/huum/interior/huum-interior.pdl
+RUN | sh | -c | $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum check 2>&1; echo rc=$?
+EXPECT_OUT | room office is not reachable | the-flood-fill-finds-the-room-with-no-door
+EXPECT_OUT | rc=3 | refused-with-3
+RUN | cp | $HOUSE/@.apps/huum/interior/huum-interior.pdl | $T/house/@.apps/huum/interior/huum-interior.pdl
+RUN | sed | -i | s/^ITEM \p b1_night \p nightstand \p bed1 \p 8 \p 10 /ITEM \p b1_night \p nightstand \p bed1 \p 5 \p 10 / | $T/house/@.apps/huum/interior/huum-interior.pdl
+RUN | sh | -c | $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum check 2>&1; echo rc=$?
+EXPECT_OUT | is already taken | two-items-on-one-cell-are-refused
+EXPECT_OUT | rc=3 | refused-with-3-again

@@ -230,8 +230,10 @@ static int read_lines(const char *path, char lines[][LINEW], int max, int *n) {
 
 /* 2026-12-01 (D197, step 5): the rules of ONE desk from a file. load_rules(house) is the first desk (hangar/rules.pdl). */
 static int load_rules_file(const char *path);
+static char g_rules_override[PB];   /* 2026-12-23 (huum interior): the first desk's rules from <book>/<name> when DOOM_RULES_FILE=<name> names a file there; empty = Doom's hangar/rules.pdl, unchanged */
 static int load_rules(const char *house) {
     char path[PB];
+    if (g_rules_override[0]) return load_rules_file(g_rules_override);
     snprintf(path, sizeof path, "%s/@.apps/doom/hangar/rules.pdl", house);
     return load_rules_file(path);
 }
@@ -1009,6 +1011,11 @@ int main(int argc, char **argv) {
         const char *bk = getenv("DOOM_BOOK"); int okb = bk && bk[0] && strcmp(bk, "doom") && strlen(bk) < 40;
         for (const char *q = bk; okb && *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= 'A' && *q <= 'Z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-')) okb = 0;
         if (okb) snprintf(book, sizeof book, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s", house, bk, bk, bk);
+        {   /* 2026-12-23: DOOM_RULES_FILE=<name> (a plain file name, only for a book other than doom) = the first desk's rules from <book>/<name> when that file exists (the huum interior: its own solid letters, desk and exit; Doom unchanged) */
+            const char *rf = getenv("DOOM_RULES_FILE"); int okr = okb && rf && rf[0] && strlen(rf) < 60;
+            for (const char *q = rf; okr && *q; q++) if (!((*q >= 'a' && *q <= 'z') || (*q >= 'A' && *q <= 'Z') || (*q >= '0' && *q <= '9') || *q == '_' || *q == '-' || *q == '.')) okr = 0;
+            if (okr && rf[0] != '.') { char cand[PB]; snprintf(cand, sizeof cand, "%s/%s", book, rf); FILE *tf = fopen(cand, "r"); if (tf) { fclose(tf); snprintf(g_rules_override, sizeof g_rules_override, "%s", cand); } }
+        }
     }
     if (load_rules(house) != 1) { fprintf(stderr, "rules refused\n"); return 4; }
     load_portals(house);   /* D281: data; no file = no portals */

@@ -1,0 +1,26 @@
+# board_input_fresh (2026-12-23, owner: "it must have gone stale, make sure that stops happening"): a LyfeDesk window copies board-viewer/ops at launch, so a bv_menu_input.+x older than its source gave every new
+# window dead huum arrows (built 12:18, source changed 14:01). Three checks: the live binary is not older than its source; the freshness test CAN say stale (a scratch copy); and the launcher guard block
+# (the `for src in bv_menu_input` loop of board-viewer/button.sh, cut out and run on a scratch folder) rebuilds a stale binary and leaves a fresh one alone.
+RESULTS | ../results/board_input_fresh.txt
+ENV | LC_ALL | C
+
+CASE | the-installed-input-binary-is-not-older-than-its-source
+RUN | sh | -c | if [ -x '$HOUSE/&.widgits/board-viewer/ops/+x/bv_menu_input.+x' ] && [ ! '$HOUSE/&.widgits/board-viewer/ops/bv_menu_input.c' -nt '$HOUSE/&.widgits/board-viewer/ops/+x/bv_menu_input.+x' ]; then echo input_binary_fresh; else echo input_binary_STALE; fi
+EXPECT_OUT | input_binary_fresh | the-live-bv_menu_input-binary-is-at-least-as-new-as-its-source-rebuild-it-when-this-fails
+RUN | strings | $HOUSE/&.widgits/board-viewer/ops/+x/bv_menu_input.+x
+EXPECT_OUT | game.pdl | the-live-binary-knows-the-book-game.pdl-rules-row-(the-huum-arrows)
+
+CASE | NEGATIVE-the-freshness-test-says-stale-for-a-stale-scratch-copy
+SCRATCH |
+RUN | sh | -c | mkdir -p $T/bv/ops/+x && echo 'int main(void){return 0;}' > $T/bv/ops/bv_menu_input.c && cp $T/bv/ops/bv_menu_input.c $T/bv/ops/+x/bv_menu_input.+x && touch -d '2020-01-01' $T/bv/ops/+x/bv_menu_input.+x && if [ ! $T/bv/ops/bv_menu_input.c -nt $T/bv/ops/+x/bv_menu_input.+x ]; then echo scratch_fresh; else echo scratch_STALE; fi
+EXPECT_OUT | scratch_STALE | NEGATIVE-the-test-can-fail
+
+CASE | the-launcher-guard-rebuilds-a-stale-binary-and-keeps-a-fresh-one
+SCRATCH |
+RUN | sh | -c | sed -n '/^    for src in bv_menu_input; do$/,/^    done$/p' '$HOUSE/&.widgits/board-viewer/button.sh' > $T/guard.sh && wc -l < $T/guard.sh
+EXPECT_OUT | 8 | the-guard-block-was-cut-out-of-the-launcher-8-lines
+RUN | sh | -c | mkdir -p $T/bv/ops/+x && echo 'int main(void){return 0;}' > $T/bv/ops/bv_menu_input.c && echo old > $T/bv/ops/+x/bv_menu_input.+x && chmod +x $T/bv/ops/+x/bv_menu_input.+x && touch -d '2020-01-01' $T/bv/ops/+x/bv_menu_input.+x && SCRIPT_DIR=$T/bv bash $T/guard.sh 2>&1; if [ ! $T/bv/ops/bv_menu_input.c -nt $T/bv/ops/+x/bv_menu_input.+x ]; then echo after_guard_fresh; else echo after_guard_STALE; fi
+EXPECT_OUT | rebuilding it | the-guard-says-it-is-rebuilding
+EXPECT_OUT | after_guard_fresh | the-stale-binary-was-rebuilt-and-is-newer-than-its-source
+RUN | sh | -c | sha256sum $T/bv/ops/+x/bv_menu_input.+x > $T/s1.txt && SCRIPT_DIR=$T/bv bash $T/guard.sh 2>&1; sha256sum $T/bv/ops/+x/bv_menu_input.+x > $T/s2.txt && cmp $T/s1.txt $T/s2.txt && echo fresh_one_untouched
+EXPECT_OUT | fresh_one_untouched | NEGATIVE-a-fresh-binary-is-left-alone-no-rebuild
