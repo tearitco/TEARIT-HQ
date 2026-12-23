@@ -17,6 +17,8 @@ CASE | hair
 SCRATCH |
 RUN | awk | -F, | $1=="head" && ($2=="B" \p\p $2=="L" \p\p $2=="R") && $4>=5 && (($5==192 && $6==57 && $7==43) \p\p ($5==172 && $6==51 && $7==38)) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
 EXPECT_OUT_IS | 0 | no-red-mohawk-down-the-back-or-sides-below-the-crest-rows
+RUN | awk | -F, | $1=="head" && ($2=="L" \p\p $2=="R") && (($5==192 && $6==57 && $7==43) \p\p ($5==172 && $6==51 && $7==38)) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
+EXPECT_OUT_IS | 0 | owner-2026-12-23-NO-RED-ON-THE-SIDES-OF-THE-HEAD-at-any-row-the-left-and-right-faces-have-no-red-cell
 RUN | awk | -F, | $1=="head" && $2=="T" && (($5==192 && $6==57 && $7==43) \p\p ($5==172 && $6==51 && $7==38)) {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv
 EXPECT_OUT_IS | 96 | CONTROL-the-red-crest-strip-on-top-is-kept-96-cells
 RUN | awk | -F, | $1=="head" && $2=="F" && $4<=4 && $5==192 && $6==57 && $7==43 {n++} END{print n+0} | $HOUSE/@.apps/doom/models/asa-forms/rig_asa.skin.csv

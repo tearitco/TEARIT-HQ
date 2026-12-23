@@ -18,7 +18,8 @@ CHORD | 7 | 6 | 98 | 0
 AXISKEY | 0 | 97 | 100
 AXISKEY | 1 | 119 | 115
 AXISKEY | 2 | 202 | 203
-AXISKEY | 3 | 200 | 201
+AXISKEY | 3 | 201 | 200
+# 2026-12-23 owner: "the right stick seems inverted" (the D-pad arrows are right): axis 3 (the right stick Y) is INVERTED here: its negative value sends Down (201) and its positive value sends Up (200), the opposite of what I assumed (negative = up). If left and right are also reversed on the stick, swap axis 2 the same way (AXISKEY | 2 | 203 | 202).
 AXISKEY | 4 | 202 | 203
 AXISKEY | 5 | 200 | 201
 # REPEAT: a held direction repeats. First number = ms between repeats, second = ms before the first repeat. Rate 0 = one step per press.

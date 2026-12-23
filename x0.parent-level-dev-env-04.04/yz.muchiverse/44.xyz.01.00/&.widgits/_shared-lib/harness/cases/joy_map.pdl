@@ -74,7 +74,8 @@ EXPECT_OUT | KEY_PRESSED: 13 | button-index-2-the-face-button-printed-3-sends-En
 EXPECT_OUT | KEY_PRESSED: 97 | MEASURED-the-LEFT-stick-X-axis-0-negative-is-a-LOOK-left
 EXPECT_OUT | KEY_PRESSED: 115 | the-LEFT-stick-Y-axis-1-positive-is-s-LOOK-down
 EXPECT_OUT | KEY_PRESSED: 203 | MEASURED-the-RIGHT-stick-X-axis-2-positive-is-the-Right-arrow-MOVE
-EXPECT_OUT | KEY_PRESSED: 200 | the-RIGHT-stick-Y-axis-3-negative-is-the-Up-arrow-MOVE
+EXPECT_OUT | KEY_PRESSED: 201 | owner-2026-12-23-the-RIGHT-stick-Y-axis-3-is-INVERTED-negative-sends-DOWN
+EXPECT_OUT_LACKS | KEY_PRESSED: 200 | CONTROL-the-right-stick-no-longer-sends-Up-for-a-negative-axis-3
 EXPECT_OUT | KEY_PRESSED: 202 | the-guessed-D-pad-hat-axis-4-negative-is-Left
 RUN | cat | $T/house/#.desktop/joystick_axes_seen.txt
 EXPECT_OUT | axis 0 neg | the-axes-log-names-the-axis-so-a-stick-can-be-identified
