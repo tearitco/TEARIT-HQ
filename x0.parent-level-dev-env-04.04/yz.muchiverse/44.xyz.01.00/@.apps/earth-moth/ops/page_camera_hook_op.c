@@ -96,6 +96,25 @@ static char pov_key(const char *cam) {
     fclose(f);
     return k;
 }
+/* POSSESS row (2026-12-23, owner: the arrows must move the player; a fresh window had nothing possessed so they moved nothing): `POSSESS | <piece id>` in camera.pdl makes the page open with that token possessed (Doom: rig:asa, the marine). The hook presses the house next-possess key `]` through bv_keys until this window's xelector state says possessed_id=<id> (at most 8 presses, state re-read after each), so it works whatever order the rigs cycle in (the marine is the THIRD press in the hangar). Returns 1 and the id, or 0. */
+static int possess_row(const char *cam, char *out, size_t cap) {
+    FILE *f = fopen(cam, "r");
+    if (!f) return 0;
+    char ln[256];
+    int ok = 0;
+    while (!ok && fgets(ln, sizeof ln, f)) {
+        char id[128];
+        if (!strncmp(ln, "POSSESS", 7) && sscanf(ln, "POSSESS | %127[^ \t\r\n|]", id) == 1) { snprintf(out, cap, "%s", id); ok = 1; }
+    }
+    fclose(f);
+    return ok;
+}
+static void send_key(const char *keys, const char *sess, const char *k) {
+    pid_t p = fork();
+    if (p == 0) { execl(keys, keys, sess, k, (char *)NULL); _exit(127); }
+    int st = 0;
+    if (p > 0) waitpid(p, &st, 0);
+}
 static int plan_line(const char *house, const char *book, const char *cam, const char *ledger, char *out, size_t cap) {
     char tool[PB], plan[PB], n[32] = "200", r[32] = "92", cmd[PB * 3];
     FILE *f = fopen(cam, "r");
@@ -269,6 +288,19 @@ int main(int argc, char **argv) {
     sleep(2);
     char keys[PB], ks[2] = { pk, 0 };
     snprintf(keys, sizeof keys, "%s/&.widgits/board-viewer/tools/+x/bv_keys.+x", house);
-    execl(keys, keys, sess, ks, (char *)NULL);
-    _exit(127);
+    send_key(keys, sess, ks);
+    char want[128];
+    const char *pkg = getenv("PCHQ_PKG");
+    if (pkg && *pkg && possess_row(cam, want, sizeof want)) {
+        char xel[PB], cur[128];
+        snprintf(xel, sizeof xel, "%s/pieces/xelector_01/state.txt", pkg);
+        for (int t = 0; t < 8; t++) {
+            sleep(2);
+            cur[0] = 0;
+            kv(xel, "possessed_id", cur, sizeof cur);
+            if (!strcmp(cur, want)) break;
+            send_key(keys, sess, "]");
+        }
+    }
+    _exit(0);
 }

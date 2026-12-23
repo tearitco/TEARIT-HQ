@@ -5,3 +5,5 @@ SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8 | 3
 EYE | 3
 # POV (2026-12-23, owner: always start as the play pov, on the ground with the player): the page opens in FIRST PERSON (page_camera_hook_op sends the house first-person key after the shot).
 POV | 1
+# POSSESS (2026-12-23, owner: the arrows must move the player): the page opens with the marine possessed (page_camera_hook_op presses ] until the xelector holds this token).
+POSSESS | rig:asa

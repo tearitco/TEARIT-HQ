@@ -139,4 +139,20 @@ EXPECT_OUT_LACKS | hb_1_sprite=/icons | the-icon-is-not-copied-to-the-next-slot
 RUN | $T/hud.+x | feed | $T/icon_bad.pdl | $T/st_h.txt,$T/held.txt
 EXPECT_EXIT | 2 | an-icon-for-an-unknown-stat-is-refused
 
+CASE | per_window
+WRITE | set_table.pdl | STAT \p gun \p word \p item \p - \p - \p - \p - \p - \p - \p hotbar \p always\nSET \p gmbar_on \p\nSET \p gm_nl \p 0\n
+RUN | $T/hud.+x | window | $T/set_table.pdl | $T/st_h.txt,$T/held.txt | $T/win_out.txt
+EXPECT_EXIT | 0 | the-window-verb-writes-its-own-file
+RUN | cat | $T/win_out.txt
+EXPECT_OUT | hb_0_text=pistol22 | the-inventory-is-in-the-window-file
+EXPECT_OUT | gmbar_on= | a-SET-row-with-an-empty-value-hides-another-games-bar-in-this-window
+EXPECT_OUT | gm_nl=0 | a-SET-row-with-a-value
+EXPECT_OUT_LACKS | gm_on | the-window-file-never-claims-the-game-is-on-for-every-window
+EXPECT_OUT_LACKS | hudb_x | the-window-file-has-no-shared-feed-position-vars
+RUN | $T/hud.+x | window | $T/nofile.pdl | $T/st_h.txt | $T/win_out2.txt
+EXPECT_EXIT | 3 | a-missing-table-exits-3
+RUN | ls | $T
+EXPECT_OUT_LACKS | win_out2 | a-failed-window-run-writes-no-file
+EXPECT_OUT_LACKS | win.tmp | no-temp-file-left-behind
+
 CLEAN |

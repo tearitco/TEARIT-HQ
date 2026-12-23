@@ -11,3 +11,9 @@ STAT | keys  | number | keys  | 9  | - | - | - | - | KEYS | hotbar | always
 ICON | gun | @.apps/doom/icons/pistol
 ICON | rounds | @.apps/doom/icons/ammo
 ICON | keys | @.apps/doom/icons/key
+# THIS WINDOW'S OWN UI (owner 2026-12-23: a window must show only its own game): the shared editor feed carries whichever game wrote last (the CDDA planet's game bar and chat title showed in the Doom window). These rows are written ONLY into the Doom window's per-window file and override those shared variables there.
+SET | gmbar_on |
+SET | gm_pop |
+SET | gm_title |
+SET | gm_chat_title |
+SET | gm_nl | 0

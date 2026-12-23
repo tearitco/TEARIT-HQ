@@ -71,10 +71,11 @@ static int lookup(char keys[][32], long *vals, int n, const char *k, long *out) 
     for (int i = 0; i < n; i++) if (!strcmp(keys[i], k)) { *out = vals[i]; return 1; }
     return 0;
 }
+static char setk[16][32], setv[16][64]; static int nset;   /* SET rows: per-window overrides */
 static int feed(const char *tabp, const char *statep, FILE *o) {
     static char keys[64][32];
     static long vals[64];
-    int nk = 0; nsk = 0;
+    int nk = 0; nsk = 0; nset = 0;
     { char sp[1100]; snprintf(sp, sizeof sp, "%s", statep); for (char *sv2, *fp = strtok_r(sp, ",", &sv2); fp; fp = strtok_r(NULL, ",", &sv2)) { int r2 = read_state(fp, keys, vals, nk, 64); if (r2 < 0) { nk = -1; break; } nk = r2; } }   /* the state arg may be several files joined by commas (a game keeps hp in one, the held item in another) */
     FILE *f = fopen(tabp, "r");
     if (nk < 0 || !f) { fprintf(stderr, "ERR missing file\n"); if (f) fclose(f); return 3; }
@@ -94,6 +95,11 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             k++;
             if (!bar) break;
             c = bar + 1;
+        }
+        if (k == 3 && !strcmp(p[0], "SET")) {   /* SET | <var> | <value>: a variable this window sets for itself (the table's game owns the window: e.g. gmbar_on 0 hides another game's bar that the SHARED feed carries); the value may be empty */
+            if (nset >= 16) { fprintf(stderr, "ERR line %d: too many SET rows\n", lineno); fclose(f); return 2; }
+            snprintf(setk[nset], sizeof setk[0], "%.31s", p[1]); snprintf(setv[nset], sizeof setv[0], "%.63s", p[2]); nset++;
+            continue;
         }
         if (k == 3 && !strcmp(p[0], "ICON")) {   /* ICON | <stat id> | <png path>: the picture of a hotbar slot (the engine/renderer shows it as the slot sprite); the stat row must come first */
             int hit = 0;
@@ -115,6 +121,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
     }
     fclose(f);
     fprintf(o, "hud_on=1\n");
+    for (int q = 0; q < nset; q++) fprintf(o, "%s=%s\n", setk[q], setv[q]);
     const char *places[3] = { "above_hotbar", "right_hand", "hotbar" }, *tags[3] = { "bar", "hand", "hb" };
     for (int pl = 0; pl < 3; pl++) {
         int shown = 0;
@@ -189,7 +196,20 @@ static int lines(const char *tabp, const char *statep, const char *out) {
     if (fclose(f) != 0 || rename(tmp, out) != 0) { remove(tmp); fprintf(stderr, "ERR write\n"); return 3; }
     return 0;
 }
+/* window: the feed variables of ONE window, written ATOMICALLY to <out> (a file only that window reads, listed last in its vars=). Unlike `publish` it writes no gm_on and no positions and is never the shared editor feed: owner 2026-12-23, "the hotbar inventory is appearing on other rpg-engine screens, it should be per session". */
+static int window_feed(const char *tabp, const char *statep, const char *out) {
+    char tmp[1100];
+    snprintf(tmp, sizeof tmp, "%s.win.tmp", out);
+    FILE *f = fopen(tmp, "w");
+    if (!f) { fprintf(stderr, "ERR cannot write %s\n", tmp); return 3; }
+    int rc = feed(tabp, statep, f);
+    if (fclose(f) != 0 && rc == 0) rc = 3;
+    if (rc != 0) { remove(tmp); return rc; }
+    if (rename(tmp, out) != 0) { remove(tmp); fprintf(stderr, "ERR rename\n"); return 3; }
+    return 0;
+}
 int main(int argc, char **argv) {
+    if (argc == 5 && !strcmp(argv[1], "window")) return window_feed(argv[2], argv[3], argv[4]);
     if (argc == 5 && !strcmp(argv[1], "lines")) return lines(argv[2], argv[3], argv[4]);
     if (argc == 8 && !strcmp(argv[1], "meter")) {
         long v, mx, per;
