@@ -165,7 +165,7 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots,
             }
         }
         wrap(s->ja, 30, w, sizeof w); snprintf(jpth, sizeof jpth, "%s/txt/%s_j.txt", od, nn); write_text(jpth, w);
-        snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=12:line_spacing=6:x=(w-text_w)/2:y=h-text_h-36", cjk, jpth);
+        snprintf(flt + strlen(flt), sizeof flt - strlen(flt), ",drawtext=fontfile=%s:textfile=%s:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.85:boxborderw=12:line_spacing=6:x=(w-text_w)/2:y=h-text_h-36", cjk, jpth);
         snprintf(png, sizeof png, "%s/png/%s.png", od, nn);
         int r;
         if (photo) {
