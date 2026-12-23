@@ -119,6 +119,51 @@ static int yaw_row(const char *cam) {
     fclose(f);
     return n;
 }
+/* TP rows (2026-12-23, owner: "idle: show the player, MGSV view"; copy CoD/Halo/MGSV): `TP | <key> | <value>` rows in camera.pdl set camera-config keys (tp_style, tp_distance, tp_height, tp_look_down_deg, tp_shoulder, fp_eye_height ...)
+ * for THIS window only: they are written into <PCHQ_PKG>/pieces/system/arrow_config.txt, which the engine re-reads. The first time, the file is copied to arrow_config.hookbase.txt; EVERY page open then rebuilds the config from that
+ * base plus this page's rows, so a page with no TP rows (or no camera.pdl at all) restores the window's own look. A hand edit of arrow_config.txt in the same window is overwritten by the base on the next page open. */
+static int tp_apply(const char *pkg, const char *cam) {
+    char cfg[PB], base[PB], tmp[PB], ln[512];
+    snprintf(cfg, sizeof cfg, "%.900s/pieces/system/arrow_config.txt", pkg);
+    snprintf(base, sizeof base, "%.900s/pieces/system/arrow_config.hookbase.txt", pkg);
+    snprintf(tmp, sizeof tmp, "%.900s/pieces/system/arrow_config.txt.tp.tmp", pkg);
+    char key[16][48], val[16][64];
+    int n = 0;
+    FILE *f = cam ? fopen(cam, "r") : NULL;
+    if (f) {
+        while (fgets(ln, sizeof ln, f) && n < 16)
+            if (!strncmp(ln, "TP", 2) && sscanf(ln, "TP | %47[^ \t|] | %63[^ \t\r\n|]", key[n], val[n]) == 2) n++;
+        fclose(f);
+    }
+    if (!exists(base)) {
+        if (n == 0 || !exists(cfg)) return 0;      /* nothing to set and nothing to restore */
+        FILE *a = fopen(cfg, "r"), *b = fopen(base, "w");
+        if (!a || !b) { if (a) fclose(a); if (b) fclose(b); return 1; }
+        while (fgets(ln, sizeof ln, a)) fputs(ln, b);
+        fclose(a); fclose(b);
+    }
+    FILE *in = fopen(base, "r"), *out = fopen(tmp, "w");
+    if (!in || !out) { if (in) fclose(in); if (out) fclose(out); return 1; }
+    while (fgets(ln, sizeof ln, in)) {
+        int drop = 0;
+        for (int i = 0; i < n; i++) { size_t L = strlen(key[i]); if (!strncmp(ln, key[i], L) && ln[L] == '=') drop = 1; }
+        if (!drop) fputs(ln, out);
+    }
+    for (int i = 0; i < n; i++) fprintf(out, "%s=%s\n", key[i], val[i]);
+    fclose(in);
+    if (fclose(out) != 0) { remove(tmp); return 1; }
+    return rename(tmp, cfg) == 0 ? 0 : 1;
+}
+/* LEVEL row: `LEVEL | n` = the camera height level to end at (the engine keys c = +1, v = -1); -999 when absent. */
+static int level_row(const char *cam) {
+    FILE *f = fopen(cam, "r");
+    if (!f) return -999;
+    char ln[256];
+    int n = -999, v;
+    while (n == -999 && fgets(ln, sizeof ln, f)) if (!strncmp(ln, "LEVEL", 5) && sscanf(ln, "LEVEL | %d", &v) == 1 && v >= -20 && v <= 40) n = v;
+    fclose(f);
+    return n;
+}
 static void send_key(const char *keys, const char *sess, const char *k) {
     pid_t p = fork();
     if (p == 0) { execl(keys, keys, sess, k, (char *)NULL); _exit(127); }
@@ -234,6 +279,7 @@ int main(int argc, char **argv) {
         snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
     }
     snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
+    { const char *tpk = getenv("PCHQ_PKG"); if (tpk && *tpk && !dry) tp_apply(tpk, exists(cam) ? cam : NULL); }   /* per window; also restores the base on pages without TP rows */
     if (!exists(cam)) {
         return 0;   /* this page has no first camera: nothing to do */
     }
@@ -328,6 +374,23 @@ int main(int argc, char **argv) {
             char ks2[4] = "";
             for (int i = 0; i < steps; i++) ks2[i] = back ? 'q' : 'e';
             send_key(keys, sess, ks2);
+        }
+    }
+    int tl = level_row(cam);
+    if (tl != -999) {   /* closed loop on cam_z_level, like the yaw: up to 3 keys a round, at most 12 rounds */
+        char st[PB];
+        snprintf(st, sizeof st, "%s/pieces/system/bv_state.txt", sess);
+        for (int round = 0; round < 12; round++) {
+            char cl[32] = "";
+            sleep(1);
+            kv(st, "cam_z_level", cl, sizeof cl);
+            int d = tl - atoi(cl);
+            if (d == 0) break;
+            int steps = d < 0 ? -d : d;
+            if (steps > 3) steps = 3;
+            char ks3[4] = "";
+            for (int i = 0; i < steps; i++) ks3[i] = d > 0 ? 'c' : 'v';
+            send_key(keys, sess, ks3);
         }
     }
     _exit(0);

@@ -1,0 +1,31 @@
+# page_camera_tp (2026-12-23, owner: the idle view must show the player, MGSV style): the page-open hook writes `TP | key | value` rows of a page camera.pdl into THIS window's own arrow_config.txt, and puts the window's original config back on a page without TP rows. Built from the installed source, run in a scratch house and a scratch window folder (never a live one).
+# NEGATIVE CONTROL: a build with the TP parser broken must NOT change the config (the apply check goes red).
+RESULTS | ../results/page_camera_tp.txt
+ENV | LC_ALL | C
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/hook.+x | $HOUSE/@.apps/earth-moth/ops/page_camera_hook_op.c
+RUN | mkdir | -p | $T/h/@.apps/tt/tt-pchq/pieces/system/maps/tt/p_tp | $T/h/@.apps/tt/tt-pchq/pieces/system/maps/tt/p_plain | $T/win/pieces/system
+WRITE | h/@.apps/tt/tt-pchq/pieces/system/maps/tt/p_tp/camera.pdl | SHOT \p 1 \p 1 \p 180 \p -30 \p 0 \p 0 \p 8 \p 3\nTP \p tp_style \p shoulder\nTP \p tp_distance \p 3.4\n
+WRITE | h/@.apps/tt/tt-pchq/pieces/system/maps/tt/p_plain/camera.pdl | SHOT \p 1 \p 1 \p 180 \p -30 \p 0 \p 0 \p 8 \p 3\n
+WRITE | win/pieces/system/arrow_config.txt | default_camera_mode=2\ntp_distance=7.0\ntp_height=9.0\n
+CASE | apply
+ENV | PCHQ_PKG | $T/win
+RUN | $T/hook.+x | $T/h | tt | p_tp | --wait | 0
+EXPECT_EXIT | 0 | the-hook-runs
+RUN | cat | $T/win/pieces/system/arrow_config.txt
+EXPECT_OUT | tp_distance=3.4 | the-page-value-is-written
+EXPECT_OUT | tp_style=shoulder | a-new-key-is-appended
+EXPECT_OUT | tp_height=9.0 | an-untouched-key-stays
+EXPECT_OUT_LACKS | tp_distance=7.0 | the-old-value-is-replaced-not-duplicated
+RUN | ls | $T/win/pieces/system
+EXPECT_OUT | arrow_config.hookbase.txt | the-original-is-kept-as-the-base
+CASE | restore
+RUN | $T/hook.+x | $T/h | tt | p_plain | --wait | 0
+RUN | cat | $T/win/pieces/system/arrow_config.txt
+EXPECT_OUT | tp_distance=7.0 | a-page-without-TP-rows-restores-the-window-original
+EXPECT_OUT_LACKS | shoulder | the-page-values-are-gone
+CASE | negative-control
+RUN | sh | -c | cd $T; sed 's/!strncmp(ln, "TP", 2)/!strncmp(ln, "ZZ", 2)/' $HOUSE/@.apps/earth-moth/ops/page_camera_hook_op.c > mutant.c; gcc -std=gnu11 -O2 -o mutant.+x mutant.c 2>/dev/null; PCHQ_PKG=$T/win ./mutant.+x $T/h tt p_tp --wait 0; grep -c shoulder $T/win/pieces/system/arrow_config.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-a-broken-TP-parser-leaves-the-config-alone
+CLEAN |

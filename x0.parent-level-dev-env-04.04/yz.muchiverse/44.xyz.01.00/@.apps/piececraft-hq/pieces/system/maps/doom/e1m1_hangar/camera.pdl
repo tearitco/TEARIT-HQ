@@ -5,3 +5,11 @@ SHOT | 9 | 66 | 180 | -30 | 0 | 0 | 8 | 3
 EYE | 3
 # POSSESS (2026-12-23, owner: the arrows must move the player): the page opens with the marine possessed (page_camera_hook_op presses ] until the xelector holds this token).
 POSSESS | rig:asa
+POV | 2
+# MGSV idle view (2026-12-23, owner: idle must show the player; copy CoD/Halo/MGSV): third person, over the shoulder, camera low behind the marine; the spring arm (tp_collide) pulls it out of walls. TP rows go into THIS window camera config only and are undone on other pages. YAW 90 faces east, the open hangar side.
+TP | tp_style | shoulder
+TP | tp_distance | 3.4
+TP | tp_height | 1.9
+TP | tp_look_down_deg | 9
+TP | tp_shoulder | 0.9
+YAW | 90
