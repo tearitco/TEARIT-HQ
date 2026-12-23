@@ -250,6 +250,13 @@ RULE | cost_aqueduct | 120
 RULE | city_cap_aq | 12
 RULE | bld_granary_keep_num | 1
 RULE | bld_granary_keep_den | 2
+# slice 2 (GUESS numbers): library +50% of the science share, marketplace +50% of the tax share, temple +1 content citizen
+RULE | cost_library | 80
+RULE | cost_temple | 40
+RULE | cost_marketplace | 60
+RULE | bld_library_sci_pct | 50
+RULE | bld_marketplace_tax_pct | 50
+RULE | bld_temple_content | 1
 RULE | space_min_structure | 1
 RULE | space_min_component | 1
 RULE | space_min_module | 1

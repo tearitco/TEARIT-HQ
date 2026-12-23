@@ -63,8 +63,8 @@ typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, 
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
-static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module", "granary", "aqueduct" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
-#define NKIND 10
+static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module", "granary", "aqueduct", "library", "temple", "marketplace" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
+#define NKIND 13
 #define NUNITKIND 4
 static char msg[160];                      /* the last refusal reason */
 
@@ -90,7 +90,7 @@ static int load_rules(const char *self) {
 /* ---------- D174 stage C: the advances are DATA (tech.pdl, next to rules.pdl; optional: without that file no advance exists). Its rows are folded into rules_hash, so an edit after a game began refuses the ledger. ---------- */
 #define MAXTECH 96
 typedef struct { char id[32]; int p1, p2; } Tech;
-static Tech tech[MAXTECH]; static int ntech; static struct { char unit[16]; int tech; } unlock_[8]; static int nunlock;
+static Tech tech[MAXTECH]; static int ntech; static struct { char unit[16]; int tech; } unlock_[16]; static int nunlock;
 static int tech_idx(const char *id) { for (int i = 0; i < ntech; i++) if (!strcmp(tech[i].id, id)) return i; return -1; }
 static void tech_name(int t, char *o, size_t n) { size_t k = 0; int up = 1; for (const char *p = tech[t].id; *p && k + 1 < n; p++) { o[k++] = *p == '_' ? ' ' : up ? (char)toupper((unsigned char)*p) : *p; up = *p == '_'; } o[k] = 0; }
 static void fold(const char *s) { for (; *s; s++) { rules_hash ^= (unsigned char)*s; rules_hash *= 1099511628211ULL; } }
@@ -101,11 +101,11 @@ static int tech_cycle(void) {      /* 1 when the prerequisites are cyclic: repea
 static int load_tech(void) {      /* 0 ok (or no file), 1 a bad table: a prerequisite that is no advance, a duplicate, a cycle */
     char p[PATH_MAX + 32], ln[LINE], a[40], b[40], c[40]; const char *e = getenv("CIV_TECH"); ntech = nunlock = 0;
     if (e && *e) snprintf(p, sizeof p, "%s", e); else { snprintf(p, sizeof p, "%s", rules_path); char *s = strrchr(p, '/'); if (!s) return 0; snprintf(s, 16, "/tech.pdl"); }
-    FILE *f = fopen(p, "r"); if (!f) return 0; static char pre[MAXTECH][2][40], unl_t[8][40]; int bad = 0;
+    FILE *f = fopen(p, "r"); if (!f) return 0; static char pre[MAXTECH][2][40], unl_t[16][40]; int bad = 0;
     while (fgets(ln, sizeof ln, f)) {
         if (sscanf(ln, "TECH | %39s | %39s | %39s", a, b, c) == 3) { if (ntech >= MAXTECH || tech_idx(a) >= 0) { bad = 1; continue; }
             snprintf(tech[ntech].id, 32, "%.31s", a); snprintf(pre[ntech][0], 40, "%s", b); snprintf(pre[ntech][1], 40, "%s", c); ntech++; char t[160]; snprintf(t, sizeof t, "tech=%s,%s,%s;", a, b, c); fold(t); }
-        else if (sscanf(ln, "UNLOCK | %15s | %39s", a, b) == 2 && nunlock < 8) { snprintf(unlock_[nunlock].unit, 16, "%.15s", a); unlock_[nunlock].tech = -1; snprintf(unl_t[nunlock], 40, "%s", b); char t[160]; snprintf(t, sizeof t, "unlock=%s,%s;", a, b); fold(t); nunlock++; } }
+        else if (sscanf(ln, "UNLOCK | %15s | %39s", a, b) == 2 && nunlock < 16) { snprintf(unlock_[nunlock].unit, 16, "%.15s", a); unlock_[nunlock].tech = -1; snprintf(unl_t[nunlock], 40, "%s", b); char t[160]; snprintf(t, sizeof t, "unlock=%s,%s;", a, b); fold(t); nunlock++; } }
     fclose(f);
     for (int i = 0; i < nunlock; i++) { unlock_[i].tech = tech_idx(unl_t[i]); if (unlock_[i].tech < 0) bad = 1; }
     for (int i = 0; i < ntech; i++) { for (int k = 0; k < 2; k++) { const char *q = pre[i][k]; int t = !strcmp(q, "-") ? -1 : tech_idx(q); if (strcmp(q, "-") && t < 0) bad = 1; if (k) tech[i].p2 = t; else tech[i].p1 = t; } }
@@ -500,6 +500,7 @@ static void city_hap(World *W, int Y[MAXC][3], int i, int o[3]) {
     int lux = Y[i][2] * l / rule("rate_sum");
     for (int k = lux / rule("lux_step"); k > 0; k--) { if (unh > 0) { unh--; con++; } else if (con > 0) { con--; hap++; } }
     if (W->gov[c->civ] == 2) { int m = mil_here(W, c); if (m > rule("martial_max")) m = rule("martial_max"); while (m-- > 0 && unh > 0) { unh--; con++; } }
+    if (c->bld & 8) { int k = rule("bld_temple_content"); while (k-- > 0 && unh > 0) { unh--; con++; } }      /* temple (bit 3): content citizens, like martial law */
     o[0] = hap; o[1] = con; o[2] = unh; }
 static int disorder(const int h[3]) { return h[2] > h[0]; }      /* disorder when the unhappy outnumber the happy (content ignored) */
 static int civ_count(World *W, int civ, int what) { static int Y[MAXC][3]; all_yields(W, Y); int n = 0; for (int i = 0; i < W->nc; i++) if (W->c[i].civ == civ) { int h[3]; city_hap(W, Y, i, h); n += h[what]; } return n; }
@@ -545,7 +546,7 @@ static int do_endturn(World *W, Rows *R) {
         rowf(R, "YIELD|%s|%d|%d|%d|%d|%d|%d", c->id, Y[i][0], Y[i][1], Y[i][2], sur, c->size, c->box);
         if (grew) rowf(R, "GROW|%s|%d", c->id, c->size);
         if (starved) rowf(R, "STARVE|%s|%d", c->id, c->size);
-        int cv = c->civ, el, et, es; eff_rates(W, cv, &el, &et, &es); (void)et; int tr = dis ? 0 : Y[i][2], l = tr * el / rule("rate_sum"), s = tr * es / rule("rate_sum"); lx[cv] += l; sc[cv] += s; tx[cv] += tr - l - s; }
+        int cv = c->civ, el, et, es; eff_rates(W, cv, &el, &et, &es); (void)et; int tr = dis ? 0 : Y[i][2], l = tr * el / rule("rate_sum"), s0 = tr * es / rule("rate_sum"), s = s0 * (100 + ((c->bld & 4) ? rule("bld_library_sci_pct") : 0)) / 100, t0 = tr - l - s0, tt = t0 * (100 + ((c->bld & 16) ? rule("bld_marketplace_tax_pct") : 0)) / 100; lx[cv] += l; sc[cv] += s; tx[cv] += tt; }      /* library (bit 2) multiplies the science share, marketplace (bit 4) the tax share, both on the base share (design 2026-12-22) */
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->gold[civ] += tx[civ]; W->sci[civ] += sc[civ]; rowf(R, "ECON|civ%d|%d|%d|%d|%d|%d", civ, tx[civ], lx[civ], sc[civ], W->gold[civ], W->sci[civ]); }
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ] && W->gov[civ] == 1 && --W->anarchy[civ] <= 0) { W->gov[civ] = W->newgov[civ]; rowf(R, "GOV|civ%d|%s", civ, govname[W->gov[civ]]); }      /* the revolution ends after anarchy_turns endturns */
     for (int civ = 1; civ <= W->nciv; civ++) if (!W->elim[civ]) { W->bulbs[civ] += sc[civ];

@@ -17,6 +17,9 @@ RUN | sed | -i | s/^RULE \p food_per_citizen \p 2/RULE \p food_per_citizen \p 0/
 RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p cost_granary \p 60/RULE \p cost_granary \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p cost_aqueduct \p 120/RULE \p cost_aqueduct \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_library \p 80/RULE \p cost_library \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_temple \p 40/RULE \p cost_temple \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_marketplace \p 60/RULE \p cost_marketplace \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p city_cap_noaq \p 10/RULE \p city_cap_noaq \p 2/ | $T/fb/rules.pdl
 RUN | sed | -i | s/^RULE \p city_cap_aq \p 12/RULE \p city_cap_aq \p 3/ | $T/fb/rules.pdl
 # (1) no building
@@ -69,4 +72,86 @@ RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
 RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | build | c1 | aqueduct
 RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
 EXPECT_OUT_LACKS | GROW\pc1\p3 | SABOTAGE m2 CAUGHT: with the aqueduct effect removed the city stays at the cap (the real op grows to 3)
+# ---------- SLICE 2: library, temple, marketplace ----------
+# Variant fl = fb with forest trade 10: the capital forest gives food 3, resources 2, trade 10 minus 1 to the Despotism cap = 9; default rates 0 luxury / 5 tax / 5 science, gold starts 50.
+# HAND: trade 9 (cap): sci 9*5/10 = 4, tax 9-0-4 = 5 (the remainder). Library: sci 4*150/100 = 6; marketplace: tax 5*150/100 = 7 (7.5 floored). ECON|civ|tax|lux|sci|gold|science_total: base 5|0|4|55|4; library 5|0|6|55|6; marketplace 7|0|4|57|4.
+MKDIR | fl/ops/+x
+RUN | cp | $T/fb/ops/+x/civ_op.+x | $T/fl/ops/+x/civ_op.+x
+RUN | cp | $T/fb/rules.pdl | $T/fl/rules.pdl
+RUN | cp | $T/fb/text.pdl | $T/fl/text.pdl
+RUN | sed | -i | s/^RULE \p yield_forest_t \p 0/RULE \p yield_forest_t \p 10/ | $T/fl/rules.pdl
+RUN | $T/fl/ops/+x/civ_op.+x | $T/b0.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fl/ops/+x/civ_op.+x | $T/b0.txt | found | u1
+RUN | $T/fl/ops/+x/civ_op.+x | $T/b0.txt | endturn
+EXPECT_OUT | ECON\pciv1\p5\p0\p4\p55\p4 | HAND: no building: trade 10 loses 1 to the Despotism cap = 9; science 9*5/10 = 4, tax = 9-0-4 = 5, gold 50+5
+RUN | $T/fl/ops/+x/civ_op.+x | $T/lib.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fl/ops/+x/civ_op.+x | $T/lib.txt | found | u1
+RUN | $T/fl/ops/+x/civ_op.+x | $T/lib.txt | build | c1 | library
+RUN | $T/fl/ops/+x/civ_op.+x | $T/lib.txt | endturn
+EXPECT_OUT | BUILT\pc1\plibrary | HAND: stock 2 = the library cost 2
+EXPECT_OUT | ECON\pciv1\p5\p0\p6\p55\p6 | HAND: library: science 4*150/100 = 6, the tax share is unchanged
+RUN | $T/fl/ops/+x/civ_op.+x | $T/mkt.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fl/ops/+x/civ_op.+x | $T/mkt.txt | found | u1
+RUN | $T/fl/ops/+x/civ_op.+x | $T/mkt.txt | build | c1 | marketplace
+RUN | $T/fl/ops/+x/civ_op.+x | $T/mkt.txt | endturn
+EXPECT_OUT | BUILT\pc1\pmarketplace ; | HAND: the marketplace is built first
+EXPECT_OUT | ECON\pciv1\p7\p0\p4\p57\p4 | HAND: marketplace: tax 5*150/100 = 7 (7.5 floored), science 4 unchanged, gold 50+7
+# Temple: variant ft2 = fb with content 1 (a size-2 city has 1 content and 1 unhappy, no happy: disorder).
+MKDIR | ft2/ops/+x
+RUN | cp | $T/fb/ops/+x/civ_op.+x | $T/ft2/ops/+x/civ_op.+x
+RUN | cp | $T/fb/rules.pdl | $T/ft2/rules.pdl
+RUN | cp | $T/fb/text.pdl | $T/ft2/text.pdl
+RUN | sed | -i | s/^RULE \p diff_normal_content \p 4/RULE \p diff_normal_content \p 1/ | $T/ft2/rules.pdl
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t0.txt | new | 4 | small | normal | 1 | random
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t0.txt | found | u1
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t0.txt | endturn
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t0.txt | endturn
+EXPECT_OUT | DISORDER\pc1\p1\p0 | HAND: turn 1 grows the city to size 2 (box 0+3 >= 2); on turn 2 content base 1 gives 1 content and 1 unhappy against 0 happy: disorder
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t1.txt | new | 4 | small | normal | 1 | random
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t1.txt | found | u1
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t1.txt | build | c1 | temple
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t1.txt | endturn
+RUN | $T/ft2/ops/+x/civ_op.+x | $T/t1.txt | endturn
+EXPECT_OUT_LACKS | DISORDER | HAND: the temple (built on turn 1) makes the one unhappy citizen content on turn 2: no disorder
+# SABOTAGE m3 library, m4 marketplace, m5 temple
+MKDIR | m3/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+RUN | sed | -i | s/((c->bld & 4) ? rule("bld_library_sci_pct") : 0)/0/ | $T/m3/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m3/civ_op.c
+EXPECT_EXIT | 1 | the m3 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m3/ops/+x/civ_op.+x | $T/m3/civ_op.c
+RUN | cp | $T/fl/rules.pdl | $T/m3/rules.pdl
+RUN | cp | $T/fl/text.pdl | $T/m3/text.pdl
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | found | u1
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | build | c1 | library
+RUN | $T/m3/ops/+x/civ_op.+x | $T/m3/l.txt | endturn
+EXPECT_OUT_LACKS | ECON\pciv1\p5\p0\p6\p55\p6 | SABOTAGE m3 CAUGHT: with the library effect removed the science stays 4 (the real op: 6 or 7)
+MKDIR | m4/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+RUN | sed | -i | s/((c->bld & 16) ? rule("bld_marketplace_tax_pct") : 0)/0/ | $T/m4/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m4/civ_op.c
+EXPECT_EXIT | 1 | the m4 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m4/ops/+x/civ_op.+x | $T/m4/civ_op.c
+RUN | cp | $T/fl/rules.pdl | $T/m4/rules.pdl
+RUN | cp | $T/fl/text.pdl | $T/m4/text.pdl
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | found | u1
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | build | c1 | marketplace
+RUN | $T/m4/ops/+x/civ_op.+x | $T/m4/l.txt | endturn
+EXPECT_OUT_LACKS | ECON\pciv1\p7\p0\p4\p57\p4 | SABOTAGE m4 CAUGHT: with the marketplace effect removed the tax stays 5 (the real op: 6 or 7)
+MKDIR | m5/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+RUN | sed | -i | s/if (c->bld & 8) {/if (0) {/ | $T/m5/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m5/civ_op.c
+EXPECT_EXIT | 1 | the m5 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m5/ops/+x/civ_op.+x | $T/m5/civ_op.c
+RUN | cp | $T/ft2/rules.pdl | $T/m5/rules.pdl
+RUN | cp | $T/ft2/text.pdl | $T/m5/text.pdl
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | found | u1
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | build | c1 | temple
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+RUN | $T/m5/ops/+x/civ_op.+x | $T/m5/l.txt | endturn
+EXPECT_OUT | DISORDER\pc1\p1\p0 | SABOTAGE m5 CAUGHT: with the temple effect removed the city is in disorder (the real op: none)
 CLEAN |

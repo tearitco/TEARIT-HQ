@@ -76,5 +76,8 @@ UNLOCK | apollo | space_flight
 UNLOCK | structure | space_flight
 UNLOCK | granary | pottery
 UNLOCK | aqueduct | construction
+UNLOCK | library | writing
+UNLOCK | temple | ceremonial_burial
+UNLOCK | marketplace | currency
 UNLOCK | component | plastics
 UNLOCK | module | robotics

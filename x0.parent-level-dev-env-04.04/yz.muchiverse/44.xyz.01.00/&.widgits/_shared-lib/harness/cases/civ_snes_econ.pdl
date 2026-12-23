@@ -338,7 +338,7 @@ MKDIR | m8/ops/+x
 RUN | cp | $T/fx/rules.pdl | $T/m8/rules.pdl
 RUN | cp | $T/fx/text.pdl | $T/m8/text.pdl
 COPY | @.apps/civ-snes/ops/civ_op.c | m8/civ_op.c
-RUN | sed | -i | s/tx\[cv\] += tr - l - s;/tx[cv] += tr - l;/ | $T/m8/civ_op.c
+RUN | sed | -i | s/t0 = tr - l - s0,/t0 = tr - l,/ | $T/m8/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m8/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m8: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m8/ops/+x/civ_op.+x | $T/m8/civ_op.c
