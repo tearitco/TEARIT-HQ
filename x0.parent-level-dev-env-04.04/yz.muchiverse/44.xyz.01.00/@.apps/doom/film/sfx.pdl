@@ -1,0 +1,13 @@
+# sfx.pdl (2026-12-22, D268): the SOUND EFFECTS of the Doom films, as data, rendered by &.widgits/ui-sounds/ops/+x/ui_sound_render.+x (same format as ui_sounds.pdl; one theme `doom`; no CUE rows: the film's sfx rows name them).
+# Each sound is one blip (noise or a pitch sweep); a bigger sound is two of them mixed by sfx_mix_op at slightly different offsets (the crack and the thump of a shot). Peak must be 0.02..0.7 and rms at most 0.2 (the renderer checks).
+SEED  | ui | 20261222
+THEME | doom | Doom films | sound effects for the narrated Doom films
+SOUND | doom | pistol_crack | blip | wave=noise f0=1 dur=0.14 attack=0.001 decay=0.13 vol=0.6 lp=5000 | the sharp crack of a pistol shot
+SOUND | doom | pistol_thump | blip | wave=sawtooth f0=160 f1=45 dur=0.18 attack=0.001 decay=0.17 vol=0.5 lp=900 | the low thump under the crack
+SOUND | doom | step | blip | wave=noise f0=1 dur=0.09 attack=0.004 decay=0.08 vol=0.45 lp=700 | one footstep on the hangar floor
+SOUND | doom | hit | blip | wave=square f0=320 f1=90 dur=0.12 attack=0.001 decay=0.11 vol=0.3 lp=2000 | a bullet hits flesh
+SOUND | doom | growl | blip | wave=sawtooth f0=95 f1=60 dur=0.6 attack=0.05 decay=0.5 vol=0.4 lp=700 | an imp growl
+SOUND | doom | death | blip | wave=sawtooth f0=210 f1=35 dur=0.8 attack=0.01 decay=0.78 vol=0.45 lp=900 | an imp dies
+SOUND | doom | claw | blip | wave=noise f0=1 dur=0.16 attack=0.01 decay=0.14 vol=0.5 lp=2500 | an imp swipes
+SOUND | doom | reload_click | blip | wave=square f0=1200 f1=700 dur=0.03 attack=0.001 decay=0.025 vol=0.3 lp=3500 | a magazine seats
+SOUND | doom | reload_slide | blip | wave=noise f0=1 dur=0.2 attack=0.01 decay=0.18 vol=0.35 lp=2800 | the slide racks

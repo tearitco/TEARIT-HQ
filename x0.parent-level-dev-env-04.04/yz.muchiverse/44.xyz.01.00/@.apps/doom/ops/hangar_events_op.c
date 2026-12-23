@@ -97,14 +97,22 @@ int main(int argc, char **argv) {
         if (far < 0.5f) far = 0.5f;
         if (dx) { x0 = 0.5f + (float)dx * near; x1 = 0.5f + (float)dx * far; if (x0 > x1) { float t = x0; x0 = x1; x1 = t; } }
         if (dy) { z0 = 0.5f + (float)dy * near; z1 = 0.5f + (float)dy * far; if (z0 > z1) { float t = z0; z0 = z1; z1 = t; } }
-        fprintf(f, "%d %d 255 230 80 tracer 0 0 0 %.2f 1.42 %.2f %.2f 1.50 %.2f\n", hx, hy, x0, z0, x1, z1);
+        /* D268: the row is STAMPED (field 7 = the shot's CLOCK_MONOTONIC ms, field 8 = the flight time in ms, 60 + 45 per cell of path; field 9 = 1 when the bullet travels toward +x/+z) and the box is the WHOLE PATH,
+         * thickened to 0.16 so a far camera sees it. The engine flies a bolt along it, so the bullet MOVES (a row with stamp 0 stays the old static box). */
+        {
+            int pos = (dx > 0 || dy > 0) ? 1 : 2;
+            int flight = 60 + (int)(45.0f * (far - near) + 0.5f);
+            if (dx) { z0 = 0.42f; z1 = 0.58f; } else { x0 = 0.42f; x1 = 0.58f; }
+            fprintf(f, "%d %d 255 230 80 tracer %ld %d %d %.2f 1.38 %.2f %.2f 1.54 %.2f\n", hx, hy, stamp_ms(), flight, pos, x0, z0, x1, z1);
+        }
     }
     /* The MUZZLE FLASH (2026-12-01): a small bright box at chest height, inside the shooter's own cell on the muzzle side (0.3 cell
      * toward the shot). Written only when the LAST input was a fire, so a move clears it. Box offsets are from the cell corner. */
     if (!settle && have_h == 3 && lact == 2) {
         int dx = sdir == 'E' ? 1 : sdir == 'W' ? -1 : 0, dy = sdir == 'S' ? 1 : sdir == 'N' ? -1 : 0;
         float cx = 0.5f + 1.15f * (float)dx, cz = 0.5f + 1.15f * (float)dy;
-        fprintf(f, "%d %d 255 240 120 flash 0 0 0 %.2f 1.55 %.2f %.2f 1.75 %.2f\n", hx, hy, cx - 0.08f, cz - 0.08f, cx + 0.08f, cz + 0.08f);
+        /* D268: stamped (field 7), so the engine shows it only for 90 ms after the shot; the box is a little larger (0.28) so it reads from a far camera. */
+        fprintf(f, "%d %d 255 240 120 flash %ld 0 0 %.2f 1.50 %.2f %.2f 1.80 %.2f\n", hx, hy, stamp_ms(), cx - 0.14f, cz - 0.14f, cx + 0.14f, cz + 0.14f);
     }
     /* The HIT MARK (2026-12-01): one `hurt:<id>` row on the hit monster's cell. It exists only while the projection's last_hit names
      * the monster (a move clears it, so the mark lasts one action). bv_render_3d draws no box for it: it recolours the rig row on the

@@ -5264,6 +5264,29 @@ static int render_one_frame(void) {
                     ADDBOX(g_mk.ev[i].x + 0.08f, 1.0f, g_mk.ev[i].y + 0.45f,
                            g_mk.ev[i].x + 0.92f, 2.95f, g_mk.ev[i].y + 0.55f,
                            g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if ((!strcmp(g_mk.ev[i].name, "tracer") || !strcmp(g_mk.ev[i].name, "flash")) && g_mk.ev[i].has == 1 && g_mk.ev[i].index > 0) {
+                    /* D268 (2026-12-22, owner: "show the bullet move", "I did not see a flash"): a STAMPED shot row. The writer puts the stamp of the shot (CLOCK_MONOTONIC ms mod 1e9, the swing
+                     * standard) in field 7 (`index`); a tracer also carries its flight time in ms in field 8 (`dir`) and the travel sign in field 9 (`pat`: 1 = toward +x/+z, anything else = toward -x/-z).
+                     * The row's box is the WHOLE PATH of the shot. A stamped flash is drawn only while its age is under 90 ms; a stamped tracer draws a bright 0.8-cell bolt whose head flies along the path in
+                     * `dir` ms, and vanishes 120 ms after it arrives. The engine keeps no memory: the picture is a function of (now - stamp), so the film clock (D267) scrubs it. A row with stamp 0 is the old
+                     * static box (branch below), unchanged. */
+                    struct timespec bt; clock_gettime(CLOCK_MONOTONIC, &bt); BV_ANIM_TS(bt);
+                    long long bnow = (long long)bt.tv_sec * 1000 + bt.tv_nsec / 1000000, bage = bv_va_age((long long)g_mk.ev[i].index, bnow);
+                    float *b = g_mk.ev[i].box;
+                    if (g_mk.ev[i].name[0] == 'f') {
+                        if (bage < 90) ADDBOX(g_mk.ev[i].x + b[0], b[1], g_mk.ev[i].y + b[2], g_mk.ev[i].x + b[3], b[4], g_mk.ev[i].y + b[5], g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                    } else {
+                        long long fl = g_mk.ev[i].dir > 0 ? g_mk.ev[i].dir : 150;
+                        if (bage < fl + 120) {
+                            float fr = bage >= fl ? 1.0f : (float)bage / (float)fl, tail = 0.8f;
+                            int alongx = (b[3] - b[0]) >= (b[5] - b[2]), pos = g_mk.ev[i].pat == 1;
+                            float s0 = alongx ? b[0] : b[2], s1 = alongx ? b[3] : b[5], head = pos ? s0 + (s1 - s0) * fr : s1 - (s1 - s0) * fr, other = pos ? head - tail : head + tail;
+                            if (pos && other < s0) other = s0; if (!pos && other > s1) other = s1;
+                            float lo = head < other ? head : other, hi = head < other ? other : head;
+                            if (alongx) ADDBOX(g_mk.ev[i].x + lo, b[1], g_mk.ev[i].y + b[2], g_mk.ev[i].x + hi, b[4], g_mk.ev[i].y + b[5], g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                            else ADDBOX(g_mk.ev[i].x + b[0], b[1], g_mk.ev[i].y + lo, g_mk.ev[i].x + b[3], b[4], g_mk.ev[i].y + hi, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                        }
+                    }
                 } else if ((!strcmp(g_mk.ev[i].name, "pool") || !strcmp(g_mk.ev[i].name, "tracer") || !strcmp(g_mk.ev[i].name, "flash") || !strcmp(g_mk.ev[i].name, "blood")) && g_mk.ev[i].has == 1) {   /* 2026-12-09: the Doom BLOOD MARK is a small box from its six numbers like pool and flash; without this it fell into the generic branch and drew a full-cell block (found by the photos) */
                     /* 2026-12-01 (Doom hangar): a 15-field row named pool (a blood pool on the floor), tracer (the last shot) or flash (the muzzle
                      * flash, one action) is drawn as ITS OWN box, offset from the row's cell by the six floats (x0 y0 z0 x1 y1 z1), not as the full cell block. */

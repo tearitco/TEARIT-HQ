@@ -1,0 +1,16 @@
+# gun_concepts.pdl (2026-12-22, D269): the concept tree of the gun as REAL physics (design doc 16.game/GUN-REAL-PHYSICS-...). Same format as @.apps/simple-machines/concepts.pdl: every concept is a real physical one, the parent is the true category, status says what is built.
+# CONCEPT | id | parent | realized by | status (BUILT, PARTIAL, PLAN)
+CONCEPT | firearm mechanics | physics | the chain trigger, sear, striker, propellant, pressure, bullet, recoil, flight, impact: design doc D269 | PLAN
+CONCEPT | trigger | lever | a lever: effort force x arm = load force x arm; @.apps/simple-machines/ops/lever_op.c | BUILT
+CONCEPT | sear | wedge | a small wedge holds the hammer; @.apps/simple-machines/ops/machine_op.c wedge | BUILT
+CONCEPT | spring | energy store | E = 1/2 k x^2, Hooke's law; not one of the six simple machines; a RULE row and a small op | PLAN
+CONCEPT | striker energy | spring | the stored spring energy released at the primer | PLAN
+CONCEPT | propellant energy | conservation of energy | chemical energy per gram times grams becomes hot gas; RULE powder_energy_j_per_g | PLAN
+CONCEPT | gas pressure force | propellant energy | F = P x A on the bullet base; a = F / m; ballistics_op | PLAN
+CONCEPT | muzzle velocity | gas pressure force | 1/2 m v^2 = average force x barrel length x efficiency; ballistics_op | PLAN
+CONCEPT | rifling | screw | a helix: spin = 2 pi v / twist; machine_op screw | PARTIAL
+CONCEPT | recoil | conservation of momentum | m_bullet v_bullet = m_gun v_gun; gun_op kick reads the derived numbers (today typed in gun_rules.pdl) | PARTIAL
+CONCEPT | projectile flight | muzzle velocity | gravity drop 1/2 g t^2 and drag 1/2 rho Cd A v^2; ballistics_op; the D268 bolt flight is a GAME CONVENTION stopgap | PARTIAL
+CONCEPT | impact energy | projectile flight | 1/2 m v^2 at the target; damage by RULE joules_per_hp (GAME CONVENTION) | PLAN
+CONCEPT | magazine feed | inclined plane | follower and spring push the round up a ramp; machine_op incline | PLAN
+CONCEPT | slide and extractor | lever | the slide racks the next round, the extractor is a wedge/lever; lever_op, machine_op | PLAN
