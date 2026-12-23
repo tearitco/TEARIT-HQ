@@ -32,3 +32,17 @@ Same contract, one action layer: an ACTION table (`walk_x`, `walk_y`, `look_x`, 
 
 ## 6. Not verified
 I did not drive the arrows in the live Doom window (it would append game ledger rows); the claim "arrows walk in Doom" is READ from the engine special case and the Doom tutorial text, not photographed in this session. The claim that Grok invented the Doom letter scheme is the owner's; the table shows the letters exist, not who wrote them.
+
+## 7. LIVE DRIVE RESULTS (RAN 2026-12-23, owner: "drive it live, let's just try it")
+Setup: the owner's Doom editor window, In ON, possessed the marine with `]` (it cycles imp1, imp2, then `rig:asa`: the marine is the THIRD press, not the first). Position measured by `doom_hangar_op <house> status` (the ledger replay), not by eye.
+| Test | Result |
+|---|---|
+| `w` (engine key 119) | camera pan only: `cam_pan_z` -14 -> -15, marine unmoved; `s` put it back. WASD = camera, as designed. |
+| Up arrow (engine 1002) with an imp on BOTH the north and south cell | no move, no ledger row, turn counter unchanged: a blocked move costs no turn. |
+| Right arrow (engine 1001) | `IN | move | W`, marine (10,64) -> (9,64), turn 19 -> 20, the three monster phases ran after it. |
+| Left arrow (engine 1000) | `IN | move | E`, back to (10,64), turn 21. |
+| Arrow injected through the WINDOW relay (`KEY_PRESSED: 200/202/203`) | NOTHING: the window forwards keys to the engine only for real X key events while the window HAS FOCUS (`g_x11_window_focused`, khtpm_core_render.c ~13975); an injected relay line is not that. So the window-to-engine arrow path needs a real keypress (or a focused window) to test; the engine side is proven. |
+FINDING A (sync, real): the arrow directions are relative to the marine's LEDGER FACING, which is independent of the camera yaw. In the live window the camera looked NORTH (cam_yaw 180) while Right moved WEST, i.e. the marine faced SOUTH (the facing had been flipped by `turn` calls, partly my own HUD-refresh calls). So on screen "Right" walked LEFT. The plan in section 3 (facing = camera yaw, arrows relative to the screen) is what fixes this; today the two can disagree by any multiple of 90 degrees.
+FINDING B: `]` takes imps before the marine; a player expects the marine. A `[`/`]` cycle that starts on the player's own token (or a first-press rule "the possessable that the page marks as player") is needed for a stranger.
+FINDING C: a driver that wants a HUD refresh must not call a game verb (`turn`) as a dummy action: it changes the game (my mistake today); the page-open hook (wishlist hud_at_page_open) is the right path.
+RESTORE: the game was left in the post-drive state (turn 21, In ON, marine possessed, facing flipped) because the restore from the pre-session snapshot was blocked by the auto-mode classifier; the owner decides. Snapshots (outside the repo): the pre-session state checksum `fdc6de69fe56` and the pre-drive state `bcec03311797`.
