@@ -267,6 +267,15 @@ RULE | bld_harbor_water_food | 1
 RULE | bld_university_sci_pct | 50
 RULE | bld_amph_content | 1
 RULE | bld_smithy_shield_pct | 50
+# terrain slice (GUESS numbers): a settler works a road (2 turns), farm (3) or mine (3); each spends work_mp_cost; a road tile costs at most road_move_cost to enter; an improvement adds before the Despotism cap
+RULE | road_turns | 2
+RULE | farm_turns | 3
+RULE | mine_turns | 3
+RULE | work_mp_cost | 1
+RULE | road_move_cost | 1
+RULE | road_trade_add | 1
+RULE | farm_food_add | 1
+RULE | mine_res_add | 1
 RULE | space_min_structure | 1
 RULE | space_min_component | 1
 RULE | space_min_module | 1

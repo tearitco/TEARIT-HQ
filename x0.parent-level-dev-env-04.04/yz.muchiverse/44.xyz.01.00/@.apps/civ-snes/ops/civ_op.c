@@ -52,14 +52,14 @@ static const int DY[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };
 static const char *DN[8] = { "n", "ne", "e", "se", "s", "sw", "w", "nw" };
 
 typedef struct { char name[40]; int v; } Rule;
-typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
+typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort, job, jt; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
 typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box, bld; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
                  int apollo, parts[MAXCIV][3], launch[MAXCIV][2], peace, vkind, gov[MAXCIV], anarchy[MAXCIV], newgov[MAXCIV];      /* D176 stage F: government 0 despotism 1 anarchy 2 monarchy 3 republic, the anarchy turns left, the government a revolution leads to */
                        /* D175 stage D: turns since the last battle anywhere (a battle resets it); vkind 0 = conquest, 1 = score at the terminal year */
                  int research[MAXCIV], bulbs[MAXCIV], nknown[MAXCIV]; unsigned char known[MAXCIV][96];      /* D174 stage C: the advance being researched (index+1, 0 none), the accumulated science points, the advances known */
                  int victory, vturn, elim[MAXCIV], hadcity[MAXCIV];       /* D169: victory = the winning civ (0 none), elim = eliminated, hadcity = founded or took a city once */
-                 unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; } World;
+                 unsigned seed; int ter[MAXT]; Unit u[MAXU]; City c[MAXC]; unsigned char seen[MAXCIV][MAXT]; unsigned char imp[MAXT]; } World;      /* imp: per tile bits 1 road 2 farm 4 mine, set by an IMPROVE row (terrain slice, design 2026-12-22) */
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
@@ -350,6 +350,19 @@ static int do_fortify(World *W, Unit *u, Rows *R) {
     (void)W; if (unit_stat(u->kind, "att") <= 0 && unit_stat(u->kind, "def") <= 0) return refuse_t("ref_cant_fortify");
     if (u->fort) return refuse_t("ref_already_fort");
     u->fort = 1; rowf(R, "FORTIFY|%s", u->id); char un[24]; unit_name(u->kind, un, sizeof un); sentence("res_fort", un, "", say, sizeof say); return 0; }
+static int do_work(World *W, Unit *u, const char *what, Rows *R) {      /* terrain slice: a settler starts a road, farm or mine on its tile; the job finishes on an endturn (IMPROVE row) */
+    int bit = !strcmp(what, "road") ? 1 : !strcmp(what, "farm") ? 2 : !strcmp(what, "mine") ? 4 : 0;
+    if (!bit) return refuse("unknown improvement (road, farm or mine)");
+    if (u->kind != 0) return refuse("only a settler can work the land");
+    if (u->mp <= 0) return refuse("no moves left this turn");
+    int k = W->ter[u->y * W->w + u->x];
+    if (k == WATER) return refuse("water cannot be improved");
+    if (bit == 2 && k != GRASS) return refuse("a farm needs grassland");
+    if (bit == 4 && k != HILLS && k != MOUNT) return refuse("a mine needs hills or mountains");
+    if (W->imp[u->y * W->w + u->x] & bit) return refuse("the tile already has that improvement");
+    int turns = rule(bit == 1 ? "road_turns" : bit == 2 ? "farm_turns" : "mine_turns");
+    u->job = bit; u->jt = turns; u->mp -= rule("work_mp_cost"); if (u->mp < 0) u->mp = 0; u->fort = 0;
+    rowf(R, "WORK|%s|%s|%d", u->id, what, turns); return 0; }
 static int own_here(World *W, int x, int y, int civ) { int n = 0; for (int i = 0; i < W->nu; i++) if (W->u[i].alive && W->u[i].x == x && W->u[i].y == y && W->u[i].civ == civ) n++; return n; }
 static int stack_room(World *W, Unit *u, int x, int y) { Unit *o = unit_at(W, x, y); if (!o || o->civ != u->civ) return 0; return own_here(W, x, y, u->civ) < (city_at(W, x, y) ? rule("stack_max_city") : rule("stack_max_field")); }
 
@@ -365,9 +378,9 @@ static int do_move(World *W, Unit *u, int d, Rows *R) {
     if (unit_at(W, nx, ny) && !stack_room(W, u, nx, ny)) return refuse("a unit is already there");
     City *c = city_at(W, nx, ny); int took = c && c->civ != u->civ;
     if (took && unit_stat(u->kind, "att") <= 0) return refuse_t("ref_cant_take");       /* only a soldier walks into an empty enemy city */
-    int cost = tcost(k), ox = u->x, oy = u->y;
+    int cost = tcost(k), ox = u->x, oy = u->y; if ((W->imp[ny * W->w + nx] & 1) && cost > rule("road_move_cost")) cost = rule("road_move_cost");      /* a road tile costs at most road_move_cost to enter */
     u->mp -= cost; if (u->mp < 0) u->mp = 0;       /* the last step may overspend, as in the reference game */
-    u->x = nx; u->y = ny; u->fort = 0; reveal(W, u->civ, nx, ny);
+    u->x = nx; u->y = ny; u->fort = 0; u->job = 0; reveal(W, u->civ, nx, ny);      /* moving cancels a work job */
     rowf(R, "MOVE|%s|%d|%d|%d|%d|%d", u->id, ox, oy, nx, ny, cost);
     if (took) { int from = c->civ; c->civ = u->civ; W->hadcity[u->civ] = 1; reveal(W, u->civ, nx, ny);
         rowf(R, "CAPTURE|%s|civ%d|civ%d|%d", c->id, from, u->civ, c->size);         /* the city keeps its size (GAP in the sources: stopgap, D169) */
@@ -466,7 +479,10 @@ static int agent_turn(World *W, int civ, Rows *R) {
 static int yl(int k, int what, int gov) { static const char *tn[] = { "water", "grass", "forest", "hills", "mount" }, *wn[] = { "f", "r", "t" }; char n[40]; snprintf(n, sizeof n, "yield_%s_%s", tn[k], wn[what]); int v = rule(n); if (gov <= 1) return v >= rule("despot_cap") ? v - 1 : v;      /* despotism and anarchy: a square of 3 or more loses one (PC-MAN) */
     return (gov == 3 && what == 2 && v >= 1) ? v + rule("republic_trade_bonus") : v; }      /* the republic: +1 trade on a square that already has trade (PC-MAN) */
 static int wk[MAXC][32][2], wkn[MAXC];      /* the tiles each city works (the last all_yields): the query `worked` prints them */
-static void tile_yield(World *W, int civ, int x, int y, int o[3]) { int k = W->ter[y * W->w + wnx(W, x)]; for (int i = 0; i < 3; i++) o[i] = yl(k, i, W->gov[civ]); }
+static int yraw(int k, int what) { static const char *tn[] = { "water", "grass", "forest", "hills", "mount" }, *wn[] = { "f", "r", "t" }; char n[40]; snprintf(n, sizeof n, "yield_%s_%s", tn[k], wn[what]); return rule(n); }
+static void tile_yield(World *W, int civ, int x, int y, int o[3]) { int k = W->ter[y * W->w + wnx(W, x)], im = W->imp[y * W->w + wnx(W, x)], gov = W->gov[civ]; for (int i = 0; i < 3; i++) o[i] = yl(k, i, gov);
+    if (im) { int add[3] = { (im & 2) ? rule("farm_food_add") : 0, (im & 4) ? rule("mine_res_add") : 0, (im & 1) ? rule("road_trade_add") : 0 };      /* an improvement adds BEFORE the Despotism cap (design 2026-12-22) */
+        for (int i = 0; i < 3; i++) if (add[i]) { int v = yraw(k, i) + add[i]; if (gov <= 1 && v >= rule("despot_cap")) v--; if (gov == 3 && i == 2 && v >= 1) v += rule("republic_trade_bonus"); o[i] = v; } } }
 /* the yields of every city (out[ci][0..2] = food resources trade), tiles claimed in city id order */
 static void all_yields(World *W, int out[MAXC][3]) {
     static unsigned char claimed[MAXT]; memset(claimed, 0, sizeof claimed);
@@ -523,6 +539,7 @@ static int do_launch(World *W, int civ, Rows *R) {
     rowf(R, "LAUNCH|civ%d|%d|%d|%d|%d", civ, W->parts[civ][0], W->parts[civ][1], W->parts[civ][2], W->turn); return 0; }
 static int do_endturn(World *W, Rows *R) {
     W->turn++; W->peace++; rowf(R, "TURN|%d", W->turn);
+    for (int i = 0; i < W->nu; i++) { Unit *u = &W->u[i]; if (u->alive && u->job && --u->jt <= 0) { W->imp[u->y * W->w + u->x] |= (unsigned char)u->job; rowf(R, "IMPROVE|%d|%d|%s", u->x, u->y, u->job == 1 ? "road" : u->job == 2 ? "farm" : "mine"); u->job = 0; } }
     static int Y[MAXC][3]; all_yields(W, Y); int lx[MAXCIV] = { 0 }, sc[MAXCIV] = { 0 }, tx[MAXCIV] = { 0 };
     for (int i = 0; i < W->nc; i++) { City *c = &W->c[i];
         int hp[3]; city_hap(W, Y, i, hp); int dis = disorder(hp); if (dis) rowf(R, "DISORDER|%s|%d|%d", c->id, hp[2], hp[0]);      /* D176: no production, tax, luxury or science while in disorder */
@@ -601,6 +618,11 @@ static int replay(World *W) {
         else if (sscanf(l, "FORTIFY|%15s", a) == 1) {
             Unit *u = unit_id(W, a); if (!u) return bad(at, "FORTIFY of a unit that does not exist");
             if (do_fortify(W, u, &R)) return bad(at, msg);
+            at++; }
+        else if (sscanf(l, "WORK|%15[^|]|%15[^|]|%d", a, b, &x0) == 3) {
+            Unit *u = unit_id(W, a); if (!u) return bad(at, "WORK by a unit that does not exist");
+            if (do_work(W, u, b, &R)) return bad(at, msg);
+            if (strcmp(R.r[0], l)) return bad(at, "WORK differs from the rules");
             at++; }
         else if (sscanf(l, "MOVE|%15[^|]|%d|%d|%d|%d|%d", a, &x0, &y0, &x1, &y1, &cost) == 6) {
             Unit *u = unit_id(W, a); int d = -1; if (!u) return bad(at, "MOVE of a unit that does not exist");
@@ -941,6 +963,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "launch")) { if (argc < 4) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_launch(&W, civ, &R); }
     else if (!strcmp(verb, "revolution")) { if (argc < 5) return 2; int civ = civ_of(argv[3]); rc = !civ || civ > W.nciv ? refuse("no such civ in this game") : do_revolution(&W, civ, argv[4], &R); }
     else if (!strcmp(verb, "fortify")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_fortify(&W, u, &R) : refuse("no such unit"); }
+    else if (!strcmp(verb, "work")) { if (argc < 5) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_work(&W, u, argv[4], &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "found")) { if (argc < 4) return 2; Unit *u = unit_id(&W, argv[3]); rc = u ? do_found(&W, u, &R) : refuse("no such unit"); }
     else if (!strcmp(verb, "build")) { if (argc < 5) return 2; City *c = city_id(&W, argv[3]); rc = c ? do_build(&W, c, kind_of(argv[4]), &R) : refuse("no such city"); }
     else if (!strcmp(verb, "endturn")) rc = do_endturn(&W, &R);

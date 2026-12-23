@@ -266,4 +266,99 @@ RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | build | c1 | harbor
 RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | endturn
 RUN | $T/m9/ops/+x/civ_op.+x | $T/m9/l.txt | yield
 EXPECT_OUT_LACKS | city c1 civ1 food=2 | SABOTAGE m9 CAUGHT: without the harbor effect the water tile stays food 1
+# ---------- TERRAIN SLICE: work road / farm / mine (design sections 3.2 and 7) ----------
+# Variant fw = fb with city_cap_noaq 1 (the capital stays size 1: centre grass 2/0/0 + one forest 1/2/0 = food 3 res 2 trade 0), despot_cap 99 (so the improvement is visible; the cap itself is the econ case) and cost_settler 2 (a settler is born on turn 1 at the city tile 5,7).
+# HAND: road_turns 2: WORK on turn 1 (after the settler is born) -> IMPROVE on endturn 3 (jt 2 -> 1 -> 0); the road adds road_trade_add 1 to the tile: the capital centre trade 0 -> 1. A farm (farm_turns 3) adds farm_food_add 1 to the grass centre: food 3 -> 4. A mine needs hills or mountains: the grass tile refuses (exit 4).
+MKDIR | fw/ops/+x
+RUN | cp | $T/fb/ops/+x/civ_op.+x | $T/fw/ops/+x/civ_op.+x
+RUN | cp | $T/fb/rules.pdl | $T/fw/rules.pdl
+RUN | cp | $T/fb/text.pdl | $T/fw/text.pdl
+RUN | sed | -i | s/^RULE \p city_cap_noaq \p 2/RULE \p city_cap_noaq \p 1/ | $T/fw/rules.pdl
+RUN | sed | -i | s/^RULE \p despot_cap \p 3/RULE \p despot_cap \p 99/ | $T/fw/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_settler \p [0-9]*/RULE \p cost_settler \p 2/ | $T/fw/rules.pdl
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | found | u1
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | build | c1 | settler
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | endturn
+EXPECT_OUT | BORN\pu5\pciv1\psettler\p5\p7 | HAND: stock 2 = the settler cost 2: born on the city tile
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | yield
+EXPECT_OUT | city c1 civ1 food=3 res=2 trade=0 | HAND: before the road: centre grass 2/0/0 + forest 1/2/0
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | work | u5 | road
+EXPECT_OUT | WORK\pu5\proad\p2 | HAND: the WORK row carries road_turns 2
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | endturn
+EXPECT_OUT_LACKS | IMPROVE | HAND: after one endturn the road is not done (2 -> 1)
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | endturn
+EXPECT_OUT | IMPROVE\p5\p7\proad | HAND: after the second endturn (1 -> 0) the road is done
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | yield
+EXPECT_OUT | city c1 civ1 food=3 res=2 trade=1 | HAND: the road adds 1 trade to the centre tile: 0 -> 1
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | work | u5 | road
+EXPECT_EXIT | 4 | a second road on the same tile is refused
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | work | u5 | mine
+EXPECT_EXIT | 4 | a mine on grassland is refused
+RUN | $T/fw/ops/+x/civ_op.+x | $T/r.txt | verify
+EXPECT_EXIT | 0 | the ledger with WORK and IMPROVE rows replays (verify accepts it)
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | found | u1
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | build | c1 | settler
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | endturn
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | work | u5 | farm
+EXPECT_OUT | WORK\pu5\pfarm\p3 | HAND: the WORK row carries farm_turns 3
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | endturn
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | endturn
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | endturn
+EXPECT_OUT | IMPROVE\p5\p7\pfarm | HAND: the farm is done on the third endturn (3 -> 2 -> 1 -> 0)
+RUN | $T/fw/ops/+x/civ_op.+x | $T/f.txt | yield
+EXPECT_OUT | city c1 civ1 food=4 res=2 trade=0 | HAND: the farm adds 1 food to the centre grass: 3 -> 4
+# SABOTAGE m10 road effect removed, m11 farm effect removed, m12 the job never finishes
+MKDIR | m10/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+RUN | sed | -i | s/(im & 1) ? rule("road_trade_add") : 0/0/ | $T/m10/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m10/civ_op.c
+EXPECT_EXIT | 1 | the m10 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m10/ops/+x/civ_op.+x | $T/m10/civ_op.c
+RUN | cp | $T/fw/rules.pdl | $T/m10/rules.pdl
+RUN | cp | $T/fw/text.pdl | $T/m10/text.pdl
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | found | u1
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | build | c1 | settler
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | endturn
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | work | u5 | road
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | endturn
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | endturn
+RUN | $T/m10/ops/+x/civ_op.+x | $T/m10/l.txt | yield
+EXPECT_OUT_LACKS | trade=1 | SABOTAGE m10 CAUGHT: without the road effect the trade stays 0
+MKDIR | m11/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+RUN | sed | -i | s/(im & 2) ? rule("farm_food_add") : 0/0/ | $T/m11/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m11/civ_op.c
+EXPECT_EXIT | 1 | the m11 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m11/ops/+x/civ_op.+x | $T/m11/civ_op.c
+RUN | cp | $T/fw/rules.pdl | $T/m11/rules.pdl
+RUN | cp | $T/fw/text.pdl | $T/m11/text.pdl
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | found | u1
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | build | c1 | settler
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | endturn
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | work | u5 | farm
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | endturn
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | endturn
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | endturn
+RUN | $T/m11/ops/+x/civ_op.+x | $T/m11/l.txt | yield
+EXPECT_OUT_LACKS | food=4 | SABOTAGE m11 CAUGHT: without the farm effect the food stays 3
+MKDIR | m12/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+RUN | sed | -i | s/--u->jt <= 0/--u->jt < -99/ | $T/m12/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m12/civ_op.c
+EXPECT_EXIT | 1 | the m12 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m12/ops/+x/civ_op.+x | $T/m12/civ_op.c
+RUN | cp | $T/fw/rules.pdl | $T/m12/rules.pdl
+RUN | cp | $T/fw/text.pdl | $T/m12/text.pdl
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | found | u1
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | build | c1 | settler
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | work | u5 | road
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+RUN | $T/m12/ops/+x/civ_op.+x | $T/m12/l.txt | endturn
+EXPECT_OUT_LACKS | IMPROVE | SABOTAGE m12 CAUGHT: if the job never finishes no IMPROVE row appears (the real op writes it on the second endturn)
 CLEAN |
