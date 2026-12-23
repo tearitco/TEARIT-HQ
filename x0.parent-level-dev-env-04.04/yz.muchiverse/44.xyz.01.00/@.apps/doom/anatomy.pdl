@@ -1,11 +1,13 @@
-# anatomy.pdl (2026-12-23, D280): the LAYERS of a body part, outside in. from/to = depth as a fraction of the half-thickness (0 = surface, 1 = centre line). bleed = blood loss per second (cells of blood, a GAME CONVENTION hand value) while this layer is the DEEPEST exposed. Species `default` is used for any species without its own rows (animals).
+# anatomy.pdl (2026-12-23, D280): the LAYERS (a part-specific row hides the `any` row of the same name, so the ribs come BEFORE the organs in the torso and the skull before the brain) of a body part, outside in. from/to = depth as a fraction of the half-thickness (0 = surface, 1 = centre line). bleed = blood loss per second (cells of blood, a GAME CONVENTION hand value) while this layer is the DEEPEST exposed. Species `default` is used for any species without its own rows (animals).
 # LAYER | species | part | name | from | to | r | g | b | bleed
 LAYER | humanoid | any | skin   | 0.00 | 0.08 | 230 | 190 | 160 | 0.0
 LAYER | humanoid | any | fat    | 0.08 | 0.20 | 240 | 215 | 120 | 0.2
 LAYER | humanoid | any | muscle | 0.20 | 0.70 | 170 |  40 |  40 | 1.0
 LAYER | humanoid | any | bone   | 0.70 | 1.00 | 235 | 230 | 215 | 0.5
+LAYER | humanoid | head  | bone  | 0.70 | 0.85 | 235 | 230 | 215 | 0.5
 LAYER | humanoid | head  | brain | 0.85 | 1.00 | 220 | 140 | 150 | 3.0
-LAYER | humanoid | torso | organs | 0.60 | 1.00 | 140 |  30 |  60 | 3.0
+LAYER | humanoid | torso | bone   | 0.70 | 0.85 | 235 | 230 | 215 | 0.5
+LAYER | humanoid | torso | organs | 0.85 | 1.00 | 140 |  30 |  60 | 3.0
 LAYER | imp | any | hide   | 0.00 | 0.15 | 150 |  60 |  40 | 0.0
 LAYER | imp | any | muscle | 0.15 | 0.75 | 120 |  25 |  25 | 1.0
 LAYER | imp | any | bone   | 0.75 | 1.00 | 225 | 215 | 190 | 0.5

@@ -1,0 +1,4 @@
+# anatomy.pal - wiring check for the wrapping popup text. See cases/anatomy.pdl
+exec ./ops/+x/harness_case_op.+x cases/anatomy.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/anatomy.pdl
+halt

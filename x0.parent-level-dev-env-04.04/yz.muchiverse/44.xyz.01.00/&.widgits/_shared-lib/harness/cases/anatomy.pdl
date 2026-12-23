@@ -1,0 +1,42 @@
+# anatomy (2026-12-23, D280): the pure depth-and-bleed rule @.apps/doom/ops/anatomy_op.c with the data @.apps/doom/anatomy.pdl.
+# RULE (GAME CONVENTION): depth = min(1, damage / (hp_max / 2)); a layer is EXPOSED when from < depth and REMOVED when to <= depth; bleed = the bleed of the deepest exposed layer.
+# HAND VALUES (humanoid, hp_max 100, part torso; layers skin 0-0.08, fat 0.08-0.20, muscle 0.20-0.70, bone 0.70-0.85, organs 0.85-1.0): damage 5 -> depth 0.100, fat exposed, skin removed, bleed 0.2; damage 20 -> 0.400, muscle, bleed 1.0; damage 40 -> 0.800, bone, bleed 0.5; damage 50 -> 1.000, organs, bleed 3.0. Head at 50: brain, bleed 3.0. Species `dog` has no rows and uses `default` (hide, fat, muscle, bone): arm at 20 -> 0.400, muscle, removed hide,fat.
+# LEDGER (damage = HP before - HP after of each HURT row of the actor; no part column = torso): torso 15 + 10 = 25 -> 0.500, muscle; arm_l 20 -> 0.400, muscle; BLEED total 2.0; a heal row, another actor's row and a zero-damage row are ignored.
+# NEGATIVES: hp_max 0 and a negative damage are refused (exit 2); a missing table (exit 3); a species with no rows and a table with no `default` (exit 4); an unwounded part prints deepest=none bleed 0.0 (not a made-up wound).
+RESULTS | ../results/anatomy.txt
+ENV | LC_ALL | C
+CASE | rule
+SCRATCH |
+MKDIR | tools
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tools/an.+x | $HOUSE/@.apps/doom/ops/anatomy_op.c
+EXPECT_EXIT | 0 | the-op-builds-with-werror
+COPY | @.apps/doom/anatomy.pdl | anatomy.pdl
+WRITE | hurt.txt | HURT \p player \p 100 \p 85 \p imp2\nHURT \p player \p 85 \p 75 \p imp1\nHURT \p imp1 \p 50 \p 20 \p player\nHURT \p player \p 75 \p 55 \p imp1 \p part=arm_l\nHURT \p player \p 55 \p 60 \p heal\nHURT \p player \p 60 \p 60 \p none
+WRITE | nodef.pdl | LAYER \p humanoid \p any \p skin \p 0.00 \p 1.00 \p 1 \p 1 \p 1 \p 0.0
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | 5 | 100
+EXPECT_OUT | WOUND torso damage=5 depth=0.100 deepest=fat bleed=0.2 removed=skin | five-damage-skin-off-fat-exposed
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | 20 | 100
+EXPECT_OUT | WOUND torso damage=20 depth=0.400 deepest=muscle bleed=1.0 removed=skin,fat | twenty-muscle-exposed-bleeds-1.0
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | 40 | 100
+EXPECT_OUT | WOUND torso damage=40 depth=0.800 deepest=bone bleed=0.5 removed=skin,fat,muscle | forty-ribs-exposed
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | 50 | 100
+EXPECT_OUT | WOUND torso damage=50 depth=1.000 deepest=organs bleed=3.0 removed=skin,fat,muscle,bone,organs | fifty-organs-bleed-3.0
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | head | 50 | 100
+EXPECT_OUT | deepest=brain bleed=3.0 | the-head-reaches-the-brain
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | dog | arm_l | 20 | 100
+EXPECT_OUT | WOUND arm_l damage=20 depth=0.400 deepest=muscle bleed=1.0 removed=hide,fat | an-unknown-species-uses-default-animals
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | 0 | 100
+EXPECT_OUT | deepest=none bleed=0.0 removed=none | NEGATIVE-no-damage-no-wound
+RUN | $T/tools/an.+x | ledger | $T/hurt.txt | player | $T/anatomy.pdl | humanoid | 100
+EXPECT_OUT | WOUND torso damage=25 depth=0.500 deepest=muscle bleed=1.0 removed=skin,fat | ledger-torso-15-plus-10
+EXPECT_OUT | WOUND arm_l damage=20 depth=0.400 deepest=muscle bleed=1.0 removed=skin,fat | ledger-the-named-part
+EXPECT_OUT | BLEED total=2.0 | total-bleed-2.0
+EXPECT_OUT | PARTS n=2 | two-parts-the-heal-the-zero-and-the-other-actor-are-ignored
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | 5 | 0
+EXPECT_EXIT | 2 | NEGATIVE-hp-max-0-is-refused
+RUN | $T/tools/an.+x | depth | $T/anatomy.pdl | humanoid | torso | -5 | 100
+EXPECT_EXIT | 2 | NEGATIVE-negative-damage-is-refused
+RUN | $T/tools/an.+x | depth | $T/nothere.pdl | humanoid | torso | 5 | 100
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-table-is-refused
+RUN | $T/tools/an.+x | depth | $T/nodef.pdl | dog | torso | 5 | 100
+EXPECT_EXIT | 4 | NEGATIVE-no-rows-and-no-default-is-refused
