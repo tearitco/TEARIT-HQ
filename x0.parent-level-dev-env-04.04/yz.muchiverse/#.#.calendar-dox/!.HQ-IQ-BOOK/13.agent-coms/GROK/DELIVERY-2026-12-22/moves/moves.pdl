@@ -1,0 +1,120 @@
+# moves.pdl (2026-12-22). One MOVE row, 14 fields. Timing numbers are GUESS. A dash means no honest formula. No numbers copied from a game.
+# MOVE | id | family | tier | reference | input | requires | effect | physics | timing | clips | level_data | sfx | check
+MOVE | walk | locomotion | 2 | third-person shooters | hold direction | standing on ground | position changes at a walk and a step noise | v = walk_speed (GUESS) | walk_ms=500 (GUESS) | walk_loop | none | step | locomotion.walk
+MOVE | run | locomotion | 2 | third-person shooters | hold direction plus run | standing on ground | faster position change | v = run_speed (GUESS) | run_ms=350 (GUESS) | run_loop | none | step | locomotion.run
+MOVE | sprint | locomotion | 2 | third-person shooters | hold sprint | standing, stamina above zero | fastest ground move, drains stamina | - | sprint_ms=280 sprint_stam_ms=2000 (GUESS) | sprint_loop | none | step | locomotion.sprint
+MOVE | backpedal | locomotion | 2 | third-person shooters | hold back | standing on ground | moves backward slower than forward | - | back_ms=450 (GUESS) | backpedal_loop | none | step | locomotion.backpedal
+MOVE | strafe | locomotion | 2 | third-person shooters | hold side | standing on ground | moves sideways, facing unchanged | - | strafe_ms=400 (GUESS) | strafe_loop | none | step | locomotion.strafe
+MOVE | crouch_walk | locomotion | 2 | stealth games | hold direction while crouched | crouching on ground | slow quiet move | - | crouch_walk_ms=600 (GUESS) | crouch_walk_loop | none | step | locomotion.crouch_walk
+MOVE | prone_crawl | locomotion | 2 | stealth games | hold direction while prone | prone on ground | very slow low move | - | crawl_ms=800 (GUESS) | prone_crawl_loop | none | step | locomotion.prone_crawl
+MOVE | slide | locomotion | 1 | third-person shooters | tap slide while running | running on ground | drops into a friction slide | distance = v^2 / (2 mu g) | slide_ms=600 slide_cd_ms=1200 (GUESS) | slide_start,slide_loop,slide_end | none | step | locomotion.slide
+MOVE | slide_into_cover | locomotion | 2 | third-person shooters | tap slide toward cover | running, cover nearby | slide ends in cover stance | distance = v^2 / (2 mu g) | slide_cover_ms=700 (GUESS) | slide_start,slide_end,cover_in | COVER | step | locomotion.slide_into_cover
+MOVE | dash | locomotion | 2 | action games | tap dash plus direction | on ground, cooldown ready | short burst, brief invulnerable frames are a rule not physics | - | dash_ms=200 dash_cd_ms=800 (GUESS) | dash | none | step | locomotion.dash
+MOVE | dodge_sidestep | locomotion | 2 | action games | tap dodge plus side | on ground | short sideways step out of a line | - | sidestep_ms=250 (GUESS) | sidestep | none | step | locomotion.dodge_sidestep
+MOVE | dive_roll | locomotion | 2 | action games | tap dive | on ground | dives forward and rolls up | - | dive_ms=700 (GUESS) | dive_roll | none | step | locomotion.dive_roll
+MOVE | evade_roll | locomotion | 1 | action games | tap roll plus direction | on ground | rolls and crosses a short gap | - | roll_ms=600 roll_cd_ms=500 (GUESS) | roll | none | step | locomotion.evade_roll
+MOVE | turn_in_place | locomotion | 2 | third-person shooters | tap turn | standing | facing changes, position stays | - | turn_ms=200 (GUESS) | turn_left,turn_right | none | step | locomotion.turn_in_place
+MOVE | stop_skid | locomotion | 2 | third-person shooters | release run | running | skids to a stop under friction | distance = v^2 / (2 mu g) | skid_ms=300 (GUESS) | skid | none | step | locomotion.stop_skid
+MOVE | jump | airborne | 1 | platformers | tap jump | on ground | leaves the ground | h = v0 t - g t^2 / 2 | jump_ms=400 (GUESS) | jump_start,jump_air,jump_land | none | step | airborne.jump
+MOVE | double_jump | airborne | 3 | platformers | tap jump in air | airborne, one jump already used | adds a second upward impulse | h = v0 t - g t^2 / 2 | djump_ms=350 (GUESS) | double_jump | none | step | airborne.double_jump
+MOVE | long_jump | airborne | 2 | platformers | hold jump while running | running on ground | longer jump from run speed | h = v0 t - g t^2 / 2 | long_jump_ms=550 (GUESS) | long_jump | none | step | airborne.long_jump
+MOVE | wall_jump | airborne | 3 | platformers | tap jump beside a wall | airborne, wall touching | pushes off the wall | h = v0 t - g t^2 / 2 | wall_jump_ms=400 (GUESS) | wall_jump | WALL_RUN_SURFACE | step | airborne.wall_jump
+MOVE | wall_run | airborne | 3 | parkour games | hold toward a wall in air | airborne, wall surface | runs along the wall until grip ends | - | wall_run_ms=800 (GUESS) | wall_run | WALL_RUN_SURFACE | step | airborne.wall_run
+MOVE | glide | airborne | 3 | platformers | hold glide in air | airborne, falling | slows the fall | - | glide_ms=1000 (GUESS) | glide_loop | none | NEW:cloth | airborne.glide
+MOVE | air_dash | airborne | 3 | action games | tap dash in air | airborne, cooldown ready | short horizontal burst in air | - | air_dash_ms=200 (GUESS) | air_dash | none | step | airborne.air_dash
+MOVE | ground_pound | airborne | 3 | platformers | tap down in air | airborne | drops fast and hits the ground | h = v0 t - g t^2 / 2 | pound_ms=300 (GUESS) | ground_pound | none | hit | airborne.ground_pound
+MOVE | fall | airborne | 2 | platformers | walk off an edge | no ground underfoot | falls under gravity | h = v0 t - g t^2 / 2 | fall_ms=200 (GUESS) | fall_loop | none | - | airborne.fall
+MOVE | soft_land | airborne | 2 | platformers | touch ground at low speed | falling slowly | lands without a penalty | - | soft_land_ms=200 (GUESS) | land_soft | none | step | airborne.soft_land
+MOVE | hard_land | airborne | 2 | platformers | touch ground at high speed | falling fast | lands with a recovery lock | - | hard_land_ms=600 (GUESS) | land_hard | none | hit | airborne.hard_land
+MOVE | rollout_land | airborne | 2 | action games | tap roll as you land | falling, near ground | turns the landing into a roll | - | rollout_ms=500 (GUESS) | land_roll | none | step | airborne.rollout_land
+MOVE | vault | traversal | 1 | third-person shooters | tap jump at a low obstacle | on ground, low obstacle ahead | passes over the obstacle | h = v0 t - g t^2 / 2 | vault_ms=500 (GUESS) | vault | OBSTACLE | step | traversal.vault
+MOVE | mantle | traversal | 2 | third-person shooters | hold jump at a chest-high ledge | ledge in reach | pulls the body up onto the ledge | - | mantle_ms=700 (GUESS) | mantle | LEDGE | step | traversal.mantle
+MOVE | climb_ladder | traversal | 1 | third-person shooters | hold up at a ladder | ladder in reach | climbs the ladder | - | ladder_ms=400 (GUESS) | ladder_loop | LADDER | step | traversal.climb_ladder
+MOVE | climb_wall | traversal | 2 | parkour games | hold up at a climb wall | climb surface in reach | climbs the wall | - | wall_climb_ms=500 (GUESS) | wall_climb | WALL_RUN_SURFACE | step | traversal.climb_wall
+MOVE | ledge_grab | traversal | 2 | platformers | fall past a ledge | ledge in reach while falling | catches the ledge and hangs | - | grab_ms=200 (GUESS) | ledge_grab,ledge_hang | LEDGE | step | traversal.ledge_grab
+MOVE | shimmy | traversal | 2 | platformers | hold side while hanging | hanging on a ledge | moves along the ledge | - | shimmy_ms=400 (GUESS) | shimmy | LEDGE | step | traversal.shimmy
+MOVE | drop_to_ledge | traversal | 2 | platformers | tap drop while on a ledge | standing above a ledge | drops to a hang | - | drop_ms=300 (GUESS) | drop_ledge | LEDGE | step | traversal.drop_to_ledge
+MOVE | pull_up | traversal | 2 | platformers | hold up while hanging | hanging on a ledge | pulls up to standing | - | pullup_ms=600 (GUESS) | pull_up | LEDGE | step | traversal.pull_up
+MOVE | rope_climb | traversal | 3 | platformers | hold up at a rope | rope in reach | climbs the rope | - | rope_ms=400 (GUESS) | rope_climb | none | step | traversal.rope_climb
+MOVE | swing | traversal | 3 | platformers | hold swing on a rope | hanging on a rope | swings on the rope | - | swing_ms=800 (GUESS) | swing | none | NEW:rope | traversal.swing
+MOVE | zipline | traversal | 3 | third-person shooters | tap use on a line | zip line in reach | rides the line | - | zip_ms=1000 (GUESS) | zipline | ZIP_LINE | NEW:zip | traversal.zipline
+MOVE | grapple | traversal | 3 | action games | tap grapple at a point | grapple point in view | pulls toward the point | - | grapple_ms=600 (GUESS) | grapple | GRAPPLE_POINT | NEW:grapple | traversal.grapple
+MOVE | crate_push | traversal | 2 | puzzle games | hold toward a crate | crate in front, on ground | pushes the crate | - | push_ms=400 (GUESS) | push | OBSTACLE | step | traversal.crate_push
+MOVE | crate_pull | traversal | 2 | puzzle games | hold back with a crate | crate grabbed | pulls the crate | - | pull_ms=400 (GUESS) | pull | OBSTACLE | step | traversal.crate_pull
+MOVE | squeeze_gap | traversal | 2 | stealth games | hold toward a narrow gap | gap in reach | moves through the gap | - | squeeze_ms=800 (GUESS) | squeeze | OBSTACLE | step | traversal.squeeze_gap
+MOVE | crouch | stance | 1 | third-person shooters | tap crouch | standing | stance becomes crouch | - | crouch_ms=200 (GUESS) | crouch_in | none | - | stance.crouch
+MOVE | prone | stance | 1 | stealth games | hold crouch or tap prone | crouching or standing | stance becomes prone | - | prone_ms=400 (GUESS) | prone_in | none | - | stance.prone
+MOVE | lean | stance | 2 | third-person shooters | hold lean plus side | in cover or standing | upper body leans, feet stay | - | lean_ms=200 (GUESS) | lean_left,lean_right | COVER | - | stance.lean
+MOVE | peek | stance | 2 | stealth games | tap peek | in cover | briefly looks out of cover | - | peek_ms=300 (GUESS) | peek | COVER | - | stance.peek
+MOVE | stand_up | stance | 2 | third-person shooters | tap crouch while low | crouching or prone | stance returns to standing | - | stand_ms=300 (GUESS) | stand_up | none | step | stance.stand_up
+MOVE | take_cover | cover | 1 | third-person shooters | tap cover beside cover | cover in reach | stance becomes in cover | - | cover_in_ms=250 (GUESS) | cover_in | COVER | step | cover.take_cover
+MOVE | leave_cover | cover | 2 | third-person shooters | tap away from cover | in cover | leaves cover to standing | - | cover_out_ms=250 (GUESS) | cover_out | COVER | step | cover.leave_cover
+MOVE | cover_fire | cover | 1 | third-person shooters | tap fire while in cover | in cover, weapon ready | leans out and fires one shot | - | cover_fire_ms=400 (GUESS) | cover_fire | COVER | pistol_crack | cover.cover_fire
+MOVE | blind_fire | cover | 2 | third-person shooters | tap fire without peeking | in cover, weapon ready | fires without looking out | - | blind_fire_ms=400 (GUESS) | blind_fire | COVER | pistol_crack | cover.blind_fire
+MOVE | cover_dash | cover | 2 | third-person shooters | tap dash toward other cover | in cover, second cover nearby | dashes from cover to cover | - | cover_dash_ms=500 (GUESS) | cover_dash | COVER | step | cover.cover_dash
+MOVE | high_cover | cover | 2 | third-person shooters | press against tall cover | tall cover in reach | uses high cover, can stand behind it | - | high_cover_ms=200 (GUESS) | high_cover_idle | COVER | - | cover.high_cover
+MOVE | low_cover | cover | 2 | third-person shooters | press against low cover | low cover in reach | uses low cover and crouches | - | low_cover_ms=200 (GUESS) | low_cover_idle | COVER | - | cover.low_cover
+MOVE | fire | ranged | 2 | third-person shooters | tap fire | weapon ready, ammo above zero | fires one shot, ammo drops by one | - | fire_ms=150 (GUESS) | fire | none | pistol_crack | ranged.fire
+MOVE | burst | ranged | 2 | third-person shooters | hold fire | weapon ready, ammo for a burst | fires a short burst | - | burst_ms=300 (GUESS) | burst | none | pistol_crack | ranged.burst
+MOVE | aim_down_sights | ranged | 2 | third-person shooters | hold aim | weapon ready | narrows the view to the sights | - | ads_ms=200 (GUESS) | aim_in,aim_idle | none | - | ranged.aim_down_sights
+MOVE | hip_fire | ranged | 2 | third-person shooters | tap fire without aiming | weapon ready, not aiming | fires from the hip | - | hip_ms=150 (GUESS) | hip_fire | none | pistol_crack | ranged.hip_fire
+MOVE | reload_tactical | ranged | 2 | third-person shooters | tap reload with a round left | weapon not empty | reloads and keeps the chambered round | - | reload_tac_ms=800 (GUESS) | reload_tac | none | reload_click | ranged.reload_tactical
+MOVE | reload_empty | ranged | 2 | third-person shooters | tap reload when empty | weapon empty | reloads and racks the slide | - | reload_empty_ms=1100 (GUESS) | reload_empty | none | reload_slide | ranged.reload_empty
+MOVE | weapon_swap | ranged | 2 | third-person shooters | tap swap | a second weapon carried | changes the active weapon | - | swap_ms=400 (GUESS) | weapon_swap | none | - | ranged.weapon_swap
+MOVE | quick_draw | ranged | 2 | third-person shooters | tap fire with weapon lowered | weapon holstered | draws and fires | - | draw_ms=350 (GUESS) | quick_draw | none | pistol_crack | ranged.quick_draw
+MOVE | throw_item | ranged | 2 | action games | tap throw | a throwable in hand | throws on a flat arc | h = v0 t - g t^2 / 2 | throw_ms=400 (GUESS) | throw | none | NEW:throw | ranged.throw_item
+MOVE | lob | ranged | 2 | action games | hold throw | a throwable in hand | lobs on a high arc | h = v0 t - g t^2 / 2 | lob_ms=500 (GUESS) | lob | none | NEW:throw | ranged.lob
+MOVE | hold_breath | ranged | 3 | third-person shooters | hold breath while aiming | aiming | steadies the aim for a short time | - | breath_ms=1500 (GUESS) | hold_breath | none | - | ranged.hold_breath
+MOVE | punch | melee | 2 | action games | tap melee | on ground, in reach | a light hit | momentum p = m v (GUESS masses) | punch_ms=300 (GUESS) | punch | none | hit | melee.punch
+MOVE | kick | melee | 2 | action games | tap kick | on ground, in reach | a kick hit | momentum p = m v (GUESS masses) | kick_ms=400 (GUESS) | kick | none | hit | melee.kick
+MOVE | combo | melee | 3 | action games | tap melee again during a hit | a light hit just landed | chains a second hit | - | combo_ms=250 (GUESS) | combo_2 | none | hit | melee.combo
+MOVE | heavy | melee | 2 | action games | hold melee | on ground, in reach | a slow heavy hit | momentum p = m v (GUESS masses) | heavy_ms=700 (GUESS) | heavy | none | hit | melee.heavy
+MOVE | knockdown_follow | melee | 3 | action games | tap melee on a downed foe | foe knocked down, in reach | hits a foe who is down | - | follow_ms=500 (GUESS) | ground_hit | none | hit | melee.knockdown_follow
+MOVE | grab | cqc | 1 | stealth games | tap grab on a foe | foe in reach, on ground | grabs and holds the foe | - | grab_ms=300 (GUESS) | cqc_grab | none | hit | cqc.grab
+MOVE | throw_body | cqc | 2 | action games | tap throw while grabbing | grabbing a foe | throws the held foe | h = v0 t - g t^2 / 2 | throw_body_ms=600 (GUESS) | cqc_throw | none | hit | cqc.throw_body
+MOVE | takedown | cqc | 2 | stealth games | tap takedown from grab or behind | foe in reach | puts the foe down | - | takedown_ms=800 (GUESS) | takedown | none | hit | cqc.takedown
+MOVE | stealth_kill | cqc | 2 | stealth games | tap kill from behind, undetected | behind a foe, hidden | a quiet kill | - | stealth_ms=900 (GUESS) | stealth_kill | none | hit | cqc.stealth_kill
+MOVE | choke | cqc | 3 | stealth games | hold choke while grabbing | grabbing from behind | holds until the foe sleeps or dies | - | choke_ms=1500 (GUESS) | choke | none | - | cqc.choke
+MOVE | interrogate | cqc | 3 | stealth games | tap interrogate while grabbing | grabbing a living foe | holds the foe for a question, no damage formula | - | ask_ms=1000 (GUESS) | interrogate | none | - | cqc.interrogate
+MOVE | execute | cqc | 3 | action games | tap execute on a helpless foe | foe grabbed or downed | a finishing move | - | execute_ms=1000 (GUESS) | execute | none | hit | cqc.execute
+MOVE | block | defense | 2 | action games | hold block | on ground, facing the hit | reduces the incoming hit, a rule not a formula | - | block_ms=200 (GUESS) | block | none | - | defense.block
+MOVE | parry | defense | 3 | action games | tap block as the hit arrives | on ground, in the timing window | turns the hit aside | - | parry_ms=150 (GUESS) | parry | none | hit | defense.parry
+MOVE | counter | defense | 3 | action games | tap melee after a parry | parry just succeeded | hits back at once | - | counter_ms=300 (GUESS) | counter | none | hit | defense.counter
+MOVE | dodge | defense | 2 | action games | tap dodge | on ground, cooldown ready | leaves the hit line | - | dodge_ms=250 (GUESS) | dodge | none | step | defense.dodge
+MOVE | brace | defense | 2 | third-person shooters | hold brace | standing, hit incoming | sets feet and reduces knockback | - | brace_ms=200 (GUESS) | brace | none | - | defense.brace
+MOVE | shield | defense | 3 | action RPGs | hold shield | a shield is equipped | raises the shield in front | - | shield_ms=200 (GUESS) | shield_up | none | - | defense.shield
+MOVE | flinch | reaction | 2 | action games | take a light hit | alive | a short interrupt | - | flinch_ms=200 (GUESS) | flinch | none | hit | reaction.flinch
+MOVE | hurt | reaction | 2 | action games | take a hit | alive | plays hurt and loses health by the hit rule | - | hurt_ms=300 (GUESS) | hurt | none | hit | reaction.hurt
+MOVE | stagger | reaction | 2 | action games | take a heavy hit | alive | a longer interrupt | - | stagger_ms=600 (GUESS) | stagger | none | hit | reaction.stagger
+MOVE | knockback | reaction | 2 | action games | take a shove | alive | moves back with the hit | momentum p = m v (GUESS masses) | knock_ms=300 (GUESS) | knockback | none | hit | reaction.knockback
+MOVE | knockdown | reaction | 2 | action games | take a knockdown hit | alive | falls to the ground | - | down_ms=700 (GUESS) | knockdown | none | hit | reaction.knockdown
+MOVE | get_up | reaction | 2 | action games | tap get up | knocked down | returns to standing | - | getup_ms=600 (GUESS) | get_up | none | step | reaction.get_up
+MOVE | death_stand | reaction | 2 | third-person shooters | health reaches zero while standing | alive at zero health | dies standing and falls | - | death_ms=900 (GUESS) | death_stand | none | death | reaction.death_stand
+MOVE | death_fall | reaction | 2 | third-person shooters | health reaches zero in air | falling at zero health | dies and falls | - | death_air_ms=800 (GUESS) | death_fall | none | death | reaction.death_fall
+MOVE | ragdoll | reaction | 3 | action games | a hard death | health at zero | body goes limp, a presentation not a formula | - | ragdoll_ms=1000 (GUESS) | ragdoll | none | death | reaction.ragdoll
+MOVE | revive | reaction | 3 | third-person shooters | hold revive on a downed ally | ally down, in reach | brings the ally back by a rule | - | revive_ms=1500 (GUESS) | revive | none | - | reaction.revive
+MOVE | drag_body | reaction | 2 | stealth games | hold drag on a body | a body in reach | drags the body along the ground | - | drag_ms=400 (GUESS) | drag | none | step | reaction.drag_body
+MOVE | use | interaction | 2 | third-person shooters | tap use | a usable thing in reach | uses it, effect comes from the thing | - | use_ms=200 (GUESS) | use | none | - | interaction.use
+MOVE | open_door | interaction | 2 | third-person shooters | tap use on a door | a door in reach | opens or closes the door | - | door_ms=400 (GUESS) | open_door | none | NEW:door | interaction.open_door
+MOVE | pull_lever | interaction | 2 | puzzle games | hold use on a lever | a lever in reach | moves the lever | - | lever_ms=500 (GUESS) | pull_lever | none | trigger_click | interaction.pull_lever
+MOVE | pick_up | interaction | 2 | third-person shooters | tap use on a loose item | an item in reach | takes the item into hand | - | pickup_ms=300 (GUESS) | pick_up | none | - | interaction.pick_up
+MOVE | carry | interaction | 2 | third-person shooters | walk while holding a heavy item | holding an item | moves slowly with the item | - | carry_ms=500 (GUESS) | carry_loop | none | step | interaction.carry
+MOVE | hide | interaction | 2 | stealth games | tap use on a hiding spot | locker or shadow in reach | enters hiding | - | hide_ms=400 (GUESS) | hide_in | none | - | interaction.hide
+MOVE | climb_in | interaction | 3 | third-person shooters | tap use on a hatch or window | opening in reach | climbs through | - | climb_in_ms=700 (GUESS) | climb_in | OBSTACLE | step | interaction.climb_in
+MOVE | throw_carried | interaction | 2 | action games | tap throw while carrying | holding an item | throws the carried item | h = v0 t - g t^2 / 2 | throw_carry_ms=400 (GUESS) | throw_carry | none | NEW:throw | interaction.throw_carried
+MOVE | mount | vehicle | 3 | driving games | tap use beside a vehicle | a vehicle in reach | mounts and takes the seat | - | mount_ms=600 (GUESS) | mount | none | step | vehicle.mount
+MOVE | dismount | vehicle | 3 | driving games | tap use while mounted | mounted | leaves the vehicle | - | dismount_ms=500 (GUESS) | dismount | none | step | vehicle.dismount
+MOVE | drive | vehicle | 3 | driving games | hold forward while mounted | mounted | the vehicle moves | - | drive_ms=200 (GUESS) | drive | none | NEW:engine | vehicle.drive
+MOVE | brake | vehicle | 3 | driving games | hold brake while moving | mounted and moving | slows the vehicle | distance = v^2 / (2 mu g) | brake_ms=400 (GUESS) | brake | none | NEW:brake | vehicle.brake
+MOVE | boost | vehicle | 3 | driving games | tap boost | mounted, boost ready | a short speed burst | - | boost_ms=500 (GUESS) | boost | none | NEW:boost | vehicle.boost
+MOVE | pickup_idle | pickup | 3 | action games | an item sits in the world | an uncollected item | the item spins and bobs, presentation only | - | bob_ms=1200 (GUESS) | item_spin,item_bob | none | - | pickup.pickup_idle
+MOVE | collect | pickup | 2 | action games | touch an item | item in reach | the item is collected | - | collect_ms=150 (GUESS) | collect | none | - | pickup.collect
+MOVE | health_pickup | pickup | 2 | third-person shooters | touch a health item | health item in reach, hurt | adds health by a rule | - | heal_ms=200 (GUESS) | health_get | none | - | pickup.health_pickup
+MOVE | ammo_pickup | pickup | 2 | third-person shooters | touch an ammo item | ammo item in reach | adds ammo by a rule | - | ammo_ms=200 (GUESS) | ammo_get | none | - | pickup.ammo_pickup
+MOVE | armor_pickup | pickup | 2 | third-person shooters | touch an armor item | armor item in reach | adds armor by a rule | - | armor_ms=200 (GUESS) | armor_get | none | - | pickup.armor_pickup
+MOVE | key_pickup | pickup | 2 | third-person shooters | touch a key | key in reach | takes the key | - | key_ms=200 (GUESS) | key_get | none | - | pickup.key_pickup
+MOVE | breathe | idle | 2 | third-person shooters | stand still | standing, no input | a breathing idle | - | breathe_ms=2000 (GUESS) | idle_breathe | none | - | idle.breathe
+MOVE | look_around | idle | 2 | stealth games | stand still a while | standing, no input | looks around | - | look_ms=2500 (GUESS) | idle_look | none | - | idle.look_around
+MOVE | check_weapon | idle | 2 | third-person shooters | stand still with a weapon | standing, weapon out | checks the weapon | - | check_ms=1500 (GUESS) | idle_weapon | none | - | idle.check_weapon
+MOVE | win | idle | 3 | action games | the course is cleared | alive at the goal | a short win pose | - | win_ms=1200 (GUESS) | win | none | - | idle.win
+MOVE | taunt | idle | 3 | action games | tap taunt | standing | a taunt pose, no gameplay effect | - | taunt_ms=800 (GUESS) | taunt | none | - | idle.taunt

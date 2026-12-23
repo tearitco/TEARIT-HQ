@@ -1,0 +1,213 @@
+# clips.pdl (2026-12-22). Shared clips over bone ROLES. Values are GUESS. No rig part names.
+SKELETON | biped | torso head arm_l arm_r leg_l leg_r
+SKELETON | quadruped | torso head leg_fl leg_fr leg_bl leg_br tail
+SKELETON | flyer | torso head wing_l wing_r tail
+SKELETON | blob | body
+CLIP | aim_idle | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | aim_in | biped | 600 | no | GUESS duration, shared over roles
+CLIP | air_dash | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ammo_get | biped | 600 | no | GUESS duration, shared over roles
+CLIP | armor_get | biped | 600 | no | GUESS duration, shared over roles
+CLIP | backpedal_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | blind_fire | biped | 600 | no | GUESS duration, shared over roles
+CLIP | block | biped | 600 | no | GUESS duration, shared over roles
+CLIP | boost | biped | 600 | no | GUESS duration, shared over roles
+CLIP | brace | biped | 600 | no | GUESS duration, shared over roles
+CLIP | brake | biped | 600 | no | GUESS duration, shared over roles
+CLIP | burst | biped | 600 | no | GUESS duration, shared over roles
+CLIP | carry_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | choke | biped | 600 | no | GUESS duration, shared over roles
+CLIP | climb_in | biped | 600 | no | GUESS duration, shared over roles
+CLIP | collect | biped | 600 | no | GUESS duration, shared over roles
+CLIP | combo_2 | biped | 600 | no | GUESS duration, shared over roles
+CLIP | counter | biped | 600 | no | GUESS duration, shared over roles
+CLIP | cover_dash | biped | 600 | no | GUESS duration, shared over roles
+CLIP | cover_fire | biped | 800 | no | GUESS duration, shared over roles
+CLIP | cover_in | biped | 800 | no | GUESS duration, shared over roles
+CLIP | cover_out | biped | 600 | no | GUESS duration, shared over roles
+CLIP | cqc_grab | biped | 800 | no | GUESS duration, shared over roles
+CLIP | cqc_throw | biped | 600 | no | GUESS duration, shared over roles
+CLIP | crouch_in | biped | 800 | no | GUESS duration, shared over roles
+CLIP | crouch_walk_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | dash | biped | 600 | no | GUESS duration, shared over roles
+CLIP | death_fall | biped | 600 | no | GUESS duration, shared over roles
+CLIP | death_stand | biped | 600 | no | GUESS duration, shared over roles
+CLIP | dismount | biped | 600 | no | GUESS duration, shared over roles
+CLIP | dive_roll | biped | 600 | no | GUESS duration, shared over roles
+CLIP | dodge | biped | 600 | no | GUESS duration, shared over roles
+CLIP | double_jump | biped | 600 | no | GUESS duration, shared over roles
+CLIP | drag | biped | 600 | no | GUESS duration, shared over roles
+CLIP | drive | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | drop_ledge | biped | 600 | no | GUESS duration, shared over roles
+CLIP | execute | biped | 600 | no | GUESS duration, shared over roles
+CLIP | fall_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | fire | biped | 600 | no | GUESS duration, shared over roles
+CLIP | flinch | biped | 600 | no | GUESS duration, shared over roles
+CLIP | flyer_idle_flap | flyer | 1000 | yes | GUESS flyer idle
+CLIP | flyer_idle_hover | flyer | 1000 | yes | GUESS flyer idle
+CLIP | flyer_idle_look | flyer | 1000 | yes | GUESS flyer idle
+CLIP | get_up | biped | 600 | no | GUESS duration, shared over roles
+CLIP | glide_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | grapple | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ground_hit | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ground_pound | biped | 600 | no | GUESS duration, shared over roles
+CLIP | health_get | biped | 600 | no | GUESS duration, shared over roles
+CLIP | heavy | biped | 600 | no | GUESS duration, shared over roles
+CLIP | hide_in | biped | 600 | no | GUESS duration, shared over roles
+CLIP | high_cover_idle | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | hip_fire | biped | 600 | no | GUESS duration, shared over roles
+CLIP | hold_breath | biped | 600 | no | GUESS duration, shared over roles
+CLIP | hurt | biped | 600 | no | GUESS duration, shared over roles
+CLIP | idle_breathe | biped | 800 | yes | GUESS duration, shared over roles
+CLIP | idle_look | biped | 800 | yes | GUESS duration, shared over roles
+CLIP | idle_shift | biped | 800 | yes | GUESS weight shift, sixth biped idle
+CLIP | idle_weapon | biped | 800 | yes | GUESS duration, shared over roles
+CLIP | interrogate | biped | 600 | no | GUESS duration, shared over roles
+CLIP | item_bob | blob | 1000 | yes | GUESS duration, shared over roles
+CLIP | item_spin | blob | 1000 | yes | GUESS duration, shared over roles
+CLIP | jump_air | biped | 800 | no | GUESS duration, shared over roles
+CLIP | jump_land | biped | 800 | no | GUESS duration, shared over roles
+CLIP | jump_start | biped | 800 | no | GUESS duration, shared over roles
+CLIP | key_get | biped | 600 | no | GUESS duration, shared over roles
+CLIP | kick | biped | 600 | no | GUESS duration, shared over roles
+CLIP | knockback | biped | 600 | no | GUESS duration, shared over roles
+CLIP | knockdown | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ladder_loop | biped | 800 | yes | GUESS duration, shared over roles
+CLIP | land_hard | biped | 600 | no | GUESS duration, shared over roles
+CLIP | land_roll | biped | 600 | no | GUESS duration, shared over roles
+CLIP | land_soft | biped | 600 | no | GUESS duration, shared over roles
+CLIP | lean_left | biped | 600 | no | GUESS duration, shared over roles
+CLIP | lean_right | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ledge_grab | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ledge_hang | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | lob | biped | 600 | no | GUESS duration, shared over roles
+CLIP | long_jump | biped | 600 | no | GUESS duration, shared over roles
+CLIP | low_cover_idle | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | mantle | biped | 600 | no | GUESS duration, shared over roles
+CLIP | mount | biped | 600 | no | GUESS duration, shared over roles
+CLIP | open_door | biped | 600 | no | GUESS duration, shared over roles
+CLIP | parry | biped | 600 | no | GUESS duration, shared over roles
+CLIP | peek | biped | 600 | no | GUESS duration, shared over roles
+CLIP | pick_up | biped | 600 | no | GUESS duration, shared over roles
+CLIP | prone_crawl_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | prone_in | biped | 800 | no | GUESS duration, shared over roles
+CLIP | pull | biped | 600 | no | GUESS duration, shared over roles
+CLIP | pull_lever | biped | 600 | no | GUESS duration, shared over roles
+CLIP | pull_up | biped | 600 | no | GUESS duration, shared over roles
+CLIP | punch | biped | 600 | no | GUESS duration, shared over roles
+CLIP | push | biped | 600 | no | GUESS duration, shared over roles
+CLIP | quad_idle_breathe | quadruped | 1000 | yes | GUESS quadruped idle
+CLIP | quad_idle_look | quadruped | 1000 | yes | GUESS quadruped idle
+CLIP | quad_idle_shift | quadruped | 1000 | yes | GUESS quadruped idle
+CLIP | quick_draw | biped | 600 | no | GUESS duration, shared over roles
+CLIP | ragdoll | biped | 600 | no | GUESS duration, shared over roles
+CLIP | reload_empty | biped | 600 | no | GUESS duration, shared over roles
+CLIP | reload_tac | biped | 600 | no | GUESS duration, shared over roles
+CLIP | revive | biped | 600 | no | GUESS duration, shared over roles
+CLIP | roll | biped | 800 | no | GUESS duration, shared over roles
+CLIP | rope_climb | biped | 600 | no | GUESS duration, shared over roles
+CLIP | run_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | shield_up | biped | 600 | no | GUESS duration, shared over roles
+CLIP | shimmy | biped | 600 | no | GUESS duration, shared over roles
+CLIP | sidestep | biped | 600 | no | GUESS duration, shared over roles
+CLIP | skid | biped | 600 | no | GUESS duration, shared over roles
+CLIP | slide_end | biped | 800 | no | GUESS duration, shared over roles
+CLIP | slide_loop | biped | 800 | yes | GUESS duration, shared over roles
+CLIP | slide_start | biped | 800 | no | GUESS duration, shared over roles
+CLIP | sprint_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | squeeze | biped | 600 | no | GUESS duration, shared over roles
+CLIP | stagger | biped | 600 | no | GUESS duration, shared over roles
+CLIP | stand_up | biped | 600 | no | GUESS duration, shared over roles
+CLIP | stealth_kill | biped | 600 | no | GUESS duration, shared over roles
+CLIP | strafe_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | swing | biped | 600 | no | GUESS duration, shared over roles
+CLIP | takedown | biped | 600 | no | GUESS duration, shared over roles
+CLIP | taunt | biped | 800 | no | GUESS duration, shared over roles
+CLIP | throw | biped | 600 | no | GUESS duration, shared over roles
+CLIP | throw_carry | biped | 600 | no | GUESS duration, shared over roles
+CLIP | turn_left | biped | 600 | no | GUESS duration, shared over roles
+CLIP | turn_right | biped | 600 | no | GUESS duration, shared over roles
+CLIP | use | biped | 600 | no | GUESS duration, shared over roles
+CLIP | vault | biped | 800 | no | GUESS duration, shared over roles
+CLIP | walk_loop | biped | 1000 | yes | GUESS duration, shared over roles
+CLIP | wall_climb | biped | 600 | no | GUESS duration, shared over roles
+CLIP | wall_jump | biped | 600 | no | GUESS duration, shared over roles
+CLIP | wall_run | biped | 600 | no | GUESS duration, shared over roles
+CLIP | weapon_swap | biped | 600 | no | GUESS duration, shared over roles
+CLIP | win | biped | 800 | yes | GUESS duration, shared over roles
+CLIP | zipline | biped | 600 | no | GUESS duration, shared over roles
+TRACKR | slide_start | torso | pos_y | 0 | 0 | linear
+TRACKR | slide_start | torso | pos_y | 400 | -0.4 | sine
+TRACKR | slide_start | leg_l | rot_x | 0 | 0 | linear
+TRACKR | slide_start | leg_l | rot_x | 400 | 50 | sine
+TRACKR | slide_start | leg_r | rot_x | 400 | 50 | sine
+TRACKR | slide_loop | torso | pos_y | 0 | -0.4 | linear
+TRACKR | slide_loop | torso | pos_y | 800 | -0.4 | linear
+TRACKR | slide_loop | leg_l | rot_x | 0 | 50 | linear
+TRACKR | slide_end | torso | pos_y | 0 | -0.4 | sine
+TRACKR | slide_end | torso | pos_y | 800 | 0 | sine
+TRACKR | slide_end | leg_l | rot_x | 0 | 50 | sine
+TRACKR | slide_end | leg_l | rot_x | 800 | 0 | sine
+TRACKR | slide_end | leg_r | rot_x | 800 | 0 | sine
+TRACKR | roll | torso | rot_x | 0 | 0 | sine
+TRACKR | roll | torso | rot_x | 400 | 180 | sine
+TRACKR | roll | torso | rot_x | 800 | 360 | sine
+TRACKR | roll | leg_l | rot_x | 400 | 40 | sine
+TRACKR | jump_start | leg_l | rot_x | 0 | 0 | sine
+TRACKR | jump_start | leg_l | rot_x | 300 | -30 | sine
+TRACKR | jump_start | leg_r | rot_x | 300 | -30 | sine
+TRACKR | jump_start | torso | pos_y | 300 | 0.2 | sine
+TRACKR | jump_air | torso | pos_y | 0 | 0.6 | sine
+TRACKR | jump_air | torso | pos_y | 400 | 1 | sine
+TRACKR | jump_air | torso | pos_y | 800 | 0.2 | sine
+TRACKR | jump_air | leg_l | rot_x | 400 | 20 | sine
+TRACKR | jump_land | leg_l | rot_x | 0 | 20 | sine
+TRACKR | jump_land | leg_l | rot_x | 400 | 35 | sine
+TRACKR | jump_land | leg_l | rot_x | 800 | 0 | sine
+TRACKR | jump_land | torso | pos_y | 800 | 0 | sine
+TRACKR | vault | torso | pos_y | 0 | 0 | sine
+TRACKR | vault | torso | pos_y | 400 | 0.8 | sine
+TRACKR | vault | torso | pos_y | 800 | 0 | sine
+TRACKR | vault | leg_l | rot_x | 400 | 60 | sine
+TRACKR | ladder_loop | arm_l | rot_x | 0 | 40 | sine
+TRACKR | ladder_loop | arm_l | rot_x | 400 | -20 | sine
+TRACKR | ladder_loop | arm_l | rot_x | 800 | 40 | sine
+TRACKR | ladder_loop | arm_r | rot_x | 0 | -20 | sine
+TRACKR | ladder_loop | arm_r | rot_x | 400 | 40 | sine
+TRACKR | ladder_loop | leg_l | rot_x | 400 | 30 | sine
+TRACKR | crouch_in | torso | pos_y | 0 | 0 | sine
+TRACKR | crouch_in | torso | pos_y | 800 | -0.5 | sine
+TRACKR | crouch_in | leg_l | rot_x | 800 | 70 | sine
+TRACKR | crouch_in | leg_r | rot_x | 800 | 70 | sine
+TRACKR | prone_in | torso | pos_y | 0 | -0.5 | sine
+TRACKR | prone_in | torso | pos_y | 800 | -0.9 | sine
+TRACKR | prone_in | torso | rot_x | 800 | 80 | sine
+TRACKR | cover_in | torso | pos_x | 0 | 0 | sine
+TRACKR | cover_in | torso | pos_x | 800 | 0.4 | sine
+TRACKR | cover_in | leg_l | rot_x | 800 | 40 | sine
+TRACKR | cover_fire | arm_r | rot_x | 0 | 0 | sine
+TRACKR | cover_fire | arm_r | rot_x | 400 | -70 | sine
+TRACKR | cover_fire | arm_r | rot_x | 800 | 0 | sine
+TRACKR | cover_fire | torso | rot_y | 400 | 25 | sine
+TRACKR | cqc_grab | arm_l | rot_y | 0 | 0 | sine
+TRACKR | cqc_grab | arm_l | rot_y | 400 | -40 | sine
+TRACKR | cqc_grab | arm_r | rot_y | 400 | 40 | sine
+TRACKR | cqc_grab | torso | pos_z | 400 | 0.3 | sine
+TRACKR | idle_breathe | torso | pos_y | 0 | 0 | sine
+TRACKR | idle_breathe | torso | pos_y | 400 | 0.05 | sine
+TRACKR | idle_breathe | torso | pos_y | 800 | 0 | sine
+TRACKR | idle_look | head | rot_y | 0 | 0 | sine
+TRACKR | idle_look | head | rot_y | 400 | 25 | sine
+TRACKR | idle_look | head | rot_y | 800 | 0 | sine
+TRACKR | idle_weapon | arm_r | rot_x | 0 | 0 | sine
+TRACKR | idle_weapon | arm_r | rot_x | 400 | -20 | sine
+TRACKR | idle_weapon | arm_r | rot_x | 800 | 0 | sine
+TRACKR | idle_shift | torso | pos_x | 0 | 0 | sine
+TRACKR | idle_shift | torso | pos_x | 400 | 0.08 | sine
+TRACKR | idle_shift | torso | pos_x | 800 | 0 | sine
+TRACKR | win | arm_l | rot_x | 0 | 0 | sine
+TRACKR | win | arm_l | rot_x | 800 | -140 | sine
+TRACKR | win | arm_r | rot_x | 800 | -140 | sine
+TRACKR | taunt | head | rot_z | 0 | 0 | sine
+TRACKR | taunt | head | rot_z | 400 | 15 | sine
+TRACKR | taunt | head | rot_z | 800 | 0 | sine
