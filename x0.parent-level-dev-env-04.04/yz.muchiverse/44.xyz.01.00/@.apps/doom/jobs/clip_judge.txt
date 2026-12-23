@@ -1,0 +1,123 @@
+set -e
+cd "$(dirname "$0")"
+gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o cso clip_shots_op.c
+mkdir -p cj; cd cj; rm -f *
+ok=0; bad=0
+cat > a.pdl <<'EOT'
+# fixture
+SESSION | /s
+WINDOW | 0xw
+TOOLS | /t
+FILMCLOCK | /f/film_clock_op.+x
+T0 | 1000
+CLIP | a | 3 | 25 | 30
+T0 | 5000
+CLIP | b | 2 | 100 | 10
+EOT
+cat > a_want.txt <<'EOT'
+RUN /f/film_clock_op.+x /s set 1000
+RUN /t/bv_keys.+x /s ~
+RUN /t/board_shot_op.+x /s 0xw /o/a_0000.png now
+RUN /t/board_shot_op.+x /s 0xw /o/a_0000.png now
+RUN /f/film_clock_op.+x /s set 1025
+RUN /t/bv_keys.+x /s ~
+RUN /t/board_shot_op.+x /s 0xw /o/a_0001.png now
+RUN /t/board_shot_op.+x /s 0xw /o/a_0001.png now
+RUN /f/film_clock_op.+x /s set 1050
+RUN /t/bv_keys.+x /s ~
+RUN /t/board_shot_op.+x /s 0xw /o/a_0002.png now
+RUN /t/board_shot_op.+x /s 0xw /o/a_0002.png now
+RUN /f/film_clock_op.+x /s clear
+RUN /f/film_clock_op.+x /s set 5000
+RUN /t/bv_keys.+x /s ~
+RUN /t/board_shot_op.+x /s 0xw /o/b_0000.png now
+RUN /t/board_shot_op.+x /s 0xw /o/b_0000.png now
+RUN /f/film_clock_op.+x /s set 5100
+RUN /t/bv_keys.+x /s ~
+RUN /t/board_shot_op.+x /s 0xw /o/b_0001.png now
+RUN /t/board_shot_op.+x /s 0xw /o/b_0001.png now
+RUN /f/film_clock_op.+x /s clear
+DONE clips=2 frames=5
+EOT
+rc=0; ../cso a.pdl /o --dry > a_got.txt 2>/dev/null || rc=$?
+if [ "$rc" = 0 ] && cmp -s a_got.txt a_want.txt; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD dry output rc=$rc"; diff a_want.txt a_got.txt | head -8; fi
+# a '#' inside a path is kept
+cat > h.pdl <<'EOT'
+SESSION | /x/#.s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 7
+CLIP | c | 1 | 1 | 1
+EOT
+rc=0; ../cso h.pdl /o --dry > h_got.txt 2>/dev/null || rc=$?
+if [ "$rc" = 0 ] && head -1 h_got.txt | grep -qx 'RUN /f/fc /x/#.s set 7'; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD # path: $(head -1 h_got.txt)"; fi
+# a FROM row is ignored in dry mode when T0 is given
+cat > f.pdl <<'EOT'
+SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 9
+FROM | /nonexistent | swing
+CLIP | c | 1 | 1 | 1
+EOT
+rc=0; ../cso f.pdl /o --dry > f_got.txt 2>/dev/null || rc=$?
+if [ "$rc" = 0 ] && head -1 f_got.txt | grep -qx 'RUN /f/fc /s set 9'; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD from dry: rc=$rc $(head -1 f_got.txt)"; fi
+mk() { printf '%s\n' "$2" > $1.pdl; }
+mk noclip 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 5'
+mk not0 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+CLIP | c | 1 | 1 | 1'
+mk nofc 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+T0 | 5
+CLIP | c | 1 | 1 | 1'
+mk badrow 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 5
+WHAT | x
+CLIP | c | 1 | 1 | 1'
+mk badnum 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 5
+CLIP | c | 0 | 1 | 1'
+mk badnum2 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 5
+CLIP | c | 2 | x | 1'
+mk badname 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 5
+CLIP | c d | 1 | 1 | 1'
+mk fewf 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | 5
+CLIP | c | 1 | 1'
+mk badt0 'SESSION | /s
+WINDOW | w
+TOOLS | /t
+FILMCLOCK | /f/fc
+T0 | -4
+CLIP | c | 1 | 1 | 1'
+for n in noclip not0 nofc badrow badnum badnum2 badname fewf badt0; do rc=0; ../cso $n.pdl /o --dry >/dev/null 2>&1 || rc=$?; if [ "$rc" = 2 ]; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD $n: want rc 2 got $rc"; fi; done
+rc=0; ../cso >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD usage rc $rc"; }
+rc=0; ../cso none.pdl /o --dry >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] && ok=$((ok+1)) || { bad=$((bad+1)); echo "BAD missing file rc $rc"; }
+echo "JUDGE ok=$ok bad=$bad"; [ "$bad" = 0 ]

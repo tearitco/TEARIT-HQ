@@ -1,0 +1,24 @@
+Write ONE C file clip_shots_op.c (C11, standard library plus POSIX fork/execvp/waitpid/nanosleep, one file): a script-driven ANIMATION SCRUBBER. It photographs an animation frame by frame by telling the renderer what time it is. Compile check: gcc -std=gnu11 -Wall -Wextra -Werror -O2.
+
+Usage: clip_shots_op <script.pdl> <outdir> [--dry]
+  --dry: run and sleep NOTHING; print every command it WOULD run as `RUN <argv joined by single spaces>`, then a last line `DONE clips=<C> frames=<N>` (C clips, N frames in total). Exit 0.
+  Real mode: run each command with fork + execvp + waitpid (never a shell); print the same `RUN ...` lines before each run; sleep 1200 ms (nanosleep) after a `~` key command and 600 ms between the two photo commands of a frame. If any command fails, still run the final `clear` command of the clip, then exit 6.
+  Exit: 0 ok, 2 usage or a bad script (print `ERR <why>` on stderr, nothing on stdout), 6 a command failed.
+
+Script: text lines; a line whose FIRST non-space character is `#` is a comment (a `#` later in a line is kept: paths contain `#`); blank lines ignored. Fields are separated by `|` and trimmed. Rows:
+  SESSION | <dir>          board session folder (required)
+  WINDOW | <id>            window id, 1 to 40 characters of letters, digits, `_`, `-`, e.g. 0x2600002 (required)
+  TOOLS | <dir>            folder holding board_shot_op.+x and bv_keys.+x (required)
+  FILMCLOCK | <path>       full path of the film_clock_op binary (required)
+  T0 | <ms>                the scene time of the stamp the clip starts from (a positive integer); it applies to every CLIP row AFTER it, until the next T0 row
+  FROM | <file> | <key>    real mode only: read T0 from the line `<key>=<integer>` of <file> (the LAST such line) and use it like a T0 row; in --dry mode a FROM row is ignored (a T0 row must have been given, else exit 2)
+  CLIP | <name> | <count> | <step_ms> | <fps>     name: 1 to 40 characters of letters, digits, `_`, `-`; count, step_ms, fps: positive integers
+A script needs SESSION, WINDOW, TOOLS, FILMCLOCK and at least one CLIP, and every CLIP needs a T0 (or, in real mode, a FROM) before it, else exit 2. An unknown row kind, a CLIP with the wrong number of fields, or a bad number or name is exit 2.
+
+For each CLIP, in file order, for k = 0 to count-1 (frame number printed as 4 digits with leading zeros):
+  RUN <FILMCLOCK> <SESSION> set <T0 + k*step_ms>
+  RUN <TOOLS>/bv_keys.+x <SESSION> ~
+  RUN <TOOLS>/board_shot_op.+x <SESSION> <WINDOW> <outdir>/<name>_<kkkk>.png now
+  RUN <TOOLS>/board_shot_op.+x <SESSION> <WINDOW> <outdir>/<name>_<kkkk>.png now       (the same photo command a second time: the first shows the previous draw)
+After the last frame of each clip:  RUN <FILMCLOCK> <SESSION> clear
+Real mode only: create <outdir> if missing (mkdir); after a clip write the file <outdir>/<name>.ms containing the decimal number count*step_ms and a newline, and <outdir>/<name>.fps containing fps and a newline. Never delete any file.
