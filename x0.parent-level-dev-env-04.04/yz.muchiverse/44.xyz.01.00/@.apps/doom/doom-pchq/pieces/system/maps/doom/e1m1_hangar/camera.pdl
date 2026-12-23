@@ -13,4 +13,5 @@ TP | tp_distance | 3.4
 TP | tp_height | -3.5
 TP | tp_look_down_deg | 12
 TP | tp_shoulder | 0.9
+TP | rig_live_fps | 8
 YAW | 90

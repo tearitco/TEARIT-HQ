@@ -30,11 +30,11 @@ STATE | 3 | jump  | 80
 STATE | 4 | mine  | 80
 STATE | 5 | place | 80
 TRACK | idle | head  | pos_y | 0    | 1.0125 | sine
-TRACK | idle | head  | pos_y | 1200 | 1.026  | sine
-TRACK | idle | arm_r | rot_z | 0    | 2     | sine
-TRACK | idle | arm_r | rot_z | 1200 | -2    | sine
-TRACK | idle | arm_l | rot_z | 0    | -2    | sine
-TRACK | idle | arm_l | rot_z | 1200 | 2     | sine
+TRACK | idle | head  | pos_y | 1200 | 1.062  | sine
+TRACK | idle | arm_r | rot_z | 0    | 8     | sine
+TRACK | idle | arm_r | rot_z | 1200 | -8    | sine
+TRACK | idle | arm_l | rot_z | 0    | -8    | sine
+TRACK | idle | arm_l | rot_z | 1200 | 8     | sine
 TRACK | walk | arm_r | rot_x | 0   | -45 | sine
 TRACK | walk | arm_r | rot_x | 400 | 45  | sine
 TRACK | walk | arm_l | rot_x | 0   | 45  | sine
@@ -68,3 +68,4 @@ CLIP | walk | walk
 CLIP | attack | attack
 CLIP | hurt | hurt
 CLIP | dead | dead
+# idle 2026-12-23: head bob and arm sway enlarged so the idle reads on screen (head +0.035, arms +-8 degrees; was 0.009 and +-2, under one pixel)

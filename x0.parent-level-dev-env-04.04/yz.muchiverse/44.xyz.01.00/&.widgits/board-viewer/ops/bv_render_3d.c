@@ -1202,6 +1202,8 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
  * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
 static struct { int on, mm_body; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[7][3]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
+static int g_rig_drawn = 0;   /* 2026-12-23: 1 when the last frame drew a box-limb rig (its idle clip moves by the wall clock); the daemon re-renders at arrow_config rig_live_fps while it is 1 (default 0 = off) */
+static char g_focus_root[PATH_BUF];   /* the focused project root of the last frame (the window instance whose arrow_config.txt holds this window camera and live settings); the daemon loop reads rig_live_fps from it, the session folder has no arrow_config.txt */
 static void load_mesh_piece(const char *root) {
     g_mesh.on = 0; char path[PATH_BUF], blobp[PATH_BUF], cur[128] = "", mid[128] = "", mdesk[128] = "", line[MAX_LINE];
     snprintf(path, sizeof(path), "%s/pieces/world_01/state.txt", root); bv_world_ids(path, mid, sizeof(mid), cur, sizeof(cur));
@@ -3969,6 +3971,7 @@ static double bv_now_ms_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONI
 #endif
 
 static int render_one_frame(void) {
+    g_rig_drawn = 0;
 #ifdef BV_HAVE_GPU
     double prof_t0 = bv_now_ms_();
 #endif
@@ -4004,6 +4007,7 @@ static int render_one_frame(void) {
     read_kv_str(state_path, "focused_project_root", focused_raw, sizeof(focused_raw));
     resolve_host_root(focused_raw, focused_project_root, sizeof(focused_project_root));
     if (!focused_project_root[0]) { free(g_fbuf); g_fbuf = NULL; return 2; }
+    snprintf(g_focus_root, sizeof g_focus_root, "%s", focused_project_root);
     snprintf(g_board_root, sizeof(g_board_root), "%s", focused_project_root);
 
     /* REAL FIX 2026-08-04, direct user report ("still blank - map
@@ -5333,7 +5337,7 @@ static int render_one_frame(void) {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
                 if (g_mk.evlift && g_mk.ev[i].index > 0 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
-                if (bv_rig_is(g_mk.ev[i].name)) {      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
+                if (bv_rig_is(g_mk.ev[i].name)) { g_rig_drawn = 1;      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
                     float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt); BV_ANIM_TS(rt);
                     bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);
                     { /* 2026-12-01 (Doom hit flash): a hurt:<id> row on this rig's cell (written by hangar_events_op for one action) turns every
@@ -5345,6 +5349,7 @@ static int render_one_frame(void) {
                         long long nms = (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000; const BvaRig *r2 = bv_rig2_get(g_mk.key, g_mk.ev[i].name, nms);
                         if (r2) { float rb2[6][6]; int rci2[6]; unsigned nh = 0; for (const char *nc = g_mk.ev[i].name; *nc; nc++) nh = nh * 31u + (unsigned char)*nc;
                             if (bv_rig2_boxes(r2, g_mk.ev[i].dir, g_mk.ev[i].pat, (float)((nms + (long long)(nh % 2400u)) % 8400000LL), rb2, rci2) == 6) { memcpy(rb, rb2, sizeof rb2); for (int k = 0; k < 6; k++) rci[k] = rci2[k]; rn = 6; } } }
+                    if (access("pieces/display/.gpu_debug", F_OK) == 0) { FILE *rdf = fopen("pieces/display/engine_debug.log", "a"); if (rdf) { fprintf(rdf, "rig %s schema2=%d rn=%d dir=%d pat=%d head_y0=%.3f ms=%lld film=%lld\n", g_mk.ev[i].name, bv_rig2_get(g_mk.key, g_mk.ev[i].name, (long long)rt.tv_sec * 1000) ? 1 : 0, rn, g_mk.ev[i].dir, g_mk.ev[i].pat, rn ? rb[0][1] : -1.0f, (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000, g_film_ms); fclose(rdf); } }
                     if (!rn) rn = bv_rig_boxes_ex(1, rmask, g_mk.ev[i].dir, g_mk.ev[i].pat, (int)(((long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000) / 140), rb, rci);
                     if (g_mk.ev[i].pat == BV_RIG_POSE_LYING) {   /* 2026-12-01 (Doom death pose): the figure lies on the floor along its facing. Its height (0 to 1.8 blocks above the feet) becomes its
                        * distance along the facing (x 0.55, centred on the cell: the 1.8 block figure fits in the cell); each box is 0.12 high; the side extents (the width) stay. Numbers here are presentation only. */
@@ -6618,9 +6623,11 @@ int main(int argc, char **argv) {
         int live_tick = 0;
         {
             int spin_n = g_part_n > 0 ? 1 : 0; for (int gi = 0; gi < g_geo_n; gi++) if (g_geo[gi].spin_dps != 0.0f) spin_n++;   /* particles move by the clock too (2026-12-14) */
-            if (spin_n) {
-                static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s/pieces/system/arrow_config.txt", project_root);
-                int lfps = read_kv_int(lc, "live_fps", 10); double nowm = bv_now_ms_();
+            char lc0[PATH_BUF]; snprintf(lc0, sizeof(lc0), "%s/pieces/system/arrow_config.txt", g_focus_root[0] ? g_focus_root : project_root);
+            int rig_fps = g_rig_drawn ? read_kv_int(lc0, "rig_live_fps", 0) : 0;      /* animated rigs: opt-in, a window that wants its idle clips to play sets rig_live_fps (the Doom page does, camera.pdl TP row) */
+            if (spin_n || rig_fps > 0) {
+                static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s", lc0);
+                int lfps = spin_n ? read_kv_int(lc, "live_fps", 10) : rig_fps; if (spin_n && rig_fps > lfps) lfps = rig_fps; double nowm = bv_now_ms_();
                 if (lfps > 0 && nowm - last_live_ms >= 1000.0 / (double)lfps) { live_tick = 1; last_live_ms = nowm; }
             }
         }
