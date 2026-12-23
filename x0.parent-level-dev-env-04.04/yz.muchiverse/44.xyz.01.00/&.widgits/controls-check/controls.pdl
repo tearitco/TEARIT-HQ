@@ -148,3 +148,10 @@ CHECK | camera.third.shoulder | camera | over-the-shoulder third person (tp_styl
 CHECK | camera.third.switch | camera | one data row switches between shoulder and bare orbit third person | remove tp_style or set tp_style=orbit | with the original config the new engine draws a frame byte-identical to the old engine | -
 CHECK | camera.aim.zoom | camera | aiming narrows the field of view | aim=1 in bv_state.txt (aim verb NOT built) | fov becomes tp_aim_fov (55); a photo pair at fov 82 and 55 (NOT PROVEN) | -
 CHECK | camera.follow.facing | camera | the third-person camera turns with the hero's facing | move and turn the hero | the camera yaw follows the hero without q and e (NOT BUILT: tp_follow_facing) | -
+
+# ---- input: the entity phone on key 0 (D264, design) ----
+CHECK | input.zero.phone | input | key 0 in In mode opens the possessed entity's phone (its context menu) | press 0 while possessed | the menu appears with Texting, Contacts, Chat, APIs, Inventory, Close (NOT BUILT) | -
+CHECK | input.zero.relay.target | input | the OPEN_CONTEXT word lands in the possessed entity's relay only | press 0, read every interact_relay.txt | exactly one relay gained the word; the other entities' relays are unchanged (NOT BUILT) | -
+CHECK | input.hotbar.number.first | input | hotbar badges show their own numbers 1 to 9 in In mode | turn In on, photograph the hotbar | badges read 1..9 (and # on the frame's nav cells), not 24, 25 (NOT BUILT) | -
+CHECK | input.phone.send | input | a text from the phone's Texting row reaches another entity | send from entity A to B | B's inbox gains the row through server_route_op; the ledger has no text | pet_phones
+CHECK | input.phone.rig.has.phone | input | a possessed board rig (Asa, the marine) owns a phone | phone_ensure_op over the piece's pals folder (scratch copy first) | phones.index gains a row labelled with the piece; zz.phone exists (GAP 2026-12-22: only hero_01 has one) | -
