@@ -87,7 +87,7 @@ EXPECT_OUT | face sheet= | frames-wrote-face.txt-for-the-FACELOG
 RUN | sh | -c | grep -cE '^face sheet=(Monster\pEvil) col=[0-3] row=[01]$' $T/f/face.txt
 EXPECT_OUT_IS | 1 | the-random-pick-is-a-Monster-or-Evil-cell
 RUN | ffprobe | -v | error | -show_entries | stream=width,height | -of | csv=p=0 | $T/f/face.png
-EXPECT_OUT_IS | 192,192 | the-face-is-192-square
+EXPECT_OUT_IS | 112,112 | the-face-is-112-square-it-sits-at-x-1160-of-1280 (case fixed 2026-12-22: the op scaled the face to 112 in 424cea04a, 192 px cannot fit at overlay x 1160)
 RUN | cp | -r | $T/h | $T/hfa
 RUN | sed | -i | s/\p random \p 120/\p Evil:2:1 \p 120/ | $T/hfa/@.apps/pre-design/tutorials.pdl
 RUN | $T/tfo.+x | $T/hfa | frames | pre-design | v_t3_see | $T/ffa

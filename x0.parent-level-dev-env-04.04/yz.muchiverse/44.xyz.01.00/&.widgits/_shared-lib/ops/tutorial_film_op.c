@@ -121,7 +121,7 @@ static int v_frames(const char *bdir, Vid *v, const char *od, const char *shots,
     snprintf(d, sizeof d, "%s/png", od); if (run(mk1)) return 6;
     snprintf(d, sizeof d, "%s/txt", od); if (run(mk1)) return 6;
     /* THE NARRATOR FACE (owner rule, presentations doc 3c: every voiced film has one, a NEW random Monster or Evil face per film unless the VIDEO row fixes a cell): cropped from the RPG Maker faces
-     * sheet (4 x 2 cells of 144 px), MIRRORED so it faces the text, scaled to 192. The pick is printed and written to face.txt, so it can be logged as a FACELOG row. */
+     * sheet (4 x 2 cells of 144 px), MIRRORED so it faces the text, scaled to 112 (it is overlaid at x=1160 of 1280). The pick is printed and written to face.txt, so it can be logged as a FACELOG row. */
     char sheet[64] = "Monster"; int fcol = 0, frow = 0;
     if (!strcmp(v->face, "random")) { srand((unsigned)time(NULL) ^ ((unsigned)getpid() << 8)); snprintf(sheet, sizeof sheet, "%s", (rand() % 2) ? "Evil" : "Monster"); int cell = rand() % 8; fcol = cell % 4; frow = cell / 4; }
     else { char *c1 = strchr(v->face, ':'); size_t sl = (size_t)(c1 - v->face); snprintf(sheet, sizeof sheet, "%.*s", (int)sl, v->face); fcol = c1[1] - '0'; frow = c1[3] - '0'; }
