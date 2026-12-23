@@ -1,0 +1,59 @@
+# rmmc_driver_hud (2026-12-23, owner: hp and food on screen while possessing, Minecraft first): the REAL rmmc_driver writes the per-window HUD. Inside chrome_feed's gated meter block (no extra idle forks) it runs
+# rmmc_stats_op (play/hud_stats.txt) and then `hud_op page` with PCHQ_PKG = this window's INSTANCE, taken from the relay path <inst>/state/interact_relay.txt. Survival off: a zero-byte hud_lines.txt. A relay that is not in an
+# /instances/ folder (the shared package) writes nothing. HAND values: spawn Asa, survival on, hurt 5 = hp 20 - 5 = 15 (no regen tick before turn 4), hunger starts at 0.
+# Everything runs in a SCRATCH house under $T; the live ledger, play folder and windows are never touched.
+RESULTS | ../results/rmmc_driver_hud.txt
+ENV | LC_ALL | C
+
+CASE | survival-on
+SCRATCH |
+INCLUDE | ../fixtures/rmmc_house.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $HOUSE/@.apps/rmmc/ops/rmmc_driver.c
+EXPECT_EXIT | 0 | the-real-driver-builds-with-the-hud-wiring
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/@.apps/rmmc/ops/+x/rmmc_stats_op.+x | $HOUSE/@.apps/rmmc/ops/rmmc_stats_op.c
+EXPECT_EXIT | 0 | the-stats-op-builds
+MKDIR | h/&.widgits/_shared-lib/ops/+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/h/&.widgits/_shared-lib/ops/+x/hud_op.+x | $HOUSE/&.widgits/_shared-lib/ops/hud_op.c
+EXPECT_EXIT | 0 | hud-op-builds
+COPY | @.apps/rmmc/hud.pdl | h/@.apps/rmmc/hud.pdl
+MKDIR | h/@.apps/rmmc/play
+MKDIR | h/inst/instances/w1/state
+MKDIR | h/inst/instances/w1/pieces/display
+MKDIR | h/inst/instances/w1/board/state
+MKDIR | h/inst/instances/w2/state
+MKDIR | h/inst/instances/w2/pieces/display
+MKDIR | h/inst/instances/w2/board/state
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_beat_op.+x | $T/h | $T/h/@.apps/rmmc/beats.pdl | 1
+EXPECT_OUT | beat 1: spawn 140 100 x1 ok | Asa-is-spawned-by-the-harness-seat
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | survival | $T/h/@.apps/rmmc/vox | $T/led.txt | on
+EXPECT_EXIT | 0 | survival-on-is-a-ledger-row
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | hurt | $T/h/@.apps/rmmc/vox | $T/led.txt | asa | 5 | test
+EXPECT_EXIT | 0 | one-hurt-row
+MKDIR | pkg/pieces/xelector_01
+MKDIR | pkg/pieces/world_01
+WRITE | pkg/pieces/xelector_01/state.txt | entity_type=xelector\npossessed_id=rig:asa\n
+WRITE | pkg/pieces/world_01/state.txt | map_id=rmmc\ndesk_id=rmmc-0001\n
+WRITE | bp.txt | paused=1\n
+ENV | BLUEPRINTZ_DEBUG_FILE | $T/bp.txt
+WRITE | h/inst/instances/w1/state/interact_relay.txt | 1003 10\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/h/inst/instances/w1/state/interact_relay.txt | --from-start | --once | --editor-pkg | $T/pkg | --feed | $T/feed.txt
+EXPECT_EXIT | 0 | the-driver-handles-a-key-and-builds-the-feed
+EXPECT_HAS | h/inst/instances/w1/pieces/display/hud_lines.txt | HP 15 | window-w1-shows-HP-15
+EXPECT_HAS | h/inst/instances/w1/pieces/display/hud_lines.txt | HUNGER | and-its-HUNGER-line
+EXPECT_HAS | h/@.apps/rmmc/play/hud_stats.txt | hp=15 | the-shared-stats-file-holds-hp-15
+RUN | sh | -c | test ! -e $T/h/inst/instances/w2/pieces/display/hud_lines.txt
+EXPECT_EXIT | 0 | NEGATIVE-window-w2-got-nothing-it-has-its-own-relay
+
+CASE | other-relays
+RUN | sh | -c | printf "1x\\n" > $T/h/inst/instances/w2/pieces/display/hud_lines.txt
+WRITE | h/inst/instances/w2/state/interact_relay.txt | 1003 10\n
+RUN | $T/h/@.apps/vox/ops/+x/vox_op.+x | survival | $T/h/@.apps/rmmc/vox | $T/led.txt | off
+EXPECT_EXIT | 0 | survival-off-is-a-ledger-row
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/h/inst/instances/w2/state/interact_relay.txt | --from-start | --once | --editor-pkg | $T/pkg | --feed | $T/feed2.txt
+EXPECT_EXIT | 0 | the-driver-runs-with-survival-off
+RUN | sh | -c | test -e $T/h/inst/instances/w2/pieces/display/hud_lines.txt && test ! -s $T/h/inst/instances/w2/pieces/display/hud_lines.txt
+EXPECT_EXIT | 0 | survival-off-the-old-lines-are-replaced-by-an-EMPTY-file-so-nothing-is-drawn
+WRITE | relay_shared.txt | 1003 10\n
+RUN | $T/h/@.apps/rmmc/ops/+x/rmmc_driver.+x | $T/h | $T/relay_shared.txt | --from-start | --once | --editor-pkg | $T/pkg | --feed | $T/feed3.txt
+EXPECT_EXIT | 0 | a-shared-package-relay-is-handled-without-a-hud-write
+EXPECT_HAS | h/inst/instances/w1/pieces/display/hud_lines.txt | HP 15 | NEGATIVE-the-other-windows-lines-were-not-touched-by-a-shared-relay-run

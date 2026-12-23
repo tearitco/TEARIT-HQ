@@ -189,6 +189,7 @@ static const char *g_tut_led = NULL;      /* the ledger the tutorial op reads (s
  * this only draws it into the generic popup feed (gm_pop=1, gm_title, gmt_<i>_text rows, gmb_<i>_label / gmb_<i>_act buttons; no new window code). A craftable recipe is a BUTTON whose action is the craft verb of rmmc_verb for that recipe (GAME_ARG = the recipe name, the same engine the m key runs: one CRAFT row,
  * the same refusals); the others are TEXT rows with the reason in words. The last button closes the panel. The popup is a projection of the ledger: it is redrawn when the ledger or the panel file changes (feed_inputs_changed). */
 static const char *g_vop = "", *g_desk = "", *g_seed = "", *g_led = "", *g_data = "";
+static const char *g_hud_house = NULL, *g_hud_relay = NULL;   /* set by main: the house and this driver's relay path (the window's instance is the folder above state/interact_relay.txt) */
 static int run_all(char *const av[], char *out, size_t osz) {   /* like run_out but keeps every line */
     int p[2]; if (pipe(p)) return 99; pid_t c = fork(); if (c < 0) return 99; if (c == 0) { dup2(p[1], 1); dup2(p[1], 2); close(p[0]); close(p[1]); execv(av[0], av); _exit(127); }
     close(p[1]); size_t n = 0; ssize_t k; while (n < osz - 1 && (k = read(p[0], out + n, osz - 1 - n)) > 0) n += (size_t)k; out[n] = 0; close(p[0]); int st = 0; waitpid(c, &st, 0); return WIFEXITED(st) ? WEXITSTATUS(st) : 99; }
@@ -264,6 +265,27 @@ static void keys_panel(const char *book, char *tx, size_t txz, int *ntx, char *b
     for (int i = 0; i < nt; i++) { if (tn + 200 > txz) break; tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=%s: %s\n", first_text + *ntx, tk[i], td[i]); (*ntx)++; }
     if (!shown) { tn += (size_t)snprintf(tx + tn, txz - tn, "gmt_%d_text=(no key list: keylabels.pdl or keybinds.pdl is missing)\n", first_text + *ntx); (*ntx)++; }
     bn += (size_t)snprintf(bt + bn, btz - bn, "gmb_%d_label=Close\ngmb_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __keys_close\"\n", *nbt, *nbt, book); (*nbt)++; (void)bn; (void)tn; }
+/* PER-WINDOW HUD (owner 2026-12-23: hp and food on screen while possessing, Minecraft first; plan: GROK rmmc_hud_wiring plan2). Runs inside chrome_feed's meter block, i.e. under the feed gate (a key, a pick change, an input change, or every 30 s idle): NO extra idle forks. Survival ON: rmmc_stats_op writes play/hud_stats.txt (the only writer of the numbers), then `hud_op page` with PCHQ_PKG = this window's INSTANCE copies them into that instance (hud_lines.txt, hud_ui.txt). Survival OFF: a zero-byte hud_lines.txt (the engine draws nothing for an empty file; the full meters are never written). A window with no /instances/ relay (the shared package) is skipped: a shared write would leak into other windows. KNOWN: two rmmc windows share the one stats file; each call writes then reads it in the same breath, so the race window is milliseconds (a lock is the next step). */
+static void hud_window(int survival_on, const char *actor) {
+    if (!g_hud_house || !g_hud_relay) return;
+    const char *mark = strstr(g_hud_relay, "/instances/"), *st = mark ? strstr(mark, "/state/interact_relay.txt") : NULL;
+    if (!st) return;
+    char inst[700]; size_t il = (size_t)(st - g_hud_relay); if (il >= sizeof inst) return; memcpy(inst, g_hud_relay, il); inst[il] = 0;
+    if (!survival_on) {
+        char lp[800], tmp[820]; snprintf(lp, sizeof lp, "%s/pieces/display/hud_lines.txt", inst); struct stat sb; if (stat(lp, &sb) == 0 && sb.st_size == 0) return;
+        snprintf(tmp, sizeof tmp, "%s.empty", lp); FILE *f = fopen(tmp, "w"); if (f) { fclose(f); rename(tmp, lp); }
+        return;
+    }
+    char op[700], stats[700], ign[8], pd[700]; snprintf(stats, sizeof stats, "%s/@.apps/rmmc/play/hud_stats.txt", g_hud_house); snprintf(pd, sizeof pd, "%s/@.apps/rmmc/play", g_hud_house); mkdir(pd, 0755);
+    snprintf(op, sizeof op, "%s/@.apps/rmmc/ops/+x/rmmc_stats_op.+x", g_hud_house);
+    char *sa[] = { op, (char *)g_vop, (char *)g_data, (char *)g_led, (char *)actor, stats, NULL };
+    if (run_out(sa, ign, sizeof ign) != 0) return;
+    snprintf(op, sizeof op, "%s/&.widgits/_shared-lib/ops/+x/hud_op.+x", g_hud_house);
+    setenv("PCHQ_PKG", inst, 1);
+    char *pg[] = { op, "page", (char *)g_hud_house, "rmmc", "x", NULL };
+    run_out(pg, ign, sizeof ign);
+    unsetenv("PCHQ_PKG");
+}
 static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor, const char *where, const char *seatn, const char *msg) {
     size_t n = 0; char p[PATH_MAX + 64], pick[64] = ""; char wh[64]; snprintf(wh, sizeof wh, "%.60s", where); { char *sp = strchr(wh, ' '); if (sp) *sp = 0; }      /* the bar line is only the position: the reason a key did nothing needs the room below it */ char nick[96]; if (!strcmp(seatn, "human") && g_possessed) { snprintf(nick, sizeof nick, "YOU CONTROL %s", actor); for (char *c = nick + 12; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32; } else if (!strcmp(seatn, "human")) snprintf(nick, sizeof nick, "%s waits: press ] to take control", actor); else snprintf(nick, sizeof nick, "%s (not controlled)", actor);
     { const char *cp = strstr(where, " car="); if (cp && g_vop && g_data && g_led) { char vid[32] = "", vo[400] = "", fu[40] = ""; snprintf(vid, sizeof vid, "%.30s", cp + 5); vid[strcspn(vid, " \n")] = 0;   /* D203 (C4): seated, the bar line is the car's gauge: id, speed and the tank (read-only vstate; display only) */
@@ -287,7 +309,7 @@ static int chrome_feed(char *fb, size_t cap, const char *book, const char *actor
             sn += (size_t)snprintf(slots + sn, sizeof slots - sn, "gmbar_%d_label=%s\ngmbar_%d_sprite=%s%s%s\ngmbar_%d_act=sh -c \"'%s/ops/+x/rmmc_pick_op.+x' __slot %d\"\n", k, shown, k, have && spr[0] ? book : "", have && spr[0] ? "/" : "", have ? spr : "", k, book, i + 1); k++; } }
     char meter[96] = ""; { char sv2[64] = "", hu[200] = ""; char *sa2[] = { (char *)g_vop, (char *)"survival", (char *)g_data, (char *)g_led, NULL }; run_out(sa2, sv2, sizeof sv2);   /* D232: with survival ON the bar title carries the hunger and health meter (read-only vox_op hunger); OFF = nothing extra */
         if (strstr(sv2, "survival=on")) { char *ha[] = { (char *)g_vop, (char *)"hunger", (char *)g_data, (char *)g_led, (char *)actor, NULL }; run_out(ha, hu, sizeof hu); int hg = 0, hm = 0, hp = -1, hpm = 0; sscanf(hu, "hunger=%d max=%d", &hg, &hm); char *q = strstr(hu, " hp="); if (q) sscanf(q, " hp=%d of %d", &hp, &hpm);
-            if (hp >= 0) snprintf(meter, sizeof meter, "  |  Hunger %d/%d  HP %d/%d", hg, hm, hp, hpm); else snprintf(meter, sizeof meter, "  |  Hunger %d/%d", hg, hm); } }
+            if (hp >= 0) snprintf(meter, sizeof meter, "  |  Hunger %d/%d  HP %d/%d", hg, hm, hp, hpm); else snprintf(meter, sizeof meter, "  |  Hunger %d/%d", hg, hm); } hud_window(strstr(sv2, "survival=on") != NULL, actor); }
     n += (size_t)snprintf(fb + n, cap - n, "gm_pop=%d\ngmbar_on=%s\ngmbar_title=Blocks  (picked: %s)%s\ngmbar_min_act=void\ngmbar_n=%d\n%s", pan, k ? "1" : "", pick[0] ? pick : "none", meter, k, slots);
     return (int)(n < cap ? n : cap - 1);
 }
@@ -404,7 +426,7 @@ int main(int argc, char **argv) {
             fclose(f); }
         if (strcmp(msg, shown)) { snprintf(shown, sizeof shown, "%s", msg); shown_at = now_ms(); } else if (now_ms() - shown_at > 8000 && strncmp(msg, "page ", 5) && strcmp(msg, HINT) && strcmp(msg, "waiting for keys")) { snprintf(msg, sizeof msg, "%s", HINT); last_feed = 0; }
         if ((last_feed == 0 || now_ms() - last_feed >= 300) && (last_key > last_feed || g_pick_dirty || feed_inputs_changed(led, book) || now_ms() - last_feed >= 30000)) { last_feed = now_ms(); g_pick_dirty = 0; char o2[300]; char *av[] = { vop, "where", data, led, (char *)actor, NULL }; run_out(av, o2, sizeof o2); snprintf(where, sizeof where, "%s", o2[0] ? o2 : "not spawned"); char o3[100]; char *a3[] = { vop, "seat", data, led, (char *)actor, NULL }; run_out(a3, o3, sizeof o3); snprintf(seatn, sizeof seatn, "%s", strncmp(o3, "seat=", 5) ? "harness" : o3 + 5); { char ob[400]; char *ab[] = { vop, "bag", data, led, (char *)actor, NULL }; run_out(ab, ob, sizeof ob); snprintf(g_bag, sizeof g_bag, "%s", strncmp(ob, "bag=", 4) ? "" : ob + 4); }
-        if (feed) { char fb[32768]; g_tut_led = led[0] ? led : NULL; g_vop = vop; g_desk = desk; g_seed = seed; g_led = led; g_data = data; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); if (!feed_owned_by_other(feed)) put_if_changed(feed, fb, (size_t)n); put_book_feed(feed, "rmmc", fb, (size_t)n); } }
+        if (feed) { char fb[32768]; g_tut_led = led[0] ? led : NULL; g_hud_house = house; g_hud_relay = relay; g_vop = vop; g_desk = desk; g_seed = seed; g_led = led; g_data = data; int n = chrome_feed(fb, sizeof fb, book, actor, where, seatn, msg); if (!feed_owned_by_other(feed)) put_if_changed(feed, fb, (size_t)n); put_book_feed(feed, "rmmc", fb, (size_t)n); } }
         if (once) return first_refusal;
         if (idle_pending && now_ms() - last_key >= idle_ms) { char o2[200], go[4400], gr[4400], gl[4500], ao[4400], ad[4400], al2[4500]; snprintf(al2, sizeof al2, "%s", led); { char *s2 = strrchr(al2, '/'); if (s2) snprintf(s2, 24, "/animal_ledger.txt"); } snprintf(ao, sizeof ao, "%s/@.apps/rmmc/ops/+x/animal_op.+x", house); snprintf(ad, sizeof ad, "%s/@.apps/rmmc/animals.pdl", house); snprintf(gl, sizeof gl, "%s", led); { char *sl = strrchr(gl, '/'); if (sl) snprintf(sl, 20, "/gym_ledger.txt"); } snprintf(go, sizeof go, "%s/@.apps/simple-machines/ops/+x/gym_op.+x", house); snprintf(gr, sizeof gr, "%s/@.apps/simple-machines/rules.pdl", house); char *av[] = { pop, "project", seed, desk, led, pose, hm, "--idle", "--no-marker", "--sky-layers", vop, data, "--gym", go, gr, gl, "--animals", ao, ad, al2, "--lights", vop, data, led, NULL }; run_out(av, o2, sizeof o2); idle_pending = 0; }   /* D229: the idle re-projection keeps the gym machine row (it wiped it before: found live, 2026-12-08) */
         if (stop_ || (owner > 0 && owner_gone(owner))) { if (pkg) hint_set(pkg, ""); return 0; }
