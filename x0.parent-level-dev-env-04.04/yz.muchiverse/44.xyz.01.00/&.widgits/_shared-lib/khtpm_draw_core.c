@@ -1853,7 +1853,7 @@ static int table_widths_from_nat(const int *nat, int ncols, int avail_w,
     return 1;
 }
 
-static void draw_elem(Elem *e, int hover_id_hash) {
+static void draw_elem_inner(Elem *e, int hover_id_hash) {
     (void)hover_id_hash;
     kh_theme_classes(e);
     /* REAL FIX 2026-08-29 (EVENTS-HQ-RENDER-UNIFICATION-PLAN.md's own
@@ -3516,6 +3516,26 @@ static void draw_elem(Elem *e, int hover_id_hash) {
          * reuse - the next element to hit the cache-hit branch got a
          * dangling XftFont*, corrupting every badge after the first. */
     }
+}
+
+/* 2026-12-23 (owner: co-lab "looks weird, it is the format"): the ONE draw entry. A row of a <scrolllist class="clip-rows"> that straddles the band edge carries clip_y/clip_h (set by
+ * layout_scroll_region); its drawing is clipped to [clip_y, clip_y + clip_h) so a long wrapped message shows only the lines inside the band and never paints over the toolbar above or
+ * the composer below. Both X and Xft drawing are clipped, and the clip is cleared right after, so nothing else is affected. clip_h == 0 (the default) is the old path, byte for byte. */
+static void draw_elem(Elem *e, int hover_id_hash) {
+    int clip_y = 0, clip_h = 0;
+    for (int i = 0; i < e->n_classes; i++) if (!strncmp(e->classes[i], "kclip=", 6)) { sscanf(e->classes[i] + 6, "%d:%d", &clip_y, &clip_h); break; }
+    if (clip_y > 0 && clip_h > 0 && e->y > -90000 && e->w > 0) {
+        XRectangle r;
+        int rx = e->x < 0 ? 0 : e->x;
+        r.x = (short)rx; r.y = (short)clip_y; r.width = (unsigned short)(e->w + (e->x < 0 ? e->x : 0)); r.height = (unsigned short)clip_h;
+        XSetClipRectangles(dpy, gc, 0, 0, &r, 1, YXBanded);
+        XftDrawSetClipRectangles(xftdraw_buf, 0, 0, &r, 1);
+        draw_elem_inner(e, hover_id_hash);
+        XSetClipMask(dpy, gc, None);
+        XftDrawSetClip(xftdraw_buf, NULL);
+        return;
+    }
+    draw_elem_inner(e, hover_id_hash);
 }
 
 /* absolute-positioned children (a floating block-title) are painted in

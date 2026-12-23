@@ -6570,6 +6570,16 @@ static int kh_find_reveal_owned_by(Elem *container) {
     return 0;
 }
 
+/* 2026-12-23 (owner: the co-lab window "looks weird, it is the format"): a wrapped row of a <scrolllist class="clip-rows"> that straddles the band's top or bottom edge is positioned by its first line,
+ * i.e. ABOVE the band (or runs past its bottom), and nothing clipped drawing, so it painted over the toolbar and the composer. This window mode paints from a serialized frame line (kh_paint_frame_line),
+ * which rebuilds a temporary Elem from the line, so a new struct field is LOST in the round trip (the first attempt, with fields, never took effect: DRAWCLIP logged 0). The class list IS carried, so the
+ * band travels as a class "kclip=<y>:<h>" (set here, read by draw_elem() in khtpm_draw_core.c, which clips X and Xft drawing to it). y 0 = no clip. Only lists with class "clip-rows" are affected. */
+static void kh_set_clip_class(Elem *c, int clip_y, int clip_h) {
+    int j = 0;
+    for (int i = 0; i < c->n_classes; i++) if (strncmp(c->classes[i], "kclip=", 6)) { if (j != i) memcpy(c->classes[j], c->classes[i], sizeof c->classes[j]); j++; }
+    c->n_classes = j;
+    if (clip_y > 0 && clip_h > 0 && c->n_classes < CSS_MAX_CLASSES) snprintf(c->classes[c->n_classes++], sizeof c->classes[0], "kclip=%d:%d", clip_y, clip_h);
+}
 static void layout_scroll_region(Elem *container, int x, int y, int w, int h, int *scroll, int *out_lo, int *out_hi) {
     *out_lo = 0; *out_hi = 0;
     if (!container || h <= 0) return;
@@ -6619,12 +6629,16 @@ static void layout_scroll_region(Elem *container, int x, int y, int w, int h, in
          * the caller's entry scroll only when the final width still has
          * that much scroll, otherwise keep the correct final clamp. */
         int want_scroll = scroll_before_setup < 0 ? 0 : scroll_before_setup;
-        if (want_scroll <= max_scroll) *scroll = want_scroll;
+        /* 2026-12-23 (owner: co-lab "looks weird"; measured with SCROLLDBG: total 847 at full width, 867 at the narrower final width): a request PAST the end (the "stick to the
+         * bottom" value a from-bottom list asks for) was clamped to the FIRST, too-small maximum above (831) and then never raised, so the last ~20 rows (the two newest messages) were
+         * unreachable and PageDown was stuck. A request beyond the final maximum now lands ON the final maximum. A real position (<= max) is kept exactly as before. */
+        *scroll = want_scroll <= max_scroll ? want_scroll : max_scroll;
         generic_sbar_register(x, y, w, h, scroll, total, visible_rows, max_scroll);
     }
 
     int row = 0;
     int owns_find_reveal = kh_find_reveal_owned_by(container);
+    int clip_rows = elem_has_class(container, "clip-rows"); /* see Elem.clip_y in khtpm_render_core.c: draw straddling rows clipped to the band */
     for (int i = 0; i < container->n_children; i++) {
         Elem *c = container->children[i];
         if (elem_is_sprite_flow(c)) {
@@ -6687,6 +6701,7 @@ static void layout_scroll_region(Elem *container, int x, int y, int w, int h, in
             layout_scroll_sprite_grid_row(c, x, content_y + (row - *scroll) * ROW_H, inner_w, span * ROW_H, visible, out_lo, out_hi);
         } else if (visible) {
             c->x = x; c->y = content_y + (row - *scroll) * ROW_H; c->w = inner_w; c->h = span * ROW_H;
+            if (clip_rows) kh_set_clip_class(c, (c->y < content_y || c->y + c->h > content_y + visible_rows * ROW_H) ? content_y : 0, visible_rows * ROW_H);
             css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
             if (strcmp(c->tag, "item") == 0 || strcmp(c->tag, "cli_io") == 0 ||
                 strcmp(c->tag, "text_area") == 0 || strcmp(c->tag, "bar") == 0 ||

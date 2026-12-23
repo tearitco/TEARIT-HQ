@@ -71,7 +71,7 @@
         <item id="ch-approve" label="Approve" action="${approve_action}"/>
         <item id="ch-reject" label="Reject" action="${reject_action}"/>
       </row>
-      <scrolllist id="conv" class="from-bottom conv-list">
+      <scrolllist id="conv" class="from-bottom conv-list clip-rows">
         <repeat count="${conv_count}" bind="msg">
           <text label="${msg.text}" class="${msg.class}"/>
         </repeat>

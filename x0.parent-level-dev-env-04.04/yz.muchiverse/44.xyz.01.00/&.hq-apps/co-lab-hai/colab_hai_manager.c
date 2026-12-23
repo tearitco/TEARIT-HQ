@@ -733,9 +733,23 @@ static void write_chtpm_projection(void) {
         FILE *f = fopen(g_conversation_path, "r");
         if (f) {
             char line[CH_LINE_BUF];
+            /* 2026-12-23 (owner: the co-lab window "looks weird"): the window painted only the OLDEST ~110 of 126 messages. This manager exported the WHOLE history (143 KB), and the renderer's per-window
+             * frame file has a byte budget (about 120 KB), so the newest messages, the ones you open the room to read, fell off the end and the list could never scroll to them. Export only the latest
+             * CH_SHOW_LAST messages plus one quiet note with the number hidden; the full text stays in conversation.txt (and the session folder, menu Dir). */
+            enum { CH_SHOW_LAST = 60 };
+            int total_msgs = 0, skip_msgs = 0, seen_msgs = 0;
+            while (fgets(line, sizeof(line), f)) { chomp(line); if (line[0]) total_msgs++; }
+            rewind(f);
+            if (total_msgs > CH_SHOW_LAST) {
+                skip_msgs = total_msgs - CH_SHOW_LAST;
+                CH_APPEND("msg_%d_text=(%d earlier messages are not shown here; the full conversation is in this session folder, menu Dir)\n", convn, skip_msgs);
+                CH_APPEND("msg_%d_class=quiet\n", convn);
+                convn++;
+            }
             while (fgets(line, sizeof(line), f)) {
                 chomp(line);
                 if (!line[0]) continue;
+                if (seen_msgs++ < skip_msgs) continue;
                 char tmp[CH_LINE_BUF];
                 snprintf(tmp, sizeof(tmp), "%s", line);
                 char *ts, *agent, *msg;

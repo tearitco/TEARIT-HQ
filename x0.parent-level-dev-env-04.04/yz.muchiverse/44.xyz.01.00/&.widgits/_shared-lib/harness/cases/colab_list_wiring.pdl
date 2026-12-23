@@ -1,0 +1,43 @@
+# colab_list_wiring (2026-12-23, owner: the co-lab window "looks weird, it is the format"): WIRING ONLY, not behaviour. The behaviour (text clipped to the list band, the list reaching the newest message)
+# needs a live X window: it was PROVED by dumping the real window and opening the PNGs (long messages clipped at both edges, Menu bar clean, newest messages at the bottom, PageUp and PageDown both ways).
+# What this case pins: the four pieces that fixed it must stay in the source, and the negative control (a wrong string must fail) shows the checks can fail.
+RESULTS | ../results/colab_list_wiring.txt
+ENV | LC_ALL | C
+
+CASE    | setup
+SCRATCH |
+MKDIR | house/a
+COPY | &.hq-apps/co-lab-hai/co-lab-hai.xhtpm | house/a/colab.xhtpm
+COPY | &.hq-apps/co-lab-hai/colab_hai_manager.c | house/a/manager.c
+COPY | _.monads/_.livedesk-taskbar/ops/khtpm_core_render.c | house/a/render.c
+COPY | &.widgits/_shared-lib/khtpm_draw_core.c | house/a/draw.c
+
+CASE    | the-list-asks-for-clipping
+RUN | grep | -o | -F | conv-list clip-rows | house/a/colab.xhtpm
+EXPECT_OUT | clip-rows | the-conversation-list-has-the-opt-in-class
+
+CASE    | layout-carries-the-band-as-a-class
+RUN | grep | -o | -F | "kclip=%d:%d" | house/a/render.c
+EXPECT_OUT | kclip=%d:%d | layout-writes-the-band-into-the-class-list-which-survives-the-frame-line-round-trip
+RUN | grep | -o | -F | elem_has_class(container, "clip-rows") | house/a/render.c
+EXPECT_OUT | clip-rows | only-lists-with-the-class-are-touched
+
+CASE    | draw-clips-to-the-band
+RUN | grep | -o | -F | XftDrawSetClipRectangles(xftdraw_buf | house/a/draw.c
+EXPECT_OUT | XftDrawSetClipRectangles | xft-text-is-clipped
+RUN | grep | -o | -F | XSetClipMask(dpy, gc, None) | house/a/draw.c
+EXPECT_OUT | XSetClipMask | the-clip-is-cleared-after-the-row
+
+CASE    | stick-to-bottom-uses-the-final-maximum
+RUN | grep | -o | -F | *scroll = want_scroll <= max_scroll ? want_scroll : max_scroll; | house/a/render.c
+EXPECT_OUT | want_scroll <= max_scroll | a-request-past-the-end-lands-on-the-final-max-not-the-first-clamp
+
+CASE    | manager-exports-only-the-latest
+RUN | grep | -o | -F | CH_SHOW_LAST = 60 | house/a/manager.c
+EXPECT_OUT | CH_SHOW_LAST = 60 | the-frame-file-has-a-byte-budget-so-the-room-shows-the-latest-60
+
+CASE    | negative-control-a-wrong-string-must-not-match
+RUN | grep | -c | -F | conv-list whole-rows-NO-SUCH-CLASS | house/a/colab.xhtpm
+EXPECT_OUT | 0 | a-check-that-can-fail-does-fail-when-the-string-is-absent
+
+CLEAN |
