@@ -12,6 +12,7 @@ description: Use BEFORE building or changing anything about how a body, creature
 3. **L2 triangle**: the GPU shader draws ONE static mesh per page (`pieces/mesh_01`, `mesh.bin` from `makehuman_grid_op build`). An animated skinned triangle creature does NOT exist.
 
 ## Bodies and insides
+- **THE SPACEMAN (a PILOT in the code)**: `@.apps/0_the_title_screen/ships_and_pilots_library.pdl`, rebel_pilot_male and imperial_pilot_female as layered BOX rows: skeleton, organs, outer body/muscle, flight suit (the circulatory layer job `mv_vessels` was never delivered). The template for injury layers (D280). Search by what a thing could be NAMED (pilot, crew, human, body, vessels), not only by the owner's word.
 - **MakeHuman** (`@.apps/make_clone/ops/makehuman_*_op.c`, case `make_human`): sliders, clothes, CC0 base mesh, data dep `makehuman-targets`.
 - **Anatomy** (`@.apps/anatomy`): Z-Anatomy male body (CC BY-SA 4.0, two NC parts), pages default / male_complete / female_complete / skeleton / muscles / organs / nerves; `anat_split_op`. **Animals** book: frog, `frog_inside` (Berkeley organ masks), horse, fox, fish, duck... ; `obj_fit_op`, `vol_mesh_op` (voxels to triangles) in `@.apps/connectome/ops/`.
 - Today's health and blood: `vox_op` hp (D220), hurt flash, blood plate (D260, case `doom_blood`). **Injury layers (skin, fat, muscle, bone coming off, bleeding) are NOT built**: D280, rule table `@.apps/doom/anatomy.pdl`, op `anatomy_op` is next.
