@@ -8,3 +8,5 @@ HOOK | page_change | @.apps/0_the_title_screen/ops/+x/title_menu.+x | ${HOUSE}/@
 HOOK | page_change | @.apps/earth-moth/ops/+x/page_camera_hook_op.+x | ${HOUSE} ${BOOK} ${PAGE}
 # 2026-12-23: the entity HUD for every game (hud_op page): a book with @.apps/<book>/hud.pdl gets its stat lines (shown only while something is possessed) and its inventory in THIS window only.
 HOOK | page_change | &.widgits/_shared-lib/ops/+x/hud_op.+x | page ${HOUSE} ${BOOK} ${PAGE}
+# 2026-12-23: the Doom stamp bank. The bar list of the doom book is the per-book feed state/feeds/doom/stamps_ui.txt; `feed` writes it (nothing else) when the open book is doom.
+HOOK | page_change | @.apps/doom/ops/+x/doom_stamp_op.+x | ${HOUSE} feed ${BOOK}

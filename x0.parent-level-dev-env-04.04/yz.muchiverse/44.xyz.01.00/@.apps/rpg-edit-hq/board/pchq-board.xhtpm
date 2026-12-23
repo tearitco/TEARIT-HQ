@@ -150,7 +150,7 @@
         <text label="open Make and press new level" class="ph-quiet ov-line" show="${stamp_off}"/>
         <cli_io id="ss-search" target_id="ss-search" class="pchq-ft skin-bar" label="find: " show="${stamp_search}" action="'${HOUSE}/@.apps/earth-moth/ops/+x/earth_moth_op.+x' find"/>
         <repeat count="${n_stamp}" bind="stamp">
-          <item id="st${stamp.#}" class="pchq-ft skin-bar ${stamp.cls}" label="${stamp.label}" action="${stamp.act}"/>
+          <item id="st${stamp.#}" class="pchq-ft sprite-inline sprite-big skin-bar ${stamp.cls}" label="${stamp.label}" sprite="${stamp.sprite}" action="${stamp.act}"/>
         </repeat>
       </row>
       <!-- 2026-12-20 LEFT pinned bar, the BODY bar (MakeHuman sliders for the page's 3D body; makehuman_body_op in @.apps/make_clone/ops). Fed by THIS window's state/body_ui.txt (read last, so its side_pal / side_left override the shared sides for this window only): body_on, body_title, n_body, body_i_label, body_i_act. A click on a row steps a slider by 0.1 and rebuilds the body; the sliders are rows in the page's body.pdl, never state here. -->

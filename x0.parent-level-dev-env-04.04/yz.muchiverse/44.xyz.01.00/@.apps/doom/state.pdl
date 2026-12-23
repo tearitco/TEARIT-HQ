@@ -20,3 +20,11 @@ FILE         | e1m2_annex/START.txt | CONFIG | (hand-written data, 2026-12-01 st
 FILE         | e1m2_annex/map.txt | CONFIG | (hand-written room, 2026-12-01 step 5) | none: read by doom_hangar_op, never written by the game
 FILE         | e1m2_annex/rig_asa.pdl | CONFIG | (copy of e1m1_hangar/rig_asa.pdl) | none: the box rig of rig:asa, read by the board
 FILE         | e1m2_annex/rig_imp1.pdl | CONFIG | (copy of e1m1_hangar/rig_imp1.pdl) | none: the box rig of rig:imp1, read by the board
+FILE         | stamps.pdl         | CONFIG | (hand-written data, 2026-12-23) | none: the stamp bank (id, letter, height, solid, tile, rgb), read by ops/doom_stamp_op.c, never written by the game
+FILE         | layout.pdl         | CONFIG | (hand-written data, 2026-12-23) | none: LAYOUT | left | stamps, the editor opens the doom book with the stamp bar
+FILE         | e1m1_hangar/stamps.txt | LEDGER | doom_stamp_op place | source of truth for the stamped level: BASE row + hash-chained PLACE rows; the replay regenerates map.txt and must equal it (a forged row is refused, exit 4)
+FILE         | e1m1_hangar/map.base.txt | CONFIG | doom_stamp_op place (first place only) | a byte copy of the hand-made map.txt, the base the ledger is replayed over; never written again
+FILE         | e1m1_hangar/stamp_pick.txt | PREFERENCE | doom_stamp_op pick | the picked stamp id; changes no outcome
+FILE         | icons/stamps/stamp_<id>.png | PROJECTION | doom_stamp_op icons | the 32x32 bar thumbnails drawn from stamps.pdl; deleted freely, rewritten byte for byte
+FILE         | ../rpg-edit-hq/state/feeds/doom/stamps_ui.txt | PROJECTION | doom_stamp_op feed, project | the left bar list of the doom book; never read back
+FILE         | e1m1_hangar/map.txt, cells.txt, cells.marker, extrusion.pdl | PROJECTION | doom_stamp_op project | once stamps.txt exists these are rewritten from base + ledger, in BOTH desk copies (piececraft-hq for the game, doom-pchq for the editor render); never hand-edit

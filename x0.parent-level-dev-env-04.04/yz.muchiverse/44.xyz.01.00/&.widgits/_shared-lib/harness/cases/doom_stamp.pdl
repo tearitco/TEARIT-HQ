@@ -1,0 +1,159 @@
+# doom_stamp (2026-12-23): the Doom hangar stamp tool `@.apps/doom/ops/doom_stamp_op.c` on the scratch hangar house (fixtures/doom_hangar_house.pdl).
+# The ledger stamps.txt is the authority; map.txt, cells.txt, extrusion.pdl, cells.marker and the bar feed are projections the op rewrites byte for byte.
+# NEGATIVE CONTROLS: a refused place writes nothing (SUMTREE), a hand-edited / forged / truncated ledger and a changed base map are refused (exit 4),
+# a stamp id outside stamps.pdl is refused (exit 3), a hand-written projection changes nothing. Scratch only: every path is under $T.
+RESULTS | ../results/doom_stamp.txt
+ENV | LC_ALL | C
+CASE | stamp
+SCRATCH |
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+MKDIR | house/@.apps/rpg-edit-hq/state
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/ds.+x | $HOUSE/@.apps/doom/ops/doom_stamp_op.c | -lpng
+EXPECT_EXIT | 0 | stamp-op-compiles
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/cells0.txt
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl | $T/ext0.txt
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt | $T/map0.txt
+RUN | $T/ds.+x | $T/house | list
+EXPECT_EXIT | 0 | list-runs
+EXPECT_OUT | crate c 4 tile solid | list-has-the-crate
+EXPECT_OUT | ladder h 12 tile - | list-has-the-ladder-mark
+RUN | $T/ds.+x | $T/house | project
+EXPECT_EXIT | 0 | project-without-a-ledger
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/cells0.txt
+EXPECT_EXIT | 0 | unstamped-grid-regenerates-the-live-cells-byte-for-byte
+RUN | cmp | -n | 195 | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl | $T/ext0.txt
+EXPECT_EXIT | 0 | unstamped-extrusion-keeps-the-live-195-bytes-then-adds-the-new-letters
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt | $T/map0.txt
+EXPECT_EXIT | 0 | project-without-a-ledger-leaves-map-txt-alone
+EXPECT_NOFILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt | no-ledger-until-the-first-place
+# --- refusals write nothing
+SUMTREE | b0 | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/ds.+x | $T/house | place | 20 | 70 | bogus
+EXPECT_EXIT | 3 | an-id-not-in-stamps-pdl-is-refused
+RUN | $T/ds.+x | $T/house | pick | bogus
+EXPECT_EXIT | 3 | pick-of-an-unknown-id-is-refused
+RUN | $T/ds.+x | $T/house | place | 9 | 66 | wall
+EXPECT_EXIT | 3 | the-start-cell-is-refused
+RUN | $T/ds.+x | $T/house | place | 9 | 64 | wall
+EXPECT_EXIT | 3 | a-pickup-cell-of-rules-pdl-is-refused
+RUN | $T/ds.+x | $T/house | place | 500 | 5 | wall
+EXPECT_EXIT | 3 | a-cell-outside-the-map-is-refused
+SUMTREE | b1 | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $b0 | $b1 | refused-places-write-nothing
+# --- positive: pick, place, the level changes
+RUN | $T/ds.+x | $T/house | pick | crate
+EXPECT_EXIT | 0 | pick-crate
+EXPECT_FILE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamp_pick.txt | crate\n | pick-is-a-preference-file
+RUN | $T/ds.+x | $T/house | place | 20 | 70
+EXPECT_EXIT | 0 | place-the-picked-crate
+RUN | $T/ds.+x | $T/house | place | 22 | 70 | step
+EXPECT_EXIT | 0 | place-a-step-by-id
+RUN | $T/ds.+x | $T/house | place | 24 | 70 | torch
+EXPECT_EXIT | 0 | place-a-torch-mark
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 0 | the-replay-accepts-its-own-ledger
+EXPECT_OUT | stamps=3 ok | three-rows-replayed
+EXPECT_OUT | WARN crate (c) is declared solid | honest-warning-the-crate-does-not-block-yet
+RUN | grep | -c | c | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt
+EXPECT_OUT_IS | 1 | map-txt-now-has-the-crate-letter-in-one-row
+RUN | grep | -c | WWWfffcfsft | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt
+EXPECT_OUT_IS | 1 | the-three-stamps-sit-where-placed
+EXPECT_HAS | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl | EXTRUDE      \p c                  \p 4 | crate-height-row
+EXPECT_HAS | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | 8,7 | crate-tile-in-cells
+EXPECT_HAS | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | cells | cells-file-intact
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.base.txt | $T/map0.txt
+EXPECT_EXIT | 0 | the-base-map-is-the-original-byte-for-byte
+RUN | $T/dstart.+x | $T/house | start | e1m1_hangar
+RUN | $T/dh.+x | $T/house | status
+EXPECT_EXIT | 0 | the-hangar-op-still-reads-the-stamped-map
+# --- projections regenerate identical bytes; a hand-written projection changes nothing
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt | $T/map1.txt
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/cells1.txt
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl | $T/ext1.txt
+RUN | rm | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl
+EXPECT_EXIT | 0 | projections-deleted
+RUN | $T/ds.+x | $T/house | project
+EXPECT_EXIT | 0 | project-after-delete
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt | $T/map1.txt
+EXPECT_EXIT | 0 | deleted-map-regenerates-identical-bytes
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/cells1.txt
+EXPECT_EXIT | 0 | deleted-cells-regenerate-identical-bytes
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl | $T/ext1.txt
+EXPECT_EXIT | 0 | deleted-extrusion-regenerates-identical-bytes
+WRITE | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | hand written
+RUN | $T/ds.+x | $T/house | project
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/cells1.txt
+EXPECT_EXIT | 0 | a-hand-written-projection-is-overwritten-from-the-ledger
+# --- forged ledgers are refused
+RUN | cp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt | $T/ledger_good.txt
+APPEND | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt | PLACE \p 4 \p 26 \p 70 \p loft \p l \p 0000000000000000\n
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 4 | a-forged-chain-hash-is-refused
+SUMTREE | f0 | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+RUN | $T/ds.+x | $T/house | place | 30 | 70 | wall
+EXPECT_EXIT | 4 | a-forged-ledger-blocks-the-next-place
+RUN | $T/ds.+x | $T/house | project
+EXPECT_EXIT | 4 | a-forged-ledger-blocks-project
+SUMTREE | f1 | house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar
+EXPECT_EQ | $f0 | $f1 | refused-forgery-writes-nothing
+RUN | cp | $T/ledger_good.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 0 | the-good-ledger-passes-again-a-positive-control
+RUN | sed | -i | s/\p 20 \p 70 \p/\p 21 \p 70 \p/ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 4 | a-moved-cell-in-an-old-row-is-refused
+RUN | cp | $T/ledger_good.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt
+RUN | sed | -i | /\p 22 \p 70 \p/d | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 4 | a-deleted-middle-row-is-refused
+RUN | cp | $T/ledger_good.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/stamps.txt
+RUN | sed | -i | s/^WWWW/XWWW/ | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.base.txt
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 4 | a-changed-base-map-is-refused
+RUN | cp | $T/map0.txt | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.base.txt
+RUN | $T/ds.+x | $T/house | verify
+EXPECT_EXIT | 0 | the-restored-base-passes-again-a-positive-control
+# --- the bar feed (the left side bar's list) is a projection written under the editor state, per book
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | stamp_on=1 | the-bar-feed-is-on
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | n_stamp=9 | eight-stamps-and-the-place-row
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | stamp_3_label=> crate | the-picked-stamp-is-marked
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | stamp_8_label=PLACE at the xelector | the-place-row
+RUN | rm | $T/house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt
+RUN | $T/ds.+x | $T/house | feed | rmmc
+EXPECT_NOFILE | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | a-feed-for-another-book-writes-nothing
+RUN | $T/ds.+x | $T/house | feed | doom
+EXPECT_EXIT | 0 | feed-for-doom
+# --- the board copy of the desk (the editor renders the doom book from @.apps/doom/doom-pchq) gets the same projections
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/map.txt | $T/house/@.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/map.txt
+EXPECT_EXIT | 0 | board-copy-map-equals-game-map
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl | $T/house/@.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/extrusion.pdl
+EXPECT_EXIT | 0 | board-copy-extrusion-equals-game-extrusion
+RUN | cmp | $T/house/@.apps/piececraft-hq/pieces/system/maps/doom/e1m1_hangar/cells.txt | $T/house/@.apps/doom/doom-pchq/pieces/system/maps/doom/e1m1_hangar/cells.txt
+EXPECT_EXIT | 0 | board-copy-cells-equal-game-cells
+# --- thumbnails: one PNG per stamp, deterministic, named in the feed
+RUN | $T/ds.+x | $T/house | icons
+EXPECT_EXIT | 0 | icons-written
+EXPECT_OUT_IS | icons 8 | eight-thumbnails
+RUN | cp | $T/house/@.apps/doom/icons/stamps/stamp_crate.png | $T/crate0.png
+RUN | rm | $T/house/@.apps/doom/icons/stamps/stamp_crate.png
+RUN | $T/ds.+x | $T/house | icons
+RUN | cmp | $T/house/@.apps/doom/icons/stamps/stamp_crate.png | $T/crate0.png
+EXPECT_EXIT | 0 | deleted-thumbnail-regenerates-identical-bytes
+RUN | cmp | $T/house/@.apps/doom/icons/stamps/stamp_crate.png | $T/house/@.apps/doom/icons/stamps/stamp_loft.png
+EXPECT_EXIT | 1 | two-stamps-have-different-pictures-negative-control
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | stamp_3_sprite= | the-feed-names-a-picture-per-stamp
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/feeds/doom/stamps_ui.txt | stamp_crate.png | the-crate-picture-path
+# --- a bar click passes two extra arguments (package dir, house): pick still works
+RUN | $T/ds.+x | $T/house | pick | step | /pkg | /house
+EXPECT_EXIT | 0 | pick-accepts-the-two-renderer-arguments
+# --- the xelector place (the bar's PLACE row): selector cell read from a bv_state file
+WRITE | sel.txt | selector_x=26\nselector_y=71\n
+ENV | DOOM_STAMP_SEL | $T/sel.txt
+RUN | $T/ds.+x | $T/house | pick | loft
+RUN | $T/ds.+x | $T/house | place
+EXPECT_EXIT | 0 | place-at-the-xelector-cell
+EXPECT_OUT | placed loft 'l' at 26,71 | the-loft-went-to-the-selector-cell
+ENV | DOOM_STAMP_SEL | $T/nothere.txt
+RUN | $T/ds.+x | $T/house | place
+EXPECT_EXIT | 3 | no-xelector-state-is-refused
+CLEAN |

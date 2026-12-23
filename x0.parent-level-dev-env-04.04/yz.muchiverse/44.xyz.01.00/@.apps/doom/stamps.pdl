@@ -1,0 +1,19 @@
+# stamps.pdl - the STAMP BANK of the Doom hangar (2026-12-23). CONFIG: read by ops/doom_stamp_op.c, never written by the game.
+# STAMP | id | label | class | letter | height | solid | tile | rgb      (rgb = the stamp colour r,g,b; with the letter it draws the 32x32 bar thumbnail, see `doom_stamp_op icons`)
+#   id      the paint tool (the bar's `pick <id>`; a new row here is a new stamp, no code change)
+#   letter  the ONE map.txt glyph the stamp writes; it must be unique and must not be an event glyph already on the map (H E A X S K are used by the hangar)
+#   height  the EXTRUDE row written to extrusion.pdl (the 3D engine extrudes the letter to a flat-topped box of this height; the floor is 0, the hangar wall 12)
+#   solid   yes = meant to block the marine; it does so only when the letter is in hangar/rules.pdl RULE solid (doom_stamp_op verify prints a WARN until then)
+#   tile    `floor,wall` atlas token of cells.txt (the 2D grid); the live map shows a door as the floor token, kept so the unstamped grid regenerates byte for byte
+# KEEP | letter | height   a glyph the hangar already uses and the engine must keep extruding (no stamp writes it)
+# HONEST: crate, step, loft are boxes. ladder and torch are MARKS (a coloured post); no climb rule exists, a step does not change the marine's z.
+# Order matters: the first three rows and KEEP regenerate the existing extrusion.pdl (W 12, D 2, f 0, ~ 0) byte for byte.
+STAMP | wall   | wall                | tile | W | 12 | yes | 1,5 | 150,120,90
+STAMP | door   | door (mark)         | tile | D | 2  | no  | 8,0 | 120,80,40
+STAMP | floor  | floor (erase)       | tile | f | 0  | no  | 8,0 | 110,100,90
+KEEP  | ~ | 0
+STAMP | crate  | crate (box)         | tile | c | 4  | yes | 8,7 | 190,130,60
+STAMP | step   | step (low box)      | tile | s | 2  | no  | 8,15 | 160,160,170
+STAMP | loft   | loft (high box)     | tile | l | 8  | yes | 8,11 | 70,110,170
+STAMP | ladder | ladder (mark)       | tile | h | 12 | no  | 8,12 | 200,170,90
+STAMP | torch  | torch (mark)        | tile | t | 3  | no  | 8,10 | 230,90,30

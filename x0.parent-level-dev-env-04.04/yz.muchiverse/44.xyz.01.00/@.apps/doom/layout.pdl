@@ -1,0 +1,3 @@
+# layout.pdl - the Doom book's default editor layout (2026-12-23). Read by `pal_side <house> book_layout <book> <page>` (see teario-make/layout.pdl).
+# LAYOUT | left | stamps | palettes | pets | none     stamps = the stamp bank; its list is the per-book feed rpg-edit-hq/state/feeds/doom/stamps_ui.txt written by ops/doom_stamp_op.c
+LAYOUT | left | stamps
