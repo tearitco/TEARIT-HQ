@@ -7495,6 +7495,13 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
                 x0 = vx && vx[0] ? cv->x + atoi(vx) : cv->x + (cv->w - colw) / 2;
                 y0 = vy && vy[0] ? cv->y + atoi(vy) : cv->y + (cv->h - hh) / 2;
             }
+            /* 2026-12-23 (owner: "fix pin; health/hunger bottom left, bullets bottom right"): class ov-anchor-bl / ov-anchor-br on an at-a-point overlay pins it to that corner of the canvas with a
+             * 10 px margin, at any canvas size, instead of a pixel point. Opt-in: an overlay without the class is placed exactly as before. The HUD rows (D275) use it. */
+            if (at_pt && (elem_has_class(ov, "ov-anchor-bl") || elem_has_class(ov, "ov-anchor-br"))) {
+                int mg = scaled(10);
+                x0 = elem_has_class(ov, "ov-anchor-br") ? cv->x + cv->w - colw - mg : cv->x + mg;
+                y0 = cv->y + cv->h - hh - mg;
+            }
             if (!at_pt && elem_has_class(ov, "ov-top")) y0 = cv->y;   /* class ov-top: locked to the top of the canvas (under the top bar) instead of vertically centred, like the bottom strip is locked to the bottom */
             if (pin_i >= 0) { x0 = pin_x[pin_i]; y0 = pin_y0; hh = pin_h; }   /* pinned: fixed, full height, no drag */
             else {
