@@ -6,10 +6,10 @@ EYE | 3
 # POSSESS (2026-12-23, owner: the arrows must move the player): the page opens with the marine possessed (page_camera_hook_op presses ] until the xelector holds this token).
 POSSESS | rig:asa
 POV | 2
-# MGSV idle view (2026-12-23, owner: idle must show the player; copy CoD/Halo/MGSV): third person, over the shoulder, camera low behind the marine; the spring arm (tp_collide) pulls it out of walls. TP rows go into THIS window camera config only and are undone on other pages. YAW 90 faces east, the open hangar side.
+# MGSV idle view (2026-12-23, owner: idle must show the player; copy CoD/Halo/MGSV): third person, over the shoulder, behind the marine at the START cell, framed by hand on photos: tp_height is relative to the page eye level 3 (each level adds 2 and level 0 is under the floor), so it is NEGATIVE here; look down 12 puts the marine mid-frame above the inventory bar, the red key and both imps beside him. TP rows go into THIS window camera config only and are undone on other pages. YAW 90 faces east, the open hangar side. NOT checked at other marine cells: the spring arm needs open space behind him.
 TP | tp_style | shoulder
 TP | tp_distance | 3.4
-TP | tp_height | 1.9
-TP | tp_look_down_deg | 9
+TP | tp_height | -3.5
+TP | tp_look_down_deg | 12
 TP | tp_shoulder | 0.9
 YAW | 90

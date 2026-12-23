@@ -152,7 +152,7 @@ static int tp_apply(const char *pkg, const char *cam) {
     for (int i = 0; i < n; i++) fprintf(out, "%s=%s\n", key[i], val[i]);
     fclose(in);
     if (fclose(out) != 0) { remove(tmp); return 1; }
-    return rename(tmp, cfg) == 0 ? 0 : 1;
+    return rename(tmp, cfg) == 0 ? n : -1;   /* the number of TP rows applied (0 = restored or nothing), -1 = error */
 }
 /* LEVEL row: `LEVEL | n` = the camera height level to end at (the engine keys c = +1, v = -1); -999 when absent. */
 static int level_row(const char *cam) {
@@ -279,7 +279,8 @@ int main(int argc, char **argv) {
         snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
     }
     snprintf(ledger, sizeof ledger, "%s/pieces.pdl", dir);
-    { const char *tpk = getenv("PCHQ_PKG"); if (tpk && *tpk && !dry) tp_apply(tpk, exists(cam) ? cam : NULL); }   /* per window; also restores the base on pages without TP rows */
+    int tp_n = 0;
+    { const char *tpk = getenv("PCHQ_PKG"); if (tpk && *tpk && !dry) { int r_ = tp_apply(tpk, exists(cam) ? cam : NULL); if (r_ > 0) tp_n = r_; } }   /* per window; also restores the base on pages without TP rows */
     if (!exists(cam)) {
         return 0;   /* this page has no first camera: nothing to do */
     }
@@ -392,6 +393,12 @@ int main(int argc, char **argv) {
             for (int i = 0; i < steps; i++) ks3[i] = d > 0 ? 'c' : 'v';
             send_key(keys, sess, ks3);
         }
+    }
+    if (tp_n > 0) {   /* the engine only re-evaluates the third-person camera after a camera key (measured 2026-12-23: the same TP rows gave an under-floor view hands-free and the right view after one c, v): one nudge up and back down */
+        sleep(2);
+        send_key(keys, sess, "c");
+        sleep(2);
+        send_key(keys, sess, "v");
     }
     _exit(0);
 }
