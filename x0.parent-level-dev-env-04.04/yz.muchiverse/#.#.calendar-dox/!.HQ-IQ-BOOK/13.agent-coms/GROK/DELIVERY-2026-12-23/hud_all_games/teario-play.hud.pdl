@@ -1,0 +1,5 @@
+# Draft only. Not installed. Teario hero hp is a flat key. Hunger is not in the file, so the FOOD meter stays full (hud_op.c line 9).
+# STAT | id | kind | key | max | per | full | half | empty | label | placement | show
+STAT | health | number | hp     | 20 | - | - | - | - | HP   | above_hotbar | always
+STAT | hunger | number | hunger | 10 | - | - | - | - | FOOD | above_hotbar | always
+SOURCE | @.apps/teario-play/teario-play-pchq/pieces/hero_01/state.txt

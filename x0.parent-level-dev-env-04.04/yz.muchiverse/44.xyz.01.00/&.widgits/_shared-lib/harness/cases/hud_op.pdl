@@ -155,4 +155,21 @@ RUN | ls | $T
 EXPECT_OUT_LACKS | win_out2 | a-failed-window-run-writes-no-file
 EXPECT_OUT_LACKS | win.tmp | no-temp-file-left-behind
 
+CASE | page_hook
+RUN | mkdir | -p | $T/h/@.apps/tt | $T/h/inst/instances/w1/board/state | $T/h/inst/instances/w1/pieces/display
+WRITE | h/@.apps/tt/hud.pdl | STAT \p health \p number \p hp \p 20 \p - \p - \p - \p - \p HP \p above_hotbar \p always\nSOURCE \p @.apps/tt/hero.txt\n
+WRITE | h/@.apps/tt/hero.txt | hp=7\n
+ENV | PCHQ_PKG | $T/h/inst/instances/w1
+RUN | $T/hud.+x | page | $T/h | tt | p1
+EXPECT_EXIT | 0 | the-page-hook-runs-for-a-book-with-a-hud-table
+RUN | cat | $T/h/inst/instances/w1/pieces/display/hud_lines.txt
+EXPECT_OUT | l0=HP 7 | the-lines-come-from-the-SOURCE-state-file
+RUN | $T/hud.+x | page | $T/h | nobook | p1
+EXPECT_EXIT | 0 | a-book-without-a-hud-table-is-a-no-op
+WRITE | h/@.apps/tt/hero.txt | hp=3\n
+ENV | PCHQ_PKG | $T/h/inst/instances/w1
+RUN | $T/hud.+x | page | $T/h | tt | p1
+RUN | cat | $T/h/inst/instances/w1/pieces/display/hud_lines.txt
+EXPECT_OUT | l0=HP 3 | NEGATIVE-CONTROL-a-changed-state-file-changes-the-line
+
 CLEAN |

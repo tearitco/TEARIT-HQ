@@ -1,0 +1,4 @@
+# Teario entity HUD (2026-12-23; table drafted by Grok from the code, installed by claude): the hero's hp is a flat key in hero_01/state.txt. There is NO hunger key in Teario, so there is NO FOOD row: a row whose key is missing reads as FULL, which would be a made-up meter.
+# STAT | id | kind | key | max | per | full | half | empty | label | placement | show
+STAT | health | number | hp | 20 | - | - | - | - | HP | above_hotbar | always
+SOURCE | @.apps/teario-play/teario-play-pchq/pieces/hero_01/state.txt
