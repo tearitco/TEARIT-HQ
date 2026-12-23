@@ -244,6 +244,12 @@ RULE | cost_apollo | 600
 RULE | cost_structure | 80
 RULE | cost_component | 160
 RULE | cost_module | 320
+# ---- BUILDINGS slice 1 (design CIV-BUILDINGS-CITY-GROWTH-IMPROVEMENTS-DESIGN, 2026-12-22): every number below is a GUESS (the free-worker draft had no source for them; replace from the real chart): cost, the aqueduct size cap, and the share of the food box a granary keeps on growth
+RULE | cost_granary | 60
+RULE | cost_aqueduct | 120
+RULE | city_cap_aq | 12
+RULE | bld_granary_keep_num | 1
+RULE | bld_granary_keep_den | 2
 RULE | space_min_structure | 1
 RULE | space_min_component | 1
 RULE | space_min_module | 1

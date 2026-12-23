@@ -1,0 +1,72 @@
+# civ_snes_buildings - SLICE 1 of the buildings design (BOOK 16.game/CIV-BUILDINGS-CITY-GROWTH-IMPROVEMENTS-DESIGN-WORKER-DRAFT-READ-2026-12-22.md): a city can BUILD a granary and an aqueduct; BUILT rows; the granary keeps part of the food box on growth; the aqueduct raises the size cap. All numbers are GUESS rule rows (labelled in rules.pdl).
+# Fixture: the econ world (seed 4 small, sea 0), civ1 capital c1 at 5,7 works one forest: food 3, resources 2, trade 0 at size 1 (HAND from civ_snes_econ). Variant fb = the real rules with food_per_citizen 0 (so the surplus is the whole food), food_box_mult 1 (box = size+1), cost_granary 2, cost_aqueduct 2, city_cap_noaq 2, city_cap_aq 3, mp 60 as econ.
+# HAND: (1) no building: turn 1 box 0+3 = 3 >= (1+1)*1 = 2 -> GROW to size 2, box 0. (2) granary built on turn 1 (stock 2 >= cost 2) BEFORE growth: keep = box_size(1)*1/2 = 2*1/2 = 1 -> size 2, box 1. (3) the same granary cannot be built twice (exit 4). (4) with cap_noaq 2 a size-2 city does not grow on turn 2 (box held at 3); with an aqueduct bought on turn 2 (stock 2 + at least 2 shields >= 2) it grows to 3.
+# SABOTAGE: m1 = the granary effect removed (the keep is always 0); m2 = the aqueduct effect removed (the cap stays city_cap_noaq). Each mutant must make a check fail.
+RESULTS | ../results/civ_snes_buildings.txt
+CASE | buildings
+SCRATCH
+MKDIR | fb/ops/+x
+COPY | @.apps/civ-snes/rules.pdl | fb/rules.pdl
+COPY | @.apps/civ-snes/text.pdl | fb/text.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/fb/ops/+x/civ_op.+x | $HOUSE/@.apps/civ-snes/ops/civ_op.c
+EXPECT_EXIT | 0 | the op compiles with -Wall -Wextra -Werror
+RUN | sed | -i | s/^RULE \p sea \p 42/RULE \p sea \p 0/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_warrior \p 2/RULE \p mp_warrior \p 60/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p mp_settler \p 1/RULE \p mp_settler \p 60/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p food_per_citizen \p 2/RULE \p food_per_citizen \p 0/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p food_box_mult \p 10/RULE \p food_box_mult \p 1/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_granary \p 60/RULE \p cost_granary \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p cost_aqueduct \p 120/RULE \p cost_aqueduct \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p city_cap_noaq \p 10/RULE \p city_cap_noaq \p 2/ | $T/fb/rules.pdl
+RUN | sed | -i | s/^RULE \p city_cap_aq \p 12/RULE \p city_cap_aq \p 3/ | $T/fb/rules.pdl
+# (1) no building
+RUN | $T/fb/ops/+x/civ_op.+x | $T/n.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fb/ops/+x/civ_op.+x | $T/n.txt | found | u1
+RUN | $T/fb/ops/+x/civ_op.+x | $T/n.txt | endturn
+EXPECT_OUT | YIELD\pc1\p3\p2\p0\p3\p2\p0 ; GROW\pc1\p2 | HAND: surplus 3 >= box 2: size 2, the box empties (no granary keeps nothing)
+# (2) granary
+RUN | $T/fb/ops/+x/civ_op.+x | $T/g.txt | new | 4 | small | normal | 1 | random
+RUN | $T/fb/ops/+x/civ_op.+x | $T/g.txt | found | u1
+RUN | $T/fb/ops/+x/civ_op.+x | $T/g.txt | build | c1 | granary
+EXPECT_OUT | BUILD\pc1\pgranary | HAND: the build verb accepts a building name and writes a BUILD row
+RUN | $T/fb/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT | PROD\pc1\p2\p2 ; BUILT\pc1\pgranary ; YIELD\pc1\p3\p2\p0\p3\p2\p1 ; GROW\pc1\p2 | HAND: stock 2 = the granary cost 2, so it is BUILT first; then growth keeps 2*1/2 = 1 of the box
+# (3) not twice
+RUN | $T/fb/ops/+x/civ_op.+x | $T/g.txt | build | c1 | granary
+EXPECT_EXIT | 4 | a second granary in the same city is refused
+# (4) aqueduct: without it the size-2 city is held at the cap
+RUN | $T/fb/ops/+x/civ_op.+x | $T/g.txt | endturn
+EXPECT_OUT_LACKS | GROW\pc1\p3 | HAND: cap_noaq 2: a size-2 city without an aqueduct does not grow
+RUN | $T/fb/ops/+x/civ_op.+x | $T/n.txt | build | c1 | aqueduct
+RUN | $T/fb/ops/+x/civ_op.+x | $T/n.txt | endturn
+EXPECT_OUT | PROD\pc1\p4\p6 ; BUILT\pc1\paqueduct ; YIELD\pc1\p4\p4\p0\p4\p3\p0 ; GROW\pc1\p3 | HAND: size 2 works two forests: food 2+1+1 = 4, resources 2+2 = 4; stock 2 (turn 1) + 4 = 6 >= cost 2 so BUILT; the cap becomes 3; box 0+4 >= (2+1)*1 = 3: size 3, box 0
+# SABOTAGE m1: no granary effect
+MKDIR | m1/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+RUN | sed | -i | s/(c->bld & 1) ?/(0) ?/ | $T/m1/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
+EXPECT_EXIT | 1 | the m1 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c
+RUN | cp | $T/fb/rules.pdl | $T/m1/rules.pdl
+RUN | cp | $T/fb/text.pdl | $T/m1/text.pdl
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | found | u1
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | build | c1 | granary
+RUN | $T/m1/ops/+x/civ_op.+x | $T/m1/l.txt | endturn
+EXPECT_OUT_LACKS | YIELD\pc1\p3\p2\p0\p3\p2\p1 | SABOTAGE m1 CAUGHT: with the granary effect removed the box is empty after growth (the real op keeps 1)
+# SABOTAGE m2: no aqueduct effect
+MKDIR | m2/ops/+x
+RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+RUN | sed | -i | s/(c->bld & 2) ?/(0) ?/ | $T/m2/civ_op.c
+RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m2/civ_op.c
+EXPECT_EXIT | 1 | the m2 mutant source differs from the real source (the sed matched)
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/m2/ops/+x/civ_op.+x | $T/m2/civ_op.c
+RUN | cp | $T/fb/rules.pdl | $T/m2/rules.pdl
+RUN | cp | $T/fb/text.pdl | $T/m2/text.pdl
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | new | 4 | small | normal | 1 | random
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | found | u1
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | build | c1 | aqueduct
+RUN | $T/m2/ops/+x/civ_op.+x | $T/m2/l.txt | endturn
+EXPECT_OUT_LACKS | GROW\pc1\p3 | SABOTAGE m2 CAUGHT: with the aqueduct effect removed the city stays at the cap (the real op grows to 3)
+CLEAN |

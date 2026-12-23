@@ -53,7 +53,7 @@ static const char *DN[8] = { "n", "ne", "e", "se", "s", "sw", "w", "nw" };
 
 typedef struct { char name[40]; int v; } Rule;
 typedef struct { char id[20]; int civ, kind, x, y, mp, alive, vet, fort; } Unit;     /* kind 0 settler 1 warrior; vet = veteran (a COMBAT win may promote), fort = fortified (a FORTIFY row; moving or attacking clears it) */
-typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
+typedef struct { char id[20]; int civ, x, y, size, build, stock, walls, box, bld; } City;      /* walls: 0 until a Walls building exists (D169: data field, never set yet); box = the food box (D173 stage B) */
 typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, diff, mapk, wrap; int seat_agent[MAXCIV], civid[MAXCIV], gold[MAXCIV], sci[MAXCIV], rlux[MAXCIV], rtax[MAXCIV], rsci[MAXCIV];
                  int apollo, parts[MAXCIV][3], launch[MAXCIV][2], peace, vkind, gov[MAXCIV], anarchy[MAXCIV], newgov[MAXCIV];      /* D176 stage F: government 0 despotism 1 anarchy 2 monarchy 3 republic, the anarchy turns left, the government a revolution leads to */
                        /* D175 stage D: turns since the last battle anywhere (a battle resets it); vkind 0 = conquest, 1 = score at the terminal year */
@@ -63,8 +63,8 @@ typedef struct { int turn, w, h, nu, nc, nunits_made, ncities_made, nciv, size, 
 
 static char rules_path[PATH_MAX + 32];
 static Rule rules[MAXR]; static int nrules; static uint64_t rules_hash;
-static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
-#define NKIND 8
+static const char *kindname[] = { "settler", "warrior", "phalanx", "legion", "apollo", "structure", "component", "module", "granary", "aqueduct" };      /* D177 stage E: kinds 4 to 7 are PROJECTS (the Apollo Program wonder and the three spaceship parts), not units */      /* D174: phalanx and legion are built only after their advance (tech.pdl UNLOCK rows) */
+#define NKIND 10
 #define NUNITKIND 4
 static char msg[160];                      /* the last refusal reason */
 
@@ -382,7 +382,7 @@ static int do_found(World *W, Unit *u, Rows *R) {
     for (int i = 0; i < W->nc; i++) if (wdx(W, W->c[i].x, u->x) + abs(W->c[i].y - u->y) < rule("citygap")) return refuse("too close to another city");
     if (W->nc >= MAXC) return refuse("too many cities");
     City *c = &W->c[W->nc++]; snprintf(c->id, sizeof c->id, "c%d", ++W->ncities_made);
-    c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = rule("city_start_size"); c->build = rule("default_build"); c->stock = 0; c->walls = 0; c->box = 0; W->hadcity[u->civ] = 1;
+    c->civ = u->civ; c->x = u->x; c->y = u->y; c->size = rule("city_start_size"); c->build = rule("default_build"); c->stock = 0; c->walls = 0; c->box = 0; c->bld = 0; W->hadcity[u->civ] = 1;
     u->alive = 0; reveal(W, c->civ, c->x, c->y);
     rowf(R, "FOUND|%s|%s|%d|%d", u->id, c->id, c->x, c->y); return 0; }
 
@@ -403,9 +403,10 @@ static int do_build(World *W, City *c, int kind, Rows *R) {
     if (kind < 0) return refuse("unknown unit kind");
     { char need[48]; if (!unit_unlocked(W, c->civ, kind, need, sizeof need)) { sentence("ref_needs", need, "", msg, sizeof msg); return 4; } }
     if (c->build == kind) return refuse("already building that");
+    if (kind >= 8 && (c->bld & (1 << (kind - 8)))) return refuse("that building already stands in the city");
     if (kind == 4 && W->apollo) return refuse("the Apollo Program already exists somewhere in the world");
-    if (kind >= 5 && !W->apollo) return refuse("the Apollo Program must exist before spaceship parts can be built");
-    if (kind >= 5 && W->launch[c->civ][0]) return refuse("your spaceship has already been launched");
+    if (kind >= 5 && kind < 8 && !W->apollo) return refuse("the Apollo Program must exist before spaceship parts can be built");
+    if (kind >= 5 && kind < 8 && W->launch[c->civ][0]) return refuse("your spaceship has already been launched");
     c->build = kind; rowf(R, "BUILD|%s|%s", c->id, kindname[kind]); return 0; }
 
 /* ---------- the rival agent (basic): legal moves, weights from rules, a validator that writes the row ---------- */
@@ -525,9 +526,11 @@ static int do_endturn(World *W, Rows *R) {
         int hp[3]; city_hap(W, Y, i, hp); int dis = disorder(hp); if (dis) rowf(R, "DISORDER|%s|%d|%d", c->id, hp[2], hp[0]);      /* D176: no production, tax, luxury or science while in disorder */
         int sh = dis ? 0 : Y[i][1] + (W->seat_agent[c->civ] ? rule_diff(W->diff, "rival_shield_add") : 0); c->stock += sh;
         rowf(R, "PROD|%s|%d|%d", c->id, sh, c->stock);
-        if (c->build >= 5 && W->launch[c->civ][0]) c->build = rule("default_build");      /* a launched ship cannot be changed: stop building parts */
+        if (c->build >= 5 && c->build < 8 && W->launch[c->civ][0]) c->build = rule("default_build");      /* a launched ship cannot be changed: stop building parts */
         int cost = cost_of(c->build);
-        if (c->build >= NUNITKIND) {      /* D177: a project completes in place, nothing is born */
+        if (c->build >= 8) {      /* a building completes in the city: BUILT row, a bit in c->bld (design 2026-12-22, slice 1: granary, aqueduct) */
+            if (c->stock >= cost) { int pk = c->build; c->stock -= cost; c->bld |= 1 << (pk - 8); c->build = rule("default_build"); rowf(R, "BUILT|%s|%s", c->id, kindname[pk]); } }
+        else if (c->build >= NUNITKIND) {      /* D177: a project completes in place, nothing is born */
             if (c->stock >= cost && !(c->build >= 5 && !W->apollo)) { c->stock -= cost; int pk = c->build;
                 if (pk == 4) { W->apollo = c->civ; c->build = rule("default_build"); } else W->parts[c->civ][pk - 5]++;
                 rowf(R, "PROJECT|%s|civ%d|%s", c->id, c->civ, kindname[pk]); } }
@@ -537,7 +540,7 @@ static int do_endturn(World *W, Rows *R) {
             for (int d = 0; d < 8 && bx < 0; d++) if (land_free(W, c->x + DX[d], c->y + DY[d])) { bx = wnx(W, c->x + DX[d]); by = c->y + DY[d]; }
             if (bx >= 0) { Unit *u = add_unit(W, c->civ, c->build, bx, by); if (u) { c->stock -= cost; rowf(R, "BORN|%s|civ%d|%s|%d|%d", u->id, c->civ, kindname[c->build], bx, by); } } }
         int sur = Y[i][0] - c->size * rule("food_per_citizen"), grew = 0, starved = 0; c->box += sur;
-        if (c->box >= box_size(c->size)) { if (c->size < rule("city_cap_noaq")) { c->size++; c->box = 0; grew = 1; } else c->box = box_size(c->size); }
+        if (c->box >= box_size(c->size)) { if (c->size < ((c->bld & 2) ? rule("city_cap_aq") : rule("city_cap_noaq"))) { int keep = (c->bld & 1) ? box_size(c->size) * rule("bld_granary_keep_num") / rule("bld_granary_keep_den") : 0; c->size++; c->box = keep; grew = 1; } else c->box = box_size(c->size); }
         else if (c->box < 0) { if (c->size > 1) { c->size--; starved = 1; } c->box = 0; }
         rowf(R, "YIELD|%s|%d|%d|%d|%d|%d|%d", c->id, Y[i][0], Y[i][1], Y[i][2], sur, c->size, c->box);
         if (grew) rowf(R, "GROW|%s|%d", c->id, c->size);

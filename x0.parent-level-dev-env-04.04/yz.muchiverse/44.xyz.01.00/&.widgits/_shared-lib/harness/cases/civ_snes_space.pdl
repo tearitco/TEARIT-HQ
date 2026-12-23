@@ -118,7 +118,7 @@ RUN | cp | $T/fs/text.pdl | $T/m1/text.pdl
 RUN | cp | $T/fs/rules.pdl | $T/m1/rules.pdl
 RUN | cp | $T/fs/tech.pdl | $T/m1/tech.pdl
 RUN | cp | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
-RUN | sed | -i | s/if (kind >= 5 \&\& !W->apollo) return/if (0) return/ | $T/m1/civ_op.c
+RUN | sed | -i | s/if (kind >= 5 \&\& kind < 8 \&\& !W->apollo) return/if (0) return/ | $T/m1/civ_op.c
 RUN | cmp | -s | $HOUSE/@.apps/civ-snes/ops/civ_op.c | $T/m1/civ_op.c
 EXPECT_EXIT | 1 | SABOTAGE m1: the mutant source differs from the real source (the sed matched)
 RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/m1/ops/+x/civ_op.+x | $T/m1/civ_op.c

@@ -74,5 +74,7 @@ UNLOCK | phalanx | bronze_working
 UNLOCK | legion | iron_working
 UNLOCK | apollo | space_flight
 UNLOCK | structure | space_flight
+UNLOCK | granary | pottery
+UNLOCK | aqueduct | construction
 UNLOCK | component | plastics
 UNLOCK | module | robotics
