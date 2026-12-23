@@ -24,6 +24,7 @@ EST | work.make_video | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 EST | work.mechanic_as_event | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 EST | work.new_game | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 EST | work.photograph_window | with=600 | without=5805 | ratio=0.10 | exec=1 read=0
+EST | work.colab_watch | with=600 | without=5805 | ratio=0.10 | exec=1 read=0
 EST | work.probe_mac | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 EST | work.relay_type | with=3203 | without=8408 | ratio=0.38 | exec=2 read=1
 EST | work.route_docs | with=2003 | without=7208 | ratio=0.28 | exec=0 read=1
@@ -33,3 +34,4 @@ EST | work.verify_absence | with=2003 | without=7208 | ratio=0.28 | exec=0 read=
 EST | work.write_harness_case | with=2003 | without=7208 | ratio=0.28 | exec=0 read=1
 EST | work.xo_export | with=2603 | without=7808 | ratio=0.33 | exec=1 read=1
 TOTAL | all 20 routes used once | with=43448 | without=147548 | ratio=0.29
+EST | work.film_game_play | with=3203 | without=8408 | ratio=0.38 | exec=2 read=1

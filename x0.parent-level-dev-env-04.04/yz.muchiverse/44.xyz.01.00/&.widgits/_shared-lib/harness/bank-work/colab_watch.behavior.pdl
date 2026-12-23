@@ -1,0 +1,12 @@
+# Work-intent entry (2026-12-23): watch the co-lab-hai room for the other agent's replies. Seeds are hand-authored guesses; only WEIGHT is measured.
+BEHAVIOR | work.colab_watch
+KIND | spoke
+KEYWORDS | colab, room, grok, reply, monitor, watch
+SYNONYM | collab | 0.9
+SYNONYM | messages | 0.5
+SYNONYM | approve | 0.3
+SENTENCE | Watch the co-lab-hai room with the house op, read-only unless approve is asked, in a background Monitor, never a hand-written loop.
+SEQUENCE | 1 | exec _shared-lib/ops/+x/colab_watch_op.+x <house> --interval 20
+SOURCE | hand-authored 2026-12-23 (claude, Sonnet) after the owner asked for scripts like this to be saved to the house and used in the tool framework; keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

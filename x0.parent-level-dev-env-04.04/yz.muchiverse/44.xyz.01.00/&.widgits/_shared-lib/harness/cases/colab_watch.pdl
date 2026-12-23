@@ -1,0 +1,32 @@
+# colab_watch (2026-12-23): the room watcher &.widgits/_shared-lib/ops/colab_watch_op.c, registered as the work-intent route work.colab_watch. A scratch house with a fake room: current_session.txt, a conversation of 4 lines (2 grok, 1 claude, 1 owner), and a STUB approve action that only writes a marker file (the real action is never run).
+# HAND VALUES: --from-start --once prints the 3 lines of the agents that are not claude (grok, grok, owner) = 3 lines; without --from-start the 4 existing lines count as seen and nothing is printed (0 lines); --ignore grok prints claude and owner (2 lines); the default is READ-ONLY: no marker file without --approve, a marker with it. NEGATIVES: no session file -> exit 3; an interval of 0 or an unknown flag -> exit 2; the claude line never appears in the default output.
+RESULTS | ../results/colab_watch.txt
+ENV | LC_ALL | C
+CASE | watch
+SCRATCH |
+MKDIR | tools
+MKDIR | house/#.desktop/colab_hai/sessions/S1
+MKDIR | house/&.hq-apps/co-lab-hai/ops
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tools/cw.+x | $HOUSE/&.widgits/_shared-lib/ops/colab_watch_op.c
+EXPECT_EXIT | 0 | the-watcher-builds-with-werror
+WRITE | house/#.desktop/colab_hai/current_session.txt | S1
+WRITE | house/#.desktop/colab_hai/sessions/S1/conversation.txt | 100\pgrok\pone\n101\pclaude\ptwo\n102\pgrok\pthree\n103\powner\pfour
+WRITE | house/&.hq-apps/co-lab-hai/ops/colab_hai_action.sh | echo approved > $T/marker.txt
+RUN | $T/tools/cw.+x | $T/house | --from-start | --once
+EXPECT_OUT | 100\pgrok\pone | first-grok-line
+EXPECT_OUT | 103\powner\pfour | the-owner-line
+EXPECT_OUT_LACKS | claude | NEGATIVE-the-claude-line-never-appears
+RUN | $T/tools/cw.+x | $T/house | --once
+EXPECT_OUT_IS |  | the-four-old-lines-count-as-seen-nothing-printed
+RUN | $T/tools/cw.+x | $T/house | --from-start | --once | --ignore | grok
+EXPECT_OUT | 101\pclaude\ptwo | ignoring-grok-shows-claude
+EXPECT_NOFILE | $T/marker.txt | NEGATIVE-read-only-by-default-no-approve-was-run
+RUN | $T/tools/cw.+x | $T/house | --once | --approve
+EXPECT_EXIT | 0 | approve-mode-runs
+EXPECT_HAS | $T/marker.txt | approved | with-approve-the-room-action-ran
+RUN | $T/tools/cw.+x | $T/nohouse | --once
+EXPECT_EXIT | 3 | NEGATIVE-no-session-exit-3
+RUN | $T/tools/cw.+x | $T/house | --interval | 0 | --once
+EXPECT_EXIT | 2 | NEGATIVE-interval-0-refused
+RUN | $T/tools/cw.+x | $T/house | --bogus
+EXPECT_EXIT | 2 | NEGATIVE-unknown-flag-refused
