@@ -67,15 +67,15 @@ COPY | #.desktop/joystick_map.pdl | house/#.desktop/joystick_map.pdl
 WRITE | house/#.desktop/joystick_focused_pid.txt | 424242\n
 RUN | gcc | -std=gnu11 | -O2 | -o | $T/joy_feed | $HOUSE/&.widgits/_shared-lib/harness/ops/joy_feed_op.c
 RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/joyd | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c
-RUN | $T/joy_feed | $T/pad.js | b:2:1 | a:2:-30000 | a:2:0 | a:3:30000 | a:3:0 | a:4:30000 | a:4:0 | a:5:-30000 | a:5:0 | a:0:-30000 | a:0:0
+RUN | $T/joy_feed | $T/pad.js | b:2:1 | a:0:-30000 | a:0:0 | a:1:30000 | a:1:0 | a:2:30000 | a:2:0 | a:3:-30000 | a:3:0 | a:4:-30000 | a:4:0
 RUN | timeout | 0.1 | $T/joyd | $T/house | $T/pad.js
 RUN | cat | $T/house/#.desktop/entity_menu_history/424242.txt
 EXPECT_OUT | KEY_PRESSED: 13 | button-index-2-the-face-button-printed-3-sends-Enter
-EXPECT_OUT | KEY_PRESSED: 97 | axis-2-negative-is-a-LOOK-left
-EXPECT_OUT | KEY_PRESSED: 115 | axis-3-positive-is-s-LOOK-down
-EXPECT_OUT | KEY_PRESSED: 203 | axis-4-positive-is-Right-arrow-MOVE
-EXPECT_OUT | KEY_PRESSED: 200 | axis-5-negative-is-Up-arrow-MOVE
-EXPECT_OUT | KEY_PRESSED: 202 | the-D-pad-axis-0-negative-is-still-Left
+EXPECT_OUT | KEY_PRESSED: 97 | MEASURED-the-LEFT-stick-X-axis-0-negative-is-a-LOOK-left
+EXPECT_OUT | KEY_PRESSED: 115 | the-LEFT-stick-Y-axis-1-positive-is-s-LOOK-down
+EXPECT_OUT | KEY_PRESSED: 203 | MEASURED-the-RIGHT-stick-X-axis-2-positive-is-the-Right-arrow-MOVE
+EXPECT_OUT | KEY_PRESSED: 200 | the-RIGHT-stick-Y-axis-3-negative-is-the-Up-arrow-MOVE
+EXPECT_OUT | KEY_PRESSED: 202 | the-guessed-D-pad-hat-axis-4-negative-is-Left
 RUN | cat | $T/house/#.desktop/joystick_axes_seen.txt
-EXPECT_OUT | axis 2 neg | the-axes-log-names-the-axis-so-a-stick-can-be-identified
-EXPECT_OUT | axis 4 pos | the-axes-log-names-axis-4
+EXPECT_OUT | axis 0 neg | the-axes-log-names-the-axis-so-a-stick-can-be-identified
+EXPECT_OUT | axis 2 pos | the-axes-log-names-axis-2

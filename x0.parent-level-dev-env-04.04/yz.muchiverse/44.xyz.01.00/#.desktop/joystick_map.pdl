@@ -12,9 +12,13 @@ BUTTON | 6 | 106 | 107
 CHORD | 7 | 6 | 98 | 0
 # 0 = space (jump) | 1 = b (mine / fire) | 2 = Enter (use; enter In mode: see the design note, not proven) | 3 = m (craft) | 5 = R1 = g (place, moved here from button 2) | 6 = L2 = j on press (aim ON), k on release (aim OFF) | 7 = R2 = b only while L2 is held
 # Not mapped yet: 4 (L1), 8 (Select), 9 (Start), 10 (L3 sprint), 11 (R3 zoom).
-# THE STICKS: the physical axis numbers are NOT known (the D-pad is axes 0 and 1; axes 2 to 5 had never been read). FIRST GUESS: 2 and 3 = the left stick = look (a d / w s), 4 and 5 = the right stick = move (arrows). Move a stick and read #.desktop/joystick_axes_seen.txt, then fix the rows.
-AXISKEY | 2 | 97 | 100
-AXISKEY | 3 | 119 | 115
+# THE STICKS (MEASURED 2026-12-23 with the pad in ANALOG mode, raw capture joy_dump_op): the LEFT stick is axes 0 (X) and 1 (Y), the RIGHT stick is axes 2 (X) and 3 (Y), both analog (many values between -32767 and 32767). Owner: left stick = LOOK (a d / w s), right stick = MOVE (the arrows). Negative X = left, negative Y = up (the usual signs; axis 1 neg = up was seen in digital mode, the others are NOT yet confirmed by a photo).
+# The pad must be in ANALOG mode (its mode button, LED on). With analog OFF the sticks do not exist and the D-pad shares axes 0 and 1, which would then send the LOOK keys: turn analog on.
+# The D-pad in analog mode was NOT tested (axes 4 and 5 never moved); the two rows below are a guess for a hat on 4 and 5.
+AXISKEY | 0 | 97 | 100
+AXISKEY | 1 | 119 | 115
+AXISKEY | 2 | 202 | 203
+AXISKEY | 3 | 200 | 201
 AXISKEY | 4 | 202 | 203
 AXISKEY | 5 | 200 | 201
 # REPEAT: a held direction repeats. First number = ms between repeats, second = ms before the first repeat. Rate 0 = one step per press.
