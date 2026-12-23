@@ -1,6 +1,7 @@
 /* anatomy_skin_op (2026-12-23, D280): makes a body SOLID and cuts WOUNDS in it, as data. Reads a rig skin (rig_<name>.skin.csv: face rows and `size,` rows) and the layer table, writes a skin with `core,<part>,<wi>,<vi>,<di>,r,g,b` rows (interior voxels, read by bv_rig.h).
  *   anatomy_skin_op fill  <skin.csv> <anatomy.pdl> <species> <out.csv>
  *   anatomy_skin_op wound <skin.csv> <anatomy.pdl> <species> <part> <layer> <out.csv>
+ *   anatomy_skin_op variants <desk> <rig name> <anatomy.pdl> <species>      writes, beside the desk, one wounded torso variant per DRAWABLE layer: rig_<name>~<layer>.skin.csv (the wound) and rig_<name>~<layer>.pdl (a copy of rig_<name>.pdl, the rig the engine reads by that name); prints `variant <name>~<layer>` per file and `variants n=<count>`. A layer that is not drawable at the skin resolution is skipped. Safe to delete and regenerate (a projection of the skin and the table).
  * LADDER (the real process: a body is skin over tissue layers, outside in; a voxel grid cannot show a layer thinner than one voxel, a GAME CONVENTION that is stated, not hidden): a part of w x h x d voxels has n = (min(w,h,d) + 1) / 2 shells; shell 0 is the SKIN (the face rows, kept as they are), shells 1..n-1 are
  *   interior. The interior layers of the species and part (every row with from > 0; a part-specific row hides an `any` row of the same name) are placed outside in: while there are more layers than shells the THINNEST layer is dropped (fat goes first), each kept layer gets one shell, the shells left over go to the thickest layers. So a body at skin_res 2 has muscle, bone, organs (torso), a finer body has more.
  * `fill` writes a core row for every interior voxel (shell k >= 1) with its layer colour: nothing is hollow.
@@ -11,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "anatomy_lib.h"
 #define MAXLINES 40000
 static const char *PN[6] = { "head", "torso", "rarm", "larm", "rleg", "lleg" };
@@ -29,11 +31,10 @@ static void ladder(const char *sp, int part, int n, int *shell_layer) {
     int k = 1;
     for (int q = 0; q < m; q++) for (int c = 0; c < cnt[q] && k < n; c++) shell_layer[k++] = cand[q];
 }
-int main(int argc, char **argv) {
-    int wound = argc >= 7 && !strcmp(argv[1], "wound"), fill = argc == 6 && !strcmp(argv[1], "fill");
-    if (!wound && !fill) { fprintf(stderr, "usage: anatomy_skin_op fill <skin.csv> <anatomy.pdl> <species> <out.csv> | wound <skin.csv> <anatomy.pdl> <species> <part> <layer> <out.csv>\n"); return 2; }
-    const char *skin = argv[2], *table = argv[3], *spec = argv[4], *outp = argv[wound ? 7 : 5], *wpart = wound ? argv[5] : "", *wlayer = wound ? argv[6] : "";
-    if (wound && argc != 8) return 2;
+static int gen(const char *skin, const char *table, const char *spec, const char *wpart, const char *wlayer, const char *outp) {
+    int wound = wpart[0] != 0;
+    for (int i = 0; i < nlines; i++) free(lines[i]);
+    nlines = 0; nl = 0;   /* gen runs once per variant: reload the table and drop the previous lines */
     int rc = load(table);
     if (rc) return rc;
     const char *sp = has_species(spec) ? spec : "default";
@@ -89,4 +90,47 @@ int main(int argc, char **argv) {
     fclose(o);
     printf("core rows=%ld\n", ncore);
     return 0;
+}
+static int copyfile(const char *a, const char *b) {
+    FILE *i = fopen(a, "r"), *o;
+    char buf[4096];
+    size_t n;
+    if (!i) return 3;
+    o = fopen(b, "w");
+    if (!o) { fclose(i); return 3; }
+    while ((n = fread(buf, 1, sizeof buf, i)) > 0) fwrite(buf, 1, n, o);
+    fclose(i);
+    return fclose(o) ? 3 : 0;
+}
+int main(int argc, char **argv) {
+    if (argc == 6 && !strcmp(argv[1], "fill")) return gen(argv[2], argv[3], argv[4], "", "", argv[5]);
+    if (argc == 8 && !strcmp(argv[1], "wound")) return gen(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
+    if (argc == 6 && !strcmp(argv[1], "variants")) {
+        char skin[4200], rigp[4200], out[4300], outp[4300], names[16][24];
+        int idx[MAXL], na, made = 0, nn = 0;
+        snprintf(skin, sizeof skin, "%s/rig_%s.skin.csv", argv[2], argv[3]);
+        snprintf(rigp, sizeof rigp, "%s/rig_%s.pdl", argv[2], argv[3]);
+        if (access(skin, R_OK) || access(rigp, R_OK)) return 3;
+        nl = 0;
+        int rc = load(argv[4]);
+        if (rc) return rc;
+        const char *sp = has_species(argv[5]) ? argv[5] : "default";
+        if (!has_species(sp)) return 4;
+        na = applicable(sp, "torso", idx);
+        for (int q = 0; q < na && nn < 16; q++) if (L[idx[q]].from > 0) snprintf(names[nn++], sizeof names[0], "%.23s", L[idx[q]].name);
+        for (int q = 0; q < nn; q++) {
+            snprintf(out, sizeof out, "%s/rig_%s~%s.skin.csv", argv[2], argv[3], names[q]);
+            snprintf(outp, sizeof outp, "%s/rig_%s~%s.pdl", argv[2], argv[3], names[q]);
+            int g = gen(skin, argv[4], argv[5], "torso", names[q], out);
+            if (g == 5) continue;
+            if (g) return g;
+            if (copyfile(rigp, outp)) return 3;
+            printf("variant %s~%s\n", argv[3], names[q]);
+            made++;
+        }
+        printf("variants n=%d\n", made);
+        return 0;
+    }
+    fprintf(stderr, "usage: anatomy_skin_op fill <skin.csv> <anatomy.pdl> <species> <out.csv> | wound <skin.csv> <anatomy.pdl> <species> <part> <layer> <out.csv> | variants <desk> <rig name> <anatomy.pdl> <species>\n");
+    return 2;
 }

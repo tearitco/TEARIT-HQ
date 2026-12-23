@@ -57,3 +57,32 @@ RUN | $T/tools/as.+x | wound | $T/base.csv | $T/anatomy.pdl | humanoid | torso |
 EXPECT_EXIT | 5 | NEGATIVE-a-layer-that-does-not-exist
 RUN | $T/tools/as.+x | fill | $T/nothere.csv | $T/anatomy.pdl | humanoid | $T/x.csv
 EXPECT_EXIT | 3 | NEGATIVE-a-missing-skin
+# VARIANTS (the desk-level generator): a desk with rig_t.pdl + rig_t.skin.csv gets rig_t~<layer>.skin.csv and rig_t~<layer>.pdl per DRAWABLE layer of the torso ladder.
+# HAND VALUES: humanoid at skin_res 2 (torso 3 interior shells, layers fat muscle bone organs, the thinnest (fat) dropped): muscle, bone, organs = 3 variants. A dog (default: fat muscle bone) = 3 (fat is kept: three layers fit three shells). An imp (hide muscle bone; muscle gets the spare shell) = muscle, bone = 2. The muscle variant is byte for byte what `wound torso muscle` writes. NEGATIVE: a desk with no rig .pdl is refused (3); a table with no species rows and no default (4).
+MKDIR | vh
+MKDIR | vd
+MKDIR | vi
+RUN | cp | $T/base.csv | $T/vh/rig_t.skin.csv
+RUN | cp | $T/base.csv | $T/vd/rig_t.skin.csv
+RUN | cp | $T/base.csv | $T/vi/rig_t.skin.csv
+WRITE | vh/rig_t.pdl | SCHEMA \p rig \p 2
+WRITE | vd/rig_t.pdl | SCHEMA \p rig \p 2
+WRITE | vi/rig_t.pdl | SCHEMA \p rig \p 2
+RUN | $T/tools/as.+x | variants | $T/vh | t | $T/anatomy.pdl | humanoid
+EXPECT_OUT | variants n=3 | humanoid-three-variants
+EXPECT_OUT | variant t~muscle | muscle
+EXPECT_OUT | variant t~organs | organs
+RUN | cmp | $T/vh/rig_t~muscle.skin.csv | $T/d2/rig_t.skin.csv
+EXPECT_EXIT | 0 | the-muscle-variant-is-byte-for-byte-the-wound-output
+RUN | cmp | $T/vh/rig_t~bone.pdl | $T/vh/rig_t.pdl
+EXPECT_EXIT | 0 | the-variant-rig-is-a-copy-of-the-rig
+RUN | $T/tools/as.+x | variants | $T/vd | t | $T/anatomy.pdl | dog
+EXPECT_OUT | variants n=3 | a-dog-three-variants-fat-kept
+EXPECT_OUT | variant t~fat | fat-is-drawable-for-a-dog
+RUN | $T/tools/as.+x | variants | $T/vi | t | $T/anatomy.pdl | imp
+EXPECT_OUT | variants n=2 | an-imp-two-variants
+RUN | $T/tools/as.+x | variants | $T/vh | nothere | $T/anatomy.pdl | humanoid
+EXPECT_EXIT | 3 | NEGATIVE-no-rig-files-is-refused
+WRITE | nodef.pdl | LAYER \p humanoid \p any \p skin \p 0.00 \p 1.00 \p 1 \p 1 \p 1 \p 0.0
+RUN | $T/tools/as.+x | variants | $T/vh | t | $T/nodef.pdl | dog
+EXPECT_EXIT | 4 | NEGATIVE-no-rows-and-no-default-is-refused
