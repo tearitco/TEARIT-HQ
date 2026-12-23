@@ -490,7 +490,9 @@ case "$VERB" in
                     else exit 2; fi ;;
                 *) [ "$RC" = 0 ] || exit "$RC" ;;
             esac
-            for MP in mon_sight mon_attack mon_chase; do
+            # D270 (2026-12-22, owner: "turn should not cost a game turn in Doom"): TURNING IS FREE. The monsters do not take their phases after a turn (interim, until the real-time ledger clock of D270 steps 2 and 3).
+            MON_PHASES="mon_sight mon_attack mon_chase"; [ "$A2" = turn ] && MON_PHASES=""
+            for MP in $MON_PHASES; do
                 MRC=127
                 if [ -f "$HOUSE/@.apps/doom/events/$MP/event_pkg/pages/page_1/cmd_1.sh" ]; then
                     sh "$HOUSE/@.apps/doom/events/$MP/event_pkg/pages/page_1/cmd_1.sh"; MRC=$?
