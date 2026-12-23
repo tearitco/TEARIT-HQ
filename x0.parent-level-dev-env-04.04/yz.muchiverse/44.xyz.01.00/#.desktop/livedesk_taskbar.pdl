@@ -21,17 +21,17 @@ SECTION      | hq_menu_7_label     | stats
 SECTION      | hq_menu_7_cmd       | livedesk:open-stats
 SECTION      | hq_menu_8_label     | cli
 SECTION      | hq_menu_8_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_cli.sh
-SECTION      | hq_menu_9_label     | tpmos
-SECTION      | hq_menu_9_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_tpmos.sh
-SECTION      | hq_menu_10_label     | cursword
-SECTION      | hq_menu_10_cmd       | livedesk:spawn-cursword
-SECTION      | hq_menu_11_label    | !kill hq
-SECTION      | hq_menu_11_cmd      | sh _.monads/_.livedesk-taskbar/ops/kill_hq_windows.sh .
-SECTION      | hq_menu_12_label    | debug
-SECTION      | hq_menu_12_cmd      | livedesk:open-palette:debug
-# cli-hq (2026-12-23, owner: leave the old cli cell, add cli-hq): the house's own terminal window (pty + our VT core, tabs); launcher &.hq-apps/cli-hq/button.sh
-SECTION      | hq_menu_13_label    | cli-hq
-SECTION      | hq_menu_13_cmd      | sh &.hq-apps/cli-hq/button.sh run
+# cli-hq (2026-12-23, owner: leave the old cli cell, add cli-hq right after it): the house own terminal window (pty + our VT core, tabs); launcher &.hq-apps/cli-hq/button.sh
+SECTION      | hq_menu_9_label     | cli-hq
+SECTION      | hq_menu_9_cmd       | sh &.hq-apps/cli-hq/button.sh run
+SECTION      | hq_menu_10_label     | tpmos
+SECTION      | hq_menu_10_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_tpmos.sh
+SECTION      | hq_menu_11_label     | cursword
+SECTION      | hq_menu_11_cmd       | livedesk:spawn-cursword
+SECTION      | hq_menu_12_label    | !kill hq
+SECTION      | hq_menu_12_cmd      | sh _.monads/_.livedesk-taskbar/ops/kill_hq_windows.sh .
+SECTION      | hq_menu_13_label    | debug
+SECTION      | hq_menu_13_cmd      | livedesk:open-palette:debug
 # proc-mon - "session monitor": lists every board/engine/hq process the
 # house spawned, classifies each (shell/pal/singleton/child/orphan/
 # detached), marks the stray ones, one-click KILL ALL STRAY. Wrapper
@@ -41,11 +41,11 @@ SECTION      | hq_menu_13_cmd      | sh &.hq-apps/cli-hq/button.sh run
 # why the button in dropdown doesn't say proc-mon?") - this label was
 # never tied to the mon-hq -> proc-mon rename (a separate, standalone
 # string), just never updated for consistency until now.
-SECTION      | hq_menu_14_label    | proc-mon
-SECTION      | hq_menu_14_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_mon.sh
-SECTION      | hq_menu_15_label    | tomom
-SECTION      | hq_menu_15_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_tomom.sh
-SECTION      | hq_menu_16_label    | cancel
+SECTION      | hq_menu_15_label    | proc-mon
+SECTION      | hq_menu_15_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_mon.sh
+SECTION      | hq_menu_16_label    | tomom
+SECTION      | hq_menu_16_cmd      | sh _.monads/_.livedesk-taskbar/ops/open_tomom.sh
+SECTION      | hq_menu_17_label    | cancel
 
 SECTION      | file_menu_1_label   | new-desk
 SECTION      | file_menu_1_cmd     | livedesk:new-desk
