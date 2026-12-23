@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `doom_aim`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.doom_aim
+KIND | spoke
+KEYWORDS | doom, aim, weapon, lowered, until, raises, start, forward, direction, sight, pressed, player, ledger
+SENTENCE | doom_aim (2026-12-23, D284): the WEAPON IS LOWERED until L2 raises it (owner: "arm should start down, but forward in direction of sight, till L2 is pressed"). `player aim on/off` is a ledger verb:
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> doom_aim --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/doom_aim.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

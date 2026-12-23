@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `asa_skin_look`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.asa_skin_look
+KIND | spoke
+KEYWORDS | asa, skin, look, marine, voxel, looks, reference, pictures, crest, screenshot, alternative, mohawk, short
+SENTENCE | asa_skin_look (2026-12-23, D285): how the marine's voxel HEAD looks, as counts on the skin file. Owner's reference pictures (the red-crest Asa screenshot of 2026-12-23 is the real look; jb-gold-alt_1.png is a gold altern
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> asa_skin_look --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/asa_skin_look.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
