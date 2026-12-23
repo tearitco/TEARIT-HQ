@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 /* D259: the stamp of a cue row = CLOCK_MONOTONIC ms modulo 1e9, the clock the engine reads (the rmmc held-arm swing standard); see bv_vanim.h */
 static long stamp_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)((t.tv_sec * 1000LL + t.tv_nsec / 1000000) % 1000000000LL); }
 /* D268 EXAGGERATION (owner 2026-12-22: "make the effect very exaggerated and noticeable, we can always scale back; I cannot judge effects I cannot see"): FX_BIG scales the SIZE of the bolt and the muzzle flash, FX_SLOW stretches the bolt flight time.
@@ -31,17 +32,40 @@ static float rig_scale(const char *dir, const char *id) {
     while (fgets(l, sizeof l, rf)) { char *b = strchr(l, '|'); if (!strncmp(l, "SCALE", 5) && b) { float v = (float)atof(b + 1); if (v >= 0.25f && v <= 4.0f) s = v; } }
     fclose(rf); return s; }
 #define MAXM 16
-typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp, walk, atk, died; } Mon;
+typedef struct { char id[32]; char state[16]; int x, y, has_x, has_y, has_s, hp, maxhp, walk, atk, died; char rn[72]; } Mon;   /* rn = the name of the rig row: the id, or id~layer when the body is WOUNDED to a drawable layer (D280); every cue row (hurt walk atk dead) must carry the SAME name, the engine matches them by it */
 static Mon m[MAXM]; static int nm;
 static Mon *get(const char *id) {
     for (int i = 0; i < nm; i++) if (!strcmp(m[i].id, id)) return &m[i];
     if (nm >= MAXM) return NULL;
     snprintf(m[nm].id, sizeof m[nm].id, "%s", id); return &m[nm++];
 }
+/* D280 (2026-12-23): the WOUNDED variant of a rig. The depth rule is the op anatomy_op (depth = lost / (maxhp / 2); the layer it names is the deepest exposed one); the variant is a data file the generator anatomy_skin_op wrote beside the desk (rig_<id>~<layer>.skin.csv + .pdl).
+ * No variant file, no anatomy_op or any error: the plain rig (a wound too thin to draw is just the blood mark). One fork per hurt body per projection (it runs per action, not per frame). */
+static void wound_name(const char *argv0, const char *dir, const char *id, const char *species, int lost, int maxhp, char *out, size_t on) {
+    char self[4096], ops[4096], op[4200], tab[4200], cmd[8600], ln[300], layer[40] = "";   /* realpath needs PATH_MAX (4096): glibc fortify aborts on a smaller buffer */
+    snprintf(out, on, "%s", id);
+    if (lost <= 0 || maxhp < 1 || !realpath(argv0, self)) return;
+    char *sl = strrchr(self, '/'); if (!sl) return; *sl = 0; snprintf(ops, sizeof ops, "%s", self);   /* .../ops/+x */
+    snprintf(op, sizeof op, "%s/anatomy_op.+x", ops);
+    char *s2 = strrchr(self, '/'); if (!s2) return; *s2 = 0; s2 = strrchr(self, '/'); if (!s2) return; *s2 = 0; snprintf(tab, sizeof tab, "%s/anatomy.pdl", self);   /* .../doom */
+    if (strchr(op, '\'') || strchr(tab, '\'') || access(op, X_OK) || access(tab, R_OK)) return;
+    snprintf(cmd, sizeof cmd, "'%s' depth '%s' %s torso %d %d 2>/dev/null", op, tab, species, lost, maxhp);
+    FILE *p = popen(cmd, "r"); if (!p) return;
+    char removed[200] = "";
+    while (fgets(ln, sizeof ln, p)) { char *d = strstr(ln, "deepest="), *r = strstr(ln, "removed="); if (d) sscanf(d + 8, "%39[^ \n]", layer); if (r) sscanf(r + 8, "%199[^ \n]", removed); }
+    pclose(p);
+    if (!layer[0] || !strcmp(layer, "none")) return;
+    /* candidates: the deepest exposed layer, then the removed ones from the inside out: a body hurt deeper than any drawable layer shows the deepest layer there IS a variant for */
+    char cand[16][40]; int nc = 0;
+    snprintf(cand[nc++], sizeof cand[0], "%s", layer);
+    if (strcmp(removed, "none")) { char *tok[16]; int nt = 0; for (char *t = strtok(removed, ","); t && nt < 16; t = strtok(NULL, ",")) tok[nt++] = t; for (int q = nt - 1; q >= 0 && nc < 16; q--) snprintf(cand[nc++], sizeof cand[0], "%.39s", tok[q]); }
+    for (int q = 0; q < nc; q++) { char vp[1300]; snprintf(vp, sizeof vp, "%s/rig_%s~%s.skin.csv", dir, id, cand[q]); if (!access(vp, R_OK)) { snprintf(out, on, "%s~%s", id, cand[q]); return; } }
+}
 int main(int argc, char **argv) {
     char sp[1024], tp[1100], ep[1024], line[256];
     FILE *f;
     int hx = 0, hy = 0, have_h = 0, halive = 0, keyred = 1, have_key = 0;
+    int hhp = -1, hmax = 100;   /* the hero hit points (hp=) and the hero maximum: hp_max= when the projection has it, else the HUD value 100 (GAME CONVENTION, D280) */
     char sdir = 0; int slen = 0;   /* the last shot (shot_dir / shot_len in the projection); sdir 0 = none */
     int lact = 0;                  /* 2026-12-01: last_action in the projection: 0 none, 1 move, 2 fire (the muzzle flash shows only after a fire) */
     char face = 'S';           /* 2026-12-23: facing= in the projection (N E S W): the marine row turns to it and walks after a move */
@@ -71,6 +95,8 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "last_hit_seq=", 13)) { hitseq = atoi(line + 13); continue; }
         if (!strncmp(line, "last_hit=", 9)) { snprintf(hitid, sizeof hitid, "%s", strcmp(line + 9, "none") ? line + 9 : ""); continue; }
         if (!strncmp(line, "key_red=", 8)) { keyred = atoi(line + 8); have_key = 1; continue; }
+        if (!strncmp(line, "hp=", 3)) { hhp = atoi(line + 3); continue; }
+        if (!strncmp(line, "hp_max=", 7) && atoi(line + 7) > 0) { hmax = atoi(line + 7); continue; }
         if (strncmp(line, "mon.", 4)) continue;
         char *eq = strchr(line, '='); if (!eq) continue;
         *eq = 0; char *val = eq + 1; char *dot = strrchr(line, '.'); if (!dot) continue;
@@ -90,7 +116,14 @@ int main(int argc, char **argv) {
     snprintf(tp, sizeof tp, "%s.tmp", ep);
     f = fopen(tp, "w"); if (!f) return 9;
     fprintf(f, "SECTION | KEY | VALUE\n");
-    if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:asa %ld %d %d\n", hx, hy, lact == 1 ? stamp_ms() : 0L, face == 'N' ? 8 : face == 'E' ? 6 : face == 'W' ? 4 : 2, lact == 1 ? 1 : 0);   /* index = the move stamp, direction = the facing, pattern 1 = walk (the engine ends it after rig_walk_ms) */
+    char hrn[72]; snprintf(hrn, sizeof hrn, "asa");   /* D280: the wounded variant names, computed once */
+    if (have_h == 3 && halive && hhp >= 0 && hhp < hmax) wound_name(argv[0], dest ? dest : argv[1], "asa", "humanoid", hmax - hhp, hmax, hrn, sizeof hrn);
+    for (int i = 0; i < nm; i++) {
+        char spc[32]; snprintf(spc, sizeof spc, "%s", m[i].id); int sl2 = (int)strlen(spc); while (sl2 > 1 && spc[sl2 - 1] >= '0' && spc[sl2 - 1] <= '9') spc[--sl2] = 0;   /* imp1 -> imp */
+        snprintf(m[i].rn, sizeof m[i].rn, "%s", m[i].id);
+        if (m[i].maxhp > 0 && m[i].hp < m[i].maxhp) wound_name(argv[0], dest ? dest : argv[1], m[i].id, spc, m[i].maxhp - (m[i].hp > 0 ? m[i].hp : 0), m[i].maxhp, m[i].rn, sizeof m[i].rn);
+    }
+    if (have_h == 3 && halive) fprintf(f, "%d %d 200 40 40 rig:%s %ld %d %d\n", hx, hy, hrn, lact == 1 ? stamp_ms() : 0L, face == 'N' ? 8 : face == 'E' ? 6 : face == 'W' ? 4 : 2, lact == 1 ? 1 : 0);   /* index = the move stamp, direction = the facing, pattern 1 = walk (the engine ends it after rig_walk_ms) */
     /* The last shot is a TRACER: a thin yellow box along the shot at eye height, starting 0.35 cells in front of the
      * cell centre so the eye (HUD z 1, centre of the cell) is not inside it. Ankle height 0.20 sat on the floor and
      * read as no bullet. A move clears shot_len, so the tracer lasts one action. */
@@ -129,7 +162,7 @@ int main(int argc, char **argv) {
      * same cell red. */
     if (have_h == 3 && hitid[0] && hitseq > 0) {   /* D259: last_hit_seq > 0 = the replay says a hit happened in the current action */
         for (int i = 0; i < nm; i++)
-            if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
+            if (!strcmp(m[i].id, hitid) && m[i].has_x && m[i].has_y) fprintf(f, "%d %d 255 32 32 hurt:%s %ld 0 0\n", m[i].x, m[i].y, m[i].rn, stamp_ms());
     }
     /* D259 (2026-12-22): the WALK and ATTACK cues, one row each, written before the monster rows and in the monster's own colour (see the header).
      * The number N is the player action in which it happened; the board restarts the baked walk or attack clip when N changes. */
@@ -137,15 +170,15 @@ int main(int argc, char **argv) {
     if (!settle && have_h == 3)
         for (int i = 0; i < nm; i++) {
             if (!m[i].has_x || !m[i].has_y || !m[i].has_s || !strcmp(m[i].state, "dead")) continue;
-            if (m[i].walk > 0) fprintf(f, "%d %d 200 40 40 walk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
-            if (m[i].atk > 0) fprintf(f, "%d %d 200 40 40 atk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
+            if (m[i].walk > 0) fprintf(f, "%d %d 200 40 40 walk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].rn, stamp_ms());
+            if (m[i].atk > 0) fprintf(f, "%d %d 200 40 40 atk:%s %ld 0 0\n", m[i].x, m[i].y, m[i].rn, stamp_ms());
         }
     /* D259: the DEATH cue. A monster that died in the CURRENT player action gets `dead:<id> S` on its cell (the stamp as above); the engine plays the baked death clip from it and then holds the last frame.
      * An older corpse has no row and shows the held last frame. (The pool and the lying rig row below are unchanged.) */
 #ifndef HE_MUT_NO_ANIM_ROWS
     if (!settle && have_h == 3)
         for (int i = 0; i < nm; i++)
-            if (m[i].has_x && m[i].has_y && m[i].has_s && !strcmp(m[i].state, "dead") && m[i].died > 0) fprintf(f, "%d %d 200 40 40 dead:%s %ld 0 0\n", m[i].x, m[i].y, m[i].id, stamp_ms());
+            if (m[i].has_x && m[i].has_y && m[i].has_s && !strcmp(m[i].state, "dead") && m[i].died > 0) fprintf(f, "%d %d 200 40 40 dead:%s %ld 0 0\n", m[i].x, m[i].y, m[i].rn, stamp_ms());
 #endif
 #endif
     /* 2026-12-09 (owner): the BLOOD MARK. A live monster that has lost health carries one small dark-red plate on the face toward the player, at chest height.
@@ -174,11 +207,11 @@ int main(int argc, char **argv) {
               fprintf(f, "%d %d 120 0 0 pool 0 0 0 %.2f 1.00 %.2f %.2f 1.04 %.2f\n", m[i].x, m[i].y, 0.5f - ph, 0.5f - ph, 0.5f + ph, 0.5f + ph); }
 #ifndef HE_MUT_NO_LYING   /* sabotage build (harness doom_dead): the dead monster has no lying rig row */
             /* Field order is index, direction, pattern. Pattern 6 is the lying pose. Direction 2 keeps a facing. 0 6 0 put the 6 in the facing and the body stayed upright. */
-            fprintf(f, "%d %d 200 40 40 rig:%s 0 2 6\n", m[i].x, m[i].y, m[i].id);
+            fprintf(f, "%d %d 200 40 40 rig:%s 0 2 6\n", m[i].x, m[i].y, m[i].rn);
 #endif
             continue;
         }
-        fprintf(f, "%d %d 200 40 40 rig:%s 0 2 0\n", m[i].x, m[i].y, m[i].id);
+        fprintf(f, "%d %d 200 40 40 rig:%s 0 2 0\n", m[i].x, m[i].y, m[i].rn);
     }
     if (fclose(f) != 0) return 9;
     if (rename(tp, ep) != 0) return 9;

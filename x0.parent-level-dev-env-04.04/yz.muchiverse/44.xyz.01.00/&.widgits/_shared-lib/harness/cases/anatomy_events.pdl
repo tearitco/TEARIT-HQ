@@ -1,0 +1,44 @@
+# anatomy_events (2026-12-23, D280): the events projection (hangar_events_op) names a WOUNDED body's rig row by the deepest exposed layer: rig:<id>~<layer>, and the cue rows (hurt walk atk dead) carry the SAME name because the engine matches them by it.
+# The depth comes from anatomy_op (depth = lost / (maxhp / 2)); a variant is used only when its data file rig_<id>~<layer>.skin.csv exists beside the desk (anatomy_skin_op writes it), else the plain rig.
+# HAND VALUES: the hero has hp 70 of the default max 100: lost 30, depth 0.6 -> muscle -> `rig:asa~muscle`. imp1: hp 15 of 30: lost 15, depth 1.0 -> species imp: bone -> `rig:imp1~bone` (file present). imp2: hp 25 of 30: lost 5, depth 0.333 -> muscle, but its variant file is ABSENT -> plain `rig:imp2`. imp3: hp 30 of 30, unhurt -> plain `rig:imp3`. zog1 (no species rows, default): hp 29 of 30: lost 1, depth 0.067 -> hide (shell only, no deeper layer is exposed beyond the hide) -> a skin-deep scratch has no variant file -> plain.
+# FALLBACK: imp4 hp 5 of 30: depth 1.0 (deepest bone) but only a muscle variant file exists (a low-resolution body has fewer drawable layers): the row takes the nearest shallower variant, `rig:imp4~muscle`.
+# NEGATIVES: no anatomy_op beside the events op -> every name plain; a unhurt hero (hp 100) -> `rig:asa`; the cue row uses the variant name: last_hit=imp1 -> `hurt:imp1~bone`, never `hurt:imp1`.
+RESULTS | ../results/anatomy_events.txt
+ENV | LC_ALL | C
+CASE | names
+SCRATCH |
+MKDIR | doom
+MKDIR | doom/ops
+MKDIR | doom/ops/+x
+MKDIR | alone
+MKDIR | desk
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/doom/ops/+x/he.+x | $HOUSE/@.apps/doom/ops/hangar_events_op.c
+EXPECT_EXIT | 0 | the-events-op-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/doom/ops/+x/anatomy_op.+x | $HOUSE/@.apps/doom/ops/anatomy_op.c
+EXPECT_EXIT | 0 | the-rule-op-builds
+RUN | cp | $HOUSE/@.apps/doom/anatomy.pdl | $T/doom/anatomy.pdl
+RUN | cp | $T/doom/ops/+x/he.+x | $T/alone/he.+x
+WRITE | desk/play_state.txt | status=alive\npos_x=3\npos_y=3\nhp=70\nfacing=E\nlast_hit=imp1\nlast_hit_seq=1\nmon.imp1.state=chase\nmon.imp1.x=8\nmon.imp1.y=8\nmon.imp1.hp=15\nmon.imp1.maxhp=30\nmon.imp2.state=chase\nmon.imp2.x=9\nmon.imp2.y=9\nmon.imp2.hp=25\nmon.imp2.maxhp=30\nmon.imp3.state=chase\nmon.imp3.x=10\nmon.imp3.y=10\nmon.imp3.hp=30\nmon.imp3.maxhp=30\nmon.zog1.state=chase\nmon.zog1.x=11\nmon.zog1.y=11\nmon.zog1.hp=29\nmon.zog1.maxhp=30\nmon.imp4.state=chase\nmon.imp4.x=12\nmon.imp4.y=12\nmon.imp4.hp=5\nmon.imp4.maxhp=30
+WRITE | desk/rig_asa~muscle.skin.csv | size,torso,16,24,8
+WRITE | desk/rig_imp1~bone.skin.csv | size,torso,16,24,8
+WRITE | desk/rig_imp4~muscle.skin.csv | size,torso,8,12,4
+RUN | $T/doom/ops/+x/he.+x | $T/desk
+EXPECT_EXIT | 0 | projection-written
+EXPECT_HAS | $T/desk/events.txt | 3 3 200 40 40 rig:asa~muscle | the-hero-wounded-to-muscle
+EXPECT_HAS | $T/desk/events.txt | 8 8 200 40 40 rig:imp1~bone 0 2 0 | imp1-lost-everything-bone-variant-exists
+EXPECT_HAS | $T/desk/events.txt | 8 8 255 32 32 hurt:imp1~bone | the-cue-row-carries-the-same-variant-name
+RUN | grep | -cE | hurt:imp1[^~] | $T/desk/events.txt
+EXPECT_OUT | 0 | NEGATIVE-no-plain-cue-name-for-a-wounded-body
+EXPECT_HAS | $T/desk/events.txt | 9 9 200 40 40 rig:imp2 0 2 0 | imp2-variant-file-absent-plain-name
+EXPECT_HAS | $T/desk/events.txt | 10 10 200 40 40 rig:imp3 0 2 0 | an-unhurt-imp-plain
+EXPECT_HAS | $T/desk/events.txt | 11 11 200 40 40 rig:zog1 0 2 0 | a-scratch-on-a-default-species-plain
+EXPECT_HAS | $T/desk/events.txt | 12 12 200 40 40 rig:imp4~muscle 0 2 0 | imp4-lost-25-of-30-no-bone-variant-so-the-nearest-shallower-one-muscle
+WRITE | desk2.txt | x
+RUN | sh | -c | mkdir -p \$T/desk2 && cp \$T/desk/play_state.txt \$T/desk/rig_asa~muscle.skin.csv \$T/desk/rig_imp1~bone.skin.csv \$T/desk2/ && sed -i s/^hp=70/hp=100/ \$T/desk2/play_state.txt
+RUN | $T/doom/ops/+x/he.+x | $T/desk2
+EXPECT_HAS | $T/desk2/events.txt | 3 3 200 40 40 rig:asa  | NEGATIVE-an-unhurt-hero-is-plain-asa
+EXPECT_LACKS | $T/desk2/events.txt | rig:asa~ | and-has-no-variant
+RUN | sh | -c | mkdir -p \$T/alone/d && cp \$T/desk/play_state.txt \$T/desk/rig_asa~muscle.skin.csv \$T/desk/rig_imp1~bone.skin.csv \$T/alone/d/
+RUN | $T/alone/he.+x | $T/alone/d
+EXPECT_EXIT | 0 | the-alone-op-runs
+EXPECT_LACKS | $T/alone/d/events.txt | ~ | NEGATIVE-no-anatomy-op-beside-it-every-name-is-plain
