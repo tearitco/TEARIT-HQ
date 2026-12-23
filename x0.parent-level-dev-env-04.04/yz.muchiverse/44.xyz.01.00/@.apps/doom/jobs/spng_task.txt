@@ -1,0 +1,10 @@
+Write ONE C file sprite_png_op.c (C11, standard library only, NO zlib or libpng, one file). It converts a house SPRITE pdl file into a PNG.
+Usage: sprite_png_op <sprite.pdl> <out.png> [scale]     scale is an integer 1..16 (default 1): every sprite pixel becomes scale x scale pixels.
+Input format (text, one record per line, fields separated by ` | `, lines starting with # and blank lines ignored):
+  PAL | <letter> | <r> | <g> | <b>       a palette colour, letter is ONE character, r g b are 0..255
+  SPRITE | <name>                        starts the sprite (the name is ignored)
+  ROW | <chars>                          one pixel row, one character per pixel, all rows must have the same length (rows may have trailing spaces to ignore)
+The character `.` is TRANSPARENT (alpha 0) in the output, whatever its PAL entry says. Any other character must have a PAL row, else exit 4. All other pixels are opaque (alpha 255).
+Output: a valid 8-bit RGBA PNG (colour type 6, no interlace, one IDAT chunk). Compress with ZLIB STORED blocks (deflate block type 0, max 65535 bytes per block, correct zlib header 78 01, correct Adler-32), each scanline prefixed by filter byte 0. Write correct CRC-32 for every chunk (IHDR, IDAT, IEND). Write to out.png.part then rename to out.png so a failure leaves no half file.
+Exit codes: 0 ok and print `OK <w>x<h>` to stdout (the OUTPUT size after scaling); 2 usage or a bad scale; 3 cannot read the input or cannot write the output; 4 bad data (no SPRITE or no ROW, uneven rows, a character with no PAL row, a PAL row that is not 3 numbers 0..255, more than 256 columns or rows). Print `ERR <reason>` to stderr on every non-zero exit. On any error write nothing.
+Be careful: png CRC-32 is over chunk type + data; Adler-32 is over the uncompressed data; PNG integers are big-endian.

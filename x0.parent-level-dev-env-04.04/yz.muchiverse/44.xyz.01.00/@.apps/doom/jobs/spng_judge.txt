@@ -1,0 +1,43 @@
+set -e
+cd "$(dirname "$0")"
+gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o spx sprite_png_op.c
+mkdir -p sj; cd sj; rm -f *
+ok=0; bad=0
+t() { if eval "$2"; then ok=$((ok+1)); else bad=$((bad+1)); echo "BAD: $1"; fi; }
+cat > a.pdl <<'X'
+# test sprite: 3 wide 2 tall
+PAL | a | 255 | 0 | 0
+PAL | b | 0 | 128 | 255
+PAL | . | 9 | 9 | 9
+SPRITE | t
+ROW | ab.
+ROW | .ba
+X
+r=0; out=$(../spx a.pdl a.png) || r=$?
+t "rc 0" '[ "$r" = 0 ]'
+t "reports 3x2" '[ "$out" = "OK 3x2" ]'
+t "png signature" '[ "$(head -c 8 a.png | od -An -tx1 | tr -d " \n")" = "89504e470d0a1a0a" ]'
+t "ffmpeg decodes it" 'ffmpeg -nostdin -loglevel error -y -i a.png -pix_fmt rgba -f rawvideo a.raw'
+t "raw is 3*2*4 bytes" '[ "$(wc -c < a.raw)" = 24 ]'
+t "pixels exact (red, blue, transparent / transparent, blue, red)" '[ "$(od -An -tu1 -v a.raw | tr -s " \n" " " | sed "s/^ //;s/ $//")" = "255 0 0 255 0 128 255 255 0 0 0 0 0 0 0 0 0 128 255 255 255 0 0 255" ]'
+r=0; out=$(../spx a.pdl b.png 3) || r=$?
+t "scale 3 reports 9x6" '[ "$r" = 0 ] && [ "$out" = "OK 9x6" ]'
+t "scale 3 decodes" 'ffmpeg -nostdin -loglevel error -y -i b.png -pix_fmt rgba -f rawvideo b.raw && [ "$(wc -c < b.raw)" = 216 ]'
+t "scale 3 first pixel red, pixel (3,0) blue" '[ "$(head -c 4 b.raw | od -An -tu1 | tr -s " " " ")" = " 255 0 0 255" ] && [ "$(dd if=b.raw bs=1 skip=12 count=4 2>/dev/null | od -An -tu1 | tr -s " " " ")" = " 0 128 255 255" ]'
+t "scale 3 pixel (6,0) is transparent" '[ "$(dd if=b.raw bs=1 skip=24 count=4 2>/dev/null | od -An -tu1 | tr -s " " " ")" = " 0 0 0 0" ]'
+r=0; ../spx a.pdl c.png 0 2>/dev/null || r=$?
+t "scale 0 exits 2" '[ "$r" = 2 ] && [ ! -e c.png ]'
+r=0; ../spx a.pdl c.png 17 2>/dev/null || r=$?
+t "scale 17 exits 2" '[ "$r" = 2 ]'
+r=0; ../spx nofile.pdl c.png 2>/dev/null || r=$?
+t "missing input exits 3" '[ "$r" = 3 ]'
+printf 'PAL | a | 1 | 2 | 3\nSPRITE | t\nROW | ab\n' > u.pdl; r=0; ../spx u.pdl d.png 2>/dev/null || r=$?
+t "unknown char b exits 4 and writes nothing" '[ "$r" = 4 ] && [ ! -e d.png ] && [ ! -e d.png.part ]'
+printf 'PAL | a | 1 | 2 | 3\nSPRITE | t\nROW | aa\nROW | a\n' > v.pdl; r=0; ../spx v.pdl e.png 2>/dev/null || r=$?
+t "uneven rows exit 4" '[ "$r" = 4 ]'
+printf 'PAL | a | 1 | 2 | 300\nSPRITE | t\nROW | a\n' > w.pdl; r=0; ../spx w.pdl f.png 2>/dev/null || r=$?
+t "palette over 255 exits 4" '[ "$r" = 4 ]'
+r=0; ../spx a.pdl /nonexistent_dir/x.png 2>/dev/null || r=$?
+t "unwritable output exits 3" '[ "$r" = 3 ]'
+t "real doom pistol converts" '../spx ../sprites_copy_pistol.pdl p.png 8 | grep -q "OK 128x128"'
+echo "JUDGE ok=$ok bad=$bad"; [ "$bad" = 0 ]

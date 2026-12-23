@@ -1,0 +1,22 @@
+# doom ammo icon (2026-12-23): three .22 rounds side by side, 16x16. Letters: . empty (transparent), b brass case, B brass shade, t tip (lead), r rim.
+PAL | b | 214 | 170 | 70
+PAL | B | 160 | 120 | 40
+PAL | t | 150 | 150 | 158
+PAL | r | 110 | 80 | 30
+SPRITE | ammo
+ROW | ................
+ROW | ...tt..tt..tt...
+ROW | ..tttttttttttt..
+ROW | ..tbtttbtttbtt..
+ROW | ..bbbbbbbbbbbb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..bbBbbbBbbbBb..
+ROW | ..rrrrrrrrrrrr..
+ROW | ..rrrrrrrrrrrr..
+ROW | ................
+ROW | ................

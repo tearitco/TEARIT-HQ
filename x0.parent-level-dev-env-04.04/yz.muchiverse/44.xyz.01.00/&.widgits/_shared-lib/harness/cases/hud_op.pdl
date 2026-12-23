@@ -128,4 +128,15 @@ EXPECT_EXIT | 3 | a-missing-table-exits-3
 RUN | ls | $T
 EXPECT_OUT_LACKS | hl2.txt | a-failed-run-writes-no-file
 
+CASE | icons
+WRITE | icon_table.pdl | STAT \p gun \p word \p item \p - \p - \p - \p - \p - \p - \p hotbar \p always\nSTAT \p keys \p number \p keys \p 9 \p - \p - \p - \p - \p KEYS \p hotbar \p always\nICON \p gun \p /icons/pistol.png\n
+WRITE | icon_bad.pdl | STAT \p gun \p word \p item \p - \p - \p - \p - \p - \p - \p hotbar \p always\nICON \p nosuchstat \p /icons/x.png\n
+RUN | $T/hud.+x | feed | $T/icon_table.pdl | $T/st_h.txt,$T/held.txt
+EXPECT_EXIT | 0 | a-table-with-an-icon-row-parses
+EXPECT_OUT | hb_0_sprite=/icons/pistol.png | the-gun-slot-has-its-icon-path
+EXPECT_OUT | hb_1_sprite= | a-slot-without-an-icon-row-has-an-empty-sprite
+EXPECT_OUT_LACKS | hb_1_sprite=/icons | the-icon-is-not-copied-to-the-next-slot
+RUN | $T/hud.+x | feed | $T/icon_bad.pdl | $T/st_h.txt,$T/held.txt
+EXPECT_EXIT | 2 | an-icon-for-an-unknown-stat-is-refused
+
 CLEAN |

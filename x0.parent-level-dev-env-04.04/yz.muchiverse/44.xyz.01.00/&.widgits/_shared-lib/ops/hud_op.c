@@ -45,7 +45,7 @@ static char *trim(char *s) {
     while (e > s && isspace((unsigned char)e[-1])) *--e = 0;
     return s;
 }
-typedef struct { char id[32], kind[8], key[32], maxs[32], full[16], half[16], empty[16], label[32], place[16], show[12]; long per; } Stat;
+typedef struct { char icon[400], id[32], kind[8], key[32], maxs[32], full[16], half[16], empty[16], label[32], place[16], show[12]; long per; } Stat;
 static char skeys[64][32], svs[64][32]; static int nsk;   /* every key=value line as text (the `word` kind), numeric or not */
 static int read_state(const char *path, char keys[][32], long *vals, int n0, int cap) {
     FILE *f = fopen(path, "r");
@@ -93,6 +93,12 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             if (!bar) break;
             c = bar + 1;
         }
+        if (k == 3 && !strcmp(p[0], "ICON")) {   /* ICON | <stat id> | <png path>: the picture of a hotbar slot (the engine/renderer shows it as the slot sprite); the stat row must come first */
+            int hit = 0;
+            for (int q = 0; q < ns; q++) if (!strcmp(st[q].id, p[1])) { snprintf(st[q].icon, sizeof st[q].icon, "%s", p[2]); hit = 1; }
+            if (!hit) { fprintf(stderr, "ERR line %d: ICON for an unknown stat %s\n", lineno, p[1]); fclose(f); return 2; }
+            continue;
+        }
         if (k != 12 || strcmp(p[0], "STAT") || ns >= MAXSTAT) { fprintf(stderr, "ERR line %d: bad STAT row\n", lineno); fclose(f); return 2; }
         Stat *s = &st[ns];
         snprintf(s->id, sizeof s->id, "%s", p[1]); snprintf(s->kind, sizeof s->kind, "%s", p[2]); snprintf(s->key, sizeof s->key, "%s", p[3]);
@@ -111,9 +117,11 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
     for (int pl = 0; pl < 3; pl++) {
         int shown = 0;
         char out[MAXSTAT][600];
+        char icons[MAXSTAT][400];
         for (int i = 0; i < ns; i++) {
             Stat *s = &st[i];
             if (strcmp(s->place, places[pl])) continue;
+            snprintf(icons[shown], sizeof icons[0], "%s", s->icon);   /* the picture of the row this iteration may add (an iteration that adds none is overwritten by the next) */
             long v = 0, mx = 0;
             int have = lookup(keys, vals, nk, s->key, &v);
             if (!strcmp(s->kind, "word")) { const char *wv = ""; for (int q = 0; q < nsk; q++) if (!strcmp(skeys[q], s->key)) wv = svs[q]; if (!*wv) continue; if (!strcmp(s->label, "-")) snprintf(out[shown++], sizeof out[0], "%.31s", wv); else snprintf(out[shown++], sizeof out[0], "%.31s %.31s", s->label, wv); continue; }   /* kind word: the raw text of the key (the held item); label - = the value alone */
@@ -134,7 +142,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             }
         }
         if (pl == 2) {   /* placement hotbar: the entity INVENTORY as the editor hotbar slots (hb_*), only when the table has hotbar rows so every other game keeps its own bar; slots are labels (key none) */
-            if (shown) { fprintf(o, "hb_n_slots=%d\nhb_title=inventory\n", shown); for (int i = 0; i < shown; i++) fprintf(o, "hb_%d_text=%s\nhb_%d_key=none\n", i, out[i], i); }
+            if (shown) { fprintf(o, "hb_n_slots=%d\nhb_title=inventory\n", shown); for (int i = 0; i < shown; i++) fprintf(o, "hb_%d_text=%s\nhb_%d_key=none\nhb_%d_sprite=%s\n", i, out[i], i, i, icons[i]); }
             continue;
         }
         fprintf(o, "hud_n_%s=%d\n", tags[pl], shown);
