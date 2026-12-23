@@ -124,6 +124,20 @@ arm_colors() {
     SLEEVE=$("$rc" "$rg" arm 2>/dev/null) || SLEEVE=64,72,67
 }
 
+# 2026-12-23 (owner: never start the Doom camera high and bad, start at game level): on a game START the editor window that shows Doom gets the house's first-person key (y, D152) sent to ITS OWN board session by the
+# C op bv_keys, so the view starts at the marine's eye. Only start_game / restart_game call it (a player who then picks another view keeps it). STOPGAP, removal condition: the engine reads a per-book start view
+# (wishlist doom_start_view); without it the fresh editor session opens in free-roam (mode 3, cause not found).
+first_person_start() {
+    kk="$HOUSE/&.widgits/board-viewer/tools/+x/bv_keys.+x"
+    [ -x "$kk" ] || return 0
+    for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/; do
+        [ -f "${wr}pieces/world_01/state.txt" ] || continue
+        grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
+        bs=$(sed -n 's/^bv_session=//p' "${wr}board/state/ui.txt" 2>/dev/null | head -1)
+        [ -n "$bs" ] && [ -d "$bs" ] && "$kk" "$bs" y > /dev/null 2>&1
+    done
+}
+
 # 2026-12-23 (D275, owner: health above the hotbar, hunger shown even though Doom does not use it, ammo near the right hand): publish the marine's HUD every action. The numbers come from the entity's stat
 # TABLE (@.apps/doom/hud.pdl, data) and its state projection ($ST) through the reusable C op `hud_op publish`, which writes the feed file atomically. This shell function holds NO logic of its own (owner
 # 2026-12-23: "why is the doom op .sh? we use C, pal or events"): this driver is LEGACY glue (created 2026-10-09, before the no-new-.sh rule) and is to be replaced by event pages calling ops (wishlist
@@ -382,6 +396,7 @@ case "$VERB" in
         revive_all
         reset_state
         set_world_desk e1m1_hangar
+        first_person_start
         one_desk e1m1_hangar
         hangar_start
         autosave
