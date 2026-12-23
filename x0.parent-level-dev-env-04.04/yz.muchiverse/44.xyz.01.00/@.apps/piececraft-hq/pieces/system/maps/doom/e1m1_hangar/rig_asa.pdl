@@ -36,13 +36,12 @@ STATE | 5 | place | 80
 # idle: a slow breath in the head and a hair of sway in the arms
 TRACK | idle | head  | pos_y | 0    | 0.675 | sine
 TRACK | idle | head  | pos_y | 1200 | 0.715 | sine
-TRACK | idle | arm_r | rot_z | 0    | 8     | sine
-TRACK | idle | arm_r | rot_z | 1200 | -8    | sine
+# AIM (owner 2026-12-23: the gun arm is held OUT, pistol forward, like the Minecraft arm; rot_x negative swings the arm forward and up; photographed arm-out from the side on debil)
+TRACK | idle | arm_r | rot_x | 0 | -90
 TRACK | idle | arm_l | rot_z | 0    | -8    | sine
 TRACK | idle | arm_l | rot_z | 1200 | 8     | sine
 # walk: arms and legs swing opposite as a sine, the body rises at mid stride (twice a cycle)
-TRACK | walk | arm_r | rot_x | 0   | -45 | sine
-TRACK | walk | arm_r | rot_x | 400 | 45  | sine
+TRACK | walk | arm_r | rot_x | 0 | -90
 TRACK | walk | arm_l | rot_x | 0   | 45  | sine
 TRACK | walk | arm_l | rot_x | 400 | -45 | sine
 TRACK | walk | leg_r | rot_x | 0   | 45  | sine
