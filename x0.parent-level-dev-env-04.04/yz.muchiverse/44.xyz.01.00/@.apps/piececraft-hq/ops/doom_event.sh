@@ -145,7 +145,7 @@ first_person_start() {
 # window, removal condition: the HUD layout slots (D275 addendum 1) replace them.
 hud_feed() {
     op="$HOUSE/&.widgits/_shared-lib/ops/+x/hud_op.+x"
-    [ -x "$op" ] && "$op" publish "$HOUSE/@.apps/doom/hud.pdl" "$ST" "$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt" 0 0 0 0 || true
+    [ -x "$op" ] && "$op" publish "$HOUSE/@.apps/doom/hud.pdl" "$ST,$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/held.txt" "$HOUSE/@.apps/rpg-edit-hq/state/game_ui.txt" 0 0 0 0 || true
 }
 
 died() {

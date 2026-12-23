@@ -98,4 +98,19 @@ EXPECT_OUT | hud_bar_1_text=FOOD 10 | hunger-absent-from-the-state-reads-as-full
 EXPECT_OUT_LACKS | ♥ | no-glyph-hearts-in-the-compact-table
 EXPECT_OUT | hud_bar_2_text=ARMOR 25 | armor-is-a-compact-number-when-nonzero
 
+CASE | hotbar_inventory
+WRITE | held.txt | item=pistol22\nshape=pistol\n
+WRITE | st_h.txt | hp=100\nammo=50\nkeys=1\n
+RUN | $T/hud.+x | feed | $T/doom_hud.pdl | $T/st_h.txt,$T/held.txt
+EXPECT_EXIT | 0 | two-state-files-joined-by-a-comma-are-read
+EXPECT_OUT | hb_n_slots=3 | three-inventory-slots
+EXPECT_OUT | hb_0_text=pistol22 | the-held-weapon-is-slot-one-from-held-txt
+EXPECT_OUT | hb_1_text=AMMO 50 | ammo-is-slot-two
+EXPECT_OUT | hb_2_text=KEYS 1 | keys-is-slot-three
+EXPECT_OUT | hb_2_key=none | slots-are-labels-key-none
+RUN | $T/hud.+x | feed | $T/hud.pdl | $T/s_95.txt
+EXPECT_OUT_LACKS | hb_n_slots | a-table-without-hotbar-rows-writes-no-hb-line-so-other-games-keep-their-bar
+RUN | $T/hud.+x | feed | $T/doom_hud.pdl | $T/st_h.txt,$T/nofile.txt
+EXPECT_EXIT | 3 | a-missing-second-state-file-exits-3
+
 CLEAN |

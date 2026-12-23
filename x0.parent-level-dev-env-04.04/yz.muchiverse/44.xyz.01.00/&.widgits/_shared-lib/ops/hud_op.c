@@ -46,15 +46,17 @@ static char *trim(char *s) {
     return s;
 }
 typedef struct { char id[32], kind[8], key[32], maxs[32], full[16], half[16], empty[16], label[32], place[16], show[12]; long per; } Stat;
-static int read_state(const char *path, char keys[][32], long *vals, int cap) {
+static char skeys[64][32], svs[64][32]; static int nsk;   /* every key=value line as text (the `word` kind), numeric or not */
+static int read_state(const char *path, char keys[][32], long *vals, int n0, int cap) {
     FILE *f = fopen(path, "r");
     if (!f) return -1;
     char line[256];
-    int n = 0;
+    int n = n0;
     while (fgets(line, sizeof line, f) && n < cap) {
         char *eq = strchr(line, '=');
         if (!eq) continue;
         *eq = 0;
+        if (nsk < 64) { snprintf(skeys[nsk], 32, "%s", trim(line)); snprintf(svs[nsk], 32, "%s", trim(eq + 1)); nsk++; }
         long v;
         if (!num(trim(eq + 1), &v)) continue;
         snprintf(keys[n], 32, "%s", trim(line));
@@ -70,7 +72,8 @@ static int lookup(char keys[][32], long *vals, int n, const char *k, long *out) 
 static int feed(const char *tabp, const char *statep, FILE *o) {
     static char keys[64][32];
     static long vals[64];
-    int nk = read_state(statep, keys, vals, 64);
+    int nk = 0; nsk = 0;
+    { char sp[1100]; snprintf(sp, sizeof sp, "%s", statep); for (char *sv2, *fp = strtok_r(sp, ",", &sv2); fp; fp = strtok_r(NULL, ",", &sv2)) { int r2 = read_state(fp, keys, vals, nk, 64); if (r2 < 0) { nk = -1; break; } nk = r2; } }   /* the state arg may be several files joined by commas (a game keeps hp in one, the held item in another) */
     FILE *f = fopen(tabp, "r");
     if (nk < 0 || !f) { fprintf(stderr, "ERR missing file\n"); if (f) fclose(f); return 3; }
     static Stat st[MAXSTAT];
@@ -96,7 +99,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
         snprintf(s->maxs, sizeof s->maxs, "%s", p[4]); snprintf(s->full, sizeof s->full, "%s", p[6]); snprintf(s->half, sizeof s->half, "%s", p[7]);
         snprintf(s->empty, sizeof s->empty, "%s", p[8]); snprintf(s->label, sizeof s->label, "%s", p[9]); snprintf(s->place, sizeof s->place, "%s", p[10]); snprintf(s->show, sizeof s->show, "%s", p[11]);
         int meterk = !strcmp(s->kind, "meter");
-        if ((!meterk && strcmp(s->kind, "text") && strcmp(s->kind, "number")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
+        if ((!meterk && strcmp(s->kind, "text") && strcmp(s->kind, "number") && strcmp(s->kind, "word")) || (strcmp(s->place, "above_hotbar") && strcmp(s->place, "right_hand") && strcmp(s->place, "hotbar")) || (strcmp(s->show, "always") && strcmp(s->show, "nonzero"))) {
             fprintf(stderr, "ERR line %d: bad kind, placement or show\n", lineno); fclose(f); return 2;
         }
         if (meterk && (!num(p[5], &s->per) || s->per < 1 || s->per > 1000)) { fprintf(stderr, "ERR line %d: bad per\n", lineno); fclose(f); return 2; }
@@ -104,8 +107,8 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
     }
     fclose(f);
     fprintf(o, "hud_on=1\n");
-    const char *places[2] = { "above_hotbar", "right_hand" }, *tags[2] = { "bar", "hand" };
-    for (int pl = 0; pl < 2; pl++) {
+    const char *places[3] = { "above_hotbar", "right_hand", "hotbar" }, *tags[3] = { "bar", "hand", "hb" };
+    for (int pl = 0; pl < 3; pl++) {
         int shown = 0;
         char out[MAXSTAT][600];
         for (int i = 0; i < ns; i++) {
@@ -113,6 +116,7 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
             if (strcmp(s->place, places[pl])) continue;
             long v = 0, mx = 0;
             int have = lookup(keys, vals, nk, s->key, &v);
+            if (!strcmp(s->kind, "word")) { const char *wv = ""; for (int q = 0; q < nsk; q++) if (!strcmp(skeys[q], s->key)) wv = svs[q]; if (!*wv) continue; if (!strcmp(s->label, "-")) snprintf(out[shown++], sizeof out[0], "%.31s", wv); else snprintf(out[shown++], sizeof out[0], "%.31s %.31s", s->label, wv); continue; }   /* kind word: the raw text of the key (the held item); label - = the value alone */
             if (!strcmp(s->kind, "meter")) {
                 if (!num(s->maxs, &mx) && !lookup(keys, vals, nk, s->maxs, &mx)) { fprintf(stderr, "ERR stat %s: max is not a number or a state key\n", s->id); return 2; }
                 if (mx < 1 || mx > 1000) { fprintf(stderr, "ERR stat %s: max range\n", s->id); return 2; }
@@ -127,6 +131,10 @@ static int feed(const char *tabp, const char *statep, FILE *o) {
                 if (v < 0) v = 0;
                 snprintf(out[shown++], sizeof out[0], "%s %ld", s->label, v);
             }
+        }
+        if (pl == 2) {   /* placement hotbar: the entity INVENTORY as the editor hotbar slots (hb_*), only when the table has hotbar rows so every other game keeps its own bar; slots are labels (key none) */
+            if (shown) { fprintf(o, "hb_n_slots=%d\nhb_title=inventory\n", shown); for (int i = 0; i < shown; i++) fprintf(o, "hb_%d_text=%s\nhb_%d_key=none\n", i, out[i], i); }
+            continue;
         }
         fprintf(o, "hud_n_%s=%d\n", tags[pl], shown);
         for (int i = 0; i < shown; i++) fprintf(o, "hud_%s_%d_text=%s\n", tags[pl], i, out[i]);
