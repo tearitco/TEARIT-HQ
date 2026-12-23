@@ -65,3 +65,10 @@ RESTORE: the game was left in the post-drive state (turn 21, In ON, marine posse
 - **Third person under the floor (RAN 2026-12-23):** see the `pchq-3d-board-driving` skill section 7: the eye follows the cursor height, so Doom now sets `XLEVEL | 1` and `TP | tp_height | 4.0` in `camera.pdl`. Photographed: the marine from behind in the real hangar, imps beside him, above the floor.
 - **Look keys proven (third person, mode 2):** `a`/`d` orbit the view (yaw 90 to 100 and back), `w`/`s` tilt by 10 degrees from the page pitch, the pan offsets stay 0 (the camera stays on the marine). Opened by `doom-open-drive.pdl` (17/0 on a fresh window).
 - **Triangles vs voxels:** NOT switched. The marine and imps are six-box rigs, the demon a baked voxel clip; the engine has one static triangle mesh per page only (see the monster render levels doc, section 6).
+
+## 11. Camera lessons from the 2026-12-23 films (owner)
+- The marine floated in the stamps film and in the first-person/top-down film: the view was raised with the cursor level, which also moved the possessed marine (cursor = his cell). Raise the camera with camera levels, tp_height and pitch only, keep HUD z=1.
+- The camera must follow the LEDGER marine by possession, never a cursor cell set by a director tool.
+- The first-person of the older film was a raised, tilted camera (gun in the sky, bolt on the floor): not first person.
+- Wanted next (owner): a visible FACE (eyes), the pistol arm held OUT while idle and walking, shots only along the facing, arrow = face that way and walk.
+- Triangles: the engine has ONE static triangle mesh per page; animated triangle creatures are not built (D276).
