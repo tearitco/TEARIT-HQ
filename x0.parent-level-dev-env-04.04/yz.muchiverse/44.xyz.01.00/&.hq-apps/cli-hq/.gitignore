@@ -1,0 +1,7 @@
+# runtime of the cli-hq windows (one instance folder per window, its state and the programs copied into it): never committed
+instances/
+state/
+canvas_view.txt
+kh_focus_debug.log
+module_parent.pid
+ops/+x/

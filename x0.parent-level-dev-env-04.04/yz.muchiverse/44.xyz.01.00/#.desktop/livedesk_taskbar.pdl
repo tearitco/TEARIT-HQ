@@ -21,9 +21,9 @@ SECTION      | hq_menu_7_label     | stats
 SECTION      | hq_menu_7_cmd       | livedesk:open-stats
 SECTION      | hq_menu_8_label     | cli
 SECTION      | hq_menu_8_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_cli.sh
-# cli-hq (2026-12-23, owner: leave the old cli cell, add cli-hq right after it): the house own terminal window (pty + our VT core, tabs); launcher &.hq-apps/cli-hq/button.sh
+# cli-hq (2026-12-23, owner: leave the old cli cell, add cli-hq right after it): the house own terminal window (pty + our VT core, tabs); launcher &.hq-apps/cli-hq/button.sh. THE PATH IS QUOTED ON PURPOSE: a menu row runs through sh -c and a leading '&' is job control (the unquoted row printed 'sh: .hq-apps/cli-hq/button.sh: not found' and the cell did nothing, found 2026-12-23)
 SECTION      | hq_menu_9_label     | cli-hq
-SECTION      | hq_menu_9_cmd       | sh &.hq-apps/cli-hq/button.sh run
+SECTION      | hq_menu_9_cmd       | sh '&.hq-apps/cli-hq/button.sh' run
 SECTION      | hq_menu_10_label     | tpmos
 SECTION      | hq_menu_10_cmd       | sh _.monads/_.livedesk-taskbar/ops/open_tpmos.sh
 SECTION      | hq_menu_11_label     | cursword
@@ -104,7 +104,7 @@ SECTION      | ai_menu_10_label      | Knowledge
 SECTION      | ai_menu_10_cmd        | sh _.monads/_.livedesk-taskbar/ops/open_knowledge.sh
 # img-hai is an h-ai window. toy.pdl used to put it under toys. That file is gone.
 SECTION      | ai_menu_11_label      | img-hai
-SECTION      | ai_menu_11_cmd        | sh &.hq-apps/img-hai/button.sh run
+SECTION      | ai_menu_11_cmd        | sh '&.hq-apps/img-hai/button.sh' run
 # hai-cli (2026-11-22, owner: "call it hai-cli and add it"): the hai FSM chat window; launcher only, the package is the separate harnecient-hai repo (see &.hq-apps/hai-cli/hai_home.pdl).
 SECTION      | ai_menu_12_label      | hai-cli
 SECTION      | ai_menu_12_cmd        | livedesk:open-hai-cli

@@ -1,0 +1,4 @@
+# taskbar_cmd_quotes.pal - wiring check for the wrapping popup text. See cases/taskbar_cmd_quotes.pdl
+exec ./ops/+x/harness_case_op.+x cases/taskbar_cmd_quotes.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/taskbar_cmd_quotes.pdl
+halt

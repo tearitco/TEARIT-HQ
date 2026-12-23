@@ -1,0 +1,19 @@
+# taskbar_cmd_quotes (2026-12-23, owner: "i clicked cli-hq in 1.hq, it did not open"): a menu row runs through sh -c, and a leading '&' in a path (the house folders &.hq-apps, &.widgits) is shell JOB CONTROL, so
+# `sh &.hq-apps/cli-hq/button.sh run` ran `sh` in the background and then tried `.hq-apps/cli-hq/button.sh` (not found) and the cell did nothing. The path must be quoted: sh '&.hq-apps/x/button.sh' run.
+# Checks: no _cmd row of the live #.desktop/livedesk_taskbar.pdl has an unquoted &. path; a NEGATIVE control (the bad row in a scratch file) is caught; the bad row really fails when run the way a menu runs it.
+RESULTS | ../results/taskbar_cmd_quotes.txt
+ENV | LC_ALL | C
+
+CASE | no-menu-row-has-an-unquoted-ampersand-path
+RUN | sh | -c | grep -cE "_cmd +[|] +[a-z]+ +&[.]" $HOUSE/#.desktop/livedesk_taskbar.pdl; true
+EXPECT_OUT | 0 | no-_cmd-row-runs-a-bare-&.-path-(they-are-all-quoted-or-do-not-start-with-&)
+
+CASE | NEGATIVE-the-bad-row-is-caught-and-really-fails
+SCRATCH |
+WRITE | bad.pdl | SECTION      \p hq_menu_9_cmd       \p sh &.hq-apps/cli-hq/button.sh run\nSECTION      \p hq_menu_8_cmd       \p sh '&.hq-apps/cli-hq/button.sh' run\n
+RUN | sh | -c | grep -cE "_cmd +[|] +[a-z]+ +&[.]" $T/bad.pdl; true
+EXPECT_OUT | 1 | NEGATIVE-the-check-finds-exactly-the-one-unquoted-row-and-not-the-quoted-one
+RUN | sh | -c | mkdir -p "$T/h/&.hq-apps/cli-hq" && printf 'echo ran\n' > "$T/h/&.hq-apps/cli-hq/button.sh" && cd $T/h && sh -c 'sh &.hq-apps/cli-hq/button.sh run' 2>&1; true
+EXPECT_OUT | not found | NEGATIVE-the-unquoted-row-fails-with-not-found-when-run-the-way-a-menu-runs-it
+RUN | sh | -c | cd $T/h && sh -c "sh '&.hq-apps/cli-hq/button.sh' run" 2>&1; true
+EXPECT_OUT | ran | the-quoted-row-runs
