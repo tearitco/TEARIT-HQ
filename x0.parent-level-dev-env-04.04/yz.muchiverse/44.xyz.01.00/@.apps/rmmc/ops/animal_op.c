@@ -15,9 +15,9 @@
 typedef unsigned long long u64;
 static u64 fnv(u64 h, const char *s) { for (; *s; s++) { h ^= (unsigned char)*s; h *= 1099511628211ULL; } return h; }
 typedef struct { char name[16], drop[24], drop2[24]; int hp, dn, pct, rad, dn2; } Kind;
-static Kind K[8]; static int nk;
+static Kind K[16]; static int nk;
 static char host[8][16]; static int nh;
-static void kinds(const char *f) { FILE *p = fopen(f, "r"); char b[200]; if (!p) return; while (fgets(b, sizeof b, p) && nk < 8) { Kind k; k.drop2[0] = 0; k.dn2 = 0; int sc = sscanf(b, "KIND | %15[^ ] | %d | %23[^ ] | %d | %d | %d | %23[^ ] | %d", k.name, &k.hp, k.drop, &k.dn, &k.pct, &k.rad, k.drop2, &k.dn2); if (sc >= 6) { if (sc < 8 || !strcmp(k.drop2, "-")) { k.drop2[0] = 0; k.dn2 = 0; } K[nk++] = k; } } fclose(p); }
+static void kinds(const char *f) { FILE *p = fopen(f, "r"); char b[200]; if (!p) return; while (fgets(b, sizeof b, p) && nk < 16) { Kind k; k.drop2[0] = 0; k.dn2 = 0; int sc = sscanf(b, "KIND | %15[^ ] | %d | %23[^ ] | %d | %d | %d | %23[^ ] | %d", k.name, &k.hp, k.drop, &k.dn, &k.pct, &k.rad, k.drop2, &k.dn2); if (sc >= 6) { if (sc < 8 || !strcmp(k.drop2, "-")) { k.drop2[0] = 0; k.dn2 = 0; } K[nk++] = k; } } fclose(p); }
 typedef struct { int night_cap, night_pct, sp_every, sp_cap, sp_rad; } R2t; static R2t R2 = { 3, 30, 4, 4, 6 };   /* 2026-12-09 defaults; animals.pdl RULE rows override */
 static void rules2(const char *f) { FILE *p = fopen(f, "r"); char b[200]; int v; if (!p) return; while (fgets(b, sizeof b, p)) { if (sscanf(b, "RULE | night_cap | %d", &v) == 1) R2.night_cap = v; else if (sscanf(b, "RULE | night_spawn_pct | %d", &v) == 1) R2.night_pct = v; else if (sscanf(b, "RULE | spawner_every | %d", &v) == 1) R2.sp_every = v; else if (sscanf(b, "RULE | spawner_cap | %d", &v) == 1) R2.sp_cap = v; else if (sscanf(b, "RULE | spawner_radius | %d", &v) == 1) R2.sp_rad = v; } fclose(p); }
 static int hit_dmg = 2, start_min = 3, start_max = 9, night_start = 1080, night_end = 360; static char st_kind[8][16]; static int st_n[8], nst;

@@ -8,6 +8,12 @@ KIND | pig | 8 | pork | 2 | 35 | 3 | - | 0
 KIND | rabbit | 3 | rabbit_meat | 1 | 60 | 4 | - | 0
 KIND | duck | 4 | duck_meat | 1 | 45 | 3 | feather | 1
 KIND | fish | 2 | raw_fish | 1 | 70 | 2 | - | 0
+KIND | deer | 9 | venison | 2 | 40 | 4 | hide | 1
+KIND | dog | 8 | - | 0 | 55 | 4 | - | 0
+KIND | cat | 5 | - | 0 | 55 | 3 | - | 0
+KIND | fox | 6 | fox_pelt | 1 | 50 | 4 | - | 0
+KIND | goat | 8 | goat_meat | 2 | 35 | 3 | goat_milk | 1
+KIND | horse | 14 | - | 0 | 30 | 4 | leather | 1
 # HOSTILE | kind: zombies are HOSTILE, a GAME CONVENTION (Minecraft: hostile mobs spawn in the dark); one row per hostile kind, refused in daylight
 HOSTILE | zombie
 # RULE | name | value

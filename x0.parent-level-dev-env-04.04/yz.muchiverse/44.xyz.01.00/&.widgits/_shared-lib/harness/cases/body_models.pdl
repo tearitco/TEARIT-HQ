@@ -1,5 +1,5 @@
 # body_models (2026-12-24): the pure block _shared-lib/body_models.c through ops/body_model_op: creature bodies as DATA (board-viewer/data/body_models.pdl, read by the 3D engine).
-# Hand values: the shipped file has 8 kinds and 51 boxes (chicken 6, sheep 6, zombie 8, cow 9, pig 7, rabbit 6, duck 6, fish 3); the fish is LIFTed 0.25; with the coat 240 150 50 the fish
+# Hand values: the shipped file has 14 kinds and 95 boxes (chicken 6, sheep 6, zombie 8, cow 9, pig 7, rabbit 6, duck 6, fish 3, plus grok 2026-12-24: deer dog cat fox goat horse = 44); the fish is LIFTed 0.25; with the coat 240 150 50 the fish
 # TAIL is `dark` = 240/2+80, 150/2+40, 50/2 = 200 115 25; the body box is `coat` = 240 150 50 as is; a pig COAT row says 238 160 160. A malformed row is refused naming its line; nothing half-loads.
 # EXPECT_OUT is a substring match, so each run is joined to one line.
 RESULTS | ../results/body_models.txt
@@ -8,7 +8,7 @@ SCRATCH |
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bmo | $HOUSE/&.widgits/_shared-lib/ops/body_model_op.c
 EXPECT_EXIT | 0 | body_model_op-builds-strict
 RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | check
-EXPECT_OUT | OK kinds=8 boxes=51 | the-shipped-file-parses-8-kinds-51-boxes
+EXPECT_OUT | OK kinds=14 boxes=95 | the-shipped-file-parses-14-kinds-95-boxes
 RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | count | cow
 EXPECT_OUT_IS | 9 | a-cow-is-nine-boxes
 RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | count | unicorn

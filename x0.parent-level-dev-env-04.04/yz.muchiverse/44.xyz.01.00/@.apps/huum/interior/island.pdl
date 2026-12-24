@@ -17,6 +17,12 @@ ALLOW | animal | pig
 ALLOW | animal | rabbit
 ALLOW | animal | duck
 ALLOW | animal | fish
+ALLOW | animal | deer
+ALLOW | animal | goat
+ALLOW | animal | dog
+ALLOW | animal | cat
+ALLOW | animal | fox
+ALLOW | animal | horse
 TERRAIN | O | deep_ocean | -3 | 11 | yes
 TERRAIN | H | shallow | -1 | 11 | no
 TERRAIN | L | lake | -2 | 11 | yes
@@ -187,3 +193,9 @@ ANIMAL | sheep | 155 | 50
 ANIMAL | rabbit | 158 | 60
 ANIMAL | fish | 26 | 57
 ANIMAL | fish | 31 | 60
+ANIMAL | deer | 22 | 76
+ANIMAL | goat | 32 | 72
+ANIMAL | dog | 28 | 80
+ANIMAL | cat | 24 | 84
+ANIMAL | fox | 152 | 54
+ANIMAL | horse | 156 | 62

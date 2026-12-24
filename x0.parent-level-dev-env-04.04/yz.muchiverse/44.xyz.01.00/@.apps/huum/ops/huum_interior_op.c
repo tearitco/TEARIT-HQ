@@ -58,7 +58,8 @@ static Terr TR[24]; static int ntr; static int scenery_boxes;
 static Tree TT[96]; static int ntt;
 static Tree AN[24]; static int nani;                       /* ANIMAL rows: kind, x, y (same shape as a tree row) */
 static char tkn[8][16]; static int tkv[8][3], ntk;         /* tree kinds: name, trunk, crown_r, crown_h (rmmc biomes.pdl TREE rows) */
-static char akn[8][16]; static int akh[8], nak;            /* animal kinds: name, hp (rmmc animals.pdl KIND rows) */
+static char akn[16][16]; static int akh[16], nak;            /* animal kinds: name, hp (rmmc animals.pdl KIND rows) */
+#define ANIMAL_BOX_BUDGET 48                                /* = BV_ANIMAL_BOX_BUDGET in bv_render_3d.c: the engine draws at most this many animal boxes */
 #define SCENERY_BOXES 108                                   /* the engine draws 128 boxes a frame (BV_GPU_MAX_BOX); the marine and the cursor need about 20, scenery may use the rest */
 static int win_xy[128][2]; static int nwin, window_levels = 1;
 static int island_on = 0, ox = 0, oy = 0;
@@ -280,7 +281,7 @@ static void load_scenery_kinds(void) {
     snprintf(bp, sizeof bp, "%s/@.apps/rmmc/biomes.pdl", house_dir); f = fopen(bp, "r");
     if (f) { while (fgets(ln, sizeof ln, f) && ntk < 8) { char *fl[8]; if (ln[0] == '#') continue; int n = split(ln, fl, 8); if (n >= 7 && !strcmp(fl[0], "TREE")) { snprintf(tkn[ntk], sizeof tkn[ntk], "%s", fl[1]); tkv[ntk][0] = atoi(fl[4]); tkv[ntk][1] = atoi(fl[5]); tkv[ntk][2] = atoi(fl[6]); ntk++; } } fclose(f); }
     snprintf(bp, sizeof bp, "%s/@.apps/rmmc/animals.pdl", house_dir); f = fopen(bp, "r");
-    if (f) { while (fgets(ln, sizeof ln, f) && nak < 8) { char *fl[10]; if (ln[0] == '#') continue; int n = split(ln, fl, 10); if (n >= 3 && !strcmp(fl[0], "KIND")) { snprintf(akn[nak], sizeof akn[nak], "%s", fl[1]); akh[nak] = atoi(fl[2]); nak++; } } fclose(f); }
+    if (f) { while (fgets(ln, sizeof ln, f) && nak < 16) { char *fl[10]; if (ln[0] == '#') continue; int n = split(ln, fl, 10); if (n >= 3 && !strcmp(fl[0], "KIND")) { snprintf(akn[nak], sizeof akn[nak], "%s", fl[1]); akh[nak] = atoi(fl[2]); nak++; } } fclose(f); }
 }
 static int tree_kind(const char *k) { for (int i = 0; i < ntk; i++) if (!strcmp(tkn[i], k)) return i; return -1; }
 static int animal_kind(const char *k) { for (int i = 0; i < nak; i++) if (!strcmp(akn[i], k)) return i; return -1; }
@@ -295,7 +296,7 @@ static const BmTable *species_table(void) {
 static int species_boxes(const char *k) { return bm_count(species_table(), k); }
 static void species_coat(const char *k, int *r, int *g, int *b) { bm_coat(species_table(), k, r, g, b); }
 static void scenery_check(void) {      /* kinds exist, every row stands on land and on its own cell, and the box budget holds */
-    load_scenery_kinds(); int boxes = 0;
+    load_scenery_kinds(); int boxes = 0, abox = 0;
     for (int i = 0; i < ntt; i++) {
         int k = tree_kind(TT[i].kind); if (k < 0) { BAD("island: tree kind %s is not a TREE row of rmmc biomes.pdl", TT[i].kind); continue; }
         const Terr *g = (TT[i].x >= 0 && TT[i].y >= 0 && TT[i].x < gw && TT[i].y < gh) ? terr_of(grid[TT[i].y][TT[i].x]) : NULL;
@@ -308,8 +309,9 @@ static void scenery_check(void) {      /* kinds exist, every row stands on land 
         const Terr *g = (AN[i].x >= 0 && AN[i].y >= 0 && AN[i].x < gw && AN[i].y < gh) ? terr_of(grid[AN[i].y][AN[i].x]) : NULL;
         { int fish = !strcmp(AN[i].kind, "fish"); int wat = g && (RC.water[(unsigned char)grid[AN[i].y][AN[i].x]] || (!relief_on && g->level < 1)); if (!g || (fish ? !wat : (wat || (!relief_on && g->level < 1)))) BAD("island: %s at %d,%d is not on %s", AN[i].kind, AN[i].x, AN[i].y, fish ? "water" : "land"); }
         for (int j = 0; j < ntt; j++) if (TT[j].x == AN[i].x && TT[j].y == AN[i].y) BAD("island: animal %s at %d,%d stands on a tree", AN[i].kind, AN[i].x, AN[i].y);
-        boxes += species_boxes(AN[i].kind);
+        abox += species_boxes(AN[i].kind);
     }
+    boxes += abox < ANIMAL_BOX_BUDGET ? abox : ANIMAL_BOX_BUDGET;   /* the engine culls animals to the nearest 48 boxes (box_cull.c), so only that many can ever compete with the trees */
     if (boxes > SCENERY_BOXES) BAD("island: the scenery would use about %d boxes, the engine draws 128 a frame and %d are left for it", boxes, SCENERY_BOXES);
     scenery_boxes = boxes;
 }
