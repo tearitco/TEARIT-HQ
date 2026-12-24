@@ -1293,6 +1293,8 @@ static int g_xelector_x = 0, g_xelector_y = 0, g_xelector_z = 0;
 static int g_ray_hit = 0;
 static int g_ray_x = 0, g_ray_y = 0, g_ray_z = 0;
 static char g_xelector_possessed_id[64] = "";
+/* FIRST PERSON PINNED TO THE BODY (2026-12-24, owner: "pin first person to that entity's literal body on the map, no fake voxel, move the human arms forward"): the possessed rig's HEAD centre (world units, stored while its boxes are drawn) is the next frame's eye; g_fp_age counts frames since it was stored (0 = this frame), so a rig that is not drawn gives the old camera back. */
+static double g_fp_head[3] = { 0, 0, 0 }; static int g_fp_head_ok = 0, g_fp_age = 99;
 
 /* REAL, NEW 2026-08-04, direct instruction ("sun and moon will have
  * their own directory as pieces/entities") - real, persistent
@@ -1371,7 +1373,7 @@ static void bv_set_kv_str(const char *path, const char *key, const char *val);
 /* AUTO POSSESS (2026-12-24, owner: "why am i not controlling anyone"; plan HUUM-HOUSE-SYSTEMS section 3): a fresh window of a page whose cells.txt says `auto_possess=<token>` opens CONTROLLING that token, ONCE per window (the possession is written to the xelector state.txt like a `]` press, so the arrows follow it; releasing it with the release key is respected afterwards). A page with no such line (every other desk) is untouched. */
 static void xel_auto_possess(const char *state_path) {
     static char applied[200]; char tag[200];
-    if (!g_mk.autoposs[0] || !strcmp(g_mk.autoposs, "none")) return;
+    if (!g_mk.autoposs[0] || !strcmp(g_mk.autoposs, "none")) { applied[0] = 0; return; }   /* another page (the title): re-arm, so coming back to the house possesses again (a page change clears possessed_id); releasing it inside the house is respected */
     snprintf(tag, sizeof tag, "%.100s|%.60s", state_path, g_mk.autoposs); if (!strcmp(applied, tag)) return;
     snprintf(applied, sizeof applied, "%s", tag);
     if (g_xelector_possessed_id[0] && strcmp(g_xelector_possessed_id, "none") != 0 && strcmp(g_xelector_possessed_id, "-") != 0) return;   /* already controlling someone */
@@ -3532,9 +3534,13 @@ static Camera build_camera(int camera_mode, double yaw_deg, double pitch_deg,
          * eye isn't dead-center in its own cell at all, sitting instead
          * nearer the cell's forward edge) - both real, generous safety
          * margins, not just a minimal fix. */
+        if (g_fp_head_ok && g_fp_age <= 2) { cam.eye.x = g_fp_head[0] + fp_face_dist * sin(yaw) + pan_x; cam.eye.y = g_fp_head[1]; cam.eye.z = g_fp_head[2] + fp_face_dist * cos(yaw) + pan_z; }   /* the eye IS the body's head (the one-frame lag is invisible) */
+        else {
         cam.eye.x = anchor_x + fp_face_dist * sin(yaw) + pan_x;
         cam.eye.y = anchor_h + fp_eye_height + z_level * 2.0;
         cam.eye.z = anchor_z + fp_face_dist * cos(yaw) + pan_z;
+        }
+        g_fp_age++;
     } else if (camera_mode == 2) {
         /* w/a/s/d pan + c/v height offset the follow-camera in modes 1/2
          * too (direct instruction 2026-09-09 - wasd in every mode). */
@@ -4196,7 +4202,8 @@ static int render_one_frame(void) {
         /* a VOXEL desk (event_lift=1, rmmc): the cursor / controlled character stands ON the top of its cell's column, the same rule the map events use (lift = extrusion - 1), so the follow camera tracks the real floor height
          * (owner 2026-11-26: the camera ignored the level and the character drifted to the frame edge in the low trench; the driver's sync_view wrote pos_z for the same reason, a stopgap this replaces) */
         if (g_mk.evlift && g_mk.glyph && g_xelector_present && g_xelector_x >= 0 && g_xelector_y >= 0 && g_xelector_x < g_mk.w && g_xelector_y < g_mk.h) {
-            unsigned char gc = (unsigned char)g_mk.glyph[g_xelector_y * g_mk.w + g_xelector_x]; int gh = gc < 128 ? g_mk.zh[gc] : 0; g_xelector_z = gh > 1 ? gh : 1; }
+            unsigned char gc = (unsigned char)g_mk.glyph[g_xelector_y * g_mk.w + g_xelector_x]; int gh = gc < 128 ? g_mk.zh[gc] : 0; g_xelector_z = gh > 1 ? gh : 1;
+            if (gh <= 1 && g_mk.evsink && gc < 128 && g_mk.zs[gc] > 0) g_xelector_z = 1 - g_mk.zs[gc]; }   /* 2026-12-24 (owner: first person floats off the map; "real entity human eye, pinned, no faking"): on a SUNK column (event_lift=2, the huum house on its mountain) the map events are lowered by zs (the event loop below: lift = -zs), so the camera anchor, which is that lift + 1, must follow the same rule or the eye stays at the flat-floor height, zs levels above the body. Only event_lift=2 desks (huum) take this branch: rmmc is unchanged. */
     }
     if (maker_ground) {
         g_hero_present = 0;
@@ -5391,7 +5398,7 @@ static int render_one_frame(void) {
                 } else {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
                 if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); else if (g_mk.evsink) { int zs = g_mk.zs[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (zs > 0) lift = -(float)zs; } }   /* D114: stand on the column top (D292: a sunk column when event_lift=2) */
-                if (g_mk.evlift && g_mk.ev[i].index > 0 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
+                if (g_mk.evlift && g_mk.ev[i].index > 0 && g_mk.ev[i].index < 100000 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* 2026-12-24: an index of 100000 or more is a WALK CLOCK STAMP (Doom rows), not a level: without this bound a walking huum marine was drawn 38 million blocks up in the sky, which the owner saw as the first person camera "floating off the map upside down" after the first step */   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
                 if (bv_rig_is(g_mk.ev[i].name)) { g_rig_drawn = 1;      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
                     float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt); BV_ANIM_TS(rt);
                     bv_rig_colors(g_mk.key, g_mk.ev[i].name, rfb, rc, &rmask);
@@ -5402,16 +5409,17 @@ static int render_one_frame(void) {
                         if (hit) for (int k = 0; k < 12; k++) { rc[k][0] = 255; rc[k][1] = 32; rc[k][2] = 32; } }
                     int rpat = g_mk.ev[i].pat;   /* 2026-12-23: a walk pose (pattern 1 or 2) on a row whose index field is a clock stamp (>= 100000, ms mod 1e9 like the monster walk stamps) expires by itself after rig_walk_ms (arrow_config, default 450): the engine keeps no memory, the row says WHEN; small indexes (rmmc) keep the pose the row says */
                     if ((rpat == 1 || rpat == 2) && g_mk.ev[i].index >= 100000) { struct timespec wt; clock_gettime(CLOCK_MONOTONIC, &wt); BV_ANIM_TS(wt); long long wel = ((long long)wt.tv_sec * 1000 + wt.tv_nsec / 1000000) % 1000000000LL - (long long)g_mk.ev[i].index; if (wel < 0) wel += 1000000000LL; char wc[PATH_BUF]; snprintf(wc, sizeof wc, "%s/pieces/system/arrow_config.txt", g_focus_root[0] ? g_focus_root : project_root); if (wel > read_kv_int(wc, "rig_walk_ms", 450)) rpat = 0; }
+                    int fp_body = (camera_mode == 1 && g_xelector_possessed_id[0] && !strcmp(g_mk.ev[i].name, g_xelector_possessed_id) && g_mk.ev[i].pat != BV_RIG_POSE_LYING); int rdir = g_mk.ev[i].dir; if (fp_body) { rpat = 9; double yr = cam_yaw * 3.14159265358979 / 180.0, ys = sin(yr), yc = cos(yr); rdir = (fabs(ys) >= fabs(yc)) ? (ys > 0 ? 6 : 4) : (yc > 0 ? 2 : 8); }   /* and the body FACES where the camera looks (cardinal): the Doom walk turns the body to its last step, which left the arms pointing sideways or behind the eye */   /* first person on the possessed body: pose 9 = the rig file's fp_hold (arms forward, DATA in rig_<name>.pdl) */
                     float rup[7][3], rpv[7][3]; int rtl[7] = { 0 };   /* STAGE 2 (2026-12-23): per limb the turn the shader applies (bv_rig_anim_draw.h) */
                     int rn = 0; { /* SCHEMA 2 (stage 1): a rig file with PART/ANIM/STATE rows is posed by the shared evaluator; no such rows (or not the six named parts) = the old stepped rig below. The phase is the wall clock plus a per-actor offset from the NAME (stable while the actor walks, so no pops, and two actors do not breathe in step). */
                         long long nms = (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000; const BvaRig *r2 = bv_rig2_get(g_mk.key, g_mk.ev[i].name, nms);
                         if (r2) { float rb2[7][6]; int rci2[7]; unsigned nh = 0; float up2[7][3], pv2[7][3]; int tl2[7] = { 0 }; for (const char *nc = g_mk.ev[i].name; *nc; nc++) nh = nh * 31u + (unsigned char)*nc;
-                            int n2 = bv_rig2_boxes(r2, g_mk.ev[i].dir, rpat, (float)((nms + (long long)(nh % 2400u)) % 8400000LL), rb2, rci2, up2, pv2, tl2); if (n2 >= 6) { memcpy(rb, rb2, sizeof rb2); for (int k = 0; k < n2; k++) { rci[k] = rci2[k]; rtl[k] = tl2[k]; for (int j = 0; j < 3; j++) { rup[k][j] = up2[k][j]; rpv[k][j] = pv2[k][j]; } } rn = n2; } } }
-                    if (access("pieces/display/.gpu_debug", F_OK) == 0) { FILE *rdf = fopen("pieces/display/engine_debug.log", "a"); if (rdf) { fprintf(rdf, "rig %s schema2=%d rn=%d dir=%d pat=%d head_y0=%.3f ms=%lld film=%lld\n", g_mk.ev[i].name, bv_rig2_get(g_mk.key, g_mk.ev[i].name, (long long)rt.tv_sec * 1000) ? 1 : 0, rn, g_mk.ev[i].dir, g_mk.ev[i].pat, rn ? rb[0][1] : -1.0f, (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000, g_film_ms); fclose(rdf); } }
-                    if (!rn) rn = bv_rig_boxes_ex(1, rmask, g_mk.ev[i].dir, rpat, (int)(((long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000) / 140), rb, rci);
+                            int n2 = bv_rig2_boxes(r2, rdir, rpat, (float)((nms + (long long)(nh % 2400u)) % 8400000LL), rb2, rci2, up2, pv2, tl2); if (n2 >= 6) { memcpy(rb, rb2, sizeof rb2); for (int k = 0; k < n2; k++) { rci[k] = rci2[k]; rtl[k] = tl2[k]; for (int j = 0; j < 3; j++) { rup[k][j] = up2[k][j]; rpv[k][j] = pv2[k][j]; } } rn = n2; } } }
+                    if (access("pieces/display/.gpu_debug", F_OK) == 0) { FILE *rdf = fopen("pieces/display/engine_debug.log", "a"); if (rdf) { fprintf(rdf, "rig %s schema2=%d rn=%d dir=%d pat=%d head_y0=%.3f ms=%lld film=%lld\n", g_mk.ev[i].name, bv_rig2_get(g_mk.key, g_mk.ev[i].name, (long long)rt.tv_sec * 1000) ? 1 : 0, rn, rdir, g_mk.ev[i].pat, rn ? rb[0][1] : -1.0f, (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000, g_film_ms); fclose(rdf); } }
+                    if (!rn) rn = bv_rig_boxes_ex(1, rmask, rdir, rpat, (int)(((long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000) / 140), rb, rci);
                     if (g_mk.ev[i].pat == BV_RIG_POSE_LYING) {   /* 2026-12-01 (Doom death pose): the figure lies on the floor along its facing. Its height (0 to 1.8 blocks above the feet) becomes its
                        * distance along the facing (x 0.55, centred on the cell: the 1.8 block figure fits in the cell); each box is 0.12 high; the side extents (the width) stay. Numbers here are presentation only. */
-                        int lfx = 0, lfz = 1; bv_rig_facing(g_mk.ev[i].dir, &lfx, &lfz);
+                        int lfx = 0, lfz = 1; bv_rig_facing(rdir, &lfx, &lfz);
                         int fi = lfx ? 0 : 2, sg = lfx ? lfx : lfz;   /* the forward min index in rb (x0 or z0); the sign of the forward axis */
                         for (int rp = 0; rp < rn; rp++) {
                             float d0 = rb[rp][1] * 0.55f - 0.5f, d1 = rb[rp][4] * 0.55f - 0.5f, lo = d0 < d1 ? d0 : d1, hi = d0 < d1 ? d1 : d0;
@@ -5420,7 +5428,7 @@ static int render_one_frame(void) {
                         } }
                     /* SKIN: with a rig_<name>.skin.csv beside the desk each of the six limb boxes carries a small voxel MODEL (one box slot, the box size is the voxel scale: 1/16 block pixels), so the sprite's whole pattern shows, not one colour a limb;
                      * the hair / sleeve / shoe / face extras are in the skin already, so they are skipped. No file: the flat-colour boxes as before. */
-                    const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(g_mk.ev[i].dir, &sfx, &sfz);
+                    const unsigned char *skv = NULL; int sdim[3] = { 0, 0, 0 }, sfx = 0, sfz = 1; bv_rig_facing(rdir, &sfx, &sfz);
                     int skhit = 0; { char hn2[48]; snprintf(hn2, sizeof(hn2), "hurt:%s", g_mk.ev[i].name + 4); for (int hj = 0; hj < g_mk.ev_n && !skhit; hj++) skhit = !strcmp(g_mk.ev[hj].name, hn2) && g_mk.ev[hj].x == g_mk.ev[i].x && g_mk.ev[hj].y == g_mk.ev[i].y; }   /* 2026-12-09: the hurt flash must show on a PAINTED rig too: the flat-colour recolour above only reaches the limb boxes, and a skin model covers them */
                     const BvVanimEnt *vaE = bv_vanim_get(g_mk.key, g_mk.ev[i].name); int vdone = 0;      /* D258: a rig whose rig file has a MODEL row (a baked voxel animation) is ONE box carrying the frame of its state's clip; no row or no usable file = the limb boxes below */
                     if (vaE && sc.model_n < BV_MODEL_SOFT) {
@@ -5440,6 +5448,10 @@ static int render_one_frame(void) {
                             sc.model_dim[mm][0] = vdim[0]; sc.model_dim[mm][1] = vdim[1]; sc.model_dim[mm][2] = vdim[2]; sc.box[sc.box_n - 1].model = mm; vdone = 1; } }
                     int skinned = bv_rig_skin_get(g_mk.key, g_mk.ev[i].name, sfx, sfz, 0, &skv, sdim) != NULL;
                     if (!vdone) for (int rp = 0; rp < rn; rp++) { const unsigned char *k = rc[rci[rp]]; if (skinned && rp >= 7) break;
+                        if (fp_body) { float fcx = (rb[rp][0] + rb[rp][3]) * 0.5f, fcy = (rb[rp][1] + rb[rp][4]) * 0.5f, fcz = (rb[rp][2] + rb[rp][5]) * 0.5f, fwx = rb[rp][3] - rb[rp][0];   /* the eye is inside the head: hide head and torso (parts 0 and 1 in the six-box order head, torso, arm, arm, leg, leg; the head is the higher of the two) and every extra part (6 and up: the gun, hair, sleeves); keep arms and legs. BY INDEX, not by shape: a geometric test broke when the arms were pulled in beside the head */
+                            if (rp < 2 || rp >= 6) { if (rp < 2 && fcy > 1.2f) { g_fp_head[0] = g_mk.ev[i].x + 0.5 + fcx; g_fp_head[1] = 1.0 + lift + fcy; g_fp_head[2] = g_mk.ev[i].y + 0.5 + fcz; g_fp_head_ok = 1; g_fp_age = 0; } continue; }
+                            (void)fwx; (void)fcx;
+                            if (access("pieces/display/.gpu_debug", F_OK) == 0) { FILE *fdf = fopen("pieces/display/engine_debug.log", "a"); if (fdf) { fprintf(fdf, "fp part %d box %.3f %.3f %.3f  %.3f %.3f %.3f  tl=%d up=%.2f %.2f %.2f pv=%.2f %.2f %.2f eye=%.2f %.2f %.2f\n", rp, rb[rp][0], rb[rp][1], rb[rp][2], rb[rp][3], rb[rp][4], rb[rp][5], rp < 7 ? rtl[rp] : -1, rup[rp < 7 ? rp : 0][0], rup[rp < 7 ? rp : 0][1], rup[rp < 7 ? rp : 0][2], rpv[rp < 7 ? rp : 0][0], rpv[rp < 7 ? rp : 0][1], rpv[rp < 7 ? rp : 0][2], g_fp_head[0], g_fp_head[1], g_fp_head[2]); fclose(fdf); } } }
                         int bn0 = sc.box_n;
                         ADDBOX(g_mk.ev[i].x + 0.5f + rb[rp][0], 1.0f + lift + rb[rp][1], g_mk.ev[i].y + 0.5f + rb[rp][2], g_mk.ev[i].x + 0.5f + rb[rp][3], 1.0f + lift + rb[rp][4], g_mk.ev[i].y + 0.5f + rb[rp][5], k[0], k[1], k[2], 0);
                         if (rp < 7 && rtl[rp] && sc.box_n > bn0) { BvGpuBox *tb = &sc.box[sc.box_n - 1]; tb->up_x = rup[rp][0]; tb->up_y = rup[rp][1]; tb->up_z = rup[rp][2]; tb->pv_x = g_mk.ev[i].x + 0.5f + rpv[rp][0]; tb->pv_y = 1.0f + lift + rpv[rp][1]; tb->pv_z = g_mk.ev[i].y + 0.5f + rpv[rp][2]; }   /* STAGE 2: the limb is turned about its joint by the shader (oriented box) */
@@ -5841,6 +5853,7 @@ static int render_one_frame(void) {
                     float x0, y0, z0, yw, slot, board, cc[3][3];
                     if (i == 0) { x0 = g_mesh.x; y0 = g_mesh.y; z0 = g_mesh.z; yw = g_mesh.yaw_deg; slot = 0.0f; board = g_mesh.board0; for (int k = 0; k < 3; k++) { cc[0][k] = g_mesh.col[k]; cc[1][k] = g_mesh.gcol[0][k]; cc[2][k] = g_mesh.gcol[1][k]; } }
                     else { const float *v = g_mesh.inst[i - 1]; x0 = v[0]; y0 = v[1]; z0 = v[2]; yw = v[3]; slot = v[4]; board = v[5]; for (int c = 0; c < 3; c++) for (int k = 0; k < 3; k++) cc[c][k] = v[6 + c * 3 + k] / 255.0f; }
+                    if (camera_mode == 1 && g_fp_head_ok && g_fp_age <= 2 && fabsf(x0 - (float)g_fp_head[0]) < 0.7f && fabsf(y0 - (float)g_fp_head[2]) < 0.7f) continue;   /* first person: the eye is inside the possessed body, so its MakeHuman mesh twin is not drawn (it filled the view with sky from inside its head) */
                     sc.mesh_ipos[n][0] = x0; sc.mesh_ipos[n][1] = z0 - by - (board > 0.5f ? 0.0f : bhs); sc.mesh_ipos[n][2] = y0; sc.mesh_ipos[n][3] = g_mesh.scale;
                     sc.mesh_iyaw[n] = yw * 3.14159265f / 180.0f; sc.mesh_iinfo[n][0] = slot; sc.mesh_iinfo[n][1] = board; sc.mesh_iinfo[n][2] = 0.0f; sc.mesh_iinfo[n][3] = 0.0f;
                     for (int c = 0; c < 3; c++) for (int k = 0; k < 3; k++) sc.mesh_icol[n][c][k] = cc[c][k];
@@ -6455,7 +6468,7 @@ static int render_one_frame(void) {
         g_mm_selx = selector_x; g_mm_sely = selector_y;
     }
     bv_draw_hud(focused_project_root, current_z, selector_x, selector_y);
-    if (camera_mode == 1) bv_draw_hand(focused_project_root);      /* first-person held item and arm (held.txt), after the HUD so it paints over the world only */
+    if (camera_mode == 1 && g_fp_age != 0) bv_draw_hand(focused_project_root);   /* the voxel view-model only when the possessed body was NOT drawn this frame (age 0): the body's own arms are the picture */      /* first-person held item and arm (held.txt), after the HUD so it paints over the world only */
     bv_aim_write(focused_project_root, g_aim_on);      /* AIM (D147): publish what the crosshair is on (rewritten only on change) */
     if (g_aim_on) { if (g_aim_hit && !g_aim_wired) bv_draw_aim_outline(&cam); bv_draw_crosshair(); }      /* AIM (D147): the crosshair (and on the CPU path the block outline), only where aim is on */
 

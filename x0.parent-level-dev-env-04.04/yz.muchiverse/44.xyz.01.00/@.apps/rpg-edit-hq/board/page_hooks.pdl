@@ -16,3 +16,5 @@ HOOK | page_change | @.apps/doom/ops/+x/doom_stamp_op.+x | ${HOUSE} book huum fe
 HOOK | page_change | @.apps/doom/ops/+x/doom_portal_op.+x | ${HOUSE} feed ${BOOK}
 # 2026-12-23 (owner: "add the clock"): the huum people walk and talk by themselves. `huum_life_op ensure` starts their clock (a registered process, one tick a second) when THIS window shows the huum Interior page; it does nothing on any other book or page, and the clock ends by itself when no window shows the interior.
 HOOK | page_change | @.apps/huum/ops/+x/huum_life_op.+x | ${HOUSE} ensure ${BOOK} ${PAGE}
+# 2026-12-24 (owner: "i should be dropped into control ez af"): the huum Interior page drops the player INTO the house (once per engine session of the window): marine at the start, controlling (cells.txt auto_possess), bare hands, In: ON, first person. Case huum_enter.
+HOOK | page_change | @.apps/huum/ops/+x/huum_enter_op.+x | ${HOUSE} ${BOOK} ${PAGE}

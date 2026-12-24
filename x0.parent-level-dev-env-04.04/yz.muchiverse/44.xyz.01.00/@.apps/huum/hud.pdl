@@ -1,0 +1,13 @@
+# hud.pdl for HUUM (2026-12-24, owner: the hotbar still shows Doom's pistol, ammo and keys in the house). A book opts in by this file (hud_op page reads @.apps/<book>/hud.pdl); huum had none, so a window kept whatever hud_ui.txt it was born with (the Doom one). Same format as @.apps/doom/hud.pdl (header of &.widgits/_shared-lib/ops/hud_op.c).
+# Health and food above the hotbar; the hotbar shows ONLY what the person holds (bare hands: `hand`). No ammo, no keys, no rubber: a house has none of that.
+STAT | health | number | hp     | 100 | -  | -  | -  | -  | HP    | above_hotbar | always
+STAT | hunger | number | hunger | 10  | -  | -  | -  | -  | FOOD  | above_hotbar | always
+STAT | gun    | word   | item   | -   | -  | -  | -  | -  | -     | hotbar       | always
+# THIS WINDOW'S OWN UI (a window shows only its own game): clear the shared editor feed's game bar.
+SET | gmbar_on |
+SET | gm_pop |
+SET | gm_title |
+SET | gm_chat_title |
+SET | gm_nl | 0
+SOURCE | @.apps/huum/huum-pchq/pieces/system/maps/huum/state.pdl
+SOURCE | @.apps/rpg-edit-hq/rpg-edit-hq-pchq/pieces/system/held.txt

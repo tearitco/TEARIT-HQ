@@ -322,8 +322,8 @@ static char *slurp_all(const char *p) { FILE *f = fopen(p, "r"); long n; char *b
 /* GLASS AND MIRRORS as real engine CELL SHAPES (2026-12-24; the first try was geom3d panes, which the owner saw FLOATING and opaque): the GPU shader already draws a voxedit cell of shape 6 as a see-through GLASS block (about 35 percent glass over what lies behind) and shape 7 as a MIRROR block that reflects once
  * (bv_raymarch.frag). The desk's voxedit.txt rows are `x z level slot shape` (level 0 = the floor block). A window is a low wall cell (letter X, sill 1 high, nothing above it up to the wall top): GLASS fills the open levels above the sill (GLASS_LO..GLASS_HI), so it sits on the sill and meets the wall top by construction, with real alpha.
  * Every bathroom gets one MIRROR block in the middle of its west wall ring at head height (levels 1 and 2). The island offset is added when the island is on. */
-#define GLASS_LO 2
-#define GLASS_HI 3
+#define GLASS_LO 1
+#define GLASS_HI 2
 static int write_voxedit(const char *dir) {
     char *o = (char *)malloc(262144); size_t k = 0;
     if (!o) return 0;

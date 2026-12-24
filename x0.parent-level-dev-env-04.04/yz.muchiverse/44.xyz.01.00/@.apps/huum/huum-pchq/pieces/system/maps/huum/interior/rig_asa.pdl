@@ -90,3 +90,18 @@ TRACK | place | arm_r | rot_x | 350 | -40 | sine
 TRACK | place | arm_l | rot_x | 0   | -70 | sine
 TRACK | place | arm_l | rot_x | 350 | -40 | sine
 # idle 2026-12-23: head bob and arm sway enlarged so the idle reads on screen (head +0.035, arms +-8 degrees; was 0.009 and +-2, under one pixel)
+
+# FIRST PERSON HOLD (2026-12-24, owner: "pin first person to the body, move the human arms forward, no fake voxel"): the engine selects pose 9 for the POSSESSED rig in first person (bv_render_3d.c fp_body), hides head and torso (the eye is in the head) and draws this body's own arms. Arms forward about 75 degrees with a slow breath, a head bob like the idle. Numbers are DATA: change them here.
+ANIM | fp_hold | 4000 | loop
+STATE | 9 | fp_hold | 120
+TRACK | fp_hold | head  | pos_y | 0    | 0.675 | sine
+TRACK | fp_hold | head  | pos_y | 2000 | 0.700 | sine
+# the arms of the first-person hold (2026-12-24, MEASURED from the debug log: rot_x +90 points the arm along local -z = forward; pivots start at x +-0.34 beside the head, which put the arms outside the view): pulled in to x +-0.15 and pushed forward 0.4 so two forearms converge in front of the eye, flat, with a slow breath.
+TRACK | fp_hold | arm_r | rot_x | 0    | -90 | sine
+TRACK | fp_hold | arm_r | rot_x | 2000 | -86 | sine
+TRACK | fp_hold | arm_l | rot_x | 0    | -90 | sine
+TRACK | fp_hold | arm_l | rot_x | 2000 | -86 | sine
+TRACK | fp_hold | arm_r | pos_x | 0    | 0.15 | sine
+TRACK | fp_hold | arm_l | pos_x | 0    | -0.15 | sine
+TRACK | fp_hold | arm_r | pos_z | 0    | 0.4 | sine
+TRACK | fp_hold | arm_l | pos_z | 0    | 0.4 | sine

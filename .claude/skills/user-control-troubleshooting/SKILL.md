@@ -41,3 +41,9 @@ Write what changed into the huum plan doc (`16.game/HUUM-HOUSE-SYSTEMS-...-PLAN-
 - **A relay letter key is not a real key.** `KEY_PRESSED: 117` reaches the engine only when Interact is armed AND the X window has focus (`g_x11_window_focused`, set by a real X KeyPress; only Esc forces it). `bv_keys` writes the ENGINE file and skips both gates. So a relay test of y/u/i/o can fail while the owner's real keys work: use `bv_keys` to prove the engine and say so; arrows and digits do pass through the relay.
 - **Judge a Doom-path body by the ledger.** A `rig:` token in a doom-rules book moves through `DOOM_HANGAR:move` rows (`play.txt`, `play_state.txt`, `events.txt`), never the xelector cursor file.
 - **One verb drops you in:** `PCHQ_PKG=<window package> sh @.apps/piececraft-hq/ops/doom_event.sh huum_enter` (archive play ledger, START row, project, events, bodies, held=hand, In on if off, first person). Possession itself is the page's `auto_possess=` line.
+
+## 7. Added late 2026-12-24
+Never test in the window the owner is using: open a NEW one, close yours by exact pid (window and the engine pid shown as `pid N` in the HUD). A hook's page argument is the label ("Interior"). The default package keeps `board/state/ui.txt` beside it. First person must sit at the body's eye: the camera anchor follows the same sunk-column lift as the body (`event_lift=2` only). Full wisdom: book `16.game/CLAUDE-LEARNINGS-WISDOM-HUUM-CONTROLS-NIGHT-2026-12-24.md` (copy in XO dec-24).
+
+## 8. Pitfall to guard: the camera after the first STEP (2026-12-24)
+Test the camera STANDING, then after 3 arrow steps, a turn and a page change, and read `eye=` in `pieces/display/scene_report.txt`: a huge y means a walk clock stamp was read as a level (HOUSE_CODE_PITFALLS.md, "First-person camera floating..."). The owner found it before I did because I only photographed a standing body.

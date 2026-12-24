@@ -1,0 +1,31 @@
+# huum_enter (2026-12-24, owner: "hook huum_enter on window open"): the page_change hook op huum_enter_op drops the player into the huum house ONCE PER ENGINE SESSION of a window, and only on book huum page interior. --dry prints the line it would run (nothing starts). Hand values: first call ENTER, second call with the same session SKIP, another page SKIP, another book SKIP, a NEW session ENTER again; a window with no PCHQ_PKG exits 3. The hook row exists in page_hooks.pdl.
+RESULTS | ../results/huum_enter.txt
+CASE    | huum_enter
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/he.+x | $HOUSE/@.apps/huum/ops/huum_enter_op.c
+EXPECT_EXIT | 0 | the-op-builds-strictly
+RUN | sh | -c | mkdir -p $T/pkg/board/state $T/pkg/pieces/system; printf 'bv_session=/s/one\n' > $T/pkg/board/state/ui.txt
+ENV | PCHQ_PKG | $T/pkg
+RUN | $T/he.+x | /h | huum | interior | --dry
+EXPECT_OUT | ENTER sh '/h/&.widgits/_shared-lib/kh_spawn.sh' | first-open-of-the-house-enters-through-the-process-funnel
+EXPECT_OUT | huum_enter | and-runs-the-huum_enter-verb
+RUN | $T/he.+x | /h | huum | interior | --dry
+EXPECT_OUT | SKIP already-entered-this-session | the-same-session-never-restarts-the-game
+RUN | $T/he.+x | /h | huum | e1m1_hangar | --dry
+EXPECT_OUT | SKIP not-huum-interior | another-page-does-nothing
+RUN | $T/he.+x | /h | doom | interior | --dry
+EXPECT_OUT | SKIP not-huum-interior | another-book-does-nothing
+RUN | $T/he.+x | /h | huum | Interior | --dry
+EXPECT_OUT | SKIP already-entered-this-session | the-hook-passes-the-label-Interior-with-a-capital-and-it-counts-as-the-page
+RUN | sh | -c | printf 'bv_session=/s/two\n' > $T/pkg/board/state/ui.txt
+RUN | $T/he.+x | /h | huum | interior | --dry
+EXPECT_OUT | ENTER sh | a-new-engine-session-enters-again
+RUN | sh | -c | mkdir -p $T/def/pkg/pieces/system $T/def/board/state; printf 'bv_session=/s/def\n' > $T/def/board/state/ui.txt
+ENV | PCHQ_PKG | $T/def/pkg
+RUN | $T/he.+x | /h | huum | Interior | --dry
+EXPECT_OUT | ENTER sh | the-default-package-finds-its-session-beside-the-package
+RUN | $T/he.+x | /h | huum | Interior | --dry
+EXPECT_OUT | SKIP already-entered-this-session | and-only-once-never-an-empty-marker-that-restarts-the-game-on-every-page-change
+RUN | grep | -c | huum_enter_op | $HOUSE/@.apps/rpg-edit-hq/board/page_hooks.pdl
+EXPECT_OUT | 1 | the-hook-row-is-installed-in-page_hooks
+CLEAN |

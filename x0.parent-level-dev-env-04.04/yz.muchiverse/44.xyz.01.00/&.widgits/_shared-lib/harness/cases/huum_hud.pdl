@@ -1,0 +1,14 @@
+# huum_hud (2026-12-24, owner: "fix the hotbar": a huum window showed Doom's pistol22, 22 ammo, KEYS and blue rubber). huum had no hud.pdl, so a window kept the Doom hotbar it was born with. @.apps/huum/hud.pdl is the house table: health, food and ONLY the held item. The op `hud_op feed` turns the table plus a state projection into the feed variables.
+# NEGATIVE controls: the Doom table on the same state DOES print ammo and keys (so the judge can fail); the huum table must not.
+RESULTS | ../results/huum_hud.txt
+CASE    | huum_hud
+SCRATCH |
+RUN | sh | -c | printf 'hp=100\nammo=50\nkeys=0\nitem=hand\n' > $T/state.txt
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/hud_op.+x | feed | $HOUSE/@.apps/huum/hud.pdl | $T/state.txt
+EXPECT_OUT | hb_0_text=hand | the-only-hotbar-slot-is-the-held-item-bare-hands
+EXPECT_OUT | hb_n_slots=1 | one-slot-not-four
+EXPECT_OUT_LACKS | ammo | no-ammo-in-a-house
+EXPECT_OUT_LACKS | KEYS | no-keys
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/hud_op.+x | feed | $HOUSE/@.apps/doom/hud.pdl | $T/state.txt
+EXPECT_OUT | 22 ammo | negative-control-the-doom-table-does-print-ammo
+CLEAN |

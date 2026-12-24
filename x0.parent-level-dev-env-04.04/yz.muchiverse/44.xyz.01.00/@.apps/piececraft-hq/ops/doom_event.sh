@@ -141,7 +141,7 @@ first_person_start() {
     [ -x "$kk" ] || return 0
     for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/; do
         [ -f "${wr}pieces/world_01/state.txt" ] || continue
-        grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
+        grep -q '^map_id=\(doom\|huum\)$' "${wr}pieces/world_01/state.txt" || continue
         bs=$(sed -n 's/^bv_session=//p' "${wr}board/state/ui.txt" 2>/dev/null | head -1)
         [ -n "$bs" ] && [ -d "$bs" ] && "$kk" "$bs" y > /dev/null 2>&1
     done
@@ -425,8 +425,8 @@ case "$VERB" in
         "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/interior" "$BOOKDIR/interior" >/dev/null 2>&1
         [ -x "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" ] && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/interior" >/dev/null 2>&1
         sh "$0" gun hand
-        first_person_start
-        SESS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" 2>/dev/null | head -1); [ -n "$SESS" ] && sh "$HERE/pchq_board_action.sh" "$SESS" interact_on_only   # In: ON, so the arrows and keys reach the game
+        SESS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" "$PCHQ_PKG/../board/state/ui.txt" 2>/dev/null | head -1); [ -n "$SESS" ] && sh "$HERE/pchq_board_action.sh" "$SESS" interact_on_only   # In: ON, so the arrows and keys reach the game
+        [ -n "$SESS" ] && [ -d "$SESS" ] && "$HOUSE/&.widgits/board-viewer/tools/+x/bv_keys.+x" "$SESS" y >/dev/null 2>&1   # first person on THIS window's engine session (the default package window is not under instances/, which first_person_start walks)
         exit 0
         ;;
     start_game|restart_game)

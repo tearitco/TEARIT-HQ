@@ -14985,7 +14985,10 @@ static void dispatch_relay_code(int code) {
      * instead of writing a second, chai-only dump, since chat-hai had NO
      * text-state dump at all before this (only chai_dump_frame_png(),
      * PNG-only). */
-    else if (code >= 32 && code <= 126) handle_key(0, (char)code);
+    else if (code >= 32 && code <= 126) {   /* 2026-12-24 (owner: fix the relay): a relay key is an explicit injection, not an X KeyPress, so it never set g_x11_window_focused and handle_key dropped every camera letter (y u i o, wasd) while arrows and digits went through; only Escape forced the flag. With Interact armed the relay now counts as focused for its own key (a real KeyPress and FocusOut still set and clear it). */
+        if (g_interact_relay_on) g_x11_window_focused = 1;
+        handle_key(0, (char)code);
+    }
     else if (code > 255 && code != 200 && code != 201 && code != 202 &&
              code != 203 && code != 204 && code != 205 && code != 210)
         handle_key((KeySym)code, 0);
