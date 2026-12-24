@@ -5225,15 +5225,18 @@ static int render_one_frame(void) {
                 char key[64];
                 snprintf(key, sizeof(key), "%s_%d_%d_%d",
                          g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
-            /* DISTANCE CULL (2026-12-24, _shared-lib/box_cull.c, case box_cull): animals are the scenery that crowds the 128-box scene, so only the NEAREST ones within BV_ANIMAL_CULL_DIST cells are drawn,
-             * as many as fit BV_ANIMAL_BOX_BUDGET boxes; everything else is untouched. Positions are in the same scene cells as the eye (sc.eye) and the boxes. */
-            #define BV_ANIMAL_CULL_DIST 30
-            #define BV_ANIMAL_BOX_BUDGET 48
+            /* SCENE BUDGET (2026-12-24, _shared-lib/box_cull.c, case box_cull). The scene holds BV_GPU_MAX_BOX boxes and the page itself already used g_rb_pre of them (78 on the huum island), so what is left must be SHARED by rule, not
+             * by file order: the nearest scenery within BV_CULL_DIST cells is drawn, animals and trees competing on equal terms by distance, until the boxes left (cap - used - BV_CULL_RESERVE for people, the cursor and effects) run out.
+             * Costs: an animal = the rows of its body in body_models.pdl, a tree = 3 boxes (crown radius 2 or more) else 2. Every other event kind costs 0 here and is drawn as before. Case box_cull has the hand values. */
+            #define BV_CULL_DIST 30
+            #define BV_CULL_RESERVE 24
             static unsigned char cull_drop[4096];
-            { static BcItem bci[4096]; static int bck[4096]; int ne = g_mk.ev_n < 4096 ? g_mk.ev_n : 4096; const BmTable *bt = bv_body_table();
-              for (int i = 0; i < ne; i++) { char ak[24] = ""; int isa = !strncmp(g_mk.ev[i].name, "animal:", 7); if (isa) sscanf(g_mk.ev[i].name + 7, "%23[a-z]", ak);
-                  bci[i].x = g_mk.ev[i].x; bci[i].y = g_mk.ev[i].y; bci[i].cost = isa ? bm_count(bt, ak) : 0; bci[i].pinned = 0; }
-              bc_select(bci, ne, (int)sc.eye[0], (int)sc.eye[2], BV_ANIMAL_CULL_DIST, BV_ANIMAL_BOX_BUDGET, bck);
+            { static BcItem bci[4096]; static int bck[4096]; int ne = g_mk.ev_n < 4096 ? g_mk.ev_n : 4096; const BmTable *bt = bv_body_table(); int room = BV_GPU_MAX_BOX - sc.box_n - BV_CULL_RESERVE;
+              for (int i = 0; i < ne; i++) { char ak[24] = ""; int cost = 0;
+                  if (!strncmp(g_mk.ev[i].name, "animal:", 7)) { sscanf(g_mk.ev[i].name + 7, "%23[a-z]", ak); cost = bm_count(bt, ak); }
+                  else if (!strncmp(g_mk.ev[i].name, "tree:", 5)) { int tk = 0, tr = 0, th = 0; sscanf(g_mk.ev[i].name + 5, "%d:%d:%d", &tk, &tr, &th); cost = tr >= 2 ? 3 : 2; }
+                  bci[i].x = g_mk.ev[i].x; bci[i].y = g_mk.ev[i].y; bci[i].cost = cost; bci[i].pinned = 0; }
+              bc_select(bci, ne, (int)sc.eye[0], (int)sc.eye[2], BV_CULL_DIST, room > 0 ? room : 0, bck);
               for (int i = 0; i < ne; i++) cull_drop[i] = (bci[i].cost > 0 && !bck[i]); }
                 for (int k = 0; k < used_n; k++)
                     if (strcmp(used_key[k], key) == 0) hm = used_model[k];
