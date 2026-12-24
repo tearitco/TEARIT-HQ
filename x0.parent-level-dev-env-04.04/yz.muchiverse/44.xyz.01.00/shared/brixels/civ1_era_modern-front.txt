@@ -1,0 +1,25 @@
+# civ era_modern, blue civ (free-worker drawn, art_install_op)
+................................
+....P.....KW....................
+....P...KJJJJW..................
+....P.KJJJJJJJJJW.........T.....
+....P.KJJJJJJJJJJW........T.....
+....P.KJJJJYJJJJJJW.......T.....
+....P.KJJJJJYJJJJJW...CTTTTTTTC.
+....P.KJJJJYJJJJJW...KTPPPPPPPK.
+....P.KJJJJJJJJJW....KTPYPWPYPK.
+....P..KJJJJJJJW.....KTPWPPYPPK.
+....P...KJJJJJW......KTPYPWPYPK.
+....P....KJJJW.......KTPPWPPPPK.
+....P................KTPPPPPPPK.
+....P................KTPYPWPYPK.
+....P................KTPWPPYPPK.
+....P................KTPPPPPPPK.
+....P................KTPYPWPYPK.
+....P................KTPPWPPPPK.
+....P................KTPPPPPPPK.
+....P................KTPYPWPYPK.
+....P................KTPWPPYPPK.
+....P...............KPPPPPPPPPK.
+....P...............CPPPPPPPPPC.
+GGGGZGGGGGGGGGGGGGGGGGGGGZZGGGGG
