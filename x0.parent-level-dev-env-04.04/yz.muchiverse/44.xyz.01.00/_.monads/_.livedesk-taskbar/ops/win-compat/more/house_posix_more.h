@@ -5,11 +5,9 @@
  * It does NOT cover a child that keeps running beside its parent without exec (a daemon made by fork alone), and a variable the child branch changes stays changed. */
 #ifndef HOUSE_POSIX_MORE_H
 #define HOUSE_POSIX_MORE_H
-/* windows.h claims these as macros; Linux C uses them as names. FAR and NEAR expand to them, so they go empty first */
+/* windows.h claims these as macros; Linux C uses them as names */
 #undef FAR
-#define FAR
 #undef NEAR
-#define NEAR
 #undef near
 #undef far
 #undef small
@@ -33,6 +31,8 @@
 #include <direct.h>
 #include <dirent.h>
 #include <sys/wait.h>
+#include <sys/stat.h>
+#include <poll.h>
 #undef PATH_MAX
 #define PATH_MAX 4096
 #ifndef NAME_MAX
@@ -145,16 +145,38 @@ unsigned alarm(unsigned secs);
 #define O_SYNC 0
 #endif
 #ifndef O_NONBLOCK
-#define O_NONBLOCK 0
+#define O_NONBLOCK 0x8000000
 #endif
 int house_open(const char *path, int flags, ...); FILE *house_fopen(const char *path, const char *mode); FILE *house_freopen(const char *path, const char *mode, FILE *f);      /* /dev/null, /dev/stdin, /tmp/... */
 #define open house_open
 #define fopen house_fopen
 #define freopen house_freopen
+int house_stat(const char *p, struct khtpm_stat *s);      /* with nanoseconds, and x bits on .+x files and scripts */
+#define khtpm_stat(p, s) house_stat((p), (s))
+#define lstat(p, s) house_stat((p), (s))
+int house_access(const char *p, int mode);
+#define access house_access
+ssize_t house_read(int fd, void *b, size_t n); ssize_t house_write(int fd, const void *b, size_t n); int house_close(int fd); int house_fcntl(int fd, int cmd, ...); int house_poll(struct pollfd *p, unsigned long n, int ms);
+#define read house_read
+#define write house_write
+#define close house_close
+#define fcntl house_fcntl
+#define poll house_poll
+typedef unsigned long nfds_t;
+#define POLLNVAL 0x020
 char *house_realpath(const char *path, char *out);      /* with / between folders; fails on a missing file, as on Linux */
 #define realpath house_realpath
 char *house_getcwd(char *buf, size_t n);
 #define getcwd house_getcwd
+int house_rename(const char *a, const char *b); int house_mkdir(const char *p); int house_rmdir(const char *p); int house_chdir(const char *p); int house_remove(const char *p); int house_chmod(const char *p, int m);
+#undef rename
+#define rename house_rename
+#undef mkdir
+#define mkdir(p, m) ((void)(m), house_mkdir(p))
+#define rmdir house_rmdir
+#define chdir house_chdir
+#define remove house_remove
+#define chmod house_chmod
 int house_unlink(const char *p);      /* also a read-only file */
 #define unlink house_unlink
 int symlink(const char *target, const char *linkpath);

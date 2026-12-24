@@ -4,6 +4,7 @@
  * An output name without .exe is kept exactly (MinGW would write prisc.exe for `-o prisc`). With HARNESS_PLAIN_GCC=1 it adds nothing. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <ctype.h>
 #include <process.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +15,14 @@ static char *q(const char *a) {      /* quote one argument for the C runtime */
     while (bs--) *p++ = '\\';
     *p++ = '"'; *p = 0; return o;
 }
+static const char *winpath(const char *a) {      /* /tmp/x and /c/x, also behind -I or -L, as Windows paths: Git sh passes them on unchanged */
+    static char tmp[MAX_PATH]; size_t p = a[0] == '-' && (a[1] == 'I' || a[1] == 'L') ? 2 : 0; const char *b = a + p; char *o;
+    if (!strncmp(b, "/tmp/", 5)) { if (!tmp[0]) GetTempPathA(sizeof tmp, tmp); o = malloc(strlen(a) + sizeof tmp); sprintf(o, "%.*s%s%s", (int)p, a, tmp, b + 5); return o; }
+    if (b[0] == '/' && isalpha((unsigned char)b[1]) && b[2] == '/') { o = malloc(strlen(a) + 2); sprintf(o, "%.*s%c:%s", (int)p, a, b[1], b + 2); return o; }
+    return a;
+}
 int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) argv[i] = (char *)winpath(argv[i]);
     char self[MAX_PATH], real[MAX_PATH * 2] = "", inc[MAX_PATH * 2], pre[MAX_PATH * 2], lib[MAX_PATH * 2], outexe[4096]; static char path[32768];
     char **av = calloc((size_t)argc + 24, sizeof *av); int n = 0, link = 1, src = 0, oi = -1, plain = getenv("HARNESS_PLAIN_GCC") != NULL; intptr_t rc; char *save = NULL, *s;
     GetModuleFileNameA(NULL, self, sizeof self); if ((s = strrchr(self, '\\'))) *s = 0;

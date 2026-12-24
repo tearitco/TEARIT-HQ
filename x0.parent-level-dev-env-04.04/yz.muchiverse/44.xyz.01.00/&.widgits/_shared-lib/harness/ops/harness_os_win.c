@@ -72,6 +72,7 @@ static void os_init(void) {
             snprintf(np, sizeof np, "PATH=%s%s\\usr\\bin;%s", front, git, path); _putenv(np); break;
         }
     }
+    _putenv("MSYS_NO_PATHCONV=1");      /* Git sh would turn an argument such as /o or / into a Windows folder; the ops read /tmp and /c/ paths themselves (house_posix_more_win.c) */
     g_run_job = hw_job();
 }
 /* one argument, quoted for the C runtime: always in quotes, so no program expands a wildcard in it */

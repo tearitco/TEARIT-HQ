@@ -179,6 +179,52 @@ static void run_custom_bin_win(const char *path, const char *arg) {
     }
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
 }
+
+/* `exec` on Windows (2026-12-24). Two things differed from the fork branch: a target that is a shell script (the cmd_N.sh of every event page) was never run, because CreateProcess
+ * only starts programs, and the VM went on without waiting, so two ops of one page ran at the same time. A file that starts with "#!" is now given to sh: the one on PATH, else the one
+ * of Git for Windows; without either the script is skipped, as before. The wait ends after 30 s without stopping the child, so a program that stays open cannot hold the VM for ever. */
+static int win_find(const char *name, char *out, DWORD n) { DWORD r = SearchPathA(NULL, name, ".exe", n, out, NULL); return r > 0 && r < n; }
+static int win_find_sh(char *out, DWORD n) {
+    if (win_find("sh", out, n)) return 1;
+    if (win_find("git", out, n))
+        for (int up = 0; up < 4; up++) {
+            char t[4096], *s = strrchr(out, '\\');
+            if (!s) break;
+            *s = 0; snprintf(t, sizeof t, "%s\\usr\\bin\\sh.exe", out);
+            if (GetFileAttributesA(t) != INVALID_FILE_ATTRIBUTES) { snprintf(out, n, "%s", t); return 1; }
+        }
+    return 0;
+}
+static size_t win_arg(char *o, size_t n, size_t cap, const char *a) {      /* one argument, quoted for the C runtime */
+    size_t bs = 0;
+    if (n + 4 >= cap) return n;
+    if (n) o[n++] = ' ';
+    o[n++] = '"';
+    for (; *a && n + bs * 2 + 6 < cap; a++) {
+        if (*a == '\\') { bs++; o[n++] = '\\'; continue; }
+        if (*a == '"') { while (bs--) o[n++] = '\\'; o[n++] = '\\'; }
+        bs = 0; o[n++] = *a;
+    }
+    while (bs-- && n + 2 < cap) o[n++] = '\\';
+    o[n++] = '"'; o[n] = 0;
+    return n;
+}
+static int win_wide(const char *a, wchar_t *w, int n) { return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, a, -1, w, n) || MultiByteToWideChar(CP_ACP, 0, a, -1, w, n); }
+static void run_exec_win(const char *target, char *const av[]) {
+    static char cl[8192]; static wchar_t wcl[8192]; char exe[4096]; wchar_t wexe[4096]; size_t n = 0; char m[2] = ""; FILE *f; SECURITY_ATTRIBUTES sa = { sizeof sa, NULL, TRUE };
+    STARTUPINFOW si; PROCESS_INFORMATION pi; HANDLE nul;
+    snprintf(exe, sizeof exe, "%s", target);
+    if ((f = fopen(target, "rb"))) { if (fread(m, 1, 2, f) != 2) m[0] = 0; fclose(f); }
+    if (m[0] == '#' && m[1] == '!') { if (!win_find_sh(exe, sizeof exe)) return; n = win_arg(cl, n, sizeof cl, "sh"); }
+    for (int k = 0; av[k]; k++) n = win_arg(cl, n, sizeof cl, av[k]);
+    if (!win_wide(exe, wexe, 4096) || !win_wide(cl, wcl, 8192)) return;
+    nul = CreateFileA("NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, NULL);
+    if (nul == INVALID_HANDLE_VALUE) return;
+    memset(&si, 0, sizeof si); memset(&pi, 0, sizeof pi); si.cb = sizeof si; si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE); si.hStdOutput = si.hStdError = nul;
+    if (CreateProcessW(wexe, wcl, NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) { WaitForSingleObject(pi.hProcess, 30000); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+    CloseHandle(nul);
+}
 #endif
 
 #ifndef MAX_PATH
@@ -1244,6 +1290,11 @@ static void step_gate(int pc, const Inst *i) {
 
 int main(int argc, char **argv) {
     if (argc < 2) return printf("Usage: %s <prog> [mem_in] [mem_out] [ops_file]\n", argv[0]), 1;
+#ifdef _WIN32
+    static char tmp_pal[4096];      /* Git sh can pass its own spelling: /c/dir is c:/dir, /tmp is the Temp folder */
+    if (argv[1][0] == '/' && isalpha((unsigned char)argv[1][1]) && argv[1][2] == '/') { argv[1][0] = argv[1][1]; argv[1][1] = ':'; }
+    else if (strncmp(argv[1], "/tmp/", 5) == 0) { char td[MAX_PATH]; if (GetTempPathA(sizeof td, td)) { snprintf(tmp_pal, sizeof tmp_pal, "%s%s", td, argv[1] + 5); argv[1] = tmp_pal; } }
+#endif
     
     /* Set up Ctrl+C handler */
     signal(SIGINT, handle_sigint);
@@ -1472,47 +1523,22 @@ int main(int argc, char **argv) {
              * while CreateProcess with an explicit lpApplicationName loads a
              * PE by content and does not consult PATHEXT at all.
              *
-             * Semantics are kept identical to the fork branch: start the
-             * child, do not consult its exit status, and stay silent if it
-             * cannot be started. The POSIX branch builds `cmd` with a
+             * Like the fork branch: start the child, wait for it (30 s at
+             * most here), do not consult its exit status, stay silent if it
+             * cannot be started. See run_exec_win(). The POSIX branch builds `cmd` with a
              * "> /dev/null 2>&1" redirect; the Windows counterpart of
-             * /dev/null is the NUL device, handled by the STARTUPINFOA
-             * handles below. `cmd` itself is deliberately unused here, since
+             * /dev/null is the NUL device, handled by the STARTUPINFO
+             * handles there. `cmd` itself is deliberately unused here, since
              * it is a shell command line and everything on this path is
              * deliberately not going through a shell. */
             {
-                char cmdline[1400];
-                int n = 0;
-                n += snprintf(cmdline + n, sizeof(cmdline) - n, "\"%s\"", exec_target);
-                if (strlen(arg2) > 0)
-                    n += snprintf(cmdline + n, sizeof(cmdline) - n, " \"%s\" \"%s\"", arg1, arg2);
-                else if (strlen(arg1) > 0)
-                    n += snprintf(cmdline + n, sizeof(cmdline) - n, " \"%s\"", arg1);
-                {   /* extra literal arguments, same as the POSIX branch */
-                    char xb[1024]; char *xs;
-                    snprintf(xb, sizeof(xb), "%s", i.exec_extra);
-                    for (xs = strtok(xb, " "); xs; xs = strtok(NULL, " "))
-                        n += snprintf(cmdline + n, sizeof(cmdline) - n, " \"%s\"", xs);
-                }
-
-                STARTUPINFOA si;
-                PROCESS_INFORMATION pi;
-                memset(&si, 0, sizeof(si));
-                memset(&pi, 0, sizeof(pi));
-                si.cb = sizeof(si);
-                si.dwFlags = STARTF_USESTDHANDLES;
-                si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-                si.hStdOutput = CreateFileA("NUL", GENERIC_WRITE,
-                                            FILE_SHARE_READ | FILE_SHARE_WRITE,
-                                            NULL, OPEN_EXISTING, 0, NULL);
-                si.hStdError = si.hStdOutput;
-                if (si.hStdOutput != INVALID_HANDLE_VALUE) {
-                    CreateProcessA(exec_target, cmdline, NULL, NULL, TRUE,
-                                   CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
-                    if (pi.hThread) CloseHandle(pi.hThread);
-                    if (pi.hProcess) CloseHandle(pi.hProcess);
-                    CloseHandle(si.hStdOutput);
-                }
+                char *av[40], extra[1024]; int ac = 0;
+                av[ac++] = exec_target;
+                if (strlen(arg2) > 0) { av[ac++] = arg1; av[ac++] = arg2; } else if (strlen(arg1) > 0) av[ac++] = arg1;
+                snprintf(extra, sizeof(extra), "%s", i.exec_extra);
+                for (char *xs = strtok(extra, " "); xs && ac < 38; xs = strtok(NULL, " ")) av[ac++] = xs;
+                av[ac] = NULL;
+                run_exec_win(exec_target, av);
             }
 #else
             pid_t exec_pid = fork();
