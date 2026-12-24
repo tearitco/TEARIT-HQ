@@ -22,6 +22,7 @@
 #include <math.h>
 #include <sys/stat.h>
 #include "../../../&.widgits/_shared-lib/terrain_relief.c"      /* the ROLLING-LAND block (Perlin noise + a mountain under the house): island.pdl RELIEF / WATER / LAND rows, 2026-12-23 */
+#include "../../../&.widgits/_shared-lib/decor_place.c"      /* dp_run(): decor placed by rule into geom3d rows (2026-12-24, case decor_place) */
 #include "../../../&.widgits/_shared-lib/body_models.c"      /* bm_*: the species bodies as data, shared with the 3D engine (2026-12-24) */
 
 #define MAXR 64
@@ -315,6 +316,20 @@ static void scenery_check(void) {      /* kinds exist, every row stands on land 
     if (boxes > SCENERY_BOXES) BAD("island: the scenery would use about %d boxes, the engine draws 128 a frame and %d are left for it", boxes, SCENERY_BOXES);
     scenery_boxes = boxes;
 }
+/* DECOR (2026-12-24, owner: real-shaped rugs, mats, paintings, utensils everywhere, logically): the pure block _shared-lib/decor_place.c puts the items of interior/decor/items.geom3d.txt into the rooms by interior/decor/place_rules.pdl
+ * and writes the desk's geom3d.txt (the engine draws up to 12288 such shapes; boxes are capped at 128). No decor folder = no geom3d.txt (a stale one is removed). The house stamp offset (ox, oy) is added when the island is on. A refusal (a rule naming a missing item) is an error. */
+static char *slurp_all(const char *p) { FILE *f = fopen(p, "r"); long n; char *b; if (!f) return NULL; fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET); b = (char *)malloc((size_t)n + 1); if (!b) { fclose(f); return NULL; } n = (long)fread(b, 1, (size_t)n, f); b[n] = 0; fclose(f); return b; }
+static int write_decor(const char *dir) {
+    char p[1300], *in[4] = { NULL, NULL, NULL, NULL }; static char out[4 * 1024 * 1024], err[300]; int placed = 0, ok = 1; long n;
+    const char *nm[4] = { "huum-interior.pdl", "decor/items.geom3d.txt", "decor/items.index.pdl", "decor/place_rules.pdl" };
+    for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", apps_dir, nm[i]); in[i] = slurp_all(p); if (!in[i]) ok = 0; }
+    snprintf(p, sizeof p, "%s/geom3d.txt", dir);
+    if (!ok) { remove(p); for (int i = 0; i < 4; i++) free(in[i]); return 1; }
+    n = dp_run(in[0], in[1], in[2], in[3], out, sizeof out, &placed, err, sizeof err, island_on ? (double)ox : 0.0, island_on ? (double)oy : 0.0);
+    for (int i = 0; i < 4; i++) free(in[i]);
+    if (n < 0) { BAD("decor: %s", err); return 0; }
+    out[n] = 0; return write_text(dir, "geom3d.txt", out);
+}
 static int write_scenery(const char *dir) {
     char *out = (char *)malloc(16384); size_t o = (size_t)snprintf(out, 16384, "# PROJECTION of island.pdl TREE and ANIMAL rows (huum_interior_op build, never hand-edit): static scenery event rows, appended to the events by hangar_events_op. x y r g b name stamp dir pose\n");
     for (int i = 0; i < ntt; i++) { int k = tree_kind(TT[i].kind); if (k < 0) { free(out); return 0; }
@@ -388,6 +403,7 @@ static int build(void) {
             char ev[256]; snprintf(ev, sizeof ev, "SECTION | KEY | VALUE\n%d %d 200 40 40 rig:asa 0 2 7\n", S[0].x, S[0].y); write_text(dir, "events.txt", ev);
             if (!write_scenery(dir)) return 9;
         } else { snprintf(q, sizeof q, "%s/scenery.txt", dir); remove(q); }
+        if (!write_decor(dir)) return 9;
     }
     return 0;
 }

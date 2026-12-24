@@ -1,0 +1,39 @@
+# place_rules.pdl (claude 2026-12-24): WHERE the decor goes, by room kind (the kinds of huum-interior.pdl ROOM rows: bedroom bathroom kitchen office corridor living sports gym pool).
+# PLACE | item | on | room_kind | count | elev_m (optional)
+#   on = center        the middle of the room (a rug); its turn is 0 (long side along x) unless the room is deeper than wide, then 90
+#      = corner        the first free corner cell (north-west first, then clockwise), turned to face the room
+#      = wall          free cells along the walls (not in front of a door, not on a furniture footprint), facing the room, hung at elev_m (default 1.4), spaced at least 3 cells apart
+#      = on:<kind>     on top of the first, second, ... furniture item of that kind in the room (at its height), turned by its index
+#      = door          just inside each door of the room (a door mat), facing the door
+#   count = how many copies (per room), or 1 for center / door.
+# Rooms get a rule only for what really belongs there; a room kind with no row gets nothing (the sports court, the pool slab: nothing on the playing floor).
+PLACE | persian_rug | center | living | 1
+PLACE | kilim | center | office | 1
+PLACE | round_rug | center | bedroom | 1
+PLACE | fur_rug | corner | bedroom | 1
+PLACE | bath_mat | center | bathroom | 1
+PLACE | checker_mat | center | kitchen | 1
+PLACE | runner | center | corridor | 1
+PLACE | door_mat | door | corridor | 1
+PLACE | yoga_mat | corner | gym | 3
+PLACE | gym_mat | center | gym | 1
+PLACE | painting_landscape | wall | living | 3 | 1.5
+PLACE | painting_portrait | wall | bedroom | 2 | 1.5
+PLACE | painting_landscape | wall | corridor | 6 | 1.5
+PLACE | wall_clock | wall | kitchen | 1 | 1.9
+PLACE | wall_clock | wall | office | 1 | 1.9
+PLACE | mirror | wall | bathroom | 1 | 1.2
+PLACE | mirror | wall | bedroom | 1 | 0.9
+PLACE | plant_tall | corner | living | 2
+PLACE | plant_tall | corner | office | 1
+PLACE | floor_lamp | corner | living | 1
+PLACE | bin | corner | kitchen | 1
+PLACE | bin | corner | office | 1
+PLACE | mug | on:desk | office | 3
+PLACE | books | on:desk | office | 3
+PLACE | table_lamp | on:nightstand | bedroom | 1
+PLACE | mug | on:counter | kitchen | 2
+PLACE | kettle | on:counter | kitchen | 1
+PLACE | fruit_bowl | on:dining | kitchen | 1
+PLACE | plant_small | on:coffee | living | 1
+PLACE | books | on:coffee | living | 1

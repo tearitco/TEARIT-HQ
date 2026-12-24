@@ -1,0 +1,296 @@
+# geom3d.txt PROJECTION of decor_place (never hand-edit): rugs, mats, paintings, lamps and small things put into the house by rule (place_rules.pdl) from the library (items.geom3d.txt). 1 cell = 1 m.
+# PLACE | persian_rug | living | 15.00 | 39.00 | turn 0 | elev 0.00
+GEO | BOX | persian_rug_0_base | 0.000 | 0.030 | 0 | gk_7a1f2b | gk_7a1f2b | 55.000 | 79.000 | 1.5 | 1.0 | #7a1f2b
+GEO | BOX | persian_rug_0_border | 0.030 | 0.040 | 0 | gk_d9b36c | gk_d9b36c | 55.000 | 79.000 | 1.3 | 0.8 | #d9b36c
+GEO | BOX | persian_rug_0_field | 0.040 | 0.050 | 0 | gk_2b3a67 | gk_2b3a67 | 55.000 | 79.000 | 1.1 | 0.6 | #2b3a67
+GEO | CYL | persian_rug_0_medallion | 0.050 | 0.060 | gk_d9b36c | gk_d9b36c | 55.000 | 79.000 | 0.38 | #d9b36c
+GEO | CYL | persian_rug_0_medallion_eye | 0.060 | 0.070 | gk_7a1f2b | gk_7a1f2b | 55.000 | 79.000 | 0.18 | #7a1f2b
+GEO | BOX | persian_rug_0_fringe_n | 0.000 | 0.020 | 0 | cwhite | cwhite | 55.000 | 77.950 | 1.4 | 0.05 | #efe6da
+GEO | BOX | persian_rug_0_fringe_s | 0.000 | 0.020 | 0 | cwhite | cwhite | 55.000 | 80.050 | 1.4 | 0.05 | #efe6da
+# PLACE | kilim | office | 92.00 | 18.00 | turn 0 | elev 0.00
+GEO | BOX | kilim_1_band1 | 0.000 | 0.030 | 0 | gk_b5472f | gk_b5472f | 132.000 | 57.300 | 1.4 | 0.3 | #b5472f
+GEO | BOX | kilim_1_band2 | 0.000 | 0.030 | 0 | gk_e0b44c | gk_e0b44c | 132.000 | 57.900 | 1.4 | 0.3 | #e0b44c
+GEO | BOX | kilim_1_band3 | 0.000 | 0.030 | 0 | gk_2f6f6a | gk_2f6f6a | 132.000 | 58.500 | 1.4 | 0.3 | #2f6f6a
+GEO | BOX | kilim_1_band4 | 0.000 | 0.030 | 0 | gk_e0b44c | gk_e0b44c | 132.000 | 59.100 | 1.4 | 0.3 | #e0b44c
+GEO | BOX | kilim_1_band5 | 0.000 | 0.030 | 0 | gk_b5472f | gk_b5472f | 132.000 | 59.700 | 1.4 | 0.3 | #b5472f
+# PLACE | round_rug | bed1 | 10.00 | 18.00 | turn 0 | elev 0.00
+GEO | CYL | round_rug_2_base | 0.000 | 0.030 | gk_3a7d6b | gk_3a7d6b | 50.000 | 58.000 | 1.0 | #3a7d6b
+GEO | CYL | round_rug_2_ring | 0.030 | 0.040 | gk_f2e8cf | gk_f2e8cf | 50.000 | 58.000 | 0.75 | #f2e8cf
+GEO | CYL | round_rug_2_centre | 0.040 | 0.050 | gk_3a7d6b | gk_3a7d6b | 50.000 | 58.000 | 0.45 | #3a7d6b
+# PLACE | round_rug | bed2 | 30.00 | 18.00 | turn 0 | elev 0.00
+GEO | CYL | round_rug_3_base | 0.000 | 0.030 | gk_3a7d6b | gk_3a7d6b | 70.000 | 58.000 | 1.0 | #3a7d6b
+GEO | CYL | round_rug_3_ring | 0.030 | 0.040 | gk_f2e8cf | gk_f2e8cf | 70.000 | 58.000 | 0.75 | #f2e8cf
+GEO | CYL | round_rug_3_centre | 0.040 | 0.050 | gk_3a7d6b | gk_3a7d6b | 70.000 | 58.000 | 0.45 | #3a7d6b
+# PLACE | round_rug | bed3 | 50.00 | 18.00 | turn 0 | elev 0.00
+GEO | CYL | round_rug_4_base | 0.000 | 0.030 | gk_3a7d6b | gk_3a7d6b | 90.000 | 58.000 | 1.0 | #3a7d6b
+GEO | CYL | round_rug_4_ring | 0.030 | 0.040 | gk_f2e8cf | gk_f2e8cf | 90.000 | 58.000 | 0.75 | #f2e8cf
+GEO | CYL | round_rug_4_centre | 0.040 | 0.050 | gk_3a7d6b | gk_3a7d6b | 90.000 | 58.000 | 0.45 | #3a7d6b
+# PLACE | round_rug | bed4 | 62.00 | 18.00 | turn 0 | elev 0.00
+GEO | CYL | round_rug_5_base | 0.000 | 0.030 | gk_3a7d6b | gk_3a7d6b | 102.000 | 58.000 | 1.0 | #3a7d6b
+GEO | CYL | round_rug_5_ring | 0.030 | 0.040 | gk_f2e8cf | gk_f2e8cf | 102.000 | 58.000 | 0.75 | #f2e8cf
+GEO | CYL | round_rug_5_centre | 0.040 | 0.050 | gk_3a7d6b | gk_3a7d6b | 102.000 | 58.000 | 0.45 | #3a7d6b
+# PLACE | fur_rug | bed1 | 6.00 | 10.00 | turn 0 | elev 0.00
+GEO | CYL | fur_rug_6_base | 0.000 | 0.040 | gk_efe6da | gk_efe6da | 46.000 | 50.000 | 1.0 | #efe6da
+GEO | CYL | fur_rug_6_pile | 0.040 | 0.060 | gk_f7f1e8 | gk_f7f1e8 | 46.000 | 50.000 | 0.7 | #f7f1e8
+# PLACE | fur_rug | bed2 | 26.00 | 10.00 | turn 0 | elev 0.00
+GEO | CYL | fur_rug_7_base | 0.000 | 0.040 | gk_efe6da | gk_efe6da | 66.000 | 50.000 | 1.0 | #efe6da
+GEO | CYL | fur_rug_7_pile | 0.040 | 0.060 | gk_f7f1e8 | gk_f7f1e8 | 66.000 | 50.000 | 0.7 | #f7f1e8
+# PLACE | fur_rug | bed3 | 46.00 | 10.00 | turn 0 | elev 0.00
+GEO | CYL | fur_rug_8_base | 0.000 | 0.040 | gk_efe6da | gk_efe6da | 86.000 | 50.000 | 1.0 | #efe6da
+GEO | CYL | fur_rug_8_pile | 0.040 | 0.060 | gk_f7f1e8 | gk_f7f1e8 | 86.000 | 50.000 | 0.7 | #f7f1e8
+# PLACE | fur_rug | bed4 | 58.00 | 10.00 | turn 0 | elev 0.00
+GEO | CYL | fur_rug_9_base | 0.000 | 0.040 | gk_efe6da | gk_efe6da | 98.000 | 50.000 | 1.0 | #efe6da
+GEO | CYL | fur_rug_9_pile | 0.040 | 0.060 | gk_f7f1e8 | gk_f7f1e8 | 98.000 | 50.000 | 0.7 | #f7f1e8
+# PLACE | bath_mat | bath1 | 20.00 | 18.00 | turn 0 | elev 0.00
+GEO | BOX | bath_mat_10_base | 0.000 | 0.030 | 0 | gk_7fb7c9 | gk_7fb7c9 | 60.000 | 58.000 | 0.4 | 0.3 | #7fb7c9
+GEO | BOX | bath_mat_10_stripe | 0.030 | 0.040 | 0 | cwhite | cwhite | 60.000 | 58.000 | 0.4 | 0.05 | #ffffff
+# PLACE | bath_mat | bath2 | 40.00 | 18.00 | turn 0 | elev 0.00
+GEO | BOX | bath_mat_11_base | 0.000 | 0.030 | 0 | gk_7fb7c9 | gk_7fb7c9 | 80.000 | 58.000 | 0.4 | 0.3 | #7fb7c9
+GEO | BOX | bath_mat_11_stripe | 0.030 | 0.040 | 0 | cwhite | cwhite | 80.000 | 58.000 | 0.4 | 0.05 | #ffffff
+# PLACE | checker_mat | kitchen | 76.00 | 18.00 | turn 0 | elev 0.00
+GEO | BOX | checker_mat_12_a | 0.000 | 0.020 | 0 | cwhite | cwhite | 115.750 | 57.750 | 0.25 | 0.25 | #e8e8e8
+GEO | BOX | checker_mat_12_b | 0.000 | 0.020 | 0 | black | black | 116.250 | 57.750 | 0.25 | 0.25 | #303030
+GEO | BOX | checker_mat_12_c | 0.000 | 0.020 | 0 | black | black | 115.750 | 58.250 | 0.25 | 0.25 | #303030
+GEO | BOX | checker_mat_12_d | 0.000 | 0.020 | 0 | cwhite | cwhite | 116.250 | 58.250 | 0.25 | 0.25 | #e8e8e8
+# PLACE | runner | hall | 54.50 | 30.00 | turn 90 | elev 0.00
+GEO | BOX | runner_13_base | 0.000 | 0.020 | 90 | gk_556b8d | gk_556b8d | 94.500 | 70.000 | 0.45 | 1.4 | #556b8d
+GEO | BOX | runner_13_stripe_l | 0.020 | 0.030 | 90 | gk_e8d9b0 | gk_e8d9b0 | 94.500 | 69.720 | 0.05 | 1.3 | #e8d9b0
+GEO | BOX | runner_13_stripe_r | 0.020 | 0.030 | 90 | gk_e8d9b0 | gk_e8d9b0 | 94.500 | 70.280 | 0.05 | 1.3 | #e8d9b0
+# PLACE | door_mat | hall | 9.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_14_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 49.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_14_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 49.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 19.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_15_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 59.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_15_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 59.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 29.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_16_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 69.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_16_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 69.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 39.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_17_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 79.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_17_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 79.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 49.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_18_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 89.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_18_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 89.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 61.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_19_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 101.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_19_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 101.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 75.50 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_20_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 115.500 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_20_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 115.500 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | door_mat | hall | 91.00 | 29.40 | turn 0 | elev 0.00
+GEO | BOX | door_mat_21_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 131.000 | 69.400 | 0.45 | 0.3 | #5b4636
+GEO | BOX | door_mat_21_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 131.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
+# PLACE | yoga_mat | gym | 55.90 | 33.90 | turn 0 | elev 0.00
+GEO | BOX | yoga_mat_22_base | 0.000 | 0.015 | 0 | gk_6a4c93 | gk_6a4c93 | 95.900 | 73.900 | 0.3 | 0.9 | #6a4c93
+GEO | CYL | yoga_mat_22_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 95.900 | 74.900 | 0.06 | #6a4c93
+# PLACE | yoga_mat | gym | 74.10 | 33.90 | turn 90 | elev 0.00
+GEO | BOX | yoga_mat_23_base | 0.000 | 0.015 | 90 | gk_6a4c93 | gk_6a4c93 | 114.100 | 73.900 | 0.3 | 0.9 | #6a4c93
+GEO | CYL | yoga_mat_23_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 113.100 | 73.900 | 0.06 | #6a4c93
+# PLACE | yoga_mat | gym | 74.10 | 46.10 | turn 180 | elev 0.00
+GEO | BOX | yoga_mat_24_base | 0.000 | 0.015 | 180 | gk_6a4c93 | gk_6a4c93 | 114.100 | 86.100 | 0.3 | 0.9 | #6a4c93
+GEO | CYL | yoga_mat_24_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 114.100 | 85.100 | 0.06 | #6a4c93
+# PLACE | gym_mat | gym | 65.00 | 40.00 | turn 0 | elev 0.00
+GEO | BOX | gym_mat_25_tile_a | 0.000 | 0.040 | 0 | gk_2b2b2b | gk_2b2b2b | 104.750 | 79.750 | 0.25 | 0.25 | #2b2b2b
+GEO | BOX | gym_mat_25_tile_b | 0.000 | 0.040 | 0 | gk_3d3d3d | gk_3d3d3d | 105.250 | 79.750 | 0.25 | 0.25 | #3d3d3d
+GEO | BOX | gym_mat_25_tile_c | 0.000 | 0.040 | 0 | gk_3d3d3d | gk_3d3d3d | 104.750 | 80.250 | 0.25 | 0.25 | #3d3d3d
+GEO | BOX | gym_mat_25_tile_d | 0.000 | 0.040 | 0 | gk_2b2b2b | gk_2b2b2b | 105.250 | 80.250 | 0.25 | 0.25 | #2b2b2b
+# PLACE | painting_landscape | living | 18.50 | 44.96 | turn 180 | elev 1.50
+GEO | BOX | painting_landscape_26_frame | 1.500 | 2.100 | 180 | gk_5a3b1e | gk_5a3b1e | 58.500 | 84.960 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_26_sky | 1.540 | 2.060 | 180 | gk_87b6e6 | gk_87b6e6 | 58.500 | 84.920 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_26_hill | 1.540 | 1.760 | 180 | gk_4a8f3a | gk_4a8f3a | 58.500 | 84.915 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_26_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 58.300 | 84.910 | 0.05 | #ffd84a
+# PLACE | painting_landscape | living | 16.50 | 33.04 | turn 0 | elev 1.50
+GEO | BOX | painting_landscape_27_frame | 1.500 | 2.100 | 0 | gk_5a3b1e | gk_5a3b1e | 56.500 | 73.040 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_27_sky | 1.540 | 2.060 | 0 | gk_87b6e6 | gk_87b6e6 | 56.500 | 73.080 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_27_hill | 1.540 | 1.760 | 0 | gk_4a8f3a | gk_4a8f3a | 56.500 | 73.085 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_27_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 56.700 | 73.090 | 0.05 | #ffd84a
+# PLACE | painting_landscape | living | 19.50 | 33.04 | turn 0 | elev 1.50
+GEO | BOX | painting_landscape_28_frame | 1.500 | 2.100 | 0 | gk_5a3b1e | gk_5a3b1e | 59.500 | 73.040 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_28_sky | 1.540 | 2.060 | 0 | gk_87b6e6 | gk_87b6e6 | 59.500 | 73.080 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_28_hill | 1.540 | 1.760 | 0 | gk_4a8f3a | gk_4a8f3a | 59.500 | 73.085 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_28_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 59.700 | 73.090 | 0.05 | #ffd84a
+# PLACE | painting_portrait | bed1 | 5.04 | 12.50 | turn 270 | elev 1.50
+GEO | BOX | painting_portrait_29_frame | 1.500 | 2.300 | 270 | gk_c9a227 | gk_c9a227 | 45.040 | 52.500 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_29_canvas | 1.540 | 2.260 | 270 | gk_6b4f3a | gk_6b4f3a | 45.080 | 52.500 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_29_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 45.090 | 52.500 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_29_shoulders | 1.600 | 1.950 | 270 | gk_2b3a67 | gk_2b3a67 | 45.090 | 52.500 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed1 | 6.50 | 26.96 | turn 180 | elev 1.50
+GEO | BOX | painting_portrait_30_frame | 1.500 | 2.300 | 180 | gk_c9a227 | gk_c9a227 | 46.500 | 66.960 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_30_canvas | 1.540 | 2.260 | 180 | gk_6b4f3a | gk_6b4f3a | 46.500 | 66.920 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_30_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 46.500 | 66.910 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_30_shoulders | 1.600 | 1.950 | 180 | gk_2b3a67 | gk_2b3a67 | 46.500 | 66.910 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed2 | 25.04 | 12.50 | turn 270 | elev 1.50
+GEO | BOX | painting_portrait_31_frame | 1.500 | 2.300 | 270 | gk_c9a227 | gk_c9a227 | 65.040 | 52.500 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_31_canvas | 1.540 | 2.260 | 270 | gk_6b4f3a | gk_6b4f3a | 65.080 | 52.500 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_31_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 65.090 | 52.500 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_31_shoulders | 1.600 | 1.950 | 270 | gk_2b3a67 | gk_2b3a67 | 65.090 | 52.500 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed2 | 28.50 | 9.04 | turn 0 | elev 1.50
+GEO | BOX | painting_portrait_32_frame | 1.500 | 2.300 | 0 | gk_c9a227 | gk_c9a227 | 68.500 | 49.040 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_32_canvas | 1.540 | 2.260 | 0 | gk_6b4f3a | gk_6b4f3a | 68.500 | 49.080 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_32_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 68.500 | 49.090 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_32_shoulders | 1.600 | 1.950 | 0 | gk_2b3a67 | gk_2b3a67 | 68.500 | 49.090 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed3 | 54.96 | 15.50 | turn 90 | elev 1.50
+GEO | BOX | painting_portrait_33_frame | 1.500 | 2.300 | 90 | gk_c9a227 | gk_c9a227 | 94.960 | 55.500 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_33_canvas | 1.540 | 2.260 | 90 | gk_6b4f3a | gk_6b4f3a | 94.920 | 55.500 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_33_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 94.910 | 55.500 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_33_shoulders | 1.600 | 1.950 | 90 | gk_2b3a67 | gk_2b3a67 | 94.910 | 55.500 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed3 | 48.50 | 9.04 | turn 0 | elev 1.50
+GEO | BOX | painting_portrait_34_frame | 1.500 | 2.300 | 0 | gk_c9a227 | gk_c9a227 | 88.500 | 49.040 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_34_canvas | 1.540 | 2.260 | 0 | gk_6b4f3a | gk_6b4f3a | 88.500 | 49.080 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_34_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 88.500 | 49.090 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_34_shoulders | 1.600 | 1.950 | 0 | gk_2b3a67 | gk_2b3a67 | 88.500 | 49.090 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed4 | 57.04 | 19.50 | turn 270 | elev 1.50
+GEO | BOX | painting_portrait_35_frame | 1.500 | 2.300 | 270 | gk_c9a227 | gk_c9a227 | 97.040 | 59.500 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_35_canvas | 1.540 | 2.260 | 270 | gk_6b4f3a | gk_6b4f3a | 97.080 | 59.500 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_35_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 97.090 | 59.500 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_35_shoulders | 1.600 | 1.950 | 270 | gk_2b3a67 | gk_2b3a67 | 97.090 | 59.500 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_portrait | bed4 | 66.96 | 25.50 | turn 90 | elev 1.50
+GEO | BOX | painting_portrait_36_frame | 1.500 | 2.300 | 90 | gk_c9a227 | gk_c9a227 | 106.960 | 65.500 | 0.25 | 0.03 | #c9a227
+GEO | BOX | painting_portrait_36_canvas | 1.540 | 2.260 | 90 | gk_6b4f3a | gk_6b4f3a | 106.920 | 65.500 | 0.21 | 0.01 | #6b4f3a
+GEO | CYL | painting_portrait_36_head | 1.950 | 2.150 | gk_e8c39e | gk_e8c39e | 106.910 | 65.500 | 0.07 | #e8c39e
+GEO | BOX | painting_portrait_36_shoulders | 1.600 | 1.950 | 90 | gk_2b3a67 | gk_2b3a67 | 106.910 | 65.500 | 0.15 | 0.01 | #2b3a67
+# PLACE | painting_landscape | hall | 15.50 | 29.04 | turn 0 | elev 1.50
+GEO | BOX | painting_landscape_37_frame | 1.500 | 2.100 | 0 | gk_5a3b1e | gk_5a3b1e | 55.500 | 69.040 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_37_sky | 1.540 | 2.060 | 0 | gk_87b6e6 | gk_87b6e6 | 55.500 | 69.080 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_37_hill | 1.540 | 1.760 | 0 | gk_4a8f3a | gk_4a8f3a | 55.500 | 69.085 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_37_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 55.700 | 69.090 | 0.05 | #ffd84a
+# PLACE | painting_landscape | hall | 19.50 | 30.96 | turn 180 | elev 1.50
+GEO | BOX | painting_landscape_38_frame | 1.500 | 2.100 | 180 | gk_5a3b1e | gk_5a3b1e | 59.500 | 70.960 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_38_sky | 1.540 | 2.060 | 180 | gk_87b6e6 | gk_87b6e6 | 59.500 | 70.920 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_38_hill | 1.540 | 1.760 | 180 | gk_4a8f3a | gk_4a8f3a | 59.500 | 70.915 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_38_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 59.300 | 70.910 | 0.05 | #ffd84a
+# PLACE | painting_landscape | hall | 42.50 | 30.96 | turn 180 | elev 1.50
+GEO | BOX | painting_landscape_39_frame | 1.500 | 2.100 | 180 | gk_5a3b1e | gk_5a3b1e | 82.500 | 70.960 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_39_sky | 1.540 | 2.060 | 180 | gk_87b6e6 | gk_87b6e6 | 82.500 | 70.920 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_39_hill | 1.540 | 1.760 | 180 | gk_4a8f3a | gk_4a8f3a | 82.500 | 70.915 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_39_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 82.300 | 70.910 | 0.05 | #ffd84a
+# PLACE | painting_landscape | hall | 78.50 | 29.04 | turn 0 | elev 1.50
+GEO | BOX | painting_landscape_40_frame | 1.500 | 2.100 | 0 | gk_5a3b1e | gk_5a3b1e | 118.500 | 69.040 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_40_sky | 1.540 | 2.060 | 0 | gk_87b6e6 | gk_87b6e6 | 118.500 | 69.080 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_40_hill | 1.540 | 1.760 | 0 | gk_4a8f3a | gk_4a8f3a | 118.500 | 69.085 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_40_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 118.700 | 69.090 | 0.05 | #ffd84a
+# PLACE | painting_landscape | hall | 55.50 | 29.04 | turn 0 | elev 1.50
+GEO | BOX | painting_landscape_41_frame | 1.500 | 2.100 | 0 | gk_5a3b1e | gk_5a3b1e | 95.500 | 69.040 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_41_sky | 1.540 | 2.060 | 0 | gk_87b6e6 | gk_87b6e6 | 95.500 | 69.080 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_41_hill | 1.540 | 1.760 | 0 | gk_4a8f3a | gk_4a8f3a | 95.500 | 69.085 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_41_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 95.700 | 69.090 | 0.05 | #ffd84a
+# PLACE | painting_landscape | hall | 39.50 | 30.96 | turn 180 | elev 1.50
+GEO | BOX | painting_landscape_42_frame | 1.500 | 2.100 | 180 | gk_5a3b1e | gk_5a3b1e | 79.500 | 70.960 | 0.4 | 0.03 | #5a3b1e
+GEO | BOX | painting_landscape_42_sky | 1.540 | 2.060 | 180 | gk_87b6e6 | gk_87b6e6 | 79.500 | 70.920 | 0.36 | 0.01 | #87b6e6
+GEO | BOX | painting_landscape_42_hill | 1.540 | 1.760 | 180 | gk_4a8f3a | gk_4a8f3a | 79.500 | 70.915 | 0.36 | 0.01 | #4a8f3a
+GEO | CYL | painting_landscape_42_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 79.300 | 70.910 | 0.05 | #ffd84a
+# PLACE | wall_clock | kitchen | 75.50 | 9.05 | turn 0 | elev 1.90
+GEO | BOX | wall_clock_43_rim | 1.900 | 2.300 | 0 | gk_3b2a1a | gk_3b2a1a | 115.500 | 49.050 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_43_face | 1.920 | 2.280 | 0 | cwhite | cwhite | 115.500 | 49.090 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_43_hand_h | 2.090 | 2.250 | 0 | black | black | 115.500 | 49.110 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_43_hand_m | 2.090 | 2.090 | 0 | black | black | 115.580 | 49.110 | 0.09 | 0.01 | #202020
+# PLACE | wall_clock | office | 98.95 | 19.50 | turn 90 | elev 1.90
+GEO | BOX | wall_clock_44_rim | 1.900 | 2.300 | 90 | gk_3b2a1a | gk_3b2a1a | 138.950 | 59.500 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_44_face | 1.920 | 2.280 | 90 | cwhite | cwhite | 138.910 | 59.500 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_44_hand_h | 2.090 | 2.250 | 90 | black | black | 138.890 | 59.500 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_44_hand_m | 2.090 | 2.090 | 90 | black | black | 138.890 | 59.580 | 0.09 | 0.01 | #202020
+# PLACE | mirror | bath1 | 17.04 | 13.50 | turn 270 | elev 1.20
+GEO | BOX | mirror_45_frame | 1.200 | 2.200 | 270 | gk_8a6a3c | gk_8a6a3c | 57.040 | 53.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_45_glass | 1.240 | 2.160 | 270 | cglass | cglass | 57.080 | 53.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bath2 | 37.04 | 22.50 | turn 270 | elev 1.20
+GEO | BOX | mirror_46_frame | 1.200 | 2.200 | 270 | gk_8a6a3c | gk_8a6a3c | 77.040 | 62.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_46_glass | 1.240 | 2.160 | 270 | cglass | cglass | 77.080 | 62.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed1 | 14.96 | 17.50 | turn 90 | elev 0.90
+GEO | BOX | mirror_47_frame | 0.900 | 1.900 | 90 | gk_8a6a3c | gk_8a6a3c | 54.960 | 57.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_47_glass | 0.940 | 1.860 | 90 | cglass | cglass | 54.920 | 57.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed2 | 31.50 | 9.04 | turn 0 | elev 0.90
+GEO | BOX | mirror_48_frame | 0.900 | 1.900 | 0 | gk_8a6a3c | gk_8a6a3c | 71.500 | 49.040 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_48_glass | 0.940 | 1.860 | 0 | cglass | cglass | 71.500 | 49.080 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed3 | 54.96 | 18.50 | turn 90 | elev 0.90
+GEO | BOX | mirror_49_frame | 0.900 | 1.900 | 90 | gk_8a6a3c | gk_8a6a3c | 94.960 | 58.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_49_glass | 0.940 | 1.860 | 90 | cglass | cglass | 94.920 | 58.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed4 | 63.50 | 9.04 | turn 0 | elev 0.90
+GEO | BOX | mirror_50_frame | 0.900 | 1.900 | 0 | gk_8a6a3c | gk_8a6a3c | 103.500 | 49.040 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_50_glass | 0.940 | 1.860 | 0 | cglass | cglass | 103.500 | 49.080 | 0.28 | 0.01 | #cfe8f2
+# PLACE | plant_tall | living | 5.50 | 33.50 | turn 0 | elev 0.00
+GEO | CYL | plant_tall_51_pot | 0.000 | 0.350 | gk_8b4a2b | gk_8b4a2b | 45.500 | 73.500 | 0.22 | #8b4a2b
+GEO | CYL | plant_tall_51_trunk | 0.350 | 1.200 | gk_6b4f3a | gk_6b4f3a | 45.500 | 73.500 | 0.04 | #6b4f3a
+GEO | CYL | plant_tall_51_crown | 1.000 | 1.700 | cgreen | cgreen | 45.500 | 73.500 | 0.3 | #2e7d32
+GEO | CYL | plant_tall_51_crown_top | 1.700 | 1.950 | gk_43a047 | gk_43a047 | 45.500 | 73.500 | 0.18 | #43a047
+# PLACE | plant_tall | living | 24.50 | 33.50 | turn 90 | elev 0.00
+GEO | CYL | plant_tall_52_pot | 0.000 | 0.350 | gk_8b4a2b | gk_8b4a2b | 64.500 | 73.500 | 0.22 | #8b4a2b
+GEO | CYL | plant_tall_52_trunk | 0.350 | 1.200 | gk_6b4f3a | gk_6b4f3a | 64.500 | 73.500 | 0.04 | #6b4f3a
+GEO | CYL | plant_tall_52_crown | 1.000 | 1.700 | cgreen | cgreen | 64.500 | 73.500 | 0.3 | #2e7d32
+GEO | CYL | plant_tall_52_crown_top | 1.700 | 1.950 | gk_43a047 | gk_43a047 | 64.500 | 73.500 | 0.18 | #43a047
+# PLACE | plant_tall | office | 85.50 | 9.50 | turn 0 | elev 0.00
+GEO | CYL | plant_tall_53_pot | 0.000 | 0.350 | gk_8b4a2b | gk_8b4a2b | 125.500 | 49.500 | 0.22 | #8b4a2b
+GEO | CYL | plant_tall_53_trunk | 0.350 | 1.200 | gk_6b4f3a | gk_6b4f3a | 125.500 | 49.500 | 0.04 | #6b4f3a
+GEO | CYL | plant_tall_53_crown | 1.000 | 1.700 | cgreen | cgreen | 125.500 | 49.500 | 0.3 | #2e7d32
+GEO | CYL | plant_tall_53_crown_top | 1.700 | 1.950 | gk_43a047 | gk_43a047 | 125.500 | 49.500 | 0.18 | #43a047
+# PLACE | floor_lamp | living | 24.50 | 44.50 | turn 180 | elev 0.00
+GEO | CYL | floor_lamp_54_base | 0.000 | 0.030 | black | black | 64.500 | 84.500 | 0.18 | #202020
+GEO | CYL | floor_lamp_54_pole | 0.030 | 1.500 | black | black | 64.500 | 84.500 | 0.02 | #202020
+GEO | CYL | floor_lamp_54_shade | 1.500 | 1.800 | gk_f2e3b3 | gk_f2e3b3 | 64.500 | 84.500 | 0.2 | #f2e3b3
+# PLACE | bin | kitchen | 69.50 | 9.50 | turn 0 | elev 0.00
+GEO | CYL | bin_55_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 109.500 | 49.500 | 0.17 | #5f6a72
+GEO | CYL | bin_55_rim | 0.400 | 0.420 | csilver | csilver | 109.500 | 49.500 | 0.19 | #9aa0a8
+# PLACE | bin | office | 98.50 | 9.50 | turn 90 | elev 0.00
+GEO | CYL | bin_56_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 138.500 | 49.500 | 0.17 | #5f6a72
+GEO | CYL | bin_56_rim | 0.400 | 0.420 | csilver | csilver | 138.500 | 49.500 | 0.19 | #9aa0a8
+# PLACE | mug | office | 85.70 | 10.35 | turn 0 | elev 0.75
+GEO | CYL | mug_57_body | 0.750 | 0.850 | gk_d94f4f | gk_d94f4f | 125.700 | 50.350 | 0.045 | #d94f4f
+GEO | BOX | mug_57_handle | 0.770 | 0.830 | 0 | gk_d94f4f | gk_d94f4f | 125.760 | 50.350 | 0.02 | 0.012 | #d94f4f
+# PLACE | mug | office | 88.70 | 10.35 | turn 90 | elev 0.75
+GEO | CYL | mug_58_body | 0.750 | 0.850 | gk_d94f4f | gk_d94f4f | 128.700 | 50.350 | 0.045 | #d94f4f
+GEO | BOX | mug_58_handle | 0.770 | 0.830 | 90 | gk_d94f4f | gk_d94f4f | 128.700 | 50.410 | 0.02 | 0.012 | #d94f4f
+# PLACE | mug | office | 91.70 | 10.35 | turn 180 | elev 0.75
+GEO | CYL | mug_59_body | 0.750 | 0.850 | gk_d94f4f | gk_d94f4f | 131.700 | 50.350 | 0.045 | #d94f4f
+GEO | BOX | mug_59_handle | 0.770 | 0.830 | 180 | gk_d94f4f | gk_d94f4f | 131.640 | 50.350 | 0.02 | 0.012 | #d94f4f
+# PLACE | books | office | 85.70 | 10.35 | turn 0 | elev 0.75
+GEO | BOX | books_60_b1 | 0.750 | 0.790 | 0 | cred | cred | 125.700 | 50.350 | 0.12 | 0.09 | #b03a2e
+GEO | BOX | books_60_b2 | 0.790 | 0.830 | 0 | cblue | cblue | 125.700 | 50.350 | 0.11 | 0.08 | #2e6fb0
+GEO | BOX | books_60_b3 | 0.830 | 0.870 | 0 | colive | colive | 125.700 | 50.350 | 0.1 | 0.08 | #6b8e23
+# PLACE | books | office | 88.70 | 10.35 | turn 90 | elev 0.75
+GEO | BOX | books_61_b1 | 0.750 | 0.790 | 90 | cred | cred | 128.700 | 50.350 | 0.12 | 0.09 | #b03a2e
+GEO | BOX | books_61_b2 | 0.790 | 0.830 | 90 | cblue | cblue | 128.700 | 50.350 | 0.11 | 0.08 | #2e6fb0
+GEO | BOX | books_61_b3 | 0.830 | 0.870 | 90 | colive | colive | 128.700 | 50.350 | 0.1 | 0.08 | #6b8e23
+# PLACE | books | office | 91.70 | 10.35 | turn 180 | elev 0.75
+GEO | BOX | books_62_b1 | 0.750 | 0.790 | 180 | cred | cred | 131.700 | 50.350 | 0.12 | 0.09 | #b03a2e
+GEO | BOX | books_62_b2 | 0.790 | 0.830 | 180 | cblue | cblue | 131.700 | 50.350 | 0.11 | 0.08 | #2e6fb0
+GEO | BOX | books_62_b3 | 0.830 | 0.870 | 180 | colive | colive | 131.700 | 50.350 | 0.1 | 0.08 | #6b8e23
+# PLACE | table_lamp | bed1 | 8.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | table_lamp_63_base | 0.500 | 0.550 | gk_3b2a1a | gk_3b2a1a | 48.200 | 50.350 | 0.08 | #3b2a1a
+GEO | CYL | table_lamp_63_stem | 0.550 | 0.800 | gk_3b2a1a | gk_3b2a1a | 48.200 | 50.350 | 0.02 | #3b2a1a
+GEO | CYL | table_lamp_63_shade | 0.800 | 1.000 | gk_f2e3b3 | gk_f2e3b3 | 48.200 | 50.350 | 0.14 | #f2e3b3
+# PLACE | table_lamp | bed2 | 28.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | table_lamp_64_base | 0.500 | 0.550 | gk_3b2a1a | gk_3b2a1a | 68.200 | 50.350 | 0.08 | #3b2a1a
+GEO | CYL | table_lamp_64_stem | 0.550 | 0.800 | gk_3b2a1a | gk_3b2a1a | 68.200 | 50.350 | 0.02 | #3b2a1a
+GEO | CYL | table_lamp_64_shade | 0.800 | 1.000 | gk_f2e3b3 | gk_f2e3b3 | 68.200 | 50.350 | 0.14 | #f2e3b3
+# PLACE | table_lamp | bed3 | 48.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | table_lamp_65_base | 0.500 | 0.550 | gk_3b2a1a | gk_3b2a1a | 88.200 | 50.350 | 0.08 | #3b2a1a
+GEO | CYL | table_lamp_65_stem | 0.550 | 0.800 | gk_3b2a1a | gk_3b2a1a | 88.200 | 50.350 | 0.02 | #3b2a1a
+GEO | CYL | table_lamp_65_shade | 0.800 | 1.000 | gk_f2e3b3 | gk_f2e3b3 | 88.200 | 50.350 | 0.14 | #f2e3b3
+# PLACE | table_lamp | bed4 | 60.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | table_lamp_66_base | 0.500 | 0.550 | gk_3b2a1a | gk_3b2a1a | 100.200 | 50.350 | 0.08 | #3b2a1a
+GEO | CYL | table_lamp_66_stem | 0.550 | 0.800 | gk_3b2a1a | gk_3b2a1a | 100.200 | 50.350 | 0.02 | #3b2a1a
+GEO | CYL | table_lamp_66_shade | 0.800 | 1.000 | gk_f2e3b3 | gk_f2e3b3 | 100.200 | 50.350 | 0.14 | #f2e3b3
+# PLACE | mug | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | CYL | mug_67_body | 0.900 | 1.000 | gk_d94f4f | gk_d94f4f | 111.700 | 50.350 | 0.045 | #d94f4f
+GEO | BOX | mug_67_handle | 0.920 | 0.980 | 0 | gk_d94f4f | gk_d94f4f | 111.760 | 50.350 | 0.02 | 0.012 | #d94f4f
+# PLACE | mug | kitchen | 74.70 | 10.35 | turn 90 | elev 0.90
+GEO | CYL | mug_68_body | 0.900 | 1.000 | gk_d94f4f | gk_d94f4f | 114.700 | 50.350 | 0.045 | #d94f4f
+GEO | BOX | mug_68_handle | 0.920 | 0.980 | 90 | gk_d94f4f | gk_d94f4f | 114.700 | 50.410 | 0.02 | 0.012 | #d94f4f
+# PLACE | kettle | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | CYL | kettle_69_body | 0.900 | 1.080 | csilver | csilver | 111.700 | 50.350 | 0.1 | #b8bcc4
+GEO | CYL | kettle_69_lid | 1.080 | 1.100 | csilver | csilver | 111.700 | 50.350 | 0.06 | #9aa0a8
+GEO | BOX | kettle_69_spout | 1.000 | 1.060 | 0 | csilver | csilver | 111.700 | 50.470 | 0.02 | 0.05 | #b8bcc4
+GEO | BOX | kettle_69_handle | 1.020 | 1.120 | 0 | black | black | 111.700 | 50.250 | 0.015 | 0.03 | #202020
+# PLACE | fruit_bowl | kitchen | 69.70 | 14.35 | turn 0 | elev 0.75
+GEO | CYL | fruit_bowl_70_bowl | 0.750 | 0.820 | gk_8a5a2b | gk_8a5a2b | 109.700 | 54.350 | 0.14 | #8a5a2b
+GEO | CYL | fruit_bowl_70_apple | 0.820 | 0.880 | cred | cred | 109.660 | 54.350 | 0.04 | #c0392b
+GEO | CYL | fruit_bowl_70_pear | 0.820 | 0.890 | colive | colive | 109.750 | 54.370 | 0.04 | #a4b83c
+GEO | CYL | fruit_bowl_70_orange | 0.820 | 0.870 | corange | corange | 109.700 | 54.300 | 0.04 | #e67e22
+# PLACE | plant_small | living | 10.70 | 37.35 | turn 0 | elev 0.40
+GEO | CYL | plant_small_71_pot | 0.400 | 0.580 | gk_a0522d | gk_a0522d | 50.700 | 77.350 | 0.13 | #a0522d
+GEO | CYL | plant_small_71_leaves | 0.580 | 0.900 | cgreen | cgreen | 50.700 | 77.350 | 0.2 | #2e7d32
+GEO | CYL | plant_small_71_top | 0.900 | 1.020 | gk_43a047 | gk_43a047 | 50.700 | 77.350 | 0.1 | #43a047
+# PLACE | books | living | 10.70 | 37.35 | turn 0 | elev 0.40
+GEO | BOX | books_72_b1 | 0.400 | 0.440 | 0 | cred | cred | 50.700 | 77.350 | 0.12 | 0.09 | #b03a2e
+GEO | BOX | books_72_b2 | 0.440 | 0.480 | 0 | cblue | cblue | 50.700 | 77.350 | 0.11 | 0.08 | #2e6fb0
+GEO | BOX | books_72_b3 | 0.480 | 0.520 | 0 | colive | colive | 50.700 | 77.350 | 0.1 | 0.08 | #6b8e23
+# SKIPPED | 0 | copies that did not fit (no free corner, wall cell or room big enough)

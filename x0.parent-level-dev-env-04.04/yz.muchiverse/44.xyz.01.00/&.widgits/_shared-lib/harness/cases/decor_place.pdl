@@ -1,0 +1,60 @@
+# decor_place (2026-12-24): the pure block _shared-lib/decor_place.c through ops/decor_place_op: rugs, mats, paintings and small things put into a house by RULE as geom3d rows.
+# Scratch world: ROOM r1 living at 0,0 size 10 x 8 (its outer ring is the wall, interior cells 1..8 x 1..6); a nightstand n1 at 3,3 (1x1, h 0.5); a door at 4,7 (len 2, horizontal). Library: ONE group box1 = a white BOX 0.6 x 0.4 + a red CYL, both at the middle of the cell (0.5,0.5). Index width 0.6 depth 0.4.
+# Hand values (serial counts every copy put down): 1 center -> the room middle 5,4 (the item's long side is along x, so does the room's: turn 0); 2 corner -> the first free corner cell 1,1 centre 1.5,1.5 (turn 0);
+# 3 on:nightstand -> 3 + 0.5 + (0 - 1) * 0.3 = 3.2, 3 + 0.5 + (0 - 1) * 0.15 = 3.35, lifted to the top 0 + 0.5, z 0.5 to 0.6;
+# 4 wall (hang 1.5): 20 wall candidates; start = (3 * 2654435761 mod 2^32) mod 20 = 7 = the east wall cell 8,3, turned 90; off = depth/2 + 0.01 = 0.21, so x = 9 - 0.21 = 8.79, y = 3.5, z 1.5 to 1.6, yaw 90; 5 door -> just inside the door: 5 (door middle), 7 - 0.7 = 6.3, turned 180.
+# EXPECT_OUT is a substring match on the whole output. A rule naming an item that has no group is REFUSED (exit 3); a copy that does not fit is SKIPPED, never forced; the same input gives the same bytes. Mutants: the wall offset and the lift on a table.
+RESULTS | ../results/decor_place.txt
+CASE    | decor_place
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/dp | $HOUSE/&.widgits/_shared-lib/ops/decor_place_op.c | -lm
+EXPECT_EXIT | 0 | decor_place_op-builds-strict
+RUN | sh | -c | printf 'ROOM \p r1 \p living \p 0 \p 0 \p 10 \p 8 \p wood\nITEM \p n1 \p nightstand \p r1 \p 3 \p 3 \p 1 \p 1 \p 0.5 \p 0 \p 1 \p 1 \p 1\nDOOR \p r1 \p hall \p 4 \p 7 \p 2 \p h\n' > "$1" | sh | $T/house.pdl
+RUN | sh | -c | printf '# ITEM \p box1 \p\nGEO \p BOX \p b \p 0 \p 0.1 \p 0 \p cwhite \p cwhite \p 0.5 \p 0.5 \p 0.3 \p 0.2 \p #ffffff\nGEO \p CYL \p c \p 0 \p 0.2 \p cred \p cred \p 0.5 \p 0.5 \p 0.1 \p #ff0000\n' > "$1" | sh | $T/lib.txt
+RUN | sh | -c | printf 'ITEM \p box1 \p 0.6 \p 0.4 \p 0.1 \p floor \p test\n' > "$1" | sh | $T/index.pdl
+RUN | sh | -c | printf 'PLACE \p box1 \p center \p living \p 1\nPLACE \p box1 \p corner \p living \p 1\nPLACE \p box1 \p on:nightstand \p living \p 1\nPLACE \p box1 \p wall \p living \p 1 \p 1.5\nPLACE \p box1 \p door \p living \p 1\n' > "$1" | sh | $T/rules.pdl
+RUN | $T/dp | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/rules.pdl | $T/out.txt
+EXPECT_EXIT | 0 | the-op-runs
+EXPECT_OUT | PLACED 5 | five-copies-were-put-down
+EXPECT_OUT | SKIPPED 0 | and-none-skipped
+RUN | cat | $T/out.txt
+EXPECT_OUT | GEO \p BOX \p box1_0_b \p 0.000 \p 0.100 \p 0 \p cwhite \p cwhite \p 5.000 \p 4.000 \p 0.3 \p 0.2 \p #ffffff | the-rug-is-in-the-middle-of-the-room-turn-0
+EXPECT_OUT | GEO \p CYL \p box1_1_c \p 0.000 \p 0.200 \p cred \p cred \p 1.500 \p 1.500 \p 0.1 \p #ff0000 | the-corner-copy-is-in-the-first-free-corner-cell-1-1
+EXPECT_OUT | GEO \p BOX \p box1_2_b \p 0.500 \p 0.600 \p 0 \p cwhite \p cwhite \p 3.200 \p 3.350 \p 0.3 \p 0.2 \p #ffffff | the-table-copy-stands-on-the-nightstand-top-at-3.2-3.35-z-0.5
+EXPECT_OUT | GEO \p BOX \p box1_3_b \p 1.500 \p 1.600 \p 90 \p cwhite \p cwhite \p 8.790 \p 3.500 \p 0.3 \p 0.2 \p #ffffff | the-wall-copy-hangs-at-1.5-on-the-east-wall-0.21-from-the-wall-turned-90
+EXPECT_OUT | GEO \p BOX \p box1_4_b \p 0.000 \p 0.100 \p 180 \p cwhite \p cwhite \p 5.000 \p 6.300 \p 0.3 \p 0.2 \p #ffffff | the-door-mat-copy-is-just-inside-the-door-turned-180
+RUN | $T/dp | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/rules.pdl | $T/out2.txt
+RUN | cmp | $T/out.txt | $T/out2.txt
+EXPECT_EXIT | 0 | the-same-input-gives-the-same-bytes
+RUN | sh | -c | printf 'PLACE \p nothing \p center \p living \p 1\n' > "$1" | sh | $T/bad_rules.pdl
+RUN | $T/dp | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/bad_rules.pdl | $T/out3.txt
+EXPECT_EXIT | 3 | a-rule-naming-an-unknown-item-is-refused
+RUN | sh | -c | printf 'ITEM \p big \p 30 \p 20 \p 0.1 \p floor \p too big\n' > "$1" | sh | $T/index_big.pdl
+RUN | sh | -c | printf '# ITEM \p big \p\nGEO \p BOX \p b \p 0 \p 0.1 \p 0 \p cwhite \p cwhite \p 0.5 \p 0.5 \p 15 \p 10 \p #ffffff\n' > "$1" | sh | $T/lib_big.txt
+RUN | sh | -c | printf 'PLACE \p big \p center \p living \p 1\n' > "$1" | sh | $T/rules_big.pdl
+RUN | $T/dp | $T/house.pdl | $T/lib_big.txt | $T/index_big.pdl | $T/rules_big.pdl | $T/out4.txt
+EXPECT_OUT | SKIPPED 1 | an-item-larger-than-the-room-is-skipped-not-forced
+RUN | $T/dp | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/rules.pdl | $T/out5.txt | 40 | 40
+RUN | cat | $T/out5.txt
+EXPECT_OUT | GEO \p BOX \p box1_0_b \p 0.000 \p 0.100 \p 0 \p cwhite \p cwhite \p 45.000 \p 44.000 | with-the-stamp-offset-40-40-the-middle-rug-is-at-45-44
+# MUTANT 1: the wall offset loses its depth (off = 0.51): the wall copy must move off 8.79.
+RUN | mkdir | -p | $T/m1/ops
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/decor_place_op.c | $T/m1/ops/decor_place_op.c
+RUN | sh | -c | sed 's/double off = g->d \/ 2.0 + 0.01;/double off = 0.51;/' "$1" > "$2" | sh | $HOUSE/&.widgits/_shared-lib/decor_place.c | $T/m1/decor_place.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/decor_place.c | $T/m1/decor_place.c
+EXPECT_EXIT | 1 | m1-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/dm1 | $T/m1/ops/decor_place_op.c | -lm
+RUN | $T/dm1 | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/rules.pdl | $T/m1out.txt
+RUN | cat | $T/m1out.txt
+EXPECT_OUT_LACKS | 8.790 | m1-the-sabotaged-wall-offset-moves-the-copy-and-the-case-catches-it
+# MUTANT 2: a table copy is no longer lifted onto the table top: its z must change from 0.500.
+RUN | mkdir | -p | $T/m2/ops
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/decor_place_op.c | $T/m2/ops/decor_place_op.c
+RUN | sh | -c | sed 's/pt.elev = t->elev + t->h;/pt.elev = t->elev;/' "$1" > "$2" | sh | $HOUSE/&.widgits/_shared-lib/decor_place.c | $T/m2/decor_place.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/decor_place.c | $T/m2/decor_place.c
+EXPECT_EXIT | 1 | m2-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/dm2 | $T/m2/ops/decor_place_op.c | -lm
+RUN | $T/dm2 | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/rules.pdl | $T/m2out.txt
+RUN | cat | $T/m2out.txt
+EXPECT_OUT_LACKS | box1_2_b \p 0.500 \p 0.600 | m2-the-sabotaged-table-lift-changes-the-z-and-the-case-catches-it
+CLEAN |
