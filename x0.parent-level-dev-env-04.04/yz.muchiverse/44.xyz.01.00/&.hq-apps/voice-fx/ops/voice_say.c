@@ -2,6 +2,7 @@
  * 1. stand-in engine: @.apps/pet-trainer/ops/pet_tts_local.py (offline Kokoro; voice name -> Kokoro voice by the KMAP rows; speed -> --rate) writes a wav;
  * 2. our knobs: &.widgits/_shared-lib/ops/audio_fx (in-house C: speed, formant, pitch, vibrato, warm/bright shelves, breath; BOOK 19.audio/VOICE-FX.md); the accent goes to the engine (--accent) because it rewrites phonemes before speaking;
  * 3. plays it with paplay (one at a time: a lock), appends  SAY | ts | label | voice | speed | pitch_st | seconds-to-make | file  to state/ledger.txt, writes the wav path to state/last.txt.
+  * 2026-12-23: env VOICE_SAY_WAIT=1 makes the play lock BLOCKING (speech QUEUES behind the line being played instead of being dropped; default unchanged: a busy lock drops the playback, the wav and the ledger row still exist); used by the huum people so a greeting and its answer both play.
  * A file is never overwritten: <label>.wav, then <label>_r2.wav ... Status lines (append-only) go to state/say.txt. Exit 0 = made, 1 = failed.
  * Docs: &.hq-apps/voice-fx/README.md; design BOOK 19.audio/. */
 #define _GNU_SOURCE
@@ -41,6 +42,6 @@ int main(int argc, char **argv) {
     { char lp[PL]; snprintf(lp, sizeof lp, "%s/state/ledger.txt", pkg); FILE *f = fopen(lp, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %s | %s%s | %ld | %s\n", (long)t0, label, voice, summary, accent, (long)(time(NULL) - t0), out); fclose(f); } }
     { char lp[PL]; snprintf(lp, sizeof lp, "%s/state/last.txt", pkg); FILE *f = fopen(lp, "w"); if (f) { fprintf(f, "%s\n", out); fclose(f); } }
     snprintf(msg, sizeof msg, "done: %s in %ld s", out, (long)(time(NULL) - t0)); status(msg);
-    { char lp[PL]; snprintf(lp, sizeof lp, "%s/state/play.lock", pkg); int fd = open(lp, O_CREAT | O_RDWR, 0644); if (fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0) { char *a[] = { "nice", "-n", "10", "paplay", "--volume=32000", out, NULL }; run(a, 30); } }
+    { char lp[PL]; snprintf(lp, sizeof lp, "%s/state/play.lock", pkg); int fd = open(lp, O_CREAT | O_RDWR, 0644); const char *wait = getenv("VOICE_SAY_WAIT"); if (fd >= 0 && flock(fd, LOCK_EX | (wait && wait[0] == (char)49 ? 0 : LOCK_NB)) == 0) { char *a[] = { "nice", "-n", "10", "paplay", "--volume=32000", out, NULL }; run(a, 30); } }
     return 0;
 }

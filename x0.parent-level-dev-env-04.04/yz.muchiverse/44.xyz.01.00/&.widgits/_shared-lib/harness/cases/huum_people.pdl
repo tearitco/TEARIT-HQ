@@ -69,11 +69,11 @@ WRITE | go.sh | EXE=$1; D=$2; N=$3\n$EXE $D init \p\p exit 11\ni=0\nwhile [ $i -
 RUN | sh | $T/go.sh | $T/hp.+x | $T/w/interior | 120
 EXPECT_EXIT | 0 | init-and-120-ticks-ran
 RUN | sh | -c | grep -c '^inst' $T/w/interior/mesh.txt
-EXPECT_OUT | 4 | four-people-are-projected
+EXPECT_OUT | 8 | eight-people-are-projected-(the-live-roster)
 RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt \p awk -F"[=,]" "{print \$7}" \p sort -u \p tr '\n' ' '
 EXPECT_OUT | 0 | the-board-flag-is-0-for-every-person
 EXPECT_OUT_LACKS | 1 | and-never-1
 RUN | sh | -c | grep -c '^TRICK' $T/w/interior/people.pdl \p\p true
 EXPECT_OUT | 0 | nobody-hopped-in-120-ticks-(trick_every-1000000)
 RUN | sh | -c | grep -c '^SKATE' $T/w/interior/people.pdl
-EXPECT_OUT | 480 | and-every-person-moved-every-tick-(4-people-x-120)
+EXPECT_OUT | 960 | and-every-person-moved-every-tick-(8-people-x-120)

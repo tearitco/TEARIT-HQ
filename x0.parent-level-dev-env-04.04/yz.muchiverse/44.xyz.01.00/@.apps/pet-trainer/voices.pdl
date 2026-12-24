@@ -51,3 +51,13 @@ FX | zh-CN-XiaoyiNeural  | +50Hz | pitch=3 formant=1
 FX | zh-CN-XiaoxiaoNeural| +30Hz | pitch=2 formant=1
 FX | en-GB-ThomasNeural  | -40Hz | pitch=-3 formant=-2 warm=3
 FX | ja-JP-KeitaNeural   | -40Hz | pitch=-2 formant=-1 bright=1
+
+# 2026-12-23 the huum house people: one KEY each (the roster voice column of the huum crowd.pdl), one Kokoro voice each, four male and four female, all different (Grok job 1 drafted, claude judged with judge_people.awk).
+KMAP | huum-aaron | am_adam | en-us
+KMAP | huum-mateo | bm_daniel | en-us
+KMAP | huum-owen | am_liam | en-us
+KMAP | huum-caleb | bm_george | en-us
+KMAP | huum-nora | af_bella | en-us
+KMAP | huum-hana | af_sky | en-us
+KMAP | huum-rosa | bf_alice | en-us
+KMAP | huum-willa | bf_emma | en-us

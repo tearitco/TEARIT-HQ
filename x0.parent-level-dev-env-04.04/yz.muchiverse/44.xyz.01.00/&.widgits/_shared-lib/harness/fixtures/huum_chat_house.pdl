@@ -1,0 +1,32 @@
+# huum_chat_house (2026-12-23): a scratch house for the huum_chat_hook case: the doom hangar house, the huum interior built from the DATA of the repo (house alone, no island), the key script, the chat and people ops, a FAKE voice synthesiser
+# (it only appends `voice label text` to $T/voice.log: the real Kokoro speaks through voice_say, which this case never runs), two residents placed side by side (aaron 100.5,84.5 and mateo 101.5,84.5, open floor of the gym) and a wide talk range
+# so the pair talks after the first player action. Nothing here touches the live house.
+INCLUDE | ../fixtures/doom_hangar_house.pdl
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPY | @.apps/rmmc/biomes.pdl | house/@.apps/rmmc/biomes.pdl
+COPY | @.apps/rmmc/animals.pdl | house/@.apps/rmmc/animals.pdl
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl | $T/house/@.apps/huum/interior/windows.pdl
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+EXPECT_EXIT | 0 | the-interior-builds-from-data
+COPYDIR | @.apps/huum/ops | house/@.apps/huum/ops | +x
+MKDIR | house/@.apps/piececraft-hq/ops
+COPY | @.apps/piececraft-hq/ops/doom_event.sh | house/@.apps/piececraft-hq/ops/doom_event.sh
+MKDIR | house/&.widgits/_shared-lib
+COPY | &.widgits/_shared-lib/kh_spawn.sh | house/&.widgits/_shared-lib/kh_spawn.sh
+MKDIR | house/&.hq-apps/voice-fx/ops/+x
+WRITE | house/&.hq-apps/voice-fx/ops/+x/voice_say.+x | #!/bin/sh\necho "$3 $4 $5" >> LOGPATH\n
+RUN | sh | -c | sed -i "s#LOGPATH#$T/voice.log#" '$T/house/&.hq-apps/voice-fx/ops/+x/voice_say.+x'; chmod +x '$T/house/&.hq-apps/voice-fx/ops/+x/voice_say.+x'
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/chat.pdl | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/chat.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl
+RUN | sh | -c | sed -i "s/^RULE . talk_range . 3.0/RULE \p talk_range \p 6.0/" $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | talk_range \p 6.0 | the-talk-range-is-widened-in-the-scratch-copy
+WRITE | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/people.pdl | # scratch people ledger\nJOIN | aaron | 0 | 100.5000 | 84.5000 | 0.000\nJOIN | mateo | 0 | 101.5000 | 84.5000 | 0.000\nJOIN | owen | 0 | 48.5000 | 82.5000 | 0.000\nJOIN | caleb | 0 | 90.5000 | 69.5000 | 0.000\nJOIN | nora | 0 | 120.5000 | 60.5000 | 0.000\nJOIN | hana | 0 | 128.5000 | 49.5000 | 0.000\nJOIN | rosa | 0 | 45.5000 | 52.5000 | 0.000\nJOIN | willa | 0 | 80.5000 | 73.5000 | 0.000\n
+RUN | rm | -f | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar/play_state.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/play_state.txt | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/ledger.txt
+RUN | env | DOOM_BOOK=huum | $T/dstart.+x | $T/house | start | interior
+EXPECT_EXIT | 0 | the-interior-game-starts
+RUN | env | DOOM_BOOK=huum | DOOM_RULES_FILE=interior.rules.pdl | $T/dh.+x | $T/house | project
+EXPECT_EXIT | 0 | and-projects
+MKDIR | win/pieces/world_01
+WRITE | win/pieces/world_01/state.txt | map_id=huum\ndesk_id=interior\n

@@ -2729,7 +2729,7 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
     if (hud_pdl_int(pdl, "hud_zlevel", 1) && n < 8)
         snprintf(lines[n++], sizeof(lines[0]), "z=%d", hud_level);
     if (hud_pdl_int(pdl, "hud_possess", 1) && n < 8)
-        snprintf(lines[n++], sizeof(lines[0]), "poss %s", xel_look_controlling(g_xelector_possessed_id) ? g_xelector_possessed_id : "-");      /* 2026-11-04: the xelector's own possessed_id (it used to print g_hero_present, which said "-" while state.txt said possessed_id=hero_01) */
+        { int pc = xel_look_controlling(g_xelector_possessed_id); snprintf(lines[n++], sizeof(lines[0]), "poss %s", pc ? g_xelector_possessed_id : "- press ] to take a body");      /* 2026-12-23 (owner: "my joystick only moves the camera, not the player"): nothing possessed = the arrows and the sticks move the CURSOR and the camera, not a body; the line says how to take one (] and [ cycle the bodies, l lets go) */ }      /* 2026-11-04: the xelector's own possessed_id (it used to print g_hero_present, which said "-" while state.txt said possessed_id=hero_01) */
     if (hud_pdl_int(pdl, "hud_pick", 1) && n < 8) {
         char pickp[PATH_BUF], kind[32] = "-", id[64] = "-";
         snprintf(pickp, sizeof(pickp), "%s/pieces/display/pick.txt", game_root);

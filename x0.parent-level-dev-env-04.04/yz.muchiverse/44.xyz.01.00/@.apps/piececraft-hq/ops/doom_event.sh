@@ -243,7 +243,7 @@ build_op() {
     fi
     echo $$ > "$lock/pid"
     mkdir -p "$(dirname "$1")"
-    gcc -std=gnu11 -O2 -w -o "$1" "$2"
+    gcc -std=gnu11 -O2 -w -o "$1" "$2" -lm   # -lm (2026-12-23): huum_people_op / huum_chat_op use hypot, sincos, floor; without it a rebuild after a source change FAILED to link and the residents silently stopped
     rc=$?
     rm -f "$lock/pid"
     rmdir "$lock" 2>/dev/null
@@ -292,6 +292,20 @@ board_events() {
         build_op "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$HOUSE/@.apps/huum/ops/huum_mesh_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/$PLAYDESK" >/dev/null 2>&1
         if [ -f "$BOOKDIR/$PLAYDESK/people.pdl" ]; then   # the huum residents (huum_people_op, ledger people.pdl) take ONE step per player action: a labelled STOPGAP until a clock tick drives them (huum plan section 10/11: continuous walking needs the clock hook)
             build_op "$HOUSE/@.apps/huum/ops/+x/huum_people_op.+x" "$HOUSE/@.apps/huum/ops/huum_people_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_people_op.+x" "$BOOKDIR/$PLAYDESK" tick >/dev/null 2>&1
+            if [ -f "$BOOKDIR/$PLAYDESK/chat.pdl" ] && build_op "$HOUSE/@.apps/huum/ops/+x/huum_chat_op.+x" "$HOUSE/@.apps/huum/ops/huum_chat_op.c"; then   # the residents TALK (huum_chat_op: neighbours greet and answer, others mutter; ledger talk.pdl) and the SPEAK lines are spoken one at a time by voice_say (Kokoro, the pets' path: voice KEY -> KMAP row in pet-trainer/voices.pdl)
+                say_out=$("$HOUSE/@.apps/huum/ops/+x/huum_chat_op.+x" "$BOOKDIR/$PLAYDESK" tick 2>/dev/null); set --
+                while IFS='|' read -r say_tag say_n say_voice say_name say_text; do
+                    case "$say_tag" in "SPEAK ") say_n=${say_n# }; say_n=${say_n% }; say_voice=${say_voice# }; say_voice=${say_voice% }; say_text=${say_text# }; set -- "$@" "$say_voice" "huum_say_$say_n" "$say_text" ;; esac
+                done <<SAYEOF
+$say_out
+SAYEOF
+                vdir="$HOUSE/#.desktop/huum_voice"; vsay="$HOUSE/&.hq-apps/voice-fx/ops/+x/voice_say.+x"
+                if [ "$#" -ge 3 ] && [ -x "$vsay" ] && [ "${HUUM_NO_VOICE:-0}" != 1 ]; then
+                    mkdir -p "$vdir/state/audio"; ls -t "$vdir/state/audio/"*.wav 2>/dev/null | tail -n +31 | while read -r old_wav; do rm -f "$old_wav"; done   # cap: the 30 newest wavs only
+                    for lg in ledger.txt say.txt; do [ -f "$vdir/state/$lg" ] && tail -n 200 "$vdir/state/$lg" > "$vdir/state/$lg.cut" && mv "$vdir/state/$lg.cut" "$vdir/state/$lg"; done   # cap: 200 lines
+                    VOICE_SAY_WAIT=1 KH_ROLE=sound KH_APP=huum "$HOUSE/&.widgits/_shared-lib/kh_spawn.sh" "$HOUSE" 0 huum_voice -- sh -c 'vs=$1; vd=$2; h=$3; shift 3; while [ "$#" -ge 3 ]; do "$vs" "$vd" "$h" "$1" "$2" "$3"; shift 3; done' sh "$vsay" "$vdir" "$HOUSE" "$@" >/dev/null 2>&1
+                fi
+            fi
         fi
         return 0
     fi

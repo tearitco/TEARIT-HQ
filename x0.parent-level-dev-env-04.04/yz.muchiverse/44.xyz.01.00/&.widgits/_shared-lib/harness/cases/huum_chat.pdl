@@ -1,0 +1,207 @@
+# huum_chat (2026-12-23): the huum residents TALK. huum_chat_op (`tick`, `status`) reads the movement ledger people.pdl, the roster crowd.pdl and the lines chat.pdl, and appends SAY rows to talk.pdl: neighbours greet
+# (hi) and answer (re), the others mutter (idle). Deterministic: the line is picked by a 32-bit hash of (tick, i, j, kind). THIS case does not ask the op what it should have said: an INDEPENDENT oracle (oracle.awk, written
+# below, awk with explicit 32-bit arithmetic: 16-bit-half multiplication and a bit-by-bit xor) replays the same 40 ticks from the three input files and must match talk.pdl and the stdout byte for byte, three scenarios
+# (S1 defaults, S2 short idle and cooldown with a person at EXACTLY talk_range and a SKATE row that moves a person, S3 one person without any lines). Hand-computed constants anchor it: the idle ticks (T+7*idx)%15, the
+# pair ticks 1 and 21, 12 rows, and the line texts of tick 1 (the hash of those was also computed once with bc, a second implementation, while writing the case). Negatives: a missing chat.pdl, usage, a talk.pdl at the 1 MiB cap.
+# SABOTAGE: the op built with the cooldown test removed must FAIL the cooldown check. (A literal pipe in a row is \p.)
+RESULTS | ../results/huum_chat.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/hc.+x | $HOUSE/@.apps/huum/ops/huum_chat_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds-with-warnings-as-errors
+WRITE | gen.sh | # gen.sh DESK IDLE_EVERY COOLDOWN CX CY MOVE FULLCHAT : a scratch desk with three people a,b,c\n
+APPEND | gen.sh | D=$1; IE=$2; CD=$3; CX=$4; CY=$5; MOVE=$6; FULL=$7\n
+APPEND | gen.sh | mkdir -p $D\n
+APPEND | gen.sh | printf '%s\\n' '# crowd' 'PERSON \p a \p Ann \p f \p 1 \p 1,1,1 \p 2,2,2 \p 3,3,3 \p huum-a \p s1' 'PERSON \p b \p Bob \p m \p 2 \p 1,1,1 \p 2,2,2 \p 3,3,3 \p huum-b \p s2' 'PERSON \p c \p Cy \p m \p 3 \p 1,1,1 \p 2,2,2 \p 3,3,3 \p huum-c \p s3' 'RULE \p talk_range \p 3.0' > $D/crowd.pdl\n
+APPEND | gen.sh | printf 'RULE \p talk_cooldown \p %s\\nRULE \p idle_every \p %s\\n' "$CD" "$IE" >> $D/crowd.pdl\n
+APPEND | gen.sh | { printf '%s\\n' '# people'; if [ "$MOVE" = 1 ]; then printf '%s\\n' 'JOIN \p a \p 0 \p 0 \p 0 \p 0'; else printf '%s\\n' 'JOIN \p a \p 0 \p 10 \p 10 \p 0'; fi; printf '%s\\n' 'JOIN \p b \p 0 \p 11 \p 10 \p 0'; printf 'JOIN \p c \p 0 \p %s \p %s \p 0\\n' "$CX" "$CY"; if [ "$MOVE" = 1 ]; then printf '%s\\n' 'SKATE \p a \p 1 \p 10 \p 10 \p 0 \p 1' 'TRICK \p b \p 1 \p 99 \p 99 \p 0'; fi; } > $D/people.pdl\n
+APPEND | gen.sh | { printf '%s\\n' '# chat'; for kind in hi re idle; do n=3; [ $kind = idle ] && n=2; k=1; while [ $k -le $n ]; do for p in a b c; do if [ "$p" = c ] && [ "$FULL" = 0 ]; then continue; fi; printf 'LINE \p %s \p %s \p %s %s %s: well met, neighbour\\n' $p $kind $p $kind $k; done; k=$((k+1)); done; done; } > $D/chat.pdl\n
+WRITE | run.sh | # run.sh EXE DESK N : append TICK rows 1..N one at a time and run the op after each (stdout of all runs in DESK/out.txt)\n
+APPEND | run.sh | EXE=$1; D=$2; N=$3; : > $D/out.txt; t=1\n
+APPEND | run.sh | while [ $t -le $N ]; do printf 'TICK \p %s\\n' $t >> $D/people.pdl; $EXE $D tick >> $D/out.txt \p\p exit 12; t=$((t+1)); done\n
+WRITE | oracle.awk | function xor32(a, b,   r, bit, i, x, y) { r = 0; bit = 1; for (i = 0; i < 32; i++) { x = a % 2; y = b % 2; if (x != y) r += bit; a = (a - x) / 2; b = (b - y) / 2; bit *= 2 } return r }\n
+APPEND | oracle.awk | function mul32(a, b,   bl, bh) { bl = b % 65536; bh = (b - bl) / 65536; return (a * bl + ((a * bh) % 65536) * 65536) % 4294967296 }\n
+APPEND | oracle.awk | function shr(a, n) { return int(a / (2 ^ n)) }\n
+APPEND | oracle.awk | function hsh(a, b, c, k,   h) { h = xor32(xor32(mul32(a, 73856093), mul32(b, 19349663)), xor32(mul32(c, 83492791), mul32(k, 2654435761))); h = xor32(h, shr(h, 15)); h = mul32(h, 2246822519); h = xor32(h, shr(h, 13)); return h }\n
+APPEND | oracle.awk | function say(tk, s, l, kind, text) { n++; print "SAY \p " n " \p " tk " \p " id[s] " \p " (l < 0 ? "-" : id[l]) " \p " kind " \p " text > outsay; print "SPEAK \p " n " \p " vo[s] " \p " nm[s] " \p " text > outout; said++ }\n
+APPEND | oracle.awk | BEGIN { FS = " [\p] "; rng = 3.0; cd = 20; ie = 15; np = 0; n = 0 }\n
+APPEND | oracle.awk | FNR == 1 { fi++ }\n
+APPEND | oracle.awk | /^#/ { next }\n
+APPEND | oracle.awk | fi == 1 && $1 == "PERSON" { id[np] = $2; nm[np] = $3; vo[np] = $9; np++ }\n
+APPEND | oracle.awk | fi == 1 && $1 == "RULE" && $2 == "talk_range" { rng = $3 + 0 }\n
+APPEND | oracle.awk | fi == 1 && $1 == "RULE" && $2 == "talk_cooldown" { cd = $3 + 0 }\n
+APPEND | oracle.awk | fi == 1 && $1 == "RULE" && $2 == "idle_every" { ie = $3 + 0 }\n
+APPEND | oracle.awk | fi == 2 && $1 == "LINE" { cnt[$2, $3]++; tx[$2, $3, cnt[$2, $3] - 1] = $4 }\n
+APPEND | oracle.awk | fi == 3 && ($1 == "JOIN" \p\p $1 == "SKATE") { px[$2] = $4 + 0; py[$2] = $5 + 0; have[$2] = 1 }\n
+APPEND | oracle.awk | END {\n
+APPEND | oracle.awk | for (i = 0; i < np; i++) for (j = 0; j < np; j++) last[i, j] = -1000000\n
+APPEND | oracle.awk | for (tk = 1; tk <= N; tk++) {\n
+APPEND | oracle.awk | said = 0; for (i = 0; i < np; i++) sp[i] = 0\n
+APPEND | oracle.awk | for (i = 0; i < np; i++) for (j = i + 1; j < np; j++) {\n
+APPEND | oracle.awk | if (sp[i] + sp[j] > 0) continue\n
+APPEND | oracle.awk | if (!have[id[i]] \p\p !have[id[j]]) continue\n
+APPEND | oracle.awk | dx = px[id[i]] - px[id[j]]; dy = py[id[i]] - py[id[j]]\n
+APPEND | oracle.awk | if (dx * dx + dy * dy > rng * rng) continue\n
+APPEND | oracle.awk | if (tk - last[i, j] < cd) continue\n
+APPEND | oracle.awk | ch = cnt[id[i], "hi"]; if (ch == 0) continue\n
+APPEND | oracle.awk | say(tk, i, j, "hi", tx[id[i], "hi", hsh(tk, i, j, 1) % ch])\n
+APPEND | oracle.awk | sp[i] = 1; sp[j] = 1; last[i, j] = tk; last[j, i] = tk\n
+APPEND | oracle.awk | cr = cnt[id[j], "re"]; if (cr > 0) say(tk, j, i, "re", tx[id[j], "re", hsh(tk, i, j, 2) % cr])\n
+APPEND | oracle.awk | }\n
+APPEND | oracle.awk | for (i = 0; i < np; i++) { ci = cnt[id[i], "idle"]; if (sp[i] == 0 && have[id[i]] && ci > 0 && ie > 0 && (tk + 7 * i) % ie == 0) say(tk, i, -1, "idle", tx[id[i], "idle", hsh(tk, i, 0, 3) % ci]) }\n
+APPEND | oracle.awk | print "chat tick=" tk " said=" said > outout\n
+APPEND | oracle.awk | }\n
+APPEND | oracle.awk | }\n
+WRITE | cmp.sh | # cmp.sh DESK : the real talk.pdl and stdout against the oracle's, byte for byte\n
+APPEND | cmp.sh | D=$1; awk -v N=40 -v outsay=$D/exp_say.txt -v outout=$D/exp_out.txt -f oracle.awk $D/crowd.pdl $D/chat.pdl $D/people.pdl \p\p exit 31\n
+APPEND | cmp.sh | tail -n +2 $D/talk.pdl \p cmp - $D/exp_say.txt && echo say-matches-oracle\n
+APPEND | cmp.sh | cmp $D/out.txt $D/exp_out.txt && echo stdout-matches-oracle\n
+APPEND | cmp.sh | echo oracle-rows=$(wc -l < $D/exp_say.txt) real-rows=$(grep -c '^SAY' $D/talk.pdl)\n
+WRITE | ticks.sh | # ticks.sh DESK : the tick list of a-says-hi-to-b, and of the idle rows of each person (from the real talk.pdl, plain awk)\n
+APPEND | ticks.sh | D=$1\n
+APPEND | ticks.sh | awk 'BEGIN{FS=" [\p] "} $1=="SAY" && $6=="hi" && $4=="a" && $5=="b" {s=s (s==""?"":",") $3} END{print "ab_hi_ticks=" s}' $D/talk.pdl\n
+APPEND | ticks.sh | for w in a b c; do awk -v who=$w 'BEGIN{FS=" [\p] "} $1=="SAY" && $6=="idle" && $4==who {s=s (s==""?"":",") $3} END{print "idle_" who "=" s}' $D/talk.pdl; done\n
+APPEND | ticks.sh | echo c_in_pair=$(awk 'BEGIN{FS=" [\p] "} $1=="SAY" && $6!="idle" && ($4=="c" \p\p $5=="c") {n++} END{print n+0}' $D/talk.pdl)\n
+
+CASE | S1-T0-writes-nothing
+RUN | sh | $T/gen.sh | $T/s1 | 15 | 20 | 30 | 30 | 0 | 1
+RUN | $T/hc.+x | $T/s1 | tick
+EXPECT_EXIT | 0 | tick-0-exits-0
+EXPECT_OUT | chat tick=0 said=0 | tick-0-prints-said-0
+EXPECT_NOFILE | s1/talk.pdl | tick-0-wrote-NO-talk.pdl
+RUN | $T/hc.+x | $T/s1 | status
+EXPECT_OUT | rows=0 | status-with-no-talk.pdl-prints-rows=0
+
+CASE | S1-defaults-40-ticks
+RUN | sh | $T/run.sh | $T/hc.+x | $T/s1 | 40
+EXPECT_EXIT | 0 | 40-ticks-ran
+EXPECT_HAS | s1/talk.pdl | # talk.pdl: the LEDGER of what the huum people say (append only, 1 MiB cap). Written by huum_chat_op. | the-header-line-is-there
+RUN | sh | $T/cmp.sh | $T/s1
+EXPECT_OUT | say-matches-oracle | talk.pdl-equals-the-independent-oracle-byte-for-byte
+EXPECT_OUT | stdout-matches-oracle | SPEAK-and-chat-lines-equal-the-oracle
+EXPECT_OUT_LACKS | differ | no-cmp-difference-reported
+RUN | sh | $T/ticks.sh | $T/s1
+EXPECT_OUT | ab_hi_ticks=1,21 | a-and-b-talk-at-tick-1-and-again-at-21-(cooldown-20)-and-not-between
+EXPECT_OUT | idle_a=15,30 | a-idles-at-T-mod-15-eq-0-(hand-computed)
+EXPECT_OUT | idle_b=8,23,38 | b-idles-at-(T+7)-mod-15-eq-0-(hand-computed)
+EXPECT_OUT | idle_c=1,16,31 | c-idles-at-(T+14)-mod-15-eq-0-(hand-computed)
+EXPECT_OUT | c_in_pair=0 | c-is-too-far-and-never-in-a-pair
+RUN | sh | -c | grep -c '^SAY' $T/s1/talk.pdl
+EXPECT_OUT | 12 | 12-SAY-rows-(4-pair-rows-plus-8-idle-rows)
+RUN | sh | -c | head -4 $T/s1/out.txt
+EXPECT_OUT | SPEAK \p 1 \p huum-a \p Ann \p | tick1-speaker-a-voice-huum-a-name-Ann
+EXPECT_OUT | SPEAK \p 2 \p huum-b \p Bob \p | tick1-answer-by-b-voice-huum-b
+EXPECT_OUT | SPEAK \p 3 \p huum-c \p Cy \p | tick1-c-idles-voice-huum-c
+EXPECT_OUT | chat tick=1 said=3 | tick-1-said-3
+RUN | sh | -c | sed -n 2,4p $T/s1/talk.pdl
+EXPECT_OUT | SAY \p 1 \p 1 \p a \p b \p hi \p | row-1-is-a-hi-to-b-at-tick-1
+EXPECT_OUT | SAY \p 2 \p 1 \p b \p a \p re \p | row-2-is-b-re-to-a-at-tick-1
+EXPECT_OUT | SAY \p 3 \p 1 \p c \p - \p idle \p | row-3-is-c-idle-with-listener-dash
+RUN | sh | -c | cp $T/s1/talk.pdl $T/s1/talk.keep; $T/hc.+x $T/s1 status
+EXPECT_OUT | rows=12 | status-rows-12
+RUN | sh | -c | $T/hc.+x $T/s1 status \p grep -c '^SAY'
+EXPECT_OUT | 5 | status-lists-5-SAY-rows
+RUN | sh | -c | grep '^SAY' $T/s1/talk.pdl \p tail -n 5 > $T/s1/last5.want; $T/hc.+x $T/s1 status \p grep '^SAY' \p cmp - $T/s1/last5.want && echo last5-unchanged
+EXPECT_OUT | last5-unchanged | status-prints-the-last-5-SAY-rows-unchanged
+RUN | sh | -c | cmp $T/s1/talk.pdl $T/s1/talk.keep && echo status-wrote-nothing
+EXPECT_OUT | status-wrote-nothing | status-writes-nothing
+
+CASE | S1-the-first-pair-texts-as-hand-constants
+RUN | sh | -c | sed -n 2,4p $T/s1/talk.pdl
+EXPECT_OUT | SAY \p 1 \p 1 \p a \p b \p hi \p a hi 3: well met, neighbour | tick-1-a-says-its-hi-line-3-(bc-computed-hash(1,0,1,1)-mod-3-eq-2)
+EXPECT_OUT | SAY \p 2 \p 1 \p b \p a \p re \p b re 3: well met, neighbour | tick-1-b-answers-with-ITS-re-line-3-(bc-hash(1,0,1,2)-mod-3-eq-2)
+EXPECT_OUT | SAY \p 3 \p 1 \p c \p - \p idle \p c idle 1: well met, neighbour | tick-1-c-idles-line-1-(bc-hash(1,2,0,3)-mod-2-eq-0)
+RUN | sh | -c | sed -n 8,9p $T/s1/talk.pdl
+EXPECT_OUT | SAY \p 7 \p 21 \p a \p b \p hi \p a hi 1: well met, neighbour | tick-21-a-hi-line-1-(bc-hash(21,0,1,1)-mod-3-eq-0)
+EXPECT_OUT | SAY \p 8 \p 21 \p b \p a \p re \p b re 2: well met, neighbour | tick-21-b-re-line-2-(bc-hash(21,0,1,2)-mod-3-eq-1)
+RUN | sh | -c | head -4 $T/s1/out.txt
+EXPECT_OUT | SPEAK \p 1 \p huum-a \p Ann \p a hi 3: well met, neighbour | stdout-row-1-carries-voice-name-and-the-same-text
+EXPECT_OUT | SPEAK \p 2 \p huum-b \p Bob \p b re 3: well met, neighbour | stdout-row-2
+EXPECT_OUT | SPEAK \p 3 \p huum-c \p Cy \p c idle 1: well met, neighbour | stdout-row-3
+
+CASE | determinism
+RUN | sh | $T/gen.sh | $T/s1b | 15 | 20 | 30 | 30 | 0 | 1
+RUN | sh | $T/run.sh | $T/hc.+x | $T/s1b | 40
+RUN | cmp | $T/s1/talk.pdl | $T/s1b/talk.pdl
+EXPECT_EXIT | 0 | a-fresh-copy-and-the-same-40-ticks-give-a-byte-identical-talk.pdl
+RUN | cmp | $T/s1/out.txt | $T/s1b/out.txt
+EXPECT_EXIT | 0 | and-a-byte-identical-stdout
+
+CASE | S2-short-idle-cooldown-4-exact-range-and-a-moved-person
+RUN | sh | $T/gen.sh | $T/s2 | 5 | 4 | 13 | 10 | 1 | 1
+RUN | sh | $T/run.sh | $T/hc.+x | $T/s2 | 40
+EXPECT_EXIT | 0 | 40-ticks-ran
+RUN | sh | $T/cmp.sh | $T/s2
+EXPECT_OUT | say-matches-oracle | S2-talk.pdl-equals-the-oracle
+EXPECT_OUT | stdout-matches-oracle | S2-stdout-equals-the-oracle
+EXPECT_OUT_LACKS | differ | S2-no-cmp-difference
+RUN | sh | -c | echo t1_ab=$(grep -c 'SAY \p [0-9]* \p 1 \p a \p b \p hi' $T/s2/talk.pdl) t1_c_idle=$(grep -c 'SAY \p [0-9]* \p 1 \p c \p - \p idle' $T/s2/talk.pdl) t2_ac=$(grep -c 'SAY \p [0-9]* \p 2 \p a \p c \p hi' $T/s2/talk.pdl) t2_ca=$(grep -c 'SAY \p [0-9]* \p 2 \p c \p a \p re' $T/s2/talk.pdl) t3_bc=$(grep -c 'SAY \p [0-9]* \p 3 \p b \p c \p hi' $T/s2/talk.pdl) t4_rows=$(grep -c 'SAY \p [0-9]* \p 4 \p' $T/s2/talk.pdl) t5_ab=$(grep -c 'SAY \p [0-9]* \p 5 \p a \p b \p hi' $T/s2/talk.pdl) t5_a_idle=$(grep -c 'SAY \p [0-9]* \p 5 \p a \p - \p idle' $T/s2/talk.pdl) t15_a_idle=$(grep -c 'SAY \p [0-9]* \p 15 \p a \p - \p idle' $T/s2/talk.pdl)
+EXPECT_OUT | t1_ab=1 t1_c_idle=1 | tick-1-a-b-pair-(a-and-c-and-b-and-c-skipped:-spoke)-and-c-idles-((1+14)-mod-5-eq-0)
+EXPECT_OUT | t2_ac=1 t2_ca=1 | tick-2-a-greets-c-at-EXACTLY-range-3.0-(a-moved-by-the-LAST-SKATE-row,-not-the-JOIN-at-0-0)-and-c-answers
+EXPECT_OUT | t3_bc=1 | tick-3-b-greets-c-(a-b-and-a-c-are-in-cooldown-4)
+EXPECT_OUT | t4_rows=0 | tick-4-nothing-said-(every-pair-in-cooldown)
+EXPECT_OUT | t5_ab=1 | tick-5-a-and-b-talk-again-(5-1-eq-4-cooldown-reached)
+EXPECT_OUT | t5_a_idle=0 | tick-5-a-would-idle-(5-mod-5-eq-0)-but-spoke-in-a-pair-so-it-does-not
+EXPECT_OUT | t15_a_idle=1 | tick-15-b-and-c-pair-(cooldown-reached-exactly)-so-a-does-not-pair-and-DOES-idle-(control-for-the-line-above)
+
+CASE | S3-one-person-without-lines-is-skipped-silently
+RUN | sh | $T/gen.sh | $T/s3 | 5 | 4 | 13 | 10 | 1 | 0
+RUN | sh | $T/run.sh | $T/hc.+x | $T/s3 | 40
+EXPECT_EXIT | 0 | 40-ticks-ran-with-no-error
+RUN | sh | $T/cmp.sh | $T/s3
+EXPECT_OUT | say-matches-oracle | S3-talk.pdl-equals-the-oracle
+EXPECT_OUT | stdout-matches-oracle | S3-stdout-equals-the-oracle
+RUN | sh | -c | echo c_speaks=$(grep -c 'SAY \p [0-9]* \p [0-9]* \p c \p' $T/s3/talk.pdl) t2_rows=$(grep -c 'SAY \p [0-9]* \p 2 \p' $T/s3/talk.pdl) t2_ac=$(grep -c 'SAY \p [0-9]* \p 2 \p a \p c \p hi' $T/s3/talk.pdl)
+EXPECT_OUT | c_speaks=0 | c-has-no-lines-so-it-never-speaks
+EXPECT_OUT | t2_rows=1 | tick-2-one-row-only-(a-greets-c,-c-cannot-answer)
+EXPECT_OUT | t2_ac=1 | and-that-row-is-a-hi-to-c
+
+CASE | NEGATIVES-refusals-write-nothing
+WRITE | neg.sh | # neg.sh EXE BASE : a copy of a one-tick desk with one input missing\n
+APPEND | neg.sh | EXE=$1; B=$2; sh $B/gen.sh $B/ok 15 20 30 30 0 1; printf 'TICK \p 1\\n' >> $B/ok/people.pdl\n
+APPEND | neg.sh | for f in chat crowd people; do d=$B/n_$f; rm -rf $d; cp -r $B/ok $d; rm $d/$f.pdl; $EXE $d tick 2>/dev/null; echo rc_$f=$? talk_$f=$(ls $d \p grep -c talk); done\n
+APPEND | neg.sh | d=$B/n_empty; rm -rf $d; cp -r $B/ok $d; printf '# nobody\\n' > $d/crowd.pdl; $EXE $d tick 2>/dev/null; echo rc_empty=$? talk_empty=$(ls $d \p grep -c talk)\n
+APPEND | neg.sh | d=$B/n_ctl; rm -rf $d; cp -r $B/ok $d; $EXE $d tick > /dev/null; echo rc_control=$? talk_control=$(ls $d \p grep -c talk)\n
+RUN | sh | $T/neg.sh | $T/hc.+x | $T
+EXPECT_OUT | rc_chat=3 talk_chat=0 | missing-chat.pdl-exits-3-and-writes-no-talk.pdl
+EXPECT_OUT | rc_crowd=3 talk_crowd=0 | missing-crowd.pdl-exits-3-and-writes-nothing
+EXPECT_OUT | rc_people=3 talk_people=0 | missing-people.pdl-exits-3-and-writes-nothing
+EXPECT_OUT | rc_empty=3 talk_empty=0 | a-roster-without-people-exits-3-and-writes-nothing
+EXPECT_OUT | rc_control=0 talk_control=1 | POSITIVE-CONTROL-the-same-desk-with-all-three-files-works-(the-refusals-are-because-of-the-missing-file)
+RUN | $T/hc.+x
+EXPECT_EXIT | 2 | no-arguments-is-a-usage-error-exit-2
+RUN | $T/hc.+x | $T/s1
+EXPECT_EXIT | 2 | one-argument-is-a-usage-error
+RUN | $T/hc.+x | $T/s1 | frobnicate
+EXPECT_EXIT | 2 | an-unknown-verb-is-a-usage-error
+RUN | $T/hc.+x | $T/s1 | tick | extra
+EXPECT_EXIT | 2 | an-extra-argument-is-a-usage-error
+WRITE | cap.sh | # cap.sh EXE BASE : talk.pdl pre-filled with an unterminated # line of N bytes; the next tick (3 rows of A bytes) must pass the 1 MiB cap exactly when N + 1 + A > 1048576\n
+APPEND | cap.sh | EXE=$1; B=$2; mk() { rm -rf $B/$1; sh $B/gen.sh $B/$1 15 20 30 30 0 1; printf 'TICK \p 1\\n' >> $B/$1/people.pdl; }\n
+APPEND | cap.sh | fill() { dd if=/dev/zero bs=1 count=$2 2>/dev/null \p tr '\\0' '#' > $B/$1/talk.pdl; cp $B/$1/talk.pdl $B/$1/talk.keep; }\n
+APPEND | cap.sh | mk probe; $EXE $B/probe tick > /dev/null; A=$(( $(wc -c < $B/probe/talk.pdl) - $(head -n 1 $B/probe/talk.pdl \p wc -c) )); echo rows_bytes=$A\n
+APPEND | cap.sh | mk full; fill full 1048576; $EXE $B/full tick > /dev/null 2>&1; echo full_rc=$?; cmp $B/full/talk.pdl $B/full/talk.keep \p\p echo CHANGED; echo full_size=$(wc -c < $B/full/talk.pdl)\n
+APPEND | cap.sh | mk edge; fill edge $((1048576 - A - 1)); $EXE $B/edge tick > /dev/null 2>&1; echo edge_rc=$? edge_size=$(wc -c < $B/edge/talk.pdl)\n
+APPEND | cap.sh | mk over; fill over $((1048576 - A)); $EXE $B/over tick > /dev/null 2>&1; echo over_rc=$?; cmp $B/over/talk.pdl $B/over/talk.keep \p\p echo CHANGED; echo over_size=$(wc -c < $B/over/talk.pdl)\n
+RUN | sh | $T/cap.sh | $T/hc.+x | $T
+EXPECT_OUT | full_rc=9 | a-talk.pdl-already-at-1048576-bytes-makes-the-next-tick-exit-9
+EXPECT_OUT | full_size=1048576 | and-it-is-still-exactly-1048576-bytes
+EXPECT_OUT_LACKS | CHANGED | and-its-bytes-are-unchanged-(cmp-equal)
+EXPECT_OUT | edge_rc=0 edge_size=1048576 | BOUNDARY-control-the-rows-that-end-EXACTLY-at-1048576-bytes-are-allowed
+EXPECT_OUT | over_rc=9 | BOUNDARY-one-byte-more-is-refused-exit-9
+EXPECT_OUT | over_size=1048407 | and-the-over-the-cap-file-keeps-its-size-(nothing-written)
+
+CASE | SABOTAGE-the-cooldown-test-removed-must-FAIL-the-cooldown-checks
+WRITE | sab.sh | # sab.sh T SRC : the op built WITHOUT the cooldown line, then the same S1 40 ticks and the same checks\n
+APPEND | sab.sh | T=$1; SRC=$2; sed 's/if (T - last < talk_cooldown) continue;//' $SRC > $T/sab.c\n
+APPEND | sab.sh | echo cooldown-test-left=$(grep -c 'T - last < talk_cooldown' $T/sab.c) original-has-it=$(grep -c 'T - last < talk_cooldown' $SRC)\n
+APPEND | sab.sh | gcc -std=gnu11 -O2 -w -o $T/sab.+x $T/sab.c -lm \p\p exit 21\n
+APPEND | sab.sh | sh $T/gen.sh $T/sx 15 20 30 30 0 1; sh $T/run.sh $T/sab.+x $T/sx 40 \p\p exit 22\n
+APPEND | sab.sh | sh $T/ticks.sh $T/sx; sh $T/cmp.sh $T/sx 2>&1\n
+RUN | sh | $T/sab.sh | $T | $HOUSE/@.apps/huum/ops/huum_chat_op.c
+EXPECT_OUT | cooldown-test-left=0 original-has-it=1 | the-sabotage-REALLY-removed-the-cooldown-line-(and-the-real-source-has-it)
+EXPECT_OUT | ab_hi_ticks= | the-sabotaged-op-ran-and-the-check-printed-its-line
+EXPECT_OUT_LACKS | ab_hi_ticks=1,21 | NEGATIVE-without-the-cooldown-test-a-and-b-talk-every-tick-so-the-cooldown-check-FAILS-(it-can-fail)
+EXPECT_OUT_LACKS | say-matches-oracle | and-the-oracle-comparison-also-FAILS-(it-can-fail)
