@@ -1,0 +1,16 @@
+# traffic_events (2026-12-24): traffic_loop_op rows become engine entity rows (cars and seated drivers). Hand values: base marine row kept; car A at (6,0) heading E = dir 6: `6 0 90 90 100 rig:sedan 0 6 0` then its driver eli `6 0 200 160 120 rig:eli 0 6 20`; car B at 4.4,6 rounds to cell 4,6 heading N = dir 8, no driver ('-') so ONE row `4 6 90 90 100 rig:pickup 0 8 0`: 1 base + 2 + 1 = 4 rows. NEGATIVE controls: an unknown heading exits 2 and writes no file.
+RESULTS | ../results/traffic_events.txt
+CASE    | traffic_events
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/te.+x | $HOUSE/@.apps/rta/ops/traffic_events_op.c | -lm
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/te.+x tev_traffic.tsv tev_base.txt $T/ev.txt; wc -l < $T/ev.txt; cat $T/ev.txt
+EXPECT_OUT | cars=2 | two-cars
+EXPECT_OUT | 143 82 200 40 40 rig:asa 0 8 8 | the-base-marine-row-is-kept
+EXPECT_OUT | 6 0 90 90 100 rig:sedan 0 6 0 | car-A-east-dir-6
+EXPECT_OUT | 6 0 200 160 120 rig:eli 0 6 20 | driver-eli-seated-pose-20
+EXPECT_OUT | 4 6 90 90 100 rig:pickup 0 8 0 | car-B-rounds-to-cell-4-6-and-faces-north
+EXPECT_OUT_LACKS | rig:- | no-driver-row-for-a-dash
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/te.+x tev_bad.tsv tev_base.txt $T/bad.txt; echo "exit=$?"; ls $T/bad.txt 2>&1 \p tail -c 40
+EXPECT_OUT | exit=2 | negative-control-bad-heading-exits-2
+EXPECT_OUT | No such file | negative-control-no-file-written
+CLEAN |

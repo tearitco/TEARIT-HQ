@@ -33,6 +33,6 @@ int main(int argc, char **argv) {
     for (int i = 0; i < ns; i++) { int j = (i + 1) % ns; if (!route(sx[i], sz[i], sx[j], sz[j], i > 0)) { fprintf(stderr, "road_path_op: no road route from stop %d to %d\n", i + 1, j + 1); return 3; } }
     if (np > 1 && px[np - 1] == px[0] && pz[np - 1] == pz[0]) np--;
     printf("# road_path_op %s cells=%d stops=%d\n", argv[3], np, ns);
-    for (int i = 0; i < np; i++) { int a = (i + np - 1) % np, b = (i + 1) % np; int turn = !((px[a] == px[i] && px[i] == px[b]) || (pz[a] == pz[i] && pz[i] == pz[b])); if (i == 0 || turn) printf("LOOP | %s | %d | %d\n", argv[3], px[i], pz[i]); }
+    for (int i = 0; i < np; i++) { int a = (i + np - 1) % np, b = (i + 1) % np; int rev = (px[a] == px[b] && pz[a] == pz[b]); int turn = rev || !((px[a] == px[i] && px[i] == px[b]) || (pz[a] == pz[i] && pz[i] == pz[b])); if (i == 0 || turn) printf("LOOP | %s | %d | %d\n", argv[3], px[i], pz[i]); }
     return 0;
 }

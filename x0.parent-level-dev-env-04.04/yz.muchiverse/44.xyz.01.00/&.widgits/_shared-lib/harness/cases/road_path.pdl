@@ -13,4 +13,6 @@ EXPECT_OUT | exit=3 | negative-control-no-route-between-islands-exits-3
 EXPECT_OUT_LACKS | LOOP | negative-control-no-loop-rows-on-failure
 RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/rp.+x road_ring.txt R solo 0,0 2>&1; echo "exit=$?"
 EXPECT_OUT | exit=2 | negative-control-one-stop-exits-2
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/rp.+x road_line.txt R line 0,0 4,0 \p grep -c "^LOOP"
+EXPECT_OUT | 2 | a-dead-end-stop-keeps-its-turning-point-the-car-reverses-there
 CLEAN |
