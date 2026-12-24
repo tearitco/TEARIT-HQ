@@ -329,6 +329,14 @@ static int write_decor(const char *dir) {
     n = dp_run(in[0], in[1], in[2], in[3], out, sizeof out, &placed, err, sizeof err, island_on ? (double)ox : 0.0, island_on ? (double)oy : 0.0);
     for (int i = 0; i < 4; i++) free(in[i]);
     if (n < 0) { BAD("decor: %s", err); return 0; }
+    /* GLASS (2026-12-24, owner: "i still dont see glass in the windows, it looks OPEN"): a window is a low wall cell (letter X, a sill 1 m high, nothing above: the engine has no transparent BLOCK), so every window cell gets a see-through geom3d pane (material cglass, 1.0 to 2.95 m) with a sill and a top bar, turned along the wall it sits in. geom3d shapes are real geometry, so the pane is closed to the eye but the cell stays as the rules made it (solid, nobody walks through). */
+    { size_t o2 = (size_t)n; int nw = 0; double gx = island_on ? (double)ox : 0.0, gy = island_on ? (double)oy : 0.0;
+      for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { if (grid[y][x] != 'X') continue;
+          int lr = (x > 0 && (grid[y][x - 1] == 'W' || grid[y][x - 1] == 'X')) && (x + 1 < gw && (grid[y][x + 1] == 'W' || grid[y][x + 1] == 'X')); double hx = lr ? 0.5 : 0.04, hy = lr ? 0.04 : 0.5, cx = x + 0.5 + gx, cy = y + 0.5 + gy;
+          int w2 = snprintf(out + o2, sizeof out - o2, "GEO | BOX | glass_%d_%d | 1.000 | 2.950 | 0 | cglass | cglass | %.3f | %.3f | %.3f | %.3f | #bfe3f2\nGEO | BOX | sill_%d_%d | 0.980 | 1.050 | 0 | cwhite | cwhite | %.3f | %.3f | %.3f | %.3f | #f4f1e8\nGEO | BOX | head_%d_%d | 2.950 | 3.000 | 0 | cwhite | cwhite | %.3f | %.3f | %.3f | %.3f | #f4f1e8\n", x, y, cx, cy, hx, hy, x, y, cx, cy, lr ? 0.5 : 0.09, lr ? 0.09 : 0.5, x, y, cx, cy, lr ? 0.5 : 0.09, lr ? 0.09 : 0.5);
+          if (w2 < 0 || o2 + (size_t)w2 >= sizeof out) { break; }
+          o2 += (size_t)w2; nw++; }
+      n = (long)o2; (void)nw; }
     out[n] = 0; return write_text(dir, "geom3d.txt", out);
 }
 static int write_scenery(const char *dir) {

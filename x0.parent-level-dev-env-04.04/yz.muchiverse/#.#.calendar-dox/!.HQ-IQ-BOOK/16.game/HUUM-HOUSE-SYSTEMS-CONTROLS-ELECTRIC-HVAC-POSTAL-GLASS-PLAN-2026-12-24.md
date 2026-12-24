@@ -1,0 +1,45 @@
+# huum house: controls regression, glass, electricity, HVAC, outhouse, postal (plan + what is in place), 2026-12-24
+
+Owner words (2026-12-24): "my controls are messed up again. who is possessed? where is helper? why am i not controlling anyone. why does my first person have a voxel gun instead of human hand. u need to proactively test and fix stuff like that as u go before i test. we have house standards from previous games and quality assumptions. document fix and swarm those on multiple free workers, grok etc. i still dont see glass in the windows, it looks OPEN. we are going to figure out what furniture is electronic, and do light wiring, switches, generator, outhouses (get or make), realistic event mechanics visible in blueprints, standardized and modular, manageable behind-the-scenes menus .pdl, hvac. there will be postal: as time goes mail between books/pages is collected and shared to pals addressed to pids using a ledger."
+
+## 1. CONTROLS: what I OBSERVED (RAN 2026-12-24, window 1585767, huum interior, default editor instance)
+- A freshly opened huum window says `poss - press ] to take a body`: NOBODY is possessed (the HUD line is the engine's own, commit 7f629ee2d). Pressing `]` possessed `rig:asa` (state file `rpg-edit-hq-pchq/pieces/xelector_01/state.txt`: possessed_id=rig:asa) and the HUD then said `poss rig:asa`, pos 109,63 (where the marine stood), NOT the house residents.
+- First person (key `y`, camera_mode 1): a big VOXEL PISTOL is drawn, because the hotbar slot 1 is `pistol22` (the Doom inventory feed leaks into huum: `22 ammo`, `KEYS`, `blue rubber`) and the Doom aim stance puts the arm up. The owner wants HUMAN HANDS/ARMS in a house page, no gun until a weapon is chosen.
+- `where is helper`: there is no `helper` token on the huum page (the pets bar names `pets`, the left sidebar `Health` icons are the Doom bars). Not found; owner to say which one he means.
+- Evidence kept in /tmp only (photo p2.png, opened: gun in first person, HUD poss rig:asa).
+
+## 2. Root-cause candidates (UNPROVEN, to be proved by the swarm; do NOT patch from this list)
+1. Nothing opens a page with a default possession: the engine reads the possession from the page's `xelector_01` row glyph (`load_xelector`, `page_row_meta`), the huum page has none, so a window opens free (it did before the 2026-12-23 HUD change too, but the arrows moved the human through the Doom hook).
+2. The shared editor feed (`state/feeds/<book>/`, `game_ui.txt`) for huum is the Doom feed (huum `rules = doom`): the hotbar, ammo and HP bars come from it.
+3. The first-person view model reads the selected hotbar item's GUN row (`shape=pistol`) and draws it; there is no "bare hands" view model (the MakeHuman arm or the voxel arm).
+4. A restored or older window keeps the old engine (a NEW window is needed to see an engine fix, doc section 8 of the huum plan).
+
+## 3. The standard I must follow from now on (owner: "test and fix as you go")
+Before saying a controls change works: skill `controls-checklist` (run `controls_check_op ... gate <group>`), the rule "test the OUTCOME in the user's state" (AGENTS.md 2026-12-23), a NEW window, the owner's own path (real key presses, In: ON), every camera mode, and a photo I opened. Acceptance for huum (each a harness case or a dated photo): (a) a new window opens CONTROLLING the player (HUD names who); (b) arrows move that person; (c) first person shows hands, no gun; (d) the hotbar shows house items, not Doom ammo; (e) `]` / `[` cycles the residents and the HUD names the one possessed; (f) a pad stick does the same as the arrows. Not done yet: all six.
+
+## 4. GLASS: DONE 2026-12-24 (numbers + a partial photo)
+A window is a low wall cell (letter X, sill 1 m, nothing above; the engine has no transparent block). `huum_interior_op build` now writes one see-through geom3d pane per window cell (material `cglass`, 1.0 to 2.95 m, with a sill and a head bar, turned along its wall): 47 panes for 47 windows, in `interior/geom3d.txt`. Observed: 864 shapes loaded, 0 dropped; a photo from the north shows the panes as pale blue slivers above the wall line. NOT checked: from inside at eye height; the cell is still solid; D295 (breakable glass by CQC) is still design only.
+
+## 5. ELECTRICITY, LIGHT, HVAC, OUTHOUSE: the model (design; slice 1 in place)
+One rule = a pure module + a CLI op + RULE rows + a harness case + an EVENT PAGE (D92, STANDARD-RULES-AS-OPS 17). Nothing is hard-coded in the engine.
+- IN PLACE: `@.apps/huum/interior/power/electric.pdl` classifies EVERY furniture kind and decor item: `ELECTRIC | kind | class | watts | duty | note`, class none/load/light/source/control/water/wire (fridge 150 W always, stove 2000 W, TV 100 W, treadmill 1200 W, lamps 8 to 12 W, generator source 5000 W, outhouse class water ...). Case `huum_electric` (5/0): every house ITEM kind has a row, every row valid, only sources make power, with negative controls (judge `harness/judges/electric_judge.awk`).
+- TO BUILD (in this order, each with its case): (1) `circuits.pdl`: the WIRING GRAPH as data: `NODE | id | kind | room | x | y`, `WIRE | a | b`, kinds generator, battery, breaker_box, switch, ceiling_light, outlet, load; one ceiling light and one switch by the door per room, outlets along walls, a breaker per area. (2) `power_op`: solves the graph at a tick: supply (sources, fuel) vs demand (closed switches, plugged loads); a breaker TRIPS over its rating; brownout when supply is short; every change is a ledger row `POWER | tick | node | state | watts`. (3) verbs (ops, called by event pages): `switch <id> on|off`, `plug <load> <outlet>`, `fuel <generator> <n>`, `trip/reset <breaker>`. (4) lights as geom3d: a lit lamp swaps its material to an emissive/yellow (decor items get an `on` variant), a dark room is a darker fog colour. (5) HVAC: `climate_op`: one zone per room (floor area, wall loss), temperature follows Newton's law, a thermostat row `THERMO | room | setpoint | band`, heater/aircon are loads switched by it, outdoor temperature from the clock. (6) generator and outhouse as geom3d shapes (get from the Kenney packs or make: Grok), generator outside, noise radius and fumes rows. (7) the EVENT PAGES in blueprintz (`@.apps/huum/events/`): "light switch", "breaker trips", "generator out of fuel", "too cold" each a node page the owner can open and edit; menus behind the scenes: `systems.pdl` (a Systems menu listing circuits, thermostats, mailboxes, read by `harness_menu_op`, the standard top-bar menu way) so the owner manages them in a menu, not in code.
+- REALISM RULES (all GUESS numbers in RULE rows, labelled): watts as in electric.pdl; breaker 20 A at 120 V = 2400 W; generator burns fuel by load; cooling `dT/dt = (T_out - T) * k`; an outhouse needs no grid and no plumbing, fills over uses, is emptied by a verb.
+
+## 6. POSTAL (design; nothing built)
+Mail moves between BOOKS and PAGES as time passes and is shared to PALS addressed to PIDS, with ONE authority: an append-only ledger (no ghost data).
+- Ledger `@.apps/<postal book>/state/mail.ledger`: `MAIL | id | epoch | from(book:page#pid) | to(book:page#pid or pal name) | kind(letter|parcel|notice) | body_ref | status(posted|collected|delivered|returned)` plus `COLLECT | id | epoch | by` and `DELIVER | id | epoch | to`. Status is DERIVED by replay (like civ_op verify); a hand-edited row is refused.
+- Addresses: `<book>:<page>#<pid>` (pids are the house's piece/entity uids); a bare pal name resolves through the pals table.
+- Mechanics: a `mailbox` (electric.pdl kind, a furniture item outside each house) holds mail for its address; a `post_tick` rule on the game clock collects what is posted since the last tick (the carrier is a pal doing a route: an entity with a job, not magic) and delivers it to the target mailbox, where `read`/`take` verbs hand it to the pal. Delay = distance in pages x RULE rate. REUSE `server_route_op` (the hai phone router) and `phone_send_op`; do NOT build a second message router (AGENTS.md route table: texting row).
+- Ops: `postal_op send|collect|deliver|read|verify`; harness case with hand values and a forged-row refusal.
+
+## 7. Swarm split (who does what; I judge and read every line, I commit)
+| Job | Who | Deliver |
+|---|---|---|
+| A. controls regression: prove the 4 root causes, draft patches (auto-possess on page open, bare-hand first person, a huum feed without Doom ammo) | Grok (debil scratch) + a free opencode worker for the feed/pdl part | REPORT with RAN evidence + diffs; I apply and test with a NEW window and photos |
+| B. circuits.pdl + power_op + case | free worker (opencode jb/mac) with the pack | scratch op + judge, I read |
+| C. climate_op + thermostat rows + case | free worker | same |
+| D. generator, outhouse, switch, outlet, ceiling light, mailbox, breaker box shapes (geom3d, Kenney where CC0) | Grok | items.geom3d rows + index |
+| E. postal ledger + postal_op + case | free worker, reading server_route_op first | same |
+| F. event pages and Systems menu data | Grok drafts, I install | pages + systems.pdl |
+Rule 2026-12-23: do not use a free worker when it costs more than writing it (JOBROW ledger).

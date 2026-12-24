@@ -1,0 +1,63 @@
+# electric.pdl (claude 2026-12-24, owner: "we are actually going to figure out what furniture is electronic. do light wiring, switches, generator, outhouses ... realistic event mechanics visible in blueprints, standardized and modular, HVAC ...").
+# DATA ONLY, the first slice of the house power model (design: BOOK 16.game/HUUM-HOUSE-SYSTEMS-CONTROLS-ELECTRIC-HVAC-POSTAL-GLASS-PLAN-2026-12-24.md). Nothing here is simulated yet; a later op reads it.
+# ELECTRIC | kind | class | watts | duty | note
+#   kind  = an ITEM kind of huum-interior.pdl (furniture) or a decor item name of decor/items*.index.pdl or an infrastructure kind
+#   class = none (no electricity) | load (draws power) | light (a lamp: lit or dark) | source (makes power) | control (switch, breaker, thermostat) | water (plumbing, not power) | wire (carries power)
+#   watts = the draw when ON (GUESS values of a typical real device; a source says what it can make); duty = always (fridge: cycles) | use (only while used) | manual (a person switches it) | auto (thermostat / timer)
+# Every ITEM kind of the house MUST have a row (case huum_electric judges it): a kind that needs no power says `none`.
+ELECTRIC | bed | none | 0 | - | wood and mattress
+ELECTRIC | wardrobe | none | 0 | - |
+ELECTRIC | nightstand | none | 0 | - | a lamp or phone ON it is its own row
+ELECTRIC | bookshelf | none | 0 | - |
+ELECTRIC | chair | none | 0 | - |
+ELECTRIC | desk | none | 0 | - | a laptop or lamp ON it is its own row
+ELECTRIC | dining | none | 0 | - |
+ELECTRIC | coffee | none | 0 | - |
+ELECTRIC | sofa | none | 0 | - |
+ELECTRIC | lounge | none | 0 | - | pool lounger
+ELECTRIC | counter | none | 0 | - | a toaster or kettle ON it is its own row
+ELECTRIC | sink | water | 0 | use | cold and hot tap (hot needs the water heater)
+ELECTRIC | toilet | water | 0 | use | cistern and drain
+ELECTRIC | tub | water | 0 | use | hot water
+ELECTRIC | pool | water | 0 | auto | pump and filter are their own rows
+ELECTRIC | steps | none | 0 | - |
+ELECTRIC | bench | none | 0 | - |
+ELECTRIC | benchpress | none | 0 | - |
+ELECTRIC | rack | none | 0 | - | weights rack
+ELECTRIC | hoop | none | 0 | - | basketball hoop
+ELECTRIC | fridge | load | 150 | always | compressor cycles about 40 percent of the time
+ELECTRIC | stove | load | 2000 | use | four rings and an oven
+ELECTRIC | tv | load | 100 | manual |
+ELECTRIC | treadmill | load | 1200 | use | motor
+ELECTRIC | microwave | load | 1100 | use |
+ELECTRIC | toaster | load | 900 | use |
+ELECTRIC | kettle | load | 1800 | use |
+ELECTRIC | coffee_maker | load | 900 | use |
+ELECTRIC | blender | load | 400 | use |
+ELECTRIC | laptop | load | 60 | manual |
+ELECTRIC | phone | load | 5 | manual | charger
+ELECTRIC | radio | load | 10 | manual |
+ELECTRIC | fan | load | 50 | manual |
+ELECTRIC | heater | load | 1500 | auto | thermostat
+ELECTRIC | aircon | load | 1200 | auto | thermostat, HVAC cooling
+ELECTRIC | washer | load | 500 | use |
+ELECTRIC | dryer | load | 2500 | use |
+ELECTRIC | dishwasher | load | 1200 | use |
+ELECTRIC | oven | load | 2200 | use |
+ELECTRIC | aquarium | load | 40 | always | pump and light
+ELECTRIC | table_lamp | light | 10 | manual | LED
+ELECTRIC | desk_lamp | light | 8 | manual | LED
+ELECTRIC | floor_lamp | light | 12 | manual | LED
+ELECTRIC | ceiling_light | light | 10 | manual | one per room, a switch by the door
+ELECTRIC | candle | none | 0 | - | a flame: lit or not, needs a match, not the grid
+ELECTRIC | generator | source | 5000 | auto | petrol or diesel, needs fuel, makes noise and fumes (outside only)
+ELECTRIC | solar_panel | source | 800 | auto | day only
+ELECTRIC | battery | source | 2000 | auto | stores, drains
+ELECTRIC | breaker_box | control | 0 | manual | trips when the load is over the rating
+ELECTRIC | switch | control | 0 | manual | one per light circuit, by the door
+ELECTRIC | outlet | wire | 0 | - | a socket on a wall: loads plug in here
+ELECTRIC | thermostat | control | 5 | auto | turns heater or aircon on and off
+ELECTRIC | water_heater | load | 3000 | auto | hot water for sink, tub and shower
+ELECTRIC | pool_pump | load | 750 | auto | timer
+ELECTRIC | outhouse | water | 0 | use | a toilet shed outside the grid: no plumbing, needs emptying
+ELECTRIC | mailbox | none | 0 | - | postal: where mail arrives and leaves (see the plan, postal ledger)

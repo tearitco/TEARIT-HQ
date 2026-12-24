@@ -1,0 +1,17 @@
+# huum_electric (2026-12-24): every ITEM kind of the huum house must be classified in power/electric.pdl (electric or not; owner: "we are actually going to figure out what furniture is electronic"), every row has a valid class and a number of watts, and only sources make power. Judge: harness/judges/electric_judge.awk.
+# Negative controls: a copy without the fridge row is reported MISSING fridge; a row with class banana and one with `none` but 5 watts are reported.
+RESULTS | ../results/huum_electric.txt
+CASE    | huum_electric
+SCRATCH |
+RUN | awk | -v | MODE=cover | -f | $HOUSE/&.widgits/_shared-lib/harness/judges/electric_judge.awk | $HOUSE/@.apps/huum/interior/huum-interior.pdl | $HOUSE/@.apps/huum/interior/power/electric.pdl
+EXPECT_OUT | MISSING 0 | every-furniture-kind-of-the-house-is-classified
+RUN | awk | -v | MODE=rows | -f | $HOUSE/&.widgits/_shared-lib/harness/judges/electric_judge.awk | $HOUSE/@.apps/huum/interior/power/electric.pdl
+EXPECT_OUT | BAD 0 | every-row-has-a-valid-class-and-watts-and-only-sources-make-power
+RUN | sh | -c | grep -v '^ELECTRIC . fridge ' "$1" > "$2" | sh | $HOUSE/@.apps/huum/interior/power/electric.pdl | $T/no_fridge.pdl
+RUN | awk | -v | MODE=cover | -f | $HOUSE/&.widgits/_shared-lib/harness/judges/electric_judge.awk | $HOUSE/@.apps/huum/interior/huum-interior.pdl | $T/no_fridge.pdl
+EXPECT_OUT | MISSING fridge | negative-control-without-the-fridge-row-the-judge-names-fridge
+RUN | sh | -c | printf 'ELECTRIC \p lamp \p banana \p 5 \p manual \p x\nELECTRIC \p rock \p none \p 5 \p - \p y\n' > "$1" | sh | $T/bad.pdl
+RUN | awk | -v | MODE=rows | -f | $HOUSE/&.widgits/_shared-lib/harness/judges/electric_judge.awk | $T/bad.pdl
+EXPECT_OUT | BADCLASS lamp | negative-control-a-class-banana-is-reported
+EXPECT_OUT | NONE-WITH-WATTS rock | and-a-none-row-with-watts-is-reported
+CLEAN |
