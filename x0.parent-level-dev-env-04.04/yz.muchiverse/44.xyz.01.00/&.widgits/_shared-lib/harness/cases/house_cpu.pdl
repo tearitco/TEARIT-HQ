@@ -1,0 +1,14 @@
+# house_cpu (2026-12-24): house_cpu_op measures OUR footprint (percent of one core and of the machine) from /proc. The number itself depends on the live machine, so the case checks the contract: it compiles clean, prints a TOTAL line with the core count, never counts itself, and a bad call exits 2. NEGATIVE controls: no arguments exit 2; a seconds value of 0 exits 2.
+RESULTS | ../results/house_cpu.txt
+CASE    | house_cpu
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hc.+x | $HOUSE/&.widgits/_shared-lib/ops/house_cpu_op.c
+RUN | sh | -c | $T/hc.+x $HOUSE 1
+EXPECT_OUT | TOTAL | prints-a-total-line
+EXPECT_OUT | of the machine | and-the-whole-machine-figure
+EXPECT_OUT_LACKS | house_cpu_op | the-op-does-not-count-itself
+RUN | sh | -c | $T/hc.+x; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-no-arguments-exit-2
+RUN | sh | -c | $T/hc.+x $HOUSE 0; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-zero-seconds-exit-2
+CLEAN |

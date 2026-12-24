@@ -308,9 +308,10 @@ int main(int argc, char **argv) {
     if (!exists(cam)) {      /* the editor may pass the page LABEL ("E1M1 Hangar"): the folder id is that label lower-cased with underscores */
         char pid[128];
         size_t k = 0;
-        for (const char *q = page; *q && k + 1 < sizeof pid; q++) {
+        for (const char *q = page; *q && *q != '(' && k + 1 < sizeof pid; q++) {   /* 2026-12-24: a label like "Interior Alpha (white walls)" is the desk id up to the bracket */
             pid[k++] = *q == ' ' ? '_' : (char)((*q >= 'A' && *q <= 'Z') ? *q + 32 : *q);
         }
+        while (k > 0 && pid[k - 1] == '_') k--;
         pid[k] = 0;
         snprintf(dir, sizeof dir, "%s/@.apps/%s/%s-pchq/pieces/system/maps/%s/%s", house, book, book, book, pid);
         snprintf(cam, sizeof cam, "%s/camera.pdl", dir);

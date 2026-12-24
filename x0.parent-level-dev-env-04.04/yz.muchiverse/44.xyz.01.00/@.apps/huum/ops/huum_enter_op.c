@@ -33,11 +33,14 @@ int main(int argc, char **argv) {
     if (!ses[0]) { snprintf(ui, sizeof ui, "%s/../board/state/ui.txt", pkg); kv(ui, "bv_session", ses, sizeof ses); }   /* the DEFAULT editor package keeps its board state beside the package, an instance inside it */
     snprintf(mk, sizeof mk, "%s/pieces/system/huum_entered.txt", pkg); { FILE *f = fopen(mk, "r"); old[0] = 0; if (f) { if (fgets(old, sizeof old, f)) old[strcspn(old, "\r\n")] = 0; fclose(f); } }
     if (!ses[0]) strcpy(ses, "no-session");   /* never an empty marker: an unknown session enters once, then skips */
+    char dk[200]; { size_t dn = 0; for (const char *q = page; *q && *q != '(' && dn + 1 < sizeof dk; q++) dk[dn++] = (*q == ' ') ? '_' : (char)((*q >= 'A' && *q <= 'Z') ? *q + 32 : *q); while (dn > 0 && dk[dn - 1] == '_') dn--; dk[dn] = 0;   /* 2026-12-24: the marker is session AND desk, so opening interior_alpha or beta after the first desk of the same window enters again (the menu route skipped them as already entered) */
+      size_t sl = strlen(ses); if (sl + 1 + dn + 1 < sizeof ses) { ses[sl] = '|'; memcpy(ses + sl + 1, dk, dn + 1); } }
     if (!strcmp(ses, old)) { puts("SKIP already-entered-this-session"); return 0; }
     { FILE *f = fopen(mk, "w"); if (f) { fprintf(f, "%s\n", ses); fclose(f); } }   /* the marker first, so a second hook in the same second does not start it twice */
+    if (strspn(dk, "abcdefghijklmnopqrstuvwxyz0123456789_") != strlen(dk) || !dk[0]) strcpy(dk, "interior");   /* the desk id goes into a shell word: letters, digits, underscore only */
     char cmd[4000];
-    snprintf(cmd, sizeof cmd, "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 huum-enter -- sh -c 'sleep %d; PCHQ_PKG=\"$1\" sh \"$2\" huum_enter' sh '%s' '%s/@.apps/piececraft-hq/ops/doom_event.sh' >/dev/null 2>&1",
-             house, house, WAIT_S, pkg, house);
+    snprintf(cmd, sizeof cmd, "sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' 0 huum-enter -- sh -c 'sleep %d; PCHQ_PKG=\"$1\" HUUM_DESK=\"$3\" sh \"$2\" huum_enter' sh '%s' '%s/@.apps/piececraft-hq/ops/doom_event.sh' '%s' >/dev/null 2>&1",
+             house, house, WAIT_S, pkg, house, dk);
     if (dry) { printf("ENTER %s\n", cmd); return 0; }
     puts("ENTER start"); int rc = system(cmd); (void)rc; return 0;   /* the funnel detaches: this returns at once */
 }
