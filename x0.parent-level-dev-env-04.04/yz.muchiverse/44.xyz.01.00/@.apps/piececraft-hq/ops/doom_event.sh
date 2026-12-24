@@ -429,6 +429,7 @@ case "$VERB" in
         [ -x "$HOUSE/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x" ] && PCHQ_PKG="$PCHQ_PKG" "$HOUSE/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x" "$HOUSE" huum Interior >/dev/null 2>&1 && sleep 6   # the page's camera rows (TP look_orbit: a d turn, w s tilt, like an FPS) are applied again NOW: they were not in the window arrow_config of a fresh window; the op may also set its own first camera, so first person is sent AFTER it
         SESS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" "$PCHQ_PKG/../board/state/ui.txt" 2>/dev/null | head -1); [ -n "$SESS" ] && sh "$HERE/pchq_board_action.sh" "$SESS" interact_on_only   # In: ON, so the arrows and keys reach the game
         [ -n "$SESS" ] && [ -d "$SESS" ] && "$HOUSE/&.widgits/board-viewer/tools/+x/bv_keys.+x" "$SESS" y >/dev/null 2>&1   # first person on THIS window's engine session (the default package window is not under instances/, which first_person_start walks)
+        [ -n "$SESS" ] && [ -d "$SESS" ] && [ -x "$HOUSE/&.widgits/board-viewer/tools/+x/banner_op.+x" ] && "$HOUSE/&.widgits/board-viewer/tools/+x/banner_op.+x" "$SESS" "YOU ARE IN CONTROL of Asa (desk $DX): arrows move, q e a d turn, y first person, u third person" >/dev/null 2>&1   # 2026-12-24 (owner: possession was not announced): say it on the HUD
         exit 0
         ;;
     start_game|restart_game)
