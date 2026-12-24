@@ -810,7 +810,7 @@ static int handle_one_key(int key) {
         return 0;
     }
     /* CONTROLS HUD DEBUG (2026-12-24, owner: "hud debug should say last key + the action it is meant to trigger"): every key that REACHES this op is written to <session>/pieces/display/last_key.txt with a human label of what the key is meant to do; the engine HUD shows it as `key <name> (<code>) -> <action>`. A key that never appears there never reached the engine (a focused text field, window focus, In: off). The label is a classification of the bindings loaded above, not a measurement of the effect. */
-    if (project_root[0]) {
+    if (project_root[0] && key != 126) {   /* 126 is the redraw nudge a test driver sends after every key: not a player key, it must not overwrite the real one (found 2026-12-24 play session) */
         char lab[160] = "no binding", kn[24], lp[64] = "", lxp[PATH_BUF]; int camm = read_kv_int(state_path, "camera_mode", 2);
         snprintf(lxp, sizeof lxp, "%s/pieces/xelector_01/state.txt", focused_project_root); read_kv_str(lxp, "possessed_id", lp, sizeof lp);
         int possd = lp[0] && strcmp(lp, "none") != 0, orb = (read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1 || page_look_orbit(focused_project_root)) && (camm == 1 || camm == 2) && possd;
@@ -825,8 +825,8 @@ static int handle_one_key(int key) {
             else if (key == '[' || key == ']') snprintf(lab, sizeof lab, "possess the %s body", key == ']' ? "next" : "previous");
             else { char da[64] = ""; if (kb_pdl_path[0]) pdl_verb_lookup(kb_pdl_path, key, da, sizeof da); if (key == 126) snprintf(lab, sizeof lab, "redraw nudge (a test tool, not a player key)"); else if (da[0]) snprintf(lab, sizeof lab, "game verb %s", da); else if (key == 27) snprintf(lab, sizeof lab, "leave In: / back out one level"); }
         }
-        char lkp[PATH_BUF]; snprintf(lkp, sizeof lkp, "%s/pieces/display/last_key.txt", project_root); FILE *lkf = fopen(lkp, "w");
-        if (lkf) { struct timespec lts; clock_gettime(CLOCK_REALTIME, &lts); fprintf(lkf, "key=%d\nname=%s\naction=%s\nstamp=%lld\n", key, kn, lab, (long long)lts.tv_sec); fclose(lkf); }
+        char lkp[PATH_BUF]; snprintf(lkp, sizeof lkp, "%s/pieces/display/last_key.txt", project_root); FILE *lkf = NULL;
+        { int lkc = read_kv_int(lkp, "count", 0) + 1; lkf = fopen(lkp, "w"); if (lkf) { struct timespec lts; clock_gettime(CLOCK_REALTIME, &lts); fprintf(lkf, "key=%d\nname=%s\naction=%s\nstamp=%lld\ncount=%d\n", key, kn, lab, (long long)lts.tv_sec, lkc); fclose(lkf); } }
     }
     /* GAMEKEY rows (option C): while the xelector holds a GAME-DRIVEN possession (possessed_id names something with no engine piece: the daemon's People1, D1), a listed key is the game's, not the cursor's: it goes to the same <host>/../state/interact_relay.txt that game_core tails ("<code> <ms>") and the cursor does not move. Hero possession, no possession and unlisted keys are unchanged. -DBV_NO_GAMEKEYS is the harness negative fixture (the old behaviour: the key is dropped on the floor of the cursor). */
 #ifndef BV_NO_GAMEKEYS
