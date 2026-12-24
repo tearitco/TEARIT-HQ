@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define AI_MAXS 600
+#define AI_MAXS 8192
 typedef struct { int n, loop; double x[AI_MAXS], z[AI_MAXS], yaw[AI_MAXS], len; } AiRoute;   /* yaw in radians; loop 0 = an open route: sample i at i x len / (n - 1), d is clamped to 0..len (before 0 it runs back along the first heading) */
 typedef struct { double d, v, lane; } AiRival;
 typedef struct { double add, vmin, vmax, look, gain, up, down; } AiPar;
@@ -20,7 +20,7 @@ static int ai_par_load(const char *rules, AiPar *p) {
 }
 static int ai_route_load(const char *route, AiRoute *r) {
     memset(r, 0, sizeof *r); r->loop = 1; FILE *f = fopen(route, "r"); if (!f) return 3; char b[256];
-    while (fgets(b, sizeof b, f)) { int i; double x, z, y, l; if (sscanf(b, "S | %d | %lf | %lf | %lf", &i, &x, &z, &y) == 4 && i == r->n && r->n < AI_MAXS) { r->x[i] = x; r->z[i] = z; r->yaw[i] = y * M_PI / 180.0; r->n++; } else if (sscanf(b, "LEN | %lf", &l) == 1) r->len = l; else if (sscanf(b, "LOOP | %lf", &l) == 1) r->loop = l != 0; }
+    while (fgets(b, sizeof b, f)) { int i; double x, z, y, l; if (sscanf(b, "S | %d | %lf | %lf | %lf", &i, &x, &z, &y) == 4 && i == r->n) { if (r->n >= AI_MAXS) { fclose(f); return 9; }   /* a route longer than the table is REFUSED, never cut */  r->x[i] = x; r->z[i] = z; r->yaw[i] = y * M_PI / 180.0; r->n++; } else if (sscanf(b, "LEN | %lf", &l) == 1) r->len = l; else if (sscanf(b, "LOOP | %lf", &l) == 1) r->loop = l != 0; }
     fclose(f); return (r->n >= 8 && r->len > 10) ? 0 : 9;
 }
 static double ai_wrap(double a) { return atan2(sin(a), cos(a)); }

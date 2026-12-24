@@ -11,8 +11,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define MAXP 64
-#define MAXS 20000
+#define MAXP 256
+#define MAXS 80000
 static double px[MAXP], pz[MAXP]; static int np, loop = 1;
 static void cr(int i, double t, double *x, double *z) {   /* uniform Catmull-Rom between point i and i+1: closed (modulo) or open (ends clamped) */
     int a, b, c, d;
@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
         else if (sscanf(line, "P | %lf | %lf", &a, &b) == 2 && np < MAXP) { px[np] = a; pz[np] = b; np++; }
     }
     fclose(f);
-    if (W < 20 || H < 20 || W > 2000 || H > 2000 || roadw < 2 || roadw > 60 || every < 20) { fprintf(stderr, "race_track_op: bad GRID, ROAD or CHECK\n"); return 2; }
+    if (W < 20 || H < 20 || W > 4096 || H > 4096 || roadw < 2 || roadw > 60 || every < 20) { fprintf(stderr, "race_track_op: bad GRID, ROAD or CHECK\n"); return 2; }
     if (np < (loop ? 4 : 3)) { fprintf(stderr, "race_track_op: need at least %d control points\n", loop ? 4 : 3); return 3; }
     for (int i = 0; i < np; i++) if (px[i] < roadw || pz[i] < roadw || px[i] >= W - roadw || pz[i] >= H - roadw) { fprintf(stderr, "race_track_op: control point %d is outside the grid\n", i); return 3; }
     static double sx[MAXS], sz[MAXS]; int ns = 0;

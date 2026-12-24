@@ -1,0 +1,26 @@
+# mk_limit (2026-12-24, hardening): the board size limit of the 3D engine as a pure shared block (mk_limit.c, also text-included by bv_render_3d.c). It was a literal 512 by 512; now 4096 per side and a total-cells cap (default 16 M = 16777216 = exactly 4096 x 4096, about 160 MB of RAM at 10 bytes a cell), lowered or raised by the environment variable BV_MK_MAX_CELLS, always clamped to 1024 .. 64 M (67108864). HAND values: 512x512 = 262144 ok; 3000x2000 = 6 M ok; 4096x4096 = 16777216 = the cap, ok; 4097 wide refused; 0 refused; with a cap of 1000000: 1000x1000 ok, 1001x1000 refused; an absurd env value clamps to 67108864; a value under 1024 or not a number means the default.
+RESULTS | ../results/mk_limit.txt
+CASE    | mk_limit
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ml.+x | $HOUSE/&.widgits/_shared-lib/ops/mk_limit_op.c
+RUN | $T/ml.+x | 512 | 512
+EXPECT_OUT | ok | the-old-limit-still-works
+RUN | $T/ml.+x | 3000 | 2000
+EXPECT_OUT | ok | hand-value-6-million-cells-is-ok
+RUN | $T/ml.+x | 4096 | 4096
+EXPECT_OUT | ok | hand-value-4096-squared-equals-the-default-cap
+EXPECT_OUT | cap=16777216 | the-default-cap-is-16-M-cells
+RUN | $T/ml.+x | 4097 | 10
+EXPECT_OUT | refused | negative-control-over-4096-on-a-side-is-refused
+RUN | $T/ml.+x | 0 | 5
+EXPECT_OUT | refused | negative-control-a-zero-side-is-refused
+RUN | sh | -c | BV_MK_MAX_CELLS=1000000 $T/ml.+x 1000 1000
+EXPECT_OUT | ok | hand-value-1000x1000-fits-a-cap-of-one-million
+RUN | sh | -c | BV_MK_MAX_CELLS=1000000 $T/ml.+x 1001 1000
+EXPECT_OUT | refused | negative-control-one-column-over-the-lowered-cap-is-refused
+RUN | sh | -c | BV_MK_MAX_CELLS=999999999 $T/ml.+x 100 100
+EXPECT_OUT | cap=67108864 | an-absurd-cap-clamps-to-the-64-M-hard-ceiling
+RUN | sh | -c | BV_MK_MAX_CELLS=5 $T/ml.+x 100 100
+EXPECT_OUT | cap=16777216 | a-cap-under-1024-means-the-default
+RUN | sh | -c | BV_MK_MAX_CELLS=abc $T/ml.+x 100 100
+EXPECT_OUT | cap=16777216 | not-a-number-means-the-default

@@ -101,6 +101,7 @@ typedef struct { float d; int i; } BvPOrd; static int bvp_ord_cmp(const void *a,
 #endif
 
 #define MAX_LINE 512
+#include "../../_shared-lib/mk_limit.c"   /* MK_MAX_DIM, mk_cell_cap(), mk_dims_ok(): the board size limit and its cell cap */
 #define MAX_PATH 4096
 #define PATH_BUF (MAX_PATH + 256)
 #define MAX_BOARD_DIM 256   /* Doom at 32 map-units per cell is up to ~216 on a side. 128 cut E1M4 and the rest off the board. Fog (18..48) still hides the distance. */
@@ -656,9 +657,10 @@ static int maker_load_base(const char *root) {
     snprintf(path, sizeof(path), "%s/cells.txt", dir);
     FILE *f = fopen(path, "r");
     if (!f) return 0;
-    char line[16384];
+    char line[262144];   /* a 4096 wide row of `f,w,depth,...` tokens fits; a longer row is REFUSED below, never cut */
     int in_cells = 0, row = 0;
     while (fgets(line, sizeof(line), f)) {
+        { size_t ll0 = strlen(line); if (ll0 == sizeof(line) - 1 && line[ll0 - 1] != 0x0a) { fprintf(stderr, "bv_render_3d: a cells row is longer than %zu bytes: page refused, not cut\n", sizeof(line) - 1); fclose(f); return 0; } }
         if (!in_cells) {
             if (strncmp(line, "width=", 6) == 0) g_mk.w = atoi(line + 6);
             else if (strncmp(line, "height=", 7) == 0) g_mk.h = atoi(line + 7);
@@ -675,7 +677,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "space_sky=1", 11) == 0) g_mk.space = 1;
             else if (strncmp(line, "furniture_cards=0", 17) == 0) g_mk.nocard = 1;
             else if (strncmp(line, "cells", 5) == 0) {
-                if (g_mk.w < 1 || g_mk.h < 1 || g_mk.w > 512 || g_mk.h > 512 || g_mk.cols < 1 || g_mk.tile_px < 1) { fclose(f); return 0; }
+                if (!mk_dims_ok(g_mk.w, g_mk.h) || g_mk.cols < 1 || g_mk.tile_px < 1) { fprintf(stderr, "bv_render_3d: board %dx%d refused (max %d per side, %ld cells; BV_MK_MAX_CELLS raises the cap)\n", g_mk.w, g_mk.h, MK_MAX_DIM, mk_cell_cap()); fclose(f); return 0; }
                 g_mk.cells = (unsigned short *)calloc((size_t)g_mk.w * (size_t)g_mk.h * 2, sizeof(unsigned short));
                 g_mk.cdepth = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
                 g_mk.under = (unsigned short *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 2); g_mk.udep = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1); g_mk.usink = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
@@ -728,7 +730,7 @@ static int maker_load_base(const char *root) {
         snprintf(path, sizeof(path), "%s/map.txt", dir);
         f = fopen(path, "r");
         if (f) {
-            int row = 0; char mline[4096];
+            int row = 0; char mline[8192];
             while (row < g_mk.h && fgets(mline, sizeof mline, f)) {
                 for (int x = 0; x < g_mk.w && mline[x] && mline[x] != '\n'; x++) g_mk.glyph[row * g_mk.w + x] = mline[x];
                 row++;
@@ -2692,7 +2694,7 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
  * (owner 2026-11-16: "scale / crop is weird again"; reproduced with a scratch session, before/after in CENTROID-TEST-AND-LIVE). Pass the flag of the last full frame. */
 static void bv_mm_page_dims(int maker_ground) {
     g_mm_maker = 0;
-    if (maker_ground && g_mk.ok && g_mk.w > 0 && g_mk.h > 0 && g_mk.w <= 512 && g_mk.h <= 512 && g_mk.cells) { g_mm_maker = 1; g_mm_board_w = g_mk.w; g_mm_board_h = g_mk.h; }
+    if (maker_ground && g_mk.ok && mk_dims_ok(g_mk.w, g_mk.h) && g_mk.cells) { g_mm_maker = 1; g_mm_board_w = g_mk.w; g_mm_board_h = g_mk.h; }
 }
 
 /* REAL FIX 2026-09-30, direct live report ("hud/mini map still isn't
@@ -3908,7 +3910,7 @@ static int bv_fp_drag_look_at(const char *project_root, const char *focus, const
 static void bv_xelector_to(const char *project_root, const char *focus, int hx, int hy) {
     char sp[PATH_BUF], xp[PATH_BUF], mk[PATH_BUF], poss[64] = "";
     int lim_x = MAX_BOARD_DIM, lim_y = MAX_BOARD_DIM;      /* a painted page can be wider (live is 504 x 364): the limit is the page, as the arrow keys already do (bv_menu_input) */
-    if (g_mm_maker && g_mk.ok && g_mk.w > 0 && g_mk.w <= 512 && g_mk.h > 0 && g_mk.h <= 512) { if (g_mk.w > lim_x) lim_x = g_mk.w; if (g_mk.h > lim_y) lim_y = g_mk.h; }
+    if (g_mm_maker && g_mk.ok && mk_dims_ok(g_mk.w, g_mk.h)) { if (g_mk.w > lim_x) lim_x = g_mk.w; if (g_mk.h > lim_y) lim_y = g_mk.h; }
     if (!project_root || !project_root[0] || !focus || !focus[0] || hx < 0 || hy < 0 || hx >= lim_x || hy >= lim_y) return;
     snprintf(xp, sizeof(xp), "%s/pieces/xelector_01/state.txt", focus);
     read_kv_str(xp, "possessed_id", poss, sizeof(poss));
@@ -4267,7 +4269,7 @@ static int render_one_frame(void) {
 
     /* Where a fresh session starts looking (nothing saved in bv_state.txt yet): the middle of the board, and on a PAINTED page the middle of THAT page, not of the 256 glyph board behind it (2026-11-17, frame glitch: a relaunched editor on centroid:live, 504 x 364, opened on pos 128,128 = open sky beside the island). */
     int def_sx = board_w / 2, def_sy = board_h / 2;
-    if (maker_ground && g_mk.ok && g_mk.w > 0 && g_mk.h > 0 && g_mk.w <= 512 && g_mk.h <= 512) { def_sx = g_mk.w / 2; def_sy = g_mk.h / 2; }
+    if (maker_ground && g_mk.ok && mk_dims_ok(g_mk.w, g_mk.h)) { def_sx = g_mk.w / 2; def_sy = g_mk.h / 2; }
     int selector_x = read_kv_int(state_path, "selector_x", def_sx);
     int selector_y = read_kv_int(state_path, "selector_y", def_sy);
     if (g_tf_set && (selector_x != g_tf_x || selector_y != g_tf_y)) { selector_x = g_tf_x; selector_y = g_tf_y; bv_set_kv_int(state_path, "selector_x", selector_x); bv_set_kv_int(state_path, "selector_y", selector_y); }   /* D118: HUD pos and 2D cursor follow */
