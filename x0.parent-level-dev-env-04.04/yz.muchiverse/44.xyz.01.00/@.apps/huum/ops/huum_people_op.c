@@ -4,6 +4,7 @@
  *   huum_people_op <desk> tick      one step for everybody: append `TICK | n`, then per person one SKATE row (and TRICK rows while a trick runs), then re-project
  *   huum_people_op <desk> project   rewrite the inst lines of mesh.txt from the ledger only (idempotent: same bytes twice)
  *   huum_people_op <desk> status    one line per person: id name x y yaw trick
+ *   huum_people_op <desk> rotate    archive the ledger as people.pdl.arch<T>, start a new one (EPOCH + JOIN rows); keeps 3 archives (the clock stage: a ledger that grows every second)
  *
  * FILES (all in <desk>, a folder like maps/huum/interior):
  *   crowd.pdl    CONFIG, read only. PERSON | id | name | sex | slot | skin r,g,b | top r,g,b | bottom r,g,b | voice | spawn
@@ -32,6 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <dirent.h>
 
 #define MAXP 8
 #define CAP (1024L * 1024L)
@@ -43,7 +45,7 @@ typedef struct { int have; double x, y, yaw; int tr_tick, tr_left; char tr_name[
 static Person P[MAXP]; static int np = 0;
 static State S[MAXP];
 static double skate_speed = 1.4, turn_deg = 35, look_ahead = 2.5, trick_rise = 0.9, floor_z = 1.0, person_r = 0.6; static int board_on = 1;      /* RULE board 0 = the people WALK (no board under them: 1.4 m/s is a walking pace), 1 = they skate (the default, the 2026-12-23 first roster) */
-static int trick_every = 9, trick_ticks = 3;
+static int trick_every = 9, trick_ticks = 3; static int talk_hold = 0;      /* RULE talk_hold n: two people who just spoke (a SAY row of talk.pdl with a listener, tick >= T - n) STAND and FACE each other for n ticks (petslike pets do not do this: GROK map NOT FOUND); 0 = off */
 static char **grid; static int gh = 0, gw = 0; static char solid_set[128];
 static int have_player = 0; static double plx, ply;
 static int ntick = 0;
@@ -107,7 +109,7 @@ static int load_crowd(const char *desk) {
                 if (!strcmp(fl[1], "skate_speed")) skate_speed = v; else if (!strcmp(fl[1], "turn_deg")) turn_deg = v;
                 else if (!strcmp(fl[1], "look_ahead")) look_ahead = v; else if (!strcmp(fl[1], "trick_every")) trick_every = v >= 1 ? (int)v : 1;
                 else if (!strcmp(fl[1], "trick_ticks")) trick_ticks = v >= 1 ? (int)v : 1; else if (!strcmp(fl[1], "trick_rise")) trick_rise = v;
-                else if (!strcmp(fl[1], "floor")) floor_z = v; else if (!strcmp(fl[1], "person_radius")) person_r = v; else if (!strcmp(fl[1], "board")) board_on = v != 0.0;
+                else if (!strcmp(fl[1], "floor")) floor_z = v; else if (!strcmp(fl[1], "person_radius")) person_r = v; else if (!strcmp(fl[1], "board")) board_on = v != 0.0; else if (!strcmp(fl[1], "talk_hold")) talk_hold = v >= 0 ? (int)v : 0;
             }
         }
         if (!e) break;
@@ -182,7 +184,8 @@ static int load_ledger(const char *desk, int must) {
                 if (n >= 6 && !strcmp(fl[0], "JOIN") && (i = pindex(fl[1])) >= 0) { njoin++; S[i].have = 1; S[i].x = atof(fl[3]); S[i].y = atof(fl[4]); S[i].yaw = atof(fl[5]); }
                 else if (n >= 6 && !strcmp(fl[0], "SKATE") && (i = pindex(fl[1])) >= 0) { S[i].have = 1; S[i].x = atof(fl[3]); S[i].y = atof(fl[4]); S[i].yaw = atof(fl[5]); }
                 else if (n >= 5 && !strcmp(fl[0], "TRICK") && (i = pindex(fl[1])) >= 0) { S[i].tr_tick = atoi(fl[2]); snprintf(S[i].tr_name, sizeof S[i].tr_name, "%s", fl[3]); S[i].tr_left = atoi(fl[4]); }
-                else if (n >= 2 && !strcmp(fl[0], "TICK")) ntick++;
+                else if (n >= 2 && !strcmp(fl[0], "TICK")) { int tv = atoi(fl[1]); ntick = tv > ntick ? tv : ntick + 1; }
+                else if (n >= 2 && !strcmp(fl[0], "EPOCH")) { int tv = atoi(fl[1]); if (tv > ntick) ntick = tv; }      /* a ROTATED ledger starts with EPOCH | T so the tick number goes on */
             }
             if (!e) break;
             s = e + 1;
@@ -239,13 +242,32 @@ static double clear_dist(int i, double yaw, double cx, double cy) {
 }
 static double norm360(double y) { y = fmod(y, 360.0); if (y < 0) y += 360.0; return y; }
 
+/* TALK HOLD (RULE talk_hold n > 0): who stands still and faces whom this tick. A SAY row of talk.pdl with a LISTENER (not `-`) and tick >= t - n holds BOTH people, each facing the other. Read only; a missing talk.pdl holds nobody. */
+static int hold_with[MAXP];
+static void load_holds(const char *desk, int t) {
+    char path[PATHL], *buf, *s; long len; int i; for (i = 0; i < MAXP; i++) hold_with[i] = -1;
+    if (talk_hold <= 0) return;
+    snprintf(path, sizeof path, "%s/talk.pdl", desk); if (!(buf = readfile(path, &len))) return;
+    for (s = buf; *s;) {
+        char *e = strchr(s, '\n'), *fl[8]; int n, a, b;
+        if (e) *e = 0;
+        if (*s != '#') { n = split(s, fl, 8);
+            if (n >= 6 && !strcmp(fl[0], "SAY") && strcmp(fl[4], "-") && atoi(fl[2]) >= t - talk_hold && (a = pindex(fl[3])) >= 0 && (b = pindex(fl[4])) >= 0) { hold_with[a] = b; hold_with[b] = a; } }
+        if (!e) break;
+        s = e + 1;
+    }
+    free(buf);
+}
 static int do_tick(const char *desk) {
     char *add = malloc(4096 + (size_t)np * 400), *nl; size_t o = 0, na; int i, t = ntick + 1; char path[PATHL];
     if (!add) return 9;
     o += (size_t)sprintf(add + o, "TICK | %d\n", t);
     for (i = 0; i < np; i++) { X[i] = S[i].x; Y[i] = S[i].y; }
+    load_holds(desk, t);
     for (i = 0; i < np; i++) {
         double cx = X[i], cy = Y[i], yaw = S[i].yaw, dx, dy, a, step = 0.25, moved = 0, cl, cc, cr, sl, sr; unsigned h; int in_trick = (S[i].tr_tick == ntick && S[i].tr_left > 1);
+        if (hold_with[i] >= 0) { double ddx = X[hold_with[i]] - cx, ddy = Y[hold_with[i]] - cy; if (ddx != 0.0 || ddy != 0.0) yaw = norm360(atan2(ddx, -ddy) * 180.0 / PI); moved = 0; }      /* stand and FACE the partner */
+        else {
         cc = clear_dist(i, yaw, cx, cy); cl = clear_dist(i, yaw - 15, cx, cy); cr = clear_dist(i, yaw + 15, cx, cy);
         if (cc < look_ahead || cl < look_ahead || cr < look_ahead) {
             sl = clear_dist(i, yaw - turn_deg, cx, cy) + clear_dist(i, yaw - 2 * turn_deg, cx, cy);
@@ -255,6 +277,7 @@ static int do_tick(const char *desk) {
         yaw = norm360(yaw); a = yaw * PI / 180; dx = sin(a); dy = -cos(a);
         for (int k = 1; skate_speed > 0; k++) { double d = k * step, nx, ny; if (d > skate_speed) d = skate_speed; nx = cx + dx * d; ny = cy + dy * d; if (blocked(i, cx, cy, nx, ny)) break; moved = d; if (d >= skate_speed) break; }
         X[i] = cx + dx * moved; Y[i] = cy + dy * moved;
+        }
         o += (size_t)sprintf(add + o, "SKATE | %s | %d | %.4f | %.4f | %.3f | %.3f\n", P[i].id, t, X[i], Y[i], yaw, moved);
         h = mix(P[i].id, t, 2);
         if (in_trick) o += (size_t)sprintf(add + o, "TRICK | %s | %d | %s | %d\n", P[i].id, t, S[i].tr_name, S[i].tr_left - 1);
@@ -267,13 +290,37 @@ static int do_tick(const char *desk) {
     free(add); free(nl); (void)moved_this_tick; return 0;
 }
 
+/* ROTATE (the clock stage, 2026-12-23): a ledger that grows every second would hit the 1 MiB cap in about half an hour and then refuse forever. `rotate` ARCHIVES the whole ledger unchanged as people.pdl.arch<T> (T = the current tick) and starts a new people.pdl that says where everybody stands:
+ * header, `EPOCH | T` (the tick number goes on) and one JOIN row per person with its place and heading. The 3 newest archives are kept, older ones are deleted (the runtime-file cap rule: an enforced cap, RUNTIME-FILE-GROWTH-STANDARD). A trick in the air at that moment is dropped (a skater lands). Prints `rotated T=<n> archive=<name>`. */
+static int do_rotate(const char *desk) {
+    char path[PATHL], arch[PATHL + 40], *add; size_t o = 0; int i; DIR *d; struct dirent *de; long nums[64]; int nn = 0;
+    snprintf(path, sizeof path, "%s/people.pdl", desk); snprintf(arch, sizeof arch, "%s/people.pdl.arch%d", desk, ntick);
+    if (rename(path, arch) != 0) { fprintf(stderr, "huum_people_op: cannot archive %s\n", path); return 9; }
+    add = malloc(4096 + (size_t)np * 200); if (!add) return 9;
+    o += (size_t)sprintf(add + o, "# people.pdl: the LEDGER of the huum people (append only, 1 MiB cap, rotated). Written by huum_people_op. The ledger before the EPOCH row is in people.pdl.arch%d.\nEPOCH | %d\n", ntick, ntick);
+    for (i = 0; i < np; i++) o += (size_t)sprintf(add + o, "JOIN | %s | %d | %.4f | %.4f | %.3f\n", P[i].id, ntick, S[i].x, S[i].y, S[i].yaw);
+    if (!atomic_write(path, add, o)) { fprintf(stderr, "huum_people_op: cannot write %s (the old ledger is at %s)\n", path, arch); free(add); return 9; }
+    free(add);
+    if ((d = opendir(desk))) {      /* keep the 3 newest archives */
+        while ((de = readdir(d)) && nn < 64) if (!strncmp(de->d_name, "people.pdl.arch", 15)) nums[nn++] = atol(de->d_name + 15);
+        closedir(d);
+        for (int pass = 0; pass < nn - 3; pass++) {      /* delete the smallest, (nn-3) times */
+            long mn = -1; for (i = 0; i < nn; i++) if (nums[i] >= 0 && (mn < 0 || nums[i] < mn)) mn = nums[i];
+            if (mn < 0) break;
+            for (i = 0; i < nn; i++) if (nums[i] == mn) nums[i] = -1;
+            { char old[PATHL + 40]; snprintf(old, sizeof old, "%s/people.pdl.arch%ld", desk, mn); remove(old); }
+        }
+    }
+    printf("rotated T=%d archive=people.pdl.arch%d\n", ntick, ntick); return 0;
+}
+
 static int need(const char *desk, const char *f) { char p[PATHL]; FILE *fp; snprintf(p, sizeof p, "%s/%s", desk, f); fp = fopen(p, "rb"); if (!fp) { fprintf(stderr, "huum_people_op: missing %s\n", p); return 0; } fclose(fp); return 1; }
 
 int main(int argc, char **argv) {
     const char *desk, *verb; int i, r;
     if (argc != 3) { fputs("usage: huum_people_op <desk> init|tick|project|status\n", stderr); return 2; }
     desk = argv[1]; verb = argv[2];
-    if (strcmp(verb, "init") && strcmp(verb, "tick") && strcmp(verb, "project") && strcmp(verb, "status")) { fputs("usage: huum_people_op <desk> init|tick|project|status\n", stderr); return 2; }
+    if (strcmp(verb, "init") && strcmp(verb, "tick") && strcmp(verb, "project") && strcmp(verb, "status") && strcmp(verb, "rotate")) { fputs("usage: huum_people_op <desk> init|tick|project|status|rotate\n", stderr); return 2; }
     if (!need(desk, "crowd.pdl") || !load_crowd(desk)) return 3;
     if (!strcmp(verb, "init")) {
         char *add, path[PATHL], *buf, *s; long len; int ns = 0; static int sx[MAXP], sy[MAXP]; size_t o = 0; char *old;
@@ -316,6 +363,7 @@ int main(int argc, char **argv) {
     }
     if (!need(desk, "mesh.txt")) return 3;
     if (!strcmp(verb, "project")) return project(desk);
+    if (!strcmp(verb, "rotate")) { r = do_rotate(desk); if (r) return r; if (load_ledger(desk, 1) <= 0) return 9; return project(desk); }
     /* tick */
     if (!load_map(desk)) return 3;
     load_player(desk);

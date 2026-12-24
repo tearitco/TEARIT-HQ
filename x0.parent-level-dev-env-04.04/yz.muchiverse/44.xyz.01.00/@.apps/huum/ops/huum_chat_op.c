@@ -1,6 +1,7 @@
 /* huum_chat_op - the huum house residents TALK (2026-12-23). The same greet / answer / idle design as the petslike pets, but deterministic: no model, no network, no rand(), no time().
  *
  *   huum_chat_op <desk> tick     one conversation step for the current tick T: neighbours greet and answer, the others sometimes mutter; appends SAY rows to talk.pdl
+ *   huum_chat_op <desk> rotate   archive talk.pdl as talk.pdl.arch<T> and start a new one (keeps 3 archives)
  *   huum_chat_op <desk> status   the last 5 SAY rows of talk.pdl, unchanged, then `rows=<total SAY rows>` (writes nothing; a missing talk.pdl prints rows=0)
  *
  * FILES (all in <desk>, a folder like maps/huum/interior; only talk.pdl is ever written):
@@ -28,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <dirent.h>
 
 #define MAXP 64
 #define MAXL 4096
@@ -143,7 +145,9 @@ static int load_people(const char *desk) {
         if (e) { save = *e; *e = 0; }
         if (*s != '#') {
             n = split(s, fl, 16);
-            if (n >= 1 && !strcmp(fl[0], "TICK")) ticks++;
+            if (n >= 2 && !strcmp(fl[0], "TICK")) { int tv = atoi(fl[1]); ticks = tv > ticks ? tv : ticks + 1; }      /* the tick number of the LAST TICK row (a rotated people.pdl continues the count: EPOCH | T) */
+            else if (n >= 2 && !strcmp(fl[0], "EPOCH")) { int tv = atoi(fl[1]); if (tv > ticks) ticks = tv; }
+            else if (n >= 1 && !strcmp(fl[0], "TICK")) ticks++;
             else if (n >= 5 && (!strcmp(fl[0], "JOIN") || !strcmp(fl[0], "SKATE")) && (k = pindex(fl[1])) >= 0) { P[k].x = atof(fl[3]); P[k].y = atof(fl[4]); P[k].placed = 1; placed = 1; }
         }
         if (!e) break;
@@ -257,7 +261,29 @@ static int do_tick(const char *desk) {
     free(old); free(addbuf); free(outbuf); return 0;
 }
 
+/* ROTATE (the clock stage, 2026-12-23): talk.pdl is capped at 1 MiB; a house that talks all day reaches it. `rotate` ARCHIVES talk.pdl unchanged as talk.pdl.arch<T> (T = the current tick) and starts a new one with the header only; the 3 newest archives are kept. The per-pair cooldown memory restarts (a pair may talk at once). Nothing to rotate = exit 0, nothing done. */
+static int do_rotate(const char *desk) {
+    char tp[PATHL], arch[PATHL + 40]; long nums[64]; int nn = 0, i; DIR *d; struct dirent *de;
+    if (!load_crowd(desk) || !load_people(desk)) return 3;
+    snprintf(tp, sizeof tp, "%s/talk.pdl", desk); { FILE *f = fopen(tp, "rb"); if (!f) { printf("nothing to rotate\n"); return 0; } fclose(f); }
+    snprintf(arch, sizeof arch, "%s/talk.pdl.arch%d", desk, ticks);
+    if (rename(tp, arch) != 0) { fprintf(stderr, "huum_chat_op: cannot archive %s\n", tp); return 9; }
+    if (!atomic_write(tp, HEADER, strlen(HEADER), "", 0)) { fprintf(stderr, "huum_chat_op: cannot write %s (the old ledger is at %s)\n", tp, arch); return 9; }
+    if ((d = opendir(desk))) {
+        while ((de = readdir(d)) && nn < 64) if (!strncmp(de->d_name, "talk.pdl.arch", 13)) nums[nn++] = atol(de->d_name + 13);
+        closedir(d);
+        for (int pass = 0; pass < nn - 3; pass++) {
+            long mn = -1; for (i = 0; i < nn; i++) if (nums[i] >= 0 && (mn < 0 || nums[i] < mn)) mn = nums[i];
+            if (mn < 0) break;
+            for (i = 0; i < nn; i++) if (nums[i] == mn) nums[i] = -1;
+            { char old[PATHL + 40]; snprintf(old, sizeof old, "%s/talk.pdl.arch%ld", desk, mn); remove(old); }
+        }
+    }
+    printf("rotated T=%d archive=talk.pdl.arch%d\n", ticks, ticks); return 0;
+}
+
 int main(int argc, char **argv) {
-    if (argc != 3 || (strcmp(argv[2], "tick") && strcmp(argv[2], "status"))) { fputs("usage: huum_chat_op <desk> tick|status\n", stderr); return 2; }
+    if (argc != 3 || (strcmp(argv[2], "tick") && strcmp(argv[2], "status") && strcmp(argv[2], "rotate"))) { fputs("usage: huum_chat_op <desk> tick|status|rotate\n", stderr); return 2; }
+    if (!strcmp(argv[2], "rotate")) return do_rotate(argv[1]);
     return strcmp(argv[2], "tick") ? do_status(argv[1]) : do_tick(argv[1]);
 }

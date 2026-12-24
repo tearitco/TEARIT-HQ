@@ -1,0 +1,88 @@
+# huum_life (2026-12-23, owner: "add the clock"): the residents walk and talk BY THEMSELVES. huum_life_op (the clock) = people tick + chat tick + the lines to the editor sidebar chat (the pets' own chat.txt, name: text) + Kokoro voices (throttled) + ledger rotation. This case runs ONE
+# tick at a time (`huum_life_op <house> once`) in a scratch house (fixtures/huum_chat_house.pdl, a FAKE synthesiser that appends voice key, label and text to $T/voice.log; the real Kokoro is never run here). The live clock process (ensure/run, one tick a second while a window shows the interior)
+# is proven by hand and measured (see the huum plan section 13c); here: ensure refuses with nobody looking.
+RESULTS | ../results/huum_life.txt
+ENV | LC_ALL | C
+
+CASE | one-clock-tick-makes-them-talk-and-the-lines-reach-the-sidebar-chat-and-the-voice
+SCRATCH |
+INCLUDE | ../fixtures/huum_chat_house.pdl
+MKDIR | house/@.apps/rpg-edit-hq/state
+WRITE | house/@.apps/rpg-edit-hq/state/chat.txt | robot: hello Pal 16, nice day\nPal 16: hello\n
+RUN | sh | -c | cd $T/house/@.apps/huum/ops && mkdir -p +x && gcc -O2 -w -o +x/huum_people_op.+x huum_people_op.c -lm && gcc -O2 -w -o +x/huum_chat_op.+x huum_chat_op.c -lm && gcc -O2 -w -o +x/huum_life_op.+x huum_life_op.c && echo built
+EXPECT_OUT | built | the-three-ops-build
+RUN | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+EXPECT_OUT | life tick done viewers=0 | one-tick-runs
+RUN | sh | -c | grep -c '^SAY' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/talk.pdl
+EXPECT_OUT | 3 | three-lines-were-said-(hi-re-idle)
+RUN | sh | -c | tail -n 4 $T/house/@.apps/rpg-edit-hq/state/chat.txt \p cut -c1-26
+EXPECT_OUT | Pal 16: hello | the-pets-own-chat-lines-are-still-there-(nothing-was-overwritten)
+EXPECT_OUT | Aaron: Welcome in. There i | aaron-is-in-the-sidebar-chat-as-name-colon-text-(the-pets-format)
+EXPECT_OUT | Mateo: You got me. I was h | and-mateo-answers-after-him
+RUN | sh | -c | i=0; while [ $i -lt 20 ]; do [ "$(wc -l < $T/voice.log 2>/dev/null)" = 2 ] && break; sleep 1; i=$((i+1)); done; awk '{print $1 " " $2}' $T/voice.log
+EXPECT_OUT | huum-aaron huum_say_1 | the-voice-got-aarons-line-with-his-voice-KEY
+EXPECT_OUT | huum-mateo huum_say_2 | and-mateos-answer
+RUN | sh | -c | wc -l < $T/voice.log
+EXPECT_OUT | 2 | NEGATIVE-the-third-line-(owens)-was-NOT-spoken-(a-batch-is-two-lines-at-most)-but-IS-in-the-chat
+RUN | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | sh | -c | sleep 3; wc -l < $T/voice.log; grep -c '^SAY' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/talk.pdl
+EXPECT_OUT | 2 | NEGATIVE-the-voice-gap-holds-a-second-batch-back-(still-2-spoken-lines)
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/chat.txt | Owen: The kitchen smells | owens-unspoken-line-is-in-the-chat-all-the-same
+
+CASE | the-mute-file-silences-the-voice-but-not-the-chat
+SCRATCH |
+INCLUDE | ../fixtures/huum_chat_house.pdl
+MKDIR | house/@.apps/rpg-edit-hq/state
+WRITE | house/@.apps/rpg-edit-hq/state/chat.txt | robot: hello\n
+RUN | sh | -c | cd $T/house/@.apps/huum/ops && mkdir -p +x && gcc -O2 -w -o +x/huum_people_op.+x huum_people_op.c -lm && gcc -O2 -w -o +x/huum_chat_op.+x huum_chat_op.c -lm && gcc -O2 -w -o +x/huum_life_op.+x huum_life_op.c && echo built
+RUN | touch | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/life.mute
+RUN | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | sh | -c | sleep 3; test -f $T/voice.log \p\p echo no-voice-log
+EXPECT_OUT | no-voice-log | NEGATIVE-nothing-reached-the-synthesiser
+EXPECT_HAS | house/@.apps/rpg-edit-hq/state/chat.txt | Aaron: Welcome in | but-the-chat-has-the-line
+
+CASE | two-people-who-just-spoke-stand-still-and-face-each-other
+SCRATCH |
+INCLUDE | ../fixtures/huum_chat_house.pdl
+RUN | sh | -c | cd $T/house/@.apps/huum/ops && mkdir -p +x && gcc -O2 -w -o +x/huum_people_op.+x huum_people_op.c -lm && gcc -O2 -w -o +x/huum_chat_op.+x huum_chat_op.c -lm && gcc -O2 -w -o +x/huum_life_op.+x huum_life_op.c && echo built
+RUN | sh | -c | echo "HUUM_NO_VOICE" > /dev/null; sed -i 's/^RULE . talk_hold . 3/RULE \p talk_hold \p 3/' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl; grep -c "talk_hold" $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl
+EXPECT_OUT | 1 | the-hold-rule-is-in-the-scratch-crowd
+RUN | env | HUUM_NO_VOICE=1 | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | env | HUUM_NO_VOICE=1 | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | env | HUUM_NO_VOICE=1 | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | sh | -c | awk -F" [\p] " '/^SKATE/ && ($2=="aaron" \p\p $2=="mateo") && $3>=2 {print $2 " t" $3 " moved " $7}' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/people.pdl
+EXPECT_OUT | aaron t2 moved 0.000 | aaron-stands-still-on-tick-2-(he-just-spoke)
+EXPECT_OUT | mateo t3 moved 0.000 | mateo-too-on-tick-3
+RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_people_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior status \p awk '$1=="aaron"{ax=$3;ay=$4;ayaw=$5} $1=="mateo"{mx=$3;my=$4;myaw=$5} END{t=atan2(mx-ax,-(my-ay))*180/3.14159265; if(t<0)t+=360; d=ayaw-t; if(d<0)d=-d; if(d>180)d=360-d; print (d<=1.5?"aaron-faces-mateo":"aaron-faces-elsewhere " d)}'
+EXPECT_OUT | aaron-faces-mateo | aaron-looks-AT-mateo-(yaw-matches-the-bearing-within-1.5-degrees)
+RUN | sh | -c | sed -i 's/^RULE . talk_hold . 3/RULE \p talk_hold \p 0/' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl; rm -f $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/talk.pdl; $T/house/@.apps/huum/ops/+x/huum_people_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior status \p head -1 > $T/before.txt; HUUM_NO_VOICE=1 $T/house/@.apps/huum/ops/+x/huum_life_op.+x $T/house once > /dev/null; $T/house/@.apps/huum/ops/+x/huum_people_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior status \p head -1 > $T/after.txt; cmp -s $T/before.txt $T/after.txt && echo did-not-move \p\p echo moved
+EXPECT_OUT | moved | NEGATIVE-with-talk_hold-0-and-no-fresh-talk-the-same-person-WALKS-(so-standing-still-above-is-the-hold-and-not-a-blocked-wall)
+
+CASE | the-ledgers-rotate-and-the-count-goes-on
+SCRATCH |
+INCLUDE | ../fixtures/huum_chat_house.pdl
+RUN | sh | -c | cd $T/house/@.apps/huum/ops && mkdir -p +x && gcc -O2 -w -o +x/huum_people_op.+x huum_people_op.c -lm && gcc -O2 -w -o +x/huum_chat_op.+x huum_chat_op.c -lm && gcc -O2 -w -o +x/huum_life_op.+x huum_life_op.c && echo built
+RUN | env | HUUM_NO_VOICE=1 | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | env | HUUM_NO_VOICE=1 | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_people_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior status > $T/pos_before.txt; $T/house/@.apps/huum/ops/+x/huum_people_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior rotate
+EXPECT_OUT | rotated T=2 archive=people.pdl.arch2 | people-rotate-names-the-archive-and-the-tick
+RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_chat_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior rotate
+EXPECT_OUT | rotated T=2 archive=talk.pdl.arch2 | and-the-talk-rotates-too
+RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_people_op.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior status \p cmp - $T/pos_before.txt && echo same-places
+EXPECT_OUT | same-places | everybody-stands-exactly-where-they-stood-after-the-rotation
+RUN | sh | -c | grep -c '^TICK' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/people.pdl.arch2; grep -c '^TICK' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/people.pdl; grep -c '^EPOCH . 2' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/people.pdl
+EXPECT_OUT | 2 | the-archive-keeps-the-whole-old-ledger-(2-ticks)
+RUN | env | HUUM_NO_VOICE=1 | $T/house/@.apps/huum/ops/+x/huum_life_op.+x | $T/house | once
+RUN | sh | -c | grep '^TICK' $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/people.pdl \p tail -1
+EXPECT_OUT | TICK \p 3 | the-tick-number-GOES-ON-(3-not-1)
+
+CASE | ensure-does-nothing-with-nobody-looking-or-on-another-page
+SCRATCH |
+INCLUDE | ../fixtures/huum_chat_house.pdl
+RUN | sh | -c | cd $T/house/@.apps/huum/ops && mkdir -p +x && gcc -O2 -w -o +x/huum_life_op.+x huum_life_op.c && echo built
+RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_life_op.+x $T/house ensure huum Interior; echo rc=$?
+EXPECT_OUT | rc=4 | with-no-window-showing-the-interior-the-clock-is-refused-(exit-4)
+RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_life_op.+x $T/house ensure doom e1m1_hangar; echo rc=$?
+EXPECT_OUT | rc=0 | any-other-book-or-page-is-a-quiet-no-op
+RUN | sh | -c | test -f $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/life.pid \p\p echo no-pid-file
+EXPECT_OUT | no-pid-file | and-no-clock-was-started

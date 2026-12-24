@@ -23,3 +23,6 @@ RULE | person_radius | 0.6
 RULE | talk_range | 3.0
 RULE | talk_cooldown | 20
 RULE | idle_every | 15
+RULE | talk_hold | 3
+RULE | life_tick_ms | 1000
+RULE | voice_gap_s | 45

@@ -290,22 +290,9 @@ board_events() {
     if [ "$HUUM" = 1 ]; then   # huum: its own events.txt (the marine row the camera follows) and the MakeHuman body position; NEVER the doom board copy below
         "$op" "$BOOKDIR/$PLAYDESK" "$BOOKDIR/$desk" >/dev/null 2>&1
         build_op "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$HOUSE/@.apps/huum/ops/huum_mesh_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/$PLAYDESK" >/dev/null 2>&1
-        if [ -f "$BOOKDIR/$PLAYDESK/people.pdl" ]; then   # the huum residents (huum_people_op, ledger people.pdl) take ONE step per player action: a labelled STOPGAP until a clock tick drives them (huum plan section 10/11: continuous walking needs the clock hook)
-            build_op "$HOUSE/@.apps/huum/ops/+x/huum_people_op.+x" "$HOUSE/@.apps/huum/ops/huum_people_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_people_op.+x" "$BOOKDIR/$PLAYDESK" tick >/dev/null 2>&1
-            if [ -f "$BOOKDIR/$PLAYDESK/chat.pdl" ] && build_op "$HOUSE/@.apps/huum/ops/+x/huum_chat_op.+x" "$HOUSE/@.apps/huum/ops/huum_chat_op.c"; then   # the residents TALK (huum_chat_op: neighbours greet and answer, others mutter; ledger talk.pdl) and the SPEAK lines are spoken one at a time by voice_say (Kokoro, the pets' path: voice KEY -> KMAP row in pet-trainer/voices.pdl)
-                say_out=$("$HOUSE/@.apps/huum/ops/+x/huum_chat_op.+x" "$BOOKDIR/$PLAYDESK" tick 2>/dev/null); set --
-                while IFS='|' read -r say_tag say_n say_voice say_name say_text; do
-                    case "$say_tag" in "SPEAK ") say_n=${say_n# }; say_n=${say_n% }; say_voice=${say_voice# }; say_voice=${say_voice% }; say_text=${say_text# }; set -- "$@" "$say_voice" "huum_say_$say_n" "$say_text" ;; esac
-                done <<SAYEOF
-$say_out
-SAYEOF
-                vdir="$HOUSE/#.desktop/huum_voice"; vsay="$HOUSE/&.hq-apps/voice-fx/ops/+x/voice_say.+x"
-                if [ "$#" -ge 3 ] && [ -x "$vsay" ] && [ "${HUUM_NO_VOICE:-0}" != 1 ]; then
-                    mkdir -p "$vdir/state/audio"; ls -t "$vdir/state/audio/"*.wav 2>/dev/null | tail -n +31 | while read -r old_wav; do rm -f "$old_wav"; done   # cap: the 30 newest wavs only
-                    for lg in ledger.txt say.txt; do [ -f "$vdir/state/$lg" ] && tail -n 200 "$vdir/state/$lg" > "$vdir/state/$lg.cut" && mv "$vdir/state/$lg.cut" "$vdir/state/$lg"; done   # cap: 200 lines
-                    VOICE_SAY_WAIT=1 KH_ROLE=sound KH_APP=huum "$HOUSE/&.widgits/_shared-lib/kh_spawn.sh" "$HOUSE" 0 huum_voice -- sh -c 'vs=$1; vd=$2; h=$3; shift 3; while [ "$#" -ge 3 ]; do "$vs" "$vd" "$h" "$1" "$2" "$3"; shift 3; done' sh "$vsay" "$vdir" "$HOUSE" "$@" >/dev/null 2>&1
-                fi
-            fi
+        if [ -f "$BOOKDIR/$PLAYDESK/people.pdl" ] && [ "$PLAYDESK" = interior ]; then   # the huum residents: their CLOCK (huum_life_op: people tick + chat tick + Kokoro voices, one tick a second while a window shows the interior) runs by itself; the page_change hook starts it, an action only makes sure it runs (and rebuilds a changed op WITH -lm)
+            for lo in huum_people_op huum_chat_op huum_life_op; do build_op "$HOUSE/@.apps/huum/ops/+x/$lo.+x" "$HOUSE/@.apps/huum/ops/$lo.c"; done
+            "$HOUSE/@.apps/huum/ops/+x/huum_life_op.+x" "$HOUSE" ensure huum Interior >/dev/null 2>&1
         fi
         return 0
     fi
