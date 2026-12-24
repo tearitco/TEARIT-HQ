@@ -135,6 +135,11 @@ typedef struct {
     float mesh_pos[3], mesh_scale, mesh_yaw, mesh_col[3];
     float mesh_col1[3], mesh_col2[3], mesh_col3[3];   /* colours of materials 1..3 (garments); the file format v2 (magic 0x4D475232) adds a trailer of one material byte per triangle, padded to 4 bytes */
     float mesh_colx[4][3];       /* colours of materials 4..7 (2026-12-20: 8 colour slots, the anatomy showpiece) */
+    /* MESH INSTANCES (2026-12-23, owner: more MakeHumans, 4 male 4 female skaters): the SAME grid drawn mesh_ninst times (0 = one mesh as before, from mesh_pos / mesh_scale / mesh_yaw / mesh_col*; at most 9). Instance i: mesh_ipos = world
+     * position of the mesh origin (xyz) and scale (w), mesh_iyaw (radians), mesh_iinfo x = body SLOT and y = 1 draws the skateboard material 4, mesh_icol = skin, top, bottom colours (materials 0..2). mesh_slot = pitch (mesh units),
+     * number of slots, half width of a slot box: several bodies share one grid, slot s built s * pitch further along +x (makehuman_crowd_op); the shader walks only that slot box. mesh_slot[1] < 1.5 = the whole grid. */
+    int   mesh_ninst;
+    float mesh_ipos[9][4], mesh_iyaw[9], mesh_iinfo[9][4], mesh_icol[9][3][3], mesh_slot[3];
     int   part_n;                /* PARTICLES (2026-12-14, bv_particles.inc): soft translucent spheres drawn after the scene, far to near; 0 = none, the picture is exactly as before */
     float part_p[BV_GPU_MAX_PART][4];   /* world x, y, z, radius */
     float part_c[BV_GPU_MAX_PART][4];   /* r, g, b, alpha */

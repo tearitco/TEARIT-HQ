@@ -1,0 +1,4 @@
+# bv_gpu_inst.pal - wiring check for the wrapping popup text. See cases/bv_gpu_inst.pdl
+exec ./ops/+x/harness_case_op.+x cases/bv_gpu_inst.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/bv_gpu_inst.pdl
+halt

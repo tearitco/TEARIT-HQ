@@ -456,6 +456,7 @@ typedef struct {
     unsigned short *under; unsigned char *udep, *usink; int under_any;
     int rock;               /* cells.txt rock_slot=: atlas slot painted on the hung (negative z) blocks; 0 = the cell floor tile. */
     int nocard;             /* cells.txt furniture_cards=0: this desk is TERRAIN, a glyph of height 2 is a 2-high column, never a table card (the editor view.pdl event_draw=billboard turned every height-2 glyph of the rmmc island into a tile-less card over a black fill, seen 2026-11-25). */
+    int evsink;             /* cells.txt event_lift=2 (huum island, 2026-12-23): event_lift=1 PLUS a sunk glyph (negative EXTRUDE: land below the floor, the house on a mountain) lowers an event onto the column top, lift = -zs; plain event_lift=1 keeps every other desk unchanged */
     int evlift;             /* cells.txt event_lift=1 (D114, the voxel desk): a map event stands ON TOP of its column (the extrusion height of its map.txt glyph minus the floor level) instead of inside it. */
     int space;              /* cells.txt space_sky=1 (2026-12-19): this page gets the globe pages' space background (dark sky, stars, sun, moon) while staying flat. */
     int globe;              /* cells.txt globe=1: draw one smooth sphere (sea level = radius 92) and skip the voxel columns. Other desks stay voxels. */
@@ -644,6 +645,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "rock_slot=", 10) == 0) g_mk.rock = atoi(line + 10);
             else if (strncmp(line, "axis=side", 9) == 0) g_mk.side = 1;
             else if (strncmp(line, "event_lift=1", 12) == 0) g_mk.evlift = 1;
+            else if (strncmp(line, "event_lift=2", 12) == 0) { g_mk.evlift = 1; g_mk.evsink = 1; }
             else if (strncmp(line, "globe=1", 7) == 0) g_mk.globe = 1;
             else if (strncmp(line, "gpal_", 5) == 0 && line[5] >= '0' && line[5] <= '7' && line[6] == '=') { int gt = line[5] - '0'; float gr, gg, gb, gh; if (sscanf(line + 7, "%f,%f,%f,%f", &gr, &gg, &gb, &gh) == 4) { g_mk.gpal[gt][0] = gr; g_mk.gpal[gt][1] = gg; g_mk.gpal[gt][2] = gb; g_mk.gpal[gt][3] = gh; g_mk.gpal_on = 1; } }
             else if (strncmp(line, "space_sky=1", 11) == 0) g_mk.space = 1;
@@ -1201,7 +1203,7 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  * World (X, Y = height, Z) = (grid x, up, grid y), like the vehicle pieces. Needs the GPU backend (the CPU fallback does not draw it). No file = nothing drawn, the picture is exactly as before.
  * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
  * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
-static struct { int on, mm_body; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[7][3]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
+static struct { int on, mm_body; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[7][3]; float slot_pitch, slot_n, slot_hw, board_h, board0; int ninst; float inst[8][15]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
 static int g_rig_drawn = 0;   /* 2026-12-23: 1 when the last frame drew a box-limb rig (its idle clip moves by the wall clock); the daemon re-renders at arrow_config rig_live_fps while it is 1 (default 0 = off) */
 static char g_focus_root[PATH_BUF];   /* the focused project root of the last frame (the window instance whose arrow_config.txt holds this window camera and live settings); the daemon loop reads rig_live_fps from it, the session folder has no arrow_config.txt */
 static void load_mesh_piece(const char *root) {
@@ -1211,6 +1213,7 @@ static void load_mesh_piece(const char *root) {
     FILE *f = (mid[0] && cur[0]) ? host_fopen(path, "r") : NULL;
     if (!f) { snprintf(path, sizeof(path), "%s/pieces/mesh_01/state.txt", root); snprintf(blobp, sizeof(blobp), "%s/pieces/mesh_01/mesh.bin", root); f = host_fopen(path, "r"); }
     if (!f) return;
+    float spitch = 0, sn = 1, shw = 0, bh = 0, b0 = 0; int ninst = 0; float inst[8][15];      /* MESH INSTANCES (2026-12-23): slot_pitch / slot_n / slot_half_w (several bodies in one grid), board_h (the skateboard under the feet, mesh units), board (the primary stands on one), inst1..inst8 = x,y,z,yaw,slot,board,skin(3),top(3),bottom(3) */
     float x = 0, y = 0, z = 1, sc = 1, yaw = 0, cr = 224, cg = 172, cb = 105; long ver = 0; int have = 0; int mmb = 0; float gc[7][3] = { { 200, 60, 60 }, { 60, 90, 200 }, { 230, 220, 80 }, { 120, 200, 120 }, { 200, 120, 200 }, { 120, 200, 200 }, { 200, 200, 200 } };
     while (fgets(line, sizeof(line), f)) {
         if (!strncmp(line, "pos_x=", 6)) { x = (float)atof(line + 6); have |= 1; }
@@ -1224,6 +1227,15 @@ static void load_mesh_piece(const char *root) {
         else if (!strncmp(line, "mesh_ver=", 9)) ver = atol(line + 9);
         else if (!strncmp(line, "minimap=body", 12)) mmb = 1;      /* the corner map shows the body silhouette instead of the page field (owner 2026-12-20) */
         else if (!strncmp(line, "col", 3) && line[3] >= 49 && line[3] <= 55 && line[4] == 95 && (line[5] == 'r' || line[5] == 'g' || line[5] == 'b') && line[6] == '=') gc[line[3] - '1'][line[5] == 'r' ? 0 : line[5] == 'g' ? 1 : 2] = (float)atof(line + 7);   /* col1_r= .. col7_b= : the colours of materials 1..7 */
+        else if (!strncmp(line, "slot_pitch=", 11)) spitch = (float)atof(line + 11);
+        else if (!strncmp(line, "slot_n=", 7)) sn = (float)atof(line + 7);
+        else if (!strncmp(line, "slot_half_w=", 12)) shw = (float)atof(line + 12);
+        else if (!strncmp(line, "board_h=", 8)) bh = (float)atof(line + 8);
+        else if (!strncmp(line, "board=", 6)) b0 = (float)atof(line + 6);
+        else if (!strncmp(line, "inst", 4) && line[4] >= '1' && line[4] <= '8' && line[5] == '=') {
+            float v[15]; if (sscanf(line + 6, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8], &v[9], &v[10], &v[11], &v[12], &v[13], &v[14]) == 15) {
+                int k = line[4] - '1'; memcpy(inst[k], v, sizeof v); if (k + 1 > ninst) ninst = k + 1; }
+        }
         else if (!strncmp(line, "desk=", 5)) { line[strcspn(line, "\r\n")] = 0; snprintf(mdesk, sizeof(mdesk), "%s", line + 5); }
     }
     fclose(f);
@@ -1236,7 +1248,7 @@ static void load_mesh_piece(const char *root) {
         if (!nb || fread(nb, 1, (size_t)n, bf) != (size_t)n) { free(nb); fclose(bf); return; }
         fclose(bf); free(g_mesh.blob); g_mesh.blob = nb; g_mesh.len = (unsigned long)n; g_mesh.file_ver = ver; snprintf(g_mesh.key, sizeof(g_mesh.key), "%s", blobp); g_mesh.gpu_ver++;
     }
-    g_mesh.mm_body = mmb;
+    g_mesh.mm_body = mmb; g_mesh.slot_pitch = spitch; g_mesh.slot_n = sn; g_mesh.slot_hw = shw; g_mesh.board_h = bh; g_mesh.board0 = b0; g_mesh.ninst = ninst; memcpy(g_mesh.inst, inst, sizeof inst);
     g_mesh.x = x; g_mesh.y = y; g_mesh.z = z; g_mesh.scale = sc; g_mesh.yaw_deg = yaw; g_mesh.col[0] = cr / 255.0f; g_mesh.col[1] = cg / 255.0f; g_mesh.col[2] = cb / 255.0f; for (int gi = 0; gi < 7; gi++) for (int ci = 0; ci < 3; ci++) g_mesh.gcol[gi][ci] = gc[gi][ci] / 255.0f; g_mesh.on = 1;
 }
 
@@ -5335,7 +5347,7 @@ static int render_one_frame(void) {
                      * restart the baked walk or attack clip) and draw nothing either. */
                 } else {
                 float lift = (g_mk.ev[i].has == 2) ? g_mk.ev[i].box[1] : 0.f;
-                if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); }   /* D114: stand on the column top */
+                if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) lift = (float)(gh - 1); else if (g_mk.evsink) { int zs = g_mk.zs[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (zs > 0) lift = -(float)zs; } }   /* D114: stand on the column top (D292: a sunk column when event_lift=2) */
                 if (g_mk.evlift && g_mk.ev[i].index > 0 && bv_rig_is(g_mk.ev[i].name)) lift = (float)(g_mk.ev[i].index - 1);   /* D184: a rig whose events.txt field 7 is a level L (rmmc_project_op writes it when the actor stands inside or on top of the building) stands at level L: lift = L - 1, as the column rule above gives gh - 1 for the ground */
                 if (bv_rig_is(g_mk.ev[i].name)) { g_rig_drawn = 1;      /* box-limb rig: 6 boxes, colours from rig_<name>.pdl beside the desk, pose from dir / pat and a 140 ms step of the wall clock */
                     float rb[BV_RIG_MAX][6]; unsigned char rc[12][3]; int rci[BV_RIG_MAX], rmask = 0, rfb[3] = { g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b }; struct timespec rt; clock_gettime(CLOCK_MONOTONIC, &rt); BV_ANIM_TS(rt);
@@ -5787,12 +5799,26 @@ static int render_one_frame(void) {
                 for (int k = 0; k < g_rb_nk; k++) fprintf(rf, "boxes_by_kind_%s=%d\n", g_rb_kind[k], g_rb_n[k]); fprintf(rf, "events_looked_at=%d\nevent_budget_hit=%d\n", g_rb_seen, g_rb_seen < g_mk.ev_n);
                 fprintf(rf, "sky_layer_on=%d\nsky_layer_y=%g\nsky_layer_pct=%d\nsky_layers=%d\n", sc.cloud_on, sc.cloud_y, sc.cloud_pct, sc.cl_n);
                 fprintf(rf, "globe=%d\nglobe_r=%g\nwalker_body=%d\n", sc.globe, sc.globe_c[3], sc.part_n);
-                fprintf(rf, "mesh_on=%d\nmesh_gpu_ver=%u\nmesh_key=%s\nmesh_pos=%.2f,%.2f,%.2f\nmesh_in_scene=%d\n", g_mesh.on, g_mesh.gpu_ver, g_mesh.key, g_mesh.x, g_mesh.y, g_mesh.z, sc.mesh_blob != NULL); fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
+                fprintf(rf, "mesh_on=%d\nmesh_gpu_ver=%u\nmesh_key=%s\nmesh_pos=%.2f,%.2f,%.2f\nmesh_in_scene=%d\n", g_mesh.on, g_mesh.gpu_ver, g_mesh.key, g_mesh.x, g_mesh.y, g_mesh.z, sc.mesh_blob != NULL); fprintf(rf, "mesh_inst=%d\nmesh_slot=%g,%g,%g\nmesh_board_h=%g\n", g_mesh.ninst, g_mesh.slot_pitch, g_mesh.slot_n, g_mesh.slot_hw, g_mesh.board_h); fprintf(rf, "eye=%.2f,%.2f,%.2f\n", cam.eye.x, cam.eye.y, cam.eye.z); fclose(rf); rename(rt, rp); } }
         if (g_mesh.on && g_mesh.blob && g_mesh.len >= 40) {      /* MESH PIECE (load_mesh_piece): the feet stand at pos_z, so the mesh origin sits scale * (grid minimum y) below that */
             unsigned bu = (unsigned)g_mesh.blob[28] | ((unsigned)g_mesh.blob[29] << 8) | ((unsigned)g_mesh.blob[30] << 16) | ((unsigned)g_mesh.blob[31] << 24); float bmin_y; memcpy(&bmin_y, &bu, 4);
             sc.mesh_blob = g_mesh.blob; sc.mesh_len = g_mesh.len; sc.mesh_ver = g_mesh.gpu_ver;
             sc.mesh_pos[0] = g_mesh.x; sc.mesh_pos[1] = g_mesh.z - bmin_y * g_mesh.scale; sc.mesh_pos[2] = g_mesh.y;
             sc.mesh_scale = g_mesh.scale; sc.mesh_yaw = g_mesh.yaw_deg * 3.14159265f / 180.0f; for (int ci = 0; ci < 3; ci++) { sc.mesh_col[ci] = g_mesh.col[ci]; sc.mesh_col1[ci] = g_mesh.gcol[0][ci]; sc.mesh_col2[ci] = g_mesh.gcol[1][ci]; sc.mesh_col3[ci] = g_mesh.gcol[2][ci]; for (int xi = 0; xi < 4; xi++) sc.mesh_colx[xi][ci] = g_mesh.gcol[3 + xi][ci]; }
+            sc.mesh_slot[0] = g_mesh.slot_pitch; sc.mesh_slot[1] = g_mesh.slot_n; sc.mesh_slot[2] = g_mesh.slot_hw;
+            if (g_mesh.ninst > 0 || g_mesh.slot_n > 1.5f || g_mesh.board_h > 0.0f) {      /* MESH INSTANCES (2026-12-23): instance 0 = the primary (pos_x, pos_y ... of mesh.txt), 1..n = the inst<k> lines. The body stands on the floor at z; a skateboard (board_h mesh units, built under the feet) lifts it, so a body with no board is lowered by board_h */
+                int n = 0; float by = bmin_y * g_mesh.scale, bhs = g_mesh.board_h * g_mesh.scale;
+                for (int i = 0; i <= g_mesh.ninst && n < 9; i++) {
+                    float x0, y0, z0, yw, slot, board, cc[3][3];
+                    if (i == 0) { x0 = g_mesh.x; y0 = g_mesh.y; z0 = g_mesh.z; yw = g_mesh.yaw_deg; slot = 0.0f; board = g_mesh.board0; for (int k = 0; k < 3; k++) { cc[0][k] = g_mesh.col[k]; cc[1][k] = g_mesh.gcol[0][k]; cc[2][k] = g_mesh.gcol[1][k]; } }
+                    else { const float *v = g_mesh.inst[i - 1]; x0 = v[0]; y0 = v[1]; z0 = v[2]; yw = v[3]; slot = v[4]; board = v[5]; for (int c = 0; c < 3; c++) for (int k = 0; k < 3; k++) cc[c][k] = v[6 + c * 3 + k] / 255.0f; }
+                    sc.mesh_ipos[n][0] = x0; sc.mesh_ipos[n][1] = z0 - by - (board > 0.5f ? 0.0f : bhs); sc.mesh_ipos[n][2] = y0; sc.mesh_ipos[n][3] = g_mesh.scale;
+                    sc.mesh_iyaw[n] = yw * 3.14159265f / 180.0f; sc.mesh_iinfo[n][0] = slot; sc.mesh_iinfo[n][1] = board; sc.mesh_iinfo[n][2] = 0.0f; sc.mesh_iinfo[n][3] = 0.0f;
+                    for (int c = 0; c < 3; c++) for (int k = 0; k < 3; k++) sc.mesh_icol[n][c][k] = cc[c][k];
+                    n++;
+                }
+                sc.mesh_ninst = n;
+            }
         }
         if (bv_gpu_raymarch(&sc, g_fbuf) == 0) gpu_done = 1;
         else fprintf(stderr, "bv_render_3d: GPU backend failed, using CPU\n");

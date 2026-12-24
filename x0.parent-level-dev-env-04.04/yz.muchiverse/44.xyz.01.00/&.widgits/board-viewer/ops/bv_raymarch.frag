@@ -220,22 +220,35 @@ uniform vec3  u_mcolx[4];   // materials 4..7 (the anatomy showpiece: 8 colour s
 uniform highp sampler2D  u_mtri;
 uniform highp usampler2D u_mcell;
 uniform highp usampler2D u_mlist;
+// MESH INSTANCES (2026-12-23, owner: more MakeHumans in the house, 4 male 4 female skaters): the SAME grid drawn up to 9 times. Instance i has its own placement (u_ipos: xyz = world position of the mesh origin, w = scale), yaw (u_iyaw: cos, sin),
+// a BODY SLOT and a board flag (u_iinfo: x = slot, y = 1 draws the skateboard material 4, 0 skips those triangles) and its own colours for materials 0..2 (u_icol: skin, top, bottom). Slot s is the body whose triangles were built s * pitch mesh
+// units further along +x inside the one grid (makehuman_crowd_op), so the ray is moved by +s * pitch and its walk is CLIPPED to that body's box (u_mslot: x = pitch, y = number of slots, z = half width of a slot box, mesh units).
+// u_ninst = 1, slot 0, u_mslot.y < 1.5: exactly the picture of one mesh as before.
+uniform int   u_ninst;
+uniform vec4  u_ipos[9];
+uniform vec2  u_iyaw[9];
+uniform vec4  u_iinfo[9];
+uniform vec3  u_icol[27];
+uniform vec3  u_mslot;
 #define MTX(i) ivec2(int((i) & 4095u), int((i) >> 12))
-bool mesh_ray(vec3 ro, vec3 rd, out float tw, out vec3 nw, out float mid) {
-  float sc = u_mpos.w, cs = u_mmin.w, cy = u_myaw.x, sy = u_myaw.y;
-  vec3 o = ro - u_mpos.xyz;
-  vec3 ob = vec3(cy * o.x - sy * o.z, o.y, sy * o.x + cy * o.z) / sc;           // the ray in the mesh frame (inverse of the yaw, then 1/scale)
+bool mesh_ray(vec3 ro, vec3 rd, int idx, out float tw, out vec3 nw, out float mid) {
+  vec4 ip = u_ipos[idx]; float sc = ip.w, cs = u_mmin.w, cy = u_iyaw[idx].x, sy = u_iyaw[idx].y;
+  float slot = u_iinfo[idx].x; bool noboard = u_mslot.y > 1.5 && u_iinfo[idx].y < 0.5;      // material 4 is a SKATEBOARD only in a crowd grid (several slots); in a single mesh it is an ordinary colour slot (the anatomy showpiece uses 4..7)
+  vec3 o = ro - ip.xyz;
+  vec3 ob = vec3(cy * o.x - sy * o.z, o.y, sy * o.x + cy * o.z) / sc + vec3(slot * u_mslot.x, 0.0, 0.0);   // the ray in the mesh frame (inverse of the yaw, then 1/scale), moved into this body's slot of the grid
   vec3 db = vec3(cy * rd.x - sy * rd.z, rd.y, sy * rd.x + cy * rd.z);           // still unit length, so t is in mesh units
   vec3 inv = 1.0 / vec3(abs(db.x) < 1e-9 ? 1e-9 : db.x, abs(db.y) < 1e-9 ? 1e-9 : db.y, abs(db.z) < 1e-9 ? 1e-9 : db.z);
-  vec3 bmin = u_mmin.xyz, bmax = bmin + vec3(u_mn) * cs;
+  vec3 gmin = u_mmin.xyz;                                                       // the grid origin: cell indexing always counts from here
+  vec3 bmin = gmin, bmax = gmin + vec3(u_mn) * cs;                              // the box the ray may walk: the whole grid, or (several bodies in one grid) the box of this slot
+  if (u_mslot.y > 1.5) { bmin.x = slot * u_mslot.x - u_mslot.z; bmax.x = slot * u_mslot.x + u_mslot.z; }
   vec3 t0 = (bmin - ob) * inv, t1 = (bmax - ob) * inv;
   vec3 tlo = min(t0, t1), thi = max(t0, t1);
   float tin = max(max(tlo.x, tlo.y), max(tlo.z, 0.0)), tex = min(min(thi.x, thi.y), thi.z);
   if (tin >= tex) return false;
-  ivec3 c = clamp(ivec3(floor((ob + db * (tin + 1e-5 * cs) - bmin) / cs)), ivec3(0), u_mn - ivec3(1));
+  ivec3 c = clamp(ivec3(floor((ob + db * (tin + 1e-5 * cs) - gmin) / cs)), ivec3(0), u_mn - ivec3(1));
   ivec3 stp = ivec3(db.x < 0.0 ? -1 : 1, db.y < 0.0 ? -1 : 1, db.z < 0.0 ? -1 : 1);
   vec3 tdel = abs(cs * inv);
-  vec3 edge = bmin + (vec3(c) + vec3(db.x > 0.0 ? 1.0 : 0.0, db.y > 0.0 ? 1.0 : 0.0, db.z > 0.0 ? 1.0 : 0.0)) * cs;
+  vec3 edge = gmin + (vec3(c) + vec3(db.x > 0.0 ? 1.0 : 0.0, db.y > 0.0 ? 1.0 : 0.0, db.z > 0.0 ? 1.0 : 0.0)) * cs;
   vec3 tnext = (edge - ob) * inv;
   float best = 1e30; vec3 bn = vec3(0.0); float bmat = 0.0;
   for (int it = 0; it < 300; it++) {
@@ -245,6 +258,7 @@ bool mesh_ray(vec3 ro, vec3 rd, out float tw, out vec3 nw, out float mid) {
       uint li = cc.x + k;
       uint b0 = texelFetch(u_mlist, MTX(li), 0).r * 3u;
       vec4 v0w = texelFetch(u_mtri, MTX(b0), 0); vec3 v0 = v0w.xyz;
+      if (noboard && v0w.w > 3.5 && v0w.w < 4.5) continue;                      // an instance without a skateboard skips the board triangles (material 4)
       vec3 e1 = texelFetch(u_mtri, MTX(b0 + 1u), 0).xyz - v0, e2 = texelFetch(u_mtri, MTX(b0 + 2u), 0).xyz - v0;
       vec3 pv = cross(db, e2); float det = dot(e1, pv);
       if (abs(det) < 1e-12) continue;
@@ -256,6 +270,7 @@ bool mesh_ray(vec3 ro, vec3 rd, out float tw, out vec3 nw, out float mid) {
     }
     float tcell = min(min(tnext.x, tnext.y), tnext.z);
     if (best <= tcell) break;                                                   // a hit inside this cell cannot be beaten by a farther cell
+    if (tcell > tex) break;                                                     // left this body's box: the next cells belong to another body of the grid
     if (tnext.x < tnext.y && tnext.x < tnext.z) { c.x += stp.x; if (c.x < 0 || c.x >= u_mn.x) break; tnext.x += tdel.x; }
     else if (tnext.y < tnext.z) { c.y += stp.y; if (c.y < 0 || c.y >= u_mn.y) break; tnext.y += tdel.y; }
     else { c.z += stp.z; if (c.z < 0 || c.z >= u_mn.z) break; tnext.z += tdel.z; }
@@ -376,10 +391,12 @@ void main() {
   }
   // TRIANGLE MESH (2026-12-20): competes through bestT like the shapes above; lit by one fixed light so the form reads (0.35 ambient + 0.65 diffuse, the same shade the CPU rasteriser uses)
   if (u_mesh != 0) {
-    float mt = 0.0, mid = 0.0; vec3 mn = vec3(0.0);
-    if (mesh_ray(ro, rd, mt, mn, mid) && mt < bestT) {
-      bestT = mt; col = mid > 6.5 ? u_mcolx[3] : mid > 5.5 ? u_mcolx[2] : mid > 4.5 ? u_mcolx[1] : mid > 3.5 ? u_mcolx[0] : mid > 2.5 ? u_mcol3 : mid > 1.5 ? u_mcol2 : mid > 0.5 ? u_mcol1 : u_mcol; hit = true; self_lit = false; face = -1;
-      mshade = 0.35 + 0.65 * max(0.0, dot(mn, normalize(vec3(0.3, 0.5, -1.0))));   // the board looks along +z, so the light comes from the camera side (-z)
+    for (int mi = 0; mi < u_ninst; mi++) {      // one instance (the single mesh) or several bodies of the same grid; each competes through bestT
+      float mt = 0.0, mid = 0.0; vec3 mn = vec3(0.0);
+      if (mesh_ray(ro, rd, mi, mt, mn, mid) && mt < bestT) {
+        bestT = mt; col = mid > 6.5 ? u_mcolx[3] : mid > 5.5 ? u_mcolx[2] : mid > 4.5 ? u_mcolx[1] : mid > 3.5 ? u_mcolx[0] : mid > 2.5 ? u_mcol3 : mid > 1.5 ? u_icol[mi * 3 + 2] : mid > 0.5 ? u_icol[mi * 3 + 1] : u_icol[mi * 3]; hit = true; self_lit = false; face = -1;
+        mshade = 0.35 + 0.65 * max(0.0, dot(mn, normalize(vec3(0.3, 0.5, -1.0))));   // the board looks along +z, so the light comes from the camera side (-z)
+      }
     }
   }
 

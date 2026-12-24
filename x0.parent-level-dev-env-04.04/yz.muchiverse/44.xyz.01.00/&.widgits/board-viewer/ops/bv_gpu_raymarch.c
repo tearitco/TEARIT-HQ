@@ -111,7 +111,7 @@ static GLuint     s_tex_mtri = 0, s_tex_mcell = 0, s_tex_mlist = 0;
 static unsigned   s_mesh_loaded_ver = 0; static int s_mesh_ok = 0, s_mesh_n[3] = { 0, 0, 0 }; static float s_mesh_min[4] = { 0, 0, 0, 1 };
 /* cached uniform locations (glGetUniformLocation is a string lookup) */
 static struct {
-    GLint mesh, mpos, myaw, mmin, mn, mcol, mcol1, mcol2, mcol3, mcolx, mtri, mcell, mlist;   /* bv_mesh_upload() below builds the textures these name */
+    GLint mesh, mpos, myaw, mmin, mn, mcol, mcol1, mcol2, mcol3, mcolx, mtri, mcell, mlist, ninst, ipos, iyaw, iinfo, icol, mslot;   /* bv_mesh_upload() below builds the textures these name */
     GLint gpal_on, gpal, np, pp, pc, ngeo, gtex, gup, gpv, cl_n, cl_a, cl_b, cloud_on, cloud_clump, cloud_pct, cloud_seed, cloud, globe, space, globe_c, under, nl, amb_on, amb, lpos, lcol, zoff, rock, maker, mk, atlas, cells, para, para_on, para_size, para_loop, eye, fwd, right, up, focal, res, wext, grid, leg, terr, lbbox, light, sky, clear, fog_start, fog_end, nbox, bup, bpv, bmin, bmax, bcol, bmdl, mdl, mdim, wire_edge, wire_thin, cut, cuty, cutp, cutr, cuta, cutt, cutb, ptex, plants, plant_seed;
 } s_u;
 
@@ -335,6 +335,7 @@ static int gl_ensure_context(void) {
     s_u.np=UL("u_np"); s_u.pp=UL("u_pp"); s_u.pc=UL("u_pc");   /* particles */
     s_u.ngeo=UL("u_ngeo"); s_u.gtex=UL("u_gtex"); s_u.gup=UL("u_gup"); s_u.gpv=UL("u_gpv");   /* true geometry */
     s_u.mesh=UL("u_mesh"); s_u.mpos=UL("u_mpos"); s_u.myaw=UL("u_myaw"); s_u.mmin=UL("u_mmin"); s_u.mn=UL("u_mn"); s_u.mcol=UL("u_mcol"); s_u.mcol1=UL("u_mcol1"); s_u.mcol2=UL("u_mcol2"); s_u.mcol3=UL("u_mcol3"); s_u.mcolx=UL("u_mcolx");   /* triangle mesh */
+    s_u.ninst=UL("u_ninst"); s_u.ipos=UL("u_ipos"); s_u.iyaw=UL("u_iyaw"); s_u.iinfo=UL("u_iinfo"); s_u.icol=UL("u_icol"); s_u.mslot=UL("u_mslot");   /* mesh instances (2026-12-23) */
     s_u.mtri=UL("u_mtri"); s_u.mcell=UL("u_mcell"); s_u.mlist=UL("u_mlist");
     s_u.ptex=UL("u_ptex"); s_u.bmdl=UL("u_bmdl"); s_u.mdl=UL("u_mdl"); s_u.mdim=UL("u_mdim"); s_u.plants=UL("u_plants"); s_u.plant_seed=UL("u_plant_seed");
     #undef UL
@@ -657,6 +658,21 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
             glUniform3i(s_u.mn, s_mesh_n[0], s_mesh_n[1], s_mesh_n[2]);
             glUniform3f(s_u.mcol, s->mesh_col[0], s->mesh_col[1], s->mesh_col[2]);
             glUniform3f(s_u.mcol1, s->mesh_col1[0], s->mesh_col1[1], s->mesh_col1[2]); glUniform3f(s_u.mcol2, s->mesh_col2[0], s->mesh_col2[1], s->mesh_col2[2]); glUniform3f(s_u.mcol3, s->mesh_col3[0], s->mesh_col3[1], s->mesh_col3[2]); glUniform3fv(s_u.mcolx, 4, &s->mesh_colx[0][0]);
+            {   /* MESH INSTANCES (2026-12-23): the shader always loops u_ninst times; no instances = ONE with the single-mesh placement, slot 0, no skateboard, the single mesh colours: the old picture exactly */
+                int ni = s->mesh_ninst; float ip[9][4], iy[9][2], ii[9][4], ic[27][3]; memset(ip, 0, sizeof ip); memset(iy, 0, sizeof iy); memset(ii, 0, sizeof ii); memset(ic, 0, sizeof ic);
+                if (ni > 9) ni = 9;
+                if (ni < 1) {
+                    ni = 1; ip[0][0] = s->mesh_pos[0]; ip[0][1] = s->mesh_pos[1]; ip[0][2] = s->mesh_pos[2]; ip[0][3] = s->mesh_scale > 0 ? s->mesh_scale : 1.0f; iy[0][0] = cosf(s->mesh_yaw); iy[0][1] = sinf(s->mesh_yaw);
+                    for (int k = 0; k < 3; k++) { ic[0][k] = s->mesh_col[k]; ic[1][k] = s->mesh_col1[k]; ic[2][k] = s->mesh_col2[k]; }
+                } else for (int i = 0; i < ni; i++) {
+                    for (int k = 0; k < 4; k++) { ip[i][k] = s->mesh_ipos[i][k]; ii[i][k] = s->mesh_iinfo[i][k]; }
+                    if (ip[i][3] <= 0) ip[i][3] = 1.0f;
+                    iy[i][0] = cosf(s->mesh_iyaw[i]); iy[i][1] = sinf(s->mesh_iyaw[i]);
+                    for (int c = 0; c < 3; c++) for (int k = 0; k < 3; k++) ic[i * 3 + c][k] = s->mesh_icol[i][c][k];
+                }
+                glUniform1i(s_u.ninst, ni); glUniform4fv(s_u.ipos, 9, &ip[0][0]); glUniform2fv(s_u.iyaw, 9, &iy[0][0]); glUniform4fv(s_u.iinfo, 9, &ii[0][0]); glUniform3fv(s_u.icol, 27, &ic[0][0]);
+                glUniform3f(s_u.mslot, s->mesh_slot[0], s->mesh_slot[1], s->mesh_slot[2]);
+            }
         }
     }
 

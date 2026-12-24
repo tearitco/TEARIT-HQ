@@ -1,0 +1,26 @@
+# bv_gpu_inst (2026-12-23, owner: more MakeHumans, 4 male 4 female skaters): the MESH INSTANCES path of the GPU raymarcher (bv_raymarch.frag mesh_ray with u_ninst / u_ipos / u_iyaw / u_iinfo / u_icol / u_mslot) against a brute-force CPU oracle, headless
+# (bv_gpu_inst_test.c, header = what it checks). ONE grid holds two bodies and two skateboards (built here by the real makehuman_grid_op buildm from OBJs that box.awk writes); four instances with their own place, yaw, body slot, board flag and skin.
+# Default: every pixel's class agrees with the CPU (0 mismatches on the day it was written) and every class appears. NEGATIVES: the CPU forgetting the slot, and the CPU drawing every board whatever the flag, must FAIL the same bound (so the bound can fail).
+# `single` = the OLD path: no instances, no slots: the WHOLE grid is one mesh and material 4 is an ordinary colour slot (the anatomy showpiece uses 4..7): a regression guard for every page that already has a mesh. Needs a GL context (EGL): exit 2 = no GL.
+RESULTS | ../results/bv_gpu_inst.txt
+ENV | LC_ALL | C
+
+CASE | several-bodies-of-one-grid-are-drawn-as-instances-and-agree-with-the-cpu
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I | $HOUSE/&.widgits/board-viewer/ops | -o | $T/it.+x | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_inst_test.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | the-test-builds-with-warnings-as-errors
+RUN | gcc | -O2 | -w | -o | $T/grid.+x | $HOUSE/@.apps/make_clone/ops/makehuman_grid_op.c | -lm
+EXPECT_EXIT | 0 | the-real-grid-op-builds
+COPY | &.widgits/_shared-lib/harness/fixtures/bv_gpu_inst/box.awk | box.awk
+RUN | sh | -c | for k in 0 1 2 3 4; do awk -v k=$k -f $T/box.awk > $T/m$k.obj; done
+RUN | $T/grid.+x | buildm | 64 | $T/inst.bin | $T/m0.obj | $T/m1.obj | $T/m2.obj | $T/m3.obj | $T/m4.obj
+EXPECT_EXIT | 0 | the-grid-of-two-bodies-and-two-boards-builds
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/it.+x | $T/inst.bin | run
+EXPECT_OUT | PARITY OK | the-four-instances-agree-with-the-CPU-in-every-class
+EXPECT_OUT | mismatches=0 | with-no-mismatching-pixel
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/it.+x | $T/inst.bin | mutant-slot
+EXPECT_OUT | PARITY FAILED | NEGATIVE-an-oracle-that-forgets-the-slot-FAILS-the-same-bound
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/it.+x | $T/inst.bin | mutant-board
+EXPECT_OUT | PARITY FAILED | NEGATIVE-an-oracle-that-draws-every-board-FAILS-too
+RUN | env | BV_SHADER_FILE=$HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag | $T/it.+x | $T/inst.bin | single
+EXPECT_OUT | PARITY OK | the-OLD-single-mesh-path-is-unchanged-(whole-grid-one-mesh-material-4-is-a-colour-slot)
