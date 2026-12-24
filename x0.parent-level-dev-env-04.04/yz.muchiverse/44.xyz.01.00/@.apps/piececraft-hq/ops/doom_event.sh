@@ -290,6 +290,9 @@ board_events() {
     if [ "$HUUM" = 1 ]; then   # huum: its own events.txt (the marine row the camera follows) and the MakeHuman body position; NEVER the doom board copy below
         "$op" "$BOOKDIR/$PLAYDESK" "$BOOKDIR/$desk" >/dev/null 2>&1
         build_op "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$HOUSE/@.apps/huum/ops/huum_mesh_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/$PLAYDESK" >/dev/null 2>&1
+        if [ -f "$BOOKDIR/$PLAYDESK/people.pdl" ]; then   # the huum residents (huum_people_op, ledger people.pdl) take ONE step per player action: a labelled STOPGAP until a clock tick drives them (huum plan section 10/11: continuous walking needs the clock hook)
+            build_op "$HOUSE/@.apps/huum/ops/+x/huum_people_op.+x" "$HOUSE/@.apps/huum/ops/huum_people_op.c" && "$HOUSE/@.apps/huum/ops/+x/huum_people_op.+x" "$BOOKDIR/$PLAYDESK" tick >/dev/null 2>&1
+        fi
         return 0
     fi
     "$op" "$BOOKDIR/e1m1_hangar" "$BOOKDIR/$desk" >/dev/null 2>&1

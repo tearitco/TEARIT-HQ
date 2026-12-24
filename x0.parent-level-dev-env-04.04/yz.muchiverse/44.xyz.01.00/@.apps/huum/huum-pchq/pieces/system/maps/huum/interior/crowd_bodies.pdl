@@ -1,0 +1,6 @@
+# crowd_bodies.pdl (2026-12-23): the BODY TYPES of the crowd mesh, read by makehuman_crowd_op (header = usage). Slot 0 = the male body (the marine and the male residents), slot 1 = the female body; the garments differ by SHAPE here and by COLOUR per person in crowd.pdl.
+SECTION | KEY | VALUE
+SLOT | 0 | 1.0 | 0.5 | 0.5 | 0.55 | 0.5 | 0.5 | Tank_Top_01 | ShortJeans | shoes01
+SLOT | 1 | 0.0 | 0.5 | 0.42 | 0.40 | 0.45 | 0.5 | Sleeveless | miniskirt | shoes02
+RULE | res | 96
+RULE | margin | 1.5

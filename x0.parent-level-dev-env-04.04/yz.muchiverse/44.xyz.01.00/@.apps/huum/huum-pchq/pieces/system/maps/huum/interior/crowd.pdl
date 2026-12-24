@@ -1,5 +1,6 @@
 # crowd.pdl: the ROSTER of the skateboarding residents of the huum house (2026-12-23, owner: "4 male 4 female, all skate, 4 now"). CONFIG: read by huum_people_op, never written by the game.
 # PERSON | id | name | sex | slot (0 = male body, 1 = female body in the crowd mesh) | skin r,g,b | top r,g,b | bottom r,g,b | voice (a Kokoro voice name, spoken later the way the pets speak) | spawn (a name from spawns.pdl)
+# 2026-12-23 late (owner: "walking and chatting"): RULE board 0 = they WALK (no skateboard), trick_every 1000000 = no hops. Set board to 1 and trick_every to 9 to skate again.
 # FOUR now (two male, two female); the other four are further PERSON rows (max 8) with spawns h6 to h9. The numbers below are GAME CONVENTION (a skate pace, a trick now and then), not measured.
 SECTION | KEY | VALUE
 PERSON | p1 | Kai | M | 0 | 224,172,105 | 200,60,60 | 60,80,170 | am_michael | h2
@@ -9,8 +10,9 @@ PERSON | p4 | Zoe | F | 1 | 110,70,50 | 200,80,160 | 30,30,30 | af_nicole | h5
 RULE | skate_speed | 1.4
 RULE | turn_deg | 35
 RULE | look_ahead | 2.5
-RULE | trick_every | 9
+RULE | trick_every | 1000000
 RULE | trick_ticks | 3
 RULE | trick_rise | 0.9
 RULE | floor | 1
+RULE | board | 0
 RULE | person_radius | 0.6

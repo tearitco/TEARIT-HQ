@@ -42,7 +42,7 @@ typedef struct { char id[32], name[64], sex[4], voice[64], spawn[32]; int slot; 
 typedef struct { int have; double x, y, yaw; int tr_tick, tr_left; char tr_name[32]; } State;
 static Person P[MAXP]; static int np = 0;
 static State S[MAXP];
-static double skate_speed = 1.4, turn_deg = 35, look_ahead = 2.5, trick_rise = 0.9, floor_z = 1.0, person_r = 0.6;
+static double skate_speed = 1.4, turn_deg = 35, look_ahead = 2.5, trick_rise = 0.9, floor_z = 1.0, person_r = 0.6; static int board_on = 1;      /* RULE board 0 = the people WALK (no board under them: 1.4 m/s is a walking pace), 1 = they skate (the default, the 2026-12-23 first roster) */
 static int trick_every = 9, trick_ticks = 3;
 static char **grid; static int gh = 0, gw = 0; static char solid_set[128];
 static int have_player = 0; static double plx, ply;
@@ -107,7 +107,7 @@ static int load_crowd(const char *desk) {
                 if (!strcmp(fl[1], "skate_speed")) skate_speed = v; else if (!strcmp(fl[1], "turn_deg")) turn_deg = v;
                 else if (!strcmp(fl[1], "look_ahead")) look_ahead = v; else if (!strcmp(fl[1], "trick_every")) trick_every = v >= 1 ? (int)v : 1;
                 else if (!strcmp(fl[1], "trick_ticks")) trick_ticks = v >= 1 ? (int)v : 1; else if (!strcmp(fl[1], "trick_rise")) trick_rise = v;
-                else if (!strcmp(fl[1], "floor")) floor_z = v; else if (!strcmp(fl[1], "person_radius")) person_r = v;
+                else if (!strcmp(fl[1], "floor")) floor_z = v; else if (!strcmp(fl[1], "person_radius")) person_r = v; else if (!strcmp(fl[1], "board")) board_on = v != 0.0;
             }
         }
         if (!e) break;
@@ -212,7 +212,7 @@ static int project(const char *desk) {
         s += ll; if (*s == '\n') s++;
     }
     for (k = 0; k < np; k++) if (S[k].have)
-        o += (size_t)sprintf(out + o, "inst%d=%.3f,%.3f,%.3f,%d,%d,1,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", k + 1, S[k].x, S[k].y, z_of(k), yaw_int(S[k].yaw), P[k].slot,
+        o += (size_t)sprintf(out + o, "inst%d=%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", k + 1, S[k].x, S[k].y, z_of(k), yaw_int(S[k].yaw), P[k].slot, board_on,
                              P[k].skin[0], P[k].skin[1], P[k].skin[2], P[k].top[0], P[k].top[1], P[k].top[2], P[k].bot[0], P[k].bot[1], P[k].bot[2]);
     if (!atomic_write(path, out, o)) { fprintf(stderr, "huum_people_op: cannot write %s\n", path); free(old); free(out); return 9; }
     free(old); free(out); return 0;

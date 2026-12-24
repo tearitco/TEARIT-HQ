@@ -11,9 +11,9 @@ EXPECT_EXIT | 0 | the-op-builds-with-warnings-as-errors
 MKDIR | m/interior
 COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | m/interior/map.txt
 COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | m/interior/spawns.pdl
-COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/mesh.txt | m/interior/mesh.txt
-COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/mesh.txt | mesh.orig
-COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | m/interior/crowd.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/mesh_before.txt | m/interior/mesh.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/mesh_before.txt | mesh.orig
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/crowd_skate.pdl | m/interior/crowd.pdl
 COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | m/interior.rules.pdl
 WRITE | go.sh | EXE=$1; D=$2; N=$3\n$EXE $D init \p\p exit 11\ni=0\nwhile [ $i -lt $N ]; do $EXE $D tick > /dev/null \p\p exit 12; i=$((i+1)); done\n
 WRITE | wall.sh | D=$1\nSOL=$(sed -n 's/^RULE *[\p] *solid *[\p] *//p' $D/../interior.rules.pdl)\nawk -v sol="$SOL" 'FNR==NR{g[FNR-1]=$0; h=FNR; next} /^(JOIN\pSKATE) /{split($0,f," [\p] "); x=int(f[4]); y=int(f[5]); n++; if(x<0\p\py<0\p\py>=h\p\px>=length(g[y])){bad++; next} c=substr(g[y],x+1,1); if(index(sol,c)>0) bad++} END{printf "rows=%d bad=%d\\n", n, bad+0}' $D/map.txt $D/people.pdl\n
@@ -35,8 +35,8 @@ EXPECT_OUT | tricks-yes | the-skaters-did-tricks
 MKDIR | m2/interior
 COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | m2/interior/map.txt
 COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | m2/interior/spawns.pdl
-COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/mesh.txt | m2/interior/mesh.txt
-COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | m2/interior/crowd.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/mesh_before.txt | m2/interior/mesh.txt
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/crowd_skate.pdl | m2/interior/crowd.pdl
 COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | m2/interior.rules.pdl
 RUN | sh | $T/go.sh | $T/hp.+x | $T/m2/interior | 200
 RUN | sh | -c | cmp $T/m/interior/people.pdl $T/m2/interior/people.pdl && echo replay-identical
@@ -53,3 +53,27 @@ RUN | sh | $T/neg.sh | $HOUSE | $T
 EXPECT_OUT | solid-check-left=0 | the-sabotage-really-removed-the-solid-check
 EXPECT_OUT | rows= | the-sabotaged-op-ran
 EXPECT_OUT_LACKS | bad=0 | NEGATIVE-with-the-solid-cell-check-REMOVED-my-wall-check-FAILS-(so-it-can-fail)
+
+CASE | the-same-people-can-WALK-(RULE-board-0)-no-board-and-no-hops
+SCRATCH |
+RUN | gcc | -std=c99 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/hp.+x | $HOUSE/@.apps/huum/ops/huum_people_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds-with-warnings-as-errors
+MKDIR | w/interior
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | w/interior/map.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | w/interior/spawns.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/mesh_before.txt | w/interior/mesh.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | w/interior.rules.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | w/interior/crowd.pdl
+EXPECT_HAS | w/interior/crowd.pdl | RULE \p board \p 0 | the-live-roster-says-board-0-(they-walk)
+WRITE | go.sh | EXE=$1; D=$2; N=$3\n$EXE $D init \p\p exit 11\ni=0\nwhile [ $i -lt $N ]; do $EXE $D tick > /dev/null \p\p exit 12; i=$((i+1)); done\n
+RUN | sh | $T/go.sh | $T/hp.+x | $T/w/interior | 120
+EXPECT_EXIT | 0 | init-and-120-ticks-ran
+RUN | sh | -c | grep -c '^inst' $T/w/interior/mesh.txt
+EXPECT_OUT | 4 | four-people-are-projected
+RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt \p awk -F"[=,]" "{print \$7}" \p sort -u \p tr '\n' ' '
+EXPECT_OUT | 0 | the-board-flag-is-0-for-every-person
+EXPECT_OUT_LACKS | 1 | and-never-1
+RUN | sh | -c | grep -c '^TRICK' $T/w/interior/people.pdl \p\p true
+EXPECT_OUT | 0 | nobody-hopped-in-120-ticks-(trick_every-1000000)
+RUN | sh | -c | grep -c '^SKATE' $T/w/interior/people.pdl
+EXPECT_OUT | 480 | and-every-person-moved-every-tick-(4-people-x-120)
