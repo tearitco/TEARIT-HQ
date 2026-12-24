@@ -1,0 +1,11 @@
+# Charleston, SC: Broad St and Meeting St (the Four Corners of Law) and Church St, at HUMAN SCALE (1 cell = 1 m). 2026-12-24.
+# Roads: OpenStreetMap (ODbL) via osm_feat_op (service ways turned to paths first). Buildings: City of Charleston GIS EAM layer 18 + Buildings3D + OSM, via chs_cut_op. See data/README.md.
+BOX | south | 32.7752 | west | -79.9318 | north | 32.7779 | east | -79.9295
+CELL | meters | 1 | origin_lon | -79.9318 | origin_lat | 32.7752
+SHORE | off
+ROADW | 10
+CENTER | on
+LINEGAP | 400
+KIND | sidewalk | path | 2
+KIND | crossing | path | 2
+HEIGHTS | @.apps/chs/data/charleston-heights.json

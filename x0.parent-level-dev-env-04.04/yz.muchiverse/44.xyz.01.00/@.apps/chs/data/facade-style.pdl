@@ -1,0 +1,8 @@
+# chs facade style (2026-12-24): same keys and values as ssf (CHOICE: the shared op's defaults; Charleston has 2 to 5 storeys of 3 m, so the SF numbers hold)
+STOREY | 3
+BUILDING | abcdefghjklmnopqrstuvwB
+SLOT | 1
+SHAPE | 6
+WINDOW_PITCH | 3
+SHOP_PITCH | 4
+ROWS_MAX | 16000
