@@ -102,8 +102,8 @@ function Get-BvSessionRow {
                 $fso = New-Object -ComObject Scripting.FileSystemObject
                 if (Test-Path -LiteralPath $sessDir) { $sessShort = $fso.GetFolder($sessDir).ShortPath }
             } catch {}
-            $palAlive = Get-CimInstance Win32_Process -Filter "Name='prisc+x.exe'" -ErrorAction SilentlyContinue |
-                Where-Object { $_.ExecutablePath -like "*$sessDir\system\prisc+x.exe" -or $_.ExecutablePath -like "*$sessShort\system\prisc+x.exe" }
+            $palAlive = Get-CimInstance Win32_Process -Filter "Name LIKE 'prisc+x%'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.ExecutablePath -like "*$sessDir\system\prisc+x*" -or $_.ExecutablePath -like "*$sessShort\system\prisc+x*" }
             if ($palAlive) { return $line }
             Write-Host "  bv session $sessDir registered but its pal is dead - treating as not live"
         }
@@ -124,8 +124,8 @@ function Invoke-EnsureEngine {
         # dir. The program-dir match spawned duplicate engines live
         # 2026-12-19 (three stacks, one DATA root). engine.pid (launcher
         # pid, written below) is the second signal, same as Linux.
-        $alivePrisc = Get-CimInstance Win32_Process -Filter "Name='prisc+x.exe'" -ErrorAction SilentlyContinue |
-            Where-Object { $_.ExecutablePath -like "*$sd\system\prisc+x.exe" }
+        $alivePrisc = Get-CimInstance Win32_Process -Filter "Name LIKE 'prisc+x%'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.ExecutablePath -like "*$sd\system\prisc+x*" }
         if ($sd -and (Test-Path -LiteralPath $sd) -and $alivePrisc) {
             Write-Host "  host engine already live (session=$sd)"
             return $true
@@ -209,10 +209,24 @@ function Get-OpenBook {
     if ((Read-Key (Join-Path $APP "state\prefs.txt") "editor_open") -eq "own" -or -not (Test-BookPage $b $p)) { $b = "rpg-edit-hq"; $p = "start" }
     return @($b, $p)
 }
+function Invoke-BuildMissing {
+    # Each program set is built by its own Linux build script (build_sh_win.ps1) the first time it is needed.
+    $runner = Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_sh_win.ps1"
+    foreach ($s in @(@((Join-Path $APP "ops\+x\rpg_edit_hq.exe"), $runner, (Join-Path $APP "ops\build_rpg_edit_hq.sh")),
+                     @((Join-Path $PKG "ops\+x\pchq_board_projector.exe"), $runner, (Join-Path $PKG "ops\build_pchq_board_projector.sh")),
+                     @((Join-Path $BV_DIR "ops\+x\bv_render_3d.exe"), (Join-Path $BV_DIR "scripts\build.ps1"), ""),
+                     @((Join-Path $PKG "ops\+x\pc_menu_input.exe"), (Join-Path $PKG "scripts\build.ps1"), ""))) {
+        if (Test-Path -LiteralPath $s[0]) { continue }
+        if ($s[2]) { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $s[1] $s[2] 2>&1 } else { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $s[1] 2>&1 }
+        Write-Host "  built: $($o | Select-Object -Last 1)"
+    }
+}
+
 function Invoke-Run {
     Write-Host "=== rpg-edit-hq Windows launcher ===" -ForegroundColor Cyan
     if (-not (Test-Path -LiteralPath $RENDER_BIN)) { Write-Error "MISSING $RENDER_BIN (build the strip first)"; return 1 }
     if (-not (Test-Path -LiteralPath $BOARD_TPL)) { Write-Error "MISSING $BOARD_TPL"; return 1 }
+    Invoke-BuildMissing
     Invoke-InstanceInit
     $open = Get-OpenBook; $book = $open[0]; $page = $open[1]      # read before the engine starts: it may write its own page
     Invoke-Export3d
@@ -226,11 +240,11 @@ function Invoke-Run {
         Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$bvBtn,'run-widget',$DATA `
             -WorkingDirectory $BV_DIR -WindowStyle Hidden | Out-Null
         $ok = $false
-        for ($i = 0; $i -lt 15; $i++) {
+        for ($i = 0; $i -lt 45; $i++) {
             Start-Sleep -Seconds 2
             if (Get-BvSessionRow) { $ok = $true; break }
         }
-        if (-not $ok) { Write-Warning "  widget session did not register in ~30s - opening window anyway (projector will show loading until it does)" }
+        if (-not $ok) { Write-Warning "  widget session did not register in ~90s - opening window anyway (projector will show loading until it does)" }
     } else {
         Write-Host "  board-viewer session already live"
     }
@@ -256,6 +270,7 @@ function Invoke-Run {
     $psi.EnvironmentVariables["PCHQ_PKG"] = ($DATA -replace '\\', '/')
     $proc = [System.Diagnostics.Process]::Start($psi)
     Write-Host "  board window pid=$($proc.Id) (PCHQ_PKG set)"
+    [System.IO.File]::WriteAllText((Join-Path $DATA "pieces\system\board_window.pid"), "$($proc.Id)`n")      # the engine and viewer launchers end their stack when this window is gone
     Start-Sleep -Seconds 3
 
     # book confirms (open_board.sh tail): START_MAP, wait for map_id, SET_DESK.
@@ -305,6 +320,6 @@ else {
     Write-Host "usage: .\button.ps1 run|check|kill"
     Write-Host "  run    instance init + widget ensure + board window (PCHQ_PKG) + book confirms"
     Write-Host "  check  report bins / instance / live bv session"
-    Write-Host "  kill   stop this board's window + projector (widget session left running)"
+    Write-Host "  kill   stop this board's window + projector (the engine and viewer end by themselves within 30 s)"
     exit 0
 }

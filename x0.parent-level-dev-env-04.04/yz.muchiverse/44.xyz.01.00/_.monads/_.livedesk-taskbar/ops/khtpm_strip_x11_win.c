@@ -141,6 +141,10 @@ static unsigned long cr_to_pix(COLORREF c) {
            (unsigned long)GetBValue(c);
 }
 
+static struct { char *name; Atom a; } g_atoms[256];
+static int g_natoms;
+static Atom atom_known(const char *name) { for (int i = 0; i < g_natoms; i++) if (!strcmp(g_atoms[i].name, name)) return g_atoms[i].a; return 0; }
+
 static void qpush(Display *d, const XEvent *ev) {
     int n = (d->qh + 1) % EQMAX;
     if (n == d->qt) return;
@@ -228,6 +232,15 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             SetCapture(h);
         }
         if (m == WM_LBUTTONUP) ReleaseCapture();
+        return 0;
+    }
+    if (m == WM_CLOSE && atom_known("WM_DELETE_WINDOW")) {
+        /* Alt+F4 or Close on the Windows taskbar: tell the program, as a window manager does, and let it end itself. The default only destroyed the window and left
+         * the program running unseen, with everything that waits for it to end. */
+        XEvent ev; memset(&ev, 0, sizeof(ev));
+        ev.type = ClientMessage; ev.xany.window = xd; ev.xclient.window = xd; ev.xclient.format = 32;
+        ev.xclient.message_type = atom_known("WM_PROTOCOLS"); ev.xclient.data.l[0] = (long)atom_known("WM_DELETE_WINDOW");
+        qpush(d, &ev);
         return 0;
     }
     if (m == WM_KEYDOWN) {
@@ -1270,6 +1283,9 @@ Atom XInternAtom(Display *dpy, const char *name, int only_if_exists) {
         if (!dpy->opacity_atom) dpy->opacity_atom = dpy->next_atom++;
         return dpy->opacity_atom;
     }
+    /* one name, one atom, as in X11 (every call used to give a new one) */
+    for (int i = 0; name && i < g_natoms; i++) if (!strcmp(g_atoms[i].name, name)) return g_atoms[i].a;
+    if (name && g_natoms < 256 && (g_atoms[g_natoms].name = _strdup(name))) return g_atoms[g_natoms++].a = dpy->next_atom++;
     return dpy->next_atom++;
 }
 

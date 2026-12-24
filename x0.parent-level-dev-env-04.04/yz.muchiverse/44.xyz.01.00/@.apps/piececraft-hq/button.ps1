@@ -435,7 +435,8 @@ public class WinRaise {
             # the rpg launcher dedup/find this session.
             Write-NoBom (Join-Path $SCRIPT_DIR "pieces\system\session_dir.txt") ($SESSION + "`n")
             Write-Host "ENGINE MODE: blocking on orchestrator pid=$($pOrch.Id) (session=$SESSION)"
-            $pOrch.WaitForExit()
+            . (Join-Path $CODE_DIR "..\..\&.widgits\_shared-lib\ops\wait_owner_win.ps1")
+            Wait-ProcessOrOwner $pOrch $SCRIPT_DIR
         } else {
             & $kb
         }
@@ -447,11 +448,11 @@ public class WinRaise {
         if ($pRend -and -not $pRend.HasExited) { Stop-Process -Id $pRend.Id -Force -EA SilentlyContinue }
         if ($EngineMode) {
             # Scoped teardown (Linux kill_own_module by cwd; Windows has no
-            # cross-process cwd read): stop this program dir's session-stack
-            # processes by executable path. Never the broad Invoke-Kill -
+            # cross-process cwd read): stop this session's own
+            # processes by executable path (<session>\system\...). Never the broad Invoke-Kill -
             # it would take the board-viewer pal/widget with it.
             Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-                Where-Object { $_.ExecutablePath -like "*piececraft-hq\system\prisc+x.exe" -or $_.ExecutablePath -like "*piececraft-hq\system\chtpm_parser_pal.exe" -or $_.ExecutablePath -like "*piececraft-hq\system\chtpm_rgb_render.exe" } |
+                Where-Object { $x = $_.ExecutablePath; $x -and (@("prisc+x", "chtpm_parser_pal", "chtpm_rgb_render", "renderer") | Where-Object { $x -like "$SESSION\system\$_*" }) } |
                 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         } else {
             Invoke-Kill
