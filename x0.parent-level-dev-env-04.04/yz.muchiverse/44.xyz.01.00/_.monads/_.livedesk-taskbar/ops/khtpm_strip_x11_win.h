@@ -323,6 +323,13 @@ typedef struct {
     char          *dashes;
 } XGCValues;
 
+/* Clip state set by XSetClipRectangles / XftDrawSetClipRectangles (2026-12-24).
+ * One rectangle: several are reduced to their bounding box. */
+typedef struct {
+    int on;
+    int x0, y0, x1, y1;            /* half-open, drawable coordinates */
+} X11Clip;
+
 typedef struct _GC {
     unsigned long foreground;
     unsigned long background;
@@ -337,6 +344,7 @@ typedef struct _GC {
     Pixmap        tile;            /* source pattern for FillTiled */
     long          ts_x_origin;     /* tile origin, GCTileStipXOrigin */
     long          ts_y_origin;     /* tile origin, GCTileStipYOrigin */
+    X11Clip       clip;            /* XSetClipRectangles; off by default */
 } *GC;
 
 typedef struct {
@@ -542,7 +550,11 @@ typedef struct {
 
 typedef struct {
     Drawable d;
+    X11Clip  clip;                 /* XftDrawSetClipRectangles; off by default */
 } XftDraw;
+
+/* Only NULL ("no clip") is supported where a Region is taken. */
+typedef void *Region;
 
 Display *XOpenDisplay(const char *name);
 void XCloseDisplay(Display *dpy);
@@ -637,6 +649,10 @@ KeySym XLookupKeysym(XKeyEvent *ev, int idx);
 int XLookupString(XKeyEvent *ev, char *buf, int n, KeySym *ks, void *compose);
 
 XftFont *XftFontOpenName(Display *dpy, int screen, const char *name);
+int XSetClipRectangles(Display *dpy, GC gc, int xo, int yo, XRectangle *r, int n, int ordering);
+int XSetClipMask(Display *dpy, GC gc, Pixmap mask);
+Bool XftDrawSetClipRectangles(XftDraw *dr, int xo, int yo, const XRectangle *r, int n);
+Bool XftDrawSetClip(XftDraw *dr, Region r);
 XftDraw *XftDrawCreate(Display *dpy, Drawable d, Visual *v, Colormap cmap);
 void XftDrawDestroy(XftDraw *dr);
 int XftColorAllocValue(Display *dpy, Visual *v, Colormap cmap, const XRenderColor *c, XftColor *out);
