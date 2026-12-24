@@ -1,0 +1,17 @@
+# car_skin (2026-12-24, owner: "use more detail in the car"): car_skin_op writes the voxel skin of a car rig (body panels, lights, wheels, a framed windshield, an open cockpit as real holes). HAND values: grid 12 x H x 32; open top cells: sedan cockpit rows 11..22 = 12 rows x 12 = 144, pickup cab 9..17 (9 rows) + bed 20..30 (11 rows) = 20 x 12 = 240.
+RESULTS | ../results/car_skin.txt
+CASE    | car_skin
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cs.+x | $HOUSE/@.apps/rta/ops/car_skin_op.c
+RUN | $T/cs.+x | $T/sedan.csv | sedan | 190 | 40 | 40
+EXPECT_OUT | kind=sedan | the-sedan-skin-was-written
+EXPECT_OUT | holes_top=144 | hand-value-12-cockpit-rows-times-12-columns
+RUN | $T/cs.+x | $T/pick.csv | pickup | 60 | 110 | 170
+EXPECT_OUT | holes_top=240 | hand-value-cab-plus-open-bed-20-rows-times-12
+RUN | sh | -c | grep -c '^torso,T,' $T/sedan.csv
+EXPECT_OUT | 240 | sedan-top-voxels-painted-hood-and-trunk-only-384-minus-144
+RUN | sh | -c | grep -c '^head,F,' $T/sedan.csv
+EXPECT_OUT | 30 | windshield-front-is-a-frame-only-12-sun-strip-plus-12-bottom-plus-2x3-posts
+RUN | sh | -c | $T/cs.+x $T/x.csv truck 1 2 3 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-unknown-kind-exits-2
+EXPECT_OUT_LACKS | kind=truck | negative-control-nothing-reported-for-a-bad-kind

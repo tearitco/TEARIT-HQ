@@ -13,6 +13,7 @@ TP | tp_style | shoulder
 TP | tp_distance | 3.4
 TP | tp_height | 8.5
 TP | tp_look_down_deg | 20
+TP | tp_lift | 5.5
 TP | tp_shoulder | 0.9
 TP | rig_live_fps | 8
 TP | look_orbit | 1

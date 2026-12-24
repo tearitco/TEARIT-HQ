@@ -165,6 +165,7 @@ static double g_fov_deg = 82.0;
  * mode-2 eye along the camera's right vector, in cells. `tp_style=shoulder` in arrow_config.txt sets it (default 0.8, key `tp_shoulder`); `orbit` (the default
  * when the key is absent) leaves it 0 and the camera is byte-for-byte the old one. */
 static double g_tp_shoulder = 0.0;
+static double g_tp_lift = 0.0;     /* tp_lift (2026-12-24, owner: the focused entity must show ABOVE the hotbar): third person only; the eye moves DOWN the camera up vector with the look direction unchanged, so the figure rises on screen (the vertical twin of tp_shoulder). Cells; 0 = off. */
 /* FILM CLOCK (D267, owner 2026-12-22: "the mp4 presentations must capture the nuances of animation"). Every animation here is a function of a STAMP's age (the rmmc swing standard: the engine keeps no memory), so the scene
  * time can be told to the renderer: while `<session>/pieces/system/film_clock.txt` holds a positive integer (CLOCK_MONOTONIC milliseconds) every ANIMATION clock below reads THAT instead of the real one, and a film tool can
  * step a clip frame by frame at any rate (slow motion, exact 30 fps) with byte-identical results for the same value. No file = the real clock = behaviour unchanged. Profiling and cache clocks are not touched. */
@@ -2868,13 +2869,31 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
     int top_anchor = !strstr(anchor, "bottom");
     int right_anchor = strstr(anchor, "right") != NULL;
 
-    for (int i = 0; i < n; i++) {
-        int y = top_anchor ? (pad + i * row_h) : (g_fh - pad - row_h * (n - i));
-        int tw = (int)strlen(lines[i]) * GLYPH_PX_W * scale;
+    /* WRAP (2026-12-24, owner: the debug lines ran to the middle of the screen, "cant it wrap to stay to the side"): every line is cut at a space to fit a column of hud_wrap_pct percent of the frame width (default 30), continuation rows are indented two spaces. hud.pdl `OPT | hud_wrap_pct | 0` turns wrapping off. */
+    static char wl[40][112]; int wn = 0;
+    {   int pct = hud_pdl_int(pdl, "hud_wrap_pct", 30);
+        int maxc = pct > 0 ? (int)((double)g_fw * pct / 100.0) / (GLYPH_PX_W * scale) : 110;
+        if (maxc < 12) maxc = 12;
+        if (maxc > 108) maxc = 108;
+        for (int i = 0; i < n && wn < 40; i++) {
+            const char *s = lines[i]; int len = (int)strlen(s), pos = 0, first = 1;
+            while (pos < len && wn < 40) {
+                int room = first ? maxc : maxc - 2, take = len - pos < room ? len - pos : room, cut = take;
+                if (pos + take < len) for (int k = take; k > take / 2; k--) if (s[pos + k - 1] == ' ') { cut = k; break; }
+                int w = snprintf(wl[wn], sizeof wl[0], "%s%.*s", first ? "" : "  ", cut, s + pos);
+                while (w > 0 && wl[wn][w - 1] == ' ') wl[wn][--w] = '\0';
+                wn++; pos += cut; first = 0;
+                while (pos < len && s[pos] == ' ') pos++;
+            }
+        }
+    }
+    for (int i = 0; i < wn; i++) {
+        int y = top_anchor ? (pad + i * row_h) : (g_fh - pad - row_h * (wn - i));
+        int tw = (int)strlen(wl[i]) * GLYPH_PX_W * scale;
         int x = right_anchor ? (g_fw - tw - pad) : pad;
         if (x < 0) x = 0;
         if (y < 0) y = 0;
-        bv_blit_text(x, y, lines[i], 235, 245, 255, scale, 1);
+        bv_blit_text(x, y, wl[i], 235, 245, 255, scale, 1);
     }
 
     /* 2026-12-23 THE ENTITY STAT LINES (D275, owner: hp / food small on black like the other HUD lines, bottom right, no big panel): up to 6 lines the GAME writes to <root>/pieces/display/hud_lines.txt as
@@ -2916,7 +2935,7 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
 
     /* milestone C minimap stacks in the SAME corner, right after the
      * text lines (n may be 0 - that's fine, it just starts at pad). */
-    bv_draw_minimap(pdl, pad, top_anchor, right_anchor, n * row_h);
+    bv_draw_minimap(pdl, pad, top_anchor, right_anchor, wn * row_h);
     if (g_latlon.ok && g_mm_hit.valid) {   /* lat, lon of the selector cell under the corner map (equirectangular, fine at one block) */
         char gt[64]; double lat = g_latlon.lat0 - (double)sely * g_latlon.m / 110574.0, lon = g_latlon.lon0 + (double)selx * g_latlon.m / (111320.0 * cos(lat * 3.14159265358979 / 180.0));
         snprintf(gt, sizeof(gt), "%.5f, %.5f", lat, lon);
@@ -3613,6 +3632,8 @@ static Camera build_camera(int camera_mode, double yaw_deg, double pitch_deg,
     cam.up = up;
     if (camera_mode == 2 && g_tp_shoulder != 0.0)   /* D262: over-the-shoulder, the eye moves sideways and the look direction stays parallel: the hero sits off-centre, the crosshair centre is free */
         cam.eye = v3_add(cam.eye, v3_scale(right, -g_tp_shoulder));   /* `right` here is the engine's mirrored vector: -shoulder puts a POSITIVE tp_shoulder on the hero's RIGHT (calibrated by photo 2026-12-22) */
+    if (camera_mode == 2 && g_tp_lift != 0.0)   /* tp_lift: the figure rises on screen (clear of the hotbar); sign calibrated by photo */
+        cam.eye = v3_add(cam.eye, v3_scale(up, -g_tp_lift));
 
     double fov_rad = g_fov_deg * M_PI_LOCAL / 180.0;
     cam.focal = (g_fh / 2.0) / tan(fov_rad / 2.0);
@@ -4406,6 +4427,7 @@ static int render_one_frame(void) {
     double tp_height = read_kv_double(cam_cfg_path, "tp_height", tp_is_shoulder ? 4.5 : 4.0);
     double tp_look_down_deg = read_kv_double(cam_cfg_path, "tp_look_down_deg", tp_is_shoulder ? 12.0 : 20.0);
     g_tp_shoulder = read_kv_double(cam_cfg_path, "tp_shoulder", tp_is_shoulder ? 0.9 : 0.0);
+    g_tp_lift = read_kv_double(cam_cfg_path, "tp_lift", 0.0);
     double tp_aim_fov = read_kv_double(cam_cfg_path, "tp_aim_fov", 55.0);
     int tp_collide = read_kv_int(cam_cfg_path, "tp_collide", 1);      /* 1 = the third-person eye is pulled toward the character out of solid blocks (spring arm); 0 = old behaviour */
     int use_gpu_render = read_kv_int(cam_cfg_path, "use_gpu_render", 0);
