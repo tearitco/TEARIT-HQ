@@ -1,0 +1,7 @@
+# huum ALPHA sky (2026-12-24, owner: alpha need not be space, beach is for beta): the RPG Maker parallax Mountains1 (blue sky, clouds, green mountains), 816x816, from #.NNEST_ASSETS/rmmv-www-img/parallaxes/Mountains1.png via ffmpeg -pix_fmt rgba. CONFIG. To change: replace parallax.rgba with another 816x816 raw RGBA sky and rebuild with HUUM_VARIANT=alpha.
+PARALLAX | show | 1
+PARALLAX | name | mountains
+PARALLAX | width | 816
+PARALLAX | height | 816
+PARALLAX | loop_x | 1
+PARALLAX | stamp | 58850993

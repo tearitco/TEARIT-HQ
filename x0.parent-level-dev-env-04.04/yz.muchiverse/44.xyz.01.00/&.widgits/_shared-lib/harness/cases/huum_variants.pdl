@@ -11,6 +11,7 @@ COPYDIR | @.apps/huum/interior_alpha | house/@.apps/huum/interior_alpha
 COPYDIR | @.apps/huum/interior_beta | house/@.apps/huum/interior_beta
 COPYDIR | @.apps/doom/hangar | house/@.apps/doom/hangar
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior
 RUN | grep | -c | LETTER . W . wall . 1 . 13 | $HOUSE/@.apps/huum/interior_alpha/style.pdl
 EXPECT_OUT | 1 | alpha-walls-use-atlas-tile-13-the-light-one
 RUN | grep | -c | LETTER . W . wall . 1 . 13 | $HOUSE/@.apps/huum/interior_beta/style.pdl
@@ -33,4 +34,8 @@ EXPECT_OUT | interior_alpha.rules.pdl interior_beta.rules.pdl interior.rules.pdl
 EXPECT_OUT | interior_alpha/cells.txt:1 | alpha-carries-auto-possess
 EXPECT_OUT | interior_beta/cells.txt:1 | beta-carries-auto-possess
 EXPECT_OUT | CELLS-DIFFER | the-alpha-cells-differ-from-the-original-white-walls-other-floors
+RUN | sh | -c | M=$T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum; for v in alpha beta; do grep -c fp_hold $M/interior_$v/rig_asa.pdl; done \p tr '\n' ' '; cmp -s $M/interior/parallax.rgba $M/interior_beta/parallax.rgba && echo BETA-SKY-SAME \p\p echo BETA-SKY-DIFFERS; cmp -s $M/interior/parallax.rgba $M/interior_alpha/parallax.rgba && echo ALPHA-SKY-SAME \p\p echo ALPHA-SKY-DIFFERS; grep -c 'name . beach' $M/interior_beta/parallax.pdl; grep -c 'name . beach' $M/interior/parallax.pdl
+EXPECT_OUT | BETA-SKY-DIFFERS | beta-has-the-beach-sky-not-the-house-overcast-one
+EXPECT_OUT | ALPHA-SKY-DIFFERS | alpha-has-its-own-sky
+EXPECT_OUT_LACKS | SAME | negative-control-no-variant-kept-the-overcast-sky
 CLEAN |

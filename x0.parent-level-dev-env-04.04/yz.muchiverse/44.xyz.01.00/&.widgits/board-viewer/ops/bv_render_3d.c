@@ -483,6 +483,7 @@ typedef struct {
     unsigned char draw[128]; /* 1 = EXTRUDE value "sprite": opaque pixels of the cell picture, same as a person. */
 } MakerAtlas;
 static MakerAtlas g_mk;
+static char g_mk_desk[64] = "";   /* the desk the loaded cells.txt belongs to: auto-possess re-arms per DESK (alpha to beta have the same token, 2026-12-24: the beta arrival was not possessed) */
 
 /* "In:" of the toolbar: the session's active_gui_is_typing.txt holds 1 while In: is ON (the projector's interact flag), 0 or missing when it is off. */
 static int bv_in_on(const char *path) { FILE *f = fopen(path, "r"); if (!f) return 0; int c = fgetc(f); fclose(f); return c >= '1' && c <= '9'; }
@@ -614,6 +615,7 @@ static int maker_load_base(const char *root) {
     char wpath[4352], map_id[128] = "", desk_id[128] = "";
     snprintf(wpath, sizeof(wpath), "%s/pieces/world_01/state.txt", root);
     bv_world_ids(wpath, map_id, sizeof(map_id), desk_id, sizeof(desk_id));
+    if (desk_id[0]) snprintf(g_mk_desk, sizeof g_mk_desk, "%.63s", desk_id);
     /* The old hardened reader rules (CENTROID_GOLD_STD "Atomic state-file publish", HOUSE_CODE_PITFALLS 17): a read that FAILS or LOOKS PARTIAL re-uses the last good copy, and a new bad value is acted on only when it is seen on two
      * consecutive frames. world_01/state.txt is rewritten by other processes while this runs, so one frame can read an empty or torn map_id/desk_id; that used to return 0 here, maker_ground went false and the corner map sized
      * itself from the 256-cell glyph board for that one frame (owner 2026-11-16: "sometimes minimap glitches for 1 frame to a different crop size"). No lock, no new file: the reader does not trust one bad frame. */
@@ -1374,7 +1376,7 @@ static void bv_set_kv_str(const char *path, const char *key, const char *val);
 static void xel_auto_possess(const char *state_path) {
     static char applied[200]; char tag[200];
     if (!g_mk.autoposs[0] || !strcmp(g_mk.autoposs, "none")) { applied[0] = 0; return; }   /* another page (the title): re-arm, so coming back to the house possesses again (a page change clears possessed_id); releasing it inside the house is respected */
-    snprintf(tag, sizeof tag, "%.100s|%.60s", state_path, g_mk.autoposs); if (!strcmp(applied, tag)) return;
+    snprintf(tag, sizeof tag, "%.90s|%.50s|%.50s", state_path, g_mk.autoposs, g_mk_desk); if (!strcmp(applied, tag)) return;
     snprintf(applied, sizeof applied, "%s", tag);
     if (g_xelector_possessed_id[0] && strcmp(g_xelector_possessed_id, "none") != 0 && strcmp(g_xelector_possessed_id, "-") != 0) return;   /* already controlling someone */
     snprintf(g_xelector_possessed_id, sizeof g_xelector_possessed_id, "%s", g_mk.autoposs);

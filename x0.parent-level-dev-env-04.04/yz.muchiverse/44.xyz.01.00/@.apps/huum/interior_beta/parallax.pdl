@@ -1,0 +1,7 @@
+# huum BETA sky (2026-12-24, owner: "use the sunny beach parallax background sky for beta"): the RPG Maker parallax Ocean2 (sunny sky, clouds, turquoise shallows, sand), 816x816, from #.NNEST_ASSETS/rmmv-www-img/parallaxes/Ocean2.png via ffmpeg -pix_fmt rgba. CONFIG.
+PARALLAX | show | 1
+PARALLAX | name | beach
+PARALLAX | width | 816
+PARALLAX | height | 816
+PARALLAX | loop_x | 1
+PARALLAX | stamp | 58850992

@@ -40,3 +40,4 @@ STATE NOW (seen): the eye is pinned to the possessed body's head (`eye=80.50 2.5
 - **Announce your own driving.** The owner watches while I open a new window and press keys; a silent script looks like a crash. `banner_op` prints every step on the HUD.
 - **Alpha and beta are data, not code.** One op variable (`HUUM_VARIANT`) and two data folders; the harness case proves the data differs (negative controls) and two opened photos prove it is on screen. What is NOT proven: beta auto-possess, inside-room photos, labels.
 - **Still not done (said plainly):** visible first-person arms, pad stick, rmmc regression batch, click-to-possess, power/climate/postal ops.
+- **Control experiment saved me again (arms).** I nearly reported "arms visible": the picture had hands. Changing the pose three times and getting the same bytes showed they were another feature's overlay. A visible object proves nothing until a change to its cause changes the picture.

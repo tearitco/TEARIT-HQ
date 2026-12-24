@@ -354,7 +354,7 @@ static int write_scenery(const char *dir) {
 }
 
 static int build(void) {
-    char dir[1100], tmpl[1100], p[1300], q[1300]; snprintf(dir, sizeof dir, "%s/%s", maps, deskn); snprintf(tmpl, sizeof tmpl, "%s/e1m1_hangar", maps);
+    char dir[1100], tmpl[1100], p[1300], q[1300]; snprintf(dir, sizeof dir, "%s/%s", maps, deskn); snprintf(tmpl, sizeof tmpl, "%s/%s", maps, strcmp(deskn, "interior") ? "interior" : "e1m1_hangar");   /* a variant copy (alpha, beta) is filled from the house desk `interior` (its rig WITH the first-person arm pose, camera, body, bar), the house itself from the hangar template: 2026-12-24 the variants got the hangar rig and had no fp_hold state */
     mkdir(dir, 0755);
     size_t cap = (size_t)(gw + 2) * (size_t)gh * 6 + 4096; char *buf = (char *)malloc(cap); if (!buf) return 9; size_t n = 0;
     for (int y = 0; y < gh; y++) { memcpy(buf + n, grid[y], (size_t)gw); n += (size_t)gw; buf[n++] = '\n'; } buf[n] = 0;
@@ -395,6 +395,10 @@ static int build(void) {
     static const char *tfiles[] = { "ATLAS.txt", "cells.rgba", "bar.txt", "body.pdl", "events.pdl", "parallax.pdl", "parallax.rgba", "mesh.bin", "mesh_map.pdl",
         "rig_asa.pdl", "rig_asa.skin.csv", "rig_asa~bone.pdl", "rig_asa~bone.skin.csv", "rig_asa~muscle.pdl", "rig_asa~muscle.skin.csv", "rig_asa~organs.pdl", "rig_asa~organs.skin.csv", NULL };
     for (int i = 0; tfiles[i]; i++) { snprintf(p, sizeof p, "%s/%s", tmpl, tfiles[i]); snprintf(q, sizeof q, "%s/%s", dir, tfiles[i]); if (!copy_missing(p, q)) { fprintf(stderr, "cannot copy %s\n", tfiles[i]); return 9; } }
+    {   /* a variant may carry its own SKY: <apps>/<variant>/parallax.rgba + parallax.pdl replace the desk's (2026-12-24, owner: "the sunny beach parallax sky for beta"). Always overwritten, they are CONFIG inputs. */
+        static const char *sf[] = { "parallax.rgba", "parallax.pdl", NULL };
+        for (int i = 0; sf[i]; i++) { snprintf(p, sizeof p, "%s/%s", apps_dir, sf[i]); FILE *a = fopen(p, "rb"); if (!a) continue; snprintf(q, sizeof q, "%s/%s", dir, sf[i]); FILE *b = fopen(q, "wb"); char cb[65536]; size_t r;
+            if (b) { while ((r = fread(cb, 1, sizeof cb, a)) > 0) fwrite(cb, 1, r, b); fclose(b); } fclose(a); } }
     {   /* camera.pdl: the template's, with the SHOT row aimed at the start cell; mesh.txt: the template's, with the body at the start cell. Written only when missing. */
         snprintf(q, sizeof q, "%s/camera.pdl", dir); struct stat st;
         if (stat(q, &st) != 0) {
