@@ -1,0 +1,27 @@
+# ballistics (2026-12-24, D92): ballistics_op, the textbook mechanics of one shot. Spin: 350 m/s over a 0.25 m twist = 1400 turns a second = 8796 rad/s. HAND values: 0.4 g x 3500 J/g = 1400 J released; 35 percent = 490 J; v = sqrt(2 x 490 / 0.008) = 350 m/s; force = 490 / 0.1 m = 4900 N; bore area = pi x 4.5^2 = 63.62 mm2; pressure = 4900 / 63.62e-6 = 77 MPa; barrel time = 2 x 0.1 / 350 = 571 us; spring 1/2 x 2000 x 0.01^2 = 100 mJ; recoil (2800 + 210) mN.s / 0.75 kg = 4.01 m/s, 6.04 J; drag at 50 m: k = 1.225 x 0.3 x 63.62e-6 / (2 x 0.008) = 1.461e-3 per m, v = 350 x exp(-0.0731) = 325 m/s, t = 148 ms, drop = 108 mm (vacuum 100 mm), 423 J.
+RESULTS | ../results/ballistics.txt
+CASE    | ballistics
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bal.+x | $HOUSE/@.apps/doom/ops/ballistics_op.c | -lm
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | lint
+EXPECT_OUT | lint ok rules=16 | every-rule-present-and-positive
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | strike
+EXPECT_OUT | strike_energy_mj=100 threshold_mj=60 fires=yes | hand-value-spring-energy-beats-the-primer
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | muzzle
+EXPECT_OUT | released_j=1400 bullet_j=490 muzzle_mps=350 avg_force_n=4900 | hand-values-energy-chain-and-350-mps
+EXPECT_OUT | bore_area_mm2_x100=6362 avg_pressure_mpa=77 barrel_time_us=571 | hand-values-area-pressure-and-barrel-time
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | spin
+EXPECT_OUT | twist_mm=250 turns_per_s=1400 spin_rad_s=8796 | hand-value-rifling-350-over-0.25-m-is-1400-turns-a-second
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | recoil
+EXPECT_OUT | bullet_momentum_mns=2800 gas_momentum_mns=210 gun_mps_x100=401 gun_j_x100=604 | hand-values-recoil-momentum-conserved
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | flight | 50
+EXPECT_OUT | dist_m=50 time_ms=148 v_mps=325 drop_mm=108 energy_j=423 | hand-values-drag-slows-it-and-drop-exceeds-vacuum-100
+RUN | $T/bal.+x | $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl | impact | 0
+EXPECT_OUT | energy_j=490 damage_hp=9 | muzzle-impact-is-9-hp
+RUN | sh | -c | sed 's/RULE \p efficiency_pct \p 35/RULE \p efficiency_pct \p 70/' $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl > $T/mut.pdl; $T/bal.+x $T/mut.pdl muzzle
+EXPECT_OUT | bullet_j=980 muzzle_mps=495 | MUTANT-double-efficiency-gives-980-J-and-495-mps-sqrt-2-times
+RUN | sh | -c | grep -v charge_mg $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl > $T/nochg.pdl; $T/bal.+x $T/nochg.pdl muzzle 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=9 | negative-control-a-missing-rule-exits-9
+EXPECT_OUT_LACKS | muzzle_mps | negative-control-nothing-computed-without-the-charge
+RUN | sh | -c | $T/bal.+x $HOUSE/@.apps/doom/hangar/ballistics_rules.pdl flight abc 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-a-bad-distance-exits-2

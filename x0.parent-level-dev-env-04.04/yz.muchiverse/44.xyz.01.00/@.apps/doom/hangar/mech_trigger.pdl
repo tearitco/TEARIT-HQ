@@ -1,0 +1,5 @@
+# mech_trigger.pdl (2026-12-24): the pistol's TRIGGER GROUP as a chain of two simple machines, solved by mech_chain_op (textbook mechanics, GAME CONVENTION numbers: a rigid trigger bar, an ideal wedge with friction as the efficiency RULE). Input = the finger force in mN (20 N = 20000).
+# trigger = a lever (finger arm 60 mm, pivot to sear 25 mm); sear = a wedge holding the hammer (length 8 mm, thickness 2 mm: MA = length / thickness).
+MECH | pistol trigger group | trigger lever then sear wedge
+STAGE | trigger | lever | 60 | 25 | the finger pulls the long arm of the trigger bar
+STAGE | sear | wedge | 8 | 2 | the bar's short arm drives the sear wedge

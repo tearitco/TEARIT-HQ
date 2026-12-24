@@ -1,0 +1,26 @@
+# ballistics_rules.pdl (2026-12-24): the numbers of ballistics_op, a pistol-class round as the first fixture. Labels: READ = a textbook or public order of magnitude (verify before relying), FITTED = chosen to match something observed or to close a model, GAME CONVENTION = a deliberate deviation, named. Textbook mechanics only: no propellant formulations, no construction details.
+# the bullet: about 8 g (READ, pistol round)
+RULE | bullet_mass_mg | 8000
+# the powder charge, 0.4 g (READ order of magnitude), and its chemical energy: a few kJ per gram of smokeless propellant (READ range 3000 to 4500; 3500 chosen)
+RULE | charge_mg | 400
+RULE | powder_energy_j_per_g | 3500
+# the share of the chemical energy that reaches the bullet as motion; the rest is heat and gas (READ range 25 to 40 percent for a pistol; GAME CONVENTION 35)
+RULE | efficiency_pct | 35
+# the bore: 9 mm (READ, pistol calibre) and a 100 mm barrel (READ, compact pistol); the gun with its magazine empty: 750 g (READ)
+RULE | bore_um | 9000
+RULE | barrel_mm | 100
+RULE | gun_mass_g | 750
+# the powder gas leaves the muzzle too, at about 1.5 times the bullet speed (FITTED, standard textbook correction for recoil)
+RULE | gas_speed_pct | 150
+# air: 1.225 kg per cubic metre at sea level (READ); drag coefficient 0.3 for a pistol bullet (FITTED, READ range 0.15 to 0.45); g = 9.807 m/s2 (READ)
+RULE | air_density_mg_m3 | 1225000
+RULE | drag_cd_x1000 | 300
+RULE | gravity_mm_s2 | 9807
+# GAME CONVENTION: hit points taken = impact energy / 50 J (a 490 J muzzle hit is 9 hp, about the hangar's damage_base 10)
+RULE | joules_per_hp | 50
+# the hammer spring: k = 2000 N/m (2 N/mm), compressed 10 mm (READ order for a striker spring); the primer needs about 60 mJ of strike energy (FITTED order of magnitude, a deliberate round number)
+RULE | spring_k_n_per_m | 2000
+RULE | spring_x_mm | 10
+RULE | primer_threshold_mj | 60
+# rifling: one turn per 250 mm of barrel (READ: a common pistol twist is about 1 turn in 10 inches = 254 mm; 250 chosen)
+RULE | twist_mm | 250

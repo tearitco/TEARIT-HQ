@@ -1,0 +1,23 @@
+# mech_chain (2026-12-24, D92): mech_chain_op chains the existing simple-machine solvers from a data file; ONE op, one data file per mechanism (gun trigger, gun feed, log splitter, well winch). HAND values: trigger lever 60/25 = 2.4 then sear wedge 8/2 = 4: 20 N -> 48 N -> 192 N, MA 9.6, work 95 x 85 = 80.75 -> 81 percent; feed incline 20/5 = 4 then lever 40/10 = 4: 12 N -> 192 N, MA 16, 90 x 95 = 85.5 -> 86; log splitter lever 5 then wedge 5: 100 N -> 2500 N, MA 25, 81 percent; well winch wheel 6 then pulley 2: 200 N -> 2400 N, MA 12, 95 x 92 = 87.4 -> 87.
+RESULTS | ../results/mech_chain.txt
+CASE    | mech_chain
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/mech_chain_op.+x | $HOUSE/@.apps/simple-machines/ops/mech_chain_op.c
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/lever_op.+x | $HOUSE/@.apps/simple-machines/ops/lever_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/machine_op.+x | $HOUSE/@.apps/simple-machines/ops/machine_op.c
+RUN | $T/mech_chain_op.+x | $T | $HOUSE/@.apps/simple-machines/rules.pdl | $HOUSE/@.apps/doom/hangar/mech_trigger.pdl | 20000
+EXPECT_OUT | STAGE trigger lever ma_x1000=2400 in_mN=20000 out_mN=48000 work_pct=95 | hand-value-trigger-lever-2.4
+EXPECT_OUT | CHAIN pistol trigger group stages=2 in_mN=20000 out_mN=192000 ma_total_x1000=9600 work_pct=81 | hand-value-the-chain-multiplies-9.6-and-keeps-81-percent
+RUN | $T/mech_chain_op.+x | $T | $HOUSE/@.apps/simple-machines/rules.pdl | $HOUSE/@.apps/doom/hangar/mech_feed.pdl | 12000
+EXPECT_OUT | ma_total_x1000=16000 work_pct=86 | hand-value-feed-chain-16-and-86-percent
+RUN | $T/mech_chain_op.+x | $T | $HOUSE/@.apps/simple-machines/rules.pdl | $HOUSE/@.apps/simple-machines/mechanisms/log_splitter.pdl | 100000
+EXPECT_OUT | out_mN=2500000 ma_total_x1000=25000 work_pct=81 | hand-value-log-splitter-100-N-becomes-2500-N
+RUN | $T/mech_chain_op.+x | $T | $HOUSE/@.apps/simple-machines/rules.pdl | $HOUSE/@.apps/simple-machines/mechanisms/well_bucket.pdl | 200000
+EXPECT_OUT | out_mN=2400000 ma_total_x1000=12000 work_pct=87 | hand-value-well-winch-same-op-different-data
+RUN | sh | -c | printf 'STAGE \p a \p cam \p 1 \p 2 \p x\n' > $T/bad.pdl; $T/mech_chain_op.+x $T $HOUSE/@.apps/simple-machines/rules.pdl $T/bad.pdl 1000 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-an-unknown-machine-kind-exits-3
+EXPECT_OUT_LACKS | CHAIN | negative-control-no-chain-line-for-a-bad-mechanism
+RUN | sh | -c | printf '# nothing\n' > $T/empty.pdl; $T/mech_chain_op.+x $T $HOUSE/@.apps/simple-machines/rules.pdl $T/empty.pdl 1000 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-no-stages-exits-2
+RUN | sh | -c | printf 'STAGE \p a \p wedge \p 8 \p 0 \p x\n' > $T/zero.pdl; $T/mech_chain_op.+x $T $HOUSE/@.apps/simple-machines/rules.pdl $T/zero.pdl 1000 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-a-zero-thickness-wedge-is-refused-not-divided-by
