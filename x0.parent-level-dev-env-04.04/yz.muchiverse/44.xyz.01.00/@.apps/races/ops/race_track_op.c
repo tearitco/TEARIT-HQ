@@ -51,7 +51,7 @@ int main(int argc, char **argv) {
     char p[1200]; FILE *o;
     snprintf(p, sizeof p, "%s/map.txt", argv[2]); if (!(o = fopen(p, "w"))) return 6; for (int z = 0; z < H; z++) { fwrite(map + (size_t)z * W, 1, (size_t)W, o); fputc('\n', o); } if (fclose(o)) return 6;
     snprintf(p, sizeof p, "%s/cells.txt", argv[2]); if (!(o = fopen(p, "w"))) return 6;
-    fprintf(o, "width=%d\nheight=%d\ntile_px=48\natlas_cols=16\natlas_tiles=16\nauto_possess=rig:asa\ncells\n", W, H);
+    fprintf(o, "width=%d\nheight=%d\ntile_px=48\natlas_cols=16\natlas_tiles=16\nauto_possess=rig:%s\ncells\n", W, H, rig);
     for (int z = 0; z < H; z++) { for (int x = 0; x < W; x++) { char g = map[(size_t)z * W + x]; fprintf(o, "%s%s", g == 'R' ? "13,0" : g == 'H' ? "5,0" : "14,0", x + 1 < W ? " " : "\n"); } } if (fclose(o)) return 6;
     snprintf(p, sizeof p, "%s/route.pdl", argv[2]); if (!(o = fopen(p, "w"))) return 6;
     fprintf(o, "# route.pdl: written by race_track_op from %s. LEN metres; S = centre-line samples (x z yaw in degrees); CP = checkpoints (distance from the line, position).\nLEN | %.0f\n", name, len);
@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
     int sidx = (int)(back * ns / len) % ns, bi = ((ns - sidx) % ns); double cxm = sx[bi], czm = sz[bi]; double dxm = sx[(bi + 3) % ns] - sx[bi], dzm = sz[(bi + 3) % ns] - sz[bi];
     int dir = fabs(dxm) >= fabs(dzm) ? (dxm > 0 ? 6 : 4) : (dzm > 0 ? 2 : 8);
     snprintf(p, sizeof p, "%s/events.txt", argv[2]); if (!(o = fopen(p, "w"))) return 6;
-    fprintf(o, "%d %d 200 40 40 rig:asa 0 %d 8\n%d %d 190 40 40 rig:%s 0 %d 0\n", (int)(cxm + nx * 4), (int)(czm + nz * 4), dir, (int)cxm, (int)czm, rig, dir);
+    fprintf(o, "%d %d 190 40 40 rig:%s 0 %d 0\n%d %d 200 160 120 rig:eli 0 %d 20\n", (int)cxm, (int)czm, rig, dir, (int)cxm, (int)czm, dir);   /* the possessed car and its seated driver (the player IS the car) */
     if (fclose(o)) return 6;
     free(map);
     printf("track=%s length_m=%.0f samples=%d checkpoints=%d road_cells=%d\n", name, len, rows, cps, road);

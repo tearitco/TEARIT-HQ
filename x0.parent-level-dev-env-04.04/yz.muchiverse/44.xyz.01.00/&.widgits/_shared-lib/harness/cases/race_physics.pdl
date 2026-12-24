@@ -1,0 +1,22 @@
+# race_physics (2026-12-24, D92): the friend's driving model as a pure op, numbers in @.apps/races/rules.pdl and the car row in cars.pdl. HAND values (independent awk integration of a = 31/acc x (1 - 0.46 v/g) - 0.47 - 0.00061 v^2): Veloce S 0 to 100 km/h = 2.99 s, Kestrel R = 3.35 s; top speed = the car's own top_kmh (Veloce 331, Fulmine 367: the fade term never reaches zero before the cap); settled yaw rate at 20 m/s, wheel full left = tan(0.53 / (1 + 20^1.59 x 0.0195)) x 20 / 2.74 x grip 1.04 = 1.24 rad/s = 71 deg/s.
+RESULTS | ../results/race_physics.txt
+CASE    | race_physics
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rp.+x | $HOUSE/@.apps/races/ops/race_physics_op.c | -lm
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | zero100
+EXPECT_OUT | zero100_cs=299 | hand-value-veloce-0-to-100-in-2.99-s
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | kestrel | zero100
+EXPECT_OUT | zero100_cs=335 | hand-value-kestrel-0-to-100-in-3.35-s-slower-than-veloce
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | top
+EXPECT_OUT | top_kmh=331 | hand-value-top-speed-is-the-cars-own-331
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | fulmine | top
+EXPECT_OUT | top_kmh=367 | hand-value-fulmine-top-speed-367
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | turn | 20
+EXPECT_OUT | yaw_deg_s=71 | hand-value-settled-turn-rate-at-20-mps
+RUN | sh | -c | sed 's/RULE \p drive_accel_num \p 31/RULE \p drive_accel_num \p 62/' $HOUSE/@.apps/races/rules.pdl > $T/mut.pdl; $T/rp.+x $T/mut.pdl $HOUSE/@.apps/races/data/cars.pdl veloce zero100
+EXPECT_OUT | zero100_cs=145 | MUTANT-double-the-accel-constant-halves-0-to-100-to-1.45-s
+RUN | sh | -c | $T/rp.+x $HOUSE/@.apps/races/rules.pdl $HOUSE/@.apps/races/data/cars.pdl nosuchcar zero100 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-an-unknown-car-exits-3
+RUN | sh | -c | grep -v wheelbase $HOUSE/@.apps/races/rules.pdl > $T/nowb.pdl; $T/rp.+x $T/nowb.pdl $HOUSE/@.apps/races/data/cars.pdl veloce zero100 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=9 | negative-control-a-missing-rule-exits-9
+EXPECT_OUT_LACKS | zero100_cs | negative-control-nothing-computed-without-the-wheelbase
