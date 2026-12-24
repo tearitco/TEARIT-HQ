@@ -64,7 +64,8 @@ static void paint_tile(Img *a, int slot, int kind) {
         if (kind == 0) { int row = y / 6, off = (row & 1) ? 6 : 0; int mortar = (y % 6 == 0) || ((x + off) % 12 == 0); if (mortar) { r = 150; g = 140; b = 128; } else { r = 150 + n; g = 70 + n / 2; b = 55 + n / 2; } }
         else if (kind == 1) { int row = y / 12, off = (row & 1) ? 12 : 0; int joint = (y % 12 == 0) || ((x + off) % 24 == 0); if (joint) { r = 120; g = 112; b = 98; } else { r = 205 + n; g = 193 + n; b = 168 + n; } }
         else if (kind == 2) { int joint = (x % 24 == 0) || (y % 24 == 0); if (joint) { r = 96; g = 98; b = 101; } else { r = 150 + n / 2; g = 152 + n / 2; b = 155 + n / 2; } }
-        else if (kind == 4) { int lane = (x % 24 == 0 && (y % 16) < 9); if (lane) { r = 196; g = 178; b = 90; } else { r = 62 + n / 2; g = 63 + n / 2; b = 66 + n / 2; } }
+        else if (kind == 4) { r = 62 + n / 4; g = 63 + n / 4; b = 66 + n / 4; }   /* plain asphalt: smooth, no speckle (the old lane dots are gone) */
+        else if (kind == 7 || kind == 8) { int a = kind == 7 ? x : y; int band = (a >= 19 && a <= 21) || (a >= 26 && a <= 28); if (band) { r = 214; g = 176; b = 40; } else { r = 62 + n / 4; g = 63 + n / 4; b = 66 + n / 4; } }   /* continuous double-yellow centre band, vertical (7) or horizontal (8) street */
         else if (kind == 6) { int seam = (x % 24 == 0) || (y % 24 == 0); int gr = (hsh >> 5) % 5 == 0; if (seam) { r = 52; g = 52; b = 55; } else if (gr) { r = 118 + n; g = 116 + n; b = 112 + n; } else { r = 84 + n / 2; g = 84 + n / 2; b = 88 + n / 2; } }   /* flat roof: dark gravel with light stones and seams */
         else if (kind == 5) { int joint = (x % 16 == 0) || (y % 16 == 0); if (joint) { r = 150; g = 148; b = 142; } else { r = 188 + n / 2; g = 185 + n / 2; b = 176 + n / 2; } }
         else { int mull = (x % 12 == 0); int span = (y % 24 < 3); if (mull) { r = 40; g = 50; b = 60; } else if (span) { r = 58; g = 68; b = 80; } else { r = 78 + n / 2; g = 112 + n / 2; b = 146 + n / 2; } }
@@ -79,8 +80,10 @@ static int slot_of(char g) {
     if (g >= 'a' && g <= 'w' && g != 'i') return g_city_tiles ? 15 : 8;   /* height-class letters (a..w without i, the pier glyph) are buildings */
     switch (g) {
     case 'K': return 2;
-    case 'P': return 3;
+    case 'P': return g_city_tiles ? 14 : 3;
     case 'R': return g_city_tiles ? 13 : 4;
+    case 'V': return g_city_tiles ? 3 : 1;
+    case 'H': return g_city_tiles ? 5 : 1;
     case 'S': return 5;
     case 'W': return 6;
     case 'i': return 7;
@@ -142,7 +145,7 @@ int main(int argc, char **argv) {
     blit(&a1, 0 * T, 0 * T, &atlas, 6 * T, 0);
     blit(&b, 2 * T, 0 * T, &atlas, 7 * T, 0);
     blit(&b, 4 * T, 5 * T, &atlas, 8 * T, 0);
-    if (use_hgt) { for (int k = 0; k < 7; k++) paint_tile(&atlas, 9 + k, k); g_city_tiles = 1; }
+    if (use_hgt) { for (int k = 0; k < 7; k++) paint_tile(&atlas, 9 + k, k); paint_tile(&atlas, 3, 7); paint_tile(&atlas, 5, 8); g_city_tiles = 1; }   /* centre bands reuse the slots of the path (3) and beach (5) tiles, unused in a city slice */
 
     snprintf(path, sizeof path, "%s/cells.rgba", argv[3]);
     FILE *rf = fopen(path, "wb");
@@ -180,6 +183,7 @@ int main(int argc, char **argv) {
     if (!ef) return 6;
     fprintf(ef, "EXTRUDE | . | 1\nEXTRUDE | K | 1\nEXTRUDE | P | 1\nEXTRUDE | R | 1\n"
                 "EXTRUDE | S | 1\nEXTRUDE | W | 1\nEXTRUDE | i | 1\nEXTRUDE | B | 3\n");
+    if (use_hgt) fprintf(ef, "EXTRUDE | V | 1\nEXTRUDE | H | 1\n");
     if (use_hgt) for (int c = 0; c < 22; c++) fprintf(ef, "EXTRUDE | %c | %d\n", "abcdefghjklmnopqrstuvw"[c], HCL[c]);
     fclose(ef);
 

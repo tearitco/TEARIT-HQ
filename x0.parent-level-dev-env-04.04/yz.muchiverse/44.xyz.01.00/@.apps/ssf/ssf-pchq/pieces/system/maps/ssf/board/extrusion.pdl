@@ -6,6 +6,8 @@ EXTRUDE | S | 1
 EXTRUDE | W | 1
 EXTRUDE | i | 1
 EXTRUDE | B | 3
+EXTRUDE | V | 1
+EXTRUDE | H | 1
 EXTRUDE | a | 3
 EXTRUDE | b | 6
 EXTRUDE | c | 9

@@ -29,8 +29,10 @@
 #define WATER 5
 #define PIER 6
 #define BLDG 7
+#define CENV 8   /* road centre band, street runs north-south (ROADW + CENTER rows, 2026-12-24) */
+#define CENH 9   /* road centre band, street runs east-west */
 
-static const char GLY[] = ".KPRSWiB";
+static const char GLY[] = ".KPRSWiBVH";
 
 typedef struct { int w, h; unsigned char *px; } Img;
 
@@ -146,7 +148,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     double south = 0, west = 0, north = 0, east = 0, meters = 10;
-    int have_box = 0, have_cell = 0, shore = 1; double roadw = 0, linegap = 80;
+    int have_box = 0, have_cell = 0, shore = 1; double roadw = 0, linegap = 80; int center = 0;
     FILE *fp = fopen(argv[2], "r");
     if (!fp) return 3;
     char line[512];
@@ -162,6 +164,8 @@ int main(int argc, char **argv) {
             }
         } else if (strncmp(line, "HEIGHTS |", 9) == 0) {
             char hp[512]; snprintf(hp, sizeof hp, "%s", line + 9); char *hs = hp; while (*hs == 32) hs++; hs[strcspn(hs, "\r\n")] = 0; load_heights(hs);
+        } else if (strncmp(line, "CENTER |", 8) == 0) {
+            center = strstr(line, "on") != NULL;   /* CENTER | on: mark straight road centre cells V (north-south) or H (east-west) for a continuous centre band; junction cells stay plain road */
         } else if (strncmp(line, "LINEGAP |", 9) == 0) {
             linegap = atof(line + 9);   /* LINEGAP | <metres>: two road vertices further apart than this start a new line (default 80); block-length street segments at 1 m cells need ~400 */
         } else if (strncmp(line, "ROADW |", 7) == 0) {
@@ -314,6 +318,12 @@ int main(int argc, char **argv) {
                 if (g[Y * gw + X] == GRASS) g[Y * gw + X] = ROAD;
             }
         }
+        if (center) for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) {
+            if (g0[y * gw + x] != ROAD) continue;
+            int cxn = 0, czn = 0; for (int d = -4; d <= 4; d++) { int xx = x + d, yy = y + d; if (xx >= 0 && xx < gw && g0[y * gw + xx] == ROAD) cxn++; if (yy >= 0 && yy < gh && g0[yy * gw + x] == ROAD) czn++; }   /* road cells in a 9-wide window along the row and the column: a stair-stepped slanted street still counts as one direction, a junction has both */
+            if (cxn >= 7 && czn >= 7) continue;   /* junction: plain road */
+            g[y * gw + x] = czn > cxn ? CENV : CENH;
+        }
         free(g0);
     }
 
@@ -354,7 +364,7 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/World_A1.png", argv[1]); if (load_png(path, &a1)) return 6;
     snprintf(path, sizeof path, "%s/World_A2.png", argv[1]); if (load_png(path, &a2)) return 6;
     snprintf(path, sizeof path, "%s/World_B.png", argv[1]); if (load_png(path, &b)) return 6;
-    unsigned char tile[8][TW * TW * 4];
+    unsigned char tile[10][TW * TW * 4];
     sample(&a2, 2 * 48 + 40, 48 + 40, tile[GRASS]);
     sample(&a2, 2 * 48 + 40, 48 + 40, tile[PARK]);
     sample(&a2, 10 * 48 + 40, 6 * 48 + 48 + 40, tile[PATH]);
@@ -363,6 +373,7 @@ int main(int argc, char **argv) {
     sample(&a1, 40, 48 + 40, tile[WATER]);
     sample(&b, 2 * 48 + 8, 8, tile[PIER]);
     sample(&b, 4 * 48 + 8, 5 * 48 + 8, tile[BLDG]);
+    memcpy(tile[CENV], tile[ROAD], sizeof tile[ROAD]); memcpy(tile[CENH], tile[ROAD], sizeof tile[ROAD]);
 
     int pw = gw * TW, ph = gh * TW;
     unsigned char *px = malloc((size_t)pw * ph * 4);
@@ -379,7 +390,7 @@ int main(int argc, char **argv) {
     if (!fp) return 9;
     fprintf(fp, "# north row first w=%d h=%d meters=%.0f west=%.5f south=%.5f\n", gw, gh, meters, west, south);
     if (nhts > 0) { char hp2[600]; snprintf(hp2, sizeof hp2, "%s.hgt", argv[4]); FILE *hf = fopen(hp2, "w"); if (hf) { for (int y = gh - 1; y >= 0; y--) { for (int x = 0; x < gw; x++) fprintf(hf, "%s%d", x ? " " : "", hm[y * gw + x]); fputc(10, hf); } fclose(hf); } }
-    int count[8] = {0};
+    int count[10] = {0};
     for (int y = gh - 1; y >= 0; y--) {
         for (int x = 0; x < gw; x++) {
             unsigned char k = g[y * gw + x];

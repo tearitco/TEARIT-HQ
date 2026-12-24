@@ -3,6 +3,7 @@ BOX | south | 37.7867 | west | -122.4086 | north | 37.7893 | east | -122.4062
 CELL | meters | 1 | origin_lon | -122.4086 | origin_lat | 37.7867
 SHORE | off
 ROADW | 14
+CENTER | on
 LINEGAP | 400
 HEIGHTS | @.apps/ssf/data/union-square-heights.json
 FEAT | road | STOCKTON ST | line | 0 | -122.4069570 | 37.7894337
