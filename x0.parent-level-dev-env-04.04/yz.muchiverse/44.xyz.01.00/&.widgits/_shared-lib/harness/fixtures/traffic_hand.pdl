@@ -1,0 +1,8 @@
+# traffic_loop_op hand fixture (2026-12-24)
+LOOP | blk | 0 | 0
+LOOP | blk | 10 | 0
+LOOP | blk | 10 | 6
+LOOP | blk | 0 | 6
+CAR | A | blk | 2 | 0 | sedan | asa
+CAR | B | blk | 2 | 16 | pickup | ava
+CAMERA | 10 | 3 | 4

@@ -1,0 +1,68 @@
+# JOB H5. Two car rigs. Schema copied from rig_asa.pdl (SCHEMA 2).
+# PART | name | parent | kind | subdiv | full_size_xyz | pivot | offset | rot | scale | alpha | material
+# Actor space matches the human file: origin at the ground centre, +x right, +y up, +z forward.
+# Size column is the FULL box, same as the head row 0.45 0.45 0.45. Alpha is the last number before the material. There is no named translucent flag. Glass uses alpha 80. Whether the renderer treats alpha below 255 as glass was not run.
+# The job named the sedan about 4.6 x 1.8 x 1.45 and the pickup 5.3 x 2.0 x 1.9, and wheels 0.65. Those are CHOICE (the order). No manufacturer page was opened, so none of these are DOC.
+# Wheel roll: diameter 0.65, one turn per 2.0 m (the order). At 1 block per tick that is 2 ticks per turn. The tick length in ms was not measured, so the ANIM period 100 is CHOICE (stands in for two ticks).
+# Dark body RGB was named in the order and no triple was in the line. Sedan 28 32 40 and pickup 70 68 64 are CHOICE.
+# seated_driver is TRACK rows on the rig_asa part names. Pattern id 20 is CHOICE so it does not reuse idle 0 through place 5.
+
+SCHEMA | rig | 2
+
+RIG | sedan_body | 28 32 40
+RIG | sedan_glass | 170 200 210
+RIG | sedan_wheel | 20 20 22
+RIG | pickup_body | 70 68 64
+RIG | pickup_glass | 170 200 210
+RIG | pickup_wheel | 20 20 22
+
+# SEDAN. Overall 1.8 wide, 1.45 high, 4.6 long. CHOICE.
+PART | sedan_body | - | voxel | 4 | 1.8 0.70 4.6 | 0.9 0 2.3 | 0 0.32 0 | 0 0 0 | 1 1 1 | 255 | sedan_body
+PART | sedan_cabin | sedan_body | voxel | 4 | 1.6 0.70 2.2 | 0.8 0 1.1 | 0 0.70 -0.2 | 0 0 0 | 1 1 1 | 80 | sedan_glass
+PART | sedan_wheel_fl | sedan_body | voxel | 8 | 0.25 0.65 0.65 | 0.125 0.325 0.325 | 0.78 0.005 1.35 | 0 0 0 | 1 1 1 | 255 | sedan_wheel
+PART | sedan_wheel_fr | sedan_body | voxel | 8 | 0.25 0.65 0.65 | 0.125 0.325 0.325 | -0.78 0.005 1.35 | 0 0 0 | 1 1 1 | 255 | sedan_wheel
+PART | sedan_wheel_rl | sedan_body | voxel | 8 | 0.25 0.65 0.65 | 0.125 0.325 0.325 | 0.78 0.005 -1.35 | 0 0 0 | 1 1 1 | 255 | sedan_wheel
+PART | sedan_wheel_rr | sedan_body | voxel | 8 | 0.25 0.65 0.65 | 0.125 0.325 0.325 | -0.78 0.005 -1.35 | 0 0 0 | 1 1 1 | 255 | sedan_wheel
+# Driver hip in sedan space, US left seat. CHOICE. x y z = -0.40 0.62 0.20
+SEAT | sedan_driver | -0.40 | 0.62 | 0.20
+
+# PICKUP. Overall 2.0 wide, 1.9 high, 5.3 long. Cab in front, open bed behind. CHOICE.
+PART | pickup_body | - | voxel | 4 | 2.0 0.75 5.3 | 1.0 0 2.65 | 0 0.32 0 | 0 0 0 | 1 1 1 | 255 | pickup_body
+PART | pickup_cab | pickup_body | voxel | 4 | 1.9 0.85 2.0 | 0.95 0 1.0 | 0 0.75 1.2 | 0 0 0 | 1 1 1 | 80 | pickup_glass
+PART | pickup_bed_floor | pickup_body | voxel | 4 | 1.8 0.15 2.6 | 0.9 0 1.3 | 0 0.75 -1.15 | 0 0 0 | 1 1 1 | 255 | pickup_body
+PART | pickup_wheel_fl | pickup_body | voxel | 8 | 0.28 0.65 0.65 | 0.14 0.325 0.325 | 0.86 0.005 1.60 | 0 0 0 | 1 1 1 | 255 | pickup_wheel
+PART | pickup_wheel_fr | pickup_body | voxel | 8 | 0.28 0.65 0.65 | 0.14 0.325 0.325 | -0.86 0.005 1.60 | 0 0 0 | 1 1 1 | 255 | pickup_wheel
+PART | pickup_wheel_rl | pickup_body | voxel | 8 | 0.28 0.65 0.65 | 0.14 0.325 0.325 | 0.86 0.005 -1.50 | 0 0 0 | 1 1 1 | 255 | pickup_wheel
+PART | pickup_wheel_rr | pickup_body | voxel | 8 | 0.28 0.65 0.65 | 0.14 0.325 0.325 | -0.86 0.005 -1.50 | 0 0 0 | 1 1 1 | 255 | pickup_wheel
+# Driver hip in pickup space. CHOICE. x y z = -0.45 0.70 1.15
+SEAT | pickup_driver | -0.45 | 0.70 | 1.15
+
+ANIM | wheel_roll | 100 | loop
+ANIM | seated_driver | 1000 | loop
+STATE | 20 | seated_driver | 120
+
+TRACK | wheel_roll | sedan_wheel_fl | rot_x | 0 | 0
+TRACK | wheel_roll | sedan_wheel_fl | rot_x | 50 | 180
+TRACK | wheel_roll | sedan_wheel_fl | rot_x | 100 | 360
+TRACK | wheel_roll | sedan_wheel_fr | rot_x | 0 | 0
+TRACK | wheel_roll | sedan_wheel_fr | rot_x | 100 | 360
+TRACK | wheel_roll | sedan_wheel_rl | rot_x | 0 | 0
+TRACK | wheel_roll | sedan_wheel_rl | rot_x | 100 | 360
+TRACK | wheel_roll | sedan_wheel_rr | rot_x | 0 | 0
+TRACK | wheel_roll | sedan_wheel_rr | rot_x | 100 | 360
+TRACK | wheel_roll | pickup_wheel_fl | rot_x | 0 | 0
+TRACK | wheel_roll | pickup_wheel_fl | rot_x | 100 | 360
+TRACK | wheel_roll | pickup_wheel_fr | rot_x | 0 | 0
+TRACK | wheel_roll | pickup_wheel_fr | rot_x | 100 | 360
+TRACK | wheel_roll | pickup_wheel_rl | rot_x | 0 | 0
+TRACK | wheel_roll | pickup_wheel_rl | rot_x | 100 | 360
+TRACK | wheel_roll | pickup_wheel_rr | rot_x | 0 | 0
+TRACK | wheel_roll | pickup_wheel_rr | rot_x | 100 | 360
+
+# Human pose on rig_asa part names. rot_x negative swings a limb forward (rig_asa.pdl line 13). CHOICE angles.
+TRACK | seated_driver | torso | rot_x | 0 | -8
+TRACK | seated_driver | head | rot_x | 0 | 6
+TRACK | seated_driver | arm_r | rot_x | 0 | -70
+TRACK | seated_driver | arm_l | rot_x | 0 | -70
+TRACK | seated_driver | leg_r | rot_x | 0 | -85
+TRACK | seated_driver | leg_l | rot_x | 0 | -85

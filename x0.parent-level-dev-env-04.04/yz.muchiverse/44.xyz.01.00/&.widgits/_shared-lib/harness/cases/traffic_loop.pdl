@@ -1,0 +1,20 @@
+# traffic_loop (2026-12-24, drive cars round a city block in a rhythm past the camera): pure op, position = fmod(offset + speed*tick, L) along a closed axis-aligned loop. Hand values (worked by hand, loop 10x6 = length 32, cars A speed 2 offset 0 and B speed 2 offset 16, camera 10,3 radius 4): tick 3 A (6,0) E, B (4,6) W; tick 6 A (10,2) S dist 1 in view, B (0,4) N dist sqrt(101)=10.050; tick 16 A (0,0) E, B (10,6) W dist 3 in view. NEGATIVE controls: a car on an unknown loop exits 2 and writes no file; a negative tick exits 2.
+RESULTS | ../results/traffic_loop.txt
+CASE    | traffic_loop
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tl.+x | $HOUSE/@.apps/rta/ops/traffic_loop_op.c | -lm
+RUN | sh | -c | $T/tl.+x "$HOUSE/&.widgits/_shared-lib/harness/fixtures/traffic_hand.pdl" 3 $T/o3.tsv; grep -v '^#' $T/o3.tsv
+EXPECT_OUT | A	6.000	0.000	E	5.000	0 | tick-3-car-A
+EXPECT_OUT | B	4.000	6.000	W	6.708	0 | tick-3-car-B
+RUN | sh | -c | $T/tl.+x "$HOUSE/&.widgits/_shared-lib/harness/fixtures/traffic_hand.pdl" 6 $T/o6.tsv; grep -v '^#' $T/o6.tsv
+EXPECT_OUT | A	10.000	2.000	S	1.000	1 | tick-6-car-A-in-view
+EXPECT_OUT | B	0.000	4.000	N	10.050	0 | tick-6-car-B
+RUN | sh | -c | $T/tl.+x "$HOUSE/&.widgits/_shared-lib/harness/fixtures/traffic_hand.pdl" 16 $T/o16.tsv; grep -v '^#' $T/o16.tsv
+EXPECT_OUT | A	0.000	0.000	E | tick-16-car-A-wraps-to-the-start
+EXPECT_OUT | B	10.000	6.000	W	3.000	1 | tick-16-car-B-in-view
+RUN | sh | -c | $T/tl.+x "$HOUSE/&.widgits/_shared-lib/harness/fixtures/traffic_badloop.pdl" 1 $T/bad.tsv; echo "exit=$?"; ls $T/bad.tsv 2>&1 \p tail -c 40
+EXPECT_OUT | exit=2 | negative-control-unknown-loop-exits-2
+EXPECT_OUT | No such file | negative-control-no-file-written
+RUN | sh | -c | $T/tl.+x "$HOUSE/&.widgits/_shared-lib/harness/fixtures/traffic_hand.pdl" -1 $T/neg.tsv; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-negative-tick-exits-2
+CLEAN |

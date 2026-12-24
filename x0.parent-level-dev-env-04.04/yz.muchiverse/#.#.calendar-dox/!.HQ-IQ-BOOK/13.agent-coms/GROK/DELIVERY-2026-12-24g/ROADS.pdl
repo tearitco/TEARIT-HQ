@@ -1,0 +1,40 @@
+# H4 paving style. 1 block = 1 m. Whole cells only. No stripe thinner than a cell.
+# DOC marks a number from a page opened 2026-12-24. CHOICE is the cell we actually paint.
+# Sources:
+#   M  https://www.mutcd.fyi/11r1/part-3a-general/   section 3A.04
+#   C  https://www.mutcd.fyi/11r1/part-3c-crosswalk-markings/   sections 3C.03 and 3C.06
+#   A  California MUTCD 2026 figure 3B-23, the parking figure in camutcd-2026-3b.pdf
+
+# A normal longitudinal line is 4 to 6 inches wide. DOC M 3A.04.
+# A double line is two of those with a gap no wider than twice one line. DOC M 3A.04.
+# That whole double yellow is well under 1 m. A 1 m cell cannot draw it honestly as two lines.
+PAVE | centre | yellow_band | 1 | 220 | 180 | 20 | CHOICE
+# The band is one cell wide, standing in for the double yellow. It is not two lines.
+
+# Zebra bars: each bar 12 to 24 inches, gap 12 to 60 inches, and the gap no more than 2.5 times the bar. DOC C 3C.06.
+# A marked crosswalk is at least 6 feet wide. DOC C 3C.03.
+PAVE | crosswalk_bar | white | 1 | 240 | 240 | 240 | CHOICE
+PAVE | crosswalk_gap | asphalt | 1 | 50 | 50 | 52 | CHOICE
+PAVE | crosswalk_depth | blocks | 2 | 0 | 0 | 0 | CHOICE
+# Bar 1 and gap 1 are the smallest whole cells. Real bars are narrower than a cell. Depth 2 blocks is 2 m, which clears the 6 foot minimum.
+
+# Parking. The California figure says an accessible on-street space is not less than 8 feet wide. DOC A.
+# 8 feet is 2.4 m, so 2 blocks is too narrow. 3 blocks is the smallest cell count that holds 8 feet.
+PAVE | parking_lane | width_blocks | 3 | 50 | 50 | 52 | CHOICE
+
+# Curb. A real curb is about 150 mm. I did not open a curb spec, so that 150 mm is not DOC.
+# It is shorter than one block, so the cell does not rise. The curb is a 1-block-wide sidewalk edge.
+PAVE | curb | width_blocks | 1 | 160 | 160 | 155 | CHOICE
+PAVE | curb | height_blocks | 0 | 0 | 0 | 0 | CHOICE
+
+PAVE | asphalt | rgb | 0 | 50 | 50 | 52 | CHOICE
+PAVE | sidewalk | rgb | 0 | 190 | 186 | 178 | CHOICE
+PAVE | bus_lane | rgb | 0 | 170 | 40 | 40 | CHOICE
+PAVE | bike_lane | rgb | 0 | 40 | 130 | 70 | CHOICE
+# Red and green fills are not required by the sections I opened. MUTCD lane lines are white or yellow. These fills are a style.
+
+# Powell Street cable-car slot. I did not open an SFMTA page. The real slot is inches wide.
+# One cell down the middle of the lane is the stand-in.
+PAVE | cable_slot | width_blocks | 1 | 70 | 70 | 74 | CHOICE
+
+PAVE | plaza | rgb | 0 | 170 | 160 | 140 | CHOICE
