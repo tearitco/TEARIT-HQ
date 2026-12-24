@@ -46,6 +46,7 @@
 #include "../../_shared-lib/khtpm_pin_pick.c"   /* pin_path_pick(): a board obeys its OWN open_book_page.txt before the house-wide one (S3b-1) */
 #include "../../_shared-lib/asset_ptr.c"   /* ap_fopen(): follow a desk ASSET row (assets.pdl) when map.png / parallax.* are not in the folder (D202, no symlinks) */
 #include "../../_shared-lib/xelector_look.c"   /* xel_look_pick(): the free / controlling look of the xelector, data-driven (view.pdl xelector_* rows) */
+static int desk_dir(char *out, size_t osz);   /* defined further down; the xelector row needs it first */
 
 #define MAX_LINE     1024
 #define PATH_BUF     4096
@@ -600,6 +601,10 @@ trees:
         read_kv_str(path, "pos_y", b, sizeof(b)); if (b[0]) xy = atoi(b);
         read_kv_str(path, "pos_z", b, sizeof(b)); if (b[0]) xz = atoi(b);
         read_kv_str(path, "possessed_id", poss, sizeof(poss));
+        if (!strncmp(poss, "rig:", 4)) {   /* 2026-12-24 (owner: "good camera, even 2D"): a possessed GAME-DRIVEN token (a car) has no engine piece, and the 3D engine, which follows it every frame, is idle in 2D: the cursor sat where the drive began. Centre on the token's own row of the desk's events.txt (the file its driver rewrites). */
+            char dd2[PATH_BUF]; if (desk_dir(dd2, sizeof(dd2))) { char ep[PATH_BUF], el[256]; snprintf(ep, sizeof(ep), "%s/events.txt", dd2); FILE *ef = host_fopen(ep, "r");
+                while (ef && fgets(el, sizeof(el), ef)) { int ex, ey, er, eg, eb; char en[64]; if (sscanf(el, "%d %d %d %d %d %63s", &ex, &ey, &er, &eg, &eb, en) == 6 && !strcmp(en, poss)) { xx = ex; xy = ey; break; } }
+                if (ef) fclose(ef); } }
         if (!poss[0]) snprintf(poss, sizeof(poss), ".");
         page_append_row(pdl, "xelector_01", "@.apps/piececraft-hq/pieces/xelector_01", xx, xy, poss, xz);
     }

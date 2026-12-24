@@ -54,3 +54,11 @@ RULE | yaw_ease_x10 | 90
 RULE | yaw_ease_handbrake_x10 | 47
 RULE | laps | 3
 RULE | checkpoint_radius_m | 14
+RULE | rival_index_add_x100 | 255
+RULE | rival_speed_min | 14
+RULE | rival_speed_max | 41
+RULE | rival_count | 3
+RULE | rival_lookahead_m | 42
+RULE | rival_curve_gain | 23
+RULE | rival_accel_x10 | 80
+RULE | rival_brake_x10 | 120

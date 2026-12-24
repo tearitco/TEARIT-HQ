@@ -129,16 +129,17 @@ int main(int argc, char **argv) {
             else if (ev == RR_LAP) led("LAP | %lld | %d | %ld", t, which, run.last_lap_ms); else if (ev == RR_FINISH) led("FINISH | %lld | %ld | %ld", t, run.finish_ms, run.best_ms); }
         if (fabs(c.x - lx) > 0.005 || fabs(c.z - lz) > 0.005 || fabs(c.yaw - lyaw) > 0.002 || first) {
             int nd = dir_of(c.yaw, cdir); cdir = nd; ix = (int)floor(c.x); iz = (int)floor(c.z); char tmp[1700]; snprintf(tmp, sizeof tmp, "%s.tmp", evp); FILE *f = fopen(tmp, "w");
-            if (f) { fprintf(f, "%d %d 190 40 40 rig:%s 0 %d 0 %.3f %.3f\n%d %d 200 160 120 rig:eli 0 %d 20 %.3f %.3f\n", ix, iz, rig, cdir, c.x - ix - 0.5, c.z - iz - 0.5, ix, iz, cdir, c.x - ix - 0.5, c.z - iz - 0.5); fclose(f); if (rename(tmp, evp) == 0) bump(ses); }
+            if (f) { double hdg = fmod(c.yaw * 180.0 / M_PI, 360.0); if (hdg <= 0) hdg += 360.0;   /* 12 fields: fx fz and the heading in degrees (0 would mean "no yaw"); the mesh faces south (dir 2) and the engine turns it by heading minus 90 */
+                fprintf(f, "%d %d 190 40 40 rig:%s 0 2 0 %.3f %.3f %.1f\n%d %d 200 160 120 rig:eli 0 2 20 %.3f %.3f %.1f\n", ix, iz, rig, c.x - ix - 0.5, c.z - iz - 0.5, hdg, ix, iz, c.x - ix - 0.5, c.z - iz - 0.5, hdg); fclose(f); if (rename(tmp, evp) == 0) bump(ses); }
             lx = c.x; lz = c.z; lyaw = c.yaw; first = 0;
         }
         if (moving && t - last_pos > 2000) { led("POS | %lld | %.2f %.2f %.3f %.2f", t, c.x, c.z, c.yaw, c.v); last_pos = t; }
         trip += fabs(c.v) * dt; if (t - last_dash > 150) { dash_write(feed, &c, &P, &in, road, trip, &run, &TR); last_dash = t; }
-        if (t - last_cam > 100) {   /* CHASE CAMERA (TP | chase_yaw | 1): the third-person eye swings behind the car's heading. cam_yaw = 90 - heading (degrees; yaw 180 looks north); eased, written only in third person */
+        if (t - last_cam > 50) {   /* CHASE CAMERA (TP | chase_yaw | 1): the third-person eye swings behind the car's heading. cam_yaw = 90 - heading (degrees; yaw 180 looks north); eased, written only in third person */
             last_cam = t; static long long cfg_t = 0; if (t - cfg_t > 1000) { char v[40]; v[0] = 0; kv(cfgp, "chase_yaw", v, sizeof v); chase = atoi(v) == 1; cfg_t = t; }
             if (chase) { char v[40]; v[0] = 0; kv(bvs, "camera_mode", v, sizeof v);
                 if (atoi(v) == 2) { double want_y = fmod(90.0 - c.yaw * 180.0 / M_PI + 720.0, 360.0); if (cyaw < 0) { v[0] = 0; kv(bvs, "cam_yaw", v, sizeof v); cyaw = v[0] ? atof(v) : want_y; }
-                    double d = fmod(want_y - cyaw + 540.0, 360.0) - 180.0; if (fabs(d) > 1.0) { cyaw = fmod(cyaw + d * 0.25 + 720.0, 360.0); char s[24]; snprintf(s, sizeof s, "%d", (int)llround(cyaw) % 360); state_set(bvs, "cam_yaw", s); bump(ses); } } else cyaw = -1; }
+                    double d = fmod(want_y - cyaw + 540.0, 360.0) - 180.0; if (fabs(d) > 1.0) { cyaw = fmod(cyaw + d * 0.4 + 720.0, 360.0); char s[24]; snprintf(s, sizeof s, "%d", (int)llround(cyaw) % 360); state_set(bvs, "cam_yaw", s); bump(ses); } } else cyaw = -1; }
         }
         if (enter && t - last_poss > 4000) {   /* keep the car possessed: a page change clears the xelector's possession. State EMPTY: take the next body, and once more if that landed on the driver (both are bodies; the car is the intended one). A body picked later is left alone. */
             char xs2[1500], cur2[200]; snprintf(xs2, sizeof xs2, "%s/pieces/xelector_01/state.txt", pkg); cur2[0] = 0; kv(xs2, "possessed_id", cur2, sizeof cur2);

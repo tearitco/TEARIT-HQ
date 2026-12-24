@@ -462,7 +462,7 @@ typedef struct {
     int hot_n; float hot[64][3];
     /* Visible map events (events.txt). Capped: the GPU scene holds 128
      * boxes and the selector, hero and range wires share that list. */
-    struct { int x, y, r, g, b, index, dir, pat, has; float box[6]; float fx, fz; char name[40]; } ev[384];
+    struct { int x, y, r, g, b, index, dir, pat, has; float box[6]; float fx, fz, yaw; char name[40]; } ev[384];
     int ev_n;
     char *glyph;            /* map.txt, w*h. 3D height comes from extrusion.pdl, not from the flat 2D picture. */
     unsigned char zh[128];  /* extrusion height for each glyph. 0 = no row. */
@@ -598,10 +598,10 @@ static void maker_read_events(const char *dir) {
         float x0, y0, z0, x1, y1, z1;
         int got = sscanf(line, "%d %d %d %d %d %39s %d %d %d %f %f %f %f %f %f",
                          &x, &y, &r, &g, &b, name, &index, &dir_, &pat, &x0, &y0, &z0, &x1, &y1, &z1);
-        if (got != 9 && got != 15 && got != 11) continue;   /* 11 = the row plus `fx fz` (2026-12-24, owner: "we can modify events"): sub-cell decimals, so a driven car glides */
+        if (got != 9 && got != 15 && got != 11 && got != 12) continue;   /* 11 = the row plus `fx fz` (2026-12-24, owner: "we can modify events"): sub-cell decimals, so a driven car glides */
         g_mk.ev[g_mk.ev_n].x = x; g_mk.ev[g_mk.ev_n].y = y; g_mk.ev[g_mk.ev_n].r = r; g_mk.ev[g_mk.ev_n].g = g; g_mk.ev[g_mk.ev_n].b = b;
         g_mk.ev[g_mk.ev_n].index = index; g_mk.ev[g_mk.ev_n].dir = dir_; g_mk.ev[g_mk.ev_n].pat = pat;
-        g_mk.ev[g_mk.ev_n].has = got == 15; g_mk.ev[g_mk.ev_n].fx = got == 11 ? x0 : 0.f; g_mk.ev[g_mk.ev_n].fz = got == 11 ? y0 : 0.f;
+        g_mk.ev[g_mk.ev_n].has = got == 15; g_mk.ev[g_mk.ev_n].fx = (got == 11 || got == 12) ? x0 : 0.f; g_mk.ev[g_mk.ev_n].fz = (got == 11 || got == 12) ? y0 : 0.f; g_mk.ev[g_mk.ev_n].yaw = got == 12 ? z0 : 0.f;   /* 12 = `fx fz yaw`: the heading in degrees (forward = cos, sin in x, z); 0 = no yaw */
         if (got == 15) {
             g_mk.ev[g_mk.ev_n].box[0] = x0; g_mk.ev[g_mk.ev_n].box[1] = y0; g_mk.ev[g_mk.ev_n].box[2] = z0;
             g_mk.ev[g_mk.ev_n].box[3] = x1; g_mk.ev[g_mk.ev_n].box[4] = y1; g_mk.ev[g_mk.ev_n].box[5] = z1;
@@ -5645,7 +5645,8 @@ static int render_one_frame(void) {
                 if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
                 { char kd[24]; size_t kl = strcspn(g_mk.ev[i].name, ":"); if (kl > 23) kl = 23; memcpy(kd, g_mk.ev[i].name, kl); kd[kl] = 0; int f = -1; for (int k = 0; k < g_rb_nk; k++) if (!strcmp(g_rb_kind[k], kd)) f = k; if (f < 0 && g_rb_nk < 24) { f = g_rb_nk++; snprintf(g_rb_kind[f], 24, "%s", kd); g_rb_n[f] = 0; } if (f >= 0) g_rb_n[f] += sc.box_n - rb_b0; }
                 /* 2026-12-24 (owner: "we can modify events"): a row with the two extra fields `fx fz` is drawn that many cells further along x and z (decimals): the boxes this event added are shifted, pivots too, so a driven car glides instead of hopping whole cells. Rows without them (every existing row) are untouched. */
-                if (g_mk.ev[i].fx != 0.f || g_mk.ev[i].fz != 0.f) for (int bi = rb_b0; bi < sc.box_n; bi++) { BvGpuBox *SB = &sc.box[bi]; SB->min_x += g_mk.ev[i].fx; SB->max_x += g_mk.ev[i].fx; SB->min_z += g_mk.ev[i].fz; SB->max_z += g_mk.ev[i].fz; SB->pv_x += g_mk.ev[i].fx; SB->pv_z += g_mk.ev[i].fz; }
+                if (g_mk.ev[i].fx != 0.f || g_mk.ev[i].fz != 0.f || g_mk.ev[i].yaw != 0.f) for (int bi = rb_b0; bi < sc.box_n; bi++) { BvGpuBox *SB = &sc.box[bi]; SB->min_x += g_mk.ev[i].fx; SB->max_x += g_mk.ev[i].fx; SB->min_z += g_mk.ev[i].fz; SB->max_z += g_mk.ev[i].fz; SB->pv_x += g_mk.ev[i].fx; SB->pv_z += g_mk.ev[i].fz;
+                    if (g_mk.ev[i].yaw != 0.f && SB->up_x == 0.f && SB->up_y == 0.f && SB->up_z == 0.f) { float psi = (g_mk.ev[i].yaw - 90.0f) * 0.017453293f; if (psi > 1e-4f || psi < -1e-4f) { SB->pv_x = g_mk.ev[i].x + 0.5f + g_mk.ev[i].fx; SB->pv_z = g_mk.ev[i].y + 0.5f + g_mk.ev[i].fz; SB->pv_y = psi; } } }   /* YAW (12th field): the mesh is built facing south (+z), so the turn is heading minus 90 degrees about the cell centre plus (fx, fz); the shader turns the ray (bv_raymarch.frag) */
             }
             if (sc.globe) {   /* GLOBE PIECES (2026-12-20, owner: the civ units walk on the planet). Measured: an event's boxes are placed at the flat desk's COLUMN height (y 53..90 on this page), so they hung in the sky. Per event group: its lowest box edge is its ground; move the group so that ground sits on the ball under the event's cell (ball top at that x,z, +3 for the land bump). Done AFTER the loop so no `continue` skips it. Upright boxes: right near the cursor top, they lean wrong toward the limb. */
                 float gcx = sc.globe_c[0], gcy = sc.globe_c[1], gcz = sc.globe_c[2], gR = sc.globe_c[3];

@@ -8,9 +8,9 @@ EXTRUDE | i | 1
 EXTRUDE | B | 3
 EXTRUDE | V | 1
 EXTRUDE | H | 1
-EXTRUDE | a | 3
-EXTRUDE | b | 6
-EXTRUDE | c | 9
+EXTRUDE | a | 1
+EXTRUDE | b | 1
+EXTRUDE | c | 1
 EXTRUDE | d | 12
 EXTRUDE | e | 15
 EXTRUDE | f | 18
