@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 #include <sys/file.h>
 #include <sys/wait.h>
+#include <dirent.h>
 #define PL 4096
 static char g_say[PL];
 static void status(const char *m) { FILE *f = fopen(g_say, "a"); if (f) { fprintf(f, "%s\n", m); fclose(f); } }
@@ -33,12 +34,18 @@ int main(int argc, char **argv) {
     snprintf(tmp, sizeof tmp, "%s/tmp_%d.wav", dir, (int)getpid()); snprintf(tts, sizeof tts, "%s/@.apps/pet-trainer/ops/pet_tts_local.py", house);
     char accent[48] = "--accent=none", fxargs[10][48]; int nfx = 0, spd_ms = 0; (void)spd_ms; char speed[24] = "1.0", summary[300] = "";
     for (int i = 6; i < argc; i++) { if (!strncmp(argv[i], "accent=", 7)) snprintf(accent, sizeof accent, "--accent=%s", argv[i] + 7); else if (!strncmp(argv[i], "speed=", 6)) snprintf(speed, sizeof speed, "%s", argv[i] + 6); else if (nfx < 10) snprintf(fxargs[nfx++], 48, "%s", argv[i]); size_t l = strlen(summary); snprintf(summary + l, sizeof summary - l, "%s ", argv[i]); }
+    /* THE VOICE CACHE (2026-12-24, owner: huum CPU was far above rmmc / rpg-pet / planet-charlie; Kokoro synthesis costs ~150 % of a core per line and the residents say lines from a FIXED pool): the finished wav is kept under state/cache/<hash>.wav, the hash of voice, text, speed, accent and every effect argument. A line that was spoken once is played from the cache: no model load, no synthesis, no effects. Cap: 400 files, the oldest are removed. */
+    char ckey[PL] = "", cfile[PL] = ""; int cached = 0; { unsigned long long h = 1469598103934665603ULL; char kb[1600]; int kn = snprintf(kb, sizeof kb, "%s\x1f%s\x1f%s\x1f%s", voice, text, speed, accent); for (int i = 0; i < nfx && kn < (int)sizeof kb - 60; i++) kn += snprintf(kb + kn, sizeof kb - (size_t)kn, "\x1f%s", fxargs[i]); for (int i = 0; i < kn; i++) { h ^= (unsigned char)kb[i]; h *= 1099511628211ULL; }
+      snprintf(ckey, sizeof ckey, "%s/state/cache", pkg); mkdir(ckey, 0755); snprintf(cfile, sizeof cfile, "%s/%016llx.wav", ckey, h); if (!stat(cfile, &st) && st.st_size > 100) cached = 1; }
+    if (cached) { snprintf(out, sizeof out, "%s", cfile); snprintf(msg, sizeof msg, "cached: %s", label); status(msg); } else {
     snprintf(msg, sizeof msg, "making: %s", label); status(msg);
     char rate[24]; snprintf(rate, sizeof rate, "--rate=%+d%%", (int)((atof(speed) - 1.0) * 100.0 + (atof(speed) >= 1.0 ? 0.5 : -0.5)));
     { char *a[] = { "nice", "-n", "10", tts, "--voice", (char *)voice, rate, "--pitch=+0Hz", "--no-fx", accent, "--text", (char *)text, "--write-media", tmp, NULL }; if (run(a, 90) != 0 || stat(tmp, &st) || st.st_size < 100) { unlink(tmp); status("failed: the voice engine made no sound (voice has no local Kokoro mapping?)"); return 1; } }
     { char fxb[PL]; snprintf(fxb, sizeof fxb, "%s/&.widgits/_shared-lib/ops/+x/audio_fx.+x", house); char *a[20]; int n = 0; a[n++] = fxb; a[n++] = tmp; a[n++] = out; for (int i = 0; i < nfx; i++) a[n++] = fxargs[i]; a[n] = NULL;
       if (run(a, 90) != 0 || stat(out, &st)) { unlink(tmp); status("failed: audio_fx (our own voice effects) step"); return 1; } }
     unlink(tmp);
+    if (link(out, cfile) == 0) { DIR *cd = opendir(ckey); if (cd) { struct dirent *de; int cn = 0; char oldest[PL] = ""; time_t ot = 0; while ((de = readdir(cd))) { char pp[PL]; struct stat s2; if (de->d_name[0] == (char)46) continue; cn++; snprintf(pp, sizeof pp, "%s/%s", ckey, de->d_name); if (!stat(pp, &s2) && (!oldest[0] || s2.st_mtime < ot)) { ot = s2.st_mtime; snprintf(oldest, sizeof oldest, "%s", pp); } } closedir(cd); if (cn > 400 && oldest[0]) unlink(oldest); } }   /* keep the new wav in the cache (a hard link), at most 400 files */
+    }
     { char lp[PL]; snprintf(lp, sizeof lp, "%s/state/ledger.txt", pkg); FILE *f = fopen(lp, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %s | %s%s | %ld | %s\n", (long)t0, label, voice, summary, accent, (long)(time(NULL) - t0), out); fclose(f); } }
     { char lp[PL]; snprintf(lp, sizeof lp, "%s/state/last.txt", pkg); FILE *f = fopen(lp, "w"); if (f) { fprintf(f, "%s\n", out); fclose(f); } }
     snprintf(msg, sizeof msg, "done: %s in %ld s", out, (long)(time(NULL) - t0)); status(msg);

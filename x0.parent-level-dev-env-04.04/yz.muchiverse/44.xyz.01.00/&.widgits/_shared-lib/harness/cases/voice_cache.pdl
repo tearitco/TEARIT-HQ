@@ -1,0 +1,42 @@
+# voice_cache (2026-12-24, owner: huum CPU was far above rmmc / rpg-pet / planet-charlie; Kokoro synthesis cost ~150 % of a core per spoken line): voice_say keeps each finished wav under state/cache/<hash> and plays a line it has made before from there, with NO synthesis.
+# The real engine (Kokoro, python) is replaced by a stub shell script that COUNTS its calls, so the case never loads a model: same voice+text twice = ONE call; another text = a second call; another voice = a third. Mutant: the cache check is disabled and the same text is made twice, so the case catches it.
+# EXPECT_OUT is a substring match.
+RESULTS | ../results/voice_cache.txt
+CASE    | voice_cache
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vs | $HOUSE/&.hq-apps/voice-fx/ops/voice_say.c
+EXPECT_EXIT | 0 | voice_say-builds
+RUN | mkdir | -p | $T/house/@.apps/pet-trainer/ops | $T/house/&.widgits/_shared-lib/ops/+x | $T/pkg/state | $T/pkg2/state | $T/bin
+RUN | sh | -c | printf '#!/bin/sh\necho call >> "%s/calls"\nwhile [ $# -gt 0 ]; do [ "$1" = "--write-media" ] && out="$2"; shift; done\nhead -c 300 /dev/zero > "$out"\n' "$1" > "$2" | sh | $T | $T/house/@.apps/pet-trainer/ops/pet_tts_local.py
+RUN | sh | -c | printf '#!/bin/sh\ncp "$1" "$2"\n' > "$1" | sh | $T/house/&.widgits/_shared-lib/ops/+x/audio_fx.+x
+RUN | sh | -c | printf '#!/bin/sh\nexit 0\n' > "$1" | sh | $T/bin/paplay
+RUN | chmod | +x | $T/house/@.apps/pet-trainer/ops/pet_tts_local.py | $T/house/&.widgits/_shared-lib/ops/+x/audio_fx.+x | $T/bin/paplay
+ENV | PATH | $T/bin:/usr/bin:/bin
+RUN | $T/vs | $T/pkg | $T/house | af_heart | l1 | hello there
+EXPECT_EXIT | 0 | first-line-is-made
+RUN | sh | -c | wc -l < "$1/calls" | sh | $T
+EXPECT_OUT | 1 | the-engine-ran-once
+RUN | $T/vs | $T/pkg | $T/house | af_heart | l2 | hello there
+EXPECT_EXIT | 0 | the-same-line-again-succeeds
+RUN | sh | -c | wc -l < "$1/calls" | sh | $T
+EXPECT_OUT | 1 | the-same-voice-and-text-was-played-from-the-cache-with-no-second-synthesis
+RUN | sh | -c | ls "$1/pkg/state/cache" \p wc -l | sh | $T
+EXPECT_OUT | 1 | one-wav-is-in-the-cache
+RUN | $T/vs | $T/pkg | $T/house | af_heart | l3 | something else
+RUN | sh | -c | wc -l < "$1/calls" | sh | $T
+EXPECT_OUT | 2 | another-text-is-a-new-synthesis
+RUN | $T/vs | $T/pkg | $T/house | am_adam | l4 | hello there
+RUN | sh | -c | wc -l < "$1/calls" | sh | $T
+EXPECT_OUT | 3 | another-voice-is-a-new-synthesis
+# MUTANT: the cache is never used (cached stays 0): the same line made twice must now call the engine twice.
+RUN | mkdir | -p | $T/m1 | $T/pkg2
+RUN | sh | -c | sed 's/if (!stat(cfile, \&st) \&\& st.st_size > 100) cached = 1;/;/' "$1" > "$2" | sh | $HOUSE/&.hq-apps/voice-fx/ops/voice_say.c | $T/m1/voice_say.c
+RUN | cmp | -s | $HOUSE/&.hq-apps/voice-fx/ops/voice_say.c | $T/m1/voice_say.c
+EXPECT_EXIT | 1 | m1-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vm | $T/m1/voice_say.c
+RUN | rm | -f | $T/calls
+RUN | $T/vm | $T/pkg2 | $T/house | af_heart | l1 | hello there
+RUN | $T/vm | $T/pkg2 | $T/house | af_heart | l2 | hello there
+RUN | sh | -c | wc -l < "$1/calls" | sh | $T
+EXPECT_OUT | 2 | m1-without-the-cache-check-the-engine-runs-twice-and-the-case-catches-it
+CLEAN |
