@@ -73,3 +73,11 @@ Owner: "glass is floating. it also needs alpha. we can do a mirror effect. the b
 | Controls fixed (matrix, skill) | NOT FIXED: matrix rows 1, 4, 6 fail (a reload of the desk also drops the possession: the HUD went back to `poss - press ] to take a body`) |
 | Tutorial data (huum lesson) | DONE; the `?` cell on the rpg-edit board NOT BUILT (job A2) |
 | Alpha/beta copies, white walls, new names | NOT STARTED (after controls, job A3) |
+
+## 10. Controls: what was PROVED and what is left (2026-12-24 late; supersedes the guesses in sections 1 to 3)
+- **Cause 1 (nobody possessed) FIXED on a new window:** the cells.txt line `auto_possess=<token>` (data: `@.apps/huum/interior/auto_possess.txt`, written by `huum_interior_op build`) is read by the engine and written ONCE per window into the xelector state.txt. Observed: a NEW window opened with `poss rig:asa`. Engine hunk is 14 lines in `bv_render_3d.c` (`xel_auto_possess`). Case `huum_interior` checks the cells.txt line.
+- **"Arrows do not move him" EXPLAINED:** a fresh window opens **In: off**, and arrows do nothing with In off. With In ON, 3 up-arrows moved `rig:asa` 63 to 61 in `play.txt` (MOVE rows) and the cursor followed. The Doom path (a `rig:` token in a doom-rules book) never moves the CURSOR file, so judge it by `play.txt`/`events.txt`, not `xelector_01/state.txt`. TO DO: a HUD hint when In is off.
+- **Cause 3 (pistol in first person) NOT fixed:** needs the hotbar feed for huum (draft in `DELIVERY-2026-12-24d/A/feeds/huum/game_ui.txt`; the live feed folder is gitignored runtime state, a copy was placed there; the window still showed pistol22: not yet understood) and the `hand` item.
+- **Marine start:** `rig:asa` stands at 109,62 (the doom play ledger position carried into the huum desk), outside the house; START.txt says 80,80 (sports room). The play ledger is the authority: fix by a ledger/verb row, not by editing events.txt.
+- **Click to possess: NOT built.** Neither rpg-pet nor rpg-dust possesses on click (`follow_selection` only follows an existing possession). Matrix: `16.game/HUUM-POSSESSION-CLICK-AND-ARROWS-TEST-MATRIX-2026-12-24.md` (19 rows, untested). Grok job H.
+- **CPU:** orphan `bv_render_3d --daemon` engines (deleted session folders) were found and killed (2); Grok jobs S and T sweep the house for leaks and update the CPU pitfalls.
