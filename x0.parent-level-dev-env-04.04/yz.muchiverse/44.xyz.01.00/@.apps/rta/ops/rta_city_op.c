@@ -123,12 +123,21 @@ static int pip(double x, double y, const double *xs, const double *ys, int n) {
 }
 
 static unsigned char *pr;   /* priority that set each cell (0 = nothing yet) */
+static unsigned char *hm;   /* height in metres of the building that stamped each cell (0 = none), written to <grid>.hgt (HEIGHTS row, 2026-12-24) */
+static struct { char id[40]; int cm; } hts[16384]; static int nhts; static int cur_h;
+/* HEIGHTS | <file>: a DataSF building-footprints JSON answer ({"sf16_bldgid":"..","hgt_mediancm":"..",..} records): id -> median roof height in cm (lidar). A footprint feature whose NAME is the id gets that height. */
+static void load_heights(const char *path) {
+    FILE *f = fopen(path, "rb"); if (!f) return; fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET); if (n < 2 || n > 40000000) { fclose(f); return; }
+    char *b = malloc((size_t)n + 1); if (!b) { fclose(f); return; } size_t r = fread(b, 1, (size_t)n, f); b[r] = 0; fclose(f);
+    char *p = b; while (nhts < 16384 && (p = strstr(p, "\"sf16_bldgid\":\""))) { p += 15; char *e = strchr(p, 34); if (!e || e - p >= 39) break; char id[40]; memcpy(id, p, (size_t)(e - p)); id[e - p] = 0; char *nx = strstr(e, "\"sf16_bldgid\":\""); char *hh = strstr(e, "\"hgt_mediancm\":\""); if (hh && (!nx || hh < nx)) { snprintf(hts[nhts].id, 40, "%s", id); hts[nhts].cm = atoi(hh + 16); nhts++; } p = e; }
+    free(b);
+}
 
 static void stamp(unsigned char *g, int gw, int gh, int x, int y, int k, int p) {
     if (x < 0 || y < 0 || x >= gw || y >= gh) return;
     unsigned char *c = g + y * gw + x;
     if (k == BLDG && (*c == WATER || *c == PIER)) return;
-    if (p > pr[y * gw + x]) { *c = (unsigned char)k; pr[y * gw + x] = (unsigned char)p; }
+    if (p > pr[y * gw + x]) { *c = (unsigned char)k; pr[y * gw + x] = (unsigned char)p; if (hm) hm[y * gw + x] = (k == BLDG) ? (unsigned char)(cur_h > 255 ? 255 : cur_h) : 0; }
 }
 
 int main(int argc, char **argv) {
@@ -151,6 +160,8 @@ int main(int argc, char **argv) {
             if (sscanf(line, "KIND | %31[^ |] | %31[^ |] | %d", fk, pk, &pp) == 3 && base_kind(pk) >= 0 && pp >= 1 && pp <= 255) {
                 snprintf(kx[nkx].name, 32, "%s", fk); kx[nkx].paint = base_kind(pk); kx[nkx].prio = pp; nkx++;
             }
+        } else if (strncmp(line, "HEIGHTS |", 9) == 0) {
+            char hp[512]; snprintf(hp, sizeof hp, "%s", line + 9); char *hs = hp; while (*hs == 32) hs++; hs[strcspn(hs, "\r\n")] = 0; load_heights(hs);
         } else if (strncmp(line, "LINEGAP |", 9) == 0) {
             linegap = atof(line + 9);   /* LINEGAP | <metres>: two road vertices further apart than this start a new line (default 80); block-length street segments at 1 m cells need ~400 */
         } else if (strncmp(line, "ROADW |", 7) == 0) {
@@ -174,6 +185,7 @@ int main(int argc, char **argv) {
     }
     unsigned char *g = calloc((size_t)gw * gh, 1);
     if (!g) return 5;
+    hm = calloc((size_t)gw * gh, 1);
     pr = calloc((size_t)gw * gh, 1);
     if (!pr) return 5;
 
@@ -187,6 +199,7 @@ int main(int argc, char **argv) {
     void flush(void) {
         if (!open || rn < 2) { rn = 0; open = 0; return; }
         int kp = 0, k = kind_of(fkind, &kp);
+        cur_h = 0; if (k == BLDG) for (int hi = 0; hi < nhts; hi++) if (!strcmp(hts[hi].id, fname)) { cur_h = (hts[hi].cm + 50) / 100; break; }
         if (k < 0) { rn = 0; open = 0; return; }
         if (fgeom_poly) {
             double minx = rx[0], maxx = rx[0], miny = ry[0], maxy = ry[0];
@@ -365,6 +378,7 @@ int main(int argc, char **argv) {
     fp = fopen(argv[4], "w");
     if (!fp) return 9;
     fprintf(fp, "# north row first w=%d h=%d meters=%.0f west=%.5f south=%.5f\n", gw, gh, meters, west, south);
+    if (nhts > 0) { char hp2[600]; snprintf(hp2, sizeof hp2, "%s.hgt", argv[4]); FILE *hf = fopen(hp2, "w"); if (hf) { for (int y = gh - 1; y >= 0; y--) { for (int x = 0; x < gw; x++) fprintf(hf, "%s%d", x ? " " : "", hm[y * gw + x]); fputc(10, hf); } fclose(hf); } }
     int count[8] = {0};
     for (int y = gh - 1; y >= 0; y--) {
         for (int x = 0; x < gw; x++) {

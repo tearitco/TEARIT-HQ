@@ -1,0 +1,15 @@
+# rta_heights (2026-12-24, owner: "4 blocks of the city at human scale"): DataSF lidar heights through the painter (HEIGHTS row -> <grid>.hgt, metres = blocks) and the stand-up op (height class letters + EXTRUDE rows). Hand values: a footprint with hgt_mediancm 1500 is 15 m, class e (HCL 15); a building with no measured height gets the stated default 12 m, class d. NEGATIVE controls: stand-up without the .hgt argument keeps B and EXTRUDE B 3; a footprint whose id is not in the heights file is NOT given 15 m.
+RESULTS | ../results/rta_heights.txt
+CASE    | rta_heights
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/rc.+x | $HOUSE/@.apps/rta/ops/rta_city_op.c | -lpng | -lz | -lm
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/rs.+x | $HOUSE/@.apps/rta/ops/rta_stand_op.c | -lpng | -lz
+RUN | sh | -c | cd $HOUSE; $T/rc.+x "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/tilesets" "&.widgits/_shared-lib/harness/fixtures/rta_heights.pdl" $T/f.png $T/f.grid >/dev/null 2>&1; tr ' ' '\n' < $T/f.grid.hgt \p sort -n \p uniq -c \p tr '\n' ' '
+EXPECT_OUT | 99 15 | the-measured-footprint-got-15-blocks-99-cells
+EXPECT_OUT | 0 | the-unmeasured-footprint-stays-0
+RUN | sh | -c | mkdir -p $T/d1 $T/d2; $T/rs.+x "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/tilesets" $T/f.grid $T/d1 $T/f.grid.hgt >/dev/null 2>&1; $T/rs.+x "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/tilesets" $T/f.grid $T/d2 >/dev/null 2>&1; echo "with: $(grep -c 'EXTRUDE . e . 15' $T/d1/extrusion.pdl) $(grep -c 'EXTRUDE . d . 12' $T/d1/extrusion.pdl) $(tr -d '.\n' < $T/d1/map.txt \p fold -w1 \p sort \p uniq -c \p tr '\n' ' ') without: $(tr -d '.\n' < $T/d2/map.txt \p fold -w1 \p sort \p uniq -c \p tr '\n' ' ') B3 $(grep -c 'EXTRUDE . B . 3' $T/d2/extrusion.pdl)"
+EXPECT_OUT | with: 1 1 | class-e-15-m-and-class-d-12-m-rows-exist
+EXPECT_OUT | 99 e | the-measured-building-cells-are-class-e
+EXPECT_OUT | 99 d | the-unmeasured-building-gets-the-12-m-default-class-d
+EXPECT_OUT | B3 1 | negative-control-without-the-hgt-argument-B-stays-extrude-3
+CLEAN |

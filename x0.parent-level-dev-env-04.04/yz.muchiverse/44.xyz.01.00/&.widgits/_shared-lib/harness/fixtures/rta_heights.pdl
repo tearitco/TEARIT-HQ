@@ -1,0 +1,15 @@
+# heights fixture
+BOX | south | 37.7867 | west | -122.4086 | north | 37.7870 | east | -122.4082
+CELL | meters | 1 | origin_lon | -122.4086 | origin_lat | 37.7867
+SHORE | off
+HEIGHTS | &.widgits/_shared-lib/harness/fixtures/rta_heights.json
+FEAT | building | TEST1 | polygon | 0 | -122.4085 | 37.7868
+FEAT | building | TEST1 | polygon | 0 | -122.4084 | 37.7868
+FEAT | building | TEST1 | polygon | 0 | -122.4084 | 37.7869
+FEAT | building | TEST1 | polygon | 0 | -122.4085 | 37.7869
+FEAT | building | TEST1 | polygon | 0 | -122.4085 | 37.7868
+FEAT | building | OTHER | polygon | 0 | -122.4083 | 37.7868
+FEAT | building | OTHER | polygon | 0 | -122.4082 | 37.7868
+FEAT | building | OTHER | polygon | 0 | -122.4082 | 37.7869
+FEAT | building | OTHER | polygon | 0 | -122.4083 | 37.7869
+FEAT | building | OTHER | polygon | 0 | -122.4083 | 37.7868

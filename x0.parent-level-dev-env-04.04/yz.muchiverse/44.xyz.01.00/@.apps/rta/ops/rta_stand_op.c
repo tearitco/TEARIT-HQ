@@ -57,6 +57,7 @@ static void blit(const Img *src, int sx, int sy, Img *dst, int dx, int dy) {
 
 /* City glyph -> atlas slot 1..8 and a height glyph. B is the only tall one. */
 static int slot_of(char g) {
+    if (g >= 'a' && g <= 'w' && g != 'i') return 8;   /* height-class letters (a..w without i, the pier glyph) are buildings */
     switch (g) {
     case 'K': return 2;
     case 'P': return 3;
@@ -70,8 +71,8 @@ static int slot_of(char g) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 4) {
-        fprintf(stderr, "usage: rta_stand_op <tileset_dir> <grid.txt> <desk_dir>\n");
+    if (argc != 4 && argc != 5) {
+        fprintf(stderr, "usage: rta_stand_op <tileset_dir> <grid.txt> <desk_dir> [grid.txt.hgt]\n");
         return 2;
     }
     char path[512];
@@ -96,6 +97,20 @@ int main(int argc, char **argv) {
     }
     fclose(gf);
     if (w < 1 || h < 1) return 4;
+    /* HEIGHT CLASSES (2026-12-24, human-scale slices, 1 block = 1 m): with a 4th argument (the <grid>.hgt rta_city_op writes from a HEIGHTS row) every building cell B becomes a letter a..v, one per height class below (nearest class, metres = blocks), and extrusion.pdl gets an EXTRUDE row per class. A building cell with no measured height (0) gets 12 m (4 storeys), a stated default, not a measurement. No 4th argument: unchanged (B = 3). */
+    static const int HCL[22] = { 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 36, 42, 48, 54, 60, 70, 80, 90, 100, 110, 120, 130 };
+    int use_hgt = 0;
+    if (argc == 5) {
+        FILE *hf = fopen(argv[4], "r"); if (!hf) return 4; use_hgt = 1;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int v = 0; if (fscanf(hf, "%d", &v) != 1) v = 0;
+            if (grid[y][x] != 'B') continue;
+            if (v <= 0) v = 12;
+            int best = 0; for (int c = 1; c < 22; c++) if (abs(HCL[c] - v) < abs(HCL[best] - v)) best = c;
+            grid[y][x] = "abcdefghjklmnopqrstuvw"[best];
+        }
+        fclose(hf);
+    }
 
     mkdir(argv[3], 0755);
     Img atlas = { 16 * T, T, calloc((size_t)16 * T * T, 4) };
@@ -123,7 +138,7 @@ int main(int argc, char **argv) {
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
             int slot = slot_of(grid[y][x]);
-            if (grid[y][x] == 'B') nb++;
+            if (grid[y][x] == 'B' || (grid[y][x] >= 'a' && grid[y][x] <= 'w' && grid[y][x] != 'i')) nb++;
             fprintf(cf, "%s%d,0", x ? " " : "", slot);
         }
         fprintf(cf, "\n");
@@ -144,6 +159,7 @@ int main(int argc, char **argv) {
     if (!ef) return 6;
     fprintf(ef, "EXTRUDE | . | 1\nEXTRUDE | K | 1\nEXTRUDE | P | 1\nEXTRUDE | R | 1\n"
                 "EXTRUDE | S | 1\nEXTRUDE | W | 1\nEXTRUDE | i | 1\nEXTRUDE | B | 3\n");
+    if (use_hgt) for (int c = 0; c < 22; c++) fprintf(ef, "EXTRUDE | %c | %d\n", "abcdefghjklmnopqrstuvw"[c], HCL[c]);
     fclose(ef);
 
     snprintf(path, sizeof path, "%s/events.txt", argv[3]);
