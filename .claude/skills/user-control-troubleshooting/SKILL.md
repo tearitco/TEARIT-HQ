@@ -1,0 +1,38 @@
+---
+name: user-control-troubleshooting
+description: Use WHENEVER the owner says his controls are messed up (nobody possessed, arrows do nothing, wrong first-person view, a gun instead of hands, the joystick moves the camera). The reproduce-in-his-state routine, the state files and keys to read, the acceptance matrix, the traps found 2026-12-24, and the cleanup. Keep using it until every row of the matrix passes on a NEW window.
+---
+
+# Troubleshooting the owner's controls (written 2026-12-24 from the huum controls regression; every fact below was RAN or READ that day)
+
+Owner rule: **test and fix proactively before he tests; verify the OUTCOME in his state, never the mechanism** (AGENTS.md "Test the OUTCOME ..."). Companion skills: `controls-checklist` (the 93 checks and the gate op), `pchq-3d-board-driving`, `board-fast-driving`.
+
+## 1. Reproduce in HIS state (do this before any theory)
+1. Which window? `#.desktop/livedesk_hq_windows_<pid>.txt` rows `win=<id>|pid=<pid>|title=rpg-edit-hq board`; its package = `PCHQ_PKG` in `/proc/<pid>/environ` (default `@.apps/rpg-edit-hq/rpg-edit-hq-pchq`, extra windows `.../instances/<id>`); the engine session = `bv_session=` in `<pkg>/board/state/ui.txt` (the default window: `@.apps/rpg-edit-hq/board/state/ui.txt`). The HUD line `pid N` is the ENGINE pid.
+2. State to read (read-only): `<pkg>/pieces/xelector_01/state.txt` (`possessed_id`, `last_possessed_id`, `pos_x/y`), `<session>/pieces/system/bv_state.txt` (`camera_mode` 1 first / 2 third / 3 free / 4 bird, `render_mode`), `<session>/pieces/display/scene_report.txt` (events read, boxes, geometry), `<pkg>/pieces/system/arrow_config.txt`, the window relay `#.desktop/entity_menu_history/<window pid>.txt` (what keys really arrived), `play_state.txt` of the desk.
+3. A fix in the ENGINE (`bv_render_3d`, `bv_menu_input`) reaches only a NEW window (a window copies the binaries at launch). Check the binary is newer than its source first (case `board_input_fresh`).
+4. Photograph: `dump_frame_png_op.+x <win id> out.png` (the window as he sees it, with the HUD) and OPEN it. `board_shot_op ... now` forces a fresh frame. A wall, fog or sky frame is a FAILED shot, not evidence.
+
+## 2. Drive it like him
+Real keys through the relay file (append-only), In: ON: `KEY_PRESSED: <decimal>` (arrows 200-203, `]`=93, `[`=91, `y`=121, `u`=117, `i`=105, `o`=111, ESC=27). `bv_keys.+x <session> <text>` writes the ENGINE key file: it proves the engine, not his path, and a stray key can open a top-bar menu (a page dropdown opened on the owner's window on 2026-12-24: close it with `KEY_PRESSED: 27` on the relay, then re-dump and look). Never click a live game canvas. Scratch windows only for risky tests, and CLOSE them (window pid and its engine pid, exact pids) when done.
+
+## 3. The acceptance matrix (all rows must pass on a NEW window, each a photo or a harness case)
+| # | Check | Status 2026-12-24 |
+|---|---|---|
+| 1 | a new window opens CONTROLLING the player; the HUD `poss <name>` names who | FAIL (HUD says `poss - press ] to take a body`) |
+| 2 | arrows move that person (keyboard) | not re-tested |
+| 3 | the pad's left stick does the same as the arrows | not re-tested |
+| 4 | first person shows HUMAN hands, no gun, when no weapon is chosen | FAIL (a voxel pistol from the Doom hotbar) |
+| 5 | third person, free roam, bird's eye all show the possessed person | not re-tested |
+| 6 | the hotbar shows the book's items, not Doom ammo | FAIL (pistol22, 22 ammo, KEYS) |
+| 7 | `]` and `[` cycle the residents and the HUD names the one possessed | `]` works (took rig:asa), `[` not tested |
+Update this table in the same commit as any control fix.
+
+## 4. Traps found
+- Possession in a page-bound window comes from the page's `xelector_01` row glyph (`load_xelector`, `page_row_meta`), NOT from `xelector_01/state.txt` alone: the state file said `rig:asa` while the HUD said nobody.
+- huum plays the Doom RULES (`rules = doom`), so Doom's inventory feed leaks into the hotbar and the first-person view model draws the selected item's GUN row.
+- `board_shot_op shot x y yaw pitch pan_x pan_y pan_z level`: on the huum island level -5 puts the eye about 2 m up; negative pitch looks DOWN in mode 3; levels -6 to -4 can be inside the ground; the HUD `pos` shows the cursor cell, not the eye.
+- Several extra windows pile up: the owner wants ONE window of the book in use; close mine.
+
+## 5. When it is sorted
+Write what changed into the huum plan doc (`16.game/HUUM-HOUSE-SYSTEMS-...-PLAN-2026-12-24.md`) section 3, run `controls_check_op ... gate`, keep the matrix above current, and only then say "works".

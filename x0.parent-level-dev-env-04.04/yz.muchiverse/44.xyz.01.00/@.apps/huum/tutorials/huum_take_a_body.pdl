@@ -1,0 +1,6 @@
+# Lesson huum_take_a_body (2026-12-24). Measured on window 1585767 (huum, Interior). Known bugs are in the NOTE, not hidden: the window opens controlling nobody, and first person draws a voxel pistol (plan doc HUUM-HOUSE-SYSTEMS-...-PLAN-2026-12-24, sections 1 to 3). When they are fixed this lesson gets a NEW id.
+LESSON | huum_take_a_body | Take a body in the house
+NOTE | The window opens with nobody possessed, so the arrows move nobody. Taking a body is one key. First person currently shows a pistol, not hands: that is a known bug, not how the house is meant to look.
+STEP | 1 | Open the house | The top bar says book huum and page Interior (house, MakeHuman). The island and the house are on screen. | -
+STEP | 2 | See who you are | The top left list ends with a line that says poss, then a dash and press the right bracket key to take a body. Nobody is possessed. | -
+STEP | 3 | Take a body | Press the right bracket key. The line now says poss rig:asa: you control that body. | -
