@@ -16,3 +16,7 @@ RUN | sh | -c | env -u PCHQ_PKG $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HO
 EXPECT_OUT | exit=3 | negative-control-no-window-exits-3
 RUN | sh | -c | grep -c 'races_enter_op' $HOUSE/@.apps/rpg-edit-hq/board/page_hooks.pdl
 EXPECT_OUT | 1 | the-hook-row-is-installed-once
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Celeste --dry | cut -c1-6
+EXPECT_OUT | ENTER  | a-new-page-with-a-track-file-starts-the-driver
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Nosuchpage --dry
+EXPECT_OUT | SKIP not-a-races-page | negative-control-a-page-without-a-track-file-does-nothing

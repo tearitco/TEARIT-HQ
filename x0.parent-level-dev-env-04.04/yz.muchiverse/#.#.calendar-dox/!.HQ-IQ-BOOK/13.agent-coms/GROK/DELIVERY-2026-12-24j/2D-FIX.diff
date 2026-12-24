@@ -1,0 +1,11 @@
+--- a/44.xyz.01.00/&.widgits/board-viewer/ops/bv_render_2d.c
++++ b/44.xyz.01.00/&.widgits/board-viewer/ops/bv_render_2d.c
+@@ -1551,7 +1551,8 @@
+         size_t ci = (size_t)cy * fw + cx;
+         int t = slot[ci];
+         if (floor_z >= 0 && gly && gly[ci] && gly[ci] != ' ') {
+-            int eh = gly[ci] == 'c' ? ec : gly[ci] == 'b' ? eb : ea;
++            int eh = gly[ci] == 'c' ? ec : gly[ci] == 'b' ? eb : gly[ci] == 'a' ? ea : 1;
+             int top = floor_z + eh;
+             if (slice_z > top) t = 0;
+             else if (slice_z == top) t = wallv && wallv[ci] ? wallv[ci] : slot[ci];

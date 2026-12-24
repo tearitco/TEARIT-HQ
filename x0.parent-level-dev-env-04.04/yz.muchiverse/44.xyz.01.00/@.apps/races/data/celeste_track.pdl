@@ -1,0 +1,17 @@
+# celeste_track.pdl (2026-12-24): Valle Celeste (the friend's road gc, point to point). The friend's control points (Riva.html line 3910, READ by Grok R2, DELIVERY-2026-12-24j/SCALE.txt), height dropped, ONE uniform scale so the road fits the 512 cell board (see data/roads_scale.txt). Owner 2026-12-24: "use the roads".
+# ROAD 14 = twice the friend's on-road distance of 7.4 m (READ, line 1590); Grok's file wrote the point count there by mistake. CAR 8 and CHECK 150 are placeholders, not from the friend.
+TRACK | celeste
+GRID | 277 | 440
+ROAD | 14
+CAR | sedan | 8
+CHECK | 150
+LOOP | 0
+P | 30 | 410
+P | 87 | 355
+P | 157 | 323
+P | 133 | 262
+P | 63 | 224
+P | 84 | 167
+P | 169 | 153
+P | 207 | 81
+P | 247 | 30

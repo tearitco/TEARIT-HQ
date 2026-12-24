@@ -1,10 +1,11 @@
-/* race_track_op - turn a closed list of CONTROL POINTS into a drivable road board (2026-12-24, book `races`, page `kang`; reusable for every race track, the friend's routes included).
+/* race_track_op - turn a list of CONTROL POINTS into a drivable road board (2026-12-24, book `races`; reusable for every race track, the friend's routes included).
  * Usage: race_track_op <track.pdl> <out_desk_dir>
- *   track.pdl rows: `TRACK | name | text`, `GRID | width | height` (cells, 1 cell = 1 m), `ROAD | width_cells`, `CAR | rig name | rows back from the line`, `P | x | z` (control points in order; the loop closes itself), `CHECK | every_m` (checkpoint spacing, default 150), `#` comments.
- *   The centre line is a closed uniform Catmull-Rom spline through the points (smooth, passes through every point), sampled densely; every cell within half the road width of it becomes road.
- * Writes into <out_desk_dir>: map.txt (glyphs: `.` ground, `R` road, `H` start/finish line), cells.txt (header + one `tx,ty` atlas tile per cell: ground 14,0, road 13,0, line 5,0: the tiles of the Charleston atlas, copy that desk's cells.rgba),
- *   events.txt (the car on the grid, the possessed marine beside it), route.pdl (`LEN | metres`, `S | i | x | z | yaw_deg` every ~4 m along the centre line, `CP | n | s_m | x | z` checkpoints: the lap and checkpoint ops read ONLY this file, never the picture).
- * stdout: `track=<name> length_m=<n> samples=<n> checkpoints=<n> road_cells=<n>`. Exit 0 ok | 2 usage or bad file | 3 a control point outside the grid or fewer than 4 points | 6 write failed.
+ *   track.pdl rows: `TRACK | name | text`, `GRID | width | height` (cells, 1 cell = 1 m), `ROAD | width_cells`, `CAR | rig name | rows back from the line`, `LOOP | 1 or 0` (default 1), `P | x | z` (control points in order), `CHECK | every_m` (checkpoint spacing, default 150).
+ *   LOOP 1: the centre line is a CLOSED uniform Catmull-Rom spline through the points (it closes itself; the start line is at point 0). LOOP 0: an OPEN point-to-point route (the ends are clamped); the start line is at point 0, the car starts `back` metres BEFORE it on a straight lead-in, and the finish is the LAST sample.
+ *   Every cell within half the road width of the centre line becomes road.
+ * Writes into <out_desk_dir>: map.txt (glyphs: `.` ground, `R` road, `H` start line), cells.txt (header + one `tx,ty` atlas tile per cell: ground 14,0, road 13,0, line 5,0: the tiles of the Charleston atlas, copy that desk's cells.rgba),
+ *   events.txt (the car on the grid, the possessed driver), route.pdl (`LEN | metres`, `LOOP | 0 or 1`, `S | i | x | z | yaw_deg` samples at equal spacing along the centre line (closed: sample i at i x LEN / n; open: sample i at i x LEN / (n - 1), the last one is the finish), `CP | n | s_m | x | z` checkpoints: the lap, checkpoint and rival ops read ONLY this file, never the picture)
+ * stdout: `track=<name> length_m=<n> samples=<n> checkpoints=<n> road_cells=<n> loop=<0|1>`. Exit 0 ok | 2 usage or bad file | 3 a control point outside the grid or too few points | 6 write failed.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/race_track_op.+x ops/race_track_op.c -lm */
 #include <math.h>
 #include <stdio.h>
@@ -12,9 +13,12 @@
 #include <string.h>
 #define MAXP 64
 #define MAXS 20000
-static double px[MAXP], pz[MAXP]; static int np;
-static void cr(int i, double t, double *x, double *z) {   /* uniform Catmull-Rom between point i and i+1 (closed) */
-    const int a = (i - 1 + np) % np, b = i % np, c = (i + 1) % np, d = (i + 2) % np; double t2 = t * t, t3 = t2 * t;
+static double px[MAXP], pz[MAXP]; static int np, loop = 1;
+static void cr(int i, double t, double *x, double *z) {   /* uniform Catmull-Rom between point i and i+1: closed (modulo) or open (ends clamped) */
+    int a, b, c, d;
+    if (loop) { a = (i - 1 + np) % np; b = i % np; c = (i + 1) % np; d = (i + 2) % np; }
+    else { a = i - 1 < 0 ? 0 : i - 1; b = i; c = i + 1 > np - 1 ? np - 1 : i + 1; d = i + 2 > np - 1 ? np - 1 : i + 2; }
+    double t2 = t * t, t3 = t2 * t;
     *x = 0.5 * ((2 * px[b]) + (-px[a] + px[c]) * t + (2 * px[a] - 5 * px[b] + 4 * px[c] - px[d]) * t2 + (-px[a] + 3 * px[b] - 3 * px[c] + px[d]) * t3);
     *z = 0.5 * ((2 * pz[b]) + (-pz[a] + pz[c]) * t + (2 * pz[a] - 5 * pz[b] + 4 * pz[c] - pz[d]) * t2 + (-pz[a] + 3 * pz[b] - 3 * pz[c] + pz[d]) * t3);
 }
@@ -29,24 +33,29 @@ int main(int argc, char **argv) {
         else if (sscanf(line, "ROAD | %lf", &a) == 1) roadw = (int)a;
         else if (sscanf(line, "CAR | %47[^ |] | %lf", rig, &a) == 2) back = (int)a;
         else if (sscanf(line, "CHECK | %lf", &a) == 1) every = (int)a;
+        else if (sscanf(line, "LOOP | %lf", &a) == 1) loop = a != 0;
         else if (sscanf(line, "P | %lf | %lf", &a, &b) == 2 && np < MAXP) { px[np] = a; pz[np] = b; np++; }
     }
     fclose(f);
     if (W < 20 || H < 20 || W > 2000 || H > 2000 || roadw < 2 || roadw > 60 || every < 20) { fprintf(stderr, "race_track_op: bad GRID, ROAD or CHECK\n"); return 2; }
-    if (np < 4) { fprintf(stderr, "race_track_op: need at least 4 control points\n"); return 3; }
+    if (np < (loop ? 4 : 3)) { fprintf(stderr, "race_track_op: need at least %d control points\n", loop ? 4 : 3); return 3; }
     for (int i = 0; i < np; i++) if (px[i] < roadw || pz[i] < roadw || px[i] >= W - roadw || pz[i] >= H - roadw) { fprintf(stderr, "race_track_op: control point %d is outside the grid\n", i); return 3; }
     static double sx[MAXS], sz[MAXS]; int ns = 0;
-    for (int i = 0; i < np; i++) for (int k = 0; k < 200 && ns < MAXS; k++) cr(i, k / 200.0, &sx[ns], &sz[ns]), ns++;
+    for (int i = 0; i < (loop ? np : np - 1); i++) for (int k = 0; k < 200 && ns < MAXS; k++) cr(i, k / 200.0, &sx[ns], &sz[ns]), ns++;
+    if (!loop && ns < MAXS) { sx[ns] = px[np - 1]; sz[ns] = pz[np - 1]; ns++; }   /* the open route ends exactly on its last control point */
     static double cum[MAXS]; cum[0] = 0;
     for (int i = 1; i < ns; i++) cum[i] = cum[i - 1] + hypot(sx[i] - sx[i - 1], sz[i] - sz[i - 1]);
-    double len = cum[ns - 1] + hypot(sx[0] - sx[ns - 1], sz[0] - sz[ns - 1]);
+    double len = cum[ns - 1] + (loop ? hypot(sx[0] - sx[ns - 1], sz[0] - sz[ns - 1]) : 0.0);
+    double yaw0 = atan2(sz[3 < ns ? 3 : ns - 1] - sz[0], sx[3 < ns ? 3 : ns - 1] - sx[0]), tx0 = cos(yaw0), tz0 = sin(yaw0);
     char *map = malloc((size_t)W * H); if (!map) return 6; memset(map, '.', (size_t)W * H);
     double hw = roadw / 2.0; int road = 0;
-    for (int i = 0; i < ns; i++) for (int dz = -(int)hw - 1; dz <= (int)hw + 1; dz++) for (int dx = -(int)hw - 1; dx <= (int)hw + 1; dx++) {
-        int cx = (int)floor(sx[i]) + dx, cz = (int)floor(sz[i]) + dz; if (cx < 0 || cz < 0 || cx >= W || cz >= H) continue;
-        double ddx = cx + 0.5 - sx[i], ddz = cz + 0.5 - sz[i]; if (ddx * ddx + ddz * ddz <= hw * hw) map[(size_t)cz * W + cx] = 'R'; }
-    double yaw0 = atan2(sz[3] - sz[0], sx[3] - sx[0]), nx = -sin(yaw0), nz = cos(yaw0);   /* the start line: two cells thick, across the road at sample 0 */
-    for (int t = 0; t < 2; t++) for (double o = -hw; o <= hw; o += 0.5) { int cx = (int)floor(sx[0] + cos(yaw0) * t + nx * o), cz = (int)floor(sz[0] + sin(yaw0) * t + nz * o); if (cx >= 0 && cz >= 0 && cx < W && cz < H && map[(size_t)cz * W + cx] == 'R') map[(size_t)cz * W + cx] = 'H'; }
+    int lead = loop ? 0 : back + 6;   /* an open route has a straight lead-in before point 0 for the grid */
+    for (int i = -lead; i < ns; i++) { double qx = i < 0 ? sx[0] + tx0 * i : sx[i], qz = i < 0 ? sz[0] + tz0 * i : sz[i];
+        for (int dz = -(int)hw - 1; dz <= (int)hw + 1; dz++) for (int dx = -(int)hw - 1; dx <= (int)hw + 1; dx++) {
+            int cx = (int)floor(qx) + dx, cz = (int)floor(qz) + dz; if (cx < 0 || cz < 0 || cx >= W || cz >= H) continue;
+            double ddx = cx + 0.5 - qx, ddz = cz + 0.5 - qz; if (ddx * ddx + ddz * ddz <= hw * hw) map[(size_t)cz * W + cx] = 'R'; } }
+    double nx = -tz0, nz = tx0;   /* the start line: two cells thick, across the road at sample 0 */
+    for (int t = 0; t < 2; t++) for (double o = -hw; o <= hw; o += 0.5) { int cx = (int)floor(sx[0] + tx0 * t + nx * o), cz = (int)floor(sz[0] + tz0 * t + nz * o); if (cx >= 0 && cz >= 0 && cx < W && cz < H && map[(size_t)cz * W + cx] == 'R') map[(size_t)cz * W + cx] = 'H'; }
     for (size_t i = 0; i < (size_t)W * H; i++) if (map[i] == 'R' || map[i] == 'H') road++;
     char p[1200]; FILE *o;
     snprintf(p, sizeof p, "%s/map.txt", argv[2]); if (!(o = fopen(p, "w"))) return 6; for (int z = 0; z < H; z++) { fwrite(map + (size_t)z * W, 1, (size_t)W, o); fputc('\n', o); } if (fclose(o)) return 6;
@@ -54,17 +63,21 @@ int main(int argc, char **argv) {
     fprintf(o, "width=%d\nheight=%d\ntile_px=48\natlas_cols=16\natlas_tiles=16\nauto_possess=rig:%s\ncells\n", W, H, rig);
     for (int z = 0; z < H; z++) { for (int x = 0; x < W; x++) { char g = map[(size_t)z * W + x]; fprintf(o, "%s%s", g == 'R' ? "13,0" : g == 'H' ? "5,0" : "14,0", x + 1 < W ? " " : "\n"); } } if (fclose(o)) return 6;
     snprintf(p, sizeof p, "%s/route.pdl", argv[2]); if (!(o = fopen(p, "w"))) return 6;
-    fprintf(o, "# route.pdl: written by race_track_op from %s. LEN metres; S = centre-line samples (x z yaw in degrees); CP = checkpoints (distance from the line, position).\nLEN | %.0f\n", name, len);
-    int rows = 0, cps = 0; double nexts = 0, nextcp = every;
-    for (int i = 0; i < ns; i++) { if (cum[i] + 0.0001 >= nexts || i == 0) { double dx = sx[(i + 3) % ns] - sx[i], dz = sz[(i + 3) % ns] - sz[i]; fprintf(o, "S | %d | %.1f | %.1f | %.1f\n", rows++, sx[i], sz[i], atan2(dz, dx) * 180.0 / M_PI); nexts = cum[i] + 4; }
-        if (cum[i] >= nextcp && nextcp < len - every / 2.0) { fprintf(o, "CP | %d | %.0f | %.1f | %.1f\n", ++cps, cum[i], sx[i], sz[i]); nextcp += every; } }
+    fprintf(o, "# route.pdl: written by race_track_op from %s. LEN metres; LOOP 1 closed, 0 open (point to point); S = centre-line samples at equal spacing (x z yaw in degrees); CP = checkpoints (distance from the start, position).\nLEN | %.0f\nLOOP | %d\n", name, len, loop);
+    int nrows = (int)ceil(len / 4.2); if (nrows < 8) nrows = 8; int cps = 0; double nextcp = every; int ci = 0;
+    for (int k = 0; k < (loop ? nrows : nrows + 1); k++) {
+        double target = loop ? k * len / nrows : (k == nrows ? cum[ns - 1] : k * cum[ns - 1] / nrows); while (ci < ns - 1 && cum[ci + 1] <= target) ci++;
+        int j = ci + 3 < ns ? ci + 3 : (loop ? (ci + 3) % ns : ns - 1), j0 = (!loop && ci + 3 >= ns) ? (ns - 4 > 0 ? ns - 4 : 0) : ci;
+        double dx = sx[j] - sx[j0], dz = sz[j] - sz[j0]; fprintf(o, "S | %d | %.1f | %.1f | %.1f\n", k, sx[ci], sz[ci], atan2(dz, dx) * 180.0 / M_PI);
+        if (cum[ci] >= nextcp && nextcp < len - every / 2.0) { fprintf(o, "CP | %d | %.0f | %.1f | %.1f\n", ++cps, cum[ci], sx[ci], sz[ci]); nextcp += every; } }
     if (fclose(o)) return 6;
-    int sidx = (int)(back * ns / len) % ns, bi = ((ns - sidx) % ns); double cxm = sx[bi], czm = sz[bi]; double dxm = sx[(bi + 3) % ns] - sx[bi], dzm = sz[(bi + 3) % ns] - sz[bi];
-    int dir = fabs(dxm) >= fabs(dzm) ? (dxm > 0 ? 6 : 4) : (dzm > 0 ? 2 : 8);
+    double cxm, czm; int dir;
+    if (loop) { int sidx = (int)(back * ns / len) % ns, bi = ((ns - sidx) % ns); cxm = sx[bi]; czm = sz[bi]; double dxm = sx[(bi + 3) % ns] - sx[bi], dzm = sz[(bi + 3) % ns] - sz[bi]; dir = fabs(dxm) >= fabs(dzm) ? (dxm > 0 ? 6 : 4) : (dzm > 0 ? 2 : 8); }
+    else { cxm = sx[0] - tx0 * back; czm = sz[0] - tz0 * back; dir = fabs(tx0) >= fabs(tz0) ? (tx0 > 0 ? 6 : 4) : (tz0 > 0 ? 2 : 8); }
     snprintf(p, sizeof p, "%s/events.txt", argv[2]); if (!(o = fopen(p, "w"))) return 6;
     fprintf(o, "%d %d 190 40 40 rig:%s 0 %d 0\n%d %d 200 160 120 rig:eli 0 %d 20\n", (int)cxm, (int)czm, rig, dir, (int)cxm, (int)czm, dir);   /* the possessed car and its seated driver (the player IS the car) */
     if (fclose(o)) return 6;
     free(map);
-    printf("track=%s length_m=%.0f samples=%d checkpoints=%d road_cells=%d\n", name, len, rows, cps, road);
+    printf("track=%s length_m=%.0f samples=%d checkpoints=%d road_cells=%d loop=%d\n", name, len, loop ? nrows : nrows + 1, cps, road, loop);
     return 0;
 }

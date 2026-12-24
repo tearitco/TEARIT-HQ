@@ -7,7 +7,7 @@
 #include <string.h>
 #include <math.h>
 #define RR_MAXCP 16
-typedef struct { int n_cp, laps; double cx[RR_MAXCP], cz[RR_MAXCP], lx, lz, radius; long countdown_ms; double len; } RaceTrack;
+typedef struct { int n_cp, laps, loop; double cx[RR_MAXCP], cz[RR_MAXCP], lx, lz, radius; long countdown_ms; double len; } RaceTrack;   /* loop 0 = an open point-to-point route: one lap, the line is the LAST sample */
 typedef struct { int state, cp_next, lap; long t_ms, lap_start_ms, last_lap_ms, best_ms, lap_ms[32], finish_ms; } RaceRun;   /* state 0 countdown, 1 racing, 2 finished */
 enum { RR_NONE = 0, RR_GO = 1, RR_CP = 2, RR_LAP = 3, RR_FINISH = 4 };
 static long rr_rule(const char *file, const char *name, int *miss) {
@@ -20,12 +20,14 @@ static int rr_load(const char *rules, const char *route, RaceTrack *t) {
     int m = 0; memset(t, 0, sizeof *t); t->laps = (int)rr_rule(rules, "laps", &m); t->radius = (double)rr_rule(rules, "checkpoint_radius_m", &m); t->countdown_ms = rr_rule(rules, "countdown_start_ms", &m);
     if (m) return 9;
     FILE *f = fopen(route, "r"); if (!f) return 3;
-    char b[256]; int line = 0;
+    char b[256]; int line = 0; double ex = 0, ez = 0; t->loop = 1;
     while (fgets(b, sizeof b, f)) { int i, n; double s, x, z, y;
-        if (sscanf(b, "S | %d | %lf | %lf | %lf", &i, &x, &z, &y) == 4 && i == 0) { t->lx = x; t->lz = z; line = 1; }
+        if (sscanf(b, "S | %d | %lf | %lf | %lf", &i, &x, &z, &y) == 4) { if (i == 0) { t->lx = x; t->lz = z; line = 1; } ex = x; ez = z; }
+        else if (sscanf(b, "LOOP | %lf", &s) == 1) t->loop = s != 0;
         else if (sscanf(b, "CP | %d | %lf | %lf | %lf", &n, &s, &x, &z) == 4 && n >= 1 && n <= RR_MAXCP && n > t->n_cp) { t->cx[n - 1] = x; t->cz[n - 1] = z; t->n_cp = n; }
         else if (sscanf(b, "LEN | %lf", &s) == 1) t->len = s; }
-    fclose(f); return (line && t->n_cp > 0 && t->laps > 0 && t->laps <= 30) ? 0 : 9;
+    fclose(f); if (!t->loop) { t->lx = ex; t->lz = ez; t->laps = 1; }   /* open route: the finish is the last sample, one lap */
+    return (line && t->n_cp > 0 && t->laps > 0 && t->laps <= 30) ? 0 : 9;
 }
 static void rr_init(RaceRun *r) { memset(r, 0, sizeof *r); r->cp_next = 1; r->best_ms = -1; r->last_lap_ms = -1; }
 /* advance dt_ms, the car at (x, z); returns the event of this step (RR_*), and *which = the checkpoint number or the lap number */

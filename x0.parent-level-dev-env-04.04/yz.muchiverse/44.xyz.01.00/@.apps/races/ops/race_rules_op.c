@@ -10,10 +10,10 @@ int main(int argc, char **argv) {
     double mps = atof(argv[4]);
     int skip = argc > 5 && !strcmp(argv[5], "skip");
     static double px[600], pz[600]; int n = 0; { FILE *f = fopen(argv[2], "r"); char b[256]; int i; double x, z, y; while (f && fgets(b, sizeof b, f)) if (sscanf(b, "S | %d | %lf | %lf | %lf", &i, &x, &z, &y) == 4 && n < 600) { px[n] = x; pz[n] = z; n++; } if (f) fclose(f); }
-    double total = 0, seg[600]; for (int i = 0; i < n; i++) { int j = (i + 1) % n; seg[i] = hypot(px[j] - px[i], pz[j] - pz[i]); total += seg[i]; }
+    double total = 0, seg[600]; for (int i = 0; i < n; i++) { int j = (i + 1) % n; seg[i] = (!t.loop && i == n - 1) ? 0.0 : hypot(px[j] - px[i], pz[j] - pz[i]); total += seg[i]; }
     RaceRun r; rr_init(&r); double s = 0; long steps = 0; int ev, which;
     while (r.state != 2 && steps < 2000000) {
-        double q = s; if (skip && s > 300 && s < 520) q = 520 + (s - 300) * 0; double w = fmod(q, total); int i = 0; while (i < n - 1 && w > seg[i]) { w -= seg[i]; i++; } int j = (i + 1) % n; double u = seg[i] > 0 ? w / seg[i] : 0;
+        double q = s; if (skip && s > 300 && s < 520) q = 520 + (s - 300) * 0; if (!t.loop && q > total) q = total; double w = t.loop ? fmod(q, total) : q; int i = 0; while (i < n - 1 && w > seg[i]) { w -= seg[i]; i++; } int j = (i + 1) % n; double u = seg[i] > 0 ? w / seg[i] : 0;
         double x = px[i] + (px[j] - px[i]) * u, z = pz[i] + (pz[j] - pz[i]) * u;
         ev = rr_step(&r, &t, x, z, 50, &which); (void)ev;
         if (r.state != 0) s += mps * 0.05;

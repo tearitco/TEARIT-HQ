@@ -23,3 +23,10 @@ RUN | sh | -c | $T/rr.+x $HOUSE/@.apps/races/rules.pdl /nonexistent/route.pdl ru
 EXPECT_OUT | exit=3 | negative-control-no-route-exits-3
 RUN | sh | -c | grep -v checkpoint_radius $HOUSE/@.apps/races/rules.pdl > $T/m3.pdl; $T/rr.+x $T/m3.pdl $T/k/route.pdl run 20 2>&1; echo "exit=$?"
 EXPECT_OUT | exit=9 | negative-control-a-missing-rule-exits-9
+RUN | sh | -c | printf 'TRACK \p straight\\nGRID \p 400 \p 200\\nROAD \p 12\\nCAR \p sedan \p 8\\nLOOP \p 0\\nCHECK \p 100\\nP \p 50 \p 100\\nP \p 150 \p 100\\nP \p 250 \p 100\\nP \p 350 \p 100\\n' > $T/st.pdl && mkdir -p $T/s && $T/rt.+x $T/st.pdl $T/s
+EXPECT_OUT | length_m=300 | hand-value-an-open-route-through-4-collinear-points-100-m-apart-is-300-m
+EXPECT_OUT | loop=0 | the-route-is-open
+RUN | $T/rr.+x | $HOUSE/@.apps/races/rules.pdl | $T/s/route.pdl | run | 20
+EXPECT_OUT | lap1_ms=14350 | hand-value-286-m-to-the-finish-radius-plus-one-50-ms-step-is-287-over-20
+EXPECT_OUT | laps=1 | an-open-route-is-one-lap
+EXPECT_OUT | state=2 | the-race-finishes-at-the-end-point

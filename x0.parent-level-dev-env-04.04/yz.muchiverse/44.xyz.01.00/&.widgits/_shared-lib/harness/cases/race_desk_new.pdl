@@ -1,0 +1,24 @@
+# race_desk_new (2026-12-24, reusable tool): a new races page is GENERATED from a track file, never copied by hand. Scratch house under $T: a template desk kang with four fixed files and one stale generated map.txt, a game.pdl with one desk, the track op. HAND values: the op copies exactly the 4 fixed files (the generated map.txt is skipped), game.pdl goes from 1 desk to 2, the new desk has a route of 300 m (4 collinear points 100 m apart).
+RESULTS | ../results/race_desk_new.txt
+CASE    | race_desk_new
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/dn.+x | $HOUSE/@.apps/races/ops/race_desk_new_op.c
+RUN | sh | -c | B=$T/h/@.apps/races/races-pchq/pieces/system/maps/races; mkdir -p $T/h/@.apps/races/ops/+x $B/kang && echo c > $B/kang/camera.pdl && echo a > $B/kang/cells.rgba && echo e > $B/kang/extrusion.pdl && echo r > $B/kang/rig_sedan.pdl && echo STALE > $B/kang/map.txt && printf 'GAME \p n_desks \p 1\nGAME \p desk_1_id \p kang\nGAME \p desk_1_label \p kang\n' > $B/game.pdl && gcc -std=gnu11 -O2 -o $T/h/@.apps/races/ops/+x/race_track_op.+x $HOUSE/@.apps/races/ops/race_track_op.c -lm && printf 'TRACK \p straight\nGRID \p 400 \p 200\nROAD \p 12\nCAR \p sedan \p 8\nLOOP \p 0\nCHECK \p 100\nP \p 50 \p 100\nP \p 150 \p 100\nP \p 250 \p 100\nP \p 350 \p 100\n' > $T/st.pdl && echo setup-done
+EXPECT_OUT | setup-done | the-scratch-house-is-built
+RUN | $T/dn.+x | $T/h | lap | $T/st.pdl
+EXPECT_OUT | files_copied=4 | hand-value-the-4-fixed-files-are-copied-and-the-generated-map-is-not
+EXPECT_OUT | desks=2 | the-desk-count-went-from-1-to-2
+RUN | sh | -c | B=$T/h/@.apps/races/races-pchq/pieces/system/maps/races; grep -c STALE $B/lap/map.txt; grep LEN $B/lap/route.pdl; grep n_desks $B/game.pdl; grep -c desk_2_id $B/game.pdl; ls $B/lap | tr '\n' ' '
+EXPECT_OUT | LEN \p 300 | hand-value-the-projections-come-from-the-track-not-the-template
+EXPECT_OUT | n_desks            \p 2 | game-pdl-says-2-desks
+EXPECT_OUT | camera.pdl | the-fixed-files-are-in-the-new-desk
+RUN | sh | -c | $T/dn.+x $T/h lap $T/st.pdl 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-an-existing-desk-is-refused
+RUN | sh | -c | $T/dn.+x $T/h Bad_Id $T/st.pdl 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-a-bad-desk-id-is-refused
+RUN | sh | -c | $T/dn.+x $T/h nofile /nonexistent.pdl 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-a-missing-track-file-is-refused
+RUN | sh | -c | printf 'TRACK \p bad\nGRID \p 400 \p 200\nP \p 50 \p 100\n' > $T/bad.pdl; $T/dn.+x $T/h broken $T/bad.pdl 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=4 | negative-control-a-track-with-too-few-points-fails-in-the-track-op
+RUN | sh | -c | $T/dn.+x $T/h other $T/st.pdl nosuchtemplate 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-a-missing-template-is-refused

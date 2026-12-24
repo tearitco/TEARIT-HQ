@@ -1,0 +1,24 @@
+# R2. Points scaled from the friend's control points. Height dropped. Order kept.
+# Source array is on Riva.html line 3910 (one line). The split copy is riva_game_tail.js line 928.
+# CAR and CHECK are the kang placeholder rows, not read from the friend.
+TRACK | is
+GRID | 440 | 255
+ROAD | 15
+CAR | sedan | 10
+CHECK | 150
+LOOP | 0
+P | 410 | 197
+P | 363 | 196
+P | 313 | 225
+P | 278 | 216
+P | 295 | 183
+P | 261 | 163
+P | 221 | 179
+P | 187 | 159
+P | 205 | 125
+P | 179 | 86
+P | 137 | 105
+P | 104 | 95
+P | 110 | 51
+P | 67 | 30
+P | 30 | 52

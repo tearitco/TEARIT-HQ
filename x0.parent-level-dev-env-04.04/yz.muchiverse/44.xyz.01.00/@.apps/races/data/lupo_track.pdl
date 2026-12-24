@@ -1,0 +1,23 @@
+# lupo_track.pdl (2026-12-24): Monte Lupo (the friend's road Is, point to point). The friend's control points (Riva.html line 3910, READ by Grok R2, DELIVERY-2026-12-24j/SCALE.txt), height dropped, ONE uniform scale so the road fits the 512 cell board (see data/roads_scale.txt). Owner 2026-12-24: "use the roads".
+# ROAD 14 = twice the friend's on-road distance of 7.4 m (READ, line 1590); Grok's file wrote the point count there by mistake. CAR 8 and CHECK 150 are placeholders, not from the friend.
+TRACK | lupo
+GRID | 440 | 255
+ROAD | 14
+CAR | sedan | 8
+CHECK | 150
+LOOP | 0
+P | 410 | 197
+P | 363 | 196
+P | 313 | 225
+P | 278 | 216
+P | 295 | 183
+P | 261 | 163
+P | 221 | 179
+P | 187 | 159
+P | 205 | 125
+P | 179 | 86
+P | 137 | 105
+P | 104 | 95
+P | 110 | 51
+P | 67 | 30
+P | 30 | 52

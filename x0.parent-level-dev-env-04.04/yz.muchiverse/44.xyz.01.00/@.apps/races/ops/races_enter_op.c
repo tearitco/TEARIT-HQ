@@ -18,8 +18,10 @@ static void kv(const char *path, const char *key, char *out, size_t n) {
 int main(int argc, char **argv) {
     if (argc < 4) { fputs("usage: races_enter_op <house> <book> <page> [--dry]\n", stderr); return 2; }
     const char *house = argv[1], *book = argv[2], *page = argv[3]; int dry = argc > 4 && !strcmp(argv[4], "--dry");
-    const char *desk = !strncasecmp(page, "kang", 4) ? "kang" : !strncasecmp(page, "slug", 4) ? "slug" : NULL;
+    char deskb[40]; size_t dl = 0; while (page[dl] && dl + 1 < sizeof deskb && ((page[dl] >= 0x61 && page[dl] <= 0x7a) || (page[dl] >= 0x41 && page[dl] <= 0x5a) || (page[dl] >= 0x30 && page[dl] <= 0x39))) { deskb[dl] = (char)((page[dl] >= 0x41 && page[dl] <= 0x5a) ? page[dl] + 32 : page[dl]); dl++; } deskb[dl] = 0;   /* the page LABEL is the desk id (any case), cut at the first character that is not a letter or digit */
+    const char *desk = dl ? deskb : NULL;
     if (strcmp(book, "races") || !desk) { puts("SKIP not-a-races-page"); return 0; }
+    { char tf[1900]; snprintf(tf, sizeof tf, "%s/@.apps/races/data/%s_track.pdl", house, desk); if (access(tf, R_OK) != 0) { puts("SKIP not-a-races-page"); return 0; } }   /* a page of this book that has a track file is a race page */
     const char *pkg = getenv("PCHQ_PKG"); if (!pkg || !*pkg) { puts("SKIP no-window"); return 3; }
     if (!safe(house) || !safe(pkg)) { fputs("ERR unsafe characters\n", stderr); return 4; }
     char ui[1300], ses[1100], mk[1300], old[1200];

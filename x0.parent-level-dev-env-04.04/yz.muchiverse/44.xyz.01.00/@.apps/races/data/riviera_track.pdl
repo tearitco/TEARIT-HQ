@@ -1,0 +1,49 @@
+# riviera_track.pdl (2026-12-24): Riviera Rush (the friend's road sn, closed loop). The friend's control points (Riva.html line 3910, READ by Grok R2, DELIVERY-2026-12-24j/SCALE.txt), height dropped, ONE uniform scale so the road fits the 512 cell board (see data/roads_scale.txt). Owner 2026-12-24: "use the roads".
+# ROAD 14 = twice the friend's on-road distance of 7.4 m (READ, line 1590); Grok's file wrote the point count there by mistake. CAR 8 and CHECK 150 are placeholders, not from the friend.
+TRACK | riviera
+GRID | 377 | 440
+ROAD | 14
+CAR | sedan | 8
+CHECK | 150
+LOOP | 1
+P | 301 | 380
+P | 327 | 348
+P | 316 | 309
+P | 322 | 271
+P | 316 | 240
+P | 318 | 214
+P | 333 | 187
+P | 338 | 163
+P | 325 | 145
+P | 326 | 121
+P | 347 | 88
+P | 339 | 52
+P | 306 | 35
+P | 277 | 46
+P | 235 | 30
+P | 202 | 43
+P | 181 | 73
+P | 149 | 62
+P | 119 | 31
+P | 68 | 43
+P | 40 | 71
+P | 52 | 104
+P | 30 | 144
+P | 56 | 169
+P | 43 | 201
+P | 56 | 224
+P | 83 | 231
+P | 91 | 257
+P | 70 | 271
+P | 69 | 294
+P | 104 | 310
+P | 116 | 338
+P | 99 | 346
+P | 68 | 336
+P | 55 | 359
+P | 88 | 392
+P | 131 | 401
+P | 179 | 375
+P | 204 | 384
+P | 231 | 410
+P | 275 | 407
