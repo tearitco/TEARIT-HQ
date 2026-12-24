@@ -377,6 +377,7 @@ write_gun() {
         tube) item=bazooka; shape=tube; model=rpg7 ;;
         flame) item=flamer; shape=flame ;;
         water) item=watergun; shape=water ;;
+        hand|none) item=hand; shape= ;;   # 2026-12-24 (owner: first person shows a voxel gun, not a hand): bare hands, no weapon: the engine draws the arm when the shape is empty (bv_draw_hand)
         left|fist_l) item=fist_l; shape= ;;
         right|fist_r) item=fist_r; shape= ;;
         *) return 0 ;;
@@ -389,7 +390,7 @@ write_gun() {
     # 2026-12-22 (owner: the first-person view should show the hand holding the gun): the engine draws the hand from <the window's own root>/pieces/system/held.txt, and an editor window opened after the first one is an INSTANCE with its own root, so the held item must be written to every window that is showing Doom, not only the main editor package.
     for wr in "$HOUSE/@.apps/rpg-edit-hq/instances"/*/ "$HOUSE/@.apps/piececraft-hq/"; do
         [ -f "${wr}pieces/world_01/state.txt" ] || continue
-        grep -q '^map_id=doom$' "${wr}pieces/world_01/state.txt" || continue
+        grep -q '^map_id=\(doom\|huum\)$' "${wr}pieces/world_01/state.txt" || continue   # 2026-12-24: the huum clone's windows get the held item too
         mkdir -p "${wr}pieces/system"
         printf 'item=%s\nswing=0\nkind=\nshape=%s\nskin=%s\nsleeve=%s\nmodel=%s\narm=\n' "$item" "$shape" "$SKIN" "$SLEEVE" "$model" > "${wr}pieces/system/held.txt"; kick_lines >> "${wr}pieces/system/held.txt"
     done
@@ -414,6 +415,18 @@ write_gun() {
 case "$VERB" in
     gun)
         write_gun "${A2:-pistol}"
+        ;;
+    huum_enter)
+        # 2026-12-24 (owner: "i should be dropped into control ez af"): ONE verb that puts the player INTO the huum house, controlling, with bare hands. Steps, each RAN by hand on 2026-12-24 before this was written: archive the interior play ledger (never delete), a START row on the interior desk, project, rewrite the events (the marine row now at START.txt), the MakeHuman bodies, the held item = hand (no gun), first person. Possession itself is the page's `auto_possess=` (cells.txt), so a window that is open already controls the marine. Usage: PCHQ_PKG=<window package> sh doom_event.sh huum_enter
+        BOOKDIR="$HOUSE/@.apps/huum/huum-pchq/pieces/system/maps/huum"; export DOOM_BOOK=huum DOOM_RULES_FILE=interior.rules.pdl
+        [ -f "$BOOKDIR/interior/play.txt" ] && mv "$BOOKDIR/interior/play.txt" "$BOOKDIR/interior/play.$(date +%s).archived.txt"
+        "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start interior >/dev/null 2>&1 || exit 9
+        "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
+        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/interior" "$BOOKDIR/interior" >/dev/null 2>&1
+        [ -x "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" ] && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/interior" >/dev/null 2>&1
+        sh "$0" gun hand
+        first_person_start
+        exit 0
         ;;
     start_game|restart_game)
         printf 'mode=on\n' > "$PM"
