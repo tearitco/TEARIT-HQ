@@ -1,0 +1,8 @@
+# camera.pdl for page slug (2026-12-24): read by page_camera_hook_op on every page open. Third person behind the possessed marine, lifted so the car and marine clear the hotbar (tp_lift, owner rule).
+POV | 2
+POSSESS | rig:asa
+YAW | 180
+TP | tp_distance | 7
+TP | tp_height | 4
+TP | tp_look_down_deg | 10
+TP | tp_lift | 3

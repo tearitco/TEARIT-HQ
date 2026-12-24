@@ -6,6 +6,8 @@ GAME         | label              | Races: kang (first track, a copy job from a 
 GAME         | n_chunks           | 1
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 1
+GAME         | n_desks            | 2
 GAME         | desk_1_id          | kang
 GAME         | desk_1_label       | kang
+GAME         | desk_2_id          | slug
+GAME         | desk_2_label       | slug

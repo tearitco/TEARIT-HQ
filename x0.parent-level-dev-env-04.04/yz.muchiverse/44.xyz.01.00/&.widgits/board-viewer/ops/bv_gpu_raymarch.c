@@ -419,6 +419,12 @@ void bv_gpu_set_persistent(int on) {
     bv_gpu_shutdown();   /* clears s_persist */
 }
 
+/* SSAA (2026-12-24, owner: "ours looks pixelly but hers is smooth"; the window blits the frame 1:1, so the blockiness is aliasing, not upscaling): 1 = off (the default, the picture is byte for byte what it was),
+ * 2 or 3 = at rest render n times wider and taller and average each n x n block down (smooth edges; n*n times the GPU work, so opt in per page: TP | render_ssaa | 2 in the page's camera.pdl).
+ * While the camera moves (lod_step > 1) the frame is still the cheap reduced one. Env BV_GPU_SSAA overrides, for tests. */
+static int s_ss = 1;
+void bv_gpu_set_ssaa(int n) { s_ss = n < 1 ? 1 : n > 3 ? 3 : n; }
+
 int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     if (getenv("BV_GPU_DEBUG")) g_dbg = 1;
     if (!s || !out || s->w <= 0 || s->h <= 0) return 1;
@@ -429,11 +435,15 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     int rw = s->w / step, rh = s->h / step;
     if (rw < 32) rw = 32;
     if (rh < 32) rh = 32;
+    int fbs = s_ss;                                       /* the framebuffer is sized for the SSAA frame at all times, so toggling motion never re-allocates it */
+    { const char *e = getenv("BV_GPU_SSAA"); if (e && *e) { int v = atoi(e); if (v >= 1 && v <= 3) fbs = v; } }
+    int ss = (step == 1) ? fbs : 1;
+    if (ss > 1) { rw = s->w * ss; rh = s->h * ss; }
 
     if (gl_ensure_context() != 0) { if (!s_persist) bv_gpu_shutdown(); return 1; }
-    /* FBO is always full output size - LOD just renders a sub-rect of
+    /* FBO is always the full (SSAA) output size - LOD and SSAA just render a sub-rect of
      * it (glViewport), so toggling LOD never re-allocates the FBO. */
-    if (gl_ensure_targets(s->w, s->h) != 0) { if (!s_persist) bv_gpu_shutdown(); return 1; }
+    if (gl_ensure_targets(s->w * fbs, s->h * fbs) != 0) { if (!s_persist) bv_gpu_shutdown(); return 1; }
     gl_ensure_grid_tex(s->board_w, s->board_h, s->z_count);
 
     int rc = 1;
@@ -687,7 +697,7 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
     }
 
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    if (step == 1) {
+    if (step == 1 && ss == 1) {
         glReadPixels(0, 0, s->w, s->h, GL_RGBA, GL_UNSIGNED_BYTE, out);   /* shader renders top-down -> no flip */
     } else {
         /* read the reduced frame, then nearest-upscale into the full out.
@@ -715,6 +725,18 @@ int bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out) {
             scratch_cap = need;
         }
         glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, scratch);
+        if (ss > 1) {   /* SSAA: each output pixel is the mean of an ss x ss block of the bigger render */
+            const int nn = ss * ss;
+            for (int y = 0; y < s->h; y++) for (int x = 0; x < s->w; x++) {
+                int a0 = 0, a1 = 0, a2 = 0;
+                for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) {
+                    const unsigned char *sp = scratch + ((size_t)(y * ss + j) * (size_t)rw + (size_t)(x * ss + i)) * 4;
+                    a0 += sp[0]; a1 += sp[1]; a2 += sp[2];
+                }
+                unsigned char *dp = out + ((size_t)y * (size_t)s->w + (size_t)x) * 4;
+                dp[0] = (unsigned char)(a0 / nn); dp[1] = (unsigned char)(a1 / nn); dp[2] = (unsigned char)(a2 / nn); dp[3] = 255;
+            }
+        } else
         for (int y = 0; y < s->h; y++) {
             int sy = y * rh / s->h; if (sy >= rh) sy = rh - 1;
             const unsigned char *srow = scratch + (size_t)sy * rw * 4;

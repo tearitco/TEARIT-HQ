@@ -4428,6 +4428,7 @@ static int render_one_frame(void) {
     double tp_look_down_deg = read_kv_double(cam_cfg_path, "tp_look_down_deg", tp_is_shoulder ? 12.0 : 20.0);
     g_tp_shoulder = read_kv_double(cam_cfg_path, "tp_shoulder", tp_is_shoulder ? 0.9 : 0.0);
     g_tp_lift = read_kv_double(cam_cfg_path, "tp_lift", 0.0);
+    bv_gpu_set_ssaa(read_kv_int(cam_cfg_path, "render_ssaa", 1));   /* 2026-12-24: 1 = off; 2 or 3 = anti-aliased at rest (a TP row in the page camera.pdl) */
     double tp_aim_fov = read_kv_double(cam_cfg_path, "tp_aim_fov", 55.0);
     int tp_collide = read_kv_int(cam_cfg_path, "tp_collide", 1);      /* 1 = the third-person eye is pulled toward the character out of solid blocks (spring arm); 0 = old behaviour */
     int use_gpu_render = read_kv_int(cam_cfg_path, "use_gpu_render", 0);
