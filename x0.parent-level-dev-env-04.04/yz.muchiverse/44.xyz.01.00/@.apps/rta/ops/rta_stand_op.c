@@ -65,6 +65,7 @@ static void paint_tile(Img *a, int slot, int kind) {
         else if (kind == 1) { int row = y / 12, off = (row & 1) ? 12 : 0; int joint = (y % 12 == 0) || ((x + off) % 24 == 0); if (joint) { r = 120; g = 112; b = 98; } else { r = 205 + n; g = 193 + n; b = 168 + n; } }
         else if (kind == 2) { int joint = (x % 24 == 0) || (y % 24 == 0); if (joint) { r = 96; g = 98; b = 101; } else { r = 150 + n / 2; g = 152 + n / 2; b = 155 + n / 2; } }
         else if (kind == 4) { int lane = (x % 24 == 0 && (y % 16) < 9); if (lane) { r = 196; g = 178; b = 90; } else { r = 62 + n / 2; g = 63 + n / 2; b = 66 + n / 2; } }
+        else if (kind == 6) { int seam = (x % 24 == 0) || (y % 24 == 0); int gr = (hsh >> 5) % 5 == 0; if (seam) { r = 52; g = 52; b = 55; } else if (gr) { r = 118 + n; g = 116 + n; b = 112 + n; } else { r = 84 + n / 2; g = 84 + n / 2; b = 88 + n / 2; } }   /* flat roof: dark gravel with light stones and seams */
         else if (kind == 5) { int joint = (x % 16 == 0) || (y % 16 == 0); if (joint) { r = 150; g = 148; b = 142; } else { r = 188 + n / 2; g = 185 + n / 2; b = 176 + n / 2; } }
         else { int mull = (x % 12 == 0); int span = (y % 24 < 3); if (mull) { r = 40; g = 50; b = 60; } else if (span) { r = 58; g = 68; b = 80; } else { r = 78 + n / 2; g = 112 + n / 2; b = 146 + n / 2; } }
         unsigned char *p = a->px + ((size_t)y * a->w + (size_t)slot * T + x) * 4; p[0] = (unsigned char)r; p[1] = (unsigned char)g; p[2] = (unsigned char)b; p[3] = 255;
@@ -75,7 +76,7 @@ static int wall_slot_for(int v) { return v <= 15 ? 9 : v <= 40 ? 10 : v <= 80 ? 
 
 /* City glyph -> atlas slot 1..8 and a height glyph. B is the only tall one. */
 static int slot_of(char g) {
-    if (g >= 'a' && g <= 'w' && g != 'i') return 8;   /* height-class letters (a..w without i, the pier glyph) are buildings */
+    if (g >= 'a' && g <= 'w' && g != 'i') return g_city_tiles ? 15 : 8;   /* height-class letters (a..w without i, the pier glyph) are buildings */
     switch (g) {
     case 'K': return 2;
     case 'P': return 3;
@@ -141,7 +142,7 @@ int main(int argc, char **argv) {
     blit(&a1, 0 * T, 0 * T, &atlas, 6 * T, 0);
     blit(&b, 2 * T, 0 * T, &atlas, 7 * T, 0);
     blit(&b, 4 * T, 5 * T, &atlas, 8 * T, 0);
-    if (use_hgt) { for (int k = 0; k < 6; k++) paint_tile(&atlas, 9 + k, k); g_city_tiles = 1; }
+    if (use_hgt) { for (int k = 0; k < 7; k++) paint_tile(&atlas, 9 + k, k); g_city_tiles = 1; }
 
     snprintf(path, sizeof path, "%s/cells.rgba", argv[3]);
     FILE *rf = fopen(path, "wb");
@@ -152,7 +153,7 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/cells.txt", argv[3]);
     FILE *cf = fopen(path, "w");
     if (!cf) return 6;
-    fprintf(cf, "width=%d\nheight=%d\ntile_px=%d\natlas_cols=16\natlas_tiles=%d\ncells\n", w, h, T, use_hgt ? 15 : 9);
+    fprintf(cf, "width=%d\nheight=%d\ntile_px=%d\natlas_cols=16\natlas_tiles=%d\ncells\n", w, h, T, use_hgt ? 16 : 9);
     int nb = 0;
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
