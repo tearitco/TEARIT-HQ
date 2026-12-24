@@ -2,7 +2,7 @@
 # Row kinds (v5, 2026-12-23): BUTTON | n | down_code | up_code      CHORD | n | held_button | code_if_held | code_if_alone      AXISKEY | axis | neg_code | pos_code      REPEAT | rate_ms | first_ms
 # Key codes are the keyboard's: ASCII, 13 Enter, 27 Esc, 200 Up, 201 Down, 202 Left, 203 Right. The key goes to the focused window, so a pad works exactly as the keyboard letters do.
 # Button numbers of this pad (joymap-legend-ps2.md): the face buttons are printed 1 2 3 4 = numbers 0 1 2 3; L1 4, R1 5, L2 6, R2 7, Select 8, Start 9, L3 10, R3 11.
-# Owner 2026-12-23 (MGSV style): WASD look = the LEFT stick, the arrows move = the RIGHT stick and the D-pad; Enter = face button 3; L2 HOLDS the aim (the gun arm comes up while it is held), R2 fires while L2 is held (otherwise CQC, not built). "All changeable in the pdl."
+# Owner 2026-12-23 (changed the same day, three complaints "the joystick only moves the camera, not the human"): the LEFT stick MOVES (the arrows 200-203, like the D-pad), the RIGHT stick LOOKS (WASD camera pan); Enter = face button 3; L2 HOLDS the aim (the gun arm comes up while it is held), R2 fires while L2 is held (otherwise CQC, not built). "All changeable in the pdl." (The first MGSV-style map had them the other way round.)
 BUTTON | 0 | 32
 BUTTON | 1 | 98
 BUTTON | 2 | 13
@@ -12,14 +12,14 @@ BUTTON | 6 | 106 | 107
 CHORD | 7 | 6 | 98 | 0
 # 0 = space (jump) | 1 = b (mine / fire) | 2 = Enter (use; enter In mode: see the design note, not proven) | 3 = m (craft) | 5 = R1 = g (place, moved here from button 2) | 6 = L2 = j on press (aim ON), k on release (aim OFF) | 7 = R2 = b only while L2 is held
 # Not mapped yet: 4 (L1), 8 (Select), 9 (Start), 10 (L3 sprint), 11 (R3 zoom).
-# THE STICKS (MEASURED 2026-12-23 with the pad in ANALOG mode, raw capture joy_dump_op): the LEFT stick is axes 0 (X) and 1 (Y), the RIGHT stick is axes 2 (X) and 3 (Y), both analog (many values between -32767 and 32767). Owner: left stick = LOOK (a d / w s), right stick = MOVE (the arrows). Negative X = left, negative Y = up (the usual signs; axis 1 neg = up was seen in digital mode, the others are NOT yet confirmed by a photo).
-# The pad must be in ANALOG mode (its mode button, LED on). With analog OFF the sticks do not exist and the D-pad shares axes 0 and 1, which would then send the LOOK keys: turn analog on.
+# THE STICKS (MEASURED 2026-12-23 with the pad in ANALOG mode, raw capture joy_dump_op): the LEFT stick is axes 0 (X) and 1 (Y), the RIGHT stick is axes 2 and 3, both analog (many values between -32767 and 32767). Owner 2026-12-23: left stick = MOVE (the arrows), right stick = LOOK (w a s d). LEFT stick: axis 0 negative = left, positive = right; axis 1 negative = up, positive = down.
+# The pad must be in ANALOG mode (its mode button, LED on). With analog OFF the sticks do not exist and the D-pad shares axes 0 and 1; since the left stick sends the arrows, the D-pad then moves the human too (it used to send the LOOK keys).
 # D-pad in analog mode MEASURED: a hat on axis 4 (X: negative = Left, positive = Right) and axis 5 (Y: negative = Up, positive = Down).
-AXISKEY | 0 | 97 | 100
-AXISKEY | 1 | 119 | 115
-# RIGHT STICK = MOVE (arrows), MEASURED 2026-12-23 with a clean recording (pad in analog mode, order up down left right): the right stick axes are SWAPPED against the left stick: axis 2 is VERTICAL (negative = Up, positive = Down) and axis 3 is HORIZONTAL (negative = Left, positive = Right). The earlier "inverted" fix was a wrong guess.
-AXISKEY | 2 | 200 | 201
-AXISKEY | 3 | 202 | 203
+AXISKEY | 0 | 202 | 203
+AXISKEY | 1 | 200 | 201
+# RIGHT STICK = LOOK (w a s d, the camera keys), MEASURED 2026-12-23 with a clean recording (pad in analog mode, order up down left right): the right stick axes are SWAPPED against the left stick: axis 2 is VERTICAL (negative = Up = w 119, positive = Down = s 115) and axis 3 is HORIZONTAL (negative = Left = a 97, positive = Right = d 100). The earlier "inverted" fix was a wrong guess.
+AXISKEY | 2 | 119 | 115
+AXISKEY | 3 | 97 | 100
 AXISKEY | 4 | 202 | 203
 AXISKEY | 5 | 200 | 201
 # REPEAT: a held direction repeats. First number = ms between repeats, second = ms before the first repeat. Rate 0 = one step per press.

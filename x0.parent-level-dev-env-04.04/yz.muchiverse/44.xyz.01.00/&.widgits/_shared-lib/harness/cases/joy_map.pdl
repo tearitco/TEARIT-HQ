@@ -11,6 +11,10 @@ EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | BUTTON \p 2 \p 13 | pad button 
 EXPECT_HAS | $HOUSE/@.apps/rmmc/rmmc-pchq/pieces/system/keybinds.pdl | GAMEKEY      \p craft \p 109 | the key binding craft is code 109
 EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | BUTTON \p 3 \p 109 | pad button 3 sends 109 (craft)
 EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | REPEAT \p 120 \p 250 | the hold repeat is data in the map (rate and first delay)
+EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | AXISKEY \p 0 \p 202 \p 203 | 2026-12-23 owner: the LEFT stick X (axis 0) sends the arrows left and right, it MOVES the human
+EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | AXISKEY \p 1 \p 200 \p 201 | the LEFT stick Y (axis 1) sends the arrows up and down
+EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | AXISKEY \p 2 \p 119 \p 115 | the RIGHT stick axis 2 (vertical) looks with w and s
+EXPECT_HAS | $HOUSE/#.desktop/joystick_map.pdl | AXISKEY \p 3 \p 97 \p 100 | the RIGHT stick axis 3 (horizontal) looks with a and d
 CASE | daemon-keeps-its-idle-cost
 SCRATCH
 EXPECT_HAS | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c | poll(&pf, 1, held ? | the wait is timed only while a direction is held
@@ -20,6 +24,8 @@ CASE | controls-that-can-fail
 SCRATCH
 EXPECT_LACKS | $HOUSE/#.desktop/joystick_map.pdl | BUTTON \p 1 \p 99 | CONTROL: a wrong code for mine is not there, so the checks above can fail
 EXPECT_LACKS | $HOUSE/#.desktop/joystick_map.pdl | BUTTON \p 0 \p 98 | CONTROL: jump and mine are not swapped
+EXPECT_LACKS | $HOUSE/#.desktop/joystick_map.pdl | AXISKEY \p 0 \p 97 \p 100 | CONTROL: the old left stick (camera keys) is gone, the left stick no longer only pans the camera
+EXPECT_LACKS | $HOUSE/#.desktop/joystick_map.pdl | AXISKEY \p 2 \p 200 \p 201 | CONTROL: the old right stick (arrows) is gone
 EXPECT_LACKS | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c | poll(&pf, 1, 100) | CONTROL: a fixed timer (a busy wake while idle) is not there
 CASE | daemon-survives-the-pad-going-away
 SCRATCH
@@ -60,23 +66,38 @@ RUN | $T/joy_feed | $T/pad.js | b:7:1 | b:7:0
 RUN | timeout | 0.15 | $T/joyd | $T/house | $T/pad.js
 RUN | sh | -c | cat $T/house/#.desktop/entity_menu_history/424242.txt 2>/dev/null; echo done
 EXPECT_OUT_LACKS | KEY_PRESSED | NEGATIVE-CONTROL-R2-without-L2-sends-no-fire-key-the-CQC-code-is-0-not-built
-CASE | face-three-is-enter-and-the-sticks-are-keys
+CASE | face-three-is-enter-and-the-dpad-is-arrows
 SCRATCH |
 MKDIR | house/#.desktop/entity_menu_history
 COPY | #.desktop/joystick_map.pdl | house/#.desktop/joystick_map.pdl
 WRITE | house/#.desktop/joystick_focused_pid.txt | 424242\n
 RUN | gcc | -std=gnu11 | -O2 | -o | $T/joy_feed | $HOUSE/&.widgits/_shared-lib/harness/ops/joy_feed_op.c
 RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/joyd | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c
-RUN | $T/joy_feed | $T/pad.js | b:2:1 | a:0:-30000 | a:0:0 | a:1:30000 | a:1:0 | a:2:-30000 | a:2:0 | a:3:30000 | a:3:0 | a:4:-30000 | a:4:0 | a:5:30000 | a:5:0
+RUN | $T/joy_feed | $T/pad.js | b:2:1 | a:4:-30000 | a:4:0 | a:5:30000 | a:5:0
 RUN | timeout | 0.1 | $T/joyd | $T/house | $T/pad.js
 RUN | cat | $T/house/#.desktop/entity_menu_history/424242.txt
 EXPECT_OUT | KEY_PRESSED: 13 | button-index-2-the-face-button-printed-3-sends-Enter
-EXPECT_OUT | KEY_PRESSED: 97 | MEASURED-the-LEFT-stick-X-axis-0-negative-is-a-LOOK-left
-EXPECT_OUT | KEY_PRESSED: 115 | the-LEFT-stick-Y-axis-1-positive-is-s-LOOK-down
-EXPECT_OUT | KEY_PRESSED: 200 | MEASURED-the-RIGHT-stick-axis-2-is-VERTICAL-negative-is-Up
-EXPECT_OUT | KEY_PRESSED: 203 | MEASURED-the-RIGHT-stick-axis-3-is-HORIZONTAL-positive-is-Right
 EXPECT_OUT | KEY_PRESSED: 201 | the-D-pad-hat-axis-5-positive-is-Down
 EXPECT_OUT | KEY_PRESSED: 202 | the-guessed-D-pad-hat-axis-4-negative-is-Left
+CASE | left-stick-moves-the-human-right-stick-looks
+# 2026-12-23 owner: "the joystick only moves the camera, not the human". LEFT stick (axes 0, 1) = arrows 200-203 (move), RIGHT stick (axes 2 vertical, 3 horizontal) = w a s d (look). Only the four directions fed below are pressed, so the LACKS rows can fail.
+SCRATCH |
+MKDIR | house/#.desktop/entity_menu_history
+COPY | #.desktop/joystick_map.pdl | house/#.desktop/joystick_map.pdl
+WRITE | house/#.desktop/joystick_focused_pid.txt | 424242\n
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/joy_feed | $HOUSE/&.widgits/_shared-lib/harness/ops/joy_feed_op.c
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/joyd | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_joystick_daemon.c
+RUN | $T/joy_feed | $T/pad.js | a:0:-30000 | a:0:0 | a:1:-30000 | a:1:0 | a:2:-30000 | a:2:0 | a:3:30000 | a:3:0
+RUN | timeout | 0.1 | $T/joyd | $T/house | $T/pad.js
+RUN | cat | $T/house/#.desktop/entity_menu_history/424242.txt
+EXPECT_OUT | KEY_PRESSED: 202 | LEFT-stick-axis-0-negative-sends-the-Left-arrow-it-MOVES-the-human
+EXPECT_OUT | KEY_PRESSED: 200 | LEFT-stick-axis-1-negative-sends-the-Up-arrow
+EXPECT_OUT | KEY_PRESSED: 119 | RIGHT-stick-axis-2-negative-is-w-LOOK-forward
+EXPECT_OUT | KEY_PRESSED: 100 | RIGHT-stick-axis-3-positive-is-d-LOOK-right
+EXPECT_OUT_LACKS | KEY_PRESSED: 97 | NEGATIVE-CONTROL-no-a-look-key-because-axis-3-was-not-pushed-left-and-the-left-stick-X-no-longer-sends-a
+EXPECT_OUT_LACKS | KEY_PRESSED: 203 | NEGATIVE-CONTROL-no-Right-arrow-the-left-stick-was-only-pushed-left
+RUN | grep | -c | KEY_PRESSED | $T/house/#.desktop/entity_menu_history/424242.txt
+EXPECT_OUT_IS | 4 | exactly-four-keys-for-four-stick-pushes-the-returns-to-center-sent-nothing
 RUN | cat | $T/house/#.desktop/joystick_axes_seen.txt
 EXPECT_OUT | axis 0 neg | the-axes-log-names-the-axis-so-a-stick-can-be-identified
 EXPECT_OUT | axis 2 neg | the-axes-log-names-axis-2
