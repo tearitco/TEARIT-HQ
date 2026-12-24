@@ -1,0 +1,44 @@
+# voice_remote (2026-12-24, owner: "use whatever machine the other pets use for kokoro"; heavy work goes to debil): with <house>/&.hq-apps/voice-fx/remote.pdl, voice_say makes plain-speed, plain-accent lines on the voice host over ssh (house-tts/one_line.py, base64 text in, wav out) and falls back to the local engine when ssh fails.
+# Stubs on PATH: `ssh` writes a 2000-byte wav and logs its call (or exits 1 when $T/sshfail exists); the local engine stub logs its calls. The real run on debil (not in this case, it needs the LAN): 1.96 s of audio, peak -6.2 dB, 0.03 s of local CPU.
+# Hand values: remote used = ssh 1 call, local 0; ssh failing = local 1 (fallback, still a wav); an accent argument = never remote (ssh 0); no remote.pdl = local. Mutant: the accent guard removed, so an accent line is sent to ssh and the case catches it.
+RESULTS | ../results/voice_remote.txt
+CASE    | voice_remote
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vs | $HOUSE/&.hq-apps/voice-fx/ops/voice_say.c
+EXPECT_EXIT | 0 | voice_say-builds
+RUN | mkdir | -p | $T/house/@.apps/pet-trainer/ops | $T/house/&.widgits/_shared-lib/ops/+x | $T/house/&.hq-apps/voice-fx | $T/pkg/state | $T/bin
+RUN | cp | $HOUSE/@.apps/pet-trainer/voices.pdl | $T/house/@.apps/pet-trainer/voices.pdl
+RUN | sh | -c | printf '#!/bin/sh\necho call >> "%s/local"\nwhile [ $# -gt 0 ]; do [ "$1" = "--write-media" ] && out="$2"; shift; done\nhead -c 300 /dev/zero > "$out"\n' "$1" > "$2" | sh | $T | $T/house/@.apps/pet-trainer/ops/pet_tts_local.py
+RUN | sh | -c | printf '#!/bin/sh\ncp "$1" "$2"\n' > "$1" | sh | $T/house/&.widgits/_shared-lib/ops/+x/audio_fx.+x
+RUN | sh | -c | printf '#!/bin/sh\nexit 0\n' > "$1" | sh | $T/bin/paplay
+RUN | sh | -c | printf '#!/bin/sh\necho "$@" >> "%s/sshlog"\n[ -e "%s/sshfail" ] && exit 1\nhead -c 2000 /dev/zero\n' "$1" "$1" > "$2" | sh | $T | $T/bin/ssh
+RUN | chmod | +x | $T/house/@.apps/pet-trainer/ops/pet_tts_local.py | $T/house/&.widgits/_shared-lib/ops/+x/audio_fx.+x | $T/bin/paplay | $T/bin/ssh
+ENV | PATH | $T/bin:/usr/bin:/bin
+RUN | sh | -c | printf 'REMOTE \p debil@10.0.0.16 \p 30\n' > "$1" | sh | $T/house/&.hq-apps/voice-fx/remote.pdl
+RUN | $T/vs | $T/pkg | $T/house | en-US-AnaNeural | r1 | hello there
+EXPECT_EXIT | 0 | remote-line-is-made
+RUN | sh | -c | echo ssh=$(wc -l < "$1/sshlog") local=$(cat "$1/local" 2>/dev/null \p wc -l) | sh | $T
+EXPECT_OUT | ssh=1 local=0 | one-ssh-call-and-the-local-engine-never-ran
+RUN | sh | -c | cat "$1/sshlog" | sh | $T
+EXPECT_OUT | af_heart 2 en-us | the-edge-voice-is-mapped-to-the-kokoro-voice-af_heart-by-the-KMAP-row
+EXPECT_OUT | BatchMode=yes | ssh-runs-in-BatchMode-a-host-key-is-never-overridden
+RUN | sh | -c | : > "$1/sshfail" | sh | $T
+RUN | $T/vs | $T/pkg | $T/house | en-US-AnaNeural | r2 | a different line
+EXPECT_EXIT | 0 | an-ssh-failure-falls-back-to-the-local-engine-and-still-makes-the-line
+RUN | sh | -c | echo local=$(cat "$1/local" \p wc -l) | sh | $T
+EXPECT_OUT | local=1 | the-local-engine-ran-once-as-the-fallback
+RUN | sh | -c | rm -f "$1/sshfail" "$1/sshlog" "$1/local" | sh | $T
+RUN | $T/vs | $T/pkg | $T/house | en-US-AnaNeural | r3 | accented line | accent=british
+RUN | sh | -c | echo ssh=$(cat "$1/sshlog" 2>/dev/null \p wc -l) local=$(cat "$1/local" 2>/dev/null \p wc -l) | sh | $T
+EXPECT_OUT | ssh=0 local=1 | an-accented-line-is-never-sent-to-the-remote
+# MUTANT: the accent guard is removed: the accented line must now go to ssh.
+RUN | mkdir | -p | $T/m1
+RUN | sh | -c | sed 's/if (!strcmp(accent, "--accent=none") && atof(speed) == 1.0) made = /made = /' "$1" > "$2" | sh | $HOUSE/&.hq-apps/voice-fx/ops/voice_say.c | $T/m1/voice_say.c
+RUN | cmp | -s | $HOUSE/&.hq-apps/voice-fx/ops/voice_say.c | $T/m1/voice_say.c
+EXPECT_EXIT | 1 | m1-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/vm | $T/m1/voice_say.c
+RUN | sh | -c | rm -rf "$1/pkg/state/cache" "$1/sshlog" "$1/local" | sh | $T
+RUN | $T/vm | $T/pkg | $T/house | en-US-AnaNeural | r4 | accented line | accent=british
+RUN | sh | -c | echo ssh=$(cat "$1/sshlog" 2>/dev/null \p wc -l) | sh | $T
+EXPECT_OUT | ssh=1 | m1-without-the-guard-the-accent-line-goes-to-ssh-and-the-case-catches-it
+CLEAN |
