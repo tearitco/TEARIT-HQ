@@ -77,3 +77,54 @@ RUN | sh | -c | grep -c '^TRICK' $T/w/interior/people.pdl \p\p true
 EXPECT_OUT | 0 | nobody-hopped-in-120-ticks-(trick_every-1000000)
 RUN | sh | -c | grep -c '^SKATE' $T/w/interior/people.pdl
 EXPECT_OUT | 960 | and-every-person-moved-every-tick-(8-people-x-120)
+
+# 2026-12-23 (owner: "they have no walking / idle animations yet ... i do want prone working"): POSES. RULE pose_slots 5: the mesh holds each body in 5 poses and the slot of an inst row = body*5 + pose (0 idle, 1 walk_a, 2 walk_b, 3 prone_a, 4 prone_b),
+# chosen from the ledger: a PRONE row (a crawl: RULE prone_every, prone_ticks, crawl_speed) first, then the last SKATE distance. Without the rule (pose_slots 0) the slot is the body type, as before.
+CASE | pose-slots-idle-and-walk-follow-the-ledger
+SCRATCH |
+RUN | gcc | -std=c99 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/hp.+x | $HOUSE/@.apps/huum/ops/huum_people_op.c | -lm
+EXPECT_EXIT | 0 | the-op-builds-with-warnings-as-errors
+MKDIR | w/interior
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | w/interior/map.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | w/interior/spawns.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/mesh_before.txt | w/interior/mesh.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | w/interior.rules.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | w/interior/crowd.pdl
+RUN | sh | -c | echo "RULE \p pose_slots \p 5" >> $T/w/interior/crowd.pdl; echo "RULE \p prone_every \p 0" >> $T/w/interior/crowd.pdl; grep -c "pose_slots" $T/w/interior/crowd.pdl
+EXPECT_OUT | 1 | the-pose-rule-is-in-the-scratch-crowd
+WRITE | go.sh | EXE=$1; D=$2; N=$3\n$EXE $D init \p\p exit 11\ni=0\nwhile [ $i -lt $N ]; do $EXE $D tick > /dev/null \p\p exit 12; i=$((i+1)); done\n
+RUN | sh | $T/go.sh | $T/hp.+x | $T/w/interior | 12
+EXPECT_EXIT | 0 | init-and-12-ticks-ran
+RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt \p awk -F"[=,]" '$6>2 && $6<5 \p\p $6>7 {n++} END{print n+0}'
+EXPECT_OUT | 0 | NEGATIVE-no-person-is-in-a-prone-slot-when-nobody-crawls
+RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt \p awk -F"[=,]" '$6==1 \p\p $6==2 \p\p $6==6 \p\p $6==7 {n++} END{print (n>0 ? "someone-walks" : "nobody-walks")}'
+EXPECT_OUT | someone-walks | people-who-moved-are-in-a-walk-slot-(1-2-or-6-7)
+RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt \p awk -F"[=,]" '{print int($6/5)}' \p sort -u \p tr '\n' ' '
+EXPECT_OUT | 0 1 | both-body-types-keep-their-own-row-of-poses-(slot-div-5-is-0-or-1)
+RUN | sh | -c | awk -F" [\p] " '/^SKATE/ && $3>=2 && $7>0.5001 {n++} END{print n+0}' $T/w/interior/people.pdl
+EXPECT_OUT_LACKS | 0 | CONTROL-walkers-DO-cover-more-than-half-a-cell-a-tick-(so-the-crawl-limit-below-can-fail)
+
+CASE | a-crawl-is-prone-and-slow-and-the-pose-follows-the-prone-rows
+SCRATCH |
+RUN | gcc | -std=c99 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/hp.+x | $HOUSE/@.apps/huum/ops/huum_people_op.c | -lm
+MKDIR | w/interior
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/map.txt | w/interior/map.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/spawns.pdl | w/interior/spawns.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/huum_people/mesh_before.txt | w/interior/mesh.txt
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | w/interior.rules.pdl
+COPY | @.apps/huum/huum-pchq/pieces/system/maps/huum/interior/crowd.pdl | w/interior/crowd.pdl
+RUN | sh | -c | echo "RULE \p pose_slots \p 5" >> $T/w/interior/crowd.pdl; echo "RULE \p prone_every \p 1" >> $T/w/interior/crowd.pdl; echo "RULE \p prone_ticks \p 4" >> $T/w/interior/crowd.pdl; echo "RULE \p crawl_speed \p 0.4" >> $T/w/interior/crowd.pdl; grep -c "prone_every" $T/w/interior/crowd.pdl
+EXPECT_OUT | 1 | the-crawl-rules-are-in-the-scratch-crowd
+WRITE | go.sh | EXE=$1; D=$2; N=$3\n$EXE $D init \p\p exit 11\ni=0\nwhile [ $i -lt $N ]; do $EXE $D tick > /dev/null \p\p exit 12; i=$((i+1)); done\n
+RUN | sh | $T/go.sh | $T/hp.+x | $T/w/interior | 7
+EXPECT_EXIT | 0 | init-and-7-ticks-ran
+RUN | sh | -c | grep -c '^PRONE' $T/w/interior/people.pdl
+EXPECT_OUT_LACKS | 0 | the-ledger-has-PRONE-rows
+RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt \p awk -F"[=,]" '$6==3 \p\p $6==4 \p\p $6==8 \p\p $6==9 {n++} END{print n+0}'
+EXPECT_OUT | 8 | all-eight-people-are-in-a-prone-slot-(3-4-or-8-9)
+RUN | sh | -c | awk -F" [\p] " '/^SKATE/ && $3>=2 && $3<=4 && $7>0.4001 {n++} END{print n+0}' $T/w/interior/people.pdl
+EXPECT_OUT | 0 | NOBODY-crawls-faster-than-crawl_speed-0.4-(the-control-in-the-case-above-shows-this-check-can-fail)
+RUN | sh | -c | awk -F" [\p] " '/^SKATE/ && $3>=2 && $7>0.05 {n++} END{print (n>0 ? "they-crawl" : "they-are-frozen")}' $T/w/interior/people.pdl
+EXPECT_OUT | they-crawl | and-they-DO-move-(a-crawl-is-not-a-freeze)
+RUN | sh | -c | grep '^inst' $T/w/interior/mesh.txt > $T/p1.txt; $T/hp.+x $T/w/interior project; grep '^inst' $T/w/interior/mesh.txt > $T/p2.txt; cmp $T/p1.txt $T/p2.txt && echo projection-is-idempotent
+EXPECT_OUT | projection-is-idempotent | the-pose-is-DERIVED-from-the-ledger-(project-twice-gives-the-same-bytes)

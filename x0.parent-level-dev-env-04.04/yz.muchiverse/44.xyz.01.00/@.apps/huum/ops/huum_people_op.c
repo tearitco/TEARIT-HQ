@@ -4,6 +4,7 @@
  *   huum_people_op <desk> tick      one step for everybody: append `TICK | n`, then per person one SKATE row (and TRICK rows while a trick runs), then re-project
  *   huum_people_op <desk> project   rewrite the inst lines of mesh.txt from the ledger only (idempotent: same bytes twice)
  *   huum_people_op <desk> status    one line per person: id name x y yaw trick
+* POSES (RULE pose_slots 5): the slot of an inst row is body*5 + pose (0 idle, 1 walk_a, 2 walk_b, 3 prone_a, 4 prone_b), chosen from the ledger: PRONE rows (a crawl: RULE prone_every, prone_ticks, crawl_speed) then the last SKATE distance (moved > 0.05 = walking).
  *   huum_people_op <desk> rotate    archive the ledger as people.pdl.arch<T>, start a new one (EPOCH + JOIN rows); keeps 3 archives (the clock stage: a ledger that grows every second)
  *
  * FILES (all in <desk>, a folder like maps/huum/interior):
@@ -41,10 +42,11 @@
 #define PI 3.14159265358979323846
 
 typedef struct { char id[32], name[64], sex[4], voice[64], spawn[32]; int slot; int skin[3], top[3], bot[3]; } Person;
-typedef struct { int have; double x, y, yaw; int tr_tick, tr_left; char tr_name[32]; } State;
+typedef struct { int have; double x, y, yaw, moved; int tr_tick, tr_left, pr_tick, pr_left; char tr_name[32]; } State;
 static Person P[MAXP]; static int np = 0;
 static State S[MAXP];
 static double skate_speed = 1.4, turn_deg = 35, look_ahead = 2.5, trick_rise = 0.9, floor_z = 1.0, person_r = 0.6; static int board_on = 1;      /* RULE board 0 = the people WALK (no board under them: 1.4 m/s is a walking pace), 1 = they skate (the default, the 2026-12-23 first roster) */
+static int pose_slots = 0, prone_every = 0, prone_ticks = 6; static double crawl_speed = 0.5;      /* RULE pose_slots 5 = the mesh holds each body in 5 POSES (slot = body * 5 + pose: 0 idle, 1 walk_a, 2 walk_b, 3 prone_a, 4 prone_b); 0 = one static pose (the older meshes). RULE prone_every n: a person starts a CRAWL when hash mod n == 0 (0 = never), PRONE rows like TRICK rows, prone_ticks long, at crawl_speed cells a tick */
 static int trick_every = 9, trick_ticks = 3; static int talk_hold = 0;      /* RULE talk_hold n: two people who just spoke (a SAY row of talk.pdl with a listener, tick >= T - n) STAND and FACE each other for n ticks (petslike pets do not do this: GROK map NOT FOUND); 0 = off */
 static char **grid; static int gh = 0, gw = 0; static char solid_set[128];
 static int have_player = 0; static double plx, ply;
@@ -110,6 +112,8 @@ static int load_crowd(const char *desk) {
                 else if (!strcmp(fl[1], "look_ahead")) look_ahead = v; else if (!strcmp(fl[1], "trick_every")) trick_every = v >= 1 ? (int)v : 1;
                 else if (!strcmp(fl[1], "trick_ticks")) trick_ticks = v >= 1 ? (int)v : 1; else if (!strcmp(fl[1], "trick_rise")) trick_rise = v;
                 else if (!strcmp(fl[1], "floor")) floor_z = v; else if (!strcmp(fl[1], "person_radius")) person_r = v; else if (!strcmp(fl[1], "board")) board_on = v != 0.0; else if (!strcmp(fl[1], "talk_hold")) talk_hold = v >= 0 ? (int)v : 0;
+                else if (!strcmp(fl[1], "pose_slots")) pose_slots = v >= 1 ? (int)v : 0; else if (!strcmp(fl[1], "prone_every")) prone_every = v >= 1 ? (int)v : 0;
+                else if (!strcmp(fl[1], "prone_ticks")) prone_ticks = v >= 1 ? (int)v : 1; else if (!strcmp(fl[1], "crawl_speed")) crawl_speed = v;
             }
         }
         if (!e) break;
@@ -182,7 +186,8 @@ static int load_ledger(const char *desk, int must) {
             if (*s != '#') {
                 n = split(s, fl, 8);
                 if (n >= 6 && !strcmp(fl[0], "JOIN") && (i = pindex(fl[1])) >= 0) { njoin++; S[i].have = 1; S[i].x = atof(fl[3]); S[i].y = atof(fl[4]); S[i].yaw = atof(fl[5]); }
-                else if (n >= 6 && !strcmp(fl[0], "SKATE") && (i = pindex(fl[1])) >= 0) { S[i].have = 1; S[i].x = atof(fl[3]); S[i].y = atof(fl[4]); S[i].yaw = atof(fl[5]); }
+                else if (n >= 6 && !strcmp(fl[0], "SKATE") && (i = pindex(fl[1])) >= 0) { S[i].have = 1; S[i].x = atof(fl[3]); S[i].y = atof(fl[4]); S[i].yaw = atof(fl[5]); S[i].moved = n >= 7 ? atof(fl[6]) : 0; }
+                else if (n >= 5 && !strcmp(fl[0], "PRONE") && (i = pindex(fl[1])) >= 0) { S[i].pr_tick = atoi(fl[2]); S[i].pr_left = atoi(fl[4]); }
                 else if (n >= 5 && !strcmp(fl[0], "TRICK") && (i = pindex(fl[1])) >= 0) { S[i].tr_tick = atoi(fl[2]); snprintf(S[i].tr_name, sizeof S[i].tr_name, "%s", fl[3]); S[i].tr_left = atoi(fl[4]); }
                 else if (n >= 2 && !strcmp(fl[0], "TICK")) { int tv = atoi(fl[1]); ntick = tv > ntick ? tv : ntick + 1; }
                 else if (n >= 2 && !strcmp(fl[0], "EPOCH")) { int tv = atoi(fl[1]); if (tv > ntick) ntick = tv; }      /* a ROTATED ledger starts with EPOCH | T so the tick number goes on */
@@ -201,6 +206,14 @@ static double z_of(int i) {
         return floor_z + trick_rise * sin(PI * ((double)(trick_ticks - S[i].tr_left) + 0.5) / (double)trick_ticks);
     return floor_z;
 }
+/* POSE of a person (RULE pose_slots 5): prone while a PRONE row of the current tick still has ticks left (the crawl frames alternate by tick), else walking when the last step actually moved the person (walk_a / walk_b alternate by tick), else idle. The slot of the mesh = body type * pose_slots + pose. With pose_slots 0 the slot is the body type (one static pose, the older meshes). */
+static int pose_of(int i) {
+    if (pose_slots < 5) return 0;
+    if (S[i].pr_tick == ntick && ntick > 0 && S[i].pr_left > 0) return 3 + (ntick & 1);
+    if (S[i].moved > 0.05) return 1 + (ntick & 1);
+    return 0;
+}
+static int slot_of(int i) { return P[i].slot * (pose_slots >= 1 ? pose_slots : 1) + pose_of(i); }
 static int yaw_int(double y) { int v = (int)floor(y + 0.5) % 360; if (v < 0) v += 360; return v; }
 
 static int project(const char *desk) {
@@ -215,7 +228,7 @@ static int project(const char *desk) {
         s += ll; if (*s == '\n') s++;
     }
     for (k = 0; k < np; k++) if (S[k].have)
-        o += (size_t)sprintf(out + o, "inst%d=%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", k + 1, S[k].x, S[k].y, z_of(k), yaw_int(S[k].yaw), P[k].slot, board_on,
+        o += (size_t)sprintf(out + o, "inst%d=%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", k + 1, S[k].x, S[k].y, z_of(k), yaw_int(S[k].yaw), slot_of(k), board_on,
                              P[k].skin[0], P[k].skin[1], P[k].skin[2], P[k].top[0], P[k].top[1], P[k].top[2], P[k].bot[0], P[k].bot[1], P[k].bot[2]);
     if (!atomic_write(path, out, o)) { fprintf(stderr, "huum_people_op: cannot write %s\n", path); free(old); free(out); return 9; }
     free(old); free(out); return 0;
@@ -265,7 +278,7 @@ static int do_tick(const char *desk) {
     for (i = 0; i < np; i++) { X[i] = S[i].x; Y[i] = S[i].y; }
     load_holds(desk, t);
     for (i = 0; i < np; i++) {
-        double cx = X[i], cy = Y[i], yaw = S[i].yaw, dx, dy, a, step = 0.25, moved = 0, cl, cc, cr, sl, sr; unsigned h; int in_trick = (S[i].tr_tick == ntick && S[i].tr_left > 1);
+        double cx = X[i], cy = Y[i], yaw = S[i].yaw, dx, dy, a, step = 0.25, moved = 0, cl, cc, cr, sl, sr; unsigned h; int in_trick = (S[i].tr_tick == ntick && S[i].tr_left > 1), prone_cont = (S[i].pr_tick == ntick && S[i].pr_left > 1); double spd = prone_cont ? crawl_speed : skate_speed;
         if (hold_with[i] >= 0) { double ddx = X[hold_with[i]] - cx, ddy = Y[hold_with[i]] - cy; if (ddx != 0.0 || ddy != 0.0) yaw = norm360(atan2(ddx, -ddy) * 180.0 / PI); moved = 0; }      /* stand and FACE the partner */
         else {
         cc = clear_dist(i, yaw, cx, cy); cl = clear_dist(i, yaw - 15, cx, cy); cr = clear_dist(i, yaw + 15, cx, cy);
@@ -275,12 +288,14 @@ static int do_tick(const char *desk) {
             if (sl > sr + 1e-9) yaw -= turn_deg; else if (sr > sl + 1e-9) yaw += turn_deg; else yaw += (mix(P[i].id, t, 4) & 1u) ? turn_deg : -turn_deg;
         } else yaw += (double)(mix(P[i].id, t, 1) % 21u) - 10.0;
         yaw = norm360(yaw); a = yaw * PI / 180; dx = sin(a); dy = -cos(a);
-        for (int k = 1; skate_speed > 0; k++) { double d = k * step, nx, ny; if (d > skate_speed) d = skate_speed; nx = cx + dx * d; ny = cy + dy * d; if (blocked(i, cx, cy, nx, ny)) break; moved = d; if (d >= skate_speed) break; }
+        for (int k = 1; spd > 0; k++) { double d = k * step, nx, ny; if (d > spd) d = spd; nx = cx + dx * d; ny = cy + dy * d; if (blocked(i, cx, cy, nx, ny)) break; moved = d; if (d >= spd) break; }
         X[i] = cx + dx * moved; Y[i] = cy + dy * moved;
         }
         o += (size_t)sprintf(add + o, "SKATE | %s | %d | %.4f | %.4f | %.3f | %.3f\n", P[i].id, t, X[i], Y[i], yaw, moved);
         h = mix(P[i].id, t, 2);
-        if (in_trick) o += (size_t)sprintf(add + o, "TRICK | %s | %d | %s | %d\n", P[i].id, t, S[i].tr_name, S[i].tr_left - 1);
+        if (prone_cont) o += (size_t)sprintf(add + o, "PRONE | %s | %d | crawl | %d\n", P[i].id, t, S[i].pr_left - 1);
+        else if (prone_every > 0 && !in_trick && mix(P[i].id, t, 5) % (unsigned)prone_every == 0) o += (size_t)sprintf(add + o, "PRONE | %s | %d | crawl | %d\n", P[i].id, t, prone_ticks);
+        else if (in_trick) o += (size_t)sprintf(add + o, "TRICK | %s | %d | %s | %d\n", P[i].id, t, S[i].tr_name, S[i].tr_left - 1);
         else if (h % (unsigned)trick_every == 0) o += (size_t)sprintf(add + o, "TRICK | %s | %d | %s | %d\n", P[i].id, t, TN[mix(P[i].id, t, 3) % 4], trick_ticks);
     }
     if (ledger_len + (long)o > CAP) { fprintf(stderr, "huum_people_op: people.pdl would pass the 1 MiB cap (%ld + %zu bytes); refused, nothing written\n", ledger_len, o); free(add); return 9; }
