@@ -3,6 +3,8 @@
 # 1) export the rooms as the book maps/rpg-edit-hq (map.png, events.txt, bar.txt, ascii_legend.txt, 3D set)  2) launch the pc-hq board with THIS folder's template
 # (open_pchq_board.sh takes PCHQ_BOARD_TPL; the template must be named pchq-board.xhtpm)  3) tell the board to open the rpg-edit-hq book.
 HERE="$(cd "$(dirname "$0")" && pwd)"; APP="$(dirname "$HERE")"; HOUSE="$(cd "$APP/../.." && pwd)"
+# 2026-12-24 (owner): no NEW window while the machine is busy (hq-cpu-safety section 13); CPU_ADMIT_OVERRIDE="<reason>" only for testing limits
+ADMIT="$HOUSE/&.widgits/_shared-lib/ops/+x/cpu_admit_op.+x"; if [ -x "$ADMIT" ] && ! MSG=$("$ADMIT" "$HOUSE" check open_board); then echo "board window NOT opened: $MSG"; exit 75; fi
 # rpg-edit-hq runs on its OWN pc-hq instance (PCHQ-SESSIONS-DESIGN.md): data folder <app>/rpg-edit-hq-pchq (world, hero, xelector, maps, engine sessions), programs shared from @.apps/piececraft-hq. The launcher
 # creates the folder when it is missing and only ever replaces THIS instance's board window, never another game's.
 # Ask first (cpu_gate, hq-cpu-safety.md section 10): a relaunch starts a daemon, an engine and a window; do not start it on a machine that is already hot (waits up to 90 s for it to calm).

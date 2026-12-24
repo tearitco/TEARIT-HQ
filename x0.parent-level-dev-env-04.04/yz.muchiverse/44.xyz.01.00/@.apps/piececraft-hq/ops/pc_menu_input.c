@@ -216,6 +216,12 @@ static void write_kv(const char *path, const char *key, const char *value) {
     fclose(f);
 }
 
+/* IDLE-COST FIX (audit 2026-12-24): the idle pump (key 0) runs every ~360 ms and used to rewrite hud.txt (two locked read-modify-write passes) even when both lines were unchanged. Same bytes: skip the write. */
+static void write_kv_changed(const char *path, const char *key, const char *value) {
+    char cur[MAX_LINE]; read_kv_str_local(path, key, cur, sizeof cur);
+    if (cur[0] && strcmp(cur, value) == 0) return;
+    write_kv(path, key, value);
+}
 static void write_kv_int(const char *path, const char *key, int value) {
     char buf[32];
     snprintf(buf, sizeof(buf), "%d", value);
@@ -918,7 +924,7 @@ int main(int argc, char **argv) {
         snprintf(hud_path, sizeof(hud_path), "%s/pieces/display/hud.txt", real_root);
         char tickbuf[16];
         snprintf(tickbuf, sizeof(tickbuf), "tick %d", tick);
-        write_kv(hud_path, "line1", tickbuf);
+        write_kv_changed(hud_path, "line1", tickbuf);
         /* REAL, NEW 2026-09-15 (3), direct live request ("maybe u can
          * add <filename>:<desk-name> to the hud debug display for
          * sanity") - a real, live readback of exactly what this SAME
@@ -934,7 +940,7 @@ int main(int argc, char **argv) {
         snprintf(mdbuf, sizeof(mdbuf), "%s:%s",
                  map_id_hud[0] ? map_id_hud : "(none)",
                  desk_id_hud[0] ? desk_id_hud : "(none)");
-        write_kv(hud_path, "line2", mdbuf);
+        write_kv_changed(hud_path, "line2", mdbuf);
     }
 
     char state_path[PATH_BUF], config_path[PATH_BUF];

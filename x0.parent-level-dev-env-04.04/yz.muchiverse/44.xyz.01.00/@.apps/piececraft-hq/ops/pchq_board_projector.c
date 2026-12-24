@@ -71,18 +71,28 @@
  * seconds-only stat). A full rebuild still runs at least every PRJ_FULL_MS as a net for anything not seen through the wrappers. */
 #define PRJ_TRACK_MAX 512
 #define PRJ_FULL_MS 5000
-static struct { char *path; long long sz, mt; } g_tr[PRJ_TRACK_MAX];
+static struct { char *path; long long sz, mt; unsigned long long h; int kind; } g_tr[PRJ_TRACK_MAX];      /* kind 0 = (size, mtime ns); 1 = existence + size only; 2 = small file compared by CONTENT when its mtime moved */
 static int g_ntr, g_tracking, g_tr_over;
 static long long tr_sig(const char *p, long long *sz) { struct stat s; if (stat(p, &s) != 0) { *sz = -1; return -1; } *sz = (long long)s.st_size; return (long long)s.st_mtim.tv_sec * 1000000000LL + s.st_mtim.tv_nsec; }
+/* IDLE-COST FIX (audit 2026-12-24): the engine rewrites its frame bitmap (rgb_frame_*.raw, 1.6 MB), its 0-byte flag .gpu_enabled and the tiny active_gui_* / registry files on EVERY frame, with identical bytes. The (size, mtime) test below saw those as
+ * changes, so one idle window with a 1 Hz resident clock rebuilt the whole ui text about once a second instead of once per PRJ_FULL_MS. A bitmap or a 0-byte flag is read for its existence and size only (the build never reads the pixels); a small
+ * file (<= 256 bytes: flags, the window registry line) is compared by CONTENT when its mtime moved, so a real change of the same size (active_gui_is_typing 0 -> 1) is still seen at once. Everything else keeps (size, mtime ns). */
+static unsigned long long tr_hash(const char *p) { FILE *f = fopen(p, "rb"); unsigned long long h = 1469598103934665603ULL; int c; if (!f) return 0; while ((c = fgetc(f)) != EOF) { h ^= (unsigned char)c; h *= 1099511628211ULL; } fclose(f); return h ? h : 1; }
+static int tr_kind(const char *p, long long sz) { struct stat s; size_t n = strlen(p); if (sz < 0 || stat(p, &s) != 0 || !S_ISREG(s.st_mode)) return 0; if ((n > 4 && !strcmp(p + n - 4, ".raw")) || sz == 0) return 1; return sz <= 256 ? 2 : 0; }
 static void tr_note(const char *p) {
     if (!g_tracking) return;
     for (int i = 0; i < g_ntr; i++) { if (!strcmp(g_tr[i].path, p)) return; }
-    if (g_ntr >= PRJ_TRACK_MAX) { g_tr_over = 1; return; } g_tr[g_ntr].path = strdup(p); if (!g_tr[g_ntr].path) { g_tr_over = 1; return; } g_tr[g_ntr].mt = tr_sig(p, &g_tr[g_ntr].sz); g_ntr++;
+    if (g_ntr >= PRJ_TRACK_MAX) { g_tr_over = 1; return; } g_tr[g_ntr].path = strdup(p); if (!g_tr[g_ntr].path) { g_tr_over = 1; return; } g_tr[g_ntr].mt = tr_sig(p, &g_tr[g_ntr].sz); g_tr[g_ntr].kind = tr_kind(p, g_tr[g_ntr].sz); g_tr[g_ntr].h = g_tr[g_ntr].kind == 2 ? tr_hash(p) : 0; g_ntr++;
 }
 static void tr_reset(void) { for (int i = 0; i < g_ntr; i++) { free(g_tr[i].path); g_tr[i].path = NULL; } g_ntr = 0; g_tr_over = 0; }
 static int tr_changed(void) {      /* a file modified in the last 100 ms counts as changed: the filesystem clock is coarse, a second same-size write in the same tick would not move (size, mtime) */
     struct timespec n; clock_gettime(CLOCK_REALTIME, &n); long long now = (long long)n.tv_sec * 1000000000LL + n.tv_nsec;
-    for (int i = 0; i < g_ntr; i++) { long long sz, mt = tr_sig(g_tr[i].path, &sz); if (sz != g_tr[i].sz || mt != g_tr[i].mt || (mt > 0 && now - mt < 100000000LL)) return 1; } return 0; }
+    for (int i = 0; i < g_ntr; i++) {
+        long long sz, mt = tr_sig(g_tr[i].path, &sz); if (sz != g_tr[i].sz) return 1;
+        if (g_tr[i].kind == 1) continue;
+        if (g_tr[i].kind == 2) { if (mt == g_tr[i].mt && !(mt > 0 && now - mt < 100000000LL)) continue; if (tr_hash(g_tr[i].path) != g_tr[i].h) return 1; g_tr[i].mt = mt; continue; }
+        if (mt != g_tr[i].mt || (mt > 0 && now - mt < 100000000LL)) return 1;
+    } return 0; }
 static FILE *tr_fopen(const char *p, const char *m) { if (m && m[0] == 'r') tr_note(p); return fopen(p, m); }
 static DIR *tr_opendir(const char *p) { tr_note(p); return opendir(p); }
 static int tr_stat(const char *p, struct stat *s) { tr_note(p); return stat(p, s); }

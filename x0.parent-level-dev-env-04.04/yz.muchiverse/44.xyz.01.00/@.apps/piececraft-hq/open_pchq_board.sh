@@ -29,6 +29,9 @@ if [ -z "$HOUSE_ROOT" ] || [ ! -d "$HOUSE_ROOT" ]; then
     done
     HOUSE_ROOT="$_d"
 fi
+# 2026-12-24 (owner): no NEW window while the machine is busy, for agent and human; CPU_ADMIT_OVERRIDE="<reason>" only for testing limits (hq-cpu-safety section 13)
+ADMIT="$HOUSE_ROOT/&.widgits/_shared-lib/ops/+x/cpu_admit_op.+x"
+if [ -x "$ADMIT" ] && ! MSG=$("$ADMIT" "$HOUSE_ROOT" check open_pchq_board); then echo "board window NOT opened: $MSG (override only for testing limits: CPU_ADMIT_OVERRIDE=<reason>)"; exit 75; fi
 if [ ! -d "$HOUSE_ROOT/#.desktop" ]; then
     echo "open_pchq_board: could not resolve house root (arg='${1:-}')" >&2
     exit 1
