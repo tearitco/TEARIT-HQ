@@ -4632,11 +4632,40 @@ static int zoomed(int base_px) {
     return z;
 }
 
+/* LIVE root size (2026-12-23, owner: "i try to drag x11-hq screen to the new screen but it is locked").
+ * DisplayWidth/DisplayHeight are Xlib's copy of the screen size taken when THIS process connected; a
+ * renderer started before a second monitor was plugged in keeps the old width for its whole life
+ * (measured: the top bar stopped at x=347 = 2496 - 2149 on a 4416 wide root), so every clamp that used
+ * them pulled windows back onto the first monitor. The server's CURRENT root size is read with
+ * XGetWindowAttributes on the root window, at most once per 500 ms (CLOCK_MONOTONIC) per process, so the
+ * many calls per frame cost no round trip; if the call fails the connect-time value is used. A lost
+ * monitor shrinks the root, so a clamp against it still pulls a stranded window back inside. */
+static void kh_root_size(Display *d, int scr, int *w, int *h) {
+    static Display *c_d = NULL; static int c_scr = -1, c_w = 0, c_h = 0; static struct timespec c_t;
+    struct timespec now;
+    if (!d) { if (w) *w = 1920; if (h) *h = 1080; return; }   /* no connection yet: the headless numbers, never a crash */
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    if (c_d != d || c_scr != scr || c_w <= 0 || c_h <= 0 ||
+        (now.tv_sec - c_t.tv_sec) * 1000L + (now.tv_nsec - c_t.tv_nsec) / 1000000L >= 500 ||
+        now.tv_sec < c_t.tv_sec) {
+        XWindowAttributes wa;
+        if (XGetWindowAttributes(d, RootWindow(d, scr), &wa) && wa.width > 0 && wa.height > 0) {
+            c_w = wa.width; c_h = wa.height;
+        } else {
+            c_w = DisplayWidth(d, scr); c_h = DisplayHeight(d, scr);
+        }
+        c_d = d; c_scr = scr; c_t = now;
+    }
+    if (w) *w = c_w;
+    if (h) *h = c_h;
+}
+
 /* Screen dimensions - a constant under --headless (no dpy to ask), the
- * real X value otherwise. Every layout-path DisplayWidth/Height call
- * goes through these two so headless layout has a sane viewport. */
-static int kh_screen_w(void) { return g_headless ? 1920 : DisplayWidth(dpy, screen); }
-static int kh_screen_h(void) { return g_headless ? 1080 : DisplayHeight(dpy, screen); }
+ * LIVE root size otherwise (kh_root_size above, cached 500 ms). Every
+ * layout-path screen-size call goes through these two so headless layout
+ * has a sane viewport. */
+static int kh_screen_w(void) { int w = 1920; if (!g_headless) kh_root_size(dpy, screen, &w, NULL); return w; }
+static int kh_screen_h(void) { int h = 1080; if (!g_headless) kh_root_size(dpy, screen, NULL, &h); return h; }
 
 /* Screen-relative UI scale, restored to the pre-claude-merge behaviour
  * (&.widgits/_shared-lib/khtpm_ui_common.c kh_ui_apply_scale()/kh_auto_px(),
@@ -8651,7 +8680,7 @@ static void dock_draw_separators(Elem *page) {
 
 /* Screen-edge taskbar bars: packed cells, pdl offset, no X/! chrome. */
 static int layout_dock_bar(Elem *page) {
-    int is_bottom, sw, sh, y, i, ox, oy, hx, row_w, content_w = 0;
+    int is_bottom, sw, sh, y, i, ox, oy, hx, row_w, content_w = 0, bsw, bsh;
     if (!page || !window_is_dock()) return 0;
     kh_ui_apply_scale(); /* every DOCK_* constant below is scale-derived */
     is_bottom = elem_has_class(g_window, "dock-bottom");
@@ -8659,6 +8688,9 @@ static int layout_dock_bar(Elem *page) {
     generic_sbar_reset();
     sw = kh_screen_w();
     sh = kh_screen_h();
+    /* The BOTTOM bar keeps the size Xlib gave at connect time (bsw/bsh): only POSITION clamps follow the live root (kh_screen_w/h), so a monitor plugged in later does not stretch the bar across both screens or move it (2026-12-23; a bar started after the plug already spans what it saw). */
+    bsw = g_headless ? sw : DisplayWidth(dpy, screen);
+    bsh = g_headless ? sh : DisplayHeight(dpy, screen);
     load_theme_colors();
     load_dock_strip_offset(&ox, &oy);
     hx = ox;
@@ -8668,7 +8700,7 @@ static int layout_dock_bar(Elem *page) {
         int inset = ox;
         if (inset < 8) inset = 8;
         g_win_x = inset;
-        g_win_w = sw - inset * 2;
+        g_win_w = bsw - inset * 2;
         if (g_win_w < 80) g_win_w = 80;
     }
     y = 0;
@@ -9002,7 +9034,7 @@ static int layout_dock_bar(Elem *page) {
         int inset = ox;
         int bar_max;
         if (inset < 8) inset = 8;
-        bar_max = sw - inset * 2;
+        bar_max = bsw - inset * 2;
         if (bar_max < 80) bar_max = 80;
         g_win_x = inset;
         /* Margin keeps the bar visible above the Windows taskbar / WSLg edge. OS-dependent (owner 2026-12-19: native Linux sat 96 px too high): native Windows
@@ -9013,7 +9045,7 @@ static int layout_dock_bar(Elem *page) {
 #else
         if (getenv("WSL_DISTRO_NAME") || getenv("WSL_INTEROP")) bottom_margin = 96;
 #endif
-        g_win_y = sh - g_win_h - bottom_margin;
+        g_win_y = bsh - g_win_h - bottom_margin;
         if (g_win_y < 0) g_win_y = 0;
         g_win_w = (g_dock_bottom_fit_w >= 80 && g_dock_bottom_fit_w < bar_max) ? g_dock_bottom_fit_w : bar_max;   /* flex bottom bar keeps its fitted width */
     } else {
@@ -15822,7 +15854,7 @@ static void hq_idle_tick(void) {
             if (have && time(NULL) - s_t0 >= 3 && s_last_x != -99999 && rx != s_last_x) { s_dx = rx - cx0; s_dx_dirty = 1; s_dx_t = time(NULL); }
             if (s_dx_dirty && time(NULL) > s_dx_t) { slide_dx_put(g_window->label, s_dx); s_dx_dirty = 0; }   /* once the drag has settled for a second */
             nx = cx0 + s_dx;
-            { int scr_w = DisplayWidth(dpy, DefaultScreen(dpy)); if (nx > scr_w - g_win_w) nx = scr_w - g_win_w; }   /* a saved offset must not push it off a smaller screen */
+            { int scr_w = kh_screen_w(); if (nx > scr_w - g_win_w) nx = scr_w - g_win_w; }   /* a saved offset must not push it off a smaller screen (LIVE root width since 2026-12-23: a window may sit on a second monitor) */
             if (nx < 0) nx = 0;
             if (ny < 0) ny = 0;
             /* compare with the window's REAL position: y is always forced back to the anchor */
@@ -16905,8 +16937,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             /* coalesce the motion burst - only the final position matters */
             XEvent mdrain;
             while (XCheckTypedWindowEvent(dpy, win, MotionNotify, &mdrain)) *ev = mdrain;
-            int scr = DefaultScreen(dpy);
-            int maxw = DisplayWidth(dpy, scr), maxh = DisplayHeight(dpy, scr);
+            int maxw = kh_screen_w(), maxh = kh_screen_h();   /* LIVE root size since 2026-12-23 */
             int nw = g_resize_start_w + (ev->xmotion.x_root - g_resize_start_xr);
             int nh = g_resize_start_h + (ev->xmotion.y_root - g_resize_start_yr);
             if (nw < KH_WIN_MIN_W) nw = KH_WIN_MIN_W;
@@ -20953,8 +20984,8 @@ static void clamp_popup_to_screen(Display *dpy, int *x, int *y, int w, int h) {
     /* REAL 2026-08-06, user: context windows near bottom/side should open
      * in empty space (stay fully on-screen above taskbar, not clipped). */
     int scr = DefaultScreen(dpy);
-    int sw = DisplayWidth(dpy, scr);
-    int sh = DisplayHeight(dpy, scr);
+    int sw, sh;
+    kh_root_size(dpy, scr, &sw, &sh);   /* LIVE root size since 2026-12-23: a popup opened on a second monitor must not be pulled back onto the first */
     const int margin = 4;
     const int taskbar_reserve = 40; /* livedesk bar ~32px + padding */
     int usable_h = sh - taskbar_reserve;
