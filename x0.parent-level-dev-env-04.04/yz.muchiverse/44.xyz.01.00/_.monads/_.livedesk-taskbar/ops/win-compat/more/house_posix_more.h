@@ -172,6 +172,15 @@ ssize_t house_read(int fd, void *b, size_t n); ssize_t house_write(int fd, const
 #define write house_write
 #define close house_close
 #define fcntl house_fcntl
+struct flock { short l_type, l_whence; long long l_start, l_len; int l_pid; };
+#define F_GETLK 5
+#define F_SETLK 6
+#define F_SETLKW 7
+#define F_RDLCK 0
+#define F_WRLCK 1
+#define F_UNLCK 2
+#define asprintf __mingw_asprintf      /* MinGW shows them only when _GNU_SOURCE is set before the first header */
+#define vasprintf __mingw_vasprintf
 #define poll house_poll
 typedef unsigned long nfds_t;
 #define POLLNVAL 0x020

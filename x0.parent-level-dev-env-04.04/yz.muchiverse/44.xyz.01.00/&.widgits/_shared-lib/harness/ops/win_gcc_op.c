@@ -24,7 +24,7 @@ static const char *winpath(const char *a) {      /* /tmp/x and /c/x, also behind
 int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) argv[i] = (char *)winpath(argv[i]);
     char self[MAX_PATH], real[MAX_PATH * 2] = "", inc[MAX_PATH * 2], pre[MAX_PATH * 2], lib[MAX_PATH * 2], outexe[4096]; static char path[32768];
-    char **av = calloc((size_t)argc + 24, sizeof *av); int n = 0, link = 1, src = 0, oi = -1, plain = getenv("HARNESS_PLAIN_GCC") != NULL; intptr_t rc; char *save = NULL, *s;
+    char **av = calloc((size_t)argc + 40, sizeof *av); int n = 0, link = 1, src = 0, oi = -1, plain = getenv("HARNESS_PLAIN_GCC") != NULL; intptr_t rc; char *save = NULL, *s;
     GetModuleFileNameA(NULL, self, sizeof self); if ((s = strrchr(self, '\\'))) *s = 0;
     GetEnvironmentVariableA("PATH", path, sizeof path);
     for (char *d = strtok_s(path, ";", &save); d; d = strtok_s(NULL, ";", &save)) { size_t l = strlen(d); while (l && (d[l - 1] == '\\' || d[l - 1] == '/')) d[--l] = 0; if (!_stricmp(d, self)) continue; snprintf(real, sizeof real, "%s\\gcc.exe", d); if (GetFileAttributesA(real) != INVALID_FILE_ATTRIBUTES) break; real[0] = 0; }
@@ -43,14 +43,15 @@ int main(int argc, char **argv) {
         av[n++] = q("-include"); av[n++] = q("house_hide.h"); av[n++] = q("-include"); av[n++] = q(pre); av[n++] = q("-include"); av[n++] = q("house_posix_more.h");
     }
     for (int i = 1; i < argc; i++) {
-        if (i == oi && link) { const char *b = strrchr(argv[i], '/'); if (!strrchr(b ? b : argv[i], '.')) { snprintf(outexe, sizeof outexe, "%s.exe", argv[i]); av[n++] = q(outexe); continue; } }
-        if (!strcmp(argv[i], "-lutil") || !strcmp(argv[i], "-lrt") || !strcmp(argv[i], "-ldl") || !strcmp(argv[i], "-rdynamic") || !strcmp(argv[i], "-lX11")) continue;      /* part of libc or absent here */
+        if (i == oi && link) { const char *b = strrchr(argv[i], '/'); if (!strrchr(b ? b : argv[i], '.')) { snprintf(outexe, sizeof outexe, "%s.new.exe", argv[i]); av[n++] = q(outexe); continue; } }
+        if (!strcmp(argv[i], "-lutil") || !strcmp(argv[i], "-lrt") || !strcmp(argv[i], "-ldl") || !strcmp(argv[i], "-rdynamic") || !strcmp(argv[i], "-lXext")) continue;      /* part of libc or absent here */
+        if (!strcmp(argv[i], "-lX11")) { snprintf(lib, sizeof lib, "%s\\house_x11.a", self); if (GetFileAttributesA(lib) == INVALID_FILE_ATTRIBUTES) continue; av[n++] = q(lib); av[n++] = q("-lgdi32"); av[n++] = q("-luser32"); av[n++] = q("-lshlwapi"); av[n++] = q("-lshell32"); av[n++] = q("-lcomctl32"); av[n++] = q("-lcomdlg32"); av[n++] = q("-lm"); continue; }
         av[n++] = q(argv[i]);
     }
     if (!plain) av[n++] = q("-Wno-clobbered");      /* the shim's fork() holds a setjmp */
     if (!plain && link) { snprintf(lib, sizeof lib, "%s\\house_posix.a", self); av[n++] = q("-Wl,--whole-archive"); av[n++] = q(lib); av[n++] = q("-Wl,--no-whole-archive"); av[n++] = q("-Wl,--stack,0x800000"); av[n++] = q("-lshell32"); av[n++] = q("-lws2_32"); av[n++] = q("-lm"); }
     av[n] = NULL; rc = _spawnv(_P_WAIT, real, (const char *const *)av);
     if (rc && (s = getenv("HARNESS_GCC_LOG")) && freopen(s, "a", stderr)) { fprintf(stderr, "== %s\n", GetCommandLineA()); fflush(stderr); _spawnv(_P_WAIT, real, (const char *const *)av); }      /* a case shows only exit=1; this keeps the reason */
-    if (rc == 0 && oi > 0 && link) { const char *b = strrchr(argv[oi], '/'); if (!strrchr(b ? b : argv[oi], '.')) { snprintf(outexe, sizeof outexe, "%s.exe", argv[oi]); if (!MoveFileExA(outexe, argv[oi], MOVEFILE_REPLACE_EXISTING)) { fprintf(stderr, "win_gcc_op: cannot name %s\n", argv[oi]); return 1; } } }
+    if (rc == 0 && oi > 0 && link) { const char *b = strrchr(argv[oi], '/'); if (!strrchr(b ? b : argv[oi], '.')) { snprintf(outexe, sizeof outexe, "%s.new.exe", argv[oi]); if (!MoveFileExA(outexe, argv[oi], MOVEFILE_REPLACE_EXISTING)) { fprintf(stderr, "win_gcc_op: cannot name %s\n", argv[oi]); return 1; } } }
     return rc < 0 ? 127 : (int)rc;
 }

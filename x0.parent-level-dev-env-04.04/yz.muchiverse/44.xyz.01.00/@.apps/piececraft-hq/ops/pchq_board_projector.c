@@ -37,11 +37,16 @@
 #include "../../../&.widgits/_shared-lib/khtpm_locations.c"   /* loc_resolve_saved(): saved paths resolved against the live house root */
 #include "../../../&.widgits/_shared-lib/pchq_book_path.c"   /* bp_book_dir() / bp_list_books(): the one book locator (no symlinks, owner 2026-11-18) */
 #include <dirent.h>
-#ifndef _WIN32
+/* Windows, 2026-12-24: built through the harness front (build_sh_win.ps1) this file takes its Linux branches; house_posix_more.h gives fork, glob, popen through sh and /proc.
+ * The PRJ_WIN32 branches are for a plain MinGW build only. */
+#if defined(_WIN32) && !defined(HOUSE_POSIX_MORE_H)
+#define PRJ_WIN32
+#endif
+#ifndef PRJ_WIN32
 #include <glob.h>
 #endif
 
-#ifdef _WIN32
+#ifdef PRJ_WIN32
 #include <direct.h>
 #endif
 
@@ -53,7 +58,7 @@
  * spawns made that a storm). Linux deliberately keeps rescanning every
  * pass - a 30s blind window there would leave a relaunched board blank
  * until the next probe even though the engine is already up. */
-#ifdef _WIN32
+#ifdef PRJ_WIN32
 #define PCHQ_BV_RESCAN_SEC 30
 #endif
 #ifndef PCHQ_BV_SETTLE_S
@@ -63,7 +68,7 @@
 #define PCHQ_BV_RECHECK_S 10
 #endif
 
-#ifndef _WIN32
+#ifndef PRJ_WIN32
 /* N3 idle-cost gate (grok's back-to-sonnet-oc16): a pass rebuilt the whole ui text (dozens of files read, the maps dir scanned, entities emitted) every
  * 300 ms though it writes ui.txt only when the text differs. Every file, directory and stat the build touches is now recorded through these wrappers
  * with its (size, mtime ns) taken BEFORE it is read; the next passes only re-stat that list and skip the build while none changed. The inputs are
@@ -99,7 +104,12 @@ static int tr_stat(const char *p, struct stat *s) { tr_note(p); return stat(p, s
 static int tr_access(const char *p, int m) { tr_note(p); return access(p, m); }
 #define fopen(p, m) tr_fopen(p, m)
 #define opendir(p) tr_opendir(p)
+#ifdef HOUSE_POSIX_MORE_H      /* there stat is already a name for khtpm_stat, struct and call */
+#undef khtpm_stat
+#define khtpm_stat(p, s) tr_stat(p, s)
+#else
 #define stat(p, s) tr_stat(p, s)
+#endif
 #define access(p, m) tr_access(p, m)
 #endif
 
@@ -108,7 +118,7 @@ static int tr_access(const char *p, int m) { tr_note(p); return access(p, m); }
  * quoting; cmd.exe has neither, so the dir was never made and every
  * fopen(tmp_path,"w") + rename() below silently failed - the projector ran
  * forever publishing nothing. Call the platform mkdir directly instead. */
-#ifdef _WIN32
+#ifdef PRJ_WIN32
 static void ensure_dir(const char *p) {
     _mkdir(p);
 }
@@ -174,7 +184,7 @@ static size_t append_entity_sprites(char *ui, size_t off, const char *house, con
         p = q;
         if (!id[0]) continue;
         char dir[PATH_MAX] = "", chk[PATH_MAX];
-#ifndef _WIN32
+#ifndef PRJ_WIN32
         glob_t g; char pat[PATH_MAX];
         snprintf(pat, sizeof(pat), "%s/xyzfs/users/*/home/livedesk/pals/%s/sprite.csv", house, id);
         if (glob(pat, 0, NULL, &g) == 0 && g.gl_pathc > 0) {
@@ -441,7 +451,7 @@ static void read_kv(const char *path, const char *key, char *out, size_t outsz) 
  * session (not read directly by bv_dispatch.+x, which has no reason to
  * know about khtpm registries) as a plain "1"/"0" file - see
  * bv_dispatch.c's own read of it for the render-skip/pause logic. */
-#ifdef _WIN32
+#ifdef PRJ_WIN32
 /* REAL WIN FIX 2026-12-18: getppid() does not exist on Windows. The
  * renderer's pid is still what names the registry file, so walk the
  * process snapshot for this process's real parent instead of a guess. */
@@ -486,7 +496,7 @@ static int renderer_says_minimized(const char *house) {
  * overlay-receipt freshness: a receipt written within the last minute
  * means the engine is producing frames, keys included. */
 static int file_fresh_within(const char *path, long long max_age_ms) {
-#ifdef _WIN32
+#ifdef PRJ_WIN32
     WIN32_FILE_ATTRIBUTE_DATA fad;
     if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fad)) return 0;
     FILETIME now; GetSystemTimeAsFileTime(&now);
@@ -511,7 +521,7 @@ static int pchq_engine_state(const char *bv_session) {
         if (file_fresh_within(rp, 60000)) return 1;   /* CPU one-shot path: fresh overlay = engine alive */
         return 0;
     }
-#ifndef _WIN32
+#ifndef PRJ_WIN32
     char sp[64], sl[512]; snprintf(sp, sizeof sp, "/proc/%ld/stat", pid); FILE *sf = fopen(sp, "r");
     if (sf) { if (fgets(sl, sizeof sl, sf)) { char *rp = strrchr(sl, ')'); if (rp && rp[1] == ' ' && rp[2] == 'Z') { fclose(sf); return 0; } } fclose(sf); }
 #endif
@@ -594,7 +604,7 @@ static void run_page_hooks(const char *house, const char *pkg, const char *book,
             o[on] = 0; av[ac++] = o;
         }
         av[ac] = NULL;
-#ifdef _WIN32
+#ifdef PRJ_WIN32
         /* REAL WIN FIX 2026-12-18: fork/execv/waitpid do not exist on
          * Windows. Same contract: run the hook, give it 5 s, kill it if
          * it overruns. Quoting follows CommandLineToArgvW (the same rule
@@ -652,7 +662,7 @@ static const char *host_root(const char *house, const char *host_id) {
     if (g_board_pkg && g_board_pkg[0] && host_id && host_id[0]) {
         char alt[PATH_MAX], resolved[PATH_MAX];
         snprintf(alt, sizeof(alt), "%s/../%s", g_board_pkg, host_id);
-#ifdef _WIN32
+#ifdef PRJ_WIN32
         /* REAL WIN FIX 2026-12-18: MinGW has no POSIX realpath();
          * _fullpath is its CRT equivalent (absolute, normalized). */
         if (_fullpath(resolved, alt, PATH_MAX)) { snprintf(buf, sizeof(buf), "%s", resolved); return buf; }
@@ -684,7 +694,7 @@ static int find_board_session(const char *house, const char *host_id, char *out,
     FILE *hrf = fopen(hr_path, "w");
     if (hrf) { fprintf(hrf, "%s\n", house); fclose(hrf); }
 
-#ifdef _WIN32
+#ifdef PRJ_WIN32
     char cmd[PATH_MAX * 3];
     snprintf(cmd, sizeof(cmd),
              "set \"PRISC_PROJECT_ROOT=%s\" && \"%s\\&.widgits\\board-viewer\\ops\\+x\\ledger_peers.exe\" widget 2>nul",
@@ -905,7 +915,7 @@ static void quad_text_panes(const char *root, unsigned char *o, int w, int h, in
     }
     struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
     struct tm tmv;
-#ifdef _WIN32
+#ifdef PRJ_WIN32
     localtime_s(&tmv, &ts.tv_sec);   /* REAL WIN FIX 2026-12-18: MinGW's CRT has localtime_s, not localtime_r under strict c11 */
 #else
     localtime_r(&ts.tv_sec, &tmv);
@@ -1028,7 +1038,7 @@ int main(int argc, char **argv) {
     g_board_pkg = pkg;
 
     char out_path[PATH_MAX], tmp_path[PATH_MAX], menu_path[PATH_MAX];
-#ifdef _WIN32
+#ifdef PRJ_WIN32
     char state_dir[PATH_MAX];
     snprintf(state_dir, sizeof(state_dir), "%s/state", pkg);
     ensure_dir(pkg);
@@ -1053,14 +1063,14 @@ int main(int argc, char **argv) {
      * then only re-scan when we don't have one or the cached dir has
      * disappeared (session ended). */
     static char bv_cache[PATH_MAX] = "";
-#ifdef _WIN32
+#ifdef PRJ_WIN32
     static time_t bv_last_scan = 0;
 #endif
 
     long long last_full_ms = 0; unsigned long n_build = 0, n_skip = 0; const char *want_stats = getenv("PCHQ_PROJ_STATS");
     for (;;) {
         { char fsd[PATH_MAX]; snprintf(fsd, sizeof fsd, "%s/state", pkg); feed_sync(fsd); }      /* FEED PER WINDOW: this window's own copy of the game feed (a no-op without state/feed_sync.pdl) */
-#ifndef _WIN32
+#ifndef PRJ_WIN32
         {   struct timespec tsn; clock_gettime(CLOCK_MONOTONIC, &tsn); long long nowm = (long long)tsn.tv_sec * 1000LL + tsn.tv_nsec / 1000000;
             if (g_ntr > 0 && !g_tr_over && nowm - last_full_ms < PRJ_FULL_MS && !tr_changed()) { n_skip++; usleep(300000); continue; }      /* nothing it reads changed: same ui, no rebuild */
             last_full_ms = nowm; tr_reset(); g_tracking = 1; n_build++;
@@ -1081,7 +1091,7 @@ int main(int argc, char **argv) {
              * came straight back. Rate-limit the rescan instead: identical
              * behaviour whenever a session is present (still zero rescans), and
              * when there is none it drops to one probe per RESCAN window. */
-#ifdef _WIN32
+#ifdef PRJ_WIN32
             time_t now = time(NULL);
             if (bv_cache[0] && stat(bv_cache, &cst) == 0 && S_ISDIR(cst.st_mode)) {
                 snprintf(bv, sizeof(bv), "%s", bv_cache);
@@ -1194,7 +1204,7 @@ int main(int argc, char **argv) {
             FILE *pf = fopen(pp, "r");
             if (pf) { if (fgets(pline, sizeof pline, pf)) { int wpid = atoi(pline); if (wpid > 1) { char tmp[72]; snprintf(tmp, sizeof tmp, "%s #%d", engine_label, wpid); snprintf(engine_label, sizeof engine_label, "%s", tmp); } } fclose(pf); }
         }
-#if !defined(_WIN32) && !defined(PCHQ_NO_ESC_FIRST)
+#if !defined(PRJ_WIN32) && !defined(PCHQ_NO_ESC_FIRST)
         {   /* D117 (2026-11-22): ESC BACKS OUT ONE LEVEL on every board of this projector (owner 2026-11-05; petslike_core publishes it for its boards): while the xelector holds a possession, publish
              * <board>/state/esc_first.txt = 57 ('9', the release key) ONCE per possession; khtpm_core_render sends it for the next Esc and deletes the file, so the first Esc releases, the second leaves In.
              * Once per possession (last_pub) so a release in flight never re-arms a second 9 (which would possess again). */
@@ -1518,7 +1528,7 @@ int main(int argc, char **argv) {
             if (w) { fputs(ui, w); fclose(w); rename(tmp_path, out_path); }
             snprintf(last, sizeof(last), "%s", ui);
         }
-#ifndef _WIN32
+#ifndef PRJ_WIN32
         g_tracking = 0;
 #endif
         usleep(300000);

@@ -489,8 +489,13 @@ ssize_t house_read(int fd, void *b, size_t n) {
     if (fd >= 0 && g_nb[fd] && pipe_has(fd) == 0) { errno = EAGAIN; return -1; } return _read(fd, b, n > 1 << 30 ? 1u << 30 : (unsigned)n); }
 ssize_t house_write(int fd, const void *b, size_t n) { int r; if (fd >= SK0) return hs_send(fd, b, n, 0); if (pty_of(fd)) { DWORD k; if (WriteFile(pty_of(fd)->in, b, (DWORD)n, &k, NULL)) return (ssize_t)k; errno = EIO; return -1; } r = _write(fd, b, n > 1 << 30 ? 1u << 30 : (unsigned)n); if (r < 0 && errno == EINVAL && pipe_has(fd) != -2) errno = EPIPE; return r; }
 int house_close(int fd) { struct pty *pt = fd >= SK0 ? NULL : pty_of(fd); if (pt) { CloseHandle(pt->in); if (!pt->over) { pt->over = 1; HANDLE t = CreateThread(NULL, 0, pty_close, (LPVOID)pt->pc, 0, NULL); if (t) CloseHandle(t); } pt->pc = NULL; } if (fd >= SK0) { SOCKET s = sk(fd); if (s == INVALID_SOCKET) { errno = EBADF; return -1; } g_skused[fd - SK0] = 0; return closesocket(s) ? sk_err() : 0; } if (fd >= 0 && fd < SK0) g_nb[fd] = 0; if (fd >= 0 && fd < 2048) g_pfd[fd] = 0; return _close(fd); }
+int flock(int fd, int operation);
 int house_fcntl(int fd, int cmd, ...) {
-    va_list v; int a; va_start(v, cmd); a = va_arg(v, int); va_end(v);
+    va_list v; int a; va_start(v, cmd); if (cmd >= 5 && cmd <= 7) { struct flk { short type, whence; long long start, len; int pid; } *k = va_arg(v, struct flk *); int r; va_end(v);      /* record locks: only the whole file, which is how the house uses them */
+        if (k->start || k->len || k->whence) { errno = EINVAL; return -1; }
+        r = flock(fd, k->type == 2 ? 8 : (k->type ? 2 : 1) | (cmd == 7 ? 0 : 4)); if (cmd != 5) { if (r && errno == EWOULDBLOCK) errno = EAGAIN; return r; }
+        if (r) k->type = 1; else { flock(fd, 8); k->type = 2; } return 0; }
+    a = va_arg(v, int); va_end(v);
     if (cmd == 4) { u_long on = (a & 0x8000000) != 0; if (fd >= SK0) return ioctlsocket(sk(fd), FIONBIO, &on) ? sk_err() : 0; if (fd >= 0) g_nb[fd] = (char)on; return 0; }
     if (cmd == 3) return fd < SK0 && fd >= 0 && g_nb[fd] ? 0x8000000 : 0;
     if (cmd == 2 && fd >= 0 && fd < SK0) SetHandleInformation((HANDLE)_get_osfhandle(fd), HANDLE_FLAG_INHERIT, a & 1 ? 0 : HANDLE_FLAG_INHERIT);
