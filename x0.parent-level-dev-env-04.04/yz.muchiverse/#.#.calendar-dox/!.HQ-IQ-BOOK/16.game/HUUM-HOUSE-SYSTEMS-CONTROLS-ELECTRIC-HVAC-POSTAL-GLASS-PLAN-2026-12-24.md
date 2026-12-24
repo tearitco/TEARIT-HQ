@@ -17,7 +17,7 @@ Owner words (2026-12-24): "my controls are messed up again. who is possessed? wh
 ## 3. The standard I must follow from now on (owner: "test and fix as you go")
 Before saying a controls change works: skill `controls-checklist` (run `controls_check_op ... gate <group>`), the rule "test the OUTCOME in the user's state" (AGENTS.md 2026-12-23), a NEW window, the owner's own path (real key presses, In: ON), every camera mode, and a photo I opened. Acceptance for huum (each a harness case or a dated photo): (a) a new window opens CONTROLLING the player (HUD names who); (b) arrows move that person; (c) first person shows hands, no gun; (d) the hotbar shows house items, not Doom ammo; (e) `]` / `[` cycles the residents and the HUD names the one possessed; (f) a pad stick does the same as the arrows. Not done yet: all six.
 
-## 4. GLASS: DONE 2026-12-24 (numbers + a partial photo)
+## 4. GLASS: REPLACED 2026-12-24 late, see section 9 (the geom3d panes below floated and were opaque; the text is kept as history)
 A window is a low wall cell (letter X, sill 1 m, nothing above; the engine has no transparent block). `huum_interior_op build` now writes one see-through geom3d pane per window cell (material `cglass`, 1.0 to 2.95 m, with a sill and a head bar, turned along its wall): 47 panes for 47 windows, in `interior/geom3d.txt`. Observed: 864 shapes loaded, 0 dropped; a photo from the north shows the panes as pale blue slivers above the wall line. NOT checked: from inside at eye height; the cell is still solid; D295 (breakable glass by CQC) is still design only.
 
 ## 5. ELECTRICITY, LIGHT, HVAC, OUTHOUSE: the model (design; slice 1 in place)
@@ -50,3 +50,26 @@ Owner: "after u fix controls we will make a copy of huum:interior with different
 - **Skill DONE:** `.claude/skills/user-control-troubleshooting/SKILL.md` (reproduce in his state, state files, relay keys, the acceptance matrix with today's status, traps, cleanup). Keep it current until every row passes.
 - **Tutorials, data layer DONE and measured:** `@.apps/huum/tutorials.pdl` + `tutorials/huum_take_a_body.pdl` (+ `.lines.pdl`): `harness_menu_op tutorials list <house> huum interior` printed `1 Take a body<TAB>huum_take_a_body`; case `tutorials` still 30/0. The lesson only states what I MEASURED (open, `poss - press ] ...`, `]` gives `poss rig:asa`) and lists the known bugs in its NOTE; it gets a NEW id when the controls are fixed. The standard is decision D218 (the top `?` cell reads `@.apps/<book>/tutorials.pdl` through `harness_menu_op tutorials`), HQ-IQ-BOOK `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` sections 17 and 18.
 - **The "?" cell on the rpg-edit board: NOT BUILT.** The rpg-edit board bar (`@.apps/rpg-edit-hq/pchq-board.xhtpm`) has no `?` cell (observed in the photos: In, book, page, Menu, Pals, palettes, Tools, chat, Shop, Player). Job for Grok (A2): find how the top taskbar `?` cell calls `harness_menu_op tutorials list/show` (I did not find the wiring with a grep: say where), then draft the same cell for the board bar showing the tutorials of the displayed book and page, as a diff in a scratch copy, plus a harness case; other projects may already do this (rmmc, doom, 0_the_title_screen have `tutorials.pdl`): list which ones show it in their own window.
+
+## 9. Glass and mirrors as engine CELL SHAPES, the beta island names, DONE vs NOT DONE (2026-12-24 late)
+Owner: "glass is floating. it also needs alpha. we can do a mirror effect. the beta island will have different names. do what you can on the lists, document done vs not."
+- **Why the panes floated and were opaque:** geom3d shapes are opaque boxes at fixed heights, and the first version put the pane 1.0 to 2.95 against a wall that is a low sill cell. The engine ALREADY has what was asked: the GPU shader draws a `voxedit.txt` cell of shape 6 as see-through glass (about 35 percent) and shape 7 as a MIRROR that reflects the scene once (D197, D198, `bv_raymarch.frag`). No engine change was needed.
+- **What I built (observed):** `huum_interior_op build` now writes `interior/voxedit.txt` (`x z level slot shape`): glass shape 6 on the open levels 2 and 3 of every window cell (it sits on the sill, meets the wall top), and one mirror shape 7 (levels 1 and 2) in the west wall of each bathroom (island cells 56,58 and 76,58). The old geom3d panes are gone (`grep glass_` = 0). Live: 94 glass rows (47 cells x 2), 4 mirror rows. A new reload of the desk showed pale blue translucent blocks IN the wall line of the south wall (opened photo). Case `huum_glass` 4/0 (hand values, negative controls), `huum_interior` 22/0.
+- **NOT verified:** the mirror itself (I could not frame a bathroom mirror at eye level in my one try: a pale blue patch on a wall in the overhead photo may be it, unproven); glass from inside at eye height; what the glass looks like against a bright sky. The cell stays solid.
+- **CPU fallback:** the engine's CPU path draws these cells as full cubes (D195 stopgap), so a machine without the GPU path sees opaque blocks.
+- **Beta island names (design, not built):** the alpha and beta copies (section 8) differ in WORDS as well as colours: every place name and room label on the island comes from the style variant (a `NAMES` section in each variant's data: island, house, room names), never from code. Names are not invented here: Grok drafts them, the owner picks. Build order unchanged: the controls matrix first.
+### Done vs not done (the whole list, 2026-12-24)
+| Item | Status |
+|---|---|
+| 70-item Grok library placed (241 copies), rugs and mats on floors | DONE, photo opened |
+| Glass in windows (alpha) | DONE by shape 6, translucent blocks seen; inside view unverified |
+| Mirrors | BUILT (shape 7, 4 rows), not yet seen |
+| Electric classification of every furniture kind | DONE (case `huum_electric` 5/0) |
+| Wiring graph, switches, breakers, generator, power_op | NOT BUILT (Grok jobs B, D) |
+| HVAC / thermostats / climate_op | NOT BUILT (job C) |
+| Outhouse, mailbox, generator shapes | NOT BUILT (job D) |
+| Postal ledger and postal_op | NOT BUILT (design in section 6, job E) |
+| Event pages and Systems menu | NOT BUILT (job F) |
+| Controls fixed (matrix, skill) | NOT FIXED: matrix rows 1, 4, 6 fail (a reload of the desk also drops the possession: the HUD went back to `poss - press ] to take a body`) |
+| Tutorial data (huum lesson) | DONE; the `?` cell on the rpg-edit board NOT BUILT (job A2) |
+| Alpha/beta copies, white walls, new names | NOT STARTED (after controls, job A3) |

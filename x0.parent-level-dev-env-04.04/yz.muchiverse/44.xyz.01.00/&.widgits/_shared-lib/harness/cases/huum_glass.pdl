@@ -1,0 +1,20 @@
+# huum_glass (2026-12-24, owner: "glass is floating, it needs alpha, we can do mirrors"): the first try (geom3d panes) floated and was opaque; glass and mirrors are now the engine's own CELL SHAPES, projected into the desk's voxedit.txt (rows `x z level slot shape`, shape 6 = see-through glass block, 7 = mirror block; the shader does the alpha and the reflection).
+# Hand values (observed counts of the data, checked by hand): the scratch house here has NO island, so every one of the 74 window cells of windows.pdl stays a window: 74 x 2 open levels (2 and 3, above the 1 m sill) = 148 glass rows (shape 6); the LIVE island house turns windows with no room behind them into grass and keeps 47 cells = 94 rows; 2 bathrooms x 2 levels (1 and 2) = 4 mirror rows (shape 7). NEGATIVE controls: with windows.pdl removed there is NO glass (0) and the same 4 mirrors; the live count 94 is not this count.
+RESULTS | ../results/huum_glass.txt
+CASE    | huum_glass
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+RUN | rm | -f | $T/house/@.apps/huum/interior/island.pdl
+COPYDIR | @.apps/doom/hangar | house/@.apps/doom/hangar
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+EXPECT_EXIT | 0 | the-house-builds-with-windows
+RUN | sh | -c | V=$T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/voxedit.txt; echo glass=$(awk '$5==6' $V \p wc -l) mirrors=$(awk '$5==7' $V \p wc -l)
+EXPECT_OUT | glass=148 mirrors=4 | every-window-cell-gets-two-glass-levels-and-each-bathroom-a-two-level-mirror
+EXPECT_OUT_LACKS | glass=94 | negative-control-the-island-count-is-not-the-count-of-the-island-less-scratch-house
+RUN | rm | -f | $T/house/@.apps/huum/interior/windows.pdl
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+RUN | sh | -c | V=$T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/voxedit.txt; echo glass=$(awk '$5==6' $V \p wc -l) mirrors=$(awk '$5==7' $V \p wc -l)
+EXPECT_OUT | glass=0 mirrors=4 | negative-control-no-windows-file-means-no-glass-but-the-mirrors-stay
+CLEAN |

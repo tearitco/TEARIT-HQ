@@ -319,6 +319,19 @@ static void scenery_check(void) {      /* kinds exist, every row stands on land 
 /* DECOR (2026-12-24, owner: real-shaped rugs, mats, paintings, utensils everywhere, logically): the pure block _shared-lib/decor_place.c puts the items of interior/decor/items.geom3d.txt into the rooms by interior/decor/place_rules.pdl
  * and writes the desk's geom3d.txt (the engine draws up to 12288 such shapes; boxes are capped at 128). No decor folder = no geom3d.txt (a stale one is removed). The house stamp offset (ox, oy) is added when the island is on. A refusal (a rule naming a missing item) is an error. */
 static char *slurp_all(const char *p) { FILE *f = fopen(p, "r"); long n; char *b; if (!f) return NULL; fseek(f, 0, SEEK_END); n = ftell(f); fseek(f, 0, SEEK_SET); b = (char *)malloc((size_t)n + 1); if (!b) { fclose(f); return NULL; } n = (long)fread(b, 1, (size_t)n, f); b[n] = 0; fclose(f); return b; }
+/* GLASS AND MIRRORS as real engine CELL SHAPES (2026-12-24; the first try was geom3d panes, which the owner saw FLOATING and opaque): the GPU shader already draws a voxedit cell of shape 6 as a see-through GLASS block (about 35 percent glass over what lies behind) and shape 7 as a MIRROR block that reflects once
+ * (bv_raymarch.frag). The desk's voxedit.txt rows are `x z level slot shape` (level 0 = the floor block). A window is a low wall cell (letter X, sill 1 high, nothing above it up to the wall top): GLASS fills the open levels above the sill (GLASS_LO..GLASS_HI), so it sits on the sill and meets the wall top by construction, with real alpha.
+ * Every bathroom gets one MIRROR block in the middle of its west wall ring at head height (levels 1 and 2). The island offset is added when the island is on. */
+#define GLASS_LO 2
+#define GLASS_HI 3
+static int write_voxedit(const char *dir) {
+    char *o = (char *)malloc(262144); size_t k = 0;
+    if (!o) return 0;
+    k += (size_t)snprintf(o + k, 262144 - k, "# PROJECTION of huum_interior_op build (never hand-edit): voxedit rows x z level slot shape. shape 6 = GLASS window block, 7 = MIRROR block (engine cell shapes).\n");
+    for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) if (grid[y][x] == 'X') { for (int l = GLASS_LO; l <= GLASS_HI; l++) k += (size_t)snprintf(o + k, 262144 - k, "%d %d %d 1 6\n", x + (island_on ? ox : 0), y + (island_on ? oy : 0), l); }
+    for (int i = 0; i < nr; i++) if (!strcmp(R[i].kind, "bathroom")) { for (int l = 1; l <= 2; l++) k += (size_t)snprintf(o + k, 262144 - k, "%d %d %d 1 7\n", R[i].x + (island_on ? ox : 0), R[i].y + R[i].h / 2 + (island_on ? oy : 0), l); }
+    { int ok = write_text(dir, "voxedit.txt", o); free(o); return ok; }
+}
 static int write_decor(const char *dir) {
     char p[1300], *in[4] = { NULL, NULL, NULL, NULL }; static char out[4 * 1024 * 1024], err[300]; int placed = 0, ok = 1; long n;
     const char *nm[4] = { "huum-interior.pdl", "decor/items.geom3d.txt", "decor/items.index.pdl", "decor/place_rules.pdl" };
@@ -329,14 +342,6 @@ static int write_decor(const char *dir) {
     n = dp_run(in[0], in[1], in[2], in[3], out, sizeof out, &placed, err, sizeof err, island_on ? (double)ox : 0.0, island_on ? (double)oy : 0.0);
     for (int i = 0; i < 4; i++) free(in[i]);
     if (n < 0) { BAD("decor: %s", err); return 0; }
-    /* GLASS (2026-12-24, owner: "i still dont see glass in the windows, it looks OPEN"): a window is a low wall cell (letter X, a sill 1 m high, nothing above: the engine has no transparent BLOCK), so every window cell gets a see-through geom3d pane (material cglass, 1.0 to 2.95 m) with a sill and a top bar, turned along the wall it sits in. geom3d shapes are real geometry, so the pane is closed to the eye but the cell stays as the rules made it (solid, nobody walks through). */
-    { size_t o2 = (size_t)n; int nw = 0; double gx = island_on ? (double)ox : 0.0, gy = island_on ? (double)oy : 0.0;
-      for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { if (grid[y][x] != 'X') continue;
-          int lr = (x > 0 && (grid[y][x - 1] == 'W' || grid[y][x - 1] == 'X')) && (x + 1 < gw && (grid[y][x + 1] == 'W' || grid[y][x + 1] == 'X')); double hx = lr ? 0.5 : 0.04, hy = lr ? 0.04 : 0.5, cx = x + 0.5 + gx, cy = y + 0.5 + gy;
-          int w2 = snprintf(out + o2, sizeof out - o2, "GEO | BOX | glass_%d_%d | 1.000 | 2.950 | 0 | cglass | cglass | %.3f | %.3f | %.3f | %.3f | #bfe3f2\nGEO | BOX | sill_%d_%d | 0.980 | 1.050 | 0 | cwhite | cwhite | %.3f | %.3f | %.3f | %.3f | #f4f1e8\nGEO | BOX | head_%d_%d | 2.950 | 3.000 | 0 | cwhite | cwhite | %.3f | %.3f | %.3f | %.3f | #f4f1e8\n", x, y, cx, cy, hx, hy, x, y, cx, cy, lr ? 0.5 : 0.09, lr ? 0.09 : 0.5, x, y, cx, cy, lr ? 0.5 : 0.09, lr ? 0.09 : 0.5);
-          if (w2 < 0 || o2 + (size_t)w2 >= sizeof out) { break; }
-          o2 += (size_t)w2; nw++; }
-      n = (long)o2; (void)nw; }
     out[n] = 0; return write_text(dir, "geom3d.txt", out);
 }
 static int write_scenery(const char *dir) {
@@ -413,6 +418,7 @@ static int build(void) {
             if (!write_scenery(dir)) return 9;
         } else { snprintf(q, sizeof q, "%s/scenery.txt", dir); remove(q); }
         if (!write_decor(dir)) return 9;
+        if (!write_voxedit(dir)) return 9;
     }
     return 0;
 }
