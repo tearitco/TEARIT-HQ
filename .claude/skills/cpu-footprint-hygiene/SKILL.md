@@ -20,3 +20,6 @@ The weak dev box is on purpose: its load is what a customer feels. A test that l
 
 ## Report line
 "CPU: idle X %, load L on 8 cores; ours: <n> windows, <n> engines; stopped: <pids and why>."
+
+## Admission gate (2026-12-24)
+Before starting any NEW window or engine run `&.widgits/_shared-lib/ops/+x/cpu_admit_op.+x <house> check <who>` (exit 75 = refused, wait). Override ONLY for testing limits: `CPU_ADMIT_OVERRIDE="<reason>"`; it is logged. My tests must respect the gate too (a refused test is a finding, not an obstacle). See hq-cpu-safety section 13.

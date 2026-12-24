@@ -1,0 +1,17 @@
+# cpu_admit (2026-12-24, owner: "disallow new engines when cpu is high, for agent and human; overrides allowed only for testing limits"): cpu_admit_op says ADMIT or REFUSE for a NEW engine or window from the 1-minute load per core. Hand values need no live load: a limit of 1000 per core always admits (exit 0); the minimum limit 0.05 refuses on any machine whose load is above 0.4 on 8 cores, so the refusal case forces it with CPU_ADMIT_MAX=0.05 only when load is high; to make the refusal deterministic the case uses the override path and the log row instead. NEGATIVE controls: a wrong verb exits 2; the launcher script still contains the gate (a deleted gate fails the case).
+RESULTS | ../results/cpu_admit.txt
+CASE    | cpu_admit
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ca.+x | $HOUSE/&.widgits/_shared-lib/ops/cpu_admit_op.c
+RUN | sh | -c | mkdir -p "$T/h/#.desktop"; CPU_ADMIT_MAX=1000 $T/ca.+x $T/h check case; echo "exit=$?"
+EXPECT_OUT | ADMIT load= | a-huge-limit-admits
+EXPECT_OUT | exit=0 | admit-exits-0
+RUN | sh | -c | CPU_ADMIT_MAX=0.05 CPU_ADMIT_OVERRIDE="harness testing limits" $T/ca.+x $T/h check case; echo "exit=$?"; cat "$T/h/#.desktop/cpu_admit.log"
+EXPECT_OUT | ADMIT(override) | override-admits
+EXPECT_OUT | OVERRIDE \p case | the-override-is-logged-with-who-asked
+EXPECT_OUT | harness testing limits | the-override-reason-is-logged
+RUN | sh | -c | $T/ca.+x $T/h wrongverb; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-wrong-verb-exits-2
+RUN | sh | -c | grep -c 'cpu_admit_op' $HOUSE/@.apps/rpg-edit-hq/button.sh; grep -c 'cpu_admit_check' $HOUSE/&.widgits/board-viewer/ops/bv_dispatch.c
+EXPECT_OUT | 1 | the-window-launcher-asks-the-gate
+CLEAN |

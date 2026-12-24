@@ -28,6 +28,7 @@
  */
 #define _GNU_SOURCE
 #include "bv_move_range.c"   /* shared Move range finder + animation helpers */
+#include "../../_shared-lib/cpu_admit.c"   /* cpu_admit_check: no NEW engine while the machine is busy (owner 2026-12-24); CPU_ADMIT_OVERRIDE for testing limits only */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,6 +96,8 @@ static int engine_respawn_due(void) {
     return !(last > 0 && now >= last && now - last < ENGINE_SPAWN_GAP_MS);
 }
 static int engine_spawn_allowed(void) {
+    { double ld; int cn, ovr; if (!cpu_admit_check(&ld, &cn, NULL, &ovr)) { char hp[4400]; pj(hp, sizeof hp, "pieces/display/.engine_held"); FILE *hf = fopen(hp, "w"); if (hf) { fprintf(hf, "engine start held: machine busy (load %.2f on %d cores); retrying\n", ld, cn); fclose(hf); } return 0; } }   /* refuse BEFORE stamping the gap, so the next tick asks again; the projection .engine_held says why */
+    { char hp2[4400]; pj(hp2, sizeof hp2, "pieces/display/.engine_held"); unlink(hp2); }   /* admitted: drop a stale hold note */
     char sp[4400]; pj(sp, sizeof sp, "pieces/display/.engine_spawn_ms"); long long last = 0, now = mono_ms(); FILE *f = fopen(sp, "r");
     if (f) { if (fscanf(f, "%lld", &last) != 1) last = 0; fclose(f); }
     if (last > 0 && now >= last && now - last < ENGINE_SPAWN_GAP_MS) return 0;
