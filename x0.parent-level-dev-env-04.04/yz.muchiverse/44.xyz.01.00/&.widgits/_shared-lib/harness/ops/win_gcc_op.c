@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     }
     for (int i = 1; i < argc; i++) {
         if (i == oi && link) { const char *b = strrchr(argv[i], '/'); if (!strrchr(b ? b : argv[i], '.')) { snprintf(outexe, sizeof outexe, "%s.exe", argv[i]); av[n++] = q(outexe); continue; } }
-        if (!strcmp(argv[i], "-lutil") || !strcmp(argv[i], "-lrt") || !strcmp(argv[i], "-ldl") || !strcmp(argv[i], "-rdynamic")) continue;      /* part of libc or absent here */
+        if (!strcmp(argv[i], "-lutil") || !strcmp(argv[i], "-lrt") || !strcmp(argv[i], "-ldl") || !strcmp(argv[i], "-rdynamic") || !strcmp(argv[i], "-lX11")) continue;      /* part of libc or absent here */
         av[n++] = q(argv[i]);
     }
     if (!plain) av[n++] = q("-Wno-clobbered");      /* the shim's fork() holds a setjmp */

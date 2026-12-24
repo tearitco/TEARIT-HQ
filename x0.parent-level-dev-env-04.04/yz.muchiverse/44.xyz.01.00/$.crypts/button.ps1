@@ -283,7 +283,29 @@ function Invoke-CompileKhtpm {
     return $rc
 }
 
+# Window positions (2026-12-24, twin of layout_save / layout_restore in button.sh): the row `STATE | restore-windows | 1` in autostart.pdl switches it, absent = off. While the marker of
+# the CPU guard exists a save is skipped, because the windows it ended are already gone. The restore runs on by itself: opening a window can take a minute.
+$WL = Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\win_layout_op.exe"
+$WL_FILE = Join-Path $HOUSE "#.desktop\window_layout.pdl"
+$WL_KILLED = Join-Path $HOUSE "#.desktop\window_layout.guard_killed"
+function Test-RestoreWindows {
+    if (-not (Test-Path -LiteralPath $WL) -or -not (Test-Path -LiteralPath $PDL)) { return $false }
+    foreach ($l in [System.IO.File]::ReadAllLines($PDL)) { if ($l -cmatch '^STATE\s*\|\s*restore-windows\s*\|\s*(\S+)') { return ($Matches[1] -eq "1") } }
+    return $false
+}
+function Invoke-LayoutSave {
+    if ((Test-Path -LiteralPath $WL_KILLED) -or -not (Test-RestoreWindows)) { return }
+    $p = Start-Process -FilePath $WL -ArgumentList "save", "`"$HOUSE`"", "`"$WL_FILE`"", "--xgeom" -WindowStyle Hidden -PassThru
+    if (-not $p.WaitForExit(10000)) { Write-Host "  window positions: the save is slow, going on" }
+}
+function Invoke-LayoutRestore {
+    if (-not (Test-RestoreWindows) -or -not (Test-Path -LiteralPath $WL_FILE)) { return }
+    Start-Process -FilePath $WL -ArgumentList "restore", "`"$HOUSE`"", "`"$WL_FILE`"" -WindowStyle Hidden | Out-Null
+    Remove-Item -LiteralPath $WL_KILLED -ErrorAction SilentlyContinue
+    Write-Host "  window positions: opening the saved windows again"
+}
 function Invoke-KillLivedesk {
+    Invoke-LayoutSave      # before anything is stopped
     Write-Host "Stopping KHTPM processes (name-only)..."
     $names = @("tp_desktop_window", "tp_desktop_window_rgb", "tp_taskbar",
                "khtpm_strip_parser", "khtpm_taskbar_manager_main", "crypt_autostart",
@@ -359,6 +381,7 @@ function Invoke-Run {
     }
     if ($null -eq $rc) { $rc = 0 }
     Write-Host "crypt_autostart exit=$rc"
+    if ($rc -eq 0) { Invoke-LayoutRestore }
     return $rc
 }
 

@@ -22,7 +22,7 @@
  * save with no open book window leaves the old file alone (after a crash the desktop may be empty for a moment; an empty save would erase the memory).
  * Never kills anything, never writes any file but the out.pdl and (put back) last_book.txt. Judge: jobs/win_layout_judge.txt.
 * Also (2026-12-22): TOOL rows for tool windows in TOOLS[] (co-lab); see load_tools.
- * Build: gcc -std=gnu11 -O2 -Wall -Wextra -o ops/+x/win_layout_op.+x ops/win_layout_op.c -lX11 */
+ * Build: gcc -std=gnu11 -O2 -Wall -Wextra -o ops/+x/win_layout_op.+x ops/win_layout_op.c -lX11      (Windows: build_khtpm_strip_win.ps1, no X11) */
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <dirent.h>
@@ -30,9 +30,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#else
+#include <sys/wait.h>
 #include <X11/Xlib.h>
+#endif
 
 #define PB 4352
 #define MAXW 64
@@ -43,6 +48,123 @@ typedef struct { int pid; unsigned long win; int x, y, w, h, min; char app[128],
 static const struct { const char *title, *name, *launcher; } TOOLS[] = { { "Co-lab-h-ai", "co-lab-hai", "&.hq-apps/co-lab-hai/button.sh" } };
 #define NTOOLS ((int)(sizeof TOOLS / sizeof TOOLS[0]))
 typedef struct { int tool, pid; unsigned long win; int x, y, w, h, min; } ToolWin;
+
+/* ---- the calls that differ per OS (Windows twins 2026-12-24) ----
+ * proc_alive / proc_cmdline: with the default --proc (/proc) Windows asks the system; with --proc <folder> both read the folder, so the judge tests the same code.
+ * win_geometry / win_move: on Windows the id in a registry row is an address inside the renderer, of no use to another program, so the window is found by its pid.
+ * launch: the app's own launcher, button.sh here and button.ps1 on Windows; no window, no output, never waited for. */
+#ifdef _WIN32
+typedef LONG (WINAPI *QueryProc)(HANDLE, int, PVOID, ULONG, PULONG);
+typedef struct { USHORT len, max; WCHAR *text; } UniText;
+static HANDLE proc_open(int pid) {
+    HANDLE h = pid > 0 ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, (DWORD)pid) : NULL;
+    if (h && WaitForSingleObject(h, 0) != WAIT_TIMEOUT) { CloseHandle(h); return NULL; }      /* it ended; somebody still holds a handle */
+    return h;
+}
+static int proc_alive(const char *proc, int pid) {
+    if (strcmp(proc, "/proc")) { char p[PB]; struct stat st; snprintf(p, sizeof p, "%s/%d", proc, pid); return !stat(p, &st); }
+    HANDLE h = proc_open(pid); if (!h) return 0;
+    CloseHandle(h); return 1;
+}
+/* the arguments, each ended by a NUL and with / in place of \, like /proc/<pid>/cmdline */
+static size_t proc_cmdline(const char *proc, int pid, char *buf, size_t cap) {
+    if (strcmp(proc, "/proc")) { char p[PB]; snprintf(p, sizeof p, "%s/%d/cmdline", proc, pid); FILE *f = fopen(p, "rb"); if (!f) return 0; size_t n = fread(buf, 1, cap, f); fclose(f); return n; }
+    static union { UniText u; BYTE b[70000]; } raw; static QueryProc query; size_t n = 0; int argc = 0; ULONG got = 0;
+    if (!query) { FARPROC a = GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationProcess"); memcpy(&query, &a, sizeof query); }
+    HANDLE h = proc_open(pid); if (!h) return 0;
+    LONG rc = query ? query(h, 60 /* ProcessCommandLineInformation */, &raw, sizeof raw - sizeof(WCHAR), &got) : -1; CloseHandle(h);
+    if (rc < 0 || !raw.u.text || !raw.u.len) return 0;
+    raw.u.text[raw.u.len / sizeof(WCHAR)] = 0;
+    WCHAR **av = CommandLineToArgvW(raw.u.text, &argc); if (!av) return 0;
+    for (int i = 0; i < argc && n < cap; i++) { int l = WideCharToMultiByte(CP_ACP, 0, av[i], -1, buf + n, (int)(cap - n), NULL, NULL); if (l <= 0) break; for (int k = 0; k < l; k++) if (buf[n + (size_t)k] == '\\') buf[n + (size_t)k] = '/'; n += (size_t)l; }
+    LocalFree(av); return n;
+}
+typedef struct { DWORD pid; HWND best; long area; } FindWin;
+static BOOL CALLBACK find_cb(HWND h, LPARAM lp) {
+    FindWin *f = (FindWin *)lp; DWORD pid = 0; WINDOWPLACEMENT wp = { .length = sizeof wp };
+    GetWindowThreadProcessId(h, &pid);
+    if (pid != f->pid || !IsWindowVisible(h) || !GetWindowPlacement(h, &wp)) return TRUE;
+    long a = (wp.rcNormalPosition.right - wp.rcNormalPosition.left) * (wp.rcNormalPosition.bottom - wp.rcNormalPosition.top);
+    if (a > f->area) { f->area = a; f->best = h; }      /* the main window is the largest; popups and tips are smaller */
+    return TRUE;
+}
+static HWND win_of(int pid) { FindWin f = { (DWORD)pid, NULL, 0 }; EnumWindows(find_cb, (LPARAM)&f); return f.best; }
+static int win_geometry(Win *w, int n) {
+    SetProcessDPIAware();      /* the renderer works in real pixels */
+    for (int i = 0; i < n; i++) {
+        RECT r; HWND h = win_of(w[i].pid); WINDOWPLACEMENT wp = { .length = sizeof wp }; MONITORINFO mi = { .cbSize = sizeof mi };
+        if (!h || !GetWindowRect(h, &r)) continue;
+        if (IsIconic(h)) {      /* where it goes when it is opened again; that rectangle is counted from the work area, not from the screen */
+            if (!GetWindowPlacement(h, &wp) || !GetMonitorInfoA(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi)) continue;
+            r = wp.rcNormalPosition; OffsetRect(&r, mi.rcWork.left - mi.rcMonitor.left, mi.rcWork.top - mi.rcMonitor.top); w[i].min = 1;
+        }
+        w[i].x = r.left; w[i].y = r.top; w[i].w = r.right - r.left; w[i].h = r.bottom - r.top;
+    }
+    return 0;
+}
+static int win_move(unsigned long id, int pid, int x, int y) {
+    (void)id; SetProcessDPIAware(); sleep(2);
+    HWND h = win_of(pid); return h && SetWindowPos(h, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+static int launcher_path(char *btn) { size_t l = strlen(btn); if (l > 3 && !strcmp(btn + l - 3, ".sh")) strcpy(btn + l - 3, ".ps1"); return !access(btn, R_OK); }      /* btn has PB bytes and room for one more */
+static void launch(const char *house, const char *btn, const char *shell, const char *arg) {
+    char cl[PB * 2 + 128]; STARTUPINFOA si = { .cb = sizeof si }; PROCESS_INFORMATION pi; (void)shell;
+    snprintf(cl, sizeof cl, "powershell -NoProfile -ExecutionPolicy Bypass -File \"%s\" \"%s\"", btn, arg);
+    if (CreateProcessA(NULL, cl, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, house, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+}
+#ifdef rename      /* the Linux-call layer is under this build: its rename replaces the target and knows Git sh paths */
+static int move_over(const char *a, const char *b) { return rename(a, b); }
+#else
+static int move_over(const char *a, const char *b) { return !MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING); }
+#endif
+/* the Windows launcher keeps ONE window per app and stops the old one, so a second page of an app that is open must not be started */
+static int proc_ok(const char *proc) { struct stat s; return !strcmp(proc, "/proc") || (!stat(proc, &s) && S_ISDIR(s.st_mode)); }
+static int one_window_only(const Win *w, int n, const char *app) { for (int i = 0; i < n; i++) if (!strcmp(w[i].app, app)) return 1; return 0; }
+#else
+static int proc_alive(const char *proc, int pid) { char p[PB]; struct stat st; snprintf(p, sizeof p, "%s/%d", proc, pid); return !stat(p, &st); }
+static size_t proc_cmdline(const char *proc, int pid, char *buf, size_t cap) { char p[PB]; snprintf(p, sizeof p, "%s/%d/cmdline", proc, pid); FILE *f = fopen(p, "r"); if (!f) return 0; size_t n = fread(buf, 1, cap, f); fclose(f); return n; }
+static int xerr(Display *d, XErrorEvent *e) {
+    (void)d;
+    (void)e;
+    return 0;
+}
+static int win_geometry(Win *w, int n) {
+    Display *d = XOpenDisplay(NULL);
+    if (!d) {
+        return -1;
+    }
+    XSetErrorHandler(xerr);
+    for (int i = 0; i < n; i++) {
+        Window root, child;
+        int gx, gy, rx, ry;
+        unsigned gw, gh, bw, dp;
+        if (!w[i].win || !XGetGeometry(d, w[i].win, &root, &gx, &gy, &gw, &gh, &bw, &dp)) {
+            continue;
+        }
+        if (XTranslateCoordinates(d, w[i].win, root, 0, 0, &rx, &ry, &child)) {
+            w[i].x = rx;
+            w[i].y = ry;
+            w[i].w = (int)gw;
+            w[i].h = (int)gh;
+        }
+    }
+    XCloseDisplay(d);
+    return 0;
+}
+static int win_move(unsigned long id, int pid, int x, int y) { (void)pid; Display *d = XOpenDisplay(NULL); if (d) { sleep(2); XMoveWindow(d, id, x, y); XFlush(d); XCloseDisplay(d); } return 1; }
+static int launcher_path(char *btn) { return !access(btn, R_OK); }
+static void launch(const char *house, const char *btn, const char *shell, const char *arg) {
+    pid_t c = fork();
+    if (c == 0) {
+        if (chdir(house) != 0 || !freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
+            _exit(126);
+        }
+        execlp(shell, shell, btn, arg, (char *)NULL); _exit(127); }
+}
+static int move_over(const char *a, const char *b) { return rename(a, b); }
+static int proc_ok(const char *proc) { struct stat s; return !stat(proc, &s) && S_ISDIR(s.st_mode); }
+static int one_window_only(const Win *w, int n, const char *app) { (void)w; (void)n; (void)app; return 0; }
+#endif
 static int kv(const char *file, const char *key, char *out, size_t cap) {
     out[0] = 0; FILE *f = fopen(file, "r"); if (!f) return 0;
     char ln[512]; size_t kl = strlen(key);
@@ -66,9 +188,7 @@ static int cmpw(const void *a, const void *b) {
 }
 /* the xhtpm argument of a process: the first cmdline argument that ends in /board/pchq-board.xhtpm */
 static int board_arg(const char *proc, int pid, char *out, size_t cap) {
-    char p[PB]; snprintf(p, sizeof p, "%s/%d/cmdline", proc, pid);
-    FILE *f = fopen(p, "r"); if (!f) return 0;
-    static char buf[32768]; size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
+    static char buf[32768]; size_t n = proc_cmdline(proc, pid, buf, sizeof buf - 1); buf[n] = 0;
     const char *suf = "/board/pchq-board.xhtpm";
     for (size_t i = 0; i < n; i += strlen(buf + i) + 1) { size_t l = strlen(buf + i); if (l > strlen(suf) && !strcmp(buf + i + l - strlen(suf), suf)) { snprintf(out, cap, "%.*s", (int)(l - strlen(suf)), buf + i); return 1; } }
     return 0;
@@ -115,7 +235,7 @@ static int load_tools(const char *desk, const char *proc, ToolWin *t, int cap) {
         int k = -1; for (int i = 0; i < NTOOLS; i++) if (!strcmp(v, TOOLS[i].title)) k = i;
         if (k < 0) continue;
         char pv[32]; if (!field(line, "pid", pv, sizeof pv)) continue;
-        int pid = atoi(pv); char pp[PB]; snprintf(pp, sizeof pp, "%s/%d", proc, pid); struct stat st; if (pid <= 0 || stat(pp, &st)) continue;   /* a stale row of a dead process */
+        int pid = atoi(pv); if (pid <= 0 || !proc_alive(proc, pid)) continue;   /* a stale row of a dead process */
         ToolWin *o = &t[n++]; memset(o, 0, sizeof *o); o->tool = k; o->pid = pid;
         o->win = field(line, "win", v, sizeof v) ? strtoul(v, NULL, 0) : 0;
         o->x = field(line, "x", v, sizeof v) ? atoi(v) : 0; o->y = field(line, "y", v, sizeof v) ? atoi(v) : 0;
@@ -148,34 +268,8 @@ static int rows(const char *file, Row *r, int cap) {
     fclose(f); return n;
 }
 static int idok(const char *s) { if (!*s) return 0; for (; *s; s++) if (!isalnum((unsigned char)*s) && *s != '_' && *s != '-') return 0; return 1; }
-static int xerr(Display *d, XErrorEvent *e) {
-    (void)d;
-    (void)e;
-    return 0;
-}
 /* --xgeom: replace the registry x,y,w,h of each window by what X reports now (the registry holds the renderer's own last idea, which can be a stale initial value, e.g. x=80 while the window stands at 140). A window X does not know keeps its registry numbers. */
-static void real_geometry(Win *w, int n) {
-    Display *d = XOpenDisplay(NULL);
-    if (!d) {
-        return;
-    }
-    XSetErrorHandler(xerr);
-    for (int i = 0; i < n; i++) {
-        Window root, child;
-        int gx, gy, rx, ry;
-        unsigned gw, gh, bw, dp;
-        if (!w[i].win || !XGetGeometry(d, w[i].win, &root, &gx, &gy, &gw, &gh, &bw, &dp)) {
-            continue;
-        }
-        if (XTranslateCoordinates(d, w[i].win, root, 0, 0, &rx, &ry, &child)) {
-            w[i].x = rx;
-            w[i].y = ry;
-            w[i].w = (int)gw;
-            w[i].h = (int)gh;
-        }
-    }
-    XCloseDisplay(d);
-}
+static void real_geometry(Win *w, int n) { win_geometry(w, n); }
 static int isdir(const char *p) { struct stat s; return !stat(p, &s) && S_ISDIR(s.st_mode); }
 
 int main(int argc, char **argv) {
@@ -192,7 +286,7 @@ int main(int argc, char **argv) {
         }
         else { fprintf(stderr, "win_layout_op: unknown argument %s\n", argv[i]); return 2; }
     }
-    if (!isdir(desk) || !isdir(proc)) { fprintf(stderr, "win_layout_op: not a directory\n"); return 2; }
+    if (!isdir(desk) || !proc_ok(proc)) { fprintf(stderr, "win_layout_op: not a directory\n"); return 2; }
     static Win w[MAXW]; int n = load(desk, proc, w, MAXW); if (n < 0) return 2;
     if (!strcmp(verb, "save")) {
         if (xgeom) {
@@ -202,13 +296,13 @@ int main(int argc, char **argv) {
             printf("save windows=0 (kept the old file)\n");
             return 0;
         }
-        char tmp[PB]; snprintf(tmp, sizeof tmp, "%s.tmp", file); FILE *o = fopen(tmp, "w"); if (!o) { fprintf(stderr, "win_layout_op: cannot write %s\n", file); return 2; }
+        char tmp[PB]; snprintf(tmp, sizeof tmp, "%s.tmp", file); FILE *o = fopen(tmp, "wb"); if (!o) { fprintf(stderr, "win_layout_op: cannot write %s\n", file); return 2; }
         fprintf(o, "# win_layout_op save (generated): one LAYOUT row per open book window; restored by win_layout_op restore\n");
         for (int i = 0; i < n; i++) fprintf(o, "LAYOUT | %s | %s | %s | %s | %d | %d | %d | %d | %d\n", w[i].app, w[i].slot, w[i].book, w[i].page, w[i].x, w[i].y, w[i].w, w[i].h, w[i].min);
-        if (fclose(o) || rename(tmp, file)) { remove(tmp); return 2; }
+        if (fclose(o) || move_over(tmp, file)) { remove(tmp); return 2; }
         { static ToolWin tw[8]; int nt = load_tools(desk, proc, tw, 8); if (nt > 0) {
-            if (xgeom) { static Win tmp[8]; for (int i = 0; i < nt; i++) { memset(&tmp[i], 0, sizeof tmp[i]); tmp[i].win = tw[i].win; tmp[i].x = tw[i].x; tmp[i].y = tw[i].y; tmp[i].w = tw[i].w; tmp[i].h = tw[i].h; } real_geometry(tmp, nt); for (int i = 0; i < nt; i++) { tw[i].x = tmp[i].x; tw[i].y = tmp[i].y; tw[i].w = tmp[i].w; tw[i].h = tmp[i].h; } }
-            FILE *ap = fopen(file, "a"); if (ap) { for (int i = 0; i < nt; i++) fprintf(ap, "TOOL | %s | %d | %d | %d | %d | %d\n", TOOLS[tw[i].tool].name, tw[i].x, tw[i].y, tw[i].w, tw[i].h, tw[i].min); fclose(ap); } } }
+            if (xgeom) { static Win tmp[8]; for (int i = 0; i < nt; i++) { memset(&tmp[i], 0, sizeof tmp[i]); tmp[i].win = tw[i].win; tmp[i].pid = tw[i].pid; tmp[i].x = tw[i].x; tmp[i].y = tw[i].y; tmp[i].w = tw[i].w; tmp[i].h = tw[i].h; } real_geometry(tmp, nt); for (int i = 0; i < nt; i++) { tw[i].x = tmp[i].x; tw[i].y = tmp[i].y; tw[i].w = tmp[i].w; tw[i].h = tmp[i].h; } }
+            FILE *ap = fopen(file, "ab"); if (ap) { for (int i = 0; i < nt; i++) fprintf(ap, "TOOL | %s | %d | %d | %d | %d | %d\n", TOOLS[tw[i].tool].name, tw[i].x, tw[i].y, tw[i].w, tw[i].h, tw[i].min); fclose(ap); } } }
         printf("save windows=%d\n", n); return 0;
     }
     if (strcmp(verb, "plan") && strcmp(verb, "restore")) { fprintf(stderr, "win_layout_op: unknown verb %s\n", verb); return 2; }
@@ -219,25 +313,20 @@ int main(int argc, char **argv) {
         if (!idok(r[i].app) || !idok(r[i].book) || !idok(r[i].page)) { fprintf(stderr, "win_layout_op: refusing row with an unsafe id: %s %s %s\n", r[i].app, r[i].book, r[i].page); continue; }
         printf("OPEN %s %s %s %d %d\n", r[i].app, r[i].book, r[i].page, r[i].x, r[i].y); open++;
         if (strcmp(verb, "restore") || dry) continue;
+        if (one_window_only(w, n, r[i].app)) { printf("SKIP %s %s %s (this system keeps one window per app, and one is open)\n", r[i].app, r[i].book, r[i].page); continue; }
         char lb[PB], btn[PB], saved[1024]; snprintf(lb, sizeof lb, "%s/@.apps/%s/state/last_book.txt", house, r[i].app); snprintf(btn, sizeof btn, "%s/@.apps/%s/button.sh", house, r[i].app);
         int sl = rd_all(lb, saved, sizeof saved); char nb[256]; int nl = snprintf(nb, sizeof nb, "book=%s\npage=%s\n", r[i].book, r[i].page);
-        if (access(btn, R_OK) || wr_all(lb, nb, (size_t)nl)) { fprintf(stderr, "win_layout_op: cannot prepare %s\n", r[i].app); continue; }
+        if (!launcher_path(btn) || wr_all(lb, nb, (size_t)nl)) { fprintf(stderr, "win_layout_op: cannot prepare %s\n", r[i].app); continue; }
         int before[MAXW], nb0 = n; for (int k = 0; k < n; k++) before[k] = w[k].pid;
-        pid_t c = fork();
-        if (c == 0) {
-            if (chdir(house) != 0 || !freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
-                _exit(126);
-            }
-            execlp("sh", "sh", btn, "run", (char *)NULL); _exit(127); }
-        unsigned long newwin = 0; int moved = 0;
+        launch(house, btn, "sh", "run");
+        unsigned long newwin = 0; int newpid = 0; int moved = 0;
         for (int t = 0; t < wait_s && !moved; t++) {
             sleep(1); int m = load(desk, proc, w, MAXW); if (m < 0) break; n = m;
-            for (int k = 0; k < n && !moved; k++) { int old = 0; for (int j = 0; j < nb0; j++) if (before[j] == w[k].pid) old = 1; if (!old && w[k].win) { newwin = w[k].win; moved = 1; } }
+            for (int k = 0; k < n && !moved; k++) { int old = 0; for (int j = 0; j < nb0; j++) if (before[j] == w[k].pid) old = 1; if (!old && w[k].win) { newwin = w[k].win; newpid = w[k].pid; moved = 1; } }
         }
-        if (moved) { Display *d = XOpenDisplay(NULL); if (d) { sleep(2); XMoveWindow(d, newwin, r[i].x, r[i].y); XFlush(d); XCloseDisplay(d); } printf("MOVED 0x%lx %d %d\n", newwin, r[i].x, r[i].y); }
+        if (moved) { win_move(newwin, newpid, r[i].x, r[i].y); printf("MOVED 0x%lx %d %d\n", newwin, r[i].x, r[i].y); }
         else printf("TIMEOUT %s %s %s\n", r[i].app, r[i].book, r[i].page);
         if (sl >= 0) wr_all(lb, saved, (size_t)sl); else remove(lb);   /* the editor's own file goes back byte for byte */
-        if (c > 0) waitpid(c, NULL, WNOHANG);
     }
     { FILE *tf = fopen(file, "r"); char ln[512]; static ToolWin live[8]; int nl2 = load_tools(desk, proc, live, 8);
       while (tf && fgets(ln, sizeof ln, tf)) { if (strncmp(ln, "TOOL | ", 7)) continue; char nm[64]; int x, y, ww, hh, mn;
@@ -245,12 +334,12 @@ int main(int argc, char **argv) {
         int k = -1; for (int i = 0; i < NTOOLS; i++) if (!strcmp(nm, TOOLS[i].name)) k = i; if (k < 0) continue;
         int alive = 0; for (int i = 0; i < nl2; i++) if (live[i].tool == k) alive = 1; if (alive) { got++; continue; }
         printf("OPEN TOOL %s %d %d\n", nm, x, y); open++; if (strcmp(verb, "restore") || dry) continue;
-        char btn[PB]; snprintf(btn, sizeof btn, "%s/%s", house, TOOLS[k].launcher); if (access(btn, R_OK)) { fprintf(stderr, "win_layout_op: no launcher %s\n", btn); continue; }
+        char btn[PB]; snprintf(btn, sizeof btn, "%s/%s", house, TOOLS[k].launcher); if (!launcher_path(btn)) { fprintf(stderr, "win_layout_op: no launcher %s\n", btn); continue; }
         int before[8], nb0 = nl2; for (int i = 0; i < nl2; i++) before[i] = live[i].pid;
-        pid_t c = fork(); if (c == 0) { if (chdir(house) != 0 || !freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) _exit(126); execlp("bash", "bash", btn, house, (char *)NULL); _exit(127); }
-        unsigned long nw = 0; for (int t2 = 0; t2 < wait_s && !nw; t2++) { sleep(1); int m = load_tools(desk, proc, live, 8); if (m < 0) break; nl2 = m; for (int i = 0; i < nl2 && !nw; i++) { int old = 0; for (int j = 0; j < nb0; j++) if (before[j] == live[i].pid) old = 1; if (!old && live[i].tool == k && live[i].win) nw = live[i].win; } }
-        if (nw) { Display *d = XOpenDisplay(NULL); if (d) { sleep(2); XMoveWindow(d, nw, x, y); XFlush(d); XCloseDisplay(d); } printf("MOVED 0x%lx %d %d\n", nw, x, y); } else printf("TIMEOUT TOOL %s\n", nm);
-        if (c > 0) waitpid(c, NULL, WNOHANG); }
+        launch(house, btn, "bash", house);
+        unsigned long nw = 0; int npid = 0; for (int t2 = 0; t2 < wait_s && !nw; t2++) { sleep(1); int m = load_tools(desk, proc, live, 8); if (m < 0) break; nl2 = m; for (int i = 0; i < nl2 && !nw; i++) { int old = 0; for (int j = 0; j < nb0; j++) if (before[j] == live[i].pid) old = 1; if (!old && live[i].tool == k && live[i].win) { nw = live[i].win; npid = live[i].pid; } } }
+        if (nw) { win_move(nw, npid, x, y); printf("MOVED 0x%lx %d %d\n", nw, x, y); } else printf("TIMEOUT TOOL %s\n", nm);
+      }
       if (tf) fclose(tf); }
     printf("plan open=%d have=%d\n", open, got); return 0;
 }

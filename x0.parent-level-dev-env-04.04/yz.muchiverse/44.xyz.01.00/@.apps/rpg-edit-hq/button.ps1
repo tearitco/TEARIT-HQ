@@ -180,11 +180,41 @@ function Invoke-EnsureDaemon {
     if ($p.HasExited) { Write-Warning "  editor daemon exited immediately (code=$($p.ExitCode))" }
 }
 
+# Which book page to open (2026-12-24; twin of open_board.sh + ops/edit_last.sh): the page this editor had open (its own world_01/state.txt) is kept in state/last_book.txt, a page that
+# no longer exists is refused, and the demo page is the fallback. Before, this launcher always opened the demo, so a restored window showed the wrong page.
+function Read-Key([string]$File, [string]$Key) {
+    if (-not (Test-Path -LiteralPath $File)) { return "" }
+    foreach ($l in [System.IO.File]::ReadAllLines($File)) { if ($l.StartsWith("$Key=", [StringComparison]::Ordinal)) { return $l.Substring($Key.Length + 1) } }
+    return ""
+}
+function Test-BookPage([string]$Book, [string]$Page) {
+    if ($Book -cnotmatch '\A[A-Za-z0-9_-]{1,48}\z' -or $Page -cnotmatch '\A[A-Za-z0-9_-]{1,48}\z') { return $false }
+    $rooms = Join-Path $HOUSE "@.apps\$Book\rooms.pdl"
+    if (Test-Path -LiteralPath $rooms) {
+        foreach ($l in [System.IO.File]::ReadAllLines($rooms)) { $f = $l.Split('|'); if ($f.Count -gt 1 -and $f[0] -cmatch '^ROOM\s*$' -and $f[1].Trim() -ceq $Page) { return $true } }
+    }
+    $dir = Join-Path $DATA "pieces\system\maps\$Book"
+    $bpo = Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\book_path_op.exe"
+    if (Test-Path -LiteralPath $bpo) { $d = & $bpo ($DATA -replace '\\','/') ($HOUSE -replace '\\','/') $Book 2>$null | Select-Object -First 1; if ($LASTEXITCODE -eq 0 -and $d) { $dir = $d } }
+    return (Test-Path -LiteralPath (Join-Path $dir "$Page\map.txt"))
+}
+function Get-OpenBook {
+    $last = Join-Path $APP "state\last_book.txt"; $w = Join-Path $DATA "pieces\world_01\state.txt"
+    $b = Read-Key $w "map_id"; $p = Read-Key $w "desk_id"
+    if (Test-BookPage $b $p) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $last) | Out-Null
+        [System.IO.File]::WriteAllText($last, "book=$b`npage=$p`n", (New-Object System.Text.UTF8Encoding $false))
+    }
+    $b = Read-Key $last "book"; $p = Read-Key $last "page"
+    if ((Read-Key (Join-Path $APP "state\prefs.txt") "editor_open") -eq "own" -or -not (Test-BookPage $b $p)) { $b = "rpg-edit-hq"; $p = "start" }
+    return @($b, $p)
+}
 function Invoke-Run {
     Write-Host "=== rpg-edit-hq Windows launcher ===" -ForegroundColor Cyan
     if (-not (Test-Path -LiteralPath $RENDER_BIN)) { Write-Error "MISSING $RENDER_BIN (build the strip first)"; return 1 }
     if (-not (Test-Path -LiteralPath $BOARD_TPL)) { Write-Error "MISSING $BOARD_TPL"; return 1 }
     Invoke-InstanceInit
+    $open = Get-OpenBook; $book = $open[0]; $page = $open[1]      # read before the engine starts: it may write its own page
     Invoke-Export3d
     [void](Invoke-EnsureEngine)
 
@@ -230,15 +260,15 @@ function Invoke-Run {
 
     # book confirms (open_board.sh tail): START_MAP, wait for map_id, SET_DESK.
     $inbox = Join-Path $DATA "pieces\system\widget_cmds\inbox.txt"
-    Add-Content -LiteralPath $inbox -Value "CONFIRM_START_MAP:rpg-edit-hq" -Encoding ascii
-    Write-Host "  sent CONFIRM_START_MAP:rpg-edit-hq"
+    Add-Content -LiteralPath $inbox -Value "CONFIRM_START_MAP:$book" -Encoding ascii
+    Write-Host "  sent CONFIRM_START_MAP:$book"
     $wstate = Join-Path $DATA "pieces\world_01\state.txt"
     for ($i = 0; $i -lt 20; $i++) {
         Start-Sleep -Seconds 2
-        if ((Test-Path -LiteralPath $wstate) -and ((Get-Content -LiteralPath $wstate -Raw) -match '(?m)^map_id=rpg-edit-hq$')) { break }
+        if ((Test-Path -LiteralPath $wstate) -and ((Get-Content -LiteralPath $wstate -Raw) -match "(?m)^map_id=$book\r?$")) { break }
     }
-    Add-Content -LiteralPath $inbox -Value "CONFIRM_SET_DESK:start" -Encoding ascii
-    Write-Host "  sent CONFIRM_SET_DESK:start"
+    Add-Content -LiteralPath $inbox -Value "CONFIRM_SET_DESK:$page" -Encoding ascii
+    Write-Host "  sent CONFIRM_SET_DESK:$page"
     return 0
 }
 

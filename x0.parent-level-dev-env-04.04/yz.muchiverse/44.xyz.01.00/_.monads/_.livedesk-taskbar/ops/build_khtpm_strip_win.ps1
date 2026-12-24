@@ -276,6 +276,21 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host ("   OK {0} ({1} bytes)" -f (Split-Path -Leaf $PRISC_OUT), (Get-Item -LiteralPath $PRISC_OUT).Length)
 }
 
+# --- Window positions (added 2026-12-24) ----------------------------------
+# The manager runs `win_layout_op save` once a minute (ktb_layout_autosave):
+# it writes #.desktop/window_layout.pdl, which `win_layout_op restore` opens
+# again. Without this program nothing is saved. Non-blocking like above.
+$LAYOUT_DIR = Join-Path $HOUSE "&.widgits\_shared-lib\ops"
+$LAYOUT_OUT = Join-Path $LAYOUT_DIR "+x\win_layout_op.exe"
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LAYOUT_OUT) | Out-Null
+Write-Host "-- window positions -> _shared-lib/ops/+x/win_layout_op.exe"
+& gcc @CFLAGS -std=gnu11 -Wno-format-truncation -o $LAYOUT_OUT $GUISRC (Join-Path $LAYOUT_DIR "win_layout_op.c") @LIBS
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "WINDOW POSITIONS BUILD FAILED (exit $LASTEXITCODE) - window positions will not be saved."
+} else {
+    Write-Host "   OK win_layout_op.exe"
+}
+
 # --- Events-hq pair (added 2026-12-18) ------------------------------------
 # Pal context menu "Events (hq)" spawns (entity dispatch _WIN32 leg):
 # khtpm_events_hq_manager.exe <house> <pkg>/event_pkg <label> plus
