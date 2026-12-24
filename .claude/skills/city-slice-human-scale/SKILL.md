@@ -42,3 +42,6 @@ Open a window, `CONFIRM_START_MAP:<book>` then `CONFIRM_SET_DESK:board`, wait ab
 
 ## 10. Who did what (free helpers, 2026-12-24)
 Grok (collab room): Golden Gate data `DELIVERY-2026-12-24e/GG`, then apartments and the building core `DELIVERY-2026-12-24f` (data only, DOC/CHOICE labelled). Free worker (`opencode` hy4, task template + pack): `bldg_facade_op` in a scratch copy, judged by the hand values in its TASK.md; the supervisor reads every line. Record the outcome of each helper job in the doc, including a failed one.
+
+## 11. Better street data (added 2026-12-24)
+DataSF centre lines have no width. One Overpass query for the box gives lanes (width = lanes x 3.2 m), sidewalks, crossings, signals, trees, benches and the named BUSINESSES (restaurants, cafes, shops) as points; save it in the book data folder (`osm-<place>.json`) and point-in-footprint each business to its building. Mirrors: try overpass-api.de, then kumi.systems, then private.coffee; 504/502 = retry later. The DataSF catalog search returned nothing on data.sf.gov.
