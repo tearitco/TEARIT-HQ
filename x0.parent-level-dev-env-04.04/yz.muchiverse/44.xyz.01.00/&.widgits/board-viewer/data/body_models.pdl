@@ -1,0 +1,64 @@
+# body_models.pdl (2026-12-24): the BODIES the 3D engine draws for `animal:<kind>:...` events, as DATA (read by _shared-lib/body_models.c; was hard-coded in bv_render_3d.c).
+# BOX | kind | u0 | y0 | v0 | u1 | y1 | v1 | colour | note     (u,v = cell offsets 0..1 facing +z; y = blocks above the ground; colour = coat | dark | R,G,B)
+# LIFT | kind | y                                              (the whole body is raised, e.g. a fish under the water surface)
+# To add a species: add BOX rows here, a KIND row in @.apps/rmmc/animals.pdl, and run `body_model_op <this file> check`. At most 12 boxes a kind (the scene holds 128 boxes in all).
+BOX | chicken | 0.28 | 0.20 | 0.28 | 0.72 | 0.52 | 0.70 | coat | body
+BOX | chicken | 0.38 | 0.44 | 0.62 | 0.62 | 0.76 | 0.82 | coat | head
+BOX | chicken | 0.46 | 0.76 | 0.66 | 0.54 | 0.86 | 0.78 | 205,45,45 | comb
+BOX | chicken | 0.44 | 0.52 | 0.82 | 0.56 | 0.60 | 0.92 | 235,190,60 | beak
+BOX | chicken | 0.34 | 0.00 | 0.42 | 0.42 | 0.20 | 0.50 | 235,190,60 | leg
+BOX | chicken | 0.58 | 0.00 | 0.42 | 0.66 | 0.20 | 0.50 | 235,190,60 | leg
+BOX | sheep | 0.12 | 0.36 | 0.12 | 0.88 | 0.86 | 0.78 | coat | woolly body
+BOX | sheep | 0.30 | 0.52 | 0.76 | 0.70 | 0.92 | 0.98 | 78,66,60 | dark head
+BOX | sheep | 0.16 | 0.00 | 0.16 | 0.30 | 0.36 | 0.30 | 78,66,60 | back leg
+BOX | sheep | 0.70 | 0.00 | 0.16 | 0.84 | 0.36 | 0.30 | 78,66,60 | back leg
+BOX | sheep | 0.16 | 0.00 | 0.58 | 0.30 | 0.36 | 0.72 | 78,66,60 | front leg
+BOX | sheep | 0.70 | 0.00 | 0.58 | 0.84 | 0.36 | 0.72 | 78,66,60 | front leg
+BOX | zombie | 0.30 | 0.00 | 0.32 | 0.48 | 0.70 | 0.52 | 52,58,120 | leg
+BOX | zombie | 0.52 | 0.00 | 0.32 | 0.70 | 0.70 | 0.52 | 52,58,120 | leg
+BOX | zombie | 0.30 | 0.70 | 0.30 | 0.70 | 1.30 | 0.54 | 40,150,160 | shirt
+BOX | zombie | 0.70 | 1.00 | 0.32 | 0.88 | 1.24 | 0.98 | 96,150,72 | arm straight forward
+BOX | zombie | 0.12 | 1.00 | 0.32 | 0.30 | 1.24 | 0.98 | 96,150,72 | arm straight forward
+BOX | zombie | 0.28 | 1.30 | 0.28 | 0.72 | 1.80 | 0.58 | 96,150,72 | head
+BOX | zombie | 0.34 | 1.52 | 0.575 | 0.44 | 1.62 | 0.60 | 20,24,20 | eye
+BOX | zombie | 0.56 | 1.52 | 0.575 | 0.66 | 1.62 | 0.60 | 20,24,20 | eye
+BOX | cow | 0.14 | 0.40 | 0.10 | 0.86 | 0.92 | 0.78 | coat | body
+BOX | cow | 0.30 | 0.56 | 0.76 | 0.70 | 1.00 | 1.00 | coat | head
+BOX | cow | 0.36 | 0.56 | 0.94 | 0.64 | 0.72 | 1.04 | 230,170,160 | pink muzzle
+BOX | cow | 0.28 | 0.98 | 0.82 | 0.34 | 1.10 | 0.88 | 235,230,210 | horn
+BOX | cow | 0.66 | 0.98 | 0.82 | 0.72 | 1.10 | 0.88 | 235,230,210 | horn
+BOX | cow | 0.18 | 0.00 | 0.14 | 0.32 | 0.40 | 0.28 | 70,60,55 | leg
+BOX | cow | 0.68 | 0.00 | 0.14 | 0.82 | 0.40 | 0.28 | 70,60,55 | leg
+BOX | cow | 0.18 | 0.00 | 0.58 | 0.32 | 0.40 | 0.72 | 70,60,55 | leg
+BOX | cow | 0.68 | 0.00 | 0.58 | 0.82 | 0.40 | 0.72 | 70,60,55 | leg
+BOX | pig | 0.18 | 0.26 | 0.12 | 0.82 | 0.70 | 0.74 | coat | body
+BOX | pig | 0.28 | 0.34 | 0.72 | 0.72 | 0.78 | 0.94 | coat | head
+BOX | pig | 0.38 | 0.40 | 0.92 | 0.62 | 0.58 | 1.02 | 235,140,140 | snout
+BOX | pig | 0.20 | 0.00 | 0.16 | 0.34 | 0.26 | 0.30 | 225,150,150 | leg
+BOX | pig | 0.66 | 0.00 | 0.16 | 0.80 | 0.26 | 0.30 | 225,150,150 | leg
+BOX | pig | 0.20 | 0.00 | 0.56 | 0.34 | 0.26 | 0.70 | 225,150,150 | leg
+BOX | pig | 0.66 | 0.00 | 0.56 | 0.80 | 0.26 | 0.70 | 225,150,150 | leg
+BOX | rabbit | 0.30 | 0.10 | 0.20 | 0.70 | 0.42 | 0.66 | coat | body
+BOX | rabbit | 0.34 | 0.30 | 0.60 | 0.66 | 0.58 | 0.84 | coat | head
+BOX | rabbit | 0.36 | 0.58 | 0.64 | 0.44 | 0.92 | 0.70 | coat | ear
+BOX | rabbit | 0.56 | 0.58 | 0.64 | 0.64 | 0.92 | 0.70 | coat | ear
+BOX | rabbit | 0.42 | 0.18 | 0.10 | 0.58 | 0.34 | 0.22 | 250,250,245 | tail
+BOX | rabbit | 0.32 | 0.00 | 0.26 | 0.68 | 0.10 | 0.60 | 90,80,72 | feet
+BOX | duck | 0.28 | 0.16 | 0.20 | 0.72 | 0.46 | 0.74 | coat | body
+BOX | duck | 0.40 | 0.46 | 0.56 | 0.60 | 0.72 | 0.76 | 40,120,60 | green head
+BOX | duck | 0.43 | 0.52 | 0.76 | 0.57 | 0.60 | 0.90 | 240,160,40 | bill
+BOX | duck | 0.36 | 0.00 | 0.38 | 0.44 | 0.16 | 0.50 | 240,160,40 | foot
+BOX | duck | 0.56 | 0.00 | 0.38 | 0.64 | 0.16 | 0.50 | 240,160,40 | foot
+BOX | duck | 0.40 | 0.30 | 0.10 | 0.60 | 0.44 | 0.22 | coat | tail
+LIFT | fish | 0.25
+BOX | fish | 0.34 | 0.00 | 0.16 | 0.66 | 0.26 | 0.80 | coat | body
+BOX | fish | 0.40 | 0.02 | 0.02 | 0.60 | 0.24 | 0.16 | dark | tail
+BOX | fish | 0.46 | 0.26 | 0.34 | 0.54 | 0.40 | 0.58 | dark | back fin
+# COAT | kind | R | G | B   the default coat colour a map generator writes into the event row (the engine uses the row's own colour)
+COAT | chicken | 245 | 245 | 235
+COAT | sheep | 235 | 235 | 228
+COAT | cow | 235 | 232 | 225
+COAT | pig | 238 | 160 | 160
+COAT | rabbit | 170 | 140 | 110
+COAT | duck | 245 | 240 | 225
+COAT | fish | 240 | 150 | 50

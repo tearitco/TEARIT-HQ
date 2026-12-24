@@ -1,0 +1,48 @@
+# box_cull (2026-12-24): the pure block _shared-lib/box_cull.c through its CLI box_cull_op. Which scenery items are drawn when the scene holds only so many boxes.
+# NOTE: EXPECT_OUT is a substring match, so each run is joined to ONE line with tr.
+# Hand values: viewer 0,0; a(3,4) d=5 cost 8; b(6,8) d=10 cost 8; c(0,2) d=2 cost 6; d(20,0) d=20 cost 1; e(1,1) PINNED cost 4; f(0,9) d=9 cost 3.
+# max_dist 10, budget 20: e is kept first (used 4); then nearest first: c 6 -> 10, a 8 -> 18, f would make 21 > 20 (culled), b would make 26 (culled), d is beyond 10 (culled) => USED 18, KEPT 3.
+# budget 21: f fits (21), b no => KEPT 4. No distance limit (-1) and budget 100: everything kept, used 4+6+8+3+8+1 = 30. Ties: equal distances keep the LOWER index first. Mutants prove the case can fail.
+RESULTS | ../results/box_cull.txt
+CASE    | box_cull
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bc | $HOUSE/&.widgits/_shared-lib/ops/box_cull_op.c
+EXPECT_EXIT | 0 | box_cull_op-builds-strict
+RUN | sh | -c | printf 'ITEM \p a \p 3 \p 4 \p 8 \p 0\nITEM \p b \p 6 \p 8 \p 8 \p 0\nITEM \p c \p 0 \p 2 \p 6 \p 0\nITEM \p d \p 20 \p 0 \p 1 \p 0\nITEM \p e \p 1 \p 1 \p 4 \p 1\nITEM \p f \p 0 \p 9 \p 3 \p 0\n' > "$1" | sh | $T/items.pdl
+RUN | sh | -c | "$1" "$2" 0 0 10 20 \p tr '\n' ' ' | sh | $T/bc | $T/items.pdl
+EXPECT_EXIT | 0 | runs
+EXPECT_OUT | KEEP a CULL b KEEP c CULL d KEEP e CULL f USED 18 OF 20 KEPT 3 CULLED 3 | near-first-pinned-always-far-and-over-budget-culled
+RUN | sh | -c | "$1" "$2" 0 0 10 21 \p tr '\n' ' ' | sh | $T/bc | $T/items.pdl
+EXPECT_OUT | KEEP a CULL b KEEP c CULL d KEEP e KEEP f USED 21 OF 21 KEPT 4 CULLED 2 | a-farther-cheaper-item-still-fits-when-a-nearer-big-one-did-not
+RUN | sh | -c | "$1" "$2" 0 0 -1 100 \p tr '\n' ' ' | sh | $T/bc | $T/items.pdl
+EXPECT_OUT | USED 30 OF 100 KEPT 6 CULLED 0 | no-distance-limit-and-a-big-budget-keeps-all
+RUN | sh | -c | "$1" "$2" 0 0 10 3 \p tr '\n' ' ' | sh | $T/bc | $T/items.pdl
+EXPECT_OUT | CULL a CULL b CULL c CULL d KEEP e CULL f USED 4 OF 3 KEPT 1 CULLED 5 | a-pinned-item-is-kept-even-over-budget-and-the-rest-are-culled
+RUN | sh | -c | printf 'ITEM \p g \p 3 \p 0 \p 5 \p 0\nITEM \p h \p -3 \p 0 \p 5 \p 0\n' > "$1" | sh | $T/tie.pdl
+RUN | sh | -c | "$1" "$2" 0 0 10 5 \p tr '\n' ' ' | sh | $T/bc | $T/tie.pdl
+EXPECT_OUT | KEEP g CULL h USED 5 OF 5 KEPT 1 CULLED 1 | equal-distances-keep-the-lower-index-first
+RUN | $T/bc | $T/nothere.pdl | 0 | 0 | 10 | 5
+EXPECT_EXIT | 3 | a-missing-items-file-is-refused
+RUN | $T/bc
+EXPECT_EXIT | 2 | wrong-argument-count-is-a-usage-error
+RUN | sh | -c | "$1" "$2" 0 0 10 100 \p tr '\n' ' ' | sh | $T/bc | $T/items.pdl
+EXPECT_OUT | KEEP c CULL d KEEP e KEEP f USED 29 OF 100 KEPT 5 CULLED 1 | the-distance-limit-culls-d-even-with-a-big-budget
+# MUTANT 1: the distance limit is removed: d (20 away) must now be KEPT, so the case catches it.
+RUN | mkdir | -p | $T/m1/ops
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/box_cull_op.c | $T/m1/ops/box_cull_op.c
+RUN | sh | -c | sed 's/if (lim >= 0 && bd > lim) break;/;/' "$1" > "$2" | sh | $HOUSE/&.widgits/_shared-lib/box_cull.c | $T/m1/box_cull.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/box_cull.c | $T/m1/box_cull.c
+EXPECT_EXIT | 1 | m1-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/bm1 | $T/m1/ops/box_cull_op.c
+RUN | sh | -c | "$1" "$2" 0 0 10 100 \p tr '\n' ' ' | sh | $T/bm1 | $T/items.pdl
+EXPECT_OUT | KEEP d | m1-the-sabotaged-block-keeps-the-far-item-and-the-case-catches-it
+# MUTANT 2: pinned items are no longer taken first: with budget 3 the pinned e (cost 4) must now be CULLED.
+RUN | mkdir | -p | $T/m2/ops
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/box_cull_op.c | $T/m2/ops/box_cull_op.c
+RUN | sh | -c | sed 's/if (it\[i\].pinned \p\p it\[i\].cost <= 0) { keep\[i\] = 1;/if (it[i].cost <= 0) { keep[i] = 1;/' "$1" > "$2" | sh | $HOUSE/&.widgits/_shared-lib/box_cull.c | $T/m2/box_cull.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/box_cull.c | $T/m2/box_cull.c
+EXPECT_EXIT | 1 | m2-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/bm2 | $T/m2/ops/box_cull_op.c
+RUN | sh | -c | "$1" "$2" 0 0 10 3 \p tr '\n' ' ' | sh | $T/bm2 | $T/items.pdl
+EXPECT_OUT | CULL e | m2-the-sabotaged-block-culls-the-pinned-item-and-the-case-catches-it
+CLEAN |

@@ -1,0 +1,40 @@
+# body_models (2026-12-24): the pure block _shared-lib/body_models.c through ops/body_model_op: creature bodies as DATA (board-viewer/data/body_models.pdl, read by the 3D engine).
+# Hand values: the shipped file has 8 kinds and 51 boxes (chicken 6, sheep 6, zombie 8, cow 9, pig 7, rabbit 6, duck 6, fish 3); the fish is LIFTed 0.25; with the coat 240 150 50 the fish
+# TAIL is `dark` = 240/2+80, 150/2+40, 50/2 = 200 115 25; the body box is `coat` = 240 150 50 as is; a pig COAT row says 238 160 160. A malformed row is refused naming its line; nothing half-loads.
+# EXPECT_OUT is a substring match, so each run is joined to one line.
+RESULTS | ../results/body_models.txt
+CASE    | body_models
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bmo | $HOUSE/&.widgits/_shared-lib/ops/body_model_op.c
+EXPECT_EXIT | 0 | body_model_op-builds-strict
+RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | check
+EXPECT_OUT | OK kinds=8 boxes=51 | the-shipped-file-parses-8-kinds-51-boxes
+RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | count | cow
+EXPECT_OUT_IS | 9 | a-cow-is-nine-boxes
+RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | count | unicorn
+EXPECT_OUT_IS | 0 | an-unknown-kind-has-no-boxes
+RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | lift | fish
+EXPECT_OUT_IS | 0.250 | the-fish-hangs-0.25-under-its-cell-top
+RUN | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl | coat | pig
+EXPECT_OUT_IS | 238 160 160 | the-pig-coat-row
+RUN | sh | -c | "$1" "$2" boxes fish 240 150 50 \p tr '\n' ' ' | sh | $T/bmo | $HOUSE/&.widgits/board-viewer/data/body_models.pdl
+EXPECT_OUT | 0.340 0.000 0.160 0.660 0.260 0.800 240 150 50 0.400 0.020 0.020 0.600 0.240 0.160 200 115 25 | coat-and-dark-colours-of-the-fish-body-and-tail
+RUN | sh | -c | printf 'BOX \p a \p 0.1 \p 0 \p 0.1 \p 0.5 \p 1 \p 0.5 \p coat\nBOX \p a \p 0.9 \p 0 \p 0.1 \p 0.5 \p 1 \p 0.5 \p coat\n' > "$1" | sh | $T/bad.pdl
+RUN | $T/bmo | $T/bad.pdl | check
+EXPECT_EXIT | 3 | a-box-with-min-above-max-is-refused
+EXPECT_OUT | BAD line 2 | and-the-refusal-names-line-2
+RUN | sh | -c | printf 'BOX \p a \p 0.1 \p 0 \p 0.1 \p 0.5 \p 1 \p 0.5 \p 300,0,0\n' > "$1" | sh | $T/bad2.pdl
+RUN | $T/bmo | $T/bad2.pdl | check
+EXPECT_EXIT | 3 | a-colour-over-255-is-refused
+RUN | $T/bmo | $T/nothere.pdl | check
+EXPECT_EXIT | 3 | a-missing-file-is-refused
+# MUTANT: the `dark` formula is changed (r/2+80 becomes r/2+81): the fish tail red must change from 200, so the case catches it.
+RUN | mkdir | -p | $T/m1/ops
+RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/body_model_op.c | $T/m1/ops/body_model_op.c
+RUN | sh | -c | sed 's/cr \/ 2 + 80/cr \/ 2 + 81/' "$1" > "$2" | sh | $HOUSE/&.widgits/_shared-lib/body_models.c | $T/m1/body_models.c
+RUN | cmp | -s | $HOUSE/&.widgits/_shared-lib/body_models.c | $T/m1/body_models.c
+EXPECT_EXIT | 1 | m1-really-differs-from-the-source
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/bm1 | $T/m1/ops/body_model_op.c
+RUN | sh | -c | "$1" "$2" boxes fish 240 150 50 \p tr '\n' ' ' | sh | $T/bm1 | $HOUSE/&.widgits/board-viewer/data/body_models.pdl
+EXPECT_OUT | 201 115 25 | m1-the-sabotaged-dark-formula-gives-201-and-the-case-catches-it
+CLEAN |

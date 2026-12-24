@@ -12,7 +12,7 @@ RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | pos | hen1 | 0
 EXPECT_OUT_IS | x=150 z=100 alive=1 hp=4 | HAND-at-its-spawn-turn-it-stands-on-the-spawn-cell
 RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | hen1 | chicken | 1 | 1 | 0
 EXPECT_EXIT | 15 | a-used-id-is-refused
-RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | cow1 | cow | 1 | 1 | 0
+RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | spawn | cow1 | unicorn | 1 | 1 | 0
 EXPECT_EXIT | 9 | an-unknown-kind-is-refused
 RUN | $T/a.+x | $T/animals.pdl | $T/l.txt | pos | nobody | 0
 EXPECT_EXIT | 12 | an-unknown-animal-is-refused

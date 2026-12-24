@@ -60,6 +60,8 @@
 #include <time.h>
 #include "../../_shared-lib/load_governor.c"   /* lg_min_interval_ms(): the engine paces frames by the machine load (2026-11-03) */
 #include "../../_shared-lib/xelector_look.c"   /* xel_look_pick(): the free / controlling look of the xelector, shared with bv_render_2d.c (view.pdl xelector_* rows) */
+#include "../../_shared-lib/body_models.c"   /* bm_*: creature bodies as data rows (board-viewer/data/body_models.pdl), shared with ops/body_model_op.c (2026-12-24) */
+#include "../../_shared-lib/box_cull.c"      /* bc_select(): which scenery is drawn when the scene holds 128 boxes, nearest first (2026-12-24, case box_cull) */
 
 #ifdef BV_HAVE_GPU
 #include "bv_gpu_raymarch.h"   /* Path A - GPU raymarch backend (BV-GPU-RENDER-DESIGN.md) */
@@ -219,6 +221,19 @@ static void resolve_root(void) {
 static void load_house_root(void) {
     house_root[0] = '\0';
     loc_house_root(project_root, house_root, sizeof(house_root));   /* shared resolver (_shared-lib/khtpm_locations.c): locations.pdl / house_root.txt / walk up */
+}
+/* The creature body table (2026-12-24): board-viewer/data/body_models.pdl parsed by _shared-lib/body_models.c, re-read when the file's size or mtime changes (so a new species shows without a restart).
+ * A missing or malformed file leaves an EMPTY table (no animal is drawn) and says why once on stderr: it never crashes the frame. */
+static const BmTable *bv_body_table(void) {
+    static BmTable tab; static long sig = -2; static char *txt = NULL; char p[MAX_PATH + 64]; struct stat st; long cur;
+    snprintf(p, sizeof p, "%s/&.widgits/board-viewer/data/body_models.pdl", house_root[0] ? house_root : project_root);
+    cur = (stat(p, &st) == 0) ? (long)st.st_size * 1000003L + (long)st.st_mtime : -1;
+    if (cur != sig) {
+        sig = cur; memset(&tab, 0, sizeof tab);
+        if (cur >= 0) { FILE *f = fopen(p, "r"); if (f) { free(txt); txt = (char *)malloc((size_t)st.st_size + 1); if (txt) { size_t n = fread(txt, 1, (size_t)st.st_size, f); txt[n] = 0; int bad = bm_parse(&tab, txt); if (bad) fprintf(stderr, "body_models.pdl: bad row at line %d (no animal bodies loaded)\n", bad); } fclose(f); } }
+        else fprintf(stderr, "body_models.pdl not found at %s (no animal bodies loaded)\n", p);
+    }
+    return &tab;
 }
 
 /* Relative host paths (e.g. @.apps/aomorai-editor) resolve against house_root. */
@@ -5210,8 +5225,19 @@ static int render_one_frame(void) {
                 char key[64];
                 snprintf(key, sizeof(key), "%s_%d_%d_%d",
                          g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
+            /* DISTANCE CULL (2026-12-24, _shared-lib/box_cull.c, case box_cull): animals are the scenery that crowds the 128-box scene, so only the NEAREST ones within BV_ANIMAL_CULL_DIST cells are drawn,
+             * as many as fit BV_ANIMAL_BOX_BUDGET boxes; everything else is untouched. Positions are in the same scene cells as the eye (sc.eye) and the boxes. */
+            #define BV_ANIMAL_CULL_DIST 30
+            #define BV_ANIMAL_BOX_BUDGET 48
+            static unsigned char cull_drop[4096];
+            { static BcItem bci[4096]; static int bck[4096]; int ne = g_mk.ev_n < 4096 ? g_mk.ev_n : 4096; const BmTable *bt = bv_body_table();
+              for (int i = 0; i < ne; i++) { char ak[24] = ""; int isa = !strncmp(g_mk.ev[i].name, "animal:", 7); if (isa) sscanf(g_mk.ev[i].name + 7, "%23[a-z]", ak);
+                  bci[i].x = g_mk.ev[i].x; bci[i].y = g_mk.ev[i].y; bci[i].cost = isa ? bm_count(bt, ak) : 0; bci[i].pinned = 0; }
+              bc_select(bci, ne, (int)sc.eye[0], (int)sc.eye[2], BV_ANIMAL_CULL_DIST, BV_ANIMAL_BOX_BUDGET, bck);
+              for (int i = 0; i < ne; i++) cull_drop[i] = (bci[i].cost > 0 && !bck[i]); }
                 for (int k = 0; k < used_n; k++)
                     if (strcmp(used_key[k], key) == 0) hm = used_model[k];
+                if (i < 4096 && cull_drop[i]) { budget++; continue; }   /* culled by the distance rule above: costs no boxes and no event budget */
                 if (hm < 0 && used_n < 96 && sc.model_n < BV_MODEL_SOFT - 6) {
                     unsigned char frame[16 * 24 * 4];
                     char walk[4352], fp[4400];
@@ -5448,60 +5474,16 @@ static int render_one_frame(void) {
                     #define ARB(u0,y0,v0,u1,y1,v1,cr,cg,cb) do { float ra = (u0) - 0.5f, rb = (v0) - 0.5f, rc = (u1) - 0.5f, rd = (v1) - 0.5f, qa, qb, qc, qd; \
                         switch (adir) { case 1: qa = rb; qb = -ra; qc = rd; qd = -rc; break; case 2: qa = -ra; qb = -rb; qc = -rc; qd = -rd; break; case 3: qa = -rb; qb = ra; qc = -rd; qd = rc; break; default: qa = ra; qb = rb; qc = rc; qd = rd; } \
                         ADDBOX(ax + 0.5f + (qa < qc ? qa : qc), (y0), az + 0.5f + (qb < qd ? qb : qd), ax + 0.5f + (qa < qc ? qc : qa), (y1), az + 0.5f + (qb < qd ? qd : qb), cr, cg, cb, 0); } while (0)   /* a box given in cell offsets facing +z, turned about the cell centre by adir quarter turns (0 +z, 1 +x, 2 -z, 3 -x) */
-                    if (!strcmp(ak, "chicken")) {
-                        ARB(0.28f, yb + 0.20f, 0.28f, 0.72f, yb + 0.52f, 0.70f, ar, ag, ab);                  /* the body */
-                        ARB(0.38f, yb + 0.44f, 0.62f, 0.62f, yb + 0.76f, 0.82f, ar, ag, ab);                  /* the head */
-                        ARB(0.46f, yb + 0.76f, 0.66f, 0.54f, yb + 0.86f, 0.78f, 205, 45, 45);                  /* the comb */
-                        ARB(0.44f, yb + 0.52f, 0.82f, 0.56f, yb + 0.60f, 0.92f, 235, 190, 60);                 /* the beak */
-                        ARB(0.34f, yb, 0.42f, 0.42f, yb + 0.20f, 0.50f, 235, 190, 60); ARB(0.58f, yb, 0.42f, 0.66f, yb + 0.20f, 0.50f, 235, 190, 60);   /* the legs */
-                    } else if (!strcmp(ak, "sheep")) {
-                        ARB(0.12f, yb + 0.36f, 0.12f, 0.88f, yb + 0.86f, 0.78f, ar, ag, ab);                  /* the woolly body */
-                        ARB(0.30f, yb + 0.52f, 0.76f, 0.70f, yb + 0.92f, 0.98f, 78, 66, 60);                  /* the dark head */
-                        ARB(0.16f, yb, 0.16f, 0.30f, yb + 0.36f, 0.30f, 78, 66, 60); ARB(0.70f, yb, 0.16f, 0.84f, yb + 0.36f, 0.30f, 78, 66, 60);   /* the back legs */
-                        ARB(0.16f, yb, 0.58f, 0.30f, yb + 0.36f, 0.72f, 78, 66, 60); ARB(0.70f, yb, 0.58f, 0.84f, yb + 0.36f, 0.72f, 78, 66, 60);   /* the front legs */
-                    } else if (!strcmp(ak, "zombie")) {   /* 2026-12-09: a ZOMBIE, Minecraft's colours (green skin, blue shirt, dark blue trousers), arms held out FORWARD (+z), 1.8 blocks tall, 8 boxes. The colour of the row is ignored: a zombie is always this. */
-                        ARB(0.30f, yb, 0.32f, 0.48f, yb + 0.70f, 0.52f, 52, 58, 120); ARB(0.52f, yb, 0.32f, 0.70f, yb + 0.70f, 0.52f, 52, 58, 120);      /* the legs */
-                        ARB(0.30f, yb + 0.70f, 0.30f, 0.70f, yb + 1.30f, 0.54f, 40, 150, 160);                                                          /* the shirt */
-                        ARB(0.70f, yb + 1.00f, 0.32f, 0.88f, yb + 1.24f, 0.98f, 96, 150, 72); ARB(0.12f, yb + 1.00f, 0.32f, 0.30f, yb + 1.24f, 0.98f, 96, 150, 72);   /* the arms, straight forward */
-                        ARB(0.28f, yb + 1.30f, 0.28f, 0.72f, yb + 1.80f, 0.58f, 96, 150, 72);                                                           /* the green head */
-                        ARB(0.34f, yb + 1.52f, 0.575f, 0.44f, yb + 1.62f, 0.60f, 20, 24, 20); ARB(0.56f, yb + 1.52f, 0.575f, 0.66f, yb + 1.62f, 0.60f, 20, 24, 20);   /* the dark eyes */
-                    }
+                    /* THE BODY IS DATA (2026-12-24, was a hard-coded chain per species): board-viewer/data/body_models.pdl read by _shared-lib/body_models.c; a new species is rows, not engine code. */
+                    { const BmTable *bt = bv_body_table(); int nb = bm_count(bt, ak); float lf = bm_lift(bt, ak);
+                      for (int bi = 0; bi < nb; bi++) { const BmBox *bb = bm_box(bt, ak, bi); int br, bg, bbl; bm_colour(bb, ar, ag, ab, &br, &bg, &bbl);
+                          ARB(bb->a[0], yb + lf + bb->a[1], bb->a[2], bb->a[3], yb + lf + bb->a[4], bb->a[5], br, bg, bbl); } }
                     #undef ARB
                 } else if (!strcmp(g_mk.ev[i].name, "spawner")) {   /* 2026-12-09: a SPAWNER (Minecraft's mob spawner): a metal cage (4 posts and a top ring of 4 bars) around a small self-lit zombie head. 1 block, destroyable (animal hit near it, or mine). 9 boxes (12 plus the head was cut by the 128 box cap in the photo). */
                     float sx0 = (float)g_mk.ev[i].x, sz0 = (float)g_mk.ev[i].y, sy0 = 1.0f + lift, t = 0.09f;
                     for (int ex = 0; ex < 2; ex++) for (int ez = 0; ez < 2; ez++) ADDBOX(sx0 + ex * (1.0f - t), sy0, sz0 + ez * (1.0f - t), sx0 + ex * (1.0f - t) + t, sy0 + 1.0f, sz0 + ez * (1.0f - t) + t, 104, 112, 138, 0);   /* the 4 posts */
                     for (int ey = 1; ey < 2; ey++) for (int ee = 0; ee < 2; ee++) {   /* the TOP ring only: 4 bars (a cage open at the floor), to stay inside the 128 box cap */
                         ADDBOX(sx0, sy0 + ey * (1.0f - t), sz0 + ee * (1.0f - t), sx0 + 1.0f, sy0 + ey * (1.0f - t) + t, sz0 + ee * (1.0f - t) + t, 104, 112, 138, 0);   /* 4 bars along x */
-                    else if (!strcmp(ak, "cow")) {   /* 2026-12-24 MORE SPECIES (owner: "more, more species"): a COW, 10 boxes; the row colour is the coat, the horns, muzzle and legs are fixed */
-                        ARB(0.14f, yb + 0.40f, 0.10f, 0.86f, yb + 0.92f, 0.78f, ar, ag, ab);                  /* the body */
-                        ARB(0.30f, yb + 0.56f, 0.76f, 0.70f, yb + 1.00f, 1.00f, ar, ag, ab);                  /* the head */
-                        ARB(0.36f, yb + 0.56f, 0.94f, 0.64f, yb + 0.72f, 1.04f, 230, 170, 160);                 /* the pink muzzle */
-                        ARB(0.28f, yb + 0.98f, 0.82f, 0.34f, yb + 1.10f, 0.88f, 235, 230, 210); ARB(0.66f, yb + 0.98f, 0.82f, 0.72f, yb + 1.10f, 0.88f, 235, 230, 210);   /* the horns */
-                        ARB(0.18f, yb, 0.14f, 0.32f, yb + 0.40f, 0.28f, 70, 60, 55); ARB(0.68f, yb, 0.14f, 0.82f, yb + 0.40f, 0.28f, 70, 60, 55); ARB(0.18f, yb, 0.58f, 0.32f, yb + 0.40f, 0.72f, 70, 60, 55); ARB(0.68f, yb, 0.58f, 0.82f, yb + 0.40f, 0.72f, 70, 60, 55);   /* the four legs */
-                    } else if (!strcmp(ak, "pig")) {   /* a PIG, 7 boxes */
-                        ARB(0.18f, yb + 0.26f, 0.12f, 0.82f, yb + 0.70f, 0.74f, ar, ag, ab);                  /* the body */
-                        ARB(0.28f, yb + 0.34f, 0.72f, 0.72f, yb + 0.78f, 0.94f, ar, ag, ab);                  /* the head */
-                        ARB(0.38f, yb + 0.40f, 0.92f, 0.62f, yb + 0.58f, 1.02f, 235, 140, 140);                 /* the snout */
-                        ARB(0.20f, yb, 0.16f, 0.34f, yb + 0.26f, 0.30f, 225, 150, 150); ARB(0.66f, yb, 0.16f, 0.80f, yb + 0.26f, 0.30f, 225, 150, 150);
-                        ARB(0.20f, yb, 0.56f, 0.34f, yb + 0.26f, 0.70f, 225, 150, 150); ARB(0.66f, yb, 0.56f, 0.80f, yb + 0.26f, 0.70f, 225, 150, 150);   /* the four legs */
-                    } else if (!strcmp(ak, "rabbit")) {   /* a RABBIT, 6 boxes: long ears, a white tail */
-                        ARB(0.30f, yb + 0.10f, 0.20f, 0.70f, yb + 0.42f, 0.66f, ar, ag, ab);                  /* the body */
-                        ARB(0.34f, yb + 0.30f, 0.60f, 0.66f, yb + 0.58f, 0.84f, ar, ag, ab);                  /* the head */
-                        ARB(0.36f, yb + 0.58f, 0.64f, 0.44f, yb + 0.92f, 0.70f, ar, ag, ab); ARB(0.56f, yb + 0.58f, 0.64f, 0.64f, yb + 0.92f, 0.70f, ar, ag, ab);   /* the ears */
-                        ARB(0.42f, yb + 0.18f, 0.10f, 0.58f, yb + 0.34f, 0.22f, 250, 250, 245);                 /* the tail */
-                        ARB(0.32f, yb, 0.26f, 0.68f, yb + 0.10f, 0.60f, 90, 80, 72);                           /* the feet */
-                    } else if (!strcmp(ak, "duck")) {   /* a DUCK, 6 boxes: a green head, an orange bill and feet */
-                        ARB(0.28f, yb + 0.16f, 0.20f, 0.72f, yb + 0.46f, 0.74f, ar, ag, ab);                  /* the body */
-                        ARB(0.40f, yb + 0.46f, 0.56f, 0.60f, yb + 0.72f, 0.76f, 40, 120, 60);                  /* the green head */
-                        ARB(0.43f, yb + 0.52f, 0.76f, 0.57f, yb + 0.60f, 0.90f, 240, 160, 40);                 /* the bill */
-                        ARB(0.36f, yb, 0.38f, 0.44f, yb + 0.16f, 0.50f, 240, 160, 40); ARB(0.56f, yb, 0.38f, 0.64f, yb + 0.16f, 0.50f, 240, 160, 40);   /* the feet */
-                        ARB(0.40f, yb + 0.30f, 0.10f, 0.60f, yb + 0.44f, 0.22f, ar, ag, ab);                  /* the tail */
-                    } else if (!strcmp(ak, "fish")) {   /* a FISH (owner: "fish in the water"): 3 boxes, a body, a tail and a fin; the cell is a water column, the fish hangs just under the surface (lift is the sunk height) */
-                        float fy = yb + 0.25f;
-                        ARB(0.34f, fy, 0.16f, 0.66f, fy + 0.26f, 0.80f, ar, ag, ab);                           /* the body */
-                        ARB(0.40f, fy + 0.02f, 0.02f, 0.60f, fy + 0.24f, 0.16f, ar / 2 + 80, ag / 2 + 40, ab / 2);   /* the tail */
-                        ARB(0.46f, fy + 0.26f, 0.34f, 0.54f, fy + 0.40f, 0.58f, ar / 2 + 80, ag / 2 + 40, ab / 2);   /* the back fin */
-                    }
                         ADDBOX(sx0 + ee * (1.0f - t), sy0 + ey * (1.0f - t), sz0, sx0 + ee * (1.0f - t) + t, sy0 + ey * (1.0f - t) + t, sz0 + 1.0f, 104, 112, 138, 0); }   /* 4 bars along z */
                     ADDBOX(sx0 + 0.32f, sy0 + 0.30f, sz0 + 0.32f, sx0 + 0.68f, sy0 + 0.66f, sz0 + 0.68f, 140, 230, 110, 1);   /* the small zombie head inside, self-lit like the Minecraft spinning mob */
                 } else if (!strncmp(g_mk.ev[i].name, "torch:", 6)) {      /* A TORCH (rmmc D239, owner 2026-12-09: "it will not be a box, thin like 2x2x8 in an 8x8x8 voxel box"): torch:<level> = a thin stick 2/8 x 6/8 x 2/8 standing in the middle of the cell at that level of the column (level 0 = the floor block, the same level rule as fire:) and a 2/8 cube flame on top, SELF-LIT (glows at night, like Minecraft's torch). TWO boxes of the 128 in the GPU scene. A real cutout texture needs shader alpha (not built); the silhouette here is the stick and the flame. The warm light itself is the desk's lights.pdl, written by rmmc_project_op --lights. */

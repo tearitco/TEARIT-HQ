@@ -13,6 +13,7 @@ EXPECT_EXIT | 0 | the-generator-builds-with-warnings-as-errors
 MKDIR | house/@.apps/rmmc
 COPY | @.apps/rmmc/biomes.pdl | house/@.apps/rmmc/biomes.pdl
 COPY | @.apps/rmmc/animals.pdl | house/@.apps/rmmc/animals.pdl
+COPY | &.widgits/board-viewer/data/body_models.pdl | house/&.widgits/board-viewer/data/body_models.pdl
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
 RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
@@ -61,6 +62,7 @@ RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_
 MKDIR | house/@.apps/rmmc
 COPY | @.apps/rmmc/biomes.pdl | house/@.apps/rmmc/biomes.pdl
 COPY | @.apps/rmmc/animals.pdl | house/@.apps/rmmc/animals.pdl
+COPY | &.widgits/board-viewer/data/body_models.pdl | house/&.widgits/board-viewer/data/body_models.pdl
 COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
 COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum | house/@.apps/huum/huum-pchq/pieces/system/maps/huum | title,interior
 RUN | sh | -c | echo "TREE \p tree_a \p 5 \p 5" >> $T/house/@.apps/huum/interior/island.pdl; $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build; echo rc=$?

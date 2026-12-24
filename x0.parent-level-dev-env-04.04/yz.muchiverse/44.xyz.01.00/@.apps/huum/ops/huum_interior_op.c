@@ -22,6 +22,7 @@
 #include <math.h>
 #include <sys/stat.h>
 #include "../../../&.widgits/_shared-lib/terrain_relief.c"      /* the ROLLING-LAND block (Perlin noise + a mountain under the house): island.pdl RELIEF / WATER / LAND rows, 2026-12-23 */
+#include "../../../&.widgits/_shared-lib/body_models.c"      /* bm_*: the species bodies as data, shared with the 3D engine (2026-12-24) */
 
 #define MAXR 64
 #define MAXI 256
@@ -283,9 +284,16 @@ static void load_scenery_kinds(void) {
 }
 static int tree_kind(const char *k) { for (int i = 0; i < ntk; i++) if (!strcmp(tkn[i], k)) return i; return -1; }
 static int animal_kind(const char *k) { for (int i = 0; i < nak; i++) if (!strcmp(akn[i], k)) return i; return -1; }
-/* the species the engine draws (bv_render_3d.c ARB branches): boxes each and the coat colour of the event row (2026-12-24). 0 = not drawn. A FISH lives on a WATER cell, every other species on land. */
-static int species_boxes(const char *k) { return !strcmp(k, "chicken") ? 6 : !strcmp(k, "sheep") ? 8 : !strcmp(k, "cow") ? 10 : !strcmp(k, "pig") ? 7 : !strcmp(k, "rabbit") ? 6 : !strcmp(k, "duck") ? 6 : !strcmp(k, "fish") ? 3 : 0; }
-static void species_coat(const char *k, int *r, int *g, int *b) { *r = 245; *g = 245; *b = 235; if (!strcmp(k, "sheep")) { *r = 235; *g = 235; *b = 228; } else if (!strcmp(k, "cow")) { *r = 235; *g = 232; *b = 225; } else if (!strcmp(k, "pig")) { *r = 238; *g = 160; *b = 160; } else if (!strcmp(k, "rabbit")) { *r = 170; *g = 140; *b = 110; } else if (!strcmp(k, "duck")) { *r = 245; *g = 240; *b = 225; } else if (!strcmp(k, "fish")) { *r = 240; *g = 150; *b = 50; } }
+/* the species the engine draws = the kinds of board-viewer/data/body_models.pdl (the ONE authority, _shared-lib/body_models.c); boxes = the rows of a kind, 0 = not drawn.
+ * A FISH lives on a WATER cell, every other species on land. The table is loaded once (on first use) from <house>/&.widgits/board-viewer/data/body_models.pdl. */
+static const BmTable *species_table(void) {
+    static BmTable tab; static int loaded; static char txt[262144];
+    if (!loaded) { char p[1200]; FILE *f; size_t n; loaded = 1; snprintf(p, sizeof p, "%s/&.widgits/board-viewer/data/body_models.pdl", house_dir);
+        if ((f = fopen(p, "r"))) { n = fread(txt, 1, sizeof txt - 1, f); txt[n] = 0; fclose(f); if (bm_parse(&tab, txt)) memset(&tab, 0, sizeof tab); } }
+    return &tab;
+}
+static int species_boxes(const char *k) { return bm_count(species_table(), k); }
+static void species_coat(const char *k, int *r, int *g, int *b) { bm_coat(species_table(), k, r, g, b); }
 static void scenery_check(void) {      /* kinds exist, every row stands on land and on its own cell, and the box budget holds */
     load_scenery_kinds(); int boxes = 0;
     for (int i = 0; i < ntt; i++) {
@@ -296,7 +304,7 @@ static void scenery_check(void) {      /* kinds exist, every row stands on land 
     }
     for (int i = 0; i < nani; i++) {
         if (animal_kind(AN[i].kind) < 0) { BAD("island: animal kind %s is not a KIND row of rmmc animals.pdl", AN[i].kind); continue; }
-        if (!species_boxes(AN[i].kind)) { BAD("island: the engine draws only chicken, sheep, cow, pig, rabbit, duck and fish, not %s", AN[i].kind); continue; }
+        if (!species_boxes(AN[i].kind)) { BAD("island: body_models.pdl has no body for %s", AN[i].kind); continue; }
         const Terr *g = (AN[i].x >= 0 && AN[i].y >= 0 && AN[i].x < gw && AN[i].y < gh) ? terr_of(grid[AN[i].y][AN[i].x]) : NULL;
         { int fish = !strcmp(AN[i].kind, "fish"); int wat = g && (RC.water[(unsigned char)grid[AN[i].y][AN[i].x]] || (!relief_on && g->level < 1)); if (!g || (fish ? !wat : (wat || (!relief_on && g->level < 1)))) BAD("island: %s at %d,%d is not on %s", AN[i].kind, AN[i].x, AN[i].y, fish ? "water" : "land"); }
         for (int j = 0; j < ntt; j++) if (TT[j].x == AN[i].x && TT[j].y == AN[i].y) BAD("island: animal %s at %d,%d stands on a tree", AN[i].kind, AN[i].x, AN[i].y);
