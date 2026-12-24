@@ -44,6 +44,7 @@
  * confirmed values (THRESHOLD 16384, deadzone THRESHOLD/2) - avoids
  * repeat-spam on a held axis without needing a timer.
  */
+#define _GNU_SOURCE /* strtok_r, fileno, usleep need POSIX names; the build uses -std=c11 (strict), which hides them */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
