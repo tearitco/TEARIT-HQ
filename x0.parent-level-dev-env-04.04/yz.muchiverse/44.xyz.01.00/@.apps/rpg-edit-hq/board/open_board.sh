@@ -10,8 +10,12 @@ GATE="$HOUSE/&.widgits/_shared-lib/ops/+x/cpu_gate.+x"
 [ -x "$GATE" ] && { "$GATE" "$HOUSE" check --wait 90 >/dev/null || { echo "open_board: the machine is too busy right now (cpu_gate); not relaunching" >&2; exit 1; }; }
 # One editor window per session (2026-12-16). The first open uses rpg-edit-hq-pchq, which the rest of the house addresses by that path. A later open, while that window's pid is still alive, gets its own instance directory instances/<unix-time>-<pid> and does not kill the one already open. Closing one window ends only that session's engine.
 export PCHQ_PKG="$APP/rpg-edit-hq-pchq"
+# A window can be open WITHOUT board_window.pid naming it (2026-12-24, owner: "i opened a new rpg-edit window from toys and it closed the old one"): a window restored after a crash or started at boot has no PCHQ_PKG in its environment and no pid file, so the
+# pid check above said "none open", PCHQ_KEEP_OPEN stayed unset and open_pchq_board.sh killed it (same_instance() counts a window with NO PCHQ_PKG as the default instance). So ALSO look at the processes: any pchq board window whose PCHQ_PKG is empty, the default, or an instances/ folder of this app is open.
+_rpg_window_open() { for _p in $(pgrep -f 'khtpm_core_render\.\+x .*pchq-board\.xhtpm' 2>/dev/null); do _e="$(tr '\0' '\n' < "/proc/$_p/environ" 2>/dev/null | sed -n 's/^PCHQ_PKG=//p' | head -1)"
+    case "$_e" in ""|"$APP/rpg-edit-hq-pchq"|"$APP/instances/"*) return 0 ;; esac; done; return 1; }
 _LIVE_WPID="$(cat "$PCHQ_PKG/pieces/system/board_window.pid" 2>/dev/null)"
-if [ -n "$_LIVE_WPID" ] && [ -d "/proc/$_LIVE_WPID" ]; then
+if { [ -n "$_LIVE_WPID" ] && [ -d "/proc/$_LIVE_WPID" ]; } || _rpg_window_open; then
     _SID="$(date +%s)-$$"
     export PCHQ_PKG="$APP/instances/$_SID"
     export PCHQ_KEEP_OPEN=1
