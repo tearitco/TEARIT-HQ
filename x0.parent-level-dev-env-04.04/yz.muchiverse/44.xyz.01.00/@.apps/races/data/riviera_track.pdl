@@ -1,49 +1,50 @@
-# riviera_track.pdl (2026-12-24): Riviera Rush (the friend's road sn, closed loop). The friend's control points (Riva.html line 3910, READ by Grok R2, DELIVERY-2026-12-24j/SCALE.txt), height dropped, ONE uniform scale so the road fits the 512 cell board (see data/roads_scale.txt). Owner 2026-12-24: "use the roads".
-# ROAD 14 = twice the friend's on-road distance of 7.4 m (READ, line 1590); Grok's file wrote the point count there by mistake. CAR 8 and CHECK 150 are placeholders, not from the friend.
+# riviera_track.pdl (2026-12-24): Riviera Rush road sn (closed loop) at TRUE SCALE (1 cell = 1 m, factor 1.0). The friend's control points (Riva.html line 3910, READ), height dropped, shifted by a margin of 40 cells, rounded to whole cells. Owner 2026-12-24: "use the roads"; board limit raised to 4096 for this.
+# ROAD 14 = twice the friend's on-road distance of 7.4 m (READ, line 1590). CAR 8 and CHECK are placeholders, not from the friend.
 TRACK | riviera
-GRID | 377 | 440
+GRID | 2061 | 2453
 ROAD | 14
 CAR | sedan | 8
-CHECK | 150
+CHECK | 700
 LOOP | 1
-P | 301 | 380
-P | 327 | 348
-P | 316 | 309
-P | 322 | 271
-P | 316 | 240
-P | 318 | 214
-P | 333 | 187
-P | 338 | 163
-P | 325 | 145
-P | 326 | 121
-P | 347 | 88
-P | 339 | 52
-P | 306 | 35
-P | 277 | 46
-P | 235 | 30
-P | 202 | 43
-P | 181 | 73
-P | 149 | 62
-P | 119 | 31
-P | 68 | 43
-P | 40 | 71
-P | 52 | 104
-P | 30 | 144
-P | 56 | 169
-P | 43 | 201
-P | 56 | 224
-P | 83 | 231
-P | 91 | 257
-P | 70 | 271
-P | 69 | 294
-P | 104 | 310
-P | 116 | 338
-P | 99 | 346
-P | 68 | 336
-P | 55 | 359
-P | 88 | 392
-P | 131 | 401
-P | 179 | 375
-P | 204 | 384
-P | 231 | 410
-P | 275 | 407
+LAPS | 1
+P | 1730 | 2222
+P | 1895 | 2022
+P | 1827 | 1779
+P | 1860 | 1542
+P | 1825 | 1352
+P | 1837 | 1187
+P | 1930 | 1017
+P | 1964 | 872
+P | 1882 | 757
+P | 1885 | 607
+P | 2020 | 402
+P | 1966 | 177
+P | 1762 | 72
+P | 1584 | 142
+P | 1318 | 40
+P | 1112 | 122
+P | 985 | 307
+P | 784 | 242
+P | 598 | 47
+P | 275 | 122
+P | 100 | 298
+P | 180 | 502
+P | 40 | 752
+P | 200 | 907
+P | 122 | 1107
+P | 200 | 1254
+P | 368 | 1296
+P | 420 | 1457
+P | 292 | 1542
+P | 286 | 1688
+P | 499 | 1787
+P | 578 | 1960
+P | 470 | 2011
+P | 277 | 1947
+P | 197 | 2093
+P | 399 | 2302
+P | 669 | 2357
+P | 973 | 2192
+P | 1125 | 2252
+P | 1295 | 2412
+P | 1572 | 2392

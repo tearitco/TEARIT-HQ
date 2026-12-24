@@ -25,3 +25,11 @@ EXPECT_OUT | celeste-cells=0 | the-committed-cells-of-celeste-match-its-track-fi
 EXPECT_OUT | celeste-route=0 | the-committed-route-of-celeste-matches-its-track-file
 RUN | sh | -c | mkdir -p $T/m; sed 's/^P \p 79 \p 150/P \p 99 \p 150/' $HOUSE/@.apps/races/data/kang_track.pdl > $T/m/t.pdl; $T/rt.+x $T/m/t.pdl $T/m > /dev/null; cmp -s $T/m/map.txt $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/map.txt; echo mutant-map=$?
 EXPECT_OUT | mutant-map=1 | MUTANT-a-moved-control-point-changes-the-board-so-the-comparison-can-fail
+# 2026-12-24 true-scale roads: per-track laps and the hard caps (a limit that drops silently is a bug).
+RUN | sh | -c | grep -c '^LAPS | 1$' $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/riviera/route.pdl
+EXPECT_OUT | 1 | the-9-km-closed-road-has-its-own-lap-count-of-one
+RUN | sh | -c | grep -c '^LAPS' $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/route.pdl; echo
+EXPECT_OUT | 0 | a-track-without-a-LAPS-row-keeps-the-global-rule
+RUN | sh | -c | mkdir -p $T/cap; sed 's/^CHECK .*/CHECK \p 20/' $HOUSE/@.apps/races/data/riviera_track.pdl > $T/cap/t.pdl; $T/rt.+x $T/cap/t.pdl $T/cap > /dev/null 2> $T/cap/err.txt; echo cap-rc=$?; cat $T/cap/err.txt
+EXPECT_OUT | cap-rc=2 | NEGATIVE-454-checkpoints-are-REFUSED-not-silently-cut-at-the-table
+EXPECT_OUT | more than 64 checkpoints | the-refusal-says-why

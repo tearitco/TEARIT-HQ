@@ -4351,6 +4351,10 @@ static int render_one_frame(void) {
             if (strcmp(floor_cam_key, g_mk.key) != 0) {
                 snprintf(floor_cam_key, sizeof floor_cam_key, "%s", g_mk.key);
                 floor_cam_z = cam_z_level;
+                {   /* 2026-12-24: a desk change must not inherit the previous desk's pan from the state file (a bird or 2D pan = that desk's cursor cell, 1724 on a 2000 wide road): reset it to THIS desk's default before it becomes the baseline */
+                    int dpx = pan_dflt_follow ? 0 : selector_x, dpy = pan_dflt_follow ? 0 : selector_y;
+                    if (cam_pan_x != dpx || cam_pan_y != dpy || cam_pan_z != 0) { cam_pan_x = dpx; cam_pan_y = dpy; cam_pan_z = 0; bv_set_kv_int(state_path, "cam_pan_x", dpx); bv_set_kv_int(state_path, "cam_pan_y", dpy); bv_set_kv_int(state_path, "cam_pan_z", 0); }
+                }
                 floor_pan_x = cam_pan_x;
                 floor_pan_y = cam_pan_y;
                 floor_pan_z = cam_pan_z;
@@ -4363,8 +4367,7 @@ static int render_one_frame(void) {
                 cam_z_level += 46;
             } else {
                 cam_z_level -= floor_cam_z;
-                cam_pan_x -= floor_pan_x;
-                cam_pan_y -= floor_pan_y;
+                if (!pan_dflt_follow) { cam_pan_x -= floor_pan_x; cam_pan_y -= floor_pan_y; }   /* 2026-12-24: in the follow modes (1, 2) the pan is an OFFSET from the cursor (0 at the start), never a cursor cell: a baseline taken on the first frame of a desk in bird or free mode (pan = the cursor cell, 1724 on a 2000 wide road) made the third-person eye sit that many cells from the car, and a small board hid it */
                 cam_pan_z -= floor_pan_z;
             }
             if (camera_mode == 4) {
@@ -4921,7 +4924,7 @@ static int render_one_frame(void) {
             sc.legend_n = 1; sc.legend_glyph[0] = 1;
             sc.legend_rgb[0][0] = sc.legend_rgb[0][1] = sc.legend_rgb[0][2] = 0.5f;
             sc.legend_has_tex[0] = 0;
-            sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0); sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
+            sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0) + (cropped ? ((vox / BV_VIEW_CHUNK + 1) * 131071 + (voy / BV_VIEW_CHUNK + 1) * 8191) * 4 : 0);   /* 2026-12-24: the GPU re-uploads the cells only when this id changes, so the id must carry the crop ORIGIN of a board wider than 512 (BV_VIEW_DIM): without it the window moved and the ground tiles stayed those of the first window (no road under the car). 131071 and 8191 are distinct primes, so two origins never share a term */ sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
             if (g_mk.globe) {
                 /* Same camera as every other desk. cam.* is not written. The pole is one cell under the cursor, so the usual third-person eye is a few units over the grass. */
                 float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
@@ -5812,6 +5815,7 @@ static int render_one_frame(void) {
             for (int bi = 0; bi < sc.box_n; bi++) {
                 sc.box[bi].min_x -= (float)vox; sc.box[bi].max_x -= (float)vox;
                 sc.box[bi].min_z -= (float)voy; sc.box[bi].max_z -= (float)voy;
+                if (fabsf(sc.box[bi].pv_y) > 1e-4f || sc.box[bi].up_x != 0.f || sc.box[bi].up_y != 0.f || sc.box[bi].up_z != 0.f) { sc.box[bi].pv_x -= (float)vox; sc.box[bi].pv_z -= (float)voy; }   /* 2026-12-24: a turned box (a yawed car, a globe piece) rotates about its PIVOT: it must move with the box or the shader turns the ray about a point a whole crop away and the car vanishes */
             }
         }
         g_view_ox = vox; g_view_oy = voy; g_view_w = vww; g_view_h = vwh;

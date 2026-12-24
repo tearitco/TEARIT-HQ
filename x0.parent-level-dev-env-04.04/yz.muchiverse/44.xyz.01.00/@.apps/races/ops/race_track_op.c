@@ -13,7 +13,7 @@
 #include <string.h>
 #define MAXP 256
 #define MAXS 80000
-static double px[MAXP], pz[MAXP]; static int np, loop = 1;
+static double px[MAXP], pz[MAXP]; static int np, loop = 1, lapsrow = 0;
 static void cr(int i, double t, double *x, double *z) {   /* uniform Catmull-Rom between point i and i+1: closed (modulo) or open (ends clamped) */
     int a, b, c, d;
     if (loop) { a = (i - 1 + np) % np; b = i % np; c = (i + 1) % np; d = (i + 2) % np; }
@@ -34,7 +34,8 @@ int main(int argc, char **argv) {
         else if (sscanf(line, "CAR | %47[^ |] | %lf", rig, &a) == 2) back = (int)a;
         else if (sscanf(line, "CHECK | %lf", &a) == 1) every = (int)a;
         else if (sscanf(line, "LOOP | %lf", &a) == 1) loop = a != 0;
-        else if (sscanf(line, "P | %lf | %lf", &a, &b) == 2 && np < MAXP) { px[np] = a; pz[np] = b; np++; }
+        else if (sscanf(line, "LAPS | %lf", &a) == 1) lapsrow = (int)a;
+        else if (sscanf(line, "P | %lf | %lf", &a, &b) == 2) { if (np >= MAXP) { fprintf(stderr, "race_track_op: more than %d control points (raise MAXP)\n", MAXP); return 2; } px[np] = a; pz[np] = b; np++; }   /* a point past the table is REFUSED, never dropped */
     }
     fclose(f);
     if (W < 20 || H < 20 || W > 4096 || H > 4096 || roadw < 2 || roadw > 60 || every < 20) { fprintf(stderr, "race_track_op: bad GRID, ROAD or CHECK\n"); return 2; }
@@ -64,12 +65,13 @@ int main(int argc, char **argv) {
     for (int z = 0; z < H; z++) { for (int x = 0; x < W; x++) { char g = map[(size_t)z * W + x]; fprintf(o, "%s%s", g == 'R' ? "13,0" : g == 'H' ? "5,0" : "14,0", x + 1 < W ? " " : "\n"); } } if (fclose(o)) return 6;
     snprintf(p, sizeof p, "%s/route.pdl", argv[2]); if (!(o = fopen(p, "w"))) return 6;
     fprintf(o, "# route.pdl: written by race_track_op from %s. LEN metres; LOOP 1 closed, 0 open (point to point); S = centre-line samples at equal spacing (x z yaw in degrees); CP = checkpoints (distance from the start, position).\nLEN | %.0f\nLOOP | %d\n", name, len, loop);
+    if (lapsrow > 0) fprintf(o, "LAPS | %d\n", lapsrow);   /* a track's own lap count (a closed 9 km road is one lap); race_rules reads it for closed routes */
     int nrows = (int)ceil(len / 4.2); if (nrows < 8) nrows = 8; int cps = 0; double nextcp = every; int ci = 0;
     for (int k = 0; k < (loop ? nrows : nrows + 1); k++) {
         double target = loop ? k * len / nrows : (k == nrows ? cum[ns - 1] : k * cum[ns - 1] / nrows); while (ci < ns - 1 && cum[ci + 1] <= target) ci++;
         int j = ci + 3 < ns ? ci + 3 : (loop ? (ci + 3) % ns : ns - 1), j0 = (!loop && ci + 3 >= ns) ? (ns - 4 > 0 ? ns - 4 : 0) : ci;
         double dx = sx[j] - sx[j0], dz = sz[j] - sz[j0]; fprintf(o, "S | %d | %.1f | %.1f | %.1f\n", k, sx[ci], sz[ci], atan2(dz, dx) * 180.0 / M_PI);
-        if (cum[ci] >= nextcp && nextcp < len - every / 2.0) { fprintf(o, "CP | %d | %.0f | %.1f | %.1f\n", ++cps, cum[ci], sx[ci], sz[ci]); nextcp += every; } }
+        if (cum[ci] >= nextcp && nextcp < len - every / 2.0) { if (cps >= 64) { fclose(o); fprintf(stderr, "race_track_op: more than 64 checkpoints (raise CHECK)\n"); return 2; } fprintf(o, "CP | %d | %.0f | %.1f | %.1f\n", ++cps, cum[ci], sx[ci], sz[ci]); nextcp += every; } }
     if (fclose(o)) return 6;
     double cxm, czm; int dir;
     if (loop) { int sidx = (int)(back * ns / len) % ns, bi = ((ns - sidx) % ns); cxm = sx[bi]; czm = sz[bi]; double dxm = sx[(bi + 3) % ns] - sx[bi], dzm = sz[(bi + 3) % ns] - sz[bi]; dir = fabs(dxm) >= fabs(dzm) ? (dxm > 0 ? 6 : 4) : (dzm > 0 ? 2 : 8); }
