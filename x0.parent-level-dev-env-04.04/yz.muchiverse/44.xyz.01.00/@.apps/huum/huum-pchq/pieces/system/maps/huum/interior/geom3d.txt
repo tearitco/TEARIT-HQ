@@ -80,15 +80,15 @@ GEO | BOX | door_mat_20_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 11
 # PLACE | door_mat | hall | 91.00 | 29.40 | turn 0 | elev 0.00
 GEO | BOX | door_mat_21_base | 0.000 | 0.030 | 0 | gk_5b4636 | gk_5b4636 | 131.000 | 69.400 | 0.45 | 0.3 | #5b4636
 GEO | BOX | door_mat_21_letters | 0.030 | 0.040 | 0 | gk_d8c9a8 | gk_d8c9a8 | 131.000 | 69.400 | 0.3 | 0.08 | #d8c9a8
-# PLACE | yoga_mat | gym | 55.90 | 33.90 | turn 0 | elev 0.00
-GEO | BOX | yoga_mat_22_base | 0.000 | 0.015 | 0 | gk_6a4c93 | gk_6a4c93 | 95.900 | 73.900 | 0.3 | 0.9 | #6a4c93
-GEO | CYL | yoga_mat_22_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 95.900 | 74.900 | 0.06 | #6a4c93
-# PLACE | yoga_mat | gym | 74.10 | 33.90 | turn 90 | elev 0.00
-GEO | BOX | yoga_mat_23_base | 0.000 | 0.015 | 90 | gk_6a4c93 | gk_6a4c93 | 114.100 | 73.900 | 0.3 | 0.9 | #6a4c93
-GEO | CYL | yoga_mat_23_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 113.100 | 73.900 | 0.06 | #6a4c93
-# PLACE | yoga_mat | gym | 74.10 | 46.10 | turn 180 | elev 0.00
-GEO | BOX | yoga_mat_24_base | 0.000 | 0.015 | 180 | gk_6a4c93 | gk_6a4c93 | 114.100 | 86.100 | 0.3 | 0.9 | #6a4c93
-GEO | CYL | yoga_mat_24_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 114.100 | 85.100 | 0.06 | #6a4c93
+# PLACE | yoga_mat | gym | 55.50 | 33.50 | turn 0 | elev 0.00
+GEO | BOX | yoga_mat_22_base | 0.000 | 0.015 | 0 | gk_6a4c93 | gk_6a4c93 | 95.500 | 73.500 | 0.3 | 0.9 | #6a4c93
+GEO | CYL | yoga_mat_22_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 95.500 | 74.500 | 0.06 | #6a4c93
+# PLACE | yoga_mat | gym | 74.50 | 33.50 | turn 90 | elev 0.00
+GEO | BOX | yoga_mat_23_base | 0.000 | 0.015 | 90 | gk_6a4c93 | gk_6a4c93 | 114.500 | 73.500 | 0.3 | 0.9 | #6a4c93
+GEO | CYL | yoga_mat_23_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 113.500 | 73.500 | 0.06 | #6a4c93
+# PLACE | yoga_mat | gym | 74.50 | 46.50 | turn 180 | elev 0.00
+GEO | BOX | yoga_mat_24_base | 0.000 | 0.015 | 180 | gk_6a4c93 | gk_6a4c93 | 114.500 | 86.500 | 0.3 | 0.9 | #6a4c93
+GEO | CYL | yoga_mat_24_roll | 0.000 | 0.300 | gk_6a4c93 | gk_6a4c93 | 114.500 | 85.500 | 0.06 | #6a4c93
 # PLACE | gym_mat | gym | 65.00 | 40.00 | turn 0 | elev 0.00
 GEO | BOX | gym_mat_25_tile_a | 0.000 | 0.040 | 0 | gk_2b2b2b | gk_2b2b2b | 104.750 | 79.750 | 0.25 | 0.25 | #2b2b2b
 GEO | BOX | gym_mat_25_tile_b | 0.000 | 0.040 | 0 | gk_3d3d3d | gk_3d3d3d | 105.250 | 79.750 | 0.25 | 0.25 | #3d3d3d
@@ -179,34 +179,34 @@ GEO | BOX | painting_landscape_42_frame | 1.500 | 2.100 | 180 | gk_5a3b1e | gk_5
 GEO | BOX | painting_landscape_42_sky | 1.540 | 2.060 | 180 | gk_87b6e6 | gk_87b6e6 | 79.500 | 70.920 | 0.36 | 0.01 | #87b6e6
 GEO | BOX | painting_landscape_42_hill | 1.540 | 1.760 | 180 | gk_4a8f3a | gk_4a8f3a | 79.500 | 70.915 | 0.36 | 0.01 | #4a8f3a
 GEO | CYL | painting_landscape_42_sun | 1.900 | 1.960 | gk_ffd84a | gk_ffd84a | 79.300 | 70.910 | 0.05 | #ffd84a
-# PLACE | wall_clock | kitchen | 75.50 | 9.05 | turn 0 | elev 1.90
-GEO | BOX | wall_clock_43_rim | 1.900 | 2.300 | 0 | gk_3b2a1a | gk_3b2a1a | 115.500 | 49.050 | 0.2 | 0.04 | #3b2a1a
-GEO | BOX | wall_clock_43_face | 1.920 | 2.280 | 0 | cwhite | cwhite | 115.500 | 49.090 | 0.18 | 0.01 | #f4f1e8
-GEO | BOX | wall_clock_43_hand_h | 2.090 | 2.250 | 0 | black | black | 115.500 | 49.110 | 0.015 | 0.01 | #202020
-GEO | BOX | wall_clock_43_hand_m | 2.090 | 2.090 | 0 | black | black | 115.580 | 49.110 | 0.09 | 0.01 | #202020
-# PLACE | wall_clock | office | 98.95 | 19.50 | turn 90 | elev 1.90
-GEO | BOX | wall_clock_44_rim | 1.900 | 2.300 | 90 | gk_3b2a1a | gk_3b2a1a | 138.950 | 59.500 | 0.2 | 0.04 | #3b2a1a
-GEO | BOX | wall_clock_44_face | 1.920 | 2.280 | 90 | cwhite | cwhite | 138.910 | 59.500 | 0.18 | 0.01 | #f4f1e8
-GEO | BOX | wall_clock_44_hand_h | 2.090 | 2.250 | 90 | black | black | 138.890 | 59.500 | 0.015 | 0.01 | #202020
-GEO | BOX | wall_clock_44_hand_m | 2.090 | 2.090 | 90 | black | black | 138.890 | 59.580 | 0.09 | 0.01 | #202020
-# PLACE | mirror | bath1 | 17.04 | 13.50 | turn 270 | elev 1.20
-GEO | BOX | mirror_45_frame | 1.200 | 2.200 | 270 | gk_8a6a3c | gk_8a6a3c | 57.040 | 53.500 | 0.32 | 0.03 | #8a6a3c
-GEO | BOX | mirror_45_glass | 1.240 | 2.160 | 270 | cglass | cglass | 57.080 | 53.500 | 0.28 | 0.01 | #cfe8f2
-# PLACE | mirror | bath2 | 37.04 | 22.50 | turn 270 | elev 1.20
-GEO | BOX | mirror_46_frame | 1.200 | 2.200 | 270 | gk_8a6a3c | gk_8a6a3c | 77.040 | 62.500 | 0.32 | 0.03 | #8a6a3c
-GEO | BOX | mirror_46_glass | 1.240 | 2.160 | 270 | cglass | cglass | 77.080 | 62.500 | 0.28 | 0.01 | #cfe8f2
-# PLACE | mirror | bed1 | 14.96 | 17.50 | turn 90 | elev 0.90
-GEO | BOX | mirror_47_frame | 0.900 | 1.900 | 90 | gk_8a6a3c | gk_8a6a3c | 54.960 | 57.500 | 0.32 | 0.03 | #8a6a3c
-GEO | BOX | mirror_47_glass | 0.940 | 1.860 | 90 | cglass | cglass | 54.920 | 57.500 | 0.28 | 0.01 | #cfe8f2
-# PLACE | mirror | bed2 | 31.50 | 9.04 | turn 0 | elev 0.90
-GEO | BOX | mirror_48_frame | 0.900 | 1.900 | 0 | gk_8a6a3c | gk_8a6a3c | 71.500 | 49.040 | 0.32 | 0.03 | #8a6a3c
-GEO | BOX | mirror_48_glass | 0.940 | 1.860 | 0 | cglass | cglass | 71.500 | 49.080 | 0.28 | 0.01 | #cfe8f2
-# PLACE | mirror | bed3 | 54.96 | 18.50 | turn 90 | elev 0.90
-GEO | BOX | mirror_49_frame | 0.900 | 1.900 | 90 | gk_8a6a3c | gk_8a6a3c | 94.960 | 58.500 | 0.32 | 0.03 | #8a6a3c
-GEO | BOX | mirror_49_glass | 0.940 | 1.860 | 90 | cglass | cglass | 94.920 | 58.500 | 0.28 | 0.01 | #cfe8f2
-# PLACE | mirror | bed4 | 63.50 | 9.04 | turn 0 | elev 0.90
-GEO | BOX | mirror_50_frame | 0.900 | 1.900 | 0 | gk_8a6a3c | gk_8a6a3c | 103.500 | 49.040 | 0.32 | 0.03 | #8a6a3c
-GEO | BOX | mirror_50_glass | 0.940 | 1.860 | 0 | cglass | cglass | 103.500 | 49.080 | 0.28 | 0.01 | #cfe8f2
+# PLACE | wall_clock | kitchen | 75.50 | 9.04 | turn 0 | elev 1.90
+GEO | BOX | wall_clock_43_rim | 1.900 | 2.300 | 0 | gk_3b2a1a | gk_3b2a1a | 115.500 | 49.040 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_43_face | 1.920 | 2.280 | 0 | cwhite | cwhite | 115.500 | 49.080 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_43_hand_h | 2.090 | 2.250 | 0 | black | black | 115.500 | 49.100 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_43_hand_m | 2.090 | 2.090 | 0 | black | black | 115.580 | 49.100 | 0.09 | 0.01 | #202020
+# PLACE | wall_clock | office | 98.96 | 19.50 | turn 90 | elev 1.90
+GEO | BOX | wall_clock_44_rim | 1.900 | 2.300 | 90 | gk_3b2a1a | gk_3b2a1a | 138.960 | 59.500 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_44_face | 1.920 | 2.280 | 90 | cwhite | cwhite | 138.920 | 59.500 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_44_hand_h | 2.090 | 2.250 | 90 | black | black | 138.900 | 59.500 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_44_hand_m | 2.090 | 2.090 | 90 | black | black | 138.900 | 59.580 | 0.09 | 0.01 | #202020
+# PLACE | mirror | bath1 | 17.03 | 13.50 | turn 270 | elev 1.20
+GEO | BOX | mirror_45_frame | 1.200 | 2.200 | 270 | gk_8a6a3c | gk_8a6a3c | 57.030 | 53.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_45_glass | 1.240 | 2.160 | 270 | cglass | cglass | 57.070 | 53.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bath2 | 37.03 | 22.50 | turn 270 | elev 1.20
+GEO | BOX | mirror_46_frame | 1.200 | 2.200 | 270 | gk_8a6a3c | gk_8a6a3c | 77.030 | 62.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_46_glass | 1.240 | 2.160 | 270 | cglass | cglass | 77.070 | 62.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed1 | 14.97 | 17.50 | turn 90 | elev 0.90
+GEO | BOX | mirror_47_frame | 0.900 | 1.900 | 90 | gk_8a6a3c | gk_8a6a3c | 54.970 | 57.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_47_glass | 0.940 | 1.860 | 90 | cglass | cglass | 54.930 | 57.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed2 | 31.50 | 9.03 | turn 0 | elev 0.90
+GEO | BOX | mirror_48_frame | 0.900 | 1.900 | 0 | gk_8a6a3c | gk_8a6a3c | 71.500 | 49.030 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_48_glass | 0.940 | 1.860 | 0 | cglass | cglass | 71.500 | 49.070 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed3 | 54.97 | 18.50 | turn 90 | elev 0.90
+GEO | BOX | mirror_49_frame | 0.900 | 1.900 | 90 | gk_8a6a3c | gk_8a6a3c | 94.970 | 58.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_49_glass | 0.940 | 1.860 | 90 | cglass | cglass | 94.930 | 58.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | bed4 | 63.50 | 9.03 | turn 0 | elev 0.90
+GEO | BOX | mirror_50_frame | 0.900 | 1.900 | 0 | gk_8a6a3c | gk_8a6a3c | 103.500 | 49.030 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_50_glass | 0.940 | 1.860 | 0 | cglass | cglass | 103.500 | 49.070 | 0.28 | 0.01 | #cfe8f2
 # PLACE | plant_tall | living | 5.50 | 33.50 | turn 0 | elev 0.00
 GEO | CYL | plant_tall_51_pot | 0.000 | 0.350 | gk_8b4a2b | gk_8b4a2b | 45.500 | 73.500 | 0.22 | #8b4a2b
 GEO | CYL | plant_tall_51_trunk | 0.350 | 1.200 | gk_6b4f3a | gk_6b4f3a | 45.500 | 73.500 | 0.04 | #6b4f3a
@@ -293,4 +293,681 @@ GEO | CYL | plant_small_71_top | 0.900 | 1.020 | gk_43a047 | gk_43a047 | 50.700 
 GEO | BOX | books_72_b1 | 0.400 | 0.440 | 0 | cred | cred | 50.700 | 77.350 | 0.12 | 0.09 | #b03a2e
 GEO | BOX | books_72_b2 | 0.440 | 0.480 | 0 | cblue | cblue | 50.700 | 77.350 | 0.11 | 0.08 | #2e6fb0
 GEO | BOX | books_72_b3 | 0.480 | 0.520 | 0 | colive | colive | 50.700 | 77.350 | 0.1 | 0.08 | #6b8e23
-# SKIPPED | 0 | copies that did not fit (no free corner, wall cell or room big enough)
+# PLACE | guitar | bed1 | 12.50 | 26.92 | turn 180 | elev 0.00
+GEO | BOX | guitar_73_guitar | 0.150 | 0.280 | 180 | cgrey | cgrey | 52.500 | 66.920 | 0.180 | 0.049 | #8a6238
+GEO | BOX | guitar_73_guitar | 0.300 | 0.850 | 180 | cred | cred | 52.612 | 66.920 | 0.040 | 0.031 | #9c3030
+GEO | BOX | guitar_73_guitar | 0.300 | 0.700 | 180 | cnavy | cnavy | 52.500 | 66.920 | 0.040 | 0.031 | #243868
+GEO | BOX | guitar_73_guitar | 0.300 | 0.950 | 180 | cgreen | cgreen | 52.388 | 66.920 | 0.040 | 0.031 | #2e6a38
+# PLACE | guitar | bed2 | 34.92 | 10.50 | turn 90 | elev 0.00
+GEO | BOX | guitar_74_guitar | 0.150 | 0.280 | 90 | cgrey | cgrey | 74.920 | 50.500 | 0.180 | 0.049 | #8a6238
+GEO | BOX | guitar_74_guitar | 0.300 | 0.850 | 90 | cred | cred | 74.920 | 50.388 | 0.040 | 0.031 | #9c3030
+GEO | BOX | guitar_74_guitar | 0.300 | 0.700 | 90 | cnavy | cnavy | 74.920 | 50.500 | 0.040 | 0.031 | #243868
+GEO | BOX | guitar_74_guitar | 0.300 | 0.950 | 90 | cgreen | cgreen | 74.920 | 50.612 | 0.040 | 0.031 | #2e6a38
+# PLACE | guitar | bed3 | 54.92 | 25.50 | turn 90 | elev 0.00
+GEO | BOX | guitar_75_guitar | 0.150 | 0.280 | 90 | cgrey | cgrey | 94.920 | 65.500 | 0.180 | 0.049 | #8a6238
+GEO | BOX | guitar_75_guitar | 0.300 | 0.850 | 90 | cred | cred | 94.920 | 65.388 | 0.040 | 0.031 | #9c3030
+GEO | BOX | guitar_75_guitar | 0.300 | 0.700 | 90 | cnavy | cnavy | 94.920 | 65.500 | 0.040 | 0.031 | #243868
+GEO | BOX | guitar_75_guitar | 0.300 | 0.950 | 90 | cgreen | cgreen | 94.920 | 65.612 | 0.040 | 0.031 | #2e6a38
+# PLACE | guitar | bed4 | 66.92 | 17.50 | turn 90 | elev 0.00
+GEO | BOX | guitar_76_guitar | 0.150 | 0.280 | 90 | cgrey | cgrey | 106.920 | 57.500 | 0.180 | 0.049 | #8a6238
+GEO | BOX | guitar_76_guitar | 0.300 | 0.850 | 90 | cred | cred | 106.920 | 57.388 | 0.040 | 0.031 | #9c3030
+GEO | BOX | guitar_76_guitar | 0.300 | 0.700 | 90 | cnavy | cnavy | 106.920 | 57.500 | 0.040 | 0.031 | #243868
+GEO | BOX | guitar_76_guitar | 0.300 | 0.950 | 90 | cgreen | cgreen | 106.920 | 57.612 | 0.040 | 0.031 | #2e6a38
+# PLACE | toy_box | bed1 | 7.50 | 9.21 | turn 0 | elev 0.00
+GEO | BOX | toy_box_77_toy_box | 0.000 | 0.340 | 0 | cgrey | csilver | 47.500 | 49.210 | 0.252 | 0.160 | #d8dce0
+GEO | BOX | toy_box_77_toy_box | 0.100 | 0.280 | 0 | cglass | black | 47.500 | 49.270 | 0.132 | 0.006 | #9ec4dc
+GEO | BOX | toy_box_77_toy_box | 0.040 | 0.080 | 0 | black | black | 47.620 | 49.210 | 0.036 | 0.032 | #202428
+# PLACE | toy_box | bed2 | 34.79 | 14.50 | turn 90 | elev 0.00
+GEO | BOX | toy_box_78_toy_box | 0.000 | 0.340 | 90 | cgrey | csilver | 74.790 | 54.500 | 0.252 | 0.160 | #d8dce0
+GEO | BOX | toy_box_78_toy_box | 0.100 | 0.280 | 90 | cglass | black | 74.730 | 54.500 | 0.132 | 0.006 | #9ec4dc
+GEO | BOX | toy_box_78_toy_box | 0.040 | 0.080 | 90 | black | black | 74.790 | 54.620 | 0.036 | 0.032 | #202428
+# PLACE | toy_box | bed3 | 45.21 | 13.50 | turn 270 | elev 0.00
+GEO | BOX | toy_box_79_toy_box | 0.000 | 0.340 | 270 | cgrey | csilver | 85.210 | 53.500 | 0.252 | 0.160 | #d8dce0
+GEO | BOX | toy_box_79_toy_box | 0.100 | 0.280 | 270 | cglass | black | 85.270 | 53.500 | 0.132 | 0.006 | #9ec4dc
+GEO | BOX | toy_box_79_toy_box | 0.040 | 0.080 | 270 | black | black | 85.210 | 53.380 | 0.036 | 0.032 | #202428
+# PLACE | toy_box | bed4 | 66.79 | 21.50 | turn 90 | elev 0.00
+GEO | BOX | toy_box_80_toy_box | 0.000 | 0.340 | 90 | cgrey | csilver | 106.790 | 61.500 | 0.252 | 0.160 | #d8dce0
+GEO | BOX | toy_box_80_toy_box | 0.100 | 0.280 | 90 | cglass | black | 106.730 | 61.500 | 0.132 | 0.006 | #9ec4dc
+GEO | BOX | toy_box_80_toy_box | 0.040 | 0.080 | 90 | black | black | 106.790 | 61.620 | 0.036 | 0.032 | #202428
+# PLACE | cat_bed | bed1 | 9.50 | 9.26 | turn 0 | elev 0.00
+GEO | CYL | cat_bed_81_cat_bed | 0.000 | 0.120 | cred | cred | 49.500 | 49.260 | 0.225 | #8c3038
+GEO | BOX | cat_bed_81_cat_bed | 0.000 | 0.120 | 0 | cgrey | cgrey | 49.500 | 49.260 | 0.140 | 0.090 | #c8b070
+# PLACE | cat_bed | bed2 | 25.26 | 25.50 | turn 270 | elev 0.00
+GEO | CYL | cat_bed_82_cat_bed | 0.000 | 0.120 | cred | cred | 65.260 | 65.500 | 0.225 | #8c3038
+GEO | BOX | cat_bed_82_cat_bed | 0.000 | 0.120 | 270 | cgrey | cgrey | 65.260 | 65.500 | 0.140 | 0.090 | #c8b070
+# PLACE | cat_bed | bed3 | 50.50 | 9.26 | turn 0 | elev 0.00
+GEO | CYL | cat_bed_83_cat_bed | 0.000 | 0.120 | cred | cred | 90.500 | 49.260 | 0.225 | #8c3038
+GEO | BOX | cat_bed_83_cat_bed | 0.000 | 0.120 | 0 | cgrey | cgrey | 90.500 | 49.260 | 0.140 | 0.090 | #c8b070
+# PLACE | cat_bed | bed4 | 57.26 | 17.50 | turn 270 | elev 0.00
+GEO | CYL | cat_bed_84_cat_bed | 0.000 | 0.120 | cred | cred | 97.260 | 57.500 | 0.225 | #8c3038
+GEO | BOX | cat_bed_84_cat_bed | 0.000 | 0.120 | 270 | cgrey | cgrey | 97.260 | 57.500 | 0.140 | 0.090 | #c8b070
+# PLACE | laundry_basket | bed1 | 14.81 | 23.50 | turn 90 | elev 0.00
+GEO | CYL | laundry_basket_85_laundry_basket | 0.020 | 0.320 | csilver | cgrey | 54.815 | 63.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket_85_laundry_basket | 0.200 | 0.008 | black | black | 54.815,63.329 | 54.815,63.402 | #222222
+GEO | SEG | laundry_basket_85_laundry_basket | 0.200 | 0.008 | black | black | 54.815,63.598 | 54.815,63.671 | #222222
+# PLACE | laundry_basket | bed2 | 25.18 | 21.50 | turn 270 | elev 0.00
+GEO | CYL | laundry_basket_86_laundry_basket | 0.020 | 0.320 | csilver | cgrey | 65.185 | 61.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket_86_laundry_basket | 0.200 | 0.008 | black | black | 65.185,61.671 | 65.185,61.598 | #222222
+GEO | SEG | laundry_basket_86_laundry_basket | 0.200 | 0.008 | black | black | 65.185,61.402 | 65.185,61.329 | #222222
+# PLACE | laundry_basket | bed3 | 54.81 | 21.50 | turn 90 | elev 0.00
+GEO | CYL | laundry_basket_87_laundry_basket | 0.020 | 0.320 | csilver | cgrey | 94.815 | 61.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket_87_laundry_basket | 0.200 | 0.008 | black | black | 94.815,61.329 | 94.815,61.402 | #222222
+GEO | SEG | laundry_basket_87_laundry_basket | 0.200 | 0.008 | black | black | 94.815,61.598 | 94.815,61.671 | #222222
+# PLACE | laundry_basket | bed4 | 57.19 | 13.50 | turn 270 | elev 0.00
+GEO | CYL | laundry_basket_88_laundry_basket | 0.020 | 0.320 | csilver | cgrey | 97.185 | 53.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket_88_laundry_basket | 0.200 | 0.008 | black | black | 97.185,53.671 | 97.185,53.598 | #222222
+GEO | SEG | laundry_basket_88_laundry_basket | 0.200 | 0.008 | black | black | 97.185,53.402 | 97.185,53.329 | #222222
+# PLACE | plant_m | bed1 | 14.50 | 9.50 | turn 90 | elev 0.00
+GEO | CYL | plant_m_89_plant_m | 0.000 | 0.154 | corange | corange | 54.500 | 49.500 | 0.101 | #c4622a
+GEO | CYL | plant_m_89_plant_m | 0.154 | 0.595 | cgreen | cgreen | 54.500 | 49.500 | 0.130 | #2f8a40
+GEO | CYL | plant_m_89_plant_m | 0.490 | 0.700 | cgreen | colive | 54.471 | 49.500 | 0.058 | #1f6a30
+# PLACE | plant_m | bed2 | 34.50 | 9.50 | turn 90 | elev 0.00
+GEO | CYL | plant_m_90_plant_m | 0.000 | 0.154 | corange | corange | 74.500 | 49.500 | 0.101 | #c4622a
+GEO | CYL | plant_m_90_plant_m | 0.154 | 0.595 | cgreen | cgreen | 74.500 | 49.500 | 0.130 | #2f8a40
+GEO | CYL | plant_m_90_plant_m | 0.490 | 0.700 | cgreen | colive | 74.471 | 49.500 | 0.058 | #1f6a30
+# PLACE | plant_m | bed3 | 54.50 | 9.50 | turn 90 | elev 0.00
+GEO | CYL | plant_m_91_plant_m | 0.000 | 0.154 | corange | corange | 94.500 | 49.500 | 0.101 | #c4622a
+GEO | CYL | plant_m_91_plant_m | 0.154 | 0.595 | cgreen | cgreen | 94.500 | 49.500 | 0.130 | #2f8a40
+GEO | CYL | plant_m_91_plant_m | 0.490 | 0.700 | cgreen | colive | 94.471 | 49.500 | 0.058 | #1f6a30
+# PLACE | plant_m | bed4 | 66.50 | 9.50 | turn 90 | elev 0.00
+GEO | CYL | plant_m_92_plant_m | 0.000 | 0.154 | corange | corange | 106.500 | 49.500 | 0.101 | #c4622a
+GEO | CYL | plant_m_92_plant_m | 0.154 | 0.595 | cgreen | cgreen | 106.500 | 49.500 | 0.130 | #2f8a40
+GEO | CYL | plant_m_92_plant_m | 0.490 | 0.700 | cgreen | colive | 106.471 | 49.500 | 0.058 | #1f6a30
+# PLACE | painting_abs | bed1 | 14.97 | 12.50 | turn 90 | elev 1.50
+GEO | BOX | painting_abs_93_painting_abs | 1.590 | 2.070 | 90 | cgrey | cgrey | 54.962 | 52.500 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs_93_painting_abs | 1.632 | 2.028 | 90 | cwhite | cwhite | 54.956 | 52.500 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs_93_painting_abs | 2.070 | 0.008 | cgrey | cgrey | 54.970,52.320 | 54.970,52.680 | #4a4038
+# PLACE | painting_abs | bed2 | 34.97 | 17.50 | turn 90 | elev 1.50
+GEO | BOX | painting_abs_94_painting_abs | 1.590 | 2.070 | 90 | cgrey | cgrey | 74.962 | 57.500 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs_94_painting_abs | 1.632 | 2.028 | 90 | cwhite | cwhite | 74.956 | 57.500 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs_94_painting_abs | 2.070 | 0.008 | cgrey | cgrey | 74.970,57.320 | 74.970,57.680 | #4a4038
+# PLACE | painting_abs | bed3 | 54.97 | 12.50 | turn 90 | elev 1.50
+GEO | BOX | painting_abs_95_painting_abs | 1.590 | 2.070 | 90 | cgrey | cgrey | 94.962 | 52.500 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs_95_painting_abs | 1.632 | 2.028 | 90 | cwhite | cwhite | 94.956 | 52.500 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs_95_painting_abs | 2.070 | 0.008 | cgrey | cgrey | 94.970,52.320 | 94.970,52.680 | #4a4038
+# PLACE | painting_abs | bed4 | 63.50 | 26.97 | turn 180 | elev 1.50
+GEO | BOX | painting_abs_96_painting_abs | 1.590 | 2.070 | 180 | cgrey | cgrey | 103.500 | 66.962 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs_96_painting_abs | 1.632 | 2.028 | 180 | cwhite | cwhite | 103.500 | 66.956 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs_96_painting_abs | 2.070 | 0.008 | cgrey | cgrey | 103.680,66.970 | 103.320,66.970 | #4a4038
+# PLACE | calendar | bed1 | 14.97 | 20.50 | turn 90 | elev 1.30
+GEO | BOX | calendar_97_calendar | 1.360 | 1.680 | 90 | cgrey | cgrey | 54.969 | 60.500 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar_97_calendar | 1.388 | 1.652 | 90 | cwhite | cwhite | 54.964 | 60.500 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar_97_calendar | 1.680 | 0.008 | cgrey | cgrey | 54.975,60.410 | 54.975,60.590 | #4a4038
+# PLACE | calendar | bed2 | 25.02 | 18.50 | turn 270 | elev 1.30
+GEO | BOX | calendar_98_calendar | 1.360 | 1.680 | 270 | cgrey | cgrey | 65.031 | 58.500 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar_98_calendar | 1.388 | 1.652 | 270 | cwhite | cwhite | 65.036 | 58.500 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar_98_calendar | 1.680 | 0.008 | cgrey | cgrey | 65.025,58.590 | 65.025,58.410 | #4a4038
+# PLACE | calendar | bed3 | 51.50 | 26.98 | turn 180 | elev 1.30
+GEO | BOX | calendar_99_calendar | 1.360 | 1.680 | 180 | cgrey | cgrey | 91.500 | 66.969 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar_99_calendar | 1.388 | 1.652 | 180 | cwhite | cwhite | 91.500 | 66.964 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar_99_calendar | 1.680 | 0.008 | cgrey | cgrey | 91.590,66.975 | 91.410,66.975 | #4a4038
+# PLACE | calendar | bed4 | 60.50 | 9.03 | turn 0 | elev 1.30
+GEO | BOX | calendar_100_calendar | 1.360 | 1.680 | 0 | cgrey | cgrey | 100.500 | 49.031 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar_100_calendar | 1.388 | 1.652 | 0 | cwhite | cwhite | 100.500 | 49.036 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar_100_calendar | 1.680 | 0.008 | cgrey | cgrey | 100.410,49.025 | 100.590,49.025 | #4a4038
+# PLACE | coat_hook | bed1 | 5.11 | 23.50 | turn 270 | elev 1.40
+GEO | BOX | coat_hook_101_coat_hook | 1.520 | 1.624 | 270 | cgrey | cgrey | 45.110 | 63.500 | 0.135 | 0.070 | #8a6238
+GEO | BOX | coat_hook_101_coat_hook | 1.640 | 2.080 | 270 | cred | cred | 45.110 | 63.584 | 0.030 | 0.044 | #9c3030
+GEO | BOX | coat_hook_101_coat_hook | 1.640 | 1.960 | 270 | cnavy | cnavy | 45.110 | 63.500 | 0.030 | 0.044 | #243868
+GEO | BOX | coat_hook_101_coat_hook | 1.640 | 2.160 | 270 | cgreen | cgreen | 45.110 | 63.416 | 0.030 | 0.044 | #2e6a38
+# PLACE | coat_hook | bed2 | 25.11 | 15.50 | turn 270 | elev 1.40
+GEO | BOX | coat_hook_102_coat_hook | 1.520 | 1.624 | 270 | cgrey | cgrey | 65.110 | 55.500 | 0.135 | 0.070 | #8a6238
+GEO | BOX | coat_hook_102_coat_hook | 1.640 | 2.080 | 270 | cred | cred | 65.110 | 55.584 | 0.030 | 0.044 | #9c3030
+GEO | BOX | coat_hook_102_coat_hook | 1.640 | 1.960 | 270 | cnavy | cnavy | 65.110 | 55.500 | 0.030 | 0.044 | #243868
+GEO | BOX | coat_hook_102_coat_hook | 1.640 | 2.160 | 270 | cgreen | cgreen | 65.110 | 55.416 | 0.030 | 0.044 | #2e6a38
+# PLACE | coat_hook | bed3 | 46.50 | 26.89 | turn 180 | elev 1.40
+GEO | BOX | coat_hook_103_coat_hook | 1.520 | 1.624 | 180 | cgrey | cgrey | 86.500 | 66.890 | 0.135 | 0.070 | #8a6238
+GEO | BOX | coat_hook_103_coat_hook | 1.640 | 2.080 | 180 | cred | cred | 86.584 | 66.890 | 0.030 | 0.044 | #9c3030
+GEO | BOX | coat_hook_103_coat_hook | 1.640 | 1.960 | 180 | cnavy | cnavy | 86.500 | 66.890 | 0.030 | 0.044 | #243868
+GEO | BOX | coat_hook_103_coat_hook | 1.640 | 2.160 | 180 | cgreen | cgreen | 86.416 | 66.890 | 0.030 | 0.044 | #2e6a38
+# PLACE | coat_hook | bed4 | 66.89 | 12.50 | turn 90 | elev 1.40
+GEO | BOX | coat_hook_104_coat_hook | 1.520 | 1.624 | 90 | cgrey | cgrey | 106.890 | 52.500 | 0.135 | 0.070 | #8a6238
+GEO | BOX | coat_hook_104_coat_hook | 1.640 | 2.080 | 90 | cred | cred | 106.890 | 52.416 | 0.030 | 0.044 | #9c3030
+GEO | BOX | coat_hook_104_coat_hook | 1.640 | 1.960 | 90 | cnavy | cnavy | 106.890 | 52.500 | 0.030 | 0.044 | #243868
+GEO | BOX | coat_hook_104_coat_hook | 1.640 | 2.160 | 90 | cgreen | cgreen | 106.890 | 52.584 | 0.030 | 0.044 | #2e6a38
+# PLACE | phone | bed1 | 8.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | phone_105_phone | 0.500 | 0.505 | 0 | colive | colive | 48.200 | 50.350 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone_105_phone | 0.505 | 0.510 | 0 | csilver | cgrey | 48.212 | 50.350 | 0.006 | 0.013 | #d0d4d8
+# PLACE | phone | bed2 | 28.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | phone_106_phone | 0.500 | 0.505 | 0 | colive | colive | 68.200 | 50.350 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone_106_phone | 0.505 | 0.510 | 0 | csilver | cgrey | 68.212 | 50.350 | 0.006 | 0.013 | #d0d4d8
+# PLACE | phone | bed3 | 48.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | phone_107_phone | 0.500 | 0.505 | 0 | colive | colive | 88.200 | 50.350 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone_107_phone | 0.505 | 0.510 | 0 | csilver | cgrey | 88.212 | 50.350 | 0.006 | 0.013 | #d0d4d8
+# PLACE | phone | bed4 | 60.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | phone_108_phone | 0.500 | 0.505 | 0 | colive | colive | 100.200 | 50.350 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone_108_phone | 0.505 | 0.510 | 0 | csilver | cgrey | 100.212 | 50.350 | 0.006 | 0.013 | #d0d4d8
+# PLACE | candle | bed1 | 8.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | candle_109_candle | 0.536 | 0.653 | cwhite | cgrey | 48.200 | 50.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_109_candle | 0.599 | 0.006 | black | black | 48.200,50.350 | 48.200,50.368 | #222222
+GEO | SEG | candle_109_candle | 0.599 | 0.005 | black | black | 48.200,50.350 | 48.214,50.350 | #222222
+# PLACE | candle | bed2 | 28.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | candle_110_candle | 0.536 | 0.653 | cwhite | cgrey | 68.200 | 50.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_110_candle | 0.599 | 0.006 | black | black | 68.200,50.350 | 68.200,50.368 | #222222
+GEO | SEG | candle_110_candle | 0.599 | 0.005 | black | black | 68.200,50.350 | 68.214,50.350 | #222222
+# PLACE | candle | bed3 | 48.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | candle_111_candle | 0.536 | 0.653 | cwhite | cgrey | 88.200 | 50.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_111_candle | 0.599 | 0.006 | black | black | 88.200,50.350 | 88.200,50.368 | #222222
+GEO | SEG | candle_111_candle | 0.599 | 0.005 | black | black | 88.200,50.350 | 88.214,50.350 | #222222
+# PLACE | candle | bed4 | 60.20 | 10.35 | turn 0 | elev 0.50
+GEO | CYL | candle_112_candle | 0.536 | 0.653 | cwhite | cgrey | 100.200 | 50.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_112_candle | 0.599 | 0.006 | black | black | 100.200,50.350 | 100.200,50.368 | #222222
+GEO | SEG | candle_112_candle | 0.599 | 0.005 | black | black | 100.200,50.350 | 100.214,50.350 | #222222
+# PLACE | book_stack | bed1 | 8.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | book_stack_113_book_stack | 0.515 | 0.528 | 0 | cgrey | cgrey | 48.200 | 50.350 | 0.099 | 0.056 | #8a6238
+GEO | BOX | book_stack_113_book_stack | 0.530 | 0.585 | 0 | cred | cred | 48.138 | 50.350 | 0.022 | 0.035 | #9c3030
+GEO | BOX | book_stack_113_book_stack | 0.530 | 0.570 | 0 | cnavy | cnavy | 48.200 | 50.350 | 0.022 | 0.035 | #243868
+GEO | BOX | book_stack_113_book_stack | 0.530 | 0.595 | 0 | cgreen | cgreen | 48.262 | 50.350 | 0.022 | 0.035 | #2e6a38
+# PLACE | book_stack | bed2 | 28.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | book_stack_114_book_stack | 0.515 | 0.528 | 0 | cgrey | cgrey | 68.200 | 50.350 | 0.099 | 0.056 | #8a6238
+GEO | BOX | book_stack_114_book_stack | 0.530 | 0.585 | 0 | cred | cred | 68.138 | 50.350 | 0.022 | 0.035 | #9c3030
+GEO | BOX | book_stack_114_book_stack | 0.530 | 0.570 | 0 | cnavy | cnavy | 68.200 | 50.350 | 0.022 | 0.035 | #243868
+GEO | BOX | book_stack_114_book_stack | 0.530 | 0.595 | 0 | cgreen | cgreen | 68.262 | 50.350 | 0.022 | 0.035 | #2e6a38
+# PLACE | book_stack | bed3 | 48.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | book_stack_115_book_stack | 0.515 | 0.528 | 0 | cgrey | cgrey | 88.200 | 50.350 | 0.099 | 0.056 | #8a6238
+GEO | BOX | book_stack_115_book_stack | 0.530 | 0.585 | 0 | cred | cred | 88.138 | 50.350 | 0.022 | 0.035 | #9c3030
+GEO | BOX | book_stack_115_book_stack | 0.530 | 0.570 | 0 | cnavy | cnavy | 88.200 | 50.350 | 0.022 | 0.035 | #243868
+GEO | BOX | book_stack_115_book_stack | 0.530 | 0.595 | 0 | cgreen | cgreen | 88.262 | 50.350 | 0.022 | 0.035 | #2e6a38
+# PLACE | book_stack | bed4 | 60.20 | 10.35 | turn 0 | elev 0.50
+GEO | BOX | book_stack_116_book_stack | 0.515 | 0.528 | 0 | cgrey | cgrey | 100.200 | 50.350 | 0.099 | 0.056 | #8a6238
+GEO | BOX | book_stack_116_book_stack | 0.530 | 0.585 | 0 | cred | cred | 100.138 | 50.350 | 0.022 | 0.035 | #9c3030
+GEO | BOX | book_stack_116_book_stack | 0.530 | 0.570 | 0 | cnavy | cnavy | 100.200 | 50.350 | 0.022 | 0.035 | #243868
+GEO | BOX | book_stack_116_book_stack | 0.530 | 0.595 | 0 | cgreen | cgreen | 100.262 | 50.350 | 0.022 | 0.035 | #2e6a38
+# PLACE | laundry_basket | bath1 | 17.18 | 21.50 | turn 270 | elev 0.00
+GEO | CYL | laundry_basket_117_laundry_basket | 0.020 | 0.320 | csilver | cgrey | 57.185 | 61.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket_117_laundry_basket | 0.200 | 0.008 | black | black | 57.185,61.671 | 57.185,61.598 | #222222
+GEO | SEG | laundry_basket_117_laundry_basket | 0.200 | 0.008 | black | black | 57.185,61.402 | 57.185,61.329 | #222222
+# PLACE | laundry_basket | bath2 | 37.19 | 14.50 | turn 270 | elev 0.00
+GEO | CYL | laundry_basket_118_laundry_basket | 0.020 | 0.320 | csilver | cgrey | 77.185 | 54.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket_118_laundry_basket | 0.200 | 0.008 | black | black | 77.185,54.671 | 77.185,54.598 | #222222
+GEO | SEG | laundry_basket_118_laundry_basket | 0.200 | 0.008 | black | black | 77.185,54.402 | 77.185,54.329 | #222222
+# PLACE | plant_s | bath1 | 19.20 | 13.35 | turn 0 | elev 0.90
+GEO | CYL | plant_s_119_plant_s | 0.900 | 0.977 | corange | corange | 59.200 | 53.350 | 0.062 | #c4622a
+GEO | CYL | plant_s_119_plant_s | 0.977 | 1.198 | cgreen | cgreen | 59.200 | 53.350 | 0.079 | #2f8a40
+GEO | CYL | plant_s_119_plant_s | 1.145 | 1.250 | cgreen | colive | 59.200 | 53.368 | 0.035 | #1f6a30
+# PLACE | plant_s | bath2 | 39.20 | 13.35 | turn 0 | elev 0.90
+GEO | CYL | plant_s_120_plant_s | 0.900 | 0.977 | corange | corange | 79.200 | 53.350 | 0.062 | #c4622a
+GEO | CYL | plant_s_120_plant_s | 0.977 | 1.198 | cgreen | cgreen | 79.200 | 53.350 | 0.079 | #2f8a40
+GEO | CYL | plant_s_120_plant_s | 1.145 | 1.250 | cgreen | colive | 79.200 | 53.368 | 0.035 | #1f6a30
+# PLACE | candle | bath1 | 17.70 | 10.35 | turn 0 | elev 0.60
+GEO | CYL | candle_121_candle | 0.636 | 0.753 | cwhite | cgrey | 57.700 | 50.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_121_candle | 0.699 | 0.006 | black | black | 57.700,50.350 | 57.700,50.368 | #222222
+GEO | SEG | candle_121_candle | 0.699 | 0.005 | black | black | 57.700,50.350 | 57.714,50.350 | #222222
+# PLACE | candle | bath2 | 37.70 | 10.35 | turn 0 | elev 0.60
+GEO | CYL | candle_122_candle | 0.636 | 0.753 | cwhite | cgrey | 77.700 | 50.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_122_candle | 0.699 | 0.006 | black | black | 77.700,50.350 | 77.700,50.368 | #222222
+GEO | SEG | candle_122_candle | 0.699 | 0.005 | black | black | 77.700,50.350 | 77.714,50.350 | #222222
+# PLACE | toaster | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | BOX | toaster_123_toaster | 0.900 | 1.070 | 0 | cgrey | csilver | 111.700 | 50.350 | 0.118 | 0.072 | #d8dce0
+GEO | BOX | toaster_123_toaster | 0.950 | 1.040 | 0 | cglass | black | 111.700 | 50.377 | 0.062 | 0.006 | #9ec4dc
+GEO | BOX | toaster_123_toaster | 0.920 | 0.940 | 0 | black | black | 111.756 | 50.350 | 0.017 | 0.014 | #202428
+# PLACE | microwave | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | BOX | microwave_124_microwave | 0.900 | 1.155 | 0 | cgrey | csilver | 111.700 | 50.350 | 0.210 | 0.140 | #d8dce0
+GEO | BOX | microwave_124_microwave | 0.975 | 1.110 | 0 | cglass | black | 111.700 | 50.403 | 0.110 | 0.006 | #9ec4dc
+GEO | BOX | microwave_124_microwave | 0.930 | 0.960 | 0 | black | black | 111.800 | 50.350 | 0.030 | 0.028 | #202428
+# PLACE | coffee_maker | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | CYL | coffee_maker_125_coffee_maker | 0.920 | 1.170 | csilver | csilver | 111.682 | 50.350 | 0.048 | #c0c6cc
+GEO | CYL | coffee_maker_125_coffee_maker | 1.170 | 1.231 | black | csilver | 111.682 | 50.350 | 0.051 | #22262a
+GEO | SEG | coffee_maker_125_coffee_maker | 1.062 | 0.008 | csilver | csilver | 111.700,50.350 | 111.770,50.350 | #c0c6cc
+GEO | SEG | coffee_maker_125_coffee_maker | 1.098 | 0.008 | black | black | 111.652,50.331 | 111.652,50.369 | #1c1c1c
+# PLACE | blender | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | CYL | blender_126_blender | 0.920 | 1.200 | csilver | csilver | 111.686 | 50.350 | 0.040 | #c0c6cc
+GEO | CYL | blender_126_blender | 1.200 | 1.268 | black | csilver | 111.686 | 50.350 | 0.042 | #22262a
+GEO | SEG | blender_126_blender | 1.080 | 0.008 | csilver | csilver | 111.700,50.350 | 111.758,50.350 | #c0c6cc
+GEO | SEG | blender_126_blender | 1.120 | 0.008 | black | black | 111.660,50.334 | 111.660,50.366 | #1c1c1c
+# PLACE | cutting_board | kitchen | 71.70 | 10.35 | turn 0 | elev 0.90
+GEO | BOX | cutting_board_127_cutting_board | 0.900 | 0.920 | 0 | colive | colive | 111.700 | 50.350 | 0.160 | 0.091 | #c4a06a
+GEO | BOX | cutting_board_127_cutting_board | 0.920 | 0.940 | 0 | csilver | cgrey | 111.760 | 50.350 | 0.032 | 0.021 | #d0d4d8
+# PLACE | pan | kitchen | 77.20 | 10.35 | turn 0 | elev 0.90
+GEO | CYL | pan_128_pan | 0.920 | 0.964 | csilver | cgrey | 117.200 | 50.350 | 0.062 | #b8bec4
+GEO | SEG | pan_128_pan | 0.940 | 0.008 | black | black | 117.025,50.350 | 117.138,50.350 | #222222
+GEO | SEG | pan_128_pan | 0.940 | 0.008 | black | black | 117.262,50.350 | 117.375,50.350 | #222222
+# PLACE | pot | kitchen | 77.20 | 10.35 | turn 0 | elev 0.90
+GEO | CYL | pot_129_pot | 0.920 | 1.028 | csilver | cgrey | 117.200 | 50.350 | 0.056 | #b8bec4
+GEO | SEG | pot_129_pot | 0.980 | 0.008 | black | black | 117.109,50.350 | 117.144,50.350 | #222222
+GEO | SEG | pot_129_pot | 0.980 | 0.008 | black | black | 117.256,50.350 | 117.291,50.350 | #222222
+# PLACE | plate | kitchen | 69.70 | 14.35 | turn 0 | elev 0.75
+GEO | CYL | plate_130_plate | 0.750 | 0.762 | cwhite | cwhite | 109.700 | 54.350 | 0.104 | #f2efe8
+GEO | CYL | plate_130_plate | 0.762 | 0.778 | cgrey | cwhite | 109.700 | 54.350 | 0.120 | #e4e0d8
+# PLACE | plate | kitchen | 70.00 | 14.35 | turn 90 | elev 0.75
+GEO | CYL | plate_131_plate | 0.750 | 0.762 | cwhite | cwhite | 110.000 | 54.350 | 0.104 | #f2efe8
+GEO | CYL | plate_131_plate | 0.762 | 0.778 | cgrey | cwhite | 110.000 | 54.350 | 0.120 | #e4e0d8
+# PLACE | bowl | kitchen | 69.70 | 14.35 | turn 0 | elev 0.75
+GEO | CYL | bowl_132_bowl | 0.750 | 0.782 | cwhite | cwhite | 109.700 | 54.350 | 0.072 | #f2efe8
+GEO | CYL | bowl_132_bowl | 0.782 | 0.826 | cgrey | cwhite | 109.700 | 54.350 | 0.083 | #e4e0d8
+# PLACE | vase_flowers | kitchen | 69.70 | 14.35 | turn 0 | elev 0.75
+GEO | CYL | vase_flowers_133_vase_flowers | 0.750 | 0.838 | corange | corange | 109.700 | 54.350 | 0.045 | #c4622a
+GEO | CYL | vase_flowers_133_vase_flowers | 0.838 | 1.090 | cgreen | cgreen | 109.700 | 54.350 | 0.058 | #2f8a40
+GEO | CYL | vase_flowers_133_vase_flowers | 1.030 | 1.150 | cgreen | colive | 109.700 | 54.363 | 0.026 | #1f6a30
+# PLACE | candle | kitchen | 69.70 | 14.35 | turn 0 | elev 0.75
+GEO | CYL | candle_134_candle | 0.786 | 0.903 | cwhite | cgrey | 109.700 | 54.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_134_candle | 0.849 | 0.006 | black | black | 109.700,54.350 | 109.700,54.368 | #222222
+GEO | SEG | candle_134_candle | 0.849 | 0.005 | black | black | 109.700,54.350 | 109.714,54.350 | #222222
+# PLACE | radio | kitchen | 69.20 | 10.35 | turn 0 | elev 1.80
+GEO | BOX | radio_135_radio | 1.800 | 1.919 | 0 | cgrey | csilver | 109.200 | 50.350 | 0.101 | 0.048 | #d8dce0
+GEO | BOX | radio_135_radio | 1.835 | 1.898 | 0 | cglass | black | 109.200 | 50.368 | 0.053 | 0.006 | #9ec4dc
+GEO | BOX | radio_135_radio | 1.814 | 1.828 | 0 | black | black | 109.248 | 50.350 | 0.014 | 0.010 | #202428
+# PLACE | calendar | kitchen | 69.03 | 23.50 | turn 270 | elev 1.30
+GEO | BOX | calendar_136_calendar | 1.360 | 1.680 | 270 | cgrey | cgrey | 109.031 | 63.500 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar_136_calendar | 1.388 | 1.652 | 270 | cwhite | cwhite | 109.036 | 63.500 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar_136_calendar | 1.680 | 0.008 | cgrey | cgrey | 109.025,63.590 | 109.025,63.410 | #4a4038
+# PLACE | dog_bowl | kitchen | 82.88 | 17.50 | turn 90 | elev 0.00
+GEO | CYL | dog_bowl_137_dog_bowl | 0.000 | 0.032 | cwhite | cwhite | 122.880 | 57.500 | 0.088 | #f2efe8
+GEO | CYL | dog_bowl_137_dog_bowl | 0.032 | 0.076 | cgrey | cwhite | 122.880 | 57.500 | 0.101 | #e4e0d8
+# PLACE | laptop | office | 85.70 | 10.35 | turn 0 | elev 0.75
+GEO | BOX | laptop_138_laptop | 0.750 | 0.920 | 0 | cgrey | csilver | 125.700 | 50.350 | 0.143 | 0.096 | #d8dce0
+GEO | BOX | laptop_138_laptop | 0.800 | 0.890 | 0 | cglass | black | 125.700 | 50.386 | 0.075 | 0.006 | #9ec4dc
+GEO | BOX | laptop_138_laptop | 0.770 | 0.790 | 0 | black | black | 125.768 | 50.350 | 0.020 | 0.019 | #202428
+# PLACE | laptop | office | 88.70 | 10.35 | turn 90 | elev 0.75
+GEO | BOX | laptop_139_laptop | 0.750 | 0.920 | 90 | cgrey | csilver | 128.700 | 50.350 | 0.143 | 0.096 | #d8dce0
+GEO | BOX | laptop_139_laptop | 0.800 | 0.890 | 90 | cglass | black | 128.664 | 50.350 | 0.075 | 0.006 | #9ec4dc
+GEO | BOX | laptop_139_laptop | 0.770 | 0.790 | 90 | black | black | 128.700 | 50.418 | 0.020 | 0.019 | #202428
+# PLACE | desk_lamp | office | 85.70 | 10.35 | turn 0 | elev 0.75
+GEO | CYL | desk_lamp_140_desk_lamp | 0.750 | 0.790 | cgrey | cgrey | 125.700 | 50.350 | 0.056 | #4a4e54
+GEO | CYL | desk_lamp_140_desk_lamp | 0.790 | 1.050 | csilver | csilver | 125.700 | 50.350 | 0.015 | #c8ccd0
+GEO | CYL | desk_lamp_140_desk_lamp | 1.050 | 1.150 | cwhite | cwhite | 125.700 | 50.350 | 0.045 | #f4f0e4
+# PLACE | desk_lamp | office | 88.70 | 10.35 | turn 90 | elev 0.75
+GEO | CYL | desk_lamp_141_desk_lamp | 0.750 | 0.790 | cgrey | cgrey | 128.700 | 50.350 | 0.056 | #4a4e54
+GEO | CYL | desk_lamp_141_desk_lamp | 0.790 | 1.050 | csilver | csilver | 128.700 | 50.350 | 0.015 | #c8ccd0
+GEO | CYL | desk_lamp_141_desk_lamp | 1.050 | 1.150 | cwhite | cwhite | 128.700 | 50.350 | 0.045 | #f4f0e4
+# PLACE | desk_lamp | office | 91.70 | 10.35 | turn 180 | elev 0.75
+GEO | CYL | desk_lamp_142_desk_lamp | 0.750 | 0.790 | cgrey | cgrey | 131.700 | 50.350 | 0.056 | #4a4e54
+GEO | CYL | desk_lamp_142_desk_lamp | 0.790 | 1.050 | csilver | csilver | 131.700 | 50.350 | 0.015 | #c8ccd0
+GEO | CYL | desk_lamp_142_desk_lamp | 1.050 | 1.150 | cwhite | cwhite | 131.700 | 50.350 | 0.045 | #f4f0e4
+# PLACE | phone | office | 85.70 | 10.35 | turn 0 | elev 0.75
+GEO | BOX | phone_143_phone | 0.750 | 0.755 | 0 | colive | colive | 125.700 | 50.350 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone_143_phone | 0.755 | 0.760 | 0 | csilver | cgrey | 125.712 | 50.350 | 0.006 | 0.013 | #d0d4d8
+# PLACE | phone | office | 88.70 | 10.35 | turn 90 | elev 0.75
+GEO | BOX | phone_144_phone | 0.750 | 0.755 | 90 | colive | colive | 128.700 | 50.350 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone_144_phone | 0.755 | 0.760 | 90 | csilver | cgrey | 128.700 | 50.362 | 0.006 | 0.013 | #d0d4d8
+# PLACE | globe | office | 85.70 | 10.35 | turn 0 | elev 0.75
+GEO | CYL | globe_145_globe | 0.830 | 1.090 | cwhite | cgrey | 125.700 | 50.350 | 0.090 | #f4f1ea
+GEO | SEG | globe_145_globe | 0.970 | 0.006 | black | black | 125.700,50.350 | 125.700,50.413 | #222222
+GEO | SEG | globe_145_globe | 0.970 | 0.005 | black | black | 125.700,50.350 | 125.749,50.350 | #222222
+# PLACE | trophy | office | 95.20 | 10.35 | turn 0 | elev 2.00
+GEO | CYL | trophy_146_trophy | 2.020 | 2.240 | csilver | csilver | 135.187 | 50.350 | 0.035 | #c0c6cc
+GEO | CYL | trophy_146_trophy | 2.240 | 2.294 | black | csilver | 135.187 | 50.350 | 0.037 | #22262a
+GEO | SEG | trophy_146_trophy | 2.144 | 0.008 | csilver | csilver | 135.200,50.350 | 135.251,50.350 | #c0c6cc
+GEO | SEG | trophy_146_trophy | 2.176 | 0.008 | black | black | 135.165,50.336 | 135.165,50.364 | #1c1c1c
+# PLACE | trophy | office | 95.20 | 12.35 | turn 90 | elev 2.00
+GEO | CYL | trophy_147_trophy | 2.020 | 2.240 | csilver | csilver | 135.200 | 52.337 | 0.035 | #c0c6cc
+GEO | CYL | trophy_147_trophy | 2.240 | 2.294 | black | csilver | 135.200 | 52.337 | 0.037 | #22262a
+GEO | SEG | trophy_147_trophy | 2.144 | 0.008 | csilver | csilver | 135.200,52.350 | 135.200,52.401 | #c0c6cc
+GEO | SEG | trophy_147_trophy | 2.176 | 0.008 | black | black | 135.214,52.315 | 135.186,52.315 | #1c1c1c
+# PLACE | aquarium | office | 95.20 | 10.35 | turn 0 | elev 2.00
+GEO | BOX | aquarium_148_aquarium | 2.000 | 2.400 | 0 | cglass | cglass | 135.200 | 50.350 | 0.270 | 0.120 | #b9d7ea
+GEO | BOX | aquarium_148_aquarium | 2.020 | 2.100 | 0 | cblue | cnavy | 135.200 | 50.350 | 0.228 | 0.090 | #2a6a9a
+GEO | BOX | aquarium_148_aquarium | 2.120 | 2.168 | 0 | corange | corange | 135.110 | 50.350 | 0.040 | 0.030 | #e07030
+GEO | BOX | aquarium_148_aquarium | 2.180 | 2.220 | 0 | yellow | yellow | 135.260 | 50.350 | 0.030 | 0.025 | #e0c040
+GEO | BOX | aquarium_148_aquarium | 2.140 | 2.192 | 0 | cwhite | cwhite | 135.200 | 50.365 | 0.030 | 0.020 | #f2f2f2
+# PLACE | plant_l | office | 92.50 | 9.26 | turn 0 | elev 0.00
+GEO | CYL | plant_l_149_plant_l | 0.000 | 0.264 | corange | corange | 132.500 | 49.260 | 0.140 | #c4622a
+GEO | CYL | plant_l_149_plant_l | 0.264 | 1.020 | cgreen | cgreen | 132.500 | 49.260 | 0.180 | #2f8a40
+GEO | CYL | plant_l_149_plant_l | 0.840 | 1.200 | cgreen | colive | 132.500 | 49.300 | 0.080 | #1f6a30
+# PLACE | plant_l | office | 86.50 | 26.74 | turn 180 | elev 0.00
+GEO | CYL | plant_l_150_plant_l | 0.000 | 0.264 | corange | corange | 126.500 | 66.740 | 0.140 | #c4622a
+GEO | CYL | plant_l_150_plant_l | 0.264 | 1.020 | cgreen | cgreen | 126.500 | 66.740 | 0.180 | #2f8a40
+GEO | CYL | plant_l_150_plant_l | 0.840 | 1.200 | cgreen | colive | 126.500 | 66.700 | 0.080 | #1f6a30
+# PLACE | painting_land | office | 85.03 | 23.50 | turn 270 | elev 1.50
+GEO | BOX | painting_land_151_painting_land | 1.575 | 1.975 | 270 | cgrey | cgrey | 125.038 | 63.500 | 0.336 | 0.014 | #6a5a48
+GEO | BOX | painting_land_151_painting_land | 1.610 | 1.940 | 270 | cwhite | cwhite | 125.044 | 63.500 | 0.272 | 0.004 | #d8d2c4
+GEO | SEG | painting_land_151_painting_land | 1.975 | 0.008 | cgrey | cgrey | 125.030,63.740 | 125.030,63.260 | #4a4038
+# PLACE | painting_land | office | 98.97 | 15.50 | turn 90 | elev 1.50
+GEO | BOX | painting_land_152_painting_land | 1.575 | 1.975 | 90 | cgrey | cgrey | 138.962 | 55.500 | 0.336 | 0.014 | #6a5a48
+GEO | BOX | painting_land_152_painting_land | 1.610 | 1.940 | 90 | cwhite | cwhite | 138.956 | 55.500 | 0.272 | 0.004 | #d8d2c4
+GEO | SEG | painting_land_152_painting_land | 1.975 | 0.008 | cgrey | cgrey | 138.970,55.260 | 138.970,55.740 | #4a4038
+# PLACE | calendar | office | 98.97 | 22.50 | turn 90 | elev 1.30
+GEO | BOX | calendar_153_calendar | 1.360 | 1.680 | 90 | cgrey | cgrey | 138.969 | 62.500 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar_153_calendar | 1.388 | 1.652 | 90 | cwhite | cwhite | 138.964 | 62.500 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar_153_calendar | 1.680 | 0.008 | cgrey | cgrey | 138.975,62.410 | 138.975,62.590 | #4a4038
+# PLACE | coat_hook | office | 98.89 | 25.50 | turn 90 | elev 1.40
+GEO | BOX | coat_hook_154_coat_hook | 1.520 | 1.624 | 90 | cgrey | cgrey | 138.890 | 65.500 | 0.135 | 0.070 | #8a6238
+GEO | BOX | coat_hook_154_coat_hook | 1.640 | 2.080 | 90 | cred | cred | 138.890 | 65.416 | 0.030 | 0.044 | #9c3030
+GEO | BOX | coat_hook_154_coat_hook | 1.640 | 1.960 | 90 | cnavy | cnavy | 138.890 | 65.500 | 0.030 | 0.044 | #243868
+GEO | BOX | coat_hook_154_coat_hook | 1.640 | 2.160 | 90 | cgreen | cgreen | 138.890 | 65.584 | 0.030 | 0.044 | #2e6a38
+# PLACE | shoe_rack | office | 85.16 | 13.50 | turn 270 | elev 0.00
+GEO | BOX | shoe_rack_155_shoe_rack | 0.060 | 0.112 | 270 | cgrey | cgrey | 125.160 | 53.500 | 0.315 | 0.105 | #8a6238
+GEO | BOX | shoe_rack_155_shoe_rack | 0.120 | 0.340 | 270 | cred | cred | 125.160 | 53.696 | 0.070 | 0.066 | #9c3030
+GEO | BOX | shoe_rack_155_shoe_rack | 0.120 | 0.280 | 270 | cnavy | cnavy | 125.160 | 53.500 | 0.070 | 0.066 | #243868
+GEO | BOX | shoe_rack_155_shoe_rack | 0.120 | 0.380 | 270 | cgreen | cgreen | 125.160 | 53.304 | 0.070 | 0.066 | #2e6a38
+# PLACE | shoe_rack | hall | 91.50 | 30.84 | turn 180 | elev 0.00
+GEO | BOX | shoe_rack_156_shoe_rack | 0.060 | 0.112 | 180 | cgrey | cgrey | 131.500 | 70.840 | 0.315 | 0.105 | #8a6238
+GEO | BOX | shoe_rack_156_shoe_rack | 0.120 | 0.340 | 180 | cred | cred | 131.696 | 70.840 | 0.070 | 0.066 | #9c3030
+GEO | BOX | shoe_rack_156_shoe_rack | 0.120 | 0.280 | 180 | cnavy | cnavy | 131.500 | 70.840 | 0.070 | 0.066 | #243868
+GEO | BOX | shoe_rack_156_shoe_rack | 0.120 | 0.380 | 180 | cgreen | cgreen | 131.304 | 70.840 | 0.070 | 0.066 | #2e6a38
+# PLACE | shoe_rack | hall | 93.50 | 29.16 | turn 0 | elev 0.00
+GEO | BOX | shoe_rack_157_shoe_rack | 0.060 | 0.112 | 0 | cgrey | cgrey | 133.500 | 69.160 | 0.315 | 0.105 | #8a6238
+GEO | BOX | shoe_rack_157_shoe_rack | 0.120 | 0.340 | 0 | cred | cred | 133.304 | 69.160 | 0.070 | 0.066 | #9c3030
+GEO | BOX | shoe_rack_157_shoe_rack | 0.120 | 0.280 | 0 | cnavy | cnavy | 133.500 | 69.160 | 0.070 | 0.066 | #243868
+GEO | BOX | shoe_rack_157_shoe_rack | 0.120 | 0.380 | 0 | cgreen | cgreen | 133.696 | 69.160 | 0.070 | 0.066 | #2e6a38
+# PLACE | umbrella_stand | hall | 6.50 | 29.12 | turn 0 | elev 0.00
+GEO | CYL | umbrella_stand_158_umbrella_stand | 0.000 | 0.154 | corange | corange | 46.500 | 69.120 | 0.062 | #c4622a
+GEO | CYL | umbrella_stand_158_umbrella_stand | 0.154 | 0.595 | cgreen | cgreen | 46.500 | 69.120 | 0.079 | #2f8a40
+GEO | CYL | umbrella_stand_158_umbrella_stand | 0.490 | 0.700 | cgreen | colive | 46.500 | 69.138 | 0.035 | #1f6a30
+# PLACE | umbrella_stand | hall | 28.50 | 30.88 | turn 180 | elev 0.00
+GEO | CYL | umbrella_stand_159_umbrella_stand | 0.000 | 0.154 | corange | corange | 68.500 | 70.880 | 0.062 | #c4622a
+GEO | CYL | umbrella_stand_159_umbrella_stand | 0.154 | 0.595 | cgreen | cgreen | 68.500 | 70.880 | 0.079 | #2f8a40
+GEO | CYL | umbrella_stand_159_umbrella_stand | 0.490 | 0.700 | cgreen | colive | 68.500 | 70.862 | 0.035 | #1f6a30
+# PLACE | boots | hall | 95.50 | 29.12 | turn 0 | elev 0.00
+GEO | BOX | boots_160_boots | 0.048 | 0.090 | 0 | cgrey | cgrey | 135.500 | 69.120 | 0.135 | 0.077 | #8a6238
+GEO | BOX | boots_160_boots | 0.096 | 0.272 | 0 | cred | cred | 135.416 | 69.120 | 0.030 | 0.048 | #9c3030
+GEO | BOX | boots_160_boots | 0.096 | 0.224 | 0 | cnavy | cnavy | 135.500 | 69.120 | 0.030 | 0.048 | #243868
+GEO | BOX | boots_160_boots | 0.096 | 0.304 | 0 | cgreen | cgreen | 135.584 | 69.120 | 0.030 | 0.048 | #2e6a38
+# PLACE | boots | hall | 69.50 | 29.12 | turn 0 | elev 0.00
+GEO | BOX | boots_161_boots | 0.048 | 0.090 | 0 | cgrey | cgrey | 109.500 | 69.120 | 0.135 | 0.077 | #8a6238
+GEO | BOX | boots_161_boots | 0.096 | 0.272 | 0 | cred | cred | 109.416 | 69.120 | 0.030 | 0.048 | #9c3030
+GEO | BOX | boots_161_boots | 0.096 | 0.224 | 0 | cnavy | cnavy | 109.500 | 69.120 | 0.030 | 0.048 | #243868
+GEO | BOX | boots_161_boots | 0.096 | 0.304 | 0 | cgreen | cgreen | 109.584 | 69.120 | 0.030 | 0.048 | #2e6a38
+# PLACE | boots | hall | 46.50 | 29.12 | turn 0 | elev 0.00
+GEO | BOX | boots_162_boots | 0.048 | 0.090 | 0 | cgrey | cgrey | 86.500 | 69.120 | 0.135 | 0.077 | #8a6238
+GEO | BOX | boots_162_boots | 0.096 | 0.272 | 0 | cred | cred | 86.416 | 69.120 | 0.030 | 0.048 | #9c3030
+GEO | BOX | boots_162_boots | 0.096 | 0.224 | 0 | cnavy | cnavy | 86.500 | 69.120 | 0.030 | 0.048 | #243868
+GEO | BOX | boots_162_boots | 0.096 | 0.304 | 0 | cgreen | cgreen | 86.584 | 69.120 | 0.030 | 0.048 | #2e6a38
+# PLACE | bike | hall | 50.50 | 30.74 | turn 180 | elev 0.00
+GEO | SEG | bike_163_bike | 0.450 | 0.020 | cgrey | cgrey | 91.060,70.740 | 90.100,70.740 | #3a3e44
+GEO | CYL | bike_163_bike | 0.020 | 0.280 | black | black | 90.980 | 70.740 | 0.175 | #1a1a1a
+GEO | CYL | bike_163_bike | 0.020 | 0.280 | black | black | 90.052 | 70.740 | 0.175 | #1a1a1a
+GEO | SEG | bike_163_bike | 0.700 | 0.015 | black | black | 90.260,70.840 | 90.260,70.640 | #222222
+# PLACE | plant_m | hall | 73.50 | 30.81 | turn 180 | elev 0.00
+GEO | CYL | plant_m_164_plant_m | 0.000 | 0.154 | corange | corange | 113.500 | 70.810 | 0.101 | #c4622a
+GEO | CYL | plant_m_164_plant_m | 0.154 | 0.595 | cgreen | cgreen | 113.500 | 70.810 | 0.130 | #2f8a40
+GEO | CYL | plant_m_164_plant_m | 0.490 | 0.700 | cgreen | colive | 113.500 | 70.781 | 0.058 | #1f6a30
+# PLACE | plant_m | hall | 48.50 | 29.19 | turn 0 | elev 0.00
+GEO | CYL | plant_m_165_plant_m | 0.000 | 0.154 | corange | corange | 88.500 | 69.190 | 0.101 | #c4622a
+GEO | CYL | plant_m_165_plant_m | 0.154 | 0.595 | cgreen | cgreen | 88.500 | 69.190 | 0.130 | #2f8a40
+GEO | CYL | plant_m_165_plant_m | 0.490 | 0.700 | cgreen | colive | 88.500 | 69.219 | 0.058 | #1f6a30
+# PLACE | plant_m | hall | 24.50 | 29.19 | turn 0 | elev 0.00
+GEO | CYL | plant_m_166_plant_m | 0.000 | 0.154 | corange | corange | 64.500 | 69.190 | 0.101 | #c4622a
+GEO | CYL | plant_m_166_plant_m | 0.154 | 0.595 | cgreen | cgreen | 64.500 | 69.190 | 0.130 | #2f8a40
+GEO | CYL | plant_m_166_plant_m | 0.490 | 0.700 | cgreen | colive | 64.500 | 69.219 | 0.058 | #1f6a30
+# PLACE | plant_m | hall | 10.50 | 30.81 | turn 180 | elev 0.00
+GEO | CYL | plant_m_167_plant_m | 0.000 | 0.154 | corange | corange | 50.500 | 70.810 | 0.101 | #c4622a
+GEO | CYL | plant_m_167_plant_m | 0.154 | 0.595 | cgreen | cgreen | 50.500 | 70.810 | 0.130 | #2f8a40
+GEO | CYL | plant_m_167_plant_m | 0.490 | 0.700 | cgreen | colive | 50.500 | 70.781 | 0.058 | #1f6a30
+# PLACE | floor_lamp | hall | 89.50 | 30.84 | turn 180 | elev 0.00
+GEO | CYL | floor_lamp_168_base | 0.000 | 0.030 | black | black | 129.500 | 70.840 | 0.18 | #202020
+GEO | CYL | floor_lamp_168_pole | 0.030 | 1.500 | black | black | 129.500 | 70.840 | 0.02 | #202020
+GEO | CYL | floor_lamp_168_shade | 1.500 | 1.800 | gk_f2e3b3 | gk_f2e3b3 | 129.500 | 70.840 | 0.2 | #f2e3b3
+# PLACE | floor_lamp | hall | 87.50 | 29.16 | turn 0 | elev 0.00
+GEO | CYL | floor_lamp_169_base | 0.000 | 0.030 | black | black | 127.500 | 69.160 | 0.18 | #202020
+GEO | CYL | floor_lamp_169_pole | 0.030 | 1.500 | black | black | 127.500 | 69.160 | 0.02 | #202020
+GEO | CYL | floor_lamp_169_shade | 1.500 | 1.800 | gk_f2e3b3 | gk_f2e3b3 | 127.500 | 69.160 | 0.2 | #f2e3b3
+# PLACE | floor_lamp | hall | 64.50 | 29.16 | turn 0 | elev 0.00
+GEO | CYL | floor_lamp_170_base | 0.000 | 0.030 | black | black | 104.500 | 69.160 | 0.18 | #202020
+GEO | CYL | floor_lamp_170_pole | 0.030 | 1.500 | black | black | 104.500 | 69.160 | 0.02 | #202020
+GEO | CYL | floor_lamp_170_shade | 1.500 | 1.800 | gk_f2e3b3 | gk_f2e3b3 | 104.500 | 69.160 | 0.2 | #f2e3b3
+# PLACE | painting_port | hall | 32.50 | 30.97 | turn 180 | elev 1.50
+GEO | BOX | painting_port_171_painting_port | 1.605 | 2.165 | 180 | cgrey | cgrey | 72.500 | 70.962 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_171_painting_port | 1.654 | 2.116 | 180 | cwhite | cwhite | 72.500 | 70.956 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_171_painting_port | 2.165 | 0.008 | cgrey | cgrey | 72.620,70.970 | 72.380,70.970 | #4a4038
+# PLACE | painting_port | hall | 36.50 | 30.97 | turn 180 | elev 1.50
+GEO | BOX | painting_port_172_painting_port | 1.605 | 2.165 | 180 | cgrey | cgrey | 76.500 | 70.962 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_172_painting_port | 1.654 | 2.116 | 180 | cwhite | cwhite | 76.500 | 70.956 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_172_painting_port | 2.165 | 0.008 | cgrey | cgrey | 76.620,70.970 | 76.380,70.970 | #4a4038
+# PLACE | painting_port | hall | 81.50 | 29.03 | turn 0 | elev 1.50
+GEO | BOX | painting_port_173_painting_port | 1.605 | 2.165 | 0 | cgrey | cgrey | 121.500 | 69.038 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_173_painting_port | 1.654 | 2.116 | 0 | cwhite | cwhite | 121.500 | 69.044 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_173_painting_port | 2.165 | 0.008 | cgrey | cgrey | 121.380,69.030 | 121.620,69.030 | #4a4038
+# PLACE | painting_port | hall | 58.50 | 29.03 | turn 0 | elev 1.50
+GEO | BOX | painting_port_174_painting_port | 1.605 | 2.165 | 0 | cgrey | cgrey | 98.500 | 69.038 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_174_painting_port | 1.654 | 2.116 | 0 | cwhite | cwhite | 98.500 | 69.044 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_174_painting_port | 2.165 | 0.008 | cgrey | cgrey | 98.380,69.030 | 98.620,69.030 | #4a4038
+# PLACE | painting_port | hall | 61.50 | 29.03 | turn 0 | elev 1.50
+GEO | BOX | painting_port_175_painting_port | 1.605 | 2.165 | 0 | cgrey | cgrey | 101.500 | 69.038 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_175_painting_port | 1.654 | 2.116 | 0 | cwhite | cwhite | 101.500 | 69.044 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_175_painting_port | 2.165 | 0.008 | cgrey | cgrey | 101.380,69.030 | 101.620,69.030 | #4a4038
+# PLACE | mirror | hall | 84.50 | 29.03 | turn 0 | elev 1.00
+GEO | BOX | mirror_176_frame | 1.000 | 2.000 | 0 | gk_8a6a3c | gk_8a6a3c | 124.500 | 69.030 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_176_glass | 1.040 | 1.960 | 0 | cglass | cglass | 124.500 | 69.070 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | hall | 100.50 | 30.97 | turn 180 | elev 1.00
+GEO | BOX | mirror_177_frame | 1.000 | 2.000 | 180 | gk_8a6a3c | gk_8a6a3c | 140.500 | 70.970 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_177_glass | 1.040 | 1.960 | 180 | cglass | cglass | 140.500 | 70.930 | 0.28 | 0.01 | #cfe8f2
+# PLACE | statue | hall | 97.50 | 29.16 | turn 0 | elev 0.00
+GEO | CYL | statue_178_statue | 0.000 | 0.176 | corange | corange | 137.500 | 69.160 | 0.084 | #c4622a
+GEO | CYL | statue_178_statue | 0.176 | 0.680 | cgreen | cgreen | 137.500 | 69.160 | 0.108 | #2f8a40
+GEO | CYL | statue_178_statue | 0.560 | 0.800 | cgreen | colive | 137.500 | 69.184 | 0.048 | #1f6a30
+# PLACE | statue | hall | 13.50 | 30.84 | turn 180 | elev 0.00
+GEO | CYL | statue_179_statue | 0.000 | 0.176 | corange | corange | 53.500 | 70.840 | 0.084 | #c4622a
+GEO | CYL | statue_179_statue | 0.176 | 0.680 | cgreen | cgreen | 53.500 | 70.840 | 0.108 | #2f8a40
+GEO | CYL | statue_179_statue | 0.560 | 0.800 | cgreen | colive | 53.500 | 70.816 | 0.048 | #1f6a30
+# PLACE | vase_flowers | living | 10.70 | 37.35 | turn 0 | elev 0.40
+GEO | CYL | vase_flowers_180_vase_flowers | 0.400 | 0.488 | corange | corange | 50.700 | 77.350 | 0.045 | #c4622a
+GEO | CYL | vase_flowers_180_vase_flowers | 0.488 | 0.740 | cgreen | cgreen | 50.700 | 77.350 | 0.058 | #2f8a40
+GEO | CYL | vase_flowers_180_vase_flowers | 0.680 | 0.800 | cgreen | colive | 50.700 | 77.363 | 0.026 | #1f6a30
+# PLACE | remote | living | 10.70 | 37.35 | turn 0 | elev 0.40
+GEO | BOX | remote_181_remote | 0.400 | 0.410 | 0 | colive | colive | 50.700 | 77.350 | 0.072 | 0.018 | #c4a06a
+GEO | BOX | remote_181_remote | 0.410 | 0.420 | 0 | csilver | cgrey | 50.727 | 77.350 | 0.014 | 0.004 | #d0d4d8
+# PLACE | candle | living | 10.70 | 37.35 | turn 0 | elev 0.40
+GEO | CYL | candle_182_candle | 0.436 | 0.553 | cwhite | cgrey | 50.700 | 77.350 | 0.026 | #f4f1ea
+GEO | SEG | candle_182_candle | 0.499 | 0.006 | black | black | 50.700,77.350 | 50.700,77.368 | #222222
+GEO | SEG | candle_182_candle | 0.499 | 0.005 | black | black | 50.700,77.350 | 50.714,77.350 | #222222
+# PLACE | book_stack | living | 10.70 | 37.35 | turn 0 | elev 0.40
+GEO | BOX | book_stack_183_book_stack | 0.415 | 0.428 | 0 | cgrey | cgrey | 50.700 | 77.350 | 0.099 | 0.056 | #8a6238
+GEO | BOX | book_stack_183_book_stack | 0.430 | 0.485 | 0 | cred | cred | 50.638 | 77.350 | 0.022 | 0.035 | #9c3030
+GEO | BOX | book_stack_183_book_stack | 0.430 | 0.470 | 0 | cnavy | cnavy | 50.700 | 77.350 | 0.022 | 0.035 | #243868
+GEO | BOX | book_stack_183_book_stack | 0.430 | 0.495 | 0 | cgreen | cgreen | 50.762 | 77.350 | 0.022 | 0.035 | #2e6a38
+# PLACE | painting_abs | living | 24.97 | 36.50 | turn 90 | elev 1.50
+GEO | BOX | painting_abs_184_painting_abs | 1.590 | 2.070 | 90 | cgrey | cgrey | 64.962 | 76.500 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs_184_painting_abs | 1.632 | 2.028 | 90 | cwhite | cwhite | 64.956 | 76.500 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs_184_painting_abs | 2.070 | 0.008 | cgrey | cgrey | 64.970,76.320 | 64.970,76.680 | #4a4038
+# PLACE | painting_abs | living | 24.97 | 39.50 | turn 90 | elev 1.50
+GEO | BOX | painting_abs_185_painting_abs | 1.590 | 2.070 | 90 | cgrey | cgrey | 64.962 | 79.500 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs_185_painting_abs | 1.632 | 2.028 | 90 | cwhite | cwhite | 64.956 | 79.500 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs_185_painting_abs | 2.070 | 0.008 | cgrey | cgrey | 64.970,79.320 | 64.970,79.680 | #4a4038
+# PLACE | painting_port | living | 5.03 | 40.50 | turn 270 | elev 1.50
+GEO | BOX | painting_port_186_painting_port | 1.605 | 2.165 | 270 | cgrey | cgrey | 45.038 | 80.500 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_186_painting_port | 1.654 | 2.116 | 270 | cwhite | cwhite | 45.044 | 80.500 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_186_painting_port | 2.165 | 0.008 | cgrey | cgrey | 45.030,80.620 | 45.030,80.380 | #4a4038
+# PLACE | painting_port | living | 5.03 | 37.50 | turn 270 | elev 1.50
+GEO | BOX | painting_port_187_painting_port | 1.605 | 2.165 | 270 | cgrey | cgrey | 45.038 | 77.500 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port_187_painting_port | 1.654 | 2.116 | 270 | cwhite | cwhite | 45.044 | 77.500 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port_187_painting_port | 2.165 | 0.008 | cgrey | cgrey | 45.030,77.620 | 45.030,77.380 | #4a4038
+# PLACE | wall_clock | living | 8.50 | 33.04 | turn 0 | elev 1.90
+GEO | BOX | wall_clock_188_rim | 1.900 | 2.300 | 0 | gk_3b2a1a | gk_3b2a1a | 48.500 | 73.040 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_188_face | 1.920 | 2.280 | 0 | cwhite | cwhite | 48.500 | 73.080 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_188_hand_h | 2.090 | 2.250 | 0 | black | black | 48.500 | 73.100 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_188_hand_m | 2.090 | 2.090 | 0 | black | black | 48.580 | 73.100 | 0.09 | 0.01 | #202020
+# PLACE | mirror | living | 21.50 | 44.97 | turn 180 | elev 1.10
+GEO | BOX | mirror_189_frame | 1.100 | 2.100 | 180 | gk_8a6a3c | gk_8a6a3c | 61.500 | 84.970 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_189_glass | 1.140 | 2.060 | 180 | cglass | cglass | 61.500 | 84.930 | 0.28 | 0.01 | #cfe8f2
+# PLACE | plant_m | living | 16.50 | 44.81 | turn 180 | elev 0.00
+GEO | CYL | plant_m_190_plant_m | 0.000 | 0.154 | corange | corange | 56.500 | 84.810 | 0.101 | #c4622a
+GEO | CYL | plant_m_190_plant_m | 0.154 | 0.595 | cgreen | cgreen | 56.500 | 84.810 | 0.130 | #2f8a40
+GEO | CYL | plant_m_190_plant_m | 0.490 | 0.700 | cgreen | colive | 56.500 | 84.781 | 0.058 | #1f6a30
+# PLACE | plant_m | living | 14.50 | 44.81 | turn 180 | elev 0.00
+GEO | CYL | plant_m_191_plant_m | 0.000 | 0.154 | corange | corange | 54.500 | 84.810 | 0.101 | #c4622a
+GEO | CYL | plant_m_191_plant_m | 0.154 | 0.595 | cgreen | cgreen | 54.500 | 84.810 | 0.130 | #2f8a40
+GEO | CYL | plant_m_191_plant_m | 0.490 | 0.700 | cgreen | colive | 54.500 | 84.781 | 0.058 | #1f6a30
+# PLACE | floor_lamp | living | 21.50 | 33.16 | turn 0 | elev 0.00
+GEO | CYL | floor_lamp_192_base | 0.000 | 0.030 | black | black | 61.500 | 73.160 | 0.18 | #202020
+GEO | CYL | floor_lamp_192_pole | 0.030 | 1.500 | black | black | 61.500 | 73.160 | 0.02 | #202020
+GEO | CYL | floor_lamp_192_shade | 1.500 | 1.800 | gk_f2e3b3 | gk_f2e3b3 | 61.500 | 73.160 | 0.2 | #f2e3b3
+# PLACE | guitar | living | 24.92 | 41.50 | turn 90 | elev 0.00
+GEO | BOX | guitar_193_guitar | 0.150 | 0.280 | 90 | cgrey | cgrey | 64.920 | 81.500 | 0.180 | 0.049 | #8a6238
+GEO | BOX | guitar_193_guitar | 0.300 | 0.850 | 90 | cred | cred | 64.920 | 81.388 | 0.040 | 0.031 | #9c3030
+GEO | BOX | guitar_193_guitar | 0.300 | 0.700 | 90 | cnavy | cnavy | 64.920 | 81.500 | 0.040 | 0.031 | #243868
+GEO | BOX | guitar_193_guitar | 0.300 | 0.950 | 90 | cgreen | cgreen | 64.920 | 81.612 | 0.040 | 0.031 | #2e6a38
+# PLACE | ball | living | 10.50 | 44.87 | turn 180 | elev 0.00
+GEO | CYL | ball_194_ball | 0.000 | 0.240 | cred | cred | 50.500 | 84.870 | 0.108 | #8c3038
+GEO | BOX | ball_194_ball | 0.000 | 0.240 | 180 | cgrey | cgrey | 50.500 | 84.870 | 0.067 | 0.043 | #c8b070
+# PLACE | cat_bed | living | 8.50 | 44.74 | turn 180 | elev 0.00
+GEO | CYL | cat_bed_195_cat_bed | 0.000 | 0.120 | cred | cred | 48.500 | 84.740 | 0.225 | #8c3038
+GEO | BOX | cat_bed_195_cat_bed | 0.000 | 0.120 | 180 | cgrey | cgrey | 48.500 | 84.740 | 0.140 | 0.090 | #c8b070
+# PLACE | dog_bowl | living | 6.50 | 44.88 | turn 180 | elev 0.00
+GEO | CYL | dog_bowl_196_dog_bowl | 0.000 | 0.032 | cwhite | cwhite | 46.500 | 84.880 | 0.088 | #f2efe8
+GEO | CYL | dog_bowl_196_dog_bowl | 0.032 | 0.076 | cgrey | cwhite | 46.500 | 84.880 | 0.101 | #e4e0d8
+# PLACE | fan | living | 12.50 | 44.84 | turn 180 | elev 0.00
+GEO | CYL | fan_197_fan | 0.000 | 0.040 | cgrey | cgrey | 52.500 | 84.840 | 0.105 | #4a4e54
+GEO | CYL | fan_197_fan | 0.040 | 0.825 | csilver | csilver | 52.500 | 84.840 | 0.015 | #c8ccd0
+GEO | CYL | fan_197_fan | 0.825 | 1.100 | cwhite | cwhite | 52.500 | 84.840 | 0.084 | #f4f0e4
+# PLACE | heater | living | 5.07 | 42.50 | turn 270 | elev 0.00
+GEO | BOX | heater_198_heater | 0.000 | 0.425 | 270 | cgrey | csilver | 45.070 | 82.500 | 0.210 | 0.048 | #d8dce0
+GEO | BOX | heater_198_heater | 0.125 | 0.350 | 270 | cglass | black | 45.088 | 82.500 | 0.110 | 0.006 | #9ec4dc
+GEO | BOX | heater_198_heater | 0.050 | 0.100 | 270 | black | black | 45.070 | 82.400 | 0.030 | 0.010 | #202428
+# PLACE | statue | living | 5.16 | 35.50 | turn 270 | elev 0.00
+GEO | CYL | statue_199_statue | 0.000 | 0.176 | corange | corange | 45.160 | 75.500 | 0.084 | #c4622a
+GEO | CYL | statue_199_statue | 0.176 | 0.680 | cgreen | cgreen | 45.160 | 75.500 | 0.108 | #2f8a40
+GEO | CYL | statue_199_statue | 0.560 | 0.800 | cgreen | colive | 45.184 | 75.500 | 0.048 | #1f6a30
+# PLACE | rug_round | living | 10.50 | 33.71 | turn 0 | elev 0.00
+GEO | CYL | rug_round_200_rug_round | 0.000 | 0.020 | cred | cred | 50.500 | 73.710 | 0.630 | #8c3038
+GEO | BOX | rug_round_200_rug_round | 0.000 | 0.020 | 0 | cgrey | cgrey | 50.500 | 73.710 | 0.392 | 0.252 | #c8b070
+# PLACE | trophy_shelf | sports | 29.50 | 45.89 | turn 180 | elev 1.60
+GEO | BOX | trophy_shelf_201_trophy_shelf | 1.660 | 1.712 | 180 | cgrey | cgrey | 69.500 | 85.890 | 0.315 | 0.070 | #8a6238
+GEO | BOX | trophy_shelf_201_trophy_shelf | 1.720 | 1.940 | 180 | cred | cred | 69.696 | 85.890 | 0.070 | 0.044 | #9c3030
+GEO | BOX | trophy_shelf_201_trophy_shelf | 1.720 | 1.880 | 180 | cnavy | cnavy | 69.500 | 85.890 | 0.070 | 0.044 | #243868
+GEO | BOX | trophy_shelf_201_trophy_shelf | 1.720 | 1.980 | 180 | cgreen | cgreen | 69.304 | 85.890 | 0.070 | 0.044 | #2e6a38
+# PLACE | trophy_shelf | sports | 38.50 | 45.89 | turn 180 | elev 1.60
+GEO | BOX | trophy_shelf_202_trophy_shelf | 1.660 | 1.712 | 180 | cgrey | cgrey | 78.500 | 85.890 | 0.315 | 0.070 | #8a6238
+GEO | BOX | trophy_shelf_202_trophy_shelf | 1.720 | 1.940 | 180 | cred | cred | 78.696 | 85.890 | 0.070 | 0.044 | #9c3030
+GEO | BOX | trophy_shelf_202_trophy_shelf | 1.720 | 1.880 | 180 | cnavy | cnavy | 78.500 | 85.890 | 0.070 | 0.044 | #243868
+GEO | BOX | trophy_shelf_202_trophy_shelf | 1.720 | 1.980 | 180 | cgreen | cgreen | 78.304 | 85.890 | 0.070 | 0.044 | #2e6a38
+# PLACE | trophy_shelf | sports | 27.11 | 40.50 | turn 270 | elev 1.60
+GEO | BOX | trophy_shelf_203_trophy_shelf | 1.660 | 1.712 | 270 | cgrey | cgrey | 67.110 | 80.500 | 0.315 | 0.070 | #8a6238
+GEO | BOX | trophy_shelf_203_trophy_shelf | 1.720 | 1.940 | 270 | cred | cred | 67.110 | 80.696 | 0.070 | 0.044 | #9c3030
+GEO | BOX | trophy_shelf_203_trophy_shelf | 1.720 | 1.880 | 270 | cnavy | cnavy | 67.110 | 80.500 | 0.070 | 0.044 | #243868
+GEO | BOX | trophy_shelf_203_trophy_shelf | 1.720 | 1.980 | 270 | cgreen | cgreen | 67.110 | 80.304 | 0.070 | 0.044 | #2e6a38
+# PLACE | wall_clock | sports | 40.50 | 33.04 | turn 0 | elev 2.20
+GEO | BOX | wall_clock_204_rim | 2.200 | 2.600 | 0 | gk_3b2a1a | gk_3b2a1a | 80.500 | 73.040 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_204_face | 2.220 | 2.580 | 0 | cwhite | cwhite | 80.500 | 73.080 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_204_hand_h | 2.390 | 2.550 | 0 | black | black | 80.500 | 73.100 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_204_hand_m | 2.390 | 2.390 | 0 | black | black | 80.580 | 73.100 | 0.09 | 0.01 | #202020
+# PLACE | wall_clock | sports | 27.04 | 34.50 | turn 270 | elev 2.20
+GEO | BOX | wall_clock_205_rim | 2.200 | 2.600 | 270 | gk_3b2a1a | gk_3b2a1a | 67.040 | 74.500 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_205_face | 2.220 | 2.580 | 270 | cwhite | cwhite | 67.080 | 74.500 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_205_hand_h | 2.390 | 2.550 | 270 | black | black | 67.100 | 74.500 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_205_hand_m | 2.390 | 2.390 | 270 | black | black | 67.100 | 74.420 | 0.09 | 0.01 | #202020
+# PLACE | ball | sports | 42.50 | 33.13 | turn 0 | elev 0.00
+GEO | CYL | ball_206_ball | 0.000 | 0.240 | cred | cred | 82.500 | 73.130 | 0.108 | #8c3038
+GEO | BOX | ball_206_ball | 0.000 | 0.240 | 0 | cgrey | cgrey | 82.500 | 73.130 | 0.067 | 0.043 | #c8b070
+# PLACE | ball | sports | 33.50 | 33.13 | turn 0 | elev 0.00
+GEO | CYL | ball_207_ball | 0.000 | 0.240 | cred | cred | 73.500 | 73.130 | 0.108 | #8c3038
+GEO | BOX | ball_207_ball | 0.000 | 0.240 | 0 | cgrey | cgrey | 73.500 | 73.130 | 0.067 | 0.043 | #c8b070
+# PLACE | ball | sports | 48.50 | 33.13 | turn 0 | elev 0.00
+GEO | CYL | ball_208_ball | 0.000 | 0.240 | cred | cred | 88.500 | 73.130 | 0.108 | #8c3038
+GEO | BOX | ball_208_ball | 0.000 | 0.240 | 0 | cgrey | cgrey | 88.500 | 73.130 | 0.067 | 0.043 | #c8b070
+# PLACE | ball | sports | 51.50 | 45.87 | turn 180 | elev 0.00
+GEO | CYL | ball_209_ball | 0.000 | 0.240 | cred | cred | 91.500 | 85.870 | 0.108 | #8c3038
+GEO | BOX | ball_209_ball | 0.000 | 0.240 | 180 | cgrey | cgrey | 91.500 | 85.870 | 0.067 | 0.043 | #c8b070
+# PLACE | skate_rack | sports | 52.84 | 36.50 | turn 90 | elev 0.00
+GEO | SEG | skate_rack_210_skate_rack | 0.225 | 0.020 | cgrey | cgrey | 92.840,76.220 | 92.840,76.700 | #3a3e44
+GEO | CYL | skate_rack_210_skate_rack | 0.020 | 0.140 | black | black | 92.840 | 76.260 | 0.105 | #1a1a1a
+GEO | CYL | skate_rack_210_skate_rack | 0.020 | 0.140 | black | black | 92.840 | 76.724 | 0.105 | #1a1a1a
+GEO | SEG | skate_rack_210_skate_rack | 0.350 | 0.015 | black | black | 92.900,76.620 | 92.780,76.620 | #222222
+# PLACE | skate_rack | sports | 45.50 | 45.84 | turn 180 | elev 0.00
+GEO | SEG | skate_rack_211_skate_rack | 0.225 | 0.020 | cgrey | cgrey | 85.780,85.840 | 85.300,85.840 | #3a3e44
+GEO | CYL | skate_rack_211_skate_rack | 0.020 | 0.140 | black | black | 85.740 | 85.840 | 0.105 | #1a1a1a
+GEO | CYL | skate_rack_211_skate_rack | 0.020 | 0.140 | black | black | 85.276 | 85.840 | 0.105 | #1a1a1a
+GEO | SEG | skate_rack_211_skate_rack | 0.350 | 0.015 | black | black | 85.380,85.900 | 85.380,85.780 | #222222
+# PLACE | bin | sports | 27.16 | 44.50 | turn 270 | elev 0.00
+GEO | CYL | bin_212_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 67.160 | 84.500 | 0.17 | #5f6a72
+GEO | CYL | bin_212_rim | 0.400 | 0.420 | csilver | csilver | 67.160 | 84.500 | 0.19 | #9aa0a8
+# PLACE | bin | sports | 36.50 | 45.84 | turn 180 | elev 0.00
+GEO | CYL | bin_213_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 76.500 | 85.840 | 0.17 | #5f6a72
+GEO | CYL | bin_213_rim | 0.400 | 0.420 | csilver | csilver | 76.500 | 85.840 | 0.19 | #9aa0a8
+# PLACE | clock_tower | sports | 27.21 | 38.50 | turn 270 | elev 0.00
+GEO | CYL | clock_tower_214_clock_tower | 0.280 | 1.190 | cwhite | cgrey | 67.210 | 78.500 | 0.128 | #f4f1ea
+GEO | SEG | clock_tower_214_clock_tower | 0.770 | 0.006 | black | black | 67.210,78.500 | 67.300,78.500 | #222222
+GEO | SEG | clock_tower_214_clock_tower | 0.770 | 0.005 | black | black | 67.210,78.500 | 67.210,78.430 | #222222
+# PLACE | weights | gym | 55.16 | 37.50 | turn 270 | elev 0.00
+GEO | SEG | weights_215_weights | 0.108 | 0.020 | cgrey | cgrey | 95.160,77.920 | 95.160,77.200 | #3a3e44
+GEO | CYL | weights_215_weights | 0.020 | 0.067 | black | black | 95.160 | 77.860 | 0.105 | #1a1a1a
+GEO | CYL | weights_215_weights | 0.020 | 0.067 | black | black | 95.160 | 77.164 | 0.105 | #1a1a1a
+GEO | SEG | weights_215_weights | 0.168 | 0.015 | black | black | 95.100,77.320 | 95.220,77.320 | #222222
+# PLACE | weights | gym | 62.50 | 46.84 | turn 180 | elev 0.00
+GEO | SEG | weights_216_weights | 0.108 | 0.020 | cgrey | cgrey | 102.920,86.840 | 102.200,86.840 | #3a3e44
+GEO | CYL | weights_216_weights | 0.020 | 0.067 | black | black | 102.860 | 86.840 | 0.105 | #1a1a1a
+GEO | CYL | weights_216_weights | 0.020 | 0.067 | black | black | 102.164 | 86.840 | 0.105 | #1a1a1a
+GEO | SEG | weights_216_weights | 0.168 | 0.015 | black | black | 102.320,86.900 | 102.320,86.780 | #222222
+# PLACE | weights | gym | 74.84 | 42.50 | turn 90 | elev 0.00
+GEO | SEG | weights_217_weights | 0.108 | 0.020 | cgrey | cgrey | 114.840,82.080 | 114.840,82.800 | #3a3e44
+GEO | CYL | weights_217_weights | 0.020 | 0.067 | black | black | 114.840 | 82.140 | 0.105 | #1a1a1a
+GEO | CYL | weights_217_weights | 0.020 | 0.067 | black | black | 114.840 | 82.836 | 0.105 | #1a1a1a
+GEO | SEG | weights_217_weights | 0.168 | 0.015 | black | black | 114.900,82.680 | 114.780,82.680 | #222222
+# PLACE | weights | gym | 74.84 | 44.50 | turn 90 | elev 0.00
+GEO | SEG | weights_218_weights | 0.108 | 0.020 | cgrey | cgrey | 114.840,84.080 | 114.840,84.800 | #3a3e44
+GEO | CYL | weights_218_weights | 0.020 | 0.067 | black | black | 114.840 | 84.140 | 0.105 | #1a1a1a
+GEO | CYL | weights_218_weights | 0.020 | 0.067 | black | black | 114.840 | 84.836 | 0.105 | #1a1a1a
+GEO | SEG | weights_218_weights | 0.168 | 0.015 | black | black | 114.900,84.680 | 114.780,84.680 | #222222
+# PLACE | ball | gym | 68.50 | 33.13 | turn 0 | elev 0.00
+GEO | CYL | ball_219_ball | 0.000 | 0.240 | cred | cred | 108.500 | 73.130 | 0.108 | #8c3038
+GEO | BOX | ball_219_ball | 0.000 | 0.240 | 0 | cgrey | cgrey | 108.500 | 73.130 | 0.067 | 0.043 | #c8b070
+# PLACE | ball | gym | 70.50 | 33.13 | turn 0 | elev 0.00
+GEO | CYL | ball_220_ball | 0.000 | 0.240 | cred | cred | 110.500 | 73.130 | 0.108 | #8c3038
+GEO | BOX | ball_220_ball | 0.000 | 0.240 | 0 | cgrey | cgrey | 110.500 | 73.130 | 0.067 | 0.043 | #c8b070
+# PLACE | fan | gym | 55.16 | 35.50 | turn 270 | elev 0.00
+GEO | CYL | fan_221_fan | 0.000 | 0.040 | cgrey | cgrey | 95.160 | 75.500 | 0.105 | #4a4e54
+GEO | CYL | fan_221_fan | 0.040 | 0.825 | csilver | csilver | 95.160 | 75.500 | 0.015 | #c8ccd0
+GEO | CYL | fan_221_fan | 0.825 | 1.100 | cwhite | cwhite | 95.160 | 75.500 | 0.084 | #f4f0e4
+# PLACE | fan | gym | 60.50 | 46.84 | turn 180 | elev 0.00
+GEO | CYL | fan_222_fan | 0.000 | 0.040 | cgrey | cgrey | 100.500 | 86.840 | 0.105 | #4a4e54
+GEO | CYL | fan_222_fan | 0.040 | 0.825 | csilver | csilver | 100.500 | 86.840 | 0.015 | #c8ccd0
+GEO | CYL | fan_222_fan | 0.825 | 1.100 | cwhite | cwhite | 100.500 | 86.840 | 0.084 | #f4f0e4
+# PLACE | mirror | gym | 57.50 | 46.97 | turn 180 | elev 1.00
+GEO | BOX | mirror_223_frame | 1.000 | 2.000 | 180 | gk_8a6a3c | gk_8a6a3c | 97.500 | 86.970 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_223_glass | 1.040 | 1.960 | 180 | cglass | cglass | 97.500 | 86.930 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | gym | 71.50 | 46.97 | turn 180 | elev 1.00
+GEO | BOX | mirror_224_frame | 1.000 | 2.000 | 180 | gk_8a6a3c | gk_8a6a3c | 111.500 | 86.970 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_224_glass | 1.040 | 1.960 | 180 | cglass | cglass | 111.500 | 86.930 | 0.28 | 0.01 | #cfe8f2
+# PLACE | mirror | gym | 74.97 | 36.50 | turn 90 | elev 1.00
+GEO | BOX | mirror_225_frame | 1.000 | 2.000 | 90 | gk_8a6a3c | gk_8a6a3c | 114.970 | 76.500 | 0.32 | 0.03 | #8a6a3c
+GEO | BOX | mirror_225_glass | 1.040 | 1.960 | 90 | cglass | cglass | 114.930 | 76.500 | 0.28 | 0.01 | #cfe8f2
+# PLACE | wall_clock | gym | 74.96 | 39.50 | turn 90 | elev 2.00
+GEO | BOX | wall_clock_226_rim | 2.000 | 2.400 | 90 | gk_3b2a1a | gk_3b2a1a | 114.960 | 79.500 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_226_face | 2.020 | 2.380 | 90 | cwhite | cwhite | 114.920 | 79.500 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_226_hand_h | 2.190 | 2.350 | 90 | black | black | 114.900 | 79.500 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_226_hand_m | 2.190 | 2.190 | 90 | black | black | 114.900 | 79.580 | 0.09 | 0.01 | #202020
+# PLACE | aircon | gym | 58.50 | 33.12 | turn 0 | elev 2.30
+GEO | BOX | aircon_227_aircon | 2.300 | 2.538 | 0 | cgrey | csilver | 98.500 | 73.120 | 0.336 | 0.088 | #d8dce0
+GEO | BOX | aircon_227_aircon | 2.370 | 2.496 | 0 | cglass | black | 98.500 | 73.153 | 0.176 | 0.006 | #9ec4dc
+GEO | BOX | aircon_227_aircon | 2.328 | 2.356 | 0 | black | black | 98.660 | 73.120 | 0.048 | 0.018 | #202428
+# PLACE | bin | gym | 60.50 | 33.16 | turn 0 | elev 0.00
+GEO | CYL | bin_228_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 100.500 | 73.160 | 0.17 | #5f6a72
+GEO | CYL | bin_228_rim | 0.400 | 0.420 | csilver | csilver | 100.500 | 73.160 | 0.19 | #9aa0a8
+# PLACE | plant_l | poolroom | 77.26 | 40.50 | turn 270 | elev 0.00
+GEO | CYL | plant_l_229_plant_l | 0.000 | 0.264 | corange | corange | 117.260 | 80.500 | 0.140 | #c4622a
+GEO | CYL | plant_l_229_plant_l | 0.264 | 1.020 | cgreen | cgreen | 117.260 | 80.500 | 0.180 | #2f8a40
+GEO | CYL | plant_l_229_plant_l | 0.840 | 1.200 | cgreen | colive | 117.300 | 80.500 | 0.080 | #1f6a30
+# PLACE | plant_l | poolroom | 77.26 | 45.50 | turn 270 | elev 0.00
+GEO | CYL | plant_l_230_plant_l | 0.000 | 0.264 | corange | corange | 117.260 | 85.500 | 0.140 | #c4622a
+GEO | CYL | plant_l_230_plant_l | 0.264 | 1.020 | cgreen | cgreen | 117.260 | 85.500 | 0.180 | #2f8a40
+GEO | CYL | plant_l_230_plant_l | 0.840 | 1.200 | cgreen | colive | 117.300 | 85.500 | 0.080 | #1f6a30
+# PLACE | plant_l | poolroom | 103.74 | 36.50 | turn 90 | elev 0.00
+GEO | CYL | plant_l_231_plant_l | 0.000 | 0.264 | corange | corange | 143.740 | 76.500 | 0.140 | #c4622a
+GEO | CYL | plant_l_231_plant_l | 0.264 | 1.020 | cgreen | cgreen | 143.740 | 76.500 | 0.180 | #2f8a40
+GEO | CYL | plant_l_231_plant_l | 0.840 | 1.200 | cgreen | colive | 143.700 | 76.500 | 0.080 | #1f6a30
+# PLACE | umbrella_stand | poolroom | 100.50 | 33.12 | turn 0 | elev 0.00
+GEO | CYL | umbrella_stand_232_umbrella_stand | 0.000 | 0.154 | corange | corange | 140.500 | 73.120 | 0.062 | #c4622a
+GEO | CYL | umbrella_stand_232_umbrella_stand | 0.154 | 0.595 | cgreen | cgreen | 140.500 | 73.120 | 0.079 | #2f8a40
+GEO | CYL | umbrella_stand_232_umbrella_stand | 0.490 | 0.700 | cgreen | colive | 140.500 | 73.138 | 0.035 | #1f6a30
+# PLACE | umbrella_stand | poolroom | 95.50 | 33.12 | turn 0 | elev 0.00
+GEO | CYL | umbrella_stand_233_umbrella_stand | 0.000 | 0.154 | corange | corange | 135.500 | 73.120 | 0.062 | #c4622a
+GEO | CYL | umbrella_stand_233_umbrella_stand | 0.154 | 0.595 | cgreen | cgreen | 135.500 | 73.120 | 0.079 | #2f8a40
+GEO | CYL | umbrella_stand_233_umbrella_stand | 0.490 | 0.700 | cgreen | colive | 135.500 | 73.138 | 0.035 | #1f6a30
+# PLACE | bin | poolroom | 83.50 | 46.84 | turn 180 | elev 0.00
+GEO | CYL | bin_234_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 123.500 | 86.840 | 0.17 | #5f6a72
+GEO | CYL | bin_234_rim | 0.400 | 0.420 | csilver | csilver | 123.500 | 86.840 | 0.19 | #9aa0a8
+# PLACE | bin | poolroom | 87.50 | 46.84 | turn 180 | elev 0.00
+GEO | CYL | bin_235_body | 0.000 | 0.400 | gk_5f6a72 | gk_5f6a72 | 127.500 | 86.840 | 0.17 | #5f6a72
+GEO | CYL | bin_235_rim | 0.400 | 0.420 | csilver | csilver | 127.500 | 86.840 | 0.19 | #9aa0a8
+# PLACE | wall_clock | poolroom | 103.96 | 39.50 | turn 90 | elev 2.20
+GEO | BOX | wall_clock_236_rim | 2.200 | 2.600 | 90 | gk_3b2a1a | gk_3b2a1a | 143.960 | 79.500 | 0.2 | 0.04 | #3b2a1a
+GEO | BOX | wall_clock_236_face | 2.220 | 2.580 | 90 | cwhite | cwhite | 143.920 | 79.500 | 0.18 | 0.01 | #f4f1e8
+GEO | BOX | wall_clock_236_hand_h | 2.390 | 2.550 | 90 | black | black | 143.900 | 79.500 | 0.015 | 0.01 | #202020
+GEO | BOX | wall_clock_236_hand_m | 2.390 | 2.390 | 90 | black | black | 143.900 | 79.580 | 0.09 | 0.01 | #202020
+# PLACE | painting_land | poolroom | 92.50 | 33.03 | turn 0 | elev 1.60
+GEO | BOX | painting_land_237_painting_land | 1.675 | 2.075 | 0 | cgrey | cgrey | 132.500 | 73.038 | 0.336 | 0.014 | #6a5a48
+GEO | BOX | painting_land_237_painting_land | 1.710 | 2.040 | 0 | cwhite | cwhite | 132.500 | 73.044 | 0.272 | 0.004 | #d8d2c4
+GEO | SEG | painting_land_237_painting_land | 2.075 | 0.008 | cgrey | cgrey | 132.260,73.030 | 132.740,73.030 | #4a4038
+# PLACE | painting_land | poolroom | 84.50 | 33.03 | turn 0 | elev 1.60
+GEO | BOX | painting_land_238_painting_land | 1.675 | 2.075 | 0 | cgrey | cgrey | 124.500 | 73.038 | 0.336 | 0.014 | #6a5a48
+GEO | BOX | painting_land_238_painting_land | 1.710 | 2.040 | 0 | cwhite | cwhite | 124.500 | 73.044 | 0.272 | 0.004 | #d8d2c4
+GEO | SEG | painting_land_238_painting_land | 2.075 | 0.008 | cgrey | cgrey | 124.260,73.030 | 124.740,73.030 | #4a4038
+# PLACE | painting_land | poolroom | 94.50 | 46.97 | turn 180 | elev 1.60
+GEO | BOX | painting_land_239_painting_land | 1.675 | 2.075 | 180 | cgrey | cgrey | 134.500 | 86.962 | 0.336 | 0.014 | #6a5a48
+GEO | BOX | painting_land_239_painting_land | 1.710 | 2.040 | 180 | cwhite | cwhite | 134.500 | 86.956 | 0.272 | 0.004 | #d8d2c4
+GEO | SEG | painting_land_239_painting_land | 2.075 | 0.008 | cgrey | cgrey | 134.740,86.970 | 134.260,86.970 | #4a4038
+# PLACE | heater | poolroom | 99.50 | 46.93 | turn 180 | elev 0.00
+GEO | BOX | heater_240_heater | 0.000 | 0.425 | 180 | cgrey | csilver | 139.500 | 86.930 | 0.210 | 0.048 | #d8dce0
+GEO | BOX | heater_240_heater | 0.125 | 0.350 | 180 | cglass | black | 139.500 | 86.912 | 0.110 | 0.006 | #9ec4dc
+GEO | BOX | heater_240_heater | 0.050 | 0.100 | 180 | black | black | 139.400 | 86.930 | 0.030 | 0.010 | #202428
+# SKIPPED | 5 | copies that did not fit (no free corner, wall cell or room big enough)

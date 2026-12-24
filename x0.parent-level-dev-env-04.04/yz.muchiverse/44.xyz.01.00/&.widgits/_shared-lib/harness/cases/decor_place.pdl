@@ -37,6 +37,10 @@ EXPECT_OUT | SKIPPED 1 | an-item-larger-than-the-room-is-skipped-not-forced
 RUN | $T/dp | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/rules.pdl | $T/out5.txt | 40 | 40
 RUN | cat | $T/out5.txt
 EXPECT_OUT | GEO \p BOX \p box1_0_b \p 0.000 \p 0.100 \p 0 \p cwhite \p cwhite \p 45.000 \p 44.000 | with-the-stamp-offset-40-40-the-middle-rug-is-at-45-44
+RUN | sh | -c | printf "PLACE \p box1 \p edge \p living \p 1\n" > "$1" | sh | $T/edge_rules.pdl
+RUN | $T/dp | $T/house.pdl | $T/lib.txt | $T/index.pdl | $T/edge_rules.pdl | $T/edge_out.txt
+RUN | cat | $T/edge_out.txt
+EXPECT_OUT | GEO \p BOX \p box1_0_b \p 0.000 \p 0.100 \p 0 \p cwhite \p cwhite \p 2.500 \p 1.210 \p 0.3 \p 0.2 | an-EDGE-floor-item-stands-against-the-north-wall-first-cell-2-1-0.21-off-the-wall-z-0
 # MUTANT 1: the wall offset loses its depth (off = 0.51): the wall copy must move off 8.79.
 RUN | mkdir | -p | $T/m1/ops
 RUN | cp | $HOUSE/&.widgits/_shared-lib/ops/decor_place_op.c | $T/m1/ops/decor_place_op.c

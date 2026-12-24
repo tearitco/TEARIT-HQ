@@ -1,0 +1,71 @@
+# ITEM | name | width_m | depth_m | height_m | where | rooms | rows | note
+ITEM | painting_land | 0.80 | 0.04 | 0.50 | wall | living,hall | 4 | wide landscape
+ITEM | painting_port | 0.40 | 0.04 | 0.70 | wall | bed,hall | 4 | tall portrait
+ITEM | painting_abs | 0.60 | 0.04 | 0.60 | wall | living,any | 4 | three colour blocks
+ITEM | mirror | 0.50 | 0.04 | 0.70 | wall | bath,bed | 4 | glass in a frame
+ITEM | wall_clock | 0.30 | 0.06 | 0.30 | wall | kitchen,hall,any | 4 | round face and hands
+ITEM | book_shelf | 0.80 | 0.20 | 0.30 | wall | living,bed,hall | 5 | shelf and three books
+ITEM | calendar | 0.30 | 0.03 | 0.40 | wall | kitchen,office | 4 | pad on the wall
+ITEM | tv_bracket | 0.90 | 0.25 | 0.55 | wall | living | 4 | arm and a flat screen
+ITEM | curtains | 1.20 | 0.10 | 1.80 | wall | bed,living | 5 | two panels and a rod
+ITEM | coat_hook | 0.30 | 0.20 | 0.80 | wall | hall,bed | 5 | hook and a hanging coat
+ITEM | kettle | 0.22 | 0.18 | 0.22 | table | kitchen | 5 | body lid spout handle
+ITEM | mug | 0.10 | 0.12 | 0.10 | table | kitchen,dining,any | 3 | cup and handle
+ITEM | plate | 0.26 | 0.26 | 0.03 | table | dining,kitchen | 3 | flat disc and rim
+ITEM | bowl | 0.18 | 0.18 | 0.08 | table | dining,kitchen | 3 | deep dish
+ITEM | pot | 0.24 | 0.20 | 0.16 | table | kitchen | 4 | pot and two handles
+ITEM | pan | 0.46 | 0.22 | 0.08 | table | kitchen | 4 | pan and a long handle
+ITEM | cutting_board | 0.40 | 0.26 | 0.04 | table | kitchen | 3 | board and a knife
+ITEM | toaster | 0.28 | 0.18 | 0.20 | table | kitchen | 4 | slot body and a lever
+ITEM | microwave | 0.50 | 0.35 | 0.30 | table | kitchen | 4 | box door and window
+ITEM | coffee_maker | 0.22 | 0.28 | 0.36 | table | kitchen | 5 | tank brew head and pot
+ITEM | blender | 0.18 | 0.18 | 0.40 | table | kitchen | 5 | base and a glass jar
+ITEM | fruit_bowl | 0.28 | 0.28 | 0.16 | table | dining,kitchen | 3 | bowl and three fruits
+ITEM | vase_flowers | 0.16 | 0.16 | 0.40 | table | living,dining,hall | 4 | vase and stems
+ITEM | candle | 0.08 | 0.08 | 0.18 | table | dining,bath | 4 | stick and a flame
+ITEM | laptop | 0.34 | 0.24 | 0.20 | table | living,bed | 4 | base and a raised screen
+ITEM | desk_lamp | 0.16 | 0.16 | 0.40 | table | bed,living | 4 | base stem and shade
+ITEM | book_stack | 0.22 | 0.16 | 0.10 | table | living,bed,any | 5 | three books
+ITEM | remote | 0.18 | 0.05 | 0.02 | table | living | 3 | thin bar and buttons
+ITEM | phone | 0.08 | 0.16 | 0.01 | table | any | 3 | slab and a screen
+ITEM | radio | 0.24 | 0.12 | 0.14 | table | kitchen,living | 4 | body dial and antenna
+ITEM | rug_round | 1.40 | 1.40 | 0.02 | floor | living,bed | 3 | round rug
+ITEM | rug_square | 1.60 | 1.20 | 0.02 | floor | living,hall | 3 | square rug and a border
+ITEM | plant_s | 0.22 | 0.22 | 0.35 | floor | any | 4 | small pot and leaves
+ITEM | plant_m | 0.36 | 0.36 | 0.70 | floor | living,hall | 4 | medium pot and leaves
+ITEM | plant_l | 0.50 | 0.50 | 1.20 | floor | hall,living | 4 | large pot and leaves
+ITEM | floor_lamp | 0.30 | 0.30 | 1.60 | floor | living,bed | 4 | stand and a shade
+ITEM | bin | 0.30 | 0.30 | 0.50 | floor | kitchen,bath | 4 | bin and a lid
+ITEM | laundry_basket | 0.45 | 0.35 | 0.40 | floor | bath,bed | 4 | basket
+ITEM | boots | 0.30 | 0.22 | 0.32 | floor | hall | 5 | a pair of boots
+ITEM | bike | 1.60 | 0.50 | 1.00 | floor | garage,hall | 5 | frame wheels and handlebar
+ITEM | guitar | 0.40 | 0.14 | 1.00 | floor | living,bed | 5 | body neck and head
+ITEM | ball | 0.24 | 0.24 | 0.24 | floor | gym,court | 3 | a ball
+ITEM | toy_box | 0.60 | 0.40 | 0.40 | floor | bed | 4 | box and a lid
+ITEM | cat_bed | 0.50 | 0.50 | 0.12 | floor | living,bed | 3 | round cushion
+ITEM | dog_bowl | 0.22 | 0.22 | 0.08 | floor | kitchen,hall | 3 | bowl
+ITEM | umbrella_stand | 0.22 | 0.22 | 0.70 | floor | hall | 4 | stand and two sticks
+ITEM | shoe_rack | 0.70 | 0.30 | 0.40 | floor | hall | 5 | two shelves
+ITEM | weights | 1.20 | 0.30 | 0.24 | floor | gym | 5 | bar and two plates
+ITEM | yoga_mat | 0.60 | 0.16 | 0.16 | floor | gym | 3 | rolled mat
+ITEM | fridge | 0.70 | 0.70 | 1.80 | appliance | kitchen | 6 | tall door and three magnets
+ITEM | stove | 0.60 | 0.60 | 0.90 | appliance | kitchen | 6 | body and four rings
+ITEM | washer | 0.60 | 0.60 | 0.85 | appliance | bath,garage | 4 | box and a round door
+ITEM | dryer | 0.60 | 0.60 | 0.85 | appliance | bath,garage | 4 | box and a round door
+ITEM | dishwasher | 0.60 | 0.60 | 0.85 | appliance | kitchen | 4 | box and a handle
+ITEM | oven | 0.60 | 0.60 | 0.60 | appliance | kitchen | 4 | box window and handle
+ITEM | sink_tap | 0.30 | 0.16 | 0.28 | appliance | kitchen,bath | 5 | spout and two knobs
+ITEM | toilet_cistern | 0.40 | 0.18 | 0.40 | appliance | bath | 4 | tank and a flush
+ITEM | shower_head | 0.20 | 0.30 | 0.20 | appliance | bath | 4 | arm and a head
+ITEM | bath_taps | 0.24 | 0.12 | 0.12 | appliance | bath | 5 | deck and two knobs
+ITEM | aircon | 0.80 | 0.22 | 0.28 | appliance | living,bed | 4 | wall unit and a vent
+ITEM | fan | 0.30 | 0.30 | 1.10 | appliance | living,any | 4 | stand and a head
+ITEM | heater | 0.50 | 0.12 | 0.50 | appliance | living,hall | 4 | panel and a grille
+ITEM | statue | 0.30 | 0.30 | 0.80 | decor | hall,living | 4 | plinth and a figure
+ITEM | globe | 0.28 | 0.28 | 0.40 | decor | living,hall | 4 | sphere on a stand
+ITEM | trophy | 0.16 | 0.16 | 0.32 | decor | hall,gym | 5 | cup on a base
+ITEM | aquarium | 0.60 | 0.30 | 0.40 | decor | living | 6 | glass tank and three fish
+ITEM | clock_tower | 0.40 | 0.40 | 1.40 | decor | hall | 4 | tower and a face
+ITEM | skate_rack | 0.80 | 0.30 | 0.50 | decor | garage,hall | 5 | rack and a board
+ITEM | hoop_net | 0.90 | 0.40 | 1.20 | decor | court,gym | 4 | backboard rim and net
+ITEM | trophy_shelf | 0.70 | 0.20 | 0.40 | decor | hall,living | 5 | shelf and two cups

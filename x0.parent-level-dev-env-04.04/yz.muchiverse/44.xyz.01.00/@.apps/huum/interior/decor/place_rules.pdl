@@ -37,3 +37,100 @@ PLACE | kettle | on:counter | kitchen | 1
 PLACE | fruit_bowl | on:dining | kitchen | 1
 PLACE | plant_small | on:coffee | living | 1
 PLACE | books | on:coffee | living | 1
+# --- Grok's items (items_grok.*, 70 groups, DELIVERY-2026-12-24c): everyday things, by room kind (2026-12-24). `edge` = a floor item standing against a wall. Big appliances (fridge, stove, washer ...) are NOT placed: the house already has them as furniture.
+# bedroom
+PLACE | guitar | edge | bedroom | 1
+PLACE | toy_box | edge | bedroom | 1
+PLACE | cat_bed | edge | bedroom | 1
+PLACE | laundry_basket | edge | bedroom | 1
+PLACE | plant_m | corner | bedroom | 1
+PLACE | painting_abs | wall | bedroom | 1 | 1.5
+PLACE | calendar | wall | bedroom | 1 | 1.3
+PLACE | coat_hook | wall | bedroom | 1 | 1.4
+PLACE | phone | on:nightstand | bedroom | 1
+PLACE | candle | on:nightstand | bedroom | 1
+PLACE | book_stack | on:nightstand | bedroom | 1
+# bathroom
+PLACE | laundry_basket | edge | bathroom | 1
+PLACE | plant_s | on:sink | bathroom | 1
+PLACE | candle | on:tub | bathroom | 1
+# kitchen
+PLACE | toaster | on:counter | kitchen | 1
+PLACE | microwave | on:counter | kitchen | 1
+PLACE | coffee_maker | on:counter | kitchen | 1
+PLACE | blender | on:counter | kitchen | 1
+PLACE | cutting_board | on:counter | kitchen | 1
+PLACE | pan | on:stove | kitchen | 1
+PLACE | pot | on:stove | kitchen | 1
+PLACE | plate | on:dining | kitchen | 2
+PLACE | bowl | on:dining | kitchen | 1
+PLACE | vase_flowers | on:dining | kitchen | 1
+PLACE | candle | on:dining | kitchen | 1
+PLACE | radio | on:fridge | kitchen | 1
+PLACE | calendar | wall | kitchen | 1 | 1.3
+PLACE | dog_bowl | edge | kitchen | 1
+# office
+PLACE | laptop | on:desk | office | 2
+PLACE | desk_lamp | on:desk | office | 3
+PLACE | phone | on:desk | office | 2
+PLACE | globe | on:desk | office | 1
+PLACE | trophy | on:bookshelf | office | 2
+PLACE | aquarium | on:bookshelf | office | 1
+PLACE | plant_l | edge | office | 2
+PLACE | painting_land | wall | office | 2 | 1.5
+PLACE | calendar | wall | office | 1 | 1.3
+PLACE | coat_hook | wall | office | 1 | 1.4
+PLACE | shoe_rack | edge | office | 1
+# corridor
+PLACE | shoe_rack | edge | corridor | 2
+PLACE | umbrella_stand | edge | corridor | 2
+PLACE | boots | edge | corridor | 3
+PLACE | bike | edge | corridor | 1
+PLACE | plant_m | edge | corridor | 4
+PLACE | floor_lamp | edge | corridor | 3
+PLACE | painting_port | wall | corridor | 5 | 1.5
+PLACE | mirror | wall | corridor | 2 | 1.0
+PLACE | coat_hook | wall | corridor | 4 | 1.4
+PLACE | calendar | wall | corridor | 1 | 1.3
+PLACE | statue | edge | corridor | 2
+# living
+PLACE | vase_flowers | on:coffee | living | 1
+PLACE | remote | on:coffee | living | 1
+PLACE | candle | on:coffee | living | 1
+PLACE | book_stack | on:coffee | living | 1
+PLACE | painting_abs | wall | living | 2 | 1.5
+PLACE | painting_port | wall | living | 2 | 1.5
+PLACE | wall_clock | wall | living | 1 | 1.9
+PLACE | mirror | wall | living | 1 | 1.1
+PLACE | plant_m | edge | living | 2
+PLACE | floor_lamp | edge | living | 1
+PLACE | guitar | edge | living | 1
+PLACE | ball | edge | living | 1
+PLACE | cat_bed | edge | living | 1
+PLACE | dog_bowl | edge | living | 1
+PLACE | fan | edge | living | 1
+PLACE | heater | edge | living | 1
+PLACE | statue | edge | living | 1
+PLACE | rug_round | edge | living | 1
+# sports
+PLACE | trophy_shelf | wall | sports | 3 | 1.6
+PLACE | wall_clock | wall | sports | 2 | 2.2
+PLACE | ball | edge | sports | 4
+PLACE | skate_rack | edge | sports | 2
+PLACE | bin | edge | sports | 2
+PLACE | clock_tower | edge | sports | 1
+# gym
+PLACE | weights | edge | gym | 4
+PLACE | ball | edge | gym | 2
+PLACE | fan | edge | gym | 2
+PLACE | mirror | wall | gym | 3 | 1.0
+PLACE | wall_clock | wall | gym | 1 | 2.0
+PLACE | aircon | wall | gym | 1 | 2.3
+PLACE | bin | edge | gym | 1
+# pool
+PLACE | plant_l | edge | pool | 3
+PLACE | umbrella_stand | edge | pool | 2
+PLACE | bin | edge | pool | 2
+PLACE | wall_clock | wall | pool | 1 | 2.2
+PLACE | painting_land | wall | pool | 3 | 1.6
+PLACE | heater | edge | pool | 1

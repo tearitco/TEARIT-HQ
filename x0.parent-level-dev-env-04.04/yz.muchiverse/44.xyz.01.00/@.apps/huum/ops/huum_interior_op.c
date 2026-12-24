@@ -325,6 +325,7 @@ static int write_decor(const char *dir) {
     for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", apps_dir, nm[i]); in[i] = slurp_all(p); if (!in[i]) ok = 0; }
     snprintf(p, sizeof p, "%s/geom3d.txt", dir);
     if (!ok) { remove(p); for (int i = 0; i < 4; i++) free(in[i]); return 1; }
+    { const char *ex[2] = { "decor/items_grok.geom3d.txt", "decor/items_grok.index.pdl" }; for (int k = 0; k < 2; k++) { char q2[1300]; snprintf(q2, sizeof q2, "%s/%s", apps_dir, ex[k]); char *more = slurp_all(q2); if (more) { char *a = in[k + 1]; char *m = (char *)malloc(strlen(a) + strlen(more) + 3); if (m) { sprintf(m, "%s\n%s", a, more); free(a); in[k + 1] = m; } free(more); } } }   /* more libraries: Grok's items_grok.* are appended (a name that exists twice keeps the first) */
     n = dp_run(in[0], in[1], in[2], in[3], out, sizeof out, &placed, err, sizeof err, island_on ? (double)ox : 0.0, island_on ? (double)oy : 0.0);
     for (int i = 0; i < 4; i++) free(in[i]);
     if (n < 0) { BAD("decor: %s", err); return 0; }
