@@ -21,7 +21,9 @@
 160 80 40 160 40 tree:5:1:4 0 0 0
 24 70 235 235 228 animal:sheep:8:2 0 0 0
 28 74 245 245 235 animal:chicken:4:2 0 0 0
-30 84 245 245 235 animal:chicken:4:2 0 0 0
-26 88 235 235 228 animal:sheep:8:2 0 0 0
+30 84 238 160 160 animal:pig:8:2 0 0 0
+26 88 235 232 225 animal:cow:10:2 0 0 0
 155 50 235 235 228 animal:sheep:8:3 0 0 0
-158 60 245 245 235 animal:chicken:4:2 0 0 0
+158 60 170 140 110 animal:rabbit:3:2 0 0 0
+26 57 240 150 50 animal:fish:2:3 0 0 0
+31 60 240 150 50 animal:fish:2:1 0 0 0

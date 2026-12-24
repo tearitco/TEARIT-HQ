@@ -12,6 +12,11 @@ ALLOW | tree | tree_e
 ALLOW | tree | tree_f
 ALLOW | animal | chicken
 ALLOW | animal | sheep
+ALLOW | animal | cow
+ALLOW | animal | pig
+ALLOW | animal | rabbit
+ALLOW | animal | duck
+ALLOW | animal | fish
 TERRAIN | O | deep_ocean | -3 | 11 | yes
 TERRAIN | H | shallow | -1 | 11 | no
 TERRAIN | L | lake | -2 | 11 | yes
@@ -176,7 +181,9 @@ TREE | tree_c | 156 | 96
 TREE | tree_e | 160 | 80
 ANIMAL | sheep | 24 | 70
 ANIMAL | chicken | 28 | 74
-ANIMAL | chicken | 30 | 84
-ANIMAL | sheep | 26 | 88
+ANIMAL | pig | 30 | 84
+ANIMAL | cow | 26 | 88
 ANIMAL | sheep | 155 | 50
-ANIMAL | chicken | 158 | 60
+ANIMAL | rabbit | 158 | 60
+ANIMAL | fish | 26 | 57
+ANIMAL | fish | 31 | 60

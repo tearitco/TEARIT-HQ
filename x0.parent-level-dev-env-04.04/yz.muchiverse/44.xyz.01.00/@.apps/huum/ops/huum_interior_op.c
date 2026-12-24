@@ -283,6 +283,9 @@ static void load_scenery_kinds(void) {
 }
 static int tree_kind(const char *k) { for (int i = 0; i < ntk; i++) if (!strcmp(tkn[i], k)) return i; return -1; }
 static int animal_kind(const char *k) { for (int i = 0; i < nak; i++) if (!strcmp(akn[i], k)) return i; return -1; }
+/* the species the engine draws (bv_render_3d.c ARB branches): boxes each and the coat colour of the event row (2026-12-24). 0 = not drawn. A FISH lives on a WATER cell, every other species on land. */
+static int species_boxes(const char *k) { return !strcmp(k, "chicken") ? 6 : !strcmp(k, "sheep") ? 8 : !strcmp(k, "cow") ? 10 : !strcmp(k, "pig") ? 7 : !strcmp(k, "rabbit") ? 6 : !strcmp(k, "duck") ? 6 : !strcmp(k, "fish") ? 3 : 0; }
+static void species_coat(const char *k, int *r, int *g, int *b) { *r = 245; *g = 245; *b = 235; if (!strcmp(k, "sheep")) { *r = 235; *g = 235; *b = 228; } else if (!strcmp(k, "cow")) { *r = 235; *g = 232; *b = 225; } else if (!strcmp(k, "pig")) { *r = 238; *g = 160; *b = 160; } else if (!strcmp(k, "rabbit")) { *r = 170; *g = 140; *b = 110; } else if (!strcmp(k, "duck")) { *r = 245; *g = 240; *b = 225; } else if (!strcmp(k, "fish")) { *r = 240; *g = 150; *b = 50; } }
 static void scenery_check(void) {      /* kinds exist, every row stands on land and on its own cell, and the box budget holds */
     load_scenery_kinds(); int boxes = 0;
     for (int i = 0; i < ntt; i++) {
@@ -293,11 +296,11 @@ static void scenery_check(void) {      /* kinds exist, every row stands on land 
     }
     for (int i = 0; i < nani; i++) {
         if (animal_kind(AN[i].kind) < 0) { BAD("island: animal kind %s is not a KIND row of rmmc animals.pdl", AN[i].kind); continue; }
-        if (strcmp(AN[i].kind, "chicken") && strcmp(AN[i].kind, "sheep")) { BAD("island: the engine draws only chicken and sheep, not %s", AN[i].kind); continue; }
+        if (!species_boxes(AN[i].kind)) { BAD("island: the engine draws only chicken, sheep, cow, pig, rabbit, duck and fish, not %s", AN[i].kind); continue; }
         const Terr *g = (AN[i].x >= 0 && AN[i].y >= 0 && AN[i].x < gw && AN[i].y < gh) ? terr_of(grid[AN[i].y][AN[i].x]) : NULL;
-        if (!g || RC.water[(unsigned char)grid[AN[i].y][AN[i].x]] || (!relief_on && g->level < 1)) BAD("island: animal %s at %d,%d is not on land", AN[i].kind, AN[i].x, AN[i].y);
+        { int fish = !strcmp(AN[i].kind, "fish"); int wat = g && (RC.water[(unsigned char)grid[AN[i].y][AN[i].x]] || (!relief_on && g->level < 1)); if (!g || (fish ? !wat : (wat || (!relief_on && g->level < 1)))) BAD("island: %s at %d,%d is not on %s", AN[i].kind, AN[i].x, AN[i].y, fish ? "water" : "land"); }
         for (int j = 0; j < ntt; j++) if (TT[j].x == AN[i].x && TT[j].y == AN[i].y) BAD("island: animal %s at %d,%d stands on a tree", AN[i].kind, AN[i].x, AN[i].y);
-        boxes += !strcmp(AN[i].kind, "chicken") ? 6 : 8;
+        boxes += species_boxes(AN[i].kind);
     }
     if (boxes > SCENERY_BOXES) BAD("island: the scenery would use about %d boxes, the engine draws 128 a frame and %d are left for it", boxes, SCENERY_BOXES);
     scenery_boxes = boxes;
@@ -306,8 +309,8 @@ static int write_scenery(const char *dir) {
     char *out = (char *)malloc(16384); size_t o = (size_t)snprintf(out, 16384, "# PROJECTION of island.pdl TREE and ANIMAL rows (huum_interior_op build, never hand-edit): static scenery event rows, appended to the events by hangar_events_op. x y r g b name stamp dir pose\n");
     for (int i = 0; i < ntt; i++) { int k = tree_kind(TT[i].kind); if (k < 0) { free(out); return 0; }
         o += (size_t)snprintf(out + o, 16384 - o, "%d %d 40 160 40 tree:%d:%d:%d 0 0 0\n", TT[i].x, TT[i].y, tkv[k][0], tkv[k][1], tkv[k][2]); }
-    for (int i = 0; i < nani; i++) { int k = animal_kind(AN[i].kind); if (k < 0) { free(out); return 0; } int sheep = !strcmp(AN[i].kind, "sheep"); int dir = (AN[i].x * 7 + AN[i].y * 13) & 3;
-        o += (size_t)snprintf(out + o, 16384 - o, "%d %d %d %d %d animal:%s:%d:%d 0 0 0\n", AN[i].x, AN[i].y, sheep ? 235 : 245, sheep ? 235 : 245, sheep ? 228 : 235, AN[i].kind, akh[k], dir); }
+    for (int i = 0; i < nani; i++) { int k = animal_kind(AN[i].kind); if (k < 0) { free(out); return 0; } int cr, cg, cb; species_coat(AN[i].kind, &cr, &cg, &cb); int dir = (AN[i].x * 7 + AN[i].y * 13) & 3;
+        o += (size_t)snprintf(out + o, 16384 - o, "%d %d %d %d %d animal:%s:%d:%d 0 0 0\n", AN[i].x, AN[i].y, cr, cg, cb, AN[i].kind, akh[k], dir); }
     int ok = write_text(dir, "scenery.txt", out); free(out); return ok;
 }
 

@@ -5472,6 +5472,36 @@ static int render_one_frame(void) {
                     for (int ex = 0; ex < 2; ex++) for (int ez = 0; ez < 2; ez++) ADDBOX(sx0 + ex * (1.0f - t), sy0, sz0 + ez * (1.0f - t), sx0 + ex * (1.0f - t) + t, sy0 + 1.0f, sz0 + ez * (1.0f - t) + t, 104, 112, 138, 0);   /* the 4 posts */
                     for (int ey = 1; ey < 2; ey++) for (int ee = 0; ee < 2; ee++) {   /* the TOP ring only: 4 bars (a cage open at the floor), to stay inside the 128 box cap */
                         ADDBOX(sx0, sy0 + ey * (1.0f - t), sz0 + ee * (1.0f - t), sx0 + 1.0f, sy0 + ey * (1.0f - t) + t, sz0 + ee * (1.0f - t) + t, 104, 112, 138, 0);   /* 4 bars along x */
+                    else if (!strcmp(ak, "cow")) {   /* 2026-12-24 MORE SPECIES (owner: "more, more species"): a COW, 10 boxes; the row colour is the coat, the horns, muzzle and legs are fixed */
+                        ARB(0.14f, yb + 0.40f, 0.10f, 0.86f, yb + 0.92f, 0.78f, ar, ag, ab);                  /* the body */
+                        ARB(0.30f, yb + 0.56f, 0.76f, 0.70f, yb + 1.00f, 1.00f, ar, ag, ab);                  /* the head */
+                        ARB(0.36f, yb + 0.56f, 0.94f, 0.64f, yb + 0.72f, 1.04f, 230, 170, 160);                 /* the pink muzzle */
+                        ARB(0.28f, yb + 0.98f, 0.82f, 0.34f, yb + 1.10f, 0.88f, 235, 230, 210); ARB(0.66f, yb + 0.98f, 0.82f, 0.72f, yb + 1.10f, 0.88f, 235, 230, 210);   /* the horns */
+                        ARB(0.18f, yb, 0.14f, 0.32f, yb + 0.40f, 0.28f, 70, 60, 55); ARB(0.68f, yb, 0.14f, 0.82f, yb + 0.40f, 0.28f, 70, 60, 55); ARB(0.18f, yb, 0.58f, 0.32f, yb + 0.40f, 0.72f, 70, 60, 55); ARB(0.68f, yb, 0.58f, 0.82f, yb + 0.40f, 0.72f, 70, 60, 55);   /* the four legs */
+                    } else if (!strcmp(ak, "pig")) {   /* a PIG, 7 boxes */
+                        ARB(0.18f, yb + 0.26f, 0.12f, 0.82f, yb + 0.70f, 0.74f, ar, ag, ab);                  /* the body */
+                        ARB(0.28f, yb + 0.34f, 0.72f, 0.72f, yb + 0.78f, 0.94f, ar, ag, ab);                  /* the head */
+                        ARB(0.38f, yb + 0.40f, 0.92f, 0.62f, yb + 0.58f, 1.02f, 235, 140, 140);                 /* the snout */
+                        ARB(0.20f, yb, 0.16f, 0.34f, yb + 0.26f, 0.30f, 225, 150, 150); ARB(0.66f, yb, 0.16f, 0.80f, yb + 0.26f, 0.30f, 225, 150, 150);
+                        ARB(0.20f, yb, 0.56f, 0.34f, yb + 0.26f, 0.70f, 225, 150, 150); ARB(0.66f, yb, 0.56f, 0.80f, yb + 0.26f, 0.70f, 225, 150, 150);   /* the four legs */
+                    } else if (!strcmp(ak, "rabbit")) {   /* a RABBIT, 6 boxes: long ears, a white tail */
+                        ARB(0.30f, yb + 0.10f, 0.20f, 0.70f, yb + 0.42f, 0.66f, ar, ag, ab);                  /* the body */
+                        ARB(0.34f, yb + 0.30f, 0.60f, 0.66f, yb + 0.58f, 0.84f, ar, ag, ab);                  /* the head */
+                        ARB(0.36f, yb + 0.58f, 0.64f, 0.44f, yb + 0.92f, 0.70f, ar, ag, ab); ARB(0.56f, yb + 0.58f, 0.64f, 0.64f, yb + 0.92f, 0.70f, ar, ag, ab);   /* the ears */
+                        ARB(0.42f, yb + 0.18f, 0.10f, 0.58f, yb + 0.34f, 0.22f, 250, 250, 245);                 /* the tail */
+                        ARB(0.32f, yb, 0.26f, 0.68f, yb + 0.10f, 0.60f, 90, 80, 72);                           /* the feet */
+                    } else if (!strcmp(ak, "duck")) {   /* a DUCK, 6 boxes: a green head, an orange bill and feet */
+                        ARB(0.28f, yb + 0.16f, 0.20f, 0.72f, yb + 0.46f, 0.74f, ar, ag, ab);                  /* the body */
+                        ARB(0.40f, yb + 0.46f, 0.56f, 0.60f, yb + 0.72f, 0.76f, 40, 120, 60);                  /* the green head */
+                        ARB(0.43f, yb + 0.52f, 0.76f, 0.57f, yb + 0.60f, 0.90f, 240, 160, 40);                 /* the bill */
+                        ARB(0.36f, yb, 0.38f, 0.44f, yb + 0.16f, 0.50f, 240, 160, 40); ARB(0.56f, yb, 0.38f, 0.64f, yb + 0.16f, 0.50f, 240, 160, 40);   /* the feet */
+                        ARB(0.40f, yb + 0.30f, 0.10f, 0.60f, yb + 0.44f, 0.22f, ar, ag, ab);                  /* the tail */
+                    } else if (!strcmp(ak, "fish")) {   /* a FISH (owner: "fish in the water"): 3 boxes, a body, a tail and a fin; the cell is a water column, the fish hangs just under the surface (lift is the sunk height) */
+                        float fy = yb + 0.25f;
+                        ARB(0.34f, fy, 0.16f, 0.66f, fy + 0.26f, 0.80f, ar, ag, ab);                           /* the body */
+                        ARB(0.40f, fy + 0.02f, 0.02f, 0.60f, fy + 0.24f, 0.16f, ar / 2 + 80, ag / 2 + 40, ab / 2);   /* the tail */
+                        ARB(0.46f, fy + 0.26f, 0.34f, 0.54f, fy + 0.40f, 0.58f, ar / 2 + 80, ag / 2 + 40, ab / 2);   /* the back fin */
+                    }
                         ADDBOX(sx0 + ee * (1.0f - t), sy0 + ey * (1.0f - t), sz0, sx0 + ee * (1.0f - t) + t, sy0 + ey * (1.0f - t) + t, sz0 + 1.0f, 104, 112, 138, 0); }   /* 4 bars along z */
                     ADDBOX(sx0 + 0.32f, sy0 + 0.30f, sz0 + 0.32f, sx0 + 0.68f, sy0 + 0.66f, sz0 + 0.68f, 140, 230, 110, 1);   /* the small zombie head inside, self-lit like the Minecraft spinning mob */
                 } else if (!strncmp(g_mk.ev[i].name, "torch:", 6)) {      /* A TORCH (rmmc D239, owner 2026-12-09: "it will not be a box, thin like 2x2x8 in an 8x8x8 voxel box"): torch:<level> = a thin stick 2/8 x 6/8 x 2/8 standing in the middle of the cell at that level of the column (level 0 = the floor block, the same level rule as fire:) and a 2/8 cube flame on top, SELF-LIT (glows at night, like Minecraft's torch). TWO boxes of the 128 in the GPU scene. A real cutout texture needs shader alpha (not built); the silhouette here is the stick and the flame. The warm light itself is the desk's lights.pdl, written by rmmc_project_op --lights. */
