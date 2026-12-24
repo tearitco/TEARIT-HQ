@@ -1,0 +1,13 @@
+# bldg_facade (2026-12-24, city slices at human scale): windows from the map. Hand values (worked by hand, see the fixture expected file): a 5x5 block of height 9 (3 storeys) gives 16 facade cells of 25 building cells; the 12 non-corner facade cells with (x+z)%3==0 are 4, glass at levels 4 5 7 8 = 16 rows, shop fronts (x+z)%4==0 are 4 cells at levels 1 2 = 8 rows, total 24. NEGATIVE controls: corners never get glass; a low-rise (height 3, one storey) gets ONLY ground levels 1 and 2, no upper rows; a map glyph that is not in BUILDING gets nothing.
+RESULTS | ../results/bldg_facade.txt
+CASE    | bldg_facade
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/bf.+x | $HOUSE/@.apps/rta/ops/bldg_facade_op.c
+RUN | $T/bf.+x | $HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_map.txt | $HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_extrusion.pdl | $HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_style.pdl | $T/o.txt
+EXPECT_OUT | rows=24 facade_cells=16 buildings_cells=25 | counts-match-the-hand-values
+RUN | sh | -c | grep -v '^#' $T/o.txt > $T/a.txt; grep -v '^#' "$HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_expected.txt" > $T/b.txt; cmp $T/a.txt $T/b.txt && echo ROWS-IDENTICAL
+EXPECT_OUT | ROWS-IDENTICAL | the-24-rows-are-exactly-the-hand-values
+RUN | sh | -c | $T/bf.+x "$HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_lowrise.txt" "$HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_extrusion.pdl" "$HOUSE/&.widgits/_shared-lib/harness/fixtures/bldg_facade_style.pdl" $T/g.txt; grep -v '^#' $T/g.txt \p awk '{print $3}' \p sort -u \p tr '\n' ' '
+EXPECT_OUT | 1 2 | negative-control-a-one-storey-building-has-only-ground-levels-1-and-2
+EXPECT_OUT_LACKS | 7 | negative-control-no-upper-storey-glass-level-7-on-a-one-storey-building
+CLEAN |

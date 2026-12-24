@@ -1,0 +1,50 @@
+# H1 unit templates. Same columns as huum-interior.pdl: ROOM | id | kind | x | y | w | h | floor
+# DOOR | a | b | x | y | width | dir     ITEM | id | kind | room | x | y | w | h | height | rot | r | g | b
+# 1 block = 1 m. y = 0 is the corridor edge (the top of the template). The high y is the window edge.
+# Ceiling is 3 blocks on every room. CHOICE, to match the 3-block storey. Not a code minimum.
+# Door width 2. CHOICE. The task asked for at least 2. I did not open an ADA page this session.
+# Areas are CHOICE, picked to land on whole blocks near 28, 45 and 70.
+
+# STUDIO 7 x 4 = 28 m2
+ROOM | st_live | living | 0 | 0 | 4 | 4 | wood
+ROOM | st_kit | kitchen | 4 | 0 | 3 | 2 | tile
+ROOM | st_bath | bathroom | 4 | 2 | 3 | 2 | tile
+DOOR | st_live | corridor | 1 | 0 | 2 | h
+DOOR | st_kit | st_live | 4 | 1 | 2 | v
+DOOR | st_bath | st_live | 4 | 2 | 2 | v
+ITEM | st_win | window | st_live | 1 | 3 | 2 | 1 | 1.5 | 0 | 180 | 210 | 220
+ITEM | st_bed | bed | st_live | 1 | 2 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | st_stove | stove | st_kit | 5 | 0 | 1 | 1 | 0.9 | 0 | 60 | 60 | 60
+ITEM | st_toilet | toilet | st_bath | 5 | 3 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240
+
+# ONE_BED 9 x 5 = 45 m2
+ROOM | ob_live | living | 0 | 0 | 6 | 3 | wood
+ROOM | ob_bed | bedroom | 0 | 3 | 6 | 2 | wood
+ROOM | ob_bath | bathroom | 6 | 0 | 3 | 2 | tile
+ROOM | ob_kit | kitchen | 6 | 2 | 3 | 3 | tile
+DOOR | ob_live | corridor | 2 | 0 | 2 | h
+DOOR | ob_bed | ob_live | 2 | 3 | 2 | h
+DOOR | ob_bath | ob_live | 6 | 1 | 2 | v
+DOOR | ob_kit | ob_live | 6 | 2 | 2 | v
+ITEM | ob_win | window | ob_bed | 1 | 4 | 3 | 1 | 1.5 | 0 | 180 | 210 | 220
+ITEM | ob_bed | bed | ob_bed | 1 | 3 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | ob_stove | stove | ob_kit | 7 | 4 | 1 | 1 | 0.9 | 0 | 60 | 60 | 60
+ITEM | ob_toilet | toilet | ob_bath | 7 | 0 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240
+
+# TWO_BED 10 x 7 = 70 m2
+ROOM | tb_live | living | 0 | 0 | 7 | 3 | wood
+ROOM | tb_kit | kitchen | 7 | 0 | 3 | 3 | tile
+ROOM | tb_bed1 | bedroom | 0 | 3 | 4 | 4 | wood
+ROOM | tb_bath | bathroom | 4 | 3 | 3 | 4 | tile
+ROOM | tb_bed2 | bedroom | 7 | 3 | 3 | 4 | wood
+DOOR | tb_live | corridor | 2 | 0 | 2 | h
+DOOR | tb_kit | tb_live | 7 | 1 | 2 | v
+DOOR | tb_bed1 | tb_live | 1 | 3 | 2 | h
+DOOR | tb_bath | tb_live | 5 | 3 | 2 | h
+DOOR | tb_bed2 | tb_kit | 8 | 3 | 2 | h
+ITEM | tb_win1 | window | tb_bed1 | 1 | 6 | 2 | 1 | 1.5 | 0 | 180 | 210 | 220
+ITEM | tb_win2 | window | tb_bed2 | 7 | 6 | 2 | 1 | 1.5 | 0 | 180 | 210 | 220
+ITEM | tb_bed_a | bed | tb_bed1 | 1 | 4 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | tb_bed_b | bed | tb_bed2 | 7 | 4 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | tb_stove | stove | tb_kit | 8 | 0 | 1 | 1 | 0.9 | 0 | 60 | 60 | 60
+ITEM | tb_toilet | toilet | tb_bath | 5 | 5 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240

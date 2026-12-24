@@ -1,0 +1,8 @@
+# facade style
+STOREY | 3
+BUILDING | abcdefghjklmnopqrstuvwB
+SLOT | 1
+SHAPE | 6
+WINDOW_PITCH | 3
+SHOP_PITCH | 4
+ROWS_MAX | 16000

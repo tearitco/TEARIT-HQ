@@ -1,0 +1,28 @@
+# H2 building core. Floor plate 40 x 24 blocks. 1 block = 1 m. Storey rise 3 blocks.
+# Same ROOM / DOOR / ITEM columns as huum-interior.pdl.
+# y = 0 is the corridor. Units sit at higher y, door on their y = 0, windows on their far edge.
+# DOC IBC 2024 section 1011.5.2, opened 2026-12-24: riser 7 in (178 mm) maximum, tread 11 in (279 mm) minimum.
+# A shared stair uses that rule. Inside one dwelling the same section's exception allows 7.75 in and 10 in. These flights are the shared stair.
+# 3 m rise / 178 mm = 16.85, so 17 risers at 176 mm. CHOICE of the split: 9 risers then 8, with a landing between.
+# 9 risers need 8 treads. 8 x 279 mm = 2.23 m, which fits in a 3-block run. CHOICE: each flight is 3 blocks long and 2 blocks wide.
+# 2 blocks is wider than the 44 in (1.12 m) minimum the summaries quote for a busy stair. I did not open the width section. The width is CHOICE.
+# Lift shaft 3 x 3 is CHOICE. The task asked for it. The car inside the shaft is not drawn.
+# Corridor 2 wide is CHOICE. The task asked for it.
+
+ROOM | corridor | corridor | 12 | 0 | 28 | 2 | stone
+ROOM | lobby | lobby | 0 | 0 | 12 | 8 | stone
+ROOM | stair_a | stair | 0 | 8 | 3 | 2 | concrete
+ROOM | stair_land | landing | 0 | 10 | 3 | 2 | concrete
+ROOM | stair_b | stair | 3 | 8 | 3 | 4 | concrete
+ROOM | lift | lift | 8 | 8 | 3 | 3 | metal
+DOOR | lobby | street | 4 | 0 | 2 | h
+DOOR | lobby | corridor | 10 | 1 | 2 | v
+DOOR | stair_a | lobby | 1 | 8 | 2 | h
+DOOR | lift | lobby | 8 | 7 | 2 | h
+ITEM | mail_wall | mailbox | lobby | 1 | 6 | 6 | 1 | 1.5 | 0 | 40 | 70 | 140
+
+# Apartments attach along the south side of the corridor, x from 12 to 39 (28 blocks).
+# Order, CHOICE, repeating until the width runs out: STUDIO (7), ONE_BED (9), TWO_BED (10).
+# 7 + 9 + 10 = 26. Two blocks remain at the east end. CHOICE: leave them as corridor return, not a partial unit.
+# Ground storey: the lobby replaces units on x 0 to 11. Upper storeys use the same corridor and the same unit order.
+# Each unit's front door is the DOOR row whose second room is corridor, already in APARTMENTS.pdl.

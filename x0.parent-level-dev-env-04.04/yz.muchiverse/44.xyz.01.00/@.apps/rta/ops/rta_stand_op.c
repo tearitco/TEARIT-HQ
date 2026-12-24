@@ -55,6 +55,21 @@ static void blit(const Img *src, int sx, int sy, Img *dst, int dx, int dy) {
     }
 }
 
+/* FACADE TILES (2026-12-24, human-scale slices): four procedural wall textures painted into atlas slots 9..12, deterministic (a hash of x, y, slot; no random, no files). kind 0 brick, 1 stone blocks, 2 concrete panels, 3 glass curtain wall. Used as the WALL tile of a building cell by its height class (see wall_slot_for). */
+static void paint_tile(Img *a, int slot, int kind) {
+    for (int y = 0; y < T; y++) for (int x = 0; x < T; x++) {
+        unsigned hsh = (unsigned)(x * 73856093u) ^ (unsigned)(y * 19349663u) ^ (unsigned)(slot * 83492791u); hsh ^= hsh >> 13; hsh *= 0x5bd1e995u; hsh ^= hsh >> 15;
+        int n = (int)(hsh % 17) - 8, r, g, b;
+        if (kind == 0) { int row = y / 6, off = (row & 1) ? 6 : 0; int mortar = (y % 6 == 0) || ((x + off) % 12 == 0); if (mortar) { r = 150; g = 140; b = 128; } else { r = 150 + n; g = 70 + n / 2; b = 55 + n / 2; } }
+        else if (kind == 1) { int row = y / 12, off = (row & 1) ? 12 : 0; int joint = (y % 12 == 0) || ((x + off) % 24 == 0); if (joint) { r = 120; g = 112; b = 98; } else { r = 205 + n; g = 193 + n; b = 168 + n; } }
+        else if (kind == 2) { int joint = (x % 24 == 0) || (y % 24 == 0); if (joint) { r = 96; g = 98; b = 101; } else { r = 150 + n / 2; g = 152 + n / 2; b = 155 + n / 2; } }
+        else { int mull = (x % 12 == 0); int span = (y % 24 < 3); if (mull) { r = 40; g = 50; b = 60; } else if (span) { r = 58; g = 68; b = 80; } else { r = 78 + n / 2; g = 112 + n / 2; b = 146 + n / 2; } }
+        unsigned char *p = a->px + ((size_t)y * a->w + (size_t)slot * T + x) * 4; p[0] = (unsigned char)r; p[1] = (unsigned char)g; p[2] = (unsigned char)b; p[3] = 255;
+    }
+}
+/* wall tile slot for a building of height v metres: low = brick (9), up to 40 m stone (10), up to 80 m concrete panels (11), taller = glass curtain wall (12) */
+static int wall_slot_for(int v) { return v <= 15 ? 9 : v <= 40 ? 10 : v <= 80 ? 11 : 12; }
+
 /* City glyph -> atlas slot 1..8 and a height glyph. B is the only tall one. */
 static int slot_of(char g) {
     if (g >= 'a' && g <= 'w' && g != 'i') return 8;   /* height-class letters (a..w without i, the pier glyph) are buildings */
@@ -123,6 +138,7 @@ int main(int argc, char **argv) {
     blit(&a1, 0 * T, 0 * T, &atlas, 6 * T, 0);
     blit(&b, 2 * T, 0 * T, &atlas, 7 * T, 0);
     blit(&b, 4 * T, 5 * T, &atlas, 8 * T, 0);
+    if (use_hgt) for (int k = 0; k < 4; k++) paint_tile(&atlas, 9 + k, k);
 
     snprintf(path, sizeof path, "%s/cells.rgba", argv[3]);
     FILE *rf = fopen(path, "wb");
@@ -133,13 +149,14 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/cells.txt", argv[3]);
     FILE *cf = fopen(path, "w");
     if (!cf) return 6;
-    fprintf(cf, "width=%d\nheight=%d\ntile_px=%d\natlas_cols=16\natlas_tiles=9\ncells\n", w, h, T);
+    fprintf(cf, "width=%d\nheight=%d\ntile_px=%d\natlas_cols=16\natlas_tiles=%d\ncells\n", w, h, T, use_hgt ? 13 : 9);
     int nb = 0;
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
             int slot = slot_of(grid[y][x]);
             if (grid[y][x] == 'B' || (grid[y][x] >= 'a' && grid[y][x] <= 'w' && grid[y][x] != 'i')) nb++;
-            fprintf(cf, "%s%d,0", x ? " " : "", slot);
+            int wallt = 0; { const char *cl = (use_hgt && grid[y][x] >= 'a' && grid[y][x] != 'i') ? strchr("abcdefghjklmnopqrstuvw", grid[y][x]) : NULL; if (cl && *cl) wallt = wall_slot_for(HCL[cl - "abcdefghjklmnopqrstuvw"]); }
+            fprintf(cf, "%s%d,%d", x ? " " : "", slot, wallt);
         }
         fprintf(cf, "\n");
     }
