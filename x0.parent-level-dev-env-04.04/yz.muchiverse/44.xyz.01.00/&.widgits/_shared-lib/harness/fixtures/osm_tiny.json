@@ -1,0 +1,51 @@
+{
+  "version": 0.6,
+  "elements": [
+{
+  "type": "way",
+  "id": 11,
+  "bounds": {"minlat": 37.7870, "minlon": -122.4080, "maxlat": 37.7872, "maxlon": -122.4078},
+  "geometry": [
+{ "lat": 37.7870, "lon": -122.4080 },
+{ "lat": 37.7872, "lon": -122.4078 }
+  ],
+  "tags": {
+    "highway": "tertiary",
+    "lanes": "3",
+    "name": "Test Street"
+  }
+},
+{
+  "type": "way",
+  "id": 12,
+  "bounds": {"minlat": 37.7870, "minlon": -122.4081, "maxlat": 37.7872, "maxlon": -122.4079},
+  "geometry": [
+{ "lat": 37.7870, "lon": -122.4081 },
+{ "lat": 37.7872, "lon": -122.4079 }
+  ],
+  "tags": {
+    "highway": "footway",
+    "footway": "sidewalk"
+  }
+},
+{
+  "type": "node",
+  "id": 21,
+  "lat": 37.7871,
+  "lon": -122.4079,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Hand Test Diner"
+  }
+},
+{
+  "type": "node",
+  "id": 22,
+  "lat": 37.7871,
+  "lon": -122.4077,
+  "tags": {
+    "natural": "tree"
+  }
+}
+  ]
+}

@@ -1,0 +1,18 @@
+# osm_feat (2026-12-24, city slices at human scale): Overpass JSON to feature rows and a POI table. Hand values for the fixture osm_tiny.json: 2 highway ways (a tertiary street with lanes=3, a sidewalk footway), 2 vertices each = 4 FEAT rows, 2 POIs (one restaurant node, one tree node). The street row is kind road and carries a ROADMETA comment lanes=3; the footway is kind sidewalk. The real file check (19 restaurants, 14 cafes, 37 trees) was made by grep against the source on 2026-12-24. NEGATIVE controls: an unreadable input exits 2 and writes no output.
+RESULTS | ../results/osm_feat.txt
+CASE    | osm_feat
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/of.+x | $HOUSE/@.apps/rta/ops/osm_feat_op.c | -lm
+RUN | $T/of.+x | $HOUSE/&.widgits/_shared-lib/harness/fixtures/osm_tiny.json | $T/f.pdl | $T/p.tsv
+EXPECT_OUT | ways=2 feat_rows=4 pois=2 | counts-match-the-hand-values
+RUN | sh | -c | cat $T/f.pdl
+EXPECT_OUT | lanes=3 | the-street-carries-its-lane-count
+EXPECT_OUT | FEAT \p road | the-tertiary-way-is-a-road
+EXPECT_OUT | FEAT \p sidewalk | the-footway-sidewalk-is-a-sidewalk
+RUN | sh | -c | cat $T/p.tsv
+EXPECT_OUT | Hand Test Diner | the-restaurant-is-a-poi
+EXPECT_OUT | tree | the-tree-is-a-poi
+RUN | sh | -c | $T/of.+x /nonexistent $T/x.pdl $T/x.tsv; echo "exit=$?"; ls $T/x.pdl 2>&1 \p tail -c 18
+EXPECT_OUT | exit=2 | negative-control-unreadable-input-exits-2
+EXPECT_OUT | No such file | negative-control-nothing-written-on-failure
+CLEAN |
