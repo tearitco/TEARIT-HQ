@@ -425,6 +425,7 @@ case "$VERB" in
         "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/interior" "$BOOKDIR/interior" >/dev/null 2>&1
         [ -x "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" ] && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/interior" >/dev/null 2>&1
         sh "$0" gun hand
+        [ -x "$HOUSE/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x" ] && PCHQ_PKG="$PCHQ_PKG" "$HOUSE/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x" "$HOUSE" huum Interior >/dev/null 2>&1 && sleep 6   # the page's camera rows (TP look_orbit: a d turn, w s tilt, like an FPS) are applied again NOW: they were not in the window arrow_config of a fresh window; the op may also set its own first camera, so first person is sent AFTER it
         SESS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" "$PCHQ_PKG/../board/state/ui.txt" 2>/dev/null | head -1); [ -n "$SESS" ] && sh "$HERE/pchq_board_action.sh" "$SESS" interact_on_only   # In: ON, so the arrows and keys reach the game
         [ -n "$SESS" ] && [ -d "$SESS" ] && "$HOUSE/&.widgits/board-viewer/tools/+x/bv_keys.+x" "$SESS" y >/dev/null 2>&1   # first person on THIS window's engine session (the default package window is not under instances/, which first_person_start walks)
         exit 0

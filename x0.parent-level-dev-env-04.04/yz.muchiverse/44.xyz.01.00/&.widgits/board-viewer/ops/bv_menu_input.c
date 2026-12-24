@@ -337,6 +337,20 @@ static int default_eye_level(const char *root) {
     }
     return 0;
 }
+/* LOOK ORBIT FROM THE PAGE (2026-12-24, owner: "arrows move; q e w a s d r t look, like every console FPS"): `TP | look_orbit | 1` in the shown page's camera.pdl turns w a s d into the look stick (see the LOOK AROUND block). It used to reach the engine ONLY through the window's arrow_config.txt, written by the page_camera_hook_op page hook; in a fresh window that file did not carry it (measured: a/d panned the eye off the body), so the page file is read here directly, like EYE. 0 = off, every other page unchanged. */
+static int page_look_orbit(const char *root) {
+    if (!root || !root[0]) return 0;
+    char wst[PATH_BUF], map[64] = "", desk[96] = "", p[PATH_BUF];
+    snprintf(wst, sizeof(wst), "%s/pieces/world_01/state.txt", root);
+    read_kv_str(wst, "map_id", map, sizeof(map)); read_kv_str(wst, "desk_id", desk, sizeof(desk));
+    if (!map[0] || !desk[0] || strchr(map, '/') || strchr(desk, '/') || strstr(map, "..") || strstr(desk, "..")) return 0;
+    const char *at = strstr(root, "/@.apps/"); if (!at) return 0;
+    snprintf(p, sizeof(p), "%.*s/@.apps/%s/%s-pchq/pieces/system/maps/%s/%s/camera.pdl", (int)(at - root), root, map, map, map, desk);
+    FILE *f = fopen(p, "r"); if (!f) return 0;
+    char l[256]; int on = 0;
+    while (fgets(l, sizeof l, f)) { char k[48] = "", v[16] = ""; if (strncmp(l, "TP", 2) == 0 && sscanf(l, "TP | %47[^ \t|] | %15[^ \t\r\n|]", k, v) == 2 && !strcmp(k, "look_orbit")) on = atoi(v) == 1; }
+    fclose(f); return on;
+}
 
 static void write_kv(const char *path, const char *key, const char *value) {
     FILE *f = fopen(path, "r");
@@ -1663,7 +1677,7 @@ static int handle_one_key(int key) {
     }
 
     /* LOOK AROUND, not slide (owner 2026-12-23: "the camera moved independent of the player in 3rd person, instead of moving head around to see like MGSV"). With arrow_config look_orbit=1 (a page opts in by a camera.pdl TP row; default 0 = every other board keeps the pan), in the first and third person views while a piece is possessed, w a s d are the look stick: a d turn the view left and right around the character, w s tilt it up and down (the same effect as q e and t r), and the camera stays on the character instead of sliding off it. */
-    if ((camera_mode == 1 || camera_mode == 2) && focused_project_root[0] && (key == key_pan_forward || key == key_pan_left || key == key_pan_back || key == key_pan_right) && read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1) {
+    if ((camera_mode == 1 || camera_mode == 2) && focused_project_root[0] && (key == key_pan_forward || key == key_pan_left || key == key_pan_back || key == key_pan_right) && (read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1 || page_look_orbit(focused_project_root))) {
         char lxs[PATH_BUF], lpo[64] = ""; snprintf(lxs, sizeof lxs, "%s/pieces/xelector_01/state.txt", focused_project_root); read_kv_str(lxs, "possessed_id", lpo, sizeof lpo);
         /* 2026-12-23 (owner: "a and d are swapped, like left and right"): the engine yaw grows from north toward WEST, so a turns the view left with yaw_RIGHT (+yaw) and d turns it right with yaw_LEFT (-yaw). q and e keep their own meaning. */
         if (lpo[0] && strcmp(lpo, "none") != 0) key = (key == key_pan_left) ? key_yaw_right : (key == key_pan_right) ? key_yaw_left : (key == key_pan_forward) ? key_pitch_up : key_pitch_down;
@@ -1682,7 +1696,7 @@ static int handle_one_key(int key) {
     if (key == key_pitch_down || key == key_pitch_up) {
         int pitch = read_kv_int(state_path, "cam_pitch", 6);
         pitch += (key == key_pitch_up) ? PITCH_STEP : -PITCH_STEP;
-        if (read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1 && (camera_mode == 1 || camera_mode == 2)) pitch = clamp_int(pitch, -45, 35);   /* 2026-12-23: the look stick (look_orbit) tilts through a usable band; the old -80..-25 band threw a first tilt from +6 to -25, a steep look-down at the wall with the character hidden */
+        if ((read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1 || page_look_orbit(focused_project_root)) && (camera_mode == 1 || camera_mode == 2)) pitch = clamp_int(pitch, -45, 35);   /* 2026-12-23: the look stick (look_orbit) tilts through a usable band; the old -80..-25 band threw a first tilt from +6 to -25, a steep look-down at the wall with the character hidden */
         else pitch = clamp_int(pitch, PITCH_MIN, PITCH_MAX);
         write_kv_int(state_path, "cam_pitch", pitch);
         bump_screen_changed(project_root);
