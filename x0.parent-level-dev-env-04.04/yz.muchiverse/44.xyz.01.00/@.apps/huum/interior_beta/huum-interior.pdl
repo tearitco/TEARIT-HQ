@@ -1,0 +1,111 @@
+# WRITTEN-BY: grok 2026-12-23. huum interior. 1 cell = 1 metre. Grid 120 east by 100 south. Margin 3.
+# North of the hall: four bedrooms, two baths, kitchen, office. South: living, sports 28x15, gym, pool room 29x16.
+# A footprint uses whole cells. A size under 1 metre deep is one cell. Height stays the real metre number.
+# Pool height -1.5 is a recess. The 2 m walkway is the room margin around the 25x12 slab.
+# CLAUDE 2026-12-23: one edit to the draft: p_steps x 76 -> 77 (76 is the pool room wall ring; the validator in huum_interior_op refused it). Everything else is grok's rows unchanged.
+
+ROOM | dawn | bedroom | 4 | 8 | 12 | 20 | wood
+ROOM | spring | bathroom | 16 | 8 | 8 | 20 | tile
+ROOM | dusk | bedroom | 24 | 8 | 12 | 20 | wood
+ROOM | brook | bathroom | 36 | 8 | 8 | 20 | tile
+ROOM | ember | bedroom | 44 | 8 | 12 | 20 | wood
+ROOM | frost | bedroom | 56 | 8 | 12 | 20 | wood
+ROOM | galley | kitchen | 68 | 8 | 16 | 20 | tile
+ROOM | study | office | 84 | 8 | 16 | 20 | wood
+ROOM | promenade | corridor | 4 | 28 | 101 | 4 | stone
+ROOM | lounge | living | 4 | 32 | 22 | 14 | wood
+ROOM | arena | sports | 26 | 32 | 28 | 15 | court
+ROOM | forge | gym | 54 | 32 | 22 | 16 | rubber
+ROOM | lagoon | pool | 76 | 32 | 29 | 16 | tile
+
+DOOR | dawn | promenade | 8 | 27 | 2 | h
+DOOR | spring | promenade | 18 | 27 | 2 | h
+DOOR | dusk | promenade | 28 | 27 | 2 | h
+DOOR | brook | promenade | 38 | 27 | 2 | h
+DOOR | ember | promenade | 48 | 27 | 2 | h
+DOOR | frost | promenade | 60 | 27 | 2 | h
+DOOR | galley | promenade | 74 | 27 | 3 | h
+DOOR | study | promenade | 90 | 27 | 2 | h
+DOOR | lounge | promenade | 12 | 32 | 3 | h
+DOOR | arena | promenade | 36 | 32 | 3 | h
+DOOR | forge | promenade | 62 | 32 | 2 | h
+DOOR | lagoon | promenade | 88 | 32 | 3 | h
+
+ITEM | b1_bed | bed | dawn | 5 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b1_ward | wardrobe | dawn | 5 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b1_night | nightstand | dawn | 8 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b1_shelf | bookshelf | dawn | 10 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | ba1_tub | tub | spring | 17 | 10 | 2 | 1 | 0.6 | 0 | 200 | 220 | 230
+ITEM | ba1_toilet | toilet | spring | 17 | 13 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240
+ITEM | ba1_sink | sink | spring | 19 | 13 | 1 | 1 | 0.9 | 0 | 180 | 200 | 210
+ITEM | b2_bed | bed | dusk | 25 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b2_ward | wardrobe | dusk | 25 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b2_night | nightstand | dusk | 28 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b2_shelf | bookshelf | dusk | 30 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | ba2_tub | tub | brook | 37 | 10 | 2 | 1 | 0.6 | 0 | 200 | 220 | 230
+ITEM | ba2_toilet | toilet | brook | 37 | 13 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240
+ITEM | ba2_sink | sink | brook | 39 | 13 | 1 | 1 | 0.9 | 0 | 180 | 200 | 210
+ITEM | b3_bed | bed | ember | 45 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b3_ward | wardrobe | ember | 45 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b3_night | nightstand | ember | 48 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b3_shelf | bookshelf | ember | 50 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | b4_bed | bed | frost | 57 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b4_ward | wardrobe | frost | 57 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b4_night | nightstand | frost | 60 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b4_shelf | bookshelf | frost | 62 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | k_fridge | fridge | galley | 69 | 10 | 1 | 1 | 1.8 | 0 | 220 | 220 | 230
+ITEM | k_counter | counter | galley | 71 | 10 | 2 | 1 | 0.9 | 0 | 160 | 140 | 110
+ITEM | k_counter2 | counter | galley | 74 | 10 | 2 | 1 | 0.9 | 0 | 160 | 140 | 110
+ITEM | k_stove | stove | galley | 77 | 10 | 1 | 1 | 0.9 | 0 | 80 | 80 | 80
+ITEM | k_table | dining | galley | 69 | 14 | 2 | 1 | 0.75 | 0 | 140 | 90 | 50
+ITEM | k_c1 | chair | galley | 69 | 16 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | k_c2 | chair | galley | 70 | 16 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | k_c3 | chair | galley | 71 | 16 | 1 | 1 | 0.9 | 180 | 60 | 60 | 70
+ITEM | k_c4 | chair | galley | 72 | 16 | 1 | 1 | 0.9 | 180 | 60 | 60 | 70
+ITEM | o_d1 | desk | study | 85 | 10 | 2 | 1 | 0.75 | 0 | 90 | 70 | 50
+ITEM | o_d2 | desk | study | 88 | 10 | 2 | 1 | 0.75 | 0 | 90 | 70 | 50
+ITEM | o_d3 | desk | study | 91 | 10 | 2 | 1 | 0.75 | 0 | 90 | 70 | 50
+ITEM | o_c1 | chair | study | 85 | 12 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | o_c2 | chair | study | 88 | 12 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | o_c3 | chair | study | 91 | 12 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | o_s1 | bookshelf | study | 95 | 10 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | o_s2 | bookshelf | study | 95 | 12 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | o_s3 | bookshelf | study | 95 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | lv_sofa1 | sofa | lounge | 6 | 36 | 2 | 1 | 0.8 | 0 | 80 | 100 | 140
+ITEM | lv_sofa2 | sofa | lounge | 6 | 39 | 2 | 1 | 0.8 | 180 | 80 | 100 | 140
+ITEM | lv_coffee | coffee | lounge | 10 | 37 | 2 | 1 | 0.4 | 0 | 100 | 70 | 40
+ITEM | lv_tv | tv | lounge | 16 | 36 | 2 | 1 | 0.7 | 180 | 20 | 20 | 20
+ITEM | lv_shelf | bookshelf | lounge | 20 | 36 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | lv_shelf2 | bookshelf | lounge | 20 | 38 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | lv_chair | chair | lounge | 16 | 39 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | lv_chair2 | chair | lounge | 18 | 39 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | sp_hoop_w | hoop | arena | 28 | 38 | 1 | 1 | 3.05 | 90 | 200 | 40 | 40
+ITEM | sp_hoop_e | hoop | arena | 52 | 38 | 1 | 1 | 3.05 | 270 | 200 | 40 | 40
+ITEM | sp_bench1 | bench | arena | 28 | 42 | 2 | 1 | 0.5 | 0 | 40 | 40 | 40
+ITEM | sp_bench2 | bench | arena | 48 | 42 | 2 | 1 | 0.5 | 0 | 40 | 40 | 40
+ITEM | g_t1 | treadmill | forge | 56 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t2 | treadmill | forge | 59 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t3 | treadmill | forge | 65 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t4 | treadmill | forge | 68 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t5 | treadmill | forge | 56 | 40 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t6 | treadmill | forge | 59 | 40 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_bench1 | benchpress | forge | 65 | 40 | 2 | 2 | 1.1 | 0 | 40 | 40 | 50
+ITEM | g_bench2 | benchpress | forge | 69 | 42 | 2 | 2 | 1.1 | 0 | 40 | 40 | 50
+ITEM | g_rack1 | rack | forge | 72 | 36 | 2 | 1 | 1.8 | 0 | 70 | 70 | 80
+ITEM | g_rack2 | rack | forge | 72 | 40 | 2 | 1 | 1.8 | 0 | 70 | 70 | 80
+ITEM | p_pool | pool | lagoon | 78 | 34 | 25 | 12 | -1.5 | 0 | 40 | 120 | 200
+ITEM | p_steps | steps | lagoon | 77 | 36 | 1 | 3 | 0.3 | 90 | 180 | 180 | 190
+ITEM | p_l1 | lounge | lagoon | 80 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+ITEM | p_l2 | lounge | lagoon | 84 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+ITEM | p_l3 | lounge | lagoon | 88 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+ITEM | p_l4 | lounge | lagoon | 92 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+
+SPAWN | h1 | arena | 40 | 40
+SPAWN | h2 | forge | 60 | 44
+SPAWN | h3 | lagoon | 96 | 33
+SPAWN | h4 | lounge | 8 | 42
+SPAWN | h5 | promenade | 50 | 29
+SPAWN | h6 | galley | 80 | 20
+SPAWN | h7 | study | 86 | 18
+SPAWN | h8 | dawn | 10 | 18
+SPAWN | h9 | arena | 44 | 40

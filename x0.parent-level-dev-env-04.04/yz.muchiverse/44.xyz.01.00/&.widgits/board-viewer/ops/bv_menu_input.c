@@ -809,6 +809,25 @@ static int handle_one_key(int key) {
         if (rf) { struct timespec hts; clock_gettime(CLOCK_MONOTONIC, &hts); fprintf(rf, "%d %lld\n", key, (long long)hts.tv_sec * 1000 + hts.tv_nsec / 1000000); fclose(rf); }
         return 0;
     }
+    /* CONTROLS HUD DEBUG (2026-12-24, owner: "hud debug should say last key + the action it is meant to trigger"): every key that REACHES this op is written to <session>/pieces/display/last_key.txt with a human label of what the key is meant to do; the engine HUD shows it as `key <name> (<code>) -> <action>`. A key that never appears there never reached the engine (a focused text field, window focus, In: off). The label is a classification of the bindings loaded above, not a measurement of the effect. */
+    if (project_root[0]) {
+        char lab[160] = "no binding", kn[24], lp[64] = "", lxp[PATH_BUF]; int camm = read_kv_int(state_path, "camera_mode", 2);
+        snprintf(lxp, sizeof lxp, "%s/pieces/xelector_01/state.txt", focused_project_root); read_kv_str(lxp, "possessed_id", lp, sizeof lp);
+        int possd = lp[0] && strcmp(lp, "none") != 0, orb = (read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1 || page_look_orbit(focused_project_root)) && (camm == 1 || camm == 2) && possd;
+        if (key >= ARROW_LEFT && key <= ARROW_DOWN) { static const char *an[4] = { "LEFT", "RIGHT", "UP", "DOWN" }; snprintf(kn, sizeof kn, "ARROW %s", an[key - ARROW_LEFT]); snprintf(lab, sizeof lab, possd ? "%s: walk %s (DOOM_HANGAR:move)" : "%s: move cursor", kn, key == ARROW_UP ? "forward" : key == ARROW_DOWN ? "back" : key == ARROW_LEFT ? "left (strafe)" : "right (strafe)"); }
+        else {
+            if (key == 13) snprintf(kn, sizeof kn, "ENTER"); else if (key == 27) snprintf(kn, sizeof kn, "ESC"); else if (key == 32) snprintf(kn, sizeof kn, "SPACE"); else if (key > 32 && key < 127) snprintf(kn, sizeof kn, "'%c'", (char)key); else snprintf(kn, sizeof kn, "code");
+            if (key == key_yaw_left) snprintf(lab, sizeof lab, "turn the view left"); else if (key == key_yaw_right) snprintf(lab, sizeof lab, "turn the view right");
+            else if (key == key_pitch_up) snprintf(lab, sizeof lab, "look up"); else if (key == key_pitch_down) snprintf(lab, sizeof lab, "look down");
+            else if (key == key_pan_left) snprintf(lab, sizeof lab, orb ? "look left (turn the view)" : "pan the camera left"); else if (key == key_pan_right) snprintf(lab, sizeof lab, orb ? "look right (turn the view)" : "pan the camera right");
+            else if (key == key_pan_forward) snprintf(lab, sizeof lab, orb ? "look up" : "pan the camera forward"); else if (key == key_pan_back) snprintf(lab, sizeof lab, orb ? "look down" : "pan the camera back");
+            else if (key == key_pov_1) snprintf(lab, sizeof lab, "camera: first person"); else if (key == key_pov_2) snprintf(lab, sizeof lab, "camera: third person"); else if (key == key_pov_3) snprintf(lab, sizeof lab, "camera: free roam"); else if (key == key_pov_4) snprintf(lab, sizeof lab, "camera: bird's eye");
+            else if (key == '[' || key == ']') snprintf(lab, sizeof lab, "possess the %s body", key == ']' ? "next" : "previous");
+            else { char da[64] = ""; if (kb_pdl_path[0]) pdl_verb_lookup(kb_pdl_path, key, da, sizeof da); if (key == 126) snprintf(lab, sizeof lab, "redraw nudge (a test tool, not a player key)"); else if (da[0]) snprintf(lab, sizeof lab, "game verb %s", da); else if (key == 27) snprintf(lab, sizeof lab, "leave In: / back out one level"); }
+        }
+        char lkp[PATH_BUF]; snprintf(lkp, sizeof lkp, "%s/pieces/display/last_key.txt", project_root); FILE *lkf = fopen(lkp, "w");
+        if (lkf) { struct timespec lts; clock_gettime(CLOCK_REALTIME, &lts); fprintf(lkf, "key=%d\nname=%s\naction=%s\nstamp=%lld\n", key, kn, lab, (long long)lts.tv_sec); fclose(lkf); }
+    }
     /* GAMEKEY rows (option C): while the xelector holds a GAME-DRIVEN possession (possessed_id names something with no engine piece: the daemon's People1, D1), a listed key is the game's, not the cursor's: it goes to the same <host>/../state/interact_relay.txt that game_core tails ("<code> <ms>") and the cursor does not move. Hero possession, no possession and unlisted keys are unchanged. -DBV_NO_GAMEKEYS is the harness negative fixture (the old behaviour: the key is dropped on the floor of the cursor). */
 #ifndef BV_NO_GAMEKEYS
     if (focused_project_root[0] && kb_pdl_path[0] && pdl_gamekey(kb_pdl_path, key)) {

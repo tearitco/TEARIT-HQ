@@ -47,7 +47,7 @@ static Letter L[MAXL]; static int nl;
 static int wall_levels = 3, exit_x = -1, exit_y = -1;
 static char house_dir[1100], sol_all[128];
 static char grid[GH][GW + 1]; static int gw, gh;
-static char maps[1024], apps_dir[1100];
+static char maps[1024], apps_dir[1100], deskn[40] = "interior";   /* the desk and data folder name: `interior`, or interior_alpha / interior_beta when HUUM_VARIANT=alpha|beta (2026-12-24: the same house in another style, see @.apps/huum/interior_<v>/) */
 static int errors = 0;
 /* THE ISLAND (2026-12-23, owner: a small beachy island with a forest, a lake and an islet all round the house, windows in the walls): optional CONFIG files island.pdl and windows.pdl beside style.pdl.
  * TERRAIN | letter | name | level | tile | solid   level = the SURFACE height in metres (the house floor is 1, so the column extrusion is level-1); ROW | y | letters ('#' = the house is stamped here); TREE | kind | x | y
@@ -354,7 +354,7 @@ static int write_scenery(const char *dir) {
 }
 
 static int build(void) {
-    char dir[1100], tmpl[1100], p[1300], q[1300]; snprintf(dir, sizeof dir, "%s/interior", maps); snprintf(tmpl, sizeof tmpl, "%s/e1m1_hangar", maps);
+    char dir[1100], tmpl[1100], p[1300], q[1300]; snprintf(dir, sizeof dir, "%s/%s", maps, deskn); snprintf(tmpl, sizeof tmpl, "%s/e1m1_hangar", maps);
     mkdir(dir, 0755);
     size_t cap = (size_t)(gw + 2) * (size_t)gh * 6 + 4096; char *buf = (char *)malloc(cap); if (!buf) return 9; size_t n = 0;
     for (int y = 0; y < gh; y++) { memcpy(buf + n, grid[y], (size_t)gw); n += (size_t)gw; buf[n++] = '\n'; } buf[n] = 0;
@@ -389,7 +389,7 @@ static int build(void) {
         char *rb = (char *)malloc(8192); if (!rb) { fclose(tf); return 9; } size_t m = (size_t)snprintf(rb, 8192, "# PROJECTION of huum_interior_op build (never hand-edit): the rules of the huum INTERIOR desk. Numbers copied from @.apps/doom/hangar/rules.pdl, solid letters from style.pdl.\nSECTION      | KEY                | VALUE\nRULE         | solid              | %s\nRULE         | desk               | interior\n", sol_all);
         while (fgets(ln, sizeof ln, tf)) { if (!strncmp(ln, "RULE", 4) && !strstr(ln, "| solid ") && !strstr(ln, "| desk ") && m + strlen(ln) + 128 < 8192) { memcpy(rb + m, ln, strlen(ln)); m += strlen(ln); } }
         fclose(tf); m += (size_t)snprintf(rb + m, 8192 - m, "EXIT         | %d                 | %d\n", exit_x, exit_y); rb[m] = 0;
-        char rq[1300]; snprintf(rq, sizeof rq, "%s", maps); int okr = write_text(rq, "interior.rules.pdl", rb); free(rb); if (!okr) return 9; }
+        char rq[1300]; snprintf(rq, sizeof rq, "%s", maps); char rfn[80]; snprintf(rfn, sizeof rfn, "%s.rules.pdl", deskn); int okr = write_text(rq, rfn, rb); free(rb); if (!okr) return 9; }
     {   char mk[1300]; snprintf(mk, sizeof mk, "%s/cells.marker", dir); struct stat st; long sz = stat(mk, &st) == 0 ? (long)st.st_size : 0;
         char *m2 = (char *)malloc((size_t)sz + 5); if (!m2) return 9; memset(m2, 'x', (size_t)sz + 4); m2[sz + 4] = 0; int ok = write_text(dir, "cells.marker", m2); free(m2); if (!ok) return 9; }   /* grows on every build: the engine reloads by size */
     static const char *tfiles[] = { "ATLAS.txt", "cells.rgba", "bar.txt", "body.pdl", "events.pdl", "parallax.pdl", "parallax.rgba", "mesh.bin", "mesh_map.pdl",
@@ -427,9 +427,10 @@ static int build(void) {
 int main(int argc, char **argv) {
     if (argc != 3) { fprintf(stderr, "usage: huum_interior_op <maps dir> check|ascii|build\n"); return 2; }
     snprintf(maps, sizeof maps, "%s", argv[1]);
+    { const char *hv = getenv("HUUM_VARIANT"); if (hv && (!strcmp(hv, "alpha") || !strcmp(hv, "beta"))) snprintf(deskn, sizeof deskn, "interior_%s", hv); }
     { char *a = strstr(maps, "/pieces/system/maps/huum"); if (!a) { fprintf(stderr, "usage: <maps dir> must end in .../huum-pchq/pieces/system/maps/huum\n"); return 2; }
       char base[1024]; snprintf(base, sizeof base, "%s", maps); char *pc = strstr(base, "/@.apps/huum/"); if (!pc) { fprintf(stderr, "usage: <maps dir> is not under @.apps/huum\n"); return 2; } pc[strlen("/@.apps/huum")] = 0;
-      snprintf(apps_dir, sizeof apps_dir, "%s/interior", base); snprintf(house_dir, sizeof house_dir, "%s", base); house_dir[pc - base] = 0; }
+      snprintf(apps_dir, sizeof apps_dir, "%s/%s", base, deskn); snprintf(house_dir, sizeof house_dir, "%s", base); house_dir[pc - base] = 0; }
     if (read_style() && read_data()) {
         make_grid(); if (!errors) flood_check();
         if (!errors) { read_windows(); if (nwin) { if (!letter_char('X')) BAD("windows.pdl needs LETTER X (window) in style.pdl"); else apply_windows(); } }
@@ -442,6 +443,6 @@ int main(int argc, char **argv) {
     int wins = 0; for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) if (grid[y][x] == 'X') wins++;
     printf("grid=%dx%d rooms=%d doors=%d items=%d spawns=%d wall_levels=%d windows=%d of %d trees=%d animals=%d boxes=%d relief=%d lowest=%d solid=%s\n", gw, gh, nr, nd, items, ns, wall_levels, wins, nwin, ntt, nani, scenery_boxes, relief_changed, relief_low, solid);
     if (!strcmp(argv[2], "check")) return 0;
-    if (!strcmp(argv[2], "build")) { int rc = build(); if (rc) { fprintf(stderr, "write failure\n"); return 9; } printf("built %s/interior\n", maps); return 0; }
+    if (!strcmp(argv[2], "build")) { int rc = build(); if (rc) { fprintf(stderr, "write failure\n"); return 9; } printf("built %s/%s\n", maps, deskn); return 0; }
     fprintf(stderr, "usage: huum_interior_op <maps dir> check|ascii|build\n"); return 2;
 }

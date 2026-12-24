@@ -1,0 +1,111 @@
+# WRITTEN-BY: grok 2026-12-23. huum interior. 1 cell = 1 metre. Grid 120 east by 100 south. Margin 3.
+# North of the hall: four bedrooms, two baths, kitchen, office. South: living, sports 28x15, gym, pool room 29x16.
+# A footprint uses whole cells. A size under 1 metre deep is one cell. Height stays the real metre number.
+# Pool height -1.5 is a recess. The 2 m walkway is the room margin around the 25x12 slab.
+# CLAUDE 2026-12-23: one edit to the draft: p_steps x 76 -> 77 (76 is the pool room wall ring; the validator in huum_interior_op refused it). Everything else is grok's rows unchanged.
+
+ROOM | bed1 | bedroom | 4 | 8 | 12 | 20 | wood
+ROOM | bath1 | bathroom | 16 | 8 | 8 | 20 | tile
+ROOM | bed2 | bedroom | 24 | 8 | 12 | 20 | wood
+ROOM | bath2 | bathroom | 36 | 8 | 8 | 20 | tile
+ROOM | bed3 | bedroom | 44 | 8 | 12 | 20 | wood
+ROOM | bed4 | bedroom | 56 | 8 | 12 | 20 | wood
+ROOM | kitchen | kitchen | 68 | 8 | 16 | 20 | tile
+ROOM | office | office | 84 | 8 | 16 | 20 | wood
+ROOM | hall | corridor | 4 | 28 | 101 | 4 | stone
+ROOM | living | living | 4 | 32 | 22 | 14 | wood
+ROOM | sports | sports | 26 | 32 | 28 | 15 | court
+ROOM | gym | gym | 54 | 32 | 22 | 16 | rubber
+ROOM | poolroom | pool | 76 | 32 | 29 | 16 | tile
+
+DOOR | bed1 | hall | 8 | 27 | 2 | h
+DOOR | bath1 | hall | 18 | 27 | 2 | h
+DOOR | bed2 | hall | 28 | 27 | 2 | h
+DOOR | bath2 | hall | 38 | 27 | 2 | h
+DOOR | bed3 | hall | 48 | 27 | 2 | h
+DOOR | bed4 | hall | 60 | 27 | 2 | h
+DOOR | kitchen | hall | 74 | 27 | 3 | h
+DOOR | office | hall | 90 | 27 | 2 | h
+DOOR | living | hall | 12 | 32 | 3 | h
+DOOR | sports | hall | 36 | 32 | 3 | h
+DOOR | gym | hall | 62 | 32 | 2 | h
+DOOR | poolroom | hall | 88 | 32 | 3 | h
+
+ITEM | b1_bed | bed | bed1 | 5 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b1_ward | wardrobe | bed1 | 5 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b1_night | nightstand | bed1 | 8 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b1_shelf | bookshelf | bed1 | 10 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | ba1_tub | tub | bath1 | 17 | 10 | 2 | 1 | 0.6 | 0 | 200 | 220 | 230
+ITEM | ba1_toilet | toilet | bath1 | 17 | 13 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240
+ITEM | ba1_sink | sink | bath1 | 19 | 13 | 1 | 1 | 0.9 | 0 | 180 | 200 | 210
+ITEM | b2_bed | bed | bed2 | 25 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b2_ward | wardrobe | bed2 | 25 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b2_night | nightstand | bed2 | 28 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b2_shelf | bookshelf | bed2 | 30 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | ba2_tub | tub | bath2 | 37 | 10 | 2 | 1 | 0.6 | 0 | 200 | 220 | 230
+ITEM | ba2_toilet | toilet | bath2 | 37 | 13 | 1 | 1 | 0.4 | 0 | 240 | 240 | 240
+ITEM | ba2_sink | sink | bath2 | 39 | 13 | 1 | 1 | 0.9 | 0 | 180 | 200 | 210
+ITEM | b3_bed | bed | bed3 | 45 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b3_ward | wardrobe | bed3 | 45 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b3_night | nightstand | bed3 | 48 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b3_shelf | bookshelf | bed3 | 50 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | b4_bed | bed | bed4 | 57 | 10 | 2 | 2 | 0.5 | 0 | 180 | 180 | 200
+ITEM | b4_ward | wardrobe | bed4 | 57 | 14 | 2 | 1 | 2.0 | 0 | 90 | 60 | 40
+ITEM | b4_night | nightstand | bed4 | 60 | 10 | 1 | 1 | 0.5 | 0 | 120 | 80 | 50
+ITEM | b4_shelf | bookshelf | bed4 | 62 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | k_fridge | fridge | kitchen | 69 | 10 | 1 | 1 | 1.8 | 0 | 220 | 220 | 230
+ITEM | k_counter | counter | kitchen | 71 | 10 | 2 | 1 | 0.9 | 0 | 160 | 140 | 110
+ITEM | k_counter2 | counter | kitchen | 74 | 10 | 2 | 1 | 0.9 | 0 | 160 | 140 | 110
+ITEM | k_stove | stove | kitchen | 77 | 10 | 1 | 1 | 0.9 | 0 | 80 | 80 | 80
+ITEM | k_table | dining | kitchen | 69 | 14 | 2 | 1 | 0.75 | 0 | 140 | 90 | 50
+ITEM | k_c1 | chair | kitchen | 69 | 16 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | k_c2 | chair | kitchen | 70 | 16 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | k_c3 | chair | kitchen | 71 | 16 | 1 | 1 | 0.9 | 180 | 60 | 60 | 70
+ITEM | k_c4 | chair | kitchen | 72 | 16 | 1 | 1 | 0.9 | 180 | 60 | 60 | 70
+ITEM | o_d1 | desk | office | 85 | 10 | 2 | 1 | 0.75 | 0 | 90 | 70 | 50
+ITEM | o_d2 | desk | office | 88 | 10 | 2 | 1 | 0.75 | 0 | 90 | 70 | 50
+ITEM | o_d3 | desk | office | 91 | 10 | 2 | 1 | 0.75 | 0 | 90 | 70 | 50
+ITEM | o_c1 | chair | office | 85 | 12 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | o_c2 | chair | office | 88 | 12 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | o_c3 | chair | office | 91 | 12 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | o_s1 | bookshelf | office | 95 | 10 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | o_s2 | bookshelf | office | 95 | 12 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | o_s3 | bookshelf | office | 95 | 14 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | lv_sofa1 | sofa | living | 6 | 36 | 2 | 1 | 0.8 | 0 | 80 | 100 | 140
+ITEM | lv_sofa2 | sofa | living | 6 | 39 | 2 | 1 | 0.8 | 180 | 80 | 100 | 140
+ITEM | lv_coffee | coffee | living | 10 | 37 | 2 | 1 | 0.4 | 0 | 100 | 70 | 40
+ITEM | lv_tv | tv | living | 16 | 36 | 2 | 1 | 0.7 | 180 | 20 | 20 | 20
+ITEM | lv_shelf | bookshelf | living | 20 | 36 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | lv_shelf2 | bookshelf | living | 20 | 38 | 1 | 1 | 2.0 | 0 | 100 | 60 | 30
+ITEM | lv_chair | chair | living | 16 | 39 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | lv_chair2 | chair | living | 18 | 39 | 1 | 1 | 0.9 | 0 | 60 | 60 | 70
+ITEM | sp_hoop_w | hoop | sports | 28 | 38 | 1 | 1 | 3.05 | 90 | 200 | 40 | 40
+ITEM | sp_hoop_e | hoop | sports | 52 | 38 | 1 | 1 | 3.05 | 270 | 200 | 40 | 40
+ITEM | sp_bench1 | bench | sports | 28 | 42 | 2 | 1 | 0.5 | 0 | 40 | 40 | 40
+ITEM | sp_bench2 | bench | sports | 48 | 42 | 2 | 1 | 0.5 | 0 | 40 | 40 | 40
+ITEM | g_t1 | treadmill | gym | 56 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t2 | treadmill | gym | 59 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t3 | treadmill | gym | 65 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t4 | treadmill | gym | 68 | 36 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t5 | treadmill | gym | 56 | 40 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_t6 | treadmill | gym | 59 | 40 | 2 | 1 | 1.3 | 0 | 50 | 50 | 60
+ITEM | g_bench1 | benchpress | gym | 65 | 40 | 2 | 2 | 1.1 | 0 | 40 | 40 | 50
+ITEM | g_bench2 | benchpress | gym | 69 | 42 | 2 | 2 | 1.1 | 0 | 40 | 40 | 50
+ITEM | g_rack1 | rack | gym | 72 | 36 | 2 | 1 | 1.8 | 0 | 70 | 70 | 80
+ITEM | g_rack2 | rack | gym | 72 | 40 | 2 | 1 | 1.8 | 0 | 70 | 70 | 80
+ITEM | p_pool | pool | poolroom | 78 | 34 | 25 | 12 | -1.5 | 0 | 40 | 120 | 200
+ITEM | p_steps | steps | poolroom | 77 | 36 | 1 | 3 | 0.3 | 90 | 180 | 180 | 190
+ITEM | p_l1 | lounge | poolroom | 80 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+ITEM | p_l2 | lounge | poolroom | 84 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+ITEM | p_l3 | lounge | poolroom | 88 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+ITEM | p_l4 | lounge | poolroom | 92 | 46 | 1 | 1 | 0.4 | 0 | 200 | 160 | 80
+
+SPAWN | h1 | sports | 40 | 40
+SPAWN | h2 | gym | 60 | 44
+SPAWN | h3 | poolroom | 96 | 33
+SPAWN | h4 | living | 8 | 42
+SPAWN | h5 | hall | 50 | 29
+SPAWN | h6 | kitchen | 80 | 20
+SPAWN | h7 | office | 86 | 18
+SPAWN | h8 | bed1 | 10 | 18
+SPAWN | h9 | sports | 44 | 40

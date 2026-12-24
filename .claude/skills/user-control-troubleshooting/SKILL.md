@@ -47,3 +47,9 @@ Never test in the window the owner is using: open a NEW one, close yours by exac
 
 ## 8. Pitfall to guard: the camera after the first STEP (2026-12-24)
 Test the camera STANDING, then after 3 arrow steps, a turn and a page change, and read `eye=` in `pieces/display/scene_report.txt`: a huge y means a walk clock stamp was read as a level (HOUSE_CODE_PITFALLS.md, "First-person camera floating..."). The owner found it before I did because I only photographed a standing body.
+
+## 9. Added 2026-12-24 (very late): see the keys, announce the script, test alpha and beta
+- **See what the engine got:** the HUD key line (`key 'a' (97) -> action [age s]`, file `<session>/pieces/display/last_key.txt`). No line or a stale age = the key never arrived (a focused text field, In: off, window focus). The relay history (`#.desktop/entity_menu_history/<pid>.txt`) holds injected keys only, never the owner's real keyboard.
+- **Announce a driving script on the HUD:** `&.widgits/board-viewer/tools/+x/banner_op.+x <session> "name: step N of M"` at each step and `... "name: script done"` at the end (shown 300 s). The owner is watching the window while you drive a new one: do it every time.
+- **FPS keys:** arrows move, q e a d turn, w s r t tilt. If w a s d pan the eye instead, `look_orbit` did not reach the engine: `page_look_orbit()` reads it from the page camera.pdl; check `cam_pan_x` and `eye=` after a key.
+- **Alpha/beta:** open a NEW window, `CONFIRM_START_MAP:huum`, then `CONFIRM_SET_DESK:interior_alpha` (or `_beta`); the HUD shows `huum:interior_alpha`. Known gap: the beta arrival was not auto-possessed in one run.

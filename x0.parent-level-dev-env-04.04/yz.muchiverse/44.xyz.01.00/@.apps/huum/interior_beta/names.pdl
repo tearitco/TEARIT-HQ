@@ -1,0 +1,5 @@
+# names.pdl (2026-12-24, owner: "the beta island will have different names"): the BETA copy of the huum house and its island carry names of their own. DATA, read by nothing yet (the engine draws no labels; a later op or the pets bar can read it). The room ids in huum-interior.pdl already use these names; the kinds (bedroom, kitchen, ...) that the decor rules read are unchanged.
+NAME | island | Ember Isle
+NAME | house | Ember House
+NAME | lake | Frostwater
+NAME | islet | Dusk Islet

@@ -1,0 +1,361 @@
+# house item library, one ANCHOR group each, upright, front = higher y. 1 cell = 1 m.
+# ITEM | painting_land | 0.80 x 0.04 x 0.50 m | wide landscape
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | painting_land | 0.075 | 0.475 | 0 | cgrey | cgrey | 0.500 | 0.508 | 0.336 | 0.014 | #6a5a48
+GEO | BOX | painting_land | 0.110 | 0.440 | 0 | cwhite | cwhite | 0.500 | 0.514 | 0.272 | 0.004 | #d8d2c4
+GEO | SEG | painting_land | 0.475 | 0.008 | cgrey | cgrey | 0.260,0.500 | 0.740,0.500 | #4a4038
+# ITEM | painting_port | 0.40 x 0.04 x 0.70 m | tall portrait
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | painting_port | 0.105 | 0.665 | 0 | cgrey | cgrey | 0.500 | 0.508 | 0.168 | 0.014 | #6a5a48
+GEO | BOX | painting_port | 0.154 | 0.616 | 0 | cwhite | cwhite | 0.500 | 0.514 | 0.136 | 0.004 | #d8d2c4
+GEO | SEG | painting_port | 0.665 | 0.008 | cgrey | cgrey | 0.380,0.500 | 0.620,0.500 | #4a4038
+# ITEM | painting_abs | 0.60 x 0.04 x 0.60 m | three colour blocks
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | painting_abs | 0.090 | 0.570 | 0 | cgrey | cgrey | 0.500 | 0.508 | 0.252 | 0.014 | #6a5a48
+GEO | BOX | painting_abs | 0.132 | 0.528 | 0 | cwhite | cwhite | 0.500 | 0.514 | 0.204 | 0.004 | #d8d2c4
+GEO | SEG | painting_abs | 0.570 | 0.008 | cgrey | cgrey | 0.320,0.500 | 0.680,0.500 | #4a4038
+# ITEM | mirror | 0.50 x 0.04 x 0.70 m | glass in a frame
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | mirror | 0.105 | 0.665 | 0 | cgrey | cgrey | 0.500 | 0.508 | 0.210 | 0.014 | #6a5a48
+GEO | BOX | mirror | 0.154 | 0.616 | 0 | cwhite | cwhite | 0.500 | 0.514 | 0.170 | 0.004 | #d8d2c4
+GEO | SEG | mirror | 0.665 | 0.008 | cgrey | cgrey | 0.350,0.500 | 0.650,0.500 | #4a4038
+# ITEM | wall_clock | 0.30 x 0.06 x 0.30 m | round face and hands
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | wall_clock | 0.060 | 0.255 | cwhite | cgrey | 0.500 | 0.500 | 0.019 | #f4f1ea
+GEO | SEG | wall_clock | 0.165 | 0.006 | black | black | 0.500,0.500 | 0.500,0.513 | #222222
+GEO | SEG | wall_clock | 0.165 | 0.005 | black | black | 0.500,0.500 | 0.511,0.500 | #222222
+# ITEM | book_shelf | 0.80 x 0.20 x 0.30 m | shelf and three books
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | book_shelf | 0.045 | 0.084 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.360 | 0.070 | #8a6238
+GEO | BOX | book_shelf | 0.090 | 0.255 | 0 | cred | cred | 0.276 | 0.500 | 0.080 | 0.044 | #9c3030
+GEO | BOX | book_shelf | 0.090 | 0.210 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.080 | 0.044 | #243868
+GEO | BOX | book_shelf | 0.090 | 0.285 | 0 | cgreen | cgreen | 0.724 | 0.500 | 0.080 | 0.044 | #2e6a38
+# ITEM | calendar | 0.30 x 0.03 x 0.40 m | pad on the wall
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | calendar | 0.060 | 0.380 | 0 | cgrey | cgrey | 0.500 | 0.506 | 0.126 | 0.010 | #6a5a48
+GEO | BOX | calendar | 0.088 | 0.352 | 0 | cwhite | cwhite | 0.500 | 0.511 | 0.102 | 0.004 | #d8d2c4
+GEO | SEG | calendar | 0.380 | 0.008 | cgrey | cgrey | 0.410,0.500 | 0.590,0.500 | #4a4038
+# ITEM | tv_bracket | 0.90 x 0.25 x 0.55 m | arm and a flat screen
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | tv_bracket | 0.000 | 0.468 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.378 | 0.100 | #d8dce0
+GEO | BOX | tv_bracket | 0.138 | 0.385 | 0 | cglass | black | 0.500 | 0.538 | 0.198 | 0.006 | #9ec4dc
+GEO | BOX | tv_bracket | 0.055 | 0.110 | 0 | black | black | 0.680 | 0.500 | 0.054 | 0.020 | #202428
+# ITEM | curtains | 1.20 x 0.10 x 1.80 m | two panels and a rod
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | curtains | 0.270 | 0.504 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.540 | 0.035 | #8a6238
+GEO | BOX | curtains | 0.540 | 1.530 | 0 | cred | cred | 0.164 | 0.500 | 0.120 | 0.022 | #9c3030
+GEO | BOX | curtains | 0.540 | 1.260 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.120 | 0.022 | #243868
+GEO | BOX | curtains | 0.540 | 1.710 | 0 | cgreen | cgreen | 0.836 | 0.500 | 0.120 | 0.022 | #2e6a38
+# ITEM | coat_hook | 0.30 x 0.20 x 0.80 m | hook and a hanging coat
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | coat_hook | 0.120 | 0.224 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.135 | 0.070 | #8a6238
+GEO | BOX | coat_hook | 0.240 | 0.680 | 0 | cred | cred | 0.416 | 0.500 | 0.030 | 0.044 | #9c3030
+GEO | BOX | coat_hook | 0.240 | 0.560 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.030 | 0.044 | #243868
+GEO | BOX | coat_hook | 0.240 | 0.760 | 0 | cgreen | cgreen | 0.584 | 0.500 | 0.030 | 0.044 | #2e6a38
+# ITEM | kettle | 0.22 x 0.18 x 0.22 m | body lid spout handle
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | kettle | 0.020 | 0.165 | csilver | csilver | 0.482 | 0.500 | 0.040 | #c0c6cc
+GEO | CYL | kettle | 0.165 | 0.202 | black | csilver | 0.482 | 0.500 | 0.042 | #22262a
+GEO | SEG | kettle | 0.099 | 0.008 | csilver | csilver | 0.500,0.500 | 0.570,0.500 | #c0c6cc
+GEO | SEG | kettle | 0.121 | 0.008 | black | black | 0.452,0.484 | 0.452,0.516 | #1c1c1c
+# ITEM | mug | 0.10 x 0.12 x 0.10 m | cup and handle
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | mug | 0.000 | 0.090 | cwhite | cwhite | 0.500 | 0.500 | 0.032 | #f7f4ee
+GEO | SEG | mug | 0.045 | 0.008 | cwhite | cwhite | 0.528,0.490 | 0.545,0.510 | #f7f4ee
+# ITEM | plate | 0.26 x 0.26 x 0.03 m | flat disc and rim
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | plate | 0.000 | 0.012 | cwhite | cwhite | 0.500 | 0.500 | 0.104 | #f2efe8
+GEO | CYL | plate | 0.012 | 0.028 | cgrey | cwhite | 0.500 | 0.500 | 0.120 | #e4e0d8
+# ITEM | bowl | 0.18 x 0.18 x 0.08 m | deep dish
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | bowl | 0.000 | 0.032 | cwhite | cwhite | 0.500 | 0.500 | 0.072 | #f2efe8
+GEO | CYL | bowl | 0.032 | 0.076 | cgrey | cwhite | 0.500 | 0.500 | 0.083 | #e4e0d8
+# ITEM | pot | 0.24 x 0.20 x 0.16 m | pot and two handles
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | pot | 0.020 | 0.128 | csilver | cgrey | 0.500 | 0.500 | 0.056 | #b8bec4
+GEO | SEG | pot | 0.080 | 0.008 | black | black | 0.409,0.500 | 0.444,0.500 | #222222
+GEO | SEG | pot | 0.080 | 0.008 | black | black | 0.556,0.500 | 0.591,0.500 | #222222
+# ITEM | pan | 0.46 x 0.22 x 0.08 m | pan and a long handle
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | pan | 0.020 | 0.064 | csilver | cgrey | 0.500 | 0.500 | 0.062 | #b8bec4
+GEO | SEG | pan | 0.040 | 0.008 | black | black | 0.325,0.500 | 0.438,0.500 | #222222
+GEO | SEG | pan | 0.040 | 0.008 | black | black | 0.562,0.500 | 0.675,0.500 | #222222
+# ITEM | cutting_board | 0.40 x 0.26 x 0.04 m | board and a knife
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | cutting_board | 0.000 | 0.020 | 0 | colive | colive | 0.500 | 0.500 | 0.160 | 0.091 | #c4a06a
+GEO | BOX | cutting_board | 0.020 | 0.040 | 0 | csilver | cgrey | 0.560 | 0.500 | 0.032 | 0.021 | #d0d4d8
+# ITEM | toaster | 0.28 x 0.18 x 0.20 m | slot body and a lever
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | toaster | 0.000 | 0.170 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.118 | 0.072 | #d8dce0
+GEO | BOX | toaster | 0.050 | 0.140 | 0 | cglass | black | 0.500 | 0.527 | 0.062 | 0.006 | #9ec4dc
+GEO | BOX | toaster | 0.020 | 0.040 | 0 | black | black | 0.556 | 0.500 | 0.017 | 0.014 | #202428
+# ITEM | microwave | 0.50 x 0.35 x 0.30 m | box door and window
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | microwave | 0.000 | 0.255 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.210 | 0.140 | #d8dce0
+GEO | BOX | microwave | 0.075 | 0.210 | 0 | cglass | black | 0.500 | 0.553 | 0.110 | 0.006 | #9ec4dc
+GEO | BOX | microwave | 0.030 | 0.060 | 0 | black | black | 0.600 | 0.500 | 0.030 | 0.028 | #202428
+# ITEM | coffee_maker | 0.22 x 0.28 x 0.36 m | tank brew head and pot
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | coffee_maker | 0.020 | 0.270 | csilver | csilver | 0.482 | 0.500 | 0.048 | #c0c6cc
+GEO | CYL | coffee_maker | 0.270 | 0.331 | black | csilver | 0.482 | 0.500 | 0.051 | #22262a
+GEO | SEG | coffee_maker | 0.162 | 0.008 | csilver | csilver | 0.500,0.500 | 0.570,0.500 | #c0c6cc
+GEO | SEG | coffee_maker | 0.198 | 0.008 | black | black | 0.452,0.481 | 0.452,0.519 | #1c1c1c
+# ITEM | blender | 0.18 x 0.18 x 0.40 m | base and a glass jar
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | blender | 0.020 | 0.300 | csilver | csilver | 0.486 | 0.500 | 0.040 | #c0c6cc
+GEO | CYL | blender | 0.300 | 0.368 | black | csilver | 0.486 | 0.500 | 0.042 | #22262a
+GEO | SEG | blender | 0.180 | 0.008 | csilver | csilver | 0.500,0.500 | 0.558,0.500 | #c0c6cc
+GEO | SEG | blender | 0.220 | 0.008 | black | black | 0.460,0.484 | 0.460,0.516 | #1c1c1c
+# ITEM | fruit_bowl | 0.28 x 0.28 x 0.16 m | bowl and three fruits
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | fruit_bowl | 0.000 | 0.064 | cwhite | cwhite | 0.500 | 0.500 | 0.112 | #f2efe8
+GEO | CYL | fruit_bowl | 0.064 | 0.152 | cgrey | cwhite | 0.500 | 0.500 | 0.129 | #e4e0d8
+# ITEM | vase_flowers | 0.16 x 0.16 x 0.40 m | vase and stems
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | vase_flowers | 0.000 | 0.088 | corange | corange | 0.500 | 0.500 | 0.045 | #c4622a
+GEO | CYL | vase_flowers | 0.088 | 0.340 | cgreen | cgreen | 0.500 | 0.500 | 0.058 | #2f8a40
+GEO | CYL | vase_flowers | 0.280 | 0.400 | cgreen | colive | 0.500 | 0.513 | 0.026 | #1f6a30
+# ITEM | candle | 0.08 x 0.08 x 0.18 m | stick and a flame
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | candle | 0.036 | 0.153 | cwhite | cgrey | 0.500 | 0.500 | 0.026 | #f4f1ea
+GEO | SEG | candle | 0.099 | 0.006 | black | black | 0.500,0.500 | 0.500,0.518 | #222222
+GEO | SEG | candle | 0.099 | 0.005 | black | black | 0.500,0.500 | 0.514,0.500 | #222222
+# ITEM | laptop | 0.34 x 0.24 x 0.20 m | base and a raised screen
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | laptop | 0.000 | 0.170 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.143 | 0.096 | #d8dce0
+GEO | BOX | laptop | 0.050 | 0.140 | 0 | cglass | black | 0.500 | 0.536 | 0.075 | 0.006 | #9ec4dc
+GEO | BOX | laptop | 0.020 | 0.040 | 0 | black | black | 0.568 | 0.500 | 0.020 | 0.019 | #202428
+# ITEM | desk_lamp | 0.16 x 0.16 x 0.40 m | base stem and shade
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | desk_lamp | 0.000 | 0.040 | cgrey | cgrey | 0.500 | 0.500 | 0.056 | #4a4e54
+GEO | CYL | desk_lamp | 0.040 | 0.300 | csilver | csilver | 0.500 | 0.500 | 0.015 | #c8ccd0
+GEO | CYL | desk_lamp | 0.300 | 0.400 | cwhite | cwhite | 0.500 | 0.500 | 0.045 | #f4f0e4
+# ITEM | book_stack | 0.22 x 0.16 x 0.10 m | three books
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | book_stack | 0.015 | 0.028 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.099 | 0.056 | #8a6238
+GEO | BOX | book_stack | 0.030 | 0.085 | 0 | cred | cred | 0.438 | 0.500 | 0.022 | 0.035 | #9c3030
+GEO | BOX | book_stack | 0.030 | 0.070 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.022 | 0.035 | #243868
+GEO | BOX | book_stack | 0.030 | 0.095 | 0 | cgreen | cgreen | 0.562 | 0.500 | 0.022 | 0.035 | #2e6a38
+# ITEM | remote | 0.18 x 0.05 x 0.02 m | thin bar and buttons
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | remote | 0.000 | 0.010 | 0 | colive | colive | 0.500 | 0.500 | 0.072 | 0.018 | #c4a06a
+GEO | BOX | remote | 0.010 | 0.020 | 0 | csilver | cgrey | 0.527 | 0.500 | 0.014 | 0.004 | #d0d4d8
+# ITEM | phone | 0.08 x 0.16 x 0.01 m | slab and a screen
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | phone | 0.000 | 0.005 | 0 | colive | colive | 0.500 | 0.500 | 0.032 | 0.056 | #c4a06a
+GEO | BOX | phone | 0.005 | 0.010 | 0 | csilver | cgrey | 0.512 | 0.500 | 0.006 | 0.013 | #d0d4d8
+# ITEM | radio | 0.24 x 0.12 x 0.14 m | body dial and antenna
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | radio | 0.000 | 0.119 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.101 | 0.048 | #d8dce0
+GEO | BOX | radio | 0.035 | 0.098 | 0 | cglass | black | 0.500 | 0.518 | 0.053 | 0.006 | #9ec4dc
+GEO | BOX | radio | 0.014 | 0.028 | 0 | black | black | 0.548 | 0.500 | 0.014 | 0.010 | #202428
+# ITEM | rug_round | 1.40 x 1.40 x 0.02 m | round rug
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | rug_round | 0.000 | 0.020 | cred | cred | 0.500 | 0.500 | 0.630 | #8c3038
+GEO | BOX | rug_round | 0.000 | 0.020 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.392 | 0.252 | #c8b070
+# ITEM | rug_square | 1.60 x 1.20 x 0.02 m | square rug and a border
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | rug_square | 0.000 | 0.020 | cred | cred | 0.500 | 0.500 | 0.540 | #8c3038
+GEO | BOX | rug_square | 0.000 | 0.020 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.448 | 0.216 | #c8b070
+# ITEM | plant_s | 0.22 x 0.22 x 0.35 m | small pot and leaves
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | plant_s | 0.000 | 0.077 | corange | corange | 0.500 | 0.500 | 0.062 | #c4622a
+GEO | CYL | plant_s | 0.077 | 0.298 | cgreen | cgreen | 0.500 | 0.500 | 0.079 | #2f8a40
+GEO | CYL | plant_s | 0.245 | 0.350 | cgreen | colive | 0.500 | 0.518 | 0.035 | #1f6a30
+# ITEM | plant_m | 0.36 x 0.36 x 0.70 m | medium pot and leaves
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | plant_m | 0.000 | 0.154 | corange | corange | 0.500 | 0.500 | 0.101 | #c4622a
+GEO | CYL | plant_m | 0.154 | 0.595 | cgreen | cgreen | 0.500 | 0.500 | 0.130 | #2f8a40
+GEO | CYL | plant_m | 0.490 | 0.700 | cgreen | colive | 0.500 | 0.529 | 0.058 | #1f6a30
+# ITEM | plant_l | 0.50 x 0.50 x 1.20 m | large pot and leaves
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | plant_l | 0.000 | 0.264 | corange | corange | 0.500 | 0.500 | 0.140 | #c4622a
+GEO | CYL | plant_l | 0.264 | 1.020 | cgreen | cgreen | 0.500 | 0.500 | 0.180 | #2f8a40
+GEO | CYL | plant_l | 0.840 | 1.200 | cgreen | colive | 0.500 | 0.540 | 0.080 | #1f6a30
+# ITEM | floor_lamp | 0.30 x 0.30 x 1.60 m | stand and a shade
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | floor_lamp | 0.000 | 0.040 | cgrey | cgrey | 0.500 | 0.500 | 0.105 | #4a4e54
+GEO | CYL | floor_lamp | 0.040 | 1.200 | csilver | csilver | 0.500 | 0.500 | 0.015 | #c8ccd0
+GEO | CYL | floor_lamp | 1.200 | 1.600 | cwhite | cwhite | 0.500 | 0.500 | 0.084 | #f4f0e4
+# ITEM | bin | 0.30 x 0.30 x 0.50 m | bin and a lid
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | bin | 0.020 | 0.400 | csilver | cgrey | 0.500 | 0.500 | 0.084 | #b8bec4
+GEO | SEG | bin | 0.250 | 0.008 | black | black | 0.386,0.500 | 0.416,0.500 | #222222
+GEO | SEG | bin | 0.250 | 0.008 | black | black | 0.584,0.500 | 0.614,0.500 | #222222
+# ITEM | laundry_basket | 0.45 x 0.35 x 0.40 m | basket
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | laundry_basket | 0.020 | 0.320 | csilver | cgrey | 0.500 | 0.500 | 0.098 | #b8bec4
+GEO | SEG | laundry_basket | 0.200 | 0.008 | black | black | 0.329,0.500 | 0.402,0.500 | #222222
+GEO | SEG | laundry_basket | 0.200 | 0.008 | black | black | 0.598,0.500 | 0.671,0.500 | #222222
+# ITEM | boots | 0.30 x 0.22 x 0.32 m | a pair of boots
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | boots | 0.048 | 0.090 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.135 | 0.077 | #8a6238
+GEO | BOX | boots | 0.096 | 0.272 | 0 | cred | cred | 0.416 | 0.500 | 0.030 | 0.048 | #9c3030
+GEO | BOX | boots | 0.096 | 0.224 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.030 | 0.048 | #243868
+GEO | BOX | boots | 0.096 | 0.304 | 0 | cgreen | cgreen | 0.584 | 0.500 | 0.030 | 0.048 | #2e6a38
+# ITEM | bike | 1.60 x 0.50 x 1.00 m | frame wheels and handlebar
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | SEG | bike | 0.450 | 0.020 | cgrey | cgrey | -0.060,0.500 | 0.900,0.500 | #3a3e44
+GEO | CYL | bike | 0.020 | 0.280 | black | black | 0.020 | 0.500 | 0.175 | #1a1a1a
+GEO | CYL | bike | 0.020 | 0.280 | black | black | 0.948 | 0.500 | 0.175 | #1a1a1a
+GEO | SEG | bike | 0.700 | 0.015 | black | black | 0.740,0.400 | 0.740,0.600 | #222222
+# ITEM | guitar | 0.40 x 0.14 x 1.00 m | body neck and head
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | guitar | 0.150 | 0.280 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.180 | 0.049 | #8a6238
+GEO | BOX | guitar | 0.300 | 0.850 | 0 | cred | cred | 0.388 | 0.500 | 0.040 | 0.031 | #9c3030
+GEO | BOX | guitar | 0.300 | 0.700 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.040 | 0.031 | #243868
+GEO | BOX | guitar | 0.300 | 0.950 | 0 | cgreen | cgreen | 0.612 | 0.500 | 0.040 | 0.031 | #2e6a38
+# ITEM | ball | 0.24 x 0.24 x 0.24 m | a ball
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | ball | 0.000 | 0.240 | cred | cred | 0.500 | 0.500 | 0.108 | #8c3038
+GEO | BOX | ball | 0.000 | 0.240 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.067 | 0.043 | #c8b070
+# ITEM | toy_box | 0.60 x 0.40 x 0.40 m | box and a lid
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | toy_box | 0.000 | 0.340 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.252 | 0.160 | #d8dce0
+GEO | BOX | toy_box | 0.100 | 0.280 | 0 | cglass | black | 0.500 | 0.560 | 0.132 | 0.006 | #9ec4dc
+GEO | BOX | toy_box | 0.040 | 0.080 | 0 | black | black | 0.620 | 0.500 | 0.036 | 0.032 | #202428
+# ITEM | cat_bed | 0.50 x 0.50 x 0.12 m | round cushion
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | cat_bed | 0.000 | 0.120 | cred | cred | 0.500 | 0.500 | 0.225 | #8c3038
+GEO | BOX | cat_bed | 0.000 | 0.120 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.140 | 0.090 | #c8b070
+# ITEM | dog_bowl | 0.22 x 0.22 x 0.08 m | bowl
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | dog_bowl | 0.000 | 0.032 | cwhite | cwhite | 0.500 | 0.500 | 0.088 | #f2efe8
+GEO | CYL | dog_bowl | 0.032 | 0.076 | cgrey | cwhite | 0.500 | 0.500 | 0.101 | #e4e0d8
+# ITEM | umbrella_stand | 0.22 x 0.22 x 0.70 m | stand and two sticks
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | umbrella_stand | 0.000 | 0.154 | corange | corange | 0.500 | 0.500 | 0.062 | #c4622a
+GEO | CYL | umbrella_stand | 0.154 | 0.595 | cgreen | cgreen | 0.500 | 0.500 | 0.079 | #2f8a40
+GEO | CYL | umbrella_stand | 0.490 | 0.700 | cgreen | colive | 0.500 | 0.518 | 0.035 | #1f6a30
+# ITEM | shoe_rack | 0.70 x 0.30 x 0.40 m | two shelves
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | shoe_rack | 0.060 | 0.112 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.315 | 0.105 | #8a6238
+GEO | BOX | shoe_rack | 0.120 | 0.340 | 0 | cred | cred | 0.304 | 0.500 | 0.070 | 0.066 | #9c3030
+GEO | BOX | shoe_rack | 0.120 | 0.280 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.070 | 0.066 | #243868
+GEO | BOX | shoe_rack | 0.120 | 0.380 | 0 | cgreen | cgreen | 0.696 | 0.500 | 0.070 | 0.066 | #2e6a38
+# ITEM | weights | 1.20 x 0.30 x 0.24 m | bar and two plates
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | SEG | weights | 0.108 | 0.020 | cgrey | cgrey | 0.080,0.500 | 0.800,0.500 | #3a3e44
+GEO | CYL | weights | 0.020 | 0.067 | black | black | 0.140 | 0.500 | 0.105 | #1a1a1a
+GEO | CYL | weights | 0.020 | 0.067 | black | black | 0.836 | 0.500 | 0.105 | #1a1a1a
+GEO | SEG | weights | 0.168 | 0.015 | black | black | 0.680,0.440 | 0.680,0.560 | #222222
+# ITEM | yoga_mat | 0.60 x 0.16 x 0.16 m | rolled mat
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | yoga_mat | 0.000 | 0.160 | cred | cred | 0.500 | 0.500 | 0.072 | #8c3038
+GEO | BOX | yoga_mat | 0.000 | 0.160 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.168 | 0.029 | #c8b070
+# ITEM | fridge | 0.70 x 0.70 x 1.80 m | tall door and three magnets
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | fridge | 0.000 | 1.800 | 0 | cwhite | cwhite | 0.500 | 0.500 | 0.315 | 0.294 | #f2f3f5
+GEO | BOX | fridge | 0.270 | 1.656 | 0 | cgrey | csilver | 0.500 | 0.640 | 0.252 | 0.010 | #e6e8ec
+GEO | BOX | fridge | 1.296 | 1.440 | 0 | cred | cred | 0.360 | 0.696 | 0.030 | 0.008 | #cc3333
+GEO | BOX | fridge | 1.116 | 1.260 | 0 | yellow | yellow | 0.500 | 0.696 | 0.030 | 0.008 | #e0c040
+GEO | BOX | fridge | 0.936 | 1.080 | 0 | cblue | cblue | 0.640 | 0.696 | 0.030 | 0.008 | #3070c0
+# ITEM | stove | 0.60 x 0.60 x 0.90 m | body and four rings
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | stove | 0.000 | 0.810 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.270 | 0.252 | #eceff2
+GEO | CYL | stove | 0.810 | 0.900 | black | black | 0.392 | 0.428 | 0.050 | #202428
+GEO | CYL | stove | 0.810 | 0.900 | black | black | 0.608 | 0.428 | 0.050 | #202428
+GEO | CYL | stove | 0.810 | 0.900 | black | black | 0.392 | 0.572 | 0.050 | #202428
+GEO | CYL | stove | 0.810 | 0.900 | black | black | 0.608 | 0.572 | 0.050 | #202428
+# ITEM | washer | 0.60 x 0.60 x 0.85 m | box and a round door
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | washer | 0.000 | 0.850 | 0 | cwhite | cwhite | 0.500 | 0.500 | 0.270 | 0.252 | #f4f5f7
+GEO | CYL | washer | 0.213 | 0.638 | cglass | cgrey | 0.500 | 0.590 | 0.132 | #b7d4e4
+GEO | BOX | washer | 0.382 | 0.442 | 0 | csilver | csilver | 0.500 | 0.710 | 0.096 | 0.010 | #c8ccd0
+# ITEM | dryer | 0.60 x 0.60 x 0.85 m | box and a round door
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | dryer | 0.000 | 0.850 | 0 | cwhite | cwhite | 0.500 | 0.500 | 0.270 | 0.252 | #f4f5f7
+GEO | CYL | dryer | 0.213 | 0.638 | cglass | cgrey | 0.500 | 0.590 | 0.132 | #b7d4e4
+GEO | BOX | dryer | 0.382 | 0.442 | 0 | csilver | csilver | 0.500 | 0.710 | 0.096 | 0.010 | #c8ccd0
+# ITEM | dishwasher | 0.60 x 0.60 x 0.85 m | box and a handle
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | dishwasher | 0.000 | 0.850 | 0 | cwhite | cwhite | 0.500 | 0.500 | 0.270 | 0.252 | #f4f5f7
+GEO | CYL | dishwasher | 0.213 | 0.638 | cglass | cgrey | 0.500 | 0.590 | 0.132 | #b7d4e4
+GEO | BOX | dishwasher | 0.382 | 0.442 | 0 | csilver | csilver | 0.500 | 0.710 | 0.096 | 0.010 | #c8ccd0
+# ITEM | oven | 0.60 x 0.60 x 0.60 m | box window and handle
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | oven | 0.000 | 0.600 | 0 | cwhite | cwhite | 0.500 | 0.500 | 0.270 | 0.252 | #f4f5f7
+GEO | CYL | oven | 0.150 | 0.450 | cglass | cgrey | 0.500 | 0.590 | 0.132 | #b7d4e4
+GEO | BOX | oven | 0.270 | 0.312 | 0 | csilver | csilver | 0.500 | 0.710 | 0.096 | 0.010 | #c8ccd0
+# ITEM | sink_tap | 0.30 x 0.16 x 0.28 m | spout and two knobs
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | sink_tap | 0.020 | 0.210 | csilver | csilver | 0.476 | 0.500 | 0.035 | #c0c6cc
+GEO | CYL | sink_tap | 0.210 | 0.258 | black | csilver | 0.476 | 0.500 | 0.037 | #22262a
+GEO | SEG | sink_tap | 0.126 | 0.008 | csilver | csilver | 0.500,0.500 | 0.596,0.500 | #c0c6cc
+GEO | SEG | sink_tap | 0.154 | 0.008 | black | black | 0.434,0.486 | 0.434,0.514 | #1c1c1c
+# ITEM | toilet_cistern | 0.40 x 0.18 x 0.40 m | tank and a flush
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | toilet_cistern | 0.000 | 0.340 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.168 | 0.072 | #d8dce0
+GEO | BOX | toilet_cistern | 0.100 | 0.280 | 0 | cglass | black | 0.500 | 0.527 | 0.088 | 0.006 | #9ec4dc
+GEO | BOX | toilet_cistern | 0.040 | 0.080 | 0 | black | black | 0.580 | 0.500 | 0.024 | 0.014 | #202428
+# ITEM | shower_head | 0.20 x 0.30 x 0.20 m | arm and a head
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | shower_head | 0.000 | 0.040 | cgrey | cgrey | 0.500 | 0.500 | 0.070 | #4a4e54
+GEO | CYL | shower_head | 0.040 | 0.150 | csilver | csilver | 0.500 | 0.500 | 0.015 | #c8ccd0
+GEO | CYL | shower_head | 0.150 | 0.200 | cwhite | cwhite | 0.500 | 0.500 | 0.056 | #f4f0e4
+# ITEM | bath_taps | 0.24 x 0.12 x 0.12 m | deck and two knobs
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | bath_taps | 0.020 | 0.090 | csilver | csilver | 0.481 | 0.500 | 0.026 | #c0c6cc
+GEO | CYL | bath_taps | 0.090 | 0.110 | black | csilver | 0.481 | 0.500 | 0.028 | #22262a
+GEO | SEG | bath_taps | 0.054 | 0.008 | csilver | csilver | 0.500,0.500 | 0.577,0.500 | #c0c6cc
+GEO | SEG | bath_taps | 0.066 | 0.008 | black | black | 0.447,0.489 | 0.447,0.511 | #1c1c1c
+# ITEM | aircon | 0.80 x 0.22 x 0.28 m | wall unit and a vent
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | aircon | 0.000 | 0.238 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.336 | 0.088 | #d8dce0
+GEO | BOX | aircon | 0.070 | 0.196 | 0 | cglass | black | 0.500 | 0.533 | 0.176 | 0.006 | #9ec4dc
+GEO | BOX | aircon | 0.028 | 0.056 | 0 | black | black | 0.660 | 0.500 | 0.048 | 0.018 | #202428
+# ITEM | fan | 0.30 x 0.30 x 1.10 m | stand and a head
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | fan | 0.000 | 0.040 | cgrey | cgrey | 0.500 | 0.500 | 0.105 | #4a4e54
+GEO | CYL | fan | 0.040 | 0.825 | csilver | csilver | 0.500 | 0.500 | 0.015 | #c8ccd0
+GEO | CYL | fan | 0.825 | 1.100 | cwhite | cwhite | 0.500 | 0.500 | 0.084 | #f4f0e4
+# ITEM | heater | 0.50 x 0.12 x 0.50 m | panel and a grille
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | heater | 0.000 | 0.425 | 0 | cgrey | csilver | 0.500 | 0.500 | 0.210 | 0.048 | #d8dce0
+GEO | BOX | heater | 0.125 | 0.350 | 0 | cglass | black | 0.500 | 0.518 | 0.110 | 0.006 | #9ec4dc
+GEO | BOX | heater | 0.050 | 0.100 | 0 | black | black | 0.600 | 0.500 | 0.030 | 0.010 | #202428
+# ITEM | statue | 0.30 x 0.30 x 0.80 m | plinth and a figure
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | statue | 0.000 | 0.176 | corange | corange | 0.500 | 0.500 | 0.084 | #c4622a
+GEO | CYL | statue | 0.176 | 0.680 | cgreen | cgreen | 0.500 | 0.500 | 0.108 | #2f8a40
+GEO | CYL | statue | 0.560 | 0.800 | cgreen | colive | 0.500 | 0.524 | 0.048 | #1f6a30
+# ITEM | globe | 0.28 x 0.28 x 0.40 m | sphere on a stand
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | globe | 0.080 | 0.340 | cwhite | cgrey | 0.500 | 0.500 | 0.090 | #f4f1ea
+GEO | SEG | globe | 0.220 | 0.006 | black | black | 0.500,0.500 | 0.500,0.563 | #222222
+GEO | SEG | globe | 0.220 | 0.005 | black | black | 0.500,0.500 | 0.549,0.500 | #222222
+# ITEM | trophy | 0.16 x 0.16 x 0.32 m | cup on a base
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | trophy | 0.020 | 0.240 | csilver | csilver | 0.487 | 0.500 | 0.035 | #c0c6cc
+GEO | CYL | trophy | 0.240 | 0.294 | black | csilver | 0.487 | 0.500 | 0.037 | #22262a
+GEO | SEG | trophy | 0.144 | 0.008 | csilver | csilver | 0.500,0.500 | 0.551,0.500 | #c0c6cc
+GEO | SEG | trophy | 0.176 | 0.008 | black | black | 0.465,0.486 | 0.465,0.514 | #1c1c1c
+# ITEM | aquarium | 0.60 x 0.30 x 0.40 m | glass tank and three fish
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | aquarium | 0.000 | 0.400 | 0 | cglass | cglass | 0.500 | 0.500 | 0.270 | 0.120 | #b9d7ea
+GEO | BOX | aquarium | 0.020 | 0.100 | 0 | cblue | cnavy | 0.500 | 0.500 | 0.228 | 0.090 | #2a6a9a
+GEO | BOX | aquarium | 0.120 | 0.168 | 0 | corange | corange | 0.410 | 0.500 | 0.040 | 0.030 | #e07030
+GEO | BOX | aquarium | 0.180 | 0.220 | 0 | yellow | yellow | 0.560 | 0.500 | 0.030 | 0.025 | #e0c040
+GEO | BOX | aquarium | 0.140 | 0.192 | 0 | cwhite | cwhite | 0.500 | 0.515 | 0.030 | 0.020 | #f2f2f2
+# ITEM | clock_tower | 0.40 x 0.40 x 1.40 m | tower and a face
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | CYL | clock_tower | 0.280 | 1.190 | cwhite | cgrey | 0.500 | 0.500 | 0.128 | #f4f1ea
+GEO | SEG | clock_tower | 0.770 | 0.006 | black | black | 0.500,0.500 | 0.500,0.590 | #222222
+GEO | SEG | clock_tower | 0.770 | 0.005 | black | black | 0.500,0.500 | 0.570,0.500 | #222222
+# ITEM | skate_rack | 0.80 x 0.30 x 0.50 m | rack and a board
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | SEG | skate_rack | 0.225 | 0.020 | cgrey | cgrey | 0.220,0.500 | 0.700,0.500 | #3a3e44
+GEO | CYL | skate_rack | 0.020 | 0.140 | black | black | 0.260 | 0.500 | 0.105 | #1a1a1a
+GEO | CYL | skate_rack | 0.020 | 0.140 | black | black | 0.724 | 0.500 | 0.105 | #1a1a1a
+GEO | SEG | skate_rack | 0.350 | 0.015 | black | black | 0.620,0.440 | 0.620,0.560 | #222222
+# ITEM | hoop_net | 0.90 x 0.40 x 1.20 m | backboard rim and net
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | hoop_net | 0.000 | 0.840 | 0 | cwhite | cgrey | 0.500 | 0.500 | 0.270 | 0.080 | #f0f0f0
+GEO | CYL | hoop_net | 0.840 | 1.200 | corange | corange | 0.500 | 0.560 | 0.040 | #e07020
+GEO | SEG | hoop_net | 0.420 | 0.010 | cgrey | cgrey | 0.500,0.420 | 0.500,0.600 | #888888
+# ITEM | trophy_shelf | 0.70 x 0.20 x 0.40 m | shelf and two cups
+ANCHOR | 0 | 0 | 1 | 0.5 | 0.5
+GEO | BOX | trophy_shelf | 0.060 | 0.112 | 0 | cgrey | cgrey | 0.500 | 0.500 | 0.315 | 0.070 | #8a6238
+GEO | BOX | trophy_shelf | 0.120 | 0.340 | 0 | cred | cred | 0.304 | 0.500 | 0.070 | 0.044 | #9c3030
+GEO | BOX | trophy_shelf | 0.120 | 0.280 | 0 | cnavy | cnavy | 0.500 | 0.500 | 0.070 | 0.044 | #243868
+GEO | BOX | trophy_shelf | 0.120 | 0.380 | 0 | cgreen | cgreen | 0.696 | 0.500 | 0.070 | 0.044 | #2e6a38

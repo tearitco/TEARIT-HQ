@@ -418,12 +418,13 @@ case "$VERB" in
         ;;
     huum_enter)
         # 2026-12-24 (owner: "i should be dropped into control ez af"): ONE verb that puts the player INTO the huum house, controlling, with bare hands. Steps, each RAN by hand on 2026-12-24 before this was written: archive the interior play ledger (never delete), a START row on the interior desk, project, rewrite the events (the marine row now at START.txt), the MakeHuman bodies, the held item = hand (no gun), first person. Possession itself is the page's `auto_possess=` (cells.txt), so a window that is open already controls the marine. Usage: PCHQ_PKG=<window package> sh doom_event.sh huum_enter
-        BOOKDIR="$HOUSE/@.apps/huum/huum-pchq/pieces/system/maps/huum"; export DOOM_BOOK=huum DOOM_RULES_FILE=interior.rules.pdl
-        [ -f "$BOOKDIR/interior/play.txt" ] && mv "$BOOKDIR/interior/play.txt" "$BOOKDIR/interior/play.$(date +%s).archived.txt"
-        "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start interior >/dev/null 2>&1 || exit 9
+        DX=$(sed -n "s/^desk_id=//p" "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1); case "$DX" in interior|interior_alpha|interior_beta) ;; *) DX=interior ;; esac   # the desk this window shows: the house or one of its alpha/beta copies
+        BOOKDIR="$HOUSE/@.apps/huum/huum-pchq/pieces/system/maps/huum"; export DOOM_BOOK=huum DOOM_RULES_FILE="$DX.rules.pdl"
+        [ -f "$BOOKDIR/$DX/play.txt" ] && mv "$BOOKDIR/$DX/play.txt" "$BOOKDIR/$DX/play.$(date +%s).archived.txt"
+        "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start "$DX" >/dev/null 2>&1 || exit 9
         "$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x" "$HOUSE" project >/dev/null 2>&1
-        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/interior" "$BOOKDIR/interior" >/dev/null 2>&1
-        [ -x "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" ] && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/interior" >/dev/null 2>&1
+        "$HOUSE/@.apps/doom/ops/+x/hangar_events_op.+x" "$BOOKDIR/$DX" "$BOOKDIR/$DX" >/dev/null 2>&1
+        [ -x "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" ] && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/$DX" >/dev/null 2>&1
         sh "$0" gun hand
         [ -x "$HOUSE/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x" ] && PCHQ_PKG="$PCHQ_PKG" "$HOUSE/@.apps/earth-moth/ops/+x/page_camera_hook_op.+x" "$HOUSE" huum Interior >/dev/null 2>&1 && sleep 6   # the page's camera rows (TP look_orbit: a d turn, w s tilt, like an FPS) are applied again NOW: they were not in the window arrow_config of a fresh window; the op may also set its own first camera, so first person is sent AFTER it
         SESS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" "$PCHQ_PKG/../board/state/ui.txt" 2>/dev/null | head -1); [ -n "$SESS" ] && sh "$HERE/pchq_board_action.sh" "$SESS" interact_on_only   # In: ON, so the arrows and keys reach the game
@@ -511,16 +512,16 @@ case "$VERB" in
             sh "$0" restart_game doom title
             exit $?
         fi
-        case "$DESK_NOW" in e1m1_hangar|e1m2_annex) ;; interior) [ "$HUUM" = 1 ] || exit 0 ;; *) exit 0 ;; esac
+        case "$DESK_NOW" in e1m1_hangar|e1m2_annex) ;; interior|interior_alpha|interior_beta) [ "$HUUM" = 1 ] || exit 0 ;; *) exit 0 ;; esac
         # 2026-12-23 (owner: "i cant even examine the furniture": walk in the huum interior): the PAGE the window shows picks the huum desk that is played. The interior has its own rules file (huum_interior_op
         # writes it: solid furniture, no monsters), selected by DOOM_RULES_FILE for the rules op. When the ledger's current desk differs from the page, ONE `START | desk | <page>` row is appended (a ledger row,
         # hp and ammo reset like any start); the interior and the hangar each keep their own play ledger and projection folder (PLAYDESK).
         if [ "$HUUM" = 1 ]; then
             LEDD=$(grep '^START | desk | ' "$BOOKDIR/ledger.txt" 2>/dev/null | tail -1 | sed 's/^START | desk | //')
-            if { [ "$DESK_NOW" = interior ] && [ "$LEDD" != interior ]; } || { [ "$DESK_NOW" = e1m1_hangar ] && [ "$LEDD" = interior ]; }; then
+            if { case "$DESK_NOW" in interior*) [ "$LEDD" != "$DESK_NOW" ] ;; *) false ;; esac; } || { [ "$DESK_NOW" = e1m1_hangar ] && case "$LEDD" in interior*) true ;; *) false ;; esac; }; then
                 "$HOUSE/@.apps/doom/ops/+x/doom_start_op.+x" "$HOUSE" start "$DESK_NOW" >/dev/null 2>&1 || exit 9
             fi
-            if [ "$DESK_NOW" = interior ]; then PLAYDESK=interior; DOOM_RULES_FILE=interior.rules.pdl; export DOOM_RULES_FILE; fi
+            case "$DESK_NOW" in interior*) PLAYDESK="$DESK_NOW"; DOOM_RULES_FILE="$DESK_NOW.rules.pdl"; export DOOM_RULES_FILE ;; esac
         fi
         OPBIN="$HOUSE/@.apps/doom/ops/+x/doom_hangar_op.+x"
         build_op "$OPBIN" "$HOUSE/@.apps/doom/ops/doom_hangar_op.c" || exit 9
@@ -532,7 +533,19 @@ case "$VERB" in
         # D282 (2026-12-23, owner: "pressing a direction the unit is not facing should face them once before moving them"): the KEY path sends `move <step> <look>` (the second letter is only ever sent by the engine key handler; films and harnesses call `move D`). When the facing in the projection is not the step, this press TURNS the marine to face it (one or two free `turn` rows, no monster phase) and does not step; the next press steps. Facing and walking are one rule here, not two keys.
         if [ "$A2" = move ] && [ -n "$A4" ] && [ "${GAME_FACE_DONE:-}" != 1 ]; then
             FNOW=$(sed -n 's/^facing=//p' "$BOOKDIR/$PLAYDESK/play_state.txt" 2>/dev/null | head -1)
+            # 2026-12-24 (owner: "arrows are for MOVE; look is q e w a s d, like every console FPS"): in FIRST PERSON the body faces where the camera looks, so a press never spends itself on turning toward the step: face the LOOK first (free turns, same press), then move/strafe in the step direction. Third person keeps D282 above (face the step once, then move). Camera mode read from this window's engine session.
+            FPSS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" "$PCHQ_PKG/../board/state/ui.txt" 2>/dev/null | head -1); FPCAM=$(sed -n 's/^camera_mode=//p' "$FPSS/pieces/system/bv_state.txt" 2>/dev/null | head -1)
+            if [ "$FPCAM" = 1 ]; then
+                case "$FNOW:$A4" in
+                    N:E|E:S|S:W|W:N) GAME_FACE_DONE=1 sh "$0" hangar turn R ;;
+                    N:W|W:S|S:E|E:N) GAME_FACE_DONE=1 sh "$0" hangar turn L ;;
+                    N:S|S:N|E:W|W:E) GAME_FACE_DONE=1 sh "$0" hangar turn R; GAME_FACE_DONE=1 sh "$0" hangar turn R ;;
+                esac
+                FNOW="$A4"; A3="$A3"
+            fi
+            [ "$FPCAM" = 1 ] && FNOW="FP"
             case "$FNOW:$A3" in
+                FP:*) ;;   # first person: facing was handled above, go on to the move
                 N:N|E:E|S:S|W:W) A4="$A3" ;;   # facing = the step: the look letter of the camera must not turn the marine back
                 :*) ;;
                 N:E|E:S|S:W|W:N) GAME_FACE_DONE=1 sh "$0" hangar turn R; exit $? ;;

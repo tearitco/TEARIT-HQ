@@ -1,0 +1,76 @@
+# windows.pdl: wall cells of the house that become WINDOWS (2026-12-23, owner: windows to see in and out). CONFIG, drafted by Grok on debil (judge_windows.awk, negative control run), re-judged by claude. HOUSE coordinates (before the island offset).
+# A window is a LOW wall (style.pdl WINDOW_LEVELS), solid: the engine extrudes whole levels per letter and has no transparent glass block, so you look over a sill.
+WINDOW | 6 | 8 | north exterior
+WINDOW | 6 | 47 | south exterior
+WINDOW | 10 | 8 | north exterior
+WINDOW | 10 | 47 | south exterior
+WINDOW | 14 | 8 | north exterior
+WINDOW | 14 | 47 | south exterior
+WINDOW | 18 | 8 | north exterior
+WINDOW | 18 | 47 | south exterior
+WINDOW | 22 | 8 | north exterior
+WINDOW | 22 | 47 | south exterior
+WINDOW | 26 | 8 | north exterior
+WINDOW | 26 | 47 | south exterior
+WINDOW | 30 | 8 | north exterior
+WINDOW | 30 | 47 | south exterior
+WINDOW | 34 | 8 | north exterior
+WINDOW | 34 | 47 | south exterior
+WINDOW | 38 | 8 | north exterior
+WINDOW | 38 | 47 | south exterior
+WINDOW | 42 | 8 | north exterior
+WINDOW | 42 | 47 | south exterior
+WINDOW | 46 | 8 | north exterior
+WINDOW | 46 | 47 | south exterior
+WINDOW | 50 | 8 | north exterior
+WINDOW | 50 | 47 | south exterior
+WINDOW | 54 | 8 | north exterior
+WINDOW | 54 | 47 | south exterior
+WINDOW | 58 | 8 | north exterior
+WINDOW | 58 | 47 | south exterior
+WINDOW | 62 | 8 | north exterior
+WINDOW | 62 | 47 | south exterior
+WINDOW | 66 | 8 | north exterior
+WINDOW | 66 | 47 | south exterior
+WINDOW | 70 | 8 | north exterior
+WINDOW | 70 | 47 | south exterior
+WINDOW | 74 | 8 | north exterior
+WINDOW | 74 | 47 | south exterior
+WINDOW | 78 | 8 | north exterior
+WINDOW | 78 | 47 | south exterior
+WINDOW | 82 | 8 | north exterior
+WINDOW | 82 | 47 | south exterior
+WINDOW | 86 | 8 | north exterior
+WINDOW | 86 | 47 | south exterior
+WINDOW | 90 | 8 | north exterior
+WINDOW | 90 | 47 | south exterior
+WINDOW | 94 | 8 | north exterior
+WINDOW | 94 | 47 | south exterior
+WINDOW | 98 | 8 | north exterior
+WINDOW | 98 | 47 | south exterior
+WINDOW | 102 | 8 | north exterior
+WINDOW | 102 | 47 | south exterior
+WINDOW | 3 | 11 | west exterior
+WINDOW | 105 | 11 | east exterior
+WINDOW | 3 | 15 | west exterior
+WINDOW | 105 | 15 | east exterior
+WINDOW | 3 | 19 | west exterior
+WINDOW | 105 | 19 | east exterior
+WINDOW | 3 | 23 | west exterior
+WINDOW | 105 | 23 | east exterior
+WINDOW | 3 | 27 | west exterior
+WINDOW | 105 | 27 | east exterior
+WINDOW | 3 | 31 | west exterior
+WINDOW | 105 | 31 | east exterior
+WINDOW | 3 | 35 | west exterior
+WINDOW | 105 | 35 | east exterior
+WINDOW | 3 | 39 | west exterior
+WINDOW | 105 | 39 | east exterior
+WINDOW | 3 | 43 | west exterior
+WINDOW | 105 | 43 | east exterior
+WINDOW | 53 | 36 | gym court shared
+WINDOW | 76 | 36 | pool gym shared
+WINDOW | 53 | 40 | gym court shared
+WINDOW | 76 | 40 | pool gym shared
+WINDOW | 53 | 44 | gym court shared
+WINDOW | 76 | 44 | pool gym shared

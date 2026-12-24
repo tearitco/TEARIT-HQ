@@ -1,0 +1,24 @@
+# items.index.pdl (claude 2026-12-24, starter): ITEM | name | width_m | depth_m | height_m | where(wall|table|floor) | note.  width = along x, depth = along y (front = +y) before any turn. The placer uses width and depth as the footprint.
+ITEM | persian_rug | 3.0 | 2.0 | 0.07 | floor | red field, gold border, fringe
+ITEM | round_rug | 2.0 | 2.0 | 0.05 | floor | green ring rug
+ITEM | fur_rug | 2.0 | 2.0 | 0.06 | floor | cream sheepskin
+ITEM | runner | 0.9 | 2.8 | 0.03 | floor | long hall or kitchen runner
+ITEM | bath_mat | 0.8 | 0.6 | 0.04 | floor | blue with a white stripe
+ITEM | door_mat | 0.9 | 0.6 | 0.04 | floor | brown with a pale strip
+ITEM | yoga_mat | 0.6 | 1.8 | 0.02 | floor | purple with a rolled end
+ITEM | gym_mat | 1.0 | 1.0 | 0.04 | floor | dark rubber checker tile
+ITEM | kilim | 2.8 | 3.0 | 0.03 | floor | five woven bands
+ITEM | checker_mat | 1.0 | 1.0 | 0.02 | floor | black and white kitchen tile
+ITEM | painting_landscape | 0.8 | 0.06 | 0.6 | wall | frame, sky, hill, sun
+ITEM | painting_portrait | 0.5 | 0.06 | 0.8 | wall | gold frame, head and shoulders
+ITEM | wall_clock | 0.4 | 0.08 | 0.4 | wall | round-ish clock with two hands
+ITEM | mirror | 0.64 | 0.06 | 1.0 | wall | glass in a wood frame
+ITEM | mug | 0.1 | 0.1 | 0.1 | table | red mug with a handle
+ITEM | kettle | 0.22 | 0.25 | 0.22 | table | silver kettle
+ITEM | fruit_bowl | 0.28 | 0.28 | 0.14 | table | apple, pear, orange
+ITEM | table_lamp | 0.28 | 0.28 | 0.5 | table | shaded lamp
+ITEM | plant_small | 0.4 | 0.4 | 0.62 | table | potted plant
+ITEM | books | 0.24 | 0.18 | 0.12 | table | three books stacked
+ITEM | plant_tall | 0.44 | 0.44 | 1.95 | floor | tree in a pot
+ITEM | floor_lamp | 0.4 | 0.4 | 1.8 | floor | black pole, cream shade
+ITEM | bin | 0.34 | 0.34 | 0.42 | floor | grey bin

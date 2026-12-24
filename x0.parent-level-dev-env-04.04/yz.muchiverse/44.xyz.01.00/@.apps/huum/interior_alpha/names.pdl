@@ -1,0 +1,3 @@
+# names.pdl (2026-12-24): the ALPHA copy keeps the original room ids (bed1, kitchen, ...); only its island has a name of its own. DATA, read by nothing yet.
+NAME | island | Alpha Cay
+NAME | house | Alpha House

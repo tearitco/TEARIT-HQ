@@ -1,0 +1,47 @@
+# huum interior STYLE (2026-12-23): which map LETTER, which Doom texture and which solidity each thing of huum-interior.pdl gets.
+# CONFIG (an input the build op reads, the game never writes it). One authority per fact: the room/item/door/spawn rows live in huum-interior.pdl
+# (drafted by grok on debil, read line by line by claude); this file only maps kinds to what the 3D page can draw.
+#
+# LETTER | letter | what | floor_tile | wall_tile | solid
+#   what = wall | door | floor:<material> | item:<kind>
+#   floor_tile / wall_tile = an index of the 16-texture atlas (ATLAS.txt of the huum desk): 1 grey rock, 2 orange panels, 3 white-red door, 4 green slime,
+#   5 brown dirt, 6 dark tech wall, 7 grey metal, 8 brown rock, 9 big door, 10 door track stripes, 11 blue computer tile, 12 brown door panels, 13 light grey, 14 green-grey, 15 dark vents
+#   solid = yes: the rules op refuses to walk into it (the letter joins RULE solid). Heights are NOT here: they come from the ITEM rows (metres, 1 cell = 1 m),
+#   rounded to whole levels (the engine extrudes whole levels): 0.5 m -> 1, 1.8 -> 2, 3.05 -> 3, the pool -1.5 -> -2 (a sunk surface).
+#   WALL height: WALL_LEVELS below (the Doom hangar's 12 is a hangar; a room wall is 3).
+SECTION | KEY | VALUE
+WALL_LEVELS | 3 | -
+WINDOW_LEVELS | 1 | - | a WINDOW is a low wall (a sill 1 m high): the engine has no transparent block, so one looks over it; solid, nobody walks through (2026-12-23)
+EXIT | 102 | 29 | the east end of the hall: reaching it completes the level (the rules need one exit)
+LETTER | W | wall | 1 | 13 | yes
+LETTER | X | window | 13 | 2 | yes
+LETTER | d | door | 10 | 0 | no
+LETTER | f | floor:stone | 7 | 0 | no
+LETTER | 1 | floor:wood | 14 | 0 | no
+LETTER | 2 | floor:tile | 13 | 0 | no
+LETTER | 3 | floor:court | 14 | 0 | no
+LETTER | 4 | floor:rubber | 15 | 0 | no
+LETTER | b | item:bed | 5 | 12 | yes
+LETTER | w | item:wardrobe | 5 | 12 | yes
+LETTER | n | item:nightstand | 5 | 12 | yes
+LETTER | k | item:bookshelf | 5 | 6 | yes
+LETTER | u | item:tub | 13 | 13 | yes
+LETTER | o | item:toilet | 13 | 13 | yes
+LETTER | i | item:sink | 13 | 13 | yes
+LETTER | r | item:fridge | 13 | 7 | yes
+LETTER | j | item:counter | 13 | 12 | yes
+LETTER | v | item:stove | 13 | 7 | yes
+LETTER | g | item:dining | 5 | 12 | yes
+LETTER | q | item:chair | 5 | 6 | yes
+LETTER | y | item:desk | 5 | 12 | yes
+LETTER | z | item:sofa | 5 | 11 | yes
+LETTER | m | item:coffee | 5 | 12 | yes
+LETTER | p | item:tv | 5 | 6 | yes
+LETTER | e | item:hoop | 14 | 3 | yes
+LETTER | a | item:bench | 14 | 15 | yes
+LETTER | 5 | item:treadmill | 15 | 7 | yes
+LETTER | 6 | item:benchpress | 15 | 6 | yes
+LETTER | 7 | item:rack | 15 | 7 | yes
+LETTER | 8 | item:pool | 11 | 11 | yes
+LETTER | 9 | item:steps | 13 | 13 | no
+LETTER | 0 | item:lounge | 13 | 2 | yes

@@ -1,0 +1,36 @@
+# huum_variants (2026-12-24, owner: "make the alpha and beta level copy, white walls, different floors, the beta island has different names"): the same house built from interior_alpha/ and interior_beta/ (HUUM_VARIANT=alpha|beta) into desks interior_alpha and interior_beta, with its OWN rules file. Hand values: the wall letter W takes atlas tile 13 (the lightest tile, SHAWN2: "white" is light grey, a pure white texture is NOT in the atlas) in both copies and 2 (orange panels) in the original; the beta rooms are named dawn dusk ember frost spring brook galley study promenade lounge arena forge lagoon while their KINDS (bedroom, kitchen ...) stay, because the decor rules read kinds; every copy still builds (windows=47 of 74, 68 items) and carries auto_possess. NEGATIVE controls: the original style still has tile 2; the original data has no beta names; the alpha cells.txt differs from the original cells.txt.
+RESULTS | ../results/huum_variants.txt
+CASE    | huum_variants
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/hi.+x | $HOUSE/@.apps/huum/ops/huum_interior_op.c | -lm
+COPY | @.apps/rmmc/biomes.pdl | house/@.apps/rmmc/biomes.pdl
+COPY | @.apps/rmmc/animals.pdl | house/@.apps/rmmc/animals.pdl
+COPY | &.widgits/board-viewer/data/body_models.pdl | house/&.widgits/board-viewer/data/body_models.pdl
+COPYDIR | @.apps/huum/interior | house/@.apps/huum/interior
+COPYDIR | @.apps/huum/interior_alpha | house/@.apps/huum/interior_alpha
+COPYDIR | @.apps/huum/interior_beta | house/@.apps/huum/interior_beta
+COPYDIR | @.apps/doom/hangar | house/@.apps/doom/hangar
+COPYDIR | @.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/e1m1_hangar
+RUN | grep | -c | LETTER . W . wall . 1 . 13 | $HOUSE/@.apps/huum/interior_alpha/style.pdl
+EXPECT_OUT | 1 | alpha-walls-use-atlas-tile-13-the-light-one
+RUN | grep | -c | LETTER . W . wall . 1 . 13 | $HOUSE/@.apps/huum/interior_beta/style.pdl
+EXPECT_OUT | 1 | beta-walls-use-atlas-tile-13
+RUN | grep | -c | LETTER . W . wall . 1 . 2 . yes | $HOUSE/@.apps/huum/interior/style.pdl
+EXPECT_OUT | 1 | negative-control-the-original-walls-are-still-tile-2
+RUN | grep | -c | ROOM . dawn . bedroom | $HOUSE/@.apps/huum/interior_beta/huum-interior.pdl
+EXPECT_OUT | 1 | beta-rooms-have-their-own-ids-and-keep-their-kind
+RUN | grep | -c | ROOM . galley . kitchen | $HOUSE/@.apps/huum/interior_beta/huum-interior.pdl
+EXPECT_OUT | 1 | the-galley-is-still-a-kitchen-by-kind
+RUN | grep | -c | dawn | $HOUSE/@.apps/huum/interior/huum-interior.pdl
+EXPECT_OUT | 0 | negative-control-the-original-has-no-beta-names
+RUN | sh | -c | HUUM_VARIANT=alpha $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build 2>&1 \p tail -1
+EXPECT_OUT | interior_alpha | alpha-builds-into-its-own-desk
+RUN | sh | -c | HUUM_VARIANT=beta $T/hi.+x $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum build 2>&1 \p tail -1
+EXPECT_OUT | interior_beta | beta-builds-into-its-own-desk
+RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
+RUN | sh | -c | M=$T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum; ls $M \p grep rules.pdl \p tr '\n' ' '; grep -c auto_possess=rig:asa $M/interior_alpha/cells.txt $M/interior_beta/cells.txt \p tr '\n' ' '; cmp -s $M/interior/cells.txt $M/interior_alpha/cells.txt && echo SAME-CELLS \p\p echo CELLS-DIFFER
+EXPECT_OUT | interior_alpha.rules.pdl interior_beta.rules.pdl interior.rules.pdl | each-copy-has-its-own-rules-file
+EXPECT_OUT | interior_alpha/cells.txt:1 | alpha-carries-auto-possess
+EXPECT_OUT | interior_beta/cells.txt:1 | beta-carries-auto-possess
+EXPECT_OUT | CELLS-DIFFER | the-alpha-cells-differ-from-the-original-white-walls-other-floors
+CLEAN |
