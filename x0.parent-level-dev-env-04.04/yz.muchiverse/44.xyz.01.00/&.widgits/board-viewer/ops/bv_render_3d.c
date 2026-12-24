@@ -506,8 +506,11 @@ static void maker_read_hotspots(const char *dir) {
  * read with the desk (the cells.marker reload); a missing file = no edits, every other desk unchanged. Capped at BV_VOXEDIT_MAX rows. */
 #define BV_VOXEDIT_MAX 16384   /* D182: was 4096 (the multi-storey building alone is 900+ cells); equal to MAXVE in rmmc_project_op.c, which refuses (exit 6) above it */
 static struct { short x, z, lvl; unsigned short slot; unsigned char shape; } g_ve[BV_VOXEDIT_MAX];   /* shape (D195): optional 5th column, 0 full cube, 1 slab, 2..5 stair (high side +z +x -z -x): the GPU shader draws the cell as that shape; the CPU fallback still draws a full cube (STOPGAP, remove when the OpenMP loop gets the same sub-box test) */ static int g_ve_n = 0;
+/* 2026-12-24 (owner: "i wanna see long and lat under minimaps in sf/sc"): the desk's geo.txt = `<west lon> <north lat> <metres per cell>` (rows run north to south); the HUD prints the selector cell's `lat, lon` under the corner map. No file = nothing drawn, every other desk unchanged. */
+static struct { int ok; double lon0, lat0, m; } g_latlon;
 static void maker_read_voxedit(const char *dir) {
     char path[4400], line[128]; snprintf(path, sizeof(path), "%s/voxedit.txt", dir); g_ve_n = 0;
+    { char gp[4400]; snprintf(gp, sizeof(gp), "%s/geo.txt", dir); g_latlon.ok = 0; FILE *gf = fopen(gp, "r"); if (gf) { double a, b, c; if (fscanf(gf, "%lf %lf %lf", &a, &b, &c) == 3 && c > 0) { g_latlon.lon0 = a; g_latlon.lat0 = b; g_latlon.m = c; g_latlon.ok = 1; } fclose(gf); } }
     FILE *f = fopen(path, "r"); if (!f) return;
     while (fgets(line, sizeof(line), f) && g_ve_n < BV_VOXEDIT_MAX) {
         int x, z, l, s, sh = 0; if (line[0] == '#' || sscanf(line, "%d %d %d %d %d", &x, &z, &l, &s, &sh) < 4) continue;
@@ -2914,6 +2917,11 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
     /* milestone C minimap stacks in the SAME corner, right after the
      * text lines (n may be 0 - that's fine, it just starts at pad). */
     bv_draw_minimap(pdl, pad, top_anchor, right_anchor, n * row_h);
+    if (g_latlon.ok && g_mm_hit.valid) {   /* lat, lon of the selector cell under the corner map (equirectangular, fine at one block) */
+        char gt[64]; double lat = g_latlon.lat0 - (double)sely * g_latlon.m / 110574.0, lon = g_latlon.lon0 + (double)selx * g_latlon.m / (111320.0 * cos(lat * 3.14159265358979 / 180.0));
+        snprintf(gt, sizeof(gt), "%.5f, %.5f", lat, lon);
+        bv_blit_text(g_mm_hit.x + g_mm_hit.w - (int)strlen(gt) * GLYPH_PX_W, g_mm_hit.y + g_mm_hit.h + 3, gt, 255, 255, 255, 1, 1);   /* right-aligned to the map box so the chat panel never clips it */
+    }
 }
 
 /* clipped flat-fill rect, shared by the minimap's backing/cells/border/
