@@ -151,6 +151,10 @@ case "$VERB" in
         # A real toggle (owner 2026-11-18: In: must behave like the desktop rpg-edit and pc-hq tab): Enter engages Interact Mode, but once engaged Enter is only a game key, so the way OUT is Esc (27) in the session's keyboard history (the same line petslike_core writes to leave INT). Before this a second click did nothing and only Esc on the keyboard left it.
         if interact_on; then printf 'KEY_PRESSED: 27\n' >> "$H2"; else engage_key; fi
         ;;
+    interact_on_only)
+        # 2026-12-24 (owner: "dropped into control ez af"): engage In ONLY if it is off; never the toggle's Esc when it is already on (the `interact` verb above would LEAVE In). Used by doom_event.sh huum_enter.
+        interact_on || engage_key
+        ;;
     autotick)
         # The clock tab of the toolbar: play / pause the game clock of THIS board's world (the same flag the pc-hq ']' key flips, world_01 autotick_enabled;
         # pc_clock_daemon runs the day while it is 1). Starting it resets the baseline so a pause does not count as elapsed time.

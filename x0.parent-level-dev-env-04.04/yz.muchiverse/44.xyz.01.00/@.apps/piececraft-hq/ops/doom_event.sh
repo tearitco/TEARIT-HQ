@@ -426,6 +426,7 @@ case "$VERB" in
         [ -x "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" ] && "$HOUSE/@.apps/huum/ops/+x/huum_mesh_op.+x" "$BOOKDIR/interior" >/dev/null 2>&1
         sh "$0" gun hand
         first_person_start
+        SESS=$(sed -n 's/^bv_session=//p' "$PCHQ_PKG/board/state/ui.txt" 2>/dev/null | head -1); [ -n "$SESS" ] && sh "$HERE/pchq_board_action.sh" "$SESS" interact_on_only   # In: ON, so the arrows and keys reach the game
         exit 0
         ;;
     start_game|restart_game)

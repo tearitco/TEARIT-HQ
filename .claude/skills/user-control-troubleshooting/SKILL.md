@@ -19,10 +19,10 @@ Real keys through the relay file (append-only), In: ON: `KEY_PRESSED: <decimal>`
 ## 3. The acceptance matrix (all rows must pass on a NEW window, each a photo or a harness case)
 | # | Check | Status 2026-12-24 |
 |---|---|---|
-| 1 | a new window opens CONTROLLING the player; the HUD `poss <name>` names who | FAIL (HUD says `poss - press ] to take a body`) |
-| 2 | arrows move that person (keyboard) | not re-tested |
+| 1 | a new window opens CONTROLLING the player; the HUD `poss <name>` names who | PASS 2026-12-24 (auto_possess, engine patch, a new window showed `poss rig:asa`) |
+| 2 | arrows move that person (keyboard) | PASS with In: ON (play.txt MOVE rows; judge by the ledger, not the cursor file); In: off = dead; `huum_enter` engages In only if off (on to no-op seen, off to on NOT seen) |
 | 3 | the pad's left stick does the same as the arrows | not re-tested |
-| 4 | first person shows HUMAN hands, no gun, when no weapon is chosen | FAIL (a voxel pistol from the Doom hotbar) |
+| 4 | first person shows HUMAN hands, no gun, when no weapon is chosen | PARTIAL: no gun (item=hand), but a blocky voxel arm with a teal cube, not a human hand |
 | 5 | third person, free roam, bird's eye all show the possessed person | not re-tested |
 | 6 | the hotbar shows the book's items, not Doom ammo | FAIL (pistol22, 22 ammo, KEYS) |
 | 7 | `]` and `[` cycle the residents and the HUD names the one possessed | `]` works (took rig:asa), `[` not tested |
@@ -36,3 +36,8 @@ Update this table in the same commit as any control fix.
 
 ## 5. When it is sorted
 Write what changed into the huum plan doc (`16.game/HUUM-HOUSE-SYSTEMS-...-PLAN-2026-12-24.md`) section 3, run `controls_check_op ... gate`, keep the matrix above current, and only then say "works".
+
+## 6. Learned 2026-12-24 (night)
+- **A relay letter key is not a real key.** `KEY_PRESSED: 117` reaches the engine only when Interact is armed AND the X window has focus (`g_x11_window_focused`, set by a real X KeyPress; only Esc forces it). `bv_keys` writes the ENGINE file and skips both gates. So a relay test of y/u/i/o can fail while the owner's real keys work: use `bv_keys` to prove the engine and say so; arrows and digits do pass through the relay.
+- **Judge a Doom-path body by the ledger.** A `rig:` token in a doom-rules book moves through `DOOM_HANGAR:move` rows (`play.txt`, `play_state.txt`, `events.txt`), never the xelector cursor file.
+- **One verb drops you in:** `PCHQ_PKG=<window package> sh @.apps/piececraft-hq/ops/doom_event.sh huum_enter` (archive play ledger, START row, project, events, bodies, held=hand, In on if off, first person). Possession itself is the page's `auto_possess=` line.
