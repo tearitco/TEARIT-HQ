@@ -19,4 +19,5 @@ Invoke-Tool "gcc" ($cf + @("-Wno-cast-function-type", "-I", $tb, "-c", (Join-Pat
 Invoke-Tool 'gcc' ($cf + @('-c', "$ops\harness_posix_init_win.c", '-o', "$obj\init.o"))
 if (Test-Path -LiteralPath "$wp\house_posix.a") { Remove-Item -LiteralPath "$wp\house_posix.a" }
 Invoke-Tool 'ar' @('rcs', "$wp\house_posix.a", "$obj\compat.o", "$obj\more.o", "$obj\init.o", "$obj\utf8.o")
-Write-Host 'OK harness_case_op.exe, harness_verdict_op.exe, win-path\gcc.exe, win-path\house_posix.a'
+Invoke-Tool "$wp\gcc.exe" ($cf + @('-o', "$wp\pgrep.exe", "$ops\win_pgrep_op.c"))
+Write-Host 'OK harness_case_op.exe, harness_verdict_op.exe, win-path\gcc.exe, win-path\house_posix.a, win-path\pgrep.exe'

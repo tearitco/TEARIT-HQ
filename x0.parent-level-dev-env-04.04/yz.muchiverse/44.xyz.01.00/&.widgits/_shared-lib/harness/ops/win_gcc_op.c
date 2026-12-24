@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
         snprintf(inc, sizeof inc, "%s\\win-compat", self); snprintf(pre, sizeof pre, "khtpm_win_compat_prelude.h");      /* by bare name, so it is found in the -isystem folder and its warnings do not count under -Werror */
         snprintf(lib, sizeof lib, "%s\\more", inc);
         av[n++] = q("-D__USE_MINGW_ANSI_STDIO=1"); av[n++] = q("-DNOMINMAX"); av[n++] = q("-isystem"); av[n++] = q(lib); av[n++] = q("-isystem"); av[n++] = q(inc);
-        av[n++] = q("-include"); av[n++] = q(pre); av[n++] = q("-include"); av[n++] = q("house_posix_more.h");
+        av[n++] = q("-include"); av[n++] = q("house_hide.h"); av[n++] = q("-include"); av[n++] = q(pre); av[n++] = q("-include"); av[n++] = q("house_posix_more.h");
     }
     for (int i = 1; i < argc; i++) {
         if (i == oi && link) { const char *b = strrchr(argv[i], '/'); if (!strrchr(b ? b : argv[i], '.')) { snprintf(outexe, sizeof outexe, "%s.exe", argv[i]); av[n++] = q(outexe); continue; } }

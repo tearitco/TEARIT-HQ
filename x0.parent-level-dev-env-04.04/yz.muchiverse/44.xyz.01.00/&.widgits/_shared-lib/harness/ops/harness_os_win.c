@@ -28,7 +28,15 @@ static char *hw_realpath(const char *in, char *out) {
 
 #ifdef HARNESS_CASE_OP
 #define mkdir(path, mode) _mkdir(path)
-#define lstat(path, st) stat((path), (st))
+static int hw_lstat(const char *p, struct stat *st) {      /* a link to a folder is not a folder: the clean-up must remove the link and never what it points to */
+    DWORD a = GetFileAttributesA(p); WIN32_FIND_DATAA d; HANDLE h; int r = stat(p, st);
+    if (a == INVALID_FILE_ATTRIBUTES || !(a & FILE_ATTRIBUTE_REPARSE_POINT) || (h = FindFirstFileA(p, &d)) == INVALID_HANDLE_VALUE) return r;
+    FindClose(h); if (d.dwReserved0 != IO_REPARSE_TAG_SYMLINK && d.dwReserved0 != IO_REPARSE_TAG_MOUNT_POINT) return r;
+    memset(st, 0, sizeof *st); st->st_mode = _S_IFREG | _S_IREAD; return 0;
+}
+#define lstat(path, st) hw_lstat((path), (st))
+#include <ftw.h>
+#include "../../../../_.monads/_.livedesk-taskbar/ops/win-compat/more/ftw.h"
 #define setenv(k, v, o) _putenv_s((k), (v))
 #define unsetenv(k) _putenv_s((k), "")
 static int hw_rename(const char *a, const char *b) { return MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING) ? 0 : -1; }

@@ -139,7 +139,7 @@ unsigned alarm(unsigned secs);
 #define F_SETFL 4
 #endif
 #ifndef S_ISLNK
-#define S_ISLNK(m) 0
+#define S_ISLNK(m) (((m) & 0170000) == 0120000)
 #endif
 #ifndef O_SYNC
 #define O_SYNC 0
@@ -153,9 +153,20 @@ int house_open(const char *path, int flags, ...); FILE *house_fopen(const char *
 #define freopen house_freopen
 int house_stat(const char *p, struct khtpm_stat *s);      /* with nanoseconds, and x bits on .+x files and scripts */
 #define khtpm_stat(p, s) house_stat((p), (s))
-#define lstat(p, s) house_stat((p), (s))
+int house_lstat(const char *path, struct khtpm_stat *s);
+#define lstat(p, s) house_lstat((p), (s))
 int house_access(const char *p, int mode);
 #define access house_access
+int house_fstat(int fd, struct khtpm_stat *s); ssize_t house_readlink(const char *p, char *buf, size_t n);      /* /proc/<pid>/exe and cwd, and symbolic links; EINVAL for anything else */
+#define khtpm_fstat(f, s) house_fstat((f), (s))
+#define readlink house_readlink
+#define fdatasync(fd) fsync(fd)
+int house_getppid(void);
+#undef getppid
+#define getppid() house_getppid()
+ssize_t house_pread(int fd, void *b, size_t n, long long off); ssize_t house_pwrite(int fd, const void *b, size_t n, long long off);
+#define pread house_pread
+#define pwrite house_pwrite
 ssize_t house_read(int fd, void *b, size_t n); ssize_t house_write(int fd, const void *b, size_t n); int house_close(int fd); int house_fcntl(int fd, int cmd, ...); int house_poll(struct pollfd *p, unsigned long n, int ms);
 #define read house_read
 #define write house_write
@@ -200,4 +211,15 @@ long sysconf(int name);
 #define getuid() 1000
 #define geteuid() 1000
 #define getgid() 1000
+/* glibc lets a program point stdout at another stream; MinGW's stdout is not a variable */
+#include <stdio.h>
+extern FILE *house_stdout;
+#undef stdout
+#define stdout house_stdout
+#define printf(...) fprintf(house_stdout, __VA_ARGS__)
+#define vprintf(f, a) vfprintf(house_stdout, (f), (a))
+#define puts(s) (fputs((s), house_stdout) < 0 ? EOF : fputc('\n', house_stdout))
+#undef putchar
+#define putchar(c) fputc((c), house_stdout)
+#define HOUSE_MORE_WANT_DUP 1      /* see house_hide.h */
 #endif

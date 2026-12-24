@@ -186,11 +186,13 @@ int khtpm_fclose(FILE *fp) {
         if (g_ms[i].fp != fp) continue;
 
         fflush(fp);
-        if (fseek(fp, 0L, SEEK_SET) != 0) {
+        /* The length is read at the END. Until 2026-12-24 the stream was rewound
+         * first, so the length was always 0 and every buffer came out empty. */
+        long n = fseek(fp, 0L, SEEK_END) == 0 ? ftell(fp) : -1;
+        if (n < 0 || fseek(fp, 0L, SEEK_SET) != 0) {
             *g_ms[i].ptr = NULL; *g_ms[i].sizeloc = 0;
         } else {
-            long n = ftell(fp);
-            if (n < 0) n = 0;
+
             char *buf = (char *)malloc((size_t)n + 1);
             if (!buf) {
                 *g_ms[i].ptr = NULL; *g_ms[i].sizeloc = 0;
@@ -248,8 +250,8 @@ int khtpm_win_rename(const char *oldp, const char *newp) {
  *
  * flock(2) on a POSIX fd is an advisory whole-file lock that the kernel
  * arbitrates between processes; on Windows the faithful equivalent is
- * LockFileEx() on the OS handle behind the CRT descriptor. Byte-range 0 is
- * the conventional "the whole file" span, and because the lock is attached
+ * LockFileEx() on the OS handle behind the CRT descriptor. The lock is on
+ * one byte behind any real content, and because the lock is attached
  * to the HANDLE rather than to the process, it is genuinely visible to
  * every other process that opens the same lockfile - which is the entire
  * purpose of #.desktop/livedesk_popup.lock.
@@ -260,48 +262,39 @@ int khtpm_win_rename(const char *oldp, const char *newp) {
  *     contended lock fail at once, which is what
  *     popup_lock_acquire()'s retry loop (entity.c:3299) spins on. Without it
  *     that loop would block inside the kernel and the retry never iterates.
- *   - flock() keeps the lock per open-file-description, and re-locking an
- *     already-locked fd is a no-op rather than an error, so LOCK_EX after
- *     LOCK_EX succeeds. LockFileEx() on a range the process already holds
- *     also succeeds, so that falls out for free. */
+ *   - flock() keeps the lock per open-file-description, and locking the
+ *     same open file again works instead of waiting for itself. */
 int flock(int fd, int operation) {
     HANDLE h = (HANDLE)_get_osfhandle(fd);
     if (h == (HANDLE)-1 || h == NULL) { errno = EBADF; return -1; }
-    /* LockFileEx counts bytes as a signed 64-bit length from the current
-     * file position; cover the whole file from offset 0. */
+    /* One byte far behind the end of any file (2026-12-24): a Windows lock also
+     * stops other programs from READING the locked bytes, which flock does not,
+     * and the holder of a house lock writes its name into the file. */
     OVERLAPPED ov;
     ZeroMemory(&ov, sizeof(ov));
-    ov.Offset     = 0;
-    ov.OffsetHigh = 0;
-    DWORD flags = 0;
-    if (operation & LOCK_NB) flags |= LOCKFILE_FAIL_IMMEDIATELY;
-    if (operation & LOCK_EX) {
-        if (!LockFileEx(h, flags, 0, 0xFFFFFFFF, 0xFFFFFFFF, &ov)) {
-            /* Contended (ERROR_LOCK_VIOLATION) or a real I/O failure. flock
-             * reports EWOULDBLOCK for "someone else holds it", which is what
-             * the caller's retry loop tests for. */
+    ov.OffsetHigh = 0x7fffffff;
+    if (operation & (LOCK_EX | LOCK_SH)) {
+        /* Without LOCKFILE_EXCLUSIVE_LOCK the lock is a shared one: until
+         * 2026-12-24 LOCK_EX passed 0 here and two holders both got it. The
+         * same open file may lock again on Linux; here it would wait for
+         * itself, so its own lock is given up first (flock also converts in
+         * two steps). */
+        DWORD flags = (operation & LOCK_EX) ? LOCKFILE_EXCLUSIVE_LOCK : 0;
+        OVERLAPPED un = ov;
+        if (operation & LOCK_NB) flags |= LOCKFILE_FAIL_IMMEDIATELY;
+        UnlockFileEx(h, 0, 1, 0, &un);
+        if (!LockFileEx(h, flags, 0, 1, 0, &ov)) {
             DWORD err = GetLastError();
-            errno = (err == ERROR_LOCK_VIOLATION) ? EWOULDBLOCK : EIO;
-            return -1;
-        }
-        return 0;
-    }
-    if (operation & LOCK_SH) {
-        /* LockFileEx has no shared mode: the Windows equivalent of flock's
-         * shared lock is an exclusive lock, which is stricter but never
-         * incorrect - it can only make callers wait, never let two holders
-         * into the critical section at once. */
-        if (!LockFileEx(h, flags, 0, 0xFFFFFFFF, 0xFFFFFFFF, &ov)) {
-            DWORD err = GetLastError();
-            errno = (err == ERROR_LOCK_VIOLATION) ? EWOULDBLOCK : EIO;
+            errno = (err == ERROR_LOCK_VIOLATION || err == ERROR_IO_PENDING) ? EWOULDBLOCK : EIO;
             return -1;
         }
         return 0;
     }
     if (operation & LOCK_UN) {
-        if (!UnlockFileEx(h, 0, 0xFFFFFFFF, 0xFFFFFFFF, &ov)) {
+        if (!UnlockFileEx(h, 0, 1, 0, &ov)) {
             DWORD err = GetLastError();
-            errno = (err == ERROR_NOT_LOCKED) ? EBADF : EIO;
+            if (err == ERROR_NOT_LOCKED) return 0;      /* as on Linux */
+            errno = EIO;
             return -1;
         }
         return 0;
