@@ -1,0 +1,18 @@
+# kang_track.pdl (2026-12-24): the PLACEHOLDER circuit of page kang, 1 cell = 1 m. A smooth closed loop through 12 control points, about 1 km. THE ENGINE REJECTS BOARDS OVER 512 x 512 CELLS (bv_render_3d.c maker_load, line 677): a 760 x 460 first try loaded nothing. This is M0 (a road to stand on); the friend's real routes replace the P rows when Grok's job R1 reads them (see 16.game/RACES-KANG-FROM-RIVA-HTML-PLAN-2026-12-24.md).
+TRACK | kang
+GRID | 500 | 300
+ROAD | 12
+CAR | sedan | 10
+CHECK | 150
+P | 79 | 150
+P | 125 | 72
+P | 217 | 46
+P | 309 | 65
+P | 395 | 46
+P | 447 | 104
+P | 421 | 176
+P | 342 | 222
+P | 263 | 196
+P | 191 | 254
+P | 112 | 248
+P | 66 | 209

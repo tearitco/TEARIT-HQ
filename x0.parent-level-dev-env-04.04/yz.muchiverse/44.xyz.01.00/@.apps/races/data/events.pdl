@@ -1,0 +1,8 @@
+# events.pdl (2026-12-24): the FIVE events of the friend's game, copied as DATA (READ: game_tail.js lines 1499 to 1503, the table `Us`). `route` names one of the friend's three road objects (sn = the main coast road, Is and gc = two other routes; GUESS at what they are until job R1 reads them); start_s and length are in the friend's distance units, taken as metres (GUESS); pace = the AI rivals' speed for a street race (GUESS: m/s); target = the time to beat for a time trial (GUESS: seconds).
+# EVENT | id | name | type | route | length_m | pace | target_s
+EVENT | riviera | Riviera Rush | street race | sn | 1870 | 27 | -
+EVENT | cima | Cima Alta | time trial | Is | -1 | - | 119
+EVENT | porto | Porto Sprint | street race | sn | 2060 | 28 | -
+EVENT | golden | Golden Hour | time trial | sn | 2520 | - | 91
+EVENT | skyline | Skyline Run | street race | gc | -1 | 29 | -
+# length -1 = the whole route (the friend writes route.len minus a margin: Cima Alta len-67, Skyline Run len-55)

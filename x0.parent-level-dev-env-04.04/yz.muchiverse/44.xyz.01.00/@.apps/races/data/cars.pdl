@@ -1,0 +1,8 @@
+# cars.pdl (2026-12-24): the FIVE cars of the friend's racing game (Riva, "Costa Vela"), copied as DATA. READ = copied from the source, game_tail.js lines 1190 to 1194 (the friend's `np` table). Columns: id | brand | name | engine text | hp | top_kmh (field `v`) | acc_s (field `acc`, taken as 0 to 100 km/h seconds: GUESS, the unit is not stated) | grip (field `grip`, relative: 1.00 = baseline) | length_m | width_m | height_m (fields L W H, as written: the source units may be a model scale, GUESS) | colour.
+# The numbers feed the house's vehicle mechanics later (vox_op vehicles, mech chains); nothing here is a rule.
+# CAR | id | brand | name | engine | hp | top_kmh | acc_s | grip_x100 | L_x100 | W_x100 | H_x100 | colour
+CAR | veloce | AURELIA | Veloce S | 4.0 L V8 BITURBO | 720 | 331 | 2.9 | 104 | 231 | 102 | 119 | #FF3905
+CAR | strada | BELLANDI | Strada 12 | 6.5 L V12 | 812 | 349 | 3.1 | 96 | 246 | 100 | 131 | #9E1535
+CAR | kestrel | ASTER | Kestrel R | 3.8 L FLAT SIX | 575 | 309 | 3.2 | 113 | 221 | 97 | 134 | #31CBB2
+CAR | fulmine | VOLTA | Fulmine X | QUAD MOTOR EV | 1080 | 367 | 2.4 | 97 | 237 | 105 | 114 | #3C60F5
+CAR | tempesta | ORSINI | Tempesta | 5.2 L V10 | 764 | 342 | 2.8 | 108 | 233 | 104 | 121 | #FFC714

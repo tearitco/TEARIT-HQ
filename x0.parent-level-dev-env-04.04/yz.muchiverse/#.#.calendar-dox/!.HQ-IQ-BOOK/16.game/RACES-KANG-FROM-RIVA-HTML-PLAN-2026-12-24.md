@@ -1,0 +1,54 @@
+# Races, page kang: a copy job from a friend's HTML racing game (plan, 2026-12-24)
+
+Owner 2026-12-24: "a copy job from html to our .pdl events for a racing game, it includes cars, levels etc. Call the book `races` and the page `kang`. My friend made it for us to steal into our house so we could play together. We can outfit these cars with the same mechanics, and real drivers; there is a lot we can appropriate into events, FSM, concept banks as well. Put that on the todo and decide how to manage. Let me play race kang soon."
+
+Labels: **READ** = read from the source file, **RAN** = I ran it, **GUESS** = inferred, say so. Status words: proven, building, planned.
+
+## 1. The source (READ) and a caution
+- File `/home/no/Downloads/Riva.html` (597 KB, "RIVA - Costa Vela", written 2026-12-24 by the owner's friend): the bundled **three.js** (MIT) plus the friend's own code, about 115 KB once split into lines (`/tmp/mf/races/riva_game_tail.js`, scratch, not in the repo).
+- **Do not commit `Riva.html` or the split code.** It is the friend's work, this repo is now mirrored in a public archive, and nobody has asked the friend for a licence line. Derived FACTS (a car's horsepower, an event's name) are in the book; code is not. **Ask the friend** for permission to publish derived data and credit before the next public archive.
+- Data found (RAN, read by me): five cars (`np` table: name, brand, engine text, hp 575 to 1080, top speed 309 to 367, 0 to 100 time 2.4 to 3.2, grip 0.96 to 1.13, dimensions, colour) and five events (`Us` table: three street races with an AI `pace` 27 to 29, two time trials with `target` 119 and 91, on three route objects `sn`, `Is`, `gc`). Now in `@.apps/races/data/cars.pdl` and `events.pdl`.
+
+## 2. What exists today (M0, RAN 2026-12-24)
+- Book `@.apps/races` (layout copied from the working Charleston book): `game.pdl` with one desk `kang`, `data/` (cars, events, the track definition), `ops/race_track_op.c`.
+- `race_track_op <track.pdl> <desk dir>`: closed Catmull-Rom loop through control points, road cells, start line, `cells.txt`, `map.txt`, the sampled centre line and checkpoints in `route.pdl`, a start grid in `events.txt` (the sedan and the marine). kang today: 12 control points, a 1,007 m lap, 6 checkpoints (a PLACEHOLDER: the friend's real routes replace the points).
+- **Engine limit found by running it: boards over 512 x 512 cells are rejected** (`bv_render_3d.c` maker load). My first kang was 760 x 460 and loaded nothing (`events_read=0`).
+- The sedan and pickup rigs and the detailed skins (`car_skin_op`) are copied into the desk.
+
+## 3. Reuse map (one authority per fact; do not write what exists)
+| Need | Already in the house | Note |
+|---|---|---|
+| A drivable car with speed and fuel | `@.apps/vox/ops/vox_op.c` vehicles (`speed_um`, `rem_um`), case `rmmc_fuel` (46 checks, one stale check to fix) | the races car should BE a vox vehicle |
+| Keys to verbs | `@.apps/rmmc/ops/rmmc_driver.c` (tails the key relay, plays verb pages) | copy the shape for `races_driver` |
+| AI rivals on the road | `road_path_op` + `traffic_loop_op` + `traffic_events_op` (SF traffic) | rivals = cars with a `pace` along `route.pdl` |
+| Car look | `car_skin_op`, rigs `sedan`, `pickup`, seated driver pose 20 | five friend cars need five skins (colour from `cars.pdl`) |
+| Drivetrain and fuel | `mech_chain_op`, `ballistics_op` pattern (strike, muzzle, flight) | engine to wheel force as a chain; energy per litre as a RULE |
+| Laps, times, medals | the ledger (append-only rows) | a lap row per crossing, derived best times, no state file (no ghost data) |
+| Rules | D92: every rule is an op called by an event page | `race_op` (checkpoints, laps, finish), `race_physics_op` |
+
+## 4. Milestones (each ends in a photo or a harness case; "plays" means a person can drive)
+- **M0 (done):** the track exists on a board. NOT yet photographed: the first window was empty because of the 512 cap (fixed, being re-photographed).
+- **M1 drive:** the possessed car moves with arrows through a `races_driver` (reuse `rmmc_driver` and a vox vehicle); a chase camera. Proof: a clip of a lap in first and top-down view (owner's film rule).
+- **M2 race:** `race_op`: start line, countdown, 6 checkpoints, lap timer, finish, retry, best time from the ledger. Case with hand values.
+- **M3 rivals:** AI cars along `route.pdl` at the friend's `pace`.
+- **M4 the friend's cars and numbers:** five cars with their hp, top speed and acceleration as RULE rows; a drivetrain chain and fuel.
+- **M5 the friend's real routes:** needs Grok job R1 (`RIVA-ANATOMY.md`). If a route exceeds 512 cells: 2 m per cell (and halve speeds), or desk chunks, or raise the engine cap (design-choice question, decision log).
+- **M6 two players:** the friend and the owner on one track (the existing seat and relay model).
+Honest estimate: M1 is the next work block, not minutes; I will not call anything playable before M1 has a clip.
+
+## 5. Management decision (design-choice test)
+1. One authority per fact: the book `races` owns tracks (pages) and its data; vehicle physics stays in `vox_op`; laps live in the ledger.
+2. Modular: one page per track (kang first), tracks are DATA (`track.pdl`), cars are DATA (`cars.pdl`), rules are ops.
+3. Scalable: the tenth track is a 12-line file; the tenth car is one row and one skin call.
+4. Long term: the same cars get real drivers (hai pals) and the same mechanics as the gun and fuel work.
+5. Cost: more files than copying the friend's single script, but the friend's JavaScript physics cannot run in our house (no JS, D92). Alternative rejected: embedding the HTML in a browser window (not ours, not an event, not testable by our harness).
+Roles: **Grok** drafts data and docs (job R1 anatomy, B1 ballistics wiring) into a delivery folder; **free workers** draft bounded ops with a hand-valued judge; **Claude** installs, judges, photographs and commits.
+
+## 6. TODO: what to appropriate from the friend's game (events, FSM, concept banks)
+**Concept bank rows to write when each is built** (every concept names its op and case; BUILT only with a hand-valued case): tyre grip and the friction circle; aerodynamic drag 1/2 rho Cd A v^2 (the same formula as `ballistics_op flight`); power and top speed (P = F v); acceleration from the 0 to 100 time; weight transfer; slipstream; nitrous oxide (chemistry: oxygen release, energy); banking; day and night (sun position, the existing `rmmc_sun_op`); fuel energy per litre (READ gasoline about 34 MJ per litre; link to `rmmc_fuel`).
+**FSMs to model as pages and ledger rows:** race (grid, countdown, racing, finished, retired), AI rival (follow route at pace, catch-up), event menu (free roam, garage, events, pause), camera (chase, bonnet, orbit; the friend has a C key), garage (car and paint choice: `colors` and `spec` rows).
+**Things to read from the source (job R1):** road generation, banking, the grip and drift formula, nitrous numbers, the AI pace rule, medals, HUD fields (speed dial, minimap, progress bar).
+**Where this list lives:** here (section 6 is the todo); a one-line pointer in `16.game/00-INDEX.md`. AGENTS.md and the roadmap index are the owner's and were not edited.
+
+## 7. Next
+Photograph kang (M0), then M1. Fuel and ballistics wiring ride in parallel as Grok drafts (jobs R1 and B1 posted, pending the owner's Approve in the co-lab window).
