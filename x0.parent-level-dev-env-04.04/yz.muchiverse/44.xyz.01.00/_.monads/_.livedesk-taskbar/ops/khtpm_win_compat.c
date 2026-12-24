@@ -81,12 +81,20 @@ int waitpid(int pid, int *status, int options) {
  * appended POSIX st_mtim needs filling in. */
 static void khtpm_stat_fill(struct khtpm_stat *out, const struct _stat64 *real) {
     memcpy(out, real, sizeof(struct _stat64));
-    /* NTFS/HFS stat exposes whole seconds only, so tv_nsec is honestly 0
-     * rather than a fabricated sub-second value. The dock-peer gate in
-     * core_render.c:1856-1859 still detects changes, just at 1s
-     * resolution. */
+    /* The C runtime reports whole seconds only; khtpm_stat_time() puts the
+     * file system's own 100 ns time over it when that can be read. */
     out->st_mtim.tv_sec  = (time_t)real->st_mtime;
     out->st_mtim.tv_nsec = 0;
+}
+
+/* 2026-12-24: a canvas or a vars file rewritten twice in one second at the
+ * same size looked unchanged, so the second picture came late or never. */
+static void khtpm_stat_time(struct khtpm_stat *out, const FILETIME *w) {
+    ULONGLONG t = ((ULONGLONG)w->dwHighDateTime << 32 | w->dwLowDateTime);
+    if (t < 116444736000000000ULL) return;      /* no time, or before 1970 */
+    t -= 116444736000000000ULL;
+    out->st_mtim.tv_sec  = (time_t)(t / 10000000);
+    out->st_mtim.tv_nsec = (long)(t % 10000000) * 100;
 }
 
 int khtpm_stat(const char *path, struct khtpm_stat *out) {
@@ -94,6 +102,8 @@ int khtpm_stat(const char *path, struct khtpm_stat *out) {
     if (!path || !out) { errno = EINVAL; return -1; }
     if (_stat64(path, &real) != 0) return -1;
     khtpm_stat_fill(out, &real);
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    if (GetFileAttributesExA(path, GetFileExInfoStandard, &d)) khtpm_stat_time(out, &d.ftLastWriteTime);
     return 0;
 }
 
@@ -102,6 +112,8 @@ int khtpm_fstat(int fd, struct khtpm_stat *out) {
     if (!out) { errno = EINVAL; return -1; }
     if (_fstat64(fd, &real) != 0) return -1;
     khtpm_stat_fill(out, &real);
+    FILETIME w;
+    if (GetFileTime((HANDLE)_get_osfhandle(fd), NULL, NULL, &w)) khtpm_stat_time(out, &w);
     return 0;
 }
 
