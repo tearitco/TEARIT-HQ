@@ -1,0 +1,2 @@
+/* Windows programs read file names and arguments in the old code page unless their manifest says UTF-8; the house has emoji in folder names. 24 = RT_MANIFEST */
+1 24 "harness_utf8.manifest"
