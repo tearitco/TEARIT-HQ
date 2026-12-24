@@ -598,6 +598,30 @@ static int kill_set(int cls, const char *only_comm, int scripts_first, const cha
     return nv;
 }
 
+/* owner 2026-12-24 ("it should kill chrome before lifedesk, and even an individual tab if possible"): end ONE Chrome tab, the heaviest renderer process (a tab or an extension host runs as `chrome --type=renderer`), not the whole browser. Only a renderer using at least 25 percent of a core counts as the culprit; if no single one does (the load is spread over many tabs) this returns 0 and the caller falls back to the old whole-Chrome step. LyfeDesk is never touched here. */
+static int kill_chrome_tab(const char *why) {
+    int best = -1; double bp = 0;
+    for (int i = 0; i < ncur; i++) {
+        Proc *p = &cur[i];
+        if (p->cls != 1 || strcmp(p->comm, "chrome") || p->uid != (int)getuid() || p->pid == self_pid || p->pct < 25.0) continue;
+        char path[64], cl[1024]; size_t n = 0; snprintf(path, sizeof path, "/proc/%d/cmdline", p->pid);
+        FILE *f = fopen(path, "r"); if (f) { n = fread(cl, 1, sizeof cl - 1, f); fclose(f); }
+        for (size_t k = 0; k < n; k++) { if (!cl[k]) cl[k] = ' '; }
+        cl[n] = 0;
+        if (!strstr(cl, "--type=renderer")) continue;
+        if (p->pct > bp) { bp = p->pct; best = i; }
+    }
+    if (best < 0) return 0;
+    Proc *p = &cur[best];
+    logf_("%s | %s pid=%d %.0f%% one chrome tab (renderer)", cfg.dry_run ? "WOULD-KILL" : "KILL", why, p->pid, p->pct);
+    if (cfg.dry_run) return 0;
+    unsigned long long st = p->start; int pid = p->pid;
+    kill(pid, SIGTERM); usleep(1500000); blocked = 1;
+    int hard = 0; if (still_same(pid, st)) { kill(pid, SIGKILL); hard++; }
+    logf_("KILLED | %s: one tab ended (%d needed SIGKILL)", why, hard);
+    return 1;
+}
+
 /* ---- the EMERGENCY tier (owner 2026-12-14: "cpu froze, add back the emergency free worker / lyfedesk kills, but only for emergencies") ----
  * Why: on 2026-12-14 ~15:45 the machine hard-froze (reboot) while the guard sat at WARN/ACT: ffmpeg 350 %, a python TTS 369 %, Chrome 124 %, die 88 C, the house only 2 %.
  * The ACT path refuses to blame a small house and only ASKS about outside programs (the dialog timed out to No), so nothing was ended in time. The free workers were
@@ -1056,7 +1080,11 @@ int main(int argc, char **argv) {
             logf_("ACT | %s", summary);
             cooldown_until = now + cfg.cooldown_s;
             int ended = 0;
-            int chrome_n = cfg.kill_chrome_first ? kill_set(1, "chrome", 0, "chrome first (owner rule 2026-12-13)") : 0;
+            int chrome_n = 0;
+            if (cfg.kill_chrome_first) {
+                chrome_n = kill_chrome_tab("chrome tab first (owner rule 2026-12-24)");   /* one tab, not the whole browser */
+                if (!chrome_n) chrome_n = kill_set(1, "chrome", 0, "chrome first (owner rule 2026-12-13)");
+            }
             if (chrome_n > 0) {
                 chrome_pending = 1; recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;
                 logf_("ACT | ended %d chrome processes first; the house is ended only if the load stays hot AND the house is a real share of the machine (the free workers are never ended by the guard: owner 2026-12-14, they are offloaded to the Mac instead)", chrome_n);
@@ -1093,7 +1121,7 @@ int main(int argc, char **argv) {
                     logf_("ACT | still %.0f%% after chrome and the house is %.0f%% of the machine: ended %d house processes", busy, hs2, e2);
                 } else {
                     logf_("ACT | still %.0f%% after chrome but the house is only %.0f%% of the machine (< %d%%): the house is KEPT, asking about the outside culprit", busy, hs2, cfg.house_min_pct);
-                    need_ask = 1; recheck_at = now;
+                    if (cfg.kill_chrome_first && kill_chrome_tab("another chrome tab (still hot)")) { chrome_pending = 1; recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0; } else { need_ask = 1; recheck_at = now; }
                 }
             } else logf_("RECOVERED | load drained to %.0f%% after chrome was ended; the house was kept", busy);
         }
