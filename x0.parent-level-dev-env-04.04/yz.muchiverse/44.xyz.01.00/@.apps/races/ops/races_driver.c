@@ -8,6 +8,7 @@
  * It ends itself when the session folder is gone or the window shows another desk. Exit 0 ok | 2 usage | 3 no desk or car row | 4 no session after 90 s | 9 a rule is missing. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/races_driver.+x ops/races_driver.c -lm */
 #define _GNU_SOURCE
 #include "race_physics.c"
+#include "race_rules.c"
 #include <errno.h>
 #include <stdarg.h>
 #include <sys/stat.h>
@@ -29,7 +30,7 @@ static void led(const char *fmt, ...) {
 }
 typedef struct { char path[1400]; long long cur; } Relay;
 static int relay_poll(Relay *r, int *keys, int cap) {   /* new lines since the cursor: the first integer of each line is the key code */
-    struct stat st; if (stat(r->path, &st) != 0) return 0;
+    struct stat st; if (stat(r->path, &st) != 0) { if (r->cur < 0) r->cur = 0; return 0; }   /* no file yet: whatever the engine writes first is new (the first key press was lost when the cursor jumped to the end of a file that appeared later) */
     if (r->cur < 0 || r->cur > st.st_size) r->cur = r->cur < 0 ? st.st_size : 0;
     if (st.st_size == r->cur) return 0;
     FILE *f = fopen(r->path, "r"); if (!f) return 0; fseek(f, (long)r->cur, SEEK_SET); char ln[200]; int n = 0;
@@ -52,12 +53,25 @@ static void put_changed(const char *path, const char *buf, size_t n) {
     char cur[2048]; FILE *f = fopen(path, "r"); if (f) { size_t got = fread(cur, 1, sizeof cur, f); int more = fgetc(f) != EOF; fclose(f); if (!more && got == n && !memcmp(cur, buf, n)) return; }
     char t[1800]; snprintf(t, sizeof t, "%s.tmp", path); f = fopen(t, "w"); if (!f) return; fwrite(buf, 1, n, f); fclose(f); rename(t, path);
 }
-static void dash_write(const char *path, const RaceCar *c, const RacePar *p, const RaceIn *in, int road, double trip_m) {
+static void fmt_time(char *o, size_t z, long ms) { if (ms < 0) { snprintf(o, z, "--:--.-"); return; } snprintf(o, z, "%ld:%02ld.%ld", ms / 60000, (ms / 1000) % 60, (ms % 1000) / 100); }
+static void dash_write(const char *path, const RaceCar *c, const RacePar *p, const RaceIn *in, int road, double trip_m, const RaceRun *r, const RaceTrack *tr) {
     static const char *pt[8] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
     double deg = fmod(c->yaw * 180.0 / M_PI + 90.0, 360.0); if (deg < 0) deg += 360.0; int hd = (int)floor((deg + 22.5) / 45.0) % 8;
     const char *dr = in->hb ? "HANDBRAKE" : (in->thr && c->v < -0.1) ? "BRAKING" : in->thr ? "GAS" : in->brk ? (c->v > 0.5 ? "BRAKE" : "REVERSE") : fabs(c->v) > 0.5 ? "COAST" : "PARKED";
-    char b[512]; int n = snprintf(b, sizeof b, "l0=TRIP %d m   %s %d\nl1=%s   %s\nl2=TOP %d km/h\nl3=SPEED %d km/h\n", (int)llround(trip_m), pt[hd], (int)llround(deg), road ? "ROAD" : "OFF ROAD", dr, (int)llround(p->top_mps * 3.6), (int)llround(fabs(c->v) * 3.6));
+    char l0[64], t1[40], b1[40], tt[40]; fmt_time(t1, sizeof t1, r->state == 0 ? 0 : r->state == 2 ? r->finish_ms : r->t_ms); fmt_time(b1, sizeof b1, r->best_ms); fmt_time(tt, sizeof tt, r->finish_ms);
+    if (r->state == 0) { long left = (tr->countdown_ms - r->t_ms + 999) / 1000; if (left > 0) snprintf(l0, sizeof l0, "GET READY   %ld", left); else snprintf(l0, sizeof l0, "GO!"); }
+    else if (r->state == 2) snprintf(l0, sizeof l0, "FINISHED   %s", tt);
+    else snprintf(l0, sizeof l0, "LAP %d/%d   CHECKPOINT %d/%d", r->lap + 1, tr->laps, r->cp_next > tr->n_cp ? tr->n_cp : r->cp_next - 1, tr->n_cp);
+    char b[700]; int n = snprintf(b, sizeof b, "l0=%s\nl1=TIME %s   BEST %s\nl2=%s %d   TRIP %d m\nl3=%s   %s   NITRO %d\nl4=TOP %d km/h\nl5=SPEED %d km/h\n", l0, t1, b1, pt[hd], (int)llround(deg), (int)llround(trip_m),
+        road ? "ROAD" : "OFF ROAD", dr, (int)llround(c->boost), (int)llround(p->top_mps * 3.6), (int)llround(fabs(c->v) * 3.6));
     if (n > 0 && n < (int)sizeof b) put_changed(path, b, (size_t)n);
+}
+/* a camera VIEW key of the engine's state file (never game state): replace or append `key=value`, atomically */
+static void state_set(const char *path, const char *key, const char *val) {
+    FILE *f = fopen(path, "r"); if (!f) return; char *buf = malloc(16384), ln[400]; if (!buf) { fclose(f); return; } size_t n = 0; int done = 0; size_t kl = strlen(key);
+    while (fgets(ln, sizeof ln, f)) { if (!strncmp(ln, key, kl) && ln[kl] == '=') { n += (size_t)snprintf(buf + n, 16384 - n, "%s=%s\n", key, val); done = 1; } else if (n + strlen(ln) < 16000) { size_t l = strlen(ln); memcpy(buf + n, ln, l); n += l; } }
+    fclose(f); if (!done) n += (size_t)snprintf(buf + n, 16384 - n, "%s=%s\n", key, val);
+    char t[1800]; snprintf(t, sizeof t, "%s.rtmp", path); f = fopen(t, "w"); if (f) { fwrite(buf, 1, n, f); fclose(f); rename(t, path); } free(buf);
 }
 int main(int argc, char **argv) {
     if (argc < 6) { fputs("usage: races_driver <house> <pkg> <desk> <car id> <car rig> [--no-enter]\n", stderr); return 2; }
@@ -90,37 +104,55 @@ int main(int argc, char **argv) {
         led("POSSESS | %lld | %s", now_ms(), cur);
     }
     char feed[1700]; { char d1[1500]; snprintf(d1, sizeof d1, "%s/pieces/display", pkg); mkdir(d1, 0755); snprintf(feed, sizeof feed, "%s/hud_lines.txt", d1); }
-    double trip = 0; long long last_dash = 0;
-    long long until[5] = { 0, 0, 0, 0, 0 }, last = now_ms(), last_pos = 0, last_chk = 0, last_poss = 0; RaceIn in = { 0, 0, 0, 0, 0 }, lastin = in; double lx = -1e9, lz = -1e9, lyaw = 0, lv = 1e9; int first = 1;
-    led("START | %lld | %s | %s | %.1f %.1f", now_ms(), desk, car, c.x, c.z);
+    char routep[1700], bvs[1700], cfgp[1700]; snprintf(routep, sizeof routep, "%s/route.pdl", dir); snprintf(bvs, sizeof bvs, "%s/pieces/system/bv_state.txt", ses); snprintf(cfgp, sizeof cfgp, "%s/pieces/system/arrow_config.txt", pkg);
+    RaceTrack TR; if (rr_load(rules, routep, &TR)) { fputs("races_driver: no route or a race rule is missing\n", stderr); return 9; }
+    { const char *ss = getenv("RACES_START_S");   /* TEST OPTION (never set by the page hook): put the car on route sample N, heading along the route, so a harness or a photo run can reach the first checkpoint in seconds */
+      if (ss && *ss) { FILE *rf = fopen(routep, "r"); char rl2[200]; int want_i = atoi(ss); while (rf && fgets(rl2, sizeof rl2, rf)) { int i2; double x2, z2, y2; if (sscanf(rl2, "S | %d | %lf | %lf | %lf", &i2, &x2, &z2, &y2) == 4 && i2 == want_i) { c.x = x2; c.z = z2; c.yaw = y2 * M_PI / 180.0; cdir = dir_of(c.yaw, cdir); led("TESTSTART | %d", want_i); break; } } if (rf) fclose(rf); } }
+    RaceRun run; rr_init(&run); const double sx = c.x, sz = c.z, syaw = c.yaw; const int sdir = cdir;
+    double trip = 0, cyaw = -1; long long last_dash = 0, last_cam = 0; int fix_pending = 0, chase = 0;
+    long long until[6] = { 0, 0, 0, 0, 0, 0 }, last = now_ms(), last_pos = 0, last_chk = 0, last_poss = 0; RaceIn in = { 0, 0, 0, 0, 0 }, lastin = in; double lx = -1e9, lz = -1e9, lyaw = 0; int first = 1;
+    led("START | %lld | %s | %s | %.1f %.1f | laps %d cps %d", now_ms(), desk, car, c.x, c.z, TR.laps, TR.n_cp);
     for (;;) {
         long long t = now_ms(); double dt = (t - last) / 1000.0; if (dt > 0.1) dt = 0.1; last = t;
-        int keys[40]; int n = relay_poll(&rl[0], keys, 40); n += relay_poll(&rl[1], keys + n, 40 - n);
-        for (int i = 0; i < n; i++) { switch (keys[i]) { case 1002: until[0] = t + HOLD_MS; break; case 1003: until[1] = t + HOLD_MS; break; case 1000: until[2] = t + HOLD_MS; until[3] = 0; break; case 1001: until[3] = t + HOLD_MS; until[2] = 0; break; case 32: until[4] = t + HOLD_MS; break; default: break; } }
-        in.thr = t < until[0]; in.brk = t < until[1]; in.steer = (t < until[2]) - (t < until[3]); in.hb = t < until[4]; in.nitro = 0;
-        if (memcmp(&in, &lastin, sizeof in)) { led("INPUT | %lld | %d %d %d %d", t, in.thr, in.brk, in.steer, in.hb); lastin = in; }
+        int keys[40]; int n = relay_poll(&rl[0], keys, 40); n += relay_poll(&rl[1], keys + n, 40 - n); int do_reset = 0;
+        for (int i = 0; i < n; i++) { switch (keys[i]) { case 1002: until[0] = t + HOLD_MS; break; case 1003: until[1] = t + HOLD_MS; break; case 1000: until[2] = t + HOLD_MS; until[3] = 0; break; case 1001: until[3] = t + HOLD_MS; until[2] = 0; break; case 32: until[4] = t + HOLD_MS; break; case 110: until[5] = t + HOLD_MS; break; case 65360: do_reset = 1; break; default: break; } }
+        if (do_reset) { memset(&c, 0, sizeof c); c.boost = P.tank; c.x = sx; c.z = sz; c.yaw = syaw; cdir = sdir; rr_init(&run); trip = 0; memset(until, 0, sizeof until); first = 1; led("RESET | %lld", t); }
+        in.thr = t < until[0]; in.brk = t < until[1]; in.steer = (t < until[2]) - (t < until[3]); in.hb = t < until[4]; in.nitro = t < until[5];
+        if (run.state == 0) memset(&in, 0, sizeof in);   /* nobody drives during the countdown */
+        if (memcmp(&in, &lastin, sizeof in)) { led("INPUT | %lld | %d %d %d %d %d", t, in.thr, in.brk, in.steer, in.hb, in.nitro); lastin = in; }
         int ix = (int)floor(c.x), iz = (int)floor(c.z), road = (map && ix >= 0 && iz >= 0 && ix < mw && iz < mh) ? (map[(size_t)iz * mw + ix] == 'R' || map[(size_t)iz * mw + ix] == 'H') : 0;
         int moving = fabs(c.v) > 0.01 || fabs(c.rate) > 0.001 || in.thr || in.brk || in.steer;
         if (moving) race_step(&c, &in, &P, road, dt);
         if (mw > 0 && (c.x < 1 || c.z < 1 || c.x > mw - 2 || c.z > mh - 2)) { c.x = rp_clamp(c.x, 1, mw - 2); c.z = rp_clamp(c.z, 1, mh - 2); c.v = 0; }   /* the edge of the map is a wall */
+        { int which = 0, ev = rr_step(&run, &TR, c.x, c.z, (long)(dt * 1000.0 + 0.5), &which);   /* the race rules: a cache of the ledger rows below */
+            if (ev == RR_GO) led("GO | %lld", t); else if (ev == RR_CP) led("CP | %lld | %d | %ld", t, which, run.t_ms);
+            else if (ev == RR_LAP) led("LAP | %lld | %d | %ld", t, which, run.last_lap_ms); else if (ev == RR_FINISH) led("FINISH | %lld | %ld | %ld", t, run.finish_ms, run.best_ms); }
         if (fabs(c.x - lx) > 0.005 || fabs(c.z - lz) > 0.005 || fabs(c.yaw - lyaw) > 0.002 || first) {
             int nd = dir_of(c.yaw, cdir); cdir = nd; ix = (int)floor(c.x); iz = (int)floor(c.z); char tmp[1700]; snprintf(tmp, sizeof tmp, "%s.tmp", evp); FILE *f = fopen(tmp, "w");
             if (f) { fprintf(f, "%d %d 190 40 40 rig:%s 0 %d 0 %.3f %.3f\n%d %d 200 160 120 rig:eli 0 %d 20 %.3f %.3f\n", ix, iz, rig, cdir, c.x - ix - 0.5, c.z - iz - 0.5, ix, iz, cdir, c.x - ix - 0.5, c.z - iz - 0.5); fclose(f); if (rename(tmp, evp) == 0) bump(ses); }
             lx = c.x; lz = c.z; lyaw = c.yaw; first = 0;
         }
         if (moving && t - last_pos > 2000) { led("POS | %lld | %.2f %.2f %.3f %.2f", t, c.x, c.z, c.yaw, c.v); last_pos = t; }
-        if (fabs(c.v - lv) > 0.5) lv = c.v;
-        trip += fabs(c.v) * dt; if (t - last_dash > 150) { dash_write(feed, &c, &P, &in, road, trip); last_dash = t; }
-        if (enter && t - last_poss > 4000) {   /* keep the car possessed: a page change (kang to slug and back) clears the xelector's possession; take it again when the state is EMPTY (a body the player chose, like the driver, is left alone) */
+        trip += fabs(c.v) * dt; if (t - last_dash > 150) { dash_write(feed, &c, &P, &in, road, trip, &run, &TR); last_dash = t; }
+        if (t - last_cam > 100) {   /* CHASE CAMERA (TP | chase_yaw | 1): the third-person eye swings behind the car's heading. cam_yaw = 90 - heading (degrees; yaw 180 looks north); eased, written only in third person */
+            last_cam = t; static long long cfg_t = 0; if (t - cfg_t > 1000) { char v[40]; v[0] = 0; kv(cfgp, "chase_yaw", v, sizeof v); chase = atoi(v) == 1; cfg_t = t; }
+            if (chase) { char v[40]; v[0] = 0; kv(bvs, "camera_mode", v, sizeof v);
+                if (atoi(v) == 2) { double want_y = fmod(90.0 - c.yaw * 180.0 / M_PI + 720.0, 360.0); if (cyaw < 0) { v[0] = 0; kv(bvs, "cam_yaw", v, sizeof v); cyaw = v[0] ? atof(v) : want_y; }
+                    double d = fmod(want_y - cyaw + 540.0, 360.0) - 180.0; if (fabs(d) > 1.0) { cyaw = fmod(cyaw + d * 0.25 + 720.0, 360.0); char s[24]; snprintf(s, sizeof s, "%d", (int)llround(cyaw) % 360); state_set(bvs, "cam_yaw", s); bump(ses); } } else cyaw = -1; }
+        }
+        if (enter && t - last_poss > 4000) {   /* keep the car possessed: a page change clears the xelector's possession. State EMPTY: take the next body, and once more if that landed on the driver (both are bodies; the car is the intended one). A body picked later is left alone. */
             char xs2[1500], cur2[200]; snprintf(xs2, sizeof xs2, "%s/pieces/xelector_01/state.txt", pkg); cur2[0] = 0; kv(xs2, "possessed_id", cur2, sizeof cur2);
-            if (!cur2[0] || !strcmp(cur2, "none") || !strcmp(cur2, "-")) { char c3[3200]; snprintf(c3, sizeof c3, "'%s/&.widgits/board-viewer/tools/+x/bv_keys.+x' '%s' ']' >/dev/null 2>&1", house, ses); if (system(c3)) { /* best effort */ } led("REPOSSESS | %lld", t); }
+            int empty = !cur2[0] || !strcmp(cur2, "none") || !strcmp(cur2, "-"); char c3[3200]; snprintf(c3, sizeof c3, "'%s/&.widgits/board-viewer/tools/+x/bv_keys.+x' '%s' ']' >/dev/null 2>&1", house, ses);
+            if (empty) { if (system(c3)) { /* best effort */ } led("REPOSSESS | %lld", t); fix_pending = 1; }
+            else if (fix_pending && strcmp(cur2, want)) { if (system(c3)) { /* best effort */ } led("REPOSSESS2 | %lld | %s", t, cur2); fix_pending = 0; }
+            else fix_pending = 0;
             last_poss = t;
         }
         if (t - last_chk > 1000) {   /* leave when the engine session is gone or the window shows another desk */
             last_chk = t; struct stat st; if (stat(ses, &st) != 0 || !engine_alive(ses)) break;
             char wp[1500], did[100]; snprintf(wp, sizeof wp, "%s/pieces/world_01/state.txt", pkg); if (kv(wp, "desk_id", did, sizeof did) && strcmp(did, desk)) break;
         }
-        struct timespec ts = { 0, (long)(moving ? TICK_MS : 100) * 1000000L }; nanosleep(&ts, NULL);   /* 20 Hz while driving, 10 Hz parked */
+        struct timespec ts = { 0, (long)(moving || run.state == 0 ? TICK_MS : 100) * 1000000L }; nanosleep(&ts, NULL);   /* 20 Hz while driving or counting down, 10 Hz parked */
     }
     led("END | %lld", now_ms()); free(map); return 0;
 }

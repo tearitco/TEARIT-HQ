@@ -7,5 +7,6 @@ TP | tp_height | 4
 TP | tp_look_down_deg | 10
 TP | tp_lift | 3
 TP | bird_follow | 1
+TP | chase_yaw | 1
 TP | bird_height | 28
 TP | bird_down | 1

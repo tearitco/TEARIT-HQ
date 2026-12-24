@@ -52,3 +52,5 @@ RULE | steer_ease_press_x10 | 66
 RULE | steer_ease_release_x10 | 101
 RULE | yaw_ease_x10 | 90
 RULE | yaw_ease_handbrake_x10 | 47
+RULE | laps | 3
+RULE | checkpoint_radius_m | 14

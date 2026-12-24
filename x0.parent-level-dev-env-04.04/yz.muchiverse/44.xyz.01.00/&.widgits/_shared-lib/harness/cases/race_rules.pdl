@@ -1,0 +1,25 @@
+# race_rules (2026-12-24, D92): the race as a pure op (countdown, checkpoints IN ORDER, laps, lap times, finish). A scripted car follows the kang centre line (1007 m) at 20 m/s in 50 ms steps. HAND values: a lap is 1007 / 20 = 50.35 s, so laps 2 and 3 read 50350 and 50400 ms (the detection step is 50 ms); lap 1 starts on the line, so it is shorter by the head start of the entry radius (49700 ms); three laps finish at 150450 ms. A SHORTCUT past CP3 must not count: the first lap then needs the car to pass CP3 on the SECOND circuit, so it reads 2 x 50.35 - 0.65 = 100.05 s.
+RESULTS | ../results/race_rules.txt
+CASE    | race_rules
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rr.+x | $HOUSE/@.apps/races/ops/race_rules_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/races/ops/race_track_op.c | -lm
+RUN | sh | -c | mkdir -p $T/k && $T/rt.+x $HOUSE/@.apps/races/data/kang_track.pdl $T/k && test -s $T/k/route.pdl && echo route-made
+RUN | $T/rr.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | run | 20
+EXPECT_OUT | laps=3 | three-laps-are-completed
+EXPECT_OUT | state=2 | the-race-is-finished-after-the-last-lap
+EXPECT_OUT | lap2_ms=50350 | hand-value-1007-m-at-20-mps-is-50.35-s
+EXPECT_OUT | lap3_ms=50400 | hand-value-within-one-50-ms-step-of-50.35-s
+EXPECT_OUT | lap1_ms=49700 | hand-value-lap-1-is-shorter-by-the-entry-radius-head-start
+EXPECT_OUT | finish_ms=150450 | the-finish-time-is-the-sum-of-the-laps
+RUN | $T/rr.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | run | 20 | skip
+EXPECT_OUT | lap1_ms=100050 | hand-value-a-shortcut-past-CP3-does-not-count-the-lap-needs-a-second-circuit
+EXPECT_OUT | state=1 | negative-control-not-finished-after-the-shortcut-run
+RUN | sh | -c | sed 's/RULE \p checkpoint_radius_m \p 14/RULE \p checkpoint_radius_m \p 0/' $HOUSE/@.apps/races/rules.pdl > $T/m1.pdl; $T/rr.+x $T/m1.pdl $T/k/route.pdl run 20
+EXPECT_OUT | laps=0 | MUTANT-a-zero-checkpoint-radius-reaches-nothing-so-no-lap
+RUN | sh | -c | sed 's/RULE \p laps \p 3/RULE \p laps \p 1/' $HOUSE/@.apps/races/rules.pdl > $T/m2.pdl; $T/rr.+x $T/m2.pdl $T/k/route.pdl run 20
+EXPECT_OUT | finish_ms=49700 | MUTANT-a-one-lap-race-finishes-after-lap-1
+RUN | sh | -c | $T/rr.+x $HOUSE/@.apps/races/rules.pdl /nonexistent/route.pdl run 20 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-no-route-exits-3
+RUN | sh | -c | grep -v checkpoint_radius $HOUSE/@.apps/races/rules.pdl > $T/m3.pdl; $T/rr.+x $T/m3.pdl $T/k/route.pdl run 20 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=9 | negative-control-a-missing-rule-exits-9
