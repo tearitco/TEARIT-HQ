@@ -73,7 +73,7 @@ static int viewers(char pk[][PL], int max) {
         snprintf(ep, sizeof ep, "/proc/%ld/environ", pid); if (!(env = slurp(ep, &len))) continue;
         for (i = 0; i < (size_t)len; i += strlen(env + i) + 1) if (!strncmp(env + i, "PCHQ_PKG=", 9)) {
             char sp[PL], *st; long sl; snprintf(sp, sizeof sp, "%s/pieces/world_01/state.txt", env + i + 9);
-            if ((st = slurp(sp, &sl))) { if (strstr(st, "map_id=huum") && strstr(st, "desk_id=interior")) { snprintf(pk[n], PL, "%s", env + i + 9); n++; } free(st); }
+            if ((st = slurp(sp, &sl))) { if (strstr(st, "map_id=huum") && strstr(st, "desk_id=interior\n")) { snprintf(pk[n], PL, "%s", env + i + 9); n++; } free(st); }
             break;
         }
         (void)e; free(env);

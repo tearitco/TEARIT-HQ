@@ -25,7 +25,8 @@ bv_compose_frame
 hit_frame
 
 li x6, 0
-li x7, 8
+# idle ticks between slow-trigger dispatches: 30 (~500 ms), was 8 (~130 ms = 7.5 bv_dispatch process spawns a second on an idle window; audit 2026-12-24)
+li x7, 30
 read_pos x3, "pieces/display/bv_screen_changed.txt"
 
 # LOOP EXIT (owner 2026-10-26: "have loops exit as well"): every 480 passes (~8 s, 0.12 spawns/s) run loop_guard. It ends this loop (SIGTERM to the VM)

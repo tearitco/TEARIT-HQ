@@ -22,10 +22,10 @@ read_pos x7, "pieces/display/pc_screen_changed.txt"
 # FOOTPRINT (owner 2026-10-25: "keep our own footprint managed"): pc_menu_input with key 0 is the engine's command pump (it drains
 # widget_cmds/inbox.txt, mirrors the HUD tick, notices a piece change). It used to be exec'd on EVERY idle tick (two process spawns,
 # ~15 a second). The pal VM's own read_pos (a file size, no process) now says when the inbox holds a command, and the pump
-# otherwise runs on every 6th idle tick (~180 ms) for the slow work. The inbox is the REAL instance's (../../.. from this
+# otherwise runs on every 12th idle tick (~360 ms; was every 6th, ~180 ms = 5.5 process spawns a second on an idle window, audit 2026-12-24) for the slow work. The inbox is the REAL instance's (../../.. from this
 # session folder pieces/sessions/<id> is the instance root), the same file pc_menu_input drains.
 li x6, 0
-li x5, 6
+li x5, 12
 
 # LOOP EXIT (owner 2026-10-26: "have loops exit as well"): when the board-viewer loop of this stack finds its engine gone it appends a byte to
 # <instance>/pieces/system/stack_stop.txt (board-viewer ops/loop_guard.c). This loop compares that file's SIZE with the size it saw at boot (marker
