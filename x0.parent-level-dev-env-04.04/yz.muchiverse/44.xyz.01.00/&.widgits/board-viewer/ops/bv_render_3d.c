@@ -471,6 +471,7 @@ typedef struct {
     unsigned short *under; unsigned char *udep, *usink; int under_any;
     int rock;               /* cells.txt rock_slot=: atlas slot painted on the hung (negative z) blocks; 0 = the cell floor tile. */
     int nocard;             /* cells.txt furniture_cards=0: this desk is TERRAIN, a glyph of height 2 is a 2-high column, never a table card (the editor view.pdl event_draw=billboard turned every height-2 glyph of the rmmc island into a tile-less card over a black fill, seen 2026-11-25). */
+    char autoposs[64];      /* cells.txt auto_possess=<token> (2026-12-24, plan HUUM-HOUSE-SYSTEMS section 3): the token a page-bound window possesses when its xelector row has no glyph (load_xelector); empty = nobody, the old behaviour */
     int evsink;             /* cells.txt event_lift=2 (huum island, 2026-12-23): event_lift=1 PLUS a sunk glyph (negative EXTRUDE: land below the floor, the house on a mountain) lowers an event onto the column top, lift = -zs; plain event_lift=1 keeps every other desk unchanged */
     int evlift;             /* cells.txt event_lift=1 (D114, the voxel desk): a map event stands ON TOP of its column (the extrusion height of its map.txt glyph minus the floor level) instead of inside it. */
     int space;              /* cells.txt space_sky=1 (2026-12-19): this page gets the globe pages' space background (dark sky, stars, sun, moon) while staying flat. */
@@ -661,6 +662,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "axis=side", 9) == 0) g_mk.side = 1;
             else if (strncmp(line, "event_lift=1", 12) == 0) g_mk.evlift = 1;
             else if (strncmp(line, "event_lift=2", 12) == 0) { g_mk.evlift = 1; g_mk.evsink = 1; }
+            else if (strncmp(line, "auto_possess=", 13) == 0) { snprintf(g_mk.autoposs, sizeof g_mk.autoposs, "%.63s", line + 13); g_mk.autoposs[strcspn(g_mk.autoposs, "\r\n")] = 0; }
             else if (strncmp(line, "globe=1", 7) == 0) g_mk.globe = 1;
             else if (strncmp(line, "gpal_", 5) == 0 && line[5] >= '0' && line[5] <= '7' && line[6] == '=') { int gt = line[5] - '0'; float gr, gg, gb, gh; if (sscanf(line + 7, "%f,%f,%f,%f", &gr, &gg, &gb, &gh) == 4) { g_mk.gpal[gt][0] = gr; g_mk.gpal[gt][1] = gg; g_mk.gpal[gt][2] = gb; g_mk.gpal[gt][3] = gh; g_mk.gpal_on = 1; } }
             else if (strncmp(line, "space_sky=1", 11) == 0) g_mk.space = 1;
@@ -1365,6 +1367,17 @@ static int desk_token_cell(const char *root, const char *poss, int *tx, int *ty)
     while (!found && fgets(ln, sizeof ln, f)) { int ex, ey, r, g, b; char nm[64]; if (sscanf(ln, "%d %d %d %d %d %63s", &ex, &ey, &r, &g, &b, nm) == 6 && !strcmp(nm, poss)) { *tx = ex; *ty = ey; found = 1; } }
     fclose(f); return found;
 }
+static void bv_set_kv_str(const char *path, const char *key, const char *val);
+/* AUTO POSSESS (2026-12-24, owner: "why am i not controlling anyone"; plan HUUM-HOUSE-SYSTEMS section 3): a fresh window of a page whose cells.txt says `auto_possess=<token>` opens CONTROLLING that token, ONCE per window (the possession is written to the xelector state.txt like a `]` press, so the arrows follow it; releasing it with the release key is respected afterwards). A page with no such line (every other desk) is untouched. */
+static void xel_auto_possess(const char *state_path) {
+    static char applied[200]; char tag[200];
+    if (!g_mk.autoposs[0] || !strcmp(g_mk.autoposs, "none")) return;
+    snprintf(tag, sizeof tag, "%.100s|%.60s", state_path, g_mk.autoposs); if (!strcmp(applied, tag)) return;
+    snprintf(applied, sizeof applied, "%s", tag);
+    if (g_xelector_possessed_id[0] && strcmp(g_xelector_possessed_id, "none") != 0 && strcmp(g_xelector_possessed_id, "-") != 0) return;   /* already controlling someone */
+    snprintf(g_xelector_possessed_id, sizeof g_xelector_possessed_id, "%s", g_mk.autoposs);
+    bv_set_kv_str(state_path, "possessed_id", g_mk.autoposs); bv_set_kv_str(state_path, "last_possessed_id", g_mk.autoposs);
+}
 static void load_xelector(const char *root) {
     g_xelector_present = 0;
     g_tf_set = 0;
@@ -1410,6 +1423,7 @@ static void load_xelector(const char *root) {
     }
     fclose(f);
     g_xelector_present = (have_x && have_y && have_z);
+    if (g_xelector_present) xel_auto_possess(path);
 #ifndef BV_NO_TOKEN_FOLLOW
     {   int tx, ty;   /* D118: follow a possessed game-driven token (see desk_token_cell) */
         if (g_xelector_present && desk_token_cell(root, g_xelector_possessed_id, &tx, &ty) && (tx != g_xelector_x || ty != g_xelector_y)) {

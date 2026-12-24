@@ -359,7 +359,8 @@ static int build(void) {
     size_t cap = (size_t)(gw + 2) * (size_t)gh * 6 + 4096; char *buf = (char *)malloc(cap); if (!buf) return 9; size_t n = 0;
     for (int y = 0; y < gh; y++) { memcpy(buf + n, grid[y], (size_t)gw); n += (size_t)gw; buf[n++] = '\n'; } buf[n] = 0;
     if (!write_text(dir, "map.txt", buf)) { free(buf); return 9; }
-    n = (size_t)snprintf(buf, cap, "width=%d\nheight=%d\ntile_px=32\natlas_cols=16\natlas_tiles=16\n%scells\n", gw, gh, island_on ? "event_lift=2\n" : "");
+    char apx[1300], apl[96] = ""; snprintf(apx, sizeof apx, "%s/auto_possess.txt", apps_dir); { FILE *af = fopen(apx, "r"); char tk[64] = ""; if (af) { if (fgets(tk, sizeof tk, af)) { tk[strcspn(tk, "\r\n")] = 0; if (tk[0] && tk[0] != 0x23) snprintf(apl, sizeof apl, "auto_possess=%s\n", tk); } fclose(af); } }   /* data: one token, the body a window opens controlling (engine: cells.txt auto_possess=); absent = nobody */
+    n = (size_t)snprintf(buf, cap, "width=%d\nheight=%d\ntile_px=32\natlas_cols=16\natlas_tiles=16\n%s%scells\n", gw, gh, island_on ? "event_lift=2\n" : "", apl);
     for (int y = 0; y < gh; y++) { for (int x = 0; x < gw; x++) { const Letter *l = letter_char(grid[y][x]); n += (size_t)snprintf(buf + n, cap - n, "%d,%d ", l ? l->ft : 1, l ? l->wt : 0); } buf[n++] = '\n'; } buf[n] = 0;
     if (!write_text(dir, "cells.txt", buf)) { free(buf); return 9; }
     free(buf);

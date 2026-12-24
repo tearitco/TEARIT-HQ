@@ -16,6 +16,7 @@ RUN | $T/hi.+x | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum | build
 EXPECT_EXIT | 0 | the-interior-builds
 EXPECT_OUT | rooms=13 doors=12 items=68 spawns=9 | the-counts-are-groks-counts
 EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior.rules.pdl | WXbwnkuoirjvgqyzmpea56780 | the-rules-file-has-the-solid-letters
+EXPECT_HAS | house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/cells.txt | auto_possess=rig:asa | a-fresh-window-opens-controlling-the-marine-the-page-says-who-2026-12-24
 EXPECT_OUT | grid=108x51 | the-grid-is-the-rooms-plus-a-margin
 RUN | cat | $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/START.txt
 EXPECT_OUT | x=40 | the-player-starts-at-spawn-h1-x
