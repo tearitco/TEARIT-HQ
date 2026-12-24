@@ -1,0 +1,19 @@
+# unit_place (2026-12-24, prototype: interiors inside solid city buildings): carve rooms, partitions, furniture, doors as voxedit rows. Hand values for the fixture (4x5 template, anchor 1,1, rot 0): room t_a 8 cells and t_b 12 cells, 3 levels each = 60 rows (24 carve for t_a, 12 PARTITION fill for the t_b row next to t_a, 24 carve for the rest of t_b); 1 table cell at 1 level = 1 row; doors: internal 2 cells x 2 levels = 4, street door 2 x 2 = 4, plus the facade cells beyond the street door 2 x 2 = 4: 73 rows, plus the street row of room t_b (4 cells, 2 of them the door) is GLAZED at levels 1 and 2 on the 2 non-door cells = 4 glass rows (shape 6) = 77. The window item adds 0 rows (facade glass is another op); the room of another prefix (other_x) is ignored. The internal door cell (x2,z3) is a partition at level 3 but open at levels 1 and 2. NEGATIVE controls: an anchor whose rooms leave the building is refused (exit 3) and no file is written.
+RESULTS | ../results/unit_place.txt
+CASE    | unit_place
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/up.+x | $HOUSE/@.apps/rta/ops/unit_place_op.c | -lm
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/up.+x unit_units.pdl unit_templates.pdl unit_map.txt a $T/o.txt
+EXPECT_OUT | units=1 rows=77 | row-count-matches-the-hand-value
+RUN | sh | -c | awk '!/^#/ && $1==2 && $2==3 {s[$3]=$4} END{print "door-cell L1=" s[1] " L2=" s[2] " L3=" s[3]}' $T/o.txt
+EXPECT_OUT | door-cell L1=0 L2=0 L3=1 | the-internal-door-is-open-at-levels-1-2-and-a-partition-above
+RUN | sh | -c | awk '!/^#/ && $1==4 && $2==4 && $3==1 {s=$4} END{print "table-cell=" s}' $T/o.txt
+EXPECT_OUT | table-cell=1 | the-table-cell-is-filled
+RUN | sh | -c | awk '!/^#/ && $2==6 {n++} END{print "facade-row-z6=" n+0}' $T/o.txt
+EXPECT_OUT | facade-row-z6=4 | the-street-door-also-carves-the-facade-cells-beyond-the-template
+RUN | sh | -c | awk '!/^#/ && $5==6 {n++} END{print "glass-rows=" n+0}' $T/o.txt
+EXPECT_OUT | glass-rows=4 | the-street-row-is-glazed-except-the-two-door-cells
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/up.+x unit_units_off.pdl unit_templates.pdl unit_map.txt a $T/bad.txt; echo "exit=$?"; ls $T/bad.txt 2>&1 \p tail -c 40
+EXPECT_OUT | exit=3 | negative-control-off-building-anchor-is-refused
+EXPECT_OUT | No such file | negative-control-no-file-written
+CLEAN |

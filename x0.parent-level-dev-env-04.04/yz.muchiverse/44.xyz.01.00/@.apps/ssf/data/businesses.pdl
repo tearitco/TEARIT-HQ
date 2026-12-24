@@ -1,0 +1,74 @@
+# H3 ground-floor shops. Same columns as huum-interior.pdl.
+# ROOM | id | kind | x | y | w | h | floor
+# DOOR | a | b | x | y | width | dir
+# ITEM | id | kind | room | x | y | w | h | height | rot | r | g | b
+# 1 block = 1 m. Ceiling 3 on every room. CHOICE, same storey as the apartments.
+# y = 0 is the back. The high y is the street. Door width 2 is CHOICE.
+# Sizes below are CHOICE, whole blocks, near the sizes asked for.
+
+# CAFE 10 x 8 = 80 m2
+ROOM | cf_store | storage | 0 | 0 | 4 | 2 | tile
+ROOM | cf_staff | staff | 4 | 0 | 3 | 2 | tile
+ROOM | cf_counter | counter | 7 | 0 | 3 | 2 | tile
+ROOM | cf_floor | seating | 0 | 2 | 10 | 6 | wood
+DOOR | cf_floor | street | 4 | 7 | 2 | h
+DOOR | cf_store | alley | 1 | 0 | 2 | h
+DOOR | cf_counter | cf_floor | 8 | 2 | 2 | h
+ITEM | cf_win | window | cf_floor | 1 | 7 | 6 | 1 | 2.4 | 0 | 180 | 210 | 220
+ITEM | cf_table | table | cf_floor | 2 | 4 | 2 | 2 | 0.8 | 0 | 120 | 80 | 50
+ITEM | cf_table2 | table | cf_floor | 6 | 4 | 2 | 2 | 0.8 | 0 | 120 | 80 | 50
+
+# RESTAURANT 14 x 10 = 140 m2. Kitchen is the back 3 m. The pass is the door into the dining room.
+ROOM | rs_kit | kitchen | 0 | 0 | 14 | 3 | tile
+ROOM | rs_dine | dining | 0 | 3 | 14 | 7 | wood
+DOOR | rs_dine | street | 6 | 9 | 2 | h
+DOOR | rs_kit | alley | 1 | 0 | 2 | h
+DOOR | rs_kit | rs_dine | 6 | 3 | 2 | h
+ITEM | rs_win | window | rs_dine | 2 | 9 | 8 | 1 | 2.4 | 0 | 180 | 210 | 220
+ITEM | rs_bar | bar | rs_dine | 11 | 4 | 2 | 4 | 1.1 | 0 | 80 | 50 | 30
+ITEM | rs_t1 | table | rs_dine | 2 | 5 | 2 | 2 | 0.8 | 0 | 120 | 80 | 50
+ITEM | rs_t2 | table | rs_dine | 6 | 5 | 2 | 2 | 0.8 | 0 | 120 | 80 | 50
+ITEM | rs_t3 | table | rs_dine | 2 | 8 | 2 | 1 | 0.8 | 0 | 120 | 80 | 50
+
+# FAST_FOOD 10 x 7 = 70 m2
+ROOM | ff_kit | kitchen | 0 | 0 | 10 | 3 | tile
+ROOM | ff_line | counter | 0 | 3 | 10 | 1 | tile
+ROOM | ff_floor | seating | 0 | 4 | 10 | 3 | tile
+DOOR | ff_floor | street | 4 | 6 | 2 | h
+DOOR | ff_kit | alley | 1 | 0 | 2 | h
+DOOR | ff_line | ff_floor | 4 | 4 | 2 | h
+ITEM | ff_win | window | ff_floor | 1 | 6 | 6 | 1 | 2.4 | 0 | 180 | 210 | 220
+ITEM | ff_table | table | ff_floor | 2 | 4 | 2 | 2 | 0.8 | 0 | 200 | 80 | 40
+
+# BAR 12 x 8 = 96 m2
+ROOM | br_store | storage | 0 | 0 | 4 | 3 | tile
+ROOM | br_bar | bar | 4 | 0 | 8 | 2 | wood
+ROOM | br_floor | seating | 0 | 3 | 12 | 5 | wood
+DOOR | br_floor | street | 5 | 7 | 2 | h
+DOOR | br_store | alley | 1 | 0 | 2 | h
+DOOR | br_bar | br_floor | 6 | 2 | 2 | h
+ITEM | br_win | window | br_floor | 1 | 7 | 4 | 1 | 2.4 | 0 | 180 | 210 | 220
+ITEM | br_stool | stool | br_floor | 5 | 3 | 1 | 1 | 0.7 | 0 | 40 | 40 | 40
+
+# CLOTHES_SHOP 12 x 9 = 108 m2
+ROOM | cl_store | storage | 0 | 0 | 4 | 3 | tile
+ROOM | cl_fit1 | fitting | 4 | 0 | 2 | 3 | wood
+ROOM | cl_fit2 | fitting | 6 | 0 | 2 | 3 | wood
+ROOM | cl_till | till | 8 | 0 | 4 | 3 | wood
+ROOM | cl_floor | sales | 0 | 3 | 12 | 6 | wood
+DOOR | cl_floor | street | 5 | 8 | 2 | h
+DOOR | cl_store | alley | 1 | 0 | 2 | h
+DOOR | cl_fit1 | cl_floor | 4 | 3 | 2 | h
+DOOR | cl_fit2 | cl_floor | 6 | 3 | 2 | h
+ITEM | cl_win | window | cl_floor | 1 | 8 | 8 | 1 | 2.4 | 0 | 180 | 210 | 220
+ITEM | cl_rack | rack | cl_floor | 2 | 4 | 3 | 1 | 1.6 | 0 | 90 | 90 | 100
+ITEM | cl_reg | till | cl_till | 9 | 1 | 1 | 1 | 1.0 | 0 | 40 | 40 | 40
+
+# SMALL_SHOP 8 x 6 = 48 m2
+ROOM | sm_store | storage | 0 | 0 | 3 | 2 | tile
+ROOM | sm_till | till | 3 | 0 | 5 | 2 | wood
+ROOM | sm_floor | sales | 0 | 2 | 8 | 4 | wood
+DOOR | sm_floor | street | 3 | 5 | 2 | h
+DOOR | sm_store | alley | 0 | 0 | 2 | h
+ITEM | sm_win | window | sm_floor | 1 | 5 | 5 | 1 | 2.4 | 0 | 180 | 210 | 220
+ITEM | sm_shelf | shelf | sm_floor | 1 | 2 | 4 | 1 | 1.8 | 0 | 140 | 110 | 70

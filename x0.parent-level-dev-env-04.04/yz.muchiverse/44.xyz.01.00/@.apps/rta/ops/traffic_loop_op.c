@@ -30,7 +30,7 @@
 #include <string.h>
 
 #define MAX_LOOPS 8
-#define MAX_WP 64
+#define MAX_WP 256
 #define MAX_CARS 32
 #define MAX_FIELD 128
 #define MAX_FIELDS 8

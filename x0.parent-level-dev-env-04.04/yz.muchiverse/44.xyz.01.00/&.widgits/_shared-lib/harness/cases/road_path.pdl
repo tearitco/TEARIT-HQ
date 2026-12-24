@@ -1,0 +1,16 @@
+# road_path (2026-12-24, traffic and GTA-style routing over a city grid): shortest 4-neighbour route over road cells, output as a closed LOOP of turning points. Hand values: a 5x5 ring road with stops at its four corners (0,0) (4,0) (4,4) (0,4): each leg is 4 steps and unique, so the loop is the 16 ring cells with exactly 4 turning points, the corners in stop order. NEGATIVE controls: two road islands with no connection exit 3 and print no LOOP rows; fewer than two stops exits 2.
+RESULTS | ../results/road_path.txt
+CASE    | road_path
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rp.+x | $HOUSE/@.apps/rta/ops/road_path_op.c
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/rp.+x road_ring.txt R ring 0,0 4,0 4,4 0,4
+EXPECT_OUT | cells=16 stops=4 | the-loop-is-the-16-ring-cells
+EXPECT_OUT | LOOP \p ring \p 4 \p 4 | the-third-corner-is-a-waypoint
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/rp.+x road_ring.txt R ring 0,0 4,0 4,4 0,4 \p grep -c '^LOOP'
+EXPECT_OUT | 4 | exactly-4-turning-points-straight-runs-merged
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/rp.+x road_islands.txt R isl 0,0 6,0 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-no-route-between-islands-exits-3
+EXPECT_OUT_LACKS | LOOP | negative-control-no-loop-rows-on-failure
+RUN | sh | -c | cd $HOUSE/\&.widgits/_shared-lib/harness/fixtures; $T/rp.+x road_ring.txt R solo 0,0 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-one-stop-exits-2
+CLEAN |

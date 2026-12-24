@@ -38,4 +38,8 @@ RUN | sh | -c | M=$T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum; for v 
 EXPECT_OUT | BETA-SKY-DIFFERS | beta-has-the-beach-sky-not-the-house-overcast-one
 EXPECT_OUT | ALPHA-SKY-DIFFERS | alpha-has-its-own-sky
 EXPECT_OUT_LACKS | SAME | negative-control-no-variant-kept-the-overcast-sky
+RUN | sh | -c | M=$T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum; for f in interior interior_alpha interior_beta; do echo "$f:$(grep -h "RULE .* desk " $M/$f.rules.pdl \p tr -s " " \p cut -d" " -f5)"; done
+EXPECT_OUT | interior_alpha:interior_alpha | the-alpha-rules-file-names-its-own-desk-so-moves-are-not-refused
+EXPECT_OUT | interior_beta:interior_beta | the-beta-rules-file-names-its-own-desk
+EXPECT_OUT | interior:interior | negative-control-the-house-rules-file-still-names-interior
 CLEAN |

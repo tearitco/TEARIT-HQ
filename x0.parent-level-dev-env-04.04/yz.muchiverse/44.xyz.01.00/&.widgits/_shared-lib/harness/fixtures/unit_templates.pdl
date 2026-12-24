@@ -1,0 +1,8 @@
+# unit_place_op hand fixture
+ROOM | t_a | back | 0 | 0 | 4 | 2 | tile
+ROOM | t_b | front | 0 | 2 | 4 | 3 | wood
+DOOR | t_b | t_a | 1 | 2 | 2 | h
+DOOR | t_b | street | 1 | 4 | 2 | h
+ITEM | t_tab | table | t_b | 3 | 3 | 1 | 1 | 0.8 | 0 | 1 | 1 | 1
+ITEM | t_win | window | t_b | 0 | 4 | 2 | 1 | 2.4 | 0 | 1 | 1 | 1
+ROOM | other_x | other | 0 | 0 | 2 | 2 | tile

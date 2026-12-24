@@ -1,0 +1,3 @@
+# SF units (prototype 2026-12-24): STYLE ceiling and fill slot; UNIT | id | template prefix | anchor x | anchor z | rot
+STYLE | ceiling | 3 | slot | 1
+UNIT | restaurant1 | rs_ | 137 | 69 | 0
