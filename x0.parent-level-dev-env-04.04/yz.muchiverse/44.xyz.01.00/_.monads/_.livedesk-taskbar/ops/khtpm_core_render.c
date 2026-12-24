@@ -13319,7 +13319,11 @@ static void redraw_body(void) {
                     "win=0x%lx|pid=%d|title=%s|x=%d|y=%d|w=%d|h=%d|minimized=%d|focused=%d\n",
                     (unsigned long)win, (int)getpid(), title_raw, g_win_x, g_win_y, g_win_w, g_win_h,
                     g_hq_minimized ? 1 : 0, (focus_win == win) ? 1 : 0);
-            FILE *rf = fopen(reg_tmp, "w");
+            /* IDLE-COST FIX (audit 2026-12-24): this line was rewritten (tmp file + rename = a new inode and a directory update) on EVERY redraw, also when its text was identical: ~1-2 a second on a board with a live frame, and every reader of the file
+             * (the board projector, the taskbar scan) saw a changed mtime and redid its work. kh_hq_reg_bump_marker() below keeps the text of the last line this process wrote (the MINIMIZE path goes through it too, so a minimize/restore always
+             * rewrites); write only when the text differs, plus a refresh every 30 s so a deleted file heals. The dead-pid sweep of cpu_guard does not use this file mtime. */
+            static time_t s_reg_t = 0; time_t reg_now = time(NULL); int reg_write = !(g_hq_reg_ever_bumped && strcmp(reg_line, g_hq_reg_last_line) == 0 && reg_now - s_reg_t < 30);
+            FILE *rf = reg_write ? fopen(reg_tmp, "w") : NULL; if (reg_write) s_reg_t = reg_now;
             if (rf) {
                 fputs(reg_line, rf);
                 fclose(rf);
@@ -17210,6 +17214,7 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
         }
         return;
     }
+    static long long s_canvas_chg_ms = 0;      /* monotonic ms of the last changed canvas frame (idle poll below) */
     while (!g_quit) {
         /* REAL, NEW 2026-09-03 - honor the SIGTERM/SIGINT hook installed
          * in main(): the select() below wakes on signal or every
@@ -17278,7 +17283,9 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
          * invisible. Real, unconditional exemption: minimized always
          * gets the slow 150ms idle rate, regardless of g_has_canvas/
          * dock/drop-highlight - there's nothing to repaint. */
-        struct timeval tv = (!g_hq_minimized &&
+        /* IDLE-COST FIX (audit 2026-12-24): a board window polled every 16.7 ms + the 30 ms floor (about 21 passes and 40+ wakeups a second) even when the engine delivers one frame a second. When no canvas frame changed for 300 ms and nothing is pending, wait up to 80 ms in select(): an X event (key, click, expose) still wakes it at once, a frame is noticed within about 110 ms, and a stream of 4 frames a second or more never reaches this branch (it stays on the 60 Hz tick). */
+        int canvas_calm; { struct timespec cm; clock_gettime(CLOCK_MONOTONIC, &cm); long long nm = (long long)cm.tv_sec * 1000LL + cm.tv_nsec / 1000000; canvas_calm = g_has_canvas && !g_hq_minimized && !window_is_dock() && !g_drop_highlight && !kh_is_drop_target_window() && !g_frame_dirty && s_canvas_chg_ms > 0 && nm - s_canvas_chg_ms > 300; }
+        struct timeval tv = canvas_calm ? (struct timeval){ 0, 80000 } : (!g_hq_minimized &&
                              (g_has_canvas || window_is_dock() || g_drop_highlight
                              || kh_is_drop_target_window()))
                                 ? (struct timeval){ 0, 16667 }
@@ -17328,6 +17335,7 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
                     s_last_mt_ns = mt_ns_now;
                     g_frame_dirty = 1;
                     canvas_only_now = !was_dirty;
+                    { struct timespec cm2; clock_gettime(CLOCK_MONOTONIC, &cm2); s_canvas_chg_ms = (long long)cm2.tv_sec * 1000LL + cm2.tv_nsec / 1000000; }
                 }
             } else {
                 g_frame_dirty = 1;  /* no file/var yet: keep painting the dark bootstrap */
