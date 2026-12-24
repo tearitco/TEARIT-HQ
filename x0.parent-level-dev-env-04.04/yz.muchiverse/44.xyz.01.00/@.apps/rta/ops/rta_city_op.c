@@ -9,7 +9,7 @@
  * KIND rows (data, optional, before the FEAT rows): `KIND | <feature kind> | <painted kind> | <priority>`. A feature kind with a KIND row is painted as the named
  * kind (park path road water pier building beach) and beats a cell only when its priority is STRICTLY higher than the priority that set the cell (a tie keeps the first). A kind with no
  * row keeps priority = its own kind number, so a file with no KIND row paints exactly as before. `KIND | bridge | road | 9` lets a road span water and pier.
- * `SHORE | off` skips the harbour flood (grass that can reach the border becomes water). Centon omits the row, so the peninsula still floods. Inland footprint slices set it.
+ * `ROADW | <metres>` widens road centre lines to that width over open ground (human-scale slices). `SHORE | off` skips the harbour flood (grass that can reach the border becomes water). Centon omits the row, so the peninsula still floods. Inland footprint slices set it.
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o rta_city_op.+x rta_city_op.c -lpng -lz -lm
  */
 #include <png.h>
@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     double south = 0, west = 0, north = 0, east = 0, meters = 10;
-    int have_box = 0, have_cell = 0, shore = 1;
+    int have_box = 0, have_cell = 0, shore = 1; double roadw = 0, linegap = 80;
     FILE *fp = fopen(argv[2], "r");
     if (!fp) return 3;
     char line[512];
@@ -151,6 +151,10 @@ int main(int argc, char **argv) {
             if (sscanf(line, "KIND | %31[^ |] | %31[^ |] | %d", fk, pk, &pp) == 3 && base_kind(pk) >= 0 && pp >= 1 && pp <= 255) {
                 snprintf(kx[nkx].name, 32, "%s", fk); kx[nkx].paint = base_kind(pk); kx[nkx].prio = pp; nkx++;
             }
+        } else if (strncmp(line, "LINEGAP |", 9) == 0) {
+            linegap = atof(line + 9);   /* LINEGAP | <metres>: two road vertices further apart than this start a new line (default 80); block-length street segments at 1 m cells need ~400 */
+        } else if (strncmp(line, "ROADW |", 7) == 0) {
+            roadw = atof(line + 7);   /* ROADW | <metres>: a road is a centre line; paint it this wide (human-scale slices, 2026-12-24) */
         } else if (strncmp(line, "SHORE |", 7) == 0) {
             if (strstr(line, "off")) shore = 0;
         } else if (strncmp(line, "CELL |", 6) == 0) {
@@ -253,7 +257,7 @@ int main(int argc, char **argv) {
             double dx = (lon - rx[rn - 1]) * 111320.0 * cos(south * 3.141592653589793 / 180.0);
             double dy = (lat - ry[rn - 1]) * 110540.0;
             double dist = sqrt(dx * dx + dy * dy);
-            gap = dist > (poly ? 250.0 : 80.0);
+            gap = dist > (poly ? 250.0 : linegap);
         }
         /* The .pdl stores part 0 on every vertex. A polygon ring ends when it returns to its first point. */
         int closed = poly && open && rn >= 3 && fabs(lon - rx[0]) < 1e-6 && fabs(lat - ry[0]) < 1e-6;
@@ -281,6 +285,24 @@ int main(int argc, char **argv) {
     }
     flush();
     fclose(fp);
+
+    /* ROADW | <metres>: widen every road centre line to that width by painting the open ground (GRASS only: never a building, water or pier) within the half width. Human-scale slices (1 m cells): a street is 12 to 20 m wide, a 1 cell line is a path. No row = unchanged. */
+    if (roadw > meters) {
+        int rr = (int)(roadw / 2.0 / meters + 0.5);
+        unsigned char *g0 = malloc((size_t)gw * gh);
+        if (!g0) return 5;
+        memcpy(g0, g, (size_t)gw * gh);
+        for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) {
+            if (g0[y * gw + x] != ROAD) continue;
+            for (int dy = -rr; dy <= rr; dy++) for (int dx = -rr; dx <= rr; dx++) {
+                if (dx * dx + dy * dy > rr * rr) continue;
+                int X = x + dx, Y = y + dy;
+                if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue;
+                if (g[Y * gw + X] == GRASS) g[Y * gw + X] = ROAD;
+            }
+        }
+        free(g0);
+    }
 
     /* Grass that can reach the map border without crossing a road or a
      * building is the harbour outside the peninsula, not a yard.

@@ -1,0 +1,6 @@
+# rta_city human-scale options fixture (2026-12-24): one street 105 m long on 1 m cells
+BOX | south | 37.7867 | west | -122.4086 | north | 37.7873 | east | -122.4072
+CELL | meters | 1 | origin_lon | -122.4086 | origin_lat | 37.7867
+SHORE | off
+FEAT | road | TEST ST | line | 0 | -122.4085 | 37.7870
+FEAT | road | TEST ST | line | 0 | -122.4073 | 37.7870

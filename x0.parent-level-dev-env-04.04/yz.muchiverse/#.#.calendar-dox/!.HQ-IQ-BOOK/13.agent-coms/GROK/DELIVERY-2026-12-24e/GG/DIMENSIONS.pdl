@@ -1,0 +1,32 @@
+# Golden Gate Bridge, public facts only. 1 block = 1 m. A person is about 1.8 blocks.
+# DOC = the page states the number. READ = I opened that page on 2026-12-24.
+# COMPUTED = arithmetic from two DOC numbers. NOT FOUND = I did not open a page that states it.
+# Sources:
+#   W  https://en.wikipedia.org/wiki/Golden_Gate_Bridge  (structural specifications, and the infobox)
+#   D  https://web.archive.org/web/20110304130356/http://www.goldengatebridge.org/research/factsGGBDesign.php
+#      (Golden Gate Bridge Highway and Transportation District design stats, archived)
+#   C  https://www.goldengate.org/bridge/history-research/bridge-features/color-art-deco-styling/
+FACT | total_length_m | 2737 | DOC W | abutment to abutment, 8981 ft. The same article's infobox also prints 8980 ft. I did not resolve the 1 ft gap.
+FACT | suspension_length_m | 1966 | DOC D | main span plus two side spans, 6450 ft.
+FACT | main_span_m | 1280 | DOC D | 4200 ft between towers. Wikipedia agrees, 4200 ft.
+FACT | side_span_m | 343 | DOC D | one side span, 1125 ft. Two of them.
+FACT | tower_above_water_m | 227 | DOC D | 746 ft. Wikipedia infobox agrees, 746 ft (227.4 m).
+FACT | tower_above_deck_m | 152 | DOC D | 500 ft.
+FACT | tower_leg_base_m | 10 x 16 | DOC D | each leg, 33 ft by 54 ft. This is the foot of one leg, not the gap between the two legs.
+FACT | tower_leg_spacing_m | NOT FOUND |  | no page I opened states the distance between the two legs of one tower.
+FACT | deck_width_m | 27 | DOC D | 90 ft. Wikipedia prints 90 ft (27.4 m).
+FACT | roadway_width_m | 19 | DOC D | between curbs, 62 ft.
+FACT | lane_count | 6 | DOC W | six lanes of US 101 / SR 1.
+FACT | lane_width_m | 3.2 | COMPUTED | 19 m roadway / 6 lanes. Not a published lane width.
+FACT | sidewalk_width_m | 3 | DOC D | 10 ft, one sidewalk. Two sidewalks.
+FACT | railing_height_m | NOT FOUND |  | no page I opened states the railing height.
+FACT | cable_diameter_m | 0.93 | DOC W | a displayed cross-section 36.5 inches wide. I am treating that as the cable diameter. The page says "wide", not "diameter".
+FACT | cable_wires | 27572 | DOC W | wires in one cable.
+FACT | suspender_spacing_m | 15 | DOC D | 50 ft. 250 pairs.
+FACT | suspender_diameter_m | 0.068 | DOC D | 2 and 11/16 inches, from the live district page's suspender section (same figures as the archive).
+FACT | tower_crossbrace_count | NOT FOUND |  | the district art-deco page says the portals step in as they rise. It does not give a count.
+FACT | deck_clearance_m | 67 | DOC D | 220 ft above mean higher high water. Wikipedia says 220 ft at high tide.
+FACT | anchorage_weight_t | 60000 | DOC D | each anchorage, short tons as the page prints "tons". Plan size in metres was NOT FOUND.
+FACT | colour_name | International Orange | DOC C | Irving Morrow's choice. The page does not print an RGB.
+FACT | colour_rgb | NOT FOUND |  | I did not open a spec that prints the RGB.
+FACT | strait_min_width_m | 1800 | DOC | https://en.wikipedia.org/wiki/Golden_Gate  the strait's minimum width is 1.1 miles. The bridge is not that wide a crossing in the sense of the whole strait.

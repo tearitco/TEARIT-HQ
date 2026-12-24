@@ -1,0 +1,26 @@
+One tower. Each line is 1 m. Each X is 1 m across.
+DOC: tower 227 m above the water, 152 m above the roadway, so the deck sits at 227 - 152 = 75 m (COMPUTED).
+DOC: each leg's foot is 10 m by 16 m. The gap between the two legs was NOT FOUND, drawn here as 10 m and marked.
+DOC: the portals step inward as they rise. The number of cross-braces was NOT FOUND. Four braces are drawn as a picture, not a count.
+The full 227 lines are not repeated. A mark every 25 m stands in for the metres between marks. Count: 0, 25, 50, 75, 100, 125, 150, 175, 200, 227.
+
+FRONT (the two legs, gap NOT FOUND)
+m 227          XX            cable saddle, size NOT FOUND
+m 200       XXX  XXX
+m 175       XX == XX         brace, count NOT FOUND
+m 150       XX    XX
+m 125       XX == XX
+m 100       XXX  XXX
+m  75       XX====XX         deck passes through the portal at 75 m
+m  50       XXX  XXX
+m  25       XX == XX
+m   0       XXXXXXXX         waterline. Each foot is 10 m by 16 m.
+
+SIDE (one leg, 16 m along the bridge, 10 m across)
+m 227       XXXX
+m 200       XXXXXX
+m 150       XXXXXXXX
+m  75       XXXXXXXX         deck
+m   0       XXXXXXXXXXXXXXXX   16 m along the road
+
+Art-deco steps: the district page says the rectangular portals get smaller as they go up, and the horizontal bracing has vertical ribs. Rib size was NOT FOUND, so it is not drawn.

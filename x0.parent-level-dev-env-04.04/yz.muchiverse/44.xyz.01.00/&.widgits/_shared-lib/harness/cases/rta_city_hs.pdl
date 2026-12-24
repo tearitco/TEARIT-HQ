@@ -1,0 +1,12 @@
+# rta_city_hs (2026-12-24, owner: "4 blocks of the city at human scale"): the two painter rows added for 1 m cells. LINEGAP | <m> keeps a street whose vertices are further apart than 80 m (block-length segments); ROADW | <m> widens a centre line to a street. Fixture: one street 105 m long, 123x66 cells. Hand values: length 105 m gives about 107 road cells at width 1 (steps of half a cell); width 10 gives rr=5 so 11 cells across, 105 x 11 = 1155 plus two half-discs of about 39 = about 1233 (the op prints 1247). NEGATIVE controls: with no LINEGAP row the 105 m street is dropped (0 features); with no ROADW row the street stays one cell wide.
+RESULTS | ../results/rta_city_hs.txt
+CASE    | rta_city_hs
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/rc.+x | $HOUSE/@.apps/rta/ops/rta_city_op.c | -lpng | -lz | -lm
+RUN | sh | -c | $T/rc.+x "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/tilesets" "$HOUSE/&.widgits/_shared-lib/harness/fixtures/rta_city_hs_plain.pdl" $T/a.png $T/a.grid 2>&1 \p tail -1
+EXPECT_OUT | features=0 | negative-control-no-linegap-row-drops-the-105-m-street
+RUN | sh | -c | $T/rc.+x "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/tilesets" "$HOUSE/&.widgits/_shared-lib/harness/fixtures/rta_city_hs_gap.pdl" $T/b.png $T/b.grid 2>&1 \p tail -1
+EXPECT_OUT | road=107 | linegap-keeps-the-street-one-cell-wide-107-cells-for-105-m
+RUN | sh | -c | $T/rc.+x "/home/no/Desktop/github/work/NNEST-12.00/#.NNEST_ASSETS/rmmv-www-img/tilesets" "$HOUSE/&.widgits/_shared-lib/harness/fixtures/rta_city_hs_wide.pdl" $T/c.png $T/c.grid 2>&1 \p tail -1
+EXPECT_OUT | road=1247 | roadw-10-makes-a-street-about-eleven-cells-across
+CLEAN |

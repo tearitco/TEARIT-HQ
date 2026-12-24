@@ -1,0 +1,16 @@
+Golden Gate deck, looking along the bridge. One character is 1 m.
+Roadway 19 m (DOC, district). Sidewalks 3 m each (DOC). Whole bridge 27 m (DOC).
+The 2 m that remain are split as 1 m of rail and curb on each side (COMPUTED, 27 - 19 - 3 - 3).
+Railing height was NOT FOUND, so the posts are drawn 1 m tall and marked as such.
+The truss depth was NOT FOUND, so the underside is one row and marked as unknown depth.
+A person is about 1.8 m, drawn as P on the west sidewalk.
+
+        west sidewalk          six lanes, 19 m              east sidewalk
+        |<------ 3 m ------>|<---------- 19 m ---------->|<------ 3 m ------>|
+m   2   r                    lane marks are not a source
+m   1   |P                 =====================        |
+m   0   +-------------------- deck 27 m ----------------+
+m  -1   |||||||||||||||||||| truss depth NOT FOUND |||||
+
+Legend: r railing post (height not sourced). = roadway. P a person.
+Lane width 3.2 m is COMPUTED (19 / 6), so the lanes are not drawn as separate boxes.
