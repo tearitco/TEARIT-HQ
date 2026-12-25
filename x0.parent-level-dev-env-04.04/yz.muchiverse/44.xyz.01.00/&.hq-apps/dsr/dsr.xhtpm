@@ -212,7 +212,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Issue Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Issue_Bonds'"/>
-<item label="Buy Back or Call Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Buy_Back_or_Call_Bonds'"/>
+<item label="Buy Back or Call Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-bondcall'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Extraordinary Dividend" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-xdiv'"/>
@@ -220,7 +220,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Taxable Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Taxable_Liquidation'"/>
-<item label="Spin-Off Subsidiary" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Spin-Off_Subsidiary'"/>
+<item label="Spin-Off Subsidiary" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-spin'"/>
 </row>
 </repeat>
 <repeat count="${show_ot}" bind="show_ot">
@@ -238,6 +238,12 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="For Sale Items" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-For_Sale_Items'"/>
+</row>
+</repeat>
+<repeat count="${show_oc}" bind="oc">
+<row class="toolbar ${tc}">
+<item label="Decrease ${pick_tick} Earnings" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-less'"/>
+<item label="Increase ${pick_tick} Earnings" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-more'"/>
 </row>
 </repeat>
 <repeat count="${show_bs}" bind="bs">

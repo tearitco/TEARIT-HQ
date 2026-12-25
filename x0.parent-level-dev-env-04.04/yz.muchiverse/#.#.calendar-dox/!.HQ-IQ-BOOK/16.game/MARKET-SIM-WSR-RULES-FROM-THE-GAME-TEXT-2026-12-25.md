@@ -100,3 +100,22 @@ background. Drive by nav number through `#.desktop/entity_menu_history/<pid>.txt
 Run a scratch copy of the house so the real ledger is untouched.
 
 My News, Entity Info, Select Player and Game Options now show information. Productivity steps 0 to 30% and growth steps -10 to 60% follow the watched ranges; their economic effect is still ours.
+
+## Watched: Financing and Other Transactions on a brand-new owned company (2026-12-25)
+| Button | What the game did |
+|---|---|
+| Issue Bonds | Refused: too new, no earnings history. |
+| Public Stock Offering | Refused: needs a few years of earnings before an IPO; wait a year or two. |
+| Private Stock Offering | Asks: sell to you or a company you control? "No" finds an outside investor. |
+| Buy Back or Call Bonds | Refused: no bond issue outstanding. |
+| Extraordinary Dividend | Asks for a total amount, capped at the lesser of available funds and a stated limit (288M on a ~450M company). |
+| Taxable Liquidation | Warns: cash to holders is taxable; company must first sell assets, close positions, pay all debts; losses and credits are lost. |
+| Spin-Off | Refused: owns no subsidiary stock. |
+| Harassing Lawsuit | Asks for the target's symbol (with Look Up). |
+| Decrease Earnings | CEO builds a contingency reserve: at most 10% of the quarter's projected result at a time; lowers reported earnings; cancellable before the release. |
+| Increase Earnings | Draws the reserve down; refused when there is none. |
+
+A controlled company's Other Transactions has the two earnings buttons; an uncontrolled one does not.
+Desk now: the reserve (fixed tenth-of-a-quarter steps, moves book value; the real one moves reported earnings), and the
+bond and spin-off refusals. Harness 51/51; the menu seen on screen.
+Still to build from this table: private offering, IPO and bond conditions, liquidation, lawsuit.

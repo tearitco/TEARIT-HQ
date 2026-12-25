@@ -42,6 +42,14 @@ int main(int argc, char **argv) {
         else snprintf(row, sizeof(row), "%s|%d|%lld|%lld", buy ? "ABUY" : "ASELL", k, dsr_kind[k].lot, d.ap[k]);
     }
     else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else snprintf(row, sizeof(row), "STARTUP|%lld", 2 * d.step); }
+    else if (!strcmp(verb, "fin-bondcall")) why = "This company has no bond issue outstanding.";
+    else if (!strcmp(verb, "fin-spin")) why = "It owns no stock in a subsidiary to spin off.";
+    else if (!strcmp(verb, "ot-less") || !strcmp(verb, "ot-more")) {      /* at most a tenth of a quarter's earnings goes in at a time */
+        long long q = c->book * d.grow * 3 / 1000, step = q / 10 > 0 ? q / 10 : 1;
+        if (!dsr_control(&d, c)) why = "You need a quarter of the shares.";
+        else if (verb[3] == 'm' && c->reserve <= 0) why = "There is no reserve to draw down.";
+        else snprintf(row, sizeof(row), "RESERVE|%s|%lld", c->tick, verb[3] == 'l' ? step : -(step < c->reserve ? step : c->reserve));
+    }
     else if (!strcmp(verb, "fin-contrib")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (d.cash < d.step) why = "Not enough cash to contribute."; else snprintf(row, sizeof(row), "CONTRIB|%s|%lld", c->tick, d.step); }      /* one STEP, as Borrow does */
     else if (!strcmp(verb, "fin-xdiv")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (c->book <= 100) why = "The company cannot afford that dividend."; else snprintf(row, sizeof(row), "XDIV|%s|100", c->tick); }      /* one dollar a share */
     else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */

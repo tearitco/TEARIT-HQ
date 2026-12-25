@@ -104,6 +104,14 @@ RUN | $T/op | mgt-elect | $T
 EXPECT_EXIT | 0 | majority-owner-elects
 RUN | $T/op | mgt-div | $T
 EXPECT_EXIT | 0 | sets-the-dividend
+RUN | $T/op | ot-more | $T
+EXPECT_EXIT | 3 | nothing-to-draw-yet
+RUN | $T/op | ot-less | $T
+EXPECT_EXIT | 0 | adds-to-the-reserve
+RUN | $T/op | ot-more | $T
+EXPECT_EXIT | 0 | draws-the-reserve
+RUN | $T/op | fin-bondcall | $T
+EXPECT_EXIT | 3 | no-bonds-to-call
 RUN | $T/op | fin-contrib | $T
 EXPECT_EXIT | 0 | owner-contributes-capital
 RUN | $T/op | fin-xdiv | $T
