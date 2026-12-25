@@ -1,0 +1,17 @@
+# race_furniture (2026-12-24): roadside lamps as geometry rows. HAND values on a straight open 300 m route (S samples every 75 m at z 100, heading 0, road 14 m): spacing 75 gives lamps at d 75, 150, 225 (300 is the end and gets none) = 3 lamps, 9 shapes; the first lamp is on the left normal side (z = 100 + 7 + 2 = 109), the second on the other (z = 91), the third left again; the loader's cell index is the world position minus 0.5, so lamp 1 post is at cx 124.50 cy 108.50 (x = 50 + 75); its head is 1.7 m toward the road: cy 106.80; lamp 2 post cx 199.50 cy 90.50.
+RESULTS | ../results/race_furniture.txt
+CASE    | race_furniture
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rf.+x | $HOUSE/@.apps/races/ops/race_furniture_op.c | -lm
+RUN | sh | -c | printf 'LEN \p 300\nLOOP \p 0\nS \p 0 \p 50.0 \p 100.0 \p 0.0\nS \p 1 \p 125.0 \p 100.0 \p 0.0\nS \p 2 \p 200.0 \p 100.0 \p 0.0\nS \p 3 \p 275.0 \p 100.0 \p 0.0\nS \p 4 \p 350.0 \p 100.0 \p 0.0\n' > $T/r.pdl; $T/rf.+x $T/r.pdl $T/g.txt 75; cat $T/g.txt
+EXPECT_OUT | lamps=3 shapes=9 | hand-value-3-lamps-9-shapes
+EXPECT_OUT | lamp001_post \p 0 \p 5 \p 1 \p 1 \p 124.50 \p 108.50 | hand-value-lamp-1-post-on-the-left-side
+EXPECT_OUT | lamp002_post \p 0 \p 5 \p 1 \p 1 \p 199.50 \p 90.50 | hand-value-lamp-2-post-on-the-other-side
+EXPECT_OUT | lamp001_head \p 4.65 \p 4.85 \p 0.0 \p 1 \p 1 \p 124.50 \p 106.80 | hand-value-the-head-is-1.7-m-toward-the-road
+EXPECT_OUT_LACKS | lamp004 | the-end-of-an-open-road-gets-no-lamp
+RUN | sh | -c | $T/rf.+x $T/r.pdl $T/g2.txt 5; echo rc=$?
+EXPECT_OUT | rc=2 | NEGATIVE-a-spacing-under-10-m-is-refused
+RUN | sh | -c | $T/rf.+x $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/riviera/route.pdl $T/g3.txt 10 14 2040 2> /dev/null; echo rc=$?
+EXPECT_OUT | rc=3 | NEGATIVE-909-lamps-would-be-2727-shapes-over-the-2040-budget-REFUSED-not-cut
+RUN | sh | -c | $T/rf.+x $T/missing.pdl $T/g4.txt 80; echo rc=$?
+EXPECT_OUT | rc=4 | NEGATIVE-a-missing-route-is-refused

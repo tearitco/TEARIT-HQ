@@ -1,0 +1,11 @@
+# rivals.pdl (2026-12-24): the three AI rivals of each street race (rival_count 3, READ: Riva.html line 1517 via Grok R1). DRAFTED by the free worker cline from a filled TASK.md (inputs events.pdl and cars.pdl), judged by a script (every field vs the rule: car cycle, colour from cars.pdl, pace_add_x100 = 255 x index, grid slot) and read line by line by Claude; the worker also wrote indexes 3 and 4 because Claude's brief asked for five: they are dropped here. Names are invented.
+# RIVAL | event | index | car | driver | colour | pace_add_x100 | grid_back_m | grid_lane_m
+RIVAL | riviera | 0 | strada | Marco Vale | #9E1535 | 0 | 8 | -3
+RIVAL | riviera | 1 | kestrel | Luca Rossi | #31CBB2 | 255 | 8 | 3
+RIVAL | riviera | 2 | fulmine | Mateo Cruz | #3C60F5 | 510 | 16 | -3
+RIVAL | porto | 0 | strada | Kenji Sato | #9E1535 | 0 | 8 | -3
+RIVAL | porto | 1 | kestrel | Omar Hassan | #31CBB2 | 255 | 8 | 3
+RIVAL | porto | 2 | fulmine | Rafael Mendez | #3C60F5 | 510 | 16 | -3
+RIVAL | skyline | 0 | strada | Pierre Dubois | #9E1535 | 0 | 8 | -3
+RIVAL | skyline | 1 | kestrel | Julian Mora | #31CBB2 | 255 | 8 | 3
+RIVAL | skyline | 2 | fulmine | Victor Leon | #3C60F5 | 510 | 16 | -3

@@ -1,0 +1,142 @@
+# NIGHT 83 — The Christmas Eve Office Party, Sponsored by tearit co and the Terumon
+# ====================================================================
+# Title: "NIGHT 83 — The Christmas Eve Office Party, Sponsored by tearit co and the Terumon"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (ja-JP-NanamiNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Topic: The last huge marathon stretch, 2026-12-20 to 2026-12-24, about 373 commits, told as the company's Christmas Eve office party. Table one: the races book, built from a friend's racing game (cars, rivals, three roads at true scale, lamps, trees, terrain relief). Table two: the board size limit raised from 512 to 4096 and the silent failures behind it. Table three: the huum house and its controls, and why first person was slow. Table four: the CPU footprint rule and what we cut. Table five: the free workers and the Grok helpers, and what they got wrong. Table six: the honest not-done list, which is the party's last toast.
+# Labels used below: RAN = run and the result looked at, READ = read in a document and not re-run, OPEN = not built or not verified, ASSUMED = judgement, not evidence.
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 82 and NIGHT 65.
+
+**THE NARRATOR:** Welcome to the office party. It is Christmas Eve, the desks are pushed together, and the banner over the door says that tonight is sponsored by tearit co, the company, and by the terumon, the creature that lives in our house. The terumon is a guest. It is the one who eats a mushroom, waits for the owner's thumb up or thumb down, levels up and evolves. READ: that is how NIGHT 31 describes it. Tonight it sits on the photocopier with a paper hat (party scenery, ASSUMED, not a fact), because nobody was brave enough to move it.
+
+**MAXINE:** Before the crackers, the headline. In one honest sentence, please, without tinsel.
+
+**TOMO:** READ in the commit log: from 2026-12-20 to 2026-12-24 there are 373 commits, 13 on the twentieth, 98 on the twenty-first, 71 on the twenty-second, 127 on the twenty-third and 64 on the twenty-fourth. RAN and photographed: a racing game book with a car you can drive and three roads at real size. Late on the twenty-fourth, RAN: the car now climbs hills with a gravity-along-the-slope physics step, and its wheels are round discs. OPEN: the wheels do not yet turn as the car moves.
+
+**RAHWEH:** So we are celebrating a car that climbs and wheels that are round but do not turn. I accept this party. Pour the tea.
+
+**THE NARRATOR:** Table one. The races. The owner's instruction on the twenty-fourth was to copy a friend's racing game ideas into our house as a book called races, page kang, and to let him play soon. The friend's code and his HTML file are not committed. The commit says so in plain words, and it says to ask him before publishing any data derived from his game.
+
+**MAXINE:** Which means we did not copy his game. What did we copy?
+
+**TOMO:** His numbers and his ideas, written as our own data. READ: the five cars and five events became rows in cars and events files. The roads are literal lists of control points in his file, so we derived our own control points from them, scaled, with the height dropped, and never his code. The first page, kang, was only a placeholder loop of 1,007 metres with twelve points. RAN, seen in a new window: a black road, the red sedan on the grid with its car skin, the marine, and the whole loop on the minimap.
+
+**RAHWEH:** And the first try?
+
+**TOMO:** Empty. The engine rejected any board over 512 by 512 cells, and our 760 by 460 loaded nothing. No error on screen. Just nothing. Hold that thought, because table two is the sequel.
+
+**THE NARRATOR:** The next commit made it drive. Opening page kang or page slug drops you into the car, the way the huum house drops you into a body. Then came the race rules: a countdown, ordered checkpoints, laps, a best lap and a finish.
+
+**MAXINE:** I like a rule I can check with a calculator.
+
+**TOMO:** Then you will like this. RAN, the case race rules: a scripted car at 20 metres a second on the 1,007 metre line gives laps of 50,350 and 50,400 milliseconds, because 1,007 divided by 20 is 50.35 seconds, and the first lap is slightly shorter by the entry radius. A shortcut past checkpoint three makes lap one need a second circuit. There are also mutants and negative controls that must fail, and they do.
+
+**RAHWEH:** And a bug found by playing, not by reading?
+
+**TOMO:** RAN: the relay cursor jumped to the end of a file that appeared after the driver started, so the first key of a session was lost. A missing file now means cursor zero. The first key a player presses is a rather important key.
+
+**THE NARRATOR:** Then the cars got company. Three coloured rival sedans take the grid, move at GO by the friend's rule, finish and disappear. The rival rule is a small pure module: pace plus a term by index, minus curvature times 23, plus a sine term, clamped between 14 and 41 metres a second.
+
+**THE NARRATOR:** Now the smooth car. A car that turns in four steps looks like a toy on a shelf. RAN: an events row may carry a twelfth field, the heading in degrees, and the shader turns the ray, so the mesh turns smoothly. And a second feature, off by default: smoothing by drawing at several times the size and averaging down. The owner had said his looked pixelly and hers was smooth. So page kang opts in, and page slug keeps the box voxel look. RAN on one test window: kang has clean edges, slug has stair steps.
+
+**MAXINE:** Two pages, one car, two moods. Rather like the office.
+
+**THE NARRATOR:** Table two. The size limit. The owner said, in so many words, raise the limit permanently. The engine had a literal 512 by 512 in five places.
+
+**TOMO:** Now there is one small shared block, mk limit. It allows up to 4096 cells per side and a total cap that defaults to 16,777,216, which is 4096 times 4096, about 160 megabytes. READ: an environment override exists, clamped between 1,024 and 64 million. A refused page prints one line on stderr and loads nothing.
+
+**MAXINE:** And did we test the edges?
+
+**TOMO:** RAN in a real window: a 3000 by 2000 page, six million cells, a 6.7 kilometre loop at true scale, loaded in about one second, with the engine at 177 megabytes and 3.4 percent CPU idle. A 5000 wide page was refused, with an empty board and the engine process still alive, and the next good page loaded. Case mk limit has 11 passes and no failures.
+
+**RAHWEH:** The interesting part is what broke without a sound.
+
+**TOMO:** Several things. READ in the commit: the cells row buffer was too small for a long row and would have cut it; now a row that does not fit refuses the page. The glyph row buffer held 4 kilobytes, and a row over 4,094 would have split in two; it is now 8. The race rules took 600 samples and quietly truncated a longer route; now they take 8,192 and refuse a longer one. And a checkpoint limit of 16 ignored a seventeenth checkpoint without a word. It is 64 now, and a request for more is refused with a reason.
+
+**THE NARRATOR:** Then the owner said, we want the roads, all of them. The three roads came at true scale, one cell per metre: Riviera is 9,095 metres, closed, on a board of 2061 by 2453 cells with 12 checkpoints; Monte Lupo is 2,698 metres, open; Valle Celeste is 1,731 metres, open, with rivals. Road width 14 metres.
+
+**TOMO:** Silent ones, listed in the commit. A board over 512 is drawn through a moving crop window, a path no painted page had ever used. A yawed car's rotation pivot was not shifted with the crop origin, so the shader turned the ray about a point about 2,000 cells away, and every car vanished. And the graphics card re-uploaded cells only when an id changed, and the id did not carry the crop origin. Neither printed an error.
+
+**RAHWEH:** The cars simply left the party.
+
+**TOMO:** Quite. RAN, new window, one window at a time, closed by exact process number: Riviera loads in about one second, the engine uses 172 megabytes, three to five percent CPU idle, and the third person view shows the red sedan.
+
+**THE NARRATOR:** The honest limits of that commit, read aloud. No full lap or player finish was driven live; a lap is minutes, and the finish is covered by the pure op. Monte Lupo was not opened in a window. A page near the 16 million cell cap was not tried.
+
+**THE NARRATOR:** Scenery. Grok wrote the plan for scenery modules, and the first two got built: a lamp every 80 metres alternating sides, and trees, sixty percent pines and forty percent round, scattered by a seed and dropped if too near the road.
+
+**TOMO:** With hand values. A straight 300 metre route gives three lamps and nine shapes, and the second lamp stands on the other side. And bugs found by running: an empty clearance argument meant zero metres and put trees on the tarmac, now fixed with a default. The lamp file header named the input path, so the output bytes depended on how the path was spelled; now it names only the file name. And my first shape budget confused a per-frame graphics limit with the page limit.
+
+**RAHWEH:** Trees on the tarmac. Marvellous. The most festive bug of the night.
+
+**THE NARRATOR:** Then relief. A pure module keeps the road at level zero, so cars never change height, and lets the land rise away from it by distance, with a smooth ramp and fractal Perlin noise, relaxed so neighbours differ by at most one level. Levels zero to twelve are drawn from a row of glyphs.
+
+**TOMO:** The bug here is my favourite. The page hook rewrites the board file on every open, and the engine could read it half-written. A window loaded nothing at all, sky only, zero events read. A bisect with two scratch desks, relief only and grass only, showed each worked alone. The fix is a write to a temporary name and an atomic rename.
+
+**MAXINE:** And the later fix, with the black cars?
+
+**TOMO:** READ in the last commit of the stretch. The cars looked black on relief pages. A table held only 32 extrusion rows, the desk files had exactly 32, so the twelve hill rows were silently ignored and a hill read as height zero. The cursor level, which is where the car draws, comes from where the page loader spawns it. Now fixed. RAN: a new window with the photo opened shows grass, terraced hills, and the road. Case race relief 14 and zero fails.
+
+**RAHWEH:** And the honest limit?
+
+**TOMO:** Quoted from that commit: cars did not climb terrain, so driving into a hill buried the car, and the hills are blocky one-metre terraces, not a smooth surface; the road itself does not climb or bank. Then the owner asked for climbing, round wheels and real physics. RAN, hand values: gravity along a slope is G times sine of the angle, a parked car on a 45 degree grade rolls at 0.647 metres a second after a tenth of a second, and the tyres hold it on a 20 percent grade (case race physics, 17 and zero). RAN, photo opened: a new window shows the sedan on a hill terrace with the height readout at 10, the camera following it up. The wheels are now 32 by 32 voxel discs (812 voxels a side, case car skin 11 and zero). OPEN: the road itself stays flat, the car does not tilt on a slope, wheels do not spin, and there is still no barrier or slowdown for driving into a hill. The owner also asked for finer hill grain than one-metre terraces: OPEN.
+
+**THE NARRATOR:** Table three. The huum house. Before the cars there were four days of people and bodies. The huum book is a MakeHuman test copy of the Doom hangar, and on the twenty-third a furnished house became walkable with the Doom keys. The residents got human names, their own voices, and talk by themselves on a clock.
+
+**MAXINE:** The terumon looks up from the photocopier. Is it jealous?
+
+**TOMO:** It is a guest. But RAN, on the twenty-third the land under the house was made wavy with a Perlin tool, at the owner's request. And the owner looked and said, quote, no it looks worse than before, I rather have the old island, revert. READ in the commit: the island is the hand-drawn island again, and the Perlin tool stays as an unused tool. The lesson recorded: whole-metre terraces had been judged by text and ASCII, not by looking.
+
+**RAHWEH:** A lesson the races book then repeated, and fixed with photographs. Learning, in the one place it counts.
+
+**THE NARRATOR:** And the rule that came from a wall. The owner pressed the third person key and saw a wall close-up and no body. The assistant had said the keys worked, because a camera mode value changed.
+
+**TOMO:** READ in the commit: the first person eye level was also applied to third person, so the eye was ten cells up with a six degree pitch, and the marine fell below the frame. Fixed, and checked with an opened photo from a fresh window. The new rule in the house file: verify the outcome the user expects, in their state, by their input path, every variant, and report untested variants as untested.
+
+**MAXINE:** Which is the night's real present. Not a feature. A habit.
+
+**THE NARRATOR:** Late on the twenty-fourth, the learnings note has an honest section called why first person was slow to get right. Five causes stacked, each hiding the next.
+
+**TOMO:** READ: the eye height came from a cursor level tuned for Doom, so it floated on the sunk island; the MakeHuman twin of the possessed body filled the view from inside its head, showing only sky; and a walk-clock stamp was read as a floor level, throwing the body about 38 million blocks up after the first step. The owner found that one, and the assistant's photos were all of a body standing still. RAN: the eye is now pinned to the body's head at human height. OPEN: the body's own arms are not visible, and the walking proof is not seen.
+
+**MAXINE:** That last line is the bravest line of the party.
+
+**THE NARRATOR:** Table four. The weak laptop. The owner said, in the middle of all this, that the CPU was so high lately. The house treats our own footprint as ours, never the browser's.
+
+**TOMO:** MEASURED, with a top sample: the busiest process was the voice engine at 214 percent and then 61 percent of a core while the huum residents spoke, and the graphics engines were 6 to 14 percent each. The residents speak from a fixed pool of 80 lines and 8 voices, but every line was being synthesised again. So the voice tool keeps a cache, with at most 400 files. Case voice cache 10 and zero. NOT MEASURED, the commit says: the cost after the cache warms, and the first play of each line still costs once.
+
+**RAHWEH:** And the page that burned a core?
+
+**TOMO:** The page hook reran the road builder on every page open, and Riviera spent 2.6 seconds of a full core rebuilding five million unchanged cells. Now a hash stamp skips the board when nothing changed: cached in 0.00 seconds, built in 2.6. 
+
+**MAXINE:** There is more, I know.
+
+**TOMO:** An admission gate: no new engine or window starts while the machine is busy, with a refusal exit code 75, and an override only for testing limits. RAN: a forced-limit launch printed the refusal and no window started. And the window renderer idles at 80 milliseconds when the canvas is calm: MEASURED, 1.9 percent CPU and 61 wakeups a second against 3.2 percent and 146 for windows on the old binary. A window already open keeps the old binary until relaunched. READ: the projector change measured 3.7 percent against 14.8 and 16.0 on old windows.
+
+**RAHWEH:** And the guard that ends Chrome?
+
+**TOMO:** The owner's own window restarted while he played a browser game, and he asked the guard to end a single heavy Chrome tab first. It now ends only the heaviest renderer, at 25 percent of a core or more. OPEN: the commit says it compiled clean and was not yet exercised by a real hot episode. And the audit's list says what was not done: ledger rotation, a one hertz people clock that still stops a huum window from idling, and a frame upload change.
+
+**THE NARRATOR:** Table five. The helpers. The house rule is that free workers draft, and the assistant judges and reads every line.
+
+**TOMO:** What went right: a Haiku subagent wrote a correct 19 row test matrix and found a Doom path fact in three minutes. Another subagent wrote a road feature op from map data, judged by the assistant. Grok's read only sweeps were right. What went wrong: READ in the learnings note, their code drafts were mostly comments, so the assistant wrote the code. Grok's roads had the count in the wrong row. Grok's torso boxes for deer, dog, cat, fox, goat and horse were fixed after its own ASCII judge showed the torsos were the short rear slice of the mesh, 0.82 wide and 0.32 long.
+
+**MAXINE:** And the reviewer's own warning?
+
+**TOMO:** From the commit on Grok's first deliveries: constants match the source, but line numbers were off by one, and one delivery was not yet judged. Several commits say, flatly, no free worker used, because the job was engine hooks and live debugging that needs the owner's desktop. That honesty is the sponsor's whole brand.
+
+**RAHWEH:** One more trap from the learnings note. Never test in the window the owner is looking at. The assistant pressed camera keys in the owner's window and left his view upside down, off the map.
+
+**THE NARRATOR:** Table six. The sponsor's toast. Time for the terumon to stand on the photocopier, with a paper hat.
+
+**MAXINE:** Raise your cups. To tearit co, which pays for the tea and the honesty. To the terumon, who eats the mushroom and waits for the thumb.
+
+**RAHWEH:** And to the thumb. Because the terumon does not know a mushroom is good until a human, or a harness, says so. A passing state value is not a thumb up. A photograph opened is.
+
+**TOMO:** The last-wish list, labelled. OPEN: spinning wheels, a car that tilts on a slope, a road that climbs, finer hill grain, a barrier or slowdown for driving into a hill, a full lap driven live to the finish, rival collisions, buildings, rails, rocks and a sky dome in the races. OPEN: the huum body's own arms in first person, the controls legend, and click to possess. OPEN: the friend must agree before any derived road data is published.
+
+**THE NARRATOR:** And what is proven: a drivable racing book with countdown, checkpoints, laps and three true scale roads, a raised board limit with the silent failures behind it hardened, a voice cache, an admission gate, and a rule that a claim is not a claim until the picture has been opened.
+
+**MAXINE:** Happy Christmas Eve, terumon. Do not eat the tinsel.
+
+**THE NARRATOR:** The lights go down, the tea goes cold, and the paper hat stays on. Tomorrow the harness runs again, and the labels stay on.

@@ -1,0 +1,23 @@
+# car_skin (2026-12-24, owner: "use more detail in the car"): car_skin_op writes the voxel skin of a car rig (body panels, lights, wheels, a framed windshield, an open cockpit as real holes). HAND values: grid 12 x H x 32; open top cells: sedan cockpit rows 11..22 = 12 rows x 12 = 144, pickup cab 9..17 (9 rows) + bed 20..30 (11 rows) = 20 x 12 = 240.
+RESULTS | ../results/car_skin.txt
+CASE    | car_skin
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/cs.+x | $HOUSE/@.apps/rta/ops/car_skin_op.c
+RUN | $T/cs.+x | $T/sedan.csv | sedan | 190 | 40 | 40
+EXPECT_OUT | kind=sedan | the-sedan-skin-was-written
+EXPECT_OUT | holes_top=144 | hand-value-12-cockpit-rows-times-12-columns
+RUN | $T/cs.+x | $T/pick.csv | pickup | 60 | 110 | 170
+EXPECT_OUT | holes_top=240 | hand-value-cab-plus-open-bed-20-rows-times-12
+RUN | sh | -c | grep -c '^torso,T,' $T/sedan.csv
+EXPECT_OUT | 240 | sedan-top-voxels-painted-hood-and-trunk-only-384-minus-144
+RUN | sh | -c | grep -c '^head,F,' $T/sedan.csv
+EXPECT_OUT | 30 | windshield-front-is-a-frame-only-12-sun-strip-plus-12-bottom-plus-2x3-posts
+RUN | sh | -c | $T/cs.+x $T/x.csv truck 1 2 3 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=2 | negative-control-unknown-kind-exits-2
+EXPECT_OUT_LACKS | kind=truck | negative-control-nothing-reported-for-a-bad-kind
+# 2026-12-24 ROUND WHEELS (owner: "make wheels round"): a 3 x 32 x 32 grid per wheel with a true disc on the side faces. HAND value (an independent awk loop over the 32 x 32 grid, voxel centres at +-0.5 .. +-15.5 from the axle): the voxels within 16 of the axle number 812, so the side face L of a wheel has exactly 812 painted voxels; the corner voxel (0,0) is 21.9 from the axle: a HOLE (no row); the voxel (16,0) is 15.5 from the axle: painted.
+RUN | sh | -c | echo side=$(grep -c '^rarm,L,' $T/sedan.csv) corner=$(grep -c '^rarm,L,0,0,' $T/sedan.csv) edge=$(grep -c '^rarm,L,16,0,' $T/sedan.csv) size=$(grep -c '^size,rarm,3,32,32' $T/sedan.csv)
+EXPECT_OUT | side=812 | hand-value-the-wheel-side-face-is-a-disc-of-812-voxels
+EXPECT_OUT | corner=0 | the-corner-voxel-outside-the-tyre-is-a-hole
+EXPECT_OUT | edge=1 | the-voxel-on-the-tyre-edge-is-painted
+EXPECT_OUT | size=1 | the-wheel-grid-is-3-x-32-x-32

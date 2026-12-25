@@ -1,0 +1,46 @@
+# race_ai (2026-12-24, D92): the friend's rival driver as a pure op. READ: target = clamp(pace + 2.55 x index - curvature x 23 + sin(d x 0.013) x 2.1, 14, 41), the speed eases at +8 m/s2 up and -12 down, the curvature is the heading change over 42 m. HAND values (arithmetic): pace 27 index 2 straight = 27 + 5.1 = 32.1; curvature 0.5 rad = 27 + 5.1 - 11.5 = 20.6; curvature 1.2 rad = 27 + 5.1 - 27.6 = 4.5, clamped up to 14; pace 40 index 4 = 40 + 10.2 = 50.2 clamped down to 41; pace 27 index 0 at d 120 = 27 + sin(1.56) x 2.1 = 29.1. Ease 0 to 30 in 2 s at 8 = 16; in 5 s it reaches 30 at 3.75 s; 30 down to 10 in 1 s at 12 = 18. The line: sample 0 is (79.0, 150.0, -66.8); the loop closes (d = 1007 is the same point). Curvature at d 0: yaw -66.8 deg vs -63.43 deg (linear between samples 9 and 10 at 42 / 1007 x 239 = 9.968) = 3.31 deg = 57.8 mrad on the 240 sample route (independent awk check).
+RESULTS | ../results/race_ai.txt
+CASE    | race_ai
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ai.+x | $HOUSE/@.apps/races/ops/race_ai_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/races/ops/race_track_op.c | -lm
+RUN | sh | -c | mkdir -p $T/k && $T/rt.+x $HOUSE/@.apps/races/data/kang_track.pdl $T/k && test -s $T/k/route.pdl && echo route-made
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | target | 27 | 2 | 0 | 0
+EXPECT_OUT | target_x100=3210 | hand-value-pace-27-index-2-on-a-straight-is-32.1
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | target | 27 | 2 | 500 | 0
+EXPECT_OUT | target_x100=2060 | hand-value-a-0.5-rad-bend-costs-11.5
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | target | 27 | 2 | 1200 | 0
+EXPECT_OUT | target_x100=1400 | hand-value-clamped-up-to-the-minimum-14
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | target | 40 | 4 | 0 | 0
+EXPECT_OUT | target_x100=4100 | hand-value-clamped-down-to-the-maximum-41
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | target | 27 | 0 | 0 | 120
+EXPECT_OUT | target_x100=2910 | hand-value-the-sine-term-adds-2.1
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | ease | 0 | 3000 | 2000
+EXPECT_OUT | v_x100=1600 | hand-value-8-mps2-for-2-s
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | ease | 0 | 3000 | 5000
+EXPECT_OUT | v_x100=3000 | hand-value-stops-at-the-target
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | ease | 3000 | 1000 | 1000
+EXPECT_OUT | v_x100=1800 | hand-value-12-mps2-braking-for-1-s
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | at | 1007
+EXPECT_OUT | x=79.0 z=150.0 yaw_deg=-66.8 | the-closed-loop-wraps-to-sample-0
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/k/route.pdl | curv | 0
+EXPECT_OUT | curv_mrad=58 | hand-value-3.31-deg-over-42-m-independent-awk-57.8-mrad
+RUN | sh | -c | sed 's/RULE \p rival_curve_gain \p 23/RULE \p rival_curve_gain \p 0/' $HOUSE/@.apps/races/rules.pdl > $T/m1.pdl; $T/ai.+x $T/m1.pdl $T/k/route.pdl target 27 2 500 0
+EXPECT_OUT | target_x100=3210 | MUTANT-no-curve-gain-ignores-the-bend
+RUN | sh | -c | $T/ai.+x $HOUSE/@.apps/races/rules.pdl /nonexistent.pdl target 27 2 0 0 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-no-route-exits-3
+RUN | sh | -c | grep -v rival_speed_min $HOUSE/@.apps/races/rules.pdl > $T/m2.pdl; $T/ai.+x $T/m2.pdl $T/k/route.pdl target 27 2 0 0 2>&1; echo "exit=$?"
+EXPECT_OUT | exit=9 | negative-control-a-missing-rule-exits-9
+RUN | sh | -c | awk '/^RIVAL/' $HOUSE/@.apps/races/data/rivals.pdl | wc -l
+EXPECT_OUT | 9 | rivals-data-has-3-rivals-for-each-of-3-street-races
+RUN | sh | -c | printf 'TRACK \p straight\\nGRID \p 400 \p 200\\nROAD \p 12\\nCAR \p sedan \p 8\\nLOOP \p 0\\nCHECK \p 100\\nP \p 50 \p 100\\nP \p 150 \p 100\\nP \p 250 \p 100\\nP \p 350 \p 100\\n' > $T/st.pdl && mkdir -p $T/s && $T/rt.+x $T/st.pdl $T/s
+EXPECT_OUT | length_m=300 | hand-value-an-open-route-through-4-collinear-points-100-m-apart-is-300-m
+EXPECT_OUT | loop=0 | the-route-is-open
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/s/route.pdl | at | 150
+EXPECT_OUT | x=200.0 z=100.0 yaw_deg=0.0 | hand-value-open-route-point-at-150-m-is-x-200
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/s/route.pdl | at | -10
+EXPECT_OUT | x=40.0 z=100.0 yaw_deg=0.0 | hand-value-before-the-start-the-grid-runs-back-along-the-heading
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/s/route.pdl | at | 999
+EXPECT_OUT | x=350.0 z=100.0 yaw_deg=0.0 | hand-value-after-the-end-it-stays-on-the-last-sample
+RUN | $T/ai.+x | $HOUSE/@.apps/races/rules.pdl | $T/s/route.pdl | curv | 0
+EXPECT_OUT | curv_mrad=0 | hand-value-a-straight-road-has-no-curvature

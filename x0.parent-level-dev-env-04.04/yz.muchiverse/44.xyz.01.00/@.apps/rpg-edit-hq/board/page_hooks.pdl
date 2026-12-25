@@ -18,3 +18,4 @@ HOOK | page_change | @.apps/doom/ops/+x/doom_portal_op.+x | ${HOUSE} feed ${BOOK
 HOOK | page_change | @.apps/huum/ops/+x/huum_life_op.+x | ${HOUSE} ensure ${BOOK} ${PAGE}
 # 2026-12-24 (owner: "i should be dropped into control ez af"): the huum Interior page drops the player INTO the house (once per engine session of the window): marine at the start, controlling (cells.txt auto_possess), bare hands, In: ON, first person. Case huum_enter.
 HOOK | page_change | @.apps/huum/ops/+x/huum_enter_op.+x | ${HOUSE} ${BOOK} ${PAGE}
+HOOK | page_change | @.apps/races/ops/+x/races_enter_op.+x | ${HOUSE} ${BOOK} ${PAGE}

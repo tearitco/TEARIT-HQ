@@ -1,0 +1,12 @@
+size,head,16,16,16
+size,torso,16,24,8
+size,rarm,8,24,8
+size,larm,8,24,8
+size,rleg,8,24,8
+size,lleg,8,24,8
+head,D,0,0,60,60,60
+torso,D,0,0,60,60,60
+rarm,D,0,0,60,60,60
+larm,D,0,0,60,60,60
+rleg,D,0,0,60,60,60
+lleg,D,0,0,60,60,60

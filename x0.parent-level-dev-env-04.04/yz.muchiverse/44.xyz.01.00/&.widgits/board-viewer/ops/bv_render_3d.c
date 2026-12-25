@@ -101,6 +101,7 @@ typedef struct { float d; int i; } BvPOrd; static int bvp_ord_cmp(const void *a,
 #endif
 
 #define MAX_LINE 512
+#include "../../_shared-lib/mk_limit.c"   /* MK_MAX_DIM, mk_cell_cap(), mk_dims_ok(): the board size limit and its cell cap */
 #define MAX_PATH 4096
 #define PATH_BUF (MAX_PATH + 256)
 #define MAX_BOARD_DIM 256   /* Doom at 32 map-units per cell is up to ~216 on a side. 128 cut E1M4 and the rest off the board. Fog (18..48) still hides the distance. */
@@ -165,6 +166,8 @@ static double g_fov_deg = 82.0;
  * mode-2 eye along the camera's right vector, in cells. `tp_style=shoulder` in arrow_config.txt sets it (default 0.8, key `tp_shoulder`); `orbit` (the default
  * when the key is absent) leaves it 0 and the camera is byte-for-byte the old one. */
 static double g_tp_shoulder = 0.0;
+static double g_tp_lift = 0.0;     /* tp_lift (2026-12-24, owner: the focused entity must show ABOVE the hotbar): third person only; the eye moves DOWN the camera up vector with the look direction unchanged, so the figure rises on screen (the vertical twin of tp_shoulder). Cells; 0 = off. */
+static double g_bird_h = 0.0;      /* bird_height (2026-12-24): the top-down eye height in metres when > 0 (default 0 = the old 12 + 2 per level); a TP row of the page camera.pdl */
 /* FILM CLOCK (D267, owner 2026-12-22: "the mp4 presentations must capture the nuances of animation"). Every animation here is a function of a STAMP's age (the rmmc swing standard: the engine keeps no memory), so the scene
  * time can be told to the renderer: while `<session>/pieces/system/film_clock.txt` holds a positive integer (CLOCK_MONOTONIC milliseconds) every ANIMATION clock below reads THAT instead of the real one, and a film tool can
  * step a clip frame by frame at any rate (slow motion, exact 30 fps) with byte-identical results for the same value. No file = the real clock = behaviour unchanged. Profiling and cache clocks are not touched. */
@@ -460,7 +463,7 @@ typedef struct {
     int hot_n; float hot[64][3];
     /* Visible map events (events.txt). Capped: the GPU scene holds 128
      * boxes and the selector, hero and range wires share that list. */
-    struct { int x, y, r, g, b, index, dir, pat, has; float box[6]; char name[40]; } ev[384];
+    struct { int x, y, r, g, b, index, dir, pat, has; float box[6]; float fx, fz, yaw, fy; char name[40]; } ev[384];
     int ev_n;
     char *glyph;            /* map.txt, w*h. 3D height comes from extrusion.pdl, not from the flat 2D picture. */
     unsigned char zh[128];  /* extrusion height for each glyph. 0 = no row. */
@@ -596,10 +599,10 @@ static void maker_read_events(const char *dir) {
         float x0, y0, z0, x1, y1, z1;
         int got = sscanf(line, "%d %d %d %d %d %39s %d %d %d %f %f %f %f %f %f",
                          &x, &y, &r, &g, &b, name, &index, &dir_, &pat, &x0, &y0, &z0, &x1, &y1, &z1);
-        if (got != 9 && got != 15) continue;
+        if (got != 9 && got != 15 && got != 11 && got != 12 && got != 13) continue;   /* 11 = the row plus `fx fz` (2026-12-24, owner: "we can modify events"): sub-cell decimals, so a driven car glides */
         g_mk.ev[g_mk.ev_n].x = x; g_mk.ev[g_mk.ev_n].y = y; g_mk.ev[g_mk.ev_n].r = r; g_mk.ev[g_mk.ev_n].g = g; g_mk.ev[g_mk.ev_n].b = b;
         g_mk.ev[g_mk.ev_n].index = index; g_mk.ev[g_mk.ev_n].dir = dir_; g_mk.ev[g_mk.ev_n].pat = pat;
-        g_mk.ev[g_mk.ev_n].has = got == 15;
+        g_mk.ev[g_mk.ev_n].has = got == 15; g_mk.ev[g_mk.ev_n].fx = (got == 11 || got == 12 || got == 13) ? x0 : 0.f; g_mk.ev[g_mk.ev_n].fz = (got == 11 || got == 12 || got == 13) ? y0 : 0.f; g_mk.ev[g_mk.ev_n].yaw = (got == 12 || got == 13) ? z0 : 0.f; g_mk.ev[g_mk.ev_n].fy = got == 13 ? x1 : 0.f;   /* 13 = `fx fz yaw fy`: fy = the height in levels above the cell top (a car climbing terrain) */   /* 12 = `fx fz yaw`: the heading in degrees (forward = cos, sin in x, z); 0 = no yaw */
         if (got == 15) {
             g_mk.ev[g_mk.ev_n].box[0] = x0; g_mk.ev[g_mk.ev_n].box[1] = y0; g_mk.ev[g_mk.ev_n].box[2] = z0;
             g_mk.ev[g_mk.ev_n].box[3] = x1; g_mk.ev[g_mk.ev_n].box[4] = y1; g_mk.ev[g_mk.ev_n].box[5] = z1;
@@ -654,9 +657,10 @@ static int maker_load_base(const char *root) {
     snprintf(path, sizeof(path), "%s/cells.txt", dir);
     FILE *f = fopen(path, "r");
     if (!f) return 0;
-    char line[16384];
+    char line[262144];   /* a 4096 wide row of `f,w,depth,...` tokens fits; a longer row is REFUSED below, never cut */
     int in_cells = 0, row = 0;
     while (fgets(line, sizeof(line), f)) {
+        { size_t ll0 = strlen(line); if (ll0 == sizeof(line) - 1 && line[ll0 - 1] != 0x0a) { fprintf(stderr, "bv_render_3d: a cells row is longer than %zu bytes: page refused, not cut\n", sizeof(line) - 1); fclose(f); return 0; } }
         if (!in_cells) {
             if (strncmp(line, "width=", 6) == 0) g_mk.w = atoi(line + 6);
             else if (strncmp(line, "height=", 7) == 0) g_mk.h = atoi(line + 7);
@@ -673,7 +677,7 @@ static int maker_load_base(const char *root) {
             else if (strncmp(line, "space_sky=1", 11) == 0) g_mk.space = 1;
             else if (strncmp(line, "furniture_cards=0", 17) == 0) g_mk.nocard = 1;
             else if (strncmp(line, "cells", 5) == 0) {
-                if (g_mk.w < 1 || g_mk.h < 1 || g_mk.w > 512 || g_mk.h > 512 || g_mk.cols < 1 || g_mk.tile_px < 1) { fclose(f); return 0; }
+                if (!mk_dims_ok(g_mk.w, g_mk.h) || g_mk.cols < 1 || g_mk.tile_px < 1) { fprintf(stderr, "bv_render_3d: board %dx%d refused (max %d per side, %ld cells; BV_MK_MAX_CELLS raises the cap)\n", g_mk.w, g_mk.h, MK_MAX_DIM, mk_cell_cap()); fclose(f); return 0; }
                 g_mk.cells = (unsigned short *)calloc((size_t)g_mk.w * (size_t)g_mk.h * 2, sizeof(unsigned short));
                 g_mk.cdepth = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
                 g_mk.under = (unsigned short *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 2); g_mk.udep = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1); g_mk.usink = (unsigned char *)calloc((size_t)g_mk.w * (size_t)g_mk.h, 1);
@@ -726,7 +730,7 @@ static int maker_load_base(const char *root) {
         snprintf(path, sizeof(path), "%s/map.txt", dir);
         f = fopen(path, "r");
         if (f) {
-            int row = 0; char mline[4096];
+            int row = 0; char mline[8192];
             while (row < g_mk.h && fgets(mline, sizeof mline, f)) {
                 for (int x = 0; x < g_mk.w && mline[x] && mline[x] != '\n'; x++) g_mk.glyph[row * g_mk.w + x] = mline[x];
                 row++;
@@ -2690,7 +2694,7 @@ static void bv_draw_minimap(const char *pdl, int pad, int text_top_anchor, int t
  * (owner 2026-11-16: "scale / crop is weird again"; reproduced with a scratch session, before/after in CENTROID-TEST-AND-LIVE). Pass the flag of the last full frame. */
 static void bv_mm_page_dims(int maker_ground) {
     g_mm_maker = 0;
-    if (maker_ground && g_mk.ok && g_mk.w > 0 && g_mk.h > 0 && g_mk.w <= 512 && g_mk.h <= 512 && g_mk.cells) { g_mm_maker = 1; g_mm_board_w = g_mk.w; g_mm_board_h = g_mk.h; }
+    if (maker_ground && g_mk.ok && mk_dims_ok(g_mk.w, g_mk.h) && g_mk.cells) { g_mm_maker = 1; g_mm_board_w = g_mk.w; g_mm_board_h = g_mk.h; }
 }
 
 /* REAL FIX 2026-09-30, direct live report ("hud/mini map still isn't
@@ -2868,13 +2872,31 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
     int top_anchor = !strstr(anchor, "bottom");
     int right_anchor = strstr(anchor, "right") != NULL;
 
-    for (int i = 0; i < n; i++) {
-        int y = top_anchor ? (pad + i * row_h) : (g_fh - pad - row_h * (n - i));
-        int tw = (int)strlen(lines[i]) * GLYPH_PX_W * scale;
+    /* WRAP (2026-12-24, owner: the debug lines ran to the middle of the screen, "cant it wrap to stay to the side"): every line is cut at a space to fit a column of hud_wrap_pct percent of the frame width (default 30), continuation rows are indented two spaces. hud.pdl `OPT | hud_wrap_pct | 0` turns wrapping off. */
+    static char wl[40][112]; int wn = 0;
+    {   int pct = hud_pdl_int(pdl, "hud_wrap_pct", 30);
+        int maxc = pct > 0 ? (int)((double)g_fw * pct / 100.0) / (GLYPH_PX_W * scale) : 110;
+        if (maxc < 12) maxc = 12;
+        if (maxc > 108) maxc = 108;
+        for (int i = 0; i < n && wn < 40; i++) {
+            const char *s = lines[i]; int len = (int)strlen(s), pos = 0, first = 1;
+            while (pos < len && wn < 40) {
+                int room = first ? maxc : maxc - 2, take = len - pos < room ? len - pos : room, cut = take;
+                if (pos + take < len) for (int k = take; k > take / 2; k--) if (s[pos + k - 1] == ' ') { cut = k; break; }
+                int w = snprintf(wl[wn], sizeof wl[0], "%s%.*s", first ? "" : "  ", cut, s + pos);
+                while (w > 0 && wl[wn][w - 1] == ' ') wl[wn][--w] = '\0';
+                wn++; pos += cut; first = 0;
+                while (pos < len && s[pos] == ' ') pos++;
+            }
+        }
+    }
+    for (int i = 0; i < wn; i++) {
+        int y = top_anchor ? (pad + i * row_h) : (g_fh - pad - row_h * (wn - i));
+        int tw = (int)strlen(wl[i]) * GLYPH_PX_W * scale;
         int x = right_anchor ? (g_fw - tw - pad) : pad;
         if (x < 0) x = 0;
         if (y < 0) y = 0;
-        bv_blit_text(x, y, lines[i], 235, 245, 255, scale, 1);
+        bv_blit_text(x, y, wl[i], 235, 245, 255, scale, 1);
     }
 
     /* 2026-12-23 THE ENTITY STAT LINES (D275, owner: hp / food small on black like the other HUD lines, bottom right, no big panel): up to 6 lines the GAME writes to <root>/pieces/display/hud_lines.txt as
@@ -2916,7 +2938,7 @@ static void bv_draw_hud(const char *game_root, int current_z, int selx, int sely
 
     /* milestone C minimap stacks in the SAME corner, right after the
      * text lines (n may be 0 - that's fine, it just starts at pad). */
-    bv_draw_minimap(pdl, pad, top_anchor, right_anchor, n * row_h);
+    bv_draw_minimap(pdl, pad, top_anchor, right_anchor, wn * row_h);
     if (g_latlon.ok && g_mm_hit.valid) {   /* lat, lon of the selector cell under the corner map (equirectangular, fine at one block) */
         char gt[64]; double lat = g_latlon.lat0 - (double)sely * g_latlon.m / 110574.0, lon = g_latlon.lon0 + (double)selx * g_latlon.m / (111320.0 * cos(lat * 3.14159265358979 / 180.0));
         snprintf(gt, sizeof(gt), "%.5f, %.5f", lat, lon);
@@ -3582,7 +3604,7 @@ static Camera build_camera(int camera_mode, double yaw_deg, double pitch_deg,
          * that's real, intended behavior, not this bug). */
         cam.eye.x = anchor_x + pan_x; cam.eye.y = 12.0 + z_level * 2.0; cam.eye.z = anchor_z + pan_z;
     } else { /* 4: bird's-eye, ABSOLUTE map coords - camera detached from any anchor */
-        cam.eye.x = pan_x; cam.eye.y = 12.0 + z_level * 2.0; cam.eye.z = pan_y;
+        cam.eye.x = pan_x; cam.eye.y = (g_bird_h > 0.0 ? g_bird_h : 12.0) + z_level * 2.0; cam.eye.z = pan_y;
     }
 
     /* Two empirically-verified-correct branches (2026-08-02, see
@@ -3613,6 +3635,8 @@ static Camera build_camera(int camera_mode, double yaw_deg, double pitch_deg,
     cam.up = up;
     if (camera_mode == 2 && g_tp_shoulder != 0.0)   /* D262: over-the-shoulder, the eye moves sideways and the look direction stays parallel: the hero sits off-centre, the crosshair centre is free */
         cam.eye = v3_add(cam.eye, v3_scale(right, -g_tp_shoulder));   /* `right` here is the engine's mirrored vector: -shoulder puts a POSITIVE tp_shoulder on the hero's RIGHT (calibrated by photo 2026-12-22) */
+    if (camera_mode == 2 && g_tp_lift != 0.0)   /* tp_lift: the figure rises on screen (clear of the hotbar); sign calibrated by photo */
+        cam.eye = v3_add(cam.eye, v3_scale(up, -g_tp_lift));
 
     double fov_rad = g_fov_deg * M_PI_LOCAL / 180.0;
     cam.focal = (g_fh / 2.0) / tan(fov_rad / 2.0);
@@ -3886,7 +3910,7 @@ static int bv_fp_drag_look_at(const char *project_root, const char *focus, const
 static void bv_xelector_to(const char *project_root, const char *focus, int hx, int hy) {
     char sp[PATH_BUF], xp[PATH_BUF], mk[PATH_BUF], poss[64] = "";
     int lim_x = MAX_BOARD_DIM, lim_y = MAX_BOARD_DIM;      /* a painted page can be wider (live is 504 x 364): the limit is the page, as the arrow keys already do (bv_menu_input) */
-    if (g_mm_maker && g_mk.ok && g_mk.w > 0 && g_mk.w <= 512 && g_mk.h > 0 && g_mk.h <= 512) { if (g_mk.w > lim_x) lim_x = g_mk.w; if (g_mk.h > lim_y) lim_y = g_mk.h; }
+    if (g_mm_maker && g_mk.ok && mk_dims_ok(g_mk.w, g_mk.h)) { if (g_mk.w > lim_x) lim_x = g_mk.w; if (g_mk.h > lim_y) lim_y = g_mk.h; }
     if (!project_root || !project_root[0] || !focus || !focus[0] || hx < 0 || hy < 0 || hx >= lim_x || hy >= lim_y) return;
     snprintf(xp, sizeof(xp), "%s/pieces/xelector_01/state.txt", focus);
     read_kv_str(xp, "possessed_id", poss, sizeof(poss));
@@ -4245,7 +4269,7 @@ static int render_one_frame(void) {
 
     /* Where a fresh session starts looking (nothing saved in bv_state.txt yet): the middle of the board, and on a PAINTED page the middle of THAT page, not of the 256 glyph board behind it (2026-11-17, frame glitch: a relaunched editor on centroid:live, 504 x 364, opened on pos 128,128 = open sky beside the island). */
     int def_sx = board_w / 2, def_sy = board_h / 2;
-    if (maker_ground && g_mk.ok && g_mk.w > 0 && g_mk.h > 0 && g_mk.w <= 512 && g_mk.h <= 512) { def_sx = g_mk.w / 2; def_sy = g_mk.h / 2; }
+    if (maker_ground && g_mk.ok && mk_dims_ok(g_mk.w, g_mk.h)) { def_sx = g_mk.w / 2; def_sy = g_mk.h / 2; }
     int selector_x = read_kv_int(state_path, "selector_x", def_sx);
     int selector_y = read_kv_int(state_path, "selector_y", def_sy);
     if (g_tf_set && (selector_x != g_tf_x || selector_y != g_tf_y)) { selector_x = g_tf_x; selector_y = g_tf_y; bv_set_kv_int(state_path, "selector_x", selector_x); bv_set_kv_int(state_path, "selector_y", selector_y); }   /* D118: HUD pos and 2D cursor follow */
@@ -4327,6 +4351,10 @@ static int render_one_frame(void) {
             if (strcmp(floor_cam_key, g_mk.key) != 0) {
                 snprintf(floor_cam_key, sizeof floor_cam_key, "%s", g_mk.key);
                 floor_cam_z = cam_z_level;
+                {   /* 2026-12-24: a desk change must not inherit the previous desk's pan from the state file (a bird or 2D pan = that desk's cursor cell, 1724 on a 2000 wide road): reset it to THIS desk's default before it becomes the baseline */
+                    int dpx = pan_dflt_follow ? 0 : selector_x, dpy = pan_dflt_follow ? 0 : selector_y;
+                    if (cam_pan_x != dpx || cam_pan_y != dpy || cam_pan_z != 0) { cam_pan_x = dpx; cam_pan_y = dpy; cam_pan_z = 0; bv_set_kv_int(state_path, "cam_pan_x", dpx); bv_set_kv_int(state_path, "cam_pan_y", dpy); bv_set_kv_int(state_path, "cam_pan_z", 0); }
+                }
                 floor_pan_x = cam_pan_x;
                 floor_pan_y = cam_pan_y;
                 floor_pan_z = cam_pan_z;
@@ -4339,8 +4367,7 @@ static int render_one_frame(void) {
                 cam_z_level += 46;
             } else {
                 cam_z_level -= floor_cam_z;
-                cam_pan_x -= floor_pan_x;
-                cam_pan_y -= floor_pan_y;
+                if (!pan_dflt_follow) { cam_pan_x -= floor_pan_x; cam_pan_y -= floor_pan_y; }   /* 2026-12-24: in the follow modes (1, 2) the pan is an OFFSET from the cursor (0 at the start), never a cursor cell: a baseline taken on the first frame of a desk in bird or free mode (pan = the cursor cell, 1724 on a 2000 wide road) made the third-person eye sit that many cells from the car, and a small board hid it */
                 cam_pan_z -= floor_pan_z;
             }
             if (camera_mode == 4) {
@@ -4406,6 +4433,10 @@ static int render_one_frame(void) {
     double tp_height = read_kv_double(cam_cfg_path, "tp_height", tp_is_shoulder ? 4.5 : 4.0);
     double tp_look_down_deg = read_kv_double(cam_cfg_path, "tp_look_down_deg", tp_is_shoulder ? 12.0 : 20.0);
     g_tp_shoulder = read_kv_double(cam_cfg_path, "tp_shoulder", tp_is_shoulder ? 0.9 : 0.0);
+    g_tp_lift = read_kv_double(cam_cfg_path, "tp_lift", 0.0);
+    g_bird_h = read_kv_double(cam_cfg_path, "bird_height", 0.0);
+    if (camera_mode == 4 && g_tf_set && read_kv_int(cam_cfg_path, "bird_follow", 0)) { pan_x = g_tf_x + 0.5; pan_y = g_tf_y + 0.5; }   /* 2026-12-24 (owner: "good camera even top down"): the top-down view follows the possessed game-driven token (a driven car); off by default */
+    bv_gpu_set_ssaa(read_kv_int(cam_cfg_path, "render_ssaa", 1));   /* 2026-12-24: 1 = off; 2 or 3 = anti-aliased at rest (a TP row in the page camera.pdl) */
     double tp_aim_fov = read_kv_double(cam_cfg_path, "tp_aim_fov", 55.0);
     int tp_collide = read_kv_int(cam_cfg_path, "tp_collide", 1);      /* 1 = the third-person eye is pulled toward the character out of solid blocks (spring arm); 0 = old behaviour */
     int use_gpu_render = read_kv_int(cam_cfg_path, "use_gpu_render", 0);
@@ -4464,7 +4495,7 @@ static int render_one_frame(void) {
         }
     }
 
-    Camera cam = build_camera(camera_mode, cam_yaw, cam_pitch, pan_x, pan_y, cam_pan_z, cam_z_level,
+    Camera cam = build_camera(camera_mode, cam_yaw, (camera_mode == 4 && g_tf_set && read_kv_int(cam_cfg_path, "bird_follow", 0) && read_kv_int(cam_cfg_path, "bird_down", 0)) ? -90.0 : cam_pitch, pan_x, pan_y, cam_pan_z, cam_z_level,
                                anchor_x, anchor_z, anchor_h,
                                fp_face_dist, fp_eye_height, tp_distance, tp_height,
                                tp_look_down_deg);
@@ -4903,7 +4934,7 @@ static int render_one_frame(void) {
             sc.legend_n = 1; sc.legend_glyph[0] = 1;
             sc.legend_rgb[0][0] = sc.legend_rgb[0][1] = sc.legend_rgb[0][2] = 0.5f;
             sc.legend_has_tex[0] = 0;
-            sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0); sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
+            sc.maker = 1; sc.maker_id = g_mk.id + (card_furn ? 100000 : 0) + (g_bspr_any ? 200000 : 0) + (cropped ? ((vox / BV_VIEW_CHUNK + 1) * 131071 + (voy / BV_VIEW_CHUNK + 1) * 8191) * 4 : 0);   /* 2026-12-24: the GPU re-uploads the cells only when this id changes, so the id must carry the crop ORIGIN of a board wider than 512 (BV_VIEW_DIM): without it the window moved and the ground tiles stayed those of the first window (no road under the car). 131071 and 8191 are distinct primes, so two origins never share a term */ sc.zoff = g_mk.zoff; sc.rock = g_mk.rock;
             if (g_mk.globe) {
                 /* Same camera as every other desk. cam.* is not written. The pole is one cell under the cursor, so the usual third-person eye is a few units over the grass. */
                 float cx = (g_mk.w - 1) * 0.5f - (float)vox, cz = (g_mk.h - 1) * 0.5f - (float)voy, R = 92.f;
@@ -5628,6 +5659,9 @@ static int render_one_frame(void) {
                 }
                 if (hm >= 0 && sc.box_n > 0) sc.box[sc.box_n - 1].model = hm;
                 { char kd[24]; size_t kl = strcspn(g_mk.ev[i].name, ":"); if (kl > 23) kl = 23; memcpy(kd, g_mk.ev[i].name, kl); kd[kl] = 0; int f = -1; for (int k = 0; k < g_rb_nk; k++) if (!strcmp(g_rb_kind[k], kd)) f = k; if (f < 0 && g_rb_nk < 24) { f = g_rb_nk++; snprintf(g_rb_kind[f], 24, "%s", kd); g_rb_n[f] = 0; } if (f >= 0) g_rb_n[f] += sc.box_n - rb_b0; }
+                /* 2026-12-24 (owner: "we can modify events"): a row with the two extra fields `fx fz` is drawn that many cells further along x and z (decimals): the boxes this event added are shifted, pivots too, so a driven car glides instead of hopping whole cells. Rows without them (every existing row) are untouched. */
+                if (g_mk.ev[i].fx != 0.f || g_mk.ev[i].fz != 0.f || g_mk.ev[i].yaw != 0.f || g_mk.ev[i].fy != 0.f) for (int bi = rb_b0; bi < sc.box_n; bi++) { BvGpuBox *SB = &sc.box[bi]; SB->min_y += g_mk.ev[i].fy; SB->max_y += g_mk.ev[i].fy; SB->min_x += g_mk.ev[i].fx; SB->max_x += g_mk.ev[i].fx; SB->min_z += g_mk.ev[i].fz; SB->max_z += g_mk.ev[i].fz; SB->pv_x += g_mk.ev[i].fx; SB->pv_z += g_mk.ev[i].fz;
+                    if (g_mk.ev[i].yaw != 0.f && SB->up_x == 0.f && SB->up_y == 0.f && SB->up_z == 0.f) { float psi = (g_mk.ev[i].yaw - 90.0f) * 0.017453293f; if (psi > 1e-4f || psi < -1e-4f) { SB->pv_x = g_mk.ev[i].x + 0.5f + g_mk.ev[i].fx; SB->pv_z = g_mk.ev[i].y + 0.5f + g_mk.ev[i].fz; SB->pv_y = psi; } } }   /* YAW (12th field): the mesh is built facing south (+z), so the turn is heading minus 90 degrees about the cell centre plus (fx, fz); the shader turns the ray (bv_raymarch.frag) */
             }
             if (sc.globe) {   /* GLOBE PIECES (2026-12-20, owner: the civ units walk on the planet). Measured: an event's boxes are placed at the flat desk's COLUMN height (y 53..90 on this page), so they hung in the sky. Per event group: its lowest box edge is its ground; move the group so that ground sits on the ball under the event's cell (ball top at that x,z, +3 for the land bump). Done AFTER the loop so no `continue` skips it. Upright boxes: right near the cursor top, they lean wrong toward the limb. */
                 float gcx = sc.globe_c[0], gcy = sc.globe_c[1], gcz = sc.globe_c[2], gR = sc.globe_c[3];
@@ -5791,6 +5825,7 @@ static int render_one_frame(void) {
             for (int bi = 0; bi < sc.box_n; bi++) {
                 sc.box[bi].min_x -= (float)vox; sc.box[bi].max_x -= (float)vox;
                 sc.box[bi].min_z -= (float)voy; sc.box[bi].max_z -= (float)voy;
+                if (fabsf(sc.box[bi].pv_y) > 1e-4f || sc.box[bi].up_x != 0.f || sc.box[bi].up_y != 0.f || sc.box[bi].up_z != 0.f) { sc.box[bi].pv_x -= (float)vox; sc.box[bi].pv_z -= (float)voy; }   /* 2026-12-24: a turned box (a yawed car, a globe piece) rotates about its PIVOT: it must move with the box or the shader turns the ray about a point a whole crop away and the car vanishes */
             }
         }
         g_view_ox = vox; g_view_oy = voy; g_view_w = vww; g_view_h = vwh;

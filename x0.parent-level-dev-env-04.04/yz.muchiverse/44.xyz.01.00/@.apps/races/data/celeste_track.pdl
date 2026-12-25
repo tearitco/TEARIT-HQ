@@ -1,0 +1,19 @@
+# celeste_track.pdl (2026-12-24): Valle Celeste road gc (point to point) at TRUE SCALE (1 cell = 1 m, factor 1.0). The friend's control points (Riva.html line 3910, READ), height dropped, shifted by a margin of 40 cells, rounded to whole cells. Owner 2026-12-24: "use the roads"; board limit raised to 4096 for this.
+# ROAD 14 = twice the friend's on-road distance of 7.4 m (READ, line 1590). CAR 8 and CHECK are placeholders, not from the friend.
+TRACK | celeste
+GRID | 702 | 1166
+ROAD | 14
+CAR | sedan | 8
+CHECK | 250
+LOOP | 0
+P | 40 | 1125
+P | 203 | 967
+P | 403 | 876
+P | 335 | 702
+P | 135 | 594
+P | 195 | 430
+P | 436 | 390
+P | 546 | 187
+P | 661 | 40
+GROUND | 1
+RELIEF | 12 | 20 | 90 | 7 | 60

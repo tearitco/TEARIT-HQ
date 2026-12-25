@@ -1,0 +1,4 @@
+# log_splitter.pdl (2026-12-24): a hand-powered splitting maul as a chain: the handle is a lever (hand 1000 mm from the pivot, head 200 mm) and the head is a wedge (length 150 mm, thickness 30 mm). Input = a swing's push in mN (100 N = 100000). Same op as the gun: only the data differs.
+MECH | log splitter | handle lever then axe-head wedge
+STAGE | handle | lever | 1000 | 200 | the long handle multiplies the hand force
+STAGE | head | wedge | 150 | 30 | the wedge turns the push into a sideways split

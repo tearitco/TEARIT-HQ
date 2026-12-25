@@ -1,0 +1,4 @@
+# mech_feed.pdl (2026-12-24): the pistol's FEED as a chain: the follower climbs an incline (length 20 mm, rise 5 mm) and the slide is a lever (effort arm 40 mm, load arm 10 mm). Input = the magazine spring's push in mN (12 N = 12000). Textbook mechanics, GAME CONVENTION numbers.
+MECH | pistol feed | magazine follower incline then slide lever
+STAGE | follower | incline | 20 | 5 | the spring pushes the round up the follower's slope
+STAGE | slide | lever | 40 | 10 | the slide racks the round with a long effort arm

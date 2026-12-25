@@ -1,0 +1,16 @@
+# R2 scale. READ from /home/no/Downloads/Riva.html line 3910 (the three fu arrays are on that one line). The split copy is /tmp/mf/races/riva_game_tail.js line 928. Height (the third number) was dropped. 1 cell = 1 m after scaling.
+
+Box: 440 by 440 with 30 cells of margin, so the usable span is 380. One scale for x and z, the smaller of 380/x-span and 380/z-span. Points are shifted so the minimum sits on the margin, then rounded. GRID is max cell plus the far margin of 30.
+
+sn (Riviera, closed). fu default loop is true, so qr wraps. LOOP 1.
+Original span x 1980, z 2372 (min x -1050, max x 930, min z -1182, max z 1190). Factor 0.16020236087689713. GRID 377 by 440. Straight-segment length after rounding 1428.6 m. Points 41.
+
+Is (Monte Lupo, open). The call passes !1, so dt clamps. LOOP 0.
+Original span x 1660, z 854. Factor 0.2289156626506024. GRID 440 by 255. Straight-segment length 601.3 m. Points 15.
+
+gc (Valle Celeste, open). The call passes !1. LOOP 0.
+Original span x 621, z 1085. Factor 0.35023041474654376. GRID 277 by 440. Straight-segment length 594.4 m. Points 9.
+
+The length is the sum of the straight segments between the rounded control points, not the spline length fu builds with samples every 3 units (tail line 894).
+
+Judge RAN: each file's P count matches 41, 15, 9. Every P is inside its GRID and at least 30 from each edge. No consecutive pair is closer than 1 cell. Moving point 0 to GRID width + 1 fails the inside test on all three roads.

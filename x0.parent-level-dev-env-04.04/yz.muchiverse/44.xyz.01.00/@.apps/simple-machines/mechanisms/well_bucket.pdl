@@ -1,0 +1,4 @@
+# well_bucket.pdl (2026-12-24): a well winch: a crank wheel (radius 300 mm) on an axle (radius 50 mm) with a two-strand pulley on the bucket. Input = the pull on the crank in mN (200 N = 200000).
+MECH | well winch | crank wheel and axle then a two-strand pulley
+STAGE | crank | wheel | 300 | 50 | the crank wheel turns a small axle
+STAGE | block | pulley | 2 | 1 | two rope strands share the bucket's weight

@@ -302,6 +302,12 @@ void main() {
     float t; int f;
     /* ORIENTED BOX (2026-12-20): on a globe a piece points along the ball normal. Turn the RAY into the box frame (the rotation that carries world up onto n, applied transposed, about the pivot); a rigid turn keeps t, so it still competes with bestT. Everything below uses the BOX-frame bro/brd. */
     vec3 bro = ro, brd = rd;
+    if (abs(u_bpv[i].y) > 1e-4 && dot(u_bup[i], u_bup[i]) <= 0.25) {   // 2026-12-24 YAW (owner: the car must turn smoothly, not in four steps): a piece that is NOT tilted may carry a yaw: its pivot slot holds (x, angle in radians, z). Turn the RAY about that vertical axis into the box frame (a rigid turn keeps t); skins and voxel models turn with it. Any tilted piece (globe, rig limbs) keeps the old path below; angle 0 = untouched.
+      float ya = -u_bpv[i].y, cyw = cos(ya), syw = sin(ya); vec2 o2 = ro.xz - u_bpv[i].xz;
+      bro = vec3(u_bpv[i].x + cyw * o2.x - syw * o2.y, ro.y, u_bpv[i].z + syw * o2.x + cyw * o2.y);
+      brd = vec3(cyw * rd.x - syw * rd.z, rd.y, syw * rd.x + cyw * rd.z);
+    }
+    else
     if (dot(u_bup[i], u_bup[i]) > 0.25) {   // 2026-12-23 (rig limbs, STAGE 2): any piece with a non-zero up is turned, not only globe pieces (only globe pieces and tilted rig limbs ever set it)
       vec3 bn = normalize(u_bup[i]); vec3 bv = vec3(bn.z, 0.0, -bn.x); float bk = 1.0 / max(1.0 + bn.y, 1e-3);
       vec3 o = ro - u_bpv[i];

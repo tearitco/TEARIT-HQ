@@ -1,0 +1,6 @@
+# desks.pdl (2026-12-24): which event of data/events.pdl each races page plays. races_driver reads it; the rivals and the pace come from the event.
+DESK | kang | riviera
+DESK | slug | porto
+DESK | riviera | riviera
+DESK | lupo | cima
+DESK | celeste | skyline

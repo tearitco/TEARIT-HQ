@@ -1,0 +1,22 @@
+# races_enter (2026-12-24): the page hook that drops the player into the car. DRY runs only (no window, no driver started). Rules: only book races and a page kang or slug does anything; once per engine session and page (the marker); no window = exit 3; an unsafe character = exit 4.
+RESULTS | ../results/races_enter.txt
+CASE    | races_enter
+SCRATCH |
+RUN | sh | -c | mkdir -p $T/pkg/board/state $T/pkg/pieces/system; printf 'bv_session=/tmp/x\n' > $T/pkg/board/state/ui.txt; PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Kang --dry | cut -c1-6
+EXPECT_OUT | ENTER  | races-kang-label-starts-the-driver
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Kang --dry
+EXPECT_OUT | SKIP already-entered-this-session | the-same-page-twice-in-one-session-does-not-start-a-second-driver
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Slug --dry | cut -c1-6
+EXPECT_OUT | ENTER  | a-different-page-of-the-book-is-its-own-entry
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE huum Interior --dry
+EXPECT_OUT | SKIP not-a-races-page | negative-control-another-book-does-nothing
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Title --dry
+EXPECT_OUT | SKIP not-a-races-page | negative-control-a-races-page-that-is-not-a-desk-does-nothing
+RUN | sh | -c | env -u PCHQ_PKG $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Kang --dry; echo "exit=$?"
+EXPECT_OUT | exit=3 | negative-control-no-window-exits-3
+RUN | sh | -c | grep -c 'races_enter_op' $HOUSE/@.apps/rpg-edit-hq/board/page_hooks.pdl
+EXPECT_OUT | 1 | the-hook-row-is-installed-once
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Celeste --dry | cut -c1-6
+EXPECT_OUT | ENTER  | a-new-page-with-a-track-file-starts-the-driver
+RUN | sh | -c | PCHQ_PKG=$T/pkg $HOUSE/@.apps/races/ops/+x/races_enter_op.+x $HOUSE races Nosuchpage --dry
+EXPECT_OUT | SKIP not-a-races-page | negative-control-a-page-without-a-track-file-does-nothing

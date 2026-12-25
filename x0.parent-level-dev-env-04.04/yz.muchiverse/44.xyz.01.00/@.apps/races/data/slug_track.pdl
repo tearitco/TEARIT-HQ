@@ -1,0 +1,18 @@
+# slug_track.pdl (2026-12-24): page slug = the BOX VOXEL RACER, a verbatim copy of kang as it was (cubes and voxel skins, nearest-pixel look, owner 2026-12-24: "i like the box voxel racer but i want the other also"). Page kang gets the smooth look. Same control points as kang until they diverge.
+TRACK | slug
+GRID | 500 | 300
+ROAD | 12
+CAR | sedan | 10
+CHECK | 150
+P | 79 | 150
+P | 125 | 72
+P | 217 | 46
+P | 309 | 65
+P | 395 | 46
+P | 447 | 104
+P | 421 | 176
+P | 342 | 222
+P | 263 | 196
+P | 191 | 254
+P | 112 | 248
+P | 66 | 209

@@ -1,0 +1,14 @@
+# rig_pickup: a CAR drawn by the human rig evaluator (2026-12-24). The engine poses a schema-2 rig only when it has the six human part names (bv_rig_anim_draw.h BV2_NAMES), so: torso = body slab, head = windshield, arm_r / arm_l = the front right / left wheel, leg_r / leg_l = the rear right / left wheel. Open roadster: a driver (pose 20) shows above the slab. 1 block = 1 m, faces +z. Sizes from Grok H5 (RIG_CARS.pdl, CHOICE), simplified.
+RIG | torso | 150 60 40
+RIG | head | 170 200 210
+RIG | arm | 20 20 22
+RIG | leg | 20 20 22
+SCHEMA | rig | 2
+PART | torso | - | voxel | 4 | 2.0 0.6 5.3 | 1.00000000000000000000 0 2.65000000000000000000 | 0 0.4 0 | 0 0 0 | 1 1 1 | 255 | skin
+PART | head | torso | voxel | 4 | 1.8 0.45 0.12 | 0.90000000000000000000 0 0.06 | 0 0.6 1.65000000000000000000 | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_r | torso | voxel | 8 | 0.25 0.75 0.75 | 0.125 0.37500000000000000000 0.37500000000000000000 | 1.0 -0.02500000000000000000 1.6 | 0 0 0 | 1 1 1 | 255 | skin
+PART | arm_l | torso | voxel | 8 | 0.25 0.75 0.75 | 0.125 0.37500000000000000000 0.37500000000000000000 | -1.0 -0.02500000000000000000 1.6 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_r | torso | voxel | 8 | 0.25 0.75 0.75 | 0.125 0.37500000000000000000 0.37500000000000000000 | 1.0 -0.02500000000000000000 -1.6 | 0 0 0 | 1 1 1 | 255 | skin
+PART | leg_l | torso | voxel | 8 | 0.25 0.75 0.75 | 0.125 0.37500000000000000000 0.37500000000000000000 | -1.0 -0.02500000000000000000 -1.6 | 0 0 0 | 1 1 1 | 255 | skin
+ANIM | idle | 2400 | loop
+STATE | 0 | idle | 120

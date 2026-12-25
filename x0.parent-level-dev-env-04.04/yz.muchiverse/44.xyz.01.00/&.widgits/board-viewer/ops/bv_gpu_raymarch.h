@@ -164,6 +164,8 @@ int  bv_gpu_raymarch(const BvGpuScene *s, unsigned char *out);
 /* Keep the EGL context + GL objects alive across bv_gpu_raymarch()
  * calls (daemon mode). Passing 0 tears them down. */
 void bv_gpu_set_persistent(int on);
+/* SSAA factor 1 (off, default) to 3: at rest render n times bigger and average down; see bv_gpu_raymarch.c */
+void bv_gpu_set_ssaa(int n);
 int bv_gpu_column_top(const BvGpuScene *s, int gx, int gz);   /* highest solid level of a grid column, -1 = none / outside; the cutaway floor */
 /* 1 when the point (x = column, y = up / level, z = row, grid coordinates) lies inside a solid voxel of the grid; 0 for air and for anything outside the grid. */
 int bv_gpu_solid_at(const BvGpuScene *s, double x, double y, double z);

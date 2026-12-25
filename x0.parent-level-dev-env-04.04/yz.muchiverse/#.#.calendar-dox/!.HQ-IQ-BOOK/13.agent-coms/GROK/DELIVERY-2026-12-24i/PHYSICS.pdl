@@ -1,0 +1,90 @@
+# Integers from riva_game_tail.js. READ = the digits are in the file. GUESS = a unit conversion the file does not name.
+# Metres: Iv divides top speed by 3.6 (line 1593), which is km/h to m/s, so a speed of 1 is 1 m/s. Positions are treated as metres on that basis. The file never says "metre".
+RULE | road_sample_step_mm | 3000
+# READ line 894: getLength()/3. Unit mm is GUESS.
+RULE | on_road_halfwidth_mm | 7400
+# READ 7.4 line 1590.
+RULE | barrier_inner_mm | 5340
+# READ 5.34 line 1601.
+RULE | barrier_outer_mm | 8000
+# READ 8 line 1601.
+RULE | offroad_grip_x100 | 69
+# READ 0.69 line 1595.
+RULE | handbrake_grip_mul_x100 | 152
+# READ 1.52 line 1595.
+RULE | yaw_wheelbase_mm | 2740
+# READ 2.74 line 1595. Not taken from car L.
+RULE | yaw_rate_cap_x100 | 169
+# READ 1.69 line 1595.
+RULE | nitro_accel_mps2 | 13
+# READ 13 line 1593.
+RULE | nitro_speed_mul_x100 | 118
+# READ 1.18 line 1594.
+RULE | nitro_burn_per_s | 22
+# READ -22 line 1591.
+RULE | nitro_refill_space_per_s | 8
+# READ 8 line 1591.
+RULE | nitro_refill_idle_per_s_x10 | 31
+# READ 3.1 line 1591.
+RULE | nitro_tank_full | 100
+# READ boost 100 line 1435, clamp 100 line 1591.
+RULE | reverse_brake_mps2 | 19
+# READ 19 line 1593.
+RULE | coast_brake_mps2_x10 | 57
+# READ 5.7 line 1593.
+RULE | drive_accel_num | 31
+# READ 31/acc line 1593.
+RULE | drive_fade_x100 | 46
+# READ 0.46 line 1593.
+RULE | drag_onroad_lin_x100 | 47
+# READ 0.47 line 1594.
+RULE | drag_offroad_lin_x10 | 47
+# READ 4.7 line 1594.
+RULE | drag_onroad_quad_x1e6 | 610
+# READ 61e-5 line 1594.
+RULE | drag_offroad_quad_x1000 | 14
+# READ 0.014 line 1594.
+RULE | handbrake_extra_drag_x10 | 74
+# READ 7.4 line 1594.
+RULE | slope_accel_x10 | 68
+# READ 6.8 line 1594.
+RULE | speed_floor_mps | 14
+# READ -14 line 1594. Sign is the reverse cap.
+RULE | countdown_start_ms | 3250
+# READ time -3.25 line 1542.
+RULE | go_hold_ms | 770
+# READ 0.77 line 1715.
+RULE | checkpoint_step_mm | 240000
+# READ 240 lines 1542 and 1579.
+RULE | checkpoint_window_mm | 13000
+# READ 13 line 1576.
+RULE | miss_lateral_mm | 13000
+# READ 13 line 1581.
+RULE | trial_cima_alta_s | 119
+# READ target 119 line 1500.
+RULE | trial_golden_hour_s | 91
+# READ target 91 line 1502.
+RULE | street_pace_rush | 27
+# READ line 1499.
+RULE | street_pace_porto | 28
+# READ line 1501.
+RULE | street_pace_skyline | 29
+# READ line 1503.
+RULE | rival_index_add_x100 | 255
+# READ 2.55 line 1557.
+RULE | rival_speed_min | 14
+# READ clamp 14 line 1557.
+RULE | rival_speed_max | 41
+# READ clamp 41 line 1557.
+RULE | traffic_count | 50
+# READ t>=50 are rivals, loop 53, line 1517. 50 traffic.
+RULE | rival_count | 3
+# READ the same loop.
+RULE | day_seconds_per_hour | 50
+# READ an+dt/50 line 1791.
+RULE | night_start_hour | 18
+# READ an>18 line 1713.
+RULE | night_end_hour | 6
+# READ an<6 line 1713.
+RULE | camera_mode_count | 3
+# READ Qi%3 and the three names line 1762.

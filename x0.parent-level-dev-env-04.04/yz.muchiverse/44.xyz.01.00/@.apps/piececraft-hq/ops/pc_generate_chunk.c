@@ -253,7 +253,7 @@ static const int tree_row[TREE_COUNT] = {4, 4, 12, 12};
  * Absent file = old hardcoded behavior exactly (W=wall, everything
  * else flat) - fully backward compatible with mineclonia_sample/
  * cdda_sample, which declare no extrusion.pdl of their own. */
-#define MAX_EXTRUDE_GLYPHS 32
+#define MAX_EXTRUDE_GLYPHS 128   /* was 32: a desk with exactly 32 EXTRUDE rows silently lost every row appended after them (the races hill letters), so the cursor spawned one level low and the cars drew sunk (2026-12-24); a glyph is one char below 128, so 128 is the whole alphabet */
 static void load_extrusion_table(const char *map_id, const char *desk_id, char glyphs[MAX_EXTRUDE_GLYPHS], int deltas[MAX_EXTRUDE_GLYPHS], int *n, int *default_delta) {
     *n = 0;
     *default_delta = 0;
@@ -279,6 +279,7 @@ static void load_extrusion_table(const char *map_id, const char *desk_id, char g
         int val = atoi(p2 + 1);
         if (strcmp(key, "default") == 0) { *default_delta = val; continue; }
         if (*n < MAX_EXTRUDE_GLYPHS && key[0]) { glyphs[*n] = key[0]; deltas[*n] = val; (*n)++; }
+        else if (key[0]) { fprintf(stderr, "pc_generate_chunk: extrusion.pdl has more than %d glyph rows, row %c ignored\n", MAX_EXTRUDE_GLYPHS, key[0]); }
     }
     fclose(f);
 }

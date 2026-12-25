@@ -1,0 +1,3 @@
+# view.pdl (2026-12-24): a driving page needs a far view and a top-down eye above the old 48-cell house fog (owner: "good camera even top down"). A page view.pdl wins over hq_ui.pdl.
+view_fog_start=200
+view_fog_end=520

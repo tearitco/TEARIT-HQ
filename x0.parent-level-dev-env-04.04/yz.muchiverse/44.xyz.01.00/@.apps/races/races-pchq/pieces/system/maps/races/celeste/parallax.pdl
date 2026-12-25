@@ -1,0 +1,7 @@
+# ssf sky (2026-12-24): RPG Maker parallax SeaofClouds (blue sky over a fog bank), 816x816, SF fog. CONFIG.
+PARALLAX | show | 1
+PARALLAX | name | fog
+PARALLAX | width | 816
+PARALLAX | height | 816
+PARALLAX | loop_x | 1
+PARALLAX | stamp | 58850994

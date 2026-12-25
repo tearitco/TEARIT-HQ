@@ -1,0 +1,41 @@
+# races_projections (2026-12-24): the committed board files of every races page (map.txt, cells.txt, route.pdl) are PROJECTIONS of data/<page>_track.pdl, kept in git only because the editor cannot select a page whose board files are missing (the page hook that regenerates them runs AFTER the page opens). This case regenerates each from its track file and compares byte for byte (cmp exit 0 = identical); a changed track file with stale committed projections fails here. Negative control: a track file with one point moved must NOT match (cmp exit 1).
+RESULTS | ../results/races_projections.txt
+CASE    | races_projections
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/races/ops/race_track_op.c | -lm
+RUN | sh | -c | mkdir -p $T/kang; $T/rt.+x $HOUSE/@.apps/races/data/kang_track.pdl $T/kang > /dev/null; B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang; cmp -s $T/kang/map.txt $B/map.txt; echo kang-map=$?; cmp -s $T/kang/cells.txt $B/cells.txt; echo kang-cells=$?; cmp -s $T/kang/route.pdl $B/route.pdl; echo kang-route=$?
+EXPECT_OUT | kang-map=0 | the-committed-map-of-kang-matches-its-track-file
+EXPECT_OUT | kang-cells=0 | the-committed-cells-of-kang-match-its-track-file
+EXPECT_OUT | kang-route=0 | the-committed-route-of-kang-matches-its-track-file
+RUN | sh | -c | mkdir -p $T/slug; $T/rt.+x $HOUSE/@.apps/races/data/slug_track.pdl $T/slug > /dev/null; B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/slug; cmp -s $T/slug/map.txt $B/map.txt; echo slug-map=$?; cmp -s $T/slug/cells.txt $B/cells.txt; echo slug-cells=$?; cmp -s $T/slug/route.pdl $B/route.pdl; echo slug-route=$?
+EXPECT_OUT | slug-map=0 | the-committed-map-of-slug-matches-its-track-file
+EXPECT_OUT | slug-cells=0 | the-committed-cells-of-slug-match-its-track-file
+EXPECT_OUT | slug-route=0 | the-committed-route-of-slug-matches-its-track-file
+RUN | sh | -c | mkdir -p $T/riviera; $T/rt.+x $HOUSE/@.apps/races/data/riviera_track.pdl $T/riviera > /dev/null; B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/riviera; cmp -s $T/riviera/map.txt $B/map.txt; echo riviera-map=$?; cmp -s $T/riviera/cells.txt $B/cells.txt; echo riviera-cells=$?; cmp -s $T/riviera/route.pdl $B/route.pdl; echo riviera-route=$?
+EXPECT_OUT | riviera-map=0 | the-committed-map-of-riviera-matches-its-track-file
+EXPECT_OUT | riviera-cells=0 | the-committed-cells-of-riviera-match-its-track-file
+EXPECT_OUT | riviera-route=0 | the-committed-route-of-riviera-matches-its-track-file
+RUN | sh | -c | mkdir -p $T/lupo; $T/rt.+x $HOUSE/@.apps/races/data/lupo_track.pdl $T/lupo > /dev/null; B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/lupo; cmp -s $T/lupo/map.txt $B/map.txt; echo lupo-map=$?; cmp -s $T/lupo/cells.txt $B/cells.txt; echo lupo-cells=$?; cmp -s $T/lupo/route.pdl $B/route.pdl; echo lupo-route=$?
+EXPECT_OUT | lupo-map=0 | the-committed-map-of-lupo-matches-its-track-file
+EXPECT_OUT | lupo-cells=0 | the-committed-cells-of-lupo-match-its-track-file
+EXPECT_OUT | lupo-route=0 | the-committed-route-of-lupo-matches-its-track-file
+RUN | sh | -c | mkdir -p $T/celeste; $T/rt.+x $HOUSE/@.apps/races/data/celeste_track.pdl $T/celeste > /dev/null; B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/celeste; cmp -s $T/celeste/map.txt $B/map.txt; echo celeste-map=$?; cmp -s $T/celeste/cells.txt $B/cells.txt; echo celeste-cells=$?; cmp -s $T/celeste/route.pdl $B/route.pdl; echo celeste-route=$?
+EXPECT_OUT | celeste-map=0 | the-committed-map-of-celeste-matches-its-track-file
+EXPECT_OUT | celeste-cells=0 | the-committed-cells-of-celeste-match-its-track-file
+EXPECT_OUT | celeste-route=0 | the-committed-route-of-celeste-matches-its-track-file
+RUN | sh | -c | mkdir -p $T/m; sed 's/^P \p 79 \p 150/P \p 99 \p 150/' $HOUSE/@.apps/races/data/kang_track.pdl > $T/m/t.pdl; $T/rt.+x $T/m/t.pdl $T/m > /dev/null; cmp -s $T/m/map.txt $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/map.txt; echo mutant-map=$?
+EXPECT_OUT | mutant-map=1 | MUTANT-a-moved-control-point-changes-the-board-so-the-comparison-can-fail
+# 2026-12-24 true-scale roads: per-track laps and the hard caps (a limit that drops silently is a bug).
+RUN | sh | -c | grep -c '^LAPS | 1$' $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/riviera/route.pdl
+EXPECT_OUT | 1 | the-9-km-closed-road-has-its-own-lap-count-of-one
+RUN | sh | -c | grep -c '^LAPS' $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/route.pdl; echo
+EXPECT_OUT | 0 | a-track-without-a-LAPS-row-keeps-the-global-rule
+RUN | sh | -c | mkdir -p $T/cap; sed 's/^CHECK .*/CHECK \p 20/' $HOUSE/@.apps/races/data/riviera_track.pdl > $T/cap/t.pdl; $T/rt.+x $T/cap/t.pdl $T/cap > /dev/null 2> $T/cap/err.txt; echo cap-rc=$?; cat $T/cap/err.txt
+EXPECT_OUT | cap-rc=2 | NEGATIVE-454-checkpoints-are-REFUSED-not-silently-cut-at-the-table
+EXPECT_OUT | more than 64 checkpoints | the-refusal-says-why
+# 2026-12-24 scenery: geom3d.txt of each page (lamps then trees, append) is a PROJECTION of its route.pdl; regenerate and compare byte for byte. Negative control: another tree seed must differ.
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/rf.+x | $HOUSE/@.apps/races/ops/race_furniture_op.c | -lm
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/rtr.+x | $HOUSE/@.apps/races/ops/race_trees_op.c | -lm
+RUN | sh | -c | B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/celeste; $T/rf.+x $B/route.pdl $T/g.txt 80 > /dev/null; $T/rtr.+x $B/route.pdl $T/g.txt 702 1166 12 1 14 "" append $B/map.txt > /dev/null; cmp -s $T/g.txt $B/geom3d.txt; echo celeste-geom=$?; $T/rf.+x $B/route.pdl $T/g2.txt 80 > /dev/null; $T/rtr.+x $B/route.pdl $T/g2.txt 702 1166 12 2 14 "" append $B/map.txt > /dev/null; cmp -s $T/g2.txt $B/geom3d.txt; echo other-seed=$?
+EXPECT_OUT | celeste-geom=0 | the-committed-scenery-of-celeste-matches-its-route
+EXPECT_OUT | other-seed=1 | NEGATIVE-another-tree-seed-gives-a-different-file
