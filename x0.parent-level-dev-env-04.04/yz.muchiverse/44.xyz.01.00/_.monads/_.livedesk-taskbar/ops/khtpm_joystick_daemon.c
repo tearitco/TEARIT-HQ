@@ -58,6 +58,7 @@
 #else
 #include <windows.h>
 #include <mmsystem.h>
+#include <xinput.h>
 #define rename(a, b) (MoveFileExA((a), (b), MOVEFILE_REPLACE_EXISTING) ? 0 : -1)      /* Linux rename replaces */
 #endif
 
@@ -74,6 +75,9 @@ typedef struct {
 
 #define THRESHOLD      16384
 #define DEADZONE       (THRESHOLD / 2)
+
+/* The button map read from #.desktop. An Xbox pad has other button and axis numbers than the pad joystick_map.pdl was measured with, so it has its own file. */
+static const char *g_map = "joystick_map.pdl", *g_map_forced;      /* forced: third argument (tests) */
 
 #define KEY_UP    200
 #define KEY_DOWN  201
@@ -113,7 +117,7 @@ static void note_button(const char *house_root, int n) {
     FILE *f = fopen(path, "r"); if (f) { char l[64]; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (cnt == 15) { memmove(keep[0], keep[1], 15 * 32); cnt = 14; } snprintf(keep[cnt++], 32, "%.31s", l); } fclose(f); }
     f = fopen(tmp, "w"); if (!f) return; for (int i = 0; i < cnt; i++) fprintf(f, "%s\n", keep[i]); fprintf(f, "button %d\n", n); fclose(f); rename(tmp, path); }
 static int __attribute__((unused)) mapped_code(const char *house_root, int n) {
-    char path[4096], l[256]; snprintf(path, sizeof(path), "%s/#.desktop/joystick_map.pdl", house_root); FILE *f = fopen(path, "r"); if (!f) return 0; int code = 0;
+    char path[4096], l[256]; snprintf(path, sizeof(path), "%s/#.desktop/%s", house_root, g_map); FILE *f = fopen(path, "r"); if (!f) return 0; int code = 0;
     while (fgets(l, sizeof l, f)) { char *a = strtok(l, "|"), *b = strtok(NULL, "|"), *c = strtok(NULL, "|"); if (!a || !b || !c) continue; while (*a == ' ') a++; if (strncmp(a, "BUTTON", 6)) continue; if (atoi(b) == n && (b[strspn(b, " ")] >= '0' && b[strspn(b, " ")] <= '9')) { code = atoi(c); break; } }
     fclose(f); return code; }
 /* v3 (owner 2026-11-26: "hold arrows to move continuously doesn't work" on the PAD): a pad reports a CHANGE, never a repeat, so a held direction was one step. While a direction stays held the daemon now resends it: first after `first` ms, then every `rate` ms; both are DATA in joystick_map.pdl:  REPEAT | <rate ms> | <first ms>  (no row = 120 / 250, rate 0 = no repeat). Read when a direction is pressed, so an edit applies on the next press. Idle cost unchanged: the wait is timed ONLY while a direction is held, otherwise it blocks in poll with no timeout. */
@@ -123,7 +127,7 @@ static int __attribute__((unused)) mapped_code(const char *house_root, int n) {
  *   AXISKEY | axis | neg_code | pos_code    any of 8 axes becomes two keys (a stick). Without a row, axes 0 and 1 are the arrows (the D-pad), as before.
  *   REPEAT  | rate_ms | first_ms             a held direction repeats (v3). Every axis that crosses the threshold is also logged in joystick_axes_seen.txt (last 16) so the physical number of a stick can be read, not guessed. */
 static int map_find(const char *house_root, const char *kind, int key, int v[3]) {
-    char path[4096], l[256]; snprintf(path, sizeof path, "%s/#.desktop/joystick_map.pdl", house_root);
+    char path[4096], l[256]; snprintf(path, sizeof path, "%s/#.desktop/%s", house_root, g_map);
     FILE *f = fopen(path, "r"); if (!f) return 0;
     int found = 0; v[0] = v[1] = v[2] = -1;
     while (!found && fgets(l, sizeof l, f)) {
@@ -141,7 +145,7 @@ static void note_axis(const char *house_root, int axis, int zone) {
     FILE *f = fopen(path, "r"); if (f) { char l[64]; while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (cnt == 15) { memmove(keep[0], keep[1], 15 * 32); cnt = 14; } snprintf(keep[cnt++], 32, "%s", l); } fclose(f); }
     f = fopen(tmp, "w"); if (!f) return; for (int i = 0; i < cnt; i++) fprintf(f, "%s\n", keep[i]); fprintf(f, "axis %d %s\n", axis, zone < 0 ? "neg" : "pos"); fclose(f); rename(tmp, path); }
 static void load_repeat(const char *house_root, int *rate, int *first) {
-    char path[4096], l[256]; *rate = 120; *first = 250; snprintf(path, sizeof(path), "%s/#.desktop/joystick_map.pdl", house_root); FILE *f = fopen(path, "r"); if (!f) return;
+    char path[4096], l[256]; *rate = 120; *first = 250; snprintf(path, sizeof(path), "%s/#.desktop/%s", house_root, g_map); FILE *f = fopen(path, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) { char *a = strtok(l, "|"), *b = strtok(NULL, "|"), *c = strtok(NULL, "|"); if (!a || !b) continue; while (*a == ' ') a++; if (strncmp(a, "REPEAT", 6)) continue; *rate = atoi(b); if (c) *first = atoi(c); break; }
     fclose(f); }
 /* The device, behind three calls, so the mapping below is one code path on both systems.
@@ -174,7 +178,7 @@ static int js_wait_device(const char *device) {
 #else
 /* Windows: winmm's joystick calls, turned into the same events as /dev/input/jsN (axes X Y Z R U V = 0..5, the POV hat drives axes 0 and 1 like the D-pad). `device` "joyN" picks pad N (default 0).
  * A device that is a FILE is read as recorded events and then followed, so the mapping can be tested with no pad. Windows has no arrival notice without a window: with no pad it looks again every 2 s. */
-static FILE *g_jf; static UINT g_joy; static JsEvent g_q[64]; static int g_qn, g_qi, g_ax[6]; static DWORD g_btn;
+static FILE *g_jf; static UINT g_joy; static JsEvent g_q[64]; static int g_qn, g_qi, g_ax[8]; static DWORD g_btn;
 static int js_read_pad(int *ax, DWORD *btn) {
     JOYINFOEX i; memset(&i, 0, sizeof i); i.dwSize = sizeof i; i.dwFlags = JOY_RETURNALL;
     if (joyGetPosEx(g_joy, &i) != JOYERR_NOERROR) return 0;
@@ -189,10 +193,28 @@ static int js_read_pad(int *ax, DWORD *btn) {
     }
     *btn = i.dwButtons; return 1;
 }
+/* Xbox pads are read through XInput and numbered as Linux's xpad driver numbers them, so one Xbox map serves both: buttons A0 B1 X2 Y3 LB4 RB5 BACK6 START7, L3 9, R3 10; axes left stick 0 1,
+ * right stick 3 4 (up is negative), D-pad 6 7. The triggers are sent as buttons 11 (LT) and 12 (RT) with a press and a release, which the map's BUTTON and CHORD rows need. */
+static int g_xi = -1;      /* XInput user index while an Xbox pad is the source, else -1 */
+static int xi_read(int *ax, DWORD *btn) {
+    XINPUT_STATE s; if (XInputGetState((DWORD)g_xi, &s) != ERROR_SUCCESS) return 0;
+    const XINPUT_GAMEPAD *p = &s.Gamepad; WORD w = p->wButtons; DWORD b = 0;
+    static const WORD bit[11] = { XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y, XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, XINPUT_GAMEPAD_BACK, XINPUT_GAMEPAD_START, 0, XINPUT_GAMEPAD_LEFT_THUMB, XINPUT_GAMEPAD_RIGHT_THUMB };
+    for (int i = 0; i < 11; i++) if (w & bit[i]) b |= 1u << i;
+    if (p->bLeftTrigger > 127) b |= 1u << 11;
+    if (p->bRightTrigger > 127) b |= 1u << 12;
+    int v[8] = { p->sThumbLX, -p->sThumbLY, 0, p->sThumbRX, -p->sThumbRY, 0,
+                 (w & XINPUT_GAMEPAD_DPAD_LEFT) ? -32767 : (w & XINPUT_GAMEPAD_DPAD_RIGHT) ? 32767 : 0, (w & XINPUT_GAMEPAD_DPAD_UP) ? -32767 : (w & XINPUT_GAMEPAD_DPAD_DOWN) ? 32767 : 0 };
+    for (int a = 0; a < 8; a++) ax[a] = v[a] < -32767 ? -32767 : v[a] > 32767 ? 32767 : v[a];
+    *btn = b; return 1;
+}
+static int js_read(int *ax, DWORD *btn) { if (g_xi >= 0) return xi_read(ax, btn); ax[6] = ax[7] = 0; return js_read_pad(ax, btn); }
 static int js_open(const char *device) {
     g_qn = g_qi = 0;
+    g_xi = -1; g_map = g_map_forced ? g_map_forced : "joystick_map.pdl";
     if (GetFileAttributesA(device) != INVALID_FILE_ATTRIBUTES) { g_jf = fopen(device, "rb"); return g_jf != NULL; }
-    g_joy = strncmp(device, "joy", 3) ? 0 : (UINT)atoi(device + 3);
+    for (int i = 0; i < 4; i++) { g_xi = i; if (xi_read(g_ax, &g_btn)) { if (!g_map_forced) g_map = "joystick_map_xbox.pdl"; return 1; } }      /* an Xbox pad first, whichever slot it has */
+    g_xi = -1; g_joy = strncmp(device, "joy", 3) ? 0 : (UINT)atoi(device + 3); g_ax[6] = g_ax[7] = 0;
     return js_read_pad(g_ax, &g_btn);      /* the state at connect is "at rest", not a press */
 }
 static void js_push(int type, int number, int value) { if (g_qn < 64) { g_q[g_qn].time = GetTickCount(); g_q[g_qn].value = (short)value; g_q[g_qn].type = (unsigned char)type; g_q[g_qn].number = (unsigned char)number; g_qn++; } }
@@ -203,9 +225,9 @@ static int js_next(JsEvent *ev, int timeout_ms) {
         else {
             if (g_qi < g_qn) { *ev = g_q[g_qi++]; return 1; }
             g_qn = g_qi = 0;
-            int ax[6]; DWORD btn; if (!js_read_pad(ax, &btn)) return -1;
+            int ax[8]; DWORD btn; if (!js_read(ax, &btn)) return -1;
             for (int b = 0; b < 32; b++) if (((btn ^ g_btn) >> b) & 1) js_push(JS_EVENT_BUTTON, b, (btn >> b) & 1);
-            for (int a = 0; a < 6; a++) if (ax[a] != g_ax[a]) { js_push(JS_EVENT_AXIS, a, ax[a]); g_ax[a] = ax[a]; }
+            for (int a = 0; a < 8; a++) if (ax[a] != g_ax[a]) { js_push(JS_EVENT_AXIS, a, ax[a]); g_ax[a] = ax[a]; }
             g_btn = btn;
             if (g_qn) continue;
         }
@@ -224,6 +246,7 @@ int main(int argc, char **argv) {
     }
     const char *house_root = argv[1];
     const char *device = argc > 2 ? argv[2] : "/dev/input/js0";
+    if (argc > 3) g_map = g_map_forced = argv[3];
 
     /* v4 (owner 2026-11-26: "daemon has to restart on plugin or always run, right?"; the pad was unplugged and re-plugged twice that day and the daemon, which used to exit when the device went away, stayed dead both times): the daemon NEVER exits because the pad is missing or went away. One pass of the outer loop = one device session: open, read until the read fails (unplug), wait, open again. While the device is absent it BLOCKS in read() on an inotify watch of the device's folder (no timer, no wakeups, zero cpu); the watch is made BEFORE the first open, so a device that appears between a failed open and the wait is never missed. IN_ATTRIB is watched too: udev sets the permissions (the ACL) just after the node appears, and an open before that fails with EACCES. A FIFO as the device (the harness) works the same way: open blocks until a writer comes. */
     for (;;) {

@@ -248,7 +248,7 @@ if ($LASTEXITCODE -ne 0) {
 # --- Stats pair (added 2026-12-18) ----------------------------------------
 # game pad daemon (rpg-edit-hq starts it): winmm on Windows, /dev/input on Linux, one source
 Write-Host "-- joystick daemon -> +x/khtpm_joystick_daemon.exe"
-& gcc @CFLAGS @GUI -o (Join-Path $OUTDIR "khtpm_joystick_daemon.exe") (Join-Path $OPS "khtpm_joystick_daemon.c") -lwinmm
+& gcc @CFLAGS @GUI -o (Join-Path $OUTDIR "khtpm_joystick_daemon.exe") (Join-Path $OPS "khtpm_joystick_daemon.c") -lwinmm -lxinput1_4
 
 # stats-hq window = stats_hq_manager.exe <house> (house-wide scanner,
 # plain file C) + khtpm_core_render.exe on stats-hq-pal.xhtpm, whose

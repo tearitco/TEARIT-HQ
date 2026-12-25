@@ -1,0 +1,18 @@
+# joystick_map_xbox.pdl - the button map for an Xbox pad (XInput). khtpm_joystick_daemon reads it on every event on Windows when the pad is an Xbox one; the other pad keeps joystick_map.pdl.
+# Same row kinds and key codes as joystick_map.pdl. Numbers: A 0, B 1, X 2, Y 3, LB 4, RB 5, Back 6, Start 7, left stick click 9, right stick click 10, LT 11, RT 12.
+# Axes: left stick 0 (left/right) 1 (up/down), right stick 3 (left/right) 4 (up/down), D-pad 6 (left/right) 7 (up/down). Negative = left or up.
+BUTTON | 0 | 32
+BUTTON | 1 | 98
+BUTTON | 2 | 13
+BUTTON | 3 | 109
+BUTTON | 5 | 103
+BUTTON | 11 | 106 | 107
+CHORD | 12 | 11 | 98 | 0
+# A = space (jump) | B = b (mine / fire) | X = Enter (use) | Y = m (craft) | RB = g (place) | LT = j on press (aim on), k on release | RT = b only while LT is held. Not mapped: LB, Back, Start, stick clicks.
+AXISKEY | 0 | 202 | 203
+AXISKEY | 1 | 200 | 201
+AXISKEY | 3 | 97 | 100
+AXISKEY | 4 | 119 | 115
+AXISKEY | 6 | 202 | 203
+AXISKEY | 7 | 200 | 201
+REPEAT | 120 | 250
