@@ -290,3 +290,11 @@ PROPOSED for our market: each good has
 5. a momentum part that pushes a trend further, and a pull back toward the range.
 
 The price comes out of these, replayable from the ledger. A player who knows economics should be able to reason about it.
+
+## 22. Order of work, and surprises (TOLD, 2026-12-24)
+
+jb: which signal matters depends on how cash needs to be made; also dividends, cash flow, bond timing and lots of practice. jb wants a real challenge and to foresee things before trading in real life. The played sim never showed oil collapsing as it did in real life. Later: a richer sim built on simulated reality. **First: this foundation.**
+
+Real case to design for: in April 2020 a US oil futures contract settled below zero, as storage filled and holders had to get out before delivery.
+
+PROPOSED, so that can happen without being scripted: storage with a limited capacity and a rising price, futures that expire with delivery, and no floor at zero on a delivery contract. The same rule pattern (a physical limit meeting a deadline) covers other squeezes. A sim can train for surprises; it cannot promise to predict real markets.
