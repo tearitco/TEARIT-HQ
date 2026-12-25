@@ -185,3 +185,23 @@ With trillions, jb sometimes cannot find a counterparty for an options or future
 jb's idea: our simulation may solve it later, when it expands to many planets.
 
 PROPOSED: each derivative market has a finite depth, supplied by the other participants. An order beyond it fills only partly or not at all. New markets (more planets, more participants) add depth.
+
+## 14. Founding a company, as played (SEEN, 2026-12-24)
+
+Where: Financing menu, start up a new company.
+
+Rules the game states:
+
+- At least 100 million of capital; 1,000 million for a bank or insurance company.
+- Start-up costs are up to 10 percent of the money put in, capped at 25 million for a holding or trading company, 100 million for an industrial one, 200 million for a bank or insurer. They are written off in the first quarter, so expect an early loss.
+- The founder owns 100 percent.
+
+Steps: choose the industry, enter the capital (the box offers cash plus credit), keep or edit the name and symbol, keep or change the country of incorporation.
+
+Result: 300 million put into office equipment (the industry of jb's TEARIT CO) gave start-up costs of 30, equity 270 (cash 75.6, working capital 21.6, business assets 172.8), 50 million shares, book value 5.40 per share, a market price of 5.96 (1.10 times book) and its own credit line of 270.
+
+That is the first step of jb's loop: the new company is priced above its book value almost at once, and it can borrow and buy in its own name.
+
+Also seen: founding used the turn's last transaction, so the computer player moved; it founded a holding company of its own, took control of it and made itself chief executive.
+
+This settles part of section 5: how to found one and what it costs. UNKNOWN still: buying with it, the private offer, the bank in practice, commodities.
