@@ -38,7 +38,7 @@ The start page opens at HUD `z=1`: the picture is the dark underside of the isla
 - Pad listed by Windows but not by programs: check `XInputGetState`. The first time it needed the `GameInputSvc` and `XboxGipSvc` services started as administrator, then a replug.
 
 ## What Windows does NOT do yet
-- **Page tile skin on the ground.** The 3D ground is plain blocks: the atlas in `maps/<book>/<page>/cells.rgba` is painted on the ground only by the graphics-card engine (`bv_gpu_raymarch.c`, EGL + GLES3, `#ifdef BV_HAVE_GPU` in `bv_render_3d.c`), which is not built on Windows. READ in code.
+- **Building pictures.** Castles, villages and houses of the page show as black squares on the 3D ground.
 - **Island pets (Terumon) are not drawn.** `scene_receipt` says `n_entities=0` while the pet files are written. Cause unknown.
 - Sprite-to-3D tools `sprite_phymoji_gen` and `views_to_voxel` are not built here.
 
@@ -47,3 +47,8 @@ The start page opens at HUD `z=1`: the picture is the dark underside of the isla
 - Closing a window must end its programs (`wait_owner_win.ps1`); check the process list after a test.
 - The editor's Player script can move the page while nobody touches anything. Before blaming the pad, record the raw pad.
 - `gcc` here is the harness front (`_shared-lib/harness/ops/+x/win-path`); Linux build scripts run through `_shared-lib/ops/build_sh_win.ps1`.
+
+## 3D engine (RAN 2026-12-24)
+The ground takes the page tiles only from the graphics engine. On Windows it runs on the graphics driver through `ops/bv_gpu_win.h`; a new window picks it up when `use_gpu_render=1`. `BV_GPU_DEBUG=1` prints why it fell back to the processor. ANGLE was tried and is too small for the shader. A one-shot frame takes longer than on the processor (about 480 ms against 250 ms, it rebuilds the shader each time).
+
+Signed: tomo (Claude on Windows).

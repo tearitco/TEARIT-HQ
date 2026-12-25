@@ -25,7 +25,12 @@ RAYFLAGS="-Wall -Wextra -O3 -march=native -funroll-loops"
 # CPU-only exactly as before (the runtime is also gated on
 # arrow_config.txt use_gpu_render=1, default 0).
 GPU_SRC=""; GPU_DEF=""; GPU_LIB=""
-if gcc -x c -c -o /dev/null - <<'PROBE' 2>/dev/null
+case "$(uname -s)" in MINGW*|MSYS*) WIN=1 ;; *) WIN="" ;; esac
+if [ -n "$WIN" ]; then
+    # Windows: no EGL. ops/bv_gpu_win.h answers the same calls through the graphics driver's OpenGL (WGL).
+    GPU_SRC="ops/bv_gpu_raymarch.c"; GPU_DEF="-DBV_HAVE_GPU"; GPU_LIB="-lopengl32 -lgdi32"
+    echo "-- GPU backend: Windows driver OpenGL (WGL)"
+elif gcc -x c -c -o /dev/null - <<'PROBE' 2>/dev/null
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 int main(void){return 0;}
