@@ -3871,6 +3871,8 @@ static int bv_fp_drag_look_at(const char *project_root, const char *focus, const
     snprintf(xp, sizeof(xp), "%s/pieces/xelector_01/state.txt", focus);
     read_kv_str(xp, "possessed_id", poss, sizeof(poss));
     if (!poss[0] || strcmp(poss, "none") == 0) { anchor_ok = 0; return 0; }
+    { char pa[PATH_BUF]; snprintf(pa, sizeof(pa), "%s/pieces/display/place_armed.txt", project_root);   /* PLACE MODE (owner 2026-12-23: a click on the map must pick the cell, it only turned the view): while a tool has armed placing (doom_stamp_op pick writes this marker, Esc removes it) a click is a PICK, never a look gesture */
+      if (access(pa, F_OK) == 0) { anchor_ok = 0; return 0; } }
     snprintf(cp, sizeof(cp), "%s/#.desktop/pchq_canvas_click.txt", house);
     bv_prefer_session_file(cp, sizeof(cp), "canvas_click.txt");
     f = host_fopen(cp, "r");
@@ -4542,10 +4544,13 @@ static int render_one_frame(void) {
             if (df) { fprintf(df, "board=%dx%dx%d solid=%ld maker_ground=%d eye=%.1f,%.1f,%.1f fwd=%.2f,%.2f,%.2f px=%d,%d\n", board_w, board_h, z_count, solid, (int)maker_ground, cam.eye.x, cam.eye.y, cam.eye.z, cam.forward.x, cam.forward.y, cam.forward.z, cx, cy); fclose(df); } }
         if (hit > 0) {
             g_ray_hit = 1; g_ray_x = hx; g_ray_y = hy; g_ray_z = hz;
-            bv_xelector_to(project_root, focused_project_root, hx, hy);
+            char pam[PATH_BUF]; snprintf(pam, sizeof(pam), "%s/pieces/display/place_armed.txt", project_root); int placing = access(pam, F_OK) == 0;
+            if (!placing) bv_xelector_to(project_root, focused_project_root, hx, hy);      /* placing: the click moves only the PLACER (the green box), never the xelector, which is the possessed character */
             write_pick_txt(focused_project_root, board3d, board_w, board_h, z_count, hx, hy, hz);
             char pp[PATH_BUF];
             snprintf(pp, sizeof(pp), "%s/pieces/display/placer.txt", project_root);
+            if (placing) { FILE *pf0 = host_fopen(pp, "w"); if (pf0) { fprintf(pf0, "armed=1\nx=%d\ny=%d\nz=%d\n", hx, hy, hz); fclose(pf0); } }
+            else {
             /* Move range finder open: the click selects / places (desk behaviour). */
             /* Painted (maker) maps have no placer: the arrows must drive the xelector (rpg-pet INT moves its monster from it), and a stored canvas click re-arming the placer on every frame turned them into a giant
              * green selector in the sky. */
@@ -4557,6 +4562,7 @@ static int render_one_frame(void) {
                 FILE *pf = host_fopen(pp, "w");
                 if (pf) { fprintf(pf, "armed=1\nx=%d\ny=%d\nz=%d\n", hx, hy, hz); fclose(pf); }
             }
+            }      /* end of the not-placing branch */
         }
     }
 
@@ -5288,12 +5294,6 @@ static int render_one_frame(void) {
             char used_key[96][64];
             int used_n = 0;
             { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8) || !strncmp(g_mk.ev[i].name, "animal:", 7)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
-            int gl_b0[400], gl_n = 0;   /* box index where each event group starts (globe lift below; a `continue` inside the loop must not skip it) */
-            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1; if (i < 399) { gl_b0[i] = sc.box_n; gl_n = i + 1; }
-                int hm = -1;
-                char key[64];
-                snprintf(key, sizeof(key), "%s_%d_%d_%d",
-                         g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
             /* SCENE BUDGET (2026-12-24, _shared-lib/box_cull.c, case box_cull). The scene holds BV_GPU_MAX_BOX boxes and the page itself already used g_rb_pre of them (78 on the huum island), so what is left must be SHARED by rule, not
              * by file order: the nearest scenery within BV_CULL_DIST cells is drawn, animals and trees competing on equal terms by distance, until the boxes left (cap - used - BV_CULL_RESERVE for people, the cursor and effects) run out.
              * Costs: an animal = the rows of its body in body_models.pdl, a tree = 3 boxes (crown radius 2 or more) else 2. Every other event kind costs 0 here and is drawn as before. Case box_cull has the hand values. */
@@ -5307,9 +5307,15 @@ static int render_one_frame(void) {
                   bci[i].x = g_mk.ev[i].x; bci[i].y = g_mk.ev[i].y; bci[i].cost = cost; bci[i].pinned = 0; }
               bc_select(bci, ne, (int)sc.eye[0], (int)sc.eye[2], BV_CULL_DIST, room > 0 ? room : 0, bck);
               for (int i = 0; i < ne; i++) cull_drop[i] = (bci[i].cost > 0 && !bck[i]); }
+            int gl_b0[400], gl_n = 0;   /* box index where each event group starts (globe lift below; a `continue` inside the loop must not skip it) */
+            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1; if (i < 399) { gl_b0[i] = sc.box_n; gl_n = i + 1; }
+                if (i < 4096 && cull_drop[i]) { budget++; continue; }   /* culled by the distance rule above: costs no boxes and no event budget */
+                int hm = -1;
+                char key[64];
+                snprintf(key, sizeof(key), "%s_%d_%d_%d",
+                         g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
                 for (int k = 0; k < used_n; k++)
                     if (strcmp(used_key[k], key) == 0) hm = used_model[k];
-                if (i < 4096 && cull_drop[i]) { budget++; continue; }   /* culled by the distance rule above: costs no boxes and no event budget */
                 if (hm < 0 && used_n < 96 && sc.model_n < BV_MODEL_SOFT - 6) {
                     unsigned char frame[16 * 24 * 4];
                     char walk[4352], fp[4400];
