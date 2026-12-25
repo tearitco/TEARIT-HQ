@@ -1836,6 +1836,16 @@ void x11_apply_alpha_shape(Window dest, const unsigned char *rgba, int res, int 
     SetWindowRgn(dest->hwnd, acc, TRUE);
 }
 
+void khtpm_shape_rects(Window w, int xo, int yo, const XRectangle *r, int n) {
+    if (!w || !w->hwnd || n <= 0) return;
+    HRGN acc = CreateRectRgn(0, 0, 0, 0);
+    for (int i = 0; i < n; i++) {
+        HRGN one = CreateRectRgn(xo + r[i].x, yo + r[i].y, xo + r[i].x + r[i].width, yo + r[i].y + r[i].height);
+        CombineRgn(acc, acc, one, RGN_OR); DeleteObject(one);
+    }
+    if (!SetWindowRgn(w->hwnd, acc, TRUE)) DeleteObject(acc);   /* on success Windows owns the region */
+}
+
 void XShapeCombineMask(Display *dpy, Window dest, int dest_kind, int xOff, int yOff, Pixmap mask, int op) {
     (void)dpy; (void)dest_kind; (void)op;
     if (!dest || !dest->hwnd || !mask || !mask->bits) return;
