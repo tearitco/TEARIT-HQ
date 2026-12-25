@@ -205,3 +205,22 @@ That is the first step of jb's loop: the new company is priced above its book va
 Also seen: founding used the turn's last transaction, so the computer player moved; it founded a holding company of its own, took control of it and made itself chief executive.
 
 This settles part of section 5: how to found one and what it costs. UNKNOWN still: buying with it, the private offer, the bank in practice, commodities.
+
+## 15. Buying with the startup, then a private offer (SEEN, 2026-12-24)
+
+Buying: with the company as the active entity, Buy Stock buys in its name. It put about 217 million into 3 percent of a publisher (Ziff-Davis), borrowing 140 million on its own credit line. The game warned that debt to equity would go from 0 to 0.52 and the rating from AA to BBB.
+
+Private offer: Financing, private stock offering. It asks whether to sell to yourself or a company you control; answering no lets brokers find an unrelated investor. The range offered was 2.5 to 12.5 million new shares (5 to 25 percent of the 50 million outstanding). Selling 12.5 million gave an investor company 20 percent and raised 81 million.
+
+| | At founding | After buying and the offer |
+|---|---|---|
+| Equity | 270 | 368 |
+| Shares (million) | 50 | 62.5 |
+| Book value per share | 5.40 | 5.89 |
+| Market price | 5.96 | 7.06 |
+| Price over book | 1.10 | 1.20 |
+| Founder's share | 100% | 80% |
+
+The founder put in 300; 50 million shares at 7.06 are about 353 a few days later. This is jb's step D into step E.
+
+Care needed: Taxable liquidation sits on the same menu. It closes the company and asks to confirm first.
