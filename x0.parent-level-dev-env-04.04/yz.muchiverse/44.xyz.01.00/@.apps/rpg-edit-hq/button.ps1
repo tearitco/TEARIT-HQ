@@ -235,6 +235,28 @@ function Invoke-BuildMissing {
         if ($s[2]) { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $s[1] $s[2] 2>&1 } else { $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $s[1] 2>&1 }
         Write-Host "  built: $($o | Select-Object -Last 1)"
     }
+    Invoke-BuildPageHooks
+}
+
+function Invoke-BuildPageHooks {
+    # The page-change tools board\page_hooks.pdl names (house people, HUD lines, page camera, doom stamps...). A missing one is skipped without a word
+    # when a page opens, so build each from its own source (ops\name.c beside its +x) with the harness's gcc front.
+    $front = Join-Path $HOUSE "&.widgits\_shared-lib\harness\ops\+x\win-path"
+    $hooks = Join-Path $APP "board\page_hooks.pdl"
+    if (-not (Test-Path -LiteralPath (Join-Path $front "gcc.exe")) -or -not (Test-Path -LiteralPath $hooks)) { return }
+    $old = $env:Path; $env:Path = "$front;C:\msys64\mingw64\bin;$old"
+    try {
+        foreach ($row in Get-Content -LiteralPath $hooks -Encoding UTF8 | Where-Object { $_ -like 'HOOK*' }) {
+            $out = Join-Path $HOUSE (($row.Split('|')[2]).Trim() -replace '/', '\')
+            if (Test-Path -LiteralPath $out) { continue }
+            $src = Join-Path (Split-Path (Split-Path $out)) ((Split-Path $out -Leaf) -replace '\.\+x$', '.c')
+            if (-not (Test-Path -LiteralPath $src)) { Write-Warning "  page tool has no source: $src"; continue }
+            $libs = @('-lm'); if (Select-String -LiteralPath $src -Pattern '#include <png.h>' -SimpleMatch -Quiet) { $libs += '-lpng', '-lz' }
+            New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
+            & (Join-Path $front "gcc.exe") -std=gnu11 -O2 -w -o $out $src @libs 2>&1 | Select-Object -First 2 | Out-Host
+            if (Test-Path -LiteralPath $out) { Copy-Item -LiteralPath $out -Destination ($out -replace '\.\+x$', '.exe') -Force; Write-Host "  built: $(Split-Path $out -Leaf)" }
+        }
+    } finally { $env:Path = $old }
 }
 
 function Invoke-Run {
