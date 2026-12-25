@@ -12,7 +12,7 @@
 #define DSR_MAX 16
 typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid; } DsrCo;
 typedef struct {
-    DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news;
 } Dsr;
 
 static void dsr_trim(char *s) { size_t n = strlen(s); while (n && (s[n - 1] == ' ' || s[n - 1] == '\r' || s[n - 1] == '\n')) s[--n] = 0; }
@@ -67,6 +67,14 @@ static int dsr_company(const char *pkg, DsrCo *c) {
     return c->name[0] && c->price0 > 0 && c->book0 > 0;
 }
 
+/* keep the last six messages, newest first, for the news box. */
+static void dsr_note(Dsr *d) {
+    if (!d->last[0] || (d->n_news && !strcmp(d->news[0], d->last))) return;
+    memmove(d->news[1], d->news[0], sizeof(d->news[0]) * 5);
+    memcpy(d->news[0], d->last, sizeof(d->news[0]));
+    if (d->n_news < 6) d->n_news++;
+}
+
 static int dsr_load(const char *pkg, Dsr *d) {
     char path[4096], ln[256], verb[8], tick[12]; long long qty, cents;
     memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100;
@@ -85,6 +93,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     f = fopen(path, "r"); if (!f) return d->n > 0;
     while (fgets(ln, sizeof(ln), f)) {
+        dsr_note(d);
         if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
         if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); dsr_reset(d, qty); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->pick = i; snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
@@ -100,6 +109,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         else if (!strcmp(verb, "SELL") && c->held >= qty) { c->paid -= c->paid * qty / c->held; c->held -= qty; d->cash += dsr_proceeds(d, qty, cents); snprintf(d->last, sizeof(d->last), "Sold %lld %s.", qty, c->tick); }
     }
     fclose(f);
+    dsr_note(d);
     return d->n > 0;
 }
 #endif

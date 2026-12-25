@@ -88,79 +88,61 @@
      data (dsr_manager.c's ACTION_LABELS[]), so relabeling/reordering/
      adding rows later is real, cheap, data-only work, not a template
      change. See xyzfs/.../home/projects/dsr/NOTES.md for status. -->
+<!-- 2026-12-24 (jb: "we can clean the look up better too"): three status boxes, three button boxes, one news strip. The stub buttons that did nothing are off the screen until they work. -->
 <window label="Desk Street Raider" class="dsr-toy" vars="state/ui.txt">
   <module src="&.hq-apps/dsr/ops/+x/dsr_manager.+x"/>
 <page id="main" class="dsr-grid">
-<tabbar class="tab-bar">
-<tab id="tab-file" label="File" action="void"/>
-<tab id="tab-options" label="Game Options" action="void"/>
-<tab id="tab-settings" label="Settings" action="void"/>
-<tab id="tab-help" label="Help" action="void"/>
-</tabbar>
 <sidebar id="box-active" class="dsr-box">
-<text label="Companies" class="block-title"/>
+<text label="MARKET" class="block-title"/>
 <repeat count="${n_market}" bind="mkt">
 <text label="${mkt.row}" class="quiet"/>
 </repeat>
 </sidebar>
-<panel id="box-world" class="dsr-box">
-<text label="Trade" class="block-title"/>
+<panel id="box-balance" class="dsr-box">
+<text label="${pick_name}" class="block-title"/>
+<text label="Price   ${pick_price}"/>
+<text label="Book value   ${pick_book}"/>
+<text label="Price to book   ${pick_ratio}%"/>
+<text label="You hold   ${pick_held}"/>
+<text label="You paid   ${pick_paid}"/>
+<text label="Gain if sold now   ${pick_gain}"/>
+</panel>
+<panel id="box-wallet" class="dsr-box">
+<text label="YOUR MONEY    month ${month}" class="block-title"/>
+<text label="Cash   ${cash}"/>
+<text label="Loan   ${debt}"/>
+<text label="Your worth   ${worth}"/>
+<text label="Bank would lend   ${room}"/>
+</panel>
+<panel id="box-world" class="dsr-box dsr-acts">
+<text label="TRADE" class="block-title"/>
 <scrolllist>
 <item label="Next company" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
 <item label="Next cheap company" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
-<item label="Buy ${lot} shares" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
-<item label="Sell ${lot} shares" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+<item label="BUY ${lot} shares" class="buy" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
+<item label="SELL ${lot} shares" class="sell" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+</scrolllist>
+</panel>
+<panel id="box-bank" class="dsr-box dsr-acts">
+<text label="BANK AND TIME" class="block-title"/>
+<scrolllist>
 <item label="Borrow ${step}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
 <item label="Repay loan" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
-<item label="End month" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
-<item label="Companies next game: ${next_n}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
+<item label="END MONTH" class="month" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
+</scrolllist>
+</panel>
+<panel id="box-game" class="dsr-box dsr-acts">
+<text label="NEW GAME" class="block-title"/>
+<scrolllist>
+<item label="Companies: ${next_n}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
 <item label="Start over" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
 </scrolllist>
 </panel>
-<panel id="box-wallet" class="dsr-box">
-<text label="Your money" class="block-title"/>
-<text label="Cash: ${cash}"/>
-<text label="Loan: ${debt}"/>
-<text label="Your worth: ${worth}"/>
-<text label="Bank would lend: ${room}"/>
-<text label="Month: ${month}"/>
-</panel>
-<panel id="box-balance" class="dsr-box">
-<text label="${pick_name}" class="block-title"/>
-<text label="Price: ${pick_price}"/>
-<text label="Book value: ${pick_book}"/>
-<text label="Price to book: ${pick_ratio}%"/>
-<text label="You hold: ${pick_held}  paid ${pick_paid}"/>
-<text label="Gain if sold now: ${pick_gain}"/>
-</panel>
-<text label="" class="dsr-break"/>
-<panel id="box-news" class="dsr-box dsr-catbox">
-<text label="Last move" class="block-title"/>
-<text label="${last}" class="quiet"/>
-</panel>
-<panel id="box-research" class="dsr-box dsr-catbox">
-<text label="Research Menus and Tools" class="block-title"/>
-<scrolllist>
-<repeat count="${n_research}" bind="res">
-<item label="${res.label}" action="void"/>
+<panel id="box-news" class="dsr-box">
+<text label="NEWS" class="block-title"/>
+<repeat count="${n_news}" bind="news">
+<text label="${news.row}" class="quiet"/>
 </repeat>
-</scrolllist>
-</panel>
-<panel id="box-transactions" class="dsr-box dsr-catbox">
-<text label="Transactions" class="block-title"/>
-<scrolllist>
-<repeat count="${n_transactions}" bind="trn">
-<item label="${trn.label}" action="void"/>
-</repeat>
-</scrolllist>
-</panel>
-<panel id="box-other" class="dsr-box dsr-catbox">
-<text label="Other" class="block-title"/>
-<scrolllist>
-<repeat count="${n_other}" bind="oth">
-<item label="${oth.label}" action="void"/>
-</repeat>
-</scrolllist>
 </panel>
 </page>
 </window>

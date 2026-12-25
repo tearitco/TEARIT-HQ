@@ -39,49 +39,6 @@
 #define PB 4096
 
 
-/* REAL, NEW 2026-09-15, direct instruction ("now lets fill in the op
- * buttons by category") - the flat 33-row list (kept below, unchanged,
- * for any future caller that still wants "every action in one list")
- * is now ALSO split into the 4 real category boxes the WSR 8.12
- * Trading Desk screenshot itself shows (Research Menus and Tools/
- * Transactions/Other/Quick Search Functions) - dsr.xhtpm's own real
- * template renders each as its own `<panel class="dsr-box">` in the
- * wrap-grid now, replacing the old single flat Actions panel (see
- * NOTES.md's own "Grouped-box layout" entry). Categorization is a real
- * semantic grouping by what each action DOES (research/reporting vs.
- * a real money-moving transaction vs. administrative/navigational vs.
- * the one real search action), not derived from any WSR data file -
- * piece.pdl's own METHOD list has no category field, this house's own
- * design-doc plan explicitly left the actual split to be worked out
- * here. File/Game Options/Settings/Help are deliberately left OUT of
- * every category box - dsr.xhtpm's own `<tabbar>` already represents
- * them, so keeping them ALSO in a category box would be a real, visible
- * duplication, not a fresh action. */
-
-static const char *RESEARCH_LABELS[] = {
-    "Research Report", "List Portfolio", "Financial Profile",
-    "List Options", "Earnings Report", "Shareholder List",
-    "My Corporations", "Chart", "Watchlist", "TICKER", "History",
-    "Entity Info", "Culture", "General", "Tools"
-};
-#define N_RESEARCH (int)(sizeof(RESEARCH_LABELS) / sizeof(RESEARCH_LABELS[0]))
-
-static const char *TRANSACTION_LABELS[] = {
-    "Financing", "Private", "Other Trans", "List Futures",
-    "Management"
-};
-#define N_TRANSACTIONS (int)(sizeof(TRANSACTION_LABELS) / sizeof(TRANSACTION_LABELS[0]))
-
-/* REAL, NEW 2026-09-15, direct live report ("db search doesn't need
- * its own pane. just put it under other") - "Quick Search Functions"
- * was a real 1-item box (DB Search alone); folded into Other instead
- * of keeping a whole box for one row. */
-static const char *OTHER_LABELS[] = {
-    "Select Player", "Misc. Menu", "Auto",
-    "End Turn", "Back", "DB Search"
-};
-#define N_OTHER (int)(sizeof(OTHER_LABELS) / sizeof(OTHER_LABELS[0]))
-
 /* rename() will not replace an existing file on Windows: without this the window would keep showing the first values forever. */
 #ifdef _WIN32
 #include <windows.h>
@@ -121,10 +78,8 @@ static void publish(const char *pkg) {
         if (m->held) off += (size_t)snprintf(body + off, sizeof(body) - off, " x%lld", m->held);
         off += (size_t)snprintf(body + off, sizeof(body) - off, "\n");
     }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "n_research=%d\nn_transactions=%d\nn_other=%d\n", N_RESEARCH, N_TRANSACTIONS, N_OTHER);
-    for (int i = 0; i < N_RESEARCH && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "res_%d_label=%s\n", i, RESEARCH_LABELS[i]);
-    for (int i = 0; i < N_TRANSACTIONS && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "trn_%d_label=%s\n", i, TRANSACTION_LABELS[i]);
-    for (int i = 0; i < N_OTHER && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "oth_%d_label=%s\n", i, OTHER_LABELS[i]);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "n_news=%d\n", d.n_news);
+    for (int i = 0; i < d.n_news && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, d.news[i]);
     snprintf(path, sizeof(path), "%s/state/ui.txt", pkg);
     write_small_file(path, body);
 }
