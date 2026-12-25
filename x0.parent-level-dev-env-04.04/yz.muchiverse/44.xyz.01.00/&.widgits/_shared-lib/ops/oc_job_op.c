@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <time.h>
 #define MI 24
 static char jname[80], models[900], taskf[300], outf[80], worker[1200], judge[1200], inp[MI][300]; static int tmo = 240, ninp;
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
@@ -36,6 +37,21 @@ static void subst(char *o, size_t n, const char *tpl, const char *model, const c
         if (!strncmp(c, "{model}", 7)) { r = model; sk = 7; } else if (!strncmp(c, "{dir}", 5)) { r = dir; sk = 5; } else if (!strncmp(c, "{out}", 5)) { r = outf; sk = 5; } else if (!strncmp(c, "{timeout}", 9)) { snprintf(tb, sizeof tb, "%d", tmo); r = tb; sk = 9; }
         if (r) { size_t rl = strlen(r); if (l + rl + 2 >= n) break; memcpy(o + l, r, rl); l += rl; c += sk; } else o[l++] = *c++; }
     o[l] = 0; }
+static const char *g_house;
+/* JOBROW (2026-12-25): one append-only row per model attempt in <house>/#.desktop/jobrows.txt, the data the attrition model counts accept rates from: JOBROW | utc | oc_job | job | machine | model | seconds | verdict | judge | na (na = tokens not measured). Capped: more than 2000 rows keeps the last 1500. A missing folder or an unwritable file is silent; the folder is never created; plan writes nothing. Case oc_job_jobrow. */
+static void jobrow(const char *model, long sec, const char *verdict) {
+    char dir[700], path[720], tmp[730], ts[40], ln[1024]; struct stat sd; time_t t = time(NULL); struct tm u;
+    const char *mach = strstr(worker, "10.0.0.144") ? "mac" : strstr(worker, "10.0.0.187") ? "jb" : "local";
+    snprintf(dir, sizeof dir, "%s/#.desktop", g_house); if (stat(dir, &sd) != 0 || !S_ISDIR(sd.st_mode)) return;
+    snprintf(path, sizeof path, "%s/jobrows.txt", dir); gmtime_r(&t, &u); strftime(ts, sizeof ts, "%Y-%m-%dT%H:%M:%SZ", &u);
+    FILE *f = fopen(path, "a"); if (!f) return;
+    fprintf(f, "JOBROW | %s | oc_job | %s | %s | %s | %ld | %s | %s | na\n", ts, jname, mach, model, sec, verdict, judge[0] ? "script" : "none"); fclose(f);
+    f = fopen(path, "r"); if (!f) return;
+    long n = 0; int ch; while ((ch = fgetc(f)) != EOF) if (ch == 10) n++;
+    if (n <= 2000) { fclose(f); return; }
+    rewind(f); snprintf(tmp, sizeof tmp, "%s.tmp", path); FILE *o = fopen(tmp, "w"); if (!o) { fclose(f); return; }
+    long skip = n - 1500, i = 0; while (fgets(ln, sizeof ln, f)) { if (i++ >= skip) fputs(ln, o); }
+    fclose(f); fclose(o); if (rename(tmp, path) != 0) unlink(tmp); }
 int main(int argc, char **argv) {
     int attempt = 0;
     if (argc < 4) { fprintf(stderr, "usage: oc_job_op <recipe.pdl> plan|run <house>\n"); return 2; }
@@ -45,6 +61,7 @@ int main(int argc, char **argv) {
     if (!worker[0]) snprintf(worker, sizeof worker, "timeout {timeout} nice -n 15 opencode run -m {model} --dir {dir} \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\"");
     if (!strcmp(argv[2], "plan")) { printf("job %s models %s timeout %d task %s out %s\n", jname, models, tmo, taskf, outf); for (int i = 0; i < ninp; i++) printf("input %s\n", inp[i]); printf("judge %s\n", judge[0] ? judge : "(none: output existence only)"); return 0; }
     if (strcmp(argv[2], "run")) { fprintf(stderr, "usage: oc_job_op <recipe.pdl> plan|run <house>\n"); return 2; }
+    g_house = house;
     int lk = open("/tmp/oc_job.lock", O_CREAT | O_RDWR, 0644); if (lk < 0 || flock(lk, LOCK_EX | LOCK_NB) != 0) { printf("BUSY another job is running\n"); return 3; }
     char sc[] = "/tmp/ocjob_XXXXXX"; if (!mkdtemp(sc)) return 2; char c[4000];
     snprintf(c, sizeof c, "cp '%s/%s' '%s/TASK.txt'", house, taskf, sc); if (system(c)) { fprintf(stderr, "oc_job_op: task file missing\n"); return 2; }
@@ -53,10 +70,10 @@ int main(int argc, char **argv) {
     char ml[900]; snprintf(ml, sizeof ml, "%s", models); char outp[600]; snprintf(outp, sizeof outp, "%s/%s", sc, outf);
     for (char *m = strtok(ml, ","); m; m = strtok(NULL, ",")) { char w[2600], cmd[3200]; trim(m); if (strchr(m, '\'')) continue;
         printf("PERCENT 50 model %s\n", m); fflush(stdout); unlink(outp); subst(w, sizeof w, worker, m, sc);
-        snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%d.log 2>&1", sc, w, ++attempt); int wr = system(cmd); (void)wr;
-        struct stat st; if (stat(outp, &st) || st.st_size == 0) { printf("MODEL_FAILED %s no output\n", m); continue; }
+        snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%d.log 2>&1", sc, w, ++attempt); struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0); int wr = system(cmd); (void)wr; clock_gettime(CLOCK_MONOTONIC, &t1); long sec = (long)(t1.tv_sec - t0.tv_sec); if (sec < 0) sec = 0;
+        struct stat st; if (stat(outp, &st) || st.st_size == 0) { printf("MODEL_FAILED %s no output\n", m); jobrow(m, sec, "no_output"); continue; }
         printf("PERCENT 75 output exists (%lld bytes)\n", (long long)st.st_size); fflush(stdout);
-        if (judge[0]) { snprintf(cmd, sizeof cmd, "cd '%s' && HOUSE='%s' SCRATCH='%s' OUT='%s' sh -c '%s' >judge.log 2>&1", sc, house, sc, outf, judge); if (strchr(judge, '\'')) { printf("MODEL_FAILED %s judge command contains a quote\n", m); continue; }
-            if (system(cmd) != 0) { printf("MODEL_FAILED %s judge failed (see %s/judge.log)\n", m, sc); continue; } }
-        printf("PERCENT 100 judged ok\nACCEPTED %s model=%s\n", outp, m); return 0; }
+        if (judge[0]) { snprintf(cmd, sizeof cmd, "cd '%s' && HOUSE='%s' SCRATCH='%s' OUT='%s' sh -c '%s' >judge.log 2>&1", sc, house, sc, outf, judge); if (strchr(judge, '\'')) { printf("MODEL_FAILED %s judge command contains a quote\n", m); jobrow(m, sec, "judge_refused"); continue; }
+            if (system(cmd) != 0) { printf("MODEL_FAILED %s judge failed (see %s/judge.log)\n", m, sc); jobrow(m, sec, "judge_fail"); continue; } }
+        jobrow(m, sec, "accept"); printf("PERCENT 100 judged ok\nACCEPTED %s model=%s\n", outp, m); return 0; }
     printf("FAILED all models, scratch=%s\n", sc); return 1; }

@@ -48,7 +48,7 @@ Legend: 🧪 RAN and accepted · ⏳ running · 📋 specified, not yet run · �
 | M12 | Adopt page and terumon stats page (menu pages from data) | data + page | free worker drafts rows, 🛠️ me installs | `room_op` build + a page case | 📋 after M11 |
 | M13 | Phases table: the scripted 10-minute run (about 12 steps) | data | free worker | replay passes the ledger check | 📋 after M11 |
 | M14 | `selfplay` game folder and the score line | data + case | 🛠️ me + worker | `selfplay` regen check | 📋 after M13 |
-| M15 | `JOBROW` writer inside `oc_job_op` | shared C | 🛠️ me | a case that counts rows | 📋 important for the ML team |
+| M15 | `JOBROW` writer inside `oc_job_op` | shared C | 🛠️ me (a free-worker try failed: output named like the input, see section 8) | case `oc_job_jobrow`, 10 of 10 | 🧪 **DONE** 2026-12-25 |
 
 ## 4. 📈 What happened today (🧪 RAN, honest)
 
@@ -69,3 +69,6 @@ Legend: 🧪 RAN and accepted · ⏳ running · 📋 specified, not yet run · �
 
 ## 7. 🧯 What this shows, in one paragraph
 Five modules, **five accepted**, in 2 to 3 attempts each, all `$0.00`, run on the Mac with this machine at a load of about 1.0 to 1.3. The judge alone would have shipped two real defects (a silent no-op and an overflow); **reading the code found both**, so the human step is not optional. The first model of the list wrote nothing five times out of five, so reorder the list. The ledger of these attempts is still hand-copied into this table because `oc_job_op` writes none (module M15).
+
+## 8. 🧪 Module M15 (the JOBROW ledger): a free-worker FAILURE, recorded
+Four models (iceman, big-pickle, deepseek, hy4) all failed the judge; the last draft failed only on one ignored `system()` result, which looked like a one-token fix. **I read it and rejected it anyway:** the worker had replaced the whole runner and **changed its command line** (`<plan|run> <recipe> [house]` instead of `<recipe> plan|run <house>`), and its notes said it "reconstructed the program from the compiled binary". Cause: **my recipe named the output file `oc_job_op.c`, the same as the input, and the runner deletes the output name before each attempt, so no worker ever saw the original.** Rules: (1) an output file name must never equal an input name; (2) a diff job should ask for `<name>_new.c` plus a diff. I then wrote the 27 changed lines by hand; the permanent judge is the case `oc_job_jobrow` (strict build, `plan` writes no row, accept, no_output and judge_fail verdicts, the Mac tag, no folder created, the 2000/1500 cap, a negative control). A first failure of that case was my own fixture (two redirects on one command made an empty file), not the op.

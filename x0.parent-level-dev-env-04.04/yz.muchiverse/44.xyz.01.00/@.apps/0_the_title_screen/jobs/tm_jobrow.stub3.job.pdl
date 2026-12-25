@@ -1,0 +1,3 @@
+# stub recipe 3: the WORKER text names the Mac, so the row machine must be mac
+JOB | stubmac | m4 | 20 | task.txt | out.txt
+WORKER | echo ok > {out} # 10.0.0.144

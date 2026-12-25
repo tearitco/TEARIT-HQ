@@ -1,0 +1,12 @@
+Work ONLY inside this folder (do not read or run anything outside it). If something is refused, do not stop: skip it and finish from the instructions. ASCII only, no markdown, no code fences. Do not edit any file you were given except by creating the output named below.
+GOAL: create oc_job_op_new.c here: a copy of the oc_job_op.c in this folder (do NOT overwrite oc_job_op.c) (read it first) with ONE new feature, an append-only ledger of every model attempt. Keep every existing behaviour and output line byte-identical. Add at most 45 lines (long lines are the house style).
+The ledger file is <house>/#.desktop/jobrows.txt where <house> is the third argument (argv[3]). One row is appended per model attempt, at the moment its outcome is known, in exactly this format (fields separated by space-bar-space):
+JOBROW | <utc date YYYY-MM-DDTHH:MM:SSZ> | oc_job | <job name> | <machine> | <model> | <seconds> | <verdict> | <judge> | na
+- job name = the JOB name from the recipe. model = the model string of that attempt.
+- machine: "mac" when the WORKER template text contains 10.0.0.144, "jb" when it contains 10.0.0.187, else "local".
+- seconds = whole seconds the worker command took (use clock_gettime CLOCK_MONOTONIC around the worker system() call); integer, 0 or more.
+- verdict is exactly one of: no_output (the worker made no file or an empty file), judge_refused (the judge text contains a single quote), judge_fail (the judge exited non-zero), accept.
+- judge: "script" when the recipe has a JUDGE row, "none" when it has none.
+- the last field is the literal text na (tokens are not measured).
+CAP: after appending, if the file has more than 2000 lines, rewrite it keeping only the LAST 1500 lines (write a temporary file next to it, then rename over it). If the file or the folder cannot be written, do nothing and never change the exit code or the printed lines. If the folder <house>/#.desktop does not exist do not create it.
+The plan verb writes nothing. Build line: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o j oc_job_op.c . Then write NOTES.md (a few lines: your assumptions) and stop.

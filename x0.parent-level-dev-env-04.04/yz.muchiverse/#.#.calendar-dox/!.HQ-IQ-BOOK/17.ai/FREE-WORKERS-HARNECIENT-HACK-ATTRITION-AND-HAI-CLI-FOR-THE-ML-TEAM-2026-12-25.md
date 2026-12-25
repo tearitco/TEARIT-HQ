@@ -59,7 +59,7 @@
 | Harness results | 1,441 result files, 165,310 lines (about 132 k PASS / 5.4 k FAIL) | | **assertions, not (context, op, outcome) decision rows** |
 | Concept-bank data | spokes 81 files, masters 17, games 23, chem 10 | about 890 lines | knowledge, not outcomes |
 | Bank sidecars | 721 for 773 cases | | **688 are auto-seeded keyword guesses** |
-| 🔴 **The swarm runner** | `oc_job_op` (the op that runs the Mac opencode jobs) | **writes no ledger** (🔢 grep: 0 mentions of ledger, scores, tool_log, JOBROW) | **every Mac job leaves no row** |
+| ✅ **The swarm runner** | `oc_job_op` (the op that runs the Mac opencode jobs) | **now writes `#.desktop/jobrows.txt`** (2026-12-25, `JOBROW | utc | oc_job | job | machine | model | seconds | verdict | judge | na`, capped 2000 to 1500; case `oc_job_jobrow` 10 of 10). Before that, 🔢 0 mentions of any ledger. | **from now every attempt leaves a row; rows before 2026-12-25 are only in the module-map doc table** |
 
 🧮 **Net:** there is **no sizable verified dataset yet**. The roadmap itself says only 7 rows were verified and 1 of 20 routes had an A/B result. The first, cheapest, highest-value ML task is **to start recording**.
 
@@ -73,7 +73,7 @@
 - 🔑 Never print keys or `~/.cline` settings.
 
 ## 6. 🧭 What the ML team should do first (🎲 my recommendation, in order)
-1. 📒 **Make every free-worker job write a `JOBROW`.** Add the ledger writer to `oc_job_op` (it already prints PERCENT and ACCEPTED/MODEL_FAILED lines; the row is the same data) with a case. Without this nothing below has data.
+1. ✅ **DONE 2026-12-25: every free-worker attempt writes a `JOBROW`** (`oc_job_op`, case `oc_job_jobrow` 10/10, first row-writing run still to come). Tokens are `na` (not measured), never 0. The first attempt to have a free worker add it FAILED (my recipe named the output like the input, so the runner deleted the input; the draft rewrote the program with a changed command line) and I wrote the 27 lines by hand: the case, not the worker, is the judge.
 2. 🎯 **Pick ONE task family with a cheap, locked judge and run it at volume.** Candidate: *data modules for the 10-minute terumon loop* (`16.game/TEN-MINUTE-LOOP-...`): 5 jobs are running today, each with an awk/hand-value judge that **was itself tested against planted errors**.
 3. 📊 **Report accept rate per (task kind × model)** weekly; **route by it** (rung 0). Already visible today: the first model of the recipe list returned nothing on 3 of 3 jobs; the second accepted.
 4. 🧱 **Template composers (rung 1):** for families where the output is a fixed row shape (species rows, mushroom rows), a composer with no model can already pass the judge. That is the first true *attrition*: a rules tier that replaces a worker.
