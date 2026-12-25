@@ -99,19 +99,27 @@ static void write_small_file(const char *path, const char *content) {
     replace_file(tmp, path);
 }
 
+/* "-12.34" from cents. Four slots so one format call can use several. */
+static const char *money(long long v) {
+    static char b[4][32]; static int k; char *s = b[k = (k + 1) % 4]; long long a = v < 0 ? -v : v;
+    snprintf(s, 32, "%s%lld.%02lld", v < 0 ? "-" : "", a / 100, a % 100);
+    return s;
+}
+
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
     if (!dsr_load(pkg, &d)) return;
-    long long worth = d.cash;
-    for (int i = 0; i < d.n; i++) worth += d.co[i].held * d.co[i].price;
     const DsrCo *c = &d.co[d.pick];
-    size_t off = (size_t)snprintf(body, sizeof(body),
-        "cash=%lld.%02lld\nworth=%lld.%02lld\nlot=%lld\npick_name=%s\npick_tick=%s\npick_price=%lld.%02lld\npick_held=%lld\npick_paid=%lld.%02lld\nlast=%s\n",
-        d.cash / 100, d.cash % 100, worth / 100, worth % 100, d.lot, c->name, c->tick, c->price / 100, c->price % 100, c->held, c->paid / 100, c->paid % 100, d.last);
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "n_market=%d\n", d.n);
-    for (int i = 0; i < d.n && off < sizeof(body) - 256; i++)
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row=%s%s  %lld.%02lld  you hold %lld\n", i, i == d.pick ? "> " : "", d.co[i].tick, d.co[i].price / 100, d.co[i].price % 100, d.co[i].held);
+    size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\nroom=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)), money(dsr_room(&d)));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
+    for (int i = 0; i < d.n && off < sizeof(body) - 256; i++) {
+        const DsrCo *m = &d.co[i];
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row=%s%s %s %s%s", i, i == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "", dsr_cheap(&d, m) ? " cheap" : "");
+        if (m->held) off += (size_t)snprintf(body + off, sizeof(body) - off, " x%lld", m->held);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "\n");
+    }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "n_research=%d\nn_transactions=%d\nn_other=%d\n", N_RESEARCH, N_TRANSACTIONS, N_OTHER);
     for (int i = 0; i < N_RESEARCH && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "res_%d_label=%s\n", i, RESEARCH_LABELS[i]);
     for (int i = 0; i < N_TRANSACTIONS && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "trn_%d_label=%s\n", i, TRANSACTION_LABELS[i]);

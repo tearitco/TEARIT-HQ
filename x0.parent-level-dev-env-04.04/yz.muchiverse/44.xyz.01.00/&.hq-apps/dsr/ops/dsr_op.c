@@ -1,18 +1,36 @@
-/* dsr_op - one move in the market game: appends one row to state/ledger.txt, or says why not.
- *   dsr_op next|buy|sell|new <toy dir> [house]    (the window passes the toy dir and the house after the verb) */
+/* dsr_op - one move in the market game: appends one row to state/ledger.txt. A move the rules refuse is written as REFUSED|why, so the window can say so. "show" only prints the replayed numbers (cents).
+ *   dsr_op next|cheap|buy|sell|borrow|repay|month|new|show <toy dir> [house]    (the window passes the toy dir and the house after the verb)
+ * exit 0 done, 3 refused, 1 no data or no write, 2 usage. */
 #include "dsr_core.h"
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: dsr_op next|buy|sell|new <toy dir>\n"); return 2; }
-    const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[96], path[4096];
+    if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|show <toy dir>\n"); return 2; }
+    const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[160], path[4096]; const char *why = NULL;
     if (!dsr_load(pkg, &d)) { fprintf(stderr, "dsr_op: no companies in %s/companies.pdl\n", pkg); return 1; }
     DsrCo *c = &d.co[d.pick];
+    if (!strcmp(verb, "show")) {
+        printf("month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld\n", d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid);
+        return 0;
+    }
     if (!strcmp(verb, "new")) snprintf(row, sizeof(row), "NEW");
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
-    else if (!strcmp(verb, "buy")) { if (d.cash < d.lot * c->price) { fprintf(stderr, "dsr_op: not enough cash\n"); return 3; } snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
-    else if (!strcmp(verb, "sell")) { if (c->held < d.lot) { fprintf(stderr, "dsr_op: not enough shares\n"); return 3; } snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
+    else if (!strcmp(verb, "cheap")) {
+        int k = 1; while (k <= d.n && !dsr_cheap(&d, &d.co[(d.pick + k) % d.n])) k++;
+        if (k > d.n) why = "No company is at or below book value this month."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
+    }
+    else if (!strcmp(verb, "buy")) { if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
+    else if (!strcmp(verb, "sell")) { if (c->held < d.lot) why = "You do not hold enough shares to sell."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
+    else if (!strcmp(verb, "borrow")) { if (d.step > dsr_room(&d)) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", d.step); }
+    else if (!strcmp(verb, "repay")) {
+        long long a = d.step; if (a > d.debt) a = d.debt; if (a > d.cash) a = d.cash;
+        if (a <= 0) why = d.debt ? "No cash to repay with." : "You owe nothing."; else snprintf(row, sizeof(row), "REPAY|%lld", a);
+    }
+    else if (!strcmp(verb, "month")) snprintf(row, sizeof(row), "TICK|%lld", d.month + 1);
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
+    if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
-    FILE *f = fopen(path, "a"); if (!f) { perror(path); return 1; }
-    fprintf(f, "%s\n", row); fclose(f);
-    return 0;
+    FILE *f = fopen(path, "a+"); if (!f) { perror(path); return 1; }
+    int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
+    fseek(f, 0, SEEK_END);
+    fprintf(f, "%s%s\n", half ? "\n" : "", row); fclose(f);
+    return why ? 3 : 0;
 }

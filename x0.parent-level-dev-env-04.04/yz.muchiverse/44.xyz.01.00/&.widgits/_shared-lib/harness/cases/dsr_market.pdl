@@ -1,0 +1,35 @@
+# dsr_market (2026-12-24): the first loop jb described: find a company at or below book value, buy, borrow, let months pass, sell, repay.
+# Scratch package only ($T). A refused move exits 3 and is a REFUSED row; a forged price row must not change anything.
+RESULTS | ../results/dsr_market.txt
+CASE    | loop-and-refusals
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+MKDIR   | state
+RUN | $T/op | sell | $T
+EXPECT_EXIT | 3 | cannot-sell-what-you-do-not-hold
+RUN | $T/op | repay | $T
+EXPECT_EXIT | 3 | cannot-repay-with-no-loan
+RUN | $T/op | cheap | $T
+EXPECT_EXIT | 0 | finds-a-cheap-company
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-it
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=879810 debt=0 worth=998810 pick=MOSS price=1190 held=100 paid=120190 | buy-costs-price-plus-one-percent
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 0 | borrows
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=979810 debt=100000 worth=998810 | a-loan-adds-cash-not-worth
+APPEND | state/ledger.txt | BUY|MOSS|100|1
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=979810 debt=100000 worth=998810 pick=MOSS price=1190 held=100 | a-forged-price-changes-nothing
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | a-month-passes
+RUN | $T/op | show | $T
+EXPECT_OUT | month=1 cash=979144 debt=100000 | interest-of-666-cents-is-paid
+RUN | $T/op | sell | $T
+EXPECT_EXIT | 0 | sells
+RUN | $T/op | repay | $T
+EXPECT_EXIT | 0 | repays
+RUN | $T/op | teleport | $T
+EXPECT_EXIT | 2 | unknown-move-is-usage

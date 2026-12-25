@@ -103,31 +103,40 @@
 <text label="${mkt.row}" class="quiet"/>
 </repeat>
 </sidebar>
-<panel id="box-wallet" class="dsr-box">
-<text label="Your money" class="block-title"/>
-<text label="Cash: ${cash}"/>
-<text label="Cash and shares: ${worth}"/>
-</panel>
-<panel id="box-balance" class="dsr-box">
-<text label="${pick_name}" class="block-title"/>
-<text label="Price: ${pick_price}"/>
-<text label="You hold: ${pick_held}"/>
-<text label="You paid: ${pick_paid}"/>
-</panel>
-<panel id="box-news" class="dsr-box">
-<text label="Last move" class="block-title"/>
-<text label="${last}" class="quiet"/>
-</panel>
 <panel id="box-world" class="dsr-box">
 <text label="Trade" class="block-title"/>
 <scrolllist>
 <item label="Next company" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
+<item label="Next cheap company" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
 <item label="Buy ${lot} shares" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
 <item label="Sell ${lot} shares" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+<item label="Borrow ${step}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
+<item label="Repay loan" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
+<item label="End month" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
 <item label="Start over" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
 </scrolllist>
 </panel>
+<panel id="box-wallet" class="dsr-box">
+<text label="Your money" class="block-title"/>
+<text label="Cash: ${cash}"/>
+<text label="Loan: ${debt}"/>
+<text label="Your worth: ${worth}"/>
+<text label="Bank would lend: ${room}"/>
+<text label="Month: ${month}"/>
+</panel>
+<panel id="box-balance" class="dsr-box">
+<text label="${pick_name}" class="block-title"/>
+<text label="Price: ${pick_price}"/>
+<text label="Book value: ${pick_book}"/>
+<text label="Price to book: ${pick_ratio}%"/>
+<text label="You hold: ${pick_held}  paid ${pick_paid}"/>
+<text label="Gain if sold now: ${pick_gain}"/>
+</panel>
 <text label="" class="dsr-break"/>
+<panel id="box-news" class="dsr-box dsr-catbox">
+<text label="Last move" class="block-title"/>
+<text label="${last}" class="quiet"/>
+</panel>
 <panel id="box-research" class="dsr-box dsr-catbox">
 <text label="Research Menus and Tools" class="block-title"/>
 <scrolllist>

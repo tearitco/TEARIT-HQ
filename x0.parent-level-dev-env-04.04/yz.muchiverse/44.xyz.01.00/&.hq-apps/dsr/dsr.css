@@ -128,3 +128,9 @@ item {
 text {
   color: #d6d9e3;
 }
+
+/* 2026-12-24: four columns, so ten companies and eight trade buttons fit without scrolling. */
+.dsr-box { height: 350px; }
+.dsr-catbox { height: 330px; }
+.dsr-toy { width: 1100px; height: 770px; }
+.dsr-break { width: 1200px; }

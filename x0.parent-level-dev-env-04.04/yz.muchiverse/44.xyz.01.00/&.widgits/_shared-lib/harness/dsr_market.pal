@@ -1,0 +1,5 @@
+# dsr_market.pal - the market game's first loop (cheap search, buy, sell, loans, months), see cases/dsr_market.pdl. Read results/dsr_market.txt.verdict.txt
+# Needs: ops built by &.hq-apps/dsr/ops/build_dsr_manager.sh.
+exec ./ops/+x/harness_case_op.+x cases/dsr_market.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/dsr_market.pdl
+halt
