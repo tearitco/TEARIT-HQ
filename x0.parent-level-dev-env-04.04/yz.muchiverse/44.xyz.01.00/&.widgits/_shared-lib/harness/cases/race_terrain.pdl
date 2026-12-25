@@ -1,0 +1,21 @@
+# race_terrain (2026-12-24): the ground height under a car, bilinear between cell centres. HAND values on a 6 x 3 map whose only hill is the level-2 cell C at column 2, row 1 (A = level 1, C = 2): at its CENTRE (2.5, 1.5) the height is exactly 2; halfway to the next centre (3.0, 1.5) it is (2 + 0) / 2 = 1.0; at (2.5, 1.0) it is half way to the flat row above, (2 + 0) / 2 = 1.0; at the corner of four centres (3.0, 2.0) with one of them the hill it is 2 / 4 = 0.5; far away or outside the board it is 0. Grade along +x (yaw 0) at (3.0, 1.5) over +-0.5 m: (h(3.5) - h(2.5)) / 1.0 = (0 - 2) = -2 (downhill); along -x it is +2; across the hill (yaw 90) at the centre it is 0 by symmetry.
+RESULTS | ../results/race_terrain.txt
+CASE    | race_terrain
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/races/ops/race_terrain_op.c | -lm
+RUN | sh | -c | printf '......\n..C...\n......\n' > $T/m.txt; echo ok
+RUN | $T/rt.+x | $T/m.txt | 6 | 3 | 2.5 | 1.5 | 0
+EXPECT_OUT | h=2.000 | hand-value-the-height-at-a-cell-centre-is-its-level
+RUN | $T/rt.+x | $T/m.txt | 6 | 3 | 3.0 | 1.5 | 0
+EXPECT_OUT | h=1.000 | hand-value-half-way-to-a-flat-neighbour-is-1
+EXPECT_OUT | grade=-2.000 | hand-value-heading-east-off-the-hill-is-minus-2
+RUN | $T/rt.+x | $T/m.txt | 6 | 3 | 3.0 | 1.5 | 180
+EXPECT_OUT | grade=2.000 | hand-value-heading-west-up-the-hill-is-plus-2
+RUN | $T/rt.+x | $T/m.txt | 6 | 3 | 3.0 | 2.0 | 0
+EXPECT_OUT | h=0.500 | hand-value-at-the-corner-of-four-centres-it-is-a-quarter-of-the-hill
+RUN | $T/rt.+x | $T/m.txt | 6 | 3 | 2.5 | 1.5 | 90
+EXPECT_OUT | grade=0.000 | hand-value-across-the-hill-the-grade-is-zero
+RUN | $T/rt.+x | $T/m.txt | 6 | 3 | 99 | 99 | 0
+EXPECT_OUT | h=0.000 | outside-the-board-is-level-0
+RUN | sh | -c | $T/rt.+x $T/nomap.txt 6 3 1 1 0; echo rc=$?
+EXPECT_OUT | rc=4 | NEGATIVE-a-missing-map-is-refused

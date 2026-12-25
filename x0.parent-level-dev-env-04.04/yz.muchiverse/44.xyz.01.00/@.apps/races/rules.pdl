@@ -52,6 +52,8 @@ RULE | steer_ease_press_x10 | 66
 RULE | steer_ease_release_x10 | 101
 RULE | yaw_ease_x10 | 90
 RULE | yaw_ease_handbrake_x10 | 47
+RULE | gravity_x100 | 981
+RULE | tyre_static_mu_x100 | 80
 RULE | laps | 3
 RULE | checkpoint_radius_m | 14
 RULE | rival_index_add_x100 | 255

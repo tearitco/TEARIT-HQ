@@ -10,6 +10,7 @@
 #include "race_physics.c"
 #include "race_rules.c"
 #include "race_ai.c"
+#include "race_terrain.c"
 #include <errno.h>
 #include <stdarg.h>
 #include <sys/stat.h>
@@ -143,7 +144,8 @@ int main(int argc, char **argv) {
         if (memcmp(&in, &lastin, sizeof in)) { led("INPUT | %lld | %d %d %d %d %d", t, in.thr, in.brk, in.steer, in.hb, in.nitro); lastin = in; }
         int ix = (int)floor(c.x), iz = (int)floor(c.z), road = (map && ix >= 0 && iz >= 0 && ix < mw && iz < mh) ? (map[(size_t)iz * mw + ix] == 'R' || map[(size_t)iz * mw + ix] == 'H') : 0;
         int moving = fabs(c.v) > 0.01 || fabs(c.rate) > 0.001 || in.thr || in.brk || in.steer;
-        if (moving) race_step(&c, &in, &P, road, dt);
+        double cgr = rt_grade(map, mw, mh, c.x, c.z, c.yaw, 2.5), cy = rt_h(map, mw, mh, c.x, c.z);   /* the ground: grade for the physics, height for the picture */
+        if (moving || fabs(cgr) > 0.5) { race_step_g(&c, &in, &P, road, dt, cgr); cy = rt_h(map, mw, mh, c.x, c.z); }
         if (mw > 0 && (c.x < 1 || c.z < 1 || c.x > mw - 2 || c.z > mh - 2)) { c.x = rp_clamp(c.x, 1, mw - 2); c.z = rp_clamp(c.z, 1, mh - 2); c.v = 0; }   /* the edge of the map is a wall */
         int riv_moving = 0;   /* the rivals drive only while the race runs; each stops at the finish line of the last lap */
         if (run.state == 1) for (int k = 0; k < nriv; k++) if (!rv[k].fin) { ai_step(&rv[k].st, &AR, &AP, rpace, rv[k].idx, rv[k].lane, dt); riv_moving = 1;
@@ -154,7 +156,7 @@ int main(int argc, char **argv) {
         if (fabs(c.x - lx) > 0.005 || fabs(c.z - lz) > 0.005 || fabs(c.yaw - lyaw) > 0.002 || first || riv_moving) {
             int nd = dir_of(c.yaw, cdir); cdir = nd; ix = (int)floor(c.x); iz = (int)floor(c.z); char tmp[1700]; snprintf(tmp, sizeof tmp, "%s.tmp", evp); FILE *f = fopen(tmp, "w");
             if (f) { double hdg = fmod(c.yaw * 180.0 / M_PI, 360.0); if (hdg <= 0) hdg += 360.0;   /* 12 fields: fx fz and the heading in degrees (0 would mean "no yaw"); the mesh faces south (dir 2) and the engine turns it by heading minus 90 */
-                fprintf(f, "%d %d 190 40 40 rig:%s 0 2 0 %.3f %.3f %.1f\n%d %d 200 160 120 rig:eli 0 2 20 %.3f %.3f %.1f\n", ix, iz, rig, c.x - ix - 0.5, c.z - iz - 0.5, hdg, ix, iz, c.x - ix - 0.5, c.z - iz - 0.5, hdg);
+                fprintf(f, "%d %d 190 40 40 rig:%s 0 2 0 %.3f %.3f %.1f %.3f\n%d %d 200 160 120 rig:eli 0 2 20 %.3f %.3f %.1f %.3f\n", ix, iz, rig, c.x - ix - 0.5, c.z - iz - 0.5, hdg, cy, ix, iz, c.x - ix - 0.5, c.z - iz - 0.5, hdg, cy);   /* 13 fields: + fy = the ground height under the car */
                 for (int k = 0; k < nriv; k++) if (!rv[k].fin) { double rx, rz, rh; riv_place(&AR, &rv[k].st, &rx, &rz, &rh); int rix = (int)floor(rx), riz = (int)floor(rz); fprintf(f, "%d %d %d %d %d rig:rival%d 0 2 0 %.3f %.3f %.1f\n", rix, riz, rv[k].r, rv[k].g, rv[k].b, k + 1, rx - rix - 0.5, rz - riz - 0.5, rh); }
                 fclose(f); if (rename(tmp, evp) == 0) bump(ses); }
             lx = c.x; lz = c.z; lyaw = c.yaw; first = 0;
@@ -172,7 +174,7 @@ int main(int argc, char **argv) {
         }
         {   /* CURSOR LEVEL (2026-12-24): the page loader (pc_generate_chunk) starts the cursor ON THE SURFACE at the middle of the first chunk it generates, so on a page with hills the cursor, and with it the follow camera and the car's draw level, started up to ten levels off (z=8: the camera on a hill top, the car drawn black). The cursor LEVEL is view state, not a game fact: hold it at the level every flat page starts at (floor_z + 2), once a second. The road is flat, so that is always the car's level. */
             static long long lvl_t = 0; if (t - lvl_t > 1000) { lvl_t = t; char xs3[1500], mf3[1500], fz3[24], cz3[24]; snprintf(xs3, sizeof xs3, "%s/pieces/xelector_01/state.txt", pkg); snprintf(mf3, sizeof mf3, "%s/pieces/system/board_manifest.txt", pkg); fz3[0] = 0; cz3[0] = 0; kv(mf3, "floor_z", fz3, sizeof fz3); kv(xs3, "pos_z", cz3, sizeof cz3);
-                if (fz3[0] && cz3[0] && atoi(cz3) != atoi(fz3) + 2) { char s3[24]; snprintf(s3, sizeof s3, "%d", atoi(fz3) + 2); state_set(xs3, "pos_z", s3); bump(ses); led("LEVEL | %lld | %s to %s", t, cz3, s3); } } }
+                if (fz3[0] && cz3[0] && atoi(cz3) != atoi(fz3) + 2 + (int)floor(cy + 0.5)) { char s3[24]; snprintf(s3, sizeof s3, "%d", atoi(fz3) + 2 + (int)floor(cy + 0.5)); state_set(xs3, "pos_z", s3); bump(ses); led("LEVEL | %lld | %s to %s", t, cz3, s3); } } }
         if (enter && t - last_poss > (fix_pending > 0 ? 1500 : 4000)) {   /* keep the car possessed: a page change clears the xelector's possession. State EMPTY: take the next body, and once more if that landed on the driver (both are bodies; the car is the intended one). A body picked later is left alone. */
             char xs2[1500], cur2[200]; snprintf(xs2, sizeof xs2, "%s/pieces/xelector_01/state.txt", pkg); cur2[0] = 0; kv(xs2, "possessed_id", cur2, sizeof cur2);
             int empty = !cur2[0] || !strcmp(cur2, "none") || !strcmp(cur2, "-"); char c3[3200]; snprintf(c3, sizeof c3, "'%s/&.widgits/board-viewer/tools/+x/bv_keys.+x' '%s' ']' >/dev/null 2>&1", house, ses);

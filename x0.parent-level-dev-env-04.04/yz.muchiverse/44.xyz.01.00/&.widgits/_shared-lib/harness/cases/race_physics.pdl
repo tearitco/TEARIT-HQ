@@ -20,3 +20,20 @@ EXPECT_OUT | exit=3 | negative-control-an-unknown-car-exits-3
 RUN | sh | -c | grep -v wheelbase $HOUSE/@.apps/races/rules.pdl > $T/nowb.pdl; $T/rp.+x $T/nowb.pdl $HOUSE/@.apps/races/data/cars.pdl veloce zero100 2>&1; echo "exit=$?"
 EXPECT_OUT | exit=9 | negative-control-a-missing-rule-exits-9
 EXPECT_OUT_LACKS | zero100_cs | negative-control-nothing-computed-without-the-wheelbase
+# 2026-12-24 REAL PHYSICS ON A SLOPE. HAND values (G 9.81, tyre mu 0.8, on-road drag 0.47 m/s2): gravity along a grade g is G sin(theta), sin = g / sqrt(1 + g^2). 45 degrees (grade 1.0): G sin = 6.937 m/s2 > mu G cos = 5.549, so a parked car ROLLS: after 0.1 s v = -(6.937 - 0.47) x 0.1 = -0.647 m/s; downhill the other way +0.647. A 20 percent grade (G sin 1.92 < mu G cos 7.7): the tyres HOLD the car, v stays 0. Climbing costs time and top speed (zero100 uphill 30 percent is slower than flat 2.99 s, downhill faster; top speed uphill 10 percent is below the flat 331 km/h). Flat ground (grade 0) is exactly the old model.
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | slope | 1.0 | 0.1
+EXPECT_OUT | v_mps=-0.647 | hand-value-a-parked-car-on-a-45-degree-slope-rolls-back-at-0.647-m-s-after-0.1-s
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | slope | -1.0 | 0.1
+EXPECT_OUT | v_mps=0.647 | hand-value-the-same-slope-the-other-way-rolls-forward
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | slope | 0.2 | 3
+EXPECT_OUT | v_mps=0.000 | hand-value-the-tyres-hold-a-car-on-a-20-percent-grade
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | zero100g | 0
+EXPECT_OUT | zero100_cs=299 | grade-0-is-the-old-flat-model-exactly-2.99-s
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | zero100g | 0.3
+EXPECT_OUT | zero100_cs=431 | climbing-a-30-percent-grade-0-100-takes-4.31-s
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | zero100g | -0.3
+EXPECT_OUT | zero100_cs=229 | going-down-the-same-grade-takes-2.29-s
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | topg | 0.1
+EXPECT_OUT | top_kmh=313 | top-speed-up-a-10-percent-grade-is-313-km-h-below-the-flat-331
+RUN | $T/rp.+x | $HOUSE/@.apps/races/rules.pdl | $HOUSE/@.apps/races/data/cars.pdl | veloce | topg | -0.1
+EXPECT_OUT | top_kmh=331 | the-speed-cap-still-holds-downhill
