@@ -89,3 +89,14 @@
 
 ## 8. 🗂️ File map
 `1-1.HARNECIENT.SMOL/DAY_05_THE_HARNECIENT_HACK.txt`, `NIGHT_30_THE_ATTRITION_MODEL.txt`, `DAY_20_THE_VISION.txt` · `17.ai/META-STRATEGY-ATTRITION-HARNESS-TOOL-USE-AND-CHEAP-BUILDING-2026-11-22.md` · `17.ai/TEACHING-CLINE-TO-MAKE-THINGS-AND-CONCEPT-BANKS-DESIGN-2026-12-08.md` · `17.ai/SMALLER-MODULES-AND-IN-HOUSE-ATTRITION-PLAN-2026-12-22.md` · `17.ai/CLI-HQ-OUR-OWN-TERMINAL-THEN-AGENT-THEN-TINY-MODEL-PLAN-2026-12-23.md` · `.claude/skills/cline-free-worker/SKILL.md` (the job log) · `&.widgits/_shared-lib/cline_kit/RULES.md` and `jobtypes.pdl` · ops `oc_job_op`, `cline_job_op`, `cline_judge_op`, `selfplay_op`, `tool_log_op`, `tool_ab_op`, `tool_score_op`, `harness_bank_op` · `&.hq-apps/hai-cli`, `&.hq-apps/cli-hq`.
+
+## 9. 📈 The first measured accept-rate table (🧪 RAN, one session, 2026-12-25; reconstructed by hand from the runner output for the first 8 jobs, then from the ledger)
+| Model (opencode, free, run on the Mac) | Attempts | Accepted | Failed | Why it failed |
+|---|---|---|---|---|
+| `iceman-free` | 9 | **7** | 2 | judge (1 data rule, 1 my recipe fault) |
+| `big-pickle` | 2 | 1 | 1 | judge (my recipe fault) |
+| `deepseek-v4.1-flash-free` | 1 | 0 | 1 | judge (my recipe fault) |
+| `hy4-flash-free` | 1 | 0 | 1 | judge (my recipe fault) |
+| `subq-savant-1.4-free` | 5 | **0** | 5 | wrote no file every time |
+🧮 **How to read it:** 9 jobs, 18 attempts; **8 modules accepted** by a free worker (each after a human read the code), 1 job failed (the JOBROW writer, my recipe fault). The JOBROW ledger has been live since the rebuild: its first three rows (all `accept`, machine `mac`, 61, 24 and 269 seconds) are the first rows the model could train a router on. **Sample size warning: 18 attempts is far too few to call a ranking final**, and the "recipe fault" failures are mine, not the models'. Rung 0 of the plan (route by measured accept rate) is now possible: the next change to make is to reorder every recipe's model list by this table, which is what already took the second batch from 2 and 3 attempts per job to 1.
+🧱 **What is still missing for a trainable set:** a task-kind column (today the job name stands in for it), tokens (`na`), and the reviewer verdict (a human read the code and found holes in all 3 worker-written ops, but only the judge verdict is in the row). Proposal: add `reviewed=clean|fixed|rejected` as a later, human-written row type, never an automatic one.

@@ -1,0 +1,22 @@
+# rival_pick (2026-12-25): rival_pick_op, the deterministic choice of a rival clone from its style weights (score = weight * 10 + djb2("seed:verb") mod 10, highest wins, first wins a tie). Drafted by a free worker on the Mac; hand values from an INDEPENDENT awk oracle (jobs/tm_pick.oracle.awk) over a fixture that includes an all-equal rival so the hash alone decides. Two holes found by reading are refused here: an empty verb name and a verb longer than the 255-byte buffer (it was silently cut).
+RESULTS | ../results/rival_pick.txt
+CASE    | pick
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/rival_pick_op.c | p.c
+COPY | @.apps/0_the_title_screen/jobs/tm_pick_f.pdl | f.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_pick.hand.txt | hand.txt
+COPY | @.apps/0_the_title_screen/jobs/tm_pick.oracle.awk | oracle.awk
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | t.bin | p.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | V=sell:haggle,keep:hoard,bet:gamble,roam:explore,swap:collect; { for r in r1 r2 r3 r4 r5 x1; do for s in 1 7 42 99; do ./t.bin f.pdl $r $s $V; done; done; ./t.bin f.pdl r9 1 $V; echo rc=$?; ./t.bin f.pdl r1 1 ""; echo rc=$?; ./t.bin f.pdl r1 1 bad:nope; echo rc=$?; ./t.bin f.pdl r1 abc $V; echo rc=$?; ./t.bin nofile.pdl r1 1 $V; echo rc=$?; ./t.bin; echo rc=$?; } > got.txt 2>/dev/null; cmp got.txt hand.txt
+EXPECT_EXIT | 0 | matches-30-hand-values-24-picks-and-6-refusals
+RUN | sh | -c | awk -f oracle.awk f.pdl > orc.txt; sort -u orc.txt \p wc -l
+EXPECT_OUT | 5 | the-oracle-itself-gives-five-different-verbs
+RUN | sh | -c | V=sell:haggle,keep:hoard,bet:gamble,roam:explore,swap:collect; for s in 1 7 42 99; do ./t.bin f.pdl x1 $s $V; done \p tr '\n' ' '
+EXPECT_OUT | keep keep swap bet | equal-weights-so-the-hash-decides-and-it-varies-with-the-seed
+RUN | sh | -c | ./t.bin f.pdl r1 1 :haggle > e1.txt; echo rc=$? > e1r.txt; ./t.bin f.pdl r1 1 sell:haggle,,keep:hoard > e2.txt; echo rc=$? >> e1r.txt; L=$(printf 'v%.0s' $(seq 1 300)); ./t.bin f.pdl r1 1 $L:haggle > e3.txt; echo rc=$? >> e1r.txt; printf 'rc=5\nrc=5\nrc=5\n' > e1x.txt; cmp e1r.txt e1x.txt && [ ! -s e1.txt ] && [ ! -s e2.txt ] && [ ! -s e3.txt ]
+EXPECT_EXIT | 0 | empty-verb-empty-token-and-a-300-char-verb-are-refused-with-no-output
+RUN | sh | -c | ./t.bin f.pdl r1 1 sell:haggle > o1.txt; ./t.bin f.pdl r1 1 sell:haggle,keep:hoard,keep:hoard,sell:haggle > o2.txt; cat o1.txt o2.txt \p tr '\n' ' '
+EXPECT_OUT | sell sell | one-verb-works-and-a-repeated-list-still-picks-the-first-best
+RUN | sh | -c | sed 's/^keep$/sell/' hand.txt > bad.txt; ! cmp -s hand.txt bad.txt
+EXPECT_EXIT | 0 | negative-control-a-changed-hand-value-is-detected

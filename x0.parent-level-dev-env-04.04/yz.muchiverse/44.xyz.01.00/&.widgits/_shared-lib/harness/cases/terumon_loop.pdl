@@ -42,3 +42,17 @@ RUN | sh | -c | sed 's/d94a3d/d94a3e/' terumon.pdl > tmut.pdl; awk -F"[ ]*[\p][ 
 EXPECT_EXIT | 0 | negative-control-a-planted-stat-error-fails-the-species-judge
 RUN | sh | -c | sed 's/Mags/Mugs/' rivals.pdl > rmut.pdl; ! awk -F"[ ]*[\p][ ]*" -f jr.awk rmut.pdl
 EXPECT_EXIT | 0 | negative-control-a-planted-weight-error-fails-the-rival-judge
+COPY | @.apps/0_the_title_screen/mushrooms2.pdl | mushrooms2.pdl
+COPY | @.apps/0_the_title_screen/film_beats.pdl | film_beats.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_mush2.judge.awk | jm2.awk
+COPY | @.apps/0_the_title_screen/jobs/tm_beats.judge.awk | jb.awk
+RUN | sh | -c | awk -F"[ ]*[\p][ ]*" -f jm2.awk mushrooms.pdl mushrooms2.pdl
+EXPECT_EXIT | 0 | the-20-new-mushrooms-pass-the-rule-judge
+RUN | sh | -c | sed 's/+3/+9/' mushrooms2.pdl > m2mut.pdl; ! awk -F"[ ]*[\p][ ]*" -f jm2.awk mushrooms.pdl m2mut.pdl
+EXPECT_EXIT | 0 | negative-control-a-planted-delta-fails-the-mushroom-judge
+RUN | sh | -c | awk -F"[ ]*[\p][ ]*" -f jb.awk film_beats.pdl
+EXPECT_EXIT | 0 | the-film-beats-pass-the-rule-judge
+RUN | sh | -c | sed 's/bigger/larger/' film_beats.pdl > bmut.pdl; ! awk -F"[ ]*[\p][ ]*" -f jb.awk bmut.pdl
+EXPECT_EXIT | 0 | negative-control-a-missing-keyword-fails-the-beats-judge
+RUN | sh | -c | cat mushrooms.pdl mushrooms2.pdl > allm.pdl; ./t.bin s.pdl allm.pdl feed t1 m7
+EXPECT_OUT | hp=23 atk=6 def=6 mat=4 mdf=3 agi=5 luk=3 | terumon_op-reads-the-new-mushroom-m7-from-the-merged-file-hp+3-def+2
