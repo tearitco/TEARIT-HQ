@@ -449,7 +449,7 @@ void XCloseDisplay(Display *dpy) {
 
 int DefaultScreen(Display *dpy) { (void)dpy; return 0; }
 int DisplayWidth(Display *dpy, int scr) { (void)scr; return dpy ? dpy->sw : 800; }
-/* asked again each time, so the bottom bar follows the Windows taskbar when it moves, hides or comes back */
+/* WINDOWS ONLY (this whole file is the Win32 stand-in for X11; Unix builds use real Xlib): asked again each time, so the bottom bar follows the Windows taskbar when it moves, hides or comes back */
 int DisplayHeight(Display *dpy, int scr) { RECT wa = {0, 0, 0, 0}; (void)scr; work_area(&wa); if (dpy && wa.bottom - wa.top >= 64) dpy->sh = wa.bottom - wa.top; return dpy ? dpy->sh : 600; }
 unsigned long BlackPixel(Display *dpy, int scr) { (void)dpy; (void)scr; return 0; }
 unsigned long WhitePixel(Display *dpy, int scr) { (void)dpy; (void)scr; return 0xFFFFFFul; }

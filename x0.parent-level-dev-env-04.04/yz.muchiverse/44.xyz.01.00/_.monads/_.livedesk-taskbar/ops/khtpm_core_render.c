@@ -9040,7 +9040,9 @@ static int layout_dock_bar(Elem *page) {
         /* Margin keeps the bar visible above the Windows taskbar / WSLg edge. OS-dependent (owner 2026-12-19: native Linux sat 96 px too high): native Windows
          * build or a WSL session gets 96 px, a Linux desktop gets 0 (the bar sits on the screen edge as before the Windows merge). */
         int bottom_margin = 0;
-#ifndef _WIN32      /* native Windows: DisplayHeight already ends at the taskbar (work area), so no margin (owner 2026-12-24: the bar sat too high) */
+/* WINDOWS ONLY: native Windows adds no margin, because DisplayHeight there (khtpm_strip_x11_win.c) is already the work area above the taskbar (owner 2026-12-24).
+         * Unix is unchanged: a Linux desktop stays at 0 and WSL stays at 96. */
+#ifndef _WIN32
         if (getenv("WSL_DISTRO_NAME") || getenv("WSL_INTEROP")) bottom_margin = 96;
 #endif
         g_win_y = bsh - g_win_h - bottom_margin;
