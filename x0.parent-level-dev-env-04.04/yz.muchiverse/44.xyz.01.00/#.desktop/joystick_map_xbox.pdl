@@ -7,9 +7,11 @@ BUTTON | 2 | 13
 BUTTON | 3 | 109
 BUTTON | 5 | 103
 BUTTON | 7 | 93
+BUTTON | 9 | 122
+BUTTON | 10 | 120
 BUTTON | 11 | 106 | 107
 CHORD | 12 | 11 | 98 | 0
-# A = space (jump) | B = b (mine / fire) | X = Enter (use) | Y = m (craft) | RB = g (place) | LT = j on press (aim on), k on release | RT = b only while LT is held. Start = ] (take a body). Not mapped: LB, Back, stick clicks.
+# A = space (jump) | B = b (mine / fire) | X = Enter (use) | Y = m (craft) | RB = g (place) | LT = j on press (aim on), k on release | RT = b only while LT is held. Start = ] (take a body). Left stick click = level down (z), right stick click = level up (x). Not mapped: LB, Back.
 AXISKEY | 0 | 202 | 203
 AXISKEY | 1 | 200 | 201
 AXISKEY | 3 | 97 | 100
