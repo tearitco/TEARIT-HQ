@@ -65,8 +65,8 @@ static const char *money(long long v) {
 
 /* The chart: the picked company's price and book value by month, drawn as raw RGBA pixels for the window's <canvas> (frame size in the sibling receipt).
  * Two file names take turns, so the window always sees a new name and never a half-written picture. */
-#define CW 946
-#define CH 100
+#define CW 1076
+#define CH 68
 static void dot(unsigned char *px, int x, int y, int r, int g, int b) {
     if (x < 0 || y < 0 || x >= CW || y >= CH) return;
     unsigned char *p = px + (y * CW + x) * 4; p[0] = (unsigned char)r; p[1] = (unsigned char)g; p[2] = (unsigned char)b; p[3] = 255;
@@ -113,7 +113,7 @@ static void publish(const char *pkg) {
             held += d.co[i].held * d.co[i].price; sum += d.co[i].book ? d.co[i].price * 100 / d.co[i].book : 0; cheap += dsr_cheap(&d, &d.co[i]);
             if (t < sizeof(tape) - 40) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s   ", d.co[i].tick, money(d.co[i].price));
         }
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape_short=%.62s\n", money(held), money(d.cash + held), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held), money(d.cash + held), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
