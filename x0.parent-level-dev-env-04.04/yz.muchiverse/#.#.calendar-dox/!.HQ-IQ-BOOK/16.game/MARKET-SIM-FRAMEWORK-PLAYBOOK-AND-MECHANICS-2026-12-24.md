@@ -249,3 +249,7 @@ Company management and R&D, with WSR Preferred and the WU sim as references: [th
 jb: never cheats and does not want cheat features. The game will have crime, "but not like that".
 
 PROPOSED reading (not confirmed): crime is a move inside the rules, with cost, risk of being caught and consequences. Never a button that hands out money or secrets for free.
+
+TOLD, more precisely: like GTA's jail, plus "my lawyer" and lawsuits.
+
+PROPOSED pieces: an offence record; a chance of being caught; arrest and jail that costs time (turns) and limits what you can do; a lawyer you hire, whose quality and fee change the odds and the sentence; lawsuits filed by and against companies and players, ending in settlement, fine or judgment. The played game already has a law firm setting, harassing lawsuits, antitrust suits and news of rulings to learn from (SEEN).
