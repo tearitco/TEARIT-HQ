@@ -98,10 +98,12 @@
 <item label="New game" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
 <item label="Companies: ${next_n}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
 <item label="Game Options" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Game_Options'"/>
-<item label="Settings" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Settings'"/>
+<item label="Settings: speed ${speed}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
 <item label="Help" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Help'"/>
 </row>
-<text label="DESK STREET RAIDER   -   TRADING DESK" class="banner ${sz}"/>
+<row class="toolbar ${tc}">
+<item label="TICKER ${ticker}" class="w1 buy ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
+</row>
 <text label="${tape}" class="tape ${sz}"/>
 </panel>
 <sidebar id="box-active${zi}">
@@ -126,7 +128,7 @@
 <item label="Entity Info" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Entity_Info'"/>
 <item label="General" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
 </row>
-<text label="Date: month ${month}" class="quiet ${sz}"/>
+<text label="Date: month ${month}, day ${day}" class="quiet ${sz}"/>
 <text label="Player: you" class="quiet ${sz}"/>
 </panel>
 <panel id="box-transactions${zi}">

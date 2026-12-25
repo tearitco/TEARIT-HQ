@@ -101,10 +101,13 @@ static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz
     snprintf(out, out_sz, "%s", path);
 }
 
+static int clk_on, clk_speed = 50, clk_day; static long long clk_month;
+
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
     if (!dsr_load(pkg, &d)) return;
+    clk_on = d.on; clk_speed = d.speed; clk_day = d.day; clk_month = d.month;
     const DsrCo *c = &d.co[d.pick];
     size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\nroom=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)), money(dsr_room(&d)));
     {
@@ -121,7 +124,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
     for (int i = d.n_news; i < 6; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
     for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\n", d.next_n);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
     int list[16], nq = 0;      /* the quote box: the watch list, or while it is empty the picked company and the five after it */
@@ -144,16 +147,31 @@ static void publish(const char *pkg) {
     write_small_file(path, body);
 }
 
+static void append_row(const char *ledger, const char *row) {
+    FILE *f = fopen(ledger, "a"); if (!f) return;
+    fprintf(f, "%s\n", row); fclose(f);
+}
+static long long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
+
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "Usage: dsr_manager.+x <house_root>\n"); return 1; }
     char pkg[PB], ledger[PB];
     snprintf(pkg, sizeof(pkg), "%s/&.hq-apps/dsr", argv[1]);
     snprintf(ledger, sizeof(ledger), "%s/state/ledger.txt", pkg);
-    struct stat st; long long seen = -1;
+    struct stat st; long long seen = -1, last_day = now_ms();
+    publish(pkg);
+    if (clk_on) append_row(ledger, "CLOCK|off");      /* a window never opens with time already running */
     for (;;) {      /* the ledger only grows, so its size says whether there is anything new */
         long long size = stat(ledger, &st) == 0 ? (long long)st.st_size : 0;
         if (size != seen) { seen = size; publish(pkg); }
-        struct timespec ts = {0, 400 * 1000 * 1000L};
+        if (!clk_on) last_day = now_ms();
+        else if (now_ms() - last_day >= 4000 - (clk_speed - 1) * 39) {      /* speed 1: a day in 4 s; speed 100: about 7 a second */
+            char row[64];
+            if (clk_day >= 29) snprintf(row, sizeof(row), "TICK|%lld", clk_month + 1);
+            else snprintf(row, sizeof(row), "DAY|%lld|%d", clk_month, clk_day + 1);
+            append_row(ledger, row); last_day = now_ms();
+        }
+        struct timespec ts = {0, 100 * 1000 * 1000L};
         nanosleep(&ts, NULL);
     }
     return 0;

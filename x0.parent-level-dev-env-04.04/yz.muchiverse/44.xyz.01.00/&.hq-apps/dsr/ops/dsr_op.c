@@ -25,6 +25,11 @@ int main(int argc, char **argv) {
     }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
     else if (!strcmp(verb, "view")) snprintf(row, sizeof(row), "VIEW|%s", d.mid ? "big" : "mid");      /* snap the desk between its two sizes */
+    else if (!strcmp(verb, "ticker")) snprintf(row, sizeof(row), "CLOCK|%s", d.on ? "off" : "on");      /* TICKER ON/OFF: days pass only while on */
+    else if (!strcmp(verb, "speed")) {      /* Settings, ticker speed: step through 1 to 100 */
+        static const int steps[] = {1, 10, 25, 50, 75, 100}; int k = 0; while (k < 6 && steps[k] <= d.speed) k++;
+        snprintf(row, sizeof(row), "SPEED|%d", steps[k < 6 ? k : 0]);
+    }
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */
