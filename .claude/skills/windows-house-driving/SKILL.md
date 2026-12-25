@@ -1,0 +1,49 @@
+---
+name: windows-house-driving
+description: Use when you are working on the house ON WINDOWS - opening the rpg-edit-hq editor, sending keys or clicks to its window, photographing it, using the Xbox pad, or wondering why the 3D picture, textures or characters differ from Linux. Written 2026-12-24 from real runs; every line marked RAN was seen, READ was only read in code.
+---
+
+# Driving the house on Windows
+
+The Linux skills `controls-checklist`, `pchq-3d-board-driving` and `user-control-troubleshooting` still hold (state files, camera numbers, traps). Read them first. This page is only what is different on Windows.
+
+House = `x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00`. Work on branch `opencode-win32` only. Never touch `xyzfs/users`.
+
+## Open, photograph, drive (RAN)
+- Open: `powershell -NoProfile -ExecutionPolicy Bypass -File '<house>\@.apps\rpg-edit-hq\button.ps1' run`. It prints `board window pid=N` and builds what is missing, the page-change tools included.
+- Photograph the window: `shot.ps1 -Id N -Out x.png`, then OPEN the png. The house apostrophe dump (`'`) does not work here: `dump_board_frame.sh` needs Linux paths and Python.
+- Keys: `keys.ps1 -Id N -Text uxxxx` (one character = one key press).
+- Click: `click.ps1 -Id N -X 600 -Y 380`. A fresh window has In OFF and camera keys do nothing until the view is clicked (`key: none yet` in the HUD).
+- Do not leave windows open; stop only programs you started, by process id.
+
+## Controls
+| Keys | What |
+|---|---|
+| `y u i o` | view: first person, third person, free, bird's eye (`p` 2D/3D) |
+| `w a s d` | camera pan |
+| `q e` | camera yaw |
+| `c v` | camera level |
+| `r t` | pitch (clamped -80..-25, see the pc-hq skill) |
+| `z x` | cursor level DOWN / UP (RAN: HUD `z` falls with `z`, rises with `x`) |
+| `f` | reset the view |
+| `]` | take a body |
+
+Owner, 2026-12-24: `wasdzxcvqr` control the camera, `yuiop` the view.
+
+## The Islands page opens UNDER the island (RAN)
+The start page opens at HUD `z=1`: the picture is the dark underside of the island, or all black in bird's eye. It is not a broken camera. About 17 presses of `x` show the island top.
+
+## Xbox pad (RAN with a Flydigi Vader 5S)
+- The pad reader is `khtpm_joystick_daemon`; map `#.desktop/joystick_map_xbox.pdl` (XInput, numbered like Linux xpad). The PS2-style pad keeps `joystick_map.pdl`.
+- Pad listed by Windows but not by programs: check `XInputGetState`. The first time it needed the `GameInputSvc` and `XboxGipSvc` services started as administrator, then a replug.
+
+## What Windows does NOT do yet
+- **Page tile skin on the ground.** The 3D ground is plain blocks: the atlas in `maps/<book>/<page>/cells.rgba` is painted on the ground only by the graphics-card engine (`bv_gpu_raymarch.c`, EGL + GLES3, `#ifdef BV_HAVE_GPU` in `bv_render_3d.c`), which is not built on Windows. READ in code.
+- **Island pets (Terumon) are not drawn.** `scene_receipt` says `n_entities=0` while the pet files are written. Cause unknown.
+- Sprite-to-3D tools `sprite_phymoji_gen` and `views_to_voxel` are not built here.
+
+## Traps (each one happened)
+- A missing page-change tool is skipped without a word. Seven were missing until 2026-12-24.
+- Closing a window must end its programs (`wait_owner_win.ps1`); check the process list after a test.
+- The editor's Player script can move the page while nobody touches anything. Before blaming the pad, record the raw pad.
+- `gcc` here is the harness front (`_shared-lib/harness/ops/+x/win-path`); Linux build scripts run through `_shared-lib/ops/build_sh_win.ps1`.
