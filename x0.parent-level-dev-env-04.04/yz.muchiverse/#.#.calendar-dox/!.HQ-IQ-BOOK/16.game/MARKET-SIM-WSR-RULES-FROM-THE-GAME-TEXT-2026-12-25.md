@@ -62,3 +62,22 @@ The dividend button's four steps and monthly timing; what productivity
 and growth do; the chief executive's pay; control meaning more than half
 the shares; growth steps 0/5/10/20. To settle these: play the real game
 and watch one controlled company across several quarters.
+
+## Watched on screen (2026-12-25, new unsaved game). This overrides anything above.
+| Fact | Seen |
+|---|---|
+| Control | A 25% holder controlled Unilever with 75% public. The exact threshold is still unknown. |
+| Dividend box | Dollars per share per year, with a range. On a $9.97 new company: 0 to 1.99. |
+| Productivity box | Percent of sales, 0% to 30%. Beverage company: marketing and advertising, default 2%. |
+| Growth box | Growth of capital assets, -10% to 60%. |
+| Startup | Player pays in, minimum $100M (bank or insurer $1,000M). $500M paid, cost $50M (10%). Then industry, amount, name/symbol, country. Owned 100%, not publicly traded. |
+| Transactions | A counter of transactions remaining; the startup used one. |
+| Profile | Shows credit rating, credit line, borrowing rate over prime, dividend, % of sales on marketing, growth rate, controller, public percent, tax loss carryover, credits, CEO salary, earnings dates, bonds and call price. |
+| CEO salary | Unilever showed about $9.47M a year plus possible bonus and options. |
+| Company menu | Elect CEO of TICKER, Resign, Change Managers, Dividend, Productivity, Growth, Restructure, Antitrust Suit, AutoPilot. |
+| Financing menu | Startup, Capital Contribution, Public and Private Offering, Issue Bonds, Buy Back or Call, Extraordinary Dividend, Tax-Free and Taxable Liquidation, Spin-Off. |
+| Other Transactions | Harassing Lawsuit, Spread Rumors, Exercise Call, Exercise Put, Change Bank, Interest Rate Swaps, For Sale Items. |
+
+Desk change: control is now a quarter of the shares (was more than half). Harness 43/43, not checked on screen.
+Still to do in the desk: per-industry productivity percent, the growth range, the Financing and Other Transactions menus.
+Still missing: Misc Menu (the button did not open it here).

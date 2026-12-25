@@ -11,7 +11,7 @@ Screenshots: `C:\Users\jbro8\OneDrive\Desktop\XO\12.Dec\dec-24\wsr-menu-archive\
 09 gold physical, 10-11 gold futures, 12 management (person), 13 my corporations, 14 financing (company), 15 management (company),
 16 research (company), 17 offer accepted notice. 05-16 are half size.
 Button lists and effects: `yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/16.game/MARKET-SIM-BUTTONS-AND-MENUS-CATALOG-2026-12-24.md`.
-NOT captured yet: Other Transactions, Misc menu, the quick-search report pages, the forms behind the Financing and Management buttons.
+Also 20-44 (see `INDEX.md`, which has click points). NOT captured yet: Misc menu, portfolio, futures, options, recall, chart.
 
 ## If you must drive it
 - Tell the owner before taking the screen: they cannot type while it is held. Release it the moment they type.
@@ -28,7 +28,7 @@ NOT captured yet: Other Transactions, Misc menu, the quick-search report pages, 
 - Use the real button names; do not invent ones. Mirror only what you have seen; otherwise ask or look.
 - Taller button rows: `<row class="toolbar tall-cells">` with `.tall-cells { height: 30px; }`. Windows text size needs a `px-<face>` font family.
 - The renderer draws a `<canvas>` only in the first panel.
-- Build: `gcc` of `ops/dsr_op.c` and `ops/dsr_manager.c` into `ops/+x/` (`.+x` and `.exe`). Check: harness `cases/dsr_market.pdl` (22 pass).
+- Build: `gcc` of `ops/dsr_op.c` and `ops/dsr_manager.c` into `ops/+x/` (`.+x` and `.exe`). Check: harness `cases/dsr_market.pdl` (43 pass).
 
 ## How time passes (watched 2026-12-24, new game)
 - Time moves only while the stock ticker runs. The game says so on its start screen. TICKER ON/OFF starts and stops it.

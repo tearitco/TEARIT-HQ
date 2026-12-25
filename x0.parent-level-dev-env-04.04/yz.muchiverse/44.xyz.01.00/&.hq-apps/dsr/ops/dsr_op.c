@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
     else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */
         static const int divs[] = {0, 50, 100, 200}, prods[] = {0, 1, 2, 3}, grows[] = {0, 5, 10, 20};
         const char *k = verb + 4; int v = -1; const char *key = k;
-        if (!dsr_control(&d, c)) why = "You need more than half the shares.";
+        if (!dsr_control(&d, c)) why = "You need a quarter of the shares.";
         else if (!strcmp(k, "elect")) { key = "ceo"; v = 1; }
         else if (!strcmp(k, "resign")) { key = "ceo"; v = 0; }
         else if (!strcmp(k, "div")) v = dsr_step(c->div, divs, 4);

@@ -3,7 +3,7 @@ SECTION      | KEY    | VALUE
 # COMPANY rows give the order: a game that starts with N companies takes the first N.
 # CASH: a new game's cash, in cents. LOT: shares per button press. FEE: commission in thousandths of a trade.
 # RATE: yearly loan interest in hundredths of a percent. LIMIT: most you may owe, as a percent of your own worth.
-# SHARES: shares each company has outstanding. Holding more than half of them is control: you may elect yourself chief executive.
+# SHARES: shares each company has outstanding. Holding a quarter of them is control (as seen in the real game): you may elect yourself chief executive.
 # STEP: one borrow or repay, in cents. NEAR: "cheap" means price is at most this percent of book value.
 # REVERT: thousandths of the gap to fair value closed each month. NOISE: largest monthly random move, in thousandths.
 # GROW: book value growth per month, in thousandths. BUMP: one month in this many, a company jumps. SEED: the price history.

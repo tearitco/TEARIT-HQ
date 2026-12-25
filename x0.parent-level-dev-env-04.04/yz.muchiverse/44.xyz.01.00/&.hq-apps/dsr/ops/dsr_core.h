@@ -29,7 +29,7 @@ static unsigned long long dsr_mix(unsigned long long x);
 static int dsr_find(const Dsr *d, const char *tick) { for (int i = 0; i < d->n; i++) if (!strcmp(d->co[i].tick, tick)) return i; return -1; }
 static long long dsr_cost(const Dsr *d, long long qty, long long cents) { return qty * cents + qty * cents * d->fee / 1000; }
 static long long dsr_proceeds(const Dsr *d, long long qty, long long cents) { return qty * cents - qty * cents * d->fee / 1000; }
-static int dsr_control(const Dsr *d, const DsrCo *c) { return d->shares > 0 && c->held * 2 > d->shares; }
+static int dsr_control(const Dsr *d, const DsrCo *c) { return d->shares > 0 && c->held * 100 >= d->shares * 25; }      /* seen in the real game 2026-12-25: a 25% holder controls a company; the exact threshold is not known */
 /* what the Set buttons step through */
 static int dsr_step(int now, const int *v, int n) { int k = 0; while (k < n && v[k] <= now) k++; return v[k < n ? k : 0]; }
 static int dsr_cheap(const Dsr *d, const DsrCo *c) { return c->price * 100 <= c->book * d->near; }
