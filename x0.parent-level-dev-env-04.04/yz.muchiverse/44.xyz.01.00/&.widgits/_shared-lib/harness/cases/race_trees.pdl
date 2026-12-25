@@ -1,0 +1,16 @@
+# race_trees (2026-12-24): roadside trees as geometry rows. HAND values on a straight open 300 m route at z 100 (road 14 m, clearance 7 + 3.5 = 10.5 m): 300 m at 10 per 100 m = 30 ATTEMPTS (the count is arithmetic, the placed count is not claimed); every trunk centre must be at least 10.5 m from the road line (|z - 100| >= 10.5) so no tree stands on or beside the tarmac; the same seed gives the same bytes, another seed does not. NEGATIVE control (mutant): clearance 0 must put a trunk nearer than 10.5 m, so the property check can fail.
+RESULTS | ../results/race_trees.txt
+CASE    | race_trees
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/races/ops/race_trees_op.c | -lm
+RUN | sh | -c | printf 'LEN \p 300\nLOOP \p 0\nS \p 0 \p 50.0 \p 100.0 \p 0.0\nS \p 1 \p 125.0 \p 100.0 \p 0.0\nS \p 2 \p 200.0 \p 100.0 \p 0.0\nS \p 3 \p 275.0 \p 100.0 \p 0.0\nS \p 4 \p 350.0 \p 100.0 \p 0.0\n' > $T/r.pdl; $T/rt.+x $T/r.pdl $T/a.txt 400 200 10 1; $T/rt.+x $T/r.pdl $T/b.txt 400 200 10 1 > /dev/null; cmp -s $T/a.txt $T/b.txt; echo same-seed=$?; $T/rt.+x $T/r.pdl $T/c.txt 400 200 10 2 > /dev/null; cmp -s $T/a.txt $T/c.txt; echo other-seed=$?; grep '_trunk' $T/a.txt \p awk -F' [\p] ' '{d=$9+0.5-100; if (d<0) d=-d; if (d<10.5) bad++} END{print "too-near=" bad+0}'
+EXPECT_OUT | attempts=30 | hand-value-300-m-at-10-per-100-m-is-30-attempts
+EXPECT_OUT | same-seed=0 | the-same-seed-gives-the-same-bytes
+EXPECT_OUT | other-seed=1 | another-seed-gives-other-trees
+EXPECT_OUT | too-near=0 | no-trunk-nearer-than-10.5-m-to-the-road
+RUN | sh | -c | $T/rt.+x $T/r.pdl $T/d.txt 400 200 10 1 14 0 > /dev/null; grep '_trunk' $T/d.txt \p awk -F' [\p] ' '{d=$9+0.5-100; if (d<0) d=-d; if (d<10.5) bad++} END{print "mutant-too-near=" (bad>0 ? "yes" : "no")}'
+EXPECT_OUT | mutant-too-near=yes | MUTANT-clearance-0-puts-a-tree-on-the-road-so-the-check-can-fail
+RUN | sh | -c | sed "s/^LEN .*/LEN \p 3000/" $T/r.pdl > $T/r2.pdl; $T/rt.+x $T/r2.pdl $T/e.txt 400 200 200 1 2> /dev/null; echo rc=$?
+EXPECT_OUT | rc=3 | NEGATIVE-over-12000-shapes-is-REFUSED-not-cut
+RUN | sh | -c | $T/rt.+x $T/r.pdl $T/f.txt 10 10 5 1 2> /dev/null; echo rc=$?
+EXPECT_OUT | rc=2 | NEGATIVE-a-board-under-20-cells-is-refused
