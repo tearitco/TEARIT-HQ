@@ -29,3 +29,9 @@ The window can take a few seconds to repaint: if a photo looks unchanged, check 
 Financing: public and private offering, bonds, liquidations, spin-off, startup choices. Other Trans: all seven.
 Change Managers, Restructure, Antitrust Suit, AutoPilot, Misc Menu, Chart, Fill, Select company. Futures, options,
 short selling. Later: governments, lawsuits, wars.
+
+## Current state and next step
+The status table and sprint order are at the end of `16.game/MARKET-SIM-DSR-DESK-PROGRESS-2026-12-24.md`.
+Watched rules are in `16.game/MARKET-SIM-WSR-RULES-FROM-THE-GAME-TEXT-2026-12-25.md`. Read both before building.
+Keep the harness passing; place new checks in a case that still holds control and cash (`pick-<TICK>` first).
+Company share counts are per company (`c->shares`); a closed company has 0.

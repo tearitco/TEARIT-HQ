@@ -39,3 +39,24 @@ Game Options, Select Player, My News, Select (company), Entity Info, Financing, 
 1. Futures, options, short selling and corporate bonds.
 2. Change Managers, rival shareholders.
 3. Company financing: public and private offerings.
+
+# Status on 2026-12-25 (this section replaces the older table where they differ)
+Branch `opencode-win32`, harness `dsr_market` 59 of 59.
+
+| Area | Works | Not built |
+|---|---|---|
+| Trading | Buy, Sell Stock list with percent up or down, Buy or Sell goods and bonds, Borrow, Repay | futures, options, short selling, corporate bonds |
+| Management | CEO (one company), dividend per share, productivity 0-30%, growth -10 to 60%, Restructure, Change Managers | Antitrust Suit, AutoPilot, Legal |
+| Financing | Start Up New Corp., Capital Contribution, private and public offering, Extraordinary Dividend, Taxable Liquidation, bond-call and spin-off refusals | issuing bonds, tax-free liquidation, choices in startup |
+| Other Trans | Decrease and Increase earnings (reserve) | lawsuit, rumors, call/put exercise, change bank, swaps, for sale items |
+| Information | all nine quick searches, My News, Entity Info, Select Player, Game Options, Help, watch list | Misc Menu, Chart, Fill, Select company |
+| Play | ticker with speed, END TURN, new game size | transactions per turn and computer players |
+
+Seen on screen: Financing, Other Trans, startup, private offering, Entity Info. Not seen: My News, Select Player,
+Game Options, liquidation, Restructure and Change Managers buttons.
+
+## Next sprint, in order
+1. Transactions per turn (5 seen), then the computer players' moves.
+2. Issue bonds, antitrust, lawsuit, rumors.
+3. Futures, options, short selling.
+4. Later: governments, crime and lawsuits, wars, the richer simulation.

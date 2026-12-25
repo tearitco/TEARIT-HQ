@@ -58,3 +58,8 @@ picture there with the next number. Text order in the extract does not prove whi
   commodities, then start a bank or a startup and buy with it. They use every quick-search button often, and
   step through owned companies on Sell Stock to see percent up or down.
 - Wanted next: management in depth, options for how many starting companies; later governments, lawsuits, wars.
+
+## Turns (seen 2026-12-25)
+Each player has a few transactions per turn; the last one hands over to the computer players. "No change made" and
+cancelled boxes did not use one; firing managers did. A small notice box must be dismissed before anything else.
+`QM.EXE` (in the game folder) can come to the front and then needs its own access grant.
