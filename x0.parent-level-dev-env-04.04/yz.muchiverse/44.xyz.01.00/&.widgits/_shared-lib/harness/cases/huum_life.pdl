@@ -86,3 +86,12 @@ RUN | sh | -c | $T/house/@.apps/huum/ops/+x/huum_life_op.+x $T/house ensure doom
 EXPECT_OUT | rc=0 | any-other-book-or-page-is-a-quiet-no-op
 RUN | sh | -c | test -f $T/house/@.apps/huum/huum-pchq/pieces/system/maps/huum/interior/life.pid \p\p echo no-pid-file
 EXPECT_OUT | no-pid-file | and-no-clock-was-started
+
+# 2026-12-24 (owner: a huum window kept the desktop busy and slowed his keyboard; other books stop when minimized): a MINIMIZED huum window is NOT a viewer, so the clock does no tick, redraw nudge or voice for it. HAND values: a live window row whose package shows the huum interior counts 1 viewer when its row says minimized=0 and 0 when it says minimized=1 (the same window, only the flag differs); the minimized one is idle, not gone.
+CASE | a-minimized-huum-window-is-not-a-viewer
+SCRATCH |
+INCLUDE | ../fixtures/huum_chat_house.pdl
+RUN | sh | -c | cd $T/house/@.apps/huum/ops && mkdir -p +x && gcc -O2 -w -o +x/huum_life_op.+x huum_life_op.c && echo built2
+EXPECT_OUT | built2 | the-clock-builds-again
+RUN | sh | -c | mkdir -p $T/pk/pieces/world_01 $T/house/#.desktop; printf 'map_id=huum\ndesk_id=interior\n' > $T/pk/pieces/world_01/state.txt; env PCHQ_PKG=$T/pk sleep 25 & P=$!; R=$T/house/#.desktop/livedesk_hq_windows_$P.txt; printf 'win=0x1\ppid=%s\ptitle=board\pminimized=0\pfocused=0\n' $P > $R; V=$($T/house/@.apps/huum/ops/+x/huum_life_op.+x $T/house status \p sed 's/.*viewers=//'); printf 'win=0x1\ppid=%s\ptitle=board\pminimized=1\pfocused=0\n' $P > $R; M=$($T/house/@.apps/huum/ops/+x/huum_life_op.+x $T/house status \p sed 's/.*viewers=//'); kill $P; echo visible=$V minimized=$M
+EXPECT_OUT | visible=1 minimized=0 | hand-value-the-same-window-is-1-viewer-visible-and-0-viewers-minimized

@@ -62,18 +62,20 @@ static void paths(const char *h) {
     snprintf(ops, sizeof ops, "%s/@.apps/huum/ops/+x", h); snprintf(vdir, sizeof vdir, "%s/#.desktop/huum_voice", h);
 }
 /* ---- who is looking: package dirs of live windows that show the huum interior (up to 8) ---- */
+/* g_hidden: huum windows that are MINIMIZED (their registry row says minimized=1). A minimized window is NOT a viewer: no tick, no redraw nudge, no voice (2026-12-24, owner: a huum window kept the machine busy and slowed his keyboard; other books stop when minimized). The clock idles (a cheap 2 s poll) instead of ending, because the restart hook only fires on a page change. */
+static int g_hidden;
 static int viewers(char pk[][PL], int max) {
-    char dd[PL]; DIR *d; struct dirent *de; int n = 0; snprintf(dd, sizeof dd, "%s/#.desktop", house);
+    char dd[PL]; DIR *d; struct dirent *de; int n = 0; g_hidden = 0; snprintf(dd, sizeof dd, "%s/#.desktop", house);
     if (!(d = opendir(dd))) return 0;
     while ((de = readdir(d)) && n < max) {
-        char rp[PL], *row, *q; long pid, len; char ep[64], *env, *e; size_t i;
+        char rp[PL], *row, *q; long pid, len; char ep[64], *env, *e; size_t i; int minz;
         if (strncmp(de->d_name, "livedesk_hq_windows_", 20)) continue; if (!strstr(de->d_name, ".txt") || strstr(de->d_name, ".tmp")) continue;
         snprintf(rp, sizeof rp, "%s/%s", dd, de->d_name); if (!(row = slurp(rp, &len))) continue;
-        q = strstr(row, "pid="); pid = q ? atol(q + 4) : 0; free(row); if (!alive(pid)) continue;
+        q = strstr(row, "pid="); pid = q ? atol(q + 4) : 0; minz = strstr(row, "minimized=1") != NULL; free(row); if (!alive(pid)) continue;
         snprintf(ep, sizeof ep, "/proc/%ld/environ", pid); if (!(env = slurp(ep, &len))) continue;
         for (i = 0; i < (size_t)len; i += strlen(env + i) + 1) if (!strncmp(env + i, "PCHQ_PKG=", 9)) {
             char sp[PL], *st; long sl; snprintf(sp, sizeof sp, "%s/pieces/world_01/state.txt", env + i + 9);
-            if ((st = slurp(sp, &sl))) { if (strstr(st, "map_id=huum") && strstr(st, "desk_id=interior\n")) { snprintf(pk[n], PL, "%s", env + i + 9); n++; } free(st); }
+            if ((st = slurp(sp, &sl))) { if (strstr(st, "map_id=huum") && strstr(st, "desk_id=interior\n")) { if (minz) { g_hidden++; } else { snprintf(pk[n], PL, "%s", env + i + 9); n++; } } free(st); }
             break;
         }
         (void)e; free(env);
@@ -207,6 +209,7 @@ int main(int argc, char **argv) {
         while (!g_stop) {
             char sf[PL]; snprintf(sf, sizeof sf, "%s/life.stop", desk); if (access(sf, F_OK) == 0) { remove(sf); break; }
             nview = viewers(pk, 8);
+            if (nview == 0 && g_hidden > 0) { idle = 0; { struct timespec hs = { 2, 0 }; nanosleep(&hs, NULL); } continue; }   /* only minimized huum windows: wait, do not tick */
             if (nview == 0) { if (++idle >= 5) break; } else idle = 0;
             if (nview > 0) { if (one_tick(nview, pk) != 0) { if (++fails >= 5) break; } else fails = 0; }
             { char st[PL]; FILE *f; snprintf(st, sizeof st, "%s/life.status", desk); if ((f = fopen(st, "w"))) { fprintf(f, "pid=%ld ticks=%d viewers=%d\n", (long)getpid(), g_ticks_done, nview); fclose(f); } }
