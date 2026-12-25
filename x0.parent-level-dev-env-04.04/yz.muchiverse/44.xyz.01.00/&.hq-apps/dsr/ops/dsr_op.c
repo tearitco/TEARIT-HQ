@@ -24,6 +24,7 @@ int main(int argc, char **argv) {
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
+    else if (!strcmp(verb, "view")) snprintf(row, sizeof(row), "VIEW|%s", d.mid ? "big" : "mid");      /* snap the desk between its two sizes */
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */

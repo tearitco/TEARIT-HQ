@@ -115,6 +115,7 @@ static void publish(const char *pkg) {
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held), money(d.cash + held), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);

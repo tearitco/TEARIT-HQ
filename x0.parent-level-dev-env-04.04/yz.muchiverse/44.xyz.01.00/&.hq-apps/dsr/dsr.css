@@ -42,3 +42,20 @@ text { color: #ffffff; }
 item { font-family: px-Segoe UI; font-size: 21px; }
 text { font-family: px-Segoe UI; font-size: 18px; }
 .tall-cells { height: 30px; }
+
+/* the mid size (owner 2026-12-24): about a quarter smaller; the "Smaller" / "Bigger" button snaps between the two */
+.dsr-toym          { width: 1005px; height: 640px; }
+#box-bannerm       { width: 985px; height: 66px; }
+#box-chartm        { width: 985px; height: 56px; padding: 2px; }
+#chartm            { width: 981px; height: 52px; }
+#box-activem       { width: 225px; height: 150px; }
+#box-researchm     { width: 307px; height: 150px; }
+#box-transactionsm { width: 307px; height: 150px; }
+#box-otherm        { width: 146px; height: 150px; }
+#box-balancem      { width: 225px; height: 170px; }
+#box-newsm         { width: 525px; height: 170px; background-color: #ffffff; }
+#box-quotesm       { width: 235px; height: 170px; }
+#box-pricesm       { width: 225px; height: 160px; }
+#box-searchm       { width: 614px; height: 160px; }
+#box-watchm        { width: 146px; height: 160px; }
+.mid { font-family: px-Segoe UI; font-size: 16px; }
