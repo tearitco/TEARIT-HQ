@@ -11,7 +11,14 @@ int main(int argc, char **argv) {
         printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid);
         return 0;
     }
-    if (!strcmp(verb, "new")) snprintf(row, sizeof(row), "NEW|%d", d.next_n);
+    static char todo_why[96];
+    if (!strncmp(verb, "todo-", 5)) {      /* a button on the desk whose function does not exist yet says so */
+        snprintf(todo_why, sizeof(todo_why), "%.60s is not built yet.", verb + 5);
+        for (char *p = todo_why; *p; p++) if (*p == '_') *p = ' ';
+        why = todo_why;
+    }
+    else if (!strcmp(verb, "new")) snprintf
+(row, sizeof(row), "NEW|%d", d.next_n);
     else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, all */
         int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.all ? d.all : 1;
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);

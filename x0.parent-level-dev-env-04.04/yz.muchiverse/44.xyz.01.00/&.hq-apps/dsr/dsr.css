@@ -1,24 +1,35 @@
 /* dsr.css - DSR (Desk Street Raider). Sibling-.css, auto-merged by the shared renderer (same stem as dsr.xhtpm).
-   2026-12-24: cleaned up. Three status boxes, three button boxes, one news strip. The renderer sizes each box from these numbers
-   (it does not grow a box to fit its text), so a box that gets more rows needs more height here. */
-.dsr-toy  { width: 830px; height: 600px; }
+   2026-12-24: the trading desk layout. Boxes are placed by flex-wrap in document order: banner, then three rows that each add up to
+   the page width. The renderer sizes each box from these numbers (it does not grow a box to fit its text). */
+.dsr-toy  { width: 1100px; height: 780px; }
 .dsr-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
 
-.dsr-box {
-  width: 270px;
-  height: 240px;
-  background-color: #1c1f28;
-  border: 1px solid #3a3f52;
-  border-color: #3a3f52;
-  padding: 8px;
-}
-.dsr-acts { height: 160px; background-color: #232838; }
-#box-news { width: 820px; height: 170px; }
+sidebar, panel { background-color: #101a2e; border: 1px solid #5f7fb8; border-color: #5f7fb8; padding: 6px; }
+#box-banner       { width: 1080px; height: 90px; background-color: #1b1430; }
+#box-active       { width: 250px; height: 205px; }
+#box-research     { width: 330px; height: 205px; }
+#box-transactions { width: 330px; height: 205px; }
+#box-other        { width: 170px; height: 205px; }
+#box-balance      { width: 250px; height: 230px; }
+#box-news         { width: 578px; height: 230px; background-color: #07070a; }
+#box-quotes       { width: 252px; height: 230px; }
+#box-prices       { width: 250px; height: 200px; }
+#box-search       { width: 660px; height: 200px; }
+#box-watch        { width: 170px; height: 200px; }
+.w1 { width: 150px; }
+.w3 { width: 158px; }
+.w5 { width: 208px; }
+#box-search .w3 { width: 214px; }
 
-.block-title { color: #f5c542; font-weight: bold; }
-.quiet       { color: #9aa3b8; }
-item { color: #d6d9e3; }
+item { color: #e6e9f2; background-color: #24344f; }
 text { color: #d6d9e3; }
-.buy   { color: #4ade80; font-weight: bold; }
-.sell  { color: #f87171; font-weight: bold; }
-.month { color: #60a5fa; font-weight: bold; }
+.banner      { color: #f5f7ff; font-weight: bold; }
+.block-title { color: #f5c542; font-weight: bold; }
+.headline    { color: #f87171; font-weight: bold; }
+.quiet       { color: #9aa3b8; }
+.buy   { color: #4ade80; font-weight: bold; width: 158px; }
+.sell  { color: #f87171; font-weight: bold; width: 158px; }
+.month { color: #60a5fa; font-weight: bold; width: 150px; }
+
+
+

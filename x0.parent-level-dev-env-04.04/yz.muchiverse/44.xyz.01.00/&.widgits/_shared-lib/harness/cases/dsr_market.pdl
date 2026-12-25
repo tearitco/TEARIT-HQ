@@ -43,3 +43,6 @@ RUN | $T/op | show | $T
 EXPECT_OUT | companies=2 next=2 | or-with-two
 RUN | $T/op | teleport | $T
 EXPECT_EXIT | 2 | unknown-move-is-usage
+RUN | $T/op | todo-Chart | $T
+EXPECT_EXIT | 3 | a-button-with-no-function-is-refused
+EXPECT_OUT | Chart is not built yet. | and-says-so
