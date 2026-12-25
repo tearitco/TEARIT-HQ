@@ -6,13 +6,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "race_relief.c"   /* rl_level_of: the hill letters */
 #define MAXS 90000
 static double sx[MAXS], sz[MAXS], sy[MAXS];
 static unsigned h32(unsigned a, unsigned b) { unsigned x = a * 0x9E3779B1u ^ (b + 0x7F4A7C15u); x ^= x >> 16; x *= 0x85EBCA6Bu; x ^= x >> 13; x *= 0xC2B2AE35u; x ^= x >> 16; return x; }
 int main(int argc, char **argv) {
-    if (argc < 5) { fputs("usage: race_trees_op <route.pdl> <geom3d.txt> <board_w> <board_h> [per100m] [seed] [road_width_m] [clearance_m] [append]\n", stderr); return 2; }
+    if (argc < 5) { fputs("usage: race_trees_op <route.pdl> <geom3d.txt> <board_w> <board_h> [per100m] [seed] [road_width_m] [clearance_m] [append] [map.txt]\n", stderr); return 2; }
     int W = atoi(argv[3]), H = atoi(argv[4]); double per100 = argc > 5 ? atof(argv[5]) : 12.0; unsigned seed = argc > 6 ? (unsigned)atol(argv[6]) : 1u; double roadw = argc > 7 ? atof(argv[7]) : 14.0, clr = (argc > 8 && argv[8][0]) ? atof(argv[8]) : roadw / 2.0 + 3.5;   /* an EMPTY clearance means the default, never 0 (a 0 put trees on the tarmac in a first run) */
-    int append = argc > 9 && !strcmp(argv[9], "append");
+    int append = argc > 9 && !strcmp(argv[9], "append"); char *hmap = NULL;   /* arg 10: the desk map.txt, so trees stand ON the hills */
+    if (argc > 10 && W >= 20 && H >= 20 && W <= 4096 && H <= 4096) { hmap = (char *)calloc((size_t)W * H, 1); FILE *mf = hmap ? fopen(argv[10], "r") : NULL; if (!mf) { fputs("race_trees_op: cannot read the map file\n", stderr); return 4; } char ml[8300]; int mr = 0; while (mr < H && fgets(ml, sizeof ml, mf)) { for (int mx = 0; mx < W && ml[mx] && ml[mx] != 0x0a; mx++) { hmap[(size_t)mr * W + mx] = ml[mx]; } mr++; } fclose(mf); }
     if (W < 20 || H < 20 || W > 4096 || H > 4096 || per100 < 0 || per100 > 200 || roadw < 2 || roadw > 60 || clr < 0 || clr > 200) { fputs("race_trees_op: bad board size, density, road width or clearance\n", stderr); return 2; }
     FILE *f = fopen(argv[1], "r"); if (!f) return 4;
     char b[256]; int n = 0, loop = 1; double len = 0;
@@ -34,14 +36,15 @@ int main(int argc, char **argv) {
         if (px < 3 || pz < 3 || px > W - 3 || pz > H - 3) continue;
         int bad = 0; for (int i = 0; i < n && !bad; i++) { double dx = sx[i] - px, dz = sz[i] - pz; if (dx * dx + dz * dz < c2) bad = 1; }
         if (bad) continue;
-        placed++; int pine = (h4 % 10u) < 6u; double sc = 0.8 + (double)((h4 >> 4) % 50u) / 100.0, cx = px - 0.5, cy = pz - 0.5;
+        placed++; double lift = 0; if (hmap) { int ix = (int)floor(px), iz = (int)floor(pz); if (ix >= 0 && iz >= 0 && ix < W && iz < H) { lift = (double)rl_level_of(hmap[(size_t)iz * W + ix]); } }   /* on a hill the tree stands on the column top: lift = the level of the map letter */
+        int pine = (h4 % 10u) < 6u; double sc = 0.8 + (double)((h4 >> 4) % 50u) / 100.0, cx = px - 0.5, cy = pz - 0.5;
         if (pine) {
-            fprintf(o, "GEO | CYL | tree%04ld_trunk | 0 | %.2f | 1 | 1 | %.2f | %.2f | 0.25 | #5a3d24\n", placed, 1.6 * sc, cx, cy);
-            fprintf(o, "GEO | CYL | tree%04ld_low | %.2f | %.2f | 1 | 1 | %.2f | %.2f | %.2f | #1f5a2b\n", placed, 1.6 * sc, 6.0 * sc, cx, cy, 1.7 * sc);
-            fprintf(o, "GEO | CYL | tree%04ld_top | %.2f | %.2f | 1 | 1 | %.2f | %.2f | %.2f | #2a7036\n", placed, 6.0 * sc, 9.0 * sc, cx, cy, 0.9 * sc); shapes += 3;
+            fprintf(o, "GEO | CYL | tree%04ld_trunk | %.2f | %.2f | 1 | 1 | %.2f | %.2f | 0.25 | #5a3d24\n", placed, lift, lift + 1.6 * sc, cx, cy);
+            fprintf(o, "GEO | CYL | tree%04ld_low | %.2f | %.2f | 1 | 1 | %.2f | %.2f | %.2f | #1f5a2b\n", placed, lift + 1.6 * sc, lift + 6.0 * sc, cx, cy, 1.7 * sc);
+            fprintf(o, "GEO | CYL | tree%04ld_top | %.2f | %.2f | 1 | 1 | %.2f | %.2f | %.2f | #2a7036\n", placed, lift + 6.0 * sc, lift + 9.0 * sc, cx, cy, 0.9 * sc); shapes += 3;
         } else {
-            fprintf(o, "GEO | CYL | tree%04ld_trunk | 0 | %.2f | 1 | 1 | %.2f | %.2f | 0.3 | #6b4a2a\n", placed, 2.6 * sc, cx, cy);
-            fprintf(o, "GEO | CYL | tree%04ld_crown | %.2f | %.2f | 1 | 1 | %.2f | %.2f | %.2f | #3c8a3c\n", placed, 2.6 * sc, 7.0 * sc, cx, cy, 2.3 * sc); shapes += 2; } }
+            fprintf(o, "GEO | CYL | tree%04ld_trunk | %.2f | %.2f | 1 | 1 | %.2f | %.2f | 0.3 | #6b4a2a\n", placed, lift, lift + 2.6 * sc, cx, cy);
+            fprintf(o, "GEO | CYL | tree%04ld_crown | %.2f | %.2f | 1 | 1 | %.2f | %.2f | %.2f | #3c8a3c\n", placed, lift + 2.6 * sc, lift + 7.0 * sc, cx, cy, 2.3 * sc); shapes += 2; } }
     if (fclose(o)) return 6;
     printf("attempts=%ld placed=%ld shapes=%ld\n", att, placed, shapes); return 0;
 }

@@ -1,0 +1,21 @@
+# race_relief (2026-12-24): rolling hills around a road (race_relief.c inside race_track_op) and the grass tile. A straight open road along z 70 on a 240 x 140 board, RELIEF amp 10, flat 12, ramp 40, seed 3, scale 30. PROPERTIES (the noise is deterministic but not hand-computable, so the case states what must hold): the road cells stay R or H and the flat zone has no hill letter; every pair of 4-neighbours differs by at most ONE level (steep_pairs = 0); the land does rise (max level at least 3); the same input gives the same bytes; amp 0 gives no hills (MUTANT: the hill check must be able to fail). The grass op changes only its own tile and refuses a file that is not a 768 x 48 atlas.
+RESULTS | ../results/race_relief.txt
+CASE    | race_relief
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/rt.+x | $HOUSE/@.apps/races/ops/race_track_op.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/gr.+x | $HOUSE/@.apps/races/ops/race_grass_op.c
+RUN | sh | -c | printf 'TRACK \p rl\nGRID \p 240 \p 140\nROAD \p 14\nCAR \p sedan \p 8\nCHECK \p 100\nLOOP \p 0\nGROUND \p 1\nRELIEF \p 10 \p 12 \p 40 \p 3 \p 30\nP \p 20 \p 70\nP \p 100 \p 70\nP \p 180 \p 70\nP \p 220 \p 70\n' > $T/t.pdl; mkdir -p $T/a $T/b; $T/rt.+x $T/t.pdl $T/a; $T/rt.+x $T/t.pdl $T/b > /dev/null; cmp -s $T/a/map.txt $T/b/map.txt; echo same-input=$?; awk '{ for(i=1;i<=length($0);i++){c=substr($0,i,1); L=index("ACDEFGIJLMNO",c); lv[NR,i]=L; if(L>m)m=L} } END{ bad=0; for(r=1;r<=NR;r++) for(i=1;i<=240;i++){ a=lv[r,i]+0; if (i<240 && ((lv[r,i+1]-a>1)+(a-lv[r,i+1]>1))) bad++; if (r<NR && ((lv[r+1,i]-a>1)+(a-lv[r+1,i]>1))) bad++ } print "max_level=" m+0 " steep_pairs=" bad }' $T/a/map.txt; sed -n 70p $T/a/map.txt \p cut -c40-60
+EXPECT_OUT | hill_cells= | the-op-reports-its-hills
+EXPECT_OUT | same-input=0 | the-same-input-gives-the-same-bytes
+EXPECT_OUT | steep_pairs=0 | no-two-neighbours-differ-by-more-than-one-level
+EXPECT_OUT | RRRRRRRRRRRRRRRRRRRR | the-road-row-is-all-road
+EXPECT_OUT_LACKS | max_level=0 | the-land-actually-rises
+EXPECT_OUT_LACKS | max_level=1 | the-land-rises-above-one-level
+EXPECT_OUT_LACKS | max_level=2 | the-land-rises-above-two-levels
+RUN | sh | -c | sed 's/^RELIEF .*/RELIEF \p 0 \p 12 \p 40 \p 3 \p 30/' $T/t.pdl > $T/t0.pdl; mkdir -p $T/c; $T/rt.+x $T/t0.pdl $T/c
+EXPECT_OUT | hill_cells=0 max_level=0 | MUTANT-amp-0-gives-a-flat-land-so-the-hill-check-can-fail
+RUN | sh | -c | head -c 1000 $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/cells.rgba > $T/short.rgba; $T/gr.+x $T/short.rgba 1; echo rc=$?
+EXPECT_OUT | rc=3 | NEGATIVE-a-file-that-is-not-an-atlas-is-refused
+RUN | sh | -c | cp $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/cells.rgba $T/at.rgba; cp $T/at.rgba $T/at0.rgba; $T/gr.+x $T/at.rgba 1; cmp -s $T/at.rgba $T/at0.rgba; echo changed=$?; cmp -l $T/at.rgba $T/at0.rgba \p awk '{ t=int(((($1-1)/4)%768)/48); if (t!=1) off++ } END{ print "other-tiles-touched=" off+0 }'
+EXPECT_OUT | changed=1 | the-grass-tile-was-painted
+EXPECT_OUT | other-tiles-touched=0 | no-other-tile-of-the-atlas-was-touched

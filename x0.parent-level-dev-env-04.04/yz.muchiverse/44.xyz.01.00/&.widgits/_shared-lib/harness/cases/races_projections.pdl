@@ -36,6 +36,6 @@ EXPECT_OUT | more than 64 checkpoints | the-refusal-says-why
 # 2026-12-24 scenery: geom3d.txt of each page (lamps then trees, append) is a PROJECTION of its route.pdl; regenerate and compare byte for byte. Negative control: another tree seed must differ.
 RUN | gcc | -std=gnu11 | -O2 | -o | $T/rf.+x | $HOUSE/@.apps/races/ops/race_furniture_op.c | -lm
 RUN | gcc | -std=gnu11 | -O2 | -o | $T/rtr.+x | $HOUSE/@.apps/races/ops/race_trees_op.c | -lm
-RUN | sh | -c | B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/celeste; $T/rf.+x $B/route.pdl $T/g.txt 80 > /dev/null; $T/rtr.+x $B/route.pdl $T/g.txt 702 1166 12 1 14 "" append > /dev/null; cmp -s $T/g.txt $B/geom3d.txt; echo celeste-geom=$?; $T/rf.+x $B/route.pdl $T/g2.txt 80 > /dev/null; $T/rtr.+x $B/route.pdl $T/g2.txt 702 1166 12 2 14 "" append > /dev/null; cmp -s $T/g2.txt $B/geom3d.txt; echo other-seed=$?
+RUN | sh | -c | B=$HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/celeste; $T/rf.+x $B/route.pdl $T/g.txt 80 > /dev/null; $T/rtr.+x $B/route.pdl $T/g.txt 702 1166 12 1 14 "" append $B/map.txt > /dev/null; cmp -s $T/g.txt $B/geom3d.txt; echo celeste-geom=$?; $T/rf.+x $B/route.pdl $T/g2.txt 80 > /dev/null; $T/rtr.+x $B/route.pdl $T/g2.txt 702 1166 12 2 14 "" append $B/map.txt > /dev/null; cmp -s $T/g2.txt $B/geom3d.txt; echo other-seed=$?
 EXPECT_OUT | celeste-geom=0 | the-committed-scenery-of-celeste-matches-its-route
 EXPECT_OUT | other-seed=1 | NEGATIVE-another-tree-seed-gives-a-different-file
