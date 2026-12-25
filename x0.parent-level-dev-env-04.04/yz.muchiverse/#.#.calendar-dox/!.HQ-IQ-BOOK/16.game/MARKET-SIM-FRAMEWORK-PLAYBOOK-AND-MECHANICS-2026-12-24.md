@@ -113,3 +113,40 @@ Already built: four made-up companies at fixed prices, buy, sell, next company, 
 
 - jb's saved games (01, 10, 20, 40, 50 are one game in sequence; no 30 was found): net worth, holdings, companies owned, bank and startup at each point.
 - Play through: selling, bonds, commodities, starting a company, private offer, bank.
+
+## 11. What jb's saved games show (SEEN, 2026-12-24)
+
+Read from saves 1, 10, 20, 40 and 50, loaded and never saved over. No save 30 was found. The clock kept running while reading, so figures moved a little. Money is in millions of dollars. Settings in this game: difficulty 4 of 4, autopilot on, cheat mode on, autosave off.
+
+| Save | Game date | jb's net worth | Debt | Own startup "TEARIT CO" |
+|---|---|---|---|---|
+| 10 | Aug 2067 | 20,662,125 | 1,366,214 | not in the list of controlled companies |
+| 20 | Aug 2067 | 20,869,688 (chart) | about 1,349,500 | not checked |
+| 1 | May 2074 | 35,704,205 | 0 | yes |
+| 40 | Aug 2076 | 40,301,645 | 0 | yes |
+| 50 | Mar 2088 | 69,894,679 | 14,368,801 | yes |
+
+By date the order is 10 and 20, then 1, 40, 50.
+
+The startup over time:
+
+| | 2074 | 2076 | 2088 |
+|---|---|---|---|
+| Cash | 5,520,488 | 3,036,690 | 6,435,421 |
+| Stakes in other companies | 84,691 | 323,798 | 1,866,517 |
+| Total assets | 5,779,469 | 3,531,478 | 8,852,435 |
+| jb's ownership | 100% | not checked | 54% (another holder 26%, public 20%) |
+
+In 2088: book value per share 35.00 against a price of 53.25 (about 1.5 times book); 250,000 million shares; no bank loan and no bonds. Earnings per share went -0.50, -0.77, 0.32, 1.03 over 2084 to 2087.
+
+Stakes seen inside the startup: large majorities (77% to 100%) beside smaller ones (19%, 29%). In 2076 it also held futures and a commodity margin account.
+
+What this adds to the design:
+
+- A company is a player in its own right: cash, stakes, futures, commodities, loans, its own price and book value.
+- Ownership can be shared between the founder, other companies and the public.
+- Price can sit well above book value. That gap is what a founder sells into.
+- Control can be lost: on loading save 1, a rival bank took voting control of several of jb's companies as time ran.
+- A net worth history chart (five years, monthly) is part of how progress is read.
+
+UNKNOWN: how the startup was funded, and when or how its shares were sold.
