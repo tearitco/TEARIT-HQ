@@ -229,8 +229,8 @@
 <item label="Spread Rumors" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Spread_Rumors'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Exercise Call Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Exercise_Call_Option'"/>
-<item label="Exercise Put Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Exercise_Put_Option'"/>
+<item label="Exercise Call Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-exercise-call'"/>
+<item label="Exercise Put Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-exercise-put'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Change Bank" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Change_Bank'"/>
@@ -265,6 +265,15 @@
 </repeat>
 <repeat count="${show_bs}" bind="bs">
 <row class="toolbar ${tc}">
+<item label="Trade Commodities" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-goods'"/>
+<item label="Call and Put Options" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opt'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Trade Futures" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-fut'"/>
+</row>
+</repeat>
+<repeat count="${show_gd}" bind="gd">
+<row class="toolbar ${tc}">
 <item label="${a0_buy} at ${a0_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-0'"/>
 <item label="${a0_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-0'"/>
 </row>
@@ -291,6 +300,50 @@
 <row class="toolbar ${tc}">
 <item label="${a6_buy} at ${a6_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-6'"/>
 <item label="${a6_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-6'"/>
+</row>
+</repeat>
+<repeat count="${show_op}" bind="op">
+<row class="toolbar ${tc}">
+<item label="Buy Call 1 month" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-1'"/>
+<item label="Buy Call 3 months" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy Call 6 months" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-6'"/>
+<item label="Buy Call 12 months" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-12'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy Put 1 month" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-1'"/>
+<item label="Buy Put 3 months" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy Put 6 months" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-6'"/>
+<item label="Buy Put 12 months" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-12'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Sell Call" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-sell-call'"/>
+<item label="Sell Put" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-sell-put'"/>
+</row>
+</repeat>
+<repeat count="${show_fu}" bind="fu">
+<row class="toolbar ${tc}">
+<item label="Buy 1 Crude contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-0'"/>
+<item label="Sell 1 Crude contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-0'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy 1 Gold contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-1'"/>
+<item label="Sell 1 Gold contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-1'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy 1 Silver contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-2'"/>
+<item label="Sell 1 Silver contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-2'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy 1 Wheat contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-3'"/>
+<item label="Sell 1 Wheat contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy 1 Corn contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-4'"/>
+<item label="Sell 1 Corn contract" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-4'"/>
 </row>
 </repeat>
 </panel>

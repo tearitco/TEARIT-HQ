@@ -191,12 +191,18 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "SELL STOCK: press a company to look at it";
     } else if (!strcmp(d->report, "futures")) {
         *title = "LIST FUTURES CONTRACTS";
-        LINE("You have no futures contracts.");
-        LINE("Futures trading is not built yet.");
+        int any = 0;
+        for (int f = 0; f < DSR_NFUT; f++) if (d->fu[f]) { any = 1; LINE("%s: %s %lld contract(s), now %s", dsr_kind[f].name, d->fu[f] > 0 ? "long" : "short", d->fu[f] > 0 ? d->fu[f] : -d->fu[f], money(d->ap[f])); }
+        if (!any) LINE("You have no futures contracts.");
+
+        LINE("Buy or Sell: trade one contract; 5% margin, 1% fee.");
     } else if (!strcmp(d->report, "options")) {
         *title = "LIST PUT AND CALL OPTIONS";
-        LINE("You have no options.");
-        LINE("Options trading is not built yet.");
+        int any = 0;
+        for (int i = 0; i < DSR_NOPT; i++) if (d->opt[i].on) { any = 1; LINE("%s %s strike %s, %lld month(s) left, worth %s", d->co[d->opt[i].co].tick, d->opt[i].put ? "put" : "call", money(d->opt[i].strike), d->opt[i].exp - d->month, money(dsr_optval(d, i))); }
+        if (!any) LINE("You have no options.");
+
+        LINE("Buy them under Buy or Sell; exercise under Other Trans.");
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
         LINE("%s (%s): %lld shares", c->name, c->tick, c->shares);
@@ -215,8 +221,14 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "manage")) {
 
         static char t[96]; snprintf(t, sizeof(t), "MANAGEMENT: %s, you hold %lld%%%s", c->tick, d->shares ? c->held * 100 / d->shares : 0, c->ceo ? ", chief executive" : ""); *title = t;
+    } else if (!strcmp(d->report, "goods")) {
+        *title = "TRADE COMMODITIES AND GOVERNMENT BONDS";
+    } else if (!strcmp(d->report, "opt")) {
+        *title = "OPTIONS: 1 percent of the shares, at today's price";
+    } else if (!strcmp(d->report, "fut")) {
+        *title = "TRADE FUTURES: one contract a press, 5 percent margin";
     } else if (!strcmp(d->report, "trade")) {
-        *title = "BUY OR SELL: COMMODITIES AND GOVERNMENT BONDS";
+        *title = "BUY OR SELL";
     } else return -1;
 #undef LINE
     return n;
@@ -245,7 +257,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */
         int sell = !strcmp(d.report, "sell"), ns = 0;

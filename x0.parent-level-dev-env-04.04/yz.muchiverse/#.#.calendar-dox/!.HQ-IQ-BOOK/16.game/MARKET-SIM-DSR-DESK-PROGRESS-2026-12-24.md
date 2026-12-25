@@ -76,3 +76,11 @@ its rate moves time and its calendar writes the date, from 2027-01-01. The desk 
 The market month is still 30 ledger days (interest, book growth), while the date shown is the real calendar.
 Windows: `lc_clock` now builds with the harness's gcc front (`&.widgits/_shared-lib/harness/ops/+x/win-path`), via
 `livedesk-clock/ops/build.ps1`. Other house time code not reused yet: piececraft's `pc_clock_daemon.c`, MSR `wsr_clock.c`.
+
+## Options and futures built (2026-12-25)
+Buy or Sell now opens Trade Commodities, Call and Put Options, Trade Futures. Calls and puts: 1, 3, 6 or 12 months at
+today's price, 1% of the shares a press, max 10%; sell back, exercise (Other Trans), settle mid-month. Premiums use
+the one watched quote list as percentages of price. Futures: the five commodities, one contract (ten desk lots) a
+press, 5% margin, 1% fee, marked every price move, short of cash the bank lends. Ours, not the game's: the value of
+an option away from the money, contract size, no choice of strike or futures month, no option writing, no stock index.
+Harness 78/78; the options view seen on screen, no trade made on screen.

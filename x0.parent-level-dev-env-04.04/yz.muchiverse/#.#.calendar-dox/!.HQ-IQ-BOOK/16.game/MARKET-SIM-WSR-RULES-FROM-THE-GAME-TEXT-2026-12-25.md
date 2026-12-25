@@ -142,3 +142,16 @@ transaction count yet, which is the biggest remaining difference in how it plays
   Ending a turn lets the other players move; the date then had moved only a day or two.
 - In house: `MarS.StreetRace.wsr]Q]k32/wsr_clock.c` runs a clock process that advances the date from real time using
   the `ticker_speed` setting (values cent, sec, min, hour, day), and shows "Day Passage Speed".
+
+## Options and futures (watched 2026-12-25)
+- **Buy call:** asks a symbol (Look Up), then a strike from 75% to 125% of the price (default the price), then lists
+  expiry months with the asked price per share and "cost of 1%". Then a percent of the company's shares, **max 10%**.
+  1% commission, confirm box. Bid is a little under ask (0.63 against 0.64).
+- **Life:** expires mid-month; may be bought back / sold before; exercise before or at expiry only if enough public
+  shares; in the money at expiry it is exercised or settled for the difference, else worthless; a setting can refuse it.
+- **One quote list** (price 30.74, strike 30.74): 1 month 0.64, 2: 1.10, 3: 1.50, 4: 2.00, 5: 2.41, 6: 2.62,
+  7: 2.97, 8: 3.15, 9: 3.40, 10: 3.61, 11: 3.76, 12: 3.95, up to 18: 4.77.
+- **Futures desk:** crude, gold, silver, wheat, corn, stock index; then Buy, Sell, Cover Short, Sell Short, to
+  Physical, Positions. Months listed with rising prices (about 0.8% a month for oil). An oil contract is 10,000
+  barrels. **Margin 5% of the contract's value plus 1% commission**; falls in value must be paid in, rises are
+  released to you. The order box says how many contracts your funds allow.

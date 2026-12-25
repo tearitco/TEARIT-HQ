@@ -84,6 +84,23 @@ int main(int argc, char **argv) {
         else if (!buy && d.ah[k] < dsr_kind[k].lot) why = "You do not hold enough to sell.";
         else snprintf(row, sizeof(row), "%s|%d|%lld|%lld", buy ? "ABUY" : "ASELL", k, dsr_kind[k].lot, d.ap[k]);
     }
+    else if (!strncmp(verb, "call-", 5) || !strncmp(verb, "put-", 4)) {      /* buy 1% of the shares' worth of options at today's price, 1 3 6 or 12 months */
+        int put = verb[0] == 'p', m = atoi(verb + (put ? 4 : 5)); long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
+        for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put) have += d.opt[i].qty;
+        if (m < 1 || m > 12 || !c->shares) why = "No options are offered."; else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares."; else if (d.cash < dsr_cost(&d, q, pr)) why = "Not enough cash for those options.";
+        else snprintf(row, sizeof(row), "OPT|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);
+    }
+    else if (!strncmp(verb, "opt-", 4)) {      /* opt-sell-call, opt-sell-put, opt-exercise-call, opt-exercise-put: the oldest one on this company */
+        int ex = verb[4] == 'e', put = strstr(verb, "-put") != NULL, n = -1;
+        for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && (n < 0 || d.opt[i].exp < d.opt[n].exp)) n = i;
+        if (n < 0) why = "You hold no such option on this company."; else if (ex && !dsr_intrinsic(&d, n)) why = "That option is not in the money."; else snprintf(row, sizeof(row), "OPTX|%d|%c", n, ex ? 'E' : 'S');
+    }
+    else if (!strncmp(verb, "fbuy-", 5) || !strncmp(verb, "fsell-", 6)) {      /* one futures contract; Sell with none held opens a short */
+        int buy = verb[1] == 'b', f = atoi(verb + (buy ? 5 : 6));
+        if (f < 0 || f >= DSR_NFUT) { fprintf(stderr, "dsr_op: no such contract\n"); return 2; }
+        long long val = dsr_contract(f) * d.ap[f], need = val * d.fee / 1000 + (d.fu[f] * (buy ? 1 : -1) >= 0 ? val / 20 : 0);
+        if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%d|%lld", f, buy ? 1 : -1, d.ap[f]);
+    }
     else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else snprintf(row, sizeof(row), "STARTUP|%lld", 2 * d.step); }
     else if (!strcmp(verb, "fin-bondcall")) why = "This company has no bond issue outstanding.";
     else if (!strcmp(verb, "fin-spin")) why = "It owns no stock in a subsidiary to spin off.";

@@ -181,3 +181,30 @@ RUN | $T/op | ticker | $T
 RUN | $T/op | clock | $T | 9000
 RUN | $T/op | show | $T
 EXPECT_OUT | day=4 | ticker-off-stops-time
+CASE    | options-and-futures
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
+MKDIR   | state
+RUN | $T/op | call-3 | $T
+EXPECT_EXIT | 0 | buys-a-call
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=998799 | premium-and-fee-paid
+RUN | $T/op | opt-exercise-call | $T
+EXPECT_EXIT | 3 | at-the-money-is-not-exercised
+RUN | $T/op | opt-sell-call | $T
+EXPECT_EXIT | 0 | sells-it-back
+RUN | $T/op | opt-sell-put | $T
+EXPECT_EXIT | 3 | no-put-held
+RUN | $T/op | fbuy-1 | $T
+EXPECT_EXIT | 0 | buys-a-gold-future
+RUN | $T/op | fsell-1 | $T
+EXPECT_EXIT | 0 | closes-it
+RUN | $T/op | fsell-4 | $T
+EXPECT_EXIT | 0 | opens-a-short
+RUN | $T/op | month | $T
+RUN | $T/op | report-futures | $T
+EXPECT_EXIT | 0 | report-opens
