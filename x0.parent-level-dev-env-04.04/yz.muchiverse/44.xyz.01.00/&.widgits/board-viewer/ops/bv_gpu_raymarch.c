@@ -20,9 +20,13 @@
 #include <string.h>
 #include <math.h>
 
+#ifdef _WIN32
+#include "bv_gpu_win.h"   /* the same egl and gl calls, answered by the graphics driver through WGL */
+#else
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES3/gl3.h>
+#endif
 #include <time.h>
 
 static int g_dbg = 0;

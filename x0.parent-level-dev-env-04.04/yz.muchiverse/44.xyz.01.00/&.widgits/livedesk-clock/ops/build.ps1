@@ -25,7 +25,8 @@ if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
 # Mirrors the khtpm strip build style (build_khtpm_strip.sh): cd to ops,
 # mkdir +x, CC=gcc CFLAGS="-std=c11 -Wall -O2", Xft via pkg-config.
 New-Item -ItemType Directory -Force -Path "+x" | Out-Null
-$CC = "if ($env:CC) { $env:CC } else { "gcc" }"
+$wp = Join-Path $SCRIPT_DIR "../_shared-lib/harness/ops/+x/win-path"   # Windows: the house gcc front that builds Unix C
+if (Test-Path (Join-Path $wp "gcc.exe")) { $env:Path = "$wp;$env:Path"; $CC = Join-Path $wp "gcc.exe" } else { $CC = "gcc" }
 $CFLAGS = @("-std=c11", "-Wall", "-O2")
 
 # Sync the shared CSS parser from the single canonical source (same

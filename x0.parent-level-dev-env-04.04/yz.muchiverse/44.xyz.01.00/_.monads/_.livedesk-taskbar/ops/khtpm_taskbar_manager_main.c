@@ -604,15 +604,68 @@ static void ui_put(char *buf, size_t *off, size_t cap, const char *key, const ch
 }
 
 
+/* The process calls of ktb_layout_autosave(), one twin per OS (2026-12-24).
+ * layout_save_busy(): 1 while the last save is still running (reaps it when it ended).
+ * layout_save_start(): run `<op> save <house> <out> --xgeom` with no window and no output. A missing op starts nothing. */
+#ifdef _WIN32
+static HANDLE g_layout_child = NULL;
+static int layout_save_busy(void) {
+    if (!g_layout_child) return 0;
+    if (WaitForSingleObject(g_layout_child, 0) == WAIT_TIMEOUT) return 1;
+    CloseHandle(g_layout_child);
+    g_layout_child = NULL;
+    return 0;
+}
+static void layout_save_start(const char *op, const char *house_root, const char *out) {
+    char exe[KTB_PATH_BUF], cmd[KTB_PATH_BUF * 4];
+    wchar_t wexe[KTB_PATH_BUF], wcmd[KTB_PATH_BUF * 4];
+    size_t n = strlen(op);
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    if (n > 3 && strcmp(op + n - 3, ".+x") == 0) n -= 3;      /* Linux "x.+x" is "x.exe" here */
+    snprintf(exe, sizeof(exe), "%.*s.exe", (int)n, op);
+    if (!MultiByteToWideChar(CP_UTF8, 0, exe, -1, wexe, KTB_PATH_BUF)) return;
+    if (GetFileAttributesW(wexe) == INVALID_FILE_ATTRIBUTES) return;
+    snprintf(cmd, sizeof(cmd), "\"%s\" save \"%s\" \"%s\" --xgeom", exe, house_root, out);
+    if (!MultiByteToWideChar(CP_UTF8, 0, cmd, -1, wcmd, KTB_PATH_BUF * 4)) return;
+    ZeroMemory(&si, sizeof(si));
+    si.cb = sizeof(si);
+    ZeroMemory(&pi, sizeof(pi));
+    if (!CreateProcessW(wexe, wcmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) return;
+    CloseHandle(pi.hThread);
+    g_layout_child = pi.hProcess;
+}
+#else
+static pid_t g_layout_child = 0;
+static int layout_save_busy(void) {
+    if (g_layout_child > 0 && waitpid(g_layout_child, NULL, WNOHANG) == g_layout_child) {
+        g_layout_child = 0;
+    }
+    return g_layout_child > 0;
+}
+static void layout_save_start(const char *op, const char *house_root, const char *out) {
+    if (access(op, X_OK) != 0) {
+        return;
+    }
+    g_layout_child = fork();
+    if (g_layout_child == 0) {
+        if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
+            _exit(126);
+        }
+        execl(op, op, "save", house_root, out, "--xgeom", (char *)NULL);
+        _exit(127);
+    }
+    if (g_layout_child < 0) {
+        g_layout_child = 0;
+    }
+}
+#endif
+
 /* 2026-12-21 (owner: "they should be saved and auto restart"): remember where the book windows are. Runs the shared op `win_layout_op save --xgeom` in a plain child (short-lived: no setsid, no registry row; reaped here with waitpid) at most once a minute, and at once when the number of windows changed. The op keeps the old file when no book window is open. Data switch: livedesk_taskbar.pdl `layout_autosave | 0` turns it off (absent or 1 = on). */
 static void ktb_layout_autosave(const char *house_root, int windows_changed) {
-    static pid_t child = 0;
     static struct timespec last;
     struct timespec now;
-    if (child > 0 && waitpid(child, NULL, WNOHANG) == child) {
-        child = 0;
-    }
-    if (child > 0) {
+    if (layout_save_busy()) {
         return;
     }
     clock_gettime(CLOCK_MONOTONIC, &now);
@@ -629,20 +682,7 @@ static void ktb_layout_autosave(const char *house_root, int windows_changed) {
     }
     snprintf(op, sizeof(op), "%s/&.widgits/_shared-lib/ops/+x/win_layout_op.+x", house_root);
     snprintf(out, sizeof(out), "%s/#.desktop/window_layout.pdl", house_root);
-    if (access(op, X_OK) != 0) {
-        return;
-    }
-    child = fork();
-    if (child == 0) {
-        if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
-            _exit(126);
-        }
-        execl(op, op, "save", house_root, out, "--xgeom", (char *)NULL);
-        _exit(127);
-    }
-    if (child < 0) {
-        child = 0;
-    }
+    layout_save_start(op, house_root, out);
 }
 
 static void publish_strip_ui(const KtbState *s, const char *house_root) {

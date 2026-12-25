@@ -1,0 +1,183 @@
+# dsr_market (2026-12-24): the first loop jb described: find a company at or below book value, buy, borrow, let months pass, sell, repay.
+# Scratch package only ($T). A refused move exits 3 and is a REFUSED row; a forged price row must not change anything.
+RESULTS | ../results/dsr_market.txt
+CASE    | loop-and-refusals
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
+MKDIR   | state
+RUN | $T/op | sell | $T
+EXPECT_EXIT | 3 | cannot-sell-what-you-do-not-hold
+RUN | $T/op | repay | $T
+EXPECT_EXIT | 3 | cannot-repay-with-no-loan
+RUN | $T/op | cheap | $T
+EXPECT_EXIT | 0 | finds-a-cheap-company
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-it
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=879810 debt=0 worth=998810 pick=MOSS price=1190 held=100 paid=120190 | buy-costs-price-plus-one-percent
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 0 | borrows
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=979810 debt=100000 worth=998810 | a-loan-adds-cash-not-worth
+APPEND | state/ledger.txt | BUY|MOSS|100|1
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=979810 debt=100000 worth=998810 pick=MOSS price=1190 held=100 | a-forged-price-changes-nothing
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | a-month-passes
+RUN | $T/op | show | $T
+EXPECT_OUT | month=1 cash=979144 debt=100000 | interest-of-666-cents-is-paid
+RUN | $T/op | sell | $T
+EXPECT_EXIT | 0 | sells
+RUN | $T/op | repay | $T
+EXPECT_EXIT | 0 | repays
+RUN | $T/op | size | $T
+EXPECT_EXIT | 0 | chooses-a-start-size
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | companies=1 next=1 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB | a-new-game-can-start-with-one-company
+RUN | $T/op | size | $T
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | companies=2 next=2 | or-with-two
+RUN | $T/op | teleport | $T
+EXPECT_EXIT | 2 | unknown-move-is-usage
+RUN | $T/op | todo-Chart | $T
+EXPECT_EXIT | 3 | a-button-with-no-function-is-refused
+EXPECT_OUT | Chart is not built yet. | and-says-so
+RUN | $T/op | watched | $T
+EXPECT_EXIT | 3 | an-empty-watch-list-says-so
+RUN | $T/op | watch | $T
+EXPECT_EXIT | 0 | adds-to-the-watch-list
+RUN | $T/op | next | $T
+RUN | $T/op | watched | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=NIMB | select-goes-back-to-the-watched-company
+RUN | $T/op | unwatch | $T
+RUN | $T/op | watched | $T
+EXPECT_EXIT | 3 | clear-empties-the-watch-list
+RUN | $T/op | report-portfolio | $T
+EXPECT_EXIT | 0 | a-report-opens
+RUN | $T/op | show | $T
+EXPECT_OUT | report=portfolio | the-report-is-remembered
+RUN | $T/op | report-portfolio | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=none | the-same-button-closes-it
+RUN | $T/op | asell-1 | $T
+EXPECT_EXIT | 3 | cannot-sell-gold-you-do-not-hold
+RUN | $T/op | abuy-3 | $T
+EXPECT_EXIT | 0 | buys-wheat
+RUN | $T/op | asell-3 | $T
+EXPECT_EXIT | 0 | sells-the-wheat
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 3 | no-chief-without-majority
+RUN | $T/op | mgt-div | $T
+EXPECT_EXIT | 3 | no-settings-without-majority
+RUN | $T/op | fin-startup | $T
+EXPECT_EXIT | 0 | starts-a-company
+RUN | $T/op | fin-startup | $T
+EXPECT_EXIT | 3 | only-one-startup-a-year
+CASE    | own-and-manage
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
+MKDIR   | state
+RUN | $T/op | next | $T
+EXPECT_EXIT | 0 | picks-the-cheaper-KILN
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | mgt-div | $T
+EXPECT_EXIT | 0 | owner-sets-without-being-chief
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 0 | majority-owner-elects
+RUN | $T/op | mgt-div | $T
+EXPECT_EXIT | 0 | sets-the-dividend
+RUN | $T/op | ot-more | $T
+EXPECT_EXIT | 3 | nothing-to-draw-yet
+RUN | $T/op | ot-less | $T
+EXPECT_EXIT | 0 | adds-to-the-reserve
+RUN | $T/op | ot-more | $T
+EXPECT_EXIT | 0 | draws-the-reserve
+RUN | $T/op | fin-bondcall | $T
+EXPECT_EXIT | 3 | no-bonds-to-call
+RUN | $T/op | offer-you | $T
+EXPECT_EXIT | 0 | private-offering-to-you
+RUN | $T/op | offer-out | $T
+EXPECT_EXIT | 3 | no-second-offering-so-soon
+RUN | $T/op | fin-contrib | $T
+EXPECT_EXIT | 0 | owner-contributes-capital
+RUN | $T/op | fin-xdiv | $T
+EXPECT_EXIT | 0 | pays-extraordinary-dividend
+APPEND | state/ledger.txt | MGT|ZZZZ|ceo|1
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=1 | still-runs-after-a-month
+RUN | $T/op | pick-NIMB | $T
+EXPECT_EXIT | 0 | sell-list-switches-company
+RUN | $T/op | pick-ZZZZ | $T
+EXPECT_EXIT | 3 | no-such-company
+RUN | $T/op | pick-KILN | $T
+EXPECT_EXIT | 0 | back-to-the-owned-company
+RUN | $T/op | mgt-restruct | $T
+EXPECT_EXIT | 0 | restructures
+RUN | $T/op | mgt-fire | $T
+EXPECT_EXIT | 0 | fires-the-managers
+RUN | $T/op | fin-liquidate | $T
+EXPECT_EXIT | 0 | liquidates-it
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 3 | a-closed-company-cannot-be-bought
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | price=0 | stays-closed-after-a-month
+CASE    | turns-and-computer-players
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 2
+MKDIR   | state
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | first-transaction
+RUN | $T/op | show | $T
+EXPECT_OUT | month=0 | turn-not-over-yet
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | last-transaction
+RUN | $T/op | show | $T
+EXPECT_OUT | month=0 | a-turn-is-not-a-month
+RUN | $T/op | end-turn | $T
+EXPECT_EXIT | 0 | ends-turn
+RUN | $T/op | show | $T
+EXPECT_OUT | month=0 | ending-a-turn-is-days-not-a-month
+CASE    | days-come-from-the-house-clock
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | ticker | $T
+EXPECT_EXIT | 0 | ticker-on
+RUN | $T/op | clock | $T | 9000
+EXPECT_EXIT | 0 | clock-runs
+RUN | $T/op | show | $T
+EXPECT_OUT | day=4 | nine-seconds-is-four-days-at-speed-50
+RUN | $T/op | ticker | $T
+RUN | $T/op | clock | $T | 9000
+RUN | $T/op | show | $T
+EXPECT_OUT | day=4 | ticker-off-stops-time

@@ -30,41 +30,9 @@ New-Item -ItemType Directory -Path "system" -Force | Out-Null
 $CFLAGS = @("-Wall", "-Wextra", "-O2", "-Iops")
 $rc = 0
 
-function Build-One([string]$Src, [string]$Out, [string[]]$Extra = @()) {
-    if (-not (Test-Path -LiteralPath $Src)) {
-        Write-Host "SKIP missing $Src"
-        return
-    }
-    $outDir = Split-Path -Parent $Out
-    if ($outDir -and -not (Test-Path -LiteralPath $outDir)) {
-        New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-    }
-    Write-Host "gcc $Src -> $Out"
-    & gcc @CFLAGS $Src -o $Out @Extra
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host "  OK $Out"
-        # REAL WIN FIX 2026-12-18: CreateProcessW cannot exec a PE named
-        # *.+x ("cannot find all the information required") - pal execs of
-        # ops/+x/*.+x silently fail on Windows. Emit the .exe sibling too
-        # (prisc's run_custom_bin_win prefers it when present).
-        if ($Out -like "*.+x") {
-            $exeSibling = $Out -replace '\.\+x$', '.exe'
-            try { Copy-Item -LiteralPath $Out -Destination $exeSibling -Force -ErrorAction Stop } catch {}
-        }
-    }
-    else {
-        Write-Host "  FAIL $Out (exit $LASTEXITCODE)" -ForegroundColor Red
-        $script:rc = 1
-    }
-}
-
-Write-Host "--- system processes ---"
-Build-One "system\prisc+x.c" "system\prisc+x.exe"
-Build-One "system\keyboard_input.c" "system\keyboard_input.exe"
-Build-One "system\renderer.c" "system\renderer.exe"
-Build-One "system\chtpm_parser_pal.c" "system\chtpm_parser_pal.exe" @("-Wno-unused-result", "-Wno-stringop-truncation")
-Build-One "system\chtpm_rgb_render.c" "system\chtpm_rgb_render.exe"
-Build-One "system\orchestrator.c" "system\orchestrator.exe"
+# System programs and ops come from build.sh itself, so this list cannot fall behind it.
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $HOUSE_DIR "&.widgits\_shared-lib\ops\build_sh_win.ps1") (Join-Path $SCRIPT_DIR "scripts\build.sh")
+if ($LASTEXITCODE -ne 0) { $rc = 1 }
 
 Write-Host "--- gl_mirror (prefer 014.wsr freeglut Win binary) ---"
 $wsr = Get-ChildItem -LiteralPath $HOUSE_DIR -Directory -ErrorAction SilentlyContinue |
@@ -102,13 +70,6 @@ if (-not $usedWsr) {
         Write-Host "  SKIP gl_mirror (need freeglut + Win source from 014.wsr)" -ForegroundColor Yellow
     }
 }
-
-Write-Host "--- aomorai ops ---"
-Build-One "ops\pc_menu_input.c" "ops\+x\pc_menu_input.+x"
-Build-One "ops\pc_compose_frame.c" "ops\+x\pc_compose_frame.+x"
-Build-One "ops\pc_generate_chunk.c" "ops\+x\pc_generate_chunk.+x"
-Build-One "ops\pc_phymoji_gen.c" "ops\+x\pc_phymoji_gen.+x" @("-lm")
-Build-One "ops\pc_clock_daemon.c" "ops\+x\pc_clock_daemon.+x" @("-lm")
 
 Write-Host "--- emoji tools from 014.wsr if present ---"
 if ($wsr) {

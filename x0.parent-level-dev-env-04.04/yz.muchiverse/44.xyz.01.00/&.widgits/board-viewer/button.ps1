@@ -440,7 +440,8 @@ active_target_id=board_viewer
     # Widget profile: wait for parser (GL owns input)
     try {
         if ($pParser -and -not $pParser.HasExited) {
-            Wait-Process -Id $pParser.Id -ErrorAction SilentlyContinue
+            . (Join-Path $SCRIPT_DIR "..\_shared-lib\ops\wait_owner_win.ps1")
+            Wait-ProcessOrOwner $pParser $Focus
         }
     } finally {
         foreach ($p in @($pGl,$pRgb,$pRend,$pParser)) {
@@ -448,6 +449,12 @@ active_target_id=board_viewer
                 try { Stop-Process -Id $p.Id -Force -EA SilentlyContinue } catch {}
             }
         }
+        # the parser starts the script engine (prisc+x) itself: stop this session's own by path, else it stays and holds the folder
+        $short = Get-ShortPath $SESSION      # Windows may report either form of the path
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $_.ExecutablePath -and ($_.ExecutablePath -like "$SESSION\system\*" -or $_.ExecutablePath -like "$short\system\*") } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 300
         if (Test-Path -LiteralPath $SESSION) {
             Remove-Item -LiteralPath $SESSION -Recurse -Force -EA SilentlyContinue
         }

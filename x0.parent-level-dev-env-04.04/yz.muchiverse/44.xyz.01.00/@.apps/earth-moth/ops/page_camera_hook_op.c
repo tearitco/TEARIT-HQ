@@ -279,6 +279,27 @@ static void possess_and_level(const char *cam, const char *pkg, const char *sess
     }
 }
 
+/* Go on in the background: 1 in the process that goes on, 0 in the one that returns to the editor at once, -1 on failure. Linux forks. Windows has no fork, so the program starts itself once more with the same
+ * arguments and a mark in its environment (2026-12-24); that copy does the first steps again, which only read, or write the same config. */
+#ifdef _WIN32
+#include <windows.h>
+static int to_background(int argc, char **argv) {
+    char exe[MAX_PATH * 4], cl[8192]; size_t n = 0; STARTUPINFOA si = { .cb = sizeof si }; PROCESS_INFORMATION pi;
+    if (getenv("PAGE_CAMERA_WAITER")) { _putenv("PAGE_CAMERA_WAITER="); return 1; }
+    if (!GetModuleFileNameA(NULL, exe, sizeof exe)) return -1;
+    for (int i = 0; i < argc; i++) {
+        const char *a = i ? argv[i] : exe;
+        if (strchr(a, '"') || n + strlen(a) + 8 > sizeof cl) return -1;      /* no id, path or number here holds a quote */
+        n += (size_t)sprintf(cl + n, "%s\"%s\"", i ? " " : "", a);
+    }
+    _putenv("PAGE_CAMERA_WAITER=1");
+    int ok = CreateProcessA(exe, cl, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+    if (!ok) return -1;
+    CloseHandle(pi.hThread); CloseHandle(pi.hProcess); return 0;
+}
+#else
+static int to_background(int argc, char **argv) { (void)argc; (void)argv; pid_t c = fork(); return c < 0 ? -1 : c == 0; }
+#endif
 int main(int argc, char **argv) {
     if (argc < 4) {
         fprintf(stderr, "usage: page_camera_hook_op <house> <book> <page> [--wait SEC] [--dry] [--possess-only]\n");
@@ -337,9 +358,9 @@ int main(int argc, char **argv) {
         printf("%s\nsession=%s\n", line, window_session(sess, sizeof sess) ? sess : "-");
         return 0;
     }
-    pid_t c = fork();
-    if (c != 0) {
-        return c < 0 ? 1 : 0;   /* the parent returns at once */
+    int bg = to_background(argc, argv);
+    if (bg != 1) {
+        return bg < 0 ? 1 : 0;   /* the parent returns at once */
     }
     if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) {
         _exit(126);

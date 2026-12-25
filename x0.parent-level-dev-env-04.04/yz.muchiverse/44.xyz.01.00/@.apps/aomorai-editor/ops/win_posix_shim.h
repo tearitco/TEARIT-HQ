@@ -4,7 +4,13 @@
 #ifndef AOMORAI_WIN_POSIX_SHIM_H
 #define AOMORAI_WIN_POSIX_SHIM_H
 
-#ifdef _WIN32
+#if defined(_WIN32) && defined(HOUSE_POSIX_MORE_H)      /* built by the harness front, which already gives flock, kill, usleep and open */
+#include <windows.h>
+#include <direct.h>
+#include <sys/file.h>
+#include <signal.h>
+#undef MAX_PATH
+#elif defined(_WIN32)
 #include <windows.h>
 #include <io.h>
 #include <fcntl.h>
@@ -90,6 +96,13 @@ static inline int kill(int pid, int sig) {
     return ok ? 0 : -1;
 }
 
+#else /* POSIX */
+#include <unistd.h>
+#include <sys/file.h>
+#include <signal.h>
+#endif /* _WIN32 */
+
+#ifdef _WIN32
 /* recursive mkdir (mkdir -p) */
 static inline void win_mkdir_p(const char *path) {
     char tmp[4096];
@@ -107,11 +120,6 @@ static inline void win_mkdir_p(const char *path) {
     }
     _mkdir(tmp);
 }
-
-#else /* POSIX */
-#include <unistd.h>
-#include <sys/file.h>
-#include <signal.h>
-#endif /* _WIN32 */
+#endif
 
 #endif /* AOMORAI_WIN_POSIX_SHIM_H */

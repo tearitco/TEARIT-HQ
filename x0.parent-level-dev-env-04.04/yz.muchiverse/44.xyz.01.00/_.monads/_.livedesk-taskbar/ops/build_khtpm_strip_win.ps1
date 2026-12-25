@@ -246,6 +246,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # --- Stats pair (added 2026-12-18) ----------------------------------------
+# game pad daemon (rpg-edit-hq starts it): winmm on Windows, /dev/input on Linux, one source
+Write-Host "-- joystick daemon -> +x/khtpm_joystick_daemon.exe"
+& gcc @CFLAGS @GUI -o (Join-Path $OUTDIR "khtpm_joystick_daemon.exe") (Join-Path $OPS "khtpm_joystick_daemon.c") -lwinmm -lxinput1_4
+
 # stats-hq window = stats_hq_manager.exe <house> (house-wide scanner,
 # plain file C) + khtpm_core_render.exe on stats-hq-pal.xhtpm, whose
 # <module> forks prisc+x.exe (the PAL VM, canonical source
@@ -274,6 +278,21 @@ if ($LASTEXITCODE -ne 0) {
     $dll = Join-Path $MSYS "libwinpthread-1.dll"
     if (Test-Path -LiteralPath $dll) { Copy-Item -LiteralPath $dll -Destination $PRISC_DIR -Force }
     Write-Host ("   OK {0} ({1} bytes)" -f (Split-Path -Leaf $PRISC_OUT), (Get-Item -LiteralPath $PRISC_OUT).Length)
+}
+
+# --- Window positions (added 2026-12-24) ----------------------------------
+# The manager runs `win_layout_op save` once a minute (ktb_layout_autosave):
+# it writes #.desktop/window_layout.pdl, which `win_layout_op restore` opens
+# again. Without this program nothing is saved. Non-blocking like above.
+$LAYOUT_DIR = Join-Path $HOUSE "&.widgits\_shared-lib\ops"
+$LAYOUT_OUT = Join-Path $LAYOUT_DIR "+x\win_layout_op.exe"
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LAYOUT_OUT) | Out-Null
+Write-Host "-- window positions -> _shared-lib/ops/+x/win_layout_op.exe"
+& gcc @CFLAGS -std=gnu11 -Wno-format-truncation -o $LAYOUT_OUT $GUISRC (Join-Path $LAYOUT_DIR "win_layout_op.c") @LIBS
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "WINDOW POSITIONS BUILD FAILED (exit $LASTEXITCODE) - window positions will not be saved."
+} else {
+    Write-Host "   OK win_layout_op.exe"
 }
 
 # --- Events-hq pair (added 2026-12-18) ------------------------------------

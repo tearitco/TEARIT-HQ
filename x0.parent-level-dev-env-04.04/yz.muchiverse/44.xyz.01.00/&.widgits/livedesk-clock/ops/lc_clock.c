@@ -68,6 +68,10 @@
 #include <sys/time.h>
 #include <dirent.h>
 #include <sys/wait.h>
+#ifdef _WIN32   /* Windows only: the MinGW runtime has no dprintf. Unix uses the libc one. */
+#include <stdarg.h>
+static int dprintf(int fd, const char *fmt, ...) { char b[8192]; va_list a; va_start(a, fmt); int n = vsnprintf(b, sizeof b, fmt, a); va_end(a); if (n > (int)sizeof b - 1) n = (int)sizeof b - 1; return n < 0 ? n : (int)write(fd, b, (unsigned)n); }
+#endif
 
 #define MAX_LINE 1024
 #define MAX_PATH 4096
@@ -91,12 +95,21 @@ static long long mono_ms_now(void) {
     return (long long)ts.tv_sec * 1000LL + ts.tv_nsec / 1000000LL;
 }
 
+#ifdef _WIN32   /* Windows only: cmd.exe ignores single quotes and splits a path at '&', so make each folder directly. Unix below is unchanged. */
+#include <direct.h>
+static void ensure_dir(const char *p) {
+    char b[PBUF]; snprintf(b, sizeof(b), "%s", p);
+    for (char *c = b + 1; *c; c++) if (*c == '/' || *c == '\\') { char k = *c; *c = 0; if (c[-1] != ':') _mkdir(b); *c = k; }
+    _mkdir(b);
+}
+#else
 static void ensure_dir(const char *p) {
     char cmd[PBUF + 32];
     snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", p);
     int rc = system(cmd);
     (void)rc;
 }
+#endif
 
 static void clocks_dir(char *out, size_t sz, const char *house) {
     snprintf(out, sz, "%s/#.desktop/clocks", house);

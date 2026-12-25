@@ -9040,9 +9040,9 @@ static int layout_dock_bar(Elem *page) {
         /* Margin keeps the bar visible above the Windows taskbar / WSLg edge. OS-dependent (owner 2026-12-19: native Linux sat 96 px too high): native Windows
          * build or a WSL session gets 96 px, a Linux desktop gets 0 (the bar sits on the screen edge as before the Windows merge). */
         int bottom_margin = 0;
-#ifdef _WIN32
-        bottom_margin = 96;
-#else
+/* WINDOWS ONLY: native Windows adds no margin, because DisplayHeight there (khtpm_strip_x11_win.c) is already the work area above the taskbar (owner 2026-12-24).
+         * Unix is unchanged: a Linux desktop stays at 0 and WSL stays at 96. */
+#ifndef _WIN32
         if (getenv("WSL_DISTRO_NAME") || getenv("WSL_INTEROP")) bottom_margin = 96;
 #endif
         g_win_y = bsh - g_win_h - bottom_margin;
@@ -17324,11 +17324,7 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
             const char *cr = kh_get_var("canvas_raw");
             struct stat cst;
             if (cr && cr[0] && stat(cr, &cst) == 0) {
-#ifdef _WIN32
-                long mt_ns_now = 0;          /* Windows: struct stat has no st_mtim, so this stays whole seconds there (NOT verified on Windows; the opencode-win32 pass should supply a sub-second file time, see HQ 02-architecture/WINDOWS-PARITY-DEBT-FOR-LINUX-FEATURES-2026-12-23.md) */
-#else
                 long mt_ns_now = cst.st_mtim.tv_nsec;
-#endif
                 if (cst.st_size != s_last_sz || cst.st_mtime != s_last_mt || mt_ns_now != s_last_mt_ns) {
                     s_last_sz = cst.st_size;
                     s_last_mt = cst.st_mtime;

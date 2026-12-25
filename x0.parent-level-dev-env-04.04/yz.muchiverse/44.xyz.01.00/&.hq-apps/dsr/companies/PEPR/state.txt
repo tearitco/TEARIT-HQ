@@ -1,0 +1,3 @@
+name=Pepperjack Foods
+price=4180
+book=2900

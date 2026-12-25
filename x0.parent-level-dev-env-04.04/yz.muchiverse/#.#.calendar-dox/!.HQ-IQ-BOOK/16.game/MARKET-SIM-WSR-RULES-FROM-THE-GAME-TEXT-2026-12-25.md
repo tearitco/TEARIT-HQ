@@ -1,0 +1,144 @@
+# What the real game says about its own rules (2026-12-25)
+
+Source: readable text inside the owner's copy of WSR.EXE (read only, not
+changed), and the earlier port's notes in `44.xyz.01.00/014.wsr-pal*/`.
+Everything here is in our own words. Text in a program says what a
+screen tells the player; it does not show the formula behind it, and the
+order of lines in the file does not prove which prompt they belong to.
+
+## What the earlier port (wsr-pal) knew and did not know
+- Its handoff found the old open C source mostly menu shells: price
+  math, news and founding a company work; trading, financing and
+  management have no logic there.
+- So its R&D, marketing, growth and dividend effects are invented, and
+  its own comments say so. Do not copy those numbers as "the WSR rule".
+- Its architecture note cites a 7058-line official manual. That file was
+  not found on this machine or on the publisher's public pages.
+- Useful from it: stock price is a formula, not an order book; mergers
+  need a premium and a vote; startups have a minimum capital; the owner
+  wants real WSR behaviour and our extensions as selectable modes.
+
+## Management (from the game's text)
+- You can be chief executive of a company you control; one office at a
+  time, with a salary, a bonus and sometimes stock options.
+- A controlled company's policies are yours to set even when you are not
+  its chief executive: growth rate of capital spending, productivity
+  spending (R&D or marketing, depending on the industry, as a share of
+  sales) and dividend.
+- The dividend is an amount per share per year, not a share of earnings.
+  A poor credit rating can block starting one.
+- AutoPilot: a global switch and a per-company button. When on, the
+  program runs your companies except the one you head.
+- Also on the menu, by industry: fire the managers, restructure (write
+  off assets, board may refuse), antitrust suit, ETF fee.
+
+## Financing (from the game's text)
+- Startup: at most one a year. You or a company you control pays in.
+  Start-up costs are up to 10% of the money put in, with caps (25M
+  holding, 100M industrial, 200M bank or insurer) written off in the
+  first quarter. Banks cannot invest in startups. A holder is limited to
+  15 stocks. You pick industry, name, symbol and country.
+- A new company has no public market until it does a stock offering.
+- Public and private offerings go through underwriters or investors, who
+  can refuse, and refuse a second one too soon.
+- Capital contribution instead of new shares when already 100% owned.
+- Bonds can be issued, bought back below par, or called.
+
+## Trading
+- Buying control of a company forces you to cover a short in it first.
+- The sale screen warns about capital gains tax before you confirm.
+
+## Changed in the desk today
+| Rule | Was (made up) | Now |
+|---|---|---|
+| Dividend | 0/25/50/75% of earnings | $0, $0.50, $1, $2 a share each year, a twelfth paid monthly |
+| Setting policies | needed to be chief executive | control is enough |
+| Chief executive | any number at once | one company at a time |
+
+Harness `dsr_market`: 43 of 43 pass. Not seen on screen after this change.
+
+## Still ours, not verified against the game
+The dividend button's four steps and monthly timing; what productivity
+and growth do; the chief executive's pay; control meaning more than half
+the shares; growth steps 0/5/10/20. To settle these: play the real game
+and watch one controlled company across several quarters.
+
+## Watched on screen (2026-12-25, new unsaved game). This overrides anything above.
+| Fact | Seen |
+|---|---|
+| Control | A 25% holder controlled Unilever with 75% public. The exact threshold is still unknown. |
+| Dividend box | Dollars per share per year, with a range. On a $9.97 new company: 0 to 1.99. |
+| Productivity box | Percent of sales, 0% to 30%. Beverage company: marketing and advertising, default 2%. |
+| Growth box | Growth of capital assets, -10% to 60%. |
+| Startup | Player pays in, minimum $100M (bank or insurer $1,000M). $500M paid, cost $50M (10%). Then industry, amount, name/symbol, country. Owned 100%, not publicly traded. |
+| Transactions | A counter of transactions remaining; the startup used one. |
+| Profile | Shows credit rating, credit line, borrowing rate over prime, dividend, % of sales on marketing, growth rate, controller, public percent, tax loss carryover, credits, CEO salary, earnings dates, bonds and call price. |
+| CEO salary | Unilever showed about $9.47M a year plus possible bonus and options. |
+| Company menu | Elect CEO of TICKER, Resign, Change Managers, Dividend, Productivity, Growth, Restructure, Antitrust Suit, AutoPilot. |
+| Financing menu | Startup, Capital Contribution, Public and Private Offering, Issue Bonds, Buy Back or Call, Extraordinary Dividend, Tax-Free and Taxable Liquidation, Spin-Off. |
+| Other Transactions | Harassing Lawsuit, Spread Rumors, Exercise Call, Exercise Put, Change Bank, Interest Rate Swaps, For Sale Items. |
+
+Desk change: control is now a quarter of the shares (was more than half). Harness 43/43, not checked on screen.
+Still to do in the desk: per-industry productivity percent, the growth range, the Financing and Other Transactions menus.
+Still missing: Misc Menu (the button did not open it here).
+
+## Financing and Other Transactions in the desk (same day)
+Both menus open with the watched button names. Working: Capital Contribution (one borrow-step of your cash into the
+company's book) and Extraordinary Dividend ($1 a share from book to every holder), both needing control. The fixed
+amounts are ours; the real game asks for one. Unlike the real game, the player cannot contribute without control.
+Every other button says it is not built yet. Harness 45/45; not checked on screen.
+
+## Start Up New Corp. in the desk (same day)
+Works: $2,000 paid in, a tenth lost to start-up costs, you own all of it, one a year. Takes the next unused company
+if the game started with fewer than all, else "NEWn". Differences from the real game: no choice of industry, amount,
+name or country, and the shares can be sold at once (the real one needs a stock offering first). Harness 47/47.
+Seen on screen: both menus and the startup.
+
+## Photographing the desk without taking the screen
+`.claude/skills/windows-house-driving/shot.ps1 -Id <window pid> -Out x.png` photographs the window in the
+background. Drive by nav number through `#.desktop/entity_menu_history/<pid>.txt`. Numbers shift when a menu opens.
+Run a scratch copy of the house so the real ledger is untouched.
+
+My News, Entity Info, Select Player and Game Options now show information. Productivity steps 0 to 30% and growth steps -10 to 60% follow the watched ranges; their economic effect is still ours.
+
+## Watched: Financing and Other Transactions on a brand-new owned company (2026-12-25)
+| Button | What the game did |
+|---|---|
+| Issue Bonds | Refused: too new, no earnings history. |
+| Public Stock Offering | Refused: needs a few years of earnings before an IPO; wait a year or two. |
+| Private Stock Offering | Asks: sell to you or a company you control? "No" finds an outside investor. |
+| Buy Back or Call Bonds | Refused: no bond issue outstanding. |
+| Extraordinary Dividend | Asks for a total amount, capped at the lesser of available funds and a stated limit (288M on a ~450M company). |
+| Taxable Liquidation | Warns: cash to holders is taxable; company must first sell assets, close positions, pay all debts; losses and credits are lost. |
+| Spin-Off | Refused: owns no subsidiary stock. |
+| Harassing Lawsuit | Asks for the target's symbol (with Look Up). |
+| Decrease Earnings | CEO builds a contingency reserve: at most 10% of the quarter's projected result at a time; lowers reported earnings; cancellable before the release. |
+| Increase Earnings | Draws the reserve down; refused when there is none. |
+
+A controlled company's Other Transactions has the two earnings buttons; an uncontrolled one does not.
+Desk now: the reserve (fixed tenth-of-a-quarter steps, moves book value; the real one moves reported earnings), and the
+bond and spin-off refusals. Harness 51/51; the menu seen on screen.
+Still to build from this table: private offering, IPO and bond conditions, liquidation, lawsuit.
+
+Desk now also: private offering (you or an outside investor), public offering (refused until a startup is 24 months old), one offering a year, Issue Bonds refuses a new company. Each company has its own share count. The 24 months and one-a-year figures are ours. Harness 53/53; the private offering seen on screen.
+Still to build: liquidation, lawsuit, bonds for seasoned companies.
+
+Desk now also: Taxable Liquidation asks Yes, pays book value to holders and closes the company. No tax or asset-sale steps yet. Harness 57/57, this screen not seen.
+
+## Watched: turns and management (2026-12-25)
+- **Turns:** each player has a count of transactions (5 seen for a bot's and our next turn). Using the last one ends
+  the turn; "<player>'s turn begins now" and the computer players play. END TURN does the same early.
+- **Change Managers:** happens at once, no question: "the executives have been dismissed". News names you.
+- **Restructure:** asks what percent of business assets to write off, at most 50%.
+- **Antitrust Suit:** asks for the symbol of a company in the same industry (with Look Up).
+Desk now: Restructure (10% a press) and Change Managers (news only; its effect is unknown). The desk has no turn or
+transaction count yet, which is the biggest remaining difference in how it plays.
+
+## Time and turns (watched 2026-12-25; important to jb)
+- **Time is days, and the stock ticker moves it.** "In W$R, time progresses as the stock ticker moves." Ticker off: the
+  date did not move in 30 s. Ticker on: it moved day by day (June 17 to June 26 in about 20 s at speed 50).
+- **Speed** is Settings > Ticker Speed, 1 (slowest) to 100. Exact seconds per day per speed is not measured.
+- **A turn is separate from the date.** Over 20+ ticker days Transactions Remaining stayed 5 and the turn did not end.
+  Ending a turn lets the other players move; the date then had moved only a day or two.
+- In house: `MarS.StreetRace.wsr]Q]k32/wsr_clock.c` runs a clock process that advances the date from real time using
+  the `ticker_speed` setting (values cent, sec, min, hour, day), and shows "Day Passage Speed".

@@ -126,6 +126,8 @@ long khtpm_win_spawn_module(const char *path, char *const argv[]) {
     n = strlen(exe);
     if (n > 3 && strcmp(exe + n - 3, ".+x") == 0) {
         snprintf(exe, sizeof(exe), "%.*s.exe", (int)(n - 3), path);
+        /* a program built through the harness's gcc front keeps its .+x name (2026-12-24) */
+        if (GetFileAttributesA(exe) == INVALID_FILE_ATTRIBUTES) snprintf(exe, sizeof(exe), "%s", path);
     } else if (GetFileAttributesA(exe) == INVALID_FILE_ATTRIBUTES) {
         char alt[MAX_PATH * 2];
         snprintf(alt, sizeof(alt), "%s.exe", exe);

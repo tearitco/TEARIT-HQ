@@ -27,15 +27,13 @@
  * Approach: struct stat is a thin wrapper whose first 11 fields are laid out
  * identically to MinGW's struct _stat64, with POSIX st_mtim appended. Because
  * the prefix matches byte-for-byte, the real _stat64()/_fstat64() can write
- * straight into it, and khtpm_win_compat.c then fills st_mtim from st_mtime.
+ * straight into it, and khtpm_win_compat.c then fills st_mtim from the file's own time.
  * `struct stat` / stat() / fstat() are macro-rewritten to that wrapper, which
  * is why this lives in a header rather than as a plain helper: the call sites
  * are canonical source we are not editing.
  *
- * Consequence, stated plainly: on NTFS the peer-mtime gate degrades to
- * 1-second resolution, because that is all the platform's stat gives us. The
- * gate still functions (it is a change detector, not a rate limiter); it is
- * simply coarser than on Linux.
+ * The sub-second part comes from the file system itself (100 ns on NTFS), since
+ * 2026-12-24; before, it was always 0 and every change check worked in seconds.
  */
 #ifndef KHTPM_WINCOMPAT_SYS_STAT_H
 #define KHTPM_WINCOMPAT_SYS_STAT_H

@@ -347,7 +347,9 @@ static void emit_chunk(int cx, int cy, int surface[CHUNK_DIM][CHUNK_DIM], char s
     char chunk_dir[PATH_BUF];
     char mkdir_cmd[PATH_BUF + 16];
     snprintf(chunk_dir, sizeof(chunk_dir), "%s/pieces/system/chunks/chunk_%d_%d", real_root, cx, cy);
-#ifndef _WIN32
+#ifdef _WIN32
+    win_mkdir_p(chunk_dir);      /* without it no page wider than one chunk was ever written on Windows */
+#else
     snprintf(mkdir_cmd, sizeof(mkdir_cmd), "mkdir -p '%s'", chunk_dir);
     { int _rc = system(mkdir_cmd); (void)_rc; }
 #endif
@@ -398,7 +400,9 @@ static int emit_full_board(const char *map_id, const char *desk_id) {
     if (ncols <= CHUNK_DIM) return 0;
     char dir[PATH_BUF], cmd[PATH_BUF + 16];
     snprintf(dir, sizeof(dir), "%s/pieces/system/chunks/board_full", real_root);
-#ifndef _WIN32
+#ifdef _WIN32
+    win_mkdir_p(dir);      /* without it no page wider than one chunk was ever written on Windows */
+#else
     snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", dir);
     { int _rc = system(cmd); (void)_rc; }
 #endif

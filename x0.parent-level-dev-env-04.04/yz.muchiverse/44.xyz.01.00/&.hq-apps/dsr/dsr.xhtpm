@@ -11,14 +11,12 @@
      chat-hai/network-browser all already use.
 
      REAL FIX, direct live report ("its a bit smaller than it needs to
-     be" / "missing chrome headers"): a plain flat <text>/<scrolllist>
      page never gets a real window's own chrome (X/!/_ buttons) or its
      own CSS width/height - both only apply to the real <sidebar>+
      <panel> layout pair (assign_nav_and_layout()'s own real gate,
      confirmed by reading the code, not guessed) - the SAME real shape
      db-hq-pal's own dashboard.xhtpm uses. Restructured: the status
      readout lives in <sidebar> (always visible, doesn't scroll away),
-     the real 33-row action menu lives in <panel>'s own <scrolllist>.
 
      ROLLED BACK 2026-09-14 - a follow-up layout pass (tabbar +
      3-column split) mixed Actions into the SAME sidebar as the status
@@ -88,62 +86,264 @@
      data (dsr_manager.c's ACTION_LABELS[]), so relabeling/reordering/
      adding rows later is real, cheap, data-only work, not a template
      change. See xyzfs/.../home/projects/dsr/NOTES.md for status. -->
-<window label="Desk Street Raider" class="dsr-toy" vars="state/ui.txt">
+<!-- 2026-12-24 (jb: "u can literally go for identical gui, but with our gui"): the trading desk arranged the way jb knows it, with our name and wording. No cheat button. A button whose function is not built says so in the news. -->
+<window label="Desk Street Raider" class="dsr-toy${zi}" vars="state/ui.txt">
+  <module src="&.hq-apps/dsr/ops/+x/dsr_manager.+x"/>
 <page id="main" class="dsr-grid">
-<tabbar class="tab-bar">
-<tab id="tab-file" label="File" action="void"/>
-<tab id="tab-options" label="Game Options" action="void"/>
-<tab id="tab-settings" label="Settings" action="void"/>
-<tab id="tab-help" label="Help" action="void"/>
-</tabbar>
-<sidebar id="box-active" class="dsr-box">
-<text label="Active Entity Selected" class="block-title"/>
-<text label="Turn: ${turn}" class="quiet"/>
-<text label="Active: ${active_corp}" class="quiet"/>
+<panel id="box-chart${zi}">
+<canvas id="chart${zi}"/>
+</panel>
+<panel id="box-banner${zi}">
+<row class="toolbar ${tc}">
+<item label="New game" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
+<item label="Companies: ${next_n}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
+<item label="Game Options" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
+<item label="Settings: speed ${speed}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
+<item label="Help" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="TICKER ${ticker}" class="w1 buy ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
+</row>
+<text label="${tape}" class="tape ${sz}"/>
+</panel>
+<sidebar id="box-active${zi}">
+<text label="Active Entity Selected" class="block-title ${sz}"/>
+<text label="${pick_name}  (${pick_tick})" class="${sz}"/>
+<text label="Stock price   ${pick_price}" class="${sz}"/>
+<text label="Book value   ${pick_book}  (${pick_ratio}%)" class="${sz}"/>
+<text label="You hold   ${pick_held}" class="${sz}"/>
+<text label="Line of credit   ${room}" class="${sz}"/>
 </sidebar>
-<panel id="box-wallet" class="dsr-box">
-<text label="Your Wallet" class="block-title"/>
-<text label="Cash: ${player_cash}"/>
+<panel id="box-research${zi}">
+<text label="Research Menus and Tools" class="block-title ${sz}"/>
+<row class="toolbar ${tc}">
+<item label="Select Player" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-player'"/>
+<item label="My News" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-news'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Select Corp." class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
+<item label="Select ${pick_tick}" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Company'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Entity Info" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-entity'"/>
+<item label="General" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-market'"/>
+</row>
+<text label="Date: ${gamedate}" class="quiet ${sz}"/>
+<text label="Player: you   Transactions Remaining: ${moves_left}" class="quiet ${sz}"/>
 </panel>
-<panel id="box-balance" class="dsr-box">
-<text label="My Balance Sheet" class="block-title"/>
-<text label="Cash (CD's): ${corp_cash}"/>
-<text label="Stock Price: ${corp_stock_price}"/>
-<text label="Owned By: ${corp_owned_by}"/>
+<panel id="box-transactions${zi}">
+<text label="Transactions" class="block-title ${sz}"/>
+<row class="toolbar ${tc}">
+<item label="Buy Stock" class="buy ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
+<item label="Sell Stock" class="sell ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-sell'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy or Sell" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-trade'"/>
+<item label="Management" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-manage'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Financing" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-finance'"/>
+<item label="Other Trans" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-other'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Borrow" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
+<item label="Repay Loan" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
+</row>
 </panel>
-<panel id="box-news" class="dsr-box">
-<text label="Financial News Headlines" class="block-title"/>
-<text label="${news_ticker}: $${news_price} (${news_pct}%)" class="quiet"/>
+<panel id="box-other${zi}">
+<text label="Other" class="block-title ${sz}"/>
+<row class="toolbar ${tc}">
+<item label="END TURN" class="month ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'end-turn'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Misc Menu" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Misc_Menu'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Chart" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
+</row>
 </panel>
-<panel id="box-world" class="dsr-box">
-<text label="World Status" class="block-title"/>
-<text label="Population: ${population}" class="quiet"/>
-<text label="Temperature: ${temperature}C" class="quiet"/>
+<panel id="box-balance${zi}">
+<text label="My Balance Sheet" class="block-title ${sz}"/>
+<text label="Cash   ${cash}" class="${sz}"/>
+<text label="Other assets   ${holdings}" class="${sz}"/>
+<text label="Total assets   ${assets}" class="${sz}"/>
+<text label="Less debt   ${debt}" class="sell ${sz}"/>
+<text label="Net worth   ${worth}" class="${sz}"/>
 </panel>
-<text label="" class="dsr-break"/>
-<panel id="box-research" class="dsr-box dsr-catbox">
-<text label="Research Menus and Tools" class="block-title"/>
-<scrolllist>
-<repeat count="${n_research}" bind="res">
-<item label="${res.label}" action="void"/>
+<panel id="box-news${zi}">
+<text label="${news_title}" class="headline ${sz}"/>
+<repeat count="${n_news}" bind="news">
+<text label="${news.row}" class="news ${sz}"/>
 </repeat>
-</scrolllist>
-</panel>
-<panel id="box-transactions" class="dsr-box dsr-catbox">
-<text label="Transactions" class="block-title"/>
-<scrolllist>
-<repeat count="${n_transactions}" bind="trn">
-<item label="${trn.label}" action="void"/>
+<repeat count="${n_sl}" bind="sl">
+<row class="toolbar ${tc}">
+<item label="${sl.label}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${sl.tick}'"/>
+</row>
 </repeat>
-</scrolllist>
-</panel>
-<panel id="box-other" class="dsr-box dsr-catbox">
-<text label="Other" class="block-title"/>
-<scrolllist>
-<repeat count="${n_other}" bind="oth">
-<item label="${oth.label}" action="void"/>
+<repeat count="${show_sl}" bind="ss">
+<row class="toolbar ${tc}">
+<item label="Sell ${lot} ${pick_tick}" class="sell ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+</row>
 </repeat>
-</scrolllist>
+<repeat count="${show_mg}" bind="mg">
+<row class="toolbar ${tc}">
+<item label="Elect Me As CEO" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-elect'"/>
+<item label="Resign As CEO" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-resign'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Set Dividend: ${div} a share" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-div'"/>
+<item label="Set Productivity Spending: ${prod}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-prod'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Set Growth Rate: ${growth}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-growth'"/>
+<item label="Change Managers" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-fire'"/>
+</row>
+</repeat>
+<repeat count="${show_fi}" bind="show_fi">
+<row class="toolbar ${tc}">
+<item label="Start Up New Corp." class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-startup'"/>
+<item label="Capital Contribution" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-contrib'"/>
+</row>
+</repeat>
+<repeat count="${show_fc}" bind="show_fc">
+<row class="toolbar ${tc}">
+<item label="Public Stock Offering" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'offer-ipo'"/>
+<item label="Private Stock Offering" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-private'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Issue Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-bonds'"/>
+<item label="Buy Back or Call Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-bondcall'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Extraordinary Dividend" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-xdiv'"/>
+<item label="Tax-Free Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Tax-Free_Liquidation'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Taxable Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-liquidate'"/>
+<item label="Spin-Off Subsidiary" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-spin'"/>
+</row>
+</repeat>
+<repeat count="${show_ot}" bind="show_ot">
+<row class="toolbar ${tc}">
+<item label="Harassing Lawsuit" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Harassing_Lawsuit'"/>
+<item label="Spread Rumors" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Spread_Rumors'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Exercise Call Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Exercise_Call_Option'"/>
+<item label="Exercise Put Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Exercise_Put_Option'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Change Bank" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Change_Bank'"/>
+<item label="Interest Rate Swaps" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Interest_Rate_Swaps'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="For Sale Items" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-For_Sale_Items'"/>
+</row>
+</repeat>
+<repeat count="${show_oc}" bind="oc">
+<row class="toolbar ${tc}">
+<item label="Decrease ${pick_tick} Earnings" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-less'"/>
+<item label="Increase ${pick_tick} Earnings" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-more'"/>
+</row>
+</repeat>
+<repeat count="${show_po}" bind="po">
+<row class="toolbar ${tc}">
+<item label="Yes, Sell to Me" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'offer-you'"/>
+<item label="No, Find an Investor" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'offer-out'"/>
+</row>
+</repeat>
+<repeat count="${show_lq}" bind="lq">
+<row class="toolbar ${tc}">
+<item label="Yes, Liquidate ${pick_tick}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-liquidate'"/>
+</row>
+</repeat>
+<repeat count="${show_mg}" bind="mr">
+<row class="toolbar ${tc}">
+<item label="Restructure" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-restruct'"/>
+<item label="Antitrust Suit" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Antitrust_Suit'"/>
+</row>
+</repeat>
+<repeat count="${show_bs}" bind="bs">
+<row class="toolbar ${tc}">
+<item label="${a0_buy} at ${a0_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-0'"/>
+<item label="${a0_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-0'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a1_buy} at ${a1_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-1'"/>
+<item label="${a1_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-1'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a2_buy} at ${a2_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-2'"/>
+<item label="${a2_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-2'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a3_buy} at ${a3_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-3'"/>
+<item label="${a3_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a4_buy} at ${a4_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-4'"/>
+<item label="${a4_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-4'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a5_buy} at ${a5_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-5'"/>
+<item label="${a5_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-5'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a6_buy} at ${a6_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-6'"/>
+<item label="${a6_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-6'"/>
+</row>
+</repeat>
+</panel>
+<panel id="box-quotes${zi}">
+<text label="Streaming Stock Quotes" class="block-title ${sz}"/>
+<repeat count="${n_quotes}" bind="quo">
+<text label="${quo.row}" class="quote ${sz}"/>
+</repeat>
+</panel>
+<panel id="box-prices${zi}">
+<text label="Prices and Indicators" class="block-title ${sz}"/>
+<text label="Market price to book   ${avg_ratio}%" class="${sz}"/>
+<text label="Cheap companies   ${n_cheap}" class="${sz}"/>
+<text label="Loan rate   ${rate}%" class="${sz}"/>
+<text label="Commission   ${fee}%" class="${sz}"/>
+<text label="Gold ${a1_px}   Silver ${a2_px}" class="${sz}"/>
+<text label="Crude ${a0_px}  Wheat ${a3_px}  Corn ${a4_px}" class="${sz}"/>
+</panel>
+<panel id="box-search${zi}">
+<text label="Quick Search Functions" class="block-title ${sz}"/>
+<row class="toolbar ${tc}">
+<item label="Research Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-research'"/>
+<item label="List Portfolio" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-portfolio'"/>
+<item label="List Futures" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-futures'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Financial Profile" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
+<item label="List Options" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-options'"/>
+<item label="Recall Search" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-recall'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Earnings Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>
+<item label="List Shareholders" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-holders'"/>
+<item label="My Corporations" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
+</row>
+</panel>
+<panel id="box-watch${zi}">
+<text label="Watch List" class="block-title ${sz}"/>
+<row class="toolbar ${tc}">
+<item label="Add or Delete" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'watch'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Select" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'watched'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Fill" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Clear" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'unwatch'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${size_label}" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'view'"/>
+</row>
 </panel>
 </page>
 </window>

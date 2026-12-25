@@ -1,0 +1,35 @@
+SECTION      | KEY    | VALUE
+# Our own companies (invented for this game). Each is a folder, companies/<TICKER>/state.txt (name, price and book value per share in cents).
+# COMPANY rows give the order: a game that starts with N companies takes the first N.
+# CASH: a new game's cash, in cents. LOT: shares per button press. FEE: commission in thousandths of a trade.
+# RATE: yearly loan interest in hundredths of a percent. LIMIT: most you may owe, as a percent of your own worth.
+# SHARES: shares each company has outstanding. Holding a quarter of them is control (as seen in the real game): you may elect yourself chief executive.
+# STEP: one borrow or repay, in cents. NEAR: "cheap" means price is at most this percent of book value.
+# REVERT: thousandths of the gap to fair value closed each month. NOISE: largest monthly random move, in thousandths.
+# GROW: book value growth per month, in thousandths. BUMP: one month in this many, a company jumps. SEED: the price history.
+CASH | 1000000
+LOT | 100
+SHARES | 1000
+# MOVES: transactions in a turn (0 = no limit); the last one ends the turn. BOTS: computer players, 0 to 2.
+MOVES | 5
+BOTS | 2
+FEE | 10
+RATE | 800
+LIMIT | 100
+STEP | 100000
+NEAR | 100
+REVERT | 80
+NOISE | 60
+GROW | 4
+BUMP | 20
+SEED | 20261224
+COMPANY | NIMB
+COMPANY | KILN
+COMPANY | TIDE
+COMPANY | MOSS
+COMPANY | BRAM
+COMPANY | SILT
+COMPANY | PEPR
+COMPANY | GLAS
+COMPANY | HOLW
+COMPANY | VOLE

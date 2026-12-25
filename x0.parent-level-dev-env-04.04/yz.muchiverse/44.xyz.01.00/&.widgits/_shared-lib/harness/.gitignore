@@ -2,3 +2,5 @@ results/
 bank/live/
 bank-work/live/
 bank/dev/
+ops/+x/*.exe
+ops/+x/win-path/

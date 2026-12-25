@@ -141,6 +141,10 @@ static unsigned long cr_to_pix(COLORREF c) {
            (unsigned long)GetBValue(c);
 }
 
+static struct { char *name; Atom a; } g_atoms[256];
+static int g_natoms;
+static Atom atom_known(const char *name) { for (int i = 0; i < g_natoms; i++) if (!strcmp(g_atoms[i].name, name)) return g_atoms[i].a; return 0; }
+
 static void qpush(Display *d, const XEvent *ev) {
     int n = (d->qh + 1) % EQMAX;
     if (n == d->qt) return;
@@ -212,6 +216,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             ev.xmotion.window = xd;
             ev.xmotion.x = mx; ev.xmotion.y = my;
             ev.xmotion.x_root = scr.x; ev.xmotion.y_root = scr.y;
+            ev.xmotion.state = Button1Mask;      /* WINDOWS ONLY: only held-button motion reaches here, and every drag handler tests this bit; without it nothing could be dragged */
         } else {
             ev.type = (m == WM_LBUTTONUP) ? ButtonRelease : ButtonPress;
             ev.xany.window = xd;
@@ -228,6 +233,15 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             SetCapture(h);
         }
         if (m == WM_LBUTTONUP) ReleaseCapture();
+        return 0;
+    }
+    if (m == WM_CLOSE && atom_known("WM_DELETE_WINDOW")) {
+        /* Alt+F4 or Close on the Windows taskbar: tell the program, as a window manager does, and let it end itself. The default only destroyed the window and left
+         * the program running unseen, with everything that waits for it to end. */
+        XEvent ev; memset(&ev, 0, sizeof(ev));
+        ev.type = ClientMessage; ev.xany.window = xd; ev.xclient.window = xd; ev.xclient.format = 32;
+        ev.xclient.message_type = atom_known("WM_PROTOCOLS"); ev.xclient.data.l[0] = (long)atom_known("WM_DELETE_WINDOW");
+        qpush(d, &ev);
         return 0;
     }
     if (m == WM_KEYDOWN) {
@@ -436,7 +450,8 @@ void XCloseDisplay(Display *dpy) {
 
 int DefaultScreen(Display *dpy) { (void)dpy; return 0; }
 int DisplayWidth(Display *dpy, int scr) { (void)scr; return dpy ? dpy->sw : 800; }
-int DisplayHeight(Display *dpy, int scr) { (void)scr; return dpy ? dpy->sh : 600; }
+/* WINDOWS ONLY (this whole file is the Win32 stand-in for X11; Unix builds use real Xlib): asked again each time, so the bottom bar follows the Windows taskbar when it moves, hides or comes back */
+int DisplayHeight(Display *dpy, int scr) { RECT wa = {0, 0, 0, 0}; (void)scr; work_area(&wa); if (dpy && wa.bottom - wa.top >= 64) dpy->sh = wa.bottom - wa.top; return dpy ? dpy->sh : 600; }
 unsigned long BlackPixel(Display *dpy, int scr) { (void)dpy; (void)scr; return 0; }
 unsigned long WhitePixel(Display *dpy, int scr) { (void)dpy; (void)scr; return 0xFFFFFFul; }
 Colormap DefaultColormap(Display *dpy, int scr) { (void)dpy; (void)scr; return 1; }
@@ -789,6 +804,58 @@ int XGetGCValues(Display *dpy, GC gc, unsigned long mask, XGCValues *v) {
     return 1;
 }
 
+/* ---------------------------------------------------------------- clipping
+ * NEW 2026-12-24 - khtpm_draw_core.c's draw_elem() clips a row of a
+ * clip-rows list to its band, on both the GC and the XftDraw, and clears
+ * both right after. The clip is kept on the object, as in X11, and applied
+ * per draw call, so it cannot leak into another drawable's HDC.
+ *
+ * Limits: one rectangle (more become their bounding box); XSetClipMask and
+ * XftDrawSetClip only support None/NULL, which clear the clip; the
+ * whole-frame present to a window ignores it. */
+static void clip_set(X11Clip *c, int xo, int yo, const XRectangle *r, int n) {
+    c->on = 1;
+    c->x0 = c->y0 = c->x1 = c->y1 = 0;      /* zero rectangles clips everything */
+    for (int i = 0; r && i < n; i++) {
+        int x0 = xo + r[i].x, y0 = yo + r[i].y;
+        int x1 = x0 + r[i].width, y1 = y0 + r[i].height;
+        if (i == 0 || x0 < c->x0) c->x0 = x0;
+        if (i == 0 || y0 < c->y0) c->y0 = y0;
+        if (i == 0 || x1 > c->x1) c->x1 = x1;
+        if (i == 0 || y1 > c->y1) c->y1 = y1;
+    }
+}
+/* Returns the SaveDC cookie for clip_pop(), 0 when there is no clip. */
+static int clip_push(HDC hdc, const X11Clip *c) {
+    int saved;
+    if (!c || !c->on) return 0;
+    saved = SaveDC(hdc);
+    IntersectClipRect(hdc, c->x0, c->y0, c->x1, c->y1);
+    return saved;
+}
+static void clip_pop(HDC hdc, int saved) {
+    if (saved) RestoreDC(hdc, saved);
+}
+
+int XSetClipRectangles(Display *dpy, GC gc, int xo, int yo, XRectangle *r, int n, int ordering) {
+    (void)dpy; (void)ordering;
+    if (gc) clip_set(&gc->clip, xo, yo, r, n);
+    return 1;
+}
+int XSetClipMask(Display *dpy, GC gc, Pixmap mask) {
+    (void)dpy;
+    if (gc && !mask) gc->clip.on = 0;
+    return 1;
+}
+Bool XftDrawSetClipRectangles(XftDraw *dr, int xo, int yo, const XRectangle *r, int n) {
+    if (dr) clip_set(&dr->clip, xo, yo, r, n);
+    return 1;
+}
+Bool XftDrawSetClip(XftDraw *dr, Region r) {
+    if (dr && !r) dr->clip.on = 0;
+    return r == NULL;
+}
+
 static HPEN pen_fg(GC gc) {
     return CreatePen(PS_SOLID, 1, pix_to_cr(gc ? gc->foreground : 0xFFFFFFul));
 }
@@ -805,6 +872,12 @@ void XFillRectangle(Display *dpy, Drawable d, GC gc, int x, int y, unsigned w, u
         int x1 = x + (int)w, y1 = y + (int)h;
         if (x < 0) x = 0; if (y < 0) y = 0;
         if (x1 > d->w) x1 = d->w; if (y1 > d->h) y1 = d->h;
+        if (gc && gc->clip.on) {
+            if (x < gc->clip.x0) x = gc->clip.x0;
+            if (y < gc->clip.y0) y = gc->clip.y0;
+            if (x1 > gc->clip.x1) x1 = gc->clip.x1;
+            if (y1 > gc->clip.y1) y1 = gc->clip.y1;
+        }
         unsigned char *bits = (unsigned char *)d->bits;
         /* NEW 2026-09-26 - FillTiled support. khtpm_draw_core.c stamps a 12x12
          * checkerboard through a tiled GC (draw_core.c:820-840); without this
@@ -840,10 +913,12 @@ void XFillRectangle(Display *dpy, Drawable d, GC gc, int x, int y, unsigned w, u
     }
     HDC hdc = dc_of(d);
     if (!hdc) return;
+    int clip_saved = clip_push(hdc, gc ? &gc->clip : NULL);
     RECT rc = { x, y, x + (int)w, y + (int)h };
     HBRUSH br = brush_fg(gc);
     FillRect(hdc, &rc, br);
     DeleteObject(br);
+    clip_pop(hdc, clip_saved);
     dc_done(d, hdc);
 }
 
@@ -851,12 +926,14 @@ void XDrawLine(Display *dpy, Drawable d, GC gc, int x1, int y1, int x2, int y2) 
     (void)dpy;
     HDC hdc = dc_of(d);
     if (!hdc) return;
+    int clip_saved = clip_push(hdc, gc ? &gc->clip : NULL);
     HPEN pen = pen_fg(gc);
     HPEN old = (HPEN)SelectObject(hdc, pen);
     MoveToEx(hdc, x1, y1, NULL);
     LineTo(hdc, x2, y2);
     SelectObject(hdc, old);
     DeleteObject(pen);
+    clip_pop(hdc, clip_saved);
     dc_done(d, hdc);
 }
 
@@ -864,6 +941,7 @@ void XDrawRectangle(Display *dpy, Drawable d, GC gc, int x, int y, unsigned w, u
     (void)dpy;
     HDC hdc = dc_of(d);
     if (!hdc) return;
+    int clip_saved = clip_push(hdc, gc ? &gc->clip : NULL);
     HPEN pen = pen_fg(gc);
     HBRUSH oldb = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
     HPEN old = (HPEN)SelectObject(hdc, pen);
@@ -871,11 +949,13 @@ void XDrawRectangle(Display *dpy, Drawable d, GC gc, int x, int y, unsigned w, u
     SelectObject(hdc, old);
     SelectObject(hdc, oldb);
     DeleteObject(pen);
+    clip_pop(hdc, clip_saved);
     dc_done(d, hdc);
 }
 
 int XDrawString(Display *dpy, Drawable d, GC gc, int x, int y, const char *s, int len) {
-    XftDraw dr; dr.d = d;
+    XftDraw dr; memset(&dr, 0, sizeof(dr)); dr.d = d;
+    if (gc) dr.clip = gc->clip;
     XftColor col; col.pixel = gc ? gc->foreground : 0xFFFFFFul;
     XftFont font; font.hf = dpy && dpy->font ? dpy->font : (HFONT)GetStockObject(DEFAULT_GUI_FONT); font.px = 13;
     XftDrawStringUtf8(&dr, &col, &font, x, y, (const FcChar8 *)s, len);
@@ -938,7 +1018,9 @@ void XCopyArea(Display *dpy, Drawable src, Drawable dst, GC gc,
         SetStretchBltMode(ddc, HALFTONE);
         StretchBlt(ddc, 0, 0, rc.right, rc.bottom, sdc, sx, sy, (int)w, (int)h, SRCCOPY);
     } else {
+        int clip_saved = clip_push(ddc, gc ? &gc->clip : NULL);
         BitBlt(ddc, dx, dy, (int)w, (int)h, sdc, sx, sy, SRCCOPY);
+        clip_pop(ddc, clip_saved);
     }
     dc_done(src, sdc);
     dc_done(dst, ddc);
@@ -1082,6 +1164,8 @@ void XPutImage(Display *dpy, Drawable d, GC gc, XImage *img,
             for (ix = 0; ix < w; ix++) {
                 int xx = dx + (int)ix;
                 if (xx < 0 || xx >= d->w) continue;
+                if (gc && gc->clip.on && (xx < gc->clip.x0 || xx >= gc->clip.x1 ||
+                                          yy < gc->clip.y0 || yy >= gc->clip.y1)) continue;
                 int si = ((int)iy * img->width + (int)ix) * 4;
                 int di = (yy * d->w + xx) * 4;
                 dst[di + 0] = src[si + 0];
@@ -1201,6 +1285,9 @@ Atom XInternAtom(Display *dpy, const char *name, int only_if_exists) {
         if (!dpy->opacity_atom) dpy->opacity_atom = dpy->next_atom++;
         return dpy->opacity_atom;
     }
+    /* one name, one atom, as in X11 (every call used to give a new one) */
+    for (int i = 0; name && i < g_natoms; i++) if (!strcmp(g_atoms[i].name, name)) return g_atoms[i].a;
+    if (name && g_natoms < 256 && (g_atoms[g_natoms].name = _strdup(name))) return g_atoms[g_natoms++].a = dpy->next_atom++;
     return dpy->next_atom++;
 }
 
@@ -1353,9 +1440,25 @@ int XLookupString(XKeyEvent *ev, char *buf, int n, KeySym *ks, void *compose) {
 }
 
 XftFont *XftFontOpenName(Display *dpy, int screen, const char *name) {
-    (void)screen; (void)name;
+    (void)screen;
     XftFont *f = (XftFont *)calloc(1, sizeof(XftFont));
     if (!f) return NULL;
+    /* 2026-12-24: a font family written "px-<face>" gets that face at the asked pixel size (and bold), so a window that places things exactly can
+     * set its text size. Every other name keeps the one system font it always had here, so no other window changes. */
+    const char *ps = name ? strstr(name, "pixelsize=") : NULL;
+    if (ps && !strncmp(name, "px-", 3)) {
+        char face[64]; size_t n = strcspn(name + 3, ":"); if (n >= sizeof(face)) n = sizeof(face) - 1;
+        memcpy(face, name + 3, n); face[n] = 0;
+        int px = atoi(ps + 10); if (px < 6) px = 6;
+        f->hf = CreateFontA(-px, 0, 0, 0, strstr(name, ":bold") ? FW_BOLD : FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
+        if (f->hf) {
+            HDC hdc = GetDC(NULL); HFONT old = (HFONT)SelectObject(hdc, f->hf); TEXTMETRICA tm;
+            f->px = px; f->ascent = px - 2; f->descent = 2;
+            if (GetTextMetricsA(hdc, &tm)) { f->ascent = tm.tmAscent; f->descent = tm.tmDescent; }
+            SelectObject(hdc, old); ReleaseDC(NULL, hdc);
+            return f;
+        }
+    }
     f->hf = dpy && dpy->font ? dpy->font : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     f->px = 13;
     f->ascent = 11;
@@ -1398,6 +1501,7 @@ void XftDrawStringUtf8(XftDraw *dr, const XftColor *col, XftFont *font,
     if (!dr || !dr->d || !s || len <= 0) return;
     HDC hdc = dc_of(dr->d);
     if (!hdc) return;
+    int clip_saved = clip_push(hdc, &dr->clip);
     wchar_t wbuf[1024];
     int n = MultiByteToWideChar(CP_UTF8, 0, (const char *)s, len, wbuf, 1023);
     if (n < 0) n = 0;
@@ -1410,6 +1514,7 @@ void XftDrawStringUtf8(XftDraw *dr, const XftColor *col, XftFont *font,
     /* X11 y is baseline; GDI TextOut y is top */
     TextOutW(hdc, x, y - tm.tmAscent, wbuf, n);
     SelectObject(hdc, old);
+    clip_pop(hdc, clip_saved);
     dc_done(dr->d, hdc);
 }
 
@@ -1470,6 +1575,7 @@ void XFillArc(Display *dpy, Drawable d, GC gc, int x, int y, unsigned w, unsigne
     (void)a1; (void)a2;
     HDC hdc = dc_of(d);
     if (!hdc) return;
+    int clip_saved = clip_push(hdc, gc ? &gc->clip : NULL);
     HBRUSH br = CreateSolidBrush(pix_to_cr(gc ? gc->foreground : 0));
     HPEN pen = CreatePen(PS_SOLID, 1, pix_to_cr(gc ? gc->foreground : 0));
     HBRUSH oldb = (HBRUSH)SelectObject(hdc, br);
@@ -1477,6 +1583,7 @@ void XFillArc(Display *dpy, Drawable d, GC gc, int x, int y, unsigned w, unsigne
     Ellipse(hdc, x, y, x + (int)w, y + (int)h);
     SelectObject(hdc, oldb); SelectObject(hdc, oldp);
     DeleteObject(br); DeleteObject(pen);
+    clip_pop(hdc, clip_saved);
     dc_done(d, hdc);
     (void)dpy;
 }
@@ -2391,6 +2498,7 @@ void XDrawArc(Display *dpy, Drawable d, GC gc, int x, int y,
     (void)dpy;
     HDC hdc = dc_of(d);
     if (!hdc) return;
+    int clip_saved = clip_push(hdc, gc ? &gc->clip : NULL);
     unsigned long fg = gc ? gc->foreground : 0;
     /* NULL_BRUSH is the whole point of XDrawArc: it STROKES the outline and
      * leaves the interior untouched. XFillArc above deliberately fills, and
@@ -2440,5 +2548,6 @@ void XDrawArc(Display *dpy, Drawable d, GC gc, int x, int y,
     SelectObject(hdc, oldb);
     SelectObject(hdc, oldp);
     DeleteObject(pen);
+    clip_pop(hdc, clip_saved);
     dc_done(d, hdc);
 }

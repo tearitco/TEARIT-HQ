@@ -24,6 +24,7 @@ system/emoji_xtract
 # x0.../WSR_PAL-PREFERED/system/renderer - all 7 of these were untracked AND
 # unignored, i.e. one `git add -A` away from committing build output.
 **/system/*.exe
+**/_shared-lib/ops/+x/*.exe
 
 # Generated runtime/session state - grows large, regenerated every launch,
 # never meaningful to diff/commit.

@@ -8,9 +8,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <libgen.h>
+#ifdef _WIN32
+#include "harness_os_win.c"
+#endif
 #define P 4096
 int main(int argc, char **argv) {
     char cpath[P], cdir[P], line[8192], results[P] = "", vpath[P + 24]; FILE *f; long run_off = 0, off = 0; int pass = 0, fail = 0, skip = 0;
+#ifdef _WIN32
+    _set_fmode(_O_BINARY);      /* ftell() is only right on a \n file in binary mode */
+#endif
     if (argc < 2 || !realpath(argv[1], cpath)) { fprintf(stderr, "usage: harness_verdict_op <cases.pdl>\n"); return 2; }
     snprintf(cdir, sizeof cdir, "%s", cpath); { char *d = dirname(cdir); memmove(cdir, d, strlen(d) + 1); }
     if (!(f = fopen(cpath, "r"))) return 2;

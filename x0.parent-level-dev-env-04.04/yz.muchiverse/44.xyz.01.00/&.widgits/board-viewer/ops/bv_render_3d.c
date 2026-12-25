@@ -586,6 +586,25 @@ static char *g_ev_snap = NULL; static size_t g_ev_snap_len = 0; static char g_ev
 #ifdef BV_TEST_HOOKS
 static char g_tst_ev_path[4400] = "";
 #endif
+/* ROUNDED PETS: a book whose party.pdl says "ROUND | <art prefix>" has those pets modelled as rounded bodies, not flat-sided columns. A pet is found by its sheet and index
+ * ("PET | name | sheet | index | art id"). The nearest party.pdl above the map decides; no ROUND row, or any other character, is drawn as before. Read only when a model is built. */
+static int round_pet(const char *map_dir, const char *sheet, int index) {
+    char dir[4400]; snprintf(dir, sizeof(dir), "%s", map_dir);
+    for (int up = 0; up < 16; up++) {
+        char *sl = strrchr(dir, '/'); if (!sl) break; *sl = 0;
+        char path[4440]; snprintf(path, sizeof(path), "%s/party.pdl", dir);
+        FILE *f = fopen(path, "r"); if (!f) continue;
+        char ln[256], sh[64], art[64], mine[64] = "", want[64] = ""; int at;
+        while (fgets(ln, sizeof(ln), f)) {
+            if (sscanf(ln, "ROUND | %63s", want) == 1) continue;
+            if (sscanf(ln, "PET |%*[^|]| %63s | %d | %63s", sh, &at, art) == 3 && at == index && !strcmp(sh, sheet)) snprintf(mine, sizeof(mine), "%s", art);
+        }
+        fclose(f);
+        return want[0] && !strncmp(mine, want, strlen(want));
+    }
+    return 0;
+}
+
 static void maker_read_events(const char *dir) {
     char path[4400], line[256]; snprintf(path, sizeof(path), "%s/events.txt", dir); g_mk.ev_n = 0;
     FILE *f;
@@ -4915,7 +4934,17 @@ static int render_one_frame(void) {
                     }
                     if (cropped || card_furn || g_bspr_any) {
                         unsigned short fl = g_mk.cells[src], wl = g_mk.cells[src + 1];
-                        if (furn) { fl = 0; wl = 0; }   /* the cube's tile moves onto the card */
+                        if (furn) {                     /* the cube's tile moves onto the card; the floor stays when it is a tile of its own or the ground next door, else it is black */
+                            int ground = fl != wl;
+                            for (int n = 0; !ground && n < 4; n++) {
+                                int ax = mx + (n == 0) - (n == 1), ay = my + (n == 2) - (n == 3);
+                                if (ax < 0 || ay < 0 || ax >= g_mk.w || ay >= g_mk.h) continue;
+                                unsigned char ag = (unsigned char)g_mk.glyph[ay * g_mk.w + ax];
+                                ground = (ag >= 128 || g_mk.zh[ag] != 2) && g_mk.cells[((size_t)ay * g_mk.w + ax) * 2] == fl;
+                            }
+                            if (!ground) fl = 0;
+                            wl = 0;
+                        }
                         if (BSPR(mx, my)) wl = 0;       /* the wall tile moves onto the extruded building picture; the floor stays */
                         view_cells[((size_t)row * vww + col) * 2] = fl;
                         view_cells[((size_t)row * vww + col) * 2 + 1] = wl;
@@ -5372,13 +5401,22 @@ static int render_one_frame(void) {
                     if (got) {
                         /* People stay thick columns. Empty pixels are not written. */
                         PhymojiVoxel vox[16 * 24 * 8];
-                        int nv = 0;
+                        int nv = 0, round = round_pet(g_mk.key, g_mk.ev[i].name, g_mk.ev[i].index);
                         for (int py = 0; py < 24; py++)
                             for (int px = 0; px < 16; px++) {
                                 const unsigned char *s = frame + ((py * 16 + px) * 4);
                                 if (s[3] < 16) continue;
                                 int zlim = strcmp(g_mk.ev[i].name, "door") == 0 ? 1 : 8;
-                                for (int z = 0; z < zlim && nv < 16 * 24 * 8; z++) {
+                                int zlo = 0;
+                                if (round) {      /* thickness follows the distance to the picture's edge */
+                                    int d = 4;
+                                    for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) {
+                                        int ax = px + dx, ay = py + dy, k = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+                                        if (k < d && (ax < 0 || ay < 0 || ax >= 16 || ay >= 24 || frame[(ay * 16 + ax) * 4 + 3] < 16)) d = k;
+                                    }
+                                    zlo = 4 - d; zlim = 4 + d;
+                                }
+                                for (int z = zlo; z < zlim && nv < 16 * 24 * 8; z++) {
                                     vox[nv].lx = (unsigned char)px;
                                     vox[nv].ly = (unsigned char)(23 - py);
                                     vox[nv].lz = (unsigned char)z;

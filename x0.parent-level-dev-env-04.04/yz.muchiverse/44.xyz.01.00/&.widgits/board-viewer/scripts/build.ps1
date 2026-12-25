@@ -10,24 +10,9 @@ if (Test-Path $MSYS) {
 
 $HOUSE = Split-Path (Split-Path $SCRIPT_DIR -Parent) -Parent
 New-Item -ItemType Directory -Path "ops\+x","system" -Force | Out-Null
-$CFLAGS = @("-Wall","-Wextra","-O2")
-$rc = 0
-
-function Build-One($Src, $Out, $Extra = @()) {
-    if (-not (Test-Path $Src)) { Write-Host "SKIP $Src"; return }
-    Write-Host "gcc $Src -> $Out"
-    & gcc @CFLAGS $Src -o $Out @Extra
-    if ($LASTEXITCODE -ne 0) { $script:rc = 1; Write-Host "  FAIL" } else { Write-Host "  OK" }
-}
-
-Write-Host "--- board-viewer ops ---"
-Build-One "ops\bv_compose_frame.c" "ops\+x\bv_compose_frame.+x"
-Build-One "ops\bv_menu_input.c" "ops\+x\bv_menu_input.+x" @("-lm")
-Build-One "ops\bv_render_3d.c" "ops\+x\bv_render_3d.+x" @("-lm")
-Build-One "ops\ledger_append.c" "ops\+x\ledger_append.+x"
-Build-One "ops\ledger_peers.c" "ops\+x\ledger_peers.+x"
-# bv_set_wm_pid needs X11 — skip on Win
-Write-Host "  SKIP bv_set_wm_pid (X11-only)"
+# The programs come from build.sh itself, so this list cannot fall behind it (it had: bv_render_3d and bv_menu_input no longer compiled here).
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_sh_win.ps1") (Join-Path $SCRIPT_DIR "scripts\build.sh")
+$rc = $LASTEXITCODE
 
 Write-Host "--- system bins from 014.wsr ---"
 $wsr = Get-ChildItem -LiteralPath $HOUSE -Directory -EA SilentlyContinue |
@@ -49,6 +34,11 @@ if ($wsr) {
 } else {
     Write-Host "WARN: no 014.wsr for system copy"
 }
+
+# prisc+x: compiled from the shared source, not copied: the prebuilt one runs `exec` through cmd.exe, which cannot start ./ops/+x/bv_dispatch.+x, so the 3D view was drawn once and never again.
+$front = Join-Path $HOUSE "&.widgits\_shared-lib\harness\ops\+x\win-path\gcc.exe"
+& $front -std=gnu11 -O2 -w -o "system\prisc+x.exe" (Join-Path $HOUSE "&.widgits\_shared-lib\system\prisc+x.c")
+if ($LASTEXITCODE -ne 0) { $rc = 1; Write-Host "  FAIL prisc+x.exe" } else { Write-Host "  OK prisc+x.exe (built from _shared-lib)" }
 
 foreach ($glut in @("C:\msys64\mingw64\bin\libfreeglut.dll","C:\msys64\mingw64\bin\freeglut.dll")) {
     if (Test-Path $glut) {

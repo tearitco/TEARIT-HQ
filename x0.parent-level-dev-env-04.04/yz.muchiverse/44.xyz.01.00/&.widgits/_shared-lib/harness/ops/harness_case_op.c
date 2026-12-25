@@ -49,7 +49,9 @@
 #include <errno.h>
 #include <time.h>
 #include <sys/stat.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
 #include <sys/time.h>
 #include <ftw.h>
 #include <ctype.h>
@@ -59,15 +61,24 @@
 #include <dirent.h>
 
 #define P 4096
+/* The operating system calls of this op: os_init, os_run, os_spawn, os_alive, os_kill_all, os_shell, os_mktemp, os_is_scratch, os_is_abs, os_abs.
+ * Linux is below; the Windows twin is harness_os_win.c (2026-12-24). The case logic calls only these. */
+#ifdef _WIN32
+#define HARNESS_CASE_OP
+#include "harness_os_win.c"
+#endif
 #define RUNMAX 48   /* arguments of a RUN/spawn row (was 16, and the rest were dropped without a word: a long BPWIN row lost its last steps and still passed) */
 #define FMAX 128   /* fields per row; a WRITE of a whole .pdl is one row with many bars */
 static char T[P], HOUSE[P], CASE[256] = "", RESULTS[P], OUT[16384];
 static int last_exit = -1, made_scratch;
 #define MAXVAR 96   /* was 32; teario_stampimg needs about 40 distinct names (D106 added the brick and coin pictures) */
 static struct { char name[48], val[P]; } VARS[MAXVAR]; static int NVARS;
-static pid_t SPAWNED[64]; static int NSPAWNED;
+#ifndef _WIN32
+static int os_is_abs(const char *a) { return a[0] == '/'; }
+static void os_abs(char *o, size_t cap, const char *a) { snprintf(o, cap, "%s", a); }
+#endif
 /* READ verbs (EXPECT_FILE/HAS/LACKS/EXISTS/NOFILE, WAIT_HAS) accept an absolute path (a live file the case only looks at); writers (WRITE, APPEND, MKDIR, COPY) stay under $T */
-static void rpath(char *o, size_t cap, const char *a) { if (a[0] == '/') snprintf(o, cap, "%s", a); else snprintf(o, cap, "%s/%s", T, a); }
+static void rpath(char *o, size_t cap, const char *a) { if (os_is_abs(a)) os_abs(o, cap, a); else snprintf(o, cap, "%s/%s", T, a); }
 static const char *var_get(const char *name) {
     if (!strcmp(name, "T")) return T;
     if (!strcmp(name, "HOUSE")) return HOUSE;
@@ -78,11 +89,17 @@ static void var_set(const char *name, const char *val) {
     for (int i = 0; i < NVARS; i++) if (!strcmp(VARS[i].name, name)) { snprintf(VARS[i].val, sizeof VARS[i].val, "%s", val); return; }
     if (NVARS < MAXVAR) { snprintf(VARS[NVARS].name, sizeof VARS[NVARS].name, "%s", name); snprintf(VARS[NVARS].val, sizeof VARS[NVARS].val, "%s", val); NVARS++; }
 }
+#ifndef _WIN32
+static pid_t SPAWNED[64]; static int NSPAWNED;
+static void os_init(void) { }
+static int os_is_scratch(const char *t) { return !strncmp(t, "/tmp/hc_", 8); }
+static int os_mktemp(char *t, size_t n) { snprintf(t, n, "/tmp/hc_XXXXXX"); return mkdtemp(t) != NULL; }
+static int os_shell(const char *cmd) { return system(cmd); }
 /* Anything the case started inside its scratch house that is NOT in a SPAWN group: a game that forks a detached daemon (setsid) leaves it running after the scratch is removed
  * (2026-10-25: three lc_clock daemons from deleted /tmp/hc_* houses, found spinning). Kill every process whose command line or working directory is under the scratch dir.
  * Only a dir this op created under /tmp/hc_ is ever matched; this op and its parent are never killed. Two passes, because a killed parent may have just forked a child. */
 static void kill_under_scratch(void) {
-    if (!made_scratch || strncmp(T, "/tmp/hc_", 8) != 0 || strlen(T) < 12) return;
+    if (!made_scratch || !os_is_scratch(T) || strlen(T) < 12) return;
     pid_t me = getpid(), par = getppid();
     for (int pass = 0; pass < 2; pass++) {
         DIR *d = opendir("/proc"); if (!d) return; struct dirent *e;
@@ -97,7 +114,26 @@ static void kill_under_scratch(void) {
         closedir(d); usleep(30000);
     }
 }
-static void kill_spawned(void) { kill_under_scratch(); for (int i = 0; i < NSPAWNED; i++) { kill(-SPAWNED[i], SIGKILL); waitpid(SPAWNED[i], NULL, 0);   /* SIGKILL cannot be ignored, so a blocking reap is safe and leaves no zombie for EXPECT_DEAD */ } NSPAWNED = 0; }
+static void os_kill_all(void) { kill_under_scratch(); for (int i = 0; i < NSPAWNED; i++) { kill(-SPAWNED[i], SIGKILL); waitpid(SPAWNED[i], NULL, 0);   /* SIGKILL cannot be ignored, so a blocking reap is safe and leaves no zombie for EXPECT_DEAD */ } NSPAWNED = 0; }
+/* RUN: fork/exec without a shell in cwd, stdout and stderr captured; returns the exit code (128 + n for signal n) */
+static int os_run(char **av, const char *cwd, char *out, size_t cap) {
+    int pfd[2], st = 0; pid_t pid; size_t k = 0; ssize_t r; out[0] = 0;
+    if (pipe(pfd) != 0) return 127;
+    if ((pid = fork()) == 0) { dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]); if (cwd[0]) { if (chdir(cwd)) {} } execvp(av[0], av); _exit(127); }
+    close(pfd[1]);
+    while (k < cap - 1 && (r = read(pfd[0], out + k, cap - 1 - k)) > 0) k += (size_t)r;
+    out[k] = 0; close(pfd[0]); waitpid(pid, &st, 0); return WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
+}
+static long os_spawn(char **av, const char *cwd) {
+    pid_t pid; if (NSPAWNED >= 64) return -1;
+    if ((pid = fork()) == 0) { setpgid(0, 0); { int dn = open("/dev/null", O_RDWR); if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); } } if (cwd[0]) { if (chdir(cwd)) {} } execvp(av[0], av); _exit(127); }
+    setpgid(pid, pid); SPAWNED[NSPAWNED++] = pid; return (long)pid;
+}
+static int os_alive(long pid) {
+    waitpid((pid_t)pid, NULL, WNOHANG);   /* reap a SPAWNed child that already exited: a zombie still answers kill(pid, 0) */
+    return kill((pid_t)pid, 0) == 0;
+}
+#endif
 static long long now_ms(void) { struct timeval tv; gettimeofday(&tv, NULL); return (long long)tv.tv_sec * 1000 + tv.tv_usec / 1000; }
 
 static char *trim(char *s) { char *e; while (*s == ' ' || *s == '\t') s++; e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0; return s; }
@@ -243,6 +279,7 @@ int main(int argc, char **argv) {
     char line[P], cdir[P], cpath[P]; FILE *f;
     if (argc < 2) { fprintf(stderr, "usage: harness_case_op <cases.pdl> [house_root]\n"); return 2; }
     if (argc == 3 && !strcmp(argv[1], "--lint")) return lint_case(argv[2]);
+    os_init();
     if (!realpath(argv[1], cpath)) { fprintf(stderr, "harness_case_op: no case file %s\n", argv[1]); return 2; }
     snprintf(cdir, sizeof cdir, "%s", cpath); { char *d = dirname(cdir); memmove(cdir, d, strlen(d) + 1); }
     if (argc > 2) snprintf(HOUSE, sizeof HOUSE, "%s", argv[2]);
@@ -271,8 +308,8 @@ int main(int argc, char **argv) {
             expand(fld[1], a, sizeof a); snprintf(pk, sizeof pk, "%s/%s", T, a); snprintf(tr, sizeof tr, "%s", fld[2]);
             if (nf >= 4 && fld[3][0]) { expand(fld[3], b, sizeof b); snprintf(sd, sizeof sd, "%s/%s", T, b); } else snprintf(sd, sizeof sd, "%s/event_pkg/pages/page_1", pk);      /* a page's `exec cmd_1.sh` is relative to the state dir */
             snprintf(pr, sizeof pr, "%s/prisc", T); snprintf(ep, sizeof ep, "%s/event_page_op", T);
-            if (stat(pr, &bst) != 0) { snprintf(cmd, sizeof cmd, "nice -n 15 gcc -O1 -w -o '%s' '%s/&.widgits/_shared-lib/system/prisc+x.c' -lm", pr, HOUSE); if (system(cmd)) {} }
-            if (stat(ep, &bst) != 0) { snprintf(cmd, sizeof cmd, "nice -n 15 gcc -O1 -w -o '%s' '%s/&.widgits/digipet/ops/event_page_op.c'", ep, HOUSE); if (system(cmd)) {} }
+            if (stat(pr, &bst) != 0) { snprintf(cmd, sizeof cmd, "nice -n 15 gcc -O1 -w -o '%s' '%s/&.widgits/_shared-lib/system/prisc+x.c' -lm", pr, HOUSE); if (os_shell(cmd)) {} }
+            if (stat(ep, &bst) != 0) { snprintf(cmd, sizeof cmd, "nice -n 15 gcc -O1 -w -o '%s' '%s/&.widgits/digipet/ops/event_page_op.c'", ep, HOUSE); if (os_shell(cmd)) {} }
             if (stat(pr, &bst) != 0 || stat(ep, &bst) != 0) { check(0, "PLAY_PAGE", "could not build prisc / event_page_op"); continue; }
             nf = 0; fld[nf++] = (char *)"RUN"; fld[nf++] = ep; fld[nf++] = pk; fld[nf++] = T; fld[nf++] = (char *)"--trigger"; fld[nf++] = tr; fld[nf++] = (char *)"--prisc"; fld[nf++] = pr; fld[nf++] = (char *)"--state"; fld[nf++] = sd; v = fld[0];
         }
@@ -280,7 +317,7 @@ int main(int argc, char **argv) {
             snprintf(RESULTS, sizeof RESULTS, "%s/%s", cdir, fld[1]);
             { struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); row("RUN|%lld|%s", (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000, cpath); }
         } else if (!strcmp(v, "CASE") && nf >= 2) snprintf(CASE, sizeof CASE, "%s", fld[1]);
-        else if (!strcmp(v, "SCRATCH")) { snprintf(T, sizeof T, "/tmp/hc_XXXXXX"); if (mkdtemp(T)) made_scratch = 1; else { T[0] = 0; check(0, "scratch", "mkdtemp failed"); } }
+        else if (!strcmp(v, "SCRATCH")) { if (os_mktemp(T, sizeof T)) made_scratch = 1; else { T[0] = 0; check(0, "scratch", "mkdtemp failed"); } }
         else if (!strcmp(v, "MKDIR") && nf >= 2 && T[0]) { expand(fld[1], a, sizeof a); snprintf(pa, sizeof pa, "%s/%s", T, a); mkdirs(pa); }
         else if (!strcmp(v, "COPY") && nf >= 3 && T[0]) {
             expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); snprintf(pa, sizeof pa, "%s/%s", HOUSE, a); snprintf(pb, sizeof pb, "%s/%s", T, b);
@@ -297,16 +334,10 @@ int main(int argc, char **argv) {
             { char d[P + 8]; snprintf(d, sizeof d, "%s", pa); char *sl = strrchr(d, '/'); if (sl) { *sl = 0; mkdirs(d); } }
             FILE *w = fopen(pa, "w"); if (w) { fputs(b, w); fclose(w); } else check(0, "write", pa);
         } else if (!strcmp(v, "RUN") && nf >= 2) {
-            char *av[RUNMAX + 2]; static char store[RUNMAX][P]; int ac = 0, pfd[2]; pid_t pid; int st = 0; size_t k = 0;
+            char *av[RUNMAX + 2]; static char store[RUNMAX][P]; int ac = 0;
             if (nf - 1 > RUNMAX) { check(0, "RUN", "too many arguments for a RUN row (RUNMAX): the extra ones would be dropped silently"); continue; }
             for (int i = 1; i < nf && ac < RUNMAX; i++) { expand(fld[i], store[ac], P); av[ac] = store[ac]; ac++; }
-            av[ac] = NULL; OUT[0] = 0;
-            if (pipe(pfd) != 0) continue;
-            fflush(stdout);
-            if ((pid = fork()) == 0) { dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]); if (T[0]) { if (chdir(T)) {} } execvp(av[0], av); _exit(127); }
-            close(pfd[1]);
-            { ssize_t r; while (k < sizeof OUT - 1 && (r = read(pfd[0], OUT + k, sizeof OUT - 1 - k)) > 0) k += (size_t)r; OUT[k] = 0; }
-            close(pfd[0]); waitpid(pid, &st, 0); last_exit = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
+            av[ac] = NULL; fflush(stdout); last_exit = os_run(av, T, OUT, sizeof OUT);
         } else if (!strcmp(v, "EXPECT_EXIT") && nf >= 3) { char seen[64]; snprintf(seen, sizeof seen, "exit=%d", last_exit); check(last_exit == atoi(fld[1]), fld[2], seen); }
         else if (!strcmp(v, "EXPECT_FILE") && nf >= 4 && T[0]) {
             char got[8192]; expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); rpath(pa, sizeof pa, a);
@@ -325,7 +356,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(v, "SNAPSHOT") && nf >= 3 && T[0]) {      /* SNAPSHOT | <name> | <abs file> | ... */
             int bad = 0; for (int i = 2; i < nf; i++) {
                 expand(fld[i], a, sizeof a);
-                if (a[0] != '/' || g_nsnap >= SNAPMAX) { check(0, fld[1], a[0] != '/' ? "SNAPSHOT takes absolute paths (use $HOUSE/...)" : "too many snapshot files"); bad = 1; continue; }
+                if (!os_is_abs(a) || g_nsnap >= SNAPMAX) { check(0, fld[1], !os_is_abs(a) ? "SNAPSHOT takes absolute paths (use $HOUSE/...)" : "too many snapshot files"); bad = 1; continue; }
                 snprintf(g_snap[g_nsnap].name, sizeof g_snap[0].name, "%s", fld[1]); snprintf(g_snap[g_nsnap].path, sizeof g_snap[0].path, "%s", a);
                 g_snap[g_nsnap].existed = access(a, F_OK) == 0; file_hash(a, g_snap[g_nsnap].hash, sizeof g_snap[0].hash);
                 snprintf(g_snap[g_nsnap].copy, sizeof g_snap[0].copy, "%s/.snap_%d", T, g_nsnap);
@@ -378,29 +409,28 @@ int main(int argc, char **argv) {
             if (miss[0]) { row("SKIP|%s|needs environment: %s", cpath, miss); break; }
         }
         else if (!strcmp(v, "SLEEP") && nf >= 2) usleep((useconds_t)atoi(fld[1]) * 1000);
-        else if (!strcmp(v, "SPAWN") && nf >= 3 && NSPAWNED < 64) {
-            char *av[RUNMAX + 2]; static char store[RUNMAX][P]; int ac = 0; pid_t pid;
+        else if (!strcmp(v, "SPAWN") && nf >= 3) {
+            char *av[RUNMAX + 2]; static char store[RUNMAX][P]; int ac = 0; long pid;
             if (nf - 2 > RUNMAX) { check(0, "SPAWN", "too many arguments (RUNMAX): the extra ones would be dropped silently"); continue; }
             for (int i = 2; i < nf && ac < RUNMAX; i++) { expand(fld[i], store[ac], P); av[ac] = store[ac]; ac++; }
             av[ac] = NULL; fflush(stdout);
-            if ((pid = fork()) == 0) { setpgid(0, 0); { int dn = open("/dev/null", O_RDWR); if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); } } if (T[0]) { if (chdir(T)) {} } execvp(av[0], av); _exit(127); }
-            setpgid(pid, pid); SPAWNED[NSPAWNED++] = pid; snprintf(b, sizeof b, "%d", (int)pid); var_set(fld[1], b);
+            if ((pid = os_spawn(av, T)) < 0) continue;
+            snprintf(b, sizeof b, "%ld", pid); var_set(fld[1], b);
         } else if (!strcmp(v, "WAIT_HAS") && nf >= 5 && T[0]) {
             char got[16384]; long long t0 = now_ms(), max = atoll(fld[3]); int ok = 0; expand(fld[1], a, sizeof a); expand(fld[2], b, sizeof b); rpath(pa, sizeof pa, a);
             do { if (rd_all(pa, got, sizeof got) >= 0 && strstr(got, b)) { ok = 1; break; } usleep(10000); } while (now_ms() - t0 <= max);
             { char seen[96]; snprintf(seen, sizeof seen, "not there after %lld ms", now_ms() - t0); check(ok, fld[4], seen); if (ok) printf("  (%s took %lld ms)\n", fld[4], now_ms() - t0); }
         } else if ((!strcmp(v, "EXPECT_ALIVE") || !strcmp(v, "EXPECT_DEAD")) && nf >= 3) {
             int alive; expand(fld[1], a, sizeof a);
-            if (atoi(a) > 0) waitpid((pid_t)atoi(a), NULL, WNOHANG);   /* reap a SPAWNed child that already exited: a zombie still answers kill(pid, 0) */
-            alive = atoi(a) > 0 && kill((pid_t)atoi(a), 0) == 0;
+            alive = atoi(a) > 0 && os_alive(atol(a));
             check(!strcmp(v, "EXPECT_ALIVE") ? alive : !alive, fld[2], alive ? "alive" : "dead");
         }
         else if (!strcmp(v, "EXPECT_OUT") && nf >= 3) { expand(fld[1], a, sizeof a); if (!a[0]) check(0, fld[2], "EMPTY expectation (a bar in the text? use \\p)"); else check(strstr(OUT, a) != NULL, fld[2], OUT); }
-        else if (!strcmp(v, "CLEAN")) { kill_spawned(); if (made_scratch && !strncmp(T, "/tmp/hc_", 8)) { nftw(T, rm_cb, 16, FTW_DEPTH | FTW_PHYS); T[0] = 0; made_scratch = 0; } }
+        else if (!strcmp(v, "CLEAN")) { os_kill_all(); if (made_scratch && os_is_scratch(T)) { nftw(T, rm_cb, 16, FTW_DEPTH | FTW_PHYS); T[0] = 0; made_scratch = 0; } }
     }
     fclose(f);
-    kill_spawned();   /* a case that forgot CLEAN leaves no background process either */
-    if (made_scratch && !strncmp(T, "/tmp/hc_", 8))
+    os_kill_all();   /* a case that forgot CLEAN leaves no background process either */
+    if (made_scratch && os_is_scratch(T))
         nftw(T, rm_cb, 16, FTW_DEPTH | FTW_PHYS);   /* a case that forgot CLEAN still leaves nothing behind */
     return 0;
 }
