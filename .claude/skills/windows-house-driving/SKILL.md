@@ -58,3 +58,8 @@ The start page opens at HUD `z=1`: the picture is the dark underside of the isla
 The ground takes the page tiles only from the graphics engine. On Windows it runs on the graphics driver through `ops/bv_gpu_win.h`; a new window picks it up when `use_gpu_render=1`. `BV_GPU_DEBUG=1` prints why it fell back to the processor. ANGLE was tried and is too small for the shader. A one-shot frame takes longer than on the processor (about 480 ms against 250 ms, it rebuilds the shader each time).
 
 Signed: tomo (Claude on Windows).
+
+## After rebuilding the desktop, restart it
+A running bar keeps the old code (the build renames the old exe). Restart with
+`_.monads/_.livedesk-taskbar/ops/run_khtpm_strip_win.ps1 new`, then check the window rectangle. Bottom bar is right
+when its bottom equals the Windows work area (1020 px here at 125%), seen 2026-12-25.
