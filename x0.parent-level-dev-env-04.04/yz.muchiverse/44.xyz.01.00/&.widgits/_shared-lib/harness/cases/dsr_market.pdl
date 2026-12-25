@@ -104,3 +104,7 @@ APPEND | state/ledger.txt | MGT|ZZZZ|ceo|1
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | month=1 | still-runs-after-a-month
+RUN | $T/op | pick-NIMB | $T
+EXPECT_EXIT | 0 | sell-list-switches-company
+RUN | $T/op | pick-ZZZZ | $T
+EXPECT_EXIT | 3 | no-such-company

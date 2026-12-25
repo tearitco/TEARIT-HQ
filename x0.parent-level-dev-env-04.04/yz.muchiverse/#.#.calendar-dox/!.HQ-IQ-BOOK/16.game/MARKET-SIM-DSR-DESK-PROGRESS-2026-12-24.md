@@ -11,7 +11,9 @@ Living document, started 2026-12-24. The reference game's own buttons are in [th
 | 6 | TICKER ON/OFF | Days pass only while on, 30 to a month. Speed 1 is 4 s a day, 100 about 7 days a second (our own rates) | Reference rates are slower at the top |
 | 9, 34 | Select Corp., watch Select | Change the company | Reference lists to pick from |
 | 12 | General | Companies ranked by price against book, in the news box | Reference opens a research menu |
-| 13, 14 | Buy, Sell | One lot of 100 at the current price, 1% fee | Reference asks percent and confirms |
+| 13 | Buy Stock | One lot of 100 at the current price, 1% fee | Reference asks percent and confirms |
+| 14 | Sell Stock | Lists your holdings with percent up or down; press one to switch to it, then Sell 100. jb uses this to check companies | Reference asks percent, warns about tax |
+| Quick Search | all nine | Each answers. Futures and options say you have none; Recall Search repeats the General ranking. A report stays open and follows the company you switch to | |
 | 15 | Buy or Sell | Opens a list in the news box: crude, gold, silver, wheat, corn, long and short government bonds, buy or sell one lot, 1% fee. Press 15 again to close. While open, later nav numbers move down the list | Reference opens separate desks with futures, options and short selling |
 | 16 | Management | List in the news box: Elect Me As CEO, Resign, Set Dividend Payout (0, 25, 50, 75%), Set Productivity Spending (0 to 3), Set Growth Rate (0, 5, 10, 20%). Needs more than half the shares | Reference also has restructure, antitrust suit, autopilot |
 | 31, 32 | My Corporations | Your share against the public; companies you control and dividends received. (Numbers shown with no list open) | No rival holders yet |
@@ -31,7 +33,7 @@ Bonds pay interest each month (long 7% a year, short 5%). Commodity and bond pri
 Each company has 1000 shares, traded 100 at a time. More than half is control. Selling below that ends your term. As chief executive you are paid 0.1% of book value times shares each month. Dividends come out of the month's earnings. Productivity spending costs book value now and raises earnings later. A higher growth target adds earnings but one month in ten an expansion fails.
 
 ## Says "not built yet"
-Game Options, Select Player, My News, Select (company), Entity Info, Financing, Other Trans, Misc Menu, Chart, List Futures, List Options, List Shareholders, Recall Search, Fill.
+Game Options, Select Player, My News, Select (company), Entity Info, Financing, Other Trans, Misc Menu, Chart, List Shareholders, Fill.
 
 ## Next
 1. Futures, options, short selling and corporate bonds.

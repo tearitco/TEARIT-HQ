@@ -51,6 +51,7 @@ int main(int argc, char **argv) {
         else { fprintf(stderr, "dsr_op: unknown setting %s\n", k); return 2; }
         if (!why) snprintf(row, sizeof(row), "MGT|%s|%s|%d", c->tick, key, v);
     }
+    else if (!strncmp(verb, "pick-", 5)) { if (dsr_find(&d, verb + 5) < 0) why = "No such company."; else snprintf(row, sizeof(row), "PICK|%s", verb + 5); }      /* from the Sell Stock list */
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */

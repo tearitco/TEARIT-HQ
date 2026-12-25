@@ -103,6 +103,13 @@ static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz
 
 static int clk_on, clk_speed = 50, clk_day; static long long clk_month;
 
+/* "up 3.2%" or "down 1.0%": what a holding is worth against what was paid for it, fee included. */
+static const char *pct(long long value, long long paid) {
+    static char b[4][24]; static int k; char *s = b[k = (k + 1) % 4]; long long t = paid > 0 ? (value - paid) * 1000 / paid : 0, a = t < 0 ? -t : t;
+    snprintf(s, 24, "%s %lld.%lld%%", t < 0 ? "down" : "up", a / 10, a % 10);
+    return s;
+}
+
 /* The news box shows either the headlines or the report a button asked for (REPORT|kind). At most 8 lines, so it fits the mid size. */
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     const DsrCo *c = &d->co[d->pick]; int n = 0;
@@ -133,10 +140,10 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         for (int i = 0; i < d->n; i++) {
             const DsrCo *m = &d->co[i]; if (!m->held) continue;
             value += m->held * m->price; paid += m->paid;
-            if (n < 6) LINE("%s  %lld shares at %s = %s  (gain %s)", m->tick, m->held, money(m->price), money(m->held * m->price), money(m->held * m->price - m->paid));
+            if (n < 6) LINE("%s  %lld shares at %s = %s  (%s)", m->tick, m->held, money(m->price), money(m->held * m->price), pct(m->held * m->price, m->paid));
         }
         if (!value) LINE("You hold no shares."); else LINE("Total value %s, paid %s", money(value), money(paid));
-    } else if (!strcmp(d->report, "market")) {
+    } else if (!strcmp(d->report, "market") || !strcmp(d->report, "recall")) {
         int used[DSR_MAX] = {0};
         *title = "GENERAL: CHEAPEST AGAINST BOOK";
         for (int k = 0; k < d->n && k < 8; k++) {
@@ -151,6 +158,16 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("TICKER runs the days. END TURN jumps a whole month.");
         LINE("Select Corp. changes the company. Buy and Sell trade it.");
         LINE("A report button opens its report; press it again to close.");
+    } else if (!strcmp(d->report, "sell")) {
+        *title = "SELL STOCK: press a company to look at it";
+    } else if (!strcmp(d->report, "futures")) {
+        *title = "LIST FUTURES CONTRACTS";
+        LINE("You have no futures contracts.");
+        LINE("Futures trading is not built yet.");
+    } else if (!strcmp(d->report, "options")) {
+        *title = "LIST PUT AND CALL OPTIONS";
+        LINE("You have no options.");
+        LINE("Options trading is not built yet.");
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
         LINE("%s (%s): %lld shares", c->name, c->tick, d->shares);
@@ -189,6 +206,15 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\nshow_mg=%d\ndiv=%d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
+    {      /* the Sell Stock list: one button per holding, with how far up or down it is */
+        int sell = !strcmp(d.report, "sell"), ns = 0;
+        for (int i = 0; sell && i < d.n && ns < 6 && off < sizeof(body) - 256; i++) {
+            const DsrCo *m = &d.co[i]; if (!m->held) continue;
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "sl_%d_tick=%s\nsl_%d_label=%s%s  %lld shares at %s  %s\n", ns, m->tick, ns, i == d.pick ? "> " : "", m->tick, m->held, money(m->price), pct(m->held * m->price, m->paid));
+            ns++;
+        }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sl=%d\nshow_sl=%d\n", ns, sell);
+    }
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
