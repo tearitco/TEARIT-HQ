@@ -227,6 +227,7 @@ function Invoke-BuildMissing {
     $runner = Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_sh_win.ps1"
     foreach ($s in @(@((Join-Path $APP "ops\+x\rpg_edit_hq.exe"), $runner, (Join-Path $APP "ops\build_rpg_edit_hq.sh")),
                      @((Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\page_start_op.exe"), $runner, (Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_page_start_op.sh")),
+                     @((Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\book_path_op.exe"), $runner, (Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_book_path_op.sh")),
                      @((Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\cpu_gate.exe"), $runner, (Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_cpu_gate.sh")),
                      @((Join-Path $PKG "ops\+x\pchq_board_projector.exe"), $runner, (Join-Path $PKG "ops\build_pchq_board_projector.sh")),
                      @((Join-Path $BV_DIR "ops\+x\bv_render_3d.exe"), (Join-Path $BV_DIR "scripts\build.ps1"), ""),
@@ -246,8 +247,13 @@ function Invoke-BuildPageHooks {
     if (-not (Test-Path -LiteralPath (Join-Path $front "gcc.exe")) -or -not (Test-Path -LiteralPath $hooks)) { return }
     $old = $env:Path; $env:Path = "$front;C:\msys64\mingw64\bin;$old"
     try {
-        foreach ($row in Get-Content -LiteralPath $hooks -Encoding UTF8 | Where-Object { $_ -like 'HOOK*' }) {
-            $out = Join-Path $HOUSE (($row.Split('|')[2]).Trim() -replace '/', '\')
+        $names = @(Get-Content -LiteralPath $hooks -Encoding UTF8 | Where-Object { $_ -like 'HOOK*' } | ForEach-Object { ($_.Split('|')[2]).Trim() })
+        # Walking in the Doom-rules books (doom, huum) goes through doom_event.sh, which stops (exit 9) when its tools are not built yet.
+        $walk = Join-Path $HOUSE "@.apps\piececraft-hq\ops\doom_event.sh"
+        if (Test-Path -LiteralPath $walk) { $names += [regex]::Matches((Get-Content -LiteralPath $walk -Raw), '@\.apps/[a-z0-9_-]+/ops/\+x/[a-z0-9_]+\.\+x') | ForEach-Object { $_.Value } }
+        $names += '@.apps/huum/ops/+x/huum_people_op.+x', '@.apps/huum/ops/+x/huum_chat_op.+x'      # that script names these two only through a loop
+        foreach ($name in ($names | Select-Object -Unique)) {
+            $out = Join-Path $HOUSE ($name -replace '/', '\')
             if (Test-Path -LiteralPath $out) { continue }
             $src = Join-Path (Split-Path (Split-Path $out)) ((Split-Path $out -Leaf) -replace '\.\+x$', '.c')
             if (-not (Test-Path -LiteralPath $src)) { Write-Warning "  page tool has no source: $src"; continue }

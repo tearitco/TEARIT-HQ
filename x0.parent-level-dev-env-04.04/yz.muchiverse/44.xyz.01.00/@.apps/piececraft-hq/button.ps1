@@ -35,6 +35,10 @@ if (Test-Path $MSYS) {
 # nonexistent path, and pc_menu_input never drained it.
 $HOUSE_DIR = Split-Path (Split-Path $CODE_DIR -Parent) -Parent
 
+# The house's C readers match keys at the start of a line. Windows PowerShell's -Encoding utf8 puts a byte-order mark there, so the first key was never found
+# (inbox_path in board_widget_bridge.txt: every command from the 3D view, the walking arrows among them, was dropped without a word).
+function Set-TextNoBom([string]$Path) { [IO.File]::WriteAllText($Path, ((@($input) -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding $false)) }
+
 function Get-Bin([string]$rel) {
     # Programs live in CODE_DIR even when SCRIPT_DIR is an instance DATA root.
     $exe = Join-Path $CODE_DIR ($rel + ".exe")
@@ -163,7 +167,7 @@ combat_resolution=
 treasury=50
 city_count=1
 game_state=setup
-"@ | Set-Content -LiteralPath $cfg -Encoding utf8
+"@ | Set-TextNoBom $cfg
     }
     foreach ($f in @("board.txt", "entities.txt")) {
         $fp = Join-Path $sysReal $f
@@ -184,7 +188,7 @@ inbox_path=pieces/system/widget_cmds/inbox.txt
 kind=board_game
 project_id=piececraft-hq
 display_name=Aomorai-editor
-"@ | Set-Content -LiteralPath (Join-Path $sysReal "board_widget_bridge.txt") -Encoding utf8
+"@ | Set-TextNoBom (Join-Path $sysReal "board_widget_bridge.txt")
     Copy-TreeLink (Join-Path $sysReal "board_widget_bridge.txt") (Join-Path $SESSION "pieces\system\board_widget_bridge.txt")
 
     # seed session empties
@@ -238,7 +242,7 @@ display_name=Aomorai-editor
             try { & $gen ([int][double]::Parse((Get-Date -UFormat %s))) 0 0 | Out-Null } finally { Pop-Location }
             foreach ($cf in @($cfg, (Join-Path $SESSION "pieces\system\config.txt"))) {
                 if (Test-Path -LiteralPath $cf) {
-                    ((Get-Content -LiteralPath $cf -Raw) -replace '(?m)^game_state=.*$', 'game_state=playing') | Set-Content -LiteralPath $cf -Encoding utf8
+                    ((Get-Content -LiteralPath $cf -Raw) -replace '(?m)^game_state=.*$', 'game_state=playing') | Set-TextNoBom $cf
                 }
             }
             $gameState = "playing"
