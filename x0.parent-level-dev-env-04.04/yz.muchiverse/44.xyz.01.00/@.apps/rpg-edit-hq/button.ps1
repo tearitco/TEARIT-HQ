@@ -51,6 +51,43 @@ function Invoke-InstanceInit {
     if ((Test-Path -LiteralPath $ac) -and -not ([System.IO.File]::ReadAllLines($ac) -cmatch '^aim=')) { [System.IO.File]::AppendAllText($ac, "# AIM (D147): crosshair + aim.txt in first person (aim=0 = off)`naim=1`naim_reach=4`n", $enc) }
 }
 
+# A second window (as open_board.sh): while an editor window is open, the next open gets its own data folder instances\<time>-<pid> and its own board folder, and kills nothing.
+function Get-EditorWindows {
+    Get-CimInstance Win32_Process -Filter "Name='khtpm_core_render.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like "*rpg-edit-hq*pchq-board.xhtpm*" }
+}
+function New-ExtraBoard {
+    $script:DATA = Join-Path $APP "instances\$([DateTimeOffset]::Now.ToUnixTimeSeconds())-$PID"
+    $script:BD = Join-Path $script:DATA "board"
+    New-Item -ItemType Directory -Force -Path (Join-Path $script:BD "state") | Out-Null
+    $here = Join-Path $APP "board"
+    foreach ($f in @("pchq-board.css","page_hooks.pdl","side_style.pdl","layout_runtime_keys.txt")) { if (Test-Path -LiteralPath "$here\$f") { Copy-Item -LiteralPath "$here\$f" -Destination "$($script:BD)\$f" } }
+    # vars= (the window line): state/ui.txt and state/pchq/ui.txt stay per window, the rest point back at the shared files (relative, so a path with spaces stays one token)
+    $lines = [System.IO.File]::ReadAllLines($BOARD_TPL)
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i].StartsWith("<window ")) { $lines[$i] = $lines[$i].Replace("../state/", "../../../state/").Replace(" state/prefs_ui.txt", " ../../../board/state/prefs_ui.txt").Replace(" state/ctx.txt", " ../../../board/state/ctx.txt").Replace(" gm_defaults.txt", " ../../../board/gm_defaults.txt") }
+    }
+    [System.IO.File]::WriteAllLines("$($script:BD)\pchq-board.xhtpm", $lines, (New-Object System.Text.UTF8Encoding $false))
+    $script:BOARD_TPL = "$($script:BD)\pchq-board.xhtpm"
+}
+# Per window: the sidebar switches, and which feed the window reads (open_board.sh)
+function Set-BoardState {
+    $st = Join-Path $script:BD "state"; New-Item -ItemType Directory -Force -Path $st | Out-Null
+    $enc = New-Object System.Text.UTF8Encoding $false
+    if (-not (Test-Path -LiteralPath "$st\sides.txt")) { [System.IO.File]::WriteAllText("$st\sides.txt", "side_left=`nside_right=1`n", $enc) }
+    $a = $APP -replace '\\','/'; $d = $script:DATA -replace '\\','/'; $b = $script:BD -replace '\\','/'
+    [System.IO.File]::WriteAllText("$st\feed_sync.pdl", "FEEDS | $a/state/feeds`nSHARED | $a/state`nWORLD | $d/pieces/world_01/state.txt`nPICK | chat_ui.txt | $a/state/ui_chat_%v.txt | $a/state/flag_chatmode.txt | $b/state/flag_chatmode.txt | edit`n", $enc)
+}
+# The game pad (open_board.sh): one daemon per house, always started (it waits for a pad). Each window lists it, and wait_owner_win.ps1 ends it when the last editor window is gone.
+function Invoke-EnsureJoystick {
+    $exe = Join-Path $OPS_DIR "+x\khtpm_joystick_daemon.exe"
+    if (-not (Test-Path -LiteralPath $exe)) { Write-Host "  joystick daemon not built (build_khtpm_strip_win.ps1): no game pad"; return }
+    $p = Get-CimInstance Win32_Process -Filter "Name='khtpm_joystick_daemon.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -eq $exe } | Select-Object -First 1
+    $id = if ($p) { $p.ProcessId } else { (Start-Process -FilePath $exe -ArgumentList "`"$($HOUSE -replace '\\','/')`"","joy0" -WindowStyle Hidden -PassThru).Id }
+    [System.IO.File]::WriteAllText((Join-Path $script:DATA "pieces\system\window_owned.txt"), "$id`n")
+    Write-Host "  joystick daemon pid=$id"
+}
+
 function Get-BvSessionRow {
     # ledger_peers row for this instance, or $null. PRISC_PROJECT_ROOT must be
     # the DATA root (the projector's host_root), same as find_board_session.
@@ -59,7 +96,7 @@ function Get-BvSessionRow {
     $env:PRISC_PROJECT_ROOT = $DATA
     $out = & $peers widget 2>$null
     foreach ($line in $out) {
-        if ($line -match '\|board-viewer:rpg-edit-hq-pchq\|(\d+)\s*$') {
+        if ($line -match ("\|board-viewer:" + [regex]::Escape((Split-Path -Leaf $DATA)) + "\|(\d+)\s*`$")) {
             $pidv = [int]$Matches[1]
             if (-not (Get-Process -Id $pidv -ErrorAction SilentlyContinue)) { continue }
             # A live launcher pid is not a live ENGINE (proven live
@@ -207,7 +244,11 @@ function Invoke-Run {
     if (-not (Test-Path -LiteralPath $RENDER_BIN)) { Write-Error "MISSING $RENDER_BIN (build the strip first)"; return 1 }
     if (-not (Test-Path -LiteralPath $BOARD_TPL)) { Write-Error "MISSING $BOARD_TPL"; return 1 }
     Invoke-BuildMissing
+    $script:BD = Join-Path $APP "board"
+    $extra = [bool](Get-EditorWindows)
+    if ($extra) { New-ExtraBoard; Write-Host "  an editor window is already open: this one gets its own data, $DATA" }
     Invoke-InstanceInit
+    Set-BoardState
     $open = Get-OpenBook; $book = $open[0]; $page = $open[1]      # read before the engine starts: it may write its own page
     Invoke-Export3d
     [void](Invoke-EnsureEngine)
@@ -215,30 +256,27 @@ function Invoke-Run {
     # board-viewer engine session (once): ledger-checked, detached like
     # open_pchq_board.sh's start_engine (a job-hosted session dies with it).
     if (-not (Get-BvSessionRow)) {
-        Write-Host "  starting board-viewer widget for rpg-edit-hq-pchq..."
+        Write-Host "  starting board-viewer widget for $(Split-Path -Leaf $DATA)..."
         $bvBtn = Join-Path $BV_DIR "button.ps1"
         Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$bvBtn,'run-widget',$DATA `
             -WorkingDirectory $BV_DIR -WindowStyle Hidden | Out-Null
         $ok = $false
-        for ($i = 0; $i -lt 45; $i++) {
+        for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep -Seconds 2
             if (Get-BvSessionRow) { $ok = $true; break }
         }
-        if (-not $ok) { Write-Warning "  widget session did not register in ~90s - opening window anyway (projector will show loading until it does)" }
+        if (-not $ok) { Write-Warning "  widget session did not register in ~3 min - opening window anyway (projector will show loading until it does)" }
     } else {
         Write-Host "  board-viewer session already live"
     }
 
     Invoke-EnsureDaemon
 
-    # single-instance replace: this template's renderer + its projector.
-    $tplWin = $BOARD_TPL -replace '\\', '\'
-    Get-CimInstance Win32_Process -Filter "Name='khtpm_core_render.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.CommandLine -like "*$tplWin*" } |
-        ForEach-Object { Write-Host "  replacing board window pid=$($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    Get-Process -Name pchq_board_projector -ErrorAction SilentlyContinue |
-        ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
-    Start-Sleep -Seconds 1
+    # no editor window is open here unless this is an extra one: then nothing is replaced. Otherwise clear a leftover projector.
+    if (-not $extra) {
+        Get-Process -Name pchq_board_projector -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 1
+    }
 
     # spawn the window with PCHQ_PKG set (open_board.sh exports it; PS 5.1
     # Start-Process has no -Environment, so use ProcessStartInfo).
@@ -251,6 +289,7 @@ function Invoke-Run {
     $proc = [System.Diagnostics.Process]::Start($psi)
     Write-Host "  board window pid=$($proc.Id) (PCHQ_PKG set)"
     [System.IO.File]::WriteAllText((Join-Path $DATA "pieces\system\board_window.pid"), "$($proc.Id)`n")      # the engine and viewer launchers end their stack when this window is gone
+    Invoke-EnsureJoystick
     Start-Sleep -Seconds 3
 
     # book confirms (open_board.sh tail): START_MAP, wait for map_id, SET_DESK.
@@ -266,7 +305,7 @@ function Invoke-Run {
     Write-Host "  sent CONFIRM_SET_DESK:$page"
     # once the page has loaded: the cursor goes to the page start cell (or its middle), then the sidebars used last come back (open_board.sh tail)
     Start-Sleep -Seconds 8
-    $ps = Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\page_start_op.exe"; $bs = Read-Key (Join-Path $APP "board\state\ui.txt") "bv_session"
+    $ps = Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\page_start_op.exe"; $bs = Read-Key (Join-Path $BD "state\ui.txt") "bv_session"
     if ($bs -and (Test-Path -LiteralPath $ps)) { Write-Host "  $(& $ps ($DATA -replace "\\","/") $book $page $bs)" }
     foreach ($t in @(@("edit_prefs.exe", "show"), @("pal_side.exe", "restore"))) { $x = Join-Path $APP "ops\+x\$($t[0])"; if (Test-Path -LiteralPath $x) { & $x ($HOUSE -replace "\\","/") $t[1] | Out-Null } }
     return 0
@@ -290,6 +329,7 @@ function Invoke-Check {
 }
 
 function Invoke-Kill {
+    Get-CimInstance Win32_Process -Filter "Name='khtpm_joystick_daemon.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -like "$OPS_DIR*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Get-CimInstance Win32_Process -Filter "Name='khtpm_core_render.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -like "*pchq-board.xhtpm*" } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host "stopped board window $($_.ProcessId)" }
