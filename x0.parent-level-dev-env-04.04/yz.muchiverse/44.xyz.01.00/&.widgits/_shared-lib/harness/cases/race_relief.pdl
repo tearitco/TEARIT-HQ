@@ -19,3 +19,10 @@ EXPECT_OUT | rc=3 | NEGATIVE-a-file-that-is-not-an-atlas-is-refused
 RUN | sh | -c | cp $HOUSE/@.apps/races/races-pchq/pieces/system/maps/races/kang/cells.rgba $T/at.rgba; cp $T/at.rgba $T/at0.rgba; $T/gr.+x $T/at.rgba 1; cmp -s $T/at.rgba $T/at0.rgba; echo changed=$?; cmp -l $T/at.rgba $T/at0.rgba \p awk '{ t=int(((($1-1)/4)%768)/48); if (t!=1) off++ } END{ print "other-tiles-touched=" off+0 }'
 EXPECT_OUT | changed=1 | the-grass-tile-was-painted
 EXPECT_OUT | other-tiles-touched=0 | no-other-tile-of-the-atlas-was-touched
+# 2026-12-24 spawn corner and the board cache. The page loader spawns the cursor from the glyph in the first 16 x 16 chunk, so that corner must stay flat (no hill letter); the board is cached by a hash of the track file (board.stamp): a second run is `cached`, a changed track file rebuilds (NEGATIVE control: the cache must be able to miss).
+RUN | sh | -c | head -16 $T/a/map.txt \p cut -c1-16 \p grep -c '[ACDEFGIJLMNO]'; echo
+EXPECT_OUT | 0 | the-first-16-x-16-chunk-has-no-hill-letter
+RUN | sh | -c | $T/rt.+x $T/t.pdl $T/a
+EXPECT_OUT | board=cached | an-unchanged-track-file-does-not-rebuild-the-board
+RUN | sh | -c | sed 's/^RELIEF .*/RELIEF \p 10 \p 12 \p 40 \p 4 \p 30/' $T/t.pdl > $T/t4.pdl; $T/rt.+x $T/t4.pdl $T/a
+EXPECT_OUT | board=built | NEGATIVE-a-changed-track-file-rebuilds-the-board

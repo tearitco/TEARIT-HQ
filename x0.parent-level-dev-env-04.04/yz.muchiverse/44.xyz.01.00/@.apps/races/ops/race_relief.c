@@ -21,7 +21,8 @@ __attribute__((unused)) static int rl_levels(unsigned char *lev, const char *map
         if (y > 0 && D[i - W] > nd) { D[i - W] = nd; q[qt++] = i - W; } if (y + 1 < H && D[i + W] > nd) { D[i + W] = nd; q[qt++] = i + W; } }
     if (ramp < 1) { ramp = 1; }
     if (scale < 1) { scale = 1; }
-    for (size_t i = 0; i < n; i++) { lev[i] = 0; if (D[i] <= flat || amp <= 0) continue;
+    for (size_t i = 0; i < n; i++) { lev[i] = 0; if (D[i] <= flat || amp <= 0) { continue; }
+        if ((i % W) < 16 && (i / W) < 16) { continue; }   /* the page loader spawns the cursor from the glyph in the first 16 x 16 chunk (pc_generate_chunk): keep that corner FLAT so the cursor starts one level above the floor */
         double t = (double)(D[i] - flat) / (double)ramp; if (t > 1) t = 1; double s = t * t * (3 - 2 * t);
         double nz = 0.5 + 0.5 * pn_fbm2(seed, (double)(i % W) / scale, (double)(i / W) / scale, 4, 0.5); if (nz < 0) nz = 0; if (nz > 1) nz = 1;
         int L = (int)floor(amp * s * (0.12 + 0.88 * nz) + 0.5); if (L > RL_MAXLV) L = RL_MAXLV; if (L < 0) L = 0; lev[i] = (unsigned char)L; }
