@@ -253,3 +253,11 @@ PROPOSED reading (not confirmed): crime is a move inside the rules, with cost, r
 TOLD, more precisely: like GTA's jail, plus "my lawyer" and lawsuits.
 
 PROPOSED pieces: an offence record; a chance of being caught; arrest and jail that costs time (turns) and limits what you can do; a lawyer you hire, whose quality and fee change the odds and the sentence; lawsuits filed by and against companies and players, ending in settlement, fine or judgment. The played game already has a law firm setting, harassing lawsuits, antitrust suits and news of rulings to learn from (SEEN).
+
+## 18. Governments (TOLD, 2026-12-24)
+
+Civ-like governments, with elections and tech trees for governments.
+
+PROPOSED: a government is a player with a treasury, taxes, laws and courts (which decide section 17's cases), leaders chosen by election, and a tech tree that changes what laws and industries are possible. Companies and players feel it through tax, regulation and antitrust.
+
+Already in the house to build on: `CIV-RPGCE-DESIGN.md`, `CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md`, the civ rules drafts on research and diplomacy (their names say not read in full), and the `gov_*` pieces and `tax_loop` in WSR Preferred. Not re-read for this note.
