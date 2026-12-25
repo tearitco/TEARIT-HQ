@@ -38,3 +38,5 @@ Company share counts are per company (`c->shares`); a closed company has 0.
 
 ## Time (jb: very important)
 Days move with the ticker at the Settings speed; a turn is transactions, never a month. See the time rules in the 16.game rules doc.
+
+Date and time come from the house clock lc_clock (ops/dsr_clock.h). Reuse house modules before writing new ones (jb, 2026-12-25): search the design docs first.

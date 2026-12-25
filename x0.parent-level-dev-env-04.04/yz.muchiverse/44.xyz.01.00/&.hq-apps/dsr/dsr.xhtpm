@@ -128,7 +128,7 @@
 <item label="Entity Info" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-entity'"/>
 <item label="General" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-market'"/>
 </row>
-<text label="Date: month ${month}, day ${day}" class="quiet ${sz}"/>
+<text label="Date: ${gamedate}" class="quiet ${sz}"/>
 <text label="Player: you   Transactions Remaining: ${moves_left}" class="quiet ${sz}"/>
 </panel>
 <panel id="box-transactions${zi}">

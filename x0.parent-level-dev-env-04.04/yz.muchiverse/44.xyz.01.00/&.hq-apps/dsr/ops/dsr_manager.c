@@ -238,6 +238,8 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held + dsr_goods(&d)), money(d.cash + held + dsr_goods(&d)), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
+    { char dp[PB], gd[32] = "2027-01-01"; snprintf(dp, sizeof(dp), "%s/state/date.txt", pkg); FILE *df = fopen(dp, "r"); if (df) { if (fscanf(df, "%31s", gd) != 1) gd[0] = 0; fclose(df); }
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%s\n", gd); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
@@ -286,6 +288,7 @@ static void publish(const char *pkg) {
     write_small_file(path, body);
 }
 
+#include "dsr_clock.h"
 static void append_row(const char *ledger, const char *row) {
     FILE *f = fopen(ledger, "a"); if (!f) return;
     fprintf(f, "%s\n", row); fclose(f);
@@ -304,11 +307,9 @@ int main(int argc, char **argv) {
         long long size = stat(ledger, &st) == 0 ? (long long)st.st_size : 0;
         if (size != seen) { seen = size; publish(pkg); }
         if (!clk_on) last_day = now_ms();
-        else if (now_ms() - last_day >= 4000 - (clk_speed - 1) * 39) {      /* speed 1: a day in 4 s; speed 100: about 7 a second */
-            char row[64];
-            if (clk_day >= 29) snprintf(row, sizeof(row), "TICK|%lld", clk_month + 1);
-            else snprintf(row, sizeof(row), "DAY|%lld|%d", clk_month, clk_day + 1);
-            append_row(ledger, row); last_day = now_ms();
+        else if (now_ms() - last_day >= 500) {      /* the house clock moves the days; see dsr_clock.h */
+            char op[PB], ms[32]; snprintf(op, sizeof(op), "%s/ops/+x/dsr_op.+x", pkg); snprintf(ms, sizeof(ms), "%lld", now_ms() - last_day);
+            last_day = now_ms(); const char *run[] = {"clock", pkg, ms, 0}; dsr_run(op, run, 0, 0);
         }
         struct timespec ts = {0, 100 * 1000 * 1000L};
         nanosleep(&ts, NULL);

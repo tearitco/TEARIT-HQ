@@ -67,3 +67,12 @@ costs nothing. Two computer players (`BOTS`) then act, with our own simple rule:
 buy a lot of the cheapest company at or below book. Their shares count against what you can buy. Liquidation pays them.
 Correction: a turn is NOT a month (see the time rules below). Differences from the real game: their strategy is ours, and they do not take control or
 borrow. Harness 63/63; seen on screen. This finishes item 1 of the sprint order.
+
+## Time now comes from the house clock (2026-12-25)
+The desk reuses `lc_clock` (`&.widgits/livedesk-clock`, design in `08-roadmap/design-docs/CLOCK-AS-THE-PLAY-SPINE-DESIGN.md`):
+its rate moves time and its calendar writes the date, from 2027-01-01. The desk has its own clock `dsrclock` under its
+`state/` folder, so the desktop clocks are untouched. `dsr_op clock <ms>` steps it and writes one DAY row per game day
+(`ops/dsr_clock.h`). Ticker speed sets the rate (x21600 at speed 1, a day in 4 s). No clock daemon runs.
+The market month is still 30 ledger days (interest, book growth), while the date shown is the real calendar.
+Windows: `lc_clock` now builds with the harness's gcc front (`&.widgits/_shared-lib/harness/ops/+x/win-path`), via
+`livedesk-clock/ops/build.ps1`. Other house time code not reused yet: piececraft's `pc_clock_daemon.c`, MSR `wsr_clock.c`.

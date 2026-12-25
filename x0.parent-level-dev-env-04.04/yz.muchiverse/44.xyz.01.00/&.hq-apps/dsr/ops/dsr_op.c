@@ -5,6 +5,48 @@
 /* the value listed after the current one; for a list that is not all rising */
 static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++) if (v[k] == now) return v[(k + 1) % n]; return v[0]; }
 
+#include "dsr_clock.h"
+/* bring the desk's house clock and the ledger to the same day. real_ms > 0 lets the clock run that long first. */
+static void clock_sync(const char *pkg, long long real_ms, int fresh) {
+    char bin[4096], root[4096], state[4200], date[128] = "", rate[32] = "", ln[256], num[64], want[32];
+    snprintf(bin, sizeof bin, "%s/lc_clock.+x", pkg);
+    FILE *f = fopen(bin, "rb"); if (f) fclose(f); else snprintf(bin, sizeof bin, "%s/../../&.widgits/livedesk-clock/ops/+x/lc_clock.+x", pkg);
+    snprintf(root, sizeof root, "%s/state", pkg);
+    snprintf(state, sizeof state, "%s/#.desktop/clocks/dsrclock.pdl", root);
+    const char *del[] = {root, "del", "dsrclock", 0}, *mk[] = {root, "new", "dsrclock", "user", "market desk", 0};
+    const char *step0[] = {root, "step", "0", 0};
+    if (fresh) dsr_run(bin, del, 0, 0);
+    Dsr d; if (!dsr_load(pkg, &d)) return;
+    long long have = d.month * 30 + d.day, at = 0;
+    if (!(f = fopen(state, "r"))) {
+        dsr_run(bin, mk, 0, 0);
+        snprintf(num, sizeof num, "%lld", DSR_EPOCH0 + have * 86400000LL);
+        const char *set[] = {root, "cmd", "dsrclock", "settime", num, 0}; dsr_run(bin, set, 0, 0); dsr_run(bin, step0, 0, 0);
+    } else fclose(f);
+    snprintf(want, sizeof want, "x%lld", 86400000LL / (4000 - (d.speed - 1) * 39));      /* speed 1: a day in 4 s */
+    for (int pass = 0; pass < 2; pass++) {
+        at = 0; rate[0] = 0;
+        if ((f = fopen(state, "r"))) { while (fgets(ln, sizeof ln, f)) { sscanf(ln, "game_time_epoch_ms=%lld", &at); sscanf(ln, "rate=%31s", rate); } fclose(f); }
+        if (pass) break;
+        long long behind = have - (at - DSR_EPOCH0) / 86400000LL, queued = 0;
+        if (behind > 0) { snprintf(num, sizeof num, "%lldd", behind); const char *adv[] = {root, "cmd", "dsrclock", "advance", num, 0}; dsr_run(bin, adv, 0, 0); queued = 1; }
+        if (strcmp(rate, want)) { const char *set[] = {root, "cmd", "dsrclock", "rate", want, 0}; dsr_run(bin, set, 0, 0); queued = 1; }
+        if (queued) dsr_run(bin, step0, 0, 0);
+        if (real_ms > 0) { snprintf(num, sizeof num, "%lld", real_ms); const char *run[] = {root, "step", num, 0}; dsr_run(bin, run, 0, 0); }
+    }
+    long long ahead = (at - DSR_EPOCH0) / 86400000LL - have;
+    if (real_ms > 0 && ahead > 0) {
+        char path[4200]; snprintf(path, sizeof path, "%s/ledger.txt", root);
+        for (int i = 0; i < ahead && i < 30; i++) {
+            if (!dsr_load(pkg, &d) || !(f = fopen(path, "a"))) break;
+            if (d.day >= 29) fprintf(f, "TICK|%lld\n", d.month + 1); else fprintf(f, "DAY|%lld|%d\n", d.month, d.day + 1);
+            fclose(f);
+        }
+    }
+    const char *gd[] = {root, "gamedate", "dsrclock", "en", 0};
+    if (dsr_run(bin, gd, date, sizeof date) == 0 && strlen(date) >= 10) { char path[4200]; snprintf(path, sizeof path, "%s/date.txt", root); if ((f = fopen(path, "w"))) { fprintf(f, "%.10s\n", date); fclose(f); } }
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir>\n"); return 2; }
     const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[160], path[4096]; const char *why = NULL;
@@ -14,6 +56,7 @@ int main(int argc, char **argv) {
         printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none");
         return 0;
     }
+    if (!strcmp(verb, "clock")) { if (d.on && argc > 3) clock_sync(pkg, atoll(argv[3]), 0); return 0; }
     static char todo_why[96];
     if (!strncmp(verb, "todo-", 5)) {      /* a button on the desk whose function does not exist yet says so */
         snprintf(todo_why, sizeof(todo_why), "%.60s is not built yet.", verb + 5);
@@ -103,5 +146,6 @@ int main(int argc, char **argv) {
     int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
     fseek(f, 0, SEEK_END);
     fprintf(f, "%s%s\n", half ? "\n" : "", row); fclose(f);
+    if (!why && (!strcmp(verb, "new") || !strcmp(verb, "end-turn") || !strcmp(verb, "month"))) clock_sync(pkg, 0, !strcmp(verb, "new"));
     return why ? 3 : 0;
 }
