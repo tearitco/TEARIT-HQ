@@ -1,0 +1,64 @@
+# NIGHT 84 — The Pink Ghost Test: AI Entities You Can Drop In, and the Free Workers That Build Them
+# ====================================================================
+# Title: "NIGHT 84 — The Pink Ghost Test: AI Entities You Can Drop In, and the Free Workers That Build Them"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (en-US-AnaNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Topic: 2026-12-25. The owner explains the real product: drop-in, trainable AI entities (agents) that users mine, trade, train and deploy to a PvP army or to work; the games are the gym. What exists in miniature (rival_pick_op, the training verb, the job ledger), what the free workers did today (9 jobs, 18 attempts, 8 modules, five holes only reading found), the traps, and the honest not-done list.
+# Labels used below: RAN = run and the result looked at, READ = read in a document and not re-run, OPEN = not built or not verified.
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 83.
+
+**THE NARRATOR:** Christmas morning. The party banner is still up, but somebody has taped a second sign under it, in the owner's handwriting. It says: the product is the pink ghost. Maxine puts down her coffee and asks what that means. Tomo is already at the whiteboard.
+
+**TOMO:** In the old maze game there were four ghosts, and each one chased Pac-Man in a different way. One ambushed, one followed, one wandered. Now imagine you could lift the pink ghost out of that game, drop it into a different game, and it still behaves like the pink ghost. That is the product. A small AI character you can drop in, train, change, and sell.
+
+**MAXINE:** Sell. Good. I like that word. But earlier today I wrote a very long spreadsheet that said the company was worth a pile of money, and the owner told me I had misunderstood the vision.
+
+**RAHWEH:** You valued the code in human months. The code was written by agents. That was the wrong ruler, and it is retracted. Say it once and move on.
+
+**MAXINE:** Retracted. So what is the right ruler?
+
+**TOMO:** What the entity can do. The owner says Asa, Ava, the terumon, and your clones are all agents. Somebody mined them or traded for them. They train in an army for the arena, the way the old chimochio bots mined and fought. Or they go to work: build a level, do game-dev homework, write marketing, chat. Same agent, two jobs. And everything else we built, the games, the phones, the chain, is the gym where they get raised.
+
+**THE NARRATOR:** Rahweh, who reviews everything and trusts nothing, asks the question that matters. What exists today, and what is only a dream.
+
+**RAHWEH:** One small thing exists and it is real. It is called rival pick. About one hundred and fifty lines of C. You give it a rival, a seed, and a list of legal moves. It scores each move by the rival's style weight times ten, plus a little hash noise, and returns one move. Same input, same answer, every time. RAN, with thirty hand values and seven checks passing.
+
+**MAXINE:** That is a pink ghost?
+
+**RAHWEH:** It is the shape of one. The host game says what is legal. The entity picks one verb. The host does the acting. If a different game can say the same sentence, the same entity works there. That is the drop-in contract, and it is already one line of a command.
+
+**TOMO:** And the expected answers did not come from the worker. I wrote an independent oracle, a few lines of awk, and I gave it a fixture rival with every weight equal, so only the hash decides. If the worker had ignored the hash, the picks would not vary with the seed. They vary. Three different moves over four seeds.
+
+**THE NARRATOR:** Then came the part that Rahweh likes best, which is the holes.
+
+**RAHWEH:** Three ops were written today by free workers on the Mac. All three passed their judges. All three were wrong in ways the judges could not see. One printed unchanged stats and exited zero when a mushroom had an unknown kind, a silent no-op. One could overflow a sixty-four-bit number on a huge price. And rival pick silently cut any verb longer than two hundred fifty-five bytes, accepted an empty verb name, and let a doubled comma slide through, because the string splitter quietly skips empty pieces. Five holes. I found them by reading every line. A judge proves the hand values. Only reading proves the code.
+
+**MAXINE:** Fine, but let me do my job. How much did all this cost?
+
+**TOMO:** Zero dollars. Nine jobs, eighteen attempts, eight modules accepted. One model, iceman, was accepted seven times out of nine. One model, subq-savant, wrote no file at all, five times out of five, so we moved it off the front of the list. After that, three jobs in a row were accepted on the first try. That is a measured table from this very day, and the sample is small, and I will say so every time.
+
+**MAXINE:** You said eight modules, but nine jobs.
+
+**RAHWEH:** One job failed. It was the ledger writer, and the failure was ours. We named the output file the same as the input, and the runner deletes the output name before every attempt. So four different models never saw the original program. They rebuilt it from a binary and changed its command line. I rejected all four and wrote the twenty-seven lines by hand. Then I wrote the lesson down where the next agent will find it.
+
+**THE NARRATOR:** There was a second trap, in the manual itself. The skill file said the runner had three slots. It has one global lock. A second job prints busy. The note was wrong, and I believed it until the runner told me otherwise. It is corrected, with a date.
+
+**MAXINE:** And the ledger?
+
+**TOMO:** That is the point of the whole night. Every attempt now writes one row. Job name, the machine, the model, the seconds, the verdict. The first three live rows are all accepts on the Mac, in sixty-one, twenty-four, and two hundred sixty-nine seconds. Each row is one thing the attrition model can count. A work ledger for agents doing jobs is the same ledger a user's Asa would write when she builds a level for the owner. The free worker pipeline is not a side project. It is work mode, for our own agents, a task, a judge, a row.
+
+**RAHWEH:** Now the honest list. Learning from the verdicts is not built. No weight changes after a win or a loss. A pack has never run in a second game. The food and the real estate for the digipets are on paper only. Tokens are still not measured, every row says not applicable. The earlier scorecard is still uncommitted, on purpose. And the review I asked Grok to do waited, because the co-lab window was closed and then Grok was down.
+
+**MAXINE:** And the first claim to test? The one in the owner's promise, that you do not need a doctorate.
+
+**TOMO:** The owner and I test it first, on ourselves. If we cannot raise an entity by playing, nobody else can either. In house first. The outside world comes later.
+
+**THE NARRATOR:** They agree on the next two steps. First, wrap rival pick as a proper pack, and keep all thirty hand values passing, byte for byte. Second, the pink ghost test itself: the same pack drives an enemy in the title game and in a second small game, and a harness case asserts the same observation gives the same verb in both. If that fails, the product is not real yet. If it passes, it is the first honest picture of the thing.
+
+**MAXINE:** I will put one line in the spreadsheet. It says, we measure what an agent can do, in accepted jobs, not in months.
+
+**RAHWEH:** Good. Merge is clean, the file names are safe on Windows, the work is pushed. The rest is the next block. To the pink ghost.
+
+**TOMO:** To the pink ghost, and to whoever raises one first.
+
+**THE NARRATOR:** The banner stays up. The sign underneath is still taped on crooked. Somewhere in the ledger, a new row waits to be written.

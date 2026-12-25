@@ -3,6 +3,10 @@
 
 > 💬 **Owner, 2026-12-25 (OWNER):** "the product is almost an AI engine drop in for games and businesses ... like you might have different pac-man AI, that you may want to use the 'pink ghost' for one game ... like RPG Maker / Mario Maker you can just drop in AI enemies. I want to sell those 'AI enemies' as a product and also have users create and sell their own on our platform. Everything else is just a demo / environment / gym for them. They are like digipets and need food, real estate etc, that will be farmed from simulations and give players value who want to use these for gaming / trading. It all feeds from the AI value. The promise is: **AI you can train / modify / use for whatever you want without a PhD, using our gamified platform.**"
 
+## 0. 📍 Scope decision (OWNER, 2026-12-25, later): in-house value first
+> 💬 "This is an in-house value tool first. Stop worrying about out-house so much. Agents is more than enough. The PhD claim is a UX claim you and I will make first."
+**What this changes:** (1) the first customers are **our own agents and the owner**: an entity that makes our own work cheaper and better is already the product working; (2) the first test of "no PhD" is **the owner and Claude raising an entity by playing**, not a stranger; (3) the marketplace, creator payouts, terms, tax and outside customers are **LATER and outward**: they stay in the doc as direction, not as work; (4) the audience of every doc, op and case is an **agent** (stable verbs, deterministic replay, a ledger row for every attempt); human UX comes after agents can use it. Roadmap items marked *(outward, later)* below are not scheduled.
+
 ## 1. 🎯 The product in five lines
 1. **The unit of sale is an *entity pack*:** a small, inspectable bundle (brain + needs + verbs + training history) that a host game or business tool drops in to drive a character or an agent.
 2. **Buyers** drop it into their own game or tool. **Creators** train or modify packs on our platform and sell them. **The platform** takes a share (terms ❓, later).
@@ -56,10 +60,10 @@ So an entity is not only a game enemy. It is a **general agent that a user owns,
 | S3 | **Learning that a stranger can see:** the arena or the host verdict updates the pack's weights by a Laplace rule (`train.pdl`); a graph of win rate against opponents over games | "train without a PhD" | win rate of a trained pack beats its untrained self on held-out seeds; hand values for the update |
 | S4 | **Rating:** an Elo-style rating per pack from harness-judged matches (the arena rows already exist for pets) | buyers can compare entities | ratings reproduce from the ledger alone |
 | S5 | **Needs and home:** food and a place, farmed from a simulation tick, tied to the pack's receipt | the digipet economy | a pack left unfed loses a stat by a rule row, replayable |
-| S6 | **Creator path:** edit a pack's weights in a gamified screen; export; a listing row with the hash and receipt | users make and sell | a stranger test: someone who has never seen the repo changes an entity in under 10 minutes |
+| S6 | *(outward, later)* **Creator path:** edit a pack's weights in a gamified screen; export; a listing row with the hash and receipt | users make and sell | a stranger test: someone who has never seen the repo changes an entity in under 10 minutes |
 | S7 | **Cost per accepted module** (tokens and seconds in every `JOBROW`) | the factory's own margin | tokens stop being `na` |
 | S8b | **Work mode:** an entity takes ONE bounded job (a task file plus a judge, for example a level-building task judged by the existing level checks), earns EXP on an accepted result and loses on a rejected one; the army roster assigns it | agents are workers, not only fighters | the accepted-job rate of a trained entity beats its untrained self on held-out tasks; every attempt is a `JOBROW` |
-| S8 | **Marketplace and terms** | selling | ❓ needs legal and tax advice; not engineering |
+| S8 | *(outward, later)* **Marketplace and terms** | selling | ❓ needs legal and tax advice; not engineering |
 The 10-minute loop (mushrooms, evolution, trade) is **S3 in costume**: the mushroom is the training signal, evolution is a policy upgrade, trade is the marketplace. That is why it was the right demo to build first.
 
 ## 5. 🧠 "Augmented FSM, attention, RL concept banks": the claim, split into tests
@@ -75,20 +79,20 @@ All four are cheap, CPU-only and each has a number that can go the wrong way. �
 The free-worker pipeline is how *we* build packs, environments and adapters cheaply (8 modules accepted, 0 dollars, a ledger of every attempt). The same pattern is what the **customer** gets: draft, judge, repair, record. "AI you can train without a PhD" and "our own modules come from free workers under a judge" are the same mechanism at two scales. 🎲
 
 ## 7. ⚠️ Risks and unknowns (not to be softened)
-1. **No customer evidence yet.** No one outside has dropped a pack into anything. S2 is the first test. ❓
-2. **"Is a weighted FSM AI?"** Buyers may compare against LLM-driven NPC middleware. Our differentiators (deterministic, cheap, auditable, trainable by play, runs on CPU) are plausible and **unmeasured**. 🎲
-3. **"No PhD" is a UX claim** that only a stranger test can confirm (S6).
+1. *(outward, later)* **No customer evidence yet.** No one outside has dropped a pack into anything. S2 is the first test. ❓
+2. *(outward, later)* **"Is a weighted FSM AI?"** Buyers may compare against LLM-driven NPC middleware. Our differentiators (deterministic, cheap, auditable, trainable by play, runs on CPU) are plausible and **unmeasured**. 🎲
+3. **"No PhD" is a UX claim**: the owner and Claude test it first, on ourselves (raise an entity by playing); a stranger test comes later (S6).
 4. **The economy is design only** (food, real estate, trading value): do not describe it to users as working.
-5. **A marketplace has obligations** (terms, content rules, tax, licences for creators). That is advice for a lawyer and an accountant, not for this repo. ❓
+5. *(outward, later)* **A marketplace has obligations** (terms, content rules, tax, licences for creators). That is advice for a lawyer and an accountant, not for this repo. ❓
 6. **Cost is unmeasured:** tokens are `na`; the cheap-worker claim is true in dollars today but not yet in a per-module margin (S7).
 7. **My own bias:** I am an AI scoring an AI-first plan. Re-ranking the old scorecard with an explicit AI-leverage factor at weights 0, 1, 3, 5 left AI items at 6, 7, 9 and 10 of the top 10 (🧪 computed 2026-12-25), so the *order* was not far off; the real mistake was the **yardstick** (human person-months and a feature list), not the weights.
 
 ## 8. 🙋 Questions for the owner (open)
 1. Is the end-state "brain" the **concept bank plus FSM with learned weights**, with a neural net only as an optional later layer? (section 5)
 2. Which second game proves "drop in" fastest: a pac-man-like maze, the Teario snake, or something of yours? (S2)
-3. Do creators keep their packs private by default, with sale an opt-in action? (S6, S8)
+3. *(later)* Do creators keep their packs private by default, with sale an opt-in action? (S6, S8)
 4. Should packs ever hold *code* from creators (a power-user tier), or stay data-only forever? (section 2)
-5. Is a pack tied to a chain wallet (a pet is its own key) or is the wallet only the seller's? (S5, S8)
+5. *(later)* Is a pack tied to a chain wallet (a pet is its own key) or is the wallet only the seller's? (S5, S8)
 
 ## 9. 🔁 What this replaces
 The 2026-12-25 scorecard listed 27 paths with human-cost value and a feature-list view. Its **ranking** held up (section 7.7), but its **framing** did not: the top items there (agent playtests, attrition flywheel, agent-first front door) are now read as *S3, S7 and S2's environment*, not as separate bets. Treat that file as a research appendix. It is uncommitted on purpose (the permission layer blocked its commit earlier), so this document is the one to cite.

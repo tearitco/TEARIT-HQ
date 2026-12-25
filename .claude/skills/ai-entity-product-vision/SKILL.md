@@ -15,6 +15,6 @@ description: Use BEFORE prioritising, scoring, designing or documenting anything
 3. Do NOT value code in human person-months (retracted); do not say the economy (food, real estate, trading value) works: it is design only. Say what exists with a case name.
 4. The two missing proofs: **learning from verdicts** (S3) and **one pack in a second game** (S2, "the pink-ghost test"). Do these before polish.
 5. Free workers build packs, adapters and environments under a judge (skill `cline-free-worker`); every attempt is a `JOBROW`. Read every line; the judge cannot see holes.
-6. Promotion of a trained pack stays human-reviewed. No legal or tax advice: the marketplace terms are for professionals.
+6. Promotion of a trained pack stays human-reviewed. **Scope (owner, 2026-12-25): in-house value first, agents are the audience; the marketplace, terms and outside customers are LATER and outward, do not spend effort or words on them now. The "no PhD" claim is first tested by the owner and Claude on themselves.**
 
 **Update 2026-12-25 (later, owner):** entities are general AGENTS (Asa, Ava, terumon, clones: mined or traded) that either fight in a PvP army (chimochio and the AOW family) or do WORK (level building, game-dev homework, chat, marketing, content). Work mode is the same pipeline as our free workers: a task file, a judge, a ledger row per attempt. See section 1b of the book doc and step S8b.
