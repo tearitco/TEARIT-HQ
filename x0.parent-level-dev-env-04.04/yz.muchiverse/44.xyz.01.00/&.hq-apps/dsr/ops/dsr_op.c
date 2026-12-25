@@ -8,7 +8,7 @@ int main(int argc, char **argv) {
     if (!dsr_load(pkg, &d)) { fprintf(stderr, "dsr_op: no companies in %s/companies.pdl\n", pkg); return 1; }
     DsrCo *c = &d.co[d.pick];
     if (!strcmp(verb, "show")) {
-        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid);
+        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none");
         return 0;
     }
     static char todo_why[96];
@@ -30,6 +30,7 @@ int main(int argc, char **argv) {
         static const int steps[] = {1, 10, 25, 50, 75, 100}; int k = 0; while (k < 6 && steps[k] <= d.speed) k++;
         snprintf(row, sizeof(row), "SPEED|%d", steps[k < 6 ? k : 0]);
     }
+    else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */

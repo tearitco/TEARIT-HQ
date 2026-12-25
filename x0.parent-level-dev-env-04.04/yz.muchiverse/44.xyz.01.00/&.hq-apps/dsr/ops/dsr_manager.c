@@ -103,6 +103,59 @@ static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz
 
 static int clk_on, clk_speed = 50, clk_day; static long long clk_month;
 
+/* The news box shows either the headlines or the report a button asked for (REPORT|kind). At most 8 lines, so it fits the mid size. */
+static int report_lines(const Dsr *d, char out[8][128], const char **title) {
+    const DsrCo *c = &d->co[d->pick]; int n = 0;
+#define LINE(...) do { if (n < 8) snprintf(out[n++], 128, __VA_ARGS__); } while (0)
+    if (!strcmp(d->report, "research")) {
+        *title = "RESEARCH REPORT";
+        LINE("%s (%s)", c->name, c->tick);
+        LINE("Price %s    Book value %s    Price to book %lld%%", money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0);
+        LINE("Price since the game began: %s", money(c->price - c->price0));
+        LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
+        LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
+    } else if (!strcmp(d->report, "profile")) {
+        long long lo = c->hp[0], hi = c->hp[0];
+        for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
+        *title = "FINANCIAL PROFILE";
+        LINE("%s (%s)", c->name, c->tick);
+        LINE("Book value per share %s (%s when the game began)", money(c->book), money(c->book0));
+        LINE("Price per share %s", money(c->price));
+        LINE("Month-end range: low %s, high %s", money(lo), money(hi));
+    } else if (!strcmp(d->report, "earnings")) {
+        *title = "EARNINGS REPORT";
+        LINE("%s (%s)", c->name, c->tick);
+        if (c->nh < 2) LINE("No month has ended yet.");
+        for (int i = c->nh - 1; i > 0 && n < 7; i--) LINE("Month %lld: book value up %s a share", d->month - (c->nh - 1 - i), money(c->hb[i] - c->hb[i - 1]));
+    } else if (!strcmp(d->report, "portfolio")) {
+        long long value = 0, paid = 0;
+        *title = "PORTFOLIO HOLDINGS";
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i]; if (!m->held) continue;
+            value += m->held * m->price; paid += m->paid;
+            if (n < 6) LINE("%s  %lld shares at %s = %s  (gain %s)", m->tick, m->held, money(m->price), money(m->held * m->price), money(m->held * m->price - m->paid));
+        }
+        if (!value) LINE("You hold no shares."); else LINE("Total value %s, paid %s", money(value), money(paid));
+    } else if (!strcmp(d->report, "market")) {
+        int used[DSR_MAX] = {0};
+        *title = "GENERAL: CHEAPEST AGAINST BOOK";
+        for (int k = 0; k < d->n && k < 8; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) if (!used[i] && (best < 0 || d->co[i].price * d->co[best].book < d->co[best].price * d->co[i].book)) best = i;
+            used[best] = 1; const DsrCo *m = &d->co[best];
+            LINE("%s  price %s  book %s  (%lld%%)", m->tick, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0);
+        }
+    } else if (!strcmp(d->report, "help")) {
+        *title = "HELP";
+        LINE("Drive by the number on each button: type it, then Enter.");
+        LINE("TICKER runs the days. END TURN jumps a whole month.");
+        LINE("Select Corp. changes the company. Buy and Sell trade it.");
+        LINE("A report button opens its report; press it again to close.");
+    } else return -1;
+#undef LINE
+    return n;
+}
+
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
@@ -122,8 +175,7 @@ static void publish(const char *pkg) {
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
-    for (int i = d.n_news; i < 6; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
-    for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
+        for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
@@ -141,8 +193,13 @@ static void publish(const char *pkg) {
         if (m->held) off += (size_t)snprintf(body + off, sizeof(body) - off, " x%lld", m->held);
         off += (size_t)snprintf(body + off, sizeof(body) - off, "\n");
     }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "n_news=%d\n", d.n_news);
-    for (int i = 0; i < d.n_news && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, d.news[i]);
+    {
+        char rep[8][128]; const char *title = "FINANCIAL NEWS HEADLINES"; int nr = d.report[0] ? report_lines(&d, rep, &title) : -1;
+        int nl = nr >= 0 ? nr : d.n_news;
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
+        for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
+        for (int i = nl; i < 8; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
+    }
     snprintf(path, sizeof(path), "%s/state/ui.txt", pkg);
     write_small_file(path, body);
 }

@@ -57,3 +57,10 @@ EXPECT_OUT | pick=NIMB | select-goes-back-to-the-watched-company
 RUN | $T/op | unwatch | $T
 RUN | $T/op | watched | $T
 EXPECT_EXIT | 3 | clear-empties-the-watch-list
+RUN | $T/op | report-portfolio | $T
+EXPECT_EXIT | 0 | a-report-opens
+RUN | $T/op | show | $T
+EXPECT_OUT | report=portfolio | the-report-is-remembered
+RUN | $T/op | report-portfolio | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=none | the-same-button-closes-it

@@ -99,7 +99,7 @@
 <item label="Companies: ${next_n}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
 <item label="Game Options" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Game_Options'"/>
 <item label="Settings: speed ${speed}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
-<item label="Help" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Help'"/>
+<item label="Help" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="TICKER ${ticker}" class="w1 buy ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
@@ -126,7 +126,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Entity Info" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Entity_Info'"/>
-<item label="General" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
+<item label="General" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-market'"/>
 </row>
 <text label="Date: month ${month}, day ${day}" class="quiet ${sz}"/>
 <text label="Player: you" class="quiet ${sz}"/>
@@ -171,7 +171,7 @@
 <text label="Net worth   ${worth}" class="${sz}"/>
 </panel>
 <panel id="box-news${zi}">
-<text label="FINANCIAL NEWS HEADLINES" class="headline ${sz}"/>
+<text label="${news_title}" class="headline ${sz}"/>
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz}"/>
 </repeat>
@@ -193,17 +193,17 @@
 <panel id="box-search${zi}">
 <text label="Quick Search Functions" class="block-title ${sz}"/>
 <row class="toolbar ${tc}">
-<item label="Research Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Research_Report'"/>
-<item label="List Portfolio" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Portfolio'"/>
+<item label="Research Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-research'"/>
+<item label="List Portfolio" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-portfolio'"/>
 <item label="List Futures" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Futures'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Financial Profile" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financial_Profile'"/>
+<item label="Financial Profile" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
 <item label="List Options" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Options'"/>
 <item label="Recall Search" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Recall_Search'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Earnings Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Earnings_Report'"/>
+<item label="Earnings Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>
 <item label="List Shareholders" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Shareholders'"/>
 <item label="My Corporations" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_Corporations'"/>
 </row>
