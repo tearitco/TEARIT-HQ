@@ -56,3 +56,14 @@ RUN | sh | -c | sed 's/bigger/larger/' film_beats.pdl > bmut.pdl; ! awk -F"[ ]*[
 EXPECT_EXIT | 0 | negative-control-a-missing-keyword-fails-the-beats-judge
 RUN | sh | -c | cat mushrooms.pdl mushrooms2.pdl > allm.pdl; ./t.bin s.pdl allm.pdl feed t1 m7
 EXPECT_OUT | hp=23 atk=6 def=6 mat=4 mdf=3 agi=5 luk=3 | terumon_op-reads-the-new-mushroom-m7-from-the-merged-file-hp+3-def+2
+# --- found by Grok's read-only review (DELIVERY-2026-12-25-TERUMON-REVIEW), reproduced by hand, fixed 2026-12-25
+RUN | sh | -c | printf '%s\n' 'MUSHROOM \p big \p Big \p good \p hp \p +9223372036854775807 \p atk \p +1 \p x' > big.pdl; ./t.bin s.pdl big.pdl feed t1 big > bigo.txt; echo rc=$? > bigr.txt; [ ! -s bigo.txt ] && cat bigr.txt
+EXPECT_OUT | rc=3 | a-huge-delta-is-refused-with-no-output-it-overflowed-and-printed-hp-1-before
+RUN | sh | -c | L=$(printf 'L%.0s' $(seq 1 1000)); printf 'STAGE \p only \p 1 \p 1 \p %s\n' $L > st1023.pdl; ./t.bin st1023.pdl m.pdl stage 1 \p wc -c
+EXPECT_OUT | 1001 | a-1023-character-stage-line-is-honoured-it-was-silently-dropped-before
+RUN | sh | -c | awk -f js.awk terumon.pdl > gj.txt && cmp gj.txt sh.txt && awk -f jm.awk mushrooms.pdl && awk -f jr.awk rivals.pdl
+EXPECT_EXIT | 0 | the-three-judges-accept-the-real-files-called-without-a-separator-flag
+RUN | sh | -c | sed 's/ \p / /g' terumon.pdl > badsp.pdl; ! awk -f js.awk badsp.pdl
+EXPECT_EXIT | 0 | a-space-separated-species-file-is-rejected-however-the-judge-is-called
+RUN | sh | -c | sed 's/ \p / /g' mushrooms.pdl > badspm.pdl; ! awk -f jm.awk badspm.pdl
+EXPECT_EXIT | 0 | a-space-separated-mushroom-file-is-rejected-too

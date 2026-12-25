@@ -1,3 +1,4 @@
+BEGIN { FS = "[ ]*[|][ ]*" }   # the judge sets its own separator: it must give the same answer however it is called
 BEGIN { col["explorer"] = 5; col["hoarder"] = 6; col["gambler"] = 7; col["haggler"] = 8; col["collector"] = 9
   want["r1"] = "Mags haggler"; want["r2"] = "Pico hoarder"; want["r3"] = "Dax gambler"; want["r4"] = "Wren explorer"; want["r5"] = "Odo collector" }
 /^RIVAL/ { n++; if (want[$2] != $3 " " $4) bad = 1; if (!($4 in col)) { bad = 1; next }

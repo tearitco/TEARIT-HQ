@@ -91,3 +91,13 @@ Four models (iceman, big-pickle, deepseek, hy4) all failed the judge; the last d
 
 ## 11. 🔁 The reframe (owner, 2026-12-25, later): read the whole loop as the product's tutorial
 The terumon, Asa, Ava and the rival clones are **AI agents** that a user mines or trades for, trains (mushrooms, rest, practice), and deploys: to a PvP army (chimochio and the AOW family) or to **work** (level building, game-dev homework, chat, marketing, content). The product is the drop-in, trainable entity; the 10-minute loop is its first tutorial (mushroom = training signal, evolution = policy upgrade, trade = marketplace). `rival_pick_op` is the first droppable "personality" and `JOBROW` is the first work ledger. Full vision, pack contract and roadmap S1 to S8b: `17.ai/AI-ENTITIES-DROP-IN-PRODUCT-VISION-AND-ROADMAP-2026-12-25.md`.
+
+## 12. 🔎 Grok's read-only review (DELIVERY-2026-12-25-TERUMON-REVIEW), checked by hand
+Grok compiled scratch copies with address and undefined-behaviour sanitizers and sent four findings. **Every one was reproduced before it was accepted or rejected.**
+| # | Grok said | Verdict | Action |
+|---|---|---|---|
+| 1 | a 1023-character stage line is dropped | ✅ real (an off-by-one against my own note that only longer lines are skipped) | buffers 1024 to 1026; a case with a 1023-character line |
+| 2 | a huge mushroom delta overflows, prints `hp=1` | ✅ real | a delta outside -99..99 is a bad data row: refused, exit 3, no output; a case |
+| 3 | the species judge accepts a space-separated file with hp 999 | ⚠️ only when called WITHOUT the `-F` separator the recipes pass | the judges now set their own separator; a space-separated file is rejected however called; cases |
+| 4 | the mushroom and rival judges reject the real files | ⚠️ same cause: they exit 0 with the separator, 1 without | same fix; the real files pass called either way |
+**Lessons:** (a) a judge whose answer depends on how you call it can give a false pass, so put the separator INSIDE the judge; (b) a reviewer agent should call a judge the way its recipe does (read the JUDGE row), and say how it called it; (c) the case suite caught my own careless `sed` that broke a different judge in the same pass, which is what the permanent cases are for; (d) **debil (10.0.0.16) is the Windows machine now**: scratch compiles go on this machine or the Mac. Cases: `terumon_loop` 22/0, `rival_pick` 7/0, `oc_job_jobrow` 10/0.

@@ -93,16 +93,16 @@ static int do_stage(const char *species_file, const char *level_str) {
     if (level < 1) return 2;
     FILE *f = fopen(species_file, "r");
     if (!f) return 4;
-    char buf[1024];
+    char buf[1026];
     int too_long = 0;
     int found = 0;
     long best_min = LONG_MIN;
-    char best_label[1024];
+    char best_label[1026];
     best_label[0] = '\0';
     while (read_line(f, buf, sizeof(buf), &too_long)) {
         if (too_long) continue;
         if (buf[0] == '#' || buf[0] == '\0') continue;
-        char line[1024];
+        char line[1026];
         strncpy(line, buf, sizeof(line) - 1);
         line[sizeof(line) - 1] = '\0';
         char *fields[16];
@@ -133,13 +133,13 @@ static int do_stage(const char *species_file, const char *level_str) {
 static int find_species(const char *species_file, const char *id, long stats[7]) {
     FILE *f = fopen(species_file, "r");
     if (!f) return 4;
-    char buf[1024];
+    char buf[1026];
     int too_long = 0;
     int found = 0;
     while (read_line(f, buf, sizeof(buf), &too_long)) {
         if (too_long) continue;
         if (buf[0] == '#' || buf[0] == '\0') continue;
-        char line[1024];
+        char line[1026];
         strncpy(line, buf, sizeof(line) - 1);
         line[sizeof(line) - 1] = '\0';
         char *fields[32];
@@ -166,13 +166,13 @@ static int find_mushroom(const char *mush_file, const char *id, char *kind, size
                          char *sa, size_t sasz, long *da, char *sb, size_t sbsz, long *db) {
     FILE *f = fopen(mush_file, "r");
     if (!f) return 4;
-    char buf[1024];
+    char buf[1026];
     int too_long = 0;
     int found = 0;
     while (read_line(f, buf, sizeof(buf), &too_long)) {
         if (too_long) continue;
         if (buf[0] == '#' || buf[0] == '\0') continue;
-        char line[1024];
+        char line[1026];
         strncpy(line, buf, sizeof(line) - 1);
         line[sizeof(line) - 1] = '\0';
         char *fields[16];
@@ -184,6 +184,7 @@ static int find_mushroom(const char *mush_file, const char *id, char *kind, size
         long va, vb;
         if (!parse_int_strict(fields[5], &va)) continue;
         if (!parse_int_strict(fields[7], &vb)) continue;
+        if (va < -99 || va > 99 || vb < -99 || vb > 99) continue; /* a stat caps at 99, so a bigger delta is a bad data row: refuse it (exit 3), never overflow */
         strncpy(kind, fields[3], ksz - 1); kind[ksz - 1] = '\0';
         strncpy(sa, fields[4], sasz - 1); sa[sasz - 1] = '\0';
         strncpy(sb, fields[6], sbsz - 1); sb[sbsz - 1] = '\0';

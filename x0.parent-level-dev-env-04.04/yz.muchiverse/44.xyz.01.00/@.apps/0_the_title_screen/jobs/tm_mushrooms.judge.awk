@@ -1,3 +1,4 @@
+BEGIN { FS = "[ ]*[|][ ]*" }   # the judge sets its own separator: it must give the same answer however it is called
 BEGIN { split("hp atk def mat mdf agi luk", L, " "); for (i in L) okst[L[i]] = 1 }
 /^MUSHROOM/ { n++; id[n] = $2; kind[n] = $4; nm[$3]++; if (nm[$3] > 1) bad = 1
   if (!($5 in okst) || !($7 in okst) || $5 == $7) bad = 1
