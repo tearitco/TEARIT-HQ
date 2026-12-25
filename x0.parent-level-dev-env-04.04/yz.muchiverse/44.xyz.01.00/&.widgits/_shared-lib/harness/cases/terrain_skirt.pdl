@@ -1,0 +1,24 @@
+# terrain_skirt (2026-12-24): the reusable slope-skirt generator for terraced voxel hills (pure block terrain_skirt.c, CLI terrain_skirt_op). HAND values on a 6 x 3 map whose only hill is a 2-cell level-1 block AA at x 2..3, y 1: each of its four walls gets ONE merged run of 3 strips (steps 4 = three strips of 0.25 level), so 4 x 3 = 12 shapes (UNmerged it would be 18). The first strip is the north-side-of-the-south-wall run, cells x 2..3 at row 2: width 0.75, z 0..0.25, centre (2.5, 2.375 - 0.5 = 1.875), half sizes 1.0 and 0.375. A hill of any other glyph (a different level table) works the same; a flat map has no walls (0 shapes); a cap of 5 stops at exactly 5 and says capped=1; a route band that excludes the hill gives 0.
+RESULTS | ../results/terrain_skirt.txt
+CASE    | terrain_skirt
+SCRATCH |
+RUN | sh | -c | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o $T/ts.+x "$HOUSE/&.widgits/_shared-lib/ops/terrain_skirt_op.c"; echo built
+RUN | sh | -c | printf '......\n..AA..\n......\n' > $T/m.txt; printf '......\n..XX..\n......\n' > $T/x.txt; printf '......\n......\n......\n' > $T/f.txt; printf 'S \p 0 \p 5.0 \p 0.0 \p 0\n' > $T/r.pdl; echo ok
+RUN | $T/ts.+x | $T/m.txt | 6 | 3 | $T/o.txt | ACD | 4a7a30
+EXPECT_OUT | shapes=12 capped=0 | hand-value-two-cell-hill-4-merged-runs-of-3-strips-is-12-shapes
+RUN | sh | -c | grep -m1 skirt00001 $T/o.txt
+EXPECT_OUT | 0.000 \p 0.250 \p 0 \p 1 \p 1 \p 2.500 \p 1.875 \p 1.000 \p 0.375 | hand-value-the-first-strip-sits-low-narrow-and-centred
+RUN | $T/ts.+x | $T/x.txt | 6 | 3 | $T/o2.txt | XYZ | 4a7a30
+EXPECT_OUT | shapes=12 | another-level-table-makes-the-same-hill-from-other-letters
+RUN | $T/ts.+x | $T/x.txt | 6 | 3 | $T/o3.txt | ACD | 4a7a30
+EXPECT_OUT | shapes=0 | NEGATIVE-glyphs-not-in-the-level-table-are-flat-ground
+RUN | $T/ts.+x | $T/f.txt | 6 | 3 | $T/o4.txt | ACD | 4a7a30
+EXPECT_OUT | shapes=0 | a-flat-map-has-no-walls
+RUN | $T/ts.+x | $T/m.txt | 6 | 3 | $T/o5.txt | ACD | 4a7a30 | 4 | 5
+EXPECT_OUT | shapes=5 capped=1 | the-shape-cap-stops-at-exactly-5-and-says-so
+RUN | $T/ts.+x | $T/m.txt | 6 | 3 | $T/o6.txt | ACD | 4a7a30 | 8
+EXPECT_OUT | shapes=28 | eight-steps-per-level-is-4-runs-of-7-strips
+RUN | $T/ts.+x | $T/m.txt | 6 | 3 | $T/o7.txt | ACD | 4a7a30 | 4 | 100 | - | $T/r.pdl | 1
+EXPECT_OUT | shapes=0 | NEGATIVE-a-road-band-that-excludes-the-hill-gives-no-strips
+RUN | sh | -c | $T/ts.+x $T/m.txt 6 3 $T/o8.txt ACD 4a7a30 4 100 - $T/r.pdl 0; echo rc=$?
+EXPECT_OUT | rc=4 | NEGATIVE-a-zero-radius-band-is-refused
