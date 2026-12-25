@@ -10,6 +10,9 @@ SECTION      | KEY    | VALUE
 CASH | 1000000
 LOT | 100
 SHARES | 1000
+# MOVES: transactions in a turn (0 = no limit); the last one ends the turn. BOTS: computer players, 0 to 2.
+MOVES | 5
+BOTS | 2
 FEE | 10
 RATE | 800
 LIMIT | 100

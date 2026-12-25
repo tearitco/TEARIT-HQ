@@ -201,7 +201,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "LIST SHAREHOLDERS";
         LINE("%s (%s): %lld shares", c->name, c->tick, c->shares);
         LINE("You: %lld shares (%lld%%)", c->held, c->shares ? c->held * 100 / c->shares : 0);
-        LINE("Public: %lld shares (%lld%%)", c->shares - c->held, c->shares ? (c->shares - c->held) * 100 / c->shares : 0);
+        for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) LINE("bot-%d: %lld shares (%lld%%)", b + 1, c->bot[b], c->bot[b] * 100 / c->shares);
+        LINE("Public: %lld shares (%lld%%)", c->shares - c->held - dsr_botheld(c), c->shares ? (c->shares - c->held - dsr_botheld(c)) * 100 / c->shares : 0);
         LINE("%s", c->ceo ? "You are chief executive." : dsr_control(d, c) ? "You control this company." : "Nobody holds control.");
     } else if (!strcmp(d->report, "corps")) {
         *title = "MY CORPORATIONS";
@@ -237,6 +238,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held + dsr_goods(&d)), money(d.cash + held + dsr_goods(&d)), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));

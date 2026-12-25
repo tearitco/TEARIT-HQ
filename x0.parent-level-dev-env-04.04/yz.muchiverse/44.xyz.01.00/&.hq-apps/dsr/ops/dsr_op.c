@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
         int k = 1; while (k <= d.n && !dsr_cheap(&d, &d.co[(d.pick + k) % d.n])) k++;
         if (k > d.n) why = "No company is at or below book value this month."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
     }
-    else if (!strcmp(verb, "buy")) { if (c->held + d.lot > c->shares) why = "You already own every share."; else if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
+    else if (!strcmp(verb, "buy")) { if (c->held + dsr_botheld(c) + d.lot > c->shares) why = "No shares are on offer."; else if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
     else if (!strcmp(verb, "sell")) { if (c->held < d.lot) why = "You do not hold enough shares to sell."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
     else if (!strcmp(verb, "borrow")) { if (d.step > dsr_room(&d)) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", d.step); }
     else if (!strcmp(verb, "repay")) {

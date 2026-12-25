@@ -14,13 +14,14 @@
 #include <string.h>
 #define DSR_MAX 16
 #define DSR_HIST 96
-typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long reserve, shares, born, offered; long long eff; } DsrCo;      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
+#define DSR_BOTS 2      /* computer players */
+typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; } DsrCo;      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NA 7
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
 static const DsrKind dsr_kind[DSR_NA] = { {"Crude Oil", 8000, 10, 0}, {"Gold", 120000, 1, 0}, {"Silver", 1800, 50, 0}, {"Wheat", 500, 100, 0}, {"Corn", 400, 100, 0}, {"Long Govt Bond", 100000, 1, 7}, {"Short Govt Bond", 100000, 1, 5} };
 typedef struct {
-    long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started;
+    long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], moves, max_moves, nbots; int pending; char held_note[128];
     DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
 } Dsr;
 
@@ -53,13 +54,31 @@ static void dsr_goods_move(Dsr *d, unsigned long long salt, long long span) {
 /* a new game with the first n companies (0 or too many = all of them). */
 static void dsr_reset(Dsr *d, long long n) {
     d->n = n > 0 && n < d->all ? (int)n : d->all;
-    d->cash = d->start; d->started = -12; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
-    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->held = c->paid = 0; c->watched = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
+    d->cash = d->start; d->started = -12; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
+    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->held = c->paid = 0; c->watched = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
+}
+
+static long long dsr_botheld(const DsrCo *c) { long long v = 0; for (int b = 0; b < DSR_BOTS; b++) v += c->bot[b]; return v; }
+
+/* The computer players (our own simple rule; the real game's is not known): when your turn ends each sells one lot of
+   anything priced a fifth above book, then buys one lot of the lowest price-to-book company that is at or below book. */
+static void dsr_bots(Dsr *d) {
+    for (int b = 0; b < d->nbots && b < DSR_BOTS; b++) {
+        for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (c->bot[b] >= d->lot && c->price * 100 > c->book * 120) { c->bot[b] -= d->lot; d->bcash[b] += dsr_proceeds(d, d->lot, c->price); break; } }
+        int best = -1;
+        for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i];
+            if (!c->shares || c->price > c->book || c->held + dsr_botheld(c) + d->lot > c->shares || d->bcash[b] < dsr_cost(d, d->lot, c->price)) continue;
+            if (best < 0 || c->price * d->co[best].book < d->co[best].price * c->book) best = i; }
+        if (best < 0) continue;
+        DsrCo *c = &d->co[best]; c->bot[b] += d->lot; d->bcash[b] -= dsr_cost(d, d->lot, c->price);
+        snprintf(d->last, sizeof(d->last), "bot-%d bought %lld %s.", b + 1, d->lot, c->tick);
+        if (d->n_news < 6) d->n_news++; memmove(d->news[1], d->news[0], sizeof(d->news[0]) * 5); memcpy(d->news[0], d->last, sizeof(d->news[0]));
+    }
 }
 
 /* one month: book value grows, each price moves toward a little above book, shakes, and now and then jumps; then loan interest is due. */
 static void dsr_month(Dsr *d) {
-    d->month++; d->day = 0;
+    dsr_bots(d); d->month++; d->day = 0; d->moves = 0;
     for (int i = 0; i < d->n; i++) {
         DsrCo *c = &d->co[i];
         unsigned long long r = dsr_mix((unsigned long long)d->seed * 1000003ULL + (unsigned long long)d->month * 131ULL + (unsigned long long)i);
@@ -122,14 +141,23 @@ static void dsr_note(Dsr *d) {
     memcpy(d->news[0], d->last, sizeof(d->news[0]));
     if (d->n_news < 6) d->n_news++;
 }
+/* a move you made uses one transaction; the last one ends your turn. A refused row leaves no message and costs nothing. */
+static void dsr_settle(Dsr *d) {
+    if (!d->pending) return;
+    d->pending = 0;
+    if (!d->last[0]) { memcpy(d->last, d->held_note, sizeof(d->last)); return; }
+    if (d->max_moves > 0 && ++d->moves >= d->max_moves) { dsr_note(d); dsr_month(d); snprintf(d->last, sizeof(d->last), "No transactions left. Your turn is over."); }
+}
+
 
 static int dsr_load(const char *pkg, Dsr *d) {
     char path[4096], ln[256], verb[8], tick[12]; long long qty, cents;
-    memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100; d->speed = 50; d->shares = 1000;
+    memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100; d->speed = 50; d->shares = 1000; d->max_moves = 5; d->nbots = DSR_BOTS;
     snprintf(path, sizeof(path), "%s/companies.pdl", pkg);
     FILE *f = fopen(path, "r"); if (!f) return 0;
     while (fgets(ln, sizeof(ln), f)) {
         DsrCo c; memset(&c, 0, sizeof(c));
+        if (sscanf(ln, "MOVES | %lld", &d->max_moves) == 1 || sscanf(ln, "BOTS | %lld", &d->nbots) == 1) continue;
         if (sscanf(ln, "CASH | %lld", &d->start) == 1 || sscanf(ln, "LOT | %lld", &d->lot) == 1 || sscanf(ln, "FEE | %lld", &d->fee) == 1 || sscanf(ln, "SHARES | %lld", &d->shares) == 1) continue;
         if (sscanf(ln, "RATE | %lld", &d->rate) == 1 || sscanf(ln, "LIMIT | %lld", &d->limit) == 1 || sscanf(ln, "STEP | %lld", &d->step) == 1) continue;
         if (sscanf(ln, "NEAR | %lld", &d->near) == 1 || sscanf(ln, "REVERT | %lld", &d->revert) == 1 || sscanf(ln, "NOISE | %lld", &d->noise) == 1) continue;
@@ -141,7 +169,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     f = fopen(path, "r"); if (!f) return d->n > 0;
     while (fgets(ln, sizeof(ln), f)) {
+        dsr_settle(d);
         dsr_note(d);
+        { static const char *const costs[] = {"BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|"};
+          for (int k = 0; k < 11; k++) if (!strncmp(ln, costs[k], strlen(costs[k]))) { memcpy(d->held_note, d->last, sizeof(d->last)); d->last[0] = 0; d->pending = 1; break; } }
         if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
         if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); dsr_reset(d, qty); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         if (!strncmp(ln, "VIEW|", 5)) { d->mid = ln[5] == 'm'; continue; }
@@ -181,7 +212,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
             snprintf(d->last, sizeof(d->last), "%s sold %lld new shares to %s.", m->tick, more, who ? "you" : "an outside investor"); continue; }
         /* taxable liquidation: the book is paid out to the holders and the company is closed. No tax is charged here yet */
         if (sscanf(ln, "LIQUIDATE|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i])) continue; DsrCo *m = &d->co[i];
-            long long got = m->held * m->book; d->cash += got; m->shares = m->held = m->paid = 0; m->price = m->last_price = 0; m->book = 1; m->ceo = m->div = 0;
+            long long got = m->held * m->book; for (int b = 0; b < DSR_BOTS; b++) { d->bcash[b] += m->bot[b] * m->book; m->bot[b] = 0; } d->cash += got; m->shares = m->held = m->paid = 0; m->price = m->last_price = 0; m->book = 1; m->ceo = m->div = 0;
             snprintf(d->last, sizeof(d->last), "%s is liquidated. You received %lld.%02lld.", m->tick, got / 100, got % 100); continue; }
         /* management, as watched: restructuring writes off part of the business (book falls); firing the managers happens at once */
         if (sscanf(ln, "RESTRUCT|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || cents < 1 || cents > 50) continue; DsrCo *m = &d->co[i];
@@ -192,7 +223,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
             DsrCo *s = &d->co[d->n];
             if (d->n >= d->all) { memset(s, 0, sizeof(*s)); snprintf(s->tick, sizeof(s->tick), "NEW%d", d->n - d->all + 1); snprintf(s->name, sizeof(s->name), "Startup Company %d", d->n - d->all + 1); }
             s->book = (cents - cents / 10) / d->shares; if (s->book < 1) s->book = 1; s->price = s->last_price = s->book; s->held = d->shares; s->paid = cents; s->nh = 1; s->hp[0] = s->price; s->hb[0] = s->book;
-            s->reserve = 0; s->shares = d->shares; s->born = d->month; s->offered = -12; s->watched = 0; s->ceo = s->div = s->prod = s->growth = 0; s->eff = 0;
+            s->reserve = 0; s->shares = d->shares; s->born = d->month; s->offered = -12; for (int b = 0; b < DSR_BOTS; b++) s->bot[b] = 0; s->watched = 0; s->ceo = s->div = s->prod = s->growth = 0; s->eff = 0;
             d->n++; d->cash -= cents; d->started = d->month; snprintf(d->last, sizeof(d->last), "%s is started. You own all of it.", s->tick); continue; }
         if (sscanf(ln, "CONTRIB|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || d->co[i].shares <= 0 || !dsr_control(d, &d->co[i]) || cents <= 0 || cents > d->cash) continue; d->cash -= cents; d->co[i].book += cents / d->co[i].shares; snprintf(d->last, sizeof(d->last), "You put %lld.%02lld into %s.", cents / 100, cents % 100, tick); continue; }
         if (sscanf(ln, "XDIV|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || cents <= 0 || cents >= d->co[i].book) continue; d->co[i].book -= cents; d->cash += cents * d->co[i].held; d->paid_out += cents * d->co[i].held; snprintf(d->last, sizeof(d->last), "%s paid an extra %lld.%02lld a share.", tick, cents / 100, cents % 100); continue; }
@@ -208,10 +239,11 @@ static int dsr_load(const char *pkg, Dsr *d) {
         int i = dsr_find(d, tick); if (i < 0) continue;
         DsrCo *c = &d->co[i];
         if (cents != c->price) continue;
-        if (!strcmp(verb, "BUY") && c->held + qty <= c->shares && d->cash >= dsr_cost(d, qty, cents)) { d->cash -= dsr_cost(d, qty, cents); c->held += qty; c->paid += dsr_cost(d, qty, cents); snprintf(d->last, sizeof(d->last), "Bought %lld %s.", qty, c->tick); }
+        if (!strcmp(verb, "BUY") && c->held + dsr_botheld(c) + qty <= c->shares && d->cash >= dsr_cost(d, qty, cents)) { d->cash -= dsr_cost(d, qty, cents); c->held += qty; c->paid += dsr_cost(d, qty, cents); snprintf(d->last, sizeof(d->last), "Bought %lld %s.", qty, c->tick); }
         else if (!strcmp(verb, "SELL") && c->held >= qty) { c->paid -= c->paid * qty / c->held; c->held -= qty; d->cash += dsr_proceeds(d, qty, cents); if (!dsr_control(d, c)) c->ceo = 0; snprintf(d->last, sizeof(d->last), "Sold %lld %s.", qty, c->tick); }
     }
     fclose(f);
+    dsr_settle(d);
     dsr_note(d);
     return d->n > 0;
 }

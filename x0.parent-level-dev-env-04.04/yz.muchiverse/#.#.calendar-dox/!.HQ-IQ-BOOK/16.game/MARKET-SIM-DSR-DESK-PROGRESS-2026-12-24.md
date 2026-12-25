@@ -60,3 +60,10 @@ Game Options, liquidation, Restructure and Change Managers buttons.
 2. Issue bonds, antitrust, lawsuit, rumors.
 3. Futures, options, short selling.
 4. Later: governments, crime and lawsuits, wars, the richer simulation.
+
+## Turns and computer players (built 2026-12-25)
+Five transactions a turn (`MOVES` in companies.pdl, 0 = no limit); the last one, or END TURN, ends it. A refused move
+costs nothing. Two computer players (`BOTS`) then act, with our own simple rule: sell a lot priced a fifth above book,
+buy a lot of the cheapest company at or below book. Their shares count against what you can buy. Liquidation pays them.
+Differences from the real game: a turn here is also a month, their strategy is ours, and they do not take control or
+borrow. Harness 63/63; seen on screen. This finishes item 1 of the sprint order.

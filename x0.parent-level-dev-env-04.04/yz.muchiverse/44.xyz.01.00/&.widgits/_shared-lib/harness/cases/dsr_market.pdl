@@ -6,6 +6,8 @@ SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
 MKDIR   | state
 RUN | $T/op | sell | $T
 EXPECT_EXIT | 3 | cannot-sell-what-you-do-not-hold
@@ -83,6 +85,8 @@ SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
 MKDIR   | state
 RUN | $T/op | next | $T
 EXPECT_EXIT | 0 | picks-the-cheaper-KILN
@@ -141,3 +145,18 @@ EXPECT_EXIT | 3 | a-closed-company-cannot-be-bought
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | price=0 | stays-closed-after-a-month
+CASE    | turns-and-computer-players
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 2
+MKDIR   | state
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | first-transaction
+RUN | $T/op | show | $T
+EXPECT_OUT | month=0 | turn-not-over-yet
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | last-transaction
+RUN | $T/op | show | $T
+EXPECT_OUT | month=1 | the-turn-ended
