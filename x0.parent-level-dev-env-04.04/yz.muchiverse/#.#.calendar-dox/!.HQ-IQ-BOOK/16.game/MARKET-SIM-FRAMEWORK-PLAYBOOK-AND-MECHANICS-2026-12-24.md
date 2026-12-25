@@ -241,3 +241,5 @@ For this office equipment company no marketing box appeared. The game says the c
 Price around these changes moved between 6.97 and 7.06. No clear effect yet: research and capital spending should show over later quarters (estimate).
 
 For our game: industry decides which levers a chief has; each lever has a range; effects arrive with later earnings.
+
+Company management and R&D, with WSR Preferred and the WU sim as references: [the plan](MARKET-SIM-COMPANY-MANAGEMENT-AND-RND-PLAN-2026-12-24.md).
