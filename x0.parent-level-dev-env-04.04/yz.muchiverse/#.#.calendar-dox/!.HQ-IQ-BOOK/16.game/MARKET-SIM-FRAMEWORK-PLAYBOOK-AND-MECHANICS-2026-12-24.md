@@ -265,3 +265,15 @@ Already in the house to build on: `CIV-RPGCE-DESIGN.md`, `CIV-SNES-2D-AND-3D-PLA
 ## 19. Wars (TOLD, 2026-12-24, for later)
 
 There will be wars. jb: save that for later. Not designed.
+
+## 20. Commodities as a player (SEEN, 2026-12-24)
+
+Route: Select Player, Buy / Sell, Trade Commodities. Five goods: crude oil, gold, silver, wheat, corn. Choosing one gives Buy, Sell, Re-select, Positions, and a switch between physical and futures.
+
+Physical gold: bought in units of 10,000 ounces. The box said what could be afforded (116 units). 10 units at 1,162.63 an ounce plus 1% dealer commission cost 117.43 million. 43.9 million of it was borrowed on the credit line after a warning about debt to equity (0.00 to 0.03, rating unchanged). Holding it costs storage of 1.00 an ounce a year plus insurance of 3% of value a year, charged monthly.
+
+So 100,000 ounces cost about 3.6 million a year to hold (estimate from those rates), about 3% of the purchase. Gold must rise by more than that, plus commissions and loan interest, to pay.
+
+Futures mode adds Sell Short and Cover Short. No futures trade was made.
+
+For our game: physical goods carry monthly holding costs and a dealer spread; futures allow short positions.
