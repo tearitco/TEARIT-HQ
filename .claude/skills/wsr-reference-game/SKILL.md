@@ -29,3 +29,11 @@ NOT captured yet: Other Transactions, Misc menu, the quick-search report pages, 
 - Taller button rows: `<row class="toolbar tall-cells">` with `.tall-cells { height: 30px; }`. Windows text size needs a `px-<face>` font family.
 - The renderer draws a `<canvas>` only in the first panel.
 - Build: `gcc` of `ops/dsr_op.c` and `ops/dsr_manager.c` into `ops/+x/` (`.+x` and `.exe`). Check: harness `cases/dsr_market.pdl` (22 pass).
+
+## How time passes (watched 2026-12-24, new game)
+- Time moves only while the stock ticker runs. The game says so on its start screen. TICKER ON/OFF starts and stops it.
+- Settings > Ticker speed opens a box: 1 (slowest) to 100 (fastest). Archive pictures 18 and 19.
+- Rough rate, one short run each with click delays included: speed 1, about 16 game days in 60 s; speed 50, about 17 days in 30 s.
+- Earlier in-house play: popups (offers, notices) interrupt a running game. A new game with `Suppress Popups: On` ran without any.
+- To work in the game without interruptions: stop the ticker first. With it stopped the date held still.
+- Other Transactions and Misc Menu did not open on a new game with no company selected (cause not checked).
