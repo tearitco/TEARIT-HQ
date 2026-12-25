@@ -38,13 +38,12 @@ int main(int argc, char **argv) {
         else if (!buy && d.ah[k] < dsr_kind[k].lot) why = "You do not hold enough to sell.";
         else snprintf(row, sizeof(row), "%s|%d|%lld|%lld", buy ? "ABUY" : "ASELL", k, dsr_kind[k].lot, d.ap[k]);
     }
-    else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: only a majority owner, and only the chief executive sets things */
-        static const int divs[] = {0, 25, 50, 75}, prods[] = {0, 1, 2, 3}, grows[] = {0, 5, 10, 20};
+    else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */
+        static const int divs[] = {0, 50, 100, 200}, prods[] = {0, 1, 2, 3}, grows[] = {0, 5, 10, 20};
         const char *k = verb + 4; int v = -1; const char *key = k;
         if (!dsr_control(&d, c)) why = "You need more than half the shares.";
         else if (!strcmp(k, "elect")) { key = "ceo"; v = 1; }
         else if (!strcmp(k, "resign")) { key = "ceo"; v = 0; }
-        else if (!c->ceo) why = "Elect yourself chief executive first.";
         else if (!strcmp(k, "div")) v = dsr_step(c->div, divs, 4);
         else if (!strcmp(k, "prod")) v = dsr_step(c->prod, prods, 4);
         else if (!strcmp(k, "growth")) v = dsr_step(c->growth, grows, 4);

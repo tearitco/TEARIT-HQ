@@ -95,7 +95,7 @@ EXPECT_EXIT | 0 | buys-a-lot
 RUN | $T/op | buy | $T
 EXPECT_EXIT | 0 | buys-a-lot
 RUN | $T/op | mgt-div | $T
-EXPECT_EXIT | 3 | elect-before-setting
+EXPECT_EXIT | 0 | owner-sets-without-being-chief
 RUN | $T/op | mgt-elect | $T
 EXPECT_EXIT | 0 | majority-owner-elects
 RUN | $T/op | mgt-div | $T

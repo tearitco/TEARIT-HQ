@@ -14,7 +14,7 @@
 #include <string.h>
 #define DSR_MAX 16
 #define DSR_HIST 96
-typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long eff; } DsrCo;      /* div: percent of earnings paid out; prod: spending level 0..3; growth: target growth percent */
+typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long eff; } DsrCo;      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NA 7
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
@@ -66,7 +66,7 @@ static void dsr_month(Dsr *d) {
         long long noise = (long long)(r % (unsigned long long)(2 * d->noise + 1)) - d->noise;
         c->last_price = c->price;
         /* earnings: the usual growth, plus what past productivity spending and a higher growth target bring, minus this month's spending */
-        long long earn = c->book * (d->grow + c->eff / 12 + c->growth / 5) / 1000, spend = (c->book * c->prod + 500) / 1000, payout = earn > 0 ? (earn * c->div + 50) / 100 : 0, divs = earn > 0 ? c->held * earn * c->div / 100 : 0;      /* prices are whole cents, so round; dividends are summed before rounding */
+        long long earn = c->book * (d->grow + c->eff / 12 + c->growth / 5) / 1000, spend = (c->book * c->prod + 500) / 1000, payout = (c->div + 6) / 12, divs = (c->held * c->div + 6) / 12;      /* prices are whole cents, so round; dividends are summed before rounding */
         c->eff += c->prod; if (c->eff > 72) c->eff = 72;
         c->book += earn - spend - payout;
         d->cash += divs; d->paid_out += divs;      /* dividends */
@@ -152,11 +152,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "REPORT|%11[a-z]", tick) == 1) { if (!strcmp(d->report, tick) || !strcmp(tick, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", tick); continue; }
         char key[8];
         if (sscanf(ln, "MGT|%11[^|]|%7[a-z]|%lld", tick, key, &qty) == 3) {
-            int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || qty < 0 || qty > 100) continue;
+            int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || qty < 0 || qty > 1000) continue;
             DsrCo *m = &d->co[i];
-            if (!strcmp(key, "ceo")) { m->ceo = qty != 0; snprintf(d->last, sizeof(d->last), m->ceo ? "You are chief executive of %s." : "You resigned from %s.", m->tick); }
-            else if (!m->ceo) continue;
-            else if (!strcmp(key, "div")) { m->div = (int)qty; snprintf(d->last, sizeof(d->last), "%s pays out %d%% of earnings.", m->tick, m->div); }
+            if (!strcmp(key, "ceo")) { if (qty) for (int j = 0; j < d->n; j++) d->co[j].ceo = 0; m->ceo = qty != 0; snprintf(d->last, sizeof(d->last), m->ceo ? "You are chief executive of %s." : "You resigned from %s.", m->tick); }
+            else if (!strcmp(key, "div")) { m->div = (int)qty; snprintf(d->last, sizeof(d->last), "%s now pays %d.%02d a share each year.", m->tick, m->div / 100, m->div % 100); }
             else if (!strcmp(key, "prod") && qty <= 3) { m->prod = (int)qty; snprintf(d->last, sizeof(d->last), "%s productivity spending level %d.", m->tick, m->prod); }
             else if (!strcmp(key, "growth") && qty <= 20) { m->growth = (int)qty; snprintf(d->last, sizeof(d->last), "%s growth target %d%%.", m->tick, m->growth); }
             continue;

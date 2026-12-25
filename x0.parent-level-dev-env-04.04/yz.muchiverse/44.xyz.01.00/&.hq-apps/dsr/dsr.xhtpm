@@ -191,7 +191,7 @@
 <item label="Resign As CEO" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-resign'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Set Dividend Payout: ${div}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-div'"/>
+<item label="Set Dividend: ${div} a share" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-div'"/>
 <item label="Set Productivity Spending: ${prod}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-prod'"/>
 </row>
 <row class="toolbar ${tc}">
