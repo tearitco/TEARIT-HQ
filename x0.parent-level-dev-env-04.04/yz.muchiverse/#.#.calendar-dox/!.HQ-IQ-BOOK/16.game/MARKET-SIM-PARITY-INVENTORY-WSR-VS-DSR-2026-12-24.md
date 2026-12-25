@@ -49,3 +49,15 @@ SEEN = opened in the original on 2026-12-24. LABEL = only the button or menu ent
 - Selling starts from your portfolio list, where you pick the holding.
 - A person (not a company) can, under financing, start a new company or put more money into one. Other financing needs a company you control.
 - Since the first pass, our toy gained: buy, sell, next company, start over (a ledger, four made-up companies, fixed prices).
+
+## How jb plays it, and what our game needs for that (2026-12-24)
+
+jb's way, as told to tomo:
+1. Search all companies for ones trading near book value per share, buy, and sell again quickly.
+2. Buy commodities and bonds low, sell high: they move in cycles.
+3. That money usually gets far enough to start a bank.
+4. Start a company of your own and buy other companies through it, even on credit. It is soon valued higher and can be flipped: a private share offer, then more sales.
+
+So our game needs: a company search with filters (price against book value first); book value per share; prices that move, with cycles in commodities and bonds; a credit line; founding a company; a company owning companies; private share offers; banks.
+
+Tried by tomo (one turn): a database search exists under the general research screen, with tick-box filters and a clickable result list. A buy larger than the cash offers to borrow on a credit line and warns about the rating. End turn hands play to the computer and stops the ticker.
