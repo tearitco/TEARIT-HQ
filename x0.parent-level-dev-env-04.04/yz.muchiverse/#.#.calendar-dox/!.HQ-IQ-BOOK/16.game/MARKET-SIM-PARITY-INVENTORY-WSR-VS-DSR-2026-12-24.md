@@ -39,3 +39,13 @@ SEEN = opened in the original on 2026-12-24. LABEL = only the button or menu ent
 - The rules behind each number (price movement, interest, earnings, taxes, mergers, bankruptcy): need play over many turns.
 - `014.wsr-pal`, our other port: its status note reports a working weighted price formula for one company, and it has ops for trades, loans, IPO, merger and derivatives. None run or checked here.
 - `@.apps/desk-street-raider` notes (same area), not read in this pass.
+
+## Learned by playing a new game (2026-12-24, evening)
+
+- New game: 2 to 5 players, human or computer, with starting money, length in years and a difficulty level. A computer player may move first.
+- Time keeps passing while the ticker runs, not only at end of turn. Each turn allows a limited number of transactions.
+- Choosing a company: type its symbol and press Go; the industry and watch list follow.
+- Buying: you choose a percentage of the company, not a number of shares; it shows the most you can afford, warns that your own buying raises the price, and asks to confirm. Past 5% of a company, a public offer to all holders at a higher price is required.
+- Selling starts from your portfolio list, where you pick the holding.
+- A person (not a company) can, under financing, start a new company or put more money into one. Other financing needs a company you control.
+- Since the first pass, our toy gained: buy, sell, next company, start over (a ledger, four made-up companies, fixed prices).
