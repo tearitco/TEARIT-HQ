@@ -139,7 +139,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Buy or Sell" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-trade'"/>
-<item label="Management" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Management'"/>
+<item label="Management" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-manage'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Financing" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financing'"/>
@@ -174,6 +174,20 @@
 <text label="${news_title}" class="headline ${sz}"/>
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz}"/>
+</repeat>
+<repeat count="${show_mg}" bind="mg">
+<row class="toolbar ${tc}">
+<item label="Elect Me As CEO" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-elect'"/>
+<item label="Resign As CEO" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-resign'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Set Dividend Payout: ${div}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-div'"/>
+<item label="Set Productivity Spending: ${prod}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-prod'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Set Growth Rate: ${growth}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-growth'"/>
+<item label="Change Managers" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Change_Managers'"/>
+</row>
 </repeat>
 <repeat count="${show_bs}" bind="bs">
 <row class="toolbar ${tc}">
@@ -235,8 +249,8 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Earnings Report" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>
-<item label="List Shareholders" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Shareholders'"/>
-<item label="My Corporations" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_Corporations'"/>
+<item label="List Shareholders" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-holders'"/>
+<item label="My Corporations" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
 </row>
 </panel>
 <panel id="box-watch${zi}">

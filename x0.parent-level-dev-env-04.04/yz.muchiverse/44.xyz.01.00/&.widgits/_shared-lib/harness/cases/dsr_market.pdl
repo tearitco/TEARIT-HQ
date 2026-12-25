@@ -70,3 +70,37 @@ RUN | $T/op | abuy-3 | $T
 EXPECT_EXIT | 0 | buys-wheat
 RUN | $T/op | asell-3 | $T
 EXPECT_EXIT | 0 | sells-the-wheat
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 3 | no-chief-without-majority
+RUN | $T/op | mgt-div | $T
+EXPECT_EXIT | 3 | no-settings-without-majority
+CASE    | own-and-manage
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | next | $T
+EXPECT_EXIT | 0 | picks-the-cheaper-KILN
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys-a-lot
+RUN | $T/op | mgt-div | $T
+EXPECT_EXIT | 3 | elect-before-setting
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 0 | majority-owner-elects
+RUN | $T/op | mgt-div | $T
+EXPECT_EXIT | 0 | sets-the-dividend
+APPEND | state/ledger.txt | MGT|ZZZZ|ceo|1
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=1 | still-runs-after-a-month

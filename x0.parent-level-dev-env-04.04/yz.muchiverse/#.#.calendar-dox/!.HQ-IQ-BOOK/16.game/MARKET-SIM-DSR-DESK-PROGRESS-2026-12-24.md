@@ -13,6 +13,8 @@ Living document, started 2026-12-24. The reference game's own buttons are in [th
 | 12 | General | Companies ranked by price against book, in the news box | Reference opens a research menu |
 | 13, 14 | Buy, Sell | One lot of 100 at the current price, 1% fee | Reference asks percent and confirms |
 | 15 | Buy or Sell | Opens a list in the news box: crude, gold, silver, wheat, corn, long and short government bonds, buy or sell one lot, 1% fee. Press 15 again to close. While open, later nav numbers move down the list | Reference opens separate desks with futures, options and short selling |
+| 16 | Management | List in the news box: Elect Me As CEO, Resign, Set Dividend Payout (0, 25, 50, 75%), Set Productivity Spending (0 to 3), Set Growth Rate (0, 5, 10, 20%). Needs more than half the shares | Reference also has restructure, antitrust suit, autopilot |
+| 31, 32 | My Corporations | Your share against the public; companies you control and dividends received. (Numbers shown with no list open) | No rival holders yet |
 | 19, 20 | Borrow, Repay Loan | A fixed step, up to your net worth | Reference has a banking menu |
 | 21 | END TURN | Jumps a month | Computer players do not act here |
 | 24, 27, 30 | Research Report, Financial Profile, Earnings Report | Text in the news box; press again to close. Earnings means book value added per month | Reference opens windows with a full balance sheet |
@@ -25,10 +27,13 @@ Each day every price shakes a little (a fifth of the monthly noise). Each month 
 
 Bonds pay interest each month (long 7% a year, short 5%). Commodity and bond prices are our own starting figures.
 
+## Ownership and management (our own rules)
+Each company has 1000 shares, traded 100 at a time. More than half is control. Selling below that ends your term. As chief executive you are paid 0.1% of book value times shares each month. Dividends come out of the month's earnings. Productivity spending costs book value now and raises earnings later. A higher growth target adds earnings but one month in ten an expansion fails.
+
 ## Says "not built yet"
-Game Options, Select Player, My News, Select (company), Entity Info, Management, Financing, Other Trans, Misc Menu, Chart, List Futures, List Options, List Shareholders, Recall Search, My Corporations, Fill.
+Game Options, Select Player, My News, Select (company), Entity Info, Financing, Other Trans, Misc Menu, Chart, List Futures, List Options, List Shareholders, Recall Search, Fill.
 
 ## Next
 1. Futures, options, short selling and corporate bonds.
-2. Ownership share and control, so My Corporations, List Shareholders and Management mean something.
+2. Change Managers, rival shareholders.
 3. Company financing: public and private offerings.

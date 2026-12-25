@@ -151,6 +151,19 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("TICKER runs the days. END TURN jumps a whole month.");
         LINE("Select Corp. changes the company. Buy and Sell trade it.");
         LINE("A report button opens its report; press it again to close.");
+    } else if (!strcmp(d->report, "holders")) {
+        *title = "LIST SHAREHOLDERS";
+        LINE("%s (%s): %lld shares", c->name, c->tick, d->shares);
+        LINE("You: %lld shares (%lld%%)", c->held, d->shares ? c->held * 100 / d->shares : 0);
+        LINE("Public: %lld shares (%lld%%)", d->shares - c->held, d->shares ? (d->shares - c->held) * 100 / d->shares : 0);
+        LINE("%s", c->ceo ? "You are chief executive." : dsr_control(d, c) ? "You control this company." : "Nobody holds control.");
+    } else if (!strcmp(d->report, "corps")) {
+        *title = "MY CORPORATIONS";
+        for (int i = 0; i < d->n; i++) { const DsrCo *m = &d->co[i]; if (dsr_control(d, m)) LINE("%s  %s  price %s  payout %d%%%s", m->tick, m->name, money(m->price), m->div, m->ceo ? "  (CEO)" : ""); }
+        if (!n) LINE("You control no company yet. Buy more than half of one.");
+        else LINE("Dividends received so far: %s", money(d->paid_out));
+    } else if (!strcmp(d->report, "manage")) {
+        static char t[96]; snprintf(t, sizeof(t), "MANAGEMENT: %s, you hold %lld%%%s", c->tick, d->shares ? c->held * 100 / d->shares : 0, c->ceo ? ", chief executive" : ""); *title = t;
     } else if (!strcmp(d->report, "trade")) {
         *title = "BUY OR SELL: COMMODITIES AND GOVERNMENT BONDS";
     } else return -1;
@@ -174,7 +187,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held + dsr_goods(&d)), money(d.cash + held + dsr_goods(&d)), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\n", !strcmp(d.report, "trade"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\nshow_mg=%d\ndiv=%d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));

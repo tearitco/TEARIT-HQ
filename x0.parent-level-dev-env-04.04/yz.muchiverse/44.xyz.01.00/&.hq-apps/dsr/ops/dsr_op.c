@@ -38,6 +38,19 @@ int main(int argc, char **argv) {
         else if (!buy && d.ah[k] < dsr_kind[k].lot) why = "You do not hold enough to sell.";
         else snprintf(row, sizeof(row), "%s|%d|%lld|%lld", buy ? "ABUY" : "ASELL", k, dsr_kind[k].lot, d.ap[k]);
     }
+    else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: only a majority owner, and only the chief executive sets things */
+        static const int divs[] = {0, 25, 50, 75}, prods[] = {0, 1, 2, 3}, grows[] = {0, 5, 10, 20};
+        const char *k = verb + 4; int v = -1; const char *key = k;
+        if (!dsr_control(&d, c)) why = "You need more than half the shares.";
+        else if (!strcmp(k, "elect")) { key = "ceo"; v = 1; }
+        else if (!strcmp(k, "resign")) { key = "ceo"; v = 0; }
+        else if (!c->ceo) why = "Elect yourself chief executive first.";
+        else if (!strcmp(k, "div")) v = dsr_step(c->div, divs, 4);
+        else if (!strcmp(k, "prod")) v = dsr_step(c->prod, prods, 4);
+        else if (!strcmp(k, "growth")) v = dsr_step(c->growth, grows, 4);
+        else { fprintf(stderr, "dsr_op: unknown setting %s\n", k); return 2; }
+        if (!why) snprintf(row, sizeof(row), "MGT|%s|%s|%d", c->tick, key, v);
+    }
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */
@@ -48,7 +61,7 @@ int main(int argc, char **argv) {
         int k = 1; while (k <= d.n && !dsr_cheap(&d, &d.co[(d.pick + k) % d.n])) k++;
         if (k > d.n) why = "No company is at or below book value this month."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
     }
-    else if (!strcmp(verb, "buy")) { if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
+    else if (!strcmp(verb, "buy")) { if (c->held + d.lot > d.shares) why = "You already own every share."; else if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
     else if (!strcmp(verb, "sell")) { if (c->held < d.lot) why = "You do not hold enough shares to sell."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
     else if (!strcmp(verb, "borrow")) { if (d.step > dsr_room(&d)) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", d.step); }
     else if (!strcmp(verb, "repay")) {
