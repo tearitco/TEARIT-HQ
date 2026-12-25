@@ -1,0 +1,3 @@
+# fixture: broken mushroom rows for terumon_op refusals
+MUSHROOM | b1 | Odd | mystery | atk | +1 | def | +1 | x
+MUSHROOM | b2 | Typo | good | atq | +1 | def | +1 | x

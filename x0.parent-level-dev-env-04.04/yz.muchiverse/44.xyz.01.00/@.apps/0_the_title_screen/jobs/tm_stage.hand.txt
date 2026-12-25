@@ -1,0 +1,4 @@
+baby 1 70 Hatchling
+child 3 85 Youngling
+adult 6 100 Grown
+elder 10 108 Elder

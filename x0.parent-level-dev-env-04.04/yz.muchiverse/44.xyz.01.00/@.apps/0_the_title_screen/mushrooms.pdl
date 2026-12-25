@@ -1,0 +1,10 @@
+# Mushroom snacks for a pet game: clear stat effects for each bite.
+# delta_a applies to stat_a and delta_b applies to stat_b; 0 marks a swap.
+# Good mushrooms lift both stats, bad ones lower both, weird ones swap them.
+# Columns are separated by a pipe with one space on each side.
+MUSHROOM | m1 | Sunbeam Cap | good | hp | +3 | atk | +1 | Pet basks in warmth, gains extra hearts, and punches cheerfully harder.
+MUSHROOM | m2 | Playful Puff | good | def | +1 | agi | +2 | Pet's shell feels sturdier and its feet bounce faster than ever.
+MUSHROOM | m3 | Grumpy Gloom | bad | mat | -3 | mdf | -1 | Pet's spells puff out like smoke and its calm guard wobbles.
+MUSHROOM | m4 | Soggy Slipper | bad | luk | -2 | agi | -1 | Pet slips on soggy moss and misplaces its favorite lucky charm.
+MUSHROOM | m5 | Topsy Turvy | weird | atk | 0 | def | 0 | Pet swaps punch for armor and giggles at the odd score.
+MUSHROOM | m6 | Wobble Bell | weird | agi | 0 | luk | 0 | Pet trades speedy feet for lucky charms and wobbles politely.

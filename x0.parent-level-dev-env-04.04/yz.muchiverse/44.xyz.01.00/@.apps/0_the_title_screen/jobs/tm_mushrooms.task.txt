@@ -1,0 +1,11 @@
+Work ONLY inside this folder (do not read or run anything outside it). If something is refused, do not stop: skip it and finish from the instructions. Use one space on each side of every | separator. ASCII only, no tabs, no markdown, no code fences. Do not edit any file you were given. Do not write any file not named here.
+Create ONE file mushrooms.pdl here (DATA for a pet game: mushrooms a pet can eat; the stat change is the verdict, good or bad, so the effects must be clear).
+Write at least 3 comment lines (starting with #). Then exactly six rows in this format and order:
+MUSHROOM | id | name | kind | stat_a | delta_a | stat_b | delta_b | text
+ids are m1 to m6 in order. kinds in order: good, good, bad, bad, weird, weird.
+stat_a and stat_b are two DIFFERENT names from: hp atk def mat mdf agi luk.
+good: delta_a is +1, +2 or +3 and delta_b is +1 or +2 (always with the plus sign).
+bad: delta_a is -1, -2 or -3 and delta_b is -1 or -2 (always with the minus sign).
+weird: delta_a and delta_b are both 0 (the game swaps the two stats).
+name: one to three words, ASCII, unique, a fun mushroom name. text: 2 to 12 words, plain English, says what happens to the pet, funny but kind, no | inside.
+Then write NOTES.md (one line: the idea behind each mushroom) and stop.

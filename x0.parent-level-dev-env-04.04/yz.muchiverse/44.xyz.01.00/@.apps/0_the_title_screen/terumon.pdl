@@ -1,0 +1,11 @@
+# terumon.pdl - species and stage data for the Terumon pet game
+# Generated from tm_seeds.txt seed rows
+# Format uses one space on each side of every | separator
+SPECIES | t1 | Ember | #d94a3d | 20 | 6 | 4 | 4 | 3 | 5 | 3 | #f06a5d
+SPECIES | t2 | Glacine | #3d7fd9 | 20 | 4 | 7 | 5 | 6 | 3 | 4 | #6aa8f0
+SPECIES | t3 | Murmur | #8a4fd1 | 20 | 3 | 3 | 8 | 5 | 4 | 6 | #b07af0
+SPECIES | t4 | Solvent | #3fb36a | 20 | 5 | 5 | 3 | 4 | 8 | 4 | #6fd69a
+STAGE | baby | 1 | 70 | Hatchling
+STAGE | child | 3 | 85 | Youngling
+STAGE | adult | 6 | 100 | Grown
+STAGE | elder | 10 | 108 | Elder

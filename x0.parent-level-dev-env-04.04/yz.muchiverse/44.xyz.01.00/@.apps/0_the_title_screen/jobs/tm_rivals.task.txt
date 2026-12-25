@@ -1,0 +1,8 @@
+Work ONLY inside this folder (do not read or run anything outside it). If something is refused, do not stop: skip it and finish from the instructions. Use one space on each side of every | separator. ASCII only, no tabs, no markdown, no code fences. Do not edit any file you were given. Do not write any file not named here.
+Create ONE file rivals.pdl here (DATA: five rival players for a pet game, each with a play style that a simple program will use as weights).
+Write at least 3 comment lines (starting with #). Then exactly five rows in this format and order:
+RIVAL | id | name | style | explore | hoard | gamble | haggle | collect | line
+(id, name, style) are EXACTLY: r1 Mags haggler, r2 Pico hoarder, r3 Dax gambler, r4 Wren explorer, r5 Odo collector.
+The five numbers are integers 0 to 100 and are weights for the styles explore, hoard, gamble, haggle, collect (in that column order). The weight that matches the rival's own style is between 80 and 100; every other weight is between 5 and 40.
+line: what the rival says, one sentence of 4 to 14 words, in character, ASCII, no | inside.
+Then write NOTES.md (one line each) and stop.

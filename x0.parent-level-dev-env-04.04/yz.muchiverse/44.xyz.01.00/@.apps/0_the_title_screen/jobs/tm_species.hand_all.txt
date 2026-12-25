@@ -1,0 +1,8 @@
+t1 Ember #d94a3d 20 6 4 4 3 5 3
+t2 Glacine #3d7fd9 20 4 7 5 6 3 4
+t3 Murmur #8a4fd1 20 3 3 8 5 4 6
+t4 Solvent #3fb36a 20 5 5 3 4 8 4
+baby 1 70 Hatchling
+child 3 85 Youngling
+adult 6 100 Grown
+elder 10 108 Elder

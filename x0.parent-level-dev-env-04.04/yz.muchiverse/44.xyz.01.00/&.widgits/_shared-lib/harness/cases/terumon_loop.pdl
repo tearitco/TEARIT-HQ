@@ -1,0 +1,44 @@
+# terumon_loop (2026-12-25): the modules of the 10-minute terumon and trade loop that free workers drafted (terumon.pdl, mushrooms.pdl, rivals.pdl, terumon_op.c, trade_op.c). Hand values come from the real seed stats and the stated rules; the data judges were tested against planted errors before any worker ran. Negatives cover the holes found by reading the drafts: an unknown mushroom kind or stat name (was a silent no-op) and an input large enough to overflow int64 (was undefined behaviour).
+RESULTS | ../results/terumon_loop.txt
+CASE    | build
+SCRATCH |
+COPY | @.apps/0_the_title_screen/ops/terumon_op.c | terumon_op.c
+COPY | @.apps/0_the_title_screen/ops/trade_op.c | trade_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | t.bin | terumon_op.c
+EXPECT_EXIT | 0 | terumon_op-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | r.bin | trade_op.c
+EXPECT_EXIT | 0 | trade_op-builds-strict
+COPY | @.apps/0_the_title_screen/jobs/tm_f_species.pdl | s.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_f_mush.pdl | m.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_f_mush_bad.pdl | mb.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_terumon_op.hand.txt | th.txt
+COPY | @.apps/0_the_title_screen/jobs/tm_trade_op.hand.txt | rh.txt
+RUN | sh | -c | { ./t.bin s.pdl m.pdl stage 1; ./t.bin s.pdl m.pdl stage 3; ./t.bin s.pdl m.pdl stage 5; ./t.bin s.pdl m.pdl stage 6; ./t.bin s.pdl m.pdl stage 99; ./t.bin s.pdl m.pdl stage 0; echo rc=$?; ./t.bin s.pdl m.pdl feed t1 m1; ./t.bin s.pdl m.pdl feed t1 m2; ./t.bin s.pdl m.pdl feed t1 m3; ./t.bin s.pdl m.pdl feed t1 m4; ./t.bin s.pdl m.pdl feed t2 m5; ./t.bin s.pdl m.pdl feed t9 m1; echo rc=$?; ./t.bin s.pdl m.pdl feed t1 m9; echo rc=$?; ./t.bin; echo rc=$?; ./t.bin nofile.pdl m.pdl feed t1 m1; echo rc=$?; } > tg.txt 2>/dev/null
+RUN | cmp | tg.txt | th.txt
+EXPECT_EXIT | 0 | terumon_op-matches-15-hand-values
+RUN | sh | -c | ./t.bin s.pdl mb.pdl feed t1 b1 > nb1.txt; echo rc=$? > nb1r.txt; ./t.bin s.pdl mb.pdl feed t1 b2 > nb2.txt; echo rc=$? > nb2r.txt; cat nb1r.txt nb2r.txt > nbr.txt; printf 'rc=3\nrc=3\n' > nbx.txt; cmp nbr.txt nbx.txt && [ ! -s nb1.txt ] && [ ! -s nb2.txt ]
+EXPECT_EXIT | 0 | unknown-kind-and-unknown-stat-are-refused-with-no-output
+RUN | sh | -c | { ./r.bin 100 500 50 5 3; ./r.bin 7 20 0 5 2; ./r.bin 0 10 10 5 2; ./r.bin 1000 1000 0 5 9; ./r.bin 100 99 0 5 3; echo rc=$?; ./r.bin 50 100 0 5 1; echo rc=$?; ./r.bin 50 10 0 5 1; echo rc=$?; ./r.bin -1 10 10 5 2; echo rc=$?; ./r.bin abc 1 1 5 2; echo rc=$?; ./r.bin 10 10 10 101 2; echo rc=$?; ./r.bin; echo rc=$?; } > rg.txt 2>/dev/null
+RUN | cmp | rg.txt | rh.txt
+EXPECT_EXIT | 0 | trade_op-matches-11-hand-values
+RUN | sh | -c | ./r.bin 9223372036854775807 9223372036854775807 0 100 9 > big.txt; echo rc=$? > bigr.txt; ./r.bin 1000000000001 2000000000000 0 5 3 > big2.txt; echo rc=$? >> bigr.txt; printf 'rc=2\nrc=2\n' > bigx.txt; cmp bigr.txt bigx.txt && [ ! -s big.txt ] && [ ! -s big2.txt ]
+EXPECT_EXIT | 0 | huge-inputs-are-refused-not-overflowed
+RUN | sh | -c | ./r.bin 1000000000000 1000000000000 0 100 2 > edge.txt; printf 'buyer=0 seller=0 rake=1000000000000\n' > edgex.txt; cmp edge.txt edgex.txt
+EXPECT_EXIT | 0 | trade_op-boundary-at-the-cap-is-exact
+COPY | @.apps/0_the_title_screen/terumon.pdl | terumon.pdl
+COPY | @.apps/0_the_title_screen/mushrooms.pdl | mushrooms.pdl
+COPY | @.apps/0_the_title_screen/rivals.pdl | rivals.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_species.judge.awk | js.awk
+COPY | @.apps/0_the_title_screen/jobs/tm_mushrooms.judge.awk | jm.awk
+COPY | @.apps/0_the_title_screen/jobs/tm_rivals.judge.awk | jr.awk
+COPY | @.apps/0_the_title_screen/jobs/tm_species.hand_all.txt | sh.txt
+RUN | sh | -c | awk -F"[ ]*[\p][ ]*" -f js.awk terumon.pdl > sg.txt && cmp sg.txt sh.txt
+EXPECT_EXIT | 0 | installed-species-and-stages-match-the-real-seed-stats
+RUN | sh | -c | awk -F"[ ]*[\p][ ]*" -f jm.awk mushrooms.pdl
+EXPECT_EXIT | 0 | installed-mushrooms-pass-the-rule-judge
+RUN | sh | -c | awk -F"[ ]*[\p][ ]*" -f jr.awk rivals.pdl
+EXPECT_EXIT | 0 | installed-rivals-pass-the-rule-judge
+RUN | sh | -c | sed 's/d94a3d/d94a3e/' terumon.pdl > tmut.pdl; awk -F"[ ]*[\p][ ]*" -f js.awk tmut.pdl > smg.txt; ! cmp -s smg.txt sh.txt
+EXPECT_EXIT | 0 | negative-control-a-planted-stat-error-fails-the-species-judge
+RUN | sh | -c | sed 's/Mags/Mugs/' rivals.pdl > rmut.pdl; ! awk -F"[ ]*[\p][ ]*" -f jr.awk rmut.pdl
+EXPECT_EXIT | 0 | negative-control-a-planted-weight-error-fails-the-rival-judge

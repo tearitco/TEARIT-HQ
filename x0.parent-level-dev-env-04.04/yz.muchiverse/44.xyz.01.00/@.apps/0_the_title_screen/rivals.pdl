@@ -1,0 +1,8 @@
+# Rival player data for the pet game.
+# Weights are for explore, hoard, gamble, haggle, collect.
+# Each rival favors their own style.
+RIVAL | r1 | Mags | haggler | 10 | 20 | 15 | 90 | 25 | I can talk any price down to crumbs.
+RIVAL | r2 | Pico | hoarder | 15 | 95 | 10 | 20 | 30 | I keep every shiny thing I can grab.
+RIVAL | r3 | Dax | gambler | 20 | 10 | 85 | 15 | 25 | I will risk it all for a big win.
+RIVAL | r4 | Wren | explorer | 92 | 12 | 18 | 10 | 20 | I roam far to see what is out there.
+RIVAL | r5 | Odo | collector | 15 | 25 | 10 | 20 | 88 | I must gather every rare piece I find.

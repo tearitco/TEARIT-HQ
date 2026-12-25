@@ -1,0 +1,6 @@
+# fixture mushrooms (a test file for terumon_op)
+MUSHROOM | m1 | Spice | good | atk | +3 | def | +1 | x
+MUSHROOM | m2 | Slug | bad | agi | -3 | luk | -1 | x
+MUSHROOM | m3 | Swap | weird | atk | 0 | mat | 0 | x
+MUSHROOM | m4 | Rot | bad | hp | -50 | def | -1 | x
+MUSHROOM | m5 | Gold | good | luk | +3 | atk | +1 | x
