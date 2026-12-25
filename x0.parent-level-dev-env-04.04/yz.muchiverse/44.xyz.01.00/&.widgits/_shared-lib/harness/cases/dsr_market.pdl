@@ -100,6 +100,10 @@ RUN | $T/op | mgt-elect | $T
 EXPECT_EXIT | 0 | majority-owner-elects
 RUN | $T/op | mgt-div | $T
 EXPECT_EXIT | 0 | sets-the-dividend
+RUN | $T/op | fin-contrib | $T
+EXPECT_EXIT | 0 | owner-contributes-capital
+RUN | $T/op | fin-xdiv | $T
+EXPECT_EXIT | 0 | pays-extraordinary-dividend
 APPEND | state/ledger.txt | MGT|ZZZZ|ceo|1
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T

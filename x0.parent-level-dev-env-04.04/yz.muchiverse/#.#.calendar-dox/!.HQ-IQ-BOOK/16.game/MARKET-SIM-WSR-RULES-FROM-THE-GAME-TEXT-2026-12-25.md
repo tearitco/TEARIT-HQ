@@ -81,3 +81,9 @@ and watch one controlled company across several quarters.
 Desk change: control is now a quarter of the shares (was more than half). Harness 43/43, not checked on screen.
 Still to do in the desk: per-industry productivity percent, the growth range, the Financing and Other Transactions menus.
 Still missing: Misc Menu (the button did not open it here).
+
+## Financing and Other Transactions in the desk (same day)
+Both menus open with the watched button names. Working: Capital Contribution (one borrow-step of your cash into the
+company's book) and Extraordinary Dividend ($1 a share from book to every holder), both needing control. The fixed
+amounts are ours; the real game asks for one. Unlike the real game, the player cannot contribute without control.
+Every other button says it is not built yet. Harness 45/45; not checked on screen.

@@ -142,8 +142,8 @@
 <item label="Management" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-manage'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Financing" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financing'"/>
-<item label="Other Trans" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Other_Trans'"/>
+<item label="Financing" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-finance'"/>
+<item label="Other Trans" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-other'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Borrow" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
@@ -197,6 +197,47 @@
 <row class="toolbar ${tc}">
 <item label="Set Growth Rate: ${growth}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-growth'"/>
 <item label="Change Managers" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Change_Managers'"/>
+</row>
+</repeat>
+<repeat count="${show_fi}" bind="show_fi">
+<row class="toolbar ${tc}">
+<item label="Start Up New Corp." class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Start_Up_New_Corp.'"/>
+<item label="Capital Contribution" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-contrib'"/>
+</row>
+</repeat>
+<repeat count="${show_fc}" bind="show_fc">
+<row class="toolbar ${tc}">
+<item label="Public Stock Offering" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Public_Stock_Offering'"/>
+<item label="Private Stock Offering" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Private_Stock_Offering'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Issue Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Issue_Bonds'"/>
+<item label="Buy Back or Call Bonds" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Buy_Back_or_Call_Bonds'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Extraordinary Dividend" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-xdiv'"/>
+<item label="Tax-Free Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Tax-Free_Liquidation'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Taxable Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Taxable_Liquidation'"/>
+<item label="Spin-Off Subsidiary" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Spin-Off_Subsidiary'"/>
+</row>
+</repeat>
+<repeat count="${show_ot}" bind="show_ot">
+<row class="toolbar ${tc}">
+<item label="Harassing Lawsuit" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Harassing_Lawsuit'"/>
+<item label="Spread Rumors" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Spread_Rumors'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Exercise Call Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Exercise_Call_Option'"/>
+<item label="Exercise Put Option" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Exercise_Put_Option'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Change Bank" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Change_Bank'"/>
+<item label="Interest Rate Swaps" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Interest_Rate_Swaps'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="For Sale Items" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-For_Sale_Items'"/>
 </row>
 </repeat>
 <repeat count="${show_bs}" bind="bs">
