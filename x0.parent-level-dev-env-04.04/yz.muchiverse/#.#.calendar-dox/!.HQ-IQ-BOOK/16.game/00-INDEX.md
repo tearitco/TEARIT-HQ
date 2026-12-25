@@ -156,3 +156,5 @@ command runs on.
 - **huum, the MakeHuman test book (2026-12-23):** `HUUM-MAKEHUMAN-TEST-BOOK-AND-BUILDING-INTERIOR-PLAN-2026-12-23.md`. A data-only copy of the Doom title page and hangar with a dressed MakeHuman body, a daylight sky and the Doom stamp bar (`doom_stamp_op ... book huum`); the hard limit for nine moving humans (one static mesh per page), the furnished-building design and the reusable-entity design. D286.
 
 - `RACES-KANG-FROM-RIVA-HTML-PLAN-2026-12-24.md`: book `races`, page `kang`, a copy job from a friend's HTML racing game (plan, reuse map, milestones M0 to M6, the todo of what to appropriate into events, FSMs and concept banks, the 512-cell board limit). Source HTML must NOT be committed.
+
+- [MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md](MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md): first-pass feature inventory, Wall Street Raider against Desk Street Raider (DSR is display only).
