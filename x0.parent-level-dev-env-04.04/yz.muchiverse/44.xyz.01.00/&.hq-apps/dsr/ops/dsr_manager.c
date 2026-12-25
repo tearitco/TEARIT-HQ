@@ -63,6 +63,44 @@ static const char *money(long long v) {
     return s;
 }
 
+/* The chart: the picked company's price and book value by month, drawn as raw RGBA pixels for the window's <canvas> (frame size in the sibling receipt).
+ * Two file names take turns, so the window always sees a new name and never a half-written picture. */
+#define CW 946
+#define CH 100
+static void dot(unsigned char *px, int x, int y, int r, int g, int b) {
+    if (x < 0 || y < 0 || x >= CW || y >= CH) return;
+    unsigned char *p = px + (y * CW + x) * 4; p[0] = (unsigned char)r; p[1] = (unsigned char)g; p[2] = (unsigned char)b; p[3] = 255;
+}
+static void series(unsigned char *px, const long long *v, int n, long long lo, long long hi, int r, int g, int b) {
+    int px0 = 0, py0 = 0;
+    for (int i = 0; i < n; i++) {
+        int x = 4 + (int)((long long)i * (CW - 9) / (DSR_HIST - 1)), y = CH - 6 - (int)((v[i] - lo) * (CH - 30) / (hi - lo));
+        if (i) for (int s = px0; s <= x; s++) { int a = py0 + (y - py0) * (s - px0) / (x > px0 ? x - px0 : 1); dot(px, s, a, r, g, b); dot(px, s, a + 1, r, g, b); }
+        for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) dot(px, x + dx, y + dy, r, g, b);
+        px0 = x; py0 = y;
+    }
+}
+static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz) {
+    static unsigned char px[CW * CH * 4]; static int turn;
+    char path[PB], rc[PB]; long long lo = c->hp[0], hi = c->hp[0];
+    for (int i = 0; i < c->nh; i++) {
+        if (c->hp[i] < lo) lo = c->hp[i];
+        if (c->hp[i] > hi) hi = c->hp[i];
+        if (c->hb[i] < lo) lo = c->hb[i];
+        if (c->hb[i] > hi) hi = c->hb[i];
+    }
+    lo -= lo / 20; hi += hi / 20; if (hi <= lo) hi = lo + 1;
+    for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) dot(px, x, y, 8, 16, (y % 20 == 0 || x % 79 == 0) ? 70 : 34);
+    series(px, c->hb, c->nh, lo, hi, 240, 220, 60);
+    series(px, c->hp, c->nh, lo, hi, 60, 240, 110);
+    turn = !turn;
+    snprintf(path, sizeof(path), "%s/state/chart%d.raw", pkg, turn);
+    snprintf(rc, sizeof(rc), "%s/state/chart%d.receipt.txt", pkg, turn);
+    FILE *f = fopen(rc, "w"); if (f) { fprintf(f, "frame_w=%d\nframe_h=%d\n", CW, CH); fclose(f); }
+    f = fopen(path, "wb"); if (f) { fwrite(px, 1, sizeof(px), f); fclose(f); }
+    snprintf(out, out_sz, "%s", path);
+}
+
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
@@ -75,8 +113,13 @@ static void publish(const char *pkg) {
             held += d.co[i].held * d.co[i].price; sum += d.co[i].book ? d.co[i].price * 100 / d.co[i].book : 0; cheap += dsr_cheap(&d, &d.co[i]);
             if (t < sizeof(tape) - 40) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s   ", d.co[i].tick, money(d.co[i].price));
         }
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held), money(d.cash + held), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape_short=%.62s\n", money(held), money(d.cash + held), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
+    char chart[PB];
+    draw_chart(pkg, c, chart, sizeof(chart));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
+    for (int i = d.n_news; i < 6; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
+    for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\n", d.next_n);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);

@@ -1438,9 +1438,25 @@ int XLookupString(XKeyEvent *ev, char *buf, int n, KeySym *ks, void *compose) {
 }
 
 XftFont *XftFontOpenName(Display *dpy, int screen, const char *name) {
-    (void)screen; (void)name;
+    (void)screen;
     XftFont *f = (XftFont *)calloc(1, sizeof(XftFont));
     if (!f) return NULL;
+    /* 2026-12-24: a font family written "px-<face>" gets that face at the asked pixel size (and bold), so a window that places things exactly can
+     * set its text size. Every other name keeps the one system font it always had here, so no other window changes. */
+    const char *ps = name ? strstr(name, "pixelsize=") : NULL;
+    if (ps && !strncmp(name, "px-", 3)) {
+        char face[64]; size_t n = strcspn(name + 3, ":"); if (n >= sizeof(face)) n = sizeof(face) - 1;
+        memcpy(face, name + 3, n); face[n] = 0;
+        int px = atoi(ps + 10); if (px < 6) px = 6;
+        f->hf = CreateFontA(-px, 0, 0, 0, strstr(name, ":bold") ? FW_BOLD : FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
+        if (f->hf) {
+            HDC hdc = GetDC(NULL); HFONT old = (HFONT)SelectObject(hdc, f->hf); TEXTMETRICA tm;
+            f->px = px; f->ascent = px - 2; f->descent = 2;
+            if (GetTextMetricsA(hdc, &tm)) { f->ascent = tm.tmAscent; f->descent = tm.tmDescent; }
+            SelectObject(hdc, old); ReleaseDC(NULL, hdc);
+            return f;
+        }
+    }
     f->hf = dpy && dpy->font ? dpy->font : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     f->px = 13;
     f->ascent = 11;

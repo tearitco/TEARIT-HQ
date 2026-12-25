@@ -1,35 +1,142 @@
-/* dsr.css - DSR (Desk Street Raider). Sibling-.css, auto-merged by the shared renderer (same stem as dsr.xhtpm).
-   2026-12-24: the trading desk layout. Boxes are placed by flex-wrap in document order: banner, then three rows that each add up to
-   the page width. The renderer sizes each box from these numbers (it does not grow a box to fit its text). */
-.dsr-toy  { width: 1100px; height: 780px; }
-.dsr-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
-
-sidebar, panel { background-color: #101a2e; border: 1px solid #5f7fb8; border-color: #5f7fb8; padding: 6px; }
-#box-banner       { width: 1080px; height: 90px; background-color: #1b1430; }
-#box-active       { width: 250px; height: 205px; }
-#box-research     { width: 330px; height: 205px; }
-#box-transactions { width: 330px; height: 205px; }
-#box-other        { width: 170px; height: 205px; }
-#box-balance      { width: 250px; height: 230px; }
-#box-news         { width: 578px; height: 230px; background-color: #07070a; }
-#box-quotes       { width: 252px; height: 230px; }
-#box-prices       { width: 250px; height: 200px; }
-#box-search       { width: 660px; height: 200px; }
-#box-watch        { width: 170px; height: 200px; }
-.w1 { width: 150px; }
-.w3 { width: 158px; }
-.w5 { width: 208px; }
-#box-search .w3 { width: 214px; }
-
-item { color: #e6e9f2; background-color: #24344f; }
-text { color: #d6d9e3; }
-.banner      { color: #f5f7ff; font-weight: bold; }
-.block-title { color: #f5c542; font-weight: bold; }
-.headline    { color: #f87171; font-weight: bold; }
-.quiet       { color: #9aa3b8; }
-.buy   { color: #4ade80; font-weight: bold; width: 158px; }
-.sell  { color: #f87171; font-weight: bold; width: 158px; }
-.month { color: #60a5fa; font-weight: bold; width: 150px; }
-
-
-
+/* dsr.css - the trading desk: one #id line per box or button (left top width height), then the colours. */
+.dsr-toy  { width: 952px; height: 656px; }
+.dsr-grid { display: flex; flex-direction: row; flex-wrap: wrap; background-color: #000000; }
+#side { width: 946px; height: 1px; }
+#desk { display: flex; flex-direction: row; width: 946px; height: 628px; background-color: #000000; }
+text     { color: #ffffff; font-family: px-Tahoma; font-size: 8px; }
+item     { color: #000000; background-color: #c0c0c0; font-family: px-Tahoma; font-size: 8px; }
+.frame   { border: 1px solid #c8b400; border-color: #c8b400; }
+.title   { color: #000000; background-color: #f0e040; font-weight: bold; }
+.lab     { color: #ffffff; }
+.field   { color: #000000; background-color: #fbf6b0; }
+.debt    { color: #ffffff; background-color: #b00000; }
+.date    { color: #000000; background-color: #d8d8d8; }
+.head1   { color: #ff3030; font-weight: bold; }
+.head2   { color: #30e0f0; font-weight: bold; }
+.paper   { background-color: #ffffff; }
+.news    { color: #000000; }
+.tape    { color: #103090; background-color: #ffffff; }
+.quote   { color: #50ff70; }
+.menu    { background-color: #e8e8e8; }
+.buy     { background-color: #10a020; color: #ffffff; font-weight: bold; }
+.sell    { background-color: #c01010; color: #ffffff; font-weight: bold; }
+.blue    { background-color: #2040c0; color: #ffffff; }
+.teal    { background-color: #108080; color: #ffffff; }
+.gold    { background-color: #f0e040; }
+.orange  { background-color: #e08030; }
+.green   { background-color: #30c040; font-weight: bold; }
+#bar { position: absolute; left: 0px; top: 0px; width: 946px; height: 24px; }
+#e1 { position: absolute; left: 4px; top: 2px; width: 60px; height: 20px; }
+#e2 { position: absolute; left: 68px; top: 2px; width: 110px; height: 20px; }
+#e3 { position: absolute; left: 182px; top: 2px; width: 90px; height: 20px; }
+#e4 { position: absolute; left: 276px; top: 2px; width: 90px; height: 20px; }
+#e5 { position: absolute; left: 370px; top: 2px; width: 60px; height: 20px; }
+#chartrow { position: absolute; left: 0px; top: 26px; width: 946px; height: 100px; }
+#chart { position: absolute; left: 0px; top: 0px; width: 946px; height: 100px; }
+#chartrow { display: flex; flex-direction: row; }
+#e6 { position: absolute; left: 6px; top: 28px; width: 420px; height: 16px; }
+#e7 { position: absolute; left: 4px; top: 136px; width: 198px; height: 160px; }
+#e8 { position: absolute; left: 8px; top: 138px; width: 190px; height: 16px; }
+#e9 { position: absolute; left: 8px; top: 158px; width: 190px; height: 16px; }
+#e10 { position: absolute; left: 10px; top: 186px; width: 76px; height: 16px; }
+#e11 { position: absolute; left: 104px; top: 186px; width: 60px; height: 18px; }
+#e12 { position: absolute; left: 170px; top: 185px; width: 28px; height: 20px; }
+#e13 { position: absolute; left: 10px; top: 210px; width: 90px; height: 16px; }
+#e14 { position: absolute; left: 104px; top: 209px; width: 94px; height: 16px; }
+#e15 { position: absolute; left: 10px; top: 232px; width: 90px; height: 16px; }
+#e16 { position: absolute; left: 104px; top: 231px; width: 94px; height: 16px; }
+#e17 { position: absolute; left: 10px; top: 254px; width: 90px; height: 16px; }
+#e18 { position: absolute; left: 104px; top: 253px; width: 94px; height: 16px; }
+#e19 { position: absolute; left: 10px; top: 274px; width: 90px; height: 16px; }
+#e20 { position: absolute; left: 104px; top: 273px; width: 94px; height: 16px; }
+#e21 { position: absolute; left: 8px; top: 300px; width: 190px; height: 16px; }
+#e22 { position: absolute; left: 8px; top: 318px; width: 190px; height: 20px; }
+#e23 { position: absolute; left: 4px; top: 342px; width: 198px; height: 118px; }
+#e24 { position: absolute; left: 8px; top: 344px; width: 190px; height: 16px; }
+#e25 { position: absolute; left: 10px; top: 364px; width: 90px; height: 16px; }
+#e26 { position: absolute; left: 104px; top: 364px; width: 94px; height: 16px; }
+#e27 { position: absolute; left: 10px; top: 383px; width: 90px; height: 16px; }
+#e28 { position: absolute; left: 104px; top: 383px; width: 94px; height: 16px; }
+#e29 { position: absolute; left: 10px; top: 402px; width: 90px; height: 16px; }
+#e30 { position: absolute; left: 104px; top: 402px; width: 94px; height: 16px; }
+#e31 { position: absolute; left: 10px; top: 421px; width: 90px; height: 16px; }
+#e32 { position: absolute; left: 104px; top: 421px; width: 94px; height: 16px; }
+#e33 { position: absolute; left: 10px; top: 440px; width: 90px; height: 16px; }
+#e34 { position: absolute; left: 104px; top: 440px; width: 94px; height: 16px; }
+#e35 { position: absolute; left: 4px; top: 466px; width: 382px; height: 158px; }
+#e36 { position: absolute; left: 8px; top: 468px; width: 374px; height: 16px; }
+#e37 { position: absolute; left: 10px; top: 492px; width: 96px; height: 16px; }
+#e38 { position: absolute; left: 110px; top: 492px; width: 70px; height: 16px; }
+#e39 { position: absolute; left: 200px; top: 492px; width: 96px; height: 16px; }
+#e40 { position: absolute; left: 300px; top: 492px; width: 78px; height: 16px; }
+#e41 { position: absolute; left: 10px; top: 518px; width: 96px; height: 16px; }
+#e42 { position: absolute; left: 110px; top: 518px; width: 70px; height: 16px; }
+#e43 { position: absolute; left: 200px; top: 518px; width: 96px; height: 16px; }
+#e44 { position: absolute; left: 300px; top: 518px; width: 78px; height: 16px; }
+#e45 { position: absolute; left: 10px; top: 544px; width: 96px; height: 16px; }
+#e46 { position: absolute; left: 110px; top: 544px; width: 70px; height: 16px; }
+#e47 { position: absolute; left: 200px; top: 544px; width: 96px; height: 16px; }
+#e48 { position: absolute; left: 300px; top: 544px; width: 78px; height: 16px; }
+#e49 { position: absolute; left: 10px; top: 580px; width: 370px; height: 16px; }
+#e50 { position: absolute; left: 208px; top: 136px; width: 310px; height: 88px; }
+#e51 { position: absolute; left: 214px; top: 138px; width: 190px; height: 16px; }
+#e52 { position: absolute; left: 216px; top: 158px; width: 96px; height: 26px; }
+#e53 { position: absolute; left: 316px; top: 158px; width: 90px; height: 26px; }
+#e54 { position: absolute; left: 410px; top: 158px; width: 100px; height: 26px; }
+#e55 { position: absolute; left: 216px; top: 192px; width: 96px; height: 26px; }
+#e56 { position: absolute; left: 316px; top: 192px; width: 90px; height: 26px; }
+#e57 { position: absolute; left: 410px; top: 192px; width: 100px; height: 26px; }
+#e58 { position: absolute; left: 524px; top: 136px; width: 318px; height: 88px; }
+#e59 { position: absolute; left: 530px; top: 138px; width: 120px; height: 16px; }
+#e60 { position: absolute; left: 532px; top: 158px; width: 96px; height: 26px; }
+#e61 { position: absolute; left: 632px; top: 158px; width: 112px; height: 26px; }
+#e62 { position: absolute; left: 748px; top: 158px; width: 90px; height: 26px; }
+#e63 { position: absolute; left: 532px; top: 192px; width: 96px; height: 26px; }
+#e64 { position: absolute; left: 632px; top: 192px; width: 112px; height: 26px; }
+#e65 { position: absolute; left: 748px; top: 192px; width: 90px; height: 26px; }
+#e66 { position: absolute; left: 848px; top: 136px; width: 96px; height: 88px; }
+#e67 { position: absolute; left: 852px; top: 138px; width: 60px; height: 16px; }
+#e68 { position: absolute; left: 852px; top: 158px; width: 90px; height: 26px; }
+#e69 { position: absolute; left: 852px; top: 192px; width: 90px; height: 26px; }
+#e70 { position: absolute; left: 210px; top: 230px; width: 246px; height: 18px; }
+#e71 { position: absolute; left: 462px; top: 230px; width: 244px; height: 18px; }
+#e72 { position: absolute; left: 210px; top: 254px; width: 246px; height: 18px; }
+#e73 { position: absolute; left: 462px; top: 254px; width: 244px; height: 18px; }
+#e74 { position: absolute; left: 262px; top: 280px; width: 190px; height: 24px; }
+#e75 { position: absolute; left: 456px; top: 280px; width: 190px; height: 24px; }
+#e76 { position: absolute; left: 208px; top: 306px; width: 498px; height: 110px; }
+#e77 { position: absolute; left: 214px; top: 308px; width: 488px; height: 16px; }
+#e78 { position: absolute; left: 214px; top: 325px; width: 488px; height: 16px; }
+#e79 { position: absolute; left: 214px; top: 342px; width: 488px; height: 16px; }
+#e80 { position: absolute; left: 214px; top: 359px; width: 488px; height: 16px; }
+#e81 { position: absolute; left: 214px; top: 376px; width: 488px; height: 16px; }
+#e82 { position: absolute; left: 214px; top: 393px; width: 488px; height: 16px; }
+#e83 { position: absolute; left: 210px; top: 422px; width: 56px; height: 34px; }
+#e84 { position: absolute; left: 270px; top: 428px; width: 436px; height: 20px; }
+#e85 { position: absolute; left: 392px; top: 466px; width: 314px; height: 158px; }
+#e86 { position: absolute; left: 398px; top: 468px; width: 200px; height: 16px; }
+#e87 { position: absolute; left: 398px; top: 488px; width: 98px; height: 40px; }
+#e88 { position: absolute; left: 500px; top: 488px; width: 100px; height: 40px; }
+#e89 { position: absolute; left: 604px; top: 488px; width: 98px; height: 40px; }
+#e90 { position: absolute; left: 398px; top: 534px; width: 98px; height: 40px; }
+#e91 { position: absolute; left: 500px; top: 534px; width: 100px; height: 40px; }
+#e92 { position: absolute; left: 604px; top: 534px; width: 98px; height: 40px; }
+#e93 { position: absolute; left: 398px; top: 580px; width: 98px; height: 40px; }
+#e94 { position: absolute; left: 500px; top: 580px; width: 100px; height: 40px; }
+#e95 { position: absolute; left: 604px; top: 580px; width: 98px; height: 40px; }
+#e96 { position: absolute; left: 712px; top: 230px; width: 232px; height: 394px; }
+#e97 { position: absolute; left: 718px; top: 234px; width: 220px; height: 16px; }
+#e98 { position: absolute; left: 716px; top: 256px; width: 60px; height: 20px; }
+#e99 { position: absolute; left: 780px; top: 256px; width: 54px; height: 20px; }
+#e100 { position: absolute; left: 838px; top: 256px; width: 48px; height: 20px; }
+#e101 { position: absolute; left: 890px; top: 256px; width: 50px; height: 20px; }
+#e102 { position: absolute; left: 718px; top: 286px; width: 222px; height: 16px; }
+#e103 { position: absolute; left: 718px; top: 308px; width: 222px; height: 16px; }
+#e104 { position: absolute; left: 718px; top: 330px; width: 222px; height: 16px; }
+#e105 { position: absolute; left: 718px; top: 352px; width: 222px; height: 16px; }
+#e106 { position: absolute; left: 718px; top: 374px; width: 222px; height: 16px; }
+#e107 { position: absolute; left: 718px; top: 396px; width: 222px; height: 16px; }
+#e108 { position: absolute; left: 718px; top: 418px; width: 222px; height: 16px; }
+#e109 { position: absolute; left: 718px; top: 440px; width: 222px; height: 16px; }
+#e110 { position: absolute; left: 718px; top: 462px; width: 222px; height: 16px; }
+#e111 { position: absolute; left: 718px; top: 484px; width: 222px; height: 16px; }

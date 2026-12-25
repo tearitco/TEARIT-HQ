@@ -10,7 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 #define DSR_MAX 16
-typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid; } DsrCo;
+#define DSR_HIST 96
+typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh; } DsrCo;
 typedef struct {
     DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news;
 } Dsr;
@@ -31,7 +32,7 @@ static unsigned long long dsr_mix(unsigned long long x) {
 static void dsr_reset(Dsr *d, long long n) {
     d->n = n > 0 && n < d->all ? (int)n : d->all;
     d->cash = d->start; d->debt = 0; d->month = 0; d->pick = 0;
-    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->held = c->paid = 0; c->price = c->last_price = c->price0; c->book = c->book0; }
+    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->held = c->paid = 0; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
 }
 
 /* one month: book value grows, each price moves toward a little above book, shakes, and now and then jumps; then loan interest is due. */
@@ -47,6 +48,8 @@ static void dsr_month(Dsr *d) {
         p += (target - p) * d->revert / 1000 + p * noise / 1000;
         if (d->bump > 0 && (r >> 20) % (unsigned long long)d->bump == 0) p += p * (long long)(100 + (r >> 32) % 500) / 1000;
         c->price = p > 1 ? p : 1;
+        if (c->nh == DSR_HIST) { memmove(c->hp, c->hp + 1, sizeof(c->hp[0]) * (DSR_HIST - 1)); memmove(c->hb, c->hb + 1, sizeof(c->hb[0]) * (DSR_HIST - 1)); c->nh--; }
+        c->hp[c->nh] = c->price; c->hb[c->nh] = c->book; c->nh++;      /* what the chart draws */
     }
     long long due = d->debt * d->rate / 120000;
     if (d->cash >= due) d->cash -= due; else { d->debt += due - d->cash; d->cash = 0; }

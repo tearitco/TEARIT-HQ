@@ -1,208 +1,124 @@
-<!-- dsr.xhtpm - DSR (Desk Street Raider) toy, real X11-HQ window.
-     Direct instruction, 2026-09-14: "theres no difference between its
-     gui and 014.wsr-pal...+2/ cept it should be in x11-hq format" -
-     same real field content/values as that pal's own wsr_compose_frame.c
-     (Wallet/Active Corp Balance Sheet/Financial News/World Status) and
-     the same real 34-row action menu as its own piece.pdl (see
-     dsr_manager.c's own header comment for the exact ordering source),
-     rendered through this house's already-generic tag vocabulary
-     instead of that pal's own ASCII/RGB renderer - zero new per-project
-     C in khtpm_core_render.c itself, same convention db-hq-pal/
-     chat-hai/network-browser all already use.
-
-     REAL FIX, direct live report ("its a bit smaller than it needs to
-     page never gets a real window's own chrome (X/!/_ buttons) or its
-     own CSS width/height - both only apply to the real <sidebar>+
-     <panel> layout pair (assign_nav_and_layout()'s own real gate,
-     confirmed by reading the code, not guessed) - the SAME real shape
-     db-hq-pal's own dashboard.xhtpm uses. Restructured: the status
-     readout lives in <sidebar> (always visible, doesn't scroll away),
-
-     ROLLED BACK 2026-09-14 - a follow-up layout pass (tabbar +
-     3-column split) mixed Actions into the SAME sidebar as the status
-     readout instead of giving each real column its own real region
-     (canvas-craft.xhtpm's own proven shape is sidebar=ONE thing,
-     panel=ONE thing each) and broke nav - direct instruction: "you
-     would be better off rolling back than this." Rolled back to the
-     last confirmed-working version, verified via a real frame dump,
-     THEN the real File/Game Options/Settings/Help <tabbar> was added
-     back on top of that known-good state - nothing else changed that
-     pass.
-
-     GROUPED-BOX PASS, 2026-09-15 (direct instruction: "can we go back
-     to the paneling for the dsr toy... we probably wrote down, lets
-     get back on track" - resuming NOTES.md's own documented plan).
-     The single <sidebar> status readout is now 5 real, separate
-     `<panel class="dsr-box">` siblings (Active Entity Selected/Your
-     Wallet/My Balance Sheet/Financial News Headlines/World Status),
-     each its own titled box, matching the real Wall Street Raider 8.12
-     Trading Desk screenshot's own grouped-box structure - exactly the
-     lesson from the rollback above (every box gets its OWN real
-     region, none share one). `.dsr-grid { display:flex; flex-wrap:wrap
-     }` on the page lets them wrap into rows automatically (same real
-     mechanism canvas-craft.xhtpm's own 3-column flex row already
-     proves, just wrapped instead of single-row) - no renderer change,
-     confirmed against the code before building, per this project's own
-     "Layout plan" NOTES.md entry.
-
-     Two real, honest, deliberate scope decisions (both flagged in
-     NOTES.md, not silently done):
-     - "Commodity Prices" (the screenshot's own 7th box) has no real
-       data source yet - `population`/`temperature` (the toy's existing
-       "World Status" fields) fill that visual slot instead, under
-       their own honest "World Status" title, not mislabeled.
-     - "Research Menus and Tools"/"Transactions"/"Other"/"Quick Search
-       Functions" (the screenshot's own action-category boxes) are NOT
-       split out this pass - the 33-action list stays ONE flat, already-
-       proven `<panel class="dsr-actions">` scrolllist, now its own
-       full-width row below the status boxes (flex-wrap does this for
-       free - it's simply wide enough to force its own line). Splitting
-       ACTION_LABELS[] into named categories is real, still wanted, real
-       data-only work for a later pass (see NOTES.md's own "Open
-       questions") - not attempted blind this pass just to check a box.
-
-     REAL FIX, same pass, caught immediately live ("its empty"): first
-     attempt made EVERY status box a `<panel>` and dropped `<sidebar>`
-     entirely - `layout_sidebar_panel()`'s own gate (confirmed by
-     reading the code) requires BOTH a real `<sidebar>` AND a real
-     `<panel>`, no exception for "multiple panels, no sidebar"
-     (`if (!sidebar || !panel) return 0;`) - canvas-craft's own proven
-     3-column shape still has exactly one real `<sidebar>` as one of
-     its three columns; panels are the ADDITIONAL siblings, sidebar
-     itself is not optional. Without it the whole window falls to the
-     flat/no-chrome fallback (the same "too small/missing chrome"
-     class of bug this file's own very first real fix, above, already
-     root-caused once). Fixed: the first box ("Active Entity Selected")
-     is a real `<sidebar>` tag instead of `<panel>` - same visual box,
-     same `.dsr-box` class, satisfies the gate for real.
-
-     Real, deliberate simplification this pass (display-first, per
-     direct instruction "can we do that first?"): every action is a
-     real, honest action="void" stub, matching castle's own
-     menu_gameplay.chtpm convention (no real per-action mechanic exists
-     yet, not silently faked). The fold/collapse ("[^]"/"[>]")
-     interaction the original ASCII UI has is not reproduced yet either
-     - all rows are populated dynamically from the manager's own real
-     data (dsr_manager.c's ACTION_LABELS[]), so relabeling/reordering/
-     adding rows later is real, cheap, data-only work, not a template
-     change. See xyzfs/.../home/projects/dsr/NOTES.md for status. -->
-<!-- 2026-12-24 (jb: "u can literally go for identical gui, but with our gui"): the trading desk arranged the way jb knows it, with our name and wording. No cheat button. A button whose function is not built says so in the news. -->
+<!-- dsr.xhtpm - the trading desk. Every box and button has its place in dsr.css, by id.
+     2026-12-24 (jb: "see if literal gui mirror is possible", "minus the top header image, instead of that we will put our own chart"): the trading desk
+     with each box and button where jb knows it, our name and wording, our own price chart, no cheat button. A button with no function says so. -->
 <window label="Desk Street Raider" class="dsr-toy" vars="state/ui.txt">
   <module src="&.hq-apps/dsr/ops/+x/dsr_manager.+x"/>
 <page id="main" class="dsr-grid">
-<panel id="box-banner">
-<text label="DESK STREET RAIDER   -   TRADING DESK" class="banner"/>
-<text label="${tape}" class="quiet"/>
-<row class="toolbar">
-<item label="New game" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
-<item label="Companies: ${next_n}" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
-<item label="Game Options" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Game_Options'"/>
-<item label="Settings" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Settings'"/>
-<item label="Help" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Help'"/>
-</row>
-</panel>
-<sidebar id="box-active">
-<text label="Active Entity Selected" class="block-title"/>
-<text label="${pick_name}  (${pick_tick})"/>
-<text label="Stock price   ${pick_price}"/>
-<text label="Book value   ${pick_book}  (${pick_ratio}%)"/>
-<text label="You hold   ${pick_held}"/>
-<text label="Line of credit   ${room}"/>
+<sidebar id="side">
 </sidebar>
-<panel id="box-research">
-<text label="Research Menus and Tools" class="block-title"/>
-<row class="toolbar">
-<item label="Select Player" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Player'"/>
-<item label="My News" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_News'"/>
-</row>
-<row class="toolbar">
-<item label="Next Company" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
-<item label="Find Cheap" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
-</row>
-<row class="toolbar">
-<item label="Entity Info" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Entity_Info'"/>
-<item label="General" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-General'"/>
-</row>
-<text label="Date: month ${month}" class="quiet"/>
-<text label="Player: you" class="quiet"/>
-</panel>
-<panel id="box-transactions">
-<text label="Transactions" class="block-title"/>
-<row class="toolbar">
-<item label="Buy ${lot}" class="buy" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
-<item label="Sell ${lot}" class="sell" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
-</row>
-<row class="toolbar">
-<item label="Buy or Sell" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Buy_or_Sell'"/>
-<item label="Management" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Management'"/>
-</row>
-<row class="toolbar">
-<item label="Financing" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financing'"/>
-<item label="Other Trans" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Other_Trans'"/>
-</row>
-<row class="toolbar">
-<item label="Borrow" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
-<item label="Repay Loan" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
-</row>
-</panel>
-<panel id="box-other">
-<text label="Other" class="block-title"/>
-<item label="END TURN" class="month" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
-<item label="Misc Menu" class="w1" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Misc_Menu'"/>
-<item label="Chart" class="w1" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
-</panel>
-<panel id="box-balance">
-<text label="My Balance Sheet" class="block-title"/>
-<text label="Cash   ${cash}"/>
-<text label="Other assets   ${holdings}"/>
-<text label="Total assets   ${assets}"/>
-<text label="Less debt   ${debt}" class="sell"/>
-<text label="Net worth   ${worth}"/>
-</panel>
-<panel id="box-news">
-<text label="FINANCIAL NEWS HEADLINES" class="headline"/>
-<repeat count="${n_news}" bind="news">
-<text label="${news.row}"/>
-</repeat>
-</panel>
-<panel id="box-quotes">
-<text label="Streaming Stock Quotes" class="block-title"/>
-<repeat count="${n_quotes}" bind="quo">
-<text label="${quo.row}" class="quiet"/>
-</repeat>
-</panel>
-<panel id="box-prices">
-<text label="Prices and Indicators" class="block-title"/>
-<text label="Market price to book   ${avg_ratio}%"/>
-<text label="Cheap companies   ${n_cheap}"/>
-<text label="Loan rate   ${rate}%"/>
-<text label="Commission   ${fee}%"/>
-<text label="Commodities: not built yet" class="quiet"/>
-</panel>
-<panel id="box-search">
-<text label="Quick Search Functions" class="block-title"/>
-<row class="toolbar">
-<item label="Research Report" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Research_Report'"/>
-<item label="List Portfolio" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Portfolio'"/>
-<item label="List Futures" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Futures'"/>
-</row>
-<row class="toolbar">
-<item label="Financial Profile" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financial_Profile'"/>
-<item label="List Options" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Options'"/>
-<item label="Recall Search" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Recall_Search'"/>
-</row>
-<row class="toolbar">
-<item label="Earnings Report" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Earnings_Report'"/>
-<item label="List Shareholders" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Shareholders'"/>
-<item label="My Corporations" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_Corporations'"/>
-</row>
-</panel>
-<panel id="box-watch">
-<text label="Watch List" class="block-title"/>
-<item label="Add or Delete" class="w1" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Add_or_Delete'"/>
-<item label="Select" class="w1" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select'"/>
-<item label="Fill" class="w1" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
-<item label="Clear" class="w1" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Clear'"/>
+<panel id="desk">
+<text id="bar" class="menu" label=""/>
+<item id="e1" class="menu" label="File" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-File'"/>
+<item id="e2" class="menu" label="Companies ${next_n}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
+<item id="e3" class="menu" label="New Game" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
+<item id="e5" class="menu" label="Help" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Help'"/>
+<row id="chartrow"><canvas id="chart"/></row>
+<text id="e6" class="title" label="DESK STREET RAIDER    ${pick_tick} price (green) and book value (yellow)"/>
+<text id="e7" class="frame" label=""/>
+<text id="e8" class="title" label="Active Entity Selected:"/>
+<text id="e9" class="field" label="${pick_name}"/>
+<text id="e10" class="lab" label="Stock Symbol"/>
+<text id="e11" class="field" label="${pick_tick}"/>
+<item id="e12" class="menu" label="Go" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
+<text id="e13" class="lab" label="Stock Price"/>
+<text id="e14" class="field" label="${pick_price}"/>
+<text id="e15" class="lab" label="Book Value"/>
+<text id="e16" class="field" label="${pick_book}"/>
+<text id="e17" class="lab" label="Credit Line"/>
+<text id="e18" class="field" label="${room}"/>
+<text id="e19" class="lab" label="You Hold"/>
+<text id="e20" class="field" label="${pick_held}"/>
+<text id="e21" class="debt" label="Industry Group Selected:"/>
+<item id="e22" class="menu" label="All Industries" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-All_Industries'"/>
+<text id="e23" class="frame" label=""/>
+<text id="e24" class="title" label="My Balance Sheet:"/>
+<text id="e25" class="lab" label="Cash"/>
+<text id="e26" class="field" label="${cash}"/>
+<text id="e27" class="lab" label="Other Assets"/>
+<text id="e28" class="field" label="${holdings}"/>
+<text id="e29" class="lab" label="Total Assets"/>
+<text id="e30" class="field" label="${assets}"/>
+<text id="e31" class="debt" label="Less Debt"/>
+<text id="e32" class="field" label="${debt}"/>
+<text id="e33" class="lab" label="Net Worth"/>
+<text id="e34" class="field" label="${worth}"/>
+<text id="e35" class="frame" label=""/>
+<text id="e36" class="title" label="Prices / Indexes / Indicators:"/>
+<text id="e37" class="lab" label="Price to Book"/>
+<text id="e38" class="field" label="${avg_ratio}%"/>
+<text id="e39" class="lab" label="Loan Rate"/>
+<text id="e40" class="field" label="${rate}%"/>
+<text id="e41" class="lab" label="Cheap Cos."/>
+<text id="e42" class="field" label="${n_cheap}"/>
+<text id="e43" class="lab" label="Commission"/>
+<text id="e44" class="field" label="${fee}%"/>
+<text id="e45" class="lab" label="Month"/>
+<text id="e46" class="field" label="${month}"/>
+<text id="e47" class="lab" label="Companies"/>
+<text id="e48" class="field" label="${n_market}"/>
+<text id="e49" class="lab" label="Commodities are not built yet."/>
+<text id="e50" class="frame" label=""/>
+<text id="e51" class="title" label="Research Menus and Tools:"/>
+<item id="e52" class="menu" label="Select Player" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Player'"/>
+<item id="e53" class="menu" label="My News" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_News'"/>
+<item id="e54" class="menu" label="Entity Info" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Entity_Info'"/>
+<item id="e55" class="menu" label="Select Corp." action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
+<item id="e56" class="menu" label="Find Cheap" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
+<item id="e57" class="menu" label="General" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-General'"/>
+<text id="e58" class="frame" label=""/>
+<text id="e59" class="title" label="Transactions:"/>
+<item id="e60" class="buy" label="Buy ${lot}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
+<item id="e61" class="menu" label="Buy or Sell" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Buy_or_Sell'"/>
+<item id="e62" class="menu" label="Borrow" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
+<item id="e63" class="sell" label="Sell ${lot}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+<item id="e64" class="menu" label="Management" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Management'"/>
+<item id="e65" class="menu" label="Repay Loan" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
+<text id="e66" class="frame" label=""/>
+<text id="e67" class="title" label="Other:"/>
+<item id="e68" class="blue" label="End Turn" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
+<item id="e69" class="menu" label="Chart" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
+<text id="e70" class="date" label="Date: month ${month} of the game"/>
+<text id="e71" class="date" label="Next Earnings: not built yet"/>
+<text id="e72" class="date" label="Transactions: no limit"/>
+<text id="e73" class="date" label="Player: you"/>
+<text id="e74" class="head1" label="FINANCIAL NEWS"/>
+<text id="e75" class="head2" label="HEADLINES"/>
+<text id="e76" class="paper" label=""/>
+<text id="e77" class="news" label="${news_0_row}"/>
+<text id="e78" class="news" label="${news_1_row}"/>
+<text id="e79" class="news" label="${news_2_row}"/>
+<text id="e80" class="news" label="${news_3_row}"/>
+<text id="e81" class="news" label="${news_4_row}"/>
+<text id="e82" class="news" label="${news_5_row}"/>
+<item id="e83" class="green" label="Ticker" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Ticker'"/>
+<text id="e84" class="tape" label="${tape_short}"/>
+<text id="e85" class="frame" label=""/>
+<text id="e86" class="title" label="Quick Search Functions:"/>
+<item id="e87" class="gold" label="Research" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Research'"/>
+<item id="e88" class="gold" label="Holdings" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Holdings'"/>
+<item id="e89" class="gold" label="Futures" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Futures'"/>
+<item id="e90" class="gold" label="Financials" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financials'"/>
+<item id="e91" class="gold" label="Options" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Options'"/>
+<item id="e92" class="gold" label="Recall Search" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Recall_Search'"/>
+<item id="e93" class="gold" label="Earnings" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Earnings'"/>
+<item id="e94" class="gold" label="Shareholders" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Shareholders'"/>
+<item id="e95" class="gold" label="My Companies" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_Companies'"/>
+<text id="e96" class="frame" label=""/>
+<text id="e97" class="title" label="Streaming Stock Quotes List:"/>
+<item id="e98" class="blue" label="Add" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Add'"/>
+<item id="e99" class="teal" label="Sel" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Sel'"/>
+<item id="e100" class="gold" label="Fill" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
+<item id="e101" class="orange" label="Clear" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Clear'"/>
+<text id="e102" class="quote" label="${mkt_0_row}"/>
+<text id="e103" class="quote" label="${mkt_1_row}"/>
+<text id="e104" class="quote" label="${mkt_2_row}"/>
+<text id="e105" class="quote" label="${mkt_3_row}"/>
+<text id="e106" class="quote" label="${mkt_4_row}"/>
+<text id="e107" class="quote" label="${mkt_5_row}"/>
+<text id="e108" class="quote" label="${mkt_6_row}"/>
+<text id="e109" class="quote" label="${mkt_7_row}"/>
+<text id="e110" class="quote" label="${mkt_8_row}"/>
+<text id="e111" class="quote" label="${mkt_9_row}"/>
 </panel>
 </page>
 </window>
