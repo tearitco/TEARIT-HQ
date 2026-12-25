@@ -112,6 +112,10 @@ RUN | $T/op | ot-more | $T
 EXPECT_EXIT | 0 | draws-the-reserve
 RUN | $T/op | fin-bondcall | $T
 EXPECT_EXIT | 3 | no-bonds-to-call
+RUN | $T/op | offer-you | $T
+EXPECT_EXIT | 0 | private-offering-to-you
+RUN | $T/op | offer-out | $T
+EXPECT_EXIT | 3 | no-second-offering-so-soon
 RUN | $T/op | fin-contrib | $T
 EXPECT_EXIT | 0 | owner-contributes-capital
 RUN | $T/op | fin-xdiv | $T

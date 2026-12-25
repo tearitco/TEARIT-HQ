@@ -119,3 +119,6 @@ A controlled company's Other Transactions has the two earnings buttons; an uncon
 Desk now: the reserve (fixed tenth-of-a-quarter steps, moves book value; the real one moves reported earnings), and the
 bond and spin-off refusals. Harness 51/51; the menu seen on screen.
 Still to build from this table: private offering, IPO and bond conditions, liquidation, lawsuit.
+
+Desk now also: private offering (you or an outside investor), public offering (refused until a startup is 24 months old), one offering a year, Issue Bonds refuses a new company. Each company has its own share count. The 24 months and one-a-year figures are ours. Harness 53/53; the private offering seen on screen.
+Still to build: liquidation, lawsuit, bonds for seasoned companies.

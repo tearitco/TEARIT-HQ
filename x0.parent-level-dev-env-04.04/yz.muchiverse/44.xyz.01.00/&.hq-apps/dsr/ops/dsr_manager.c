@@ -152,14 +152,19 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  price %s  book %s  (%lld%%)", m->tick, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0);
         }
-    } else if (!strcmp(d->report, "news")) {
+    } else if (!strcmp(d->report, "private")) {
+        *title = "PRIVATE STOCK OFFERING";
+        LINE("Do you want %s to sell new stock to you?", c->name);
+        LINE("Or let the brokers find an outside investor.");
+    
+} else if (!strcmp(d->report, "news")) {
         *title = "MY NEWS";
         for (int i = 0; i < d->n_news; i++) LINE("%s", d->news[i]);
         if (!n) LINE("Nothing has happened yet.");
     } else if (!strcmp(d->report, "entity")) {
         *title = "ENTITY INFO";
         LINE("%s (%s)", c->name, c->tick);
-        LINE("Shares out: %lld  You hold: %lld", d->shares, c->held);
+        LINE("Shares out: %lld  You hold: %lld", c->shares, c->held);
         LINE("Controlled by: %s%s", dsr_control(d, c) ? "you" : "nobody", c->ceo ? " (you are CEO)" : "");
         LINE("Dividend %d.%02d a share  Productivity %d%%  Growth %d%%", c->div / 100, c->div % 100, c->prod, c->growth);
     } else if (!strcmp(d->report, "player")) {
@@ -189,9 +194,9 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Options trading is not built yet.");
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
-        LINE("%s (%s): %lld shares", c->name, c->tick, d->shares);
-        LINE("You: %lld shares (%lld%%)", c->held, d->shares ? c->held * 100 / d->shares : 0);
-        LINE("Public: %lld shares (%lld%%)", d->shares - c->held, d->shares ? (d->shares - c->held) * 100 / d->shares : 0);
+        LINE("%s (%s): %lld shares", c->name, c->tick, c->shares);
+        LINE("You: %lld shares (%lld%%)", c->held, c->shares ? c->held * 100 / c->shares : 0);
+        LINE("Public: %lld shares (%lld%%)", c->shares - c->held, c->shares ? (c->shares - c->held) * 100 / c->shares : 0);
         LINE("%s", c->ceo ? "You are chief executive." : dsr_control(d, c) ? "You control this company." : "Nobody holds control.");
     } else if (!strcmp(d->report, "corps")) {
         *title = "MY CORPORATIONS";
@@ -227,6 +232,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held + dsr_goods(&d)), money(d.cash + held + dsr_goods(&d)), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
