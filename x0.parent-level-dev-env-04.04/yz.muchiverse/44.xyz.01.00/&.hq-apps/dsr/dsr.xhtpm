@@ -89,6 +89,7 @@
      adding rows later is real, cheap, data-only work, not a template
      change. See xyzfs/.../home/projects/dsr/NOTES.md for status. -->
 <window label="Desk Street Raider" class="dsr-toy" vars="state/ui.txt">
+  <module src="&.hq-apps/dsr/ops/+x/dsr_manager.+x"/>
 <page id="main" class="dsr-grid">
 <tabbar class="tab-bar">
 <tab id="tab-file" label="File" action="void"/>
@@ -97,28 +98,34 @@
 <tab id="tab-help" label="Help" action="void"/>
 </tabbar>
 <sidebar id="box-active" class="dsr-box">
-<text label="Active Entity Selected" class="block-title"/>
-<text label="Turn: ${turn}" class="quiet"/>
-<text label="Active: ${active_corp}" class="quiet"/>
+<text label="Companies" class="block-title"/>
+<repeat count="${n_market}" bind="mkt">
+<text label="${mkt.row}" class="quiet"/>
+</repeat>
 </sidebar>
 <panel id="box-wallet" class="dsr-box">
-<text label="Your Wallet" class="block-title"/>
-<text label="Cash: ${player_cash}"/>
+<text label="Your money" class="block-title"/>
+<text label="Cash: ${cash}"/>
+<text label="Cash and shares: ${worth}"/>
 </panel>
 <panel id="box-balance" class="dsr-box">
-<text label="My Balance Sheet" class="block-title"/>
-<text label="Cash (CD's): ${corp_cash}"/>
-<text label="Stock Price: ${corp_stock_price}"/>
-<text label="Owned By: ${corp_owned_by}"/>
+<text label="${pick_name}" class="block-title"/>
+<text label="Price: ${pick_price}"/>
+<text label="You hold: ${pick_held}"/>
+<text label="You paid: ${pick_paid}"/>
 </panel>
 <panel id="box-news" class="dsr-box">
-<text label="Financial News Headlines" class="block-title"/>
-<text label="${news_ticker}: $${news_price} (${news_pct}%)" class="quiet"/>
+<text label="Last move" class="block-title"/>
+<text label="${last}" class="quiet"/>
 </panel>
 <panel id="box-world" class="dsr-box">
-<text label="World Status" class="block-title"/>
-<text label="Population: ${population}" class="quiet"/>
-<text label="Temperature: ${temperature}C" class="quiet"/>
+<text label="Trade" class="block-title"/>
+<scrolllist>
+<item label="Next company" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
+<item label="Buy ${lot} shares" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
+<item label="Sell ${lot} shares" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+<item label="Start over" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
+</scrolllist>
 </panel>
 <text label="" class="dsr-break"/>
 <panel id="box-research" class="dsr-box dsr-catbox">

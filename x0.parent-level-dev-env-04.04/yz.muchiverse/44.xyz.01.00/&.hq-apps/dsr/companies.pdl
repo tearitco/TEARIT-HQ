@@ -1,0 +1,9 @@
+SECTION      | KEY    | VALUE
+# Our own companies (invented for this game). COMPANY | ticker | name | start price in cents
+# CASH is what a new game starts with, in cents; LOT is how many shares one button press trades.
+CASH | 1000000
+LOT | 10
+COMPANY | NIMB | Nimbus Orchard Co      | 2450
+COMPANY | KILN | Kettle and Kiln Works  |  810
+COMPANY | TIDE | Tidewater Lantern Lines | 5325
+COMPANY | MOSS | Mossgate Power         | 1190
