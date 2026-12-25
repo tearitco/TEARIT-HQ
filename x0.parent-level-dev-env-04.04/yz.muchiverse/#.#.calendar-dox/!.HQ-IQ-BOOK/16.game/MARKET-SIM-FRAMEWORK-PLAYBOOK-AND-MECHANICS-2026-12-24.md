@@ -41,7 +41,7 @@ Nuances SEEN:
 - With the price-below-net-worth filter at 95 percent, 153 companies matched in one new game.
 - A bought position was about break even one turn later. A flip is not instant.
 
-TOLD, when to sell: on a sudden bump, do not hope for more than a 10 to 100 percent rise; the price can also fall, so act on it.
+TOLD, when to sell: on a sudden bump, do not hope for more than a 10 to 100 percent rise; the price can also fall, so act on it. It is better to move on and find a new flip than to hold out for more.
 
 PROPOSED for our game: price bumps mostly in that range, able to reverse, so waiting too long costs money.
 
