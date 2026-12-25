@@ -1,17 +1,21 @@
 /* dsr_op - one move in the market game: appends one row to state/ledger.txt. A move the rules refuse is written as REFUSED|why, so the window can say so. "show" only prints the replayed numbers (cents).
- *   dsr_op next|cheap|buy|sell|borrow|repay|month|new|show <toy dir> [house]    (the window passes the toy dir and the house after the verb)
+ *   dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir> [house]    (the window passes the toy dir and the house after the verb)
  * exit 0 done, 3 refused, 1 no data or no write, 2 usage. */
 #include "dsr_core.h"
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|show <toy dir>\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir>\n"); return 2; }
     const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[160], path[4096]; const char *why = NULL;
     if (!dsr_load(pkg, &d)) { fprintf(stderr, "dsr_op: no companies in %s/companies.pdl\n", pkg); return 1; }
     DsrCo *c = &d.co[d.pick];
     if (!strcmp(verb, "show")) {
-        printf("month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld\n", d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid);
+        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid);
         return 0;
     }
-    if (!strcmp(verb, "new")) snprintf(row, sizeof(row), "NEW");
+    if (!strcmp(verb, "new")) snprintf(row, sizeof(row), "NEW|%d", d.next_n);
+    else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, all */
+        int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.all ? d.all : 1;
+        snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
+    }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
     else if (!strcmp(verb, "cheap")) {
         int k = 1; while (k <= d.n && !dsr_cheap(&d, &d.co[(d.pick + k) % d.n])) k++;

@@ -1,6 +1,7 @@
 /* dsr_core.h - the one reading of the market game's ledger, shared by dsr_op (which appends rows) and dsr_manager (which shows them).
  * The ledger (state/ledger.txt) is the only authority: cash, debt, holdings, prices, the month, the picked company and the last message are replayed from it.
  * Rows: NEW, PICK|TICKER, BUY|TICKER|qty|cents, SELL|TICKER|qty|cents, BORROW|cents, REPAY|cents, TICK|month, REFUSED|why.
+ * NEW|count starts a game with the first count companies; SIZE|count is the choice waiting for the next NEW.
  * A row the rules cannot accept is skipped (a BUY or SELL must carry the price of its own month). Companies and every rule number are companies.pdl.
  * Prices are whole-number arithmetic from SEED and the month, so the same ledger gives the same game on every machine. */
 #ifndef DSR_CORE_H
@@ -11,7 +12,7 @@
 #define DSR_MAX 16
 typedef struct { char tick[12], name[48]; long long price, book, price0, book0, last_price, held, paid; } DsrCo;
 typedef struct {
-    DsrCo co[DSR_MAX]; int n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128];
 } Dsr;
 
 static void dsr_trim(char *s) { size_t n = strlen(s); while (n && (s[n - 1] == ' ' || s[n - 1] == '\r' || s[n - 1] == '\n')) s[--n] = 0; }
@@ -26,7 +27,9 @@ static unsigned long long dsr_mix(unsigned long long x) {
     x += 0x9E3779B97F4A7C15ULL; x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL; x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL; return x ^ (x >> 31);
 }
 
-static void dsr_reset(Dsr *d) {
+/* a new game with the first n companies (0 or too many = all of them). */
+static void dsr_reset(Dsr *d, long long n) {
+    d->n = n > 0 && n < d->all ? (int)n : d->all;
     d->cash = d->start; d->debt = 0; d->month = 0; d->pick = 0;
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->held = c->paid = 0; c->price = c->last_price = c->price0; c->book = c->book0; }
 }
@@ -49,6 +52,21 @@ static void dsr_month(Dsr *d) {
     if (d->cash >= due) d->cash -= due; else { d->debt += due - d->cash; d->cash = 0; }
 }
 
+/* a company is a folder, companies/<ticker>/state.txt: name=, price=, book= (cents per share). */
+static int dsr_company(const char *pkg, DsrCo *c) {
+    char path[4096], ln[128];
+    snprintf(path, sizeof(path), "%s/companies/%s/state.txt", pkg, c->tick);
+    FILE *f = fopen(path, "r"); if (!f) return 0;
+    while (fgets(ln, sizeof(ln), f)) {
+        dsr_trim(ln);
+        if (!strncmp(ln, "name=", 5)) snprintf(c->name, sizeof(c->name), "%.47s", ln + 5);
+        else if (!strncmp(ln, "price=", 6)) c->price0 = atoll(ln + 6);
+        else if (!strncmp(ln, "book=", 5)) c->book0 = atoll(ln + 5);
+    }
+    fclose(f);
+    return c->name[0] && c->price0 > 0 && c->book0 > 0;
+}
+
 static int dsr_load(const char *pkg, Dsr *d) {
     char path[4096], ln[256], verb[8], tick[12]; long long qty, cents;
     memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100;
@@ -60,14 +78,15 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "RATE | %lld", &d->rate) == 1 || sscanf(ln, "LIMIT | %lld", &d->limit) == 1 || sscanf(ln, "STEP | %lld", &d->step) == 1) continue;
         if (sscanf(ln, "NEAR | %lld", &d->near) == 1 || sscanf(ln, "REVERT | %lld", &d->revert) == 1 || sscanf(ln, "NOISE | %lld", &d->noise) == 1) continue;
         if (sscanf(ln, "GROW | %lld", &d->grow) == 1 || sscanf(ln, "BUMP | %lld", &d->bump) == 1 || sscanf(ln, "SEED | %lld", &d->seed) == 1) continue;
-        if (d->n < DSR_MAX && sscanf(ln, "COMPANY | %11s | %47[^|]| %lld | %lld", c.tick, c.name, &c.price0, &c.book0) == 4) { dsr_trim(c.name); d->co[d->n++] = c; }
+        if (d->all < DSR_MAX && sscanf(ln, "COMPANY | %11s", c.tick) == 1 && dsr_company(pkg, &c)) d->co[d->all++] = c;
     }
     fclose(f);
-    dsr_reset(d); snprintf(d->last, sizeof(d->last), "New game. Find a cheap company, buy, then end the month.");
+    dsr_reset(d, 0); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game. Find a cheap company, buy, then end the month.");
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     f = fopen(path, "r"); if (!f) return d->n > 0;
     while (fgets(ln, sizeof(ln), f)) {
-        if (!strncmp(ln, "NEW", 3)) { dsr_reset(d); snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
+        if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); dsr_reset(d, qty); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->pick = i; snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
         if (!strncmp(ln, "REFUSED|", 8)) { dsr_trim(ln); snprintf(d->last, sizeof(d->last), "%.100s", ln + 8); continue; }
         if (sscanf(ln, "TICK|%lld", &qty) == 1) { if (qty == d->month + 1) { dsr_month(d); snprintf(d->last, sizeof(d->last), "Month %lld.", d->month); } continue; }

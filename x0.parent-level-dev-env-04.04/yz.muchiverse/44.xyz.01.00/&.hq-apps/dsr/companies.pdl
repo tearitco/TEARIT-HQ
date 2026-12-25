@@ -1,5 +1,6 @@
 SECTION      | KEY    | VALUE
-# Our own companies (invented for this game). COMPANY | ticker | name | start price in cents | book value per share in cents
+# Our own companies (invented for this game). Each is a folder, companies/<TICKER>/state.txt (name, price and book value per share in cents).
+# COMPANY rows give the order: a game that starts with N companies takes the first N.
 # CASH: a new game's cash, in cents. LOT: shares per button press. FEE: commission in thousandths of a trade.
 # RATE: yearly loan interest in hundredths of a percent. LIMIT: most you may owe, as a percent of your own worth.
 # STEP: one borrow or repay, in cents. NEAR: "cheap" means price is at most this percent of book value.
@@ -17,13 +18,13 @@ NOISE | 60
 GROW | 4
 BUMP | 20
 SEED | 20261224
-COMPANY | NIMB | Nimbus Orchard Co       | 2450 | 2600
-COMPANY | KILN | Kettle and Kiln Works   |  810 |  760
-COMPANY | TIDE | Tidewater Lantern Lines | 5325 | 4100
-COMPANY | MOSS | Mossgate Power          | 1190 | 1540
-COMPANY | BRAM | Bramble Freight         | 3300 | 3350
-COMPANY | SILT | Siltstone Mining        |  640 |  980
-COMPANY | PEPR | Pepperjack Foods        | 4180 | 2900
-COMPANY | GLAS | Glasswing Software      | 7600 | 2200
-COMPANY | HOLW | Hollow Oak Savings      | 2050 | 2390
-COMPANY | VOLE | Vole and Sons Textiles  |  455 |  610
+COMPANY | NIMB
+COMPANY | KILN
+COMPANY | TIDE
+COMPANY | MOSS
+COMPANY | BRAM
+COMPANY | SILT
+COMPANY | PEPR
+COMPANY | GLAS
+COMPANY | HOLW
+COMPANY | VOLE

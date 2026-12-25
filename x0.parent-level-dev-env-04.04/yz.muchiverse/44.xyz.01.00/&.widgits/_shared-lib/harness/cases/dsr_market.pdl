@@ -5,6 +5,7 @@ CASE    | loop-and-refusals
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | sell | $T
 EXPECT_EXIT | 3 | cannot-sell-what-you-do-not-hold
@@ -31,5 +32,14 @@ RUN | $T/op | sell | $T
 EXPECT_EXIT | 0 | sells
 RUN | $T/op | repay | $T
 EXPECT_EXIT | 0 | repays
+RUN | $T/op | size | $T
+EXPECT_EXIT | 0 | chooses-a-start-size
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | companies=1 next=1 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB | a-new-game-can-start-with-one-company
+RUN | $T/op | size | $T
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | companies=2 next=2 | or-with-two
 RUN | $T/op | teleport | $T
 EXPECT_EXIT | 2 | unknown-move-is-usage

@@ -112,6 +112,7 @@ static void publish(const char *pkg) {
     if (!dsr_load(pkg, &d)) return;
     const DsrCo *c = &d.co[d.pick];
     size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\nroom=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)), money(dsr_room(&d)));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\n", d.next_n);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
     for (int i = 0; i < d.n && off < sizeof(body) - 256; i++) {

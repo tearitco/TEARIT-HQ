@@ -1,0 +1,3 @@
+name=Tidewater Lantern Lines
+price=5325
+book=4100

@@ -113,6 +113,7 @@
 <item label="Borrow ${step}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
 <item label="Repay loan" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
 <item label="End month" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
+<item label="Companies next game: ${next_n}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
 <item label="Start over" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
 </scrolllist>
 </panel>
