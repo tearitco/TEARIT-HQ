@@ -94,7 +94,7 @@
 <canvas id="chart"/>
 </panel>
 <panel id="box-banner">
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="New game" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
 <item label="Companies: ${next_n}" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
 <item label="Game Options" class="w5" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Game_Options'"/>
@@ -114,15 +114,15 @@
 </sidebar>
 <panel id="box-research">
 <text label="Research Menus and Tools" class="block-title"/>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Select Player" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Player'"/>
 <item label="My News" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_News'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Select Corp." class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
 <item label="Select ${pick_tick}" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Company'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Entity Info" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Entity_Info'"/>
 <item label="General" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'cheap'"/>
 </row>
@@ -131,28 +131,34 @@
 </panel>
 <panel id="box-transactions">
 <text label="Transactions" class="block-title"/>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Buy ${lot}" class="buy" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
 <item label="Sell ${lot}" class="sell" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Buy or Sell" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Buy_or_Sell'"/>
 <item label="Management" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Management'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Financing" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financing'"/>
 <item label="Other Trans" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Other_Trans'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Borrow" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
 <item label="Repay Loan" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
 </row>
 </panel>
 <panel id="box-other">
 <text label="Other" class="block-title"/>
+<row class="toolbar tall-cells">
 <item label="END TURN" class="month" action="'${PKG}/ops/+x/dsr_op.+x' 'month'"/>
+</row>
+<row class="toolbar tall-cells">
 <item label="Misc Menu" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Misc_Menu'"/>
+</row>
+<row class="toolbar tall-cells">
 <item label="Chart" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
+</row>
 </panel>
 <panel id="box-balance">
 <text label="My Balance Sheet" class="block-title"/>
@@ -184,17 +190,17 @@
 </panel>
 <panel id="box-search">
 <text label="Quick Search Functions" class="block-title"/>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Research Report" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Research_Report'"/>
 <item label="List Portfolio" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Portfolio'"/>
 <item label="List Futures" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Futures'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Financial Profile" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Financial_Profile'"/>
 <item label="List Options" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Options'"/>
 <item label="Recall Search" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Recall_Search'"/>
 </row>
-<row class="toolbar">
+<row class="toolbar tall-cells">
 <item label="Earnings Report" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Earnings_Report'"/>
 <item label="List Shareholders" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-List_Shareholders'"/>
 <item label="My Corporations" class="w3" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_Corporations'"/>
@@ -202,10 +208,18 @@
 </panel>
 <panel id="box-watch">
 <text label="Watch List" class="block-title"/>
+<row class="toolbar tall-cells">
 <item label="Add or Delete" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'watch'"/>
+</row>
+<row class="toolbar tall-cells">
 <item label="Select" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'watched'"/>
+</row>
+<row class="toolbar tall-cells">
 <item label="Fill" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
+</row>
+<row class="toolbar tall-cells">
 <item label="Clear" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'unwatch'"/>
+</row>
 </panel>
 </page>
 </window>

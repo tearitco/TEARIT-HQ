@@ -65,7 +65,7 @@ static const char *money(long long v) {
 
 /* The chart: the picked company's price and book value by month, drawn as raw RGBA pixels for the window's <canvas> (frame size in the sibling receipt).
  * Two file names take turns, so the window always sees a new name and never a half-written picture. */
-#define CW 1076
+#define CW 1316
 #define CH 68
 static void dot(unsigned char *px, int x, int y, int r, int g, int b) {
     if (x < 0 || y < 0 || x >= CW || y >= CH) return;

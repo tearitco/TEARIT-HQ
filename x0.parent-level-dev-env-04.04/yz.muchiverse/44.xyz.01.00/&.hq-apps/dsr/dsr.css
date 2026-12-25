@@ -1,27 +1,27 @@
 /* dsr.css - DSR (Desk Street Raider). Sibling-.css, auto-merged by the shared renderer (same stem as dsr.xhtpm).
    2026-12-24: the trading desk layout. Boxes are placed by flex-wrap in document order: banner, then three rows that each add up to
    the page width. The renderer sizes each box from these numbers (it does not grow a box to fit its text). */
-.dsr-toy  { width: 1100px; height: 820px; }
+.dsr-toy  { width: 1340px; height: 830px; }
 .dsr-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
 
 sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-color: #c8b400; padding: 6px; }
-#box-banner       { width: 1080px; height: 90px; }
-#box-chart        { width: 1080px; height: 72px; padding: 2px; }
-#chart            { width: 1076px; height: 68px; }
-#box-active       { width: 250px; height: 205px; }
-#box-research     { width: 330px; height: 205px; }
-#box-transactions { width: 330px; height: 205px; }
-#box-other        { width: 170px; height: 205px; }
-#box-balance      { width: 250px; height: 230px; }
-#box-news         { width: 578px; height: 230px; background-color: #ffffff; }
-#box-quotes       { width: 252px; height: 230px; }
-#box-prices       { width: 250px; height: 200px; }
-#box-search       { width: 660px; height: 200px; }
-#box-watch        { width: 170px; height: 200px; }
-.w1 { width: 150px; }
-.w3 { width: 158px; }
-.w5 { width: 208px; }
-#box-search .w3 { width: 214px; }
+#box-banner       { width: 1320px; height: 90px; }
+#box-chart        { width: 1320px; height: 72px; padding: 2px; }
+#chart            { width: 1316px; height: 68px; }
+#box-active       { width: 300px; height: 205px; }
+#box-research     { width: 410px; height: 205px; }
+#box-transactions { width: 410px; height: 205px; }
+#box-other        { width: 200px; height: 205px; }
+#box-balance      { width: 300px; height: 230px; }
+#box-news         { width: 706px; height: 230px; background-color: #ffffff; }
+#box-quotes       { width: 314px; height: 230px; }
+#box-prices       { width: 300px; height: 200px; }
+#box-search       { width: 820px; height: 200px; }
+#box-watch        { width: 200px; height: 200px; }
+.w1 { width: 186px; }
+.w3 { width: 198px; }
+.w5 { width: 256px; }
+#box-search .w3 { width: 268px; }
 
 /* colours of the desk the owner knows: black boxes with yellow rules, grey buttons, green buy, red sell, black-and-yellow search buttons */
 item { color: #000000; background-color: #c8c8c8; }
@@ -34,6 +34,11 @@ text { color: #ffffff; }
 .news        { color: #000000; }
 .quote       { color: #50ff70; }
 .gold  { color: #f0e040; background-color: #101000; border-color: #f0e040; }
-.buy   { color: #000000; background-color: #20d030; font-weight: bold; width: 158px; }
-.sell  { color: #ffffff; background-color: #c01010; font-weight: bold; width: 158px; }
-.month { color: #f0e040; background-color: #101000; font-weight: bold; width: 150px; }
+.buy   { color: #000000; background-color: #20d030; font-weight: bold; width: 198px; }
+.sell  { color: #ffffff; background-color: #c01010; font-weight: bold; width: 198px; }
+.month { color: #f0e040; background-color: #101000; font-weight: bold; width: 186px; }
+
+/* bigger words (owner 2026-12-24); px-<face> is the opt-in the Windows build sizes, elsewhere it falls back to the default face at this size */
+item { font-family: px-Segoe UI; font-size: 21px; }
+text { font-family: px-Segoe UI; font-size: 18px; }
+.tall-cells { height: 30px; }
