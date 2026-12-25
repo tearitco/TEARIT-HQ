@@ -1230,6 +1230,7 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
  * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
 static struct { int on, mm_body; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[7][3]; float slot_pitch, slot_n, slot_hw, board_h, board0; int ninst; float inst[8][15]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
+static double g_last_frame_wall_ms = 0;   /* 2026-12-24 LIVE-FRAME GOVERNOR: the wall time of the last frame; animation-only frames (idle clips, SPIN rows) are skipped while it is over BV_LIVE_MAX_FRAME_MS and spaced 3 frame-times apart otherwise (a 1.2 s GPU frame on a shared integrated GPU freezes the desktop compositor; the huum page cost 1.22 s a frame and asked for 8 a second) */
 static int g_rig_drawn = 0;   /* 2026-12-23: 1 when the last frame drew a box-limb rig (its idle clip moves by the wall clock); the daemon re-renders at arrow_config rig_live_fps while it is 1 (default 0 = off) */
 static char g_focus_root[PATH_BUF];   /* the focused project root of the last frame (the window instance whose arrow_config.txt holds this window camera and live settings); the daemon loop reads rig_live_fps from it, the session folder has no arrow_config.txt */
 static void load_mesh_piece(const char *root) {
@@ -6751,7 +6752,9 @@ int main(int argc, char **argv) {
             if (spin_n || rig_fps > 0) {
                 static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s", lc0);
                 int lfps = spin_n ? read_kv_int(lc, "live_fps", 10) : rig_fps; if (spin_n && rig_fps > lfps) lfps = rig_fps; double nowm = bv_now_ms_();
-                if (lfps > 0 && nowm - last_live_ms >= 1000.0 / (double)lfps) { live_tick = 1; last_live_ms = nowm; }
+                double live_gap = 1000.0 / (double)lfps; if (g_last_frame_wall_ms * 3.0 > live_gap) live_gap = g_last_frame_wall_ms * 3.0;   /* a 25 percent GPU duty at most */
+                { const char *lm = getenv("BV_LIVE_MAX_FRAME_MS"); double mx = lm && atoi(lm) > 0 ? atoi(lm) : 400.0; if (g_last_frame_wall_ms > mx) lfps = 0; }   /* too heavy a frame: no animation-only frames at all (input still draws) */
+                if (lfps > 0 && nowm - last_live_ms >= live_gap) { live_tick = 1; last_live_ms = nowm; }
             }
         }
         if (now != last_req || view_changed || live_tick) {
@@ -6763,6 +6766,7 @@ int main(int argc, char **argv) {
             struct timespec ca; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ca);
             int rc = render_one_frame();
             clock_gettime(CLOCK_MONOTONIC, &tb);
+            g_last_frame_wall_ms = (tb.tv_sec - ta.tv_sec) * 1e3 + (tb.tv_nsec - ta.tv_nsec) / 1e6;   /* feeds the live-frame governor above */
             struct timespec cb; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cb);
             /* the engine paces itself by the machine's load (load_governor.c, 2026-11-03): after a frame wait out what is left of the minimum gap (40 ms calm, 80 ms / 150 ms when busy) */
             { long fu = (tb.tv_sec - ta.tv_sec) * 1000000L + (tb.tv_nsec - ta.tv_nsec) / 1000L; long gap = (long)lg_min_interval_ms() * 1000L - fu; if (gap > 0) house_wait_us((int)gap); }
