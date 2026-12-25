@@ -261,3 +261,7 @@ Civ-like governments, with elections and tech trees for governments.
 PROPOSED: a government is a player with a treasury, taxes, laws and courts (which decide section 17's cases), leaders chosen by election, and a tech tree that changes what laws and industries are possible. Companies and players feel it through tax, regulation and antitrust.
 
 Already in the house to build on: `CIV-RPGCE-DESIGN.md`, `CIV-SNES-2D-AND-3D-PLAN-2026-11-27.md`, the civ rules drafts on research and diplomacy (their names say not read in full), and the `gov_*` pieces and `tax_loop` in WSR Preferred. Not re-read for this note.
+
+## 19. Wars (TOLD, 2026-12-24, for later)
+
+There will be wars. jb: save that for later. Not designed.
