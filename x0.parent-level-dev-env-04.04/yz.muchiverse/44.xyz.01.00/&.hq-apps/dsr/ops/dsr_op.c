@@ -51,6 +51,7 @@ int main(int argc, char **argv) {
         else snprintf(row, sizeof(row), "RESERVE|%s|%lld", c->tick, verb[3] == 'l' ? step : -(step < c->reserve ? step : c->reserve));
     }
     else if (!strcmp(verb, "fin-liquidate")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else snprintf(row, sizeof(row), "LIQUIDATE|%s|1", c->tick); }
+    else if (!strcmp(verb, "mgt-fire") || !strcmp(verb, "mgt-restruct")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (verb[4] == 'f') snprintf(row, sizeof(row), "FIRE|%s", c->tick); else snprintf(row, sizeof(row), "RESTRUCT|%s|10", c->tick); }      /* a tenth at a time */
     else if (!strncmp(verb, "offer-", 6)) {      /* offer-you and offer-out are the private offering; offer-ipo is the public one */
         int you = !strcmp(verb, "offer-you"), ipo = !strcmp(verb, "offer-ipo");
         if (!dsr_control(&d, c)) why = "You need a quarter of the shares.";

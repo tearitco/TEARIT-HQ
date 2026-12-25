@@ -130,6 +130,10 @@ RUN | $T/op | pick-ZZZZ | $T
 EXPECT_EXIT | 3 | no-such-company
 RUN | $T/op | pick-KILN | $T
 EXPECT_EXIT | 0 | back-to-the-owned-company
+RUN | $T/op | mgt-restruct | $T
+EXPECT_EXIT | 0 | restructures
+RUN | $T/op | mgt-fire | $T
+EXPECT_EXIT | 0 | fires-the-managers
 RUN | $T/op | fin-liquidate | $T
 EXPECT_EXIT | 0 | liquidates-it
 RUN | $T/op | buy | $T

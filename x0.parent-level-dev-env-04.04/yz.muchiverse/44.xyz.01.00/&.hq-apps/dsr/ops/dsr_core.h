@@ -183,6 +183,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "LIQUIDATE|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i])) continue; DsrCo *m = &d->co[i];
             long long got = m->held * m->book; d->cash += got; m->shares = m->held = m->paid = 0; m->price = m->last_price = 0; m->book = 1; m->ceo = m->div = 0;
             snprintf(d->last, sizeof(d->last), "%s is liquidated. You received %lld.%02lld.", m->tick, got / 100, got % 100); continue; }
+        /* management, as watched: restructuring writes off part of the business (book falls); firing the managers happens at once */
+        if (sscanf(ln, "RESTRUCT|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || cents < 1 || cents > 50) continue; DsrCo *m = &d->co[i];
+            m->book -= m->book * cents / 100; if (m->book < 1) m->book = 1; snprintf(d->last, sizeof(d->last), "%s writes off %lld%% of its business.", m->tick, cents); continue; }
+        if (sscanf(ln, "FIRE|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i])) continue; snprintf(d->last, sizeof(d->last), "The executives of %s have been dismissed.", d->co[i].tick); continue; }
         if (sscanf(ln, "STARTUP|%lld", &cents) == 1) {
             if (cents <= 0 || cents > d->cash || d->shares <= 0 || d->n >= DSR_MAX || d->month < d->started + 12) continue;
             DsrCo *s = &d->co[d->n];

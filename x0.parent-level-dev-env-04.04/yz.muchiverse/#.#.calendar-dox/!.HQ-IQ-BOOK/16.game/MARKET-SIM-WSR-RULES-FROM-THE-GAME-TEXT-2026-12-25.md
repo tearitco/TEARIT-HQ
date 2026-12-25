@@ -124,3 +124,12 @@ Desk now also: private offering (you or an outside investor), public offering (r
 Still to build: liquidation, lawsuit, bonds for seasoned companies.
 
 Desk now also: Taxable Liquidation asks Yes, pays book value to holders and closes the company. No tax or asset-sale steps yet. Harness 57/57, this screen not seen.
+
+## Watched: turns and management (2026-12-25)
+- **Turns:** each player has a count of transactions (5 seen for a bot's and our next turn). Using the last one ends
+  the turn; "<player>'s turn begins now" and the computer players play. END TURN does the same early.
+- **Change Managers:** happens at once, no question: "the executives have been dismissed". News names you.
+- **Restructure:** asks what percent of business assets to write off, at most 50%.
+- **Antitrust Suit:** asks for the symbol of a company in the same industry (with Look Up).
+Desk now: Restructure (10% a press) and Change Managers (news only; its effect is unknown). The desk has no turn or
+transaction count yet, which is the biggest remaining difference in how it plays.
