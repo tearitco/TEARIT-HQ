@@ -216,6 +216,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             ev.xmotion.window = xd;
             ev.xmotion.x = mx; ev.xmotion.y = my;
             ev.xmotion.x_root = scr.x; ev.xmotion.y_root = scr.y;
+            ev.xmotion.state = Button1Mask;      /* WINDOWS ONLY: only held-button motion reaches here, and every drag handler tests this bit; without it nothing could be dragged */
         } else {
             ev.type = (m == WM_LBUTTONUP) ? ButtonRelease : ButtonPress;
             ev.xany.window = xd;
