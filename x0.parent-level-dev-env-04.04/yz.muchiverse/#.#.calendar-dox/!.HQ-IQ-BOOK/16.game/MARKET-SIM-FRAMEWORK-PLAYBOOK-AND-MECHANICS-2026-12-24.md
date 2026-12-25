@@ -277,3 +277,16 @@ So 100,000 ounces cost about 3.6 million a year to hold (estimate from those rat
 Futures mode adds Sell Short and Cover Short. No futures trade was made.
 
 For our game: physical goods carry monthly holding costs and a dealer spread; futures allow short positions.
+
+## 21. Why the prices feel real (TOLD, 2026-12-24)
+
+jb (who holds an MBA, with macro and micro economics) says the played game's commodities tie to real historical highs and lows, move cyclically with bond yields, food prices and momentum, and seem to have supply and demand driven by real needs. That is why jb likes it. This is jb's observation; the game's internal rules have not been seen.
+
+PROPOSED for our market: each good has
+1. a long-run range taken from public historical price series (our own data work, with sources recorded);
+2. demand from real needs in the world (people eat grain, industry burns oil and uses silver);
+3. supply from producers with capacity that takes time to change, plus shocks such as weather and war;
+4. links to interest rates and bond yields (holding cost and alternative return) and between food goods;
+5. a momentum part that pushes a trend further, and a pull back toward the range.
+
+The price comes out of these, replayable from the ledger. A player who knows economics should be able to reason about it.
