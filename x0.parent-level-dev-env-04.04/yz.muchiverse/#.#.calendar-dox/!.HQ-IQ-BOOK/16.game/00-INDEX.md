@@ -159,3 +159,4 @@ command runs on.
 
 - [MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md](MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md): first-pass feature inventory, Wall Street Raider against Desk Street Raider (DSR is display only).
 - [MARKET-SIM-FRAMEWORK-PLAYBOOK-AND-MECHANICS-2026-12-24.md](MARKET-SIM-FRAMEWORK-PLAYBOOK-AND-MECHANICS-2026-12-24.md): jb's way of playing the market game, the mechanics it needs, build order and open questions.
+- [MARKET-SIM-BUTTONS-AND-MENUS-CATALOG-2026-12-24.md](MARKET-SIM-BUTTONS-AND-MENUS-CATALOG-2026-12-24.md): every button and menu seen, what it does and estimated effects.
