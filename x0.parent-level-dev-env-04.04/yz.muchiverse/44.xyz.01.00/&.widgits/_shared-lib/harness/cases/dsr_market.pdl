@@ -46,3 +46,14 @@ EXPECT_EXIT | 2 | unknown-move-is-usage
 RUN | $T/op | todo-Chart | $T
 EXPECT_EXIT | 3 | a-button-with-no-function-is-refused
 EXPECT_OUT | Chart is not built yet. | and-says-so
+RUN | $T/op | watched | $T
+EXPECT_EXIT | 3 | an-empty-watch-list-says-so
+RUN | $T/op | watch | $T
+EXPECT_EXIT | 0 | adds-to-the-watch-list
+RUN | $T/op | next | $T
+RUN | $T/op | watched | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=NIMB | select-goes-back-to-the-watched-company
+RUN | $T/op | unwatch | $T
+RUN | $T/op | watched | $T
+EXPECT_EXIT | 3 | clear-empties-the-watch-list

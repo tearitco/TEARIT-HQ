@@ -123,11 +123,13 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\n", d.next_n);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
-    int nq = d.n < 6 ? d.n : 6;      /* the quote box shows six: the picked company and the ones after it */
+    int list[16], nq = 0;      /* the quote box: the watch list, or while it is empty the picked company and the five after it */
+    for (int i = 0; i < d.n && nq < 16; i++) if (d.co[i].watched) list[nq++] = i;
+    if (!nq) for (nq = 0; nq < (d.n < 6 ? d.n : 6); nq++) list[nq] = (d.pick + nq) % d.n;
     off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=%d\n", nq);
     for (int i = 0; i < nq && off < sizeof(body) - 256; i++) {
-        const DsrCo *m = &d.co[(d.pick + i) % d.n];
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_row=%s%s %s %s%s\n", i, i ? "" : "> ", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "", dsr_cheap(&d, m) ? " cheap" : "");
+        const DsrCo *m = &d.co[list[i]];
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_row=%s%s %s %s%s\n", i, list[i] == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "", dsr_cheap(&d, m) ? " cheap" : "");
     }
     for (int i = 0; i < d.n && off < sizeof(body) - 256; i++) {
         const DsrCo *m = &d.co[i];

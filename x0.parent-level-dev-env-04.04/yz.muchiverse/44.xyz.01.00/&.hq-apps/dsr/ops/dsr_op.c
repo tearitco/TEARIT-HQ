@@ -24,6 +24,12 @@ int main(int argc, char **argv) {
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
+    else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
+    else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
+    else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */
+        int k = 1; while (k <= d.n && !d.co[(d.pick + k) % d.n].watched) k++;
+        if (k > d.n) why = "The watch list is empty."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
+    }
     else if (!strcmp(verb, "cheap")) {
         int k = 1; while (k <= d.n && !dsr_cheap(&d, &d.co[(d.pick + k) % d.n])) k++;
         if (k > d.n) why = "No company is at or below book value this month."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);

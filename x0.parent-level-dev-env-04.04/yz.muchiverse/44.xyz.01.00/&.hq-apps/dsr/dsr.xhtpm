@@ -202,10 +202,10 @@
 </panel>
 <panel id="box-watch">
 <text label="Watch List" class="block-title"/>
-<item label="Add or Delete" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Add_or_Delete'"/>
-<item label="Select" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select'"/>
+<item label="Add or Delete" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'watch'"/>
+<item label="Select" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'watched'"/>
 <item label="Fill" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
-<item label="Clear" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Clear'"/>
+<item label="Clear" class="w1 gold" action="'${PKG}/ops/+x/dsr_op.+x' 'unwatch'"/>
 </panel>
 </page>
 </window>
