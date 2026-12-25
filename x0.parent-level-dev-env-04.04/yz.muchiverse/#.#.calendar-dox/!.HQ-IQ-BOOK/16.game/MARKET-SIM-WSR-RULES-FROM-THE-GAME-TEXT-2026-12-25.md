@@ -87,3 +87,14 @@ Both menus open with the watched button names. Working: Capital Contribution (on
 company's book) and Extraordinary Dividend ($1 a share from book to every holder), both needing control. The fixed
 amounts are ours; the real game asks for one. Unlike the real game, the player cannot contribute without control.
 Every other button says it is not built yet. Harness 45/45; not checked on screen.
+
+## Start Up New Corp. in the desk (same day)
+Works: $2,000 paid in, a tenth lost to start-up costs, you own all of it, one a year. Takes the next unused company
+if the game started with fewer than all, else "NEWn". Differences from the real game: no choice of industry, amount,
+name or country, and the shares can be sold at once (the real one needs a stock offering first). Harness 47/47.
+Seen on screen: both menus and the startup.
+
+## Photographing the desk without taking the screen
+`.claude/skills/windows-house-driving/shot.ps1 -Id <window pid> -Out x.png` photographs the window in the
+background. Drive by nav number through `#.desktop/entity_menu_history/<pid>.txt`. Numbers shift when a menu opens.
+Run a scratch copy of the house so the real ledger is untouched.

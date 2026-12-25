@@ -74,6 +74,10 @@ RUN | $T/op | mgt-elect | $T
 EXPECT_EXIT | 3 | no-chief-without-majority
 RUN | $T/op | mgt-div | $T
 EXPECT_EXIT | 3 | no-settings-without-majority
+RUN | $T/op | fin-startup | $T
+EXPECT_EXIT | 0 | starts-a-company
+RUN | $T/op | fin-startup | $T
+EXPECT_EXIT | 3 | only-one-startup-a-year
 CASE    | own-and-manage
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
