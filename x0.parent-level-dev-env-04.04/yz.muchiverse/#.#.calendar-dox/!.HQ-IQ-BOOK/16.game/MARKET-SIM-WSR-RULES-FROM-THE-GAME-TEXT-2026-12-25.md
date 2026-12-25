@@ -98,3 +98,5 @@ Seen on screen: both menus and the startup.
 `.claude/skills/windows-house-driving/shot.ps1 -Id <window pid> -Out x.png` photographs the window in the
 background. Drive by nav number through `#.desktop/entity_menu_history/<pid>.txt`. Numbers shift when a menu opens.
 Run a scratch copy of the house so the real ledger is untouched.
+
+My News, Entity Info, Select Player and Game Options now show information. Productivity steps 0 to 30% and growth steps -10 to 60% follow the watched ranges; their economic effect is still ours.

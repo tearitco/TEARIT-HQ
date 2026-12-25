@@ -66,11 +66,11 @@ static void dsr_month(Dsr *d) {
         long long noise = (long long)(r % (unsigned long long)(2 * d->noise + 1)) - d->noise;
         c->last_price = c->price;
         /* earnings: the usual growth, plus what past productivity spending and a higher growth target bring, minus this month's spending */
-        long long earn = c->book * (d->grow + c->eff / 12 + c->growth / 5) / 1000, spend = (c->book * c->prod + 500) / 1000, payout = (c->div + 6) / 12, divs = (c->held * c->div + 6) / 12;      /* prices are whole cents, so round; dividends are summed before rounding */
-        c->eff += c->prod; if (c->eff > 72) c->eff = 72;
+        long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000, spend = (c->book * c->prod + 5000) / 10000, payout = (c->div + 6) / 12, divs = (c->held * c->div + 6) / 12;      /* prices are whole cents, so round; dividends are summed before rounding */
+        c->eff += c->prod; if (c->eff > 720) c->eff = 720;
         c->book += earn - spend - payout;
         d->cash += divs; d->paid_out += divs;      /* dividends */
-        if (c->growth && (r >> 40) % 10 == 0) c->book -= c->book * c->growth / 100;      /* an expansion that did not work out */
+        if (c->growth > 0 && (r >> 40) % 10 == 0) c->book -= c->book * (c->growth < 20 ? c->growth : 20) / 100;      /* an expansion that did not work out */
         if (c->ceo) { c->book -= (c->book + 500) / 1000; d->cash += c->book * d->shares / 1000; }      /* your pay comes out of the company */
         if (c->book < 1) c->book = 1;
         long long target = c->book * 11 / 10, p = c->price;
@@ -152,12 +152,12 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "REPORT|%11[a-z]", tick) == 1) { if (!strcmp(d->report, tick) || !strcmp(tick, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", tick); continue; }
         char key[8];
         if (sscanf(ln, "MGT|%11[^|]|%7[a-z]|%lld", tick, key, &qty) == 3) {
-            int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || qty < 0 || qty > 1000) continue;
+            int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || qty < -10 || qty > 1000 || (qty < 0 && strcmp(key, "growth"))) continue;
             DsrCo *m = &d->co[i];
             if (!strcmp(key, "ceo")) { if (qty) for (int j = 0; j < d->n; j++) d->co[j].ceo = 0; m->ceo = qty != 0; snprintf(d->last, sizeof(d->last), m->ceo ? "You are chief executive of %s." : "You resigned from %s.", m->tick); }
             else if (!strcmp(key, "div")) { m->div = (int)qty; snprintf(d->last, sizeof(d->last), "%s now pays %d.%02d a share each year.", m->tick, m->div / 100, m->div % 100); }
-            else if (!strcmp(key, "prod") && qty <= 3) { m->prod = (int)qty; snprintf(d->last, sizeof(d->last), "%s productivity spending level %d.", m->tick, m->prod); }
-            else if (!strcmp(key, "growth") && qty <= 20) { m->growth = (int)qty; snprintf(d->last, sizeof(d->last), "%s growth target %d%%.", m->tick, m->growth); }
+            else if (!strcmp(key, "prod") && qty <= 30) { m->prod = (int)qty; snprintf(d->last, sizeof(d->last), "%s now spends %d%% of sales on productivity.", m->tick, m->prod); }
+            else if (!strcmp(key, "growth") && qty <= 60) { m->growth = (int)qty; snprintf(d->last, sizeof(d->last), "%s growth target %d%%.", m->tick, m->growth); }
             continue;
         }
         if (sscanf(ln, "WATCH|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->co[i].watched = !d->co[i].watched; snprintf(d->last, sizeof(d->last), "%s %s the watch list.", d->co[i].tick, d->co[i].watched ? "added to" : "taken off"); } continue; }

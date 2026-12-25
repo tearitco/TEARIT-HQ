@@ -97,7 +97,7 @@
 <row class="toolbar ${tc}">
 <item label="New game" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
 <item label="Companies: ${next_n}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
-<item label="Game Options" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Game_Options'"/>
+<item label="Game Options" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
 <item label="Settings: speed ${speed}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
 <item label="Help" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
 </row>
@@ -117,15 +117,15 @@
 <panel id="box-research${zi}">
 <text label="Research Menus and Tools" class="block-title ${sz}"/>
 <row class="toolbar ${tc}">
-<item label="Select Player" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Player'"/>
-<item label="My News" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-My_News'"/>
+<item label="Select Player" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-player'"/>
+<item label="My News" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-news'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Select Corp." class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'next'"/>
 <item label="Select ${pick_tick}" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Select_Company'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Entity Info" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Entity_Info'"/>
+<item label="Entity Info" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-entity'"/>
 <item label="General" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-market'"/>
 </row>
 <text label="Date: month ${month}, day ${day}" class="quiet ${sz}"/>
@@ -192,7 +192,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Set Dividend: ${div} a share" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-div'"/>
-<item label="Set Productivity Spending: ${prod}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-prod'"/>
+<item label="Set Productivity Spending: ${prod}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-prod'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Set Growth Rate: ${growth}%" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-growth'"/>

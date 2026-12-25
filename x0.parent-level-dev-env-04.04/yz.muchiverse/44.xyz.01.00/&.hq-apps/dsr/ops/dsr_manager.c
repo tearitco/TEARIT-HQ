@@ -152,7 +152,26 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  price %s  book %s  (%lld%%)", m->tick, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0);
         }
-    } else if (!strcmp(d->report, "help")) {
+    } else if (!strcmp(d->report, "news")) {
+        *title = "MY NEWS";
+        for (int i = 0; i < d->n_news; i++) LINE("%s", d->news[i]);
+        if (!n) LINE("Nothing has happened yet.");
+    } else if (!strcmp(d->report, "entity")) {
+        *title = "ENTITY INFO";
+        LINE("%s (%s)", c->name, c->tick);
+        LINE("Shares out: %lld  You hold: %lld", d->shares, c->held);
+        LINE("Controlled by: %s%s", dsr_control(d, c) ? "you" : "nobody", c->ceo ? " (you are CEO)" : "");
+        LINE("Dividend %d.%02d a share  Productivity %d%%  Growth %d%%", c->div / 100, c->div % 100, c->prod, c->growth);
+    } else if (!strcmp(d->report, "player")) {
+        *title = "SELECT PLAYER";
+        LINE("You are the only player in this game.");
+    } else if (!strcmp(d->report, "gameopt")) {
+        *title = "GAME OPTIONS";
+        LINE("Next new game starts with %d companies (Companies button).", d->next_n);
+        LINE("Ticker speed %d (Settings button).", d->speed);
+        LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
+    
+} else if (!strcmp(d->report, "help")) {
         *title = "HELP";
         LINE("Drive by the number on each button: type it, then Enter.");
         LINE("TICKER runs the days. END TURN jumps a whole month.");

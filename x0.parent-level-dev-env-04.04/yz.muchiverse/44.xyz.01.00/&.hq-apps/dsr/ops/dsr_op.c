@@ -2,6 +2,9 @@
  *   dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir> [house]    (the window passes the toy dir and the house after the verb)
  * exit 0 done, 3 refused, 1 no data or no write, 2 usage. */
 #include "dsr_core.h"
+/* the value listed after the current one; for a list that is not all rising */
+static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++) if (v[k] == now) return v[(k + 1) % n]; return v[0]; }
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir>\n"); return 2; }
     const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[160], path[4096]; const char *why = NULL;
@@ -42,14 +45,14 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "fin-contrib")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (d.cash < d.step) why = "Not enough cash to contribute."; else snprintf(row, sizeof(row), "CONTRIB|%s|%lld", c->tick, d.step); }      /* one STEP, as Borrow does */
     else if (!strcmp(verb, "fin-xdiv")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (c->book <= 100) why = "The company cannot afford that dividend."; else snprintf(row, sizeof(row), "XDIV|%s|100", c->tick); }      /* one dollar a share */
     else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */
-        static const int divs[] = {0, 50, 100, 200}, prods[] = {0, 1, 2, 3}, grows[] = {0, 5, 10, 20};
+        static const int divs[] = {0, 50, 100, 200}, prods[] = {0, 2, 5, 10, 20, 30}, grows[] = {0, 5, 10, 20, 40, 60, -10};
         const char *k = verb + 4; int v = -1; const char *key = k;
         if (!dsr_control(&d, c)) why = "You need a quarter of the shares.";
         else if (!strcmp(k, "elect")) { key = "ceo"; v = 1; }
         else if (!strcmp(k, "resign")) { key = "ceo"; v = 0; }
         else if (!strcmp(k, "div")) v = dsr_step(c->div, divs, 4);
-        else if (!strcmp(k, "prod")) v = dsr_step(c->prod, prods, 4);
-        else if (!strcmp(k, "growth")) v = dsr_step(c->growth, grows, 4);
+        else if (!strcmp(k, "prod")) v = dsr_step(c->prod, prods, 6);
+        else if (!strcmp(k, "growth")) v = dsr_after(c->growth, grows, 7);
         else { fprintf(stderr, "dsr_op: unknown setting %s\n", k); return 2; }
         if (!why) snprintf(row, sizeof(row), "MGT|%s|%s|%d", c->tick, key, v);
     }
