@@ -219,7 +219,7 @@
 <item label="Tax-Free Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Tax-Free_Liquidation'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Taxable Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Taxable_Liquidation'"/>
+<item label="Taxable Liquidation" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-liquidate'"/>
 <item label="Spin-Off Subsidiary" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-spin'"/>
 </row>
 </repeat>
@@ -250,6 +250,11 @@
 <row class="toolbar ${tc}">
 <item label="Yes, Sell to Me" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'offer-you'"/>
 <item label="No, Find an Investor" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'offer-out'"/>
+</row>
+</repeat>
+<repeat count="${show_lq}" bind="lq">
+<row class="toolbar ${tc}">
+<item label="Yes, Liquidate ${pick_tick}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-liquidate'"/>
 </row>
 </repeat>
 <repeat count="${show_bs}" bind="bs">

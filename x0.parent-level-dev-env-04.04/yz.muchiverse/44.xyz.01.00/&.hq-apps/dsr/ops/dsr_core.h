@@ -32,7 +32,7 @@ static long long dsr_proceeds(const Dsr *d, long long qty, long long cents) { re
 static int dsr_control(const Dsr *d, const DsrCo *c) { (void)d; return c->shares > 0 && c->held * 100 >= c->shares * 25; }      /* seen in the real game 2026-12-25: a 25% holder controls a company; the exact threshold is not known */
 /* what the Set buttons step through */
 static int dsr_step(int now, const int *v, int n) { int k = 0; while (k < n && v[k] <= now) k++; return v[k < n ? k : 0]; }
-static int dsr_cheap(const Dsr *d, const DsrCo *c) { return c->price * 100 <= c->book * d->near; }
+static int dsr_cheap(const Dsr *d, const DsrCo *c) { return c->shares > 0 && c->price * 100 <= c->book * d->near; }
 static long long dsr_goods(const Dsr *d) { long long v = 0; for (int k = 0; k < DSR_NA; k++) v += d->ah[k] * d->ap[k]; return v; }
 static long long dsr_worth(const Dsr *d) { long long w = d->cash - d->debt + dsr_goods(d); for (int i = 0; i < d->n; i++) w += d->co[i].held * d->co[i].price; return w; }
 static long long dsr_room(const Dsr *d) { long long r = dsr_worth(d) * d->limit / 100 - d->debt; return r > 0 ? r : 0; }
@@ -64,7 +64,7 @@ static void dsr_month(Dsr *d) {
         DsrCo *c = &d->co[i];
         unsigned long long r = dsr_mix((unsigned long long)d->seed * 1000003ULL + (unsigned long long)d->month * 131ULL + (unsigned long long)i);
         long long noise = (long long)(r % (unsigned long long)(2 * d->noise + 1)) - d->noise;
-        c->last_price = c->price;
+        if (!c->shares) continue; c->last_price = c->price;
         /* earnings: the usual growth, plus what past productivity spending and a higher growth target bring, minus this month's spending */
         long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000, spend = (c->book * c->prod + 5000) / 10000, payout = (c->div + 6) / 12, divs = (c->held * c->div + 6) / 12;      /* prices are whole cents, so round; dividends are summed before rounding */
         c->eff += c->prod; if (c->eff > 720) c->eff = 720;
@@ -94,7 +94,7 @@ static void dsr_day(Dsr *d) {
         DsrCo *c = &d->co[i];
         unsigned long long r = dsr_mix((unsigned long long)d->seed * 7777777ULL + (unsigned long long)d->month * 977ULL + (unsigned long long)d->day * 53ULL + (unsigned long long)i);
         long long span = d->noise / 5 + 1, noise = (long long)(r % (unsigned long long)(2 * span + 1)) - span;
-        c->last_price = c->price;
+        if (!c->shares) continue; c->last_price = c->price;
         c->price += c->price * noise / 1000; if (c->price < 1) c->price = 1;
         if (c->nh > 0) c->hp[c->nh - 1] = c->price;      /* the chart's newest point follows the day */
     }
@@ -179,6 +179,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
             m->book = (m->book * m->shares + paid) / (m->shares + more); m->shares += more; m->offered = d->month;
             if (who) { d->cash -= paid; m->held += more; m->paid += paid; }
             snprintf(d->last, sizeof(d->last), "%s sold %lld new shares to %s.", m->tick, more, who ? "you" : "an outside investor"); continue; }
+        /* taxable liquidation: the book is paid out to the holders and the company is closed. No tax is charged here yet */
+        if (sscanf(ln, "LIQUIDATE|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i])) continue; DsrCo *m = &d->co[i];
+            long long got = m->held * m->book; d->cash += got; m->shares = m->held = m->paid = 0; m->price = m->last_price = 0; m->book = 1; m->ceo = m->div = 0;
+            snprintf(d->last, sizeof(d->last), "%s is liquidated. You received %lld.%02lld.", m->tick, got / 100, got % 100); continue; }
         if (sscanf(ln, "STARTUP|%lld", &cents) == 1) {
             if (cents <= 0 || cents > d->cash || d->shares <= 0 || d->n >= DSR_MAX || d->month < d->started + 12) continue;
             DsrCo *s = &d->co[d->n];

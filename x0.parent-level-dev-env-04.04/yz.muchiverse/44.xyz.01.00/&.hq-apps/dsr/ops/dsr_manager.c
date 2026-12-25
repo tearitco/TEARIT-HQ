@@ -152,7 +152,12 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  price %s  book %s  (%lld%%)", m->tick, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0);
         }
-    } else if (!strcmp(d->report, "private")) {
+    } else if (!strcmp(d->report, "liquidate")) {
+        *title = "TAXABLE LIQUIDATION";
+        LINE("This closes %s and pays its book value to the holders.", c->name);
+        LINE("Are you sure? Choose Yes, or press Financing to go back.");
+    
+} else if (!strcmp(d->report, "private")) {
         *title = "PRIVATE STOCK OFFERING";
         LINE("Do you want %s to sell new stock to you?", c->name);
         LINE("Or let the brokers find an outside investor.");
@@ -233,6 +238,7 @@ static void publish(const char *pkg) {
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);

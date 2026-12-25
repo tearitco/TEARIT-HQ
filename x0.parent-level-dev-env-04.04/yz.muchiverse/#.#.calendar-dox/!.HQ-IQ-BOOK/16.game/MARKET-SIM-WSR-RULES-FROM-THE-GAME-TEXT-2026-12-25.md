@@ -122,3 +122,5 @@ Still to build from this table: private offering, IPO and bond conditions, liqui
 
 Desk now also: private offering (you or an outside investor), public offering (refused until a startup is 24 months old), one offering a year, Issue Bonds refuses a new company. Each company has its own share count. The 24 months and one-a-year figures are ours. Harness 53/53; the private offering seen on screen.
 Still to build: liquidation, lawsuit, bonds for seasoned companies.
+
+Desk now also: Taxable Liquidation asks Yes, pays book value to holders and closes the company. No tax or asset-sale steps yet. Harness 57/57, this screen not seen.

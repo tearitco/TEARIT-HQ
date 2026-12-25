@@ -50,6 +50,7 @@ int main(int argc, char **argv) {
         else if (verb[3] == 'm' && c->reserve <= 0) why = "There is no reserve to draw down.";
         else snprintf(row, sizeof(row), "RESERVE|%s|%lld", c->tick, verb[3] == 'l' ? step : -(step < c->reserve ? step : c->reserve));
     }
+    else if (!strcmp(verb, "fin-liquidate")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else snprintf(row, sizeof(row), "LIQUIDATE|%s|1", c->tick); }
     else if (!strncmp(verb, "offer-", 6)) {      /* offer-you and offer-out are the private offering; offer-ipo is the public one */
         int you = !strcmp(verb, "offer-you"), ipo = !strcmp(verb, "offer-ipo");
         if (!dsr_control(&d, c)) why = "You need a quarter of the shares.";

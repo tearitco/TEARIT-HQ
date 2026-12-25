@@ -128,3 +128,12 @@ RUN | $T/op | pick-NIMB | $T
 EXPECT_EXIT | 0 | sell-list-switches-company
 RUN | $T/op | pick-ZZZZ | $T
 EXPECT_EXIT | 3 | no-such-company
+RUN | $T/op | pick-KILN | $T
+EXPECT_EXIT | 0 | back-to-the-owned-company
+RUN | $T/op | fin-liquidate | $T
+EXPECT_EXIT | 0 | liquidates-it
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 3 | a-closed-company-cannot-be-bought
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | price=0 | stays-closed-after-a-month
