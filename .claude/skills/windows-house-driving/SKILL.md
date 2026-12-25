@@ -16,6 +16,12 @@ House = `x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00`. Work on bran
 - Click: `click.ps1 -Id N -X 600 -Y 380`. A fresh window has In OFF and camera keys do nothing until the view is clicked (`key: none yet` in the HUD).
 - Do not leave windows open; stop only programs you started, by process id.
 
+## Drive any khtpm window by nav number (RAN 2026-12-24) - the house standard, use this first
+- Append to `<house>/#.desktop/entity_menu_history/<pid>.txt` (never truncate). Read the numbers from a fresh photo first; they are shared across open windows.
+- A button: one `KEY_PRESSED: <ascii>` line per digit, then `KEY_PRESSED: 13`, about 0.4 s apart. Check the state file or ledger after each.
+- The mouse goes through the same file: `MOUSE_EVENT: 1 x y 1` then `... 0`, window pixels. The first click can be dropped; verify and repeat once.
+- Never hide or restyle away the nav numbers (owner, 2026-12-24: agent friendliness comes first).
+
 ## Controls
 | Keys | What |
 |---|---|
