@@ -224,3 +224,20 @@ Private offer: Financing, private stock offering. It asks whether to sell to you
 The founder put in 300; 50 million shares at 7.06 are about 353 a few days later. This is jb's step D into step E.
 
 Care needed: Taxable liquidation sits on the same menu. It closes the company and asks to confirm first.
+
+## 16. Running the company as its chief (SEEN, 2026-12-24)
+
+jb's instruction: use Management to become chief executive, change the dividend, and set research, marketing and capital expansion.
+
+| Control | What it asked | Set to | What the game said |
+|---|---|---|---|
+| Elect me as CEO | nothing | elected | salary about 0.20 million a year plus about 0.20 bonus, paid to the player |
+| Set dividend payout | amount per share, range 0 to 0.69, was 0 | 0.10 | annual payout set |
+| Set productivity spending | percent of sales on research and development, 0 to 30 | 8 | percent of revenue changed |
+| Set growth rate | growth in capital assets, -10 to 60 percent, was 0 | 15 | capital spending growth changed |
+
+For this office equipment company no marketing box appeared. The game says the choices depend on the industry, so marketing probably belongs to other industries (not checked).
+
+Price around these changes moved between 6.97 and 7.06. No clear effect yet: research and capital spending should show over later quarters (estimate).
+
+For our game: industry decides which levers a chief has; each lever has a range; effects arrive with later earnings.
