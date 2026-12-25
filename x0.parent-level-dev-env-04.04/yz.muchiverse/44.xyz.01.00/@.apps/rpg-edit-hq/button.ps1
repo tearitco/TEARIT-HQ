@@ -25,54 +25,30 @@ $BV_DIR = Join-Path $HOUSE "&.widgits\board-viewer"
 $OPS_DIR = Join-Path $HOUSE "_.monads\_.livedesk-taskbar\ops"
 $RENDER_BIN = Join-Path $OPS_DIR "+x\khtpm_core_render.exe"
 
+function Get-Sh {
+    foreach ($p in @("$env:ProgramFiles\Git\usr\bin\sh.exe", "$env:LOCALAPPDATA\Programs\Git\usr\bin\sh.exe")) { if (Test-Path -LiteralPath $p) { return $p } }
+    $c = Get-Command sh.exe -ErrorAction SilentlyContinue; if ($c) { return $c.Source }
+    return ""
+}
 function Invoke-InstanceInit {
-    $ready = Join-Path $DATA "pieces\system\.instance-ready"
-    if (Test-Path -LiteralPath $ready) { Write-Host "  instance ready"; return }
-    Write-Host "  initialising instance $DATA (mirrors pchq_instance_init.sh)..."
-    foreach ($d in @("pieces\system\maps","pieces\system\chunks","pieces\system\widget_cmds",
-                     "pieces\sessions","pieces\apps\player_app","pieces\display","pieces\keyboard","data","state")) {
-        New-Item -ItemType Directory -Force -Path (Join-Path $DATA $d) | Out-Null
+    # The Linux script itself, on every open as open_board.sh does (it never overwrites a file). PCHQ_NO_HERO=1: this editor has its own characters, no hero_01 placeholder.
+    $sh = Get-Sh
+    if (-not $sh) { Write-Warning "  Git for Windows (sh.exe) not found: the instance folder is not prepared"; return }
+    $env:PCHQ_NO_HERO = "1"; $old = $env:PATH; $env:PATH = (Split-Path -Parent $sh) + ";" + $env:PATH
+    $o = & $sh (($PKG -replace '\\','/') + "/ops/pchq_instance_init.sh") ($DATA -replace '\\','/') 2>&1; $env:PATH = $old
+    Write-Host "  $($o | Select-Object -Last 1)"
+    $sys = Join-Path $DATA "pieces\system"; $enc = New-Object System.Text.UTF8Encoding $false
+    # the game letter keys of the books played here (gamekeys.pdl), one row per key code that is missing
+    $kb = Join-Path $sys "keybinds.pdl"; $gk = Join-Path $APP "gamekeys.pdl"
+    if ((Test-Path -LiteralPath $kb) -and (Test-Path -LiteralPath $gk)) {
+        $code = { param($l) (($l.Split('|')[2]) -replace '#.*', '').Trim() }
+        $have = @([System.IO.File]::ReadAllLines($kb) | Where-Object { $_ -clike 'GAMEKEY*' -and $_.Split('|').Count -gt 2 } | ForEach-Object { & $code $_ })
+        $add = @([System.IO.File]::ReadAllLines($gk) | Where-Object { $_ -clike 'GAMEKEY*' -and $_.Split('|').Count -gt 2 -and $have -notcontains (& $code $_) })
+        if ($add.Count) { [System.IO.File]::AppendAllText($kb, ($add -join "`n") + "`n", $enc) }
     }
-    foreach ($p in @("hero_01","xelector_01","sun_01","moon_01","world_01")) {
-        $src = Join-Path $PKG "pieces\$p"; $dst = Join-Path $DATA "pieces\$p"
-        if ((Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath $dst)) {
-            Copy-Item -LiteralPath $src -Destination $dst -Recurse -Force
-        }
-    }
-    # generated chunks: template ships chunk_0_0 (32 z-files); without them
-    # resolve_board_path finds no board file and the selector never moves.
-    $csrc = Join-Path $PKG "pieces\system\chunks\chunk_0_0"
-    $cdst = Join-Path $DATA "pieces\system\chunks\chunk_0_0"
-    if ((Test-Path -LiteralPath $csrc) -and -not (Test-Path -LiteralPath $cdst)) {
-        Copy-Item -LiteralPath $csrc -Destination $cdst -Recurse -Force
-    }
-    $reg = Join-Path $DATA "pieces\registry"
-    if ((Test-Path -LiteralPath (Join-Path $PKG "pieces\registry")) -and -not (Test-Path -LiteralPath $reg)) {
-        Copy-Item -LiteralPath (Join-Path $PKG "pieces\registry") -Destination $reg -Recurse -Force
-    }
-    # rpg-edit instance: the xelector must not remember hero_01 (its own
-    # possession model owns the hero) - same clear pchq_instance_init does
-    # under PCHQ_NO_HERO=1.
-    $xe = Join-Path $DATA "pieces\xelector_01\state.txt"
-    if (Test-Path -LiteralPath $xe) {
-        $txt = Get-Content -LiteralPath $xe -Raw
-        $txt = $txt -replace 'last_possessed_id=hero_01','last_possessed_id=none' -replace 'possessed_id=hero_01','possessed_id=none'
-        [System.IO.File]::WriteAllText($xe, $txt, (New-Object System.Text.UTF8Encoding $false))
-    }
-    # system config files (never pid/session pointers), never overwrite
-    Get-ChildItem -LiteralPath (Join-Path $PKG "pieces\system") -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notmatch '\.pid$' -and $_.Name -notin @("session_dir.txt","house_root.txt","locations.pdl","board_widget_bridge.txt",".engine-start.lock") } |
-        ForEach-Object {
-            $dst = Join-Path $DATA "pieces\system\$($_.Name)"
-            if (-not (Test-Path -LiteralPath $dst)) { Copy-Item -LiteralPath $_.FullName -Destination $dst -Force }
-        }
-    foreach ($f in @("pieces\system\widget_cmds\inbox.txt","pieces\keyboard\history.txt")) {
-        $fp = Join-Path $DATA $f
-        if (-not (Test-Path -LiteralPath $fp)) { New-Item -ItemType File -Path $fp -Force | Out-Null }
-    }
-    $body = "instance=rpg-edit-hq-pchq`ncreated=$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')`n"
-    [System.IO.File]::WriteAllText($ready, $body, (New-Object System.Text.UTF8Encoding $false))
-    Write-Host "  instance initialised"
+    # AIM (D147): crosshair in first person, seeded only when the line is missing
+    $ac = Join-Path $sys "arrow_config.txt"
+    if ((Test-Path -LiteralPath $ac) -and -not ([System.IO.File]::ReadAllLines($ac) -cmatch '^aim=')) { [System.IO.File]::AppendAllText($ac, "# AIM (D147): crosshair + aim.txt in first person (aim=0 = off)`naim=1`naim_reach=4`n", $enc) }
 }
 
 function Get-BvSessionRow {
@@ -213,6 +189,8 @@ function Invoke-BuildMissing {
     # Each program set is built by its own Linux build script (build_sh_win.ps1) the first time it is needed.
     $runner = Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_sh_win.ps1"
     foreach ($s in @(@((Join-Path $APP "ops\+x\rpg_edit_hq.exe"), $runner, (Join-Path $APP "ops\build_rpg_edit_hq.sh")),
+                     @((Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\page_start_op.exe"), $runner, (Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_page_start_op.sh")),
+                     @((Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\cpu_gate.exe"), $runner, (Join-Path $HOUSE "&.widgits\_shared-lib\ops\build_cpu_gate.sh")),
                      @((Join-Path $PKG "ops\+x\pchq_board_projector.exe"), $runner, (Join-Path $PKG "ops\build_pchq_board_projector.sh")),
                      @((Join-Path $BV_DIR "ops\+x\bv_render_3d.exe"), (Join-Path $BV_DIR "scripts\build.ps1"), ""),
                      @((Join-Path $PKG "ops\+x\pc_menu_input.exe"), (Join-Path $PKG "scripts\build.ps1"), ""))) {
@@ -224,6 +202,8 @@ function Invoke-BuildMissing {
 
 function Invoke-Run {
     Write-Host "=== rpg-edit-hq Windows launcher ===" -ForegroundColor Cyan
+    $gate = Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\cpu_gate.exe"      # as open_board.sh: do not start on a machine that is already busy (waits up to 90 s)
+    if (Test-Path -LiteralPath $gate) { & $gate ($HOUSE -replace "\\","/") check --wait 90 | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Warning "the machine is too busy right now (cpu_gate): not opening"; return 1 } }
     if (-not (Test-Path -LiteralPath $RENDER_BIN)) { Write-Error "MISSING $RENDER_BIN (build the strip first)"; return 1 }
     if (-not (Test-Path -LiteralPath $BOARD_TPL)) { Write-Error "MISSING $BOARD_TPL"; return 1 }
     Invoke-BuildMissing
@@ -284,6 +264,11 @@ function Invoke-Run {
     }
     Add-Content -LiteralPath $inbox -Value "CONFIRM_SET_DESK:$page" -Encoding ascii
     Write-Host "  sent CONFIRM_SET_DESK:$page"
+    # once the page has loaded: the cursor goes to the page start cell (or its middle), then the sidebars used last come back (open_board.sh tail)
+    Start-Sleep -Seconds 8
+    $ps = Join-Path $HOUSE "&.widgits\_shared-lib\ops\+x\page_start_op.exe"; $bs = Read-Key (Join-Path $APP "board\state\ui.txt") "bv_session"
+    if ($bs -and (Test-Path -LiteralPath $ps)) { Write-Host "  $(& $ps ($DATA -replace "\\","/") $book $page $bs)" }
+    foreach ($t in @(@("edit_prefs.exe", "show"), @("pal_side.exe", "restore"))) { $x = Join-Path $APP "ops\+x\$($t[0])"; if (Test-Path -LiteralPath $x) { & $x ($HOUSE -replace "\\","/") $t[1] | Out-Null } }
     return 0
 }
 
