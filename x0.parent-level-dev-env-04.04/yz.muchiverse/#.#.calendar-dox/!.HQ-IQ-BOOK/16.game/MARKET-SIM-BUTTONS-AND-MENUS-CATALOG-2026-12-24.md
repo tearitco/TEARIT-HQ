@@ -41,11 +41,11 @@ Marks: **USED** (tomo pressed it and saw the result), **SEEN** (the button was o
 | Buy / Sell | USED | Section 7 | Varies |
 | Financing | USED | Section 8 | Varies |
 | Management | SEEN | Section 9 | Varies |
-| Other trans | NOT OPENED | | |
-| Misc menu | NOT OPENED | | |
+| Other trans | SEEN as a company | Section 11 | Aimed at others |
+| Misc menu | SEEN as a company | Section 12 | Mixed |
 | End turn | USED | Computer players act; ticker stops | Observed: a rival founded a holding company and became its chief |
 | Chart | SEEN | Price chart of the active company | None |
-| Cheat | NOT OPENED | | |
+| Cheat | SEEN, never to be used | Adds or removes cash, or sells inside tips. jb never cheats and does not want it | Would break fair play; leave it out of our game |
 | Ticker on/off | USED | Runs or stops time | Everyone moves while it runs |
 | Watch list: add/delete, select, fill, clear | SEEN | Manages the list | None |
 | Click on net worth, index, rates, commodities | USED net worth | Five-year chart | None |
@@ -109,6 +109,61 @@ The menu shows more when you act through a company you control. Those buttons ar
 
 Elect me as chief executive, resign, player, my corps, close. More is likely when a company is active: NOT OPENED.
 
-## 10. Still to open
+## 10. Company menus: Financing and Management (SEEN, acting as your own company)
 
-Other trans, misc menu, cheat, financing and management as a company, each research page, short selling, options, futures, commodities.
+Financing:
+
+| Button | What it appears to do | Effect on others (estimate) |
+|---|---|---|
+| Start up new corp | A subsidiary | New competitor |
+| Capital contribution | Money into a wholly owned subsidiary (stated) | None outside |
+| Public stock offering | Sell new shares to the public | Dilutes holders; price may fall; company gets cash |
+| Private stock offering | Sell new shares to chosen buyers | Buyer gains a stake; dilutes holders. jb's flip step |
+| Issue bonds | Borrow from investors | Debt and rating; buyers become lenders |
+| Buy back or call bonds | Retire debt | Bondholders paid off |
+| Extraordinary dividend | Take cash out to the owners (stated) | Company weaker, owners richer |
+| Tax-free liquidation, taxable liquidation | Close the company into the parent | Company disappears; minority holders paid (guess) |
+| Spin-off subsidiary | Hand a subsidiary's stock to holders (stated: spinning off) | Holders get a new company directly |
+
+Management:
+
+| Button | What it appears to do | Effect on others (estimate) |
+|---|---|---|
+| Elect me as chief executive, resign | You run it, for pay (stated: well paid) | Pay comes out of the company |
+| Change managers | Replace management | Management rating and earnings move |
+| Set dividend payout | Share of earnings paid out | Holders get income; less left to grow |
+| Set productivity spending | Spend on efficiency | Lower earnings now, maybe higher later |
+| Set growth rate | Target growth | More spending; industry rivals feel it |
+| Restructure | Reorganize | One-off cost, then better or worse earnings |
+| Antitrust suit | Sue a rival over competition | Rival pays or sheds assets |
+| Autopilot on or off | The game manages it | Decisions made for you |
+
+The menu changes with the company's industry (stated by the game).
+
+## 11. Other transactions (SEEN, as a company)
+
+| Button | What it appears to do | Effect on others (estimate) |
+|---|---|---|
+| Harassing lawsuit | Sue a rival's company without real grounds (stated) | Costs and distracts the target |
+| Spread rumors | False rumors to push a stock down (stated) | Target price falls |
+| Exercise call, exercise put | Use an option | The other side must deliver or buy |
+| Change bank | Move to another bank (stated) | One bank loses a borrower, another gains |
+| Decrease or increase company earnings | Shift reported earnings | Price follows; possible legal risk (guess) |
+| Interest rate swaps | Trade fixed against floating interest | Needs a counterparty |
+| For sale items | Things others are offering | Buying moves assets between companies |
+
+The first two are dirty tactics. PROPOSED: decide with jb whether our game has them at all.
+
+## 12. Misc menu (SEEN, as a company)
+
+| Button | What it appears to do | Effect on others (estimate) |
+|---|---|---|
+| Borrow money, repay loan | Bank loan, or loan from an opposing player (stated) | Lender earns or is repaid |
+| Stock split, reverse split | More or fewer shares, same value | None in value |
+| Name change | Rename | None |
+| Offer to sell stock | Offer held stock to buyers, slightly under market (stated) | A buyer gains a stake |
+| Offer to sell assets | Offer business assets | A buyer in the industry grows |
+
+## 13. Still to open
+
+Cheat stays unused. To open: the person's versions of Management, Other transactions and Misc menu; what each button asks once pressed; research pages; short selling, options, futures, commodities.

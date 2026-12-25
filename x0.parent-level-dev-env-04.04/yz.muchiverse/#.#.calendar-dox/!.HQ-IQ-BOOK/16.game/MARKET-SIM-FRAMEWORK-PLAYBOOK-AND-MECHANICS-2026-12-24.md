@@ -120,7 +120,7 @@ Already built: four made-up companies at fixed prices, buy, sell, next company, 
 
 ## 11. What jb's saved games show (SEEN, 2026-12-24)
 
-Read from saves 1, 10, 20, 40 and 50, loaded and never saved over. No save 30 was found. The clock kept running while reading, so figures moved a little. Money is in millions of dollars. Settings in this game: difficulty 4 of 4, autopilot on, cheat mode on, autosave off.
+Read from saves 1, 10, 20, 40 and 50, loaded and never saved over. No save 30 was found. The clock kept running while reading, so figures moved a little. Money is in millions of dollars. Settings in this game: difficulty 4 of 4, autopilot on, autosave off. The Settings menu shows a cheat mode as on, but jb never cheats (TOLD).
 
 | Save | Game date | jb's net worth | Debt | Own startup "TEARIT CO" |
 |---|---|---|---|---|
