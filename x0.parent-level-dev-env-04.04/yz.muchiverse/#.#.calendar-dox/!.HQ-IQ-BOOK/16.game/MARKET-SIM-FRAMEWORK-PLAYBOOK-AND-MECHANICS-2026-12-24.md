@@ -154,3 +154,26 @@ What this adds to the design:
 - A net worth history chart (five years, monthly) is part of how progress is read.
 
 UNKNOWN: how the startup was funded, and when or how its shares were sold.
+
+## 12. A flip and a bond buy, played by tomo (SEEN, 2026-12-24)
+
+New game: one computer player, 1,000 million starting cash, difficulty 2.
+
+Flip:
+
+1. Search for price under 70 percent of net worth: no matches. At 90 percent: 6 matches.
+2. Read the financial profile. Daiwa Securities: book value per share 29.65, price 21.78 (73 percent), but it had lost money four years running.
+3. Bought 5 percent at about 23.10 a share (about 462 million).
+4. Within days another company (Itochu) controlled it and the price jumped.
+5. Sold all 5 percent: about 706 million net, gain 244 million, 53 percent. A capital gains tax warning comes before the sale (up to 34 million).
+6. The price was higher again (about 42) a little later, then slipped back.
+
+Another cheap one, Asahi Brewing, went from 31.5 to above 50 in the same stretch. A cheap stock being a takeover target is one source of the bump.
+
+Government bonds: a long and a short bond, each can be bought or sold, chosen by face amount. The long bond cost 87.69 per 100 face with the long rate near 7 percent. The most you may buy counts cash plus credit.
+
+The buy and sell menu also shows buying power (cash plus credit line) and the credit rating, and offers short selling, corporate bonds, calls, puts, futures and commodities.
+
+For our game: takeover events that lift cheap companies; a tax on gains; bonds priced against interest rates.
+
+UNKNOWN still: founding a company (the financing menu did not open this session), commodities, the bank.
