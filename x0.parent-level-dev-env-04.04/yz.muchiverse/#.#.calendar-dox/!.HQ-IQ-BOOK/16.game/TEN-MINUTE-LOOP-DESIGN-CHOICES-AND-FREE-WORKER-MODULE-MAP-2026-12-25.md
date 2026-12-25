@@ -88,3 +88,6 @@ Four models (iceman, big-pickle, deepseek, hy4) all failed the judge; the last d
 5. Read every line: judges proved hand values, reading found five holes in three ops. Typical worker holes: a silent no-op on unknown input, a fixed-size buffer that cuts silently, `strtok` collapsing empty entries, no upper bound before arithmetic.
 6. Case runner: a bare `|` splits a row (use `\p`); two redirects leave an empty file; run a negative control by hand once and print the exit code.
 7. Record every attempt: `oc_job_op` now writes `#.desktop/jobrows.txt`; today's first three live rows are `accept` on `mac` after 61, 24 and 269 seconds.
+
+## 11. 🔁 The reframe (owner, 2026-12-25, later): read the whole loop as the product's tutorial
+The terumon, Asa, Ava and the rival clones are **AI agents** that a user mines or trades for, trains (mushrooms, rest, practice), and deploys: to a PvP army (chimochio and the AOW family) or to **work** (level building, game-dev homework, chat, marketing, content). The product is the drop-in, trainable entity; the 10-minute loop is its first tutorial (mushroom = training signal, evolution = policy upgrade, trade = marketplace). `rival_pick_op` is the first droppable "personality" and `JOBROW` is the first work ledger. Full vision, pack contract and roadmap S1 to S8b: `17.ai/AI-ENTITIES-DROP-IN-PRODUCT-VISION-AND-ROADMAP-2026-12-25.md`.
