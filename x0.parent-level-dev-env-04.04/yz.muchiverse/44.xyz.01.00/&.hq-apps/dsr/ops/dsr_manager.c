@@ -146,11 +146,15 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "market") || !strcmp(d->report, "recall")) {
         int used[DSR_MAX] = {0};
         *title = "GENERAL: CHEAPEST AGAINST BOOK";
-        for (int k = 0; k < d->n && k < 8; k++) {
+        for (int k = 0; k < d->n && k < (d->gov[0] ? 5 : 8); k++) {
             int best = -1;
             for (int i = 0; i < d->n; i++) if (!used[i] && (best < 0 || d->co[i].price * d->co[best].book < d->co[best].price * d->co[i].book)) best = i;
             used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  price %s  book %s  (%lld%%)", m->tick, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0);
+        }
+        if (!strcmp(d->report, "market") && d->gov[0]) {
+            LINE("Prime %lld.%02lld%%  Long bond %lld.%02lld%%  Short %lld.%02lld%%", d->rate / 100, d->rate % 100, dsr_longy(d) / 100, dsr_longy(d) % 100, dsr_shorty(d) / 100, dsr_shorty(d) % 100);
+            LINE("%s: tax %lld%% of cash each year, debt %lld%% of GDP", d->gov, d->tax, d->gdebt / 100);
         }
     } else if (!strcmp(d->report, "liquidate")) {
         *title = "TAXABLE LIQUIDATION";

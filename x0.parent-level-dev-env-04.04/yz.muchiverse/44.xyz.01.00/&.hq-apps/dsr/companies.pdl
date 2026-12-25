@@ -7,6 +7,9 @@ SECTION      | KEY    | VALUE
 # STEP: one borrow or repay, in cents. NEAR: "cheap" means price is at most this percent of book value.
 # REVERT: thousandths of the gap to fair value closed each month. NOISE: largest monthly random move, in thousandths.
 # GROW: book value growth per month, in thousandths. BUMP: one month in this many, a company jumps. SEED: the price history.
+# GOV: the home government, figures from WSR_PAL-PREFERED's gov_Inland piece, all times 100:
+# GDP, treasury, yearly revenue, yearly spending (millions), debt as percent of GDP, then its tax rate in percent.
+GOV | Inland | 21700 | 2170 | 3456 | 3906 | 2500 | 6
 CASH | 1000000
 LOT | 100
 SHARES | 1000
@@ -14,7 +17,7 @@ SHARES | 1000
 MOVES | 5
 BOTS | 2
 FEE | 10
-RATE | 800
+RATE | 725
 LIMIT | 100
 STEP | 100000
 NEAR | 100

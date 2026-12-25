@@ -29,7 +29,7 @@ EXPECT_OUT | cash=979810 debt=100000 worth=998810 pick=MOSS price=1190 held=100 
 RUN | $T/op | month | $T
 EXPECT_EXIT | 0 | a-month-passes
 RUN | $T/op | show | $T
-EXPECT_OUT | month=1 cash=979144 debt=100000 | interest-of-666-cents-is-paid
+EXPECT_OUT | month=1 cash=979206 debt=100000 | interest-at-the-prime-rate-is-paid
 RUN | $T/op | sell | $T
 EXPECT_EXIT | 0 | sells
 RUN | $T/op | repay | $T
@@ -239,3 +239,26 @@ RUN | $T/op | buy-assets | $T
 EXPECT_EXIT | 3 | once-a-month
 RUN | $T/op | fin-bondcall | $T
 EXPECT_EXIT | 0 | calls-them-in
+CASE    | government-and-central-bank
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
+MKDIR   | state
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_EXIT | 0 | a-year-passes
+EXPECT_OUT | month=12 cash=940000 | six-percent-tax-on-cash-after-a-year

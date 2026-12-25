@@ -90,3 +90,13 @@ Harness 78/78; the options view seen on screen, no trade made on screen.
 Built: Issue Bonds (a quarter of book at 9%, or half at 12%), Buy Back or Call Bonds, Buy and Sell Corporate Bonds (price in percent of par from coupon against the loan rate), Harassing Lawsuit, For Sale Items (a tenth of one company's book at 95%), and a 3% worse price once a futures position passes ten contracts.
 Invented and not from the game: those sizes and rates, that bond money earns 10% a year, the ten-contract threshold (the game's figure for the stock index is 100), one offer a month. Bonds never mature or default. Lawsuits have no court outcome or countersuit.
 Harness: 88/88. Buy or Sell view checked on screen; the other new views were not.
+
+## Government and central bank
+
+The owner's direction (2026-12-25): use what the reference sim appears to use, plus the msr / wsr-preferred standards in their code.
+- Starting rates as the reference shows on a new game: prime 7.25, long government bond 7.25, short 6.50.
+- Central bank: meets each quarter, Taylor rule from projects/lsr/!.lsr-nnex (2 + inflation + half of (inflation-2) + half of (growth-3)), prime 3.25 above it, moves at most 0.25 a meeting, between 3.25 and 15. Inflation is the five commodities' change, growth is total book value's change.
+- Home government: WSR_PAL-PREFERED's gov_Inland figures (companies.pdl GOV row). Yearly it taxes cash (yours and the computer players') and then holds, raises its rate or cuts spending as gov_decide.c does. Debt moves with its deficit.
+- Government bonds now price from those yields. General report shows the rates and government.
+Differences from the port: one government taxes you (its tax_loop lets all seven each tax everyone, 42% a year); companies pay no tax because the desk gives them no cash; the step sizes (tax +1 point, spending -5%) and the 3.25 spread are invented. Banks and insurers are not built.
+Harness 90/90; General report checked on screen.

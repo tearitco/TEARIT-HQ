@@ -26,7 +26,7 @@ typedef struct {
     struct { int co, put, on; long long strike, qty, exp; } opt[DSR_NOPT];      /* put and call options held */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
 } Dsr;
 
 static void dsr_trim(char *s) { size_t n = strlen(s); while (n && (s[n - 1] == ' ' || s[n - 1] == '\r' || s[n - 1] == '\n')) s[--n] = 0; }
@@ -86,6 +86,42 @@ static unsigned long long dsr_mix(unsigned long long x) {
 }
 
 /* goods move a little each day or month and drift back toward their usual price; bonds move a quarter as much. */
+/* ---- the government and its central bank ----
+ * Government figures and the yearly tax follow our WSR_PAL-PREFERED port (gov pieces, gov_decide.c, tax_loop.c).
+ * The central bank follows the Taylor rule in projects/lsr/!.lsr-nnex, meeting each quarter. Windows and Linux alike. */
+static long long dsr_clamp(long long v, long long lo, long long hi) { return v < lo ? lo : v > hi ? hi : v; }
+/* yields in hundredths of a percent: the long one is the prime rate plus a premium for government debt over 25% of GDP */
+static long long dsr_longy(const Dsr *d) { return d->rate + dsr_clamp((d->gdebt - 2500) / 50, 0, 300); }
+static long long dsr_shorty(const Dsr *d) { return dsr_longy(d) - 75; }
+static void dsr_govbonds(Dsr *d) {
+    d->ap[5] = dsr_clamp(dsr_kind[5].base * dsr_kind[5].coupon * 100 / (dsr_longy(d) > 0 ? dsr_longy(d) : 1), 40000, 200000);
+    d->ap[6] = dsr_clamp(dsr_kind[6].base + (dsr_kind[6].coupon * 100 - dsr_shorty(d)) * 10, 80000, 120000);
+}
+static long long dsr_cpi(const Dsr *d) { long long v = 0; for (int k = 0; k < DSR_NFUT; k++) v += d->ap[k] * 1000 / dsr_kind[k].base; return v; }
+static long long dsr_books(const Dsr *d) { long long v = 0; for (int i = 0; i < d->n; i++) v += d->co[i].book; return v; }
+/* rate = 2 + inflation + half of (inflation - 2) + half of (growth - 3); the prime rate is 3.25 above it */
+static void dsr_fed(Dsr *d) {
+    long long cpi = dsr_cpi(d), bk = dsr_books(d);
+    if (d->cpi_was > 0 && d->book_was > 0) {
+        d->infl = dsr_clamp((cpi - d->cpi_was) * 40000 / d->cpi_was, -200, 1000); d->growth = dsr_clamp((bk - d->book_was) * 40000 / d->book_was, -500, 1000);
+        long long want = dsr_clamp(200 + d->infl + (d->infl - 200) / 2 + (d->growth - 300) / 2 + 325, 325, 1500), was = d->rate;
+        d->rate += dsr_clamp(want - d->rate, -25, 25);
+        if (d->rate != was) snprintf(d->last, sizeof(d->last), "The central bank %s the prime rate to %lld.%02lld%%.", d->rate > was ? "raises" : "cuts", d->rate / 100, d->rate % 100);
+    }
+    d->cpi_was = cpi; d->book_was = bk;
+}
+/* once a year: the home government taxes your cash, then holds, raises its rate or cuts spending */
+static void dsr_taxyear(Dsr *d) {
+    if (!d->gov[0]) return;
+    long long due = d->cash * d->tax / 100; d->cash -= due; d->gcash += due; d->paid_tax = due;
+    for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] -= d->bcash[b] * d->tax / 100;
+    d->rev = d->tax0 ? d->rev0 * d->tax / d->tax0 : d->rev0;
+    long long net = d->rev - d->spend;
+    if (d->gdp > 0) d->gdebt = dsr_clamp(d->gdebt - net * 10000 / d->gdp, 0, 30000);
+    if (d->gdp > 0 && net * 100 < -2 * d->gdp) { if (d->gdebt > 5000) d->spend = d->spend * 95 / 100; else d->tax++; }
+    snprintf(d->last, sizeof(d->last), "%s collects %lld%% tax: %lld.%02lld from you.", d->gov, d->tax, due / 100, due % 100);
+}
+
 static void dsr_goods_move(Dsr *d, unsigned long long salt, long long span) {
     long long was[DSR_NFUT]; memcpy(was, d->ap, sizeof(was));
     for (int k = 0; k < DSR_NA; k++) {
@@ -93,12 +129,14 @@ static void dsr_goods_move(Dsr *d, unsigned long long salt, long long span) {
         long long s = dsr_kind[k].coupon ? span / 4 + 1 : span, n = (long long)(r % (unsigned long long)(2 * s + 1)) - s;
         d->ap[k] += (dsr_kind[k].base - d->ap[k]) / 50 + d->ap[k] * n / 1000; if (d->ap[k] < 1) d->ap[k] = 1;
     }
+    dsr_govbonds(d);
     dsr_mark(d, was);
 }
 
 /* a new game with the first n companies (0 or too many = all of them). */
 static void dsr_reset(Dsr *d, long long n) {
     d->n = n > 0 && n < d->all ? (int)n : d->all;
+    d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->held = c->paid = 0; c->watched = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
 }
@@ -152,6 +190,8 @@ static void dsr_month(Dsr *d) {
     for (int k = 0; k < DSR_NA; k++) d->cash += d->ah[k] * dsr_kind[k].base * dsr_kind[k].coupon / 1200;      /* bond interest */
     long long due = d->debt * d->rate / 120000;
     if (d->cash >= due) d->cash -= due; else { d->debt += due - d->cash; d->cash = 0; }
+    if (d->month % 3 == 0) dsr_fed(d);
+    if (d->month % 12 == 0) dsr_taxyear(d);
 }
 
 /* one passing day: every price shakes a little. Book value, interest and the big moves stay monthly. */
@@ -215,9 +255,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
     FILE *f = fopen(path, "r"); if (!f) return 0;
     while (fgets(ln, sizeof(ln), f)) {
         DsrCo c; memset(&c, 0, sizeof(c));
+        if (sscanf(ln, "GOV | %23[^|]| %lld | %lld | %lld | %lld | %lld | %lld", d->gov, &d->gdp, &d->gcash0, &d->rev0, &d->spend0, &d->gdebt0, &d->tax0) == 7) { dsr_trim(d->gov); continue; }
         if (sscanf(ln, "MOVES | %lld", &d->max_moves) == 1 || sscanf(ln, "BOTS | %lld", &d->nbots) == 1) continue;
         if (sscanf(ln, "CASH | %lld", &d->start) == 1 || sscanf(ln, "LOT | %lld", &d->lot) == 1 || sscanf(ln, "FEE | %lld", &d->fee) == 1 || sscanf(ln, "SHARES | %lld", &d->shares) == 1) continue;
-        if (sscanf(ln, "RATE | %lld", &d->rate) == 1 || sscanf(ln, "LIMIT | %lld", &d->limit) == 1 || sscanf(ln, "STEP | %lld", &d->step) == 1) continue;
+        if (sscanf(ln, "RATE | %lld", &d->rate0) == 1 || sscanf(ln, "LIMIT | %lld", &d->limit) == 1 || sscanf(ln, "STEP | %lld", &d->step) == 1) continue;
         if (sscanf(ln, "NEAR | %lld", &d->near) == 1 || sscanf(ln, "REVERT | %lld", &d->revert) == 1 || sscanf(ln, "NOISE | %lld", &d->noise) == 1) continue;
         if (sscanf(ln, "GROW | %lld", &d->grow) == 1 || sscanf(ln, "BUMP | %lld", &d->bump) == 1 || sscanf(ln, "SEED | %lld", &d->seed) == 1) continue;
         if (d->all < DSR_MAX && sscanf(ln, "COMPANY | %11s", c.tick) == 1 && dsr_company(pkg, &c)) d->co[d->all++] = c;
