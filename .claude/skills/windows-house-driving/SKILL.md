@@ -39,7 +39,7 @@ The start page opens at HUD `z=1`: the picture is the dark underside of the isla
 
 ## What Windows does NOT do yet
 - **Building pictures.** Castles, villages and houses of the page show as black squares on the 3D ground.
-- **Island pets (Terumon) are not drawn.** `scene_receipt` says `n_entities=0` while the pet files are written. Cause unknown.
+- **Island pets (Terumon).** They ARE drawn with the graphics engine: from bird's eye they look like small striped pegs in the party.pdl colours. Not yet seen face on. `scene_receipt` saying `n_entities=0` did not mean they were missing.
 - Sprite-to-3D tools `sprite_phymoji_gen` and `views_to_voxel` are not built here.
 
 ## Traps (each one happened)
