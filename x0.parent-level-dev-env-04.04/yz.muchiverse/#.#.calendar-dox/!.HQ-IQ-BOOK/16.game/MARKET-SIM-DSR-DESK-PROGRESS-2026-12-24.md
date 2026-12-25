@@ -84,3 +84,9 @@ the one watched quote list as percentages of price. Futures: the five commoditie
 press, 5% margin, 1% fee, marked every price move, short of cash the bank lends. Ours, not the game's: the value of
 an option away from the money, contract size, no choice of strike or futures month, no option writing, no stock index.
 Harness 78/78; the options view seen on screen, no trade made on screen.
+
+## Bonds, lawsuits and assets for sale
+
+Built: Issue Bonds (a quarter of book at 9%, or half at 12%), Buy Back or Call Bonds, Buy and Sell Corporate Bonds (price in percent of par from coupon against the loan rate), Harassing Lawsuit, For Sale Items (a tenth of one company's book at 95%), and a 3% worse price once a futures position passes ten contracts.
+Invented and not from the game: those sizes and rates, that bond money earns 10% a year, the ten-contract threshold (the game's figure for the stock index is 100), one offer a month. Bonds never mature or default. Lawsuits have no court outcome or countersuit.
+Harness: 88/88. Buy or Sell view checked on screen; the other new views were not.

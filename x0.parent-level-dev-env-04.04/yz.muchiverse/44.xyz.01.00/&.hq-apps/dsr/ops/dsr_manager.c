@@ -203,10 +203,16 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         if (!any) LINE("You have no options.");
 
         LINE("Buy them under Buy or Sell; exercise under Other Trans.");
+    } else if (!strcmp(d->report, "forsale")) {
+        *title = "FOR SALE ITEMS (all at a 5% discount)";
+        int s = dsr_seller(d);
+        if (s < 0) LINE("Nothing is offered.");
+        else LINE("%s offers assets costing %s, this month only.", d->co[s].name, money(d->co[s].book * d->co[s].shares / 10));
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
         LINE("%s (%s): %lld shares", c->name, c->tick, c->shares);
         LINE("You: %lld shares (%lld%%)", c->held, c->shares ? c->held * 100 / c->shares : 0);
+        if (c->bonds) LINE("Bonds %d.%02d%%, %s issued, priced %lld%% of par, you hold %s", (int)(c->coupon / 100), (int)(c->coupon % 100), money(c->bonds), dsr_bondpx(d, c), money(c->mybonds));
         for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) LINE("bot-%d: %lld shares (%lld%%)", b + 1, c->bot[b], c->bot[b] * 100 / c->shares);
         LINE("Public: %lld shares (%lld%%)", c->shares - c->held - dsr_botheld(c), c->shares ? (c->shares - c->held - dsr_botheld(c)) * 100 / c->shares : 0);
         LINE("%s", c->ceo ? "You are chief executive." : dsr_control(d, c) ? "You control this company." : "Nobody holds control.");
@@ -257,7 +263,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */
         int sell = !strcmp(d.report, "sell"), ns = 0;

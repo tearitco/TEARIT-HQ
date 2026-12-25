@@ -208,3 +208,34 @@ EXPECT_EXIT | 0 | opens-a-short
 RUN | $T/op | month | $T
 RUN | $T/op | report-futures | $T
 EXPECT_EXIT | 0 | report-opens
+CASE    | bonds-lawsuit-assets
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | MOVES | 0
+APPEND | companies.pdl | BOTS | 0
+MKDIR   | state
+RUN | $T/op | ot-lawsuit | $T
+EXPECT_EXIT | 0 | files-a-suit
+RUN | $T/op | bond-buy | $T
+EXPECT_EXIT | 3 | no-bonds-to-buy
+RUN | $T/op | fin-bonds | $T
+EXPECT_EXIT | 3 | cannot-issue-without-control
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | fin-bonds | $T
+EXPECT_EXIT | 0 | issues-bonds
+RUN | $T/op | fin-bonds | $T
+EXPECT_EXIT | 3 | one-issue-at-a-time
+RUN | $T/op | bond-buy | $T
+EXPECT_EXIT | 0 | buys-its-bonds
+RUN | $T/op | ot-lawsuit | $T
+EXPECT_EXIT | 3 | cannot-sue-your-own
+RUN | $T/op | buy-assets | $T
+EXPECT_EXIT | 0 | buys-offered-assets
+RUN | $T/op | buy-assets | $T
+EXPECT_EXIT | 3 | once-a-month
+RUN | $T/op | fin-bondcall | $T
+EXPECT_EXIT | 0 | calls-them-in

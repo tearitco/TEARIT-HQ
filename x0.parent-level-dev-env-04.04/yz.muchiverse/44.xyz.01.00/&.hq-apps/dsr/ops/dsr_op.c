@@ -102,7 +102,19 @@ int main(int argc, char **argv) {
         if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%d|%lld", f, buy ? 1 : -1, d.ap[f]);
     }
     else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else snprintf(row, sizeof(row), "STARTUP|%lld", 2 * d.step); }
-    else if (!strcmp(verb, "fin-bondcall")) why = "This company has no bond issue outstanding.";
+    else if (!strcmp(verb, "fin-bonds") || !strcmp(verb, "fin-bonds-big")) {      /* a quarter of the company's book at 9 percent, or half at 12: less gets a better rate */
+        int big = verb[9] != 0; long long face = c->book * c->shares / (big ? 2 : 4);
+        if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (d.month < c->born + 24) why = "Too new: the underwriters cannot float bonds without an earnings history."; else if (c->bonds) why = "No more bonds until the existing issue is retired.";
+        else snprintf(row, sizeof(row), "ISSUE|%s|%lld|%d", c->tick, face, big ? 1200 : 900);
+    }
+    else if (!strcmp(verb, "fin-bondcall")) { if (!c->bonds) why = "This company has no bond issue outstanding."; else if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else snprintf(row, sizeof(row), "RETIRE|%s|1", c->tick); }
+    else if (!strcmp(verb, "bond-buy") || !strcmp(verb, "bond-sell")) {
+        int buy = verb[5] == 'b'; long long px = dsr_bondpx(&d, c), q = d.step, left = buy ? c->bonds - c->mybonds : c->mybonds; if (q > left) q = left;
+        if (!c->bonds) why = "This company has no bonds."; else if (q <= 0) why = buy ? "You hold the whole issue." : "You hold none of these bonds."; else if (buy && d.cash < q * px / 100 + q * px / 100 * d.fee / 1000) why = "Not enough cash for those bonds.";
+        else snprintf(row, sizeof(row), "CBOND|%s|%lld|%lld", c->tick, buy ? q : -q, px);
+    }
+    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else if (d.cash < d.step) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, d.step); }
+    else if (!strcmp(verb, "buy-assets")) { int s = dsr_seller(&d); if (!dsr_control(&d, c)) why = "Pick a company you control to buy the assets."; else if (s < 0) why = "Nothing is offered."; else if (c->asset_month == d.month) why = "That company has bought this month."; else snprintf(row, sizeof(row), "ASSET|%s|1", c->tick); }
     else if (!strcmp(verb, "fin-spin")) why = "It owns no stock in a subsidiary to spin off.";
     else if (!strcmp(verb, "ot-less") || !strcmp(verb, "ot-more")) {      /* at most a tenth of a quarter's earnings goes in at a time */
         long long q = c->book * d.grow * 3 / 1000, step = q / 10 > 0 ? q / 10 : 1;
@@ -121,7 +133,6 @@ int main(int argc, char **argv) {
         else if (you && d.cash < d.step) why = "Not enough cash to buy the new shares.";
         else snprintf(row, sizeof(row), "OFFER|%s|%d|%lld", c->tick, you, d.step);
     }
-    else if (!strcmp(verb, "fin-bonds")) why = d.month < c->born + 24 ? "Too new: the underwriters cannot float bonds without an earnings history." : "Issue Bonds is not built yet.";
     else if (!strcmp(verb, "fin-contrib")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (d.cash < d.step) why = "Not enough cash to contribute."; else snprintf(row, sizeof(row), "CONTRIB|%s|%lld", c->tick, d.step); }      /* one STEP, as Borrow does */
     else if (!strcmp(verb, "fin-xdiv")) { if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (c->book <= 100) why = "The company cannot afford that dividend."; else snprintf(row, sizeof(row), "XDIV|%s|100", c->tick); }      /* one dollar a share */
     else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */

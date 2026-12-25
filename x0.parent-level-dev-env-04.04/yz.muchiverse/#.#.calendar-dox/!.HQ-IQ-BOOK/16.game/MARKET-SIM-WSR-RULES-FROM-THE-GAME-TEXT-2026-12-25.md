@@ -155,3 +155,12 @@ transaction count yet, which is the biggest remaining difference in how it plays
   Physical, Positions. Months listed with rising prices (about 0.8% a month for oil). An oil contract is 10,000
   barrels. **Margin 5% of the contract's value plus 1% commission**; falls in value must be paid in, rises are
   released to you. The order box says how many contracts your funds allow.
+
+## Bonds, lawsuits, assets for sale, futures limits (watched in the owner's saved game 50, not saved)
+
+- **Issue Bonds.** Refused while an issue is outstanding (buy it back from holders first). Otherwise it first asks how much bank debt to pay off (2% prepayment penalty), then the face amount (Andina could issue up to 28,633 M), then the underwriters' terms: at that size 15% coupon, maturing 2096, rated CC. A smaller issue may get a better rate.
+- **Buy Corporate Bonds.** Quoted in percent of par with rating, coupon, maturity and the amount publicly traded (SCE: A, 11.50%, 2089, 108.26%, 563 M).
+- **For Sale Items.** Business assets offered privately at 95% of cost, no commission, each offer with an expiry month, listed by industry.
+- **Harassing Lawsuit.** Pick the target, spend 100 to 500 M on legal fees; the defendant is forced to spend a similar amount.
+- **Futures limits.** One stock index contract is 10,000 units (519.95 M), 5% margin deposit, 1% commission. Funds covered 805 contracts, but the floor only assures 100. A larger order gets a counteroffer from one seller: 402 contracts at 53,555 against a quote of 51,995 (about 3% worse), with an immediate unrealized loss.
+- Not looked at this time: option limits, and futures limits for goods other than the stock index.
