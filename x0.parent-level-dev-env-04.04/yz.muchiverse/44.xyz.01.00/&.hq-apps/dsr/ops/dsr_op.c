@@ -31,6 +31,13 @@ int main(int argc, char **argv) {
         snprintf(row, sizeof(row), "SPEED|%d", steps[k < 6 ? k : 0]);
     }
     else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */
+    else if (!strncmp(verb, "abuy-", 5) || !strncmp(verb, "asell-", 6)) {      /* a commodity or government bond, one lot */
+        int buy = verb[1] == 'b', k = atoi(verb + (buy ? 5 : 6));
+        if (k < 0 || k >= DSR_NA) { fprintf(stderr, "dsr_op: no such good\n"); return 2; }
+        if (buy && d.cash < dsr_cost(&d, dsr_kind[k].lot, d.ap[k])) why = "Not enough cash for that buy.";
+        else if (!buy && d.ah[k] < dsr_kind[k].lot) why = "You do not hold enough to sell.";
+        else snprintf(row, sizeof(row), "%s|%d|%lld|%lld", buy ? "ABUY" : "ASELL", k, dsr_kind[k].lot, d.ap[k]);
+    }
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */

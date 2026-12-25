@@ -64,3 +64,9 @@ EXPECT_OUT | report=portfolio | the-report-is-remembered
 RUN | $T/op | report-portfolio | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | report=none | the-same-button-closes-it
+RUN | $T/op | asell-1 | $T
+EXPECT_EXIT | 3 | cannot-sell-gold-you-do-not-hold
+RUN | $T/op | abuy-3 | $T
+EXPECT_EXIT | 0 | buys-wheat
+RUN | $T/op | asell-3 | $T
+EXPECT_EXIT | 0 | sells-the-wheat

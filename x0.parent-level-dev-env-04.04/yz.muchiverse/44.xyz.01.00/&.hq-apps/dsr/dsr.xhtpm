@@ -138,7 +138,7 @@
 <item label="Sell ${lot}" class="sell ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Buy or Sell" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Buy_or_Sell'"/>
+<item label="Buy or Sell" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-trade'"/>
 <item label="Management" class="w3 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Management'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -175,6 +175,36 @@
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz}"/>
 </repeat>
+<repeat count="${show_bs}" bind="bs">
+<row class="toolbar ${tc}">
+<item label="${a0_buy} at ${a0_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-0'"/>
+<item label="${a0_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-0'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a1_buy} at ${a1_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-1'"/>
+<item label="${a1_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-1'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a2_buy} at ${a2_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-2'"/>
+<item label="${a2_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-2'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a3_buy} at ${a3_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-3'"/>
+<item label="${a3_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a4_buy} at ${a4_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-4'"/>
+<item label="${a4_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-4'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a5_buy} at ${a5_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-5'"/>
+<item label="${a5_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-5'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${a6_buy} at ${a6_px}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-6'"/>
+<item label="${a6_sell}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-6'"/>
+</row>
+</repeat>
 </panel>
 <panel id="box-quotes${zi}">
 <text label="Streaming Stock Quotes" class="block-title ${sz}"/>
@@ -188,7 +218,8 @@
 <text label="Cheap companies   ${n_cheap}" class="${sz}"/>
 <text label="Loan rate   ${rate}%" class="${sz}"/>
 <text label="Commission   ${fee}%" class="${sz}"/>
-<text label="Commodities: not built yet" class="quiet ${sz}"/>
+<text label="Gold ${a1_px}   Silver ${a2_px}" class="${sz}"/>
+<text label="Crude ${a0_px}  Wheat ${a3_px}  Corn ${a4_px}" class="${sz}"/>
 </panel>
 <panel id="box-search${zi}">
 <text label="Quick Search Functions" class="block-title ${sz}"/>
