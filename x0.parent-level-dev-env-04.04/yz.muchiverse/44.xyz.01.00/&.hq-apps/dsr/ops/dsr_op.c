@@ -94,6 +94,7 @@ int main(int argc, char **argv) {
         long long a = d.step; if (a > d.debt) a = d.debt; if (a > d.cash) a = d.cash;
         if (a <= 0) why = d.debt ? "No cash to repay with." : "You owe nothing."; else snprintf(row, sizeof(row), "REPAY|%lld", a);
     }
+    else if (!strcmp(verb, "end-turn")) snprintf(row, sizeof(row), "TURN|%lld", d.turns + 1);
     else if (!strcmp(verb, "month")) snprintf(row, sizeof(row), "TICK|%lld", d.month + 1);
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }

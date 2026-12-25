@@ -35,3 +35,6 @@ The status table and sprint order are at the end of `16.game/MARKET-SIM-DSR-DESK
 Watched rules are in `16.game/MARKET-SIM-WSR-RULES-FROM-THE-GAME-TEXT-2026-12-25.md`. Read both before building.
 Keep the harness passing; place new checks in a case that still holds control and cash (`pick-<TICK>` first).
 Company share counts are per company (`c->shares`); a closed company has 0.
+
+## Time (jb: very important)
+Days move with the ticker at the Settings speed; a turn is transactions, never a month. See the time rules in the 16.game rules doc.

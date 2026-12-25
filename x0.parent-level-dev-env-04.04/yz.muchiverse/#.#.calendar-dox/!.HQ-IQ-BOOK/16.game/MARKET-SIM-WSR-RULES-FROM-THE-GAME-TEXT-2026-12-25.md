@@ -133,3 +133,12 @@ Desk now also: Taxable Liquidation asks Yes, pays book value to holders and clos
 - **Antitrust Suit:** asks for the symbol of a company in the same industry (with Look Up).
 Desk now: Restructure (10% a press) and Change Managers (news only; its effect is unknown). The desk has no turn or
 transaction count yet, which is the biggest remaining difference in how it plays.
+
+## Time and turns (watched 2026-12-25; important to jb)
+- **Time is days, and the stock ticker moves it.** "In W$R, time progresses as the stock ticker moves." Ticker off: the
+  date did not move in 30 s. Ticker on: it moved day by day (June 17 to June 26 in about 20 s at speed 50).
+- **Speed** is Settings > Ticker Speed, 1 (slowest) to 100. Exact seconds per day per speed is not measured.
+- **A turn is separate from the date.** Over 20+ ticker days Transactions Remaining stayed 5 and the turn did not end.
+  Ending a turn lets the other players move; the date then had moved only a day or two.
+- In house: `MarS.StreetRace.wsr]Q]k32/wsr_clock.c` runs a clock process that advances the date from real time using
+  the `ticker_speed` setting (values cent, sec, min, hour, day), and shows "Day Passage Speed".

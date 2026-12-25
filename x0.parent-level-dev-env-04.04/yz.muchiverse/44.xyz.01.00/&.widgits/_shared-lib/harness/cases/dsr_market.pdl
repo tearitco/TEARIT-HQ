@@ -159,4 +159,8 @@ EXPECT_OUT | month=0 | turn-not-over-yet
 RUN | $T/op | buy | $T
 EXPECT_EXIT | 0 | last-transaction
 RUN | $T/op | show | $T
-EXPECT_OUT | month=1 | the-turn-ended
+EXPECT_OUT | month=0 | a-turn-is-not-a-month
+RUN | $T/op | end-turn | $T
+EXPECT_EXIT | 0 | ends-turn
+RUN | $T/op | show | $T
+EXPECT_OUT | month=0 | ending-a-turn-is-days-not-a-month
