@@ -243,3 +243,9 @@ Price around these changes moved between 6.97 and 7.06. No clear effect yet: res
 For our game: industry decides which levers a chief has; each lever has a range; effects arrive with later earnings.
 
 Company management and R&D, with WSR Preferred and the WU sim as references: [the plan](MARKET-SIM-COMPANY-MANAGEMENT-AND-RND-PLAN-2026-12-24.md).
+
+## 17. No cheats, but crime (TOLD, 2026-12-24)
+
+jb: never cheats and does not want cheat features. The game will have crime, "but not like that".
+
+PROPOSED reading (not confirmed): crime is a move inside the rules, with cost, risk of being caught and consequences. Never a button that hands out money or secrets for free.
