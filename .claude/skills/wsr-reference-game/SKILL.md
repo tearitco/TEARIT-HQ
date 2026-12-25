@@ -37,3 +37,24 @@ NOT captured yet: Other Transactions, Misc menu, the quick-search report pages, 
 - Earlier in-house play: popups (offers, notices) interrupt a running game. A new game with `Suppress Popups: On` ran without any.
 - To work in the game without interruptions: stop the ticker first. With it stopped the date held still.
 - Other Transactions and Misc Menu did not open on a new game with no company selected (cause not checked).
+
+## Answer rule questions without the screen
+Order: (1) `16.game/MARKET-SIM-WSR-RULES-FROM-THE-GAME-TEXT-2026-12-25.md`, (2) search
+`XO\12.Dec\dec-24\wsr-game-text-extract.txt` (made with `strings -n 25 WSR.EXE`; local, never commit it),
+(3) the pictures above (`INDEX.md` in that folder), (4) only then drive the game, and save every new
+picture there with the next number. Text order in the extract does not prove which prompt a line belongs to.
+
+## Already in house (read, do not rebuild)
+- Earlier port: `44.xyz.01.00/014.wsr-pal*/` (`wsr-pal-final-handoff.txt` first). Its price formula comes from old
+  open C source; its R&D, marketing, growth and dividend effects are invented.
+- Desk progress per button: `16.game/MARKET-SIM-DSR-DESK-PROGRESS-2026-12-24.md`.
+
+## What the owner has already answered (do not ask again)
+- Goal: learn the game they know before building a richer simulation. Same layout, colors, button names and
+  behaviour; our own names and art. Bigger window is fine, legibility later.
+- No cheats ever. Never guess a rule: watch, read, then write it down.
+- Keep house nav numbers. Put "Windows only" in the code on Windows changes; do not change Unix behaviour.
+- How they play: general database search for companies near book value, flip them, trade cyclical bonds and
+  commodities, then start a bank or a startup and buy with it. They use every quick-search button often, and
+  step through owned companies on Sell Stock to see percent up or down.
+- Wanted next: management in depth, options for how many starting companies; later governments, lawsuits, wars.
