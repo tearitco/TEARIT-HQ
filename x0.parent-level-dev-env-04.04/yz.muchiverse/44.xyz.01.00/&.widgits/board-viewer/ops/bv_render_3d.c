@@ -4877,7 +4877,7 @@ static int render_one_frame(void) {
                     }
                     if (cropped || card_furn || g_bspr_any) {
                         unsigned short fl = g_mk.cells[src], wl = g_mk.cells[src + 1];
-                        if (furn) { fl = 0; wl = 0; }   /* the cube's tile moves onto the card */
+                        if (furn) { if (fl == wl) fl = 0; wl = 0; }   /* the cube's tile moves onto the card; a floor that is its own tile stays, else the ground under a card is black */
                         if (BSPR(mx, my)) wl = 0;       /* the wall tile moves onto the extruded building picture; the floor stays */
                         view_cells[((size_t)row * vww + col) * 2] = fl;
                         view_cells[((size_t)row * vww + col) * 2 + 1] = wl;
