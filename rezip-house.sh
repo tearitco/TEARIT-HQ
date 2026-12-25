@@ -59,6 +59,8 @@
 # archive with one that has fewer than 1000 entries.
 set -e
 cd "$(dirname "$0")"
+# Windows: 7-Zip installs outside PATH; Git Bash needs to be told where it is.
+command -v 7z >/dev/null 2>&1 || { [ -x "/c/Program Files/7-Zip/7z.exe" ] && PATH="/c/Program Files/7-Zip:$PATH"; }
 SRC="x0.parent-level-dev-env-04.04"
 OUT="${SRC}_$(date +%Y%m%d-%H%M%S).7z"
 OUTP="${OUT%.7z}.partial.7z"
