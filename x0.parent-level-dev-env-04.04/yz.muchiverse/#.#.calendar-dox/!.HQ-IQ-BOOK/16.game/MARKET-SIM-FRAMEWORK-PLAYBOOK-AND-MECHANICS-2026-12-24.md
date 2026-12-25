@@ -177,3 +177,11 @@ The buy and sell menu also shows buying power (cash plus credit line) and the cr
 For our game: takeover events that lift cheap companies; a tax on gains; bonds priced against interest rates.
 
 UNKNOWN still: founding a company (the financing menu did not open this session), commodities, the bank.
+
+## 13. Counterparties at very large size (TOLD, 2026-12-24)
+
+With trillions, jb sometimes cannot find a counterparty for an options or futures trade. jb finds this interesting and a realistic nuance.
+
+jb's idea: our simulation may solve it later, when it expands to many planets.
+
+PROPOSED: each derivative market has a finite depth, supplied by the other participants. An order beyond it fills only partly or not at all. New markets (more planets, more participants) add depth.
