@@ -1,11 +1,13 @@
 SECTION | KEY | VALUE
 ------------------------------
 # party.pdl - the roster of the island pets and what each looks like. The core reads columns 1-3 (name, sheet, index); the skin reads the rest.
+# ROUND | <art prefix> : pets whose art id starts with it are drawn as rounded bodies on the 3D board.
 # PET | name | sheet | index | art id | letter | red | green | blue | spawn x | spawn y
 #   sheet, index : the generated character sheet the pet wears (!edit0 holds pets 1-8, !edit1 pets 9-16; the skin writes them, 48 px cells, one picture in every direction)
 #   art id       : art/<art id>.csv (a pals sprite.csv copy, 64x64); none = the pet is a coloured disc
 #   letter       : one character for the map legend; red, green, blue: the disc colour (an art pet's average replaces it)
 #   spawn        : the first-run cell on the main island (the island south of the cabin)
+ROUND | terumon
 PET | Ember    | !edit0 | 0 | terumon_001_ember   | e | 220 |  40 |  40 |  9 | 13
 PET | Glacine  | !edit0 | 1 | terumon_002_glacine | g |  40 |  80 | 220 | 10 | 13
 PET | Murmur   | !edit0 | 2 | terumon_003_murmur  | m | 160 |  40 | 200 | 11 | 13
