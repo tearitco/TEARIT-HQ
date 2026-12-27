@@ -253,6 +253,34 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  %d%%  %d%% a year  %s  %d", m->tick, dsr_share(d, best), m->growth > 0 ? m->growth : 4, money(m->sales), m->prod);
         }
+    } else if (!strcmp(d->report, "credit")) {
+        *title = "CREDIT INFO";
+        LINE("%s: credit rating %s", c->tick, dsr_rating(c));
+        LINE("%s has cash %s and %s of bonds out", c->tick, money(c->cash), money(c->bonds));
+        if (c->adv) LINE("It owes you %s as an advance.", money(c->adv));
+        LINE("You: unused credit %s, debt %s", money(dsr_room(d)), money(d->debt));
+        LINE("Loan rate %lld.%02lld%%", d->rate / 100, d->rate % 100);
+    } else if (!strcmp(d->report, "diagram")) {
+        static char t[64]; snprintf(t, sizeof(t), "DIAGRAM OF HOLDINGS: %s", c->tick); *title = t;
+        LINE("Owned by:");
+        if (c->held) LINE("  [you %lld%%]", c->held * 100 / c->shares);
+        for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) LINE("  [bot-%d %lld%%]", b + 1, c->bot[b] * 100 / c->shares);
+        for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) LINE("  [%s %lld%%]", d->co[i].tick, d->co[i].own[d->pick] * 100 / c->shares);
+        LINE("      === %s ===", c->tick);
+        LINE("Holds:");
+        for (int j = 0; j < d->n; j++) if (c->own[j] && d->co[j].shares) LINE("  [%s %lld%%]", d->co[j].tick, c->own[j] * 100 / d->co[j].shares);
+    } else if (!strcmp(d->report, "growth")) {
+        *title = "INDUSTRIAL GROWTH RATES";
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i]; int seen = 0; if (!m->shares || m->kind) continue;
+            for (int k = 0; k < i; k++) if (d->co[k].shares && !d->co[k].kind && !strcmp(d->co[k].ind, m->ind)) seen = 1;
+            if (seen) continue;
+            long long sales = 0, g = 0, e = 0, book = 0, x;
+            for (int k = i; k < d->n; k++) { const DsrCo *o = &d->co[k]; if (!o->shares || o->kind || strcmp(o->ind, m->ind)) continue;
+                sales += o->sales; g += o->sales * (o->growth > 0 ? o->growth : 4); if (dsr_eps(o, 0, &x)) { e += x * o->shares; book += o->book * o->shares; } }
+            char roe[16] = "-"; if (book) snprintf(roe, sizeof(roe), "%lld%%", e * 100 / book);
+            LINE("%s  grows %lld%% a year  return %s", m->ind, sales ? g / sales : 4, roe);
+        }
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
         LINE("Price/worth, credit, P/E, return, yield");
@@ -476,6 +504,7 @@ static void publish(const char *pkg) {
         int a = dsr_actor(&d), show = a >= 0 && !strcmp(d.report, "trade");
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ca=%d\nactor=%s\ntarget=%s\n", show, a >= 0 ? d.co[a].tick : "-", c->tick);
     }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\n", !strcmp(d.report, "entity"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");

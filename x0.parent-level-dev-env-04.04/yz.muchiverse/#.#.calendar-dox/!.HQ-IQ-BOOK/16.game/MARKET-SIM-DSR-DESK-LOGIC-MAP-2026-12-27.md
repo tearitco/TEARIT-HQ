@@ -138,3 +138,6 @@ Financing, Tax-Free Liquidation (`fin-taxfree`): only a company wholly owned by 
 
 ## Company sales, market share, antitrust
 Replaces the earlier "Antitrust Suit still dead" note. Each company has `sales=` (first drafted by a free worker, script-checked). General: Market Share (`report-mshare`), Industry Projection (`report-iproj`). Management, Antitrust Suit (`antitrust`): sues the company with over half the industry. Our own figures: fee one step, odds 2 x share - 60 (at most 95), win takes 10% of its net worth and 8% off its price, one a year. Not built: Industrial Growth Rates, law firm choice.
+
+## Advances, Credit Info, Diagram of Holdings, Industrial Growth Rates
+Misc Menu: Advance to Corp. (`advance`, one step, to a company you control, earns prime) and Recall Advance (`recall-adv`). Entity Info: Credit Info and Diagram of Holdings. General: Industrial Growth Rates (every company grows 4% a year until its growth target is changed). Still not built: Name Change, Offer to Sell Stock, AutoPilot, fund fee, law firm choice, forgiving an advance. 2026-12-27: WSR itself was showing Not Responding, so nothing here was checked against the running game.
