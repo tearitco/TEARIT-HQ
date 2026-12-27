@@ -76,3 +76,52 @@ its rate moves time and its calendar writes the date, from 2027-01-01. The desk 
 The market month is still 30 ledger days (interest, book growth), while the date shown is the real calendar.
 Windows: `lc_clock` now builds with the harness's gcc front (`&.widgits/_shared-lib/harness/ops/+x/win-path`), via
 `livedesk-clock/ops/build.ps1`. Other house time code not reused yet: piececraft's `pc_clock_daemon.c`, MSR `wsr_clock.c`.
+
+## Options and futures built (2026-12-25)
+Buy or Sell now opens Trade Commodities, Call and Put Options, Trade Futures. Calls and puts: 1, 3, 6 or 12 months at
+today's price, 1% of the shares a press, max 10%; sell back, exercise (Other Trans), settle mid-month. Premiums use
+the one watched quote list as percentages of price. Futures: the five commodities, one contract (ten desk lots) a
+press, 5% margin, 1% fee, marked every price move, short of cash the bank lends. Ours, not the game's: the value of
+an option away from the money, contract size, no choice of strike or futures month, no option writing, no stock index.
+Harness 78/78; the options view seen on screen, no trade made on screen.
+
+## Bonds, lawsuits and assets for sale
+
+Built: Issue Bonds (a quarter of book at 9%, or half at 12%), Buy Back or Call Bonds, Buy and Sell Corporate Bonds (price in percent of par from coupon against the loan rate), Harassing Lawsuit, For Sale Items (a tenth of one company's book at 95%), and a 3% worse price once a futures position passes ten contracts.
+Invented and not from the game: those sizes and rates, that bond money earns 10% a year, the ten-contract threshold (the game's figure for the stock index is 100), one offer a month. Bonds never mature or default. Lawsuits have no court outcome or countersuit.
+Harness: 88/88. Buy or Sell view checked on screen; the other new views were not.
+
+## Government and central bank
+
+The owner's direction (2026-12-25): use what the reference sim appears to use, plus the msr / wsr-preferred standards in their code.
+- Starting rates as the reference shows on a new game: prime 7.25, long government bond 7.25, short 6.50.
+- Central bank: meets each quarter, Taylor rule from projects/lsr/!.lsr-nnex (2 + inflation + half of (inflation-2) + half of (growth-3)), prime 3.25 above it, moves at most 0.25 a meeting, between 3.25 and 15. Inflation is the five commodities' change, growth is total book value's change.
+- Home government: WSR_PAL-PREFERED's gov_Inland figures (companies.pdl GOV row). Yearly it taxes cash (yours and the computer players') and then holds, raises its rate or cuts spending as gov_decide.c does. Debt moves with its deficit.
+- Government bonds now price from those yields. General report shows the rates and government.
+Differences from the port: one government taxes you (its tax_loop lets all seven each tax everyone, 42% a year); companies pay no tax because the desk gives them no cash; the step sizes (tax +1 point, spending -5%) and the 3.25 spread are invented. Banks and insurers are not built.
+Harness 90/90; General report checked on screen.
+
+## Taxes as in real life (replaces the yearly tax on cash above)
+
+Owner's rule (2026-12-25): when in doubt, do what is done in real life; forex and the like come later, mirroring the reference comes first (our reading of "normal mirror fx").
+- You pay US federal income tax once a year, 2026 single-filer figures (rows in companies.pdl). Gains held more than a year and dividends: 0/15/20%. Shorter gains, interest and chief executive pay: 10 to 37%. 16,100 standard deduction. Net losses offset up to 3,000 of other income, the rest carries forward. 3.8% surtax above 200,000. Futures are marked to market at 60% long term. Tax you cannot pay becomes a loan.
+- Companies pay 21% on what they earn. The government's yearly decision can raise it.
+- Simplified or missing: average cost and first-purchase date instead of tax lots; no wash sales; gold and silver taxed like shares (really up to 28%); loan interest not deducted; no state taxes; computer players pay no tax; no inflation indexing of brackets.
+- Figures came from web search of secondary sources, not the IRS text. The 21% company rate and qualified dividend treatment are from general knowledge.
+Harness 92/92. The changed General report was not rechecked on screen.
+
+## Banks and insurers (first pass, from the game's text; its bank menus are not watched yet)
+
+- Hollow Oak Savings is a bank, Bramble Mutual Assurance an insurer (kind= in their state.txt). Financing adds Start Up Bank and Start Up Insurer at ten times an ordinary startup, the game's 1,000 M against 100 M.
+- A bank holds business, consumer, prime mortgage and subprime loans, funded by deposits and, past those, by other banks. Buy or Sell, Buy/Sell Loans moves each by a quarter of its equity, up to ten times equity in total.
+- An insurer earns on long bonds and subprime securities and pays 3 to 11% of its reserves a year on underwriting.
+- About one month in sixty a fifth of a subprime book is written off.
+- Your own loan interest goes to your bank; Other Trans, Change Bank moves to another bank.
+- All sizes, spreads, loss rates and the ten-times cap are invented. Missing: loans to named companies, loan freezing or calling, bank failure and deposit loss, reserve rules, different options rules.
+Harness 98/98; Bank Loans and Financing views checked on screen.
+
+## Named bank loans (2026-12-27)
+A bank buys, sells, calls in half of and freezes loans to named companies. Rules and what is invented are in MARKET-SIM-DSR-DESK-LOGIC-MAP-2026-12-27.md. Harness 103/103. Seen on a test copy of the window; not played over many months.
+
+## Small window is the default (2026-12-27)
+The owner uses and tests the small size (1005x640), so check new menus there first. In the news box keep two buttons a row, about 25 characters a button; rows of three cut the words off. A width in dsr.css does not change a button inside a row.

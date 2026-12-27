@@ -63,7 +63,6 @@ extern "C" {
  * silhouette disc into the mask it already built. */
 #define ShapeUnion         1
 /* Windows shim stub: shape combining not implemented (no XShape extension). */
-#define XShapeCombineRectangles(d,w,dk,x,y,r,n,op,ord) ((void)0)
 #define ShapeIntersect     2
 #define ShapeSubtract      3
 #define ShapeInvert        4
@@ -808,4 +807,7 @@ Bool XQueryPointer(Display *dpy, Window w, Window *root_return,
 #ifdef __cplusplus
 }
 #endif
+/* Windows only: the rectangle list becomes the window's region (rounded bars and windows). Unix uses the real XShape. */
+void khtpm_shape_rects(Window w, int xo, int yo, const XRectangle *r, int n);
+#define XShapeCombineRectangles(d,w,dk,x,y,r,n,op,ord) khtpm_shape_rects((w),(x),(y),(r),(n))
 #endif

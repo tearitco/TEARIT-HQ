@@ -472,6 +472,7 @@ static void dock_rows_save(void) {
  * survives redraws; clamped against g_footer_total_rows each layout. */
 static Elem g_footer_more_elem, g_footer_less_elem;
 static int g_footer_vis_rows = 1;
+static int g_footer_row_px = 0;   /* one footer row in px, set by the footer layout; window class footer-grow adds (rows-1) of these to the window height */
 static int g_footer_total_rows = 1;
 static int g_dock_in_peer_paint;
 static int g_dock_in_menu_paint;
@@ -2240,6 +2241,17 @@ static unsigned long kh_files_hash(const char *paths) {
 
 /* the `vars="..."` attribute, with EACH space-separated token resolved
  * against g_package_dir (or house_root), space-joined into out. */
+/* Generic window attribute (2026-12-26, book autobattles; owner: "we may modify the renderer"): <window cutout_top="N"> cuts the top N px
+ * out of the window's shape, so only the part below shows (a strip with a transparent top). Any app may use it; no per-project code. */
+static int g_window_cutout_top = 0;
+static int g_cutout_keep_l = 0, g_cutout_keep_r = 0;   /* <window cutout_keep="L,R">: px of the cut-out top bar still shown at the left (grab) and right (buttons) */
+static int g_cv_shape_req = 0;   /* <window canvas_shape="alpha">: copied to draw_core's g_cv_shape_on in window_rounding() */
+static void kh_find_cutout_attr(const char *buf) {
+    const char *p = strstr(buf, "cutout_top=\"");
+    g_window_cutout_top = (p && (p == buf || isspace((unsigned char)p[-1]))) ? atoi(p + 12) : 0;
+    if (g_window_cutout_top < 0) g_window_cutout_top = 0;
+    { const char *k = strstr(buf, "cutout_keep=\""); g_cutout_keep_l = g_cutout_keep_r = 0; if (k) sscanf(k + 13, "%d,%d", &g_cutout_keep_l, &g_cutout_keep_r); if (g_cutout_keep_l < 0) g_cutout_keep_l = 0; if (g_cutout_keep_r < 0) g_cutout_keep_r = 0; }
+}
 static int kh_find_vars_attr(const char *buf, char *out, size_t outsz) {
     const char *p = strstr(buf, "vars=");
     while (p) {
@@ -2664,6 +2676,8 @@ static Elem *parse_chtpm(const char *path) {
     fclose(f);
     g_frag_paths[0] = '\0';
     if (strstr(buf, "<overlay")) buf = kh_splice_overlays(buf);
+    kh_find_cutout_attr(buf);
+    g_cv_shape_req = (strstr(buf, "canvas_shape=\"alpha\"") != NULL);
 
     /* static-template pipeline (CHTPM-ARCHITECTURE-FIX.md): load the
      * state file, expand <repeat> blocks, then substitute ${var}. All
@@ -2831,6 +2845,7 @@ static Elem *g_window;
 static char g_page_stack[MAX_PAGE_STACK][32];
 static int g_page_stack_n = 0;
 static char g_current_page[32] = "main";
+static int elem_has_class(Elem *e, const char *cls);   /* fwd (keep-page, 2026-12-26) */
 
 static Elem *find_page(const char *name) {
     for (int i = 0; i < g_window->n_children; i++) {
@@ -3765,9 +3780,11 @@ static int reparse_chtpm_if_changed(void) {
             if (sb) { g_default_active_scope_root = sb; g_default_scope_confine = 1; }
         }
     }
-    g_current_page[0] = '\0';
-    snprintf(g_current_page, sizeof(g_current_page), "main");
-    g_page_stack_n = 0;
+    { char kp_prev[32]; snprintf(kp_prev, sizeof(kp_prev), "%s", g_current_page);   /* class keep-page (generic, 2026-12-26): a live-state window stays on its page across reparses */
+      g_current_page[0] = '\0';
+      snprintf(g_current_page, sizeof(g_current_page), "main");
+      if (g_window && elem_has_class(g_window, "keep-page") && find_page(kp_prev)) snprintf(g_current_page, sizeof(g_current_page), "%s", kp_prev);
+      else g_page_stack_n = 0; }
     /* REAL, NEW 2026-08-31 - a real, generic <scrolllist> (see the
      * dual-region sidebar+panel section further down) auto-follows new
      * content by default, same real "always show the newest message"
@@ -4438,10 +4455,24 @@ static XftFont *kh_font_cached(const char *spec, const char *fallback) {
 /* PRESENT: every window shows its back buffer with ONE server-side XCopyArea (owner 2026-10-22: "make the default the most efficient. efficiency is speed"). It was XGetImage + XPutImage: the whole
  * buffer (about 5.6 MB for a board window) read back through the X socket and sent straight back on every redraw. A SIGPROF sampler on the live rpg-edit board window had that at 32 percent of its CPU;
  * with the copy the same window settles at about 8 percent instead of 13-14, pixel-identical in a screenshot. KH_PRESENT_XGETIMAGE=1 brings the old path back (for a server where the copy misbehaves). */
+/* chrome-bottom (2026-12-26, owner: "move the title and chrome beneath the bottom tb so the top can be fully transparent"): window class `chrome-bottom` keeps the
+ * normal layout (chrome row on top, so every hit-test and draw site is untouched) and only MOVES that row to the bottom at present time: the buffer is rotated by
+ * the chrome height into a second pixmap (a pixmap-to-pixmap copy, because the Windows shim's window XCopyArea ignores the destination offset), the shape mask is
+ * built in the same rotated rows, and pointer y is mapped back in hq_dispatch_xevent. Zero effect on any window without the class. */
+static int g_chrome_bottom = 0, g_chrome_px = 0;
+static int kh_cb_y_to_win(int y, int h) { return g_chrome_bottom ? (y < g_chrome_px ? y + h - g_chrome_px : y - g_chrome_px) : y; }
+static int kh_cb_y_from_win(int y, int h) { return (y >= h - g_chrome_px) ? y - (h - g_chrome_px) : y + g_chrome_px; }
 static void kh_present(Pixmap src, Window dst, GC pgc, int w, int h) {
     static int old_path = -1; if (old_path < 0) old_path = getenv("KH_PRESENT_XGETIMAGE") != NULL;
     XImage *frame = old_path ? XGetImage(dpy, src, 0, 0, (unsigned)w, (unsigned)h, AllPlanes, ZPixmap) : NULL;
     if (frame) { XPutImage(dpy, dst, pgc, frame, 0, 0, 0, 0, (unsigned)w, (unsigned)h); XDestroyImage(frame); }
+    else if (g_chrome_bottom && g_chrome_px > 0 && g_chrome_px < h) {
+        static Pixmap rot; static int rw, rh;
+        if (!rot || rw != w || rh != h) { if (rot) XFreePixmap(dpy, rot); rot = XCreatePixmap(dpy, dst, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, screen)); rw = w; rh = h; }
+        XCopyArea(dpy, src, rot, pgc, 0, g_chrome_px, (unsigned)w, (unsigned)(h - g_chrome_px), 0, 0);
+        XCopyArea(dpy, src, rot, pgc, 0, 0, (unsigned)w, (unsigned)g_chrome_px, 0, h - g_chrome_px);
+        XCopyArea(dpy, rot, dst, pgc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+    }
     else XCopyArea(dpy, src, dst, pgc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
 }
 /* Curated font-family picker list (Settings' own "Font -/+ " cycle) -
@@ -7754,6 +7785,7 @@ static int layout_sidebar_panel(Elem *page) {
                     XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tab->label, (int)strlen(tab->label), &gi);
                     tw += gi.xOff;
                 }
+                if (tab->style.has_width && scaled(tab->style.width) > tw) tw = scaled(tab->style.width);   /* a CSS width is a MINIMUM (2026-12-26): the focused [>]N. chip is wider than the unfocused one, so a short label flickered ME... / MENU */
                 tab->x = tx; tab->y = ty; tab->w = tw; tab->h = th;
                 if (elem_has_class(tab, "no-nav")) tab->nav_index = 0; else { tab->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = tab; }
                 tx += tw + scaled(3);
@@ -7828,6 +7860,7 @@ static int layout_sidebar_panel(Elem *page) {
             css_compute_style(&g_sheet, footer->tag, footer->id, footer->classes, footer->n_classes, 0, &footer->style);
             int row_h = footer->style.has_height ? footer->style.height : scaled(24);
             if (row_h < 12) row_h = 12;
+            g_footer_row_px = row_h;
             int pad = scaled(6);
             int pager_w = scaled(46);   /* room for +/- at the right edge */
             /* always stop short of the ⌟ drag-resize grip in the
@@ -7889,7 +7922,7 @@ static int layout_sidebar_panel(Elem *page) {
              * there is more than one row of cells. */
             if (g_footer_total_rows > 1) {
                 int ay = footer->y + scaled(2);
-                int aw = scaled(20), ah = row_h - scaled(4);
+                int aw = scaled(46), ah = row_h - scaled(4);   /* 46 (was 20): the nav chip plus the + or - must both show (owner 2026-12-26) */
                 memset(&g_footer_less_elem, 0, sizeof(g_footer_less_elem));
                 snprintf(g_footer_less_elem.tag, sizeof(g_footer_less_elem.tag), "item");
                 snprintf(g_footer_less_elem.id, sizeof(g_footer_less_elem.id), "footer-rows-less");
@@ -8351,6 +8384,50 @@ static void window_rounding(Window w, Drawable d, GC g, int ww, int hh) {
     if (now != last_read) { int ox_, oy_; last_read = now; load_dock_strip_offset(&ox_, &oy_); }
     if (g_window_radius > 0) { XSetForeground(dpy, g, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888")); dock_frame_round(d, g, ww, hh, g_window_radius, 2); }
     dock_round_apply(w, ww, hh, g_window_radius);
+    if (g_window_cutout_top > 0 && g_window_cutout_top < hh) {   /* generic cutout_top: shape = everything below the top N px */
+        static Window cw; static int cww, chh, ccut;
+        if (cw != w || cww != ww || chh != hh || ccut != g_window_cutout_top) {
+            XRectangle cr[3]; int ncr = 0; cw = w; cww = ww; chh = hh; ccut = g_window_cutout_top;
+            cr[ncr].x = 0; cr[ncr].y = (short)g_window_cutout_top; cr[ncr].width = (unsigned short)ww; cr[ncr].height = (unsigned short)(hh - g_window_cutout_top); ncr++;
+            if (g_cutout_keep_l > 0) { cr[ncr].x = 0; cr[ncr].y = 0; cr[ncr].width = (unsigned short)g_cutout_keep_l; cr[ncr].height = (unsigned short)g_window_cutout_top; ncr++; }
+            if (g_cutout_keep_r > 0) { cr[ncr].x = (short)(ww - g_cutout_keep_r); cr[ncr].y = 0; cr[ncr].width = (unsigned short)g_cutout_keep_r; cr[ncr].height = (unsigned short)g_window_cutout_top; ncr++; }
+            XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, cr, ncr, ShapeSet, Unsorted);
+        }
+    }
+    g_cv_shape_on = g_cv_shape_req;
+    static int s_cv_shaped, s_cv_reset;
+    if (g_cv_shape_on && !g_cv_gen && s_cv_shaped) { XRectangle full = {0, 0, (unsigned short)ww, (unsigned short)hh}; XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, &full, 1, ShapeSet, Unsorted); s_cv_shaped = 0; s_cv_reset = 1; }
+    if (g_cv_shape_on && g_cv_mask && g_cv_w > 0 && g_cv_w <= ww && g_cv_gen) {   /* canvas alpha -> window region (SetWindowRgn on Windows) */
+        static Window aw; static int aww, ahh, acut, ax, ay, acb; static unsigned long agen;
+        if (s_cv_reset || aw != w || aww != ww || ahh != hh || acut != g_window_cutout_top || ax != g_cv_x || ay != g_cv_y || agen != g_cv_gen || acb != g_chrome_bottom) {
+            s_cv_reset = 0; s_cv_shaped = 1; acb = g_chrome_bottom;
+            aw = w; aww = ww; ahh = hh; acut = g_window_cutout_top; ax = g_cv_x; ay = g_cv_y; agen = g_cv_gen;
+            size_t cap = (size_t)hh * 40 + 16, nr = 0; XRectangle *rs = (XRectangle *)malloc(cap * sizeof *rs);
+            if (rs) {
+                for (int y = 0; y < hh && nr + 40 < cap; y++) {
+                    int cy = y - g_cv_y;
+                    const int cb = g_chrome_bottom && g_chrome_px > 0 && g_chrome_px < hh, wy = kh_cb_y_to_win(y, hh);
+                    if (cb && y < g_chrome_px) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)ww; rs[nr].height = 1; nr++; continue; }   /* the chrome row, now at the bottom */
+                    if (cb && cy < 0) { if (g_cv_x > 0) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)g_cv_x; rs[nr].height = 1; nr++; } continue; }   /* above the strip: only the sidebar column, the rest is transparent */
+                    if (y < g_window_cutout_top) {
+                        if (g_cutout_keep_l > 0) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cutout_keep_l; rs[nr].height = 1; nr++; }
+                        if (g_cutout_keep_r > 0) { rs[nr].x = (short)(ww - g_cutout_keep_r); rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cutout_keep_r; rs[nr].height = 1; nr++; }
+                        continue;
+                    }
+                    if (cy < 0 || cy >= g_cv_h) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)ww; rs[nr].height = 1; nr++; continue; }
+                    if (g_cv_x > 0) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)g_cv_x; rs[nr].height = 1; nr++; }
+                    for (int x = 0; x < g_cv_w && nr + 2 < cap; ) {
+                        if (!g_cv_mask[(size_t)cy * g_cv_w + x]) { x++; continue; }
+                        int x0 = x; while (x < g_cv_w && g_cv_mask[(size_t)cy * g_cv_w + x]) x++;
+                        rs[nr].x = (short)(g_cv_x + x0); rs[nr].y = (short)wy; rs[nr].width = (unsigned short)(x - x0); rs[nr].height = 1; nr++;
+                    }
+                    if (!cb && g_cv_x + g_cv_w < ww) { rs[nr].x = (short)(g_cv_x + g_cv_w); rs[nr].y = (short)wy; rs[nr].width = (unsigned short)(ww - g_cv_x - g_cv_w); rs[nr].height = 1; nr++; }
+                }
+                if (nr) XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, rs, (int)nr, ShapeSet, Unsorted);
+                free(rs);
+            }
+        }
+    }
 }
 static void load_dock_strip_offset(int *out_x, int *out_y) {
     g_dock_bottom_flex = 0;
@@ -10442,7 +10519,7 @@ static void assign_nav_and_layout(void) {
                 if (!cw) cw = g_win_w - 12;
                 if (!ch) ch = 360;
                 item->x = 6; item->y = y; item->w = cw; item->h = ch;
-                if (g_user_resizable) {
+                if (g_user_resizable && !elem_has_class(item, "px-fixed")) {   /* class px-fixed (generic, 2026-12-26): draw at the frame real pixel size, never stretch to the window */
                     /* the canvas FILLS the window (below the toolbar) -
                      * resize the window, the map view resizes with it.
                      * The producing renderer is told this pixel size via
@@ -10758,11 +10835,11 @@ static void dispatch(const char *action) {
         return;
     }
     if (strcmp(action, "FOOTER_ROWS:+1") == 0) {
-        if (g_footer_vis_rows < g_footer_total_rows) g_footer_vis_rows++;
+        if (g_footer_vis_rows < g_footer_total_rows) { g_footer_vis_rows++; if (g_footer_row_px > 0 && g_window && elem_has_class(g_window, "footer-grow")) g_win_h += g_footer_row_px; }   /* footer-grow: the window gets taller, the content above keeps its size */
         return;
     }
     if (strcmp(action, "FOOTER_ROWS:-1") == 0) {
-        if (g_footer_vis_rows > 1) g_footer_vis_rows--;
+        if (g_footer_vis_rows > 1) { g_footer_vis_rows--; if (g_footer_row_px > 0 && g_window && elem_has_class(g_window, "footer-grow")) g_win_h -= g_footer_row_px; }
         return;
     }
     if (strncmp(action, "FOCUSWIN:", 9) == 0) {
@@ -13104,6 +13181,7 @@ static void kh_hq_reg_mark_removed(void) {
 }
 
 static void redraw_body(void) {
+    g_cv_gen = 0;   /* canvas_shape: a page without a canvas must not inherit the last canvas mask */
     /* --headless: there is no window to blit to. redraw() is the one
      * choke point every "something changed, repaint" path funnels
      * through, so intercept it here - run the real layout, then write
@@ -13662,6 +13740,7 @@ static void redraw_body(void) {
         XftDrawStringUtf8(xftdraw_buf, &hcol, font_ui, bx + 14, by + 58, (const FcChar8 *)"Enter / y = yes      any other key = no", 38);
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
+    g_chrome_bottom = (g_window && !window_is_dock() && elem_has_class(g_window, "chrome-bottom")) ? 1 : 0; g_chrome_px = CHROME_H;
     if (!window_is_dock()) window_rounding(win, buf, gc, g_win_w, g_win_h);
     if (window_is_dock()) dock_bar_rounding(win, buf, gc, g_win_w, g_win_h);   /* the header's rounded frame + clip, like dock_paint_peer does for the bottom bar */
     XSync(dpy, False);
@@ -16423,6 +16502,9 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         ev->type == ButtonPress || ev->type == ButtonRelease ||
         ev->type == MotionNotify)
         g_last_event_time = ev->xkey.time;
+    if (g_chrome_bottom && g_chrome_px > 0 && g_chrome_px < g_win_h &&
+        (ev->type == ButtonPress || ev->type == ButtonRelease || ev->type == MotionNotify))
+        ev->xbutton.y = kh_cb_y_from_win(ev->xbutton.y, g_win_h);   /* chrome-bottom: window y -> layout y */
 
     if (ev->type == Expose) {
         /* Coalesce the damage burst. X delivers one Expose per rectangle of

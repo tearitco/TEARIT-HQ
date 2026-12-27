@@ -1,0 +1,154 @@
+# Desk Street Raider: menu logic map (2026-12-27)
+
+For players and new agents. It says which button opens what, when a button shows, and where the logic lives.
+
+## How a press works
+1. You type the button's nav number and Enter (or click it). Numbers change as menus open, so read them off the screen.
+2. The button runs `ops/+x/dsr_op` with a verb (the `code` words below).
+3. The verb writes one row to `state/ledger.txt`, or a REFUSED row with the reason.
+4. `dsr_manager` replays the ledger (rules in `ops/dsr_core.h`) and publishes what `dsr.xhtpm` draws.
+Nothing on screen is stored anywhere else. A list or menu button pressed again closes it.
+
+**Selected company** is the one in "Active Entity Selected". **Control** means you hold 20% or more of it and no other player holds as much. Most company actions act on the selected company and need control.
+
+## Always on screen
+| Area | Buttons | Verbs |
+|---|---|---|
+| Top | New game, Companies, Game Options, Settings, Help, TICKER | `new`, `size`, `report-gameopt`, `report-settings`, `report-help`, `ticker` |
+| Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `report-player`, `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
+| Transactions | Buy Stock, Sell Stock, Buy or Sell, Management, Financing, Other Trans, Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
+| Other | END TURN, Misc Menu, Chart | `end-turn`, `report-misc`, `report-chart` |
+| Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
+| Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
+
+## Settings
+Ticker speed (`speed`) and Look (`look`): Classic, Night, Paper, Soft grey. Colours only, muted, so they are easy on the eyes. A look is kept with the game.
+Each element in `dsr.xhtpm` carries `btn-`, `box-`, `title-`, `ink-`, `buy-`, `sell-`, `gold-` or `newsbox-${th}`; the colours are in `dsr.css`.
+A new element needs its class or it stays Classic.
+
+## Help
+The Help button (top row) opens 12 topic buttons; a topic shows its page, with All topics and Next page. The words are in `help.pdl` in the desk folder (5 lines a page, 64 characters a line). Change them there; no rebuild is needed.
+
+## The menus
+```
+Sell Stock
+  one button per holding (pick-TICK), then Sell (sell)
+Buy or Sell
+  Trade Commodities (report-goods): buy/sell 7 goods, bonds included (abuy-K, asell-K)
+  Call and Put Options (report-opt): buy 1, 3, 6, 12 months; sell
+  Trade Futures (report-fut): crude, gold, silver, wheat, corn
+  Buy / Sell Corporate Bonds (bond-buy, bond-sell)
+Management
+  Elect Me / Resign As CEO, Dividend, Productivity, Growth, Change Managers, Restructure
+  Antitrust Suit (not built)
+Financing
+  always:      Start Up New Corp. / Bank / Insurer, Capital Contribution
+  if control:  Public or Private Stock Offering (private asks Yes/No),
+               Issue Bonds (2 sizes), Buy Back or Call Bonds, Extraordinary Dividend,
+               Taxable Liquidation (asks Yes), Spin-Off; Tax-Free Liquidation (not built)
+Other Trans
+  always:      Harassing Lawsuit, Exercise Call/Put, Buy or Sell Bank Loans, Change Bank,
+               For Sale Items (then "Buy the offered assets");
+               Spread Rumors (`rumor`); Interest Rate Swaps (not built)
+  if control:  Increase / Decrease Earnings
+  if control of a BANK:  Call in Bank Loan (report-lcall), Freeze/Unfreeze Loans (report-lfreeze)
+```
+
+## Banks and insurers
+```
+Buy or Sell Bank Loans (report-loans)          needs control, and a bank or insurer selected
+  bank:    Buy/Sell Business  -> a list of named loans (report-lbuy, report-lsell)
+           Buy/Sell Consumer, Mortgage, Subprime -> one step each (loan-b-K, loan-s-K)
+  insurer: Buy/Sell Subprime only
+A named loan in a list shows: borrower, amount, rating, yearly rate, offer price.
+  press it in Buy list    -> the bank owns it (nl-B-TICK), paying 108% of the amount
+  press it in Sell list   -> gone from the books (nl-S-TICK)
+  press it in Call list   -> half is repaid to the bank (nl-C-TICK)
+  press it in Freeze list -> no new credit to that company, it grows half as fast (nl-F-TICK)
+```
+- The lists show at most 6 companies. A bank's loans total at most ten times its equity.
+- Only ordinary companies borrow by name. Each has one lender.
+- From the reference game: the four loan kinds, the list columns, calling takes half, freeze per borrower.
+- Invented here: ratings other than A, their rates, loan sizes, the 108% price, the frozen company's slower growth.
+- Not built: freezing all competitors at once, sorting the list by rating, borrowers defaulting by name.
+
+## Where to change things
+| Change | File |
+|---|---|
+| A button, its label or place | `dsr.xhtpm` |
+| When a menu shows, report text, list buttons | `ops/dsr_manager.c` |
+| What a verb accepts or refuses | `ops/dsr_op.c` |
+| Money rules, taxes, government, banks | `ops/dsr_core.h` |
+| Companies and starting numbers | `companies.pdl`, `companies/TICKER/state.txt` |
+| Help pages | `help.pdl` |
+| Tests | `&.widgits/_shared-lib/harness/cases/dsr_market.pdl` |
+
+Add a button to this map in the same commit that adds it to the desk.
+
+## Opening it again (Windows)
+Choosing the desk from Toys again opens another window and leaves the open one alone, the way cli-hq opens a new terminal. The first window plays the saved game in `state/`. The others keep their own games in folders under `instances/` named time-pid as rpg-edit does; a closed one is reused first and `window_id.txt` holds the #id on screen. Linux `button.sh` still closes the old window. Night is the default look.
+
+## Financial Profile
+Three pages with a Next page button: `report-profile` (assets), `report-profile2` (liabilities and equity), `report-profile3` (price, range, shares, dividend, debt to equity). The order follows the reference game; it is not its full sheet: ordinary companies here have one line of business assets, and there are no yearly earnings per share or credit notes yet.
+
+## Watch list Fill and Chart
+Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) lists the last month ends as bars; it is our own drawing, not the high-low chart of the reference game.
+
+## Interest Rate Swaps (Other Trans)
+`report-swaps`. For the company on screen, if you control it: `swap-<p|l|s>-<r|p>` (prime, long or short government rate; receive or pay fixed), `swapx` ends it. Rows `SWAP|`, `SWAPX|`. Our own simplifications: the notional is the company's net worth, the term is one year settled monthly, the other side always accepts at the current rate, and ending early settles the months left at today's rate. The reference game lets you choose amount and quarters and finds a counterparty who may counter.
+
+## File
+The first button on the top row (it was New game). `report-file`: New Game (`new`), Save Game (`save`, to the last number used, else 1), Save Game As (`saveas-1..8`), Open Saved Game (`load-1..8`, `load-before`). A save is a copy of the ledger in `state/saves/`. Opening or starting over first copies the current game to `before.txt` (Undo Open or New). The reference game has 50 numbers; we have 8. No startup screens yet, and no bankruptcy.
+
+## Going broke (no button; it happens)
+
+- After any price move, debt past the credit line sells holdings (shares, goods, bonds, options), each with a headline.
+- Net worth below zero: the news box shows BREAKING FINANCIAL NEWS, the entity box "... OUT ...", transactions 0, quotes "YOU ARE BANKRUPT!".
+- Still usable when out: looking at reports and companies, File (save, open, new game), Settings. Every other move answers "You are bankrupt".
+
+## Time, turns and living costs (no button)
+
+- A turn holds 5 transactions. Passing time takes one at mid quarter and one at quarter end, so an idle turn ends after two and a half quarters.
+- Each quarter end takes living expenses (`LIVING` in `companies.pdl`, cents) and an estimated tax payment up to 90% of the tax to date.
+
+## Database Search (General, or Recall Search for the results)
+- General, then Database Search (`report-search`): eight tests, each press steps one value and then off (`filt-0` to `filt-7`, `filt-x` clears; ledger rows `FILT|`). Free, no transaction.
+- Display Results, or Recall Search on the main screen (`report-results`): up to 8 passing companies; press one to select it.
+- Rules in `dsr_match` (`ops/dsr_core.h`). Earnings are our own measure: change in book value over the last year plus the dividend.
+
+## Misc Menu (free, no transaction)
+Stock Split 2 or 4 for 1 (`split-2`, `split-4`), Reverse Split 1 for 10 (`rsplit-10`), Prepay Income Tax (`prepay`), Borrow Money, Repay Loan. Splits need control. A press prepays 1,000.00 at most, and no more than 20% of net worth or cash plus unused credit. Not built here: name change, advance to a company and recall, other split sizes, automatic splits.
+
+## General Research Menu
+The General button opens the reference game's menu names: Economic Statistics, Interest Rates, View News, Largest Market Cap, Database Search. Not built: Market Share, Industrial Growth Rates, Industry Projection, Industry Summary, Who's Ahead, Most Cash, Largest Tax Losses, Who Owns What. The desk has no "cheap" label anywhere.
+
+Added 2026-12-27: Who's Ahead? (you and the computer players by net worth) and Industry Summary (the selected company's industry: price to worth, credit, P/E, return, yield). The desk now has 24 companies in 10 industries (`industry=` in each company state.txt). Most Cash and Largest Tax Losses are left out because companies keep no cash or tax losses here. Harness uses its own ten-company list in `harness/fixtures`.
+
+## Short selling (Buy or Sell)
+Sell Stock Short (`short`) and Cover Short Position (`cover`), one lot a press, player only. Price changes move cash. You may short 20% of a company, all shorts half the public shares; net worth must be half the short value to open and a third to keep it, else forced buybacks. Liquidation forces a cover. Not built: paying dividends on borrowed shares, price push from short trades.
+
+## LBO (Buy or Sell)
+`lbo`: a company you control buys one lot of its own stock from the public at 25% over market; banks and insurers need an A rating; at most half its net worth a press (our limit). Merger and Greenmail are not built: both need companies to own stock in other companies, which the desk does not have yet.
+
+## Company cash and company-owned shares
+This replaces the earlier note that Merger, Greenmail, Most Cash and Largest Tax Losses were not built. Select a company you control, then another, then Buy or Sell: `cbuy`, `csell`, `merge` (30% premium, public votes 60% for: our figures), `green` (25% over market). Banks and insurers cannot stock-merge. Company cash and past tax losses are in each state.txt (`cash=`, `taxloss=`; first drafted by a free worker, script-checked). Past losses shelter earnings. General menu: `report-cash`, `report-losses`.
+
+## Tax-free liquidation, Who Owns What, fifty save numbers
+Financing, Tax-Free Liquidation (`fin-taxfree`): only a company wholly owned by one of yours in the same industry. General, Who Owns What? (`report-whoowns`): company stock holdings, swaps, your shorts. File, Save As and Open: numbers 1 to 50, eight a page, More numbers for the next page. Still a dead button: Antitrust Suit (there is no market share to sue over).
+
+## Company sales, market share, antitrust
+Replaces the earlier "Antitrust Suit still dead" note. Each company has `sales=` (first drafted by a free worker, script-checked). General: Market Share (`report-mshare`), Industry Projection (`report-iproj`). Management, Antitrust Suit (`antitrust`): sues the company with over half the industry. Our own figures: fee one step, odds 2 x share - 60 (at most 95), win takes 10% of its net worth and 8% off its price, one a year. Not built: Industrial Growth Rates, law firm choice.
+
+## Advances, Credit Info, Diagram of Holdings, Industrial Growth Rates
+Misc Menu: Advance to Corp. (`advance`, one step, to a company you control, earns prime) and Recall Advance (`recall-adv`). Entity Info: Credit Info and Diagram of Holdings. General: Industrial Growth Rates (every company grows 4% a year until its growth target is changed). Still not built: Name Change, Offer to Sell Stock, AutoPilot, fund fee, law firm choice, forgiving an advance. 2026-12-27: WSR itself was showing Not Responding, so nothing here was checked against the running game.
+
+## Entity Info (checked against the running game 2026-12-27)
+Company and player now have the two separate Entity Research Menus, same button names. New reports: Tax Basis Info, List Advances to Corps., Physical Commodities, and a company portfolio. The indicator box shows index, prime, long and short bond, crude, silver, gold, wheat, GDP growth and corn.
+
+## Sweep cash, Sell Corporate Assets (2026-12-27)
+Settings: Sweep Cash to Repay Loan? (`sweep`, ledger `SWEEP|`, off in a new desk, kept across new games). Buy or Sell: Sell Corporate Assets (`sell-assets`): a company you control, not a bank or insurer, sells a tenth of its non-cash assets at a 10% loss, booked as a tax loss, sales down a tenth, one asset deal a month. Sizes are our own figures; the game also offers choosing the amount and scrapping.
+
+Buy or Sell also holds Buy Corporate Assets (opens the for-sale list) and Sell Corporate Assets. Clicked through by nav numbers on a test copy 2026-12-27: Advance, Recall, Diagram of Holdings, Credit Info, Sweep setting, Sell Corporate Assets (book value fell), both Entity Research Menus, Industrial Growth Rates.
+
+## Testing (2026-12-27)
+`&.hq-apps/dsr/tests/COVERAGE.pdl` records every action in 24 game states (4,728 cases, 0 bad) and which reference buttons are still MISSING. Spin-Off Subsidiary is now real (stock it holds goes to its shareholders, cost basis moves with value). Reports that came up blank (tax basis, who owns what, portfolio, advances, physical commodities) are fixed.

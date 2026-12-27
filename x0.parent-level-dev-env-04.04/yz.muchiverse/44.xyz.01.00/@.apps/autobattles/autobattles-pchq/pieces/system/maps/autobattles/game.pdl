@@ -1,0 +1,15 @@
+# autobattles (2026-12-26, owner): the Auto Battle book. Two pages (desks): terumon-auto (pick 1 of the 10 Terumon) and clone-auto (clone merc vs clowns on Mars).
+# DATA ONLY registration: the playable strip is the separate window &.hq-apps/autobattle (also a Toys row there). Page content for the board comes later.
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+GAME         | type               | board-game
+GAME         | icon               | 
+GAME         | label              | Auto Battle
+GAME         | n_chunks           | 1
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 2
+GAME         | desk_1_id          | terumon-auto
+GAME         | desk_1_label       | terumon-auto
+GAME         | desk_2_id          | clone-auto
+GAME         | desk_2_label       | clone-auto

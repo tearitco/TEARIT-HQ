@@ -1,0 +1,6 @@
+name=Pixelbarn Software
+price=880
+book=540
+industry=Software
+cash=16200
+sales=1080000

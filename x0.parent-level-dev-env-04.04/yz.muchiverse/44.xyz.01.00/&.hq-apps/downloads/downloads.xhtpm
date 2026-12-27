@@ -1,0 +1,15 @@
+<!-- downloads.xhtpm - packs published on the house repository's releases; see ops/dl_op.c -->
+<window label="Downloads" class="downloads database-window" vars="state/ui.txt">
+  <page name="main">
+    <sidebar id="sidebar" class="sidebar">
+      <text label="DOWNLOADS" class="block-title"/>
+      <item label="Refresh" class="btn" action="'${PKG}/ops/+x/dl_op.+x' 'list'"/>
+    </sidebar>
+    <panel id="detail" class="settings-block">
+      <text label="${status}"/>
+      <repeat count="${rows_count}" bind="row">
+        <item label="${row.text}" class="btn" action="'${PKG}/ops/+x/dl_op.+x' 'get-${row.i}'"/>
+      </repeat>
+    </panel>
+  </page>
+</window>

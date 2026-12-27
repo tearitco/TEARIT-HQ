@@ -1,0 +1,18 @@
+# Buttons pressed on screen by nav number on a test copy. CLICKED | date | menu | button | what was seen
+CLICKED | 2026-12-27 | desk | Buy Stock | ledger BUY, shares and cash changed
+CLICKED | 2026-12-27 | desk | Misc Menu | opened
+CLICKED | 2026-12-27 | Misc Menu | Advance to Corp. | ledger ADV
+CLICKED | 2026-12-27 | Misc Menu | Recall Advance | ledger RECALL
+CLICKED | 2026-12-27 | desk | Entity Info | company menu shown
+CLICKED | 2026-12-27 | Entity Info | Diagram of Holdings | report shown
+CLICKED | 2026-12-27 | Entity Info | Credit Info | report shown
+CLICKED | 2026-12-27 | Entity Info | Tax Basis Info | ledger REPORT basis
+CLICKED | 2026-12-27 | Entity Info | List Portfolio | ledger REPORT coport
+CLICKED | 2026-12-27 | desk | Settings | opened
+CLICKED | 2026-12-27 | Settings | Sweep Cash to Repay Loan? | ledger SWEEP|1
+CLICKED | 2026-12-27 | desk | Borrow | ledger BORROW, swept straight back with sweep on
+CLICKED | 2026-12-27 | desk | Buy or Sell | opened
+CLICKED | 2026-12-27 | Buy or Sell | Sell Corporate Assets | ledger CASSET, book value fell
+CLICKED | 2026-12-27 | desk | General | menu shown
+CLICKED | 2026-12-27 | General | Industrial Growth Rates | report shown
+CLICKED | 2026-12-27 | desk | Select Player | player menu shown

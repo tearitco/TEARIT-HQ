@@ -846,6 +846,12 @@ static void kh_draw_canvas_loading(Elem *e) {
     XSetForeground(dpy, gc, alloc_pixel("#1c2733"));
     XDrawString(dpy, buf, gc, e->x + e->w / 2 - 30, e->y + e->h / 2, msg, (int)(sizeof msg - 1));
 }
+/* Generic (2026-12-26): <window canvas_shape="alpha"> makes the canvas's alpha channel cut the WINDOW SHAPE, so transparent canvas pixels show
+ * the desktop behind. The decoder below keeps a 1-bit mask of the last decoded frame; khtpm_core_render's window_rounding() turns it into a region. */
+static int g_cv_shape_on = 0;
+static unsigned char *g_cv_mask = NULL;
+static int g_cv_w = 0, g_cv_h = 0, g_cv_x = 0, g_cv_y = 0;
+static unsigned long g_cv_gen = 0;
 static void kh_draw_canvas(Elem *e) {
     static char  c_path[512];
     static int   c_w, c_h;
@@ -940,7 +946,8 @@ static void kh_draw_canvas(Elem *e) {
         size_t need = (size_t)w * h * 4, got = fread(c_buf, 1, need, of);
         fclose(of);
         if (got == need) {
-            c_gen++; const unsigned int one = 1; int little = *(const unsigned char *)&one == 1;
+            c_gen++;
+            const unsigned int one = 1; int little = *(const unsigned char *)&one == 1;
             if (little && c_img->bits_per_pixel == 32 && c_img->byte_order == LSBFirst && c_img->red_mask == 0xff0000UL && c_img->green_mask == 0xff00UL && c_img->blue_mask == 0xffUL) {
                 for (int y = 0; y < h; y++) {          /* direct 32-bit stores: the same 0xRRGGBB value XPutPixel would store, without a call per pixel */
                     unsigned int *dst = (unsigned int *)(c_img->data + (size_t)y * (size_t)c_img->bytes_per_line);
@@ -965,6 +972,7 @@ static void kh_draw_canvas(Elem *e) {
      * A smaller frame (bv_render_3d's fixed 640x480) is CENTRED, never
      * up-scaled - direct instruction 2026-09-09: "don't resize voxels
      * on screen, camera should be wider". A larger frame is cropped. */
+    g_cv_x = e->x; g_cv_y = e->y;
     if (w == e->w && h == e->h) {
         XPutImage(dpy, buf, gc, c_img, 0, 0, e->x, e->y, (unsigned)w, (unsigned)h);
     } else {
@@ -994,6 +1002,24 @@ static void kh_draw_canvas(Elem *e) {
         XFillRectangle(dpy, buf, gc, e->x, e->y, (unsigned)e->w, (unsigned)e->h);
         if (s_img) XPutImage(dpy, buf, gc, s_img, (sw - e->w) / 2, (sh - e->h) / 2,
                              e->x, e->y, (unsigned)e->w, (unsigned)e->h);
+    }
+
+    /* canvas_shape="alpha": build the 1-bit mask in DISPLAY space (what was actually blitted: 1:1, or the cover-scaled + centre-cropped copy),
+     * so transparent canvas pixels line up with the picture whatever the canvas box size is. Rebuilt only when the frame or box changes. */
+    if (g_cv_shape_on && c_buf && w > 0 && h > 0 && e->w > 0 && e->h > 0) {
+        static unsigned long m_gen, m_genval; static int m_w, m_h, m_cw, m_ch;
+        if (m_gen != c_gen || m_w != e->w || m_h != e->h || m_cw != w || m_ch != h || !g_cv_mask) {
+            int sw = w, sh = h;
+            if (!(w == e->w && h == e->h)) { sw = e->w; sh = (int)(((long)h * e->w + w - 1) / w); if (sh < e->h) { sh = e->h; sw = (int)(((long)w * e->h + h - 1) / h); } if (sw < 1) sw = 1; if (sh < 1) sh = 1; }
+            int ox = (sw - e->w) / 2, oy = (sh - e->h) / 2;
+            g_cv_mask = (unsigned char *)realloc(g_cv_mask, (size_t)e->w * e->h);
+            if (g_cv_mask) {
+                for (int dy = 0; dy < e->h; dy++) { long sy = (long)(dy + oy) * h / sh; if (sy >= h) sy = h - 1;
+                    for (int dx = 0; dx < e->w; dx++) { long sx = (long)(dx + ox) * w / sw; if (sx >= w) sx = w - 1; g_cv_mask[(size_t)dy * e->w + dx] = c_buf[((size_t)sy * w + sx) * 4 + 3] >= 128; } }
+                g_cv_w = e->w; g_cv_h = e->h; m_genval = c_gen + 1 + (unsigned long)e->w * 7 + (unsigned long)e->h * 13; m_gen = c_gen; m_w = e->w; m_h = e->h; m_cw = w; m_ch = h;
+            }
+        }
+        if (g_cv_mask) g_cv_gen = m_genval;   /* every draw, not only on rebuild: redraw_body zeroes it per frame */
     }
 }
 

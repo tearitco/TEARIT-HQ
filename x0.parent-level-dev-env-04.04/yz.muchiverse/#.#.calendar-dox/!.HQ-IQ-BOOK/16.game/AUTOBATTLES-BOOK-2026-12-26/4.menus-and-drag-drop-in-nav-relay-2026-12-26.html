@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🖱️🔢 Menus + drag-and-drop *inside* the nav / relay system (2026-12-26)</title><link rel="stylesheet" href="autobattles.css"></head><body>
+<div class="shell"><aside><div class="brand">📖 BOOK<strong>autobattles ⚔️</strong></div><a class="nav" href="0.autobattles-book-plan-and-roadmap-2026-12-26.html">🗺️ Plan & roadmap</a><a class="nav" href="1.terumon-auto-2026-12-26.html">🐾 terumon-auto</a><a class="nav" href="2.clone-auto-2026-12-26.html">🔫 clone-auto</a><a class="nav" href="3.reference-dps-and-taskbarhero-2026-12-26.html">👀 References</a><a class="nav on" href="4.menus-and-drag-drop-in-nav-relay-2026-12-26.html">🖱️ Menus + drag/drop</a><a class="nav" href="9.skill-autobattle-reference-games.html">🧰 Skill</a>
+<p class="meta">2026-12-26 · XO / house<br>🧪 plan · no game code yet</p></aside>
+<main><article><h1 id="-menus--drag-and-drop-inside-the-nav--relay-system-2026-12-26">🖱️🔢 Menus + drag-and-drop <em>inside</em> the nav / relay system (2026-12-26)</h1>
+<p>📖 Book <strong>autobattles</strong> · 🗺️ <a href="0.autobattles-book-plan-and-roadmap-2026-12-26.html">plan &amp; roadmap</a> · 👀 <a href="3.reference-dps-and-taskbarhero-2026-12-26.html">references</a></p>
+<blockquote>🧑‍💻 Owner, 2026-12-26: <em>"there's also menus and drag-and-drop on screen now — I'd like that, but within our nav/relay system."</em><br>🎯 <strong>Goal:</strong> the HERO / inventory menus from both reference games, where <strong>dragging an item onto a slot</strong> works for a human with a mouse <strong>and</strong> for an agent or harness with plain text lines — through the <em>same</em> relay, with <strong>nav numbers always visible</strong>.</blockquote>
+<p><em class="shot">📸 hero panels <span>(kept in XO: autobattles-shots/02-desktop-both-menus-open.jpg)</span></em></p>
+<hr>
+<h2 id="-1-the-key-idea-one-verb-three-ways-in-">🧠 1. The key idea: <strong>one verb, three ways in</strong> 🚪</h2>
+<pre><code> 🖱️ mouse drag (press cell A … release cell B) ┐
+ 🖱️ two clicks (click A, click B)               ├──►  📨 relay file  ──►  🧠 panel manager  ──►  ➡️  move_item(A, B)  ──► 📒 ledger
+ 🔢 nav numbers (A Enter, B Enter)              ┘</code></pre>
+<ul><li>🧩 <strong>One op, <code>ab_move_item(src, dst)</code>.</strong> The mouse is only a nicer way to name <code>src</code> and <code>dst</code>.</li><li>🔒 <strong>No private mechanic.</strong> Equip/unequip/swap are built from registered RPG-Maker commands (<code>change_equipment</code>, <code>change_items</code>) 📖 — see <a href="0.autobattles-book-plan-and-roadmap-2026-12-26.html#-3-one-shared-engine-autobattle-core-">plan §3</a>.</li><li>🔢 <strong>Numbers never hidden</strong> — owner rule 2026-12-24 ("agent friendliness comes first").</li></ul><hr>
+<h2 id="-2-what-the-relay-can-carry-today--read-not-yet-run-for-this">📨 2. What the relay can carry <em>today</em> (📖 READ, not yet RUN for this)</h2>
+<table><thead><tr><th>📥 Input</th><th>🧾 Line written to the relay</th><th>Source</th></tr></thead><tbody><tr><td>⌨️ key</td><td><code>KEY_PRESSED: &lt;decimal&gt;</code> — digits are ASCII (<code>'0'</code>=48…), Enter = <code>13</code>, arrows/page = 200–205</td><td><code>khtpm_core_render.c</code> (~14580) 📖</td></tr><tr><td>🖱️ mouse press / release</td><td><code>MOUSE_EVENT: &lt;button&gt; &lt;x&gt; &lt;y&gt; &lt;is_press&gt;</code>  (<code>1</code> = down, <code>0</code> = up)</td><td>same, ~14578 📖</td></tr><tr><td>🖱️ real mouse</td><td>same line + trailing <code>real</code> tag</td><td>~15102, ~16816 📖</td></tr><tr><td>🪟 window name</td><td>Linux strip parser adds <code>&lt;window_name&gt;</code>; the Windows port restored it 2026-10-01</td><td>~15195 📖</td></tr></tbody></table>
+<p>📂 Relay file (per skill <code>windows-house-driving</code>, 🏃 RAN 2026-12-24): <code>&lt;house&gt;/#.desktop/entity_menu_history/&lt;pid&gt;.txt</code> — <strong>append only, never truncate</strong>; digits one per line, then <code>13</code>, ~0.4 s apart; the first click can be dropped, so verify and repeat once.</p>
+<h3 id="-what-it-can-not-carry-stated-by-the-code-itself-">🚫 What it can NOT carry (stated by the code itself 📖)</h3>
+<ul><li>❌ <strong>No mouse-move events</strong> — only down and up.</li><li>❌ <strong>No modifier</strong> (shift/ctrl) — shift-click is "currently inexpressible outside a real X session".</li><li>❌ <strong>"drag-across-rows" is explicitly not built</strong> (<code>khtpm_core_render.c</code> ~9508–9510: "Said here rather than half-built").</li></ul><h3 id="-the-consequence-this-is-the-plan">✅ The consequence (this is the plan)</h3>
+<blockquote>🎯 A drag does <strong>not</strong> need motion events. A drag <strong>is</strong> <em>press at cell A</em> then <em>release at cell B</em>. Both are expressible today. The manager looks up which <strong>cell</strong> was under each point and turns different-cell press→release into <code>move_item(A, B)</code>.</blockquote>
+<hr>
+<h2 id="-3-the-hero-panel-and-its-nav-numbers---plan">🧰 3. The HERO panel and its <strong>nav numbers</strong> 🔢 (🧪 PLAN)</h2>
+<p>🔔 Final numbers must follow the house digit-dispatch rule — read <code>!.HOUSE_STDS.md</code> <strong>§A.3</strong> first (a real mistake was made there). The table below is the <em>shape</em>.</p>
+<pre><code>┌──────────────────────── 🧙 HERO ────────────────────────┐   💰 gold  💎 gems
+│  ◀60        ┌─────────────┐        ▶61                    │
+│  🪖 3  ⚔️ 1 │   portrait   │ 🛡️ 2   💍 7                  │   equipment 1–8
+│  🥋 4  🧤 5 │  name · Lv   │ 🧿 8                          │
+│  🥾 6       └─────────────┘                               │
+│  👥 party:  11  12🔒  13🔒                                  │
+│  📑 [50 Gear] [51 Enhance/Formation]                        │
+│  🎒 21 22 23 24 25 26 27                                    │   inventory 21–41
+│     28 29 30 31 32 33 34                                    │   (7 × 3)
+│     35 36 37 38 39 40 41   ➕42                              │   42 = expand
+│  🔎 filters 70–76   ❌ 90                                    │
+└────────────────────────────────────────────────────────────┘</code></pre>
+<table><thead><tr><th>🔢</th><th>Cell</th></tr></thead><tbody><tr><td>1 ⚔️ weapon · 2 🛡️ off-hand · 3 🪖 helm · 4 🥋 armor · 5 🧤 gloves · 6 🥾 boots · 7 💍 trinket A · 8 🧿 trinket B</td><td><strong>equipment</strong></td></tr><tr><td>11 · 12🔒 · 13🔒</td><td><strong>party</strong></td></tr><tr><td>21–27 · 28–34 · 35–41</td><td><strong>inventory</strong> (row-major)</td></tr><tr><td>42</td><td>➕ expand</td></tr><tr><td>50 / 51</td><td>tabs</td></tr><tr><td>60 / 61</td><td>◀ ▶ switch hero</td></tr><tr><td>70–76</td><td>filters</td></tr><tr><td>90</td><td>❌ close</td></tr></tbody></table>
+<p>📐 Every cell has a fixed rectangle in the layout, so <code>(x, y)</code> ➜ cell number is a pure lookup (the same table the nav numbers use) 🔁.</p>
+<hr>
+<h2 id="-4-worked-examples-exact-lines">🎬 4. Worked examples (exact lines)</h2>
+<h3 id="-a-equip-an-axe-by-nav-numbers-agent--harness">🔢 A. Equip an axe by <strong>nav numbers</strong> (agent / harness)</h3>
+<p>Axe is in inventory cell <strong>23</strong>, goes to weapon slot <strong>1</strong>:</p>
+<pre><code>KEY_PRESSED: 50      ← '2'
+KEY_PRESSED: 51      ← '3'
+KEY_PRESSED: 13      ← Enter      → pick 23  (held = 23, cell glows 🟡)
+KEY_PRESSED: 49      ← '1'
+KEY_PRESSED: 13      ← Enter      → put on 1 → move_item(23, 1) ✅</code></pre>
+<h3 id="-b-same-thing-as-a-mouse-drag-human-or-harness-replaying-it">🖱️ B. Same thing as a <strong>mouse drag</strong> (human, or harness replaying it)</h3>
+<p>Cell 23 centre = (x₂₃, y₂₃), slot 1 = (x₁, y₁) in window pixels:</p>
+<pre><code>MOUSE_EVENT: 1 x23 y23 1      ← press on the axe
+MOUSE_EVENT: 1 x1  y1  0      ← release on the weapon slot  → move_item(23, 1) ✅</code></pre>
+<h3 id="-c-click-click-no-drag-needed">🖱️🖱️ C. Click-click (no drag needed)</h3>
+<p><code>press+release on 23</code> (pick) then <code>press+release on 1</code> (put) — same result. 🙌 This is what a human does on a trackpad.</p>
+<h3 id="-d-refusals-plain-reason-nothing-changes">❌ D. Refusals (plain reason, nothing changes)</h3>
+<table><thead><tr><th>Attempt</th><th>Reply</th></tr></thead><tbody><tr><td>🪖 helm → weapon slot</td><td><code>REFUSED slot weapon does not take type helm</code></td></tr><tr><td>item → 🔒 locked slot</td><td><code>REFUSED slot 13 is locked</code></td></tr><tr><td>empty cell as source</td><td><code>REFUSED cell 24 is empty</code></td></tr><tr><td>pick same cell twice</td><td>cancel (held cleared)</td></tr></tbody></table>
+<hr>
+<h2 id="-5-state--ledger-files-are-the-truth">📒 5. State &amp; ledger (files are the truth)</h2>
+<ul><li>🟡 <code>held=&lt;cell&gt;</code> lives in the panel's state file (set on pick, cleared on put/cancel) — so a screenshot <strong>or</strong> an agent can see "what am I holding".</li><li>🔴 <code>new=1</code> per item until first viewed (the red dots in both refs 👁️).</li><li>📜 Ledger rows (append-only, replayed on load):</li></ul><pre><code>PICK  | hero=terumon_01_red | cell=23 | item=worn_stone_axe
+EQUIP | hero=terumon_01_red | slot=weapon | item=worn_stone_axe | from=inv:23
+SWAP  | hero=terumon_01_red | slot=weapon | out=rusty_sword | in=worn_stone_axe
+REFUSED | cell=3 | reason=slot_type</code></pre>
+<p>🧮 RPG-Maker mapping (📖 names from the house primitive table): equip = <code>change_equipment</code> + <code>change_items −1</code>; unequip = <code>change_equipment (empty)</code> + <code>change_items +1</code>; params then come from the equipped item automatically (RPG Maker "equipment params") ➕ the stat panel updates.</p>
+<hr>
+<h2 id="-6-proof-what-done-means">🧪 6. Proof (what "done" means)</h2>
+<ol><li>🧾 <strong>Harness case</strong> <code>cases/ab_menu.pdl</code>: lines A, B, C, D above → assert ledger rows + final slot contents. (DSR's <code>cases/dsr_market.pdl</code> is the template 📖.)</li><li>📸 <strong>Photo</strong> of the panel before / during <code>held</code> / after (use the house <code>shot.ps1</code>, then open the png).</li><li>🖐️ <strong>Owner drag test</strong> — a real mouse drag by the owner, because I can't confirm a real drag from the background 🤔.</li><li>🔁 <strong>Replay:</strong> reload from ledger → same equipment (proves "no hidden state").</li></ol><hr>
+<h2 id="-7-open-questions-check-at-the-start-of-m4">❓ 7. Open questions (check at the start of M4)</h2>
+<ol><li>❓ Does <code>poll_agent_history()</code> <strong>act on <code>is_press=0</code></strong> at a <em>different</em> coordinate than the press? (code says "zero interpretation" at capture; consume path not yet read by me) 📖→🏃 first task of M4.</li><li>❓ <strong>Ghost item under the cursor</strong> while dragging needs motion; the relay has none. 🧪 PLAN: show the ghost <strong>locally in the renderer only</strong> (not in state), or skip it and rely on the 🟡 glow of the source cell.</li><li>❓ Windows relay line: include the <code>&lt;window_name&gt;</code> token? (Windows port restored it) — copy what the DSR/desk windows send.</li><li>❓ Right-click context menu on an item (equip / drop / sell)? The relay deliberately never routes button 3 📖 (<code>khtpm_core_render.c</code> ~16758) → 🧪 use a nav-number <strong>action row</strong> instead.</li><li>❓ Tooltips on hover: no hover events in relay → show item detail on <strong>pick</strong> instead.</li></ol><h2 id="-8-m4-task-list-">📋 8. M4 task list ✅</h2>
+<ul><li>⬜ 📖 Read <code>!.HOUSE_STDS.md</code> §A.3 (digit-dispatch) and §A.6 (markers) before numbering cells.</li><li>⬜ 🏃 Run a tiny test: press/release at different cells → what does the consumer do? (answers Q1)</li><li>⬜ 🪟 Layout <code>hero.xhtpm</code> (cells with fixed rects + nav numbers)</li><li>⬜ 🔧 <code>ab_move_item_op.c</code> (validate → write ledger → report <code>REFUSED …</code> or ok)</li><li>⬜ 🧾 Harness case + 📸 photos</li><li>⬜ 🖐️ Owner real-mouse drag check</li></ul></article></main></div></body></html>

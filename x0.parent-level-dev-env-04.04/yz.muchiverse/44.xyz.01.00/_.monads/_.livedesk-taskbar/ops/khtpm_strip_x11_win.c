@@ -1152,7 +1152,7 @@ void XPutImage(Display *dpy, Drawable d, GC gc, XImage *img,
                int sx, int sy, int dx, int dy, unsigned w, unsigned h) {
     static int first_put = 0;
     if (first_put < 120) { first_put++; x11_trace("XPutImage(%ux%u at %d,%d kind=%d) w=%p", w, h, dx, dy, d ? d->kind : -1, d); }
-    (void)dpy; (void)gc; (void)sx; (void)sy;
+    (void)dpy;
     if (!d || !img || !img->data) return;
     if (d->kind == KIND_PIX && d->bits) {
         unsigned char *dst = (unsigned char *)d->bits;
@@ -1166,7 +1166,8 @@ void XPutImage(Display *dpy, Drawable d, GC gc, XImage *img,
                 if (xx < 0 || xx >= d->w) continue;
                 if (gc && gc->clip.on && (xx < gc->clip.x0 || xx >= gc->clip.x1 ||
                                           yy < gc->clip.y0 || yy >= gc->clip.y1)) continue;
-                int si = ((int)iy * img->width + (int)ix) * 4;
+                if (sx + (int)ix < 0 || sx + (int)ix >= img->width || sy + (int)iy < 0 || sy + (int)iy >= img->height) continue;   /* honour the source offset (2026-12-26): cover-cropped canvases */
+                int si = ((sy + (int)iy) * img->width + (sx + (int)ix)) * 4;
                 int di = (yy * d->w + xx) * 4;
                 dst[di + 0] = src[si + 0];
                 dst[di + 1] = src[si + 1];
@@ -1834,6 +1835,16 @@ void x11_apply_alpha_shape(Window dest, const unsigned char *rgba, int res, int 
     }
     if (!any) { DeleteObject(acc); return; }
     SetWindowRgn(dest->hwnd, acc, TRUE);
+}
+
+void khtpm_shape_rects(Window w, int xo, int yo, const XRectangle *r, int n) {
+    if (!w || !w->hwnd || n <= 0) return;
+    HRGN acc = CreateRectRgn(0, 0, 0, 0);
+    for (int i = 0; i < n; i++) {
+        HRGN one = CreateRectRgn(xo + r[i].x, yo + r[i].y, xo + r[i].x + r[i].width, yo + r[i].y + r[i].height);
+        CombineRgn(acc, acc, one, RGN_OR); DeleteObject(one);
+    }
+    if (!SetWindowRgn(w->hwnd, acc, TRUE)) DeleteObject(acc);   /* on success Windows owns the region */
 }
 
 void XShapeCombineMask(Display *dpy, Window dest, int dest_kind, int xOff, int yOff, Pixmap mask, int op) {

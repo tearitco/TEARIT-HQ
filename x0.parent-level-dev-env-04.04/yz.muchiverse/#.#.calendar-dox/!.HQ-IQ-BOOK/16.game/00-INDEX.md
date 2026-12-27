@@ -157,7 +157,9 @@ command runs on.
 
 - `RACES-KANG-FROM-RIVA-HTML-PLAN-2026-12-24.md`: book `races`, page `kang`, a copy job from a friend's HTML racing game (plan, reuse map, milestones M0 to M6, the todo of what to appropriate into events, FSMs and concept banks, the 512-cell board limit). Source HTML must NOT be committed.
 
+- [MARKET-SIM-WSR-HELP-FILE-PARITY-NOTES-2026-12-27.md](MARKET-SIM-WSR-HELP-FILE-PARITY-NOTES-2026-12-27.md): the official help file in our own words, where the desk disagrees with it, what is not built.
 - [MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md](MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md): first-pass feature inventory, Wall Street Raider against Desk Street Raider (DSR is display only).
 - [MARKET-SIM-FRAMEWORK-PLAYBOOK-AND-MECHANICS-2026-12-24.md](MARKET-SIM-FRAMEWORK-PLAYBOOK-AND-MECHANICS-2026-12-24.md): jb's way of playing the market game, the mechanics it needs, build order and open questions.
 - [MARKET-SIM-BUTTONS-AND-MENUS-CATALOG-2026-12-24.md](MARKET-SIM-BUTTONS-AND-MENUS-CATALOG-2026-12-24.md): every button and menu seen, what it does and estimated effects.
 - [MARKET-SIM-COMPANY-MANAGEMENT-AND-RND-PLAN-2026-12-24.md](MARKET-SIM-COMPANY-MANAGEMENT-AND-RND-PLAN-2026-12-24.md): company management and R&D, tied to WSR Preferred and the WU sim.
+- [AUTOBATTLES-BOOK-2026-12-26/](AUTOBATTLES-BOOK-2026-12-26/0.autobattles-book-plan-and-roadmap-2026-12-26.md): book `autobattles`, pages `terumon-auto` (pick 1 of 10 Terumon) and `clone-auto` (clone merc vs clowns on Mars) - two desktop auto-battlers in the house, modelled on the DPS and TaskBarHero reference games; plan, Gantt roadmap M0-M8, reference notes, and the menus + drag-and-drop-through-nav/relay design (2026-12-26, PLAN only, no game code yet). Screenshots and the skill doc are in `Desktop\XO\12.Dec\dec-26`.

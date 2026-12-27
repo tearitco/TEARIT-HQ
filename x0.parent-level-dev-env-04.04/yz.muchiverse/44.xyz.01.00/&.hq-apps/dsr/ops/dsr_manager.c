@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -114,21 +115,69 @@ static const char *pct(long long value, long long paid) {
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     const DsrCo *c = &d->co[d->pick]; int n = 0;
 #define LINE(...) do { if (n < 8) snprintf(out[n++], 128, __VA_ARGS__); } while (0)
-    if (!strcmp(d->report, "research")) {
+    if (!strcmp(d->report, "bankrupt")) {      /* our own words; the real game shows a news screen like this */
+        *title = "BREAKING FINANCIAL NEWS";
+        LINE("YOU HAVE GONE BANKRUPT.");
+        LINE("Your stocks and assets were sold to pay your debts.");
+        LINE("You are out of the game.");
+        for (int i = 0; i < d->n_news && i < 4; i++) LINE("%s", d->news[i]);
+        LINE("File, then New game or Open, to play again.");
+    } else if (!strcmp(d->report, "research")) {
         *title = "RESEARCH REPORT";
         LINE("%s (%s)", c->name, c->tick);
         LINE("Price %s    Book value %s    Price to book %lld%%", money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0);
-        LINE("Price since the game began: %s", money(c->price - c->price0));
+        LINE("Price since the game began: %s", money(c->price - c->price_start));
         LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
         LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
-    } else if (!strcmp(d->report, "profile")) {
+    } else if (!strncmp(d->report, "profile", 7)) {      /* three pages, in the order of the game this desk is modelled on: assets, what is owed, the stock */
+        int page = d->report[7] ? atoi(d->report + 7) : 1;
+        long long sh = c->shares > 0 ? c->shares : d->shares, eq = c->book * sh, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = owed + eq - loans;
+        *title = page == 2 ? "FINANCIAL PROFILE 2: LIABILITIES" : page == 3 ? "FINANCIAL PROFILE 3: STOCK" : "FINANCIAL PROFILE 1: ASSETS";
+        LINE("%s (%s)", c->name, c->tick);
+        if (page == 1) {
+            if (!c->kind) LINE("Business assets   %s", money(owed + eq));
+            else {
+                LINE("Free cash   %s", money(spare > 0 ? spare : 0));
+                if (c->kind == 1) { LINE("Business loans   %s   Consumer   %s", money(c->loan[0]), money(c->loan[1])); LINE("Mortgage loans   %s", money(c->loan[2])); }
+                LINE("Subprime mortgages   %s", money(c->loan[3]));
+            }
+            LINE("Total assets   %s", money(c->kind && spare > 0 ? loans + spare : c->kind ? loans : owed + eq));
+        } else if (page == 2) {
+            if (c->bonds) LINE("Bonds issued at %lld.%02lld%%   %s", c->coupon / 100, c->coupon % 100, money(c->bonds)); else LINE("Bonds issued   0.00");
+            if (c->kind == 1) LINE("Deposits   %s   Owed to banks   %s", money(c->dep), money(spare < 0 ? -spare : 0));
+            if (c->kind == 2) LINE("Insurance policy reserves   %s", money(c->dep));
+            LINE("Reserve for contingencies   %s", money(c->reserve));
+            LINE("Total liabilities   %s", money(owed + (c->kind && spare < 0 ? -spare : 0)));
+            LINE("Equity (net worth)   %s", money(eq));
+        } else {
+            long long lo = c->hp[0], hi = c->hp[0];
+            for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
+            LINE("Net worth a share %s (%s at the start)", money(c->book), money(c->book_start));
+            LINE("Price %s   Month-end low %s, high %s", money(c->price), money(lo), money(hi));
+            LINE("Shares %lld   Total value %s", sh, money(c->price * sh));
+            LINE("Dividend a share %s   Debt to equity %s", money(c->div), money(eq ? (owed - c->reserve) * 100 / eq : 0));
+        }
+    } else if (!strcmp(d->report, "chart")) {      /* Chart: the price month by month; the picture is the canvas under these lines */
         long long lo = c->hp[0], hi = c->hp[0];
         for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
-        *title = "FINANCIAL PROFILE";
-        LINE("%s (%s)", c->name, c->tick);
-        LINE("Book value per share %s (%s when the game began)", money(c->book), money(c->book0));
-        LINE("Price per share %s", money(c->price));
-        LINE("Month-end range: low %s, high %s", money(lo), money(hi));
+        *title = "STOCK CHART";
+        LINE("%s (%s)  now %s  low %s  high %s", c->name, c->tick, money(c->price), money(lo), money(hi));
+        for (int i = c->nh > 6 ? c->nh - 6 : 0; i < c->nh; i++) { char bar[41]; int k = hi > 0 ? (int)(c->hp[i] * 40 / hi) : 0; k = k < 1 ? 1 : k > 40 ? 40 : k; memset(bar, '|', (size_t)k); bar[k] = 0;
+            LINE("%s %s  %s", i == c->nh - 1 ? "latest" : "month ", bar, money(c->hp[i])); }
+    } else if (!strcmp(d->report, "swaps")) {
+        *title = "INTEREST RATE SWAPS";
+        LINE("%s: prime %lld.%02lld%%, long %lld.%02lld%%, short %lld.%02lld%%", c->tick, d->rate / 100, d->rate % 100, dsr_longy(d) / 100, dsr_longy(d) % 100, dsr_shorty(d) / 100, dsr_shorty(d) % 100);
+        if (!c->swleft) LINE("Receive or pay today's rate as fixed, for a year");
+        else { long long w = dsr_swpay(d, c, 1); LINE("%s %lld.%02lld%% on %s, %d months left", c->swlong ? "Receives" : "Pays", c->swfix / 100, c->swfix % 100, money(c->swn), c->swleft); LINE("At today's rate it %s %s a month", w < 0 ? "pays" : "gets", money(w < 0 ? -w : w)); }
+    } else if (!strcmp(d->report, "file")) {
+        *title = "FILE";
+        LINE("A saved game is kept under a number, 1 to 50.");
+    } else if (!strcmp(d->report, "saveas")) {
+        *title = "SAVE GAME AS";
+        LINE("Pick a number. A saved game there is replaced.");
+    } else if (!strcmp(d->report, "opengame")) {
+        *title = "OPEN SAVED GAME";
+        LINE("The game on screen is kept under Undo.");
     } else if (!strcmp(d->report, "earnings")) {
         *title = "EARNINGS REPORT";
         LINE("%s (%s)", c->name, c->tick);
@@ -142,16 +191,144 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             value += m->held * m->price; paid += m->paid;
             if (n < 6) LINE("%s  %lld shares at %s = %s  (%s)", m->tick, m->held, money(m->price), money(m->held * m->price), pct(m->held * m->price, m->paid));
         }
+        for (int i = 0; i < d->n; i++) if (d->co[i].shorted && n < 7) LINE("%s  SHORT %lld shares, owing %s", d->co[i].tick, d->co[i].shorted, money(d->co[i].shorted * d->co[i].price));
         if (!value) LINE("You hold no shares."); else LINE("Total value %s, paid %s", money(value), money(paid));
     } else if (!strcmp(d->report, "market") || !strcmp(d->report, "recall")) {
+        *title = "GENERAL RESEARCH MENU";
+        LINE("Prime rate %lld.%02lld%%. Pick a research tool.", d->rate / 100, d->rate % 100);
+    } else if (!strcmp(d->report, "econ")) {
+        *title = "ECONOMIC STATISTICS";
+        LINE("Prime %lld.%02lld%%", d->rate / 100, d->rate % 100);
+        if (d->gov[0]) {
+            LINE("%s: company tax %lld%%, debt %lld%% of GDP", d->gov, d->tax, d->gdebt / 100);
+            LINE("You paid %s in tax. Prepaid this year %s", money(d->paid_tax), money(d->prepaid));
+        }
+    } else if (!strcmp(d->report, "rates")) {
+        *title = "INTEREST RATES";
+        LINE("Prime rate %lld.%02lld%%", d->rate / 100, d->rate % 100);
+        LINE("Long government bond %lld.%02lld%%", dsr_longy(d) / 100, dsr_longy(d) % 100);
+        LINE("Short government bond %lld.%02lld%%", dsr_shorty(d) / 100, dsr_shorty(d) % 100);
+    } else if (!strcmp(d->report, "ahead")) {
+        *title = "WHO'S AHEAD?";
+        LINE("You: net worth %s", money(dsr_worth(d)));
+        for (int b = 0; b < d->nbots && b < DSR_BOTS; b++) {
+            long long w = d->bcash[b]; for (int i = 0; i < d->n; i++) w += d->co[i].bot[b] * d->co[i].price;
+            LINE("bot-%d: net worth %s", b + 1, money(w));
+        }
+    } else if (!strcmp(d->report, "cash") || !strcmp(d->report, "losses")) {
+        int lo = d->report[0] == 'l', used[DSR_MAX] = {0};
+        *title = lo ? "LARGEST TAX LOSSES" : "MOST CASH";
+        for (int k = 0; k < 8; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) { long long v = lo ? d->co[i].taxloss : d->co[i].cash; if (!used[i] && d->co[i].shares && v > 0 && (best < 0 || v > (lo ? d->co[best].taxloss : d->co[best].cash))) best = i; }
+            if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
+            LINE("%s  %s  %s  cap %s", m->tick, money(lo ? m->taxloss : m->cash), dsr_rating(m), money(m->price * m->shares));
+        }
+    } else if (!strcmp(d->report, "whoowns")) {
+        int cnt = 0;
+        *title = "WHO OWNS WHAT?";
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i];
+            for (int j = 0; j < d->n; j++) if (m->own[j] && d->co[j].shares && cnt++ < 7) LINE("%s owns %lld%% of %s (%s)", m->tick, m->own[j] * 100 / d->co[j].shares, d->co[j].tick, money(m->own[j] * d->co[j].price));
+            if (m->swleft && cnt++ < 7) LINE("%s has an interest rate swap, %d months left", m->tick, m->swleft);
+            if (m->shorted && cnt++ < 7) LINE("You are short %lld %s", m->shorted, m->tick);
+        }
+        if (!cnt) LINE("No company owns stock or holds a swap yet.");
+        if (n > 7) LINE("And %d more.", n - 7);
+    } else if (!strcmp(d->report, "mshare")) {
         int used[DSR_MAX] = {0};
-        *title = "GENERAL: CHEAPEST AGAINST BOOK";
+        *title = "MARKET SHARE (20% and up)";
+        for (int k = 0; k < 8; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) if (!used[i] && dsr_share(d, i) >= 20 && (best < 0 || dsr_share(d, i) > dsr_share(d, best))) best = i;
+            if (best < 0) break; used[best] = 1;
+            LINE("%s  %d%%  %s  %s", d->co[best].tick, dsr_share(d, best), d->co[best].ind, dsr_rating(&d->co[best]));
+        }
+    } else if (!strcmp(d->report, "iproj")) {
+        static char t[64]; int used[DSR_MAX] = {0}; snprintf(t, sizeof(t), "INDUSTRY PROJECTION: %s", c->ind[0] ? c->ind : "none"); *title = t;
+        LINE("Share, growth, sales, spending level");
+        for (int k = 0; k < 7; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) if (!used[i] && d->co[i].shares && !strcmp(d->co[i].ind, c->ind) && (best < 0 || d->co[i].sales > d->co[best].sales)) best = i;
+            if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
+            LINE("%s  %d%%  %d%% a year  %s  %d", m->tick, dsr_share(d, best), m->growth > 0 ? m->growth : 4, money(m->sales), m->prod);
+        }
+    } else if (!strcmp(d->report, "credit")) {
+        *title = "CREDIT INFO";
+        LINE("%s: credit rating %s", c->tick, dsr_rating(c));
+        LINE("%s has cash %s and %s of bonds out", c->tick, money(c->cash), money(c->bonds));
+        if (c->adv) LINE("It owes you %s as an advance.", money(c->adv));
+        LINE("You: unused credit %s, debt %s", money(dsr_room(d)), money(d->debt));
+        LINE("Loan rate %lld.%02lld%%", d->rate / 100, d->rate % 100);
+    } else if (!strcmp(d->report, "diagram")) {
+        static char t[64]; snprintf(t, sizeof(t), "DIAGRAM OF HOLDINGS: %s", c->tick); *title = t;
+        LINE("Owned by:");
+        if (c->held) LINE("  [you %lld%%]", c->held * 100 / c->shares);
+        for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) LINE("  [bot-%d %lld%%]", b + 1, c->bot[b] * 100 / c->shares);
+        for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) LINE("  [%s %lld%%]", d->co[i].tick, d->co[i].own[d->pick] * 100 / c->shares);
+        LINE("      === %s ===", c->tick);
+        LINE("Holds:");
+        for (int j = 0; j < d->n; j++) if (c->own[j] && d->co[j].shares) LINE("  [%s %lld%%]", d->co[j].tick, c->own[j] * 100 / d->co[j].shares);
+    } else if (!strcmp(d->report, "growth")) {
+        *title = "INDUSTRIAL GROWTH RATES";
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i]; int seen = 0; if (!m->shares || m->kind) continue;
+            for (int k = 0; k < i; k++) if (d->co[k].shares && !d->co[k].kind && !strcmp(d->co[k].ind, m->ind)) seen = 1;
+            if (seen) continue;
+            long long sales = 0, g = 0, e = 0, book = 0, x;
+            for (int k = i; k < d->n; k++) { const DsrCo *o = &d->co[k]; if (!o->shares || o->kind || strcmp(o->ind, m->ind)) continue;
+                sales += o->sales; g += o->sales * (o->growth > 0 ? o->growth : 4); if (dsr_eps(o, 0, &x)) { e += x * o->shares; book += o->book * o->shares; } }
+            char roe[16] = "-"; if (book) snprintf(roe, sizeof(roe), "%lld%%", e * 100 / book);
+            LINE("%s  grows %lld%% a year  return %s", m->ind, sales ? g / sales : 4, roe);
+        }
+    } else if (!strcmp(d->report, "basis")) {
+        int cnt = 0; *title = "TAX BASIS INFO";
+        for (int i = 0; i < d->n; i++) if (d->co[i].held && cnt++ < 6) LINE("%s  cost %s  now %s", d->co[i].tick, money(d->co[i].paid), money(d->co[i].held * d->co[i].price));
+        if (!cnt) LINE("You hold no stock.");
+        LINE("%s: tax losses carried %s", c->tick, money(c->taxloss));
+    } else if (!strcmp(d->report, "advances")) {
+        int cnt = 0; *title = "LIST ADVANCES TO CORPS.";
+        for (int i = 0; i < d->n; i++) if (d->co[i].adv && cnt++ < 7) LINE("%s owes you %s", d->co[i].tick, money(d->co[i].adv));
+        if (!cnt) LINE("No company owes you an advance.");
+    } else if (!strcmp(d->report, "physical")) {
+        int cnt = 0; *title = "PHYSICAL COMMODITIES";
+        for (int k = 0; k < 5; k++) if (d->ah[k] && cnt++ < 7) LINE("You: %lld units of %s, cost %s", d->ah[k], dsr_kind[k].name, money(d->gcost[k]));
+        if (!cnt) LINE("You own no physical commodities.");
+    } else if (!strcmp(d->report, "coport") || !strcmp(d->report, "coopt") || !strcmp(d->report, "cofut") || !strcmp(d->report, "cophys")) {
+        static char t[64]; int cnt = 0; const char *w = d->report[2] == 'p' && d->report[3] == 'o' ? "PORTFOLIO" : d->report[2] == 'o' ? "OPTIONS" : d->report[2] == 'f' ? "FUTURES CONTRACTS" : "PHYSICAL COMMODITIES";
+        snprintf(t, sizeof(t), "%s: %s", c->tick, w); *title = t;
+        if (w[1] == 'O') { for (int j = 0; j < d->n; j++) if (c->own[j] && cnt++ < 7) LINE("%s  %lld shares  %s", d->co[j].tick, c->own[j], money(c->own[j] * d->co[j].price)); if (!cnt) LINE("It owns no stock."); }
+        else LINE("Companies on this desk hold none of these yet.");
+    } else if (!strcmp(d->report, "isum")) {
+        static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
+        LINE("Price/worth, credit, P/E, return, yield");
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i]; if (!m->shares || strcmp(m->ind, c->ind)) continue;
+            long long e = 0; int have = dsr_eps(m, 0, &e); char pe[16] = "-", roe[16] = "-";
+            if (have && e > 0) snprintf(pe, sizeof(pe), "%lld", m->price / e);
+            if (have && m->book > 0) snprintf(roe, sizeof(roe), "%lld%%", e * 100 / m->book);
+            LINE("%s %lld%%  %s  P/E %s  ROE %s  %lld.%lld%%", m->tick, m->book ? m->price * 100 / m->book : 0, dsr_rating(m), pe, roe, m->price ? m->div * 100 / m->price : 0, m->price ? m->div * 1000 / m->price % 10 : 0);
+        }
+    } else if (!strcmp(d->report, "mcap")) {
+        int used[DSR_MAX] = {0};
+        *title = "LARGEST MARKET CAP";
         for (int k = 0; k < d->n && k < 8; k++) {
             int best = -1;
-            for (int i = 0; i < d->n; i++) if (!used[i] && (best < 0 || d->co[i].price * d->co[best].book < d->co[best].price * d->co[i].book)) best = i;
-            used[best] = 1; const DsrCo *m = &d->co[best];
-            LINE("%s  price %s  book %s  (%lld%%)", m->tick, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0);
+            for (int i = 0; i < d->n; i++) if (!used[i] && (best < 0 || d->co[i].price * d->co[i].shares > d->co[best].price * d->co[best].shares)) best = i;
+            used[best] = 1; LINE("%s  %s", d->co[best].tick, money(d->co[best].price * d->co[best].shares));
         }
+    } else if (!strcmp(d->report, "search")) {
+        *title = "DATABASE SEARCH";
+        int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
+        LINE("%d of %d companies pass. A press steps a test.", hits, d->n);
+    } else if (!strcmp(d->report, "results")) {
+        *title = "DATABASE SEARCH RESULTS";
+        int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
+        LINE("%d of %d pass%s. Press one to select it.", hits, d->n, hits > 8 ? ", first 8 shown" : "");
+    } else if (!strcmp(d->report, "misc")) {
+        *title = "MISC MENU (free, no transaction used)";
+        LINE("%s at %s. Splits need control.", c->tick, money(c->price));
+        LINE("Tax prepaid this year: %s", money(d->prepaid));
     } else if (!strcmp(d->report, "liquidate")) {
         *title = "TAXABLE LIQUIDATION";
         LINE("This closes %s and pays its book value to the holders.", c->name);
@@ -167,47 +344,55 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         for (int i = 0; i < d->n_news; i++) LINE("%s", d->news[i]);
         if (!n) LINE("Nothing has happened yet.");
     } else if (!strcmp(d->report, "entity")) {
-        *title = "ENTITY INFO";
+        *title = "ENTITY RESEARCH MENU";
         LINE("%s (%s)", c->name, c->tick);
-        LINE("Shares out: %lld  You hold: %lld", c->shares, c->held);
-        LINE("Controlled by: %s%s", dsr_control(d, c) ? "you" : "nobody", c->ceo ? " (you are CEO)" : "");
-        LINE("Dividend %d.%02d a share  Productivity %d%%  Growth %d%%", c->div / 100, c->div % 100, c->prod, c->growth);
     } else if (!strcmp(d->report, "player")) {
-        *title = "SELECT PLAYER";
-        LINE("You are the only player in this game.");
+        *title = "ENTITY RESEARCH MENU (you)";
     } else if (!strcmp(d->report, "gameopt")) {
         *title = "GAME OPTIONS";
         LINE("Next new game starts with %d companies (Companies button).", d->next_n);
         LINE("Ticker speed %d (Settings button).", d->speed);
         LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
     
-} else if (!strcmp(d->report, "help")) {
-        *title = "HELP";
-        LINE("Drive by the number on each button: type it, then Enter.");
-        LINE("TICKER runs the days. END TURN jumps a whole month.");
-        LINE("Select Corp. changes the company. Buy and Sell trade it.");
-        LINE("A report button opens its report; press it again to close.");
+} else if (!strcmp(d->report, "settings")) {
+        *title = "SETTINGS";
+        LINE("Press to change. The look changes colours only.");
+    } else if (!strncmp(d->report, "help", 4)) {
+        *title = "HELP";      /* the pages come from help.pdl, in publish() */
     } else if (!strcmp(d->report, "sell")) {
         *title = "SELL STOCK: press a company to look at it";
     } else if (!strcmp(d->report, "futures")) {
         *title = "LIST FUTURES CONTRACTS";
-        LINE("You have no futures contracts.");
-        LINE("Futures trading is not built yet.");
+        int any = 0;
+        for (int f = 0; f < DSR_NFUT; f++) if (d->fu[f]) { any = 1; LINE("%s: %s %lld contract(s), now %s", dsr_kind[f].name, d->fu[f] > 0 ? "long" : "short", d->fu[f] > 0 ? d->fu[f] : -d->fu[f], money(d->ap[f])); }
+        if (!any) LINE("You have no futures contracts.");
+
+        LINE("Buy or Sell: trade one contract; 5%% margin, 1%% fee.");
     } else if (!strcmp(d->report, "options")) {
         *title = "LIST PUT AND CALL OPTIONS";
-        LINE("You have no options.");
-        LINE("Options trading is not built yet.");
+        int any = 0;
+        for (int i = 0; i < DSR_NOPT; i++) if (d->opt[i].on) { any = 1; LINE("%s %s strike %s, %lld month(s) left, worth %s", d->co[d->opt[i].co].tick, d->opt[i].put ? "put" : "call", money(d->opt[i].strike), d->opt[i].exp - d->month, money(dsr_optval(d, i))); }
+        if (!any) LINE("You have no options.");
+
+        LINE("Buy them under Buy or Sell; exercise under Other Trans.");
+    } else if (!strcmp(d->report, "forsale")) {
+        *title = "FOR SALE ITEMS (all at a 5% discount)";
+        int s = dsr_seller(d);
+        if (s < 0) LINE("Nothing is offered.");
+        else LINE("%s offers assets costing %s, this month only.", d->co[s].name, money(d->co[s].book * d->co[s].shares / 10));
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
-        LINE("%s (%s): %lld shares", c->name, c->tick, c->shares);
+        LINE("%s (%s): %lld shares, cash %s", c->name, c->tick, c->shares, money(c->cash));
         LINE("You: %lld shares (%lld%%)", c->held, c->shares ? c->held * 100 / c->shares : 0);
+        if (c->bonds) LINE("Bonds %d.%02d%%, %s issued, priced %lld%% of par, you hold %s", (int)(c->coupon / 100), (int)(c->coupon % 100), money(c->bonds), dsr_bondpx(d, c), money(c->mybonds));
+        for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) LINE("%s: %lld shares (%lld%%)", d->co[i].tick, d->co[i].own[d->pick], d->co[i].own[d->pick] * 100 / c->shares);
         for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) LINE("bot-%d: %lld shares (%lld%%)", b + 1, c->bot[b], c->bot[b] * 100 / c->shares);
         LINE("Public: %lld shares (%lld%%)", c->shares - c->held - dsr_botheld(c), c->shares ? (c->shares - c->held - dsr_botheld(c)) * 100 / c->shares : 0);
         LINE("%s", c->ceo ? "You are chief executive." : dsr_control(d, c) ? "You control this company." : "Nobody holds control.");
     } else if (!strcmp(d->report, "corps")) {
         *title = "MY CORPORATIONS";
         for (int i = 0; i < d->n; i++) { const DsrCo *m = &d->co[i]; if (dsr_control(d, m)) LINE("%s  %s  price %s  dividend %d.%02d%s", m->tick, m->name, money(m->price), m->div / 100, m->div % 100, m->ceo ? "  (CEO)" : ""); }
-        if (!n) LINE("You control no company yet. Buy a quarter of one.");
+        if (!n) LINE("You control no company yet. Buy 20%% of one.");
         else LINE("Dividends received so far: %s", money(d->paid_out));
     } else if (!strcmp(d->report, "finance") || !strcmp(d->report, "other")) {
         static char t[96]; snprintf(t, sizeof(t), "%s: %s", d->report[0] == 'f' ? "FINANCING TRANSACTIONS" : "OTHER TRANSACTIONS", c->tick); *title = t;
@@ -215,8 +400,28 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "manage")) {
 
         static char t[96]; snprintf(t, sizeof(t), "MANAGEMENT: %s, you hold %lld%%%s", c->tick, d->shares ? c->held * 100 / d->shares : 0, c->ceo ? ", chief executive" : ""); *title = t;
+    } else if (!strcmp(d->report, "loans")) {
+        static char t[96]; snprintf(t, sizeof(t), "%s: %s", c->kind == 1 ? "BANK LOANS" : c->kind == 2 ? "INSURER INVESTMENTS" : "LOANS", c->tick); *title = t;
+        if (c->kind == 1) {
+            LINE("Business %s   Consumer %s", money(c->loan[0]), money(c->loan[1]));
+            LINE("Mortgage %s   Subprime %s", money(c->loan[2]), money(c->loan[3]));
+            LINE("Deposits %s   Owed to banks %s", money(c->dep), money(dsr_interbank(c)));
+        } else if (c->kind == 2) {
+            LINE("Policy reserves %s", money(c->dep));
+            LINE("Subprime securities %s", money(c->loan[3]));
+        } else LINE("%s is not a bank or an insurer.", c->name);
+    } else if (!strcmp(d->report, "lbuy") || !strcmp(d->report, "lsell") || !strcmp(d->report, "lcall") || !strcmp(d->report, "lfreeze")) {
+        static char t[96]; snprintf(t, sizeof(t), "%s: %s", d->report[1] == 'b' ? "LOANS OFFERED FOR SALE" : d->report[1] == 's' ? "SELL A BUSINESS LOAN" : d->report[1] == 'c' ? "CALL IN A LOAN (takes 50%)" : "FREEZE OR UNFREEZE", c->tick); *title = t;
+        if (c->kind != 1 || !dsr_control(d, c)) LINE("Only a bank you control can do this. %s is not one.", c->tick);
+        else LINE("Loans are listed below. None listed means none qualify.");
+    } else if (!strcmp(d->report, "goods")) {
+        *title = "TRADE COMMODITIES AND GOVERNMENT BONDS";
+    } else if (!strcmp(d->report, "opt")) {
+        *title = "OPTIONS: 1 percent of the shares, at today's price";
+    } else if (!strcmp(d->report, "fut")) {
+        *title = "TRADE FUTURES: one contract a press, 5 percent margin";
     } else if (!strcmp(d->report, "trade")) {
-        *title = "BUY OR SELL: COMMODITIES AND GOVERNMENT BONDS";
+        *title = "BUY OR SELL";
     } else return -1;
 #undef LINE
     return n;
@@ -233,19 +438,27 @@ static void publish(const char *pkg) {
         long long held = 0, sum = 0; int cheap = 0; char tape[400]; size_t t = 0; tape[0] = 0;
         for (int i = 0; i < d.n; i++) {
             held += d.co[i].held * d.co[i].price; sum += d.co[i].book ? d.co[i].price * 100 / d.co[i].book : 0; cheap += dsr_cheap(&d, &d.co[i]);
-            if (t < sizeof(tape) - 40) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s   ", d.co[i].tick, money(d.co[i].price));
+            if (t < sizeof(tape) - 40 && !(d.mid && t > 92)) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s  ", d.co[i].tick, money(d.co[i].price));      /* one line at the small size */
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held + dsr_goods(&d)), money(d.cash + held + dsr_goods(&d)), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
     { char dp[PB], gd[32] = "2027-01-01"; snprintf(dp, sizeof(dp), "%s/state/date.txt", pkg); FILE *df = fopen(dp, "r"); if (df) { if (fscanf(df, "%31s", gd) != 1) gd[0] = 0; fclose(df); }
       off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%s\n", gd); }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 ? d.max_moves - d.moves : 0);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 && !d.out ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strncmp(d.report, "saveas", 6), !strncmp(d.report, "opengame", 8));
+    int sp0 = !strncmp(d.report, "saveas", 6) ? atoi(d.report + 6) : !strncmp(d.report, "opengame", 8) ? atoi(d.report + 8) : 0; if (sp0 < 0 || sp0 > 6) sp0 = 0;      /* fifty numbers, eight a page */
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "sa_next=report-saveas%d\nog_next=report-opengame%d\n", (sp0 + 1) % 7, (sp0 + 1) % 7);
+    for (int k = 1; k <= 8; k++) {      /* each number says when it was saved */
+        char sp[PB], when[32] = "empty"; struct stat ss; int g = sp0 * 8 + k; snprintf(sp, sizeof(sp), "%s/state/saves/game%d.txt", pkg, g);
+        if (!stat(sp, &ss)) { time_t t = ss.st_mtime; strftime(when, sizeof(when), "%m-%d %H:%M", localtime(&t)); }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "slot%d=%s%.0d%s%s\nsn%d=%d\n", k, g > 50 ? "-" : "Game ", g > 50 ? 0 : g, g > 50 ? "" : "  ", g > 50 ? "" : when, k, g);
+    }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */
         int sell = !strcmp(d.report, "sell"), ns = 0;
@@ -256,33 +469,96 @@ static void publish(const char *pkg) {
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sl=%d\nshow_sl=%d\n", ns, sell);
     }
+    {      /* a bank's named loans: the list to buy from, sell, call in or freeze */
+        int mode = !strcmp(d.report, "lbuy") ? 'B' : !strcmp(d.report, "lsell") ? 'S' : !strcmp(d.report, "lcall") ? 'C' : !strcmp(d.report, "lfreeze") ? 'F' : 0, n = 0, me = d.pick;
+        for (int i = 0; mode && c->kind == 1 && dsr_control(&d, c) && i < d.n && n < 6 && off < sizeof(body) - 256; i++) {
+            const DsrCo *m = &d.co[i]; if (m->kind || !m->shares || (mode == 'B' ? m->lby == me : m->lby != me)) continue;
+            long long amt = mode == 'B' ? dsr_offered(m) : m->lent, r = d.rate + dsr_spread(m); char a[32];
+            snprintf(a, sizeof(a), "%s", money(amt));
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "ln_%d_act=nl-%c-%s\nln_%d_label=%s  %s  %s  %lld.%02lld%%%s%s\n", n, mode, m->tick, n, m->tick, a, dsr_rating(m), r / 100, r % 100, mode == 'B' ? "  offer " : m->frozen ? "  FROZEN" : "", mode == 'B' ? money(dsr_loanprice(m, amt)) : "");
+            n++;
+        }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "n_ln=%d\nshow_bo=%d\n", n, !strcmp(d.report, "other") && c->kind == 1 && dsr_control(&d, c));
+    }
+    {      /* Help: the pages in help.pdl. report "help" is the list of topics, "help<N>" is page N */
+        int h = !strncmp(d.report, "help", 4), page = h ? atoi(d.report + 4) : 0, np = 0, nt = 0, nl = 0, shown = 0; char ln[200], path[2200], topic[64] = "", title[96] = "HELP: choose a topic", text[6][128];
+        snprintf(path, sizeof(path), "%s/help.pdl", pkg); FILE *f = h ? fopen(path, "r") : NULL;
+        while (f && fgets(ln, sizeof(ln), f) && off < sizeof(body) - 512) {
+            ln[strcspn(ln, "\r\n")] = 0;
+            if (!strncmp(ln, "TOPIC | ", 8)) { snprintf(topic, sizeof(topic), "%s", ln + 8); nt++; np++; off += (size_t)snprintf(body + off, sizeof(body) - off, "h%d=%s\nh%d_act=report-help%d\n", nt, topic, nt, np); }
+            else if (!strncmp(ln, "PAGE", 4)) np++;
+            else if (!strncmp(ln, "LINE | ", 7) && np == page && nl < 6) snprintf(text[nl++], 128, "%s", ln + 7);
+            else continue;
+            if (np == page && page && !shown) { shown = 1; snprintf(title, sizeof(title), "HELP: %s", topic); }
+        }
+        if (f) fclose(f);
+        if (h) {
+            if (!page) snprintf(text[nl++], 128, "Press a topic's number for instructions.");
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
+            for (int i = 0; i < nl; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, text[i]);
+        }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hm=%d\nshow_hp=%d\nhp_next=report-help%d\n", h && !page, h && page, page < np ? page + 1 : 1);
+    }
+    static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
+    {      /* the database search: its eight tests and the companies that pass them */
+        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds"};
+        int on = !strcmp(d.report, "search"), res = !strcmp(d.report, "results"), n = 0;
+        for (int k = 0; on && k < DSR_NFLT; k++) { int v = dsr_fltv[k][d.flt[k]]; char t[32];
+            if (!v) snprintf(t, sizeof(t), "off");
+            else if (k == 4) snprintf(t, sizeof(t), "%d+", v);
+            else if (k == 5) snprintf(t, sizeof(t), "%d yr", v);
+            else if (k == 6) snprintf(t, sizeof(t), "%s", v == 1 ? "BBB" : v == 2 ? "A" : "AAA");
+            else if (k == 7) snprintf(t, sizeof(t), "yes");
+            else snprintf(t, sizeof(t), "%d%s", v, k == 1 ? "" : "%");
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "f%d=%s: %s\n", k, nm[k], t); }
+        for (int i = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m)) continue;
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_tick=%s\ndb_%d_label=%s  %s  %lld%%\n", n, m->tick, n, m->tick, money(m->price), m->book ? m->price * 100 / m->book : 0); n++; }
+        for (int k = 0; k < 8; k++) if (k >= n) off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_label=-\ndb_%d_tick=%s\n", k, k, d.co[d.pick].tick);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_mi=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));
+    }
+    {      /* what the company selected before this one may do with it */
+        int a = dsr_actor(&d), show = a >= 0 && !strcmp(d.report, "trade");
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ca=%d\nactor=%s\ntarget=%s\n", show, a >= 0 ? d.co[a].tick : "-", c->tick);
+    }
+    {      /* the reference game's indicator box; the index is our companies' value against the start, as 1000 */
+        long long now = 0, was = 0; for (int i = 0; i < d.n; i++) { now += d.co[i].price * d.co[i].shares; was += d.co[i].price_start * d.co[i].shares; }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "sindex=%lld\nprime=%lld.%02lld\nlongb=%lld.%02lld\nshortb=%lld.%02lld\ngdpg=%s%lld.%lld\n", was ? now * 1000 / was : 1000, d.rate / 100, d.rate % 100, dsr_longy(&d) / 100, dsr_longy(&d) % 100, dsr_shorty(&d) / 100, dsr_shorty(&d) % 100, d.growth < 0 ? "-" : "", llabs(d.growth) / 100, llabs(d.growth) % 100 / 10);
+    }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\nshow_pl=%d\n", !strcmp(d.report, "entity"), !strcmp(d.report, "player"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsweep_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], d.sweep ? "Yes" : "No", !strcmp(d.report, "settings"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
         for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), d.out ? "... OUT ..." : c->name, d.out ? "-" : c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
     int list[16], nq = 0;      /* the quote box: the watch list, or while it is empty the picked company and the five after it */
     for (int i = 0; i < d.n && nq < 16; i++) if (d.co[i].watched) list[nq++] = i;
     if (!nq) for (nq = 0; nq < (d.n < 6 ? d.n : 6); nq++) list[nq] = (d.pick + nq) % d.n;
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=%d\n", nq);
+    if (d.out) nq = 0;
+    if (d.out) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=1\nquo_0_row=YOU ARE BANKRUPT!\n");
+    else off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=%d\n", nq);
     for (int i = 0; i < nq && off < sizeof(body) - 256; i++) {
         const DsrCo *m = &d.co[list[i]];
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_row=%s%s %s %s%s\n", i, list[i] == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "", dsr_cheap(&d, m) ? " cheap" : "");
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_row=%s%s %s %s\n", i, list[i] == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "");
     }
     for (int i = 0; i < d.n && off < sizeof(body) - 256; i++) {
         const DsrCo *m = &d.co[i];
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row=%s%s %s %s%s", i, i == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "", dsr_cheap(&d, m) ? " cheap" : "");
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row=%s%s %s %s", i, i == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "");
         if (m->held) off += (size_t)snprintf(body + off, sizeof(body) - off, " x%lld", m->held);
         off += (size_t)snprintf(body + off, sizeof(body) - off, "\n");
     }
     {
         char rep[8][128]; const char *title = "FINANCIAL NEWS HEADLINES"; int nr = d.report[0] ? report_lines(&d, rep, &title) : -1;
+        if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
         int nl = nr >= 0 ? nr : d.n_news;
         off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
         for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
         for (int i = nl; i < 8; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
+        }
     }
     snprintf(path, sizeof(path), "%s/state/ui.txt", pkg);
     write_small_file(path, body);
@@ -295,15 +571,32 @@ static void append_row(const char *ledger, const char *row) {
 }
 static long long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 
+/* WINDOWS ONLY (2026-12-27): the helper leaves when its window does. Linux ends it from the process registry; here a
+ * closed window left the helper running, and reopening the desk put two of them on one game. */
+#ifdef _WIN32
+#include <windows.h>
+static int window_gone(const char *pkg) {
+    static HANDLE w; static int looked;
+    if (!looked) { char p[4096]; unsigned long id = 0; snprintf(p, sizeof p, "%s/module_parent.pid", pkg); FILE *f = fopen(p, "r");
+        if (f) { if (fscanf(f, "%lu", &id) == 1 && id) w = OpenProcess(SYNCHRONIZE, FALSE, id); fclose(f); } looked = 1; }
+    return w && WaitForSingleObject(w, 0) == WAIT_OBJECT_0;
+}
+#else
+static int window_gone(const char *pkg) { (void)pkg; return 0; }
+#endif
+
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "Usage: dsr_manager.+x <house_root>\n"); return 1; }
     char pkg[PB], ledger[PB];
-    snprintf(pkg, sizeof(pkg), "%s/&.hq-apps/dsr", argv[1]);
+    if (argc > 2 && argv[2][0]) snprintf(pkg, sizeof(pkg), "%s", argv[2]);      /* the window's own folder: a second window has its own game */
+    else snprintf(pkg, sizeof(pkg), "%s/&.hq-apps/dsr", argv[1]);
     snprintf(ledger, sizeof(ledger), "%s/state/ledger.txt", pkg);
     struct stat st; long long seen = -1, last_day = now_ms();
+    if (argc > 3 && !strcmp(argv[3], "once")) { publish(pkg); return 0; }      /* for dsr_sweep_op: draw the screen text and leave */
     publish(pkg);
     if (clk_on) append_row(ledger, "CLOCK|off");      /* a window never opens with time already running */
     for (;;) {      /* the ledger only grows, so its size says whether there is anything new */
+        if (window_gone(pkg)) return 0;
         long long size = stat(ledger, &st) == 0 ? (long long)st.st_size : 0;
         if (size != seen) { seen = size; publish(pkg); }
         if (!clk_on) last_day = now_ms();

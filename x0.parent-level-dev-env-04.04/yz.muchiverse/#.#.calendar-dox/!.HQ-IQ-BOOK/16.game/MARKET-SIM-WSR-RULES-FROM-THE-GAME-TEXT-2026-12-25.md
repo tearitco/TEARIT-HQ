@@ -142,3 +142,92 @@ transaction count yet, which is the biggest remaining difference in how it plays
   Ending a turn lets the other players move; the date then had moved only a day or two.
 - In house: `MarS.StreetRace.wsr]Q]k32/wsr_clock.c` runs a clock process that advances the date from real time using
   the `ticker_speed` setting (values cent, sec, min, hour, day), and shows "Day Passage Speed".
+
+## Options and futures (watched 2026-12-25)
+- **Buy call:** asks a symbol (Look Up), then a strike from 75% to 125% of the price (default the price), then lists
+  expiry months with the asked price per share and "cost of 1%". Then a percent of the company's shares, **max 10%**.
+  1% commission, confirm box. Bid is a little under ask (0.63 against 0.64).
+- **Life:** expires mid-month; may be bought back / sold before; exercise before or at expiry only if enough public
+  shares; in the money at expiry it is exercised or settled for the difference, else worthless; a setting can refuse it.
+- **One quote list** (price 30.74, strike 30.74): 1 month 0.64, 2: 1.10, 3: 1.50, 4: 2.00, 5: 2.41, 6: 2.62,
+  7: 2.97, 8: 3.15, 9: 3.40, 10: 3.61, 11: 3.76, 12: 3.95, up to 18: 4.77.
+- **Futures desk:** crude, gold, silver, wheat, corn, stock index; then Buy, Sell, Cover Short, Sell Short, to
+  Physical, Positions. Months listed with rising prices (about 0.8% a month for oil). An oil contract is 10,000
+  barrels. **Margin 5% of the contract's value plus 1% commission**; falls in value must be paid in, rises are
+  released to you. The order box says how many contracts your funds allow.
+
+## Bonds, lawsuits, assets for sale, futures limits (watched in the owner's saved game 50, not saved)
+
+- **Issue Bonds.** Refused while an issue is outstanding (buy it back from holders first). Otherwise it first asks how much bank debt to pay off (2% prepayment penalty), then the face amount (Andina could issue up to 28,633 M), then the underwriters' terms: at that size 15% coupon, maturing 2096, rated CC. A smaller issue may get a better rate.
+- **Buy Corporate Bonds.** Quoted in percent of par with rating, coupon, maturity and the amount publicly traded (SCE: A, 11.50%, 2089, 108.26%, 563 M).
+- **For Sale Items.** Business assets offered privately at 95% of cost, no commission, each offer with an expiry month, listed by industry.
+- **Harassing Lawsuit.** Pick the target, spend 100 to 500 M on legal fees; the defendant is forced to spend a similar amount.
+- **Futures limits.** One stock index contract is 10,000 units (519.95 M), 5% margin deposit, 1% commission. Funds covered 805 contracts, but the floor only assures 100. A larger order gets a counteroffer from one seller: 402 contracts at 53,555 against a quote of 51,995 (about 3% worse), with an immediate unrealized loss.
+- Not looked at this time: option limits, and futures limits for goods other than the stock index.
+
+## Banks, insurers, loans and governments (read from game text and in-house code; bank and insurer menus not watched yet)
+
+**Game text.** A bank or insurer needs 1,000 M of capital to start (others 100 M), start-up costs up to 200 M, and regulatory approval. Banks may not invest in startups. Bank balance sheet: business, consumer, prime mortgage and subprime loans, bad debt reserves; funded by demand deposits, CDs, interbank debt (Fed funds) and bonds. So banks do borrow from other banks, at LIBOR, more if poorly rated. Banks can buy and sell business loans with other banks and sell prime mortgage loans. A bank's business borrowers are real named companies; a lender can freeze or call a loan. Regulators can freeze lending, block mergers and dividends, and take over a broke bank. Insurers carry policy reserves, have underwriting profit or loss, and invest in bonds and subprime securities. Each company has one bank and can change it; a weak bank can lose your deposits. Rates listed: prime, government long and short bond yield, bank CD, LIBOR, consumer, prime mortgage, subprime.
+**Unknown:** who moves the rates and how (only news text mentions the Fed), reserve ratios, and how options or futures differ for banks and insurers.
+
+**In house.** WSR_PAL-PREFERED has governments (invented states) that raise, cut or hold taxes, a yearly tax_loop wired to its calendar, and a bank loan op for corps tagged industry=bank; loan rate 0.08 and bond rate 0.06 are fixed. Government bonds, a rate benchmark and real GDP are unbuilt roadmap items 2.2 to 2.5. LSR has a list of real countries with GDP and a setup op, plus Taylor rule notes for a Fed (not code). The chain-as-Fed design (2026-10-28) is design only. None of this was run today. The DSR desk has no banks, insurers or government; its rate is a constant in companies.pdl.
+
+## Bank and insurer menus, watched in the owner's saved game 50 (not saved), 2026-12-27
+
+**Bank (Borrow Bank, controlled).**
+- Buy/Sell: stock, merger, greenmail, LBO, corporate bonds, government bonds, calls and puts. No Trade Futures, no commodities.
+- Financing and Management: the same buttons as an ordinary company. Management advice says to buy bonds or loans with spare cash.
+- Other Trans: Harassing Lawsuit, Spread Rumors, Exercise Call, Exercise Put, **Call in Bank Loan**, **Buy or Sell Bank Loans**, **Freeze/Unfreeze Loans**, Decrease Earnings, Interest Rate Swaps, For Sale Items. No Change Bank, no Increase Earnings.
+- Buy or Sell Bank Loans: a list of eight (buy or sell business, consumer, prime mortgage, subprime), then GO. Buying a business loan offers a list of loans other banks sell: borrower, credit rating, loan amount, offer price, seller bank; or the program finds one for an amount you name.
+- Call in Bank Loan: the bank's named business borrowers with amount, rating, percent of portfolio and rate (A rated at 9.25 with prime 8.25). Calling takes 50% of that loan.
+- Freeze/Unfreeze: per borrower, after an earlier question to freeze all lending to competing players and their companies.
+- Balance sheet: cash, subsidiary stock, options, government bonds, corporate bonds, business, consumer and mortgage loans, less bad debt reserves; long-term bonds, demand deposits, CDs, interbank debt (Fed funds), tax payable. Ratios include bad debt reserve and reserves to deposits. A bank sets the percent of net interest spent on advertising. It has no line of credit.
+
+**Insurer (balance sheet of AIG).** Cash, subsidiary stock, options, government and corporate bonds, subprime securities, index futures, commodity margin; bonds issued, bank loan, insurance policy reserves, tax payable, reserve for contingencies. So an insurer can hold futures. Its menus were not watched: the player does not control AIG or AFLAC, and Prudential (controlled) was selected when the screen was handed back.
+
+## Watched and read 2026-12-27: chart, watch list, insurer menus, swaps
+- **Chart:** its own window, "NAME (SYM) Stock Chart": monthly high-low bars over about five years, current price, CLOSE.
+- **Watch list** (help text): limit 15. Add/Delete works on the company on screen. Fill adds the stocks you own or control
+  ("All stocks you own or control were already on the list"); on a full list it asks "The list is full -- empty (clear)
+  list?". Clear asks before deleting all.
+- **Insurer Management menu:** Elect CEO, Resign, Change Managers, Set Dividend Payout, Set Productivity Spending, Set
+  Growth Rate, **Set Fund Advisor Fee**, Toggle AutoPilot. No Restructure or Antitrust button was on it.
+- **Insurer Other Transactions:** Harassing Lawsuit, Spread Rumors, Exercise Call, Exercise Put, Change Bank, Decrease
+  Earnings, Increase Earnings, Interest Rate Swaps, For Sale Items, **Buy Subprime Mortgages, Sell Subprime Mortgages**.
+- **Interest Rate Swaps window:** rate type (long government bond, short government bond, bank prime); **long = receive
+  the fixed rate, short = pay the fixed rate**; the current fixed rate is shown; notional up to 500,000 million;
+  beginning and final quarter/year. Buttons: OFFER (finds a counterparty, who may counter), SWAP INFO, VIEW LIST,
+  TERMINATE A CONTRACT (may cost a fee; none if you control both sides), EXIT. No offer was made.
+- **Misc Menu:** still would not open.
+
+## Bankruptcy, watched in the real game 2026-12-27
+
+Driven on a copy-protected game 6 (saves backed up first, nothing saved, no cheats, popups on): the player bought the largest crude oil futures position offered (64,514 contracts, borrowing to do it) and let the ticker run. Screenshots 57 to 66 in `XO/12.Dec/dec-24/wsr-menu-archive`.
+
+In order:
+1. Margin call with a negative cash balance. First question: liquidate futures before selling stocks? (Y/N)
+2. Second question: pick the stocks to sell yourself? On No the game auctions or force-sells a percentage of a holding, one popup per sale.
+3. At futures expiry with physical delivery on: "lacks funds to take physical delivery", then it dumps the commodity, or takes delivery, stores it, charges monthly storage and asks to liquidate the physical holding on each new margin call.
+4. Margin calls also unwind option positions in the player's company. Credit line shows Zero.
+5. Net worth below zero: "Bankruptcy Notice" popup, a full news screen (all stocks and assets sold to pay debts, no longer in the game), an insulting I.Q. popup.
+6. Afterwards: balance sheet all zero, entity box "...OUT...", transactions 0, quote box "YOU ARE BANKRUPT!". Headlines: fired as CEO, leaves Wall Street in rags, the lending bank takes a bad debt loss on the loan.
+
+Not watched: the Yes answers to the two questions, and a game with more than one human player.
+
+### In the desk
+`dsr_solvency` in `ops/dsr_core.h` runs after every price move. Debt past the credit line sells shares (largest holding first), then goods, bonds and options. Net worth below zero clears everything, charges the loss to the lending bank, removes the chief executive office and marks the player out; only looking, saving, opening and a new game work after that. Differences: the desk does not ask the two questions, its sale order is its own, its futures have no expiry or delivery, and its words are its own. Tests: cases `forced-sale` and `bankrupt` in `dsr_market.pdl`.
+
+## Estimated tax and refunds (2026-12-27: from jb and the game's text, not watched)
+
+jb: estimated tax is taken each quarter, an emergency refund can come when you are near bankrupt, and overpaying is refunded at year end. The game's text has: a quarter skipped when you cannot pay or none required, a year-end payment or refund, "emergency refund of prepaid income taxes", and a dialog to prepay an amount yourself.
+
+In the desk: each quarter pays the tax on the year so far less what is prepaid (US estimated tax, simplified); year end settles; going past the credit line returns the prepaid amount before anything is sold (the game's rule, not US law; anything still owed is billed at year end). Not built: the prepay-it-yourself dialog, the tax liability screen, wealth tax.
+
+### Real US rules, searched 2026-12-27
+
+- Individuals pay estimates April 15, June 15, September 15 and January 15 of the next year. https://www.kiplinger.com/taxes/tax-deadline/602538/when-estimated-tax-payments-due
+- No penalty if paid in 90% of this year's tax, or 100% of last year's (110% above $150,000 AGI); uneven income may use the annualized method. https://www.irs.gov/faqs/estimated-tax and https://www.irs.gov/instructions/i2210
+- A quick refund of overpaid estimates exists only for corporations (Form 4466), after the tax year ends. https://www.irs.gov/instructions/i4466
+- Individuals get an overpayment back after filing the return; the search found no early refund for them (no IRS page saying so was opened).
+
+So the desk differs: it pays at the end of months 3, 6 and 9 and settles at month 12, charges no underpayment penalty, and its emergency refund is the game's rule.

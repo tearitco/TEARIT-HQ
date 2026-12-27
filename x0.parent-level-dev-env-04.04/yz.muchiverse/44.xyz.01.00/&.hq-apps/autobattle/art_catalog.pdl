@@ -1,0 +1,30 @@
+# art_catalog.pdl (2026-12-26): every picture book `autobattles` needs, as DATA, same ASSET row shape as @.apps/civ-planet/art_catalog.pdl
+# (ASSET | group | hint | names...). SOURCE rows say what the house ALREADY has: reuse first, draw only the DRAW groups (art_swarm_op, waves <= 3).
+# Entities draw <pkg>/sprite.csv (emoji_gen_atlas -> emoji_xtract format, '# resolution=N' + r,g,b,a); with no sprite.csv they draw a plain coloured square.
+SOURCE | terumon_cast | 10 colour dustballs, owner art | 08-roadmap/design-docs/terumon-dev/assets/teru_01_red.png .. teru_10_brown.png (convert png -> sprite.csv)
+SOURCE | clone_merc | clone character, male/female + clothes | @.apps/make_clone (ops, clothes.pdl); chibi rigs rig_chibi_op / skin_sheet_op; pilots in @.apps/0_the_title_screen/ships_and_pilots_library.pdl
+SOURCE | mars_levels | Mars terrain/theme tiles | @.apps/generator-hq/events/gen_theme/{blocks,sheets,tearit}-mars.pdl; &.widgits/solar-sandbox/desks/solar-mars.pdl
+SOURCE | monsters | baked monsters usable as enemies | @.apps/doom/models/monsters/ (pink-slime, orc-bruiser, ghost, ghost-skull, demon-horned, demon-flying ...)
+SOURCE | emoji_fallback | any emoji -> sprite.csv | emoji_gen_atlas + emoji_xtract (egg-pals/system, Windows build done)
+ASSET | enemies_terumon | meadow/dunes/forest foes, 32x32 front, simple | beetle scorpion wolf mummy yeti ice_wisp fire_imp golem skeleton
+ASSET | enemies_clown | Mars clowns on foot, 32x32 | clown_grunt juggler balloon stilt jester ringmaster
+ASSET | vehicles_clown | clown cars, side view 48x32 | clown_car clown_bus clown_racer
+ASSET | props | strip HUD pieces 32x32 | portal chest_closed chest_open coin gem new_dot
+ASSET | equip_icons | HERO panel item icons 24x24 | weapon shield helm armor gloves boots trinket potion
+ASSET | backgrounds_terumon | 384x96 parallax bands, one per world | meadow dunes forest peaks ash_fields ruins void
+ASSET | backgrounds_mars | 384x96 parallax bands, one per zone | landing_pad dust_plains lab tunnels highway dome_city big_top
+# 2026-12-26 enemy sprites, 32x32 CSV, face LEFT, made by sprites/gen/gen_enemies.py (names e<mode><world>_<kind>; kind 0 walker 1 heavy 2 flyer 3 boss)
+ASSET | enemy_t0_meadow | terumon world 0 meadow | e00_0 e00_1 e00_2 e00_3
+ASSET | enemy_t1_dunes | terumon world 1 dunes | e01_0 e01_1 e01_2 e01_3
+ASSET | enemy_t2_forest | terumon world 2 forest | e02_0 e02_1 e02_2 e02_3
+ASSET | enemy_t3_peaks | terumon world 3 snow peaks | e03_0 e03_1 e03_2 e03_3
+ASSET | enemy_t4_ash | terumon world 4 ash volcano | e04_0 e04_1 e04_2 e04_3
+ASSET | enemy_t5_ruins | terumon world 5 ruins | e05_0 e05_1 e05_2 e05_3
+ASSET | enemy_t6_void | terumon world 6 void | e06_0 e06_1 e06_2 e06_3
+ASSET | enemy_c0_pad | clone/Mars world 0 landing pad | e10_0 e10_1 e10_2 e10_3
+ASSET | enemy_c1_dust | clone/Mars world 1 dust plains | e11_0 e11_1 e11_2 e11_3
+ASSET | enemy_c2_lab | clone/Mars world 2 lab | e12_0 e12_1 e12_2 e12_3
+ASSET | enemy_c3_tunnels | clone/Mars world 3 tunnels | e13_0 e13_1 e13_2 e13_3
+ASSET | enemy_c4_highway | clone/Mars world 4 highway | e14_0 e14_1 e14_2 e14_3
+ASSET | enemy_c5_dome | clone/Mars world 5 dome city | e15_0 e15_1 e15_2 e15_3
+ASSET | enemy_c6_bigtop | clone/Mars world 6 big top | e16_0 e16_1 e16_2 e16_3

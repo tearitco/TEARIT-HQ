@@ -13,7 +13,7 @@ sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-co
 #box-transactions { width: 410px; height: 205px; }
 #box-other        { width: 200px; height: 205px; }
 #box-balance      { width: 300px; height: 230px; }
-#box-news         { width: 706px; height: 230px; background-color: #ffffff; }
+#box-news         { width: 706px; height: 230px; }
 #box-quotes       { width: 314px; height: 230px; }
 #box-prices       { width: 300px; height: 200px; }
 #box-search       { width: 820px; height: 200px; }
@@ -53,9 +53,42 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-transactionsm { width: 307px; height: 150px; }
 #box-otherm        { width: 146px; height: 150px; }
 #box-balancem      { width: 225px; height: 170px; }
-#box-newsm         { width: 525px; height: 170px; background-color: #ffffff; }
+#box-newsm         { width: 525px; height: 170px; }
 #box-quotesm       { width: 235px; height: 170px; }
 #box-pricesm       { width: 225px; height: 160px; }
 #box-searchm       { width: 614px; height: 160px; }
 #box-watchm        { width: 146px; height: 160px; }
 .mid { font-family: px-Segoe UI; font-size: 16px; }
+
+.newsbox { background-color: #ffffff; }
+
+/* looks (Settings, Look). Colours only: sizes and places never change. The desk's renderer matches a class on the element
+   itself (no ancestor rules), so every element carries its role and the look's name: box-, btn-, title-, ink-, newsbox-.
+   Classic has no rules. Buy, sell and the yellow-on-black buttons keep their own colours. */
+/* muted on purpose: the owner asked for looks that are easy on the eyes, nothing fancy */
+.box-night     { background-color: #1c2128; border-color: #3a4450; }
+.btn-night     { color: #d8dde3; background-color: #2e3742; }
+.title-night   { color: #e6e9ed; background-color: #3b4a5c; }
+.ink-night     { color: #cdd3da; }
+.newsbox-night { background-color: #242a33; }
+.buy-night     { color: #e8f0e8; background-color: #2f6b45; }
+.sell-night    { color: #f4e8e8; background-color: #7a3b3b; }
+.gold-night    { color: #d8c98a; background-color: #262a30; border-color: #5a5540; }
+
+.box-paper     { background-color: #f1ece0; border-color: #b8ac94; }
+.btn-paper     { color: #2a2a2a; background-color: #e0d8c6; }
+.title-paper   { color: #2a2a2a; background-color: #cdbf9f; }
+.ink-paper     { color: #2a2a2a; }
+.newsbox-paper { background-color: #f7f3ea; }
+.buy-paper     { color: #14301c; background-color: #a9cfae; }
+.sell-paper    { color: #3a1414; background-color: #dcaea6; }
+.gold-paper    { color: #3a3216; background-color: #e3d9b4; border-color: #b8ac94; }
+
+.box-soft      { background-color: #d9dbde; border-color: #a9adb3; }
+.btn-soft      { color: #202224; background-color: #c5c8cd; }
+.title-soft    { color: #202224; background-color: #b3bac4; }
+.ink-soft      { color: #202224; }
+.newsbox-soft  { background-color: #e6e7e9; }
+.buy-soft      { color: #122a1a; background-color: #9cc3a5; }
+.sell-soft     { color: #331313; background-color: #d0a09a; }
+.gold-soft     { color: #2e2a18; background-color: #cfc9ae; border-color: #a9adb3; }

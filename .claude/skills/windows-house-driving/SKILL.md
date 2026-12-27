@@ -63,3 +63,6 @@ Signed: tomo (Claude on Windows).
 A running bar keeps the old code (the build renames the old exe). Restart with
 `_.monads/_.livedesk-taskbar/ops/run_khtpm_strip_win.ps1 new`, then check the window rectangle. Bottom bar is right
 when its bottom equals the Windows work area (1020 px here at 125%), seen 2026-12-25.
+
+## Click-test a desk without taking the screen (relay, verified 2026-12-27)
+Real clicks on a khtpm window need full screen control. The house relay does not. Work on a COPY of the app folder in a scratch directory (so the owner's saved state is untouched), launch it with its `button.ps1 run`, then append to `#.desktop/entity_menu_history/<pid>.txt` (under the copy's house root): one `KEY_PRESSED: <ascii>` line per digit of the nav number, then `KEY_PRESSED: 13`. Wait about 4 s, photograph with `shot.ps1 -Id <pid> -Out <png>`, and read the app's ledger to see what really ran. Nav numbers change with the open menu, so read the photo before choosing the next one. Stop only the PID you launched and its children.
