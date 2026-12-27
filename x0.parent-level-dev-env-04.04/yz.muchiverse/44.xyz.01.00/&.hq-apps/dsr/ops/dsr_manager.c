@@ -156,6 +156,11 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("%s (%s)  now %s  low %s  high %s", c->name, c->tick, money(c->price), money(lo), money(hi));
         for (int i = c->nh > 6 ? c->nh - 6 : 0; i < c->nh; i++) { char bar[41]; int k = hi > 0 ? (int)(c->hp[i] * 40 / hi) : 0; k = k < 1 ? 1 : k > 40 ? 40 : k; memset(bar, '|', (size_t)k); bar[k] = 0;
             LINE("%s %s  %s", i == c->nh - 1 ? "latest" : "month ", bar, money(c->hp[i])); }
+    } else if (!strcmp(d->report, "swaps")) {
+        *title = "INTEREST RATE SWAPS";
+        LINE("%s: prime %lld.%02lld%%, long %lld.%02lld%%, short %lld.%02lld%%", c->tick, d->rate / 100, d->rate % 100, dsr_longy(d) / 100, dsr_longy(d) % 100, dsr_shorty(d) / 100, dsr_shorty(d) % 100);
+        if (!c->swleft) LINE("Receive or pay today's rate as fixed, for a year");
+        else { long long w = dsr_swpay(d, c, 1); LINE("%s %lld.%02lld%% on %s, %d months left", c->swlong ? "Receives" : "Pays", c->swfix / 100, c->swfix % 100, money(c->swn), c->swleft); LINE("At today's rate it %s %s a month", w < 0 ? "pays" : "gets", money(w < 0 ? -w : w)); }
     } else if (!strcmp(d->report, "earnings")) {
         *title = "EARNINGS REPORT";
         LINE("%s (%s)", c->name, c->tick);
@@ -304,7 +309,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */

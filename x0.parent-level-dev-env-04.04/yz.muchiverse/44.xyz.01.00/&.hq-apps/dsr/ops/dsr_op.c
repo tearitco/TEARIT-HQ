@@ -70,6 +70,10 @@ int main(int argc, char **argv) {
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
+    else if (!strncmp(verb, "swap-", 5) && strlen(verb) == 8) {      /* swap-<p|l|s>-<r|p>: the company on screen, on its own net worth, for a year */
+        int k = verb[5], lg = verb[7] == 'r'; long long nt = c->book * (c->shares > 0 ? c->shares : d.shares);
+        if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else if (c->swleft) why = "That company already has a swap."; else snprintf(row, sizeof(row), "SWAP|%s|%c|%d|%lld|%lld", c->tick, k, lg, nt, dsr_swrate(&d, k)); }
+    else if (!strcmp(verb, "swapx")) { if (!c->swleft) why = "That company has no swap."; else snprintf(row, sizeof(row), "SWAPX|%s", c->tick); }
     else if (!strcmp(verb, "rumor")) {
         if (d.rumors >= 5) why = "No one in the media takes your rumors seriously any more."; else snprintf(row, sizeof(row), "RUMOR|%s", c->tick);
     }

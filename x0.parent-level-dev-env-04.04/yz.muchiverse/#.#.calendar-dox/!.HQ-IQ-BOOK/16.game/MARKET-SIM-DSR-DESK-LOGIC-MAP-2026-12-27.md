@@ -93,3 +93,6 @@ Three pages with a Next page button: `report-profile` (assets), `report-profile2
 
 ## Watch list Fill and Chart
 Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) lists the last month ends as bars; it is our own drawing, not the high-low chart of the reference game.
+
+## Interest Rate Swaps (Other Trans)
+`report-swaps`. For the company on screen, if you control it: `swap-<p|l|s>-<r|p>` (prime, long or short government rate; receive or pay fixed), `swapx` ends it. Rows `SWAP|`, `SWAPX|`. Our own simplifications: the notional is the company's net worth, the term is one year settled monthly, the other side always accepts at the current rate, and ending early settles the months left at today's rate. The reference game lets you choose amount and quarters and finds a counterparty who may counter.
