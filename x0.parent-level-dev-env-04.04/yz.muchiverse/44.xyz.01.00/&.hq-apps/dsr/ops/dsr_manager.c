@@ -281,6 +281,24 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             char roe[16] = "-"; if (book) snprintf(roe, sizeof(roe), "%lld%%", e * 100 / book);
             LINE("%s  grows %lld%% a year  return %s", m->ind, sales ? g / sales : 4, roe);
         }
+    } else if (!strcmp(d->report, "basis")) {
+        int n = 0; *title = "TAX BASIS INFO";
+        for (int i = 0; i < d->n; i++) if (d->co[i].held && n++ < 6) LINE("%s  cost %s  now %s", d->co[i].tick, money(d->co[i].paid), money(d->co[i].held * d->co[i].price));
+        if (!n) LINE("You hold no stock.");
+        LINE("%s: tax losses carried %s", c->tick, money(c->taxloss));
+    } else if (!strcmp(d->report, "advances")) {
+        int n = 0; *title = "LIST ADVANCES TO CORPS.";
+        for (int i = 0; i < d->n; i++) if (d->co[i].adv && n++ < 7) LINE("%s owes you %s", d->co[i].tick, money(d->co[i].adv));
+        if (!n) LINE("No company owes you an advance.");
+    } else if (!strcmp(d->report, "physical")) {
+        int n = 0; *title = "PHYSICAL COMMODITIES";
+        for (int k = 0; k < 5; k++) if (d->ah[k] && n++ < 7) LINE("You: %lld units of %s, cost %s", d->ah[k], dsr_kind[k].name, money(d->gcost[k]));
+        if (!n) LINE("You own no physical commodities.");
+    } else if (!strcmp(d->report, "coport") || !strcmp(d->report, "coopt") || !strcmp(d->report, "cofut") || !strcmp(d->report, "cophys")) {
+        static char t[64]; int n = 0; const char *w = d->report[2] == 'p' && d->report[3] == 'o' ? "PORTFOLIO" : d->report[2] == 'o' ? "OPTIONS" : d->report[2] == 'f' ? "FUTURES CONTRACTS" : "PHYSICAL COMMODITIES";
+        snprintf(t, sizeof(t), "%s: %s", c->tick, w); *title = t;
+        if (w[1] == 'O') { for (int j = 0; j < d->n; j++) if (c->own[j] && n++ < 7) LINE("%s  %lld shares  %s", d->co[j].tick, c->own[j], money(c->own[j] * d->co[j].price)); if (!n) LINE("It owns no stock."); }
+        else LINE("Companies on this desk hold none of these yet.");
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
         LINE("Price/worth, credit, P/E, return, yield");
@@ -326,14 +344,10 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         for (int i = 0; i < d->n_news; i++) LINE("%s", d->news[i]);
         if (!n) LINE("Nothing has happened yet.");
     } else if (!strcmp(d->report, "entity")) {
-        *title = "ENTITY INFO";
+        *title = "ENTITY RESEARCH MENU";
         LINE("%s (%s)", c->name, c->tick);
-        LINE("Shares out: %lld  You hold: %lld", c->shares, c->held);
-        LINE("Controlled by: %s%s", dsr_control(d, c) ? "you" : "nobody", c->ceo ? " (you are CEO)" : "");
-        LINE("Dividend %d.%02d a share  Productivity %d%%  Growth %d%%", c->div / 100, c->div % 100, c->prod, c->growth);
     } else if (!strcmp(d->report, "player")) {
-        *title = "SELECT PLAYER";
-        LINE("You are the only player in this game.");
+        *title = "ENTITY RESEARCH MENU (you)";
     } else if (!strcmp(d->report, "gameopt")) {
         *title = "GAME OPTIONS";
         LINE("Next new game starts with %d companies (Companies button).", d->next_n);
@@ -504,7 +518,11 @@ static void publish(const char *pkg) {
         int a = dsr_actor(&d), show = a >= 0 && !strcmp(d.report, "trade");
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ca=%d\nactor=%s\ntarget=%s\n", show, a >= 0 ? d.co[a].tick : "-", c->tick);
     }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\n", !strcmp(d.report, "entity"));
+    {      /* the reference game's indicator box; the index is our companies' value against the start, as 1000 */
+        long long now = 0, was = 0; for (int i = 0; i < d.n; i++) { now += d.co[i].price * d.co[i].shares; was += d.co[i].price_start * d.co[i].shares; }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "sindex=%lld\nprime=%lld.%02lld\nlongb=%lld.%02lld\nshortb=%lld.%02lld\ngdpg=%s%lld.%lld\n", was ? now * 1000 / was : 1000, d.rate / 100, d.rate % 100, dsr_longy(&d) / 100, dsr_longy(&d) % 100, dsr_shorty(&d) / 100, dsr_shorty(&d) % 100, d.growth < 0 ? "-" : "", llabs(d.growth) / 100, llabs(d.growth) % 100 / 10);
+    }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\nshow_pl=%d\n", !strcmp(d.report, "entity"), !strcmp(d.report, "player"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");

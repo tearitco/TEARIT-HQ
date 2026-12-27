@@ -141,3 +141,6 @@ Replaces the earlier "Antitrust Suit still dead" note. Each company has `sales=`
 
 ## Advances, Credit Info, Diagram of Holdings, Industrial Growth Rates
 Misc Menu: Advance to Corp. (`advance`, one step, to a company you control, earns prime) and Recall Advance (`recall-adv`). Entity Info: Credit Info and Diagram of Holdings. General: Industrial Growth Rates (every company grows 4% a year until its growth target is changed). Still not built: Name Change, Offer to Sell Stock, AutoPilot, fund fee, law firm choice, forgiving an advance. 2026-12-27: WSR itself was showing Not Responding, so nothing here was checked against the running game.
+
+## Entity Info (checked against the running game 2026-12-27)
+Company and player now have the two separate Entity Research Menus, same button names. New reports: Tax Basis Info, List Advances to Corps., Physical Commodities, and a company portfolio. The indicator box shows index, prime, long and short bond, crude, silver, gold, wheat, GDP growth and corn.

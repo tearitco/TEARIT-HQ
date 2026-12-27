@@ -134,3 +134,14 @@ Never copy: the Cheat menu (owner's rule).
 - The startup screens and new-game questions are barely described; we still need to watch or be shown them.
 - The formulas behind prices, credit ratings, CEO salary and rumor or lawsuit damage are not given. Anything we pick for those stays labelled as our own.
 - It says nothing about the "sell which first?" prompts we saw near bankruptcy.
+
+## Checked against the running game, 2026-12-27 (saved game 6, nothing saved)
+- Entity Research Menu, company: Research Report, Financial Profile, Earnings Report, List Shareholders, List Portfolio, Diagram of Holdings, Credit Info, Industry Summary, Industry Projection, Tax Basis Info, List Options, List Futures Contracts, Physical Commodities.
+- Entity Research Menu, player: Financial Profile, List Portfolio, Diagram of Holdings, Credit Info, Tax Basis Info, List Advances to Corps., List Options, List Futures Contracts, Physical Commodities, My Corporations.
+- Misc Menu, company: Borrow Money, Repay Loan, Stock Split, Reverse Split, Name Change, Offer To Sell Stock, Offer To Sell Assets.
+- Buy / Sell menu, company: Buy Stock, Sell Stock, Merger, Greenmail, LBO, Buy Corporate Assets, Sell Corporate Assets, Buy and Sell Call Options, Buy and Sell Put Options, Trade Futures, Trade Commodities.
+- Settings: Ticker Speed, Currency, Cheat Mode, Select Law Firm, Suppress Popups, Suppress Earn Rept., AutoSave, Exercise Options?, Make Physical Delivery?, Take Physical Delivery?, Sweep Cash to Repay Loan?, Stock Chart Size, AutoAdd To StreamList, AutoPilot.
+- Game Options: High Score, Customizer Utility, Updates, WSR Forum, Online Tutorial, Order WSR Manual, Speculator game.
+- Opening a saved game first asks "Do you want to continue the last game you were playing?" with its number.
+
+Desk now mirrors both Entity Research Menus and the indicator box (our stock index is our companies' value, 1000 at the start: our own figure). Still to mirror: Name Change, Offer To Sell Stock and Assets, Sell Corporate Assets, the Settings switches.
