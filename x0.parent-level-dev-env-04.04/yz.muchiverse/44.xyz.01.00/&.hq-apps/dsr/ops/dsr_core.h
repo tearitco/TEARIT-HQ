@@ -334,7 +334,7 @@ static void dsr_settle(Dsr *d) {
 
 static int dsr_load(const char *pkg, Dsr *d) {
     char path[4096], ln[256], verb[8], tick[12]; long long qty, cents;
-    memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100; d->speed = 50; d->mid = 1; d->shares = 1000; d->max_moves = 5; d->nbots = DSR_BOTS;
+    memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100; d->speed = 50; d->mid = 1; d->look = 1; d->shares = 1000; d->max_moves = 5; d->nbots = DSR_BOTS;
     snprintf(path, sizeof(path), "%s/companies.pdl", pkg);
     FILE *f = fopen(path, "r"); if (!f) return 0;
     while (fgets(ln, sizeof(ln), f)) {
@@ -354,7 +354,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (d->all < DSR_MAX && sscanf(ln, "COMPANY | %11s", c.tick) == 1 && dsr_company(pkg, &c)) d->co[d->all++] = c;
     }
     fclose(f);
-    dsr_reset(d, 0); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game. Find a cheap company, buy, then end the month.");
+    dsr_reset(d, 0); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game. Find a cheap company, buy, then end your turn.");
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     f = fopen(path, "r"); if (!f) return d->n > 0;
     while (fgets(ln, sizeof(ln), f)) {

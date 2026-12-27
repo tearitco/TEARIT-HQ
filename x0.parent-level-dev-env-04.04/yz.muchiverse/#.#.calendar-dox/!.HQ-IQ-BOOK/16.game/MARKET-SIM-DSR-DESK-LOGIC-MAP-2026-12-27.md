@@ -84,3 +84,6 @@ A named loan in a list shows: borrower, amount, rating, yearly rate, offer price
 | Tests | `&.widgits/_shared-lib/harness/cases/dsr_market.pdl` |
 
 Add a button to this map in the same commit that adds it to the desk.
+
+## Opening it again (Windows)
+Choosing the desk from Toys again opens another window and leaves the open one alone, the way cli-hq opens a new terminal. The first window plays the saved game in `state/`. The others keep their own games in `instances/2`, `instances/3` and so on, reused when free. Linux `button.sh` still closes the old window. Night is the default look.

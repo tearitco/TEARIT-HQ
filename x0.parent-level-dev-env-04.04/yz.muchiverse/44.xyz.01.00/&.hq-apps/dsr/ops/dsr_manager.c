@@ -366,7 +366,8 @@ static long long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "Usage: dsr_manager.+x <house_root>\n"); return 1; }
     char pkg[PB], ledger[PB];
-    snprintf(pkg, sizeof(pkg), "%s/&.hq-apps/dsr", argv[1]);
+    if (argc > 2 && argv[2][0]) snprintf(pkg, sizeof(pkg), "%s", argv[2]);      /* the window's own folder: a second window has its own game */
+    else snprintf(pkg, sizeof(pkg), "%s/&.hq-apps/dsr", argv[1]);
     snprintf(ledger, sizeof(ledger), "%s/state/ledger.txt", pkg);
     struct stat st; long long seen = -1, last_day = now_ms();
     publish(pkg);
