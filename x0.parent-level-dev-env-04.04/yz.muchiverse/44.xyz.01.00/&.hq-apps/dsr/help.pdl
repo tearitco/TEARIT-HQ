@@ -140,5 +140,10 @@ TOPIC | Offers and names
 LINE | Misc Menu: offer stock or assets at 5% off.
 LINE | Offers lapse at quarter end. Cancel under For
 LINE | Sale Items. Name Change: type Name, SYM.
+TOPIC | Selling options short
+LINE | Sell Call or Sell Put with none held opens the
+LINE | short list. You are paid now and owe the gain
+LINE | if it ends in the money. Limit: twice your net
+LINE | worth. Under a third, it is bought back for you.
 TOPIC | Not built yet
-LINE | Writing options.
+LINE | Exchange-traded funds and their advisor fee.

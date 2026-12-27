@@ -198,7 +198,7 @@ EXPECT_EXIT | 3 | at-the-money-is-not-exercised
 RUN | $T/op | opt-sell-call | $T
 EXPECT_EXIT | 0 | sells-it-back
 RUN | $T/op | opt-sell-put | $T
-EXPECT_EXIT | 3 | no-put-held
+EXPECT_EXIT | 0 | no-put-held-opens-the-short-list
 RUN | $T/op | fbuy-1 | $T
 EXPECT_EXIT | 0 | buys-a-gold-future
 RUN | $T/op | fsell-1 | $T
@@ -809,3 +809,42 @@ RUN | $T/op | month | $T
 EXPECT_EXIT | 0 | m3
 RUN | $T/op | load-1 | $T
 EXPECT_EXIT | 0 | the-quarter-was-saved
+CASE    | sell-options-short
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | opt-cover-call | $T
+EXPECT_EXIT | 3 | nothing-sold-to-buy-back
+RUN | $T/op | wcall-3 | $T
+EXPECT_EXIT | 0 | paid-for-a-call
+RUN | $T/op | opt-exercise-call | $T
+EXPECT_EXIT | 3 | you-cannot-exercise-what-you-sold
+RUN | $T/op | opt-cover-call | $T
+EXPECT_EXIT | 0 | buys-it-back
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=999978 | the-round-trip-costs-only-the-fees
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-1
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-2
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-3
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-4
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-5
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-6
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-7
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-8
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-9
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 0 | contract-10
+RUN | $T/op | wcall-12 | $T
+EXPECT_EXIT | 3 | a-tenth-of-the-shares-is-the-limit

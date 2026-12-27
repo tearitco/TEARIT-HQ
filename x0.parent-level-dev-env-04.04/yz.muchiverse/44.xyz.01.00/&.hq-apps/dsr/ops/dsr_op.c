@@ -166,14 +166,26 @@ int main(int argc, char **argv) {
     }
     else if (!strncmp(verb, "call-", 5) || !strncmp(verb, "put-", 4)) {      /* buy 1% of the shares' worth of options at today's price, 1 3 6 or 12 months */
         int put = verb[0] == 'p', m = atoi(verb + (put ? 4 : 5)); long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
-        for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put) have += d.opt[i].qty;
+        for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty > 0) have += d.opt[i].qty;
         if (m < 1 || m > 12 || !c->shares) why = "No options are offered."; else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares."; else if (d.cash < dsr_cost(&d, q, pr)) why = "Not enough cash for those options.";
         else snprintf(row, sizeof(row), "OPT|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);
     }
+    else if (!strncmp(verb, "wcall-", 6) || !strncmp(verb, "wput-", 5)) {      /* sell an option short: today's price as the strike, 1% of the shares */
+        int put = verb[1] == 'p', m = atoi(verb + (put ? 5 : 6)), free_ = 0; long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
+        for (int i = 0; i < DSR_NOPT; i++) { if (!d.opt[i].on) free_ = 1; else if (d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty < 0) have -= d.opt[i].qty; }
+        if (m < 1 || m > 12 || !c->shares || pr <= 0) why = "No options are offered.";
+        else if (put && (c->price < 500 || c->price > 100000)) why = "Puts are not written on stock under 5.00 or over 1000.00.";
+        else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares.";
+        else if (!free_) why = "You already have too many options open.";
+        else if (dsr_shortopts(&d) + q * pr > 2 * dsr_adjworth(&d)) why = "Your short options would pass twice your net worth.";
+        else snprintf(row, sizeof(row), "OPTW|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);
+    }
     else if (!strncmp(verb, "opt-", 4)) {      /* opt-sell-call, opt-sell-put, opt-exercise-call, opt-exercise-put: the oldest one on this company */
         int ex = verb[4] == 'e', put = strstr(verb, "-put") != NULL, n = -1;
-        for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && (n < 0 || d.opt[i].exp < d.opt[n].exp)) n = i;
-        if (n < 0) why = "You hold no such option on this company."; else if (ex && !dsr_intrinsic(&d, n)) why = "That option is not in the money."; else snprintf(row, sizeof(row), "OPTX|%d|%c", n, ex ? 'E' : 'S');
+        int back = verb[4] == 'c';      /* opt-cover-call, opt-cover-put: buy back one you sold short */
+        for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && (back ? d.opt[i].qty < 0 : d.opt[i].qty > 0) && (n < 0 || d.opt[i].exp < d.opt[n].exp)) n = i;
+
+        if (n < 0 && verb[4] == 's') snprintf(row, sizeof(row), "REPORT|write"); else if (n < 0) why = back ? "You have sold no such option short on this company." : "You hold no such option on this company."; else if (ex && !dsr_intrinsic(&d, n)) why = "That option is not in the money."; else snprintf(row, sizeof(row), "OPTX|%d|%c", n, ex ? 'E' : 'S');
     }
     else if (!strncmp(verb, "fbuy-", 5) || !strncmp(verb, "fsell-", 6)) {      /* one futures contract; Sell with none held opens a short */
         int buy = verb[1] == 'b', f = atoi(verb + (buy ? 5 : 6));
