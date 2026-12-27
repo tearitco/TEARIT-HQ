@@ -78,3 +78,7 @@ The computer-use `screenshot` minimizes EVERY window not on its allowlist: LyfeD
 - Renderer: a CSS `width` on a `<tab>` is now a MINIMUM (the focused [>]N. chip is wider, so "MENU" flickered "ME..."). Tabs otherwise size to chip + text and ignore CSS width.
 - When new XHTPM keys are used before the new ab_op is installed the live window hides them (blank sidebar): install the exe first, or publish before editing the layout.
 - Headless balance test: copy the app's `sprites/` to a scratch dir, `ab_op new terumon 2 <dir>`, loop `ab_op tick <dir>`, read `state/game.txt` and `ledger.txt` (about 60 ms per tick on Windows).
+
+## No tab bar: nav items live in the sidebar (owner 2026-12-26)
+- Main page has NO `<tabbar>`; the sidebar holds, top to bottom: the info toggle (`<`/`>`), MENU, then the stat lines. The MENU page's sidebar holds BACK. Collapsed sidebar = `.side-min {width:58px}` with only the toggle item left (MENU + texts use `show="${side_full}"`), so it stays clickable. Removing the bar frees ~22px: window 446x174 (a window size change only applies on a fresh launch, not on live reparse).
+- Nav numbers: the footer picks come first (1..), sidebar items after (8, 9 ...). Relay test: `KEY_PRESSED: 57` + `13` = nav 9 (MENU), `49` + `13` = nav 1.

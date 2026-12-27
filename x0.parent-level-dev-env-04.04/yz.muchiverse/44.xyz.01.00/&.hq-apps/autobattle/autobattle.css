@@ -1,11 +1,8 @@
-.autobattle { width: 430px; height: 178px; }
+.autobattle { width: 446px; height: 174px; }
 .ab-narrow { width: 340px; }
 .sidebar { width: 92px; }
-.side-min { width: 6px; }
+.side-min { width: 58px; }
 .ab-canvas { width: 320px; height: 96px; }
 .pchq-footer { height: 28px; background-color: #181818; }
 .pchq-ft { background-color: #181818; color: #cfe8ff; width: 62px; height: 24px; padding: 0; border: 0; }
 .pchq-ft.active { background-color: #2f5f8f; }
-#menubtn { width: 124px; }
-#backbtn { width: 124px; }
-#sidetab { width: 64px; }
