@@ -115,7 +115,7 @@ The owner gave us the official help document of the reference game (7058 lines, 
 
 In rough order of how often the owner's style of play would meet them:
 
-1. Database Search with the 11 tests, and Recall (we have only the "cheap" list).
+1. Database Search: built 2026-12-27 with 8 tests and Recall. Not built: coming earnings, management, analyst rating, supply and demand, public only, market cap maximum.
 2. Merger, greenmail, LBO.
 3. Prepay Income Tax.
 4. Short selling and writing options.

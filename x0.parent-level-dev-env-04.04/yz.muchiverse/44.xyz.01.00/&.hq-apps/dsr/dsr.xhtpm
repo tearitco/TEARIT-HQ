@@ -285,6 +285,62 @@
 <item label="Next page" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${hp_next}'"/>
 </row>
 </repeat>
+<repeat count="${show_gn}" bind="gn">
+<row class="toolbar ${tc}">
+<item label="Database Search" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-search'"/>
+</row>
+</repeat>
+<repeat count="${show_db}" bind="fl">
+<row class="toolbar ${tc}">
+<item label="${f0}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-0'"/>
+<item label="${f1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-1'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${f2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-2'"/>
+<item label="${f3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${f4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-4'"/>
+<item label="${f5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-5'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${f6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-6'"/>
+<item label="${f7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-7'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Display Results" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-results'"/>
+<item label="Clear all tests" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-x'"/>
+</row>
+</repeat>
+<repeat count="${show_rs}" bind="rs">
+<row class="toolbar ${tc}">
+<item label="Change tests" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-search'"/>
+</row>
+</repeat>
+<repeat count="${r0}" bind="row0">
+<row class="toolbar ${tc}">
+<item label="${db_0_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_0_tick}'"/>
+<item label="${db_1_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_1_tick}'"/>
+</row>
+</repeat>
+<repeat count="${r1}" bind="row1">
+<row class="toolbar ${tc}">
+<item label="${db_2_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_2_tick}'"/>
+<item label="${db_3_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_3_tick}'"/>
+</row>
+</repeat>
+<repeat count="${r2}" bind="row2">
+<row class="toolbar ${tc}">
+<item label="${db_4_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_4_tick}'"/>
+<item label="${db_5_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_5_tick}'"/>
+</row>
+</repeat>
+<repeat count="${r3}" bind="row3">
+<row class="toolbar ${tc}">
+<item label="${db_6_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_6_tick}'"/>
+<item label="${db_7_label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${db_7_tick}'"/>
+</row>
+</repeat>
 <repeat count="${n_ln}" bind="ln">
 <row class="toolbar ${tc}">
 <item label="${ln.label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${ln.act}'"/>
@@ -537,7 +593,7 @@
 <row class="toolbar ${tc}">
 <item label="Financial Profile" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
 <item label="List Options" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-options'"/>
-<item label="Recall Search" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-recall'"/>
+<item label="Recall Search" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-results'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Earnings Report" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>

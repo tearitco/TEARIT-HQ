@@ -206,6 +206,14 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("%s: company tax %lld%%, debt %lld%% of GDP. You paid %s", d->gov, d->tax, d->gdebt / 100, money(d->paid_tax));
             LINE("Estimated tax paid in this year: %s", money(d->prepaid));
         }
+    } else if (!strcmp(d->report, "search")) {
+        *title = "DATABASE SEARCH";
+        int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
+        LINE("%d of %d companies pass. A press steps a test.", hits, d->n);
+    } else if (!strcmp(d->report, "results")) {
+        *title = "DATABASE SEARCH RESULTS";
+        int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
+        LINE("%d of %d pass%s. Press one to select it.", hits, d->n, hits > 8 ? ", first 8 shown" : "");
     } else if (!strcmp(d->report, "liquidate")) {
         *title = "TAXABLE LIQUIDATION";
         LINE("This closes %s and pays its book value to the holders.", c->name);
@@ -376,6 +384,22 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hm=%d\nshow_hp=%d\nhp_next=report-help%d\n", h && !page, h && page, page < np ? page + 1 : 1);
     }
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
+    {      /* the database search: its eight tests and the companies that pass them */
+        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds"};
+        int on = !strcmp(d.report, "search"), res = !strcmp(d.report, "results"), n = 0;
+        for (int k = 0; on && k < DSR_NFLT; k++) { int v = dsr_fltv[k][d.flt[k]]; char t[32];
+            if (!v) snprintf(t, sizeof(t), "off");
+            else if (k == 4) snprintf(t, sizeof(t), "%d+", v);
+            else if (k == 5) snprintf(t, sizeof(t), "%d yr", v);
+            else if (k == 6) snprintf(t, sizeof(t), "%s", v == 1 ? "BBB" : v == 2 ? "A" : "AAA");
+            else if (k == 7) snprintf(t, sizeof(t), "yes");
+            else snprintf(t, sizeof(t), "%d%s", v, k == 1 ? "" : "%");
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "f%d=%s: %s\n", k, nm[k], t); }
+        for (int i = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m)) continue;
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_tick=%s\ndb_%d_label=%s  %s  %lld%%\n", n, m->tick, n, m->tick, money(m->price), m->book ? m->price * 100 / m->book : 0); n++; }
+        for (int k = 0; k < 8; k++) if (k >= n) off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_label=-\ndb_%d_tick=%s\n", k, k, d.co[d.pick].tick);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "market"));
+    }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");

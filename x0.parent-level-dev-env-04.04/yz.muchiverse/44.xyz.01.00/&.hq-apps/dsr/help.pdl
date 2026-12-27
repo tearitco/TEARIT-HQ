@@ -35,6 +35,9 @@ PAGE
 LINE | Fill adds the stocks you own or control.
 LINE | Chart shows the price at recent month ends.
 LINE | Swaps trade a fixed rate for the moving one for a year.
+PAGE
+LINE | General has Database Search: press a test to set it, and
+LINE | press a company that passes to select it.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
 LINE | Management: elect yourself chief executive first.

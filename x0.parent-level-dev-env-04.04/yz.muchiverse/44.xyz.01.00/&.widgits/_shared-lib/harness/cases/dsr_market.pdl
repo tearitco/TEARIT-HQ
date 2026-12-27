@@ -532,3 +532,23 @@ EXPECT_OUT | month=7 cash=999500 debt=0 | no-day-has-passed-yet
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | day=1 report= | two-and-a-half-idle-quarters-end-the-turn
+CASE    | database-search
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | show | $T
+EXPECT_OUT | db=10 | with-no-tests-all-ten-pass
+RUN | $T/op | filt-2 | $T
+RUN | $T/op | filt-2 | $T
+RUN | $T/op | filt-2 | $T
+RUN | $T/op | filt-2 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=3 | price-at-most-80-percent-of-book
+RUN | $T/op | filt-7 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=0 | a-new-game-has-no-bonds
+RUN | $T/op | filt-x | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=10 | clear-brings-all-back

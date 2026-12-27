@@ -77,7 +77,8 @@ int main(int argc, char **argv) {
     if (!dsr_load(pkg, &d)) { fprintf(stderr, "dsr_op: no companies in %s/companies.pdl\n", pkg); return 1; }
     DsrCo *c = &d.co[d.pick];
     if (!strcmp(verb, "show")) {
-        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid);
+        int db = 0; for (int i = 0; i < d.n; i++) db += dsr_match(&d, &d.co[i]);
+        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld db=%d\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid, db);
         return 0;
     }
     if (!strcmp(verb, "clock")) { if (d.on && argc > 3) clock_sync(pkg, atoll(argv[3]), 0); return 0; }
@@ -127,6 +128,7 @@ int main(int argc, char **argv) {
         static const int steps[] = {1, 10, 25, 50, 75, 100}; int k = 0; while (k < 6 && steps[k] <= d.speed) k++;
         snprintf(row, sizeof(row), "SPEED|%d", steps[k < 6 ? k : 0]);
     }
+    else if (!strncmp(verb, "filt-", 5)) snprintf(row, sizeof(row), "FILT|%d", verb[5] == 'x' ? -1 : atoi(verb + 5));
     else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */
     else if (!strncmp(verb, "abuy-", 5) || !strncmp(verb, "asell-", 6)) {      /* a commodity or government bond, one lot */
         int buy = verb[1] == 'b', k = atoi(verb + (buy ? 5 : 6));

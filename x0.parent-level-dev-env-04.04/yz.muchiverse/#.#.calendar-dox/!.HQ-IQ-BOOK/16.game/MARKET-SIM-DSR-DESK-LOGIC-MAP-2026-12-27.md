@@ -110,3 +110,8 @@ The first button on the top row (it was New game). `report-file`: New Game (`new
 
 - A turn holds 5 transactions. Passing time takes one at mid quarter and one at quarter end, so an idle turn ends after two and a half quarters.
 - Each quarter end takes living expenses (`LIVING` in `companies.pdl`, cents) and an estimated tax payment up to 90% of the tax to date.
+
+## Database Search (General, or Recall Search for the results)
+- General, then Database Search (`report-search`): eight tests, each press steps one value and then off (`filt-0` to `filt-7`, `filt-x` clears; ledger rows `FILT|`). Free, no transaction.
+- Display Results, or Recall Search on the main screen (`report-results`): up to 8 passing companies; press one to select it.
+- Rules in `dsr_match` (`ops/dsr_core.h`). Earnings are our own measure: change in book value over the last year plus the dividend.
