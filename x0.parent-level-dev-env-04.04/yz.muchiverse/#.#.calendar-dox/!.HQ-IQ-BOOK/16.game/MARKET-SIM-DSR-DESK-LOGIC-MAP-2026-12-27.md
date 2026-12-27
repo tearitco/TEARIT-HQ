@@ -17,7 +17,7 @@ Nothing on screen is stored anywhere else. A list or menu button pressed again c
 | Top | New game, Companies, Game Options, Settings, Help, TICKER | `new`, `size`, `report-gameopt`, `report-settings`, `report-help`, `ticker` |
 | Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `report-player`, `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
 | Transactions | Buy Stock, Sell Stock, Buy or Sell, Management, Financing, Other Trans, Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
-| Other | END TURN, Misc Menu, Chart | `end-turn`, not built, not built |
+| Other | END TURN, Misc Menu, Chart | `end-turn`, `report-misc`, `report-chart` |
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
 | Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
 
@@ -115,3 +115,6 @@ The first button on the top row (it was New game). `report-file`: New Game (`new
 - General, then Database Search (`report-search`): eight tests, each press steps one value and then off (`filt-0` to `filt-7`, `filt-x` clears; ledger rows `FILT|`). Free, no transaction.
 - Display Results, or Recall Search on the main screen (`report-results`): up to 8 passing companies; press one to select it.
 - Rules in `dsr_match` (`ops/dsr_core.h`). Earnings are our own measure: change in book value over the last year plus the dividend.
+
+## Misc Menu (free, no transaction)
+Stock Split 2 or 4 for 1 (`split-2`, `split-4`), Reverse Split 1 for 10 (`rsplit-10`), Prepay Income Tax (`prepay`), Borrow Money, Repay Loan. Splits need control. A press prepays 1,000.00 at most, and no more than 20% of net worth or cash plus unused credit. Not built here: name change, advance to a company and recall, other split sizes, automatic splits.

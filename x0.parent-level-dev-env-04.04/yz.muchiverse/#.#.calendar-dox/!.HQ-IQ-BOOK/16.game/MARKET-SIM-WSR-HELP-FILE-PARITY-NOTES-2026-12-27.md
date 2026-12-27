@@ -117,10 +117,10 @@ In rough order of how often the owner's style of play would meet them:
 
 1. Database Search: built 2026-12-27 with 8 tests and Recall. Not built: coming earnings, management, analyst rating, supply and demand, public only, market cap maximum.
 2. Merger, greenmail, LBO.
-3. Prepay Income Tax.
+3. Prepay Income Tax: built 2026-12-27 (fixed step, you do not choose the amount).
 4. Short selling and writing options.
 5. CEO bonus and executive options.
-6. Stock split, reverse split, name change, advance to company and recall.
+6. Name change, advance to company and recall.
 7. Physical storage cost, spoilage, delivery settings.
 8. Settings toggles: suppress popups and earnings reports, autosave, sweep cash to loan, autopilot.
 9. Antitrust suit, law firm choice, tax-free liquidation, fund advisor fee, insurer subprime detail.

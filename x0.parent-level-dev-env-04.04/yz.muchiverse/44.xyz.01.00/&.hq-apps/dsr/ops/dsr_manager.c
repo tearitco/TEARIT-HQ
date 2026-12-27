@@ -126,7 +126,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "RESEARCH REPORT";
         LINE("%s (%s)", c->name, c->tick);
         LINE("Price %s    Book value %s    Price to book %lld%%", money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0);
-        LINE("Price since the game began: %s", money(c->price - c->price0));
+        LINE("Price since the game began: %s", money(c->price - c->price_start));
         LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
         LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
     } else if (!strncmp(d->report, "profile", 7)) {      /* three pages, in the order of the game this desk is modelled on: assets, what is owed, the stock */
@@ -152,7 +152,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         } else {
             long long lo = c->hp[0], hi = c->hp[0];
             for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
-            LINE("Net worth a share %s (%s at the start)", money(c->book), money(c->book0));
+            LINE("Net worth a share %s (%s at the start)", money(c->book), money(c->book_start));
             LINE("Price %s   Month-end low %s, high %s", money(c->price), money(lo), money(hi));
             LINE("Shares %lld   Total value %s", sh, money(c->price * sh));
             LINE("Dividend a share %s   Debt to equity %s", money(c->div), money(eq ? (owed - c->reserve) * 100 / eq : 0));
@@ -214,6 +214,10 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "DATABASE SEARCH RESULTS";
         int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
         LINE("%d of %d pass%s. Press one to select it.", hits, d->n, hits > 8 ? ", first 8 shown" : "");
+    } else if (!strcmp(d->report, "misc")) {
+        *title = "MISC MENU (free, no transaction used)";
+        LINE("%s at %s. Splits need control.", c->tick, money(c->price));
+        LINE("Tax prepaid this year: %s", money(d->prepaid));
     } else if (!strcmp(d->report, "liquidate")) {
         *title = "TAXABLE LIQUIDATION";
         LINE("This closes %s and pays its book value to the holders.", c->name);
@@ -398,7 +402,7 @@ static void publish(const char *pkg) {
         for (int i = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m)) continue;
             off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_tick=%s\ndb_%d_label=%s  %s  %lld%%\n", n, m->tick, n, m->tick, money(m->price), m->book ? m->price * 100 / m->book : 0); n++; }
         for (int k = 0; k < 8; k++) if (k >= n) off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_label=-\ndb_%d_tick=%s\n", k, k, d.co[d.pick].tick);
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "market"));
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_mi=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);

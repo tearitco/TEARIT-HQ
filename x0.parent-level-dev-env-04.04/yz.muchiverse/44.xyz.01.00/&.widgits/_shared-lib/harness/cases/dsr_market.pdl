@@ -552,3 +552,34 @@ EXPECT_OUT | db=0 | a-new-game-has-no-bonds
 RUN | $T/op | filt-x | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | db=10 | clear-brings-all-back
+CASE    | stock-split
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | split-2 | $T
+EXPECT_EXIT | 3 | no-split-without-control
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | split-2 | $T
+EXPECT_EXIT | 0 | splits
+RUN | $T/op | show | $T
+EXPECT_OUT | price=1225 held=400 | price-halves-and-shares-double
+RUN | $T/op | split-10 | $T
+EXPECT_EXIT | 3 | not-below-three
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | price=2450 held=0 | a-new-game-undoes-it
+CASE    | prepay-income-tax
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | prepay | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=900000 | the-cash-leaves
+EXPECT_OUT | prepaid=100000 | and-is-held-as-prepaid-tax
