@@ -126,3 +126,6 @@ Added 2026-12-27: Who's Ahead? (you and the computer players by net worth) and I
 
 ## Short selling (Buy or Sell)
 Sell Stock Short (`short`) and Cover Short Position (`cover`), one lot a press, player only. Price changes move cash. You may short 20% of a company, all shorts half the public shares; net worth must be half the short value to open and a third to keep it, else forced buybacks. Liquidation forces a cover. Not built: paying dividends on borrowed shares, price push from short trades.
+
+## LBO (Buy or Sell)
+`lbo`: a company you control buys one lot of its own stock from the public at 25% over market; banks and insurers need an A rating; at most half its net worth a press (our limit). Merger and Greenmail are not built: both need companies to own stock in other companies, which the desk does not have yet.

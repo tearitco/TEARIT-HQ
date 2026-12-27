@@ -43,6 +43,9 @@ LINE | prepaying income tax. None of these uses a transaction.
 PAGE
 LINE | Buy or Sell: Sell Stock Short bets a price will fall.
 LINE | Cover Short Position buys it back. Losses have no limit.
+PAGE
+LINE | LBO, under Buy or Sell: a company you control buys
+LINE | back a lot of its own stock at 25% over the price.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
 LINE | Management: elect yourself chief executive first.
