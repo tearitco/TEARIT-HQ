@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🐾⚔️ Page 1 — terumon-auto (2026-12-26)</title><link rel="stylesheet" href="autobattles.css"></head><body>
+<div class="shell"><aside><div class="brand">📖 BOOK<strong>autobattles ⚔️</strong></div><a class="nav" href="0.autobattles-book-plan-and-roadmap-2026-12-26.html">🗺️ Plan & roadmap</a><a class="nav on" href="1.terumon-auto-2026-12-26.html">🐾 terumon-auto</a><a class="nav" href="2.clone-auto-2026-12-26.html">🔫 clone-auto</a><a class="nav" href="3.reference-dps-and-taskbarhero-2026-12-26.html">👀 References</a><a class="nav" href="4.menus-and-drag-drop-in-nav-relay-2026-12-26.html">🖱️ Menus + drag/drop</a><a class="nav" href="9.skill-autobattle-reference-games.html">🧰 Skill</a>
+<p class="meta">2026-12-26 · XO / house<br>🧪 plan · no game code yet</p></aside>
+<main><article><h1 id="-page-1--terumon-auto-2026-12-26">🐾⚔️ Page 1 — <code>terumon-auto</code> (2026-12-26)</h1>
+<p>📖 Book <strong>autobattles</strong> · ⬅️ <a href="0.autobattles-book-plan-and-roadmap-2026-12-26.html">plan &amp; roadmap</a> · ➡️ <a href="2.clone-auto-2026-12-26.html">clone-auto</a></p>
+<blockquote>🎯 <strong>One line:</strong> pick <strong>1 of our 10 Terumon</strong>, watch it side-scroll through worlds, auto-fight, collect chests, equip gear, and grow with RPG Maker curves — all the way to a mapped end.</blockquote>
+<hr>
+<h2 id="-1-the-cast-10-terumon-">🎭 1. The cast: 10 Terumon 🎨</h2>
+<p>📖 Art found in <code>…/08-roadmap/design-docs/terumon-dev/assets/</code> (copied to <code>autobattles-shots/terumon/</code>). Colours 📖, names/roles below are what is known vs proposed.</p>
+<table><thead><tr><th>#</th><th>🖼️</th><th>🎨</th><th>📛 Name</th><th>🎭 Role (🧪 PLAN)</th></tr></thead><tbody><tr><td>01</td><td><em class="shot">📸 red <span>(kept in XO: autobattles-shots/terumon/teru_01_red.png)</span></em></td><td>🔴 red</td><td><strong>ember</strong> 🤔</td><td>🔥 striker — high attack, low guard</td></tr><tr><td>02</td><td><em class="shot">📸 orange <span>(kept in XO: autobattles-shots/terumon/teru_02_orange.png)</span></em></td><td>🟠 orange</td><td>❓ <em>unnamed</em></td><td>💪 brawler — melee, regen on hit</td></tr><tr><td>03</td><td><em class="shot">📸 yellow <span>(kept in XO: autobattles-shots/terumon/teru_03_yellow.png)</span></em></td><td>🟡 yellow</td><td>❓ <em>unnamed</em></td><td>⚡ speedster — fast attacks, fragile</td></tr><tr><td>04</td><td><em class="shot">📸 green <span>(kept in XO: autobattles-shots/terumon/teru_04_green.png)</span></em></td><td>🟢 green</td><td><strong>solvent</strong> 🤔</td><td>☠️ corroder — damage-over-time</td></tr><tr><td>05</td><td><em class="shot">📸 blue <span>(kept in XO: autobattles-shots/terumon/teru_05_blue.png)</span></em></td><td>🔵 blue</td><td><strong>glacine</strong> 🤔</td><td>❄️ frost caster — slows enemies</td></tr><tr><td>06</td><td><em class="shot">📸 purple <span>(kept in XO: autobattles-shots/terumon/teru_06_purple.png)</span></em></td><td>🟣 purple</td><td><strong>murmur</strong> 🤔</td><td>🌀 hexer — debuffs and status</td></tr><tr><td>07</td><td><em class="shot">📸 pink <span>(kept in XO: autobattles-shots/terumon/teru_07_pink.png)</span></em></td><td>🩷 pink</td><td>❓ <em>unnamed</em></td><td>💖 supporter — heals the squad</td></tr><tr><td>08</td><td><em class="shot">📸 black <span>(kept in XO: autobattles-shots/terumon/teru_08_black.png)</span></em></td><td>⚫ black</td><td>❓ <em>unnamed</em></td><td>🗡️ shadow — crits, dodge</td></tr><tr><td>09</td><td><em class="shot">📸 white <span>(kept in XO: autobattles-shots/terumon/teru_09_white.png)</span></em></td><td>⚪ white</td><td>❓ <em>unnamed</em></td><td>🛡️ guardian — shields</td></tr><tr><td>10</td><td><em class="shot">📸 brown <span>(kept in XO: autobattles-shots/terumon/teru_10_brown.png)</span></em></td><td>🟤 brown</td><td>❓ <em>unnamed</em></td><td>🪨 tank — huge HP</td></tr></tbody></table>
+<p>🤔 <strong>How I matched names to colours:</strong> the four named seeds in <code>terumon-dev/seeds/</code> carry a colour glyph in their <code>pal.pdl</code> (<code>🔴 ember</code>, <code>🔵 glacine</code>, <code>🟣 murmur</code>, <code>🟢 solvent</code>) 📖; I mapped each glyph to the same-colour PNG. The seed numbers (001–004) <strong>don't</strong> match the art numbers (01, 05, 06, 04), so this is an inference — ❓ owner please confirm. ❓ <strong>The other six names are not in the repo</strong> (I found only four seeds). 🧶 The art shows each Terumon as a fuzzy colour-coded <strong>dustball</strong> 👁️ — matching the <code>dustball_state.pdl</code> in each seed 📖, so the battle sprite and the pet are the same creature.</p>
+<blockquote>⚠️ Terumon already have a <strong>learning / school / chatbot</strong> side (<code>TERUMON-SPEC.md</code>: dustball state, learning limits, schools). 🧪 <strong>PLAN:</strong> autobattle uses <em>only</em> the battle-facing slice (stats, level, gear, skills). It must not change that spec.</blockquote>
+<hr>
+<h2 id="-2-player-flow">🕹️ 2. Player flow</h2>
+<pre><code>🎬 title ─► 🎭 CHOOSE (1 of 10) ─► 🌍 World 1 · stage 1-1
+                                    │   🚶 auto-walk ► ⚔️ auto-fight ► 🎁 loot
+                                    │   🌀 portal ► next stage
+                                    ▼
+                          🧰 HERO panel any time (nav numbers / click / drag)
+                                    ▼
+              🏆 boss every world ► 🌍 next world (new 🎨 background, tougher 👹 enemies)
+                                    ▼
+                                🏁 end of the map</code></pre>
+<ul><li>🎭 <strong>Choose screen:</strong> 10 portraits in a 5×2 grid; each cell is a <strong>nav number 1–10</strong> 🔢 plus clickable. Enter picks. A detail card shows role, base stats, starter skill.</li><li>🧍 <strong>One active hero</strong> at first (like the references' lone hero 👁️); the panels also show <strong>party slots with 🔒 locks</strong> 👁️ — 🧪 PLAN: unlock more Terumon as a later feature, so the 10-choice grows into a squad.</li><li>🔄 <strong>Switch Terumon:</strong> ❓ OPEN — new game only, or swap in the Formation tab?</li></ul><hr>
+<h2 id="-3-growth-rpg-maker-skill-growth-">📈 3. Growth: RPG Maker skill growth 🧮</h2>
+<ul><li>📚 Each Terumon = one RPG-Maker <strong>class</strong>: <code>expParams</code>, 8 param curves, <strong>skills learned at levels</strong>.</li><li>🧮 EXP uses the real MV formula (🏃 verified in <code>rpg_objects.js</code>) — see the <a href="0.autobattles-book-plan-and-roadmap-2026-12-26.html#-4-growth-rpg-makers-real-curve-">plan</a>.</li><li>🎁 Gear adds flat params (RPG Maker "equipment params").</li><li>🐌 Slow by design: low per-kill exp early, steep curve later.</li></ul><p>🧪 <strong>Example (shape only, numbers to tune):</strong></p>
+<table><thead><tr><th>Lv</th><th>🔴 ember ATK</th><th>🟤 brown HP</th><th>🎓 skill learned</th></tr></thead><tbody><tr><td>1</td><td>8</td><td>120</td><td>basic attack</td></tr><tr><td>5</td><td>16</td><td>210</td><td>🔥 / 🪨 first skill</td></tr><tr><td>10</td><td>28</td><td>340</td><td>second skill</td></tr><tr><td>25</td><td>70</td><td>780</td><td>third skill</td></tr><tr><td>50</td><td>160</td><td>1800</td><td>ultimate</td></tr></tbody></table>
+<hr>
+<h2 id="-4-worlds--enemies--plan">🌍 4. Worlds &amp; enemies 🧪 PLAN</h2>
+<table><thead><tr><th>🌍</th><th>🎨 Background</th><th>👹 Enemy flavour</th><th>👑 Boss</th></tr></thead><tbody><tr><td>1</td><td>🌳 green meadow</td><td>slimes, beetles</td><td>giant slime</td></tr><tr><td>2</td><td>🏜️ dust dunes</td><td>scorpions, mummies</td><td>sand worm</td></tr><tr><td>3</td><td>🌲 dark forest</td><td>wolves, spiders</td><td>alpha wolf</td></tr><tr><td>4</td><td>❄️ frozen peaks</td><td>yetis, ice wisps</td><td>frost wyrm</td></tr><tr><td>5</td><td>🌋 ash fields</td><td>fire imps, golems</td><td>lava titan</td></tr><tr><td>6</td><td>🏰 ruined castle</td><td>skeletons, knights</td><td>lich</td></tr><tr><td>7</td><td>🌌 void rift</td><td>shades, eyes</td><td>void eye</td></tr><tr><td>8</td><td>🏁 the end</td><td>everything, remixed</td><td>final boss</td></tr></tbody></table>
+<ul><li>📏 10 stages per world → <strong>80 stages</strong> ❓ (owner picks).</li><li>🌀 Each stage ends at a portal; the <code>X-Y</code> label is shown above it, as in both references 👁️.</li><li>👹 Enemy HP/ATK scale <strong>per world</strong> with a multiplier table in <code>campaign.pdl</code>.</li></ul><hr>
+<h2 id="-5-data-layout-house-style--plan">🗂️ 5. Data layout (house style, 🧪 PLAN)</h2>
+<pre><code>@.apps/autobattles/            ← the book (same shape as @.apps/races)
+  game.pdl                     ← book/page registry
+  terumon-auto/                ← this page
+    roster.pdl                 ← 10 Terumon (id, colour, art, class)
+    classes.pdl                ← expParams + param curves + learnings
+    campaign.pdl               ← worlds → stages → enemy sets + multipliers
+    loot.pdl                   ← drop tables, chest sizes
+    layouts/choose.xhtpm  hero.xhtpm  strip.xhtpm
+  ops/ ab_clock_op.c ab_combat_op.c ab_loot_op.c ab_move_item_op.c
+  cases/terumon_auto.pdl       ← harness cases</code></pre>
+<p>📒 <strong>State = ledger rows</strong>, replayed (like DSR). Examples: <code>PICK | terumon_01_red</code>, <code>KILL | 1-3 | beetle</code>, <code>DROP | worn_stone_axe</code>, <code>EQUIP | slot=weapon | worn_stone_axe</code>.</p>
+<hr>
+<h2 id="-6-menus-what-the-hero-panel-must-do">🧰 6. Menus (what the HERO panel must do)</h2>
+<p>📸 see <a href="4.menus-and-drag-drop-in-nav-relay-2026-12-26.html">page 4</a>. Summary: equipment slots (weapon, shield, helm, armor, gloves, boots, 2 trinkets), party row, <strong>7×3 inventory</strong> (+ expand), filter row, Gear / Enhancement tabs, currency bar 💰💎.</p>
+<hr>
+<h2 id="-7-checklist-for-this-page">✅ 7. Checklist for this page</h2>
+<ul><li>☑️ 📖 Roster art found, 10 colours</li><li>☑️ 📋 Flow, growth and world plan written</li><li>⬜ ❓ Names for 6 Terumon</li><li>⬜ ❓ Worlds × stages count</li><li>⬜ 🪟 M1–M5 shared core (see plan)</li><li>⬜ 🎭 M7 choose screen</li><li>⬜ 🌍 M6 <code>campaign.pdl</code></li></ul></article></main></div></body></html>

@@ -1,0 +1,15 @@
+# art_catalog.pdl (2026-12-26): every picture book `autobattles` needs, as DATA, same ASSET row shape as @.apps/civ-planet/art_catalog.pdl
+# (ASSET | group | hint | names...). SOURCE rows say what the house ALREADY has: reuse first, draw only the DRAW groups (art_swarm_op, waves <= 3).
+# Entities draw <pkg>/sprite.csv (emoji_gen_atlas -> emoji_xtract format, '# resolution=N' + r,g,b,a); with no sprite.csv they draw a plain coloured square.
+SOURCE | terumon_cast | 10 colour dustballs, owner art | 08-roadmap/design-docs/terumon-dev/assets/teru_01_red.png .. teru_10_brown.png (convert png -> sprite.csv)
+SOURCE | clone_merc | clone character, male/female + clothes | @.apps/make_clone (ops, clothes.pdl); chibi rigs rig_chibi_op / skin_sheet_op; pilots in @.apps/0_the_title_screen/ships_and_pilots_library.pdl
+SOURCE | mars_levels | Mars terrain/theme tiles | @.apps/generator-hq/events/gen_theme/{blocks,sheets,tearit}-mars.pdl; &.widgits/solar-sandbox/desks/solar-mars.pdl
+SOURCE | monsters | baked monsters usable as enemies | @.apps/doom/models/monsters/ (pink-slime, orc-bruiser, ghost, ghost-skull, demon-horned, demon-flying ...)
+SOURCE | emoji_fallback | any emoji -> sprite.csv | emoji_gen_atlas + emoji_xtract (egg-pals/system, Windows build done)
+ASSET | enemies_terumon | meadow/dunes/forest foes, 32x32 front, simple | beetle scorpion wolf mummy yeti ice_wisp fire_imp golem skeleton
+ASSET | enemies_clown | Mars clowns on foot, 32x32 | clown_grunt juggler balloon stilt jester ringmaster
+ASSET | vehicles_clown | clown cars, side view 48x32 | clown_car clown_bus clown_racer
+ASSET | props | strip HUD pieces 32x32 | portal chest_closed chest_open coin gem new_dot
+ASSET | equip_icons | HERO panel item icons 24x24 | weapon shield helm armor gloves boots trinket potion
+ASSET | backgrounds_terumon | 384x96 parallax bands, one per world | meadow dunes forest peaks ash_fields ruins void
+ASSET | backgrounds_mars | 384x96 parallax bands, one per zone | landing_pad dust_plains lab tunnels highway dome_city big_top

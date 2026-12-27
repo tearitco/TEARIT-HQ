@@ -2240,6 +2240,17 @@ static unsigned long kh_files_hash(const char *paths) {
 
 /* the `vars="..."` attribute, with EACH space-separated token resolved
  * against g_package_dir (or house_root), space-joined into out. */
+/* Generic window attribute (2026-12-26, book autobattles; owner: "we may modify the renderer"): <window cutout_top="N"> cuts the top N px
+ * out of the window's shape, so only the part below shows (a strip with a transparent top). Any app may use it; no per-project code. */
+static int g_window_cutout_top = 0;
+static int g_cutout_keep_l = 0, g_cutout_keep_r = 0;   /* <window cutout_keep="L,R">: px of the cut-out top bar still shown at the left (grab) and right (buttons) */
+static int g_cv_shape_req = 0;   /* <window canvas_shape="alpha">: copied to draw_core's g_cv_shape_on in window_rounding() */
+static void kh_find_cutout_attr(const char *buf) {
+    const char *p = strstr(buf, "cutout_top=\"");
+    g_window_cutout_top = (p && (p == buf || isspace((unsigned char)p[-1]))) ? atoi(p + 12) : 0;
+    if (g_window_cutout_top < 0) g_window_cutout_top = 0;
+    { const char *k = strstr(buf, "cutout_keep=\""); g_cutout_keep_l = g_cutout_keep_r = 0; if (k) sscanf(k + 13, "%d,%d", &g_cutout_keep_l, &g_cutout_keep_r); if (g_cutout_keep_l < 0) g_cutout_keep_l = 0; if (g_cutout_keep_r < 0) g_cutout_keep_r = 0; }
+}
 static int kh_find_vars_attr(const char *buf, char *out, size_t outsz) {
     const char *p = strstr(buf, "vars=");
     while (p) {
@@ -2664,6 +2675,8 @@ static Elem *parse_chtpm(const char *path) {
     fclose(f);
     g_frag_paths[0] = '\0';
     if (strstr(buf, "<overlay")) buf = kh_splice_overlays(buf);
+    kh_find_cutout_attr(buf);
+    g_cv_shape_req = (strstr(buf, "canvas_shape=\"alpha\"") != NULL);
 
     /* static-template pipeline (CHTPM-ARCHITECTURE-FIX.md): load the
      * state file, expand <repeat> blocks, then substitute ${var}. All
@@ -2831,6 +2844,7 @@ static Elem *g_window;
 static char g_page_stack[MAX_PAGE_STACK][32];
 static int g_page_stack_n = 0;
 static char g_current_page[32] = "main";
+static int elem_has_class(Elem *e, const char *cls);   /* fwd (keep-page, 2026-12-26) */
 
 static Elem *find_page(const char *name) {
     for (int i = 0; i < g_window->n_children; i++) {
@@ -3765,9 +3779,11 @@ static int reparse_chtpm_if_changed(void) {
             if (sb) { g_default_active_scope_root = sb; g_default_scope_confine = 1; }
         }
     }
-    g_current_page[0] = '\0';
-    snprintf(g_current_page, sizeof(g_current_page), "main");
-    g_page_stack_n = 0;
+    { char kp_prev[32]; snprintf(kp_prev, sizeof(kp_prev), "%s", g_current_page);   /* class keep-page (generic, 2026-12-26): a live-state window stays on its page across reparses */
+      g_current_page[0] = '\0';
+      snprintf(g_current_page, sizeof(g_current_page), "main");
+      if (g_window && elem_has_class(g_window, "keep-page") && find_page(kp_prev)) snprintf(g_current_page, sizeof(g_current_page), "%s", kp_prev);
+      else g_page_stack_n = 0; }
     /* REAL, NEW 2026-08-31 - a real, generic <scrolllist> (see the
      * dual-region sidebar+panel section further down) auto-follows new
      * content by default, same real "always show the newest message"
@@ -8351,6 +8367,47 @@ static void window_rounding(Window w, Drawable d, GC g, int ww, int hh) {
     if (now != last_read) { int ox_, oy_; last_read = now; load_dock_strip_offset(&ox_, &oy_); }
     if (g_window_radius > 0) { XSetForeground(dpy, g, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#888888")); dock_frame_round(d, g, ww, hh, g_window_radius, 2); }
     dock_round_apply(w, ww, hh, g_window_radius);
+    if (g_window_cutout_top > 0 && g_window_cutout_top < hh) {   /* generic cutout_top: shape = everything below the top N px */
+        static Window cw; static int cww, chh, ccut;
+        if (cw != w || cww != ww || chh != hh || ccut != g_window_cutout_top) {
+            XRectangle cr[3]; int ncr = 0; cw = w; cww = ww; chh = hh; ccut = g_window_cutout_top;
+            cr[ncr].x = 0; cr[ncr].y = (short)g_window_cutout_top; cr[ncr].width = (unsigned short)ww; cr[ncr].height = (unsigned short)(hh - g_window_cutout_top); ncr++;
+            if (g_cutout_keep_l > 0) { cr[ncr].x = 0; cr[ncr].y = 0; cr[ncr].width = (unsigned short)g_cutout_keep_l; cr[ncr].height = (unsigned short)g_window_cutout_top; ncr++; }
+            if (g_cutout_keep_r > 0) { cr[ncr].x = (short)(ww - g_cutout_keep_r); cr[ncr].y = 0; cr[ncr].width = (unsigned short)g_cutout_keep_r; cr[ncr].height = (unsigned short)g_window_cutout_top; ncr++; }
+            XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, cr, ncr, ShapeSet, Unsorted);
+        }
+    }
+    g_cv_shape_on = g_cv_shape_req;
+    static int s_cv_shaped, s_cv_reset;
+    if (g_cv_shape_on && !g_cv_gen && s_cv_shaped) { XRectangle full = {0, 0, (unsigned short)ww, (unsigned short)hh}; XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, &full, 1, ShapeSet, Unsorted); s_cv_shaped = 0; s_cv_reset = 1; }
+    if (g_cv_shape_on && g_cv_mask && g_cv_w > 0 && g_cv_w <= ww && g_cv_gen) {   /* canvas alpha -> window region (SetWindowRgn on Windows) */
+        static Window aw; static int aww, ahh, acut, ax, ay; static unsigned long agen;
+        if (s_cv_reset || aw != w || aww != ww || ahh != hh || acut != g_window_cutout_top || ax != g_cv_x || ay != g_cv_y || agen != g_cv_gen) {
+            s_cv_reset = 0; s_cv_shaped = 1;
+            aw = w; aww = ww; ahh = hh; acut = g_window_cutout_top; ax = g_cv_x; ay = g_cv_y; agen = g_cv_gen;
+            size_t cap = (size_t)hh * 40 + 16, nr = 0; XRectangle *rs = (XRectangle *)malloc(cap * sizeof *rs);
+            if (rs) {
+                for (int y = 0; y < hh && nr + 40 < cap; y++) {
+                    int cy = y - g_cv_y;
+                    if (y < g_window_cutout_top) {
+                        if (g_cutout_keep_l > 0) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cutout_keep_l; rs[nr].height = 1; nr++; }
+                        if (g_cutout_keep_r > 0) { rs[nr].x = (short)(ww - g_cutout_keep_r); rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cutout_keep_r; rs[nr].height = 1; nr++; }
+                        continue;
+                    }
+                    if (cy < 0 || cy >= g_cv_h) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)ww; rs[nr].height = 1; nr++; continue; }
+                    if (g_cv_x > 0) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cv_x; rs[nr].height = 1; nr++; }
+                    for (int x = 0; x < g_cv_w && nr + 2 < cap; ) {
+                        if (!g_cv_mask[(size_t)cy * g_cv_w + x]) { x++; continue; }
+                        int x0 = x; while (x < g_cv_w && g_cv_mask[(size_t)cy * g_cv_w + x]) x++;
+                        rs[nr].x = (short)(g_cv_x + x0); rs[nr].y = (short)y; rs[nr].width = (unsigned short)(x - x0); rs[nr].height = 1; nr++;
+                    }
+                    if (g_cv_x + g_cv_w < ww) { rs[nr].x = (short)(g_cv_x + g_cv_w); rs[nr].y = (short)y; rs[nr].width = (unsigned short)(ww - g_cv_x - g_cv_w); rs[nr].height = 1; nr++; }
+                }
+                if (nr) XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, rs, (int)nr, ShapeSet, Unsorted);
+                free(rs);
+            }
+        }
+    }
 }
 static void load_dock_strip_offset(int *out_x, int *out_y) {
     g_dock_bottom_flex = 0;
@@ -10442,7 +10499,7 @@ static void assign_nav_and_layout(void) {
                 if (!cw) cw = g_win_w - 12;
                 if (!ch) ch = 360;
                 item->x = 6; item->y = y; item->w = cw; item->h = ch;
-                if (g_user_resizable) {
+                if (g_user_resizable && !elem_has_class(item, "px-fixed")) {   /* class px-fixed (generic, 2026-12-26): draw at the frame real pixel size, never stretch to the window */
                     /* the canvas FILLS the window (below the toolbar) -
                      * resize the window, the map view resizes with it.
                      * The producing renderer is told this pixel size via
@@ -13104,6 +13161,7 @@ static void kh_hq_reg_mark_removed(void) {
 }
 
 static void redraw_body(void) {
+    g_cv_gen = 0;   /* canvas_shape: a page without a canvas must not inherit the last canvas mask */
     /* --headless: there is no window to blit to. redraw() is the one
      * choke point every "something changed, repaint" path funnels
      * through, so intercept it here - run the real layout, then write

@@ -1,0 +1,71 @@
+<!-- autobattle.xhtpm - ONE x11-hq window, game-strip sized. Full title bar kept; sky is TRANSPARENT via canvas_shape="alpha" (owner 2026-12-26 final). The renderer still supports the optional generic attributes cutout_top, cutout_keep="L,R" and canvas_shape="alpha" (see skill autobattles-build) cutout_top/cutout_keep are NOT used here (owner: leave the top bar).
+     Generic renderer attributes used here: cutout_top (top bar cut out), cutout_keep="L,R" (keep a little chrome to grab/close),
+     (transparent canvas pixels = the owner's desktop shows through).
+     Page "main": the live strip (state/out/strip.raw composed by ab_op) + HUD + MENU. Page "menu": equipment 1-8 and inventory 21-41 as
+     nav-numbered cells; pick one then another = move/equip (same ab_op click verb as mouse click / drag, see book page 4). -->
+<window label="Autobattle" class="autobattle database-window keep-page" canvas_shape="alpha" vars="state/ui.txt">
+  <module src="&.hq-apps/autobattle/ops/+x/ab_manager.+x"/>
+  <page name="main">
+    <tabbar class="tab-bar">
+      <tab id="menubtn" class="tab" action="GOTO:menu" label="MENU"/>
+    </tabbar>
+    <sidebar id="sidebar" class="sidebar">
+      <text label="${stage} ${level} HP ${hp}" class="block-title"/>
+      <text label="exp ${exp}  gold ${gold}" class="quiet"/>
+      <text label="${msg}" class="quiet"/>
+      <item id="a_t0" class="btn" label=" red Terumon "    action="'${PKG}/ops/+x/ab_op.+x' new terumon 0"/>
+      <item id="a_t3" class="btn" label=" green Terumon "  action="'${PKG}/ops/+x/ab_op.+x' new terumon 3"/>
+      <item id="a_t4" class="btn" label=" blue Terumon "   action="'${PKG}/ops/+x/ab_op.+x' new terumon 4"/>
+      <item id="a_cm" class="btn" label=" clone (male) "   action="'${PKG}/ops/+x/ab_op.+x' new clone 0"/>
+      <item id="a_cf" class="btn" label=" clone (female) " action="'${PKG}/ops/+x/ab_op.+x' new clone 1"/>
+    </sidebar>
+    <panel id="detail" class="settings-block">
+      <canvas id="screen" class="ab-canvas px-fixed" sprite="${canvas_raw}"/>
+    </panel>
+  </page>
+  <page name="menu">
+    <tabbar class="tab-bar">
+      <tab id="backbtn" class="tab" action="GOTO:main" label="BACK"/>
+    </tabbar>
+    <sidebar id="msidebar" class="sidebar">
+      <text label="MENU  held=${held}" class="block-title"/>
+      <text label="${last}" class="quiet"/>
+    </sidebar>
+    <panel id="mpanel" class="settings-block">
+      <scrolllist>
+        <text label="equipment" class="block-title"/>
+        <item id="e1" class="btn" label="1 weapon: ${cell_1}" action="'${PKG}/ops/+x/ab_op.+x' click 1"/>
+        <item id="e2" class="btn" label="2 shield: ${cell_2}" action="'${PKG}/ops/+x/ab_op.+x' click 2"/>
+        <item id="e3" class="btn" label="3 helm: ${cell_3}" action="'${PKG}/ops/+x/ab_op.+x' click 3"/>
+        <item id="e4" class="btn" label="4 armor: ${cell_4}" action="'${PKG}/ops/+x/ab_op.+x' click 4"/>
+        <item id="e5" class="btn" label="5 gloves: ${cell_5}" action="'${PKG}/ops/+x/ab_op.+x' click 5"/>
+        <item id="e6" class="btn" label="6 boots: ${cell_6}" action="'${PKG}/ops/+x/ab_op.+x' click 6"/>
+        <item id="e7" class="btn" label="7 trinket: ${cell_7}" action="'${PKG}/ops/+x/ab_op.+x' click 7"/>
+        <item id="e8" class="btn" label="8 trinket: ${cell_8}" action="'${PKG}/ops/+x/ab_op.+x' click 8"/>
+        <text label="inventory" class="block-title"/>
+        <item id="i21" class="btn" label="21: ${cell_21}" action="'${PKG}/ops/+x/ab_op.+x' click 21"/>
+        <item id="i22" class="btn" label="22: ${cell_22}" action="'${PKG}/ops/+x/ab_op.+x' click 22"/>
+        <item id="i23" class="btn" label="23: ${cell_23}" action="'${PKG}/ops/+x/ab_op.+x' click 23"/>
+        <item id="i24" class="btn" label="24: ${cell_24}" action="'${PKG}/ops/+x/ab_op.+x' click 24"/>
+        <item id="i25" class="btn" label="25: ${cell_25}" action="'${PKG}/ops/+x/ab_op.+x' click 25"/>
+        <item id="i26" class="btn" label="26: ${cell_26}" action="'${PKG}/ops/+x/ab_op.+x' click 26"/>
+        <item id="i27" class="btn" label="27: ${cell_27}" action="'${PKG}/ops/+x/ab_op.+x' click 27"/>
+        <item id="i28" class="btn" label="28: ${cell_28}" action="'${PKG}/ops/+x/ab_op.+x' click 28"/>
+        <item id="i29" class="btn" label="29: ${cell_29}" action="'${PKG}/ops/+x/ab_op.+x' click 29"/>
+        <item id="i30" class="btn" label="30: ${cell_30}" action="'${PKG}/ops/+x/ab_op.+x' click 30"/>
+        <item id="i31" class="btn" label="31: ${cell_31}" action="'${PKG}/ops/+x/ab_op.+x' click 31"/>
+        <item id="i32" class="btn" label="32: ${cell_32}" action="'${PKG}/ops/+x/ab_op.+x' click 32"/>
+        <item id="i33" class="btn" label="33: ${cell_33}" action="'${PKG}/ops/+x/ab_op.+x' click 33"/>
+        <item id="i34" class="btn" label="34: ${cell_34}" action="'${PKG}/ops/+x/ab_op.+x' click 34"/>
+        <item id="i35" class="btn" label="35: ${cell_35}" action="'${PKG}/ops/+x/ab_op.+x' click 35"/>
+        <item id="i36" class="btn" label="36: ${cell_36}" action="'${PKG}/ops/+x/ab_op.+x' click 36"/>
+        <item id="i37" class="btn" label="37: ${cell_37}" action="'${PKG}/ops/+x/ab_op.+x' click 37"/>
+        <item id="i38" class="btn" label="38: ${cell_38}" action="'${PKG}/ops/+x/ab_op.+x' click 38"/>
+        <item id="i39" class="btn" label="39: ${cell_39}" action="'${PKG}/ops/+x/ab_op.+x' click 39"/>
+        <item id="i40" class="btn" label="40: ${cell_40}" action="'${PKG}/ops/+x/ab_op.+x' click 40"/>
+        <item id="i41" class="btn" label="41: ${cell_41}" action="'${PKG}/ops/+x/ab_op.+x' click 41"/>
+      </scrolllist>
+    </panel>
+  </page>
+</window>
+
