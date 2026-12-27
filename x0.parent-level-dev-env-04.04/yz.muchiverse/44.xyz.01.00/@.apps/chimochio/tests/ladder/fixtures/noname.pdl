@@ -1,0 +1,3 @@
+SEAT | P1 | NW | human | -
+SEAT | P2 | SE | human
+RESULT | winner | P2 | turns | 4 | captures | P1=0,P2=1

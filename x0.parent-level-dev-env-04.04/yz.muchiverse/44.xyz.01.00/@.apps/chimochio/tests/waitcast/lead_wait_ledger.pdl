@@ -1,0 +1,42 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | hero | P1 | Actor1 | 0 | 18 | 22
+SPAWN | foe | P2 | People2 | 0 | 19 | 22
+SOUL | hero | 3 | charge
+TURN | 1 | P1 | 0
+SKILL | hero | sword | target | 19,22 | mp_after | 10 | cd_until | 2
+EFFECT | foe | damage | -5 | 0 | - | 0
+SOUL | hero | -1 | sword
+CRIME | hero | 10 | sword
+XP | hero | 5 | skill
+CASTSTART | hero | nothing | 1
+PASS | P1 | t_ms | 83927913
+TURN | 2 | P2 | 83927913
+PASS | P2 | t_ms | 83927915
+TURN | 3 | P1 | 83927915
+PASS | P1 | t_ms | 83927918
+TURN | 4 | P2 | 83927918
+PASS | P2 | t_ms | 83927921
+TURN | 5 | P1 | 83927921
+PASS | P1 | t_ms | 83927922
+TURN | 6 | P2 | 83927922
+PASS | P2 | t_ms | 83932062
+TURN | 7 | P1 | 83932062
+CASTSCRAP | hero | nothing | 7
+CASTSTART | hero | nothing | 7
+PASS | P1 | t_ms | 83932070
+TURN | 8 | P2 | 83932070
+PASS | P2 | t_ms | 83932072
+TURN | 9 | P1 | 83932072
+EFFECT | hero | needs | -2 | 0 | none | 0
+PASS | P1 | t_ms | 83932074
+TURN | 10 | P2 | 83932074
+EFFECT | foe | needs | -2 | 0 | none | 0
+PASS | P2 | t_ms | 83932076
+TURN | 11 | P1 | 83932076
+EFFECT | hero | needs | -2 | 0 | none | 0
+SKILL | hero | nothing | target | 19,22 | mp_after | 5 | cd_until | 14
+EFFECT | foe | damage | -10 | 0 | - | 0
+CAST | hero | nothing | 11
+SOUL | hero | -2 | nothing
+XP | hero | 5 | skill

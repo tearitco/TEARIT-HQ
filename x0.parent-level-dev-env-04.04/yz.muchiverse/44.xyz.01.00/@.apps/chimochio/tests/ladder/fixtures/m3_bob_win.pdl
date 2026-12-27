@@ -1,0 +1,3 @@
+SEAT | P1 | NW | ai | Alice
+SEAT | P2 | SE | ai | Bob
+RESULT | winner | P2 | turns | 12 | captures | P1=0,P2=2

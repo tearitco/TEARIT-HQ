@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P2 | People2 | 1 | 7 | 5
+TURN | 1 | P1
+XP | u1 | cap1 | +6 | total | 6
+EVOLVE | u1 | People1 | Actor1 | xp_spent | 6

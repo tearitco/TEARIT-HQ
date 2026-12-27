@@ -1,0 +1,227 @@
+chim_life_op + chim_play_op life patch (build45) gcc build
+gcc chim_life_op: OK
+PASS chim_life_op zero warnings
+gcc chim_play_op (patched scratch): OK
+gcc chim_chat_op (house source, for chat_tick): OK
+play gcc warnings (pre-existing verb_start snprintf-truncation only, if any):
+chim_play_op.c: In function ‘verb_start’:
+chim_play_op.c:807:65: warning: ‘snprintf’ output may be truncated before the last format character [-Wformat-truncation=]
+  807 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                                                                 ^
+chim_play_op.c:807:25: note: ‘snprintf’ output 2 or more bytes (assuming 129) into a destination of size 128
+  807 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+chim_play_op.c:817:68: warning: ‘%d’ directive output may be truncated writing between 1 and 10 bytes into a region of size between 0 and 127 [-Wformat-truncation=]
+  817 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                    ^~
+chim_play_op.c:817:64: note: directive argument in the range [2, 2147483647]
+  817 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                ^~~~~~~
+chim_play_op.c:817:30: note: ‘snprintf’ output between 3 and 139 bytes into a destination of size 128
+  817 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+== (a) needs counters across TURN/EAT/DRINK ==
++ a needs u1 after 3 own TURNs
+NEEDS | u1 | hunger=3 | thirst=3 | fatigue=3 | cond=hungry | drain_next=0
+(exit 0)
+PASS a needs u1 after 3 own TURNs
++ a needs u2 after 2 own TURNs
+NEEDS | u2 | hunger=2 | thirst=2 | fatigue=2 | cond=ok | drain_next=0
+(exit 0)
+PASS a needs u2 after 2 own TURNs
++ a needs u1 after EAT+DRINK rows
+NEEDS | u1 | hunger=0 | thirst=0 | fatigue=3 | cond=ok | drain_next=0
+(exit 0)
+PASS a needs u1 after EAT+DRINK rows
++ a needs ghost NOUNIT
+REFUSE | NOUNIT
+(exit 3)
+PASS a needs ghost NOUNIT
++ a live rules.pdl compatibility
+NEEDS | u2 | hunger=2 | thirst=2 | fatigue=2 | cond=ok | drain_next=0
+(exit 0)
+PASS a live rules.pdl compatibility
+
+== (b) fatigue 6: starving+parched drain -2, sleep heal ==
++ b needs u1 fatigue6
+NEEDS | u1 | hunger=6 | thirst=6 | fatigue=6 | cond=starving | drain_next=2
+(exit 0)
+PASS b needs u1 fatigue6
++ b drain P1 starving+parched -2
+DRAIN | u1 | -2 | starving,parched
+(exit 0)
+PASS b drain P1 starving+parched -2
++ b drain P2 (foe also severe)
+DRAIN | foe | -2 | starving,parched
+(exit 0)
+PASS b drain P2 (foe also severe)
++ b sleep u1 fatigue6 -> bonus2 total4 (hp5 missing5)
+OK | u1 sleeps | fatigue=0 | heal=4
+(exit 0)
+PASS b sleep u1 fatigue6 -> bonus2 total4 (hp5 missing5)
++ b sleep foe NOTURN (current P1)
+REFUSE | NOTURN
+(exit 3)
+PASS b sleep foe NOTURN (current P1)
++ b drain malformed seat token exit2
+chim_life_op: malformed seat token 'P 1'
+(exit 2)
+PASS b drain malformed seat token exit2
+
+== (c) fatigue 7: exhausted severe, drain -3 ==
++ c needs u1 fatigue7 cond starving priority
+NEEDS | u1 | hunger=7 | thirst=7 | fatigue=7 | cond=starving | drain_next=3
+(exit 0)
+PASS c needs u1 fatigue7 cond starving priority
++ c drain P1 triple severe -3
+DRAIN | u1 | -3 | starving,parched,exhausted
+(exit 0)
+PASS c drain P1 triple severe -3
+
+== (d) eat NOITEM -> HARVEST-funded eat; heal capped; drink; sha unchanged ==
++ d eat wheat before harvest NOITEM
+REFUSE | NOITEM
+(exit 3)
+PASS d eat wheat before harvest NOITEM
++ d eat wheat after HARVEST heal2 (hp7, missing3)
+OK | u1 eats wheat | hunger=0 | heal=2
+(exit 0)
+PASS d eat wheat after HARVEST heal2 (hp7, missing3)
++ d drink default heal0
+OK | u1 drinks | thirst=0 | heal=0
+(exit 0)
+PASS d drink default heal0
++ d binding cap: eat_heal5 damaged-3 -> heal3
+OK | u1 eats wheat | hunger=0 | heal=3
+(exit 0)
+PASS d binding cap: eat_heal5 damaged-3 -> heal3
++ d binding cap: drink_heal3 damaged-3 -> heal3
+OK | u1 drinks | thirst=0 | heal=3
+(exit 0)
+PASS d binding cap: drink_heal3 damaged-3 -> heal3
++ d no hp_max row -> heal uncapped raw2
+OK | u1 eats wheat | hunger=0 | heal=2
+(exit 0)
+PASS d no hp_max row -> heal uncapped raw2
++ validator verbs sha256 before=5f79ca31a277ce1b10dd8c96985d6be5a52666b91615564fe9dc38811bbffe24 after=5f79ca31a277ce1b10dd8c96985d6be5a52666b91615564fe9dc38811bbffe24
+PASS d sha256 unchanged by validator verbs
+
+== (e) dead needs allowed; eat DEAD; malformed rules exit2 ==
++ e needs dead u1 allowed
+NEEDS | u1 | hunger=1 | thirst=1 | fatigue=1 | cond=ok | drain_next=0
+(exit 0)
+PASS e needs dead u1 allowed
++ e eat dead u1 DEAD
+REFUSE | DEAD
+(exit 3)
+PASS e eat dead u1 DEAD
++ e malformed hunger_line exit2
+chim_life_op: fx/rules_bad1.pdl:1: bad hunger_line row
+(exit 2)
+PASS e malformed hunger_line exit2
++ e malformed sleep_heal_per_fatigue 0 exit2
+chim_life_op: fx/rules_bad2.pdl:1: bad sleep_heal_per_fatigue row
+(exit 2)
+PASS e malformed sleep_heal_per_fatigue 0 exit2
++ e unknown verb exit2
+chim_life_op: unknown verb 'dance'
+(exit 2)
+PASS e unknown verb exit2
+
+== (f) play end-to-end: eat (NOITEM refusal first) / drink / sleep, chat_tick env ==
++ f play eat bread NOITEM refused
+REFUSE | NOITEM
+(exit 3)
+PASS f play eat bread NOITEM refused
+PASS f refused eat appended nothing
++ f play eat wheat
+OK | u1 eats wheat | hunger=0 | heal=2
+ATE | u1 eats wheat | heal=2
+HELD|1
+(exit 0)
+PASS f play eat wheat
+  found in fx/play.pdl: EAT | u1 | wheat
+PASS f EAT row appended
+  found in fx/play.pdl: EFFECT | u1 | eat | 2 | 0 | none | 0
+PASS f EFFECT eat row appended
++ f play drink
+OK | u1 drinks | thirst=0 | heal=0
+DRANK | u1 drinks | heal=0
+HELD|1
+(exit 0)
+PASS f play drink
+  found in fx/play.pdl: DRINK | u1
+PASS f DRINK row appended
+PASS f no EFFECT drink row (heal0)
++ f play sleep hp-capped heal1
+OK | u1 sleeps | fatigue=0 | heal=1
+SLEPT | u1 sleeps | heal=1
+HELD|1
+(exit 0)
+PASS f play sleep hp-capped heal1
+  found in fx/play.pdl: SLEEP | u1
+PASS f SLEEP row appended
+  found in fx/play.pdl: EFFECT | u1 | sleep | 1 | 0 | none | 0
+PASS f EFFECT sleep row appended
+PASS f no XP rows from life verbs
+  chat1 file: 
+
+== (g) play pass drain wiring (incoming seat, counters incl new TURN) ==
++ g pre-pass drain P2 foe counters5 -> -2
+DRAIN | foe | -2 | starving,parched
+(exit 0)
+PASS g pre-pass drain P2 foe counters5 -> -2
++ g play pass appends TURN11 P2 + NEEDDRAINED
+TURN | 11 | P2
+NEEDDRAINED | foe | delta=-2 | reasons=starving,parched
+SAID|foe|I could eat.
+SAID|foe|I could drink.
+SAID|u1|I could eat.
+SAID|u1|I could drink.
+SAID|foe|I am starving.
+SAID|foe|I am parched.
+SAID|u1|I am starving.
+HELD|3
+(exit 0)
+PASS g play pass appends TURN11 P2 + NEEDDRAINED
+  found in fx/pass.pdl: PASS | P1 | t_ms |
+PASS g PASS row
+  found in fx/pass.pdl: TURN | 11 | P2 |
+PASS g TURN 11 P2 row
+  found in fx/pass.pdl: EFFECT | foe | needs | -2 | 0 | none | 0
+PASS g EFFECT needs row appended
++ g post-pass needs foe counters6 drain_next2
+NEEDS | foe | hunger=6 | thirst=6 | fatigue=6 | cond=starving | drain_next=2
+(exit 0)
+PASS g post-pass needs foe counters6 drain_next2
+  chat2 file:
+foe: I could eat.
+foe: I could drink.
+u1: I could eat.
+u1: I could drink.
+foe: I am starving.
+foe: I am parched.
+u1: I am starving.
+  pass ledger tail:
+TURN | 6 | P1 | 0
+TURN | 7 | P2 | 0
+TURN | 8 | P1 | 0
+TURN | 9 | P2 | 0
+TURN | 10 | P1 | 0
+PASS | P1 | t_ms | 80326436
+TURN | 11 | P2 | 80326436
+EFFECT | foe | needs | -2 | 0 | none | 0
+  play ledger tail:
+SPAWN | u1 | P1 | People1 | 0 | 1 | 1
+SPAWN | foe | P2 | People1 | 0 | 5 | 5
+TURN | 1 | P1 | 0
+EFFECT | u1 | damage | -3 | 0 | none | 0
+HARVEST | u1 | 1,1 | wheat | 2
+EAT | u1 | wheat
+EFFECT | u1 | eat | 2 | 0 | none | 0
+DRINK | u1
+SLEEP | u1
+EFFECT | u1 | sleep | 1 | 0 | none | 0
+
+SUMMARY pass=44 fail=0

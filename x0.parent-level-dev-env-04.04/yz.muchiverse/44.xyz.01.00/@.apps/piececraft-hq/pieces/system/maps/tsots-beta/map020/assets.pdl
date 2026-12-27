@@ -1,0 +1,2 @@
+# ASSET rows (D202): files of this desk that live in #.NNEST_ASSETS, not here. Reader: _shared-lib/asset_ptr.c (ap_fopen). Target = path relative to the repo root.
+ASSET | map.png | #.NNEST_ASSETS/sp-rmmv.map.png]99=24x/Map020.png

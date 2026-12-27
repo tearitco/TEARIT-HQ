@@ -1,0 +1,3 @@
+# no crime_seize row: default 0 (seize credits 0 pts); escalate 25 present.
+RULE | lawyer_token | lawyer
+RULE | crime_escalate_pct | 25

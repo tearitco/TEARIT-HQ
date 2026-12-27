@@ -1,0 +1,14 @@
+INIT | game | chim-custom | seed | 1 | rules_hash | none
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | human | P2
+SPAWN | u1 | P1 | knight | 0 | 1 | 1
+SPAWN | u2 | P2 | knight | 0 | 5 | 5
+TURN | 1 | P1 | 1000
+OFFER | t1 | from P1 | gives | pts:gold:5 | wants | pts:gold:5
+ACCEPT | t1 | P2
+TRADE | t1 | P1 | P2 | gave pts:gold:5 got pts:gold:5 | fee | 0
+MOVE | u2 | 5,5 | 5,4 | cost | 1 | path | 5,5;5,4 | t_ms | 1001
+DEFEND | u1
+SKILL | u1 | fire | target | 5,4 | mp_after | 2 | cd_until | 3
+PASS | P1 | t_ms | 1002
+TURN | 2 | P2 | 1002

@@ -1,0 +1,8 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | a&b | P1 | Actor1 | 0 | 5 | 5
+SPAWN | foe | P2 | People2 | 0 | 6 | 5
+TURN | 1 | P1 | 0
+XP | a&b | 10 | skill
+EFFECT | foe | damage | -3 | 0 | - | 0
+EFFECT | foe | heal | 2 | 0 | - | 0

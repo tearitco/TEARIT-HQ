@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | human | P2
+SPAWN | u1 | P1 | People1 | 0 | 1 | 1
+SPAWN | ally | P1 | People1 | 0 | 2 | 2
+SPAWN | foe | P2 | People2 | 0 | 2 | 1
+SPAWN | far | P2 | People2 | 0 | 9 | 9
+TURN | 1 | P1 | 0

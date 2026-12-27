@@ -1,0 +1,124 @@
+scratch=/tmp/opencode/chim-build37
+mapdir=/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071
+personalities=/home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/personalities.pdl
+personality=greedy seed=42
+=== gcc ===
+gcc brain_op: OK
+gcc chim_ai3_op_patched: OK
+gcc chim_ai3_op_live: OK
+gcc chim_skill_op (reference only): OK
+=== diffstat live->patched ===
+112 chim_ai3_lv.patch
+46
+3
+=== (a) live rules, no lv: patched vs unpatched identical ===
+[a-unpatched] exit=0 stdout=RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | greedy | capture a1 e_banker | acts=6
+[a-unpatched] stderr=
+[a-unpatched] .legal:
+ACT capture a1 e_banker ; cap_value=400 ; banker_cap=1000 ; king_cap=0 ; dmg=0 ; heal=0
+ACT capture a1 e_plain ; cap_value=400 ; banker_cap=0 ; king_cap=0 ; dmg=0 ; heal=0
+ACT skill a1 bolt 29 24 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 29 26 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 25 25 ; dist_improve=-4 ; threat=0
+ACT pass ; pass_penalty=-50
+a-unpatched rc=0
+[a-patched] exit=0 stdout=RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | greedy | capture a1 e_banker | acts=6
+[a-patched] stderr=
+[a-patched] .legal:
+ACT capture a1 e_banker ; cap_value=400 ; banker_cap=1000 ; king_cap=0 ; dmg=0 ; heal=0
+ACT capture a1 e_plain ; cap_value=400 ; banker_cap=0 ; king_cap=0 ; dmg=0 ; heal=0
+ACT skill a1 bolt 29 24 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 29 26 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 25 25 ; dist_improve=-4 ; threat=0
+ACT pass ; pass_penalty=-50
+a-patched rc=0
+(a) .legal BYTE-IDENTICAL: PASS
+(a) stdout BYTE-IDENTICAL: PASS
+(a) relay BYTE-IDENTICAL: PASS
+=== (b) gated rules patched ===
+-- (b1) no LEVEL row (derived lv1): fire lv2 + blaze lv9 must be ABSENT
+[b1-patched-nolv] exit=0 stdout=RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | greedy | capture a1 e_banker | acts=6
+[b1-patched-nolv] stderr=
+[b1-patched-nolv] .legal:
+ACT capture a1 e_banker ; cap_value=400 ; banker_cap=1000 ; king_cap=0 ; dmg=0 ; heal=0
+ACT capture a1 e_plain ; cap_value=400 ; banker_cap=0 ; king_cap=0 ; dmg=0 ; heal=0
+ACT skill a1 bolt 29 24 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 29 26 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 25 25 ; dist_improve=-4 ; threat=0
+ACT pass ; pass_penalty=-50
+b1 rc=0
+(b1) fire absent: PASS
+(b1) blaze absent: PASS
+(b1) bolt (legacy lv1) present: PASS (positive control)
+-- (b2) LEVEL | a1 | 2 : fire lv2 PRESENT, blaze lv9 still absent
+[b2-patched-lv2] exit=0 stdout=RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | greedy | capture a1 e_banker | acts=8
+[b2-patched-lv2] stderr=
+[b2-patched-lv2] .legal:
+ACT capture a1 e_banker ; cap_value=400 ; banker_cap=1000 ; king_cap=0 ; dmg=0 ; heal=0
+ACT capture a1 e_plain ; cap_value=400 ; banker_cap=0 ; king_cap=0 ; dmg=0 ; heal=0
+ACT skill a1 bolt 29 24 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 29 26 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 fire 29 24 ; dmg=4 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 fire 29 26 ; dmg=4 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 25 25 ; dist_improve=-4 ; threat=0
+ACT pass ; pass_penalty=-50
+b2 rc=0
+(b2) fire present: PASS
+(b2) blaze absent: PASS
+-- (b3) extra: LEVEL | a1 | 9 : blaze present
+[b3-patched-lv9] exit=0 stdout=RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | greedy | capture a1 e_banker | acts=10
+[b3-patched-lv9] stderr=
+[b3-patched-lv9] .legal:
+ACT capture a1 e_banker ; cap_value=400 ; banker_cap=1000 ; king_cap=0 ; dmg=0 ; heal=0
+ACT capture a1 e_plain ; cap_value=400 ; banker_cap=0 ; king_cap=0 ; dmg=0 ; heal=0
+ACT skill a1 bolt 29 24 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 bolt 29 26 ; dmg=2 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 fire 29 24 ; dmg=4 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 fire 29 26 ; dmg=4 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 blaze 29 24 ; dmg=4 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT skill a1 blaze 29 26 ; dmg=4 ; heal=0 ; banker_cap=0 ; king_cap=0
+ACT move a1 25 25 ; dist_improve=-4 ; threat=0
+ACT pass ; pass_penalty=-50
+b3 rc=0
+(b3) blaze present: PASS
+=== (c) negative control: unpatched + gated rules -> exit2 bad skill row ===
+[c-unpatched-gated] exit=2 stdout=
+[c-unpatched-gated] stderr=rules_gated.pdl:122: bad skill RULE row
+[c-unpatched-gated] .legal: <absent>
+c rc=2
+(c) exit2: PASS
+(c) stderr bad skill RULE row: PASS
+=== (d) malformed patched ===
+[d1-patched-badlvx] exit=2 stdout=
+[d1-patched-badlvx] stderr=rules_badlv.pdl:122: bad skill RULE row
+[d1-patched-badlvx] .legal: <absent>
+d1 rc=2
+(d1) exit2: PASS
+(d1) stderr bad skill RULE row: PASS
+[d2-patched-badLEVEL] exit=2 stdout=
+[d2-patched-badLEVEL] stderr=ledger_badlevel.pdl:7: bad LEVEL row
+[d2-patched-badLEVEL] .legal: <absent>
+d2 rc=2
+(d2) exit2: PASS
+(d2) stderr bad LEVEL row: PASS
+[d3-patched-badLEVEL99plus] exit=2 stdout=
+[d3-patched-badLEVEL99plus] stderr=ledger_badlevel100.pdl:7: bad LEVEL row
+[d3-patched-badLEVEL99plus] .legal: <absent>
+d3 rc=2
+(d3) exit2: PASS
+=== done ===

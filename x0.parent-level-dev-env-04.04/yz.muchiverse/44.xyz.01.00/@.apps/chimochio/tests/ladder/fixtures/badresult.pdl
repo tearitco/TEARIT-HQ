@@ -1,0 +1,3 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+RESULT | winner | P9 | turns | 3 | captures | P1=0,P2=0

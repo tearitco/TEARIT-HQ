@@ -1,0 +1,37 @@
+# chim-menu.pdl - Chimochio front-door MENU window as DATA (scratch draft, 2026-12-15).
+# NOT installed in the live house. Companion: chim_platform_op.c (same folder), Task B.
+# ONLY proven layout_window_op constructs are used (header of
+# &.widgits/_shared-lib/ops/layout_window_op.c rows RULE/SOURCE/WINDOW/COLUMN/
+# LIST/TEXT/BUTTON/EMBED; @.apps/layout-studio/samples/window_layouts.pdl
+# idioms; @.apps/chimochio/layout/chim_window.pdl chim-title precedent):
+#   RULE, WINDOW, COLUMN, TEXT, BUTTON. No LIST is needed here: the four menu
+#   buttons are fixed (chim_platform_op `menu` verb).
+# Feed keys bound here are EXACTLY the keys chim_platform_op `menu` publishes:
+#   gm_on=1, gm_title=Chimochio, gmt_0_text="<n> modes", gmt_1_text="<n> pieces",
+#   n_modes=<n>, n_pieces=<n>, gm_nt/gm_nb (deskopoly_driver.c:134,154,327,382 shape).
+#   TEXT title <- ${gm_title}; TEXT modes-line <- ${gmt_0_text};
+#   TEXT pieces-line <- ${gmt_1_text}; show=${gm_on} gates on gm_on=1, and
+#   `close` publishes gm_on= (empty) which hides this window (close shape,
+#   deskopoly_driver.c:483).
+# Actions name the SAME verbs chim_platform_op publishes as gm buttons:
+#   start auto_blitz_5_3 | pieces | history | close
+# UNKNOWN (not in any sample, compiler never runs/checks actions —
+# layout_window_op.c:3,11): the 'chim_platform_op.sh' shim spelling follows
+# chim_window.pdl precedent; chim_platform_op.c publishes the full form
+# '<exe>' '<appdir>' '<feed>' '<history>' <verb> ... in gm acts. Whether the
+# renderer expands ${PKG} (window_layouts.pdl cc_item.sh idiom) to this app's
+# ops/+x dir for the +.x binary is UNKNOWN here; a .sh shim or PKG expansion
+# must be settled at install. The compiler verdict does not depend on it.
+RULE   | max_depth | 3
+# WINDOW | id | title | class | size | vars | module | key | modes
+WINDOW | chim-menu | Chimochio | database-window | 1040x640 | chim_menu_ui.txt | - | - | -
+COLUMN | chim-menu | main | grow=1 | - | panel | chim-main
+TEXT   | chim-menu.main | title        | ${gm_title}    | ${gm_on} | chim-hero
+TEXT   | chim-menu.main | modes-line   | ${gmt_0_text}  | ${gm_on} | chim-sel-sub
+TEXT   | chim-menu.main | pieces-line  | ${gmt_1_text}  | ${gm_on} | chim-sel-sub
+TEXT   | chim-menu.main | n-modes      | ${n_modes} modes   | ${gm_on} | chim-quiet
+TEXT   | chim-menu.main | n-pieces     | ${n_pieces} pieces | ${gm_on} | chim-quiet
+BUTTON | chim-menu.main | play-auto-btn | Play auto match | ${gm_on} | 'chim_platform_op.sh' 'start auto_blitz_5_3' | chim-play
+BUTTON | chim-menu.main | pieces-btn    | Pieces          | ${gm_on} | 'chim_platform_op.sh' 'pieces' | chim-step
+BUTTON | chim-menu.main | history-btn   | History         | ${gm_on} | 'chim_platform_op.sh' 'history' | chim-step
+BUTTON | chim-menu.main | close-btn     | Close           | ${gm_on} | 'chim_platform_op.sh' 'close' | chim-step

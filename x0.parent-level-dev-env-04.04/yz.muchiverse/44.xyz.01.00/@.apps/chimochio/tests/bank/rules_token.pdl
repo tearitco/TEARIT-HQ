@@ -1,0 +1,4 @@
+RULE | banker_token | treasurer
+RULE | loan_max | 5000
+RULE | interest_pct | 2
+RULE | invest_pct | 1

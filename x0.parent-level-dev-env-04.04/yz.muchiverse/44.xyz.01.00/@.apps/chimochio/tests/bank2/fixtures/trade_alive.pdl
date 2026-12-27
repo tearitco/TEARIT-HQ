@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | human | P2
+SPAWN | Merchant_P1 | P1 | People1 | 1 | 1 | 1
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P2 | People2 | 0 | 10 | 5
+INCOME | P1 | 1 | base | 10 | territory | 0 | total | 10
+INCOME | P2 | 1 | base | 10 | territory | 0 | total | 10

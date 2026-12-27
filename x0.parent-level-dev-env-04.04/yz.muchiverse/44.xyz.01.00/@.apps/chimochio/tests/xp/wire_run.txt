@@ -1,0 +1,7 @@
+lead xp wiring check 2026-12-15 (installed binaries, live appdir)
+fixture: atk Actor1 P1 (5,5); f1/f2 People2 adjacent; TURN 1 P1
+capture atk f1 -> CAPTURED + XPAWARD +25 xp (capture)
+capture atk f2 -> CAPTURED + XPAWARD +25 xp (capture) + LEVELLED lv=2 mhp+50 mmp+43
+  (the_s_word basis10: exp(2)=30, so 50xp derives lv2; mmp PARAM 57->100 = +43)
+ledger tail: CAPTURE/XP x2, LEVEL | atk | 2, EFFECT | atk | levelup | 50 | 43 | none | 0
+chim_xp_op show atk -> XP | atk | xp=50 | lv=2 | next=81 | class=the_s_word

@@ -1,0 +1,9 @@
+INIT | game | chim-custom | seed | 1 | rules_hash | none
+SEAT | P1 | NW | human | P1
+SEAT | P2 | SE | human | P2
+SPAWN | knight-1 | P1 | knight | 0 | 1 | 1
+SPAWN | knight-2 | P2 | knight | 0 | 5 | 5
+TURN | 1 | P1 | 1000
+MOVE | knight-1 | 1,1 | 2,1 | cost | 1 | path | 1,1;2,1 | t_ms | 1001
+CAPTURE | knight-1 | takes | knight-2 | 5,5
+RESULT | winner | P1 | turns | 1 | captures | P1=1,P2=0

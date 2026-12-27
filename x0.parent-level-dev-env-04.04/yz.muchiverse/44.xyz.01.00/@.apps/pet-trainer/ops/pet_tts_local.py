@@ -42,6 +42,8 @@ except ValueError: speed = 1.0
 try:
     os.nice(10); os.makedirs(os.path.expanduser("~/.cache/pet_tts"), exist_ok=True)
     lock = open(os.path.expanduser("~/.cache/pet_tts/synth.lock"), "w"); fcntl.flock(lock, fcntl.LOCK_EX)      # one synthesis at a time
+    for _lib in (os.path.expanduser("~/house-tts/lib311"),):      # editor relaunches carry no PYTHONPATH (verified 2026-12-15: rpg_edit_hq proc environ empty, direct call failed "No module named onnxruntime"); find the Kokoro libs ourselves
+        if os.path.isdir(_lib) and _lib not in sys.path: sys.path.insert(0, _lib)
     import onnxruntime as ort
     _orig = ort.InferenceSession
     ort.InferenceSession = lambda p, *a, **k: _orig(p, sess_options=_so(), *a, **{x: y for x, y in k.items() if x != "sess_options"})

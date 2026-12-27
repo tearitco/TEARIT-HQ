@@ -1,0 +1,6 @@
+# scratch rules for the chim-build58 roll fixtures (TO-TEST; live rules untouched)
+# evo rows: legacy (no chance = always) and chance=<permille>
+RULE | evo | People1 | Actor1 | 6 | chance=600
+RULE | evo | People2 | Actor2 | 6
+RULE | evo | People3 | Actor3 | 6 | chance=500
+RULE | evo | People4 | Actor4 | 6 | chance=600

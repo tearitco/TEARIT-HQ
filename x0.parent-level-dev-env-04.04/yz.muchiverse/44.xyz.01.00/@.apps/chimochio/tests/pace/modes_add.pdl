@@ -1,0 +1,34 @@
+# modes_add.pdl - pace-spectrum MODE additions for @.apps/chimochio/modes.pdl
+# (scratch chim-build54, 2026-12-16; lead appends these rows verbatim).
+# Grammar unchanged: MODE | id | label | bank_s | increment_s | players | win_kind
+# bank_s = thinking time at game start, increment_s = added after own move,
+# one turn = one hour (day/night, SECRETS-BACKLOG-V2 pace spectrum). Every
+# number/threshold below is TO-TEST (a playtest question, modes.pdl header).
+# pts_<n> is the new win_op pace grammar (chim_win_op.c pace patch): first
+# seat whose derived pts (INCOME totals + TRADE pts legs - fees, exactly as
+# chim_trade_op holdings) reaches n wins. chim_setup_op validates only field
+# count/bank/increment/players, so pts_ tokens pass setup today; they mean
+# nothing until the win_op patch lands.
+#
+# SKIP (equivalent row already in modes.pdl -- do not duplicate):
+#   fps_bullet  SKIP == bullet_1_0 (60/0/2p last_seat_standing); FPS pace is
+#               the 60 s bank, not a new row. AI-seat twin auto_bullet_1_0 too.
+#   fps_blitz   SKIP == blitz_3_2 (180/2/2p last_seat_standing).
+#   auto_fps    SKIP == auto_bullet_1_0 (60/0/2p last_seat_standing).
+#
+# ADD:
+# civ_classical -- civ pace: 30 min bank so a 1-turn=1-hour empire game can
+#   breathe, +5 s/move rewards steady play, 4 seats, economy race to 200 pts
+#   instead of elimination (long game ends on pts, not last-seat-standing).
+MODE | civ_classical | Civ Classical 30+5 PTS TO-TEST | 1800 | 5 | 4 | pts_200
+# monopoly_pts -- monopoly pace: 5 min bank + 3 s/move, 4 seats, first to
+#   100 pts wins (players count assumed 4: monopoly is a 4-seat table game;
+#   bank/inc otherwise match ffa_blitz_5_3, only the win ends earlier).
+MODE | monopoly_pts | Monopoly PTS 5+3 TO-TEST | 300 | 3 | 4 | pts_100
+# chess_rapid -- chess pace: 10 min bank + 5 s/move, 2-seat duel, pure
+#   last-seat-standing. NOT a dupe of ffa_rapid_10_5 (600/5/4p): players=2
+#   is the difference; rapid_10_0 (600/0/2p) has no increment.
+MODE | chess_rapid | Chess Rapid 10+5 TO-TEST | 600 | 5 | 2 | last_seat_standing
+# auto_civ -- autonomous civ pace: same clocks/threshold as civ_classical
+#   (1800/5, 4 seats, pts_200) with auto_ seats driven by chim_auto_op/ai3.
+MODE | auto_civ | Auto Civ 30+5 PTS TO-TEST | 1800 | 5 | 4 | pts_200

@@ -1,0 +1,16 @@
+# chim-build58 roll fixture: seed=7, turn_counter=2 (2 TURN rows)
+# rolls: idx0=533 idx1=394 idx2=634 idx3=431 idx4=262 (splitmix64 fold, see rollcalc)
+INIT | game | chim-scratch | seed | 7 | rules_hash | none
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P2 | People2 | 1 | 7 | 5
+SPAWN | u3 | P1 | People3 | 2 | 5 | 7
+SPAWN | u4 | P2 | People4 | 3 | 7 | 7
+SPAWN | u5 | P1 | Vehicle | 4 | 6 | 6
+TURN | 1 | P1
+TURN | 2 | P2
+XP | u1 | 6 | skill
+XP | u2 | cap | +6 | total | 6
+XP | u3 | cap | +6 | total | 6
+XP | u4 | 2 | skill

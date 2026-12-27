@@ -1,0 +1,4 @@
+CLOCK | blitz_3_2 | 180 | 2
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+TURN | 1 | P1 | 12345

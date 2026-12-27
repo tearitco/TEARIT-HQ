@@ -1,0 +1,7 @@
+# SCRATCH-ONLY: same as rules.pdl but no diplo row (NORULE fixture)
+RULE | mp_max | People1 | 10
+RULE | mp_start | People1 | 5
+RULE | mp_max | People2 | 10
+RULE | mp_regen | 1
+RULE | loyalty_start | all | 4
+RULE | capture_loyalty_max | 1

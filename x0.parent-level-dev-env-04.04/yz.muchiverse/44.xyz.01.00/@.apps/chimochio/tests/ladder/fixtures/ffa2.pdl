@@ -1,0 +1,5 @@
+SEAT | P1 | NW | human | Eve
+SEAT | P2 | NE | human | Frank
+SEAT | P3 | SW | human | Grace
+SEAT | P4 | SE | human | Heidi
+RESULT | winner | P1 | turns | 9 | captures | P1=2,P2=0,P3=0,P4=0

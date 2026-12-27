@@ -1,0 +1,9 @@
+# fixture rules for chim_xp_op (scratch only; lead installs real rows in app rules.pdl)
+RULE | class | People1 | sol
+RULE | xp_capture | 25
+RULE | xp_capture | 999
+RULE | xp_skill | 10
+RULE | xp_chest | 40
+RULE | xp_harvest | 5
+RULE | xp_summon | 60
+RULE | move_points | People1 | 3

@@ -1,0 +1,35 @@
+# chim-modes.pdl - Chimochio MODE picker window as DATA (scratch draft, 2026-12-15).
+# NOT installed in the live house. Companion: chim_platform_op.c (same folder), Task B.
+# ONLY proven layout_window_op constructs are used (header of
+# &.widgits/_shared-lib/ops/layout_window_op.c; window_layouts.pdl sample
+# idioms; chim_window.pdl chim-title/chim-time precedent):
+#   RULE, SOURCE, WINDOW, COLUMN, LIST, TEXT, BUTTON.
+# SOURCE modes follows chim_window.pdl: SOURCE modes = modes.pdl MODE rows
+#   MODE | id | label | bank_s | increment_s | players | win_kind
+# with count_key n_modes (chim_window.pdl same idiom). chim_platform_op
+# `modes` publishes n_modes=<n> plus gmt_0_text="<n> modes", gm_title=Modes,
+# gm_on=1 — the keys bound below, kept consistent with Task A.
+# LIST label ${md.id} matches Task A modes buttons (label=id, act start <id>).
+# Back BUTTON action 'menu' matches Task A Back button (act menu).
+# UNKNOWN (compiler never runs SOURCE commands, layout_window_op.c:3,11):
+#   chim_platform_op `modes` publishes a gm feed, not SOURCE rows; a runtime
+#   adaptor that turns modes.pdl MODE rows into ${md.*}/${n_modes} layout
+#   vars is NOT built in v1 (same gap as chim_window.pdl's SOURCE modes).
+# UNKNOWN (not in any sample): 'chim_platform_op.sh' shim spelling (see
+#   chim-menu.pdl note); ${PKG} expansion to ops/+x for the +.x binary is
+#   UNKNOWN. Actions here name the same verbs Task A publishes.
+RULE   | max_depth | 3
+# SOURCE | id | command (the game's verb, NOT run by the compiler) | bind | fields | count_key
+SOURCE | modes | chim_platform_op modes | md | id,label,bank_s,increment_s,players,win_kind | n_modes
+# WINDOW | id | title | class | size | vars | module | key | modes
+WINDOW | chim-modes | Modes | database-window | 1040x640 | chim_modes_ui.txt | - | - | -
+COLUMN | chim-modes | nav  | 260px  | modes | sidebar | chim-nav
+COLUMN | chim-modes | main | grow=2 | -     | panel   | chim-main
+TEXT   | chim-modes.nav | side-hdr | Modes | ${gm_on} | chim-side-hdr
+# LIST | window.column | source | label | action | scroll | class | empty_id | empty_label | empty_show | empty_class
+LIST   | chim-modes.nav | modes | ${md.id} | 'chim_platform_op.sh' 'start ${md.id}' | yes | chim-mode | modes-empty | No modes. | ${modes_empty} | chim-quiet
+TEXT   | chim-modes.main | title      | ${gm_title}   | ${gm_on} | chim-hero
+TEXT   | chim-modes.main | modes-line | ${gmt_0_text} | ${gm_on} | chim-sel-sub
+TEXT   | chim-modes.main | n-modes    | ${n_modes} modes | ${gm_on} | chim-quiet
+TEXT   | chim-modes.main | pick-hint  | Pick a mode to set up its match. | ${gm_on} | chim-quiet
+BUTTON | chim-modes.main | back-btn | Back | ${gm_on} | 'chim_platform_op.sh' 'menu' | chim-step

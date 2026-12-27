@@ -1,0 +1,346 @@
+chim_soul_op fixtures (scratch /tmp/opencode/chim-build41)
+gcc: gcc -std=c11 -Wall -Wextra -O2 -o chim_soul_op chim_soul_op.c  (zero warnings, see build log in parent report)
+All rules TO-TEST (extract s7 EV58/EV26 + Crime). Op appends NOTHING; sha256 checked per call.
+Caller rows between calls are in the fixture ledgers (ledger_b/revived/crime), labelled there.
+
+=== FIXTURE FILES ===
+--- rules.pdl ---
+RULE | soul_start | lucky | 2
+RULE | soul_start | sol | 0
+RULE | soul_start | all | 1
+RULE | soul_charge | 1
+RULE | soul_revive | 5
+RULE | soul_zombie | 1
+RULE | soul_revive_hp | 5
+RULE | crime_seize | 50
+RULE | soul_kind | zombie | zombie
+RULE | hp_max | lucky | 10
+RULE | hp_max | sol | 10
+RULE | hp_max | victim | 10
+RULE | hp_max | zombie | 10
+--- rules_noall.pdl ---
+RULE | soul_start | lucky | 2
+RULE | hp_max | victim | 10
+--- ledger_a.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | caster | P1 | lucky | 0 | 1 | 1
+SPAWN | other | P1 | victim | 0 | 4 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+TURN | 1 | P1
+--- ledger_b.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | caster | P1 | lucky | 0 | 1 | 1
+SPAWN | other | P1 | victim | 0 | 4 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+TURN | 1 | P1
+SOUL | caster | 1 | charge
+SOUL | caster | 1 | charge
+--- ledger_revive.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | nun1 | P1 | sol | 0 | 1 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+SOUL | nun1 | 3 | charge
+SOUL | nun1 | 3 | charge
+CAPTURE | nun1 | takes | victim | 2,1
+CAPTURE | nun1 | takes | sham | 3,1
+CRIME | victim | 4 | kill
+TURN | 1 | P1
+--- ledger_revived.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | nun1 | P1 | sol | 0 | 1 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+SOUL | nun1 | 3 | charge
+SOUL | nun1 | 3 | charge
+CAPTURE | nun1 | takes | victim | 2,1
+CAPTURE | nun1 | takes | sham | 3,1
+CRIME | victim | 4 | kill
+TURN | 1 | P1
+SOUL | nun1 | -5 | revive-opponent
+REVIVE | victim | by | nun1
+EFFECT | victim | revive | 5 | 0 | none | 0
+--- ledger_crime.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | caster | P1 | lucky | 0 | 1 | 1
+SPAWN | other | P1 | victim | 0 | 4 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+TURN | 1 | P1
+CRIME | caster | 1 | kill
+CRIME | caster | 10 | sword
+CRIME | other | 3 | rogue
+--- ledger_bad_soul.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | caster | P1 | lucky | 0 | 1 | 1
+SPAWN | other | P1 | victim | 0 | 4 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+TURN | 1 | P1
+SOUL | caster | x | charge
+--- ledger_bad_crime.pdl ---
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | caster | P1 | lucky | 0 | 1 | 1
+SPAWN | other | P1 | victim | 0 | 4 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+TURN | 1 | P1
+CRIME | caster | -1 | kill
+
+=== 1 soul_start per-sheet vs all fallback vs else-0 ===
+
+=== per-sheet lucky start2 ===
+$ chim_soul_op rules.pdl ledger_a.pdl balance caster
+SOUL | caster | soul=2 | charges=0
+exit=0
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== all fallback victim sheet ->1 (other) ===
+$ chim_soul_op rules.pdl ledger_a.pdl balance other
+SOUL | other | soul=1 | charges=0
+exit=0
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== else 0: noall rules, victim sheet no row ->0 ===
+$ chim_soul_op rules_noall.pdl ledger_a.pdl balance other
+SOUL | other | soul=0 | charges=0
+exit=0
+sha256 unchanged: 44de968b8e44ccd912a01b698596d5fb31497d4e5c89fe9dc3a45a8cc25aa611
+
+=== NOUNIT balance ===
+$ chim_soul_op rules.pdl ledger_a.pdl balance nobody
+REFUSE | NOUNIT
+exit=3
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== 2 charge x2 then balance (caller SOUL rows in ledger_b) ===
+
+=== charge caster (2+1) ===
+$ chim_soul_op rules.pdl ledger_a.pdl charge caster
+OK | caster charges soul | soul_after=3
+exit=0
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== balance after 2 caller charge rows: soul=4 charges=2 ===
+$ chim_soul_op rules.pdl ledger_b.pdl balance caster
+SOUL | caster | soul=4 | charges=2
+exit=0
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== charge again on ledger_b (4+1) ===
+$ chim_soul_op rules.pdl ledger_b.pdl charge caster
+OK | caster charges soul | soul_after=5
+exit=0
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== 3 spend exact / insufficient / bad amount ===
+
+=== spend exact 4 of 4 -> soul_after0 ===
+$ chim_soul_op rules.pdl ledger_b.pdl spend caster 4 soul-blast
+OK | caster spends 4 soul (soul-blast) | soul_after=0
+exit=0
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== spend insufficient 5 of 4 -> NOSOUL need/have ===
+$ chim_soul_op rules.pdl ledger_b.pdl spend caster 5 soul-blast
+REFUSE | NOSOUL | need=5 have=4
+exit=3
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== spend amount 0 -> usage exit2 ===
+$ chim_soul_op rules.pdl ledger_b.pdl spend caster 0 soul-blast
+chim_soul_op: spend amount must be int >0 and purpose one token without '|': '0' 'soul-blast'
+exit=2
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== spend amount -1 -> usage exit2 ===
+$ chim_soul_op rules.pdl ledger_b.pdl spend caster -1 soul-blast
+chim_soul_op: spend amount must be int >0 and purpose one token without '|': '-1' 'soul-blast'
+exit=2
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== spend amount x -> usage exit2 ===
+$ chim_soul_op rules.pdl ledger_b.pdl spend caster x soul-blast
+chim_soul_op: spend amount must be int >0 and purpose one token without '|': 'x' 'soul-blast'
+exit=2
+sha256 unchanged: f26b587c9353e961e58054430654bc2fcf30b73c85c3cafae7fd47b9643729e0
+
+=== 4 revive opponent cost5; caster balance6 via SOUL rows (sol start0 +3+3) ===
+
+=== balance nun1 =6 charges2 ===
+$ chim_soul_op rules.pdl ledger_revive.pdl balance nun1
+SOUL | nun1 | soul=6 | charges=2
+exit=0
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== revive nun1 victim@2,1 opponent cost5 ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 2 1 opponent
+OK | nun1 revives victim | cost=5 | soul_after=1
+exit=0
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== revive again same tile now NOTDEAD in revived ledger (soul_op only) ===
+$ chim_soul_op rules.pdl ledger_revived.pdl revive nun1 2 1 opponent
+REFUSE | NOTDEAD
+exit=3
+sha256 unchanged: bba261405acbe9a0e3313d6e44b470de4c3f4e7c33bb9ae715ecf11bf98bfe7d
+
+=== balance nun1 after caller SOUL -5: soul=1 charges=3 ===
+$ chim_soul_op rules.pdl ledger_revived.pdl balance nun1
+SOUL | nun1 | soul=1 | charges=3
+exit=0
+sha256 unchanged: bba261405acbe9a0e3313d6e44b470de4c3f4e7c33bb9ae715ecf11bf98bfe7d
+
+=== balance victim after REVIVE row (all fallback 1, charges0) ===
+$ chim_soul_op rules.pdl ledger_revived.pdl balance victim
+SOUL | victim | soul=1 | charges=0
+exit=0
+sha256 unchanged: bba261405acbe9a0e3313d6e44b470de4c3f4e7c33bb9ae715ecf11bf98bfe7d
+
+=== 5 zombie sheet gate + costs ===
+
+=== revive zombie on victim (non-zombie sheet) -> NOTZOMBIE ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 2 1 zombie
+REFUSE | NOTZOMBIE
+exit=3
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== revive zombie on sham (zombie sheet) cost1 soul_after5 ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 3 1 zombie
+OK | nun1 revives sham | cost=1 | soul_after=5
+exit=0
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== revive opponent on sham also allowed cost5 (no gate) ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 3 1 opponent
+OK | nun1 revives sham | cost=5 | soul_after=1
+exit=0
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== 6 NOUNITAT / NOTDEAD / DEAD / NOTURN refusals ===
+
+=== revive NOUNITAT 9,9 ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 9 9 opponent
+REFUSE | NOUNITAT
+exit=3
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== revive NOTDEAD caster own tile 1,1 alive ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 1 1 opponent
+REFUSE | NOTDEAD
+exit=3
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== charge DEAD victim (CAPTURE-dead, beats NOTURN) ===
+$ chim_soul_op rules.pdl ledger_revive.pdl charge victim
+REFUSE | DEAD
+exit=3
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== charge NOTURN sham (P2 alive, TURN=P1) ===
+$ chim_soul_op rules.pdl ledger_a.pdl charge sham
+REFUSE | NOTURN
+exit=3
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== spend NOTURN sham on ledger_a ===
+$ chim_soul_op rules.pdl ledger_a.pdl spend sham 1 soul-blast
+REFUSE | NOTURN
+exit=3
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== revive NOTURN sham as caster on ledger_a ===
+$ chim_soul_op rules.pdl ledger_a.pdl revive sham 2 1 opponent
+REFUSE | NOTURN
+exit=3
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== 7 crime sum (kill row form CRIME | <killer> | 1 | kill, capture2 crime=+1) ===
+
+=== crime caster =1+10=11 seize_pct50 ===
+$ chim_soul_op rules.pdl ledger_crime.pdl crime caster
+CRIME | caster | points=11 | seize_pct=50
+exit=0
+sha256 unchanged: c131b9f8d18918fd529eb0d6133374ca1beaae0d47e2a3590ebeb325cac53be0
+
+=== crime other =3 ===
+$ chim_soul_op rules.pdl ledger_crime.pdl crime other
+CRIME | other | points=3 | seize_pct=50
+exit=0
+sha256 unchanged: c131b9f8d18918fd529eb0d6133374ca1beaae0d47e2a3590ebeb325cac53be0
+
+=== crime victim dead allowed ledger_revive =4 ===
+$ chim_soul_op rules.pdl ledger_revive.pdl crime victim
+CRIME | victim | points=4 | seize_pct=50
+exit=0
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== crime NOUNIT ===
+$ chim_soul_op rules.pdl ledger_crime.pdl crime nobody
+REFUSE | NOUNIT
+exit=3
+sha256 unchanged: c131b9f8d18918fd529eb0d6133374ca1beaae0d47e2a3590ebeb325cac53be0
+
+=== 8 malformed SOUL/CRIME -> exit2 (new op: no unpatched negative control) ===
+
+=== bad SOUL delta x ===
+$ chim_soul_op rules.pdl ledger_bad_soul.pdl balance caster
+ledger_bad_soul.pdl:8: bad SOUL row
+exit=2
+sha256 unchanged: 8ff696082b373a77836304802311050cb88ad54f4723e70bdd37642e69341bc1
+
+=== bad SOUL nf!=4 ===
+$ chim_soul_op rules.pdl ledger_bad_soul2.pdl balance caster
+ledger_bad_soul2.pdl:8: bad SOUL row
+exit=2
+sha256 unchanged: eaf8f994164eb260b271f9e09b1accd120729b10a9000b0ef78b14e4f49e9287
+
+=== bad CRIME points -1 ===
+$ chim_soul_op rules.pdl ledger_bad_crime.pdl crime caster
+ledger_bad_crime.pdl:8: bad CRIME row
+exit=2
+sha256 unchanged: d5a48854480dde48e601b090db9f1eaae14bc65d4fd24719fc0d0ba317565929
+
+=== bad CRIME points x ===
+$ chim_soul_op rules.pdl ledger_bad_crime2.pdl crime caster
+ledger_bad_crime2.pdl:8: bad CRIME row
+exit=2
+sha256 unchanged: 6dcf4ad51eb8e92968c6d970edfc0fab7f5d50d34c4ca967978df5360b949c31
+
+=== 9 usage ===
+
+=== bad verb ===
+$ chim_soul_op rules.pdl ledger_a.pdl frobnicate caster
+chim_soul_op: bad verb 'frobnicate'
+usage: chim_soul_op <rules.pdl> <ledger.pdl> balance <unit> | charge <unit> |
+       spend <unit> <amount> <purpose> | revive <unit> <tx> <ty> <zombie|opponent> | crime <unit>
+exit=2
+sha256 unchanged: 7f89b3e1c9dff5b8efe89b58486c791df68fbec727683493ff2def06bf529aa9
+
+=== revive bad kind ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 2 1 friend
+chim_soul_op: bad revive kind 'friend' (want zombie|opponent)
+exit=2
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== revive bad coords ===
+$ chim_soul_op rules.pdl ledger_revive.pdl revive nun1 x 1 opponent
+chim_soul_op: bad revive coordinates: x 1
+exit=2
+sha256 unchanged: cacb9c425ac06d90a307961862a0a449b2672184d88f1362d3b98599af8d6ce0
+
+=== NOTES ===
+- charge NOTURN test uses sham (P2, alive in ledger_a, last TURN=P1):
+  DEAD-vs-NOTURN precedence shown by charge victim in ledger_revive.
+- REVIVE un-dead is soul_op-only (phase-2 cross-op patch listed in header).
+- crime seize_pct only derived; fine/seize application is phase-2 lawyer verb.
+- Every run line above records sha256 unchanged for rules+ledger.

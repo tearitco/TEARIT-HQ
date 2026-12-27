@@ -1,0 +1,8 @@
+# auto translation fixture: ai3 emits `evolve u1` (roll 297 < 600)
+INIT | game | chim-scratch | seed | 1 | rules_hash | none
+SEAT | P1 | NW | ai | Alice
+SEAT | P2 | NE | ai | Bob
+SPAWN | u1 | P1 | People1 | 0 | 2 | 2
+SPAWN | e1 | P2 | People2 | 1 | 6 | 4
+TURN | 1 | P1
+XP | u1 | 6 | skill

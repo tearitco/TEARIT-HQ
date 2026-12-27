@@ -1,0 +1,475 @@
+== verify src/ sibling snapshots vs live (informational: parallel workers are moving live sources during this session; fixtures build from the frozen src/ snapshots, so drift is a note, not a failure)
+ok: chim_ai3_op.c == live
+ok: chim_win_op.c == live
+ok: chim_clock_op.c == live
+ok: chim_move_op.c == live
+ok: chim_capture_op.c == live
+ok: chim_skill_op.c == live
+ok: chim_chat_op.c == live
+ok: brain_op.c == live
+ok: scratch chim_play_op.c differs from live (frozen base + our skill verb; live has since gained the parallel worker's own skill/xp/summon patches, whose skill derivation matches ours)
+== build siblings in scratch bin/ (auto -std=c11 -Werror zero warnings; scratch play -std=c11 without -Werror, see below; live siblings gnu11 as shipped)
+/tmp/opencode/chim-build33/src/chim_play_op.c: In function ‘verb_start’:
+/tmp/opencode/chim-build33/src/chim_play_op.c:697:65: warning: ‘snprintf’ output may be truncated before the last format character [-Wformat-truncation=]
+  697 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                                                                 ^
+/tmp/opencode/chim-build33/src/chim_play_op.c:697:25: note: ‘snprintf’ output 2 or more bytes (assuming 129) into a destination of size 128
+  697 |                         snprintf(unit_id, sizeof unit_id, "%s-%s", slug, events[i].sheet);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/opencode/chim-build33/src/chim_play_op.c:707:68: warning: ‘%d’ directive output may be truncated writing between 1 and 10 bytes into a region of size between 0 and 127 [-Wformat-truncation=]
+  707 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                    ^~
+/tmp/opencode/chim-build33/src/chim_play_op.c:707:64: note: directive argument in the range [2, 2147483647]
+  707 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                                                                ^~~~~~~
+/tmp/opencode/chim-build33/src/chim_play_op.c:707:30: note: ‘snprintf’ output between 3 and 139 bytes into a destination of size 128
+  707 |                 if (occ > 0) snprintf(unit_id, sizeof unit_id, "%s_%d", slug, occ + 1);
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+789 /tmp/opencode/chim-build33/src/chim_auto_op.c
+== fixture appdir (live layout: @.apps/chimochio + ../pet-trainer voice script) and 40x40 map (live rules fence/lever tiles need >=30x35)
+== (a) max_turns=4 seed=42 runs to AUTOSTOP|turns=4
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTO | turn=2 | P2 | skill p2b bolt 19 20 | OK | p2b casts bolt on p1a | power=2 | mp_after=3
+AUTO | turn=2 | P2 | skill p2a bolt 18 20 | OK | p2a casts bolt on p1b | power=2 | mp_after=7
+AUTO | turn=2 | P2 | move p2b 22 21 | OK | p2b | cost=3 | path=19,21;20,21;21,21;22,21
+AUTO | turn=2 | P2 | pass | TURN | 3 | P1
+AUTO | turn=3 | P1 | move p1b 18 19 | OK | p1b | cost=1 | path=18,20;18,19
+AUTO | turn=3 | P1 | skill p1b bolt 19 19 | OK | p1b casts bolt on p2a | power=2 | mp_after=7
+AUTO | turn=3 | P1 | skill p1a bolt 19 19 | OK | p1a casts bolt on p2a | power=2 | mp_after=3
+AUTO | turn=3 | P1 | skill p1a mend 18 19 | OK | p1a casts mend on p1b | power=2 | mp_after=1
+AUTO | turn=3 | P1 | skill p1b mend 18 19 | OK | p1b casts mend on p1b | power=2 | mp_after=5
+AUTO | turn=3 | P1 | pass | TURN | 4 | P2
+AUTO | turn=4 | P2 | skill p2a bolt 18 19 | OK | p2a casts bolt on p1b | power=2 | mp_after=5
+AUTO | turn=4 | P2 | pass | TURN | 5 | P1
+AUTOSTOP | turns=4
+exit=0
+ok: /tmp/opencode/chim-build33/work/a/out.txt has AUTOSTOP | turns=4
+-- row-kind counts: /tmp/opencode/chim-build33/work/a/ledger.pdl
+EFFECT 9 MOVE 2 PASS 4 SEAT 2 SKILL 7 SPAWN 4 TURN 5 
+-- ledger (a):
+SEAT | P1 | NW | ai | Auto1
+SEAT | P2 | SE | ai | Auto2
+SPAWN | p1a | P1 | People1 | 0 | 19 | 20
+SPAWN | p1b | P1 | People2 | 0 | 18 | 20
+SPAWN | p2a | P2 | Actor1 | 0 | 19 | 19
+SPAWN | p2b | P2 | People2 | 0 | 19 | 21
+TURN | 1 | P1
+EFFECT | p2b | loyalty | 0 | -4 | - | 0
+EFFECT | p1b | damage | -3 | 0 | - | 0
+PASS | P1 | t_ms | 67353523
+TURN | 2 | P2 | 67353523
+SKILL | p2b | bolt | target | 19,20 | mp_after | 3 | cd_until | 4
+EFFECT | p1a | damage | -2 | 0 | - | 0
+SKILL | p2a | bolt | target | 18,20 | mp_after | 7 | cd_until | 4
+EFFECT | p1b | damage | -2 | 0 | - | 0
+MOVE | p2b | 19,21 | 22,21 | cost | 3 | path | 19,21;20,21;21,21;22,21 | t_ms | 67353538
+PASS | P2 | t_ms | 67353542
+TURN | 3 | P1 | 67353542
+MOVE | p1b | 18,20 | 18,19 | cost | 1 | path | 18,20;18,19 | t_ms | 67353547
+SKILL | p1b | bolt | target | 19,19 | mp_after | 7 | cd_until | 5
+EFFECT | p2a | damage | -2 | 0 | - | 0
+SKILL | p1a | bolt | target | 19,19 | mp_after | 3 | cd_until | 5
+EFFECT | p2a | damage | -2 | 0 | - | 0
+SKILL | p1a | mend | target | 18,19 | mp_after | 1 | cd_until | 4
+EFFECT | p1b | heal | 2 | 0 | - | 0
+SKILL | p1b | mend | target | 18,19 | mp_after | 5 | cd_until | 4
+EFFECT | p1b | heal | 2 | 0 | - | 0
+PASS | P1 | t_ms | 67353570
+TURN | 4 | P2 | 67353570
+SKILL | p2a | bolt | target | 18,19 | mp_after | 5 | cd_until | 6
+EFFECT | p1b | damage | -2 | 0 | - | 0
+PASS | P2 | t_ms | 67353578
+TURN | 5 | P1 | 67353578
+== (b) second run on the same ledger continues (max_turns=2 seed=43, no restart)
+AUTO | turn=5 | P1 | skill p1b bolt 19 19 | OK | p1b casts bolt on p2a | power=2 | mp_after=3
+AUTO | turn=5 | P1 | skill p1b mend 18 19 | OK | p1b casts mend on p1b | power=2 | mp_after=1
+AUTO | turn=5 | P1 | skill p1a mend 19 20 | OK | p1a casts mend on p1a | power=2 | mp_after=0
+AUTO | turn=5 | P1 | pass | TURN | 6 | P2
+AUTO | turn=6 | P2 | skill p2a bolt 18 19 | OK | p2a casts bolt on p1b | power=2 | mp_after=3
+AUTO | turn=6 | P2 | move p2b 19 21 | OK | p2b | cost=3 | path=22,21;21,21;20,21;19,21
+AUTO | turn=6 | P2 | skill p2b bolt 18 19 | OK | p2b casts bolt on p1b | power=2 | mp_after=2
+AUTO | turn=6 | P2 | skill p2b mend 19 19 | OK | p2b casts mend on p2a | power=2 | mp_after=0
+AUTO | turn=6 | P2 | move p2a 23 19 | OK | p2a | cost=4 | path=19,19;20,19;21,19;22,19;23,19
+AUTO | turn=6 | P2 | move p2a 27 19 | OK | p2a | cost=4 | path=23,19;24,19;25,19;26,19;27,19
+AUTO | turn=6 | P2 | pass | TURN | 7 | P1
+AUTOSTOP | turns=2
+exit=0
+ok: /tmp/opencode/chim-build33/work/a/out_b.txt has AUTOSTOP | turns=2
+ok: (b) ledger is append-only continuation
+-- row-kind counts: /tmp/opencode/chim-build33/work/a/ledger.pdl
+EFFECT 15 MOVE 5 PASS 6 SEAT 2 SKILL 13 SPAWN 4 TURN 7 
+== (c) NOTURN ledger refuses exit 3, ledger unchanged
+REFUSE | NOTURN
+exit=3
+ok: /tmp/opencode/chim-build33/work/c/out.txt has REFUSE | NOTURN
+ok: (c) ledger unchanged
+== (d) CHIM_CHAT_TICK inherited by play children -> chat.txt gains >=1 line (max_turns=8)
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTO | turn=2 | P2 | skill p2b bolt 19 20 | OK | p2b casts bolt on p1a | power=2 | mp_after=3
+AUTO | turn=2 | P2 | skill p2a bolt 18 20 | OK | p2a casts bolt on p1b | power=2 | mp_after=7
+AUTO | turn=2 | P2 | move p2b 22 21 | OK | p2b | cost=3 | path=19,21;20,21;21,21;22,21
+AUTO | turn=2 | P2 | pass | TURN | 3 | P1
+AUTO | turn=3 | P1 | move p1b 18 19 | OK | p1b | cost=1 | path=18,20;18,19
+AUTO | turn=3 | P1 | skill p1b bolt 19 19 | OK | p1b casts bolt on p2a | power=2 | mp_after=7
+AUTO | turn=3 | P1 | skill p1a bolt 19 19 | OK | p1a casts bolt on p2a | power=2 | mp_after=3
+AUTO | turn=3 | P1 | skill p1a mend 18 19 | OK | p1a casts mend on p1b | power=2 | mp_after=1
+AUTO | turn=3 | P1 | skill p1b mend 18 19 | OK | p1b casts mend on p1b | power=2 | mp_after=5
+AUTO | turn=3 | P1 | pass | TURN | 4 | P2
+AUTO | turn=4 | P2 | skill p2a bolt 18 19 | OK | p2a casts bolt on p1b | power=2 | mp_after=5
+AUTO | turn=4 | P2 | pass | TURN | 5 | P1
+AUTO | turn=5 | P1 | skill p1b bolt 19 19 | OK | p1b casts bolt on p2a | power=2 | mp_after=3
+AUTO | turn=5 | P1 | skill p1a mend 19 20 | OK | p1a casts mend on p1a | power=2 | mp_after=0
+AUTO | turn=5 | P1 | pass | TURN | 6 | P2
+AUTO | turn=6 | P2 | move p2b 19 21 | OK | p2b | cost=3 | path=22,21;21,21;20,21;19,21
+AUTO | turn=6 | P2 | pass | TURN | 7 | P1
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=7 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=7 | P1
+AUTO | turn=8 | P2 | skill p2a bolt 19 20 | OK | p2a casts bolt on p1a | power=2 | mp_after=4
+AUTO | turn=8 | P2 | skill p2a mend 19 19 | OK | p2a casts mend on p2a | power=2 | mp_after=2
+AUTO | turn=8 | P2 | move p2b 22 21 | OK | p2b | cost=3 | path=19,21;20,21;21,21;22,21
+AUTO | turn=8 | P2 | pass | TURN | 9 | P1
+AUTOSTOP | turns=8
+exit=0
+ok: /tmp/opencode/chim-build33/work/d/out.txt has AUTOSTOP | turns=8
+-- chat.txt lines=7
+p2b: bolt!
+p2a: bolt!
+p1a: I could eat.
+p1a: I could drink.
+p1b: I could eat.
+p1b: I could drink.
+p1a: I am starving.
+-- row-kind counts: /tmp/opencode/chim-build33/work/d/ledger.pdl
+EFFECT 13 MOVE 4 PASS 8 SEAT 2 SKILL 11 SPAWN 4 TURN 9 
+== (e) seed determinism: same seed -> identical (t_ms-normalised) ledgers; different seed -> differs
+exit1=0 exit2=0
+ok: (e) same seed 42 -> identical normalised ledgers
+ok: (e) same seed -> identical AUTO stdout
+ok: (e) different seed 43 -> different normalised ledger
+-- diff seed42 vs seed43 (normalised):
+12,16d11
+< SKILL | p2b | bolt | target | 19,20 | mp_after | 3 | cd_until | 4
+< EFFECT | p1a | damage | -2 | 0 | - | 0
+< SKILL | p2a | bolt | target | 18,20 | mp_after | 7 | cd_until | 4
+< EFFECT | p1b | damage | -2 | 0 | - | 0
+< MOVE | p2b | 19,21 | 22,21 | cost | 3 | path | 19,21;20,21;21,21;22,21
+19,27d13
+< MOVE | p1b | 18,20 | 18,19 | cost | 1 | path | 18,20;18,19
+< SKILL | p1b | bolt | target | 19,19 | mp_after | 7 | cd_until | 5
+< EFFECT | p2a | damage | -2 | 0 | - | 0
+< SKILL | p1a | bolt | target | 19,19 | mp_after | 3 | cd_until | 5
+< EFFECT | p2a | damage | -2 | 0 | - | 0
+< SKILL | p1a | mend | target | 18,19 | mp_after | 1 | cd_until | 4
+< EFFECT | p1b | heal | 2 | 0 | - | 0
+< SKILL | p1b | mend | target | 18,19 | mp_after | 5 | cd_until | 4
+< EFFECT | p1b | heal | 2 | 0 | - | 0
+30,31c16,23
+< SKILL | p2a | bolt | target | 18,19 | mp_after | 5 | cd_until | 6
+< EFFECT | p1b | damage | -2 | 0 | - | 0
+---
+> MOVE | p2a | 19,19 | 23,19 | cost | 4 | path | 19,19;20,19;21,19;22,19;23,19
+> MOVE | p2b | 19,21 | 22,21 | cost | 3 | path | 19,21;20,21;21,21;22,21
+> MOVE | p2b | 22,21 | 25,21 | cost | 3 | path | 22,21;23,21;24,21;25,21
+> MOVE | p2b | 25,21 | 22,21 | cost | 3 | path | 25,21;24,21;23,21;22,21
+> MOVE | p2b | 22,21 | 19,21 | cost | 3 | path | 22,21;21,21;20,21;19,21
+> MOVE | p2b | 19,21 | 22,21 | cost | 3 | path | 19,21;20,21;21,21;22,21
+> MOVE | p2a | 23,19 | 27,19 | cost | 4 | path | 23,19;24,19;25,19;26,19;27,19
+> MOVE | p2a | 27,19 | 23,19 | cost | 4 | path | 27,19;26,19;25,19;24,19;23,19
+-- row-kind counts: /tmp/opencode/chim-build33/work/e1/ledger.pdl
+EFFECT 9 MOVE 2 PASS 4 SEAT 2 SKILL 7 SPAWN 4 TURN 5 
+== (extra) AUTOWIN: one seat already eliminated -> AUTOWIN exit 0, ledger unchanged
+AUTOWIN | WINNER | P1 | captures | P1=1,P2=0
+exit=0
+ok: /tmp/opencode/chim-build33/work/win/out.txt has AUTOWIN | WINNER | P1
+ok: (win) ledger unchanged
+== (extra) visual relay env appends relay keycodes (max_turns=2)
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTORE | turn=1 | P1 | capture p1a p2b | REFUSE | WEAK
+AUTOFORCEPASS | turn=1 | P1
+AUTO | turn=2 | P2 | skill p2b bolt 19 20 | OK | p2b casts bolt on p1a | power=2 | mp_after=3
+AUTO | turn=2 | P2 | skill p2a bolt 18 20 | OK | p2a casts bolt on p1b | power=2 | mp_after=7
+AUTO | turn=2 | P2 | move p2b 22 21 | OK | p2b | cost=3 | path=19,21;20,21;21,21;22,21
+AUTO | turn=2 | P2 | pass | TURN | 3 | P1
+AUTOSTOP | turns=2
+exit=0
+-- visual.txt:
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 200
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 200
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 202
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 200
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 202
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 203
+KEY_PRESSED: 203
+KEY_PRESSED: 203
+KEY_PRESSED: 32
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 200
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 202
+KEY_PRESSED: 201
+KEY_PRESSED: 13
+KEY_PRESSED: 13
+KEY_PRESSED: 203
+KEY_PRESSED: 203
+KEY_PRESSED: 203
+KEY_PRESSED: 32
+KEY_PRESSED: 112
+ok: (vis) visual relay non-empty
+ok: /tmp/opencode/chim-build33/work/vis/visual.txt has KEY_PRESSED
+== (extra) usage exit 2
+exit=2
+== final row-kind counts
+-- row-kind counts: /tmp/opencode/chim-build33/work/a/ledger.pdl
+EFFECT 15 MOVE 5 PASS 6 SEAT 2 SKILL 13 SPAWN 4 TURN 7 
+-- row-kind counts: /tmp/opencode/chim-build33/work/d/ledger.pdl
+EFFECT 13 MOVE 4 PASS 8 SEAT 2 SKILL 11 SPAWN 4 TURN 9 
+-- row-kind counts: /tmp/opencode/chim-build33/work/e1/ledger.pdl
+EFFECT 9 MOVE 2 PASS 4 SEAT 2 SKILL 7 SPAWN 4 TURN 5 
+ALL PASS

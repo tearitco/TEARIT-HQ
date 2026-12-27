@@ -1,0 +1,4 @@
+# chim_ladder_op projection: ratings derived from ledgers, regenerable by 'chim_ladder_op <rules> save', deletable.
+# elo_start=1200 elo_k=32 (internal doubles, printed llround)
+RATING | Bob | 1203 | played=3 | wins=1 | draws=1
+RATING | Alice | 1197 | played=3 | wins=1 | draws=1

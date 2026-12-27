@@ -1,0 +1,151 @@
+--- /tmp/opencode/chim-build60/app/ops-orig/chim_pieces_op.c	2026-12-15 23:43:52.603138375 -0700
++++ /tmp/opencode/chim-build60/app/ops/chim_pieces_op.c	2026-12-16 08:25:35.009355934 -0700
+@@ -88,25 +88,24 @@
+  *       MODDED | <unit> | <field>=<value> | ...
+  *     with one ` | ` segment per assignment argument, in order.
+  *   apply <out_rules.pdl>
+- *     Emit a shadow rules file placing the registry's LIVE part in
+- *     front of the real rules, and report the rest.  Checked against
+- *     the live ops, there is exactly ONE per-unit override precedent:
+- *     RULE | range_lim | <unit> | <n> (chim_move_op; first match wins,
+- *     so this file placed FIRST shadows the sheet move_points and any
+- *     older range_lim row).  attack/defence (chim_capture_op),
+- *     hp_max/mp_max (chim_skill_op) and class (chim_xp_op) are all
+- *     keyed by SHEET, never by unit, so per-piece values for them
+- *     cannot be consumed by a match today.  Honest v1 scope:
+- *       LIVE IN MATCHES:      range (as range_lim rows, every piece)
+- *       TRAINING-DATA-ONLY:   atk, def, hp, move, class, skills
+- *                             (trainer/charts/regenerating maps only,
+- *                             until the consuming ops learn per-unit
+- *                             rows -- the future patch is to teach
+- *                             capture/skill/xp ops a per-unit first
+- *                             match keyed by unit slug, after which
+- *                             apply can emit those rows too)
+- *     The output file carries this note as comments plus one
+- *     range_lim row per piece; stdout gets one
++ *     Emit a shadow rules file placing the registry in front of the
++ *     real rules.  Every consumer op looks a per-unit override up FIRST
++ *     by the UNIT NAME and only then by sheet (exact first match), so
++ *     this file must be placed FIRST in the rules search order:
++ *       chim_capture/chim_capture2  attack, defence, hp_max,
++ *                                   loyalty_start (capture2)
++ *       chim_skill                  hp_max, mp_max, mp_start
++ *       chim_move / chim_ai3        range_lim (every piece) and
++ *                                   move_points
++ *       chim_xp   / chim_ai3        class
++ *     One range_lim row per piece is always written; attack, defence,
++ *     hp_max, move_points and class rows are written only when the
++ *     piece value DIFFERS from its sheet default (a file with no unit
++ *     rows therefore behaves exactly like the sheet-only rules).
++ *     skills stays registry-only: no op consumes a per-unit skill row.
++ *     Legacy behaviour is unchanged when this file is absent.
++ *     The output file carries this note as comments plus the rows;
++ *     stdout gets one
+  *       MODS | <unit> | atk=.. def=.. hp=.. class=.. skills=..
+  *     report line per piece, then
+  *       APPLIED | <out> | range_rows=<n>
+@@ -1154,7 +1153,33 @@
+     return 0;
+ }
+ 
+-static int verb_apply(Registry *reg, const char *out_path)
++/* One shadow override row; n counts the rows written. */
++static void put_override(FILE *out, const char *dest, const char *kind,
++                         const char *unit, const char *value, size_t *n)
++{
++    char row[LINE_CAP];
++    int len = snprintf(row, sizeof row, "RULE | %s | %s | %s",
++                       kind, unit, value);
++    if (len < 0 || (size_t)len >= sizeof row)
++        die2(dest, "formatted RULE row too long");
++    put_line(out, dest, row);
++    (*n)++;
++}
++
++/* Emit a numeric override only when it DIFFERS from the piece's sheet
++ * default (absent sheet row counts as a difference). */
++static void put_override_if(FILE *out, const char *dest, const char *kind,
++                            const char *unit, int value,
++                            int has_default, int def, size_t *n)
++{
++    if (has_default && value == def)
++        return;
++    char v[32];
++    snprintf(v, sizeof v, "%d", value);
++    put_override(out, dest, kind, unit, v, n);
++}
++
++static int verb_apply(Registry *reg, const Rules *rules, const char *out_path)
+ {
+     char tmp[LINE_CAP];
+     FILE *out = open_tmp(out_path, tmp, sizeof tmp);
+@@ -1162,21 +1187,55 @@
+              "# chim_pieces_op apply output: shadow RULE rows. Place "
+              "this file FIRST");
+     put_line(out, out_path,
+-             "# in the rules search order: chim_move_op takes the "
+-             "first range_lim match.");
++             "# in the rules search order: every consumer takes the "
++             "first match, so these rows win.");
++    put_line(out, out_path,
++             "# LIVE in matches: range (range_lim, every piece), plus "
++             "attack, defence, hp_max,");
+     put_line(out, out_path,
+-             "# LIVE in matches: range only (range_lim rows below).");
++             "# move_points and class whenever the piece value "
++             "DIFFERS from its sheet default.");
+     put_line(out, out_path,
+-             "# TRAINING-DATA-ONLY (sheet-keyed ops cannot consume "
+-             "per-piece yet): atk, def, hp, move, class, skills.");
++             "# Consumers: chim_capture/chim_capture2 (attack, defence, "
++             "hp_max, loyalty_start),");
++    put_line(out, out_path,
++             "# chim_skill (hp_max, mp_max, mp_start), chim_move and "
++             "chim_ai3 (move_points),");
++    put_line(out, out_path,
++             "# chim_xp and chim_ai3 (class), all unit-name-first then "
++             "sheet. Skills stay");
++    put_line(out, out_path,
++             "# registry-only (no per-unit skill RULE consumer yet).");
+     char row[LINE_CAP];
++    size_t nover = 0;
+     for (size_t i = 0; i < reg->npieces; i++) {
++        const Piece *p = &reg->pieces[i];
+         int n = snprintf(row, sizeof row, "RULE | range_lim | %s | %d",
+-                         reg->pieces[i].unit, reg->pieces[i].range);
++                         p->unit, p->range);
+         if (n < 0 || (size_t)n >= sizeof row)
+             die2(out_path, "formatted RULE row too long");
+         put_line(out, out_path, row);
+-    }
++        const SheetRule *s = sheet_rule((Rules *)rules, p->sheet);
++        put_override_if(out, out_path, "attack", p->unit, p->atk,
++                        s && s->has_attack, s ? s->attack : 0, &nover);
++        put_override_if(out, out_path, "defence", p->unit, p->def,
++                        s && s->has_defence, s ? s->defence : 0, &nover);
++        put_override_if(out, out_path, "hp_max", p->unit, p->hp,
++                        s && s->has_hp_max, s ? s->hp_max : 0, &nover);
++        put_override_if(out, out_path, "move_points", p->unit, p->move_,
++                        s && s->has_move_points,
++                        s ? s->move_points : 0, &nover);
++        /* class: `none` is not emitted (same rule as the mod verb: a
++         * class can only be set, not cleared, through this registry). */
++        if (strcmp(p->class_slug, "none") != 0 &&
++            (!s || !s->has_class ||
++             strcmp(p->class_slug, s->class_slug) != 0))
++            put_override(out, out_path, "class", p->unit, p->class_slug,
++                         &nover);
++    }
++    snprintf(row, sizeof row, "# shadow rows: range=%zu override=%zu",
++             reg->npieces, nover);
++    put_line(out, out_path, row);
+     close_tmp(out, tmp, out_path);
+     for (size_t i = 0; i < reg->npieces; i++) {
+         const Piece *p = &reg->pieces[i];
+@@ -1241,5 +1300,5 @@
+     if (is_mod)
+         return verb_mod(&reg, &rules, &classes, pieces_path,
+                         argv[6], argc, argv, 7);
+-    return verb_apply(&reg, argv[6]);
++    return verb_apply(&reg, &rules, argv[6]);
+ }

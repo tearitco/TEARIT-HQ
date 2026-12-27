@@ -1,0 +1,3 @@
+RULE | trade_fee | all | 0
+RULE | merchant_token | merchant
+RULE | merchant_token

@@ -1,0 +1,10 @@
+# SCRATCH fixture chim-build16 f4 boxed
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | ai | BobAI
+SPAWN | b1 | P2 | Vehicle | 0 | 29 | 25
+SPAWN | x_n | P1 | $BigMonster1 | 0 | 29 | 24
+SPAWN | x_s | P1 | $BigMonster1 | 1 | 29 | 26
+SPAWN | x_w | P1 | $BigMonster1 | 2 | 28 | 25
+SPAWN | x_e | P1 | $BigMonster1 | 3 | 30 | 25
+TURN | 1 | P2
+EFFECT | b1 | drain | 0 | -99 | - | 0

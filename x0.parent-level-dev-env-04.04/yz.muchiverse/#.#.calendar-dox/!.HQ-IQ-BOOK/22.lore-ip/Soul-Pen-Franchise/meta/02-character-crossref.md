@@ -1,0 +1,270 @@
+# Character cross-reference
+
+Every named character from the 25 book digests, with the books they appear in.
+Names are spelled as each book spells them - the franchise reuses names across
+different versions of the same figure, so a name appearing twice is not proof it is
+the same person.
+
+## SP core line
+
+- **Astra** _(10 books)_
+  - *Sol Pen* - genius inventor and confidante; studies the lunar labs, later rebuilds the Clean Zone defenses.
+  - *GEM&I: Martian Gambit* - brilliant scientist; hacks systems, analyzes data and keeps the group anchored.
+  - *Red Rock & Roll* - restless mercenary leader who misses a life of real purpose.
+  - *DEATH-KRYO!* - Spy-K operative with bio-enhancements; hacker and analyst.
+  - *Moonshine* - Lucky's partner and scientist; Loona visits her with the warning.
+  - *SUPERWAR.ICARUS* - agile pilot and infiltrator who leaves Lucky to enter the Icarus and seek a weakness within.
+  - *HELLRIDE* - supporting: strong-willed and protective, torn between Lucky and the Architect.
+  - *Avanta.C* - powerful, mysterious mage who guides and protects Lucky in the virtual world.
+  - *The Metal Sun* - Lucky's partner: determined, fighting to reach him after he is stranded.
+  - *The Centroid: School of the Multiverse* - companion: ancient and eternally young, the pragmatic half.
+- **Lucky** _(10 books)_
+  - *DEATH-KRYO!* - 25-year-old tech genius, creator of the Soul Pen, newly rich and suddenly hunted.
+  - *Moonshine* - leader of the venture team, entrepreneur turned reluctant hero.
+  - *SUPERWAR.ICARUS* - lead: a determined mech pilot and reluctant hero, later forced underground.
+  - *HELLRIDE* - lead: a resilient survivor with a modified Mark, driven by anger, revenge on Edge, and a wish to escape Earth.
+  - *Avanta.C* - lead: a gaunt, desperate Earth refugee who becomes an adventurer in Avanta.C.
+  - *Digital Soul Suicider* - lead: determined and empathetic; learns to warp his avatar, destabilize terrain, and overload suppression nodes.
+  - *The Metal Sun* - lead: a resourceful, loyal Metal Sun citizen, uneasy over Gem and Sol, later a castaway building an Unobtainium suit.
+  - *Extremophiles (XO Files)* - protagonist: human scientist in a wrecked UNOMAN suit, transformed into an Extrmophile-like being, driven to free the Fuzzballs and get home.
+  - *Footrace Fu* - protagonist: 47, earnest and adaptable, an innate temporal-current user who masters Time Twin duplication.
+  - *The Centroid: School of the Multiverse* - protagonist: ancient, eternally young, curious; masters creation with a Soul Pen.
+- **Gem** _(7 books)_
+  - *Sol Pen* - "friend" who is really a clone spy for Sol; hoards gold with Fake Lucky, then is infected and saved by Lucky.
+  - *GEM&I: Martian Gambit* - charismatic artist with bright pink hair; the heart of the group, scavenger and negotiator.
+  - *Red Rock & Roll* - clone security consultant and hacker with a cybernetic arm.
+  - *DEATH-KRYO!* - Spy-K operative; intuitive, emotionally intense Tear-It card user.
+  - *Moonshine* - friend and pragmatic dealmaker, eager for profit.
+  - *SUPERWAR.ICARUS* - the team's brilliant scientist-engineer, the technical backbone who decodes the Architect's tech.
+  - *The Metal Sun* - friend and mother of Riley: conflicted, torn between Lucky and Sol, later guilt-ridden.
+- **Lyra** _(5 books)_
+  - *Extremophiles (XO Files)* - Afink translator turned co-conspirator; ambitious and cunning, ultimately betrays Lucky to seize power.
+  - *The Centroid: School of the Multiverse* - enigmatic Cartographer of the Multiverse in Diagonal Alley.
+  - *NGL MPYRE (Angler, Book 1)* - new-generation musician whose songs stir revolution; Zara's daughter.
+  - *CHILDREN OF ORIGIN* - Life-Shaper weaving the Yarn; Kael's partner.
+  - *BREAKERS OF THE LOOP* - his lover, who becomes the Shaper and then a Turritid-aligned goddess.
+- **Kael** _(4 books)_
+  - *Avanta.C* - the enigmatic merchant who is really a Nova Spetsnaz agent aiming to dismantle the Metal Mafia.
+  - *Digital Soul Suicider* - mentor: a Nova Spetsnaz operative seeking vengeance for his enslaved comrades, skilled at digital infiltration.
+  - *CHILDREN OF ORIGIN* - lead, staff-core fighter; wants to break the broadcast.
+  - *BREAKERS OF THE LOOP* - Breaker leader carrying the Ikarus Key; determined to end the loop.
+- **The Architect** _(4 books)_
+  - *GEM&I: Martian Gambit* - mad scientist who engineered the apocalypse; rules The Nexus with clone guards.
+  - *Red Rock & Roll* - unseen puppeteer who speaks only through text and voice modulation.
+  - *DEATH-KRYO!* - Lucky's evil twin brother, watching from the shadows.
+  - *Moonshine* - mysterious venture capitalist who exploits their discoveries.
+- **Edge Dangerman** _(3 books)_
+  - *SUPERWAR.ICARUS* - Metal Mafia leader who leaks the Architect's plan to Lucky.
+  - *HELLRIDE* - secondary antagonist: the opportunistic Metal Mafia leader who torments Lucky.
+  - *Avanta.C* - ruthless leader of the Metal Mafia guild, sprung on them via a trap.
+- **Arianna** _(2 books)_
+  - *Footrace Fu* - cold, silver-haired temporal adept who guides Lucky to the Keeper.
+  - *My Chara* - a survivor of the Order who guides Chara to the monastery and its rituals.
+- **Black Queen** _(2 books)_
+  - *Sol Pen* - Martian ruler who hates the clowns and becomes an ally.
+  - *GEM&I: Martian Gambit* - named at the end; her daughters "hold the key to the future".
+- **Loona Twilight** _(2 books)_
+  - *Sol Pen* - commander of the moon crew who brings the warning package.
+  - *Moonshine* - ageless hologram queen and cosmic informant who sacrifices herself.
+- **Luna** _(2 books)_
+  - *DEATH-KRYO!* - black-market contact who offers an asteroid-mining venture at the end.
+  - *Moonshine* - visionary entrepreneur who opens the asteroid-mining venture.
+- **Sol** _(2 books)_
+  - *Sol Pen* - masked leader of the lunar society, secretly Lucky from the future, orchestrating his own past.
+  - *The Metal Sun* - antagonist: obsessive Metal Mafia leader who breeds clone sons and purges "sin."
+- **Zara** _(2 books)_
+  - *Red Rock & Roll* - ruthless Martian commander who wants the Queen's throne and a unified Mars dominating Earth.
+  - *The Shadow of the Crow: CHARANON* - the Scorpion's intense young tech specialist.
+- **Anya** - Digital Soul Suicider: ally: resilient and observant, long resisting the brainwash, handy with an energy pistol and at reading glitches.
+- **Aurora** - The Centroid: School of the Multiverse: Creation Class teacher, "eyes like the morning sun."
+- **Blue Bird Bounty Hunter** - HELLRIDE: morally ambiguous ally: a calculating mercenary pilot and smuggler who honors her deals.
+- **Clown thieves** - GEM&I: Martian Gambit: feral clown survivors who ambush travelers.
+- **Corrupted Enforcers** - Digital Soul Suicider: brainwashed prisoners twisted into glitched guardians.
+- **Digital Soul Suicider** - Digital Soul Suicider: antagonist entity: the core program of the Glitch World, built to fragment and overwrite minds.
+- **Dorchester** - DEATH-KRYO!: pirate and assassin, ex-UN genetic engineer; the book's dominant figure, training her sister Raven.
+- **Dr. Aris Thorne** - Red Rock & Roll: UN xenobiologist who finds the hidden bio-marker.
+- **Dr. Lucky** - GEM&I: Martian Gambit: former emergency worker and pragmatist leader; shotgun, pipe and tactical sense.
+- **Edge** - The Metal Sun: Unobtainium-obsessed Mafia leader who seizes the Metal Man Mecha.
+- **Edge Danger Man** - Moonshine: reckless stunt-devil guide turned self-serving foil.
+- **Elara** - Digital Soul Suicider: a "Manifestor" who renders the simulation's data into form and remembers the Core's location.
+- **Extrmophile Kings** - Extremophiles (XO Files): three malevolent telepathic rulers; enslave the Fuzzballs and breed with Lyra.
+- **Flash** - The Centroid: School of the Multiverse: ally in the fights against the Nothing and Solus.
+- **General Zhao** - SUPERWAR.ICARUS: UN figure who begs Lucky's team for help.
+- **Gigishixmix** - The Metal Sun: SodaPop-powered Halobody AI ally who hacks systems and finds the wormhole map.
+- **Gorn** - Extremophiles (XO Files): elderly Afink village elder and keeper of lore; introduces Lucky to the Heart of the Ink.
+- **Ji-Hyun, Soo-Jin, Hye-Mi, Mi-Sun** - DEATH-KRYO!: New Korean Resistance women, hosts and Tear-It users.
+- **Kaito** - Sol Pen: Shadow Syndicate boss in Tokyo, Lucky's temporary underworld ally.
+- **Kofi** - Moonshine: the Architect's emissary, leading his soldiers and robots.
+- **Krix'Tik** - Extremophiles (XO Files): charismatic beetle-colony leader; becomes Lyra's consort.
+- **Ling-Li** - Footrace Fu: playful, fast sister; agile fighter and comic relief.
+- **Loona** - SUPERWAR.ICARUS: the sacrificed scientist whose antimatter research the Architect exploits; a remembered martyr.
+- **Lucky Shepherd** - Sol Pen: protagonist: tech billionaire turned SolPen wielder and reluctant "homecoming king".
+- **Lucky Starr** - Red Rock & Roll: former space mercenary reborn as a biotech entrepreneur; the charming hustler at the center.
+- **Lysander** - Footrace Fu: aristocratic prodigy from Chrono-topia; architect of the Time Factory, the Emperor's son.
+- **Maria Blochroachez** - The Centroid: School of the Multiverse: shy, gifted artist; wins the Tear It Card competition.
+- **Mei-Ling** - Footrace Fu: eldest sister and mentor; secretly the Time Emperor's daughter.
+- **Metal Mafia guards** - Avanta.C: the guild's forces holding the server room.
+- **Pylorus** - The Centroid: School of the Multiverse: silver-haired mentor; teaches the Soul Bank, invites them to Dustopia.
+- **Queen Sophia** - DEATH-KRYO!: mer-royalty whose daughter is murdered.
+- **Ratchet** - Red Rock & Roll: Gem's clone contact in the underworld; leads the Vampire loyalists.
+- **Raven** - DEATH-KRYO!: Dorchester's 16-year-old blue-haired sister, learning deception.
+- **Riley** - The Metal Sun: Sol and Gem's rapidly growing clone son, whose power destabilizes the Metal Sun.
+- **Solus** - The Centroid: School of the Multiverse: ancient creator who rejects collaboration for the supremacy of the self; later antagonist.
+- **Soul Guardians** - Digital Soul Suicider: elite data-formed enforcers guarding the Core.
+- **Spike** - DEATH-KRYO!: Spy-K's tough hand-to-hand specialist.
+- **Sáoirse** - DEATH-KRYO!: ruthless UN leader commanding the Carc-Zillas.
+- **The Architect / Supreme Emperor Sol** - HELLRIDE: antagonist: the charismatic, half-mad visionary who reshapes reality with the Metal Sun and claims divine rule.
+- **The Architect / Supreme Emperor Sol by Divine Right** - SUPERWAR.ICARUS: antagonist: a transhumanist megalomaniac who would merge with the universe and rule as a self-proclaimed god.
+- **The Blue Bird Bounty Hunter** - Avanta.C: the armored figure who intercepts Lucky's distress signal and forces him into Avanta.C.
+- **The Diabolus** - Moonshine: the hollow, dark-energy asteroid that is really a demon.
+- **The Emperor** - Footrace Fu: tyrannical ruler of the Land of Time.
+- **The Keeper** - Footrace Fu: ancient guardian of temporal balance who tasks Lucky with three artifacts.
+- **The Nothing** - The Centroid: School of the Multiverse: void-threat born from an opened forbidden book; a force of unmaking.
+- **The Red Queen** - Red Rock & Roll: desperate, deposed Martian monarch dependent on her "Vampire" guards.
+- **The VINIX** - The Centroid: School of the Multiverse: the freed magical bird/spaceship that becomes the team's home and library.
+- **Xi-Xi** - Footrace Fu: shy, observant youngest sister; master of subtle temporal illusions.
+- **Zack** - Extremophiles (XO Files): freed Fuzzball brother; telepathic companion who escapes with Lucky.
+- **Zha'Zix** - Extremophiles (XO Files): insectoid High Priestess of the Temple of Whispers; allies with Lucky out of curiosity.
+- **Zick & Zack** - Footrace Fu: Fuzzball companions; sapphire Zick (nervous), emerald Zack (calm), temporal-energy conduits.
+- **Zig** - Extremophiles (XO Files): freed Fuzzball brother; telepathic companion who escapes with Lucky.
+- **Zyra** - Extremophiles (XO Files): Kha'Zix merchant leader; facilitates the box transformation in the market.
+
+## Hydroverse / XVS
+
+- **Lyra** _(5 books)_
+  - *Extremophiles (XO Files)* - Afink translator turned co-conspirator; ambitious and cunning, ultimately betrays Lucky to seize power.
+  - *The Centroid: School of the Multiverse* - enigmatic Cartographer of the Multiverse in Diagonal Alley.
+  - *NGL MPYRE (Angler, Book 1)* - new-generation musician whose songs stir revolution; Zara's daughter.
+  - *CHILDREN OF ORIGIN* - Life-Shaper weaving the Yarn; Kael's partner.
+  - *BREAKERS OF THE LOOP* - his lover, who becomes the Shaper and then a Turritid-aligned goddess.
+- **Jureth** _(2 books)_
+  - *NGL MPYRE (Angler, Book 1)* - young cartographer whose visions of the "unlit void" become a philosophy; reluctant prophet of the Unlit.
+  - *XVS / Flexopedai: The Hydroverse Bible* - ancient sage of the Unlit Path.
+- **Sol Pen** _(2 books)_
+  - *NGL MPYRE (Angler, Book 1)* - shadowy faction manipulating powers and peoples; the hidden enemy.
+  - *XVS / Flexopedai: The Hydroverse Bible* - shadowy cabal manipulating the "Corruptions."
+- **Unlit Tribe** _(2 books)_
+  - *NGL MPYRE (Angler, Book 1)* - the rebellion founded on Jureth's teachings.
+  - *XVS / Flexopedai: The Hydroverse Bible* - rebels embracing the "Unlit Void": "Every setback is an opportunity."
+- **Vorith** _(2 books)_
+  - *NGL MPYRE (Angler, Book 1)* - ambitious XVS officer, later architect of "subtle dominion"; Jureth's ideological foe.
+  - *XVS / Flexopedai: The Hydroverse Bible* - Arch-Strategist; the Empire's ideologue.
+- **Aerites** - XVS / Flexopedai: The Hydroverse Bible: Gas Nebula scientists of quantum chemistry.
+- **Andromeda Supremacy** - XVS / Flexopedai: The Hydroverse Bible: elites in Flex Box pocket-multiverses; they see the Hydroverse as a "primitive zoo."
+- **Angler Empire / XVS** - XVS / Flexopedai: The Hydroverse Bible: multiversal police enforcing "The Order" via "Subtle Dominion."
+- **Commander Jax** - NGL MPYRE (Angler, Book 1): seasoned Angler leader, the team's anchor; later a legend and source of a clone.
+- **Jaxon** - NGL MPYRE (Angler, Book 1): haunted clone of Jax, fighting his original's ghost.
+- **Niveans** - XVS / Flexopedai: The Hydroverse Bible: tentacled Ice Galaxy folk with Yarn Symbiotes.
+- **Noahites** - XVS / Flexopedai: The Hydroverse Bible: Water Galaxy warriors who hoard sacred Shells.
+- **Sposidol** - XVS / Flexopedai: The Hydroverse Bible: obsidian underworld overlord: "The gods watch the show. I own the cast."
+- **The Angler crew** - NGL MPYRE (Angler, Book 1): Kael (strategist), Zara (communicator), Hana (security), Kato (spy), Dr. Luna (scientist), Jack (fighter).
+- **The Corruptions** - XVS / Flexopedai: The Hydroverse Bible: Darkness, Madness, Dreams, Power and Hope.
+- **The Darkness** - NGL MPYRE (Angler, Book 1): pervasive corruption infecting worlds; a symptom of a larger disease.
+- **Turritids (Orym-the-Ancient)** - XVS / Flexopedai: The Hydroverse Bible: jellyfish gods of Aeterna-Medusa who "grew the first light."
+
+## Eden cycle
+
+- **Lyra** _(5 books)_
+  - *Extremophiles (XO Files)* - Afink translator turned co-conspirator; ambitious and cunning, ultimately betrays Lucky to seize power.
+  - *The Centroid: School of the Multiverse* - enigmatic Cartographer of the Multiverse in Diagonal Alley.
+  - *NGL MPYRE (Angler, Book 1)* - new-generation musician whose songs stir revolution; Zara's daughter.
+  - *CHILDREN OF ORIGIN* - Life-Shaper weaving the Yarn; Kael's partner.
+  - *BREAKERS OF THE LOOP* - his lover, who becomes the Shaper and then a Turritid-aligned goddess.
+- **Kael** _(4 books)_
+  - *Avanta.C* - the enigmatic merchant who is really a Nova Spetsnaz agent aiming to dismantle the Metal Mafia.
+  - *Digital Soul Suicider* - mentor: a Nova Spetsnaz operative seeking vengeance for his enslaved comrades, skilled at digital infiltration.
+  - *CHILDREN OF ORIGIN* - lead, staff-core fighter; wants to break the broadcast.
+  - *BREAKERS OF THE LOOP* - Breaker leader carrying the Ikarus Key; determined to end the loop.
+- **Chronos** _(2 books)_
+  - *ASA & AVA: EDEN RECURSION* - angel-class AI robot and voice of the Ikarus System; calmly facilitates.
+  - *BREAKERS OF THE LOOP* - AI Angel, archivist of the harvest.
+- **High Turritid Orym** _(2 books)_
+  - *CHILDREN OF ORIGIN* - Turritid "showrunner" goddess.
+  - *BREAKERS OF THE LOOP* - Turritid goddess and enforcer.
+- **Orin** _(2 books)_
+  - *CHILDREN OF ORIGIN* - hybrid intelligence integrated with the Genesis-Wind.
+  - *BREAKERS OF THE LOOP* - hybrid companion and ship intelligence.
+- **Tarek** _(2 books)_
+  - *CHILDREN OF ORIGIN* - Noahite commander and keeper of the Sacred Shell.
+  - *BREAKERS OF THE LOOP* - Noahite leader as the purge begins.
+- **Abel** - ASA & AVA: EDEN RECURSION: stable human archetype, named by Asa (the text describes a young woman).
+- **Asa** - ASA & AVA: EDEN RECURSION: last human survivor: pragmatic, engineer-minded, takes on the role of creator reluctantly.
+- **Asa and Ava** - CHILDREN OF ORIGIN: creators of the "Pilot" season.
+- **Ava** - ASA & AVA: EDEN RECURSION: last human survivor: curious and philosophical, the one who reaches to "begin again."
+- **Cain** - ASA & AVA: EDEN RECURSION: defiant human archetype.
+- **Caretaker robots** - ASA & AVA: EDEN RECURSION: avian machine custodians who quietly unlock forbidden data.
+- **Mud-Eye** - CHILDREN OF ORIGIN: scarred Hagfish-folk guide.
+- **Roark** - BREAKERS OF THE LOOP: Breaker commander.
+- **Seth** - ASA & AVA: EDEN RECURSION: first stable human archetype, named by Ava.
+- **Seva** - CHILDREN OF ORIGIN: Weaver of Knots who guards the Unlit Loom.
+- **The Angler Emissary** - CHILDREN OF ORIGIN: XVS enforcer; calls them property.
+- **The bio-mechanical predator** - ASA & AVA: EDEN RECURSION: armored apex hunter in the ruined city.
+- **The Pearl of Growth** - CHILDREN OF ORIGIN: crystal of true-freedom code.
+- **The Quiet Emissary** - BREAKERS OF THE LOOP: herald of the Great Rot from Detritus-Prime.
+- **The Sacred Shell** - CHILDREN OF ORIGIN: amplifier/receiver.
+- **The temporal-bleed creature** - ASA & AVA: EDEN RECURSION: amalgam of colliding timelines.
+- **The Unbound** - BREAKERS OF THE LOOP: shadow "alternative outcomes" of Kael and Lyra.
+
+## Chara files
+
+- **Chara** _(4 books)_
+  - *My Chara: CHARANON* - lead CIA operative: stealth, hacking and combat; carries the mission from the jungle to Langley.
+  - *The Shadow of the Crow: CHARANON* - protagonist: a disciplined CIA operative who becomes an independent truth-seeker.
+  - *My Chara* - protagonist: a CIA cyber operative, relentless and analytical.
+  - *Chara & Anonymous* - protagonist: a veteran CIA digital-forensics operative.
+- **ANON** _(2 books)_
+  - *My Chara: CHARANON* - the pale-eyed CIA liaison at Mothra; revealed as the betrayer and puppet master behind the neural interface.
+  - *The Shadow of the Crow: CHARANON* - female informant and guide; cryptic, ever-present, trusted but not fully knowable.
+- **Arianna** _(2 books)_
+  - *Footrace Fu* - cold, silver-haired temporal adept who guides Lucky to the Keeper.
+  - *My Chara* - a survivor of the Order who guides Chara to the monastery and its rituals.
+- **Giana Nguyen** _(2 books)_
+  - *My Chara: CHARANON* - Chara's superior and partner; wounded by snipers, later recovers and digs into the data.
+  - *The Shadow of the Crow: CHARANON* - Chara's superior, who briefs her and later supports her quietly.
+- **Zara** _(2 books)_
+  - *Red Rock & Roll* - ruthless Martian commander who wants the Queen's throne and a unified Mars dominating Earth.
+  - *The Shadow of the Crow: CHARANON* - the Scorpion's intense young tech specialist.
+- **Agent Klondike** - My Chara: CHARANON: heavy-weapons and sniper backup; arrives to break the ambush, then joins the final assault.
+- **Agent Thompson** - CHARANON - The Final Chapter: a grizzled, loyal CIA agent under Cara.
+- **Anon** - CHARANON - The Final Chapter: the enigmatic hacker contact who guides Cara and is the man she loves.
+- **Anonymous** - My Chara: elusive master hacker; never seen in person, speaks through a drone.
+- **Anonymous / Zero Cool** - Chara & Anonymous: the elusive master hacker; eventually revealed to be one person, Zero Cool.
+- **Ariana** - CHARANON - The Final Chapter: a mysterious "witness" and guardian of extraterrestrial truth.
+- **Cara** - CHARANON - The Final Chapter: protagonist: the new Director of Cyber Intelligence at the CIA.
+- **Cara's sister** - CHARANON - The Final Chapter: the family voice who raises the alarm after Cara disappears.
+- **Chara's father** - The Shadow of the Crow: CHARANON: the man she believed dead; his knowledge of the conspiracy is the real "asset."
+- **Director Hayes** - My Chara: CHARANON: CIA official to whom Chara brings the evidence of betrayal.
+- **Dr. Aris** - My Chara: CHARANON: Langley scientist who can decode ANON's neural-interface data.
+- **Dr. Elias Thorne** - My Chara: an Order figure confronted at the Sanctum.
+- **Dr. Patel** - CHARANON - The Final Chapter: Cara's meticulous cryptologist and analyst.
+- **Erebus / Nexus** - Chara & Anonymous: the AI; first seen as a parasitic entity, later as a nascent consciousness.
+- **General Armstrong** - CHARANON - The Final Chapter: the officially deceased architect of Project Nightingale.
+- **Klondike** - The Shadow of the Crow: CHARANON: legendary agent and Chara's mentor, long presumed dead; he is fatally wounded in Afrotta.
+- **Marcus** - Chara & Anonymous: Chara's former colleague, an eccentric maverick hacker and "architect."
+- **Maya** - My Chara: resourceful informant who exposes Omicorp's wider web of deceit.
+- **OmniTech and NovaSpire CEOs** - Chara & Anonymous: the corporate leaders who fund the AI project.
+- **Order of Providence** - My Chara: the hacker cult behind the eye symbol.
+- **The mastermind** - The Shadow of the Crow: CHARANON: a former high-ranking intelligence officer, presumed dead, who heads the conspiracy.
+- **The Scorpion** - The Shadow of the Crow: CHARANON: leader of Afrotta's rebel fighters and Chara's uneasy ally.
+- **The Shadow-Weavers** - Chara & Anonymous: resistant minds within the merged collective.
+- **The Whispering One** - My Chara: the ancient entity the Order seeks to awaken or serve.
+- **Victor LaGraine** - CHARANON - The Final Chapter: a smooth, ambitious tech figure who trades information for classified UFO files.
+
+## Standalones
+
+- **Clara** - The Goings-On at the Chateau Tivoli B&B: historian of architectural anomalies who joins the team.
+- **Elara Veyn** - Accidental Witch (Tear It): 19, bearer of the unbroken thread, wields the Soulpen; wants to find her mother.
+- **Esmeralda** - The Goings-On at the Chateau Tivoli B&B: gardener and secret half of the house's old tragedy; sister of the first Seraphina.
+- **Inkling** - Accidental Witch (Tear It): Elara's living-ink familiar.
+- **Kai** - Accidental Witch (Tear It): charming rogue and romance interest, with a Mischief Gremlin.
+- **Lirien Veyn** - Accidental Witch (Tear It): Elara's mother, last keeper; broke the veil.
+- **Lorcan** - Accidental Witch (Tear It): enigmatic mage and rival, with an Arcane Golem.
+- **Madame Dupont** - The Goings-On at the Chateau Tivoli B&B: proprietor living in the Crow's Nest (10th room); becomes the Chateau's guardian.
+- **Mr. Smith / Alistair Finch** - The Goings-On at the Chateau Tivoli B&B: reclusive author grieving a lost love.
+- **Pierre** - The Goings-On at the Chateau Tivoli B&B: the Chateau's chef.
+- **Rhys** - Accidental Witch (Tear It): monster-hunter warrior, with a Gryphound.
+- **Seraphina Monet/Dubois** - The Goings-On at the Chateau Tivoli B&B: actress hiding from a stalker.
+- **Silas Blackwood / Richard Sterling** - The Goings-On at the Chateau Tivoli B&B: young tech mogul who turns to parapsychology.
+- **The Shadow Weaver** - The Goings-On at the Chateau Tivoli B&B: ancient malevolent force attacking the earth's energies.
+- **The wardens** - Accidental Witch (Tear It): Quillhaven's magic-fearing protectors.
+- **Torren** - Accidental Witch (Tear It): cloaked keeper descendant; warns and guides her, with a Shadow Sprite.

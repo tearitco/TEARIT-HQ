@@ -1,0 +1,14 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | nun1 | P1 | sol | 0 | 1 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+SOUL | nun1 | 3 | charge
+SOUL | nun1 | 3 | charge
+CAPTURE | nun1 | takes | victim | 2,1
+CAPTURE | nun1 | takes | sham | 3,1
+CRIME | victim | 4 | kill
+TURN | 1 | P1
+SOUL | nun1 | -5 | revive-opponent
+REVIVE | victim | by | nun1
+EFFECT | victim | revive | 5 | 0 | none | 0

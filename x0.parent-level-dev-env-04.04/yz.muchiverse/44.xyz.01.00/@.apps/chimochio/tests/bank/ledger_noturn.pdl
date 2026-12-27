@@ -1,0 +1,6 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Banker_1 | P2 | People2 | 1 | 7 | 5
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+TURN | 1 | P1
+TURN | 2 | P2

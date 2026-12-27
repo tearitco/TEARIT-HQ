@@ -1,0 +1,2 @@
+# malformed evo chance (exit 2 expected)
+RULE | evo | People1 | Actor1 | 6 | chance=abc

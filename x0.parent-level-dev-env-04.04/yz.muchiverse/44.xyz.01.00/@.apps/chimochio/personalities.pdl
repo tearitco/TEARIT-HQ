@@ -1,0 +1,124 @@
+# Chimochio AI personalities for brain_op (TO-TEST weights 2026-12-15).
+# Format: WEIGHT | <personality> | <feature> | <integer>  (brain_op.c)
+# Features emitted by chim_ai3_op legal lines:
+#   cap_value     capture outcome value (loyalty 400, kill 300, KO 150, scaled specials add below)
+#   banker_cap    1000 if capture/kill target id contains "banker", else 0
+#   king_cap      900 if target id contains "king" or "queen", else 0
+#   dmg           damage dealt by skill/capture hit
+#   heal          healing done
+#   dist_improve  current nearest-enemy Manhattan minus destination's (moves only)
+#   threat        10 if destination is adjacent to an enemy the unit beats/loyalty-captures
+#   pass_penalty  -50 on the pass action (constant)
+WEIGHT | aggressive | cap_value | 3
+WEIGHT | aggressive | banker_cap | 2
+WEIGHT | aggressive | king_cap | 2
+WEIGHT | aggressive | dmg | 2
+WEIGHT | aggressive | dist_improve | 2
+WEIGHT | aggressive | threat | 2
+WEIGHT | greedy | cap_value | 1
+WEIGHT | greedy | banker_cap | 5
+WEIGHT | greedy | king_cap | 1
+WEIGHT | greedy | dist_improve | 0
+WEIGHT | greedy | threat | 0
+WEIGHT | cautious | cap_value | 1
+WEIGHT | cautious | king_cap | 1
+WEIGHT | cautious | dist_improve | 1
+WEIGHT | cautious | heal | 3
+WEIGHT | cautious | pass_penalty | 0
+WEIGHT | loyal | cap_value | 1
+WEIGHT | loyal | heal | 2
+WEIGHT | loyal | dist_improve | 1
+WEIGHT | schemer | banker_cap | 3
+WEIGHT | schemer | king_cap | 3
+WEIGHT | schemer | cap_value | 2
+WEIGHT | schemer | threat | 3
+WEIGHT | schemer | dist_improve | 0
+WEIGHT | randomish | cap_value | 0
+# [surv patch build47] WEIGHT rows for the chim_ai3_op surv-patch features.
+# [surv patch build47] Features (ACT lines): hunger_relief (eat), thirst_relief
+# [surv patch build47] (drink), energy_relief (sleep), heal (eat; rows below only
+# [surv patch build47] where no heal row existed yet -- cautious/loyal keep theirs),
+# [surv patch build47] threat_blocked (defend), loyalty_drop + cap_setup (diplo),
+# [surv patch build47] chest_open (chest), summon_value (summon). All integers,
+# [surv patch build47] TO-TEST until played (owner tunes like the rows above).
+# [surv patch build47] Scope: the 4 auto-mode personalities (aggressive, greedy,
+# [surv patch build47] cautious, loyal) x 8 new feature names = 32 rows, +2 heal=0
+# [surv patch build47] rows = 34 new rows (25 live + 34 = 59 <= brain_op 64-row
+# [surv patch build47] bound; schemer/randomish intentionally unchanged).
+WEIGHT | aggressive | hunger_relief | 0
+WEIGHT | aggressive | thirst_relief | 0
+WEIGHT | aggressive | energy_relief | 0
+WEIGHT | aggressive | heal | 0
+WEIGHT | aggressive | threat_blocked | 2
+WEIGHT | aggressive | loyalty_drop | 1
+WEIGHT | aggressive | cap_setup | 2
+WEIGHT | aggressive | chest_open | 1
+WEIGHT | aggressive | summon_value | 2
+WEIGHT | greedy | hunger_relief | 1
+WEIGHT | greedy | thirst_relief | 1
+WEIGHT | greedy | energy_relief | 0
+WEIGHT | greedy | heal | 1
+WEIGHT | greedy | threat_blocked | 0
+WEIGHT | greedy | loyalty_drop | 1
+WEIGHT | greedy | cap_setup | 1
+WEIGHT | greedy | chest_open | 3
+WEIGHT | greedy | summon_value | 2
+WEIGHT | cautious | hunger_relief | 3
+WEIGHT | cautious | thirst_relief | 2
+WEIGHT | cautious | energy_relief | 3
+WEIGHT | cautious | threat_blocked | 3
+WEIGHT | cautious | loyalty_drop | 1
+WEIGHT | cautious | cap_setup | 1
+WEIGHT | cautious | chest_open | 1
+WEIGHT | cautious | summon_value | 1
+WEIGHT | loyal | hunger_relief | 2
+WEIGHT | loyal | thirst_relief | 1
+WEIGHT | loyal | energy_relief | 2
+WEIGHT | loyal | threat_blocked | 2
+WEIGHT | loyal | loyalty_drop | 2
+WEIGHT | loyal | cap_setup | 1
+WEIGHT | loyal | chest_open | 1
+WEIGHT | loyal | summon_value | 1
+# [farm patch 2026-12-16] WEIGHT rows for the chim_ai3_op farm features
+# (ACT plant/tend/harvest). farm_value = the ACT's farm action value
+# (plant 150, tend 80, harvest 250); eat_ready = 10 on a harvest ACT whose
+# crop is about to enter the seat inventory (eat becomes possible next).
+# TO-TEST: first spread (aggressive acts, greedy/cautious farm, loyal
+# modest), owner tunes by playing like the rows above.
+WEIGHT | aggressive | farm_value | 1
+WEIGHT | greedy | farm_value | 2
+WEIGHT | cautious | farm_value | 2
+WEIGHT | loyal | farm_value | 1
+WEIGHT | cautious | eat_ready | 2
+# [attn patch build65] WEIGHT rows for the chim_ai3_op attention feature.
+# attention = the attacker's attention toward the target (chim_attention_op
+# model, integer). brain_op reads it like any other ACT feature. TO-TEST
+# integers (owner tunes by playing), one per personality.
+WEIGHT | aggressive | attention | 3
+WEIGHT | greedy | attention | 1
+WEIGHT | cautious | attention | 1
+WEIGHT | loyal | attention | 1
+WEIGHT | schemer | attention | 2
+WEIGHT | randomish | attention | 0
+
+# fsm2 patch: state features (chim_ai3_op adds `; state=<S> ; state_<lower>=1`
+# to every ACT line; brain_op reads the weighted one). Values TO-TEST.
+# Only non-IDLE states are weighted, so a ledger with no FSM rows scores
+# exactly as before. Which features: state_engage (unit is ENGAGE),
+# state_retreat (RETREAT), state_work (WORK), state_quest (QUEST).
+WEIGHT | aggressive | state_engage | 3
+WEIGHT | aggressive | state_retreat | 0
+WEIGHT | aggressive | state_work | 0
+WEIGHT | aggressive | state_quest | 1
+WEIGHT | greedy | state_engage | 1
+WEIGHT | greedy | state_retreat | 0
+WEIGHT | greedy | state_work | 2
+WEIGHT | greedy | state_quest | 3
+WEIGHT | cautious | state_engage | 0
+WEIGHT | cautious | state_retreat | 6
+WEIGHT | cautious | state_work | 1
+WEIGHT | cautious | state_quest | 1
+WEIGHT | loyal | state_engage | 1
+WEIGHT | loyal | state_retreat | 1
+WEIGHT | loyal | state_work | 2
+WEIGHT | loyal | state_quest | 2
