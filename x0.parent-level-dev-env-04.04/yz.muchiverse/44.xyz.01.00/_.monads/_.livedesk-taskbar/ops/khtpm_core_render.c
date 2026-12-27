@@ -7771,6 +7771,7 @@ static int layout_sidebar_panel(Elem *page) {
                     XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tab->label, (int)strlen(tab->label), &gi);
                     tw += gi.xOff;
                 }
+                if (tab->style.has_width && scaled(tab->style.width) > tw) tw = scaled(tab->style.width);   /* a CSS width is a MINIMUM (2026-12-26): the focused [>]N. chip is wider than the unfocused one, so a short label flickered ME... / MENU */
                 tab->x = tx; tab->y = ty; tab->w = tw; tab->h = th;
                 if (elem_has_class(tab, "no-nav")) tab->nav_index = 0; else { tab->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = tab; }
                 tx += tw + scaled(3);

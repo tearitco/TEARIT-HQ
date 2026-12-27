@@ -3,16 +3,18 @@
      (transparent canvas pixels = the owner's desktop shows through).
      Page "main": the live strip (state/out/strip.raw composed by ab_op) + HUD + MENU. Page "menu": equipment 1-8 and inventory 21-41 as
      nav-numbered cells; pick one then another = move/equip (same ab_op click verb as mouse click / drag, see book page 4). -->
-<window label="Autobattle" class="autobattle database-window keep-page footer-grow" canvas_shape="alpha" vars="state/ui.txt">
+<window label="Autobattle" class="autobattle database-window keep-page footer-grow ${win_cls}" canvas_shape="alpha" vars="state/ui.txt">
   <module src="&.hq-apps/autobattle/ops/+x/ab_manager.+x"/>
   <page name="main">
     <tabbar class="tab-bar">
       <tab id="menubtn" class="tab" action="GOTO:menu" label="MENU"/>
+      <tab id="sidetab" class="tab" action="'${PKG}/ops/+x/ab_op.+x' toggle side" label="${side_btn}"/>
     </tabbar>
-    <sidebar id="sidebar" class="sidebar">
-      <text label="${stage} ${level} HP ${hp}" class="block-title"/>
-      <text label="exp ${exp}  gold ${gold}" class="quiet"/>
-      <text label="${msg}" class="quiet"/>
+    <sidebar id="sidebar" class="sidebar ${side_cls}">
+      <text label="${stage} ${level}" class="block-title" show="${side_full}"/>
+      <text label="HP ${hp_now}" class="quiet" show="${side_full}"/>
+      <text label="next ${xp_left}" class="quiet" show="${side_full}"/>
+      <text label="gold ${gold}" class="quiet" show="${side_full}"/>
     </sidebar>
     <panel id="detail" class="settings-block">
       <canvas id="screen" class="ab-canvas px-fixed" sprite="${canvas_raw}"/>
@@ -33,6 +35,7 @@
     </sidebar>
     <panel id="mpanel" class="settings-block">
       <scrolllist>
+        <item id="infotoggle" class="btn" label="info show / hide" action="'${PKG}/ops/+x/ab_op.+x' toggle side"/>
         <text label="equipment" class="block-title"/>
         <item id="e1" class="btn" label="1 weapon: ${cell_1}" action="'${PKG}/ops/+x/ab_op.+x' click 1"/>
         <item id="e2" class="btn" label="2 shield: ${cell_2}" action="'${PKG}/ops/+x/ab_op.+x' click 2"/>
