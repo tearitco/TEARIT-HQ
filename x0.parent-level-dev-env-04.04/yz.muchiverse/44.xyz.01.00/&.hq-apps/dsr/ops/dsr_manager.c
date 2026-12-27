@@ -123,6 +123,7 @@ static int dsr_abouthold(const Dsr *d, const char *s) {      /* the ticker as a 
     return 0;
 }
 
+static int g_gameno;      /* the saved-game number in use, for the question asked at the start */
 /* The news box shows either the headlines or the report a button asked for (REPORT|kind). At most 8 lines, so it fits the mid size. */
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     const DsrCo *c = &d->co[d->pick]; int n = 0;
@@ -133,7 +134,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Your stocks and assets were sold to pay your debts.");
         LINE("You are out of the game.");
         for (int i = 0; i < d->n_news && i < 4; i++) LINE("%s", d->news[i]);
-        LINE("File, then New game or Open, to play again.");
+        LINE("File, then Restart or Open, to play again.");
     } else if (!strcmp(d->report, "research")) {
         *title = "RESEARCH REPORT";
         LINE("%s (%s)", c->name, c->tick);
@@ -185,6 +186,18 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "file")) {
         *title = "FILE";
         LINE("A saved game is kept under a number, 1 to 50.");
+    } else if (!strcmp(d->report, "welcome")) {      /* the reference game asks this when it starts */
+        *title = "WELCOME BACK";
+        LINE("Do you want to continue the last game you were playing?");
+        if (g_gameno) LINE("It is game number %d.", g_gameno);
+    } else if (!strcmp(d->report, "start")) {
+        *title = "RESTART";
+        LINE("Start a new game, or open a saved one.");
+        LINE("The game on screen is kept under Undo.");
+    } else if (!strcmp(d->report, "quit")) {
+        *title = "EXIT";
+        LINE("Are you sure you want to quit?");
+        LINE("This game is kept and can be continued next time.");
     } else if (!strcmp(d->report, "saveas")) {
         *title = "SAVE GAME AS";
         LINE("Pick a number. A saved game there is replaced.");
@@ -505,6 +518,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strncmp(d.report, "saveas", 6), !strncmp(d.report, "opengame", 8));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wl=%d\nshow_st=%d\nshow_qt=%d\n", !strcmp(d.report, "welcome"), !strcmp(d.report, "start"), !strcmp(d.report, "quit"));
     int sp0 = !strncmp(d.report, "saveas", 6) ? atoi(d.report + 6) : !strncmp(d.report, "opengame", 8) ? atoi(d.report + 8) : 0; if (sp0 < 0 || sp0 > 6) sp0 = 0;      /* fifty numbers, eight a page */
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sa_next=report-saveas%d\nog_next=report-opengame%d\n", (sp0 + 1) % 7, (sp0 + 1) % 7);
     for (int k = 1; k <= 8; k++) {      /* each number says when it was saved */
@@ -618,6 +632,7 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
         off += (size_t)snprintf(body + off, sizeof(body) - off, "\n");
     }
     {
+        { char gp[PB]; snprintf(gp, sizeof(gp), "%s/state/saves/current", pkg); FILE *gf = fopen(gp, "r"); g_gameno = 0; if (gf) { if (fscanf(gf, "%d", &g_gameno) != 1) g_gameno = 0; fclose(gf); } }
         char rep[8][128]; const char *title = "FINANCIAL NEWS HEADLINES"; int nr = d.report[0] ? report_lines(&d, rep, &title) : -1;
         if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
         int nl = nr >= 0 ? nr : d.n_news;
@@ -634,6 +649,19 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
 static void append_row(const char *ledger, const char *row) {
     FILE *f = fopen(ledger, "a"); if (!f) return;
     fprintf(f, "%s\n", row); fclose(f);
+}
+/* The reference game asks at its start whether to go on with the last game. Asked only when something was done in it since
+   the last new game, and never once you are bankrupt. A file state/no_welcome (used by test copies) turns it off. */
+static void welcome(const char *pkg, const char *ledger) {
+    static Dsr d; char p[PB], ln[256]; snprintf(p, sizeof(p), "%s/state/no_welcome", pkg);
+    FILE *f = fopen(p, "r"); if (f) { fclose(f); return; }
+    int played = 0; f = fopen(ledger, "r"); if (!f) return;
+    while (fgets(ln, sizeof(ln), f)) { ln[strcspn(ln, "\r\n")] = 0; if (!strncmp(ln, "NEW", 3)) played = 0; else if (ln[0] && (!strncmp(ln, "LOADED|", 7) || !dsr_stays(ln))) played = 1; }
+    fclose(f);
+    if (!dsr_load(pkg, &d)) return;
+    int ours = !strcmp(d.report, "welcome") || !strcmp(d.report, "start") || !strcmp(d.report, "quit");
+    if (played && !d.out) { if (strcmp(d.report, "welcome")) append_row(ledger, "REPORT|welcome"); }      /* the same row twice would close it */
+    else if (ours) append_row(ledger, "REPORT|off");
 }
 static long long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 
@@ -661,6 +689,7 @@ int main(int argc, char **argv) {
     if (argc > 3 && !strcmp(argv[3], "once")) { publish(pkg); return 0; }      /* for dsr_sweep_op: draw the screen text and leave */
     publish(pkg);
     if (clk_on) append_row(ledger, "CLOCK|off");      /* a window never opens with time already running */
+    welcome(pkg, ledger);
     for (;;) {      /* the ledger only grows, so its size says whether there is anything new */
         if (window_gone(pkg)) return 0;
         long long size = stat(ledger, &st) == 0 ? (long long)st.st_size : 0;

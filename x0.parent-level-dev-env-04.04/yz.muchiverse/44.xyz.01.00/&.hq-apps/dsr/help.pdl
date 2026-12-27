@@ -23,7 +23,8 @@ LINE | A turn holds 5 transactions. After the fifth it ends.
 LINE | Time passing uses them too: one each half quarter.
 LINE | END TURN: the other players move and a few days pass.
 LINE | A refused action costs nothing.
-LINE | File: new, save and open games. Companies: how many start.
+LINE | File: restart, open, save, exit. Companies: how many.
+LINE | At start: Yes carries on, No offers new or open.
 TOPIC | Buying and selling
 LINE | Buy Stock buys 100 shares of the selected company (1% fee).
 LINE | Sell Stock lists what you own with gain or loss on each.
@@ -92,7 +93,7 @@ LINE | Going broke: if prices move and your debt passes your credit
 LINE |   line, holdings are sold to cover it, the largest first.
 LINE | Net worth below zero ends the game: everything is sold, the
 LINE |   bank writes off the rest, and you are out.
-LINE | File, then New game or Open, to play again.
+LINE | File, then Restart or Open, to play again.
 TOPIC | Banks and insurers
 LINE | Select a bank you control, then Other Trans.
 LINE | Buy or Sell Bank Loans: business, consumer, mortgage, subprime.

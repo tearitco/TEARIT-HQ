@@ -42,3 +42,5 @@ Days move with the ticker at the Settings speed; a turn is transactions, never a
 Date and time come from the house clock lc_clock (ops/dsr_clock.h). Reuse house modules before writing new ones (jb, 2026-12-25): search the design docs first.
 
 Test every change with the `dsr-test-coverage` skill before reporting it ready.
+
+- A desk with a game in progress asks "continue?" when it opens. In a TEST COPY that replaces the report you injected: create `state/no_welcome` in the copy. Never put that file in the real app folder.

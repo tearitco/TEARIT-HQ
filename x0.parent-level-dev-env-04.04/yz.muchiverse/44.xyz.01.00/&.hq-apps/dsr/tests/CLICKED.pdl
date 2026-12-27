@@ -16,3 +16,7 @@ CLICKED | 2026-12-27 | Buy or Sell | Sell Corporate Assets | ledger CASSET, book
 CLICKED | 2026-12-27 | desk | General | menu shown
 CLICKED | 2026-12-27 | General | Industrial Growth Rates | report shown
 CLICKED | 2026-12-27 | desk | Select Player | player menu shown
+CLICKED | 2026-12-27 | start | Do you want to continue? No | Restart screen shown
+CLICKED | 2026-12-27 | start | Do you want to continue? Yes | headlines shown
+CLICKED | 2026-12-27 | File | Exit, No | back to headlines
+CLICKED | 2026-12-27 | File | Exit, Yes quit | window and helper closed
