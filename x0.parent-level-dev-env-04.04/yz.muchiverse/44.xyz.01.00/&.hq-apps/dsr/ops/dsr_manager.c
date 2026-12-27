@@ -384,6 +384,20 @@ static void append_row(const char *ledger, const char *row) {
 }
 static long long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000; }
 
+/* WINDOWS ONLY (2026-12-27): the helper leaves when its window does. Linux ends it from the process registry; here a
+ * closed window left the helper running, and reopening the desk put two of them on one game. */
+#ifdef _WIN32
+#include <windows.h>
+static int window_gone(const char *pkg) {
+    static HANDLE w; static int looked;
+    if (!looked) { char p[4096]; unsigned long id = 0; snprintf(p, sizeof p, "%s/module_parent.pid", pkg); FILE *f = fopen(p, "r");
+        if (f) { if (fscanf(f, "%lu", &id) == 1 && id) w = OpenProcess(SYNCHRONIZE, FALSE, id); fclose(f); } looked = 1; }
+    return w && WaitForSingleObject(w, 0) == WAIT_OBJECT_0;
+}
+#else
+static int window_gone(const char *pkg) { (void)pkg; return 0; }
+#endif
+
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "Usage: dsr_manager.+x <house_root>\n"); return 1; }
     char pkg[PB], ledger[PB];
@@ -394,6 +408,7 @@ int main(int argc, char **argv) {
     publish(pkg);
     if (clk_on) append_row(ledger, "CLOCK|off");      /* a window never opens with time already running */
     for (;;) {      /* the ledger only grows, so its size says whether there is anything new */
+        if (window_gone(pkg)) return 0;
         long long size = stat(ledger, &st) == 0 ? (long long)st.st_size : 0;
         if (size != seen) { seen = size; publish(pkg); }
         if (!clk_on) last_day = now_ms();

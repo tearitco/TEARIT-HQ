@@ -30,7 +30,7 @@ if ($Action -match '^(run|r|start)$') {
     $bin = Join-Path $house "_.monads\_.livedesk-taskbar\ops\+x\khtpm_core_render.exe"
     if (-not (Test-Path -LiteralPath $bin)) { Write-Error "missing renderer: $bin"; exit 1 }
     $open = @(Get-CimInstance Win32_Process -Filter "Name='khtpm_core_render.exe'" | ForEach-Object CommandLine)
-    function Test-Shown([string]$dir) { $t = Join-Path $dir "dsr.xhtpm"; return [bool]($open | Where-Object { $_ -and $_.Contains($t) }) }
+    function Test-Shown([string]$dir) { $t = Join-Path $dir "dsr.xhtpm"; return [bool]($open | Where-Object { $_ -and $_.Replace("/", "\").Contains($t) }) }
     $dir = $here; $n = 1
     while (Test-Shown $dir) { $n++; $dir = Join-Path $here "instances\$n" }
     $cmd = '"{0}" "{1}" "{2}"' -f $bin, $house, (Join-Path $dir "dsr.xhtpm")
