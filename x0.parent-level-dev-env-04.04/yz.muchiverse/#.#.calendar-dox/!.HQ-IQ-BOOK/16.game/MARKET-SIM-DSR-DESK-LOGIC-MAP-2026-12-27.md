@@ -1,0 +1,77 @@
+# Desk Street Raider: menu logic map (2026-12-27)
+
+For players and new agents. It says which button opens what, when a button shows, and where the logic lives.
+
+## How a press works
+1. You type the button's nav number and Enter (or click it). Numbers change as menus open, so read them off the screen.
+2. The button runs `ops/+x/dsr_op` with a verb (the `code` words below).
+3. The verb writes one row to `state/ledger.txt`, or a REFUSED row with the reason.
+4. `dsr_manager` replays the ledger (rules in `ops/dsr_core.h`) and publishes what `dsr.xhtpm` draws.
+Nothing on screen is stored anywhere else. A list or menu button pressed again closes it.
+
+**Selected company** is the one in "Active Entity Selected". **Control** means you hold a quarter or more of it. Most company actions act on the selected company and need control.
+
+## Always on screen
+| Area | Buttons | Verbs |
+|---|---|---|
+| Top | New game, Companies, Game Options, Settings speed, Help, TICKER | `new`, `size`, `report-gameopt`, `speed`, `report-help`, `ticker` |
+| Research | Select Player, My News, Select Corp., Select (the company), Entity Info, General | `report-player`, `report-news`, `next`, not built, `report-entity`, `report-market` |
+| Transactions | Buy Stock, Sell Stock, Buy or Sell, Management, Financing, Other Trans, Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
+| Other | END TURN, Misc Menu, Chart | `end-turn`, not built, not built |
+| Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
+| Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
+
+## The menus
+```
+Sell Stock
+  one button per holding (pick-TICK), then Sell (sell)
+Buy or Sell
+  Trade Commodities (report-goods): buy/sell 7 goods, bonds included (abuy-K, asell-K)
+  Call and Put Options (report-opt): buy 1, 3, 6, 12 months; sell
+  Trade Futures (report-fut): crude, gold, silver, wheat, corn
+  Buy / Sell Corporate Bonds (bond-buy, bond-sell)
+Management
+  Elect Me / Resign As CEO, Dividend, Productivity, Growth, Change Managers, Restructure
+  Antitrust Suit (not built)
+Financing
+  always:      Start Up New Corp. / Bank / Insurer, Capital Contribution
+  if control:  Public or Private Stock Offering (private asks Yes/No),
+               Issue Bonds (2 sizes), Buy Back or Call Bonds, Extraordinary Dividend,
+               Taxable Liquidation (asks Yes), Spin-Off; Tax-Free Liquidation (not built)
+Other Trans
+  always:      Harassing Lawsuit, Exercise Call/Put, Buy or Sell Bank Loans, Change Bank,
+               For Sale Items (then "Buy the offered assets");
+               Spread Rumors, Interest Rate Swaps (not built)
+  if control:  Increase / Decrease Earnings
+  if control of a BANK:  Call in Bank Loan (report-lcall), Freeze/Unfreeze Loans (report-lfreeze)
+```
+
+## Banks and insurers
+```
+Buy or Sell Bank Loans (report-loans)          needs control, and a bank or insurer selected
+  bank:    Buy/Sell Business  -> a list of named loans (report-lbuy, report-lsell)
+           Buy/Sell Consumer, Mortgage, Subprime -> one step each (loan-b-K, loan-s-K)
+  insurer: Buy/Sell Subprime only
+A named loan in a list shows: borrower, amount, rating, yearly rate, offer price.
+  press it in Buy list    -> the bank owns it (nl-B-TICK), paying 108% of the amount
+  press it in Sell list   -> gone from the books (nl-S-TICK)
+  press it in Call list   -> half is repaid to the bank (nl-C-TICK)
+  press it in Freeze list -> no new credit to that company, it grows half as fast (nl-F-TICK)
+```
+- The lists show at most 6 companies. A bank's loans total at most ten times its equity.
+- Only ordinary companies borrow by name. Each has one lender.
+- From the reference game: the four loan kinds, the list columns, calling takes half, freeze per borrower.
+- Invented here: ratings other than A, their rates, loan sizes, the 108% price, the frozen company's slower growth.
+- Not built: freezing all competitors at once, sorting the list by rating, borrowers defaulting by name.
+
+## Where to change things
+| Change | File |
+|---|---|
+| A button, its label or place | `dsr.xhtpm` |
+| When a menu shows, report text, list buttons | `ops/dsr_manager.c` |
+| What a verb accepts or refuses | `ops/dsr_op.c` |
+| Money rules, taxes, government, banks | `ops/dsr_core.h` |
+| Companies and starting numbers | `companies.pdl`, `companies/TICKER/state.txt` |
+| Tests | `&.widgits/_shared-lib/harness/cases/dsr_market.pdl` |
+
+Add a button to this map in the same commit that adds it to the desk.

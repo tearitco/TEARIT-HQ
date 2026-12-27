@@ -119,3 +119,6 @@ Harness 92/92. The changed General report was not rechecked on screen.
 - Your own loan interest goes to your bank; Other Trans, Change Bank moves to another bank.
 - All sizes, spreads, loss rates and the ten-times cap are invented. Missing: loans to named companies, loan freezing or calling, bank failure and deposit loss, reserve rules, different options rules.
 Harness 98/98; Bank Loans and Financing views checked on screen.
+
+## Named bank loans (2026-12-27)
+A bank buys, sells, calls in half of and freezes loans to named companies. Rules and what is invented are in MARKET-SIM-DSR-DESK-LOGIC-MAP-2026-12-27.md. Harness 103/103. Seen on a test copy of the window; not played over many months.

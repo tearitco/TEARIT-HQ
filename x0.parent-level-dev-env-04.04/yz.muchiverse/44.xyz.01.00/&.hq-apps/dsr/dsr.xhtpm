@@ -175,6 +175,11 @@
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz}"/>
 </repeat>
+<repeat count="${n_ln}" bind="ln">
+<row class="toolbar ${tc}">
+<item label="${ln.label}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' '${ln.act}'"/>
+</row>
+</repeat>
 <repeat count="${n_sl}" bind="sl">
 <row class="toolbar ${tc}">
 <item label="${sl.label}" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${sl.tick}'"/>
@@ -282,8 +287,8 @@
 </repeat>
 <repeat count="${show_bk}" bind="bk">
 <row class="toolbar ${tc}">
-<item label="Buy Business Loans" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-0'"/>
-<item label="Sell Business Loans" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-s-0'"/>
+<item label="Buy Business Loans" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lbuy'"/>
+<item label="Sell Business Loans" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lsell'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Buy Consumer Loans" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-1'"/>
@@ -302,6 +307,12 @@
 <row class="toolbar ${tc}">
 <item label="Buy Subprime" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-3'"/>
 <item label="Sell Subprime" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-s-3'"/>
+</row>
+</repeat>
+<repeat count="${show_bo}" bind="bo">
+<row class="toolbar ${tc}">
+<item label="Call in Bank Loan" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lcall'"/>
+<item label="Freeze/Unfreeze Loans" class="w5 ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lfreeze'"/>
 </row>
 </repeat>
 <repeat count="${show_fs}" bind="fs">

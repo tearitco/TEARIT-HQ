@@ -191,6 +191,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("TICKER runs the days. END TURN jumps a whole month.");
         LINE("Select Corp. changes the company. Buy and Sell trade it.");
         LINE("A report button opens its report; press it again to close.");
+        LINE("Menu map: HQ-IQ book 16.game, DSR-DESK-LOGIC-MAP.");
     } else if (!strcmp(d->report, "sell")) {
         *title = "SELL STOCK: press a company to look at it";
     } else if (!strcmp(d->report, "futures")) {
@@ -241,6 +242,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("Policy reserves %s", money(c->dep));
             LINE("Subprime securities %s", money(c->loan[3]));
         } else LINE("%s is not a bank or an insurer.", c->name);
+    } else if (!strcmp(d->report, "lbuy") || !strcmp(d->report, "lsell") || !strcmp(d->report, "lcall") || !strcmp(d->report, "lfreeze")) {
+        static char t[96]; snprintf(t, sizeof(t), "%s: %s", d->report[1] == 'b' ? "LOANS OFFERED FOR SALE" : d->report[1] == 's' ? "SELL A BUSINESS LOAN" : d->report[1] == 'c' ? "CALL IN A LOAN (takes 50%)" : "FREEZE OR UNFREEZE", c->tick); *title = t;
     } else if (!strcmp(d->report, "goods")) {
         *title = "TRADE COMMODITIES AND GOVERNMENT BONDS";
     } else if (!strcmp(d->report, "opt")) {
@@ -287,6 +290,17 @@ static void publish(const char *pkg) {
             ns++;
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sl=%d\nshow_sl=%d\n", ns, sell);
+    }
+    {      /* a bank's named loans: the list to buy from, sell, call in or freeze */
+        int mode = !strcmp(d.report, "lbuy") ? 'B' : !strcmp(d.report, "lsell") ? 'S' : !strcmp(d.report, "lcall") ? 'C' : !strcmp(d.report, "lfreeze") ? 'F' : 0, n = 0, me = d.pick;
+        for (int i = 0; mode && c->kind == 1 && dsr_control(&d, c) && i < d.n && n < 6 && off < sizeof(body) - 256; i++) {
+            const DsrCo *m = &d.co[i]; if (m->kind || !m->shares || (mode == 'B' ? m->lby == me : m->lby != me)) continue;
+            long long amt = mode == 'B' ? dsr_offered(m) : m->lent, r = d.rate + dsr_spread(m); char a[32];
+            snprintf(a, sizeof(a), "%s", money(amt));
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "ln_%d_act=nl-%c-%s\nln_%d_label=%s  %s  %s  %lld.%02lld%%%s%s\n", n, mode, m->tick, n, m->tick, a, dsr_rating(m), r / 100, r % 100, mode == 'B' ? "  offer " : m->frozen ? "  FROZEN" : "", mode == 'B' ? money(dsr_loanprice(m, amt)) : "");
+            n++;
+        }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "n_ln=%d\nshow_bo=%d\n", n, !strcmp(d.report, "other") && c->kind == 1 && dsr_control(&d, c));
     }
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));

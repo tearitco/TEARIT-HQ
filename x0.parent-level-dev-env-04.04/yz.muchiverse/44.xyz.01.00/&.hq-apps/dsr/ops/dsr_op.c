@@ -104,6 +104,9 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
         if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", 20 * d.step, verb[4] == 'b' ? 1 : 2);
     }
+    else if (!strncmp(verb, "nl-", 3) && verb[3] && verb[4] == '-') {      /* nl-B-TICK: buy, Sell, Call half, Freeze the loan to TICK at the picked bank */
+        if (c->kind != 1 || !dsr_control(&d, c)) why = "You need to control a bank."; else snprintf(row, sizeof(row), "NLOAN|%s|%.11s|%c", c->tick, verb + 5, verb[3]);
+    }
     else if (!strncmp(verb, "loan-", 5) && (verb[5] == 'b' || verb[5] == 's') && verb[6] == '-') {      /* loan-b-0: buy business loans; 1 consumer, 2 mortgage, 3 subprime */
         int lk = atoi(verb + 7); if (!c->kind || (c->kind == 2 && lk != 3)) why = "That company does not hold loans of that kind."; else if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else snprintf(row, sizeof(row), "LOAN|%s|%d|%d", c->tick, lk, verb[5] == 'b' ? 1 : -1);
     }
