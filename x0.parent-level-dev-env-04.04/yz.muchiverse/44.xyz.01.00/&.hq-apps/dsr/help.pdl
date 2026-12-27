@@ -17,7 +17,7 @@ LINE | Left: the company you have selected, then your balance sheet.
 LINE | Middle: research, this news box, and quick search reports.
 LINE | Right: buy, sell, menus, END TURN and the stock quotes.
 LINE | Most menus act on the selected company.
-LINE | Smaller or Bigger changes the window size.
+LINE | Settings: ticker speed and four looks. Smaller: window size.
 TOPIC | Turns and time
 LINE | TICKER on: days pass. Settings changes how fast (1 to 100).
 LINE | A turn holds 5 transactions. After the fifth it ends.

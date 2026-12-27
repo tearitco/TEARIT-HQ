@@ -320,3 +320,7 @@ RUN | $T/op | report-help14 | $T
 EXPECT_EXIT | 0 | opens-a-help-page
 RUN | $T/op | show | $T
 EXPECT_OUT | report=help14 | the-page-number-is-kept
+RUN | $T/op | look | $T
+EXPECT_EXIT | 0 | changes-the-look
+RUN | $T/op | report-settings | $T
+EXPECT_EXIT | 0 | opens-settings

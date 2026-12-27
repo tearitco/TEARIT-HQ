@@ -13,7 +13,7 @@ sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-co
 #box-transactions { width: 410px; height: 205px; }
 #box-other        { width: 200px; height: 205px; }
 #box-balance      { width: 300px; height: 230px; }
-#box-news         { width: 706px; height: 230px; background-color: #ffffff; }
+#box-news         { width: 706px; height: 230px; }
 #box-quotes       { width: 314px; height: 230px; }
 #box-prices       { width: 300px; height: 200px; }
 #box-search       { width: 820px; height: 200px; }
@@ -53,9 +53,31 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-transactionsm { width: 307px; height: 150px; }
 #box-otherm        { width: 146px; height: 150px; }
 #box-balancem      { width: 225px; height: 170px; }
-#box-newsm         { width: 525px; height: 170px; background-color: #ffffff; }
+#box-newsm         { width: 525px; height: 170px; }
 #box-quotesm       { width: 235px; height: 170px; }
 #box-pricesm       { width: 225px; height: 160px; }
 #box-searchm       { width: 614px; height: 160px; }
 #box-watchm        { width: 146px; height: 160px; }
 .mid { font-family: px-Segoe UI; font-size: 16px; }
+
+.newsbox { background-color: #ffffff; }
+
+/* looks (Settings, Look). Colours only: sizes and places never change. The desk's renderer matches a class on the element
+   itself (no ancestor rules), so every element carries its role and the look's name: box-, btn-, title-, ink-, newsbox-.
+   Classic has no rules. Buy, sell and the yellow-on-black buttons keep their own colours. */
+.box-night     { background-color: #101828; border-color: #5070a0; }
+.btn-night     { color: #ffffff; background-color: #304060; }
+.title-night   { color: #ffffff; background-color: #24508c; }
+.newsbox-night { background-color: #e0e6f0; }
+
+.box-paper     { background-color: #f4efe0; border-color: #806040; }
+.btn-paper     { color: #000000; background-color: #ded5bc; }
+.title-paper   { color: #ffffff; background-color: #806040; }
+.ink-paper     { color: #202020; }
+.newsbox-paper { background-color: #fffcf2; }
+
+.box-term      { background-color: #000000; border-color: #20a040; }
+.btn-term      { color: #50ff70; background-color: #0c2814; }
+.title-term    { color: #000000; background-color: #20d050; }
+.ink-term      { color: #50ff70; }
+.newsbox-term  { background-color: #000000; }

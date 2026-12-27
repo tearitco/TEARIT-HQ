@@ -14,12 +14,17 @@ Nothing on screen is stored anywhere else. A list or menu button pressed again c
 ## Always on screen
 | Area | Buttons | Verbs |
 |---|---|---|
-| Top | New game, Companies, Game Options, Settings speed, Help, TICKER | `new`, `size`, `report-gameopt`, `speed`, `report-help`, `ticker` |
+| Top | New game, Companies, Game Options, Settings, Help, TICKER | `new`, `size`, `report-gameopt`, `report-settings`, `report-help`, `ticker` |
 | Research | Select Player, My News, Select Corp., Select (the company), Entity Info, General | `report-player`, `report-news`, `next`, not built, `report-entity`, `report-market` |
 | Transactions | Buy Stock, Sell Stock, Buy or Sell, Management, Financing, Other Trans, Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
 | Other | END TURN, Misc Menu, Chart | `end-turn`, not built, not built |
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
 | Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
+
+## Settings
+Ticker speed (`speed`) and Look (`look`): Classic, Night, Paper, Terminal. Colours only. A look is kept with the game.
+Each element in `dsr.xhtpm` carries `btn-`, `box-`, `title-`, `ink-` or `newsbox-${th}`; the colours are in `dsr.css`.
+A new element needs its class or it stays Classic.
 
 ## Help
 The Help button (top row) opens 12 topic buttons; a topic shows its page, with All topics and Next page. The words are in `help.pdl` in the desk folder (5 lines a page, 64 characters a line). Change them there; no rebuild is needed.

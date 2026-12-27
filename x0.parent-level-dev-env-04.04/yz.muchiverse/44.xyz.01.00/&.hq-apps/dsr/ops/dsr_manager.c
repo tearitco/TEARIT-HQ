@@ -185,7 +185,10 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Ticker speed %d (Settings button).", d->speed);
         LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
     
-} else if (!strncmp(d->report, "help", 4)) {
+} else if (!strcmp(d->report, "settings")) {
+        *title = "SETTINGS";
+        LINE("Press to change. The look changes colours only.");
+    } else if (!strncmp(d->report, "help", 4)) {
         *title = "HELP";      /* the pages come from help.pdl, in publish() */
     } else if (!strcmp(d->report, "sell")) {
         *title = "SELL STOCK: press a company to look at it";
@@ -316,6 +319,8 @@ static void publish(const char *pkg) {
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hm=%d\nshow_hp=%d\nhp_next=report-help%d\n", h && !page, h && page, page < np ? page + 1 : 1);
     }
+    static const char *const looks[4] = {"Classic", "Night", "Paper", "Terminal"}, *const cls[4] = {"classic", "night", "paper", "term"};
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
