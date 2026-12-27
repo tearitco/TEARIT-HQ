@@ -26,7 +26,7 @@ typedef struct {
     struct { int co, put, on; long long strike, qty, exp, cost; } opt[DSR_NOPT];      /* put and call options held */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender; long long prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
 } Dsr;
 
 static void dsr_trim(char *s) { size_t n = strlen(s); while (n && (s[n - 1] == ' ' || s[n - 1] == '\r' || s[n - 1] == '\n')) s[--n] = 0; }
@@ -137,16 +137,17 @@ static long long dsr_incometax(Dsr *d) {
     d->st = d->lt = d->qdiv = d->intr = d->wage = 0;
     return tax;
 }
+static void dsr_say(Dsr *d, const char *msg);
 /* once a year: you pay income tax, then the government holds, raises its corporate rate or cuts spending */
 static void dsr_taxyear(Dsr *d) {
-    long long due = dsr_incometax(d); d->paid_tax = due;
-    if (due > d->cash) { d->debt += due - d->cash; d->cash = 0; } else d->cash -= due;
+    long long due = dsr_incometax(d), owe = due - d->prepaid; d->paid_tax = due; d->prepaid = 0;      /* settle against the quarterly payments */
+    if (owe > d->cash) { d->debt += owe - d->cash; d->cash = 0; } else d->cash -= owe;      /* a negative amount is your refund */
+    if (due || owe) { char msg[128]; long long a = owe < 0 ? -owe : owe; snprintf(msg, sizeof(msg), "Year-end income tax %s of %lld.%02lld.", owe < 0 ? "refund" : "payment", a / 100, a % 100); dsr_say(d, msg); }
     if (!d->gov[0]) return;
     d->rev = d->tax0 ? d->rev0 * d->tax / d->tax0 : d->rev0;
     long long net = d->rev - d->spend;
     if (d->gdp > 0) d->gdebt = dsr_clamp(d->gdebt - net * 10000 / d->gdp, 0, 30000);
     if (d->gdp > 0 && net * 100 < -2 * d->gdp) { if (d->gdebt > 5000) d->spend = d->spend * 95 / 100; else d->tax++; }
-    snprintf(d->last, sizeof(d->last), "Tax year closed. You paid %lld.%02lld in income tax.", due / 100, due % 100);
 }
 /* a company pays the corporate rate on what it earns; a loss pays nothing */
 static long long dsr_after_tax(const Dsr *d, long long earned) { return d->gov[0] && earned > 0 ? earned - earned * d->tax / 100 : earned; }
@@ -170,7 +171,7 @@ static void dsr_reset(Dsr *d, long long n) {
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->kind = c->kind0; c->held = c->paid = c->since = c->bpaid = c->bsince = 0; c->watched = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->swn = c->swfix = c->swk = c->swlong = c->swleft = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
-    d->out = 0; d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
+    d->out = 0; d->prepaid = 0; d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
     dsr_lend_open(d);
 }
 
@@ -244,6 +245,8 @@ static long long dsr_finprofit(Dsr *d, DsrCo *c, unsigned long long r) {
 
 /* one month: book value grows, each price moves toward a little above book, shakes, and now and then jumps; then loan interest is due. */
 static void dsr_solvency(Dsr *d);
+static void dsr_say(Dsr *d, const char *msg);
+static void dsr_estimate(Dsr *d);
 static void dsr_month(Dsr *d) {
 
     d->month++; d->day = 0;
@@ -283,6 +286,7 @@ static void dsr_month(Dsr *d) {
     if (d->lender >= 0 && d->co[d->lender].shares > 0) d->co[d->lender].book += dsr_after_tax(d, due) / d->co[d->lender].shares;
     if (d->month % 3 == 0) dsr_fed(d);
     if (d->month % 12 == 0) dsr_taxyear(d);
+    else if (d->month % 3 == 0) dsr_estimate(d);
     dsr_solvency(d);
 }
 
@@ -333,6 +337,16 @@ static void dsr_say(Dsr *d, const char *msg) {
     memmove(d->news[1], d->news[0], sizeof(d->news[0]) * 5); memcpy(d->news[0], d->last, sizeof(d->news[0]));
     if (d->n_news < 6) d->n_news++;
 }
+/* Quarterly estimated tax: the tax on the year so far, less what is already paid in. Short of cash, the quarter is
+ * skipped and the year-end bill takes it. Paying too much comes back at year end. */
+static void dsr_estimate(Dsr *d) {
+    long long keep[6] = {d->closs, d->st, d->lt, d->qdiv, d->intr, d->wage}, pay = dsr_incometax(d) - d->prepaid; char msg[128];
+    d->closs = keep[0]; d->st = keep[1]; d->lt = keep[2]; d->qdiv = keep[3]; d->intr = keep[4]; d->wage = keep[5];      /* only an estimate */
+    if (pay <= 0) return;
+    if (pay > d->cash) { dsr_say(d, "Unable to pay, you skip the quarterly tax payment."); return; }
+    d->cash -= pay; d->prepaid += pay;
+    snprintf(msg, sizeof(msg), "Quarterly estimated tax paid: %lld.%02lld.", pay / 100, pay % 100); dsr_say(d, msg);
+}
 static long long dsr_over(const Dsr *d) { long long w = dsr_worth(d), line = w > 0 ? w * d->limit / 100 : 0; return d->debt - line; }
 static void dsr_raise(Dsr *d, long long got) { d->cash += got; long long pay = d->cash < d->debt ? d->cash : d->debt; d->debt -= pay; d->cash -= pay; }
 static long long dsr_units(long long need, long long each, long long have) { long long q = each > 0 ? (need + each - 1) / each : have; return q < have ? q : have; }
@@ -341,6 +355,10 @@ static void dsr_solvency(Dsr *d) {
     if (d->out) return;
     if (dsr_worth(d) >= 0) {
         if (dsr_over(d) <= 0) return;
+        if (d->prepaid > 0) {      /* as the real game does near ruin; anything still owed is billed at year end */
+            long long back = d->prepaid; d->prepaid = 0; dsr_raise(d, back);
+            snprintf(msg, sizeof(msg), "Emergency refund of prepaid income taxes: %lld.%02lld.", back / 100, back % 100); dsr_say(d, msg);
+        }
         dsr_raise(d, 0);      /* cash first */
         for (int n = 0; n < d->n && dsr_over(d) > 0; n++) {      /* largest holding first */
             int big = -1; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0 && (big < 0 || d->co[i].held * d->co[i].price > d->co[big].held * d->co[big].price)) big = i;

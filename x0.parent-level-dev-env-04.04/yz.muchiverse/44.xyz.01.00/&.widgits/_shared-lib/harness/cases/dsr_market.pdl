@@ -396,3 +396,92 @@ RUN | $T/op | new | $T
 EXPECT_EXIT | 0 | a-new-game-still-starts
 RUN | $T/op | borrow | $T
 EXPECT_EXIT | 0 | and-can-borrow-again
+
+# estimated tax (2026-12-27): paid each quarter, handed back early when you are past your credit line, the excess back at year end
+CASE    | tax-emergency-refund
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nREVERT | 500\n
+APPEND | companies.pdl | \nNOISE | 0\n
+APPEND | companies.pdl | \nBUMP | 0\n
+APPEND | companies.pdl | \nGROW | 0\n
+APPEND | companies.pdl | \nDEDUCT | 0\n
+APPEND | companies.pdl | \nCASH | 200000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+MKDIR   | state
+WRITE | state/ledger.txt | PICK\pMOSS\n
+RUN | $T/op | abuy-5 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | prepaid=174 | a-quarter-is-paid-in-advance
+CASE    | tax-refund-near-ruin
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nREVERT | 500\n
+APPEND | companies.pdl | \nNOISE | 0\n
+APPEND | companies.pdl | \nBUMP | 0\n
+APPEND | companies.pdl | \nGROW | 0\n
+APPEND | companies.pdl | \nDEDUCT | 0\n
+APPEND | companies.pdl | \nCASH | 200000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+MKDIR   | state
+WRITE | state/ledger.txt | PICK\pMOSS\n
+RUN | $T/op | abuy-5 | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=3 cash=0 debt=21253 | the-prepaid-tax-comes-back-to-cover-the-loan
+EXPECT_OUT | prepaid=0 | and-nothing-stays-prepaid
+CASE    | tax-year-end-refund
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nREVERT | 500\n
+APPEND | companies.pdl | \nNOISE | 0\n
+APPEND | companies.pdl | \nBUMP | 0\n
+APPEND | companies.pdl | \nGROW | 0\n
+APPEND | companies.pdl | \nDEDUCT | 0\n
+APPEND | companies/MOSS/state.txt | \nbook=5000\n
+APPEND | companies/BRAM/state.txt | \nbook=100\n
+MKDIR   | state
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | sell | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | prepaid=37094 | tax-on-the-gain-is-estimated
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | sell | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=12 cash=1048319 | a-later-loss-is-refunded-at-year-end
+EXPECT_OUT | prepaid=0 | the-year-is-settled

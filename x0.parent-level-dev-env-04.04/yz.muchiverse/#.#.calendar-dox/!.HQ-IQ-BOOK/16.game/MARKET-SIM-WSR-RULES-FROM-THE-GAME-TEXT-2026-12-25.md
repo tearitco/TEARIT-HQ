@@ -216,3 +216,9 @@ Not watched: the Yes answers to the two questions, and a game with more than one
 
 ### In the desk
 `dsr_solvency` in `ops/dsr_core.h` runs after every price move. Debt past the credit line sells shares (largest holding first), then goods, bonds and options. Net worth below zero clears everything, charges the loss to the lending bank, removes the chief executive office and marks the player out; only looking, saving, opening and a new game work after that. Differences: the desk does not ask the two questions, its sale order is its own, its futures have no expiry or delivery, and its words are its own. Tests: cases `forced-sale` and `bankrupt` in `dsr_market.pdl`.
+
+## Estimated tax and refunds (2026-12-27: from jb and the game's text, not watched)
+
+jb: estimated tax is taken each quarter, an emergency refund can come when you are near bankrupt, and overpaying is refunded at year end. The game's text has: a quarter skipped when you cannot pay or none required, a year-end payment or refund, "emergency refund of prepaid income taxes", and a dialog to prepay an amount yourself.
+
+In the desk: each quarter pays the tax on the year so far less what is prepaid (US estimated tax, simplified); year end settles; going past the credit line returns the prepaid amount before anything is sold (the game's rule, not US law; anything still owed is billed at year end). Not built: the prepay-it-yourself dialog, the tax liability screen, wealth tax.
