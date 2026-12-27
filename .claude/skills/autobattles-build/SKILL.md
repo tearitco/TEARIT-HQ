@@ -48,3 +48,6 @@ Rule: the owner types any password themselves; agents use keys. Do not write pas
 - Canvas class `px-fixed`: draw at the frame's pixel size, do not stretch to the user-resized window ("unplayable zoom").
 - Biomes: `BIO[mode][world][far,near,ground]` table in ab_op.c (7 worlds each mode); art for parallax bands still to draw.
 - Debug method that worked: swap a bar colour to magenta for one tick, pause the manager (stop only my own `ab_manager`), then zoom; a static frame separates lag from spatial mismatch. Screenshot tool minimizes unlisted exes: restore with ShowWindow(9) and request_access by exe name.
+
+## Registered (2026-12-26)
+- Toys row: `&.hq-apps/autobattle/toy.pdl` + `button.sh` + `button.ps1` ("Auto Battle" under toys). Book: `@.apps/autobattles/` (pages terumon-auto, clone-auto; data-only, desks hold a desk.txt). TODO: a page_change HOOK that launches the strip when a page opens; real board content per page.
