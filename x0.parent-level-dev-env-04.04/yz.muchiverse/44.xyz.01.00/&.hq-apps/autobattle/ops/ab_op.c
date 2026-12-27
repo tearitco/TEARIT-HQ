@@ -1,6 +1,6 @@
 /* ab_op.c - autobattle verbs, one process per call, state = plain files (no shared headers, house std).
  * usage: ab_op <verb> [args...] <pkg_dir> [house_root]      (renderer appends '<pkg>' '<house>' to xhtpm actions)
- *   new terumon <0-9> | new clone <0|1> | tick | click <cell> | move <a> <b>
+ *   new terumon <0-9> | new clone <0|1> | tick | run <N> (N ticks in one call, tests) | click <cell> | move <a> <b>
  * Files in <pkg>/state: game.txt (key=value), cells.txt (cell|type|atk|def|name), ledger.txt, ui.txt (published view),
  * last_action.txt. Cells: equipment 1..8, inventory 21..41 (same numbers the nav/click/drag use - page 4 of the book).
  * Growth = RPG Maker MV expForLevel. Plan: XO/12.Dec/dec-26/0.autobattles-book-plan-and-roadmap-2026-12-26.md */
@@ -26,11 +26,14 @@ static const char *SLOT[8] = {"weapon","shield","helm","armor","gloves","boots",
 static const char *TYPE[7] = {"weapon","shield","helm","armor","gloves","boots","trinket"};
 static const char *TG[10] = {"\xF0\x9F\x94\xB4","\xF0\x9F\x9F\xA0","\xF0\x9F\x9F\xA1","\xF0\x9F\x9F\xA2","\xF0\x9F\x94\xB5","\xF0\x9F\x9F\xA3","\xF0\x9F\xA9\xB7","\xE2\x9A\xAB","\xE2\x9A\xAA","\xF0\x9F\x9F\xA4"};
 /* game state, every field is a key in game.txt */
-static long G[24]; static char msg[96] = "Stage 1-1", last[96] = "";
-enum { MODE, HERO, LV, EXP, HP, WORLD, STAGE, KILLS, CHESTS, GOLD, SPAWNED, ECD, HCD, WALK, TICKS, HELD, SEED, SIDEHIDE, SCROLL, SPIN, NK };
-static const char *KEY[NK] = {"mode","hero","lv","exp","hp","world","stage","kills","chests","gold","spawned","e_cd","h_cd","walk","ticks","held","seed","sidehide","scroll","spin"};
-/* up to 3 enemies on the field at once (a queue walking at the hero). kind: 0 walker, 1 spiky (red, spikes, hits harder), 2 flyer (hovers, wings), 3 boss (2x size, stage 10 of each world) */
-typedef struct { int alive, hp, max, atk, pos, kind; } En;
+static long G[40]; static char msg[96] = "Stage 1-1", last[96] = "";
+/* MP / skills: MP = hero mana (max 20+4*Lv, +1 per 3 ticks). SKL = skill of the LAST hero attack (0 bolt, 1 burst, 2 drain, 3 multi) - the compositor draws from it.
+ * EAB = 1+type of the enemy attack resolved THIS tick (0 none; cleared every tick), ECYC = enemy attack cycles since the front enemy appeared (drives telegraphs). */
+enum { MODE, HERO, LV, EXP, HP, WORLD, STAGE, KILLS, CHESTS, GOLD, SPAWNED, ECD, HCD, WALK, TICKS, HELD, SEED, SIDEHIDE, SCROLL, SPIN, MP, SKL, EAB, ECYC, NK };
+static const char *KEY[NK] = {"mode","hero","lv","exp","hp","world","stage","kills","chests","gold","spawned","e_cd","h_cd","walk","ticks","held","seed","sidehide","scroll","spin","mp","skill","e_ab","e_cyc"};
+/* up to 3 enemies on the field at once (a queue walking at the hero). kind: 0 walker, 1 spiky (red, spikes, hits harder), 2 flyer (hovers, wings), 3 boss (2x size, stage 10 of each world)
+ * ab (ability, by world): 0 none, 1 MP-drain (world>=2), 2 double hit (world>=3), 3 aoe = two hits per cycle (world>=4 bosses). Bosses also wind up a telegraphed heavy hit every 3rd cycle. */
+typedef struct { int alive, hp, max, atk, pos, kind, ab; } En;
 static En E[3];
 #define NE 3
 #define SPAWN_POS 15
@@ -41,6 +44,21 @@ static void ledger(const char *row) { char p[PB + 64]; P(p, "ledger.txt"); FILE 
 static int expfor(int l) { return (int)floor(25.0 * pow(l - 1, 0.9 + 30 / 250.0) * l * (l + 1) / (6 + pow(l, 2) / 50.0 / 30) + (l - 1) * 20 + 0.5); }
 static int bonus(int atk) { int s = 0; for (int i = 1; i <= 8; i++) if (cells[i].name[0]) s += atk ? cells[i].atk : cells[i].def; return s; }
 static int maxhp(void) { return 50 + 14 * (int)G[LV] + 3 * bonus(0); }
+static int maxmp(void) { return 20 + 4 * (int)G[LV]; }
+/* hero skills unlock by hero LEVEL (the MV curve): 0 bolt (free), 1 Burst Lv4, 2 Drain Lv8, 3 Multi Lv12 */
+static const int SK_LV[4] = {1, 4, 8, 12}, SK_MP[4] = {0, 6, 8, 12};
+static const char *SK_NAME[4] = {"bolt", "burst", "drain", "multi"};
+/* per-world enemy species (message line); index [mode][world-1] */
+static const char *SPECIES[2][7] = {{"Beetles","Scarabs","Mosswisps","Frostimps","Cinderbats","Ghouls","Voidlings"},{"Drones","Rovers","Labbots","Tunnelers","Roadbots","Domebots","Jesters"}};
+/* enemy ability for this attack cycle: bosses heavy every 3rd cycle (telegraphed); drain every 2nd cycle; double / aoe every cycle */
+static int atype(const En *e) {
+    int cyc = (int)G[ECYC];
+    if (e->kind == 3 && cyc % 3 == 2) return 4;
+    if (e->ab == 3) return 3;
+    if (e->ab == 2) return 2;
+    if (e->ab == 1 && cyc % 2 == 1) return 1;
+    return 0;
+}
 static int atkv(void) { return 5 + ((int)G[LV] * 5) / 2 + bonus(1); }
 static int idx(void) { return ((int)G[WORLD] - 1) * 10 + (int)G[STAGE] - 1; }
 static void load(void) {
@@ -48,7 +66,7 @@ static void load(void) {
     P(p, "game.txt"); if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; char *e = strchr(l, '='); if (!e) continue; *e++ = 0;
         for (int i = 0; i < NK; i++) if (!strcmp(l, KEY[i])) G[i] = atol(e);
         if (!strcmp(l, "msg")) snprintf(msg, sizeof msg, "%s", e); if (!strcmp(l, "last")) snprintf(last, sizeof last, "%s", e);
-        if (l[0] == 'e' && l[1] == 'n' && l[2] >= '0' && l[2] < '0' + NE) { En *q = &E[l[2] - '0']; sscanf(e, "%d,%d,%d,%d,%d,%d", &q->alive, &q->hp, &q->max, &q->atk, &q->pos, &q->kind); } } fclose(f); }
+        if (l[0] == 'e' && l[1] == 'n' && l[2] >= '0' && l[2] < '0' + NE) { En *q = &E[l[2] - '0']; q->ab = 0; sscanf(e, "%d,%d,%d,%d,%d,%d,%d", &q->alive, &q->hp, &q->max, &q->atk, &q->pos, &q->kind, &q->ab); } } fclose(f); }
     memset(cells, 0, sizeof cells);
     P(p, "cells.txt"); if ((f = fopen(p, "r"))) { while (fgets(l, sizeof l, f)) { int c, t, a, d; char n[40];
         if (sscanf(l, "%d|%d|%d|%d|%39[^\r\n]", &c, &t, &a, &d, n) == 5 && c > 0 && c < NC) { cells[c].type = t; cells[c].atk = a; cells[c].def = d; snprintf(cells[c].name, 40, "%s", n); } } fclose(f); }
@@ -57,7 +75,7 @@ static void save(void) {
     char p[PB + 64], t[PB + 80]; FILE *f; MKDIR(PKG); P(p, ""); { char d[PB + 64]; snprintf(d, sizeof d, "%s/state", PKG); MKDIR(d); }
     P(p, "game.txt"); snprintf(t, sizeof t, "%s.tmp", p); f = fopen(t, "w"); if (!f) return;
     for (int i = 0; i < NK; i++) fprintf(f, "%s=%ld\n", KEY[i], G[i]); fprintf(f, "msg=%s\nlast=%s\n", msg, last);
-    for (int i = 0; i < NE; i++) fprintf(f, "en%d=%d,%d,%d,%d,%d,%d\n", i, E[i].alive, E[i].hp, E[i].max, E[i].atk, E[i].pos, E[i].kind);
+    for (int i = 0; i < NE; i++) fprintf(f, "en%d=%d,%d,%d,%d,%d,%d,%d\n", i, E[i].alive, E[i].hp, E[i].max, E[i].atk, E[i].pos, E[i].kind, E[i].ab);
     fclose(f); remove(p); rename(t, p);
     P(p, "cells.txt"); f = fopen(p, "w"); if (f) { for (int c = 1; c < NC; c++) if (cells[c].name[0]) fprintf(f, "%d|%d|%d|%d|%s\n", c, cells[c].type, cells[c].atk, cells[c].def, cells[c].name); fclose(f); }
 }
@@ -111,18 +129,92 @@ static void glow(int cx, int cy, int r, unsigned col) {
 static void burst(int cx, int cy, int t, unsigned col) {            /* t 0..3: ring grows, spokes fly out */
     int rr = 4 + t * 4; for (int k = 0; k < 14; k++) { double an = k * 3.14159 * 2 / 14; px(cx + (int)(cos(an) * rr), cy + (int)(sin(an) * rr), col, 255); px(cx + (int)(cos(an) * (rr - 2)), cy + (int)(sin(an) * (rr - 2)), 0xffffff, 200); }
 }
+static void rectpx(int x0, int y0, int w, int h, unsigned c); static unsigned hsh(unsigned v);
+static int gxe[3], g_ne, g_fr;                     /* right edge x of every enemy on the field, nearest the hero first; index of the front enemy */
+static unsigned mixc(unsigned a, unsigned b, int pct) { unsigned o = 0; for (int s = 16; s >= 0; s -= 8) { int x = (int)((a >> s) & 255), y = (int)((b >> s) & 255); o |= (unsigned)((x * (100 - pct) + y * pct) / 100) << s; } return o; }
+static void line(int x0, int y0, int x1, int y1, unsigned c, int th, int a) {
+    int dx = x1 - x0, dy = y1 - y0, n = (abs(dx) > abs(dy) ? abs(dx) : abs(dy)) + 1;
+    for (int i = 0; i <= n; i++) { int x = x0 + dx * i / n, y = y0 + dy * i / n; for (int q = 0; q < th; q++) for (int r = 0; r < th; r++) px(x + q - th / 2, y + r - th / 2, c, a); } }
+static void mote(int x, int y, unsigned c) { px(x, y, c, 255); px(x + 1, y, c, 255); px(x, y + 1, c, 255); px(x + 1, y + 1, 0xffffff, 255); }
+static void ringc(int cx, int cy, int r, unsigned c) { for (int k = 0; k < 20; k++) { double an = k * 3.14159 * 2 / 20; px(cx + (int)(cos(an) * r), cy + (int)(sin(an) * r), c, 255); } }
+static void boxc(int cx, int cy, int r, unsigned c) { for (int i = -r; i <= r; i++) { px(cx + i, cy - r, c, 255); px(cx + i, cy + r, c, 255); px(cx - r, cy + i, c, 255); px(cx + r, cy + i, c, 255); } }
+/* hero side. Skill look table (terumon = round, element colour, wavy | clone = plasma, cyan, square, straight):
+ *   bolt  : small orb + 3 glow trail                                  (both modes, as before)
+ *   burst : T big orb r8 + shell ring + 5-spark trail + huge impact   | C overcharge: long white-cyan bolt with arcs, vertical flash column on impact
+ *   drain : T wavy beam enemy->hero (element + green), motes, green + above hero | C straight lime leech beam with square motes + diamond on hero
+ *   multi : T three small orbs in 3 lanes fanning to up to 3 enemies  | C triple burst: three short fast needles, fan lanes, spark squares */
+static void hero_magic(int hx, int ex, int cy, unsigned col, int hc) {
+    int sk = (int)G[SKL], cl = G[MODE] ? 1 : 0, tk = (int)G[TICKS];
+    double t = (hc + 0.5) / 3.0; int ox = (int)(hx + (ex - hx) * t), oy = cy + (int)(3 * sin(tk * 1.7));
+    if (sk == 0) {
+        for (int i = 3; i >= 1; i--) glow(ox + i * (cl ? 5 : 4), cy + (int)(3 * sin(tk * 1.7 + i)), 4 - i / 2, col);
+        glow(ox, oy, cl ? 4 : 6, col);
+        if (hc == 0) burst(ex - 8, cy, 1 + tk % 3, col);
+        return; }
+    if (hc == 0) { if (cl) boxc(hx + 2, cy, 9 + sk, 0xffffff); else ringc(hx + 2, cy, 9 + sk, mixc(col, 0xffffff, 40)); }   /* cast flash at the hero */
+    if (sk == 1) {
+        if (!cl) {
+            for (int i = 1; i <= 5; i++) glow(ox + i * 5, cy + (int)(5 * sin(tk * 1.7 + i * 1.3)), 3, col);
+            glow(ox, oy, 8, col); ringc(ox, oy, 10, mixc(col, 0xffffff, 60));
+            if (hc == 0) { burst(ex - 8, cy, 3, col); burst(ex - 8, cy, 1, 0xffffff); glow(ex - 8, cy, 10, col); }
+        } else {
+            line(ox - 18, oy, ox + 4, oy, col, 5, 255); line(ox - 18, oy, ox + 4, oy, 0xffffff, 2, 255);
+            for (int k = 0; k < 7; k++) { int jx = ox - 16 + k * 3, jy = (int)(hsh((unsigned)(tk * 13 + k)) % 9) - 4; px(jx, oy + jy, 0xc0f8ff, 255); px(jx, oy - jy, 0xc0f8ff, 255); }
+            if (hc == 0) { rectpx(ex - 9, cy - 24, 3, 48, 0xffffff); rectpx(ex - 12, cy - 24, 9, 48, col); glow(ex - 8, cy, 8, col); }
+        } return; }
+    if (sk == 2) {
+        int sx = ex - 6, n = hx - sx; if (n < 4) n = 4;
+        if (!cl) { unsigned bc = mixc(col, 0x50ff80, 55);
+            for (int x = sx; x <= hx; x++) { int y = cy + (int)(4 * sin(x * 0.45 - tk * 1.6)); px(x, y, bc, 255); px(x, y + 1, bc, 255); px(x, y - 1, 0xffffff, 150); }
+            for (int i = 0; i < 4; i++) { int x = hx - (((i * 3 + hc) % 12) * n / 12); mote(x, cy + (int)(4 * sin(x * 0.45 - tk * 1.6)) - 1, 0xb8ffc8); }
+            glow(ex - 8, cy, 4, mixc(col, 0, 40));
+            { int py = cy - 18 - hc * 2; rectpx(hx + 8, py + 2, 7, 3, 0x60ff80); rectpx(hx + 10, py, 3, 7, 0x60ff80); }          /* green + above the hero */
+        } else {
+            line(sx, cy, hx, cy, 0x70ff90, 3, 255); line(sx, cy, hx, cy, 0xffffff, 1, 255);
+            for (int i = 0; i < 4; i++) { int x = hx - (((i * 3 + hc) % 12) * n / 12); rectpx(x, cy - 3, 3, 3, 0xe0ffe8); }
+            boxc(hx + 6, cy, 6 + hc, 0x70ff90); boxc(hx + 6, cy, 3, 0xffffff);
+        } return; }
+    for (int l = 0; l < 3; l++) {                                                     /* multi */
+        int lane = (l - 1) * 9, tx = (g_ne ? gxe[l % g_ne] : ex); double tl = t - l * 0.1; if (tl < 0.05) tl = 0.05;
+        int mx = (int)(hx + (tx - hx) * tl), my = cy + (int)(lane * tl);
+        if (!cl) { glow(mx + 8, my, 3, col); glow(mx + 4, my, 4, col); glow(mx, my, 5, col); if (hc == 0) burst(tx - 8, cy + lane / 2, 2, col); }
+        else { line(mx - 8, my, mx, my, col, 2, 255); px(mx + 1, my, 0xffffff, 255); px(mx + 1, my - 1, 0xffffff, 255);
+               if (hc == 0) { rectpx(tx - 9, cy + lane / 2 - 1, 3, 3, 0xffffff); rectpx(tx - 12, cy + lane / 2, 2, 2, col); rectpx(tx - 6, cy + lane / 2 - 3, 2, 2, col); } }
+    }
+}
+/* enemy side. Flight frames show the UPCOMING ability (so the heavy hit is telegraphed), the impact frame shows the one that just landed (G[EAB]-1).
+ *   hit    : dark violet bolt                      drain : magenta bolt with a blue core; on impact blue motes fly hero->enemy (MP stolen)
+ *   double : two small bolts in two lanes          aoe   : red ground shockwave racing along the floor, two bursts, red glow on the boss
+ *   heavy  : boss winds up (growing orange orb + blinking '!' over its head, longer cycle), then a huge burst and a white flash on the hero */
+static void enemy_magic(int hx, int ex, int cy) {
+    int ec = (int)G[ECD], tk = (int)G[TICKS]; En *f = g_fr >= 0 ? &E[g_fr] : 0; if (!f) return;
+    int ut = atype(f), lim = ut == 4 ? 6 : 4, bx = ex - 6, ex2 = hx + 6;
+    if (ut == 4) { int mx = gx_enemy, y = FEET - 78; if (tk % 2) { rectpx(mx - 2, y - 1, 5, 9, 0x2a0a0a); rectpx(mx - 1, y, 3, 5, 0xffe040); rectpx(mx - 1, y + 6, 3, 2, 0xffe040); } else { rectpx(mx - 1, y, 3, 5, 0xff5030); rectpx(mx - 1, y + 6, 3, 2, 0xff5030); } }
+    if (ec >= 1) {
+        double u = ec / (double)lim; int bxp = (int)(bx + (ex2 - bx) * u);
+        switch (ut) {
+        case 1: glow(bxp, cy + 4, 4, 0xc030e0); glow(bxp, cy + 4, 2, 0x60b0ff); glow(bxp - 5, cy + 4, 2, 0x8a30b0); break;
+        case 2: glow(bxp, cy + 1, 2, 0x8a40c8); if (u > 0.25) glow((int)(bx + (ex2 - bx) * (u - 0.25)), cy + 8, 2, 0x8a40c8); break;
+        case 3: glow(bx - 4, cy, 3 + ec * 2, 0xe03030); for (int x = bx; x < bxp; x++) { rectpx(x, FEET - 3, 1, 3, (x + tk) % 4 < 2 ? 0xff5030 : 0xffb050); } break;
+        case 4: glow(bx - 2, cy - 4, 4 + ec * 2 + (tk % 2), (tk % 2) ? 0xff8030 : 0xff4020); if (ec >= lim - 1) glow(bxp, cy, 6, 0xff5020); break;
+        default: glow(bxp, cy + 4, 3, 0x8a40c8); }
+    }
+    if (G[EAB]) { int ty = (int)G[EAB] - 1, w = 1 + tk % 2;
+        switch (ty) {
+        case 1: burst(hx + 6, cy, w, 0xc030e0); for (int i = 0; i < 6; i++) { int x = hx + 6 - ((i * 5 + tk * 3) % 30) * (hx + 6 - bx) / 30; mote(x, cy - 3 + (i % 3) * 3, 0x60b0ff); } break;
+        case 2: burst(hx + 6, cy - 7, w, 0xff6060); burst(hx + 6, cy + 7, w + 1, 0xff6060); break;
+        case 3: burst(hx + 4, cy - 5, w, 0xff4030); burst(hx + 8, cy + 6, w + 1, 0xff4030); for (int x = bx; x < hx + 20; x += 3) rectpx(x, FEET - 4 - (x / 3 + tk) % 3, 3, 4, 0xe05030); break;
+        case 4: burst(hx + 6, cy, 3, 0xff8030); burst(hx + 6, cy, 1, 0xffffff); glow(hx + 6, cy, 12, 0xff5020);
+                for (int y = -20; y <= 20; y++) for (int x = -22; x <= 22; x++) if (x * x + y * y <= 440) px(hx + 12 + x, cy + y, 0xffffff, 40 + (440 - x * x - y * y) / 8); break;
+        default: burst(hx + 6, cy, w, 0xff6060); }
+    }
+}
 static void magic(void) {
     if (!g_fight) return;
     unsigned col = G[MODE] ? 0x40e0ff : ELEM[G[HERO] % 10];
     int cy = FEET - SPX / 2, hx = gx_hero + 4, ex = gx_enemy + SPX - 4;
-    int hc = (int)G[HCD];                                              /* 0 = just fired, 1..2 = in flight */
-    double t = (hc + 0.5) / 3.0; int ox = (int)(hx + (ex - hx) * t), oy = cy + (int)(3 * sin(G[TICKS] * 1.7));
-    for (int i = 3; i >= 1; i--) glow(ox + i * (G[MODE] ? 5 : 4), cy + (int)(3 * sin(G[TICKS] * 1.7 + i)), 4 - i / 2, col);   /* trail behind the orb (toward the hero) */
-    glow(ox, oy, G[MODE] ? 4 : 6, col);
-    if (hc == 0) burst(ex - 8, cy, 1 + (int)(G[TICKS] % 3), col);      /* impact on the enemy the tick it was hit */
-    int ec = (int)G[ECD];                                              /* enemy answers: dark bolt toward the hero */
-    if (ec >= 1) { double u = ec / 4.0; glow((int)(ex - 6 - (ex - hx - 12) * u), cy + 4, 3, 0x8a40c8); }
-    if (ec == 0) burst(hx + 6, cy, 1 + (int)(G[TICKS] % 2), 0xff6060);
+    hero_magic(hx, ex, cy, col, (int)G[HCD]);                         /* HCD: 0 = just fired, 1..2 = in flight */
+    enemy_magic(hx, ex, cy);
 }
 static const unsigned short DIG[11] = {0x7B6F,0x2C97,0x73E7,0x73CF,0x5BC9,0x79CF,0x79EF,0x7249,0x7BEF,0x7BCF,0x12A4}; /* 0-9 and '/' ; 15 bits, rows of 3 */
 static void dig(int x, int y, int d) { for (int r = 0; r < 5; r++) for (int c = 0; c < 3; c++) if (DIG[d] >> (14 - (r * 3 + c)) & 1) for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++) px(x + c * 2 + sx, y + r * 2 + sy, 0xffffff, 255); }
@@ -223,14 +315,20 @@ static void compose(void) {
      * Sim coordinates are unchanged (hero cell 3, enemy from cell 23); only the picture is mirrored: render cell = 23 - sim cell. Both close the gap and lunge. */
     { int range = G[MODE] ? 8 : 2, fr = front(), fight = fr >= 0 && (E[fr].pos - 3 <= range), lun = G[MODE] ? 5 : 12;
       int hx = 12 * CELLPX - (fr >= 0 ? (fight ? 8 + (G[HCD] == 0 ? lun : 0) : 6) : (int)(G[TICKS] % 6)), hy = fight ? 0 : -(int)(G[TICKS] % 2) * 2;
-      gx_hero = hx; g_fight = fight;
+      gx_hero = hx; g_fight = fight; g_fr = fr; g_ne = 0;
       blitx(hs, hx, hy, 1); barx(hx, (int)G[HP], maxhp(), 0x40d060);
+      for (int y = 0; y < 2; y++) for (int x = 0; x < 30; x++) px(hx + 5 + x, FEET - SPX - 8 + y, x < 30 * (int)G[MP] / maxmp() ? 0x4aa8ff : 0x1c2a44, 255);   /* thin MP bar above the HP bar */
       for (int i = NE - 1; i >= 0; i--) { if (!E[i].alive) continue; int k = E[i].kind, sc = k == 3 ? 2 : 1, isf = (i == fr);
-        int ex = (15 - E[i].pos) * CELLPX + (isf && fight ? 8 + (G[ECD] == 0 ? 10 : 0) : 4 + (int)((G[TICKS] + i) % 2) * 6) - (sc - 1) * SPX;
+        int ex = (15 - E[i].pos) * CELLPX + (isf && fight ? 8 + (G[ECD] == 0 ? 10 : 0) : 4 + (int)((G[TICKS] + i) % 2) * 6) - (sc - 1) * SPX - (fight && !G[MODE] ? 30 : 0);   /* melee range is 2 cells: stand 30 px back so the spells have room to fly */
         int dy = k == 2 ? -14 - (int)((G[TICKS] + i) % 3) * 2 : 0;
-        blitv(G[MODE] ? "clown" : "bug", ex, dy, 0, sc, k == 1 || k == 3, k == 1, k == 2);
+        char en[24]; snprintf(en, sizeof en, "e%d%d_%d", G[MODE] ? 1 : 0, wi, k);                 /* per-world art: sprites/e<mode><world>_<kind>.csv, else the old bug/clown + overlays */
+        { char ep[PB + 96]; snprintf(ep, sizeof ep, "%s/sprites/%s.csv", PKG, en); FILE *ef = fopen(ep, "r"); if (ef) { fclose(ef); blitv(en, ex, dy, 1, sc, 0, 0, 0); } else blitv(G[MODE] ? "clown" : "bug", ex, dy, 1, sc, k == 1 || k == 3, k == 1, k == 2); }
         bary(ex + 5 * sc, FEET - SPX * sc - 5 + dy, 30 * sc, E[i].hp, E[i].max, 0xe04040);
-        if (isf) gx_enemy = ex + (sc - 1) * SPX; } }
+        { int ab = E[i].ab, by = FEET - SPX * sc - 5 + dy, bx = ex + 5 * sc + 30 * sc + 2;      /* ability pips right of the bar: purple = MP drain, orange x2 = double, red = aoe */
+          if (ab == 1) rectpx(bx, by, 3, 3, 0xc030e0); else if (ab == 2) { rectpx(bx, by, 3, 3, 0xff9030); rectpx(bx + 4, by, 3, 3, 0xff9030); } else if (ab == 3) { rectpx(bx, by, 3, 3, 0xff3030); rectpx(bx + 4, by, 3, 3, 0xff3030); } }
+        if (g_ne < 3) gxe[g_ne++] = ex + sc * SPX - 4;
+        if (isf) gx_enemy = ex + (sc - 1) * SPX; }
+      for (int a = 0; a < g_ne; a++) for (int b = a + 1; b < g_ne; b++) if (gxe[b] > gxe[a]) { int t = gxe[a]; gxe[a] = gxe[b]; gxe[b] = t; } }
     grass_front(G[MODE] ? 1 : 0, wi, G[SCROLL]);
     magic();
     chestbar();
@@ -249,7 +347,7 @@ static void publish(void) {
     fprintf(f, "strip=%s\nstage=%ld-%ld\nlevel=Lv.%ld\nhp=%ld/%d\nexp=%ld/%d\nkills=%ld/%d\nchests=%ld/5\ngold=%ld\nmsg=%s\nlast=%s\nheld=%ld\n",
             strip, G[WORLD], G[STAGE], G[LV], G[HP], maxhp(), G[EXP], expfor((int)G[LV] + 1), G[KILLS], G[STAGE] == 10 ? 1 : 4, G[CHESTS], G[GOLD], msg, last, G[HELD]);
     fprintf(f, "canvas_raw=%s/state/out/strip.raw\n", PKG);
-    fprintf(f, "hp_now=%ld\nxp_now=%ld\nxp_left=%d\n", G[HP], G[EXP], expfor((int)G[LV] + 1) - (int)G[EXP]);
+    fprintf(f, "hp_now=%ld\nxp_now=%ld\nxp_left=%d\nmp_now=%ld\nmp_max=%d\n", G[HP], G[EXP], expfor((int)G[LV] + 1) - (int)G[EXP], G[MP], maxmp());
     fprintf(f, "side_cls=%s\nwin_cls=%s\nside_full=%s\nside_btn=%s\nside_line=%s %s Lv%ld HP%ld/%d\n", G[SIDEHIDE] ? "side-min" : "", G[SIDEHIDE] ? "ab-narrow" : "", G[SIDEHIDE] ? "" : "1", G[SIDEHIDE] ? ">" : "<", "", "", G[LV], G[HP], maxhp());
     { static const char *PN[12] = {"red","org","yel","grn","blu","pur","pnk","blk","wht","brn","c-M","c-F"};   /* footer picks (rpg-edit style): 10 Terumon + 2 clones; the footer pager (+/-) scrolls the overflow */
       fprintf(f, "n_pick=12\n");
@@ -313,19 +411,44 @@ static void drop(void) {
 /* stagger (owner 2026-12-26: "multi enemies are for later levels, stagger this out to the rpg maker progress xp curve"): how many enemies share the field and which
  * kinds appear is a function of the HERO LEVEL (itself the MV expForLevel curve): Lv1-2 one walker; Lv3 spiky; Lv5 flyers; Lv6 two at once; Lv12 three at once.
  * Stage 10 of every world is a boss alone (kind 3, 2x size, 3x hp). */
-static void clearfield(void) { memset(E, 0, sizeof E); G[SPAWNED] = 0; G[WALK] = 0; G[ECD] = G[HCD] = 0; }
+static void clearfield(void) { memset(E, 0, sizeof E); G[SPAWNED] = 0; G[WALK] = 0; G[ECD] = G[HCD] = 0; G[SKL] = 0; G[EAB] = 0; G[ECYC] = 0; }
+/* enemy abilities are staggered by WORLD (owner: early worlds stay simple): world>=2 ~30% of walkers/flyers MP-drain, world>=3 ~30% double-hit,
+ * world>=4 bosses hit twice per cycle (aoe). Every boss also winds up a telegraphed heavy hit on every 3rd cycle. */
 static void spawn1(int boss) {
     int s = -1; for (int i = 0; i < NE; i++) if (!E[i].alive) { s = i; break; } if (s < 0) return;
     for (int i = 0; i < NE; i++) if (E[i].alive && E[i].pos >= SPAWN_POS - 2) return;          /* portal mouth still occupied */
-    int lv = (int)G[LV], r = rand() % 100, k = boss ? 3 : (lv >= 5 && r < 25) ? 2 : (lv >= 3 && r < 50) ? 1 : 0;
-    int hp = 14 + idx() * 6 + (int)G[WORLD] * 4, atk = 2 + idx() + (int)G[WORLD];
+    int lv = (int)G[LV], w = (int)G[WORLD], r = rand() % 100, r2 = rand() % 100, k = boss ? 3 : (lv >= 5 && r < 25) ? 2 : (lv >= 3 && r < 50) ? 1 : 0, ab = 0;
+    int hp = 14 + idx() * 6 + w * 4, atk = 2 + idx() + w;
     if (k == 1) atk = atk * 13 / 10; if (k == 2) { hp = hp * 7 / 10; atk = atk * 9 / 10; } if (k == 3) { hp *= 3; atk = atk * 12 / 10; }
-    E[s].alive = 1; E[s].pos = SPAWN_POS; E[s].kind = k; E[s].hp = E[s].max = hp; E[s].atk = atk; G[SPAWNED]++;
-    if (nalive() == 1) G[ECD] = G[HCD] = 0;
+    if (boss) ab = w >= 4 ? 3 : 0; else if (w >= 3 && r2 < 30) ab = 2; else if (w >= 2 && r2 >= 70) ab = 1;
+    E[s].alive = 1; E[s].pos = SPAWN_POS; E[s].kind = k; E[s].ab = ab; E[s].hp = E[s].max = hp; E[s].atk = atk; G[SPAWNED]++;
+    if (nalive() == 1) { G[ECD] = G[HCD] = 0; G[ECYC] = 0; }
+}
+/* hero skill AI: Multi when 2+ enemies (or a long boss fight with full-ish MP), Drain when hurt, Burst when the target will not die to a plain bolt, else the free bolt */
+static int pick_skill(int fr) {
+    int lv = (int)G[LV], mp = (int)G[MP], d = atkv() - (int)G[WORLD]; if (d < 1) d = 1; int n = nalive();
+    if (lv >= SK_LV[3] && mp >= SK_MP[3] && (n >= 2 || (E[fr].kind == 3 && mp >= SK_MP[3] + 8))) return 3;
+    if (lv >= SK_LV[2] && mp >= SK_MP[2] && G[HP] * 100 < maxhp() * 60) return 2;
+    if (lv >= SK_LV[1] && mp >= SK_MP[1] && E[fr].hp > 2 * d) return 1;
+    return 0;
+}
+/* a kill: exp / gold / drops / level ups / stage clear. returns 1 when the stage was cleared (field reset) */
+static int kill_en(int i, int boss, int need) {
+    char r[96]; int bk = E[i].kind == 3; E[i].alive = 0; G[KILLS]++; G[EXP] += (8 + idx() * 3) * (bk ? 3 : 1); G[GOLD] += (3 + idx()) * (bk ? 3 : 1); G[ECYC] = 0;
+    snprintf(r, sizeof r, "KILL | stage=%ld-%ld | kind=%d | ab=%d", G[WORLD], G[STAGE], E[i].kind, E[i].ab); ledger(r);
+    while (G[EXP] >= expfor((int)G[LV] + 1) && G[LV] < 99) { G[LV]++; G[HP] = maxhp(); G[MP] = maxmp(); snprintf(r, sizeof r, "LEVEL | lv=%ld", G[LV]); ledger(r); snprintf(last, sizeof last, "Level up! Lv.%ld", G[LV]);
+        for (int s = 1; s < 4; s++) if (G[LV] == SK_LV[s]) { snprintf(r, sizeof r, "LEARN | skill=%s | lv=%ld | mp=%d", SK_NAME[s], G[LV], SK_MP[s]); ledger(r); snprintf(last, sizeof last, "Learned %s!", SK_NAME[s]); } }
+    if (bk || rand() % 100 < 35) drop();
+    if (G[KILLS] >= need) { int wi = (int)((G[WORLD] - 1) % 7); (void)boss; snprintf(msg, sizeof msg, "Cleared Stage %ld-%ld vs %s (%.1fs)", G[WORLD], G[STAGE], SPECIES[G[MODE] ? 1 : 0][wi], G[TICKS] * 0.2); snprintf(r, sizeof r, "CLEAR | %ld-%ld", G[WORLD], G[STAGE]); ledger(r);
+        clearfield(); G[KILLS] = 0; G[TICKS] = 0; G[CHESTS] = 0; if (++G[STAGE] > 10) { G[STAGE] = 1; G[WORLD]++; snprintf(last, sizeof last, "World %ld: new background", G[WORLD]); }
+        G[HP] += maxhp() / 3; if (G[HP] > maxhp()) G[HP] = maxhp(); return 1; }
+    return 0;
 }
 static void tick(void) {
     int range = G[MODE] ? 8 : 2, boss = G[STAGE] == 10, need = boss ? 1 : 4, lv = (int)G[LV], cap = boss ? 1 : 1 + (lv >= 6) + (lv >= 12);
-    G[TICKS]++; G[SPIN]++; srand((unsigned)(G[SEED] += 7919 + G[TICKS]));
+    G[TICKS]++; G[SPIN]++; G[EAB] = 0; srand((unsigned)(G[SEED] += 7919 + G[TICKS]));
+    if (G[SPIN] % 3 == 0 && G[MP] < maxmp()) G[MP]++;                                  /* MP regen: +1 per 3 ticks */
+    if (G[MP] > maxmp()) G[MP] = maxmp();
     if (G[SPAWNED] < need && nalive() < cap) { if (++G[WALK] >= 6) { G[WALK] = 0; spawn1(boss); } } else G[WALK] = 0;
     int fr = front(); if (fr < 0) { G[SCROLL] += CELLPX; return; }                 /* nobody on the field: the hero keeps walking, the world keeps scrolling */
     int fpos0 = E[fr].pos;
@@ -334,18 +457,34 @@ static void tick(void) {
           if (E[b].pos > lim) E[b].pos--; lim = E[b].pos + 2; } }
     if (E[fr].pos < fpos0) G[SCROLL] += CELLPX;                                   /* the front enemy advanced = the ground slid one cell toward the hero */
     if (E[fr].pos - 3 > range) return;
-    if (++G[HCD] >= 3) { G[HCD] = 0; int d = atkv() - (int)G[WORLD]; if (d < 1) d = 1; E[fr].hp -= d + rand() % 3;
+    if (++G[HCD] >= 3) { G[HCD] = 0; int d0 = atkv() - (int)G[WORLD]; if (d0 < 1) d0 = 1; int sk = pick_skill(fr), dmg = 0; char r[128];
+        G[SKL] = sk; G[MP] -= SK_MP[sk];
+        if (sk == 0) { dmg = d0 + rand() % 3; E[fr].hp -= dmg; }
+        else if (sk == 1) { dmg = d0 * 22 / 10 + rand() % 3; E[fr].hp -= dmg; }                              /* Burst: ~2.2x */
+        else if (sk == 2) { int heal; dmg = d0 * 14 / 10 + rand() % 3; E[fr].hp -= dmg; heal = dmg * 6 / 10 + maxhp() / 20;        /* Drain: 1.4x, heals the hero, +3 MP */
+            G[HP] += heal; if (G[HP] > maxhp()) G[HP] = maxhp(); G[MP] += 3; if (G[MP] > maxmp()) G[MP] = maxmp();
+            snprintf(r, sizeof r, "DRAIN | stage=%ld-%ld | dmg=%d | heal=%d | mp=+3 | hp=%ld | mp_left=%ld", G[WORLD], G[STAGE], dmg, heal, G[HP], G[MP]); ledger(r); }
+        else { int ord[NE], n = 0, tot = 0; for (int i = 0; i < NE; i++) if (E[i].alive) ord[n++] = i;                    /* Multi: 3 bolts x0.9, one per enemy (nearest first), else all on the front */
+            for (int a = 0; a < n; a++) for (int b = a + 1; b < n; b++) if (E[ord[b]].pos < E[ord[a]].pos) { int t = ord[a]; ord[a] = ord[b]; ord[b] = t; }
+            for (int b = 0; b < 3; b++) { int q = d0 * 9 / 10 + rand() % 3; if (q < 1) q = 1; E[ord[b % n]].hp -= q; tot += q; } dmg = tot; }
+        if (sk == 1 || sk == 3) { snprintf(r, sizeof r, "CAST | skill=%s | stage=%ld-%ld | mp=-%d | dmg=%d | targets=%d | mp_left=%ld", SK_NAME[sk], G[WORLD], G[STAGE], SK_MP[sk], dmg, sk == 3 ? nalive() : 1, G[MP]); ledger(r); }
         if (E[fr].kind == 1 && E[fr].hp > 0 && !G[MODE]) { G[HP] -= 1 + (int)G[WORLD] / 2; } }   /* spikes bite back at melee range */
-    if (E[fr].hp <= 0) { char r[96]; int bk = E[fr].kind == 3; E[fr].alive = 0; G[KILLS]++; G[EXP] += (8 + idx() * 3) * (bk ? 3 : 1); G[GOLD] += (3 + idx()) * (bk ? 3 : 1);
-        snprintf(r, sizeof r, "KILL | stage=%ld-%ld | kind=%d", G[WORLD], G[STAGE], bk ? 3 : E[fr].kind); ledger(r);
-        while (G[EXP] >= expfor((int)G[LV] + 1) && G[LV] < 99) { G[LV]++; G[HP] = maxhp(); snprintf(r, sizeof r, "LEVEL | lv=%ld", G[LV]); ledger(r); snprintf(last, sizeof last, "Level up! Lv.%ld", G[LV]); }
-        if (bk || rand() % 100 < 35) drop();
-        if (G[KILLS] >= need) { snprintf(msg, sizeof msg, "Cleared Stage %ld-%ld (%.1fs)", G[WORLD], G[STAGE], G[TICKS] * 0.2); snprintf(r, sizeof r, "CLEAR | %ld-%ld", G[WORLD], G[STAGE]); ledger(r);
-            clearfield(); G[KILLS] = 0; G[TICKS] = 0; G[CHESTS] = 0; if (++G[STAGE] > 10) { G[STAGE] = 1; G[WORLD]++; snprintf(last, sizeof last, "World %ld: new background", G[WORLD]); }
-            G[HP] += maxhp() / 3; if (G[HP] > maxhp()) G[HP] = maxhp(); }
-        return; }
-    if (E[fr].pos - 3 <= range && ++G[ECD] >= 4) { G[ECD] = 0; int d = 0; for (int i = 0; i < NE; i++) if (E[i].alive && E[i].pos - 3 <= range) { int q = E[i].atk - bonus(0) / 2; d += q < 1 ? 1 : q; } G[HP] -= d;
-        if (G[HP] <= 0) { snprintf(msg, sizeof msg, "%s - back to %ld-%ld", G[MODE] ? "New clone" : "Rested", G[WORLD], G[STAGE]); G[HP] = maxhp(); G[KILLS] = 0; if (boss) { G[STAGE] = G[STAGE] > 3 ? G[STAGE] - 3 : 1; snprintf(msg, sizeof msg, "Boss won - farming %ld-%ld", G[WORLD], G[STAGE]); } clearfield(); G[TICKS] = 0; ledger("DEATH"); } }
+    { int any = 0, cleared = 0;
+      for (int pass = 0; pass < NE && !cleared; pass++) { int b = -1; for (int i = 0; i < NE; i++) if (E[i].alive && E[i].hp <= 0 && (b < 0 || E[i].pos < E[b].pos)) b = i; if (b < 0) break; any = 1; cleared = kill_en(b, boss, need); }
+      if (any) return; }
+    int ut = atype(&E[fr]), lim2 = ut == 4 ? 6 : 4;                               /* the heavy hit takes longer (telegraph) */
+    if (E[fr].pos - 3 <= range && ++G[ECD] >= lim2) { G[ECD] = 0; int d = 0; G[EAB] = ut + 1;
+        for (int i = 0; i < NE; i++) if (E[i].alive && E[i].pos - 3 <= range) { int q = E[i].atk - bonus(0) / 2, ty = atype(&E[i]), dd; if (q < 1) q = 1; char r[128];
+            switch (ty) {
+            case 1: { int dr = 4 + 2 * (int)G[WORLD], heal = E[i].max / 8; dd = q * 5 / 10; if (dd < 1) dd = 1; if (dr > G[MP]) dr = (int)G[MP]; G[MP] -= dr; E[i].hp += heal; if (E[i].hp > E[i].max) E[i].hp = E[i].max;
+                snprintf(r, sizeof r, "EABIL | stage=%ld-%ld | type=drain | dmg=%d | hero_mp=-%d | enemy_heal=%d", G[WORLD], G[STAGE], dd, dr, heal); ledger(r); break; }
+            case 2: dd = 2 * (q * 6 / 10 > 0 ? q * 6 / 10 : 1); snprintf(r, sizeof r, "EABIL | stage=%ld-%ld | type=double | dmg=%d", G[WORLD], G[STAGE], dd); ledger(r); break;
+            case 3: dd = 2 * (q * 7 / 10 > 0 ? q * 7 / 10 : 1); snprintf(r, sizeof r, "EABIL | stage=%ld-%ld | type=aoe | dmg=%d", G[WORLD], G[STAGE], dd); ledger(r); break;
+            case 4: dd = q * 22 / 10; snprintf(r, sizeof r, "EABIL | stage=%ld-%ld | type=heavy | dmg=%d", G[WORLD], G[STAGE], dd); ledger(r); break;
+            default: dd = q; }
+            d += dd; }
+        G[ECYC]++; G[HP] -= d;
+        if (G[HP] <= 0) { snprintf(msg, sizeof msg, "%s - back to %ld-%ld", G[MODE] ? "New clone" : "Rested", G[WORLD], G[STAGE]); G[HP] = maxhp(); G[MP] = maxmp(); G[KILLS] = 0; if (boss) { G[STAGE] = G[STAGE] > 3 ? G[STAGE] - 3 : 1; snprintf(msg, sizeof msg, "Boss won - farming %ld-%ld", G[WORLD], G[STAGE]); } { char dr[96]; snprintf(dr, sizeof dr, "DEATH | stage=%ld-%ld | lv=%ld | boss=%d", G[WORLD], G[STAGE], G[LV], boss); clearfield(); G[TICKS] = 0; ledger(dr); } } }
 }
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: ab_op <verb> [args] <pkg_dir> [house]\n"); return 2; }
@@ -358,10 +497,11 @@ int main(int argc, char **argv) {
     if (argc - pi >= 2 && pi >= 2) { /* "<pkg> <house>" form: pkg is the first of the trailing pair */ }
     char w[200] = "";
     if (!strcmp(v, "new")) { int mode = !strcmp(argv[2], "clone"); memset(G, 0, sizeof G); memset(cells, 0, sizeof cells); memset(E, 0, sizeof E); { char p[PB + 64]; P(p, "ledger.txt"); remove(p); }
-        G[MODE] = mode; G[HERO] = atoi(argv[3]); G[LV] = 1; G[WORLD] = 1; G[STAGE] = 1; G[SEED] = (long)time(NULL); G[HP] = maxhp(); snprintf(msg, sizeof msg, "Stage 1-1"); last[0] = 0;
+        G[MODE] = mode; G[HERO] = atoi(argv[3]); G[LV] = 1; G[WORLD] = 1; G[STAGE] = 1; G[SEED] = (long)time(NULL); G[HP] = maxhp(); G[MP] = maxmp(); snprintf(msg, sizeof msg, "Stage 1-1"); last[0] = 0;
         char r[96]; snprintf(r, sizeof r, "PICK | mode=%s | hero=%ld", mode ? "clone" : "terumon", G[HERO]); ledger(r); snprintf(w, sizeof w, "new %s %ld", mode ? "clone" : "terumon", G[HERO]);
         setsprites(mode); setglyph("hero", mode ? (G[HERO] ? "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x9A\x80" : "\xF0\x9F\xA7\x91\xE2\x80\x8D\xF0\x9F\x9A\x80") : TG[G[HERO] % 10]); setglyph("enemy", mode ? "\xF0\x9F\xA4\xA1" : "\xF0\x9F\x90\x9B"); }
     else { load(); if (!strcmp(v, "tick")) { tick(); strcpy(w, "tick"); }
+        else if (!strcmp(v, "run")) { for (int i = 0; i < a; i++) tick(); sprintf(w, "ran %d ticks", a); }          /* headless balance runs: ab_op run <N> <dir> */
         else if (!strcmp(v, "toggle")) { G[SIDEHIDE] = !G[SIDEHIDE]; strcpy(w, G[SIDEHIDE] ? "side minimized" : "side shown"); }
         else if (!strcmp(v, "move")) move(a, b, w);
         else if (!strcmp(v, "click")) { if (!G[HELD]) { if (!valid(a) || !cells[a].name[0]) sprintf(w, "REFUSED cell %d is empty", a); else { G[HELD] = a; sprintf(w, "held %d", a); } }

@@ -11,6 +11,7 @@
       <item id="menubtn" class="btn side-btn" action="GOTO:menu" label="MENU" show="${side_full}"/>
       <text label="${stage} ${level}" class="block-title" show="${side_full}"/>
       <text label="HP ${hp_now}" class="quiet" show="${side_full}"/>
+      <text label="MP ${mp_now}" class="quiet" show="${side_full}"/>
       <text label="next ${xp_left}" class="quiet" show="${side_full}"/>
       <text label="gold ${gold}" class="quiet" show="${side_full}"/>
     </sidebar>
