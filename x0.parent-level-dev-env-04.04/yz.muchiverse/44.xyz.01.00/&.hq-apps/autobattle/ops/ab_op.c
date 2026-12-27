@@ -27,8 +27,8 @@ static const char *TYPE[7] = {"weapon","shield","helm","armor","gloves","boots",
 static const char *TG[10] = {"\xF0\x9F\x94\xB4","\xF0\x9F\x9F\xA0","\xF0\x9F\x9F\xA1","\xF0\x9F\x9F\xA2","\xF0\x9F\x94\xB5","\xF0\x9F\x9F\xA3","\xF0\x9F\xA9\xB7","\xE2\x9A\xAB","\xE2\x9A\xAA","\xF0\x9F\x9F\xA4"};
 /* game state, every field is a key in game.txt */
 static long G[24]; static char msg[96] = "Stage 1-1", last[96] = "";
-enum { MODE, HERO, LV, EXP, HP, WORLD, STAGE, KILLS, CHESTS, GOLD, SPAWNED, ECD, HCD, WALK, TICKS, HELD, SEED, SIDEHIDE, NK };
-static const char *KEY[NK] = {"mode","hero","lv","exp","hp","world","stage","kills","chests","gold","spawned","e_cd","h_cd","walk","ticks","held","seed","sidehide"};
+enum { MODE, HERO, LV, EXP, HP, WORLD, STAGE, KILLS, CHESTS, GOLD, SPAWNED, ECD, HCD, WALK, TICKS, HELD, SEED, SIDEHIDE, SCROLL, SPIN, NK };
+static const char *KEY[NK] = {"mode","hero","lv","exp","hp","world","stage","kills","chests","gold","spawned","e_cd","h_cd","walk","ticks","held","seed","sidehide","scroll","spin"};
 /* up to 3 enemies on the field at once (a queue walking at the hero). kind: 0 walker, 1 spiky (red, spikes, hits harder), 2 flyer (hovers, wings), 3 boss (2x size, stage 10 of each world) */
 typedef struct { int alive, hp, max, atk, pos, kind; } En;
 static En E[3];
@@ -64,9 +64,10 @@ static void save(void) {
 /* compose: the strip as ONE raw RGBA frame (what <canvas sprite="${canvas_raw}"/> blits). 24 cells x 40 px, 120 px tall.
  * World backdrop is a placeholder gradient + hills (real parallax art comes from art_catalog.pdl); sprites are sprites/<name>.csv (32x32). */
 #define FW 320
-#define FH 96
+#define FH 112
 #define SPX 32
 #define CELLPX 20
+#define FEET (FH - 30)   /* the line the hero and enemies stand on; below it: 10 px of grass drawn in FRONT of their feet, then 20 px of brown 8-bit dirt */
 static unsigned char FR[FW * FH * 4];
 static const unsigned SKY[2][7][2] = {  /* terumon worlds: top,bottom */
   {{0x6fb7ee,0xcfe9c0},{0xe9c98a,0xf6e7b8},{0x2f5d3a,0x7fae6a},{0xbfd8ee,0xf0f6fb},{0x4a2a24,0xb5532e},{0x5a5a6e,0x9a9aa8},{0x120a2a,0x4a2a7a}},
@@ -83,7 +84,7 @@ static void blitv(const char *name, int xpx, int dy, int flip, int scale, int re
     char p[PB + 96], l[128]; snprintf(p, sizeof p, "%s/sprites/%s.csv", PKG, name); FILE *f = fopen(p, "r"); if (!f) return;
     static unsigned char S[32 * 32 * 4]; int n = 0, r, g, b, a; while (fgets(l, sizeof l, f) && n < 1024) if (sscanf(l, "%d,%d,%d,%d", &r, &g, &b, &a) == 4) { S[n * 4] = (unsigned char)r; S[n * 4 + 1] = (unsigned char)g; S[n * 4 + 2] = (unsigned char)b; S[n * 4 + 3] = (unsigned char)a; n++; }
     fclose(f); if (n < 1024) return;
-    int top[32 * 2], y0 = FH - 6 - SPX * scale + dy; for (int i = 0; i < 32 * 2; i++) top[i] = 9999;
+    int top[32 * 2], y0 = FEET - SPX * scale + dy; for (int i = 0; i < 32 * 2; i++) top[i] = 9999;
     for (int y = 0; y < SPX; y++) for (int x = 0; x < SPX; x++) { int sx = flip ? SPX - 1 - x : x; unsigned char *s = S + 4 * (y * 32 + sx); if (!s[3]) continue;
         int cr = s[0], cg = s[1], cb = s[2]; if (red) { cr = cr + 90 > 255 ? 255 : cr + 90; cg = cg * 6 / 10; cb = cb * 6 / 10; }
         unsigned col = ((unsigned)cr << 16) | ((unsigned)cg << 8) | (unsigned)cb;
@@ -96,7 +97,7 @@ static void blitv(const char *name, int xpx, int dy, int flip, int scale, int re
 static void blitx(const char *name, int xpx, int dy, int flip) { blitv(name, xpx, dy, flip, 1, 0, 0, 0); }
 static void blit(const char *n, int cell, int flip) { blitx(n, cell * CELLPX, 0, flip); }
 static void bary(int xpx, int ytop, int w, int v, int m, unsigned col) { int fw = w * (v < 0 ? 0 : v) / (m ? m : 1); for (int y = 0; y < 3; y++) for (int x = 0; x < w; x++) px(xpx + x, ytop + y, x < fw ? col : 0x333333, 255); }
-static void barx(int xpx, int v, int m, unsigned col) { bary(xpx + 5, FH - 6 - SPX - 5, 30, v, m, col); }
+static void barx(int xpx, int v, int m, unsigned col) { bary(xpx + 5, FEET - SPX - 5, 30, v, m, col); }
 /* chest counter, top-left of the strip like the references ("5/5"): a small chest + digits (3x5 font, 2x) */
 /* animated magic (owner 2026-12-26: "they will fight with animated magic, depending on their element colour").
  * Terumon i casts in its own colour; clone fires cyan plasma; enemies answer with a dark violet bolt. Pure function of the sim phase
@@ -113,7 +114,7 @@ static void burst(int cx, int cy, int t, unsigned col) {            /* t 0..3: r
 static void magic(void) {
     if (!g_fight) return;
     unsigned col = G[MODE] ? 0x40e0ff : ELEM[G[HERO] % 10];
-    int cy = FH - 6 - SPX / 2, hx = gx_hero + 4, ex = gx_enemy + SPX - 4;
+    int cy = FEET - SPX / 2, hx = gx_hero + 4, ex = gx_enemy + SPX - 4;
     int hc = (int)G[HCD];                                              /* 0 = just fired, 1..2 = in flight */
     double t = (hc + 0.5) / 3.0; int ox = (int)(hx + (ex - hx) * t), oy = cy + (int)(3 * sin(G[TICKS] * 1.7));
     for (int i = 3; i >= 1; i--) glow(ox + i * (G[MODE] ? 5 : 4), cy + (int)(3 * sin(G[TICKS] * 1.7 + i)), 4 - i / 2, col);   /* trail behind the orb (toward the hero) */
@@ -138,30 +139,99 @@ static void chestbar(void) {
 static const unsigned BIO[2][7][3] = {
   {{0x4f8f5a,0x3f7a4a,0x35502f},{0xd9b36a,0xc29a52,0x8a6a30},{0x2f6a3a,0x1f5530,0x17381f},{0xe8f0f8,0xc5d4e6,0x8a9bb0},{0x6a3a30,0x4a2620,0x2a1612},{0x7a7a86,0x5e5e6a,0x3a3a44},{0x4a2a7a,0x36205c,0x1c1038}},
   {{0xc9724a,0xa85a38,0x6a3820},{0xb85a3a,0x984a2e,0x5a2a18},{0xcfd6de,0xa9b4c0,0x6a7480},{0x4a505c,0x353a44,0x20242c},{0x8a6a58,0x6a4e40,0x3a2c26},{0x5a7ab0,0x42609a,0x26385e},{0x8a2a3a,0x6a1e2c,0x401220}}};
+/* ---- layered backdrop (owner 2026-12-26: the reference-game trick). Everything is an ILLUSION of the hero walking forward: the hero never moves; the world scrolls toward him.
+ *   far  : big hills / peaks / buildings / planets (late worlds are space)   - NEVER moves
+ *   mid  : smaller trees / rocks / poles                                    - scrolls at HALF speed
+ *   fore : big trees on the standing line, enemies ride with them          - full speed (G[SCROLL], +1 cell per sim step the front enemy advances)
+ *   grass: the lowest strip, drawn after the sprites (in front of their feet), full speed */
+static unsigned shade(unsigned c, int pct) { unsigned o = 0; for (int s = 16; s >= 0; s -= 8) { int v = (int)((c >> s) & 255) * pct / 100; if (v > 255) v = 255; o |= (unsigned)v << s; } return o; }
+static void rectpx(int x0, int y0, int w, int h, unsigned c) { for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px(x0 + x, y0 + y, c, 255); }
+static void disc(int cx, int cy, int r, unsigned c) { for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) if (x * x + y * y <= r * r) px(cx + x, cy + y, c, 255); }
+static unsigned hsh(unsigned v) { v ^= v >> 13; v *= 0x5bd1e995u; v ^= v >> 15; v *= 0x27d4eb2du; v ^= v >> 13; return v; }
+static void hills(unsigned c, int base, int amp, double fq, double ph) { for (int x = 0; x < FW; x++) { int h = base + (int)(amp * sin(x * fq + ph)); for (int y = FEET - h; y < FEET; y++) px(x, y, c, 255); } }
+static void peaks(unsigned c, int wmin, int hmax, unsigned seed, int snow) {
+    for (int x0 = -10, i = 0; x0 < FW; i++) { int w = wmin + (int)(hsh(seed + i) % 30), h = hmax / 2 + (int)(hsh(seed * 3 + i) % (hmax / 2 + 1));
+        for (int x = 0; x < w; x++) { int hh = (x < w / 2 ? x : w - 1 - x) * 2 * h / w; for (int y = FEET - hh; y < FEET; y++) px(x0 + x, y, (snow && FEET - y > hh - hh / 4 - 2 && hh > 14) ? 0xf4f8ff : c, 255); }
+        x0 += w * 2 / 3; } }
+static void blocks(unsigned c, int wmin, int hmin, int hvar, unsigned seed, int lit) {
+    for (int x0 = 0, i = 0; x0 < FW; i++) { int w = wmin + (int)(hsh(seed + i) % 12), h = hmin + (int)(hsh(seed * 5 + i) % (unsigned)hvar);
+        rectpx(x0, FEET - h, w, h, c);
+        if (lit) for (int y = FEET - h + 3; y < FEET - 3; y += 4) for (int x = x0 + 2; x < x0 + w - 2; x += 4) if (hsh((unsigned)(x * 31 + y * 17 + i)) & 1) px(x, y, shade(c, 150), 255);
+        x0 += w + (int)(hsh(seed * 7 + i) % 4); } }
+static void stars(unsigned seed, unsigned c) { for (int i = 0; i < 40; i++) { int x = (int)(hsh(seed + i) % FW), y = (int)(hsh(seed * 9 + i) % (FEET - 20)); px(x, y, c, 255); } }
+static void far_layer(int m, int wi) {
+    const unsigned *B = BIO[m][wi]; unsigned fc = B[0], nc = B[1]; int k = m * 7 + wi;
+    switch (k) {
+    case 0: hills(fc, 30, 11, 0.011, 0); hills(nc, 18, 7, 0.03, 1.3); break;                                   /* meadow */
+    case 1: hills(fc, 30, 10, 0.008, 0.5); hills(nc, 18, 6, 0.02, 2); break;                                   /* dunes */
+    case 2: hills(fc, 34, 9, 0.013, 1); hills(nc, 20, 7, 0.025, 0.2); break;                                   /* forest */
+    case 3: peaks(fc, 40, 56, 3, 1); hills(nc, 14, 5, 0.02, 0); break;                                         /* snow peaks */
+    case 4: peaks(fc, 50, 60, 5, 0); hills(nc, 12, 5, 0.03, 1); break;                                         /* ash volcano */
+    case 5: blocks(fc, 5, 24, 26, 11, 0); hills(nc, 12, 5, 0.02, 0); break;                                    /* ruins: broken columns */
+    case 6: stars(7, 0xdfe0ff); disc(70, 28, 20, shade(fc, 160)); disc(76, 24, 20, shade(fc, 120)); disc(250, 24, 11, shade(nc, 170)); hills(nc, 10, 4, 0.02, 0); break;  /* void: planets */
+    case 7: blocks(fc, 8, 20, 26, 21, 0); hills(nc, 14, 5, 0.03, 0); break;                                   /* clone: pad gantries */
+    case 8: stars(3, 0xffe8d0); disc(250, 28, 15, 0xcfa88a); hills(fc, 26, 9, 0.01, 0); hills(nc, 15, 6, 0.025, 1); break;  /* plains + moon */
+    case 9: blocks(fc, 14, 26, 30, 31, 1); hills(nc, 10, 4, 0.03, 0); break;                                   /* lab */
+    case 10: peaks(fc, 36, 50, 41, 0); hills(nc, 12, 5, 0.03, 0); break;                                       /* tunnels */
+    case 11: blocks(fc, 10, 24, 36, 51, 1); hills(nc, 8, 3, 0.04, 0); break;                                   /* highway skyline */
+    case 12: stars(5, 0xcfe0ff); disc(60, 26, 13, 0x6aa0e0); disc(210, FEET, 46, shade(fc, 130)); blocks(nc, 8, 8, 14, 61, 1); break;   /* dome + planet */
+    default: peaks(0xc03a4a, 60, 52, 71, 0); hills(nc, 10, 4, 0.03, 0); break;                                  /* bigtop tents */
+    } }
+static const unsigned TREEC[2][7] = {{0x2f7a3a,0x5a9a3a,0x1f5a2a,0xdfe8f0,0x4a3a36,0x8a8a96,0x9a6af0},{0x8a4a2a,0x7a4a34,0xaab6c4,0x5a606c,0x7a7e8a,0x6a8ad0,0xc03a4a}};
+static void tree(int x, int base, int sp, int m, int wi, unsigned c) {                 /* sp = size percent, base = y of the foot */
+    int h = 30 * sp / 100, w = 5 * sp / 100 + 1;
+    if (m) { if (wi % 2) { rectpx(x, base - h, 2, h, shade(c, 80)); disc(x + 1, base - h, 3 * sp / 100 + 1, 0xffe27a); } else { for (int y = -h / 3; y <= 0; y++) for (int xx = -h / 2; xx <= h / 2; xx++) if (xx * xx * 4 * h * h / (h * h) + y * y * 9 <= h * h / 4 * 4) px(x + xx, base + y, shade(c, 100 - (y < -h / 6 ? 0 : 20)), 255); } return; }
+    switch (wi) {
+    case 1: rectpx(x, base - h, w, h, c); rectpx(x - w * 2, base - h * 2 / 3, w * 2, w, c); rectpx(x - w * 2, base - h * 2 / 3 - h / 4, w, h / 4, c); rectpx(x + w, base - h / 2, w * 2, w, c); rectpx(x + w * 2, base - h / 2 - h / 4, w, h / 4, c); break;
+    case 3: rectpx(x + w / 2, base - 4, w, 4, 0x5a3a1e); for (int r = 0; r < h; r++) { int hw = r * (w + 3) / h + 1; rectpx(x + w / 2 - hw + w / 2, base - 4 - h + r, hw * 2, 1, r > h / 3 ? shade(c, 85) : c); } break;
+    case 4: rectpx(x, base - h, w, h, c); rectpx(x - w * 2, base - h + 4, w * 2, 2, c); rectpx(x + w, base - h * 2 / 3, w * 2, 2, c); break;
+    case 5: rectpx(x, base - h * 3 / 4, w + 2, h * 3 / 4, c); for (int i = 0; i < w + 2; i++) rectpx(x + i, base - h * 3 / 4 - (i % 3), 1, i % 3 + 1, c); break;
+    case 6: for (int y = 0; y < h; y++) { int hw = (y < h / 2 ? y : h - y) * (w + 2) / h + 1; rectpx(x + w / 2 - hw / 2, base - h + y, hw, 1, y < h / 2 ? c : shade(c, 70)); } break;
+    default: rectpx(x + w / 2, base - h * 2 / 3, w, h * 2 / 3, 0x5a3a1e); for (int y = -h / 3; y <= h / 3; y++) for (int xx = -h / 3 - 2; xx <= h / 3 + 2; xx++) if (xx * xx * 9 / ((h / 3 + 2) * (h / 3 + 2)) + y * y * 9 / (h * h / 9 + 1) <= 9) px(x + w / 2 + xx, base - h * 2 / 3 - h / 5 + y, (y < 0 ? c : shade(c, 82)), 255); } }
+static void layer_trees(int m, int wi, long sc, int period, const int *offs, int n, const int *sizes, int base, unsigned col) {
+    int x0 = (int)(sc % period);
+    for (int x = x0 - period; x < FW + 40; x += period) for (int i = 0; i < n; i++) tree(x + offs[i], base, sizes[i], m, wi + (int)((hsh((unsigned)(x + offs[i])) & 0) ), col);
+}
+static void portal_spin(void) {              /* smaller than the old 32px sprite, always on screen, always turning */
+    int cx = 14, cy = FEET - 13, r = 12; double ph = G[SPIN] * 0.55;
+    for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { int d2 = x * x + y * y; if (d2 > r * r) continue; double rr = sqrt((double)d2), a = atan2((double)y, (double)x);
+        double v = sin(a * 3 + rr * 0.6 - ph); unsigned c = v > 0.35 ? 0xa8d8ff : v > -0.25 ? 0x3f7be0 : 0x1a2f6a; if (rr < 2.5) c = 0xffffff;
+        px(cx + x, cy + y, c, rr > r - 1.5 ? 170 : 255); } }
+static void grass_front(int m, int wi, long sc) {                                    /* lowest strip: in front of everyone's feet, full speed */
+    const unsigned *B = BIO[m][wi]; unsigned g = B[2];
+    for (int y = FEET; y < FEET + 10; y++) for (int x = 0; x < FW; x++) px(x, y, shade(g, 100 + (y - FEET) * 3), 255);
+    for (int y = FEET + 10; y < FH; y++) { int r = y - FEET - 10; for (int x = 0; x < FW; x++) {                       /* brown 8-bit dirt: brick rows that slide with the world */
+        int wx = x - (int)(sc % 24) + 240, brick = ((wx + (r / 6 % 2) * 12) % 24 == 0) || (r % 6 == 5);
+        unsigned c = brick ? 0x5a3a1c : (hsh((unsigned)(wx * 7 + r * 131)) % 11 == 0 ? 0xa06a34 : 0x84552a); if (r == 0) c = 0x3f2a14; px(x, y, c, 255); } }
+    for (int x0 = -(int)(sc % 28) - 28; x0 < FW + 28; x0 += 28) { static const int off[3] = {3, 12, 21}, ht[3] = {5, 8, 6};
+        for (int i = 0; i < 3; i++) for (int k = 0; k < ht[i]; k++) { int xx = x0 + off[i] + (k > 3 ? 1 : 0); px(xx, FEET + 4 - k, shade(g, 150 + k * 8), 255); px(xx + 1, FEET + 5 - k, shade(g, 125), 255); } }
+}
 static void compose(void) {
     int wi = (int)((G[WORLD] - 1) % 7); const unsigned *sk = SKY[G[MODE] ? 1 : 0][wi];
     for (int y = 0; y < FH; y++) for (int x = 0; x < FW; x++) { unsigned c0 = sk[0], c1 = sk[1]; int t = y * 255 / FH, ch = 0; unsigned c = 0;
         for (ch = 0; ch < 3; ch++) { int s = 16 - 8 * ch; int a = (c0 >> s) & 255, b = (c1 >> s) & 255; c |= (unsigned)((a * (255 - t) + b * t) / 255) << s; }
         unsigned char *p = FR + 4 * (y * FW + x); p[0] = (c >> 16) & 255; p[1] = (c >> 8) & 255; p[2] = c & 255; p[3] = 255; }
     for (int i = 0; i < FW * FH; i++) FR[4 * i + 3] = 0;   /* sky = transparent: the owner's desktop shows through (window shaped from the canvas alpha) */
-    for (int x = 0; x < FW; x++) { int off = (int)(G[TICKS] / 3); int h1 = 28 + (int)(12 * sin((x - off) * 0.011)) , h2 = 18 + (int)(7 * sin((x - off * 2) * 0.03));
-        for (int y = FH - h1 - 10; y < FH; y++) px(x, y, BIO[G[MODE] ? 1 : 0][wi][0], 255);
-        for (int y = FH - h2 - 6; y < FH; y++) px(x, y, BIO[G[MODE] ? 1 : 0][wi][1], 255); }
-    for (int y = FH - 6; y < FH; y++) for (int x = 0; x < FW; x++) px(x, y, BIO[G[MODE] ? 1 : 0][wi][2], 255);
-    blit("portal", 0, 0);
+    { int m = G[MODE] ? 1 : 0; long sc = G[SCROLL];
+      far_layer(m, wi);
+      static const int moff[3] = {20, 75, 135}, msz[3] = {55, 40, 50}, foff[3] = {40, 120, 205}, fsz[3] = {120, 90, 140};
+      layer_trees(m, wi, sc / 2, 180, moff, 3, msz, FEET - 3, shade(TREEC[m][wi], 70));
+      layer_trees(m, wi, sc, 260, foff, 3, fsz, FEET, TREEC[m][wi]); }
+    portal_spin();
     char hs[8]; if (G[MODE]) snprintf(hs, sizeof hs, "%s", G[HERO] ? "cf" : "cm"); else snprintf(hs, sizeof hs, "t%ld", G[HERO] % 10);
     /* Layout like the reference games (DPS capture): portal far LEFT, enemies spawn out of it and walk RIGHT, the hero stands on the RIGHT facing left.
      * Sim coordinates are unchanged (hero cell 3, enemy from cell 23); only the picture is mirrored: render cell = 23 - sim cell. Both close the gap and lunge. */
     { int range = G[MODE] ? 8 : 2, fr = front(), fight = fr >= 0 && (E[fr].pos - 3 <= range), lun = G[MODE] ? 5 : 12;
-      int hx = 12 * CELLPX - (fr >= 0 ? (fight ? 8 + (G[HCD] == 0 ? lun : 0) : 6) : (int)(G[TICKS] % 6)), hy = fr >= 0 ? 0 : -(int)(G[TICKS] % 2) * 2;
+      int hx = 12 * CELLPX - (fr >= 0 ? (fight ? 8 + (G[HCD] == 0 ? lun : 0) : 6) : (int)(G[TICKS] % 6)), hy = fight ? 0 : -(int)(G[TICKS] % 2) * 2;
       gx_hero = hx; g_fight = fight;
       blitx(hs, hx, hy, 1); barx(hx, (int)G[HP], maxhp(), 0x40d060);
       for (int i = NE - 1; i >= 0; i--) { if (!E[i].alive) continue; int k = E[i].kind, sc = k == 3 ? 2 : 1, isf = (i == fr);
         int ex = (15 - E[i].pos) * CELLPX + (isf && fight ? 8 + (G[ECD] == 0 ? 10 : 0) : 4 + (int)((G[TICKS] + i) % 2) * 6) - (sc - 1) * SPX;
         int dy = k == 2 ? -14 - (int)((G[TICKS] + i) % 3) * 2 : 0;
         blitv(G[MODE] ? "clown" : "bug", ex, dy, 0, sc, k == 1 || k == 3, k == 1, k == 2);
-        bary(ex + 5 * sc, FH - 6 - SPX * sc - 5 + dy, 30 * sc, E[i].hp, E[i].max, 0xe04040);
+        bary(ex + 5 * sc, FEET - SPX * sc - 5 + dy, 30 * sc, E[i].hp, E[i].max, 0xe04040);
         if (isf) gx_enemy = ex + (sc - 1) * SPX; } }
+    grass_front(G[MODE] ? 1 : 0, wi, G[SCROLL]);
     magic();
     chestbar();
     char d[PB + 64], p[PB + 96]; snprintf(d, sizeof d, "%s/state/out", PKG); MKDIR(d);
@@ -255,12 +325,14 @@ static void spawn1(int boss) {
 }
 static void tick(void) {
     int range = G[MODE] ? 8 : 2, boss = G[STAGE] == 10, need = boss ? 1 : 4, lv = (int)G[LV], cap = boss ? 1 : 1 + (lv >= 6) + (lv >= 12);
-    G[TICKS]++; srand((unsigned)(G[SEED] += 7919 + G[TICKS]));
+    G[TICKS]++; G[SPIN]++; srand((unsigned)(G[SEED] += 7919 + G[TICKS]));
     if (G[SPAWNED] < need && nalive() < cap) { if (++G[WALK] >= 6) { G[WALK] = 0; spawn1(boss); } } else G[WALK] = 0;
-    int fr = front(); if (fr < 0) return;
+    int fr = front(); if (fr < 0) { G[SCROLL] += CELLPX; return; }                 /* nobody on the field: the hero keeps walking, the world keeps scrolling */
+    int fpos0 = E[fr].pos;
     { int lim = 3 + range;                                              /* each enemy walks left until it reaches the one ahead (2 cells) or the hero's range */
       int done[NE] = {0}; for (int n = 0; n < NE; n++) { int b = -1; for (int i = 0; i < NE; i++) if (E[i].alive && !done[i] && (b < 0 || E[i].pos < E[b].pos)) b = i; if (b < 0) break; done[b] = 1;
           if (E[b].pos > lim) E[b].pos--; lim = E[b].pos + 2; } }
+    if (E[fr].pos < fpos0) G[SCROLL] += CELLPX;                                   /* the front enemy advanced = the ground slid one cell toward the hero */
     if (E[fr].pos - 3 > range) return;
     if (++G[HCD] >= 3) { G[HCD] = 0; int d = atkv() - (int)G[WORLD]; if (d < 1) d = 1; E[fr].hp -= d + rand() % 3;
         if (E[fr].kind == 1 && E[fr].hp > 0 && !G[MODE]) { G[HP] -= 1 + (int)G[WORLD] / 2; } }   /* spikes bite back at melee range */
