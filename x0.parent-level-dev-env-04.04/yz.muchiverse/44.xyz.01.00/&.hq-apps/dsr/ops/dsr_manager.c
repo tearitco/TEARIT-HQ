@@ -121,14 +121,34 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Price since the game began: %s", money(c->price - c->price0));
         LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
         LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
-    } else if (!strcmp(d->report, "profile")) {
-        long long lo = c->hp[0], hi = c->hp[0];
-        for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
-        *title = "FINANCIAL PROFILE";
+    } else if (!strncmp(d->report, "profile", 7)) {      /* three pages, in the order of the game this desk is modelled on: assets, what is owed, the stock */
+        int page = d->report[7] ? atoi(d->report + 7) : 1;
+        long long sh = c->shares > 0 ? c->shares : d->shares, eq = c->book * sh, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = owed + eq - loans;
+        *title = page == 2 ? "FINANCIAL PROFILE 2: LIABILITIES" : page == 3 ? "FINANCIAL PROFILE 3: STOCK" : "FINANCIAL PROFILE 1: ASSETS";
         LINE("%s (%s)", c->name, c->tick);
-        LINE("Book value per share %s (%s when the game began)", money(c->book), money(c->book0));
-        LINE("Price per share %s", money(c->price));
-        LINE("Month-end range: low %s, high %s", money(lo), money(hi));
+        if (page == 1) {
+            if (!c->kind) LINE("Business assets   %s", money(owed + eq));
+            else {
+                LINE("Free cash   %s", money(spare > 0 ? spare : 0));
+                if (c->kind == 1) { LINE("Business loans   %s   Consumer   %s", money(c->loan[0]), money(c->loan[1])); LINE("Mortgage loans   %s", money(c->loan[2])); }
+                LINE("Subprime mortgages   %s", money(c->loan[3]));
+            }
+            LINE("Total assets   %s", money(c->kind && spare > 0 ? loans + spare : c->kind ? loans : owed + eq));
+        } else if (page == 2) {
+            if (c->bonds) LINE("Bonds issued at %lld.%02lld%%   %s", c->coupon / 100, c->coupon % 100, money(c->bonds)); else LINE("Bonds issued   0.00");
+            if (c->kind == 1) LINE("Deposits   %s   Owed to banks   %s", money(c->dep), money(spare < 0 ? -spare : 0));
+            if (c->kind == 2) LINE("Insurance policy reserves   %s", money(c->dep));
+            LINE("Reserve for contingencies   %s", money(c->reserve));
+            LINE("Total liabilities   %s", money(owed + (c->kind && spare < 0 ? -spare : 0)));
+            LINE("Equity (net worth)   %s", money(eq));
+        } else {
+            long long lo = c->hp[0], hi = c->hp[0];
+            for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
+            LINE("Net worth a share %s (%s at the start)", money(c->book), money(c->book0));
+            LINE("Price %s   Month-end low %s, high %s", money(c->price), money(lo), money(hi));
+            LINE("Shares %lld   Total value %s", sh, money(c->price * sh));
+            LINE("Dividend a share %s   Debt to equity %s", money(c->div), money(eq ? (owed - c->reserve) * 100 / eq : 0));
+        }
     } else if (!strcmp(d->report, "earnings")) {
         *title = "EARNINGS REPORT";
         LINE("%s (%s)", c->name, c->tick);
@@ -322,6 +342,7 @@ static void publish(const char *pkg) {
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);

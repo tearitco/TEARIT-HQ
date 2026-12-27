@@ -87,3 +87,6 @@ Add a button to this map in the same commit that adds it to the desk.
 
 ## Opening it again (Windows)
 Choosing the desk from Toys again opens another window and leaves the open one alone, the way cli-hq opens a new terminal. The first window plays the saved game in `state/`. The others keep their own games in `instances/2`, `instances/3` and so on, reused when free. Linux `button.sh` still closes the old window. Night is the default look.
+
+## Financial Profile
+Three pages with a Next page button: `report-profile` (assets), `report-profile2` (liabilities and equity), `report-profile3` (price, range, shares, dividend, debt to equity). The order follows the reference game; it is not its full sheet: ordinary companies here have one line of business assets, and there are no yearly earnings per share or credit notes yet.
