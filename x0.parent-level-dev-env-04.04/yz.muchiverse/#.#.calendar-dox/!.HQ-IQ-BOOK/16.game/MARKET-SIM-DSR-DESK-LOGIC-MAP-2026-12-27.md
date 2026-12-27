@@ -152,3 +152,13 @@ Buy or Sell also holds Buy Corporate Assets (opens the for-sale list) and Sell C
 
 ## Testing (2026-12-27)
 `&.hq-apps/dsr/tests/COVERAGE.pdl` records every action in 24 game states (4,728 cases, 0 bad) and which reference buttons are still MISSING. Spin-Off Subsidiary is now real (stock it holds goes to its shareholders, cost basis moves with value). Reports that came up blank (tax basis, who owns what, portfolio, advances, physical commodities) are fixed.
+
+## Research screens matched to the running game (2026-12-27, late)
+Seen on game 50 and copied (pictures 67 to 77 in the local archive):
+- Entity Info keeps its button list; the reference's notes panel is our extra button, `report-enotes` (company) or `report-pnotes` (you), because the menu fills the box at the small size.
+- Credit Info: rating, the loan rate and lending bank, bonds and cash, a warning about debt, your unused line.
+- Diagram of Holdings adds the public's share. Industry Summary is ranked by return on equity.
+- Tax Basis Info shows percent held, value, basis and totals (yours; company holdings carry no basis here).
+- My News is split into news about you and news on stock you hold or control.
+- Recall Search (`report-recalls`) with no test set opens the search screen and says no parameters are entered.
+Not matched: the reference search also tests next-quarter earnings, management rating, analyst rating, supply and demand, a maximum market value, and hiding private companies. Its Chart did not open that day.

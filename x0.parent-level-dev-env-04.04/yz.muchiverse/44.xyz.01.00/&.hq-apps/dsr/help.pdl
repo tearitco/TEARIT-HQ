@@ -59,6 +59,10 @@ PAGE
 LINE | Misc Menu: advance cash to a company you control, and
 LINE | call it back. Entity Info: credit and holdings diagram.
 PAGE
+LINE | Entity Info: Company Notes, or Finance and Tax Notes,
+LINE | sum up earnings, price, control, debt and tax.
+LINE | My News shows news on you and on stock you hold.
+PAGE
 LINE | Settings: Sweep Cash to Repay Loan pays your debt as
 LINE | soon as you have cash. Buy or Sell: Sell Corporate
 LINE | Assets sells a tenth at a 10% loss, once a month.
