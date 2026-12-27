@@ -11,6 +11,7 @@
 #include <string.h>
 #include <time.h>
 #ifdef _WIN32
+#include <windows.h>
 #include <direct.h>
 #define MKDIR(p) _mkdir(p)
 #else
@@ -29,8 +30,8 @@ static const char *TG[10] = {"\xF0\x9F\x94\xB4","\xF0\x9F\x9F\xA0","\xF0\x9F\x9F
 static long G[40]; static char msg[96] = "Stage 1-1", last[96] = "";
 /* MP / skills: MP = hero mana (max 20+4*Lv, +1 per 3 ticks). SKL = skill of the LAST hero attack (0 bolt, 1 burst, 2 drain, 3 multi) - the compositor draws from it.
  * EAB = 1+type of the enemy attack resolved THIS tick (0 none; cleared every tick), ECYC = enemy attack cycles since the front enemy appeared (drives telegraphs). */
-enum { MODE, HERO, LV, EXP, HP, WORLD, STAGE, KILLS, CHESTS, GOLD, SPAWNED, ECD, HCD, WALK, TICKS, HELD, SEED, SIDEHIDE, SCROLL, SPIN, MP, SKL, EAB, ECYC, NK };
-static const char *KEY[NK] = {"mode","hero","lv","exp","hp","world","stage","kills","chests","gold","spawned","e_cd","h_cd","walk","ticks","held","seed","sidehide","scroll","spin","mp","skill","e_ab","e_cyc"};
+enum { MODE, HERO, LV, EXP, HP, WORLD, STAGE, KILLS, CHESTS, GOLD, SPAWNED, ECD, HCD, WALK, TICKS, HELD, SEED, SIDEHIDE, SCROLL, SPIN, MP, SKL, EAB, ECYC, CLASSIC, NK };
+static const char *KEY[NK] = {"mode","hero","lv","exp","hp","world","stage","kills","chests","gold","spawned","e_cd","h_cd","walk","ticks","held","seed","sidehide","scroll","spin","mp","skill","e_ab","e_cyc","classic"};
 /* up to 3 enemies on the field at once (a queue walking at the hero). kind: 0 walker, 1 spiky (red, spikes, hits harder), 2 flyer (hovers, wings), 3 boss (2x size, stage 10 of each world)
  * ab (ability, by world): 0 none, 1 MP-drain (world>=2), 2 double hit (world>=3), 3 aoe = two hits per cycle (world>=4 bosses). Bosses also wind up a telegraphed heavy hit every 3rd cycle. */
 typedef struct { int alive, hp, max, atk, pos, kind, ab; } En;
@@ -114,7 +115,11 @@ static void blitv(const char *name, int xpx, int dy, int flip, int scale, int re
 }
 static void blitx(const char *name, int xpx, int dy, int flip) { blitv(name, xpx, dy, flip, 1, 0, 0, 0); }
 static void blit(const char *n, int cell, int flip) { blitx(n, cell * CELLPX, 0, flip); }
-static void bary(int xpx, int ytop, int w, int v, int m, unsigned col) { int fw = w * (v < 0 ? 0 : v) / (m ? m : 1); for (int y = 0; y < 3; y++) for (int x = 0; x < w; x++) px(xpx + x, ytop + y, x < fw ? col : 0x333333, 255); }
+/* UI pieces (health/MP bars, ability pips) are DEFERRED and drawn after the retro filter, so the filter never dithers them */
+static struct { int x, y, w, h; unsigned c; } UIQ[200]; static int uin;
+static void uirect(int x, int y, int w, int h, unsigned c) { if (uin < 200) { UIQ[uin].x = x; UIQ[uin].y = y; UIQ[uin].w = w; UIQ[uin].h = h; UIQ[uin].c = c; uin++; } }
+static void bary(int xpx, int ytop, int w, int v, int m, unsigned col) { int fw = w * (v < 0 ? 0 : v) / (m ? m : 1); uirect(xpx, ytop, w, 3, 0x333333); if (fw > 0) uirect(xpx, ytop, fw > w ? w : fw, 3, col); }
+static void ui_flush(void) { for (int i = 0; i < uin; i++) for (int y = 0; y < UIQ[i].h; y++) for (int x = 0; x < UIQ[i].w; x++) px(UIQ[i].x + x, UIQ[i].y + y, UIQ[i].c, 255); uin = 0; }
 static void barx(int xpx, int v, int m, unsigned col) { bary(xpx + 5, FEET - SPX - 5, 30, v, m, col); }
 /* chest counter, top-left of the strip like the references ("5/5"): a small chest + digits (3x5 font, 2x) */
 /* animated magic (owner 2026-12-26: "they will fight with animated magic, depending on their element colour").
@@ -231,6 +236,29 @@ static void chestbar(void) {
 static const unsigned BIO[2][7][3] = {
   {{0x4f8f5a,0x3f7a4a,0x35502f},{0xd9b36a,0xc29a52,0x8a6a30},{0x2f6a3a,0x1f5530,0x17381f},{0xe8f0f8,0xc5d4e6,0x8a9bb0},{0x6a3a30,0x4a2620,0x2a1612},{0x7a7a86,0x5e5e6a,0x3a3a44},{0x4a2a7a,0x36205c,0x1c1038}},
   {{0xc9724a,0xa85a38,0x6a3820},{0xb85a3a,0x984a2e,0x5a2a18},{0xcfd6de,0xa9b4c0,0x6a7480},{0x4a505c,0x353a44,0x20242c},{0x8a6a58,0x6a4e40,0x3a2c26},{0x5a7ab0,0x42609a,0x26385e},{0x8a2a3a,0x6a1e2c,0x401220}}};
+/* retro style (owner 2026-12-26: "the scene art looks a bit fake/cheap"): the scenery + sprites go through the reusable ops/+x/retro_pixel_op (fixed DB32 palette,
+ * ordered dithering, dark silhouette outline); classic (G[CLASSIC]=1) keeps the smooth look of tag autobattle-art-classic. Executed as a child process with no console window. */
+static int run_quiet(char *cmd) {
+#ifdef _WIN32
+    STARTUPINFOA si; PROCESS_INFORMATION pi; memset(&si, 0, sizeof si); si.cb = sizeof si; DWORD rc = 1;
+    if (!CreateProcessA(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) return 1;
+    WaitForSingleObject(pi.hProcess, 5000); GetExitCodeProcess(pi.hProcess, &rc); CloseHandle(pi.hProcess); CloseHandle(pi.hThread); return (int)rc;
+#else
+    return system(cmd);
+#endif
+}
+static void retro_pass(void) {
+    char d[PB + 64], a[PB + 96], t[PB + 96], c[PB * 3 + 200]; snprintf(d, sizeof d, "%s/state/out", PKG); MKDIR(d); snprintf(a, sizeof a, "%s/layer.raw", d);
+    snprintf(t, sizeof t, "%s/ops/+x/retro_pixel_op.+x", PKG); FILE *f = fopen(t, "rb"); if (!f) return; fclose(f);
+    f = fopen(a, "wb"); if (!f) return; fwrite(FR, 1, sizeof FR, f); fclose(f);
+    snprintf(c, sizeof c, "\"%s\" raw \"%s\" \"%s\" %d %d --spread 14 --pal db32", t, a, a, FW, FH);
+#ifdef _WIN32
+    for (char *q = c; *q; q++) if (*q == '/') *q = '\\';
+#endif
+    if (run_quiet(c) != 0) return;
+    f = fopen(a, "rb"); if (f) { if (fread(FR, 1, sizeof FR, f) != sizeof FR) { /* partial: keep what we have */ } fclose(f); }
+}
+static int retro(void) { return !G[CLASSIC]; }
 /* ---- layered backdrop (owner 2026-12-26: the reference-game trick). Everything is an ILLUSION of the hero walking forward: the hero never moves; the world scrolls toward him.
  *   far  : big hills / peaks / buildings / planets (late worlds are space)   - NEVER moves
  *   mid  : smaller trees / rocks / poles                                    - scrolls at HALF speed
@@ -240,7 +268,8 @@ static unsigned shade(unsigned c, int pct) { unsigned o = 0; for (int s = 16; s 
 static void rectpx(int x0, int y0, int w, int h, unsigned c) { for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px(x0 + x, y0 + y, c, 255); }
 static void disc(int cx, int cy, int r, unsigned c) { for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) if (x * x + y * y <= r * r) px(cx + x, cy + y, c, 255); }
 static unsigned hsh(unsigned v) { v ^= v >> 13; v *= 0x5bd1e995u; v ^= v >> 15; v *= 0x27d4eb2du; v ^= v >> 13; return v; }
-static void hills(unsigned c, int base, int amp, double fq, double ph) { for (int x = 0; x < FW; x++) { int h = base + (int)(amp * sin(x * fq + ph)); for (int y = FEET - h; y < FEET; y++) px(x, y, c, 255); } }
+static void hills(unsigned c, int base, int amp, double fq, double ph) { for (int x = 0; x < FW; x++) { int h = base + (int)(amp * sin(x * fq + ph));
+    for (int y = FEET - h; y < FEET; y++) { unsigned col = c; if (!G[CLASSIC]) { int dp = y - (FEET - h); if (dp < 2) col = shade(c, 128); else if (dp > h * 6 / 10 && ((x + y) & 1)) col = shade(c, 82); else if (dp > h * 8 / 10) col = shade(c, 82); } px(x, y, col, 255); } } }
 static void peaks(unsigned c, int wmin, int hmax, unsigned seed, int snow) {
     for (int x0 = -10, i = 0; x0 < FW; i++) { int w = wmin + (int)(hsh(seed + i) % 30), h = hmax / 2 + (int)(hsh(seed * 3 + i) % (hmax / 2 + 1));
         for (int x = 0; x < w; x++) { int hh = (x < w / 2 ? x : w - 1 - x) * 2 * h / w; for (int y = FEET - hh; y < FEET; y++) px(x0 + x, y, (snow && FEET - y > hh - hh / 4 - 2 && hh > 14) ? 0xf4f8ff : c, 255); }
@@ -270,7 +299,12 @@ static void far_layer(int m, int wi) {
     default: peaks(0xc03a4a, 60, 52, 71, 0); hills(nc, 10, 4, 0.03, 0); break;                                  /* bigtop tents */
     } }
 static const unsigned TREEC[2][7] = {{0x2f7a3a,0x5a9a3a,0x1f5a2a,0xdfe8f0,0x4a3a36,0x8a8a96,0x9a6af0},{0x8a4a2a,0x7a4a34,0xaab6c4,0x5a606c,0x7a7e8a,0x6a8ad0,0xc03a4a}};
-static void tree(int x, int base, int sp, int m, int wi, unsigned c) {                 /* sp = size percent, base = y of the foot */
+static void blob3(int cx, int cy, int rx, int ry, unsigned c) {                     /* pixel-art sphere: dark body, mid tone shifted up-left, light cap, a dithered seam between tones */
+    for (int pass = 0; pass < 3; pass++) { int ox = -pass * (rx / 4 + 1), oy = -pass * (ry / 4 + 1), qx = rx - pass * (rx / 5 + 1), qy = ry - pass * (ry / 5 + 1); unsigned col = pass == 0 ? shade(c, 64) : pass == 1 ? c : shade(c, 132);
+        for (int y = -qy; y <= qy; y++) for (int x = -qx; x <= qx; x++) if (x * x * qy * qy + y * y * qx * qx <= qx * qx * qy * qy) { if (pass > 0 && ((x + y + 64) & 1) && (x * x * qy * qy + y * y * qx * qx) > qx * qx * qy * qy * 7 / 10) continue; px(cx + ox + x, cy + oy + y, col, 255); } } }
+static void tree(int x, int base, int sp, int m, int wi, unsigned c) {
+    if (!G[CLASSIC] && !m && (wi == 0 || wi == 2 || wi >= 7)) { int h = 30 * sp / 100, w = 5 * sp / 100 + 1; rectpx(x + w / 2, base - h * 2 / 3, w, h * 2 / 3, 0x4a2c16); rectpx(x + w / 2, base - h * 2 / 3, w / 2 + 1, h * 2 / 3, 0x6a3f1e);
+        blob3(x + w / 2 + 1, base - h * 2 / 3 - h / 5, h / 3 + 4, h / 3 + 2, c); blob3(x + w / 2 - h / 5, base - h * 2 / 3 - h / 12, h / 5 + 2, h / 6 + 2, c); return; }                 /* sp = size percent, base = y of the foot */
     int h = 30 * sp / 100, w = 5 * sp / 100 + 1;
     if (m) { if (wi % 2) { rectpx(x, base - h, 2, h, shade(c, 80)); disc(x + 1, base - h, 3 * sp / 100 + 1, 0xffe27a); } else { for (int y = -h / 3; y <= 0; y++) for (int xx = -h / 2; xx <= h / 2; xx++) if (xx * xx * 4 * h * h / (h * h) + y * y * 9 <= h * h / 4 * 4) px(x + xx, base + y, shade(c, 100 - (y < -h / 6 ? 0 : 20)), 255); } return; }
     switch (wi) {
@@ -325,11 +359,13 @@ static void compose(void) {
         { char ep[PB + 96]; snprintf(ep, sizeof ep, "%s/sprites/%s.csv", PKG, en); FILE *ef = fopen(ep, "r"); if (ef) { fclose(ef); blitv(en, ex, dy, 1, sc, 0, 0, 0); } else blitv(G[MODE] ? "clown" : "bug", ex, dy, 1, sc, k == 1 || k == 3, k == 1, k == 2); }
         bary(ex + 5 * sc, FEET - SPX * sc - 5 + dy, 30 * sc, E[i].hp, E[i].max, 0xe04040);
         { int ab = E[i].ab, by = FEET - SPX * sc - 5 + dy, bx = ex + 5 * sc + 30 * sc + 2;      /* ability pips right of the bar: purple = MP drain, orange x2 = double, red = aoe */
-          if (ab == 1) rectpx(bx, by, 3, 3, 0xc030e0); else if (ab == 2) { rectpx(bx, by, 3, 3, 0xff9030); rectpx(bx + 4, by, 3, 3, 0xff9030); } else if (ab == 3) { rectpx(bx, by, 3, 3, 0xff3030); rectpx(bx + 4, by, 3, 3, 0xff3030); } }
+          if (ab == 1) uirect(bx, by, 3, 3, 0xc030e0); else if (ab == 2) { uirect(bx, by, 3, 3, 0xff9030); uirect(bx + 4, by, 3, 3, 0xff9030); } else if (ab == 3) { uirect(bx, by, 3, 3, 0xff3030); uirect(bx + 4, by, 3, 3, 0xff3030); } }
         if (g_ne < 3) gxe[g_ne++] = ex + sc * SPX - 4;
         if (isf) gx_enemy = ex + (sc - 1) * SPX; }
       for (int a = 0; a < g_ne; a++) for (int b = a + 1; b < g_ne; b++) if (gxe[b] > gxe[a]) { int t = gxe[a]; gxe[a] = gxe[b]; gxe[b] = t; } }
     grass_front(G[MODE] ? 1 : 0, wi, G[SCROLL]);
+    if (retro()) retro_pass();
+    ui_flush();
     magic();
     chestbar();
     char d[PB + 64], p[PB + 96]; snprintf(d, sizeof d, "%s/state/out", PKG); MKDIR(d);
@@ -347,6 +383,7 @@ static void publish(void) {
     fprintf(f, "strip=%s\nstage=%ld-%ld\nlevel=Lv.%ld\nhp=%ld/%d\nexp=%ld/%d\nkills=%ld/%d\nchests=%ld/5\ngold=%ld\nmsg=%s\nlast=%s\nheld=%ld\n",
             strip, G[WORLD], G[STAGE], G[LV], G[HP], maxhp(), G[EXP], expfor((int)G[LV] + 1), G[KILLS], G[STAGE] == 10 ? 1 : 4, G[CHESTS], G[GOLD], msg, last, G[HELD]);
     fprintf(f, "canvas_raw=%s/state/out/strip.raw\n", PKG);
+    fprintf(f, "style_label=%s\n", G[CLASSIC] ? "classic" : "retro");
     fprintf(f, "hp_now=%ld\nxp_now=%ld\nxp_left=%d\nmp_now=%ld\nmp_max=%d\n", G[HP], G[EXP], expfor((int)G[LV] + 1) - (int)G[EXP], G[MP], maxmp());
     fprintf(f, "side_cls=%s\nwin_cls=%s\nside_full=%s\nside_btn=%s\nside_line=%s %s Lv%ld HP%ld/%d\n", G[SIDEHIDE] ? "side-min" : "", G[SIDEHIDE] ? "ab-narrow" : "", G[SIDEHIDE] ? "" : "1", G[SIDEHIDE] ? ">" : "<", "", "", G[LV], G[HP], maxhp());
     { static const char *PN[12] = {"red","org","yel","grn","blu","pur","pnk","blk","wht","brn","c-M","c-F"};   /* footer picks (rpg-edit style): 10 Terumon + 2 clones; the footer pager (+/-) scrolls the overflow */
@@ -502,6 +539,7 @@ int main(int argc, char **argv) {
         setsprites(mode); setglyph("hero", mode ? (G[HERO] ? "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x9A\x80" : "\xF0\x9F\xA7\x91\xE2\x80\x8D\xF0\x9F\x9A\x80") : TG[G[HERO] % 10]); setglyph("enemy", mode ? "\xF0\x9F\xA4\xA1" : "\xF0\x9F\x90\x9B"); }
     else { load(); if (!strcmp(v, "tick")) { tick(); strcpy(w, "tick"); }
         else if (!strcmp(v, "run")) { for (int i = 0; i < a; i++) tick(); sprintf(w, "ran %d ticks", a); }          /* headless balance runs: ab_op run <N> <dir> */
+        else if (!strcmp(v, "toggle") && argc > 2 && !strcmp(argv[2], "style")) { G[CLASSIC] = !G[CLASSIC]; strcpy(w, G[CLASSIC] ? "art classic" : "art retro"); }
         else if (!strcmp(v, "toggle")) { G[SIDEHIDE] = !G[SIDEHIDE]; strcpy(w, G[SIDEHIDE] ? "side minimized" : "side shown"); }
         else if (!strcmp(v, "move")) move(a, b, w);
         else if (!strcmp(v, "click")) { if (!G[HELD]) { if (!valid(a) || !cells[a].name[0]) sprintf(w, "REFUSED cell %d is empty", a); else { G[HELD] = a; sprintf(w, "held %d", a); } }

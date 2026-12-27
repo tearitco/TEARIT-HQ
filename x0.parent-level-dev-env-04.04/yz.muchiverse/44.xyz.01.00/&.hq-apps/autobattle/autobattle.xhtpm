@@ -32,6 +32,7 @@
     </sidebar>
     <panel id="mpanel" class="settings-block">
       <scrolllist>
+        <item id="styletoggle" class="btn" label="art: ${style_label}" action="'${PKG}/ops/+x/ab_op.+x' toggle style"/>
         <item id="infotoggle" class="btn" label="info show / hide" action="'${PKG}/ops/+x/ab_op.+x' toggle side"/>
         <text label="equipment" class="block-title"/>
         <item id="e1" class="btn" label="1 weapon: ${cell_1}" action="'${PKG}/ops/+x/ab_op.+x' click 1"/>

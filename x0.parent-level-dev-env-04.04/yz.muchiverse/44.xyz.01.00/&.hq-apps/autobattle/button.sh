@@ -12,7 +12,7 @@ RENDER_OPS="$HOUSE_ROOT/_.monads/_.livedesk-taskbar/ops"
 BIN="$RENDER_OPS/+x/khtpm_core_render.+x"
 [ -x "$BIN" ] || (cd "$RENDER_OPS" && sh build_core_render.sh) || true
 [ -x "$BIN" ] || { echo "autobattle: missing $BIN" >&2; exit 1; }
-for f in ab_op ab_manager; do
+for f in ab_op ab_manager retro_pixel_op; do
   [ -x "$HERE/ops/+x/$f.+x" ] || { mkdir -p "$HERE/ops/+x"; cc -std=c11 -O2 -o "$HERE/ops/+x/$f.+x" "$HERE/ops/$f.c" -lm; }
 done
 mkdir -p "$HERE/state"
