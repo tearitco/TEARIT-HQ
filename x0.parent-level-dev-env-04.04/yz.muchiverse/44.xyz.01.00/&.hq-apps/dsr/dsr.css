@@ -99,3 +99,6 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .dsr-toymL         { width: 1005px; height: 692px; }
 #box-chartmL       { width: 985px; height: 108px; padding: 2px; }
 #chartmL           { width: 981px; height: 104px; }
+/* Settings: the long names keep their full wording beside a short one */
+.wl { width: 312px; }
+.ws { width: 200px; }

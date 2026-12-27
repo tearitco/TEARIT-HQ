@@ -255,31 +255,31 @@
 </repeat>
 <repeat count="${show_st}" bind="st">
 <row class="toolbar ${tc}">
-<item label="Ticker speed: ${speed}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
-<item label="Look: ${look_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
+<item label="Sweep Cash to Repay Loan? ${sweep_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
+<item label="Look: ${look_name}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Sweep Cash to Loan? ${sweep_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
+<item label="Make Physical Delivery? ${s5}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
+<item label="AutoPilot: ${s9}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Take Physical Delivery? ${s6}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
+<item label="AutoSave: ${s3}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="AutoAdd To StreamList: ${s8}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
+<item label="Ticker speed: ${speed}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Select Law Firm: ${s0}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-0'"/>
-</row>
-<row class="toolbar ${tc}">
 <item label="Suppress Popups: ${s1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-1'"/>
-<item label="Suppress Earn Rept.: ${s2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="AutoSave: ${s3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
+<item label="Suppress Earn Rept.: ${s2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
 <item label="Exercise Options? ${s4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-4'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Make Phys. Delivery? ${s5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
-<item label="Take Phys. Delivery? ${s6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
-</row>
-<row class="toolbar ${tc}">
 <item label="Stock Chart Size: ${s7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-7'"/>
-<item label="AutoAdd To Stream: ${s8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="AutoPilot: ${s9}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
 </row>
 </repeat>
 <repeat count="${show_hm}" bind="hm">
