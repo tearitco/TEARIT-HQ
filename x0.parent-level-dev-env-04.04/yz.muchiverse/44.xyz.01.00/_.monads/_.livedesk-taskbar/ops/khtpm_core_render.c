@@ -10763,14 +10763,10 @@ static void kh_win_quote_arg(char *dst, size_t dstsz, const char *arg) {
 
 /* Run the generic dispatch action through a POSIX shell, detached and
  * non-blocking. Returns the child pid, or -1 if no shell was found. */
-static long kh_win_spawn_shell_action(const char *action) {
+/* WINDOWS ONLY: hand one whole POSIX command line to the shell, detached. */
+static long kh_win_spawn_shellcmd(const char *shellcmd) {
     const char *sh = kh_find_posix_shell();
     if (!sh) return -1;
-
-    /* Same "%s '%s' '%s'" shape dispatch()'s own system() branch builds. */
-    static char shellcmd[PATH_BUF * 3];
-    snprintf(shellcmd, sizeof(shellcmd), "%s '%s' '%s' >/dev/null 2>&1 &",
-             action, g_package_dir, g_house_root);
 
     static char cmd[PATH_BUF * 8];
     cmd[0] = '\0';
@@ -10800,6 +10796,14 @@ static long kh_win_spawn_shell_action(const char *action) {
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return (long)pi.dwProcessId;
+}
+
+static long kh_win_spawn_shell_action(const char *action) {
+    /* Same "%s '%s' '%s'" shape dispatch()'s own system() branch builds. */
+    static char shellcmd[PATH_BUF * 3];
+    snprintf(shellcmd, sizeof(shellcmd), "%s '%s' '%s' >/dev/null 2>&1 &",
+             action, g_package_dir, g_house_root);
+    return kh_win_spawn_shellcmd(shellcmd);
 }
 #endif /* _WIN32 */
 
@@ -11677,6 +11681,10 @@ static void default_cli_io_run_action(const char *action, const char *value) {
      * taskbar-settings, argc<5 launches). */
     const char *dir = g_arg3_dir[0] ? g_arg3_dir : g_package_dir;
     snprintf(cmd, sizeof(cmd), "%s '%s' '%s' '%s' >/dev/null 2>&1 &", action, dir, g_house_root, val_esc);
+#ifdef _WIN32
+    /* WINDOWS ONLY: system() is cmd.exe there and cannot run this line, so text boxes did nothing. Linux keeps system(). */
+    if (kh_win_spawn_shellcmd(cmd) > 0) return;
+#endif
     int rc = system(cmd);
     (void)rc;
 }

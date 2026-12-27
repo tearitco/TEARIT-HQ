@@ -733,3 +733,79 @@ RUN | $T/op | buy | $T
 RUN | $T/op | buy | $T
 RUN | $T/op | fin-spin | $T
 EXPECT_EXIT | 3 | nothing-to-spin-off
+CASE    | settings-and-law-firm
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | set-0 | $T
+EXPECT_EXIT | 0 | expensive-firm
+RUN | $T/op | next | $T
+EXPECT_EXIT | 0 | pick-another
+RUN | $T/op | ot-lawsuit | $T
+EXPECT_EXIT | 0 | sues
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=800000 | the-expensive-firm-costs-double
+CASE    | offers-to-sell
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | sale-stock | $T
+EXPECT_EXIT | 3 | nothing-to-offer
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | control
+RUN | $T/op | sale-stock | $T
+EXPECT_EXIT | 0 | offers-shares
+RUN | $T/op | sale-assets | $T
+EXPECT_EXIT | 0 | offers-assets
+RUN | $T/op | sale-assets | $T
+EXPECT_EXIT | 3 | already-offered
+RUN | $T/op | sale-cancel | $T
+EXPECT_EXIT | 0 | withdraws
+RUN | $T/op | sale-cancel | $T
+EXPECT_EXIT | 3 | nothing-left-to-withdraw
+CASE    | name-change-and-autopilot
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | pilot | $T
+EXPECT_EXIT | 3 | needs-control
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buys
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | control
+RUN | $T/op | pilot | $T
+EXPECT_EXIT | 0 | autopilot-on
+RUN | $T/op | rename | $T
+EXPECT_EXIT | 3 | needs-a-typed-name
+RUN | $T/op | rename | $T | $T | Big Nimbus, BGN
+EXPECT_EXIT | 0 | renames
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=BGN | the-new-symbol-shows
+CASE    | autosave-keeps-the-quarter
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | set-3 | $T
+EXPECT_EXIT | 0 | autosave-on
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | m1
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | m2
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | m3
+RUN | $T/op | load-1 | $T
+EXPECT_EXIT | 0 | the-quarter-was-saved

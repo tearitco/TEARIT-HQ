@@ -130,8 +130,15 @@ LINE |   change bank, items for sale, raise or lower earnings,
 LINE |   and for a bank you control: call in and freeze loans.
 LINE | Bottom: research, profile, earnings, holdings, shareholders,
 LINE |   futures, options, recall search, my corporations.
+TOPIC | Settings switches
+LINE | Law firm: dearer firms cost more and win more.
+LINE | Popups and earnings reports can be quietened.
+LINE | AutoSave keeps each quarter end. Exercise and
+LINE | delivery act when options and futures expire.
+LINE | AutoPilot runs companies you are not CEO of.
+TOPIC | Offers and names
+LINE | Misc Menu: offer stock or assets at 5% off.
+LINE | Offers lapse at quarter end. Cancel under For
+LINE | Sale Items. Name Change: type Name, SYM.
 TOPIC | Not built yet
-LINE | Misc Menu: Name Change, Offer To Sell Stock or Assets.
-LINE | Settings: law firm, popups, AutoSave, exercise and
-LINE | delivery switches, chart size, AutoPilot.
-LINE | Also missing: writing options.
+LINE | Writing options.

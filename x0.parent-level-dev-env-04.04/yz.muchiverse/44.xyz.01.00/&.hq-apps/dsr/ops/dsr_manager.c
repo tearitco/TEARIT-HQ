@@ -67,7 +67,8 @@ static const char *money(long long v) {
 /* The chart: the picked company's price and book value by month, drawn as raw RGBA pixels for the window's <canvas> (frame size in the sibling receipt).
  * Two file names take turns, so the window always sees a new name and never a half-written picture. */
 #define CW 1316
-#define CH 68
+static int chart_h = 68;      /* 136 with Stock Chart Size: Large */
+#define CH chart_h
 static void dot(unsigned char *px, int x, int y, int r, int g, int b) {
     if (x < 0 || y < 0 || x >= CW || y >= CH) return;
     unsigned char *p = px + (y * CW + x) * 4; p[0] = (unsigned char)r; p[1] = (unsigned char)g; p[2] = (unsigned char)b; p[3] = 255;
@@ -82,7 +83,7 @@ static void series(unsigned char *px, const long long *v, int n, long long lo, l
     }
 }
 static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz) {
-    static unsigned char px[CW * CH * 4]; static int turn;
+    static unsigned char px[CW * 136 * 4]; static int turn;
     char path[PB], rc[PB]; long long lo = c->hp[0], hi = c->hp[0];
     for (int i = 0; i < c->nh; i++) {
         if (c->hp[i] < lo) lo = c->hp[i];
@@ -98,7 +99,7 @@ static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz
     snprintf(path, sizeof(path), "%s/state/chart%d.raw", pkg, turn);
     snprintf(rc, sizeof(rc), "%s/state/chart%d.receipt.txt", pkg, turn);
     FILE *f = fopen(rc, "w"); if (f) { fprintf(f, "frame_w=%d\nframe_h=%d\n", CW, CH); fclose(f); }
-    f = fopen(path, "wb"); if (f) { fwrite(px, 1, sizeof(px), f); fclose(f); }
+    f = fopen(path, "wb"); if (f) { fwrite(px, 1, (size_t)CW * CH * 4, f); fclose(f); }
     snprintf(out, out_sz, "%s", path);
 }
 
@@ -380,6 +381,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         int s = dsr_seller(d);
         if (s < 0) LINE("Nothing is offered.");
         else LINE("%s offers assets costing %s, this month only.", d->co[s].name, money(d->co[s].book * d->co[s].shares / 10));
+        for (int i = 0; i < d->n; i++) { if (d->co[i].ofq) LINE("You offer %lld %s, until the quarter ends.", d->co[i].ofq, d->co[i].tick); if (d->co[i].aof) LINE("%s offers assets costing %s.", d->co[i].tick, money(d->co[i].aof)); }
+
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
         LINE("%s (%s): %lld shares, cash %s", c->name, c->tick, c->shares, money(c->cash));
@@ -525,10 +528,17 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "sindex=%lld\nprime=%lld.%02lld\nlongb=%lld.%02lld\nshortb=%lld.%02lld\ngdpg=%s%lld.%lld\n", was ? now * 1000 / was : 1000, d.rate / 100, d.rate % 100, dsr_longy(&d) / 100, dsr_longy(&d) % 100, dsr_shorty(&d) / 100, dsr_shorty(&d) % 100, d.growth < 0 ? "-" : "", llabs(d.growth) / 100, llabs(d.growth) % 100 / 10);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\nshow_pl=%d\n", !strcmp(d.report, "entity"), !strcmp(d.report, "player"));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsweep_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], d.sweep ? "Yes" : "No", !strcmp(d.report, "settings"));
+    {      /* the Settings switches and AutoPilot */
+        static const char *const firm[3] = {"Cheap", "Average", "Expensive"};
+        for (int k = 0; k < DSR_NSET; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "s%d=%s\n", k, k == SET_LAW ? firm[d.set[k]] : k == SET_BIGCHART ? (d.set[k] ? "Large" : "Small") : d.set[k] ? (k == SET_EXOPT || k == SET_MAKEDEL || k == SET_TAKEDEL ? "Yes" : "On") : (k == SET_EXOPT || k == SET_MAKEDEL || k == SET_TAKEDEL ? "No" : "Off"));
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "pilot=%s\n", !dsr_control(&d, c) ? "Off" : c->ceo ? "Off, you are CEO" : dsr_piloted(&d, c) ? "On" : "Off");
+    }
+off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsweep_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], d.sweep ? "Yes" : "No", !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB];
+    chart_h = d.set[SET_BIGCHART] ? 136 : 68;
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "zc=%s\n", d.set[SET_BIGCHART] ? "L" : "");
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
         for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);

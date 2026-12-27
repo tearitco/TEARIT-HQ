@@ -7,11 +7,13 @@ static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++)
 
 #include "dsr_clock.h"
 #ifdef _WIN32
+#include <ctype.h>
 #include <direct.h>
 #else
 #include <sys/stat.h>
 #endif
 /* bring the desk's house clock and the ledger to the same day. real_ms > 0 lets the clock run that long first. */
+static void dsr_autosave(const char *pkg, long long before);
 static void clock_sync(const char *pkg, long long real_ms, int fresh) {
     char bin[4096], root[4096], state[4200], date[128] = "", rate[32] = "", ln[256], num[64], want[32];
     snprintf(bin, sizeof bin, "%s/lc_clock.+x", pkg);
@@ -45,7 +47,7 @@ static void clock_sync(const char *pkg, long long real_ms, int fresh) {
         for (int i = 0; i < ahead && i < 30; i++) {
             if (!dsr_load(pkg, &d) || !(f = fopen(path, "a"))) break;
             if (d.day >= 29) fprintf(f, "TICK|%lld\n", d.month + 1); else fprintf(f, "DAY|%lld|%d\n", d.month, d.day + 1);
-            fclose(f);
+            fclose(f); dsr_autosave(pkg, d.month); continue;
         }
     }
     const char *gd[] = {root, "gamedate", "dsrclock", "en", 0};
@@ -61,6 +63,13 @@ static int copy_file(const char *from, const char *to) {
     while ((k = fread(buf, 1, sizeof buf, a)) > 0) if (fwrite(buf, 1, k, b) != k) ok = 0;
     fclose(a); if (fclose(b)) ok = 0;
     return ok;
+}
+static void saves_dir(const char *pkg, char *out, size_t sz);
+static void dsr_autosave(const char *pkg, long long before) {
+    static Dsr a; if (!dsr_load(pkg, &a) || !a.set[SET_AUTOSAVE] || a.month / 3 <= before / 3) return;
+    char dir[4096], led[4096], slot[4200]; saves_dir(pkg, dir, sizeof dir); int k = dsr_freeslot(pkg); if (!k) return;
+    snprintf(led, sizeof led, "%s/state/ledger.txt", pkg); snprintf(slot, sizeof slot, "%s/game%d.txt", dir, k);
+    if (copy_file(led, slot)) { snprintf(slot, sizeof slot, "%s/current", dir); FILE *f = fopen(slot, "w"); if (f) { fprintf(f, "%d\n", k); fclose(f); } }
 }
 static void saves_dir(const char *pkg, char *out, size_t sz) {
     snprintf(out, sz, "%s/state/saves", pkg);
@@ -93,7 +102,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "save") || !strncmp(verb, "saveas-", 7) || !strncmp(verb, "load-", 5)) {
         char dir[4096], led[4096], slot[4200], cur[4200], bak[4200]; int k = 0, load = verb[0] == 'l';
         saves_dir(pkg, dir, sizeof dir); snprintf(led, sizeof led, "%s/state/ledger.txt", pkg); snprintf(cur, sizeof cur, "%s/current", dir); snprintf(bak, sizeof bak, "%s/before.txt", dir);
-        if (!strcmp(verb, "save")) { FILE *f = fopen(cur, "r"); if (f) { if (fscanf(f, "%d", &k) != 1) k = 0; fclose(f); } if (!k) k = 1; }
+        if (!strcmp(verb, "save")) { FILE *f = fopen(cur, "r"); if (f) { if (fscanf(f, "%d", &k) != 1) k = 0; fclose(f); } if (!k) k = dsr_freeslot(pkg); }
         else if (!strcmp(verb, "load-before")) k = -1; else k = atoi(verb + (load ? 5 : 7));
         if (k > 50 || (k < 1 && k != -1)) why = "No such game number.";
         else {
@@ -197,7 +206,29 @@ int main(int argc, char **argv) {
         if (!c->bonds) why = "This company has no bonds."; else if (q <= 0) why = buy ? "You hold the whole issue." : "You hold none of these bonds."; else if (buy && d.cash < q * px / 100 + q * px / 100 * d.fee / 1000) why = "Not enough cash for those bonds.";
         else snprintf(row, sizeof(row), "CBOND|%s|%lld|%lld", c->tick, buy ? q : -q, px);
     }
-    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else if (d.cash < d.step) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, d.step); }
+    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else if (d.cash < d.step * dsr_lawfee[d.set[SET_LAW]] / 100) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, d.step * dsr_lawfee[d.set[SET_LAW]] / 100); }
+    else if (!strncmp(verb, "set-", 4)) {      /* the Settings switches: set-<number> steps it */
+        int k = atoi(verb + 4); if (k < 0 || k >= DSR_NSET) { fprintf(stderr, "dsr_op: no such setting\n"); return 2; }
+        snprintf(row, sizeof(row), "SET|%d|%d", k, (d.set[k] + 1) % (k == SET_LAW ? 3 : 2));
+    }
+    else if (!strcmp(verb, "pilot")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else snprintf(row, sizeof(row), "PILOT|%s", c->tick); }
+    else if (!strcmp(verb, "sale-stock")) { long long q = c->held - c->ofq; if (q > d.lot) q = d.lot; if (q <= 0) why = c->held ? "All your shares are already offered." : "You hold no shares to offer."; else snprintf(row, sizeof(row), "OSTOCK|%s|%lld", c->tick, q); }
+    else if (!strcmp(verb, "sale-assets")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (c->kind) why = "Banks and insurers have no business assets to sell."; else if (c->aof) why = "Its assets are already offered."; else if (c->book * c->shares - c->cash < 10) why = "It has no business assets to sell."; else snprintf(row, sizeof(row), "OASSET|%s", c->tick); }
+    else if (!strcmp(verb, "sale-cancel")) { int any = 0; for (int i = 0; i < d.n; i++) any |= d.co[i].ofq > 0 || d.co[i].aof > 0; if (!any) why = "You have nothing offered for sale."; else snprintf(row, sizeof(row), "OCANCEL|all"); }
+    else if (!strcmp(verb, "rename")) {      /* typed as "New Name, SYM"; the symbol may be left off */
+        const char *v = argc > 4 ? argv[4] : "";      /* the text box runs: rename <toy> <house> <typed> */ char nm[48], sym[12]; int n = 0, s = 0; const char *cm = strrchr(v, ',');
+        snprintf(sym, sizeof sym, "%s", c->tick);
+        for (const char *p = v; *p && p != cm && n < 47; p++) if (*p >= ' ' && *p < 127 && *p != '|' && *p != '$' && *p != '`' && (n || *p != ' ')) nm[n++] = *p;
+        while (n && nm[n - 1] == ' ') n--;
+        nm[n] = 0;
+        if (cm) { for (const char *p = cm + 1; *p && s <= 5; p++) if (isalpha((unsigned char)*p)) sym[s++] = (char)toupper((unsigned char)*p); else if (*p != ' ') s = 6; if (s >= 1 && s <= 5) sym[s] = 0; }
+        int j = dsr_find(&d, sym);
+        if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone.";
+        else if (!n) why = "Type the new name in the box, then a comma and a symbol if you want one.";
+        else if (cm && (s < 1 || s > 5)) why = "A symbol is one to five letters.";
+        else if (j >= 0 && j != d.pick) why = "Another company has that symbol.";
+        else snprintf(row, sizeof(row), "RENAME|%s|%s|%s", c->tick, sym, nm);
+    }
     else if (!strcmp(verb, "sweep")) snprintf(row, sizeof(row), "SWEEP|%d", !d.sweep);
     else if (!strcmp(verb, "sell-assets")) { int a = dsr_actor(&d); DsrCo *s = dsr_control(&d, c) ? c : a >= 0 ? &d.co[a] : 0; if (!s) why = "Pick a company you control."; else if (s->kind) why = "Banks and insurers have no business assets to sell."; else if (s->book * s->shares - s->cash < 10) why = "No business assets to sell."; else if (s->asset_month == d.month) why = "That company has dealt in assets this month."; else snprintf(row, sizeof(row), "CASSET|%s", s->tick); }
     else if (!strcmp(verb, "buy-assets")) { int s = dsr_seller(&d); if (!dsr_control(&d, c)) why = "Pick a company you control to buy the assets."; else if (s < 0) why = "Nothing is offered."; else if (c->asset_month == d.month) why = "That company has bought this month."; else snprintf(row, sizeof(row), "ASSET|%s|1", c->tick); }
@@ -263,6 +294,8 @@ int main(int argc, char **argv) {
     int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
     fseek(f, 0, SEEK_END);
     fprintf(f, "%s%s\n", half ? "\n" : "", row); fclose(f);
+    if (!why) dsr_autosave(pkg, d.month);      /* any move can end the turn, so any move can end a quarter */
+    if (!why && !strcmp(verb, "new")) { char cur[4200]; snprintf(cur, sizeof cur, "%s/state/saves/current", pkg); remove(cur); }      /* a new game has no number yet */
     if (!why && (!strcmp(verb, "new") || !strcmp(verb, "end-turn") || !strcmp(verb, "month") || !strncmp(verb, "load-", 5))) clock_sync(pkg, 0, !strcmp(verb, "new") || !strncmp(verb, "load-", 5));
     return why ? 3 : 0;
 }

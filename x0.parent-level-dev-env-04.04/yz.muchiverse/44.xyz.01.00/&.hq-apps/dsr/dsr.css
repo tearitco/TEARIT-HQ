@@ -92,3 +92,10 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .buy-soft      { color: #122a1a; background-color: #9cc3a5; }
 .sell-soft     { color: #331313; background-color: #d0a09a; }
 .gold-soft     { color: #2e2a18; background-color: #cfc9ae; border-color: #a9adb3; }
+/* Stock Chart Size: large doubles the chart and grows the window to fit it */
+.dsr-toyL          { width: 1340px; height: 898px; }
+#box-chartL        { width: 1320px; height: 140px; padding: 2px; }
+#chartL            { width: 1316px; height: 136px; }
+.dsr-toymL         { width: 1005px; height: 692px; }
+#box-chartmL       { width: 985px; height: 108px; padding: 2px; }
+#chartmL           { width: 981px; height: 104px; }

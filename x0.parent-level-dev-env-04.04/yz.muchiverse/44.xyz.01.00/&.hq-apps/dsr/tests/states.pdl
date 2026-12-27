@@ -24,4 +24,6 @@ STATE | antitrust | @CASH=500000000 @BOTS=0 pick-KILN buy*3 fin-contrib*50
 STATE | reserve | @CASH=500000000 buy*10 ot-less
 STATE | putmoney | pick-PEPR put-12 end-turn*60
 # actions whose names the page fills in while running
+STATE | switches | @CASH=500000000 set-0 set-1 set-3 set-4 set-5 set-6 set-7 set-8 set-9 buy*5 call-12 fbuy-1 abuy-2 fsell-2 end-turn*120
+STATE | offers | @CASH=500000000 buy*5 sale-stock sale-assets
 EXTRA | pick-NIMB pick-KILN pick-HOLW pick-BRAM pick-WOOL save report-saveas1 report-opengame6 report-help0 report-help1 report-help2 report-help3 report-help4 report-help5
