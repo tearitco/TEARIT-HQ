@@ -171,3 +171,16 @@ transaction count yet, which is the biggest remaining difference in how it plays
 **Unknown:** who moves the rates and how (only news text mentions the Fed), reserve ratios, and how options or futures differ for banks and insurers.
 
 **In house.** WSR_PAL-PREFERED has governments (invented states) that raise, cut or hold taxes, a yearly tax_loop wired to its calendar, and a bank loan op for corps tagged industry=bank; loan rate 0.08 and bond rate 0.06 are fixed. Government bonds, a rate benchmark and real GDP are unbuilt roadmap items 2.2 to 2.5. LSR has a list of real countries with GDP and a setup op, plus Taylor rule notes for a Fed (not code). The chain-as-Fed design (2026-10-28) is design only. None of this was run today. The DSR desk has no banks, insurers or government; its rate is a constant in companies.pdl.
+
+## Bank and insurer menus, watched in the owner's saved game 50 (not saved), 2026-12-27
+
+**Bank (Borrow Bank, controlled).**
+- Buy/Sell: stock, merger, greenmail, LBO, corporate bonds, government bonds, calls and puts. No Trade Futures, no commodities.
+- Financing and Management: the same buttons as an ordinary company. Management advice says to buy bonds or loans with spare cash.
+- Other Trans: Harassing Lawsuit, Spread Rumors, Exercise Call, Exercise Put, **Call in Bank Loan**, **Buy or Sell Bank Loans**, **Freeze/Unfreeze Loans**, Decrease Earnings, Interest Rate Swaps, For Sale Items. No Change Bank, no Increase Earnings.
+- Buy or Sell Bank Loans: a list of eight (buy or sell business, consumer, prime mortgage, subprime), then GO. Buying a business loan offers a list of loans other banks sell: borrower, credit rating, loan amount, offer price, seller bank; or the program finds one for an amount you name.
+- Call in Bank Loan: the bank's named business borrowers with amount, rating, percent of portfolio and rate (A rated at 9.25 with prime 8.25). Calling takes 50% of that loan.
+- Freeze/Unfreeze: per borrower, after an earlier question to freeze all lending to competing players and their companies.
+- Balance sheet: cash, subsidiary stock, options, government bonds, corporate bonds, business, consumer and mortgage loans, less bad debt reserves; long-term bonds, demand deposits, CDs, interbank debt (Fed funds), tax payable. Ratios include bad debt reserve and reserves to deposits. A bank sets the percent of net interest spent on advertising. It has no line of credit.
+
+**Insurer (balance sheet of AIG).** Cash, subsidiary stock, options, government and corporate bonds, subprime securities, index futures, commodity margin; bonds issued, bank loan, insurance policy reserves, tax payable, reserve for contingencies. So an insurer can hold futures. Its menus were not watched: the player does not control AIG or AFLAC, and Prudential (controlled) was selected when the screen was handed back.
