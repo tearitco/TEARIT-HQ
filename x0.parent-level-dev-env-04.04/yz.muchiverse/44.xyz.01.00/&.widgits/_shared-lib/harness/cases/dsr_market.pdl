@@ -695,3 +695,30 @@ RUN | $T/op | recall-adv | $T
 EXPECT_EXIT | 0 | calls-it-back
 RUN | $T/op | recall-adv | $T
 EXPECT_EXIT | 3 | nothing-left-owed
+CASE    | sweep-and-sell-assets
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | sell-assets | $T
+EXPECT_EXIT | 3 | only-a-company-you-control
+RUN | $T/op | sweep | $T
+EXPECT_EXIT | 0 | sweep-on
+RUN | $T/op | borrow | $T
+RUN | $T/op | repay | $T
+EXPECT_EXIT | 3 | the-loan-was-already-swept-back
+CASE    | sell-corporate-assets
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | sell-assets | $T
+EXPECT_EXIT | 0 | sells
+RUN | $T/op | sell-assets | $T
+EXPECT_EXIT | 3 | once-a-month

@@ -144,3 +144,6 @@ Misc Menu: Advance to Corp. (`advance`, one step, to a company you control, earn
 
 ## Entity Info (checked against the running game 2026-12-27)
 Company and player now have the two separate Entity Research Menus, same button names. New reports: Tax Basis Info, List Advances to Corps., Physical Commodities, and a company portfolio. The indicator box shows index, prime, long and short bond, crude, silver, gold, wheat, GDP growth and corn.
+
+## Sweep cash, Sell Corporate Assets (2026-12-27)
+Settings: Sweep Cash to Repay Loan? (`sweep`, ledger `SWEEP|`, off in a new desk, kept across new games). Buy or Sell: Sell Corporate Assets (`sell-assets`): a company you control, not a bank or insurer, sells a tenth of its non-cash assets at a 10% loss, booked as a tax loss, sales down a tenth, one asset deal a month. Sizes are our own figures; the game also offers choosing the amount and scrapping.
