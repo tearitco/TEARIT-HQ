@@ -1,0 +1,27 @@
+# tmojio_board (2026-12-27): step S-T1 of Tmojio, the kid-friendly Tear-it game that plays on the Chimochio ops. The 7 by 7 meadow (a hedge row with three gates, four friends a side) is a Chimochio map folder, so chim_board_op counts it. HAND VALUES (computed from the 7 by 7 split x >= 3, y >= 3 before the first run): 49 squares, 4 hedge squares, 45 walkable, 8 friends, 2 in each corner, no stacked friends.
+RESULTS | ../results/tmojio_board.txt
+CASE    | meadow
+SCRATCH |
+COPY | @.apps/chimochio/ops/chim_board_op.c | b.c
+COPY | @.apps/tmojio/meadow7/cells.txt | m/cells.txt
+COPY | @.apps/tmojio/meadow7/map.txt | m/map.txt
+COPY | @.apps/tmojio/meadow7/events.txt | m/events.txt
+RUN | gcc | -std=c11 | -Wall | -Wextra | -Werror | -O2 | -o | b.bin | b.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | ./b.bin | m
+EXPECT_OUT | BOARD \p 7 \p 7 | seven-by-seven
+EXPECT_OUT | WALLS \p 4 | four-hedge-squares
+EXPECT_OUT | EVENTS \p 8 | eight-friends
+EXPECT_OUT | DUPES \p 0 | nobody-stands-on-another
+EXPECT_OUT | WALKABLE \p 45 | forty-five-walkable
+RUN | sh | -c | ./b.bin m \p grep -c 'SEAT \p .. \p 2'
+EXPECT_OUT | 4 | two-friends-in-each-corner
+RUN | sh | -c | ./b.bin m \p grep -c 'FLOORLESS \p 0'
+EXPECT_OUT | 1 | no-floorless-square
+RUN | sh | -c | mkdir -p n1 && cp m/cells.txt m/events.txt n1/ && head -6 m/map.txt > n1/map.txt; ./b.bin n1 > /dev/null 2>&1; echo rc=$?
+EXPECT_OUT | rc=2 | NEGATIVE-a-map-one-row-short-is-refused
+RUN | sh | -c | mkdir -p n2 && cp m/cells.txt m/map.txt n2/ && sed 's/^2 6 /2 2 /;s/^1 6 /1 2 /' m/events.txt > n2/events.txt; ./b.bin n2 \p grep -c 'SEAT \p S. \p 2'
+EXPECT_OUT | 1 | NEGATIVE-moving-two-friends-north-empties-the-south-west-corner
+RUN | sh | -c | mkdir -p n3 && cp m/cells.txt m/map.txt n3/ && { cat m/events.txt; echo '2 6 255 140 40 Monster 5 8 1'; } > n3/events.txt; ./b.bin n3 \p grep 'DUPES'
+EXPECT_OUT | DUPES \p 1 | NEGATIVE-two-friends-on-one-square-are-counted
+CLEAN |

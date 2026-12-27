@@ -1,0 +1,108 @@
+# 🌈 Tmojio: the Tear-it version of Emojio, a kid-friendly animated board game (design, 2026-12-27)
+
+Labels: **READ** = I read the file or header. **RAN** = I ran it today. **DOC** = my proposal, untested. Every number below is a starting guess to tune by playing. Nothing here has been shown to a child yet.
+
+## 0. The one-line idea
+**Emojio's rules, drawn as a cuddly animated game.** Four friendly creatures a side meet on a small meadow, take turns to hop, boop, snack and nap, and race to collect stars. No one is ever "killed": a friend that runs out of hearts takes a nap and comes back. It plays in the **rpg-edit** editor and as a **+phone** app, and it has the same modes as Chimochio (practice, quick match, a rated ladder) in a gentle form.
+
+**Relation to the other games (DOC):**
+| Game | Who it is for | Look | Rules |
+|---|---|---|---|
+| Chimochio | the full strategy game | RPG Maker art, 42 by 52 board | the full rule set (bodies, law, economy) |
+| Emojio | text and AI play | emoji in any text window | a small slice, no art needed |
+| **Tmojio** | **kids and families** | **animated creatures, big touch squares** | **the Emojio slice, made gentler and shorter** |
+
+All three share one ledger and the same ops, so a personality that plays Emojio can play Tmojio, and the Tmojio ladder uses the Chimochio ladder math.
+
+## 1. Who it is for, and what "done" means
+- **Who:** a child aged about 5 to 10 with a parent beside them, and any family member who wants a quick game. A first game takes 5 to 8 minutes.
+- **The completion test (the owner's standard, DOC):** a stranger, a child with no help, finishes a first game in 10 minutes **and can say what they did**. Not "it works"; a person played it. Until that happens, nothing is called finished.
+
+## 2. The game in plain rules (full kid text: `TMOJIO-HOW-TO-PLAY-FOR-KIDS-AND-PARENTS-2026-12-27.md`)
+- **Board:** a 7 by 7 meadow with a row of hedges across the middle and **three gates** (RAN: `tmojio_board`, 45 walkable squares, 4 hedge squares).
+- **Teams:** blue and orange, **4 friends each**: one Flame 🔥, one Leaf 🍃, one Splash 💧, one Helper 🐥 (DOC; which creatures wear these roles is open, see section 8).
+- **Hearts:** every friend has 3 ❤️.
+- **Each turn you do 2 things** with your friends (one friend can do both):
+  - **Hop** ➡️ move up to 2 squares (not through hedges).
+  - **Boop** 🫧 a friend next to you: they lose 1 ❤️. A **big boop** (2 ❤️) if your family beats theirs: Flame beats Leaf, Leaf beats Splash, Splash beats Flame (like rock, paper, scissors; the Helper has no family).
+  - **Snack** 🍎 give 1 ❤️ back to yourself or a friend next to you (the Helper heals 2).
+  - **Nap** 💤 skip the action and rest (a friend that naps gets 1 ❤️ back).
+- **At 0 ❤️ a friend falls asleep** 😴 for one round, then wakes with 1 ❤️. A sleeping friend cannot be booped again, so nobody gets piled on. No one leaves the game.
+- **Stars ⭐** appear on the meadow, one new star every round in a seeded spot. Hop onto a star to take it.
+- **Winning:** first team to **5 stars**, or after **10 rounds** the team with more stars (a tie is a happy draw 🤝).
+- **No hidden rules:** the board shows hearts, naps and stars; nothing is a secret from the child.
+
+## 3. Modes (the Chimochio set, made kind) (DOC)
+| Mode | What it is | Reuse |
+|---|---|---|
+| 🎓 **Learn** | five short guided steps with a spoken voice and arrows pointing at the board | the house tutorial format (`tutorials.pdl` plus lesson rows, as Chimochio's `chim01` lesson) and the house voice path |
+| 🤖 **Play a buddy** | a computer friend with a name and a style: **Sunny** (loves stars), **Zippy** (loves boops), **Cleo** (careful, heals first) | `brain_op` personalities, weights in rows; "difficulty" makes the buddy's friends a little stronger and the game says so |
+| 👨‍👩‍👧 **Pass and play** | two people, one phone or one screen | the same ledger, seat 2 is a human |
+| 📱📱 **Two phones** | later; needs a privacy review first (section 7) | the phone texting and router work |
+| 🏅 **Star League** | a rated ladder shown as medals, not numbers | `chim_ladder_op` (Elo: expected score `1/(1+10^((Rb-Ra)/400))`, then `R' = R + K(score - E)`, READ in its header) |
+| 🧩 **Daily Meadow** | a fixed puzzle each day, same board for everyone: "win in 6 hops" | the seeded board and a fixed ledger replay |
+
+**Star League, the gentle version (DOC):** the rating is real inside (so matches are fair), but the screen shows a **medal level that never goes down** and a "best level" line. A loss shows what went well. The match ends with a thumbs up, not a score of shame.
+
+## 4. Animation (the fun part) (DOC; nothing drawn yet)
+| Moment | Animation | Time |
+|---|---|---|
+| Hop | squash, spring, tiny dust puff | 250 ms |
+| Boop | a bubble grows, pops, a heart floats off the friend | 350 ms |
+| Big boop | the same, with a ✨ sparkle ring | 450 ms |
+| Snack | a heart floats up into the friend | 300 ms |
+| Nap | the friend curls up, 💤 drifts up | 400 ms |
+| Star | the star spins into a counter at the top | 300 ms |
+| Win | confetti and a happy dance for every friend | 2 s |
+| Turn start | the active team's ring pulses once | 200 ms |
+
+- **Reuse:** the house **particle system** (`@.apps/0_the_title_screen/ops/particle_op.c`, case `particle_op`, `particle_presets.pdl` with seven preset kinds; READ). Which presets fit (hearts, confetti, sparkle, puff) is to be checked against that file before any new one is made.
+- **Frame budget on the weak dev machine:** animation must run on the same box we call the "average customer": no GPU shader work, 2D sprites only (DOC). Measure with a browser open and put the idle and active cost in the commit (house rule).
+- **Skip and speed:** a child can tap to skip an animation; parents get a "calm mode" with no flashing.
+
+## 5. Where it plays
+- **rpg-edit (the editor's Play button):** a 2D top-down view of the meadow, sprite frames for hop and nap, the particle system for effects. The board is the `meadow7` map folder (RAN: `chim_board_op` reads it). Reuse the Chimochio popup (tap a friend, see a few big buttons).
+- **+phone app:** a portrait 7 by 7 grid of large squares, one-thumb play: **tap a friend, tap a square**; the buttons for Boop, Snack and Nap appear as big round icons. The phone platform guide and App Store design say how an app is shaped; Tmojio would be an app on top of the same ops.
+- **Text fallback:** the Emojio text view, so an agent or a screen reader can play the same game.
+
+## 6. What exists and what is new (honest)
+| Piece | State |
+|---|---|
+| 7 by 7 meadow map (hedge row, 3 gates, 8 friends) | **DONE and tested**: `@.apps/tmojio/meadow7/`, case `tmojio_board` **11 PASS, 0 FAIL** (RAN), including 3 negative controls |
+| Chimochio board, FSM, play, act, skill, ladder ops | exist (READ headers; opencode branch merged); I have **not** run them on this meadow |
+| `brain_op` and personalities | exist, case `brain` 19/0 (RAN) |
+| Hearts, boop, nap, stars as ops | **NOT BUILT**. Chimochio has capture and hp-style ops; whether they can express "0 hearts means nap, never removed" is **unknown** until I read them (step S-T2) |
+| Creature art | **not made**; the editor has sprite sheets (the meadow uses the generic `Monster` sheet as a stand-in) |
+| Voice for Learn | the house voice path exists; lines not written |
+| Everything online | **not planned yet** |
+
+## 7. Kid-safety rules (design now, because they shape everything) (DOC, not legal advice)
+- **No free text between players.** Only fixed stickers (😀 👍 🎉 🙈). No names shown beyond a nickname picked from a list.
+- **No ads, no purchases, no links out** in the kid game.
+- **Offline first.** The first release is local play (one device, or pass and play). Anything that connects a child to a stranger needs a **children's privacy review before it is built**, not after.
+- **Readable:** icons first, words at most 8 per sentence; every sentence can be read aloud by the voice; colours are never the only difference (shape or icon too), so colour-blind players can play.
+- **Parents corner:** how the game works in one screen, how to turn sound and calm mode on, how to reset a child's medals.
+
+## 8. Open questions (DOC)
+1. **Which creatures** wear the three families and the helper? The house already has its own creature game (the title-screen "terumon" species). Using them would give one family of friends across games; I have not matched their types to Flame, Leaf and Splash, and would not guess.
+2. Is **10 rounds** right, or shorter (6) for the youngest?
+3. Does the Helper heal 2 for everyone, or only teammates? (kids will argue about this; pick the simplest.)
+4. **Star League** shown as medals only, or hidden until 10 games?
+5. Art: generate from the house's own sheets, or make a small new kid-friendly sprite set (needs an owner pick)?
+
+## 9. Build plan (one small step at a time; each ends with a case or a picture)
+| Step | Deliverable | Judge | State |
+|---|---|---|---|
+| S-T1 | the meadow map folder and `tmojio_board` case | 11 PASS incl. 3 negatives | **DONE** |
+| S-T2 | read the Chimochio act, capture, skill and monster ops; list what can express hearts, boop, nap and stars; decide reuse or 3 tiny new ops (`boop`, `nap`, `star`) each with RULE rows and a case | a written table with file:line, then hand values per op | next |
+| S-T3 | `friends.pdl` (the four roles, families, advantages) and `rules.pdl` for Tmojio | a case that loads it and refuses a bad row | |
+| S-T4 | a scripted game: buddies Sunny, Zippy and Cleo play each other on a fixed seed | same seed, same ledger bytes; Zippy and Sunny play differently (measured) | |
+| S-T5 | rpg-edit Play view and the first animations; the Learn lesson in house tutorial format | an opened photo of each animation frame and a stranger test | |
+| S-T6 | +phone app shell | a photo from a phone window, tap path tested | |
+| S-T7 | Star League with the ladder op | hand-computed Elo values, a negative control | |
+| S-T8 | a child plays it (the real test) | what the child did, in the child's words | |
+
+**Free workers:** S-T3, the ladder wrapper, the lesson text and the phone layout data are bounded with a judge; S-T2 (reading) and the animation timings stay with me. Nothing from the owner's private notes goes into worker prompts.
+
+## 10. References
+`@.apps/tmojio/meadow7/`; case `harness/cases/tmojio_board.pdl`; `@.apps/chimochio/ops/chim_board_op.c`, `chim_ladder_op.c`; `&.widgits/_shared-lib/ops/brain_op.c`; `@.apps/0_the_title_screen/ops/particle_op.c`; `16.game/EMOJIO-RULES-PUBLIC-DRAFT-2026-12-27.md`; `17.ai/SHARED-BRAIN-AND-MODULES-ACROSS-CHIMOCHIO-DSR-HUUM-HAI-CLI-2026-12-27.md`; `16.game/PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md`; `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` (tutorial formats).
