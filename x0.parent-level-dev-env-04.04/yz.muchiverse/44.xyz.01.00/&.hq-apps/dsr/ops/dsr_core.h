@@ -12,12 +12,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define DSR_MAX 16
+#define DSR_MAX 40
 #define DSR_HIST 96
 #define DSR_NOPT 24
 #define DSR_NFUT 5       /* the commodities: crude, gold, silver, wheat, corn (the first five goods) */
 #define DSR_BOTS 2      /* computer players */
-typedef struct { char tick[12], name[48]; long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; } DsrCo;      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
+typedef struct { char tick[12], name[48]; long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; } DsrCo;      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NA 7
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
@@ -368,6 +368,7 @@ static int dsr_company(const char *pkg, DsrCo *c) {
         if (!strncmp(ln, "name=", 5)) snprintf(c->name, sizeof(c->name), "%.47s", ln + 5);
         else if (!strncmp(ln, "price=", 6)) c->price0 = atoll(ln + 6);
         else if (!strncmp(ln, "book=", 5)) c->book0 = atoll(ln + 5);
+        else if (!strncmp(ln, "industry=", 9)) snprintf(c->ind, sizeof(c->ind), "%.19s", ln + 9);
         else if (!strncmp(ln, "kind=", 5)) c->kind0 = !strncmp(ln + 5, "bank", 4) ? 1 : !strncmp(ln + 5, "insur", 5) ? 2 : 0;
     }
     fclose(f);
@@ -568,7 +569,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "STARTUP|%lld|%d", &cents, &kind) >= 1) {
             if (cents <= 0 || cents > d->cash || d->shares <= 0 || d->n >= DSR_MAX || d->month < d->started + 12) continue;
             DsrCo *s = &d->co[d->n];
-            if (d->n >= d->all) { memset(s, 0, sizeof(*s)); snprintf(s->tick, sizeof(s->tick), "NEW%d", d->n - d->all + 1); snprintf(s->name, sizeof(s->name), "Startup Company %d", d->n - d->all + 1); }
+            if (d->n >= d->all) { memset(s, 0, sizeof(*s)); snprintf(s->tick, sizeof(s->tick), "NEW%d", d->n - d->all + 1); snprintf(s->name, sizeof(s->name), "Startup Company %d", d->n - d->all + 1); snprintf(s->ind, sizeof(s->ind), "New venture"); }
             s->book = (cents - cents / 10) / d->shares; if (s->book < 1) s->book = 1; s->price = s->last_price = s->book; s->held = d->shares; s->paid = cents; s->since = d->month; s->bpaid = s->bsince = 0; s->nh = 1; s->hp[0] = s->price; s->hb[0] = s->book;
             s->reserve = 0; s->shares = d->shares; s->born = d->month; s->offered = -12; s->bonds = s->coupon = s->mybonds = 0; s->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) s->bot[b] = 0; s->watched = 0; s->ceo = s->div = s->prod = s->growth = 0; s->eff = 0;
             s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); s->loan[0] = 0; s->lent = 0; s->lby = -1; s->frozen = 0; d->n++; d->cash -= cents; d->started = d->month; snprintf(d->last, sizeof(d->last), "%s is started. You own all of it.", s->tick); continue; }

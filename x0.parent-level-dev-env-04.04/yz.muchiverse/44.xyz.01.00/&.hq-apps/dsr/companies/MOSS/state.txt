@@ -1,3 +1,4 @@
 name=Mossgate Power
 price=1190
 book=1540
+industry=Utilities

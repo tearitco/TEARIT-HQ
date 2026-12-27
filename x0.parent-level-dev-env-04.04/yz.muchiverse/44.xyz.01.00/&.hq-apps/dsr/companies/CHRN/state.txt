@@ -1,0 +1,4 @@
+name=Churnhill Dairy
+price=1780
+book=1650
+industry=Food

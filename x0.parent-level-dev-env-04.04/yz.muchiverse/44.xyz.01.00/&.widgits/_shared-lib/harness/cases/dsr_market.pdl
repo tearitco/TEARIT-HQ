@@ -4,7 +4,7 @@ RESULTS | ../results/dsr_market.txt
 CASE    | loop-and-refusals
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | MOVES | 0
 APPEND | companies.pdl | BOTS | 0
@@ -83,7 +83,7 @@ EXPECT_EXIT | 3 | only-one-startup-a-year
 CASE    | own-and-manage
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | MOVES | 0
 APPEND | companies.pdl | BOTS | 0
@@ -148,7 +148,7 @@ EXPECT_OUT | price=0 | stays-closed-after-a-month
 CASE    | turns-and-computer-players
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | MOVES | 2
 MKDIR   | state
@@ -168,7 +168,7 @@ CASE    | days-come-from-the-house-clock
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | ticker | $T
@@ -184,7 +184,7 @@ EXPECT_OUT | day=4 | ticker-off-stops-time
 CASE    | options-and-futures
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | MOVES | 0
 APPEND | companies.pdl | BOTS | 0
@@ -211,7 +211,7 @@ EXPECT_EXIT | 0 | report-opens
 CASE    | bonds-lawsuit-assets
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | MOVES | 0
 APPEND | companies.pdl | BOTS | 0
@@ -242,7 +242,7 @@ EXPECT_EXIT | 0 | calls-them-in
 CASE    | income-tax-on-bond-interest
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | DEDUCT | 0
 MKDIR   | state
@@ -265,7 +265,7 @@ EXPECT_OUT | month=12 cash=904297 | ordinary-income-tax-on-interest
 CASE    | government-and-central-bank
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | MOVES | 0
 APPEND | companies.pdl | BOTS | 0
@@ -288,7 +288,7 @@ EXPECT_OUT | month=12 cash=999000 | no-income-no-tax
 CASE    | banks-and-insurers
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | CASH | 100000000
 MKDIR   | state
@@ -343,7 +343,7 @@ EXPECT_OUT | pick=BRAM | picks-the-second-company
 CASE    | forced-sale
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nMOVES | 0\n
 APPEND | companies.pdl | \nBOTS | 0\n
@@ -367,7 +367,7 @@ EXPECT_OUT | cash=0 debt=12 worth=98 pick=MOSS price=110 held=1 | shares-are-sol
 CASE    | bankrupt
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nMOVES | 0\n
 APPEND | companies.pdl | \nBOTS | 0\n
@@ -401,7 +401,7 @@ EXPECT_EXIT | 0 | and-can-borrow-again
 CASE    | tax-emergency-refund
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 APPEND | companies.pdl | \nMOVES | 0\n
@@ -423,7 +423,7 @@ EXPECT_OUT | prepaid=156 | a-quarter-is-paid-in-advance
 CASE    | tax-refund-near-ruin
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 APPEND | companies.pdl | \nMOVES | 0\n
@@ -448,7 +448,7 @@ EXPECT_OUT | prepaid=0 | and-nothing-stays-prepaid
 CASE    | tax-year-end-refund
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 APPEND | companies.pdl | \nMOVES | 0\n
@@ -488,7 +488,7 @@ EXPECT_OUT | prepaid=0 | the-year-is-settled
 CASE    | twenty-percent-is-control
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 APPEND | companies.pdl | \nNOISE | 0\n
@@ -502,7 +502,7 @@ EXPECT_EXIT | 0 | twenty-percent-is
 CASE    | living-expenses-each-quarter
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 APPEND | companies.pdl | \nNOISE | 0\n
@@ -515,7 +515,7 @@ EXPECT_OUT | month=3 cash=999750 | a-quarter-of-living-comes-out
 CASE    | time-alone-ends-the-turn
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 APPEND | companies.pdl | \nNOISE | 0\n
@@ -535,7 +535,7 @@ EXPECT_OUT | day=1 report= | two-and-a-half-idle-quarters-end-the-turn
 CASE    | database-search
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | show | $T
@@ -555,7 +555,7 @@ EXPECT_OUT | db=10 | clear-brings-all-back
 CASE    | stock-split
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 MKDIR   | state
@@ -575,7 +575,7 @@ EXPECT_OUT | price=2450 held=0 | a-new-game-undoes-it
 CASE    | prepay-income-tax
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
-COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nBOTS | 0\n
 MKDIR   | state

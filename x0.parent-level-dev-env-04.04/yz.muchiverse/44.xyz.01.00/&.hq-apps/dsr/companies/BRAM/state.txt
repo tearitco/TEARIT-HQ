@@ -2,3 +2,4 @@ name=Bramble Mutual Assurance
 price=3300
 book=3350
 kind=insurer
+industry=Insurance

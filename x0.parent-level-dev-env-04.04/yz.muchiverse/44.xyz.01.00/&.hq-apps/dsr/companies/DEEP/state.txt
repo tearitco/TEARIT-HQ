@@ -1,0 +1,4 @@
+name=Deepwell Minerals
+price=370
+book=620
+industry=Mining

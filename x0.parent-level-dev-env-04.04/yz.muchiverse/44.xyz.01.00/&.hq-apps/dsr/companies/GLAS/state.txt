@@ -1,3 +1,4 @@
 name=Glasswing Software
 price=7600
 book=2200
+industry=Software

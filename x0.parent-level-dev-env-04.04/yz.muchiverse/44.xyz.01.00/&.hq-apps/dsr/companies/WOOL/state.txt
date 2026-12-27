@@ -1,0 +1,4 @@
+name=Woolcott Mills
+price=1560
+book=1900
+industry=Textiles

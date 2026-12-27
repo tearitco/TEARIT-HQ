@@ -296,6 +296,10 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Database Search" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-search'"/>
+<item label="Who's Ahead?" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-ahead'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Industry Summary" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-isum'"/>
 </row>
 </repeat>
 <repeat count="${show_db}" bind="fl">

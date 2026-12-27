@@ -207,6 +207,23 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Prime rate %lld.%02lld%%", d->rate / 100, d->rate % 100);
         LINE("Long government bond %lld.%02lld%%", dsr_longy(d) / 100, dsr_longy(d) % 100);
         LINE("Short government bond %lld.%02lld%%", dsr_shorty(d) / 100, dsr_shorty(d) % 100);
+    } else if (!strcmp(d->report, "ahead")) {
+        *title = "WHO'S AHEAD?";
+        LINE("You: net worth %s", money(dsr_worth(d)));
+        for (int b = 0; b < d->nbots && b < DSR_BOTS; b++) {
+            long long w = d->bcash[b]; for (int i = 0; i < d->n; i++) w += d->co[i].bot[b] * d->co[i].price;
+            LINE("bot-%d: net worth %s", b + 1, money(w));
+        }
+    } else if (!strcmp(d->report, "isum")) {
+        static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
+        LINE("Price/worth, credit, P/E, return, yield");
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i]; if (!m->shares || strcmp(m->ind, c->ind)) continue;
+            long long e = 0; int have = dsr_eps(m, 0, &e); char pe[16] = "-", roe[16] = "-";
+            if (have && e > 0) snprintf(pe, sizeof(pe), "%lld", m->price / e);
+            if (have && m->book > 0) snprintf(roe, sizeof(roe), "%lld%%", e * 100 / m->book);
+            LINE("%s %lld%%  %s  P/E %s  ROE %s  %lld.%lld%%", m->tick, m->book ? m->price * 100 / m->book : 0, dsr_rating(m), pe, roe, m->price ? m->div * 100 / m->price : 0, m->price ? m->div * 1000 / m->price % 10 : 0);
+        }
     } else if (!strcmp(d->report, "mcap")) {
         int used[DSR_MAX] = {0};
         *title = "LARGEST MARKET CAP";

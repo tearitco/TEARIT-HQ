@@ -1,0 +1,4 @@
+name=Tallow and Wick Goods
+price=1310
+book=1270
+industry=Household goods

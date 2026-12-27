@@ -1,3 +1,4 @@
 name=Kettle and Kiln Works
 price=810
 book=760
+industry=Household goods

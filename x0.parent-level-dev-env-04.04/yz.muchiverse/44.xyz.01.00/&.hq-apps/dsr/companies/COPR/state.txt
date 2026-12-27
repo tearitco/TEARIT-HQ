@@ -1,0 +1,4 @@
+name=Copperline Ores
+price=1120
+book=1580
+industry=Mining

@@ -1,0 +1,4 @@
+name=Bright Ridge Electric
+price=3920
+book=3500
+industry=Utilities

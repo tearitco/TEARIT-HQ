@@ -1,3 +1,4 @@
 name=Siltstone Mining
 price=640
 book=980
+industry=Mining
