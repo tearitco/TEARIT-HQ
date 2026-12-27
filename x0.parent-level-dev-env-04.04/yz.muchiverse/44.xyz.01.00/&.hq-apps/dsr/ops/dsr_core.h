@@ -369,7 +369,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (!strncmp(ln, "CLOCK|off", 9)) { d->on = 0; snprintf(d->last, sizeof(d->last), "Ticker off."); continue; }
         if (sscanf(ln, "SPEED|%lld", &qty) == 1) { if (qty >= 1 && qty <= 100) { d->speed = (int)qty; snprintf(d->last, sizeof(d->last), "Ticker speed %d.", d->speed); } continue; }
         if (sscanf(ln, "DAY|%lld|%lld", &qty, &cents) == 2) { if (qty == d->month && cents == d->day + 1 && cents < 30) dsr_day(d); continue; }
-        if (sscanf(ln, "REPORT|%11[a-z]", tick) == 1) { if (!strcmp(d->report, tick) || !strcmp(tick, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", tick); continue; }
+        if (sscanf(ln, "REPORT|%11[a-z0-9]", tick) == 1) { if (!strcmp(d->report, tick) || !strcmp(tick, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", tick); continue; }
         char key[8];
         if (sscanf(ln, "MGT|%11[^|]|%7[a-z]|%lld", tick, key, &qty) == 3) {
             int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || qty < -10 || qty > 1000 || (qty < 0 && strcmp(key, "growth"))) continue;

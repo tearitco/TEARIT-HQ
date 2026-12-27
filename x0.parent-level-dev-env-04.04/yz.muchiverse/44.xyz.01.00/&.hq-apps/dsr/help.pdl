@@ -1,0 +1,92 @@
+# Desk Street Raider help, shown by the Help button. TOPIC starts a topic (there are 12, one button each);
+# PAGE starts a further page inside it. LINE is one line: keep it to 64 characters and 5 lines a page.
+TOPIC | Start here
+LINE | You trade shares, run companies and build banks.
+LINE | Drive by the number on each button: type it, then Enter.
+LINE | The numbers change when menus open, so read them on screen.
+LINE | Press a menu or report button again to close it.
+LINE | Cheap companies are marked in the quotes list.
+PAGE
+LINE | A first game, step by step:
+LINE | 1. Select Corp. until you find a cheap company.
+LINE | 2. Buy Stock. Each press buys 100 shares.
+LINE | 3. Turn the TICKER on and watch the price.
+LINE | 4. Sell Stock, pick the company, then Sell.
+TOPIC | The screen
+LINE | Left: the company you have selected, then your balance sheet.
+LINE | Middle: research, this news box, and quick search reports.
+LINE | Right: buy, sell, menus, END TURN and the stock quotes.
+LINE | Most menus act on the selected company.
+LINE | Smaller or Bigger changes the window size.
+TOPIC | Turns and time
+LINE | TICKER on: days pass. Settings changes how fast (1 to 100).
+LINE | A turn holds 5 transactions. After the fifth it ends.
+LINE | END TURN: the other players move and a few days pass.
+LINE | A refused action costs nothing.
+LINE | New game starts over. Companies: picks how many start.
+TOPIC | Buying and selling
+LINE | Buy Stock buys 100 shares of the selected company (1% fee).
+LINE | Sell Stock lists what you own with gain or loss on each.
+LINE | Buy or Sell: commodities, options, futures, corporate bonds.
+LINE | Borrow and Repay Loan move 1,000 at a time.
+LINE | Add or Delete puts a company on your watch list.
+TOPIC | Running a company
+LINE | Hold a quarter of the shares and you control the company.
+LINE | Management: elect yourself chief executive first.
+LINE | Then set dividend, productivity and growth, or restructure.
+LINE | Other Trans: raise or lower its earnings, sue a rival.
+LINE | Entity Info and Financial Profile show how it is doing.
+TOPIC | Financing
+LINE | Financing starts a company, bank or insurer.
+LINE | A bank or insurer costs 20,000 to start.
+LINE | With control: offer stock, issue or call bonds, pay extra
+LINE | dividends, spin off, or liquidate the company.
+LINE | Capital Contribution puts your cash into it.
+TOPIC | Banks and insurers
+LINE | Select a bank you control, then Other Trans.
+LINE | Buy or Sell Bank Loans: business, consumer, mortgage, subprime.
+LINE | Business loans are to named companies with a rating and rate.
+LINE | An insurer can buy and sell subprime only.
+LINE | Change Bank moves your own borrowing to your next bank.
+PAGE
+LINE | Call in Bank Loan: the borrower repays half.
+LINE | Freeze Loans: no new credit, so the borrower grows slower.
+LINE | A higher rate goes with a weaker rating and more income.
+LINE | Subprime sometimes goes bust and a fifth is written off.
+LINE | A bank's loans can total ten times its own money at most.
+TOPIC | Bonds
+LINE | Government bonds: under Buy or Sell, Trade Commodities.
+LINE | Their price moves against their yield.
+LINE | Corporate bonds: Buy or Sell, on the selected company.
+LINE | A company you control can issue bonds under Financing.
+LINE | It can buy them back or call them there too.
+TOPIC | Options and futures
+LINE | Call: gains if the price rises. Put: gains if it falls.
+LINE | Options run 1, 3, 6 or 12 months. Sell or exercise them.
+LINE | Futures: crude, gold, silver, wheat and corn.
+LINE | Futures can lose more than you put down.
+LINE | List Options and List Futures show what you hold.
+TOPIC | Taxes and government
+LINE | You pay US federal income tax once a year.
+LINE | Shares held over a year are taxed at the lower gains rate.
+LINE | Companies pay corporate tax on what they earn.
+LINE | The central bank sets the rate every three months.
+LINE | General shows the rates and the government's budget.
+TOPIC | Menu map
+LINE | Buy or Sell: commodities, options, futures, corporate bonds.
+LINE | Management: CEO, dividend, productivity, growth, restructure.
+LINE | Financing: start-ups, contribution, offerings, bonds,
+LINE |   extra dividend, spin-off, liquidation.
+LINE | Sell Stock: your holdings, then Sell.
+PAGE
+LINE | Other Trans: lawsuit, exercise options, bank loans,
+LINE |   change bank, items for sale, raise or lower earnings,
+LINE |   and for a bank you control: call in and freeze loans.
+LINE | Bottom: research, profile, earnings, holdings, shareholders,
+LINE |   futures, options, recall search, my corporations.
+TOPIC | Not built yet
+LINE | These buttons are there but do nothing yet:
+LINE | Misc Menu, Chart, Fill, Select (the company),
+LINE | Spread Rumors, Interest Rate Swaps, Antitrust Suit,
+LINE | Tax-Free Liquidation.
+LINE | Also missing: short selling and writing options.

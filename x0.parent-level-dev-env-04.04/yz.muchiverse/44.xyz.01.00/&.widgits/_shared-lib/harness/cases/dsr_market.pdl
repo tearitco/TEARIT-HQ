@@ -316,3 +316,7 @@ EXPECT_EXIT | 0 | sells-the-loan
 RUN | $T/op | pick-SILT | $T
 RUN | $T/op | nl-B-KILN | $T
 EXPECT_EXIT | 3 | only-a-bank-lends
+RUN | $T/op | report-help14 | $T
+EXPECT_EXIT | 0 | opens-a-help-page
+RUN | $T/op | show | $T
+EXPECT_OUT | report=help14 | the-page-number-is-kept

@@ -21,6 +21,9 @@ Nothing on screen is stored anywhere else. A list or menu button pressed again c
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
 | Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
 
+## Help
+The Help button (top row) opens 12 topic buttons; a topic shows its page, with All topics and Next page. The words are in `help.pdl` in the desk folder (5 lines a page, 64 characters a line). Change them there; no rebuild is needed.
+
 ## The menus
 ```
 Sell Stock
@@ -72,6 +75,7 @@ A named loan in a list shows: borrower, amount, rating, yearly rate, offer price
 | What a verb accepts or refuses | `ops/dsr_op.c` |
 | Money rules, taxes, government, banks | `ops/dsr_core.h` |
 | Companies and starting numbers | `companies.pdl`, `companies/TICKER/state.txt` |
+| Help pages | `help.pdl` |
 | Tests | `&.widgits/_shared-lib/harness/cases/dsr_market.pdl` |
 
 Add a button to this map in the same commit that adds it to the desk.

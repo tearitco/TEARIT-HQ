@@ -185,13 +185,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Ticker speed %d (Settings button).", d->speed);
         LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
     
-} else if (!strcmp(d->report, "help")) {
-        *title = "HELP";
-        LINE("Drive by the number on each button: type it, then Enter.");
-        LINE("TICKER runs the days. END TURN jumps a whole month.");
-        LINE("Select Corp. changes the company. Buy and Sell trade it.");
-        LINE("A report button opens its report; press it again to close.");
-        LINE("Menu map: HQ-IQ book 16.game, DSR-DESK-LOGIC-MAP.");
+} else if (!strncmp(d->report, "help", 4)) {
+        *title = "HELP";      /* the pages come from help.pdl, in publish() */
     } else if (!strcmp(d->report, "sell")) {
         *title = "SELL STOCK: press a company to look at it";
     } else if (!strcmp(d->report, "futures")) {
@@ -302,6 +297,25 @@ static void publish(const char *pkg) {
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "n_ln=%d\nshow_bo=%d\n", n, !strcmp(d.report, "other") && c->kind == 1 && dsr_control(&d, c));
     }
+    {      /* Help: the pages in help.pdl. report "help" is the list of topics, "help<N>" is page N */
+        int h = !strncmp(d.report, "help", 4), page = h ? atoi(d.report + 4) : 0, np = 0, nt = 0, nl = 0, shown = 0; char ln[200], path[2200], topic[64] = "", title[96] = "HELP: choose a topic", text[6][128];
+        snprintf(path, sizeof(path), "%s/help.pdl", pkg); FILE *f = h ? fopen(path, "r") : NULL;
+        while (f && fgets(ln, sizeof(ln), f) && off < sizeof(body) - 512) {
+            ln[strcspn(ln, "\r\n")] = 0;
+            if (!strncmp(ln, "TOPIC | ", 8)) { snprintf(topic, sizeof(topic), "%s", ln + 8); nt++; np++; off += (size_t)snprintf(body + off, sizeof(body) - off, "h%d=%s\nh%d_act=report-help%d\n", nt, topic, nt, np); }
+            else if (!strncmp(ln, "PAGE", 4)) np++;
+            else if (!strncmp(ln, "LINE | ", 7) && np == page && nl < 6) snprintf(text[nl++], 128, "%s", ln + 7);
+            else continue;
+            if (np == page && page && !shown) { shown = 1; snprintf(title, sizeof(title), "HELP: %s", topic); }
+        }
+        if (f) fclose(f);
+        if (h) {
+            if (!page) snprintf(text[nl++], 128, "Press a topic's number for instructions.");
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
+            for (int i = 0; i < nl; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, text[i]);
+        }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hm=%d\nshow_hp=%d\nhp_next=report-help%d\n", h && !page, h && page, page < np ? page + 1 : 1);
+    }
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
@@ -325,10 +339,12 @@ static void publish(const char *pkg) {
     }
     {
         char rep[8][128]; const char *title = "FINANCIAL NEWS HEADLINES"; int nr = d.report[0] ? report_lines(&d, rep, &title) : -1;
+        if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
         int nl = nr >= 0 ? nr : d.n_news;
         off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
         for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
         for (int i = nl; i < 8; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
+        }
     }
     snprintf(path, sizeof(path), "%s/state/ui.txt", pkg);
     write_small_file(path, body);
