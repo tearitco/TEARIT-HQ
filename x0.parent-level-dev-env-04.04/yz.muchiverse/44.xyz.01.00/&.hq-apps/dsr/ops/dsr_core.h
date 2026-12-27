@@ -29,7 +29,7 @@ typedef struct {
     struct { int co, put, on; long long strike, qty, exp, cost; } opt[DSR_NOPT];      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[8]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[12]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
 } Dsr;
 
@@ -301,13 +301,29 @@ static long long dsr_finprofit(Dsr *d, DsrCo *c, unsigned long long r) {
 /* ---- database search (the reference game's General menu, from its help file) ----
  * Eight of its tests; ours have no forecasts, management or analyst ratings yet. Each button steps through these values, 0 = off.
  * Earnings are our own measure: the change in book value per share over the last year plus the dividend. */
-#define DSR_NFLT 8
-static const int dsr_fltv[DSR_NFLT][5] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3,0}, {0,1,2,3,0}, {0,1,0,0,0} };
-static int dsr_fltn(int k) { int n = 1; while (n < 5 && dsr_fltv[k][n]) n++; return n; }
+#define DSR_NFLT 12      /* 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded. Ledger rows FILT|n keep their numbers */
+static const int dsr_fltv[DSR_NFLT][6] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3}, {0,1,2,3}, {0,1}, {0,50000,20000,10000,5000}, {0,1,2,3}, {0,1,2,3,4,5}, {0,1} };
+static int dsr_fltn(int k) { int n = 1; while (n < 6 && dsr_fltv[k][n]) n++; return n; }
 /* earnings per share for the year ending `back` years ago; 0 when the history is too short to say */
 static int dsr_eps(const DsrCo *c, int back, long long *e) {
     int end = c->nh - 1 - 12 * back, from = end - 12; if (from < 0) { if (back || c->nh < 2) return 0; from = 0; }
     *e = (c->hb[end] - c->hb[from]) * 12 / (end - from) + c->div; return 1; }
+/* The two ratings are OUR formulas (2026-12-27, the owner said to make simple ones): the reference names the ratings but not
+   how it works them out. Management: return on equity against the industry average (the market average if it is alone there), a tenth either side. Analyst: price
+   to book (cheaper is better) plus one step for good or poor management. A company with no shares on the market has none. */
+static const char *const dsr_mgmtname[4] = {"", "Good", "Average", "Poor"}, *const dsr_analystname[6] = {"not traded", "Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"};
+static long long dsr_public(const DsrCo *c) { return c->shares - c->held - dsr_botheld(c); }
+static int dsr_roe(const DsrCo *c, long long *r) { long long e = 0; if (!dsr_eps(c, 0, &e) || c->book <= 0) return 0; *r = e * 1000 / c->book; return 1; }      /* tenths of a percent */
+static int dsr_mgmt(const Dsr *d, const DsrCo *c) {
+    long long mine = 0, x = 0, sum = 0, all = 0; int n = 0, m = 0; if (!dsr_roe(c, &mine)) return 2;      /* no history yet */
+    for (int i = 0; i < d->n; i++) if (d->co[i].shares && dsr_roe(&d->co[i], &x)) { all += x; m++; if (!strcmp(d->co[i].ind, c->ind)) { sum += x; n++; } }
+    long long avg = n > 1 ? sum / n : m ? all / m : mine;      /* alone in its industry: compare with the whole market */
+    long long by = llabs(avg) / 10 > 0 ? llabs(avg) / 10 : 1; return mine >= avg + by ? 1 : mine <= avg - by ? 3 : 2; }
+static int dsr_analyst(const Dsr *d, const DsrCo *c) {
+    if (dsr_public(c) <= 0) return 0;
+    long long p = c->book > 0 ? c->price * 100 / c->book : 999; int m = dsr_mgmt(d, c);
+    int v = (p < 80 ? 2 : p < 100 ? 1 : p <= 120 ? 0 : p <= 150 ? -1 : -2) + (m == 1 ? 1 : m == 3 ? -1 : 0);
+    return v >= 2 ? 1 : v == 1 ? 2 : v == 0 ? 3 : v == -1 ? 4 : 5; }
 static int dsr_anyflt(const Dsr *d) { for (int k = 0; k < DSR_NFLT; k++) if (dsr_fltv[k][d->flt[k]]) return 1; return 0; }
 static int dsr_match(const Dsr *d, const DsrCo *c) {
     if (!c->shares) return 0;
@@ -320,6 +336,10 @@ static int dsr_match(const Dsr *d, const DsrCo *c) {
     for (int y = 0; y < dsr_fltv[5][d->flt[5]]; y++) if (!dsr_eps(c, y, &e) || !dsr_eps(c, y + 1, &was) || e <= was) return 0;
     if ((v = dsr_fltv[6][d->flt[6]])) { long long p = c->book ? c->price * 100 / c->book : 0; if (p < (v == 1 ? 80 : v == 2 ? 100 : v == 3 ? 120 : 0)) return 0; }      /* BBB, A, AAA */
     if (dsr_fltv[7][d->flt[7]] && !c->bonds) return 0;
+    if ((v = dsr_fltv[8][d->flt[8]]) && c->price * c->shares > (long long)v * 100) return 0;             /* market value at most v */
+    if ((v = dsr_fltv[9][d->flt[9]]) && dsr_mgmt(d, c) > v) return 0;                                    /* management at least Good, Average or Poor */
+    if ((v = dsr_fltv[10][d->flt[10]]) && dsr_analyst(d, c) != v) return 0;                              /* exactly this analyst rating */
+    if (dsr_fltv[11][d->flt[11]] && dsr_public(c) <= 0) return 0;
     return 1; }
 
 /* ---- Misc menu: stock splits and prepaying income tax (rules from the reference game's help file) ----

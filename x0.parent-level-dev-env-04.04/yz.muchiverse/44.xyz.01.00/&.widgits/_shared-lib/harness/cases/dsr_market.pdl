@@ -552,6 +552,51 @@ EXPECT_OUT | db=0 | a-new-game-has-no-bonds
 RUN | $T/op | filt-x | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | db=10 | clear-brings-all-back
+RUN | $T/op | filt-8 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=8 | market-value-at-most-the-first-step
+RUN | $T/op | filt-x | $T
+RUN | $T/op | filt-9 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=0 | nobody-is-rated-good-before-any-earnings
+RUN | $T/op | filt-x | $T
+RUN | $T/op | filt-10 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=3 | analyst-strong-buy-at-the-start
+RUN | $T/op | filt-x | $T
+RUN | $T/op | filt-11 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=10 | every-company-has-shares-on-the-market
+RUN | $T/op | filt-x | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | filt-9 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=2 | two-years-on-two-companies-have-good-management
 CASE    | stock-split
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op

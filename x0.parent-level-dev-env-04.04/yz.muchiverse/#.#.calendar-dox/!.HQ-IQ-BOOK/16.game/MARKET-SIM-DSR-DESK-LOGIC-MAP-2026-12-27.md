@@ -161,4 +161,5 @@ Seen on game 50 and copied (pictures 67 to 77 in the local archive):
 - Tax Basis Info shows percent held, value, basis and totals (yours; company holdings carry no basis here).
 - My News is split into news about you and news on stock you hold or control.
 - Recall Search (`report-recalls`) with no test set opens the search screen and says no parameters are entered.
-Not matched: the reference search also tests next-quarter earnings, management rating, analyst rating, supply and demand, a maximum market value, and hiding private companies. Its Chart did not open that day.
+Added later that day, owner agreed to simple ratings of our own: Management (at least Good, Average or Poor; return on equity against the industry, or the market when alone, a tenth either side), Analyst (exact rating; price to book plus a step for management), value at most, hide not traded. Ratings also show on Research Report, Company Notes and Industry Summary.
+Still not matched: next-quarter earnings and industry supply and demand (the desk has no forecast for either). Its Chart did not open that day.

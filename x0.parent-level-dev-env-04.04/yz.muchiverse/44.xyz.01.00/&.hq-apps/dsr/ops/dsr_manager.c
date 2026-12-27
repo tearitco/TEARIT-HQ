@@ -141,6 +141,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Price since the game began: %s", money(c->price - c->price_start));
         LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
         LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
+        LINE("Analyst: %s. Management: %s. (our ratings)", dsr_analystname[dsr_analyst(d, c)], dsr_mgmtname[dsr_mgmt(d, c)]);
     } else if (!strncmp(d->report, "profile", 7)) {      /* three pages, in the order of the game this desk is modelled on: assets, what is owed, the stock */
         int page = d->report[7] ? atoi(d->report + 7) : 1;
         long long sh = c->shares > 0 ? c->shares : d->shares, eq = c->book * sh, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = owed + eq - loans;
@@ -319,7 +320,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         else LINE("Companies on this desk hold none of these yet.");
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "%s: RANKED BY RETURN ON EQUITY", c->ind[0] ? c->ind : "none"); *title = t;      /* the reference ranks it this way */
-        LINE("Price/worth, credit, P/E, return, yield");
+        LINE("Price/worth, credit, P/E, return, yield, analyst (ours)");
         int used[DSR_MAX] = {0};
         for (int k = 0; k < d->n; k++) {
             int i = -1; long long top = 0;
@@ -333,7 +334,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             long long e = 0; int have = dsr_eps(m, 0, &e); char pe[16] = "-", roe[16] = "-";
             if (have && e > 0) snprintf(pe, sizeof(pe), "%lld", m->price / e);
             if (have && m->book > 0) snprintf(roe, sizeof(roe), "%lld%%", e * 100 / m->book);
-            LINE("%s %lld%%  %s  P/E %s  ROE %s  %lld.%lld%%", m->tick, m->book ? m->price * 100 / m->book : 0, dsr_rating(m), pe, roe, m->price ? m->div * 100 / m->price : 0, m->price ? m->div * 1000 / m->price % 10 : 0);
+            LINE("%s %lld%%  %s  P/E %s  ROE %s  %lld.%lld%%  %s", m->tick, m->book ? m->price * 100 / m->book : 0, dsr_rating(m), pe, roe, m->price ? m->div * 100 / m->price : 0, m->price ? m->div * 1000 / m->price % 10 : 0, dsr_analystname[dsr_analyst(d, m)]);
         }
     } else if (!strcmp(d->report, "mcap")) {
         int used[DSR_MAX] = {0};
@@ -346,8 +347,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "search")) {
         *title = "DATABASE SEARCH";
         int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
-        LINE("%d of %d companies pass. A press steps a test.", hits, d->n);
-        if (!dsr_anyflt(d)) LINE("No Database Search Parameters have been entered yet.");
+        if (!dsr_anyflt(d)) LINE("No Database Search Parameters have been entered yet.");      /* one line: the tests need the room */
+        else LINE("%d of %d companies pass. A press steps a test.", hits, d->n);
     } else if (!strcmp(d->report, "results")) {
         *title = "DATABASE SEARCH RESULTS";
         int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
@@ -385,6 +386,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         if (c->price_start > 0) LINE("Price %s, %s since the game began.", money(c->price), pct(c->price, c->price_start));
         if (c->nh >= 13 && c->hp[c->nh - 13] > 0) LINE("Over 12 months the price is %s.", pct(c->price, c->hp[c->nh - 13]));
         LINE("Control: %s", c->ceo ? "you are chief executive." : dsr_control(d, c) ? "you control it." : "you do not control it.");
+        LINE("Analyst: %s. Management: %s. (our ratings)", dsr_analystname[dsr_analyst(d, c)], dsr_mgmtname[dsr_mgmt(d, c)]);
     } else if (!strcmp(d->report, "player")) {
         *title = "ENTITY RESEARCH MENU (you)";
     } else if (!strcmp(d->report, "pnotes")) {      /* the reference's NOTES ON YOUR FINANCES / TAXES */
@@ -555,14 +557,17 @@ static void publish(const char *pkg) {
     }
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     {      /* the database search: its eight tests and the companies that pass them */
-        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds"};
+        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded"};
         int on = !strcmp(d.report, "search"), res = !strcmp(d.report, "results"), n = 0;
         for (int k = 0; on && k < DSR_NFLT; k++) { int v = dsr_fltv[k][d.flt[k]]; char t[32];
             if (!v) snprintf(t, sizeof(t), "off");
             else if (k == 4) snprintf(t, sizeof(t), "%d+", v);
             else if (k == 5) snprintf(t, sizeof(t), "%d yr", v);
             else if (k == 6) snprintf(t, sizeof(t), "%s", v == 1 ? "BBB" : v == 2 ? "A" : "AAA");
-            else if (k == 7) snprintf(t, sizeof(t), "yes");
+            else if (k == 7 || k == 11) snprintf(t, sizeof(t), "yes");
+            else if (k == 8) snprintf(t, sizeof(t), "%d", v);
+            else if (k == 9) snprintf(t, sizeof(t), "%s", v == 3 ? "Poor up" : v == 2 ? "Average up" : dsr_mgmtname[v]);
+            else if (k == 10) snprintf(t, sizeof(t), "%s", dsr_analystname[v]);
             else snprintf(t, sizeof(t), "%d%s", v, k == 1 ? "" : "%");
             off += (size_t)snprintf(body + off, sizeof(body) - off, "f%d=%s: %s\n", k, nm[k], t); }
         for (int i = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m)) continue;
