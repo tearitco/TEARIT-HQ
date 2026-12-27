@@ -1,3 +1,4 @@
 name=Hollow Oak Savings
 price=2050
 book=2390
+kind=bank

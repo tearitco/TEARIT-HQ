@@ -285,3 +285,22 @@ RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_EXIT | 0 | a-year-passes
 EXPECT_OUT | month=12 cash=1000000 | no-income-no-tax
+CASE    | banks-and-insurers
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | CASH | 100000000
+MKDIR   | state
+RUN | $T/op | loan-b-0 | $T
+EXPECT_EXIT | 3 | no-loans-at-an-ordinary-company
+RUN | $T/op | change-bank | $T
+EXPECT_EXIT | 3 | only-one-bank-at-the-start
+RUN | $T/op | fin-bank | $T
+EXPECT_EXIT | 0 | starts-a-bank
+RUN | $T/op | change-bank | $T
+EXPECT_EXIT | 0 | moves-to-the-new-bank
+RUN | $T/op | show | $T
+EXPECT_OUT | companies=11 | the-bank-is-listed
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | a-bank-month-passes

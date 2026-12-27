@@ -109,3 +109,13 @@ Owner's rule (2026-12-25): when in doubt, do what is done in real life; forex an
 - Simplified or missing: average cost and first-purchase date instead of tax lots; no wash sales; gold and silver taxed like shares (really up to 28%); loan interest not deducted; no state taxes; computer players pay no tax; no inflation indexing of brackets.
 - Figures came from web search of secondary sources, not the IRS text. The 21% company rate and qualified dividend treatment are from general knowledge.
 Harness 92/92. The changed General report was not rechecked on screen.
+
+## Banks and insurers (first pass, from the game's text; its bank menus are not watched yet)
+
+- Hollow Oak Savings is a bank, Bramble Mutual Assurance an insurer (kind= in their state.txt). Financing adds Start Up Bank and Start Up Insurer at ten times an ordinary startup, the game's 1,000 M against 100 M.
+- A bank holds business, consumer, prime mortgage and subprime loans, funded by deposits and, past those, by other banks. Buy or Sell, Buy/Sell Loans moves each by a quarter of its equity, up to ten times equity in total.
+- An insurer earns on long bonds and subprime securities and pays 3 to 11% of its reserves a year on underwriting.
+- About one month in sixty a fifth of a subprime book is written off.
+- Your own loan interest goes to your bank; Other Trans, Change Bank moves to another bank.
+- All sizes, spreads, loss rates and the ten-times cap are invented. Missing: loans to named companies, loan freezing or calling, bank failure and deposit loss, reserve rules, different options rules.
+Harness 98/98; Bank Loans and Financing views checked on screen.

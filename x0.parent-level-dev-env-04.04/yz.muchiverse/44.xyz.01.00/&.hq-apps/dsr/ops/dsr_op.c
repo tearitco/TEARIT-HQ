@@ -101,6 +101,16 @@ int main(int argc, char **argv) {
         long long val = dsr_contract(f) * d.ap[f], need = val * d.fee / 1000 + (d.fu[f] * (buy ? 1 : -1) >= 0 ? val / 20 : 0);
         if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%d|%lld", f, buy ? 1 : -1, d.ap[f]);
     }
+    else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
+        if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", 20 * d.step, verb[4] == 'b' ? 1 : 2);
+    }
+    else if (!strncmp(verb, "loan-", 5) && (verb[5] == 'b' || verb[5] == 's') && verb[6] == '-') {      /* loan-b-0: buy business loans; 1 consumer, 2 mortgage, 3 subprime */
+        int lk = atoi(verb + 7); if (!c->kind || (c->kind == 2 && lk != 3)) why = "That company does not hold loans of that kind."; else if (!dsr_control(&d, c)) why = "You need a quarter of the shares."; else snprintf(row, sizeof(row), "LOAN|%s|%d|%d", c->tick, lk, verb[5] == 'b' ? 1 : -1);
+    }
+    else if (!strcmp(verb, "change-bank")) {      /* the next bank after the one you use */
+        int to = -1; for (int k = 1; k <= d.n; k++) { int i = (d.lender + k + d.n) % d.n; if (d.co[i].kind == 1 && d.co[i].shares > 0 && i != d.lender) { to = i; break; } }
+        if (to < 0) why = "There is no other bank to move to."; else snprintf(row, sizeof(row), "LENDER|%s", d.co[to].tick);
+    }
     else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else snprintf(row, sizeof(row), "STARTUP|%lld", 2 * d.step); }
     else if (!strcmp(verb, "fin-bonds") || !strcmp(verb, "fin-bonds-big")) {      /* a quarter of the company's book at 9 percent, or half at 12: less gets a better rate */
         int big = verb[9] != 0; long long face = c->book * c->shares / (big ? 2 : 4);
