@@ -156,6 +156,10 @@ static void publish(void) {
     fprintf(f, "strip=%s\nstage=%ld-%ld\nlevel=Lv.%ld\nhp=%ld/%d\nexp=%ld/%d\nkills=%ld/4\nchests=%ld/5\ngold=%ld\nmsg=%s\nlast=%s\nheld=%ld\n",
             strip, G[WORLD], G[STAGE], G[LV], G[HP], maxhp(), G[EXP], expfor((int)G[LV] + 1), G[KILLS], G[CHESTS], G[GOLD], msg, last, G[HELD]);
     fprintf(f, "canvas_raw=%s/state/out/strip.raw\n", PKG);
+    { static const char *PN[12] = {"red","org","yel","grn","blu","pur","pnk","blk","wht","brn","c-M","c-F"};   /* footer picks (rpg-edit style): 10 Terumon + 2 clones; the footer pager (+/-) scrolls the overflow */
+      fprintf(f, "n_pick=12\n");
+      for (int i = 0; i < 12; i++) { int clone = i >= 10, idx = clone ? i - 10 : i, on = (G[MODE] != 0) == clone && G[HERO] == idx;
+        fprintf(f, "pick_%d_label=%s\npick_%d_sprite=%s/icons/p%d\npick_%d_kind=%s\npick_%d_idx=%d\npick_%d_cls=%s\n", i, PN[i], i, PKG, i, i, clone ? "clone" : "terumon", i, idx, i, on ? "active nav-selected" : ""); } }
     for (int c = 1; c < NC; c++) fprintf(f, "cell_%d=%s\n", c, cells[c].name[0] ? cells[c].name : "-");
     fclose(f); remove(p); rename(t, p);
 }

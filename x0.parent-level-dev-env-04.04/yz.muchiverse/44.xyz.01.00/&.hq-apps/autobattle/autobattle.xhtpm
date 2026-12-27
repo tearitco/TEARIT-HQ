@@ -3,7 +3,7 @@
      (transparent canvas pixels = the owner's desktop shows through).
      Page "main": the live strip (state/out/strip.raw composed by ab_op) + HUD + MENU. Page "menu": equipment 1-8 and inventory 21-41 as
      nav-numbered cells; pick one then another = move/equip (same ab_op click verb as mouse click / drag, see book page 4). -->
-<window label="Autobattle" class="autobattle database-window keep-page" canvas_shape="alpha" vars="state/ui.txt">
+<window label="Autobattle" class="autobattle database-window keep-page footer-grow" canvas_shape="alpha" vars="state/ui.txt">
   <module src="&.hq-apps/autobattle/ops/+x/ab_manager.+x"/>
   <page name="main">
     <tabbar class="tab-bar">
@@ -13,15 +13,15 @@
       <text label="${stage} ${level} HP ${hp}" class="block-title"/>
       <text label="exp ${exp}  gold ${gold}" class="quiet"/>
       <text label="${msg}" class="quiet"/>
-      <item id="a_t0" class="btn" label=" red Terumon "    action="'${PKG}/ops/+x/ab_op.+x' new terumon 0"/>
-      <item id="a_t3" class="btn" label=" green Terumon "  action="'${PKG}/ops/+x/ab_op.+x' new terumon 3"/>
-      <item id="a_t4" class="btn" label=" blue Terumon "   action="'${PKG}/ops/+x/ab_op.+x' new terumon 4"/>
-      <item id="a_cm" class="btn" label=" clone (male) "   action="'${PKG}/ops/+x/ab_op.+x' new clone 0"/>
-      <item id="a_cf" class="btn" label=" clone (female) " action="'${PKG}/ops/+x/ab_op.+x' new clone 1"/>
     </sidebar>
     <panel id="detail" class="settings-block">
       <canvas id="screen" class="ab-canvas px-fixed" sprite="${canvas_raw}"/>
     </panel>
+    <footer id="statusbar" class="pchq-footer">
+      <repeat count="${n_pick}" bind="pick">
+        <item id="pk${pick.#}" class="pchq-ft sprite-inline ${pick.cls}" label="" sprite="${pick.sprite}" action="'${PKG}/ops/+x/ab_op.+x' new ${pick.kind} ${pick.idx}"/>
+      </repeat>
+    </footer>
   </page>
   <page name="menu">
     <tabbar class="tab-bar">

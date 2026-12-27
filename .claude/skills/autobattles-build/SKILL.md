@@ -51,3 +51,22 @@ Rule: the owner types any password themselves; agents use keys. Do not write pas
 
 ## Registered (2026-12-26)
 - Toys row: `&.hq-apps/autobattle/toy.pdl` + `button.sh` + `button.ps1` ("Auto Battle" under toys). Book: `@.apps/autobattles/` (pages terumon-auto, clone-auto; data-only, desks hold a desk.txt). TODO: a page_change HOOK that launches the strip when a page opens; real board content per page.
+
+## Screenshot rule (owner 2026-12-26): full-screen screenshots hide/close the owner's desktop
+The computer-use `screenshot` minimizes EVERY window not on its allowlist: LyfeDesk bars, entities, DPS, TaskBarHero, and any open taskbar dropdown (focus loss closes it). Never take full-screen shots while the owner is using the desktop. Use `app_screenshot` on my own test exe only, or read state from files (`--dump-menus`, frame dumps). If it happens, restore with ShowWindow(h,4) for windows that IsIconic.
+
+## Footer pick bar (owner 2026-12-26) + open TODO
+- Picks live in a `<footer class="pchq-footer">` with `<repeat count="${n_pick}" bind="pick">` of `<item class="pchq-ft skin-bar sprite-big ${pick.cls}" label="" sprite="${pick.sprite}" action="ab_op new ${pick.kind} ${pick.idx}">` (same as rpg-edit's pet buttons). Images only. `sprite=` is a FOLDER with `sprite.csv` (`icons/p0..p11`, copied from sprites/*.csv). `sprite-big` lifts the 24px icon cap. The renderer's generic footer pager (+/-) scrolls overflow. Size: footer 28px, items 66x26 = the LyfeDesk bottom bar height (owner 2026-12-26: "perfect"). ab_op publishes n_pick/pick_N_label|sprite|kind|idx|cls.
+- Verified by relay: nav 4 + Enter picked the yellow Terumon (game.txt hero=2).
+- TODO (owner): Windows taskbar dropdowns leave a gap and look like a separate menu; on Linux they attach flush to the bar. Fix in the Win32 shim / dock dropdown placement (compare dropdown window y with bar bottom). Do not test with full-screen screenshots.
+
+## Footer = copy LyfeDesk's bottom bar (owner 2026-12-26: "bottom lyfedesk is what you could use to precisely fix this")
+- LOOK at the reference first: `app_screenshot` of ONE window (the bottom bar is the 1616x27 window of khtpm_core_render.exe), never the full screen. LyfeDesk cell = flat, `[ ]18.` chip + icon + label ON ONE LINE.
+- Why my chips floated above the icons: `khtpm_draw_core.c` (nav badge block) draws the chip ABOVE the tile for any `sprite=` item with e->y>=16 unless it has class `dock-cell`, `dropdown-child` or `sprite-inline`. Fix = add class `sprite-inline` (no `skin-bar` wooden tile, no `sprite-big`). A `<row class="toolbar dock-flexrow">` wrapper inside a `<footer>` draws NOTHING in a non-dock window.
+- Footer `+`/`-` pager (`FOOTER_ROWS:+1/-1`) only exists when items wrap to >1 row; `+`/`-` KEYS are zoom, so paging is click or nav number (here nav 11 = `-`, 12 = `+`). Its two cells were 20px (clipped chip): generic fix `aw = scaled(46)` in khtpm_core_render.c. Make cells wide enough (78px) that the last picks overflow, else no pager shows.
+- Installing a new renderer while bars run: `Remove .old`, rename the running exe to `.old`, copy the new one; running windows keep the old image. Then my window must be relaunched. Kill only my own pids (found via CommandLine match 'autobattle'), never by image name.
+
+## Footer rows must not squeeze the game (owner 2026-12-26)
+- Window class `footer-grow` (generic, khtpm_core_render.c): `FOOTER_ROWS:+1/-1` also changes `g_win_h` by one footer row (`g_footer_row_px`), so the window grows and the content above keeps its size. It must be done in the +/- handler: a user-resizable window keeps its current g_win_h on relayout, so setting it in the CSS-height branch does nothing (tried first, failed). Verified: 178 -> 206 -> 178.
+- MENU tab: `#menubtn { width: 120px }` keeps the whole word readable (the focused chip `[>]1.` ate the width at the default).
+- A renderer exe in `+x/` can be swapped while it runs only by RENAMING it (`.prevHHMMSS`; `.old` stays locked while the owner's bars use it), then copying the new one in.

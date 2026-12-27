@@ -472,6 +472,7 @@ static void dock_rows_save(void) {
  * survives redraws; clamped against g_footer_total_rows each layout. */
 static Elem g_footer_more_elem, g_footer_less_elem;
 static int g_footer_vis_rows = 1;
+static int g_footer_row_px = 0;   /* one footer row in px, set by the footer layout; window class footer-grow adds (rows-1) of these to the window height */
 static int g_footer_total_rows = 1;
 static int g_dock_in_peer_paint;
 static int g_dock_in_menu_paint;
@@ -7844,6 +7845,7 @@ static int layout_sidebar_panel(Elem *page) {
             css_compute_style(&g_sheet, footer->tag, footer->id, footer->classes, footer->n_classes, 0, &footer->style);
             int row_h = footer->style.has_height ? footer->style.height : scaled(24);
             if (row_h < 12) row_h = 12;
+            g_footer_row_px = row_h;
             int pad = scaled(6);
             int pager_w = scaled(46);   /* room for +/- at the right edge */
             /* always stop short of the ⌟ drag-resize grip in the
@@ -7905,7 +7907,7 @@ static int layout_sidebar_panel(Elem *page) {
              * there is more than one row of cells. */
             if (g_footer_total_rows > 1) {
                 int ay = footer->y + scaled(2);
-                int aw = scaled(20), ah = row_h - scaled(4);
+                int aw = scaled(46), ah = row_h - scaled(4);   /* 46 (was 20): the nav chip plus the + or - must both show (owner 2026-12-26) */
                 memset(&g_footer_less_elem, 0, sizeof(g_footer_less_elem));
                 snprintf(g_footer_less_elem.tag, sizeof(g_footer_less_elem.tag), "item");
                 snprintf(g_footer_less_elem.id, sizeof(g_footer_less_elem.id), "footer-rows-less");
@@ -10815,11 +10817,11 @@ static void dispatch(const char *action) {
         return;
     }
     if (strcmp(action, "FOOTER_ROWS:+1") == 0) {
-        if (g_footer_vis_rows < g_footer_total_rows) g_footer_vis_rows++;
+        if (g_footer_vis_rows < g_footer_total_rows) { g_footer_vis_rows++; if (g_footer_row_px > 0 && g_window && elem_has_class(g_window, "footer-grow")) g_win_h += g_footer_row_px; }   /* footer-grow: the window gets taller, the content above keeps its size */
         return;
     }
     if (strcmp(action, "FOOTER_ROWS:-1") == 0) {
-        if (g_footer_vis_rows > 1) g_footer_vis_rows--;
+        if (g_footer_vis_rows > 1) { g_footer_vis_rows--; if (g_footer_row_px > 0 && g_window && elem_has_class(g_window, "footer-grow")) g_win_h -= g_footer_row_px; }
         return;
     }
     if (strncmp(action, "FOCUSWIN:", 9) == 0) {
