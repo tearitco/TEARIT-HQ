@@ -132,3 +132,6 @@ Sell Stock Short (`short`) and Cover Short Position (`cover`), one lot a press, 
 
 ## Company cash and company-owned shares
 This replaces the earlier note that Merger, Greenmail, Most Cash and Largest Tax Losses were not built. Select a company you control, then another, then Buy or Sell: `cbuy`, `csell`, `merge` (30% premium, public votes 60% for: our figures), `green` (25% over market). Banks and insurers cannot stock-merge. Company cash and past tax losses are in each state.txt (`cash=`, `taxloss=`; first drafted by a free worker, script-checked). Past losses shelter earnings. General menu: `report-cash`, `report-losses`.
+
+## Tax-free liquidation, Who Owns What, fifty save numbers
+Financing, Tax-Free Liquidation (`fin-taxfree`): only a company wholly owned by one of yours in the same industry. General, Who Owns What? (`report-whoowns`): company stock holdings, swaps, your shorts. File, Save As and Open: numbers 1 to 50, eight a page, More numbers for the next page. Still a dead button: Antitrust Suit (there is no market share to sue over).

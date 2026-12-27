@@ -49,6 +49,9 @@ LINE | back a lot of its own stock at 25% over the price.
 PAGE
 LINE | Pick a company you control, then another. Buy or Sell
 LINE | then lets the first buy, sell, merge or greenmail.
+PAGE
+LINE | Tax-Free Liquidation folds a wholly owned company into
+LINE | its owner. Games can be saved under numbers 1 to 50.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
 LINE | Management: elect yourself chief executive first.

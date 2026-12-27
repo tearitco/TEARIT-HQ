@@ -188,38 +188,44 @@
 </repeat>
 <repeat count="${show_sa}" bind="sa">
 <row class="toolbar ${tc}">
-<item label="${slot1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-1'"/>
-<item label="${slot2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-2'"/>
+<item label="${slot1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn1}'"/>
+<item label="${slot2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn2}'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${slot3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-3'"/>
-<item label="${slot4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-4'"/>
+<item label="${slot3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn3}'"/>
+<item label="${slot4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn4}'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${slot5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-5'"/>
-<item label="${slot6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-6'"/>
+<item label="${slot5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn5}'"/>
+<item label="${slot6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn6}'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${slot7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-7'"/>
-<item label="${slot8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-8'"/>
+<item label="${slot7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn7}'"/>
+<item label="${slot8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-${sn8}'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="More numbers" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${sa_next}'"/>
 </row>
 </repeat>
 <repeat count="${show_og}" bind="og">
 <row class="toolbar ${tc}">
-<item label="${slot1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-1'"/>
-<item label="${slot2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-2'"/>
+<item label="${slot1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn1}'"/>
+<item label="${slot2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn2}'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${slot3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-3'"/>
-<item label="${slot4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-4'"/>
+<item label="${slot3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn3}'"/>
+<item label="${slot4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn4}'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${slot5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-5'"/>
-<item label="${slot6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-6'"/>
+<item label="${slot5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn5}'"/>
+<item label="${slot6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn6}'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${slot7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-7'"/>
-<item label="${slot8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-8'"/>
+<item label="${slot7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn7}'"/>
+<item label="${slot8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-${sn8}'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="More numbers" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${og_next}'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Undo Open or New" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-before'"/>
@@ -287,23 +293,24 @@
 </repeat>
 <repeat count="${show_gn}" bind="gn">
 <row class="toolbar ${tc}">
+<item label="Industry Summary" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-isum'"/>
 <item label="Economic Statistics" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-econ'"/>
-<item label="Interest Rates" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-rates'"/>
 </row>
 <row class="toolbar ${tc}">
+<item label="Interest Rates" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-rates'"/>
 <item label="View News" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-news'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Who's Ahead?" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-ahead'"/>
+<item label="Most Cash" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cash'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Largest Tax Losses" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-losses'"/>
 <item label="Largest Market Cap" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-mcap'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Most Cash" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cash'"/>
-<item label="Largest Tax Losses" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-losses'"/>
-</row>
-<row class="toolbar ${tc}">
 <item label="Database Search" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-search'"/>
-<item label="Who's Ahead?" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-ahead'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Industry Summary" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-isum'"/>
+<item label="Who Owns What?" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-whoowns'"/>
 </row>
 </repeat>
 <repeat count="${show_db}" bind="fl">
@@ -424,7 +431,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Extraordinary Dividend" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-xdiv'"/>
-<item label="Tax-Free Liquidation" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Tax-Free_Liquidation'"/>
+<item label="Tax-Free Liquidation" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-taxfree'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Taxable Liquidation" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-liquidate'"/>

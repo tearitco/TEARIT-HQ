@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
         saves_dir(pkg, dir, sizeof dir); snprintf(led, sizeof led, "%s/state/ledger.txt", pkg); snprintf(cur, sizeof cur, "%s/current", dir); snprintf(bak, sizeof bak, "%s/before.txt", dir);
         if (!strcmp(verb, "save")) { FILE *f = fopen(cur, "r"); if (f) { if (fscanf(f, "%d", &k) != 1) k = 0; fclose(f); } if (!k) k = 1; }
         else if (!strcmp(verb, "load-before")) k = -1; else k = atoi(verb + (load ? 5 : 7));
-        if (k > 8 || (k < 1 && k != -1)) why = "No such game number.";
+        if (k > 50 || (k < 1 && k != -1)) why = "No such game number.";
         else {
             if (k < 0) snprintf(slot, sizeof slot, "%s", bak); else snprintf(slot, sizeof slot, "%s/game%d.txt", dir, k);
             if (load) {
@@ -141,6 +141,7 @@ int main(int argc, char **argv) {
         else if (verb[1] == 'b') why = dsr_cbuywhy(&d, a, d.pick);
         else if (d.co[a].own[d.pick] <= 0) why = "It holds none of that stock.";
         if (!why) snprintf(row, sizeof(row), "%s|%s|%s", verb[0] == 'g' ? "GREEN" : verb[0] == 'm' ? "MERGE" : verb[1] == 'b' ? "CBUY" : "CSELL", d.co[a].tick, c->tick); }
+    else if (!strcmp(verb, "fin-taxfree")) { if (dsr_parent(&d, d.pick) < 0) why = "It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation."; else snprintf(row, sizeof(row), "TFLIQ|%s", c->tick); }
     else if (!strcmp(verb, "prepay")) { long long a = dsr_prepayable(&d); if (!a) why = "Nothing available to prepay."; else snprintf(row, sizeof(row), "PREPAY|%lld", a); }
     else if (!strncmp(verb, "filt-", 5)) snprintf(row, sizeof(row), "FILT|%d", verb[5] == 'x' ? -1 : atoi(verb + 5));
     else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */

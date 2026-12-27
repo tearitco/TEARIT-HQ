@@ -224,6 +224,17 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  %s  %s  cap %s", m->tick, money(lo ? m->taxloss : m->cash), dsr_rating(m), money(m->price * m->shares));
         }
+    } else if (!strcmp(d->report, "whoowns")) {
+        int n = 0;
+        *title = "WHO OWNS WHAT?";
+        for (int i = 0; i < d->n; i++) {
+            const DsrCo *m = &d->co[i];
+            for (int j = 0; j < d->n; j++) if (m->own[j] && d->co[j].shares && n++ < 7) LINE("%s owns %lld%% of %s (%s)", m->tick, m->own[j] * 100 / d->co[j].shares, d->co[j].tick, money(m->own[j] * d->co[j].price));
+            if (m->swleft && n++ < 7) LINE("%s has an interest rate swap, %d months left", m->tick, m->swleft);
+            if (m->shorted && n++ < 7) LINE("You are short %lld %s", m->shorted, m->tick);
+        }
+        if (!n) LINE("No company owns stock or holds a swap yet.");
+        if (n > 7) LINE("And %d more.", n - 7);
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
         LINE("Price/worth, credit, P/E, return, yield");
@@ -376,11 +387,13 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strcmp(d.report, "saveas"), !strcmp(d.report, "opengame"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strncmp(d.report, "saveas", 6), !strncmp(d.report, "opengame", 8));
+    int sp0 = !strncmp(d.report, "saveas", 6) ? atoi(d.report + 6) : !strncmp(d.report, "opengame", 8) ? atoi(d.report + 8) : 0; if (sp0 < 0 || sp0 > 6) sp0 = 0;      /* fifty numbers, eight a page */
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "sa_next=report-saveas%d\nog_next=report-opengame%d\n", (sp0 + 1) % 7, (sp0 + 1) % 7);
     for (int k = 1; k <= 8; k++) {      /* each number says when it was saved */
-        char sp[PB], when[32] = "empty"; struct stat ss; snprintf(sp, sizeof(sp), "%s/state/saves/game%d.txt", pkg, k);
+        char sp[PB], when[32] = "empty"; struct stat ss; int g = sp0 * 8 + k; snprintf(sp, sizeof(sp), "%s/state/saves/game%d.txt", pkg, g);
         if (!stat(sp, &ss)) { time_t t = ss.st_mtime; strftime(when, sizeof(when), "%m-%d %H:%M", localtime(&t)); }
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "slot%d=Game %d  %s\n", k, k, when);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "slot%d=%s%.0d%s%s\nsn%d=%d\n", k, g > 50 ? "-" : "Game ", g > 50 ? 0 : g, g > 50 ? "" : "  ", g > 50 ? "" : when, k, g);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);

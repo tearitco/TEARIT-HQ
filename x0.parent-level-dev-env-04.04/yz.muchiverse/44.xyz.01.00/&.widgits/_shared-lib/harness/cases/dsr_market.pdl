@@ -638,3 +638,27 @@ RUN | $T/op | merge | $T
 EXPECT_EXIT | 0 | merges
 RUN | $T/op | merge | $T
 EXPECT_EXIT | 3 | owns-all-of-it-already
+CASE    | tax-free-liquidation-and-fifty-numbers
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies/KILN/state.txt | \nindustry=Food\n
+MKDIR   | state
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | fin-taxfree | $T
+EXPECT_EXIT | 3 | not-wholly-owned-yet
+RUN | $T/op | merge | $T
+EXPECT_EXIT | 0 | merged
+RUN | $T/op | fin-taxfree | $T
+EXPECT_EXIT | 0 | folded-in-tax-free
+RUN | $T/op | saveas-50 | $T
+EXPECT_EXIT | 0 | number-fifty-saves
+RUN | $T/op | saveas-51 | $T
+EXPECT_EXIT | 3 | no-number-past-fifty
+RUN | $T/op | load-50 | $T
+EXPECT_EXIT | 0 | and-opens-again
