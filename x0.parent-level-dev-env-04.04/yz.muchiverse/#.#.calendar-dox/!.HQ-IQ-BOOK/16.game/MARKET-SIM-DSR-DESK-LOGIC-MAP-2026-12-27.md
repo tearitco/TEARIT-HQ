@@ -22,8 +22,8 @@ Nothing on screen is stored anywhere else. A list or menu button pressed again c
 | Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
 
 ## Settings
-Ticker speed (`speed`) and Look (`look`): Classic, Night, Paper, Terminal. Colours only. A look is kept with the game.
-Each element in `dsr.xhtpm` carries `btn-`, `box-`, `title-`, `ink-` or `newsbox-${th}`; the colours are in `dsr.css`.
+Ticker speed (`speed`) and Look (`look`): Classic, Night, Paper, Soft grey. Colours only, muted, so they are easy on the eyes. A look is kept with the game.
+Each element in `dsr.xhtpm` carries `btn-`, `box-`, `title-`, `ink-`, `buy-`, `sell-`, `gold-` or `newsbox-${th}`; the colours are in `dsr.css`.
 A new element needs its class or it stays Classic.
 
 ## Help

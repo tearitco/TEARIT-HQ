@@ -102,7 +102,7 @@
 <item label="Help" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="TICKER ${ticker}" class="w1 buy ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
+<item label="TICKER ${ticker}" class="w1 buy ${sz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
 </row>
 <text label="${tape}" class="tape ${sz} ink-${th}"/>
 </panel>
@@ -134,8 +134,8 @@
 <panel id="box-transactions${zi}" class="box-${th}">
 <text label="Transactions" class="block-title ${sz} title-${th}"/>
 <row class="toolbar ${tc}">
-<item label="Buy Stock" class="buy ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
-<item label="Sell Stock" class="sell ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-sell'"/>
+<item label="Buy Stock" class="buy ${sz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
+<item label="Sell Stock" class="sell ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-sell'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Buy or Sell" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-trade'"/>
@@ -153,13 +153,13 @@
 <panel id="box-other${zi}" class="box-${th}">
 <text label="Other" class="block-title ${sz} title-${th}"/>
 <row class="toolbar ${tc}">
-<item label="END TURN" class="month ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'end-turn'"/>
+<item label="END TURN" class="month ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'end-turn'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Misc Menu" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Misc_Menu'"/>
+<item label="Misc Menu" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Misc_Menu'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Chart" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
+<item label="Chart" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
 </row>
 </panel>
 <panel id="box-balance${zi}" class="box-${th}">
@@ -167,7 +167,7 @@
 <text label="Cash   ${cash}" class="${sz} ink-${th}"/>
 <text label="Other assets   ${holdings}" class="${sz} ink-${th}"/>
 <text label="Total assets   ${assets}" class="${sz} ink-${th}"/>
-<text label="Less debt   ${debt}" class="sell ${sz}"/>
+<text label="Less debt   ${debt}" class="sell ${sz} sell-${th}"/>
 <text label="Net worth   ${worth}" class="${sz} ink-${th}"/>
 </panel>
 <panel id="box-news${zi}" class="newsbox box-${th} newsbox-${th}">
@@ -221,7 +221,7 @@
 </repeat>
 <repeat count="${show_sl}" bind="ss">
 <row class="toolbar ${tc}">
-<item label="Sell ${lot} ${pick_tick}" class="sell ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+<item label="Sell ${lot} ${pick_tick}" class="sell ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
 </row>
 </repeat>
 <repeat count="${show_mg}" bind="mg">
@@ -465,19 +465,19 @@
 <panel id="box-watch${zi}" class="box-${th}">
 <text label="Watch List" class="block-title ${sz} title-${th}"/>
 <row class="toolbar ${tc}">
-<item label="Add or Delete" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'watch'"/>
+<item label="Add or Delete" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'watch'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Select" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'watched'"/>
+<item label="Select" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'watched'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Fill" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
+<item label="Fill" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Clear" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'unwatch'"/>
+<item label="Clear" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'unwatch'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${size_label}" class="w1 gold ${sz}" action="'${PKG}/ops/+x/dsr_op.+x' 'view'"/>
+<item label="${size_label}" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'view'"/>
 </row>
 </panel>
 </page>

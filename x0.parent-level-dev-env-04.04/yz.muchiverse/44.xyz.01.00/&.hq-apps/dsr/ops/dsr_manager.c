@@ -319,7 +319,7 @@ static void publish(const char *pkg) {
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hm=%d\nshow_hp=%d\nhp_next=report-help%d\n", h && !page, h && page, page < np ? page + 1 : 1);
     }
-    static const char *const looks[4] = {"Classic", "Night", "Paper", "Terminal"}, *const cls[4] = {"classic", "night", "paper", "term"};
+    static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     char chart[PB];
     draw_chart(pkg, c, chart, sizeof(chart));
