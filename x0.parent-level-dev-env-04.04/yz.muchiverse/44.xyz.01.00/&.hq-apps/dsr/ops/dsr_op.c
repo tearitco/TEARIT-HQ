@@ -233,6 +233,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "end-turn")) snprintf(row, sizeof(row), "TURN|%lld", d.turns + 1);
     else if (!strcmp(verb, "month")) snprintf(row, sizeof(row), "TICK|%lld", d.month + 1);
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
+    if (d.out && !why && !dsr_stays(row)) why = "You are bankrupt. File: New game, or Open a saved one.";
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     if (!why && !strcmp(verb, "new")) { char dir[4096], bak[4200]; saves_dir(pkg, dir, sizeof dir); snprintf(bak, sizeof bak, "%s/before.txt", dir); copy_file(path, bak); }

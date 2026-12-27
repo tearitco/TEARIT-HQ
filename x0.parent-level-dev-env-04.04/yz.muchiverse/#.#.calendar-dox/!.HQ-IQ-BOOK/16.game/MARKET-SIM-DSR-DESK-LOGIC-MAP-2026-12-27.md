@@ -99,3 +99,9 @@ Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`repo
 
 ## File
 The first button on the top row (it was New game). `report-file`: New Game (`new`), Save Game (`save`, to the last number used, else 1), Save Game As (`saveas-1..8`), Open Saved Game (`load-1..8`, `load-before`). A save is a copy of the ledger in `state/saves/`. Opening or starting over first copies the current game to `before.txt` (Undo Open or New). The reference game has 50 numbers; we have 8. No startup screens yet, and no bankruptcy.
+
+## Going broke (no button; it happens)
+
+- After any price move, debt past the credit line sells holdings (shares, goods, bonds, options), each with a headline.
+- Net worth below zero: the news box shows BREAKING FINANCIAL NEWS, the entity box "... OUT ...", transactions 0, quotes "YOU ARE BANKRUPT!".
+- Still usable when out: looking at reports and companies, File (save, open, new game), Settings. Every other move answers "You are bankrupt".

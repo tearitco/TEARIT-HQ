@@ -26,7 +26,7 @@ typedef struct {
     struct { int co, put, on; long long strike, qty, exp, cost; } opt[DSR_NOPT];      /* put and call options held */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int lender; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender; long long month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
 } Dsr;
 
 static void dsr_trim(char *s) { size_t n = strlen(s); while (n && (s[n - 1] == ' ' || s[n - 1] == '\r' || s[n - 1] == '\n')) s[--n] = 0; }
@@ -170,7 +170,7 @@ static void dsr_reset(Dsr *d, long long n) {
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->kind = c->kind0; c->held = c->paid = c->since = c->bpaid = c->bsince = 0; c->watched = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->swn = c->swfix = c->swk = c->swlong = c->swleft = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
-    d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
+    d->out = 0; d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
     dsr_lend_open(d);
 }
 
@@ -243,6 +243,7 @@ static long long dsr_finprofit(Dsr *d, DsrCo *c, unsigned long long r) {
 }
 
 /* one month: book value grows, each price moves toward a little above book, shakes, and now and then jumps; then loan interest is due. */
+static void dsr_solvency(Dsr *d);
 static void dsr_month(Dsr *d) {
 
     d->month++; d->day = 0;
@@ -282,6 +283,7 @@ static void dsr_month(Dsr *d) {
     if (d->lender >= 0 && d->co[d->lender].shares > 0) d->co[d->lender].book += dsr_after_tax(d, due) / d->co[d->lender].shares;
     if (d->month % 3 == 0) dsr_fed(d);
     if (d->month % 12 == 0) dsr_taxyear(d);
+    dsr_solvency(d);
 }
 
 /* one passing day: every price shakes a little. Book value, interest and the big moves stay monthly. */
@@ -297,6 +299,7 @@ static void dsr_day(Dsr *d) {
         if (c->nh > 0) c->hp[c->nh - 1] = c->price;      /* the chart's newest point follows the day */
     }
     dsr_expire(d);
+    dsr_solvency(d);
 }
 
 /* a company is a folder, companies/<ticker>/state.txt: name=, price=, book= (cents per share). */
@@ -321,6 +324,67 @@ static void dsr_note(Dsr *d) {
     memmove(d->news[1], d->news[0], sizeof(d->news[0]) * 5);
     memcpy(d->news[0], d->last, sizeof(d->news[0]));
     if (d->n_news < 6) d->n_news++;
+}
+/* Insolvency (watched in the real game 2026-12-27, see the 16.game rules doc). Short past the credit line, holdings are
+ * sold to cover it. Net worth below zero ends the game: everything goes and the bank writes off what is left.
+ * The order of the forced sales here (shares, goods, bonds, options) is our own; the real game asks which first. */
+static void dsr_say(Dsr *d, const char *msg) {
+    snprintf(d->last, sizeof(d->last), "%.127s", msg);
+    memmove(d->news[1], d->news[0], sizeof(d->news[0]) * 5); memcpy(d->news[0], d->last, sizeof(d->news[0]));
+    if (d->n_news < 6) d->n_news++;
+}
+static long long dsr_over(const Dsr *d) { long long w = dsr_worth(d), line = w > 0 ? w * d->limit / 100 : 0; return d->debt - line; }
+static void dsr_raise(Dsr *d, long long got) { d->cash += got; long long pay = d->cash < d->debt ? d->cash : d->debt; d->debt -= pay; d->cash -= pay; }
+static long long dsr_units(long long need, long long each, long long have) { long long q = each > 0 ? (need + each - 1) / each : have; return q < have ? q : have; }
+static void dsr_solvency(Dsr *d) {
+    char msg[128];
+    if (d->out) return;
+    if (dsr_worth(d) >= 0) {
+        if (dsr_over(d) <= 0) return;
+        dsr_raise(d, 0);      /* cash first */
+        for (int n = 0; n < d->n && dsr_over(d) > 0; n++) {      /* largest holding first */
+            int big = -1; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0 && (big < 0 || d->co[i].held * d->co[i].price > d->co[big].held * d->co[big].price)) big = i;
+            if (big < 0) break;
+            DsrCo *c = &d->co[big]; long long had = c->held, q = dsr_units(dsr_over(d), c->price - c->price * d->fee / 1000, had), basis = c->paid * q / had, got = dsr_proceeds(d, q, c->price);
+            dsr_gain(d, got - basis, c->since); c->paid -= basis; c->held -= q; dsr_raise(d, got); if (!dsr_control(d, c)) c->ceo = 0;
+            snprintf(msg, sizeof(msg), "Margin call: forced to sell %lld%% of your %s at %lld.%02lld.", (q * 100 + had - 1) / had, c->tick, c->price / 100, c->price % 100); dsr_say(d, msg);
+        }
+        for (int k = 0; k < DSR_NA && dsr_over(d) > 0; k++) {
+            if (d->ah[k] <= 0) continue;
+            long long had = d->ah[k], q = dsr_units(dsr_over(d), d->ap[k] - d->ap[k] * d->fee / 1000, had), basis = d->gcost[k] * q / had, got = dsr_proceeds(d, q, d->ap[k]);
+            d->gcost[k] -= basis; dsr_gain(d, got - basis, d->gsince[k]); d->ah[k] -= q; dsr_raise(d, got);
+            snprintf(msg, sizeof(msg), "Margin call: forced to sell %lld units of %s.", q, dsr_kind[k].name); dsr_say(d, msg);
+        }
+        for (int i = 0; i < d->n && dsr_over(d) > 0; i++) {
+            DsrCo *c = &d->co[i]; if (c->mybonds <= 0) continue;
+            long long got = c->mybonds * dsr_bondpx(d, c) / 100; c->mybonds = 0; dsr_raise(d, got);
+            snprintf(msg, sizeof(msg), "Margin call: your %s bonds were sold.", c->tick); dsr_say(d, msg);
+        }
+        for (int i = 0; i < DSR_NOPT && dsr_over(d) > 0; i++) {
+            if (!d->opt[i].on) continue;
+            long long got = dsr_optval(d, i); dsr_gain(d, got - d->opt[i].cost, d->month); d->opt[i].on = 0; dsr_raise(d, got);
+            dsr_say(d, "Margin call: an option of yours was closed.");
+        }
+        if (dsr_worth(d) >= 0) return;
+    }
+    long long loss = d->debt - d->cash - dsr_goods(d) - dsr_opts(d) - dsr_bondval(d);
+    for (int i = 0; i < d->n; i++) loss -= d->co[i].held * d->co[i].price;
+    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i];
+        if (c->ceo) { snprintf(msg, sizeof(msg), "Facing bankruptcy, you are fired as chief executive of %s.", c->tick); dsr_say(d, msg); }
+        c->held = c->paid = c->mybonds = 0; c->ceo = 0; c->watched = 0; }
+    memset(d->opt, 0, sizeof(d->opt)); memset(d->fu, 0, sizeof(d->fu)); memset(d->ah, 0, sizeof(d->ah)); memset(d->gcost, 0, sizeof(d->gcost));
+    dsr_say(d, "Unable to pay your debts, you leave the street with nothing.");
+    if (loss > 0 && d->lender >= 0 && d->co[d->lender].shares > 0) {
+        DsrCo *b = &d->co[d->lender]; b->book -= loss / b->shares; if (b->book < 1) b->book = 1;
+        snprintf(msg, sizeof(msg), "%s takes a bad debt loss of %lld.%02lld on your loan.", b->tick, loss / 100, loss % 100); dsr_say(d, msg); }
+    d->cash = d->debt = 0; d->out = 1; d->on = 0; d->moves = 0; d->pending = 0;
+    snprintf(d->report, sizeof(d->report), "bankrupt");
+}
+/* once you are out, only looking, saving, opening and a new game still work */
+static int dsr_stays(const char *ln) {
+    static const char *const ok[] = {"NEW", "REFUSED|", "SIZE|", "LOOK|", "VIEW|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off"};
+    for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
+    return 0;
 }
 /* A turn is NOT a month. Time is days, moved by the ticker at the Settings speed. Ending a turn lets each computer
    player move, and a day passes for each (the real game moved a day or two while the others played). */
@@ -395,6 +459,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
             if (add) snprintf(d->last, sizeof(d->last), "%d of your stocks added to the watch list.", add); else snprintf(d->last, sizeof(d->last), "%s", had ? "All your stocks were already on the list." : "You do not own any stocks."); continue; }
         if (!strncmp(ln, "UNWATCH|", 8)) { for (int i = 0; i < d->n; i++) d->co[i].watched = 0; snprintf(d->last, sizeof(d->last), "Watch list cleared."); continue; }
         if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { if (i != d->pick) d->prev = d->pick; d->pick = i; snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
+        if (d->out && !dsr_stays(ln)) continue;
         if (!strncmp(ln, "REFUSED|", 8)) { dsr_trim(ln); snprintf(d->last, sizeof(d->last), "%.100s", ln + 8); continue; }
         if (sscanf(ln, "TURN|%lld", &qty) == 1) { if (qty == d->turns + 1) { dsr_turn(d); snprintf(d->last, sizeof(d->last), "Your turn begins."); } continue; }
         if (sscanf(ln, "TICK|%lld", &qty) == 1) { if (qty == d->month + 1) { dsr_month(d); snprintf(d->last, sizeof(d->last), "Month %lld.", d->month); } continue; }

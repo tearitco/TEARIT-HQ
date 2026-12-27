@@ -338,3 +338,61 @@ RUN | $T/op | pick-SILT | $T
 RUN | $T/op | pick-BRAM | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | pick=BRAM | picks-the-second-company
+
+# insolvency (2026-12-27): a price crash on borrowed money. Net worth stays above zero: shares are sold to cover the line. Below zero: the game is over.
+CASE    | forced-sale
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nREVERT | 1000\n
+APPEND | companies.pdl | \nNOISE | 0\n
+APPEND | companies.pdl | \nBUMP | 0\n
+APPEND | companies.pdl | \nGROW | 0\n
+APPEND | companies.pdl | \nLIMIT | 100\n
+APPEND | companies.pdl | \nCASH | 110000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+MKDIR   | state
+WRITE | state/ledger.txt | PICK\pMOSS\n
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 0 | borrow-works
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buy-works
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | month-works
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=0 debt=12 worth=98 pick=MOSS price=110 held=1 | shares-are-sold-to-cover-the-line
+CASE    | bankrupt
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nREVERT | 1000\n
+APPEND | companies.pdl | \nNOISE | 0\n
+APPEND | companies.pdl | \nBUMP | 0\n
+APPEND | companies.pdl | \nGROW | 0\n
+APPEND | companies.pdl | \nLIMIT | 1000\n
+APPEND | companies.pdl | \nCASH | 30000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+MKDIR   | state
+WRITE | state/ledger.txt | PICK\pMOSS\n
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 0 | borrow-works
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 0 | buy-works
+RUN | $T/op | month | $T
+EXPECT_EXIT | 0 | month-works
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=0 debt=0 worth=0 pick=MOSS price=110 held=0 paid=0 day=0 report=bankrupt | below-zero-everything-goes
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 3 | a-bankrupt-player-cannot-buy
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 3 | nor-borrow
+RUN | $T/op | new | $T
+EXPECT_EXIT | 0 | a-new-game-still-starts
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 0 | and-can-borrow-again

@@ -50,6 +50,12 @@ LINE | A bank or insurer costs 20,000 to start.
 LINE | With control: offer stock, issue or call bonds, pay extra
 LINE | dividends, spin off, or liquidate the company.
 LINE | Capital Contribution puts your cash into it.
+PAGE
+LINE | Going broke: if prices move and your debt passes your credit
+LINE |   line, holdings are sold to cover it, the largest first.
+LINE | Net worth below zero ends the game: everything is sold, the
+LINE |   bank writes off the rest, and you are out.
+LINE | File, then New game or Open, to play again.
 TOPIC | Banks and insurers
 LINE | Select a bank you control, then Other Trans.
 LINE | Buy or Sell Bank Loans: business, consumer, mortgage, subprime.
@@ -94,7 +100,6 @@ LINE | Bottom: research, profile, earnings, holdings, shareholders,
 LINE |   futures, options, recall search, my corporations.
 TOPIC | Not built yet
 LINE | These buttons are there but do nothing yet:
-LINE | Misc Menu, Chart, Fill,
-LINE | Interest Rate Swaps, Antitrust Suit,
+LINE | Misc Menu, Antitrust Suit,
 LINE | Tax-Free Liquidation.
 LINE | Also missing: short selling and writing options.

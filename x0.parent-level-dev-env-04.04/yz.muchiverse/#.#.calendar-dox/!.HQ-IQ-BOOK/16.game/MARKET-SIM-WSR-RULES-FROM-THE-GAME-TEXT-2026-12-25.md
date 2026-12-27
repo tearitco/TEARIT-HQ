@@ -199,3 +199,20 @@ transaction count yet, which is the biggest remaining difference in how it plays
   beginning and final quarter/year. Buttons: OFFER (finds a counterparty, who may counter), SWAP INFO, VIEW LIST,
   TERMINATE A CONTRACT (may cost a fee; none if you control both sides), EXIT. No offer was made.
 - **Misc Menu:** still would not open.
+
+## Bankruptcy, watched in the real game 2026-12-27
+
+Driven on a copy-protected game 6 (saves backed up first, nothing saved, no cheats, popups on): the player bought the largest crude oil futures position offered (64,514 contracts, borrowing to do it) and let the ticker run. Screenshots 57 to 66 in `XO/12.Dec/dec-24/wsr-menu-archive`.
+
+In order:
+1. Margin call with a negative cash balance. First question: liquidate futures before selling stocks? (Y/N)
+2. Second question: pick the stocks to sell yourself? On No the game auctions or force-sells a percentage of a holding, one popup per sale.
+3. At futures expiry with physical delivery on: "lacks funds to take physical delivery", then it dumps the commodity, or takes delivery, stores it, charges monthly storage and asks to liquidate the physical holding on each new margin call.
+4. Margin calls also unwind option positions in the player's company. Credit line shows Zero.
+5. Net worth below zero: "Bankruptcy Notice" popup, a full news screen (all stocks and assets sold to pay debts, no longer in the game), an insulting I.Q. popup.
+6. Afterwards: balance sheet all zero, entity box "...OUT...", transactions 0, quote box "YOU ARE BANKRUPT!". Headlines: fired as CEO, leaves Wall Street in rags, the lending bank takes a bad debt loss on the loan.
+
+Not watched: the Yes answers to the two questions, and a game with more than one human player.
+
+### In the desk
+`dsr_solvency` in `ops/dsr_core.h` runs after every price move. Debt past the credit line sells shares (largest holding first), then goods, bonds and options. Net worth below zero clears everything, charges the loss to the lending bank, removes the chief executive office and marks the player out; only looking, saving, opening and a new game work after that. Differences: the desk does not ask the two questions, its sale order is its own, its futures have no expiry or delivery, and its words are its own. Tests: cases `forced-sale` and `bankrupt` in `dsr_market.pdl`.

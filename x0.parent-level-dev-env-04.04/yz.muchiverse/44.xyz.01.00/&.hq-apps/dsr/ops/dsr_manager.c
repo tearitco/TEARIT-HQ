@@ -115,7 +115,14 @@ static const char *pct(long long value, long long paid) {
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     const DsrCo *c = &d->co[d->pick]; int n = 0;
 #define LINE(...) do { if (n < 8) snprintf(out[n++], 128, __VA_ARGS__); } while (0)
-    if (!strcmp(d->report, "research")) {
+    if (!strcmp(d->report, "bankrupt")) {      /* our own words; the real game shows a news screen like this */
+        *title = "BREAKING FINANCIAL NEWS";
+        LINE("YOU HAVE GONE BANKRUPT.");
+        LINE("Your stocks and assets were sold to pay your debts.");
+        LINE("You are out of the game.");
+        for (int i = 0; i < d->n_news && i < 4; i++) LINE("%s", d->news[i]);
+        LINE("File, then New game or Open, to play again.");
+    } else if (!strcmp(d->report, "research")) {
         *title = "RESEARCH REPORT";
         LINE("%s (%s)", c->name, c->tick);
         LINE("Price %s    Book value %s    Price to book %lld%%", money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0);
@@ -315,7 +322,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
     { char dp[PB], gd[32] = "2027-01-01"; snprintf(dp, sizeof(dp), "%s/state/date.txt", pkg); FILE *df = fopen(dp, "r"); if (df) { if (fscanf(df, "%31s", gd) != 1) gd[0] = 0; fclose(df); }
       off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%s\n", gd); }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 ? d.max_moves - d.moves : 0);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 && !d.out ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
@@ -376,12 +383,14 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
         for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), c->name, c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), d.out ? "... OUT ..." : c->name, d.out ? "-" : c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
     int list[16], nq = 0;      /* the quote box: the watch list, or while it is empty the picked company and the five after it */
     for (int i = 0; i < d.n && nq < 16; i++) if (d.co[i].watched) list[nq++] = i;
     if (!nq) for (nq = 0; nq < (d.n < 6 ? d.n : 6); nq++) list[nq] = (d.pick + nq) % d.n;
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=%d\n", nq);
+    if (d.out) nq = 0;
+    if (d.out) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=1\nquo_0_row=YOU ARE BANKRUPT!\n");
+    else off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=%d\n", nq);
     for (int i = 0; i < nq && off < sizeof(body) - 256; i++) {
         const DsrCo *m = &d.co[list[i]];
         off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_row=%s%s %s %s%s\n", i, list[i] == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "", dsr_cheap(&d, m) ? " cheap" : "");
