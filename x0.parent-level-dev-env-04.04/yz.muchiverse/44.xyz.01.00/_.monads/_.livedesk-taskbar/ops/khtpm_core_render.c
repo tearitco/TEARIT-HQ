@@ -4455,10 +4455,24 @@ static XftFont *kh_font_cached(const char *spec, const char *fallback) {
 /* PRESENT: every window shows its back buffer with ONE server-side XCopyArea (owner 2026-10-22: "make the default the most efficient. efficiency is speed"). It was XGetImage + XPutImage: the whole
  * buffer (about 5.6 MB for a board window) read back through the X socket and sent straight back on every redraw. A SIGPROF sampler on the live rpg-edit board window had that at 32 percent of its CPU;
  * with the copy the same window settles at about 8 percent instead of 13-14, pixel-identical in a screenshot. KH_PRESENT_XGETIMAGE=1 brings the old path back (for a server where the copy misbehaves). */
+/* chrome-bottom (2026-12-26, owner: "move the title and chrome beneath the bottom tb so the top can be fully transparent"): window class `chrome-bottom` keeps the
+ * normal layout (chrome row on top, so every hit-test and draw site is untouched) and only MOVES that row to the bottom at present time: the buffer is rotated by
+ * the chrome height into a second pixmap (a pixmap-to-pixmap copy, because the Windows shim's window XCopyArea ignores the destination offset), the shape mask is
+ * built in the same rotated rows, and pointer y is mapped back in hq_dispatch_xevent. Zero effect on any window without the class. */
+static int g_chrome_bottom = 0, g_chrome_px = 0;
+static int kh_cb_y_to_win(int y, int h) { return g_chrome_bottom ? (y < g_chrome_px ? y + h - g_chrome_px : y - g_chrome_px) : y; }
+static int kh_cb_y_from_win(int y, int h) { return (y >= h - g_chrome_px) ? y - (h - g_chrome_px) : y + g_chrome_px; }
 static void kh_present(Pixmap src, Window dst, GC pgc, int w, int h) {
     static int old_path = -1; if (old_path < 0) old_path = getenv("KH_PRESENT_XGETIMAGE") != NULL;
     XImage *frame = old_path ? XGetImage(dpy, src, 0, 0, (unsigned)w, (unsigned)h, AllPlanes, ZPixmap) : NULL;
     if (frame) { XPutImage(dpy, dst, pgc, frame, 0, 0, 0, 0, (unsigned)w, (unsigned)h); XDestroyImage(frame); }
+    else if (g_chrome_bottom && g_chrome_px > 0 && g_chrome_px < h) {
+        static Pixmap rot; static int rw, rh;
+        if (!rot || rw != w || rh != h) { if (rot) XFreePixmap(dpy, rot); rot = XCreatePixmap(dpy, dst, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, screen)); rw = w; rh = h; }
+        XCopyArea(dpy, src, rot, pgc, 0, g_chrome_px, (unsigned)w, (unsigned)(h - g_chrome_px), 0, 0);
+        XCopyArea(dpy, src, rot, pgc, 0, 0, (unsigned)w, (unsigned)g_chrome_px, 0, h - g_chrome_px);
+        XCopyArea(dpy, rot, dst, pgc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+    }
     else XCopyArea(dpy, src, dst, pgc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
 }
 /* Curated font-family picker list (Settings' own "Font -/+ " cycle) -
@@ -8384,27 +8398,30 @@ static void window_rounding(Window w, Drawable d, GC g, int ww, int hh) {
     static int s_cv_shaped, s_cv_reset;
     if (g_cv_shape_on && !g_cv_gen && s_cv_shaped) { XRectangle full = {0, 0, (unsigned short)ww, (unsigned short)hh}; XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, &full, 1, ShapeSet, Unsorted); s_cv_shaped = 0; s_cv_reset = 1; }
     if (g_cv_shape_on && g_cv_mask && g_cv_w > 0 && g_cv_w <= ww && g_cv_gen) {   /* canvas alpha -> window region (SetWindowRgn on Windows) */
-        static Window aw; static int aww, ahh, acut, ax, ay; static unsigned long agen;
-        if (s_cv_reset || aw != w || aww != ww || ahh != hh || acut != g_window_cutout_top || ax != g_cv_x || ay != g_cv_y || agen != g_cv_gen) {
-            s_cv_reset = 0; s_cv_shaped = 1;
+        static Window aw; static int aww, ahh, acut, ax, ay, acb; static unsigned long agen;
+        if (s_cv_reset || aw != w || aww != ww || ahh != hh || acut != g_window_cutout_top || ax != g_cv_x || ay != g_cv_y || agen != g_cv_gen || acb != g_chrome_bottom) {
+            s_cv_reset = 0; s_cv_shaped = 1; acb = g_chrome_bottom;
             aw = w; aww = ww; ahh = hh; acut = g_window_cutout_top; ax = g_cv_x; ay = g_cv_y; agen = g_cv_gen;
             size_t cap = (size_t)hh * 40 + 16, nr = 0; XRectangle *rs = (XRectangle *)malloc(cap * sizeof *rs);
             if (rs) {
                 for (int y = 0; y < hh && nr + 40 < cap; y++) {
                     int cy = y - g_cv_y;
+                    const int cb = g_chrome_bottom && g_chrome_px > 0 && g_chrome_px < hh, wy = kh_cb_y_to_win(y, hh);
+                    if (cb && y < g_chrome_px) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)ww; rs[nr].height = 1; nr++; continue; }   /* the chrome row, now at the bottom */
+                    if (cb && cy < 0) { if (g_cv_x > 0) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)g_cv_x; rs[nr].height = 1; nr++; } continue; }   /* above the strip: only the sidebar column, the rest is transparent */
                     if (y < g_window_cutout_top) {
                         if (g_cutout_keep_l > 0) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cutout_keep_l; rs[nr].height = 1; nr++; }
                         if (g_cutout_keep_r > 0) { rs[nr].x = (short)(ww - g_cutout_keep_r); rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cutout_keep_r; rs[nr].height = 1; nr++; }
                         continue;
                     }
-                    if (cy < 0 || cy >= g_cv_h) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)ww; rs[nr].height = 1; nr++; continue; }
-                    if (g_cv_x > 0) { rs[nr].x = 0; rs[nr].y = (short)y; rs[nr].width = (unsigned short)g_cv_x; rs[nr].height = 1; nr++; }
+                    if (cy < 0 || cy >= g_cv_h) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)ww; rs[nr].height = 1; nr++; continue; }
+                    if (g_cv_x > 0) { rs[nr].x = 0; rs[nr].y = (short)wy; rs[nr].width = (unsigned short)g_cv_x; rs[nr].height = 1; nr++; }
                     for (int x = 0; x < g_cv_w && nr + 2 < cap; ) {
                         if (!g_cv_mask[(size_t)cy * g_cv_w + x]) { x++; continue; }
                         int x0 = x; while (x < g_cv_w && g_cv_mask[(size_t)cy * g_cv_w + x]) x++;
-                        rs[nr].x = (short)(g_cv_x + x0); rs[nr].y = (short)y; rs[nr].width = (unsigned short)(x - x0); rs[nr].height = 1; nr++;
+                        rs[nr].x = (short)(g_cv_x + x0); rs[nr].y = (short)wy; rs[nr].width = (unsigned short)(x - x0); rs[nr].height = 1; nr++;
                     }
-                    if (g_cv_x + g_cv_w < ww) { rs[nr].x = (short)(g_cv_x + g_cv_w); rs[nr].y = (short)y; rs[nr].width = (unsigned short)(ww - g_cv_x - g_cv_w); rs[nr].height = 1; nr++; }
+                    if (!cb && g_cv_x + g_cv_w < ww) { rs[nr].x = (short)(g_cv_x + g_cv_w); rs[nr].y = (short)wy; rs[nr].width = (unsigned short)(ww - g_cv_x - g_cv_w); rs[nr].height = 1; nr++; }
                 }
                 if (nr) XShapeCombineRectangles(dpy, w, ShapeBounding, 0, 0, rs, (int)nr, ShapeSet, Unsorted);
                 free(rs);
@@ -13723,6 +13740,7 @@ static void redraw_body(void) {
         XftDrawStringUtf8(xftdraw_buf, &hcol, font_ui, bx + 14, by + 58, (const FcChar8 *)"Enter / y = yes      any other key = no", 38);
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
+    g_chrome_bottom = (g_window && !window_is_dock() && elem_has_class(g_window, "chrome-bottom")) ? 1 : 0; g_chrome_px = CHROME_H;
     if (!window_is_dock()) window_rounding(win, buf, gc, g_win_w, g_win_h);
     if (window_is_dock()) dock_bar_rounding(win, buf, gc, g_win_w, g_win_h);   /* the header's rounded frame + clip, like dock_paint_peer does for the bottom bar */
     XSync(dpy, False);
@@ -16484,6 +16502,9 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         ev->type == ButtonPress || ev->type == ButtonRelease ||
         ev->type == MotionNotify)
         g_last_event_time = ev->xkey.time;
+    if (g_chrome_bottom && g_chrome_px > 0 && g_chrome_px < g_win_h &&
+        (ev->type == ButtonPress || ev->type == ButtonRelease || ev->type == MotionNotify))
+        ev->xbutton.y = kh_cb_y_from_win(ev->xbutton.y, g_win_h);   /* chrome-bottom: window y -> layout y */
 
     if (ev->type == Expose) {
         /* Coalesce the damage burst. X delivers one Expose per rectangle of

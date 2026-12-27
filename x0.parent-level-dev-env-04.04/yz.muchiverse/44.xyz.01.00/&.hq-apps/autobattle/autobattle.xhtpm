@@ -3,7 +3,7 @@
      (transparent canvas pixels = the owner's desktop shows through).
      Page "main": the live strip (state/out/strip.raw composed by ab_op) + HUD + MENU. Page "menu": equipment 1-8 and inventory 21-41 as
      nav-numbered cells; pick one then another = move/equip (same ab_op click verb as mouse click / drag, see book page 4). -->
-<window label="Autobattle" class="autobattle database-window keep-page footer-grow ${win_cls}" canvas_shape="alpha" vars="state/ui.txt">
+<window label="Autobattle" class="autobattle database-window keep-page footer-grow chrome-bottom ${win_cls}" canvas_shape="alpha" vars="state/ui.txt">
   <module src="&.hq-apps/autobattle/ops/+x/ab_manager.+x"/>
   <page name="main">
     <sidebar id="sidebar" class="sidebar ${side_cls}">
