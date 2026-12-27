@@ -24,17 +24,24 @@ if (-not (Test-Path -LiteralPath $shared)) {
 }
 # WINDOWS ONLY (owner 2026-12-27): opening the desk again opens ANOTHER window, never closes the one that is open.
 # This is the house way for a second window (cli-hq: each window is an instance with its own folder and state).
-# The first window plays the saved game in state\. Further windows use instances\2, instances\3, ... : the lowest one
-# not open, so its game is still there next time and nothing is ever deleted. button.sh (Linux) is unchanged.
+# The first window plays the saved game in state\. Each further window has a folder under instances\ named by id, the
+# way rpg-edit names its own (time-pid). A closed one is reused first, so its game is still there; nothing is deleted.
+# window_id.txt holds the #id its title and its taskbar cell show right now. button.sh (Linux) is unchanged.
 if ($Action -match '^(run|r|start)$') {
     $bin = Join-Path $house "_.monads\_.livedesk-taskbar\ops\+x\khtpm_core_render.exe"
     if (-not (Test-Path -LiteralPath $bin)) { Write-Error "missing renderer: $bin"; exit 1 }
     $open = @(Get-CimInstance Win32_Process -Filter "Name='khtpm_core_render.exe'" | ForEach-Object CommandLine)
     function Test-Shown([string]$dir) { $t = Join-Path $dir "dsr.xhtpm"; return [bool]($open | Where-Object { $_ -and $_.Replace("/", "\").Contains($t) }) }
     $dir = $here; $n = 1
-    while (Test-Shown $dir) { $n++; $dir = Join-Path $here "instances\$n" }
+    if (Test-Shown $here) {
+        $inst = Join-Path $here "instances"
+        $have = @(Get-ChildItem -LiteralPath $inst -Directory -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+        $n = 2 + @($have | Where-Object { Test-Shown $_.FullName }).Count
+        $free = $have | Where-Object { -not (Test-Shown $_.FullName) } | Select-Object -First 1
+        $dir = if ($free) { $free.FullName } else { Join-Path $inst ("{0}-{1}" -f [DateTimeOffset]::Now.ToUnixTimeSeconds(), $PID) }
+    }
     $cmd = '"{0}" "{1}" "{2}"' -f $bin, $house, (Join-Path $dir "dsr.xhtpm")
-    if ($n -gt 1) {
+    if ($dir -ne $here) {
         New-Item -ItemType Directory -Force (Join-Path $dir "state"), (Join-Path $dir "ops\+x"), (Join-Path $dir "companies") | Out-Null
         foreach ($f in "dsr.xhtpm", "dsr.css", "companies.pdl", "help.pdl") { Copy-Item -LiteralPath (Join-Path $here $f) -Destination $dir -Force }
         Copy-Item -Path (Join-Path $here "companies\*") -Destination (Join-Path $dir "companies") -Recurse -Force
@@ -48,6 +55,7 @@ if ($Action -match '^(run|r|start)$') {
     if ($r.ReturnValue -ne 0) { Write-Error "Win32_Process.Create returned $($r.ReturnValue)"; exit 1 }
     Start-Sleep -Milliseconds 800
     if (-not (Get-Process -Id $r.ProcessId -ErrorAction SilentlyContinue)) { Write-Error "dsr: the window did not stay open"; exit 1 }
+    if ($dir -ne $here) { Set-Content -LiteralPath (Join-Path $dir "window_id.txt") -Value $r.ProcessId }
     Write-Host ("dsr launched (PID {0}, window {1})" -f $r.ProcessId, $n)
     exit 0
 }
