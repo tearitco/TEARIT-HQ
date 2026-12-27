@@ -239,6 +239,29 @@ RUN | $T/op | buy-assets | $T
 EXPECT_EXIT | 3 | once-a-month
 RUN | $T/op | fin-bondcall | $T
 EXPECT_EXIT | 0 | calls-them-in
+CASE    | income-tax-on-bond-interest
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | DEDUCT | 0
+MKDIR   | state
+RUN | $T/op | abuy-5 | $T
+EXPECT_EXIT | 0 | buys-a-bond
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=12 cash=905297 | ordinary-income-tax-on-interest
 CASE    | government-and-central-bank
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -261,4 +284,4 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_EXIT | 0 | a-year-passes
-EXPECT_OUT | month=12 cash=940000 | six-percent-tax-on-cash-after-a-year
+EXPECT_OUT | month=12 cash=1000000 | no-income-no-tax

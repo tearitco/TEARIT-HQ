@@ -100,3 +100,12 @@ The owner's direction (2026-12-25): use what the reference sim appears to use, p
 - Government bonds now price from those yields. General report shows the rates and government.
 Differences from the port: one government taxes you (its tax_loop lets all seven each tax everyone, 42% a year); companies pay no tax because the desk gives them no cash; the step sizes (tax +1 point, spending -5%) and the 3.25 spread are invented. Banks and insurers are not built.
 Harness 90/90; General report checked on screen.
+
+## Taxes as in real life (replaces the yearly tax on cash above)
+
+Owner's rule (2026-12-25): when in doubt, do what is done in real life; forex and the like come later, mirroring the reference comes first (our reading of "normal mirror fx").
+- You pay US federal income tax once a year, 2026 single-filer figures (rows in companies.pdl). Gains held more than a year and dividends: 0/15/20%. Shorter gains, interest and chief executive pay: 10 to 37%. 16,100 standard deduction. Net losses offset up to 3,000 of other income, the rest carries forward. 3.8% surtax above 200,000. Futures are marked to market at 60% long term. Tax you cannot pay becomes a loan.
+- Companies pay 21% on what they earn. The government's yearly decision can raise it.
+- Simplified or missing: average cost and first-purchase date instead of tax lots; no wash sales; gold and silver taxed like shares (really up to 28%); loan interest not deducted; no state taxes; computer players pay no tax; no inflation indexing of brackets.
+- Figures came from web search of secondary sources, not the IRS text. The 21% company rate and qualified dividend treatment are from general knowledge.
+Harness 92/92. The changed General report was not rechecked on screen.

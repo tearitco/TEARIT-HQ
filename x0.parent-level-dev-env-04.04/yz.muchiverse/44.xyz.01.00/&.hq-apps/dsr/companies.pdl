@@ -7,9 +7,24 @@ SECTION      | KEY    | VALUE
 # STEP: one borrow or repay, in cents. NEAR: "cheap" means price is at most this percent of book value.
 # REVERT: thousandths of the gap to fair value closed each month. NOISE: largest monthly random move, in thousandths.
 # GROW: book value growth per month, in thousandths. BUMP: one month in this many, a company jumps. SEED: the price history.
+# Personal income tax: US federal 2026, single filer, in dollars (IRS Rev. Proc. 2025-32 as reported by secondary sources).
+# ORD | income up to | percent (0 = no limit). CG: long-term gains and qualified dividends, stacked on top of ordinary income.
+ORD | 12400 | 10
+ORD | 50400 | 12
+ORD | 105700 | 22
+ORD | 201775 | 24
+ORD | 256225 | 32
+ORD | 640600 | 35
+ORD | 0 | 37
+CG | 49450 | 0
+CG | 545500 | 15
+CG | 0 | 20
+DEDUCT | 16100
+LOSSCAP | 3000
+NIIT | 200000 | 38
 # GOV: the home government, figures from WSR_PAL-PREFERED's gov_Inland piece, all times 100:
-# GDP, treasury, yearly revenue, yearly spending (millions), debt as percent of GDP, then its tax rate in percent.
-GOV | Inland | 21700 | 2170 | 3456 | 3906 | 2500 | 6
+# GDP, treasury, yearly revenue, yearly spending (millions), debt as percent of GDP, then the corporate tax rate in percent.
+GOV | Inland | 21700 | 2170 | 3456 | 3906 | 2500 | 21
 CASH | 1000000
 LOT | 100
 SHARES | 1000

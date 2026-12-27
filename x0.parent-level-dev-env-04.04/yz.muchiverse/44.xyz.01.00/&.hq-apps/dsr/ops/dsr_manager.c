@@ -154,7 +154,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         }
         if (!strcmp(d->report, "market") && d->gov[0]) {
             LINE("Prime %lld.%02lld%%  Long bond %lld.%02lld%%  Short %lld.%02lld%%", d->rate / 100, d->rate % 100, dsr_longy(d) / 100, dsr_longy(d) % 100, dsr_shorty(d) / 100, dsr_shorty(d) % 100);
-            LINE("%s: tax %lld%% of cash each year, debt %lld%% of GDP", d->gov, d->tax, d->gdebt / 100);
+            LINE("%s: company tax %lld%%, debt %lld%% of GDP. You paid %s", d->gov, d->tax, d->gdebt / 100, money(d->paid_tax));
         }
     } else if (!strcmp(d->report, "liquidate")) {
         *title = "TAXABLE LIQUIDATION";
