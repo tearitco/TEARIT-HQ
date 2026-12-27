@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
     DsrCo *c = &d.co[d.pick];
     if (!strcmp(verb, "show")) {
         int db = 0; for (int i = 0; i < d.n; i++) db += dsr_match(&d, &d.co[i]);
-        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld db=%d\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid, db);
+        printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld db=%d short=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid, db, c->shorted);
         return 0;
     }
     if (!strcmp(verb, "clock")) { if (d.on && argc > 3) clock_sync(pkg, atoll(argv[3]), 0); return 0; }
@@ -130,6 +130,8 @@ int main(int argc, char **argv) {
     }
     else if (!strncmp(verb, "split-", 6) || !strncmp(verb, "rsplit-", 7)) { long long k = verb[0] == 'r' ? -atoi(verb + 7) : atoi(verb + 6);
         if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (!dsr_cansplit(c, k)) why = k > 0 ? "A split needs a price of 10.00 and at least 3.00 after." : "A reverse split needs a price under 100.00 and even holdings."; else snprintf(row, sizeof(row), "SPLIT|%s|%lld", c->tick, k); }
+    else if (!strcmp(verb, "short")) { if (d.lot > dsr_shortroom(&d, c)) why = "No more of this stock can be borrowed."; else if (dsr_worth(&d) * 2 < dsr_shortval(&d) + d.lot * c->price) why = "Your net worth must be half of what you short."; else snprintf(row, sizeof(row), "SHORT|%s|%lld", c->tick, d.lot); }
+    else if (!strcmp(verb, "cover")) { long long q = c->shorted < d.lot ? c->shorted : d.lot; if (!q) why = "You are not short this company."; else snprintf(row, sizeof(row), "COVER|%s|%lld", c->tick, q); }
     else if (!strcmp(verb, "prepay")) { long long a = dsr_prepayable(&d); if (!a) why = "Nothing available to prepay."; else snprintf(row, sizeof(row), "PREPAY|%lld", a); }
     else if (!strncmp(verb, "filt-", 5)) snprintf(row, sizeof(row), "FILT|%d", verb[5] == 'x' ? -1 : atoi(verb + 5));
     else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */

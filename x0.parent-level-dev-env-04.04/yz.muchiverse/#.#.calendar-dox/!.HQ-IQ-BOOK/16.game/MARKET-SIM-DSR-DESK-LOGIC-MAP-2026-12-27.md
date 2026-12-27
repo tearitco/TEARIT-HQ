@@ -123,3 +123,6 @@ Stock Split 2 or 4 for 1 (`split-2`, `split-4`), Reverse Split 1 for 10 (`rsplit
 The General button opens the reference game's menu names: Economic Statistics, Interest Rates, View News, Largest Market Cap, Database Search. Not built: Market Share, Industrial Growth Rates, Industry Projection, Industry Summary, Who's Ahead, Most Cash, Largest Tax Losses, Who Owns What. The desk has no "cheap" label anywhere.
 
 Added 2026-12-27: Who's Ahead? (you and the computer players by net worth) and Industry Summary (the selected company's industry: price to worth, credit, P/E, return, yield). The desk now has 24 companies in 10 industries (`industry=` in each company state.txt). Most Cash and Largest Tax Losses are left out because companies keep no cash or tax losses here. Harness uses its own ten-company list in `harness/fixtures`.
+
+## Short selling (Buy or Sell)
+Sell Stock Short (`short`) and Cover Short Position (`cover`), one lot a press, player only. Price changes move cash. You may short 20% of a company, all shorts half the public shares; net worth must be half the short value to open and a third to keep it, else forced buybacks. Liquidation forces a cover. Not built: paying dividends on borrowed shares, price push from short trades.

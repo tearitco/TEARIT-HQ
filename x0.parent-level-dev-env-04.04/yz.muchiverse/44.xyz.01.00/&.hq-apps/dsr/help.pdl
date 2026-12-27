@@ -40,6 +40,9 @@ LINE | press a company that passes to select it.
 PAGE
 LINE | Misc Menu: stock splits for a company you control, and
 LINE | prepaying income tax. None of these uses a transaction.
+PAGE
+LINE | Buy or Sell: Sell Stock Short bets a price will fall.
+LINE | Cover Short Position buys it back. Losses have no limit.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
 LINE | Management: elect yourself chief executive first.

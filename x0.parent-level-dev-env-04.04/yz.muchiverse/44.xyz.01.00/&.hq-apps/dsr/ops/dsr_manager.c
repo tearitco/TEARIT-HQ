@@ -191,6 +191,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             value += m->held * m->price; paid += m->paid;
             if (n < 6) LINE("%s  %lld shares at %s = %s  (%s)", m->tick, m->held, money(m->price), money(m->held * m->price), pct(m->held * m->price, m->paid));
         }
+        for (int i = 0; i < d->n; i++) if (d->co[i].shorted && n++ < 6) LINE("%s  SHORT %lld shares, owing %s", d->co[i].tick, d->co[i].shorted, money(d->co[i].shorted * d->co[i].price));
         if (!value) LINE("You hold no shares."); else LINE("Total value %s, paid %s", money(value), money(paid));
     } else if (!strcmp(d->report, "market") || !strcmp(d->report, "recall")) {
         *title = "GENERAL RESEARCH MENU";

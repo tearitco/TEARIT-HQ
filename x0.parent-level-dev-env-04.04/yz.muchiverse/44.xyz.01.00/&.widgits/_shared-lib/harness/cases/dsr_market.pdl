@@ -583,3 +583,25 @@ RUN | $T/op | prepay | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | cash=900000 | the-cash-leaves
 EXPECT_OUT | prepaid=100000 | and-is-held-as-prepaid-tax
+CASE    | short-selling
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | cover | $T
+EXPECT_EXIT | 3 | nothing-to-cover
+RUN | $T/op | short | $T
+EXPECT_EXIT | 0 | sells-short
+RUN | $T/op | show | $T
+EXPECT_OUT | short=100 | the-position-is-held
+EXPECT_OUT | cash=997550 | only-the-fee-leaves-cash
+RUN | $T/op | short | $T
+RUN | $T/op | short | $T
+EXPECT_EXIT | 3 | twenty-percent-at-most
+RUN | $T/op | cover | $T
+RUN | $T/op | cover | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | short=0 | covered
+EXPECT_OUT | cash=990200 | two-round-trips-cost-only-fees
