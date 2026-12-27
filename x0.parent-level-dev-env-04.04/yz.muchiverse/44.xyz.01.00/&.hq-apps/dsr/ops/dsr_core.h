@@ -501,7 +501,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (d->all < DSR_MAX && sscanf(ln, "COMPANY | %11s", c.tick) == 1 && dsr_company(pkg, &c)) d->co[d->all++] = c;
     }
     fclose(f);
-    dsr_reset(d, 0); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game. Find a cheap company, buy, then end your turn.");
+    dsr_reset(d, 0); d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game. Research a company, buy, then end your turn.");
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     f = fopen(path, "r"); if (!f) return d->n > 0;
     while (fgets(ln, sizeof(ln), f)) {

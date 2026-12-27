@@ -5,10 +5,9 @@ LINE | You trade shares, run companies and build banks.
 LINE | Drive by the number on each button: type it, then Enter.
 LINE | The numbers change when menus open, so read them on screen.
 LINE | Press a menu or report button again to close it.
-LINE | Cheap companies are marked in the quotes list.
 PAGE
 LINE | A first game, step by step:
-LINE | 1. Select Corp. until you find a cheap company.
+LINE | 1. General, Database Search, finds companies to look at.
 LINE | 2. Buy Stock. Each press buys 100 shares.
 LINE | 3. Turn the TICKER on and watch the price.
 LINE | 4. Sell Stock, pick the company, then Sell.

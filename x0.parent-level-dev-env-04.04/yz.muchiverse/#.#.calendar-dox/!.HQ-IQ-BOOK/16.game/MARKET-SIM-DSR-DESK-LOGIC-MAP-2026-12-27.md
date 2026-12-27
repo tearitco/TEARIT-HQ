@@ -118,3 +118,6 @@ The first button on the top row (it was New game). `report-file`: New Game (`new
 
 ## Misc Menu (free, no transaction)
 Stock Split 2 or 4 for 1 (`split-2`, `split-4`), Reverse Split 1 for 10 (`rsplit-10`), Prepay Income Tax (`prepay`), Borrow Money, Repay Loan. Splits need control. A press prepays 1,000.00 at most, and no more than 20% of net worth or cash plus unused credit. Not built here: name change, advance to a company and recall, other split sizes, automatic splits.
+
+## General Research Menu
+The General button opens the reference game's menu names: Economic Statistics, Interest Rates, View News, Largest Market Cap, Database Search. Not built: Market Share, Industrial Growth Rates, Industry Projection, Industry Summary, Who's Ahead, Most Cash, Largest Tax Losses, Who Owns What. The desk has no "cheap" label anywhere.
