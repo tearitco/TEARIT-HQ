@@ -222,3 +222,12 @@ Not watched: the Yes answers to the two questions, and a game with more than one
 jb: estimated tax is taken each quarter, an emergency refund can come when you are near bankrupt, and overpaying is refunded at year end. The game's text has: a quarter skipped when you cannot pay or none required, a year-end payment or refund, "emergency refund of prepaid income taxes", and a dialog to prepay an amount yourself.
 
 In the desk: each quarter pays the tax on the year so far less what is prepaid (US estimated tax, simplified); year end settles; going past the credit line returns the prepaid amount before anything is sold (the game's rule, not US law; anything still owed is billed at year end). Not built: the prepay-it-yourself dialog, the tax liability screen, wealth tax.
+
+### Real US rules, searched 2026-12-27
+
+- Individuals pay estimates April 15, June 15, September 15 and January 15 of the next year. https://www.kiplinger.com/taxes/tax-deadline/602538/when-estimated-tax-payments-due
+- No penalty if paid in 90% of this year's tax, or 100% of last year's (110% above $150,000 AGI); uneven income may use the annualized method. https://www.irs.gov/faqs/estimated-tax and https://www.irs.gov/instructions/i2210
+- A quick refund of overpaid estimates exists only for corporations (Form 4466), after the tax year ends. https://www.irs.gov/instructions/i4466
+- Individuals get an overpayment back after filing the return; the search found no early refund for them (no IRS page saying so was opened).
+
+So the desk differs: it pays at the end of months 3, 6 and 9 and settles at month 12, charges no underpayment penalty, and its emergency refund is the game's rule.
