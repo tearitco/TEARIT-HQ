@@ -722,3 +722,14 @@ RUN | $T/op | sell-assets | $T
 EXPECT_EXIT | 0 | sells
 RUN | $T/op | sell-assets | $T
 EXPECT_EXIT | 3 | once-a-month
+CASE    | spin-off
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | fin-spin | $T
+EXPECT_EXIT | 3 | nothing-to-spin-off

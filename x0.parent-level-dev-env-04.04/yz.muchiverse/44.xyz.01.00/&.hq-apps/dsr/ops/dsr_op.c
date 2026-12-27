@@ -201,7 +201,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "sweep")) snprintf(row, sizeof(row), "SWEEP|%d", !d.sweep);
     else if (!strcmp(verb, "sell-assets")) { int a = dsr_actor(&d); DsrCo *s = dsr_control(&d, c) ? c : a >= 0 ? &d.co[a] : 0; if (!s) why = "Pick a company you control."; else if (s->kind) why = "Banks and insurers have no business assets to sell."; else if (s->book * s->shares - s->cash < 10) why = "No business assets to sell."; else if (s->asset_month == d.month) why = "That company has dealt in assets this month."; else snprintf(row, sizeof(row), "CASSET|%s", s->tick); }
     else if (!strcmp(verb, "buy-assets")) { int s = dsr_seller(&d); if (!dsr_control(&d, c)) why = "Pick a company you control to buy the assets."; else if (s < 0) why = "Nothing is offered."; else if (c->asset_month == d.month) why = "That company has bought this month."; else snprintf(row, sizeof(row), "ASSET|%s|1", c->tick); }
-    else if (!strcmp(verb, "fin-spin")) why = "It owns no stock in a subsidiary to spin off.";
+    else if (!strcmp(verb, "fin-spin")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (dsr_spinsub(&d, d.pick) < 0) why = "It owns no stock in a subsidiary to spin off."; else snprintf(row, sizeof(row), "SPIN|%s", c->tick); }
     else if (!strcmp(verb, "ot-less") || !strcmp(verb, "ot-more")) {      /* at most a tenth of a quarter's earnings goes in at a time */
         long long q = c->book * d.grow * 3 / 1000, step = q / 10 > 0 ? q / 10 : 1;
         if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone.";

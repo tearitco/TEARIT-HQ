@@ -131,7 +131,7 @@ LINE |   and for a bank you control: call in and freeze loans.
 LINE | Bottom: research, profile, earnings, holdings, shareholders,
 LINE |   futures, options, recall search, my corporations.
 TOPIC | Not built yet
-LINE | These buttons are there but do nothing yet:
-LINE | Misc Menu, Antitrust Suit,
-LINE | Tax-Free Liquidation.
-LINE | Also missing: short selling and writing options.
+LINE | Misc Menu: Name Change, Offer To Sell Stock or Assets.
+LINE | Settings: law firm, popups, AutoSave, exercise and
+LINE | delivery switches, chart size, AutoPilot.
+LINE | Also missing: writing options.

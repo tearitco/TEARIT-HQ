@@ -564,6 +564,19 @@ static void dsr_marks(Dsr *d) {
         B->omark = B->price; }
 }
 
+/* spin-off: company p hands the stock it holds in s to its own shareholders, pro rata, with no tax; your cost moves with the value */
+static int dsr_spinsub(const Dsr *d, int p) { for (int j = 0; j < d->n; j++) if (d->co[p].own[j] > 0 && d->co[j].shares > 0) return j; return -1; }
+static void dsr_spin(Dsr *d, int p, int s) {
+    DsrCo *P = &d->co[p], *S = &d->co[s]; long long q = P->own[s], value = q * S->price, whole = P->price * P->shares, each = value / P->shares;
+    long long mine = q * P->held / P->shares, moved = whole > value ? P->paid * value / whole : P->paid;
+    S->held += mine; if (mine) { S->paid += moved; P->paid -= moved; }
+    for (int b = 0; b < DSR_BOTS; b++) S->bot[b] += q * P->bot[b] / P->shares;
+    for (int i = 0; i < d->n; i++) if (i != p && i != s && d->co[i].own[p]) { long long got = q * d->co[i].own[p] / P->shares; d->co[i].own[s] += got; S->corp += got; }
+    P->own[s] = 0; S->corp -= q; if (S->corp < 0) S->corp = 0;
+    P->book -= each; if (P->book < 1) P->book = 1;
+    P->price -= each; if (P->price < 1) P->price = 1;
+}
+
 /* tax-free liquidation (reference game's help): a company wholly owned by another in the same industry hands it everything,
  * with no tax. Returns the owner, or -1. */
 static int dsr_parent(const Dsr *d, int b) {
@@ -663,7 +676,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
     while (fgets(ln, sizeof(ln), f)) {
         dsr_settle(d);
         dsr_note(d);
-        { static const char *const costs[] = {"BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|", "OPT|", "OPTX|", "FUT|", "ISSUE|", "RETIRE|", "CBOND|", "LOAN|", "NLOAN|", "RUMOR|", "SWAP|", "SWAPX|", "SHORT|", "COVER|", "CBUY|", "CSELL|", "GREEN|", "MERGE|", "TFLIQ|", "ATRUST|", "LBO|",  "ASSET|"};
+        { static const char *const costs[] = {"BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|", "OPT|", "OPTX|", "FUT|", "ISSUE|", "RETIRE|", "CBOND|", "LOAN|", "NLOAN|", "RUMOR|", "SWAP|", "SWAPX|", "SHORT|", "COVER|", "CBUY|", "CSELL|", "GREEN|", "MERGE|", "TFLIQ|", "ATRUST|", "SPIN|", "LBO|",  "ASSET|"};
           for (int k = 0; k < (int)(sizeof(costs) / sizeof(costs[0])); k++) if (!strncmp(ln, costs[k], strlen(costs[k]))) { memcpy(d->held_note, d->last, sizeof(d->last)); d->last[0] = 0; d->pending = 1; break; } }
         dsr_sweep(d);      /* after the row before this one */
         if (sscanf(ln, "SWEEP|%lld", &qty) == 1) { d->sweep = qty != 0; snprintf(d->last, sizeof(d->last), "Sweep cash to repay loan: %s.", d->sweep ? "Yes" : "No"); continue; }
@@ -690,6 +703,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
             else if (kind[0] == 'M' && !dsr_mergewhy(d, a, b)) { dsr_merge(d, a, b); dsr_shorts(d); dsr_cover(d, &d->co[b], d->co[b].shorted); snprintf(d->last, sizeof(d->last), "%s merges with %s and owns all of it.", at, bt); }
             continue; }
         if (sscanf(ln, "TFLIQ|%11[^|\r\n]", tick) == 1) { int i = dsr_find(d, tick), a = i < 0 ? -1 : dsr_parent(d, i); if (a >= 0) { dsr_taxfree(d, a, i); snprintf(d->last, sizeof(d->last), "%s is folded into %s, tax free.", tick, d->co[a].tick); } continue; }
+        if (sscanf(ln, "SPIN|%11[^|\r\n]", tick) == 1) { int i = dsr_find(d, tick), s = i < 0 ? -1 : dsr_spinsub(d, i); if (s >= 0 && dsr_control(d, &d->co[i])) { snprintf(d->last, sizeof(d->last), "%s spins off its %s stock to its shareholders.", d->co[i].tick, d->co[s].tick); dsr_spin(d, i, s); } continue; }
         if (sscanf(ln, "ATRUST|%11[^|\r\n]", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0 && !dsr_trustwhy(d, i)) dsr_trust(d, i); continue; }
         if (sscanf(ln, "ADV|%11[^|]|%lld", tick, &qty) == 2) { int i = dsr_find(d, tick); if (i >= 0 && qty > 0 && qty <= d->cash && d->co[i].shares && dsr_control(d, &d->co[i])) { d->cash -= qty; d->co[i].adv += qty; dsr_cocash(&d->co[i], qty); snprintf(d->last, sizeof(d->last), "You advance %lld.%02lld to %s.", qty / 100, qty % 100, tick); } continue; }
         if (sscanf(ln, "RECALL|%11[^|]|%lld", tick, &qty) == 2) { int i = dsr_find(d, tick); if (i >= 0 && qty > 0 && qty <= d->co[i].adv && qty <= d->co[i].cash) { d->cash += qty; d->co[i].adv -= qty; dsr_cocash(&d->co[i], -qty); snprintf(d->last, sizeof(d->last), "%s repays you %lld.%02lld.", tick, qty / 100, qty % 100); } continue; }

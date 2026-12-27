@@ -171,7 +171,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         else { long long w = dsr_swpay(d, c, 1); LINE("%s %lld.%02lld%% on %s, %d months left", c->swlong ? "Receives" : "Pays", c->swfix / 100, c->swfix % 100, money(c->swn), c->swleft); LINE("At today's rate it %s %s a month", w < 0 ? "pays" : "gets", money(w < 0 ? -w : w)); }
     } else if (!strcmp(d->report, "file")) {
         *title = "FILE";
-        LINE("A saved game is kept under a number, 1 to 8.");
+        LINE("A saved game is kept under a number, 1 to 50.");
     } else if (!strcmp(d->report, "saveas")) {
         *title = "SAVE GAME AS";
         LINE("Pick a number. A saved game there is replaced.");
@@ -191,7 +191,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             value += m->held * m->price; paid += m->paid;
             if (n < 6) LINE("%s  %lld shares at %s = %s  (%s)", m->tick, m->held, money(m->price), money(m->held * m->price), pct(m->held * m->price, m->paid));
         }
-        for (int i = 0; i < d->n; i++) if (d->co[i].shorted && n++ < 6) LINE("%s  SHORT %lld shares, owing %s", d->co[i].tick, d->co[i].shorted, money(d->co[i].shorted * d->co[i].price));
+        for (int i = 0; i < d->n; i++) if (d->co[i].shorted && n < 7) LINE("%s  SHORT %lld shares, owing %s", d->co[i].tick, d->co[i].shorted, money(d->co[i].shorted * d->co[i].price));
         if (!value) LINE("You hold no shares."); else LINE("Total value %s, paid %s", money(value), money(paid));
     } else if (!strcmp(d->report, "market") || !strcmp(d->report, "recall")) {
         *title = "GENERAL RESEARCH MENU";
@@ -225,15 +225,15 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("%s  %s  %s  cap %s", m->tick, money(lo ? m->taxloss : m->cash), dsr_rating(m), money(m->price * m->shares));
         }
     } else if (!strcmp(d->report, "whoowns")) {
-        int n = 0;
+        int cnt = 0;
         *title = "WHO OWNS WHAT?";
         for (int i = 0; i < d->n; i++) {
             const DsrCo *m = &d->co[i];
-            for (int j = 0; j < d->n; j++) if (m->own[j] && d->co[j].shares && n++ < 7) LINE("%s owns %lld%% of %s (%s)", m->tick, m->own[j] * 100 / d->co[j].shares, d->co[j].tick, money(m->own[j] * d->co[j].price));
-            if (m->swleft && n++ < 7) LINE("%s has an interest rate swap, %d months left", m->tick, m->swleft);
-            if (m->shorted && n++ < 7) LINE("You are short %lld %s", m->shorted, m->tick);
+            for (int j = 0; j < d->n; j++) if (m->own[j] && d->co[j].shares && cnt++ < 7) LINE("%s owns %lld%% of %s (%s)", m->tick, m->own[j] * 100 / d->co[j].shares, d->co[j].tick, money(m->own[j] * d->co[j].price));
+            if (m->swleft && cnt++ < 7) LINE("%s has an interest rate swap, %d months left", m->tick, m->swleft);
+            if (m->shorted && cnt++ < 7) LINE("You are short %lld %s", m->shorted, m->tick);
         }
-        if (!n) LINE("No company owns stock or holds a swap yet.");
+        if (!cnt) LINE("No company owns stock or holds a swap yet.");
         if (n > 7) LINE("And %d more.", n - 7);
     } else if (!strcmp(d->report, "mshare")) {
         int used[DSR_MAX] = {0};
@@ -282,22 +282,22 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("%s  grows %lld%% a year  return %s", m->ind, sales ? g / sales : 4, roe);
         }
     } else if (!strcmp(d->report, "basis")) {
-        int n = 0; *title = "TAX BASIS INFO";
-        for (int i = 0; i < d->n; i++) if (d->co[i].held && n++ < 6) LINE("%s  cost %s  now %s", d->co[i].tick, money(d->co[i].paid), money(d->co[i].held * d->co[i].price));
-        if (!n) LINE("You hold no stock.");
+        int cnt = 0; *title = "TAX BASIS INFO";
+        for (int i = 0; i < d->n; i++) if (d->co[i].held && cnt++ < 6) LINE("%s  cost %s  now %s", d->co[i].tick, money(d->co[i].paid), money(d->co[i].held * d->co[i].price));
+        if (!cnt) LINE("You hold no stock.");
         LINE("%s: tax losses carried %s", c->tick, money(c->taxloss));
     } else if (!strcmp(d->report, "advances")) {
-        int n = 0; *title = "LIST ADVANCES TO CORPS.";
-        for (int i = 0; i < d->n; i++) if (d->co[i].adv && n++ < 7) LINE("%s owes you %s", d->co[i].tick, money(d->co[i].adv));
-        if (!n) LINE("No company owes you an advance.");
+        int cnt = 0; *title = "LIST ADVANCES TO CORPS.";
+        for (int i = 0; i < d->n; i++) if (d->co[i].adv && cnt++ < 7) LINE("%s owes you %s", d->co[i].tick, money(d->co[i].adv));
+        if (!cnt) LINE("No company owes you an advance.");
     } else if (!strcmp(d->report, "physical")) {
-        int n = 0; *title = "PHYSICAL COMMODITIES";
-        for (int k = 0; k < 5; k++) if (d->ah[k] && n++ < 7) LINE("You: %lld units of %s, cost %s", d->ah[k], dsr_kind[k].name, money(d->gcost[k]));
-        if (!n) LINE("You own no physical commodities.");
+        int cnt = 0; *title = "PHYSICAL COMMODITIES";
+        for (int k = 0; k < 5; k++) if (d->ah[k] && cnt++ < 7) LINE("You: %lld units of %s, cost %s", d->ah[k], dsr_kind[k].name, money(d->gcost[k]));
+        if (!cnt) LINE("You own no physical commodities.");
     } else if (!strcmp(d->report, "coport") || !strcmp(d->report, "coopt") || !strcmp(d->report, "cofut") || !strcmp(d->report, "cophys")) {
-        static char t[64]; int n = 0; const char *w = d->report[2] == 'p' && d->report[3] == 'o' ? "PORTFOLIO" : d->report[2] == 'o' ? "OPTIONS" : d->report[2] == 'f' ? "FUTURES CONTRACTS" : "PHYSICAL COMMODITIES";
+        static char t[64]; int cnt = 0; const char *w = d->report[2] == 'p' && d->report[3] == 'o' ? "PORTFOLIO" : d->report[2] == 'o' ? "OPTIONS" : d->report[2] == 'f' ? "FUTURES CONTRACTS" : "PHYSICAL COMMODITIES";
         snprintf(t, sizeof(t), "%s: %s", c->tick, w); *title = t;
-        if (w[1] == 'O') { for (int j = 0; j < d->n; j++) if (c->own[j] && n++ < 7) LINE("%s  %lld shares  %s", d->co[j].tick, c->own[j], money(c->own[j] * d->co[j].price)); if (!n) LINE("It owns no stock."); }
+        if (w[1] == 'O') { for (int j = 0; j < d->n; j++) if (c->own[j] && cnt++ < 7) LINE("%s  %lld shares  %s", d->co[j].tick, c->own[j], money(c->own[j] * d->co[j].price)); if (!cnt) LINE("It owns no stock."); }
         else LINE("Companies on this desk hold none of these yet.");
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
@@ -412,6 +412,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         } else LINE("%s is not a bank or an insurer.", c->name);
     } else if (!strcmp(d->report, "lbuy") || !strcmp(d->report, "lsell") || !strcmp(d->report, "lcall") || !strcmp(d->report, "lfreeze")) {
         static char t[96]; snprintf(t, sizeof(t), "%s: %s", d->report[1] == 'b' ? "LOANS OFFERED FOR SALE" : d->report[1] == 's' ? "SELL A BUSINESS LOAN" : d->report[1] == 'c' ? "CALL IN A LOAN (takes 50%)" : "FREEZE OR UNFREEZE", c->tick); *title = t;
+        if (c->kind != 1 || !dsr_control(d, c)) LINE("Only a bank you control can do this. %s is not one.", c->tick);
+        else LINE("Loans are listed below. None listed means none qualify.");
     } else if (!strcmp(d->report, "goods")) {
         *title = "TRADE COMMODITIES AND GOVERNMENT BONDS";
     } else if (!strcmp(d->report, "opt")) {
@@ -590,6 +592,7 @@ int main(int argc, char **argv) {
     else snprintf(pkg, sizeof(pkg), "%s/&.hq-apps/dsr", argv[1]);
     snprintf(ledger, sizeof(ledger), "%s/state/ledger.txt", pkg);
     struct stat st; long long seen = -1, last_day = now_ms();
+    if (argc > 3 && !strcmp(argv[3], "once")) { publish(pkg); return 0; }      /* for dsr_sweep_op: draw the screen text and leave */
     publish(pkg);
     if (clk_on) append_row(ledger, "CLOCK|off");      /* a window never opens with time already running */
     for (;;) {      /* the ledger only grows, so its size says whether there is anything new */

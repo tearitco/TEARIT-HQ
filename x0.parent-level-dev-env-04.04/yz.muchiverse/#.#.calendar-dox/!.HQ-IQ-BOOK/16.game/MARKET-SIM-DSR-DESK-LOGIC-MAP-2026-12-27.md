@@ -149,3 +149,6 @@ Company and player now have the two separate Entity Research Menus, same button 
 Settings: Sweep Cash to Repay Loan? (`sweep`, ledger `SWEEP|`, off in a new desk, kept across new games). Buy or Sell: Sell Corporate Assets (`sell-assets`): a company you control, not a bank or insurer, sells a tenth of its non-cash assets at a 10% loss, booked as a tax loss, sales down a tenth, one asset deal a month. Sizes are our own figures; the game also offers choosing the amount and scrapping.
 
 Buy or Sell also holds Buy Corporate Assets (opens the for-sale list) and Sell Corporate Assets. Clicked through by nav numbers on a test copy 2026-12-27: Advance, Recall, Diagram of Holdings, Credit Info, Sweep setting, Sell Corporate Assets (book value fell), both Entity Research Menus, Industrial Growth Rates.
+
+## Testing (2026-12-27)
+`&.hq-apps/dsr/tests/COVERAGE.pdl` records every action in 24 game states (4,728 cases, 0 bad) and which reference buttons are still MISSING. Spin-Off Subsidiary is now real (stock it holds goes to its shareholders, cost basis moves with value). Reports that came up blank (tax basis, who owns what, portfolio, advances, physical commodities) are fixed.
