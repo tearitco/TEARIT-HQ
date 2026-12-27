@@ -23,7 +23,7 @@ LINE | TICKER on: days pass. Settings changes how fast (1 to 100).
 LINE | A turn holds 5 transactions. After the fifth it ends.
 LINE | END TURN: the other players move and a few days pass.
 LINE | A refused action costs nothing.
-LINE | New game starts over. Companies: picks how many start.
+LINE | File: new, save and open games. Companies: how many start.
 TOPIC | Buying and selling
 LINE | Buy Stock buys 100 shares of the selected company (1% fee).
 LINE | Sell Stock lists what you own with gain or loss on each.

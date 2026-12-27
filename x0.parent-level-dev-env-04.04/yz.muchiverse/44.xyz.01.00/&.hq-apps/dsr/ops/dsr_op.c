@@ -6,6 +6,11 @@
 static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++) if (v[k] == now) return v[(k + 1) % n]; return v[0]; }
 
 #include "dsr_clock.h"
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
 /* bring the desk's house clock and the ledger to the same day. real_ms > 0 lets the clock run that long first. */
 static void clock_sync(const char *pkg, long long real_ms, int fresh) {
     char bin[4096], root[4096], state[4200], date[128] = "", rate[32] = "", ln[256], num[64], want[32];
@@ -47,6 +52,25 @@ static void clock_sync(const char *pkg, long long real_ms, int fresh) {
     if (dsr_run(bin, gd, date, sizeof date) == 0 && strlen(date) >= 10) { char path[4200]; snprintf(path, sizeof path, "%s/date.txt", root); if ((f = fopen(path, "w"))) { fprintf(f, "%.10s\n", date); fclose(f); } }
 }
 
+/* save and open: a saved game is a copy of the ledger, state/saves/game<N>.txt. Whatever is about to be replaced by
+ * Open or New Game is copied to before.txt first, so one press never loses the game. */
+static int copy_file(const char *from, const char *to) {
+    FILE *a = fopen(from, "rb"); if (!a) return 0;
+    FILE *b = fopen(to, "wb"); if (!b) { fclose(a); return 0; }
+    char buf[8192]; size_t k; int ok = 1;
+    while ((k = fread(buf, 1, sizeof buf, a)) > 0) if (fwrite(buf, 1, k, b) != k) ok = 0;
+    fclose(a); if (fclose(b)) ok = 0;
+    return ok;
+}
+static void saves_dir(const char *pkg, char *out, size_t sz) {
+    snprintf(out, sz, "%s/state/saves", pkg);
+#ifdef _WIN32
+    _mkdir(out);
+#else
+    mkdir(out, 0755);
+#endif
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir>\n"); return 2; }
     const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[160], path[4096]; const char *why = NULL;
@@ -65,6 +89,25 @@ int main(int argc, char **argv) {
     }
     else if (!strcmp(verb, "new")) snprintf
 (row, sizeof(row), "NEW|%d", d.next_n);
+    else if (!strcmp(verb, "save") || !strncmp(verb, "saveas-", 7) || !strncmp(verb, "load-", 5)) {
+        char dir[4096], led[4096], slot[4200], cur[4200], bak[4200]; int k = 0, load = verb[0] == 'l';
+        saves_dir(pkg, dir, sizeof dir); snprintf(led, sizeof led, "%s/state/ledger.txt", pkg); snprintf(cur, sizeof cur, "%s/current", dir); snprintf(bak, sizeof bak, "%s/before.txt", dir);
+        if (!strcmp(verb, "save")) { FILE *f = fopen(cur, "r"); if (f) { if (fscanf(f, "%d", &k) != 1) k = 0; fclose(f); } if (!k) k = 1; }
+        else if (!strcmp(verb, "load-before")) k = -1; else k = atoi(verb + (load ? 5 : 7));
+        if (k > 8 || (k < 1 && k != -1)) why = "No such game number.";
+        else {
+            if (k < 0) snprintf(slot, sizeof slot, "%s", bak); else snprintf(slot, sizeof slot, "%s/game%d.txt", dir, k);
+            if (load) {
+                FILE *f = fopen(slot, "rb");
+                if (!f) why = "That game number is empty."; else { fclose(f);
+                    char tmp[4200]; snprintf(tmp, sizeof tmp, "%s/loading.txt", dir);
+                    if (!copy_file(slot, tmp) || (copy_file(led, bak), !copy_file(tmp, led))) why = "Could not open that game.";
+                }
+            } else if (!copy_file(led, slot)) why = "Could not save the game.";
+            if (!why && k > 0) { FILE *f = fopen(cur, "w"); if (f) { fprintf(f, "%d\n", k); fclose(f); } }
+            if (!why) snprintf(row, sizeof(row), "%s|%d", load ? "LOADED" : "SAVED", k);
+        }
+    }
     else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, all */
         int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.all ? d.all : 1;
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
@@ -192,10 +235,11 @@ int main(int argc, char **argv) {
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
+    if (!why && !strcmp(verb, "new")) { char dir[4096], bak[4200]; saves_dir(pkg, dir, sizeof dir); snprintf(bak, sizeof bak, "%s/before.txt", dir); copy_file(path, bak); }
     FILE *f = fopen(path, "a+"); if (!f) { perror(path); return 1; }
     int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
     fseek(f, 0, SEEK_END);
     fprintf(f, "%s%s\n", half ? "\n" : "", row); fclose(f);
-    if (!why && (!strcmp(verb, "new") || !strcmp(verb, "end-turn") || !strcmp(verb, "month"))) clock_sync(pkg, 0, !strcmp(verb, "new"));
+    if (!why && (!strcmp(verb, "new") || !strcmp(verb, "end-turn") || !strcmp(verb, "month") || !strncmp(verb, "load-", 5))) clock_sync(pkg, 0, !strcmp(verb, "new") || !strncmp(verb, "load-", 5));
     return why ? 3 : 0;
 }

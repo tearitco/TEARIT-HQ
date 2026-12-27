@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -161,6 +162,15 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("%s: prime %lld.%02lld%%, long %lld.%02lld%%, short %lld.%02lld%%", c->tick, d->rate / 100, d->rate % 100, dsr_longy(d) / 100, dsr_longy(d) % 100, dsr_shorty(d) / 100, dsr_shorty(d) % 100);
         if (!c->swleft) LINE("Receive or pay today's rate as fixed, for a year");
         else { long long w = dsr_swpay(d, c, 1); LINE("%s %lld.%02lld%% on %s, %d months left", c->swlong ? "Receives" : "Pays", c->swfix / 100, c->swfix % 100, money(c->swn), c->swleft); LINE("At today's rate it %s %s a month", w < 0 ? "pays" : "gets", money(w < 0 ? -w : w)); }
+    } else if (!strcmp(d->report, "file")) {
+        *title = "FILE";
+        LINE("A saved game is kept under a number, 1 to 8.");
+    } else if (!strcmp(d->report, "saveas")) {
+        *title = "SAVE GAME AS";
+        LINE("Pick a number. A saved game there is replaced.");
+    } else if (!strcmp(d->report, "opengame")) {
+        *title = "OPEN SAVED GAME";
+        LINE("The game on screen is kept under Undo.");
     } else if (!strcmp(d->report, "earnings")) {
         *title = "EARNINGS REPORT";
         LINE("%s (%s)", c->name, c->tick);
@@ -309,6 +319,12 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strcmp(d.report, "saveas"), !strcmp(d.report, "opengame"));
+    for (int k = 1; k <= 8; k++) {      /* each number says when it was saved */
+        char sp[PB], when[32] = "empty"; struct stat ss; snprintf(sp, sizeof(sp), "%s/state/saves/game%d.txt", pkg, k);
+        if (!stat(sp, &ss)) { time_t t = ss.st_mtime; strftime(when, sizeof(when), "%m-%d %H:%M", localtime(&t)); }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "slot%d=Game %d  %s\n", k, k, when);
+    }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);

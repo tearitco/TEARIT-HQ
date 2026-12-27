@@ -96,3 +96,6 @@ Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`repo
 
 ## Interest Rate Swaps (Other Trans)
 `report-swaps`. For the company on screen, if you control it: `swap-<p|l|s>-<r|p>` (prime, long or short government rate; receive or pay fixed), `swapx` ends it. Rows `SWAP|`, `SWAPX|`. Our own simplifications: the notional is the company's net worth, the term is one year settled monthly, the other side always accepts at the current rate, and ending early settles the months left at today's rate. The reference game lets you choose amount and quarters and finds a counterparty who may counter.
+
+## File
+The first button on the top row (it was New game). `report-file`: New Game (`new`), Save Game (`save`, to the last number used, else 1), Save Game As (`saveas-1..8`), Open Saved Game (`load-1..8`, `load-before`). A save is a copy of the ledger in `state/saves/`. Opening or starting over first copies the current game to `before.txt` (Undo Open or New). The reference game has 50 numbers; we have 8. No startup screens yet, and no bankruptcy.

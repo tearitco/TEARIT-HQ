@@ -389,6 +389,8 @@ static int dsr_load(const char *pkg, Dsr *d) {
             continue;
         }
         if (sscanf(ln, "WATCH|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->co[i].watched = !d->co[i].watched; snprintf(d->last, sizeof(d->last), "%s %s the watch list.", d->co[i].tick, d->co[i].watched ? "added to" : "taken off"); } continue; }
+        if (!strncmp(ln, "SAVED|", 6)) { int k = atoi(ln + 6); d->report[0] = 0; snprintf(d->last, sizeof(d->last), "Saved as game %d.", k); continue; }
+        if (!strncmp(ln, "LOADED|", 7)) { int k = atoi(ln + 7); d->report[0] = 0; if (k > 0) snprintf(d->last, sizeof(d->last), "Game %d opened.", k); else snprintf(d->last, sizeof(d->last), "Earlier game brought back."); continue; }
         if (!strncmp(ln, "WFILL|", 6)) { int had = 0, add = 0; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0 || dsr_control(d, &d->co[i])) { had++; if (!d->co[i].watched) { d->co[i].watched = 1; add++; } }
             if (add) snprintf(d->last, sizeof(d->last), "%d of your stocks added to the watch list.", add); else snprintf(d->last, sizeof(d->last), "%s", had ? "All your stocks were already on the list." : "You do not own any stocks."); continue; }
         if (!strncmp(ln, "UNWATCH|", 8)) { for (int i = 0; i < d->n; i++) d->co[i].watched = 0; snprintf(d->last, sizeof(d->last), "Watch list cleared."); continue; }

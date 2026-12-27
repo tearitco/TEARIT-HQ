@@ -95,7 +95,7 @@
 </panel>
 <panel id="box-banner${zi}" class="box-${th}">
 <row class="toolbar ${tc}">
-<item label="New game" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
+<item label="File" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-file'"/>
 <item label="Companies: ${next_n}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
 <item label="Game Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
 <item label="Settings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-settings'"/>
@@ -175,6 +175,55 @@
 <text label="${news_title}" class="headline ${sz} ink-${th}"/>
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz} ink-${th}"/>
+</repeat>
+<repeat count="${show_fl}" bind="fl">
+<row class="toolbar ${tc}">
+<item label="New Game" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
+<item label="Save Game" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'save'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Save Game As" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-saveas'"/>
+<item label="Open Saved Game" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opengame'"/>
+</row>
+</repeat>
+<repeat count="${show_sa}" bind="sa">
+<row class="toolbar ${tc}">
+<item label="${slot1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-1'"/>
+<item label="${slot2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-2'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${slot3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-3'"/>
+<item label="${slot4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-4'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${slot5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-5'"/>
+<item label="${slot6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-6'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${slot7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-7'"/>
+<item label="${slot8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'saveas-8'"/>
+</row>
+</repeat>
+<repeat count="${show_og}" bind="og">
+<row class="toolbar ${tc}">
+<item label="${slot1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-1'"/>
+<item label="${slot2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-2'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${slot3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-3'"/>
+<item label="${slot4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-4'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${slot5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-5'"/>
+<item label="${slot6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-6'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${slot7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-7'"/>
+<item label="${slot8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-8'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Undo Open or New" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'load-before'"/>
+</row>
 </repeat>
 <repeat count="${show_sw}" bind="sw">
 <row class="toolbar ${tc}">
