@@ -266,7 +266,7 @@ static void publish(const char *pkg) {
         long long held = 0, sum = 0; int cheap = 0; char tape[400]; size_t t = 0; tape[0] = 0;
         for (int i = 0; i < d.n; i++) {
             held += d.co[i].held * d.co[i].price; sum += d.co[i].book ? d.co[i].price * 100 / d.co[i].book : 0; cheap += dsr_cheap(&d, &d.co[i]);
-            if (t < sizeof(tape) - 40) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s   ", d.co[i].tick, money(d.co[i].price));
+            if (t < sizeof(tape) - 40 && !(d.mid && t > 92)) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s  ", d.co[i].tick, money(d.co[i].price));      /* one line at the small size */
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(held + dsr_goods(&d)), money(d.cash + held + dsr_goods(&d)), d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }

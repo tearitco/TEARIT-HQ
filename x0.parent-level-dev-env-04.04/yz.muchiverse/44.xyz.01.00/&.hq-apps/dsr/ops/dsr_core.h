@@ -21,7 +21,7 @@ typedef struct { char tick[12], name[48]; long long price, book, price0, book0, 
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NA 7
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
-static const DsrKind dsr_kind[DSR_NA] = { {"Crude Oil", 8000, 10, 0}, {"Gold", 120000, 1, 0}, {"Silver", 1800, 50, 0}, {"Wheat", 500, 100, 0}, {"Corn", 400, 100, 0}, {"Long Govt Bond", 100000, 1, 7}, {"Short Govt Bond", 100000, 1, 5} };
+static const DsrKind dsr_kind[DSR_NA] = { {"Crude Oil", 8000, 10, 0}, {"Gold", 120000, 1, 0}, {"Silver", 1800, 50, 0}, {"Wheat", 500, 100, 0}, {"Corn", 400, 100, 0}, {"Long Bond", 100000, 1, 7}, {"Short Bond", 100000, 1, 5} };
 typedef struct {
     struct { int co, put, on; long long strike, qty, exp, cost; } opt[DSR_NOPT];      /* put and call options held */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
@@ -334,7 +334,7 @@ static void dsr_settle(Dsr *d) {
 
 static int dsr_load(const char *pkg, Dsr *d) {
     char path[4096], ln[256], verb[8], tick[12]; long long qty, cents;
-    memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100; d->speed = 50; d->shares = 1000; d->max_moves = 5; d->nbots = DSR_BOTS;
+    memset(d, 0, sizeof(*d)); d->lot = 100; d->step = 100000; d->near = 100; d->limit = 100; d->speed = 50; d->mid = 1; d->shares = 1000; d->max_moves = 5; d->nbots = DSR_BOTS;
     snprintf(path, sizeof(path), "%s/companies.pdl", pkg);
     FILE *f = fopen(path, "r"); if (!f) return 0;
     while (fgets(ln, sizeof(ln), f)) {
@@ -363,7 +363,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         { static const char *const costs[] = {"BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|", "OPT|", "OPTX|", "FUT|", "ISSUE|", "RETIRE|", "CBOND|", "LOAN|", "NLOAN|", "RUMOR|",  "ASSET|"};
           for (int k = 0; k < (int)(sizeof(costs) / sizeof(costs[0])); k++) if (!strncmp(ln, costs[k], strlen(costs[k]))) { memcpy(d->held_note, d->last, sizeof(d->last)); d->last[0] = 0; d->pending = 1; break; } }
         if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
-        if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look; dsr_reset(d, qty); d->look = look; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid; dsr_reset(d, qty); d->look = look; d->mid = mid; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         if (sscanf(ln, "LOOK|%lld", &qty) == 1) { if (qty >= 0 && qty < 4) d->look = (int)qty; continue; }      /* colours only */
         if (!strncmp(ln, "VIEW|", 5)) { d->mid = ln[5] == 'm'; continue; }
         if (!strncmp(ln, "CLOCK|on", 8)) { d->on = 1; snprintf(d->last, sizeof(d->last), "Ticker on."); continue; }

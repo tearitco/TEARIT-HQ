@@ -122,3 +122,6 @@ Harness 98/98; Bank Loans and Financing views checked on screen.
 
 ## Named bank loans (2026-12-27)
 A bank buys, sells, calls in half of and freezes loans to named companies. Rules and what is invented are in MARKET-SIM-DSR-DESK-LOGIC-MAP-2026-12-27.md. Harness 103/103. Seen on a test copy of the window; not played over many months.
+
+## Small window is the default (2026-12-27)
+The owner uses and tests the small size (1005x640), so check new menus there first. In the news box keep two buttons a row, about 25 characters a button; rows of three cut the words off. A width in dsr.css does not change a button inside a row.
