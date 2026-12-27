@@ -90,3 +90,6 @@ Choosing the desk from Toys again opens another window and leaves the open one a
 
 ## Financial Profile
 Three pages with a Next page button: `report-profile` (assets), `report-profile2` (liabilities and equity), `report-profile3` (price, range, shares, dividend, debt to equity). The order follows the reference game; it is not its full sheet: ordinary companies here have one line of business assets, and there are no yearly earnings per share or credit notes yet.
+
+## Watch list Fill and Chart
+Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) lists the last month ends as bars; it is our own drawing, not the high-low chart of the reference game.

@@ -382,6 +382,8 @@ static int dsr_load(const char *pkg, Dsr *d) {
             continue;
         }
         if (sscanf(ln, "WATCH|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->co[i].watched = !d->co[i].watched; snprintf(d->last, sizeof(d->last), "%s %s the watch list.", d->co[i].tick, d->co[i].watched ? "added to" : "taken off"); } continue; }
+        if (!strncmp(ln, "WFILL|", 6)) { int had = 0, add = 0; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0 || dsr_control(d, &d->co[i])) { had++; if (!d->co[i].watched) { d->co[i].watched = 1; add++; } }
+            if (add) snprintf(d->last, sizeof(d->last), "%d of your stocks added to the watch list.", add); else snprintf(d->last, sizeof(d->last), "%s", had ? "All your stocks were already on the list." : "You do not own any stocks."); continue; }
         if (!strncmp(ln, "UNWATCH|", 8)) { for (int i = 0; i < d->n; i++) d->co[i].watched = 0; snprintf(d->last, sizeof(d->last), "Watch list cleared."); continue; }
         if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { if (i != d->pick) d->prev = d->pick; d->pick = i; snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
         if (!strncmp(ln, "REFUSED|", 8)) { dsr_trim(ln); snprintf(d->last, sizeof(d->last), "%.100s", ln + 8); continue; }

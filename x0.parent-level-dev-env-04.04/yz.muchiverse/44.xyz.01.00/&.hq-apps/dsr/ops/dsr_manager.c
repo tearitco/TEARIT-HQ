@@ -149,6 +149,13 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("Shares %lld   Total value %s", sh, money(c->price * sh));
             LINE("Dividend a share %s   Debt to equity %s", money(c->div), money(eq ? (owed - c->reserve) * 100 / eq : 0));
         }
+    } else if (!strcmp(d->report, "chart")) {      /* Chart: the price month by month; the picture is the canvas under these lines */
+        long long lo = c->hp[0], hi = c->hp[0];
+        for (int i = 1; i < c->nh; i++) { if (c->hp[i] < lo) lo = c->hp[i]; if (c->hp[i] > hi) hi = c->hp[i]; }
+        *title = "STOCK CHART";
+        LINE("%s (%s)  now %s  low %s  high %s", c->name, c->tick, money(c->price), money(lo), money(hi));
+        for (int i = c->nh > 6 ? c->nh - 6 : 0; i < c->nh; i++) { char bar[41]; int k = hi > 0 ? (int)(c->hp[i] * 40 / hi) : 0; k = k < 1 ? 1 : k > 40 ? 40 : k; memset(bar, '|', (size_t)k); bar[k] = 0;
+            LINE("%s %s  %s", i == c->nh - 1 ? "latest" : "month ", bar, money(c->hp[i])); }
     } else if (!strcmp(d->report, "earnings")) {
         *title = "EARNINGS REPORT";
         LINE("%s (%s)", c->name, c->tick);

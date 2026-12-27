@@ -30,6 +30,8 @@ LINE | Sell Stock lists what you own with gain or loss on each.
 LINE | Buy or Sell: commodities, options, futures, corporate bonds.
 LINE | Borrow and Repay Loan move 1,000 at a time.
 LINE | Add or Delete puts a company on your watch list.
+LINE | Fill adds the stocks you own or control.
+LINE | Chart shows the price at recent month ends.
 TOPIC | Running a company
 LINE | Hold a quarter of the shares and you control the company.
 LINE | Management: elect yourself chief executive first.

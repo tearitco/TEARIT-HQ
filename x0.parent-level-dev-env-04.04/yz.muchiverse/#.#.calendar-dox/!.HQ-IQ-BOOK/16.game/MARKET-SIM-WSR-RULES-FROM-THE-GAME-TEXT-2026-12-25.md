@@ -184,3 +184,18 @@ transaction count yet, which is the biggest remaining difference in how it plays
 - Balance sheet: cash, subsidiary stock, options, government bonds, corporate bonds, business, consumer and mortgage loans, less bad debt reserves; long-term bonds, demand deposits, CDs, interbank debt (Fed funds), tax payable. Ratios include bad debt reserve and reserves to deposits. A bank sets the percent of net interest spent on advertising. It has no line of credit.
 
 **Insurer (balance sheet of AIG).** Cash, subsidiary stock, options, government and corporate bonds, subprime securities, index futures, commodity margin; bonds issued, bank loan, insurance policy reserves, tax payable, reserve for contingencies. So an insurer can hold futures. Its menus were not watched: the player does not control AIG or AFLAC, and Prudential (controlled) was selected when the screen was handed back.
+
+## Watched and read 2026-12-27: chart, watch list, insurer menus, swaps
+- **Chart:** its own window, "NAME (SYM) Stock Chart": monthly high-low bars over about five years, current price, CLOSE.
+- **Watch list** (help text): limit 15. Add/Delete works on the company on screen. Fill adds the stocks you own or control
+  ("All stocks you own or control were already on the list"); on a full list it asks "The list is full -- empty (clear)
+  list?". Clear asks before deleting all.
+- **Insurer Management menu:** Elect CEO, Resign, Change Managers, Set Dividend Payout, Set Productivity Spending, Set
+  Growth Rate, **Set Fund Advisor Fee**, Toggle AutoPilot. No Restructure or Antitrust button was on it.
+- **Insurer Other Transactions:** Harassing Lawsuit, Spread Rumors, Exercise Call, Exercise Put, Change Bank, Decrease
+  Earnings, Increase Earnings, Interest Rate Swaps, For Sale Items, **Buy Subprime Mortgages, Sell Subprime Mortgages**.
+- **Interest Rate Swaps window:** rate type (long government bond, short government bond, bank prime); **long = receive
+  the fixed rate, short = pay the fixed rate**; the current fixed rate is shown; notional up to 500,000 million;
+  beginning and final quarter/year. Buttons: OFFER (finds a counterparty, who may counter), SWAP INFO, VIEW LIST,
+  TERMINATE A CONTRACT (may cost a fee; none if you control both sides), EXIT. No offer was made.
+- **Misc Menu:** still would not open.

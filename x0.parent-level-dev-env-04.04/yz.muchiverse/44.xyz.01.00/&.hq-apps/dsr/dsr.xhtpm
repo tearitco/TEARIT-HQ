@@ -160,7 +160,7 @@
 <item label="Misc Menu" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Misc_Menu'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Chart" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Chart'"/>
+<item label="Chart" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-chart'"/>
 </row>
 </panel>
 <panel id="box-balance${zi}" class="box-${th}">
@@ -488,7 +488,7 @@
 <item label="Select" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'watched'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Fill" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'todo-Fill'"/>
+<item label="Fill" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fill'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Clear" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'unwatch'"/>

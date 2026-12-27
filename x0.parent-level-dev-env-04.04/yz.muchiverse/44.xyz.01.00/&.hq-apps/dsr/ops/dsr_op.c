@@ -166,6 +166,7 @@ int main(int argc, char **argv) {
     }
     else if (!strncmp(verb, "pick-", 5)) { if (dsr_find(&d, verb + 5) < 0) why = "No such company."; else snprintf(row, sizeof(row), "PICK|%s", verb + 5); }      /* from the Sell Stock list */
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
+    else if (!strcmp(verb, "fill")) snprintf(row, sizeof(row), "WFILL|all");      /* Fill: every stock you own or control */
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */
         int k = 1; while (k <= d.n && !d.co[(d.pick + k) % d.n].watched) k++;
