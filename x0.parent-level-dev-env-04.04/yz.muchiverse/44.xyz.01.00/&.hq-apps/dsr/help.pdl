@@ -52,6 +52,9 @@ LINE | then lets the first buy, sell, merge or greenmail.
 PAGE
 LINE | Tax-Free Liquidation folds a wholly owned company into
 LINE | its owner. Games can be saved under numbers 1 to 50.
+PAGE
+LINE | Antitrust Suit, under Management: your company sues one
+LINE | with over half of its industry. It may lose.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
 LINE | Management: elect yourself chief executive first.

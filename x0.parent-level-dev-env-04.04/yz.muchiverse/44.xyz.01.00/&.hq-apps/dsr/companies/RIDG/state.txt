@@ -3,3 +3,4 @@ price=3920
 book=3500
 industry=Utilities
 cash=210000
+sales=3150000

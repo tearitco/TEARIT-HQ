@@ -4,3 +4,4 @@ book=1900
 industry=Textiles
 cash=152000
 taxloss=228000
+sales=5700000

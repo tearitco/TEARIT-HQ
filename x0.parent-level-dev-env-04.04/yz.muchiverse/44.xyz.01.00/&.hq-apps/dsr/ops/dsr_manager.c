@@ -235,6 +235,24 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         }
         if (!n) LINE("No company owns stock or holds a swap yet.");
         if (n > 7) LINE("And %d more.", n - 7);
+    } else if (!strcmp(d->report, "mshare")) {
+        int used[DSR_MAX] = {0};
+        *title = "MARKET SHARE (20% and up)";
+        for (int k = 0; k < 8; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) if (!used[i] && dsr_share(d, i) >= 20 && (best < 0 || dsr_share(d, i) > dsr_share(d, best))) best = i;
+            if (best < 0) break; used[best] = 1;
+            LINE("%s  %d%%  %s  %s", d->co[best].tick, dsr_share(d, best), d->co[best].ind, dsr_rating(&d->co[best]));
+        }
+    } else if (!strcmp(d->report, "iproj")) {
+        static char t[64]; int used[DSR_MAX] = {0}; snprintf(t, sizeof(t), "INDUSTRY PROJECTION: %s", c->ind[0] ? c->ind : "none"); *title = t;
+        LINE("Share, growth, sales, spending level");
+        for (int k = 0; k < 7; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) if (!used[i] && d->co[i].shares && !strcmp(d->co[i].ind, c->ind) && (best < 0 || d->co[i].sales > d->co[best].sales)) best = i;
+            if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
+            LINE("%s  %d%%  %d%% a year  %s  %d", m->tick, dsr_share(d, best), m->growth > 0 ? m->growth : 4, money(m->sales), m->prod);
+        }
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
         LINE("Price/worth, credit, P/E, return, yield");

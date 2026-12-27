@@ -3,3 +3,4 @@ price=5325
 book=4100
 industry=Shipping
 cash=820000
+sales=4100000

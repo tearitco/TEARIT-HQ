@@ -4,3 +4,4 @@ book=1720
 kind=insurer
 industry=Insurance
 cash=602000
+sales=860000

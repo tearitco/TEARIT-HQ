@@ -135,3 +135,6 @@ This replaces the earlier note that Merger, Greenmail, Most Cash and Largest Tax
 
 ## Tax-free liquidation, Who Owns What, fifty save numbers
 Financing, Tax-Free Liquidation (`fin-taxfree`): only a company wholly owned by one of yours in the same industry. General, Who Owns What? (`report-whoowns`): company stock holdings, swaps, your shorts. File, Save As and Open: numbers 1 to 50, eight a page, More numbers for the next page. Still a dead button: Antitrust Suit (there is no market share to sue over).
+
+## Company sales, market share, antitrust
+Replaces the earlier "Antitrust Suit still dead" note. Each company has `sales=` (first drafted by a free worker, script-checked). General: Market Share (`report-mshare`), Industry Projection (`report-iproj`). Management, Antitrust Suit (`antitrust`): sues the company with over half the industry. Our own figures: fee one step, odds 2 x share - 60 (at most 95), win takes 10% of its net worth and 8% off its price, one a year. Not built: Industrial Growth Rates, law firm choice.

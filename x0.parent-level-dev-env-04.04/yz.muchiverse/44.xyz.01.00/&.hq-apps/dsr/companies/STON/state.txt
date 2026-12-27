@@ -4,3 +4,4 @@ book=4100
 kind=bank
 industry=Banking
 cash=1476000
+sales=12300000

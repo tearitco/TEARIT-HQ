@@ -3,3 +3,4 @@ price=4180
 book=2900
 industry=Food
 cash=319000
+sales=3480000

@@ -4,3 +4,4 @@ book=980
 industry=Mining
 cash=39200
 taxloss=196000
+sales=1960000

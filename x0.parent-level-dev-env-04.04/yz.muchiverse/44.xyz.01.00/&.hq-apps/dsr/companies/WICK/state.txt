@@ -3,3 +3,4 @@ price=1310
 book=1270
 industry=Household goods
 cash=63500
+sales=3810000
