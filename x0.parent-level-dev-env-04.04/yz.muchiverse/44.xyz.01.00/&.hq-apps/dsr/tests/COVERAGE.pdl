@@ -1,4 +1,4 @@
-RUN | 2026-12-27 05:10 | state=all | actions=197
+RUN | 2026-12-27 14:53 | state=all | actions=225
 REACHED | fresh | companies=24 next=24 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -23,7 +23,7 @@ TEST | fresh | end-turn | OK | TURN 1
 TEST | fresh | report-misc | OK | REPORT misc  
 TEST | fresh | report-chart | OK | REPORT chart  
 TEST | fresh | new | OK | NEW 24  
-TEST | fresh | save | OK | SAVED 50  
+TEST | fresh | save | REFUSED | dsr_op: No such game number.  
 TEST | fresh | report-saveas | OK | REPORT saveas  
 TEST | fresh | report-opengame | OK | REPORT opengame  
 TEST | fresh | saveas-1 | OK | SAVED 1  
@@ -38,9 +38,19 @@ TEST | fresh | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | fresh | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | fresh | speed | OK | SPEED 75  
-TEST | fresh | look | OK | LOOK 2  
 TEST | fresh | sweep | OK | SWEEP 1  
+TEST | fresh | look | OK | LOOK 2  
+TEST | fresh | set-5 | OK | SET 5 1  
+TEST | fresh | set-9 | OK | SET 9 1  
+TEST | fresh | set-6 | OK | SET 6 1  
+TEST | fresh | set-3 | OK | SET 3 1  
+TEST | fresh | set-8 | OK | SET 8 1  
+TEST | fresh | speed | OK | SPEED 75  
+TEST | fresh | set-0 | OK | SET 0 2  
+TEST | fresh | set-1 | OK | SET 1 1  
+TEST | fresh | set-2 | OK | SET 2 1  
+TEST | fresh | set-4 | OK | SET 4 1  
+TEST | fresh | set-7 | OK | SET 7 1  
 TEST | fresh | report-growth | OK | REPORT growth  
 TEST | fresh | report-mshare | OK | REPORT mshare  
 TEST | fresh | report-iproj | OK | REPORT iproj  
@@ -63,6 +73,9 @@ TEST | fresh | filt-6 | OK | FILT 6
 TEST | fresh | filt-7 | OK | FILT 7  
 TEST | fresh | report-results | OK | REPORT results  
 TEST | fresh | filt-x | OK | FILT -1  
+TEST | fresh | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | fresh | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | fresh | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -76,6 +89,7 @@ TEST | fresh | mgt-div | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | fresh | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | fresh | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | fin-startup | OK | STARTUP 200000  
 TEST | fresh | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | fresh | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -128,12 +142,14 @@ TEST | fresh | report-basis | OK | REPORT basis
 TEST | fresh | report-coopt | OK | REPORT coopt  
 TEST | fresh | report-cofut | OK | REPORT cofut  
 TEST | fresh | report-cophys | OK | REPORT cophys  
+TEST | fresh | report-enotes | OK | REPORT enotes  
 TEST | fresh | report-portfolio | OK | REPORT portfolio  
 TEST | fresh | report-advances | OK | REPORT advances  
 TEST | fresh | report-options | OK | REPORT options  
 TEST | fresh | report-futures | OK | REPORT futures  
 TEST | fresh | report-physical | OK | REPORT physical  
 TEST | fresh | report-corps | OK | REPORT corps  
+TEST | fresh | report-pnotes | OK | REPORT pnotes  
 TEST | fresh | report-lbuy | OK | REPORT lbuy  
 TEST | fresh | report-lsell | OK | REPORT lsell  
 TEST | fresh | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -145,6 +161,7 @@ TEST | fresh | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of 
 TEST | fresh | report-lcall | OK | REPORT lcall  
 TEST | fresh | report-lfreeze | OK | REPORT lfreeze  
 TEST | fresh | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | fresh | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | fresh | abuy-0 | OK | ABUY 0 10 8000  
 TEST | fresh | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | fresh | abuy-1 | OK | ABUY 1 1 120000  
@@ -159,6 +176,16 @@ TEST | fresh | abuy-5 | OK | ABUY 5 1 100000
 TEST | fresh | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | fresh | abuy-6 | OK | ABUY 6 1 100000  
 TEST | fresh | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | fresh | wcall-1 | OK | OPTW NIMB C 1 2450 50 10  
+TEST | fresh | wput-1 | OK | OPTW NIMB P 1 2450 50 10  
+TEST | fresh | wcall-3 | OK | OPTW NIMB C 3 2450 119 10  
+TEST | fresh | wput-3 | OK | OPTW NIMB P 3 2450 119 10  
+TEST | fresh | wcall-6 | OK | OPTW NIMB C 6 2450 192 10  
+TEST | fresh | wput-6 | OK | OPTW NIMB P 6 2450 192 10  
+TEST | fresh | wcall-12 | OK | OPTW NIMB C 12 2450 287 10  
+TEST | fresh | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
+TEST | fresh | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | fresh | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | fresh | call-1 | OK | OPT NIMB C 1 2450 50 10  
 TEST | fresh | call-3 | OK | OPT NIMB C 3 2450 119 10  
 TEST | fresh | call-6 | OK | OPT NIMB C 6 2450 192 10  
@@ -167,8 +194,8 @@ TEST | fresh | put-1 | OK | OPT NIMB P 1 2450 50 10
 TEST | fresh | put-3 | OK | OPT NIMB P 3 2450 119 10  
 TEST | fresh | put-6 | OK | OPT NIMB P 6 2450 192 10  
 TEST | fresh | put-12 | OK | OPT NIMB P 12 2450 287 10  
-TEST | fresh | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | fresh | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | fresh | opt-sell-call | OK | REPORT write  
+TEST | fresh | opt-sell-put | OK | REPORT write  
 TEST | fresh | fbuy-0 | OK | FUT 0 1 8000  
 TEST | fresh | fsell-0 | OK | FUT 0 -1 8000  
 TEST | fresh | fbuy-1 | OK | FUT 1 1 120000  
@@ -179,6 +206,7 @@ TEST | fresh | fbuy-3 | OK | FUT 3 1 500
 TEST | fresh | fsell-3 | OK | FUT 3 -1 500  
 TEST | fresh | fbuy-4 | OK | FUT 4 1 400  
 TEST | fresh | fsell-4 | OK | FUT 4 -1 400  
+TEST | fresh | report-recalls | OK | REPORT search  
 TEST | fresh | watch | OK | WATCH NIMB  
 TEST | fresh | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | fresh | fill | OK | WFILL all  
@@ -221,7 +249,7 @@ TEST | control | end-turn | OK | TURN 1
 TEST | control | report-misc | OK | REPORT misc  
 TEST | control | report-chart | OK | REPORT chart  
 TEST | control | new | OK | NEW 24  
-TEST | control | save | OK | SAVED 50  
+TEST | control | save | REFUSED | dsr_op: No such game number.  
 TEST | control | report-saveas | OK | REPORT saveas  
 TEST | control | report-opengame | OK | REPORT opengame  
 TEST | control | saveas-1 | OK | SAVED 1  
@@ -236,9 +264,19 @@ TEST | control | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | control | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | control | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | control | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | control | speed | OK | SPEED 75  
-TEST | control | look | OK | LOOK 2  
 TEST | control | sweep | OK | SWEEP 1  
+TEST | control | look | OK | LOOK 2  
+TEST | control | set-5 | OK | SET 5 1  
+TEST | control | set-9 | OK | SET 9 1  
+TEST | control | set-6 | OK | SET 6 1  
+TEST | control | set-3 | OK | SET 3 1  
+TEST | control | set-8 | OK | SET 8 1  
+TEST | control | speed | OK | SPEED 75  
+TEST | control | set-0 | OK | SET 0 2  
+TEST | control | set-1 | OK | SET 1 1  
+TEST | control | set-2 | OK | SET 2 1  
+TEST | control | set-4 | OK | SET 4 1  
+TEST | control | set-7 | OK | SET 7 1  
 TEST | control | report-growth | OK | REPORT growth  
 TEST | control | report-mshare | OK | REPORT mshare  
 TEST | control | report-iproj | OK | REPORT iproj  
@@ -261,6 +299,9 @@ TEST | control | filt-6 | OK | FILT 6
 TEST | control | filt-7 | OK | FILT 7  
 TEST | control | report-results | OK | REPORT results  
 TEST | control | filt-x | OK | FILT -1  
+TEST | control | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | control | sale-stock | OK | OSTOCK NIMB 100  
+TEST | control | sale-assets | OK | OASSET NIMB  
 TEST | control | split-2 | OK | SPLIT NIMB 2  
 TEST | control | split-4 | OK | SPLIT NIMB 4  
 TEST | control | rsplit-10 | OK | SPLIT NIMB -10  
@@ -274,6 +315,7 @@ TEST | control | mgt-div | OK | MGT NIMB div 50
 TEST | control | mgt-prod | OK | MGT NIMB prod 2  
 TEST | control | mgt-growth | OK | MGT NIMB growth 5  
 TEST | control | mgt-fire | OK | FIRE NIMB  
+TEST | control | pilot | OK | PILOT NIMB  
 TEST | control | fin-startup | OK | STARTUP 200000  
 TEST | control | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | control | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -326,12 +368,14 @@ TEST | control | report-basis | OK | REPORT basis
 TEST | control | report-coopt | OK | REPORT coopt  
 TEST | control | report-cofut | OK | REPORT cofut  
 TEST | control | report-cophys | OK | REPORT cophys  
+TEST | control | report-enotes | OK | REPORT enotes  
 TEST | control | report-portfolio | OK | REPORT portfolio  
 TEST | control | report-advances | OK | REPORT advances  
 TEST | control | report-options | OK | REPORT options  
 TEST | control | report-futures | OK | REPORT futures  
 TEST | control | report-physical | OK | REPORT physical  
 TEST | control | report-corps | OK | REPORT corps  
+TEST | control | report-pnotes | OK | REPORT pnotes  
 TEST | control | report-lbuy | OK | REPORT lbuy  
 TEST | control | report-lsell | OK | REPORT lsell  
 TEST | control | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -343,6 +387,7 @@ TEST | control | loan-s-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | control | report-lcall | OK | REPORT lcall  
 TEST | control | report-lfreeze | OK | REPORT lfreeze  
 TEST | control | buy-assets | OK | ASSET NIMB 1  
+TEST | control | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | control | abuy-0 | OK | ABUY 0 10 8000  
 TEST | control | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | control | abuy-1 | OK | ABUY 1 1 120000  
@@ -357,6 +402,16 @@ TEST | control | abuy-5 | OK | ABUY 5 1 100000
 TEST | control | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | control | abuy-6 | OK | ABUY 6 1 100000  
 TEST | control | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | control | wcall-1 | OK | OPTW NIMB C 1 2450 50 10  
+TEST | control | wput-1 | OK | OPTW NIMB P 1 2450 50 10  
+TEST | control | wcall-3 | OK | OPTW NIMB C 3 2450 119 10  
+TEST | control | wput-3 | OK | OPTW NIMB P 3 2450 119 10  
+TEST | control | wcall-6 | OK | OPTW NIMB C 6 2450 192 10  
+TEST | control | wput-6 | OK | OPTW NIMB P 6 2450 192 10  
+TEST | control | wcall-12 | OK | OPTW NIMB C 12 2450 287 10  
+TEST | control | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
+TEST | control | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | control | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | control | call-1 | OK | OPT NIMB C 1 2450 50 10  
 TEST | control | call-3 | OK | OPT NIMB C 3 2450 119 10  
 TEST | control | call-6 | OK | OPT NIMB C 6 2450 192 10  
@@ -365,8 +420,8 @@ TEST | control | put-1 | OK | OPT NIMB P 1 2450 50 10
 TEST | control | put-3 | OK | OPT NIMB P 3 2450 119 10  
 TEST | control | put-6 | OK | OPT NIMB P 6 2450 192 10  
 TEST | control | put-12 | OK | OPT NIMB P 12 2450 287 10  
-TEST | control | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | control | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | control | opt-sell-call | OK | REPORT write  
+TEST | control | opt-sell-put | OK | REPORT write  
 TEST | control | fbuy-0 | OK | FUT 0 1 8000  
 TEST | control | fsell-0 | OK | FUT 0 -1 8000  
 TEST | control | fbuy-1 | OK | FUT 1 1 120000  
@@ -377,6 +432,7 @@ TEST | control | fbuy-3 | OK | FUT 3 1 500
 TEST | control | fsell-3 | OK | FUT 3 -1 500  
 TEST | control | fbuy-4 | OK | FUT 4 1 400  
 TEST | control | fsell-4 | OK | FUT 4 -1 400  
+TEST | control | report-recalls | OK | REPORT search  
 TEST | control | watch | OK | WATCH NIMB  
 TEST | control | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | control | fill | OK | WFILL all  
@@ -419,7 +475,7 @@ TEST | month3 | end-turn | OK | TURN 4
 TEST | month3 | report-misc | OK | REPORT misc  
 TEST | month3 | report-chart | OK | REPORT chart  
 TEST | month3 | new | OK | NEW 24  
-TEST | month3 | save | OK | SAVED 50  
+TEST | month3 | save | REFUSED | dsr_op: No such game number.  
 TEST | month3 | report-saveas | OK | REPORT saveas  
 TEST | month3 | report-opengame | OK | REPORT opengame  
 TEST | month3 | saveas-1 | OK | SAVED 1  
@@ -434,9 +490,19 @@ TEST | month3 | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | month3 | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | month3 | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | month3 | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | month3 | speed | OK | SPEED 75  
-TEST | month3 | look | OK | LOOK 2  
 TEST | month3 | sweep | OK | SWEEP 1  
+TEST | month3 | look | OK | LOOK 2  
+TEST | month3 | set-5 | OK | SET 5 1  
+TEST | month3 | set-9 | OK | SET 9 1  
+TEST | month3 | set-6 | OK | SET 6 1  
+TEST | month3 | set-3 | OK | SET 3 1  
+TEST | month3 | set-8 | OK | SET 8 1  
+TEST | month3 | speed | OK | SPEED 75  
+TEST | month3 | set-0 | OK | SET 0 2  
+TEST | month3 | set-1 | OK | SET 1 1  
+TEST | month3 | set-2 | OK | SET 2 1  
+TEST | month3 | set-4 | OK | SET 4 1  
+TEST | month3 | set-7 | OK | SET 7 1  
 TEST | month3 | report-growth | OK | REPORT growth  
 TEST | month3 | report-mshare | OK | REPORT mshare  
 TEST | month3 | report-iproj | OK | REPORT iproj  
@@ -459,6 +525,9 @@ TEST | month3 | filt-6 | OK | FILT 6
 TEST | month3 | filt-7 | OK | FILT 7  
 TEST | month3 | report-results | OK | REPORT results  
 TEST | month3 | filt-x | OK | FILT -1  
+TEST | month3 | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | month3 | sale-stock | OK | OSTOCK NIMB 100  
+TEST | month3 | sale-assets | OK | OASSET NIMB  
 TEST | month3 | split-2 | OK | SPLIT NIMB 2  
 TEST | month3 | split-4 | OK | SPLIT NIMB 4  
 TEST | month3 | rsplit-10 | OK | SPLIT NIMB -10  
@@ -472,6 +541,7 @@ TEST | month3 | mgt-div | OK | MGT NIMB div 50
 TEST | month3 | mgt-prod | OK | MGT NIMB prod 2  
 TEST | month3 | mgt-growth | OK | MGT NIMB growth 5  
 TEST | month3 | mgt-fire | OK | FIRE NIMB  
+TEST | month3 | pilot | OK | PILOT NIMB  
 TEST | month3 | fin-startup | OK | STARTUP 200000  
 TEST | month3 | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | month3 | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -524,12 +594,14 @@ TEST | month3 | report-basis | OK | REPORT basis
 TEST | month3 | report-coopt | OK | REPORT coopt  
 TEST | month3 | report-cofut | OK | REPORT cofut  
 TEST | month3 | report-cophys | OK | REPORT cophys  
+TEST | month3 | report-enotes | OK | REPORT enotes  
 TEST | month3 | report-portfolio | OK | REPORT portfolio  
 TEST | month3 | report-advances | OK | REPORT advances  
 TEST | month3 | report-options | OK | REPORT options  
 TEST | month3 | report-futures | OK | REPORT futures  
 TEST | month3 | report-physical | OK | REPORT physical  
 TEST | month3 | report-corps | OK | REPORT corps  
+TEST | month3 | report-pnotes | OK | REPORT pnotes  
 TEST | month3 | report-lbuy | OK | REPORT lbuy  
 TEST | month3 | report-lsell | OK | REPORT lsell  
 TEST | month3 | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -541,6 +613,7 @@ TEST | month3 | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of
 TEST | month3 | report-lcall | OK | REPORT lcall  
 TEST | month3 | report-lfreeze | OK | REPORT lfreeze  
 TEST | month3 | buy-assets | OK | ASSET NIMB 1  
+TEST | month3 | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | month3 | abuy-0 | OK | ABUY 0 10 7831  
 TEST | month3 | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | month3 | abuy-1 | OK | ABUY 1 1 118866  
@@ -555,6 +628,16 @@ TEST | month3 | abuy-5 | OK | ABUY 5 1 96551
 TEST | month3 | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | month3 | abuy-6 | OK | ABUY 6 1 98500  
 TEST | month3 | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | month3 | wcall-1 | OK | OPTW NIMB C 1 2495 51 10  
+TEST | month3 | wput-1 | OK | OPTW NIMB P 1 2495 51 10  
+TEST | month3 | wcall-3 | OK | OPTW NIMB C 3 2495 121 10  
+TEST | month3 | wput-3 | OK | OPTW NIMB P 3 2495 121 10  
+TEST | month3 | wcall-6 | OK | OPTW NIMB C 6 2495 195 10  
+TEST | month3 | wput-6 | OK | OPTW NIMB P 6 2495 195 10  
+TEST | month3 | wcall-12 | OK | OPTW NIMB C 12 2495 292 10  
+TEST | month3 | wput-12 | OK | OPTW NIMB P 12 2495 292 10  
+TEST | month3 | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | month3 | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | month3 | call-1 | OK | OPT NIMB C 1 2495 51 10  
 TEST | month3 | call-3 | OK | OPT NIMB C 3 2495 121 10  
 TEST | month3 | call-6 | OK | OPT NIMB C 6 2495 195 10  
@@ -563,8 +646,8 @@ TEST | month3 | put-1 | OK | OPT NIMB P 1 2495 51 10
 TEST | month3 | put-3 | OK | OPT NIMB P 3 2495 121 10  
 TEST | month3 | put-6 | OK | OPT NIMB P 6 2495 195 10  
 TEST | month3 | put-12 | OK | OPT NIMB P 12 2495 292 10  
-TEST | month3 | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | month3 | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | month3 | opt-sell-call | OK | REPORT write  
+TEST | month3 | opt-sell-put | OK | REPORT write  
 TEST | month3 | fbuy-0 | OK | FUT 0 1 7831  
 TEST | month3 | fsell-0 | OK | FUT 0 -1 7831  
 TEST | month3 | fbuy-1 | OK | FUT 1 1 118866  
@@ -575,6 +658,7 @@ TEST | month3 | fbuy-3 | OK | FUT 3 1 489
 TEST | month3 | fsell-3 | OK | FUT 3 -1 489  
 TEST | month3 | fbuy-4 | OK | FUT 4 1 411  
 TEST | month3 | fsell-4 | OK | FUT 4 -1 411  
+TEST | month3 | report-recalls | OK | REPORT search  
 TEST | month3 | watch | OK | WATCH NIMB  
 TEST | month3 | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | month3 | fill | OK | WFILL all  
@@ -593,7 +677,7 @@ TEST | month3 | report-help2 | OK | REPORT help2
 TEST | month3 | report-help3 | OK | REPORT help3  
 TEST | month3 | report-help4 | OK | REPORT help4  
 TEST | month3 | report-help5 | OK | REPORT help5  
-REACHED | quarter | companies=24 next=24 month=3 cash=414652 debt=0 worth=1022492 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=24 short=0 cocash=284000 shares=1000  
+REACHED | quarter | companies=24 next=24 month=3 cash=409352 debt=0 worth=1017192 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=24 short=0 cocash=284000 shares=1000  
 TEST | quarter | report-file | OK | REPORT file  
 TEST | quarter | size | OK | SIZE 1  
 TEST | quarter | report-gameopt | OK | REPORT gameopt  
@@ -617,7 +701,7 @@ TEST | quarter | end-turn | OK | TURN 52
 TEST | quarter | report-misc | OK | REPORT misc  
 TEST | quarter | report-chart | OK | REPORT chart  
 TEST | quarter | new | OK | NEW 24  
-TEST | quarter | save | OK | SAVED 50  
+TEST | quarter | save | REFUSED | dsr_op: No such game number.  
 TEST | quarter | report-saveas | OK | REPORT saveas  
 TEST | quarter | report-opengame | OK | REPORT opengame  
 TEST | quarter | saveas-1 | OK | SAVED 1  
@@ -632,9 +716,19 @@ TEST | quarter | swap-l-p | OK | SWAP NIMB l 0 2624000 725
 TEST | quarter | swap-s-r | OK | SWAP NIMB s 1 2624000 650  
 TEST | quarter | swap-s-p | OK | SWAP NIMB s 0 2624000 650  
 TEST | quarter | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | quarter | speed | OK | SPEED 75  
-TEST | quarter | look | OK | LOOK 2  
 TEST | quarter | sweep | OK | SWEEP 1  
+TEST | quarter | look | OK | LOOK 2  
+TEST | quarter | set-5 | OK | SET 5 1  
+TEST | quarter | set-9 | OK | SET 9 1  
+TEST | quarter | set-6 | OK | SET 6 1  
+TEST | quarter | set-3 | OK | SET 3 1  
+TEST | quarter | set-8 | OK | SET 8 1  
+TEST | quarter | speed | OK | SPEED 75  
+TEST | quarter | set-0 | OK | SET 0 2  
+TEST | quarter | set-1 | OK | SET 1 1  
+TEST | quarter | set-2 | OK | SET 2 1  
+TEST | quarter | set-4 | OK | SET 4 1  
+TEST | quarter | set-7 | OK | SET 7 1  
 TEST | quarter | report-growth | OK | REPORT growth  
 TEST | quarter | report-mshare | OK | REPORT mshare  
 TEST | quarter | report-iproj | OK | REPORT iproj  
@@ -657,6 +751,9 @@ TEST | quarter | filt-6 | OK | FILT 6
 TEST | quarter | filt-7 | OK | FILT 7  
 TEST | quarter | report-results | OK | REPORT results  
 TEST | quarter | filt-x | OK | FILT -1  
+TEST | quarter | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | quarter | sale-stock | OK | OSTOCK NIMB 100  
+TEST | quarter | sale-assets | OK | OASSET NIMB  
 TEST | quarter | split-2 | OK | SPLIT NIMB 2  
 TEST | quarter | split-4 | OK | SPLIT NIMB 4  
 TEST | quarter | rsplit-10 | OK | SPLIT NIMB -10  
@@ -670,6 +767,7 @@ TEST | quarter | mgt-div | OK | MGT NIMB div 50
 TEST | quarter | mgt-prod | OK | MGT NIMB prod 2  
 TEST | quarter | mgt-growth | OK | MGT NIMB growth 5  
 TEST | quarter | mgt-fire | OK | FIRE NIMB  
+TEST | quarter | pilot | OK | PILOT NIMB  
 TEST | quarter | fin-startup | OK | STARTUP 200000  
 TEST | quarter | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | quarter | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -722,12 +820,14 @@ TEST | quarter | report-basis | OK | REPORT basis
 TEST | quarter | report-coopt | OK | REPORT coopt  
 TEST | quarter | report-cofut | OK | REPORT cofut  
 TEST | quarter | report-cophys | OK | REPORT cophys  
+TEST | quarter | report-enotes | OK | REPORT enotes  
 TEST | quarter | report-portfolio | OK | REPORT portfolio  
 TEST | quarter | report-advances | OK | REPORT advances  
 TEST | quarter | report-options | OK | REPORT options  
 TEST | quarter | report-futures | OK | REPORT futures  
 TEST | quarter | report-physical | OK | REPORT physical  
 TEST | quarter | report-corps | OK | REPORT corps  
+TEST | quarter | report-pnotes | OK | REPORT pnotes  
 TEST | quarter | report-lbuy | OK | REPORT lbuy  
 TEST | quarter | report-lsell | OK | REPORT lsell  
 TEST | quarter | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -739,6 +839,7 @@ TEST | quarter | loan-s-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | quarter | report-lcall | OK | REPORT lcall  
 TEST | quarter | report-lfreeze | OK | REPORT lfreeze  
 TEST | quarter | buy-assets | OK | ASSET NIMB 1  
+TEST | quarter | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | quarter | abuy-0 | OK | ABUY 0 10 8015  
 TEST | quarter | asell-0 | OK | ASELL 0 10 8015  
 TEST | quarter | abuy-1 | OK | ABUY 1 1 114651  
@@ -753,6 +854,16 @@ TEST | quarter | abuy-5 | OK | ABUY 5 1 96551
 TEST | quarter | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | quarter | abuy-6 | OK | ABUY 6 1 98500  
 TEST | quarter | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | quarter | wcall-1 | OK | OPTW NIMB C 1 2620 54 10  
+TEST | quarter | wput-1 | OK | OPTW NIMB P 1 2620 54 10  
+TEST | quarter | wcall-3 | OK | OPTW NIMB C 3 2620 127 10  
+TEST | quarter | wput-3 | OK | OPTW NIMB P 3 2620 127 10  
+TEST | quarter | wcall-6 | OK | OPTW NIMB C 6 2620 205 10  
+TEST | quarter | wput-6 | OK | OPTW NIMB P 6 2620 205 10  
+TEST | quarter | wcall-12 | OK | OPTW NIMB C 12 2620 307 10  
+TEST | quarter | wput-12 | OK | OPTW NIMB P 12 2620 307 10  
+TEST | quarter | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | quarter | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | quarter | call-1 | OK | OPT NIMB C 1 2620 54 10  
 TEST | quarter | call-3 | OK | OPT NIMB C 3 2620 127 10  
 TEST | quarter | call-6 | OK | OPT NIMB C 6 2620 205 10  
@@ -762,7 +873,7 @@ TEST | quarter | put-3 | OK | OPT NIMB P 3 2620 127 10
 TEST | quarter | put-6 | OK | OPT NIMB P 6 2620 205 10  
 TEST | quarter | put-12 | OK | OPT NIMB P 12 2620 307 10  
 TEST | quarter | opt-sell-call | OK | OPTX 0 S  
-TEST | quarter | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | quarter | opt-sell-put | OK | REPORT write  
 TEST | quarter | fbuy-0 | OK | FUT 0 1 8015  
 TEST | quarter | fsell-0 | OK | FUT 0 -1 8015  
 TEST | quarter | fbuy-1 | OK | FUT 1 1 114651  
@@ -773,6 +884,7 @@ TEST | quarter | fbuy-3 | OK | FUT 3 1 489
 TEST | quarter | fsell-3 | OK | FUT 3 -1 489  
 TEST | quarter | fbuy-4 | OK | FUT 4 1 386  
 TEST | quarter | fsell-4 | OK | FUT 4 -1 386  
+TEST | quarter | report-recalls | OK | REPORT search  
 TEST | quarter | watch | OK | WATCH NIMB  
 TEST | quarter | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | quarter | fill | OK | WFILL all  
@@ -791,7 +903,7 @@ TEST | quarter | report-help2 | OK | REPORT help2
 TEST | quarter | report-help3 | OK | REPORT help3  
 TEST | quarter | report-help4 | OK | REPORT help4  
 TEST | quarter | report-help5 | OK | REPORT help5  
-REACHED | longrun | companies=24 next=24 month=14 cash=465092 debt=0 worth=1059002 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=24 short=0 cocash=372000 shares=1000  
+REACHED | longrun | companies=24 next=24 month=14 cash=414192 debt=0 worth=1008102 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=24 short=0 cocash=372000 shares=1000  
 TEST | longrun | report-file | OK | REPORT file  
 TEST | longrun | size | OK | SIZE 1  
 TEST | longrun | report-gameopt | OK | REPORT gameopt  
@@ -815,7 +927,7 @@ TEST | longrun | end-turn | OK | TURN 222
 TEST | longrun | report-misc | OK | REPORT misc  
 TEST | longrun | report-chart | OK | REPORT chart  
 TEST | longrun | new | OK | NEW 24  
-TEST | longrun | save | OK | SAVED 50  
+TEST | longrun | save | REFUSED | dsr_op: No such game number.  
 TEST | longrun | report-saveas | OK | REPORT saveas  
 TEST | longrun | report-opengame | OK | REPORT opengame  
 TEST | longrun | saveas-1 | OK | SAVED 1  
@@ -830,9 +942,19 @@ TEST | longrun | swap-l-p | OK | SWAP NIMB l 0 2712000 754
 TEST | longrun | swap-s-r | OK | SWAP NIMB s 1 2712000 679  
 TEST | longrun | swap-s-p | OK | SWAP NIMB s 0 2712000 679  
 TEST | longrun | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | longrun | speed | OK | SPEED 75  
-TEST | longrun | look | OK | LOOK 2  
 TEST | longrun | sweep | OK | SWEEP 1  
+TEST | longrun | look | OK | LOOK 2  
+TEST | longrun | set-5 | OK | SET 5 1  
+TEST | longrun | set-9 | OK | SET 9 1  
+TEST | longrun | set-6 | OK | SET 6 1  
+TEST | longrun | set-3 | OK | SET 3 1  
+TEST | longrun | set-8 | OK | SET 8 1  
+TEST | longrun | speed | OK | SPEED 75  
+TEST | longrun | set-0 | OK | SET 0 2  
+TEST | longrun | set-1 | OK | SET 1 1  
+TEST | longrun | set-2 | OK | SET 2 1  
+TEST | longrun | set-4 | OK | SET 4 1  
+TEST | longrun | set-7 | OK | SET 7 1  
 TEST | longrun | report-growth | OK | REPORT growth  
 TEST | longrun | report-mshare | OK | REPORT mshare  
 TEST | longrun | report-iproj | OK | REPORT iproj  
@@ -855,6 +977,9 @@ TEST | longrun | filt-6 | OK | FILT 6
 TEST | longrun | filt-7 | OK | FILT 7  
 TEST | longrun | report-results | OK | REPORT results  
 TEST | longrun | filt-x | OK | FILT -1  
+TEST | longrun | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | longrun | sale-stock | OK | OSTOCK NIMB 100  
+TEST | longrun | sale-assets | OK | OASSET NIMB  
 TEST | longrun | split-2 | OK | SPLIT NIMB 2  
 TEST | longrun | split-4 | OK | SPLIT NIMB 4  
 TEST | longrun | rsplit-10 | OK | SPLIT NIMB -10  
@@ -868,6 +993,7 @@ TEST | longrun | mgt-div | OK | MGT NIMB div 50
 TEST | longrun | mgt-prod | OK | MGT NIMB prod 2  
 TEST | longrun | mgt-growth | OK | MGT NIMB growth 5  
 TEST | longrun | mgt-fire | OK | FIRE NIMB  
+TEST | longrun | pilot | OK | PILOT NIMB  
 TEST | longrun | fin-startup | OK | STARTUP 200000  
 TEST | longrun | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | longrun | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -920,12 +1046,14 @@ TEST | longrun | report-basis | OK | REPORT basis
 TEST | longrun | report-coopt | OK | REPORT coopt  
 TEST | longrun | report-cofut | OK | REPORT cofut  
 TEST | longrun | report-cophys | OK | REPORT cophys  
+TEST | longrun | report-enotes | OK | REPORT enotes  
 TEST | longrun | report-portfolio | OK | REPORT portfolio  
 TEST | longrun | report-advances | OK | REPORT advances  
 TEST | longrun | report-options | OK | REPORT options  
 TEST | longrun | report-futures | OK | REPORT futures  
 TEST | longrun | report-physical | OK | REPORT physical  
 TEST | longrun | report-corps | OK | REPORT corps  
+TEST | longrun | report-pnotes | OK | REPORT pnotes  
 TEST | longrun | report-lbuy | OK | REPORT lbuy  
 TEST | longrun | report-lsell | OK | REPORT lsell  
 TEST | longrun | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -937,6 +1065,7 @@ TEST | longrun | loan-s-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | longrun | report-lcall | OK | REPORT lcall  
 TEST | longrun | report-lfreeze | OK | REPORT lfreeze  
 TEST | longrun | buy-assets | OK | ASSET NIMB 1  
+TEST | longrun | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | longrun | abuy-0 | OK | ABUY 0 10 8471  
 TEST | longrun | asell-0 | OK | ASELL 0 10 8471  
 TEST | longrun | abuy-1 | OK | ABUY 1 1 120311  
@@ -951,6 +1080,16 @@ TEST | longrun | abuy-5 | OK | ABUY 5 1 92838
 TEST | longrun | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | longrun | abuy-6 | OK | ABUY 6 1 98210  
 TEST | longrun | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | longrun | wcall-1 | OK | OPTW NIMB C 1 2546 52 10  
+TEST | longrun | wput-1 | OK | OPTW NIMB P 1 2546 52 10  
+TEST | longrun | wcall-3 | OK | OPTW NIMB C 3 2546 124 10  
+TEST | longrun | wput-3 | OK | OPTW NIMB P 3 2546 124 10  
+TEST | longrun | wcall-6 | OK | OPTW NIMB C 6 2546 199 10  
+TEST | longrun | wput-6 | OK | OPTW NIMB P 6 2546 199 10  
+TEST | longrun | wcall-12 | OK | OPTW NIMB C 12 2546 298 10  
+TEST | longrun | wput-12 | OK | OPTW NIMB P 12 2546 298 10  
+TEST | longrun | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | longrun | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | longrun | call-1 | OK | OPT NIMB C 1 2546 52 10  
 TEST | longrun | call-3 | OK | OPT NIMB C 3 2546 124 10  
 TEST | longrun | call-6 | OK | OPT NIMB C 6 2546 199 10  
@@ -959,8 +1098,8 @@ TEST | longrun | put-1 | OK | OPT NIMB P 1 2546 52 10
 TEST | longrun | put-3 | OK | OPT NIMB P 3 2546 124 10  
 TEST | longrun | put-6 | OK | OPT NIMB P 6 2546 199 10  
 TEST | longrun | put-12 | OK | OPT NIMB P 12 2546 298 10  
-TEST | longrun | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | longrun | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | longrun | opt-sell-call | OK | REPORT write  
+TEST | longrun | opt-sell-put | OK | REPORT write  
 TEST | longrun | fbuy-0 | OK | FUT 0 1 8471  
 TEST | longrun | fsell-0 | OK | FUT 0 -1 8471  
 TEST | longrun | fbuy-1 | OK | FUT 1 1 120311  
@@ -971,6 +1110,7 @@ TEST | longrun | fbuy-3 | OK | FUT 3 1 450
 TEST | longrun | fsell-3 | OK | FUT 3 -1 450  
 TEST | longrun | fbuy-4 | OK | FUT 4 1 382  
 TEST | longrun | fsell-4 | OK | FUT 4 -1 382  
+TEST | longrun | report-recalls | OK | REPORT search  
 TEST | longrun | watch | OK | WATCH NIMB  
 TEST | longrun | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | longrun | fill | OK | WFILL all  
@@ -1013,7 +1153,7 @@ TEST | debt | end-turn | OK | TURN 10
 TEST | debt | report-misc | OK | REPORT misc  
 TEST | debt | report-chart | OK | REPORT chart  
 TEST | debt | new | OK | NEW 24  
-TEST | debt | save | OK | SAVED 50  
+TEST | debt | save | REFUSED | dsr_op: No such game number.  
 TEST | debt | report-saveas | OK | REPORT saveas  
 TEST | debt | report-opengame | OK | REPORT opengame  
 TEST | debt | saveas-1 | OK | SAVED 1  
@@ -1028,9 +1168,19 @@ TEST | debt | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | debt | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | debt | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | debt | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | debt | speed | OK | SPEED 75  
-TEST | debt | look | OK | LOOK 2  
 TEST | debt | sweep | OK | SWEEP 1  
+TEST | debt | look | OK | LOOK 2  
+TEST | debt | set-5 | OK | SET 5 1  
+TEST | debt | set-9 | OK | SET 9 1  
+TEST | debt | set-6 | OK | SET 6 1  
+TEST | debt | set-3 | OK | SET 3 1  
+TEST | debt | set-8 | OK | SET 8 1  
+TEST | debt | speed | OK | SPEED 75  
+TEST | debt | set-0 | OK | SET 0 2  
+TEST | debt | set-1 | OK | SET 1 1  
+TEST | debt | set-2 | OK | SET 2 1  
+TEST | debt | set-4 | OK | SET 4 1  
+TEST | debt | set-7 | OK | SET 7 1  
 TEST | debt | report-growth | OK | REPORT growth  
 TEST | debt | report-mshare | OK | REPORT mshare  
 TEST | debt | report-iproj | OK | REPORT iproj  
@@ -1053,6 +1203,9 @@ TEST | debt | filt-6 | OK | FILT 6
 TEST | debt | filt-7 | OK | FILT 7  
 TEST | debt | report-results | OK | REPORT results  
 TEST | debt | filt-x | OK | FILT -1  
+TEST | debt | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | debt | sale-stock | OK | OSTOCK NIMB 100  
+TEST | debt | sale-assets | OK | OASSET NIMB  
 TEST | debt | split-2 | OK | SPLIT NIMB 2  
 TEST | debt | split-4 | OK | SPLIT NIMB 4  
 TEST | debt | rsplit-10 | OK | SPLIT NIMB -10  
@@ -1066,6 +1219,7 @@ TEST | debt | mgt-div | OK | MGT NIMB div 50
 TEST | debt | mgt-prod | OK | MGT NIMB prod 2  
 TEST | debt | mgt-growth | OK | MGT NIMB growth 5  
 TEST | debt | mgt-fire | OK | FIRE NIMB  
+TEST | debt | pilot | OK | PILOT NIMB  
 TEST | debt | fin-startup | OK | STARTUP 200000  
 TEST | debt | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | debt | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1118,12 +1272,14 @@ TEST | debt | report-basis | OK | REPORT basis
 TEST | debt | report-coopt | OK | REPORT coopt  
 TEST | debt | report-cofut | OK | REPORT cofut  
 TEST | debt | report-cophys | OK | REPORT cophys  
+TEST | debt | report-enotes | OK | REPORT enotes  
 TEST | debt | report-portfolio | OK | REPORT portfolio  
 TEST | debt | report-advances | OK | REPORT advances  
 TEST | debt | report-options | OK | REPORT options  
 TEST | debt | report-futures | OK | REPORT futures  
 TEST | debt | report-physical | OK | REPORT physical  
 TEST | debt | report-corps | OK | REPORT corps  
+TEST | debt | report-pnotes | OK | REPORT pnotes  
 TEST | debt | report-lbuy | OK | REPORT lbuy  
 TEST | debt | report-lsell | OK | REPORT lsell  
 TEST | debt | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -1135,6 +1291,7 @@ TEST | debt | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of t
 TEST | debt | report-lcall | OK | REPORT lcall  
 TEST | debt | report-lfreeze | OK | REPORT lfreeze  
 TEST | debt | buy-assets | OK | ASSET NIMB 1  
+TEST | debt | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | debt | abuy-0 | OK | ABUY 0 10 7767  
 TEST | debt | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | debt | abuy-1 | OK | ABUY 1 1 114914  
@@ -1149,6 +1306,16 @@ TEST | debt | abuy-5 | OK | ABUY 5 1 96551
 TEST | debt | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | debt | abuy-6 | OK | ABUY 6 1 98500  
 TEST | debt | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | debt | wcall-1 | OK | OPTW NIMB C 1 2424 50 10  
+TEST | debt | wput-1 | OK | OPTW NIMB P 1 2424 50 10  
+TEST | debt | wcall-3 | OK | OPTW NIMB C 3 2424 118 10  
+TEST | debt | wput-3 | OK | OPTW NIMB P 3 2424 118 10  
+TEST | debt | wcall-6 | OK | OPTW NIMB C 6 2424 190 10  
+TEST | debt | wput-6 | OK | OPTW NIMB P 6 2424 190 10  
+TEST | debt | wcall-12 | OK | OPTW NIMB C 12 2424 284 10  
+TEST | debt | wput-12 | OK | OPTW NIMB P 12 2424 284 10  
+TEST | debt | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | debt | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | debt | call-1 | OK | OPT NIMB C 1 2424 50 10  
 TEST | debt | call-3 | OK | OPT NIMB C 3 2424 118 10  
 TEST | debt | call-6 | OK | OPT NIMB C 6 2424 190 10  
@@ -1157,8 +1324,8 @@ TEST | debt | put-1 | OK | OPT NIMB P 1 2424 50 10
 TEST | debt | put-3 | OK | OPT NIMB P 3 2424 118 10  
 TEST | debt | put-6 | OK | OPT NIMB P 6 2424 190 10  
 TEST | debt | put-12 | OK | OPT NIMB P 12 2424 284 10  
-TEST | debt | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | debt | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | debt | opt-sell-call | OK | REPORT write  
+TEST | debt | opt-sell-put | OK | REPORT write  
 TEST | debt | fbuy-0 | OK | FUT 0 1 7767  
 TEST | debt | fsell-0 | OK | FUT 0 -1 7767  
 TEST | debt | fbuy-1 | OK | FUT 1 1 114914  
@@ -1169,6 +1336,7 @@ TEST | debt | fbuy-3 | OK | FUT 3 1 467
 TEST | debt | fsell-3 | OK | FUT 3 -1 467  
 TEST | debt | fbuy-4 | OK | FUT 4 1 410  
 TEST | debt | fsell-4 | OK | FUT 4 -1 410  
+TEST | debt | report-recalls | OK | REPORT search  
 TEST | debt | watch | OK | WATCH NIMB  
 TEST | debt | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | debt | fill | OK | WFILL all  
@@ -1211,7 +1379,7 @@ TEST | bank | end-turn | OK | TURN 1
 TEST | bank | report-misc | OK | REPORT misc  
 TEST | bank | report-chart | OK | REPORT chart  
 TEST | bank | new | OK | NEW 24  
-TEST | bank | save | OK | SAVED 50  
+TEST | bank | save | REFUSED | dsr_op: No such game number.  
 TEST | bank | report-saveas | OK | REPORT saveas  
 TEST | bank | report-opengame | OK | REPORT opengame  
 TEST | bank | saveas-1 | OK | SAVED 1  
@@ -1226,9 +1394,19 @@ TEST | bank | swap-l-p | OK | SWAP HOLW l 0 2390000 725
 TEST | bank | swap-s-r | OK | SWAP HOLW s 1 2390000 650  
 TEST | bank | swap-s-p | OK | SWAP HOLW s 0 2390000 650  
 TEST | bank | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | bank | speed | OK | SPEED 75  
-TEST | bank | look | OK | LOOK 2  
 TEST | bank | sweep | OK | SWEEP 1  
+TEST | bank | look | OK | LOOK 2  
+TEST | bank | set-5 | OK | SET 5 1  
+TEST | bank | set-9 | OK | SET 9 1  
+TEST | bank | set-6 | OK | SET 6 1  
+TEST | bank | set-3 | OK | SET 3 1  
+TEST | bank | set-8 | OK | SET 8 1  
+TEST | bank | speed | OK | SPEED 75  
+TEST | bank | set-0 | OK | SET 0 2  
+TEST | bank | set-1 | OK | SET 1 1  
+TEST | bank | set-2 | OK | SET 2 1  
+TEST | bank | set-4 | OK | SET 4 1  
+TEST | bank | set-7 | OK | SET 7 1  
 TEST | bank | report-growth | OK | REPORT growth  
 TEST | bank | report-mshare | OK | REPORT mshare  
 TEST | bank | report-iproj | OK | REPORT iproj  
@@ -1251,6 +1429,9 @@ TEST | bank | filt-6 | OK | FILT 6
 TEST | bank | filt-7 | OK | FILT 7  
 TEST | bank | report-results | OK | REPORT results  
 TEST | bank | filt-x | OK | FILT -1  
+TEST | bank | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | bank | sale-stock | OK | OSTOCK HOLW 100  
+TEST | bank | sale-assets | REFUSED | dsr_op: Banks and insurers have no business assets to sell.  
 TEST | bank | split-2 | OK | SPLIT HOLW 2  
 TEST | bank | split-4 | OK | SPLIT HOLW 4  
 TEST | bank | rsplit-10 | OK | SPLIT HOLW -10  
@@ -1264,6 +1445,7 @@ TEST | bank | mgt-div | OK | MGT HOLW div 50
 TEST | bank | mgt-prod | OK | MGT HOLW prod 2  
 TEST | bank | mgt-growth | OK | MGT HOLW growth 5  
 TEST | bank | mgt-fire | OK | FIRE HOLW  
+TEST | bank | pilot | OK | PILOT HOLW  
 TEST | bank | fin-startup | OK | STARTUP 200000  
 TEST | bank | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | bank | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1316,12 +1498,14 @@ TEST | bank | report-basis | OK | REPORT basis
 TEST | bank | report-coopt | OK | REPORT coopt  
 TEST | bank | report-cofut | OK | REPORT cofut  
 TEST | bank | report-cophys | OK | REPORT cophys  
+TEST | bank | report-enotes | OK | REPORT enotes  
 TEST | bank | report-portfolio | OK | REPORT portfolio  
 TEST | bank | report-advances | OK | REPORT advances  
 TEST | bank | report-options | OK | REPORT options  
 TEST | bank | report-futures | OK | REPORT futures  
 TEST | bank | report-physical | OK | REPORT physical  
 TEST | bank | report-corps | OK | REPORT corps  
+TEST | bank | report-pnotes | OK | REPORT pnotes  
 TEST | bank | report-lbuy | OK | REPORT lbuy  
 TEST | bank | report-lsell | OK | REPORT lsell  
 TEST | bank | loan-b-1 | OK | LOAN HOLW 1 1  
@@ -1333,6 +1517,7 @@ TEST | bank | loan-s-3 | OK | LOAN HOLW 3 -1
 TEST | bank | report-lcall | OK | REPORT lcall  
 TEST | bank | report-lfreeze | OK | REPORT lfreeze  
 TEST | bank | buy-assets | OK | ASSET HOLW 1  
+TEST | bank | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | bank | abuy-0 | OK | ABUY 0 10 8000  
 TEST | bank | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | bank | abuy-1 | OK | ABUY 1 1 120000  
@@ -1347,6 +1532,16 @@ TEST | bank | abuy-5 | OK | ABUY 5 1 100000
 TEST | bank | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | bank | abuy-6 | OK | ABUY 6 1 100000  
 TEST | bank | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | bank | wcall-1 | OK | OPTW HOLW C 1 2050 42 10  
+TEST | bank | wput-1 | OK | OPTW HOLW P 1 2050 42 10  
+TEST | bank | wcall-3 | OK | OPTW HOLW C 3 2050 100 10  
+TEST | bank | wput-3 | OK | OPTW HOLW P 3 2050 100 10  
+TEST | bank | wcall-6 | OK | OPTW HOLW C 6 2050 160 10  
+TEST | bank | wput-6 | OK | OPTW HOLW P 6 2050 160 10  
+TEST | bank | wcall-12 | OK | OPTW HOLW C 12 2050 240 10  
+TEST | bank | wput-12 | OK | OPTW HOLW P 12 2050 240 10  
+TEST | bank | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | bank | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | bank | call-1 | OK | OPT HOLW C 1 2050 42 10  
 TEST | bank | call-3 | OK | OPT HOLW C 3 2050 100 10  
 TEST | bank | call-6 | OK | OPT HOLW C 6 2050 160 10  
@@ -1355,8 +1550,8 @@ TEST | bank | put-1 | OK | OPT HOLW P 1 2050 42 10
 TEST | bank | put-3 | OK | OPT HOLW P 3 2050 100 10  
 TEST | bank | put-6 | OK | OPT HOLW P 6 2050 160 10  
 TEST | bank | put-12 | OK | OPT HOLW P 12 2050 240 10  
-TEST | bank | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | bank | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | bank | opt-sell-call | OK | REPORT write  
+TEST | bank | opt-sell-put | OK | REPORT write  
 TEST | bank | fbuy-0 | OK | FUT 0 1 8000  
 TEST | bank | fsell-0 | OK | FUT 0 -1 8000  
 TEST | bank | fbuy-1 | OK | FUT 1 1 120000  
@@ -1367,6 +1562,7 @@ TEST | bank | fbuy-3 | OK | FUT 3 1 500
 TEST | bank | fsell-3 | OK | FUT 3 -1 500  
 TEST | bank | fbuy-4 | OK | FUT 4 1 400  
 TEST | bank | fsell-4 | OK | FUT 4 -1 400  
+TEST | bank | report-recalls | OK | REPORT search  
 TEST | bank | watch | OK | WATCH HOLW  
 TEST | bank | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | bank | fill | OK | WFILL all  
@@ -1409,7 +1605,7 @@ TEST | insurer | end-turn | OK | TURN 1
 TEST | insurer | report-misc | OK | REPORT misc  
 TEST | insurer | report-chart | OK | REPORT chart  
 TEST | insurer | new | OK | NEW 24  
-TEST | insurer | save | OK | SAVED 50  
+TEST | insurer | save | REFUSED | dsr_op: No such game number.  
 TEST | insurer | report-saveas | OK | REPORT saveas  
 TEST | insurer | report-opengame | OK | REPORT opengame  
 TEST | insurer | saveas-1 | OK | SAVED 1  
@@ -1424,9 +1620,19 @@ TEST | insurer | swap-l-p | OK | SWAP BRAM l 0 3350000 725
 TEST | insurer | swap-s-r | OK | SWAP BRAM s 1 3350000 650  
 TEST | insurer | swap-s-p | OK | SWAP BRAM s 0 3350000 650  
 TEST | insurer | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | insurer | speed | OK | SPEED 75  
-TEST | insurer | look | OK | LOOK 2  
 TEST | insurer | sweep | OK | SWEEP 1  
+TEST | insurer | look | OK | LOOK 2  
+TEST | insurer | set-5 | OK | SET 5 1  
+TEST | insurer | set-9 | OK | SET 9 1  
+TEST | insurer | set-6 | OK | SET 6 1  
+TEST | insurer | set-3 | OK | SET 3 1  
+TEST | insurer | set-8 | OK | SET 8 1  
+TEST | insurer | speed | OK | SPEED 75  
+TEST | insurer | set-0 | OK | SET 0 2  
+TEST | insurer | set-1 | OK | SET 1 1  
+TEST | insurer | set-2 | OK | SET 2 1  
+TEST | insurer | set-4 | OK | SET 4 1  
+TEST | insurer | set-7 | OK | SET 7 1  
 TEST | insurer | report-growth | OK | REPORT growth  
 TEST | insurer | report-mshare | OK | REPORT mshare  
 TEST | insurer | report-iproj | OK | REPORT iproj  
@@ -1449,6 +1655,9 @@ TEST | insurer | filt-6 | OK | FILT 6
 TEST | insurer | filt-7 | OK | FILT 7  
 TEST | insurer | report-results | OK | REPORT results  
 TEST | insurer | filt-x | OK | FILT -1  
+TEST | insurer | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | insurer | sale-stock | OK | OSTOCK BRAM 100  
+TEST | insurer | sale-assets | REFUSED | dsr_op: Banks and insurers have no business assets to sell.  
 TEST | insurer | split-2 | OK | SPLIT BRAM 2  
 TEST | insurer | split-4 | OK | SPLIT BRAM 4  
 TEST | insurer | rsplit-10 | OK | SPLIT BRAM -10  
@@ -1462,6 +1671,7 @@ TEST | insurer | mgt-div | OK | MGT BRAM div 50
 TEST | insurer | mgt-prod | OK | MGT BRAM prod 2  
 TEST | insurer | mgt-growth | OK | MGT BRAM growth 5  
 TEST | insurer | mgt-fire | OK | FIRE BRAM  
+TEST | insurer | pilot | OK | PILOT BRAM  
 TEST | insurer | fin-startup | OK | STARTUP 200000  
 TEST | insurer | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | insurer | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1514,12 +1724,14 @@ TEST | insurer | report-basis | OK | REPORT basis
 TEST | insurer | report-coopt | OK | REPORT coopt  
 TEST | insurer | report-cofut | OK | REPORT cofut  
 TEST | insurer | report-cophys | OK | REPORT cophys  
+TEST | insurer | report-enotes | OK | REPORT enotes  
 TEST | insurer | report-portfolio | OK | REPORT portfolio  
 TEST | insurer | report-advances | OK | REPORT advances  
 TEST | insurer | report-options | OK | REPORT options  
 TEST | insurer | report-futures | OK | REPORT futures  
 TEST | insurer | report-physical | OK | REPORT physical  
 TEST | insurer | report-corps | OK | REPORT corps  
+TEST | insurer | report-pnotes | OK | REPORT pnotes  
 TEST | insurer | report-lbuy | OK | REPORT lbuy  
 TEST | insurer | report-lsell | OK | REPORT lsell  
 TEST | insurer | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -1531,6 +1743,7 @@ TEST | insurer | loan-s-3 | OK | LOAN BRAM 3 -1
 TEST | insurer | report-lcall | OK | REPORT lcall  
 TEST | insurer | report-lfreeze | OK | REPORT lfreeze  
 TEST | insurer | buy-assets | OK | ASSET BRAM 1  
+TEST | insurer | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | insurer | abuy-0 | OK | ABUY 0 10 8000  
 TEST | insurer | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | insurer | abuy-1 | OK | ABUY 1 1 120000  
@@ -1545,6 +1758,16 @@ TEST | insurer | abuy-5 | OK | ABUY 5 1 100000
 TEST | insurer | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | insurer | abuy-6 | OK | ABUY 6 1 100000  
 TEST | insurer | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | insurer | wcall-1 | OK | OPTW BRAM C 1 3300 68 10  
+TEST | insurer | wput-1 | OK | OPTW BRAM P 1 3300 68 10  
+TEST | insurer | wcall-3 | OK | OPTW BRAM C 3 3300 161 10  
+TEST | insurer | wput-3 | OK | OPTW BRAM P 3 3300 161 10  
+TEST | insurer | wcall-6 | OK | OPTW BRAM C 6 3300 258 10  
+TEST | insurer | wput-6 | OK | OPTW BRAM P 6 3300 258 10  
+TEST | insurer | wcall-12 | OK | OPTW BRAM C 12 3300 387 10  
+TEST | insurer | wput-12 | OK | OPTW BRAM P 12 3300 387 10  
+TEST | insurer | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | insurer | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | insurer | call-1 | OK | OPT BRAM C 1 3300 68 10  
 TEST | insurer | call-3 | OK | OPT BRAM C 3 3300 161 10  
 TEST | insurer | call-6 | OK | OPT BRAM C 6 3300 258 10  
@@ -1553,8 +1776,8 @@ TEST | insurer | put-1 | OK | OPT BRAM P 1 3300 68 10
 TEST | insurer | put-3 | OK | OPT BRAM P 3 3300 161 10  
 TEST | insurer | put-6 | OK | OPT BRAM P 6 3300 258 10  
 TEST | insurer | put-12 | OK | OPT BRAM P 12 3300 387 10  
-TEST | insurer | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | insurer | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | insurer | opt-sell-call | OK | REPORT write  
+TEST | insurer | opt-sell-put | OK | REPORT write  
 TEST | insurer | fbuy-0 | OK | FUT 0 1 8000  
 TEST | insurer | fsell-0 | OK | FUT 0 -1 8000  
 TEST | insurer | fbuy-1 | OK | FUT 1 1 120000  
@@ -1565,6 +1788,7 @@ TEST | insurer | fbuy-3 | OK | FUT 3 1 500
 TEST | insurer | fsell-3 | OK | FUT 3 -1 500  
 TEST | insurer | fbuy-4 | OK | FUT 4 1 400  
 TEST | insurer | fsell-4 | OK | FUT 4 -1 400  
+TEST | insurer | report-recalls | OK | REPORT search  
 TEST | insurer | watch | OK | WATCH BRAM  
 TEST | insurer | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | insurer | fill | OK | WFILL all  
@@ -1607,7 +1831,7 @@ TEST | second | end-turn | OK | TURN 1
 TEST | second | report-misc | OK | REPORT misc  
 TEST | second | report-chart | OK | REPORT chart  
 TEST | second | new | OK | NEW 24  
-TEST | second | save | OK | SAVED 50  
+TEST | second | save | REFUSED | dsr_op: No such game number.  
 TEST | second | report-saveas | OK | REPORT saveas  
 TEST | second | report-opengame | OK | REPORT opengame  
 TEST | second | saveas-1 | OK | SAVED 1  
@@ -1622,9 +1846,19 @@ TEST | second | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than
 TEST | second | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | second | speed | OK | SPEED 75  
-TEST | second | look | OK | LOOK 2  
 TEST | second | sweep | OK | SWEEP 1  
+TEST | second | look | OK | LOOK 2  
+TEST | second | set-5 | OK | SET 5 1  
+TEST | second | set-9 | OK | SET 9 1  
+TEST | second | set-6 | OK | SET 6 1  
+TEST | second | set-3 | OK | SET 3 1  
+TEST | second | set-8 | OK | SET 8 1  
+TEST | second | speed | OK | SPEED 75  
+TEST | second | set-0 | OK | SET 0 2  
+TEST | second | set-1 | OK | SET 1 1  
+TEST | second | set-2 | OK | SET 2 1  
+TEST | second | set-4 | OK | SET 4 1  
+TEST | second | set-7 | OK | SET 7 1  
 TEST | second | report-growth | OK | REPORT growth  
 TEST | second | report-mshare | OK | REPORT mshare  
 TEST | second | report-iproj | OK | REPORT iproj  
@@ -1647,6 +1881,9 @@ TEST | second | filt-6 | OK | FILT 6
 TEST | second | filt-7 | OK | FILT 7  
 TEST | second | report-results | OK | REPORT results  
 TEST | second | filt-x | OK | FILT -1  
+TEST | second | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | second | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | second | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -1660,6 +1897,7 @@ TEST | second | mgt-div | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | second | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | second | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | fin-startup | OK | STARTUP 200000  
 TEST | second | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | second | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1712,12 +1950,14 @@ TEST | second | report-basis | OK | REPORT basis
 TEST | second | report-coopt | OK | REPORT coopt  
 TEST | second | report-cofut | OK | REPORT cofut  
 TEST | second | report-cophys | OK | REPORT cophys  
+TEST | second | report-enotes | OK | REPORT enotes  
 TEST | second | report-portfolio | OK | REPORT portfolio  
 TEST | second | report-advances | OK | REPORT advances  
 TEST | second | report-options | OK | REPORT options  
 TEST | second | report-futures | OK | REPORT futures  
 TEST | second | report-physical | OK | REPORT physical  
 TEST | second | report-corps | OK | REPORT corps  
+TEST | second | report-pnotes | OK | REPORT pnotes  
 TEST | second | report-lbuy | OK | REPORT lbuy  
 TEST | second | report-lsell | OK | REPORT lsell  
 TEST | second | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -1729,6 +1969,7 @@ TEST | second | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of
 TEST | second | report-lcall | OK | REPORT lcall  
 TEST | second | report-lfreeze | OK | REPORT lfreeze  
 TEST | second | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | second | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | second | abuy-0 | OK | ABUY 0 10 8000  
 TEST | second | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | second | abuy-1 | OK | ABUY 1 1 120000  
@@ -1743,6 +1984,16 @@ TEST | second | abuy-5 | OK | ABUY 5 1 100000
 TEST | second | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | second | abuy-6 | OK | ABUY 6 1 100000  
 TEST | second | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | second | wcall-1 | OK | OPTW KILN C 1 810 16 10  
+TEST | second | wput-1 | OK | OPTW KILN P 1 810 16 10  
+TEST | second | wcall-3 | OK | OPTW KILN C 3 810 39 10  
+TEST | second | wput-3 | OK | OPTW KILN P 3 810 39 10  
+TEST | second | wcall-6 | OK | OPTW KILN C 6 810 63 10  
+TEST | second | wput-6 | OK | OPTW KILN P 6 810 63 10  
+TEST | second | wcall-12 | OK | OPTW KILN C 12 810 95 10  
+TEST | second | wput-12 | OK | OPTW KILN P 12 810 95 10  
+TEST | second | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | second | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | second | call-1 | OK | OPT KILN C 1 810 16 10  
 TEST | second | call-3 | OK | OPT KILN C 3 810 39 10  
 TEST | second | call-6 | OK | OPT KILN C 6 810 63 10  
@@ -1751,8 +2002,8 @@ TEST | second | put-1 | OK | OPT KILN P 1 810 16 10
 TEST | second | put-3 | OK | OPT KILN P 3 810 39 10  
 TEST | second | put-6 | OK | OPT KILN P 6 810 63 10  
 TEST | second | put-12 | OK | OPT KILN P 12 810 95 10  
-TEST | second | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | second | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | second | opt-sell-call | OK | REPORT write  
+TEST | second | opt-sell-put | OK | REPORT write  
 TEST | second | fbuy-0 | OK | FUT 0 1 8000  
 TEST | second | fsell-0 | OK | FUT 0 -1 8000  
 TEST | second | fbuy-1 | OK | FUT 1 1 120000  
@@ -1763,6 +2014,7 @@ TEST | second | fbuy-3 | OK | FUT 3 1 500
 TEST | second | fsell-3 | OK | FUT 3 -1 500  
 TEST | second | fbuy-4 | OK | FUT 4 1 400  
 TEST | second | fsell-4 | OK | FUT 4 -1 400  
+TEST | second | report-recalls | OK | REPORT search  
 TEST | second | watch | OK | WATCH KILN  
 TEST | second | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | second | fill | OK | WFILL all  
@@ -1805,7 +2057,7 @@ TEST | broke | end-turn | REFUSED | dsr_op: You are bankrupt. File: New game, or
 TEST | broke | report-misc | OK | REPORT misc  
 TEST | broke | report-chart | OK | REPORT chart  
 TEST | broke | new | OK | NEW 24  
-TEST | broke | save | OK | SAVED 50  
+TEST | broke | save | REFUSED | dsr_op: No such game number.  
 TEST | broke | report-saveas | OK | REPORT saveas  
 TEST | broke | report-opengame | OK | REPORT opengame  
 TEST | broke | saveas-1 | OK | SAVED 1  
@@ -1820,9 +2072,19 @@ TEST | broke | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | broke | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | broke | speed | OK | SPEED 75  
-TEST | broke | look | OK | LOOK 2  
 TEST | broke | sweep | OK | SWEEP 1  
+TEST | broke | look | OK | LOOK 2  
+TEST | broke | set-5 | OK | SET 5 1  
+TEST | broke | set-9 | OK | SET 9 1  
+TEST | broke | set-6 | OK | SET 6 1  
+TEST | broke | set-3 | OK | SET 3 1  
+TEST | broke | set-8 | OK | SET 8 1  
+TEST | broke | speed | OK | SPEED 75  
+TEST | broke | set-0 | OK | SET 0 2  
+TEST | broke | set-1 | OK | SET 1 1  
+TEST | broke | set-2 | OK | SET 2 1  
+TEST | broke | set-4 | OK | SET 4 1  
+TEST | broke | set-7 | OK | SET 7 1  
 TEST | broke | report-growth | OK | REPORT growth  
 TEST | broke | report-mshare | OK | REPORT mshare  
 TEST | broke | report-iproj | OK | REPORT iproj  
@@ -1845,6 +2107,9 @@ TEST | broke | filt-6 | OK | FILT 6
 TEST | broke | filt-7 | OK | FILT 7  
 TEST | broke | report-results | OK | REPORT results  
 TEST | broke | filt-x | OK | FILT -1  
+TEST | broke | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | broke | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | broke | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -1858,6 +2123,7 @@ TEST | broke | mgt-div | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | broke | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | broke | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | fin-startup | REFUSED | dsr_op: Not enough cash to start a company.  
 TEST | broke | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | broke | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1910,12 +2176,14 @@ TEST | broke | report-basis | OK | REPORT basis
 TEST | broke | report-coopt | OK | REPORT coopt  
 TEST | broke | report-cofut | OK | REPORT cofut  
 TEST | broke | report-cophys | OK | REPORT cophys  
+TEST | broke | report-enotes | OK | REPORT enotes  
 TEST | broke | report-portfolio | OK | REPORT portfolio  
 TEST | broke | report-advances | OK | REPORT advances  
 TEST | broke | report-options | OK | REPORT options  
 TEST | broke | report-futures | OK | REPORT futures  
 TEST | broke | report-physical | OK | REPORT physical  
 TEST | broke | report-corps | OK | REPORT corps  
+TEST | broke | report-pnotes | OK | REPORT pnotes  
 TEST | broke | report-lbuy | OK | REPORT lbuy  
 TEST | broke | report-lsell | OK | REPORT lsell  
 TEST | broke | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -1927,6 +2195,7 @@ TEST | broke | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of 
 TEST | broke | report-lcall | OK | REPORT lcall  
 TEST | broke | report-lfreeze | OK | REPORT lfreeze  
 TEST | broke | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | broke | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | broke | abuy-0 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | broke | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | broke | abuy-1 | REFUSED | dsr_op: Not enough cash for that buy.  
@@ -1941,6 +2210,16 @@ TEST | broke | abuy-5 | REFUSED | dsr_op: Not enough cash for that buy.
 TEST | broke | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | broke | abuy-6 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | broke | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | broke | wcall-1 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wput-1 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wcall-3 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wput-3 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wcall-6 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wput-6 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wcall-12 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | wput-12 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
+TEST | broke | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | broke | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | broke | call-1 | REFUSED | dsr_op: Not enough cash for those options.  
 TEST | broke | call-3 | REFUSED | dsr_op: Not enough cash for those options.  
 TEST | broke | call-6 | REFUSED | dsr_op: Not enough cash for those options.  
@@ -1949,8 +2228,8 @@ TEST | broke | put-1 | REFUSED | dsr_op: Not enough cash for those options.
 TEST | broke | put-3 | REFUSED | dsr_op: Not enough cash for those options.  
 TEST | broke | put-6 | REFUSED | dsr_op: Not enough cash for those options.  
 TEST | broke | put-12 | REFUSED | dsr_op: Not enough cash for those options.  
-TEST | broke | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | broke | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | broke | opt-sell-call | OK | REPORT write  
+TEST | broke | opt-sell-put | OK | REPORT write  
 TEST | broke | fbuy-0 | REFUSED | dsr_op: Not enough cash for the margin.  
 TEST | broke | fsell-0 | REFUSED | dsr_op: Not enough cash for the margin.  
 TEST | broke | fbuy-1 | REFUSED | dsr_op: Not enough cash for the margin.  
@@ -1961,6 +2240,7 @@ TEST | broke | fbuy-3 | REFUSED | dsr_op: Not enough cash for the margin.
 TEST | broke | fsell-3 | REFUSED | dsr_op: Not enough cash for the margin.  
 TEST | broke | fbuy-4 | REFUSED | dsr_op: Not enough cash for the margin.  
 TEST | broke | fsell-4 | REFUSED | dsr_op: Not enough cash for the margin.  
+TEST | broke | report-recalls | OK | REPORT search  
 TEST | broke | watch | REFUSED | dsr_op: You are bankrupt. File: New game, or Open a saved one.  
 TEST | broke | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | broke | fill | REFUSED | dsr_op: You are bankrupt. File: New game, or Open a saved one.  
@@ -2003,7 +2283,7 @@ TEST | rich | end-turn | OK | TURN 2
 TEST | rich | report-misc | OK | REPORT misc  
 TEST | rich | report-chart | OK | REPORT chart  
 TEST | rich | new | OK | NEW 24  
-TEST | rich | save | OK | SAVED 50  
+TEST | rich | save | REFUSED | dsr_op: No such game number.  
 TEST | rich | report-saveas | OK | REPORT saveas  
 TEST | rich | report-opengame | OK | REPORT opengame  
 TEST | rich | saveas-1 | OK | SAVED 1  
@@ -2018,9 +2298,19 @@ TEST | rich | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | rich | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | rich | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | rich | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | rich | speed | OK | SPEED 75  
-TEST | rich | look | OK | LOOK 2  
 TEST | rich | sweep | OK | SWEEP 1  
+TEST | rich | look | OK | LOOK 2  
+TEST | rich | set-5 | OK | SET 5 1  
+TEST | rich | set-9 | OK | SET 9 1  
+TEST | rich | set-6 | OK | SET 6 1  
+TEST | rich | set-3 | OK | SET 3 1  
+TEST | rich | set-8 | OK | SET 8 1  
+TEST | rich | speed | OK | SPEED 75  
+TEST | rich | set-0 | OK | SET 0 2  
+TEST | rich | set-1 | OK | SET 1 1  
+TEST | rich | set-2 | OK | SET 2 1  
+TEST | rich | set-4 | OK | SET 4 1  
+TEST | rich | set-7 | OK | SET 7 1  
 TEST | rich | report-growth | OK | REPORT growth  
 TEST | rich | report-mshare | OK | REPORT mshare  
 TEST | rich | report-iproj | OK | REPORT iproj  
@@ -2043,6 +2333,9 @@ TEST | rich | filt-6 | OK | FILT 6
 TEST | rich | filt-7 | OK | FILT 7  
 TEST | rich | report-results | OK | REPORT results  
 TEST | rich | filt-x | OK | FILT -1  
+TEST | rich | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | rich | sale-stock | OK | OSTOCK NIMB 100  
+TEST | rich | sale-assets | OK | OASSET NIMB  
 TEST | rich | split-2 | OK | SPLIT NIMB 2  
 TEST | rich | split-4 | OK | SPLIT NIMB 4  
 TEST | rich | rsplit-10 | OK | SPLIT NIMB -10  
@@ -2056,6 +2349,7 @@ TEST | rich | mgt-div | OK | MGT NIMB div 50
 TEST | rich | mgt-prod | OK | MGT NIMB prod 2  
 TEST | rich | mgt-growth | OK | MGT NIMB growth 5  
 TEST | rich | mgt-fire | OK | FIRE NIMB  
+TEST | rich | pilot | OK | PILOT NIMB  
 TEST | rich | fin-startup | OK | STARTUP 200000  
 TEST | rich | fin-bank | OK | STARTUP 2000000 1  
 TEST | rich | fin-insurer | OK | STARTUP 2000000 2  
@@ -2108,12 +2402,14 @@ TEST | rich | report-basis | OK | REPORT basis
 TEST | rich | report-coopt | OK | REPORT coopt  
 TEST | rich | report-cofut | OK | REPORT cofut  
 TEST | rich | report-cophys | OK | REPORT cophys  
+TEST | rich | report-enotes | OK | REPORT enotes  
 TEST | rich | report-portfolio | OK | REPORT portfolio  
 TEST | rich | report-advances | OK | REPORT advances  
 TEST | rich | report-options | OK | REPORT options  
 TEST | rich | report-futures | OK | REPORT futures  
 TEST | rich | report-physical | OK | REPORT physical  
 TEST | rich | report-corps | OK | REPORT corps  
+TEST | rich | report-pnotes | OK | REPORT pnotes  
 TEST | rich | report-lbuy | OK | REPORT lbuy  
 TEST | rich | report-lsell | OK | REPORT lsell  
 TEST | rich | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -2125,6 +2421,7 @@ TEST | rich | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of t
 TEST | rich | report-lcall | OK | REPORT lcall  
 TEST | rich | report-lfreeze | OK | REPORT lfreeze  
 TEST | rich | buy-assets | OK | ASSET NIMB 1  
+TEST | rich | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | rich | abuy-0 | OK | ABUY 0 10 7936  
 TEST | rich | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | rich | abuy-1 | OK | ABUY 1 1 118350  
@@ -2139,6 +2436,16 @@ TEST | rich | abuy-5 | OK | ABUY 5 1 96551
 TEST | rich | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | rich | abuy-6 | OK | ABUY 6 1 98500  
 TEST | rich | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | rich | wcall-1 | OK | OPTW NIMB C 1 2469 51 10  
+TEST | rich | wput-1 | OK | OPTW NIMB P 1 2469 51 10  
+TEST | rich | wcall-3 | OK | OPTW NIMB C 3 2469 120 10  
+TEST | rich | wput-3 | OK | OPTW NIMB P 3 2469 120 10  
+TEST | rich | wcall-6 | OK | OPTW NIMB C 6 2469 193 10  
+TEST | rich | wput-6 | OK | OPTW NIMB P 6 2469 193 10  
+TEST | rich | wcall-12 | OK | OPTW NIMB C 12 2469 289 10  
+TEST | rich | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
+TEST | rich | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | rich | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | rich | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | rich | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | rich | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -2147,8 +2454,8 @@ TEST | rich | put-1 | OK | OPT NIMB P 1 2469 51 10
 TEST | rich | put-3 | OK | OPT NIMB P 3 2469 120 10  
 TEST | rich | put-6 | OK | OPT NIMB P 6 2469 193 10  
 TEST | rich | put-12 | OK | OPT NIMB P 12 2469 289 10  
-TEST | rich | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | rich | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | rich | opt-sell-call | OK | REPORT write  
+TEST | rich | opt-sell-put | OK | REPORT write  
 TEST | rich | fbuy-0 | OK | FUT 0 1 7936  
 TEST | rich | fsell-0 | OK | FUT 0 -1 7936  
 TEST | rich | fbuy-1 | OK | FUT 1 1 118350  
@@ -2159,6 +2466,7 @@ TEST | rich | fbuy-3 | OK | FUT 3 1 495
 TEST | rich | fsell-3 | OK | FUT 3 -1 495  
 TEST | rich | fbuy-4 | OK | FUT 4 1 407  
 TEST | rich | fsell-4 | OK | FUT 4 -1 407  
+TEST | rich | report-recalls | OK | REPORT search  
 TEST | rich | watch | OK | WATCH NIMB  
 TEST | rich | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | rich | fill | OK | WFILL all  
@@ -2201,7 +2509,7 @@ TEST | wholly | end-turn | OK | TURN 3
 TEST | wholly | report-misc | OK | REPORT misc  
 TEST | wholly | report-chart | OK | REPORT chart  
 TEST | wholly | new | OK | NEW 24  
-TEST | wholly | save | OK | SAVED 50  
+TEST | wholly | save | REFUSED | dsr_op: No such game number.  
 TEST | wholly | report-saveas | OK | REPORT saveas  
 TEST | wholly | report-opengame | OK | REPORT opengame  
 TEST | wholly | saveas-1 | OK | SAVED 1  
@@ -2216,9 +2524,19 @@ TEST | wholly | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | wholly | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | wholly | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | wholly | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | wholly | speed | OK | SPEED 75  
-TEST | wholly | look | OK | LOOK 2  
 TEST | wholly | sweep | OK | SWEEP 1  
+TEST | wholly | look | OK | LOOK 2  
+TEST | wholly | set-5 | OK | SET 5 1  
+TEST | wholly | set-9 | OK | SET 9 1  
+TEST | wholly | set-6 | OK | SET 6 1  
+TEST | wholly | set-3 | OK | SET 3 1  
+TEST | wholly | set-8 | OK | SET 8 1  
+TEST | wholly | speed | OK | SPEED 75  
+TEST | wholly | set-0 | OK | SET 0 2  
+TEST | wholly | set-1 | OK | SET 1 1  
+TEST | wholly | set-2 | OK | SET 2 1  
+TEST | wholly | set-4 | OK | SET 4 1  
+TEST | wholly | set-7 | OK | SET 7 1  
 TEST | wholly | report-growth | OK | REPORT growth  
 TEST | wholly | report-mshare | OK | REPORT mshare  
 TEST | wholly | report-iproj | OK | REPORT iproj  
@@ -2241,6 +2559,9 @@ TEST | wholly | filt-6 | OK | FILT 6
 TEST | wholly | filt-7 | OK | FILT 7  
 TEST | wholly | report-results | OK | REPORT results  
 TEST | wholly | filt-x | OK | FILT -1  
+TEST | wholly | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | wholly | sale-stock | OK | OSTOCK NIMB 100  
+TEST | wholly | sale-assets | OK | OASSET NIMB  
 TEST | wholly | split-2 | OK | SPLIT NIMB 2  
 TEST | wholly | split-4 | OK | SPLIT NIMB 4  
 TEST | wholly | rsplit-10 | OK | SPLIT NIMB -10  
@@ -2254,6 +2575,7 @@ TEST | wholly | mgt-div | OK | MGT NIMB div 50
 TEST | wholly | mgt-prod | OK | MGT NIMB prod 2  
 TEST | wholly | mgt-growth | OK | MGT NIMB growth 5  
 TEST | wholly | mgt-fire | OK | FIRE NIMB  
+TEST | wholly | pilot | OK | PILOT NIMB  
 TEST | wholly | fin-startup | OK | STARTUP 200000  
 TEST | wholly | fin-bank | OK | STARTUP 2000000 1  
 TEST | wholly | fin-insurer | OK | STARTUP 2000000 2  
@@ -2306,12 +2628,14 @@ TEST | wholly | report-basis | OK | REPORT basis
 TEST | wholly | report-coopt | OK | REPORT coopt  
 TEST | wholly | report-cofut | OK | REPORT cofut  
 TEST | wholly | report-cophys | OK | REPORT cophys  
+TEST | wholly | report-enotes | OK | REPORT enotes  
 TEST | wholly | report-portfolio | OK | REPORT portfolio  
 TEST | wholly | report-advances | OK | REPORT advances  
 TEST | wholly | report-options | OK | REPORT options  
 TEST | wholly | report-futures | OK | REPORT futures  
 TEST | wholly | report-physical | OK | REPORT physical  
 TEST | wholly | report-corps | OK | REPORT corps  
+TEST | wholly | report-pnotes | OK | REPORT pnotes  
 TEST | wholly | report-lbuy | OK | REPORT lbuy  
 TEST | wholly | report-lsell | OK | REPORT lsell  
 TEST | wholly | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -2323,6 +2647,7 @@ TEST | wholly | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of
 TEST | wholly | report-lcall | OK | REPORT lcall  
 TEST | wholly | report-lfreeze | OK | REPORT lfreeze  
 TEST | wholly | buy-assets | OK | ASSET NIMB 1  
+TEST | wholly | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | wholly | abuy-0 | OK | ABUY 0 10 7945  
 TEST | wholly | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | wholly | abuy-1 | OK | ABUY 1 1 120187  
@@ -2337,6 +2662,16 @@ TEST | wholly | abuy-5 | OK | ABUY 5 1 96551
 TEST | wholly | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | wholly | abuy-6 | OK | ABUY 6 1 98500  
 TEST | wholly | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | wholly | wcall-1 | OK | OPTW NIMB C 1 2466 51 10  
+TEST | wholly | wput-1 | OK | OPTW NIMB P 1 2466 51 10  
+TEST | wholly | wcall-3 | OK | OPTW NIMB C 3 2466 120 10  
+TEST | wholly | wput-3 | OK | OPTW NIMB P 3 2466 120 10  
+TEST | wholly | wcall-6 | OK | OPTW NIMB C 6 2466 193 10  
+TEST | wholly | wput-6 | OK | OPTW NIMB P 6 2466 193 10  
+TEST | wholly | wcall-12 | OK | OPTW NIMB C 12 2466 289 10  
+TEST | wholly | wput-12 | OK | OPTW NIMB P 12 2466 289 10  
+TEST | wholly | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | wholly | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | wholly | call-1 | OK | OPT NIMB C 1 2466 51 10  
 TEST | wholly | call-3 | OK | OPT NIMB C 3 2466 120 10  
 TEST | wholly | call-6 | OK | OPT NIMB C 6 2466 193 10  
@@ -2345,8 +2680,8 @@ TEST | wholly | put-1 | OK | OPT NIMB P 1 2466 51 10
 TEST | wholly | put-3 | OK | OPT NIMB P 3 2466 120 10  
 TEST | wholly | put-6 | OK | OPT NIMB P 6 2466 193 10  
 TEST | wholly | put-12 | OK | OPT NIMB P 12 2466 289 10  
-TEST | wholly | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | wholly | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | wholly | opt-sell-call | OK | REPORT write  
+TEST | wholly | opt-sell-put | OK | REPORT write  
 TEST | wholly | fbuy-0 | OK | FUT 0 1 7945  
 TEST | wholly | fsell-0 | OK | FUT 0 -1 7945  
 TEST | wholly | fbuy-1 | OK | FUT 1 1 120187  
@@ -2357,6 +2692,7 @@ TEST | wholly | fbuy-3 | OK | FUT 3 1 500
 TEST | wholly | fsell-3 | OK | FUT 3 -1 500  
 TEST | wholly | fbuy-4 | OK | FUT 4 1 413  
 TEST | wholly | fsell-4 | OK | FUT 4 -1 413  
+TEST | wholly | report-recalls | OK | REPORT search  
 TEST | wholly | watch | OK | WATCH NIMB  
 TEST | wholly | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | wholly | fill | OK | WFILL all  
@@ -2399,7 +2735,7 @@ TEST | subsidiary | end-turn | OK | TURN 8
 TEST | subsidiary | report-misc | OK | REPORT misc  
 TEST | subsidiary | report-chart | OK | REPORT chart  
 TEST | subsidiary | new | OK | NEW 24  
-TEST | subsidiary | save | OK | SAVED 50  
+TEST | subsidiary | save | REFUSED | dsr_op: No such game number.  
 TEST | subsidiary | report-saveas | OK | REPORT saveas  
 TEST | subsidiary | report-opengame | OK | REPORT opengame  
 TEST | subsidiary | saveas-1 | OK | SAVED 1  
@@ -2414,9 +2750,19 @@ TEST | subsidiary | swap-l-p | REFUSED | dsr_op: You need control: 20% and more 
 TEST | subsidiary | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | subsidiary | speed | OK | SPEED 75  
-TEST | subsidiary | look | OK | LOOK 2  
 TEST | subsidiary | sweep | OK | SWEEP 1  
+TEST | subsidiary | look | OK | LOOK 2  
+TEST | subsidiary | set-5 | OK | SET 5 1  
+TEST | subsidiary | set-9 | OK | SET 9 1  
+TEST | subsidiary | set-6 | OK | SET 6 1  
+TEST | subsidiary | set-3 | OK | SET 3 1  
+TEST | subsidiary | set-8 | OK | SET 8 1  
+TEST | subsidiary | speed | OK | SPEED 75  
+TEST | subsidiary | set-0 | OK | SET 0 2  
+TEST | subsidiary | set-1 | OK | SET 1 1  
+TEST | subsidiary | set-2 | OK | SET 2 1  
+TEST | subsidiary | set-4 | OK | SET 4 1  
+TEST | subsidiary | set-7 | OK | SET 7 1  
 TEST | subsidiary | report-growth | OK | REPORT growth  
 TEST | subsidiary | report-mshare | OK | REPORT mshare  
 TEST | subsidiary | report-iproj | OK | REPORT iproj  
@@ -2439,6 +2785,9 @@ TEST | subsidiary | filt-6 | OK | FILT 6
 TEST | subsidiary | filt-7 | OK | FILT 7  
 TEST | subsidiary | report-results | OK | REPORT results  
 TEST | subsidiary | filt-x | OK | FILT -1  
+TEST | subsidiary | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | subsidiary | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2452,6 +2801,7 @@ TEST | subsidiary | mgt-div | REFUSED | dsr_op: You need control: 20% and more t
 TEST | subsidiary | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | fin-startup | OK | STARTUP 200000  
 TEST | subsidiary | fin-bank | OK | STARTUP 2000000 1  
 TEST | subsidiary | fin-insurer | OK | STARTUP 2000000 2  
@@ -2504,12 +2854,14 @@ TEST | subsidiary | report-basis | OK | REPORT basis
 TEST | subsidiary | report-coopt | OK | REPORT coopt  
 TEST | subsidiary | report-cofut | OK | REPORT cofut  
 TEST | subsidiary | report-cophys | OK | REPORT cophys  
+TEST | subsidiary | report-enotes | OK | REPORT enotes  
 TEST | subsidiary | report-portfolio | OK | REPORT portfolio  
 TEST | subsidiary | report-advances | OK | REPORT advances  
 TEST | subsidiary | report-options | OK | REPORT options  
 TEST | subsidiary | report-futures | OK | REPORT futures  
 TEST | subsidiary | report-physical | OK | REPORT physical  
 TEST | subsidiary | report-corps | OK | REPORT corps  
+TEST | subsidiary | report-pnotes | OK | REPORT pnotes  
 TEST | subsidiary | report-lbuy | OK | REPORT lbuy  
 TEST | subsidiary | report-lsell | OK | REPORT lsell  
 TEST | subsidiary | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -2521,6 +2873,7 @@ TEST | subsidiary | loan-s-3 | REFUSED | dsr_op: That company does not hold loan
 TEST | subsidiary | report-lcall | OK | REPORT lcall  
 TEST | subsidiary | report-lfreeze | OK | REPORT lfreeze  
 TEST | subsidiary | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | subsidiary | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | subsidiary | abuy-0 | OK | ABUY 0 10 7849  
 TEST | subsidiary | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | subsidiary | abuy-1 | OK | ABUY 1 1 115096  
@@ -2535,6 +2888,16 @@ TEST | subsidiary | abuy-5 | OK | ABUY 5 1 96551
 TEST | subsidiary | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | subsidiary | abuy-6 | OK | ABUY 6 1 98500  
 TEST | subsidiary | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | subsidiary | wcall-1 | OK | OPTW PEPR C 1 4209 87 10  
+TEST | subsidiary | wput-1 | OK | OPTW PEPR P 1 4209 87 10  
+TEST | subsidiary | wcall-3 | OK | OPTW PEPR C 3 4209 205 10  
+TEST | subsidiary | wput-3 | OK | OPTW PEPR P 3 4209 205 10  
+TEST | subsidiary | wcall-6 | OK | OPTW PEPR C 6 4209 329 10  
+TEST | subsidiary | wput-6 | OK | OPTW PEPR P 6 4209 329 10  
+TEST | subsidiary | wcall-12 | OK | OPTW PEPR C 12 4209 494 10  
+TEST | subsidiary | wput-12 | OK | OPTW PEPR P 12 4209 494 10  
+TEST | subsidiary | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | subsidiary | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | subsidiary | call-1 | OK | OPT PEPR C 1 4209 87 10  
 TEST | subsidiary | call-3 | OK | OPT PEPR C 3 4209 205 10  
 TEST | subsidiary | call-6 | OK | OPT PEPR C 6 4209 329 10  
@@ -2543,8 +2906,8 @@ TEST | subsidiary | put-1 | OK | OPT PEPR P 1 4209 87 10
 TEST | subsidiary | put-3 | OK | OPT PEPR P 3 4209 205 10  
 TEST | subsidiary | put-6 | OK | OPT PEPR P 6 4209 329 10  
 TEST | subsidiary | put-12 | OK | OPT PEPR P 12 4209 494 10  
-TEST | subsidiary | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | subsidiary | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | subsidiary | opt-sell-call | OK | REPORT write  
+TEST | subsidiary | opt-sell-put | OK | REPORT write  
 TEST | subsidiary | fbuy-0 | OK | FUT 0 1 7849  
 TEST | subsidiary | fsell-0 | OK | FUT 0 -1 7849  
 TEST | subsidiary | fbuy-1 | OK | FUT 1 1 115096  
@@ -2555,6 +2918,7 @@ TEST | subsidiary | fbuy-3 | OK | FUT 3 1 471
 TEST | subsidiary | fsell-3 | OK | FUT 3 -1 471  
 TEST | subsidiary | fbuy-4 | OK | FUT 4 1 413  
 TEST | subsidiary | fsell-4 | OK | FUT 4 -1 413  
+TEST | subsidiary | report-recalls | OK | REPORT search  
 TEST | subsidiary | watch | OK | WATCH PEPR  
 TEST | subsidiary | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | subsidiary | fill | OK | WFILL all  
@@ -2597,7 +2961,7 @@ TEST | holdings | end-turn | OK | TURN 3
 TEST | holdings | report-misc | OK | REPORT misc  
 TEST | holdings | report-chart | OK | REPORT chart  
 TEST | holdings | new | OK | NEW 24  
-TEST | holdings | save | OK | SAVED 50  
+TEST | holdings | save | REFUSED | dsr_op: No such game number.  
 TEST | holdings | report-saveas | OK | REPORT saveas  
 TEST | holdings | report-opengame | OK | REPORT opengame  
 TEST | holdings | saveas-1 | OK | SAVED 1  
@@ -2612,9 +2976,19 @@ TEST | holdings | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | holdings | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | holdings | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | holdings | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | holdings | speed | OK | SPEED 75  
-TEST | holdings | look | OK | LOOK 2  
 TEST | holdings | sweep | OK | SWEEP 1  
+TEST | holdings | look | OK | LOOK 2  
+TEST | holdings | set-5 | OK | SET 5 1  
+TEST | holdings | set-9 | OK | SET 9 1  
+TEST | holdings | set-6 | OK | SET 6 1  
+TEST | holdings | set-3 | OK | SET 3 1  
+TEST | holdings | set-8 | OK | SET 8 1  
+TEST | holdings | speed | OK | SPEED 75  
+TEST | holdings | set-0 | OK | SET 0 2  
+TEST | holdings | set-1 | OK | SET 1 1  
+TEST | holdings | set-2 | OK | SET 2 1  
+TEST | holdings | set-4 | OK | SET 4 1  
+TEST | holdings | set-7 | OK | SET 7 1  
 TEST | holdings | report-growth | OK | REPORT growth  
 TEST | holdings | report-mshare | OK | REPORT mshare  
 TEST | holdings | report-iproj | OK | REPORT iproj  
@@ -2637,6 +3011,9 @@ TEST | holdings | filt-6 | OK | FILT 6
 TEST | holdings | filt-7 | OK | FILT 7  
 TEST | holdings | report-results | OK | REPORT results  
 TEST | holdings | filt-x | OK | FILT -1  
+TEST | holdings | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | holdings | sale-stock | OK | OSTOCK NIMB 100  
+TEST | holdings | sale-assets | OK | OASSET NIMB  
 TEST | holdings | split-2 | OK | SPLIT NIMB 2  
 TEST | holdings | split-4 | OK | SPLIT NIMB 4  
 TEST | holdings | rsplit-10 | OK | SPLIT NIMB -10  
@@ -2650,6 +3027,7 @@ TEST | holdings | mgt-div | OK | MGT NIMB div 50
 TEST | holdings | mgt-prod | OK | MGT NIMB prod 2  
 TEST | holdings | mgt-growth | OK | MGT NIMB growth 5  
 TEST | holdings | mgt-fire | OK | FIRE NIMB  
+TEST | holdings | pilot | OK | PILOT NIMB  
 TEST | holdings | fin-startup | OK | STARTUP 200000  
 TEST | holdings | fin-bank | OK | STARTUP 2000000 1  
 TEST | holdings | fin-insurer | OK | STARTUP 2000000 2  
@@ -2702,12 +3080,14 @@ TEST | holdings | report-basis | OK | REPORT basis
 TEST | holdings | report-coopt | OK | REPORT coopt  
 TEST | holdings | report-cofut | OK | REPORT cofut  
 TEST | holdings | report-cophys | OK | REPORT cophys  
+TEST | holdings | report-enotes | OK | REPORT enotes  
 TEST | holdings | report-portfolio | OK | REPORT portfolio  
 TEST | holdings | report-advances | OK | REPORT advances  
 TEST | holdings | report-options | OK | REPORT options  
 TEST | holdings | report-futures | OK | REPORT futures  
 TEST | holdings | report-physical | OK | REPORT physical  
 TEST | holdings | report-corps | OK | REPORT corps  
+TEST | holdings | report-pnotes | OK | REPORT pnotes  
 TEST | holdings | report-lbuy | OK | REPORT lbuy  
 TEST | holdings | report-lsell | OK | REPORT lsell  
 TEST | holdings | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -2719,6 +3099,7 @@ TEST | holdings | loan-s-3 | REFUSED | dsr_op: That company does not hold loans 
 TEST | holdings | report-lcall | OK | REPORT lcall  
 TEST | holdings | report-lfreeze | OK | REPORT lfreeze  
 TEST | holdings | buy-assets | OK | ASSET NIMB 1  
+TEST | holdings | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | holdings | abuy-0 | OK | ABUY 0 10 7945  
 TEST | holdings | asell-0 | OK | ASELL 0 10 7945  
 TEST | holdings | abuy-1 | OK | ABUY 1 1 120187  
@@ -2733,6 +3114,16 @@ TEST | holdings | abuy-5 | OK | ABUY 5 1 96551
 TEST | holdings | asell-5 | OK | ASELL 5 1 96551  
 TEST | holdings | abuy-6 | OK | ABUY 6 1 98500  
 TEST | holdings | asell-6 | OK | ASELL 6 1 98500  
+TEST | holdings | wcall-1 | OK | OPTW NIMB C 1 2466 51 10  
+TEST | holdings | wput-1 | OK | OPTW NIMB P 1 2466 51 10  
+TEST | holdings | wcall-3 | OK | OPTW NIMB C 3 2466 120 10  
+TEST | holdings | wput-3 | OK | OPTW NIMB P 3 2466 120 10  
+TEST | holdings | wcall-6 | OK | OPTW NIMB C 6 2466 193 10  
+TEST | holdings | wput-6 | OK | OPTW NIMB P 6 2466 193 10  
+TEST | holdings | wcall-12 | OK | OPTW NIMB C 12 2466 289 10  
+TEST | holdings | wput-12 | OK | OPTW NIMB P 12 2466 289 10  
+TEST | holdings | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | holdings | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | holdings | call-1 | OK | OPT NIMB C 1 2466 51 10  
 TEST | holdings | call-3 | OK | OPT NIMB C 3 2466 120 10  
 TEST | holdings | call-6 | OK | OPT NIMB C 6 2466 193 10  
@@ -2753,6 +3144,7 @@ TEST | holdings | fbuy-3 | OK | FUT 3 1 500
 TEST | holdings | fsell-3 | OK | FUT 3 -1 500  
 TEST | holdings | fbuy-4 | OK | FUT 4 1 413  
 TEST | holdings | fsell-4 | OK | FUT 4 -1 413  
+TEST | holdings | report-recalls | OK | REPORT search  
 TEST | holdings | watch | OK | WATCH NIMB  
 TEST | holdings | watched | OK | PICK NIMB  
 TEST | holdings | fill | OK | WFILL all  
@@ -2795,7 +3187,7 @@ TEST | shorted | end-turn | OK | TURN 1
 TEST | shorted | report-misc | OK | REPORT misc  
 TEST | shorted | report-chart | OK | REPORT chart  
 TEST | shorted | new | OK | NEW 24  
-TEST | shorted | save | OK | SAVED 50  
+TEST | shorted | save | REFUSED | dsr_op: No such game number.  
 TEST | shorted | report-saveas | OK | REPORT saveas  
 TEST | shorted | report-opengame | OK | REPORT opengame  
 TEST | shorted | saveas-1 | OK | SAVED 1  
@@ -2810,9 +3202,19 @@ TEST | shorted | swap-l-p | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | shorted | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | shorted | speed | OK | SPEED 75  
-TEST | shorted | look | OK | LOOK 2  
 TEST | shorted | sweep | OK | SWEEP 1  
+TEST | shorted | look | OK | LOOK 2  
+TEST | shorted | set-5 | OK | SET 5 1  
+TEST | shorted | set-9 | OK | SET 9 1  
+TEST | shorted | set-6 | OK | SET 6 1  
+TEST | shorted | set-3 | OK | SET 3 1  
+TEST | shorted | set-8 | OK | SET 8 1  
+TEST | shorted | speed | OK | SPEED 75  
+TEST | shorted | set-0 | OK | SET 0 2  
+TEST | shorted | set-1 | OK | SET 1 1  
+TEST | shorted | set-2 | OK | SET 2 1  
+TEST | shorted | set-4 | OK | SET 4 1  
+TEST | shorted | set-7 | OK | SET 7 1  
 TEST | shorted | report-growth | OK | REPORT growth  
 TEST | shorted | report-mshare | OK | REPORT mshare  
 TEST | shorted | report-iproj | OK | REPORT iproj  
@@ -2835,6 +3237,9 @@ TEST | shorted | filt-6 | OK | FILT 6
 TEST | shorted | filt-7 | OK | FILT 7  
 TEST | shorted | report-results | OK | REPORT results  
 TEST | shorted | filt-x | OK | FILT -1  
+TEST | shorted | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | shorted | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | shorted | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2848,6 +3253,7 @@ TEST | shorted | mgt-div | REFUSED | dsr_op: You need control: 20% and more than
 TEST | shorted | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | shorted | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | fin-startup | OK | STARTUP 200000  
 TEST | shorted | fin-bank | OK | STARTUP 2000000 1  
 TEST | shorted | fin-insurer | OK | STARTUP 2000000 2  
@@ -2900,12 +3306,14 @@ TEST | shorted | report-basis | OK | REPORT basis
 TEST | shorted | report-coopt | OK | REPORT coopt  
 TEST | shorted | report-cofut | OK | REPORT cofut  
 TEST | shorted | report-cophys | OK | REPORT cophys  
+TEST | shorted | report-enotes | OK | REPORT enotes  
 TEST | shorted | report-portfolio | OK | REPORT portfolio  
 TEST | shorted | report-advances | OK | REPORT advances  
 TEST | shorted | report-options | OK | REPORT options  
 TEST | shorted | report-futures | OK | REPORT futures  
 TEST | shorted | report-physical | OK | REPORT physical  
 TEST | shorted | report-corps | OK | REPORT corps  
+TEST | shorted | report-pnotes | OK | REPORT pnotes  
 TEST | shorted | report-lbuy | OK | REPORT lbuy  
 TEST | shorted | report-lsell | OK | REPORT lsell  
 TEST | shorted | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -2917,6 +3325,7 @@ TEST | shorted | loan-s-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | shorted | report-lcall | OK | REPORT lcall  
 TEST | shorted | report-lfreeze | OK | REPORT lfreeze  
 TEST | shorted | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | shorted | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | shorted | abuy-0 | OK | ABUY 0 10 8000  
 TEST | shorted | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | shorted | abuy-1 | OK | ABUY 1 1 120000  
@@ -2931,6 +3340,16 @@ TEST | shorted | abuy-5 | OK | ABUY 5 1 100000
 TEST | shorted | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | shorted | abuy-6 | OK | ABUY 6 1 100000  
 TEST | shorted | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | shorted | wcall-1 | OK | OPTW NIMB C 1 2450 50 10  
+TEST | shorted | wput-1 | OK | OPTW NIMB P 1 2450 50 10  
+TEST | shorted | wcall-3 | OK | OPTW NIMB C 3 2450 119 10  
+TEST | shorted | wput-3 | OK | OPTW NIMB P 3 2450 119 10  
+TEST | shorted | wcall-6 | OK | OPTW NIMB C 6 2450 192 10  
+TEST | shorted | wput-6 | OK | OPTW NIMB P 6 2450 192 10  
+TEST | shorted | wcall-12 | OK | OPTW NIMB C 12 2450 287 10  
+TEST | shorted | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
+TEST | shorted | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | shorted | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | shorted | call-1 | OK | OPT NIMB C 1 2450 50 10  
 TEST | shorted | call-3 | OK | OPT NIMB C 3 2450 119 10  
 TEST | shorted | call-6 | OK | OPT NIMB C 6 2450 192 10  
@@ -2939,8 +3358,8 @@ TEST | shorted | put-1 | OK | OPT NIMB P 1 2450 50 10
 TEST | shorted | put-3 | OK | OPT NIMB P 3 2450 119 10  
 TEST | shorted | put-6 | OK | OPT NIMB P 6 2450 192 10  
 TEST | shorted | put-12 | OK | OPT NIMB P 12 2450 287 10  
-TEST | shorted | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | shorted | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | shorted | opt-sell-call | OK | REPORT write  
+TEST | shorted | opt-sell-put | OK | REPORT write  
 TEST | shorted | fbuy-0 | OK | FUT 0 1 8000  
 TEST | shorted | fsell-0 | OK | FUT 0 -1 8000  
 TEST | shorted | fbuy-1 | OK | FUT 1 1 120000  
@@ -2951,6 +3370,7 @@ TEST | shorted | fbuy-3 | OK | FUT 3 1 500
 TEST | shorted | fsell-3 | OK | FUT 3 -1 500  
 TEST | shorted | fbuy-4 | OK | FUT 4 1 400  
 TEST | shorted | fsell-4 | OK | FUT 4 -1 400  
+TEST | shorted | report-recalls | OK | REPORT search  
 TEST | shorted | watch | OK | WATCH NIMB  
 TEST | shorted | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | shorted | fill | OK | WFILL all  
@@ -2993,7 +3413,7 @@ TEST | lent | end-turn | OK | TURN 2
 TEST | lent | report-misc | OK | REPORT misc  
 TEST | lent | report-chart | OK | REPORT chart  
 TEST | lent | new | OK | NEW 24  
-TEST | lent | save | OK | SAVED 50  
+TEST | lent | save | REFUSED | dsr_op: No such game number.  
 TEST | lent | report-saveas | OK | REPORT saveas  
 TEST | lent | report-opengame | OK | REPORT opengame  
 TEST | lent | saveas-1 | OK | SAVED 1  
@@ -3008,9 +3428,19 @@ TEST | lent | swap-l-p | REFUSED | dsr_op: That company already has a swap.
 TEST | lent | swap-s-r | REFUSED | dsr_op: That company already has a swap.  
 TEST | lent | swap-s-p | REFUSED | dsr_op: That company already has a swap.  
 TEST | lent | swapx | OK | SWAPX NIMB  
-TEST | lent | speed | OK | SPEED 75  
-TEST | lent | look | OK | LOOK 2  
 TEST | lent | sweep | OK | SWEEP 1  
+TEST | lent | look | OK | LOOK 2  
+TEST | lent | set-5 | OK | SET 5 1  
+TEST | lent | set-9 | OK | SET 9 1  
+TEST | lent | set-6 | OK | SET 6 1  
+TEST | lent | set-3 | OK | SET 3 1  
+TEST | lent | set-8 | OK | SET 8 1  
+TEST | lent | speed | OK | SPEED 75  
+TEST | lent | set-0 | OK | SET 0 2  
+TEST | lent | set-1 | OK | SET 1 1  
+TEST | lent | set-2 | OK | SET 2 1  
+TEST | lent | set-4 | OK | SET 4 1  
+TEST | lent | set-7 | OK | SET 7 1  
 TEST | lent | report-growth | OK | REPORT growth  
 TEST | lent | report-mshare | OK | REPORT mshare  
 TEST | lent | report-iproj | OK | REPORT iproj  
@@ -3033,6 +3463,9 @@ TEST | lent | filt-6 | OK | FILT 6
 TEST | lent | filt-7 | OK | FILT 7  
 TEST | lent | report-results | OK | REPORT results  
 TEST | lent | filt-x | OK | FILT -1  
+TEST | lent | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | lent | sale-stock | OK | OSTOCK NIMB 100  
+TEST | lent | sale-assets | OK | OASSET NIMB  
 TEST | lent | split-2 | OK | SPLIT NIMB 2  
 TEST | lent | split-4 | OK | SPLIT NIMB 4  
 TEST | lent | rsplit-10 | OK | SPLIT NIMB -10  
@@ -3046,6 +3479,7 @@ TEST | lent | mgt-div | OK | MGT NIMB div 50
 TEST | lent | mgt-prod | OK | MGT NIMB prod 2  
 TEST | lent | mgt-growth | OK | MGT NIMB growth 5  
 TEST | lent | mgt-fire | OK | FIRE NIMB  
+TEST | lent | pilot | OK | PILOT NIMB  
 TEST | lent | fin-startup | OK | STARTUP 200000  
 TEST | lent | fin-bank | OK | STARTUP 2000000 1  
 TEST | lent | fin-insurer | OK | STARTUP 2000000 2  
@@ -3098,12 +3532,14 @@ TEST | lent | report-basis | OK | REPORT basis
 TEST | lent | report-coopt | OK | REPORT coopt  
 TEST | lent | report-cofut | OK | REPORT cofut  
 TEST | lent | report-cophys | OK | REPORT cophys  
+TEST | lent | report-enotes | OK | REPORT enotes  
 TEST | lent | report-portfolio | OK | REPORT portfolio  
 TEST | lent | report-advances | OK | REPORT advances  
 TEST | lent | report-options | OK | REPORT options  
 TEST | lent | report-futures | OK | REPORT futures  
 TEST | lent | report-physical | OK | REPORT physical  
 TEST | lent | report-corps | OK | REPORT corps  
+TEST | lent | report-pnotes | OK | REPORT pnotes  
 TEST | lent | report-lbuy | OK | REPORT lbuy  
 TEST | lent | report-lsell | OK | REPORT lsell  
 TEST | lent | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -3115,6 +3551,7 @@ TEST | lent | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of t
 TEST | lent | report-lcall | OK | REPORT lcall  
 TEST | lent | report-lfreeze | OK | REPORT lfreeze  
 TEST | lent | buy-assets | OK | ASSET NIMB 1  
+TEST | lent | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | lent | abuy-0 | OK | ABUY 0 10 7936  
 TEST | lent | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | lent | abuy-1 | OK | ABUY 1 1 118350  
@@ -3129,6 +3566,16 @@ TEST | lent | abuy-5 | OK | ABUY 5 1 96551
 TEST | lent | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | lent | abuy-6 | OK | ABUY 6 1 98500  
 TEST | lent | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | lent | wcall-1 | OK | OPTW NIMB C 1 2469 51 10  
+TEST | lent | wput-1 | OK | OPTW NIMB P 1 2469 51 10  
+TEST | lent | wcall-3 | OK | OPTW NIMB C 3 2469 120 10  
+TEST | lent | wput-3 | OK | OPTW NIMB P 3 2469 120 10  
+TEST | lent | wcall-6 | OK | OPTW NIMB C 6 2469 193 10  
+TEST | lent | wput-6 | OK | OPTW NIMB P 6 2469 193 10  
+TEST | lent | wcall-12 | OK | OPTW NIMB C 12 2469 289 10  
+TEST | lent | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
+TEST | lent | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | lent | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | lent | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | lent | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | lent | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -3137,8 +3584,8 @@ TEST | lent | put-1 | OK | OPT NIMB P 1 2469 51 10
 TEST | lent | put-3 | OK | OPT NIMB P 3 2469 120 10  
 TEST | lent | put-6 | OK | OPT NIMB P 6 2469 193 10  
 TEST | lent | put-12 | OK | OPT NIMB P 12 2469 289 10  
-TEST | lent | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | lent | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | lent | opt-sell-call | OK | REPORT write  
+TEST | lent | opt-sell-put | OK | REPORT write  
 TEST | lent | fbuy-0 | OK | FUT 0 1 7936  
 TEST | lent | fsell-0 | OK | FUT 0 -1 7936  
 TEST | lent | fbuy-1 | OK | FUT 1 1 118350  
@@ -3149,6 +3596,7 @@ TEST | lent | fbuy-3 | OK | FUT 3 1 495
 TEST | lent | fsell-3 | OK | FUT 3 -1 495  
 TEST | lent | fbuy-4 | OK | FUT 4 1 407  
 TEST | lent | fsell-4 | OK | FUT 4 -1 407  
+TEST | lent | report-recalls | OK | REPORT search  
 TEST | lent | watch | OK | WATCH NIMB  
 TEST | lent | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | lent | fill | OK | WFILL all  
@@ -3191,7 +3639,7 @@ TEST | bonds | end-turn | OK | TURN 2
 TEST | bonds | report-misc | OK | REPORT misc  
 TEST | bonds | report-chart | OK | REPORT chart  
 TEST | bonds | new | OK | NEW 24  
-TEST | bonds | save | OK | SAVED 50  
+TEST | bonds | save | REFUSED | dsr_op: No such game number.  
 TEST | bonds | report-saveas | OK | REPORT saveas  
 TEST | bonds | report-opengame | OK | REPORT opengame  
 TEST | bonds | saveas-1 | OK | SAVED 1  
@@ -3206,9 +3654,19 @@ TEST | bonds | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | bonds | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | bonds | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | bonds | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | bonds | speed | OK | SPEED 75  
-TEST | bonds | look | OK | LOOK 2  
 TEST | bonds | sweep | OK | SWEEP 1  
+TEST | bonds | look | OK | LOOK 2  
+TEST | bonds | set-5 | OK | SET 5 1  
+TEST | bonds | set-9 | OK | SET 9 1  
+TEST | bonds | set-6 | OK | SET 6 1  
+TEST | bonds | set-3 | OK | SET 3 1  
+TEST | bonds | set-8 | OK | SET 8 1  
+TEST | bonds | speed | OK | SPEED 75  
+TEST | bonds | set-0 | OK | SET 0 2  
+TEST | bonds | set-1 | OK | SET 1 1  
+TEST | bonds | set-2 | OK | SET 2 1  
+TEST | bonds | set-4 | OK | SET 4 1  
+TEST | bonds | set-7 | OK | SET 7 1  
 TEST | bonds | report-growth | OK | REPORT growth  
 TEST | bonds | report-mshare | OK | REPORT mshare  
 TEST | bonds | report-iproj | OK | REPORT iproj  
@@ -3231,6 +3689,9 @@ TEST | bonds | filt-6 | OK | FILT 6
 TEST | bonds | filt-7 | OK | FILT 7  
 TEST | bonds | report-results | OK | REPORT results  
 TEST | bonds | filt-x | OK | FILT -1  
+TEST | bonds | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | bonds | sale-stock | OK | OSTOCK NIMB 100  
+TEST | bonds | sale-assets | OK | OASSET NIMB  
 TEST | bonds | split-2 | OK | SPLIT NIMB 2  
 TEST | bonds | split-4 | OK | SPLIT NIMB 4  
 TEST | bonds | rsplit-10 | OK | SPLIT NIMB -10  
@@ -3244,6 +3705,7 @@ TEST | bonds | mgt-div | OK | MGT NIMB div 50
 TEST | bonds | mgt-prod | OK | MGT NIMB prod 2  
 TEST | bonds | mgt-growth | OK | MGT NIMB growth 5  
 TEST | bonds | mgt-fire | OK | FIRE NIMB  
+TEST | bonds | pilot | OK | PILOT NIMB  
 TEST | bonds | fin-startup | OK | STARTUP 200000  
 TEST | bonds | fin-bank | OK | STARTUP 2000000 1  
 TEST | bonds | fin-insurer | OK | STARTUP 2000000 2  
@@ -3296,12 +3758,14 @@ TEST | bonds | report-basis | OK | REPORT basis
 TEST | bonds | report-coopt | OK | REPORT coopt  
 TEST | bonds | report-cofut | OK | REPORT cofut  
 TEST | bonds | report-cophys | OK | REPORT cophys  
+TEST | bonds | report-enotes | OK | REPORT enotes  
 TEST | bonds | report-portfolio | OK | REPORT portfolio  
 TEST | bonds | report-advances | OK | REPORT advances  
 TEST | bonds | report-options | OK | REPORT options  
 TEST | bonds | report-futures | OK | REPORT futures  
 TEST | bonds | report-physical | OK | REPORT physical  
 TEST | bonds | report-corps | OK | REPORT corps  
+TEST | bonds | report-pnotes | OK | REPORT pnotes  
 TEST | bonds | report-lbuy | OK | REPORT lbuy  
 TEST | bonds | report-lsell | OK | REPORT lsell  
 TEST | bonds | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -3313,6 +3777,7 @@ TEST | bonds | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of 
 TEST | bonds | report-lcall | OK | REPORT lcall  
 TEST | bonds | report-lfreeze | OK | REPORT lfreeze  
 TEST | bonds | buy-assets | OK | ASSET NIMB 1  
+TEST | bonds | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | bonds | abuy-0 | OK | ABUY 0 10 7936  
 TEST | bonds | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | bonds | abuy-1 | OK | ABUY 1 1 118350  
@@ -3327,6 +3792,16 @@ TEST | bonds | abuy-5 | OK | ABUY 5 1 96551
 TEST | bonds | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | bonds | abuy-6 | OK | ABUY 6 1 98500  
 TEST | bonds | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | bonds | wcall-1 | OK | OPTW NIMB C 1 2469 51 10  
+TEST | bonds | wput-1 | OK | OPTW NIMB P 1 2469 51 10  
+TEST | bonds | wcall-3 | OK | OPTW NIMB C 3 2469 120 10  
+TEST | bonds | wput-3 | OK | OPTW NIMB P 3 2469 120 10  
+TEST | bonds | wcall-6 | OK | OPTW NIMB C 6 2469 193 10  
+TEST | bonds | wput-6 | OK | OPTW NIMB P 6 2469 193 10  
+TEST | bonds | wcall-12 | OK | OPTW NIMB C 12 2469 289 10  
+TEST | bonds | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
+TEST | bonds | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | bonds | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | bonds | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | bonds | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | bonds | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -3335,8 +3810,8 @@ TEST | bonds | put-1 | OK | OPT NIMB P 1 2469 51 10
 TEST | bonds | put-3 | OK | OPT NIMB P 3 2469 120 10  
 TEST | bonds | put-6 | OK | OPT NIMB P 6 2469 193 10  
 TEST | bonds | put-12 | OK | OPT NIMB P 12 2469 289 10  
-TEST | bonds | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | bonds | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | bonds | opt-sell-call | OK | REPORT write  
+TEST | bonds | opt-sell-put | OK | REPORT write  
 TEST | bonds | fbuy-0 | OK | FUT 0 1 7936  
 TEST | bonds | fsell-0 | OK | FUT 0 -1 7936  
 TEST | bonds | fbuy-1 | OK | FUT 1 1 118350  
@@ -3347,6 +3822,7 @@ TEST | bonds | fbuy-3 | OK | FUT 3 1 495
 TEST | bonds | fsell-3 | OK | FUT 3 -1 495  
 TEST | bonds | fbuy-4 | OK | FUT 4 1 407  
 TEST | bonds | fsell-4 | OK | FUT 4 -1 407  
+TEST | bonds | report-recalls | OK | REPORT search  
 TEST | bonds | watch | OK | WATCH NIMB  
 TEST | bonds | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | bonds | fill | OK | WFILL all  
@@ -3389,7 +3865,7 @@ TEST | tycoon | end-turn | OK | TURN 7
 TEST | tycoon | report-misc | OK | REPORT misc  
 TEST | tycoon | report-chart | OK | REPORT chart  
 TEST | tycoon | new | OK | NEW 24  
-TEST | tycoon | save | OK | SAVED 50  
+TEST | tycoon | save | REFUSED | dsr_op: No such game number.  
 TEST | tycoon | report-saveas | OK | REPORT saveas  
 TEST | tycoon | report-opengame | OK | REPORT opengame  
 TEST | tycoon | saveas-1 | OK | SAVED 1  
@@ -3404,9 +3880,19 @@ TEST | tycoon | swap-l-p | OK | SWAP TIDE l 0 4100000 725
 TEST | tycoon | swap-s-r | OK | SWAP TIDE s 1 4100000 650  
 TEST | tycoon | swap-s-p | OK | SWAP TIDE s 0 4100000 650  
 TEST | tycoon | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | tycoon | speed | OK | SPEED 75  
-TEST | tycoon | look | OK | LOOK 2  
 TEST | tycoon | sweep | OK | SWEEP 1  
+TEST | tycoon | look | OK | LOOK 2  
+TEST | tycoon | set-5 | OK | SET 5 1  
+TEST | tycoon | set-9 | OK | SET 9 1  
+TEST | tycoon | set-6 | OK | SET 6 1  
+TEST | tycoon | set-3 | OK | SET 3 1  
+TEST | tycoon | set-8 | OK | SET 8 1  
+TEST | tycoon | speed | OK | SPEED 75  
+TEST | tycoon | set-0 | OK | SET 0 2  
+TEST | tycoon | set-1 | OK | SET 1 1  
+TEST | tycoon | set-2 | OK | SET 2 1  
+TEST | tycoon | set-4 | OK | SET 4 1  
+TEST | tycoon | set-7 | OK | SET 7 1  
 TEST | tycoon | report-growth | OK | REPORT growth  
 TEST | tycoon | report-mshare | OK | REPORT mshare  
 TEST | tycoon | report-iproj | OK | REPORT iproj  
@@ -3429,6 +3915,9 @@ TEST | tycoon | filt-6 | OK | FILT 6
 TEST | tycoon | filt-7 | OK | FILT 7  
 TEST | tycoon | report-results | OK | REPORT results  
 TEST | tycoon | filt-x | OK | FILT -1  
+TEST | tycoon | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | tycoon | sale-stock | OK | OSTOCK TIDE 100  
+TEST | tycoon | sale-assets | OK | OASSET TIDE  
 TEST | tycoon | split-2 | OK | SPLIT TIDE 2  
 TEST | tycoon | split-4 | OK | SPLIT TIDE 4  
 TEST | tycoon | rsplit-10 | OK | SPLIT TIDE -10  
@@ -3442,6 +3931,7 @@ TEST | tycoon | mgt-div | OK | MGT TIDE div 50
 TEST | tycoon | mgt-prod | OK | MGT TIDE prod 2  
 TEST | tycoon | mgt-growth | OK | MGT TIDE growth 5  
 TEST | tycoon | mgt-fire | OK | FIRE TIDE  
+TEST | tycoon | pilot | OK | PILOT TIDE  
 TEST | tycoon | fin-startup | OK | STARTUP 200000  
 TEST | tycoon | fin-bank | OK | STARTUP 2000000 1  
 TEST | tycoon | fin-insurer | OK | STARTUP 2000000 2  
@@ -3494,12 +3984,14 @@ TEST | tycoon | report-basis | OK | REPORT basis
 TEST | tycoon | report-coopt | OK | REPORT coopt  
 TEST | tycoon | report-cofut | OK | REPORT cofut  
 TEST | tycoon | report-cophys | OK | REPORT cophys  
+TEST | tycoon | report-enotes | OK | REPORT enotes  
 TEST | tycoon | report-portfolio | OK | REPORT portfolio  
 TEST | tycoon | report-advances | OK | REPORT advances  
 TEST | tycoon | report-options | OK | REPORT options  
 TEST | tycoon | report-futures | OK | REPORT futures  
 TEST | tycoon | report-physical | OK | REPORT physical  
 TEST | tycoon | report-corps | OK | REPORT corps  
+TEST | tycoon | report-pnotes | OK | REPORT pnotes  
 TEST | tycoon | report-lbuy | OK | REPORT lbuy  
 TEST | tycoon | report-lsell | OK | REPORT lsell  
 TEST | tycoon | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -3511,6 +4003,7 @@ TEST | tycoon | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of
 TEST | tycoon | report-lcall | OK | REPORT lcall  
 TEST | tycoon | report-lfreeze | OK | REPORT lfreeze  
 TEST | tycoon | buy-assets | OK | ASSET TIDE 1  
+TEST | tycoon | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | tycoon | abuy-0 | OK | ABUY 0 10 7908  
 TEST | tycoon | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | tycoon | abuy-1 | OK | ABUY 1 1 115596  
@@ -3525,6 +4018,16 @@ TEST | tycoon | abuy-5 | OK | ABUY 5 1 96551
 TEST | tycoon | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | tycoon | abuy-6 | OK | ABUY 6 1 98500  
 TEST | tycoon | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | tycoon | wcall-1 | OK | OPTW TIDE C 1 5423 112 10  
+TEST | tycoon | wput-1 | OK | OPTW TIDE P 1 5423 112 10  
+TEST | tycoon | wcall-3 | OK | OPTW TIDE C 3 5423 264 10  
+TEST | tycoon | wput-3 | OK | OPTW TIDE P 3 5423 264 10  
+TEST | tycoon | wcall-6 | OK | OPTW TIDE C 6 5423 425 10  
+TEST | tycoon | wput-6 | OK | OPTW TIDE P 6 5423 425 10  
+TEST | tycoon | wcall-12 | OK | OPTW TIDE C 12 5423 636 10  
+TEST | tycoon | wput-12 | OK | OPTW TIDE P 12 5423 636 10  
+TEST | tycoon | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | tycoon | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | tycoon | call-1 | OK | OPT TIDE C 1 5423 112 10  
 TEST | tycoon | call-3 | OK | OPT TIDE C 3 5423 264 10  
 TEST | tycoon | call-6 | OK | OPT TIDE C 6 5423 425 10  
@@ -3533,8 +4036,8 @@ TEST | tycoon | put-1 | OK | OPT TIDE P 1 5423 112 10
 TEST | tycoon | put-3 | OK | OPT TIDE P 3 5423 264 10  
 TEST | tycoon | put-6 | OK | OPT TIDE P 6 5423 425 10  
 TEST | tycoon | put-12 | OK | OPT TIDE P 12 5423 636 10  
-TEST | tycoon | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | tycoon | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | tycoon | opt-sell-call | OK | REPORT write  
+TEST | tycoon | opt-sell-put | OK | REPORT write  
 TEST | tycoon | fbuy-0 | OK | FUT 0 1 7908  
 TEST | tycoon | fsell-0 | OK | FUT 0 -1 7908  
 TEST | tycoon | fbuy-1 | OK | FUT 1 1 115596  
@@ -3545,6 +4048,7 @@ TEST | tycoon | fbuy-3 | OK | FUT 3 1 479
 TEST | tycoon | fsell-3 | OK | FUT 3 -1 479  
 TEST | tycoon | fbuy-4 | OK | FUT 4 1 404  
 TEST | tycoon | fsell-4 | OK | FUT 4 -1 404  
+TEST | tycoon | report-recalls | OK | REPORT search  
 TEST | tycoon | watch | OK | WATCH TIDE  
 TEST | tycoon | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | tycoon | fill | OK | WFILL all  
@@ -3587,7 +4091,7 @@ TEST | taxfree | end-turn | OK | TURN 15
 TEST | taxfree | report-misc | OK | REPORT misc  
 TEST | taxfree | report-chart | OK | REPORT chart  
 TEST | taxfree | new | OK | NEW 24  
-TEST | taxfree | save | OK | SAVED 50  
+TEST | taxfree | save | REFUSED | dsr_op: No such game number.  
 TEST | taxfree | report-saveas | OK | REPORT saveas  
 TEST | taxfree | report-opengame | OK | REPORT opengame  
 TEST | taxfree | saveas-1 | OK | SAVED 1  
@@ -3602,9 +4106,19 @@ TEST | taxfree | swap-l-p | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | taxfree | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | taxfree | speed | OK | SPEED 75  
-TEST | taxfree | look | OK | LOOK 2  
 TEST | taxfree | sweep | OK | SWEEP 1  
+TEST | taxfree | look | OK | LOOK 2  
+TEST | taxfree | set-5 | OK | SET 5 1  
+TEST | taxfree | set-9 | OK | SET 9 1  
+TEST | taxfree | set-6 | OK | SET 6 1  
+TEST | taxfree | set-3 | OK | SET 3 1  
+TEST | taxfree | set-8 | OK | SET 8 1  
+TEST | taxfree | speed | OK | SPEED 75  
+TEST | taxfree | set-0 | OK | SET 0 2  
+TEST | taxfree | set-1 | OK | SET 1 1  
+TEST | taxfree | set-2 | OK | SET 2 1  
+TEST | taxfree | set-4 | OK | SET 4 1  
+TEST | taxfree | set-7 | OK | SET 7 1  
 TEST | taxfree | report-growth | OK | REPORT growth  
 TEST | taxfree | report-mshare | OK | REPORT mshare  
 TEST | taxfree | report-iproj | OK | REPORT iproj  
@@ -3627,6 +4141,9 @@ TEST | taxfree | filt-6 | OK | FILT 6
 TEST | taxfree | filt-7 | OK | FILT 7  
 TEST | taxfree | report-results | OK | REPORT results  
 TEST | taxfree | filt-x | OK | FILT -1  
+TEST | taxfree | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | taxfree | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -3640,6 +4157,7 @@ TEST | taxfree | mgt-div | REFUSED | dsr_op: You need control: 20% and more than
 TEST | taxfree | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | fin-startup | OK | STARTUP 200000  
 TEST | taxfree | fin-bank | OK | STARTUP 2000000 1  
 TEST | taxfree | fin-insurer | OK | STARTUP 2000000 2  
@@ -3692,12 +4210,14 @@ TEST | taxfree | report-basis | OK | REPORT basis
 TEST | taxfree | report-coopt | OK | REPORT coopt  
 TEST | taxfree | report-cofut | OK | REPORT cofut  
 TEST | taxfree | report-cophys | OK | REPORT cophys  
+TEST | taxfree | report-enotes | OK | REPORT enotes  
 TEST | taxfree | report-portfolio | OK | REPORT portfolio  
 TEST | taxfree | report-advances | OK | REPORT advances  
 TEST | taxfree | report-options | OK | REPORT options  
 TEST | taxfree | report-futures | OK | REPORT futures  
 TEST | taxfree | report-physical | OK | REPORT physical  
 TEST | taxfree | report-corps | OK | REPORT corps  
+TEST | taxfree | report-pnotes | OK | REPORT pnotes  
 TEST | taxfree | report-lbuy | OK | REPORT lbuy  
 TEST | taxfree | report-lsell | OK | REPORT lsell  
 TEST | taxfree | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -3709,6 +4229,7 @@ TEST | taxfree | loan-s-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | taxfree | report-lcall | OK | REPORT lcall  
 TEST | taxfree | report-lfreeze | OK | REPORT lfreeze  
 TEST | taxfree | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | taxfree | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | taxfree | abuy-0 | OK | ABUY 0 10 7849  
 TEST | taxfree | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | taxfree | abuy-1 | OK | ABUY 1 1 115096  
@@ -3723,6 +4244,16 @@ TEST | taxfree | abuy-5 | OK | ABUY 5 1 96551
 TEST | taxfree | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | taxfree | abuy-6 | OK | ABUY 6 1 98500  
 TEST | taxfree | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | taxfree | wcall-1 | OK | OPTW PEPR C 1 4209 87 10  
+TEST | taxfree | wput-1 | OK | OPTW PEPR P 1 4209 87 10  
+TEST | taxfree | wcall-3 | OK | OPTW PEPR C 3 4209 205 10  
+TEST | taxfree | wput-3 | OK | OPTW PEPR P 3 4209 205 10  
+TEST | taxfree | wcall-6 | OK | OPTW PEPR C 6 4209 329 10  
+TEST | taxfree | wput-6 | OK | OPTW PEPR P 6 4209 329 10  
+TEST | taxfree | wcall-12 | OK | OPTW PEPR C 12 4209 494 10  
+TEST | taxfree | wput-12 | OK | OPTW PEPR P 12 4209 494 10  
+TEST | taxfree | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | taxfree | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | taxfree | call-1 | OK | OPT PEPR C 1 4209 87 10  
 TEST | taxfree | call-3 | OK | OPT PEPR C 3 4209 205 10  
 TEST | taxfree | call-6 | OK | OPT PEPR C 6 4209 329 10  
@@ -3731,8 +4262,8 @@ TEST | taxfree | put-1 | OK | OPT PEPR P 1 4209 87 10
 TEST | taxfree | put-3 | OK | OPT PEPR P 3 4209 205 10  
 TEST | taxfree | put-6 | OK | OPT PEPR P 6 4209 329 10  
 TEST | taxfree | put-12 | OK | OPT PEPR P 12 4209 494 10  
-TEST | taxfree | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | taxfree | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | taxfree | opt-sell-call | OK | REPORT write  
+TEST | taxfree | opt-sell-put | OK | REPORT write  
 TEST | taxfree | fbuy-0 | OK | FUT 0 1 7849  
 TEST | taxfree | fsell-0 | OK | FUT 0 -1 7849  
 TEST | taxfree | fbuy-1 | OK | FUT 1 1 115096  
@@ -3743,6 +4274,7 @@ TEST | taxfree | fbuy-3 | OK | FUT 3 1 471
 TEST | taxfree | fsell-3 | OK | FUT 3 -1 471  
 TEST | taxfree | fbuy-4 | OK | FUT 4 1 413  
 TEST | taxfree | fsell-4 | OK | FUT 4 -1 413  
+TEST | taxfree | report-recalls | OK | REPORT search  
 TEST | taxfree | watch | OK | WATCH PEPR  
 TEST | taxfree | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | taxfree | fill | OK | WFILL all  
@@ -3785,7 +4317,7 @@ TEST | spin | end-turn | OK | TURN 15
 TEST | spin | report-misc | OK | REPORT misc  
 TEST | spin | report-chart | OK | REPORT chart  
 TEST | spin | new | OK | NEW 24  
-TEST | spin | save | OK | SAVED 50  
+TEST | spin | save | REFUSED | dsr_op: No such game number.  
 TEST | spin | report-saveas | OK | REPORT saveas  
 TEST | spin | report-opengame | OK | REPORT opengame  
 TEST | spin | saveas-1 | OK | SAVED 1  
@@ -3800,9 +4332,19 @@ TEST | spin | swap-l-p | OK | SWAP NIMB l 0 7614000 725
 TEST | spin | swap-s-r | OK | SWAP NIMB s 1 7614000 650  
 TEST | spin | swap-s-p | OK | SWAP NIMB s 0 7614000 650  
 TEST | spin | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | spin | speed | OK | SPEED 75  
-TEST | spin | look | OK | LOOK 2  
 TEST | spin | sweep | OK | SWEEP 1  
+TEST | spin | look | OK | LOOK 2  
+TEST | spin | set-5 | OK | SET 5 1  
+TEST | spin | set-9 | OK | SET 9 1  
+TEST | spin | set-6 | OK | SET 6 1  
+TEST | spin | set-3 | OK | SET 3 1  
+TEST | spin | set-8 | OK | SET 8 1  
+TEST | spin | speed | OK | SPEED 75  
+TEST | spin | set-0 | OK | SET 0 2  
+TEST | spin | set-1 | OK | SET 1 1  
+TEST | spin | set-2 | OK | SET 2 1  
+TEST | spin | set-4 | OK | SET 4 1  
+TEST | spin | set-7 | OK | SET 7 1  
 TEST | spin | report-growth | OK | REPORT growth  
 TEST | spin | report-mshare | OK | REPORT mshare  
 TEST | spin | report-iproj | OK | REPORT iproj  
@@ -3825,6 +4367,9 @@ TEST | spin | filt-6 | OK | FILT 6
 TEST | spin | filt-7 | OK | FILT 7  
 TEST | spin | report-results | OK | REPORT results  
 TEST | spin | filt-x | OK | FILT -1  
+TEST | spin | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | spin | sale-stock | OK | OSTOCK NIMB 100  
+TEST | spin | sale-assets | OK | OASSET NIMB  
 TEST | spin | split-2 | OK | SPLIT NIMB 2  
 TEST | spin | split-4 | OK | SPLIT NIMB 4  
 TEST | spin | rsplit-10 | OK | SPLIT NIMB -10  
@@ -3838,6 +4383,7 @@ TEST | spin | mgt-div | OK | MGT NIMB div 50
 TEST | spin | mgt-prod | OK | MGT NIMB prod 2  
 TEST | spin | mgt-growth | OK | MGT NIMB growth 5  
 TEST | spin | mgt-fire | OK | FIRE NIMB  
+TEST | spin | pilot | OK | PILOT NIMB  
 TEST | spin | fin-startup | OK | STARTUP 200000  
 TEST | spin | fin-bank | OK | STARTUP 2000000 1  
 TEST | spin | fin-insurer | OK | STARTUP 2000000 2  
@@ -3890,12 +4436,14 @@ TEST | spin | report-basis | OK | REPORT basis
 TEST | spin | report-coopt | OK | REPORT coopt  
 TEST | spin | report-cofut | OK | REPORT cofut  
 TEST | spin | report-cophys | OK | REPORT cophys  
+TEST | spin | report-enotes | OK | REPORT enotes  
 TEST | spin | report-portfolio | OK | REPORT portfolio  
 TEST | spin | report-advances | OK | REPORT advances  
 TEST | spin | report-options | OK | REPORT options  
 TEST | spin | report-futures | OK | REPORT futures  
 TEST | spin | report-physical | OK | REPORT physical  
 TEST | spin | report-corps | OK | REPORT corps  
+TEST | spin | report-pnotes | OK | REPORT pnotes  
 TEST | spin | report-lbuy | OK | REPORT lbuy  
 TEST | spin | report-lsell | OK | REPORT lsell  
 TEST | spin | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -3907,6 +4455,7 @@ TEST | spin | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of t
 TEST | spin | report-lcall | OK | REPORT lcall  
 TEST | spin | report-lfreeze | OK | REPORT lfreeze  
 TEST | spin | buy-assets | OK | ASSET NIMB 1  
+TEST | spin | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | spin | abuy-0 | OK | ABUY 0 10 7849  
 TEST | spin | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | spin | abuy-1 | OK | ABUY 1 1 115096  
@@ -3921,6 +4470,16 @@ TEST | spin | abuy-5 | OK | ABUY 5 1 96551
 TEST | spin | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | spin | abuy-6 | OK | ABUY 6 1 98500  
 TEST | spin | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | spin | wcall-1 | OK | OPTW NIMB C 1 2493 51 10  
+TEST | spin | wput-1 | OK | OPTW NIMB P 1 2493 51 10  
+TEST | spin | wcall-3 | OK | OPTW NIMB C 3 2493 121 10  
+TEST | spin | wput-3 | OK | OPTW NIMB P 3 2493 121 10  
+TEST | spin | wcall-6 | OK | OPTW NIMB C 6 2493 195 10  
+TEST | spin | wput-6 | OK | OPTW NIMB P 6 2493 195 10  
+TEST | spin | wcall-12 | OK | OPTW NIMB C 12 2493 292 10  
+TEST | spin | wput-12 | OK | OPTW NIMB P 12 2493 292 10  
+TEST | spin | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | spin | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | spin | call-1 | OK | OPT NIMB C 1 2493 51 10  
 TEST | spin | call-3 | OK | OPT NIMB C 3 2493 121 10  
 TEST | spin | call-6 | OK | OPT NIMB C 6 2493 195 10  
@@ -3929,8 +4488,8 @@ TEST | spin | put-1 | OK | OPT NIMB P 1 2493 51 10
 TEST | spin | put-3 | OK | OPT NIMB P 3 2493 121 10  
 TEST | spin | put-6 | OK | OPT NIMB P 6 2493 195 10  
 TEST | spin | put-12 | OK | OPT NIMB P 12 2493 292 10  
-TEST | spin | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | spin | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | spin | opt-sell-call | OK | REPORT write  
+TEST | spin | opt-sell-put | OK | REPORT write  
 TEST | spin | fbuy-0 | OK | FUT 0 1 7849  
 TEST | spin | fsell-0 | OK | FUT 0 -1 7849  
 TEST | spin | fbuy-1 | OK | FUT 1 1 115096  
@@ -3941,6 +4500,7 @@ TEST | spin | fbuy-3 | OK | FUT 3 1 471
 TEST | spin | fsell-3 | OK | FUT 3 -1 471  
 TEST | spin | fbuy-4 | OK | FUT 4 1 413  
 TEST | spin | fsell-4 | OK | FUT 4 -1 413  
+TEST | spin | report-recalls | OK | REPORT search  
 TEST | spin | watch | OK | WATCH NIMB  
 TEST | spin | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | spin | fill | OK | WFILL all  
@@ -3983,7 +4543,7 @@ TEST | greenmail | end-turn | OK | TURN 23
 TEST | greenmail | report-misc | OK | REPORT misc  
 TEST | greenmail | report-chart | OK | REPORT chart  
 TEST | greenmail | new | OK | NEW 24  
-TEST | greenmail | save | OK | SAVED 50  
+TEST | greenmail | save | REFUSED | dsr_op: No such game number.  
 TEST | greenmail | report-saveas | OK | REPORT saveas  
 TEST | greenmail | report-opengame | OK | REPORT opengame  
 TEST | greenmail | saveas-1 | OK | SAVED 1  
@@ -3998,9 +4558,19 @@ TEST | greenmail | swap-l-p | REFUSED | dsr_op: You need control: 20% and more t
 TEST | greenmail | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | greenmail | speed | OK | SPEED 75  
-TEST | greenmail | look | OK | LOOK 2  
 TEST | greenmail | sweep | OK | SWEEP 1  
+TEST | greenmail | look | OK | LOOK 2  
+TEST | greenmail | set-5 | OK | SET 5 1  
+TEST | greenmail | set-9 | OK | SET 9 1  
+TEST | greenmail | set-6 | OK | SET 6 1  
+TEST | greenmail | set-3 | OK | SET 3 1  
+TEST | greenmail | set-8 | OK | SET 8 1  
+TEST | greenmail | speed | OK | SPEED 75  
+TEST | greenmail | set-0 | OK | SET 0 2  
+TEST | greenmail | set-1 | OK | SET 1 1  
+TEST | greenmail | set-2 | OK | SET 2 1  
+TEST | greenmail | set-4 | OK | SET 4 1  
+TEST | greenmail | set-7 | OK | SET 7 1  
 TEST | greenmail | report-growth | OK | REPORT growth  
 TEST | greenmail | report-mshare | OK | REPORT mshare  
 TEST | greenmail | report-iproj | OK | REPORT iproj  
@@ -4023,6 +4593,9 @@ TEST | greenmail | filt-6 | OK | FILT 6
 TEST | greenmail | filt-7 | OK | FILT 7  
 TEST | greenmail | report-results | OK | REPORT results  
 TEST | greenmail | filt-x | OK | FILT -1  
+TEST | greenmail | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | greenmail | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | greenmail | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -4036,6 +4609,7 @@ TEST | greenmail | mgt-div | REFUSED | dsr_op: You need control: 20% and more th
 TEST | greenmail | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | greenmail | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | fin-startup | OK | STARTUP 200000  
 TEST | greenmail | fin-bank | OK | STARTUP 2000000 1  
 TEST | greenmail | fin-insurer | OK | STARTUP 2000000 2  
@@ -4088,12 +4662,14 @@ TEST | greenmail | report-basis | OK | REPORT basis
 TEST | greenmail | report-coopt | OK | REPORT coopt  
 TEST | greenmail | report-cofut | OK | REPORT cofut  
 TEST | greenmail | report-cophys | OK | REPORT cophys  
+TEST | greenmail | report-enotes | OK | REPORT enotes  
 TEST | greenmail | report-portfolio | OK | REPORT portfolio  
 TEST | greenmail | report-advances | OK | REPORT advances  
 TEST | greenmail | report-options | OK | REPORT options  
 TEST | greenmail | report-futures | OK | REPORT futures  
 TEST | greenmail | report-physical | OK | REPORT physical  
 TEST | greenmail | report-corps | OK | REPORT corps  
+TEST | greenmail | report-pnotes | OK | REPORT pnotes  
 TEST | greenmail | report-lbuy | OK | REPORT lbuy  
 TEST | greenmail | report-lsell | OK | REPORT lsell  
 TEST | greenmail | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -4105,6 +4681,7 @@ TEST | greenmail | loan-s-3 | REFUSED | dsr_op: That company does not hold loans
 TEST | greenmail | report-lcall | OK | REPORT lcall  
 TEST | greenmail | report-lfreeze | OK | REPORT lfreeze  
 TEST | greenmail | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | greenmail | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | greenmail | abuy-0 | OK | ABUY 0 10 8009  
 TEST | greenmail | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | greenmail | abuy-1 | OK | ABUY 1 1 115670  
@@ -4119,6 +4696,16 @@ TEST | greenmail | abuy-5 | OK | ABUY 5 1 96551
 TEST | greenmail | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | greenmail | abuy-6 | OK | ABUY 6 1 98500  
 TEST | greenmail | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | greenmail | wcall-1 | OK | OPTW PEPR C 1 4276 88 10  
+TEST | greenmail | wput-1 | OK | OPTW PEPR P 1 4276 88 10  
+TEST | greenmail | wcall-3 | OK | OPTW PEPR C 3 4276 208 10  
+TEST | greenmail | wput-3 | OK | OPTW PEPR P 3 4276 208 10  
+TEST | greenmail | wcall-6 | OK | OPTW PEPR C 6 4276 335 10  
+TEST | greenmail | wput-6 | OK | OPTW PEPR P 6 4276 335 10  
+TEST | greenmail | wcall-12 | OK | OPTW PEPR C 12 4276 502 10  
+TEST | greenmail | wput-12 | OK | OPTW PEPR P 12 4276 502 10  
+TEST | greenmail | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | greenmail | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | greenmail | call-1 | OK | OPT PEPR C 1 4276 88 10  
 TEST | greenmail | call-3 | OK | OPT PEPR C 3 4276 208 10  
 TEST | greenmail | call-6 | OK | OPT PEPR C 6 4276 335 10  
@@ -4127,8 +4714,8 @@ TEST | greenmail | put-1 | OK | OPT PEPR P 1 4276 88 10
 TEST | greenmail | put-3 | OK | OPT PEPR P 3 4276 208 10  
 TEST | greenmail | put-6 | OK | OPT PEPR P 6 4276 335 10  
 TEST | greenmail | put-12 | OK | OPT PEPR P 12 4276 502 10  
-TEST | greenmail | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | greenmail | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | greenmail | opt-sell-call | OK | REPORT write  
+TEST | greenmail | opt-sell-put | OK | REPORT write  
 TEST | greenmail | fbuy-0 | OK | FUT 0 1 8009  
 TEST | greenmail | fsell-0 | OK | FUT 0 -1 8009  
 TEST | greenmail | fbuy-1 | OK | FUT 1 1 115670  
@@ -4139,6 +4726,7 @@ TEST | greenmail | fbuy-3 | OK | FUT 3 1 472
 TEST | greenmail | fsell-3 | OK | FUT 3 -1 472  
 TEST | greenmail | fbuy-4 | OK | FUT 4 1 410  
 TEST | greenmail | fsell-4 | OK | FUT 4 -1 410  
+TEST | greenmail | report-recalls | OK | REPORT search  
 TEST | greenmail | watch | OK | WATCH PEPR  
 TEST | greenmail | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | greenmail | fill | OK | WFILL all  
@@ -4181,7 +4769,7 @@ TEST | antitrust | end-turn | OK | TURN 11
 TEST | antitrust | report-misc | OK | REPORT misc  
 TEST | antitrust | report-chart | OK | REPORT chart  
 TEST | antitrust | new | OK | NEW 24  
-TEST | antitrust | save | OK | SAVED 50  
+TEST | antitrust | save | REFUSED | dsr_op: No such game number.  
 TEST | antitrust | report-saveas | OK | REPORT saveas  
 TEST | antitrust | report-opengame | OK | REPORT opengame  
 TEST | antitrust | saveas-1 | OK | SAVED 1  
@@ -4196,9 +4784,19 @@ TEST | antitrust | swap-l-p | OK | SWAP KILN l 0 5760000 725
 TEST | antitrust | swap-s-r | OK | SWAP KILN s 1 5760000 650  
 TEST | antitrust | swap-s-p | OK | SWAP KILN s 0 5760000 650  
 TEST | antitrust | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | antitrust | speed | OK | SPEED 75  
-TEST | antitrust | look | OK | LOOK 2  
 TEST | antitrust | sweep | OK | SWEEP 1  
+TEST | antitrust | look | OK | LOOK 2  
+TEST | antitrust | set-5 | OK | SET 5 1  
+TEST | antitrust | set-9 | OK | SET 9 1  
+TEST | antitrust | set-6 | OK | SET 6 1  
+TEST | antitrust | set-3 | OK | SET 3 1  
+TEST | antitrust | set-8 | OK | SET 8 1  
+TEST | antitrust | speed | OK | SPEED 75  
+TEST | antitrust | set-0 | OK | SET 0 2  
+TEST | antitrust | set-1 | OK | SET 1 1  
+TEST | antitrust | set-2 | OK | SET 2 1  
+TEST | antitrust | set-4 | OK | SET 4 1  
+TEST | antitrust | set-7 | OK | SET 7 1  
 TEST | antitrust | report-growth | OK | REPORT growth  
 TEST | antitrust | report-mshare | OK | REPORT mshare  
 TEST | antitrust | report-iproj | OK | REPORT iproj  
@@ -4221,6 +4819,9 @@ TEST | antitrust | filt-6 | OK | FILT 6
 TEST | antitrust | filt-7 | OK | FILT 7  
 TEST | antitrust | report-results | OK | REPORT results  
 TEST | antitrust | filt-x | OK | FILT -1  
+TEST | antitrust | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | antitrust | sale-stock | OK | OSTOCK KILN 100  
+TEST | antitrust | sale-assets | OK | OASSET KILN  
 TEST | antitrust | split-2 | REFUSED | dsr_op: A split needs a price of 10.00 and at least 3.00 after.  
 TEST | antitrust | split-4 | REFUSED | dsr_op: A split needs a price of 10.00 and at least 3.00 after.  
 TEST | antitrust | rsplit-10 | OK | SPLIT KILN -10  
@@ -4234,6 +4835,7 @@ TEST | antitrust | mgt-div | OK | MGT KILN div 50
 TEST | antitrust | mgt-prod | OK | MGT KILN prod 2  
 TEST | antitrust | mgt-growth | OK | MGT KILN growth 5  
 TEST | antitrust | mgt-fire | OK | FIRE KILN  
+TEST | antitrust | pilot | OK | PILOT KILN  
 TEST | antitrust | fin-startup | OK | STARTUP 200000  
 TEST | antitrust | fin-bank | OK | STARTUP 2000000 1  
 TEST | antitrust | fin-insurer | OK | STARTUP 2000000 2  
@@ -4286,12 +4888,14 @@ TEST | antitrust | report-basis | OK | REPORT basis
 TEST | antitrust | report-coopt | OK | REPORT coopt  
 TEST | antitrust | report-cofut | OK | REPORT cofut  
 TEST | antitrust | report-cophys | OK | REPORT cophys  
+TEST | antitrust | report-enotes | OK | REPORT enotes  
 TEST | antitrust | report-portfolio | OK | REPORT portfolio  
 TEST | antitrust | report-advances | OK | REPORT advances  
 TEST | antitrust | report-options | OK | REPORT options  
 TEST | antitrust | report-futures | OK | REPORT futures  
 TEST | antitrust | report-physical | OK | REPORT physical  
 TEST | antitrust | report-corps | OK | REPORT corps  
+TEST | antitrust | report-pnotes | OK | REPORT pnotes  
 TEST | antitrust | report-lbuy | OK | REPORT lbuy  
 TEST | antitrust | report-lsell | OK | REPORT lsell  
 TEST | antitrust | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -4303,6 +4907,7 @@ TEST | antitrust | loan-s-3 | REFUSED | dsr_op: That company does not hold loans
 TEST | antitrust | report-lcall | OK | REPORT lcall  
 TEST | antitrust | report-lfreeze | OK | REPORT lfreeze  
 TEST | antitrust | buy-assets | OK | ASSET KILN 1  
+TEST | antitrust | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | antitrust | abuy-0 | OK | ABUY 0 10 7905  
 TEST | antitrust | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | antitrust | abuy-1 | OK | ABUY 1 1 116500  
@@ -4317,6 +4922,16 @@ TEST | antitrust | abuy-5 | OK | ABUY 5 1 96551
 TEST | antitrust | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | antitrust | abuy-6 | OK | ABUY 6 1 98500  
 TEST | antitrust | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | antitrust | wcall-1 | OK | OPTW KILN C 1 826 17 10  
+TEST | antitrust | wput-1 | OK | OPTW KILN P 1 826 17 10  
+TEST | antitrust | wcall-3 | OK | OPTW KILN C 3 826 40 10  
+TEST | antitrust | wput-3 | OK | OPTW KILN P 3 826 40 10  
+TEST | antitrust | wcall-6 | OK | OPTW KILN C 6 826 64 10  
+TEST | antitrust | wput-6 | OK | OPTW KILN P 6 826 64 10  
+TEST | antitrust | wcall-12 | OK | OPTW KILN C 12 826 96 10  
+TEST | antitrust | wput-12 | OK | OPTW KILN P 12 826 96 10  
+TEST | antitrust | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | antitrust | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | antitrust | call-1 | OK | OPT KILN C 1 826 17 10  
 TEST | antitrust | call-3 | OK | OPT KILN C 3 826 40 10  
 TEST | antitrust | call-6 | OK | OPT KILN C 6 826 64 10  
@@ -4325,8 +4940,8 @@ TEST | antitrust | put-1 | OK | OPT KILN P 1 826 17 10
 TEST | antitrust | put-3 | OK | OPT KILN P 3 826 40 10  
 TEST | antitrust | put-6 | OK | OPT KILN P 6 826 64 10  
 TEST | antitrust | put-12 | OK | OPT KILN P 12 826 96 10  
-TEST | antitrust | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | antitrust | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | antitrust | opt-sell-call | OK | REPORT write  
+TEST | antitrust | opt-sell-put | OK | REPORT write  
 TEST | antitrust | fbuy-0 | OK | FUT 0 1 7905  
 TEST | antitrust | fsell-0 | OK | FUT 0 -1 7905  
 TEST | antitrust | fbuy-1 | OK | FUT 1 1 116500  
@@ -4337,6 +4952,7 @@ TEST | antitrust | fbuy-3 | OK | FUT 3 1 485
 TEST | antitrust | fsell-3 | OK | FUT 3 -1 485  
 TEST | antitrust | fbuy-4 | OK | FUT 4 1 407  
 TEST | antitrust | fsell-4 | OK | FUT 4 -1 407  
+TEST | antitrust | report-recalls | OK | REPORT search  
 TEST | antitrust | watch | OK | WATCH KILN  
 TEST | antitrust | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | antitrust | fill | OK | WFILL all  
@@ -4379,7 +4995,7 @@ TEST | reserve | end-turn | OK | TURN 3
 TEST | reserve | report-misc | OK | REPORT misc  
 TEST | reserve | report-chart | OK | REPORT chart  
 TEST | reserve | new | OK | NEW 24  
-TEST | reserve | save | OK | SAVED 50  
+TEST | reserve | save | REFUSED | dsr_op: No such game number.  
 TEST | reserve | report-saveas | OK | REPORT saveas  
 TEST | reserve | report-opengame | OK | REPORT opengame  
 TEST | reserve | saveas-1 | OK | SAVED 1  
@@ -4394,9 +5010,19 @@ TEST | reserve | swap-l-p | OK | SWAP NIMB l 0 2597000 725
 TEST | reserve | swap-s-r | OK | SWAP NIMB s 1 2597000 650  
 TEST | reserve | swap-s-p | OK | SWAP NIMB s 0 2597000 650  
 TEST | reserve | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | reserve | speed | OK | SPEED 75  
-TEST | reserve | look | OK | LOOK 2  
 TEST | reserve | sweep | OK | SWEEP 1  
+TEST | reserve | look | OK | LOOK 2  
+TEST | reserve | set-5 | OK | SET 5 1  
+TEST | reserve | set-9 | OK | SET 9 1  
+TEST | reserve | set-6 | OK | SET 6 1  
+TEST | reserve | set-3 | OK | SET 3 1  
+TEST | reserve | set-8 | OK | SET 8 1  
+TEST | reserve | speed | OK | SPEED 75  
+TEST | reserve | set-0 | OK | SET 0 2  
+TEST | reserve | set-1 | OK | SET 1 1  
+TEST | reserve | set-2 | OK | SET 2 1  
+TEST | reserve | set-4 | OK | SET 4 1  
+TEST | reserve | set-7 | OK | SET 7 1  
 TEST | reserve | report-growth | OK | REPORT growth  
 TEST | reserve | report-mshare | OK | REPORT mshare  
 TEST | reserve | report-iproj | OK | REPORT iproj  
@@ -4419,6 +5045,9 @@ TEST | reserve | filt-6 | OK | FILT 6
 TEST | reserve | filt-7 | OK | FILT 7  
 TEST | reserve | report-results | OK | REPORT results  
 TEST | reserve | filt-x | OK | FILT -1  
+TEST | reserve | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | reserve | sale-stock | OK | OSTOCK NIMB 100  
+TEST | reserve | sale-assets | OK | OASSET NIMB  
 TEST | reserve | split-2 | OK | SPLIT NIMB 2  
 TEST | reserve | split-4 | OK | SPLIT NIMB 4  
 TEST | reserve | rsplit-10 | OK | SPLIT NIMB -10  
@@ -4432,6 +5061,7 @@ TEST | reserve | mgt-div | OK | MGT NIMB div 50
 TEST | reserve | mgt-prod | OK | MGT NIMB prod 2  
 TEST | reserve | mgt-growth | OK | MGT NIMB growth 5  
 TEST | reserve | mgt-fire | OK | FIRE NIMB  
+TEST | reserve | pilot | OK | PILOT NIMB  
 TEST | reserve | fin-startup | OK | STARTUP 200000  
 TEST | reserve | fin-bank | OK | STARTUP 2000000 1  
 TEST | reserve | fin-insurer | OK | STARTUP 2000000 2  
@@ -4484,12 +5114,14 @@ TEST | reserve | report-basis | OK | REPORT basis
 TEST | reserve | report-coopt | OK | REPORT coopt  
 TEST | reserve | report-cofut | OK | REPORT cofut  
 TEST | reserve | report-cophys | OK | REPORT cophys  
+TEST | reserve | report-enotes | OK | REPORT enotes  
 TEST | reserve | report-portfolio | OK | REPORT portfolio  
 TEST | reserve | report-advances | OK | REPORT advances  
 TEST | reserve | report-options | OK | REPORT options  
 TEST | reserve | report-futures | OK | REPORT futures  
 TEST | reserve | report-physical | OK | REPORT physical  
 TEST | reserve | report-corps | OK | REPORT corps  
+TEST | reserve | report-pnotes | OK | REPORT pnotes  
 TEST | reserve | report-lbuy | OK | REPORT lbuy  
 TEST | reserve | report-lsell | OK | REPORT lsell  
 TEST | reserve | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -4501,6 +5133,7 @@ TEST | reserve | loan-s-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | reserve | report-lcall | OK | REPORT lcall  
 TEST | reserve | report-lfreeze | OK | REPORT lfreeze  
 TEST | reserve | buy-assets | OK | ASSET NIMB 1  
+TEST | reserve | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | reserve | abuy-0 | OK | ABUY 0 10 7945  
 TEST | reserve | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | reserve | abuy-1 | OK | ABUY 1 1 120187  
@@ -4515,6 +5148,16 @@ TEST | reserve | abuy-5 | OK | ABUY 5 1 96551
 TEST | reserve | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | reserve | abuy-6 | OK | ABUY 6 1 98500  
 TEST | reserve | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | reserve | wcall-1 | OK | OPTW NIMB C 1 2466 51 10  
+TEST | reserve | wput-1 | OK | OPTW NIMB P 1 2466 51 10  
+TEST | reserve | wcall-3 | OK | OPTW NIMB C 3 2466 120 10  
+TEST | reserve | wput-3 | OK | OPTW NIMB P 3 2466 120 10  
+TEST | reserve | wcall-6 | OK | OPTW NIMB C 6 2466 193 10  
+TEST | reserve | wput-6 | OK | OPTW NIMB P 6 2466 193 10  
+TEST | reserve | wcall-12 | OK | OPTW NIMB C 12 2466 289 10  
+TEST | reserve | wput-12 | OK | OPTW NIMB P 12 2466 289 10  
+TEST | reserve | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | reserve | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | reserve | call-1 | OK | OPT NIMB C 1 2466 51 10  
 TEST | reserve | call-3 | OK | OPT NIMB C 3 2466 120 10  
 TEST | reserve | call-6 | OK | OPT NIMB C 6 2466 193 10  
@@ -4523,8 +5166,8 @@ TEST | reserve | put-1 | OK | OPT NIMB P 1 2466 51 10
 TEST | reserve | put-3 | OK | OPT NIMB P 3 2466 120 10  
 TEST | reserve | put-6 | OK | OPT NIMB P 6 2466 193 10  
 TEST | reserve | put-12 | OK | OPT NIMB P 12 2466 289 10  
-TEST | reserve | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
-TEST | reserve | opt-sell-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | reserve | opt-sell-call | OK | REPORT write  
+TEST | reserve | opt-sell-put | OK | REPORT write  
 TEST | reserve | fbuy-0 | OK | FUT 0 1 7945  
 TEST | reserve | fsell-0 | OK | FUT 0 -1 7945  
 TEST | reserve | fbuy-1 | OK | FUT 1 1 120187  
@@ -4535,6 +5178,7 @@ TEST | reserve | fbuy-3 | OK | FUT 3 1 500
 TEST | reserve | fsell-3 | OK | FUT 3 -1 500  
 TEST | reserve | fbuy-4 | OK | FUT 4 1 413  
 TEST | reserve | fsell-4 | OK | FUT 4 -1 413  
+TEST | reserve | report-recalls | OK | REPORT search  
 TEST | reserve | watch | OK | WATCH NIMB  
 TEST | reserve | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | reserve | fill | OK | WFILL all  
@@ -4577,7 +5221,7 @@ TEST | putmoney | end-turn | OK | TURN 61
 TEST | putmoney | report-misc | OK | REPORT misc  
 TEST | putmoney | report-chart | OK | REPORT chart  
 TEST | putmoney | new | OK | NEW 24  
-TEST | putmoney | save | OK | SAVED 50  
+TEST | putmoney | save | REFUSED | dsr_op: No such game number.  
 TEST | putmoney | report-saveas | OK | REPORT saveas  
 TEST | putmoney | report-opengame | OK | REPORT opengame  
 TEST | putmoney | saveas-1 | OK | SAVED 1  
@@ -4592,9 +5236,19 @@ TEST | putmoney | swap-l-p | REFUSED | dsr_op: You need control: 20% and more th
 TEST | putmoney | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | swapx | REFUSED | dsr_op: That company has no swap.  
-TEST | putmoney | speed | OK | SPEED 75  
-TEST | putmoney | look | OK | LOOK 2  
 TEST | putmoney | sweep | OK | SWEEP 1  
+TEST | putmoney | look | OK | LOOK 2  
+TEST | putmoney | set-5 | OK | SET 5 1  
+TEST | putmoney | set-9 | OK | SET 9 1  
+TEST | putmoney | set-6 | OK | SET 6 1  
+TEST | putmoney | set-3 | OK | SET 3 1  
+TEST | putmoney | set-8 | OK | SET 8 1  
+TEST | putmoney | speed | OK | SPEED 75  
+TEST | putmoney | set-0 | OK | SET 0 2  
+TEST | putmoney | set-1 | OK | SET 1 1  
+TEST | putmoney | set-2 | OK | SET 2 1  
+TEST | putmoney | set-4 | OK | SET 4 1  
+TEST | putmoney | set-7 | OK | SET 7 1  
 TEST | putmoney | report-growth | OK | REPORT growth  
 TEST | putmoney | report-mshare | OK | REPORT mshare  
 TEST | putmoney | report-iproj | OK | REPORT iproj  
@@ -4617,6 +5271,9 @@ TEST | putmoney | filt-6 | OK | FILT 6
 TEST | putmoney | filt-7 | OK | FILT 7  
 TEST | putmoney | report-results | OK | REPORT results  
 TEST | putmoney | filt-x | OK | FILT -1  
+TEST | putmoney | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | putmoney | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | putmoney | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -4630,6 +5287,7 @@ TEST | putmoney | mgt-div | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | putmoney | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | putmoney | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | fin-startup | OK | STARTUP 200000  
 TEST | putmoney | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | putmoney | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -4682,12 +5340,14 @@ TEST | putmoney | report-basis | OK | REPORT basis
 TEST | putmoney | report-coopt | OK | REPORT coopt  
 TEST | putmoney | report-cofut | OK | REPORT cofut  
 TEST | putmoney | report-cophys | OK | REPORT cophys  
+TEST | putmoney | report-enotes | OK | REPORT enotes  
 TEST | putmoney | report-portfolio | OK | REPORT portfolio  
 TEST | putmoney | report-advances | OK | REPORT advances  
 TEST | putmoney | report-options | OK | REPORT options  
 TEST | putmoney | report-futures | OK | REPORT futures  
 TEST | putmoney | report-physical | OK | REPORT physical  
 TEST | putmoney | report-corps | OK | REPORT corps  
+TEST | putmoney | report-pnotes | OK | REPORT pnotes  
 TEST | putmoney | report-lbuy | OK | REPORT lbuy  
 TEST | putmoney | report-lsell | OK | REPORT lsell  
 TEST | putmoney | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
@@ -4699,6 +5359,7 @@ TEST | putmoney | loan-s-3 | REFUSED | dsr_op: That company does not hold loans 
 TEST | putmoney | report-lcall | OK | REPORT lcall  
 TEST | putmoney | report-lfreeze | OK | REPORT lfreeze  
 TEST | putmoney | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | putmoney | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | putmoney | abuy-0 | OK | ABUY 0 10 8105  
 TEST | putmoney | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | putmoney | abuy-1 | OK | ABUY 1 1 115314  
@@ -4713,6 +5374,16 @@ TEST | putmoney | abuy-5 | OK | ABUY 5 1 96551
 TEST | putmoney | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | putmoney | abuy-6 | OK | ABUY 6 1 98500  
 TEST | putmoney | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | putmoney | wcall-1 | OK | OPTW PEPR C 1 3966 82 10  
+TEST | putmoney | wput-1 | OK | OPTW PEPR P 1 3966 82 10  
+TEST | putmoney | wcall-3 | OK | OPTW PEPR C 3 3966 193 10  
+TEST | putmoney | wput-3 | OK | OPTW PEPR P 3 3966 193 10  
+TEST | putmoney | wcall-6 | OK | OPTW PEPR C 6 3966 310 10  
+TEST | putmoney | wput-6 | OK | OPTW PEPR P 6 3966 310 10  
+TEST | putmoney | wcall-12 | OK | OPTW PEPR C 12 3966 465 10  
+TEST | putmoney | wput-12 | OK | OPTW PEPR P 12 3966 465 10  
+TEST | putmoney | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | putmoney | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | putmoney | call-1 | OK | OPT PEPR C 1 3966 82 10  
 TEST | putmoney | call-3 | OK | OPT PEPR C 3 3966 193 10  
 TEST | putmoney | call-6 | OK | OPT PEPR C 6 3966 310 10  
@@ -4721,7 +5392,7 @@ TEST | putmoney | put-1 | OK | OPT PEPR P 1 3966 82 10
 TEST | putmoney | put-3 | OK | OPT PEPR P 3 3966 193 10  
 TEST | putmoney | put-6 | OK | OPT PEPR P 6 3966 310 10  
 TEST | putmoney | put-12 | OK | OPT PEPR P 12 3966 465 10  
-TEST | putmoney | opt-sell-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | putmoney | opt-sell-call | OK | REPORT write  
 TEST | putmoney | opt-sell-put | OK | OPTX 0 S  
 TEST | putmoney | fbuy-0 | OK | FUT 0 1 8105  
 TEST | putmoney | fsell-0 | OK | FUT 0 -1 8105  
@@ -4733,6 +5404,7 @@ TEST | putmoney | fbuy-3 | OK | FUT 3 1 458
 TEST | putmoney | fsell-3 | OK | FUT 3 -1 458  
 TEST | putmoney | fbuy-4 | OK | FUT 4 1 396  
 TEST | putmoney | fsell-4 | OK | FUT 4 -1 396  
+TEST | putmoney | report-recalls | OK | REPORT search  
 TEST | putmoney | watch | OK | WATCH PEPR  
 TEST | putmoney | watched | REFUSED | dsr_op: The watch list is empty.  
 TEST | putmoney | fill | OK | WFILL all  
@@ -4751,6 +5423,684 @@ TEST | putmoney | report-help2 | OK | REPORT help2
 TEST | putmoney | report-help3 | OK | REPORT help3  
 TEST | putmoney | report-help4 | OK | REPORT help4  
 TEST | putmoney | report-help5 | OK | REPORT help5  
+REACHED | switches | companies=24 next=24 month=8 cash=497587077 debt=0 worth=500400737 pick=NIMB price=3008 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=297000 shares=1000  
+TEST | switches | report-file | OK | REPORT file  
+TEST | switches | size | OK | SIZE 1  
+TEST | switches | report-gameopt | OK | REPORT gameopt  
+TEST | switches | report-settings | OK | REPORT settings  
+TEST | switches | report-help | OK | REPORT help  
+TEST | switches | ticker | OK | CLOCK on  
+TEST | switches | report-player | OK | REPORT player  
+TEST | switches | report-news | OK | REPORT news  
+TEST | switches | next | OK | PICK KILN  
+TEST | switches | report-entity | OK | REPORT entity  
+TEST | switches | report-market | OK | REPORT market  
+TEST | switches | buy | OK | BUY NIMB 100 3008  
+TEST | switches | report-sell | OK | REPORT sell  
+TEST | switches | report-trade | OK | REPORT trade  
+TEST | switches | report-manage | OK | REPORT manage  
+TEST | switches | report-finance | OK | REPORT finance  
+TEST | switches | report-other | OK | REPORT other  
+TEST | switches | borrow | OK | BORROW 100000  
+TEST | switches | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | switches | end-turn | OK | TURN 122  
+TEST | switches | report-misc | OK | REPORT misc  
+TEST | switches | report-chart | OK | REPORT chart  
+TEST | switches | new | OK | NEW 24  
+TEST | switches | save | REFUSED | dsr_op: No such game number.  
+TEST | switches | report-saveas | OK | REPORT saveas  
+TEST | switches | report-opengame | OK | REPORT opengame  
+TEST | switches | saveas-1 | OK | SAVED 1  
+TEST | switches | saveas-50 | OK | SAVED 50  
+TEST | switches | load-1 | OK | LOADED 1  
+TEST | switches | load-50 | OK | LOADED 50  
+TEST | switches | load-before | OK | LOADED -1  
+TEST | switches | swap-p-r | OK | SWAP NIMB p 1 2374000 700  
+TEST | switches | swap-p-p | OK | SWAP NIMB p 0 2374000 700  
+TEST | switches | swap-l-r | OK | SWAP NIMB l 1 2374000 700  
+TEST | switches | swap-l-p | OK | SWAP NIMB l 0 2374000 700  
+TEST | switches | swap-s-r | OK | SWAP NIMB s 1 2374000 625  
+TEST | switches | swap-s-p | OK | SWAP NIMB s 0 2374000 625  
+TEST | switches | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | switches | sweep | OK | SWEEP 1  
+TEST | switches | look | OK | LOOK 2  
+TEST | switches | set-5 | OK | SET 5 0  
+TEST | switches | set-9 | OK | SET 9 0  
+TEST | switches | set-6 | OK | SET 6 0  
+TEST | switches | set-3 | OK | SET 3 0  
+TEST | switches | set-8 | OK | SET 8 0  
+TEST | switches | speed | OK | SPEED 75  
+TEST | switches | set-0 | OK | SET 0 0  
+TEST | switches | set-1 | OK | SET 1 0  
+TEST | switches | set-2 | OK | SET 2 1  
+TEST | switches | set-4 | OK | SET 4 0  
+TEST | switches | set-7 | OK | SET 7 0  
+TEST | switches | report-growth | OK | REPORT growth  
+TEST | switches | report-mshare | OK | REPORT mshare  
+TEST | switches | report-iproj | OK | REPORT iproj  
+TEST | switches | report-isum | OK | REPORT isum  
+TEST | switches | report-econ | OK | REPORT econ  
+TEST | switches | report-rates | OK | REPORT rates  
+TEST | switches | report-ahead | OK | REPORT ahead  
+TEST | switches | report-cash | OK | REPORT cash  
+TEST | switches | report-losses | OK | REPORT losses  
+TEST | switches | report-mcap | OK | REPORT mcap  
+TEST | switches | report-search | OK | REPORT search  
+TEST | switches | report-whoowns | OK | REPORT whoowns  
+TEST | switches | filt-0 | OK | FILT 0  
+TEST | switches | filt-1 | OK | FILT 1  
+TEST | switches | filt-2 | OK | FILT 2  
+TEST | switches | filt-3 | OK | FILT 3  
+TEST | switches | filt-4 | OK | FILT 4  
+TEST | switches | filt-5 | OK | FILT 5  
+TEST | switches | filt-6 | OK | FILT 6  
+TEST | switches | filt-7 | OK | FILT 7  
+TEST | switches | report-results | OK | REPORT results  
+TEST | switches | filt-x | OK | FILT -1  
+TEST | switches | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | switches | sale-stock | OK | OSTOCK NIMB 100  
+TEST | switches | sale-assets | OK | OASSET NIMB  
+TEST | switches | split-2 | OK | SPLIT NIMB 2  
+TEST | switches | split-4 | OK | SPLIT NIMB 4  
+TEST | switches | rsplit-10 | OK | SPLIT NIMB -10  
+TEST | switches | prepay | OK | PREPAY 100000  
+TEST | switches | advance | OK | ADV NIMB 100000  
+TEST | switches | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | switches | sell | OK | SELL NIMB 100 3008  
+TEST | switches | mgt-elect | OK | MGT NIMB ceo 1  
+TEST | switches | mgt-resign | OK | MGT NIMB ceo 0  
+TEST | switches | mgt-div | OK | MGT NIMB div 200  
+TEST | switches | mgt-prod | OK | MGT NIMB prod 10  
+TEST | switches | mgt-growth | OK | MGT NIMB growth 20  
+TEST | switches | mgt-fire | OK | FIRE NIMB  
+TEST | switches | pilot | OK | PILOT NIMB  
+TEST | switches | fin-startup | OK | STARTUP 200000  
+TEST | switches | fin-bank | OK | STARTUP 2000000 1  
+TEST | switches | fin-insurer | OK | STARTUP 2000000 2  
+TEST | switches | fin-contrib | OK | CONTRIB NIMB 100000  
+TEST | switches | offer-ipo | OK | OFFER NIMB 0 100000  
+TEST | switches | report-private | OK | REPORT private  
+TEST | switches | fin-bonds | OK | ISSUE NIMB 593500 900  
+TEST | switches | fin-bonds-big | OK | ISSUE NIMB 1187000 1200  
+TEST | switches | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | switches | fin-xdiv | OK | XDIV NIMB 100  
+TEST | switches | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | switches | report-liquidate | OK | REPORT liquidate  
+TEST | switches | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | switches | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
+TEST | switches | rumor | OK | RUMOR NIMB  
+TEST | switches | opt-exercise-call | OK | OPTX 0 E  
+TEST | switches | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | switches | report-loans | OK | REPORT loans  
+TEST | switches | change-bank | OK | LENDER STON  
+TEST | switches | report-swaps | OK | REPORT swaps  
+TEST | switches | report-forsale | OK | REPORT forsale  
+TEST | switches | ot-less | OK | RESERVE NIMB 2  
+TEST | switches | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | switches | offer-you | OK | OFFER NIMB 1 100000  
+TEST | switches | offer-out | OK | OFFER NIMB 0 100000  
+TEST | switches | fin-liquidate | OK | LIQUIDATE NIMB 1  
+TEST | switches | mgt-restruct | OK | RESTRUCT NIMB 10  
+TEST | switches | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
+TEST | switches | report-goods | OK | REPORT goods  
+TEST | switches | report-opt | OK | REPORT opt  
+TEST | switches | report-fut | OK | REPORT fut  
+TEST | switches | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | switches | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | switches | short | OK | SHORT NIMB 100  
+TEST | switches | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | switches | lbo | OK | LBO NIMB  
+TEST | switches | sell-assets | OK | CASSET NIMB  
+TEST | switches | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | report-research | OK | REPORT research  
+TEST | switches | report-profile | OK | REPORT profile  
+TEST | switches | report-earnings | OK | REPORT earnings  
+TEST | switches | report-holders | OK | REPORT holders  
+TEST | switches | report-coport | OK | REPORT coport  
+TEST | switches | report-diagram | OK | REPORT diagram  
+TEST | switches | report-credit | OK | REPORT credit  
+TEST | switches | report-basis | OK | REPORT basis  
+TEST | switches | report-coopt | OK | REPORT coopt  
+TEST | switches | report-cofut | OK | REPORT cofut  
+TEST | switches | report-cophys | OK | REPORT cophys  
+TEST | switches | report-enotes | OK | REPORT enotes  
+TEST | switches | report-portfolio | OK | REPORT portfolio  
+TEST | switches | report-advances | OK | REPORT advances  
+TEST | switches | report-options | OK | REPORT options  
+TEST | switches | report-futures | OK | REPORT futures  
+TEST | switches | report-physical | OK | REPORT physical  
+TEST | switches | report-corps | OK | REPORT corps  
+TEST | switches | report-pnotes | OK | REPORT pnotes  
+TEST | switches | report-lbuy | OK | REPORT lbuy  
+TEST | switches | report-lsell | OK | REPORT lsell  
+TEST | switches | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | switches | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | switches | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | switches | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | switches | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | switches | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | switches | report-lcall | OK | REPORT lcall  
+TEST | switches | report-lfreeze | OK | REPORT lfreeze  
+TEST | switches | buy-assets | OK | ASSET NIMB 1  
+TEST | switches | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | switches | abuy-0 | OK | ABUY 0 10 8433  
+TEST | switches | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | switches | abuy-1 | OK | ABUY 1 1 130378  
+TEST | switches | asell-1 | OK | ASELL 1 1 130378  
+TEST | switches | abuy-2 | OK | ABUY 2 50 1789  
+TEST | switches | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | switches | abuy-3 | OK | ABUY 3 100 477  
+TEST | switches | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | switches | abuy-4 | OK | ABUY 4 100 384  
+TEST | switches | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | switches | abuy-5 | OK | ABUY 5 1 100000  
+TEST | switches | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | switches | abuy-6 | OK | ABUY 6 1 98750  
+TEST | switches | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | switches | wcall-1 | OK | OPTW NIMB C 1 3008 62 10  
+TEST | switches | wput-1 | OK | OPTW NIMB P 1 3008 62 10  
+TEST | switches | wcall-3 | OK | OPTW NIMB C 3 3008 146 10  
+TEST | switches | wput-3 | OK | OPTW NIMB P 3 3008 146 10  
+TEST | switches | wcall-6 | OK | OPTW NIMB C 6 3008 235 10  
+TEST | switches | wput-6 | OK | OPTW NIMB P 6 3008 235 10  
+TEST | switches | wcall-12 | OK | OPTW NIMB C 12 3008 353 10  
+TEST | switches | wput-12 | OK | OPTW NIMB P 12 3008 353 10  
+TEST | switches | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | switches | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | switches | call-1 | OK | OPT NIMB C 1 3008 62 10  
+TEST | switches | call-3 | OK | OPT NIMB C 3 3008 146 10  
+TEST | switches | call-6 | OK | OPT NIMB C 6 3008 235 10  
+TEST | switches | call-12 | OK | OPT NIMB C 12 3008 353 10  
+TEST | switches | put-1 | OK | OPT NIMB P 1 3008 62 10  
+TEST | switches | put-3 | OK | OPT NIMB P 3 3008 146 10  
+TEST | switches | put-6 | OK | OPT NIMB P 6 3008 235 10  
+TEST | switches | put-12 | OK | OPT NIMB P 12 3008 353 10  
+TEST | switches | opt-sell-call | OK | OPTX 0 S  
+TEST | switches | opt-sell-put | OK | REPORT write  
+TEST | switches | fbuy-0 | OK | FUT 0 1 8433  
+TEST | switches | fsell-0 | OK | FUT 0 -1 8433  
+TEST | switches | fbuy-1 | OK | FUT 1 1 130378  
+TEST | switches | fsell-1 | OK | FUT 1 -1 130378  
+TEST | switches | fbuy-2 | OK | FUT 2 1 1789  
+TEST | switches | fsell-2 | OK | FUT 2 -1 1789  
+TEST | switches | fbuy-3 | OK | FUT 3 1 477  
+TEST | switches | fsell-3 | OK | FUT 3 -1 477  
+TEST | switches | fbuy-4 | OK | FUT 4 1 384  
+TEST | switches | fsell-4 | OK | FUT 4 -1 384  
+TEST | switches | report-recalls | OK | REPORT search  
+TEST | switches | watch | OK | WATCH NIMB  
+TEST | switches | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | switches | fill | OK | WFILL all  
+TEST | switches | unwatch | OK | UNWATCH all  
+TEST | switches | view | OK | VIEW big  
+TEST | switches | pick-NIMB | OK | PICK NIMB  
+TEST | switches | pick-KILN | OK | PICK KILN  
+TEST | switches | pick-HOLW | OK | PICK HOLW  
+TEST | switches | pick-BRAM | OK | PICK BRAM  
+TEST | switches | pick-WOOL | OK | PICK WOOL  
+TEST | switches | report-saveas1 | OK | REPORT saveas1  
+TEST | switches | report-opengame6 | OK | REPORT opengame6  
+TEST | switches | report-help0 | OK | REPORT help0  
+TEST | switches | report-help1 | OK | REPORT help1  
+TEST | switches | report-help2 | OK | REPORT help2  
+TEST | switches | report-help3 | OK | REPORT help3  
+TEST | switches | report-help4 | OK | REPORT help4  
+TEST | switches | report-help5 | OK | REPORT help5  
+REACHED | offers | companies=24 next=24 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+TEST | offers | report-file | OK | REPORT file  
+TEST | offers | size | OK | SIZE 1  
+TEST | offers | report-gameopt | OK | REPORT gameopt  
+TEST | offers | report-settings | OK | REPORT settings  
+TEST | offers | report-help | OK | REPORT help  
+TEST | offers | ticker | OK | CLOCK on  
+TEST | offers | report-player | OK | REPORT player  
+TEST | offers | report-news | OK | REPORT news  
+TEST | offers | next | OK | PICK KILN  
+TEST | offers | report-entity | OK | REPORT entity  
+TEST | offers | report-market | OK | REPORT market  
+TEST | offers | buy | OK | BUY NIMB 100 2469  
+TEST | offers | report-sell | OK | REPORT sell  
+TEST | offers | report-trade | OK | REPORT trade  
+TEST | offers | report-manage | OK | REPORT manage  
+TEST | offers | report-finance | OK | REPORT finance  
+TEST | offers | report-other | OK | REPORT other  
+TEST | offers | borrow | OK | BORROW 100000  
+TEST | offers | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | offers | end-turn | OK | TURN 2  
+TEST | offers | report-misc | OK | REPORT misc  
+TEST | offers | report-chart | OK | REPORT chart  
+TEST | offers | new | OK | NEW 24  
+TEST | offers | save | REFUSED | dsr_op: No such game number.  
+TEST | offers | report-saveas | OK | REPORT saveas  
+TEST | offers | report-opengame | OK | REPORT opengame  
+TEST | offers | saveas-1 | OK | SAVED 1  
+TEST | offers | saveas-50 | OK | SAVED 50  
+TEST | offers | load-1 | OK | LOADED 1  
+TEST | offers | load-50 | OK | LOADED 50  
+TEST | offers | load-before | OK | LOADED -1  
+TEST | offers | swap-p-r | OK | SWAP NIMB p 1 2600000 725  
+TEST | offers | swap-p-p | OK | SWAP NIMB p 0 2600000 725  
+TEST | offers | swap-l-r | OK | SWAP NIMB l 1 2600000 725  
+TEST | offers | swap-l-p | OK | SWAP NIMB l 0 2600000 725  
+TEST | offers | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
+TEST | offers | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
+TEST | offers | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | offers | sweep | OK | SWEEP 1  
+TEST | offers | look | OK | LOOK 2  
+TEST | offers | set-5 | OK | SET 5 1  
+TEST | offers | set-9 | OK | SET 9 1  
+TEST | offers | set-6 | OK | SET 6 1  
+TEST | offers | set-3 | OK | SET 3 1  
+TEST | offers | set-8 | OK | SET 8 1  
+TEST | offers | speed | OK | SPEED 75  
+TEST | offers | set-0 | OK | SET 0 2  
+TEST | offers | set-1 | OK | SET 1 1  
+TEST | offers | set-2 | OK | SET 2 1  
+TEST | offers | set-4 | OK | SET 4 1  
+TEST | offers | set-7 | OK | SET 7 1  
+TEST | offers | report-growth | OK | REPORT growth  
+TEST | offers | report-mshare | OK | REPORT mshare  
+TEST | offers | report-iproj | OK | REPORT iproj  
+TEST | offers | report-isum | OK | REPORT isum  
+TEST | offers | report-econ | OK | REPORT econ  
+TEST | offers | report-rates | OK | REPORT rates  
+TEST | offers | report-ahead | OK | REPORT ahead  
+TEST | offers | report-cash | OK | REPORT cash  
+TEST | offers | report-losses | OK | REPORT losses  
+TEST | offers | report-mcap | OK | REPORT mcap  
+TEST | offers | report-search | OK | REPORT search  
+TEST | offers | report-whoowns | OK | REPORT whoowns  
+TEST | offers | filt-0 | OK | FILT 0  
+TEST | offers | filt-1 | OK | FILT 1  
+TEST | offers | filt-2 | OK | FILT 2  
+TEST | offers | filt-3 | OK | FILT 3  
+TEST | offers | filt-4 | OK | FILT 4  
+TEST | offers | filt-5 | OK | FILT 5  
+TEST | offers | filt-6 | OK | FILT 6  
+TEST | offers | filt-7 | OK | FILT 7  
+TEST | offers | report-results | OK | REPORT results  
+TEST | offers | filt-x | OK | FILT -1  
+TEST | offers | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | offers | sale-stock | OK | OSTOCK NIMB 100  
+TEST | offers | sale-assets | REFUSED | dsr_op: Its assets are already offered.  
+TEST | offers | split-2 | OK | SPLIT NIMB 2  
+TEST | offers | split-4 | OK | SPLIT NIMB 4  
+TEST | offers | rsplit-10 | OK | SPLIT NIMB -10  
+TEST | offers | prepay | OK | PREPAY 100000  
+TEST | offers | advance | OK | ADV NIMB 100000  
+TEST | offers | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | offers | sell | OK | SELL NIMB 100 2469  
+TEST | offers | mgt-elect | OK | MGT NIMB ceo 1  
+TEST | offers | mgt-resign | OK | MGT NIMB ceo 0  
+TEST | offers | mgt-div | OK | MGT NIMB div 50  
+TEST | offers | mgt-prod | OK | MGT NIMB prod 2  
+TEST | offers | mgt-growth | OK | MGT NIMB growth 5  
+TEST | offers | mgt-fire | OK | FIRE NIMB  
+TEST | offers | pilot | OK | PILOT NIMB  
+TEST | offers | fin-startup | OK | STARTUP 200000  
+TEST | offers | fin-bank | OK | STARTUP 2000000 1  
+TEST | offers | fin-insurer | OK | STARTUP 2000000 2  
+TEST | offers | fin-contrib | OK | CONTRIB NIMB 100000  
+TEST | offers | offer-ipo | OK | OFFER NIMB 0 100000  
+TEST | offers | report-private | OK | REPORT private  
+TEST | offers | fin-bonds | OK | ISSUE NIMB 650000 900  
+TEST | offers | fin-bonds-big | OK | ISSUE NIMB 1300000 1200  
+TEST | offers | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | offers | fin-xdiv | OK | XDIV NIMB 100  
+TEST | offers | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | offers | report-liquidate | OK | REPORT liquidate  
+TEST | offers | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | offers | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
+TEST | offers | rumor | OK | RUMOR NIMB  
+TEST | offers | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | offers | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | offers | report-loans | OK | REPORT loans  
+TEST | offers | change-bank | OK | LENDER STON  
+TEST | offers | report-swaps | OK | REPORT swaps  
+TEST | offers | report-forsale | OK | REPORT forsale  
+TEST | offers | ot-less | OK | RESERVE NIMB 3  
+TEST | offers | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | offers | offer-you | OK | OFFER NIMB 1 100000  
+TEST | offers | offer-out | OK | OFFER NIMB 0 100000  
+TEST | offers | fin-liquidate | OK | LIQUIDATE NIMB 1  
+TEST | offers | mgt-restruct | OK | RESTRUCT NIMB 10  
+TEST | offers | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
+TEST | offers | report-goods | OK | REPORT goods  
+TEST | offers | report-opt | OK | REPORT opt  
+TEST | offers | report-fut | OK | REPORT fut  
+TEST | offers | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | offers | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | offers | short | OK | SHORT NIMB 100  
+TEST | offers | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | offers | lbo | OK | LBO NIMB  
+TEST | offers | sell-assets | OK | CASSET NIMB  
+TEST | offers | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | report-research | OK | REPORT research  
+TEST | offers | report-profile | OK | REPORT profile  
+TEST | offers | report-earnings | OK | REPORT earnings  
+TEST | offers | report-holders | OK | REPORT holders  
+TEST | offers | report-coport | OK | REPORT coport  
+TEST | offers | report-diagram | OK | REPORT diagram  
+TEST | offers | report-credit | OK | REPORT credit  
+TEST | offers | report-basis | OK | REPORT basis  
+TEST | offers | report-coopt | OK | REPORT coopt  
+TEST | offers | report-cofut | OK | REPORT cofut  
+TEST | offers | report-cophys | OK | REPORT cophys  
+TEST | offers | report-enotes | OK | REPORT enotes  
+TEST | offers | report-portfolio | OK | REPORT portfolio  
+TEST | offers | report-advances | OK | REPORT advances  
+TEST | offers | report-options | OK | REPORT options  
+TEST | offers | report-futures | OK | REPORT futures  
+TEST | offers | report-physical | OK | REPORT physical  
+TEST | offers | report-corps | OK | REPORT corps  
+TEST | offers | report-pnotes | OK | REPORT pnotes  
+TEST | offers | report-lbuy | OK | REPORT lbuy  
+TEST | offers | report-lsell | OK | REPORT lsell  
+TEST | offers | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | offers | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | offers | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | offers | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | offers | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | offers | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | offers | report-lcall | OK | REPORT lcall  
+TEST | offers | report-lfreeze | OK | REPORT lfreeze  
+TEST | offers | buy-assets | OK | ASSET NIMB 1  
+TEST | offers | sale-cancel | OK | OCANCEL all  
+TEST | offers | abuy-0 | OK | ABUY 0 10 7936  
+TEST | offers | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | abuy-1 | OK | ABUY 1 1 118350  
+TEST | offers | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | abuy-2 | OK | ABUY 2 50 1801  
+TEST | offers | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | abuy-3 | OK | ABUY 3 100 495  
+TEST | offers | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | abuy-4 | OK | ABUY 4 100 407  
+TEST | offers | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | abuy-5 | OK | ABUY 5 1 96551  
+TEST | offers | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | abuy-6 | OK | ABUY 6 1 98500  
+TEST | offers | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | offers | wcall-1 | OK | OPTW NIMB C 1 2469 51 10  
+TEST | offers | wput-1 | OK | OPTW NIMB P 1 2469 51 10  
+TEST | offers | wcall-3 | OK | OPTW NIMB C 3 2469 120 10  
+TEST | offers | wput-3 | OK | OPTW NIMB P 3 2469 120 10  
+TEST | offers | wcall-6 | OK | OPTW NIMB C 6 2469 193 10  
+TEST | offers | wput-6 | OK | OPTW NIMB P 6 2469 193 10  
+TEST | offers | wcall-12 | OK | OPTW NIMB C 12 2469 289 10  
+TEST | offers | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
+TEST | offers | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | offers | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | offers | call-1 | OK | OPT NIMB C 1 2469 51 10  
+TEST | offers | call-3 | OK | OPT NIMB C 3 2469 120 10  
+TEST | offers | call-6 | OK | OPT NIMB C 6 2469 193 10  
+TEST | offers | call-12 | OK | OPT NIMB C 12 2469 289 10  
+TEST | offers | put-1 | OK | OPT NIMB P 1 2469 51 10  
+TEST | offers | put-3 | OK | OPT NIMB P 3 2469 120 10  
+TEST | offers | put-6 | OK | OPT NIMB P 6 2469 193 10  
+TEST | offers | put-12 | OK | OPT NIMB P 12 2469 289 10  
+TEST | offers | opt-sell-call | OK | REPORT write  
+TEST | offers | opt-sell-put | OK | REPORT write  
+TEST | offers | fbuy-0 | OK | FUT 0 1 7936  
+TEST | offers | fsell-0 | OK | FUT 0 -1 7936  
+TEST | offers | fbuy-1 | OK | FUT 1 1 118350  
+TEST | offers | fsell-1 | OK | FUT 1 -1 118350  
+TEST | offers | fbuy-2 | OK | FUT 2 1 1801  
+TEST | offers | fsell-2 | OK | FUT 2 -1 1801  
+TEST | offers | fbuy-3 | OK | FUT 3 1 495  
+TEST | offers | fsell-3 | OK | FUT 3 -1 495  
+TEST | offers | fbuy-4 | OK | FUT 4 1 407  
+TEST | offers | fsell-4 | OK | FUT 4 -1 407  
+TEST | offers | report-recalls | OK | REPORT search  
+TEST | offers | watch | OK | WATCH NIMB  
+TEST | offers | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | offers | fill | OK | WFILL all  
+TEST | offers | unwatch | OK | UNWATCH all  
+TEST | offers | view | OK | VIEW big  
+TEST | offers | pick-NIMB | OK | PICK NIMB  
+TEST | offers | pick-KILN | OK | PICK KILN  
+TEST | offers | pick-HOLW | OK | PICK HOLW  
+TEST | offers | pick-BRAM | OK | PICK BRAM  
+TEST | offers | pick-WOOL | OK | PICK WOOL  
+TEST | offers | report-saveas1 | OK | REPORT saveas1  
+TEST | offers | report-opengame6 | OK | REPORT opengame6  
+TEST | offers | report-help0 | OK | REPORT help0  
+TEST | offers | report-help1 | OK | REPORT help1  
+TEST | offers | report-help2 | OK | REPORT help2  
+TEST | offers | report-help3 | OK | REPORT help3  
+TEST | offers | report-help4 | OK | REPORT help4  
+TEST | offers | report-help5 | OK | REPORT help5  
+REACHED | written | companies=24 next=24 month=2 cash=498768109 debt=0 worth=499983329 pick=NIMB price=2441 held=500 paid=1237250 day=22 report=none prepaid=0 db=24 short=0 cocash=276000 shares=1000  
+TEST | written | report-file | OK | REPORT file  
+TEST | written | size | OK | SIZE 1  
+TEST | written | report-gameopt | OK | REPORT gameopt  
+TEST | written | report-settings | OK | REPORT settings  
+TEST | written | report-help | OK | REPORT help  
+TEST | written | ticker | OK | CLOCK on  
+TEST | written | report-player | OK | REPORT player  
+TEST | written | report-news | OK | REPORT news  
+TEST | written | next | OK | PICK KILN  
+TEST | written | report-entity | OK | REPORT entity  
+TEST | written | report-market | OK | REPORT market  
+TEST | written | buy | OK | BUY NIMB 100 2441  
+TEST | written | report-sell | OK | REPORT sell  
+TEST | written | report-trade | OK | REPORT trade  
+TEST | written | report-manage | OK | REPORT manage  
+TEST | written | report-finance | OK | REPORT finance  
+TEST | written | report-other | OK | REPORT other  
+TEST | written | borrow | OK | BORROW 100000  
+TEST | written | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | written | end-turn | OK | TURN 42  
+TEST | written | report-misc | OK | REPORT misc  
+TEST | written | report-chart | OK | REPORT chart  
+TEST | written | new | OK | NEW 24  
+TEST | written | save | REFUSED | dsr_op: No such game number.  
+TEST | written | report-saveas | OK | REPORT saveas  
+TEST | written | report-opengame | OK | REPORT opengame  
+TEST | written | saveas-1 | OK | SAVED 1  
+TEST | written | saveas-50 | OK | SAVED 50  
+TEST | written | load-1 | OK | LOADED 1  
+TEST | written | load-50 | OK | LOADED 50  
+TEST | written | load-before | OK | LOADED -1  
+TEST | written | swap-p-r | OK | SWAP NIMB p 1 2616000 725  
+TEST | written | swap-p-p | OK | SWAP NIMB p 0 2616000 725  
+TEST | written | swap-l-r | OK | SWAP NIMB l 1 2616000 725  
+TEST | written | swap-l-p | OK | SWAP NIMB l 0 2616000 725  
+TEST | written | swap-s-r | OK | SWAP NIMB s 1 2616000 650  
+TEST | written | swap-s-p | OK | SWAP NIMB s 0 2616000 650  
+TEST | written | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | written | sweep | OK | SWEEP 1  
+TEST | written | look | OK | LOOK 2  
+TEST | written | set-5 | OK | SET 5 1  
+TEST | written | set-9 | OK | SET 9 1  
+TEST | written | set-6 | OK | SET 6 1  
+TEST | written | set-3 | OK | SET 3 1  
+TEST | written | set-8 | OK | SET 8 1  
+TEST | written | speed | OK | SPEED 75  
+TEST | written | set-0 | OK | SET 0 2  
+TEST | written | set-1 | OK | SET 1 1  
+TEST | written | set-2 | OK | SET 2 1  
+TEST | written | set-4 | OK | SET 4 1  
+TEST | written | set-7 | OK | SET 7 1  
+TEST | written | report-growth | OK | REPORT growth  
+TEST | written | report-mshare | OK | REPORT mshare  
+TEST | written | report-iproj | OK | REPORT iproj  
+TEST | written | report-isum | OK | REPORT isum  
+TEST | written | report-econ | OK | REPORT econ  
+TEST | written | report-rates | OK | REPORT rates  
+TEST | written | report-ahead | OK | REPORT ahead  
+TEST | written | report-cash | OK | REPORT cash  
+TEST | written | report-losses | OK | REPORT losses  
+TEST | written | report-mcap | OK | REPORT mcap  
+TEST | written | report-search | OK | REPORT search  
+TEST | written | report-whoowns | OK | REPORT whoowns  
+TEST | written | filt-0 | OK | FILT 0  
+TEST | written | filt-1 | OK | FILT 1  
+TEST | written | filt-2 | OK | FILT 2  
+TEST | written | filt-3 | OK | FILT 3  
+TEST | written | filt-4 | OK | FILT 4  
+TEST | written | filt-5 | OK | FILT 5  
+TEST | written | filt-6 | OK | FILT 6  
+TEST | written | filt-7 | OK | FILT 7  
+TEST | written | report-results | OK | REPORT results  
+TEST | written | filt-x | OK | FILT -1  
+TEST | written | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | written | sale-stock | OK | OSTOCK NIMB 100  
+TEST | written | sale-assets | OK | OASSET NIMB  
+TEST | written | split-2 | OK | SPLIT NIMB 2  
+TEST | written | split-4 | OK | SPLIT NIMB 4  
+TEST | written | rsplit-10 | OK | SPLIT NIMB -10  
+TEST | written | prepay | OK | PREPAY 100000  
+TEST | written | advance | OK | ADV NIMB 100000  
+TEST | written | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | written | sell | OK | SELL NIMB 100 2441  
+TEST | written | mgt-elect | OK | MGT NIMB ceo 1  
+TEST | written | mgt-resign | OK | MGT NIMB ceo 0  
+TEST | written | mgt-div | OK | MGT NIMB div 50  
+TEST | written | mgt-prod | OK | MGT NIMB prod 2  
+TEST | written | mgt-growth | OK | MGT NIMB growth 5  
+TEST | written | mgt-fire | OK | FIRE NIMB  
+TEST | written | pilot | OK | PILOT NIMB  
+TEST | written | fin-startup | OK | STARTUP 200000  
+TEST | written | fin-bank | OK | STARTUP 2000000 1  
+TEST | written | fin-insurer | OK | STARTUP 2000000 2  
+TEST | written | fin-contrib | OK | CONTRIB NIMB 100000  
+TEST | written | offer-ipo | OK | OFFER NIMB 0 100000  
+TEST | written | report-private | OK | REPORT private  
+TEST | written | fin-bonds | OK | ISSUE NIMB 654000 900  
+TEST | written | fin-bonds-big | OK | ISSUE NIMB 1308000 1200  
+TEST | written | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | written | fin-xdiv | OK | XDIV NIMB 100  
+TEST | written | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | written | report-liquidate | OK | REPORT liquidate  
+TEST | written | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | written | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
+TEST | written | rumor | OK | RUMOR NIMB  
+TEST | written | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | written | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | written | report-loans | OK | REPORT loans  
+TEST | written | change-bank | OK | LENDER STON  
+TEST | written | report-swaps | OK | REPORT swaps  
+TEST | written | report-forsale | OK | REPORT forsale  
+TEST | written | ot-less | OK | RESERVE NIMB 3  
+TEST | written | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | written | offer-you | OK | OFFER NIMB 1 100000  
+TEST | written | offer-out | OK | OFFER NIMB 0 100000  
+TEST | written | fin-liquidate | OK | LIQUIDATE NIMB 1  
+TEST | written | mgt-restruct | OK | RESTRUCT NIMB 10  
+TEST | written | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
+TEST | written | report-goods | OK | REPORT goods  
+TEST | written | report-opt | OK | REPORT opt  
+TEST | written | report-fut | OK | REPORT fut  
+TEST | written | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | written | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | written | short | OK | SHORT NIMB 100  
+TEST | written | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | written | lbo | OK | LBO NIMB  
+TEST | written | sell-assets | OK | CASSET NIMB  
+TEST | written | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | report-research | OK | REPORT research  
+TEST | written | report-profile | OK | REPORT profile  
+TEST | written | report-earnings | OK | REPORT earnings  
+TEST | written | report-holders | OK | REPORT holders  
+TEST | written | report-coport | OK | REPORT coport  
+TEST | written | report-diagram | OK | REPORT diagram  
+TEST | written | report-credit | OK | REPORT credit  
+TEST | written | report-basis | OK | REPORT basis  
+TEST | written | report-coopt | OK | REPORT coopt  
+TEST | written | report-cofut | OK | REPORT cofut  
+TEST | written | report-cophys | OK | REPORT cophys  
+TEST | written | report-enotes | OK | REPORT enotes  
+TEST | written | report-portfolio | OK | REPORT portfolio  
+TEST | written | report-advances | OK | REPORT advances  
+TEST | written | report-options | OK | REPORT options  
+TEST | written | report-futures | OK | REPORT futures  
+TEST | written | report-physical | OK | REPORT physical  
+TEST | written | report-corps | OK | REPORT corps  
+TEST | written | report-pnotes | OK | REPORT pnotes  
+TEST | written | report-lbuy | OK | REPORT lbuy  
+TEST | written | report-lsell | OK | REPORT lsell  
+TEST | written | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | written | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | written | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | written | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | written | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | written | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | written | report-lcall | OK | REPORT lcall  
+TEST | written | report-lfreeze | OK | REPORT lfreeze  
+TEST | written | buy-assets | OK | ASSET NIMB 1  
+TEST | written | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | written | abuy-0 | OK | ABUY 0 10 8137  
+TEST | written | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | abuy-1 | OK | ABUY 1 1 118567  
+TEST | written | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | abuy-2 | OK | ABUY 2 50 1718  
+TEST | written | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | abuy-3 | OK | ABUY 3 100 461  
+TEST | written | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | abuy-4 | OK | ABUY 4 100 393  
+TEST | written | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | abuy-5 | OK | ABUY 5 1 96551  
+TEST | written | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | abuy-6 | OK | ABUY 6 1 98500  
+TEST | written | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | written | wcall-1 | OK | OPTW NIMB C 1 2441 50 10  
+TEST | written | wput-1 | OK | OPTW NIMB P 1 2441 50 10  
+TEST | written | wcall-3 | OK | OPTW NIMB C 3 2441 119 10  
+TEST | written | wput-3 | OK | OPTW NIMB P 3 2441 119 10  
+TEST | written | wcall-6 | OK | OPTW NIMB C 6 2441 191 10  
+TEST | written | wput-6 | OK | OPTW NIMB P 6 2441 191 10  
+TEST | written | wcall-12 | OK | OPTW NIMB C 12 2441 286 10  
+TEST | written | wput-12 | OK | OPTW NIMB P 12 2441 286 10  
+TEST | written | opt-cover-call | OK | OPTX 0 S  
+TEST | written | opt-cover-put | OK | OPTX 1 S  
+TEST | written | call-1 | OK | OPT NIMB C 1 2441 50 10  
+TEST | written | call-3 | OK | OPT NIMB C 3 2441 119 10  
+TEST | written | call-6 | OK | OPT NIMB C 6 2441 191 10  
+TEST | written | call-12 | OK | OPT NIMB C 12 2441 286 10  
+TEST | written | put-1 | OK | OPT NIMB P 1 2441 50 10  
+TEST | written | put-3 | OK | OPT NIMB P 3 2441 119 10  
+TEST | written | put-6 | OK | OPT NIMB P 6 2441 191 10  
+TEST | written | put-12 | OK | OPT NIMB P 12 2441 286 10  
+TEST | written | opt-sell-call | OK | REPORT write  
+TEST | written | opt-sell-put | OK | REPORT write  
+TEST | written | fbuy-0 | OK | FUT 0 1 8137  
+TEST | written | fsell-0 | OK | FUT 0 -1 8137  
+TEST | written | fbuy-1 | OK | FUT 1 1 118567  
+TEST | written | fsell-1 | OK | FUT 1 -1 118567  
+TEST | written | fbuy-2 | OK | FUT 2 1 1718  
+TEST | written | fsell-2 | OK | FUT 2 -1 1718  
+TEST | written | fbuy-3 | OK | FUT 3 1 461  
+TEST | written | fsell-3 | OK | FUT 3 -1 461  
+TEST | written | fbuy-4 | OK | FUT 4 1 393  
+TEST | written | fsell-4 | OK | FUT 4 -1 393  
+TEST | written | report-recalls | OK | REPORT search  
+TEST | written | watch | OK | WATCH NIMB  
+TEST | written | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | written | fill | OK | WFILL all  
+TEST | written | unwatch | OK | UNWATCH all  
+TEST | written | view | OK | VIEW big  
+TEST | written | pick-NIMB | OK | PICK NIMB  
+TEST | written | pick-KILN | OK | PICK KILN  
+TEST | written | pick-HOLW | OK | PICK HOLW  
+TEST | written | pick-BRAM | OK | PICK BRAM  
+TEST | written | pick-WOOL | OK | PICK WOOL  
+TEST | written | report-saveas1 | OK | REPORT saveas1  
+TEST | written | report-opengame6 | OK | REPORT opengame6  
+TEST | written | report-help0 | OK | REPORT help0  
+TEST | written | report-help1 | OK | REPORT help1  
+TEST | written | report-help2 | OK | REPORT help2  
+TEST | written | report-help3 | OK | REPORT help3  
+TEST | written | report-help4 | OK | REPORT help4  
+TEST | written | report-help5 | OK | REPORT help5  
 MENU | show_en | Research Report | OK
 MENU | show_en | Financial Profile | OK
 MENU | show_en | Earnings Report | OK
@@ -4778,9 +6128,9 @@ MENU | show_mi | Borrow Money | OK
 MENU | show_mi | Repay Loan | OK
 MENU | show_mi | Stock Split | OK
 MENU | show_mi | Reverse Split | OK
-MENU | show_mi | Name Change | MISSING
-MENU | show_mi | Offer To Sell Stock | MISSING
-MENU | show_mi | Offer To Sell Assets | MISSING
+MENU | show_mi | Name Change | OK
+MENU | show_mi | Offer To Sell Stock | OK
+MENU | show_mi | Offer To Sell Assets | OK
 MENU | show_bs | LBO | OK
 MENU | show_bs | Buy Corporate Assets | OK
 MENU | show_bs | Sell Corporate Assets | OK
@@ -4803,14 +6153,14 @@ MENU | show_gn | Who Owns What? | OK
 MENU | show_st | Ticker speed | OK
 MENU | show_st | Look | OK
 MENU | show_st | Sweep Cash to Repay Loan? | OK
-MENU | show_st | Select Law Firm | MISSING
-MENU | show_st | Suppress Popups | MISSING
-MENU | show_st | Suppress Earn Rept. | MISSING
-MENU | show_st | AutoSave | MISSING
-MENU | show_st | Exercise Options? | MISSING
-MENU | show_st | Make Physical Delivery? | MISSING
-MENU | show_st | Take Physical Delivery? | MISSING
-MENU | show_st | Stock Chart Size | MISSING
-MENU | show_st | AutoAdd To StreamList | MISSING
-MENU | show_st | AutoPilot | MISSING
-SUM | tests=4728 | bad=0
+MENU | show_st | Select Law Firm | OK
+MENU | show_st | Suppress Popups | OK
+MENU | show_st | Suppress Earn Rept. | OK
+MENU | show_st | AutoSave | OK
+MENU | show_st | Exercise Options? | OK
+MENU | show_st | Make Physical Delivery? | OK
+MENU | show_st | Take Physical Delivery? | OK
+MENU | show_st | Stock Chart Size | OK
+MENU | show_st | AutoAdd To StreamList | OK
+MENU | show_st | AutoPilot | OK
+SUM | tests=6075 | bad=0
