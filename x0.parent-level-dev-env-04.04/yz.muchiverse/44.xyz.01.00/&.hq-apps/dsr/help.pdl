@@ -46,6 +46,9 @@ LINE | Cover Short Position buys it back. Losses have no limit.
 PAGE
 LINE | LBO, under Buy or Sell: a company you control buys
 LINE | back a lot of its own stock at 25% over the price.
+PAGE
+LINE | Pick a company you control, then another. Buy or Sell
+LINE | then lets the first buy, sell, merge or greenmail.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
 LINE | Management: elect yourself chief executive first.

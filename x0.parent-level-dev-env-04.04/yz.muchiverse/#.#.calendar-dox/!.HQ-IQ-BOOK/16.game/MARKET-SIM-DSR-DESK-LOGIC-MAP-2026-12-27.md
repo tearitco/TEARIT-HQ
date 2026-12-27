@@ -129,3 +129,6 @@ Sell Stock Short (`short`) and Cover Short Position (`cover`), one lot a press, 
 
 ## LBO (Buy or Sell)
 `lbo`: a company you control buys one lot of its own stock from the public at 25% over market; banks and insurers need an A rating; at most half its net worth a press (our limit). Merger and Greenmail are not built: both need companies to own stock in other companies, which the desk does not have yet.
+
+## Company cash and company-owned shares
+This replaces the earlier note that Merger, Greenmail, Most Cash and Largest Tax Losses were not built. Select a company you control, then another, then Buy or Sell: `cbuy`, `csell`, `merge` (30% premium, public votes 60% for: our figures), `green` (25% over market). Banks and insurers cannot stock-merge. Company cash and past tax losses are in each state.txt (`cash=`, `taxloss=`; first drafted by a free worker, script-checked). Past losses shelter earnings. General menu: `report-cash`, `report-losses`.

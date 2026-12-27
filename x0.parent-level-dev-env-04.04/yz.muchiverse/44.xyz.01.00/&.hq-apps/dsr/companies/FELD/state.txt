@@ -3,3 +3,4 @@ price=1490
 book=1720
 kind=insurer
 industry=Insurance
+cash=602000

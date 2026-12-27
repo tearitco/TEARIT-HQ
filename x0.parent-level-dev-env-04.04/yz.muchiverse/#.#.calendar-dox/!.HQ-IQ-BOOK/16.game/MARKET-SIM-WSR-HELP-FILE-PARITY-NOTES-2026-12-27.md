@@ -116,7 +116,7 @@ The owner gave us the official help document of the reference game (7058 lines, 
 In rough order of how often the owner's style of play would meet them:
 
 1. Database Search: built 2026-12-27 with 8 tests and Recall. Not built: coming earnings, management, analyst rating, supply and demand, public only, market cap maximum.
-2. Merger, greenmail, LBO.
+2. Merger, greenmail and LBO: built 2026-12-27 in simple form (no antitrust, merger costs or neutral-holder votes).
 3. Prepay Income Tax: built 2026-12-27 (fixed step, you do not choose the amount).
 4. Writing options (short selling built 2026-12-27).
 5. CEO bonus and executive options.

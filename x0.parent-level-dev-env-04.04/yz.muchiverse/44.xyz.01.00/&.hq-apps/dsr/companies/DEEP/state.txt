@@ -2,3 +2,5 @@ name=Deepwell Minerals
 price=370
 book=620
 industry=Mining
+cash=24800
+taxloss=93000

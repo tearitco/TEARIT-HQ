@@ -2,3 +2,5 @@ name=Harbor Rope Freight
 price=2260
 book=2700
 industry=Shipping
+cash=486000
+taxloss=162000

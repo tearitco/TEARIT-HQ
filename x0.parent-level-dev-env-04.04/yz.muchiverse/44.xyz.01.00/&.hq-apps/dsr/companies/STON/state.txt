@@ -3,3 +3,4 @@ price=4460
 book=4100
 kind=bank
 industry=Banking
+cash=1476000

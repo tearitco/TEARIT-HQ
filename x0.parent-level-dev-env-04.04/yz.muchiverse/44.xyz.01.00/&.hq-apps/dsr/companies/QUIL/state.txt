@@ -2,3 +2,4 @@ name=Quillfeather Systems
 price=5230
 book=1900
 industry=Software
+cash=285000

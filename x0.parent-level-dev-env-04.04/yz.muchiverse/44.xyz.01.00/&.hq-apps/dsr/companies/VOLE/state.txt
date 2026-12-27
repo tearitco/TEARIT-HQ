@@ -2,3 +2,5 @@ name=Vole and Sons Textiles
 price=455
 book=610
 industry=Textiles
+cash=18300
+taxloss=152500

@@ -2,3 +2,4 @@ name=Crossroads Bakeries
 price=940
 book=1120
 industry=Food
+cash=67200

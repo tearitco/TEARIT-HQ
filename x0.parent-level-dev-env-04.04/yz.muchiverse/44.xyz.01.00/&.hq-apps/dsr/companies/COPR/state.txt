@@ -2,3 +2,5 @@ name=Copperline Ores
 price=1120
 book=1580
 industry=Mining
+cash=79000
+taxloss=158000

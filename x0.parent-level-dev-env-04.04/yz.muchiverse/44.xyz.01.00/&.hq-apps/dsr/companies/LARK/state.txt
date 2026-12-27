@@ -2,3 +2,5 @@ name=Larkspur Rail
 price=6150
 book=5400
 industry=Shipping
+cash=1188000
+taxloss=432000

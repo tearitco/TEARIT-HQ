@@ -215,6 +215,15 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             long long w = d->bcash[b]; for (int i = 0; i < d->n; i++) w += d->co[i].bot[b] * d->co[i].price;
             LINE("bot-%d: net worth %s", b + 1, money(w));
         }
+    } else if (!strcmp(d->report, "cash") || !strcmp(d->report, "losses")) {
+        int lo = d->report[0] == 'l', used[DSR_MAX] = {0};
+        *title = lo ? "LARGEST TAX LOSSES" : "MOST CASH";
+        for (int k = 0; k < 8; k++) {
+            int best = -1;
+            for (int i = 0; i < d->n; i++) { long long v = lo ? d->co[i].taxloss : d->co[i].cash; if (!used[i] && d->co[i].shares && v > 0 && (best < 0 || v > (lo ? d->co[best].taxloss : d->co[best].cash))) best = i; }
+            if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
+            LINE("%s  %s  %s  cap %s", m->tick, money(lo ? m->taxloss : m->cash), dsr_rating(m), money(m->price * m->shares));
+        }
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "INDUSTRY SUMMARY: %s", c->ind[0] ? c->ind : "none"); *title = t;
         LINE("Price/worth, credit, P/E, return, yield");
@@ -302,9 +311,10 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         else LINE("%s offers assets costing %s, this month only.", d->co[s].name, money(d->co[s].book * d->co[s].shares / 10));
     } else if (!strcmp(d->report, "holders")) {
         *title = "LIST SHAREHOLDERS";
-        LINE("%s (%s): %lld shares", c->name, c->tick, c->shares);
+        LINE("%s (%s): %lld shares, cash %s", c->name, c->tick, c->shares, money(c->cash));
         LINE("You: %lld shares (%lld%%)", c->held, c->shares ? c->held * 100 / c->shares : 0);
         if (c->bonds) LINE("Bonds %d.%02d%%, %s issued, priced %lld%% of par, you hold %s", (int)(c->coupon / 100), (int)(c->coupon % 100), money(c->bonds), dsr_bondpx(d, c), money(c->mybonds));
+        for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) LINE("%s: %lld shares (%lld%%)", d->co[i].tick, d->co[i].own[d->pick], d->co[i].own[d->pick] * 100 / c->shares);
         for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) LINE("bot-%d: %lld shares (%lld%%)", b + 1, c->bot[b], c->bot[b] * 100 / c->shares);
         LINE("Public: %lld shares (%lld%%)", c->shares - c->held - dsr_botheld(c), c->shares ? (c->shares - c->held - dsr_botheld(c)) * 100 / c->shares : 0);
         LINE("%s", c->ceo ? "You are chief executive." : dsr_control(d, c) ? "You control this company." : "Nobody holds control.");
@@ -430,6 +440,10 @@ static void publish(const char *pkg) {
             off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_tick=%s\ndb_%d_label=%s  %s  %lld%%\n", n, m->tick, n, m->tick, money(m->price), m->book ? m->price * 100 / m->book : 0); n++; }
         for (int k = 0; k < 8; k++) if (k >= n) off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_label=-\ndb_%d_tick=%s\n", k, k, d.co[d.pick].tick);
         off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_mi=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));
+    }
+    {      /* what the company selected before this one may do with it */
+        int a = dsr_actor(&d), show = a >= 0 && !strcmp(d.report, "trade");
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ca=%d\nactor=%s\ntarget=%s\n", show, a >= 0 ? d.co[a].tick : "-", c->tick);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
