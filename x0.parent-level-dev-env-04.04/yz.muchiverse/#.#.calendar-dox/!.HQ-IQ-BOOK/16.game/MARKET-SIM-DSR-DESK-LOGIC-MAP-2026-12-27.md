@@ -9,7 +9,7 @@ For players and new agents. It says which button opens what, when a button shows
 4. `dsr_manager` replays the ledger (rules in `ops/dsr_core.h`) and publishes what `dsr.xhtpm` draws.
 Nothing on screen is stored anywhere else. A list or menu button pressed again closes it.
 
-**Selected company** is the one in "Active Entity Selected". **Control** means you hold a quarter or more of it. Most company actions act on the selected company and need control.
+**Selected company** is the one in "Active Entity Selected". **Control** means you hold 20% or more of it and no other player holds as much. Most company actions act on the selected company and need control.
 
 ## Always on screen
 | Area | Buttons | Verbs |
@@ -105,3 +105,8 @@ The first button on the top row (it was New game). `report-file`: New Game (`new
 - After any price move, debt past the credit line sells holdings (shares, goods, bonds, options), each with a headline.
 - Net worth below zero: the news box shows BREAKING FINANCIAL NEWS, the entity box "... OUT ...", transactions 0, quotes "YOU ARE BANKRUPT!".
 - Still usable when out: looking at reports and companies, File (save, open, new game), Settings. Every other move answers "You are bankrupt".
+
+## Time, turns and living costs (no button)
+
+- A turn holds 5 transactions. Passing time takes one at mid quarter and one at quarter end, so an idle turn ends after two and a half quarters.
+- Each quarter end takes living expenses (`LIVING` in `companies.pdl`, cents) and an estimated tax payment up to 90% of the tax to date.

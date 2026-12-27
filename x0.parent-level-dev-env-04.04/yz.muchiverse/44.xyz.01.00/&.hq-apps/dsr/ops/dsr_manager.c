@@ -272,7 +272,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "corps")) {
         *title = "MY CORPORATIONS";
         for (int i = 0; i < d->n; i++) { const DsrCo *m = &d->co[i]; if (dsr_control(d, m)) LINE("%s  %s  price %s  dividend %d.%02d%s", m->tick, m->name, money(m->price), m->div / 100, m->div % 100, m->ceo ? "  (CEO)" : ""); }
-        if (!n) LINE("You control no company yet. Buy a quarter of one.");
+        if (!n) LINE("You control no company yet. Buy 20% of one.");
         else LINE("Dividends received so far: %s", money(d->paid_out));
     } else if (!strcmp(d->report, "finance") || !strcmp(d->report, "other")) {
         static char t[96]; snprintf(t, sizeof(t), "%s: %s", d->report[0] == 'f' ? "FINANCING TRANSACTIONS" : "OTHER TRANSACTIONS", c->tick); *title = t;

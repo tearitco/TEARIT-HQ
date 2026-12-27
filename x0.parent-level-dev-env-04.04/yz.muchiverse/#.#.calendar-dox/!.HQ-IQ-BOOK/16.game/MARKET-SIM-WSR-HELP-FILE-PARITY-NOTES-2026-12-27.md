@@ -4,14 +4,14 @@ The owner gave us the official help document of the reference game (7058 lines, 
 
 **How far to trust it.** It describes what the publisher says the game does, across several versions (it mentions 5.0, 6.50, 6.60, 7.0). Where it disagrees with what we watched in the running game, the watched behaviour wins. Nothing below has been checked in the game unless it says "watched". "Desk" means our Desk Street Raider, judged from its code and menu map.
 
-## 1. Where our desk disagrees with the help (small, do these first)
+## 1. Where our desk disagreed with the help (first four rows fixed 2026-12-27)
 
 | Topic | Help says | Desk today |
 |---|---|---|
-| Control | 20% or more, unless someone else holds as much or more. Holdings of you and your controlled companies add up. | 25%, from one company watched on 2026-12-25 (consistent with 20%). |
-| Quarterly estimated tax | Brings payments to 90% of the year's liability so far. | Pays 100% so far. |
-| Transactions per turn | 5. While the ticker runs, one is also taken away at the middle and end of each quarter. | 5, never taken away. |
-| Living expenses | 250,000 thousand a quarter ($1M a year), not deductible. | None. |
+| Control | 20% or more, unless someone else holds as much or more. Holdings of you and your controlled companies add up. | Fixed: 20% and more than any computer player. |
+| Quarterly estimated tax | Brings payments to 90% of the year's liability so far. | Fixed: 90%. |
+| Transactions per turn | 5. While the ticker runs, one is also taken away at the middle and end of each quarter. | Fixed: one is taken at mid quarter and at quarter end. |
+| Living expenses | $250,000 a quarter ($1M a year), not deductible. | Fixed: scaled to 250 cents a quarter against our 1,000,000 cents start ($250,000 against the 1,000 M our reference play started with). |
 | Which actions count | Borrow, repay, splits, name change, advances and posting a sale offer are free. | Not checked verb by verb. |
 
 ## 2. Rules worth copying, by area
@@ -117,7 +117,7 @@ In rough order of how often the owner's style of play would meet them:
 
 1. Database Search with the 11 tests, and Recall (we have only the "cheap" list).
 2. Merger, greenmail, LBO.
-3. Prepay Income Tax, living expenses, 90% estimates.
+3. Prepay Income Tax.
 4. Short selling and writing options.
 5. CEO bonus and executive options.
 6. Stock split, reverse split, name change, advance to company and recall.

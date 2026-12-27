@@ -261,7 +261,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | month=12 cash=905297 | ordinary-income-tax-on-interest
+EXPECT_OUT | month=12 cash=904297 | ordinary-income-tax-on-interest
 CASE    | government-and-central-bank
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -284,7 +284,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_EXIT | 0 | a-year-passes
-EXPECT_OUT | month=12 cash=1000000 | no-income-no-tax
+EXPECT_OUT | month=12 cash=999000 | no-income-no-tax
 CASE    | banks-and-insurers
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -419,7 +419,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | prepaid=174 | a-quarter-is-paid-in-advance
+EXPECT_OUT | prepaid=156 | a-quarter-is-paid-in-advance
 CASE    | tax-refund-near-ruin
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -443,7 +443,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | month=3 cash=0 debt=21253 | the-prepaid-tax-comes-back-to-cover-the-loan
+EXPECT_OUT | month=3 cash=0 debt=21503 | the-prepaid-tax-comes-back-to-cover-the-loan
 EXPECT_OUT | prepaid=0 | and-nothing-stays-prepaid
 CASE    | tax-year-end-refund
 SCRATCH |
@@ -473,7 +473,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | prepaid=37094 | tax-on-the-gain-is-estimated
+EXPECT_OUT | prepaid=33384 | tax-on-the-gain-is-estimated
 RUN | $T/op | pick-BRAM | $T
 RUN | $T/op | sell | $T
 RUN | $T/op | month | $T
@@ -483,5 +483,52 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | month=12 cash=1048319 | a-later-loss-is-refunded-at-year-end
+EXPECT_OUT | month=12 cash=1047319 | a-later-loss-is-refunded-at-year-end
 EXPECT_OUT | prepaid=0 | the-year-is-settled
+CASE    | twenty-percent-is-control
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nNOISE | 0\n
+MKDIR   | state
+RUN | $T/op | buy | $T
+RUN | $T/op | mgt-fire | $T
+EXPECT_EXIT | 3 | ten-percent-is-not-control
+RUN | $T/op | buy | $T
+RUN | $T/op | mgt-fire | $T
+EXPECT_EXIT | 0 | twenty-percent-is
+CASE    | living-expenses-each-quarter
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nNOISE | 0\n
+MKDIR   | state
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=3 cash=999750 | a-quarter-of-living-comes-out
+CASE    | time-alone-ends-the-turn
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nNOISE | 0\n
+MKDIR   | state
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | month=7 cash=999500 debt=0 | no-day-has-passed-yet
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | day=1 report= | two-and-a-half-idle-quarters-end-the-turn
