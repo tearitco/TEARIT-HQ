@@ -324,3 +324,17 @@ RUN | $T/op | look | $T
 EXPECT_EXIT | 0 | changes-the-look
 RUN | $T/op | report-settings | $T
 EXPECT_EXIT | 0 | opens-settings
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | rumor | $T
+EXPECT_EXIT | 0 | spreads-a-rumor
+RUN | $T/op | rumor | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | rumor | $T
+EXPECT_EXIT | 3 | a-sixth-rumor-is-not-believed
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=BRAM | picks-the-second-company

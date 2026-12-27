@@ -70,6 +70,9 @@ int main(int argc, char **argv) {
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
+    else if (!strcmp(verb, "rumor")) {
+        if (d.rumors >= 5) why = "No one in the media takes your rumors seriously any more."; else snprintf(row, sizeof(row), "RUMOR|%s", c->tick);
+    }
     else if (!strcmp(verb, "look")) snprintf(row, sizeof(row), "LOOK|%d", (d.look + 1) % 4);      /* Settings, Look: step through the four */
     else if (!strcmp(verb, "view")) snprintf(row, sizeof(row), "VIEW|%s", d.mid ? "big" : "mid");      /* snap the desk between its two sizes */
     else if (!strcmp(verb, "ticker")) snprintf(row, sizeof(row), "CLOCK|%s", d.on ? "off" : "on");      /* TICKER ON/OFF: days pass only while on */

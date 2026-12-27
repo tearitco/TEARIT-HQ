@@ -15,7 +15,7 @@ Nothing on screen is stored anywhere else. A list or menu button pressed again c
 | Area | Buttons | Verbs |
 |---|---|---|
 | Top | New game, Companies, Game Options, Settings, Help, TICKER | `new`, `size`, `report-gameopt`, `report-settings`, `report-help`, `ticker` |
-| Research | Select Player, My News, Select Corp., Select (the company), Entity Info, General | `report-player`, `report-news`, `next`, not built, `report-entity`, `report-market` |
+| Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `report-player`, `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
 | Transactions | Buy Stock, Sell Stock, Buy or Sell, Management, Financing, Other Trans, Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
 | Other | END TURN, Misc Menu, Chart | `end-turn`, not built, not built |
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
@@ -49,7 +49,7 @@ Financing
 Other Trans
   always:      Harassing Lawsuit, Exercise Call/Put, Buy or Sell Bank Loans, Change Bank,
                For Sale Items (then "Buy the offered assets");
-               Spread Rumors, Interest Rate Swaps (not built)
+               Spread Rumors (`rumor`); Interest Rate Swaps (not built)
   if control:  Increase / Decrease Earnings
   if control of a BANK:  Call in Bank Loan (report-lcall), Freeze/Unfreeze Loans (report-lfreeze)
 ```

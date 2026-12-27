@@ -36,6 +36,11 @@ LINE | Management: elect yourself chief executive first.
 LINE | Then set dividend, productivity and growth, or restructure.
 LINE | Other Trans: raise or lower its earnings, sue a rival.
 LINE | Entity Info and Financial Profile show how it is doing.
+PAGE
+LINE | Other Trans, Spread Rumors: knocks a price down 5 to 12%.
+LINE | It can be traced to you: a fine of a twentieth of your cash.
+LINE | After five rumors nobody believes you.
+LINE | The Select button by Select Corp. goes back one company.
 TOPIC | Financing
 LINE | Financing starts a company, bank or insurer.
 LINE | A bank or insurer costs 20,000 to start.
@@ -86,7 +91,7 @@ LINE | Bottom: research, profile, earnings, holdings, shareholders,
 LINE |   futures, options, recall search, my corporations.
 TOPIC | Not built yet
 LINE | These buttons are there but do nothing yet:
-LINE | Misc Menu, Chart, Fill, Select (the company),
-LINE | Spread Rumors, Interest Rate Swaps, Antitrust Suit,
+LINE | Misc Menu, Chart, Fill,
+LINE | Interest Rate Swaps, Antitrust Suit,
 LINE | Tax-Free Liquidation.
 LINE | Also missing: short selling and writing options.
