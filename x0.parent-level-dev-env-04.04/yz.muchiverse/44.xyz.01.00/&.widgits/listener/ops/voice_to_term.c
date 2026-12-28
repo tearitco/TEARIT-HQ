@@ -22,6 +22,8 @@
 #define CHUNK 200
 typedef struct { char from[24], ev[24], to[24], cue[24]; } Edge;
 static char g_self[PL], g_ledger[PL], g_cuefile[PL], g_cueop[PL];
+static volatile sig_atomic_t g_stop = 0;                         /* SIGUSR1 = the person pressed the mic button again: end the recording window early (hold-to-talk) */
+static void on_usr1(int s) { (void)s; g_stop = 1; }
 static Edge g_edge[64]; static int g_ne = 0; static char g_state[24] = "idle";
 static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec, stdout to capture_path (or inherited when NULL); returns the exit code */
     pid_t p = fork();
@@ -101,6 +103,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) { secs = atoi(argv[++i]); if (secs < 1 || secs > 60) { fprintf(stderr, "voice_to_term: --seconds must be 1..60\n"); return 2; } }
         else { fprintf(stderr, "voice_to_term: unknown argument %s\n", argv[i]); return 2; }
     }
+    signal(SIGUSR1, on_usr1);                                       /* before anything slow: the default action of SIGUSR1 would end us */
     ssize_t n = readlink("/proc/self/exe", g_self, sizeof g_self - 1);
     if (n <= 0) { fprintf(stderr, "voice_to_term: cannot find myself\n"); return 1; }
     g_self[n] = 0;
@@ -127,7 +130,7 @@ int main(int argc, char **argv) {
             pid_t p = fork();
             if (p == 0) { int fd = open(rawf, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) _exit(126); dup2(fd, 1); close(fd); execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", (char *)NULL); _exit(127); }
             if (p < 0) { unlink(ind); step("error"); return 1; }
-            struct timespec w = { secs, 0 }; nanosleep(&w, NULL);
+            for (int ms = 0; ms < secs * 1000 && !g_stop; ms += 50) { struct timespec w = { 0, 50 * 1000000L }; nanosleep(&w, NULL); }   /* the window, in 50 ms steps so a stop request ends it early */
             kill(p, SIGTERM); waitpid(p, NULL, 0); unlink(ind);
             FILE *fl = fopen(g_ledger, "a"); if (fl) { fprintf(fl, "LISTEN | %ld | button | %d | 1 | fixed window\n", (long)time(NULL), secs); fclose(fl); }
             src = rawf;

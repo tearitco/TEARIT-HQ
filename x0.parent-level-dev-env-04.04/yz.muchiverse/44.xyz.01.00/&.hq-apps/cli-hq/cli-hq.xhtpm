@@ -2,6 +2,7 @@
      The <module> is ops/+x/cli_hq_manager.+x: it runs the shells on ptys (pty_op), parses their bytes (vt_core), draws the grid into state/screen.raw
      (the <canvas> shows it), reads the forwarded keys (Interact relay: relay=bv_h1,bv_h2 from state/ui.txt) and writes the text projection state/screen.txt.
      Tabs: t1..t4 buttons send "TAB n" to the manager (ctl mode of the same binary); "+" opens a new shell tab; Esc, Enter and every key go to the program in the active tab.
+     "mic" (2026-12-28): press once to record (the mic_on sound, then up to 30 s), press again to stop early; the text is typed into the active tab; "enter off|on" flips whether it is sent with Enter.
      Opens from the 1.hq "cli" cell once that row runs cli-hq (see CLI-HQ-OUR-OWN-TERMINAL... plan). -->
 <window label="cli-hq" class="database-window cli-hq user-resizable" vars="state/ui.txt">
   <module src="&.hq-apps/cli-hq/ops/+x/cli_hq_manager.+x" id="_"/>
@@ -21,6 +22,10 @@
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'CLOSE'"/>
       <tab id="tkeys" class="tab cli-tab ${interact_class}" label="keys ${interact_label}" relay="${bv_h1},${bv_h2}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 1'"/>
+      <tab id="tmic" class="tab cli-tab ${mic_cls}" label="${mic_label}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'VOICE'"/>
+      <tab id="tvent" class="tab cli-tab" label="${ent_label}"
+           action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'VOICE_ENTER'"/>
     </tabbar>
     <canvas id="screen" class="cli-canvas" sprite="${canvas_raw}"/>
     <text label="${status}" class="cli-status"/>

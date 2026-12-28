@@ -1,0 +1,52 @@
+# voice_say (2026-12-28): reading text aloud through the house voice, with NO speaker and NO Kokoro: `--tts` and `--player` are stub scripts the case writes (the stub voice records the text and voice it was given and makes a 0.2 s tone;
+# the stub player copies the file it was asked to play). HAND values: the markdown sample (a heading, **bold**, `code`, a URL, a fenced block, three sentences) is cleaned to `Title Here is bold text and code and a link ok. Second sentence! Third one?`;
+# --max-chars 60 keeps only the first sentence (47 characters: the second would end at 64), --max-chars 30 cuts at the last space that fits (`Title Here is bold text and`); a fenced-code-only input is exit 3 and the voice is never called;
+# the played file is the tone plus the 600 ms lead-in (0.8 s; 0.2 s with --lead-ms 0); one SAY row goes to the ledger; a failing voice is exit 1 and nothing is played; a held speaking.lock means exit 4 and nothing is said;
+# bad usage is exit 2. Source under test: &.widgits/listener/ops/voice_say.c.
+RESULTS | ../results/voice_say.txt
+ENV | LC_ALL | C
+CASE | say
+SCRATCH |
+MKDIR | data
+COPY | &.widgits/listener/ops/voice_say.c | voice_say.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/voice_say.+x | $T/voice_say.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in --voice) VOX="$2"; shift 2;; --text) TXT="$2"; shift 2;; --write-media) OUT="$2"; shift 2;; *) shift;; esac; done\nprintf '%s' "$TXT" > "$SAIDFILE"\nprintf '%s' "$VOX" > "$SAIDFILE.voice"\nffmpeg -loglevel error -y -f lavfi -i sine=frequency=440:duration=0.2 "$OUT"\n
+WRITE | player.sh | #!/bin/sh\ncp "$1" "$PLAYEDFILE"\n
+RUN | chmod | +x | $T/tts.sh | $T/player.sh
+WRITE | md.txt | # Title\nHere is **bold** text and `code` and a link https://example.com/x ok.\n```\nrm -rf /\n```\nSecond sentence! Third one?\n
+WRITE | fence.txt | ```\nrm -rf /\n```\n
+ENV | SAIDFILE | $T/said.txt
+ENV | PLAYEDFILE | $T/played.wav
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/md.txt
+EXPECT_EXIT | 0 | the-markdown-sample-is-spoken
+EXPECT_FILE | said.txt | Title Here is bold text and code and a link ok. Second sentence! Third one? | HAND-the-voice-got-exactly-the-cleaned-text-(no-heading-mark-no-stars-no-backticks-no-URL-no-code-block)
+EXPECT_FILE | said.txt.voice | en-US-AnaNeural | HAND-the-default-voice-is-a-mapped-Kokoro-voice
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/played.wav \p awk '{print ($1>=0.75 && $1<=0.9)}'
+EXPECT_OUT_IS | 1 | HAND-the-played-file-is-the-0.2-s-tone-plus-the-600-ms-lead-in-(0.8-s)
+EXPECT_HAS | data/ledger.txt | SAY | one-SAY-row-went-to-the-ledger
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --max-chars 60 --lead-ms 0 < $T/md.txt
+EXPECT_EXIT | 0 | the-shortened-text-is-spoken
+EXPECT_FILE | said.txt | Title Here is bold text and code and a link ok. | HAND-max-chars-60-keeps-only-the-first-sentence-(47-characters)
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/played.wav \p awk '{print ($1>=0.15 && $1<=0.3)}'
+EXPECT_OUT_IS | 1 | HAND-with-lead-ms-0-the-played-file-is-just-the-0.2-s-tone
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --max-chars 30 < $T/md.txt
+EXPECT_EXIT | 0 | the-30-character-cut-is-spoken
+EXPECT_FILE | said.txt | Title Here is bold text and | HAND-max-chars-30-cuts-at-the-last-space-that-fits
+RUN | rm | -f | $T/said.txt
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/fence.txt
+EXPECT_EXIT | 3 | NEGATIVE-a-fenced-code-block-only-is-nothing-worth-saying-(exit-3)
+EXPECT_NOFILE | said.txt | NEGATIVE-the-voice-was-never-called-for-nothing
+RUN | rm | -f | $T/played.wav
+RUN | $T/voice_say.+x | --tts | /bin/false | --player | $T/player.sh | --data | $T/data | --text | hello
+EXPECT_EXIT | 1 | NEGATIVE-a-failing-voice-is-exit-1
+EXPECT_NOFILE | played.wav | NEGATIVE-nothing-is-played-when-the-voice-failed
+SPAWN | holder | flock | -x | $T/data/speaking.lock | sleep | 30
+SLEEP | 500
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/md.txt
+EXPECT_EXIT | 4 | NEGATIVE-someone-is-already-speaking-so-it-is-skipped-(exit-4)
+RUN | $T/voice_say.+x | --max-chars | 5 | --text | hello
+EXPECT_EXIT | 2 | NEGATIVE-a-tiny-max-chars-is-refused-(exit-2)
+RUN | $T/voice_say.+x | --bogus
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-argument-is-refused-(exit-2)
+CLEAN |

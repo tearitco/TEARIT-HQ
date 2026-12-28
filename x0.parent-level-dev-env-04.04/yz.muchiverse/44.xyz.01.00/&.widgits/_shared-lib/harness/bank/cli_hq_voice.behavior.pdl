@@ -1,0 +1,17 @@
+# Behavior Bank entry for the harness `cli_hq_voice`, hand-authored 2026-12-28. Weights on SYNONYM / SLOT are seeds; only WEIGHT is measured from the results ledger.
+BEHAVIOR | harness.cli_hq_voice
+KIND | spoke
+KEYWORDS | mic, button, voice, record, stop, early, cli-hq, terminal, enter
+SYNONYM | microphone | 0.90
+SYNONYM | talk | 0.60
+SYNONYM | hold | 0.40
+SYNONYM | dictate | 0.60
+SENTENCE | The cli-hq window's mic button at the manager level: VOICE starts a voice session child, a second VOICE stops the window early (SIGUSR1), VOICE_ENTER flips send-with-Enter; a fake parecord and a stub hear stand in for the hardware.
+SLOT | 0 | POINTS_TO=listener | WEIGHT=0.80
+SLOT | 1 | POINTS_TO=cli-hq | WEIGHT=0.60
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/cli_hq_voice.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/cli_hq_voice.pdl
+SEQUENCE | 3 | exec ./ops/+x/harness_bank_op.+x cases/cli_hq_voice.pdl
+SOURCE | hand-authored 2026-12-28 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

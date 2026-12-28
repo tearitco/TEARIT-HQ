@@ -10,7 +10,7 @@
  *
  * Usage:   cli_hq_manager <house> <pkg> [id]          (what the renderer's <module> tag runs)
  *          cli_hq_manager ctl <pkg> <command...>       append one command to <pkg>/state/cmd.txt (the xhtpm tab buttons use this; so can a harness or an agent)
- * Commands (state/cmd.txt, one per line): TAB <n> | NEW [program args...] | CLOSE | SEND <text, with \r \n \t \e \\ \xHH escapes> | KEY <code> (a renderer key code) | QUIT
+ * Commands (state/cmd.txt, one per line): TAB <n> | NEW [program args...] | CLOSE | SEND <text, with \r \n \t \e \\ \xHH escapes> | KEY <code> (a renderer key code) | VOICE (start or stop early: the mic button) | VOICE_ENTER (flip send-with-Enter) | QUIT
  * Environment: CLI_HQ_SHELL overrides the program of the first tab (tests), CLI_HQ_COLS / CLI_HQ_ROWS (default 80 x 24).
  * Files (all under <pkg>/state/, every one capped or rewritten, see RUNTIME-FILE-GROWTH-STANDARD row "cli-hq"):
  *   ui.txt (vars, rewritten on change) | screen.raw + screen.receipt.txt (canvas, rewritten at most 30 per second while changing) | screen.txt (text projection, rewritten on change)
@@ -56,6 +56,7 @@ static char g_house[PL], g_pkg[PL], g_state[PL + 16];
 static unsigned char *g_img = NULL; /* RGBA, g_imgw x g_imgh = the canvas box the renderer told us (state: canvas_view.txt next to the package), else cols*CW x rows*CHH */
 static int g_imgw = 0, g_imgh = 0;
 static long g_seq = 0;
+static pid_t g_voice = 0; static int g_voice_enter = 0; /* the voice session child (see "voice" below) and whether its text is sent with Enter */
 static int g_ui_dirty = 1, g_screen_dirty = 1, g_proj_dirty = 1;
 
 static void on_term(int s) { (void)s; g_quit = 1; }
@@ -240,6 +241,7 @@ static void write_ui(void) {
         if (g_tab[i].used) shown++;
     }
     fprintf(f, "new_show=%s\n", shown < MAXTAB ? "1" : "");
+    fprintf(f, "mic_label=%s\nmic_cls=%s\nent_label=enter %s\n", g_voice > 0 ? "REC" : "mic", g_voice > 0 ? "active" : "", g_voice_enter ? "on" : "off");
     Tab *t = &g_tab[g_active];
     fprintf(f, "status=tab %d of %d   %dx%d%s\n", g_active + 1, shown, g_cols, g_rows, t->used && t->vt.alt ? "   [full-screen program]" : "");
     fclose(f);
@@ -376,6 +378,32 @@ static void send_code(int code) {
     if (n > 0) tab_write(&g_tab[g_active], b, n);
 }
 
+/* ---------------- voice (2026-12-28): the mic button ---------------- */
+/* "VOICE" = start ONE voice session (voice_to_term, a child of this manager: it records a window of up to 30 s with the mic_on / mic_off sounds, transcribes it and types the text into the ACTIVE tab);
+ * "VOICE" again while it runs = stop the window early (SIGUSR1: hold-to-talk without a key grab); "VOICE_ENTER" flips whether the text is sent with Enter (off by default: a misheard command must not run).
+ * The renderer appends two numbers to every button action: the tail is ignored. CLI_HQ_VOICE_ARGS (space separated, at most 6 words) adds arguments for tests (--file clip.wav). */
+static void voice_toggle(void) {
+    if (g_voice > 0) { kill(g_voice, SIGUSR1); return; }
+    char op[PL + 80], cue[PL + 40];
+    snprintf(op, sizeof op, "%s/&.widgits/listener/ops/+x/voice_to_term.+x", g_house);
+    snprintf(cue, sizeof cue, "%s/#.desktop/ui_cue.txt", g_house);
+    if (access(op, X_OK) != 0) return;
+    static char extra[512]; const char *ev = getenv("CLI_HQ_VOICE_ARGS"); snprintf(extra, sizeof extra, "%s", ev ? ev : "");
+    char *args[24]; int n = 0;
+    args[n++] = op; args[n++] = g_pkg; args[n++] = "--seconds"; args[n++] = "30"; args[n++] = "--cue"; args[n++] = cue;
+    if (g_voice_enter) args[n++] = "--enter";
+    for (char *tok = strtok(extra, " "); tok && n < 22; tok = strtok(NULL, " ")) args[n++] = tok;
+    args[n] = NULL;
+    pid_t p = fork();
+    if (p == 0) { execv(op, args); _exit(127); }
+    if (p > 0) { g_voice = p; reg_child((int)p); g_ui_dirty = 1; }
+}
+static void voice_reap(void) {
+    if (g_voice <= 0) return;
+    int st; pid_t r = waitpid(g_voice, &st, WNOHANG);
+    if (r == g_voice || r < 0) { g_voice = 0; g_ui_dirty = 1; }
+}
+
 static void do_cmd(char *line) {
     char *nl = strchr(line, '\n'); if (nl) *nl = 0;
     if (!strncmp(line, "TAB ", 4)) { int n = atoi(line + 4) - 1; if (n >= 0 && n < MAXTAB && g_tab[n].used) { g_active = n; g_ui_dirty = g_screen_dirty = g_proj_dirty = 1; g_tab[n].dirty = 1; } }
@@ -391,6 +419,8 @@ static void do_cmd(char *line) {
     else if (!strcmp(line, "CLOSE")) { tab_close(g_active); }
     else if (!strncmp(line, "SEND ", 5)) { char b[512]; int n = unesc(line + 5, b, sizeof b); tab_write(&g_tab[g_active], b, n); }
     else if (!strncmp(line, "KEY ", 4)) send_code(atoi(line + 4));
+    else if (!strncmp(line, "VOICE_ENTER", 11)) { g_voice_enter = !g_voice_enter; g_ui_dirty = 1; }
+    else if (!strncmp(line, "VOICE", 5)) voice_toggle();
     else if (!strcmp(line, "QUIT")) g_quit = 1;
 }
 
@@ -545,12 +575,14 @@ int main(int argc, char **argv) {
         }
         if (getppid() != owner) g_quit = 1; /* the renderer (our owner) is gone: the window closed */
         apply_view();
+        voice_reap();
         poll_inbound(); /* also catches a missed inotify event */
         long long t = now_ms();
         if (g_screen_dirty && t - last_draw >= 33) { write_canvas(); g_screen_dirty = 0; last_draw = t; g_ui_dirty = 1; }
         if (g_proj_dirty && t - last_draw >= 0 && !g_screen_dirty) { write_projection(); g_proj_dirty = 0; }
         if (g_ui_dirty) { write_ui(); g_ui_dirty = 0; }
     }
+    if (g_voice > 0) { kill(g_voice, SIGTERM); int vs; waitpid(g_voice, &vs, 0); }
     for (int i = 0; i < MAXTAB; i++) tab_close(i);
     return 0;
 }

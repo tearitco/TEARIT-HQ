@@ -12,3 +12,5 @@ SEQUENCE | 2 | read ~/.local/share/house-listener/ledger.txt (the FSM, LISTEN an
 SOURCE | hand-authored 2026-12-28 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
 COUNTS | reward=0 | punish=0 | cursor=0
 WEIGHT | 0.5000
+SEQUENCE | 3 | exec &.widgits/listener/ops/+x/voice_to_term.+x <cli-hq instance folder> --seconds 10 --cue <house>/#.desktop/ui_cue.txt   (a fixed window; the pause rule cut the owner off)
+SEQUENCE | 4 | exec &.widgits/listener/ops/+x/voice_say.+x --text "<short reply>"   (speech back: one speaker at a time, about 3x slower than real time)

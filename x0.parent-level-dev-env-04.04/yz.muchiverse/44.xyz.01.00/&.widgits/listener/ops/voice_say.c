@@ -1,0 +1,108 @@
+/* voice_say - read text aloud through the house Kokoro voice: voice_say [--text "..." | text on stdin] [--voice en-US-AnaNeural] [--max-chars 300] [--lead-ms 600] [--data DIR] [--tts <script>] [--player <program>]
+ * (BOOK 19.audio/HOTSPRINGS-VOICE-MODE-DESIGN.md, speech back, 2026-12-28.) 1. CLEAN the text into something worth hearing: fenced code blocks are dropped, URLs are dropped, markdown marks (# * _ ` > |) and list bullets are removed, anything that
+ * is not printable ASCII becomes a space (curly quotes and dashes become plain ones), spaces collapse; 2. SHORTEN to at most --max-chars (default 300) at the last sentence end that fits, else at the last space: speech is slow here (about 3x
+ * slower than real time, niced), so a reply is spoken as its first sentences, never as a whole page; 3. ONE SPEAKER AT A TIME: an exclusive non-blocking lock on <data>/speaking.lock, busy = exit 4 and nothing is queued (a pile of
+ * synthesis jobs would starve the machine); 4. SYNTHESIZE with the house runner @.apps/pet-trainer/ops/pet_tts_local.py (offline Kokoro; a voice name that is not a KMAP row of voices.pdl makes it exit 1 with no message), niced 15;
+ * 5. add --lead-ms of silence in front (a Bluetooth speaker swallows the first fraction of a second) and play it with paplay; the temp files are deleted; one ledger row `SAY | ts | voice | chars | ms to make` goes to <data>/ledger.txt.
+ * --tts and --player replace the runner and the player (tests: a stub that records its arguments). Exit 0 spoken, 1 a step failed, 2 usage, 3 nothing worth saying (nothing is synthesized), 4 busy. No microphone is involved.
+ * Data default ~/.local/share/house-listener. The runner is found from this binary: ops/+x -> ../../../../@.apps/pet-trainer/ops/pet_tts_local.py. */
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <time.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#define PL 4096
+static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec (PATH lookup), stdout to capture_path when given, stderr kept; the exit code */
+    pid_t p = fork();
+    if (p < 0) return -1;
+    if (p == 0) {
+        if (capture_path) { int fd = open(capture_path, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) _exit(126); dup2(fd, 1); close(fd); }
+        execvp(argv[0], argv); _exit(127);
+    }
+    int st = 0; if (waitpid(p, &st, 0) < 0) return -1;
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+/* clean `in` into `out` (cap bytes): see the header */
+static size_t clean_text(const char *in, char *out, size_t cap) {
+    size_t m = 0; int sp = 1, fence = 0, bol = 1;
+    for (size_t i = 0; in[i] && m + 4 < cap; i++) {
+        unsigned char c = (unsigned char)in[i];
+        if (bol && c == '`' && in[i + 1] == '`' && in[i + 2] == '`') { fence = !fence; while (in[i] && in[i] != '\n') i++; if (!in[i]) break; bol = 1; continue; }
+        if (c == '\n') { bol = 1; if (!fence && !sp) { out[m++] = ' '; sp = 1; } continue; }
+        if (fence) { bol = 0; continue; }
+        if (bol && (c == '-' || c == '*' || c == '+') && in[i + 1] == ' ') { i++; bol = 0; continue; }   /* a list bullet */
+        bol = 0;
+        if (!strncmp(in + i, "http://", 7) || !strncmp(in + i, "https://", 8)) { while (in[i] && in[i] != ' ' && in[i] != '\n' && in[i] != ')') i++; i--; continue; }
+        if (c == 0xE2 && (unsigned char)in[i + 1] == 0x80) { unsigned char d = (unsigned char)in[i + 2]; if (d == 0x98 || d == 0x99) c = '\''; else if (d == 0x9C || d == 0x9D) c = '"'; else if (d == 0x93 || d == 0x94) c = '-'; else c = ' '; if (in[i + 2]) i += 2; }
+        else if (c >= 0x80) { while (((unsigned char)in[i + 1] & 0xC0) == 0x80) i++; c = ' '; }
+        if (c < 32 || c == '#' || c == '*' || c == '_' || c == '`' || c == '>' || c == '|') c = ' ';
+        if (c == ' ') { if (!sp) out[m++] = ' '; sp = 1; continue; }
+        sp = 0; out[m++] = (char)c;
+    }
+    while (m && out[m - 1] == ' ') m--;
+    out[m] = 0; return m;
+}
+static size_t shorten(char *s, size_t m, size_t max) { /* cut at the last sentence end that fits, else at the last space, else hard */
+    if (m <= max) return m;
+    size_t cut = 0;
+    for (size_t i = 0; i < max; i++) if ((s[i] == '.' || s[i] == '!' || s[i] == '?') && (s[i + 1] == ' ' || s[i + 1] == 0)) cut = i + 1;
+    if (!cut) { for (size_t i = max; i > 0; i--) if (s[i] == ' ') { cut = i; break; } }
+    if (!cut) cut = max;
+    while (cut && s[cut - 1] == ' ') cut--;
+    s[cut] = 0; return cut;
+}
+int main(int argc, char **argv) {
+    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay"; int maxc = 300, lead = 600;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--text") && i + 1 < argc) text = argv[++i];
+        else if (!strcmp(argv[i], "--voice") && i + 1 < argc) voice = argv[++i];
+        else if (!strcmp(argv[i], "--max-chars") && i + 1 < argc) maxc = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--lead-ms") && i + 1 < argc) lead = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--data") && i + 1 < argc) data = argv[++i];
+        else if (!strcmp(argv[i], "--tts") && i + 1 < argc) tts = argv[++i];
+        else if (!strcmp(argv[i], "--player") && i + 1 < argc) player = argv[++i];
+        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>]   (text on stdin when --text is not given)\n"); return 2; }
+    }
+    if (maxc < 20 || maxc > 2000 || lead < 0 || lead > 5000) { fprintf(stderr, "voice_say: --max-chars 20..2000, --lead-ms 0..5000\n"); return 2; }
+    static char in[16384], out[16384];
+    if (text) snprintf(in, sizeof in, "%s", text); else { size_t n = fread(in, 1, sizeof in - 1, stdin); in[n] = 0; }
+    size_t m = clean_text(in, out, sizeof out);
+    m = shorten(out, m, (size_t)maxc);
+    if (!m) { fprintf(stderr, "voice_say: nothing worth saying\n"); return 3; }
+    char self[PL], dd[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[32];
+    ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1); if (n <= 0) return 1; self[n] = 0;
+    if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
+    snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
+    if (tts) snprintf(runner, sizeof runner, "%.4000s", tts); else snprintf(runner, sizeof runner, "%.*s/../../../../@.apps/pet-trainer/ops/pet_tts_local.py", (int)(strrchr(self, '/') - self), self);
+    int lfd = open(lock, O_WRONLY | O_CREAT, 0600);
+    if (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB) != 0) { fprintf(stderr, "voice_say: someone is already speaking, skipped\n"); return 4; }
+    const char *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
+    snprintf(wav, sizeof wav, "%.1000s/say_%d.wav", tmp, (int)getpid()); snprintf(wav2, sizeof wav2, "%.1000s/say_%d_d.wav", tmp, (int)getpid());
+    struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
+    char *a1[16]; int k = 0;
+    a1[k++] = "nice"; a1[k++] = "-n"; a1[k++] = "15";
+    size_t rl = strlen(runner); if (rl > 3 && !strcmp(runner + rl - 3, ".py")) a1[k++] = "python3";
+    a1[k++] = runner; a1[k++] = "--voice"; a1[k++] = (char *)voice; a1[k++] = "--text"; a1[k++] = out; a1[k++] = "--write-media"; a1[k++] = wav; a1[k] = NULL;
+    int rc = run_to(NULL, a1);
+    if (rc != 0 || access(wav, R_OK) != 0) { fprintf(stderr, "voice_say: the voice runner failed (%d); a voice name must be a KMAP row of voices.pdl\n", rc); unlink(wav); return 1; }
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
+    const char *play = wav;
+    if (lead > 0) {
+        snprintf(lead_s, sizeof lead_s, "adelay=%d|%d", lead, lead);
+        char *a2[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", lead_s, wav2, NULL };
+        if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
+    }
+    char *a3[] = { (char *)player, (char *)play, NULL };
+    rc = run_to(NULL, a3);
+    unlink(wav); unlink(wav2);
+    FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld\n", (long)time(NULL), voice, m, ms); fclose(f); }
+    if (rc != 0) { fprintf(stderr, "voice_say: the player failed (%d)\n", rc); return 1; }
+    printf("%s\n", out);
+    return 0;
+}
