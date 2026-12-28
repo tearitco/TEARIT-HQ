@@ -13827,6 +13827,33 @@ static void redraw(void) {
  * always holds the current frame at capture time now, no sleep/poll
  * needed by any caller ever again for this family. */
 static void redraw(void);
+/* KEEP A COPY OF EVERY DUMP (owner 2026-12-28: "' or F8 isn't dumping png to the p folder anymore, i use those for content"). The house dump is /tmp/entity-menu-frame.png and is overwritten by the next one; the owner's content folder is ~/Desktop/p (override: env BOARD_DUMP_DIR). After a successful dump the PNG is copied there as board-YYYYMMDD-HHMMSS.png, only when that folder already exists (it is the owner's: never created here). The board's own dump script (dump_board_frame.sh) keeps a copy too; a key that reaches BOTH paths (an armed window forwards the apostrophe to the board AND dumps here) must give ONE file, so a copy is skipped when a board-*.png younger than 1.5 s is already there. Cost: one file copy per key press, never per frame. */
+static void dump_keep_copy(const char *png) {
+    const char *dir = getenv("BOARD_DUMP_DIR"); char dbuf[PATH_BUF];
+    if (!dir || !dir[0]) { const char *h = getenv("HOME"); if (!h || !h[0]) return; snprintf(dbuf, sizeof(dbuf), "%s/Desktop/p", h); dir = dbuf; }
+    struct stat ds; if (stat(dir, &ds) != 0 || !S_ISDIR(ds.st_mode)) return;
+    struct timespec now; clock_gettime(CLOCK_REALTIME, &now);
+    DIR *d = opendir(dir); if (d) {
+        struct dirent *de;
+        while ((de = readdir(d))) {
+            if (strncmp(de->d_name, "board-", 6) != 0) continue;
+            char fp[PATH_BUF]; snprintf(fp, sizeof(fp), "%s/%s", dir, de->d_name);
+            struct stat fs; if (stat(fp, &fs) != 0) continue;
+            double age = (double)(now.tv_sec - fs.st_mtim.tv_sec) + (double)(now.tv_nsec - fs.st_mtim.tv_nsec) / 1e9;
+            if (age >= 0 && age < 1.5) { closedir(d); return; }
+        }
+        closedir(d);
+    }
+    char name[PATH_BUF], stamp[32]; time_t t = time(NULL); struct tm tmv; localtime_r(&t, &tmv); strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &tmv);
+    snprintf(name, sizeof(name), "%s/board-%s.png", dir, stamp);
+    FILE *in = fopen(png, "rb"); if (!in) return;
+    FILE *out = fopen(name, "wb"); if (!out) { fclose(in); return; }
+    char buf[65536]; size_t n; int bad = 0;
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) if (fwrite(buf, 1, n, out) != n) { bad = 1; break; }
+    fclose(in); if (fclose(out) != 0) bad = 1;
+    if (bad) unlink(name);
+}
+
 static void dump_frame_png(void) {
     char png[PATH_BUF];
     /* A queued browser publish can land between the last tick's rebuild
@@ -13843,6 +13870,7 @@ static void dump_frame_png(void) {
     snprintf(cmd, sizeof(cmd), "'%s/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x' 0x%lx '%s'",
              g_house_root, (unsigned long)win, png);
     int ok = (system(cmd) == 0);
+    if (ok) dump_keep_copy(png);   /* every dump also lands in ~/Desktop/p (owner 2026-12-28) */
     {
         /* Generic window: alongside the PNG write (a) a .receipt.txt and
          * (b) a .frame.txt ASCII serialization of the laid-out Elem
@@ -13947,6 +13975,8 @@ static void dock_nav_step(int dir) {
 }
 
 static void handle_key(KeySym ks, char ch) {
+    /* F8 = save a PNG of this window (owner 2026-12-28), same dump as the apostrophe. Handled HERE, before the Interact forward and the armed-field check, so it works with In: off, with a field armed and in any window; F-keys are never typed text. The board has its own F8 branch (bv_menu_input.c) for the relay; the copy in ~/Desktop/p is de-duplicated (dump_keep_copy). */
+    if (ks == XK_F8) { dump_frame_png(); return; }
     /* ROW-RUN SELECTION (2026-10-12): every key EXCEPT the two that build
      * a run ends the run. Found by testing, not by reading: a plain digit
      * nav moved focus without clearing the anchor, so the next Shift+Down
@@ -15069,6 +15099,8 @@ static void dispatch_relay_code(int code) {
      * with a real typed character, same reasoning the 200-205 arrow
      * codes already use. */
     else if (code == 206) dump_frame_png();
+    /* 65477 = F8 (the X keysym number), the relay twin of a real F8 key press: the same handle_key(XK_F8, 0) call, so a test or an agent can press F8 without a real keyboard (owner 2026-12-28, PNG dump to ~/Desktop/p). */
+    else if (code == 65477) handle_key(XK_F8, 0);
     /* Task 6/7 (2026-08-26) - db-hq-only cheap text state dump for
      * agent testing, see dbhq_dump_debug_state()'s own header comment.
      * Code 210 (not a real keypress; 207-209 left free for any future

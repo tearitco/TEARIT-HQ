@@ -13,6 +13,7 @@ ROOT="${1:-}"
 keep_copy() {
     D="${BOARD_DUMP_DIR:-$HOME/Desktop/p}"
     [ -d "$D" ] && [ -f /tmp/entity-menu-frame.png ] || return 0
+    [ -n "$(find "$D" -maxdepth 1 -name 'board-*.png' -mmin -0.025 2>/dev/null | head -n 1)" ] && return 0   # the renderer already kept this same press (khtpm_core_render.c dump_keep_copy): ONE file per press
     cp /tmp/entity-menu-frame.png "$D/board-$(date +%Y%m%d-%H%M%S).png" 2>/dev/null && echo "kept: $D/board-$(date +%Y%m%d-%H%M%S).png" >> /tmp/entity-menu-frame.log
     return 0
 }
