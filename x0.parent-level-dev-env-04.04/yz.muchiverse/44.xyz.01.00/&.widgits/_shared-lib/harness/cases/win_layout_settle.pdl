@@ -1,0 +1,29 @@
+# win_layout_settle (2026-12-28, "fix it using the std method"). At boot the autostart's LAUNCH row starts the editor and the layout restore runs at once, BEFORE the editor's window has a registry row, so the restore did not see it and opened a SECOND window (two boards on one package after a crash). Std method = design-choice test (decision log D297): the registry stays the one authority for "which windows exist", and the restore now gives a RUNNING launcher of the same app up to --settle seconds (default 15) to bring its window up before it opens one.
+# Everything is a scratch house with a fake /proc: proc/100 is the app's launcher (cmdline = <house>/@.apps/fakeapp/button.sh), proc/200 is the window (cmdline ends in /board/pchq-board.xhtpm, its world is bk/pg), the registry row for pid 200 is written 2 s LATE by a background shell, and the app's button.sh is a fake that only creates $T/launched.txt. No window is opened and X is not used.
+# POSITIVE: launcher alive + late window = ADOPT, launched.txt is NOT created. NEGATIVE 1: the same source built with -DWL_NO_SETTLE (the old restore) launches a duplicate. NEGATIVE 2: no launcher alive and no window = the real op does not wait, it launches. NOT covered: a real boot, the Windows build (it keeps the old behaviour).
+RESULTS | ../results/win_layout_settle.txt
+CASE    | build
+SCRATCH |
+RUN | mkdir | -p | $T/desk | $T/proc/100 | $T/proc/200 | $T/@.apps/fakeapp/state | $T/@.apps/fakeapp/fakeapp-pchq/pieces/world_01
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/wlo_s | $HOUSE/&.widgits/_shared-lib/ops/win_layout_op.c | -lX11
+EXPECT_EXIT | 0 | real-op-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -DWL_NO_SETTLE | -o | $T/wlo_ns | $HOUSE/&.widgits/_shared-lib/ops/win_layout_op.c | -lX11
+EXPECT_EXIT | 0 | negative-old-restore-builds
+WRITE | layout.pdl | LAYOUT \p fakeapp \p main \p bk \p pg \p 10 \p 10 \p 100 \p 100 \p 0\n
+WRITE | @.apps/fakeapp/button.sh | touch "$T/launched.txt"\n
+WRITE | @.apps/fakeapp/fakeapp-pchq/pieces/world_01/state.txt | map_id=bk\ndesk_id=pg\n
+WRITE | proc/100/cmdline | $T/@.apps/fakeapp/button.sh
+WRITE | proc/200/cmdline | $T/@.apps/fakeapp/board/pchq-board.xhtpm
+CASE    | positive-launcher-alive-and-window-comes-late
+RUN | sh | -c | (sleep 2; printf 'win=0x1\ppid=200\ptitle=x\px=1\py=1\pw=1\ph=1\pminimized=0\n' > "$T/desk/livedesk_hq_windows_200.txt") & exec "$T/wlo_s" restore "$T" "$T/layout.pdl" --desk "$T/desk" --proc "$T/proc" --wait 1 --settle 6
+EXPECT_EXIT | 0 | restore-runs
+EXPECT_OUT | ADOPT fakeapp bk pg | THE-LATE-WINDOW-IS-ADOPTED-no-second-window
+EXPECT_NOFILE | launched.txt | the-fake-launcher-was-NOT-started-again
+CASE    | negative-old-restore-opens-a-duplicate
+RUN | rm | -f | $T/desk/livedesk_hq_windows_200.txt
+RUN | sh | -c | (sleep 2; printf 'win=0x1\ppid=200\ptitle=x\px=1\py=1\pw=1\ph=1\pminimized=0\n' > "$T/desk/livedesk_hq_windows_200.txt") & exec "$T/wlo_ns" restore "$T" "$T/layout.pdl" --desk "$T/desk" --proc "$T/proc" --wait 1
+EXPECT_EXISTS | launched.txt | NEGATIVE-the-old-restore-LAUNCHED-a-second-window
+CASE    | negative-no-launcher-no-window-launches
+RUN | rm | -rf | $T/launched.txt | $T/proc/100 | $T/desk/livedesk_hq_windows_200.txt
+RUN | $T/wlo_s | restore | $T | $T/layout.pdl | --desk | $T/desk | --proc | $T/proc | --wait | 1 | --settle | 6
+EXPECT_EXISTS | launched.txt | no-launcher-alive-so-the-real-op-still-opens-the-window
