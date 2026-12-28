@@ -1271,6 +1271,7 @@ static void p2d_pick_publish(int bx, int by, int ccx, int ccy) {
     if (!focused_root[0]) return;
     int button = 1; char pp[PATH_BUF]; FILE *f; long wp = 0;
     snprintf(pp, sizeof(pp), "%s/board/module_parent.pid", focused_root); f = host_fopen(pp, "r"); if (f) { if (fscanf(f, "%ld", &wp) != 1) wp = 0; fclose(f); }
+    if (wp <= 0) { snprintf(pp, sizeof(pp), "%s/../board/module_parent.pid", focused_root); f = host_fopen(pp, "r"); if (f) { if (fscanf(f, "%ld", &wp) != 1) wp = 0; fclose(f); } }   /* the base editor window keeps its pid file in the app's own board folder */
     if (wp > 0) { snprintf(pp, sizeof(pp), "%s/#.desktop/entity_menu_history/%ld.txt", house_root, wp); f = host_fopen(pp, "r");
         if (f) { char tail[1024]; fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, n > 1000 ? n - 1000 : 0, SEEK_SET); size_t r = fread(tail, 1, sizeof(tail) - 1, f); tail[r] = 0; fclose(f);
             char *q = NULL, *s = tail; while ((s = strstr(s, "CANVAS_CLICK: ")) != NULL) { q = s; s += 14; } int bt = 0; if (q && sscanf(q + 14, "%d", &bt) == 1 && bt > 0) button = bt; } }
