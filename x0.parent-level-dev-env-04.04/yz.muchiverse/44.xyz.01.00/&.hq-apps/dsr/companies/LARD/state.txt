@@ -1,0 +1,7 @@
+name=Larder Food Fund
+price=1500
+book=1500
+kind=fund
+industry=Funds
+adviser=BRAM
+follows=Food

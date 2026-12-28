@@ -165,3 +165,10 @@ Seen on game 50 and copied (pictures 67 to 77 in the local archive):
 - Recall Search (`report-recalls`) with no test set opens the search screen and says no parameters are entered.
 Added later that day, owner agreed to simple ratings of our own: Management (at least Good, Average or Poor; return on equity against the industry, or the market when alone, a tenth either side), Analyst (exact rating; price to book plus a step for management), value at most, hide not traded. Ratings also show on Research Report, Company Notes and Industry Summary.
 Still not matched: next-quarter earnings and industry supply and demand (the desk has no forecast for either). Its Chart did not open that day.
+
+## Exchange-traded funds (2026-12-27)
+Two funds, `companies/CMKT` (all operating companies) and `companies/LARD` (follows Food), `kind=fund`, advised by the insurer BRAM. From the reference help: a broker or insurer is paid 0.2 to 1.0% of assets a year, quarterly; search never lists funds; Set Fund Advisor Fee shows for a controlled adviser and costs one transaction.
+OURS: asset value moves with the followed companies by market value and the fund trades at it; dividend is their average yield; nobody can control a fund; one fee for all of an adviser's funds (the reference asks per fund); steps of 0.2 (`afee`, row `AFEE|tick|n`, start 0.6%).
+Not built: two-yearly review, new shares, firing the adviser, the 15% tax rule.
+Screens: Research Report, Financial Profile (one page), General then Industry Projection shows Fund Investment Strategy.
+A new game now has 26 companies; a saved game keeps the number it started with.

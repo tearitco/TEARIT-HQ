@@ -151,6 +151,9 @@ int main(int argc, char **argv) {
         else if (d.co[a].own[d.pick] <= 0) why = "It holds none of that stock.";
         if (!why) snprintf(row, sizeof(row), "%s|%s|%s", verb[0] == 'g' ? "GREEN" : verb[0] == 'm' ? "MERGE" : verb[1] == 'b' ? "CBUY" : "CSELL", d.co[a].tick, c->tick); }
     else if (!strcmp(verb, "fin-taxfree")) { if (dsr_parent(&d, d.pick) < 0) why = "It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation."; else snprintf(row, sizeof(row), "TFLIQ|%s", c->tick); }
+    else if (!strcmp(verb, "afee")) {      /* Set Fund Advisor Fee: 0.2 to 1.0 percent a year in steps of 0.2, the same for every fund this company advises */
+        if (!dsr_control(&d, c) || !dsr_advises(&d, c)) why = "You need control of a company that advises a fund.";
+        else { int was = 6; for (int i = 0; i < d.n; i++) if (d.co[i].kind == 3 && !strcmp(d.co[i].adviser, c->tick)) { was = d.co[i].afee; break; } snprintf(row, sizeof(row), "AFEE|%s|%d", c->tick, was >= 10 ? 2 : was + 2); } }
     else if (!strcmp(verb, "antitrust")) { why = dsr_trustwhy(&d, d.pick); if (!why) snprintf(row, sizeof(row), "ATRUST|%s", c->tick); }
     else if (!strcmp(verb, "advance")) { if (!dsr_control(&d, c)) why = "You can lend only to a company you control."; else if (d.cash < d.step) why = "Not enough cash to advance."; else snprintf(row, sizeof(row), "ADV|%s|%lld", c->tick, d.step); }
     else if (!strcmp(verb, "recall-adv")) { long long a = c->adv < d.step ? c->adv : d.step; if (!a) why = "That company owes you no advance."; else if (a > c->cash) why = "The company has not the cash to repay."; else snprintf(row, sizeof(row), "RECALL|%s|%lld", c->tick, a); }

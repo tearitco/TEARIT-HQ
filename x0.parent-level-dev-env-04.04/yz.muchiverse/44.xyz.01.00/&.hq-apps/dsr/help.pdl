@@ -68,6 +68,10 @@ LINE | Analyst and management ratings are our own formulas.
 LINE | Management: return on equity against the industry.
 LINE | Analyst: price to book, one step for management.
 PAGE
+LINE | Funds (CMKT, LARD) follow other companies. You can
+LINE | own them, not control them. An insurer you control
+LINE | sets its advisor fee under Management.
+PAGE
 LINE | Settings: Sweep Cash to Repay Loan pays your debt as
 LINE | soon as you have cash. Buy or Sell: Sell Corporate
 LINE | Assets sells a tenth at a 10% loss, once a month.

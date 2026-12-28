@@ -142,7 +142,15 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Price since the game began: %s", money(c->price - c->price_start));
         LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
         LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
-        LINE("Analyst: %s. Management: %s. (our ratings)", dsr_analystname[dsr_analyst(d, c)], dsr_mgmtname[dsr_mgmt(d, c)]);
+        if (c->kind == 3) LINE("A fund. %s is paid %d.%d%% a year to run it.", c->adviser, c->afee / 10, c->afee % 10);
+        else LINE("Analyst: %s. Management: %s. (our ratings)", dsr_analystname[dsr_analyst(d, c)], dsr_mgmtname[dsr_mgmt(d, c)]);
+    } else if (!strncmp(d->report, "profile", 7) && c->kind == 3) {
+        *title = "FINANCIAL PROFILE: FUND";
+        LINE("%s (%s), an exchange-traded fund.", c->name, c->tick);
+        LINE("Assets under management   %s", money(c->book * c->shares));
+        LINE("Asset value a share   %s", money(c->book));
+        LINE("Invests in %s companies.", c->follows[0] ? c->follows : "all operating");
+        LINE("Adviser %s, fee %d.%d%% a year, a quarter at a time.", c->adviser, c->afee / 10, c->afee % 10);
     } else if (!strncmp(d->report, "profile", 7)) {      /* three pages, in the order of the game this desk is modelled on: assets, what is owed, the stock */
         int page = d->report[7] ? atoi(d->report + 7) : 1;
         long long sh = c->shares > 0 ? c->shares : d->shares, eq = c->book * sh, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = owed + eq - loans;
@@ -270,6 +278,9 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             if (best < 0) break; used[best] = 1;
             LINE("%s  %d%%  %s  %s", d->co[best].tick, dsr_share(d, best), d->co[best].ind, dsr_rating(&d->co[best]));
         }
+    } else if (!strcmp(d->report, "iproj") && c->kind == 3) {      /* the reference turns this button into Fund Investment Strategy for funds */
+        *title = "FUND INVESTMENT STRATEGY";
+        for (int i = 0; i < d->n; i++) if (d->co[i].kind == 3 && d->co[i].shares) LINE("%s holds %s companies. %s, fee %d.%d%%", d->co[i].tick, d->co[i].follows[0] ? d->co[i].follows : "all operating", d->co[i].adviser, d->co[i].afee / 10, d->co[i].afee % 10);
     } else if (!strcmp(d->report, "iproj")) {
         static char t[64]; int used[DSR_MAX] = {0}; snprintf(t, sizeof(t), "INDUSTRY PROJECTION: %s", c->ind[0] ? c->ind : "none"); *title = t;
         LINE("Share, growth, sales, spending level");
@@ -517,6 +528,8 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
+    { int af = 0; if (!strcmp(d.report, "manage") && dsr_control(&d, c) && dsr_advises(&d, c)) for (int i = 0; i < d.n && !af; i++) if (d.co[i].kind == 3 && !strcmp(d.co[i].adviser, c->tick)) af = d.co[i].afee;
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "show_af=%d\nafee=%d.%d%%\n", af > 0, af / 10, af % 10); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strncmp(d.report, "saveas", 6), !strncmp(d.report, "opengame", 8));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wl=%d\nshow_st=%d\nshow_qt=%d\n", !strcmp(d.report, "welcome"), !strcmp(d.report, "start"), !strcmp(d.report, "quit"));
     int sp0 = !strncmp(d.report, "saveas", 6) ? atoi(d.report + 6) : !strncmp(d.report, "opengame", 8) ? atoi(d.report + 8) : 0; if (sp0 < 0 || sp0 > 6) sp0 = 0;      /* fifty numbers, eight a page */
@@ -605,7 +618,7 @@ static void publish(const char *pkg) {
     }
 off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsweep_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], d.sweep ? "Yes" : "No", !strcmp(d.report, "settings"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7), !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7) && c->kind != 3, !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB];
     chart_h = d.set[SET_BIGCHART] ? 136 : 68;
     off += (size_t)snprintf(body + off, sizeof(body) - off, "zc=%s\n", d.set[SET_BIGCHART] ? "L" : "");
