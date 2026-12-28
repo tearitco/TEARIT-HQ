@@ -1040,6 +1040,11 @@ static void dsr_trust(Dsr *d, int a) {
 static long long dsr_amount(const Dsr *d, long long base, long long whole) {
     if (d->amt == 0) return base; if (d->amt == 1) return base * 10;
     long long v = whole * (d->amt == 2 ? 25 : d->amt == 3 ? 50 : 100) / 100; return v > base ? v : base; }
+/* the size of a company's order in another company's stock */
+static long long dsr_corder(const Dsr *d, int a, int b, int buy) {
+    if (a < 0 || b < 0) return d->lot; const DsrCo *A = &d->co[a], *B = &d->co[b]; long long most = buy ? B->shares - B->held - dsr_botheld(B) : A->own[b];
+    if (buy) { long long one = B->price + B->price * d->fee / 1000; if (one > 0 && A->cash / one < most) most = A->cash / one; }
+    long long q = dsr_amount(d, d->lot, most); return q > most && most >= d->lot ? most : q; }
 static int dsr_gameover(const Dsr *d) { return d->years > 0 && d->month >= d->years * 12LL; }
 static int dsr_stays(const char *ln) {
     static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|"};
@@ -1144,8 +1149,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (!strncmp(ln, "CBUY|", 5) || !strncmp(ln, "CSELL|", 6) || !strncmp(ln, "GREEN|", 6) || !strncmp(ln, "MERGE|", 6)) {
             char kind[8], at[12], bt[12]; if (sscanf(ln, "%7[A-Z]|%11[^|]|%11[^|\r\n]", kind, at, bt) != 3) continue;
             int a = dsr_find(d, at), b = dsr_find(d, bt); if (a < 0 || b < 0 || a == b || !dsr_control(d, &d->co[a]) || !d->co[a].shares || !d->co[b].shares) continue;
-            if (kind[0] == 'C' && kind[1] == 'B' && !dsr_cbuywhy(d, a, b)) { dsr_cbuy(d, a, b); snprintf(d->last, sizeof(d->last), "%s buys %lld %s.", at, d->lot, bt); }
-            else if (kind[0] == 'C' && kind[1] == 'S' && d->co[a].own[b] > 0) { dsr_csell(d, a, b); snprintf(d->last, sizeof(d->last), "%s sells %s.", at, bt); }
+            if (kind[0] == 'C' && (kind[1] == 'B' || kind[1] == 'S')) { long long q = 0, lot = d->lot; sscanf(ln, "%*[^|]|%*[^|]|%*[^|]|%lld", &q); if (q > 0 && q <= 1000000000LL) d->lot = q;
+                if (kind[1] == 'B' && !dsr_cbuywhy(d, a, b)) { dsr_cbuy(d, a, b); snprintf(d->last, sizeof(d->last), "%s buys %lld %s.", at, d->lot, bt); }
+                else if (kind[1] == 'S' && d->co[a].own[b] > 0) { dsr_csell(d, a, b); snprintf(d->last, sizeof(d->last), "%s sells %s.", at, bt); }
+                d->lot = lot; }
             else if (kind[0] == 'G' && !dsr_greenwhy(d, a, b)) { dsr_green(d, a, b); snprintf(d->last, sizeof(d->last), "%s buys back its stock from %s.", at, bt); }
             else if (kind[0] == 'M') { int prem = 30, part = 0; sscanf(ln, "MERGE|%*[^|]|%*[^|]|%d", &prem);      /* an old row has no premium: 30 */
                 if (dsr_mergewhy(d, a, b, prem)) continue;

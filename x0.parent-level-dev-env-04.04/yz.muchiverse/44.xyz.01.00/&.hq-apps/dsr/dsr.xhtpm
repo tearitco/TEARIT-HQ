@@ -278,7 +278,8 @@
 <item label="World Screen" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-world'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="New Game Setup" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setup'"/>
+<item label="New Game Setup" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setup'"/>
+<item label="High Score" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-highscore'"/>
 </row>
 </repeat>
 <repeat count="${show_cu}" bind="cu">
@@ -467,6 +468,7 @@
 <item label="Repay Loan" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-repay'"/>
 </row>
 <row class="toolbar ${tc}">
+<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 <item label="Advance to Corp." class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'advance'"/>
 <item label="Recall Advance" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'recall-adv'"/>
 </row>
@@ -636,6 +638,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Sell Corporate Bonds" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'bond-sell'"/>
+<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 <item label="Sell Stock Short" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'short'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -649,6 +652,7 @@
 </repeat>
 <repeat count="${show_ca}" bind="ca">
 <row class="toolbar ${tc}">
+<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 <item label="${actor} Buys ${target}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cbuy'"/>
 <item label="${actor} Sells ${target}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'csell'"/>
 </row>

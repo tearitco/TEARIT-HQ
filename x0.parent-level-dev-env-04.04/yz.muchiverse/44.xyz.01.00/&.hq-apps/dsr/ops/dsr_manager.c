@@ -126,6 +126,7 @@ static int dsr_abouthold(const Dsr *d, const char *s) {      /* the ticker as a 
 
 static int g_gameno;      /* the saved-game number in use, for the question asked at the start */
 /* The news box shows either the headlines or the report a button asked for (REPORT|kind). At most 8 lines, so it fits the mid size. */
+static const char *g_pkg = ".";
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     const DsrCo *c = &d->co[d->pick]; int n = 0;
 #define LINE(...) do { if (n < 8) snprintf(out[n++], 128, __VA_ARGS__); } while (0)
@@ -244,6 +245,12 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Prime rate %lld.%02lld%%", d->rate / 100, d->rate % 100);
         LINE("Long government bond %lld.%02lld%%", dsr_longy(d) / 100, dsr_longy(d) % 100);
         LINE("Short government bond %lld.%02lld%%", dsr_shorty(d) / 100, dsr_shorty(d) % 100);
+    } else if (!strcmp(d->report, "highscore")) {
+        *title = "HIGH SCORE";
+        long long best[7], mo[7]; int lv[7], have = 0; char hs[PB]; snprintf(hs, sizeof(hs), "%s/state/highscores.txt", g_pkg);
+        FILE *f = fopen(hs, "r"); if (f) { long long w, m; int l; while (fscanf(f, "%lld|%lld|%d", &w, &m, &l) == 3) { int i = have; while (i > 0 && best[i - 1] < w) { if (i < 7) { best[i] = best[i - 1]; mo[i] = mo[i - 1]; lv[i] = lv[i - 1]; } i--; } if (i < 7) { best[i] = w; mo[i] = m; lv[i] = l; } if (have < 7) have++; } fclose(f); }
+        for (int i = 0; i < have; i++) LINE("%d. %s after %lld months, level %d", i + 1, money(best[i]), mo[i], lv[i]);
+        if (!have) LINE("No finished games yet. A game is listed when you start a new one.");
     } else if (!strcmp(d->report, "ahead")) {
         *title = "WHO'S AHEAD?";
         LINE("You: net worth %s", money(dsr_worth(d)));
@@ -725,7 +732,9 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
     }
     {
         { char gp[PB]; snprintf(gp, sizeof(gp), "%s/state/saves/current", pkg); FILE *gf = fopen(gp, "r"); g_gameno = 0; if (gf) { if (fscanf(gf, "%d", &g_gameno) != 1) g_gameno = 0; fclose(gf); } }
+        g_pkg = pkg; if (!d.report[0] && dsr_gameover(&d)) snprintf(d.report, sizeof(d.report), "ahead");      /* the end of a game shows the standings */
         char rep[8][128]; const char *title = "FINANCIAL NEWS HEADLINES"; int nr = d.report[0] ? report_lines(&d, rep, &title) : -1;
+        if (dsr_gameover(&d) && !strcmp(d.report, "ahead")) title = "GAME OVER: FINAL STANDINGS";
         if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
         int nl = nr >= 0 ? nr : d.n_news;
         off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
