@@ -10,7 +10,9 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -isystem | $T/sys | -
 EXPECT_EXIT | 0 | compiles-clean
 RUN | $T/usr.+x | $T/ui_sounds.pdl | $T/a
 EXPECT_EXIT | 0 | real-file-renders
-EXPECT_OUT | rendered=20 themes=2 cues=10 | real-file-summary
+EXPECT_OUT | rendered=26 themes=2 cues=14 | real-file-summary
+EXPECT_OUT | OK soft/mic_on dur=0.100 peak=0.320 | HAND-mic_on-soft-is-100-ms-peak-0.32
+EXPECT_OUT | OK retro/mic_off dur=0.110 peak=0.130 | HAND-mic_off-retro-is-110-ms-peak-0.13
 EXPECT_OUT_LACKS | FAIL | real-file-no-fail
 EXPECT_EXISTS | a/soft/nav_move.wav | exists-soft-nav_move
 EXPECT_EXISTS | a/soft/activate.wav | exists-soft-activate

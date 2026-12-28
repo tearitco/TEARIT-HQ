@@ -1,18 +1,27 @@
 # voice_to_term (2026-12-28): one spoken utterance typed into a cli-hq tab, with NO microphone: `listen_capture --file` streams a Kokoro clip in real time, `hear` (whisper.cpp tiny.en behind the speech gate) turns it into text,
-# `cli_hq_manager ctl SEND` types it into a scratch manager running /bin/sh (never a live window). HAND values: the clip says "Open the file and then press Enter" and whisper writes it with a capital E and a full stop,
-# so the prompt line must read `$ Open the file and then press Enter.` (typed, NOT run: no Enter is sent without --enter); a 3 s silent file types NOTHING (exit 3, the phrase is still there once, no second HEAR row);
-# bad usage exits 2, a missing window folder exits 1. The ledger goes to the scratch data dir (--data), not to the owner's real listener data. Needs the whisper install and the Kokoro model (the case fails if they are missing: that is a finding).
+# `cli_hq_manager ctl SEND` types it into a scratch manager running /bin/sh (never a live window). The session is a STATE MACHINE IN DATA (`listener/voice_fsm.pdl`, the house FSM row shape): every transition is a ledger row and plays a UI cue.
+# HAND values: the clip says "Open the file and then press Enter" and whisper writes it with a capital E and a full stop, so the prompt line must read `$ Open the file and then press Enter.` (typed, NOT run: no Enter without --enter).
+# A heard session writes FOUR FSM rows (idle arm listening mic_on; listening speech heard mic_off; heard text typed -; typed done idle -) and the cue file gets mic_on then mic_off; a 3 s silent file writes TWO (idle arm listening mic_on;
+# listening silence idle mic_none) and types nothing, so the cue order over both runs is mic_on,mic_off,mic_on,mic_none. The REAL ui_sound_player over that cue file (--dry-run: decisions only, nothing is heard) plays mic_on and mic_off
+# and the mic_none cue (sound `refused`). NEGATIVES: a table without the arm row REFUSES (exit 1, one REFUSED row, no cue, nothing typed), a missing table exits 1, bad usage exits 2, a missing window folder exits 1.
+# The ledger goes to the scratch data dir (--data), not to the owner's real listener data. Needs the whisper install and the Kokoro model (the case fails if they are missing: that is a finding).
 RESULTS | ../results/voice_to_term.txt
 ENV | LC_ALL | C
 CASE | voice
 SCRATCH |
 MKDIR | listener/ops/+x
+MKDIR | ui-sounds/ops/+x
 MKDIR | pkg/ops/+x
 MKDIR | pkg/state
 MKDIR | data
 COPY | &.widgits/listener/ops/voice_to_term.c | listener/ops/voice_to_term.c
+COPY | &.widgits/listener/voice_fsm.pdl | listener/voice_fsm.pdl
 COPY | &.widgits/listener/ops/+x/hear.+x | listener/ops/+x/hear.+x
 COPY | &.widgits/listener/ops/+x/listen_capture.+x | listener/ops/+x/listen_capture.+x
+COPY | &.widgits/ui-sounds/ops/+x/ui_cue_op.+x | ui-sounds/ops/+x/ui_cue_op.+x
+COPY | &.widgits/ui-sounds/ops/+x/ui_sound_render.+x | ui-sounds/ops/+x/ui_sound_render.+x
+COPY | &.widgits/ui-sounds/ops/+x/ui_sound_player.+x | ui-sounds/ops/+x/ui_sound_player.+x
+COPY | &.widgits/ui-sounds/ui_sounds.pdl | ui-sounds/ui_sounds.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unused-function | -O2 | -o | $T/listener/ops/+x/voice_to_term.+x | $T/listener/ops/voice_to_term.c
 EXPECT_EXIT | 0 | op-compiles-with-Werror
 COPY | &.hq-apps/cli-hq/ops/+x/cli_hq_manager.+x | pkg/ops/+x/cli_hq_manager.+x
@@ -24,19 +33,52 @@ EXPECT_EXIT | 0 | the-silent-file-is-made
 ENV | CLI_HQ_SHELL | /bin/sh
 SPAWN | mgr | $T/pkg/ops/+x/cli_hq_manager.+x | $T | $T/pkg
 WAIT_HAS | pkg/state/screen.txt | tab=1/4 | 5000 | the-scratch-terminal-is-up
-RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/clip.wav | --consent | synthetic | --wait-s | 5 | --data | $T/data
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/clip.wav | --consent | synthetic | --wait-s | 5 | --data | $T/data | --cue | $T/cues.txt
 EXPECT_EXIT | 0 | the-utterance-is-heard-and-typed
 EXPECT_OUT | Open the file and then press Enter. | HAND-the-transcript-is-printed
 WAIT_HAS | pkg/state/screen.txt | $ Open the file and then press Enter. | 5000 | HAND-the-text-is-typed-at-the-prompt
 EXPECT_LACKS | pkg/state/screen.txt | not found | NEGATIVE-it-was-typed-not-run-(no-Enter-without---enter)
 EXPECT_HAS | data/ledger.txt | HEAR | one-HEAR-row-went-to-the-scratch-ledger
 EXPECT_HAS | data/ledger.txt | synthetic | the-row-says-who-consented
-RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/silence.wav | --consent | synthetic | --wait-s | 4 | --data | $T/data
+EXPECT_HAS | data/ledger.txt | \p idle \p arm \p listening \p mic_on | FSM-row-1-the-session-armed
+
+EXPECT_HAS | data/ledger.txt | \p listening \p speech \p heard \p mic_off | FSM-row-2-an-utterance-was-heard
+
+EXPECT_HAS | data/ledger.txt | \p heard \p text \p typed \p - | FSM-row-3-the-text-was-made
+
+EXPECT_HAS | data/ledger.txt | \p typed \p done \p idle \p - | FSM-row-4-the-text-was-typed-and-the-session-is-idle-again
+
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/silence.wav | --consent | synthetic | --wait-s | 4 | --data | $T/data | --cue | $T/cues.txt
 EXPECT_EXIT | 3 | NEGATIVE-silence-exits-3
 RUN | sh | -c | grep -o 'press Enter' $T/pkg/state/screen.txt \p wc -l
 EXPECT_OUT_IS | 1 | NEGATIVE-silence-typed-nothing-(the-phrase-is-still-there-once)
 RUN | sh | -c | grep -c '^HEAR' $T/data/ledger.txt
 EXPECT_OUT_IS | 1 | NEGATIVE-silence-made-no-second-HEAR-row
+EXPECT_HAS | data/ledger.txt | \p listening \p silence \p idle \p mic_none | FSM-silence-goes-back-to-idle-with-the-nothing-heard-cue
+
+RUN | sh | -c | grep -c '^FSM' $T/data/ledger.txt
+EXPECT_OUT_IS | 6 | HAND-six-FSM-rows-in-all-(4-heard-plus-2-silent)
+RUN | sh | -c | cut -d' ' -f3 $T/cues.txt \p paste -sd, -
+EXPECT_OUT_IS | mic_on,mic_off,mic_on,mic_none | HAND-the-cue-file-order-over-both-runs
+RUN | $T/ui-sounds/ops/+x/ui_sound_render.+x | $T/ui-sounds/ui_sounds.pdl | $T/snd
+EXPECT_EXIT | 0 | the-real-sounds-render
+EXPECT_EXISTS | snd/soft/mic_on.wav | the-mic_on-chirp-exists
+RUN | $T/ui-sounds/ops/+x/ui_sound_player.+x | --pdl | $T/ui-sounds/ui_sounds.pdl | --sounds | $T/snd | --settings | $T/none.set | --cues | $T/cues.txt | --dry-run | $T/play.log | --drain
+EXPECT_EXIT | 0 | the-real-player-handles-the-cue-file
+EXPECT_HAS | play.log | played mic_on theme=soft | the-player-plays-mic_on
+EXPECT_HAS | play.log | played mic_off theme=soft | the-player-plays-mic_off
+EXPECT_HAS | play.log | played mic_none theme=soft | the-player-plays-mic_none
+EXPECT_LACKS | play.log | skip unknown | NEGATIVE-no-cue-is-unknown-to-the-player
+WRITE | bad.pdl | FSM | idle | go | listening | mic_on\n
+RUN | sh | -c | cp $T/cues.txt $T/cues.before
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/clip.wav | --consent | synthetic | --data | $T/data | --cue | $T/cues.txt | --fsm | $T/bad.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-table-without-the-arm-row-refuses
+EXPECT_HAS | data/ledger.txt | \p idle \p arm \p REFUSED \p - | the-refusal-is-logged
+
+RUN | sh | -c | cmp $T/cues.before $T/cues.txt && echo same
+EXPECT_OUT_IS | same | NEGATIVE-a-refused-session-plays-no-cue
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/clip.wav | --data | $T/data | --fsm | $T/nope.pdl
+EXPECT_EXIT | 1 | NEGATIVE-a-missing-table-exits-1
 RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --bogus
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-argument-exits-2
 RUN | $T/listener/ops/+x/voice_to_term.+x | $T/nowhere | --file | $T/clip.wav | --data | $T/data

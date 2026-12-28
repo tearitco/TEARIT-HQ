@@ -1,21 +1,27 @@
-/* voice_to_term - ONE spoken utterance typed into a cli-hq tab: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt "hot words"] [--consent owner|synthetic] [--data DIR]
+/* voice_to_term - ONE spoken utterance typed into a cli-hq tab: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt "hot words"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--fsm <voice_fsm.pdl>]
  * (BOOK 19.audio/HOTSPRINGS-VOICE-MODE-DESIGN.md, first slice, 2026-12-28.) Glue only, no new audio code: 1. listen_capture (the microphone, or --file for a test) records ONE utterance and stops on a real pause;
  * 2. hear (whisper.cpp tiny.en behind a speech gate) turns it into text; 3. cli_hq_manager ctl <folder> SEND '<text>' types it into the active tab of that window (the manager's own agent channel).
  * The text is typed WITHOUT Enter unless --enter is given, so the owner sees it and decides (a shell prompt must never run a misheard command); with --enter a carriage return is sent after it.
+ * THE SESSION IS A STATE MACHINE IN DATA (voice_fsm.pdl, the house FSM row shape): every step is an EVENT (arm, speech, silence, text, empty, done, error); the table says the next state and the UI cue to play; each transition is logged as
+ * `FSM | ts | from | event | to | cue` in <data>/ledger.txt (the same ledger as the listener's LISTEN and HEAR rows) and the cue is appended to the --cue file through ui_cue_op (the desktop UI sound player plays it: mic_on when the
+ * microphone opens, mic_off when an utterance ended, mic_none when nothing was heard). Without --cue the session is silent. A transition missing from the table is REFUSED: logged, exit 1.
  * Text safety: only printable ASCII is kept (anything else becomes a space), a backslash is doubled (the SEND escape), runs of spaces collapse, and the text goes out in pieces of at most 200 characters because
  * the manager reads one SEND line into a 512 byte buffer. Exit 0 = typed, 3 = no speech heard (nothing typed), 1 = a step failed, 2 = usage. The microphone is opened only by this op's run, which only a person's arm action starts
- * (the listener's privacy rails: indicator file, one ledger row, no audio kept). Siblings are found next to this binary (ops/+x) and the manager in the window's own folder (<folder>/ops/+x/cli_hq_manager.+x). */
+ * (the listener's privacy rails: indicator file, ledger rows, no audio kept). Siblings are found next to this binary (ops/+x), ui_cue_op in ../../../ui-sounds/ops/+x, the manager in the window's own folder (<folder>/ops/+x/cli_hq_manager.+x). */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <time.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #define PL 4096
 #define CHUNK 200
-static char g_self[PL];
+typedef struct { char from[24], ev[24], to[24], cue[24]; } Edge;
+static char g_self[PL], g_ledger[PL], g_cuefile[PL], g_cueop[PL];
+static Edge g_edge[64]; static int g_ne = 0; static char g_state[24] = "idle";
 static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec, stdout to capture_path (or inherited when NULL); returns the exit code */
     pid_t p = fork();
     if (p < 0) return -1;
@@ -26,10 +32,48 @@ static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec, 
     int st = 0; if (waitpid(p, &st, 0) < 0) return -1;
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
-static void sibling(const char *name, char *out, size_t cap) { snprintf(out, cap, "%.*s/%s", (int)(strrchr(g_self, '/') - g_self), g_self, name); }
+static void sibling(const char *rel, char *out, size_t cap) { snprintf(out, cap, "%.*s/%s", (int)(strrchr(g_self, '/') - g_self), g_self, rel); }
+static int load_fsm(const char *path) { /* FSM | from | event | next | cue ; '#' comments; a name is [a-z_]+ of at most 23 characters */
+    FILE *f = fopen(path, "r"); if (!f) return 0;
+    char line[512];
+    while (fgets(line, sizeof line, f) && g_ne < 64) {
+        if (strncmp(line, "FSM | ", 6)) continue;
+        Edge *e = &g_edge[g_ne]; char a[600];
+        snprintf(a, sizeof a, "%s", line + 6); a[strcspn(a, "\r\n")] = 0;
+        char *f1 = a;
+        char *f2 = strstr(f1, " | "); if (!f2) continue;
+        *f2 = 0; f2 += 3;
+        char *f3 = strstr(f2, " | "); if (!f3) continue;
+        *f3 = 0; f3 += 3;
+        char *f4 = strstr(f3, " | "); if (!f4) continue;
+        *f4 = 0; f4 += 3;
+        if (strlen(f1) > 23 || strlen(f2) > 23 || strlen(f3) > 23 || strlen(f4) > 23) continue;
+        snprintf(e->from, sizeof e->from, "%s", f1); snprintf(e->ev, sizeof e->ev, "%s", f2); snprintf(e->to, sizeof e->to, "%s", f3); snprintf(e->cue, sizeof e->cue, "%s", f4);
+        g_ne++;
+    }
+    fclose(f); return g_ne > 0;
+}
+static void ledger(const char *from, const char *ev, const char *to, const char *cue) {
+    FILE *f = fopen(g_ledger, "a"); if (!f) return;
+    fprintf(f, "FSM | %ld | %s | %s | %s | %s\n", (long)time(NULL), from, ev, to, cue); fclose(f);
+}
+static void play_cue(const char *name) { /* ui_cue_op <cue file> <clock ms> <pid> <name> ; presentation only, a failure is ignored */
+    if (!g_cuefile[0] || access(g_cueop, X_OK) != 0) return;
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    char ms[32], pid[32]; snprintf(ms, sizeof ms, "%lld", (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000); snprintf(pid, sizeof pid, "%d", (int)getpid());
+    char *a[] = { g_cueop, g_cuefile, ms, pid, (char *)name, NULL }; run_to("/dev/null", a);
+}
+static int step(const char *ev) { /* 0 = taken, -1 = refused (not in the table) */
+    for (int i = 0; i < g_ne; i++) if (!strcmp(g_edge[i].from, g_state) && !strcmp(g_edge[i].ev, ev)) {
+        ledger(g_state, ev, g_edge[i].to, g_edge[i].cue);
+        if (strcmp(g_edge[i].cue, "-")) play_cue(g_edge[i].cue);
+        snprintf(g_state, sizeof g_state, "%s", g_edge[i].to); return 0;
+    }
+    ledger(g_state, ev, "REFUSED", "-"); fprintf(stderr, "voice_to_term: the state machine has no transition %s on %s\n", g_state, ev); return -1;
+}
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR]\n"); return 2; }
-    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL; int enter = 0;
+    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--fsm <voice_fsm.pdl>]\n"); return 2; }
+    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL; int enter = 0;
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--enter")) enter = 1;
         else if (!strcmp(argv[i], "--file") && i + 1 < argc) file = argv[++i];
@@ -38,34 +82,42 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--prompt") && i + 1 < argc) prompt = argv[++i];
         else if (!strcmp(argv[i], "--consent") && i + 1 < argc) consent = argv[++i];
         else if (!strcmp(argv[i], "--data") && i + 1 < argc) data = argv[++i];
+        else if (!strcmp(argv[i], "--cue") && i + 1 < argc) snprintf(g_cuefile, sizeof g_cuefile, "%.2000s", argv[++i]);
+        else if (!strcmp(argv[i], "--fsm") && i + 1 < argc) fsm = argv[++i];
         else { fprintf(stderr, "voice_to_term: unknown argument %s\n", argv[i]); return 2; }
     }
     ssize_t n = readlink("/proc/self/exe", g_self, sizeof g_self - 1);
     if (n <= 0) { fprintf(stderr, "voice_to_term: cannot find myself\n"); return 1; }
     g_self[n] = 0;
-    char cap[PL], hear[PL], mgr[PL], wav[PL], txt[PL];
-    sibling("listen_capture.+x", cap, sizeof cap); sibling("hear.+x", hear, sizeof hear);
+    char cap[PL], hear[PL], mgr[PL], wav[PL], txt[PL], fsmp[PL], dd[PL];
+    sibling("listen_capture.+x", cap, sizeof cap); sibling("hear.+x", hear, sizeof hear); sibling("../../../ui-sounds/ops/+x/ui_cue_op.+x", g_cueop, sizeof g_cueop);
+    if (fsm) snprintf(fsmp, sizeof fsmp, "%.4000s", fsm); else sibling("../../voice_fsm.pdl", fsmp, sizeof fsmp);
+    if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
+    snprintf(g_ledger, sizeof g_ledger, "%.4000s/ledger.txt", dd);
     snprintf(mgr, sizeof mgr, "%.2000s/ops/+x/cli_hq_manager.+x", folder);
     if (access(mgr, X_OK) != 0 || access(cap, X_OK) != 0 || access(hear, X_OK) != 0) { fprintf(stderr, "voice_to_term: missing a program (%s, %s or %s)\n", cap, hear, mgr); return 1; }
+    if (!load_fsm(fsmp)) { fprintf(stderr, "voice_to_term: no state machine rows in %s\n", fsmp); return 1; }
     const char *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
     snprintf(wav, sizeof wav, "%.1000s/vtt_%d.wav", tmp, (int)getpid()); snprintf(txt, sizeof txt, "%.1000s/vtt_%d.txt", tmp, (int)getpid());
+    if (step("arm")) return 1;                                   /* idle -> listening (cue mic_on) */
     /* 1. record ONE utterance */
     char *a1[18]; int k = 0; a1[k++] = cap; a1[k++] = wav; a1[k++] = "--max-s"; a1[k++] = (char *)maxs; a1[k++] = "--wait-s"; a1[k++] = (char *)waits; a1[k++] = "--arm"; a1[k++] = (char *)(file ? "file" : "button");
     if (file) { a1[k++] = "--file"; a1[k++] = (char *)file; }
     if (data) { a1[k++] = "--data"; a1[k++] = (char *)data; }
     a1[k] = NULL;
     int rc = run_to("/dev/null", a1);
-    if (rc == 3) { fprintf(stderr, "voice_to_term: no speech heard, nothing typed\n"); unlink(wav); return 3; }
-    if (rc != 0) { fprintf(stderr, "voice_to_term: listen_capture failed (%d)\n", rc); unlink(wav); return 1; }
+    if (rc == 3) { step("silence"); fprintf(stderr, "voice_to_term: no speech heard, nothing typed\n"); unlink(wav); return 3; }
+    if (rc != 0) { step("error"); fprintf(stderr, "voice_to_term: listen_capture failed (%d)\n", rc); unlink(wav); return 1; }
+    if (step("speech")) { unlink(wav); return 1; }               /* listening -> heard (cue mic_off) */
     /* 2. transcribe (the speech gate lives in hear; the wav is deleted at once) */
     char *a2[12]; k = 0; a2[k++] = hear; a2[k++] = wav; a2[k++] = "--consent"; a2[k++] = (char *)consent;
     if (prompt) { a2[k++] = "--prompt"; a2[k++] = (char *)prompt; }
     if (data) { a2[k++] = "--data"; a2[k++] = (char *)data; }
     a2[k] = NULL;
     rc = run_to(txt, a2); unlink(wav);
-    if (rc == 3) { fprintf(stderr, "voice_to_term: no speech heard, nothing typed\n"); unlink(txt); return 3; }
-    if (rc != 0) { fprintf(stderr, "voice_to_term: hear failed (%d)\n", rc); unlink(txt); return 1; }
-    FILE *f = fopen(txt, "r"); if (!f) return 1;
+    if (rc == 3) { step("empty"); fprintf(stderr, "voice_to_term: no speech heard, nothing typed\n"); unlink(txt); return 3; }
+    if (rc != 0) { step("error"); fprintf(stderr, "voice_to_term: hear failed (%d)\n", rc); unlink(txt); return 1; }
+    FILE *f = fopen(txt, "r"); if (!f) { step("error"); return 1; }
     char raw[2048]; size_t got = fread(raw, 1, sizeof raw - 1, f); fclose(f); unlink(txt); raw[got] = 0;
     /* 3. clean: printable ASCII only, one space between words, backslash doubled for the SEND escape */
     char clean[4400]; size_t m = 0; int sp = 1;
@@ -78,7 +130,8 @@ int main(int argc, char **argv) {
     }
     while (m && clean[m - 1] == ' ') m--;
     clean[m] = 0;
-    if (!m) { fprintf(stderr, "voice_to_term: empty transcript, nothing typed\n"); return 3; }
+    if (!m) { step("empty"); fprintf(stderr, "voice_to_term: empty transcript, nothing typed\n"); return 3; }
+    if (step("text")) return 1;                                  /* heard -> typed */
     /* 4. type it, in pieces that fit the manager's line buffer; never split a doubled backslash */
     size_t pos = 0;
     while (pos < m) {
@@ -86,10 +139,11 @@ int main(int argc, char **argv) {
         if (len < m - pos) { size_t b = 0; for (size_t i = pos + len; i > pos && clean[i - 1] == '\\'; i--) b++; if (b & 1) len--; }
         char piece[CHUNK + 4]; memcpy(piece, clean + pos, len); piece[len] = 0;
         char *a3[] = { mgr, "ctl", (char *)folder, "SEND", piece, NULL };
-        if (run_to(NULL, a3) != 0) { fprintf(stderr, "voice_to_term: the manager refused the text\n"); return 1; }
+        if (run_to(NULL, a3) != 0) { step("error"); fprintf(stderr, "voice_to_term: the manager refused the text\n"); return 1; }
         pos += len;
     }
-    if (enter) { char *a4[] = { mgr, "ctl", (char *)folder, "SEND", "\\r", NULL }; if (run_to(NULL, a4) != 0) return 1; }
+    if (enter) { char *a4[] = { mgr, "ctl", (char *)folder, "SEND", "\\r", NULL }; if (run_to(NULL, a4) != 0) { step("error"); return 1; } }
+    step("done");                                                /* typed -> idle */
     printf("%s\n", clean);
     return 0;
 }

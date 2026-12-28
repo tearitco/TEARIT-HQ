@@ -1,0 +1,14 @@
+# Work-intent entry (2026-12-28): type what the owner SAYS into a terminal window (the cli-hq tab that runs Claude Code). Seeds are hand-authored guesses; only WEIGHT is measured.
+BEHAVIOR | work.voice_to_terminal
+KIND | spoke
+KEYWORDS | voice, speak, microphone, dictate, listen, terminal, claude, type
+SYNONYM | mic | 0.9
+SYNONYM | talk | 0.6
+SYNONYM | speech | 0.8
+SYNONYM | hotsprings | 0.6
+SENTENCE | Open the microphone ONCE (only a person's arm action), transcribe one utterance and type it into a cli-hq tab without Enter; announce it with the mic_on and mic_off UI cues; read the FSM rows in the listener ledger.
+SEQUENCE | 1 | exec &.widgits/listener/ops/+x/voice_to_term.+x <cli-hq instance folder> --cue <house>/#.desktop/ui_cue.txt --prompt "khtpm, cursword, Tmojio, LyfeDesk"
+SEQUENCE | 2 | read ~/.local/share/house-listener/ledger.txt (the FSM, LISTEN and HEAR rows)
+SOURCE | hand-authored 2026-12-28 (claude, Sonnet); keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

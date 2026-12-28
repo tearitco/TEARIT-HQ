@@ -1,0 +1,23 @@
+# Behavior Bank entry for the harness `voice_to_term` (see HARNESS-BEHAVIOR-BANK-DESIGN.md), hand-authored 2026-12-28. Synonym and slot weights are seeds; only WEIGHT is measured from the results ledger.
+BEHAVIOR | harness.voice_to_term
+KIND | spoke
+KEYWORDS | voice, microphone, speech, listen, dictate, transcribe, whisper, terminal, cli-hq, type
+SYNONYM | mic | 0.90
+SYNONYM | stt | 0.80
+SYNONYM | speak | 0.60
+SYNONYM | talk | 0.60
+SYNONYM | hotsprings | 0.70
+SYNONYM | chirp | 0.50
+SYNONYM | cue | 0.40
+SENTENCE | One spoken utterance is recorded (a Kokoro clip through listen_capture --file, no microphone), turned into text by whisper tiny.en behind the speech gate, and typed into a scratch cli-hq tab WITHOUT Enter.
+SENTENCE | The session is a state machine in data (listener/voice_fsm.pdl): every transition is an FSM row in the listener ledger and plays a UI cue (mic_on, mic_off, mic_none) that the real ui_sound_player handles; a table without the arm row refuses.
+SLOT | 0 | POINTS_TO=listener | WEIGHT=0.90
+SLOT | 1 | POINTS_TO=ui-sounds | WEIGHT=0.70
+SLOT | 2 | POINTS_TO=cli-hq | WEIGHT=0.70
+CORPUS | listener | WEIGHT=0.80
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/voice_to_term.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/voice_to_term.pdl
+SEQUENCE | 3 | exec ./ops/+x/harness_bank_op.+x cases/voice_to_term.pdl
+SOURCE | hand-authored 2026-12-28 (claude, Sonnet) after the owner said new work must register in the harness / FSM / log framework; keywords and synonym weights are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
