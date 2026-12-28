@@ -1490,7 +1490,7 @@ MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | buy-25 | $T
 RUN | $T/op | sell-50 | $T
-EXPECT_HAS | state/ledger.txt | SELL\pNIMB\p125\p2450 | half
+EXPECT_HAS | state/ledger.txt | SELL\pNIMB\p125\p2525 | half-goes-under-the-pushed-up-price
 CASE    | borrow-half-then-repay-all
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1566,3 +1566,37 @@ EXPECT_EXIT | 3 | no-moves-after-the-end
 RUN | $T/op | new | $T
 RUN | $T/op | buy-5 | $T
 EXPECT_HAS | state/ledger.txt | BUY\pNIMB | a-new-game-plays-again
+CASE    | amount-ten-lots-of-a-commodity
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | abuy-0 | $T
+RUN | $T/op | asell-0 | $T
+EXPECT_HAS | state/ledger.txt | ABUY\p0\p100\p8000 | ten-lots-of-crude
+EXPECT_HAS | state/ledger.txt | ASELL\p0\p100\p8000 | and-back
+CASE    | amount-half-of-cash-buys-whole-lots
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | abuy-0 | $T
+EXPECT_HAS | state/ledger.txt | ABUY\p0\p60\p8000 | half-the-cash-in-whole-lots
+CASE    | amount-ten-times-contribution-and-startup
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | fin-startup | $T
+EXPECT_HAS | state/ledger.txt | REFUSED\pNot enough cash to start a company that size. | a-bigger-startup-is-refused-without-the-cash

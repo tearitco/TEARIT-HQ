@@ -208,3 +208,6 @@ Buy Stock opens `report-buy`: `buy-1/5/10/25/50` (percent of the company) and `b
 
 ## New game setup (2026-12-28)
 Game Options, New Game Setup (`report-setup`): `setup-players` (default, 0, 1, 2), `setup-cash` (default, 1,000, 100,000, 1,000,000), `setup-years` (no end, 1, 5, 10, 20, 35), `setup-level` (1 to 4), then New Game. Rows SETUP| (kept) and GAME| (that game). Each level above 1 adds 1% to loan rates and 2% to a public offer premium (ours). When the years run out every move is refused until a new game.
+
+## Amount button and big sales (2026-12-28)
+`amount` (row AMT|) steps 1 lot, 10 lots, a quarter, half, all; commodity orders, contributions and startups follow it. `sell-25/50/100` of a big block sells under the market and takes the price there; a public offer drags the price half way up (sizes ours).

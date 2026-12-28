@@ -602,6 +602,8 @@ static void publish(const char *pkg) {
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */
         {   /* new game setup */
+            static const char *const amts[5] = {"1 lot", "10 lots", "a quarter", "half", "all"};
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "amt_name=%s\n", amts[d.amt]);
             off += (size_t)snprintf(body + off, sizeof(body) - off, "show_su=%d\n", !strcmp(d.report, "setup"));
             if (d.su_bots < 0) off += (size_t)snprintf(body + off, sizeof(body) - off, "su_p=default\n"); else off += (size_t)snprintf(body + off, sizeof(body) - off, "su_p=%d\n", d.su_bots);
             off += (size_t)snprintf(body + off, sizeof(body) - off, "su_c=%s\n", d.su_cash ? money(d.su_cash) : "default");

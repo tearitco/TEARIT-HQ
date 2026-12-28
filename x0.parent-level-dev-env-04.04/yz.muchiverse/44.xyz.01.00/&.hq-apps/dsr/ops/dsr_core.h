@@ -36,7 +36,7 @@ typedef struct {
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
     DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
-    int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; int su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
+    int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; int amt, su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
 } Dsr;
 
@@ -173,6 +173,10 @@ static long long dsr_opts(const Dsr *d) { long long v = 0; for (int i = 0; i < D
     for (int i = 0; i < DSR_NESO; i++) if (d->eso[i].on) { long long in = d->co[d->eso[i].co].price - d->eso[i].strike; if (in > 0) v += in * d->eso[i].qty; } return v; }      /* executive options count at what they are in the money */
 /* options end in the middle of their month: in the money they pay the difference, otherwise nothing */
 static long long dsr_botheld(const DsrCo *c);
+/* selling a big block pushes the price down, more for bigger blocks (the reference's help); the size is OURS */
+static long long dsr_sellpx(const DsrCo *c, long long qty) {
+    long long pct = c->shares > 0 ? qty * 100 / c->shares : 0, over = pct <= 5 ? 0 : (pct - 5) * 2; if (over > 150) over = 150;
+    long long p = c->price - c->price * over / 1000; return p > 0 ? p : 1; }
 static void dsr_cash(Dsr *d, long long v);
 /* Exercise Options on: an in-the-money call buys the stock at the strike, a put sells your stock at it. The premium joins the
    cost basis (call) or comes off the sale (put), as US tax does. Without the money or the shares it settles for cash. */
@@ -1031,9 +1035,14 @@ static void dsr_trust(Dsr *d, int a) {
     if (A->book < 1) A->book = 1; if (B->book < 1) B->book = 1; if (B->price < 1) B->price = 1; }
 
 /* once you are out, only looking, saving, opening and a new game still work */
+/* how much a commodity order, a contribution or a startup is: the Amount button steps 1 lot, 10 lots, a quarter, half, all.
+   base is one lot (or the least allowed); whole is what a quarter, half and all are taken of. */
+static long long dsr_amount(const Dsr *d, long long base, long long whole) {
+    if (d->amt == 0) return base; if (d->amt == 1) return base * 10;
+    long long v = whole * (d->amt == 2 ? 25 : d->amt == 3 ? 50 : 100) / 100; return v > base ? v : base; }
 static int dsr_gameover(const Dsr *d) { return d->years > 0 && d->month >= d->years * 12LL; }
 static int dsr_stays(const char *ln) {
-    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|"};
+    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|"};
     for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
     return 0;
 }
@@ -1124,6 +1133,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         { int b, y, lv; long long m; if (sscanf(ln, "SETUP|%d|%lld|%d|%d", &b, &m, &y, &lv) == 4) { d->su_bots = b; d->su_cash = m; d->su_years = y; d->su_level = lv; snprintf(d->last, sizeof(d->last), "Next new game setup changed."); continue; }
           if (sscanf(ln, "GAME|%d|%lld|%d|%d", &b, &m, &y, &lv) == 4) { if (b >= 0 && b <= DSR_BOTS) d->nbots = b; if (m > 0) { d->cash = m; for (int k = 0; k < DSR_BOTS; k++) d->bcash[k] = m; } if (y > 0) d->years = y;
               if (lv >= 1 && lv <= 4) { d->level = lv; d->rate += (lv - 1) * 100; } continue; } }      /* harder levels lend dearer (its help); 1% a level is OURS */
+        if (sscanf(ln, "AMT|%lld", &qty) == 1) { if (qty >= 0 && qty < 5) { d->amt = (int)qty; snprintf(d->last, sizeof(d->last), "Amount changed."); } continue; }
         if (sscanf(ln, "SPEED|%lld", &qty) == 1) { if (qty >= 1 && qty <= 100) { d->speed = (int)qty; snprintf(d->last, sizeof(d->last), "Ticker speed %d.", d->speed); } continue; }
         if (sscanf(ln, "DAY|%lld|%lld", &qty, &cents) == 2) { if (qty == d->month && cents == d->day + 1 && cents < 30) { dsr_day(d); dsr_timeout(d); } continue; }
         if (sscanf(ln, "REPORT|%11[a-z0-9]", tick) == 1) { if (!strcmp(d->report, tick) || !strcmp(tick, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", tick); continue; }
@@ -1273,7 +1283,10 @@ static int dsr_load(const char *pkg, Dsr *d) {
         }
         int i = dsr_find(d, tick); if (i < 0) continue;
         DsrCo *c = &d->co[i];
-        if (cents != c->price && !(!strcmp(verb, "BUY") && cents == dsr_offerpx(c, qty, d->level))) continue;      /* a public offer is above the market */
+        {   /* a public offer is above the market and drags the price half way up; a big sale goes under it and takes the price there */
+            int offer = !strcmp(verb, "BUY") && cents == dsr_offerpx(c, qty, d->level), block = !strcmp(verb, "SELL") && c->held >= qty && cents == dsr_sellpx(c, qty);
+            if (cents != c->price && !offer && !block) continue;
+            if (offer && d->cash >= dsr_cost(d, qty, cents) && c->held + dsr_botheld(c) + qty <= c->shares) c->price += (cents - c->price) / 2; else if (block) c->price = cents; }
         if (!strcmp(verb, "BUY") && c->held + dsr_botheld(c) + qty <= c->shares && d->cash >= dsr_cost(d, qty, cents)) { d->cash -= dsr_cost(d, qty, cents); if (!c->held) c->since = d->month; c->held += qty; c->paid += dsr_cost(d, qty, cents); snprintf(d->last, sizeof(d->last), "Bought %lld %s.", qty, c->tick); }
         else if (!strcmp(verb, "SELL") && c->held >= qty) { long long basis = c->paid * qty / c->held; dsr_gain(d, dsr_proceeds(d, qty, cents) - basis, c->since); c->paid -= basis; c->held -= qty; d->cash += dsr_proceeds(d, qty, cents); if (!dsr_control(d, c)) c->ceo = 0; snprintf(d->last, sizeof(d->last), "Sold %lld %s.", qty, c->tick); }
     }
