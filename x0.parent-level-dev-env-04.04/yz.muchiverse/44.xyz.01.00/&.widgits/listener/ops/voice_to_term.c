@@ -1,4 +1,4 @@
-/* voice_to_term - ONE spoken utterance typed into a cli-hq tab: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt "hot words"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]
+/* voice_to_term - ONE spoken utterance typed into a cli-hq tab: voice_to_term <cli-hq instance folder> [--enter] [--seconds N] [--file in.wav] [--max-s N] [--wait-s N] [--prompt "hot words"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]
  * (BOOK 19.audio/HOTSPRINGS-VOICE-MODE-DESIGN.md, first slice, 2026-12-28.) Glue only, no new audio code: 1. listen_capture (the microphone, or --file for a test) records ONE utterance and stops on a real pause;
  * 2. hear (whisper.cpp tiny.en behind a speech gate) turns it into text; 3. cli_hq_manager ctl <folder> SEND '<text>' types it into the active tab of that window (the manager's own agent channel).
  * The text is typed WITHOUT Enter unless --enter is given, so the owner sees it and decides (a shell prompt must never run a misheard command); with --enter a carriage return is sent after it.
@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <time.h>
+#include <signal.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #define PL 4096
@@ -71,9 +72,20 @@ static int step(const char *ev) { /* 0 = taken, -1 = refused (not in the table) 
     }
     ledger(g_state, ev, "REFUSED", "-"); fprintf(stderr, "voice_to_term: the state machine has no transition %s on %s\n", g_state, ev); return -1;
 }
+static void strip_annotations(char *s) { /* whisper writes [BLANK_AUDIO], (laughs), [ Silence ] for sounds that are not words: those are never the speaker's text. Spans of at most 30 characters are removed. */
+    char *w = s, *r = s;
+    while (*r) {
+        if (*r == '[' || *r == '(') {
+            char close = *r == '[' ? ']' : ')'; char *e = strchr(r + 1, close);
+            if (e && e - r <= 31) { r = e + 1; continue; }
+        }
+        *w++ = *r++;
+    }
+    *w = 0;
+}
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]\n"); return 2; }
-    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL, *hang = "1500"; int enter = 0, cuewait = 900;
+    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--enter] [--seconds N] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]\n"); return 2; }
+    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL, *hang = "1500"; int enter = 0, cuewait = 900, secs = 0;
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--enter")) enter = 1;
         else if (!strcmp(argv[i], "--file") && i + 1 < argc) file = argv[++i];
@@ -86,6 +98,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--fsm") && i + 1 < argc) fsm = argv[++i];
         else if (!strcmp(argv[i], "--hang-ms") && i + 1 < argc) hang = argv[++i];
         else if (!strcmp(argv[i], "--cue-wait-ms") && i + 1 < argc) cuewait = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) { secs = atoi(argv[++i]); if (secs < 1 || secs > 60) { fprintf(stderr, "voice_to_term: --seconds must be 1..60\n"); return 2; } }
         else { fprintf(stderr, "voice_to_term: unknown argument %s\n", argv[i]); return 2; }
     }
     ssize_t n = readlink("/proc/self/exe", g_self, sizeof g_self - 1);
@@ -103,15 +116,39 @@ int main(int argc, char **argv) {
     snprintf(wav, sizeof wav, "%.1000s/vtt_%d.wav", tmp, (int)getpid()); snprintf(txt, sizeof txt, "%.1000s/vtt_%d.txt", tmp, (int)getpid());
     if (step("arm")) return 1;                                   /* idle -> listening (cue mic_on) */
     if (g_cuefile[0] && cuewait > 0) { struct timespec w = { cuewait / 1000, (long)(cuewait % 1000) * 1000000L }; nanosleep(&w, NULL); }   /* let the mic_on sound finish BEFORE the microphone opens, so it is neither recorded nor cut off */
+    int rc = 0, k = 0;
+    if (secs > 0) {
+        /* 1a. FIXED WINDOW (2026-12-28): the level-based "stop after a pause" cut the owner off (room noise about -53 dB with peaks near -42, speech -33 to -41 at the 16 percent input volume: too close to find a pause).
+         * Record exactly <secs> seconds, then high-pass (fan rumble) and automatic gain (what a browser does for a web mic) before whisper. Privacy rails kept: the indicator file while the mic is open, one LISTEN ledger row, no audio kept. */
+        char rawf[PL], ind[PL]; snprintf(rawf, sizeof rawf, "%.1000s/vtt_%d.raw", tmp, (int)getpid()); snprintf(ind, sizeof ind, "%.4000s/listening.txt", dd);
+        const char *src = file;
+        if (!file) {
+            FILE *fi = fopen(ind, "w"); if (fi) { fprintf(fi, "%d\n", (int)getpid()); fclose(fi); }
+            pid_t p = fork();
+            if (p == 0) { int fd = open(rawf, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) _exit(126); dup2(fd, 1); close(fd); execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", (char *)NULL); _exit(127); }
+            if (p < 0) { unlink(ind); step("error"); return 1; }
+            struct timespec w = { secs, 0 }; nanosleep(&w, NULL);
+            kill(p, SIGTERM); waitpid(p, NULL, 0); unlink(ind);
+            FILE *fl = fopen(g_ledger, "a"); if (fl) { fprintf(fl, "LISTEN | %ld | button | %d | 1 | fixed window\n", (long)time(NULL), secs); fclose(fl); }
+            src = rawf;
+        }
+        char *af[24]; k = 0; af[k++] = "/usr/bin/ffmpeg"; af[k++] = "-loglevel"; af[k++] = "error"; af[k++] = "-y";
+        if (!file) { af[k++] = "-f"; af[k++] = "s16le"; af[k++] = "-ar"; af[k++] = "16000"; af[k++] = "-ac"; af[k++] = "1"; }
+        af[k++] = "-i"; af[k++] = (char *)src; af[k++] = "-af"; af[k++] = "highpass=f=100,dynaudnorm=f=200:g=21:m=30"; af[k++] = "-ar"; af[k++] = "16000"; af[k++] = "-ac"; af[k++] = "1"; af[k++] = wav; af[k] = NULL;
+        rc = run_to("/dev/null", af); if (!file) unlink(rawf);
+        if (rc != 0) { step("error"); fprintf(stderr, "voice_to_term: ffmpeg failed (%d)\n", rc); unlink(wav); return 1; }
+        if (step("speech")) { unlink(wav); return 1; }           /* listening -> heard (cue mic_off) */
+    } else {
     /* 1. record ONE utterance */
-    char *a1[20]; int k = 0; a1[k++] = cap; a1[k++] = wav; a1[k++] = "--max-s"; a1[k++] = (char *)maxs; a1[k++] = "--wait-s"; a1[k++] = (char *)waits; a1[k++] = "--hang-ms"; a1[k++] = (char *)hang; a1[k++] = "--arm"; a1[k++] = (char *)(file ? "file" : "button");
+    char *a1[20]; k = 0; a1[k++] = cap; a1[k++] = wav; a1[k++] = "--max-s"; a1[k++] = (char *)maxs; a1[k++] = "--wait-s"; a1[k++] = (char *)waits; a1[k++] = "--hang-ms"; a1[k++] = (char *)hang; a1[k++] = "--arm"; a1[k++] = (char *)(file ? "file" : "button");
     if (file) { a1[k++] = "--file"; a1[k++] = (char *)file; }
     if (data) { a1[k++] = "--data"; a1[k++] = (char *)data; }
     a1[k] = NULL;
-    int rc = run_to("/dev/null", a1);
+    rc = run_to("/dev/null", a1);
     if (rc == 3) { step("silence"); fprintf(stderr, "voice_to_term: no speech heard, nothing typed\n"); unlink(wav); return 3; }
     if (rc != 0) { step("error"); fprintf(stderr, "voice_to_term: listen_capture failed (%d)\n", rc); unlink(wav); return 1; }
     if (step("speech")) { unlink(wav); return 1; }               /* listening -> heard (cue mic_off) */
+    }
     /* 2. transcribe (the speech gate lives in hear; the wav is deleted at once) */
     char *a2[12]; k = 0; a2[k++] = hear; a2[k++] = wav; a2[k++] = "--consent"; a2[k++] = (char *)consent;
     if (prompt) { a2[k++] = "--prompt"; a2[k++] = (char *)prompt; }
@@ -122,6 +159,7 @@ int main(int argc, char **argv) {
     if (rc != 0) { step("error"); fprintf(stderr, "voice_to_term: hear failed (%d)\n", rc); unlink(txt); return 1; }
     FILE *f = fopen(txt, "r"); if (!f) { step("error"); return 1; }
     char raw[2048]; size_t got = fread(raw, 1, sizeof raw - 1, f); fclose(f); unlink(txt); raw[got] = 0;
+    strip_annotations(raw); got = strlen(raw);
     /* 3. clean: printable ASCII only, one space between words, backslash doubled for the SEND escape */
     char clean[4400]; size_t m = 0; int sp = 1;
     for (size_t i = 0; i < got && m < sizeof clean - 3; i++) {

@@ -4,6 +4,7 @@
 # A heard session writes FOUR FSM rows (idle arm listening mic_on; listening speech heard mic_off; heard text typed -; typed done idle -) and the cue file gets mic_on then mic_off; a 3 s silent file writes TWO (idle arm listening mic_on;
 # listening silence idle mic_none) and types nothing, so the cue order over both runs is mic_on,mic_off,mic_on,mic_none. The REAL ui_sound_player over that cue file (--dry-run: decisions only, nothing is heard) plays mic_on and mic_off
 # and the mic_none cue (sound `refused`). NEGATIVES: a table without the arm row REFUSES (exit 1, one REFUSED row, no cue, nothing typed), a missing table exits 1, bad usage exits 2, a missing window folder exits 1.
+# FIXED WINDOW (--seconds N, 2026-12-28; the level-based pause stop cut the owner off): the clip goes through high-pass + automatic gain and gives the SAME words; whisper annotations ([BLANK_AUDIO], (laughs), [MUSIC]) are stripped, an annotation-only transcript is "empty" (exit 3, nothing typed); a stub hear stands in for whisper in those two checks; --seconds 99 exits 2.
 # The ledger goes to the scratch data dir (--data), not to the owner's real listener data. Needs the whisper install and the Kokoro model (the case fails if they are missing: that is a finding).
 RESULTS | ../results/voice_to_term.txt
 ENV | LC_ALL | C
@@ -84,6 +85,32 @@ RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --bogus
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-argument-exits-2
 RUN | $T/listener/ops/+x/voice_to_term.+x | $T/nowhere | --file | $T/clip.wav | --data | $T/data
 EXPECT_EXIT | 1 | NEGATIVE-a-missing-window-folder-exits-1
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --seconds | 99
+EXPECT_EXIT | 2 | NEGATIVE-a-window-of-99-seconds-is-refused-(1-to-60)
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --seconds | 3 | --file | $T/clip.wav | --cue-wait-ms | 0 | --consent | synthetic | --data | $T/data
+EXPECT_EXIT | 0 | FIXED-WINDOW-the-clip-goes-through-the-high-pass-and-gain-and-is-heard
+EXPECT_OUT | Open the file and then press Enter. | HAND-the-fixed-window-gives-the-same-words-as-the-pause-mode
+WAIT_HAS | pkg/state/screen.txt | press Enter.Open the file and then press Enter. | 5000 | HAND-the-second-phrase-is-typed-right-behind-the-first
+RUN | sh | -c | grep -o 'press Enter' $T/pkg/state/screen.txt \p wc -l
+EXPECT_OUT_IS | 2 | HAND-the-phrase-is-on-the-line-twice-now-(once-per-successful-run)
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | SEND | \r
+SLEEP | 700
+RUN | sh | -c | mkdir -p $T/l2/ops/+x && cp $T/listener/ops/+x/voice_to_term.+x $T/listener/ops/+x/listen_capture.+x $T/l2/ops/+x/ && cp $T/listener/voice_fsm.pdl $T/l2/voice_fsm.pdl
+WRITE | l2/ops/+x/hear.+x | #!/bin/sh\necho "[BLANK_AUDIO] (silence)"\n
+RUN | chmod | +x | $T/l2/ops/+x/hear.+x
+RUN | $T/l2/ops/+x/voice_to_term.+x | $T/pkg | --seconds | 2 | --file | $T/clip.wav | --cue-wait-ms | 0 | --data | $T/data
+EXPECT_EXIT | 3 | NEGATIVE-whisper-annotations-only-means-nothing-was-said-(exit-3)
+EXPECT_HAS | data/ledger.txt | \p heard \p empty \p idle \p mic_none | the-annotation-only-text-is-logged-as-empty
+RUN | sh | -c | grep -o 'press Enter' $T/pkg/state/screen.txt \p wc -l
+EXPECT_OUT_IS | 2 | NEGATIVE-nothing-was-typed-for-an-annotation-only-transcript
+EXPECT_LACKS | pkg/state/screen.txt | BLANK_AUDIO | NEGATIVE-the-annotation-never-reaches-the-terminal
+WRITE | l2/ops/+x/hear.+x | #!/bin/sh\necho "(laughs) open the file [MUSIC]"\n
+RUN | $T/l2/ops/+x/voice_to_term.+x | $T/pkg | --seconds | 2 | --file | $T/clip.wav | --cue-wait-ms | 0 | --data | $T/data
+EXPECT_EXIT | 0 | words-with-annotations-around-them-are-typed
+EXPECT_OUT | open the file | HAND-only-the-words-are-printed-with-the-annotations-removed
+WAIT_HAS | pkg/state/screen.txt | open the file | 5000 | the-words-are-typed
+EXPECT_LACKS | pkg/state/screen.txt | laughs | NEGATIVE-the-annotation-laughs-never-reaches-the-terminal
+EXPECT_LACKS | pkg/state/screen.txt | MUSIC | NEGATIVE-the-annotation-MUSIC-never-reaches-the-terminal
 RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | QUIT
 SLEEP | 500
 EXPECT_DEAD | $mgr | QUIT-ends-the-scratch-manager
