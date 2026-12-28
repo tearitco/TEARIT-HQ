@@ -520,6 +520,19 @@ static int dock_dd_label_hit(const char *lab, const char *q) {
     }
     return 0;
 }
+/* The rows that CLOSE a menu (`Cancel`, `back`: livedesk_taskbar.pdl <cell>_menu_post_N_label) are never filtered out by the dropdown search (2026-12-28, owner: "toys or any menu while doing search doesn't show cancel"):
+ * a query matches none of them, so a search with few or no matches left a menu with no way out but Esc. Case-insensitive exact words; the count (n_match) and the hide loop both ask this. */
+static int dock_dd_keeps_in_search(const char *lab) {
+    static const char *const keep[2] = { "cancel", "back" };
+    int w;
+    if (!lab) return 0;
+    for (w = 0; w < 2; w++) {
+        const char *k = keep[w]; size_t i = 0;
+        for (; k[i] && lab[i]; i++) { char a = lab[i]; if (a >= 'A' && a <= 'Z') a += 32; if (a != k[i]) break; }
+        if (!k[i] && !lab[i]) return 1;
+    }
+    return 0;
+}
 static Pixmap g_dock_menu_buf;
 static XftDraw *g_dock_menu_xft;
 static GC g_dock_menu_gc;
@@ -8948,7 +8961,7 @@ static int layout_dock_bar(Elem *page) {
             if (dw > col_w) col_w = dw;
             trig0 = trigger;
             n_all++;
-            if (dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer)) n_match++;
+            if (dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer) || dock_dd_keeps_in_search(c->label)) n_match++;
         }
         if (!is_bottom) { g_dock_dd_scrolling = 0; g_dock_dd_vis = 0; g_dock_dd_total = n_all; g_dock_dd_search = 0; }   /* the bottom pass must not clear the top menu's state */
         if (trig0 && !is_bottom) {
@@ -9000,7 +9013,7 @@ static int layout_dock_bar(Elem *page) {
             }
             stack_n = (ki < n_stack_keys) ? stack_counts[ki] : 0;
             css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
-            if (open && trigger && g_dock_dd_search && !dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer)) {
+            if (open && trigger && g_dock_dd_search && !dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer) && !dock_dd_keeps_in_search(c->label)) {
                 c->x = 0; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
                 if (ki < n_stack_keys) stack_counts[ki]++;
                 continue;
