@@ -1324,6 +1324,7 @@ static const unsigned char p2d_font[][7] = {
     {0x00,0x00,0x0D,0x13,0x13,0x0D,0x01}, {0x00,0x00,0x11,0x11,0x11,0x13,0x0D},
     {0x00,0x00,0x0E,0x11,0x11,0x11,0x0E}, {0x00,0x00,0x16,0x19,0x11,0x11,0x11},
     {0x01,0x01,0x0D,0x13,0x11,0x13,0x0D}, {0x06,0x09,0x08,0x1C,0x08,0x08,0x08},
+    {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}, {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F},   /* r e (22, 23), drawn as capitals R E like the existing c is a capital C: the F9 recording marker "rec" */
 };
 static int p2d_font_i(char ch) {
     if (ch >= '0' && ch <= '9') return ch - '0';
@@ -1331,6 +1332,7 @@ static int p2d_font_i(char ch) {
     if (ch == 'v') return 13; if (ch == 'a') return 14; if (ch == 'c') return 15;
     if (ch == 'q') return 16; if (ch == 'u') return 17; if (ch == 'o') return 18;
     if (ch == 'n') return 19; if (ch == 'd') return 20; if (ch == 'f') return 21;
+    if (ch == 'r') return 22; if (ch == 'e') return 23;
     return -1;
 }
 static void p2d_hud_line(unsigned char *px, int W, int H, int x, int y, const char *s) {
@@ -1730,6 +1732,20 @@ static void p2d_draw(unsigned char *px, int W, int H, float axx, float bxx, floa
             unsigned char *d = px + ((size_t)y * W + x) * 4; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; } }
 }
 
+/* REC marker (2026-12-28, owner: "do red"): the F9 recorder (board_rec_op) keeps <house>/#.desktop/board_rec.txt (pid=) while ffmpeg runs; the 2D view shows a red dot and "REC" in the top-left corner so nobody records by accident. Alive = /proc/<pid>/comm is ffmpeg. The op nudges a repaint at start and stop. BV2D_NO_REC_MARK builds the negative-test renderer. */
+static int p2d_rec_active(void) {
+#ifdef BV2D_NO_REC_MARK
+    return 0;
+#else
+    if (!house_root[0]) return 0;
+    char sp[PATH_BUF], ln[128], pid[32] = "", cm[64] = ""; snprintf(sp, sizeof sp, "%s/#.desktop/board_rec.txt", house_root);
+    FILE *f = fopen(sp, "r"); if (!f) return 0;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "pid=", 4)) { snprintf(pid, sizeof pid, "%s", ln + 4); pid[strcspn(pid, "\r\n")] = 0; }
+    fclose(f); if (!pid[0] || atol(pid) <= 1) return 0;
+    snprintf(sp, sizeof sp, "/proc/%s/comm", pid); f = fopen(sp, "r"); if (!f) return 0;
+    int ok = fgets(cm, sizeof cm, f) && !strncmp(cm, "ffmpeg", 6); fclose(f); return ok;
+#endif
+}
 int main(void) {
     resolve_root();
     load_house_root();
@@ -2172,6 +2188,11 @@ int main(void) {
         int shown = (fz >= 0) ? cur_z - fz : cur_z;
         char lab[48]; snprintf(lab, sizeof(lab), "z:%d", shown);
         p2d_hud_line(px, W, H, W - 8 - (int)strlen(lab) * 6, 8 + 144 + 6, lab);
+    }
+    /* F9 recording running: a red dot and REC, top-left (owner 2026-12-28) */
+    if (p2d_rec_active()) {
+        for (int dy = -6; dy <= 6; dy++) for (int dx = -6; dx <= 6; dx++) { if (dx * dx + dy * dy > 36) continue; int x = 14 + dx, y = 14 + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; unsigned char *a = VP_PXR(x, y); a[0] = 230; a[1] = 30; a[2] = 30; a[3] = 255; }
+        p2d_hud_line(px, W, H, 26, 8, "rec");
     }
     /* Shift+P (bv_state view_quad, bv_menu_input.c): the same marker as the 3D HUD, so a flat-view photo proves the toggle too. */
     {

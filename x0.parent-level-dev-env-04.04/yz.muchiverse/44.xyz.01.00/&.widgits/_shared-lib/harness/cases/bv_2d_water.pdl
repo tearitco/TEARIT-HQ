@@ -41,3 +41,22 @@ RUN | $T/wtest | $T/g3 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmo
 EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-shore-shapes
 EXPECT_OUT | FAIL: shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea | NEGATIVE-the-east-shore-check-fails-without-shore
 EXPECT_OUT | ok  : clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animation-still-works-without-shore
+# REC marker (2026-12-28, owner: "do red"): while the F9 recorder (board_rec_op) runs, the 2D view draws a red dot (230,30,30) with the letters REC in the top-left corner. Alive = <house>/#.desktop/board_rec.txt names a pid whose /proc/<pid>/comm is ffmpeg. The fixture reuses the g1 project above: a scratch HOUSE (a _.monads/_.livedesk-taskbar folder makes it one), and a copy of sleep named ffmpeg as the live "recorder". Pixel (14,14) of the 640x480 raw frame is the dot's centre: byte offset (14*640+14)*4 = 35896.
+CASE    | rec-marker
+RUN | gcc | -O2 | -w | -DBV2D_NO_REC_MARK | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_norec | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | negative-no-marker-renderer-builds
+RUN | mkdir | -p | $T/_.monads/_.livedesk-taskbar | $T/#.desktop | $T/bin
+RUN | sh | -c | printf '%s\n' "$T" > "$T/g1/pieces/system/house_root.txt"; cp /bin/sleep "$T/bin/ffmpeg"; "$T/bin/ffmpeg" 60 </dev/null >/dev/null 2>&1 & echo $! > "$T/ffpid"; sleep 0.3; cat "/proc/$(cat "$T/ffpid")/comm"
+EXPECT_OUT | ffmpeg | the-fake-recorder-is-alive-and-named-ffmpeg
+RUN | sh | -c | printf 'pid=%s\n' "$(cat "$T/ffpid")" > "$T/#.desktop/board_rec.txt"; cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_real" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT | 230 30 30 255 | REC-DOT-IS-DRAWN-while-ffmpeg-runs
+RUN | sh | -c | cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_norec" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT_LACKS | 230 30 30 | NEGATIVE-the-no-marker-renderer-draws-no-dot
+EXPECT_OUT | 255 | and-a-pixel-WAS-printed-so-the-check-above-is-not-vacuous
+RUN | sh | -c | printf 'pid=1\n' > "$T/#.desktop/board_rec.txt"; cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_real" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT_LACKS | 230 30 30 | a-pid-that-is-not-ffmpeg-draws-no-dot
+EXPECT_OUT | 255 | and-a-pixel-WAS-printed-so-the-check-above-is-not-vacuous
+RUN | sh | -c | rm -f "$T/#.desktop/board_rec.txt"; cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_real" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT_LACKS | 230 30 30 | no-state-file-draws-no-dot
+EXPECT_OUT | 255 | and-a-pixel-WAS-printed-so-the-check-above-is-not-vacuous
+RUN | sh | -c | kill "$(cat "$T/ffpid")"

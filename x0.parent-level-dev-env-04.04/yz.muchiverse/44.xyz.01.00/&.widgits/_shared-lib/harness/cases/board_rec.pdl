@@ -4,7 +4,7 @@
 RESULTS | ../results/board_rec.txt
 CASE    | build
 SCRATCH |
-RUN | mkdir | -p | $T/bin | $T/out | $T/root/pieces/system | $T/root2/pieces/system | $T/#.desktop | $T/@.apps/fakeapp | $T/&.widgits/_shared-lib/ops/+x
+RUN | mkdir | -p | $T/bin | $T/out | $T/root/pieces/display | $T/root/pieces/system | $T/root2/pieces/system | $T/#.desktop | $T/@.apps/fakeapp | $T/&.widgits/_shared-lib/ops/+x
 COPY | &.widgits/_shared-lib/ops/+x/proc_reg_op.+x | &.widgits/_shared-lib/ops/+x/proc_reg_op.+x
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/board_rec_op | $HOUSE/&.widgits/board-viewer/ops/board_rec_op.c
 EXPECT_EXIT | 0 | board_rec_op-builds-with-Werror
@@ -27,6 +27,8 @@ EXPECT_OUT | -f x11grab | grabs-the-X-window
 EXPECT_OUT | -window_id 29360131 | the-window-id-0x1c00003-from-the-registry-row-in-decimal
 EXPECT_OUT | -framerate 12 | twelve-fps
 EXPECT_OUT | -t 7 | ffmpeg-ends-itself-at-the-cap
+RUN | cat | $T/root/pieces/display/banner.txt
+EXPECT_OUT | REC - press F9 to stop | the-3D-HUD-banner-says-REC-while-recording
 RUN | $T/board_rec_op | status | $T/root
 EXPECT_OUT | REC | status-says-REC
 RUN | sh | -c | grep -c ffmpeg "$T/#.desktop/proc_registry.pdl"
@@ -39,6 +41,7 @@ EXPECT_EXIT | 0 | second-toggle-stops
 EXPECT_OUT | REC stopped | says-it-stopped
 EXPECT_OUT | (3 bytes) | the-file-was-finalised-by-SIGINT
 EXPECT_NOFILE | #.desktop/board_rec.txt | the-state-file-is-gone
+EXPECT_NOFILE | root/pieces/display/banner.txt | the-banner-is-removed-at-stop
 RUN | $T/board_rec_op | status | $T/root
 EXPECT_OUT | IDLE | status-says-IDLE
 RUN | sh | -c | grep -c ffmpeg "$T/#.desktop/proc_registry.pdl" || true

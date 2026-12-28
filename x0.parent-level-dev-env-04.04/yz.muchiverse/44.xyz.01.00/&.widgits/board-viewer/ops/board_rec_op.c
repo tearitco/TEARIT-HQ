@@ -70,6 +70,10 @@ static void reg(const char *house, const char *verb, long pid, long owner, const
         if (!strcmp(verb, "register")) execl(bin, bin, house, "register", ps, "owner", os, "board-rec", app, "ffmpeg", (char *)NULL); else execl(bin, bin, house, "unregister", ps, (char *)NULL); _exit(127); }
     int st; waitpid(c, &st, 0);
 }
+/* redraw nudge (relay code 126): the 2D view paints its REC marker from board_rec.txt, so it must repaint when a recording starts or stops; the engine consumes the file, it does not grow */
+/* the 3D view has no 2D marker: its HUD shows <session>/pieces/display/banner.txt (line 1 text, line 2 unix time) as `>> text` for 300 s (banner_op, bv_render_3d.c STATUS BANNER). Posted at start, removed at stop; a recording that ends at its cap leaves it until the 300 s run out. */
+static void banner(const char *root, const char *text) { char p[PB * 2]; snprintf(p, sizeof p, "%s/pieces/display/banner.txt", root); if (!text) { unlink(p); return; } FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%s\n%ld\n", text, (long)time(NULL)); fclose(f); } }
+static void nudge(const char *root) { char p[PB * 2]; snprintf(p, sizeof p, "%s/pieces/apps/player_app/interact_relay.txt", root); FILE *f = fopen(p, "a"); if (f) { fputs("126\n", f); fclose(f); } }
 static void ts_name(char *out, size_t cap, const char *dir) { time_t t = time(NULL); struct tm tm; localtime_r(&t, &tm); char s[64]; strftime(s, sizeof s, "board-%Y%m%d-%H%M%S.mp4", &tm); snprintf(out, cap, "%s/%s", dir, s); }
 
 int main(int argc, char **argv) {
@@ -86,6 +90,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 80 && ffmpeg_alive(rpid); i++) usleep(100000);
         if (ffmpeg_alive(rpid)) { kill((pid_t)rpid, SIGTERM); for (int i = 0; i < 20 && ffmpeg_alive(rpid); i++) usleep(100000); }
         unlink(sp); reg(house, "unregister", rpid, 0, app);
+        banner(root, NULL); nudge(root);   /* repaint without the REC marker */
         struct stat st; long sz = stat(out, &st) == 0 ? (long)st.st_size : -1;
         printf("REC stopped %s (%ld bytes)\n", out, sz); return 0;
     }
@@ -111,6 +116,7 @@ int main(int argc, char **argv) {
     if (waitpid(c, &st, WNOHANG) == c) { fputs("board_rec_op: ffmpeg did not start (see /tmp/board-rec.log)\n", stderr); return 4; }
     FILE *f = fopen(sp, "w"); if (f) { fprintf(f, "pid=%ld\nout=%s\nwin=%lu\nstart=%ld\n", (long)c, out, win, (long)time(NULL)); fclose(f); }
     reg(house, "register", (long)c, wpid, app);
+    banner(root, "REC - press F9 to stop"); nudge(root);   /* repaint with the REC marker */
     const char *lp = getenv("BOARD_REC_LAST"); FILE *lf = fopen(lp && *lp ? lp : "/tmp/board-rec-last.txt", "w"); if (lf) { fprintf(lf, "%s\n", out); fclose(lf); }
     printf("REC started %s (max %d s, stop with F9)\n", out, cap); return 0;
 }
