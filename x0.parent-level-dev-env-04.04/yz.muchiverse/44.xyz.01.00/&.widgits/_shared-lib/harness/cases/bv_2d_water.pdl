@@ -1,0 +1,32 @@
+# bv_2d_water (2026-12-28, owner: "the blue around the board is water, animate it with the RPG Maker MV animation tiles"). The 2D atlas view painted every cell outside a page (and every empty tile) as ONE flat blue (90,150,210); a page can now opt in with water.pdl and get the MV A1 water autotile, animated 0,1,2,1 every 500 ms.
+# The renderer and the test are compiled FROM SOURCE into the scratch dir. POSITIVE = the real renderer: with no water.pdl the sea is the old flat blue, with it the sea pixel equals the sheet's interior texel of the right frame at clock 0, 500, 1000 and 1500 ms (oracle coded separately in the test from MV's FLOOR_AUTOTILE_TABLE[0]), frames differ, 500 ms equals 1500 ms, a page pixel is unchanged.
+# NEGATIVE = the same source built with -DBV_2D_NO_WATER (flat blue only): the water checks must FAIL, which proves the test can fail. The sheet is the tracked #.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png.
+RESULTS | ../results/bv_2d_water.txt
+CASE    | build
+SCRATCH |
+MKDIR | g1
+MKDIR | g2
+RUN | gcc | -O2 | -w | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_real | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | renderer-builds-from-source
+RUN | gcc | -O2 | -w | -DBV_2D_NO_WATER | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_nowater | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | negative-renderer-without-water-builds
+RUN | gcc | -O2 | -w | -I/usr/include/libpng16 | -o | $T/wtest | $HOUSE/&.widgits/board-viewer/ops/bv_2d_water_test.c | -lpng16 | -lz
+EXPECT_EXIT | 0 | test-program-builds
+CASE    | positive-real-renderer
+ENV | BV2D_BIN | $T/r2d_real
+RUN | $T/wtest | $T/g1 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+EXPECT_EXIT | 0 | every-check-of-the-test-holds
+EXPECT_OUT | ok  : no water.pdl: the sea is the old flat blue (90,150,210) | no-water-file-keeps-the-old-flat-blue
+EXPECT_OUT | ok  : the 7 x 7 page starts at x = 68 (blue at 66, grass at 70, row 100): the cell is 68 px | the-cell-size-the-oracle-assumes-is-real
+EXPECT_OUT | ok  : clock 0 ms: the sea pixel is the sheet's interior texel of frame 0 | at-0-ms-frame-0
+EXPECT_OUT | ok  : clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | at-500-ms-frame-1
+EXPECT_OUT | ok  : clock 1000 ms: the sea pixel is the sheet's interior texel of frame 2 | at-1000-ms-frame-2
+EXPECT_OUT | ok  : clock 1500 ms: the sea pixel is the sheet's interior texel of frame 1 | at-1500-ms-frame-1-again-mv-order-0-1-2-1
+EXPECT_OUT | ok  : MV order 0,1,2,1: the whole frame at 500 ms equals the frame at 1500 ms | the-whole-frame-repeats-in-mv-order
+EXPECT_OUT | ok  : a pixel INSIDE the page is the same with and without water | the-land-is-untouched
+CASE    | negative-renderer-without-water
+ENV | BV2D_BIN | $T/r2d_nowater
+RUN | $T/wtest | $T/g2 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-water
+EXPECT_OUT | FAIL: clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animated-pixel-check-fails-without-water
+EXPECT_OUT | FAIL: it animates: frames 0 and 2 differ over a 48x48 patch (0 of 2304 pixels) | NEGATIVE-no-animation-without-water

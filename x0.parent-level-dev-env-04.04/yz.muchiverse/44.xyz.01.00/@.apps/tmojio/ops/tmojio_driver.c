@@ -285,6 +285,12 @@ static void pick_one(const char *ui) {
     handle(cmd);
 }
 static void take_all(int n) { for (int i = 0; i < nkui; i++) possess_write(kui[i], n); active_ = n; }
+/* WATER tick (2026-12-28): the 2D painter picks the water frame from the clock (MV's 0,1,2,1 every 500 ms) but only repaints when asked, so while the page has a water.pdl the driver nudges every VISIBLE Tmojio window twice a second. A minimized window is skipped (house CPU pitfall 37: a per-page clock follows the window's visibility, read from its registry row), and a page with no water.pdl costs nothing. */
+static int win_visible(const char *ui) { char sd[Q], pp[Q + 40], pb[24] = "", rg[P + 80], row[400]; state_of(ui, sd, sizeof sd); char *sl = strrchr(sd, '/'); if (!sl) return 0; *sl = 0; snprintf(pp, sizeof pp, "%s/module_parent.pid", sd); FILE *f = fopen(pp, "r"); if (!f) return 0; if (!fgets(pb, sizeof pb, f)) { fclose(f); return 0; } fclose(f); long w = atol(pb); if (w <= 1) return 0;
+    snprintf(rg, sizeof rg, "%s/#.desktop/livedesk_hq_windows_%ld.txt", HOUSE, w); f = fopen(rg, "r"); if (!f) return 0; row[0] = 0; if (!fgets(row, sizeof row, f)) row[0] = 0; fclose(f); return strstr(row, "|minimized=0|") != NULL; }
+static void water_tick(void) { static long next, chk; static int on; long t = now_ms(); if (t < next) return; next = t + 500;
+    if (t - chk > 5000 || !chk) { chk = t; char wp[P + 32]; snprintf(wp, sizeof wp, "%s", DESK); char *sl = strrchr(wp, '/'); on = 0; if (sl) { snprintf(sl + 1, sizeof wp - (size_t)(sl + 1 - wp), "water.pdl"); on = access(wp, R_OK) == 0; } }
+    if (!on) return; if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) if (win_visible(kui[i])) nudge_ui(kui[i]); }
 static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); }
     if (mode_ == 1 && cur_ui[0]) { char mp[Q + 64], ep[Q + 64]; range_files(cur_ui, mp, ep, sizeof mp); if (access(ep, F_OK)) { mode_ = 0; pend_x = pend_y = -1; msg[0] = 0; project(); dirty = 1; } }   /* Esc closed the house range: the Move is cancelled */
 }
@@ -311,6 +317,7 @@ int main(int argc, char **argv) {
         if (have_ && run && !over_ && now_ms() >= ck_next) { ck_next = now_ms() + 1000; clock_poll(); }
         if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); }
         if (have_ && running()) poll_keys();
+        water_tick();
         if (dirty) publish();
         usleep(run && have_ && !over_ ? 100000 : 250000);
     }

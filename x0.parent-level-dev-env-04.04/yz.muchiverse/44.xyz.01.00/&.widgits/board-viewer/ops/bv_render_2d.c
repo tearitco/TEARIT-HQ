@@ -1526,6 +1526,33 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
     for (int i = 0; i < nsh; i++) free(shs[i].px);
 }
 
+/* WATER (2026-12-28, owner: "the blue is water, get that animated using RPG Maker MV animation tiles"): the flat blue (90,150,210) that fills every cell outside a cells page, or with an empty tile, becomes ANIMATED WATER when the page opts in with <desk>/water.pdl:
+ *   WATER | sheet | World_A1          an RPG Maker MV A1 tileset in #.NNEST_ASSETS/rmmv-www-img/tilesets/ (found by walking up from the desk), or  WATER | path | /abs/file.png
+ *   WATER | kind  | 0                 which water autotile of the sheet: 0 top-left, 1 below it, 2 and 3 the right-hand pair (default 0)
+ * No file, an unreadable sheet or a bad row = the flat blue as before (every other game is unchanged).
+ * How MV draws it (rpg_core.js Tilemap): an A1 water autotile is a 2x3-tile block (48 px tiles) repeated THREE times to the right, 96 px apart, one per animation frame; the open-water interior (shape 0 of FLOOR_AUTOTILE_TABLE) is four 24 px quarters of that block, source quarter coordinates (2,4)(1,4)(2,3)(1,3) of the block going to the four corners of the tile; the frame shown is [0,1,2,1][(time / 500 ms) % 4], MV's own 30 ticks per step. BV2D_NOW_MS overrides the clock (tests). */
+static int g_water_ok = -1, g_water_fr = 0; static unsigned char g_water_px[3][48 * 48 * 4];   /* g_water_fr: the frame is chosen ONCE per run (a per-pixel clock read + getenv cost 1.4 s of CPU on a 1617 x 795 frame in the live session, measured 2026-12-28) */
+static long long p2d_now_ms(void) { const char *e = getenv("BV2D_NOW_MS"); if (e && *e) return atoll(e); struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000; }
+static int p2d_water_frame(void) { static const int seq[4] = { 0, 1, 2, 1 }; return seq[(p2d_now_ms() / 500) % 4]; }
+static void p2d_water_prepare(const char *dd) {
+    g_water_fr = p2d_water_frame(); if (g_water_ok >= 0) return; g_water_ok = 0; char p[PATH_BUF], ln[400], sheet[64] = "", path[PATH_BUF] = ""; int kind = 0; snprintf(p, sizeof(p), "%s/water.pdl", dd); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { if (ln[0] == '#') continue; char *a = strchr(ln, '|'); if (!a || strncmp(ln, "WATER", 5)) continue; char *b = strchr(a + 1, '|'); if (!b) continue; *b = 0; char *k = a + 1, *v = b + 1; while (*k == ' ') k++; char *e = k + strlen(k); while (e > k && e[-1] == ' ') *--e = 0; while (*v == ' ') v++; v[strcspn(v, "\r\n")] = 0; e = v + strlen(v); while (e > v && e[-1] == ' ') *--e = 0;
+        if (!strcmp(k, "sheet") && !strchr(v, '/') && strlen(v) < sizeof sheet) snprintf(sheet, sizeof sheet, "%s", v); else if (!strcmp(k, "path")) snprintf(path, sizeof path, "%s", v); else if (!strcmp(k, "kind")) kind = atoi(v); }
+    fclose(f); if (kind < 0 || kind > 3) return;
+    if (!path[0] && sheet[0]) { char dirn[PATH_BUF]; snprintf(dirn, sizeof dirn, "%s", dd); for (int up = 0; up < 16 && !path[0]; up++) { char *sl = strrchr(dirn, '/'); if (!sl) break; *sl = 0; char c[PATH_BUF]; snprintf(c, sizeof c, "%s/#.NNEST_ASSETS/rmmv-www-img/tilesets/%s.png", dirn, sheet); if (access(c, R_OK) == 0) snprintf(path, sizeof path, "%s", c); } }
+    if (!path[0]) return; unsigned char *px = NULL; int w = 0, h = 0; if (!load_rgba_png(path, &px, &w, &h) || !px) return;
+    int bx = kind >= 2 ? 6 : 0, by = (kind & 1) * 3; static const int q[4][4] = { { 2, 4, 0, 0 }, { 1, 4, 24, 0 }, { 2, 3, 0, 24 }, { 1, 3, 24, 24 } };   /* source quarter x,y (24 px units), destination x,y */
+    for (int fr = 0; fr < 3; fr++) for (int i = 0; i < 4; i++) { int sx0 = (bx + fr * 2) * 48 + q[i][0] * 24, sy0 = by * 48 + q[i][1] * 24; if (sx0 + 24 > w || sy0 + 24 > h) { free(px); return; }
+        for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) memcpy(&g_water_px[fr][((q[i][3] + y) * 48 + q[i][2] + x) * 4], px + ((size_t)(sy0 + y) * w + sx0 + x) * 4, 4); }
+    free(px); g_water_ok = 1;
+}
+/* the sea pixel at frame pixel (x,y) when a cell is `draw` px wide: animated water, or the old flat blue */
+static void p2d_sea(unsigned char *d, int x, int y, int draw) {
+#ifndef BV_2D_NO_WATER   /* negative-test build: the flat blue only */
+    if (g_water_ok == 1 && draw > 0) { const unsigned char *s = &g_water_px[g_water_fr][(((y % draw) * 48 / draw) * 48 + (x % draw) * 48 / draw) * 4]; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; return; }
+#endif
+    d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255;
+}
 /* Mode 0 for a desk that has cells.txt + cells.rgba but no map.png (centroid). rpg-space and Teropoly blit that atlas as the 2D picture (preview + map.png). This is the same picture, sampled straight from the atlas, so a 504-wide page does not need a 12k-pixel PNG. view_2d_style "color" is the flat grid; '\' sets that. "tiles" and an empty style are this picture. */
 static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, int zoom, int selx, int sely, int cur_z, int floor_z, int *oox, int *ooy, int *ocell, int *ocols, int *orows) {
     if (style && (strcmp(style, "color") == 0 || strcmp(style, "ascii") == 0 || strcmp(style, "emoji") == 0 || strcmp(style, "scene") == 0)) return 0;
@@ -1646,14 +1673,14 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
      * surface (the xelector at z=0 under a z=17 floor) made pass 0 blank. If pass 0 draws no tile at all, pass 1 draws the
      * surface slice. Same rule as the 3D default_current_z() comment: an empty Z-slice reads as a broken view. (2026-12-01,
      * Doom e1m1_hangar: a blank blue field in 2D while 3D drew the hangar.) */
-    int shown = 0;
+    int shown = 0; p2d_water_prepare(dd);
     for (int pass = 0; pass < 2; pass++) {
     const int slice_z = pass ? floor_z + 1 : cur_z;
     if (pass == 1 && (shown || floor_z < 0 || slice_z == cur_z)) break;
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         int cx = ox + x / draw, cy = oy + y / draw;
         unsigned char *d = px + ((size_t)y * W + x) * 4;
-        if (cx < 0 || cy < 0 || cx >= fw || cy >= fh) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; continue; }
+        if (cx < 0 || cy < 0 || cx >= fw || cy >= fh) { p2d_sea(d, x, y, draw); continue; }
         /* rpg-edit's 2D view shows one z file per level. This page stores every level in one cells.txt: the glyph's EXTRUDE is the top, and the third number is the rock under it. */
         size_t ci = (size_t)cy * fw + cx;
         int t = slot[ci];
@@ -1667,9 +1694,9 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         }
         int sx = (t % acols) * tpx, sy = (t / acols) * tpx;
         int u = (x % draw) * tpx / draw, v = (y % draw) * tpx / draw;
-        if (sy + v >= ah || sx + u >= aw) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; continue; }
+        if (sy + v >= ah || sx + u >= aw) { p2d_sea(d, x, y, draw); continue; }
         const unsigned char *s = atlas + ((size_t)(sy + v) * aw + (sx + u)) * 4;
-        if (s[3] == 0 || t == 0) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; }
+        if (s[3] == 0 || t == 0) p2d_sea(d, x, y, draw);
         else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; shown++; }
     }
     }
