@@ -1,4 +1,4 @@
-RUN | 2026-12-28 12:11 | state=all | actions=275
+RUN | 2026-12-28 12:46 | state=all | actions=275
 REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -827,7 +827,7 @@ TEST | month3 | report-help2 | OK | REPORT help2
 TEST | month3 | report-help3 | OK | REPORT help3  
 TEST | month3 | report-help4 | OK | REPORT help4  
 TEST | month3 | report-help5 | OK | REPORT help5  
-REACHED | quarter | companies=26 next=26 month=3 cash=409352 debt=0 worth=1017192 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=24 short=0 cocash=284000 shares=1000  
+REACHED | quarter | companies=26 next=26 month=3 cash=408121 debt=0 worth=1015961 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=24 short=0 cocash=284000 shares=1000  
 TEST | quarter | report-file | OK | REPORT file  
 TEST | quarter | size | OK | SIZE 1  
 TEST | quarter | report-gameopt | OK | REPORT gameopt  
@@ -937,9 +937,9 @@ TEST | quarter | buy-10 | OK | BUY NIMB 100 2777
 TEST | quarter | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | quarter | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | quarter | buy-0 | OK | BUY NIMB 144 2798  
-TEST | quarter | borrow-25 | OK | BORROW 254298  
-TEST | quarter | borrow-50 | OK | BORROW 508596  
-TEST | quarter | borrow-100 | OK | BORROW 1017192  
+TEST | quarter | borrow-25 | OK | BORROW 253990  
+TEST | quarter | borrow-50 | OK | BORROW 507980  
+TEST | quarter | borrow-100 | OK | BORROW 1015961  
 TEST | quarter | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | quarter | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | quarter | repay-100 | REFUSED | dsr_op: You owe nothing.  
@@ -1103,7 +1103,7 @@ TEST | quarter | report-help2 | OK | REPORT help2
 TEST | quarter | report-help3 | OK | REPORT help3  
 TEST | quarter | report-help4 | OK | REPORT help4  
 TEST | quarter | report-help5 | OK | REPORT help5  
-REACHED | longrun | companies=26 next=26 month=14 cash=414192 debt=0 worth=1008102 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=24 short=0 cocash=372000 shares=1000  
+REACHED | longrun | companies=26 next=26 month=14 cash=408412 debt=0 worth=1002322 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=24 short=0 cocash=372000 shares=1000  
 TEST | longrun | report-file | OK | REPORT file  
 TEST | longrun | size | OK | SIZE 1  
 TEST | longrun | report-gameopt | OK | REPORT gameopt  
@@ -1212,10 +1212,10 @@ TEST | longrun | buy-5 | OK | BUY NIMB 50 2546
 TEST | longrun | buy-10 | OK | BUY NIMB 100 2698  
 TEST | longrun | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | longrun | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
-TEST | longrun | buy-0 | OK | BUY NIMB 150 2724  
-TEST | longrun | borrow-25 | OK | BORROW 252025  
-TEST | longrun | borrow-50 | OK | BORROW 504051  
-TEST | longrun | borrow-100 | OK | BORROW 1008102  
+TEST | longrun | buy-0 | OK | BUY NIMB 148 2719  
+TEST | longrun | borrow-25 | OK | BORROW 250580  
+TEST | longrun | borrow-50 | OK | BORROW 501161  
+TEST | longrun | borrow-100 | OK | BORROW 1002322  
 TEST | longrun | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | longrun | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | longrun | repay-100 | REFUSED | dsr_op: You owe nothing.  
@@ -7727,7 +7727,7 @@ TEST | custom | report-help2 | OK | REPORT help2
 TEST | custom | report-help3 | OK | REPORT help3  
 TEST | custom | report-help4 | OK | REPORT help4  
 TEST | custom | report-help5 | OK | REPORT help5  
-REACHED | switches | companies=26 next=26 month=8 cash=497587077 debt=0 worth=500400737 pick=NIMB price=3008 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=297000 shares=1000  
+REACHED | switches | companies=26 next=26 month=8 cash=497571306 debt=0 worth=500384966 pick=NIMB price=3008 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=297000 shares=1000  
 TEST | switches | report-file | OK | REPORT file  
 TEST | switches | size | OK | SIZE 1  
 TEST | switches | report-gameopt | OK | REPORT gameopt  
@@ -7837,9 +7837,9 @@ TEST | switches | buy-10 | OK | BUY NIMB 100 3188
 TEST | switches | buy-25 | OK | BUY NIMB 250 3278  
 TEST | switches | buy-50 | OK | BUY NIMB 500 3429  
 TEST | switches | buy-0 | OK | BUY NIMB 500 3429  
-TEST | switches | borrow-25 | OK | BORROW 125100184  
-TEST | switches | borrow-50 | OK | BORROW 250200368  
-TEST | switches | borrow-100 | OK | BORROW 500400737  
+TEST | switches | borrow-25 | OK | BORROW 125096241  
+TEST | switches | borrow-50 | OK | BORROW 250192483  
+TEST | switches | borrow-100 | OK | BORROW 500384966  
 TEST | switches | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | switches | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | switches | repay-100 | REFUSED | dsr_op: You owe nothing.  
