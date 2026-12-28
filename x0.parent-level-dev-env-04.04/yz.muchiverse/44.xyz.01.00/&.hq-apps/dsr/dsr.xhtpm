@@ -275,10 +275,16 @@
 <repeat count="${show_go}" bind="go">
 <row class="toolbar ${tc}">
 <item label="Economy: ${econ_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-mode'"/>
-<item label="Universe: ${uni_name}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-universe'"/>
+<item label="World Screen" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-world'"/>
+</row>
+</repeat>
+<repeat count="${show_cu}" bind="cu">
+<row class="toolbar ${tc}">
+<item label="Universe: ${uni_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-universe'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="World Supply and Demand" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-world'"/>
+<item label="People: ${pop_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-people'"/>
+<item label="Reserves: ${res_name}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-resources'"/>
 </row>
 </repeat>
 <repeat count="${show_pf}" bind="pf">

@@ -58,6 +58,7 @@ static void write_small_file(const char *path, const char *content) {
 }
 
 /* "-12.34" from cents. Four slots so one format call can use several. */
+static const char *dsr_pct(int v, int slot) { static char b[2][16]; if (v) snprintf(b[slot], sizeof(b[slot]), "%d%%", v); else snprintf(b[slot], sizeof(b[slot]), "default"); return b[slot]; }
 static const char *money(long long v) {
     static char b[4][32]; static int k; char *s = b[k = (k + 1) % 4]; long long a = v < 0 ? -v : v;
     snprintf(s, 32, "%s%lld.%02lld", v < 0 ? "-" : "", a / 100, a % 100);
@@ -425,12 +426,12 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "GAME OPTIONS";
         LINE("Next new game starts with %d companies (Companies button).", d->next_n);
         LINE("Ticker speed %d (Settings button).", d->speed);
-        LINE("Next economy: %s%s%s.", d->econ_next ? "Supply and demand, " : "Classic", d->econ_next ? d->uni_next : "", d->econ_next ? " universe" : "");
+        LINE("Next economy: %s%s%s.", d->econ_next ? "Custom, " : "Classic", d->econ_next ? d->uni_next : "", d->econ_next ? " universe" : "");
         LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
     
 } else if (!strcmp(d->report, "world")) {      /* supply and demand, one line a good: a year's rate, stock, price */
         static char t[64]; *title = "WORLD SUPPLY AND DEMAND";
-        if (!d->w.on) { LINE("This game has the classic economy."); LINE("Game Options: choose Supply and demand, then New."); }
+        if (!d->w.on) { LINE("This game has the classic economy."); LINE("Game Options: set Economy to Custom, then New."); }
         else { const WbWorld *w = &d->w; snprintf(t, sizeof(t), "%s: %lld.%02lld BILLION PEOPLE", w->name, w->people_k / 1000000, w->people_k / 10000 % 100); *title = t;
             LINE("Made / used a year, months of stock, price:");
             for (int k = 0; k < WB_GOODS; k++) { const WbGood *g = &w->g[k]; long long made = g->use0 * g->sup / 1000, used = g->use0 * g->dem / 1000, cov = g->stock * 10 / g->dem;
@@ -648,7 +649,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "pilot=%s\n", !dsr_control(&d, c) ? "Off" : c->ceo ? "Off, you are CEO" : dsr_piloted(&d, c) ? "On" : "Off");
     }
 off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsweep_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], d.sweep ? "Yes" : "No", !strcmp(d.report, "settings"));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_go=%d\necon_name=%s\nuni_name=%s\n", !strcmp(d.report, "gameopt"), d.econ_next ? "Supply and demand" : "Classic", d.uni_next[0] ? d.uni_next : "Earth");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_go=%d\necon_name=%s\nshow_cu=%d\nuni_name=%s\npop_name=%s\nres_name=%s\n", !strcmp(d.report, "gameopt"), d.econ_next ? "Custom" : "Classic", !strcmp(d.report, "gameopt") && d.econ_next, d.uni_next[0] ? d.uni_next : "Earth", dsr_pct(d.pop_next, 0), dsr_pct(d.res_next, 1));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7) && c->kind != 3, !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB];

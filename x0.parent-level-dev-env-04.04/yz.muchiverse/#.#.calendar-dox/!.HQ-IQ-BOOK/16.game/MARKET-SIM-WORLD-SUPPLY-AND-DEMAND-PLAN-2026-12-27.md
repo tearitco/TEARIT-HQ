@@ -101,11 +101,11 @@ House rules it must keep: every change to game state is a ledger row (no ghost d
 
 ## 8. Step 1 as built (2026-12-27)
 
-- **Mode:** Game Options, `Economy: Classic / Supply and demand`, and `Universe:`; both apply to the next new game. Classic is unchanged.
+- **Modes (owner: "classic or custom"):** Game Options, `Economy: Classic / Custom`. Classic is unchanged. Custom shows `Universe:`, `People:` (default, 50, 100, 150, 200, 300%) and `Reserves:` (default, 25, 50, 100, 200, 400%; oil and metals still underground only). All apply to the next new game.
 - **Universe file:** `44.xyz.01.00/&.hq-apps/dsr/universe.pdl`: people and growth, and for each of crude oil, gold, silver, wheat and corn the yearly output and use, months of stock, years of reserves, build delay and demand response, with sources. Universes in it: Earth (default), Crowded, Lean, Rich; add a `UNI` line for your own.
 - **Ledger:** a new game copies the chosen universe into `WORLD`, `WFLAT` and `WGOOD` rows, so a saved game keeps its world even if the file changes.
 - **Balance:** `&.widgits/_shared-lib/world_balance.c` (integer, text-included by the desk; meant for WSR preferred too). The five commodity prices head for the price the world's stocks give.
-- **Screen:** World Supply and Demand (under Game Options).
+- **Screen:** World Screen (under Game Options) shows the world supply and demand.
 - **Tested:** desk cases `classic-game-has-no-world` and `supply-*`: the universe reaches the ledger; with half the wheat crop, stock falls from 4.1 to 0.9 months, the price rises from 5.00 to 8.72 and planting goes from 411 to 655 in ten months. A 50-year run of each universe stayed between 0.3x and 3x of the usual prices; Lean runs its mines and wells down and metals roughly double.
 - **Not yet:** companies' earnings do not follow the world; no jobs, wages, homes or regions; money is not yet conserved between buyers and sellers.
 

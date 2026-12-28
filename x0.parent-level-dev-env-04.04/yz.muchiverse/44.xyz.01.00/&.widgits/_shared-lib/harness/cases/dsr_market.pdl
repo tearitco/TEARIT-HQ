@@ -1288,3 +1288,46 @@ MKDIR   | state
 RUN | $T/op | report-start | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | show_nw=1 | new-game-and-open-are-offered
+CASE    | custom-people-and-reserves-reach-the-new-world
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | econ-mode | $T
+RUN | $T/op | econ-people | $T
+RUN | $T/op | econ-resources | $T
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | WORLD\pEarth\p8231\p500\p85\p250 | half-the-people-and-a-quarter-of-the-reserves
+CASE    | custom-setting-steps-back-to-default
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | econ-people | $T
+RUN | $T/op | econ-people | $T
+RUN | $T/op | econ-people | $T
+RUN | $T/op | econ-people | $T
+RUN | $T/op | econ-people | $T
+RUN | $T/op | econ-people | $T
+EXPECT_HAS | state/ledger.txt | ECON\p0\pEarth\p0\p0 | six-presses-is-default-again
+CASE    | custom-screen-shows-its-settings
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | econ-mode | $T
+RUN | $T/op | econ-people | $T
+RUN | $T/op | report-gameopt | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | econ_name=Custom | the-mode-is-called-custom
+EXPECT_HAS | state/ui.txt | pop_name=50% | the-chosen-percent
+EXPECT_HAS | state/ui.txt | res_name=default | left-alone

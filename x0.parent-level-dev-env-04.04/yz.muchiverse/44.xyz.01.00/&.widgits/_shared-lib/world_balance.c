@@ -84,8 +84,9 @@ static int wb_next_universe(const char *path, const char *cur, char *out, size_t
     fclose(f); if (!first[0]) return 0;
     snprintf(out, n, "%s", first); return 1;
 }
-/* the ledger rows that start a game in that universe (an unknown name takes the first one); 0 if the file is missing a part */
-static int wb_universe_rows(const char *path, const char *uni, char *out, size_t n) {
+/* the ledger rows that start a game in that universe (an unknown name takes the first one); 0 if the file is missing a part.
+   people and resources, in percent, replace the universe's own figures when not 0. */
+static int wb_universe_rows(const char *path, const char *uni, int people_pct, int resources_pct, char *out, size_t n) {
     FILE *f = fopen(path, "r"); if (!f) return 0;
     char ln[256], name[16] = "", t[16], goods[WB_GOODS * 96] = ""; long long people = 0, growth = 0, flat = 0, sc = 0, rv = 0, ds = 0, sw = 0, a, b, c, d; int ng = 0;
     while (fgets(ln, sizeof(ln), f)) {
@@ -96,5 +97,7 @@ static int wb_universe_rows(const char *path, const char *uni, char *out, size_t
     }
     fclose(f);
     if (!people || !name[0] || ng < WB_GOODS) return 0;
+    if (people_pct) sc = people_pct * 10;
+    if (resources_pct) rv = resources_pct * 10;
     return snprintf(out, n, "WORLD|%s|%lld|%lld|%lld|%lld|%lld|%lld\nWFLAT|%lld%s", name, people, sc, growth, rv, ds, sw, flat, goods) < (int)n;
 }
