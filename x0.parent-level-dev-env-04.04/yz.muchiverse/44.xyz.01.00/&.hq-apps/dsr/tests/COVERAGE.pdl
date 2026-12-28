@@ -1,4 +1,4 @@
-RUN | 2026-12-27 17:54 | state=all | actions=248
+RUN | 2026-12-27 18:51 | state=all | actions=254
 REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -41,6 +41,11 @@ TEST | fresh | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | fresh | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | fresh | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | fresh | report-world | OK | REPORT world  
+TEST | fresh | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | fresh | econ-people | OK | ECON 0 Earth 50 0  
+TEST | fresh | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | fresh | sweep | OK | SWEEP 1  
 TEST | fresh | look | OK | LOOK 2  
 TEST | fresh | set-5 | OK | SET 5 1  
@@ -78,6 +83,7 @@ TEST | fresh | filt-6 | OK | FILT 6
 TEST | fresh | filt-10 | OK | FILT 10  
 TEST | fresh | filt-11 | OK | FILT 11  
 TEST | fresh | filt-7 | OK | FILT 7  
+TEST | fresh | filt-13 | OK | FILT 13  
 TEST | fresh | filt-12 | OK | FILT 12  
 TEST | fresh | report-results | OK | REPORT results  
 TEST | fresh | filt-x | OK | FILT -1  
@@ -290,6 +296,11 @@ TEST | control | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | control | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | control | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | control | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | control | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | control | report-world | OK | REPORT world  
+TEST | control | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | control | econ-people | OK | ECON 0 Earth 50 0  
+TEST | control | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | control | sweep | OK | SWEEP 1  
 TEST | control | look | OK | LOOK 2  
 TEST | control | set-5 | OK | SET 5 1  
@@ -327,6 +338,7 @@ TEST | control | filt-6 | OK | FILT 6
 TEST | control | filt-10 | OK | FILT 10  
 TEST | control | filt-11 | OK | FILT 11  
 TEST | control | filt-7 | OK | FILT 7  
+TEST | control | filt-13 | OK | FILT 13  
 TEST | control | filt-12 | OK | FILT 12  
 TEST | control | report-results | OK | REPORT results  
 TEST | control | filt-x | OK | FILT -1  
@@ -539,6 +551,11 @@ TEST | month3 | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | month3 | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | month3 | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | month3 | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | month3 | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | month3 | report-world | OK | REPORT world  
+TEST | month3 | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | month3 | econ-people | OK | ECON 0 Earth 50 0  
+TEST | month3 | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | month3 | sweep | OK | SWEEP 1  
 TEST | month3 | look | OK | LOOK 2  
 TEST | month3 | set-5 | OK | SET 5 1  
@@ -576,6 +593,7 @@ TEST | month3 | filt-6 | OK | FILT 6
 TEST | month3 | filt-10 | OK | FILT 10  
 TEST | month3 | filt-11 | OK | FILT 11  
 TEST | month3 | filt-7 | OK | FILT 7  
+TEST | month3 | filt-13 | OK | FILT 13  
 TEST | month3 | filt-12 | OK | FILT 12  
 TEST | month3 | report-results | OK | REPORT results  
 TEST | month3 | filt-x | OK | FILT -1  
@@ -788,6 +806,11 @@ TEST | quarter | swap-l-p | OK | SWAP NIMB l 0 2624000 725
 TEST | quarter | swap-s-r | OK | SWAP NIMB s 1 2624000 650  
 TEST | quarter | swap-s-p | OK | SWAP NIMB s 0 2624000 650  
 TEST | quarter | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | quarter | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | quarter | report-world | OK | REPORT world  
+TEST | quarter | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | quarter | econ-people | OK | ECON 0 Earth 50 0  
+TEST | quarter | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | quarter | sweep | OK | SWEEP 1  
 TEST | quarter | look | OK | LOOK 2  
 TEST | quarter | set-5 | OK | SET 5 1  
@@ -825,6 +848,7 @@ TEST | quarter | filt-6 | OK | FILT 6
 TEST | quarter | filt-10 | OK | FILT 10  
 TEST | quarter | filt-11 | OK | FILT 11  
 TEST | quarter | filt-7 | OK | FILT 7  
+TEST | quarter | filt-13 | OK | FILT 13  
 TEST | quarter | filt-12 | OK | FILT 12  
 TEST | quarter | report-results | OK | REPORT results  
 TEST | quarter | filt-x | OK | FILT -1  
@@ -1037,6 +1061,11 @@ TEST | longrun | swap-l-p | OK | SWAP NIMB l 0 2712000 804
 TEST | longrun | swap-s-r | OK | SWAP NIMB s 1 2712000 729  
 TEST | longrun | swap-s-p | OK | SWAP NIMB s 0 2712000 729  
 TEST | longrun | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | longrun | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | longrun | report-world | OK | REPORT world  
+TEST | longrun | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | longrun | econ-people | OK | ECON 0 Earth 50 0  
+TEST | longrun | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | longrun | sweep | OK | SWEEP 1  
 TEST | longrun | look | OK | LOOK 2  
 TEST | longrun | set-5 | OK | SET 5 1  
@@ -1074,6 +1103,7 @@ TEST | longrun | filt-6 | OK | FILT 6
 TEST | longrun | filt-10 | OK | FILT 10  
 TEST | longrun | filt-11 | OK | FILT 11  
 TEST | longrun | filt-7 | OK | FILT 7  
+TEST | longrun | filt-13 | OK | FILT 13  
 TEST | longrun | filt-12 | OK | FILT 12  
 TEST | longrun | report-results | OK | REPORT results  
 TEST | longrun | filt-x | OK | FILT -1  
@@ -1286,6 +1316,11 @@ TEST | debt | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | debt | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | debt | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | debt | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | debt | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | debt | report-world | OK | REPORT world  
+TEST | debt | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | debt | econ-people | OK | ECON 0 Earth 50 0  
+TEST | debt | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | debt | sweep | OK | SWEEP 1  
 TEST | debt | look | OK | LOOK 2  
 TEST | debt | set-5 | OK | SET 5 1  
@@ -1323,6 +1358,7 @@ TEST | debt | filt-6 | OK | FILT 6
 TEST | debt | filt-10 | OK | FILT 10  
 TEST | debt | filt-11 | OK | FILT 11  
 TEST | debt | filt-7 | OK | FILT 7  
+TEST | debt | filt-13 | OK | FILT 13  
 TEST | debt | filt-12 | OK | FILT 12  
 TEST | debt | report-results | OK | REPORT results  
 TEST | debt | filt-x | OK | FILT -1  
@@ -1535,6 +1571,11 @@ TEST | bank | swap-l-p | OK | SWAP HOLW l 0 2390000 725
 TEST | bank | swap-s-r | OK | SWAP HOLW s 1 2390000 650  
 TEST | bank | swap-s-p | OK | SWAP HOLW s 0 2390000 650  
 TEST | bank | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | bank | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | bank | report-world | OK | REPORT world  
+TEST | bank | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | bank | econ-people | OK | ECON 0 Earth 50 0  
+TEST | bank | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | bank | sweep | OK | SWEEP 1  
 TEST | bank | look | OK | LOOK 2  
 TEST | bank | set-5 | OK | SET 5 1  
@@ -1572,6 +1613,7 @@ TEST | bank | filt-6 | OK | FILT 6
 TEST | bank | filt-10 | OK | FILT 10  
 TEST | bank | filt-11 | OK | FILT 11  
 TEST | bank | filt-7 | OK | FILT 7  
+TEST | bank | filt-13 | OK | FILT 13  
 TEST | bank | filt-12 | OK | FILT 12  
 TEST | bank | report-results | OK | REPORT results  
 TEST | bank | filt-x | OK | FILT -1  
@@ -1784,6 +1826,11 @@ TEST | insurer | swap-l-p | OK | SWAP BRAM l 0 3350000 725
 TEST | insurer | swap-s-r | OK | SWAP BRAM s 1 3350000 650  
 TEST | insurer | swap-s-p | OK | SWAP BRAM s 0 3350000 650  
 TEST | insurer | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | insurer | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | insurer | report-world | OK | REPORT world  
+TEST | insurer | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | insurer | econ-people | OK | ECON 0 Earth 50 0  
+TEST | insurer | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | insurer | sweep | OK | SWEEP 1  
 TEST | insurer | look | OK | LOOK 2  
 TEST | insurer | set-5 | OK | SET 5 1  
@@ -1821,6 +1868,7 @@ TEST | insurer | filt-6 | OK | FILT 6
 TEST | insurer | filt-10 | OK | FILT 10  
 TEST | insurer | filt-11 | OK | FILT 11  
 TEST | insurer | filt-7 | OK | FILT 7  
+TEST | insurer | filt-13 | OK | FILT 13  
 TEST | insurer | filt-12 | OK | FILT 12  
 TEST | insurer | report-results | OK | REPORT results  
 TEST | insurer | filt-x | OK | FILT -1  
@@ -2033,6 +2081,11 @@ TEST | second | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than
 TEST | second | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | second | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | second | report-world | OK | REPORT world  
+TEST | second | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | second | econ-people | OK | ECON 0 Earth 50 0  
+TEST | second | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | second | sweep | OK | SWEEP 1  
 TEST | second | look | OK | LOOK 2  
 TEST | second | set-5 | OK | SET 5 1  
@@ -2070,6 +2123,7 @@ TEST | second | filt-6 | OK | FILT 6
 TEST | second | filt-10 | OK | FILT 10  
 TEST | second | filt-11 | OK | FILT 11  
 TEST | second | filt-7 | OK | FILT 7  
+TEST | second | filt-13 | OK | FILT 13  
 TEST | second | filt-12 | OK | FILT 12  
 TEST | second | report-results | OK | REPORT results  
 TEST | second | filt-x | OK | FILT -1  
@@ -2282,6 +2336,11 @@ TEST | broke | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | broke | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | broke | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | broke | report-world | OK | REPORT world  
+TEST | broke | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | broke | econ-people | OK | ECON 0 Earth 50 0  
+TEST | broke | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | broke | sweep | OK | SWEEP 1  
 TEST | broke | look | OK | LOOK 2  
 TEST | broke | set-5 | OK | SET 5 1  
@@ -2319,6 +2378,7 @@ TEST | broke | filt-6 | OK | FILT 6
 TEST | broke | filt-10 | OK | FILT 10  
 TEST | broke | filt-11 | OK | FILT 11  
 TEST | broke | filt-7 | OK | FILT 7  
+TEST | broke | filt-13 | OK | FILT 13  
 TEST | broke | filt-12 | OK | FILT 12  
 TEST | broke | report-results | OK | REPORT results  
 TEST | broke | filt-x | OK | FILT -1  
@@ -2531,6 +2591,11 @@ TEST | rich | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | rich | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | rich | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | rich | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | rich | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | rich | report-world | OK | REPORT world  
+TEST | rich | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | rich | econ-people | OK | ECON 0 Earth 50 0  
+TEST | rich | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | rich | sweep | OK | SWEEP 1  
 TEST | rich | look | OK | LOOK 2  
 TEST | rich | set-5 | OK | SET 5 1  
@@ -2568,6 +2633,7 @@ TEST | rich | filt-6 | OK | FILT 6
 TEST | rich | filt-10 | OK | FILT 10  
 TEST | rich | filt-11 | OK | FILT 11  
 TEST | rich | filt-7 | OK | FILT 7  
+TEST | rich | filt-13 | OK | FILT 13  
 TEST | rich | filt-12 | OK | FILT 12  
 TEST | rich | report-results | OK | REPORT results  
 TEST | rich | filt-x | OK | FILT -1  
@@ -2780,6 +2846,11 @@ TEST | wholly | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | wholly | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | wholly | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | wholly | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | wholly | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | wholly | report-world | OK | REPORT world  
+TEST | wholly | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | wholly | econ-people | OK | ECON 0 Earth 50 0  
+TEST | wholly | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | wholly | sweep | OK | SWEEP 1  
 TEST | wholly | look | OK | LOOK 2  
 TEST | wholly | set-5 | OK | SET 5 1  
@@ -2817,6 +2888,7 @@ TEST | wholly | filt-6 | OK | FILT 6
 TEST | wholly | filt-10 | OK | FILT 10  
 TEST | wholly | filt-11 | OK | FILT 11  
 TEST | wholly | filt-7 | OK | FILT 7  
+TEST | wholly | filt-13 | OK | FILT 13  
 TEST | wholly | filt-12 | OK | FILT 12  
 TEST | wholly | report-results | OK | REPORT results  
 TEST | wholly | filt-x | OK | FILT -1  
@@ -3029,6 +3101,11 @@ TEST | subsidiary | swap-l-p | OK | SWAP PEPR l 0 2900000 725
 TEST | subsidiary | swap-s-r | OK | SWAP PEPR s 1 2900000 650  
 TEST | subsidiary | swap-s-p | OK | SWAP PEPR s 0 2900000 650  
 TEST | subsidiary | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | subsidiary | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | subsidiary | report-world | OK | REPORT world  
+TEST | subsidiary | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | subsidiary | econ-people | OK | ECON 0 Earth 50 0  
+TEST | subsidiary | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | subsidiary | sweep | OK | SWEEP 1  
 TEST | subsidiary | look | OK | LOOK 2  
 TEST | subsidiary | set-5 | OK | SET 5 1  
@@ -3066,6 +3143,7 @@ TEST | subsidiary | filt-6 | OK | FILT 6
 TEST | subsidiary | filt-10 | OK | FILT 10  
 TEST | subsidiary | filt-11 | OK | FILT 11  
 TEST | subsidiary | filt-7 | OK | FILT 7  
+TEST | subsidiary | filt-13 | OK | FILT 13  
 TEST | subsidiary | filt-12 | OK | FILT 12  
 TEST | subsidiary | report-results | OK | REPORT results  
 TEST | subsidiary | filt-x | OK | FILT -1  
@@ -3278,6 +3356,11 @@ TEST | holdings | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | holdings | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | holdings | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | holdings | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | holdings | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | holdings | report-world | OK | REPORT world  
+TEST | holdings | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | holdings | econ-people | OK | ECON 0 Earth 50 0  
+TEST | holdings | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | holdings | sweep | OK | SWEEP 1  
 TEST | holdings | look | OK | LOOK 2  
 TEST | holdings | set-5 | OK | SET 5 1  
@@ -3315,6 +3398,7 @@ TEST | holdings | filt-6 | OK | FILT 6
 TEST | holdings | filt-10 | OK | FILT 10  
 TEST | holdings | filt-11 | OK | FILT 11  
 TEST | holdings | filt-7 | OK | FILT 7  
+TEST | holdings | filt-13 | OK | FILT 13  
 TEST | holdings | filt-12 | OK | FILT 12  
 TEST | holdings | report-results | OK | REPORT results  
 TEST | holdings | filt-x | OK | FILT -1  
@@ -3527,6 +3611,11 @@ TEST | shorted | swap-l-p | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | shorted | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | shorted | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | shorted | report-world | OK | REPORT world  
+TEST | shorted | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | shorted | econ-people | OK | ECON 0 Earth 50 0  
+TEST | shorted | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | shorted | sweep | OK | SWEEP 1  
 TEST | shorted | look | OK | LOOK 2  
 TEST | shorted | set-5 | OK | SET 5 1  
@@ -3564,6 +3653,7 @@ TEST | shorted | filt-6 | OK | FILT 6
 TEST | shorted | filt-10 | OK | FILT 10  
 TEST | shorted | filt-11 | OK | FILT 11  
 TEST | shorted | filt-7 | OK | FILT 7  
+TEST | shorted | filt-13 | OK | FILT 13  
 TEST | shorted | filt-12 | OK | FILT 12  
 TEST | shorted | report-results | OK | REPORT results  
 TEST | shorted | filt-x | OK | FILT -1  
@@ -3776,6 +3866,11 @@ TEST | lent | swap-l-p | REFUSED | dsr_op: That company already has a swap.
 TEST | lent | swap-s-r | REFUSED | dsr_op: That company already has a swap.  
 TEST | lent | swap-s-p | REFUSED | dsr_op: That company already has a swap.  
 TEST | lent | swapx | OK | SWAPX NIMB  
+TEST | lent | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | lent | report-world | OK | REPORT world  
+TEST | lent | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | lent | econ-people | OK | ECON 0 Earth 50 0  
+TEST | lent | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | lent | sweep | OK | SWEEP 1  
 TEST | lent | look | OK | LOOK 2  
 TEST | lent | set-5 | OK | SET 5 1  
@@ -3813,6 +3908,7 @@ TEST | lent | filt-6 | OK | FILT 6
 TEST | lent | filt-10 | OK | FILT 10  
 TEST | lent | filt-11 | OK | FILT 11  
 TEST | lent | filt-7 | OK | FILT 7  
+TEST | lent | filt-13 | OK | FILT 13  
 TEST | lent | filt-12 | OK | FILT 12  
 TEST | lent | report-results | OK | REPORT results  
 TEST | lent | filt-x | OK | FILT -1  
@@ -4025,6 +4121,11 @@ TEST | bonds | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | bonds | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | bonds | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | bonds | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | bonds | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | bonds | report-world | OK | REPORT world  
+TEST | bonds | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | bonds | econ-people | OK | ECON 0 Earth 50 0  
+TEST | bonds | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | bonds | sweep | OK | SWEEP 1  
 TEST | bonds | look | OK | LOOK 2  
 TEST | bonds | set-5 | OK | SET 5 1  
@@ -4062,6 +4163,7 @@ TEST | bonds | filt-6 | OK | FILT 6
 TEST | bonds | filt-10 | OK | FILT 10  
 TEST | bonds | filt-11 | OK | FILT 11  
 TEST | bonds | filt-7 | OK | FILT 7  
+TEST | bonds | filt-13 | OK | FILT 13  
 TEST | bonds | filt-12 | OK | FILT 12  
 TEST | bonds | report-results | OK | REPORT results  
 TEST | bonds | filt-x | OK | FILT -1  
@@ -4274,6 +4376,11 @@ TEST | tycoon | swap-l-p | OK | SWAP TIDE l 0 4100000 725
 TEST | tycoon | swap-s-r | OK | SWAP TIDE s 1 4100000 650  
 TEST | tycoon | swap-s-p | OK | SWAP TIDE s 0 4100000 650  
 TEST | tycoon | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | tycoon | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | tycoon | report-world | OK | REPORT world  
+TEST | tycoon | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | tycoon | econ-people | OK | ECON 0 Earth 50 0  
+TEST | tycoon | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | tycoon | sweep | OK | SWEEP 1  
 TEST | tycoon | look | OK | LOOK 2  
 TEST | tycoon | set-5 | OK | SET 5 1  
@@ -4311,6 +4418,7 @@ TEST | tycoon | filt-6 | OK | FILT 6
 TEST | tycoon | filt-10 | OK | FILT 10  
 TEST | tycoon | filt-11 | OK | FILT 11  
 TEST | tycoon | filt-7 | OK | FILT 7  
+TEST | tycoon | filt-13 | OK | FILT 13  
 TEST | tycoon | filt-12 | OK | FILT 12  
 TEST | tycoon | report-results | OK | REPORT results  
 TEST | tycoon | filt-x | OK | FILT -1  
@@ -4523,6 +4631,11 @@ TEST | taxfree | swap-l-p | OK | SWAP PEPR l 0 2900000 725
 TEST | taxfree | swap-s-r | OK | SWAP PEPR s 1 2900000 650  
 TEST | taxfree | swap-s-p | OK | SWAP PEPR s 0 2900000 650  
 TEST | taxfree | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | taxfree | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | taxfree | report-world | OK | REPORT world  
+TEST | taxfree | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | taxfree | econ-people | OK | ECON 0 Earth 50 0  
+TEST | taxfree | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | taxfree | sweep | OK | SWEEP 1  
 TEST | taxfree | look | OK | LOOK 2  
 TEST | taxfree | set-5 | OK | SET 5 1  
@@ -4560,6 +4673,7 @@ TEST | taxfree | filt-6 | OK | FILT 6
 TEST | taxfree | filt-10 | OK | FILT 10  
 TEST | taxfree | filt-11 | OK | FILT 11  
 TEST | taxfree | filt-7 | OK | FILT 7  
+TEST | taxfree | filt-13 | OK | FILT 13  
 TEST | taxfree | filt-12 | OK | FILT 12  
 TEST | taxfree | report-results | OK | REPORT results  
 TEST | taxfree | filt-x | OK | FILT -1  
@@ -4772,6 +4886,11 @@ TEST | spin | swap-l-p | OK | SWAP NIMB l 0 7614000 725
 TEST | spin | swap-s-r | OK | SWAP NIMB s 1 7614000 650  
 TEST | spin | swap-s-p | OK | SWAP NIMB s 0 7614000 650  
 TEST | spin | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | spin | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | spin | report-world | OK | REPORT world  
+TEST | spin | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | spin | econ-people | OK | ECON 0 Earth 50 0  
+TEST | spin | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | spin | sweep | OK | SWEEP 1  
 TEST | spin | look | OK | LOOK 2  
 TEST | spin | set-5 | OK | SET 5 1  
@@ -4809,6 +4928,7 @@ TEST | spin | filt-6 | OK | FILT 6
 TEST | spin | filt-10 | OK | FILT 10  
 TEST | spin | filt-11 | OK | FILT 11  
 TEST | spin | filt-7 | OK | FILT 7  
+TEST | spin | filt-13 | OK | FILT 13  
 TEST | spin | filt-12 | OK | FILT 12  
 TEST | spin | report-results | OK | REPORT results  
 TEST | spin | filt-x | OK | FILT -1  
@@ -5021,6 +5141,11 @@ TEST | greenmail | swap-l-p | REFUSED | dsr_op: You need control: 20% and more t
 TEST | greenmail | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | greenmail | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | greenmail | report-world | OK | REPORT world  
+TEST | greenmail | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | greenmail | econ-people | OK | ECON 0 Earth 50 0  
+TEST | greenmail | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | greenmail | sweep | OK | SWEEP 1  
 TEST | greenmail | look | OK | LOOK 2  
 TEST | greenmail | set-5 | OK | SET 5 1  
@@ -5058,6 +5183,7 @@ TEST | greenmail | filt-6 | OK | FILT 6
 TEST | greenmail | filt-10 | OK | FILT 10  
 TEST | greenmail | filt-11 | OK | FILT 11  
 TEST | greenmail | filt-7 | OK | FILT 7  
+TEST | greenmail | filt-13 | OK | FILT 13  
 TEST | greenmail | filt-12 | OK | FILT 12  
 TEST | greenmail | report-results | OK | REPORT results  
 TEST | greenmail | filt-x | OK | FILT -1  
@@ -5270,6 +5396,11 @@ TEST | antitrust | swap-l-p | OK | SWAP KILN l 0 5760000 725
 TEST | antitrust | swap-s-r | OK | SWAP KILN s 1 5760000 650  
 TEST | antitrust | swap-s-p | OK | SWAP KILN s 0 5760000 650  
 TEST | antitrust | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | antitrust | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | antitrust | report-world | OK | REPORT world  
+TEST | antitrust | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | antitrust | econ-people | OK | ECON 0 Earth 50 0  
+TEST | antitrust | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | antitrust | sweep | OK | SWEEP 1  
 TEST | antitrust | look | OK | LOOK 2  
 TEST | antitrust | set-5 | OK | SET 5 1  
@@ -5307,6 +5438,7 @@ TEST | antitrust | filt-6 | OK | FILT 6
 TEST | antitrust | filt-10 | OK | FILT 10  
 TEST | antitrust | filt-11 | OK | FILT 11  
 TEST | antitrust | filt-7 | OK | FILT 7  
+TEST | antitrust | filt-13 | OK | FILT 13  
 TEST | antitrust | filt-12 | OK | FILT 12  
 TEST | antitrust | report-results | OK | REPORT results  
 TEST | antitrust | filt-x | OK | FILT -1  
@@ -5519,6 +5651,11 @@ TEST | reserve | swap-l-p | OK | SWAP NIMB l 0 2597000 725
 TEST | reserve | swap-s-r | OK | SWAP NIMB s 1 2597000 650  
 TEST | reserve | swap-s-p | OK | SWAP NIMB s 0 2597000 650  
 TEST | reserve | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | reserve | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | reserve | report-world | OK | REPORT world  
+TEST | reserve | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | reserve | econ-people | OK | ECON 0 Earth 50 0  
+TEST | reserve | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | reserve | sweep | OK | SWEEP 1  
 TEST | reserve | look | OK | LOOK 2  
 TEST | reserve | set-5 | OK | SET 5 1  
@@ -5556,6 +5693,7 @@ TEST | reserve | filt-6 | OK | FILT 6
 TEST | reserve | filt-10 | OK | FILT 10  
 TEST | reserve | filt-11 | OK | FILT 11  
 TEST | reserve | filt-7 | OK | FILT 7  
+TEST | reserve | filt-13 | OK | FILT 13  
 TEST | reserve | filt-12 | OK | FILT 12  
 TEST | reserve | report-results | OK | REPORT results  
 TEST | reserve | filt-x | OK | FILT -1  
@@ -5768,6 +5906,11 @@ TEST | putmoney | swap-l-p | REFUSED | dsr_op: You need control: 20% and more th
 TEST | putmoney | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | putmoney | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | putmoney | report-world | OK | REPORT world  
+TEST | putmoney | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | putmoney | econ-people | OK | ECON 0 Earth 50 0  
+TEST | putmoney | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | putmoney | sweep | OK | SWEEP 1  
 TEST | putmoney | look | OK | LOOK 2  
 TEST | putmoney | set-5 | OK | SET 5 1  
@@ -5805,6 +5948,7 @@ TEST | putmoney | filt-6 | OK | FILT 6
 TEST | putmoney | filt-10 | OK | FILT 10  
 TEST | putmoney | filt-11 | OK | FILT 11  
 TEST | putmoney | filt-7 | OK | FILT 7  
+TEST | putmoney | filt-13 | OK | FILT 13  
 TEST | putmoney | filt-12 | OK | FILT 12  
 TEST | putmoney | report-results | OK | REPORT results  
 TEST | putmoney | filt-x | OK | FILT -1  
@@ -5975,6 +6119,1026 @@ TEST | putmoney | report-help2 | OK | REPORT help2
 TEST | putmoney | report-help3 | OK | REPORT help3  
 TEST | putmoney | report-help4 | OK | REPORT help4  
 TEST | putmoney | report-help5 | OK | REPORT help5  
+REACHED | world | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+TEST | world | report-file | OK | REPORT file  
+TEST | world | size | OK | SIZE 1  
+TEST | world | report-gameopt | OK | REPORT gameopt  
+TEST | world | report-settings | OK | REPORT settings  
+TEST | world | report-help | OK | REPORT help  
+TEST | world | ticker | OK | CLOCK on  
+TEST | world | report-player | OK | REPORT player  
+TEST | world | report-news | OK | REPORT news  
+TEST | world | next | OK | PICK KILN  
+TEST | world | report-entity | OK | REPORT entity  
+TEST | world | report-market | OK | REPORT market  
+TEST | world | buy | OK | BUY NIMB 100 2450  
+TEST | world | report-sell | OK | REPORT sell  
+TEST | world | report-trade | OK | REPORT trade  
+TEST | world | report-manage | OK | REPORT manage  
+TEST | world | report-finance | OK | REPORT finance  
+TEST | world | report-other | OK | REPORT other  
+TEST | world | borrow | OK | BORROW 100000  
+TEST | world | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | world | end-turn | OK | TURN 1  
+TEST | world | report-misc | OK | REPORT misc  
+TEST | world | report-chart | OK | REPORT chart  
+TEST | world | report-start | OK | REPORT start  
+TEST | world | report-opengame | OK | REPORT opengame  
+TEST | world | save | REFUSED | dsr_op: No such game number.  
+TEST | world | report-saveas | OK | REPORT saveas  
+TEST | world | report-quit | OK | REPORT quit  
+TEST | world | report-off | OK | REPORT off  
+TEST | world | new | OK | NEW 26  WORLD Earth 8231 1000 85 1000 1000 80  WFLAT 55  WGOOD 0 38862 38248 20 455 36 100  WGOOD 1 3300 3300 120 200 60 500  WGOOD 2 26000 26000 120 235 60 400  WGOOD 3 844 822 41 0 12 150 
+TEST | world | saveas-1 | OK | SAVED 1  
+TEST | world | saveas-50 | OK | SAVED 50  
+TEST | world | load-1 | OK | LOADED 1  
+TEST | world | load-50 | OK | LOADED 50  
+TEST | world | load-before | OK | LOADED -1  
+TEST | world | swap-p-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | swap-p-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | swap-l-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | world | econ-mode | OK | ECON 0 Earth 0 0  
+TEST | world | report-world | OK | REPORT world  
+TEST | world | econ-universe | OK | ECON 1 Crowded 0 0  
+TEST | world | econ-people | OK | ECON 1 Earth 50 0  
+TEST | world | econ-resources | OK | ECON 1 Earth 0 25  
+TEST | world | sweep | OK | SWEEP 1  
+TEST | world | look | OK | LOOK 2  
+TEST | world | set-5 | OK | SET 5 1  
+TEST | world | set-9 | OK | SET 9 1  
+TEST | world | set-6 | OK | SET 6 1  
+TEST | world | set-3 | OK | SET 3 1  
+TEST | world | set-8 | OK | SET 8 1  
+TEST | world | speed | OK | SPEED 75  
+TEST | world | set-0 | OK | SET 0 2  
+TEST | world | set-1 | OK | SET 1 1  
+TEST | world | set-2 | OK | SET 2 1  
+TEST | world | set-4 | OK | SET 4 1  
+TEST | world | set-7 | OK | SET 7 1  
+TEST | world | report-growth | OK | REPORT growth  
+TEST | world | report-mshare | OK | REPORT mshare  
+TEST | world | report-iproj | OK | REPORT iproj  
+TEST | world | report-isum | OK | REPORT isum  
+TEST | world | report-econ | OK | REPORT econ  
+TEST | world | report-rates | OK | REPORT rates  
+TEST | world | report-ahead | OK | REPORT ahead  
+TEST | world | report-cash | OK | REPORT cash  
+TEST | world | report-losses | OK | REPORT losses  
+TEST | world | report-mcap | OK | REPORT mcap  
+TEST | world | report-search | OK | REPORT search  
+TEST | world | report-whoowns | OK | REPORT whoowns  
+TEST | world | filt-0 | OK | FILT 0  
+TEST | world | filt-1 | OK | FILT 1  
+TEST | world | filt-2 | OK | FILT 2  
+TEST | world | filt-3 | OK | FILT 3  
+TEST | world | filt-4 | OK | FILT 4  
+TEST | world | filt-8 | OK | FILT 8  
+TEST | world | filt-5 | OK | FILT 5  
+TEST | world | filt-9 | OK | FILT 9  
+TEST | world | filt-6 | OK | FILT 6  
+TEST | world | filt-10 | OK | FILT 10  
+TEST | world | filt-11 | OK | FILT 11  
+TEST | world | filt-7 | OK | FILT 7  
+TEST | world | filt-13 | OK | FILT 13  
+TEST | world | filt-12 | OK | FILT 12  
+TEST | world | report-results | OK | REPORT results  
+TEST | world | filt-x | OK | FILT -1  
+TEST | world | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | world | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | prepay | OK | PREPAY 100000  
+TEST | world | advance | REFUSED | dsr_op: You can lend only to a company you control.  
+TEST | world | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | world | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | world | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
+TEST | world | fin-startup | OK | STARTUP 200000  
+TEST | world | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
+TEST | world | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
+TEST | world | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | offer-ipo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | report-private | OK | REPORT private  
+TEST | world | fin-bonds | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | fin-bonds-big | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | world | fin-xdiv | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | world | report-liquidate | OK | REPORT liquidate  
+TEST | world | fin-spin | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | ot-lawsuit | OK | SUE NIMB 100000  
+TEST | world | rumor | OK | RUMOR NIMB  
+TEST | world | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | world | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | world | report-loans | OK | REPORT loans  
+TEST | world | change-bank | OK | LENDER STON  
+TEST | world | report-swaps | OK | REPORT swaps  
+TEST | world | report-forsale | OK | REPORT forsale  
+TEST | world | ot-less | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | ot-more | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | offer-you | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | offer-out | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | fin-liquidate | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | mgt-restruct | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | antitrust | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | report-goods | OK | REPORT goods  
+TEST | world | report-opt | OK | REPORT opt  
+TEST | world | report-fut | OK | REPORT fut  
+TEST | world | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | world | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | world | short | OK | SHORT NIMB 100  
+TEST | world | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | world | lbo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | world | sell-assets | REFUSED | dsr_op: Pick a company you control.  
+TEST | world | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | report-merge | OK | REPORT merge  
+TEST | world | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | report-cwrite | OK | REPORT cwrite  
+TEST | world | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
+TEST | world | report-research | OK | REPORT research  
+TEST | world | report-profile | OK | REPORT profile  
+TEST | world | report-earnings | OK | REPORT earnings  
+TEST | world | report-holders | OK | REPORT holders  
+TEST | world | report-coport | OK | REPORT coport  
+TEST | world | report-diagram | OK | REPORT diagram  
+TEST | world | report-credit | OK | REPORT credit  
+TEST | world | report-basis | OK | REPORT basis  
+TEST | world | report-coopt | OK | REPORT coopt  
+TEST | world | report-cofut | OK | REPORT cofut  
+TEST | world | report-cophys | OK | REPORT cophys  
+TEST | world | report-enotes | OK | REPORT enotes  
+TEST | world | report-portfolio | OK | REPORT portfolio  
+TEST | world | report-advances | OK | REPORT advances  
+TEST | world | report-options | OK | REPORT options  
+TEST | world | report-futures | OK | REPORT futures  
+TEST | world | report-physical | OK | REPORT physical  
+TEST | world | report-corps | OK | REPORT corps  
+TEST | world | report-pnotes | OK | REPORT pnotes  
+TEST | world | report-lbuy | OK | REPORT lbuy  
+TEST | world | report-lsell | OK | REPORT lsell  
+TEST | world | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | world | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | world | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | world | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | world | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | world | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | world | report-lcall | OK | REPORT lcall  
+TEST | world | report-lfreeze | OK | REPORT lfreeze  
+TEST | world | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | world | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | world | abuy-0 | OK | ABUY 0 10 8000  
+TEST | world | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | abuy-1 | OK | ABUY 1 1 120000  
+TEST | world | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | abuy-2 | OK | ABUY 2 50 1800  
+TEST | world | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | abuy-3 | OK | ABUY 3 100 500  
+TEST | world | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | abuy-4 | OK | ABUY 4 100 400  
+TEST | world | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | abuy-5 | OK | ABUY 5 1 100000  
+TEST | world | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | abuy-6 | OK | ABUY 6 1 100000  
+TEST | world | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | world | wcall-1 | OK | OPTW NIMB C 1 2450 50 10  
+TEST | world | wput-1 | OK | OPTW NIMB P 1 2450 50 10  
+TEST | world | wcall-3 | OK | OPTW NIMB C 3 2450 119 10  
+TEST | world | wput-3 | OK | OPTW NIMB P 3 2450 119 10  
+TEST | world | wcall-6 | OK | OPTW NIMB C 6 2450 192 10  
+TEST | world | wput-6 | OK | OPTW NIMB P 6 2450 192 10  
+TEST | world | wcall-12 | OK | OPTW NIMB C 12 2450 287 10  
+TEST | world | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
+TEST | world | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | world | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | world | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | world | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | world | call-1 | OK | OPT NIMB C 1 2450 50 10  
+TEST | world | call-3 | OK | OPT NIMB C 3 2450 119 10  
+TEST | world | call-6 | OK | OPT NIMB C 6 2450 192 10  
+TEST | world | call-12 | OK | OPT NIMB C 12 2450 287 10  
+TEST | world | put-1 | OK | OPT NIMB P 1 2450 50 10  
+TEST | world | put-3 | OK | OPT NIMB P 3 2450 119 10  
+TEST | world | put-6 | OK | OPT NIMB P 6 2450 192 10  
+TEST | world | put-12 | OK | OPT NIMB P 12 2450 287 10  
+TEST | world | opt-sell-call | OK | REPORT write  
+TEST | world | opt-sell-put | OK | REPORT write  
+TEST | world | fbuy-0 | OK | FUT 0 1 8000  
+TEST | world | fsell-0 | OK | FUT 0 -1 8000  
+TEST | world | fbuy-1 | OK | FUT 1 1 120000  
+TEST | world | fsell-1 | OK | FUT 1 -1 120000  
+TEST | world | fbuy-2 | OK | FUT 2 1 1800  
+TEST | world | fsell-2 | OK | FUT 2 -1 1800  
+TEST | world | fbuy-3 | OK | FUT 3 1 500  
+TEST | world | fsell-3 | OK | FUT 3 -1 500  
+TEST | world | fbuy-4 | OK | FUT 4 1 400  
+TEST | world | fsell-4 | OK | FUT 4 -1 400  
+TEST | world | report-recalls | OK | REPORT search  
+TEST | world | watch | OK | WATCH NIMB  
+TEST | world | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | world | fill | OK | WFILL all  
+TEST | world | unwatch | OK | UNWATCH all  
+TEST | world | view | OK | VIEW big  
+TEST | world | pick-NIMB | OK | PICK NIMB  
+TEST | world | pick-KILN | OK | PICK KILN  
+TEST | world | pick-HOLW | OK | PICK HOLW  
+TEST | world | pick-BRAM | OK | PICK BRAM  
+TEST | world | pick-WOOL | OK | PICK WOOL  
+TEST | world | report-saveas1 | OK | REPORT saveas1  
+TEST | world | report-opengame6 | OK | REPORT opengame6  
+TEST | world | report-help0 | OK | REPORT help0  
+TEST | world | report-help1 | OK | REPORT help1  
+TEST | world | report-help2 | OK | REPORT help2  
+TEST | world | report-help3 | OK | REPORT help3  
+TEST | world | report-help4 | OK | REPORT help4  
+TEST | world | report-help5 | OK | REPORT help5  
+REACHED | worldlate | companies=26 next=26 month=10 cash=499481552 debt=0 worth=500093602 pick=NIMB price=3030 held=200 paid=494900 day=2 report=none prepaid=0 db=24 short=0 cocash=340000 shares=1000  
+TEST | worldlate | report-file | OK | REPORT file  
+TEST | worldlate | size | OK | SIZE 1  
+TEST | worldlate | report-gameopt | OK | REPORT gameopt  
+TEST | worldlate | report-settings | OK | REPORT settings  
+TEST | worldlate | report-help | OK | REPORT help  
+TEST | worldlate | ticker | OK | CLOCK on  
+TEST | worldlate | report-player | OK | REPORT player  
+TEST | worldlate | report-news | OK | REPORT news  
+TEST | worldlate | next | OK | PICK KILN  
+TEST | worldlate | report-entity | OK | REPORT entity  
+TEST | worldlate | report-market | OK | REPORT market  
+TEST | worldlate | buy | OK | BUY NIMB 100 3030  
+TEST | worldlate | report-sell | OK | REPORT sell  
+TEST | worldlate | report-trade | OK | REPORT trade  
+TEST | worldlate | report-manage | OK | REPORT manage  
+TEST | worldlate | report-finance | OK | REPORT finance  
+TEST | worldlate | report-other | OK | REPORT other  
+TEST | worldlate | borrow | OK | BORROW 100000  
+TEST | worldlate | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlate | end-turn | OK | TURN 152  
+TEST | worldlate | report-misc | OK | REPORT misc  
+TEST | worldlate | report-chart | OK | REPORT chart  
+TEST | worldlate | report-start | OK | REPORT start  
+TEST | worldlate | report-opengame | OK | REPORT opengame  
+TEST | worldlate | save | REFUSED | dsr_op: No such game number.  
+TEST | worldlate | report-saveas | OK | REPORT saveas  
+TEST | worldlate | report-quit | OK | REPORT quit  
+TEST | worldlate | report-off | OK | REPORT off  
+TEST | worldlate | new | OK | NEW 26  WORLD Earth 8231 1000 85 1000 1000 80  WFLAT 55  WGOOD 0 38862 38248 20 455 36 100  WGOOD 1 3300 3300 120 200 60 500  WGOOD 2 26000 26000 120 235 60 400  WGOOD 3 844 822 41 0 12 150 
+TEST | worldlate | saveas-1 | OK | SAVED 1  
+TEST | worldlate | saveas-50 | OK | SAVED 50  
+TEST | worldlate | load-1 | OK | LOADED 1  
+TEST | worldlate | load-50 | OK | LOADED 50  
+TEST | worldlate | load-before | OK | LOADED -1  
+TEST | worldlate | swap-p-r | OK | SWAP NIMB p 1 2680000 775  
+TEST | worldlate | swap-p-p | OK | SWAP NIMB p 0 2680000 775  
+TEST | worldlate | swap-l-r | OK | SWAP NIMB l 1 2680000 775  
+TEST | worldlate | swap-l-p | OK | SWAP NIMB l 0 2680000 775  
+TEST | worldlate | swap-s-r | OK | SWAP NIMB s 1 2680000 700  
+TEST | worldlate | swap-s-p | OK | SWAP NIMB s 0 2680000 700  
+TEST | worldlate | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | worldlate | econ-mode | OK | ECON 0 Earth 0 0  
+TEST | worldlate | report-world | OK | REPORT world  
+TEST | worldlate | econ-universe | OK | ECON 1 Crowded 0 0  
+TEST | worldlate | econ-people | OK | ECON 1 Earth 50 0  
+TEST | worldlate | econ-resources | OK | ECON 1 Earth 0 25  
+TEST | worldlate | sweep | OK | SWEEP 1  
+TEST | worldlate | look | OK | LOOK 2  
+TEST | worldlate | set-5 | OK | SET 5 1  
+TEST | worldlate | set-9 | OK | SET 9 1  
+TEST | worldlate | set-6 | OK | SET 6 1  
+TEST | worldlate | set-3 | OK | SET 3 1  
+TEST | worldlate | set-8 | OK | SET 8 1  
+TEST | worldlate | speed | OK | SPEED 75  
+TEST | worldlate | set-0 | OK | SET 0 2  
+TEST | worldlate | set-1 | OK | SET 1 1  
+TEST | worldlate | set-2 | OK | SET 2 1  
+TEST | worldlate | set-4 | OK | SET 4 1  
+TEST | worldlate | set-7 | OK | SET 7 1  
+TEST | worldlate | report-growth | OK | REPORT growth  
+TEST | worldlate | report-mshare | OK | REPORT mshare  
+TEST | worldlate | report-iproj | OK | REPORT iproj  
+TEST | worldlate | report-isum | OK | REPORT isum  
+TEST | worldlate | report-econ | OK | REPORT econ  
+TEST | worldlate | report-rates | OK | REPORT rates  
+TEST | worldlate | report-ahead | OK | REPORT ahead  
+TEST | worldlate | report-cash | OK | REPORT cash  
+TEST | worldlate | report-losses | OK | REPORT losses  
+TEST | worldlate | report-mcap | OK | REPORT mcap  
+TEST | worldlate | report-search | OK | REPORT search  
+TEST | worldlate | report-whoowns | OK | REPORT whoowns  
+TEST | worldlate | filt-0 | OK | FILT 0  
+TEST | worldlate | filt-1 | OK | FILT 1  
+TEST | worldlate | filt-2 | OK | FILT 2  
+TEST | worldlate | filt-3 | OK | FILT 3  
+TEST | worldlate | filt-4 | OK | FILT 4  
+TEST | worldlate | filt-8 | OK | FILT 8  
+TEST | worldlate | filt-5 | OK | FILT 5  
+TEST | worldlate | filt-9 | OK | FILT 9  
+TEST | worldlate | filt-6 | OK | FILT 6  
+TEST | worldlate | filt-10 | OK | FILT 10  
+TEST | worldlate | filt-11 | OK | FILT 11  
+TEST | worldlate | filt-7 | OK | FILT 7  
+TEST | worldlate | filt-13 | OK | FILT 13  
+TEST | worldlate | filt-12 | OK | FILT 12  
+TEST | worldlate | report-results | OK | REPORT results  
+TEST | worldlate | filt-x | OK | FILT -1  
+TEST | worldlate | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | worldlate | sale-stock | OK | OSTOCK NIMB 100  
+TEST | worldlate | sale-assets | OK | OASSET NIMB  
+TEST | worldlate | split-2 | OK | SPLIT NIMB 2  
+TEST | worldlate | split-4 | OK | SPLIT NIMB 4  
+TEST | worldlate | rsplit-10 | OK | SPLIT NIMB -10  
+TEST | worldlate | prepay | OK | PREPAY 100000  
+TEST | worldlate | advance | OK | ADV NIMB 100000  
+TEST | worldlate | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | worldlate | sell | OK | SELL NIMB 100 3030  
+TEST | worldlate | mgt-elect | OK | MGT NIMB ceo 1  
+TEST | worldlate | mgt-resign | OK | MGT NIMB ceo 0  
+TEST | worldlate | mgt-div | OK | MGT NIMB div 50  
+TEST | worldlate | mgt-prod | OK | MGT NIMB prod 2  
+TEST | worldlate | mgt-growth | OK | MGT NIMB growth 5  
+TEST | worldlate | mgt-fire | OK | FIRE NIMB  
+TEST | worldlate | pilot | OK | PILOT NIMB  
+TEST | worldlate | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
+TEST | worldlate | fin-startup | OK | STARTUP 200000  
+TEST | worldlate | fin-bank | OK | STARTUP 2000000 1  
+TEST | worldlate | fin-insurer | OK | STARTUP 2000000 2  
+TEST | worldlate | fin-contrib | OK | CONTRIB NIMB 100000  
+TEST | worldlate | offer-ipo | OK | OFFER NIMB 0 100000  
+TEST | worldlate | report-private | OK | REPORT private  
+TEST | worldlate | fin-bonds | OK | ISSUE NIMB 670000 900  
+TEST | worldlate | fin-bonds-big | OK | ISSUE NIMB 1340000 1200  
+TEST | worldlate | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | worldlate | fin-xdiv | OK | XDIV NIMB 100  
+TEST | worldlate | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | worldlate | report-liquidate | OK | REPORT liquidate  
+TEST | worldlate | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | worldlate | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
+TEST | worldlate | rumor | OK | RUMOR NIMB  
+TEST | worldlate | opt-exercise-call | OK | OPTX 0 E  
+TEST | worldlate | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | worldlate | report-loans | OK | REPORT loans  
+TEST | worldlate | change-bank | OK | LENDER STON  
+TEST | worldlate | report-swaps | OK | REPORT swaps  
+TEST | worldlate | report-forsale | OK | REPORT forsale  
+TEST | worldlate | ot-less | OK | RESERVE NIMB 3  
+TEST | worldlate | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | worldlate | offer-you | OK | OFFER NIMB 1 100000  
+TEST | worldlate | offer-out | OK | OFFER NIMB 0 100000  
+TEST | worldlate | fin-liquidate | OK | LIQUIDATE NIMB 1  
+TEST | worldlate | mgt-restruct | OK | RESTRUCT NIMB 10  
+TEST | worldlate | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
+TEST | worldlate | report-goods | OK | REPORT goods  
+TEST | worldlate | report-opt | OK | REPORT opt  
+TEST | worldlate | report-fut | OK | REPORT fut  
+TEST | worldlate | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | worldlate | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | worldlate | short | OK | SHORT NIMB 100  
+TEST | worldlate | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | worldlate | lbo | OK | LBO NIMB  
+TEST | worldlate | sell-assets | OK | CASSET NIMB  
+TEST | worldlate | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | report-merge | OK | REPORT merge  
+TEST | worldlate | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | report-cwrite | OK | REPORT cwrite  
+TEST | worldlate | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
+TEST | worldlate | report-research | OK | REPORT research  
+TEST | worldlate | report-profile | OK | REPORT profile  
+TEST | worldlate | report-earnings | OK | REPORT earnings  
+TEST | worldlate | report-holders | OK | REPORT holders  
+TEST | worldlate | report-coport | OK | REPORT coport  
+TEST | worldlate | report-diagram | OK | REPORT diagram  
+TEST | worldlate | report-credit | OK | REPORT credit  
+TEST | worldlate | report-basis | OK | REPORT basis  
+TEST | worldlate | report-coopt | OK | REPORT coopt  
+TEST | worldlate | report-cofut | OK | REPORT cofut  
+TEST | worldlate | report-cophys | OK | REPORT cophys  
+TEST | worldlate | report-enotes | OK | REPORT enotes  
+TEST | worldlate | report-portfolio | OK | REPORT portfolio  
+TEST | worldlate | report-advances | OK | REPORT advances  
+TEST | worldlate | report-options | OK | REPORT options  
+TEST | worldlate | report-futures | OK | REPORT futures  
+TEST | worldlate | report-physical | OK | REPORT physical  
+TEST | worldlate | report-corps | OK | REPORT corps  
+TEST | worldlate | report-pnotes | OK | REPORT pnotes  
+TEST | worldlate | report-lbuy | OK | REPORT lbuy  
+TEST | worldlate | report-lsell | OK | REPORT lsell  
+TEST | worldlate | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlate | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlate | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlate | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlate | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlate | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlate | report-lcall | OK | REPORT lcall  
+TEST | worldlate | report-lfreeze | OK | REPORT lfreeze  
+TEST | worldlate | buy-assets | OK | ASSET NIMB 1  
+TEST | worldlate | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | worldlate | abuy-0 | OK | ABUY 0 10 8444  
+TEST | worldlate | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | abuy-1 | OK | ABUY 1 1 119536  
+TEST | worldlate | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | abuy-2 | OK | ABUY 2 50 1828  
+TEST | worldlate | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | abuy-3 | OK | ABUY 3 100 545  
+TEST | worldlate | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | abuy-4 | OK | ABUY 4 100 417  
+TEST | worldlate | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | abuy-5 | OK | ABUY 5 1 90322  
+TEST | worldlate | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | abuy-6 | OK | ABUY 6 1 98000  
+TEST | worldlate | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlate | wcall-1 | OK | OPTW NIMB C 1 3030 63 10  
+TEST | worldlate | wput-1 | OK | OPTW NIMB P 1 3030 63 10  
+TEST | worldlate | wcall-3 | OK | OPTW NIMB C 3 3030 147 10  
+TEST | worldlate | wput-3 | OK | OPTW NIMB P 3 3030 147 10  
+TEST | worldlate | wcall-6 | OK | OPTW NIMB C 6 3030 237 10  
+TEST | worldlate | wput-6 | OK | OPTW NIMB P 6 3030 237 10  
+TEST | worldlate | wcall-12 | OK | OPTW NIMB C 12 3030 355 10  
+TEST | worldlate | wput-12 | OK | OPTW NIMB P 12 3030 355 10  
+TEST | worldlate | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | worldlate | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | worldlate | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlate | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlate | call-1 | OK | OPT NIMB C 1 3030 63 10  
+TEST | worldlate | call-3 | OK | OPT NIMB C 3 3030 147 10  
+TEST | worldlate | call-6 | OK | OPT NIMB C 6 3030 237 10  
+TEST | worldlate | call-12 | OK | OPT NIMB C 12 3030 355 10  
+TEST | worldlate | put-1 | OK | OPT NIMB P 1 3030 63 10  
+TEST | worldlate | put-3 | OK | OPT NIMB P 3 3030 147 10  
+TEST | worldlate | put-6 | OK | OPT NIMB P 6 3030 237 10  
+TEST | worldlate | put-12 | OK | OPT NIMB P 12 3030 355 10  
+TEST | worldlate | opt-sell-call | OK | OPTX 0 S  
+TEST | worldlate | opt-sell-put | OK | REPORT write  
+TEST | worldlate | fbuy-0 | OK | FUT 0 1 8444  
+TEST | worldlate | fsell-0 | OK | FUT 0 -1 8444  
+TEST | worldlate | fbuy-1 | OK | FUT 1 1 119536  
+TEST | worldlate | fsell-1 | OK | FUT 1 -1 119536  
+TEST | worldlate | fbuy-2 | OK | FUT 2 1 1828  
+TEST | worldlate | fsell-2 | OK | FUT 2 -1 1828  
+TEST | worldlate | fbuy-3 | OK | FUT 3 1 545  
+TEST | worldlate | fsell-3 | OK | FUT 3 -1 545  
+TEST | worldlate | fbuy-4 | OK | FUT 4 1 417  
+TEST | worldlate | fsell-4 | OK | FUT 4 -1 417  
+TEST | worldlate | report-recalls | OK | REPORT search  
+TEST | worldlate | watch | OK | WATCH NIMB  
+TEST | worldlate | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | worldlate | fill | OK | WFILL all  
+TEST | worldlate | unwatch | OK | UNWATCH all  
+TEST | worldlate | view | OK | VIEW big  
+TEST | worldlate | pick-NIMB | OK | PICK NIMB  
+TEST | worldlate | pick-KILN | OK | PICK KILN  
+TEST | worldlate | pick-HOLW | OK | PICK HOLW  
+TEST | worldlate | pick-BRAM | OK | PICK BRAM  
+TEST | worldlate | pick-WOOL | OK | PICK WOOL  
+TEST | worldlate | report-saveas1 | OK | REPORT saveas1  
+TEST | worldlate | report-opengame6 | OK | REPORT opengame6  
+TEST | worldlate | report-help0 | OK | REPORT help0  
+TEST | worldlate | report-help1 | OK | REPORT help1  
+TEST | worldlate | report-help2 | OK | REPORT help2  
+TEST | worldlate | report-help3 | OK | REPORT help3  
+TEST | worldlate | report-help4 | OK | REPORT help4  
+TEST | worldlate | report-help5 | OK | REPORT help5  
+REACHED | worldlean | companies=26 next=26 month=16 cash=984270 debt=0 worth=984270 pick=NIMB price=2586 held=0 paid=0 day=20 report=none prepaid=0 db=24 short=0 cocash=405000 shares=1000  
+TEST | worldlean | report-file | OK | REPORT file  
+TEST | worldlean | size | OK | SIZE 1  
+TEST | worldlean | report-gameopt | OK | REPORT gameopt  
+TEST | worldlean | report-settings | OK | REPORT settings  
+TEST | worldlean | report-help | OK | REPORT help  
+TEST | worldlean | ticker | OK | CLOCK on  
+TEST | worldlean | report-player | OK | REPORT player  
+TEST | worldlean | report-news | OK | REPORT news  
+TEST | worldlean | next | OK | PICK KILN  
+TEST | worldlean | report-entity | OK | REPORT entity  
+TEST | worldlean | report-market | OK | REPORT market  
+TEST | worldlean | buy | OK | BUY NIMB 100 2586  
+TEST | worldlean | report-sell | OK | REPORT sell  
+TEST | worldlean | report-trade | OK | REPORT trade  
+TEST | worldlean | report-manage | OK | REPORT manage  
+TEST | worldlean | report-finance | OK | REPORT finance  
+TEST | worldlean | report-other | OK | REPORT other  
+TEST | worldlean | borrow | OK | BORROW 100000  
+TEST | worldlean | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlean | end-turn | OK | TURN 251  
+TEST | worldlean | report-misc | OK | REPORT misc  
+TEST | worldlean | report-chart | OK | REPORT chart  
+TEST | worldlean | report-start | OK | REPORT start  
+TEST | worldlean | report-opengame | OK | REPORT opengame  
+TEST | worldlean | save | REFUSED | dsr_op: No such game number.  
+TEST | worldlean | report-saveas | OK | REPORT saveas  
+TEST | worldlean | report-quit | OK | REPORT quit  
+TEST | worldlean | report-off | OK | REPORT off  
+TEST | worldlean | new | OK | NEW 26  WORLD Lean 8231 1000 85 500 500 150  WFLAT 55  WGOOD 0 38862 38248 20 455 36 100  WGOOD 1 3300 3300 120 200 60 500  WGOOD 2 26000 26000 120 235 60 400  WGOOD 3 844 822 41 0 12 150  W
+TEST | worldlean | saveas-1 | OK | SAVED 1  
+TEST | worldlean | saveas-50 | OK | SAVED 50  
+TEST | worldlean | load-1 | OK | LOADED 1  
+TEST | worldlean | load-50 | OK | LOADED 50  
+TEST | worldlean | load-before | OK | LOADED -1  
+TEST | worldlean | swap-p-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | swap-p-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | swap-l-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | worldlean | econ-mode | OK | ECON 0 Lean 0 0  
+TEST | worldlean | report-world | OK | REPORT world  
+TEST | worldlean | econ-universe | OK | ECON 1 Rich 0 0  
+TEST | worldlean | econ-people | OK | ECON 1 Lean 50 0  
+TEST | worldlean | econ-resources | OK | ECON 1 Lean 0 25  
+TEST | worldlean | sweep | OK | SWEEP 1  
+TEST | worldlean | look | OK | LOOK 2  
+TEST | worldlean | set-5 | OK | SET 5 1  
+TEST | worldlean | set-9 | OK | SET 9 1  
+TEST | worldlean | set-6 | OK | SET 6 1  
+TEST | worldlean | set-3 | OK | SET 3 1  
+TEST | worldlean | set-8 | OK | SET 8 1  
+TEST | worldlean | speed | OK | SPEED 75  
+TEST | worldlean | set-0 | OK | SET 0 2  
+TEST | worldlean | set-1 | OK | SET 1 1  
+TEST | worldlean | set-2 | OK | SET 2 1  
+TEST | worldlean | set-4 | OK | SET 4 1  
+TEST | worldlean | set-7 | OK | SET 7 1  
+TEST | worldlean | report-growth | OK | REPORT growth  
+TEST | worldlean | report-mshare | OK | REPORT mshare  
+TEST | worldlean | report-iproj | OK | REPORT iproj  
+TEST | worldlean | report-isum | OK | REPORT isum  
+TEST | worldlean | report-econ | OK | REPORT econ  
+TEST | worldlean | report-rates | OK | REPORT rates  
+TEST | worldlean | report-ahead | OK | REPORT ahead  
+TEST | worldlean | report-cash | OK | REPORT cash  
+TEST | worldlean | report-losses | OK | REPORT losses  
+TEST | worldlean | report-mcap | OK | REPORT mcap  
+TEST | worldlean | report-search | OK | REPORT search  
+TEST | worldlean | report-whoowns | OK | REPORT whoowns  
+TEST | worldlean | filt-0 | OK | FILT 0  
+TEST | worldlean | filt-1 | OK | FILT 1  
+TEST | worldlean | filt-2 | OK | FILT 2  
+TEST | worldlean | filt-3 | OK | FILT 3  
+TEST | worldlean | filt-4 | OK | FILT 4  
+TEST | worldlean | filt-8 | OK | FILT 8  
+TEST | worldlean | filt-5 | OK | FILT 5  
+TEST | worldlean | filt-9 | OK | FILT 9  
+TEST | worldlean | filt-6 | OK | FILT 6  
+TEST | worldlean | filt-10 | OK | FILT 10  
+TEST | worldlean | filt-11 | OK | FILT 11  
+TEST | worldlean | filt-7 | OK | FILT 7  
+TEST | worldlean | filt-13 | OK | FILT 13  
+TEST | worldlean | filt-12 | OK | FILT 12  
+TEST | worldlean | report-results | OK | REPORT results  
+TEST | worldlean | filt-x | OK | FILT -1  
+TEST | worldlean | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | worldlean | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | prepay | OK | PREPAY 100000  
+TEST | worldlean | advance | REFUSED | dsr_op: You can lend only to a company you control.  
+TEST | worldlean | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | worldlean | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | worldlean | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
+TEST | worldlean | fin-startup | OK | STARTUP 200000  
+TEST | worldlean | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
+TEST | worldlean | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
+TEST | worldlean | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | offer-ipo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | report-private | OK | REPORT private  
+TEST | worldlean | fin-bonds | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | fin-bonds-big | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | worldlean | fin-xdiv | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | worldlean | report-liquidate | OK | REPORT liquidate  
+TEST | worldlean | fin-spin | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | ot-lawsuit | OK | SUE NIMB 100000  
+TEST | worldlean | rumor | OK | RUMOR NIMB  
+TEST | worldlean | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | worldlean | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | worldlean | report-loans | OK | REPORT loans  
+TEST | worldlean | change-bank | OK | LENDER STON  
+TEST | worldlean | report-swaps | OK | REPORT swaps  
+TEST | worldlean | report-forsale | OK | REPORT forsale  
+TEST | worldlean | ot-less | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | ot-more | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | offer-you | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | offer-out | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | fin-liquidate | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | mgt-restruct | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | antitrust | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | report-goods | OK | REPORT goods  
+TEST | worldlean | report-opt | OK | REPORT opt  
+TEST | worldlean | report-fut | OK | REPORT fut  
+TEST | worldlean | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | worldlean | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | worldlean | short | OK | SHORT NIMB 100  
+TEST | worldlean | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | worldlean | lbo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlean | sell-assets | REFUSED | dsr_op: Pick a company you control.  
+TEST | worldlean | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | report-merge | OK | REPORT merge  
+TEST | worldlean | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | report-cwrite | OK | REPORT cwrite  
+TEST | worldlean | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
+TEST | worldlean | report-research | OK | REPORT research  
+TEST | worldlean | report-profile | OK | REPORT profile  
+TEST | worldlean | report-earnings | OK | REPORT earnings  
+TEST | worldlean | report-holders | OK | REPORT holders  
+TEST | worldlean | report-coport | OK | REPORT coport  
+TEST | worldlean | report-diagram | OK | REPORT diagram  
+TEST | worldlean | report-credit | OK | REPORT credit  
+TEST | worldlean | report-basis | OK | REPORT basis  
+TEST | worldlean | report-coopt | OK | REPORT coopt  
+TEST | worldlean | report-cofut | OK | REPORT cofut  
+TEST | worldlean | report-cophys | OK | REPORT cophys  
+TEST | worldlean | report-enotes | OK | REPORT enotes  
+TEST | worldlean | report-portfolio | OK | REPORT portfolio  
+TEST | worldlean | report-advances | OK | REPORT advances  
+TEST | worldlean | report-options | OK | REPORT options  
+TEST | worldlean | report-futures | OK | REPORT futures  
+TEST | worldlean | report-physical | OK | REPORT physical  
+TEST | worldlean | report-corps | OK | REPORT corps  
+TEST | worldlean | report-pnotes | OK | REPORT pnotes  
+TEST | worldlean | report-lbuy | OK | REPORT lbuy  
+TEST | worldlean | report-lsell | OK | REPORT lsell  
+TEST | worldlean | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlean | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlean | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlean | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlean | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlean | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | worldlean | report-lcall | OK | REPORT lcall  
+TEST | worldlean | report-lfreeze | OK | REPORT lfreeze  
+TEST | worldlean | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | worldlean | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | worldlean | abuy-0 | OK | ABUY 0 10 8150  
+TEST | worldlean | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | abuy-1 | OK | ABUY 1 1 119147  
+TEST | worldlean | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | abuy-2 | OK | ABUY 2 50 1800  
+TEST | worldlean | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | abuy-3 | OK | ABUY 3 100 484  
+TEST | worldlean | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | abuy-4 | OK | ABUY 4 100 359  
+TEST | worldlean | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | abuy-5 | OK | ABUY 5 1 96021  
+TEST | worldlean | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | abuy-6 | OK | ABUY 6 1 98460  
+TEST | worldlean | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | worldlean | wcall-1 | OK | OPTW NIMB C 1 2586 53 10  
+TEST | worldlean | wput-1 | OK | OPTW NIMB P 1 2586 53 10  
+TEST | worldlean | wcall-3 | OK | OPTW NIMB C 3 2586 126 10  
+TEST | worldlean | wput-3 | OK | OPTW NIMB P 3 2586 126 10  
+TEST | worldlean | wcall-6 | OK | OPTW NIMB C 6 2586 202 10  
+TEST | worldlean | wput-6 | OK | OPTW NIMB P 6 2586 202 10  
+TEST | worldlean | wcall-12 | OK | OPTW NIMB C 12 2586 303 10  
+TEST | worldlean | wput-12 | OK | OPTW NIMB P 12 2586 303 10  
+TEST | worldlean | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | worldlean | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | worldlean | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | worldlean | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | worldlean | call-1 | OK | OPT NIMB C 1 2586 53 10  
+TEST | worldlean | call-3 | OK | OPT NIMB C 3 2586 126 10  
+TEST | worldlean | call-6 | OK | OPT NIMB C 6 2586 202 10  
+TEST | worldlean | call-12 | OK | OPT NIMB C 12 2586 303 10  
+TEST | worldlean | put-1 | OK | OPT NIMB P 1 2586 53 10  
+TEST | worldlean | put-3 | OK | OPT NIMB P 3 2586 126 10  
+TEST | worldlean | put-6 | OK | OPT NIMB P 6 2586 202 10  
+TEST | worldlean | put-12 | OK | OPT NIMB P 12 2586 303 10  
+TEST | worldlean | opt-sell-call | OK | REPORT write  
+TEST | worldlean | opt-sell-put | OK | REPORT write  
+TEST | worldlean | fbuy-0 | OK | FUT 0 1 8150  
+TEST | worldlean | fsell-0 | OK | FUT 0 -1 8150  
+TEST | worldlean | fbuy-1 | OK | FUT 1 1 119147  
+TEST | worldlean | fsell-1 | OK | FUT 1 -1 119147  
+TEST | worldlean | fbuy-2 | OK | FUT 2 1 1800  
+TEST | worldlean | fsell-2 | OK | FUT 2 -1 1800  
+TEST | worldlean | fbuy-3 | OK | FUT 3 1 484  
+TEST | worldlean | fsell-3 | OK | FUT 3 -1 484  
+TEST | worldlean | fbuy-4 | OK | FUT 4 1 359  
+TEST | worldlean | fsell-4 | OK | FUT 4 -1 359  
+TEST | worldlean | report-recalls | OK | REPORT search  
+TEST | worldlean | watch | OK | WATCH NIMB  
+TEST | worldlean | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | worldlean | fill | OK | WFILL all  
+TEST | worldlean | unwatch | OK | UNWATCH all  
+TEST | worldlean | view | OK | VIEW big  
+TEST | worldlean | pick-NIMB | OK | PICK NIMB  
+TEST | worldlean | pick-KILN | OK | PICK KILN  
+TEST | worldlean | pick-HOLW | OK | PICK HOLW  
+TEST | worldlean | pick-BRAM | OK | PICK BRAM  
+TEST | worldlean | pick-WOOL | OK | PICK WOOL  
+TEST | worldlean | report-saveas1 | OK | REPORT saveas1  
+TEST | worldlean | report-opengame6 | OK | REPORT opengame6  
+TEST | worldlean | report-help0 | OK | REPORT help0  
+TEST | worldlean | report-help1 | OK | REPORT help1  
+TEST | worldlean | report-help2 | OK | REPORT help2  
+TEST | worldlean | report-help3 | OK | REPORT help3  
+TEST | worldlean | report-help4 | OK | REPORT help4  
+TEST | worldlean | report-help5 | OK | REPORT help5  
+REACHED | custom | companies=26 next=26 month=8 cash=1888400 debt=0 worth=1888400 pick=NIMB price=2982 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=247000 shares=1000  
+TEST | custom | report-file | OK | REPORT file  
+TEST | custom | size | OK | SIZE 1  
+TEST | custom | report-gameopt | OK | REPORT gameopt  
+TEST | custom | report-settings | OK | REPORT settings  
+TEST | custom | report-help | OK | REPORT help  
+TEST | custom | ticker | OK | CLOCK on  
+TEST | custom | report-player | OK | REPORT player  
+TEST | custom | report-news | OK | REPORT news  
+TEST | custom | next | OK | PICK KILN  
+TEST | custom | report-entity | OK | REPORT entity  
+TEST | custom | report-market | OK | REPORT market  
+TEST | custom | buy | OK | BUY NIMB 100 2982  
+TEST | custom | report-sell | OK | REPORT sell  
+TEST | custom | report-trade | OK | REPORT trade  
+TEST | custom | report-manage | OK | REPORT manage  
+TEST | custom | report-finance | OK | REPORT finance  
+TEST | custom | report-other | OK | REPORT other  
+TEST | custom | borrow | OK | BORROW 100000  
+TEST | custom | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | custom | end-turn | OK | TURN 121  
+TEST | custom | report-misc | OK | REPORT misc  
+TEST | custom | report-chart | OK | REPORT chart  
+TEST | custom | report-start | OK | REPORT start  
+TEST | custom | report-opengame | OK | REPORT opengame  
+TEST | custom | save | REFUSED | dsr_op: No such game number.  
+TEST | custom | report-saveas | OK | REPORT saveas  
+TEST | custom | report-quit | OK | REPORT quit  
+TEST | custom | report-off | OK | REPORT off  
+TEST | custom | new | OK | NEW 26  WORLD Earth 8231 3000 85 250 1000 80  WFLAT 55  WGOOD 0 38862 38248 20 455 36 100  WGOOD 1 3300 3300 120 200 60 500  WGOOD 2 26000 26000 120 235 60 400  WGOOD 3 844 822 41 0 12 150  
+TEST | custom | saveas-1 | OK | SAVED 1  
+TEST | custom | saveas-50 | OK | SAVED 50  
+TEST | custom | load-1 | OK | LOADED 1  
+TEST | custom | load-50 | OK | LOADED 50  
+TEST | custom | load-before | OK | LOADED -1  
+TEST | custom | swap-p-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | swap-p-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | swap-l-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | custom | econ-mode | OK | ECON 0 Earth 300 25  
+TEST | custom | report-world | OK | REPORT world  
+TEST | custom | econ-universe | OK | ECON 1 Crowded 300 25  
+TEST | custom | econ-people | OK | ECON 1 Earth 0 25  
+TEST | custom | econ-resources | OK | ECON 1 Earth 300 50  
+TEST | custom | sweep | OK | SWEEP 1  
+TEST | custom | look | OK | LOOK 2  
+TEST | custom | set-5 | OK | SET 5 1  
+TEST | custom | set-9 | OK | SET 9 1  
+TEST | custom | set-6 | OK | SET 6 1  
+TEST | custom | set-3 | OK | SET 3 1  
+TEST | custom | set-8 | OK | SET 8 1  
+TEST | custom | speed | OK | SPEED 75  
+TEST | custom | set-0 | OK | SET 0 2  
+TEST | custom | set-1 | OK | SET 1 1  
+TEST | custom | set-2 | OK | SET 2 1  
+TEST | custom | set-4 | OK | SET 4 1  
+TEST | custom | set-7 | OK | SET 7 1  
+TEST | custom | report-growth | OK | REPORT growth  
+TEST | custom | report-mshare | OK | REPORT mshare  
+TEST | custom | report-iproj | OK | REPORT iproj  
+TEST | custom | report-isum | OK | REPORT isum  
+TEST | custom | report-econ | OK | REPORT econ  
+TEST | custom | report-rates | OK | REPORT rates  
+TEST | custom | report-ahead | OK | REPORT ahead  
+TEST | custom | report-cash | OK | REPORT cash  
+TEST | custom | report-losses | OK | REPORT losses  
+TEST | custom | report-mcap | OK | REPORT mcap  
+TEST | custom | report-search | OK | REPORT search  
+TEST | custom | report-whoowns | OK | REPORT whoowns  
+TEST | custom | filt-0 | OK | FILT 0  
+TEST | custom | filt-1 | OK | FILT 1  
+TEST | custom | filt-2 | OK | FILT 2  
+TEST | custom | filt-3 | OK | FILT 3  
+TEST | custom | filt-4 | OK | FILT 4  
+TEST | custom | filt-8 | OK | FILT 8  
+TEST | custom | filt-5 | OK | FILT 5  
+TEST | custom | filt-9 | OK | FILT 9  
+TEST | custom | filt-6 | OK | FILT 6  
+TEST | custom | filt-10 | OK | FILT 10  
+TEST | custom | filt-11 | OK | FILT 11  
+TEST | custom | filt-7 | OK | FILT 7  
+TEST | custom | filt-13 | OK | FILT 13  
+TEST | custom | filt-12 | OK | FILT 12  
+TEST | custom | report-results | OK | REPORT results  
+TEST | custom | filt-x | OK | FILT -1  
+TEST | custom | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
+TEST | custom | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | prepay | OK | PREPAY 100000  
+TEST | custom | advance | REFUSED | dsr_op: You can lend only to a company you control.  
+TEST | custom | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | custom | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | custom | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
+TEST | custom | fin-startup | OK | STARTUP 200000  
+TEST | custom | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
+TEST | custom | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
+TEST | custom | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | offer-ipo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | report-private | OK | REPORT private  
+TEST | custom | fin-bonds | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | fin-bonds-big | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | custom | fin-xdiv | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | custom | report-liquidate | OK | REPORT liquidate  
+TEST | custom | fin-spin | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | ot-lawsuit | OK | SUE NIMB 100000  
+TEST | custom | rumor | OK | RUMOR NIMB  
+TEST | custom | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | custom | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | custom | report-loans | OK | REPORT loans  
+TEST | custom | change-bank | OK | LENDER STON  
+TEST | custom | report-swaps | OK | REPORT swaps  
+TEST | custom | report-forsale | OK | REPORT forsale  
+TEST | custom | ot-less | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | ot-more | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | offer-you | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | offer-out | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | fin-liquidate | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | mgt-restruct | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | antitrust | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | report-goods | OK | REPORT goods  
+TEST | custom | report-opt | OK | REPORT opt  
+TEST | custom | report-fut | OK | REPORT fut  
+TEST | custom | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | custom | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | custom | short | OK | SHORT NIMB 100  
+TEST | custom | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | custom | lbo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | custom | sell-assets | REFUSED | dsr_op: Pick a company you control.  
+TEST | custom | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | report-merge | OK | REPORT merge  
+TEST | custom | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | report-cwrite | OK | REPORT cwrite  
+TEST | custom | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
+TEST | custom | report-research | OK | REPORT research  
+TEST | custom | report-profile | OK | REPORT profile  
+TEST | custom | report-earnings | OK | REPORT earnings  
+TEST | custom | report-holders | OK | REPORT holders  
+TEST | custom | report-coport | OK | REPORT coport  
+TEST | custom | report-diagram | OK | REPORT diagram  
+TEST | custom | report-credit | OK | REPORT credit  
+TEST | custom | report-basis | OK | REPORT basis  
+TEST | custom | report-coopt | OK | REPORT coopt  
+TEST | custom | report-cofut | OK | REPORT cofut  
+TEST | custom | report-cophys | OK | REPORT cophys  
+TEST | custom | report-enotes | OK | REPORT enotes  
+TEST | custom | report-portfolio | OK | REPORT portfolio  
+TEST | custom | report-advances | OK | REPORT advances  
+TEST | custom | report-options | OK | REPORT options  
+TEST | custom | report-futures | OK | REPORT futures  
+TEST | custom | report-physical | OK | REPORT physical  
+TEST | custom | report-corps | OK | REPORT corps  
+TEST | custom | report-pnotes | OK | REPORT pnotes  
+TEST | custom | report-lbuy | OK | REPORT lbuy  
+TEST | custom | report-lsell | OK | REPORT lsell  
+TEST | custom | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | custom | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | custom | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | custom | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | custom | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | custom | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | custom | report-lcall | OK | REPORT lcall  
+TEST | custom | report-lfreeze | OK | REPORT lfreeze  
+TEST | custom | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | custom | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | custom | abuy-0 | OK | ABUY 0 10 17567  
+TEST | custom | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | abuy-1 | OK | ABUY 1 1 230113  
+TEST | custom | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | abuy-2 | OK | ABUY 2 50 3546  
+TEST | custom | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | abuy-3 | OK | ABUY 3 100 1093  
+TEST | custom | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | abuy-4 | OK | ABUY 4 100 861  
+TEST | custom | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | abuy-5 | OK | ABUY 5 1 93333  
+TEST | custom | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | abuy-6 | OK | ABUY 6 1 98250  
+TEST | custom | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | custom | wcall-1 | OK | OPTW NIMB C 1 2982 62 10  
+TEST | custom | wput-1 | OK | OPTW NIMB P 1 2982 62 10  
+TEST | custom | wcall-3 | OK | OPTW NIMB C 3 2982 145 10  
+TEST | custom | wput-3 | OK | OPTW NIMB P 3 2982 145 10  
+TEST | custom | wcall-6 | OK | OPTW NIMB C 6 2982 233 10  
+TEST | custom | wput-6 | OK | OPTW NIMB P 6 2982 233 10  
+TEST | custom | wcall-12 | OK | OPTW NIMB C 12 2982 350 10  
+TEST | custom | wput-12 | OK | OPTW NIMB P 12 2982 350 10  
+TEST | custom | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | custom | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | custom | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | custom | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | custom | call-1 | OK | OPT NIMB C 1 2982 62 10  
+TEST | custom | call-3 | OK | OPT NIMB C 3 2982 145 10  
+TEST | custom | call-6 | OK | OPT NIMB C 6 2982 233 10  
+TEST | custom | call-12 | OK | OPT NIMB C 12 2982 350 10  
+TEST | custom | put-1 | OK | OPT NIMB P 1 2982 62 10  
+TEST | custom | put-3 | OK | OPT NIMB P 3 2982 145 10  
+TEST | custom | put-6 | OK | OPT NIMB P 6 2982 233 10  
+TEST | custom | put-12 | OK | OPT NIMB P 12 2982 350 10  
+TEST | custom | opt-sell-call | OK | REPORT write  
+TEST | custom | opt-sell-put | OK | REPORT write  
+TEST | custom | fbuy-0 | OK | FUT 0 1 17567  
+TEST | custom | fsell-0 | OK | FUT 0 -1 17567  
+TEST | custom | fbuy-1 | OK | FUT 1 1 230113  
+TEST | custom | fsell-1 | OK | FUT 1 -1 230113  
+TEST | custom | fbuy-2 | OK | FUT 2 1 3546  
+TEST | custom | fsell-2 | OK | FUT 2 -1 3546  
+TEST | custom | fbuy-3 | OK | FUT 3 1 1093  
+TEST | custom | fsell-3 | OK | FUT 3 -1 1093  
+TEST | custom | fbuy-4 | OK | FUT 4 1 861  
+TEST | custom | fsell-4 | OK | FUT 4 -1 861  
+TEST | custom | report-recalls | OK | REPORT search  
+TEST | custom | watch | OK | WATCH NIMB  
+TEST | custom | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | custom | fill | OK | WFILL all  
+TEST | custom | unwatch | OK | UNWATCH all  
+TEST | custom | view | OK | VIEW big  
+TEST | custom | pick-NIMB | OK | PICK NIMB  
+TEST | custom | pick-KILN | OK | PICK KILN  
+TEST | custom | pick-HOLW | OK | PICK HOLW  
+TEST | custom | pick-BRAM | OK | PICK BRAM  
+TEST | custom | pick-WOOL | OK | PICK WOOL  
+TEST | custom | report-saveas1 | OK | REPORT saveas1  
+TEST | custom | report-opengame6 | OK | REPORT opengame6  
+TEST | custom | report-help0 | OK | REPORT help0  
+TEST | custom | report-help1 | OK | REPORT help1  
+TEST | custom | report-help2 | OK | REPORT help2  
+TEST | custom | report-help3 | OK | REPORT help3  
+TEST | custom | report-help4 | OK | REPORT help4  
+TEST | custom | report-help5 | OK | REPORT help5  
 REACHED | switches | companies=26 next=26 month=8 cash=497587077 debt=0 worth=500400737 pick=NIMB price=3008 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=297000 shares=1000  
 TEST | switches | report-file | OK | REPORT file  
 TEST | switches | size | OK | SIZE 1  
@@ -6017,6 +7181,11 @@ TEST | switches | swap-l-p | OK | SWAP NIMB l 0 2374000 750
 TEST | switches | swap-s-r | OK | SWAP NIMB s 1 2374000 675  
 TEST | switches | swap-s-p | OK | SWAP NIMB s 0 2374000 675  
 TEST | switches | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | switches | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | switches | report-world | OK | REPORT world  
+TEST | switches | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | switches | econ-people | OK | ECON 0 Earth 50 0  
+TEST | switches | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | switches | sweep | OK | SWEEP 1  
 TEST | switches | look | OK | LOOK 2  
 TEST | switches | set-5 | OK | SET 5 0  
@@ -6054,6 +7223,7 @@ TEST | switches | filt-6 | OK | FILT 6
 TEST | switches | filt-10 | OK | FILT 10  
 TEST | switches | filt-11 | OK | FILT 11  
 TEST | switches | filt-7 | OK | FILT 7  
+TEST | switches | filt-13 | OK | FILT 13  
 TEST | switches | filt-12 | OK | FILT 12  
 TEST | switches | report-results | OK | REPORT results  
 TEST | switches | filt-x | OK | FILT -1  
@@ -6266,6 +7436,11 @@ TEST | offers | swap-l-p | OK | SWAP NIMB l 0 2600000 725
 TEST | offers | swap-s-r | OK | SWAP NIMB s 1 2600000 650  
 TEST | offers | swap-s-p | OK | SWAP NIMB s 0 2600000 650  
 TEST | offers | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | offers | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | offers | report-world | OK | REPORT world  
+TEST | offers | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | offers | econ-people | OK | ECON 0 Earth 50 0  
+TEST | offers | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | offers | sweep | OK | SWEEP 1  
 TEST | offers | look | OK | LOOK 2  
 TEST | offers | set-5 | OK | SET 5 1  
@@ -6303,6 +7478,7 @@ TEST | offers | filt-6 | OK | FILT 6
 TEST | offers | filt-10 | OK | FILT 10  
 TEST | offers | filt-11 | OK | FILT 11  
 TEST | offers | filt-7 | OK | FILT 7  
+TEST | offers | filt-13 | OK | FILT 13  
 TEST | offers | filt-12 | OK | FILT 12  
 TEST | offers | report-results | OK | REPORT results  
 TEST | offers | filt-x | OK | FILT -1  
@@ -6515,6 +7691,11 @@ TEST | written | swap-l-p | OK | SWAP NIMB l 0 2616000 725
 TEST | written | swap-s-r | OK | SWAP NIMB s 1 2616000 650  
 TEST | written | swap-s-p | OK | SWAP NIMB s 0 2616000 650  
 TEST | written | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | written | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | written | report-world | OK | REPORT world  
+TEST | written | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | written | econ-people | OK | ECON 0 Earth 50 0  
+TEST | written | econ-resources | OK | ECON 0 Earth 0 25  
 TEST | written | sweep | OK | SWEEP 1  
 TEST | written | look | OK | LOOK 2  
 TEST | written | set-5 | OK | SET 5 1  
@@ -6552,6 +7733,7 @@ TEST | written | filt-6 | OK | FILT 6
 TEST | written | filt-10 | OK | FILT 10  
 TEST | written | filt-11 | OK | FILT 11  
 TEST | written | filt-7 | OK | FILT 7  
+TEST | written | filt-13 | OK | FILT 13  
 TEST | written | filt-12 | OK | FILT 12  
 TEST | written | report-results | OK | REPORT results  
 TEST | written | filt-x | OK | FILT -1  
@@ -6784,4 +7966,11 @@ MENU | show_st | Take Physical Delivery? | OK
 MENU | show_st | Stock Chart Size | OK
 MENU | show_st | AutoAdd To StreamList | OK
 MENU | show_st | AutoPilot | OK
-SUM | tests=6696 | bad=0
+MENU | show_go | Economy | OK
+MENU | show_go | World Screen | OK
+MENU | show_cu | Universe | OK
+MENU | show_cu | People | OK
+MENU | show_cu | Reserves | OK
+MENU | show_nw | New Game | OK
+MENU | show_nw | Open Saved Game | OK
+SUM | tests=7874 | bad=0
