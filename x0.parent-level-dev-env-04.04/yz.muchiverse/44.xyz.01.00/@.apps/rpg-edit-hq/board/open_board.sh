@@ -102,7 +102,8 @@ fi
 PSTART="$HOUSE/&.widgits/_shared-lib/ops/+x/page_start_op.+x"
 sleep 8; printf 'CONFIRM_START_MAP:%s\n' "$BOOK" >> "$INBOX"
 for _i in $(seq 1 20); do sleep 2; [ "$(sed -n 's/^map_id=//p' "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1)" = "$BOOK" ] && break; done
-sleep 6; printf 'CONFIRM_SET_DESK:%s\n' "$PAGE" >> "$INBOX"
+# 2026-12-28: someone switched books while this was still waiting: do not send the OLD page name to the NEW book (it blanked the window to "book:default, Desk 1" in front of the owner).
+if [ "$(sed -n 's/^map_id=//p' "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1)" = "$BOOK" ]; then sleep 6; printf 'CONFIRM_SET_DESK:%s\n' "$PAGE" >> "$INBOX"; else PAGE=""; fi
 # 2026-11-17 (owner: start over land so there is something to see): once the page has loaded, put the cursor on the page's start cell (a `start | x y` row of the page's view.pdl, else its middle): the same shared op the phone editor uses.
 if [ -x "$PSTART" ] && [ -n "$PAGE" ]; then sleep 8; _S="$(sed -n 's/^bv_session=//p' "$BD/state/ui.txt" 2>/dev/null | head -1)"; [ -n "$_S" ] && [ -d "$_S" ] && "$PSTART" "$PCHQ_PKG" "$BOOK" "$PAGE" "$_S" >/dev/null 2>&1; fi
 # Declare the window the OWNER of the engine's detached stack: it leaves the process we registered, and it RESPAWNS when the board reloads its book, which is how a closed board
