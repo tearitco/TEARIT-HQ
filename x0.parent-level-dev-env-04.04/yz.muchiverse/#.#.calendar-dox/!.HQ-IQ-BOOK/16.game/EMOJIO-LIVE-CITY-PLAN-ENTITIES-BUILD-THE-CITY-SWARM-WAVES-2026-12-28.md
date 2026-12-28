@@ -1,0 +1,69 @@
+# Emojio: the live city (plan, 2026-12-28, DESIGN ONLY: nothing below is built unless it says BUILT)
+
+Owner, 2026-12-28: "another emo ... actual emoji representations like cops, firefighter, nurse ... use Kenney assets or something so 2D/3D/RPG sprites look like our RPG theme. Emo won't be a single board: a big sprawling city in LIVE mode, like RTA, cars driving, people going in and out of buildings. The buildings are teleport-io buildings, pets-like: buying, selling, trading, eating, sleeping, working, fighting in designated arenas in tournaments, fighting pets. Swarm the free workers and the other computers. Use the 2D window scrolling from the other app, show the world map in the menu, build out the kind of game mechanics in the secrets, and the entities should BUILD the city as they go, like Minecraft / RimWorld. Leave the other lines alone for now."
+
+This supersedes the text-only Emojio slice in `CHIMOCHIO-AND-EMOJIO-GAME-DESIGN-BIBLE-...` Part C (the glyph table, projector and parser stay useful as a SECOND front end on the same ledger). Privacy: this file names no lore; the bible it points to quotes unpublished notes. Worker briefs carry generic mechanics only (hunger, sleep, shop, arena), never lore names.
+
+## 1. What the house already has (search done 2026-12-28: reuse, do not rebuild)
+| Need | Exists | Where |
+|---|---|---|
+| Needs like a Sims piece (eat, sleep, hp), law and crime with fines, market and prices, trade, bank, ladder (Elo) and brackets, pets, FSM phases, AI personalities | BUILT as CLI ops that DERIVE from a ledger | `@.apps/chimochio/ops/chim_life_op`, `chim_law_op`, `chim_market_op`, `chim_trade_op`, `chim_bank_op`, `chim_ladder_op`, `chim_pet_op`, `chim_fsm_op`, `chim_clock_op`; `&.widgits/_shared-lib/ops/brain_op`, `shop_op`, `trade_op`, `bank_places_op` |
+| City chunks from a seed, wanted level, police pursuit, traffic loops, damage, repair, lights, building models | BUILT (free-worker drafts, read and accepted) | `@.apps/0_the_title_screen/ops/{city_gen_op,wanted_op,cop_op,traffic_op,damage_op,repair_op,light_op}`, jobs `b_*.job.pdl` (apartment, bank, firestation, garage, hospital, hotel ...); RTA: `@.apps/rta/ops/{traffic_loop_op,traffic_events_op}` and `board_city.pdl`, `road.grid` |
+| A 2D window that scrolls and zooms | BUILT in the shared painter | `&.widgits/board-viewer/ops/bv_render_2d.c` (page wider than the window scrolls, `+` and `-` set `view_2d_zoom` 0..5, the view follows the selector; also used by rpg-space and Teropoly) |
+| A live driver with a clock, pages that follow the base window, a shared right-click menu with portraits | BUILT | `@.apps/tmojio/ops/tmojio_driver.c` (page follow, D298), `tmojio_portrait_op` |
+| Doors that go to an interior (pets-like) | BUILT in rpg-pet | `@.apps/rpg-pet/rooms.pdl`, petslike_core verbs |
+| Event pages, blueprintz, vox builder, units that place blocks | BUILT / partly | `vox_op`, `blueprintz`, `rmmc` verbs (place, dig) |
+| Free-worker swarm | BUILT | `oc_job_op` (Mac opencode), kilo on the desktop (`jb@10.0.0.187`), skill `cline-free-worker` |
+So Emojio is mostly a **live layer** (a world tick, pathing, a build queue) that CALLS those ops, plus content (sprites, buildings).
+
+## 2. Shape (design-choice test, answers in D299)
+- **One book `emojio`** (`@.apps/emojio`), own ledger (`<games>/emojio/ledger.txt`, append-only), own driver, own feed. Chimochio ops are called, never copied. Chimochio stays the turn-based classical game; Emojio is the live world.
+- **Pages:** `city` (the big outdoor map, scrolling 2D, later the same data in 3D) and one INTERIOR page per building kind (`home`, `shop`, `work`, `arena`, `market`, `clinic` ...). A building is a door tile on `city` that TELEPORTS the entity to its interior page (the "teleport-io" idea); the interior runs the pets-like verbs (buy, sell, trade, eat, sleep, work, fight). Interiors are small pages (reuse the `tmojio` page-follow pattern: one ledger, one page played at a time per window, but the WORLD keeps ticking for all entities from the ledger).
+- **Ledger rows are the only state** (no ghost data): `SPAWN`, `MOVE`, `ENTER`, `LEAVE`, `NEED`, `BUY`, `SELL`, `WORK`, `FIGHT`, `DESIGNATE`, `BUILD_STEP`, `BUILT`, `CRIME`, `FINE`. Everything on screen (`events.txt`, the world map, cars) is a PROJECTION rebuilt from the ledger.
+- **Every rule is an op** (D92): pure op + CLI + RULE rows + harness case + event page. Numbers in `rules.pdl`.
+- **Live clock:** one tick per second of real time (a RULE row), the driver appends tick rows, a day is a RULE number of ticks; light and traffic ops derive from the tick.
+- **Cost rule:** idle cost near zero; the tick work is bounded per tick (a cap on entities moved per tick, RULE row) so the weak machine holds under 10 percent.
+
+## 3. Entities build the city (RimWorld and Minecraft in one loop)
+1. A **demand op** reads the ledger (homes full? jobs short? shops missing? arena missing?) and appends `DESIGNATE | <kind> | <lot>` rows (the city's wish list; a player can add one by hand, same row).
+2. A **lot op** picks the lot (zoned land next to a road, not claimed) deterministically from the seed and the ledger.
+3. Entities with the builder job **claim** a designation (`CLAIM`), walk there (path op), spend materials (`BUY` from a yard or `GATHER`), and append `BUILD_STEP` rows; when the steps reach the kind's cost, `BUILT` appears and the building's door and interior exist. Materials are RULE rows per kind (a house needs wood and stone units, a hospital more).
+4. The **building models** are the existing `b_*` voxel jobs and the Kenney-style assets (section 5); the painter draws a building as its footprint tile plus a sprite, the 3D view as the model.
+5. Crime and law (`chim_law_op`), fines only, no prisons (the first answer in the bible; owner may change it), wanted level and cops (`wanted_op`, `cop_op`).
+
+## 4. The map and the screens
+- **Scrolling 2D:** the shared painter already scrolls, zooms and follows the selector. The city page is a big page (target 128 by 128 cells first, chunked later by `city_gen_op`); nothing to build for scrolling except a cap test on the page size.
+- **World map in the menu:** a new pure op `emo_map_op` turns the ledger into a small picture (one pixel per cell: roads grey, homes blue, shops yellow, arenas red, entities white dots, the viewport as a box) written to a PNG the menu shows, and a row-text form for the terminal front end. A click on the map (nav number) moves the selector there.
+- **Right-click menu** like Tmojio: an entity's portrait, name, job, needs, current plan, and the verbs (follow, assign job, designate).
+- **Text front end later:** the glyph projector and parser from Part C of the bible, on the same ledger (accessibility, AI agents, chat).
+
+## 5. Sprites and models (owner: Kenney or similar, RPG theme)
+- Profession roster from `#.NNEST_ASSETS/unicode-emoji/emoji-test-17.0.txt` (police officer, firefighter, health worker, judge, cook, mechanic, pilot, farmer, construction worker, scientist ...). Emoji names are public data.
+- Art: the RPG Maker `People1-4`, `Actor1-3` sheets (already in the house) cover civilians and one uniformed type; missing professions come from ONE CC0 pack (Kenney or Quaternius, licence file read first), converted by a small sheet-converter op to the 144 by 192 character layout. Two steps: (a) a web check of exact pack names and licences, (b) the converter op with a case. Open: the owner's choice between the RPG Maker look and the Kenney look (asked 2026-12-28).
+- Buildings: reuse `b_*` jobs; extra kinds (arena, market, clinic) as new `b_*` jobs on the swarm.
+
+## 6. Swarm waves (every job = pure op or data, hand values from an independent oracle, `oc_job_op` recipe, a judge that builds with -Werror and compares; I read every line, add a negative case per robustness hole)
+| Wave | Job | Judge hand values from | Lane |
+|---|---|---|---|
+| 0 | `emo_path_op`: shortest walk on a char grid (roads and doors passable), deterministic tie-break | small grids solved by hand | Mac opencode (PILOT) |
+| 1 | `emo_plan_op`: what an entity does next from needs, hour and a table (eat, sleep, work, shop) | a decision table computed by awk | Mac |
+| 1 | `emo_lot_op`: next lot for a DESIGNATE, from seed, roads and claims | grids by hand | desktop kilo |
+| 1 | `emo_demand_op`: city counts to DESIGNATE rows | counts by awk | Mac |
+| 2 | `emo_map_op`: ledger to the world-map picture and text | byte-exact against a hand picture | Mac |
+| 2 | `emo_tick_op`: one world tick (move up to N entities one step along their path, advance needs) calling plan and path | two-entity scripted world | me (integration) |
+| 2 | sheet converter and portrait cutter for the new sprites | pixel hand values | desktop kilo |
+| 3 | building interiors as pets-like pages (home, shop, work) from `rooms.pdl` patterns | data checks plus a photo | Mac and kilo |
+| 3 | arena and tournament: brackets from `chim_ladder_op`, fights through the existing battle ops | bracket hand values | me |
+| 3 | driver `emojio_driver` (live tick, page follow, feed), painter hooks (building sprites, car sprites) | photos opened | me (engine and renderer code stays mine) |
+Machines: the Mac (`lfs.master@10.0.0.144`, opencode, up and light at 2026-12-28), the desktop (`jb@10.0.0.187`, kilo, slower), this machine only for judging and my own code. The old debil address now belongs to the Windows machine: do NOT use it as a worker.
+Rules that stay: scratch copies only, a worker never gets lore, unpublished notes or user data; a worker-written fixture is not an oracle; read every line; kill by exact pid.
+
+## 7. Not decided (asks)
+1. Art look: RPG Maker look or Kenney look (default: RPG Maker look, fill gaps from one CC0 pack).
+2. Arrests: fines only (default) or a court and dungeon.
+3. Day length: 12 or 24 hours; tick rate (default 1 tick per second).
+4. First city size (default 128 by 128 cells, 20 to 40 entities, 8 building kinds).
+5. Whether this plan file may be published (it names no lore, but it points to the private bible): default NOT pushed until the owner says.
+
+## 8. Status log
+- 2026-12-28: plan written; reuse search done; no code yet.

@@ -1,0 +1,11 @@
+# path.job.pdl - hand-off recipe (2026-12-28): emo_path_op.c, the walking route of the Emojio live city (plan 16.game/EMOJIO-LIVE-CITY-PLAN-...). PILOT job of wave 0. Run on the MAC (WORKER row), judged here.
+JOB | path | opencode/subq-savant-1.4-free,opencode/iceman-free,opencode/big-pickle,opencode/muse-ember-1.1-free,opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/flint-v1.1-free,opencode/mimo-v2.6-flash-free,opencode/nemotron-3.5-lightning-free | 400 | @.apps/emojio/jobs/path.task.txt | emo_path_op.c
+INPUT | @.apps/emojio/jobs/g1.txt
+INPUT | @.apps/emojio/jobs/g2.txt
+INPUT | @.apps/emojio/jobs/g3.txt
+INPUT | @.apps/emojio/jobs/g4.txt
+INPUT | @.apps/emojio/jobs/ragged.txt
+INPUT | @.apps/emojio/jobs/cases.txt
+INPUT | @.apps/emojio/jobs/expected.txt
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o p.bin emo_path_op.c && : > o.txt && while read g a b c d; do ./p.bin $g $a $b $c $d >> o.txt; r=$?; [ $r = 0 ] || [ $r = 1 ] || exit 1; done < cases.txt && cmp o.txt expected.txt && ./p.bin g3.txt 0 0 4 2 >/dev/null; [ $? = 1 ] && ./p.bin g1.txt 0 0 9 9 >/dev/null 2>&1; [ $? = 3 ] && ./p.bin ragged.txt 0 0 1 0 >/dev/null 2>&1; [ $? = 3 ] && ./p.bin g4.txt 1 0 2 2 >/dev/null 2>&1; [ $? = 3 ] && ./p.bin nofile.txt 0 0 1 1 >/dev/null 2>&1; [ $? = 3 ] && ./p.bin g1.txt 0 0 1x 1 >/dev/null 2>&1; [ $? = 3 ] && ./p.bin g1.txt 0 0 1 >/dev/null 2>&1; [ $? = 2 ]
+WORKER | tar cf - .|ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 lfs.master@10.0.0.144 "R=/tmp/ocr_\$\$; rm -rf \$R; mkdir -p \$R; cd \$R; tar xf -; perl -e 'alarm {timeout}; exec @ARGV' ~/.opencode/bin/opencode run -m {model} --dir \$R \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" >w.log 2>&1; COPYFILE_DISABLE=1 tar cf - .; cd /tmp; rm -rf \$R"|tar xf -

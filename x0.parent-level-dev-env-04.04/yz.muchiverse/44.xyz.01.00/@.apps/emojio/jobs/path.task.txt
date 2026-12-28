@@ -1,0 +1,19 @@
+ROLE: you write ONE C source file, emo_path_op.c, a small pure command-line op. Work ONLY inside this folder. Do not stop if something is refused: skip it and finish from the hand values below. Create only emo_path_op.c (no other file, no markdown, no code fences).
+
+GOAL: the shortest walking route for a person on a city grid.
+  emo_path_op <grid.txt> <x0> <y0> <x1> <y1>
+grid.txt: one text row per line, every row the same width, at most 256 by 256 cells. Cell (x,y) is character x of row y, counted from 0 at the top left. Passable cells are the characters  .  R  D  (floor, road, door). Every other character blocks (# wall, W water, B building, anything else).
+Moves: 4 directions only (no diagonals), each step costs 1. Breadth-first search. TIE-BREAK IS PART OF THE CONTRACT: expand the four neighbours of a cell in this order: up (x,y-1), right (x+1,y), down (x,y+1), left (x-1,y); a cell's parent is the first cell that discovered it; rebuild the route from the parents.
+Output on stdout, one line, newline terminated:
+  PATH <steps> x,y x,y x,y ...     the cells from start to end inclusive; steps = number of moves = cells minus 1; start equal to end prints  PATH 0 x,y
+  NOPATH                           when no route exists
+Exit codes: 0 = PATH printed, 1 = NOPATH printed, 2 = wrong number of arguments (print usage to stderr), 3 = bad input (print the reason to stderr, nothing on stdout): grid file unreadable or empty, rows of different width, a row or the grid larger than 256, a coordinate that is not a plain decimal integer, a coordinate outside the grid, the start cell or the end cell not passable.
+
+HAND VALUES (grid files and cases are in this folder; expected.txt holds the exact output line for each line of cases.txt, in order):
+  g1.txt from 0,0 to 4,4: PATH 8 0,0 1,0 2,0 3,0 4,0 4,1 4,2 4,3 4,4   (the other way round the walls is 12 steps)
+  g4.txt from 0,0 to 2,2: NOPATH   (its two neighbours are water and a building)
+  g4.txt from 0,2 to 2,1: PATH 3 0,2 1,2 1,1 2,1   (a tie: this is the route the up-first order picks; the door D is passable)
+  ragged.txt (rows of width 3, 2, 3): exit 3 for any coordinates.   g1.txt 0 0 9 9: exit 3 (outside).   g4.txt 1 0 2 2: exit 3 (start is water).
+
+CONSTRAINTS: C11, compile clean with  gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o emo_path_op emo_path_op.c  (no libraries beyond libc). A comment block at the top: what it does, usage, exit codes. No dynamic allocation is needed (static arrays of 256*256), no recursion, no global state beyond those arrays. Read the file with fgets and strip the line ending (also handle a missing final newline and a trailing carriage return). No Python, no shell script. About 150 lines is enough.
+DONE when the file exists and compiles. You cannot run the judge; if you can, build it and run the lines of cases.txt yourself and compare with expected.txt.
