@@ -74,7 +74,7 @@ static void add_text(const char *s) { char b[300]; snprintf(b, sizeof b, "gml_%d
 static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "gmbar_%d_label=%s\ngmbar_%d_act='%s' %s '%s'\n", nb_, label, nb_, CTL, cmd, GDIR); nb_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
 static void publish(void) {
     OUT[0] = 0; nt_ = nb_ = 0; strncat(OUT, "gm_on=1\n", sizeof OUT - 1); { char gp[40]; snprintf(gp, sizeof gp, "gm_pid=%ld\n", (long)getpid()); strncat(OUT, gp, sizeof OUT - strlen(OUT) - 1); }
-    strncat(OUT, "gm_pop=0\ngmbar_on=1\ngmbar_title=Tmojio: you are blue\ngm_chat_title=TMOJIO\nside_pal=\nside_left=1\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
+    strncat(OUT, "gm_pop=\ngmbar_on=1\ngmbar_title=Tmojio (you are blue): arrows hop, 1-4 pick a Tmoji, B boop, G snack, Space end turn\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
     char b[200], h[16];
     add_text(msg);
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
@@ -116,6 +116,26 @@ static void handle(const char *c) {
     else if (!strcmp(c, "end")) run_verb("end", NULL, NULL, NULL);
     else { snprintf(msg, sizeof msg, "unknown command"); dirty = 1; }
 }
+/* KEYBOARD (2026-12-28, owner: "no controls yet? kbd or mouse?"): each window's engine writes the last key it received to <session>/pieces/display/last_key.txt (key=, count=; the same file the HUD key line shows). The driver reads ONLY that file, per window that shows this book (no possession, no shared relay, no cross-talk with another game). New count = one key: arrows hop, 1-4 pick a blue Tmoji, B boop, G snack, N next, Space end turn. A key is a request to handle(), which refuses what the rules refuse. */
+#define Q 2400
+static char kui[8][Q]; static int nkui; static long kui_t; static struct { char ses[P]; long cnt; } kw[8]; static int nkw;
+static void kui_refresh(void) {
+    nkui = 0; if (base_is_mine()) snprintf(kui[nkui++], Q, "%s", UIF);
+    char idir[P + 16]; snprintf(idir, sizeof idir, "%s/instances", EDIT); DIR *dd = opendir(idir); if (!dd) return; struct dirent *de;
+    while ((de = readdir(dd)) && nkui < 8) { char pp[Q], v[96] = ""; if (de->d_name[0] == '.') continue; snprintf(pp, sizeof pp, "%s/%.200s/pieces/world_01/state.txt", idir, de->d_name); if (!kv_get(pp, "map_id", v, sizeof v) || strcmp(v, "tmojio")) continue; snprintf(kui[nkui++], Q, "%s/%.200s/board/state/ui.txt", idir, de->d_name); }
+    closedir(dd);
+}
+static void key_one(const char *ui) {
+    char ses[P] = "", kp[P + 64], k[16] = "", c[24] = ""; if (!kv_get(ui, "bv_session", ses, sizeof ses) || !ses[0]) return;
+    snprintf(kp, sizeof kp, "%s/pieces/display/last_key.txt", ses); if (!kv_get(kp, "count", c, sizeof c) || !kv_get(kp, "key", k, sizeof k)) return;
+    long cnt = atol(c), key = atol(k); int i; for (i = 0; i < nkw; i++) if (!strcmp(kw[i].ses, ses)) break;
+    if (i == nkw) { if (nkw >= 8) return; snprintf(kw[i].ses, sizeof kw[i].ses, "%s", ses); kw[i].cnt = cnt; nkw++; return; }   /* first sight of a window: remember its count, act on nothing */
+    if (cnt == kw[i].cnt) return; kw[i].cnt = cnt;
+    if (key >= '1' && key <= '4') { int n = (int)key - '1'; if (!have_ || over_ || turn_ != 0 || !running()) return; if (n < nu_ && us[n].team == 0 && !us[n].nap) { active_ = n; msg[0] = 0; project(); dirty = 1; } else { snprintf(msg, sizeof msg, "That Tmoji is napping"); dirty = 1; } return; }
+    const char *cmd = key == 1000 ? "left" : key == 1001 ? "right" : key == 1002 ? "up" : key == 1003 ? "down" : (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : (key == 'n' || key == 'N' || key == 9) ? "next" : key == 32 ? "end" : NULL;
+    if (cmd) handle(cmd);
+}
+static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) key_one(kui[i]); }
 static volatile int sig_ = 0;
 static void on_term(int s) { sig_ = s; stop_ = 1; }
 int main(int argc, char **argv) {
@@ -137,6 +157,7 @@ int main(int argc, char **argv) {
         else if (!stat(ACT, &s) && s.st_size < cursor) cursor = 0;
         static int was_run = -1; int run = running(); if (run != was_run) { was_run = run; dirty = 1; }
         if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); }
+        if (have_ && running()) poll_keys();
         if (dirty) publish();
         usleep(run && have_ && !over_ ? 100000 : 250000);
     }

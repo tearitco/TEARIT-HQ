@@ -1,0 +1,2 @@
+# hud.pdl for Tmojio (2026-12-28). A book that ships this file gets its window's hud_ui.txt rewritten on every page change (hud_op page), which REPLACES whatever the book the window first opened on left there (a leftover hud_ui.txt blanked gmbar_on and gm_pop, so the game's button strip never drew). No SET rows on purpose: the strip and the roster come from the game's own feed (state/feeds/tmojio/game_ui.txt).
+SOURCE | @.apps/tmojio/state.pdl
