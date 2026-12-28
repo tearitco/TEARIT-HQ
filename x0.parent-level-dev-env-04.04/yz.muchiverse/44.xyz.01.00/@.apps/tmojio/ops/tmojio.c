@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -32,6 +33,20 @@ static int nu, W, H;
 static char mp[MAXW][MAXW + 1];
 static int turn, act, rnd_, winner, seed;
 static long seq;
+/* CLOCK (2026-12-28, owner: "per side, per turn / hybrid allowance, roguelike realtime, but we will use per side for now, we may switch to test/check; Chimochio had one for 4 players, reuse that"). The model is chim_clock_op's (@.apps/chimochio/ops/chim_clock_op.c, design @.apps/chimochio/modes.pdl): remaining time is DERIVED by replaying times stored in the ledger, never stored; a completed turn deducts what it took and adds the increment; the clock FLAGS when the bank is spent after the increment. Rules rows (data, switch them freely): clock_mode 0 none, 1 per-side bank (default), 2 per-turn limit; 3 hybrid and 4 realtime are reserved names and refused until built; clock_bank seconds, clock_inc seconds added after a completed turn (mode 1). Flag fall = the side out of time loses (a PROPOSAL, chim OD-5, not decided). Ledger: NEW | seq | seed | epoch_seconds, then every time field is TENTHS of a second since that NEW second (a ledger int is 32 bits): END | seq | t, PAUSE | seq | t, RESUME | seq | t, FLAG | seq | side | t. Rows without a time (older ledgers, clock_mode 0) mean "no clock". TMOJIO_NOW_MS overrides the time source for tests. 4 seats = the same arrays with 4 slots (chim already does 4). */
+static int R_ck_mode = 0, R_ck_bank = 300, R_ck_inc = 5;
+static long long ck_base, ck_bank[2], ck_t0, ck_hold, ck_pause, ck_row_t;   /* ms: base = the NEW second; bank = remaining at the start of the turn in progress; t0 = that turn's start (0 = no clock data); hold = paused time inside it; pause = when paused (0 = running) */
+static long long now_ms(void) { const char *e = getenv("TMOJIO_NOW_MS"); if (e && *e) return atoll(e); struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000; }
+static long long ck_ms(int ds) { return ck_base + (long long)ds * 100; }
+static void ck_reset(void) { ck_base = ck_t0 = ck_hold = ck_pause = ck_row_t = 0; ck_bank[0] = ck_bank[1] = (long long)R_ck_bank * 1000; }
+static long long ck_limit(void) { return (long long)R_ck_bank * 1000; }
+/* remaining ms of a side at absolute time t; -1 = no clock */
+static long long ck_remaining(int side, long long t) {
+    if (!R_ck_mode || !ck_t0) return -1; long long base = R_ck_mode == 1 ? ck_bank[side] : ck_limit(); if (side != turn || winner >= 0) return base;
+    long long el = (ck_pause ? ck_pause : t) - ck_t0 - ck_hold; if (el < 0) el = 0; return base - el;
+}
+/* the stamp a live row carries: absolute ms rounded to a tenth of a second, 0 when there is no clock */
+static void stamp(void) { ck_row_t = (R_ck_mode && ck_base) ? ck_base + (now_ms() - ck_base) / 100 * 100 : 0; }
 static int R_hearts = 3, R_actions = 2, R_hop = 2, R_nap = 1, R_aggr = 6, R_greed = 3, R_noise = 2;
 static char BOOK[480], GDIR[480], LEDGER[P];
 static const char *ROLE[4] = { "flame", "leaf", "splash", "helper" };
@@ -39,6 +54,7 @@ static const char *ROLE[4] = { "flame", "leaf", "splash", "helper" };
 static void die2(const char *m) { fprintf(stderr, "tmojio: %s\n", m); exit(2); }
 static char *trim(char *s) { while (*s == ' ' || *s == '\t') s++; char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; return s; }
 static int split(char *line, char **f, int max) { int n = 0; char *p = line; while (n < max) { f[n++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; } for (int i = 0; i < n; i++) f[i] = trim(f[i]); return n; }
+static int to_int_t(const char *s, int *out) { char *e; long v = strtol(s, &e, 10); if (!*s || *e || v < -2000000000L || v > 2000000000L) return 0; *out = (int)v; return 1; }   /* the clock rows only: an epoch second or a count of tenths of a second does not fit the +-1000000 bound of a game row */
 static int to_int(const char *s, int *out) { char *e; long v = strtol(s, &e, 10); if (!*s || *e || v < -1000000 || v > 1000000) return 0; *out = (int)v; return 1; }
 static uint64_t mix(uint64_t z) { z += 0x9e3779b97f4a7c15ULL; z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL; z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL; return z ^ (z >> 31); }
 
@@ -50,7 +66,7 @@ static void load_rules(void) {
         else if (!strcmp(fl[1], "actions")) { if (v < 1 || v > 6) die2("actions must be 1 to 6"); R_actions = v; }
         else if (!strcmp(fl[1], "hop")) { if (v < 1 || v > 4) die2("hop must be 1 to 4"); R_hop = v; }
         else if (!strcmp(fl[1], "nap")) { if (v < 1 || v > 3) die2("nap must be 1 to 3"); R_nap = v; }
-        else if (!strcmp(fl[1], "buddy_aggr")) R_aggr = v; else if (!strcmp(fl[1], "buddy_greed")) R_greed = v; else if (!strcmp(fl[1], "buddy_noise")) R_noise = v; }
+        else if (!strcmp(fl[1], "clock_mode")) { if (v < 0 || v > 2) die2("clock_mode must be 0 (none), 1 (per side) or 2 (per turn): 3 hybrid and 4 realtime are not built"); R_ck_mode = v; } else if (!strcmp(fl[1], "clock_bank")) { if (v < 5 || v > 86400) die2("clock_bank must be 5 to 86400 seconds"); R_ck_bank = v; } else if (!strcmp(fl[1], "clock_inc")) { if (v < 0 || v > 600) die2("clock_inc must be 0 to 600 seconds"); R_ck_inc = v; } else if (!strcmp(fl[1], "buddy_aggr")) R_aggr = v; else if (!strcmp(fl[1], "buddy_greed")) R_greed = v; else if (!strcmp(fl[1], "buddy_noise")) R_noise = v; }
     fclose(f);
 }
 static char PAGE[P];
@@ -66,7 +82,7 @@ static void load_board(void) {
         if (nu >= MAXU) die2("too many Tmojis"); a.team = (2 * a.y < H) ? 0 : 1; a.h = R_hearts; u0[nu++] = a; }
     fclose(f); if (nu < 2) die2("start.txt needs Tmojis");
 }
-static void reset(int sd) { memcpy(u, u0, sizeof u); for (int i = 0; i < nu; i++) { u[i].h = R_hearts; u[i].nap = 0; } turn = 0; act = R_actions; rnd_ = 1; winner = -1; seed = sd; }
+static void reset(int sd) { memcpy(u, u0, sizeof u); for (int i = 0; i < nu; i++) { u[i].h = R_hearts; u[i].nap = 0; } turn = 0; act = R_actions; rnd_ = 1; winner = -1; seed = sd; ck_reset(); }
 static int role(const U *a) { return a->idx & 3; }
 static int beats(int a, int b) { return (a == 0 && b == 1) || (a == 1 && b == 2) || (a == 2 && b == 0); }
 static int awake_of(int team) { int n = 0; for (int i = 0; i < nu; i++) if (u[i].team == team && !u[i].nap) n++; return n; }
@@ -101,16 +117,27 @@ static const char *do_snack(int id) {
     a->h++; act--; return NULL;
 }
 static const char *do_end(void) {
-    if (winner >= 0) return "the game is over"; turn ^= 1; act = R_actions; if (turn == 0) rnd_++;
-    for (int i = 0; i < nu; i++) if (u[i].team == turn && u[i].nap > 0 && --u[i].nap == 0) u[i].h = 1; return NULL;
+    if (winner >= 0) return "the game is over"; int side = turn, flagged = 0;
+    if (R_ck_mode && ck_t0 && ck_row_t) {   /* the clock: a completed turn deducts what it took (paused time excluded), a per-side bank then gains the increment; out of time after that = flagged (chim_clock_op's rule) */
+        if (ck_pause) return "the clock is paused: resume first"; long long el = ck_row_t - ck_t0 - ck_hold; if (el < 0) el = 0;
+        if (R_ck_mode == 1) { ck_bank[side] += (long long)R_ck_inc * 1000 - el; if (ck_bank[side] <= 0) flagged = 1; } else if (el > ck_limit()) flagged = 1;
+        ck_t0 = ck_row_t; ck_hold = 0;
+    } else ck_t0 = 0;   /* a row with no time: the clock is lost for the rest of this game (an older ledger) */
+    turn ^= 1; act = R_actions; if (turn == 0) rnd_++;
+    for (int i = 0; i < nu; i++) if (u[i].team == turn && u[i].nap > 0 && --u[i].nap == 0) u[i].h = 1;
+    if (flagged) winner = side ^ 1; return NULL;
 }
+static void append_end(void);
 /* ONE place that applies a row: replay and live verbs both come through here. */
 static const char *apply(const char *kind, const int *a, int na) {
-    if (!strcmp(kind, "NEW")) { if (na != 1) return "NEW needs a seed"; reset(a[0]); return NULL; }
+    if (!strcmp(kind, "NEW")) { if (na != 1 && na != 2) return "NEW needs a seed (and optionally the epoch second)"; reset(a[0]); if (na == 2 && R_ck_mode) { if (a[1] <= 0) return "NEW needs a positive epoch second"; ck_base = (long long)a[1] * 1000; ck_t0 = ck_base; } return NULL; }
+    if (!strcmp(kind, "END")) { if (na > 1) return "END takes at most a time"; ck_row_t = (na == 1 && ck_base) ? ck_ms(a[0]) : 0; return do_end(); }
+    if (!strcmp(kind, "PAUSE")) { if (na != 1) return "PAUSE needs a time"; if (!R_ck_mode || !ck_t0) return "there is no clock"; if (ck_pause) return "the clock is already paused"; if (winner >= 0) return "the game is over"; if (ck_ms(a[0]) < ck_t0) return "a time goes backwards"; ck_pause = ck_ms(a[0]); return NULL; }
+    if (!strcmp(kind, "RESUME")) { if (na != 1) return "RESUME needs a time"; if (!ck_pause) return "the clock is not paused"; if (ck_ms(a[0]) < ck_pause) return "a time goes backwards"; ck_hold += ck_ms(a[0]) - ck_pause; ck_pause = 0; return NULL; }
+    if (!strcmp(kind, "FLAG")) { if (na != 2) return "FLAG needs a side and a time"; if (winner >= 0) return "the game is over"; if (a[0] != turn) return "only the side to move can run out of time"; if (!R_ck_mode || !ck_t0) return "there is no clock"; if (ck_remaining(a[0], ck_ms(a[1])) > 0) return "that side still has time"; winner = a[0] ^ 1; return NULL; }
     if (!strcmp(kind, "HOP")) { if (na != 3) return "HOP needs id x y"; return do_hop(a[0], a[1], a[2]); }
     if (!strcmp(kind, "BOOP")) { if (na != 4) return "BOOP needs id target dmg left"; int d = 0, l = 0; const char *e = do_boop(a[0], a[1], &d, &l); if (e) return e; if (d != a[2] || l != a[3]) return "a BOOP row disagrees with the rules"; return NULL; }
     if (!strcmp(kind, "SNACK")) { if (na != 1) return "SNACK needs id"; return do_snack(a[0]); }
-    if (!strcmp(kind, "END")) { if (na != 0) return "END takes nothing"; return do_end(); }
     return "unknown row kind";
 }
 static int have_ledger = 0;
@@ -120,13 +147,15 @@ static void replay(void) {
         int a[8], na = 0, sq = -1; if (nf < 2 || !to_int(fl[1], &sq)) { printf("REFUSED | ledger row %d is malformed\n", n); exit(3); }
         if (sq != n) { printf("REFUSED | ledger row %d has sequence %d\n", n, sq); exit(3); }
         if (n == 1 && strcmp(fl[0], "NEW")) { printf("REFUSED | the ledger does not start with NEW\n"); exit(3); }
-        for (int i = 2; i < nf && na < 8; i++) if (!to_int(fl[i], &a[na++])) { printf("REFUSED | ledger row %d has a non-number\n", n); exit(3); }
+        int tk = !strcmp(fl[0], "NEW") || !strcmp(fl[0], "END") || !strcmp(fl[0], "PAUSE") || !strcmp(fl[0], "RESUME") || !strcmp(fl[0], "FLAG");
+        for (int i = 2; i < nf && na < 8; i++) if (!(tk ? to_int_t(fl[i], &a[na++]) : to_int(fl[i], &a[na++]))) { printf("REFUSED | ledger row %d has a non-number\n", n); exit(3); }
         const char *e = apply(fl[0], a, na); if (e) { printf("REFUSED | ledger row %d (%s): %s\n", n, fl[0], e); exit(3); } seq = n; }
     fclose(f);
 }
 static void append(const char *kind, const char *args) {
     int fd = open(LEDGER, O_WRONLY | O_CREAT | O_APPEND, 0644); if (fd < 0) die2("cannot write the ledger"); char ln[160]; int l = snprintf(ln, sizeof ln, "%s | %ld%s%s\n", kind, seq + 1, args[0] ? " | " : "", args); if (write(fd, ln, (size_t)l) != l) die2("short write"); close(fd); seq++;
 }
+static void append_end(void) { char a[32] = ""; if (ck_row_t) snprintf(a, sizeof a, "%lld", (ck_row_t - ck_base) / 100); append("END", a); }
 static void print_state(void) {
     printf("STATE | round=%d | turn=%s | actions=%d | winner=%s | seed=%d | rows=%ld | hearts=%d | hop=%d\n", rnd_, turn ? "orange" : "blue", act, winner < 0 ? "none" : winner ? "orange" : "blue", seed, seq, R_hearts, R_hop);
     for (int i = 0; i < nu; i++) printf("U | %d | %s | %d | %d | %d | %d | %s | %d\n", i, u[i].team ? "orange" : "blue", u[i].x, u[i].y, u[i].h, u[i].nap, ROLE[role(&u[i])], u[i].idx);
@@ -136,14 +165,14 @@ static void refuse(const char *e) { printf("REFUSED | %s\n", e); exit(3); }
 static int dist_to_foe(int x, int y, int team) { int m = 99; for (int i = 0; i < nu; i++) if (u[i].team != team && !u[i].nap) { int d = abs(x - u[i].x) + abs(y - u[i].y); if (d < m) m = d; } return m; }
 static void buddy_step(void) {
     if (winner >= 0) refuse("the game is over");
-    if (act <= 0) { const char *e = do_end(); if (e) refuse(e); append("END", ""); printf("OK | END\n"); return; }
+    if (act <= 0) { stamp(); const char *e = do_end(); if (e) refuse(e); append_end(); printf("OK | END\n"); return; }
     double best = -1e18; int bk = 0, b1 = 0, b2 = 0, b3 = 0; long cand = 0;
     for (int i = 0; i < nu; i++) { if (u[i].team != turn || u[i].nap) continue; int d0 = dist_to_foe(u[i].x, u[i].y, turn);
         for (int t = 0; t < nu; t++) if (u[t].team != turn && !u[t].nap && abs(u[i].x - u[t].x) + abs(u[i].y - u[t].y) == 1) { int dm = dmg_for(&u[i], &u[t]); double s = R_aggr + (dm > 1 ? 2 : 0) + (u[t].h <= dm ? 3 : 0) + (double)(mix((uint64_t)seed * 1000003ULL + (uint64_t)seq * 131ULL + (uint64_t)cand++) % 1000) / 1000.0 * R_noise; if (s > best) { best = s; bk = 1; b1 = i; b2 = t; } }
         if (u[i].h < R_hearts) { double s = (u[i].h == 1 ? 2.5 : 0.5) + (double)(mix((uint64_t)seed * 1000003ULL + (uint64_t)seq * 131ULL + (uint64_t)cand++) % 1000) / 1000.0 * R_noise; if (s > best) { best = s; bk = 3; b1 = i; } }
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { int d = abs(x - u[i].x) + abs(y - u[i].y); if (d < 1 || d > R_hop || mp[y][x] == 'W' || at(x, y) >= 0) continue;
             double s = R_greed * (double)(d0 - dist_to_foe(x, y, turn)) + (double)(mix((uint64_t)seed * 1000003ULL + (uint64_t)seq * 131ULL + (uint64_t)cand++) % 1000) / 1000.0 * R_noise; if (s > best) { best = s; bk = 2; b1 = i; b2 = x; b3 = y; } } }
-    if (!bk) { const char *e = do_end(); if (e) refuse(e); append("END", ""); printf("OK | END | nothing to do\n"); return; }
+    if (!bk) { stamp(); const char *e = do_end(); if (e) refuse(e); append_end(); printf("OK | END | nothing to do\n"); return; }
     char args[96];
     if (bk == 1) { int d = 0, l = 0; const char *e = do_boop(b1, b2, &d, &l); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d | %d", b1, b2, d, l); append("BOOP", args); printf("OK | BOOP | %d | %d | %d | %d\n", b1, b2, d, l); }
     else if (bk == 2) { const char *e = do_hop(b1, b2, b3); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d", b1, b2, b3); append("HOP", args); printf("OK | HOP | %d | %d | %d\n", b1, b2, b3); }
@@ -167,7 +196,7 @@ int main(int argc, char **argv) {
     snprintf(BOOK, sizeof BOOK, "%s", argv[1]); snprintf(GDIR, sizeof GDIR, "%s", argv[2]); snprintf(LEDGER, sizeof LEDGER, "%s/ledger.txt", GDIR); const char *v = argv[3];
     load_rules(); load_board();
     if (!strcmp(v, "new")) { int sd = 7; if (argc > 4 && !to_int(argv[4], &sd)) die2("the seed must be a number"); struct stat st; if (!stat(LEDGER, &st)) refuse("a game is already in progress (archive or remove its ledger first)");
-        mkdir(GDIR, 0755); reset(sd); seq = 0; char a[24]; snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }
+        mkdir(GDIR, 0755); reset(sd); seq = 0; char a[48]; if (R_ck_mode) snprintf(a, sizeof a, "%d | %lld", sd, now_ms() / 1000); else snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }
     replay();
     if (!strcmp(v, "state")) { if (!have_ledger) { printf("NOGAME\n"); return 0; } print_state(); return 0; }
     if (!strcmp(v, "reach")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("reach needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every square the Tmoji may hop to NOW, asked of the same checks as the live hop (a tactics UI highlights these) */
@@ -175,12 +204,16 @@ int main(int argc, char **argv) {
     if (!strcmp(v, "targets")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("targets needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every Tmoji it may boop NOW */
         for (int t = 0; t < nu; t++) if (!boop_why(id, t)) printf("TARGET | %d | %d\n", id, t); return 0; }
     if (!strcmp(v, "desk")) { if (argc < 5) die2("desk needs an output path"); int act_id = argc > 5 ? atoi(argv[5]) : -1; return write_desk(argv[4], act_id) ? 0 : 2; }
+    if (!strcmp(v, "clock")) { if (!have_ledger) { printf("NOGAME\n"); return 0; } long long t = now_ms(), b = ck_remaining(0, t), o = ck_remaining(1, t); if (R_ck_mode && ck_t0) { if (b < 0) b = 0; if (o < 0) o = 0; }   /* -1 = no clock (an overdue clock prints 0); the UI asks once a second, the clock itself is derived here and nowhere else */
+        printf("CLOCK | mode=%d | turn=%s | blue_ms=%lld | orange_ms=%lld | paused=%d | winner=%s | bank_ms=%lld | inc_ms=%lld\n", R_ck_mode, turn ? "orange" : "blue", b, o, ck_pause ? 1 : 0, winner < 0 ? "none" : winner ? "orange" : "blue", ck_limit(), (long long)R_ck_inc * 1000); return 0; }
     if (!have_ledger) refuse("no game: run new first");
     int a[4] = { 0 }; char args[96]; const char *e;
     if (!strcmp(v, "hop")) { if (argc < 7) die2("hop needs id x y"); for (int i = 0; i < 3; i++) if (!to_int(argv[4 + i], &a[i])) die2("hop arguments must be numbers"); e = do_hop(a[0], a[1], a[2]); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d", a[0], a[1], a[2]); append("HOP", args); }
     else if (!strcmp(v, "boop")) { if (argc < 6) die2("boop needs id target"); for (int i = 0; i < 2; i++) if (!to_int(argv[4 + i], &a[i])) die2("boop arguments must be numbers"); int d = 0, l = 0; e = do_boop(a[0], a[1], &d, &l); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d | %d", a[0], a[1], d, l); append("BOOP", args); printf("OK | BOOP | dmg=%d | left=%d%s\n", d, l, l == 0 ? " | NAP" : ""); print_state(); return 0; }
     else if (!strcmp(v, "snack")) { if (argc < 5 || !to_int(argv[4], &a[0])) die2("snack needs an id"); e = do_snack(a[0]); if (e) refuse(e); snprintf(args, sizeof args, "%d", a[0]); append("SNACK", args); }
-    else if (!strcmp(v, "end")) { e = do_end(); if (e) refuse(e); append("END", ""); }
+    else if (!strcmp(v, "end")) { stamp(); e = do_end(); if (e) refuse(e); append_end(); }
+    else if (!strcmp(v, "pause") || !strcmp(v, "resume") || !strcmp(v, "flag")) { stamp(); if (!ck_row_t) refuse("there is no clock"); int ds = (int)((ck_row_t - ck_base) / 100), fl = v[0] == 'f'; a[0] = turn; a[1] = ds; const char *kind = v[0] == 'p' ? "PAUSE" : v[0] == 'r' ? "RESUME" : "FLAG";
+        e = apply(kind, fl ? a : &a[1], fl ? 2 : 1); if (e) refuse(e); if (fl) snprintf(args, sizeof args, "%d | %d", a[0], ds); else snprintf(args, sizeof args, "%d", ds); append(kind, args); }
     else if (!strcmp(v, "ai")) { buddy_step(); print_state(); return 0; }
     else die2("unknown verb");
     printf("OK | %s\n", v); print_state(); return 0;

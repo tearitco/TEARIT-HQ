@@ -8,6 +8,8 @@ CASE    | rules
 SCRATCH |
 COPY | @.apps/tmojio/ops/tmojio.c | t.c
 COPY | @.apps/tmojio/rules.pdl | r.pdl
+RUN | sh | -c | grep -v clock_ r.pdl > r.tmp && mv r.tmp r.pdl && grep -c clock r.pdl
+EXPECT_OUT | 0 | the-live-rules-copy-has-its-clock-rows-stripped-so-every-section-but-H-tests-the-rules-independent-of-the-clock-setting
 COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
 COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b2/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
 COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b3/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
@@ -91,3 +93,53 @@ RUN | sh | -c | wc -l < x/bar.txt
 EXPECT_OUT | 4 | one-bar-row-per-tmoji
 RUN | sh | -c | rm -rf y && mkdir -p y && ./t.bin b gF desk y/ev.txt 0 > /dev/null && ls y \p wc -l
 EXPECT_OUT | 1 | NEGATIVE-a-desk-file-not-named-events-txt-writes-exactly-one-file-no-bar
+# ---- H: the clock (owner 2026-12-28). Model and oracle: @.apps/chimochio/ops/chim_clock_op.c. HAND VALUES set before the first run, per side bank 300 s, increment 5 s, game starts at epoch second 1767000000, TMOJIO_NOW_MS = that second in ms plus the offset shown: blue ends its turn at +40 s (spent 40: 300-40+5 = 265 s), orange at +65 s (spent 25: 300-25+5 = 280 s); blue's turn 3 then runs: at +85 s blue has 265-20 = 245 s; paused at +90 s (blue 265-25 = 240 s, frozen while paused), resumed at +200 s (110 s held), at +210 s blue has 230 s, remaining = 440 s minus the offset, so 100 ms left at +439.9 s (flag refused) and 0 at +440 s (flag accepted, orange wins). Rows carry tenths of a second since NEW (+40 s = 400).
+COPY | @.apps/chimochio/ops/chim_clock_op.c | cc.c
+RUN | sh | -c | gcc -std=gnu11 -O2 -o cc.bin cc.c && echo built
+EXPECT_OUT | built | the-chimochio-clock-oracle-builds
+RUN | sh | -c | for d in bc bd be; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7 && cp b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7/ && cp r.pdl $d/rules.pdl; done; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 300\nRULE \p clock_inc \p 5\n' >> bc/rules.pdl; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 5\nRULE \p clock_inc \p 0\n' >> bd/rules.pdl; printf 'RULE \p clock_mode \p 2\nRULE \p clock_bank \p 30\nRULE \p clock_inc \p 5\n' >> be/rules.pdl; grep -c clock bc/rules.pdl bd/rules.pdl be/rules.pdl \p tr '\n' ' '
+EXPECT_OUT | bc/rules.pdl:3 bd/rules.pdl:3 be/rules.pdl:3 | the-three-clock-rule-sets
+RUN | sh | -c | rm -rf gH gH2 && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gH new 7 > /dev/null && cat gH/ledger.txt
+EXPECT_OUT | NEW \p 1 \p 7 \p 1767000000 | new-stamps-the-epoch-second
+RUN | sh | -c | TMOJIO_NOW_MS=1767000040000 ./t.bin bc gH end > /dev/null && TMOJIO_NOW_MS=1767000065000 ./t.bin bc gH end > /dev/null && tail -2 gH/ledger.txt \p tr '\n' ' '
+EXPECT_OUT | END \p 2 \p 400 END \p 3 \p 650 | end-rows-carry-tenths-of-a-second-since-new
+RUN | sh | -c | TMOJIO_NOW_MS=1767000065000 ./t.bin bc gH clock
+EXPECT_OUT | blue_ms=265000 \p orange_ms=280000 | per-side-banks-after-two-turns-spent-40-and-25-s-with-5-s-increment
+RUN | sh | -c | printf 'CLOCK \p blitz \p 300 \p 5\nSEAT \p P1 \p NW \p human \p blue\nSEAT \p P2 \p SE \p human \p orange\nTURN \p 1 \p P1 \p 1000\nPASS \p P1 \p t_ms \p 41000\nTURN \p 2 \p P2 \p 41000\nPASS \p P2 \p t_ms \p 66000\n' > l.pdl && ./cc.bin l.pdl \p tr '\n' ' '
+EXPECT_OUT | SEAT \p P1 \p remaining_ms=265000 SEAT \p P2 \p remaining_ms=280000 | the-chimochio-op-gives-the-same-two-banks
+RUN | sh | -c | TMOJIO_NOW_MS=1767000085000 ./t.bin bc gH clock
+EXPECT_OUT | turn=blue \p blue_ms=245000 \p orange_ms=280000 \p paused=0 | the-running-side-counts-down-the-other-does-not
+RUN | sh | -c | TMOJIO_NOW_MS=1767000090000 ./t.bin bc gH pause \p head -1
+EXPECT_OUT | OK \p pause | pause-is-accepted
+RUN | sh | -c | TMOJIO_NOW_MS=1767000200000 ./t.bin bc gH clock
+EXPECT_OUT | blue_ms=240000 \p orange_ms=280000 \p paused=1 | a-paused-clock-is-frozen
+RUN | sh | -c | TMOJIO_NOW_MS=1767000100000 ./t.bin bc gH pause
+EXPECT_OUT | REFUSED \p the clock is already paused | NEGATIVE-a-second-pause-is-refused
+RUN | sh | -c | TMOJIO_NOW_MS=1767000100000 ./t.bin bc gH end
+EXPECT_OUT | REFUSED \p the clock is paused: resume first | NEGATIVE-a-turn-cannot-end-while-the-clock-is-paused
+RUN | sh | -c | TMOJIO_NOW_MS=1767000200000 ./t.bin bc gH resume \p head -1
+EXPECT_OUT | OK \p resume | resume-is-accepted
+RUN | sh | -c | TMOJIO_NOW_MS=1767000210000 ./t.bin bc gH clock
+EXPECT_OUT | blue_ms=230000 | paused-time-is-not-charged
+RUN | sh | -c | TMOJIO_NOW_MS=1767000439900 ./t.bin bc gH flag
+EXPECT_OUT | REFUSED \p that side still has time | NEGATIVE-100-ms-left-is-not-a-flag
+RUN | sh | -c | TMOJIO_NOW_MS=1767000440000 ./t.bin bc gH flag \p head -1 && ./t.bin bc gH state \p head -1
+EXPECT_OUT | winner=orange | the-side-out-of-time-loses
+RUN | sh | -c | cp -r gH gH2 && sed -i 's/^FLAG \p 6 \p 0 \p 4400/FLAG \p 6 \p 0 \p 3000/' gH2/ledger.txt && ./t.bin bc gH2 state
+EXPECT_OUT | REFUSED \p ledger row 6 (FLAG): that side still has time | NEGATIVE-a-hand-edited-flag-time-refuses-the-whole-ledger
+RUN | sh | -c | rm -rf gI gJ && TMOJIO_NOW_MS=1767000000000 ./t.bin bd gI new 7 > /dev/null && TMOJIO_NOW_MS=1767000006000 ./t.bin bd gI end \p grep -o "winner=[a-z]*"
+EXPECT_OUT | winner=orange | a-turn-that-spends-the-whole-bank-flags-at-its-end
+RUN | sh | -c | TMOJIO_NOW_MS=1767000000000 ./t.bin bd gJ new 7 > /dev/null && TMOJIO_NOW_MS=1767000004000 ./t.bin bd gJ end \p grep -o "winner=[a-z]*"
+EXPECT_OUT | winner=none | CONTROL-a-turn-that-leaves-1-s-does-not-flag
+RUN | sh | -c | rm -rf gK gL gM && TMOJIO_NOW_MS=1767000000000 ./t.bin be gK new 7 > /dev/null && TMOJIO_NOW_MS=1767000000000 ./t.bin be gK clock && TMOJIO_NOW_MS=1767000029000 ./t.bin be gK end > /dev/null && TMOJIO_NOW_MS=1767000029000 ./t.bin be gK state \p head -1
+EXPECT_OUT | blue_ms=30000 \p orange_ms=30000 | per-turn-mode-gives-each-side-the-whole-limit
+RUN | sh | -c | TMOJIO_NOW_MS=1767000060000 ./t.bin be gK end \p grep -o "winner=[a-z]*"
+EXPECT_OUT | winner=blue | per-turn-mode-a-31-s-turn-over-a-30-s-limit-loses
+RUN | sh | -c | ./t.bin b gL new 7 > /dev/null && ./t.bin b gL end > /dev/null && cat gL/ledger.txt \p tr '\n' ' '
+EXPECT_OUT | NEW \p 1 \p 7 END \p 2 | clock-off-writes-the-old-row-format
+RUN | sh | -c | ./t.bin bc gL clock
+EXPECT_OUT | blue_ms=-1 \p orange_ms=-1 | an-older-ledger-with-no-times-means-no-clock
+RUN | sh | -c | grep -c 'clock_mode' r.pdl \p tr '\n' ' '
+EXPECT_OUT | 0 | the-shipped-rules-copy-used-above-is-unchanged-by-this-case
+RUN | sh | -c | rm -rf gN && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gN new 7 > /dev/null && TMOJIO_NOW_MS=1767000301000 ./t.bin bc gN clock
+EXPECT_OUT | blue_ms=0 \p orange_ms=300000 | an-overdue-clock-prints-0-and-only-no-clock-prints-minus-1-hand-value-300000-minus-301000-is-negative-so-0

@@ -87,6 +87,16 @@ static void title(char *t, size_t cap) {
     if (poss_unit_ >= 0 && poss_unit_ < nu_ && us[poss_unit_].team == 0) { char h[16]; hearts(h, sizeof h, &us[poss_unit_]); snprintf(t, cap, "You are driving: %s %s  |  click a Tmoji for its menu, M move, K skills, E items, Space wait, ] [ switch", us[poss_unit_].role, h); return; }
     snprintf(t, cap, "Nobody yet: press ] or 1-4 to take a Tmoji (the cursor is the square on the map)");
 }
+/* CLOCK (2026-12-28; the rule and the derivation are in tmojio.c, the model is chim_clock_op's): the driver only ASKS the engine `clock` once a second while a game is live (never per tick: one short-lived child a second, the same cost as a 1 Hz wakeup; house CPU pitfalls 24-26), shows the two banks in the sidebar, pauses the clock when the game is stopped and resumes it when it plays again, and appends the FLAG row when the side to move is out of time. */
+static long long ck_b = -1, ck_o = -1; static int ck_md = 0, ck_pd = 0; static long ck_next;
+static void fmt_ck(char *b, size_t cap, long long ms) { if (ms < 0) { snprintf(b, cap, "--:--"); return; } long long s = (ms + 999) / 1000; if (s > 5999) s = 5999; snprintf(b, cap, "%d:%02d", (int)(s / 60), (int)(s % 60)); }   /* shown up to 99:59 */
+static void clock_poll(void) {
+    static char o[400]; const char *a[1] = { "clock" }; eng(o, sizeof o, 1, a); long long b = -1, ob = -1; int p = 0, md = 0; char *s;
+    if ((s = strstr(o, "mode="))) md = atoi(s + 5); if ((s = strstr(o, "blue_ms="))) b = atoll(s + 8); if ((s = strstr(o, "orange_ms="))) ob = atoll(s + 10); if ((s = strstr(o, "paused="))) p = atoi(s + 7);
+    long long sb = b < 0 ? -1 : (b + 999) / 1000, so = ob < 0 ? -1 : (ob + 999) / 1000, cb = ck_b < 0 ? -1 : (ck_b + 999) / 1000, co = ck_o < 0 ? -1 : (ck_o + 999) / 1000;
+    if (sb != cb || so != co || p != ck_pd || md != ck_md) dirty = 1; ck_b = b; ck_o = ob; ck_pd = p; ck_md = md;
+    long long cur = turn_ == 0 ? b : ob; if (md && !p && !over_ && cur == 0) { static char fo[256]; const char *fa[1] = { "flag" }; eng(fo, sizeof fo, 1, fa); load_state(); snprintf(msg, sizeof msg, turn_ == 0 ? "Out of time! The buddy wins" : "The buddy ran out of time: you win!"); project(); dirty = 1; }
+}
 static void publish(void) {
     OUT[0] = 0; nt_ = nb_ = 0; strncat(OUT, "gm_on=1\n", sizeof OUT - 1); { char gp[40]; snprintf(gp, sizeof gp, "gm_pid=%ld\n", (long)getpid()); strncat(OUT, gp, sizeof OUT - strlen(OUT) - 1); }
     strncat(OUT, "gm_pop=\ngmbar_on=1\n", sizeof OUT - strlen(OUT) - 1); { char tt[400]; title(tt, sizeof tt); strncat(OUT, "gmbar_title=", sizeof OUT - strlen(OUT) - 1); strncat(OUT, tt, sizeof OUT - strlen(OUT) - 1); } strncat(OUT, "\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
@@ -96,6 +106,7 @@ static void publish(void) {
     else {
         snprintf(b, sizeof b, "Round %d  %s  %s", round_, over_ ? (winner_ == 0 ? "YOU WIN!" : "The buddy wins") : (turn_ == 0 ? "your turn" : "buddy's turn"), over_ ? "" : (turn_ == 0 ? "" : "..."));
         add_text(b); if (!over_) { snprintf(b, sizeof b, "Actions left: %d", act_); add_text(b); }
+        if (ck_md && ck_b >= 0 && ck_o >= 0) { char t1[16], t2[16]; fmt_ck(t1, sizeof t1, ck_b); fmt_ck(t2, sizeof t2, ck_o); snprintf(b, sizeof b, "Clock YOU   %s%s%s", t1, !over_ && turn_ == 0 ? " <" : "", ck_pd ? " (paused)" : ""); add_text(b); snprintf(b, sizeof b, "Clock BUDDY %s%s", t2, !over_ && turn_ == 1 ? " <" : ""); add_text(b); }
         add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "%s%s %s", i == active_ ? "> " : "  ", us[i].role, h); add_text(b); }
         add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s", us[i].role, h); add_text(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
@@ -296,7 +307,8 @@ int main(int argc, char **argv) {
         if (owner > 0 ? (kill((pid_t)owner, 0) != 0 && errno == ESRCH) : getppid() == 1) break;
         if (!stat(ACT, &s) && s.st_size > cursor) { FILE *f = fopen(ACT, "r"); if (f) { fseek(f, cursor, SEEK_SET); char ln[64]; while (fgets(ln, sizeof ln, f)) { char *e = strpbrk(ln, "\r\n"); if (e) *e = 0; if (ln[0]) handle(ln); } cursor = ftell(f); fclose(f); if (cursor > 65536 && truncate(ACT, 0) == 0) cursor = 0; } }
         else if (!stat(ACT, &s) && s.st_size < cursor) cursor = 0;
-        static int was_run = -1; int run = running(); if (run != was_run) { was_run = run; dirty = 1; }
+        static int was_run = -1; int run = running(); if (run != was_run) { was_run = run; dirty = 1; if (have_ && !over_) { static char po[200]; const char *pa[1] = { run ? "resume" : "pause" }; eng(po, sizeof po, 1, pa); clock_poll(); } }   /* the clock follows the game: stopped = paused, playing = resumed (the engine refuses a repeat, harmlessly) */
+        if (have_ && run && !over_ && now_ms() >= ck_next) { ck_next = now_ms() + 1000; clock_poll(); }
         if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); }
         if (have_ && running()) poll_keys();
         if (dirty) publish();
