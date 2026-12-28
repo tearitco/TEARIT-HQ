@@ -25,6 +25,7 @@ static char HOUSE[480], BOOK[480], EDIT[480], ENG[P], CTL[P], GDIR[800], GAME[P]
 static volatile int stop_ = 0;
 typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
+static int poss_unit_ = -1;   /* the Tmoji the window possesses (a rig: token, read from the window xelector), -1 = nobody */
 static char msg[160] = "Press New game to play the buddy";
 static long ai_t = 0; static int dirty = 1;
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
@@ -59,7 +60,8 @@ static void nudge(void) {
         snprintf(pp, sizeof pp, "%s/%s/board/state/ui.txt", idir, de->d_name); nudge_ui(pp); }
     closedir(dd);
 }
-static void project(void) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[3] = { "desk", DESK, id }; static char o[256]; eng(o, sizeof o, 3, a); nudge(); }
+static void sync_xel(void);   /* the cursor follows the possessed Tmoji (the 3D engine does this each frame, and it is idle in the flat view) */
+static void project(void) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[3] = { "desk", DESK, id }; static char o[256]; eng(o, sizeof o, 3, a); sync_xel(); nudge(); }
 static void hearts(char *b, size_t cap, const UU *u) { if (u->nap) snprintf(b, cap, "zZ"); else { size_t i = 0; for (; i < (size_t)u->h && i + 1 < cap; i++) b[i] = '*'; b[i] = 0; } }
 /* FEED PER BOOK (the same rule as earth_moth_driver, 2026-12-21): the window's projector reads state/feeds/tmojio/game_ui.txt. The SHARED state/game_ui.txt belongs to the base window's book: this driver writes it ONLY when
  * that base window shows tmojio, so it can never blank another game's feed (found live 2026-12-27: Play ran this driver next to the owner's earth-moth driver). */
@@ -72,9 +74,16 @@ static char OUT[20000]; static int nt_, nb_;
 /* the right sidebar lines (gml_*, the chat gives way while the game is on) and the bottom button strip (gmbar_*): the shape earth_moth_driver and the civ feed use */
 static void add_text(const char *s) { char b[300]; snprintf(b, sizeof b, "gml_%d_text=%s\ngml_%d_cls=\n", nt_, s[0] ? s : " ", nt_); nt_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
 static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "gmbar_%d_label=%s\ngmbar_%d_act='%s' %s '%s'\n", nb_, label, nb_, CTL, cmd, GDIR); nb_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
+/* The strip title is the "who am I driving" line (the HUD text of rmmc and Doom, here in the game feed because the flat view draws no engine HUD). */
+static void title(char *t, size_t cap) {
+    if (!have_) { snprintf(t, cap, "Tmojio: press New game to begin"); return; }
+    if (over_) { snprintf(t, cap, "%s Press New game to play again", winner_ == 0 ? "You win!" : "The buddy won."); return; }
+    if (poss_unit_ >= 0 && poss_unit_ < nu_ && us[poss_unit_].team == 0) { char h[16]; hearts(h, sizeof h, &us[poss_unit_]); snprintf(t, cap, "You are driving: %s %s  |  arrows hop, B boop, G snack, Space end turn, ] [ switch, 1-4 pick", us[poss_unit_].role, h); return; }
+    snprintf(t, cap, "Nobody yet: press ] or 1-4 to take a Tmoji (the cursor is the square on the map)");
+}
 static void publish(void) {
     OUT[0] = 0; nt_ = nb_ = 0; strncat(OUT, "gm_on=1\n", sizeof OUT - 1); { char gp[40]; snprintf(gp, sizeof gp, "gm_pid=%ld\n", (long)getpid()); strncat(OUT, gp, sizeof OUT - strlen(OUT) - 1); }
-    strncat(OUT, "gm_pop=\ngmbar_on=1\ngmbar_title=Tmojio (you are blue): arrows hop, 1-4 pick a Tmoji, B boop, G snack, Space end turn\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
+    strncat(OUT, "gm_pop=\ngmbar_on=1\n", sizeof OUT - strlen(OUT) - 1); { char tt[400]; title(tt, sizeof tt); strncat(OUT, "gmbar_title=", sizeof OUT - strlen(OUT) - 1); strncat(OUT, tt, sizeof OUT - strlen(OUT) - 1); } strncat(OUT, "\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
     char b[200], h[16];
     add_text(msg);
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
@@ -125,16 +134,31 @@ static void kui_refresh(void) {
     while ((de = readdir(dd)) && nkui < 8) { char pp[Q], v[96] = ""; if (de->d_name[0] == '.') continue; snprintf(pp, sizeof pp, "%s/%.200s/pieces/world_01/state.txt", idir, de->d_name); if (!kv_get(pp, "map_id", v, sizeof v) || strcmp(v, "tmojio")) continue; snprintf(kui[nkui++], Q, "%s/%.200s/board/state/ui.txt", idir, de->d_name); }
     closedir(dd);
 }
+/* POSSESSION (2026-12-28, owner: use the house xelector and possession): a Tmoji is a rig: token (rig:<team>_<role>_<id>, written by `tmojio desk`). The window's own xelector state (<window>/pieces/xelector_01/state.txt, a cursor preference, never game state) names who the player controls: `]` and `[` and Enter on a Tmoji are the ENGINE's, this driver only READS possessed_id. Digits 1-4 take a blue Tmoji the way `]` does (the same four keys possess_cycle writes). Arrows hop only whoever is possessed, like rmmc. */
+static void xel_path(const char *ui, char *out, size_t cap) { const char *m = strstr(ui, "/instances/"); if (m) { const char *e = strstr(m, "/board/state/ui.txt"); snprintf(out, cap, "%.*s/pieces/xelector_01/state.txt", e ? (int)(e - ui) : 0, ui); } else snprintf(out, cap, "%s/rpg-edit-hq-pchq/pieces/xelector_01/state.txt", EDIT); }
+static int poss_read(const char *ui) { char xp[Q], v[96] = ""; xel_path(ui, xp, sizeof xp); if (!kv_get(xp, "possessed_id", v, sizeof v) || strncmp(v, "rig:", 4)) return -1; char *us_ = strrchr(v, '_'); if (!us_) return -1; int n = atoi(us_ + 1); return (n >= 0 && n < nu_) ? n : -1; }
+static void kv_put(const char *path, const char *key, const char *val) { static char b[4096], o[4200]; size_t n = 0; FILE *f = fopen(path, "r"); if (f) { n = fread(b, 1, sizeof b - 1, f); fclose(f); } b[n] = 0; o[0] = 0; int done = 0; size_t kl = strlen(key);
+    for (char *l = strtok(b, "\n"); l; l = strtok(NULL, "\n")) { char t[300]; if (!strncmp(l, key, kl) && l[kl] == '=') { snprintf(t, sizeof t, "%s=%s\n", key, val); done = 1; } else snprintf(t, sizeof t, "%.280s\n", l); strncat(o, t, sizeof o - strlen(o) - 1); }
+    if (!done) { char t[300]; snprintf(t, sizeof t, "%s=%s\n", key, val); strncat(o, t, sizeof o - strlen(o) - 1); } put_file(path, o); }
+static void possess_write(const char *ui, int n) { char xp[Q], id[64], c[16]; xel_path(ui, xp, sizeof xp); snprintf(id, sizeof id, "rig:%s_%s_%d", us[n].team ? "orange" : "blue", us[n].role, n);
+    kv_put(xp, "possessed_id", id); kv_put(xp, "last_possessed_id", id); snprintf(c, sizeof c, "%d", us[n].x); kv_put(xp, "pos_x", c); snprintf(c, sizeof c, "%d", us[n].y); kv_put(xp, "pos_y", c); poss_unit_ = n; }
+static void take(const char *ui, int n) { if (n < 0 || n >= nu_ || us[n].team != 0) return; if (us[n].nap) { snprintf(msg, sizeof msg, "That Tmoji is napping"); dirty = 1; return; } possess_write(ui, n); active_ = n; msg[0] = 0; project(); dirty = 1; }
 static void key_one(const char *ui) {
     char ses[P] = "", kp[P + 64], k[16] = "", c[24] = ""; if (!kv_get(ui, "bv_session", ses, sizeof ses) || !ses[0]) return;
+    if (have_) { int pu = poss_read(ui); if (pu != poss_unit_) { poss_unit_ = pu; if (pu >= 0) { if (us[pu].team == 0 && !us[pu].nap) { active_ = pu; msg[0] = 0; project(); } else { snprintf(msg, sizeof msg, us[pu].team ? "That one is the buddy's: press ] for a blue Tmoji" : "That Tmoji is napping"); } } dirty = 1; } }
     snprintf(kp, sizeof kp, "%s/pieces/display/last_key.txt", ses); if (!kv_get(kp, "count", c, sizeof c) || !kv_get(kp, "key", k, sizeof k)) return;
     long cnt = atol(c), key = atol(k); int i; for (i = 0; i < nkw; i++) if (!strcmp(kw[i].ses, ses)) break;
     if (i == nkw) { if (nkw >= 8) return; snprintf(kw[i].ses, sizeof kw[i].ses, "%s", ses); kw[i].cnt = cnt; nkw++; return; }   /* first sight of a window: remember its count, act on nothing */
     if (cnt == kw[i].cnt) return; kw[i].cnt = cnt;
-    if (key >= '1' && key <= '4') { int n = (int)key - '1'; if (!have_ || over_ || turn_ != 0 || !running()) return; if (n < nu_ && us[n].team == 0 && !us[n].nap) { active_ = n; msg[0] = 0; project(); dirty = 1; } else { snprintf(msg, sizeof msg, "That Tmoji is napping"); dirty = 1; } return; }
-    const char *cmd = key == 1000 ? "left" : key == 1001 ? "right" : key == 1002 ? "up" : key == 1003 ? "down" : (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : (key == 'n' || key == 'N' || key == 9) ? "next" : key == 32 ? "end" : NULL;
+    if (!have_ || over_ || turn_ != 0 || !running()) return;
+    if (key >= '1' && key <= '4') { take(ui, (int)key - '1'); return; }
+    if (key == 'n' || key == 'N' || key == 9) { int s = active_ < 0 ? 0 : active_ + 1; for (int j = 0; j < nu_; j++) { int u2 = (s + j) % nu_; if (us[u2].team == 0 && !us[u2].nap) { take(ui, u2); break; } } return; }
+    int arrow = key >= 1000 && key <= 1003;
+    if (arrow && (poss_unit_ < 0 || us[poss_unit_].team != 0)) { snprintf(msg, sizeof msg, "Take a Tmoji first: ] or 1-4 (arrows move the cursor until then)"); dirty = 1; return; }
+    const char *cmd = key == 1000 ? "left" : key == 1001 ? "right" : key == 1002 ? "up" : key == 1003 ? "down" : (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : key == 32 ? "end" : NULL;
     if (cmd) handle(cmd);
 }
+static void sync_xel(void) { for (int i = 0; i < nkui; i++) { int n = poss_read(kui[i]); if (n >= 0 && n < nu_) { char xp[Q], c[16]; xel_path(kui[i], xp, sizeof xp); snprintf(c, sizeof c, "%d", us[n].x); kv_put(xp, "pos_x", c); snprintf(c, sizeof c, "%d", us[n].y); kv_put(xp, "pos_y", c); } } }
 static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) key_one(kui[i]); }
 static volatile int sig_ = 0;
 static void on_term(int s) { sig_ = s; stop_ = 1; }

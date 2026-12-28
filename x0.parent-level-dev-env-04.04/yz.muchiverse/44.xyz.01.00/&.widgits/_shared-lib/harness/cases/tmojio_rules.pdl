@@ -70,5 +70,5 @@ RUN | sh | -c | for g in x y; do ./t.bin b2 $g new 11 >/dev/null; ./t.bin b2 $g 
 EXPECT_OUT | same-ledger | the-buddy-with-noise-is-deterministic-for-a-seed
 # ---- E: the desk projection ----
 RUN | sh | -c | ./t.bin b gC desk ev.txt 0 && cat ev.txt
-EXPECT_OUT | 3 3 250 250 250 Monster 0 2 1 | active-tmoji-has-a-white-base
-EXPECT_OUT | 3 4 255 140 40 Monster 5 8 1 | orange-awake-keeps-its-team-colour
+EXPECT_OUT | 3 3 250 250 250 rig:blue_flame_0 0 2 1 | active-tmoji-has-a-white-base
+EXPECT_OUT | 3 4 255 140 40 rig:orange_leaf_2 5 8 1 | orange-awake-keeps-its-team-colour

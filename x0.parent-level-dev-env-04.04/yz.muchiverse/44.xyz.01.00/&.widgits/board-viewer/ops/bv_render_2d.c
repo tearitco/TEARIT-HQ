@@ -1413,6 +1413,8 @@ static int p2d_sheet_exists(const char *dd, const char *name) {
  * Opt-in per desk, so every desk that drew nothing for these rows before still draws nothing. Same frame choice as draw_map_events(). */
 typedef struct { char name[64]; unsigned char *px; int w, h; } P2Sh;
 static int p2d_sprites_wanted(const char *dd) { char p[PATH_BUF]; struct stat st; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); return stat(p, &st) == 0; }
+/* sprites2d.txt may carry one line `rig_sheet=<charset name>`: the sheet a `rig:<name>` row is drawn with (2026-12-28: a possessable token must have its OWN name, so the row name can no longer be the sheet name). */
+static void p2d_rig_sheet(const char *dd, char *out, size_t cap) { char p[PATH_BUF], ln[160]; out[0] = 0; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); FILE *f = host_fopen(p, "r"); if (!f) return; while (fgets(ln, sizeof(ln), f)) if (!strncmp(ln, "rig_sheet=", 10)) { snprintf(out, cap, "%.*s", (int)strcspn(ln + 10, "\r\n"), ln + 10); break; } fclose(f); }
 static unsigned char *p2d_sheet_px(const char *dd, const char *name, int *w, int *h) {
     char dirn[PATH_BUF], sheet[PATH_BUF];
     snprintf(dirn, sizeof(dirn), "%s/x", dd);
@@ -1458,17 +1460,19 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
     FILE *f = host_fopen(path, "r"); if (!f) return;
     char line[256];
     int want_spr = p2d_sprites_wanted(dd);
+    char rsh[64] = ""; if (want_spr) p2d_rig_sheet(dd, rsh, sizeof rsh);
     P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs));
     while (fgets(line, sizeof(line), f)) {
         int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1; char name[64];
         if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
-        if (p2d_sheet_exists(dd, name)) {
+        const char *sn = (!strncmp(name, "rig:", 4) && rsh[0]) ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names */
+        if (p2d_sheet_exists(dd, sn)) {
             if (want_spr) {
                 int si = -1;
-                for (int i = 0; i < nsh; i++) if (strcmp(shs[i].name, name) == 0) si = i;
+                for (int i = 0; i < nsh; i++) if (strcmp(shs[i].name, sn) == 0) si = i;
                 if (si < 0 && nsh < 8) {
-                    int sw = 0, sh = 0; unsigned char *spx = p2d_sheet_px(dd, name, &sw, &sh);
-                    if (spx) { snprintf(shs[nsh].name, sizeof(shs[nsh].name), "%s", name); shs[nsh].px = spx; shs[nsh].w = sw; shs[nsh].h = sh; si = nsh++; }
+                    int sw = 0, sh = 0; unsigned char *spx = p2d_sheet_px(dd, sn, &sw, &sh);
+                    if (spx) { snprintf(shs[nsh].name, sizeof(shs[nsh].name), "%s", sn); shs[nsh].px = spx; shs[nsh].w = sw; shs[nsh].h = sh; si = nsh++; }
                 }
                 if (si >= 0) p2d_event_sprite(px, W, H, &shs[si], idx, dir, pat, r, g, b, (ex - ox) * cell, (ey - oy) * cell, cell);
             }

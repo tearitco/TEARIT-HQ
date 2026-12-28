@@ -82,7 +82,7 @@ Owner, while Tmojio got its first controls: "in house xelector / possession ... 
 | Kid onboarding | none | `tutorials.pdl` with a step-by-step lesson |
 | New mechanics (capture, trade) | none | `mech_new_op` skeleton, one op + case each (D92) |
 
-## 7. The possession plan for Tmojio (design, NOT built)
+## 7. The possession plan for Tmojio (steps 1, 2 and 4 built 2026-12-28 for `]` and 1-4, see the Tmojio design doc section 15; Enter-on-cell and free-cursor targeting NOT built)
 
 1. `tmojio desk` writes `rig:blue_flame`, `rig:blue_leaf`, ... instead of the sheet name; a marker line in `sprites2d.txt` (`rig_sheet Monster`) tells the 2D painter which sheet to blit for a `rig:` row. The hand values of case `tmojio_rules` section E (the projection) change with it and must be recomputed BEFORE the run.
 2. The driver reads the window's xelector state: `possessed_id` of the form `rig:<team>_<role>` makes that Tmoji the active one; no possession means the cursor is free and Enter acts on the cursor cell.

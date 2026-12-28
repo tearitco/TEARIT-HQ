@@ -143,7 +143,7 @@ static int write_desk(const char *out, int active) {
     char tmp[P + 8]; snprintf(tmp, sizeof tmp, "%s.tmp", out); FILE *f = fopen(tmp, "w"); if (!f) return 0;
     for (int i = 0; i < nu; i++) { int r = u[i].team ? 255 : 40, g = u[i].team ? 140 : 120, b = u[i].team ? 40 : 255; int pat = 1;
         if (u[i].nap) { r = g = 120; b = 130; pat = 0; } else if (i == active) { r = g = b = 250; }
-        fprintf(f, "%d %d %d %d %d %s %d %d %d\n", u[i].x, u[i].y, r, g, b, u[i].sheet, u[i].idx, u[i].dir, pat); }
+        fprintf(f, "%d %d %d %d %d rig:%s_%s_%d %d %d %d\n", u[i].x, u[i].y, r, g, b, u[i].team ? "orange" : "blue", ROLE[role(&u[i])], i, u[i].idx, u[i].dir, pat); }
     fclose(f); return rename(tmp, out) == 0;
 }
 int main(int argc, char **argv) {
