@@ -933,3 +933,32 @@ RUN | $T/op | show | $T
 EXPECT_OUT | held=100 | you-can-hold-a-fund
 RUN | $T/op | mgt-elect | $T
 EXPECT_EXIT | 3 | a-fifth-of-a-fund-is-not-control
+CASE    | chief-executive-year-end-bonus
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | mgt-elect | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=526622 | sixty-percent-owner-gets-one-years-salary-as-bonus

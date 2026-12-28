@@ -172,3 +172,7 @@ OURS: asset value moves with the followed companies by market value and the fund
 Not built: two-yearly review, new shares, firing the adviser, the 15% tax rule.
 Screens: Research Report, Financial Profile (one page), General then Industry Projection shows Fund Investment Strategy.
 A new game now has 26 companies; a saved game keeps the number it started with.
+
+## Chief executive year-end bonus (2026-12-27)
+From the reference help: up to 5 times the yearly base salary when earnings are positive and up over 15% for several years running (only years as chief executive count), double at 51%, and 1 times the base at 51% even with no growth.
+OURS: base is twelve monthly salaries (0.1% of the company's book a month), "several" is two or more, the multiple is the number of such years. Paid at month 12, taxed that year, taken from the company (`dsr_bonus`). Not built: executive stock options.
