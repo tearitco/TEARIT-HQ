@@ -244,7 +244,7 @@ int main(int argc, char **argv) {
         if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
     }
     else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
-        if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", d.amt > 1 ? dsr_amount(&d, 20 * d.step, d.cash) : 20 * d.step, verb[4] == 'b' ? 1 : 2);
+        if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", d.amt > 1 ? dsr_amount(&d, 20 * d.step, d.cash) : 20 * d.step, verb[4] == 'b' ? 1 : 2);
     }
     else if (!strncmp(verb, "nl-", 3) && verb[3] && verb[4] == '-') {      /* nl-B-TICK: buy, Sell, Call half, Freeze the loan to TICK at the picked bank */
         if (c->kind != 1 || !dsr_control(&d, c)) why = "You need to control a bank."; else snprintf(row, sizeof(row), "NLOAN|%s|%.11s|%c", c->tick, verb + 5, verb[3]);
@@ -256,7 +256,7 @@ int main(int argc, char **argv) {
         int to = -1; for (int k = 1; k <= d.n; k++) { int i = (d.lender + k + d.n) % d.n; if (d.co[i].kind == 1 && d.co[i].shares > 0 && i != d.lender) { to = i; break; } }
         if (to < 0) why = "There is no other bank to move to."; else snprintf(row, sizeof(row), "LENDER|%s", d.co[to].tick);
     }
-    else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else if (dsr_amount(&d, 2 * d.step, d.cash) > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld", dsr_amount(&d, 2 * d.step, d.cash)); }
+    else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else if (dsr_amount(&d, 2 * d.step, d.cash) > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld", dsr_amount(&d, 2 * d.step, d.cash)); }
     else if (!strcmp(verb, "fin-bonds") || !strcmp(verb, "fin-bonds-big")) {      /* a quarter of the company's book at 9 percent, or half at 12: less gets a better rate */
         int big = verb[9] != 0; long long face = c->book * c->shares / (big ? 2 : 4);
         if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (d.month < c->born + 24) why = "Too new: the underwriters cannot float bonds without an earnings history."; else if (c->bonds) why = "No more bonds until the existing issue is retired.";
