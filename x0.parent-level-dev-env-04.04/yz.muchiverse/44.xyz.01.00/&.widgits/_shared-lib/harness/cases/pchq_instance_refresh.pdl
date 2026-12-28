@@ -1,0 +1,53 @@
+# pchq_instance_refresh (2026-12-28, decision D300 phase P2): pchq_instance_init.sh used to copy a shared config file into an instance only when the instance lacked it, so a change to the shared base (D152) never reached an existing board. Now it also (1) REFRESHES an instance copy whose sha256 is listed in defaults/base_history/<file>.shas (a committed OLDER base version: provably untouched) for a board listed in defaults/refresh_boards.pdl, KEEPS a copy matching no committed version (tuned or board-specific) and logs both, and (2) copies the app's own pchq-overlay/*.pdl over the instance at every launch.
+# The REAL init script is copied into a scratch house. HAND values: the old base is the line "KEY | render_mode_toggle | 48" (sha256 c87903016e8049f826f2825d8e5f5a9f93a005a116a2245555d93e317b0d5319) and the new base is "... | 112" (sha256 fd31d698cad5a284d6eba2ba52103106733a68cc59c897ea5f4d53b191af8195). Fixtures: stale+listed board (refreshed), tuned+listed board (kept), stale board NOT in the list (untouched), an overlay app (gets its overlay, not the base), a brand-new instance (gets the base by the old copy rule), and a second run (idempotent, one log line). REAL checks: every committed version of the base is in the sha list (so a developer who changes the base is forced to append the old hash), the list names existing boards.
+RESULTS | ../results/pchq_instance_refresh.txt
+CASE | fixtures
+SCRATCH |
+MKDIR | h/@.apps/piececraft-hq/ops
+MKDIR | h/@.apps/piececraft-hq/pieces/system
+MKDIR | h/@.apps/piececraft-hq/defaults/base_history
+MKDIR | h/@.apps/stale/stale-pchq/pieces/system
+MKDIR | h/@.apps/tuned/tuned-pchq/pieces/system
+MKDIR | h/@.apps/other/other-pchq/pieces/system
+MKDIR | h/@.apps/ov/ov-pchq/pieces/system
+MKDIR | h/@.apps/ov/pchq-overlay
+COPY | @.apps/piececraft-hq/ops/pchq_instance_init.sh | h/@.apps/piececraft-hq/ops/pchq_instance_init.sh
+WRITE | h/@.apps/piececraft-hq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 112\n
+WRITE | h/@.apps/piececraft-hq/defaults/base_history/keybinds.pdl.shas | # test list\nc87903016e8049f826f2825d8e5f5a9f93a005a116a2245555d93e317b0d5319 old\nfd31d698cad5a284d6eba2ba52103106733a68cc59c897ea5f4d53b191af8195 new\n
+WRITE | h/@.apps/piececraft-hq/defaults/refresh_boards.pdl | # test\nBOARD \p stale\nBOARD \p tuned\n
+WRITE | h/@.apps/stale/stale-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 48\n
+WRITE | h/@.apps/tuned/tuned-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 99\n
+WRITE | h/@.apps/other/other-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 48\n
+WRITE | h/@.apps/ov/ov-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 48\n
+WRITE | h/@.apps/ov/pchq-overlay/keybinds.pdl | KEY \p render_mode_toggle \p 112\nKEY \p pov_mode_4 \p 111\n
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/stale/stale-pchq
+EXPECT_EXIT | 0 | init-runs-on-a-stale-listed-board
+EXPECT_FILE | h/@.apps/stale/stale-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 112\n | HAND-a-stale-untouched-copy-of-a-listed-board-is-refreshed-to-the-new-base
+EXPECT_HAS | h/@.apps/stale/stale-pchq/pieces/system/config_refresh.log | refreshed keybinds.pdl | the-refresh-is-logged
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/stale/stale-pchq
+RUN | grep | -c | refreshed | $T/h/@.apps/stale/stale-pchq/pieces/system/config_refresh.log
+EXPECT_OUT_IS | 1 | HAND-a-second-run-changes-nothing-and-logs-nothing-more-(idempotent)
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/tuned/tuned-pchq
+EXPECT_FILE | h/@.apps/tuned/tuned-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 99\n | NEGATIVE-HAND-a-tuned-copy-matching-no-committed-version-is-kept
+EXPECT_HAS | h/@.apps/tuned/tuned-pchq/pieces/system/config_refresh.log | kept keybinds.pdl | the-kept-copy-is-logged
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/tuned/tuned-pchq
+RUN | grep | -c | kept | $T/h/@.apps/tuned/tuned-pchq/pieces/system/config_refresh.log
+EXPECT_OUT_IS | 1 | the-kept-line-is-logged-once-not-on-every-launch
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/other/other-pchq
+EXPECT_FILE | h/@.apps/other/other-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 48\n | NEGATIVE-HAND-a-stale-copy-of-a-board-NOT-in-the-list-is-left-alone
+EXPECT_NOFILE | h/@.apps/other/other-pchq/pieces/system/config_refresh.log | and-nothing-is-logged-for-it
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/ov/ov-pchq
+EXPECT_FILE | h/@.apps/ov/ov-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 112\nKEY \p pov_mode_4 \p 111\n | HAND-an-overlay-app-gets-its-own-overlay-file-(not-the-base)
+EXPECT_HAS | h/@.apps/ov/ov-pchq/pieces/system/config_refresh.log | overlay keybinds.pdl | the-overlay-copy-is-logged
+RUN | sh | $T/h/@.apps/piececraft-hq/ops/pchq_instance_init.sh | $T/h/@.apps/fresh/fresh-pchq
+EXPECT_FILE | h/@.apps/fresh/fresh-pchq/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 112\n | a-brand-new-instance-still-gets-the-base-by-the-old-copy-rule
+CASE | real
+SCRATCH |
+WRITE | check.sh | #!/bin/sh\ncd "$1" \p\p exit 2\nB=@.apps/piececraft-hq/pieces/system/keybinds.pdl; L=@.apps/piececraft-hq/defaults/base_history/keybinds.pdl.shas; n=0; miss=0\nfor h in $(git log --format=%h -- $B); do n=$((n+1)); s=$(git show "$h:./$B" \p sha256sum \p cut -d' ' -f1); grep -q "^$s" $L \p\p { miss=$((miss+1)); echo "MISSING $h"; }; done\ncur=$(sha256sum < $B \p cut -d' ' -f1); grep -q "^$cur" $L \p\p { miss=$((miss+1)); echo "MISSING working-copy"; }\necho "versions=$n missing=$miss"\nfor b in $(sed -n 's/^BOARD[ ]*.[ ]*//p' @.apps/piececraft-hq/defaults/refresh_boards.pdl); do [ -d @.apps/$b ] \p\p echo "NO-SUCH-BOARD $b"; done\necho checked\n
+RUN | sh | $T/check.sh | $HOUSE
+EXPECT_EXIT | 0 | the-real-checks-run
+EXPECT_OUT_LACKS | MISSING | HAND-every-committed-version-of-the-base-and-the-working-copy-are-in-the-sha-list
+EXPECT_OUT_LACKS | NO-SUCH-BOARD | every-board-in-the-refresh-list-exists
+EXPECT_OUT | missing=0 | the-sha-list-is-complete
+RUN | sh | -n | $HOUSE/@.apps/piececraft-hq/ops/pchq_instance_init.sh
+EXPECT_EXIT | 0 | the-real-init-script-has-valid-sh-syntax

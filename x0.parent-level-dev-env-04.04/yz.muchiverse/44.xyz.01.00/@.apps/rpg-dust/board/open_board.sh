@@ -8,8 +8,6 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; APP="$(dirname "$HERE")"; HOUSE="$(cd "$A
 [ -x "$APP/ops/+x/rpg_dust.+x" ] && [ -x "$APP/ops/+x/dust_gen.+x" ] || sh "$APP/ops/build_rpg_dust.sh" >/dev/null || { echo "rpg-dust: build failed" >&2; exit 1; }
 export PCHQ_PKG="$APP/rpg-dust-pchq"
 sh "$HOUSE/@.apps/piececraft-hq/ops/pchq_instance_init.sh" "$PCHQ_PKG" >/dev/null 2>&1
-# this game's own versions of instance config files (pchq-overlay/README.txt): the instance folder is gitignored and pchq_instance_init.sh never overwrites it, so they are copied in at every launch (2026-12-28: this loop was missing here although the README promised it, so the instance kept the Oct-9 digit keys and the p key did nothing; same two lines as rpg-space/board/open_board.sh)
-for f in "$APP"/pchq-overlay/*.pdl; do [ -f "$f" ] && cp -f "$f" "$PCHQ_PKG/pieces/system/$(basename "$f")"; done
 mkdir -p "$HERE/state"; [ -f "$HERE/state/sides.txt" ] || printf "side_left=1\nside_right=1\n" > "$HERE/state/sides.txt"
 "$APP/ops/+x/rpg_dust.+x" export3d >/dev/null 2>&1
 # the ONE rpg-dust daemon (walks the pets, chat, clock, writes ../state/ui.txt): not a <module> of this window, a module runs with THIS folder as its app dir and would start a second house in board/state
