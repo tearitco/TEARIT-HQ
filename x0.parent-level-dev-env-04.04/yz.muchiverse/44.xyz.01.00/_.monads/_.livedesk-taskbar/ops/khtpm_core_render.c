@@ -5496,6 +5496,8 @@ static int g_win_resizing = 0;
 static struct { char id[48]; int dx, dy, ax, ay, has; int shown, seen_gen; } g_ov_off[KH_OV_MAX];   /* dx..has adjacent: used as int[5] */
 static int g_ov_gen = 0;
 static int g_n_ov_off = 0;
+/* The open context menu over the board (class canvas-overlay-at + ov-focus): its nav range, first real row and x. gen 0 = none; see kh_ov_menu_key. */
+static struct { int gen, lo, hi, first, close; } g_ov_menu;
 static Elem *g_ov_drag = NULL;
 static int g_ov_drag_xr = 0, g_ov_drag_yr = 0, g_ov_drag_dx0 = 0, g_ov_drag_dy0 = 0;
 static int g_resize_start_xr = 0, g_resize_start_yr = 0, g_resize_start_w = 0, g_resize_start_h = 0;
@@ -7142,19 +7144,21 @@ static void kh_ov_min_place(Elem *ov, int x0, int y0, int w, int rowh, int pad4)
  * gives its first menu item keyboard focus once ([>]); (2) its title shows the window-style focus mark: "^ " when
  * the nav focus is inside the overlay, ". " when not (owner 2026-10-06: a menu must show whether it has focus). */
 static void kh_ov_finish(Elem *ov) {
-    int lo = 0, hi = 0, first_item = 0, idx = -1, i;
+    int lo = 0, hi = 0, first_item = 0, close_item = 0, idx = -1, i;
     if (!ov->id[0] || !elem_has_class(ov, "ov-chrome")) return;
     for (int k = 0; k < ov->n_children; k++) {
         Elem *c = ov->children[k];
         if (c->nav_index <= 0) continue;
         if (!lo || c->nav_index < lo) lo = c->nav_index;
         if (c->nav_index > hi) hi = c->nav_index;
-        if (!first_item && !strcmp(c->tag, "item") && !elem_has_class(c, "ov-min") && !elem_has_class(c, "ov-close"))
-            first_item = c->nav_index;
+        if (!first_item && !strcmp(c->tag, "item") && !elem_has_class(c, "ov-min") && !elem_has_class(c, "ov-close") && strcmp(c->onclick, "void"))
+            first_item = c->nav_index;      /* a picture row (action void) is not the first choice of a menu */
+        if (elem_has_class(c, "ov-close")) close_item = c->nav_index;
     }
     for (i = 0; i < g_n_ov_off; i++) if (!strcmp(g_ov_off[i].id, ov->id)) { idx = i; break; }
     if (idx < 0) { kh_ov_off_get(ov->id, 1); idx = g_n_ov_off - 1; }
     g_ov_off[idx].seen_gen = g_ov_gen;
+    if (elem_has_class(ov, "canvas-overlay-at") && elem_has_class(ov, "ov-focus") && first_item) { g_ov_menu.gen = g_ov_gen; g_ov_menu.lo = lo; g_ov_menu.hi = hi; g_ov_menu.first = first_item; g_ov_menu.close = close_item; }
     if (!g_ov_off[idx].shown) {
         g_ov_off[idx].shown = 1;
         if (elem_has_class(ov, "ov-focus") && first_item) g_focus_nav = first_item;
@@ -7430,6 +7434,10 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
     }
     for (int oi = 0; oi < g_n_ov_off; oi++)                  /* overlays dropped this pass (hidden): reset "shown" */
         if (g_ov_off[oi].seen_gen != g_ov_gen) g_ov_off[oi].shown = 0;
+    if (g_ov_menu.gen && g_ov_menu.gen != g_ov_gen) {      /* the menu closed: its numbers now belong to other items (the window's own X among them), so the focus goes back to item 1 */
+        if (g_focus_nav >= g_ov_menu.lo && g_focus_nav <= g_ov_menu.hi) g_focus_nav = 1;
+        g_ov_menu.gen = 0;
+    }
 
     /* A resizable window writes the fill size later in this same
      * layout. Writing the smaller region size here too makes
@@ -13770,7 +13778,23 @@ static void dock_nav_step(int dir) {
     dock_nav_after_step();
 }
 
+/* A context menu open over the board owns the arrows, Enter and Esc while the focus is in it, also with In: ON (owner 2026-12-28: "when I right click I don't get arrow nav control, it's stuck on 39"): every key went to the game. Up/Down (and Left/Right) walk its rows and wrap, Enter runs the row, Esc presses its x. Returns 1 = handled, 2 = carry on as Enter on the focused row, 0 = not a menu key. */
+static int kh_ov_menu_key(KeySym ks) {
+    if (!g_ov_menu.gen || g_ov_menu.gen != g_ov_gen || g_default_input_elem || g_focus_nav < g_ov_menu.lo || g_focus_nav > g_ov_menu.hi) return 0;
+    int d = (ks == XK_Down || ks == XK_Right) ? 1 : (ks == XK_Up || ks == XK_Left) ? -1 : 0;
+    if (d) {
+        g_focus_nav += d;
+        if (g_focus_nav > g_ov_menu.hi) g_focus_nav = g_ov_menu.first; else if (g_focus_nav < g_ov_menu.first) g_focus_nav = g_ov_menu.hi;
+        redraw(); return 1;
+    }
+    if (ks == XK_Return || ks == XK_KP_Enter) return 2;
+    if (ks == XK_Escape && g_ov_menu.close) { g_focus_nav = g_ov_menu.close; return 2; }
+    return 0;
+}
 static void handle_key(KeySym ks, char ch) {
+    int ov_key = kh_ov_menu_key(ks);
+    if (ov_key == 1) return;
+    if (ov_key == 2) { ks = XK_Return; ch = 0; }
     /* F8 = save a PNG of this window (owner 2026-12-28), same dump as the apostrophe. Handled HERE, before the Interact forward and the armed-field check, so it works with In: off, with a field armed and in any window; F-keys are never typed text. The board has its own F8 branch (bv_menu_input.c) for the relay; the copy in ~/Desktop/p is de-duplicated (dump_keep_copy). */
     if (ks == XK_F8) { dump_frame_png(); return; }
     /* ROW-RUN SELECTION (2026-10-12): every key EXCEPT the two that build
@@ -13939,7 +13963,7 @@ static void handle_key(KeySym ks, char ch) {
         }
         return;
     }
-    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem && !(ks == XK_Escape && menu_open)) {
+    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem && !ov_key && !(ks == XK_Escape && menu_open)) {
         int code = kh_key_history_code(ks, ch);
         /* REAL FIX 2026-09-04 (see PLAN-pchq-interact-camera-pov.md
          * Part A for the full citation trail) - tpmos/board-viewer's
