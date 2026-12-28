@@ -464,6 +464,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "options")) {
         *title = "LIST PUT AND CALL OPTIONS";
         int any = 0;
+        for (int i = 0, k = 0; i < DSR_NESO && k < 3; i++) if (d->eso[i].on) { k++; any = 1; int wait = (int)(d->eso[i].vest - d->month);
+            LINE("%s executive call %lld at %s, %s%d month(s), %s", d->co[d->eso[i].co].tick, d->eso[i].qty, money(d->eso[i].strike), wait > 0 ? "vests in " : "ends in ", wait > 0 ? wait : (int)(d->eso[i].exp - d->month), money(dsr_esoval(d, i))); }
         for (int i = 0; i < DSR_NOPT; i++) if (d->opt[i].on) { any = 1; LINE("%s %s%s strike %s, %lld month(s) left, %s %s", d->co[d->opt[i].co].tick, d->opt[i].qty < 0 ? "SHORT " : "", d->opt[i].put ? "put" : "call", money(d->opt[i].strike), d->opt[i].exp - d->month, d->opt[i].qty < 0 ? "costs to close" : "worth", money(d->opt[i].qty < 0 ? -dsr_optval(d, i) : dsr_optval(d, i))); }
         if (!any) LINE("You have no options.");
 

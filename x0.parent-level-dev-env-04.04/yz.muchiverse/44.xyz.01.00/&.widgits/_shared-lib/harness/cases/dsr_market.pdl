@@ -1002,3 +1002,57 @@ RUN | $T/op | merge-50 | $T
 RUN | $T/op | pick-NIMB | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | cocash=248660 | a-higher-offer-goes-through
+CASE    | executive-stock-options
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nCASH | 500000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | mgt-elect | $T
+RUN | $T/op | mgt-prod | $T
+RUN | $T/op | mgt-growth | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | opt-sell-call | $T
+EXPECT_EXIT | 3 | granted-but-not-vested
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | opt-sell-call | $T
+EXPECT_EXIT | 0 | sold-after-a-year
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=498653457 | the-company-pays-for-them

@@ -197,7 +197,15 @@ int main(int argc, char **argv) {
         int back = verb[4] == 'c';      /* opt-cover-call, opt-cover-put: buy back one you sold short */
         for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && (back ? d.opt[i].qty < 0 : d.opt[i].qty > 0) && (n < 0 || d.opt[i].exp < d.opt[n].exp)) n = i;
 
-        if (n < 0 && verb[4] == 's') snprintf(row, sizeof(row), "REPORT|write"); else if (n < 0) why = back ? "You have sold no such option short on this company." : "You hold no such option on this company."; else if (ex && !dsr_intrinsic(&d, n)) why = "That option is not in the money."; else snprintf(row, sizeof(row), "OPTX|%d|%c", n, ex ? 'E' : 'S');
+        int eso = n < 0 && !put && !back ? dsr_esofind(&d, d.pick) : -1;      /* executive options go by the same Sell and Exercise */
+        if (eso >= 0) {
+            if (d.month < d.eso[eso].vest) why = "Your executive options have not vested: a year after the grant.";
+            else if (ex && c->price <= d.eso[eso].strike) why = "That option is not in the money.";
+            else if (ex && d.eso[eso].strike * d.eso[eso].qty > d.cash + dsr_room(&d)) why = "Not enough cash or credit to exercise.";
+            else if (!ex && dsr_esoval(&d, eso) <= 0) why = "They are worth nothing now.";
+            else snprintf(row, sizeof(row), "ESOX|%d|%c", eso, ex ? 'E' : 'S');
+        }
+        else if (n < 0 && verb[4] == 's') snprintf(row, sizeof(row), "REPORT|write"); else if (n < 0) why = back ? "You have sold no such option short on this company." : "You hold no such option on this company."; else if (ex && !dsr_intrinsic(&d, n)) why = "That option is not in the money."; else snprintf(row, sizeof(row), "OPTX|%d|%c", n, ex ? 'E' : 'S');
     }
     else if (!strncmp(verb, "fbuy-", 5) || !strncmp(verb, "fsell-", 6)) {      /* one futures contract; Sell with none held opens a short */
         int buy = verb[1] == 'b', f = atoi(verb + (buy ? 5 : 6));

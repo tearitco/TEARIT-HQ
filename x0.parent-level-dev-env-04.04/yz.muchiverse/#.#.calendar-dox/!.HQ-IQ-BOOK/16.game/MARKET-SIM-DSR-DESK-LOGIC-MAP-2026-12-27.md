@@ -187,3 +187,8 @@ Fixed on the way: control through companies you control did nothing when you hel
 Buy or Sell: pick a company you control, then the target, then Merger. The review shows fees, the yes vote at 10, 25, 50 and 100 percent premium, and what antitrust will do; then pick an offer.
 From the reference help: premium 5 to 100%; your stock votes for, rivals' against, the public by premium, other companies against under 20%; poor credit or a target near bankruptcy sinks it; antitrust can stop it; fees paid even on failure (40% lost vote, 60% antitrust); only a fair premium when you control the target; a failed try still uses a transaction.
 OURS: fees 1% of the target's market value, public yes 45% plus half the premium, "poor credit" price under 40% of net worth, "near bankruptcy" net worth under 1.00 a share, fair range 20 to 35%, industry sales limit 65/50/40% by the law setting.
+
+## Executive stock options (2026-12-27)
+As chief executive, on the first month of a quarter you may be granted 2-year calls. List Options shows them. "Sell Call" and "Exercise Call" on that company act on them after a year (bought calls are used first).
+From the reference help: publicly traded only; quarter profit positive and above the year-before quarter; 1% of stock, 2% if up over 15%, 3% if you also hold over 50%; strike the higher of 5.00 or the price; none until the calendar year after election; unvested ones revoked if you are neither chief executive nor in control; the company pays their value (an expense).
+OURS: exercise issues new shares; your net worth counts them only by the amount in the money. Pay is taxed as ordinary income (US practice).
