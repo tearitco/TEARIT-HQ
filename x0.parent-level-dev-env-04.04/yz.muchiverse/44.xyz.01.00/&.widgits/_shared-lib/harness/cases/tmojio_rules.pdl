@@ -10,17 +10,17 @@ COPY | @.apps/tmojio/ops/tmojio.c | t.c
 COPY | @.apps/tmojio/rules.pdl | r.pdl
 RUN | sh | -c | grep -v clock_ r.pdl > r.tmp && mv r.tmp r.pdl && grep -c clock r.pdl
 EXPECT_OUT | 0 | the-live-rules-copy-has-its-clock-rows-stripped-so-every-section-but-H-tests-the-rules-independent-of-the-clock-setting
-COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
-COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b2/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
-COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b3/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b2/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b3/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
 RUN | sh | -c | sed 's/buddy_noise \p 2/buddy_noise \p 0/' r.pdl > b/rules.pdl && cp r.pdl b2/rules.pdl && sed 's/buddy_noise \p 2/buddy_noise \p 0/; s/buddy_aggr \p 6/buddy_aggr \p 0/' r.pdl > b3/rules.pdl && grep -c 'buddy_noise \p 0' b/rules.pdl b3/rules.pdl
 EXPECT_OUT | b3/rules.pdl:1 | rules-copies-made
-RUN | sh | -c | for d in b b2 b3; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt; done; wc -l b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt
+RUN | sh | -c | for d in b b2 b3; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; done; wc -l b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt
 EXPECT_OUT | 4 b/tmojio | four-start-rows-written
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | t.bin | t.c
 EXPECT_EXIT | 0 | builds-strict
 # ---- A: a win by two boops (flame beats leaf) on a position with ONE orange Tmoji ----
-RUN | sh | -c | for d in b; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt; done; ./t.bin b gA new 7
+RUN | sh | -c | for d in b; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; done; ./t.bin b gA new 7
 EXPECT_OUT | STATE \p round=1 \p turn=blue \p actions=2 \p winner=none | new-game-starts-blue-two-actions
 RUN | ./t.bin | b | gA | boop | 0 | 2
 EXPECT_OUT | OK \p BOOP \p dmg=2 \p left=1 | flame-beats-leaf-two-damage
@@ -40,7 +40,7 @@ EXPECT_OUT | REFUSED \p ledger row 2 has sequence 3 | NEGATIVE-a-deleted-row-is-
 RUN | ./t.bin | b | gA | new | 7
 EXPECT_OUT | already in progress | NEGATIVE-new-over-a-live-ledger-is-refused
 # ---- B: no advantage, snack ----
-RUN | sh | -c | printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt; ./t.bin b gB new 7 >/dev/null; ./t.bin b gB end >/dev/null; ./t.bin b gB boop 2 0
+RUN | sh | -c | printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; ./t.bin b gB new 7 >/dev/null; ./t.bin b gB end >/dev/null; ./t.bin b gB boop 2 0
 EXPECT_OUT | OK \p BOOP \p dmg=1 \p left=2 | leaf-on-flame-has-no-advantage-one-damage
 RUN | ./t.bin | b | gB | snack | 2
 EXPECT_OUT | already full of hearts | NEGATIVE-a-full-heart-tmoji-cannot-snack
@@ -97,7 +97,7 @@ EXPECT_OUT | 1 | NEGATIVE-a-desk-file-not-named-events-txt-writes-exactly-one-fi
 COPY | @.apps/chimochio/ops/chim_clock_op.c | cc.c
 RUN | sh | -c | gcc -std=gnu11 -O2 -o cc.bin cc.c && echo built
 EXPECT_OUT | built | the-chimochio-clock-oracle-builds
-RUN | sh | -c | for d in bc bd be; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7 && cp b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7/ && cp r.pdl $d/rules.pdl; done; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 300\nRULE \p clock_inc \p 5\n' >> bc/rules.pdl; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 5\nRULE \p clock_inc \p 0\n' >> bd/rules.pdl; printf 'RULE \p clock_mode \p 2\nRULE \p clock_bank \p 30\nRULE \p clock_inc \p 5\n' >> be/rules.pdl; grep -c clock bc/rules.pdl bd/rules.pdl be/rules.pdl \p tr '\n' ' '
+RUN | sh | -c | for d in bc bd be; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/tactics && cp b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp r.pdl $d/rules.pdl; done; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 300\nRULE \p clock_inc \p 5\n' >> bc/rules.pdl; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 5\nRULE \p clock_inc \p 0\n' >> bd/rules.pdl; printf 'RULE \p clock_mode \p 2\nRULE \p clock_bank \p 30\nRULE \p clock_inc \p 5\n' >> be/rules.pdl; grep -c clock bc/rules.pdl bd/rules.pdl be/rules.pdl \p tr '\n' ' '
 EXPECT_OUT | bc/rules.pdl:3 bd/rules.pdl:3 be/rules.pdl:3 | the-three-clock-rule-sets
 RUN | sh | -c | rm -rf gH gH2 && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gH new 7 > /dev/null && cat gH/ledger.txt
 EXPECT_OUT | NEW \p 1 \p 7 \p 1767000000 | new-stamps-the-epoch-second

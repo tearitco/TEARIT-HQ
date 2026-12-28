@@ -1436,6 +1436,8 @@ typedef struct { char name[64]; unsigned char *px; int w, h; } P2Sh;
 static int p2d_sprites_wanted(const char *dd) { char p[PATH_BUF]; struct stat st; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); return stat(p, &st) == 0; }
 /* sprites2d.txt may carry one line `rig_sheet=<charset name>`: the sheet a `rig:<name>` row is drawn with (2026-12-28: a possessable token must have its OWN name, so the row name can no longer be the sheet name). */
 static void p2d_rig_sheet(const char *dd, char *out, size_t cap) { char p[PATH_BUF], ln[160]; out[0] = 0; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); FILE *f = host_fopen(p, "r"); if (!f) return; while (fgets(ln, sizeof(ln), f)) if (!strncmp(ln, "rig_sheet=", 10)) { snprintf(out, cap, "%.*s", (int)strcspn(ln + 10, "\r\n"), ln + 10); break; } fclose(f); }
+/* TEAM SHEETS (2026-12-28, owner: forks of Tmojio with different sprites: fairies against mages, good against evil): sprites2d.txt may also carry `rig_sheet_blue=<charset>` and `rig_sheet_orange=<charset>`; a `rig:blue_...` row is then drawn with the first and a `rig:orange_...` row with the second, any other rig row with `rig_sheet`. Nothing set = the one `rig_sheet` as before. */
+static void p2d_rig_key(const char *dd, const char *key, char *out, size_t cap) { char p[PATH_BUF], ln[160]; out[0] = 0; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); FILE *f = host_fopen(p, "r"); if (!f) return; size_t kl = strlen(key); while (fgets(ln, sizeof(ln), f)) if (!strncmp(ln, key, kl) && ln[kl] == '=') { snprintf(out, cap, "%.*s", (int)strcspn(ln + kl + 1, "\r\n"), ln + kl + 1); break; } fclose(f); }
 static unsigned char *p2d_sheet_px(const char *dd, const char *name, int *w, int *h) {
     char dirn[PATH_BUF], sheet[PATH_BUF];
     snprintf(dirn, sizeof(dirn), "%s/x", dd);
@@ -1495,12 +1497,12 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
     FILE *f = host_fopen(path, "r"); if (!f) return;
     char line[256];
     int want_spr = p2d_sprites_wanted(dd);
-    char rsh[64] = ""; if (want_spr) p2d_rig_sheet(dd, rsh, sizeof rsh);
+    char rsh[64] = "", rsb[64] = "", rso[64] = ""; if (want_spr) { p2d_rig_sheet(dd, rsh, sizeof rsh); p2d_rig_key(dd, "rig_sheet_blue", rsb, sizeof rsb); p2d_rig_key(dd, "rig_sheet_orange", rso, sizeof rso); }
     P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs));
     while (fgets(line, sizeof(line), f)) {
         int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1; char name[64];
         if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
-        const char *sn = (!strncmp(name, "rig:", 4) && rsh[0]) ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names */
+        const char *sn = name; if (!strncmp(name, "rig:", 4)) sn = (!strncmp(name, "rig:blue_", 9) && rsb[0]) ? rsb : (!strncmp(name, "rig:orange_", 11) && rso[0]) ? rso : rsh[0] ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names, per team when the page says so */
         if (p2d_sheet_exists(dd, sn)) {
             if (want_spr) {
                 int si = -1;

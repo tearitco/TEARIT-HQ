@@ -22,6 +22,7 @@
 #include <sys/wait.h>
 #define P 1024
 static char HOUSE[480], BOOK[480], EDIT[480], ENG[P], CTL[P], GDIR[800], GAME[P], FEED[P], ACT[P], SW[P], DESK[P], UIF[P];
+static char PAGEID[64] = "tactics", SHEET_B[40] = "Monster", SHEET_O[40] = "Monster";   /* the page being played and the two teams' character sheets (see page_paths) */
 static volatile int stop_ = 0;
 typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
@@ -38,7 +39,7 @@ static int kv_get(const char *path, const char *key, char *out, size_t cap) { FI
 /* run the engine with args (verb first); stdout+stderr into out; returns the exit code. A 10 s alarm ends a hung child. */
 static int eng(char *out, size_t cap, int na, const char **a) {
     int fd[2]; if (pipe(fd)) return -1; if (out) out[0] = 0; pid_t pid = fork(); if (pid < 0) return -1;
-    if (pid == 0) { alarm(10); close(fd[0]); dup2(fd[1], 1); dup2(fd[1], 2); close(fd[1]); const char *av[16]; int k = 0; av[k++] = ENG; av[k++] = BOOK; av[k++] = GAME; for (int i = 0; i < na && k < 15; i++) av[k++] = a[i]; av[k] = NULL; execv(ENG, (char *const *)av); _exit(127); }
+    if (pid == 0) { alarm(10); close(fd[0]); dup2(fd[1], 1); dup2(fd[1], 2); close(fd[1]); const char *av[16]; int k = 0; av[k++] = ENG; av[k++] = "--page"; av[k++] = PAGEID; av[k++] = BOOK; av[k++] = GAME; for (int i = 0; i < na && k < 15; i++) av[k++] = a[i]; av[k] = NULL; execv(ENG, (char *const *)av); _exit(127); }
     close(fd[1]); size_t n = 0; char c[512]; ssize_t r; while ((r = read(fd[0], c, sizeof c)) > 0) if (out && n + (size_t)r < cap) { memcpy(out + n, c, (size_t)r); n += (size_t)r; out[n] = 0; }
     close(fd[0]); int st = 0; waitpid(pid, &st, 0); return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
@@ -248,7 +249,7 @@ static void write_menu(const char *ui, const char *m) { char sd[Q], p[Q + 40], p
 static void open_cmd_menu(const char *ui, int n) {
     static char m[4000]; char t[700], h[16]; m[0] = 0; snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); hearts(h, sizeof h, &us[n]);
     strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n  <text label=\" \"/>\n", sizeof m - strlen(m) - 1);
-    snprintf(t, sizeof t, "  <item class=\"tm-row sprite-inline sprite-big\" label=\" \" sprite=\"%s/@.apps/tmojio/sprites/Monster_%d_2_1-bgr.png\" action=\"void\"/>\n", HOUSE, us[n].idx); strncat(m, t, sizeof m - strlen(m) - 1);
+    snprintf(t, sizeof t, "  <item class=\"tm-row sprite-inline sprite-big\" label=\" \" sprite=\"%s/@.apps/tmojio/sprites/%s_%d_2_1-bgr.png\" action=\"void\"/>\n", HOUSE, us[n].team ? SHEET_O : SHEET_B, us[n].idx); strncat(m, t, sizeof m - strlen(m) - 1);
     snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"%s  %s %s\"/>\n", CAP(us[n].role), us[n].team ? "buddy" : "blue", h); strncat(m, t, sizeof m - strlen(m) - 1);
     if (n == active_) snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"actions left %d\"/>\n", act_); else if (active_ >= 0 && active_ < nu_) snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"you drive %s\"/>\n", us[active_].role); else t[0] = 0;
     strncat(m, t, sizeof m - strlen(m) - 1);
@@ -296,6 +297,25 @@ static void water_tick(void) { static long next, chk; static int on; long t = no
 static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); }
     if (mode_ == 1 && cur_ui[0]) { char mp[Q + 64], ep[Q + 64]; range_files(cur_ui, mp, ep, sizeof mp); if (access(ep, F_OK)) { mode_ = 0; pend_x = pend_y = -1; msg[0] = 0; project(); dirty = 1; } }   /* Esc closed the house range: the Move is cancelled */
 }
+/* PAGES (2026-12-28, owner: forks of Tmojio with other play styles and sprites: tactics, rtb, rpg, mmo, rts): the game follows the page the BASE editor window shows (its world_01 desk_id, when its map is tmojio and the page folder has a map.txt). Each page has its OWN ledger: tactics keeps the original <games>/game, every other page <games>/game-<page>; the page's events.txt, rules overlay and sprite sheets come with it. One page is played at a time (one driver, one action queue): switching leaves the other page's ledger as it was. The portraits of the shared menu use the page's team sheets (sprites2d.txt rig_sheet_blue / rig_sheet_orange / rig_sheet). */
+static int page_ok(const char *id) { if (!*id || strlen(id) > 40) return 0; for (const char *c = id; *c; c++) if (!((*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'z') || *c == '_' || *c == '-')) return 0; char p[P + 80]; snprintf(p, sizeof p, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s/map.txt", BOOK, id); return access(p, R_OK) == 0; }
+static void page_paths(const char *id) {
+    snprintf(PAGEID, sizeof PAGEID, "%s", id);
+    if (!strcmp(id, "tactics")) snprintf(GAME, sizeof GAME, "%s/game", GDIR); else snprintf(GAME, sizeof GAME, "%s/game-%s", GDIR, id);
+    mkdir(GAME, 0755);
+    snprintf(DESK, sizeof DESK, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s/events.txt", BOOK, id);
+    char p[P + 80], b[40] = "", o[40] = "", d[40] = ""; snprintf(p, sizeof p, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s/sprites2d.txt", BOOK, id);
+    kv_get(p, "rig_sheet_blue", b, sizeof b); kv_get(p, "rig_sheet_orange", o, sizeof o); kv_get(p, "rig_sheet", d, sizeof d);
+    snprintf(SHEET_B, sizeof SHEET_B, "%s", b[0] ? b : d[0] ? d : "Monster"); snprintf(SHEET_O, sizeof SHEET_O, "%s", o[0] ? o : d[0] ? d : "Monster");
+}
+static int base_page(char *out, size_t cap) { char wp[P + 64], m[96] = ""; snprintf(wp, sizeof wp, "%s/rpg-edit-hq-pchq/pieces/world_01/state.txt", EDIT); out[0] = 0; return kv_get(wp, "map_id", m, sizeof m) && !strcmp(m, "tmojio") && kv_get(wp, "desk_id", out, cap) && page_ok(out); }
+static void page_follow(void) {
+    static long next; long t = now_ms(); if (t < next) return; next = t + 1000;
+    char d[96]; if (!base_page(d, sizeof d) || !strcmp(d, PAGEID)) return;
+    page_paths(d); active_ = -1; mode_ = 0; pend_x = pend_y = -1; hl_n = 0; close_menus(); load_state();
+    if (have_) { snprintf(msg, sizeof msg, "A game was in progress"); project(); } else snprintf(msg, sizeof msg, "Press New game to play the buddy");
+    hilite_refresh(); dirty = 1;
+}
 static volatile int sig_ = 0;
 static void on_term(int s) { sig_ = s; stop_ = 1; }
 int main(int argc, char **argv) {
@@ -303,8 +323,8 @@ int main(int argc, char **argv) {
     snprintf(HOUSE, sizeof HOUSE, "%s", argv[1]); snprintf(BOOK, sizeof BOOK, "%s", argv[2]); snprintf(EDIT, sizeof EDIT, "%s", argv[3]);
     snprintf(ENG, sizeof ENG, "%s/ops/+x/tmojio.+x", BOOK); snprintf(CTL, sizeof CTL, "%s/ops/+x/tmojio_ctl.+x", BOOK); snprintf(GDIR, sizeof GDIR, "%s/state/games/tmojio", EDIT); snprintf(GAME, sizeof GAME, "%s/game", GDIR);
     snprintf(FEED, sizeof FEED, "%s/state/game_ui.txt", EDIT); snprintf(ACT, sizeof ACT, "%s/action.txt", GDIR); snprintf(SW, sizeof SW, "%s/state/world/switches.txt", EDIT); snprintf(UIF, sizeof UIF, "%s/board/state/ui.txt", EDIT);
-    snprintf(DESK, sizeof DESK, "%s/tmojio-pchq/pieces/system/maps/tmojio/meadow7/events.txt", BOOK);
     char d[P]; snprintf(d, sizeof d, "%s/state/games", EDIT); mkdir(d, 0755); mkdir(GDIR, 0755); mkdir(GAME, 0755);
+    { char first[96]; page_paths(base_page(first, sizeof first) ? first : "tactics"); }   /* start on the page the base window shows, else tactics */
     long owner = 0; { const char *ow = getenv("GAME_OWNER_PID"); owner = ow ? atol(ow) : 0; }
     char lk[P]; snprintf(lk, sizeof lk, "%s/driver.lock", GDIR); int lf = open(lk, O_RDWR | O_CREAT, 0644); if (lf < 0) { fprintf(stderr, "tmojio_driver: cannot open %s\n", lk); return 1; }
     if (flock(lf, LOCK_EX | LOCK_NB)) { fprintf(stderr, "tmojio_driver: already running\n"); return 0; }
@@ -319,6 +339,9 @@ int main(int argc, char **argv) {
         if (have_ && run && !over_ && now_ms() >= ck_next) { ck_next = now_ms() + 1000; clock_poll(); }
         if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); }
         if (have_ && running()) poll_keys();
+#ifndef TM_NO_PAGE_FOLLOW   /* the negative-test build of case tmojio_driver_pages: the driver stays on its first page */
+        page_follow();
+#endif
         water_tick();
         if (dirty) publish();
         usleep(run && have_ && !over_ ? 100000 : 250000);

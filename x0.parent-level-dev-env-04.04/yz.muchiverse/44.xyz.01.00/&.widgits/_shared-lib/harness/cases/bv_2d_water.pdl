@@ -16,7 +16,7 @@ RUN | gcc | -O2 | -w | -I/usr/include/libpng16 | -o | $T/wtest | $HOUSE/&.widgit
 EXPECT_EXIT | 0 | test-program-builds
 CASE    | positive-real-renderer
 ENV | BV2D_BIN | $T/r2d_real
-RUN | $T/wtest | $T/g1 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+RUN | $T/wtest | $T/g1 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
 EXPECT_EXIT | 0 | every-check-of-the-test-holds
 EXPECT_OUT | ok  : no water.pdl: the sea is the old flat blue (90,150,210) | no-water-file-keeps-the-old-flat-blue
 EXPECT_OUT | ok  : the 7 x 7 page starts at x = 68 (blue at 66, grass at 70, row 100): the cell is 68 px | the-cell-size-the-oracle-assumes-is-real
@@ -30,14 +30,14 @@ EXPECT_OUT | ok  : shore: the margin cell beside the page edge (east neighbour i
 EXPECT_OUT | ok  : shore: the margin cell on the far side (west neighbour is land) draws the sheet's west-edge quarter (0,4), not open sea | shore-west-edge-quarter-0-4
 CASE    | negative-renderer-without-water
 ENV | BV2D_BIN | $T/r2d_nowater
-RUN | $T/wtest | $T/g2 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+RUN | $T/wtest | $T/g2 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
 EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-water
 EXPECT_OUT | FAIL: clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animated-pixel-check-fails-without-water
 EXPECT_OUT | FAIL: it animates: frames 0 and 2 differ over a 48x48 patch (0 of 2304 pixels) | NEGATIVE-no-animation-without-water
 CASE    | negative-renderer-without-shore
 MKDIR | g3
 ENV | BV2D_BIN | $T/r2d_noshore
-RUN | $T/wtest | $T/g3 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+RUN | $T/wtest | $T/g3 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
 EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-shore-shapes
 EXPECT_OUT | FAIL: shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea | NEGATIVE-the-east-shore-check-fails-without-shore
 EXPECT_OUT | ok  : clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animation-still-works-without-shore

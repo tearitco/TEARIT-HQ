@@ -1,5 +1,5 @@
 /* tmojio - the rules of Tmojio (2026-12-27): a kid-friendly 7 by 7 meadow game, 4 Tmojis a side, played in rpg-edit.
- *   tmojio <book_dir> <game_dir> <verb> [args]
+ *   tmojio [--page <id>] <book_dir> <game_dir> <verb> [args]      (page default: tactics; the page folder maps/tmojio/<id>/ holds map.txt, start.txt and an optional rules.pdl that overlays the book's)
  * Questions (2026-12-28, for the tactics UI): reach <id> prints REACH rows for every legal hop square; targets <id> prints TARGET rows for every Tmoji it may boop. Both ask hop_why / boop_why, the checks the live verbs use.
  * Verbs:  new [seed]            start a game (writes <game_dir>/ledger.txt, refuses if one exists)
  *         state                 print the state derived by REPLAYING the ledger (STATE row, then one U row per Tmoji)
@@ -9,7 +9,7 @@
  *         end                   end the turn (the other side starts; its napping Tmojis count down and wake with 1 heart)
  *         ai                    ONE step of the buddy for the side to move: the best hop, boop or snack, or `end` when no action is left
  *         desk <out> [active]   write the page's events.txt PROJECTION (a base in the team colour, white for the active Tmoji, grey for a napper)
- * Files read: <book>/rules.pdl (RULE rows: hearts actions hop nap buddy_aggr buddy_greed buddy_noise), the page folder maps/tmojio/meadow7/{map.txt,start.txt}.
+ * Files read: <book>/rules.pdl (RULE rows: hearts actions hop nap buddy_aggr buddy_greed buddy_noise), the page folder maps/tmojio/<page>/{map.txt,start.txt,rules.pdl (optional overlay)}.
  * Nothing is stored but the ledger (no ghost data): every verb replays it, validates ONE new row with the same function the replay uses, appends it.
  *   Ledger rows: KIND | seq | args   NEW seed / HOP id x y / BOOP id target dmg left / SNACK id / END.  A row that breaks a rule on replay refuses the whole ledger (exit 3).
  * Exit: 0 ok, 2 bad usage or data file, 3 a refused move or a refused ledger (the reason is on stdout as `REFUSED | reason`).
@@ -58,8 +58,9 @@ static int to_int_t(const char *s, int *out) { char *e; long v = strtol(s, &e, 1
 static int to_int(const char *s, int *out) { char *e; long v = strtol(s, &e, 10); if (!*s || *e || v < -1000000 || v > 1000000) return 0; *out = (int)v; return 1; }
 static uint64_t mix(uint64_t z) { z += 0x9e3779b97f4a7c15ULL; z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL; z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL; return z ^ (z >> 31); }
 
-static void load_rules(void) {
-    char p[P + 32]; snprintf(p, sizeof p, "%s/rules.pdl", BOOK); FILE *f = fopen(p, "r"); if (!f) die2("rules.pdl is missing");
+static char PAGE[P], PAGEID[64] = "tactics";   /* the page this game runs on: --page <id>, default tactics (2026-12-28: the fork into tactics, rtb, rpg, mmo, rts) */
+static void rules_from(const char *p, int must) {
+    FILE *f = fopen(p, "r"); if (!f) { if (must) die2("rules.pdl is missing"); return; }
     char ln[256]; while (fgets(ln, sizeof ln, f)) { if (ln[0] == '#') continue; char *fl[4]; int n = split(ln, fl, 4); if (n != 3 || strcmp(fl[0], "RULE")) continue; int v;
         if (!to_int(fl[2], &v)) die2("a RULE value is not an integer");
         if (!strcmp(fl[1], "hearts")) { if (v < 1 || v > 9) die2("hearts must be 1 to 9"); R_hearts = v; }
@@ -69,9 +70,10 @@ static void load_rules(void) {
         else if (!strcmp(fl[1], "clock_mode")) { if (v < 0 || v > 2) die2("clock_mode must be 0 (none), 1 (per side) or 2 (per turn): 3 hybrid and 4 realtime are not built"); R_ck_mode = v; } else if (!strcmp(fl[1], "clock_bank")) { if (v < 5 || v > 86400) die2("clock_bank must be 5 to 86400 seconds"); R_ck_bank = v; } else if (!strcmp(fl[1], "clock_inc")) { if (v < 0 || v > 600) die2("clock_inc must be 0 to 600 seconds"); R_ck_inc = v; } else if (!strcmp(fl[1], "buddy_aggr")) R_aggr = v; else if (!strcmp(fl[1], "buddy_greed")) R_greed = v; else if (!strcmp(fl[1], "buddy_noise")) R_noise = v; }
     fclose(f);
 }
-static char PAGE[P];
+/* RULE rows: the book's rules.pdl first, then the page's own rules.pdl (optional) over it: a page changes the numbers it wants and nothing else */
+static void load_rules(void) { char p[P + 32]; snprintf(p, sizeof p, "%s/rules.pdl", BOOK); rules_from(p, 1); snprintf(p, sizeof p, "%s/rules.pdl", PAGE); rules_from(p, 0); }
 static void load_board(void) {
-    snprintf(PAGE, sizeof PAGE, "%s/tmojio-pchq/pieces/system/maps/tmojio/meadow7", BOOK);
+    /* PAGE is set in main before load_rules (the page may carry its own rules.pdl) */
     char p[P + 32]; snprintf(p, sizeof p, "%s/map.txt", PAGE); FILE *f = fopen(p, "r"); if (!f) die2("map.txt is missing");
     char ln[256]; H = 0; W = 0; while (fgets(ln, sizeof ln, f) && H < MAXW) { char *t = trim(ln); int n = (int)strlen(t); if (!n) continue; if (n > MAXW) die2("map row too wide"); if (n > W) W = n; memset(mp[H], '.', MAXW); memcpy(mp[H], t, (size_t)n); mp[H][MAXW] = 0; H++; }
     fclose(f); if (H < 2 || W < 2) die2("map.txt is too small");
@@ -192,8 +194,9 @@ static int write_desk(const char *out, int active) {
     fclose(b); rename(bt, bp); return 1;
 }
 int main(int argc, char **argv) {
+    if (argc >= 3 && !strcmp(argv[1], "--page")) { const char *id = argv[2]; if (!*id || strlen(id) >= sizeof PAGEID) die2("--page needs a page id"); for (const char *c = id; *c; c++) if (!((*c >= 0x30 && *c <= 0x39) || (*c >= 0x61 && *c <= 0x7a) || *c == 0x5f || *c == 0x2d)) die2("a page id is letters, digits, _ and - only"); snprintf(PAGEID, sizeof PAGEID, "%s", id); argv += 2; argc -= 2; }   /* optional LEADING flag: tmojio [--page <id>] <book_dir> <game_dir> <verb> [args] */
     if (argc < 4) { fprintf(stderr, "usage: tmojio <book_dir> <game_dir> <verb> [args]\n"); return 2; }
-    snprintf(BOOK, sizeof BOOK, "%s", argv[1]); snprintf(GDIR, sizeof GDIR, "%s", argv[2]); snprintf(LEDGER, sizeof LEDGER, "%s/ledger.txt", GDIR); const char *v = argv[3];
+    snprintf(BOOK, sizeof BOOK, "%s", argv[1]); snprintf(PAGE, sizeof PAGE, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s", BOOK, PAGEID); snprintf(GDIR, sizeof GDIR, "%s", argv[2]); snprintf(LEDGER, sizeof LEDGER, "%s/ledger.txt", GDIR); const char *v = argv[3];
     load_rules(); load_board();
     if (!strcmp(v, "new")) { int sd = 7; if (argc > 4 && !to_int(argv[4], &sd)) die2("the seed must be a number"); struct stat st; if (!stat(LEDGER, &st)) refuse("a game is already in progress (archive or remove its ledger first)");
         mkdir(GDIR, 0755); reset(sd); seq = 0; char a[48]; if (R_ck_mode) snprintf(a, sizeof a, "%d | %lld", sd, now_ms() / 1000); else snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }

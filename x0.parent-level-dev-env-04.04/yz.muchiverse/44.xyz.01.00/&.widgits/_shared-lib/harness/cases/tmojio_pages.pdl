@@ -1,0 +1,53 @@
+# tmojio_pages (2026-12-28, "fork this page: tactics, rtb, rpg, mmo, rts"): one book, five pages, each with its own map, start squares and sprites, an optional rules.pdl that overlays the book's, and the engine told which page to play with a leading `--page <id>` (default tactics). Decision D298 in the decision log.
+# HAND VALUES, scratch book (book rules.pdl hearts=3): page p1 has no rules.pdl = hearts 3; page p2 has `RULE | hearts | 5` = hearts 5 and two start rows (blue Monster 0 at 0,0; orange Monster 4 at 6,6). REAL PAGES (read from the start.txt files written for the fork): idx of the eight Tmojis in file order tactics 0..7, rtb 4,5,6,7 / 4,5,6,7, rpg 4,5,6,7 / 4,5,6,7, mmo 0..3 / 4..7, rts 0..3 / 4..7 (role = idx and 3, so each team keeps flame, leaf, splash, helper); sheets tactics Monster, rtb Nature then Actor2, rpg Actor1 then Monster, mmo Actor3 then Evil, rts People3.
+RESULTS | ../results/tmojio_pages.txt
+CASE    | scratch-pages
+SCRATCH |
+RUN | mkdir | -p | $T/b/tmojio-pchq/pieces/system/maps/tmojio/p1 | $T/b/tmojio-pchq/pieces/system/maps/tmojio/p2
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/eng | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds-with-Werror
+COPY | @.apps/tmojio/rules.pdl | b/rules.pdl
+RUN | sh | -c | grep -v clock_ "$T/b/rules.pdl" > "$T/b/r.tmp" && mv "$T/b/r.tmp" "$T/b/rules.pdl" && grep -c "RULE | hearts | 3" "$T/b/rules.pdl"
+EXPECT_OUT | 1 | the-book-says-hearts-3
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/p1/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/p2/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt | b/tmojio-pchq/pieces/system/maps/tmojio/p1/start.txt
+WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/start.txt | 0 0 40 120 255 Monster 0 2 1\n6 6 255 140 40 Monster 4 8 1\n
+WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/rules.pdl | RULE | hearts | 5\n
+RUN | sh | -c | $T/eng --page p1 $T/b $T/g1 new 7 \p head -1
+EXPECT_OUT | hearts=3 | page-p1-has-no-overlay-so-the-book-s-hearts-3
+RUN | sh | -c | $T/eng --page p2 $T/b $T/g2 new 7 \p head -1
+EXPECT_OUT | hearts=5 | page-p2-OVERLAYS-hearts-5
+RUN | sh | -c | $T/eng --page p2 $T/b $T/g2 state \p grep -c "^U "
+EXPECT_OUT | 2 | page-p2-has-its-own-two-start-rows
+RUN | sh | -c | $T/eng --page p1 $T/b $T/g1 state \p grep -c "^U "
+EXPECT_OUT | 8 | page-p1-has-the-eight-Tmojis
+RUN | $T/eng | --page | nopage | $T/b | $T/g3 | new | 7
+EXPECT_EXIT | 2 | a-page-without-a-folder-is-refused
+RUN | $T/eng | --page | ../tmojio/p1 | $T/b | $T/g3 | new | 7
+EXPECT_EXIT | 2 | an-unsafe-page-id-is-refused-even-when-it-points-at-a-real-page
+RUN | $T/eng | $T/b | $T/g3 | new | 7
+EXPECT_EXIT | 2 | no-flag-means-the-default-page-tactics-and-this-scratch-book-has-none
+WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/rules.pdl | RULE | hearts | 99\n
+RUN | $T/eng | --page | p2 | $T/b | $T/g4 | new | 7
+EXPECT_EXIT | 2 | a-bad-number-in-a-page-overlay-is-refused-like-one-in-the-book
+CASE    | real-pages
+RUN | sh | -c | for p in tactics rtb rpg mmo rts; do mkdir -p "$T/rg"; "$T/eng" --page $p "$HOUSE/@.apps/tmojio" "$T/rg/$p" new 7 \p awk -F'\p' '/^U /{gsub(" ","",$NF); printf "%s,", $NF} END{print ""}'; done
+EXPECT_OUT | 0,1,2,3,4,5,6,7, | tactics-and-mmo-and-rts-idx
+EXPECT_OUT | 4,5,6,7,4,5,6,7, | rtb-and-rpg-idx-4-to-7-for-both-teams
+RUN | sh | -c | for p in tactics rtb rpg mmo rts; do echo "$p: $(awk '/^#/\p\pNF<9{next}{print $6}' "$HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/$p/start.txt" \p uniq \p tr '\n' ' ')"; done
+EXPECT_OUT | tactics: Monster | tactics-keeps-the-monsters
+EXPECT_OUT | rtb: Nature Actor2 | rtb-fairies-against-mages
+EXPECT_OUT | rpg: Actor1 Monster | rpg-heroes-against-monsters
+EXPECT_OUT | mmo: Actor3 Evil | mmo-good-against-evil
+EXPECT_OUT | rts: People3 | rts-stand-in-rulers-cities-are-not-built
+RUN | sh | -c | cd "$HOUSE/@.apps/tmojio"; for p in tactics rtb rpg mmo rts; do awk '/^#/\p\pNF<9{next}{print $6"_"$7"_2_1-bgr.png"}' tmojio-pchq/pieces/system/maps/tmojio/$p/start.txt \p while read f; do [ -f "sprites/$f" ] \p\p echo "MISSING $p $f"; done; done; echo checked
+EXPECT_OUT | checked | every-page-has-all-its-menu-portraits
+EXPECT_OUT_LACKS | MISSING | no-portrait-is-missing
+RUN | sh | -c | cd "$HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio"; for p in tactics rtb rpg mmo rts; do a=$(awk '/^#/\p\pNF<9{next}{print $7}' $p/start.txt \p tr '\n' ' '); b=$(awk '{print $7}' $p/events.txt \p tr '\n' ' '); [ "$a" = "$b" ] && echo "$p: events match start" \p\p echo "$p: DIFFER"; done
+EXPECT_OUT | tactics: events match start | tactics-events-idx-follow-start
+EXPECT_OUT | rtb: events match start | rtb-events-idx-follow-start
+EXPECT_OUT | rpg: events match start | rpg-events-idx-follow-start
+EXPECT_OUT | mmo: events match start | mmo-events-idx-follow-start
+EXPECT_OUT | rts: events match start | rts-events-idx-follow-start
+EXPECT_OUT_LACKS | DIFFER | no-page-has-a-stale-events-file

@@ -1,0 +1,42 @@
+# tmojio_driver_pages (2026-12-28, "fork this page: tactics, rtb, rpg, mmo, rts"; decision D298). The driver follows the page the BASE editor window shows (its world_01 desk_id) and keeps ONE ledger per page: tactics the original <games>/game, every other page <games>/game-<page>. This case runs the REAL driver (built from source) on a SCRATCH copy of the book and a scratch editor folder with a fake world state and a fake switch file; the live game and the tracked page files are never touched. About 20 s (sleeps for the driver's 1 s page poll).
+# Flow: start on tactics, `new` = ledger of tactics (1 row); the world state goes to rtb: its OWN folder game-rtb appears and the feed says Press New game (no game there yet); `new` = rtb ledger (1 row) and the rtb events.txt carries the rtb sprites (first unit idx 4); the world state goes back to tactics: the feed resumes Round 1 and the tactics ledger still has its 1 row. NEGATIVE: the same source built with -DTM_NO_PAGE_FOLLOW never leaves tactics (no game-rtb folder).
+RESULTS | ../results/tmojio_driver_pages.txt
+CASE    | build
+SCRATCH |
+RUN | cp | -r | $HOUSE/@.apps/tmojio | $T/book
+RUN | rm | -rf | $T/book/state
+RUN | mkdir | -p | $T/editor/rpg-edit-hq-pchq/pieces/world_01 | $T/editor/state/world | $T/ed2/rpg-edit-hq-pchq/pieces/world_01 | $T/ed2/state/world
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | driver-builds-with-Werror
+RUN | gcc | -std=gnu11 | -O2 | -w | -DTM_NO_PAGE_FOLLOW | -o | $T/drv_nofollow | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | negative-no-follow-driver-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds
+WRITE | editor/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | editor/state/world/switches.txt | running=1\n
+WRITE | ed2/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | ed2/state/world/switches.txt | running=1\n
+CASE    | follows-the-page
+RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner.pid"; GAME_OWNER_PID=$(cat "$T/owner.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/editor" </dev/null >"$T/driver.out" 2>&1 & echo $! > "$T/driver.pid"; sleep 3; ls "$T/editor/state/games/tmojio" \p tr '\n' ' '
+EXPECT_OUT | game | the-driver-started-on-tactics-with-its-game-folder
+EXPECT_OUT_LACKS | game-rtb | and-no-rtb-folder-yet
+RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; wc -l < "$T/editor/state/games/tmojio/game/ledger.txt"
+EXPECT_OUT | 1 | tactics-ledger-has-the-NEW-row
+RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=rtb\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; ls "$T/editor/state/games/tmojio" \p tr '\n' ' '; grep -c "Press New game" "$T/editor/state/feeds/tmojio/game_ui.txt"
+EXPECT_OUT | game-rtb | THE-DRIVER-FOLLOWED-THE-PAGE-rtb-has-its-own-ledger-folder
+EXPECT_OUT | 1 | and-the-feed-says-Press-New-game-no-game-on-this-page-yet
+RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; echo "rtb=$(wc -l < "$T/editor/state/games/tmojio/game-rtb/ledger.txt") tactics=$(wc -l < "$T/editor/state/games/tmojio/game/ledger.txt")"
+EXPECT_OUT | rtb=1 tactics=1 | two-ledgers-one-row-each
+RUN | sh | -c | head -1 "$T/book/tmojio-pchq/pieces/system/maps/tmojio/rtb/events.txt" \p cut -d' ' -f6-
+EXPECT_OUT | rig:blue_flame_0 4 2 1 | rtb-events-carry-the-rtb-sprites-first-unit-idx-4
+RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=tactics\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; grep -c "Round 1" "$T/editor/state/feeds/tmojio/game_ui.txt"; wc -l < "$T/editor/state/games/tmojio/game/ledger.txt"
+EXPECT_OUT | 1 | back-on-tactics-the-game-resumes-Round-1-and-the-ledger-has-its-row
+RUN | sh | -c | kill $(cat "$T/driver.pid") $(cat "$T/owner.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver.pid") -o pid= \p wc -l
+EXPECT_OUT | 0 | the-scratch-driver-is-stopped
+CASE    | negative-driver-that-does-not-follow
+RUN | cp | $T/drv_nofollow | $T/book/ops/+x/tmojio_driver_nf.+x
+RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner2.pid"; GAME_OWNER_PID=$(cat "$T/owner2.pid") nice "$T/book/ops/+x/tmojio_driver_nf.+x" "$HOUSE" "$T/book" "$T/ed2" </dev/null >"$T/driver2.out" 2>&1 & echo $! > "$T/driver2.pid"; sleep 3; printf 'map_id=tmojio\ndesk_id=rtb\n' > "$T/ed2/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; ls "$T/ed2/state/games/tmojio" \p tr '\n' ' '
+EXPECT_OUT_LACKS | game-rtb | NEGATIVE-the-no-follow-driver-never-leaves-its-first-page
+EXPECT_OUT | game | and-it-did-start-its-first-game-folder
+RUN | sh | -c | kill $(cat "$T/driver2.pid") $(cat "$T/owner2.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver2.pid") -o pid= \p wc -l
+EXPECT_OUT | 0 | the-second-scratch-driver-is-stopped

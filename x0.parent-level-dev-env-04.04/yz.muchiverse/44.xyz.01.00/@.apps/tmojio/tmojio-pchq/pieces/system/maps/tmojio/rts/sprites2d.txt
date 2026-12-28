@@ -1,0 +1,4 @@
+marker: draw this desk events.txt rows as sprites in the flat 2D view (bv_render_2d.c p2d_event_sprite). Empty of data on purpose.
+rig_sheet=People3
+rig_sheet_blue=People3
+rig_sheet_orange=People3
