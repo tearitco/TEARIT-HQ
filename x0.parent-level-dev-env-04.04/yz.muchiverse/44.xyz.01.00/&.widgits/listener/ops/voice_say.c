@@ -17,15 +17,28 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #define PL 4096
-static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec (PATH lookup), stdout to capture_path when given, stderr kept; the exit code */
+static int run_io(const char *stdin_path, const char *capture_path, char *const argv[]) { /* fork+exec (PATH lookup), stdin from stdin_path and stdout to capture_path when given, stderr kept; the exit code */
     pid_t p = fork();
     if (p < 0) return -1;
     if (p == 0) {
+        if (stdin_path) { int fi = open(stdin_path, O_RDONLY); if (fi < 0) _exit(126); dup2(fi, 0); close(fi); }
         if (capture_path) { int fd = open(capture_path, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) _exit(126); dup2(fd, 1); close(fd); }
         execvp(argv[0], argv); _exit(127);
     }
     int st = 0; if (waitpid(p, &st, 0) < 0) return -1;
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+static int run_to(const char *capture_path, char *const argv[]) { return run_io(NULL, capture_path, argv); }
+/* the remote step (2026-12-28, owner: offload speech to the Mac): the TEXT goes over ssh's stdin (never into a shell command line, so nothing in it can be interpreted), the voice name is checked to be [A-Za-z0-9_-], the WAV comes back on stdout into wav. The host dir ~/house-tts-mac holds the runner tree, the Python packages and (in ~/.local/share/kokoro) the model. 0 = a non-empty WAV came back. */
+static int remote_synth(const char *host, const char *voice, const char *txt_path, const char *wav) {
+    for (const char *c = voice; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_')) return -1;
+    for (const char *c = host; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_' || *c == '.' || *c == '@')) return -1;
+    char cmd[1200];
+    snprintf(cmd, sizeof cmd, "T=$(cat); W=/tmp/say_$$.wav; cd $HOME/house-tts-mac/tree && PYTHONPATH=$HOME/house-tts-mac/lib PET_TTS_THREADS=3 nice -n 10 python3 @.apps/pet-trainer/ops/pet_tts_local.py --voice %s --text \"$T\" --write-media $W; r=$?; [ $r = 0 ] && cat $W; rm -f $W; exit $r", voice);
+    char *a[] = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", (char *)host, cmd, NULL };
+    int rc = run_io(txt_path, wav, a);
+    struct stat sb; if (rc == 0 && (stat(wav, &sb) != 0 || sb.st_size < 100)) rc = -1;
+    return rc;
 }
 /* clean `in` into `out` (cap bytes): see the header */
 static size_t clean_text(const char *in, char *out, size_t cap) {
@@ -57,7 +70,7 @@ static size_t shorten(char *s, size_t m, size_t max) { /* cut at the last senten
     s[cut] = 0; return cut;
 }
 int main(int argc, char **argv) {
-    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay"; int maxc = 300, lead = 600;
+    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay", *remote = NULL; int maxc = 300, lead = 600, no_remote = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--text") && i + 1 < argc) text = argv[++i];
         else if (!strcmp(argv[i], "--voice") && i + 1 < argc) voice = argv[++i];
@@ -66,7 +79,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--data") && i + 1 < argc) data = argv[++i];
         else if (!strcmp(argv[i], "--tts") && i + 1 < argc) tts = argv[++i];
         else if (!strcmp(argv[i], "--player") && i + 1 < argc) player = argv[++i];
-        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>]   (text on stdin when --text is not given)\n"); return 2; }
+        else if (!strcmp(argv[i], "--remote") && i + 1 < argc) remote = argv[++i];
+        else if (!strcmp(argv[i], "--local")) no_remote = 1;
+        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local]   (text on stdin when --text is not given)\n"); return 2; }
     }
     if (maxc < 20 || maxc > 2000 || lead < 0 || lead > 5000) { fprintf(stderr, "voice_say: --max-chars 20..2000, --lead-ms 0..5000\n"); return 2; }
     static char in[16384], out[16384];
@@ -84,12 +99,22 @@ int main(int argc, char **argv) {
     const char *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
     snprintf(wav, sizeof wav, "%.1000s/say_%d.wav", tmp, (int)getpid()); snprintf(wav2, sizeof wav2, "%.1000s/say_%d_d.wav", tmp, (int)getpid());
     struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
-    char *a1[16]; int k = 0;
-    a1[k++] = "nice"; a1[k++] = "-n"; a1[k++] = "15";
-    size_t rl = strlen(runner); if (rl > 3 && !strcmp(runner + rl - 3, ".py")) a1[k++] = "python3";
-    a1[k++] = runner; a1[k++] = "--voice"; a1[k++] = (char *)voice; a1[k++] = "--text"; a1[k++] = out; a1[k++] = "--write-media"; a1[k++] = wav; a1[k] = NULL;
-    int rc = run_to(NULL, a1);
-    if (rc != 0 || access(wav, R_OK) != 0) { fprintf(stderr, "voice_say: the voice runner failed (%d); a voice name must be a KMAP row of voices.pdl\n", rc); unlink(wav); return 1; }
+    /* where to synthesize: --remote user@host, else the first line of <data>/remote_tts.txt, unless --local or --tts (a test stub) is given; a remote failure falls back to the local runner (one stderr line says so) */
+    char rhost[256] = "", txt[PL]; int via_remote = 0, rc = -1;
+    if (!no_remote && (remote || !tts)) { if (remote) snprintf(rhost, sizeof rhost, "%.255s", remote); else { char rp[PL]; snprintf(rp, sizeof rp, "%.4000s/remote_tts.txt", dd); FILE *rf = fopen(rp, "r"); if (rf) { if (fgets(rhost, sizeof rhost, rf)) rhost[strcspn(rhost, "\r\n")] = 0; fclose(rf); } } }
+    if (rhost[0]) {
+        snprintf(txt, sizeof txt, "%.1000s/say_%d.txt", tmp, (int)getpid());
+        FILE *tf = fopen(txt, "w"); if (tf) { fputs(out, tf); fclose(tf); rc = remote_synth(rhost, voice, txt, wav); unlink(txt); }
+        if (rc == 0 && access(wav, R_OK) == 0) via_remote = 1; else { fprintf(stderr, "voice_say: the remote voice on %s failed (%d), using the local runner\n", rhost, rc); unlink(wav); }
+    }
+    if (!via_remote) {
+        char *a1[16]; int k = 0;
+        a1[k++] = "nice"; a1[k++] = "-n"; a1[k++] = "15";
+        size_t rl = strlen(runner); if (rl > 3 && !strcmp(runner + rl - 3, ".py")) a1[k++] = "python3";
+        a1[k++] = runner; a1[k++] = "--voice"; a1[k++] = (char *)voice; a1[k++] = "--text"; a1[k++] = out; a1[k++] = "--write-media"; a1[k++] = wav; a1[k] = NULL;
+        rc = run_to(NULL, a1);
+        if (rc != 0 || access(wav, R_OK) != 0) { fprintf(stderr, "voice_say: the voice runner failed (%d); a voice name must be a KMAP row of voices.pdl\n", rc); unlink(wav); return 1; }
+    }
     clock_gettime(CLOCK_MONOTONIC, &t1);
     long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
     const char *play = wav;
@@ -101,7 +126,7 @@ int main(int argc, char **argv) {
     char *a3[] = { (char *)player, (char *)play, NULL };
     rc = run_to(NULL, a3);
     unlink(wav); unlink(wav2);
-    FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld\n", (long)time(NULL), voice, m, ms); fclose(f); }
+    FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | %s\n", (long)time(NULL), voice, m, ms, via_remote ? "remote" : "local"); fclose(f); }
     if (rc != 0) { fprintf(stderr, "voice_say: the player failed (%d)\n", rc); return 1; }
     printf("%s\n", out);
     return 0;

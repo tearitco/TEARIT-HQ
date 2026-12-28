@@ -50,3 +50,61 @@ EXPECT_EXIT | 2 | NEGATIVE-a-tiny-max-chars-is-refused-(exit-2)
 RUN | $T/voice_say.+x | --bogus
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-argument-is-refused-(exit-2)
 CLEAN |
+# --- remote (2026-12-28, owner: offload speech synthesis to the Mac): a FAKE ssh on PATH records its calls and its stdin and answers with a tone, so no network, no Mac and no Kokoro are needed. HAND values: the TEXT must reach ssh on STDIN only (never in the command line, so a `$(...)` in it cannot run on the far side), the host and the voice must be checked names, a failing ssh must fall back to the local runner, the ledger row must name its source, and the config file <data>/remote_tts.txt is honoured only when no --tts stub is given.
+CASE | remote
+SCRATCH |
+MKDIR | data
+MKDIR | bin
+COPY | &.widgits/listener/ops/voice_say.c | voice_say.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/voice_say.+x | $T/voice_say.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+WRITE | bin/ssh | #!/bin/sh\necho called >> "$SSHCALLS"\n[ "$SSHFAIL" = 1 ] && exit 255\nprintf '%s\\n' "$@" > "$SSHARGS"\ncat > "$SSHIN"\ncat "$TONE"\n
+WRITE | tts2.sh | #!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in --text) TXT="$2"; shift 2;; --write-media) OUT="$2"; shift 2;; *) shift;; esac; done\nprintf '%s' "$TXT" > "$LOCALSAID"\ncp "$TONE" "$OUT"\n
+WRITE | player.sh | #!/bin/sh\ncp "$1" "$PLAYEDFILE"\n
+RUN | chmod | +x | $T/bin/ssh | $T/tts2.sh | $T/player.sh
+RUN | ffmpeg | -loglevel | error | -y | -f | lavfi | -i | sine=frequency=440:duration=0.2 | $T/tone.wav
+EXPECT_EXIT | 0 | the-fake-tone-is-made
+ENV | PATH | $T/bin:/usr/local/bin:/usr/bin:/bin
+ENV | SSHCALLS | $T/ssh_calls.txt
+ENV | SSHARGS | $T/ssh_args.txt
+ENV | SSHIN | $T/ssh_in.txt
+ENV | TONE | $T/tone.wav
+ENV | LOCALSAID | $T/local_said.txt
+ENV | PLAYEDFILE | $T/played.wav
+ENV | SSHFAIL | 0
+RUN | $T/voice_say.+x | --remote | me@box | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Hello $(touch PWNED) there.
+EXPECT_EXIT | 0 | REMOTE-the-text-is-spoken-through-ssh
+EXPECT_FILE | ssh_in.txt | Hello $(touch PWNED) there. | HAND-the-text-went-over-ssh-STDIN-exactly
+EXPECT_HAS | ssh_args.txt | me@box | the-host-is-an-ssh-argument
+EXPECT_HAS | ssh_args.txt | BatchMode=yes | ssh-never-asks-a-password
+EXPECT_HAS | ssh_args.txt | --voice en-US-AnaNeural | the-voice-is-in-the-remote-command
+EXPECT_LACKS | ssh_args.txt | touch | HAND-the-text-is-NOT-in-the-command-line-(no-shell-injection-on-the-far-side)
+EXPECT_NOFILE | local_said.txt | the-local-runner-was-not-used-when-ssh-worked
+EXPECT_EXISTS | played.wav | the-tone-that-came-back-was-played
+EXPECT_HAS | data/ledger.txt | \p remote | the-ledger-names-the-source-remote
+RUN | rm | -f | $T/ssh_calls.txt | $T/ssh_args.txt | $T/played.wav
+ENV | SSHFAIL | 1
+RUN | $T/voice_say.+x | --remote | me@box | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Falling back now.
+EXPECT_EXIT | 0 | NEGATIVE-a-failing-ssh-falls-back-and-still-speaks
+EXPECT_FILE | local_said.txt | Falling back now. | HAND-the-local-runner-got-the-text-after-ssh-failed
+EXPECT_EXISTS | ssh_calls.txt | ssh-was-tried-first
+EXPECT_HAS | data/ledger.txt | \p local | the-ledger-names-the-source-local-after-a-fallback
+RUN | rm | -f | $T/ssh_calls.txt | $T/local_said.txt
+ENV | SSHFAIL | 0
+RUN | $T/voice_say.+x | --remote | x;touch$IFS$T/Y | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Bad host name.
+EXPECT_EXIT | 0 | NEGATIVE-a-bad-host-name-is-refused-and-falls-back
+EXPECT_NOFILE | ssh_calls.txt | HAND-ssh-was-never-called-with-a-host-that-has-shell-characters
+EXPECT_FILE | local_said.txt | Bad host name. | the-local-runner-spoke-instead
+RUN | rm | -f | $T/local_said.txt
+RUN | $T/voice_say.+x | --local | --remote | me@box | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Local only.
+EXPECT_EXIT | 0 | --local-wins
+EXPECT_NOFILE | ssh_calls.txt | --local-never-calls-ssh
+WRITE | data/remote_tts.txt | me@box\n
+RUN | $T/voice_say.+x | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Config with a stub voice.
+EXPECT_NOFILE | ssh_calls.txt | HAND-the-config-file-is-ignored-when-a---tts-stub-is-given
+RUN | rm | -f | $T/played.wav | $T/ssh_in.txt
+RUN | $T/voice_say.+x | --player | $T/player.sh | --data | $T/data | --text | Config host speaks.
+EXPECT_EXIT | 0 | the-config-file-host-is-used-with-no-flags
+EXPECT_FILE | ssh_in.txt | Config host speaks. | HAND-the-config-host-got-the-text
+EXPECT_EXISTS | played.wav | the-config-host-tone-was-played
+CLEAN |
