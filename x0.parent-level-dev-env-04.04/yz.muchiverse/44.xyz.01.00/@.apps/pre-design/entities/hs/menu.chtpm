@@ -3,8 +3,8 @@
   <page name="main">
     <text id="hs_state" label="hs: ${hs_state}"/>
     <text id="hs_text" label="${hs_text}"/>
-    <item label="Record (15 s)" action="sh -c 'H=&quot;$1&quot;; mkdir -p &quot;$0/state&quot;; exec nice &quot;$H/&amp;.widgits/listener/ops/+x/voice_to_term.+x&quot; &quot;$0&quot; --no-term --ui &quot;$0/state/hs_ui.txt&quot; --seconds 15 --cue &quot;$H/#.desktop/ui_cue.txt&quot; $HS_VOICE_ARGS'"/>
-    <item label="Stop early" action="sh -c 'H=&quot;$1&quot;; exec &quot;$H/&amp;.widgits/listener/ops/+x/voice_to_term.+x&quot; --stop &quot;$0/state/hs_ui.txt&quot;'"/>
+    <item label="Record (15 s)" action="sh -c 'H=&quot;$1&quot;; mkdir -p &quot;$0/state&quot;; (sleep 1; echo OPEN_CONTEXT > &quot;$0/interact_relay.txt&quot;) &amp; exec nice &quot;$H/&amp;.widgits/listener/ops/+x/voice_to_term.+x&quot; &quot;$0&quot; --no-term --ui &quot;$0/state/hs_ui.txt&quot; --mic-level 20 --seconds 15 --cue &quot;$H/#.desktop/ui_cue.txt&quot; $HS_VOICE_ARGS'"/>
+    <item label="Stop early" action="sh -c 'H=&quot;$1&quot;; (sleep 1; echo OPEN_CONTEXT > &quot;$0/interact_relay.txt&quot;) &amp; exec &quot;$H/&amp;.widgits/listener/ops/+x/voice_to_term.+x&quot; --stop &quot;$0/state/hs_ui.txt&quot;'"/>
     <item label="Close" action="CLOSE"/>
     <item label="Cancel" action="void"/>
   </page>

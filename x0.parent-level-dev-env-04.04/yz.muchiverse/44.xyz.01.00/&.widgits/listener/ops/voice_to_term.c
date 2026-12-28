@@ -26,8 +26,8 @@ static volatile sig_atomic_t g_stop = 0;                         /* SIGUSR1 = th
 static void on_usr1(int s) { (void)s; g_stop = 1; }
 static Edge g_edge[64]; static int g_ne = 0; static char g_state[24] = "idle";
 /* --ui <file> (2026-12-28, the `hs` entity of the pre-design book): the session state for a MENU to show, as key=value lines the shared renderer reads with vars="...": hs_state (the FSM state), hs_text (the last transcript, printable ASCII,
- * at most 90 characters, or -), hs_pid (this process while it runs, 0 after), hs_when. Rewritten whole after every state change through a temp file and rename, so a reader never sees half a file; the final write (pid 0) is an atexit hook. */
-static char g_ui[PL], g_ui_text[100] = "-"; static int g_ui_live = 0;
+ * at most 240 characters, or -), hs_pid (this process while it runs, 0 after), hs_when. Rewritten whole after every state change through a temp file and rename, so a reader never sees half a file; the final write (pid 0) is an atexit hook. */
+static char g_ui[PL], g_ui_text[260] = "-"; static int g_ui_live = 0;
 static void write_ui(void) {
     if (!g_ui[0]) return;
     char tmp[PL + 8]; snprintf(tmp, sizeof tmp, "%s.tmp", g_ui);
@@ -58,6 +58,29 @@ static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec, 
     }
     int st = 0; if (waitpid(p, &st, 0) < 0) return -1;
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+/* --mic-level N (2026-12-28): turn the default microphone DOWN to N percent only while the recording window is open, then put the person's own level back. Measured that day in one room with a TV on, same phrase: at 71 percent the input is
+ * clipped (mean -3 dB) and whisper heard something else; at 25 and 15 percent it heard every word. A level already at or below N is left alone. The old level is written to <data>/mic_restore.txt BEFORE the change and removed after it is restored,
+ * so if a recording is killed half way the next one puts it back first. */
+static char g_mickeep[PL];
+static void mic_set(const char *v) { char *a[] = { "/usr/bin/env", "pactl", "set-source-volume", "@DEFAULT_SOURCE@", (char *)v, NULL }; run_to("/dev/null", a); }
+static void mic_restore(void) {
+    if (!g_mickeep[0]) return;
+    FILE *f = fopen(g_mickeep, "r"); if (!f) return;
+    long v = 0; int ok = fscanf(f, "%ld", &v) == 1; fclose(f);
+    if (ok && v > 0 && v <= 98304) { char s[24]; snprintf(s, sizeof s, "%ld", v); mic_set(s); }
+    unlink(g_mickeep);
+}
+static void mic_lower(int pct, const char *data) {
+    snprintf(g_mickeep, sizeof g_mickeep, "%.4000s/mic_restore.txt", data); mic_restore();
+    char out[PL + 8]; snprintf(out, sizeof out, "%s.q", g_mickeep);
+    char *a[] = { "/usr/bin/env", "LC_ALL=C", "pactl", "get-source-volume", "@DEFAULT_SOURCE@", NULL }; int rc = run_to(out, a);
+    char b[400] = ""; FILE *f = fopen(out, "r"); if (f) { if (!fgets(b, sizeof b, f)) b[0] = 0; fclose(f); }
+    unlink(out); char *c = strchr(b, ':'); if (c) c = strchr(c + 1, ':');                 /* Volume: front-left: 46801 /  71% ... */
+    long v = c ? atol(c + 1) : 0; if (rc != 0 || v <= 0 || v * 100 <= (long)pct * 65536) return;
+    f = fopen(g_mickeep, "w"); if (!f) return;
+    fprintf(f, "%ld\n", v); if (fclose(f) != 0) return;
+    char s[16]; snprintf(s, sizeof s, "%d%%", pct); mic_set(s);
 }
 static void sibling(const char *rel, char *out, size_t cap) { snprintf(out, cap, "%.*s/%s", (int)(strrchr(g_self, '/') - g_self), g_self, rel); }
 static int load_fsm(const char *path) { /* FSM | from | event | next | cue ; '#' comments; a name is [a-z_]+ of at most 23 characters */
@@ -111,10 +134,11 @@ static void strip_annotations(char *s) { /* whisper writes [BLANK_AUDIO], (laugh
 }
 int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "--stop")) return stop_verb(argv[2]);
-    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--no-term] [--ui <state file>] [--enter] [--seconds N] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]\n"); return 2; }
-    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL, *hang = "1500"; int enter = 0, cuewait = 900, secs = 0, noterm = 0;
+    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--mic-level N] [--no-term] [--ui <state file>] [--enter] [--seconds N] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]\n"); return 2; }
+    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL, *hang = "1500"; int enter = 0, cuewait = 900, secs = 0, noterm = 0, miclvl = 0;
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--enter")) enter = 1;
+        else if (!strcmp(argv[i], "--mic-level") && i + 1 < argc) { miclvl = atoi(argv[++i]); if (miclvl < 1 || miclvl > 100) { fprintf(stderr, "voice_to_term: --mic-level must be 1..100\n"); return 2; } }
         else if (!strcmp(argv[i], "--no-term")) noterm = 1;      /* do not type into a cli-hq tab: the transcript goes to stdout and to --ui (the folder is then only a name for the caller) */
         else if (!strcmp(argv[i], "--ui") && i + 1 < argc) snprintf(g_ui, sizeof g_ui, "%.4000s", argv[++i]);
         else if (!strcmp(argv[i], "--file") && i + 1 < argc) file = argv[++i];
@@ -154,12 +178,13 @@ int main(int argc, char **argv) {
         char rawf[PL], ind[PL]; snprintf(rawf, sizeof rawf, "%.1000s/vtt_%d.raw", tmp, (int)getpid()); snprintf(ind, sizeof ind, "%.4000s/listening.txt", dd);
         const char *src = file;
         if (!file) {
+            if (miclvl) { signal(SIGTERM, on_usr1); signal(SIGINT, on_usr1); atexit(mic_restore); mic_lower(miclvl, dd); }   /* a quit during the window ends it early, so the level is always put back */
             FILE *fi = fopen(ind, "w"); if (fi) { fprintf(fi, "%d\n", (int)getpid()); fclose(fi); }
             pid_t p = fork();
             if (p == 0) { int fd = open(rawf, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) _exit(126); dup2(fd, 1); close(fd); execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", (char *)NULL); _exit(127); }
             if (p < 0) { unlink(ind); step("error"); return 1; }
             for (int ms = 0; ms < secs * 1000 && !g_stop; ms += 50) { struct timespec w = { 0, 50 * 1000000L }; nanosleep(&w, NULL); }   /* the window, in 50 ms steps so a stop request ends it early */
-            kill(p, SIGTERM); waitpid(p, NULL, 0); unlink(ind);
+            kill(p, SIGTERM); waitpid(p, NULL, 0); unlink(ind); mic_restore(); if (miclvl) { signal(SIGTERM, SIG_DFL); signal(SIGINT, SIG_DFL); }
             FILE *fl = fopen(g_ledger, "a"); if (fl) { fprintf(fl, "LISTEN | %ld | button | %d | 1 | fixed window\n", (long)time(NULL), secs); fclose(fl); }
             src = rawf;
         }
@@ -203,7 +228,7 @@ int main(int argc, char **argv) {
     while (m && clean[m - 1] == ' ') m--;
     clean[m] = 0;
     if (!m) { step("empty"); fprintf(stderr, "voice_to_term: empty transcript, nothing typed\n"); return 3; }
-    { size_t u = 0; for (size_t i = 0; i < m && u < 90; i++) { if (clean[i] == '\\' && i + 1 < m && clean[i + 1] == '\\') i++; g_ui_text[u++] = clean[i]; } g_ui_text[u] = 0; if (u < m && u >= 90) strcpy(g_ui_text + 87, "..."); }   /* what the menu shows (the SEND escape undone) */
+    { size_t u = 0; for (size_t i = 0; i < m && u < 240; i++) { if (clean[i] == '\\' && i + 1 < m && clean[i + 1] == '\\') i++; g_ui_text[u++] = clean[i]; } g_ui_text[u] = 0; if (u < m && u >= 240) strcpy(g_ui_text + 237, "..."); }   /* what the menu shows (the SEND escape undone) */
     if (step("text")) return 1;                                  /* heard -> typed */
     /* 4. type it, in pieces that fit the manager's line buffer; never split a doubled backslash. --no-term skips it all */
     size_t pos = noterm ? m : 0;

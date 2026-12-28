@@ -30,7 +30,8 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unused-function | -O2 
 EXPECT_EXIT | 0 | voice-op-compiles-with-Werror
 WRITE | &.widgits/listener/ops/+x/hear.+x | #!/bin/sh\necho "hello from the voice stub"\n
 WRITE | bin/parecord | #!/bin/sh\nhead -c 64000 /dev/zero\nexec sleep 60\n
-RUN | chmod | +x | $T/&.widgits/listener/ops/+x/hear.+x | $T/bin/parecord
+WRITE | bin/pactl | #!/bin/sh\n[ "$1" = get-source-volume ] && echo "Volume: front-left: 46801 / 71%"\nexit 0\n
+RUN | chmod | +x | $T/&.widgits/listener/ops/+x/hear.+x | $T/bin/parecord | $T/bin/pactl
 ENV | CLI_HQ_SHELL | /bin/sh
 ENV | HOME | $T
 ENV | PATH | $T/bin:/usr/local/bin:/usr/bin:/bin

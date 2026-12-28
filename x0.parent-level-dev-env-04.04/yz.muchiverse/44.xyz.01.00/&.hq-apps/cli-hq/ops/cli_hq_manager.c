@@ -390,7 +390,7 @@ static void voice_toggle(void) {
     if (access(op, X_OK) != 0) return;
     static char extra[512]; const char *ev = getenv("CLI_HQ_VOICE_ARGS"); snprintf(extra, sizeof extra, "%s", ev ? ev : "");
     char *args[24]; int n = 0;
-    args[n++] = op; args[n++] = g_pkg; args[n++] = "--seconds"; args[n++] = "30"; args[n++] = "--cue"; args[n++] = cue;
+    args[n++] = op; args[n++] = g_pkg; args[n++] = "--seconds"; args[n++] = "30"; args[n++] = "--mic-level"; args[n++] = "20"; args[n++] = "--cue"; args[n++] = cue;
     if (g_voice_enter) args[n++] = "--enter";
     for (char *tok = strtok(extra, " "); tok && n < 22; tok = strtok(NULL, " ")) args[n++] = tok;
     args[n] = NULL;

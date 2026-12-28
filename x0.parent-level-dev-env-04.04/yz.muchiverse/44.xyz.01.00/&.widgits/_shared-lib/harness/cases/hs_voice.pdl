@@ -1,6 +1,6 @@
 # hs_voice (2026-12-28): the voice_to_term options behind the `hs` entity of the pre-design book (@.apps/pre-design/entities/hs): --no-term (no cli-hq tab: the transcript goes to stdout and the status file), --ui <file> (key=value lines a MENU shows with vars=: hs_state, hs_text, hs_pid, hs_when, rewritten after every state change through a temp file and rename) and the --stop verb (SIGUSR1 to the pid in hs_pid, but only when that pid runs this very binary).
 # The REAL source is compiled with -Werror in a scratch house. `hear` is a stub (it prints a fixed line) and `parecord` is a fake microphone (64000 zero bytes, then it waits), so no microphone, no whisper and no sound are involved; the real whisper path was run by hand the same day (photo of the menu showing the transcript).
-# HAND values: a one-second silent file with --seconds 3 goes idle -> listening -> heard -> typed -> idle (4 FSM rows) and ends with hs_state=idle, hs_text=hello from the voice stub, hs_pid=0, exit 0, the text on stdout. The CONTROL (NEGATIVE) is the same command WITHOUT --no-term: there is no cli-hq manager in the scratch folder, so it must exit 1 and write no status file. TRUNCATION: a stub that prints word0 to word39 (about 230 characters) must give a hs_text of exactly 90 characters: the first 87 (words 0 to 12 whole and word13) then three dots, so it ends word12 word13... ; the 60 characters of word0 to word9 (6 each with the space) plus word10 to word12 (7 each, 21) is 81, plus the six of word13 is 87. THE REAL STOP: with the fake microphone and a 30 second window the status file says listening; --stop must exit 0, and within 8 seconds (not 30) the file says hs_pid=0 and the stub text. NEGATIVES of the stop verb: nothing recording (pid 0) exits 1; a pid that is NOT a voice_to_term (the parent of a shell, which is the case runner itself) exits 1, says so, and does NOT signal it (the case goes on running); a missing status file exits 1.
+# HAND values: a one-second silent file with --seconds 3 goes idle -> listening -> heard -> typed -> idle (4 FSM rows) and ends with hs_state=idle, hs_text=hello from the voice stub, hs_pid=0, exit 0, the text on stdout. The CONTROL (NEGATIVE) is the same command WITHOUT --no-term: there is no cli-hq manager in the scratch folder, so it must exit 1 and write no status file. TRUNCATION: a stub that prints word0 to word39 (269 characters) must give a hs_text of exactly 240 characters: the first 237 then three dots. word0 to word9 are 60 characters (6 each with the space), word10 to word34 are 175 (7 each), together 235, plus the two letters wo of word35 is 237, so it ends word34 wo... THE REAL STOP: with the fake microphone and a 30 second window the status file says listening; --stop must exit 0, and within 8 seconds (not 30) the file says hs_pid=0 and the stub text. NEGATIVES of the stop verb: nothing recording (pid 0) exits 1; a pid that is NOT a voice_to_term (the parent of a shell, which is the case runner itself) exits 1, says so, and does NOT signal it (the case goes on running); a missing status file exits 1.
 RESULTS | ../results/hs_voice.txt
 ENV | LC_ALL | C
 CASE | ui
@@ -36,9 +36,9 @@ EXPECT_NOFILE | state/hs_ui_ctl.txt | NEGATIVE-and-writes-no-status-file
 WRITE | &.widgits/listener/ops/+x/hear.+x | #!/bin/sh\nawk 'BEGIN{for(i=0;i<40;i++) printf "word%d ", i; print ""}'\n
 RUN | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/pkg | --no-term | --ui | $T/state/hs_ui_long.txt | --file | $T/silence.wav | --seconds | 3 | --consent | synthetic | --data | $T/data
 EXPECT_EXIT | 0 | the-long-transcript-run-ends-0
-EXPECT_HAS | state/hs_ui_long.txt | word12 word13...\n | HAND-truncated-to-87-characters-then-three-dots
+EXPECT_HAS | state/hs_ui_long.txt | word34 wo...\n | HAND-truncated-to-237-characters-then-three-dots
 RUN | sh | -c | sed -n 's/^hs_text=//p' $T/state/hs_ui_long.txt \p awk '{print length}'
-EXPECT_OUT_IS | 90 | HAND-the-shown-text-is-exactly-90-characters
+EXPECT_OUT_IS | 240 | HAND-the-shown-text-is-exactly-240-characters
 WRITE | &.widgits/listener/ops/+x/hear.+x | #!/bin/sh\necho "hello from the voice stub"\n
 CASE | stop
 SCRATCH |
@@ -73,3 +73,40 @@ RUN | $T/&.widgits/listener/ops/+x/voice_to_term.+x | --stop | $T/state/no_such_
 EXPECT_EXIT | 1 | NEGATIVE-a-missing-status-file-exits-1
 RUN | echo | the-case-runner-is-still-alive-after-the-refused-stop
 EXPECT_OUT | still-alive | HAND-the-refused-stop-did-not-signal-the-runner
+# MIC LEVEL (--mic-level N): `pactl` is a fake that keeps the level in $T/vol and logs every change in $T/setlog, so the owner's real microphone level is never touched. HAND: 46801 of 65536 is 71 percent, above 20, so the log is 20% then 46801; a level of 6000 (9 percent) is left alone (no log); a leftover mic_restore.txt with 30000 is put back FIRST, then 20%, then 30000 again.
+CASE | mic
+SCRATCH |
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | bin
+MKDIR | data
+MKDIR | state
+MKDIR | pkg
+COPY | &.widgits/listener/ops/voice_to_term.c | &.widgits/listener/ops/voice_to_term.c
+COPY | &.widgits/listener/ops/+x/listen_capture.+x | &.widgits/listener/ops/+x/listen_capture.+x
+COPY | &.widgits/listener/voice_fsm.pdl | &.widgits/listener/voice_fsm.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unused-function | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/&.widgits/listener/ops/voice_to_term.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+WRITE | &.widgits/listener/ops/+x/hear.+x | #!/bin/sh\necho "hello from the voice stub"\n
+WRITE | bin/parecord | #!/bin/sh\ncp "$HOME/vol" "$HOME/vol_while_recording"\nhead -c 64000 /dev/zero\nexec sleep 60\n
+WRITE | bin/pactl | #!/bin/sh\ncase "$1" in\nget-source-volume) echo "Volume: front-left: $(cat "$HOME/vol") /  71% / -8.77 dB,   front-right: 1 / 1%";;\nset-source-volume) echo "$3" >> "$HOME/setlog"; echo "$3" > "$HOME/vol";;\nesac\n
+RUN | chmod | +x | $T/&.widgits/listener/ops/+x/hear.+x | $T/bin/parecord | $T/bin/pactl
+ENV | HOME | $T
+ENV | PATH | $T/bin:/usr/local/bin:/usr/bin:/bin
+WRITE | vol | 46801\n
+RUN | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/pkg | --no-term | --mic-level | 20 | --seconds | 1 | --consent | synthetic | --data | $T/data
+EXPECT_EXIT | 0 | a-recording-with-a-mic-level-ends-0
+EXPECT_FILE | setlog | 20%\n46801\n | HAND-lowered-to-20-percent-then-the-old-level-is-back
+EXPECT_FILE | vol_while_recording | 20%\n | HAND-the-level-was-low-WHILE-the-microphone-was-open
+EXPECT_NOFILE | data/mic_restore.txt | the-note-of-the-old-level-is-gone-after-the-restore
+WRITE | vol | 6000\n
+WRITE | setlog | none\n
+RUN | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/pkg | --no-term | --mic-level | 20 | --seconds | 1 | --consent | synthetic | --data | $T/data
+EXPECT_FILE | setlog | none\n | NEGATIVE-HAND-a-level-already-below-is-never-changed
+WRITE | vol | 13107\n
+WRITE | setlog | -\n
+WRITE | data/mic_restore.txt | 30000\n
+RUN | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/pkg | --no-term | --mic-level | 20 | --seconds | 1 | --consent | synthetic | --data | $T/data
+EXPECT_FILE | setlog | -\n30000\n20%\n30000\n | HAND-a-level-left-low-by-a-killed-recording-is-put-back-first-and-kept
+WRITE | setlog | none\n
+RUN | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/pkg | --no-term | --seconds | 1 | --consent | synthetic | --data | $T/data
+EXPECT_FILE | setlog | none\n | NEGATIVE-without-the-option-the-microphone-level-is-never-touched
