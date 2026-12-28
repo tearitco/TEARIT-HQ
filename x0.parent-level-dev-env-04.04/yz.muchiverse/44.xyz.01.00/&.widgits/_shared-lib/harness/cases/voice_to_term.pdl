@@ -1,0 +1,47 @@
+# voice_to_term (2026-12-28): one spoken utterance typed into a cli-hq tab, with NO microphone: `listen_capture --file` streams a Kokoro clip in real time, `hear` (whisper.cpp tiny.en behind the speech gate) turns it into text,
+# `cli_hq_manager ctl SEND` types it into a scratch manager running /bin/sh (never a live window). HAND values: the clip says "Open the file and then press Enter" and whisper writes it with a capital E and a full stop,
+# so the prompt line must read `$ Open the file and then press Enter.` (typed, NOT run: no Enter is sent without --enter); a 3 s silent file types NOTHING (exit 3, the phrase is still there once, no second HEAR row);
+# bad usage exits 2, a missing window folder exits 1. The ledger goes to the scratch data dir (--data), not to the owner's real listener data. Needs the whisper install and the Kokoro model (the case fails if they are missing: that is a finding).
+RESULTS | ../results/voice_to_term.txt
+ENV | LC_ALL | C
+CASE | voice
+SCRATCH |
+MKDIR | listener/ops/+x
+MKDIR | pkg/ops/+x
+MKDIR | pkg/state
+MKDIR | data
+COPY | &.widgits/listener/ops/voice_to_term.c | listener/ops/voice_to_term.c
+COPY | &.widgits/listener/ops/+x/hear.+x | listener/ops/+x/hear.+x
+COPY | &.widgits/listener/ops/+x/listen_capture.+x | listener/ops/+x/listen_capture.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unused-function | -O2 | -o | $T/listener/ops/+x/voice_to_term.+x | $T/listener/ops/voice_to_term.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+COPY | &.hq-apps/cli-hq/ops/+x/cli_hq_manager.+x | pkg/ops/+x/cli_hq_manager.+x
+COPY | &.hq-apps/cli-hq/ops/+x/pty_op | pkg/ops/+x/pty_op
+RUN | python3 | $HOUSE/@.apps/pet-trainer/ops/pet_tts_local.py | --voice | en-US-GuyNeural | --text | Open the file and then press enter | --write-media | $T/clip.wav
+EXPECT_EXIT | 0 | the-kokoro-clip-is-made
+RUN | ffmpeg | -loglevel | quiet | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 3 | $T/silence.wav
+EXPECT_EXIT | 0 | the-silent-file-is-made
+ENV | CLI_HQ_SHELL | /bin/sh
+SPAWN | mgr | $T/pkg/ops/+x/cli_hq_manager.+x | $T | $T/pkg
+WAIT_HAS | pkg/state/screen.txt | tab=1/4 | 5000 | the-scratch-terminal-is-up
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/clip.wav | --consent | synthetic | --wait-s | 5 | --data | $T/data
+EXPECT_EXIT | 0 | the-utterance-is-heard-and-typed
+EXPECT_OUT | Open the file and then press Enter. | HAND-the-transcript-is-printed
+WAIT_HAS | pkg/state/screen.txt | $ Open the file and then press Enter. | 5000 | HAND-the-text-is-typed-at-the-prompt
+EXPECT_LACKS | pkg/state/screen.txt | not found | NEGATIVE-it-was-typed-not-run-(no-Enter-without---enter)
+EXPECT_HAS | data/ledger.txt | HEAR | one-HEAR-row-went-to-the-scratch-ledger
+EXPECT_HAS | data/ledger.txt | synthetic | the-row-says-who-consented
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --file | $T/silence.wav | --consent | synthetic | --wait-s | 4 | --data | $T/data
+EXPECT_EXIT | 3 | NEGATIVE-silence-exits-3
+RUN | sh | -c | grep -o 'press Enter' $T/pkg/state/screen.txt \p wc -l
+EXPECT_OUT_IS | 1 | NEGATIVE-silence-typed-nothing-(the-phrase-is-still-there-once)
+RUN | sh | -c | grep -c '^HEAR' $T/data/ledger.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-silence-made-no-second-HEAR-row
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --bogus
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-argument-exits-2
+RUN | $T/listener/ops/+x/voice_to_term.+x | $T/nowhere | --file | $T/clip.wav | --data | $T/data
+EXPECT_EXIT | 1 | NEGATIVE-a-missing-window-folder-exits-1
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | QUIT
+SLEEP | 500
+EXPECT_DEAD | $mgr | QUIT-ends-the-scratch-manager
+CLEAN |
