@@ -446,10 +446,14 @@ int main(int argc, char **argv) {
         }
     }
     long off = 0;
+    long last_ts = drain ? 0 : now_ms();    /* newest cue time handled (live mode starts at "now": everything in the file at start is old) */
+    long replay_floor = 0;                  /* while re-reading a rewritten file: skip lines at or before this time */
+    ino_t cue_ino = 0;     /* identity of the file the offset belongs to (2026-12-28): ui_cue_op trims by temp file + rename, so a rewrite can be the SAME size or LARGER and the size test alone read a stale offset: a half line, and the new cue lost */
     if (!drain) {
         struct stat st;
         if (stat(cues, &st) == 0) {
             off = st.st_size;
+            cue_ino = st.st_ino;
         }
     }
     for (;;) {
@@ -460,10 +464,13 @@ int main(int argc, char **argv) {
                 return 2;
             }
             off = 0;
+            cue_ino = 0;
         } else {
-            if (st.st_size < off) {
-                off = 0;
+            if (st.st_size < off || (cue_ino && st.st_ino != cue_ino)) {
+                off = 0;        /* shrank, or replaced by a rename: read the whole new file again, but silently skip every line at or before the newest cue time already handled (the 200 kept lines are old news: no log line, no work) */
+                replay_floor = last_ts;
             }
+            cue_ino = st.st_ino;
             if (st.st_size > off) {
                 FILE *fp = fopen(cues, "r");
                 if (fp) {
@@ -483,8 +490,19 @@ int main(int argc, char **argv) {
                             sscanf(ln, "%ld", &ts);
                             now = ts;
                         }
+                        if (!drain) {
+                            long lts = 0;
+                            int got = sscanf(ln, "%ld", &lts);
+                            if (replay_floor > 0 && got == 1 && lts <= replay_floor) {
+                                continue;   /* already handled before the rewrite */
+                            }
+                            if (got == 1 && lts > last_ts) {
+                                last_ts = lts;
+                            }
+                        }
                         handle(ln, &set, sounds, now);
                     }
+                    replay_floor = 0;
                     fclose(fp);
                 }
             }

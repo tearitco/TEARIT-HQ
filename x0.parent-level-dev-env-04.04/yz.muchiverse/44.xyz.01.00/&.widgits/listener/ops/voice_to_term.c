@@ -1,4 +1,4 @@
-/* voice_to_term - ONE spoken utterance typed into a cli-hq tab: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt "hot words"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--fsm <voice_fsm.pdl>]
+/* voice_to_term - ONE spoken utterance typed into a cli-hq tab: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt "hot words"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]
  * (BOOK 19.audio/HOTSPRINGS-VOICE-MODE-DESIGN.md, first slice, 2026-12-28.) Glue only, no new audio code: 1. listen_capture (the microphone, or --file for a test) records ONE utterance and stops on a real pause;
  * 2. hear (whisper.cpp tiny.en behind a speech gate) turns it into text; 3. cli_hq_manager ctl <folder> SEND '<text>' types it into the active tab of that window (the manager's own agent channel).
  * The text is typed WITHOUT Enter unless --enter is given, so the owner sees it and decides (a shell prompt must never run a misheard command); with --enter a carriage return is sent after it.
@@ -72,8 +72,8 @@ static int step(const char *ev) { /* 0 = taken, -1 = refused (not in the table) 
     ledger(g_state, ev, "REFUSED", "-"); fprintf(stderr, "voice_to_term: the state machine has no transition %s on %s\n", g_state, ev); return -1;
 }
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--fsm <voice_fsm.pdl>]\n"); return 2; }
-    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL; int enter = 0;
+    if (argc < 2) { fprintf(stderr, "usage: voice_to_term <cli-hq instance folder> [--enter] [--file in.wav] [--max-s N] [--wait-s N] [--prompt \"hot words\"] [--consent owner|synthetic] [--data DIR] [--cue <ui_cue file>] [--cue-wait-ms N] [--hang-ms N] [--fsm <voice_fsm.pdl>]\n"); return 2; }
+    const char *folder = argv[1], *file = NULL, *maxs = "30", *waits = "15", *prompt = NULL, *consent = "owner", *data = NULL, *fsm = NULL, *hang = "1500"; int enter = 0, cuewait = 900;
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--enter")) enter = 1;
         else if (!strcmp(argv[i], "--file") && i + 1 < argc) file = argv[++i];
@@ -84,6 +84,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--data") && i + 1 < argc) data = argv[++i];
         else if (!strcmp(argv[i], "--cue") && i + 1 < argc) snprintf(g_cuefile, sizeof g_cuefile, "%.2000s", argv[++i]);
         else if (!strcmp(argv[i], "--fsm") && i + 1 < argc) fsm = argv[++i];
+        else if (!strcmp(argv[i], "--hang-ms") && i + 1 < argc) hang = argv[++i];
+        else if (!strcmp(argv[i], "--cue-wait-ms") && i + 1 < argc) cuewait = atoi(argv[++i]);
         else { fprintf(stderr, "voice_to_term: unknown argument %s\n", argv[i]); return 2; }
     }
     ssize_t n = readlink("/proc/self/exe", g_self, sizeof g_self - 1);
@@ -100,8 +102,9 @@ int main(int argc, char **argv) {
     const char *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
     snprintf(wav, sizeof wav, "%.1000s/vtt_%d.wav", tmp, (int)getpid()); snprintf(txt, sizeof txt, "%.1000s/vtt_%d.txt", tmp, (int)getpid());
     if (step("arm")) return 1;                                   /* idle -> listening (cue mic_on) */
+    if (g_cuefile[0] && cuewait > 0) { struct timespec w = { cuewait / 1000, (long)(cuewait % 1000) * 1000000L }; nanosleep(&w, NULL); }   /* let the mic_on sound finish BEFORE the microphone opens, so it is neither recorded nor cut off */
     /* 1. record ONE utterance */
-    char *a1[18]; int k = 0; a1[k++] = cap; a1[k++] = wav; a1[k++] = "--max-s"; a1[k++] = (char *)maxs; a1[k++] = "--wait-s"; a1[k++] = (char *)waits; a1[k++] = "--arm"; a1[k++] = (char *)(file ? "file" : "button");
+    char *a1[20]; int k = 0; a1[k++] = cap; a1[k++] = wav; a1[k++] = "--max-s"; a1[k++] = (char *)maxs; a1[k++] = "--wait-s"; a1[k++] = (char *)waits; a1[k++] = "--hang-ms"; a1[k++] = (char *)hang; a1[k++] = "--arm"; a1[k++] = (char *)(file ? "file" : "button");
     if (file) { a1[k++] = "--file"; a1[k++] = (char *)file; }
     if (data) { a1[k++] = "--data"; a1[k++] = (char *)data; }
     a1[k] = NULL;

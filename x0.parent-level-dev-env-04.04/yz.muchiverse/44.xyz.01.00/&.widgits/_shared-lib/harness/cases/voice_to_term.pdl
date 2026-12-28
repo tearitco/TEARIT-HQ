@@ -44,7 +44,7 @@ EXPECT_HAS | data/ledger.txt | \p idle \p arm \p listening \p mic_on | FSM-row-1
 
 EXPECT_HAS | data/ledger.txt | \p listening \p speech \p heard \p mic_off | FSM-row-2-an-utterance-was-heard
 
-EXPECT_HAS | data/ledger.txt | \p heard \p text \p typed \p - | FSM-row-3-the-text-was-made
+EXPECT_HAS | data/ledger.txt | \p heard \p text \p typed \p mic_done | FSM-row-3-the-text-was-made
 
 EXPECT_HAS | data/ledger.txt | \p typed \p done \p idle \p - | FSM-row-4-the-text-was-typed-and-the-session-is-idle-again
 
@@ -59,7 +59,7 @@ EXPECT_HAS | data/ledger.txt | \p listening \p silence \p idle \p mic_none | FSM
 RUN | sh | -c | grep -c '^FSM' $T/data/ledger.txt
 EXPECT_OUT_IS | 6 | HAND-six-FSM-rows-in-all-(4-heard-plus-2-silent)
 RUN | sh | -c | cut -d' ' -f3 $T/cues.txt \p paste -sd, -
-EXPECT_OUT_IS | mic_on,mic_off,mic_on,mic_none | HAND-the-cue-file-order-over-both-runs
+EXPECT_OUT_IS | mic_on,mic_off,mic_done,mic_on,mic_none | HAND-the-cue-file-order-over-both-runs
 RUN | $T/ui-sounds/ops/+x/ui_sound_render.+x | $T/ui-sounds/ui_sounds.pdl | $T/snd
 EXPECT_EXIT | 0 | the-real-sounds-render
 EXPECT_EXISTS | snd/soft/mic_on.wav | the-mic_on-chirp-exists
@@ -67,6 +67,7 @@ RUN | $T/ui-sounds/ops/+x/ui_sound_player.+x | --pdl | $T/ui-sounds/ui_sounds.pd
 EXPECT_EXIT | 0 | the-real-player-handles-the-cue-file
 EXPECT_HAS | play.log | played mic_on theme=soft | the-player-plays-mic_on
 EXPECT_HAS | play.log | played mic_off theme=soft | the-player-plays-mic_off
+EXPECT_HAS | play.log | played mic_done theme=soft | the-player-plays-mic_done
 EXPECT_HAS | play.log | played mic_none theme=soft | the-player-plays-mic_none
 EXPECT_LACKS | play.log | skip unknown | NEGATIVE-no-cue-is-unknown-to-the-player
 WRITE | bad.pdl | FSM | idle | go | listening | mic_on\n

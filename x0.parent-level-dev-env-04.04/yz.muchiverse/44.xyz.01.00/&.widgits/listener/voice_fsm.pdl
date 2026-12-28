@@ -6,7 +6,7 @@ FSM | idle | arm | listening | mic_on
 FSM | listening | speech | heard | mic_off
 FSM | listening | silence | idle | mic_none
 FSM | listening | error | idle | mic_none
-FSM | heard | text | typed | -
+FSM | heard | text | typed | mic_done
 FSM | heard | empty | idle | mic_none
 FSM | heard | error | idle | mic_none
 FSM | typed | done | idle | -
