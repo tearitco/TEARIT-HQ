@@ -15,8 +15,8 @@ RUN | chmod | +x | $T/ops/voice_say.+x | $T/ops/voice_to_term.+x | $T/inst/ops/+
 RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl | --wait-s | 5 | --say | Hello Emma. | --listen | 5
 EXPECT_EXIT | 0 | a-full-round-ends-0
 EXPECT_OUT | PARTNER\pFine, thank you. | HAND-the-answer-comes-from-the-transcript-without-its-name-tag
-EXPECT_HAS | order.txt | SPEAK en-US-GuyNeural at 100 as OPUS: Hello Emma. | HAND-the-agent-has-its-own-voice
-EXPECT_HAS | order.txt | SPEAK mac-Samantha at 65 as Sonnet: Fine, thank you. | HAND-the-partner-has-a-different-and-quieter-voice
+EXPECT_HAS | order.txt | SPEAK opus at 100 as OPUS: Hello Emma. | HAND-the-agent-has-its-own-voice
+EXPECT_HAS | order.txt | SPEAK sonnet at 60 as Sonnet: Fine, thank you. | HAND-the-partner-has-a-different-and-quieter-voice
 RUN | sh | -c | cut -d' ' -f1 $T/order.txt \p paste -sd, -
 EXPECT_OUT_IS | SPEAK,END,SPEAK,END,MIC,SPEAK,END | HAND-never-two-voices-at-once-and-the-microphone-only-opens-in-silence
 EXPECT_HAS | typed.txt | OPUS says: Hello Emma.ENTER | HAND-the-partner-is-told-who-speaks

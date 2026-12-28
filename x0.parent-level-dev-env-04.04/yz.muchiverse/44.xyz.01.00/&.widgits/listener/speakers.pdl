@@ -1,0 +1,6 @@
+# speakers.pdl: the house speakers by name (voice_say --voice <name>). SPEAKER | name | voice | percent lower in pitch | soft or plain
+# The owner chose both by ear on 2026-12-28. `opus-first` is his earlier favourite, kept on purpose: do not delete it.
+SPEAKER | opus | en-US-GuyNeural | 14 | soft
+SPEAKER | sonnet | huum-nora | 0 | soft
+SPEAKER | opus-first | en-US-GuyNeural | 0 | plain
+SPEAKER | sonnet-first | mac-Samantha | 0 | plain

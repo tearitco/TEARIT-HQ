@@ -120,6 +120,14 @@ static int fast(const char *self, const char *text, const char *voice, const cha
     if (!mine) return 4;
     printf("%s\n", text); return bad ? 1 : 0;
 }
+/* a name of speakers.pdl instead of a voice: its voice, depth and softness; any other word is a plain voice name as before */
+static const char *speaker(const char *name) {
+    static char v[64]; char p[PL], l[300], n[64], s[16]; int d; ssize_t k = readlink("/proc/self/exe", p, sizeof p - 40); if (k <= 0) return name;
+    p[k] = 0; char *q = strrchr(p, '/'); if (!q) return name;
+    strcpy(q, "/../../speakers.pdl"); FILE *f = fopen(p, "r"); if (!f) return name;
+    while (fgets(l, sizeof l, f)) if (sscanf(l, "SPEAKER | %63s | %63s | %d | %15s", n, v, &d, s) == 4 && !strcmp(n, name)) { fclose(f); char b[12]; snprintf(b, sizeof b, "%d", d); setenv("VOICE_DEEPER", b, 1); if (!strcmp(s, "soft")) setenv("VOICE_SOFT", "1", 1); return v; }
+    fclose(f); return name;
+}
 int main(int argc, char **argv) {
     const char *as = NULL;
     const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay", *remote = NULL, *outwav = NULL; int maxc = 300, lead = 600, no_remote = 0, quick = 0, vol = 100;
@@ -135,17 +143,20 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--local")) no_remote = 1;
         else if (!strcmp(argv[i], "--volume") && i + 1 < argc) vol = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--as") && i + 1 < argc) as = argv[++i];
+        else if (!strcmp(argv[i], "--deeper") && i + 1 < argc) setenv("VOICE_DEEPER", argv[++i], 1);      /* percent lower in pitch, same speed */
+        else if (!strcmp(argv[i], "--soft")) setenv("VOICE_SOFT", "1", 1);      /* a little slower and less sharp (owner, for Sonnet, 2026-12-28); the copies of --fast inherit it */
         else if (!strcmp(argv[i], "--fast")) quick = 1;
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) outwav = argv[++i];
-        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
+        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--soft] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
     }
+    if (!outwav) voice = speaker(voice);
     if (maxc < 20 || maxc > 2000 || lead < 0 || lead > 5000) { fprintf(stderr, "voice_say: --max-chars 20..2000, --lead-ms 0..5000\n"); return 2; }
     static char in[16384], out[16384];
     if (text) snprintf(in, sizeof in, "%s", text); else { size_t n = fread(in, 1, sizeof in - 1, stdin); in[n] = 0; }
     size_t m = clean_text(in, out, sizeof out);
     m = shorten(out, m, (size_t)maxc);
     if (!m) { fprintf(stderr, "voice_say: nothing worth saying\n"); return 3; }
-    char self[PL], dd[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[160];
+    char self[PL], dd[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[400];
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1); if (n <= 0) return 1; self[n] = 0;
     if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
@@ -184,7 +195,9 @@ int main(int argc, char **argv) {
     long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
     const char *play = wav;
     if (lead > 0) {
-        snprintf(lead_s, sizeof lead_s, "[0:a]adelay=%d|%d[a];aevalsrc=0:d=0.4[s];[a][s]concat=n=2:v=0:a=1", lead, lead);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
+        char deep[120] = ""; const char *dp = getenv("VOICE_DEEPER"); int pct = dp ? atoi(dp) : 0;
+        if (pct > 0 && pct <= 25) snprintf(deep, sizeof deep, "aresample=24000,asetrate=%d,aresample=24000,atempo=%.4f,", 240 * (100 - pct), 100.0 / (100 - pct));
+        snprintf(lead_s, sizeof lead_s, "[0:a]%s%sadelay=%d|%d[a];aevalsrc=0:d=0.4[s];[a][s]concat=n=2:v=0:a=1", deep, getenv("VOICE_SOFT") ? "atempo=0.94,treble=g=-5:f=4500,lowpass=f=8000," : "", lead, lead);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
         char *a2[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", wav, "-filter_complex", lead_s, "-fs", "20000000", wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
