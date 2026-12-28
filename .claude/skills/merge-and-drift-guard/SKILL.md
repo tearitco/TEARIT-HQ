@@ -26,3 +26,6 @@ An entity reads `livedesk_override_redirect.pdl` when it starts. Any switch over
 - Right-click through the relay (`dd66a934a`, `kh_ctx_hit`): agents cannot open right-click menus in HQ windows; a real mouse can.
 - Robot events running on the entity that carries them in its Inventory (`cb048b18a`, `kh_inventory_host_dir`).
 Read those commits before rebuilding: later code may cover part of it.
+
+## 7. Who else is here? (2026-12-28)
+After a crash two sessions can both be continued from one conversation (`claude -c` twice) and edit the same files. Before building or committing: `git status` on the folder, `git log -3`, and look for a second `claude` process. If a file changed that you did not change, leave it to the other session and say so.
