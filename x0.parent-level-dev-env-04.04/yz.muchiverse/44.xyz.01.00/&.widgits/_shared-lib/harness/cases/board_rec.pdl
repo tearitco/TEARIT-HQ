@@ -1,0 +1,60 @@
+# board_rec (2026-12-28, owner: "if held can it dump mp4? ... F8? F9?" then "wire them up now"). F9 on a board window = board_rec_op toggle: start or stop a video recording of the editor window (a toggle, not a hold: the board gets key presses only, never a release). F8 = the PNG dump (the apostrophe still works).
+# Scratch house + a FAKE ffmpeg first on PATH (a scratch script: it logs its arguments, and on SIGINT writes the three bytes MP4 into its last argument, like ffmpeg finalising the file). No window is recorded and no X is used. The real thing was run by hand the same day on the live editor window (1832x954 h264, 12 fps, a frame opened) and is not repeated here.
+# Checks: the arguments (x11grab, the window id from the registry row in DECIMAL, 12 fps, the -t cap taken from BOARD_REC_MAX), the state file, the proc registry row (registered while running, gone after stop), stop finalises the file, status; NEGATIVES: no editor host (exit 3), no open window (exit 3), ffmpeg that dies at once (exit 4, no state file left behind).
+RESULTS | ../results/board_rec.txt
+CASE    | build
+SCRATCH |
+RUN | mkdir | -p | $T/bin | $T/out | $T/root/pieces/system | $T/root2/pieces/system | $T/#.desktop | $T/@.apps/fakeapp | $T/&.widgits/_shared-lib/ops/+x
+COPY | &.widgits/_shared-lib/ops/+x/proc_reg_op.+x | &.widgits/_shared-lib/ops/+x/proc_reg_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/board_rec_op | $HOUSE/&.widgits/board-viewer/ops/board_rec_op.c
+EXPECT_EXIT | 0 | board_rec_op-builds-with-Werror
+WRITE | root/pieces/system/real_project_root.txt | $T/@.apps/fakeapp/fakeapp-pchq\n
+WRITE | #.desktop/livedesk_hq_windows_300.txt | win=0x1c00003\ppid=300\ptitle=fakeapp board\px=1\py=1\pw=9\ph=9\pminimized=0\pfocused=0\n
+WRITE | bin/ffmpeg | #!/bin/sh\necho "$@" > "$T/ffmpeg.args"\nfor last; do :; done\ntrap 'printf MP4 > "$last"; exit 0' INT TERM\nwhile :; do sleep 0.2; done\n
+RUN | chmod | +x | $T/bin/ffmpeg
+CASE    | start
+ENV | PATH | $T/bin:/usr/bin:/bin
+ENV | BOARD_DUMP_DIR | $T/out
+ENV | BOARD_REC_MAX | 7
+ENV | BOARD_REC_LAST | $T/last.txt
+RUN | $T/board_rec_op | toggle | $T/root
+EXPECT_EXIT | 0 | toggle-starts
+EXPECT_OUT | REC started | says-it-started
+EXPECT_OUT | max 7 s | the-cap-comes-from-BOARD_REC_MAX
+EXPECT_EXISTS | #.desktop/board_rec.txt | the-state-file-exists-while-recording
+RUN | cat | $T/ffmpeg.args
+EXPECT_OUT | -f x11grab | grabs-the-X-window
+EXPECT_OUT | -window_id 29360131 | the-window-id-0x1c00003-from-the-registry-row-in-decimal
+EXPECT_OUT | -framerate 12 | twelve-fps
+EXPECT_OUT | -t 7 | ffmpeg-ends-itself-at-the-cap
+RUN | $T/board_rec_op | status | $T/root
+EXPECT_OUT | REC | status-says-REC
+RUN | sh | -c | grep -c ffmpeg "$T/#.desktop/proc_registry.pdl"
+EXPECT_OUT | 1 | the-recording-is-registered-in-the-proc-registry
+CASE    | stop
+ENV | PATH | $T/bin:/usr/bin:/bin
+ENV | BOARD_DUMP_DIR | $T/out
+RUN | $T/board_rec_op | toggle | $T/root
+EXPECT_EXIT | 0 | second-toggle-stops
+EXPECT_OUT | REC stopped | says-it-stopped
+EXPECT_OUT | (3 bytes) | the-file-was-finalised-by-SIGINT
+EXPECT_NOFILE | #.desktop/board_rec.txt | the-state-file-is-gone
+RUN | $T/board_rec_op | status | $T/root
+EXPECT_OUT | IDLE | status-says-IDLE
+RUN | sh | -c | grep -c ffmpeg "$T/#.desktop/proc_registry.pdl" || true
+EXPECT_OUT | 0 | the-registry-row-is-removed
+CASE    | negative-no-editor-host
+RUN | $T/board_rec_op | toggle | $T/root2
+EXPECT_EXIT | 3 | a-standalone-board-has-no-window-to-record
+EXPECT_NOFILE | #.desktop/board_rec.txt | no-state-after-the-refusal
+CASE    | negative-no-open-window
+RUN | rm | -f | $T/#.desktop/livedesk_hq_windows_300.txt
+RUN | $T/board_rec_op | toggle | $T/root
+EXPECT_EXIT | 3 | no-open-window-no-recording
+EXPECT_NOFILE | #.desktop/board_rec.txt | no-state-after-the-refusal-2
+CASE    | negative-ffmpeg-dies-at-once
+ENV | PATH | $T/bin:/usr/bin:/bin
+RUN | sh | -c | printf '#!/bin/sh\nexit 1\n' > "$T/bin/ffmpeg"; printf 'win=0x1c00003\ppid=300\ptitle=fakeapp board\px=1\py=1\pw=9\ph=9\pminimized=0\pfocused=0\n' > "$T/#.desktop/livedesk_hq_windows_300.txt"
+RUN | $T/board_rec_op | toggle | $T/root
+EXPECT_EXIT | 4 | a-failed-ffmpeg-is-reported
+EXPECT_NOFILE | #.desktop/board_rec.txt | no-state-file-left-behind-by-a-failed-start
