@@ -176,3 +176,9 @@ A new game now has 26 companies; a saved game keeps the number it started with.
 ## Chief executive year-end bonus (2026-12-27)
 From the reference help: up to 5 times the yearly base salary when earnings are positive and up over 15% for several years running (only years as chief executive count), double at 51%, and 1 times the base at 51% even with no growth.
 OURS: base is twelve monthly salaries (0.1% of the company's book a month), "several" is two or more, the multiple is the number of such years. Paid at month 12, taxed that year, taken from the company (`dsr_bonus`). Not built: executive stock options.
+
+## Companies selling options (2026-12-27)
+Buy or Sell: pick a company you control, then the target. "X Sells Options" opens calls and puts for 1, 3, 6, 12 months; "X Buys Options Back" closes the oldest one. List Options on the seller shows what it sold.
+From the reference help: any corporation may sell; banks and insurers only calls on stock they own; others need BBB and uncovered options under 25% of net worth, forced buyback past 50%; only covered calls on a company you control (now for you as a player too); calls by you and your companies at most 100% of the shares; none under 5.00 or over 1000.00.
+OURS: strike is today's price, contract is 1% of shares (10% at most), settled in cash, no stock called away, no tax on the company.
+Fixed on the way: control through companies you control did nothing when you held no shares yourself (`dsr_direct` compared other holders with your direct stake).

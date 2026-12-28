@@ -593,6 +593,10 @@
 <item label="Merger" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'merge'"/>
 <item label="Greenmail" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'green'"/>
 </row>
+<row class="toolbar ${tc}">
+<item label="${actor} Sells Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cwrite'"/>
+<item label="${actor} Buys Options Back" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cback'"/>
+</row>
 </repeat>
 <repeat count="${show_en}" bind="en">
 <row class="toolbar ${tc}">
@@ -735,6 +739,24 @@
 <row class="toolbar ${tc}">
 <item label="Buy Back Short Call" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-cover-call'"/>
 <item label="Buy Back Short Put" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-cover-put'"/>
+</row>
+</repeat>
+<repeat count="${show_cw}" bind="cw">
+<row class="toolbar ${tc}">
+<item label="Company Sells Call 1 month" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-call-1'"/>
+<item label="Company Sells Put 1 month" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-put-1'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Company Sells Call 3 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-call-3'"/>
+<item label="Company Sells Put 3 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-put-3'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Company Sells Call 6 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-call-6'"/>
+<item label="Company Sells Put 6 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-put-6'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Company Sells Call 12 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-call-12'"/>
+<item label="Company Sells Put 12 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-put-12'"/>
 </row>
 </repeat>
 <repeat count="${show_op}" bind="op">

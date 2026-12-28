@@ -174,12 +174,19 @@ int main(int argc, char **argv) {
         if (m < 1 || m > 12 || !c->shares) why = "No options are offered."; else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares."; else if (d.cash < dsr_cost(&d, q, pr)) why = "Not enough cash for those options.";
         else snprintf(row, sizeof(row), "OPT|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);
     }
+    else if (!strncmp(verb, "cw-", 3)) {      /* the company selected before this one sells an option on this one: cw-call-3, cw-put-12 */
+        int put = verb[3] == 'p', m = atoi(verb + (put ? 7 : 8)), a = dsr_actor(&d); long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m);
+        why = dsr_cwritewhy(&d, a, d.pick, put, m, pr);
+        if (!why) snprintf(row, sizeof(row), "CWRITE|%s|%s|%c|%d|%lld|%lld|%lld", d.co[a].tick, c->tick, put ? 'P' : 'C', m, c->price, pr, q);
+    }
+    else if (!strcmp(verb, "cback")) { int a = dsr_actor(&d); why = dsr_cbackwhy(&d, a, d.pick); if (!why) snprintf(row, sizeof(row), "CBACK|%s|%s", d.co[a].tick, c->tick); }
     else if (!strncmp(verb, "wcall-", 6) || !strncmp(verb, "wput-", 5)) {      /* sell an option short: today's price as the strike, 1% of the shares */
         int put = verb[1] == 'p', m = atoi(verb + (put ? 5 : 6)), free_ = 0; long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
         for (int i = 0; i < DSR_NOPT; i++) { if (!d.opt[i].on) free_ = 1; else if (d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty < 0) have -= d.opt[i].qty; }
         if (m < 1 || m > 12 || !c->shares || pr <= 0) why = "No options are offered.";
         else if (put && (c->price < 500 || c->price > 100000)) why = "Puts are not written on stock under 5.00 or over 1000.00.";
         else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares.";
+        else if (!put && dsr_control(&d, c) && have + q > c->held) why = "You control it: sell calls only against stock you hold yourself.";
         else if (!free_) why = "You already have too many options open.";
         else if (dsr_shortopts(&d) + q * pr > 2 * dsr_adjworth(&d)) why = "Your short options would pass twice your net worth.";
         else snprintf(row, sizeof(row), "OPTW|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);

@@ -15,6 +15,7 @@
 #define DSR_MAX 40
 #define DSR_HIST 96
 #define DSR_NOPT 24
+#define DSR_NCOPT 32      /* options companies have sold */
 #define DSR_NFUT 5       /* the commodities: crude, gold, silver, wheat, corn (the first five goods) */
 /* Select Law Firm, cheap, average, expensive: what a suit costs (percent of the usual) and the damage it does. Our numbers. */
 static const int dsr_lawfee[3] = {50, 100, 200}, dsr_lawwin[3] = {30, 100, 300};
@@ -26,7 +27,8 @@ typedef struct { char tick[12], name[48]; long long price, book, price0, book0, 
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
 static const DsrKind dsr_kind[DSR_NA] = { {"Crude Oil", 8000, 10, 0}, {"Gold", 120000, 1, 0}, {"Silver", 1800, 50, 0}, {"Wheat", 500, 100, 0}, {"Corn", 400, 100, 0}, {"Long Bond", 100000, 1, 7}, {"Short Bond", 100000, 1, 5} };
 typedef struct {
-    struct { int co, put, on; long long strike, qty, exp, cost; } opt[DSR_NOPT];      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
+    struct { int co, put, on; long long strike, qty, exp, cost; } opt[DSR_NOPT];
+    struct { int by, co, put, on; long long strike, qty, exp, mark; } copt[DSR_NCOPT];      /* qty is what the company sold; mark is the debt already counted in its net worth */      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
     DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[12]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
@@ -44,7 +46,7 @@ static int dsr_control(const Dsr *d, const DsrCo *c) {      /* your stock plus w
     for (int i = 0; i < d->n; i++) if (i != j && d->co[i].own[j] && dsr_direct(&d->co[i], d->co[i].held)) mine += d->co[i].own[j];
     return dsr_direct(c, mine); }
 static int dsr_direct(const DsrCo *c, long long mine) { if (c->kind == 3 || c->shares <= 0 || mine * 100 < c->shares * 20) return 0;      /* the game help: 20% controls, unless another holds as much */
-    for (int b = 0; b < (int)(sizeof(c->bot) / sizeof(c->bot[0])); b++) if (c->bot[b] >= c->held) return 0;
+    for (int b = 0; b < (int)(sizeof(c->bot) / sizeof(c->bot[0])); b++) if (c->bot[b] >= mine) return 0;      /* against all you control, direct or through companies */
     return 1; }
 /* what the Set buttons step through */
 static int dsr_step(int now, const int *v, int n) { int k = 0; while (k < n && v[k] <= now) k++; return v[k < n ? k : 0]; }
@@ -70,6 +72,88 @@ static long long dsr_optval(const Dsr *d, int i) {
     long long p = d->co[d->opt[i].co].price, gap = p > d->opt[i].strike ? p - d->opt[i].strike : d->opt[i].strike - p, tv = dsr_tv(p, d->opt[i].exp - d->month);
     tv = gap * 4 >= p ? 0 : tv * (p - gap * 4) / (p ? p : 1);
     return (dsr_intrinsic(d, i) + tv) * d->opt[i].qty;
+}
+static void dsr_say(Dsr *d, const char *msg);
+static void dsr_cocash(DsrCo *c, long long v);
+static const char *dsr_rating(const DsrCo *c);
+/* ---- options sold by companies (2026-12-27). From the reference help: any corporation may sell options; banks and insurers only calls on stock they own;
+ * others need a BBB rating and uncovered options under a quarter of net worth, and must buy back past half. A company you control takes only covered calls
+ * against stock the seller holds itself. You and your companies may not be short calls on more than all of a company's shares. No options under 5.00 or over
+ * 1000.00. OURS: today's price is the strike, one contract is 1% of the shares, a tenth of the shares at most, and money settles in cash (no stock is called
+ * away). The debt is counted in the company's net worth as it changes. */
+static long long dsr_coval(const Dsr *d, int i) {
+    long long p = d->co[d->copt[i].co].price, k = d->copt[i].strike, in = d->copt[i].put ? k - p : p - k, gap = p > k ? p - k : k - p, tv = dsr_tv(p, d->copt[i].exp - d->month);
+    tv = gap * 4 >= p ? 0 : tv * (p - gap * 4) / (p ? p : 1);
+    return ((in > 0 ? in : 0) + tv) * d->copt[i].qty;
+}
+static long long dsr_ccalls(const Dsr *d, int a, int b) { long long q = 0; for (int i = 0; i < DSR_NCOPT; i++) if (d->copt[i].on && !d->copt[i].put && d->copt[i].by == a && d->copt[i].co == b) q += d->copt[i].qty; return q; }
+/* what the options it has not covered would cost to buy back */
+static long long dsr_cnaked(const Dsr *d, int a) {
+    long long left[DSR_MAX], v = 0; for (int i = 0; i < d->n; i++) left[i] = d->co[a].own[i];
+    for (int i = 0; i < DSR_NCOPT; i++) { if (!d->copt[i].on || d->copt[i].by != a || d->copt[i].qty <= 0) continue;
+        long long val = dsr_coval(d, i), q = d->copt[i].qty, cov = 0; int b = d->copt[i].co;
+        if (!d->copt[i].put) { cov = left[b] < q ? left[b] : q; left[b] -= cov; }
+        v += val * (q - cov) / q; }
+    return v;
+}
+static const char *dsr_cwritewhy(const Dsr *d, int a, int b, int put, int m, long long pr) {
+    if (a < 0) return "Select a company you control first, then the one to write on.";
+    const DsrCo *A = &d->co[a], *B = &d->co[b]; long long q = B->shares / 100 > 0 ? B->shares / 100 : 1, have = 0, mine = 0; int free_ = 0;
+    if (m < 1 || m > 12 || !A->shares || !B->shares || pr <= 0) return "No options are offered.";
+    if (B->price < 500 || B->price > 100000) return "Options are not written on stock under 5.00 or over 1000.00.";
+    for (int i = 0; i < DSR_NCOPT; i++) { if (!d->copt[i].on) free_ = 1; else if (d->copt[i].co == b) { if (d->copt[i].by == a && d->copt[i].put == put) have += d->copt[i].qty; if (!d->copt[i].put) mine += d->copt[i].qty; } }
+    for (int i = 0; i < DSR_NOPT; i++) if (d->opt[i].on && d->opt[i].co == b && !d->opt[i].put && d->opt[i].qty < 0) mine -= d->opt[i].qty;
+    if (have + q > B->shares / 10) return "Options are limited to a tenth of the shares.";
+    if (!free_) return "Companies already have too many options open.";
+    if (!put && mine + q > B->shares) return "You and your companies cannot be short calls on more than all its shares.";
+    int covered = !put && A->own[b] >= dsr_ccalls(d, a, b) + q;
+    if (covered) return 0;
+    if (A->kind) return "Banks and insurers may only sell calls on stock they own.";
+    if (!put && dsr_control(d, B)) return "You control it: only calls against stock the seller owns itself.";
+    if (!strcmp(dsr_rating(A), "BB")) return "It needs a BBB credit rating to sell uncovered options.";
+    if ((dsr_cnaked(d, a) + q * pr) * 4 > A->book * A->shares) return "Its uncovered options would pass a quarter of its net worth.";
+    return 0;
+}
+static void dsr_cwrite(Dsr *d, int a, int b, int put, int m, long long strike, long long pr, long long q) {
+    int s = 0; while (s < DSR_NCOPT && d->copt[s].on) s++; if (s >= DSR_NCOPT) return;
+    DsrCo *A = &d->co[a]; long long fee = q * pr * d->fee / 1000;
+    dsr_cocash(A, q * pr - fee); A->book -= fee / A->shares; if (A->book < 1) A->book = 1;
+    d->copt[s].on = 1; d->copt[s].by = a; d->copt[s].co = b; d->copt[s].put = put; d->copt[s].strike = strike; d->copt[s].qty = q; d->copt[s].exp = d->month + m; d->copt[s].mark = q * pr;
+}
+/* bring the seller's net worth to what the option costs now, a whole cent a share at a time */
+static void dsr_cmark(Dsr *d, int i, long long val) {
+    DsrCo *A = &d->co[d->copt[i].by]; if (!A->shares) return;
+    long long step = (val - d->copt[i].mark) / A->shares; A->book -= step; if (A->book < 1) A->book = 1; d->copt[i].mark += step * A->shares;
+}
+static void dsr_cclose(Dsr *d, int i, long long val) { dsr_cmark(d, i, val); dsr_cocash(&d->co[d->copt[i].by], -val); d->copt[i].on = 0; }
+/* the oldest option company a sold on b, or -1 */
+static int dsr_coldest(const Dsr *d, int a, int b) { int n = -1; for (int i = 0; i < DSR_NCOPT; i++) if (d->copt[i].on && d->copt[i].by == a && (b < 0 || d->copt[i].co == b) && (n < 0 || d->copt[i].exp < d->copt[n].exp)) n = i; return n; }
+static const char *dsr_cbackwhy(const Dsr *d, int a, int b) {
+    if (a < 0) return "Select a company you control first, then the one it wrote on.";
+    int n = dsr_coldest(d, a, b); if (n < 0) return "It has sold no options on this company.";
+    long long v = dsr_coval(d, n); if (d->co[a].cash < v + v * d->fee / 1000) return "The company has not the cash to buy it back.";
+    return 0;
+}
+static void dsr_cback(Dsr *d, int a, int b) {
+    int n = dsr_coldest(d, a, b); if (n < 0) return;
+    long long v = dsr_coval(d, n), fee = v * d->fee / 1000; dsr_cclose(d, n, v); dsr_cocash(&d->co[a], -fee); d->co[a].book -= fee / d->co[a].shares;
+}
+/* expiry, the monthly mark, and the forced buyback past half of net worth */
+static void dsr_coptions(Dsr *d) {
+    char msg[128];
+    for (int i = 0; i < DSR_NCOPT; i++) { if (!d->copt[i].on) continue;
+        DsrCo *A = &d->co[d->copt[i].by], *B = &d->co[d->copt[i].co];
+        if (!A->shares) { d->copt[i].on = 0; continue; }
+        if (!B->shares || d->month > d->copt[i].exp || (d->month == d->copt[i].exp && d->day >= 14)) {
+            long long p = B->price, k = d->copt[i].strike, in = d->copt[i].put ? k - p : p - k, v = (in > 0 ? in : 0) * d->copt[i].qty;
+            dsr_cclose(d, i, v);
+            if (v) snprintf(msg, sizeof(msg), "%s pays %lld.%02lld on the option it sold on %s.", A->tick, v / 100, v % 100, B->tick);
+            else snprintf(msg, sizeof(msg), "The option %s sold on %s expired worthless.", A->tick, B->tick);
+            dsr_say(d, msg); continue; }
+        dsr_cmark(d, i, dsr_coval(d, i));
+    }
+    for (int a = 0; a < d->n; a++) for (int i = dsr_coldest(d, a, -1), k = 0; i >= 0 && k < DSR_NCOPT && dsr_cnaked(d, a) * 2 > d->co[a].book * d->co[a].shares; i = dsr_coldest(d, a, -1), k++) {
+        dsr_cclose(d, i, dsr_coval(d, i)); snprintf(msg, sizeof(msg), "%s buys back options: uncovered ones passed half its net worth.", d->co[a].tick); dsr_say(d, msg); }
 }
 /* a bond's price in percent of par: what its coupon is worth at today's loan rate (rate is in hundredths of a percent) */
 static long long dsr_bondpx(const Dsr *d, const DsrCo *c) { long long p = d->rate > 0 ? c->coupon * 100 / d->rate : 100; return p < 60 ? 60 : p > 120 ? 120 : p; }
@@ -115,6 +199,7 @@ static int dsr_exercise(Dsr *d, int i) {
     d->opt[i].on = 0; return 1;
 }
 static void dsr_expire(Dsr *d) {
+    dsr_coptions(d);
     for (int i = 0; i < DSR_NOPT; i++) {
         if (!d->opt[i].on || d->month < d->opt[i].exp || (d->month == d->opt[i].exp && d->day < 14)) continue;
         if (dsr_exercise(d, i)) continue;
@@ -223,7 +308,7 @@ static void dsr_reset(Dsr *d, long long n) {
     d->n = n > 0 && n < d->all ? (int)n : d->all;
     for (int i = 0; i < d->all; i++) { DsrCo *c = &d->co[i]; if (!c->tick0[0]) { memcpy(c->tick0, c->tick, sizeof c->tick); memcpy(c->name0, c->name, sizeof c->name); } else { memcpy(c->tick, c->tick0, sizeof c->tick); memcpy(c->name, c->name0, sizeof c->name); } c->bq = c->ofq = c->aof = 0; c->pilot = 0; }
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
-    memset(d->opt, 0, sizeof(d->opt)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
+    memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->shorted = c->sbasis = c->smark = 0; memset(c->own, 0, sizeof(c->own)); c->corp = c->omark = 0; c->cash = c->cash0; c->sales = c->sales0; c->afee = 6; c->sued = -100; c->adv = 0; c->taxloss = c->taxloss0; c->kind = c->kind0; c->price_start = c->price0; c->book_start = c->book0; c->held = c->paid = c->since = c->bpaid = c->bsince = 0; c->watched = 0; c->ceosince = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->swn = c->swfix = c->swk = c->swlong = c->swleft = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
     d->out = 0; memset(d->flt, 0, sizeof(d->flt)); d->prepaid = 0; d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
     dsr_lend_open(d);
@@ -355,6 +440,7 @@ static void dsr_split(Dsr *d, int i, long long n) {
     for (int k = 0; k < c->nh; k++) { c->hp[k] = c->hp[k] * dn / up; c->hb[k] = c->hb[k] * dn / up; }
     c->omark = c->omark * dn / up; c->corp = 0; for (int h = 0; h < d->n; h++) { d->co[h].own[i] = d->co[h].own[i] * up / dn; c->corp += d->co[h].own[i]; } c->smark = c->smark * dn / up; c->shorted = c->shorted * up / dn; c->div = (int)(c->div * dn / up); c->shares = c->shares * up / dn; c->held = c->held * up / dn;
     for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = c->bot[b] * up / dn;
+    for (int o = 0; o < DSR_NCOPT; o++) if (d->copt[o].on && d->copt[o].co == i) { d->copt[o].strike = d->copt[o].strike * dn / up; d->copt[o].qty = d->copt[o].qty * up / dn; }
     for (int o = 0; o < DSR_NOPT; o++) if (d->opt[o].on && d->opt[o].co == i) { d->opt[o].strike = d->opt[o].strike * dn / up; d->opt[o].qty = d->opt[o].qty * up / dn; }
 }
 /* one press prepays a borrow-sized step, at most 20% of net worth and at most cash plus unused credit */
@@ -849,9 +935,15 @@ static int dsr_load(const char *pkg, Dsr *d) {
     while (fgets(ln, sizeof(ln), f)) {
         dsr_settle(d);
         dsr_note(d);
-        { static const char *const costs[] = {"AFEE|", "BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|", "OPT|", "OPTX|", "OPTW|", "FUT|", "ISSUE|", "RETIRE|", "CBOND|", "LOAN|", "NLOAN|", "RUMOR|", "SWAP|", "SWAPX|", "SHORT|", "COVER|", "CBUY|", "CSELL|", "GREEN|", "MERGE|", "TFLIQ|", "ATRUST|", "SPIN|", "LBO|",  "ASSET|"};
+        { static const char *const costs[] = {"AFEE|", "BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|", "OPT|", "OPTX|", "OPTW|", "FUT|", "ISSUE|", "RETIRE|", "CBOND|", "LOAN|", "NLOAN|", "RUMOR|", "SWAP|", "SWAPX|", "SHORT|", "COVER|", "CBUY|", "CSELL|", "CWRITE|", "CBACK|", "GREEN|", "MERGE|", "TFLIQ|", "ATRUST|", "SPIN|", "LBO|",  "ASSET|"};
           for (int k = 0; k < (int)(sizeof(costs) / sizeof(costs[0])); k++) if (!strncmp(ln, costs[k], strlen(costs[k]))) { memcpy(d->held_note, d->last, sizeof(d->last)); d->last[0] = 0; d->pending = 1; break; } }
         dsr_sweep(d);      /* after the row before this one */
+        { char at[12], bt[12], ty; long long m, st, pr, q; if (sscanf(ln, "CWRITE|%11[^|]|%11[^|]|%c|%lld|%lld|%lld|%lld", at, bt, &ty, &m, &st, &pr, &q) == 7) { int a = dsr_find(d, at), b = dsr_find(d, bt);
+            if (a >= 0 && b >= 0 && a != b && st > 0 && q > 0 && dsr_control(d, &d->co[a]) && !dsr_cwritewhy(d, a, b, ty == 'P', (int)m, pr)) { dsr_cwrite(d, a, b, ty == 'P', (int)m, st, pr, q); snprintf(d->last, sizeof(d->last), "%s sells %s options on %s.", at, ty == 'P' ? "put" : "call", bt); }
+            continue; }
+          if (sscanf(ln, "CBACK|%11[^|]|%11[^|\r\n]", at, bt) == 2) { int a = dsr_find(d, at), b = dsr_find(d, bt);
+            if (a >= 0 && b >= 0 && dsr_control(d, &d->co[a]) && !dsr_cbackwhy(d, a, b)) { dsr_cback(d, a, b); snprintf(d->last, sizeof(d->last), "%s buys back an option on %s.", at, bt); }
+            continue; } }
         { char ty; long long m, st, pr, q; if (sscanf(ln, "OPTW|%11[^|]|%c|%lld|%lld|%lld|%lld", tick, &ty, &m, &st, &pr, &q) == 6) { int i = dsr_find(d, tick), s = 0; while (s < DSR_NOPT && d->opt[s].on) s++;
             if (i >= 0 && s < DSR_NOPT && q > 0 && m >= 1 && m <= 12 && st > 0 && pr > 0) { long long got = q * pr - q * pr * d->fee / 1000; d->cash += got;
                 d->opt[s].on = 1; d->opt[s].co = i; d->opt[s].put = ty == 'P'; d->opt[s].strike = st; d->opt[s].cost = -got; d->opt[s].qty = -q; d->opt[s].exp = d->month + m;

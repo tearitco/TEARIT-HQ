@@ -341,6 +341,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         static char t[64]; int cnt = 0; const char *w = d->report[2] == 'p' && d->report[3] == 'o' ? "PORTFOLIO" : d->report[2] == 'o' ? "OPTIONS" : d->report[2] == 'f' ? "FUTURES CONTRACTS" : "PHYSICAL COMMODITIES";
         snprintf(t, sizeof(t), "%s: %s", c->tick, w); *title = t;
         if (w[1] == 'O') { for (int j = 0; j < d->n; j++) if (c->own[j] && cnt++ < 7) LINE("%s  %lld shares  %s", d->co[j].tick, c->own[j], money(c->own[j] * d->co[j].price)); if (!cnt) LINE("It owns no stock."); }
+        else if (w[0] == 'O') { for (int j = 0; j < DSR_NCOPT; j++) if (d->copt[j].on && d->copt[j].by == d->pick && cnt++ < 7) LINE("Sold %s %s strike %s, %lld month(s), costs %s", d->co[d->copt[j].co].tick, d->copt[j].put ? "put" : "call", money(d->copt[j].strike), d->copt[j].exp - d->month, money(dsr_coval(d, j))); if (!cnt) LINE("It has sold no options."); }
         else LINE("Companies on this desk hold none of these yet.");
     } else if (!strcmp(d->report, "isum")) {
         static char t[64]; snprintf(t, sizeof(t), "%s: RANKED BY RETURN ON EQUITY", c->ind[0] ? c->ind : "none"); *title = t;      /* the reference ranks it this way */
@@ -444,6 +445,12 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         long long q = c->shares / 100 > 0 ? c->shares / 100 : 1;
         LINE("%s: %lld shares a contract, strike %s.", c->tick, q, money(c->price));
         LINE("Short options now: %s. Limit: %s.", money(dsr_shortopts(d)), money(2 * dsr_adjworth(d)));
+    } else if (!strcmp(d->report, "cwrite")) {
+        static char t[64]; int a = dsr_actor(d); *title = "SELL OPTIONS FOR A COMPANY";
+        if (a < 0) LINE("Select a company you control, then the one to write on.");
+        else { snprintf(t, sizeof(t), "%s SELLS OPTIONS ON %s", d->co[a].tick, c->tick); *title = t;
+            LINE("%lld shares a contract, strike %s.", c->shares / 100 > 0 ? c->shares / 100 : 1, money(c->price));
+            LINE("Uncovered now: %s. Limit: %s.", money(dsr_cnaked(d, a)), money(d->co[a].book * d->co[a].shares / 4)); }
     } else if (!strcmp(d->report, "options")) {
         *title = "LIST PUT AND CALL OPTIONS";
         int any = 0;
@@ -541,6 +548,7 @@ static void publish(const char *pkg) {
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wr=%d\n", !strcmp(d.report, "write"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_cw=%d\n", !strcmp(d.report, "cwrite") && dsr_actor(&d) >= 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */
