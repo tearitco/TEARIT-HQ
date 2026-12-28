@@ -1,0 +1,31 @@
+# pchq_overlay_launcher (2026-12-28): a game's pchq-overlay/ files (its own keybinds.pdl, view.pdl) must reach its pc-hq INSTANCE at every launch. The instance folder is gitignored and pchq_instance_init.sh never overwrites it, so a launcher that does not copy the overlay leaves the instance on whatever it had when first created. Found live: rpg-dust's instance kept the Oct-9 keys (render_mode_toggle = 48 '0') while its overlay said 112 'p', so the p key did nothing; its open_board.sh lacked the copy loop that rpg-space's has (the overlay had been cloned from rpg-space on 2026-10-27 without it).
+# HAND values: (1) every app that has a pchq-overlay/ folder has a launcher that contains the copy loop (a lint over the real repo); (2) the exact loop line taken from rpg-dust's real launcher, run against a scratch app, replaces a stale instance file with the overlay one and also installs a file the instance lacked; (3) NEGATIVE control: a scratch launcher with no loop is reported MISSING, so the lint can fail; (4) rpg-dust's overlay says the toggle is 112.
+RESULTS | ../results/pchq_overlay_launcher.txt
+CASE | lint
+SCRATCH |
+MKDIR | bad/pchq-overlay
+MKDIR | bad/board
+WRITE | bad/pchq-overlay/keybinds.pdl | KEY \p render_mode_toggle \p 112\n
+WRITE | bad/board/open_board.sh | #!/bin/sh\nexport PCHQ_PKG="$APP/x-pchq"\n
+WRITE | lint.sh | #!/bin/sh\nroot="$1"; n=0\nfor d in "$root"/*/pchq-overlay; do [ -d "$d" ] \p\p continue; a=$(dirname "$d"); n=$((n+1)); grep -q 'pchq-overlay/\\*.pdl' "$a/board/open_board.sh" 2>/dev/null \p\p echo "MISSING $a"; done\necho "checked=$n"\n
+RUN | sh | $T/lint.sh | $HOUSE/@.apps
+EXPECT_EXIT | 0 | the-lint-runs-over-the-real-apps
+EXPECT_OUT_LACKS | MISSING | HAND-every-app-with-an-overlay-folder-copies-it-at-launch
+EXPECT_OUT | checked=2 | the-lint-saw-both-real-overlay-apps-(rpg-space-and-rpg-dust)
+RUN | sh | $T/lint.sh | $T
+EXPECT_OUT | MISSING | NEGATIVE-a-launcher-without-the-copy-loop-is-flagged
+CASE | copy
+SCRATCH |
+MKDIR | app/pchq-overlay
+MKDIR | inst/pieces/system
+WRITE | app/pchq-overlay/keybinds.pdl | KEY \p render_mode_toggle \p 112\n
+WRITE | app/pchq-overlay/view.pdl | ent_bar_hero=0\n
+WRITE | inst/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 48\n
+WRITE | run.sh | #!/bin/sh\nAPP="$1"; PCHQ_PKG="$2"\neval "$(grep '^for f in "$APP"/pchq-overlay' "$3")"\n
+RUN | sh | $T/run.sh | $T/app | $T/inst | $HOUSE/@.apps/rpg-dust/board/open_board.sh
+EXPECT_EXIT | 0 | the-real-launcher-loop-runs
+EXPECT_FILE | inst/pieces/system/keybinds.pdl | KEY \p render_mode_toggle \p 112\n | HAND-the-stale-instance-keybinds-were-replaced-by-the-overlay
+EXPECT_FILE | inst/pieces/system/view.pdl | ent_bar_hero=0\n | HAND-a-file-the-instance-lacked-was-installed
+CASE | overlay
+RUN | grep | -cE | render_mode_toggle[ ]+.[ ]+112 | $HOUSE/@.apps/rpg-dust/pchq-overlay/keybinds.pdl
+EXPECT_OUT_IS | 1 | HAND-rpg-dust-overlay-binds-the-2d-3d-toggle-to-p-(112)
