@@ -44,5 +44,11 @@ int main(int argc, char **argv) {
     check(memcmp(keep[1], keep[3], sizeof keep[1]) == 0, "MV order 0,1,2,1: the whole frame at 500 ms equals the frame at 1500 ms");
     { const unsigned char *l = f0 + ((size_t)100 * W + 66) * 4, *r = f0 + ((size_t)100 * W + 70) * 4; check(same(l, blue) && r[1] > r[0] && r[1] > r[2], "the 7 x 7 page starts at x = 68 (blue at 66, grass at 70, row 100): the cell is 68 px"); }
     check(same(keep[0] + ((size_t)2 * W + 2) * 4, keep[0] + ((size_t)(2 + cell) * W + 2) * 4), "the sea tile repeats per cell (the next cell down the left margin)");
+    /* SHORE (MV autotile shapes, hand-derived from petslike_autotile.c's table before the first run): the page starts at x = 68 and ends at x = 544, cells 68 px. Pixel (62,100) is in the left margin cell (north, south, west water, east = land): its right quarters are TRm (3,4) = "east missing", so the texel is the sheet's (72 + u%24, 96 + v%24) of the frame block with u = 62*48/68 = 43, v = 32*48/68 = 22.
+     * Pixel (548,100) is in the right margin cell (west = land): its left quarter is TLm (0,4) = "west missing": texel (0 + u%24, 96 + v%24) with u = 4*48/68 = 2, v = 22. Both must differ from the open-sea interior texel at the same place (the shore is not the interior). */
+    { unsigned char e1[4], e2[4], i1[4], i2[4]; int u1 = 62 * 48 / 68, v1 = 32 * 48 / 68, u2 = 4 * 48 / 68, v2 = 32 * 48 / 68; memcpy(e1, sh + ((size_t)(96 + v1 % 24) * sw + 72 + u1 % 24), 4);
+      memcpy(e1, sh + ((size_t)(96 + v1 % 24) * sw + 72 + u1 % 24) * 4, 4); memcpy(e2, sh + ((size_t)(96 + v2 % 24) * sw + 0 + u2 % 24) * 4, 4); expect(0, 62, 100, i1); expect(0, 548, 100, i2);
+      check(same(keep[0] + ((size_t)100 * W + 62) * 4, e1) && !same(e1, i1), "shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea");
+      check(same(keep[0] + ((size_t)100 * W + 548) * 4, e2) && !same(e2, i2), "shore: the margin cell on the far side (west neighbour is land) draws the sheet's west-edge quarter (0,4), not open sea"); }
     { int cx = W / 2, cy = H / 2; check(same(keep[0] + ((size_t)cy * W + cx) * 4, f0 + ((size_t)cy * W + cx) * 4), "a pixel INSIDE the page is the same with and without water"); }
     printf("%s\n", bad ? "FAILED" : "ALL OK"); return bad ? 1 : 0; }

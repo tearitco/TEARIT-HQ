@@ -1526,12 +1526,15 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
     for (int i = 0; i < nsh; i++) free(shs[i].px);
 }
 
-/* WATER (2026-12-28, owner: "the blue is water, get that animated using RPG Maker MV animation tiles"): the flat blue (90,150,210) that fills every cell outside a cells page, or with an empty tile, becomes ANIMATED WATER when the page opts in with <desk>/water.pdl:
+/* WATER (2026-12-28, owner: "the blue is water, animate it with the RPG Maker MV animation tiles", then "all the MV render tricks already used in the house"): the flat blue (90,150,210) that fills every cell outside a cells page, or with an empty tile, becomes MV's ANIMATED, AUTOTILED water when the page opts in with <desk>/water.pdl:
  *   WATER | sheet | World_A1          an RPG Maker MV A1 tileset in #.NNEST_ASSETS/rmmv-www-img/tilesets/ (found by walking up from the desk), or  WATER | path | /abs/file.png
  *   WATER | kind  | 0                 which water autotile of the sheet: 0 top-left, 1 below it, 2 and 3 the right-hand pair (default 0)
  * No file, an unreadable sheet or a bad row = the flat blue as before (every other game is unchanged).
- * How MV draws it (rpg_core.js Tilemap): an A1 water autotile is a 2x3-tile block (48 px tiles) repeated THREE times to the right, 96 px apart, one per animation frame; the open-water interior (shape 0 of FLOOR_AUTOTILE_TABLE) is four 24 px quarters of that block, source quarter coordinates (2,4)(1,4)(2,3)(1,3) of the block going to the four corners of the tile; the frame shown is [0,1,2,1][(time / 500 ms) % 4], MV's own 30 ticks per step. BV2D_NOW_MS overrides the clock (tests). */
-static int g_water_ok = -1, g_water_fr = 0; static unsigned char g_water_px[3][48 * 48 * 4];   /* g_water_fr: the frame is chosen ONCE per run (a per-pixel clock read + getenv cost 1.4 s of CPU on a 1617 x 795 frame in the live session, measured 2026-12-28) */
+ * The two MV tricks, both already the house's (petslike_autotile.c is what rpg-pet, df-hq and the planet maps use): (1) ANIMATION: an A1 water autotile is a 2x3-tile block (48 px tiles) repeated THREE times to the right, 96 px apart, one per frame; the frame shown is [0,1,2,1][(time / 500 ms) % 4] (rpg_core.js: 30 ticks a step). (2) AUTOTILE SHAPES: a water cell's 8 neighbours (same kind = water, i.e. outside the page or an empty tile) pick its edge shape through sk_auto_quads: four 24 px quarters of the block, so the cells beside the page get MV's shore (the sheet's opaque sand rim) with inner and outer corners; open sea is quarters (2,4)(1,4)(2,3)(1,3).
+ * BV2D_NOW_MS overrides the clock (tests); the frame is chosen ONCE per run (a per-pixel clock read cost 1.4 s a run in the live session). */
+#include "../../_shared-lib/petslike_autotile.c"   /* sk_auto_quads(): the MV autotile shape picker */
+static int g_water_ok = -1, g_water_fr = 0; static unsigned char g_water_blk[3][96 * 144 * 4];
+static int g_sea_fw, g_sea_fh; static const unsigned short *g_sea_slot;
 static long long p2d_now_ms(void) { const char *e = getenv("BV2D_NOW_MS"); if (e && *e) return atoll(e); struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000; }
 static int p2d_water_frame(void) { static const int seq[4] = { 0, 1, 2, 1 }; return seq[(p2d_now_ms() / 500) % 4]; }
 static void p2d_water_prepare(const char *dd) {
@@ -1541,15 +1544,25 @@ static void p2d_water_prepare(const char *dd) {
     fclose(f); if (kind < 0 || kind > 3) return;
     if (!path[0] && sheet[0]) { char dirn[PATH_BUF]; snprintf(dirn, sizeof dirn, "%s", dd); for (int up = 0; up < 16 && !path[0]; up++) { char *sl = strrchr(dirn, '/'); if (!sl) break; *sl = 0; char c[PATH_BUF]; snprintf(c, sizeof c, "%s/#.NNEST_ASSETS/rmmv-www-img/tilesets/%s.png", dirn, sheet); if (access(c, R_OK) == 0) snprintf(path, sizeof path, "%s", c); } }
     if (!path[0]) return; unsigned char *px = NULL; int w = 0, h = 0; if (!load_rgba_png(path, &px, &w, &h) || !px) return;
-    int bx = kind >= 2 ? 6 : 0, by = (kind & 1) * 3; static const int q[4][4] = { { 2, 4, 0, 0 }, { 1, 4, 24, 0 }, { 2, 3, 0, 24 }, { 1, 3, 24, 24 } };   /* source quarter x,y (24 px units), destination x,y */
-    for (int fr = 0; fr < 3; fr++) for (int i = 0; i < 4; i++) { int sx0 = (bx + fr * 2) * 48 + q[i][0] * 24, sy0 = by * 48 + q[i][1] * 24; if (sx0 + 24 > w || sy0 + 24 > h) { free(px); return; }
-        for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) memcpy(&g_water_px[fr][((q[i][3] + y) * 48 + q[i][2] + x) * 4], px + ((size_t)(sy0 + y) * w + sx0 + x) * 4, 4); }
+    int bx = kind >= 2 ? 6 : 0, by = (kind & 1) * 3;   /* the kind's block origin in 48 px tiles; frame fr is 2 tiles (96 px) to the right */
+    for (int fr = 0; fr < 3; fr++) { int sx0 = (bx + fr * 2) * 48, sy0 = by * 48; if (sx0 + 96 > w || sy0 + 144 > h) { free(px); return; } for (int y = 0; y < 144; y++) memcpy(&g_water_blk[fr][(size_t)y * 96 * 4], px + ((size_t)(sy0 + y) * w + sx0) * 4, 96 * 4); }
     free(px); g_water_ok = 1;
 }
-/* the sea pixel at frame pixel (x,y) when a cell is `draw` px wide: animated water, or the old flat blue */
-static void p2d_sea(unsigned char *d, int x, int y, int draw) {
+/* is the cell (cx,cy) water too? (outside the page, or an empty tile) - the "same kind" of the MV autotile rule */
+static int p2d_is_sea(int cx, int cy) {
+#ifdef BV_2D_NO_SHORE   /* negative-test build: every neighbour counts as water, so no shore shapes (the animation stays) */
+    (void)cx; (void)cy; return 1;
+#else
+    if (cx < 0 || cy < 0 || cx >= g_sea_fw || cy >= g_sea_fh) return 1; return g_sea_slot && g_sea_slot[(size_t)cy * g_sea_fw + cx] == 0;
+#endif
+}
+/* the sea pixel at frame pixel (x,y) of cell (cx,cy), a cell being `draw` px wide: animated, shaped water, or the old flat blue */
+static void p2d_sea(unsigned char *d, int x, int y, int draw, int cx, int cy) {
 #ifndef BV_2D_NO_WATER   /* negative-test build: the flat blue only */
-    if (g_water_ok == 1 && draw > 0) { const unsigned char *s = &g_water_px[g_water_fr][(((y % draw) * 48 / draw) * 48 + (x % draw) * 48 / draw) * 4]; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; return; }
+    if (g_water_ok == 1 && draw > 0) { static int ccx = -99999, ccy = -99999, q[4][2];
+        if (cx != ccx || cy != ccy) { ccx = cx; ccy = cy; sk_auto_quads(p2d_is_sea(cx, cy - 1), p2d_is_sea(cx + 1, cy), p2d_is_sea(cx, cy + 1), p2d_is_sea(cx - 1, cy), p2d_is_sea(cx + 1, cy - 1), p2d_is_sea(cx + 1, cy + 1), p2d_is_sea(cx - 1, cy + 1), p2d_is_sea(cx - 1, cy - 1), q); }
+        int u = (x % draw) * 48 / draw, v = (y % draw) * 48 / draw, qi = (v / 24) * 2 + (u / 24);
+        const unsigned char *s = &g_water_blk[g_water_fr][((size_t)(q[qi][1] * 24 + v % 24) * 96 + (size_t)(q[qi][0] * 24 + u % 24)) * 4]; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; return; }
 #endif
     d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255;
 }
@@ -1673,14 +1686,14 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
      * surface (the xelector at z=0 under a z=17 floor) made pass 0 blank. If pass 0 draws no tile at all, pass 1 draws the
      * surface slice. Same rule as the 3D default_current_z() comment: an empty Z-slice reads as a broken view. (2026-12-01,
      * Doom e1m1_hangar: a blank blue field in 2D while 3D drew the hangar.) */
-    int shown = 0; p2d_water_prepare(dd);
+    int shown = 0; p2d_water_prepare(dd); g_sea_fw = fw; g_sea_fh = fh; g_sea_slot = slot;
     for (int pass = 0; pass < 2; pass++) {
     const int slice_z = pass ? floor_z + 1 : cur_z;
     if (pass == 1 && (shown || floor_z < 0 || slice_z == cur_z)) break;
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         int cx = ox + x / draw, cy = oy + y / draw;
         unsigned char *d = px + ((size_t)y * W + x) * 4;
-        if (cx < 0 || cy < 0 || cx >= fw || cy >= fh) { p2d_sea(d, x, y, draw); continue; }
+        if (cx < 0 || cy < 0 || cx >= fw || cy >= fh) { p2d_sea(d, x, y, draw, cx, cy); continue; }
         /* rpg-edit's 2D view shows one z file per level. This page stores every level in one cells.txt: the glyph's EXTRUDE is the top, and the third number is the rock under it. */
         size_t ci = (size_t)cy * fw + cx;
         int t = slot[ci];
@@ -1694,9 +1707,9 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         }
         int sx = (t % acols) * tpx, sy = (t / acols) * tpx;
         int u = (x % draw) * tpx / draw, v = (y % draw) * tpx / draw;
-        if (sy + v >= ah || sx + u >= aw) { p2d_sea(d, x, y, draw); continue; }
+        if (sy + v >= ah || sx + u >= aw) { p2d_sea(d, x, y, draw, cx, cy); continue; }
         const unsigned char *s = atlas + ((size_t)(sy + v) * aw + (sx + u)) * 4;
-        if (s[3] == 0 || t == 0) p2d_sea(d, x, y, draw);
+        if (s[3] == 0 || t == 0) p2d_sea(d, x, y, draw, cx, cy);
         else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; shown++; }
     }
     }

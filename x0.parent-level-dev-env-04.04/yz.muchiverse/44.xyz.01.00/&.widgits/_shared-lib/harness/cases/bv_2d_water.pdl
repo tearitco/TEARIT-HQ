@@ -10,6 +10,8 @@ RUN | gcc | -O2 | -w | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o |
 EXPECT_EXIT | 0 | renderer-builds-from-source
 RUN | gcc | -O2 | -w | -DBV_2D_NO_WATER | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_nowater | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
 EXPECT_EXIT | 0 | negative-renderer-without-water-builds
+RUN | gcc | -O2 | -w | -DBV_2D_NO_SHORE | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_noshore | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | negative-renderer-without-shore-builds
 RUN | gcc | -O2 | -w | -I/usr/include/libpng16 | -o | $T/wtest | $HOUSE/&.widgits/board-viewer/ops/bv_2d_water_test.c | -lpng16 | -lz
 EXPECT_EXIT | 0 | test-program-builds
 CASE    | positive-real-renderer
@@ -24,9 +26,18 @@ EXPECT_OUT | ok  : clock 1000 ms: the sea pixel is the sheet's interior texel of
 EXPECT_OUT | ok  : clock 1500 ms: the sea pixel is the sheet's interior texel of frame 1 | at-1500-ms-frame-1-again-mv-order-0-1-2-1
 EXPECT_OUT | ok  : MV order 0,1,2,1: the whole frame at 500 ms equals the frame at 1500 ms | the-whole-frame-repeats-in-mv-order
 EXPECT_OUT | ok  : a pixel INSIDE the page is the same with and without water | the-land-is-untouched
+EXPECT_OUT | ok  : shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea | shore-east-edge-quarter-3-4
+EXPECT_OUT | ok  : shore: the margin cell on the far side (west neighbour is land) draws the sheet's west-edge quarter (0,4), not open sea | shore-west-edge-quarter-0-4
 CASE    | negative-renderer-without-water
 ENV | BV2D_BIN | $T/r2d_nowater
 RUN | $T/wtest | $T/g2 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
 EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-water
 EXPECT_OUT | FAIL: clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animated-pixel-check-fails-without-water
 EXPECT_OUT | FAIL: it animates: frames 0 and 2 differ over a 48x48 patch (0 of 2304 pixels) | NEGATIVE-no-animation-without-water
+CASE    | negative-renderer-without-shore
+MKDIR | g3
+ENV | BV2D_BIN | $T/r2d_noshore
+RUN | $T/wtest | $T/g3 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7 | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-shore-shapes
+EXPECT_OUT | FAIL: shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea | NEGATIVE-the-east-shore-check-fails-without-shore
+EXPECT_OUT | ok  : clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animation-still-works-without-shore
