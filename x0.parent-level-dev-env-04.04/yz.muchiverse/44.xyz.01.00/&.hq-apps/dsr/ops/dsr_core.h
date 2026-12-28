@@ -305,7 +305,8 @@ static void dsr_taxyear(Dsr *d) {
     if (due || owe) { char msg[128]; long long a = owe < 0 ? -owe : owe; snprintf(msg, sizeof(msg), "Year-end income tax %s of %lld.%02lld.", owe < 0 ? "refund" : "payment", a / 100, a % 100); dsr_say(d, msg); }
     if (!d->gov[0]) return;
     long long over = dsr_worth(d) - 100000000000LL; if (over > 0) dsr_captax(d, over * d->wealth_pct / 100, "Wealth Tax");      /* net worth past 1 billion */
-    if (d->gdebt > 3000 && !d->wealth_pct) { d->wealth_pct = 2; dsr_say(d, "Government imposes a 2% Wealth Tax on billionaires."); }
+    if (d->gdebt > 4000 && d->wealth_pct == 2) { d->wealth_pct = 3; dsr_say(d, "Government increases the Wealth Tax rate to 3%."); }
+    else if (d->gdebt > 3000 && !d->wealth_pct) { d->wealth_pct = 2; dsr_say(d, "Government imposes a 2% Wealth Tax on billionaires."); }
     else if (d->gdebt > 3500 && !d->shtax_pct) { d->shtax_pct = 2; dsr_say(d, "Government imposes a 2% Corporate Shares Tax."); }
     d->rev = d->tax0 ? d->rev0 * d->tax / d->tax0 : d->rev0;
     long long net = d->rev - d->spend;
@@ -627,10 +628,24 @@ static void dsr_esogrant(Dsr *d) {
         d->eso[s].on = 1; d->eso[s].co = i; d->eso[s].strike = c->price > 500 ? c->price : 500; d->eso[s].qty = c->shares * pct / 100 > 0 ? c->shares * pct / 100 : 1; d->eso[s].exp = d->month + 24; d->eso[s].vest = d->month + 12;
         char msg[128]; snprintf(msg, sizeof(msg), "%s grants you %lld stock options at %lld.%02lld.", c->tick, d->eso[s].qty, d->eso[s].strike / 100, d->eso[s].strike % 100); dsr_say(d, msg); }
 }
+/* Physical goods cost money to keep, at the reference's own figures: a year's storage for each unit (oil 2.50 a barrel, gold 1.00 and silver 0.25 an
+   ounce, grain 0.25 a bushel) plus insurance at 3 percent of value, charged monthly. The charges go into the cost basis, as carrying charges may for US tax.
+   Grain also shrinks now and then; the reference does not say how fast, so one month in six taking 2 percent is our figure. */
+static const long long dsr_store[5] = {250, 100, 25, 25, 25};
+static void dsr_storage(Dsr *d) {
+    long long due = 0;
+    for (int k = 0; k < 5; k++) { if (d->ah[k] <= 0) continue;
+        long long fee = (d->ah[k] * dsr_store[k] + d->ah[k] * d->ap[k] * 3 / 100) / 12; due += fee; d->gcost[k] += fee;
+        if (k >= 3 && (d->month * 7 + k + d->seed) % 6 == 0) { long long lost = d->ah[k] * 2 / 100; if (lost > 0) { d->ah[k] -= lost;
+            char msg[128]; snprintf(msg, sizeof(msg), "%lld units of stored %s have spoiled.", lost, dsr_kind[k].name); dsr_say(d, msg); } } }
+    if (due <= 0) return;
+    if (due > d->cash) { d->debt += due - d->cash; d->cash = 0; } else d->cash -= due;
+}
 static void dsr_month(Dsr *d) {
 
     if (d->month % 3 == 1 && d->day < 15) dsr_lose(d);      /* a whole-month step still passes the mid point */
     d->month++; d->day = 0;
+    dsr_storage(d);
     if (d->month % 3 == 0) dsr_lose(d);
     for (int i = 0; i < d->n; i++) {
         DsrCo *c = &d->co[i];
