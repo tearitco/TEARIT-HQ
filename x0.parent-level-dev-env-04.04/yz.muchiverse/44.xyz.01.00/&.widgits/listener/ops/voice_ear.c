@@ -1,0 +1,166 @@
+/* voice_ear - the always-on ear behind the voice light window (2026-12-28; owner: "a special signal on screen when im talking", "always on listening ... at least while were working").
+ *   voice_ear open              open the light window (&.hq-apps/voice-light); its <module> runs `voice_ear run`, so the microphone is on exactly while that window is on screen
+ *   voice_ear run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]
+ * Reads the microphone in 100 ms chunks. Speech (louder than the room by 9 dB for 2 chunks) lights the window with a bar that follows the level; after 900 ms of quiet or 14 s the piece is cleaned (high-pass, gain), turned into text HERE by `hear`
+ * (whisper) and its audio deleted. One row per piece in <data>/heard.txt, newest last, at most 200 rows: `<epoch>|<who>|<text>`, who = the name from wake.pdl that was spoken, `reply` when it started within 12 s after a house voice ended, `-` for
+ * anything else. Nothing is sent anywhere: an agent that watches the file acts on named rows only. While a house voice plays (<data>/playing.txt, written by voice_say) the ear is closed, so it never hears itself.
+ * One ear at a time (lock on <data>/ear.txt, which holds its pid). The microphone level is lowered while it runs and put back at the end. --file streams a file instead (tests, no microphone). Exit 0 ended, 1 failed, 2 usage, 4 already running. */
+#define _GNU_SOURCE
+#include <ctype.h>
+#include <fcntl.h>
+#include <math.h>
+#include <poll.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/file.h>
+#include <sys/prctl.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+#include "../../_shared-lib/audio_dsp.c"
+#define PL 4096
+#define SR 16000
+#define CH 1600
+#define MAXC 140                 /* 14 s in chunks */
+static volatile sig_atomic_t g_end;
+static void on_end(int s) { (void)s; g_end = 1; }
+static int run_to(const char *out, char *const av[]) {
+    pid_t p = fork(); int st;
+    if (p < 0) return -1;
+    if (p == 0) { int n = open("/dev/null", O_RDWR), fd = out ? open(out, O_WRONLY | O_CREAT | O_TRUNC, 0600) : n; if (n >= 0) { dup2(n, 0); dup2(n, 2); } if (fd >= 0) dup2(fd, 1); execvp(av[0], av); _exit(127); }
+    while (waitpid(p, &st, 0) < 0) if (!g_end) return -1;
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+#include "mic_level.c"
+static char g_data[PL], g_ui[PL], g_wake[PL], g_hear[PL], g_house[PL], g_last[200] = "say Claude or Emma, then talk";
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
+static void light(const char *cls, const char *head, int bar) {
+    static char old[900]; static double when; char b[900], tmp[PL + 8]; int i, n;
+    double t = now(); static char ocls[24]; if (!strcmp(cls, ocls) && t - when < 0.25) return;        /* at most 4 writes a second in one state */
+    n = snprintf(b, sizeof b, "vl_cls=%s\nvl_head=%s\nvl_text=%s\nvl_bar=", cls, head, g_last);
+    for (i = 0; i < 12; i++) n += snprintf(b + n, sizeof b - (size_t)n, "%s", i < bar ? "\xE2\x96\x88" : "\xE2\x96\x91");
+    snprintf(b + n, sizeof b - (size_t)n, "\n");
+    if (!strcmp(b, old)) return;
+    snprintf(tmp, sizeof tmp, "%s.t", g_ui); FILE *f = fopen(tmp, "w"); if (!f) return;
+    fputs(b, f); fclose(f); if (rename(tmp, g_ui)) unlink(tmp);
+    strcpy(old, b); snprintf(ocls, sizeof ocls, "%s", cls); when = t;
+}
+static int playing(void) {
+    char p[PL + 16]; long pid = 0; snprintf(p, sizeof p, "%s/playing.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return 0;
+    if (fscanf(f, "%ld", &pid) != 1) pid = 0;
+    fclose(f); return pid > 1 && kill((pid_t)pid, 0) == 0;
+}
+/* the name in wake.pdl (WAKE | word | who) whose word stands in the text as a whole word, or "-" */
+static void who_is(const char *text, char *who, size_t cap) {
+    char line[200], w[60], n[40]; FILE *f = fopen(g_wake, "r"); snprintf(who, cap, "-"); if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, "WAKE | %59[a-z ] | %39[a-z]", w, n) != 2) continue;
+        size_t l = strlen(w); while (l && w[l - 1] == ' ') w[--l] = 0;
+        for (const char *q = text; l && (q = strcasestr(q, w)); q++) if ((q == text || !isalpha((unsigned char)q[-1])) && !isalpha((unsigned char)q[l])) { snprintf(who, cap, "%s", n); fclose(f); return; }
+    }
+    fclose(f);
+}
+/* child: one piece of sound to one row */
+static void piece(const char *wav, int follow) {
+    char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], rows[200][600]; int n = 0, i, k = 0; FILE *f, *o;
+    snprintf(cl, sizeof cl, "%s.c.wav", wav); snprintf(txt, sizeof txt, "%s.txt", wav); snprintf(sub, sizeof sub, "%s/ear", g_data);
+    char *a[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", (char *)wav, "-af", "highpass=f=100,dynaudnorm=f=200:g=21:m=30", "-ar", "16000", "-ac", "1", cl, NULL };
+    char *h[] = { "nice", "-n", "10", g_hear, cl, "--consent", "owner", "--data", sub, NULL };
+    int rc = run_to(NULL, a); unlink(wav); if (rc == 0) rc = run_to(txt, h); unlink(cl);
+    if (rc == 0 && (f = fopen(txt, "r"))) { if (!fgets(t, sizeof t, f)) t[0] = 0; fclose(f); }
+    unlink(txt); snprintf(tmp, sizeof tmp, "%s/ledger.txt", sub); unlink(tmp);                        /* hear's own log of this folder: the row below is the record */
+    { char *r = t, *w = t; int br = 0; for (; *r; r++) { if (*r == '[' || *r == '(') br++; else if (*r == ']' || *r == ')') { if (br) br--; } else if (!br) *w++ = (unsigned char)*r < 32 || (unsigned char)*r > 126 || *r == '|' ? ' ' : *r; } *w = 0; }   /* [MUSIC], (laughs) */
+    while (t[k] == ' ') k++;
+    memmove(t, t + k, strlen(t + k) + 1); for (k = (int)strlen(t); k && t[k - 1] == ' ';) t[--k] = 0;
+    if (k < 2) _exit(0);
+    who_is(t, who, sizeof who); if (who[0] == '-' && follow) strcpy(who, "reply");
+    snprintf(heard, sizeof heard, "%s/heard.txt", g_data); snprintf(tmp, sizeof tmp, "%s.%d", heard, (int)getpid());
+    snprintf(cl, sizeof cl, "%s/heard.lock", g_data); int lk = open(cl, O_CREAT | O_RDWR, 0600); if (lk >= 0) flock(lk, LOCK_EX);
+    if ((f = fopen(heard, "r"))) { while (fgets(rows[n % 200], sizeof rows[0], f)) n++; fclose(f); }
+    if (n < 199) { o = fopen(heard, "a"); if (o) { fprintf(o, "%ld|%s|%.500s\n", (long)time(NULL), who, t); fclose(o); } _exit(0); }
+    o = fopen(tmp, "w"); if (!o) _exit(1);                                                            /* full: keep the newest 100, so the file grows by appending again */
+    for (i = n - 99; i < n; i++) fputs(rows[i % 200], o);
+    fprintf(o, "%ld|%s|%.500s\n", (long)time(NULL), who, t); fclose(o); if (rename(tmp, heard)) unlink(tmp);
+    _exit(0);
+}
+static void last_row(void) {
+    char p[PL + 16], l[600], keep[600] = ""; snprintf(p, sizeof p, "%s/heard.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) strcpy(keep, l);
+    fclose(f); char *q = strchr(keep, '|'); if (q) q = strchr(q + 1, '|'); if (!q) return;
+    q[strcspn(q, "\n")] = 0; snprintf(g_last, sizeof g_last, "%.70s%s", q + 1, strlen(q + 1) > 70 ? "..." : "");
+}
+static int open_window(void) {
+    char bin[PL + 80], x[PL + 80], dir[PL + 40], reg[PL + 80], me[24]; snprintf(dir, sizeof dir, "%s/&.hq-apps/voice-light", g_house); snprintf(x, sizeof x, "%s/voice-light.xhtpm", dir);
+    snprintf(bin, sizeof bin, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house); snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house);
+    snprintf(g_ui, sizeof g_ui, "%s/state/ui.txt", dir); char st[PL + 60]; snprintf(st, sizeof st, "%s/state", dir); mkdir(st, 0755); light("vl-off", "STARTING", 0);
+    char pf[PL + 60]; snprintf(pf, sizeof pf, "%s/window_pos.txt", dir); FILE *f = fopen(pf, "w"); if (f) { fputs("900 100\n", f); fclose(f); }
+    if (fork()) return 0;
+    setsid(); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
+    snprintf(me, sizeof me, "%d", (int)getpid()); char *r[] = { reg, g_house, "register", me, "owner", me, "window", "voice-light", "voice-light-renderer", NULL }; run_to(NULL, r);
+    char *a[] = { "nice", "-n", "10", bin, g_house, x, dir, NULL }; execvp("nice", a); _exit(127);
+}
+int main(int c, char **v) {
+    const char *file = NULL, *hm = getenv("HOME"); int i, mic = 20; ssize_t l = readlink("/proc/self/exe", g_house, sizeof g_house - 1); if (l < 0 || !hm) return 1;
+    g_house[l] = 0; for (i = 0; i < 5; i++) { char *q = strrchr(g_house, 47); if (q) *q = 0; }                               /* <house>/&.widgits/listener/ops/+x/voice_ear.+x */
+    snprintf(g_data, sizeof g_data, "%.3000s/.local/share/house-listener", hm); snprintf(g_ui, sizeof g_ui, "%.3000s/&.hq-apps/voice-light/state/ui.txt", g_house);
+    snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
+    if (c == 2 && !strcmp(v[1], "open")) return open_window();
+    { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
+    if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
+    for (i = 2; i + 1 < c; i += 2) {
+        if (!strcmp(v[i], "--ui")) snprintf(g_ui, sizeof g_ui, "%s", v[i + 1]); else if (!strcmp(v[i], "--data")) snprintf(g_data, sizeof g_data, "%.3000s", v[i + 1]); else if (!strcmp(v[i], "--wake")) snprintf(g_wake, sizeof g_wake, "%s", v[i + 1]);
+        else if (!strcmp(v[i], "--hear")) snprintf(g_hear, sizeof g_hear, "%s", v[i + 1]); else if (!strcmp(v[i], "--file")) file = v[i + 1]; else if (!strcmp(v[i], "--mic-level")) mic = atoi(v[i + 1]);
+    }
+    char p[PL + 32]; mkdir(g_data, 0700); snprintf(p, sizeof p, "%s/ear", g_data); mkdir(p, 0700); snprintf(p, sizeof p, "%s/ear.txt", g_data);
+    int lk = open(p, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (lk < 0) return 1;
+    if (flock(lk, LOCK_EX | LOCK_NB)) { fprintf(stderr, "voice_ear: already running\n"); return 4; }
+    struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = on_end; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL); sigaction(SIGHUP, &sa, NULL);
+    if (!file) prctl(PR_SET_PDEATHSIG, SIGTERM);                                                       /* the window is gone: so is the ear */
+    if (!file) mic_lower(mic, g_data);
+    if (ftruncate(lk, 0) == 0) dprintf(lk, "%d\n", (int)getpid());
+    int fd[2]; if (pipe2(fd, O_CLOEXEC)) return 1;
+    pid_t src = fork();
+    if (src == 0) { prctl(PR_SET_PDEATHSIG, SIGTERM); dup2(fd[1], 1); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 2); }
+        if (file) execlp("ffmpeg", "ffmpeg", "-loglevel", "quiet", "-re", "-i", file, "-f", "s16le", "-ar", "16000", "-ac", "1", "-", (char *)NULL); else execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=100", (char *)NULL); _exit(127); }
+    close(fd[1]);
+    static short buf[(MAXC + 8) * CH], pre[5][CH]; short ch[CH]; size_t have = 0; int n = 0, np = 0, above = 0, quiet = 0, talk = 0, seen = 0, kids = 0, mute = 0, follow = 0, serial = 0; double floor_db = 0, said = -100, shown = 0;
+    while (!g_end) {
+        struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
+        while (waitpid(-1, &st, WNOHANG) > 0) { kids--; last_row(); }
+        if (pr <= 0) continue;
+        ssize_t r = read(fd[0], (char *)ch + have, sizeof ch - have);
+        if (r <= 0) { if (talk) flush = 1; else break; } else { have += (size_t)r; if (have < sizeof ch) continue; have = 0; got = 1; }
+        if (got) {
+            if (playing()) { said = now(); mute = 1; } else if (mute && now() - said > 0.7) { mute = 0; np = 0; above = 0; }
+            if (mute) { if (talk) flush = 1; light("vl-say", "HOUSE VOICE IS TALKING", 0); }
+            else {
+                double db = adsp_frame_db(ch, CH); seen++;
+                if (seen <= 6) { if (seen == 1 || db < floor_db) floor_db = db; } else if (db < floor_db) floor_db = db; else if (!talk) floor_db += 0.02;
+                double thr = floor_db + 9 > -50 ? floor_db + 9 : -50; int loud = seen > 6 && db > thr, bar = (int)((db - thr) / 2) + 3; if (bar > 12) bar = 12; if (bar < 1) bar = 1;
+                if (!talk) {
+                    memcpy(pre[np++ % 5], ch, sizeof ch); above = loud ? above + 1 : 0;
+                    if (above >= 2) { int k = np < 5 ? np : 5; for (n = 0; n < k; n++) memcpy(buf + n * CH, pre[(np - k + n) % 5], sizeof ch); talk = 1; quiet = 0; follow = now() - said < 12; }
+                } else { memcpy(buf + n++ * CH, ch, sizeof ch); quiet = loud ? 0 : quiet + 1; if (quiet >= 9 || n >= MAXC) flush = 1; }
+                if (talk) { light("vl-hear", "I HEAR A VOICE", loud ? bar : 1); shown = now(); }
+                else if (kids > 0) light("vl-write", "WRITING IT DOWN", 0);
+                else if (now() - shown > 0.5) light("vl-on", "LISTENING - TALK ANY TIME", 0);
+            }
+        }
+        if (flush) {
+            talk = 0; above = 0; np = 0;
+            if (n - quiet >= 6 && kids < 3) {                                                          /* 3 pieces in work at most: a busy room must not pile up jobs */
+                char w[PL + 64]; snprintf(w, sizeof w, "%s/ear/p%d.wav", g_data, serial++);
+                if (adsp_write_wav(w, buf, (long)n * CH, SR) == 0) { pid_t k = fork(); if (k == 0) { signal(SIGTERM, SIG_DFL); close(lk); piece(w, follow); } if (k > 0) kids++; }
+            }
+            n = 0; quiet = 0; if (!got) break;
+        }
+    }
+    kill(src, SIGTERM); while (kids > 0 && file) { int st; pid_t k = wait(&st); if (k < 0) break; if (k != src) kids--; }
+    last_row(); light("vl-off", "MICROPHONE OFF", 0); mic_restore(); if (ftruncate(lk, 0)) return 1;
+    return 0;
+}

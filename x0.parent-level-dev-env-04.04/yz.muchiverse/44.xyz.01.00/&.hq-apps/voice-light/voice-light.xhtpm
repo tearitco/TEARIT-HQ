@@ -1,0 +1,11 @@
+<!-- voice-light.xhtpm - the voice light (2026-12-28): on screen = the microphone is on; closing it turns the microphone off, because the <module> below IS the ear. State: ops/voice_ear.c. -->
+<window label="voice light" class="voice-light-pal database-window no-fullscreen" vars="state/ui.txt">
+  <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
+  <page name="main">
+    <sidebar id="rail" class="vl-rail sidebar"/>
+    <panel id="vl-panel" class="vl-panel">
+      <row class="toolbar vl-row"><item id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" action="void"/></row>
+      <row class="toolbar vl-row"><item id="vlt" class="vl-text no-nav" label="${vl_text}" action="void"/></row>
+    </panel>
+  </page>
+</window>

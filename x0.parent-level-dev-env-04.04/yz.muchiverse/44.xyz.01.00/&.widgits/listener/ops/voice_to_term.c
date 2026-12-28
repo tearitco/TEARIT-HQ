@@ -62,26 +62,7 @@ static int run_to(const char *capture_path, char *const argv[]) { /* fork+exec, 
 /* --mic-level N (2026-12-28): turn the default microphone DOWN to N percent only while the recording window is open, then put the person's own level back. Measured that day in one room with a TV on, same phrase: at 71 percent the input is
  * clipped (mean -3 dB) and whisper heard something else; at 25 and 15 percent it heard every word. A level already at or below N is left alone. The old level is written to <data>/mic_restore.txt BEFORE the change and removed after it is restored,
  * so if a recording is killed half way the next one puts it back first. */
-static char g_mickeep[PL];
-static void mic_set(const char *v) { char *a[] = { "/usr/bin/env", "pactl", "set-source-volume", "@DEFAULT_SOURCE@", (char *)v, NULL }; run_to("/dev/null", a); }
-static void mic_restore(void) {
-    if (!g_mickeep[0]) return;
-    FILE *f = fopen(g_mickeep, "r"); if (!f) return;
-    long v = 0; int ok = fscanf(f, "%ld", &v) == 1; fclose(f);
-    if (ok && v > 0 && v <= 98304) { char s[24]; snprintf(s, sizeof s, "%ld", v); mic_set(s); }
-    unlink(g_mickeep);
-}
-static void mic_lower(int pct, const char *data) {
-    snprintf(g_mickeep, sizeof g_mickeep, "%.4000s/mic_restore.txt", data); mic_restore();
-    char out[PL + 8]; snprintf(out, sizeof out, "%s.q", g_mickeep);
-    char *a[] = { "/usr/bin/env", "LC_ALL=C", "pactl", "get-source-volume", "@DEFAULT_SOURCE@", NULL }; int rc = run_to(out, a);
-    char b[400] = ""; FILE *f = fopen(out, "r"); if (f) { if (!fgets(b, sizeof b, f)) b[0] = 0; fclose(f); }
-    unlink(out); char *c = strchr(b, ':'); if (c) c = strchr(c + 1, ':');                 /* Volume: front-left: 46801 /  71% ... */
-    long v = c ? atol(c + 1) : 0; if (rc != 0 || v <= 0 || v * 100 <= (long)pct * 65536) return;
-    f = fopen(g_mickeep, "w"); if (!f) return;
-    fprintf(f, "%ld\n", v); if (fclose(f) != 0) return;
-    char s[16]; snprintf(s, sizeof s, "%d%%", pct); mic_set(s);
-}
+#include "mic_level.c"
 static void sibling(const char *rel, char *out, size_t cap) { snprintf(out, cap, "%.*s/%s", (int)(strrchr(g_self, '/') - g_self), g_self, rel); }
 static int load_fsm(const char *path) { /* FSM | from | event | next | cue ; '#' comments; a name is [a-z_]+ of at most 23 characters */
     FILE *f = fopen(path, "r"); if (!f) return 0;
@@ -178,6 +159,7 @@ int main(int argc, char **argv) {
         char rawf[PL], ind[PL]; snprintf(rawf, sizeof rawf, "%.1000s/vtt_%d.raw", tmp, (int)getpid()); snprintf(ind, sizeof ind, "%.4000s/listening.txt", dd);
         const char *src = file;
         if (!file) {
+            if (miclvl && mic_busy(dd)) miclvl = 0;
             if (miclvl) { signal(SIGTERM, on_usr1); signal(SIGINT, on_usr1); atexit(mic_restore); mic_lower(miclvl, dd); }   /* a quit during the window ends it early, so the level is always put back */
             FILE *fi = fopen(ind, "w"); if (fi) { fprintf(fi, "%d\n", (int)getpid()); fclose(fi); }
             pid_t p = fork();

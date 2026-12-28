@@ -19,6 +19,7 @@ COPY | &.hq-apps/cli-hq/ops/vt_core.c | pkg/ops/vt_core.c
 COPY | &.hq-apps/cli-hq/ops/cli_font57.inc | pkg/ops/cli_font57.inc
 COPY | &.hq-apps/cli-hq/ops/cli_hq_manager.c | pkg/ops/cli_hq_manager.c
 COPY | &.widgits/listener/ops/voice_to_term.c | &.widgits/listener/ops/voice_to_term.c
+COPY | &.widgits/listener/ops/mic_level.c | &.widgits/listener/ops/mic_level.c
 COPY | &.widgits/listener/ops/+x/listen_capture.+x | &.widgits/listener/ops/+x/listen_capture.+x
 COPY | &.widgits/listener/voice_fsm.pdl | &.widgits/listener/voice_fsm.pdl
 COPY | &.widgits/ui-sounds/ops/+x/ui_cue_op.+x | &.widgits/ui-sounds/ops/+x/ui_cue_op.+x

@@ -123,8 +123,9 @@ int main(int argc, char **argv) {
         char *a2[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", lead_s, wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
+    char mark[PL]; snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } }   /* the always-on ear closes while this names a living process */
     char *a3[] = { (char *)player, (char *)play, NULL };
-    rc = run_to(NULL, a3);
+    rc = run_to(NULL, a3); unlink(mark);
     unlink(wav); unlink(wav2);
     FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | %s\n", (long)time(NULL), voice, m, ms, via_remote ? "remote" : "local"); fclose(f); }
     if (rc != 0) { fprintf(stderr, "voice_say: the player failed (%d)\n", rc); return 1; }

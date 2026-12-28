@@ -16,6 +16,7 @@ MKDIR | pkg/ops/+x
 MKDIR | pkg/state
 MKDIR | data
 COPY | &.widgits/listener/ops/voice_to_term.c | listener/ops/voice_to_term.c
+COPY | &.widgits/listener/ops/mic_level.c | listener/ops/mic_level.c
 COPY | &.widgits/listener/voice_fsm.pdl | listener/voice_fsm.pdl
 COPY | &.widgits/listener/ops/+x/hear.+x | listener/ops/+x/hear.+x
 COPY | &.widgits/listener/ops/+x/listen_capture.+x | listener/ops/+x/listen_capture.+x

@@ -1,0 +1,39 @@
+# voice_talk (2026-12-28): one round of the spoken three-way conversation (agent, a second Claude in a cli-hq tab, the owner). NO sound, NO microphone, NO model: voice_say, voice_to_term and the cli-hq manager are stubs that write one line each to order.txt.
+# The stub partner answers (one end_turn row in its transcript) when it gets Enter. HAND order of a full round: the agent is spoken and typed, the partner is spoken, THEN the microphone opens, then the owner's words are typed and the second answer is spoken.
+RESULTS | ../results/voice_talk.txt
+ENV | LC_ALL | C
+CASE | round
+SCRATCH |
+MKDIR | inst/ops/+x
+MKDIR | ops
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/vt | $HOUSE/&.widgits/listener/ops/voice_talk.c
+EXPECT_EXIT | 0 | compiles-with-Werror
+WRITE | ops/voice_say.+x | #!/bin/sh\necho "SPEAK $2 $6" >> $T/order.txt\nsleep 0.2\necho "END $2" >> $T/order.txt\n
+WRITE | ops/voice_to_term.+x | #!/bin/sh\necho "MIC" >> $T/order.txt\n[ -f $T/quiet ] && exit 3\nprintf '%s' 'go left\\r now'\n
+WRITE | inst/ops/+x/cli_hq_manager.+x | #!/bin/sh\nif [ "$4" = '\\r' ]; then echo ENTER >> $T/typed.txt; [ -f $T/mute ] \p\p echo '{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"EMMA says: Fine, thank you."}]}}' >> $T/log.jsonl; else printf '%s' "$4" >> $T/typed.txt; fi\n
+RUN | chmod | +x | $T/ops/voice_say.+x | $T/ops/voice_to_term.+x | $T/inst/ops/+x/cli_hq_manager.+x
+RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl | --wait-s | 5 | --say | Hello Emma. | --listen | 5
+EXPECT_EXIT | 0 | a-full-round-ends-0
+EXPECT_OUT | PARTNER\pFine, thank you. | HAND-the-answer-comes-from-the-transcript-without-its-name-tag
+EXPECT_HAS | order.txt | SPEAK en-US-GuyNeural Hello Emma. | HAND-the-agent-has-its-own-voice
+EXPECT_HAS | order.txt | SPEAK en-GB-MaisieNeural Fine, thank you. | HAND-the-partner-has-a-different-voice
+RUN | sh | -c | cut -d' ' -f1 $T/order.txt \p paste -sd, -
+EXPECT_OUT_IS | SPEAK,END,SPEAK,END,MIC,SPEAK,END | HAND-never-two-voices-at-once-and-the-microphone-only-opens-in-silence
+EXPECT_HAS | typed.txt | CLAUDE says: Hello Emma.ENTER | HAND-the-partner-is-told-who-speaks
+EXPECT_HAS | typed.txt | OWNER says: go left\\\\r nowENTER | NEGATIVE-a-heard-backslash-is-doubled-so-speech-cannot-press-a-key
+WRITE | quiet | 1\n
+RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl | --wait-s | 5 | --listen | 5
+EXPECT_EXIT | 4 | NEGATIVE-silence-is-reported-and-nothing-is-sent
+RUN | grep | -c | ENTER | $T/typed.txt
+EXPECT_OUT_IS | 2 | NEGATIVE-silence-typed-nothing
+WRITE | mute | 1\n
+RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl | --wait-s | 2 | --say | Still there?
+EXPECT_EXIT | 3 | NEGATIVE-an-old-answer-is-never-taken-for-a-new-one
+RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl
+EXPECT_EXIT | 2 | NEGATIVE-nothing-to-do-is-refused
+RUN | rm | $T/mute | $T/order.txt
+RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl | --wait-s | 5 | --owner | Emma, hello
+EXPECT_EXIT | 0 | words-from-the-ear-get-an-answer
+EXPECT_HAS | typed.txt | OWNER says: Emma, helloENTER | HAND-they-reach-the-partner-as-the-owner
+RUN | grep | -c | MIC | $T/order.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-no-microphone-is-opened

@@ -1,0 +1,30 @@
+# voice_ear (2026-12-28): the always-on ear and its light. NO microphone and NO whisper: --file streams a made sound in real time, `hear` is a stub that says one fixed sentence per call.
+# The sound: 1.5 s quiet noise, 1 s loud tone, 2 s quiet, 1 s loud tone, 2 s quiet. HAND: two pieces, so two rows; the first sentence has the name Emma in it, the second has none; "Emmanuel" is not a name.
+RESULTS | ../results/voice_ear.txt
+ENV | LC_ALL | C
+CASE | ear
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | compiles
+WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; ffmpeg -v error -y -f lavfi -i "$N:d=1.5" -f lavfi -i "sine=f=300:r=16000:d=1" -f lavfi -i "$N:d=2" -f lavfi -i "sine=f=300:r=16000:d=1" -f lavfi -i "$N:d=2" -filter_complex "[0][1][2][3][4]concat=n=5:v=0:a=1" -ac 1 $T/two.wav\n
+RUN | sh | $T/mk.sh
+WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\nif [ $(wc -l < $T/calls.txt) = 1 ]; then echo '[MUSIC] Hey Emma \p can you hear me?'; else echo 'Emmanuel went home.'; fi\n
+WRITE | wake.pdl | WAKE \p emma \p emma\n
+WRITE | watch.sh | # the word arrives as a path, as the renderer passes it\n$T/ear $T/run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh & p=$!\nwhile kill -0 $p 2>/dev/null; do cat $T/ui.txt >> $T/seen.txt 2>/dev/null; sleep 0.1; done\nwait $p\n
+RUN | chmod | +x | $T/hear.sh
+RUN | sh | $T/watch.sh
+EXPECT_EXIT | 0 | the-ear-ends-with-the-file
+RUN | grep | -c | . | $T/data/heard.txt
+EXPECT_OUT_IS | 2 | HAND-two-spoken-pieces-two-rows
+EXPECT_HAS | data/heard.txt | \pemma\pHey Emma   can you hear me? | HAND-the-name-is-found,-[MUSIC]-is-gone,-a-pipe-cannot-break-the-row
+EXPECT_HAS | data/heard.txt | \p-\pEmmanuel went home. | NEGATIVE-a-longer-word-is-not-the-name
+EXPECT_HAS | seen.txt | vl_cls=vl-hear | HAND-the-light-showed-speech
+EXPECT_HAS | seen.txt | vl_cls=vl-on | HAND-the-light-showed-listening
+EXPECT_HAS | ui.txt | MICROPHONE OFF | HAND-the-light-ends-as-off
+RUN | sh | -c | find $T/data -name '*.wav' \p wc -l
+EXPECT_OUT_IS | 0 | NEGATIVE-no-sound-is-kept
+RUN | sh | -c | sleep 9 & echo $! > $T/data/playing.txt; $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh; cat $T/calls.txt \p wc -l
+EXPECT_OUT_IS | 2 | NEGATIVE-while-a-house-voice-plays-nothing-is-heard
+RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 1; $T/ear run --file $T/two.wav --data $T/data --ui $T/u2.txt --hear $T/hear.sh; r=$?; wait; exit $r
+EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
