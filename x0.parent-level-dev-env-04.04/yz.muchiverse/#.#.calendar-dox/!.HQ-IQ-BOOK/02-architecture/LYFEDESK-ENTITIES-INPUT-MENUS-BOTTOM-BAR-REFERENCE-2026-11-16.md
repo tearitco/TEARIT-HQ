@@ -68,3 +68,6 @@ Cursword on the phone is BOTH surfaces like LyfeDesk (a tile on the grid = the p
 - **Trap, first start:** the very first start of a new pal exited within 14 s after ENTITY_PHYMOJI_LOADED, with no error; every later start stayed up. Cause NOT found. Check it is alive and start it again.
 - **Press a bar cell like a click:** run its `tab_N_action` from `#.desktop/strip_ui.txt`: `sh strip_relay.sh 200N <pal folder> <house>`.
 - **Undo:** the entity's own Close, then delete its DESK row and pals folder.
+
+## 10. Menu text you can read (2026-12-28, owner: gold on the light grey was hard to read)
+The body of every non-dock window without its own CSS background (all entity menus) was the theme `bg` plus 48 per channel, whatever the text colour: the owner's `#6b7280` with gold `#eab308` gave `#9ba2b0`, contrast 1.3 to 1. Now `_shared-lib/kh_readable_body.c` keeps that fill when it reaches 4.5 to 1, otherwise it steps away from the text colour until it does (`#434a58` here). The theme file is not changed. Case `readable_body` 6/0; RAN with photos (hs menu before and after, Session Monitor unchanged by eye). Windows opened before the build keep the old fill until reopened. Elements with their own CSS colours are not checked by this rule. Build: `build_core_render.sh` needs an ABSOLUTE path.

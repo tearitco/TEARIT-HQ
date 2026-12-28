@@ -53,6 +53,7 @@
 #include "khtpm_render_core.c" /* real .c, not a header - see that file's own comment */
 #include "khtpm_menu_window.c" /* mw_*: one windowing rule (rows shown, pinned last row, thumb) for every long dropdown */
 #include "khtpm_nav_echo.c" /* nve_text(): nav box = focus mark + typed nav digits, one shared buffer (18.pc-hq/CURSWORD-POSSESSION-DESIGN.md 5d) */
+#include "kh_readable_body.c" /* the fill behind body text, kept readable against the theme text colour (case readable_body) */
 #include "khtpm_reparse_diff.c" /* 2026-09-11 - real keyed tree diff/patch, see 08-roadmap/design-docs/CHTPM-INCREMENTAL-REPARSE-DESIGN.md. Wired in behind g_use_incremental_reparse, OFF by default - see that flag's own declaration comment. */
 /* khtpm_taskbar_manager.h/.c removed 2026-09-01 - real, confirmed dead
  * linkage: ktb_init()/ktb_quit_and_save() (the only reason db-hq mode
@@ -13280,7 +13281,7 @@ static void redraw_body(void) {
         {
             const char *body = (g_drop_highlight && g_drop_highlight_color[0])
                 ? g_drop_highlight_color
-                : kh_shade_hex(g_theme_bg, 48);
+                : kh_readable_body_hex(g_theme_bg, g_theme_fg);
             XSetForeground(dpy, gc, alloc_pixel(body));
             XFillRectangle(dpy, buf, gc, 0, CHROME_H, (unsigned)g_win_w,
                            (unsigned)(g_win_h > CHROME_H ? g_win_h - CHROME_H : 0));
