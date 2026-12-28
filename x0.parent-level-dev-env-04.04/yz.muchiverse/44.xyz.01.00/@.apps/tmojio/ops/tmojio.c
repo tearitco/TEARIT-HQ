@@ -154,7 +154,13 @@ static int write_desk(const char *out, int active) {
     for (int i = 0; i < nu; i++) { int r = u[i].team ? 255 : 40, g = u[i].team ? 140 : 120, b = u[i].team ? 40 : 255; int pat = 1;
         if (u[i].nap) { r = g = 120; b = 130; pat = 0; } else if (i == active) { r = g = b = 250; }
         fprintf(f, "%d %d %d %d %d rig:%s_%s_%d %d %d %d\n", u[i].x, u[i].y, r, g, b, u[i].team ? "orange" : "blue", ROLE[role(&u[i])], i, u[i].idx, u[i].dir, pat); }
-    fclose(f); return rename(tmp, out) == 0;
+    fclose(f); if (rename(tmp, out) != 0) return 0;
+    /* The editor's BOTTOM BAR lists every entity of a desk from `bar.txt` beside events.txt (owner 2026-12-28: "all entities on screen should be in the bottom tb like usual"): one row per Tmoji, TAB-separated `id name x y trigger hp` (id = 7000 + unit: the strip looks a sprite up by this number, and 1, 2, 3 collided with unrelated desk entities that have a sprite, so a Leaf showed a squid, seen 2026-12-28), hp = ko when asleep, low at one heart, else ok. A projection of the same units, rewritten byte for byte with events.txt; nothing reads it back. */
+    size_t ol = strlen(out); if (ol < 10 || strcmp(out + ol - 10, "events.txt")) return 1;
+    char bp[P + 8], bt[P + 16]; snprintf(bp, sizeof bp, "%.*sbar.txt", (int)(ol - 10), out); snprintf(bt, sizeof bt, "%s.tmp", bp); FILE *b = fopen(bt, "w"); if (!b) return 1;
+    for (int i = 0; i < nu; i++) { char nm[16]; snprintf(nm, sizeof nm, "%s", ROLE[role(&u[i])]); if (nm[0] >= 'a' && nm[0] <= 'z') nm[0] = (char)(nm[0] - 32);
+        fprintf(b, "%d\t%s (%s)\t%d\t%d\ton-click\t%s\n", 7000 + i, nm, u[i].team ? "buddy" : "blue", u[i].x, u[i].y, u[i].nap ? "ko" : (u[i].h <= 1 ? "low" : "ok")); }
+    fclose(b); rename(bt, bp); return 1;
 }
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: tmojio <book_dir> <game_dir> <verb> [args]\n"); return 2; }

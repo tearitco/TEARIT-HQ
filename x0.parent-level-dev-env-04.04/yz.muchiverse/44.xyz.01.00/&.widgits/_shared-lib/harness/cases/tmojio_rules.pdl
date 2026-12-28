@@ -84,3 +84,10 @@ RUN | sh | -c | ./t.bin b gF targets 1 \p wc -l
 EXPECT_OUT | 0 | a-tmoji-with-nobody-next-to-it-has-no-targets
 RUN | sh | -c | ./t.bin b gF reach 2 \p wc -l
 EXPECT_OUT | 0 | NEGATIVE-the-orange-side-has-no-reach-on-blues-turn
+# ---- G: the bottom bar lists every Tmoji (bar.txt beside events.txt, owner 2026-12-28). HAND VALUES from the start rows above, before the first run: four Tmojis, each id (7000 + the unit number), name (role capitalised, team), cell, trigger, hp; all at 3 hearts and awake so every hp is ok. Tabs shown as commas.
+RUN | sh | -c | mkdir -p x && ./t.bin b gF desk x/events.txt 0 && tr '\t' ',' < x/bar.txt \p tr '\n' ' '
+EXPECT_OUT | 7000,Flame (blue),3,3,on-click,ok 7001,Helper (blue),0,0,on-click,ok 7002,Leaf (buddy),3,4,on-click,ok 7003,Helper (buddy),6,6,on-click,ok | bar-lists-all-four-tmojis-in-ledger-order
+RUN | sh | -c | wc -l < x/bar.txt
+EXPECT_OUT | 4 | one-bar-row-per-tmoji
+RUN | sh | -c | rm -rf y && mkdir -p y && ./t.bin b gF desk y/ev.txt 0 > /dev/null && ls y \p wc -l
+EXPECT_OUT | 1 | NEGATIVE-a-desk-file-not-named-events-txt-writes-exactly-one-file-no-bar

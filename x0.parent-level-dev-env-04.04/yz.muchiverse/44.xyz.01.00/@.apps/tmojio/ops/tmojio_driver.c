@@ -26,7 +26,7 @@ static volatile int stop_ = 0;
 typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
 static int poss_unit_ = -1;   /* the Tmoji the window possesses (a rig: token, read from the window xelector), -1 = nobody */
-static void close_menus(void); static void take_all(int n);   /* the in-canvas menu (below) */
+static void close_menus(void); static void take_all(int n); static void take(const char *ui, int n);   /* the in-canvas menu (below) */
 static int pend_x = -1, pend_y = -1;   /* Move: the square selected by the first click (the house placer asks a second click on the SAME square to confirm) */
 static int mode_ = 0; static char cur_ui[2400]; static int hl_n, hl_x[64], hl_y[64], hl_t[64];   /* tactics: 0 none, 1 Move (green squares), 2 Skill Boop (red foes); cur_ui = the window that last acted; hl_* = the squares the RULES say are legal now */
 static void hilite_refresh(void); static void open_cmd_menu(const char *ui, int n); static void open_sub_menu(int which);
@@ -189,9 +189,15 @@ static void ctx_close_one(const char *ui) { char sd[Q], p[Q + 20], v[16] = ""; s
 static void close_menus(void) { for (int i = 0; i < nkui; i++) ctx_close_one(kui[i]); }
 static void menu_item(char *o, size_t cap, const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "  <item class=\"tm-row theme-2\" label=\"%s\" action=\"'%s' %s '%s'\"/>\n", label, CTL, cmd, GDIR); strncat(o, b, cap - strlen(o) - 1); }
 static int unit_of(const char *id) { if (strncmp(id, "rig:", 4)) return -1; const char *u2 = strrchr(id, '_'); int n = u2 ? atoi(u2 + 1) : -1; return (n >= 0 && n < nu_) ? n : -1; }
+/* A right click on ANY Tmoji selects it (owner 2026-12-28: "when i right click a new entity it should auto highlight them"): one you can drive is taken (possessed, active, the white frame on it); a buddy or a sleeper gets the free-look frame moved onto its cell and nothing else changes (control stays where it was). The next project() puts the frame back on the Tmoji you drive. */
+static void highlight(const char *ui, int n) {
+    if (n < 0 || n >= nu_) return;
+    if (us[n].team == 0 && !us[n].nap) { take(ui, n); return; }
+    char xp[Q], c[16]; xel_path(ui, xp, sizeof xp); snprintf(c, sizeof c, "%d", us[n].x); kv_put(xp, "pos_x", c); snprintf(c, sizeof c, "%d", us[n].y); kv_put(xp, "pos_y", c); nudge();
+}
 static void open_menu(const char *ui, int bx, int by, const char *id) {
     static char m[4000]; char t[160], c[64], h[16], sd[Q], p[Q + 40], p2[Q + 48]; m[0] = 0; int n = unit_of(id);
-    if (n >= 0 && us[n].team == 0) { open_cmd_menu(ui, n); return; }   /* tactics: your own Tmoji opens its command menu */
+    if (n >= 0) { highlight(ui, n); open_cmd_menu(ui, n); return; }   /* every Tmoji, blue or buddy, is highlighted and opens the SAME menu (owner 2026-12-28) */
     strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n", sizeof m - strlen(m) - 1);
     if (n >= 0) { hearts(h, sizeof h, &us[n]); snprintf(t, sizeof t, "  <text label=\" \"/>\n  <text class=\"ov-line\" label=\"%s %s %s\"/>\n", us[n].role, h, us[n].team ? "(buddy)" : "(blue)"); strncat(m, t, sizeof m - strlen(m) - 1);
         if (us[n].team == 0) { snprintf(c, sizeof c, "take_%d", n); menu_item(m, sizeof m, "Take it", c); snprintf(c, sizeof c, "snack_%d", n); menu_item(m, sizeof m, "Snack", c); }
@@ -222,10 +228,14 @@ static void hilite_refresh(void) {
     put_file(hp, b);
 }
 static void write_menu(const char *ui, const char *m) { char sd[Q], p[Q + 40], p2[Q + 48]; state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx_menu.chtpm", sd); put_file(p, m); snprintf(p2, sizeof p2, "%s/ctx.txt", sd); put_file(p2, "ctx_visible=1\nctx_x=2000\nctx_y=8\ntmojio=1\n"); }
+/* THE ONE TMOJI MENU (owner 2026-12-28: "all entities should have the same menu for now, show their sprite in the ctx + name like on lyfedesk"): every Tmoji, blue or buddy, opens this menu. Header = the house entity-menu shape (pc_entity_ctx.sh: an item `sprite-inline sprite-big` with the unit's own frame, label = its name), then its hearts, then Move / Skills / Items / Wait, which act on the Tmoji you are driving. The sprite is the 48x48 frame (index, facing down, middle step) cropped from the Monster sheet into @.apps/tmojio/sprites; the menu loader reads BGR byte order (the hotbar files are named *-bgr.png for the same reason: RGB files drew red and blue swapped, seen 2026-12-28), so these are BGR files flattened on the menu row colour (the crop itself matched the six chimochio crops pixel for pixel). */
 static void open_cmd_menu(const char *ui, int n) {
-    static char m[4000]; char t[200], h[16]; m[0] = 0; snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); hearts(h, sizeof h, &us[n]);
+    static char m[4000]; char t[700], h[16]; m[0] = 0; snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); hearts(h, sizeof h, &us[n]);
     strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n  <text label=\" \"/>\n", sizeof m - strlen(m) - 1);
-    snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"%s %s  actions %d\"/>\n", us[n].role, h, act_); strncat(m, t, sizeof m - strlen(m) - 1);
+    snprintf(t, sizeof t, "  <item class=\"tm-row sprite-inline sprite-big\" label=\" \" sprite=\"%s/@.apps/tmojio/sprites/Monster_%d_2_1-bgr.png\" action=\"void\"/>\n", HOUSE, us[n].idx); strncat(m, t, sizeof m - strlen(m) - 1);
+    snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"%s  %s %s\"/>\n", CAP(us[n].role), us[n].team ? "buddy" : "blue", h); strncat(m, t, sizeof m - strlen(m) - 1);
+    if (n == active_) snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"actions left %d\"/>\n", act_); else if (active_ >= 0 && active_ < nu_) snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"you drive %s\"/>\n", us[active_].role); else t[0] = 0;
+    strncat(m, t, sizeof m - strlen(m) - 1);
     if (act_ > 0) { menu_item(m, sizeof m, "Move", "cmd_move"); menu_item(m, sizeof m, "Skills", "cmd_skills"); menu_item(m, sizeof m, "Items", "cmd_items"); }
     menu_item(m, sizeof m, "Wait", "cmd_wait"); strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1); write_menu(ui, m);
 }
