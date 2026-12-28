@@ -93,3 +93,35 @@ Open question for the owner: when a Tmoji is possessed, should the hop keys be t
 
 ## 8. Not covered (do not assume)
 In-game sound for a NEW book (only engine references and the video tools were read), the stamp bank on a non-Teario book, whether the palettes bar arms brushes in a book that has no furniture catalog, and the live placer cases (they need a real window and were not re-run).
+
+## 9. What the owner expects of a game's controls and feel, and what building Tmojio's controls taught (2026-12-28; his words are quoted, the rest is RAN unless marked)
+
+**His words, in the order he said them (the whole brief):** "interactive asap (move tmojis, view menus, stats etc), should be playful even if not understood" · "use the in-house xelector / possession to make the pieces even more interactive" · "there's also placing grid etc, use what the house already has, that's your research" · "should be a selector on screen or say who's possessed, there can be text on screen through the hud; look at the rmmc / doom controls better" · "when I right click an entity a context window should pop up like on lyfedesk entities, but in rpg-edit" · "mouse click should highlight the entity, right click should open the in-canvas context menu (not on the desk window, in a canvas-drawn square)" · "put it on the right side, not overlapping the bottom hotbar", "a bit thinner" · "I wanna see real tactics controls, like move, skills, inventory" · "clicking Move should open the move range placer" · "all entities should have the same menu ctx for now, show their sprite in the ctx + name like on lyfedesk" · "when I right click a new entity it should auto highlight them" · "all entities on screen should be in the bottom tb like usual".
+**What that adds up to (the standard to build to):**
+1. **Reuse the house control, never invent one.** Every request above named an existing house mechanism: the xelector and possession, the in-canvas `ctx` overlay, the move-range placer, the bottom bar's entity strip, the HUD feed. I lost time each time I built a stopgap first (a green `hilite.txt` before using the range finder; a hand-made menu before reading `pc_entity_ctx.sh`). Read section 1 to 4 of this doc FIRST, then build only the missing adapter (here: the driver, a `bar.txt`, a `rig:` entity name).
+2. **Every unit must be reachable three ways:** a click (highlight), a right click (the one shared menu), the bottom bar (it lists everything on screen). If a thing is on the board and not in the bar, it is a bug to him.
+3. **The picture is the proof.** He tests in his own window, with his own clicks. A state value, a ledger row or a passing case is not "works"; open the PNG (AGENTS.md "Test the OUTCOME"). I found six visual bugs only by looking: the menu title cut off, a 400 px wide menu, red and blue swapped in a sprite, a squid drawn for a Leaf, a label drawn over a sprite, an empty `[ ]` box where a hidden menu had been.
+4. **Playful and legible beats complete:** the first thing he asked for was something to poke at; the rules op answers "which squares are legal" so the UI highlights only true choices (reach and targets), and Skills / Items list only what exists (Boop, Snack), never fake entries.
+
+**Feel and FX: what exists to reuse, and what Tmojio does NOT have yet (the honest gap):**
+| Feel | Reuse | Tmojio today |
+|---|---|---|
+| A hop that slides, a boop that flashes | events row `pat` animates the frame (section 4); an events row per frame is a projection of the ledger | NOT built: a unit jumps cell to cell with no in-between |
+| Hit flash, damage number, screen shake | `held_stamp_op` style stamp ("an action just happened", stateless) read by the painter | NOT built |
+| Particles (dust on a hop, sparks on a boop) | `particle_op` (7 presets, stateless) | NOT built |
+| Sound (hop, boop, snack, win) | engine sfx references, `sfx_mix_op` (videos only checked) | NOT built; in-game sfx for a new book is unchecked |
+| Selection feedback | xelector frame (free and controlling looks), the move range, the red target tint | BUILT and photographed |
+| Who am I / what can I do | HUD strip and roster, `hud.pdl`, title line with the mode hint | BUILT and photographed |
+| Faces and sprites in menus and the bar | `sprite-inline sprite-big` items, `sprite.csv` folders | menu BUILT (BGR files); the bar shows text and health pips, real faces need a PNG to `sprite.csv` tool (not built) |
+The owner has not yet said what FX he wants for Tmojio; the table is what the house can do, not a decision. Ask him, or follow the kid-friendly, animated, playful brief of the Tmojio design doc, and add every FX as a rule op plus event page plus case (D92), never as painter code that decides anything.
+
+**Traps learned (each cost real time; fix or avoid):**
+- A relay `MOUSE_EVENT` can highlight a nav cell but does NOT run an in-canvas overlay item or produce a canvas click; only a real X pointer does. Simulate a canvas click by writing `<session>/pieces/display/canvas_click.txt` (`cx cy w h`) plus a `CANVAS_CLICK: <btn> cx cy 1` line in `#.desktop/entity_menu_history/<winpid>.txt` plus a `126` nudge, and SAY it was simulated.
+- A menu sprite is read as BGR (the hotbar files end `-bgr.png`), ignores alpha, and needs an absolute path. The strip finds a sprite by a NUMERIC entity id in `#.desktop/entities/<id>`: pick ids that cannot collide (`7000 + n`).
+- The in-canvas menu reparses on a CONTENT change: rewriting `ctx.txt` with the same byte count shows nothing; write tmp and rename, and make the content differ.
+- A window's `hud_ui.txt` is loaded last; a stale one from another book blanks the strip. A window session keeps its OWN copy of every op: an engine or painter fix reaches only a NEW window (or an `mv` over that copy).
+- Never `grep` `ps` args for a process name from the tool shell (it can match the shell; I killed my own once): select by `comm`. Never compile with freetype next to open 3D engine windows: it read 100% busy and the CPU guard closed every editor window (02:01). Stop the engines or use `cpu_gate --stop-engines`.
+- A harness check can pass while unable to fail: `EXPECT_OUT` is a SUBSTRING match, and a scratch folder is not wiped between runs. Mutation-test every new check (break the source, expect a FAIL, restore by hash). I needed three rounds on one check.
+- `sed` edits can silently not apply (a delimiter inside the text): `grep -c` the result every time. `Edit` needs the file read first.
+- Another agent may be committing to the same checkout: stage only your own paths, read `git diff --cached --name-only` before every commit.
+**Not verified:** a real mouse click on a bottom-bar entry (the house `selev` in `petslike_core.c` runs `pc_entity_ctx.sh`, the HOUSE menu, so the shared Tmoji menu is not reached from the bar yet; it needs routing, a shared-C change to ask the owner about) and the bar's `-` / `+` scroll cells.
