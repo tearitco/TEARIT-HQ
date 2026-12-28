@@ -1,12 +1,18 @@
 # World supply and demand: the plan (2026-12-27)
 
-Status: DESIGN ONLY. Nothing in this document is built. Labels: **OWNER** = said by the owner, **READ** = read in a file, **PROPOSAL** = our plan, **OPEN** = not decided.
+Status: step 1 is built (section 8); the rest is design. Labels: **OWNER** = said by the owner, **READ** = read in a file, **PROPOSAL** = our plan, **OPEN** = not decided.
 
 ## 1. The owner's words (OWNER, 2026-12-27)
 
 > "is there no in house plan for this in wsr preferred documentation? i told the other agent supply and demand should be based on a global supply of all goods on planet, from data, and needs of consumers on planet. basic population pool and later they can be used as workers/ realestate customers etc."
 
 So: supply is the planet's real supply of goods, taken from data. Demand is what the planet's consumers need. Consumers start as one population pool. The same people are later workers, real estate customers and more.
+
+**OWNER, same day, after reading the plan:**
+
+> "pop, and planetary resources for w/e universe will be set or default (like civ etc, its gonna be a sligthly bigger game in our hands than classic but we can have 2 modes thats best way 2 handle"
+
+So: people and planetary resources belong to the chosen universe, which the player sets or leaves at the default (as in a civilization game). Our game is somewhat bigger than the reference, and the two live as **two modes**.
 
 ## 2. What was already written (READ)
 
@@ -92,3 +98,15 @@ House rules it must keep: every change to game state is a ledger row (no ghost d
 3. One **world** pool first, or regions or countries from the start?
 4. Real Earth countries, or invented civilizations fed with real totals?
 5. Which goods after the five traded ones?
+
+## 8. Step 1 as built (2026-12-27)
+
+- **Mode:** Game Options, `Economy: Classic / Supply and demand`, and `Universe:`; both apply to the next new game. Classic is unchanged.
+- **Universe file:** `44.xyz.01.00/&.hq-apps/dsr/universe.pdl`: people and growth, and for each of crude oil, gold, silver, wheat and corn the yearly output and use, months of stock, years of reserves, build delay and demand response, with sources. Universes in it: Earth (default), Crowded, Lean, Rich; add a `UNI` line for your own.
+- **Ledger:** a new game copies the chosen universe into `WORLD`, `WFLAT` and `WGOOD` rows, so a saved game keeps its world even if the file changes.
+- **Balance:** `&.widgits/_shared-lib/world_balance.c` (integer, text-included by the desk; meant for WSR preferred too). The five commodity prices head for the price the world's stocks give.
+- **Screen:** World Supply and Demand (under Game Options).
+- **Tested:** desk cases `classic-game-has-no-world` and `supply-*`: the universe reaches the ledger; with half the wheat crop, stock falls from 4.1 to 0.9 months, the price rises from 5.00 to 8.72 and planting goes from 411 to 655 in ten months. A 50-year run of each universe stayed between 0.3x and 3x of the usual prices; Lean runs its mines and wells down and metals roughly double.
+- **Not yet:** companies' earnings do not follow the world; no jobs, wages, homes or regions; money is not yet conserved between buyers and sellers.
+
+Answers to section 7: two modes, and the universe is set or default (questions 1 and 4). Still open: 2 (formula first is what was built), 3 (one world pool is what was built), 5.

@@ -196,3 +196,8 @@ OURS: exercise issues new shares; your net worth counts them only by the amount 
 ## Fund review and tax (2026-12-27)
 From the reference help: every other year very poor results can get the adviser fired and replaced; good results against the market can bring new shares; a fund with over 15% in one hand loses its tax exemption.
 OURS: judged on two years' change in asset value against all operating companies (15 points behind fires, 5 ahead adds a tenth more shares); the new adviser is another insurer by chance (none other, no change); once taxed it stays taxed, on gains only.
+
+## Supply and demand economy (2026-12-27)
+Game Options: `Economy` (dsr_op econ-mode, row ECON|mode|universe), `Universe` (econ-universe, cycles the UNI lines of universe.pdl), `World Supply and Demand` (report-world).
+New with the economy on writes WORLD, WFLAT and WGOOD rows after NEW. Each month: world_balance.c steps the five goods, then prices head for the stock-based fair price. Classic games have no WORLD row and behave as before.
+Fixed: the Restart screen's New Game and Open Saved Game buttons never showed (their flag was also used by Settings and search); it is now show_nw.

@@ -82,7 +82,7 @@ static void saves_dir(const char *pkg, char *out, size_t sz) {
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir>\n"); return 2; }
-    const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[160], path[4096]; const char *why = NULL;
+    const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[900], path[4096]; const char *why = NULL;
     if (!dsr_load(pkg, &d)) { fprintf(stderr, "dsr_op: no companies in %s/companies.pdl\n", pkg); return 1; }
     DsrCo *c = &d.co[d.pick];
     if (!strcmp(verb, "show")) {
@@ -117,6 +117,12 @@ int main(int argc, char **argv) {
             if (!why && k > 0) { FILE *f = fopen(cur, "w"); if (f) { fprintf(f, "%d\n", k); fclose(f); } }
             if (!why) snprintf(row, sizeof(row), "%s|%d", load ? "LOADED" : "SAVED", k);
         }
+    }
+    else if (!strcmp(verb, "econ-mode") || !strcmp(verb, "econ-universe")) {      /* the economy and universe the next new game starts with */
+        char up[4096], un[16]; snprintf(up, sizeof(up), "%s/universe.pdl", pkg);
+        int mode = verb[5] == 'm' ? !d.econ_next : d.econ_next;
+        if (!wb_next_universe(up, verb[5] == 'u' ? d.uni_next : "", un, sizeof(un))) why = "There is no universe.pdl beside the desk.";
+        else { if (verb[5] == 'm' && d.uni_next[0]) snprintf(un, sizeof(un), "%s", d.uni_next); snprintf(row, sizeof(row), "ECON|%d|%s", mode, un); }
     }
     else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, all */
         int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.all ? d.all : 1;
@@ -319,6 +325,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "month")) snprintf(row, sizeof(row), "TICK|%lld", d.month + 1);
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
     if (d.out && !why && !dsr_stays(row)) why = "You are bankrupt. File: Restart, or Open a saved game.";
+    if (!why && !strcmp(verb, "new") && d.econ_next) {      /* the world is written into the new game's ledger, after NEW */
+        char up[4096]; size_t l = strlen(row); snprintf(up, sizeof(up), "%s/universe.pdl", pkg); row[l++] = '\n';
+        if (!wb_universe_rows(up, d.uni_next, row + l, sizeof(row) - l)) why = "universe.pdl is missing or incomplete.";
+    }
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     if (!why && !strcmp(verb, "new")) { char dir[4096], bak[4200]; saves_dir(pkg, dir, sizeof dir); snprintf(bak, sizeof bak, "%s/before.txt", dir); copy_file(path, bak); }

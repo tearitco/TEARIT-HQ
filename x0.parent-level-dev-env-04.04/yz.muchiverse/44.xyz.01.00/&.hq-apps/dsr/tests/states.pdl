@@ -23,6 +23,10 @@ STATE | greenmail | @CASH=500000000 @BOTS=0 buy*5 pick-PEPR buy*3 fin-contrib*50
 STATE | antitrust | @CASH=500000000 @BOTS=0 pick-KILN buy*3 fin-contrib*50
 STATE | reserve | @CASH=500000000 buy*10 ot-less
 STATE | putmoney | pick-PEPR put-12 end-turn*60
+# the Supply and demand economy: a new game, one well on, and a lean universe much later
+STATE | world | econ-mode new
+STATE | worldlate | @CASH=500000000 econ-mode new buy*2 fbuy-0 fbuy-3 call-12 end-turn*150
+STATE | worldlean | econ-mode econ-universe econ-universe new fbuy-1 end-turn*250
 # actions whose names the page fills in while running
 STATE | switches | @CASH=500000000 set-0 set-1 set-3 set-4 set-5 set-6 set-7 set-8 set-9 buy*5 call-12 fbuy-1 abuy-2 fsell-2 end-turn*120
 STATE | offers | @CASH=500000000 buy*5 sale-stock sale-assets

@@ -1205,3 +1205,86 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | price=2142 | gains-are-taxed-once-one-holder-passes-15-percent
+CASE    | classic-game-has-no-world
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | NEW | a-new-game
+EXPECT_LACKS | state/ledger.txt | WORLD | classic-writes-no-world-rows
+CASE    | supply-game-records-its-world
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | econ-mode | $T
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | WORLD\pEarth\p8231 | the-universe-is-written-into-the-ledger
+EXPECT_HAS | state/ledger.txt | WGOOD\p3\p844\p822 | with-each-good
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-world | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | BILLION PEOPLE | the-screen-shows-the-world
+EXPECT_LACKS | state/ui.txt | SHORT | earth-is-not-short-of-anything
+CASE    | supply-half-the-wheat-runs-short
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+WRITE | universe.pdl | PEOPLE \p 8231 \p 85 \p 55\nGOOD \p 0 \p Crude \p 38862 \p 38248 \p 20 \p 455 \p 36 \p 100\nGOOD \p 1 \p Gold \p 3300 \p 3300 \p 120 \p 200 \p 60 \p 500\nGOOD \p 2 \p Silver \p 26000 \p 26000 \p 120 \p 235 \p 60 \p 400\nGOOD \p 3 \p Wheat \p 411 \p 822 \p 41 \p 0 \p 12 \p 150\nGOOD \p 4 \p Corn \p 1335 \p 1322 \p 28 \p 0 \p 12 \p 200\nUNI \p Earth \p 1000 \p 1000 \p 1000 \p 80\n
+RUN | $T/op | econ-mode | $T
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-world | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | Wheat 655 / 744, 0.9 mo, 8.72 | half-the-wheat-drains-stock-raises-price-and-brings-more-planting
+CASE    | supply-universe-can-be-chosen
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | econ-mode | $T
+RUN | $T/op | econ-universe | $T
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | WORLD\pCrowded\p8231\p1500 | the-next-universe-in-the-file
+CASE    | supply-without-a-universe-file-is-refused
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | econ-mode | $T
+EXPECT_EXIT | 3 | refused
+CASE    | restart-screen-has-its-buttons
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | report-start | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | show_nw=1 | new-game-and-open-are-offered

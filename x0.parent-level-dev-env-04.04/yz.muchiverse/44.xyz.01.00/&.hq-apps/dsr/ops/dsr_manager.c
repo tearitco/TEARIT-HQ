@@ -425,9 +425,18 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "GAME OPTIONS";
         LINE("Next new game starts with %d companies (Companies button).", d->next_n);
         LINE("Ticker speed %d (Settings button).", d->speed);
+        LINE("Next economy: %s%s%s.", d->econ_next ? "Supply and demand, " : "Classic", d->econ_next ? d->uni_next : "", d->econ_next ? " universe" : "");
         LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
     
-} else if (!strcmp(d->report, "settings")) {
+} else if (!strcmp(d->report, "world")) {      /* supply and demand, one line a good: a year's rate, stock, price */
+        static char t[64]; *title = "WORLD SUPPLY AND DEMAND";
+        if (!d->w.on) { LINE("This game has the classic economy."); LINE("Game Options: choose Supply and demand, then New."); }
+        else { const WbWorld *w = &d->w; snprintf(t, sizeof(t), "%s: %lld.%02lld BILLION PEOPLE", w->name, w->people_k / 1000000, w->people_k / 10000 % 100); *title = t;
+            LINE("Made / used a year, months of stock, price:");
+            for (int k = 0; k < WB_GOODS; k++) { const WbGood *g = &w->g[k]; long long made = g->use0 * g->sup / 1000, used = g->use0 * g->dem / 1000, cov = g->stock * 10 / g->dem;
+                LINE("%s %lld / %lld, %lld.%lld mo, %s%s", dsr_kind[k].name, made, used, cov / 10, cov % 10, money(d->ap[k]), g->short_now ? " SHORT" : ""); }
+            LINE("Oil m barrels; metals tonnes; grain m tonnes."); }
+    } else if (!strcmp(d->report, "settings")) {
         *title = "SETTINGS";
         LINE("Press to change. The look changes colours only.");
     } else if (!strncmp(d->report, "help", 4)) {
@@ -551,7 +560,7 @@ static void publish(const char *pkg) {
     { int af = 0; if (!strcmp(d.report, "manage") && dsr_control(&d, c) && dsr_advises(&d, c)) for (int i = 0; i < d.n && !af; i++) if (d.co[i].kind == 3 && !strcmp(d.co[i].adviser, c->tick)) af = d.co[i].afee;
       off += (size_t)snprintf(body + off, sizeof(body) - off, "show_af=%d\nafee=%d.%d%%\n", af > 0, af / 10, af % 10); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strncmp(d.report, "saveas", 6), !strncmp(d.report, "opengame", 8));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wl=%d\nshow_st=%d\nshow_qt=%d\n", !strcmp(d.report, "welcome"), !strcmp(d.report, "start"), !strcmp(d.report, "quit"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wl=%d\nshow_nw=%d\nshow_qt=%d\n", !strcmp(d.report, "welcome"), !strcmp(d.report, "start"), !strcmp(d.report, "quit"));
     int sp0 = !strncmp(d.report, "saveas", 6) ? atoi(d.report + 6) : !strncmp(d.report, "opengame", 8) ? atoi(d.report + 8) : 0; if (sp0 < 0 || sp0 > 6) sp0 = 0;      /* fifty numbers, eight a page */
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sa_next=report-saveas%d\nog_next=report-opengame%d\n", (sp0 + 1) % 7, (sp0 + 1) % 7);
     for (int k = 1; k <= 8; k++) {      /* each number says when it was saved */
@@ -639,6 +648,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "pilot=%s\n", !dsr_control(&d, c) ? "Off" : c->ceo ? "Off, you are CEO" : dsr_piloted(&d, c) ? "On" : "Off");
     }
 off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsweep_name=%s\nshow_st=%d\n", cls[d.look], looks[d.look], d.sweep ? "Yes" : "No", !strcmp(d.report, "settings"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_go=%d\necon_name=%s\nuni_name=%s\n", !strcmp(d.report, "gameopt"), d.econ_next ? "Supply and demand" : "Classic", d.uni_next[0] ? d.uni_next : "Earth");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7) && c->kind != 3, !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB];

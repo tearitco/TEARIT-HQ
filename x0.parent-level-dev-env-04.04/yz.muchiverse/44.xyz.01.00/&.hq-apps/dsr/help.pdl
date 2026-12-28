@@ -175,5 +175,14 @@ LINE | Sell Call or Sell Put with none held opens the
 LINE | short list. You are paid now and owe the gain
 LINE | if it ends in the money. Limit: twice your net
 LINE | worth. Under a third, it is bought back for you.
-TOPIC | Not built yet
-LINE | Exchange-traded funds and their advisor fee.
+PAGE
+TOPIC | Supply and demand economy
+LINE | Game Options: set Economy and Universe, then New.
+LINE | Crude, gold, silver, wheat and corn then follow the
+LINE | world: people use them, capacity makes them, and
+LINE | what is left over is stock. Low stock, high price.
+LINE | High price brings more capacity, after a delay.
+LINE | Mines and oil wells run down their reserves.
+LINE | Harvests differ by year. universe.pdl holds the
+LINE | numbers; you can add your own universe there.
+LINE | World Supply and Demand (Game Options) shows it.

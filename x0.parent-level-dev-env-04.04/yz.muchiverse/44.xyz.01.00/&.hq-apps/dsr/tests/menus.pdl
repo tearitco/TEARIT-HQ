@@ -6,3 +6,5 @@ MENU | show_mi | Borrow Money; Repay Loan; Stock Split; Reverse Split; Name Chan
 MENU | show_bs | LBO; Buy Corporate Assets; Sell Corporate Assets; Trade Futures; Trade Commodities; Call and Put Options
 MENU | show_gn | Industrial Growth Rates; Market Share; Industry Projection; Industry Summary; Economic Statistics; Interest Rates; View News; Who's Ahead?; Most Cash; Largest Tax Losses; Largest Market Cap; Database Search; Who Owns What?
 MENU | show_st | Ticker speed; Look; Sweep Cash to Repay Loan?; Select Law Firm; Suppress Popups; Suppress Earn Rept.; AutoSave; Exercise Options?; Make Physical Delivery?; Take Physical Delivery?; Stock Chart Size; AutoAdd To StreamList; AutoPilot
+MENU | show_go | Economy; Universe; World Supply and Demand
+MENU | show_nw | New Game; Open Saved Game

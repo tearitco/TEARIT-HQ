@@ -15,6 +15,7 @@
 #define DSR_MAX 40
 #define DSR_HIST 96
 #define DSR_NOPT 24
+#include "../../../&.widgits/_shared-lib/world_balance.c"      /* the Supply and demand economy */
 #define DSR_NFLT 13       /* database search tests: 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded, 12 next quarter. Ledger rows FILT|n keep their numbers */
 #define DSR_NESO 24       /* your executive stock options */
 #define DSR_NCOPT 32      /* options companies have sold */
@@ -35,6 +36,7 @@ typedef struct {
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
     DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    int econ_next; char uni_next[16]; WbWorld w;      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
 } Dsr;
 
@@ -296,12 +298,14 @@ static long long dsr_after_tax(const Dsr *d, long long earned) { return d->gov[0
 static void dsr_saleday(Dsr *d);
 static void dsr_quarter(Dsr *d);
 static void dsr_note(Dsr *d);
-static void dsr_goods_move(Dsr *d, unsigned long long salt, long long span) {
+static void dsr_goods_move(Dsr *d, unsigned long long salt, long long span, int pull) {
     long long was[DSR_NFUT]; memcpy(was, d->ap, sizeof(was));
     for (int k = 0; k < DSR_NA; k++) {
         unsigned long long r = dsr_mix((unsigned long long)d->seed * 31ULL + salt * 101ULL + (unsigned long long)k);
         long long s = dsr_kind[k].coupon ? span / 4 + 1 : span, n = (long long)(r % (unsigned long long)(2 * s + 1)) - s;
-        d->ap[k] += (dsr_kind[k].base - d->ap[k]) / 50 + d->ap[k] * n / 1000; if (d->ap[k] < 1) d->ap[k] = 1;
+        long long to = dsr_kind[k].base; int by = 50;
+        if (d->w.on && k < DSR_NFUT) { to = to * d->w.g[k].fair / 1000; by = pull; n /= 3; }      /* the world's stocks set where the price heads */
+        d->ap[k] += (to - d->ap[k]) / by + d->ap[k] * n / 1000; if (d->ap[k] < 1) d->ap[k] = 1;
     }
     dsr_govbonds(d);
     dsr_mark(d, was);
@@ -311,7 +315,7 @@ static void dsr_books_open(DsrCo *c);      /* a bank or insurer starts with its 
 static void dsr_lend_open(Dsr *d);
 /* a new game with the first n companies (0 or too many = all of them). */
 static void dsr_reset(Dsr *d, long long n) {
-    d->n = n > 0 && n < d->all ? (int)n : d->all;
+    d->n = n > 0 && n < d->all ? (int)n : d->all; memset(&d->w, 0, sizeof(d->w));
     for (int i = 0; i < d->all; i++) { DsrCo *c = &d->co[i]; if (!c->tick0[0]) { memcpy(c->tick0, c->tick, sizeof c->tick); memcpy(c->name0, c->name, sizeof c->name); } else { memcpy(c->tick, c->tick0, sizeof c->tick); memcpy(c->name, c->name0, sizeof c->name); } c->bq = c->ofq = c->aof = 0; c->pilot = 0; }
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->eso, 0, sizeof(d->eso)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
@@ -614,7 +618,8 @@ static void dsr_month(Dsr *d) {
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i];      /* swaps: the difference changes hands each month until the term ends */
         if (!c->swleft || !c->shares) continue;
         c->book += dsr_after_tax(d, dsr_swpay(d, c, 1) / c->shares); if (c->book < 1) c->book = 1; c->swleft--; }
-    dsr_goods_move(d, (unsigned long long)d->month * 40ULL, d->noise);
+    if (d->w.on) { long long pm[DSR_NFUT]; for (int k = 0; k < DSR_NFUT; k++) pm[k] = d->ap[k] * 1000 / dsr_kind[k].base; wb_month(&d->w, d->month, (unsigned long long)d->seed, pm); }
+    dsr_goods_move(d, (unsigned long long)d->month * 40ULL, d->noise, 4);
     for (int k = 0; k < DSR_NA; k++) { long long i = d->ah[k] * dsr_kind[k].base * dsr_kind[k].coupon / 1200; d->cash += i; d->intr += i; }      /* bond interest */
     long long due = d->debt * d->rate / 120000;
     if (d->cash >= due) d->cash -= due; else { d->debt += due - d->cash; d->cash = 0; }
@@ -636,7 +641,7 @@ static void dsr_month(Dsr *d) {
 static void dsr_day(Dsr *d) {
     d->day++;
     if (d->month % 3 == 1 && d->day == 15) dsr_lose(d);
-    dsr_goods_move(d, (unsigned long long)d->month * 40ULL + (unsigned long long)d->day, d->noise / 5 + 1);
+    dsr_goods_move(d, (unsigned long long)d->month * 40ULL + (unsigned long long)d->day, d->noise / 5 + 1, 30);
     for (int i = 0; i < d->n; i++) {
         DsrCo *c = &d->co[i];
         unsigned long long r = dsr_mix((unsigned long long)d->seed * 7777777ULL + (unsigned long long)d->month * 977ULL + (unsigned long long)d->day * 53ULL + (unsigned long long)i);
@@ -995,7 +1000,7 @@ static void dsr_trust(Dsr *d, int a) {
 
 /* once you are out, only looking, saving, opening and a new game still work */
 static int dsr_stays(const char *ln) {
-    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off"};
+    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|"};
     for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
     return 0;
 }
@@ -1074,7 +1079,9 @@ static int dsr_load(const char *pkg, Dsr *d) {
         { char at[12], sym[12], nm[48]; if (sscanf(ln, "RENAME|%11[^|]|%11[^|]|%47[^|\r\n]", at, sym, nm) == 3) { int i = dsr_find(d, at), j = dsr_find(d, sym); if (i >= 0 && (j < 0 || j == i) && dsr_control(d, &d->co[i])) { snprintf(d->co[i].tick, sizeof d->co[i].tick, "%s", sym); snprintf(d->co[i].name, sizeof d->co[i].name, "%s", nm); snprintf(d->last, sizeof(d->last), "%s is now %s (%s).", at, nm, sym); } continue; } }
         if (sscanf(ln, "SWEEP|%lld", &qty) == 1) { d->sweep = qty != 0; snprintf(d->last, sizeof(d->last), "Sweep cash to repay loan: %s.", d->sweep ? "Yes" : "No"); continue; }
         if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
-        if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty); d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        { char un[16]; int em; if (sscanf(ln, "ECON|%d|%15[^|\r\n]", &em, un) == 2) { d->econ_next = em == 1; snprintf(d->uni_next, sizeof(d->uni_next), "%s", un); snprintf(d->last, sizeof(d->last), "Next new game: %s.", d->econ_next ? "Supply and demand" : "Classic"); continue; } }
+        if (wb_row(&d->w, ln)) continue;
         if (sscanf(ln, "FILT|%lld", &qty) == 1) { if (qty < 0) memset(d->flt, 0, sizeof(d->flt)); else if (qty < DSR_NFLT) d->flt[qty] = (d->flt[qty] + 1) % dsr_fltn((int)qty); continue; }
         if (sscanf(ln, "LOOK|%lld", &qty) == 1) { if (qty >= 0 && qty < 4) d->look = (int)qty; continue; }      /* colours only */
         if (!strncmp(ln, "VIEW|", 5)) { d->mid = ln[5] == 'm'; continue; }
