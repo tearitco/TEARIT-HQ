@@ -9682,6 +9682,15 @@ static int kh_nav_item_at(int px, int py) {
     }
     return 0;
 }
+/* A menu row or a button bar can lie ON the board picture (class canvas-overlay-*). Its click is its own: telling the board as well made Tmojio's "Move" also mean "hop to the water behind the menu", which closed the menu before Move ran (owner, 2026-12-28). The canvas itself may be a nav item in some layouts, so it does not count. */
+static int kh_canvas_covered(int px, int py) {
+    Elem *cv = kh_canvas_at(px, py);
+    for (int i = 0; i < g_n_nav; i++) {
+        Elem *it = g_nav[i];
+        if (it && it != cv && it->w > 0 && px >= it->x && px < it->x + it->w && py >= it->y && py < it->y + it->h) return 1;
+    }
+    return 0;
+}
 static void kh_publish_canvas_click(int px, int py, int button) {
     Elem *cv = kh_canvas_at(px, py);
     if (!cv || cv->w < 1 || cv->h < 1) return;
@@ -16492,7 +16501,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                     /* The board window is not managed-focus, so the old
                      * gate never wrote pchq_canvas_click.txt and the
                      * debug click line stayed "-". */
-                    kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
+                    if (!kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
                     g_canvas_drag = (ev->xbutton.button == 1 && !kh_nav_item_at(ev->xbutton.x, ev->xbutton.y));
                     g_canvas_drag_px = ev->xbutton.x; g_canvas_drag_py = ev->xbutton.y;
                 }

@@ -86,7 +86,21 @@ static void sweep(const char *tmp) {
 /* turn taking (2026-12-28, owner: "make a sound come before it ... and when you're listening, so I don't overlap you"): wait until the ear says nobody is talking (at most 10 s: a television never stops), chime, speak, chime "your turn".
  * The two chimes are the house cues mic_done (I am about to speak) and mic_on (now you): CUE rows of ui_sounds.pdl, made once into <data>/cue_<name>.wav; a missing one is silence, never an error. */
 static int someone_talks(const char *dd) { char p[PL]; long pid = 0; snprintf(p, sizeof p, "%.4000s/talking.txt", dd); FILE *f = fopen(p, "r"); if (!f) return 0; if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); return pid > 1 && kill((pid_t)pid, 0) == 0; }
-static void wait_turn(const char *dd) { int calm = 0; for (int i = 0; i < 100 && calm < 6; i++) { calm = someone_talks(dd) ? 0 : calm + 1; if (calm < 6) usleep(100000); } }
+static int wait_turn(const char *dd) { int calm = 0, talked = 0; for (int i = 0; i < 100 && calm < 6; i++) { if (someone_talks(dd)) { calm = 0; talked = 1; } else calm++; if (calm < 6) usleep(100000); } return talked; }
+/* --answers EPOCH (2026-12-28, owner: "it should drop the old idea when you speak again"): the line answers what was heard up to EPOCH (the time in the newest heard.txt row the speaker had read). If a person has said something newer, or starts to talk while the voice waits for its turn, the line is dropped: no sound, no row in the chat, exit 7, and the speaker answers the newer words instead.
+ * The chat row is written at the moment of speaking, not before, so the window never shows a line that was not said. */
+static long g_answers; static const char *g_as;
+static int newer_speech(const char *dd) {
+    char p[PL], l[1200]; long e; int hit = 0; snprintf(p, sizeof p, "%.4000s/heard.txt", dd); FILE *f = fopen(p, "r"); if (!f) return 0;
+    while (fgets(l, sizeof l, f)) { char *b = strchr(l, '|'); if (b && sscanf(l, "%ld", &e) == 1 && e > g_answers && strncmp(b + 1, "said-", 5)) hit = 1; }
+    fclose(f); return hit;
+}
+static void say_row(const char *dd, const char *text) {      /* --as opus: one row for the chat history, in the file the ear writes */
+    if (!g_as) return;
+    char hp[PL], lk[PL]; snprintf(hp, sizeof hp, "%.4000s/heard.txt", dd); snprintf(lk, sizeof lk, "%.4000s/heard.lock", dd); int hl = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (hl >= 0) flock(hl, LOCK_EX);
+    FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), g_as, text); fclose(hf); }
+    if (hl >= 0) close(hl);
+}
 static void chime(const char *dd, const char *player, const char *name) { char p[PL]; snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name); if (access(p, R_OK) != 0) return; char *a[] = { (char *)player, p, NULL }; run_to(NULL, a); }
 /* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
  * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
@@ -111,7 +125,11 @@ static int fast(const char *self, const char *text, const char *voice, const cha
     for (i = 0; i < n; i++) {
         int st = 1; if (kid[i] < 0 || waitpid(kid[i], &st, 0) < 0 || st != 0) { bad++; unlink(w[i]); continue; }
         if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
-        if (mine && !i) wait_turn(dd);
+        if (mine && !i) {
+            int talked = wait_turn(dd);
+            if (g_answers && (talked || newer_speech(dd))) { for (int j = 0; j < n; j++) { if (j > i) waitpid(kid[j], &st, 0); unlink(w[j]); } FILE *f = fopen(led, "a"); if (f) { fprintf(f, "DROP | %ld | newer speech\n", (long)time(NULL)); fclose(f); } fprintf(stderr, "voice_say: someone spoke since, line dropped\n"); return 7; }
+            say_row(dd, text);
+        }
         if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!i) chime(dd, player, "before"); char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
         unlink(w[i]);
     }
@@ -144,10 +162,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--volume") && i + 1 < argc) vol = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--as") && i + 1 < argc) as = argv[++i];
         else if (!strcmp(argv[i], "--deeper") && i + 1 < argc) setenv("VOICE_DEEPER", argv[++i], 1);      /* percent lower in pitch, same speed */
+        else if (!strcmp(argv[i], "--answers") && i + 1 < argc) g_answers = atol(argv[++i]);
         else if (!strcmp(argv[i], "--soft")) setenv("VOICE_SOFT", "1", 1);      /* a little slower and less sharp (owner, for Sonnet, 2026-12-28); the copies of --fast inherit it */
         else if (!strcmp(argv[i], "--fast")) quick = 1;
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) outwav = argv[++i];
-        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--soft] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
+        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--answers EPOCH] [--soft] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
     }
     if (!outwav) voice = speaker(voice);
     if (maxc < 20 || maxc > 2000 || lead < 0 || lead > 5000) { fprintf(stderr, "voice_say: --max-chars 20..2000, --lead-ms 0..5000\n"); return 2; }
@@ -161,11 +180,9 @@ int main(int argc, char **argv) {
     if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
     if (tts) snprintf(runner, sizeof runner, "%.4000s", tts); else snprintf(runner, sizeof runner, "%.*s/../../../../@.apps/pet-trainer/ops/pet_tts_local.py", (int)(strrchr(self, '/') - self), self);
-    if (as && !outwav) {                                       /* --as opus: one row for the chat history, in the file the ear writes */
-        char hp[PL], lk[PL]; snprintf(hp, sizeof hp, "%.4000s/heard.txt", dd); snprintf(lk, sizeof lk, "%.4000s/heard.lock", dd); int hl = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (hl >= 0) flock(hl, LOCK_EX);
-        FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), as, out); fclose(hf); }
-        if (hl >= 0) close(hl);
-    }
+    if (as && !outwav) g_as = as;
+    if (g_answers && !outwav && newer_speech(dd)) { fprintf(stderr, "voice_say: someone spoke since, line dropped\n"); return 7; }   /* before any work is done */
+    if (!quick && !outwav) say_row(dd, out);
     { const char *st = getenv("TMPDIR"); if (!outwav) sweep(st ? st : "/tmp"); }
     if (quick && lead == 600) lead = 1000;                           /* and it needs longer to wake than 0.6 s */
     if (quick) return fast(self, out, voice, dd, tts, player, remote, no_remote, lead, vol);

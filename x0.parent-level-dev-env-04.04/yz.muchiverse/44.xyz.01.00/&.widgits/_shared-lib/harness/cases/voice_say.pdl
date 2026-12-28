@@ -107,4 +107,16 @@ RUN | $T/voice_say.+x | --player | $T/player.sh | --data | $T/data | --text | Co
 EXPECT_EXIT | 0 | the-config-file-host-is-used-with-no-flags
 EXPECT_FILE | ssh_in.txt | Config host speaks. | HAND-the-config-host-got-the-text
 EXPECT_EXISTS | played.wav | the-config-host-tone-was-played
+# --answers EPOCH (2026-12-28): a person said something newer than what the line answers = no sound, no chat row, exit 7
+RUN | rm | -f | $T/played.wav | $T/data/remote_tts.txt
+WRITE | data/heard.txt | 100|-|first words\n200|-|newer words\n
+RUN | $T/voice_say.+x | --fast | --as | opus | --answers | 100 | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | An old idea.
+EXPECT_EXIT | 7 | HAND-a-newer-sentence-drops-the-line
+EXPECT_NOFILE | played.wav | a-dropped-line-makes-no-sound
+RUN | grep | -c | An old idea | $T/data/heard.txt
+EXPECT_EXIT | 1 | a-dropped-line-is-not-in-the-chat
+RUN | $T/voice_say.+x | --fast | --as | opus | --answers | 200 | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | A fresh idea.
+EXPECT_EXIT | 0 | an-answer-to-the-newest-sentence-is-spoken
+RUN | grep | -c | said-opus | $T/data/heard.txt
+EXPECT_EXIT | 0 | and-it-is-in-the-chat
 CLEAN |
