@@ -9,6 +9,14 @@
 ROOT="${1:-}"
 [ -n "$ROOT" ] && [ -d "$ROOT" ] || { echo "dump_board_frame: need the board project root" >&2; exit 1; }
 
+# Owner 2026-12-28: "does pressing ' dump a png of the screen to my p desktop folder yet". After every successful dump keep a TIMESTAMPED copy in ~/Desktop/p (override: BOARD_DUMP_DIR). The folder is the owner's: it is used only when it already exists, never created here. /tmp/entity-menu-frame.png stays the latest-dump path other tools read.
+keep_copy() {
+    D="${BOARD_DUMP_DIR:-$HOME/Desktop/p}"
+    [ -d "$D" ] && [ -f /tmp/entity-menu-frame.png ] || return 0
+    cp /tmp/entity-menu-frame.png "$D/board-$(date +%Y%m%d-%H%M%S).png" 2>/dev/null && echo "kept: $D/board-$(date +%Y%m%d-%H%M%S).png" >> /tmp/entity-menu-frame.log
+    return 0
+}
+
 HOST=""
 [ -f "$ROOT/pieces/system/real_project_root.txt" ] && HOST="$(head -n1 "$ROOT/pieces/system/real_project_root.txt" 2>/dev/null)"
 case "$HOST" in
@@ -28,7 +36,7 @@ case "$HOST" in
                             WIN="${WIN%%|*}"
                             if [ -n "$WIN" ] && DISPLAY="${DISPLAY:-:0}" "$DUMP" "$WIN" /tmp/entity-menu-frame.png >/tmp/entity-menu-frame.log 2>&1; then
                                 printf 'ok=1 png=/tmp/entity-menu-frame.png source=editor-window win=%s host=%s\n' "$WIN" "$HOST" > /tmp/entity-menu-frame.png.receipt.txt
-                                exit 0
+                                keep_copy; exit 0
                             fi
                             ;;
                         esac
@@ -61,7 +69,7 @@ if [ -n "${HOUSE:-}" ] && [ -x "$DUMP" ]; then
         WIN="${WIN%%|*}"
         if [ -n "$WIN" ] && DISPLAY="${DISPLAY:-:0}" "$DUMP" "$WIN" /tmp/entity-menu-frame.png >/tmp/entity-menu-frame.log 2>&1; then
             printf 'ok=1 png=/tmp/entity-menu-frame.png source=board-window win=%s title=%s\n' "$WIN" "$TITLE" > /tmp/entity-menu-frame.png.receipt.txt
-            exit 0
+            keep_copy; exit 0
         fi
     done
 fi
@@ -95,3 +103,4 @@ pathlib.Path("/tmp/entity-menu-frame.png.receipt.txt").write_text(
     "ok=1 png=/tmp/entity-menu-frame.png w=%d h=%d t=%d source=%s\n" % (w, h, int(time.time()), src))
 print("ok /tmp/entity-menu-frame.png %dx%d" % (w, h))
 PY
+keep_copy
