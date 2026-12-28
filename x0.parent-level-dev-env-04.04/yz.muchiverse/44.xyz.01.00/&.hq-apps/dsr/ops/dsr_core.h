@@ -1227,11 +1227,12 @@ static int dsr_load(const char *pkg, Dsr *d) {
           if (sscanf(ln, "OPTX|%d|%c", &n, &ty) == 2) { if (n < 0 || n >= DSR_NOPT || !d->opt[n].on || (ty != 'S' && ty != 'E')) continue;
               long long got = ty == 'E' ? dsr_intrinsic(d, n) * d->opt[n].qty : dsr_optval(d, n); if (ty == 'E' && !got) continue; got -= (got < 0 ? -got : got) * d->fee / 1000;      /* the fee hurts either way */
               dsr_gain(d, got - d->opt[n].cost, d->month); dsr_cash(d, got); d->opt[n].on = 0; snprintf(d->last, sizeof(d->last), "%s the %s option for %lld.%02lld.", ty == 'E' ? "Exercised" : got < 0 ? "Bought back" : "Sold", d->co[d->opt[n].co].tick, (got < 0 ? -got : got) / 100, (got < 0 ? -got : got) % 100); continue; }      /* "Bought back" already says which way the money went */
-          if (sscanf(ln, "FUT|%d|%lld|%lld", &n, &q, &pr) == 3) { if (n < 0 || n >= DSR_NFUT || (q != 1 && q != -1) || pr != d->ap[n]) continue;
-              long long val = dsr_contract(n) * pr, fee = val * d->fee / 1000; int opening = d->fu[n] * q >= 0;
+          if (sscanf(ln, "FUT|%d|%lld|%lld", &n, &q, &pr) == 3) { if (n < 0 || n >= DSR_NFUT || !q || q > 100 || q < -100 || pr != d->ap[n]) continue;
+              long long count = q > 0 ? q : -q, done = 0; q = q > 0 ? 1 : -1;
+              for (; done < count; done++) { long long val = dsr_contract(n) * pr, fee = val * d->fee / 1000; int opening = d->fu[n] * q >= 0;
               if (opening && d->fu[n] * q >= 10) fee += val * 3 / 100;      /* past ten contracts only a worse price is offered */
-              if (d->cash < fee + (opening ? val / 20 : 0)) continue; d->cash -= fee; d->fu[n] += q;
-              snprintf(d->last, sizeof(d->last), "%s one %s contract.", q > 0 ? "Bought" : "Sold", dsr_kind[n].name); continue; } }
+              if (d->cash < fee + (opening ? val / 20 : 0)) break; d->cash -= fee; d->fu[n] += q; }
+              if (done) snprintf(d->last, sizeof(d->last), "%s %lld %s contract(s).", q > 0 ? "Bought" : "Sold", done, dsr_kind[n].name); continue; } }
         if (sscanf(ln, "ISSUE|%11[^|]|%lld|%lld", tick, &cents, &qty) == 3) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || d->co[i].bonds || cents <= 0 || qty <= 0 || d->month < d->co[i].born + 24) continue;
             d->co[i].bonds = cents; d->co[i].coupon = qty; snprintf(d->last, sizeof(d->last), "%s issues %lld.%02lld%% bonds.", tick, qty / 100, qty % 100); continue; }
         if (sscanf(ln, "RETIRE|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || !d->co[i].bonds) continue;

@@ -1,4 +1,4 @@
-RUN | 2026-12-27 18:51 | state=all | actions=254
+RUN | 2026-12-28 01:00 | state=all | actions=274
 REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -11,14 +11,14 @@ TEST | fresh | report-news | OK | REPORT news
 TEST | fresh | next | OK | PICK KILN  
 TEST | fresh | report-entity | OK | REPORT entity  
 TEST | fresh | report-market | OK | REPORT market  
-TEST | fresh | buy | OK | BUY NIMB 100 2450  
+TEST | fresh | report-buy | OK | REPORT buy  
 TEST | fresh | report-sell | OK | REPORT sell  
 TEST | fresh | report-trade | OK | REPORT trade  
 TEST | fresh | report-manage | OK | REPORT manage  
 TEST | fresh | report-finance | OK | REPORT finance  
 TEST | fresh | report-other | OK | REPORT other  
-TEST | fresh | borrow | OK | BORROW 100000  
-TEST | fresh | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | fresh | report-borrow | OK | REPORT borrow  
+TEST | fresh | report-repay | OK | REPORT repay  
 TEST | fresh | end-turn | OK | TURN 1  
 TEST | fresh | report-misc | OK | REPORT misc  
 TEST | fresh | report-chart | OK | REPORT chart  
@@ -43,6 +43,7 @@ TEST | fresh | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | fresh | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | fresh | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | fresh | report-world | OK | REPORT world  
+TEST | fresh | report-setup | OK | REPORT setup  
 TEST | fresh | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | fresh | econ-people | OK | ECON 0 Earth 50 0  
 TEST | fresh | econ-resources | OK | ECON 0 Earth 0 25  
@@ -96,7 +97,25 @@ TEST | fresh | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than
 TEST | fresh | prepay | OK | PREPAY 100000  
 TEST | fresh | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | fresh | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | fresh | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | fresh | setup-players | OK | SETUP 0 0 0 1  
+TEST | fresh | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | fresh | setup-years | OK | SETUP -1 0 1 1  
+TEST | fresh | setup-level | OK | SETUP -1 0 0 2  
+TEST | fresh | buy-1 | OK | BUY NIMB 10 2450  
+TEST | fresh | buy-5 | OK | BUY NIMB 50 2450  
+TEST | fresh | buy-10 | OK | BUY NIMB 100 2597  
+TEST | fresh | buy-25 | OK | BUY NIMB 250 2670  
+TEST | fresh | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | fresh | buy-0 | OK | BUY NIMB 363 2724  
+TEST | fresh | borrow-25 | OK | BORROW 250000  
+TEST | fresh | borrow-50 | OK | BORROW 500000  
+TEST | fresh | borrow-100 | OK | BORROW 1000000  
+TEST | fresh | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | fresh | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | fresh | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | fresh | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | fresh | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | fresh | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | fresh | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -106,6 +125,7 @@ TEST | fresh | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | fresh | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | fresh | fin-startup | OK | STARTUP 200000  
+TEST | fresh | amount | OK | AMT 1  
 TEST | fresh | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | fresh | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | fresh | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -266,14 +286,14 @@ TEST | control | report-news | OK | REPORT news
 TEST | control | next | OK | PICK KILN  
 TEST | control | report-entity | OK | REPORT entity  
 TEST | control | report-market | OK | REPORT market  
-TEST | control | buy | OK | BUY NIMB 100 2450  
+TEST | control | report-buy | OK | REPORT buy  
 TEST | control | report-sell | OK | REPORT sell  
 TEST | control | report-trade | OK | REPORT trade  
 TEST | control | report-manage | OK | REPORT manage  
 TEST | control | report-finance | OK | REPORT finance  
 TEST | control | report-other | OK | REPORT other  
-TEST | control | borrow | OK | BORROW 100000  
-TEST | control | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | control | report-borrow | OK | REPORT borrow  
+TEST | control | report-repay | OK | REPORT repay  
 TEST | control | end-turn | OK | TURN 1  
 TEST | control | report-misc | OK | REPORT misc  
 TEST | control | report-chart | OK | REPORT chart  
@@ -298,6 +318,7 @@ TEST | control | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | control | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | control | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | control | report-world | OK | REPORT world  
+TEST | control | report-setup | OK | REPORT setup  
 TEST | control | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | control | econ-people | OK | ECON 0 Earth 50 0  
 TEST | control | econ-resources | OK | ECON 0 Earth 0 25  
@@ -351,7 +372,25 @@ TEST | control | rsplit-10 | OK | SPLIT NIMB -10
 TEST | control | prepay | OK | PREPAY 100000  
 TEST | control | advance | OK | ADV NIMB 100000  
 TEST | control | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | control | sell | OK | SELL NIMB 100 2450  
+TEST | control | setup-players | OK | SETUP 0 0 0 1  
+TEST | control | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | control | setup-years | OK | SETUP -1 0 1 1  
+TEST | control | setup-level | OK | SETUP -1 0 0 2  
+TEST | control | buy-1 | OK | BUY NIMB 10 2450  
+TEST | control | buy-5 | OK | BUY NIMB 50 2450  
+TEST | control | buy-10 | OK | BUY NIMB 100 2597  
+TEST | control | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | control | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | control | buy-0 | OK | BUY NIMB 189 2636  
+TEST | control | borrow-25 | OK | BORROW 248775  
+TEST | control | borrow-50 | OK | BORROW 497550  
+TEST | control | borrow-100 | OK | BORROW 995100  
+TEST | control | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | control | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | control | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | control | sell-25 | OK | SELL NIMB 50 2450  
+TEST | control | sell-50 | OK | SELL NIMB 100 2426  
+TEST | control | sell-100 | OK | SELL NIMB 200 2377  
 TEST | control | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | control | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | control | mgt-div | OK | MGT NIMB div 50  
@@ -361,6 +400,7 @@ TEST | control | mgt-fire | OK | FIRE NIMB
 TEST | control | pilot | OK | PILOT NIMB  
 TEST | control | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | control | fin-startup | OK | STARTUP 200000  
+TEST | control | amount | OK | AMT 1  
 TEST | control | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | control | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | control | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -521,14 +561,14 @@ TEST | month3 | report-news | OK | REPORT news
 TEST | month3 | next | OK | PICK KILN  
 TEST | month3 | report-entity | OK | REPORT entity  
 TEST | month3 | report-market | OK | REPORT market  
-TEST | month3 | buy | OK | BUY NIMB 100 2495  
+TEST | month3 | report-buy | OK | REPORT buy  
 TEST | month3 | report-sell | OK | REPORT sell  
 TEST | month3 | report-trade | OK | REPORT trade  
 TEST | month3 | report-manage | OK | REPORT manage  
 TEST | month3 | report-finance | OK | REPORT finance  
 TEST | month3 | report-other | OK | REPORT other  
-TEST | month3 | borrow | OK | BORROW 100000  
-TEST | month3 | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | month3 | report-borrow | OK | REPORT borrow  
+TEST | month3 | report-repay | OK | REPORT repay  
 TEST | month3 | end-turn | OK | TURN 4  
 TEST | month3 | report-misc | OK | REPORT misc  
 TEST | month3 | report-chart | OK | REPORT chart  
@@ -553,6 +593,7 @@ TEST | month3 | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | month3 | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | month3 | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | month3 | report-world | OK | REPORT world  
+TEST | month3 | report-setup | OK | REPORT setup  
 TEST | month3 | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | month3 | econ-people | OK | ECON 0 Earth 50 0  
 TEST | month3 | econ-resources | OK | ECON 0 Earth 0 25  
@@ -606,7 +647,25 @@ TEST | month3 | rsplit-10 | OK | SPLIT NIMB -10
 TEST | month3 | prepay | OK | PREPAY 100000  
 TEST | month3 | advance | OK | ADV NIMB 100000  
 TEST | month3 | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | month3 | sell | OK | SELL NIMB 100 2495  
+TEST | month3 | setup-players | OK | SETUP 0 0 0 1  
+TEST | month3 | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | month3 | setup-years | OK | SETUP -1 0 1 1  
+TEST | month3 | setup-level | OK | SETUP -1 0 0 2  
+TEST | month3 | buy-1 | OK | BUY NIMB 10 2495  
+TEST | month3 | buy-5 | OK | BUY NIMB 50 2495  
+TEST | month3 | buy-10 | OK | BUY NIMB 100 2644  
+TEST | month3 | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | month3 | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | month3 | buy-0 | OK | BUY NIMB 186 2684  
+TEST | month3 | borrow-25 | OK | BORROW 251025  
+TEST | month3 | borrow-50 | OK | BORROW 502050  
+TEST | month3 | borrow-100 | OK | BORROW 1004100  
+TEST | month3 | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | month3 | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | month3 | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | month3 | sell-25 | OK | SELL NIMB 50 2495  
+TEST | month3 | sell-50 | OK | SELL NIMB 100 2471  
+TEST | month3 | sell-100 | OK | SELL NIMB 200 2421  
 TEST | month3 | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | month3 | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | month3 | mgt-div | OK | MGT NIMB div 50  
@@ -616,6 +675,7 @@ TEST | month3 | mgt-fire | OK | FIRE NIMB
 TEST | month3 | pilot | OK | PILOT NIMB  
 TEST | month3 | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | month3 | fin-startup | OK | STARTUP 200000  
+TEST | month3 | amount | OK | AMT 1  
 TEST | month3 | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | month3 | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | month3 | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -776,14 +836,14 @@ TEST | quarter | report-news | OK | REPORT news
 TEST | quarter | next | OK | PICK KILN  
 TEST | quarter | report-entity | OK | REPORT entity  
 TEST | quarter | report-market | OK | REPORT market  
-TEST | quarter | buy | OK | BUY NIMB 100 2620  
+TEST | quarter | report-buy | OK | REPORT buy  
 TEST | quarter | report-sell | OK | REPORT sell  
 TEST | quarter | report-trade | OK | REPORT trade  
 TEST | quarter | report-manage | OK | REPORT manage  
 TEST | quarter | report-finance | OK | REPORT finance  
 TEST | quarter | report-other | OK | REPORT other  
-TEST | quarter | borrow | OK | BORROW 100000  
-TEST | quarter | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | quarter | report-borrow | OK | REPORT borrow  
+TEST | quarter | report-repay | OK | REPORT repay  
 TEST | quarter | end-turn | OK | TURN 52  
 TEST | quarter | report-misc | OK | REPORT misc  
 TEST | quarter | report-chart | OK | REPORT chart  
@@ -808,6 +868,7 @@ TEST | quarter | swap-s-p | OK | SWAP NIMB s 0 2624000 650
 TEST | quarter | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | quarter | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | quarter | report-world | OK | REPORT world  
+TEST | quarter | report-setup | OK | REPORT setup  
 TEST | quarter | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | quarter | econ-people | OK | ECON 0 Earth 50 0  
 TEST | quarter | econ-resources | OK | ECON 0 Earth 0 25  
@@ -861,7 +922,25 @@ TEST | quarter | rsplit-10 | OK | SPLIT NIMB -10
 TEST | quarter | prepay | OK | PREPAY 100000  
 TEST | quarter | advance | OK | ADV NIMB 100000  
 TEST | quarter | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | quarter | sell | OK | SELL NIMB 100 2620  
+TEST | quarter | setup-players | OK | SETUP 0 0 0 1  
+TEST | quarter | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | quarter | setup-years | OK | SETUP -1 0 1 1  
+TEST | quarter | setup-level | OK | SETUP -1 0 0 2  
+TEST | quarter | buy-1 | OK | BUY NIMB 10 2620  
+TEST | quarter | buy-5 | OK | BUY NIMB 50 2620  
+TEST | quarter | buy-10 | OK | BUY NIMB 100 2777  
+TEST | quarter | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | quarter | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | quarter | buy-0 | OK | BUY NIMB 144 2798  
+TEST | quarter | borrow-25 | OK | BORROW 254298  
+TEST | quarter | borrow-50 | OK | BORROW 508596  
+TEST | quarter | borrow-100 | OK | BORROW 1017192  
+TEST | quarter | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | quarter | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | quarter | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | quarter | sell-25 | OK | SELL NIMB 50 2620  
+TEST | quarter | sell-50 | OK | SELL NIMB 100 2594  
+TEST | quarter | sell-100 | OK | SELL NIMB 200 2542  
 TEST | quarter | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | quarter | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | quarter | mgt-div | OK | MGT NIMB div 50  
@@ -871,6 +950,7 @@ TEST | quarter | mgt-fire | OK | FIRE NIMB
 TEST | quarter | pilot | OK | PILOT NIMB  
 TEST | quarter | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | quarter | fin-startup | OK | STARTUP 200000  
+TEST | quarter | amount | OK | AMT 1  
 TEST | quarter | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | quarter | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | quarter | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -1031,14 +1111,14 @@ TEST | longrun | report-news | OK | REPORT news
 TEST | longrun | next | OK | PICK KILN  
 TEST | longrun | report-entity | OK | REPORT entity  
 TEST | longrun | report-market | OK | REPORT market  
-TEST | longrun | buy | OK | BUY NIMB 100 2546  
+TEST | longrun | report-buy | OK | REPORT buy  
 TEST | longrun | report-sell | OK | REPORT sell  
 TEST | longrun | report-trade | OK | REPORT trade  
 TEST | longrun | report-manage | OK | REPORT manage  
 TEST | longrun | report-finance | OK | REPORT finance  
 TEST | longrun | report-other | OK | REPORT other  
-TEST | longrun | borrow | OK | BORROW 100000  
-TEST | longrun | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | longrun | report-borrow | OK | REPORT borrow  
+TEST | longrun | report-repay | OK | REPORT repay  
 TEST | longrun | end-turn | OK | TURN 222  
 TEST | longrun | report-misc | OK | REPORT misc  
 TEST | longrun | report-chart | OK | REPORT chart  
@@ -1063,6 +1143,7 @@ TEST | longrun | swap-s-p | OK | SWAP NIMB s 0 2712000 729
 TEST | longrun | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | longrun | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | longrun | report-world | OK | REPORT world  
+TEST | longrun | report-setup | OK | REPORT setup  
 TEST | longrun | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | longrun | econ-people | OK | ECON 0 Earth 50 0  
 TEST | longrun | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1116,7 +1197,25 @@ TEST | longrun | rsplit-10 | OK | SPLIT NIMB -10
 TEST | longrun | prepay | OK | PREPAY 100000  
 TEST | longrun | advance | OK | ADV NIMB 100000  
 TEST | longrun | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | longrun | sell | OK | SELL NIMB 100 2546  
+TEST | longrun | setup-players | OK | SETUP 0 0 0 1  
+TEST | longrun | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | longrun | setup-years | OK | SETUP -1 0 1 1  
+TEST | longrun | setup-level | OK | SETUP -1 0 0 2  
+TEST | longrun | buy-1 | OK | BUY NIMB 10 2546  
+TEST | longrun | buy-5 | OK | BUY NIMB 50 2546  
+TEST | longrun | buy-10 | OK | BUY NIMB 100 2698  
+TEST | longrun | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | longrun | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | longrun | buy-0 | OK | BUY NIMB 150 2724  
+TEST | longrun | borrow-25 | OK | BORROW 252025  
+TEST | longrun | borrow-50 | OK | BORROW 504051  
+TEST | longrun | borrow-100 | OK | BORROW 1008102  
+TEST | longrun | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | longrun | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | longrun | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | longrun | sell-25 | OK | SELL NIMB 50 2546  
+TEST | longrun | sell-50 | OK | SELL NIMB 100 2521  
+TEST | longrun | sell-100 | OK | SELL NIMB 200 2470  
 TEST | longrun | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | longrun | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | longrun | mgt-div | OK | MGT NIMB div 50  
@@ -1126,6 +1225,7 @@ TEST | longrun | mgt-fire | OK | FIRE NIMB
 TEST | longrun | pilot | OK | PILOT NIMB  
 TEST | longrun | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | longrun | fin-startup | OK | STARTUP 200000  
+TEST | longrun | amount | OK | AMT 1  
 TEST | longrun | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | longrun | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | longrun | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -1286,14 +1386,14 @@ TEST | debt | report-news | OK | REPORT news
 TEST | debt | next | OK | PICK KILN  
 TEST | debt | report-entity | OK | REPORT entity  
 TEST | debt | report-market | OK | REPORT market  
-TEST | debt | buy | OK | BUY NIMB 100 2424  
+TEST | debt | report-buy | OK | REPORT buy  
 TEST | debt | report-sell | OK | REPORT sell  
 TEST | debt | report-trade | OK | REPORT trade  
 TEST | debt | report-manage | OK | REPORT manage  
 TEST | debt | report-finance | OK | REPORT finance  
 TEST | debt | report-other | OK | REPORT other  
-TEST | debt | borrow | OK | BORROW 100000  
-TEST | debt | repay | OK | REPAY 100000  
+TEST | debt | report-borrow | OK | REPORT borrow  
+TEST | debt | report-repay | OK | REPORT repay  
 TEST | debt | end-turn | OK | TURN 10  
 TEST | debt | report-misc | OK | REPORT misc  
 TEST | debt | report-chart | OK | REPORT chart  
@@ -1318,6 +1418,7 @@ TEST | debt | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | debt | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | debt | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | debt | report-world | OK | REPORT world  
+TEST | debt | report-setup | OK | REPORT setup  
 TEST | debt | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | debt | econ-people | OK | ECON 0 Earth 50 0  
 TEST | debt | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1371,7 +1472,25 @@ TEST | debt | rsplit-10 | OK | SPLIT NIMB -10
 TEST | debt | prepay | OK | PREPAY 100000  
 TEST | debt | advance | OK | ADV NIMB 100000  
 TEST | debt | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | debt | sell | OK | SELL NIMB 100 2424  
+TEST | debt | setup-players | OK | SETUP 0 0 0 1  
+TEST | debt | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | debt | setup-years | OK | SETUP -1 0 1 1  
+TEST | debt | setup-level | OK | SETUP -1 0 0 2  
+TEST | debt | buy-1 | OK | BUY NIMB 10 2424  
+TEST | debt | buy-5 | OK | BUY NIMB 50 2424  
+TEST | debt | buy-10 | OK | BUY NIMB 100 2569  
+TEST | debt | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | debt | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | debt | buy-0 | OK | BUY NIMB 212 2622  
+TEST | debt | borrow-25 | OK | BORROW 122672  
+TEST | debt | borrow-50 | OK | BORROW 245345  
+TEST | debt | borrow-100 | OK | BORROW 490690  
+TEST | debt | repay-25 | OK | REPAY 100000  
+TEST | debt | repay-50 | OK | REPAY 200000  
+TEST | debt | repay-100 | OK | REPAY 400000  
+TEST | debt | sell-25 | OK | SELL NIMB 75 2415  
+TEST | debt | sell-50 | OK | SELL NIMB 150 2376  
+TEST | debt | sell-100 | OK | SELL NIMB 300 2303  
 TEST | debt | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | debt | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | debt | mgt-div | OK | MGT NIMB div 50  
@@ -1381,6 +1500,7 @@ TEST | debt | mgt-fire | OK | FIRE NIMB
 TEST | debt | pilot | OK | PILOT NIMB  
 TEST | debt | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | debt | fin-startup | OK | STARTUP 200000  
+TEST | debt | amount | OK | AMT 1  
 TEST | debt | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | debt | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | debt | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -1541,14 +1661,14 @@ TEST | bank | report-news | OK | REPORT news
 TEST | bank | next | OK | PICK VOLE  
 TEST | bank | report-entity | OK | REPORT entity  
 TEST | bank | report-market | OK | REPORT market  
-TEST | bank | buy | OK | BUY HOLW 100 2050  
+TEST | bank | report-buy | OK | REPORT buy  
 TEST | bank | report-sell | OK | REPORT sell  
 TEST | bank | report-trade | OK | REPORT trade  
 TEST | bank | report-manage | OK | REPORT manage  
 TEST | bank | report-finance | OK | REPORT finance  
 TEST | bank | report-other | OK | REPORT other  
-TEST | bank | borrow | OK | BORROW 100000  
-TEST | bank | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | bank | report-borrow | OK | REPORT borrow  
+TEST | bank | report-repay | OK | REPORT repay  
 TEST | bank | end-turn | OK | TURN 1  
 TEST | bank | report-misc | OK | REPORT misc  
 TEST | bank | report-chart | OK | REPORT chart  
@@ -1573,6 +1693,7 @@ TEST | bank | swap-s-p | OK | SWAP HOLW s 0 2390000 650
 TEST | bank | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | bank | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | bank | report-world | OK | REPORT world  
+TEST | bank | report-setup | OK | REPORT setup  
 TEST | bank | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | bank | econ-people | OK | ECON 0 Earth 50 0  
 TEST | bank | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1626,7 +1747,25 @@ TEST | bank | rsplit-10 | OK | SPLIT HOLW -10
 TEST | bank | prepay | OK | PREPAY 100000  
 TEST | bank | advance | OK | ADV HOLW 100000  
 TEST | bank | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | bank | sell | OK | SELL HOLW 100 2050  
+TEST | bank | setup-players | OK | SETUP 0 0 0 1  
+TEST | bank | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | bank | setup-years | OK | SETUP -1 0 1 1  
+TEST | bank | setup-level | OK | SETUP -1 0 0 2  
+TEST | bank | buy-1 | OK | BUY HOLW 10 2050  
+TEST | bank | buy-5 | OK | BUY HOLW 50 2050  
+TEST | bank | buy-10 | OK | BUY HOLW 100 2173  
+TEST | bank | buy-25 | OK | BUY HOLW 250 2234  
+TEST | bank | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | bank | buy-0 | OK | BUY HOLW 259 2234  
+TEST | bank | borrow-25 | OK | BORROW 248975  
+TEST | bank | borrow-50 | OK | BORROW 497950  
+TEST | bank | borrow-100 | OK | BORROW 995900  
+TEST | bank | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | bank | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | bank | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | bank | sell-25 | OK | SELL HOLW 50 2050  
+TEST | bank | sell-50 | OK | SELL HOLW 100 2030  
+TEST | bank | sell-100 | OK | SELL HOLW 200 1989  
 TEST | bank | mgt-elect | OK | MGT HOLW ceo 1  
 TEST | bank | mgt-resign | OK | MGT HOLW ceo 0  
 TEST | bank | mgt-div | OK | MGT HOLW div 50  
@@ -1636,6 +1775,7 @@ TEST | bank | mgt-fire | OK | FIRE HOLW
 TEST | bank | pilot | OK | PILOT HOLW  
 TEST | bank | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | bank | fin-startup | OK | STARTUP 200000  
+TEST | bank | amount | OK | AMT 1  
 TEST | bank | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | bank | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | bank | fin-contrib | OK | CONTRIB HOLW 100000  
@@ -1796,14 +1936,14 @@ TEST | insurer | report-news | OK | REPORT news
 TEST | insurer | next | OK | PICK SILT  
 TEST | insurer | report-entity | OK | REPORT entity  
 TEST | insurer | report-market | OK | REPORT market  
-TEST | insurer | buy | OK | BUY BRAM 100 3300  
+TEST | insurer | report-buy | OK | REPORT buy  
 TEST | insurer | report-sell | OK | REPORT sell  
 TEST | insurer | report-trade | OK | REPORT trade  
 TEST | insurer | report-manage | OK | REPORT manage  
 TEST | insurer | report-finance | OK | REPORT finance  
 TEST | insurer | report-other | OK | REPORT other  
-TEST | insurer | borrow | OK | BORROW 100000  
-TEST | insurer | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | insurer | report-borrow | OK | REPORT borrow  
+TEST | insurer | report-repay | OK | REPORT repay  
 TEST | insurer | end-turn | OK | TURN 1  
 TEST | insurer | report-misc | OK | REPORT misc  
 TEST | insurer | report-chart | OK | REPORT chart  
@@ -1828,6 +1968,7 @@ TEST | insurer | swap-s-p | OK | SWAP BRAM s 0 3350000 650
 TEST | insurer | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | insurer | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | insurer | report-world | OK | REPORT world  
+TEST | insurer | report-setup | OK | REPORT setup  
 TEST | insurer | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | insurer | econ-people | OK | ECON 0 Earth 50 0  
 TEST | insurer | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1881,7 +2022,25 @@ TEST | insurer | rsplit-10 | OK | SPLIT BRAM -10
 TEST | insurer | prepay | OK | PREPAY 100000  
 TEST | insurer | advance | OK | ADV BRAM 100000  
 TEST | insurer | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | insurer | sell | OK | SELL BRAM 100 3300  
+TEST | insurer | setup-players | OK | SETUP 0 0 0 1  
+TEST | insurer | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | insurer | setup-years | OK | SETUP -1 0 1 1  
+TEST | insurer | setup-level | OK | SETUP -1 0 0 2  
+TEST | insurer | buy-1 | OK | BUY BRAM 10 3300  
+TEST | insurer | buy-5 | OK | BUY BRAM 50 3300  
+TEST | insurer | buy-10 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | insurer | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | insurer | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | insurer | buy-0 | OK | BUY BRAM 94 3491  
+TEST | insurer | borrow-25 | OK | BORROW 248350  
+TEST | insurer | borrow-50 | OK | BORROW 496700  
+TEST | insurer | borrow-100 | OK | BORROW 993400  
+TEST | insurer | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | insurer | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | insurer | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | insurer | sell-25 | OK | SELL BRAM 50 3300  
+TEST | insurer | sell-50 | OK | SELL BRAM 100 3267  
+TEST | insurer | sell-100 | OK | SELL BRAM 200 3201  
 TEST | insurer | mgt-elect | OK | MGT BRAM ceo 1  
 TEST | insurer | mgt-resign | OK | MGT BRAM ceo 0  
 TEST | insurer | mgt-div | OK | MGT BRAM div 50  
@@ -1891,6 +2050,7 @@ TEST | insurer | mgt-fire | OK | FIRE BRAM
 TEST | insurer | pilot | OK | PILOT BRAM  
 TEST | insurer | afee | OK | AFEE BRAM 8  
 TEST | insurer | fin-startup | OK | STARTUP 200000  
+TEST | insurer | amount | OK | AMT 1  
 TEST | insurer | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | insurer | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | insurer | fin-contrib | OK | CONTRIB BRAM 100000  
@@ -2051,14 +2211,14 @@ TEST | second | report-news | OK | REPORT news
 TEST | second | next | OK | PICK TIDE  
 TEST | second | report-entity | OK | REPORT entity  
 TEST | second | report-market | OK | REPORT market  
-TEST | second | buy | OK | BUY KILN 100 810  
+TEST | second | report-buy | OK | REPORT buy  
 TEST | second | report-sell | OK | REPORT sell  
 TEST | second | report-trade | OK | REPORT trade  
 TEST | second | report-manage | OK | REPORT manage  
 TEST | second | report-finance | OK | REPORT finance  
 TEST | second | report-other | OK | REPORT other  
-TEST | second | borrow | OK | BORROW 100000  
-TEST | second | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | second | report-borrow | OK | REPORT borrow  
+TEST | second | report-repay | OK | REPORT repay  
 TEST | second | end-turn | OK | TURN 1  
 TEST | second | report-misc | OK | REPORT misc  
 TEST | second | report-chart | OK | REPORT chart  
@@ -2083,6 +2243,7 @@ TEST | second | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than
 TEST | second | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | second | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | second | report-world | OK | REPORT world  
+TEST | second | report-setup | OK | REPORT setup  
 TEST | second | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | second | econ-people | OK | ECON 0 Earth 50 0  
 TEST | second | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2136,7 +2297,25 @@ TEST | second | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | second | prepay | OK | PREPAY 100000  
 TEST | second | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | second | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | second | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | second | setup-players | OK | SETUP 0 0 0 1  
+TEST | second | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | second | setup-years | OK | SETUP -1 0 1 1  
+TEST | second | setup-level | OK | SETUP -1 0 0 2  
+TEST | second | buy-1 | OK | BUY KILN 10 810  
+TEST | second | buy-5 | OK | BUY KILN 50 810  
+TEST | second | buy-10 | OK | BUY KILN 100 858  
+TEST | second | buy-25 | OK | BUY KILN 250 882  
+TEST | second | buy-50 | OK | BUY KILN 500 923  
+TEST | second | buy-0 | OK | BUY KILN 538 928  
+TEST | second | borrow-25 | OK | BORROW 248775  
+TEST | second | borrow-50 | OK | BORROW 497550  
+TEST | second | borrow-100 | OK | BORROW 995100  
+TEST | second | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | second | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | second | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | second | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | second | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | second | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | second | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2146,6 +2325,7 @@ TEST | second | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than
 TEST | second | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | second | fin-startup | OK | STARTUP 200000  
+TEST | second | amount | OK | AMT 1  
 TEST | second | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | second | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | second | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2306,14 +2486,14 @@ TEST | broke | report-news | OK | REPORT news
 TEST | broke | next | OK | PICK KILN  
 TEST | broke | report-entity | OK | REPORT entity  
 TEST | broke | report-market | OK | REPORT market  
-TEST | broke | buy | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | broke | report-buy | OK | REPORT buy  
 TEST | broke | report-sell | OK | REPORT sell  
 TEST | broke | report-trade | OK | REPORT trade  
 TEST | broke | report-manage | OK | REPORT manage  
 TEST | broke | report-finance | OK | REPORT finance  
 TEST | broke | report-other | OK | REPORT other  
-TEST | broke | borrow | REFUSED | dsr_op: The bank will not lend more against your worth.  
-TEST | broke | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | broke | report-borrow | OK | REPORT borrow  
+TEST | broke | report-repay | OK | REPORT repay  
 TEST | broke | end-turn | REFUSED | dsr_op: You are bankrupt. File: Restart, or Open a saved game.  
 TEST | broke | report-misc | OK | REPORT misc  
 TEST | broke | report-chart | OK | REPORT chart  
@@ -2338,6 +2518,7 @@ TEST | broke | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | broke | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | broke | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | broke | report-world | OK | REPORT world  
+TEST | broke | report-setup | OK | REPORT setup  
 TEST | broke | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | broke | econ-people | OK | ECON 0 Earth 50 0  
 TEST | broke | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2391,7 +2572,25 @@ TEST | broke | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than
 TEST | broke | prepay | REFUSED | dsr_op: Nothing available to prepay.  
 TEST | broke | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | broke | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | broke | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | broke | setup-players | OK | SETUP 0 0 0 1  
+TEST | broke | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | broke | setup-years | OK | SETUP -1 0 1 1  
+TEST | broke | setup-level | OK | SETUP -1 0 0 2  
+TEST | broke | buy-1 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | broke | buy-5 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | broke | buy-10 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | broke | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | broke | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | broke | buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | broke | borrow-25 | REFUSED | dsr_op: The bank will not lend more against your worth.  
+TEST | broke | borrow-50 | REFUSED | dsr_op: The bank will not lend more against your worth.  
+TEST | broke | borrow-100 | REFUSED | dsr_op: The bank will not lend more against your worth.  
+TEST | broke | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | broke | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | broke | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | broke | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | broke | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | broke | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | broke | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2401,6 +2600,7 @@ TEST | broke | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | broke | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | broke | fin-startup | REFUSED | dsr_op: Not enough cash to start a company.  
+TEST | broke | amount | OK | AMT 1  
 TEST | broke | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | broke | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | broke | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2561,14 +2761,14 @@ TEST | rich | report-news | OK | REPORT news
 TEST | rich | next | OK | PICK KILN  
 TEST | rich | report-entity | OK | REPORT entity  
 TEST | rich | report-market | OK | REPORT market  
-TEST | rich | buy | OK | BUY NIMB 100 2469  
+TEST | rich | report-buy | OK | REPORT buy  
 TEST | rich | report-sell | OK | REPORT sell  
 TEST | rich | report-trade | OK | REPORT trade  
 TEST | rich | report-manage | OK | REPORT manage  
 TEST | rich | report-finance | OK | REPORT finance  
 TEST | rich | report-other | OK | REPORT other  
-TEST | rich | borrow | OK | BORROW 100000  
-TEST | rich | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | rich | report-borrow | OK | REPORT borrow  
+TEST | rich | report-repay | OK | REPORT repay  
 TEST | rich | end-turn | OK | TURN 2  
 TEST | rich | report-misc | OK | REPORT misc  
 TEST | rich | report-chart | OK | REPORT chart  
@@ -2593,6 +2793,7 @@ TEST | rich | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | rich | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | rich | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | rich | report-world | OK | REPORT world  
+TEST | rich | report-setup | OK | REPORT setup  
 TEST | rich | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | rich | econ-people | OK | ECON 0 Earth 50 0  
 TEST | rich | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2646,7 +2847,25 @@ TEST | rich | rsplit-10 | OK | SPLIT NIMB -10
 TEST | rich | prepay | OK | PREPAY 100000  
 TEST | rich | advance | OK | ADV NIMB 100000  
 TEST | rich | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | rich | sell | OK | SELL NIMB 100 2469  
+TEST | rich | setup-players | OK | SETUP 0 0 0 1  
+TEST | rich | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | rich | setup-years | OK | SETUP -1 0 1 1  
+TEST | rich | setup-level | OK | SETUP -1 0 0 2  
+TEST | rich | buy-1 | OK | BUY NIMB 10 2469  
+TEST | rich | buy-5 | OK | BUY NIMB 50 2469  
+TEST | rich | buy-10 | OK | BUY NIMB 100 2617  
+TEST | rich | buy-25 | OK | BUY NIMB 250 2691  
+TEST | rich | buy-50 | OK | BUY NIMB 500 2814  
+TEST | rich | buy-0 | OK | BUY NIMB 500 2814  
+TEST | rich | borrow-25 | OK | BORROW 124999312  
+TEST | rich | borrow-50 | OK | BORROW 249998625  
+TEST | rich | borrow-100 | OK | BORROW 499997250  
+TEST | rich | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | rich | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | rich | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | rich | sell-25 | OK | SELL NIMB 125 2435  
+TEST | rich | sell-50 | OK | SELL NIMB 250 2371  
+TEST | rich | sell-100 | OK | SELL NIMB 500 2247  
 TEST | rich | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | rich | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | rich | mgt-div | OK | MGT NIMB div 50  
@@ -2656,6 +2875,7 @@ TEST | rich | mgt-fire | OK | FIRE NIMB
 TEST | rich | pilot | OK | PILOT NIMB  
 TEST | rich | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | rich | fin-startup | OK | STARTUP 200000  
+TEST | rich | amount | OK | AMT 1  
 TEST | rich | fin-bank | OK | STARTUP 2000000 1  
 TEST | rich | fin-insurer | OK | STARTUP 2000000 2  
 TEST | rich | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -2816,14 +3036,14 @@ TEST | wholly | report-news | OK | REPORT news
 TEST | wholly | next | OK | PICK KILN  
 TEST | wholly | report-entity | OK | REPORT entity  
 TEST | wholly | report-market | OK | REPORT market  
-TEST | wholly | buy | REFUSED | dsr_op: No shares are on offer.  
+TEST | wholly | report-buy | OK | REPORT buy  
 TEST | wholly | report-sell | OK | REPORT sell  
 TEST | wholly | report-trade | OK | REPORT trade  
 TEST | wholly | report-manage | OK | REPORT manage  
 TEST | wholly | report-finance | OK | REPORT finance  
 TEST | wholly | report-other | OK | REPORT other  
-TEST | wholly | borrow | OK | BORROW 100000  
-TEST | wholly | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | wholly | report-borrow | OK | REPORT borrow  
+TEST | wholly | report-repay | OK | REPORT repay  
 TEST | wholly | end-turn | OK | TURN 3  
 TEST | wholly | report-misc | OK | REPORT misc  
 TEST | wholly | report-chart | OK | REPORT chart  
@@ -2848,6 +3068,7 @@ TEST | wholly | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | wholly | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | wholly | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | wholly | report-world | OK | REPORT world  
+TEST | wholly | report-setup | OK | REPORT setup  
 TEST | wholly | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | wholly | econ-people | OK | ECON 0 Earth 50 0  
 TEST | wholly | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2901,7 +3122,25 @@ TEST | wholly | rsplit-10 | OK | SPLIT NIMB -10
 TEST | wholly | prepay | OK | PREPAY 100000  
 TEST | wholly | advance | OK | ADV NIMB 100000  
 TEST | wholly | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | wholly | sell | OK | SELL NIMB 100 2466  
+TEST | wholly | setup-players | OK | SETUP 0 0 0 1  
+TEST | wholly | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | wholly | setup-years | OK | SETUP -1 0 1 1  
+TEST | wholly | setup-level | OK | SETUP -1 0 0 2  
+TEST | wholly | buy-1 | REFUSED | dsr_op: No shares are on offer.  
+TEST | wholly | buy-5 | REFUSED | dsr_op: No shares are on offer.  
+TEST | wholly | buy-10 | REFUSED | dsr_op: No shares are on offer.  
+TEST | wholly | buy-25 | REFUSED | dsr_op: No shares are on offer.  
+TEST | wholly | buy-50 | REFUSED | dsr_op: No shares are on offer.  
+TEST | wholly | buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | wholly | borrow-25 | OK | BORROW 124995476  
+TEST | wholly | borrow-50 | OK | BORROW 249990952  
+TEST | wholly | borrow-100 | OK | BORROW 499981905  
+TEST | wholly | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | wholly | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | wholly | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | wholly | sell-25 | OK | SELL NIMB 250 2368  
+TEST | wholly | sell-50 | OK | SELL NIMB 500 2245  
+TEST | wholly | sell-100 | OK | SELL NIMB 1000 2097  
 TEST | wholly | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | wholly | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | wholly | mgt-div | OK | MGT NIMB div 50  
@@ -2911,6 +3150,7 @@ TEST | wholly | mgt-fire | OK | FIRE NIMB
 TEST | wholly | pilot | OK | PILOT NIMB  
 TEST | wholly | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | wholly | fin-startup | OK | STARTUP 200000  
+TEST | wholly | amount | OK | AMT 1  
 TEST | wholly | fin-bank | OK | STARTUP 2000000 1  
 TEST | wholly | fin-insurer | OK | STARTUP 2000000 2  
 TEST | wholly | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -3071,14 +3311,14 @@ TEST | subsidiary | report-news | OK | REPORT news
 TEST | subsidiary | next | OK | PICK GLAS  
 TEST | subsidiary | report-entity | OK | REPORT entity  
 TEST | subsidiary | report-market | OK | REPORT market  
-TEST | subsidiary | buy | OK | BUY PEPR 100 4209  
+TEST | subsidiary | report-buy | OK | REPORT buy  
 TEST | subsidiary | report-sell | OK | REPORT sell  
 TEST | subsidiary | report-trade | OK | REPORT trade  
 TEST | subsidiary | report-manage | OK | REPORT manage  
 TEST | subsidiary | report-finance | OK | REPORT finance  
 TEST | subsidiary | report-other | OK | REPORT other  
-TEST | subsidiary | borrow | OK | BORROW 100000  
-TEST | subsidiary | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | subsidiary | report-borrow | OK | REPORT borrow  
+TEST | subsidiary | report-repay | OK | REPORT repay  
 TEST | subsidiary | end-turn | OK | TURN 8  
 TEST | subsidiary | report-misc | OK | REPORT misc  
 TEST | subsidiary | report-chart | OK | REPORT chart  
@@ -3103,6 +3343,7 @@ TEST | subsidiary | swap-s-p | OK | SWAP PEPR s 0 2900000 650
 TEST | subsidiary | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | subsidiary | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | subsidiary | report-world | OK | REPORT world  
+TEST | subsidiary | report-setup | OK | REPORT setup  
 TEST | subsidiary | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | subsidiary | econ-people | OK | ECON 0 Earth 50 0  
 TEST | subsidiary | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3156,7 +3397,25 @@ TEST | subsidiary | rsplit-10 | OK | SPLIT PEPR -10
 TEST | subsidiary | prepay | OK | PREPAY 100000  
 TEST | subsidiary | advance | OK | ADV PEPR 100000  
 TEST | subsidiary | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | subsidiary | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | subsidiary | setup-players | OK | SETUP 0 0 0 1  
+TEST | subsidiary | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | subsidiary | setup-years | OK | SETUP -1 0 1 1  
+TEST | subsidiary | setup-level | OK | SETUP -1 0 0 2  
+TEST | subsidiary | buy-1 | OK | BUY PEPR 10 4209  
+TEST | subsidiary | buy-5 | OK | BUY PEPR 50 4209  
+TEST | subsidiary | buy-10 | OK | BUY PEPR 100 4461  
+TEST | subsidiary | buy-25 | OK | BUY PEPR 250 4587  
+TEST | subsidiary | buy-50 | OK | BUY PEPR 500 4798  
+TEST | subsidiary | buy-0 | OK | BUY PEPR 500 4798  
+TEST | subsidiary | borrow-25 | OK | BORROW 124502226  
+TEST | subsidiary | borrow-50 | OK | BORROW 249004452  
+TEST | subsidiary | borrow-100 | OK | BORROW 498008905  
+TEST | subsidiary | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | subsidiary | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | subsidiary | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | subsidiary | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | subsidiary | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | subsidiary | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | subsidiary | mgt-elect | OK | MGT PEPR ceo 1  
 TEST | subsidiary | mgt-resign | OK | MGT PEPR ceo 0  
 TEST | subsidiary | mgt-div | OK | MGT PEPR div 50  
@@ -3166,6 +3425,7 @@ TEST | subsidiary | mgt-fire | OK | FIRE PEPR
 TEST | subsidiary | pilot | OK | PILOT PEPR  
 TEST | subsidiary | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | subsidiary | fin-startup | OK | STARTUP 200000  
+TEST | subsidiary | amount | OK | AMT 1  
 TEST | subsidiary | fin-bank | OK | STARTUP 2000000 1  
 TEST | subsidiary | fin-insurer | OK | STARTUP 2000000 2  
 TEST | subsidiary | fin-contrib | OK | CONTRIB PEPR 100000  
@@ -3326,14 +3586,14 @@ TEST | holdings | report-news | OK | REPORT news
 TEST | holdings | next | OK | PICK KILN  
 TEST | holdings | report-entity | OK | REPORT entity  
 TEST | holdings | report-market | OK | REPORT market  
-TEST | holdings | buy | OK | BUY NIMB 100 2466  
+TEST | holdings | report-buy | OK | REPORT buy  
 TEST | holdings | report-sell | OK | REPORT sell  
 TEST | holdings | report-trade | OK | REPORT trade  
 TEST | holdings | report-manage | OK | REPORT manage  
 TEST | holdings | report-finance | OK | REPORT finance  
 TEST | holdings | report-other | OK | REPORT other  
-TEST | holdings | borrow | OK | BORROW 100000  
-TEST | holdings | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | holdings | report-borrow | OK | REPORT borrow  
+TEST | holdings | report-repay | OK | REPORT repay  
 TEST | holdings | end-turn | OK | TURN 3  
 TEST | holdings | report-misc | OK | REPORT misc  
 TEST | holdings | report-chart | OK | REPORT chart  
@@ -3358,6 +3618,7 @@ TEST | holdings | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | holdings | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | holdings | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | holdings | report-world | OK | REPORT world  
+TEST | holdings | report-setup | OK | REPORT setup  
 TEST | holdings | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | holdings | econ-people | OK | ECON 0 Earth 50 0  
 TEST | holdings | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3411,7 +3672,25 @@ TEST | holdings | rsplit-10 | OK | SPLIT NIMB -10
 TEST | holdings | prepay | OK | PREPAY 100000  
 TEST | holdings | advance | OK | ADV NIMB 100000  
 TEST | holdings | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | holdings | sell | OK | SELL NIMB 100 2466  
+TEST | holdings | setup-players | OK | SETUP 0 0 0 1  
+TEST | holdings | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | holdings | setup-years | OK | SETUP -1 0 1 1  
+TEST | holdings | setup-level | OK | SETUP -1 0 0 2  
+TEST | holdings | buy-1 | OK | BUY NIMB 10 2466  
+TEST | holdings | buy-5 | OK | BUY NIMB 50 2466  
+TEST | holdings | buy-10 | OK | BUY NIMB 100 2613  
+TEST | holdings | buy-25 | OK | BUY NIMB 250 2687  
+TEST | holdings | buy-50 | OK | BUY NIMB 500 2811  
+TEST | holdings | buy-0 | OK | BUY NIMB 800 2835  
+TEST | holdings | borrow-25 | OK | BORROW 124996273  
+TEST | holdings | borrow-50 | OK | BORROW 249992546  
+TEST | holdings | borrow-100 | OK | BORROW 499985093  
+TEST | holdings | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | holdings | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | holdings | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | holdings | sell-25 | OK | SELL NIMB 50 2466  
+TEST | holdings | sell-50 | OK | SELL NIMB 100 2442  
+TEST | holdings | sell-100 | OK | SELL NIMB 200 2393  
 TEST | holdings | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | holdings | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | holdings | mgt-div | OK | MGT NIMB div 50  
@@ -3421,6 +3700,7 @@ TEST | holdings | mgt-fire | OK | FIRE NIMB
 TEST | holdings | pilot | OK | PILOT NIMB  
 TEST | holdings | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | holdings | fin-startup | OK | STARTUP 200000  
+TEST | holdings | amount | OK | AMT 1  
 TEST | holdings | fin-bank | OK | STARTUP 2000000 1  
 TEST | holdings | fin-insurer | OK | STARTUP 2000000 2  
 TEST | holdings | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -3581,14 +3861,14 @@ TEST | shorted | report-news | OK | REPORT news
 TEST | shorted | next | OK | PICK KILN  
 TEST | shorted | report-entity | OK | REPORT entity  
 TEST | shorted | report-market | OK | REPORT market  
-TEST | shorted | buy | OK | BUY NIMB 100 2450  
+TEST | shorted | report-buy | OK | REPORT buy  
 TEST | shorted | report-sell | OK | REPORT sell  
 TEST | shorted | report-trade | OK | REPORT trade  
 TEST | shorted | report-manage | OK | REPORT manage  
 TEST | shorted | report-finance | OK | REPORT finance  
 TEST | shorted | report-other | OK | REPORT other  
-TEST | shorted | borrow | OK | BORROW 100000  
-TEST | shorted | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | shorted | report-borrow | OK | REPORT borrow  
+TEST | shorted | report-repay | OK | REPORT repay  
 TEST | shorted | end-turn | OK | TURN 1  
 TEST | shorted | report-misc | OK | REPORT misc  
 TEST | shorted | report-chart | OK | REPORT chart  
@@ -3613,6 +3893,7 @@ TEST | shorted | swap-s-p | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | shorted | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | shorted | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | shorted | report-world | OK | REPORT world  
+TEST | shorted | report-setup | OK | REPORT setup  
 TEST | shorted | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | shorted | econ-people | OK | ECON 0 Earth 50 0  
 TEST | shorted | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3666,7 +3947,25 @@ TEST | shorted | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more th
 TEST | shorted | prepay | OK | PREPAY 100000  
 TEST | shorted | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | shorted | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | shorted | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | shorted | setup-players | OK | SETUP 0 0 0 1  
+TEST | shorted | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | shorted | setup-years | OK | SETUP -1 0 1 1  
+TEST | shorted | setup-level | OK | SETUP -1 0 0 2  
+TEST | shorted | buy-1 | OK | BUY NIMB 10 2450  
+TEST | shorted | buy-5 | OK | BUY NIMB 50 2450  
+TEST | shorted | buy-10 | OK | BUY NIMB 100 2597  
+TEST | shorted | buy-25 | OK | BUY NIMB 250 2670  
+TEST | shorted | buy-50 | OK | BUY NIMB 500 2793  
+TEST | shorted | buy-0 | OK | BUY NIMB 1000 2817  
+TEST | shorted | borrow-25 | OK | BORROW 124998775  
+TEST | shorted | borrow-50 | OK | BORROW 249997550  
+TEST | shorted | borrow-100 | OK | BORROW 499995100  
+TEST | shorted | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | shorted | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | shorted | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | shorted | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | shorted | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | shorted | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | shorted | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -3676,6 +3975,7 @@ TEST | shorted | mgt-fire | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | shorted | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | shorted | fin-startup | OK | STARTUP 200000  
+TEST | shorted | amount | OK | AMT 1  
 TEST | shorted | fin-bank | OK | STARTUP 2000000 1  
 TEST | shorted | fin-insurer | OK | STARTUP 2000000 2  
 TEST | shorted | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -3836,14 +4136,14 @@ TEST | lent | report-news | OK | REPORT news
 TEST | lent | next | OK | PICK KILN  
 TEST | lent | report-entity | OK | REPORT entity  
 TEST | lent | report-market | OK | REPORT market  
-TEST | lent | buy | OK | BUY NIMB 100 2469  
+TEST | lent | report-buy | OK | REPORT buy  
 TEST | lent | report-sell | OK | REPORT sell  
 TEST | lent | report-trade | OK | REPORT trade  
 TEST | lent | report-manage | OK | REPORT manage  
 TEST | lent | report-finance | OK | REPORT finance  
 TEST | lent | report-other | OK | REPORT other  
-TEST | lent | borrow | OK | BORROW 100000  
-TEST | lent | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | lent | report-borrow | OK | REPORT borrow  
+TEST | lent | report-repay | OK | REPORT repay  
 TEST | lent | end-turn | OK | TURN 2  
 TEST | lent | report-misc | OK | REPORT misc  
 TEST | lent | report-chart | OK | REPORT chart  
@@ -3868,6 +4168,7 @@ TEST | lent | swap-s-p | REFUSED | dsr_op: That company already has a swap.
 TEST | lent | swapx | OK | SWAPX NIMB  
 TEST | lent | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | lent | report-world | OK | REPORT world  
+TEST | lent | report-setup | OK | REPORT setup  
 TEST | lent | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | lent | econ-people | OK | ECON 0 Earth 50 0  
 TEST | lent | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3921,7 +4222,25 @@ TEST | lent | rsplit-10 | OK | SPLIT NIMB -10
 TEST | lent | prepay | OK | PREPAY 100000  
 TEST | lent | advance | OK | ADV NIMB 100000  
 TEST | lent | recall-adv | OK | RECALL NIMB 100000  
-TEST | lent | sell | OK | SELL NIMB 100 2469  
+TEST | lent | setup-players | OK | SETUP 0 0 0 1  
+TEST | lent | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | lent | setup-years | OK | SETUP -1 0 1 1  
+TEST | lent | setup-level | OK | SETUP -1 0 0 2  
+TEST | lent | buy-1 | OK | BUY NIMB 10 2469  
+TEST | lent | buy-5 | OK | BUY NIMB 50 2469  
+TEST | lent | buy-10 | OK | BUY NIMB 100 2617  
+TEST | lent | buy-25 | OK | BUY NIMB 250 2691  
+TEST | lent | buy-50 | OK | BUY NIMB 500 2814  
+TEST | lent | buy-0 | OK | BUY NIMB 500 2814  
+TEST | lent | borrow-25 | OK | BORROW 124999312  
+TEST | lent | borrow-50 | OK | BORROW 249998625  
+TEST | lent | borrow-100 | OK | BORROW 499997250  
+TEST | lent | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | lent | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | lent | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | lent | sell-25 | OK | SELL NIMB 125 2435  
+TEST | lent | sell-50 | OK | SELL NIMB 250 2371  
+TEST | lent | sell-100 | OK | SELL NIMB 500 2247  
 TEST | lent | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | lent | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | lent | mgt-div | OK | MGT NIMB div 50  
@@ -3931,6 +4250,7 @@ TEST | lent | mgt-fire | OK | FIRE NIMB
 TEST | lent | pilot | OK | PILOT NIMB  
 TEST | lent | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | lent | fin-startup | OK | STARTUP 200000  
+TEST | lent | amount | OK | AMT 1  
 TEST | lent | fin-bank | OK | STARTUP 2000000 1  
 TEST | lent | fin-insurer | OK | STARTUP 2000000 2  
 TEST | lent | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -4091,14 +4411,14 @@ TEST | bonds | report-news | OK | REPORT news
 TEST | bonds | next | OK | PICK KILN  
 TEST | bonds | report-entity | OK | REPORT entity  
 TEST | bonds | report-market | OK | REPORT market  
-TEST | bonds | buy | OK | BUY NIMB 100 2469  
+TEST | bonds | report-buy | OK | REPORT buy  
 TEST | bonds | report-sell | OK | REPORT sell  
 TEST | bonds | report-trade | OK | REPORT trade  
 TEST | bonds | report-manage | OK | REPORT manage  
 TEST | bonds | report-finance | OK | REPORT finance  
 TEST | bonds | report-other | OK | REPORT other  
-TEST | bonds | borrow | OK | BORROW 100000  
-TEST | bonds | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | bonds | report-borrow | OK | REPORT borrow  
+TEST | bonds | report-repay | OK | REPORT repay  
 TEST | bonds | end-turn | OK | TURN 2  
 TEST | bonds | report-misc | OK | REPORT misc  
 TEST | bonds | report-chart | OK | REPORT chart  
@@ -4123,6 +4443,7 @@ TEST | bonds | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | bonds | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | bonds | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | bonds | report-world | OK | REPORT world  
+TEST | bonds | report-setup | OK | REPORT setup  
 TEST | bonds | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | bonds | econ-people | OK | ECON 0 Earth 50 0  
 TEST | bonds | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4176,7 +4497,25 @@ TEST | bonds | rsplit-10 | OK | SPLIT NIMB -10
 TEST | bonds | prepay | OK | PREPAY 100000  
 TEST | bonds | advance | OK | ADV NIMB 100000  
 TEST | bonds | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | bonds | sell | OK | SELL NIMB 100 2469  
+TEST | bonds | setup-players | OK | SETUP 0 0 0 1  
+TEST | bonds | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | bonds | setup-years | OK | SETUP -1 0 1 1  
+TEST | bonds | setup-level | OK | SETUP -1 0 0 2  
+TEST | bonds | buy-1 | OK | BUY NIMB 10 2469  
+TEST | bonds | buy-5 | OK | BUY NIMB 50 2469  
+TEST | bonds | buy-10 | OK | BUY NIMB 100 2617  
+TEST | bonds | buy-25 | OK | BUY NIMB 250 2691  
+TEST | bonds | buy-50 | OK | BUY NIMB 500 2814  
+TEST | bonds | buy-0 | OK | BUY NIMB 500 2814  
+TEST | bonds | borrow-25 | OK | BORROW 124999012  
+TEST | bonds | borrow-50 | OK | BORROW 249998025  
+TEST | bonds | borrow-100 | OK | BORROW 499996050  
+TEST | bonds | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | bonds | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | bonds | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | bonds | sell-25 | OK | SELL NIMB 125 2435  
+TEST | bonds | sell-50 | OK | SELL NIMB 250 2371  
+TEST | bonds | sell-100 | OK | SELL NIMB 500 2247  
 TEST | bonds | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | bonds | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | bonds | mgt-div | OK | MGT NIMB div 50  
@@ -4186,6 +4525,7 @@ TEST | bonds | mgt-fire | OK | FIRE NIMB
 TEST | bonds | pilot | OK | PILOT NIMB  
 TEST | bonds | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | bonds | fin-startup | OK | STARTUP 200000  
+TEST | bonds | amount | OK | AMT 1  
 TEST | bonds | fin-bank | OK | STARTUP 2000000 1  
 TEST | bonds | fin-insurer | OK | STARTUP 2000000 2  
 TEST | bonds | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -4346,14 +4686,14 @@ TEST | tycoon | report-news | OK | REPORT news
 TEST | tycoon | next | OK | PICK MOSS  
 TEST | tycoon | report-entity | OK | REPORT entity  
 TEST | tycoon | report-market | OK | REPORT market  
-TEST | tycoon | buy | REFUSED | dsr_op: No shares are on offer.  
+TEST | tycoon | report-buy | OK | REPORT buy  
 TEST | tycoon | report-sell | OK | REPORT sell  
 TEST | tycoon | report-trade | OK | REPORT trade  
 TEST | tycoon | report-manage | OK | REPORT manage  
 TEST | tycoon | report-finance | OK | REPORT finance  
 TEST | tycoon | report-other | OK | REPORT other  
-TEST | tycoon | borrow | OK | BORROW 100000  
-TEST | tycoon | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | tycoon | report-borrow | OK | REPORT borrow  
+TEST | tycoon | report-repay | OK | REPORT repay  
 TEST | tycoon | end-turn | OK | TURN 7  
 TEST | tycoon | report-misc | OK | REPORT misc  
 TEST | tycoon | report-chart | OK | REPORT chart  
@@ -4378,6 +4718,7 @@ TEST | tycoon | swap-s-p | OK | SWAP TIDE s 0 4100000 650
 TEST | tycoon | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | tycoon | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | tycoon | report-world | OK | REPORT world  
+TEST | tycoon | report-setup | OK | REPORT setup  
 TEST | tycoon | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | tycoon | econ-people | OK | ECON 0 Earth 50 0  
 TEST | tycoon | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4431,7 +4772,25 @@ TEST | tycoon | rsplit-10 | OK | SPLIT TIDE -10
 TEST | tycoon | prepay | OK | PREPAY 100000  
 TEST | tycoon | advance | OK | ADV TIDE 100000  
 TEST | tycoon | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | tycoon | sell | OK | SELL TIDE 100 5423  
+TEST | tycoon | setup-players | OK | SETUP 0 0 0 1  
+TEST | tycoon | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | tycoon | setup-years | OK | SETUP -1 0 1 1  
+TEST | tycoon | setup-level | OK | SETUP -1 0 0 2  
+TEST | tycoon | buy-1 | REFUSED | dsr_op: No shares are on offer.  
+TEST | tycoon | buy-5 | REFUSED | dsr_op: No shares are on offer.  
+TEST | tycoon | buy-10 | REFUSED | dsr_op: No shares are on offer.  
+TEST | tycoon | buy-25 | REFUSED | dsr_op: No shares are on offer.  
+TEST | tycoon | buy-50 | REFUSED | dsr_op: No shares are on offer.  
+TEST | tycoon | buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | tycoon | borrow-25 | OK | BORROW 224999989431  
+TEST | tycoon | borrow-50 | OK | BORROW 449999978862  
+TEST | tycoon | borrow-100 | OK | BORROW 899999957725  
+TEST | tycoon | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | tycoon | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | tycoon | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | tycoon | sell-25 | OK | SELL TIDE 250 5207  
+TEST | tycoon | sell-50 | OK | SELL TIDE 500 4935  
+TEST | tycoon | sell-100 | OK | SELL TIDE 1000 4610  
 TEST | tycoon | mgt-elect | OK | MGT TIDE ceo 1  
 TEST | tycoon | mgt-resign | OK | MGT TIDE ceo 0  
 TEST | tycoon | mgt-div | OK | MGT TIDE div 50  
@@ -4441,6 +4800,7 @@ TEST | tycoon | mgt-fire | OK | FIRE TIDE
 TEST | tycoon | pilot | OK | PILOT TIDE  
 TEST | tycoon | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | tycoon | fin-startup | OK | STARTUP 200000  
+TEST | tycoon | amount | OK | AMT 1  
 TEST | tycoon | fin-bank | OK | STARTUP 2000000 1  
 TEST | tycoon | fin-insurer | OK | STARTUP 2000000 2  
 TEST | tycoon | fin-contrib | OK | CONTRIB TIDE 100000  
@@ -4601,14 +4961,14 @@ TEST | taxfree | report-news | OK | REPORT news
 TEST | taxfree | next | OK | PICK GLAS  
 TEST | taxfree | report-entity | OK | REPORT entity  
 TEST | taxfree | report-market | OK | REPORT market  
-TEST | taxfree | buy | REFUSED | dsr_op: No shares are on offer.  
+TEST | taxfree | report-buy | OK | REPORT buy  
 TEST | taxfree | report-sell | OK | REPORT sell  
 TEST | taxfree | report-trade | OK | REPORT trade  
 TEST | taxfree | report-manage | OK | REPORT manage  
 TEST | taxfree | report-finance | OK | REPORT finance  
 TEST | taxfree | report-other | OK | REPORT other  
-TEST | taxfree | borrow | OK | BORROW 100000  
-TEST | taxfree | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | taxfree | report-borrow | OK | REPORT borrow  
+TEST | taxfree | report-repay | OK | REPORT repay  
 TEST | taxfree | end-turn | OK | TURN 15  
 TEST | taxfree | report-misc | OK | REPORT misc  
 TEST | taxfree | report-chart | OK | REPORT chart  
@@ -4633,6 +4993,7 @@ TEST | taxfree | swap-s-p | OK | SWAP PEPR s 0 2900000 650
 TEST | taxfree | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | taxfree | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | taxfree | report-world | OK | REPORT world  
+TEST | taxfree | report-setup | OK | REPORT setup  
 TEST | taxfree | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | taxfree | econ-people | OK | ECON 0 Earth 50 0  
 TEST | taxfree | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4686,7 +5047,25 @@ TEST | taxfree | rsplit-10 | OK | SPLIT PEPR -10
 TEST | taxfree | prepay | OK | PREPAY 100000  
 TEST | taxfree | advance | OK | ADV PEPR 100000  
 TEST | taxfree | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | taxfree | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | taxfree | setup-players | OK | SETUP 0 0 0 1  
+TEST | taxfree | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | taxfree | setup-years | OK | SETUP -1 0 1 1  
+TEST | taxfree | setup-level | OK | SETUP -1 0 0 2  
+TEST | taxfree | buy-1 | REFUSED | dsr_op: No shares are on offer.  
+TEST | taxfree | buy-5 | REFUSED | dsr_op: No shares are on offer.  
+TEST | taxfree | buy-10 | REFUSED | dsr_op: No shares are on offer.  
+TEST | taxfree | buy-25 | REFUSED | dsr_op: No shares are on offer.  
+TEST | taxfree | buy-50 | REFUSED | dsr_op: No shares are on offer.  
+TEST | taxfree | buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | taxfree | borrow-25 | OK | BORROW 123754372  
+TEST | taxfree | borrow-50 | OK | BORROW 247508745  
+TEST | taxfree | borrow-100 | OK | BORROW 495017490  
+TEST | taxfree | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | taxfree | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | taxfree | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | taxfree | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | taxfree | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | taxfree | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | taxfree | mgt-elect | OK | MGT PEPR ceo 1  
 TEST | taxfree | mgt-resign | OK | MGT PEPR ceo 0  
 TEST | taxfree | mgt-div | OK | MGT PEPR div 50  
@@ -4696,6 +5075,7 @@ TEST | taxfree | mgt-fire | OK | FIRE PEPR
 TEST | taxfree | pilot | OK | PILOT PEPR  
 TEST | taxfree | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | taxfree | fin-startup | OK | STARTUP 200000  
+TEST | taxfree | amount | OK | AMT 1  
 TEST | taxfree | fin-bank | OK | STARTUP 2000000 1  
 TEST | taxfree | fin-insurer | OK | STARTUP 2000000 2  
 TEST | taxfree | fin-contrib | OK | CONTRIB PEPR 100000  
@@ -4856,14 +5236,14 @@ TEST | spin | report-news | OK | REPORT news
 TEST | spin | next | OK | PICK KILN  
 TEST | spin | report-entity | OK | REPORT entity  
 TEST | spin | report-market | OK | REPORT market  
-TEST | spin | buy | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | report-buy | OK | REPORT buy  
 TEST | spin | report-sell | OK | REPORT sell  
 TEST | spin | report-trade | OK | REPORT trade  
 TEST | spin | report-manage | OK | REPORT manage  
 TEST | spin | report-finance | OK | REPORT finance  
 TEST | spin | report-other | OK | REPORT other  
-TEST | spin | borrow | OK | BORROW 100000  
-TEST | spin | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | spin | report-borrow | OK | REPORT borrow  
+TEST | spin | report-repay | OK | REPORT repay  
 TEST | spin | end-turn | OK | TURN 15  
 TEST | spin | report-misc | OK | REPORT misc  
 TEST | spin | report-chart | OK | REPORT chart  
@@ -4888,6 +5268,7 @@ TEST | spin | swap-s-p | OK | SWAP NIMB s 0 7614000 650
 TEST | spin | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | spin | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | spin | report-world | OK | REPORT world  
+TEST | spin | report-setup | OK | REPORT setup  
 TEST | spin | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | spin | econ-people | OK | ECON 0 Earth 50 0  
 TEST | spin | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4941,7 +5322,25 @@ TEST | spin | rsplit-10 | OK | SPLIT NIMB -10
 TEST | spin | prepay | OK | PREPAY 100000  
 TEST | spin | advance | OK | ADV NIMB 100000  
 TEST | spin | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | spin | sell | OK | SELL NIMB 100 2493  
+TEST | spin | setup-players | OK | SETUP 0 0 0 1  
+TEST | spin | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | spin | setup-years | OK | SETUP -1 0 1 1  
+TEST | spin | setup-level | OK | SETUP -1 0 0 2  
+TEST | spin | buy-1 | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | buy-5 | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | buy-10 | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | buy-25 | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | buy-50 | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | spin | borrow-25 | OK | BORROW 123754372  
+TEST | spin | borrow-50 | OK | BORROW 247508745  
+TEST | spin | borrow-100 | OK | BORROW 495017490  
+TEST | spin | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | spin | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | spin | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | spin | sell-25 | OK | SELL NIMB 250 2394  
+TEST | spin | sell-50 | OK | SELL NIMB 500 2269  
+TEST | spin | sell-100 | OK | SELL NIMB 1000 2120  
 TEST | spin | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | spin | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | spin | mgt-div | OK | MGT NIMB div 50  
@@ -4951,6 +5350,7 @@ TEST | spin | mgt-fire | OK | FIRE NIMB
 TEST | spin | pilot | OK | PILOT NIMB  
 TEST | spin | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | spin | fin-startup | OK | STARTUP 200000  
+TEST | spin | amount | OK | AMT 1  
 TEST | spin | fin-bank | OK | STARTUP 2000000 1  
 TEST | spin | fin-insurer | OK | STARTUP 2000000 2  
 TEST | spin | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -5111,14 +5511,14 @@ TEST | greenmail | report-news | OK | REPORT news
 TEST | greenmail | next | OK | PICK GLAS  
 TEST | greenmail | report-entity | OK | REPORT entity  
 TEST | greenmail | report-market | OK | REPORT market  
-TEST | greenmail | buy | OK | BUY PEPR 100 4276  
+TEST | greenmail | report-buy | OK | REPORT buy  
 TEST | greenmail | report-sell | OK | REPORT sell  
 TEST | greenmail | report-trade | OK | REPORT trade  
 TEST | greenmail | report-manage | OK | REPORT manage  
 TEST | greenmail | report-finance | OK | REPORT finance  
 TEST | greenmail | report-other | OK | REPORT other  
-TEST | greenmail | borrow | OK | BORROW 100000  
-TEST | greenmail | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | greenmail | report-borrow | OK | REPORT borrow  
+TEST | greenmail | report-repay | OK | REPORT repay  
 TEST | greenmail | end-turn | OK | TURN 23  
 TEST | greenmail | report-misc | OK | REPORT misc  
 TEST | greenmail | report-chart | OK | REPORT chart  
@@ -5143,6 +5543,7 @@ TEST | greenmail | swap-s-p | REFUSED | dsr_op: You need control: 20% and more t
 TEST | greenmail | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | greenmail | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | greenmail | report-world | OK | REPORT world  
+TEST | greenmail | report-setup | OK | REPORT setup  
 TEST | greenmail | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | greenmail | econ-people | OK | ECON 0 Earth 50 0  
 TEST | greenmail | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5196,7 +5597,25 @@ TEST | greenmail | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more 
 TEST | greenmail | prepay | OK | PREPAY 100000  
 TEST | greenmail | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | greenmail | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | greenmail | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | greenmail | setup-players | OK | SETUP 0 0 0 1  
+TEST | greenmail | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | greenmail | setup-years | OK | SETUP -1 0 1 1  
+TEST | greenmail | setup-level | OK | SETUP -1 0 0 2  
+TEST | greenmail | buy-1 | OK | BUY PEPR 10 4276  
+TEST | greenmail | buy-5 | OK | BUY PEPR 50 4276  
+TEST | greenmail | buy-10 | OK | BUY PEPR 100 4532  
+TEST | greenmail | buy-25 | OK | BUY PEPR 250 4660  
+TEST | greenmail | buy-50 | OK | BUY PEPR 500 4874  
+TEST | greenmail | buy-0 | OK | BUY PEPR 1000 4917  
+TEST | greenmail | borrow-25 | OK | BORROW 122492589  
+TEST | greenmail | borrow-50 | OK | BORROW 244985179  
+TEST | greenmail | borrow-100 | OK | BORROW 489970359  
+TEST | greenmail | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | greenmail | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | greenmail | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | greenmail | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | greenmail | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | greenmail | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | greenmail | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -5206,6 +5625,7 @@ TEST | greenmail | mgt-fire | REFUSED | dsr_op: You need control: 20% and more t
 TEST | greenmail | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | greenmail | fin-startup | OK | STARTUP 200000  
+TEST | greenmail | amount | OK | AMT 1  
 TEST | greenmail | fin-bank | OK | STARTUP 2000000 1  
 TEST | greenmail | fin-insurer | OK | STARTUP 2000000 2  
 TEST | greenmail | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -5366,14 +5786,14 @@ TEST | antitrust | report-news | OK | REPORT news
 TEST | antitrust | next | OK | PICK TIDE  
 TEST | antitrust | report-entity | OK | REPORT entity  
 TEST | antitrust | report-market | OK | REPORT market  
-TEST | antitrust | buy | OK | BUY KILN 100 826  
+TEST | antitrust | report-buy | OK | REPORT buy  
 TEST | antitrust | report-sell | OK | REPORT sell  
 TEST | antitrust | report-trade | OK | REPORT trade  
 TEST | antitrust | report-manage | OK | REPORT manage  
 TEST | antitrust | report-finance | OK | REPORT finance  
 TEST | antitrust | report-other | OK | REPORT other  
-TEST | antitrust | borrow | OK | BORROW 100000  
-TEST | antitrust | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | antitrust | report-borrow | OK | REPORT borrow  
+TEST | antitrust | report-repay | OK | REPORT repay  
 TEST | antitrust | end-turn | OK | TURN 11  
 TEST | antitrust | report-misc | OK | REPORT misc  
 TEST | antitrust | report-chart | OK | REPORT chart  
@@ -5398,6 +5818,7 @@ TEST | antitrust | swap-s-p | OK | SWAP KILN s 0 5760000 650
 TEST | antitrust | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | antitrust | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | antitrust | report-world | OK | REPORT world  
+TEST | antitrust | report-setup | OK | REPORT setup  
 TEST | antitrust | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | antitrust | econ-people | OK | ECON 0 Earth 50 0  
 TEST | antitrust | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5451,7 +5872,25 @@ TEST | antitrust | rsplit-10 | OK | SPLIT KILN -10
 TEST | antitrust | prepay | OK | PREPAY 100000  
 TEST | antitrust | advance | OK | ADV KILN 100000  
 TEST | antitrust | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | antitrust | sell | OK | SELL KILN 100 826  
+TEST | antitrust | setup-players | OK | SETUP 0 0 0 1  
+TEST | antitrust | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | antitrust | setup-years | OK | SETUP -1 0 1 1  
+TEST | antitrust | setup-level | OK | SETUP -1 0 0 2  
+TEST | antitrust | buy-1 | OK | BUY KILN 10 826  
+TEST | antitrust | buy-5 | OK | BUY KILN 50 826  
+TEST | antitrust | buy-10 | OK | BUY KILN 100 875  
+TEST | antitrust | buy-25 | OK | BUY KILN 250 900  
+TEST | antitrust | buy-50 | OK | BUY KILN 500 941  
+TEST | antitrust | buy-0 | OK | BUY KILN 700 949  
+TEST | antitrust | borrow-25 | OK | BORROW 123750592  
+TEST | antitrust | borrow-50 | OK | BORROW 247501185  
+TEST | antitrust | borrow-100 | OK | BORROW 495002370  
+TEST | antitrust | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | antitrust | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | antitrust | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | antitrust | sell-25 | OK | SELL KILN 75 823  
+TEST | antitrust | sell-50 | OK | SELL KILN 150 810  
+TEST | antitrust | sell-100 | OK | SELL KILN 300 785  
 TEST | antitrust | mgt-elect | OK | MGT KILN ceo 1  
 TEST | antitrust | mgt-resign | OK | MGT KILN ceo 0  
 TEST | antitrust | mgt-div | OK | MGT KILN div 50  
@@ -5461,6 +5900,7 @@ TEST | antitrust | mgt-fire | OK | FIRE KILN
 TEST | antitrust | pilot | OK | PILOT KILN  
 TEST | antitrust | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | antitrust | fin-startup | OK | STARTUP 200000  
+TEST | antitrust | amount | OK | AMT 1  
 TEST | antitrust | fin-bank | OK | STARTUP 2000000 1  
 TEST | antitrust | fin-insurer | OK | STARTUP 2000000 2  
 TEST | antitrust | fin-contrib | OK | CONTRIB KILN 100000  
@@ -5621,14 +6061,14 @@ TEST | reserve | report-news | OK | REPORT news
 TEST | reserve | next | OK | PICK KILN  
 TEST | reserve | report-entity | OK | REPORT entity  
 TEST | reserve | report-market | OK | REPORT market  
-TEST | reserve | buy | REFUSED | dsr_op: No shares are on offer.  
+TEST | reserve | report-buy | OK | REPORT buy  
 TEST | reserve | report-sell | OK | REPORT sell  
 TEST | reserve | report-trade | OK | REPORT trade  
 TEST | reserve | report-manage | OK | REPORT manage  
 TEST | reserve | report-finance | OK | REPORT finance  
 TEST | reserve | report-other | OK | REPORT other  
-TEST | reserve | borrow | OK | BORROW 100000  
-TEST | reserve | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | reserve | report-borrow | OK | REPORT borrow  
+TEST | reserve | report-repay | OK | REPORT repay  
 TEST | reserve | end-turn | OK | TURN 3  
 TEST | reserve | report-misc | OK | REPORT misc  
 TEST | reserve | report-chart | OK | REPORT chart  
@@ -5653,6 +6093,7 @@ TEST | reserve | swap-s-p | OK | SWAP NIMB s 0 2597000 650
 TEST | reserve | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | reserve | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | reserve | report-world | OK | REPORT world  
+TEST | reserve | report-setup | OK | REPORT setup  
 TEST | reserve | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | reserve | econ-people | OK | ECON 0 Earth 50 0  
 TEST | reserve | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5706,7 +6147,25 @@ TEST | reserve | rsplit-10 | OK | SPLIT NIMB -10
 TEST | reserve | prepay | OK | PREPAY 100000  
 TEST | reserve | advance | OK | ADV NIMB 100000  
 TEST | reserve | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | reserve | sell | OK | SELL NIMB 100 2466  
+TEST | reserve | setup-players | OK | SETUP 0 0 0 1  
+TEST | reserve | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | reserve | setup-years | OK | SETUP -1 0 1 1  
+TEST | reserve | setup-level | OK | SETUP -1 0 0 2  
+TEST | reserve | buy-1 | REFUSED | dsr_op: No shares are on offer.  
+TEST | reserve | buy-5 | REFUSED | dsr_op: No shares are on offer.  
+TEST | reserve | buy-10 | REFUSED | dsr_op: No shares are on offer.  
+TEST | reserve | buy-25 | REFUSED | dsr_op: No shares are on offer.  
+TEST | reserve | buy-50 | REFUSED | dsr_op: No shares are on offer.  
+TEST | reserve | buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | reserve | borrow-25 | OK | BORROW 124995476  
+TEST | reserve | borrow-50 | OK | BORROW 249990952  
+TEST | reserve | borrow-100 | OK | BORROW 499981905  
+TEST | reserve | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | reserve | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | reserve | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | reserve | sell-25 | OK | SELL NIMB 250 2368  
+TEST | reserve | sell-50 | OK | SELL NIMB 500 2245  
+TEST | reserve | sell-100 | OK | SELL NIMB 1000 2097  
 TEST | reserve | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | reserve | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | reserve | mgt-div | OK | MGT NIMB div 50  
@@ -5716,6 +6175,7 @@ TEST | reserve | mgt-fire | OK | FIRE NIMB
 TEST | reserve | pilot | OK | PILOT NIMB  
 TEST | reserve | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | reserve | fin-startup | OK | STARTUP 200000  
+TEST | reserve | amount | OK | AMT 1  
 TEST | reserve | fin-bank | OK | STARTUP 2000000 1  
 TEST | reserve | fin-insurer | OK | STARTUP 2000000 2  
 TEST | reserve | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -5876,14 +6336,14 @@ TEST | putmoney | report-news | OK | REPORT news
 TEST | putmoney | next | OK | PICK GLAS  
 TEST | putmoney | report-entity | OK | REPORT entity  
 TEST | putmoney | report-market | OK | REPORT market  
-TEST | putmoney | buy | OK | BUY PEPR 100 3966  
+TEST | putmoney | report-buy | OK | REPORT buy  
 TEST | putmoney | report-sell | OK | REPORT sell  
 TEST | putmoney | report-trade | OK | REPORT trade  
 TEST | putmoney | report-manage | OK | REPORT manage  
 TEST | putmoney | report-finance | OK | REPORT finance  
 TEST | putmoney | report-other | OK | REPORT other  
-TEST | putmoney | borrow | OK | BORROW 100000  
-TEST | putmoney | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | putmoney | report-borrow | OK | REPORT borrow  
+TEST | putmoney | report-repay | OK | REPORT repay  
 TEST | putmoney | end-turn | OK | TURN 61  
 TEST | putmoney | report-misc | OK | REPORT misc  
 TEST | putmoney | report-chart | OK | REPORT chart  
@@ -5908,6 +6368,7 @@ TEST | putmoney | swap-s-p | REFUSED | dsr_op: You need control: 20% and more th
 TEST | putmoney | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | putmoney | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | putmoney | report-world | OK | REPORT world  
+TEST | putmoney | report-setup | OK | REPORT setup  
 TEST | putmoney | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | putmoney | econ-people | OK | ECON 0 Earth 50 0  
 TEST | putmoney | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5961,7 +6422,25 @@ TEST | putmoney | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more t
 TEST | putmoney | prepay | OK | PREPAY 100000  
 TEST | putmoney | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | putmoney | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | putmoney | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | putmoney | setup-players | OK | SETUP 0 0 0 1  
+TEST | putmoney | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | putmoney | setup-years | OK | SETUP -1 0 1 1  
+TEST | putmoney | setup-level | OK | SETUP -1 0 0 2  
+TEST | putmoney | buy-1 | OK | BUY PEPR 10 3966  
+TEST | putmoney | buy-5 | OK | BUY PEPR 50 3966  
+TEST | putmoney | buy-10 | OK | BUY PEPR 100 4203  
+TEST | putmoney | buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | putmoney | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | putmoney | buy-0 | OK | BUY PEPR 229 4299  
+TEST | putmoney | borrow-25 | OK | BORROW 249977  
+TEST | putmoney | borrow-50 | OK | BORROW 499955  
+TEST | putmoney | borrow-100 | OK | BORROW 999911  
+TEST | putmoney | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | putmoney | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | putmoney | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | putmoney | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | putmoney | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | putmoney | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | putmoney | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -5971,6 +6450,7 @@ TEST | putmoney | mgt-fire | REFUSED | dsr_op: You need control: 20% and more th
 TEST | putmoney | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | putmoney | fin-startup | OK | STARTUP 200000  
+TEST | putmoney | amount | OK | AMT 1  
 TEST | putmoney | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | putmoney | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | putmoney | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6131,14 +6611,14 @@ TEST | world | report-news | OK | REPORT news
 TEST | world | next | OK | PICK KILN  
 TEST | world | report-entity | OK | REPORT entity  
 TEST | world | report-market | OK | REPORT market  
-TEST | world | buy | OK | BUY NIMB 100 2450  
+TEST | world | report-buy | OK | REPORT buy  
 TEST | world | report-sell | OK | REPORT sell  
 TEST | world | report-trade | OK | REPORT trade  
 TEST | world | report-manage | OK | REPORT manage  
 TEST | world | report-finance | OK | REPORT finance  
 TEST | world | report-other | OK | REPORT other  
-TEST | world | borrow | OK | BORROW 100000  
-TEST | world | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | world | report-borrow | OK | REPORT borrow  
+TEST | world | report-repay | OK | REPORT repay  
 TEST | world | end-turn | OK | TURN 1  
 TEST | world | report-misc | OK | REPORT misc  
 TEST | world | report-chart | OK | REPORT chart  
@@ -6163,6 +6643,7 @@ TEST | world | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | world | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | world | econ-mode | OK | ECON 0 Earth 0 0  
 TEST | world | report-world | OK | REPORT world  
+TEST | world | report-setup | OK | REPORT setup  
 TEST | world | econ-universe | OK | ECON 1 Crowded 0 0  
 TEST | world | econ-people | OK | ECON 1 Earth 50 0  
 TEST | world | econ-resources | OK | ECON 1 Earth 0 25  
@@ -6216,7 +6697,25 @@ TEST | world | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than
 TEST | world | prepay | OK | PREPAY 100000  
 TEST | world | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | world | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | world | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | world | setup-players | OK | SETUP 0 0 0 1  
+TEST | world | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | world | setup-years | OK | SETUP -1 0 1 1  
+TEST | world | setup-level | OK | SETUP -1 0 0 2  
+TEST | world | buy-1 | OK | BUY NIMB 10 2450  
+TEST | world | buy-5 | OK | BUY NIMB 50 2450  
+TEST | world | buy-10 | OK | BUY NIMB 100 2597  
+TEST | world | buy-25 | OK | BUY NIMB 250 2670  
+TEST | world | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | world | buy-0 | OK | BUY NIMB 363 2724  
+TEST | world | borrow-25 | OK | BORROW 250000  
+TEST | world | borrow-50 | OK | BORROW 500000  
+TEST | world | borrow-100 | OK | BORROW 1000000  
+TEST | world | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | world | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | world | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | world | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | world | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | world | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | world | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6226,6 +6725,7 @@ TEST | world | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | world | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | world | fin-startup | OK | STARTUP 200000  
+TEST | world | amount | OK | AMT 1  
 TEST | world | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | world | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | world | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6386,14 +6886,14 @@ TEST | worldlate | report-news | OK | REPORT news
 TEST | worldlate | next | OK | PICK KILN  
 TEST | worldlate | report-entity | OK | REPORT entity  
 TEST | worldlate | report-market | OK | REPORT market  
-TEST | worldlate | buy | OK | BUY NIMB 100 3030  
+TEST | worldlate | report-buy | OK | REPORT buy  
 TEST | worldlate | report-sell | OK | REPORT sell  
 TEST | worldlate | report-trade | OK | REPORT trade  
 TEST | worldlate | report-manage | OK | REPORT manage  
 TEST | worldlate | report-finance | OK | REPORT finance  
 TEST | worldlate | report-other | OK | REPORT other  
-TEST | worldlate | borrow | OK | BORROW 100000  
-TEST | worldlate | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlate | report-borrow | OK | REPORT borrow  
+TEST | worldlate | report-repay | OK | REPORT repay  
 TEST | worldlate | end-turn | OK | TURN 152  
 TEST | worldlate | report-misc | OK | REPORT misc  
 TEST | worldlate | report-chart | OK | REPORT chart  
@@ -6418,6 +6918,7 @@ TEST | worldlate | swap-s-p | OK | SWAP NIMB s 0 2680000 700
 TEST | worldlate | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | worldlate | econ-mode | OK | ECON 0 Earth 0 0  
 TEST | worldlate | report-world | OK | REPORT world  
+TEST | worldlate | report-setup | OK | REPORT setup  
 TEST | worldlate | econ-universe | OK | ECON 1 Crowded 0 0  
 TEST | worldlate | econ-people | OK | ECON 1 Earth 50 0  
 TEST | worldlate | econ-resources | OK | ECON 1 Earth 0 25  
@@ -6471,7 +6972,25 @@ TEST | worldlate | rsplit-10 | OK | SPLIT NIMB -10
 TEST | worldlate | prepay | OK | PREPAY 100000  
 TEST | worldlate | advance | OK | ADV NIMB 100000  
 TEST | worldlate | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | worldlate | sell | OK | SELL NIMB 100 3030  
+TEST | worldlate | setup-players | OK | SETUP 0 0 0 1  
+TEST | worldlate | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | worldlate | setup-years | OK | SETUP -1 0 1 1  
+TEST | worldlate | setup-level | OK | SETUP -1 0 0 2  
+TEST | worldlate | buy-1 | OK | BUY NIMB 10 3030  
+TEST | worldlate | buy-5 | OK | BUY NIMB 50 3030  
+TEST | worldlate | buy-10 | OK | BUY NIMB 100 3211  
+TEST | worldlate | buy-25 | OK | BUY NIMB 250 3302  
+TEST | worldlate | buy-50 | OK | BUY NIMB 500 3454  
+TEST | worldlate | buy-0 | OK | BUY NIMB 800 3484  
+TEST | worldlate | borrow-25 | OK | BORROW 125023400  
+TEST | worldlate | borrow-50 | OK | BORROW 250046801  
+TEST | worldlate | borrow-100 | OK | BORROW 500093602  
+TEST | worldlate | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlate | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlate | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlate | sell-25 | OK | SELL NIMB 50 3030  
+TEST | worldlate | sell-50 | OK | SELL NIMB 100 3000  
+TEST | worldlate | sell-100 | OK | SELL NIMB 200 2940  
 TEST | worldlate | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | worldlate | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | worldlate | mgt-div | OK | MGT NIMB div 50  
@@ -6481,6 +7000,7 @@ TEST | worldlate | mgt-fire | OK | FIRE NIMB
 TEST | worldlate | pilot | OK | PILOT NIMB  
 TEST | worldlate | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | worldlate | fin-startup | OK | STARTUP 200000  
+TEST | worldlate | amount | OK | AMT 1  
 TEST | worldlate | fin-bank | OK | STARTUP 2000000 1  
 TEST | worldlate | fin-insurer | OK | STARTUP 2000000 2  
 TEST | worldlate | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -6641,14 +7161,14 @@ TEST | worldlean | report-news | OK | REPORT news
 TEST | worldlean | next | OK | PICK KILN  
 TEST | worldlean | report-entity | OK | REPORT entity  
 TEST | worldlean | report-market | OK | REPORT market  
-TEST | worldlean | buy | OK | BUY NIMB 100 2586  
+TEST | worldlean | report-buy | OK | REPORT buy  
 TEST | worldlean | report-sell | OK | REPORT sell  
 TEST | worldlean | report-trade | OK | REPORT trade  
 TEST | worldlean | report-manage | OK | REPORT manage  
 TEST | worldlean | report-finance | OK | REPORT finance  
 TEST | worldlean | report-other | OK | REPORT other  
-TEST | worldlean | borrow | OK | BORROW 100000  
-TEST | worldlean | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlean | report-borrow | OK | REPORT borrow  
+TEST | worldlean | report-repay | OK | REPORT repay  
 TEST | worldlean | end-turn | OK | TURN 251  
 TEST | worldlean | report-misc | OK | REPORT misc  
 TEST | worldlean | report-chart | OK | REPORT chart  
@@ -6673,6 +7193,7 @@ TEST | worldlean | swap-s-p | REFUSED | dsr_op: You need control: 20% and more t
 TEST | worldlean | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | worldlean | econ-mode | OK | ECON 0 Lean 0 0  
 TEST | worldlean | report-world | OK | REPORT world  
+TEST | worldlean | report-setup | OK | REPORT setup  
 TEST | worldlean | econ-universe | OK | ECON 1 Rich 0 0  
 TEST | worldlean | econ-people | OK | ECON 1 Lean 50 0  
 TEST | worldlean | econ-resources | OK | ECON 1 Lean 0 25  
@@ -6726,7 +7247,25 @@ TEST | worldlean | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more 
 TEST | worldlean | prepay | OK | PREPAY 100000  
 TEST | worldlean | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | worldlean | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | worldlean | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | worldlean | setup-players | OK | SETUP 0 0 0 1  
+TEST | worldlean | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | worldlean | setup-years | OK | SETUP -1 0 1 1  
+TEST | worldlean | setup-level | OK | SETUP -1 0 0 2  
+TEST | worldlean | buy-1 | OK | BUY NIMB 10 2586  
+TEST | worldlean | buy-5 | OK | BUY NIMB 50 2586  
+TEST | worldlean | buy-10 | OK | BUY NIMB 100 2741  
+TEST | worldlean | buy-25 | OK | BUY NIMB 250 2818  
+TEST | worldlean | buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
+TEST | worldlean | buy-0 | OK | BUY NIMB 340 2865  
+TEST | worldlean | borrow-25 | OK | BORROW 246067  
+TEST | worldlean | borrow-50 | OK | BORROW 492135  
+TEST | worldlean | borrow-100 | OK | BORROW 984270  
+TEST | worldlean | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlean | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlean | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlean | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | worldlean | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | worldlean | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | worldlean | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6736,6 +7275,7 @@ TEST | worldlean | mgt-fire | REFUSED | dsr_op: You need control: 20% and more t
 TEST | worldlean | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | worldlean | fin-startup | OK | STARTUP 200000  
+TEST | worldlean | amount | OK | AMT 1  
 TEST | worldlean | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | worldlean | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | worldlean | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6896,14 +7436,14 @@ TEST | custom | report-news | OK | REPORT news
 TEST | custom | next | OK | PICK KILN  
 TEST | custom | report-entity | OK | REPORT entity  
 TEST | custom | report-market | OK | REPORT market  
-TEST | custom | buy | OK | BUY NIMB 100 2982  
+TEST | custom | report-buy | OK | REPORT buy  
 TEST | custom | report-sell | OK | REPORT sell  
 TEST | custom | report-trade | OK | REPORT trade  
 TEST | custom | report-manage | OK | REPORT manage  
 TEST | custom | report-finance | OK | REPORT finance  
 TEST | custom | report-other | OK | REPORT other  
-TEST | custom | borrow | OK | BORROW 100000  
-TEST | custom | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | custom | report-borrow | OK | REPORT borrow  
+TEST | custom | report-repay | OK | REPORT repay  
 TEST | custom | end-turn | OK | TURN 121  
 TEST | custom | report-misc | OK | REPORT misc  
 TEST | custom | report-chart | OK | REPORT chart  
@@ -6928,6 +7468,7 @@ TEST | custom | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than
 TEST | custom | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | custom | econ-mode | OK | ECON 0 Earth 300 25  
 TEST | custom | report-world | OK | REPORT world  
+TEST | custom | report-setup | OK | REPORT setup  
 TEST | custom | econ-universe | OK | ECON 1 Crowded 300 25  
 TEST | custom | econ-people | OK | ECON 1 Earth 0 25  
 TEST | custom | econ-resources | OK | ECON 1 Earth 300 50  
@@ -6981,7 +7522,25 @@ TEST | custom | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | custom | prepay | OK | PREPAY 100000  
 TEST | custom | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | custom | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | custom | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
+TEST | custom | setup-players | OK | SETUP 0 0 0 1  
+TEST | custom | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | custom | setup-years | OK | SETUP -1 0 1 1  
+TEST | custom | setup-level | OK | SETUP -1 0 0 2  
+TEST | custom | buy-1 | OK | BUY NIMB 10 2982  
+TEST | custom | buy-5 | OK | BUY NIMB 50 2982  
+TEST | custom | buy-10 | OK | BUY NIMB 100 3160  
+TEST | custom | buy-25 | OK | BUY NIMB 250 3250  
+TEST | custom | buy-50 | OK | BUY NIMB 500 3399  
+TEST | custom | buy-0 | OK | BUY NIMB 546 3423  
+TEST | custom | borrow-25 | OK | BORROW 472100  
+TEST | custom | borrow-50 | OK | BORROW 944200  
+TEST | custom | borrow-100 | OK | BORROW 1888400  
+TEST | custom | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | custom | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | custom | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | custom | sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | custom | sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
+TEST | custom | sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | custom | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6991,6 +7550,7 @@ TEST | custom | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than
 TEST | custom | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | custom | fin-startup | OK | STARTUP 200000  
+TEST | custom | amount | OK | AMT 1  
 TEST | custom | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | custom | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | custom | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -7151,14 +7711,14 @@ TEST | switches | report-news | OK | REPORT news
 TEST | switches | next | OK | PICK KILN  
 TEST | switches | report-entity | OK | REPORT entity  
 TEST | switches | report-market | OK | REPORT market  
-TEST | switches | buy | OK | BUY NIMB 100 3008  
+TEST | switches | report-buy | OK | REPORT buy  
 TEST | switches | report-sell | OK | REPORT sell  
 TEST | switches | report-trade | OK | REPORT trade  
 TEST | switches | report-manage | OK | REPORT manage  
 TEST | switches | report-finance | OK | REPORT finance  
 TEST | switches | report-other | OK | REPORT other  
-TEST | switches | borrow | OK | BORROW 100000  
-TEST | switches | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | switches | report-borrow | OK | REPORT borrow  
+TEST | switches | report-repay | OK | REPORT repay  
 TEST | switches | end-turn | OK | TURN 122  
 TEST | switches | report-misc | OK | REPORT misc  
 TEST | switches | report-chart | OK | REPORT chart  
@@ -7183,6 +7743,7 @@ TEST | switches | swap-s-p | OK | SWAP NIMB s 0 2374000 675
 TEST | switches | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | switches | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | switches | report-world | OK | REPORT world  
+TEST | switches | report-setup | OK | REPORT setup  
 TEST | switches | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | switches | econ-people | OK | ECON 0 Earth 50 0  
 TEST | switches | econ-resources | OK | ECON 0 Earth 0 25  
@@ -7236,7 +7797,25 @@ TEST | switches | rsplit-10 | OK | SPLIT NIMB -10
 TEST | switches | prepay | OK | PREPAY 100000  
 TEST | switches | advance | OK | ADV NIMB 100000  
 TEST | switches | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | switches | sell | OK | SELL NIMB 100 3008  
+TEST | switches | setup-players | OK | SETUP 0 0 0 1  
+TEST | switches | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | switches | setup-years | OK | SETUP -1 0 1 1  
+TEST | switches | setup-level | OK | SETUP -1 0 0 2  
+TEST | switches | buy-1 | OK | BUY NIMB 10 3008  
+TEST | switches | buy-5 | OK | BUY NIMB 50 3008  
+TEST | switches | buy-10 | OK | BUY NIMB 100 3188  
+TEST | switches | buy-25 | OK | BUY NIMB 250 3278  
+TEST | switches | buy-50 | OK | BUY NIMB 500 3429  
+TEST | switches | buy-0 | OK | BUY NIMB 500 3429  
+TEST | switches | borrow-25 | OK | BORROW 125100184  
+TEST | switches | borrow-50 | OK | BORROW 250200368  
+TEST | switches | borrow-100 | OK | BORROW 500400737  
+TEST | switches | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | switches | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | switches | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | switches | sell-25 | OK | SELL NIMB 125 2966  
+TEST | switches | sell-50 | OK | SELL NIMB 250 2888  
+TEST | switches | sell-100 | OK | SELL NIMB 500 2738  
 TEST | switches | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | switches | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | switches | mgt-div | OK | MGT NIMB div 200  
@@ -7246,6 +7825,7 @@ TEST | switches | mgt-fire | OK | FIRE NIMB
 TEST | switches | pilot | OK | PILOT NIMB  
 TEST | switches | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | switches | fin-startup | OK | STARTUP 200000  
+TEST | switches | amount | OK | AMT 1  
 TEST | switches | fin-bank | OK | STARTUP 2000000 1  
 TEST | switches | fin-insurer | OK | STARTUP 2000000 2  
 TEST | switches | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -7406,14 +7986,14 @@ TEST | offers | report-news | OK | REPORT news
 TEST | offers | next | OK | PICK KILN  
 TEST | offers | report-entity | OK | REPORT entity  
 TEST | offers | report-market | OK | REPORT market  
-TEST | offers | buy | OK | BUY NIMB 100 2469  
+TEST | offers | report-buy | OK | REPORT buy  
 TEST | offers | report-sell | OK | REPORT sell  
 TEST | offers | report-trade | OK | REPORT trade  
 TEST | offers | report-manage | OK | REPORT manage  
 TEST | offers | report-finance | OK | REPORT finance  
 TEST | offers | report-other | OK | REPORT other  
-TEST | offers | borrow | OK | BORROW 100000  
-TEST | offers | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | offers | report-borrow | OK | REPORT borrow  
+TEST | offers | report-repay | OK | REPORT repay  
 TEST | offers | end-turn | OK | TURN 2  
 TEST | offers | report-misc | OK | REPORT misc  
 TEST | offers | report-chart | OK | REPORT chart  
@@ -7438,6 +8018,7 @@ TEST | offers | swap-s-p | OK | SWAP NIMB s 0 2600000 650
 TEST | offers | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | offers | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | offers | report-world | OK | REPORT world  
+TEST | offers | report-setup | OK | REPORT setup  
 TEST | offers | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | offers | econ-people | OK | ECON 0 Earth 50 0  
 TEST | offers | econ-resources | OK | ECON 0 Earth 0 25  
@@ -7491,7 +8072,25 @@ TEST | offers | rsplit-10 | OK | SPLIT NIMB -10
 TEST | offers | prepay | OK | PREPAY 100000  
 TEST | offers | advance | OK | ADV NIMB 100000  
 TEST | offers | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | offers | sell | OK | SELL NIMB 100 2469  
+TEST | offers | setup-players | OK | SETUP 0 0 0 1  
+TEST | offers | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | offers | setup-years | OK | SETUP -1 0 1 1  
+TEST | offers | setup-level | OK | SETUP -1 0 0 2  
+TEST | offers | buy-1 | OK | BUY NIMB 10 2469  
+TEST | offers | buy-5 | OK | BUY NIMB 50 2469  
+TEST | offers | buy-10 | OK | BUY NIMB 100 2617  
+TEST | offers | buy-25 | OK | BUY NIMB 250 2691  
+TEST | offers | buy-50 | OK | BUY NIMB 500 2814  
+TEST | offers | buy-0 | OK | BUY NIMB 500 2814  
+TEST | offers | borrow-25 | OK | BORROW 124999312  
+TEST | offers | borrow-50 | OK | BORROW 249998625  
+TEST | offers | borrow-100 | OK | BORROW 499997250  
+TEST | offers | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | offers | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | offers | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | offers | sell-25 | OK | SELL NIMB 125 2435  
+TEST | offers | sell-50 | OK | SELL NIMB 250 2371  
+TEST | offers | sell-100 | OK | SELL NIMB 500 2247  
 TEST | offers | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | offers | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | offers | mgt-div | OK | MGT NIMB div 50  
@@ -7501,6 +8100,7 @@ TEST | offers | mgt-fire | OK | FIRE NIMB
 TEST | offers | pilot | OK | PILOT NIMB  
 TEST | offers | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | offers | fin-startup | OK | STARTUP 200000  
+TEST | offers | amount | OK | AMT 1  
 TEST | offers | fin-bank | OK | STARTUP 2000000 1  
 TEST | offers | fin-insurer | OK | STARTUP 2000000 2  
 TEST | offers | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -7661,14 +8261,14 @@ TEST | written | report-news | OK | REPORT news
 TEST | written | next | OK | PICK KILN  
 TEST | written | report-entity | OK | REPORT entity  
 TEST | written | report-market | OK | REPORT market  
-TEST | written | buy | OK | BUY NIMB 100 2441  
+TEST | written | report-buy | OK | REPORT buy  
 TEST | written | report-sell | OK | REPORT sell  
 TEST | written | report-trade | OK | REPORT trade  
 TEST | written | report-manage | OK | REPORT manage  
 TEST | written | report-finance | OK | REPORT finance  
 TEST | written | report-other | OK | REPORT other  
-TEST | written | borrow | OK | BORROW 100000  
-TEST | written | repay | REFUSED | dsr_op: You owe nothing.  
+TEST | written | report-borrow | OK | REPORT borrow  
+TEST | written | report-repay | OK | REPORT repay  
 TEST | written | end-turn | OK | TURN 42  
 TEST | written | report-misc | OK | REPORT misc  
 TEST | written | report-chart | OK | REPORT chart  
@@ -7693,6 +8293,7 @@ TEST | written | swap-s-p | OK | SWAP NIMB s 0 2616000 650
 TEST | written | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | written | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | written | report-world | OK | REPORT world  
+TEST | written | report-setup | OK | REPORT setup  
 TEST | written | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | written | econ-people | OK | ECON 0 Earth 50 0  
 TEST | written | econ-resources | OK | ECON 0 Earth 0 25  
@@ -7746,7 +8347,25 @@ TEST | written | rsplit-10 | OK | SPLIT NIMB -10
 TEST | written | prepay | OK | PREPAY 100000  
 TEST | written | advance | OK | ADV NIMB 100000  
 TEST | written | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
-TEST | written | sell | OK | SELL NIMB 100 2441  
+TEST | written | setup-players | OK | SETUP 0 0 0 1  
+TEST | written | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | written | setup-years | OK | SETUP -1 0 1 1  
+TEST | written | setup-level | OK | SETUP -1 0 0 2  
+TEST | written | buy-1 | OK | BUY NIMB 10 2441  
+TEST | written | buy-5 | OK | BUY NIMB 50 2441  
+TEST | written | buy-10 | OK | BUY NIMB 100 2587  
+TEST | written | buy-25 | OK | BUY NIMB 250 2660  
+TEST | written | buy-50 | OK | BUY NIMB 500 2782  
+TEST | written | buy-0 | OK | BUY NIMB 500 2782  
+TEST | written | borrow-25 | OK | BORROW 124995832  
+TEST | written | borrow-50 | OK | BORROW 249991664  
+TEST | written | borrow-100 | OK | BORROW 499983329  
+TEST | written | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | written | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | written | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | written | sell-25 | OK | SELL NIMB 125 2407  
+TEST | written | sell-50 | OK | SELL NIMB 250 2344  
+TEST | written | sell-100 | OK | SELL NIMB 500 2222  
 TEST | written | mgt-elect | OK | MGT NIMB ceo 1  
 TEST | written | mgt-resign | OK | MGT NIMB ceo 0  
 TEST | written | mgt-div | OK | MGT NIMB div 50  
@@ -7756,6 +8375,7 @@ TEST | written | mgt-fire | OK | FIRE NIMB
 TEST | written | pilot | OK | PILOT NIMB  
 TEST | written | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | written | fin-startup | OK | STARTUP 200000  
+TEST | written | amount | OK | AMT 1  
 TEST | written | fin-bank | OK | STARTUP 2000000 1  
 TEST | written | fin-insurer | OK | STARTUP 2000000 2  
 TEST | written | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -7973,4 +8593,4 @@ MENU | show_cu | People | OK
 MENU | show_cu | Reserves | OK
 MENU | show_nw | New Game | OK
 MENU | show_nw | Open Saved Game | OK
-SUM | tests=7874 | bad=0
+SUM | tests=8494 | bad=0

@@ -211,3 +211,4 @@ Game Options, New Game Setup (`report-setup`): `setup-players` (default, 0, 1, 2
 
 ## Amount button and big sales (2026-12-28)
 `amount` (row AMT|) steps 1 lot, 10 lots, a quarter, half, all; commodity orders, contributions and startups follow it. `sell-25/50/100` of a big block sells under the market and takes the price there; a public offer drags the price half way up (sizes ours).
+The Amount button also sizes option buys and sales (up to the tenth-of-shares limit), futures (1, 10, or what a share of cash covers, at most 100) and company bonds (2026-12-28).

@@ -196,6 +196,7 @@ int main(int argc, char **argv) {
     else if (!strncmp(verb, "call-", 5) || !strncmp(verb, "put-", 4)) {      /* buy 1% of the shares' worth of options at today's price, 1 3 6 or 12 months */
         int put = verb[0] == 'p', m = atoi(verb + (put ? 4 : 5)); long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
         for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty > 0) have += d.opt[i].qty;
+        { long long room = c->shares / 10 - have; if (d.amt && room > q) { q = dsr_amount(&d, q, room); if (q > room) q = room; } }
         if (m < 1 || m > 12 || !c->shares) why = "No options are offered."; else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares."; else if (d.cash < dsr_cost(&d, q, pr)) why = "Not enough cash for those options.";
         else snprintf(row, sizeof(row), "OPT|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);
     }
@@ -208,6 +209,7 @@ int main(int argc, char **argv) {
     else if (!strncmp(verb, "wcall-", 6) || !strncmp(verb, "wput-", 5)) {      /* sell an option short: today's price as the strike, 1% of the shares */
         int put = verb[1] == 'p', m = atoi(verb + (put ? 5 : 6)), free_ = 0; long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
         for (int i = 0; i < DSR_NOPT; i++) { if (!d.opt[i].on) free_ = 1; else if (d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty < 0) have -= d.opt[i].qty; }
+        { long long room = c->shares / 10 - have; if (d.amt && room > q) { q = dsr_amount(&d, q, room); if (q > room) q = room; } }
         if (m < 1 || m > 12 || !c->shares || pr <= 0) why = "No options are offered.";
         else if (put && (c->price < 500 || c->price > 100000)) why = "Puts are not written on stock under 5.00 or over 1000.00.";
         else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares.";
@@ -235,7 +237,9 @@ int main(int argc, char **argv) {
         int buy = verb[1] == 'b', f = atoi(verb + (buy ? 5 : 6));
         if (f < 0 || f >= DSR_NFUT) { fprintf(stderr, "dsr_op: no such contract\n"); return 2; }
         long long val = dsr_contract(f) * d.ap[f], need = val * d.fee / 1000 + (d.fu[f] * (buy ? 1 : -1) >= 0 ? val / 20 : 0);
-        if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%d|%lld", f, buy ? 1 : -1, d.ap[f]);
+        long long n = 1;
+        if (d.amt == 1) n = 10; else if (d.amt > 1) { long long one = val / 20 + val * d.fee / 1000; n = one > 0 ? d.cash * (d.amt == 2 ? 25 : d.amt == 3 ? 50 : 100) / 100 / one : 1; if (n > 100) n = 100; if (n < 1) n = 1; }
+        if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
     }
     else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
         if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.started + 12) why = "Only one startup a year."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", d.amt > 1 ? dsr_amount(&d, 20 * d.step, d.cash) : 20 * d.step, verb[4] == 'b' ? 1 : 2);
@@ -258,7 +262,7 @@ int main(int argc, char **argv) {
     }
     else if (!strcmp(verb, "fin-bondcall")) { if (!c->bonds) why = "This company has no bond issue outstanding."; else if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else snprintf(row, sizeof(row), "RETIRE|%s|1", c->tick); }
     else if (!strcmp(verb, "bond-buy") || !strcmp(verb, "bond-sell")) {
-        int buy = verb[5] == 'b'; long long px = dsr_bondpx(&d, c), q = d.step, left = buy ? c->bonds - c->mybonds : c->mybonds; if (q > left) q = left;
+        int buy = verb[5] == 'b'; long long px = dsr_bondpx(&d, c), left = buy ? c->bonds - c->mybonds : c->mybonds, q = dsr_amount(&d, d.step, buy ? (px > 0 ? d.cash * 100 / (px + px * d.fee / 1000 + 1) : 0) : left); if (q > left) q = left;
         if (!c->bonds) why = "This company has no bonds."; else if (q <= 0) why = buy ? "You hold the whole issue." : "You hold none of these bonds."; else if (buy && d.cash < q * px / 100 + q * px / 100 * d.fee / 1000) why = "Not enough cash for those bonds.";
         else snprintf(row, sizeof(row), "CBOND|%s|%lld|%lld", c->tick, buy ? q : -q, px);
     }
