@@ -54,5 +54,10 @@ RUN | sh | -c | printf "key=1002\ncount=4\n" > "$T/ses/pieces/display/last_key.t
 EXPECT_OUT | hops=0 | HAND-Enter-on-its-own-square-is-refused
 RUN | sh | -c | printf "key=1003\ncount=6\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=7\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; tail -1 "$T/ed3/state/games/tmojio/game/ledger.txt"
 EXPECT_OUT | HOP \p 2 \p 0 \p 1 \p 1 | HAND-Enter-hops-the-flame-to-the-selector
+RUN | mkdir | -p | $T/ses/pieces/keyboard
+RUN | sh | -c | printf "key=1003\ncount=8\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "KEY_PRESSED: 13" >> "$T/ses/pieces/keyboard/history.txt"; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/slide.txt" 2>/dev/null; sleep 0.05; done; sleep 1; grep HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; ls "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics" \p grep -c slide \p sed s/^/left=/
+EXPECT_OUT | HOP \p 3 \p 0 \p 1 \p 2 | HAND-Enter-through-the-window-keyboard-file-hops-too
+EXPECT_OUT | rig:blue_flame_0 | the-walk-is-shown-while-it-lasts
+EXPECT_OUT | left=0 | and-the-slide-file-is-gone-after-it
 RUN | sh | -c | kill $(cat "$T/driver3.pid") $(cat "$T/owner3.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver3.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-third-scratch-driver-is-stopped

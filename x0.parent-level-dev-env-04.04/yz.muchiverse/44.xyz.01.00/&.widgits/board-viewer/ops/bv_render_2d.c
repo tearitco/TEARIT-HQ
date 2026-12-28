@@ -1491,6 +1491,13 @@ static void p2d_hilite_flat(unsigned char *px, int W, int H, const char *dd, int
                 d[0] = (unsigned char)((d[0] * (255 - aa) + r * aa) / 255); d[1] = (unsigned char)((d[1] * (255 - aa) + g * aa) / 255); d[2] = (unsigned char)((d[2] * (255 - aa) + b * aa) / 255); } } }
     fclose(f);
 }
+/* A STEP THAT SLIDES (2026-12-28, owner: "it should have a move animation"): a game driver may leave <desk>/slide.txt while one of its tokens walks: `token dx dy dir pat`, dx and dy in 1/1000 of a cell from the token's own row (its new square). The row's sprite is drawn that far off, facing dir, with walk frame pat. A projection like hilite.txt: the driver rewrites it per frame and removes it when the token arrives; the row in events.txt is already true. */
+typedef struct { char name[64]; int dx, dy, dir, pat; } P2Slide;
+static void p2d_slide(const char *dd, P2Slide *sl) {
+    char p[PATH_BUF]; snprintf(p, sizeof(p), "%s/slide.txt", dd); memset(sl, 0, sizeof *sl); FILE *f = host_fopen(p, "r"); if (!f) return;
+    if (fscanf(f, "%63s %d %d %d %d", sl->name, &sl->dx, &sl->dy, &sl->dir, &sl->pat) != 5) sl->name[0] = 0;
+    fclose(f);
+}
 static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
     if (cell < 1) return;
     char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/events.txt", dd);
@@ -1498,10 +1505,11 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
     char line[256];
     int want_spr = p2d_sprites_wanted(dd);
     char rsh[64] = "", rsb[64] = "", rso[64] = ""; if (want_spr) { p2d_rig_sheet(dd, rsh, sizeof rsh); p2d_rig_key(dd, "rig_sheet_blue", rsb, sizeof rsb); p2d_rig_key(dd, "rig_sheet_orange", rso, sizeof rso); }
-    P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs));
+    P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs)); P2Slide sl; p2d_slide(dd, &sl);
     while (fgets(line, sizeof(line), f)) {
-        int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1; char name[64];
+        int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1, mx = 0, my = 0; char name[64];
         if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
+        if (sl.name[0] && !strcmp(sl.name, name)) { mx = sl.dx * cell / 1000; my = sl.dy * cell / 1000; dir = sl.dir; pat = sl.pat; }
         const char *sn = name; if (!strncmp(name, "rig:", 4)) sn = (!strncmp(name, "rig:blue_", 9) && rsb[0]) ? rsb : (!strncmp(name, "rig:orange_", 11) && rso[0]) ? rso : rsh[0] ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names, per team when the page says so */
         if (p2d_sheet_exists(dd, sn)) {
             if (want_spr) {
@@ -1511,7 +1519,7 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
                     int sw = 0, sh = 0; unsigned char *spx = p2d_sheet_px(dd, sn, &sw, &sh);
                     if (spx) { snprintf(shs[nsh].name, sizeof(shs[nsh].name), "%s", sn); shs[nsh].px = spx; shs[nsh].w = sw; shs[nsh].h = sh; si = nsh++; }
                 }
-                if (si >= 0) p2d_event_sprite(px, W, H, &shs[si], idx, dir, pat, r, g, b, (ex - ox) * cell, (ey - oy) * cell, cell);
+                if (si >= 0) p2d_event_sprite(px, W, H, &shs[si], idx, dir, pat, r, g, b, (ex - ox) * cell + mx, (ey - oy) * cell + my, cell);
             }
             continue;
         }

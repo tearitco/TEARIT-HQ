@@ -118,12 +118,27 @@ static void publish(void) {
     put_feed(OUT); dirty = 0;
 }
 static const char *CAP(const char *r) { static char b[160]; snprintf(b, sizeof b, "%s", r); if (b[0] >= 'a' && b[0] <= 'z') b[0] = (char)(b[0] - 32); return b; }
+/* THE WALK (2026-12-28, owner: "it should have a move animation"): one Tmoji changed squares = it glides there with its walking frames (MV step order 0 1 2 1). The ledger row is already written; <desk>/slide.txt only says how far off its new square the 2D painter draws it. Timed by the clock, 260 ms a square, so a slow painter shows fewer frames, never a longer walk. */
+static void slide_path(char *p, size_t cap) { snprintf(p, cap, "%s", DESK); char *sl = strrchr(p, '/'); if (sl) snprintf(sl + 1, cap - (size_t)(sl + 1 - p), "slide.txt"); }
+static void slide_write(int n, int fx, int fy, long t, long T) {
+    static const int step[4] = { 0, 1, 2, 1 }; char p[P + 16], b[160]; slide_path(p, sizeof p); int dx = fx - us[n].x, dy = fy - us[n].y;
+    int dir = abs(dx) >= abs(dy) ? (dx < 0 ? 6 : 4) : (dy < 0 ? 2 : 8);
+    snprintf(b, sizeof b, "rig:%s_%s_%d %ld %ld %d %d\n", us[n].team ? "orange" : "blue", us[n].role, n, dx * 1000 * (T - t) / T, dy * 1000 * (T - t) / T, dir, step[(t / 130) % 4]); put_file(p, b);
+}
 static void after(void) {   /* refresh, auto-end a spent turn, project, redraw */
+    static UU was[16]; int nw = have_ && nu_ <= 16 ? nu_ : 0, mv = -1, many = 0; memcpy(was, us, sizeof(UU) * (size_t)nw);
     load_state();
+    for (int i = 0; i < nw && i < nu_; i++) if (us[i].x != was[i].x || us[i].y != was[i].y) { mv = i; many++; }
     if (have_ && !over_ && turn_ == 0 && act_ <= 0) { static char o[300]; eng1(o, sizeof o, "end", NULL, NULL, NULL); load_state(); snprintf(msg, sizeof msg, "Out of actions: the buddy plays"); }
     if (have_ && !over_ && turn_ == 1) ai_t = now_ms() + 700;
     if (over_) snprintf(msg, sizeof msg, winner_ == 0 ? "You put the buddy's Tmojis to sleep. You win!" : "The buddy won this time. Try again!");
-    if (have_) project(); dirty = 1;
+    if (many == 1 && have_) {
+        long T = 260L * (abs(us[mv].x - was[mv].x) + abs(us[mv].y - was[mv].y)), t0 = now_ms(), t; char p[P + 16]; slide_path(p, sizeof p);
+        slide_write(mv, was[mv].x, was[mv].y, 0, T); project();
+        while (!stop_ && (t = now_ms() - t0) < T) { slide_write(mv, was[mv].x, was[mv].y, t, T); nudge(); usleep(60000); }
+        unlink(p); nudge();
+    } else if (have_) project();
+    dirty = 1;
 }
 static void run_verb(const char *v, const char *a1, const char *a2, const char *a3) { static char o[1024]; int rc = eng1(o, sizeof o, v, a1, a2, a3); if (rc == 3) { char *r = strstr(o, "REFUSED | "); snprintf(msg, sizeof msg, "%s", r ? CAP(r + 10) : "Not allowed"); char *e = strpbrk(msg, "\r\n"); if (e) *e = 0; } else if (rc != 0) snprintf(msg, sizeof msg, "Something went wrong (%d)", rc); else msg[0] = 0; after(); }
 static void hop_dir(int dx, int dy) {
@@ -160,7 +175,7 @@ static void handle(const char *c) {
 }
 /* KEYBOARD (2026-12-28, owner: "no controls yet? kbd or mouse?"): each window's engine writes the last key it received to <session>/pieces/display/last_key.txt (key=, count=; the same file the HUD key line shows). The driver reads ONLY that file, per window that shows this book (no possession, no shared relay, no cross-talk with another game). New count = one key: arrows hop, 1-4 pick a blue Tmoji, B boop, G snack, N next, Space end turn. A key is a request to handle(), which refuses what the rules refuse. */
 #define Q 2400
-static char kui[8][Q]; static int nkui; static long kui_t; static struct { char ses[P]; long cnt; } kw[8]; static int nkw;
+static char kui[8][Q]; static int nkui; static long kui_t; static struct { char ses[P]; long cnt, kh; } kw[8]; static int nkw;
 /* CPU (2026-12-28, owner: "check cpu usage for that window, seems abnormally high"; house pitfalls 24-26): the driver sat at 36% of a core (87% of it kernel time) with a fork storm no `top` snapshot shows. Cause: kui_refresh counted EVERY instance folder whose state says tmojio, closed windows included (167 folders piled up; three said tmojio and "possesses the helper" while the live base window said the leaf), and key_one compared each window to ONE global "who is possessed", so every 100 ms tick looked like a change, re-projected (a forked `tmojio desk`, four files rewritten, the renderer and projector woken). Fix: only a window whose process is ALIVE counts (the pid in <instance>/board/module_parent.pid), and the last possessed unit is remembered PER window. */
 static int inst_alive(const char *idir, const char *name) { char p[Q + 80]; snprintf(p, sizeof p, "%s/%.200s/board/module_parent.pid", idir, name); FILE *f = fopen(p, "r"); if (!f) return 0; long pid = 0; if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); return pid > 0 && !(kill((pid_t)pid, 0) != 0 && errno == ESRCH); }
 static struct { char ui[Q]; int pu; } pul[8]; static int npul;
@@ -180,13 +195,29 @@ static void kv_put(const char *path, const char *key, const char *val) { static 
 static void possess_write(const char *ui, int n) { char xp[Q], id[64], c[16]; xel_path(ui, xp, sizeof xp); snprintf(id, sizeof id, "rig:%s_%s_%d", us[n].team ? "orange" : "blue", us[n].role, n);
     kv_put(xp, "possessed_id", id); kv_put(xp, "last_possessed_id", id); snprintf(c, sizeof c, "%d", us[n].x); kv_put(xp, "pos_x", c); snprintf(c, sizeof c, "%d", us[n].y); kv_put(xp, "pos_y", c); poss_unit_ = n; }
 static void take(const char *ui, int n) { if (n < 0 || n >= nu_ || us[n].team != 0) return; if (us[n].nap) { snprintf(msg, sizeof msg, "That Tmoji is napping"); dirty = 1; return; } possess_write(ui, n); active_ = n; msg[0] = 0; project(); dirty = 1; }
+/* ENTER does not travel with the arrows: the window writes 13 and 27 to <session>/pieces/keyboard/history.txt and every other key to the engine (found when the owner's Enter did nothing). Returns 1 when new Enter rows arrived since *cur. */
+static int enter_pressed(const char *ses, long *cur) {
+    char hp[P + 64], l[64]; struct stat s; int hit = 0; snprintf(hp, sizeof hp, "%s/pieces/keyboard/history.txt", ses); if (stat(hp, &s)) { *cur = 0; return 0; }
+    if (*cur < 0) { *cur = (long)s.st_size; return 0; }
+    if (s.st_size < *cur) *cur = 0;
+    if (s.st_size == *cur) return 0;
+    FILE *f = fopen(hp, "r"); if (!f) return 0; fseek(f, *cur, SEEK_SET); while (fgets(l, sizeof l, f)) if (!strncmp(l, "KEY_PRESSED: 13", 15)) hit = 1; *cur = ftell(f); fclose(f); return hit;
+}
+static void sel_enter(void) {
+    if (mode_ != 1 || sel_x < 0 || !have_ || over_ || turn_ != 0 || !running()) return;
+    int in = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == sel_x && hl_y[i] == sel_y) in = 1;
+    if (!in) { snprintf(msg, sizeof msg, "Move the green square onto a yellow one first"); dirty = 1; return; }
+    char go[48]; snprintf(go, sizeof go, "hopto_%d_%d", sel_x, sel_y); handle(go);
+}
 static void key_one(const char *ui) {
     char ses[P] = "", kp[P + 64], k[16] = "", c[24] = ""; if (!kv_get(ui, "bv_session", ses, sizeof ses) || !ses[0]) return;
     if (have_) { int pu = poss_read(ui); int *ps = pul_slot(ui); if (ps && *ps == -2) *ps = pu; if (ps && pu != *ps) { *ps = pu; poss_unit_ = pu; if (pu >= 0) { if (us[pu].team == 0 && !us[pu].nap) { active_ = pu; msg[0] = 0; project(); } else { snprintf(msg, sizeof msg, us[pu].team ? "That one is the buddy's: press ] for a blue Tmoji" : "That Tmoji is napping"); } } dirty = 1; } }
     snprintf(kp, sizeof kp, "%s/pieces/display/last_key.txt", ses); if (!kv_get(kp, "count", c, sizeof c) || !kv_get(kp, "key", k, sizeof k)) return;
     long cnt = atol(c), key = atol(k); int i; for (i = 0; i < nkw; i++) if (!strcmp(kw[i].ses, ses)) break;
-    if (i == nkw) { if (nkw >= 8) return; snprintf(kw[i].ses, sizeof kw[i].ses, "%s", ses); kw[i].cnt = cnt; nkw++; return; }   /* first sight of a window: remember its count, act on nothing */
-    if (cnt == kw[i].cnt) return; kw[i].cnt = cnt;
+    if (i == nkw) { if (nkw >= 8) return; snprintf(kw[i].ses, sizeof kw[i].ses, "%s", ses); kw[i].cnt = cnt; kw[i].kh = -1; enter_pressed(ses, &kw[i].kh); nkw++; return; }   /* first sight of a window: remember its count, act on nothing */
+    int ent = enter_pressed(ses, &kw[i].kh);
+    if (cnt == kw[i].cnt) { if (ent) sel_enter(); return; }
+    kw[i].cnt = cnt;
     if (!have_ || over_ || turn_ != 0 || !running()) return;
     if (key >= '1' && key <= '4') { take(ui, (int)key - '1'); return; }
     if (key == 'n' || key == 'N' || key == 9) { int s = active_ < 0 ? 0 : active_ + 1; for (int j = 0; j < nu_; j++) { int u2 = (s + j) % nu_; if (us[u2].team == 0 && !us[u2].nap) { take(ui, u2); break; } } return; }
@@ -201,11 +232,7 @@ static void key_one(const char *ui) {
         if (mode_ == 1) sel_step(key == 1000 ? -1 : key == 1001 ? 1 : 0, key == 1002 ? -1 : key == 1003 ? 1 : 0);
         return;
     }
-    if (key == 13 && mode_ == 1 && sel_x >= 0) {
-        int in = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == sel_x && hl_y[i] == sel_y) in = 1;
-        if (!in) { snprintf(msg, sizeof msg, "Move the green square onto a yellow one first"); dirty = 1; return; }
-        char go[48]; snprintf(go, sizeof go, "hopto_%d_%d", sel_x, sel_y); handle(go); return;
-    }
+    if (key == 13) { sel_enter(); return; }
     const char *cmd = (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : key == 32 ? "end" : NULL;
     if (cmd) handle(cmd);
 }
