@@ -1408,15 +1408,72 @@ static int p2d_sheet_exists(const char *dd, const char *name) {
     }
     return 0;
 }
+/* 2026-12-27 (owner: Tmojis must show in the flat editor view): a desk that carries the marker file sprites2d.txt draws its events.txt rows
+ * that name a real charset sheet as sprites (one cell tall, feet on the cell bottom) over a base in the row's own r g b (the team colour).
+ * Opt-in per desk, so every desk that drew nothing for these rows before still draws nothing. Same frame choice as draw_map_events(). */
+typedef struct { char name[64]; unsigned char *px; int w, h; } P2Sh;
+static int p2d_sprites_wanted(const char *dd) { char p[PATH_BUF]; struct stat st; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); return stat(p, &st) == 0; }
+static unsigned char *p2d_sheet_px(const char *dd, const char *name, int *w, int *h) {
+    char dirn[PATH_BUF], sheet[PATH_BUF];
+    snprintf(dirn, sizeof(dirn), "%s/x", dd);
+    for (int up = 0; up < 16; up++) {
+        char *sl = strrchr(dirn, '/');
+        if (!sl) break;
+        *sl = 0;
+        snprintf(sheet, sizeof(sheet), "%s/#.NNEST_ASSETS/tsots-characters/%s.png", dirn, name);
+        unsigned char *spx = NULL; int sw = 0, sh = 0;
+        if (load_rgba_png(sheet, &spx, &sw, &sh)) { *w = sw; *h = sh; return spx; }
+    }
+    return NULL;
+}
+static void p2d_event_sprite(unsigned char *px, int W, int H, const P2Sh *s, int idx, int dir, int pat, int r, int g, int b, int x0, int y0, int cell) {
+    int bh = cell / 7 > 2 ? cell / 7 : 2;
+    for (int y = y0 + cell - bh; y < y0 + cell; y++) {
+        if (y < 0 || y >= H) continue;
+        for (int x = x0 + cell / 8; x < x0 + cell - cell / 8; x++) {
+            if (x < 0 || x >= W) continue;
+            unsigned char *d = px + ((size_t)y * W + x) * 4;
+            d[0] = (unsigned char)r; d[1] = (unsigned char)g; d[2] = (unsigned char)b; d[3] = 255;
+        }
+    }
+    int row = dir == 4 ? 1 : dir == 6 ? 2 : dir == 8 ? 3 : 0;
+    if (pat < 0) pat = 0;
+    if (pat > 2) pat = 2;
+    int pw, ph, sx, sy;
+    if (s->name[0] == '$') { pw = s->w / 3; ph = s->h / 4; sx = pat * pw; sy = row * ph; }
+    else {
+        pw = s->w / 12; ph = s->h / 8;
+        if (idx < 0) idx = 0;
+        if (idx > 7) idx = 7;
+        sx = ((idx % 4) * 3 + pat) * pw; sy = ((idx / 4) * 4 + row) * ph;
+    }
+    if (pw < 1 || ph < 1) return;
+    int dh = cell - bh / 2, dw = dh * pw / ph;
+    if (dw < 1) dw = 1;
+    blit_frame(px, W, H, x0 + (cell - dw) / 2, y0 + cell - bh / 2 - dh, dw, dh, s->px, s->w, s->h, sx, sy, pw, ph);
+}
 static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
     if (cell < 1) return;
     char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/events.txt", dd);
     FILE *f = host_fopen(path, "r"); if (!f) return;
     char line[256];
+    int want_spr = p2d_sprites_wanted(dd);
+    P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs));
     while (fgets(line, sizeof(line), f)) {
-        int ex, ey, r, g, b; char name[64];
-        if (sscanf(line, "%d %d %d %d %d %63s", &ex, &ey, &r, &g, &b, name) != 6) continue;
-        if (p2d_sheet_exists(dd, name)) continue;
+        int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1; char name[64];
+        if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
+        if (p2d_sheet_exists(dd, name)) {
+            if (want_spr) {
+                int si = -1;
+                for (int i = 0; i < nsh; i++) if (strcmp(shs[i].name, name) == 0) si = i;
+                if (si < 0 && nsh < 8) {
+                    int sw = 0, sh = 0; unsigned char *spx = p2d_sheet_px(dd, name, &sw, &sh);
+                    if (spx) { snprintf(shs[nsh].name, sizeof(shs[nsh].name), "%s", name); shs[nsh].px = spx; shs[nsh].w = sw; shs[nsh].h = sh; si = nsh++; }
+                }
+                if (si >= 0) p2d_event_sprite(px, W, H, &shs[si], idx, dir, pat, r, g, b, (ex - ox) * cell, (ey - oy) * cell, cell);
+            }
+            continue;
+        }
         int x0 = (ex - ox) * cell, y0 = (ey - oy) * cell;
         int ins = cell / 6;
         for (int y = y0 + ins; y < y0 + cell - ins; y++) {
@@ -1429,6 +1486,7 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
         }
     }
     fclose(f);
+    for (int i = 0; i < nsh; i++) free(shs[i].px);
 }
 
 /* Mode 0 for a desk that has cells.txt + cells.rgba but no map.png (centroid). rpg-space and Teropoly blit that atlas as the 2D picture (preview + map.png). This is the same picture, sampled straight from the atlas, so a 504-wide page does not need a 12k-pixel PNG. view_2d_style "color" is the flat grid; '\' sets that. "tiles" and an empty style are this picture. */
