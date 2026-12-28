@@ -1,0 +1,8 @@
+# rules.pdl - the numbers of Tmojio (every one a guess to test, TO-TEST). The rules are in ops/tmojio.c; change a number here, never the code.
+RULE | hearts | 3
+RULE | actions | 2
+RULE | hop | 2
+RULE | nap | 1
+RULE | buddy_aggr | 6
+RULE | buddy_greed | 3
+RULE | buddy_noise | 2

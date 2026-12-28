@@ -2,3 +2,9 @@
 # FILE | name | kind | writer | regenerate_with
 FILE | tmojio-pchq/pieces/system/maps/tmojio/meadow7/ | CONFIG | hand-authored map data (read by chim_board_op and the editor, never written by a game) | -
 # No ledger yet: the match ledger arrives with the hearts/boop/nap/stars ops (design step S-T2).
+FILE | rules.pdl | CONFIG | hand-authored numbers (RULE rows), read by tmojio, never written by a game | -
+FILE | tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt | CONFIG | hand-authored start squares of the eight Tmojis | -
+FILE | tmojio-pchq/pieces/system/maps/tmojio/meadow7/events.txt | PROJECTION | tmojio desk <out> [active] (replayed from the ledger) | tmojio desk, or the committed start copy
+FILE | <editor>/state/games/tmojio/game/ledger.txt | LEDGER | tmojio (new, hop, boop, snack, end, ai) | -
+FILE | <editor>/state/games/tmojio/action.txt | PREFERENCE | tmojio_ctl (button presses, read by tmojio_driver) | -
+FILE | <editor>/state/game_ui.txt | PROJECTION | tmojio_driver (the popup feed) | the driver rewrites it

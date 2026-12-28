@@ -1,0 +1,74 @@
+# tmojio_rules (2026-12-27): the rules of Tmojio (@.apps/tmojio/ops/tmojio.c), one ledger, replayed on every verb. HAND VALUES (computed from the rules BEFORE the first run), on a small position: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (6,6); hearts 3, 2 actions, hop 2, nap 1 round, buddy noise 0.
+#  flame beats leaf: 2 damage; leaf on flame: 1. Two flame boops put the leaf to 0 hearts: it naps (nap=2 = this turn and the next one of its side) and, if it was the only awake orange Tmoji, blue wins.
+#  With the orange helper awake there is no winner; orange's turn starts: leaf nap 2 to 1; blue's turn; orange's turn again: nap 1 to 0, the leaf wakes with 1 heart (round 2, turn orange).
+#  Buddy (aggr 6, greed 3, noise 0): orange leaf next to the flame boops (score 6, a tie with the helper's best hop is won by the earlier candidate): BOOP 2 0 dmg 1 left 2. With buddy_aggr 0 the best is the helper's hop to (6,4): HOP 3 6 4.
+# A ledger changed by hand (a damage number, a missing row) must be refused with exit 3; a first unchanged run is the positive control.
+RESULTS | ../results/tmojio_rules.txt
+CASE    | rules
+SCRATCH |
+COPY | @.apps/tmojio/ops/tmojio.c | t.c
+COPY | @.apps/tmojio/rules.pdl | r.pdl
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b2/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | b3/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt
+RUN | sh | -c | sed 's/buddy_noise \p 2/buddy_noise \p 0/' r.pdl > b/rules.pdl && cp r.pdl b2/rules.pdl && sed 's/buddy_noise \p 2/buddy_noise \p 0/; s/buddy_aggr \p 6/buddy_aggr \p 0/' r.pdl > b3/rules.pdl && grep -c 'buddy_noise \p 0' b/rules.pdl b3/rules.pdl
+EXPECT_OUT | b3/rules.pdl:1 | rules-copies-made
+RUN | sh | -c | for d in b b2 b3; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt; done; wc -l b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt
+EXPECT_OUT | 4 b/tmojio | four-start-rows-written
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | t.bin | t.c
+EXPECT_EXIT | 0 | builds-strict
+# ---- A: a win by two boops (flame beats leaf) on a position with ONE orange Tmoji ----
+RUN | sh | -c | for d in b; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt; done; ./t.bin b gA new 7
+EXPECT_OUT | STATE \p round=1 \p turn=blue \p actions=2 \p winner=none | new-game-starts-blue-two-actions
+RUN | ./t.bin | b | gA | boop | 0 | 2
+EXPECT_OUT | OK \p BOOP \p dmg=2 \p left=1 | flame-beats-leaf-two-damage
+RUN | ./t.bin | b | gA | boop | 0 | 2
+EXPECT_OUT | OK \p BOOP \p dmg=2 \p left=0 \p NAP | second-boop-puts-the-leaf-to-sleep
+EXPECT_OUT | winner=blue | the-only-orange-tmoji-naps-blue-wins
+RUN | ./t.bin | b | gA | hop | 1 | 0 | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-move-after-the-win-is-refused
+EXPECT_OUT | REFUSED \p the game is over | NEGATIVE-the-reason-is-the-game-is-over
+RUN | ./t.bin | b | gA | state
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | the-napper-has-0-hearts-and-nap-2
+RUN | sh | -c | cp -r gA gT1 && sed -i 's/BOOP \p 2 \p 0 \p 2 \p 2 \p 1/BOOP \p 2 \p 0 \p 2 \p 1 \p 1/' gT1/ledger.txt && ./t.bin b gT1 state; echo rc=$?
+EXPECT_OUT | REFUSED \p ledger row 2 (BOOP): a BOOP row disagrees with the rules | NEGATIVE-a-hand-edited-damage-is-refused-on-replay
+EXPECT_OUT | rc=3 | NEGATIVE-and-the-exit-code-is-3
+RUN | sh | -c | cp -r gA gT2 && sed -i '2d' gT2/ledger.txt && ./t.bin b gT2 state; echo rc=$?
+EXPECT_OUT | REFUSED \p ledger row 2 has sequence 3 | NEGATIVE-a-deleted-row-is-refused
+RUN | ./t.bin | b | gA | new | 7
+EXPECT_OUT | already in progress | NEGATIVE-new-over-a-live-ledger-is-refused
+# ---- B: no advantage, snack ----
+RUN | sh | -c | printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > b/tmojio-pchq/pieces/system/maps/tmojio/meadow7/start.txt; ./t.bin b gB new 7 >/dev/null; ./t.bin b gB end >/dev/null; ./t.bin b gB boop 2 0
+EXPECT_OUT | OK \p BOOP \p dmg=1 \p left=2 | leaf-on-flame-has-no-advantage-one-damage
+RUN | ./t.bin | b | gB | snack | 2
+EXPECT_OUT | already full of hearts | NEGATIVE-a-full-heart-tmoji-cannot-snack
+RUN | sh | -c | ./t.bin b gB end >/dev/null; ./t.bin b gB snack 0
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 3 \p 0 \p flame | snack-gives-the-heart-back
+# ---- C: a napper wakes after one round ----
+RUN | sh | -c | ./t.bin b gC new 7 >/dev/null; ./t.bin b gC boop 0 2 >/dev/null; ./t.bin b gC boop 0 2
+EXPECT_OUT | winner=none | an-awake-orange-helper-means-no-winner-yet
+RUN | ./t.bin | b | gC | hop | 1 | 0 | 1
+EXPECT_OUT | no actions left | NEGATIVE-two-actions-only
+RUN | ./t.bin | b | gC | end
+EXPECT_OUT | turn=orange | orange-turn-starts
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 1 \p leaf | napper-count-2-to-1
+RUN | ./t.bin | b | gC | boop | 2 | 0
+EXPECT_OUT | that Tmoji is napping | NEGATIVE-a-napper-cannot-boop
+RUN | sh | -c | ./t.bin b gC end >/dev/null; ./t.bin b gC end
+EXPECT_OUT | round=2 \p turn=orange | round-two-orange-turn
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 1 \p 0 \p leaf | the-leaf-woke-with-one-heart
+# ---- D: the buddy ----
+RUN | sh | -c | ./t.bin b gD new 7 >/dev/null; ./t.bin b gD end >/dev/null; ./t.bin b gD ai
+EXPECT_OUT | OK \p BOOP \p 2 \p 0 \p 1 \p 2 | buddy-boops-the-flame-next-to-its-leaf
+RUN | ./t.bin | b | gD | ai
+EXPECT_OUT | OK \p BOOP \p 2 \p 0 \p 1 \p 1 | buddy-boops-again
+RUN | ./t.bin | b | gD | ai
+EXPECT_OUT | OK \p END | buddy-ends-the-turn-when-no-action-is-left
+RUN | sh | -c | ./t.bin b3 gE new 7 >/dev/null; ./t.bin b3 gE end >/dev/null; ./t.bin b3 gE ai
+EXPECT_OUT | OK \p HOP \p 3 \p 6 \p 4 | NEGATIVE-with-aggression-0-the-buddy-hops-instead-of-booping
+RUN | sh | -c | for g in x y; do ./t.bin b2 $g new 11 >/dev/null; ./t.bin b2 $g end >/dev/null; ./t.bin b2 $g ai >/dev/null; ./t.bin b2 $g ai >/dev/null; done; cmp x/ledger.txt y/ledger.txt && echo same-ledger
+EXPECT_OUT | same-ledger | the-buddy-with-noise-is-deterministic-for-a-seed
+# ---- E: the desk projection ----
+RUN | sh | -c | ./t.bin b gC desk ev.txt 0 && cat ev.txt
+EXPECT_OUT | 3 3 250 250 250 Monster 0 2 1 | active-tmoji-has-a-white-base
+EXPECT_OUT | 3 4 255 140 40 Monster 5 8 1 | orange-awake-keeps-its-team-colour
