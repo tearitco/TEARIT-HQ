@@ -203,6 +203,7 @@ int main(int argc, char **argv) {
     replay();
     if (!strcmp(v, "state")) { if (!have_ledger) { printf("NOGAME\n"); return 0; } print_state(); return 0; }
     if (!strcmp(v, "reach")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("reach needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every square the Tmoji may hop to NOW, asked of the same checks as the live hop (a tactics UI highlights these) */
+        if (argc > 5 && !strcmp(argv[5], "look") && id >= 0 && id < nu) { turn = u[id].team; if (act < 1) act = 1; }   /* reach <id> look: where it could go if it were its turn (an enemy is looked at, never moved: nothing is written) */
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (!hop_why(id, x, y)) printf("REACH | %d | %d | %d\n", id, x, y); return 0; }
     if (!strcmp(v, "targets")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("targets needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every Tmoji it may boop NOW */
         for (int t = 0; t < nu; t++) if (!boop_why(id, t)) printf("TARGET | %d | %d\n", id, t); return 0; }
