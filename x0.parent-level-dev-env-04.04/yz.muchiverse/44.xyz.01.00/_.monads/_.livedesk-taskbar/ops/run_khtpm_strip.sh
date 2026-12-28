@@ -76,6 +76,20 @@ strip_parser_pids() {
 
 khtpm_pids() { { strip_parser_pids; pgrep -f "khtpm_taskbar_manager_main\.\+x" 2>/dev/null; } 2>/dev/null; }
 
+# Cursword is skipped by every normal entity loop (always open), so a restart left it in the mode it was started in: after a change of always-on-top it alone kept the old one (owner 2026-12-28), and `stop` looked for the renderer's name while
+# entities have run as khtpm_entity since 2026-09-20, so a quit left it open. By program name (comm) and this house's path, never by a command-line pattern. On a restart the manager starts it again at once (livedesk_ensure_cursword).
+stop_cursword() {
+    cw_pids=""
+    for d in /proc/[0-9]*; do
+        case "$(cat "$d/comm" 2>/dev/null)" in khtpm_entity*|khtpm_core_rend*) ;; *) continue ;; esac
+        tr '\0' '\n' < "$d/cmdline" 2>/dev/null | grep -F "$HOUSE/" | grep -qF "/pals/cursword" && cw_pids="$cw_pids ${d#/proc/}"
+    done
+    [ -n "$cw_pids" ] || return 0
+    kill -TERM $cw_pids 2>/dev/null
+    for _i in 1 2 3 4 5 6 7 8 9 10; do _l=""; for p in $cw_pids; do kill -0 "$p" 2>/dev/null && _l="$_l $p"; done; [ -n "$_l" ] || break; sleep 0.2; done
+    [ -z "$_l" ] || kill -KILL $_l 2>/dev/null
+    echo "cursword stopped (was PID(s):$cw_pids)"
+}
 kill_khtpm() {
     pids="$(khtpm_pids)"
     if [ -n "$pids" ]; then
@@ -183,6 +197,7 @@ case "$ACTION" in
             run_build_logged sh "$SCRIPT_DIR/build_khtpm_strip.sh" || { echo "BUILD FAILED — not launching (full output: $BUILD_LOG)"; exit 1; }
         fi
         kill_khtpm
+        [ "$ACTION" = boot ] || stop_cursword
         rm -f "$KHTPM_LOG"
         # cd into HOUSE first — the parser's own children (the manager)
         # inherit this cwd, and relative menu commands (livedesk_taskbar.pdl)
@@ -243,17 +258,7 @@ case "$ACTION" in
         # cmdline-match + TERM-then-KILL shape ktb_reap_launched() uses
         # in C, scoped to THIS house_root so a different house's
         # cursword is never touched.
-        cw_pids="$(pgrep -f "khtpm_core_render\.\+x" 2>/dev/null | while read -r p; do
-            tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qF "$HOUSE" && \
-            tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qF "/pals/cursword" && \
-            echo "$p"
-        done)"
-        if [ -n "$cw_pids" ]; then
-            echo "$cw_pids" | xargs -r kill -TERM
-            sleep 0.4
-            for p in $cw_pids; do kill -0 "$p" 2>/dev/null && kill -KILL "$p"; done
-            echo "cursword stopped (was PID(s): $(echo $cw_pids | tr '\n' ' '))"
-        fi
+        stop_cursword
         ;;
     status)
         pids="$(khtpm_pids)"

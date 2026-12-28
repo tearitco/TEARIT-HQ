@@ -134,3 +134,12 @@ if hash_gate_stale "$MANIFEST" +x/khtpm_entity.+x khtpm_entity.c; then
 else
     echo "-- khtpm_entity.+x up to date (hash unchanged), skipping compile"
 fi
+
+# Connections between parts that a merge can drop without a conflict (2026-12-28): a warning, not a stop, so a repair build still installs.
+WL="$SHARED/ops/+x/wire_lint.+x"
+if hash_gate_stale "$MANIFEST" "$WL" "$SHARED/ops/wire_lint.c"; then
+    mkdir -p "$SHARED/ops/+x"
+    $CC -std=c11 -Wall -O2 -o "$WL" "$SHARED/ops/wire_lint.c"
+    hash_gate_commit "$MANIFEST" "$WL" "$SHARED/ops/wire_lint.c"
+fi
+"$WL" check "$(cd "$SHARED/../.." && pwd)" "$SHARED/wires.pdl" || echo "WARNING: a connection above is missing. The build is installed, but that feature is broken: see wires.pdl" >&2

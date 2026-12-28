@@ -1,0 +1,12 @@
+# wires.pdl: connections between parts that must not disappear (read by ops/wire_lint.c, run at the end of build_core_render.sh and by case wire_lint).
+# Add a row when a feature hangs on ONE call or name in another file, above all after you had to repair one. Do not add rows for ordinary code.
+WIRE | ontop_call | _.monads/_.livedesk-taskbar/ops/khtpm_core_render.c | must | kh_spawn_zorder_op(g_zorder_above); | The always-on-top switch restarts the entities through this call; merge fb99e7b3e dropped it for three months.
+WIRE | ontop_oldscan | _.monads/_.livedesk-taskbar/ops/khtpm_core_render.c | never | "tp_desktop_window_rgb", "khtpm_core_render" | The old in-renderer scan looks for names entities no longer have.
+WIRE | ontop_entity | _.monads/_.livedesk-taskbar/ops/ktb_zorder_op.c | must | { "khtpm_entity", | The op must know the entity program by its present name.
+WIRE | ontop_build | _.monads/_.livedesk-taskbar/ops/build_core_render.sh | must | ktb_zorder_op.c | Without the build line a fresh machine has no op and the switch does nothing.
+WIRE | restart_cursword | _.monads/_.livedesk-taskbar/ops/run_khtpm_strip.sh | must | [ "$ACTION" = boot ] || stop_cursword | Cursword is skipped by the normal loops; without this it keeps the old mode after a restart.
+WIRE | stop_cursword | _.monads/_.livedesk-taskbar/ops/run_khtpm_strip.sh | must | in khtpm_entity*| | A quit must find cursword by its present program name.
+WIRE | emergency_entities | $.crypts/EMERGENCY_CLOSE.sh | must | pgrep -f "khtpm_entity" | The emergency close must find entities by their present program name.
+WIRE | menu_contrast | _.monads/_.livedesk-taskbar/ops/khtpm_core_render.c | must | kh_readable_body_hex(g_theme_bg, g_theme_fg) | Menu text stays readable on any theme colour.
+WIRE | voice_mic | &.hq-apps/cli-hq/ops/cli_hq_manager.c | must | --mic-level | Without the lower level the microphone clips and the words come out wrong.
+WIRE | wires_run | _.monads/_.livedesk-taskbar/ops/build_core_render.sh | must | wire_lint.+x | This list is worth nothing if no build runs it.
