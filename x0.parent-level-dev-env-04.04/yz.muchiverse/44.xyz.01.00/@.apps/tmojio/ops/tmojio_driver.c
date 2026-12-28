@@ -27,6 +27,9 @@ typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
 static int poss_unit_ = -1;   /* the Tmoji the window possesses (a rig: token, read from the window xelector), -1 = nobody */
 static void close_menus(void); static void take_all(int n);   /* the in-canvas menu (below) */
+static int pend_x = -1, pend_y = -1;   /* Move: the square selected by the first click (the house placer asks a second click on the SAME square to confirm) */
+static int mode_ = 0; static char cur_ui[2400]; static int hl_n, hl_x[64], hl_y[64], hl_t[64];   /* tactics: 0 none, 1 Move (green squares), 2 Skill Boop (red foes); cur_ui = the window that last acted; hl_* = the squares the RULES say are legal now */
+static void hilite_refresh(void); static void open_cmd_menu(const char *ui, int n); static void open_sub_menu(int which);
 static char msg[160] = "Press New game to play the buddy";
 static long ai_t = 0; static int dirty = 1;
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
@@ -62,7 +65,7 @@ static void nudge(void) {
     closedir(dd);
 }
 static void sync_xel(void);   /* the cursor follows the possessed Tmoji (the 3D engine does this each frame, and it is idle in the flat view) */
-static void project(void) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[3] = { "desk", DESK, id }; static char o[256]; eng(o, sizeof o, 3, a); sync_xel(); nudge(); }
+static void project(void) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[3] = { "desk", DESK, id }; static char o[256]; eng(o, sizeof o, 3, a); hilite_refresh(); sync_xel(); nudge(); }
 static void hearts(char *b, size_t cap, const UU *u) { if (u->nap) snprintf(b, cap, "zZ"); else { size_t i = 0; for (; i < (size_t)u->h && i + 1 < cap; i++) b[i] = '*'; b[i] = 0; } }
 /* FEED PER BOOK (the same rule as earth_moth_driver, 2026-12-21): the window's projector reads state/feeds/tmojio/game_ui.txt. The SHARED state/game_ui.txt belongs to the base window's book: this driver writes it ONLY when
  * that base window shows tmojio, so it can never blank another game's feed (found live 2026-12-27: Play ran this driver next to the owner's earth-moth driver). */
@@ -79,7 +82,9 @@ static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprint
 static void title(char *t, size_t cap) {
     if (!have_) { snprintf(t, cap, "Tmojio: press New game to begin"); return; }
     if (over_) { snprintf(t, cap, "%s Press New game to play again", winner_ == 0 ? "You win!" : "The buddy won."); return; }
-    if (poss_unit_ >= 0 && poss_unit_ < nu_ && us[poss_unit_].team == 0) { char h[16]; hearts(h, sizeof h, &us[poss_unit_]); snprintf(t, cap, "You are driving: %s %s  |  arrows hop, B boop, G snack, Space end turn, ] [ switch, 1-4 pick", us[poss_unit_].role, h); return; }
+    if (mode_ == 1) { snprintf(t, cap, "MOVE: click a yellow square to select it, click it again to hop (Esc or right-click cancels)"); return; }
+    if (mode_ == 2) { snprintf(t, cap, "SKILL BOOP: click a red Tmoji (right-click cancels)"); return; }
+    if (poss_unit_ >= 0 && poss_unit_ < nu_ && us[poss_unit_].team == 0) { char h[16]; hearts(h, sizeof h, &us[poss_unit_]); snprintf(t, cap, "You are driving: %s %s  |  click a Tmoji for its menu, M move, K skills, E items, Space wait, ] [ switch", us[poss_unit_].role, h); return; }
     snprintf(t, cap, "Nobody yet: press ] or 1-4 to take a Tmoji (the cursor is the square on the map)");
 }
 static void publish(void) {
@@ -93,7 +98,7 @@ static void publish(void) {
         add_text(b); if (!over_) { snprintf(b, sizeof b, "Actions left: %d", act_); add_text(b); }
         add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "%s%s %s", i == active_ ? "> " : "  ", us[i].role, h); add_text(b); }
         add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s", us[i].role, h); add_text(b); }
-        if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Hop up", "up"); add_btn("Hop down", "down"); add_btn("Hop left", "left"); add_btn("Hop right", "right"); add_btn("Boop!", "boop"); add_btn("Snack", "snack"); add_btn("End turn", "end"); }
+        if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
         else if (!running() && !over_) add_text("Stopped: press Player > Play");
         add_btn("New game", "new"); }
     char c[96]; snprintf(c, sizeof c, "gm_nl=%d\ngmbar_n=%d\n", nt_, nb_); strncat(OUT, c, sizeof OUT - strlen(OUT) - 1);
@@ -114,6 +119,7 @@ static void hop_dir(int dx, int dy) {
 }
 static void handle(const char *c) {
     close_menus();   /* any command closes this driver's in-canvas menu */
+    if (strncmp(c, "cmd_", 4)) mode_ = 0;   /* a real action ends a range pick; the cmd_* commands set it themselves */
     if (!strcmp(c, "new")) { char lg[P + 24], keep[P + 24]; snprintf(lg, sizeof lg, "%s/ledger.txt", GAME); snprintf(keep, sizeof keep, "%s/last_ledger.txt", GDIR); mkdir(GAME, 0755); rename(lg, keep); char sd[16]; snprintf(sd, sizeof sd, "%ld", (long)(time(NULL) % 100000)); active_ = -1; run_verb("new", sd, NULL, NULL); snprintf(msg, sizeof msg, "New game! Pick a Tmoji, then hop and boop"); dirty = 1; return; }
     if (!have_) { snprintf(msg, sizeof msg, "Press New game first"); dirty = 1; return; }
     if (!running()) { snprintf(msg, sizeof msg, "Stopped: press Player > Play"); dirty = 1; return; }
@@ -129,6 +135,14 @@ static void handle(const char *c) {
     else if (!strncmp(c, "snack_", 6)) { int n = atoi(c + 6); if (n >= 0 && n < nu_ && us[n].team == 0) { char a[16]; take_all(n); snprintf(a, sizeof a, "%d", n); run_verb("snack", a, NULL, NULL); } }
     else if (!strncmp(c, "boop_", 5)) { int n = atoi(c + 5); if (active_ < 0) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16], t[16]; snprintf(a, sizeof a, "%d", active_); snprintf(t, sizeof t, "%d", n); run_verb("boop", a, t, NULL); } }
     else if (!strncmp(c, "hopto_", 6)) { int x = 0, y = 0; if (active_ < 0 || sscanf(c + 6, "%d_%d", &x, &y) != 2) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16], xs[16], ys[16]; snprintf(a, sizeof a, "%d", active_); snprintf(xs, sizeof xs, "%d", x); snprintf(ys, sizeof ys, "%d", y); run_verb("hop", a, xs, ys); } }
+    else if (!strcmp(c, "cmd_move")) { if (active_ < 0) snprintf(msg, sizeof msg, "Take a Tmoji first"); else { mode_ = 1; snprintf(msg, sizeof msg, "Move: click a yellow square, then click it again to hop"); project(); } dirty = 1; }
+    else if (!strcmp(c, "cmd_cancel")) { mode_ = 0; msg[0] = 0; project(); dirty = 1; }
+    else if (!strcmp(c, "cmd_boop")) { if (active_ < 0) snprintf(msg, sizeof msg, "Take a Tmoji first"); else { mode_ = 2; project(); if (hl_n == 0) { mode_ = 0; snprintf(msg, sizeof msg, "Nobody is next to you: Move closer first"); project(); } else snprintf(msg, sizeof msg, "Skill Boop: click a red Tmoji (right-click cancels)"); } dirty = 1; }
+    else if (!strcmp(c, "cmd_skills")) open_sub_menu(1);
+    else if (!strcmp(c, "cmd_items")) open_sub_menu(2);
+    else if (!strcmp(c, "cmd_menu")) { if (cur_ui[0] && active_ >= 0) open_cmd_menu(cur_ui, active_); }
+    else if (!strcmp(c, "cmd_snack")) { if (active_ < 0) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16]; snprintf(a, sizeof a, "%d", active_); run_verb("snack", a, NULL, NULL); } }
+    else if (!strcmp(c, "cmd_wait")) run_verb("end", NULL, NULL, NULL);
     else { snprintf(msg, sizeof msg, "unknown command"); dirty = 1; }
 }
 /* KEYBOARD (2026-12-28, owner: "no controls yet? kbd or mouse?"): each window's engine writes the last key it received to <session>/pieces/display/last_key.txt (key=, count=; the same file the HUD key line shows). The driver reads ONLY that file, per window that shows this book (no possession, no shared relay, no cross-talk with another game). New count = one key: arrows hop, 1-4 pick a blue Tmoji, B boop, G snack, N next, Space end turn. A key is a request to handle(), which refuses what the rules refuse. */
@@ -159,6 +173,9 @@ static void key_one(const char *ui) {
     if (!have_ || over_ || turn_ != 0 || !running()) return;
     if (key >= '1' && key <= '4') { take(ui, (int)key - '1'); return; }
     if (key == 'n' || key == 'N' || key == 9) { int s = active_ < 0 ? 0 : active_ + 1; for (int j = 0; j < nu_; j++) { int u2 = (s + j) % nu_; if (us[u2].team == 0 && !us[u2].nap) { take(ui, u2); break; } } return; }
+    if (key == 'm' || key == 'M') { snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); handle(mode_ == 1 ? "cmd_cancel" : "cmd_move"); return; }   /* M: the Move range (rmmc keeps m for craft; here it is Move) */
+    if (key == 'k' || key == 'K') { snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); handle("cmd_skills"); return; }   /* K: Skills (rmmc panel key) */
+    if (key == 'E') { snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); handle("cmd_items"); return; }   /* Shift+E: Items (rmmc inventory key) */
     int arrow = key >= 1000 && key <= 1003;
     if (arrow && (poss_unit_ < 0 || us[poss_unit_].team != 0)) { snprintf(msg, sizeof msg, "Take a Tmoji first: ] or 1-4 (arrows move the cursor until then)"); dirty = 1; return; }
     const char *cmd = key == 1000 ? "left" : key == 1001 ? "right" : key == 1002 ? "up" : key == 1003 ? "down" : (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : key == 32 ? "end" : NULL;
@@ -174,6 +191,7 @@ static void menu_item(char *o, size_t cap, const char *label, const char *cmd) {
 static int unit_of(const char *id) { if (strncmp(id, "rig:", 4)) return -1; const char *u2 = strrchr(id, '_'); int n = u2 ? atoi(u2 + 1) : -1; return (n >= 0 && n < nu_) ? n : -1; }
 static void open_menu(const char *ui, int bx, int by, const char *id) {
     static char m[4000]; char t[160], c[64], h[16], sd[Q], p[Q + 40], p2[Q + 48]; m[0] = 0; int n = unit_of(id);
+    if (n >= 0 && us[n].team == 0) { open_cmd_menu(ui, n); return; }   /* tactics: your own Tmoji opens its command menu */
     strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n", sizeof m - strlen(m) - 1);
     if (n >= 0) { hearts(h, sizeof h, &us[n]); snprintf(t, sizeof t, "  <text label=\" \"/>\n  <text class=\"ov-line\" label=\"%s %s %s\"/>\n", us[n].role, h, us[n].team ? "(buddy)" : "(blue)"); strncat(m, t, sizeof m - strlen(m) - 1);
         if (us[n].team == 0) { snprintf(c, sizeof c, "take_%d", n); menu_item(m, sizeof m, "Take it", c); snprintf(c, sizeof c, "snack_%d", n); menu_item(m, sizeof m, "Snack", c); }
@@ -181,6 +199,42 @@ static void open_menu(const char *ui, int bx, int by, const char *id) {
     else { snprintf(t, sizeof t, "  <text label=\" \"/>\n  <text class=\"ov-line\" label=\"square %d,%d\"/>\n", bx, by); strncat(m, t, sizeof m - strlen(m) - 1); snprintf(c, sizeof c, "hopto_%d_%d", bx, by); menu_item(m, sizeof m, "Hop here", c); }
     strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1);
     state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx_menu.chtpm", sd); put_file(p, m); snprintf(p2, sizeof p2, "%s/ctx.txt", sd); put_file(p2, "ctx_visible=1\nctx_x=2000\nctx_y=8\ntmojio=1\n");
+}
+/* TACTICS (2026-12-28, owner: "real tactics controls, like move, skills, inventory"): select a Tmoji, get its command menu (Move, Skills, Items, Wait); Move and Skill Boop highlight the legal squares / foes, asked of the RULES (`tmojio reach` and `targets`, the same checks as the live hop and boop), and a click on a highlighted square acts. The highlight is a projection file (<desk>/hilite.txt, rows `x y r g b a`) the flat painter draws under the sprites. Skills lists only Boop and Items only Snack because those are the only rules that exist; role skills and a counted bag are new rule ops. */
+/* MOVE uses the HOUSE move-range finder (owner 2026-12-28: "clicking Move should open the move range placer"): the files `pieces/display/move_range_matrix.txt` ('#' = in range, rows centred on the origin) and `move_range_entity.txt` (entity=<token>) are the one switch the 2D and 3D renderers and the engine's Esc / confirm all read (bv_move_range.c); the painter draws the range and the green placer. The squares come from the RULES (`tmojio reach`), the origin falls back to the window's xelector (kept on the Tmoji), and the CONFIRM is this driver's: two clicks on the same square hop, the rules decide. */
+static void range_files(const char *ui, char *mp, char *ep, size_t cap) { char rt[Q]; root_of(ui, rt, sizeof rt); snprintf(mp, cap, "%s/pieces/display/move_range_matrix.txt", rt); snprintf(ep, cap, "%s/pieces/display/move_range_entity.txt", rt); }
+static void range_close_all(void) { for (int i = 0; i < nkui; i++) { char mp[Q + 64], ep[Q + 64], l[96] = ""; range_files(kui[i], mp, ep, sizeof mp); if (kv_get(ep, "entity", l, sizeof l) && !strncmp(l, "rig:", 4)) { unlink(mp); unlink(ep); } } }
+static void range_open_all(void) {
+    if (active_ < 0 || active_ >= nu_) return; int ox = us[active_].x, oy = us[active_].y, R = 2; for (int i = 0; i < hl_n; i++) { int dx = abs(hl_x[i] - ox), dy = abs(hl_y[i] - oy); if (dx > R) R = dx; if (dy > R) R = dy; }
+    if (R > 31) R = 31; static char m[70 * 70]; m[0] = 0; for (int y = -R; y <= R; y++) { char row[80]; int k = 0; for (int x = -R; x <= R; x++) { int on = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == ox + x && hl_y[i] == oy + y) on = 1; row[k++] = on ? '#' : '.'; } row[k++] = '\n'; row[k] = 0; strncat(m, row, sizeof m - strlen(m) - 1); }
+    char ent[96]; snprintf(ent, sizeof ent, "entity=rig:%s_%s_%d\n", us[active_].team ? "orange" : "blue", us[active_].role, active_);
+    for (int i = 0; i < nkui; i++) { char mp[Q + 64], ep[Q + 64]; possess_write(kui[i], active_); range_files(kui[i], mp, ep, sizeof mp); put_file(mp, m); put_file(ep, ent); }   /* Move acts on the active Tmoji, so the window possesses it: the range origin is the xelector */
+}
+static void hilite_refresh(void) {
+    char hp[P + 16], b[4096] = "", o[2048] = ""; snprintf(hp, sizeof hp, "%s", DESK); char *sl = strrchr(hp, '/'); if (!sl) return; snprintf(sl + 1, sizeof hp - (size_t)(sl + 1 - hp), "hilite.txt");
+    hl_n = 0; if (!(have_ && !over_ && turn_ == 0 && active_ >= 0 && active_ < nu_)) mode_ = 0;
+    if (mode_ != 0) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[2] = { mode_ == 1 ? "reach" : "targets", id }; eng(o, sizeof o, 2, a);
+        for (char *l = strtok(o, "\n"); l && hl_n < 64; l = strtok(NULL, "\n")) { int i1 = 0, x = 0, y = 0, t = 0;
+            if (mode_ == 1 && sscanf(l, "REACH | %d | %d | %d", &i1, &x, &y) == 3) { hl_x[hl_n] = x; hl_y[hl_n] = y; hl_t[hl_n] = -1; hl_n++; }
+            else if (mode_ == 2 && sscanf(l, "TARGET | %d | %d", &i1, &t) == 2 && t >= 0 && t < nu_) { hl_x[hl_n] = us[t].x; hl_y[hl_n] = us[t].y; hl_t[hl_n] = t; hl_n++; } } }
+    if (mode_ == 1) range_open_all(); else { range_close_all(); pend_x = pend_y = -1; }   /* Move is the HOUSE range finder; Skill Boop keeps the red highlight rows */
+    for (int i = 0; i < hl_n && mode_ == 2; i++) { char r[64]; snprintf(r, sizeof r, "%d %d 255 70 70 110\n", hl_x[i], hl_y[i]); strncat(b, r, sizeof b - strlen(b) - 1); }
+    put_file(hp, b);
+}
+static void write_menu(const char *ui, const char *m) { char sd[Q], p[Q + 40], p2[Q + 48]; state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx_menu.chtpm", sd); put_file(p, m); snprintf(p2, sizeof p2, "%s/ctx.txt", sd); put_file(p2, "ctx_visible=1\nctx_x=2000\nctx_y=8\ntmojio=1\n"); }
+static void open_cmd_menu(const char *ui, int n) {
+    static char m[4000]; char t[200], h[16]; m[0] = 0; snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); hearts(h, sizeof h, &us[n]);
+    strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n  <text label=\" \"/>\n", sizeof m - strlen(m) - 1);
+    snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"%s %s  actions %d\"/>\n", us[n].role, h, act_); strncat(m, t, sizeof m - strlen(m) - 1);
+    if (act_ > 0) { menu_item(m, sizeof m, "Move", "cmd_move"); menu_item(m, sizeof m, "Skills", "cmd_skills"); menu_item(m, sizeof m, "Items", "cmd_items"); }
+    menu_item(m, sizeof m, "Wait", "cmd_wait"); strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1); write_menu(ui, m);
+}
+static void open_sub_menu(int which) {
+    const char *ui = cur_ui[0] ? cur_ui : (nkui > 0 ? kui[0] : NULL); if (!ui || active_ < 0 || active_ >= nu_) return;
+    static char m[4000]; char t[200]; m[0] = 0; strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n  <text label=\" \"/>\n", sizeof m - strlen(m) - 1);
+    snprintf(t, sizeof t, "  <text class=\"ov-line\" label=\"%s %s\"/>\n", us[active_].role, which == 1 ? "skills" : "items"); strncat(m, t, sizeof m - strlen(m) - 1);
+    if (which == 1) menu_item(m, sizeof m, "Boop  next to you", "cmd_boop"); else menu_item(m, sizeof m, "Snack  +1 heart", "cmd_snack");
+    menu_item(m, sizeof m, "Back", "cmd_menu"); strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1); write_menu(ui, m);
 }
 static struct { char ui[Q]; long click; char cc[64]; } pw[8]; static int npw;
 /* A click on the board (owner 2026-12-28: "left click should hop or boop too"): LEFT on a blue Tmoji takes it (the engine's frame), LEFT on an enemy boops it with the active Tmoji, LEFT on a square hops the active Tmoji there; the rules refuse what is illegal and the strip says why. RIGHT opens the in-canvas menu. The driver also nudges the painter when the shared renderer publishes a new canvas click, so a click is answered without waiting for another redraw. */
@@ -194,14 +248,20 @@ static void pick_one(const char *ui) {
     if (ck == pw[i].click) return; pw[i].click = ck;
     kv_get(pp, "button", b, sizeof b); kv_get(pp, "id", id, sizeof id); kv_get(pp, "sel_x", x, sizeof x); kv_get(pp, "sel_y", y, sizeof y);
     if (!have_) return; int btn = atoi(b), bx = atoi(x), by = atoi(y), n = unit_of(id);
+    snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui);
+    if (mode_ != 0 && btn != 3) { int ok = 0; for (int h = 0; h < hl_n; h++) if ((mode_ == 1 && hl_x[h] == bx && hl_y[h] == by) || (mode_ == 2 && n >= 0 && hl_t[h] == n)) ok = 1; if (!ok) { mode_ = 0; msg[0] = 0; close_menus(); project(); dirty = 1; return; } }   /* a click outside the highlighted squares cancels the range */
+    if (mode_ == 1 && btn != 3 && (pend_x != bx || pend_y != by)) { pend_x = bx; pend_y = by; snprintf(msg, sizeof msg, "Selected %d,%d: click it again to hop (right-click cancels)", bx, by); dirty = 1; return; }   /* the house placer: a first click selects, the same square again confirms */
+    if (mode_ != 0 && btn == 3) { mode_ = 0; msg[0] = 0; project(); }   /* a right click cancels the range, then opens its menu */
     if (btn == 3) { open_menu(ui, bx, by, id); return; }
     close_menus(); if (over_ || turn_ != 0 || !running()) return;
-    if (n >= 0 && us[n].team == 0) { take(ui, n); return; }
+    if (n >= 0 && us[n].team == 0) { take(ui, n); open_cmd_menu(ui, n); return; }   /* tactics: select your Tmoji, then its command menu */
     char cmd[48]; if (n >= 0) snprintf(cmd, sizeof cmd, "boop_%d", n); else snprintf(cmd, sizeof cmd, "hopto_%d_%d", bx, by);
     handle(cmd);
 }
 static void take_all(int n) { for (int i = 0; i < nkui; i++) possess_write(kui[i], n); active_ = n; }
-static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); } }
+static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); }
+    if (mode_ == 1 && cur_ui[0]) { char mp[Q + 64], ep[Q + 64]; range_files(cur_ui, mp, ep, sizeof mp); if (access(ep, F_OK)) { mode_ = 0; pend_x = pend_y = -1; msg[0] = 0; project(); dirty = 1; } }   /* Esc closed the house range: the Move is cancelled */
+}
 static volatile int sig_ = 0;
 static void on_term(int s) { sig_ = s; stop_ = 1; }
 int main(int argc, char **argv) {

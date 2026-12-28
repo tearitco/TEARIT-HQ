@@ -1,5 +1,6 @@
 /* tmojio - the rules of Tmojio (2026-12-27): a kid-friendly 7 by 7 meadow game, 4 Tmojis a side, played in rpg-edit.
  *   tmojio <book_dir> <game_dir> <verb> [args]
+ * Questions (2026-12-28, for the tactics UI): reach <id> prints REACH rows for every legal hop square; targets <id> prints TARGET rows for every Tmoji it may boop. Both ask hop_why / boop_why, the checks the live verbs use.
  * Verbs:  new [seed]            start a game (writes <game_dir>/ledger.txt, refuses if one exists)
  *         state                 print the state derived by REPLAYING the ledger (STATE row, then one U row per Tmoji)
  *         hop <id> <x> <y>      move a Tmoji up to RULE hop squares (it may jump a hedge, it needs a free grass square)
@@ -71,18 +72,27 @@ static int beats(int a, int b) { return (a == 0 && b == 1) || (a == 1 && b == 2)
 static int awake_of(int team) { int n = 0; for (int i = 0; i < nu; i++) if (u[i].team == team && !u[i].nap) n++; return n; }
 static int at(int x, int y) { for (int i = 0; i < nu; i++) if (u[i].x == x && u[i].y == y) return i; return -1; }
 
-static const char *do_hop(int id, int x, int y) {
+/* hop_why / boop_why: the legality checks ONLY (NULL = legal), shared by the live verbs and by the `reach` / `targets` questions a tactics UI asks (which squares may I hop to, whom may I boop), so the UI never guesses a rule. */
+static const char *hop_why(int id, int x, int y) {
     if (winner >= 0) return "the game is over"; if (id < 0 || id >= nu) return "no such Tmoji"; U *a = &u[id];
     if (a->team != turn) return "it is not that side's turn"; if (a->nap) return "that Tmoji is napping"; if (act <= 0) return "no actions left";
     if (x < 0 || y < 0 || x >= W || y >= H) return "that square is off the board"; if (mp[y][x] == 'W') return "a hedge is in the way";
     int d = abs(x - a->x) + abs(y - a->y); if (d < 1 || d > R_hop) return "too far to hop"; if (at(x, y) >= 0) return "that square is taken";
-    a->x = x; a->y = y; act--; return NULL;
+    return NULL;
+}
+static const char *do_hop(int id, int x, int y) {
+    const char *why = hop_why(id, x, y); if (why) return why;
+    u[id].x = x; u[id].y = y; act--; return NULL;
 }
 static int dmg_for(const U *a, const U *t) { return 1 + (beats(role(a), role(t)) ? 1 : 0); }
-static const char *do_boop(int id, int t, int *dmg, int *left) {
+static const char *boop_why(int id, int t) {
     if (winner >= 0) return "the game is over"; if (id < 0 || id >= nu || t < 0 || t >= nu) return "no such Tmoji"; U *a = &u[id], *b = &u[t];
     if (a->team != turn) return "it is not that side's turn"; if (a->nap) return "that Tmoji is napping"; if (act <= 0) return "no actions left";
     if (b->team == a->team) return "that is a friend"; if (b->nap) return "that Tmoji is already napping"; if (abs(a->x - b->x) + abs(a->y - b->y) != 1) return "not next to each other";
+    return NULL;
+}
+static const char *do_boop(int id, int t, int *dmg, int *left) {
+    const char *why = boop_why(id, t); if (why) return why; U *a = &u[id], *b = &u[t];
     int d = dmg_for(a, b); b->h -= d; if (b->h <= 0) { b->h = 0; b->nap = R_nap + 1; } act--; if (!awake_of(b->team)) winner = a->team; *dmg = d; *left = b->h; return NULL;
 }
 static const char *do_snack(int id) {
@@ -154,6 +164,10 @@ int main(int argc, char **argv) {
         mkdir(GDIR, 0755); reset(sd); seq = 0; char a[24]; snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }
     replay();
     if (!strcmp(v, "state")) { if (!have_ledger) { printf("NOGAME\n"); return 0; } print_state(); return 0; }
+    if (!strcmp(v, "reach")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("reach needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every square the Tmoji may hop to NOW, asked of the same checks as the live hop (a tactics UI highlights these) */
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (!hop_why(id, x, y)) printf("REACH | %d | %d | %d\n", id, x, y); return 0; }
+    if (!strcmp(v, "targets")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("targets needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every Tmoji it may boop NOW */
+        for (int t = 0; t < nu; t++) if (!boop_why(id, t)) printf("TARGET | %d | %d\n", id, t); return 0; }
     if (!strcmp(v, "desk")) { if (argc < 5) die2("desk needs an output path"); int act_id = argc > 5 ? atoi(argv[5]) : -1; return write_desk(argv[4], act_id) ? 0 : 2; }
     if (!have_ledger) refuse("no game: run new first");
     int a[4] = { 0 }; char args[96]; const char *e;

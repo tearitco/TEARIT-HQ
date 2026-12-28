@@ -72,3 +72,15 @@ EXPECT_OUT | same-ledger | the-buddy-with-noise-is-deterministic-for-a-seed
 RUN | sh | -c | ./t.bin b gC desk ev.txt 0 && cat ev.txt
 EXPECT_OUT | 3 3 250 250 250 rig:blue_flame_0 0 2 1 | active-tmoji-has-a-white-base
 EXPECT_OUT | 3 4 255 140 40 rig:orange_leaf_2 5 8 1 | orange-awake-keeps-its-team-colour
+# ---- F: the questions a tactics UI asks (reach = legal hop squares, targets = legal boop targets). HAND VALUES set before the first run, on the same 4-Tmoji start as E (blue 0 at 3,3; hedges at 2,3 and 4,3; orange at 3,4 and 6,6; blue 1 at 0,0): hop 1 to 2 squares, not onto a hedge, not onto a Tmoji, not off the board ----
+RUN | sh | -c | ./t.bin b gF new 7 \p head -1
+RUN | sh | -c | ./t.bin b gF reach 0 \p wc -l
+EXPECT_OUT | 9 | reach-is-nine-squares-for-the-blue-flame
+RUN | sh | -c | ./t.bin b gF reach 0 \p tr '\n' ' '
+EXPECT_OUT | REACH \p 0 \p 3 \p 1 REACH \p 0 \p 2 \p 2 REACH \p 0 \p 3 \p 2 REACH \p 0 \p 4 \p 2 REACH \p 0 \p 1 \p 3 REACH \p 0 \p 5 \p 3 REACH \p 0 \p 2 \p 4 REACH \p 0 \p 4 \p 4 REACH \p 0 \p 3 \p 5 | reach-lists-exactly-those-squares-no-hedge-no-taken-square
+RUN | sh | -c | ./t.bin b gF targets 0
+EXPECT_OUT | TARGET \p 0 \p 2 | the-blue-flame-may-boop-the-orange-leaf-next-to-it
+RUN | sh | -c | ./t.bin b gF targets 1 \p wc -l
+EXPECT_OUT | 0 | a-tmoji-with-nobody-next-to-it-has-no-targets
+RUN | sh | -c | ./t.bin b gF reach 2 \p wc -l
+EXPECT_OUT | 0 | NEGATIVE-the-orange-side-has-no-reach-on-blues-turn

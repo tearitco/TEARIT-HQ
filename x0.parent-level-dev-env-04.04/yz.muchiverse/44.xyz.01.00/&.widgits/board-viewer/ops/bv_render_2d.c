@@ -1473,6 +1473,20 @@ static void p2d_event_sprite(unsigned char *px, int W, int H, const P2Sh *s, int
     if (dw < 1) dw = 1;
     blit_frame(px, W, H, x0 + (cell - dw) / 2, y0 + cell - bh / 2 - dh, dw, dh, s->px, s->w, s->h, sx, sy, pw, ph);
 }
+/* 1 when the open Move range belongs to a game TOKEN (move_range_entity.txt says entity=rig:...). The house range finder is drawn only when no painted map is shown, because it assumes a piece origin; a token's origin falls back to the xelector, which the game driver keeps on the token, so its range is drawn on a painted page too (2026-12-28, Tmojio Move). */
+static int p2d_range_token(const char *froot) { char p[PATH_BUF], l[128]; snprintf(p, sizeof(p), "%s/pieces/display/move_range_entity.txt", froot); FILE *f = host_fopen(p, "r"); int r = 0; if (f) { while (fgets(l, sizeof(l), f)) if (!strncmp(l, "entity=rig:", 11)) r = 1; fclose(f); } return r; }
+/* hilite.txt in the desk dir: a PROJECTION a game driver rewrites (like events.txt), rows `x y r g b a`, one translucent square with a solid 2 px edge per page cell, drawn UNDER the event sprites in the flat view (2026-12-28, tactics: the squares a Tmoji may hop to, the foes it may boop). STOPGAP beside the house move_range_matrix.txt, which needs a piece origin and is skipped on painted pages; remove when that range finder takes row tokens and painted pages. No file = nothing drawn. */
+static void p2d_hilite_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
+    if (cell < 1) return; char path[PATH_BUF], line[128]; snprintf(path, sizeof(path), "%s/hilite.txt", dd); FILE *f = host_fopen(path, "r"); if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        int hx, hy, r, g, b, a; if (sscanf(line, "%d %d %d %d %d %d", &hx, &hy, &r, &g, &b, &a) != 6) continue; if (a < 0) a = 0; if (a > 255) a = 255;
+        int x0 = (hx - ox) * cell, y0 = (hy - oy) * cell;
+        for (int y = y0; y < y0 + cell; y++) { if (y < 0 || y >= H) continue;
+            for (int x = x0; x < x0 + cell; x++) { if (x < 0 || x >= W) continue; unsigned char *d = px + ((size_t)y * W + x) * 4;
+                int edge = (x < x0 + 2 || x >= x0 + cell - 2 || y < y0 + 2 || y >= y0 + cell - 2), aa = edge ? 255 : a;
+                d[0] = (unsigned char)((d[0] * (255 - aa) + r * aa) / 255); d[1] = (unsigned char)((d[1] * (255 - aa) + g * aa) / 255); d[2] = (unsigned char)((d[2] * (255 - aa) + b * aa) / 255); } } }
+    fclose(f);
+}
 static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
     if (cell < 1) return;
     char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/events.txt", dd);
@@ -1659,6 +1673,7 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; shown++; }
     }
     }
+    p2d_hilite_flat(px, W, H, dd, ox, oy, draw);   /* the tactics squares go under the sprites */
     p2d_events_flat(px, W, H, dd, ox, oy, draw);
     *oox = ox; *ooy = oy; *ocell = draw; *ocols = vcols; *orows = vrows;
     return 1;
@@ -2221,7 +2236,7 @@ int main(void) {
             }
         }
         /* Desk diamond: the same '#' file, one tile per '#', on the hero. */
-        if (!map_ok && hx >= 0 && hy >= 0) {   /* grok: not over a drawn map page */
+        if ((!map_ok && hx >= 0 && hy >= 0) || p2d_range_token(focused_root)) {   /* grok: not over a drawn map page; a game token range is drawn on one too */
             /* Range finder: open only while move_range_matrix.txt exists
              * (see bv_move_range.c). Same origin + same test the 3D
              * render and the Enter-confirm use. */
