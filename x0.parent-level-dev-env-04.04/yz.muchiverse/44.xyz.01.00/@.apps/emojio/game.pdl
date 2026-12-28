@@ -1,0 +1,8 @@
+# game.pdl - Emojio (2026-12-28): the live city, opened in rpg-edit as a BOOK. Plan: HQ-IQ-BOOK 16.game/EMOJIO-LIVE-CITY-PLAN-ENTITIES-BUILD-THE-CITY-SWARM-WAVES-2026-12-28.md (D299).
+# The driver ticks the world while a window of this book is visible (emojio_world_op over one ledger, case emojio_world).
+GAME   | name        | emojio
+GAME   | title       | Emojio
+GAME   | kind        | board
+GAME   | ruleset     | default
+GAME   | driver      | {book}/ops/+x/emojio_driver.+x {house} {book} {editor}
+GAME   | clock       | pause

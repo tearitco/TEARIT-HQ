@@ -1,0 +1,14 @@
+# jobs.pdl - who lives in the Emojio city (2026-12-28). STAND-IN art: RPG Maker People sheets; a firefighter and a real nurse sprite are not in the house yet (plan section 5).
+# JOB | name | character sheet | character 0-7 | marker r | g | b | plan: the building kinds the person visits, in order, then again (a stand-in for emo_plan_op, wave 1)
+JOB | police  | People2 | 3 | 40  | 80  | 255 | police,shop,home
+JOB | guard   | People2 | 4 | 40  | 80  | 255 | police,market,home
+JOB | doctor  | People2 | 1 | 250 | 250 | 250 | clinic,shop,home
+JOB | nurse   | People2 | 5 | 250 | 150 | 200 | clinic,market,home
+JOB | cook    | People1 | 5 | 255 | 200 | 60  | market,shop,home
+JOB | office  | People1 | 4 | 160 | 100 | 220 | work,shop,home
+JOB | student | People1 | 1 | 220 | 120 | 255 | work,arena,home
+JOB | farmer  | People4 | 0 | 80  | 200 | 80  | market,home
+JOB | worker  | People1 | 2 | 200 | 140 | 60  | work,home
+JOB | citizen | People1 | 0 | 255 | 255 | 255 | shop,home,arena
+JOB | elder   | People1 | 7 | 200 | 200 | 200 | home,market
+JOB | fighter | People4 | 4 | 255 | 60  | 60  | arena,home,shop

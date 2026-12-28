@@ -1,0 +1,3 @@
+# Book emojio. The editor resolves a book as @.apps/<book>/rooms.pdl and its pages as desks in emojio-pchq/.../game.pdl. Row shape copied from @.apps/tmojio/rooms.pdl.
+# One page so far: the live city (65 by 49 cells). Interior pages per building kind come later (plan section 2).
+ROOM | city | city | 1 | 4 | over | 65 | 49 | 24 | interior

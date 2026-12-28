@@ -1,0 +1,65 @@
+# emo_path (2026-12-28, Emojio live city, plan 16.game/EMOJIO-LIVE-CITY-PLAN-..., D299): emo_path_op, the shortest walking route on a char grid (passable . R D; 4 moves; BFS; neighbours up, right, down, left; the parent is the first discoverer). Drafted by a free worker, read line by line, judged first by job path.
+# HAND VALUES: the nine lines of @.apps/emojio/jobs/expected.txt (computed by an independent awk BFS, two of them checked by hand: g1 0,0 to 4,4 = 8 steps along the top and down the right column, the other way is 12; g4 0,2 to 2,1 is the tie that up-first resolves through (1,1)). Extra here: an open 256 by 256 grid corner to corner = 510 steps; CRLF and a missing final newline read the same as plain rows.
+RESULTS | ../results/emo_path.txt
+CASE    | build
+SCRATCH |
+COPY | @.apps/emojio/ops/emo_path_op.c | emo_path_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/p | $T/emo_path_op.c
+EXPECT_EXIT | 0 | builds-with-Werror
+COPY | @.apps/emojio/jobs/g1.txt | g1.txt
+COPY | @.apps/emojio/jobs/g2.txt | g2.txt
+COPY | @.apps/emojio/jobs/g3.txt | g3.txt
+COPY | @.apps/emojio/jobs/g4.txt | g4.txt
+COPY | @.apps/emojio/jobs/ragged.txt | ragged.txt
+COPY | @.apps/emojio/jobs/cases.txt | cases.txt
+COPY | @.apps/emojio/jobs/expected.txt | expected.txt
+CASE    | hand-values
+RUN | sh | -c | cd $T && : > o.txt && while read g a b c d; do ./p $g $a $b $c $d >> o.txt; done < cases.txt; cmp o.txt expected.txt && echo SAME9
+EXPECT_OUT | SAME9 | all-nine-lines-equal-the-oracle
+RUN | sh | -c | cd $T && ./p g1.txt 0 0 4 4
+EXPECT_OUT | PATH 8 0,0 1,0 2,0 3,0 4,0 4,1 4,2 4,3 4,4 | hand-checked-route-along-the-top
+RUN | sh | -c | cd $T && ./p g4.txt 0 2 2 1
+EXPECT_OUT | PATH 3 0,2 1,2 1,1 2,1 | the-tie-goes-through-up-first-and-the-door-D-is-passable
+RUN | sh | -c | cd $T && ./p g2.txt 0 0 3 3 \p cut -c1-8
+EXPECT_OUT | PATH 6 0 | road-R-is-passable-too
+CASE    | exit-codes
+RUN | sh | -c | cd $T && ./p g3.txt 0 0 4 2; echo "rc=$?"
+EXPECT_OUT | NOPATH | a-wall-column-gives-NOPATH
+EXPECT_OUT | rc=1 | NOPATH-exits-1
+RUN | sh | -c | cd $T && ./p g1.txt 2 2 2 2; echo "rc=$?"
+EXPECT_OUT | PATH 0 2,2 | start-equals-end-is-a-zero-step-path
+EXPECT_OUT | rc=0 | and-exits-0
+RUN | sh | -c | cd $T && ./p g1.txt 0 0 9 9 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | outside-the-grid-is-refused
+RUN | sh | -c | cd $T && ./p ragged.txt 0 0 1 0 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | ragged-rows-are-refused
+RUN | sh | -c | cd $T && ./p g4.txt 1 0 2 2 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | a-water-start-is-refused
+RUN | sh | -c | cd $T && ./p g4.txt 0 2 1 0 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | a-water-end-is-refused
+RUN | sh | -c | cd $T && ./p nofile.txt 0 0 1 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | a-missing-file-is-refused
+RUN | sh | -c | cd $T && ./p g1.txt 0 0 1x 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | a-non-number-is-refused
+RUN | sh | -c | cd $T && ./p g1.txt +1 0 1 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | a-plus-sign-is-refused
+RUN | sh | -c | cd $T && ./p g1.txt 0 0 99999999999 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | an-overflowing-number-is-refused
+RUN | sh | -c | cd $T && ./p g1.txt 0 0 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=2 | too-few-arguments-is-usage
+CASE    | file-shapes
+RUN | sh | -c | cd $T && printf '..\r\n..\r\n' > crlf.txt && printf '..\n..' > nonl.txt && ./p crlf.txt 0 0 1 1 && ./p nonl.txt 0 0 1 1
+EXPECT_OUT | PATH 2 0,0 1,0 1,1 | CRLF-rows-read-like-plain-rows
+EXPECT_OUT_LACKS | rc=3 | and-a-missing-final-newline-too
+RUN | sh | -c | cd $T && ./p nonl.txt 0 0 1 1 \p wc -l
+EXPECT_OUT | 1 | one-line-of-output
+RUN | sh | -c | cd $T && printf '..\n..\n\n' > blank.txt && ./p blank.txt 0 0 1 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | a-trailing-blank-line-is-a-ragged-row-as-documented
+RUN | sh | -c | cd $T && awk 'BEGIN{for(i=0;i<256;i++){s="";for(j=0;j<256;j++)s=s ".";print s}}' > big.txt && ./p big.txt 0 0 255 255 \p cut -c1-16
+EXPECT_OUT | PATH 510 0,0 | an-open-256-by-256-grid-corner-to-corner-is-510-steps
+RUN | sh | -c | cd $T && awk 'BEGIN{for(i=0;i<256;i++){s="";for(j=0;j<257;j++)s=s ".";print s}}' > wide.txt && ./p wide.txt 0 0 1 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | 257-wide-is-refused
+RUN | sh | -c | cd $T && awk 'BEGIN{for(i=0;i<257;i++){s="";for(j=0;j<256;j++)s=s ".";print s}}' > tall.txt && ./p tall.txt 0 0 1 1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | 257-tall-is-refused
+RUN | sh | -c | cd $T && : > empty.txt && ./p empty.txt 0 0 0 0 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=3 | an-empty-file-is-refused

@@ -1,0 +1,10 @@
+# kinds.pdl - the building kinds of the Emojio city (2026-12-28, plan 16.game/EMOJIO-LIVE-CITY-PLAN-...). Read by emojio_gen_op (layout) and emojio_world_op (targets).
+# KIND | letter in layout.txt | name | tile slot in the page atlas (cells.rgba, 16 columns, 24 px) | weight (how often the generator picks it after one of each is placed)
+KIND | h | home        | 26 | 6
+KIND | s | shop        | 21 | 3
+KIND | w | work        | 22 | 3
+KIND | m | market      | 24 | 1
+KIND | c | clinic      | 28 | 1
+KIND | p | police      | 16 | 1
+KIND | a | arena       | 17 | 1
+KIND | f | firestation | 23 | 1

@@ -1,0 +1,34 @@
+# emojio_gen (2026-12-28, Emojio live city, D299): emojio_gen_op writes the layout and tile files of a city page. HAND VALUES: 8 by 6 blocks of 4 buildings = 192 buildings on a 65 by 49 grid; the first 8 spots hold one of each of the 8 kinds; every building has a door cell D next to it and every door touches a road R; the same seed gives the same bytes.
+RESULTS | ../results/emojio_gen.txt
+CASE    | build
+SCRATCH |
+COPY | @.apps/emojio/ops/emojio_gen_op.c | emojio_gen_op.c
+COPY | @.apps/emojio/kinds.pdl | book/kinds.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/g | $T/emojio_gen_op.c
+EXPECT_EXIT | 0 | builds-with-Werror
+CASE    | the-city
+RUN | sh | -c | cd $T && ./g book city 7
+EXPECT_OUT | PAGE city 65x49 spots=192 | the-grid-and-the-spot-count
+RUN | sh | -c | cd $T && L=book/emojio-pchq/pieces/system/maps/emojio/city/layout.txt && grep -o "[a-z]" $L \p sort -u \p wc -l
+EXPECT_OUT | 8 | all-eight-kinds-are-present
+RUN | sh | -c | cd $T && L=book/emojio-pchq/pieces/system/maps/emojio/city/layout.txt && grep -o "[a-z]" $L \p wc -l
+EXPECT_OUT | 192 | 192-buildings
+RUN | sh | -c | cd $T && head -9 book/emojio-pchq/pieces/system/maps/emojio/city/layout.txt \p cut -c1-17 \p grep -o "[a-z]" \p sort -u \p wc -l
+EXPECT_OUT | 8 | the-first-eight-spots-hold-one-of-each-kind-not-left-to-chance
+RUN | sh | -c | cd $T && L=book/emojio-pchq/pieces/system/maps/emojio/city/layout.txt && awk '{g[NR-1]=$0; W=length($0)} END{H=NR; for(y=0;y<H;y++)for(x=0;x<W;x++){c=substr(g[y],x+1,1); if(c ~ /[a-z]/){ok=0; if(y>0&&substr(g[y-1],x+1,1)=="D")ok=1; if(y<H-1&&substr(g[y+1],x+1,1)=="D")ok=1; if(!ok)nodoor++} if(c=="D"){ok=0; if(y>0&&substr(g[y-1],x+1,1)=="R")ok=1; if(y<H-1&&substr(g[y+1],x+1,1)=="R")ok=1; if(!ok)noroad++}} print "NODOOR=" nodoor+0 " NOROAD=" noroad+0}' $L
+EXPECT_OUT | NODOOR=0 NOROAD=0 | every-building-has-a-door-and-every-door-touches-a-road
+RUN | sh | -c | cd $T && head -c 70 book/emojio-pchq/pieces/system/maps/emojio/city/cells.txt \p head -3
+EXPECT_OUT | width=65 | cells-txt-width
+EXPECT_OUT | height=49 | cells-txt-height
+RUN | sh | -c | cd $T && D=book/emojio-pchq/pieces/system/maps/emojio/city && awk 'NR>7{n++; if(NF!=65)bad++} END{print "ROWS=" n " BADCOLS=" bad+0}' $D/cells.txt && cmp $D/layout.txt $D/map.txt && echo MAPSAME
+EXPECT_OUT | ROWS=49 BADCOLS=0 | 49-rows-of-65-cells
+EXPECT_OUT | MAPSAME | map-txt-is-the-layout-byte-for-byte
+CASE    | determinism-and-refusals
+RUN | sh | -c | cd $T && D=book/emojio-pchq/pieces/system/maps/emojio/city && a=$(md5sum < $D/layout.txt) && ./g book city 7 >/dev/null && b=$(md5sum < $D/layout.txt) && ./g book city 8 >/dev/null && c=$(md5sum < $D/layout.txt) && [ "$a" = "$b" ] && [ "$a" != "$c" ] && echo DETERMINISTIC-AND-SEED-SENSITIVE
+EXPECT_OUT | DETERMINISTIC-AND-SEED-SENSITIVE | same-seed-same-bytes-other-seed-other-bytes
+RUN | sh | -c | cd $T && ./g book ../x 7 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=2 | an-unsafe-page-id-is-refused
+RUN | sh | -c | cd $T && ./g book city -1 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=2 | a-negative-seed-is-refused
+RUN | sh | -c | cd $T && ./g nobook city 7 2>/dev/null; echo "rc=$?"
+EXPECT_OUT | rc=2 | a-missing-kinds-file-is-refused
