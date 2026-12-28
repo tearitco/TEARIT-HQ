@@ -29,3 +29,13 @@ EXPECT_FILE | inst/pieces/system/view.pdl | ent_bar_hero=0\n | HAND-a-file-the-i
 CASE | overlay
 RUN | grep | -cE | render_mode_toggle[ ]+.[ ]+112 | $HOUSE/@.apps/rpg-dust/pchq-overlay/keybinds.pdl
 EXPECT_OUT_IS | 1 | HAND-rpg-dust-overlay-binds-the-2d-3d-toggle-to-p-(112)
+# --- ctx (2026-12-28, owner: "context menu can't also be o, right?"): the overlay had VERB 111 CTX_MENU and KEY pov_mode_4 111 at once (D152 made o the bird's-eye camera after the overlay had put the menu on o). HAND: the context-menu code must not be bound by any KEY or HOSTKEY row of the same overlay; rpg-dust's is now 107 (k). NEGATIVE control: the old clash is reported.
+CASE | ctx
+SCRATCH |
+MKDIR | clash
+WRITE | clash/keybinds.pdl | KEY \p pov_mode_4 \p 111\nVERB \p 111 \p CTX_MENU\n
+WRITE | ctxlint.sh | #!/bin/sh\nawk -F'\p' '{sub(/#.*/,"")} $1 ~ /^VERB *$/ && $3 ~ /CTX_MENU/ {c=$2; gsub(/ /,"",c)} {r[NR]=$0} END{if(c=="") {print "NO-CTX"; exit} for(i in r){split(r[i],f,"\p"); if (f[1] ~ /^(KEY|HOSTKEY) *$/) {v=f[3]; gsub(/ /,"",v); if (v==c) bad=bad" "f[2]}} if(bad) print "CLASH code " c ":" bad; else print "ctx=" c " clear"}' "$1"\n
+RUN | sh | $T/ctxlint.sh | $T/clash/keybinds.pdl
+EXPECT_OUT | CLASH code 111 | NEGATIVE-the-old-o-clash-(pov_mode_4-and-CTX_MENU-on-111)-is-reported
+RUN | sh | $T/ctxlint.sh | $HOUSE/@.apps/rpg-dust/pchq-overlay/keybinds.pdl
+EXPECT_OUT_IS | ctx=107 clear | HAND-rpg-dust-context-menu-is-k-(107)-and-no-other-key-row-uses-it
