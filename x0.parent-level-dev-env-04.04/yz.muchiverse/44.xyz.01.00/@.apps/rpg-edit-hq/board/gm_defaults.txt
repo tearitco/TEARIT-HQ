@@ -1,3 +1,4 @@
 gm_pop=1
 gmbar_on=
 gmbar_n=0
+gmbar_side=

@@ -228,7 +228,7 @@
         <repeat count="${gm_nb}" bind="gmb"><item id="gmb${gmb.#}" class="rp-menu-row" label="${gmb.label}" action="${gmb.act}"/></repeat>
       </row>
       <!-- 2026-11-24 the GAME BAR as a BOTTOM STRIP (owner: the centred popup is ugly): a horizontal strip like the hotbar, shown when the feed says gmbar_on=1 and gm_pop=0 (the popup above shows when gm_pop is 1, the default from gm_defaults.txt, so every other book is unchanged). The feed gives gmbar_title (one line), gmbar_n and gmbar_<i>_label / _act, and gmbar_min_act for the minimize cell. A book picks bar, side (the popup docked by game-ov_x / game-ov_y) or popup in its own data. -->
-      <row id="game-bar" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme" show="${gmbar_on}">
+      <row id="game-bar" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme ${gmbar_side}" show="${gmbar_on}">
         <text label="${gmbar_title}" class="hb-quiet ov-title theme-3"/>
         <item id="gmbar-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${gmbar_min_act}"/>
         <repeat count="${gmbar_n}" bind="gmbar"><item id="gmbar${gmbar.#}" class="hb-slot skin-bar sprite-inline sprite-big" label="${gmbar.label}" sprite="${gmbar.sprite}" action="${gmbar.act}"/></repeat>

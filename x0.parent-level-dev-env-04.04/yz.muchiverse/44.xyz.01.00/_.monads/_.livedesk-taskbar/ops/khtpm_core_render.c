@@ -7468,6 +7468,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             int toph = n_tx * rowh, both = n_cl * rowh + n_rd * rowh;
             int hh = toph + maxh + both + 2 * pad4;
             int x0 = cv->x + (cv->w - stripw) / 2, y0 = cv->y + cv->h - hh - scaled(10), x, yy;
+            if (elem_has_class(ov, "ov-right")) x0 = cv->x + cv->w - stripw - scaled(10); else if (elem_has_class(ov, "ov-left")) x0 = cv->x + scaled(10);   /* 2026-12-28 (owner: the strip covers the game, bias it to a side): ov-right / ov-left anchor the strip to that canvas edge instead of the centre; a board row can take the class from a feed var */
             if (x0 < cv->x) x0 = cv->x;
             kh_ov_place(ov, cv, stripw, hh, &x0, &y0);
             ov->x = x0; ov->y = y0; ov->w = stripw; ov->h = hh; ov->nav_index = 0;
