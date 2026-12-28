@@ -103,6 +103,40 @@ static int box_bits(uint32_t ch, int *heavy) {
     default: return 0;
     }
 }
+/* MORE GLYPHS WITHOUT A FONT (2026-12-28, owner: open Claude in cli-hq; its screen showed `?` for block, braille and symbol characters). Block elements (eighths, halves, quadrants) and braille are DRAWN from their definition, a few symbols come from 5x7 column tables (bit 0 = top row, like F57), curly quotes and dashes alias to ASCII. The box-drawing lines, full, half and shade blocks stay in draw_glyph. */
+static int quad_bits(uint32_t ch) { /* 1 upper-left, 2 upper-right, 4 lower-left, 8 lower-right */
+    switch (ch) { case 0x2596: return 4; case 0x2597: return 8; case 0x2598: return 1; case 0x2599: return 13; case 0x259a: return 9; case 0x259b: return 7; case 0x259c: return 11; case 0x259d: return 2; case 0x259e: return 6; case 0x259f: return 14; default: return 0; }
+}
+static const unsigned char *sym_cols(uint32_t ch) {
+    static const unsigned char mid[5] = { 0, 0, 8, 0, 0 }, bullet[5] = { 0, 0x1C, 0x1C, 0x1C, 0 }, ell[5] = { 0x40, 0, 0x40, 0, 0x40 }, rarr[5] = { 8, 8, 8, 0x2A, 0x1C }, larr[5] = { 0x1C, 0x2A, 8, 8, 8 },
+        uarr[5] = { 4, 2, 0x7F, 2, 4 }, darr[5] = { 0x10, 0x20, 0x7F, 0x20, 0x10 }, chk[5] = { 8, 0x10, 0x20, 0x18, 6 }, crs[5] = { 0x41, 0x22, 0x14, 0x22, 0x41 }, dot[5] = { 0x1C, 0x3E, 0x3E, 0x3E, 0x1C },
+        ring[5] = { 0x1C, 0x22, 0x22, 0x22, 0x1C }, tri[5] = { 0x7F, 0x3E, 0x1C, 8, 0 }, chev[5] = { 0x41, 0x22, 0x14, 8, 0 }, ltri[5] = { 0, 8, 0x1C, 0x3E, 0x7F }, star[5] = { 0x2A, 0x1C, 0x7F, 0x1C, 0x2A },
+        warn[5] = { 0x60, 0x50, 0x7D, 0x50, 0x60 }, mail[5] = { 0x3E, 0x26, 0x2A, 0x26, 0x3E }, corner[5] = { 0x0F, 8, 8, 8, 8 };
+    switch (ch) {
+    case 0xb7: return mid; case 0x2022: case 0x2023: return bullet; case 0x2026: return ell; case 0x2192: return rarr; case 0x2190: return larr; case 0x2191: return uarr; case 0x2193: return darr;
+    case 0x2713: case 0x2714: return chk; case 0x2715: case 0x2717: case 0x2718: return crs; case 0x25cf: case 0x23fa: return dot; case 0x25cb: return ring; case 0x25b6: case 0x23f5: case 0x25b8: return tri;
+    case 0x276f: case 0x203a: return chev; case 0x25c0: case 0x25c2: return ltri; case 0x26a0: return warn; case 0x2709: return mail; case 0x23bf: return corner;
+    default: return (ch >= 0x2722 && ch <= 0x273f) ? star : NULL; }
+}
+static uint32_t ascii_alias(uint32_t ch) {
+    switch (ch) { case 0x2018: case 0x2019: case 0x2032: return '\''; case 0x201c: case 0x201d: return '"'; case 0x2013: case 0x2014: case 0x2212: return '-'; case 0xa0: return ' '; default: return ch; }
+}
+static int draw_extra(int px, int py, uint32_t ch, uint32_t fg) {
+    if (ch >= 0x2581 && ch <= 0x2587) { int h = (int)(ch - 0x2580) * CHH / 8; fill(px, py + CHH - h, CW, h, fg); return 1; }
+    if (ch >= 0x2589 && ch <= 0x258f) { int w = (int)(0x2590 - ch) * CW / 8; fill(px, py, w, CHH, fg); return 1; }
+    if (ch == 0x2590) { fill(px + CW / 2, py, CW - CW / 2, CHH, fg); return 1; }
+    if (ch == 0x2594) { fill(px, py, CW, CHH / 8 + 1, fg); return 1; }
+    if (ch == 0x2595) { fill(px + CW - CW / 8 - 1, py, CW / 8 + 1, CHH, fg); return 1; }
+    int q = quad_bits(ch);
+    if (q) { int hw = CW / 2, hh = CHH / 2; if (q & 1) fill(px, py, hw, hh, fg); if (q & 2) fill(px + hw, py, CW - hw, hh, fg); if (q & 4) fill(px, py + hh, hw, CHH - hh, fg); if (q & 8) fill(px + hw, py + hh, CW - hw, CHH - hh, fg); return 1; }
+    if (ch >= 0x2800 && ch <= 0x28ff) { /* braille: dots 1..8 = bits 0..7, 2 columns by 4 rows */
+        static const int bx[8] = { 0, 0, 0, 1, 1, 1, 0, 1 }, by[8] = { 0, 1, 2, 0, 1, 2, 3, 3 };
+        for (int i = 0; i < 8; i++) if (ch & (1u << i)) fill(px + CW / 4 - 1 + bx[i] * (CW / 2), py + (by[i] * 2 + 1) * CHH / 8 - 1, 2, 2, fg);
+        return 1; }
+    const unsigned char *s = sym_cols(ch);
+    if (s) { for (int cx = 0; cx < 5; cx++) for (int ry = 0; ry < 7; ry++) if (s[cx] & (1 << ry)) fill(px + 1 + cx * 2, py + 2 + ry * 2, 2, 2, fg); return 1; }
+    return 0;
+}
 static void draw_glyph(int px, int py, uint32_t ch, uint32_t fg, uint32_t bg) {
     fill(px, py, CW, CHH, bg);
     int heavy = 0, bits = box_bits(ch, &heavy);
@@ -122,6 +156,8 @@ static void draw_glyph(int px, int py, uint32_t ch, uint32_t fg, uint32_t bg) {
         for (int y = 0; y < CHH; y++) for (int x = 0; x < CW; x++) if (((x + y) % m == 0) || (m == 1 && (x + y) % 4 != 0)) put_px(px + x, py + y, fg);
         return;
     }
+    ch = ascii_alias(ch);
+    if (ch != ' ' && ch != 0 && draw_extra(px, py, ch, fg)) return;
     if (ch == ' ' || ch == 0) return;
     if (ch < 32 || ch > 126) ch = '?';
     static const unsigned char tilde[5] = { 0x04, 0x02, 0x04, 0x08, 0x04 }; /* the house table has an arrow at 126: draw a real tilde */
