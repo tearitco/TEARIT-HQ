@@ -1,0 +1,11 @@
+<!-- menu.chtpm - the `hs` entity (book pre-design, page office, 2026-12-28): a voice-record entity. Hand-written in the shape of #.desktop/entities/<name>/menu.chtpm (the converter meta_to_menu_chtpm.py is Python and is not used). The two text rows show the live session state: vars="state/hs_ui.txt" is rewritten by voice_to_term --ui after every state change (hs_state, hs_text) and the shared renderer re-reads it when its content changes. Actions run as sh -c with $0 = this folder and $1 = the house root. HS_VOICE_ARGS is for tests only (a --file clip instead of the microphone). -->
+<window class="entity-menu" vars="state/hs_ui.txt">
+  <page name="main">
+    <text id="hs_state" label="hs: ${hs_state}"/>
+    <text id="hs_text" label="${hs_text}"/>
+    <item label="Record (15 s)" action="sh -c 'H=&quot;$1&quot;; mkdir -p &quot;$0/state&quot;; exec nice &quot;$H/&amp;.widgits/listener/ops/+x/voice_to_term.+x&quot; &quot;$0&quot; --no-term --ui &quot;$0/state/hs_ui.txt&quot; --seconds 15 --cue &quot;$H/#.desktop/ui_cue.txt&quot; $HS_VOICE_ARGS'"/>
+    <item label="Stop early" action="sh -c 'H=&quot;$1&quot;; exec &quot;$H/&amp;.widgits/listener/ops/+x/voice_to_term.+x&quot; --stop &quot;$0/state/hs_ui.txt&quot;'"/>
+    <item label="Close" action="CLOSE"/>
+    <item label="Cancel" action="void"/>
+  </page>
+</window>

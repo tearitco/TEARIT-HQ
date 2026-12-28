@@ -1,0 +1,8 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | hs
+STATE        | kind                 | voice
+METHOD       | Record (15 s)        | sh -c 'H="$1"; mkdir -p "$0/state"; exec nice "$H/&.widgits/listener/ops/+x/voice_to_term.+x" "$0" --no-term --ui "$0/state/hs_ui.txt" --seconds 15 --cue "$H/#.desktop/ui_cue.txt" $HS_VOICE_ARGS'
+METHOD       | Stop early           | sh -c 'H="$1"; exec "$H/&.widgits/listener/ops/+x/voice_to_term.+x" --stop "$0/state/hs_ui.txt"'
+METHOD       | Close                | CLOSE
+METHOD       | Cancel               | void
