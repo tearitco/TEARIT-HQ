@@ -2323,6 +2323,17 @@ int main(void) {
                         int scy = side_mode ? ((side_zcount - 1 - hz) - oy) : ((hy + row - cy0) - oy);
                         if (scx < 0 || scy < 0 || scx >= cols || scy >= rows) continue;
                         int x0 = scx * cell, y0 = scy * cell;
+                        /* 28% fill: the owner did not notice the thin outline. */
+                        for (int y = y0; y < y0 + cell && y < H; y++) {
+                            for (int x = x0; x < x0 + cell && x < W; x++) {
+                                unsigned char *p = VP_PXR(x, y);
+                                p[0] = (p[0] * 72 + 255 * 28) / 100;
+                                p[1] = (p[1] * 72 + 220 * 28) / 100;
+                                p[2] = (p[2] * 72 +  40 * 28) / 100;
+                                p[3] = 255;
+                            }
+                        }
+                        if (x0 + cell > W || y0 + cell > H) continue;   /* the outline below writes the far edge: never outside the picture (found by Emma, 2026-12-28) */
                         for (int t = 0; t < 2; t++) {
                             for (int x = x0; x < x0 + cell && x < W; x++) {
                                 unsigned char *a = VP_PXR(x, y0 + t);
