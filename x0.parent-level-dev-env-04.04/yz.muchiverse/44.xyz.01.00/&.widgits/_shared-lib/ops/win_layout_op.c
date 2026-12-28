@@ -261,6 +261,9 @@ static int rows(const char *file, Row *r, int cap) {
         ln[strcspn(ln, "\r\n")] = 0;
         char *fl[10]; int k = 0; char *p = ln + 9; fl[k++] = p; while (k < 10 && (p = strstr(p, " | "))) { *p = 0; p += 3; fl[k++] = p; }
         if (k < 9) continue;
+#ifndef WL_KEEP_DUP_ROWS   /* the negative-test build of case win_layout_dup keeps duplicate rows */
+        { int dup = 0; for (int q = 0; q < n; q++) if (!strcmp(r[q].app, fl[0]) && !strcmp(r[q].slot, fl[1])) dup = 1; if (dup) continue; }   /* one row per (app, slot): a layout with two `main` rows (a duplicate window saved twice, 2026-12-28) opened two windows at every boot, and the second boot saved them again */
+#endif
         Row *o = &r[n++]; memset(o, 0, sizeof *o);
         snprintf(o->app, sizeof o->app, "%s", fl[0]); snprintf(o->slot, sizeof o->slot, "%s", fl[1]); snprintf(o->book, sizeof o->book, "%s", fl[2]); snprintf(o->page, sizeof o->page, "%s", fl[3]);
         o->x = atoi(fl[4]); o->y = atoi(fl[5]); o->w = atoi(fl[6]); o->h = atoi(fl[7]); o->min = k > 8 ? atoi(fl[8]) : 0;
@@ -298,7 +301,9 @@ int main(int argc, char **argv) {
         }
         char tmp[PB]; snprintf(tmp, sizeof tmp, "%s.tmp", file); FILE *o = fopen(tmp, "wb"); if (!o) { fprintf(stderr, "win_layout_op: cannot write %s\n", file); return 2; }
         fprintf(o, "# win_layout_op save (generated): one LAYOUT row per open book window; restored by win_layout_op restore\n");
-        for (int i = 0; i < n; i++) fprintf(o, "LAYOUT | %s | %s | %s | %s | %d | %d | %d | %d | %d\n", w[i].app, w[i].slot, w[i].book, w[i].page, w[i].x, w[i].y, w[i].w, w[i].h, w[i].min);
+        for (int i = 0; i < n; i++) { int dup = 0; for (int q = 0; q < i; q++) if (!strcmp(w[q].app, w[i].app) && !strcmp(w[q].slot, w[i].slot)) dup = 1; if (dup) continue;   /* one row per (app, slot), as rows() reads them */
+            fprintf(o, "LAYOUT | %s | %s | %s | %s | %d | %d | %d | %d | %d\n", w[i].app, w[i].slot, w[i].book, w[i].page, w[i].x, w[i].y, w[i].w, w[i].h, w[i].min);
+        }
         if (fclose(o) || move_over(tmp, file)) { remove(tmp); return 2; }
         { static ToolWin tw[8]; int nt = load_tools(desk, proc, tw, 8); if (nt > 0) {
             if (xgeom) { static Win tmp[8]; for (int i = 0; i < nt; i++) { memset(&tmp[i], 0, sizeof tmp[i]); tmp[i].win = tw[i].win; tmp[i].pid = tw[i].pid; tmp[i].x = tw[i].x; tmp[i].y = tw[i].y; tmp[i].w = tw[i].w; tmp[i].h = tw[i].h; } real_geometry(tmp, nt); for (int i = 0; i < nt; i++) { tw[i].x = tmp[i].x; tw[i].y = tmp[i].y; tw[i].w = tmp[i].w; tw[i].h = tmp[i].h; } }

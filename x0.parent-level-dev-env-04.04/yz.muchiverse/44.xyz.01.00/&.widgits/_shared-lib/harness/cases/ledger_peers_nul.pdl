@@ -1,0 +1,28 @@
+# ledger_peers_nul (2026-12-28). A crash left 271 NUL bytes at the end of the owner's runtime ledger and the next ONLINE row was appended on the same line behind them; ledger_peers read it with fgets, the NULs made the row an empty C string, the live board session was never found and the window stayed on "loading..." (no_session=1). The reader now skips NUL bytes (lp_gets).
+# (The NUL damage is proved by the NEGATIVE case: the old reader loses the glued row, which only happens if the NULs are really in the file.) The ledger is built in a scratch house: row 1 (project old) before the damage, 271 NUL bytes with NO newline, row 2 (project new) glued behind them, row 3 (project tail) on its own line after. POSITIVE = the real build finds all three. NEGATIVE = the same source built with -DLP_NO_NUL_SAFE (the old fgets) loses exactly the glued row. Row format: ts|ONLINE|type|project|session_root|pid|display|inbox; pid 1 is alive.
+RESULTS | ../results/ledger_peers_nul.txt
+CASE    | build
+SCRATCH |
+MKDIR | pieces
+MKDIR | pieces/system
+MKDIR | default
+MKDIR | default/home
+MKDIR | default/home/runtime
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/lp_new | $HOUSE/&.widgits/board-viewer/ops/ledger_peers.c
+EXPECT_EXIT | 0 | real-reader-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -DLP_NO_NUL_SAFE | -o | $T/lp_old | $HOUSE/&.widgits/board-viewer/ops/ledger_peers.c
+EXPECT_EXIT | 0 | negative-old-fgets-reader-builds
+RUN | sh | -c | printf '%s\n' "$T" > "$T/pieces/system/house_root.txt"; L="$T/default/home/runtime/ledger.txt"; printf '2026-12-28T04:00:00\pONLINE\pwidget\pboard-viewer:old\p/s/old\p1\pD\p/s/old/inbox\n' > "$L"; head -c 271 /dev/zero >> "$L"; printf '2026-12-28T04:40:43\pONLINE\pwidget\pboard-viewer:new\p/s/new\p1\pD\p/s/new/inbox\n2026-12-28T04:41:00\pONLINE\pwidget\pboard-viewer:tail\p/s/tail\p1\pD\p/s/tail/inbox\n' >> "$L"
+CASE    | positive-real-reader
+ENV | PRISC_PROJECT_ROOT | $T
+RUN | $T/lp_new | widget
+EXPECT_EXIT | 0 | peers-found
+EXPECT_OUT | /s/old\p/s/old/inbox\pD\pboard-viewer:old\p1 | row-before-the-damage-found
+EXPECT_OUT | /s/new\p/s/new/inbox\pD\pboard-viewer:new\p1 | THE-ROW-GLUED-BEHIND-THE-NULS-IS-FOUND
+EXPECT_OUT | /s/tail\p/s/tail/inbox\pD\pboard-viewer:tail\p1 | row-after-the-damage-found
+CASE    | negative-old-fgets-reader
+ENV | PRISC_PROJECT_ROOT | $T
+RUN | $T/lp_old | widget
+EXPECT_OUT | board-viewer:old | NEGATIVE-the-old-reader-still-sees-the-row-before-the-damage
+EXPECT_OUT_LACKS | board-viewer:new | NEGATIVE-the-old-reader-LOSES-the-glued-row
+EXPECT_OUT | board-viewer:tail | NEGATIVE-the-old-reader-sees-the-row-after
