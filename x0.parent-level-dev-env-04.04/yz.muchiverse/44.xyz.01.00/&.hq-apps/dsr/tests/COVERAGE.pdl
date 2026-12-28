@@ -1,5 +1,5 @@
-RUN | 2026-12-27 15:53 | state=all | actions=232
-REACHED | fresh | companies=24 next=24 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+RUN | 2026-12-27 16:18 | state=all | actions=233
+REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
 TEST | fresh | report-gameopt | OK | REPORT gameopt  
@@ -28,7 +28,7 @@ TEST | fresh | save | OK | SAVED 50
 TEST | fresh | report-saveas | OK | REPORT saveas  
 TEST | fresh | report-quit | OK | REPORT quit  
 TEST | fresh | report-off | OK | REPORT off  
-TEST | fresh | new | OK | NEW 24  
+TEST | fresh | new | OK | NEW 26  
 TEST | fresh | saveas-1 | OK | SAVED 1  
 TEST | fresh | saveas-50 | OK | SAVED 50  
 TEST | fresh | load-1 | OK | LOADED 1  
@@ -97,6 +97,7 @@ TEST | fresh | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | fresh | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | fresh | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | fresh | fin-startup | OK | STARTUP 200000  
 TEST | fresh | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | fresh | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -232,7 +233,7 @@ TEST | fresh | report-help2 | OK | REPORT help2
 TEST | fresh | report-help3 | OK | REPORT help3  
 TEST | fresh | report-help4 | OK | REPORT help4  
 TEST | fresh | report-help5 | OK | REPORT help5  
-REACHED | control | companies=24 next=24 month=0 cash=505100 debt=0 worth=995100 pick=NIMB price=2450 held=200 paid=494900 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | control | companies=26 next=26 month=0 cash=505100 debt=0 worth=995100 pick=NIMB price=2450 held=200 paid=494900 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | control | report-file | OK | REPORT file  
 TEST | control | size | OK | SIZE 1  
 TEST | control | report-gameopt | OK | REPORT gameopt  
@@ -261,7 +262,7 @@ TEST | control | save | OK | SAVED 50
 TEST | control | report-saveas | OK | REPORT saveas  
 TEST | control | report-quit | OK | REPORT quit  
 TEST | control | report-off | OK | REPORT off  
-TEST | control | new | OK | NEW 24  
+TEST | control | new | OK | NEW 26  
 TEST | control | saveas-1 | OK | SAVED 1  
 TEST | control | saveas-50 | OK | SAVED 50  
 TEST | control | load-1 | OK | LOADED 1  
@@ -330,6 +331,7 @@ TEST | control | mgt-prod | OK | MGT NIMB prod 2
 TEST | control | mgt-growth | OK | MGT NIMB growth 5  
 TEST | control | mgt-fire | OK | FIRE NIMB  
 TEST | control | pilot | OK | PILOT NIMB  
+TEST | control | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | control | fin-startup | OK | STARTUP 200000  
 TEST | control | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | control | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -465,7 +467,7 @@ TEST | control | report-help2 | OK | REPORT help2
 TEST | control | report-help3 | OK | REPORT help3  
 TEST | control | report-help4 | OK | REPORT help4  
 TEST | control | report-help5 | OK | REPORT help5  
-REACHED | month3 | companies=24 next=24 month=0 cash=505100 debt=0 worth=1004100 pick=NIMB price=2495 held=200 paid=494900 day=6 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | month3 | companies=26 next=26 month=0 cash=505100 debt=0 worth=1004100 pick=NIMB price=2495 held=200 paid=494900 day=6 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | month3 | report-file | OK | REPORT file  
 TEST | month3 | size | OK | SIZE 1  
 TEST | month3 | report-gameopt | OK | REPORT gameopt  
@@ -494,7 +496,7 @@ TEST | month3 | save | OK | SAVED 50
 TEST | month3 | report-saveas | OK | REPORT saveas  
 TEST | month3 | report-quit | OK | REPORT quit  
 TEST | month3 | report-off | OK | REPORT off  
-TEST | month3 | new | OK | NEW 24  
+TEST | month3 | new | OK | NEW 26  
 TEST | month3 | saveas-1 | OK | SAVED 1  
 TEST | month3 | saveas-50 | OK | SAVED 50  
 TEST | month3 | load-1 | OK | LOADED 1  
@@ -563,6 +565,7 @@ TEST | month3 | mgt-prod | OK | MGT NIMB prod 2
 TEST | month3 | mgt-growth | OK | MGT NIMB growth 5  
 TEST | month3 | mgt-fire | OK | FIRE NIMB  
 TEST | month3 | pilot | OK | PILOT NIMB  
+TEST | month3 | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | month3 | fin-startup | OK | STARTUP 200000  
 TEST | month3 | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | month3 | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -698,7 +701,7 @@ TEST | month3 | report-help2 | OK | REPORT help2
 TEST | month3 | report-help3 | OK | REPORT help3  
 TEST | month3 | report-help4 | OK | REPORT help4  
 TEST | month3 | report-help5 | OK | REPORT help5  
-REACHED | quarter | companies=24 next=24 month=3 cash=409352 debt=0 worth=1017192 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=24 short=0 cocash=284000 shares=1000  
+REACHED | quarter | companies=26 next=26 month=3 cash=409352 debt=0 worth=1017192 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=24 short=0 cocash=284000 shares=1000  
 TEST | quarter | report-file | OK | REPORT file  
 TEST | quarter | size | OK | SIZE 1  
 TEST | quarter | report-gameopt | OK | REPORT gameopt  
@@ -727,7 +730,7 @@ TEST | quarter | save | OK | SAVED 50
 TEST | quarter | report-saveas | OK | REPORT saveas  
 TEST | quarter | report-quit | OK | REPORT quit  
 TEST | quarter | report-off | OK | REPORT off  
-TEST | quarter | new | OK | NEW 24  
+TEST | quarter | new | OK | NEW 26  
 TEST | quarter | saveas-1 | OK | SAVED 1  
 TEST | quarter | saveas-50 | OK | SAVED 50  
 TEST | quarter | load-1 | OK | LOADED 1  
@@ -796,6 +799,7 @@ TEST | quarter | mgt-prod | OK | MGT NIMB prod 2
 TEST | quarter | mgt-growth | OK | MGT NIMB growth 5  
 TEST | quarter | mgt-fire | OK | FIRE NIMB  
 TEST | quarter | pilot | OK | PILOT NIMB  
+TEST | quarter | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | quarter | fin-startup | OK | STARTUP 200000  
 TEST | quarter | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | quarter | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -931,7 +935,7 @@ TEST | quarter | report-help2 | OK | REPORT help2
 TEST | quarter | report-help3 | OK | REPORT help3  
 TEST | quarter | report-help4 | OK | REPORT help4  
 TEST | quarter | report-help5 | OK | REPORT help5  
-REACHED | longrun | companies=24 next=24 month=14 cash=414192 debt=0 worth=1008102 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=24 short=0 cocash=372000 shares=1000  
+REACHED | longrun | companies=26 next=26 month=14 cash=414192 debt=0 worth=1008102 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=24 short=0 cocash=372000 shares=1000  
 TEST | longrun | report-file | OK | REPORT file  
 TEST | longrun | size | OK | SIZE 1  
 TEST | longrun | report-gameopt | OK | REPORT gameopt  
@@ -960,18 +964,18 @@ TEST | longrun | save | OK | SAVED 50
 TEST | longrun | report-saveas | OK | REPORT saveas  
 TEST | longrun | report-quit | OK | REPORT quit  
 TEST | longrun | report-off | OK | REPORT off  
-TEST | longrun | new | OK | NEW 24  
+TEST | longrun | new | OK | NEW 26  
 TEST | longrun | saveas-1 | OK | SAVED 1  
 TEST | longrun | saveas-50 | OK | SAVED 50  
 TEST | longrun | load-1 | OK | LOADED 1  
 TEST | longrun | load-50 | OK | LOADED 50  
 TEST | longrun | load-before | OK | LOADED -1  
-TEST | longrun | swap-p-r | OK | SWAP NIMB p 1 2712000 750  
-TEST | longrun | swap-p-p | OK | SWAP NIMB p 0 2712000 750  
-TEST | longrun | swap-l-r | OK | SWAP NIMB l 1 2712000 754  
-TEST | longrun | swap-l-p | OK | SWAP NIMB l 0 2712000 754  
-TEST | longrun | swap-s-r | OK | SWAP NIMB s 1 2712000 679  
-TEST | longrun | swap-s-p | OK | SWAP NIMB s 0 2712000 679  
+TEST | longrun | swap-p-r | OK | SWAP NIMB p 1 2712000 800  
+TEST | longrun | swap-p-p | OK | SWAP NIMB p 0 2712000 800  
+TEST | longrun | swap-l-r | OK | SWAP NIMB l 1 2712000 804  
+TEST | longrun | swap-l-p | OK | SWAP NIMB l 0 2712000 804  
+TEST | longrun | swap-s-r | OK | SWAP NIMB s 1 2712000 729  
+TEST | longrun | swap-s-p | OK | SWAP NIMB s 0 2712000 729  
 TEST | longrun | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | longrun | sweep | OK | SWEEP 1  
 TEST | longrun | look | OK | LOOK 2  
@@ -1029,6 +1033,7 @@ TEST | longrun | mgt-prod | OK | MGT NIMB prod 2
 TEST | longrun | mgt-growth | OK | MGT NIMB growth 5  
 TEST | longrun | mgt-fire | OK | FIRE NIMB  
 TEST | longrun | pilot | OK | PILOT NIMB  
+TEST | longrun | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | longrun | fin-startup | OK | STARTUP 200000  
 TEST | longrun | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | longrun | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1111,9 +1116,9 @@ TEST | longrun | abuy-3 | OK | ABUY 3 100 450
 TEST | longrun | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | longrun | abuy-4 | OK | ABUY 4 100 382  
 TEST | longrun | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | longrun | abuy-5 | OK | ABUY 5 1 92838  
+TEST | longrun | abuy-5 | OK | ABUY 5 1 87064  
 TEST | longrun | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | longrun | abuy-6 | OK | ABUY 6 1 98210  
+TEST | longrun | abuy-6 | OK | ABUY 6 1 97710  
 TEST | longrun | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | longrun | wcall-1 | OK | OPTW NIMB C 1 2546 52 10  
 TEST | longrun | wput-1 | OK | OPTW NIMB P 1 2546 52 10  
@@ -1164,7 +1169,7 @@ TEST | longrun | report-help2 | OK | REPORT help2
 TEST | longrun | report-help3 | OK | REPORT help3  
 TEST | longrun | report-help4 | OK | REPORT help4  
 TEST | longrun | report-help5 | OK | REPORT help5  
-REACHED | debt | companies=24 next=24 month=0 cash=563490 debt=400000 worth=890690 pick=NIMB price=2424 held=300 paid=742350 day=18 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | debt | companies=26 next=26 month=0 cash=563490 debt=400000 worth=890690 pick=NIMB price=2424 held=300 paid=742350 day=18 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | debt | report-file | OK | REPORT file  
 TEST | debt | size | OK | SIZE 1  
 TEST | debt | report-gameopt | OK | REPORT gameopt  
@@ -1193,7 +1198,7 @@ TEST | debt | save | OK | SAVED 50
 TEST | debt | report-saveas | OK | REPORT saveas  
 TEST | debt | report-quit | OK | REPORT quit  
 TEST | debt | report-off | OK | REPORT off  
-TEST | debt | new | OK | NEW 24  
+TEST | debt | new | OK | NEW 26  
 TEST | debt | saveas-1 | OK | SAVED 1  
 TEST | debt | saveas-50 | OK | SAVED 50  
 TEST | debt | load-1 | OK | LOADED 1  
@@ -1262,6 +1267,7 @@ TEST | debt | mgt-prod | OK | MGT NIMB prod 2
 TEST | debt | mgt-growth | OK | MGT NIMB growth 5  
 TEST | debt | mgt-fire | OK | FIRE NIMB  
 TEST | debt | pilot | OK | PILOT NIMB  
+TEST | debt | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | debt | fin-startup | OK | STARTUP 200000  
 TEST | debt | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | debt | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1397,7 +1403,7 @@ TEST | debt | report-help2 | OK | REPORT help2
 TEST | debt | report-help3 | OK | REPORT help3  
 TEST | debt | report-help4 | OK | REPORT help4  
 TEST | debt | report-help5 | OK | REPORT help5  
-REACHED | bank | companies=24 next=24 month=0 cash=585900 debt=0 worth=995900 pick=HOLW price=2050 held=200 paid=414100 day=0 report=none prepaid=0 db=24 short=0 cocash=956000 shares=1000  
+REACHED | bank | companies=26 next=26 month=0 cash=585900 debt=0 worth=995900 pick=HOLW price=2050 held=200 paid=414100 day=0 report=none prepaid=0 db=24 short=0 cocash=956000 shares=1000  
 TEST | bank | report-file | OK | REPORT file  
 TEST | bank | size | OK | SIZE 1  
 TEST | bank | report-gameopt | OK | REPORT gameopt  
@@ -1426,7 +1432,7 @@ TEST | bank | save | OK | SAVED 50
 TEST | bank | report-saveas | OK | REPORT saveas  
 TEST | bank | report-quit | OK | REPORT quit  
 TEST | bank | report-off | OK | REPORT off  
-TEST | bank | new | OK | NEW 24  
+TEST | bank | new | OK | NEW 26  
 TEST | bank | saveas-1 | OK | SAVED 1  
 TEST | bank | saveas-50 | OK | SAVED 50  
 TEST | bank | load-1 | OK | LOADED 1  
@@ -1495,6 +1501,7 @@ TEST | bank | mgt-prod | OK | MGT HOLW prod 2
 TEST | bank | mgt-growth | OK | MGT HOLW growth 5  
 TEST | bank | mgt-fire | OK | FIRE HOLW  
 TEST | bank | pilot | OK | PILOT HOLW  
+TEST | bank | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | bank | fin-startup | OK | STARTUP 200000  
 TEST | bank | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | bank | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1630,7 +1637,7 @@ TEST | bank | report-help2 | OK | REPORT help2
 TEST | bank | report-help3 | OK | REPORT help3  
 TEST | bank | report-help4 | OK | REPORT help4  
 TEST | bank | report-help5 | OK | REPORT help5  
-REACHED | insurer | companies=24 next=24 month=0 cash=333400 debt=0 worth=993400 pick=BRAM price=3300 held=200 paid=666600 day=0 report=none prepaid=0 db=24 short=0 cocash=1273000 shares=1000  
+REACHED | insurer | companies=26 next=26 month=0 cash=333400 debt=0 worth=993400 pick=BRAM price=3300 held=200 paid=666600 day=0 report=none prepaid=0 db=24 short=0 cocash=1273000 shares=1000  
 TEST | insurer | report-file | OK | REPORT file  
 TEST | insurer | size | OK | SIZE 1  
 TEST | insurer | report-gameopt | OK | REPORT gameopt  
@@ -1659,7 +1666,7 @@ TEST | insurer | save | OK | SAVED 50
 TEST | insurer | report-saveas | OK | REPORT saveas  
 TEST | insurer | report-quit | OK | REPORT quit  
 TEST | insurer | report-off | OK | REPORT off  
-TEST | insurer | new | OK | NEW 24  
+TEST | insurer | new | OK | NEW 26  
 TEST | insurer | saveas-1 | OK | SAVED 1  
 TEST | insurer | saveas-50 | OK | SAVED 50  
 TEST | insurer | load-1 | OK | LOADED 1  
@@ -1728,6 +1735,7 @@ TEST | insurer | mgt-prod | OK | MGT BRAM prod 2
 TEST | insurer | mgt-growth | OK | MGT BRAM growth 5  
 TEST | insurer | mgt-fire | OK | FIRE BRAM  
 TEST | insurer | pilot | OK | PILOT BRAM  
+TEST | insurer | afee | OK | AFEE BRAM 8  
 TEST | insurer | fin-startup | OK | STARTUP 200000  
 TEST | insurer | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | insurer | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -1863,7 +1871,7 @@ TEST | insurer | report-help2 | OK | REPORT help2
 TEST | insurer | report-help3 | OK | REPORT help3  
 TEST | insurer | report-help4 | OK | REPORT help4  
 TEST | insurer | report-help5 | OK | REPORT help5  
-REACHED | second | companies=24 next=24 month=0 cash=505100 debt=0 worth=995100 pick=KILN price=810 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=22800 shares=1000  
+REACHED | second | companies=26 next=26 month=0 cash=505100 debt=0 worth=995100 pick=KILN price=810 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=22800 shares=1000  
 TEST | second | report-file | OK | REPORT file  
 TEST | second | size | OK | SIZE 1  
 TEST | second | report-gameopt | OK | REPORT gameopt  
@@ -1892,7 +1900,7 @@ TEST | second | save | OK | SAVED 50
 TEST | second | report-saveas | OK | REPORT saveas  
 TEST | second | report-quit | OK | REPORT quit  
 TEST | second | report-off | OK | REPORT off  
-TEST | second | new | OK | NEW 24  
+TEST | second | new | OK | NEW 26  
 TEST | second | saveas-1 | OK | SAVED 1  
 TEST | second | saveas-50 | OK | SAVED 50  
 TEST | second | load-1 | OK | LOADED 1  
@@ -1961,6 +1969,7 @@ TEST | second | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than
 TEST | second | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | second | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | second | fin-startup | OK | STARTUP 200000  
 TEST | second | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | second | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -2096,7 +2105,7 @@ TEST | second | report-help2 | OK | REPORT help2
 TEST | second | report-help3 | OK | REPORT help3  
 TEST | second | report-help4 | OK | REPORT help4  
 TEST | second | report-help5 | OK | REPORT help5  
-REACHED | broke | companies=24 next=24 month=1 cash=0 debt=0 worth=0 pick=NIMB price=2567 held=0 paid=0 day=8 report=bankrupt prepaid=0 db=24 short=0 cocash=268000 shares=1000  
+REACHED | broke | companies=26 next=26 month=1 cash=0 debt=0 worth=0 pick=NIMB price=2567 held=0 paid=0 day=8 report=bankrupt prepaid=0 db=24 short=0 cocash=268000 shares=1000  
 TEST | broke | report-file | OK | REPORT file  
 TEST | broke | size | OK | SIZE 1  
 TEST | broke | report-gameopt | OK | REPORT gameopt  
@@ -2125,7 +2134,7 @@ TEST | broke | save | OK | SAVED 50
 TEST | broke | report-saveas | OK | REPORT saveas  
 TEST | broke | report-quit | OK | REPORT quit  
 TEST | broke | report-off | OK | REPORT off  
-TEST | broke | new | OK | NEW 24  
+TEST | broke | new | OK | NEW 26  
 TEST | broke | saveas-1 | OK | SAVED 1  
 TEST | broke | saveas-50 | OK | SAVED 50  
 TEST | broke | load-1 | OK | LOADED 1  
@@ -2194,6 +2203,7 @@ TEST | broke | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | broke | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | broke | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | broke | fin-startup | REFUSED | dsr_op: Not enough cash to start a company.  
 TEST | broke | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | broke | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -2329,7 +2339,7 @@ TEST | broke | report-help2 | OK | REPORT help2
 TEST | broke | report-help3 | OK | REPORT help3  
 TEST | broke | report-help4 | OK | REPORT help4  
 TEST | broke | report-help5 | OK | REPORT help5  
-REACHED | rich | companies=24 next=24 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | rich | companies=26 next=26 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | rich | report-file | OK | REPORT file  
 TEST | rich | size | OK | SIZE 1  
 TEST | rich | report-gameopt | OK | REPORT gameopt  
@@ -2358,7 +2368,7 @@ TEST | rich | save | OK | SAVED 50
 TEST | rich | report-saveas | OK | REPORT saveas  
 TEST | rich | report-quit | OK | REPORT quit  
 TEST | rich | report-off | OK | REPORT off  
-TEST | rich | new | OK | NEW 24  
+TEST | rich | new | OK | NEW 26  
 TEST | rich | saveas-1 | OK | SAVED 1  
 TEST | rich | saveas-50 | OK | SAVED 50  
 TEST | rich | load-1 | OK | LOADED 1  
@@ -2427,6 +2437,7 @@ TEST | rich | mgt-prod | OK | MGT NIMB prod 2
 TEST | rich | mgt-growth | OK | MGT NIMB growth 5  
 TEST | rich | mgt-fire | OK | FIRE NIMB  
 TEST | rich | pilot | OK | PILOT NIMB  
+TEST | rich | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | rich | fin-startup | OK | STARTUP 200000  
 TEST | rich | fin-bank | OK | STARTUP 2000000 1  
 TEST | rich | fin-insurer | OK | STARTUP 2000000 2  
@@ -2562,7 +2573,7 @@ TEST | rich | report-help2 | OK | REPORT help2
 TEST | rich | report-help3 | OK | REPORT help3  
 TEST | rich | report-help4 | OK | REPORT help4  
 TEST | rich | report-help5 | OK | REPORT help5  
-REACHED | wholly | companies=24 next=24 month=0 cash=497515905 debt=0 worth=499981905 pick=NIMB price=2466 held=1000 paid=2484095 day=4 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | wholly | companies=26 next=26 month=0 cash=497515905 debt=0 worth=499981905 pick=NIMB price=2466 held=1000 paid=2484095 day=4 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | wholly | report-file | OK | REPORT file  
 TEST | wholly | size | OK | SIZE 1  
 TEST | wholly | report-gameopt | OK | REPORT gameopt  
@@ -2591,7 +2602,7 @@ TEST | wholly | save | OK | SAVED 50
 TEST | wholly | report-saveas | OK | REPORT saveas  
 TEST | wholly | report-quit | OK | REPORT quit  
 TEST | wholly | report-off | OK | REPORT off  
-TEST | wholly | new | OK | NEW 24  
+TEST | wholly | new | OK | NEW 26  
 TEST | wholly | saveas-1 | OK | SAVED 1  
 TEST | wholly | saveas-50 | OK | SAVED 50  
 TEST | wholly | load-1 | OK | LOADED 1  
@@ -2660,6 +2671,7 @@ TEST | wholly | mgt-prod | OK | MGT NIMB prod 2
 TEST | wholly | mgt-growth | OK | MGT NIMB growth 5  
 TEST | wholly | mgt-fire | OK | FIRE NIMB  
 TEST | wholly | pilot | OK | PILOT NIMB  
+TEST | wholly | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | wholly | fin-startup | OK | STARTUP 200000  
 TEST | wholly | fin-bank | OK | STARTUP 2000000 1  
 TEST | wholly | fin-insurer | OK | STARTUP 2000000 2  
@@ -2795,7 +2807,7 @@ TEST | wholly | report-help2 | OK | REPORT help2
 TEST | wholly | report-help3 | OK | REPORT help3  
 TEST | wholly | report-help4 | OK | REPORT help4  
 TEST | wholly | report-help5 | OK | REPORT help5  
-REACHED | subsidiary | companies=24 next=24 month=0 cash=495515905 debt=0 worth=498008905 pick=PEPR price=4209 held=0 paid=0 day=14 report=none prepaid=0 db=24 short=0 cocash=319000 shares=1000  
+REACHED | subsidiary | companies=26 next=26 month=0 cash=495515905 debt=0 worth=498008905 pick=PEPR price=4209 held=0 paid=0 day=14 report=none prepaid=0 db=24 short=0 cocash=319000 shares=1000  
 TEST | subsidiary | report-file | OK | REPORT file  
 TEST | subsidiary | size | OK | SIZE 1  
 TEST | subsidiary | report-gameopt | OK | REPORT gameopt  
@@ -2824,7 +2836,7 @@ TEST | subsidiary | save | OK | SAVED 50
 TEST | subsidiary | report-saveas | OK | REPORT saveas  
 TEST | subsidiary | report-quit | OK | REPORT quit  
 TEST | subsidiary | report-off | OK | REPORT off  
-TEST | subsidiary | new | OK | NEW 24  
+TEST | subsidiary | new | OK | NEW 26  
 TEST | subsidiary | saveas-1 | OK | SAVED 1  
 TEST | subsidiary | saveas-50 | OK | SAVED 50  
 TEST | subsidiary | load-1 | OK | LOADED 1  
@@ -2893,6 +2905,7 @@ TEST | subsidiary | mgt-prod | REFUSED | dsr_op: You need control: 20% and more 
 TEST | subsidiary | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | subsidiary | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | subsidiary | fin-startup | OK | STARTUP 200000  
 TEST | subsidiary | fin-bank | OK | STARTUP 2000000 1  
 TEST | subsidiary | fin-insurer | OK | STARTUP 2000000 2  
@@ -3028,7 +3041,7 @@ TEST | subsidiary | report-help2 | OK | REPORT help2
 TEST | subsidiary | report-help3 | OK | REPORT help3  
 TEST | subsidiary | report-help4 | OK | REPORT help4  
 TEST | subsidiary | report-help5 | OK | REPORT help5  
-REACHED | holdings | companies=24 next=24 month=0 cash=498911225 debt=0 worth=499985093 pick=NIMB price=2466 held=200 paid=494900 day=4 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | holdings | companies=26 next=26 month=0 cash=498911225 debt=0 worth=499985093 pick=NIMB price=2466 held=200 paid=494900 day=4 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | holdings | report-file | OK | REPORT file  
 TEST | holdings | size | OK | SIZE 1  
 TEST | holdings | report-gameopt | OK | REPORT gameopt  
@@ -3057,7 +3070,7 @@ TEST | holdings | save | OK | SAVED 50
 TEST | holdings | report-saveas | OK | REPORT saveas  
 TEST | holdings | report-quit | OK | REPORT quit  
 TEST | holdings | report-off | OK | REPORT off  
-TEST | holdings | new | OK | NEW 24  
+TEST | holdings | new | OK | NEW 26  
 TEST | holdings | saveas-1 | OK | SAVED 1  
 TEST | holdings | saveas-50 | OK | SAVED 50  
 TEST | holdings | load-1 | OK | LOADED 1  
@@ -3126,6 +3139,7 @@ TEST | holdings | mgt-prod | OK | MGT NIMB prod 2
 TEST | holdings | mgt-growth | OK | MGT NIMB growth 5  
 TEST | holdings | mgt-fire | OK | FIRE NIMB  
 TEST | holdings | pilot | OK | PILOT NIMB  
+TEST | holdings | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | holdings | fin-startup | OK | STARTUP 200000  
 TEST | holdings | fin-bank | OK | STARTUP 2000000 1  
 TEST | holdings | fin-insurer | OK | STARTUP 2000000 2  
@@ -3261,7 +3275,7 @@ TEST | holdings | report-help2 | OK | REPORT help2
 TEST | holdings | report-help3 | OK | REPORT help3  
 TEST | holdings | report-help4 | OK | REPORT help4  
 TEST | holdings | report-help5 | OK | REPORT help5  
-REACHED | shorted | companies=24 next=24 month=0 cash=499995100 debt=0 worth=499995100 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=200 cocash=260000 shares=1000  
+REACHED | shorted | companies=26 next=26 month=0 cash=499995100 debt=0 worth=499995100 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=200 cocash=260000 shares=1000  
 TEST | shorted | report-file | OK | REPORT file  
 TEST | shorted | size | OK | SIZE 1  
 TEST | shorted | report-gameopt | OK | REPORT gameopt  
@@ -3290,7 +3304,7 @@ TEST | shorted | save | OK | SAVED 50
 TEST | shorted | report-saveas | OK | REPORT saveas  
 TEST | shorted | report-quit | OK | REPORT quit  
 TEST | shorted | report-off | OK | REPORT off  
-TEST | shorted | new | OK | NEW 24  
+TEST | shorted | new | OK | NEW 26  
 TEST | shorted | saveas-1 | OK | SAVED 1  
 TEST | shorted | saveas-50 | OK | SAVED 50  
 TEST | shorted | load-1 | OK | LOADED 1  
@@ -3359,6 +3373,7 @@ TEST | shorted | mgt-prod | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | shorted | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | shorted | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | shorted | fin-startup | OK | STARTUP 200000  
 TEST | shorted | fin-bank | OK | STARTUP 2000000 1  
 TEST | shorted | fin-insurer | OK | STARTUP 2000000 2  
@@ -3494,7 +3509,7 @@ TEST | shorted | report-help2 | OK | REPORT help2
 TEST | shorted | report-help3 | OK | REPORT help3  
 TEST | shorted | report-help4 | OK | REPORT help4  
 TEST | shorted | report-help5 | OK | REPORT help5  
-REACHED | lent | companies=24 next=24 month=0 cash=498662750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=360000 shares=1000  
+REACHED | lent | companies=26 next=26 month=0 cash=498662750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=360000 shares=1000  
 TEST | lent | report-file | OK | REPORT file  
 TEST | lent | size | OK | SIZE 1  
 TEST | lent | report-gameopt | OK | REPORT gameopt  
@@ -3523,7 +3538,7 @@ TEST | lent | save | OK | SAVED 50
 TEST | lent | report-saveas | OK | REPORT saveas  
 TEST | lent | report-quit | OK | REPORT quit  
 TEST | lent | report-off | OK | REPORT off  
-TEST | lent | new | OK | NEW 24  
+TEST | lent | new | OK | NEW 26  
 TEST | lent | saveas-1 | OK | SAVED 1  
 TEST | lent | saveas-50 | OK | SAVED 50  
 TEST | lent | load-1 | OK | LOADED 1  
@@ -3592,6 +3607,7 @@ TEST | lent | mgt-prod | OK | MGT NIMB prod 2
 TEST | lent | mgt-growth | OK | MGT NIMB growth 5  
 TEST | lent | mgt-fire | OK | FIRE NIMB  
 TEST | lent | pilot | OK | PILOT NIMB  
+TEST | lent | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | lent | fin-startup | OK | STARTUP 200000  
 TEST | lent | fin-bank | OK | STARTUP 2000000 1  
 TEST | lent | fin-insurer | OK | STARTUP 2000000 2  
@@ -3727,7 +3743,7 @@ TEST | lent | report-help2 | OK | REPORT help2
 TEST | lent | report-help3 | OK | REPORT help3  
 TEST | lent | report-help4 | OK | REPORT help4  
 TEST | lent | report-help5 | OK | REPORT help5  
-REACHED | bonds | companies=24 next=24 month=0 cash=498641550 debt=0 worth=499996050 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | bonds | companies=26 next=26 month=0 cash=498641550 debt=0 worth=499996050 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | bonds | report-file | OK | REPORT file  
 TEST | bonds | size | OK | SIZE 1  
 TEST | bonds | report-gameopt | OK | REPORT gameopt  
@@ -3756,7 +3772,7 @@ TEST | bonds | save | OK | SAVED 50
 TEST | bonds | report-saveas | OK | REPORT saveas  
 TEST | bonds | report-quit | OK | REPORT quit  
 TEST | bonds | report-off | OK | REPORT off  
-TEST | bonds | new | OK | NEW 24  
+TEST | bonds | new | OK | NEW 26  
 TEST | bonds | saveas-1 | OK | SAVED 1  
 TEST | bonds | saveas-50 | OK | SAVED 50  
 TEST | bonds | load-1 | OK | LOADED 1  
@@ -3825,6 +3841,7 @@ TEST | bonds | mgt-prod | OK | MGT NIMB prod 2
 TEST | bonds | mgt-growth | OK | MGT NIMB growth 5  
 TEST | bonds | mgt-fire | OK | FIRE NIMB  
 TEST | bonds | pilot | OK | PILOT NIMB  
+TEST | bonds | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | bonds | fin-startup | OK | STARTUP 200000  
 TEST | bonds | fin-bank | OK | STARTUP 2000000 1  
 TEST | bonds | fin-insurer | OK | STARTUP 2000000 2  
@@ -3960,7 +3977,7 @@ TEST | bonds | report-help2 | OK | REPORT help2
 TEST | bonds | report-help3 | OK | REPORT help3  
 TEST | bonds | report-help4 | OK | REPORT help4  
 TEST | bonds | report-help5 | OK | REPORT help5  
-REACHED | tycoon | companies=24 next=24 month=0 cash=899991235725 debt=0 worth=899999957725 pick=TIDE price=5423 held=1000 paid=5458545 day=12 report=none prepaid=0 db=24 short=0 cocash=820000 shares=1000  
+REACHED | tycoon | companies=26 next=26 month=0 cash=899991235725 debt=0 worth=899999957725 pick=TIDE price=5423 held=1000 paid=5458545 day=12 report=none prepaid=0 db=24 short=0 cocash=820000 shares=1000  
 TEST | tycoon | report-file | OK | REPORT file  
 TEST | tycoon | size | OK | SIZE 1  
 TEST | tycoon | report-gameopt | OK | REPORT gameopt  
@@ -3989,7 +4006,7 @@ TEST | tycoon | save | OK | SAVED 50
 TEST | tycoon | report-saveas | OK | REPORT saveas  
 TEST | tycoon | report-quit | OK | REPORT quit  
 TEST | tycoon | report-off | OK | REPORT off  
-TEST | tycoon | new | OK | NEW 24  
+TEST | tycoon | new | OK | NEW 26  
 TEST | tycoon | saveas-1 | OK | SAVED 1  
 TEST | tycoon | saveas-50 | OK | SAVED 50  
 TEST | tycoon | load-1 | OK | LOADED 1  
@@ -4058,6 +4075,7 @@ TEST | tycoon | mgt-prod | OK | MGT TIDE prod 2
 TEST | tycoon | mgt-growth | OK | MGT TIDE growth 5  
 TEST | tycoon | mgt-fire | OK | FIRE TIDE  
 TEST | tycoon | pilot | OK | PILOT TIDE  
+TEST | tycoon | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | tycoon | fin-startup | OK | STARTUP 200000  
 TEST | tycoon | fin-bank | OK | STARTUP 2000000 1  
 TEST | tycoon | fin-insurer | OK | STARTUP 2000000 2  
@@ -4193,7 +4211,7 @@ TEST | tycoon | report-help2 | OK | REPORT help2
 TEST | tycoon | report-help3 | OK | REPORT help3  
 TEST | tycoon | report-help4 | OK | REPORT help4  
 TEST | tycoon | report-help5 | OK | REPORT help5  
-REACHED | taxfree | companies=24 next=24 month=0 cash=492524490 debt=0 worth=495017490 pick=PEPR price=4209 held=0 paid=0 day=14 report=none prepaid=0 db=24 short=0 cocash=319000 shares=1000  
+REACHED | taxfree | companies=26 next=26 month=0 cash=492524490 debt=0 worth=495017490 pick=PEPR price=4209 held=0 paid=0 day=14 report=none prepaid=0 db=24 short=0 cocash=319000 shares=1000  
 TEST | taxfree | report-file | OK | REPORT file  
 TEST | taxfree | size | OK | SIZE 1  
 TEST | taxfree | report-gameopt | OK | REPORT gameopt  
@@ -4222,7 +4240,7 @@ TEST | taxfree | save | OK | SAVED 50
 TEST | taxfree | report-saveas | OK | REPORT saveas  
 TEST | taxfree | report-quit | OK | REPORT quit  
 TEST | taxfree | report-off | OK | REPORT off  
-TEST | taxfree | new | OK | NEW 24  
+TEST | taxfree | new | OK | NEW 26  
 TEST | taxfree | saveas-1 | OK | SAVED 1  
 TEST | taxfree | saveas-50 | OK | SAVED 50  
 TEST | taxfree | load-1 | OK | LOADED 1  
@@ -4291,6 +4309,7 @@ TEST | taxfree | mgt-prod | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | taxfree | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | taxfree | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | taxfree | fin-startup | OK | STARTUP 200000  
 TEST | taxfree | fin-bank | OK | STARTUP 2000000 1  
 TEST | taxfree | fin-insurer | OK | STARTUP 2000000 2  
@@ -4426,7 +4445,7 @@ TEST | taxfree | report-help2 | OK | REPORT help2
 TEST | taxfree | report-help3 | OK | REPORT help3  
 TEST | taxfree | report-help4 | OK | REPORT help4  
 TEST | taxfree | report-help5 | OK | REPORT help5  
-REACHED | spin | companies=24 next=24 month=0 cash=492524490 debt=0 worth=495017490 pick=NIMB price=2493 held=1000 paid=2475510 day=14 report=none prepaid=0 db=24 short=0 cocash=1038200 shares=1000  
+REACHED | spin | companies=26 next=26 month=0 cash=492524490 debt=0 worth=495017490 pick=NIMB price=2493 held=1000 paid=2475510 day=14 report=none prepaid=0 db=24 short=0 cocash=1038200 shares=1000  
 TEST | spin | report-file | OK | REPORT file  
 TEST | spin | size | OK | SIZE 1  
 TEST | spin | report-gameopt | OK | REPORT gameopt  
@@ -4455,7 +4474,7 @@ TEST | spin | save | OK | SAVED 50
 TEST | spin | report-saveas | OK | REPORT saveas  
 TEST | spin | report-quit | OK | REPORT quit  
 TEST | spin | report-off | OK | REPORT off  
-TEST | spin | new | OK | NEW 24  
+TEST | spin | new | OK | NEW 26  
 TEST | spin | saveas-1 | OK | SAVED 1  
 TEST | spin | saveas-50 | OK | SAVED 50  
 TEST | spin | load-1 | OK | LOADED 1  
@@ -4524,6 +4543,7 @@ TEST | spin | mgt-prod | OK | MGT NIMB prod 2
 TEST | spin | mgt-growth | OK | MGT NIMB growth 5  
 TEST | spin | mgt-fire | OK | FIRE NIMB  
 TEST | spin | pilot | OK | PILOT NIMB  
+TEST | spin | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | spin | fin-startup | OK | STARTUP 200000  
 TEST | spin | fin-bank | OK | STARTUP 2000000 1  
 TEST | spin | fin-insurer | OK | STARTUP 2000000 2  
@@ -4659,7 +4679,7 @@ TEST | spin | report-help2 | OK | REPORT help2
 TEST | spin | report-help3 | OK | REPORT help3  
 TEST | spin | report-help4 | OK | REPORT help4  
 TEST | spin | report-help5 | OK | REPORT help5  
-REACHED | greenmail | companies=24 next=24 month=0 cash=488743859 debt=0 worth=489970359 pick=PEPR price=4276 held=0 paid=0 day=22 report=none prepaid=0 db=24 short=0 cocash=5071853 shares=1000  
+REACHED | greenmail | companies=26 next=26 month=0 cash=488743859 debt=0 worth=489970359 pick=PEPR price=4276 held=0 paid=0 day=22 report=none prepaid=0 db=24 short=0 cocash=5071853 shares=1000  
 TEST | greenmail | report-file | OK | REPORT file  
 TEST | greenmail | size | OK | SIZE 1  
 TEST | greenmail | report-gameopt | OK | REPORT gameopt  
@@ -4688,7 +4708,7 @@ TEST | greenmail | save | OK | SAVED 50
 TEST | greenmail | report-saveas | OK | REPORT saveas  
 TEST | greenmail | report-quit | OK | REPORT quit  
 TEST | greenmail | report-off | OK | REPORT off  
-TEST | greenmail | new | OK | NEW 24  
+TEST | greenmail | new | OK | NEW 26  
 TEST | greenmail | saveas-1 | OK | SAVED 1  
 TEST | greenmail | saveas-50 | OK | SAVED 50  
 TEST | greenmail | load-1 | OK | LOADED 1  
@@ -4757,6 +4777,7 @@ TEST | greenmail | mgt-prod | REFUSED | dsr_op: You need control: 20% and more t
 TEST | greenmail | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | greenmail | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | greenmail | fin-startup | OK | STARTUP 200000  
 TEST | greenmail | fin-bank | OK | STARTUP 2000000 1  
 TEST | greenmail | fin-insurer | OK | STARTUP 2000000 2  
@@ -4892,7 +4913,7 @@ TEST | greenmail | report-help2 | OK | REPORT help2
 TEST | greenmail | report-help3 | OK | REPORT help3  
 TEST | greenmail | report-help4 | OK | REPORT help4  
 TEST | greenmail | report-help5 | OK | REPORT help5  
-REACHED | antitrust | companies=24 next=24 month=0 cash=494754570 debt=0 worth=495002370 pick=KILN price=826 held=300 paid=245430 day=10 report=none prepaid=0 db=24 short=0 cocash=5022800 shares=1000  
+REACHED | antitrust | companies=26 next=26 month=0 cash=494754570 debt=0 worth=495002370 pick=KILN price=826 held=300 paid=245430 day=10 report=none prepaid=0 db=24 short=0 cocash=5022800 shares=1000  
 TEST | antitrust | report-file | OK | REPORT file  
 TEST | antitrust | size | OK | SIZE 1  
 TEST | antitrust | report-gameopt | OK | REPORT gameopt  
@@ -4921,7 +4942,7 @@ TEST | antitrust | save | OK | SAVED 50
 TEST | antitrust | report-saveas | OK | REPORT saveas  
 TEST | antitrust | report-quit | OK | REPORT quit  
 TEST | antitrust | report-off | OK | REPORT off  
-TEST | antitrust | new | OK | NEW 24  
+TEST | antitrust | new | OK | NEW 26  
 TEST | antitrust | saveas-1 | OK | SAVED 1  
 TEST | antitrust | saveas-50 | OK | SAVED 50  
 TEST | antitrust | load-1 | OK | LOADED 1  
@@ -4990,6 +5011,7 @@ TEST | antitrust | mgt-prod | OK | MGT KILN prod 2
 TEST | antitrust | mgt-growth | OK | MGT KILN growth 5  
 TEST | antitrust | mgt-fire | OK | FIRE KILN  
 TEST | antitrust | pilot | OK | PILOT KILN  
+TEST | antitrust | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | antitrust | fin-startup | OK | STARTUP 200000  
 TEST | antitrust | fin-bank | OK | STARTUP 2000000 1  
 TEST | antitrust | fin-insurer | OK | STARTUP 2000000 2  
@@ -5125,7 +5147,7 @@ TEST | antitrust | report-help2 | OK | REPORT help2
 TEST | antitrust | report-help3 | OK | REPORT help3  
 TEST | antitrust | report-help4 | OK | REPORT help4  
 TEST | antitrust | report-help5 | OK | REPORT help5  
-REACHED | reserve | companies=24 next=24 month=0 cash=497515905 debt=0 worth=499981905 pick=NIMB price=2466 held=1000 paid=2484095 day=4 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | reserve | companies=26 next=26 month=0 cash=497515905 debt=0 worth=499981905 pick=NIMB price=2466 held=1000 paid=2484095 day=4 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | reserve | report-file | OK | REPORT file  
 TEST | reserve | size | OK | SIZE 1  
 TEST | reserve | report-gameopt | OK | REPORT gameopt  
@@ -5154,7 +5176,7 @@ TEST | reserve | save | OK | SAVED 50
 TEST | reserve | report-saveas | OK | REPORT saveas  
 TEST | reserve | report-quit | OK | REPORT quit  
 TEST | reserve | report-off | OK | REPORT off  
-TEST | reserve | new | OK | NEW 24  
+TEST | reserve | new | OK | NEW 26  
 TEST | reserve | saveas-1 | OK | SAVED 1  
 TEST | reserve | saveas-50 | OK | SAVED 50  
 TEST | reserve | load-1 | OK | LOADED 1  
@@ -5223,6 +5245,7 @@ TEST | reserve | mgt-prod | OK | MGT NIMB prod 2
 TEST | reserve | mgt-growth | OK | MGT NIMB growth 5  
 TEST | reserve | mgt-fire | OK | FIRE NIMB  
 TEST | reserve | pilot | OK | PILOT NIMB  
+TEST | reserve | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | reserve | fin-startup | OK | STARTUP 200000  
 TEST | reserve | fin-bank | OK | STARTUP 2000000 1  
 TEST | reserve | fin-insurer | OK | STARTUP 2000000 2  
@@ -5358,7 +5381,7 @@ TEST | reserve | report-help2 | OK | REPORT help2
 TEST | reserve | report-help3 | OK | REPORT help3  
 TEST | reserve | report-help4 | OK | REPORT help4  
 TEST | reserve | report-help5 | OK | REPORT help5  
-REACHED | putmoney | companies=24 next=24 month=4 cash=994801 debt=0 worth=999911 pick=PEPR price=3966 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=355000 shares=1000  
+REACHED | putmoney | companies=26 next=26 month=4 cash=994801 debt=0 worth=999911 pick=PEPR price=3966 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=355000 shares=1000  
 TEST | putmoney | report-file | OK | REPORT file  
 TEST | putmoney | size | OK | SIZE 1  
 TEST | putmoney | report-gameopt | OK | REPORT gameopt  
@@ -5387,7 +5410,7 @@ TEST | putmoney | save | OK | SAVED 50
 TEST | putmoney | report-saveas | OK | REPORT saveas  
 TEST | putmoney | report-quit | OK | REPORT quit  
 TEST | putmoney | report-off | OK | REPORT off  
-TEST | putmoney | new | OK | NEW 24  
+TEST | putmoney | new | OK | NEW 26  
 TEST | putmoney | saveas-1 | OK | SAVED 1  
 TEST | putmoney | saveas-50 | OK | SAVED 50  
 TEST | putmoney | load-1 | OK | LOADED 1  
@@ -5456,6 +5479,7 @@ TEST | putmoney | mgt-prod | REFUSED | dsr_op: You need control: 20% and more th
 TEST | putmoney | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | putmoney | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | putmoney | fin-startup | OK | STARTUP 200000  
 TEST | putmoney | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | putmoney | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
@@ -5591,7 +5615,7 @@ TEST | putmoney | report-help2 | OK | REPORT help2
 TEST | putmoney | report-help3 | OK | REPORT help3  
 TEST | putmoney | report-help4 | OK | REPORT help4  
 TEST | putmoney | report-help5 | OK | REPORT help5  
-REACHED | switches | companies=24 next=24 month=8 cash=497587077 debt=0 worth=500400737 pick=NIMB price=3008 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=297000 shares=1000  
+REACHED | switches | companies=26 next=26 month=8 cash=497587077 debt=0 worth=500400737 pick=NIMB price=3008 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=297000 shares=1000  
 TEST | switches | report-file | OK | REPORT file  
 TEST | switches | size | OK | SIZE 1  
 TEST | switches | report-gameopt | OK | REPORT gameopt  
@@ -5620,18 +5644,18 @@ TEST | switches | save | OK | SAVED 50
 TEST | switches | report-saveas | OK | REPORT saveas  
 TEST | switches | report-quit | OK | REPORT quit  
 TEST | switches | report-off | OK | REPORT off  
-TEST | switches | new | OK | NEW 24  
+TEST | switches | new | OK | NEW 26  
 TEST | switches | saveas-1 | OK | SAVED 1  
 TEST | switches | saveas-50 | OK | SAVED 50  
 TEST | switches | load-1 | OK | LOADED 1  
 TEST | switches | load-50 | OK | LOADED 50  
 TEST | switches | load-before | OK | LOADED -1  
-TEST | switches | swap-p-r | OK | SWAP NIMB p 1 2374000 700  
-TEST | switches | swap-p-p | OK | SWAP NIMB p 0 2374000 700  
-TEST | switches | swap-l-r | OK | SWAP NIMB l 1 2374000 700  
-TEST | switches | swap-l-p | OK | SWAP NIMB l 0 2374000 700  
-TEST | switches | swap-s-r | OK | SWAP NIMB s 1 2374000 625  
-TEST | switches | swap-s-p | OK | SWAP NIMB s 0 2374000 625  
+TEST | switches | swap-p-r | OK | SWAP NIMB p 1 2374000 750  
+TEST | switches | swap-p-p | OK | SWAP NIMB p 0 2374000 750  
+TEST | switches | swap-l-r | OK | SWAP NIMB l 1 2374000 750  
+TEST | switches | swap-l-p | OK | SWAP NIMB l 0 2374000 750  
+TEST | switches | swap-s-r | OK | SWAP NIMB s 1 2374000 675  
+TEST | switches | swap-s-p | OK | SWAP NIMB s 0 2374000 675  
 TEST | switches | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | switches | sweep | OK | SWEEP 1  
 TEST | switches | look | OK | LOOK 2  
@@ -5689,6 +5713,7 @@ TEST | switches | mgt-prod | OK | MGT NIMB prod 10
 TEST | switches | mgt-growth | OK | MGT NIMB growth 20  
 TEST | switches | mgt-fire | OK | FIRE NIMB  
 TEST | switches | pilot | OK | PILOT NIMB  
+TEST | switches | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | switches | fin-startup | OK | STARTUP 200000  
 TEST | switches | fin-bank | OK | STARTUP 2000000 1  
 TEST | switches | fin-insurer | OK | STARTUP 2000000 2  
@@ -5771,9 +5796,9 @@ TEST | switches | abuy-3 | OK | ABUY 3 100 477
 TEST | switches | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | switches | abuy-4 | OK | ABUY 4 100 384  
 TEST | switches | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | switches | abuy-5 | OK | ABUY 5 1 100000  
+TEST | switches | abuy-5 | OK | ABUY 5 1 93333  
 TEST | switches | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | switches | abuy-6 | OK | ABUY 6 1 98750  
+TEST | switches | abuy-6 | OK | ABUY 6 1 98250  
 TEST | switches | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | switches | wcall-1 | OK | OPTW NIMB C 1 3008 62 10  
 TEST | switches | wput-1 | OK | OPTW NIMB P 1 3008 62 10  
@@ -5824,7 +5849,7 @@ TEST | switches | report-help2 | OK | REPORT help2
 TEST | switches | report-help3 | OK | REPORT help3  
 TEST | switches | report-help4 | OK | REPORT help4  
 TEST | switches | report-help5 | OK | REPORT help5  
-REACHED | offers | companies=24 next=24 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
+REACHED | offers | companies=26 next=26 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | offers | report-file | OK | REPORT file  
 TEST | offers | size | OK | SIZE 1  
 TEST | offers | report-gameopt | OK | REPORT gameopt  
@@ -5853,7 +5878,7 @@ TEST | offers | save | OK | SAVED 50
 TEST | offers | report-saveas | OK | REPORT saveas  
 TEST | offers | report-quit | OK | REPORT quit  
 TEST | offers | report-off | OK | REPORT off  
-TEST | offers | new | OK | NEW 24  
+TEST | offers | new | OK | NEW 26  
 TEST | offers | saveas-1 | OK | SAVED 1  
 TEST | offers | saveas-50 | OK | SAVED 50  
 TEST | offers | load-1 | OK | LOADED 1  
@@ -5922,6 +5947,7 @@ TEST | offers | mgt-prod | OK | MGT NIMB prod 2
 TEST | offers | mgt-growth | OK | MGT NIMB growth 5  
 TEST | offers | mgt-fire | OK | FIRE NIMB  
 TEST | offers | pilot | OK | PILOT NIMB  
+TEST | offers | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | offers | fin-startup | OK | STARTUP 200000  
 TEST | offers | fin-bank | OK | STARTUP 2000000 1  
 TEST | offers | fin-insurer | OK | STARTUP 2000000 2  
@@ -6057,7 +6083,7 @@ TEST | offers | report-help2 | OK | REPORT help2
 TEST | offers | report-help3 | OK | REPORT help3  
 TEST | offers | report-help4 | OK | REPORT help4  
 TEST | offers | report-help5 | OK | REPORT help5  
-REACHED | written | companies=24 next=24 month=2 cash=498768109 debt=0 worth=499983329 pick=NIMB price=2441 held=500 paid=1237250 day=22 report=none prepaid=0 db=24 short=0 cocash=276000 shares=1000  
+REACHED | written | companies=26 next=26 month=2 cash=498768109 debt=0 worth=499983329 pick=NIMB price=2441 held=500 paid=1237250 day=22 report=none prepaid=0 db=24 short=0 cocash=276000 shares=1000  
 TEST | written | report-file | OK | REPORT file  
 TEST | written | size | OK | SIZE 1  
 TEST | written | report-gameopt | OK | REPORT gameopt  
@@ -6086,7 +6112,7 @@ TEST | written | save | OK | SAVED 50
 TEST | written | report-saveas | OK | REPORT saveas  
 TEST | written | report-quit | OK | REPORT quit  
 TEST | written | report-off | OK | REPORT off  
-TEST | written | new | OK | NEW 24  
+TEST | written | new | OK | NEW 26  
 TEST | written | saveas-1 | OK | SAVED 1  
 TEST | written | saveas-50 | OK | SAVED 50  
 TEST | written | load-1 | OK | LOADED 1  
@@ -6155,6 +6181,7 @@ TEST | written | mgt-prod | OK | MGT NIMB prod 2
 TEST | written | mgt-growth | OK | MGT NIMB growth 5  
 TEST | written | mgt-fire | OK | FIRE NIMB  
 TEST | written | pilot | OK | PILOT NIMB  
+TEST | written | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | written | fin-startup | OK | STARTUP 200000  
 TEST | written | fin-bank | OK | STARTUP 2000000 1  
 TEST | written | fin-insurer | OK | STARTUP 2000000 2  
@@ -6352,4 +6379,4 @@ MENU | show_st | Take Physical Delivery? | OK
 MENU | show_st | Stock Chart Size | OK
 MENU | show_st | AutoAdd To StreamList | OK
 MENU | show_st | AutoPilot | OK
-SUM | tests=6264 | bad=0
+SUM | tests=6291 | bad=0
