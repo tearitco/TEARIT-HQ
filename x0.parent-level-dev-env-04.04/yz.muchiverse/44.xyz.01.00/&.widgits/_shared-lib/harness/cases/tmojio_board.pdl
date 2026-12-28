@@ -3,9 +3,9 @@ RESULTS | ../results/tmojio_board.txt
 CASE    | meadow
 SCRATCH |
 COPY | @.apps/chimochio/ops/chim_board_op.c | b.c
-COPY | @.apps/tmojio/meadow7/cells.txt | m/cells.txt
-COPY | @.apps/tmojio/meadow7/map.txt | m/map.txt
-COPY | @.apps/tmojio/meadow7/events.txt | m/events.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/cells.txt | m/cells.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/map.txt | m/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/meadow7/events.txt | m/events.txt
 RUN | gcc | -std=c11 | -Wall | -Wextra | -Werror | -O2 | -o | b.bin | b.c
 EXPECT_EXIT | 0 | builds-strict
 RUN | ./b.bin | m

@@ -12,9 +12,9 @@ RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p tr 'A-Z' 'a-z' \
 EXPECT_OUT | 0 | no-two-names-differ-only-by-case
 RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p awk 'length($0) > 240' \p wc -l
 EXPECT_OUT | 0 | no-path-over-240-characters
-RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p grep -z -E '\.(c\ph\psh\pps1\ppal\ppdl\pxhtpm\pchtpm)$' \p xargs -0 grep -l -F -e '*.monads' -e '*.START_BUTTON' \p wc -l
+RUN | sh | -c | cd $HOUSE/.. && git ls-files -z \p grep -z -E '\.(c\ph\psh\pps1\ppal\ppdl\pxhtpm\pchtpm)$' \p grep -z -v win_names.pdl \p xargs -0 grep -l -F -e '*.monads' -e '*.START_BUTTON' 2>/dev/null \p wc -l
 EXPECT_OUT | 0 | no-tracked-source-spells-the-old-star-folders
-RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p xargs -0 grep -l -a -F -e '*.monads' -e '*.START_BUTTON' \p grep -v -e calendar-dox -e '\.txt$' \p wc -l \p awk '{ if ($1 <= 5) print "within-baseline"; else print "grew-" $1 }'
+RUN | sh | -c | cd $HOUSE/.. && git ls-files -z \p grep -z -v win_names.pdl \p xargs -0 grep -l -a -F -e '*.monads' -e '*.START_BUTTON' 2>/dev/null \p grep -v -e calendar-dox -e '\.txt$' \p wc -l \p awk '{ if ($1 <= 5) print "within-baseline"; else print "grew-" $1 }'
 EXPECT_OUT | within-baseline | stale-binary-count-may-only-shrink
 RUN | sh | -c | git init -q neg && cd neg && touch 'a*b' 'con.txt' 'Dup' 'dup' 'tail.' && git add -f . 2>/dev/null; git ls-files -z \p tr '\0' '\n' \p grep -c '[*?"<>\p:]'
 EXPECT_OUT | 1 | NEGATIVE-a-star-name-is-seen-by-the-same-check

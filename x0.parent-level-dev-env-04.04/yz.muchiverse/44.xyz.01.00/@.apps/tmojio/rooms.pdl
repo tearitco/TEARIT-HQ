@@ -1,0 +1,3 @@
+# Book tmojio. The editor resolves a book as @.apps/<book>/rooms.pdl and its pages as desks in tmojio-pchq/.../game.pdl. Row shape copied from @.apps/hai-pal/rooms.pdl.
+# One page so far: the 7 by 7 meadow.
+ROOM | meadow | meadow7 | 1 | 4 | over | 7 | 7 | 24 | interior

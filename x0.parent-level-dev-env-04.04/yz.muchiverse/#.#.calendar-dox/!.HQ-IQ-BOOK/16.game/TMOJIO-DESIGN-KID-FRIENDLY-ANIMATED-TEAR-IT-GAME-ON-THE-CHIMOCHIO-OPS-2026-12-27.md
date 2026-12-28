@@ -106,3 +106,9 @@ All three share one ledger and the same ops, so a personality that plays Emojio 
 
 ## 10. References
 `@.apps/tmojio/meadow7/`; case `harness/cases/tmojio_board.pdl`; `@.apps/chimochio/ops/chim_board_op.c`, `chim_ladder_op.c`; `&.widgits/_shared-lib/ops/brain_op.c`; `@.apps/0_the_title_screen/ops/particle_op.c`; `16.game/EMOJIO-RULES-PUBLIC-DRAFT-2026-12-27.md`; `17.ai/SHARED-BRAIN-AND-MODULES-ACROSS-CHIMOCHIO-DSR-HUUM-HAI-CLI-2026-12-27.md`; `16.game/PLUS-PHONE-PLATFORM-DEV-GUIDE-2026-11-15.md`; `16.game/TUTORIAL-HARNESS-ONBOARDING-GAMIFICATION-AND-NEAR-TERM-DRIVE-PLAN-2026-11-26.md` (tutorial formats).
+
+## 12. The rpg-edit book exists (2026-12-27, step S-T1b; READ and RAN, not yet opened in the live editor)
+- **Folder:** `@.apps/tmojio/` with `game.pdl` (no driver row, so Play starts nothing), `rooms.pdl` (one page), `state.pdl` (the meadow is CONFIG, no ledger yet) and the pc-hq package `tmojio-pchq/pieces/system/maps/tmojio/` (`game.pdl` with one desk, and the page `meadow7/`: `map.txt`, `cells.txt`, `events.txt`, `skin.txt`, `extrusion.pdl`, `cells.rgba` and `cells.marker`).
+- **Art:** the meadow reuses the 48-tile grass-and-hedge atlas that `hai-pal` already ships (same bytes; grass tiles 39 and 42 in a checker, hedge tile 36). Friends are the Monster sheet rows of the Chimochio book. Real Tmojio art is still open question 5.
+- **Checks that ran:** case `tmojio_board` 11 pass 0 fail (now reading the page inside the book, so there is one authority for the map); `book_check`: B1 to B4 pass, A1 and A2 fail with A3 to A10 skipped, the same page-file gap `chutes` and `hai-pal` have.
+- **Not done:** the editor was not opened, so nobody has seen the page. The editor lists a book at its next board relaunch (section 2 of the open-a-project doc). Step S-T2 (hearts, boop, nap, stars as ops) is next.
