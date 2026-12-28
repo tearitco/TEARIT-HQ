@@ -983,3 +983,22 @@ RUN | $T/op | cback | $T
 RUN | $T/op | pick-KILN | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | cocash=25638 | company-is-paid-for-two-options-and-buys-one-back
+CASE    | merger-review
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | merge-10 | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=256760 | a-low-offer-is-voted-down-and-still-costs-fees
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | merge-50 | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=248660 | a-higher-offer-goes-through

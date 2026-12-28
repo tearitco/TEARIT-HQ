@@ -590,7 +590,7 @@
 <item label="${actor} Sells ${target}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'csell'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Merger" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'merge'"/>
+<item label="Merger" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-merge'"/>
 <item label="Greenmail" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'green'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -739,6 +739,16 @@
 <row class="toolbar ${tc}">
 <item label="Buy Back Short Call" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-cover-call'"/>
 <item label="Buy Back Short Put" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-cover-put'"/>
+</row>
+</repeat>
+<repeat count="${show_mr}" bind="mr">
+<row class="toolbar ${tc}">
+<item label="Offer 10% Premium" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'merge-10'"/>
+<item label="Offer 25% Premium" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'merge-25'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Offer 50% Premium" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'merge-50'"/>
+<item label="Offer 100% Premium" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'merge-100'"/>
 </row>
 </repeat>
 <repeat count="${show_cw}" bind="cw">

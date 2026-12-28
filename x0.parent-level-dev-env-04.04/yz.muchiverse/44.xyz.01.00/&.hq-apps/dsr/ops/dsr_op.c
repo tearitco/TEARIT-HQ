@@ -142,14 +142,15 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "short")) { if (d.lot > dsr_shortroom(&d, c)) why = "No more of this stock can be borrowed."; else if (dsr_worth(&d) * 2 < dsr_shortval(&d) + d.lot * c->price) why = "Your net worth must be half of what you short."; else snprintf(row, sizeof(row), "SHORT|%s|%lld", c->tick, d.lot); }
     else if (!strcmp(verb, "cover")) { long long q = c->shorted < d.lot ? c->shorted : d.lot; if (!q) why = "You are not short this company."; else snprintf(row, sizeof(row), "COVER|%s|%lld", c->tick, q); }
     else if (!strcmp(verb, "lbo")) { why = dsr_lbowhy(&d, c); if (!why) snprintf(row, sizeof(row), "LBO|%s", c->tick); }
-    else if (!strcmp(verb, "cbuy") || !strcmp(verb, "csell") || !strcmp(verb, "green") || !strcmp(verb, "merge")) {
+    else if (!strcmp(verb, "cbuy") || !strcmp(verb, "csell") || !strcmp(verb, "green") || !strcmp(verb, "merge") || !strncmp(verb, "merge-", 6)) {
         int a = dsr_actor(&d);
         if (a < 0) why = "Select a company you control first, then the other one.";
         else if (verb[0] == 'g') why = dsr_greenwhy(&d, a, d.pick);
-        else if (verb[0] == 'm') why = dsr_mergewhy(&d, a, d.pick);
+        else if (verb[0] == 'm') why = dsr_mergewhy(&d, a, d.pick, verb[5] ? atoi(verb + 6) : 30);
         else if (verb[1] == 'b') why = dsr_cbuywhy(&d, a, d.pick);
         else if (d.co[a].own[d.pick] <= 0) why = "It holds none of that stock.";
-        if (!why) snprintf(row, sizeof(row), "%s|%s|%s", verb[0] == 'g' ? "GREEN" : verb[0] == 'm' ? "MERGE" : verb[1] == 'b' ? "CBUY" : "CSELL", d.co[a].tick, c->tick); }
+        if (!why && verb[0] == 'm') snprintf(row, sizeof(row), "MERGE|%s|%s|%d", d.co[a].tick, c->tick, verb[5] ? atoi(verb + 6) : 30);
+        else if (!why) snprintf(row, sizeof(row), "%s|%s|%s", verb[0] == 'g' ? "GREEN" : verb[0] == 'm' ? "MERGE" : verb[1] == 'b' ? "CBUY" : "CSELL", d.co[a].tick, c->tick); }
     else if (!strcmp(verb, "fin-taxfree")) { if (dsr_parent(&d, d.pick) < 0) why = "It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation."; else snprintf(row, sizeof(row), "TFLIQ|%s", c->tick); }
     else if (!strcmp(verb, "afee")) {      /* Set Fund Advisor Fee: 0.2 to 1.0 percent a year in steps of 0.2, the same for every fund this company advises */
         if (!dsr_control(&d, c) || !dsr_advises(&d, c)) why = "You need control of a company that advises a fund.";

@@ -75,6 +75,9 @@ PAGE
 LINE | Buy or Sell: a company you control can sell options
 LINE | on the company you pick next. Banks only on stock held.
 PAGE
+LINE | Merger: pick the premium. A low one may be voted down
+LINE | and antitrust may stop it. Fees are paid either way.
+PAGE
 LINE | Chief executive: a year-end bonus if you hold 51%,
 LINE | or if earnings rose over 15% two years running.
 PAGE

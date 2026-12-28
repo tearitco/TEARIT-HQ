@@ -182,3 +182,8 @@ Buy or Sell: pick a company you control, then the target. "X Sells Options" open
 From the reference help: any corporation may sell; banks and insurers only calls on stock they own; others need BBB and uncovered options under 25% of net worth, forced buyback past 50%; only covered calls on a company you control (now for you as a player too); calls by you and your companies at most 100% of the shares; none under 5.00 or over 1000.00.
 OURS: strike is today's price, contract is 1% of shares (10% at most), settled in cash, no stock called away, no tax on the company.
 Fixed on the way: control through companies you control did nothing when you held no shares yourself (`dsr_direct` compared other holders with your direct stake).
+
+## Merger review (2026-12-27)
+Buy or Sell: pick a company you control, then the target, then Merger. The review shows fees, the yes vote at 10, 25, 50 and 100 percent premium, and what antitrust will do; then pick an offer.
+From the reference help: premium 5 to 100%; your stock votes for, rivals' against, the public by premium, other companies against under 20%; poor credit or a target near bankruptcy sinks it; antitrust can stop it; fees paid even on failure (40% lost vote, 60% antitrust); only a fair premium when you control the target; a failed try still uses a transaction.
+OURS: fees 1% of the target's market value, public yes 45% plus half the premium, "poor credit" price under 40% of net worth, "near bankruptcy" net worth under 1.00 a share, fair range 20 to 35%, industry sales limit 65/50/40% by the law setting.

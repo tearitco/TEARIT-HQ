@@ -445,6 +445,16 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         long long q = c->shares / 100 > 0 ? c->shares / 100 : 1;
         LINE("%s: %lld shares a contract, strike %s.", c->tick, q, money(c->price));
         LINE("Short options now: %s. Limit: %s.", money(dsr_shortopts(d)), money(2 * dsr_adjworth(d)));
+    } else if (!strcmp(d->report, "merge")) {
+        static char t[64]; int a = dsr_actor(d); *title = "MERGER REVIEW";
+        if (a < 0) LINE("Select a company you control, then the target.");
+        else { snprintf(t, sizeof(t), "MERGER REVIEW: %s TAKES %s", d->co[a].tick, c->tick); *title = t;
+            const char *no = dsr_mergewhy(d, a, d->pick, 30);
+            LINE("Fees %s, part due even if it fails.", money(dsr_mergefee(d, d->pick)));
+            LINE("Yes vote at 10, 25, 50, 100%%: %d, %d, %d, %d.", dsr_mergevote(d, a, d->pick, 10), dsr_mergevote(d, a, d->pick, 25), dsr_mergevote(d, a, d->pick, 50), dsr_mergevote(d, a, d->pick, 100));
+            if (no) LINE("%s", no);
+            else if (dsr_mergeshare(d, a, d->pick) > dsr_mergelimit(d)) LINE("Antitrust: %d%% of %s is too much.", dsr_mergeshare(d, a, d->pick), c->ind);
+            else LINE("Antitrust: no objection expected."); }
     } else if (!strcmp(d->report, "cwrite")) {
         static char t[64]; int a = dsr_actor(d); *title = "SELL OPTIONS FOR A COMPANY";
         if (a < 0) LINE("Select a company you control, then the one to write on.");
@@ -548,6 +558,7 @@ static void publish(const char *pkg) {
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && dsr_control(&d, c), !strcmp(d.report, "other"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wr=%d\n", !strcmp(d.report, "write"));
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_mr=%d\n", !strcmp(d.report, "merge") && dsr_actor(&d) >= 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_cw=%d\n", !strcmp(d.report, "cwrite") && dsr_actor(&d) >= 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
