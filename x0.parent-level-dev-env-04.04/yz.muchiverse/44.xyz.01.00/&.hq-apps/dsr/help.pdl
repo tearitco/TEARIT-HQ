@@ -38,6 +38,7 @@ LINE | Swaps trade a fixed rate for the moving one for a year.
 PAGE
 LINE | General has Database Search: press a test to set it, and
 LINE | press a company that passes to select it.
+LINE | Next qtr up uses a rough projection that ignores luck.
 PAGE
 LINE | Misc Menu: stock splits for a company you control, and
 LINE | prepaying income tax. None of these uses a transaction.

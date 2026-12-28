@@ -1056,3 +1056,22 @@ RUN | $T/op | opt-sell-call | $T
 EXPECT_EXIT | 0 | sold-after-a-year
 RUN | $T/op | show | $T
 EXPECT_OUT | cash=498653457 | the-company-pays-for-them
+CASE    | search-next-quarter
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | filt-12 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=0 | nothing-to-project-before-a-full-quarter
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | db=1 | one-company-is-projected-up-five-percent

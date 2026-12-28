@@ -15,6 +15,7 @@
 #define DSR_MAX 40
 #define DSR_HIST 96
 #define DSR_NOPT 24
+#define DSR_NFLT 13       /* database search tests: 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded, 12 next quarter. Ledger rows FILT|n keep their numbers */
 #define DSR_NESO 24       /* your executive stock options */
 #define DSR_NCOPT 32      /* options companies have sold */
 #define DSR_NFUT 5       /* the commodities: crude, gold, silver, wheat, corn (the first five goods) */
@@ -33,7 +34,7 @@ typedef struct {
     struct { int by, co, put, on; long long strike, qty, exp, mark; } copt[DSR_NCOPT];      /* qty is what the company sold; mark is the debt already counted in its net worth */      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[12]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
 } Dsr;
 
@@ -391,8 +392,7 @@ static long long dsr_finprofit(Dsr *d, DsrCo *c, unsigned long long r) {
 /* ---- database search (the reference game's General menu, from its help file) ----
  * Eight of its tests; ours have no forecasts, management or analyst ratings yet. Each button steps through these values, 0 = off.
  * Earnings are our own measure: the change in book value per share over the last year plus the dividend. */
-#define DSR_NFLT 12      /* 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded. Ledger rows FILT|n keep their numbers */
-static const int dsr_fltv[DSR_NFLT][6] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3}, {0,1,2,3}, {0,1}, {0,50000,20000,10000,5000}, {0,1,2,3}, {0,1,2,3,4,5}, {0,1} };
+static const int dsr_fltv[DSR_NFLT][6] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3}, {0,1,2,3}, {0,1}, {0,50000,20000,10000,5000}, {0,1,2,3}, {0,1,2,3,4,5}, {0,1}, {0,5,10,25,50} };
 static int dsr_fltn(int k) { int n = 1; while (n < 6 && dsr_fltv[k][n]) n++; return n; }
 /* earnings per share for the year ending `back` years ago; 0 when the history is too short to say */
 static int dsr_eps(const DsrCo *c, int back, long long *e) {
@@ -415,6 +415,17 @@ static int dsr_analyst(const Dsr *d, const DsrCo *c) {
     int v = (p < 80 ? 2 : p < 100 ? 1 : p <= 120 ? 0 : p <= 150 ? -1 : -2) + (m == 1 ? 1 : m == 3 ? -1 : 0);
     return v >= 2 ? 1 : v == 1 ? 2 : v == 0 ? 3 : v == -1 ? 4 : 5; }
 static int dsr_anyflt(const Dsr *d) { for (int k = 0; k < DSR_NFLT; k++) if (dsr_fltv[k][d->flt[k]]) return 1; return 0; }
+/* "Earnings up next quarter" (2026-12-27): the reference compares the last quarter with a projection of the next. OURS: the projection is three months of
+ * what the company's present settings and holdings earn, with no luck in it (no expansion failures), so it can be wrong. Banks and insurers live on
+ * their books and are not projected. 0 when there is no full quarter yet. */
+static int dsr_nextq(const Dsr *d, const DsrCo *c, long long *last, long long *next) {
+    if (c->kind || !c->shares || c->nh < 4) return 0;
+    long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000, spend = (c->book * c->prod + 5000) / 10000; if (c->frozen && earn > 0) earn /= 2;
+    long long m = dsr_after_tax(d, earn - spend); if (c->ceo) m -= (c->book + 500) / 1000;
+    if (c->bonds) m += dsr_after_tax(d, c->bonds * (1000 - c->coupon) / 120000 / c->shares);
+    for (int j = 0; j < d->n; j++) if (c->own[j]) m += c->own[j] * d->co[j].div / 12 / c->shares;
+    *last = c->hb[c->nh - 1] - c->hb[c->nh - 4] + 3 * ((c->div + 6) / 12); *next = 3 * m; return 1;
+}
 static int dsr_match(const Dsr *d, const DsrCo *c) {      /* the reference help: a search never lists funds */
     if (c->kind == 3) return 0;
     if (!c->shares) return 0;
@@ -431,6 +442,7 @@ static int dsr_match(const Dsr *d, const DsrCo *c) {      /* the reference help:
     if ((v = dsr_fltv[9][d->flt[9]]) && dsr_mgmt(d, c) > v) return 0;                                    /* management at least Good, Average or Poor */
     if ((v = dsr_fltv[10][d->flt[10]]) && dsr_analyst(d, c) != v) return 0;                              /* exactly this analyst rating */
     if (dsr_fltv[11][d->flt[11]] && dsr_public(c) <= 0) return 0;
+    if ((v = dsr_fltv[12][d->flt[12]]) && (!dsr_nextq(d, c, &was, &e) || (was > 0 ? e * 100 < was * (100 + v) : e <= 0))) return 0;   /* projected up at least v% */
     return 1; }
 
 /* ---- Misc menu: stock splits and prepaying income tax (rules from the reference game's help file) ----

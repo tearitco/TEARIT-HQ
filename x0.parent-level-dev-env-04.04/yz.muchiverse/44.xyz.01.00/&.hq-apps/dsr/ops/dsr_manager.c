@@ -216,6 +216,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "EARNINGS REPORT";
         LINE("%s (%s)", c->name, c->tick);
         if (c->nh < 2) LINE("No month has ended yet.");
+        { long long last = 0, next = 0; if (dsr_nextq(d, c, &last, &next)) { char a[24]; snprintf(a, sizeof a, "%s", money(last)); LINE("A share: last quarter %s, next about %s", a, money(next)); } }
         for (int i = c->nh - 1; i > 0 && n < 7; i--) LINE("Month %lld: book value up %s a share", d->month - (c->nh - 1 - i), money(c->hb[i] - c->hb[i - 1]));
     } else if (!strcmp(d->report, "portfolio")) {
         long long value = 0, paid = 0;
@@ -605,7 +606,7 @@ static void publish(const char *pkg) {
     }
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     {      /* the database search: its eight tests and the companies that pass them */
-        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded"};
+        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded", "Next qtr up"};
         int on = !strcmp(d.report, "search"), res = !strcmp(d.report, "results"), n = 0;
         for (int k = 0; on && k < DSR_NFLT; k++) { int v = dsr_fltv[k][d.flt[k]]; char t[32];
             if (!v) snprintf(t, sizeof(t), "off");
