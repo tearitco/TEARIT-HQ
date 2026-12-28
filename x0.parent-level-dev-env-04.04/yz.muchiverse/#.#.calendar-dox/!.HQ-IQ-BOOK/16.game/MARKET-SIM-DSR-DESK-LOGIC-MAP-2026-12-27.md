@@ -49,7 +49,8 @@ Financing
 Other Trans
   always:      Harassing Lawsuit, Exercise Call/Put, Buy or Sell Bank Loans, Change Bank,
                For Sale Items (then "Buy the offered assets");
-               Spread Rumors (`rumor`); Interest Rate Swaps (not built)
+               Spread Rumors (`rumor`, one a month); Interest Rate Swaps (not built)
+               Amount button under Harassing Lawsuit sets the legal fees (1 to 5 times)
   if control:  Increase / Decrease Earnings
   if control of a BANK:  Call in Bank Loan (report-lcall), Freeze/Unfreeze Loans (report-lfreeze)
 ```

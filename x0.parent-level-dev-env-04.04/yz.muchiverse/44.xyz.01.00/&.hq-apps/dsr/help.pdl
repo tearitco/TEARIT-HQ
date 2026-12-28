@@ -101,7 +101,8 @@ LINE | Financial Profile has three pages: assets, debts, stock.
 PAGE
 LINE | Other Trans, Spread Rumors: knocks a price down 5 to 12%.
 LINE | It can be traced to you: a fine of a twentieth of your cash.
-LINE | After five rumors nobody believes you.
+LINE | Only one rumor a month is believed.
+LINE | Lawsuit fees follow Amount: 100 to 500 M.
 LINE | The Select button by Select Corp. goes back one company.
 TOPIC | Financing
 LINE | Financing starts a company, bank or insurer.

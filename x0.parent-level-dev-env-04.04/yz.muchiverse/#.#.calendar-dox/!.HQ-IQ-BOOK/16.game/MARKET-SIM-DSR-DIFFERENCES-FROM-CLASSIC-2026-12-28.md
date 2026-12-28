@@ -13,7 +13,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 
 ## Our own numbers, where the classic's are unknown
 - How prices move, credit ratings, chief executive pay.
-- Rumor and lawsuit damage; how far a big order pushes the price.
+- Rumor and lawsuit damage; how far a big order pushes the price. Watched: one rumor took a price down about 6%, a second one at once was refused, and a lawsuit asks for fees of 100 to 500 M that the other side roughly matches. The one-month wait and the lawsuit win size are ours.
 - Taxable liquidation pays full book value, so a company bought under book can be liquidated at a profit.
 - A bank earned about 64% a year in one played route. That looks high and is not checked.
 

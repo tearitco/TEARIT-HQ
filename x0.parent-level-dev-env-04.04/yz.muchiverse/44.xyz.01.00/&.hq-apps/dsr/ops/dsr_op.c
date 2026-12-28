@@ -149,7 +149,7 @@ int main(int argc, char **argv) {
         if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (c->swleft) why = "That company already has a swap."; else snprintf(row, sizeof(row), "SWAP|%s|%c|%d|%lld|%lld", c->tick, k, lg, nt, dsr_swrate(&d, k)); }
     else if (!strcmp(verb, "swapx")) { if (!c->swleft) why = "That company has no swap."; else snprintf(row, sizeof(row), "SWAPX|%s", c->tick); }
     else if (!strcmp(verb, "rumor")) {
-        if (d.rumors >= 5) why = "No one in the media takes your rumors seriously any more."; else snprintf(row, sizeof(row), "RUMOR|%s", c->tick);
+        if (d.rum_at == d.month + 1) why = "Too many rumors lately. The media are not buying it."; else snprintf(row, sizeof(row), "RUMOR|%s", c->tick);
     }
     else if (!strcmp(verb, "look")) snprintf(row, sizeof(row), "LOOK|%d", (d.look + 1) % 4);      /* Settings, Look: step through the four */
     else if (!strcmp(verb, "view")) snprintf(row, sizeof(row), "VIEW|%s", d.mid ? "big" : "mid");      /* snap the desk between its two sizes */
@@ -268,7 +268,8 @@ int main(int argc, char **argv) {
         if (!c->bonds) why = "This company has no bonds."; else if (q <= 0) why = buy ? "You hold the whole issue." : "You hold none of these bonds."; else if (buy && d.cash < q * px / 100 + q * px / 100 * d.fee / 1000) why = "Not enough cash for those bonds.";
         else snprintf(row, sizeof(row), "CBOND|%s|%lld|%lld", c->tick, buy ? q : -q, px);
     }
-    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else if (d.cash < d.step * dsr_lawfee[d.set[SET_LAW]] / 100) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, d.step * dsr_lawfee[d.set[SET_LAW]] / 100); }
+    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else { long long fee = d.step * dsr_lawfee[d.set[SET_LAW]] / 100 * (d.amt + 1);      /* the reference asks for 100 to 500 M: the Amount button picks which */
+        if (d.cash < fee) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, fee); } }
     else if (!strncmp(verb, "set-", 4)) {      /* the Settings switches: set-<number> steps it */
         int k = atoi(verb + 4); if (k < 0 || k >= DSR_NSET) { fprintf(stderr, "dsr_op: no such setting\n"); return 2; }
         snprintf(row, sizeof(row), "SET|%d|%d", k, (d.set[k] + 1) % (k == SET_LAW ? 3 : 2));
