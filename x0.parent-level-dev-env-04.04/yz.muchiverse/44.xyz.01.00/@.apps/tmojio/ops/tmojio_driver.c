@@ -26,6 +26,7 @@ static volatile int stop_ = 0;
 typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
 static int poss_unit_ = -1;   /* the Tmoji the window possesses (a rig: token, read from the window xelector), -1 = nobody */
+static void close_menus(void); static void take_all(int n);   /* the in-canvas menu (below) */
 static char msg[160] = "Press New game to play the buddy";
 static long ai_t = 0; static int dirty = 1;
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
@@ -112,6 +113,7 @@ static void hop_dir(int dx, int dy) {
     for (int d = 2; d >= 1; d--) { snprintf(xs, sizeof xs, "%d", u->x + dx * d); snprintf(ys, sizeof ys, "%d", u->y + dy * d); int rc = eng1(o, sizeof o, "hop", id, xs, ys); if (rc == 0) { msg[0] = 0; after(); return; } if (d == 1) { char *r = strstr(o, "REFUSED | "); snprintf(msg, sizeof msg, "%s", r ? CAP(r + 10) : "Not allowed"); char *e = strpbrk(msg, "\r\n"); if (e) *e = 0; after(); } }
 }
 static void handle(const char *c) {
+    close_menus();   /* any command closes this driver's in-canvas menu */
     if (!strcmp(c, "new")) { char lg[P + 24], keep[P + 24]; snprintf(lg, sizeof lg, "%s/ledger.txt", GAME); snprintf(keep, sizeof keep, "%s/last_ledger.txt", GDIR); mkdir(GAME, 0755); rename(lg, keep); char sd[16]; snprintf(sd, sizeof sd, "%ld", (long)(time(NULL) % 100000)); active_ = -1; run_verb("new", sd, NULL, NULL); snprintf(msg, sizeof msg, "New game! Pick a Tmoji, then hop and boop"); dirty = 1; return; }
     if (!have_) { snprintf(msg, sizeof msg, "Press New game first"); dirty = 1; return; }
     if (!running()) { snprintf(msg, sizeof msg, "Stopped: press Player > Play"); dirty = 1; return; }
@@ -123,6 +125,10 @@ static void handle(const char *c) {
         if (best < 0) { snprintf(msg, sizeof msg, "Nobody is next to you: hop closer"); dirty = 1; return; } char a[16], t[16]; snprintf(a, sizeof a, "%d", active_); snprintf(t, sizeof t, "%d", best); run_verb("boop", a, t, NULL); }
     else if (!strcmp(c, "snack")) { char a[16]; snprintf(a, sizeof a, "%d", active_); run_verb("snack", a, NULL, NULL); }
     else if (!strcmp(c, "end")) run_verb("end", NULL, NULL, NULL);
+    else if (!strncmp(c, "take_", 5)) { int n = atoi(c + 5); if (n >= 0 && n < nu_ && us[n].team == 0 && !us[n].nap) { take_all(n); msg[0] = 0; project(); } else snprintf(msg, sizeof msg, "That Tmoji is napping"); dirty = 1; }
+    else if (!strncmp(c, "snack_", 6)) { int n = atoi(c + 6); if (n >= 0 && n < nu_ && us[n].team == 0) { char a[16]; take_all(n); snprintf(a, sizeof a, "%d", n); run_verb("snack", a, NULL, NULL); } }
+    else if (!strncmp(c, "boop_", 5)) { int n = atoi(c + 5); if (active_ < 0) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16], t[16]; snprintf(a, sizeof a, "%d", active_); snprintf(t, sizeof t, "%d", n); run_verb("boop", a, t, NULL); } }
+    else if (!strncmp(c, "hopto_", 6)) { int x = 0, y = 0; if (active_ < 0 || sscanf(c + 6, "%d_%d", &x, &y) != 2) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16], xs[16], ys[16]; snprintf(a, sizeof a, "%d", active_); snprintf(xs, sizeof xs, "%d", x); snprintf(ys, sizeof ys, "%d", y); run_verb("hop", a, xs, ys); } }
     else { snprintf(msg, sizeof msg, "unknown command"); dirty = 1; }
 }
 /* KEYBOARD (2026-12-28, owner: "no controls yet? kbd or mouse?"): each window's engine writes the last key it received to <session>/pieces/display/last_key.txt (key=, count=; the same file the HUD key line shows). The driver reads ONLY that file, per window that shows this book (no possession, no shared relay, no cross-talk with another game). New count = one key: arrows hop, 1-4 pick a blue Tmoji, B boop, G snack, N next, Space end turn. A key is a request to handle(), which refuses what the rules refuse. */
@@ -159,7 +165,36 @@ static void key_one(const char *ui) {
     if (cmd) handle(cmd);
 }
 static void sync_xel(void) { for (int i = 0; i < nkui; i++) { int n = poss_read(kui[i]); if (n >= 0 && n < nu_) { char xp[Q], c[16]; xel_path(kui[i], xp, sizeof xp); snprintf(c, sizeof c, "%d", us[n].x); kv_put(xp, "pos_x", c); snprintf(c, sizeof c, "%d", us[n].y); kv_put(xp, "pos_y", c); } } }
-static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) key_one(kui[i]); }
+/* IN-CANVAS CONTEXT MENU + CLICK (2026-12-28, owner: a left click highlights the entity, a right click opens the board's own in-canvas menu, thin, on the right, clear of the strip). The house standard is the board layout's `ctx` row (canvas-overlay-at, fed by <window>/board/state/ctx_menu.chtpm and ctx.txt: ctx_visible, ctx_x, ctx_y in canvas pixels, clamped inside the canvas); pc_entity_ctx.sh fills it for pieces from pick.txt. For Tmojis the game driver fills it itself with game verbs (a Tmoji is a row, not an event package, so the house EVENTS verb has nothing to open yet). The click arrives as pieces/display/pick.txt (written by the flat 2D painter: sel_x, sel_y, id, button, click stamp). ctx.txt carries `tmojio=1` so only this driver's menus are closed by it. */
+static void root_of(const char *ui, char *out, size_t cap) { const char *m = strstr(ui, "/instances/"); if (m) { const char *e = strstr(m, "/board/state/ui.txt"); snprintf(out, cap, "%.*s", e ? (int)(e - ui) : 0, ui); } else snprintf(out, cap, "%s/rpg-edit-hq-pchq", EDIT); }
+static void state_of(const char *ui, char *out, size_t cap) { const char *e = strrchr(ui, '/'); snprintf(out, cap, "%.*s", e ? (int)(e - ui) : 0, ui); }
+static void ctx_close_one(const char *ui) { char sd[Q], p[Q + 20], v[16] = ""; state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx.txt", sd); if (kv_get(p, "tmojio", v, sizeof v)) put_file(p, "ctx_visible=0\n"); }
+static void close_menus(void) { for (int i = 0; i < nkui; i++) ctx_close_one(kui[i]); }
+static void menu_item(char *o, size_t cap, const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "  <item class=\"tm-row theme-2\" label=\"%s\" action=\"'%s' %s '%s'\"/>\n", label, CTL, cmd, GDIR); strncat(o, b, cap - strlen(o) - 1); }
+static int unit_of(const char *id) { if (strncmp(id, "rig:", 4)) return -1; const char *u2 = strrchr(id, '_'); int n = u2 ? atoi(u2 + 1) : -1; return (n >= 0 && n < nu_) ? n : -1; }
+static void open_menu(const char *ui, int bx, int by, const char *id) {
+    static char m[4000]; char t[160], c[64], h[16], sd[Q], p[Q + 40], p2[Q + 48]; m[0] = 0; int n = unit_of(id);
+    strncat(m, "<window class=\"entity-menu\"><page name=\"main\">\n", sizeof m - strlen(m) - 1);
+    if (n >= 0) { hearts(h, sizeof h, &us[n]); snprintf(t, sizeof t, "  <text label=\" \"/>\n  <text class=\"ov-line\" label=\"%s %s %s\"/>\n", us[n].role, h, us[n].team ? "(buddy)" : "(blue)"); strncat(m, t, sizeof m - strlen(m) - 1);
+        if (us[n].team == 0) { snprintf(c, sizeof c, "take_%d", n); menu_item(m, sizeof m, "Take it", c); snprintf(c, sizeof c, "snack_%d", n); menu_item(m, sizeof m, "Snack", c); }
+        else { snprintf(c, sizeof c, "boop_%d", n); menu_item(m, sizeof m, "Boop it", c); } }
+    else { snprintf(t, sizeof t, "  <text label=\" \"/>\n  <text class=\"ov-line\" label=\"square %d,%d\"/>\n", bx, by); strncat(m, t, sizeof m - strlen(m) - 1); snprintf(c, sizeof c, "hopto_%d_%d", bx, by); menu_item(m, sizeof m, "Hop here", c); }
+    strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1);
+    state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx_menu.chtpm", sd); put_file(p, m); snprintf(p2, sizeof p2, "%s/ctx.txt", sd); put_file(p2, "ctx_visible=1\nctx_x=2000\nctx_y=8\ntmojio=1\n");
+}
+static struct { char ui[Q]; long click; } pw[8]; static int npw;
+static void pick_one(const char *ui) {
+    char rt[Q], pp[Q + 40], c[32] = "", b[8] = "", id[96] = "", x[16] = "", y[16] = ""; root_of(ui, rt, sizeof rt); snprintf(pp, sizeof pp, "%s/pieces/display/pick.txt", rt);
+    if (!kv_get(pp, "click", c, sizeof c)) c[0] = 0; long ck = atol(c); int i; for (i = 0; i < npw; i++) if (!strcmp(pw[i].ui, ui)) break;
+    if (i == npw) { if (npw >= 8) return; snprintf(pw[i].ui, sizeof pw[i].ui, "%.2300s", ui); pw[i].click = ck; npw++; return; }   /* first sight: remember, act on nothing */
+    if (ck == pw[i].click) return; pw[i].click = ck;
+    kv_get(pp, "button", b, sizeof b); kv_get(pp, "id", id, sizeof id); kv_get(pp, "sel_x", x, sizeof x); kv_get(pp, "sel_y", y, sizeof y);
+    if (!have_) return; int btn = atoi(b), bx = atoi(x), by = atoi(y), n = unit_of(id);
+    if (btn == 3) { open_menu(ui, bx, by, id); return; }
+    close_menus(); if (n >= 0 && us[n].team == 0 && !over_ && turn_ == 0 && running()) take(ui, n);   /* a left click on a blue Tmoji highlights it (the engine's frame) and takes it */
+}
+static void take_all(int n) { for (int i = 0; i < nkui; i++) possess_write(kui[i], n); active_ = n; }
+static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); } }
 static volatile int sig_ = 0;
 static void on_term(int s) { sig_ = s; stop_ = 1; }
 int main(int argc, char **argv) {
