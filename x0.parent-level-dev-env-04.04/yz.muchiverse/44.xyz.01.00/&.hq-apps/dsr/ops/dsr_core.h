@@ -16,7 +16,7 @@
 #define DSR_HIST 96
 #define DSR_NOPT 24
 #include "../../../&.widgits/_shared-lib/world_balance.c"      /* the Supply and demand economy */
-#define DSR_NFLT 13       /* database search tests: 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded, 12 next quarter. Ledger rows FILT|n keep their numbers */
+#define DSR_NFLT 14       /* database search tests: 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded, 12 next quarter, 13 supply/demand improving. Ledger rows FILT|n keep their numbers */
 #define DSR_NESO 24       /* your executive stock options */
 #define DSR_NCOPT 32      /* options companies have sold */
 #define DSR_NFUT 5       /* the commodities: crude, gold, silver, wheat, corn (the first five goods) */
@@ -36,7 +36,7 @@ typedef struct {
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
     DsrCo co[DSR_MAX]; int n, all, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
-    int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w;      /* the economy chosen for the next new game, and this game's world (off = classic) */
+    int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
 } Dsr;
 
@@ -315,7 +315,7 @@ static void dsr_books_open(DsrCo *c);      /* a bank or insurer starts with its 
 static void dsr_lend_open(Dsr *d);
 /* a new game with the first n companies (0 or too many = all of them). */
 static void dsr_reset(Dsr *d, long long n) {
-    d->n = n > 0 && n < d->all ? (int)n : d->all; memset(&d->w, 0, sizeof(d->w));
+    d->n = n > 0 && n < d->all ? (int)n : d->all; memset(d->pmh, 0, sizeof(d->pmh)); memset(&d->w, 0, sizeof(d->w));
     for (int i = 0; i < d->all; i++) { DsrCo *c = &d->co[i]; if (!c->tick0[0]) { memcpy(c->tick0, c->tick, sizeof c->tick); memcpy(c->name0, c->name, sizeof c->name); } else { memcpy(c->tick, c->tick0, sizeof c->tick); memcpy(c->name, c->name0, sizeof c->name); } c->bq = c->ofq = c->aof = 0; c->pilot = 0; }
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->eso, 0, sizeof(d->eso)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
@@ -396,8 +396,26 @@ static long long dsr_finprofit(Dsr *d, DsrCo *c, unsigned long long r) {
 /* ---- database search (the reference game's General menu, from its help file) ----
  * Eight of its tests; ours have no forecasts, management or analyst ratings yet. Each button steps through these values, 0 = off.
  * Earnings are our own measure: the change in book value per share over the last year plus the dividend. */
-static const int dsr_fltv[DSR_NFLT][6] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3}, {0,1,2,3}, {0,1}, {0,50000,20000,10000,5000}, {0,1,2,3}, {0,1,2,3,4,5}, {0,1}, {0,5,10,25,50} };
+static const int dsr_fltv[DSR_NFLT][6] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3}, {0,1,2,3}, {0,1}, {0,50000,20000,10000,5000}, {0,1,2,3}, {0,1,2,3,4,5}, {0,1}, {0,5,10,25,50}, {0,1} };
 static int dsr_fltn(int k) { int n = 1; while (n < 6 && dsr_fltv[k][n]) n++; return n; }
+/* An industry's supply and demand situation, read from the commodity prices it sells at or buys at. OURS: miners sell gold
+   and silver; food companies buy wheat and corn; shippers and utilities burn oil. Other industries have no modelled goods.
+   x is in thousandths: above 0 is better than usual for the industry. */
+static int dsr_indx(const char *ind, const long long *pm, long long *x) {
+    if (!strcmp(ind, "Mining")) *x = (pm[1] + pm[2]) / 2 - 1000;
+    else if (!strcmp(ind, "Food")) *x = 1000 - (pm[3] + pm[4]) / 2;
+    else if (!strcmp(ind, "Shipping") || !strcmp(ind, "Utilities")) *x = (1000 - pm[0]) / 2;
+    else return 0;
+    return 1; }
+static void dsr_pmnow(const Dsr *d, long long *pm) { for (int k = 0; k < DSR_NFUT; k++) pm[k] = d->ap[k] * 1000 / dsr_kind[k].base; }
+/* -1 no modelled goods or not an industrial, 1 better than three months ago, 0 not */
+static int dsr_improving(const Dsr *d, const DsrCo *c) {
+    long long pm[DSR_NFUT], x, was; if (c->kind) return -1; dsr_pmnow(d, pm); if (!dsr_indx(c->ind, pm, &x)) return -1;
+    if (d->month < 4) return 0; dsr_indx(c->ind, d->pmh[(d->month - 3) % 4], &was); return x > was; }
+/* Custom economy only: what the situation adds to a month's earnings per share, a tenth of a percent of book for each 0.1x */
+static long long dsr_indearn(const Dsr *d, const DsrCo *c) {
+    long long pm[DSR_NFUT], x; if (!d->w.on || c->kind) return 0; dsr_pmnow(d, pm); if (!dsr_indx(c->ind, pm, &x)) return 0;
+    long long v = c->book * dsr_clamp(x, -500, 500); return (v < 0 ? v - 50000 : v + 50000) / 100000; }   /* to the nearest cent */
 /* earnings per share for the year ending `back` years ago; 0 when the history is too short to say */
 static int dsr_eps(const DsrCo *c, int back, long long *e) {
     int end = c->nh - 1 - 12 * back, from = end - 12; if (from < 0) { if (back || c->nh < 2) return 0; from = 0; }
@@ -424,7 +442,7 @@ static int dsr_anyflt(const Dsr *d) { for (int k = 0; k < DSR_NFLT; k++) if (dsr
  * their books and are not projected. 0 when there is no full quarter yet. */
 static int dsr_nextq(const Dsr *d, const DsrCo *c, long long *last, long long *next) {
     if (c->kind || !c->shares || c->nh < 4) return 0;
-    long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000, spend = (c->book * c->prod + 5000) / 10000; if (c->frozen && earn > 0) earn /= 2;
+    long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c), spend = (c->book * c->prod + 5000) / 10000; if (c->frozen && earn > 0) earn /= 2;
     long long m = dsr_after_tax(d, earn - spend); if (c->ceo) m -= (c->book + 500) / 1000;
     if (c->bonds) m += dsr_after_tax(d, c->bonds * (1000 - c->coupon) / 120000 / c->shares);
     for (int j = 0; j < d->n; j++) if (c->own[j]) m += c->own[j] * d->co[j].div / 12 / c->shares;
@@ -447,6 +465,7 @@ static int dsr_match(const Dsr *d, const DsrCo *c) {      /* the reference help:
     if ((v = dsr_fltv[10][d->flt[10]]) && dsr_analyst(d, c) != v) return 0;                              /* exactly this analyst rating */
     if (dsr_fltv[11][d->flt[11]] && dsr_public(c) <= 0) return 0;
     if ((v = dsr_fltv[12][d->flt[12]]) && (!dsr_nextq(d, c, &was, &e) || (was > 0 ? e * 100 < was * (100 + v) : e <= 0))) return 0;   /* projected up at least v% */
+    if (dsr_fltv[13][d->flt[13]] && !c->kind && dsr_improving(d, c) != 1) return 0;      /* the reference help: only industrials are tested */
     return 1; }
 
 /* ---- Misc menu: stock splits and prepaying income tax (rules from the reference game's help file) ----
@@ -588,7 +607,7 @@ static void dsr_month(Dsr *d) {
         if (!c->shares) continue; c->last_price = c->price;
         if (c->kind == 3) continue;      /* a fund follows the others, so it moves after them */
         /* earnings: the usual growth, plus what past productivity spending and a higher growth target bring, minus this month's spending */
-        long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000, spend = (c->book * c->prod + 5000) / 10000, payout = (c->div + 6) / 12, divs = (c->held * c->div + 6) / 12;      /* prices are whole cents, so round; dividends are summed before rounding */
+        long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c), spend = (c->book * c->prod + 5000) / 10000, payout = (c->div + 6) / 12, divs = (c->held * c->div + 6) / 12;      /* prices are whole cents, so round; dividends are summed before rounding */
         c->eff += c->prod; if (c->eff > 720) c->eff = 720;
         if (c->kind) earn = (dsr_finprofit(d, c, r) + c->book * c->shares * (c->eff / 120 + c->growth / 5) / 1000) / c->shares;
         if (c->frozen && !c->kind && earn > 0) earn /= 2;      /* no new credit: it grows half as fast */
@@ -620,6 +639,7 @@ static void dsr_month(Dsr *d) {
         c->book += dsr_after_tax(d, dsr_swpay(d, c, 1) / c->shares); if (c->book < 1) c->book = 1; c->swleft--; }
     if (d->w.on) { long long pm[DSR_NFUT]; for (int k = 0; k < DSR_NFUT; k++) pm[k] = d->ap[k] * 1000 / dsr_kind[k].base; wb_month(&d->w, d->month, (unsigned long long)d->seed, pm); }
     dsr_goods_move(d, (unsigned long long)d->month * 40ULL, d->noise, 4);
+    dsr_pmnow(d, d->pmh[d->month % 4]);
     for (int k = 0; k < DSR_NA; k++) { long long i = d->ah[k] * dsr_kind[k].base * dsr_kind[k].coupon / 1200; d->cash += i; d->intr += i; }      /* bond interest */
     long long due = d->debt * d->rate / 120000;
     if (d->cash >= due) d->cash -= due; else { d->debt += due - d->cash; d->cash = 0; }

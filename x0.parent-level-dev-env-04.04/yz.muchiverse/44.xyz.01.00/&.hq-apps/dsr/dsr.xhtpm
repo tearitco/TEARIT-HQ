@@ -404,8 +404,9 @@
 <item label="${f10}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-10'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="${f11}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-11'"/>
-<item label="${f7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-7'"/>
+<item label="${f11}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-11'"/>
+<item label="${f7}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-7'"/>
+<item label="${f13}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-13'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="${f12}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-12'"/>

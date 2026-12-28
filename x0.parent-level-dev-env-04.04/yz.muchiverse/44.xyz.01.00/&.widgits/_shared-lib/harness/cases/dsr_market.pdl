@@ -1331,3 +1331,118 @@ RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | econ_name=Custom | the-mode-is-called-custom
 EXPECT_HAS | state/ui.txt | pop_name=50% | the-chosen-percent
 EXPECT_HAS | state/ui.txt | res_name=default | left-alone
+CASE    | industry-projection-shows-classic-no-effect
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-iproj | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | Buys wheat and corn, at 0.90x the usual price. | food-reads-the-grain-price
+EXPECT_HAS | state/ui.txt | Classic: no earnings effect. | classic-earnings-do-not-follow
+CASE    | industry-projection-shows-custom-effect
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | econ-mode | $T
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-iproj | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | Buys wheat and corn, at 1.14x the usual price. | dear-grain
+EXPECT_HAS | state/ui.txt | Earnings -0.14% a month. | dear-grain-costs-the-food-company
+CASE    | industry-without-modelled-goods-says-so
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | new | $T
+RUN | $T/op | pick-GLAS | $T
+RUN | $T/op | report-iproj | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | No modelled goods for this industry yet. | software-has-none
+CASE    | search-supply-demand-test-is-offered
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | new | $T
+RUN | $T/op | filt-13 | $T
+RUN | $T/op | report-search | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | Supply/demand up: yes | the-test-turns-on
+CASE    | search-supply-demand-drops-untested-industries
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+RUN | $T/op | new | $T
+RUN | $T/op | filt-13 | $T
+RUN | $T/op | report-results | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/ui.txt | _label=GLAS | software-has-no-modelled-goods
+EXPECT_HAS | state/ui.txt | _label=BRAM | insurers-are-not-tested

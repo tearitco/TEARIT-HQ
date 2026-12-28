@@ -292,6 +292,15 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             if (best < 0) break; used[best] = 1; const DsrCo *m = &d->co[best];
             LINE("%s  %d%%  %d%% a year  %s  %d", m->tick, dsr_share(d, best), m->growth > 0 ? m->growth : 4, money(m->sales), m->prod);
         }
+        long long pm[DSR_NFUT], x; dsr_pmnow(d, pm);
+        if (!c->kind && dsr_indx(c->ind, pm, &x)) {
+            const char *what = !strcmp(c->ind, "Mining") ? "Sells gold and silver" : !strcmp(c->ind, "Food") ? "Buys wheat and corn" : "Burns crude oil";
+            long long at = !strcmp(c->ind, "Mining") ? x + 1000 : !strcmp(c->ind, "Food") ? 1000 - x : 1000 - 2 * x, h = dsr_clamp(x, -500, 500) / 10;
+            LINE("%s, at %lld.%02lldx the usual price.", what, at / 1000, at % 1000 / 10);
+            const char *trend = dsr_improving(d, c) == 1 ? "Better" : "No better";
+            if (d->w.on) LINE("%s than 3 months ago. Earnings %s%lld.%02lld%% a month.", trend, h < 0 ? "-" : "+", llabs(h) / 100, llabs(h) % 100);
+            else LINE("%s than 3 months ago. Classic: no earnings effect.", trend);
+        } else if (!c->kind) LINE("No modelled goods for this industry yet.");
     } else if (!strcmp(d->report, "credit")) {      /* the reference says: rating, the loan rate and lender, then a warning about debt */
         long long r = d->rate + dsr_spread(c);
         *title = "CREDIT INFO";
@@ -616,14 +625,14 @@ static void publish(const char *pkg) {
     }
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     {      /* the database search: its eight tests and the companies that pass them */
-        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded", "Next qtr up"};
+        static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded", "Next qtr up", "Supply/demand up"};
         int on = !strcmp(d.report, "search"), res = !strcmp(d.report, "results"), n = 0;
         for (int k = 0; on && k < DSR_NFLT; k++) { int v = dsr_fltv[k][d.flt[k]]; char t[32];
             if (!v) snprintf(t, sizeof(t), "off");
             else if (k == 4) snprintf(t, sizeof(t), "%d+", v);
             else if (k == 5) snprintf(t, sizeof(t), "%d yr", v);
             else if (k == 6) snprintf(t, sizeof(t), "%s", v == 1 ? "BBB" : v == 2 ? "A" : "AAA");
-            else if (k == 7 || k == 11) snprintf(t, sizeof(t), "yes");
+            else if (k == 7 || k == 11 || k == 13) snprintf(t, sizeof(t), "yes");
             else if (k == 8) snprintf(t, sizeof(t), "%d", v);
             else if (k == 9) snprintf(t, sizeof(t), "%s", v == 3 ? "Poor up" : v == 2 ? "Average up" : dsr_mgmtname[v]);
             else if (k == 10) snprintf(t, sizeof(t), "%s", dsr_analystname[v]);

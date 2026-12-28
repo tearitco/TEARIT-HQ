@@ -107,6 +107,24 @@ House rules it must keep: every change to game state is a ledger row (no ghost d
 - **Balance:** `&.widgits/_shared-lib/world_balance.c` (integer, text-included by the desk; meant for WSR preferred too). The five commodity prices head for the price the world's stocks give.
 - **Screen:** World Screen (under Game Options) shows the world supply and demand.
 - **Tested:** desk cases `classic-game-has-no-world` and `supply-*`: the universe reaches the ledger; with half the wheat crop, stock falls from 4.1 to 0.9 months, the price rises from 5.00 to 8.72 and planting goes from 411 to 655 in ten months. A 50-year run of each universe stayed between 0.3x and 3x of the usual prices; Lean runs its mines and wells down and metals roughly double.
-- **Not yet:** companies' earnings do not follow the world; no jobs, wages, homes or regions; money is not yet conserved between buyers and sellers.
+- **Not yet:** no jobs, wages, homes or regions; money is not yet conserved between buyers and sellers.
 
 Answers to section 7: two modes, and the universe is set or default (questions 1 and 4). Still open: 2 (formula first is what was built), 3 (one world pool is what was built), 5.
+
+## 9. Company earnings (step 2, 2026-12-27)
+
+All links and numbers here are ours, chosen to be simple; change them as play shows.
+
+| Industry | Follows | Better when |
+|---|---|---|
+| Mining | gold and silver (sells) | dear |
+| Food | wheat and corn (buys) | cheap |
+| Shipping, Utilities | crude oil (burns) | cheap |
+| Household goods, Textiles, Software | nothing modelled yet | |
+| Banks, insurers, funds | not tested | |
+
+- **Custom only:** each month an industrial's earnings change by up to 0.5% of its book value, in step with how far the prices are from usual. Classic earnings are unchanged.
+- **Screen:** Industry Projection shows the price, whether it is better than three months ago, and the monthly effect.
+- **Search:** `Supply/demand up` keeps industrials whose situation beats three months ago (the reference help says banks, insurers and holding companies are not tested). Works in both modes.
+- **Seen in a 40-year run:** in Lean, where metals stay about twice as dear, miners' book values end about three times Classic's; in Earth they end about a quarter higher. Food firms end about a tenth lower.
+- **Not yet:** volume (a miner with a run-down mine sells less), wages, jobs, homes, regions.
