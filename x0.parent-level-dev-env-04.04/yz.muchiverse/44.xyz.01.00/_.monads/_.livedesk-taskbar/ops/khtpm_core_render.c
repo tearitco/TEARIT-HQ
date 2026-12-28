@@ -16867,6 +16867,8 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                     system(cmd);
                     return;
                 }
+                /* A right press on the BOARD CANVAS of a pchq-board window that is not the nav item "view" is the board's own click: it was already published above (canvas_click.txt and the CANVAS_CLICK log line), the painter names the entity under it (pick.txt) and the game driver answers with the in-canvas ctx overlay. It must never fall through to the LyfeDesk "empty click" menu (owner 2026-12-28). Generic: no project name. */
+                if (!hit && strstr(g_chtpm_path, "pchq-board.xhtpm") && kh_canvas_hit(ev->xbutton.x, ev->xbutton.y)) return;
                 kh_open_cli_io_context_menu(hit, ev->xbutton.x, ev->xbutton.y);
                 return;
             }
