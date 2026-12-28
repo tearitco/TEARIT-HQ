@@ -205,3 +205,6 @@ Company link (2026-12-27): dsr_indx in dsr_core.h maps Mining to gold and silver
 
 ## Choosing how much (2026-12-28)
 Buy Stock opens `report-buy`: `buy-1/5/10/25/50` (percent of the company) and `buy-0` (most cash pays for). Over 5% the row carries an offer price 5% to 15% above market (steps ours). Sell Stock: `sell-25/50/100` of your holding. Borrow and Repay Loan: `borrow-25/50/100` of the line, `repay-25/50/100`. One order is one transaction. `buy`, `sell`, `borrow`, `repay` (fixed step) remain for tests.
+
+## New game setup (2026-12-28)
+Game Options, New Game Setup (`report-setup`): `setup-players` (default, 0, 1, 2), `setup-cash` (default, 1,000, 100,000, 1,000,000), `setup-years` (no end, 1, 5, 10, 20, 35), `setup-level` (1 to 4), then New Game. Rows SETUP| (kept) and GAME| (that game). Each level above 1 adds 1% to loan rates and 2% to a public offer premium (ours). When the years run out every move is refused until a new game.

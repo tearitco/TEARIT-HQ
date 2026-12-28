@@ -118,6 +118,15 @@ int main(int argc, char **argv) {
             if (!why) snprintf(row, sizeof(row), "%s|%d", load ? "LOADED" : "SAVED", k);
         }
     }
+    else if (!strncmp(verb, "setup-", 6)) {      /* what the next new game starts with */
+        int b = d.su_bots, y = d.su_years, lv = d.su_level ? d.su_level : 1; long long m = d.su_cash;
+        if (!strcmp(verb + 6, "players")) b = b < 0 ? 0 : b >= DSR_BOTS ? -1 : b + 1;
+        else if (!strcmp(verb + 6, "cash")) { static const long long cash[] = {0, 100000, 10000000, 100000000}; int k = 0; while (k < 3 && cash[k] != m) k++; m = cash[(k + 1) % 4]; }
+        else if (!strcmp(verb + 6, "years")) { static const int yr[] = {0, 1, 5, 10, 20, 35}; int k = 0; while (k < 5 && yr[k] != y) k++; y = yr[(k + 1) % 6]; }
+        else if (!strcmp(verb + 6, "level")) lv = lv % 4 + 1;
+        else why = "No such setting.";
+        if (!why) snprintf(row, sizeof(row), "SETUP|%d|%lld|%d|%d", b, m, y, lv);
+    }
     else if (!strcmp(verb, "econ-people") || !strcmp(verb, "econ-resources")) {      /* step through: the universe's own figure, then these percents */
         static const int people[] = {50, 100, 150, 200, 300}, resources[] = {25, 50, 100, 200, 400};
         int pp = d.pop_next, rp = d.res_next, *v = verb[5] == 'p' ? &pp : &rp; const int *steps = verb[5] == 'p' ? people : resources;
@@ -321,7 +330,7 @@ int main(int argc, char **argv) {
         if (k > d.n) why = "No company is at or below book value this month."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
     }
     else if (!strcmp(verb, "buy")) { if (c->held + dsr_botheld(c) + d.lot > c->shares) why = "No shares are on offer."; else if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
-    else if (!strncmp(verb, "buy-", 4)) { int pct = atoi(verb + 4); long long q = dsr_buyqty(&d, c, pct), px = dsr_offerpx(c, q);
+    else if (!strncmp(verb, "buy-", 4)) { int pct = atoi(verb + 4); long long q = dsr_buyqty(&d, c, pct), px = dsr_offerpx(c, q, d.level);
         if (q <= 0) why = pct ? "No shares are on offer." : "Not enough cash for one share."; else if (d.cash < dsr_cost(&d, q, px)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, q, px); }
     else if (!strncmp(verb, "sell-", 5)) { long long q = c->held * atoi(verb + 5) / 100; if (q <= 0) why = "You hold no shares of this company."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, q, c->price); }
     else if (!strncmp(verb, "borrow-", 7)) { long long v = dsr_room(&d) * atoi(verb + 7) / 100; if (v <= 0) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", v); }
@@ -336,6 +345,9 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "month")) snprintf(row, sizeof(row), "TICK|%lld", d.month + 1);
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
     if (d.out && !why && !dsr_stays(row)) why = "You are bankrupt. File: Restart, or Open a saved game.";
+    if (!why && dsr_gameover(&d) && !dsr_stays(row)) why = "The game is over. File: Restart, or Open a saved game.";
+    if (!why && !strcmp(verb, "new") && (d.su_bots >= 0 || d.su_cash || d.su_years || d.su_level > 1)) {
+        size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nGAME|%d|%lld|%d|%d", d.su_bots, d.su_cash, d.su_years, d.su_level ? d.su_level : 1); }
     if (!why && !strcmp(verb, "new") && d.econ_next) {      /* the world is written into the new game's ledger, after NEW */
         char up[4096]; size_t l = strlen(row); snprintf(up, sizeof(up), "%s/universe.pdl", pkg); row[l++] = '\n';
         if (!wb_universe_rows(up, d.uni_next, d.pop_next, d.res_next, row + l, sizeof(row) - l)) why = "universe.pdl is missing or incomplete.";
