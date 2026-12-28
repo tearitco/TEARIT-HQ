@@ -1,4 +1,4 @@
-RUN | 2026-12-27 16:18 | state=all | actions=233
+RUN | 2026-12-27 17:04 | state=all | actions=247
 REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -137,8 +137,10 @@ TEST | fresh | lbo | REFUSED | dsr_op: You need control: 20% and more than anyon
 TEST | fresh | sell-assets | REFUSED | dsr_op: Pick a company you control.  
 TEST | fresh | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | fresh | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | fresh | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | fresh | report-merge | OK | REPORT merge  
 TEST | fresh | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | fresh | report-cwrite | OK | REPORT cwrite  
+TEST | fresh | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | fresh | report-research | OK | REPORT research  
 TEST | fresh | report-profile | OK | REPORT profile  
 TEST | fresh | report-earnings | OK | REPORT earnings  
@@ -194,6 +196,18 @@ TEST | fresh | wcall-12 | OK | OPTW NIMB C 12 2450 287 10
 TEST | fresh | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
 TEST | fresh | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | fresh | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | fresh | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | fresh | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | fresh | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | fresh | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | fresh | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | fresh | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | fresh | call-1 | OK | OPT NIMB C 1 2450 50 10  
 TEST | fresh | call-3 | OK | OPT NIMB C 3 2450 119 10  
 TEST | fresh | call-6 | OK | OPT NIMB C 6 2450 192 10  
@@ -371,8 +385,10 @@ TEST | control | lbo | OK | LBO NIMB
 TEST | control | sell-assets | OK | CASSET NIMB  
 TEST | control | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | control | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | control | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | control | report-merge | OK | REPORT merge  
 TEST | control | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | control | report-cwrite | OK | REPORT cwrite  
+TEST | control | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | control | report-research | OK | REPORT research  
 TEST | control | report-profile | OK | REPORT profile  
 TEST | control | report-earnings | OK | REPORT earnings  
@@ -428,6 +444,18 @@ TEST | control | wcall-12 | OK | OPTW NIMB C 12 2450 287 10
 TEST | control | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
 TEST | control | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | control | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | control | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | control | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | control | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | control | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | control | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | control | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | control | call-1 | OK | OPT NIMB C 1 2450 50 10  
 TEST | control | call-3 | OK | OPT NIMB C 3 2450 119 10  
 TEST | control | call-6 | OK | OPT NIMB C 6 2450 192 10  
@@ -605,8 +633,10 @@ TEST | month3 | lbo | OK | LBO NIMB
 TEST | month3 | sell-assets | OK | CASSET NIMB  
 TEST | month3 | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | month3 | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | month3 | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | month3 | report-merge | OK | REPORT merge  
 TEST | month3 | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | month3 | report-cwrite | OK | REPORT cwrite  
+TEST | month3 | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | month3 | report-research | OK | REPORT research  
 TEST | month3 | report-profile | OK | REPORT profile  
 TEST | month3 | report-earnings | OK | REPORT earnings  
@@ -662,6 +692,18 @@ TEST | month3 | wcall-12 | OK | OPTW NIMB C 12 2495 292 10
 TEST | month3 | wput-12 | OK | OPTW NIMB P 12 2495 292 10  
 TEST | month3 | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | month3 | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | month3 | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | month3 | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | month3 | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | month3 | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | month3 | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | month3 | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | month3 | call-1 | OK | OPT NIMB C 1 2495 51 10  
 TEST | month3 | call-3 | OK | OPT NIMB C 3 2495 121 10  
 TEST | month3 | call-6 | OK | OPT NIMB C 6 2495 195 10  
@@ -839,8 +881,10 @@ TEST | quarter | lbo | OK | LBO NIMB
 TEST | quarter | sell-assets | OK | CASSET NIMB  
 TEST | quarter | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | quarter | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | quarter | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | quarter | report-merge | OK | REPORT merge  
 TEST | quarter | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | quarter | report-cwrite | OK | REPORT cwrite  
+TEST | quarter | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | quarter | report-research | OK | REPORT research  
 TEST | quarter | report-profile | OK | REPORT profile  
 TEST | quarter | report-earnings | OK | REPORT earnings  
@@ -896,6 +940,18 @@ TEST | quarter | wcall-12 | OK | OPTW NIMB C 12 2620 307 10
 TEST | quarter | wput-12 | OK | OPTW NIMB P 12 2620 307 10  
 TEST | quarter | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | quarter | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | quarter | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | quarter | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | quarter | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | quarter | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | quarter | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | quarter | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | quarter | call-1 | OK | OPT NIMB C 1 2620 54 10  
 TEST | quarter | call-3 | OK | OPT NIMB C 3 2620 127 10  
 TEST | quarter | call-6 | OK | OPT NIMB C 6 2620 205 10  
@@ -1073,8 +1129,10 @@ TEST | longrun | lbo | OK | LBO NIMB
 TEST | longrun | sell-assets | OK | CASSET NIMB  
 TEST | longrun | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | longrun | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | longrun | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | longrun | report-merge | OK | REPORT merge  
 TEST | longrun | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | longrun | report-cwrite | OK | REPORT cwrite  
+TEST | longrun | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | longrun | report-research | OK | REPORT research  
 TEST | longrun | report-profile | OK | REPORT profile  
 TEST | longrun | report-earnings | OK | REPORT earnings  
@@ -1130,6 +1188,18 @@ TEST | longrun | wcall-12 | OK | OPTW NIMB C 12 2546 298 10
 TEST | longrun | wput-12 | OK | OPTW NIMB P 12 2546 298 10  
 TEST | longrun | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | longrun | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | longrun | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | longrun | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | longrun | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | longrun | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | longrun | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | longrun | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | longrun | call-1 | OK | OPT NIMB C 1 2546 52 10  
 TEST | longrun | call-3 | OK | OPT NIMB C 3 2546 124 10  
 TEST | longrun | call-6 | OK | OPT NIMB C 6 2546 199 10  
@@ -1307,8 +1377,10 @@ TEST | debt | lbo | OK | LBO NIMB
 TEST | debt | sell-assets | OK | CASSET NIMB  
 TEST | debt | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | debt | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | debt | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | debt | report-merge | OK | REPORT merge  
 TEST | debt | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | debt | report-cwrite | OK | REPORT cwrite  
+TEST | debt | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | debt | report-research | OK | REPORT research  
 TEST | debt | report-profile | OK | REPORT profile  
 TEST | debt | report-earnings | OK | REPORT earnings  
@@ -1364,6 +1436,18 @@ TEST | debt | wcall-12 | OK | OPTW NIMB C 12 2424 284 10
 TEST | debt | wput-12 | OK | OPTW NIMB P 12 2424 284 10  
 TEST | debt | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | debt | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | debt | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | debt | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | debt | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | debt | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | debt | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | debt | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | debt | call-1 | OK | OPT NIMB C 1 2424 50 10  
 TEST | debt | call-3 | OK | OPT NIMB C 3 2424 118 10  
 TEST | debt | call-6 | OK | OPT NIMB C 6 2424 190 10  
@@ -1541,8 +1625,10 @@ TEST | bank | lbo | REFUSED | dsr_op: A bank or insurer needs an A rating to buy
 TEST | bank | sell-assets | REFUSED | dsr_op: Banks and insurers have no business assets to sell.  
 TEST | bank | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | bank | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | bank | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bank | report-merge | OK | REPORT merge  
 TEST | bank | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bank | report-cwrite | OK | REPORT cwrite  
+TEST | bank | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | bank | report-research | OK | REPORT research  
 TEST | bank | report-profile | OK | REPORT profile  
 TEST | bank | report-earnings | OK | REPORT earnings  
@@ -1598,6 +1684,18 @@ TEST | bank | wcall-12 | OK | OPTW HOLW C 12 2050 240 10
 TEST | bank | wput-12 | OK | OPTW HOLW P 12 2050 240 10  
 TEST | bank | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | bank | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | bank | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bank | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bank | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bank | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bank | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bank | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | bank | call-1 | OK | OPT HOLW C 1 2050 42 10  
 TEST | bank | call-3 | OK | OPT HOLW C 3 2050 100 10  
 TEST | bank | call-6 | OK | OPT HOLW C 6 2050 160 10  
@@ -1775,8 +1873,10 @@ TEST | insurer | lbo | REFUSED | dsr_op: A bank or insurer needs an A rating to 
 TEST | insurer | sell-assets | REFUSED | dsr_op: Banks and insurers have no business assets to sell.  
 TEST | insurer | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | insurer | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | insurer | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | insurer | report-merge | OK | REPORT merge  
 TEST | insurer | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | insurer | report-cwrite | OK | REPORT cwrite  
+TEST | insurer | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | insurer | report-research | OK | REPORT research  
 TEST | insurer | report-profile | OK | REPORT profile  
 TEST | insurer | report-earnings | OK | REPORT earnings  
@@ -1832,6 +1932,18 @@ TEST | insurer | wcall-12 | OK | OPTW BRAM C 12 3300 387 10
 TEST | insurer | wput-12 | OK | OPTW BRAM P 12 3300 387 10  
 TEST | insurer | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | insurer | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | insurer | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | insurer | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | insurer | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | insurer | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | insurer | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | insurer | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | insurer | call-1 | OK | OPT BRAM C 1 3300 68 10  
 TEST | insurer | call-3 | OK | OPT BRAM C 3 3300 161 10  
 TEST | insurer | call-6 | OK | OPT BRAM C 6 3300 258 10  
@@ -2009,8 +2121,10 @@ TEST | second | lbo | REFUSED | dsr_op: You need control: 20% and more than anyo
 TEST | second | sell-assets | OK | CASSET NIMB  
 TEST | second | cbuy | OK | CBUY NIMB KILN  
 TEST | second | csell | REFUSED | dsr_op: It holds none of that stock.  
-TEST | second | merge | OK | MERGE NIMB KILN  
+TEST | second | report-merge | OK | REPORT merge  
 TEST | second | green | REFUSED | dsr_op: That company holds none of its stock, or is yours.  
+TEST | second | report-cwrite | OK | REPORT cwrite  
+TEST | second | cback | REFUSED | dsr_op: It has sold no options on this company.  
 TEST | second | report-research | OK | REPORT research  
 TEST | second | report-profile | OK | REPORT profile  
 TEST | second | report-earnings | OK | REPORT earnings  
@@ -2066,6 +2180,18 @@ TEST | second | wcall-12 | OK | OPTW KILN C 12 810 95 10
 TEST | second | wput-12 | OK | OPTW KILN P 12 810 95 10  
 TEST | second | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | second | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | second | merge-10 | OK | MERGE NIMB KILN 10  
+TEST | second | merge-25 | OK | MERGE NIMB KILN 25  
+TEST | second | merge-50 | OK | MERGE NIMB KILN 50  
+TEST | second | merge-100 | OK | MERGE NIMB KILN 100  
+TEST | second | cw-call-1 | OK | CWRITE NIMB KILN C 1 810 16 10  
+TEST | second | cw-put-1 | OK | CWRITE NIMB KILN P 1 810 16 10  
+TEST | second | cw-call-3 | OK | CWRITE NIMB KILN C 3 810 39 10  
+TEST | second | cw-put-3 | OK | CWRITE NIMB KILN P 3 810 39 10  
+TEST | second | cw-call-6 | OK | CWRITE NIMB KILN C 6 810 63 10  
+TEST | second | cw-put-6 | OK | CWRITE NIMB KILN P 6 810 63 10  
+TEST | second | cw-call-12 | OK | CWRITE NIMB KILN C 12 810 95 10  
+TEST | second | cw-put-12 | OK | CWRITE NIMB KILN P 12 810 95 10  
 TEST | second | call-1 | OK | OPT KILN C 1 810 16 10  
 TEST | second | call-3 | OK | OPT KILN C 3 810 39 10  
 TEST | second | call-6 | OK | OPT KILN C 6 810 63 10  
@@ -2243,8 +2369,10 @@ TEST | broke | lbo | REFUSED | dsr_op: You need control: 20% and more than anyon
 TEST | broke | sell-assets | REFUSED | dsr_op: Pick a company you control.  
 TEST | broke | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | broke | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | broke | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | broke | report-merge | OK | REPORT merge  
 TEST | broke | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | broke | report-cwrite | OK | REPORT cwrite  
+TEST | broke | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | broke | report-research | OK | REPORT research  
 TEST | broke | report-profile | OK | REPORT profile  
 TEST | broke | report-earnings | OK | REPORT earnings  
@@ -2300,6 +2428,18 @@ TEST | broke | wcall-12 | REFUSED | dsr_op: Your short options would pass twice 
 TEST | broke | wput-12 | REFUSED | dsr_op: Your short options would pass twice your net worth.  
 TEST | broke | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | broke | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | broke | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | broke | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | broke | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | broke | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | broke | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | broke | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | broke | call-1 | REFUSED | dsr_op: Not enough cash for those options.  
 TEST | broke | call-3 | REFUSED | dsr_op: Not enough cash for those options.  
 TEST | broke | call-6 | REFUSED | dsr_op: Not enough cash for those options.  
@@ -2477,8 +2617,10 @@ TEST | rich | lbo | OK | LBO NIMB
 TEST | rich | sell-assets | OK | CASSET NIMB  
 TEST | rich | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | rich | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | rich | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | rich | report-merge | OK | REPORT merge  
 TEST | rich | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | rich | report-cwrite | OK | REPORT cwrite  
+TEST | rich | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | rich | report-research | OK | REPORT research  
 TEST | rich | report-profile | OK | REPORT profile  
 TEST | rich | report-earnings | OK | REPORT earnings  
@@ -2534,6 +2676,18 @@ TEST | rich | wcall-12 | OK | OPTW NIMB C 12 2469 289 10
 TEST | rich | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
 TEST | rich | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | rich | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | rich | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | rich | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | rich | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | rich | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | rich | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | rich | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | rich | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | rich | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | rich | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -2711,8 +2865,10 @@ TEST | wholly | lbo | REFUSED | dsr_op: The public has too few shares left.
 TEST | wholly | sell-assets | OK | CASSET NIMB  
 TEST | wholly | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | wholly | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | wholly | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | wholly | report-merge | OK | REPORT merge  
 TEST | wholly | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | wholly | report-cwrite | OK | REPORT cwrite  
+TEST | wholly | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | wholly | report-research | OK | REPORT research  
 TEST | wholly | report-profile | OK | REPORT profile  
 TEST | wholly | report-earnings | OK | REPORT earnings  
@@ -2768,6 +2924,18 @@ TEST | wholly | wcall-12 | OK | OPTW NIMB C 12 2466 289 10
 TEST | wholly | wput-12 | OK | OPTW NIMB P 12 2466 289 10  
 TEST | wholly | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | wholly | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | wholly | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | wholly | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | wholly | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | wholly | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | wholly | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | wholly | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | wholly | call-1 | OK | OPT NIMB C 1 2466 51 10  
 TEST | wholly | call-3 | OK | OPT NIMB C 3 2466 120 10  
 TEST | wholly | call-6 | OK | OPT NIMB C 6 2466 193 10  
@@ -2842,12 +3010,12 @@ TEST | subsidiary | saveas-50 | OK | SAVED 50
 TEST | subsidiary | load-1 | OK | LOADED 1  
 TEST | subsidiary | load-50 | OK | LOADED 50  
 TEST | subsidiary | load-before | OK | LOADED -1  
-TEST | subsidiary | swap-p-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | swap-p-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | swap-l-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | swap-p-r | OK | SWAP PEPR p 1 2900000 725  
+TEST | subsidiary | swap-p-p | OK | SWAP PEPR p 0 2900000 725  
+TEST | subsidiary | swap-l-r | OK | SWAP PEPR l 1 2900000 725  
+TEST | subsidiary | swap-l-p | OK | SWAP PEPR l 0 2900000 725  
+TEST | subsidiary | swap-s-r | OK | SWAP PEPR s 1 2900000 650  
+TEST | subsidiary | swap-s-p | OK | SWAP PEPR s 0 2900000 650  
 TEST | subsidiary | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | subsidiary | sweep | OK | SWEEP 1  
 TEST | subsidiary | look | OK | LOOK 2  
@@ -2888,38 +3056,38 @@ TEST | subsidiary | filt-11 | OK | FILT 11
 TEST | subsidiary | filt-7 | OK | FILT 7  
 TEST | subsidiary | report-results | OK | REPORT results  
 TEST | subsidiary | filt-x | OK | FILT -1  
-TEST | subsidiary | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
 TEST | subsidiary | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
-TEST | subsidiary | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | sale-assets | OK | OASSET PEPR  
+TEST | subsidiary | split-2 | OK | SPLIT PEPR 2  
+TEST | subsidiary | split-4 | OK | SPLIT PEPR 4  
+TEST | subsidiary | rsplit-10 | OK | SPLIT PEPR -10  
 TEST | subsidiary | prepay | OK | PREPAY 100000  
-TEST | subsidiary | advance | REFUSED | dsr_op: You can lend only to a company you control.  
+TEST | subsidiary | advance | OK | ADV PEPR 100000  
 TEST | subsidiary | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | subsidiary | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
-TEST | subsidiary | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | mgt-elect | OK | MGT PEPR ceo 1  
+TEST | subsidiary | mgt-resign | OK | MGT PEPR ceo 0  
+TEST | subsidiary | mgt-div | OK | MGT PEPR div 50  
+TEST | subsidiary | mgt-prod | OK | MGT PEPR prod 2  
+TEST | subsidiary | mgt-growth | OK | MGT PEPR growth 5  
+TEST | subsidiary | mgt-fire | OK | FIRE PEPR  
+TEST | subsidiary | pilot | OK | PILOT PEPR  
 TEST | subsidiary | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | subsidiary | fin-startup | OK | STARTUP 200000  
 TEST | subsidiary | fin-bank | OK | STARTUP 2000000 1  
 TEST | subsidiary | fin-insurer | OK | STARTUP 2000000 2  
-TEST | subsidiary | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | offer-ipo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | fin-contrib | OK | CONTRIB PEPR 100000  
+TEST | subsidiary | offer-ipo | OK | OFFER PEPR 0 100000  
 TEST | subsidiary | report-private | OK | REPORT private  
-TEST | subsidiary | fin-bonds | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | fin-bonds-big | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | fin-bonds | OK | ISSUE PEPR 725000 900  
+TEST | subsidiary | fin-bonds-big | OK | ISSUE PEPR 1450000 1200  
 TEST | subsidiary | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
-TEST | subsidiary | fin-xdiv | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | fin-xdiv | OK | XDIV PEPR 100  
 TEST | subsidiary | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
 TEST | subsidiary | report-liquidate | OK | REPORT liquidate  
-TEST | subsidiary | fin-spin | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | ot-lawsuit | OK | SUE PEPR 100000  
+TEST | subsidiary | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | subsidiary | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
 TEST | subsidiary | rumor | OK | RUMOR PEPR  
 TEST | subsidiary | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
 TEST | subsidiary | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
@@ -2927,13 +3095,13 @@ TEST | subsidiary | report-loans | OK | REPORT loans
 TEST | subsidiary | change-bank | OK | LENDER STON  
 TEST | subsidiary | report-swaps | OK | REPORT swaps  
 TEST | subsidiary | report-forsale | OK | REPORT forsale  
-TEST | subsidiary | ot-less | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | ot-more | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | offer-you | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | offer-out | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | fin-liquidate | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | mgt-restruct | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | antitrust | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | subsidiary | ot-less | OK | RESERVE PEPR 3  
+TEST | subsidiary | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | subsidiary | offer-you | OK | OFFER PEPR 1 100000  
+TEST | subsidiary | offer-out | OK | OFFER PEPR 0 100000  
+TEST | subsidiary | fin-liquidate | OK | LIQUIDATE PEPR 1  
+TEST | subsidiary | mgt-restruct | OK | RESTRUCT PEPR 10  
+TEST | subsidiary | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
 TEST | subsidiary | report-goods | OK | REPORT goods  
 TEST | subsidiary | report-opt | OK | REPORT opt  
 TEST | subsidiary | report-fut | OK | REPORT fut  
@@ -2941,12 +3109,14 @@ TEST | subsidiary | bond-buy | REFUSED | dsr_op: This company has no bonds.
 TEST | subsidiary | bond-sell | REFUSED | dsr_op: This company has no bonds.  
 TEST | subsidiary | short | OK | SHORT PEPR 100  
 TEST | subsidiary | cover | REFUSED | dsr_op: You are not short this company.  
-TEST | subsidiary | lbo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | subsidiary | sell-assets | OK | CASSET NIMB  
+TEST | subsidiary | lbo | OK | LBO PEPR  
+TEST | subsidiary | sell-assets | OK | CASSET PEPR  
 TEST | subsidiary | cbuy | REFUSED | dsr_op: The buying company has not the cash.  
 TEST | subsidiary | csell | OK | CSELL NIMB PEPR  
-TEST | subsidiary | merge | OK | MERGE NIMB PEPR  
+TEST | subsidiary | report-merge | OK | REPORT merge  
 TEST | subsidiary | green | REFUSED | dsr_op: That company holds none of its stock, or is yours.  
+TEST | subsidiary | report-cwrite | OK | REPORT cwrite  
+TEST | subsidiary | cback | REFUSED | dsr_op: It has sold no options on this company.  
 TEST | subsidiary | report-research | OK | REPORT research  
 TEST | subsidiary | report-profile | OK | REPORT profile  
 TEST | subsidiary | report-earnings | OK | REPORT earnings  
@@ -2976,7 +3146,7 @@ TEST | subsidiary | loan-b-3 | REFUSED | dsr_op: That company does not hold loan
 TEST | subsidiary | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
 TEST | subsidiary | report-lcall | OK | REPORT lcall  
 TEST | subsidiary | report-lfreeze | OK | REPORT lfreeze  
-TEST | subsidiary | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | subsidiary | buy-assets | OK | ASSET PEPR 1  
 TEST | subsidiary | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | subsidiary | abuy-0 | OK | ABUY 0 10 7849  
 TEST | subsidiary | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
@@ -2992,16 +3162,28 @@ TEST | subsidiary | abuy-5 | OK | ABUY 5 1 96551
 TEST | subsidiary | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | subsidiary | abuy-6 | OK | ABUY 6 1 98500  
 TEST | subsidiary | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | subsidiary | wcall-1 | OK | OPTW PEPR C 1 4209 87 10  
+TEST | subsidiary | wcall-1 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | subsidiary | wput-1 | OK | OPTW PEPR P 1 4209 87 10  
-TEST | subsidiary | wcall-3 | OK | OPTW PEPR C 3 4209 205 10  
+TEST | subsidiary | wcall-3 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | subsidiary | wput-3 | OK | OPTW PEPR P 3 4209 205 10  
-TEST | subsidiary | wcall-6 | OK | OPTW PEPR C 6 4209 329 10  
+TEST | subsidiary | wcall-6 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | subsidiary | wput-6 | OK | OPTW PEPR P 6 4209 329 10  
-TEST | subsidiary | wcall-12 | OK | OPTW PEPR C 12 4209 494 10  
+TEST | subsidiary | wcall-12 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | subsidiary | wput-12 | OK | OPTW PEPR P 12 4209 494 10  
 TEST | subsidiary | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | subsidiary | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | subsidiary | merge-10 | REFUSED | dsr_op: You control the target: only a fair offer, near 25 or 30 percent.  
+TEST | subsidiary | merge-25 | OK | MERGE NIMB PEPR 25  
+TEST | subsidiary | merge-50 | REFUSED | dsr_op: You control the target: only a fair offer, near 25 or 30 percent.  
+TEST | subsidiary | merge-100 | REFUSED | dsr_op: You control the target: only a fair offer, near 25 or 30 percent.  
+TEST | subsidiary | cw-call-1 | OK | CWRITE NIMB PEPR C 1 4209 87 10  
+TEST | subsidiary | cw-put-1 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | subsidiary | cw-call-3 | OK | CWRITE NIMB PEPR C 3 4209 205 10  
+TEST | subsidiary | cw-put-3 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | subsidiary | cw-call-6 | OK | CWRITE NIMB PEPR C 6 4209 329 10  
+TEST | subsidiary | cw-put-6 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | subsidiary | cw-call-12 | OK | CWRITE NIMB PEPR C 12 4209 494 10  
+TEST | subsidiary | cw-put-12 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
 TEST | subsidiary | call-1 | OK | OPT PEPR C 1 4209 87 10  
 TEST | subsidiary | call-3 | OK | OPT PEPR C 3 4209 205 10  
 TEST | subsidiary | call-6 | OK | OPT PEPR C 6 4209 329 10  
@@ -3179,8 +3361,10 @@ TEST | holdings | lbo | OK | LBO NIMB
 TEST | holdings | sell-assets | OK | CASSET NIMB  
 TEST | holdings | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | holdings | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | holdings | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | holdings | report-merge | OK | REPORT merge  
 TEST | holdings | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | holdings | report-cwrite | OK | REPORT cwrite  
+TEST | holdings | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | holdings | report-research | OK | REPORT research  
 TEST | holdings | report-profile | OK | REPORT profile  
 TEST | holdings | report-earnings | OK | REPORT earnings  
@@ -3236,6 +3420,18 @@ TEST | holdings | wcall-12 | OK | OPTW NIMB C 12 2466 289 10
 TEST | holdings | wput-12 | OK | OPTW NIMB P 12 2466 289 10  
 TEST | holdings | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | holdings | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | holdings | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | holdings | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | holdings | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | holdings | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | holdings | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | holdings | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | holdings | call-1 | OK | OPT NIMB C 1 2466 51 10  
 TEST | holdings | call-3 | OK | OPT NIMB C 3 2466 120 10  
 TEST | holdings | call-6 | OK | OPT NIMB C 6 2466 193 10  
@@ -3413,8 +3609,10 @@ TEST | shorted | lbo | REFUSED | dsr_op: You need control: 20% and more than any
 TEST | shorted | sell-assets | REFUSED | dsr_op: Pick a company you control.  
 TEST | shorted | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | shorted | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | shorted | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | shorted | report-merge | OK | REPORT merge  
 TEST | shorted | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | shorted | report-cwrite | OK | REPORT cwrite  
+TEST | shorted | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | shorted | report-research | OK | REPORT research  
 TEST | shorted | report-profile | OK | REPORT profile  
 TEST | shorted | report-earnings | OK | REPORT earnings  
@@ -3470,6 +3668,18 @@ TEST | shorted | wcall-12 | OK | OPTW NIMB C 12 2450 287 10
 TEST | shorted | wput-12 | OK | OPTW NIMB P 12 2450 287 10  
 TEST | shorted | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | shorted | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | shorted | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | shorted | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | shorted | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | shorted | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | shorted | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | shorted | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | shorted | call-1 | OK | OPT NIMB C 1 2450 50 10  
 TEST | shorted | call-3 | OK | OPT NIMB C 3 2450 119 10  
 TEST | shorted | call-6 | OK | OPT NIMB C 6 2450 192 10  
@@ -3647,8 +3857,10 @@ TEST | lent | lbo | OK | LBO NIMB
 TEST | lent | sell-assets | OK | CASSET NIMB  
 TEST | lent | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | lent | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | lent | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | lent | report-merge | OK | REPORT merge  
 TEST | lent | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | lent | report-cwrite | OK | REPORT cwrite  
+TEST | lent | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | lent | report-research | OK | REPORT research  
 TEST | lent | report-profile | OK | REPORT profile  
 TEST | lent | report-earnings | OK | REPORT earnings  
@@ -3704,6 +3916,18 @@ TEST | lent | wcall-12 | OK | OPTW NIMB C 12 2469 289 10
 TEST | lent | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
 TEST | lent | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | lent | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | lent | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | lent | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | lent | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | lent | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | lent | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | lent | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | lent | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | lent | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | lent | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -3881,8 +4105,10 @@ TEST | bonds | lbo | OK | LBO NIMB
 TEST | bonds | sell-assets | OK | CASSET NIMB  
 TEST | bonds | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | bonds | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | bonds | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bonds | report-merge | OK | REPORT merge  
 TEST | bonds | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bonds | report-cwrite | OK | REPORT cwrite  
+TEST | bonds | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | bonds | report-research | OK | REPORT research  
 TEST | bonds | report-profile | OK | REPORT profile  
 TEST | bonds | report-earnings | OK | REPORT earnings  
@@ -3938,6 +4164,18 @@ TEST | bonds | wcall-12 | OK | OPTW NIMB C 12 2469 289 10
 TEST | bonds | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
 TEST | bonds | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | bonds | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | bonds | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bonds | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bonds | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bonds | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | bonds | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | bonds | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | bonds | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | bonds | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | bonds | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -4115,8 +4353,10 @@ TEST | tycoon | lbo | REFUSED | dsr_op: The public has too few shares left.
 TEST | tycoon | sell-assets | OK | CASSET TIDE  
 TEST | tycoon | cbuy | REFUSED | dsr_op: No shares are on offer.  
 TEST | tycoon | csell | REFUSED | dsr_op: It holds none of that stock.  
-TEST | tycoon | merge | OK | MERGE KILN TIDE  
+TEST | tycoon | report-merge | OK | REPORT merge  
 TEST | tycoon | green | REFUSED | dsr_op: That company holds none of its stock, or is yours.  
+TEST | tycoon | report-cwrite | OK | REPORT cwrite  
+TEST | tycoon | cback | REFUSED | dsr_op: It has sold no options on this company.  
 TEST | tycoon | report-research | OK | REPORT research  
 TEST | tycoon | report-profile | OK | REPORT profile  
 TEST | tycoon | report-earnings | OK | REPORT earnings  
@@ -4172,6 +4412,18 @@ TEST | tycoon | wcall-12 | OK | OPTW TIDE C 12 5423 636 10
 TEST | tycoon | wput-12 | OK | OPTW TIDE P 12 5423 636 10  
 TEST | tycoon | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | tycoon | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | tycoon | merge-10 | REFUSED | dsr_op: You control the target: only a fair offer, near 25 or 30 percent.  
+TEST | tycoon | merge-25 | REFUSED | dsr_op: The buying company cannot pay the merger fees.  
+TEST | tycoon | merge-50 | REFUSED | dsr_op: You control the target: only a fair offer, near 25 or 30 percent.  
+TEST | tycoon | merge-100 | REFUSED | dsr_op: You control the target: only a fair offer, near 25 or 30 percent.  
+TEST | tycoon | cw-call-1 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | tycoon | cw-put-1 | OK | CWRITE KILN TIDE P 1 5423 112 10  
+TEST | tycoon | cw-call-3 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | tycoon | cw-put-3 | OK | CWRITE KILN TIDE P 3 5423 264 10  
+TEST | tycoon | cw-call-6 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | tycoon | cw-put-6 | OK | CWRITE KILN TIDE P 6 5423 425 10  
+TEST | tycoon | cw-call-12 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | tycoon | cw-put-12 | OK | CWRITE KILN TIDE P 12 5423 636 10  
 TEST | tycoon | call-1 | OK | OPT TIDE C 1 5423 112 10  
 TEST | tycoon | call-3 | OK | OPT TIDE C 3 5423 264 10  
 TEST | tycoon | call-6 | OK | OPT TIDE C 6 5423 425 10  
@@ -4246,12 +4498,12 @@ TEST | taxfree | saveas-50 | OK | SAVED 50
 TEST | taxfree | load-1 | OK | LOADED 1  
 TEST | taxfree | load-50 | OK | LOADED 50  
 TEST | taxfree | load-before | OK | LOADED -1  
-TEST | taxfree | swap-p-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | swap-p-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | swap-l-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | swap-p-r | OK | SWAP PEPR p 1 2900000 725  
+TEST | taxfree | swap-p-p | OK | SWAP PEPR p 0 2900000 725  
+TEST | taxfree | swap-l-r | OK | SWAP PEPR l 1 2900000 725  
+TEST | taxfree | swap-l-p | OK | SWAP PEPR l 0 2900000 725  
+TEST | taxfree | swap-s-r | OK | SWAP PEPR s 1 2900000 650  
+TEST | taxfree | swap-s-p | OK | SWAP PEPR s 0 2900000 650  
 TEST | taxfree | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | taxfree | sweep | OK | SWEEP 1  
 TEST | taxfree | look | OK | LOOK 2  
@@ -4292,38 +4544,38 @@ TEST | taxfree | filt-11 | OK | FILT 11
 TEST | taxfree | filt-7 | OK | FILT 7  
 TEST | taxfree | report-results | OK | REPORT results  
 TEST | taxfree | filt-x | OK | FILT -1  
-TEST | taxfree | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
 TEST | taxfree | sale-stock | REFUSED | dsr_op: You hold no shares to offer.  
-TEST | taxfree | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | sale-assets | OK | OASSET PEPR  
+TEST | taxfree | split-2 | OK | SPLIT PEPR 2  
+TEST | taxfree | split-4 | OK | SPLIT PEPR 4  
+TEST | taxfree | rsplit-10 | OK | SPLIT PEPR -10  
 TEST | taxfree | prepay | OK | PREPAY 100000  
-TEST | taxfree | advance | REFUSED | dsr_op: You can lend only to a company you control.  
+TEST | taxfree | advance | OK | ADV PEPR 100000  
 TEST | taxfree | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | taxfree | sell | REFUSED | dsr_op: You do not hold enough shares to sell.  
-TEST | taxfree | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | mgt-div | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | mgt-prod | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | mgt-growth | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | mgt-elect | OK | MGT PEPR ceo 1  
+TEST | taxfree | mgt-resign | OK | MGT PEPR ceo 0  
+TEST | taxfree | mgt-div | OK | MGT PEPR div 50  
+TEST | taxfree | mgt-prod | OK | MGT PEPR prod 2  
+TEST | taxfree | mgt-growth | OK | MGT PEPR growth 5  
+TEST | taxfree | mgt-fire | OK | FIRE PEPR  
+TEST | taxfree | pilot | OK | PILOT PEPR  
 TEST | taxfree | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | taxfree | fin-startup | OK | STARTUP 200000  
 TEST | taxfree | fin-bank | OK | STARTUP 2000000 1  
 TEST | taxfree | fin-insurer | OK | STARTUP 2000000 2  
-TEST | taxfree | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | offer-ipo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | fin-contrib | OK | CONTRIB PEPR 100000  
+TEST | taxfree | offer-ipo | OK | OFFER PEPR 0 100000  
 TEST | taxfree | report-private | OK | REPORT private  
-TEST | taxfree | fin-bonds | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | fin-bonds-big | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | fin-bonds | OK | ISSUE PEPR 725000 900  
+TEST | taxfree | fin-bonds-big | OK | ISSUE PEPR 1450000 1200  
 TEST | taxfree | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
-TEST | taxfree | fin-xdiv | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | fin-xdiv | OK | XDIV PEPR 100  
 TEST | taxfree | fin-taxfree | OK | TFLIQ PEPR  
 TEST | taxfree | report-liquidate | OK | REPORT liquidate  
-TEST | taxfree | fin-spin | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | ot-lawsuit | OK | SUE PEPR 100000  
+TEST | taxfree | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | taxfree | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
 TEST | taxfree | rumor | OK | RUMOR PEPR  
 TEST | taxfree | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
 TEST | taxfree | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
@@ -4331,13 +4583,13 @@ TEST | taxfree | report-loans | OK | REPORT loans
 TEST | taxfree | change-bank | OK | LENDER STON  
 TEST | taxfree | report-swaps | OK | REPORT swaps  
 TEST | taxfree | report-forsale | OK | REPORT forsale  
-TEST | taxfree | ot-less | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | ot-more | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | offer-you | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | offer-out | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | fin-liquidate | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | mgt-restruct | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | antitrust | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | taxfree | ot-less | OK | RESERVE PEPR 3  
+TEST | taxfree | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | taxfree | offer-you | OK | OFFER PEPR 1 100000  
+TEST | taxfree | offer-out | OK | OFFER PEPR 0 100000  
+TEST | taxfree | fin-liquidate | OK | LIQUIDATE PEPR 1  
+TEST | taxfree | mgt-restruct | OK | RESTRUCT PEPR 10  
+TEST | taxfree | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
 TEST | taxfree | report-goods | OK | REPORT goods  
 TEST | taxfree | report-opt | OK | REPORT opt  
 TEST | taxfree | report-fut | OK | REPORT fut  
@@ -4345,12 +4597,14 @@ TEST | taxfree | bond-buy | REFUSED | dsr_op: This company has no bonds.
 TEST | taxfree | bond-sell | REFUSED | dsr_op: This company has no bonds.  
 TEST | taxfree | short | REFUSED | dsr_op: No more of this stock can be borrowed.  
 TEST | taxfree | cover | REFUSED | dsr_op: You are not short this company.  
-TEST | taxfree | lbo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | taxfree | sell-assets | OK | CASSET NIMB  
+TEST | taxfree | lbo | REFUSED | dsr_op: The public has too few shares left.  
+TEST | taxfree | sell-assets | OK | CASSET PEPR  
 TEST | taxfree | cbuy | REFUSED | dsr_op: No shares are on offer.  
 TEST | taxfree | csell | OK | CSELL NIMB PEPR  
-TEST | taxfree | merge | REFUSED | dsr_op: It already owns all of it.  
+TEST | taxfree | report-merge | OK | REPORT merge  
 TEST | taxfree | green | REFUSED | dsr_op: That company holds none of its stock, or is yours.  
+TEST | taxfree | report-cwrite | OK | REPORT cwrite  
+TEST | taxfree | cback | REFUSED | dsr_op: It has sold no options on this company.  
 TEST | taxfree | report-research | OK | REPORT research  
 TEST | taxfree | report-profile | OK | REPORT profile  
 TEST | taxfree | report-earnings | OK | REPORT earnings  
@@ -4380,7 +4634,7 @@ TEST | taxfree | loan-b-3 | REFUSED | dsr_op: That company does not hold loans o
 TEST | taxfree | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
 TEST | taxfree | report-lcall | OK | REPORT lcall  
 TEST | taxfree | report-lfreeze | OK | REPORT lfreeze  
-TEST | taxfree | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | taxfree | buy-assets | OK | ASSET PEPR 1  
 TEST | taxfree | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
 TEST | taxfree | abuy-0 | OK | ABUY 0 10 7849  
 TEST | taxfree | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
@@ -4396,16 +4650,28 @@ TEST | taxfree | abuy-5 | OK | ABUY 5 1 96551
 TEST | taxfree | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | taxfree | abuy-6 | OK | ABUY 6 1 98500  
 TEST | taxfree | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | taxfree | wcall-1 | OK | OPTW PEPR C 1 4209 87 10  
+TEST | taxfree | wcall-1 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | taxfree | wput-1 | OK | OPTW PEPR P 1 4209 87 10  
-TEST | taxfree | wcall-3 | OK | OPTW PEPR C 3 4209 205 10  
+TEST | taxfree | wcall-3 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | taxfree | wput-3 | OK | OPTW PEPR P 3 4209 205 10  
-TEST | taxfree | wcall-6 | OK | OPTW PEPR C 6 4209 329 10  
+TEST | taxfree | wcall-6 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | taxfree | wput-6 | OK | OPTW PEPR P 6 4209 329 10  
-TEST | taxfree | wcall-12 | OK | OPTW PEPR C 12 4209 494 10  
+TEST | taxfree | wcall-12 | REFUSED | dsr_op: You control it: sell calls only against stock you hold yourself.  
 TEST | taxfree | wput-12 | OK | OPTW PEPR P 12 4209 494 10  
 TEST | taxfree | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | taxfree | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | taxfree | merge-10 | REFUSED | dsr_op: It already owns all of it.  
+TEST | taxfree | merge-25 | REFUSED | dsr_op: It already owns all of it.  
+TEST | taxfree | merge-50 | REFUSED | dsr_op: It already owns all of it.  
+TEST | taxfree | merge-100 | REFUSED | dsr_op: It already owns all of it.  
+TEST | taxfree | cw-call-1 | OK | CWRITE NIMB PEPR C 1 4209 87 10  
+TEST | taxfree | cw-put-1 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | taxfree | cw-call-3 | OK | CWRITE NIMB PEPR C 3 4209 205 10  
+TEST | taxfree | cw-put-3 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | taxfree | cw-call-6 | OK | CWRITE NIMB PEPR C 6 4209 329 10  
+TEST | taxfree | cw-put-6 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | taxfree | cw-call-12 | OK | CWRITE NIMB PEPR C 12 4209 494 10  
+TEST | taxfree | cw-put-12 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
 TEST | taxfree | call-1 | OK | OPT PEPR C 1 4209 87 10  
 TEST | taxfree | call-3 | OK | OPT PEPR C 3 4209 205 10  
 TEST | taxfree | call-6 | OK | OPT PEPR C 6 4209 329 10  
@@ -4581,10 +4847,12 @@ TEST | spin | short | REFUSED | dsr_op: No more of this stock can be borrowed.
 TEST | spin | cover | REFUSED | dsr_op: You are not short this company.  
 TEST | spin | lbo | REFUSED | dsr_op: The public has too few shares left.  
 TEST | spin | sell-assets | OK | CASSET NIMB  
-TEST | spin | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | spin | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | spin | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | spin | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | spin | cbuy | REFUSED | dsr_op: No shares are on offer.  
+TEST | spin | csell | REFUSED | dsr_op: It holds none of that stock.  
+TEST | spin | report-merge | OK | REPORT merge  
+TEST | spin | green | REFUSED | dsr_op: That company holds none of its stock, or is yours.  
+TEST | spin | report-cwrite | OK | REPORT cwrite  
+TEST | spin | cback | REFUSED | dsr_op: It has sold no options on this company.  
 TEST | spin | report-research | OK | REPORT research  
 TEST | spin | report-profile | OK | REPORT profile  
 TEST | spin | report-earnings | OK | REPORT earnings  
@@ -4640,6 +4908,18 @@ TEST | spin | wcall-12 | OK | OPTW NIMB C 12 2493 292 10
 TEST | spin | wput-12 | OK | OPTW NIMB P 12 2493 292 10  
 TEST | spin | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | spin | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | spin | merge-10 | REFUSED | dsr_op: They own stock in each other.  
+TEST | spin | merge-25 | REFUSED | dsr_op: They own stock in each other.  
+TEST | spin | merge-50 | REFUSED | dsr_op: They own stock in each other.  
+TEST | spin | merge-100 | REFUSED | dsr_op: They own stock in each other.  
+TEST | spin | cw-call-1 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | spin | cw-put-1 | OK | CWRITE PEPR NIMB P 1 2493 51 10  
+TEST | spin | cw-call-3 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | spin | cw-put-3 | OK | CWRITE PEPR NIMB P 3 2493 121 10  
+TEST | spin | cw-call-6 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | spin | cw-put-6 | OK | CWRITE PEPR NIMB P 6 2493 195 10  
+TEST | spin | cw-call-12 | REFUSED | dsr_op: You control it: only calls against stock the seller owns itself.  
+TEST | spin | cw-put-12 | OK | CWRITE PEPR NIMB P 12 2493 292 10  
 TEST | spin | call-1 | OK | OPT NIMB C 1 2493 51 10  
 TEST | spin | call-3 | OK | OPT NIMB C 3 2493 121 10  
 TEST | spin | call-6 | OK | OPT NIMB C 6 2493 195 10  
@@ -4817,8 +5097,10 @@ TEST | greenmail | lbo | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | greenmail | sell-assets | OK | CASSET NIMB  
 TEST | greenmail | cbuy | OK | CBUY NIMB PEPR  
 TEST | greenmail | csell | REFUSED | dsr_op: It holds none of that stock.  
-TEST | greenmail | merge | REFUSED | dsr_op: They own stock in each other.  
+TEST | greenmail | report-merge | OK | REPORT merge  
 TEST | greenmail | green | OK | GREEN NIMB PEPR  
+TEST | greenmail | report-cwrite | OK | REPORT cwrite  
+TEST | greenmail | cback | REFUSED | dsr_op: It has sold no options on this company.  
 TEST | greenmail | report-research | OK | REPORT research  
 TEST | greenmail | report-profile | OK | REPORT profile  
 TEST | greenmail | report-earnings | OK | REPORT earnings  
@@ -4874,6 +5156,18 @@ TEST | greenmail | wcall-12 | OK | OPTW PEPR C 12 4276 502 10
 TEST | greenmail | wput-12 | OK | OPTW PEPR P 12 4276 502 10  
 TEST | greenmail | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | greenmail | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | greenmail | merge-10 | REFUSED | dsr_op: They own stock in each other.  
+TEST | greenmail | merge-25 | REFUSED | dsr_op: They own stock in each other.  
+TEST | greenmail | merge-50 | REFUSED | dsr_op: They own stock in each other.  
+TEST | greenmail | merge-100 | REFUSED | dsr_op: They own stock in each other.  
+TEST | greenmail | cw-call-1 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-put-1 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-call-3 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-put-3 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-call-6 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-put-6 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-call-12 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
+TEST | greenmail | cw-put-12 | REFUSED | dsr_op: It needs a BBB credit rating to sell uncovered options.  
 TEST | greenmail | call-1 | OK | OPT PEPR C 1 4276 88 10  
 TEST | greenmail | call-3 | OK | OPT PEPR C 3 4276 208 10  
 TEST | greenmail | call-6 | OK | OPT PEPR C 6 4276 335 10  
@@ -5051,8 +5345,10 @@ TEST | antitrust | lbo | OK | LBO KILN
 TEST | antitrust | sell-assets | OK | CASSET KILN  
 TEST | antitrust | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | antitrust | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | antitrust | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | antitrust | report-merge | OK | REPORT merge  
 TEST | antitrust | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | antitrust | report-cwrite | OK | REPORT cwrite  
+TEST | antitrust | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | antitrust | report-research | OK | REPORT research  
 TEST | antitrust | report-profile | OK | REPORT profile  
 TEST | antitrust | report-earnings | OK | REPORT earnings  
@@ -5108,6 +5404,18 @@ TEST | antitrust | wcall-12 | OK | OPTW KILN C 12 826 96 10
 TEST | antitrust | wput-12 | OK | OPTW KILN P 12 826 96 10  
 TEST | antitrust | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | antitrust | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | antitrust | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | antitrust | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | antitrust | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | antitrust | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | antitrust | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | antitrust | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | antitrust | call-1 | OK | OPT KILN C 1 826 17 10  
 TEST | antitrust | call-3 | OK | OPT KILN C 3 826 40 10  
 TEST | antitrust | call-6 | OK | OPT KILN C 6 826 64 10  
@@ -5285,8 +5593,10 @@ TEST | reserve | lbo | REFUSED | dsr_op: The public has too few shares left.
 TEST | reserve | sell-assets | OK | CASSET NIMB  
 TEST | reserve | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | reserve | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | reserve | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | reserve | report-merge | OK | REPORT merge  
 TEST | reserve | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | reserve | report-cwrite | OK | REPORT cwrite  
+TEST | reserve | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | reserve | report-research | OK | REPORT research  
 TEST | reserve | report-profile | OK | REPORT profile  
 TEST | reserve | report-earnings | OK | REPORT earnings  
@@ -5342,6 +5652,18 @@ TEST | reserve | wcall-12 | OK | OPTW NIMB C 12 2466 289 10
 TEST | reserve | wput-12 | OK | OPTW NIMB P 12 2466 289 10  
 TEST | reserve | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | reserve | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | reserve | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | reserve | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | reserve | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | reserve | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | reserve | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | reserve | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | reserve | call-1 | OK | OPT NIMB C 1 2466 51 10  
 TEST | reserve | call-3 | OK | OPT NIMB C 3 2466 120 10  
 TEST | reserve | call-6 | OK | OPT NIMB C 6 2466 193 10  
@@ -5519,8 +5841,10 @@ TEST | putmoney | lbo | REFUSED | dsr_op: You need control: 20% and more than an
 TEST | putmoney | sell-assets | REFUSED | dsr_op: Pick a company you control.  
 TEST | putmoney | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | putmoney | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | putmoney | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | putmoney | report-merge | OK | REPORT merge  
 TEST | putmoney | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | putmoney | report-cwrite | OK | REPORT cwrite  
+TEST | putmoney | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | putmoney | report-research | OK | REPORT research  
 TEST | putmoney | report-profile | OK | REPORT profile  
 TEST | putmoney | report-earnings | OK | REPORT earnings  
@@ -5576,6 +5900,18 @@ TEST | putmoney | wcall-12 | OK | OPTW PEPR C 12 3966 465 10
 TEST | putmoney | wput-12 | OK | OPTW PEPR P 12 3966 465 10  
 TEST | putmoney | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | putmoney | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | putmoney | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | putmoney | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | putmoney | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | putmoney | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | putmoney | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | putmoney | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | putmoney | call-1 | OK | OPT PEPR C 1 3966 82 10  
 TEST | putmoney | call-3 | OK | OPT PEPR C 3 3966 193 10  
 TEST | putmoney | call-6 | OK | OPT PEPR C 6 3966 310 10  
@@ -5753,8 +6089,10 @@ TEST | switches | lbo | OK | LBO NIMB
 TEST | switches | sell-assets | OK | CASSET NIMB  
 TEST | switches | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | switches | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | switches | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | report-merge | OK | REPORT merge  
 TEST | switches | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | report-cwrite | OK | REPORT cwrite  
+TEST | switches | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | switches | report-research | OK | REPORT research  
 TEST | switches | report-profile | OK | REPORT profile  
 TEST | switches | report-earnings | OK | REPORT earnings  
@@ -5810,6 +6148,18 @@ TEST | switches | wcall-12 | OK | OPTW NIMB C 12 3008 353 10
 TEST | switches | wput-12 | OK | OPTW NIMB P 12 3008 353 10  
 TEST | switches | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | switches | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | switches | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | switches | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | switches | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | switches | call-1 | OK | OPT NIMB C 1 3008 62 10  
 TEST | switches | call-3 | OK | OPT NIMB C 3 3008 146 10  
 TEST | switches | call-6 | OK | OPT NIMB C 6 3008 235 10  
@@ -5987,8 +6337,10 @@ TEST | offers | lbo | OK | LBO NIMB
 TEST | offers | sell-assets | OK | CASSET NIMB  
 TEST | offers | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | offers | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | offers | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | report-merge | OK | REPORT merge  
 TEST | offers | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | report-cwrite | OK | REPORT cwrite  
+TEST | offers | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | offers | report-research | OK | REPORT research  
 TEST | offers | report-profile | OK | REPORT profile  
 TEST | offers | report-earnings | OK | REPORT earnings  
@@ -6044,6 +6396,18 @@ TEST | offers | wcall-12 | OK | OPTW NIMB C 12 2469 289 10
 TEST | offers | wput-12 | OK | OPTW NIMB P 12 2469 289 10  
 TEST | offers | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | offers | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | offers | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | offers | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | offers | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | offers | call-1 | OK | OPT NIMB C 1 2469 51 10  
 TEST | offers | call-3 | OK | OPT NIMB C 3 2469 120 10  
 TEST | offers | call-6 | OK | OPT NIMB C 6 2469 193 10  
@@ -6221,8 +6585,10 @@ TEST | written | lbo | OK | LBO NIMB
 TEST | written | sell-assets | OK | CASSET NIMB  
 TEST | written | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | written | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
-TEST | written | merge | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | report-merge | OK | REPORT merge  
 TEST | written | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | report-cwrite | OK | REPORT cwrite  
+TEST | written | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
 TEST | written | report-research | OK | REPORT research  
 TEST | written | report-profile | OK | REPORT profile  
 TEST | written | report-earnings | OK | REPORT earnings  
@@ -6278,6 +6644,18 @@ TEST | written | wcall-12 | OK | OPTW NIMB C 12 2441 286 10
 TEST | written | wput-12 | OK | OPTW NIMB P 12 2441 286 10  
 TEST | written | opt-cover-call | OK | OPTX 0 S  
 TEST | written | opt-cover-put | OK | OPTX 1 S  
+TEST | written | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | written | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | written | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | written | call-1 | OK | OPT NIMB C 1 2441 50 10  
 TEST | written | call-3 | OK | OPT NIMB C 3 2441 119 10  
 TEST | written | call-6 | OK | OPT NIMB C 6 2441 191 10  
@@ -6379,4 +6757,4 @@ MENU | show_st | Take Physical Delivery? | OK
 MENU | show_st | Stock Chart Size | OK
 MENU | show_st | AutoAdd To StreamList | OK
 MENU | show_st | AutoPilot | OK
-SUM | tests=6291 | bad=0
+SUM | tests=6669 | bad=0
