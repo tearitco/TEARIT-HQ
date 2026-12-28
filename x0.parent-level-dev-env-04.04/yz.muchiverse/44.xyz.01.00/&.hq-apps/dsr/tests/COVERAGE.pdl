@@ -1,4 +1,4 @@
-RUN | 2026-12-28 01:00 | state=all | actions=274
+RUN | 2026-12-28 01:58 | state=all | actions=275
 REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -44,6 +44,7 @@ TEST | fresh | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | fresh | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | fresh | report-world | OK | REPORT world  
 TEST | fresh | report-setup | OK | REPORT setup  
+TEST | fresh | report-highscore | OK | REPORT highscore  
 TEST | fresh | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | fresh | econ-people | OK | ECON 0 Earth 50 0  
 TEST | fresh | econ-resources | OK | ECON 0 Earth 0 25  
@@ -95,6 +96,7 @@ TEST | fresh | split-2 | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | fresh | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | prepay | OK | PREPAY 100000  
+TEST | fresh | amount | OK | AMT 1  
 TEST | fresh | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | fresh | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | fresh | setup-players | OK | SETUP 0 0 0 1  
@@ -125,7 +127,6 @@ TEST | fresh | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | fresh | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | fresh | fin-startup | OK | STARTUP 200000  
-TEST | fresh | amount | OK | AMT 1  
 TEST | fresh | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | fresh | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | fresh | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -319,6 +320,7 @@ TEST | control | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | control | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | control | report-world | OK | REPORT world  
 TEST | control | report-setup | OK | REPORT setup  
+TEST | control | report-highscore | OK | REPORT highscore  
 TEST | control | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | control | econ-people | OK | ECON 0 Earth 50 0  
 TEST | control | econ-resources | OK | ECON 0 Earth 0 25  
@@ -370,6 +372,7 @@ TEST | control | split-2 | OK | SPLIT NIMB 2
 TEST | control | split-4 | OK | SPLIT NIMB 4  
 TEST | control | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | control | prepay | OK | PREPAY 100000  
+TEST | control | amount | OK | AMT 1  
 TEST | control | advance | OK | ADV NIMB 100000  
 TEST | control | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | control | setup-players | OK | SETUP 0 0 0 1  
@@ -400,7 +403,6 @@ TEST | control | mgt-fire | OK | FIRE NIMB
 TEST | control | pilot | OK | PILOT NIMB  
 TEST | control | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | control | fin-startup | OK | STARTUP 200000  
-TEST | control | amount | OK | AMT 1  
 TEST | control | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | control | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | control | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -594,6 +596,7 @@ TEST | month3 | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | month3 | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | month3 | report-world | OK | REPORT world  
 TEST | month3 | report-setup | OK | REPORT setup  
+TEST | month3 | report-highscore | OK | REPORT highscore  
 TEST | month3 | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | month3 | econ-people | OK | ECON 0 Earth 50 0  
 TEST | month3 | econ-resources | OK | ECON 0 Earth 0 25  
@@ -645,6 +648,7 @@ TEST | month3 | split-2 | OK | SPLIT NIMB 2
 TEST | month3 | split-4 | OK | SPLIT NIMB 4  
 TEST | month3 | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | month3 | prepay | OK | PREPAY 100000  
+TEST | month3 | amount | OK | AMT 1  
 TEST | month3 | advance | OK | ADV NIMB 100000  
 TEST | month3 | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | month3 | setup-players | OK | SETUP 0 0 0 1  
@@ -675,7 +679,6 @@ TEST | month3 | mgt-fire | OK | FIRE NIMB
 TEST | month3 | pilot | OK | PILOT NIMB  
 TEST | month3 | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | month3 | fin-startup | OK | STARTUP 200000  
-TEST | month3 | amount | OK | AMT 1  
 TEST | month3 | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | month3 | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | month3 | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -869,6 +872,7 @@ TEST | quarter | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | quarter | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | quarter | report-world | OK | REPORT world  
 TEST | quarter | report-setup | OK | REPORT setup  
+TEST | quarter | report-highscore | OK | REPORT highscore  
 TEST | quarter | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | quarter | econ-people | OK | ECON 0 Earth 50 0  
 TEST | quarter | econ-resources | OK | ECON 0 Earth 0 25  
@@ -920,6 +924,7 @@ TEST | quarter | split-2 | OK | SPLIT NIMB 2
 TEST | quarter | split-4 | OK | SPLIT NIMB 4  
 TEST | quarter | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | quarter | prepay | OK | PREPAY 100000  
+TEST | quarter | amount | OK | AMT 1  
 TEST | quarter | advance | OK | ADV NIMB 100000  
 TEST | quarter | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | quarter | setup-players | OK | SETUP 0 0 0 1  
@@ -950,7 +955,6 @@ TEST | quarter | mgt-fire | OK | FIRE NIMB
 TEST | quarter | pilot | OK | PILOT NIMB  
 TEST | quarter | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | quarter | fin-startup | OK | STARTUP 200000  
-TEST | quarter | amount | OK | AMT 1  
 TEST | quarter | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | quarter | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | quarter | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -1144,6 +1148,7 @@ TEST | longrun | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | longrun | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | longrun | report-world | OK | REPORT world  
 TEST | longrun | report-setup | OK | REPORT setup  
+TEST | longrun | report-highscore | OK | REPORT highscore  
 TEST | longrun | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | longrun | econ-people | OK | ECON 0 Earth 50 0  
 TEST | longrun | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1195,6 +1200,7 @@ TEST | longrun | split-2 | OK | SPLIT NIMB 2
 TEST | longrun | split-4 | OK | SPLIT NIMB 4  
 TEST | longrun | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | longrun | prepay | OK | PREPAY 100000  
+TEST | longrun | amount | OK | AMT 1  
 TEST | longrun | advance | OK | ADV NIMB 100000  
 TEST | longrun | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | longrun | setup-players | OK | SETUP 0 0 0 1  
@@ -1225,7 +1231,6 @@ TEST | longrun | mgt-fire | OK | FIRE NIMB
 TEST | longrun | pilot | OK | PILOT NIMB  
 TEST | longrun | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | longrun | fin-startup | OK | STARTUP 200000  
-TEST | longrun | amount | OK | AMT 1  
 TEST | longrun | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | longrun | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | longrun | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -1419,6 +1424,7 @@ TEST | debt | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | debt | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | debt | report-world | OK | REPORT world  
 TEST | debt | report-setup | OK | REPORT setup  
+TEST | debt | report-highscore | OK | REPORT highscore  
 TEST | debt | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | debt | econ-people | OK | ECON 0 Earth 50 0  
 TEST | debt | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1470,6 +1476,7 @@ TEST | debt | split-2 | OK | SPLIT NIMB 2
 TEST | debt | split-4 | OK | SPLIT NIMB 4  
 TEST | debt | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | debt | prepay | OK | PREPAY 100000  
+TEST | debt | amount | OK | AMT 1  
 TEST | debt | advance | OK | ADV NIMB 100000  
 TEST | debt | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | debt | setup-players | OK | SETUP 0 0 0 1  
@@ -1500,7 +1507,6 @@ TEST | debt | mgt-fire | OK | FIRE NIMB
 TEST | debt | pilot | OK | PILOT NIMB  
 TEST | debt | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | debt | fin-startup | OK | STARTUP 200000  
-TEST | debt | amount | OK | AMT 1  
 TEST | debt | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | debt | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | debt | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -1694,6 +1700,7 @@ TEST | bank | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | bank | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | bank | report-world | OK | REPORT world  
 TEST | bank | report-setup | OK | REPORT setup  
+TEST | bank | report-highscore | OK | REPORT highscore  
 TEST | bank | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | bank | econ-people | OK | ECON 0 Earth 50 0  
 TEST | bank | econ-resources | OK | ECON 0 Earth 0 25  
@@ -1745,6 +1752,7 @@ TEST | bank | split-2 | OK | SPLIT HOLW 2
 TEST | bank | split-4 | OK | SPLIT HOLW 4  
 TEST | bank | rsplit-10 | OK | SPLIT HOLW -10  
 TEST | bank | prepay | OK | PREPAY 100000  
+TEST | bank | amount | OK | AMT 1  
 TEST | bank | advance | OK | ADV HOLW 100000  
 TEST | bank | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | bank | setup-players | OK | SETUP 0 0 0 1  
@@ -1775,7 +1783,6 @@ TEST | bank | mgt-fire | OK | FIRE HOLW
 TEST | bank | pilot | OK | PILOT HOLW  
 TEST | bank | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | bank | fin-startup | OK | STARTUP 200000  
-TEST | bank | amount | OK | AMT 1  
 TEST | bank | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | bank | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | bank | fin-contrib | OK | CONTRIB HOLW 100000  
@@ -1969,6 +1976,7 @@ TEST | insurer | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | insurer | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | insurer | report-world | OK | REPORT world  
 TEST | insurer | report-setup | OK | REPORT setup  
+TEST | insurer | report-highscore | OK | REPORT highscore  
 TEST | insurer | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | insurer | econ-people | OK | ECON 0 Earth 50 0  
 TEST | insurer | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2020,6 +2028,7 @@ TEST | insurer | split-2 | OK | SPLIT BRAM 2
 TEST | insurer | split-4 | OK | SPLIT BRAM 4  
 TEST | insurer | rsplit-10 | OK | SPLIT BRAM -10  
 TEST | insurer | prepay | OK | PREPAY 100000  
+TEST | insurer | amount | OK | AMT 1  
 TEST | insurer | advance | OK | ADV BRAM 100000  
 TEST | insurer | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | insurer | setup-players | OK | SETUP 0 0 0 1  
@@ -2050,7 +2059,6 @@ TEST | insurer | mgt-fire | OK | FIRE BRAM
 TEST | insurer | pilot | OK | PILOT BRAM  
 TEST | insurer | afee | OK | AFEE BRAM 8  
 TEST | insurer | fin-startup | OK | STARTUP 200000  
-TEST | insurer | amount | OK | AMT 1  
 TEST | insurer | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | insurer | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | insurer | fin-contrib | OK | CONTRIB BRAM 100000  
@@ -2244,6 +2252,7 @@ TEST | second | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | second | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | second | report-world | OK | REPORT world  
 TEST | second | report-setup | OK | REPORT setup  
+TEST | second | report-highscore | OK | REPORT highscore  
 TEST | second | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | second | econ-people | OK | ECON 0 Earth 50 0  
 TEST | second | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2295,6 +2304,7 @@ TEST | second | split-2 | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | second | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | prepay | OK | PREPAY 100000  
+TEST | second | amount | OK | AMT 1  
 TEST | second | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | second | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | second | setup-players | OK | SETUP 0 0 0 1  
@@ -2325,7 +2335,6 @@ TEST | second | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than
 TEST | second | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | second | fin-startup | OK | STARTUP 200000  
-TEST | second | amount | OK | AMT 1  
 TEST | second | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | second | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | second | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2519,6 +2528,7 @@ TEST | broke | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | broke | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | broke | report-world | OK | REPORT world  
 TEST | broke | report-setup | OK | REPORT setup  
+TEST | broke | report-highscore | OK | REPORT highscore  
 TEST | broke | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | broke | econ-people | OK | ECON 0 Earth 50 0  
 TEST | broke | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2570,6 +2580,7 @@ TEST | broke | split-2 | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | broke | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | prepay | REFUSED | dsr_op: Nothing available to prepay.  
+TEST | broke | amount | OK | AMT 1  
 TEST | broke | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | broke | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | broke | setup-players | OK | SETUP 0 0 0 1  
@@ -2600,7 +2611,6 @@ TEST | broke | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | broke | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | broke | fin-startup | REFUSED | dsr_op: Not enough cash to start a company.  
-TEST | broke | amount | OK | AMT 1  
 TEST | broke | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | broke | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | broke | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2794,6 +2804,7 @@ TEST | rich | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | rich | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | rich | report-world | OK | REPORT world  
 TEST | rich | report-setup | OK | REPORT setup  
+TEST | rich | report-highscore | OK | REPORT highscore  
 TEST | rich | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | rich | econ-people | OK | ECON 0 Earth 50 0  
 TEST | rich | econ-resources | OK | ECON 0 Earth 0 25  
@@ -2845,6 +2856,7 @@ TEST | rich | split-2 | OK | SPLIT NIMB 2
 TEST | rich | split-4 | OK | SPLIT NIMB 4  
 TEST | rich | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | rich | prepay | OK | PREPAY 100000  
+TEST | rich | amount | OK | AMT 1  
 TEST | rich | advance | OK | ADV NIMB 100000  
 TEST | rich | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | rich | setup-players | OK | SETUP 0 0 0 1  
@@ -2875,7 +2887,6 @@ TEST | rich | mgt-fire | OK | FIRE NIMB
 TEST | rich | pilot | OK | PILOT NIMB  
 TEST | rich | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | rich | fin-startup | OK | STARTUP 200000  
-TEST | rich | amount | OK | AMT 1  
 TEST | rich | fin-bank | OK | STARTUP 2000000 1  
 TEST | rich | fin-insurer | OK | STARTUP 2000000 2  
 TEST | rich | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -3069,6 +3080,7 @@ TEST | wholly | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | wholly | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | wholly | report-world | OK | REPORT world  
 TEST | wholly | report-setup | OK | REPORT setup  
+TEST | wholly | report-highscore | OK | REPORT highscore  
 TEST | wholly | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | wholly | econ-people | OK | ECON 0 Earth 50 0  
 TEST | wholly | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3120,6 +3132,7 @@ TEST | wholly | split-2 | OK | SPLIT NIMB 2
 TEST | wholly | split-4 | OK | SPLIT NIMB 4  
 TEST | wholly | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | wholly | prepay | OK | PREPAY 100000  
+TEST | wholly | amount | OK | AMT 1  
 TEST | wholly | advance | OK | ADV NIMB 100000  
 TEST | wholly | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | wholly | setup-players | OK | SETUP 0 0 0 1  
@@ -3150,7 +3163,6 @@ TEST | wholly | mgt-fire | OK | FIRE NIMB
 TEST | wholly | pilot | OK | PILOT NIMB  
 TEST | wholly | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | wholly | fin-startup | OK | STARTUP 200000  
-TEST | wholly | amount | OK | AMT 1  
 TEST | wholly | fin-bank | OK | STARTUP 2000000 1  
 TEST | wholly | fin-insurer | OK | STARTUP 2000000 2  
 TEST | wholly | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -3344,6 +3356,7 @@ TEST | subsidiary | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | subsidiary | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | subsidiary | report-world | OK | REPORT world  
 TEST | subsidiary | report-setup | OK | REPORT setup  
+TEST | subsidiary | report-highscore | OK | REPORT highscore  
 TEST | subsidiary | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | subsidiary | econ-people | OK | ECON 0 Earth 50 0  
 TEST | subsidiary | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3395,6 +3408,7 @@ TEST | subsidiary | split-2 | OK | SPLIT PEPR 2
 TEST | subsidiary | split-4 | OK | SPLIT PEPR 4  
 TEST | subsidiary | rsplit-10 | OK | SPLIT PEPR -10  
 TEST | subsidiary | prepay | OK | PREPAY 100000  
+TEST | subsidiary | amount | OK | AMT 1  
 TEST | subsidiary | advance | OK | ADV PEPR 100000  
 TEST | subsidiary | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | subsidiary | setup-players | OK | SETUP 0 0 0 1  
@@ -3425,7 +3439,6 @@ TEST | subsidiary | mgt-fire | OK | FIRE PEPR
 TEST | subsidiary | pilot | OK | PILOT PEPR  
 TEST | subsidiary | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | subsidiary | fin-startup | OK | STARTUP 200000  
-TEST | subsidiary | amount | OK | AMT 1  
 TEST | subsidiary | fin-bank | OK | STARTUP 2000000 1  
 TEST | subsidiary | fin-insurer | OK | STARTUP 2000000 2  
 TEST | subsidiary | fin-contrib | OK | CONTRIB PEPR 100000  
@@ -3619,6 +3632,7 @@ TEST | holdings | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | holdings | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | holdings | report-world | OK | REPORT world  
 TEST | holdings | report-setup | OK | REPORT setup  
+TEST | holdings | report-highscore | OK | REPORT highscore  
 TEST | holdings | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | holdings | econ-people | OK | ECON 0 Earth 50 0  
 TEST | holdings | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3670,6 +3684,7 @@ TEST | holdings | split-2 | OK | SPLIT NIMB 2
 TEST | holdings | split-4 | OK | SPLIT NIMB 4  
 TEST | holdings | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | holdings | prepay | OK | PREPAY 100000  
+TEST | holdings | amount | OK | AMT 1  
 TEST | holdings | advance | OK | ADV NIMB 100000  
 TEST | holdings | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | holdings | setup-players | OK | SETUP 0 0 0 1  
@@ -3700,7 +3715,6 @@ TEST | holdings | mgt-fire | OK | FIRE NIMB
 TEST | holdings | pilot | OK | PILOT NIMB  
 TEST | holdings | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | holdings | fin-startup | OK | STARTUP 200000  
-TEST | holdings | amount | OK | AMT 1  
 TEST | holdings | fin-bank | OK | STARTUP 2000000 1  
 TEST | holdings | fin-insurer | OK | STARTUP 2000000 2  
 TEST | holdings | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -3894,6 +3908,7 @@ TEST | shorted | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | shorted | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | shorted | report-world | OK | REPORT world  
 TEST | shorted | report-setup | OK | REPORT setup  
+TEST | shorted | report-highscore | OK | REPORT highscore  
 TEST | shorted | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | shorted | econ-people | OK | ECON 0 Earth 50 0  
 TEST | shorted | econ-resources | OK | ECON 0 Earth 0 25  
@@ -3945,6 +3960,7 @@ TEST | shorted | split-2 | REFUSED | dsr_op: You need control: 20% and more than
 TEST | shorted | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | prepay | OK | PREPAY 100000  
+TEST | shorted | amount | OK | AMT 1  
 TEST | shorted | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | shorted | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | shorted | setup-players | OK | SETUP 0 0 0 1  
@@ -3975,7 +3991,6 @@ TEST | shorted | mgt-fire | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | shorted | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | shorted | fin-startup | OK | STARTUP 200000  
-TEST | shorted | amount | OK | AMT 1  
 TEST | shorted | fin-bank | OK | STARTUP 2000000 1  
 TEST | shorted | fin-insurer | OK | STARTUP 2000000 2  
 TEST | shorted | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -4169,6 +4184,7 @@ TEST | lent | swapx | OK | SWAPX NIMB
 TEST | lent | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | lent | report-world | OK | REPORT world  
 TEST | lent | report-setup | OK | REPORT setup  
+TEST | lent | report-highscore | OK | REPORT highscore  
 TEST | lent | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | lent | econ-people | OK | ECON 0 Earth 50 0  
 TEST | lent | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4220,6 +4236,7 @@ TEST | lent | split-2 | OK | SPLIT NIMB 2
 TEST | lent | split-4 | OK | SPLIT NIMB 4  
 TEST | lent | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | lent | prepay | OK | PREPAY 100000  
+TEST | lent | amount | OK | AMT 1  
 TEST | lent | advance | OK | ADV NIMB 100000  
 TEST | lent | recall-adv | OK | RECALL NIMB 100000  
 TEST | lent | setup-players | OK | SETUP 0 0 0 1  
@@ -4250,7 +4267,6 @@ TEST | lent | mgt-fire | OK | FIRE NIMB
 TEST | lent | pilot | OK | PILOT NIMB  
 TEST | lent | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | lent | fin-startup | OK | STARTUP 200000  
-TEST | lent | amount | OK | AMT 1  
 TEST | lent | fin-bank | OK | STARTUP 2000000 1  
 TEST | lent | fin-insurer | OK | STARTUP 2000000 2  
 TEST | lent | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -4444,6 +4460,7 @@ TEST | bonds | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | bonds | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | bonds | report-world | OK | REPORT world  
 TEST | bonds | report-setup | OK | REPORT setup  
+TEST | bonds | report-highscore | OK | REPORT highscore  
 TEST | bonds | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | bonds | econ-people | OK | ECON 0 Earth 50 0  
 TEST | bonds | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4495,6 +4512,7 @@ TEST | bonds | split-2 | OK | SPLIT NIMB 2
 TEST | bonds | split-4 | OK | SPLIT NIMB 4  
 TEST | bonds | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | bonds | prepay | OK | PREPAY 100000  
+TEST | bonds | amount | OK | AMT 1  
 TEST | bonds | advance | OK | ADV NIMB 100000  
 TEST | bonds | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | bonds | setup-players | OK | SETUP 0 0 0 1  
@@ -4525,7 +4543,6 @@ TEST | bonds | mgt-fire | OK | FIRE NIMB
 TEST | bonds | pilot | OK | PILOT NIMB  
 TEST | bonds | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | bonds | fin-startup | OK | STARTUP 200000  
-TEST | bonds | amount | OK | AMT 1  
 TEST | bonds | fin-bank | OK | STARTUP 2000000 1  
 TEST | bonds | fin-insurer | OK | STARTUP 2000000 2  
 TEST | bonds | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -4719,6 +4736,7 @@ TEST | tycoon | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | tycoon | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | tycoon | report-world | OK | REPORT world  
 TEST | tycoon | report-setup | OK | REPORT setup  
+TEST | tycoon | report-highscore | OK | REPORT highscore  
 TEST | tycoon | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | tycoon | econ-people | OK | ECON 0 Earth 50 0  
 TEST | tycoon | econ-resources | OK | ECON 0 Earth 0 25  
@@ -4770,6 +4788,7 @@ TEST | tycoon | split-2 | OK | SPLIT TIDE 2
 TEST | tycoon | split-4 | OK | SPLIT TIDE 4  
 TEST | tycoon | rsplit-10 | OK | SPLIT TIDE -10  
 TEST | tycoon | prepay | OK | PREPAY 100000  
+TEST | tycoon | amount | OK | AMT 1  
 TEST | tycoon | advance | OK | ADV TIDE 100000  
 TEST | tycoon | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | tycoon | setup-players | OK | SETUP 0 0 0 1  
@@ -4800,7 +4819,6 @@ TEST | tycoon | mgt-fire | OK | FIRE TIDE
 TEST | tycoon | pilot | OK | PILOT TIDE  
 TEST | tycoon | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | tycoon | fin-startup | OK | STARTUP 200000  
-TEST | tycoon | amount | OK | AMT 1  
 TEST | tycoon | fin-bank | OK | STARTUP 2000000 1  
 TEST | tycoon | fin-insurer | OK | STARTUP 2000000 2  
 TEST | tycoon | fin-contrib | OK | CONTRIB TIDE 100000  
@@ -4994,6 +5012,7 @@ TEST | taxfree | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | taxfree | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | taxfree | report-world | OK | REPORT world  
 TEST | taxfree | report-setup | OK | REPORT setup  
+TEST | taxfree | report-highscore | OK | REPORT highscore  
 TEST | taxfree | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | taxfree | econ-people | OK | ECON 0 Earth 50 0  
 TEST | taxfree | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5045,6 +5064,7 @@ TEST | taxfree | split-2 | OK | SPLIT PEPR 2
 TEST | taxfree | split-4 | OK | SPLIT PEPR 4  
 TEST | taxfree | rsplit-10 | OK | SPLIT PEPR -10  
 TEST | taxfree | prepay | OK | PREPAY 100000  
+TEST | taxfree | amount | OK | AMT 1  
 TEST | taxfree | advance | OK | ADV PEPR 100000  
 TEST | taxfree | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | taxfree | setup-players | OK | SETUP 0 0 0 1  
@@ -5075,7 +5095,6 @@ TEST | taxfree | mgt-fire | OK | FIRE PEPR
 TEST | taxfree | pilot | OK | PILOT PEPR  
 TEST | taxfree | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | taxfree | fin-startup | OK | STARTUP 200000  
-TEST | taxfree | amount | OK | AMT 1  
 TEST | taxfree | fin-bank | OK | STARTUP 2000000 1  
 TEST | taxfree | fin-insurer | OK | STARTUP 2000000 2  
 TEST | taxfree | fin-contrib | OK | CONTRIB PEPR 100000  
@@ -5269,6 +5288,7 @@ TEST | spin | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | spin | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | spin | report-world | OK | REPORT world  
 TEST | spin | report-setup | OK | REPORT setup  
+TEST | spin | report-highscore | OK | REPORT highscore  
 TEST | spin | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | spin | econ-people | OK | ECON 0 Earth 50 0  
 TEST | spin | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5320,6 +5340,7 @@ TEST | spin | split-2 | OK | SPLIT NIMB 2
 TEST | spin | split-4 | OK | SPLIT NIMB 4  
 TEST | spin | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | spin | prepay | OK | PREPAY 100000  
+TEST | spin | amount | OK | AMT 1  
 TEST | spin | advance | OK | ADV NIMB 100000  
 TEST | spin | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | spin | setup-players | OK | SETUP 0 0 0 1  
@@ -5350,7 +5371,6 @@ TEST | spin | mgt-fire | OK | FIRE NIMB
 TEST | spin | pilot | OK | PILOT NIMB  
 TEST | spin | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | spin | fin-startup | OK | STARTUP 200000  
-TEST | spin | amount | OK | AMT 1  
 TEST | spin | fin-bank | OK | STARTUP 2000000 1  
 TEST | spin | fin-insurer | OK | STARTUP 2000000 2  
 TEST | spin | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -5544,6 +5564,7 @@ TEST | greenmail | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | greenmail | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | greenmail | report-world | OK | REPORT world  
 TEST | greenmail | report-setup | OK | REPORT setup  
+TEST | greenmail | report-highscore | OK | REPORT highscore  
 TEST | greenmail | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | greenmail | econ-people | OK | ECON 0 Earth 50 0  
 TEST | greenmail | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5595,6 +5616,7 @@ TEST | greenmail | split-2 | REFUSED | dsr_op: You need control: 20% and more th
 TEST | greenmail | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | prepay | OK | PREPAY 100000  
+TEST | greenmail | amount | OK | AMT 1  
 TEST | greenmail | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | greenmail | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | greenmail | setup-players | OK | SETUP 0 0 0 1  
@@ -5625,7 +5647,6 @@ TEST | greenmail | mgt-fire | REFUSED | dsr_op: You need control: 20% and more t
 TEST | greenmail | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | greenmail | fin-startup | OK | STARTUP 200000  
-TEST | greenmail | amount | OK | AMT 1  
 TEST | greenmail | fin-bank | OK | STARTUP 2000000 1  
 TEST | greenmail | fin-insurer | OK | STARTUP 2000000 2  
 TEST | greenmail | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -5819,6 +5840,7 @@ TEST | antitrust | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | antitrust | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | antitrust | report-world | OK | REPORT world  
 TEST | antitrust | report-setup | OK | REPORT setup  
+TEST | antitrust | report-highscore | OK | REPORT highscore  
 TEST | antitrust | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | antitrust | econ-people | OK | ECON 0 Earth 50 0  
 TEST | antitrust | econ-resources | OK | ECON 0 Earth 0 25  
@@ -5870,6 +5892,7 @@ TEST | antitrust | split-2 | REFUSED | dsr_op: A split needs a price of 10.00 an
 TEST | antitrust | split-4 | REFUSED | dsr_op: A split needs a price of 10.00 and at least 3.00 after.  
 TEST | antitrust | rsplit-10 | OK | SPLIT KILN -10  
 TEST | antitrust | prepay | OK | PREPAY 100000  
+TEST | antitrust | amount | OK | AMT 1  
 TEST | antitrust | advance | OK | ADV KILN 100000  
 TEST | antitrust | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | antitrust | setup-players | OK | SETUP 0 0 0 1  
@@ -5900,7 +5923,6 @@ TEST | antitrust | mgt-fire | OK | FIRE KILN
 TEST | antitrust | pilot | OK | PILOT KILN  
 TEST | antitrust | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | antitrust | fin-startup | OK | STARTUP 200000  
-TEST | antitrust | amount | OK | AMT 1  
 TEST | antitrust | fin-bank | OK | STARTUP 2000000 1  
 TEST | antitrust | fin-insurer | OK | STARTUP 2000000 2  
 TEST | antitrust | fin-contrib | OK | CONTRIB KILN 100000  
@@ -6094,6 +6116,7 @@ TEST | reserve | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | reserve | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | reserve | report-world | OK | REPORT world  
 TEST | reserve | report-setup | OK | REPORT setup  
+TEST | reserve | report-highscore | OK | REPORT highscore  
 TEST | reserve | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | reserve | econ-people | OK | ECON 0 Earth 50 0  
 TEST | reserve | econ-resources | OK | ECON 0 Earth 0 25  
@@ -6145,6 +6168,7 @@ TEST | reserve | split-2 | OK | SPLIT NIMB 2
 TEST | reserve | split-4 | OK | SPLIT NIMB 4  
 TEST | reserve | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | reserve | prepay | OK | PREPAY 100000  
+TEST | reserve | amount | OK | AMT 1  
 TEST | reserve | advance | OK | ADV NIMB 100000  
 TEST | reserve | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | reserve | setup-players | OK | SETUP 0 0 0 1  
@@ -6175,7 +6199,6 @@ TEST | reserve | mgt-fire | OK | FIRE NIMB
 TEST | reserve | pilot | OK | PILOT NIMB  
 TEST | reserve | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | reserve | fin-startup | OK | STARTUP 200000  
-TEST | reserve | amount | OK | AMT 1  
 TEST | reserve | fin-bank | OK | STARTUP 2000000 1  
 TEST | reserve | fin-insurer | OK | STARTUP 2000000 2  
 TEST | reserve | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -6369,6 +6392,7 @@ TEST | putmoney | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | putmoney | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | putmoney | report-world | OK | REPORT world  
 TEST | putmoney | report-setup | OK | REPORT setup  
+TEST | putmoney | report-highscore | OK | REPORT highscore  
 TEST | putmoney | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | putmoney | econ-people | OK | ECON 0 Earth 50 0  
 TEST | putmoney | econ-resources | OK | ECON 0 Earth 0 25  
@@ -6420,6 +6444,7 @@ TEST | putmoney | split-2 | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | putmoney | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | prepay | OK | PREPAY 100000  
+TEST | putmoney | amount | OK | AMT 1  
 TEST | putmoney | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | putmoney | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | putmoney | setup-players | OK | SETUP 0 0 0 1  
@@ -6450,7 +6475,6 @@ TEST | putmoney | mgt-fire | REFUSED | dsr_op: You need control: 20% and more th
 TEST | putmoney | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | putmoney | fin-startup | OK | STARTUP 200000  
-TEST | putmoney | amount | OK | AMT 1  
 TEST | putmoney | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | putmoney | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | putmoney | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6644,6 +6668,7 @@ TEST | world | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | world | econ-mode | OK | ECON 0 Earth 0 0  
 TEST | world | report-world | OK | REPORT world  
 TEST | world | report-setup | OK | REPORT setup  
+TEST | world | report-highscore | OK | REPORT highscore  
 TEST | world | econ-universe | OK | ECON 1 Crowded 0 0  
 TEST | world | econ-people | OK | ECON 1 Earth 50 0  
 TEST | world | econ-resources | OK | ECON 1 Earth 0 25  
@@ -6695,6 +6720,7 @@ TEST | world | split-2 | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | world | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | prepay | OK | PREPAY 100000  
+TEST | world | amount | OK | AMT 1  
 TEST | world | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | world | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | world | setup-players | OK | SETUP 0 0 0 1  
@@ -6725,7 +6751,6 @@ TEST | world | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | world | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | world | fin-startup | OK | STARTUP 200000  
-TEST | world | amount | OK | AMT 1  
 TEST | world | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | world | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | world | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6919,6 +6944,7 @@ TEST | worldlate | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | worldlate | econ-mode | OK | ECON 0 Earth 0 0  
 TEST | worldlate | report-world | OK | REPORT world  
 TEST | worldlate | report-setup | OK | REPORT setup  
+TEST | worldlate | report-highscore | OK | REPORT highscore  
 TEST | worldlate | econ-universe | OK | ECON 1 Crowded 0 0  
 TEST | worldlate | econ-people | OK | ECON 1 Earth 50 0  
 TEST | worldlate | econ-resources | OK | ECON 1 Earth 0 25  
@@ -6970,6 +6996,7 @@ TEST | worldlate | split-2 | OK | SPLIT NIMB 2
 TEST | worldlate | split-4 | OK | SPLIT NIMB 4  
 TEST | worldlate | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | worldlate | prepay | OK | PREPAY 100000  
+TEST | worldlate | amount | OK | AMT 1  
 TEST | worldlate | advance | OK | ADV NIMB 100000  
 TEST | worldlate | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | worldlate | setup-players | OK | SETUP 0 0 0 1  
@@ -7000,7 +7027,6 @@ TEST | worldlate | mgt-fire | OK | FIRE NIMB
 TEST | worldlate | pilot | OK | PILOT NIMB  
 TEST | worldlate | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | worldlate | fin-startup | OK | STARTUP 200000  
-TEST | worldlate | amount | OK | AMT 1  
 TEST | worldlate | fin-bank | OK | STARTUP 2000000 1  
 TEST | worldlate | fin-insurer | OK | STARTUP 2000000 2  
 TEST | worldlate | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -7194,6 +7220,7 @@ TEST | worldlean | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | worldlean | econ-mode | OK | ECON 0 Lean 0 0  
 TEST | worldlean | report-world | OK | REPORT world  
 TEST | worldlean | report-setup | OK | REPORT setup  
+TEST | worldlean | report-highscore | OK | REPORT highscore  
 TEST | worldlean | econ-universe | OK | ECON 1 Rich 0 0  
 TEST | worldlean | econ-people | OK | ECON 1 Lean 50 0  
 TEST | worldlean | econ-resources | OK | ECON 1 Lean 0 25  
@@ -7245,6 +7272,7 @@ TEST | worldlean | split-2 | REFUSED | dsr_op: You need control: 20% and more th
 TEST | worldlean | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | prepay | OK | PREPAY 100000  
+TEST | worldlean | amount | OK | AMT 1  
 TEST | worldlean | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | worldlean | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | worldlean | setup-players | OK | SETUP 0 0 0 1  
@@ -7275,7 +7303,6 @@ TEST | worldlean | mgt-fire | REFUSED | dsr_op: You need control: 20% and more t
 TEST | worldlean | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | worldlean | fin-startup | OK | STARTUP 200000  
-TEST | worldlean | amount | OK | AMT 1  
 TEST | worldlean | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | worldlean | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | worldlean | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -7469,6 +7496,7 @@ TEST | custom | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | custom | econ-mode | OK | ECON 0 Earth 300 25  
 TEST | custom | report-world | OK | REPORT world  
 TEST | custom | report-setup | OK | REPORT setup  
+TEST | custom | report-highscore | OK | REPORT highscore  
 TEST | custom | econ-universe | OK | ECON 1 Crowded 300 25  
 TEST | custom | econ-people | OK | ECON 1 Earth 0 25  
 TEST | custom | econ-resources | OK | ECON 1 Earth 300 50  
@@ -7520,6 +7548,7 @@ TEST | custom | split-2 | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | custom | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | prepay | OK | PREPAY 100000  
+TEST | custom | amount | OK | AMT 1  
 TEST | custom | advance | REFUSED | dsr_op: You can lend only to a company you control.  
 TEST | custom | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | custom | setup-players | OK | SETUP 0 0 0 1  
@@ -7550,7 +7579,6 @@ TEST | custom | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than
 TEST | custom | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | custom | fin-startup | OK | STARTUP 200000  
-TEST | custom | amount | OK | AMT 1  
 TEST | custom | fin-bank | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | custom | fin-insurer | REFUSED | dsr_op: Not enough cash: a bank or insurer needs ten times an ordinary startup.  
 TEST | custom | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -7744,6 +7772,7 @@ TEST | switches | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | switches | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | switches | report-world | OK | REPORT world  
 TEST | switches | report-setup | OK | REPORT setup  
+TEST | switches | report-highscore | OK | REPORT highscore  
 TEST | switches | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | switches | econ-people | OK | ECON 0 Earth 50 0  
 TEST | switches | econ-resources | OK | ECON 0 Earth 0 25  
@@ -7795,6 +7824,7 @@ TEST | switches | split-2 | OK | SPLIT NIMB 2
 TEST | switches | split-4 | OK | SPLIT NIMB 4  
 TEST | switches | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | switches | prepay | OK | PREPAY 100000  
+TEST | switches | amount | OK | AMT 1  
 TEST | switches | advance | OK | ADV NIMB 100000  
 TEST | switches | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | switches | setup-players | OK | SETUP 0 0 0 1  
@@ -7825,7 +7855,6 @@ TEST | switches | mgt-fire | OK | FIRE NIMB
 TEST | switches | pilot | OK | PILOT NIMB  
 TEST | switches | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | switches | fin-startup | OK | STARTUP 200000  
-TEST | switches | amount | OK | AMT 1  
 TEST | switches | fin-bank | OK | STARTUP 2000000 1  
 TEST | switches | fin-insurer | OK | STARTUP 2000000 2  
 TEST | switches | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -8019,6 +8048,7 @@ TEST | offers | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | offers | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | offers | report-world | OK | REPORT world  
 TEST | offers | report-setup | OK | REPORT setup  
+TEST | offers | report-highscore | OK | REPORT highscore  
 TEST | offers | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | offers | econ-people | OK | ECON 0 Earth 50 0  
 TEST | offers | econ-resources | OK | ECON 0 Earth 0 25  
@@ -8070,6 +8100,7 @@ TEST | offers | split-2 | OK | SPLIT NIMB 2
 TEST | offers | split-4 | OK | SPLIT NIMB 4  
 TEST | offers | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | offers | prepay | OK | PREPAY 100000  
+TEST | offers | amount | OK | AMT 1  
 TEST | offers | advance | OK | ADV NIMB 100000  
 TEST | offers | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | offers | setup-players | OK | SETUP 0 0 0 1  
@@ -8100,7 +8131,6 @@ TEST | offers | mgt-fire | OK | FIRE NIMB
 TEST | offers | pilot | OK | PILOT NIMB  
 TEST | offers | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | offers | fin-startup | OK | STARTUP 200000  
-TEST | offers | amount | OK | AMT 1  
 TEST | offers | fin-bank | OK | STARTUP 2000000 1  
 TEST | offers | fin-insurer | OK | STARTUP 2000000 2  
 TEST | offers | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -8294,6 +8324,7 @@ TEST | written | swapx | REFUSED | dsr_op: That company has no swap.
 TEST | written | econ-mode | OK | ECON 1 Earth 0 0  
 TEST | written | report-world | OK | REPORT world  
 TEST | written | report-setup | OK | REPORT setup  
+TEST | written | report-highscore | OK | REPORT highscore  
 TEST | written | econ-universe | OK | ECON 0 Earth 0 0  
 TEST | written | econ-people | OK | ECON 0 Earth 50 0  
 TEST | written | econ-resources | OK | ECON 0 Earth 0 25  
@@ -8345,6 +8376,7 @@ TEST | written | split-2 | OK | SPLIT NIMB 2
 TEST | written | split-4 | OK | SPLIT NIMB 4  
 TEST | written | rsplit-10 | OK | SPLIT NIMB -10  
 TEST | written | prepay | OK | PREPAY 100000  
+TEST | written | amount | OK | AMT 1  
 TEST | written | advance | OK | ADV NIMB 100000  
 TEST | written | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | written | setup-players | OK | SETUP 0 0 0 1  
@@ -8375,7 +8407,6 @@ TEST | written | mgt-fire | OK | FIRE NIMB
 TEST | written | pilot | OK | PILOT NIMB  
 TEST | written | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | written | fin-startup | OK | STARTUP 200000  
-TEST | written | amount | OK | AMT 1  
 TEST | written | fin-bank | OK | STARTUP 2000000 1  
 TEST | written | fin-insurer | OK | STARTUP 2000000 2  
 TEST | written | fin-contrib | OK | CONTRIB NIMB 100000  
@@ -8593,4 +8624,4 @@ MENU | show_cu | People | OK
 MENU | show_cu | Reserves | OK
 MENU | show_nw | New Game | OK
 MENU | show_nw | Open Saved Game | OK
-SUM | tests=8494 | bad=0
+SUM | tests=8525 | bad=0
