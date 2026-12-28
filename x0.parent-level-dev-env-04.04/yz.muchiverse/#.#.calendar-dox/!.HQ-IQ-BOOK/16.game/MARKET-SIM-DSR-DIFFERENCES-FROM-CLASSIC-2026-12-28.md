@@ -9,7 +9,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 2 | Amounts are preset steps (1 lot, 10 lots, a quarter, half, all); the classic lets you type them | watched |
 | 3 | Physical goods have no storage fee and grain does not spoil | help file, code |
 | 4 | Companies do not hedge with commodities | help file, code |
-| 5 | Difficulty 4 has no taxes on capital (wealth, carbon and the rest) | help file, code |
+| 5 | Of the taxes on capital only wealth and corporate shares are in (2% each, when a government in debt imposes them, which is our rule). Carbon, oil windfall, holding company and health care taxes are missing: their rates are not known yet | help file, code |
 
 ## Our own numbers, where the classic's are unknown
 - How prices move, credit ratings, chief executive pay.
