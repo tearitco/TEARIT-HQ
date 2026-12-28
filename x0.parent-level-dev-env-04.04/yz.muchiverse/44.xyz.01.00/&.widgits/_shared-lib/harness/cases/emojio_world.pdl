@@ -68,3 +68,29 @@ RUN | sh | -c | cd $T/real && L=emojio-pchq/pieces/system/maps/emojio/city/layou
 EXPECT_OUT | BADSTEPS=0 OF | every-step-lands-on-a-road-or-a-door-never-in-a-building-or-on-grass
 RUN | sh | -c | cd $T/real && awk -F" [\p] " '$1=="ENTER"{n++} END{print (n>=1 ? "SOMEONE-ENTERED" : "NOBODY-ENTERED")}' ../gr/ledger.txt
 EXPECT_OUT | SOMEONE-ENTERED | after-60-ticks-people-have-entered-buildings
+CASE    | rotation-and-step
+# ROTATION (2026-12-28): past RULE rotate_bytes the ledger is rewritten as a snapshot (INIT, TICK, SPAWN and SYNC rows), the old one kept once as ledger.txt.old. HAND VALUES: the same scenario as above with rotation every few ticks must give the SAME state and desk as a world that never rotates: after 4 ticks the worker stands on the shop door (5,1) facing right with pattern 0 (4 steps), after 12 ticks it is inside the home. SYNC must carry the step count (pattern) and facing.
+RUN | mkdir | -p | $T/rb/emojio-pchq/pieces/system/maps/emojio/p1
+WRITE | rb/kinds.pdl | KIND | h | home | 26 | 6\nKIND | s | shop | 21 | 3\n
+WRITE | rb/jobs.pdl | JOB | worker | People1 | 2 | 200 | 140 | 60 | shop,home\n
+WRITE | rb/rules.pdl | RULE | seed | 7\nRULE | stay_ticks | 3\nRULE | cap_per_tick | 64\nRULE | ledger_cap_bytes | 4194304\nRULE | rotate_bytes | 120\nPEOPLE | worker | 1\n
+WRITE | rb/emojio-pchq/pieces/system/maps/emojio/p1/layout.txt | RRRRRRR\nRDRRRDR\nRhRRRsR\nRRRRRRR\n
+RUN | cp | -r | $T/rb | $T/rb0
+WRITE | rb0/rules.pdl | RULE | seed | 7\nRULE | stay_ticks | 3\nRULE | cap_per_tick | 64\nRULE | ledger_cap_bytes | 4194304\nRULE | rotate_bytes | 0\nPEOPLE | worker | 1\n
+RUN | sh | -c | cd $T && ./w rb p1 grot init >/dev/null && ./w rb0 p1 gpl init >/dev/null && for i in 1 2 3 4; do ./w rb p1 grot tick >/dev/null; ./w rb0 p1 gpl tick >/dev/null; done; ./w rb p1 grot desk dr.txt; cat dr.txt; ls grot
+EXPECT_OUT | 5 1 200 140 60 People1 2 6 0 | after-snapshots-the-step-count-and-facing-survive-pattern-0-after-4-steps
+EXPECT_OUT | ledger.txt.old | the-old-ledger-is-kept-once-as-ledger-txt-old
+RUN | sh | -c | cd $T && for i in 5 6 7 8 9 10 11 12; do ./w rb p1 grot tick >/dev/null; ./w rb0 p1 gpl tick >/dev/null; done; ./w rb p1 grot state
+EXPECT_OUT | WORLD \p 12 \p 1 \p 1 \p 2 | tick-12-inside-the-home-hand-traced
+EXPECT_OUT | E \p 0 \p worker \p 1 \p 1 \p 1 \p 0 | the-worker-stands-on-the-home-door-inside
+RUN | sh | -c | cd $T && for i in $(seq 13 60); do ./w rb p1 grot tick >/dev/null; ./w rb0 p1 gpl tick >/dev/null; done; ./w rb p1 grot state > s1.txt; ./w rb0 p1 gpl state > s2.txt; ./w rb p1 grot desk d1.txt; ./w rb0 p1 gpl desk d2.txt; cmp s1.txt s2.txt && cmp d1.txt d2.txt && echo SAME-AS-A-WORLD-THAT-NEVER-ROTATES
+EXPECT_OUT | SAME-AS-A-WORLD-THAT-NEVER-ROTATES | 60-ticks-with-rotations-equal-60-ticks-without
+RUN | sh | -c | cd $T && n=$(wc -c < grot/ledger.txt); m=$(wc -c < gpl/ledger.txt); [ "$n" -lt "$m" ] && [ "$n" -lt 500 ] && echo "SMALL-LEDGER $n VS $m"; grep -c "^SYNC" grot/ledger.txt
+EXPECT_OUT | SMALL-LEDGER | the-rotated-ledger-stays-small-the-plain-one-grows
+RUN | sh | -c | cd $T && ./w rb0 p1 gstep init >/dev/null && ./w rb0 p1 gstep step st.txt
+EXPECT_OUT | TICK 1 moved 1 entered 0 left 0 | step-runs-one-tick
+EXPECT_OUT | WORLD \p 1 \p 1 \p 0 \p 2 | and-prints-the-state
+RUN | sh | -c | cd $T && cat st.txt
+EXPECT_OUT | 2 1 200 140 60 People1 2 6 1 | and-writes-the-desk-in-the-same-process
+RUN | sh | -c | cd $T && ./w rb p1 g3 init >/dev/null && for i in 1 2 3; do ./w rb p1 g3 tick >/dev/null; done; ls g3 \p grep -c old; ./w rb p1 g3 desk d3.txt; cat d3.txt
+EXPECT_OUT | 4 1 200 140 60 People1 2 6 1 | tick-3-right-after-the-first-rotation-3-steps-pattern-index-1-so-a-snapshot-that-drops-the-step-count-is-caught

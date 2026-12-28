@@ -1,0 +1,33 @@
+# NOTES: a RUN row is cut off after about 20 s, and the harness does not pass the shell special $! to a row (a kill of a started pid silently did nothing). So the scenario is split into rows under 15 s, the driver runs in the background with its output in a file (the row ends at once) and has the test-only env EMOJIO_MAX_S that ends it by itself.
+# emojio_driver_rest (2026-12-28, after the CPU guard ended 35 house processes at 12:35 with the Emojio driver and window among the top house consumers): the Emojio driver RESTS while the CPU guard's latest sample says the machine is busy, and rewrites its feed only every feed_every_s seconds. Real driver, scratch house and editor, a fake guard sample file, a fake window registry row; the live city is never touched. About 45 s; also checks the feed cadence.
+# HAND VALUES: calm sample (busy=10, fresh): ticks grow (about 1 a second). Hot sample (busy=90, fresh): no new tick in 4 s (one in flight at most before the check, so the count is read after a 1 s settle). A hot sample OLDER than 30 s is unknown, not hot: ticks resume. Feed: with feed_every_s 5 the feed file is rewritten at most 4 times in 11 s (without the rule it is about 11). NEGATIVE: the same source built with -DEMO_NO_REST keeps ticking under a hot sample.
+RESULTS | ../results/emojio_driver_rest.txt
+CASE    | build
+SCRATCH |
+RUN | cp | -r | $HOUSE/@.apps/emojio | $T/book
+RUN | mkdir | -p | $T/book/ops/+x | $T/h/#.desktop | $T/h/&.hq-apps/proc-mon/state | $T/ed/rpg-edit-hq-pchq/pieces/world_01 | $T/ed/board/state | $T/ses/pieces/system | $T/ses/pieces/apps/player_app
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -Wno-unused-function | -O2 | -o | $T/book/ops/+x/emojio_world_op.+x | $T/book/ops/emojio_world_op.c
+EXPECT_EXIT | 0 | world-op-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -Wno-format-truncation | -O2 | -o | $T/book/ops/+x/drv.+x | $T/book/ops/emojio_driver.c
+EXPECT_EXIT | 0 | driver-builds-with-Werror
+RUN | gcc | -std=gnu11 | -O2 | -w | -DEMO_NO_REST | -o | $T/book/ops/+x/drv_norest.+x | $T/book/ops/emojio_driver.c
+EXPECT_EXIT | 0 | negative-no-rest-driver-builds
+WRITE | ed/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=emojio\ndesk_id=city\n
+WRITE | ed/board/state/ui.txt | bv_session=$T/ses\n
+WRITE | ed/board/module_parent.pid | 4242\n
+WRITE | ses/pieces/system/bv_state.txt | render_mode=0\n
+WRITE | h/#.desktop/livedesk_hq_windows_4242.txt | win=0x1\ppid=4242\ptitle=x\px=0\py=0\pw=1\ph=1\pminimized=0\pfocused=0\n
+CASE    | rests-when-busy
+RUN | sh | -c | G="$T/h/&.hq-apps/proc-mon/state/cpu_guard_last.txt"; echo "$(date +%s) busy=10 temp=60 warn_n=0 act_n=0 top=x" > "$G"; EMOJIO_MAX_S=50 "$T/book/ops/+x/drv.+x" "$T/h" "$T/book" "$T/ed" >"$T/drv.log" 2>&1 & echo started
+EXPECT_OUT | started | the-driver-is-started-in-the-background
+RUN | sh | -c | G="$T/h/&.hq-apps/proc-mon/state/cpu_guard_last.txt"; L="$T/ed/state/games/emojio/city/ledger.txt"; F="$T/ed/state/feeds/emojio/game_ui.txt"; echo "$(date +%s) busy=10 temp=60 warn_n=0 act_n=0 top=x" > "$G"; sleep 1; seen=""; i=0; while [ $i -lt 11 ]; do m=$(stat -c %Y "$F" 2>/dev/null); case " $seen " in *" $m "*) ;; *) seen="$seen $m";; esac; sleep 1; i=$((i+1)); done; fw=$(echo $seen \p wc -w); n=$(grep -c "^TICK" "$L"); echo "A_TICKS=$n A_FEEDWRITES=$fw"; [ "$n" -ge 8 ] && echo TICKED-WHEN-CALM; [ "$fw" -ge 1 ] && [ "$fw" -le 4 ] && echo FEED-RATE-OK
+EXPECT_OUT | TICKED-WHEN-CALM | ticks-grow-about-once-a-second-while-calm
+EXPECT_OUT | FEED-RATE-OK | the-feed-is-rewritten-at-most-4-times-in-11-s-feed-every-s-5
+RUN | sh | -c | G="$T/h/&.hq-apps/proc-mon/state/cpu_guard_last.txt"; L="$T/ed/state/games/emojio/city/ledger.txt"; echo "$(date +%s) busy=90 temp=60 warn_n=0 act_n=0 top=x" > "$G"; sleep 2; t1=$(grep -c "^TICK" "$L"); sleep 4; t2=$(grep -c "^TICK" "$L"); echo "$t2" > "$T/t2.txt"; [ "$t1" = "$t2" ] && echo "REST-OK t=$t1" || echo "REST-BROKEN $t1 $t2"
+EXPECT_OUT | REST-OK | no-new-tick-in-4-s-under-a-fresh-hot-sample
+EXPECT_OUT_LACKS | REST-BROKEN | and-it-did-not-tick-while-hot
+RUN | sh | -c | G="$T/h/&.hq-apps/proc-mon/state/cpu_guard_last.txt"; L="$T/ed/state/games/emojio/city/ledger.txt"; echo "$(( $(date +%s) - 100 )) busy=90 temp=60 warn_n=0 act_n=0 top=x" > "$G"; sleep 4; t3=$(grep -c "^TICK" "$L"); t2=$(cat "$T/t2.txt"); [ "$t3" -gt "$t2" ] && echo "STALE-RESUMES $t2 TO $t3" || echo "STALE-STUCK $t2 $t3"
+EXPECT_OUT | STALE-RESUMES | a-hot-sample-older-than-30-s-is-unknown-and-the-city-resumes
+CASE    | negative-driver-without-the-rest-rule
+RUN | sh | -c | rm -rf "$T/ed/state"; G="$T/h/&.hq-apps/proc-mon/state/cpu_guard_last.txt"; L="$T/ed/state/games/emojio/city/ledger.txt"; echo "$(date +%s) busy=90 temp=60 warn_n=0 act_n=0 top=x" > "$G"; EMOJIO_MAX_S=14 "$T/book/ops/+x/drv_norest.+x" "$T/h" "$T/book" "$T/ed" >"$T/drv2.log" 2>&1 & sleep 3; t1=$(grep -c "^TICK" "$L"); sleep 4; t2=$(grep -c "^TICK" "$L"); [ "$t2" -gt "$t1" ] && echo "NEG-TICKS-GROW-UNDER-HOT" || echo "NEG-STUCK $t1 $t2"
+EXPECT_OUT | NEG-TICKS-GROW-UNDER-HOT | the-no-rest-build-keeps-ticking-so-the-check-above-can-fail

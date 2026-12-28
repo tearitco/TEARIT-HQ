@@ -16,3 +16,7 @@ PEOPLE | worker  | 3
 PEOPLE | citizen | 3
 PEOPLE | elder   | 2
 PEOPLE | fighter | 2
+RULE | rest_busy_pct    | 50
+RULE | rest_temp_c       | 80
+RULE | feed_every_s      | 5
+RULE | rotate_bytes     | 262144
