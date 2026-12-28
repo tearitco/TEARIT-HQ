@@ -1,5 +1,6 @@
 /* voice_ear - the always-on ear behind the voice light window (2026-12-28; owner: "a special signal on screen when im talking", "always on listening ... at least while were working").
  *   voice_ear open              open the light window (&.hq-apps/voice-light); its <module> runs `voice_ear run`, so the microphone is on exactly while that window is on screen
+ *   voice_ear chat              open the chat history window (&.hq-apps/voice-chat): what the ear heard and what the house voices said (voice_say --as NAME); closing it changes nothing else
  *   voice_ear run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]
  * Reads the microphone in 100 ms chunks. Speech (louder than the room by 9 dB for 2 chunks) lights the window with a bar that follows the level; after 900 ms of quiet or 14 s the piece is cleaned (high-pass, gain), turned into text HERE by `hear`
  * (whisper) and its audio deleted. One row per piece in <data>/heard.txt, newest last, at most 200 rows: `<epoch>|<who>|<text>`, who = the name from wake.pdl that was spoken, `reply` when it started within 12 s after a house voice ended, `-` for
@@ -94,14 +95,33 @@ static void last_row(void) {
     fclose(f); char *q = strchr(keep, '|'); if (q) q = strchr(q + 1, '|'); if (!q) return;
     q[strcspn(q, "\n")] = 0; snprintf(g_last, sizeof g_last, "%.70s%s", q + 1, strlen(q + 1) > 70 ? "..." : "");
 }
-static int open_window(void) {
-    char bin[PL + 80], x[PL + 80], dir[PL + 40], reg[PL + 80], me[24]; snprintf(dir, sizeof dir, "%s/&.hq-apps/voice-light", g_house); snprintf(x, sizeof x, "%s/voice-light.xhtpm", dir);
+/* the last 60 rows as key=value lines for the chat window (&.hq-apps/voice-chat); long lines are cut at a space into rows of their own */
+static void chat(void) {
+    static off_t old = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[700]; static char rows[60][700]; int n = 0, i, k = 0; FILE *f, *w;
+    snprintf(p, sizeof p, "%s/heard.txt", g_data); if (stat(p, &st) || st.st_size == old) return;
+    old = st.st_size; if (!(f = fopen(p, "r"))) return;
+    while (fgets(l, sizeof l, f)) snprintf(rows[n++ % 60], sizeof rows[0], "%s", l);
+    fclose(f); snprintf(o, sizeof o, "%s", g_ui); { char *q = strrchr(o, '/'); if (!q) return; snprintf(q + 1, 10, "chat.txt"); }
+    snprintf(tmp, sizeof tmp, "%s.t", o); if (!(w = fopen(tmp, "w"))) return;
+    for (i = n > 60 ? n - 60 : 0; i < n; i++) {
+        char *r = rows[i % 60], *a = strchr(r, '|'), *b = a ? strchr(a + 1, '|') : NULL, when[8]; time_t t = (time_t)atol(r); int first = 1; if (!b) continue;
+        *b++ = 0; a++; b[strcspn(b, "\n")] = 0; strftime(when, sizeof when, "%H:%M", localtime(&t)); int said = !strncmp(a, "said-", 5); if (said) a += 5;
+        while (*b) {
+            size_t c = strlen(b); if (c > 74) { c = 74; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = 74; }
+            if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, said ? a : "JB", (int)c, b); else fprintf(w, "msg_%d_text=            %.*s\n", k, (int)c, b);
+            fprintf(w, "msg_%d_class=%s\n", k++, !said ? "vc-jb" : strcasecmp(a, "opus") ? "vc-two" : "vc-one"); b += c; while (*b == ' ') b++; first = 0;
+        }
+    }
+    fprintf(w, "msgs_count=%d\n", k); fclose(w); if (rename(tmp, o)) unlink(tmp);
+}
+static int open_window(const char *app, const char *pos) {
+    char bin[PL + 80], x[PL + 80], dir[PL + 40], reg[PL + 80], me[24]; snprintf(dir, sizeof dir, "%s/&.hq-apps/%s", g_house, app); snprintf(x, sizeof x, "%s/%s.xhtpm", dir, app);
     snprintf(bin, sizeof bin, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house); snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house);
-    snprintf(g_ui, sizeof g_ui, "%s/state/ui.txt", dir); char st[PL + 60]; snprintf(st, sizeof st, "%s/state", dir); mkdir(st, 0755); light("vl-off", "STARTING", 0);
-    char pf[PL + 60]; snprintf(pf, sizeof pf, "%s/window_pos.txt", dir); FILE *f = fopen(pf, "w"); if (f) { fputs("900 100\n", f); fclose(f); }
+    if (!strcmp(app, "voice-light")) { snprintf(g_ui, sizeof g_ui, "%s/state/ui.txt", dir); char st[PL + 60]; snprintf(st, sizeof st, "%s/state", dir); mkdir(st, 0755); light("vl-off", "STARTING", 0); }
+    char pf[PL + 60]; snprintf(pf, sizeof pf, "%s/window_pos.txt", dir); FILE *f = fopen(pf, "w"); if (f) { fputs(pos, f); fclose(f); }
     if (fork()) return 0;
     setsid(); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
-    snprintf(me, sizeof me, "%d", (int)getpid()); char *r[] = { reg, g_house, "register", me, "owner", me, "window", "voice-light", "voice-light-renderer", NULL }; run_to(NULL, r);
+    snprintf(me, sizeof me, "%d", (int)getpid()); char *r[] = { reg, g_house, "register", me, "owner", me, "window", (char *)app, (char *)app, NULL }; run_to(NULL, r);
     char *a[] = { "nice", "-n", "10", bin, g_house, x, dir, NULL }; execvp("nice", a); _exit(127);
 }
 int main(int c, char **v) {
@@ -109,9 +129,10 @@ int main(int c, char **v) {
     g_house[l] = 0; for (i = 0; i < 5; i++) { char *q = strrchr(g_house, 47); if (q) *q = 0; }                               /* <house>/&.widgits/listener/ops/+x/voice_ear.+x */
     snprintf(g_data, sizeof g_data, "%.3000s/.local/share/house-listener", hm); snprintf(g_ui, sizeof g_ui, "%.3000s/&.hq-apps/voice-light/state/ui.txt", g_house);
     snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
-    if (c == 2 && !strcmp(v[1], "open")) return open_window();
+    if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
+    if (c == 2 && !strcmp(v[1], "chat")) return open_window("voice-chat", "900 280\n");
     { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
-    if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
+    if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | chat | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
     for (i = 2; i + 1 < c; i += 2) {
         if (!strcmp(v[i], "--ui")) snprintf(g_ui, sizeof g_ui, "%s", v[i + 1]); else if (!strcmp(v[i], "--data")) snprintf(g_data, sizeof g_data, "%.3000s", v[i + 1]); else if (!strcmp(v[i], "--wake")) snprintf(g_wake, sizeof g_wake, "%s", v[i + 1]);
         else if (!strcmp(v[i], "--hear")) snprintf(g_hear, sizeof g_hear, "%s", v[i + 1]); else if (!strcmp(v[i], "--file")) file = v[i + 1]; else if (!strcmp(v[i], "--mic-level")) mic = atoi(v[i + 1]);
@@ -132,6 +153,7 @@ int main(int c, char **v) {
     while (!g_end) {
         struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
         while (waitpid(-1, &st, WNOHANG) > 0) { kids--; last_row(); }
+        { static double ct; if (now() - ct > 0.5) { ct = now(); chat(); } }
         if (pr <= 0) continue;
         ssize_t r = read(fd[0], (char *)ch + have, sizeof ch - have);
         if (r <= 0) { if (talk) flush = 1; else break; } else { have += (size_t)r; if (have < sizeof ch) continue; have = 0; got = 1; }
@@ -161,6 +183,6 @@ int main(int c, char **v) {
         }
     }
     kill(src, SIGTERM); while (kids > 0 && file) { int st; pid_t k = wait(&st); if (k < 0) break; if (k != src) kids--; }
-    last_row(); light("vl-off", "MICROPHONE OFF", 0); mic_restore(); if (ftruncate(lk, 0)) return 1;
+    chat();     last_row(); light("vl-off", "MICROPHONE OFF", 0); mic_restore(); if (ftruncate(lk, 0)) return 1;
     return 0;
 }

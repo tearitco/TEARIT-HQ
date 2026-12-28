@@ -1,0 +1,13 @@
+<!-- voice-chat.xhtpm - the spoken conversation as text (2026-12-28, owner: "I want to see our chat history like how HAI chat shows up ... minimized or resized"). No module: voice_ear writes the rows next to its light state. -->
+<window label="voice chat" class="voice-chat-pal database-window managed user-resizable" vars="../voice-light/state/chat.txt">
+  <page name="main">
+    <sidebar id="rail" class="vc-rail sidebar"/>
+    <panel id="vc-panel" class="vc-panel">
+      <scrolllist>
+        <repeat count="${msgs_count}" bind="msg">
+          <text id="m${msg.#}" class="${msg.class}" label="${msg.text}"/>
+        </repeat>
+      </scrolllist>
+    </panel>
+  </page>
+</window>

@@ -28,3 +28,20 @@ RUN | sh | -c | sleep 9 & echo $! > $T/data/playing.txt; $T/ear run --file $T/tw
 EXPECT_OUT_IS | 2 | NEGATIVE-while-a-house-voice-plays-nothing-is-heard
 RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 1; $T/ear run --file $T/two.wav --data $T/data --ui $T/u2.txt --hear $T/hear.sh; r=$?; wait; exit $r
 EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
+EXPECT_HAS | chat.txt | JB: Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
+CASE | fast
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/say | $HOUSE/&.widgits/listener/ops/voice_say.c
+EXPECT_EXIT | 0 | voice-say-compiles
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --text ] && X="$2"; [ "$1" = --write-media ] && O="$2"; shift; done\ncase "$X" in First*) sleep 1;; esac\nprintf '%s' "$X" > "$O"\n
+WRITE | play.sh | #!/bin/sh\nfor a; do :; done\necho "$1" | grep -q volume && echo "$1" >> $T/vol.txt\ncat "$a" >> $T/played.txt; echo >> $T/played.txt\n[ -s $T/data/playing.txt ] && echo yes >> $T/marked.txt\n
+RUN | chmod | +x | $T/tts.sh | $T/play.sh
+RUN | $T/say | --fast | --as | opus | --volume | 50 | --lead-ms | 0 | --data | $T/data | --tts | $T/tts.sh | --player | $T/play.sh | --text | First sentence here. Second sentence here.
+EXPECT_EXIT | 0 | spoken
+RUN | sh | -c | paste -sd/ $T/played.txt
+EXPECT_OUT_IS | First sentence here./Second sentence here. | HAND-in-order-although-the-second-was-ready-first
+EXPECT_HAS | vol.txt | --volume=32768 | HAND-half-volume
+EXPECT_HAS | data/heard.txt | \psaid-opus\pFirst sentence here. Second sentence here. | HAND-the-line-is-in-the-chat-history
+EXPECT_HAS | marked.txt | yes | HAND-the-ear-is-told-while-it-plays
+EXPECT_NOFILE | data/playing.txt | NEGATIVE-the-mark-is-gone-afterwards

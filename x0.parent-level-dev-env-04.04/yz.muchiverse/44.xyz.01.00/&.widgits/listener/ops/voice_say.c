@@ -33,7 +33,8 @@ static int run_to(const char *capture_path, char *const argv[]) { return run_io(
 static int remote_synth(const char *host, const char *voice, const char *txt_path, const char *wav) {
     for (const char *c = voice; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_')) return -1;
     for (const char *c = host; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_' || *c == '.' || *c == '@')) return -1;
-    char cmd[1200];
+    char cmd[1200]; int quickv = strncmp(voice, "mac-", 4) == 0;       /* mac-Daniel = the Mac's own `say` voice: half a second instead of 5 to 14 (2026-12-28) */
+    if (quickv) snprintf(cmd, sizeof cmd, "W=/tmp/say_$$.wav; say -v %s -o $W --data-format=LEI16@22050 -f - && cat $W; r=$?; rm -f $W; exit $r", voice + 4); else
     snprintf(cmd, sizeof cmd, "T=$(cat); W=/tmp/say_$$.wav; cd $HOME/house-tts-mac/tree && PYTHONPATH=$HOME/house-tts-mac/lib PET_TTS_THREADS=3 nice -n 10 python3 @.apps/pet-trainer/ops/pet_tts_local.py --voice %s --text \"$T\" --write-media $W; r=$?; [ $r = 0 ] && cat $W; rm -f $W; exit $r", voice);
     char *a[] = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", (char *)host, cmd, NULL };
     int rc = run_io(txt_path, wav, a);
@@ -69,8 +70,40 @@ static size_t shorten(char *s, size_t m, size_t max) { /* cut at the last senten
     while (cut && s[cut - 1] == ' ') cut--;
     s[cut] = 0; return cut;
 }
+/* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
+ * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
+#define PARTS 8
+static int fast(const char *self, const char *text, const char *voice, const char *dd, const char *tts, const char *player, const char *remote, int local, int lead, int vol) {
+    char part[PARTS][2100], w[PARTS][PL], mark[PL], lock[PL], led[PL], ls[16]; pid_t kid[PARTS]; int n = 0, i, bad = 0, lfd; const char *p = text, *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
+    struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
+    while (*p && n < PARTS) {
+        size_t l = 0; while (p[l]) { l++; if (n < PARTS - 1 && l >= 12 && (p[l - 1] == '.' || p[l - 1] == '?' || p[l - 1] == '!') && p[l] == ' ') break; }
+        snprintf(part[n], sizeof part[n], "%.*s", (int)(l < 2000 ? l : 2000), p); p += l; while (*p == ' ') p++; n++;
+    }
+    for (i = 0; i < n; i++) {
+        snprintf(w[i], sizeof w[i], "%.1000s/sayf_%d_%d.wav", tmp, (int)getpid(), i); snprintf(ls, sizeof ls, "%d", i ? 0 : lead);
+        char *a[20]; int k = 0; a[k++] = (char *)self; a[k++] = "--text"; a[k++] = part[i]; a[k++] = "--voice"; a[k++] = (char *)voice; a[k++] = "--max-chars"; a[k++] = "2000"; a[k++] = "--lead-ms"; a[k++] = ls; a[k++] = "--data"; a[k++] = (char *)dd; a[k++] = "--out"; a[k++] = w[i];
+        if (tts) { a[k++] = "--tts"; a[k++] = (char *)tts; }
+        if (remote) { a[k++] = "--remote"; a[k++] = (char *)remote; } else if (local) a[k++] = "--local";
+        a[k] = NULL; kid[i] = fork(); if (kid[i] == 0) { int z = open("/dev/null", O_WRONLY); if (z >= 0) dup2(z, 1); execv(self, a); _exit(127); }
+    }
+    snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); snprintf(led, sizeof led, "%.4000s/ledger.txt", dd);
+    lfd = open(lock, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); for (i = 0; lfd >= 0 && flock(lfd, LOCK_EX | LOCK_NB) != 0 && i < 900; i++) usleep(100000);
+    int mine = lfd >= 0 && i < 900; long ms = 0;
+    for (i = 0; i < n; i++) {
+        int st = 1; if (kid[i] < 0 || waitpid(kid[i], &st, 0) < 0 || st != 0) { bad++; unlink(w[i]); continue; }
+        if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
+        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
+        unlink(w[i]);
+    }
+    if (mine) unlink(mark);
+    { FILE *f = fopen(led, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | fast %d\n", (long)time(NULL), voice, strlen(text), ms, n); fclose(f); } }
+    if (!mine) return 4;
+    printf("%s\n", text); return bad ? 1 : 0;
+}
 int main(int argc, char **argv) {
-    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay", *remote = NULL; int maxc = 300, lead = 600, no_remote = 0;
+    const char *as = NULL;
+    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay", *remote = NULL, *outwav = NULL; int maxc = 300, lead = 600, no_remote = 0, quick = 0, vol = 100;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--text") && i + 1 < argc) text = argv[++i];
         else if (!strcmp(argv[i], "--voice") && i + 1 < argc) voice = argv[++i];
@@ -81,7 +114,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--player") && i + 1 < argc) player = argv[++i];
         else if (!strcmp(argv[i], "--remote") && i + 1 < argc) remote = argv[++i];
         else if (!strcmp(argv[i], "--local")) no_remote = 1;
-        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local]   (text on stdin when --text is not given)\n"); return 2; }
+        else if (!strcmp(argv[i], "--volume") && i + 1 < argc) vol = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--as") && i + 1 < argc) as = argv[++i];
+        else if (!strcmp(argv[i], "--fast")) quick = 1;
+        else if (!strcmp(argv[i], "--out") && i + 1 < argc) outwav = argv[++i];
+        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
     }
     if (maxc < 20 || maxc > 2000 || lead < 0 || lead > 5000) { fprintf(stderr, "voice_say: --max-chars 20..2000, --lead-ms 0..5000\n"); return 2; }
     static char in[16384], out[16384];
@@ -94,8 +131,14 @@ int main(int argc, char **argv) {
     if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
     if (tts) snprintf(runner, sizeof runner, "%.4000s", tts); else snprintf(runner, sizeof runner, "%.*s/../../../../@.apps/pet-trainer/ops/pet_tts_local.py", (int)(strrchr(self, '/') - self), self);
+    if (as && !outwav) {                                       /* --as opus: one row for the chat history, in the file the ear writes */
+        char hp[PL], lk[PL]; snprintf(hp, sizeof hp, "%.4000s/heard.txt", dd); snprintf(lk, sizeof lk, "%.4000s/heard.lock", dd); int hl = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (hl >= 0) flock(hl, LOCK_EX);
+        FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), as, out); fclose(hf); }
+        if (hl >= 0) close(hl);
+    }
+    if (quick) return fast(self, out, voice, dd, tts, player, remote, no_remote, lead, vol);
     int lfd = open(lock, O_WRONLY | O_CREAT, 0600);
-    if (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB) != 0) { fprintf(stderr, "voice_say: someone is already speaking, skipped\n"); return 4; }
+    if (!outwav && (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB) != 0)) { fprintf(stderr, "voice_say: someone is already speaking, skipped\n"); return 4; }
     const char *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
     snprintf(wav, sizeof wav, "%.1000s/say_%d.wav", tmp, (int)getpid()); snprintf(wav2, sizeof wav2, "%.1000s/say_%d_d.wav", tmp, (int)getpid());
     struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -107,6 +150,7 @@ int main(int argc, char **argv) {
         FILE *tf = fopen(txt, "w"); if (tf) { fputs(out, tf); fclose(tf); rc = remote_synth(rhost, voice, txt, wav); unlink(txt); }
         if (rc == 0 && access(wav, R_OK) == 0) via_remote = 1; else { fprintf(stderr, "voice_say: the remote voice on %s failed (%d), using the local runner\n", rhost, rc); unlink(wav); }
     }
+    if (!via_remote && !strncmp(voice, "mac-", 4)) voice = "en-US-GuyNeural";              /* no Mac: the local runner knows only KMAP names */
     if (!via_remote) {
         char *a1[16]; int k = 0;
         a1[k++] = "nice"; a1[k++] = "-n"; a1[k++] = "15";
@@ -123,6 +167,7 @@ int main(int argc, char **argv) {
         char *a2[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", lead_s, wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
+    if (outwav) { char *mv[] = { "mv", "-f", (char *)play, (char *)outwav, NULL }; rc = run_to(NULL, mv); unlink(wav); unlink(wav2); return rc ? 1 : 0; }      /* made, not played */
     char mark[PL]; snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } }   /* the always-on ear closes while this names a living process */
     char *a3[] = { (char *)player, (char *)play, NULL };
     rc = run_to(NULL, a3); unlink(mark);

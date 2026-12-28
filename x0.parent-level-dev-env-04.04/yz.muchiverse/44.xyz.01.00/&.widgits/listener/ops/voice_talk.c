@@ -36,9 +36,9 @@ static int capture(char *const av[], char *buf, size_t cap) {
     while (n && (buf[n - 1] == '\n' || buf[n - 1] == ' ')) buf[--n] = 0;
     return join(p);
 }
-static pid_t speak(const char *voice, const char *text) {
+static pid_t speak(const char *as, const char *voice, const char *vol, const char *text) {
     char op[PL + 32]; snprintf(op, sizeof op, "%s/voice_say.+x", g_ops);
-    char *a[] = { op, "--voice", (char *)voice, "--max-chars", "500", "--text", (char *)text, NULL };
+    char *a[] = { op, "--fast", "--as", (char *)as, "--volume", (char *)vol, "--voice", (char *)voice, "--max-chars", "500", "--text", (char *)text, NULL };
     return start(a, -1);
 }
 /* type one line into the tab, in pieces that fit the manager's buffer, then Enter */
@@ -75,25 +75,26 @@ static int reply(int before, char *out, size_t cap) {
     return 3;
 }
 int main(int c, char **v) {
-    const char *say = NULL, *heard = NULL, *va = "en-US-GuyNeural", *vb = "en-GB-MaisieNeural", *mic = "20"; int listen = 0, i, n, rc, told = 0; static char t[TL], own[TL];
+    const char *say = NULL, *heard = NULL, *name = "OPUS", *va = "en-US-GuyNeural", *vb = "mac-Samantha", *vol = "65", *mic = "20"; int listen = 0, i, n, rc, told = 0; static char t[TL], own[TL];
     ssize_t l = readlink("/proc/self/exe", g_ops, sizeof g_ops - 1); if (l > 0) { g_ops[l] = 0; *strrchr(g_ops, '/') = 0; }
     for (i = 2; i + 1 < c; i += 2) {
-        if (!strcmp(v[i], "--say")) say = v[i + 1]; else if (!strcmp(v[i], "--owner")) heard = v[i + 1]; else if (!strcmp(v[i], "--log")) g_log = v[i + 1]; else if (!strcmp(v[i], "--listen")) listen = atoi(v[i + 1]);
+        if (!strcmp(v[i], "--say")) say = v[i + 1]; else if (!strcmp(v[i], "--owner")) heard = v[i + 1]; else if (!strcmp(v[i], "--name")) name = v[i + 1]; else if (!strcmp(v[i], "--partner-volume")) vol = v[i + 1]; else if (!strcmp(v[i], "--log")) g_log = v[i + 1]; else if (!strcmp(v[i], "--listen")) listen = atoi(v[i + 1]);
         else if (!strcmp(v[i], "--voice")) va = v[i + 1]; else if (!strcmp(v[i], "--partner-voice")) vb = v[i + 1]; else if (!strcmp(v[i], "--wait-s")) g_wait = atoi(v[i + 1]);
         else if (!strcmp(v[i], "--mic-level")) mic = v[i + 1]; else if (!strcmp(v[i], "--ops")) snprintf(g_ops, sizeof g_ops, "%s", v[i + 1]); else break;
     }
-    if (c < 4 || i != c || !g_log || (!say && !listen && !heard) || (listen && heard) || listen < 0 || listen > 60 || g_wait < 1) { fprintf(stderr, "usage: voice_talk <cli-hq instance> --log <transcript.jsonl> [--say text] [--listen 1..60 | --owner words] [--voice V] [--partner-voice V] [--wait-s N]\n"); return 2; }
+    if (c < 4 || i != c || !g_log || (!say && !listen && !heard) || (listen && heard) || listen < 0 || listen > 60 || g_wait < 1) { fprintf(stderr, "usage: voice_talk <cli-hq instance> --log <transcript.jsonl> [--say text] [--name MINE] [--listen 1..60 | --owner words] [--voice V] [--partner-voice V] [--wait-s N]\n"); return 2; }
     g_folder = v[1]; snprintf(g_mgr, sizeof g_mgr, "%s/ops/+x/cli_hq_manager.+x", g_folder);
     if (access(g_mgr, X_OK) != 0) { fprintf(stderr, "voice_talk: no cli-hq instance at %s\n", g_folder); return 1; }
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (say) {
         do n = answers(t, sizeof t); while (n < 0);
-        pid_t p = speak(va, say); printf("AGENT|%s\n", say);
-        told = tell("CLAUDE", say); rc = told ? 1 : reply(n, t, sizeof t);
+        pid_t p = speak(name, va, "100", say); printf("AGENT|%s\n", say);
+        told = tell(name, say); rc = told ? 1 : reply(n, t, sizeof t);
+        pid_t q = rc ? -1 : speak("Sonnet", vb, vol, t);                         /* gets ready while the first voice still talks; the speaker lock keeps the order */
         if (join(p) != 0) fprintf(stderr, "voice_talk: my own voice failed\n");
         if (rc) { fprintf(stderr, "voice_talk: no answer from the partner\n"); return rc; }
         printf("PARTNER|%s\n", t);
-        if (join(speak(vb, t)) != 0) { fprintf(stderr, "voice_talk: the partner's voice failed\n"); return 1; }
+        if (join(q) != 0) { fprintf(stderr, "voice_talk: the partner's voice failed\n"); return 1; }
     }
     if (listen || heard) {
         char op[PL + 32], sec[16]; snprintf(op, sizeof op, "%s/voice_to_term.+x", g_ops); snprintf(sec, sizeof sec, "%d", listen);
@@ -106,7 +107,7 @@ int main(int c, char **v) {
         if (tell("OWNER", own)) return 1;
         if (reply(n, t, sizeof t)) { fprintf(stderr, "voice_talk: no answer from the partner\n"); return 3; }
         printf("PARTNER|%s\n", t);
-        if (join(speak(vb, t)) != 0) { fprintf(stderr, "voice_talk: the partner's voice failed\n"); return 1; }
+        if (join(speak("Sonnet", vb, vol, t)) != 0) { fprintf(stderr, "voice_talk: the partner's voice failed\n"); return 1; }
     }
     return 0;
 }
