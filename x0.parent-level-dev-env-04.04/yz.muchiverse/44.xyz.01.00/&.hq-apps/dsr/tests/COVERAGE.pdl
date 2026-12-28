@@ -1,4 +1,4 @@
-RUN | 2026-12-27 17:04 | state=all | actions=247
+RUN | 2026-12-27 17:30 | state=all | actions=248
 REACHED | fresh | companies=26 next=26 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=24 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | REPORT file  
 TEST | fresh | size | OK | SIZE 1  
@@ -78,6 +78,7 @@ TEST | fresh | filt-6 | OK | FILT 6
 TEST | fresh | filt-10 | OK | FILT 10  
 TEST | fresh | filt-11 | OK | FILT 11  
 TEST | fresh | filt-7 | OK | FILT 7  
+TEST | fresh | filt-12 | OK | FILT 12  
 TEST | fresh | report-results | OK | REPORT results  
 TEST | fresh | filt-x | OK | FILT -1  
 TEST | fresh | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -326,6 +327,7 @@ TEST | control | filt-6 | OK | FILT 6
 TEST | control | filt-10 | OK | FILT 10  
 TEST | control | filt-11 | OK | FILT 11  
 TEST | control | filt-7 | OK | FILT 7  
+TEST | control | filt-12 | OK | FILT 12  
 TEST | control | report-results | OK | REPORT results  
 TEST | control | filt-x | OK | FILT -1  
 TEST | control | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -574,6 +576,7 @@ TEST | month3 | filt-6 | OK | FILT 6
 TEST | month3 | filt-10 | OK | FILT 10  
 TEST | month3 | filt-11 | OK | FILT 11  
 TEST | month3 | filt-7 | OK | FILT 7  
+TEST | month3 | filt-12 | OK | FILT 12  
 TEST | month3 | report-results | OK | REPORT results  
 TEST | month3 | filt-x | OK | FILT -1  
 TEST | month3 | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -822,6 +825,7 @@ TEST | quarter | filt-6 | OK | FILT 6
 TEST | quarter | filt-10 | OK | FILT 10  
 TEST | quarter | filt-11 | OK | FILT 11  
 TEST | quarter | filt-7 | OK | FILT 7  
+TEST | quarter | filt-12 | OK | FILT 12  
 TEST | quarter | report-results | OK | REPORT results  
 TEST | quarter | filt-x | OK | FILT -1  
 TEST | quarter | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -1070,6 +1074,7 @@ TEST | longrun | filt-6 | OK | FILT 6
 TEST | longrun | filt-10 | OK | FILT 10  
 TEST | longrun | filt-11 | OK | FILT 11  
 TEST | longrun | filt-7 | OK | FILT 7  
+TEST | longrun | filt-12 | OK | FILT 12  
 TEST | longrun | report-results | OK | REPORT results  
 TEST | longrun | filt-x | OK | FILT -1  
 TEST | longrun | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -1318,6 +1323,7 @@ TEST | debt | filt-6 | OK | FILT 6
 TEST | debt | filt-10 | OK | FILT 10  
 TEST | debt | filt-11 | OK | FILT 11  
 TEST | debt | filt-7 | OK | FILT 7  
+TEST | debt | filt-12 | OK | FILT 12  
 TEST | debt | report-results | OK | REPORT results  
 TEST | debt | filt-x | OK | FILT -1  
 TEST | debt | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -1566,6 +1572,7 @@ TEST | bank | filt-6 | OK | FILT 6
 TEST | bank | filt-10 | OK | FILT 10  
 TEST | bank | filt-11 | OK | FILT 11  
 TEST | bank | filt-7 | OK | FILT 7  
+TEST | bank | filt-12 | OK | FILT 12  
 TEST | bank | report-results | OK | REPORT results  
 TEST | bank | filt-x | OK | FILT -1  
 TEST | bank | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -1814,6 +1821,7 @@ TEST | insurer | filt-6 | OK | FILT 6
 TEST | insurer | filt-10 | OK | FILT 10  
 TEST | insurer | filt-11 | OK | FILT 11  
 TEST | insurer | filt-7 | OK | FILT 7  
+TEST | insurer | filt-12 | OK | FILT 12  
 TEST | insurer | report-results | OK | REPORT results  
 TEST | insurer | filt-x | OK | FILT -1  
 TEST | insurer | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -2062,6 +2070,7 @@ TEST | second | filt-6 | OK | FILT 6
 TEST | second | filt-10 | OK | FILT 10  
 TEST | second | filt-11 | OK | FILT 11  
 TEST | second | filt-7 | OK | FILT 7  
+TEST | second | filt-12 | OK | FILT 12  
 TEST | second | report-results | OK | REPORT results  
 TEST | second | filt-x | OK | FILT -1  
 TEST | second | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2310,6 +2319,7 @@ TEST | broke | filt-6 | OK | FILT 6
 TEST | broke | filt-10 | OK | FILT 10  
 TEST | broke | filt-11 | OK | FILT 11  
 TEST | broke | filt-7 | OK | FILT 7  
+TEST | broke | filt-12 | OK | FILT 12  
 TEST | broke | report-results | OK | REPORT results  
 TEST | broke | filt-x | OK | FILT -1  
 TEST | broke | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -2558,6 +2568,7 @@ TEST | rich | filt-6 | OK | FILT 6
 TEST | rich | filt-10 | OK | FILT 10  
 TEST | rich | filt-11 | OK | FILT 11  
 TEST | rich | filt-7 | OK | FILT 7  
+TEST | rich | filt-12 | OK | FILT 12  
 TEST | rich | report-results | OK | REPORT results  
 TEST | rich | filt-x | OK | FILT -1  
 TEST | rich | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -2806,6 +2817,7 @@ TEST | wholly | filt-6 | OK | FILT 6
 TEST | wholly | filt-10 | OK | FILT 10  
 TEST | wholly | filt-11 | OK | FILT 11  
 TEST | wholly | filt-7 | OK | FILT 7  
+TEST | wholly | filt-12 | OK | FILT 12  
 TEST | wholly | report-results | OK | REPORT results  
 TEST | wholly | filt-x | OK | FILT -1  
 TEST | wholly | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -3054,6 +3066,7 @@ TEST | subsidiary | filt-6 | OK | FILT 6
 TEST | subsidiary | filt-10 | OK | FILT 10  
 TEST | subsidiary | filt-11 | OK | FILT 11  
 TEST | subsidiary | filt-7 | OK | FILT 7  
+TEST | subsidiary | filt-12 | OK | FILT 12  
 TEST | subsidiary | report-results | OK | REPORT results  
 TEST | subsidiary | filt-x | OK | FILT -1  
 TEST | subsidiary | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -3302,6 +3315,7 @@ TEST | holdings | filt-6 | OK | FILT 6
 TEST | holdings | filt-10 | OK | FILT 10  
 TEST | holdings | filt-11 | OK | FILT 11  
 TEST | holdings | filt-7 | OK | FILT 7  
+TEST | holdings | filt-12 | OK | FILT 12  
 TEST | holdings | report-results | OK | REPORT results  
 TEST | holdings | filt-x | OK | FILT -1  
 TEST | holdings | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -3550,6 +3564,7 @@ TEST | shorted | filt-6 | OK | FILT 6
 TEST | shorted | filt-10 | OK | FILT 10  
 TEST | shorted | filt-11 | OK | FILT 11  
 TEST | shorted | filt-7 | OK | FILT 7  
+TEST | shorted | filt-12 | OK | FILT 12  
 TEST | shorted | report-results | OK | REPORT results  
 TEST | shorted | filt-x | OK | FILT -1  
 TEST | shorted | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -3798,6 +3813,7 @@ TEST | lent | filt-6 | OK | FILT 6
 TEST | lent | filt-10 | OK | FILT 10  
 TEST | lent | filt-11 | OK | FILT 11  
 TEST | lent | filt-7 | OK | FILT 7  
+TEST | lent | filt-12 | OK | FILT 12  
 TEST | lent | report-results | OK | REPORT results  
 TEST | lent | filt-x | OK | FILT -1  
 TEST | lent | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -4046,6 +4062,7 @@ TEST | bonds | filt-6 | OK | FILT 6
 TEST | bonds | filt-10 | OK | FILT 10  
 TEST | bonds | filt-11 | OK | FILT 11  
 TEST | bonds | filt-7 | OK | FILT 7  
+TEST | bonds | filt-12 | OK | FILT 12  
 TEST | bonds | report-results | OK | REPORT results  
 TEST | bonds | filt-x | OK | FILT -1  
 TEST | bonds | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -4294,6 +4311,7 @@ TEST | tycoon | filt-6 | OK | FILT 6
 TEST | tycoon | filt-10 | OK | FILT 10  
 TEST | tycoon | filt-11 | OK | FILT 11  
 TEST | tycoon | filt-7 | OK | FILT 7  
+TEST | tycoon | filt-12 | OK | FILT 12  
 TEST | tycoon | report-results | OK | REPORT results  
 TEST | tycoon | filt-x | OK | FILT -1  
 TEST | tycoon | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -4542,6 +4560,7 @@ TEST | taxfree | filt-6 | OK | FILT 6
 TEST | taxfree | filt-10 | OK | FILT 10  
 TEST | taxfree | filt-11 | OK | FILT 11  
 TEST | taxfree | filt-7 | OK | FILT 7  
+TEST | taxfree | filt-12 | OK | FILT 12  
 TEST | taxfree | report-results | OK | REPORT results  
 TEST | taxfree | filt-x | OK | FILT -1  
 TEST | taxfree | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -4790,6 +4809,7 @@ TEST | spin | filt-6 | OK | FILT 6
 TEST | spin | filt-10 | OK | FILT 10  
 TEST | spin | filt-11 | OK | FILT 11  
 TEST | spin | filt-7 | OK | FILT 7  
+TEST | spin | filt-12 | OK | FILT 12  
 TEST | spin | report-results | OK | REPORT results  
 TEST | spin | filt-x | OK | FILT -1  
 TEST | spin | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -5038,6 +5058,7 @@ TEST | greenmail | filt-6 | OK | FILT 6
 TEST | greenmail | filt-10 | OK | FILT 10  
 TEST | greenmail | filt-11 | OK | FILT 11  
 TEST | greenmail | filt-7 | OK | FILT 7  
+TEST | greenmail | filt-12 | OK | FILT 12  
 TEST | greenmail | report-results | OK | REPORT results  
 TEST | greenmail | filt-x | OK | FILT -1  
 TEST | greenmail | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -5286,6 +5307,7 @@ TEST | antitrust | filt-6 | OK | FILT 6
 TEST | antitrust | filt-10 | OK | FILT 10  
 TEST | antitrust | filt-11 | OK | FILT 11  
 TEST | antitrust | filt-7 | OK | FILT 7  
+TEST | antitrust | filt-12 | OK | FILT 12  
 TEST | antitrust | report-results | OK | REPORT results  
 TEST | antitrust | filt-x | OK | FILT -1  
 TEST | antitrust | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -5534,6 +5556,7 @@ TEST | reserve | filt-6 | OK | FILT 6
 TEST | reserve | filt-10 | OK | FILT 10  
 TEST | reserve | filt-11 | OK | FILT 11  
 TEST | reserve | filt-7 | OK | FILT 7  
+TEST | reserve | filt-12 | OK | FILT 12  
 TEST | reserve | report-results | OK | REPORT results  
 TEST | reserve | filt-x | OK | FILT -1  
 TEST | reserve | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -5782,6 +5805,7 @@ TEST | putmoney | filt-6 | OK | FILT 6
 TEST | putmoney | filt-10 | OK | FILT 10  
 TEST | putmoney | filt-11 | OK | FILT 11  
 TEST | putmoney | filt-7 | OK | FILT 7  
+TEST | putmoney | filt-12 | OK | FILT 12  
 TEST | putmoney | report-results | OK | REPORT results  
 TEST | putmoney | filt-x | OK | FILT -1  
 TEST | putmoney | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -6030,6 +6054,7 @@ TEST | switches | filt-6 | OK | FILT 6
 TEST | switches | filt-10 | OK | FILT 10  
 TEST | switches | filt-11 | OK | FILT 11  
 TEST | switches | filt-7 | OK | FILT 7  
+TEST | switches | filt-12 | OK | FILT 12  
 TEST | switches | report-results | OK | REPORT results  
 TEST | switches | filt-x | OK | FILT -1  
 TEST | switches | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -6278,6 +6303,7 @@ TEST | offers | filt-6 | OK | FILT 6
 TEST | offers | filt-10 | OK | FILT 10  
 TEST | offers | filt-11 | OK | FILT 11  
 TEST | offers | filt-7 | OK | FILT 7  
+TEST | offers | filt-12 | OK | FILT 12  
 TEST | offers | report-results | OK | REPORT results  
 TEST | offers | filt-x | OK | FILT -1  
 TEST | offers | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -6526,6 +6552,7 @@ TEST | written | filt-6 | OK | FILT 6
 TEST | written | filt-10 | OK | FILT 10  
 TEST | written | filt-11 | OK | FILT 11  
 TEST | written | filt-7 | OK | FILT 7  
+TEST | written | filt-12 | OK | FILT 12  
 TEST | written | report-results | OK | REPORT results  
 TEST | written | filt-x | OK | FILT -1  
 TEST | written | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
@@ -6757,4 +6784,4 @@ MENU | show_st | Take Physical Delivery? | OK
 MENU | show_st | Stock Chart Size | OK
 MENU | show_st | AutoAdd To StreamList | OK
 MENU | show_st | AutoPilot | OK
-SUM | tests=6669 | bad=0
+SUM | tests=6696 | bad=0
