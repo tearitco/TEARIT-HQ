@@ -148,10 +148,14 @@ static void handle(const char *c) {
 /* KEYBOARD (2026-12-28, owner: "no controls yet? kbd or mouse?"): each window's engine writes the last key it received to <session>/pieces/display/last_key.txt (key=, count=; the same file the HUD key line shows). The driver reads ONLY that file, per window that shows this book (no possession, no shared relay, no cross-talk with another game). New count = one key: arrows hop, 1-4 pick a blue Tmoji, B boop, G snack, N next, Space end turn. A key is a request to handle(), which refuses what the rules refuse. */
 #define Q 2400
 static char kui[8][Q]; static int nkui; static long kui_t; static struct { char ses[P]; long cnt; } kw[8]; static int nkw;
+/* CPU (2026-12-28, owner: "check cpu usage for that window, seems abnormally high"; house pitfalls 24-26): the driver sat at 36% of a core (87% of it kernel time) with a fork storm no `top` snapshot shows. Cause: kui_refresh counted EVERY instance folder whose state says tmojio, closed windows included (167 folders piled up; three said tmojio and "possesses the helper" while the live base window said the leaf), and key_one compared each window to ONE global "who is possessed", so every 100 ms tick looked like a change, re-projected (a forked `tmojio desk`, four files rewritten, the renderer and projector woken). Fix: only a window whose process is ALIVE counts (the pid in <instance>/board/module_parent.pid), and the last possessed unit is remembered PER window. */
+static int inst_alive(const char *idir, const char *name) { char p[Q + 80]; snprintf(p, sizeof p, "%s/%.200s/board/module_parent.pid", idir, name); FILE *f = fopen(p, "r"); if (!f) return 0; long pid = 0; if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); return pid > 0 && !(kill((pid_t)pid, 0) != 0 && errno == ESRCH); }
+static struct { char ui[Q]; int pu; } pul[8]; static int npul;
+static int *pul_slot(const char *ui) { for (int i = 0; i < npul; i++) if (!strcmp(pul[i].ui, ui)) return &pul[i].pu; if (npul >= 8) return NULL; snprintf(pul[npul].ui, sizeof pul[npul].ui, "%.2300s", ui); pul[npul].pu = -2; return &pul[npul++].pu; }   /* -2 = not seen yet: the first sight remembers and acts on nothing */
 static void kui_refresh(void) {
     nkui = 0; if (base_is_mine()) snprintf(kui[nkui++], Q, "%s", UIF);
     char idir[P + 16]; snprintf(idir, sizeof idir, "%s/instances", EDIT); DIR *dd = opendir(idir); if (!dd) return; struct dirent *de;
-    while ((de = readdir(dd)) && nkui < 8) { char pp[Q], v[96] = ""; if (de->d_name[0] == '.') continue; snprintf(pp, sizeof pp, "%s/%.200s/pieces/world_01/state.txt", idir, de->d_name); if (!kv_get(pp, "map_id", v, sizeof v) || strcmp(v, "tmojio")) continue; snprintf(kui[nkui++], Q, "%s/%.200s/board/state/ui.txt", idir, de->d_name); }
+    while ((de = readdir(dd)) && nkui < 8) { char pp[Q], v[96] = ""; if (de->d_name[0] == 0x2e || !inst_alive(idir, de->d_name)) continue; snprintf(pp, sizeof pp, "%s/%.200s/pieces/world_01/state.txt", idir, de->d_name); if (!kv_get(pp, "map_id", v, sizeof v) || strcmp(v, "tmojio")) continue; snprintf(kui[nkui++], Q, "%s/%.200s/board/state/ui.txt", idir, de->d_name); }
     closedir(dd);
 }
 /* POSSESSION (2026-12-28, owner: use the house xelector and possession): a Tmoji is a rig: token (rig:<team>_<role>_<id>, written by `tmojio desk`). The window's own xelector state (<window>/pieces/xelector_01/state.txt, a cursor preference, never game state) names who the player controls: `]` and `[` and Enter on a Tmoji are the ENGINE's, this driver only READS possessed_id. Digits 1-4 take a blue Tmoji the way `]` does (the same four keys possess_cycle writes). Arrows hop only whoever is possessed, like rmmc. */
@@ -165,7 +169,7 @@ static void possess_write(const char *ui, int n) { char xp[Q], id[64], c[16]; xe
 static void take(const char *ui, int n) { if (n < 0 || n >= nu_ || us[n].team != 0) return; if (us[n].nap) { snprintf(msg, sizeof msg, "That Tmoji is napping"); dirty = 1; return; } possess_write(ui, n); active_ = n; msg[0] = 0; project(); dirty = 1; }
 static void key_one(const char *ui) {
     char ses[P] = "", kp[P + 64], k[16] = "", c[24] = ""; if (!kv_get(ui, "bv_session", ses, sizeof ses) || !ses[0]) return;
-    if (have_) { int pu = poss_read(ui); if (pu != poss_unit_) { poss_unit_ = pu; if (pu >= 0) { if (us[pu].team == 0 && !us[pu].nap) { active_ = pu; msg[0] = 0; project(); } else { snprintf(msg, sizeof msg, us[pu].team ? "That one is the buddy's: press ] for a blue Tmoji" : "That Tmoji is napping"); } } dirty = 1; } }
+    if (have_) { int pu = poss_read(ui); int *ps = pul_slot(ui); if (ps && *ps == -2) *ps = pu; if (ps && pu != *ps) { *ps = pu; poss_unit_ = pu; if (pu >= 0) { if (us[pu].team == 0 && !us[pu].nap) { active_ = pu; msg[0] = 0; project(); } else { snprintf(msg, sizeof msg, us[pu].team ? "That one is the buddy's: press ] for a blue Tmoji" : "That Tmoji is napping"); } } dirty = 1; } }
     snprintf(kp, sizeof kp, "%s/pieces/display/last_key.txt", ses); if (!kv_get(kp, "count", c, sizeof c) || !kv_get(kp, "key", k, sizeof k)) return;
     long cnt = atol(c), key = atol(k); int i; for (i = 0; i < nkw; i++) if (!strcmp(kw[i].ses, ses)) break;
     if (i == nkw) { if (nkw >= 8) return; snprintf(kw[i].ses, sizeof kw[i].ses, "%s", ses); kw[i].cnt = cnt; nkw++; return; }   /* first sight of a window: remember its count, act on nothing */
@@ -176,6 +180,7 @@ static void key_one(const char *ui) {
     if (key == 'm' || key == 'M') { snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); handle(mode_ == 1 ? "cmd_cancel" : "cmd_move"); return; }   /* M: the Move range (rmmc keeps m for craft; here it is Move) */
     if (key == 'k' || key == 'K') { snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); handle("cmd_skills"); return; }   /* K: Skills (rmmc panel key) */
     if (key == 'E') { snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); handle("cmd_items"); return; }   /* Shift+E: Items (rmmc inventory key) */
+    poss_unit_ = poss_read(ui);   /* this window's own possession (the global follows the window that sent the key) */
     int arrow = key >= 1000 && key <= 1003;
     if (arrow && (poss_unit_ < 0 || us[poss_unit_].team != 0)) { snprintf(msg, sizeof msg, "Take a Tmoji first: ] or 1-4 (arrows move the cursor until then)"); dirty = 1; return; }
     const char *cmd = key == 1000 ? "left" : key == 1001 ? "right" : key == 1002 ? "up" : key == 1003 ? "down" : (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : key == 32 ? "end" : NULL;
