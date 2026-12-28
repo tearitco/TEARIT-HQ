@@ -23,7 +23,7 @@
 static const int dsr_lawfee[3] = {50, 100, 200}, dsr_lawwin[3] = {30, 100, 300};
 #define DSR_BOTS 2      /* computer players */
 enum { SET_LAW, SET_NOPOP, SET_NOEARN, SET_AUTOSAVE, SET_EXOPT, SET_MAKEDEL, SET_TAKEDEL, SET_BIGCHART, SET_AUTOADD, SET_AUTOPILOT, DSR_NSET };
-typedef struct { char tick[12], name[48]; long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long bq, ofq, aof; int pilot; char tick0[12], name0[48];      /* settings, offers for sale, autopilot (0 follows the global switch, 1 on, 2 off), names at game start */ long long shorted, sbasis, smark, cash, cash0, taxloss, taxloss0, own[DSR_MAX], corp, omark, sales, sales0, sued, adv; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; int afee; char adviser[12], follows[20]; long long ceosince; } DsrCo;      /* a fund: fee in tenths of a percent a year, who is paid, the industry it follows (empty = all) */      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
+typedef struct { char tick[12], name[48]; long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long bq, ofq, aof; int pilot; char tick0[12], name0[48];      /* settings, offers for sale, autopilot (0 follows the global switch, 1 on, 2 off), names at game start */ long long shorted, sbasis, smark, cash, cash0, taxloss, taxloss0, own[DSR_MAX], corp, omark, sales, sales0, sued, adv; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; int afee, disq; char adviser[12], adviser0[12], follows[20]; long long ceosince; } DsrCo;      /* a fund: fee in tenths of a percent a year, who is paid, the industry it follows (empty = all) */      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NA 7
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
@@ -315,7 +315,7 @@ static void dsr_reset(Dsr *d, long long n) {
     for (int i = 0; i < d->all; i++) { DsrCo *c = &d->co[i]; if (!c->tick0[0]) { memcpy(c->tick0, c->tick, sizeof c->tick); memcpy(c->name0, c->name, sizeof c->name); } else { memcpy(c->tick, c->tick0, sizeof c->tick); memcpy(c->name, c->name0, sizeof c->name); } c->bq = c->ofq = c->aof = 0; c->pilot = 0; }
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->eso, 0, sizeof(d->eso)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = -12; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0;
-    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->shorted = c->sbasis = c->smark = 0; memset(c->own, 0, sizeof(c->own)); c->corp = c->omark = 0; c->cash = c->cash0; c->sales = c->sales0; c->afee = 6; c->sued = -100; c->adv = 0; c->taxloss = c->taxloss0; c->kind = c->kind0; c->price_start = c->price0; c->book_start = c->book0; c->held = c->paid = c->since = c->bpaid = c->bsince = 0; c->watched = 0; c->ceosince = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->swn = c->swfix = c->swk = c->swlong = c->swleft = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
+    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->shorted = c->sbasis = c->smark = 0; memset(c->own, 0, sizeof(c->own)); c->corp = c->omark = 0; c->cash = c->cash0; c->sales = c->sales0; c->afee = 6; c->disq = 0; memcpy(c->adviser, c->adviser0, sizeof(c->adviser)); c->sued = -100; c->adv = 0; c->taxloss = c->taxloss0; c->kind = c->kind0; c->price_start = c->price0; c->book_start = c->book0; c->held = c->paid = c->since = c->bpaid = c->bsince = 0; c->watched = 0; c->ceosince = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->swn = c->swfix = c->swk = c->swlong = c->swleft = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->price; c->hb[0] = c->book; }
     d->out = 0; memset(d->flt, 0, sizeof(d->flt)); d->prepaid = 0; d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
     dsr_lend_open(d);
 }
@@ -477,12 +477,16 @@ static void dsr_estimate(Dsr *d);
 /* An exchange-traded fund (2026-12-27). From the reference help: an adviser (a broker or an insurer) is paid 0.2 to 1.0 percent of the fund's assets
    a year, a quarter of it each quarter. OURS: the fund holds the operating companies it follows by market value, so its asset value per share moves
    as theirs do and it trades at that value; it pays their average dividend yield; nobody can control it. Not built: the two-yearly review, new
-   shares, firing the adviser, and tax (the reference exempts a fund nobody owns more than 15% of). */
+   shares, firing the adviser and tax are in dsr_fund_review and below. */
 static void dsr_fund_month(Dsr *d, int i) {
     DsrCo *c = &d->co[i]; long long now = 0, was = 0, pay = 0;
     for (int j = 0; j < d->n; j++) { const DsrCo *m = &d->co[j]; if (m->kind || !m->shares || m->last_price <= 0 || (c->follows[0] && strcmp(m->ind, c->follows))) continue;
         now += m->price * m->shares; was += m->last_price * m->shares; pay += (long long)m->div * m->shares; }
+    long long before = c->book;
     if (was > 0) c->book = (c->book * now + was / 2) / was;
+    { long long own = c->held; for (int j = 0; j < d->n; j++) own += d->co[j].own[i];      /* the help: over 15% in one hand and it is no longer tax exempt */
+      if (!c->disq && own * 100 > c->shares * 15) { c->disq = 1; char msg[128]; snprintf(msg, sizeof(msg), "%s is over 15%% owned: its gains are taxed from now on.", c->tick); dsr_say(d, msg); }
+      if (c->disq && c->book > before) c->book = before + dsr_after_tax(d, c->book - before); }
     c->div = now > 0 ? (int)(c->book * pay / now) : 0;
     if (d->month % 3 == 0) { int a = dsr_find(d, c->adviser); long long fee = c->book * c->shares * c->afee / 4000;
         if (a >= 0 && d->co[a].shares > 0) { c->book -= (fee + c->shares / 2) / c->shares; dsr_cocash(&d->co[a], fee); d->co[a].book += dsr_after_tax(d, fee) / d->co[a].shares; } }
@@ -491,6 +495,21 @@ static void dsr_fund_month(Dsr *d, int i) {
     { long long divs = (c->held * c->div + 6) / 12; d->cash += divs; d->paid_out += divs; d->qdiv += divs; }
     if (c->nh == DSR_HIST) { memmove(c->hp, c->hp + 1, sizeof(c->hp[0]) * (DSR_HIST - 1)); memmove(c->hb, c->hb + 1, sizeof(c->hb[0]) * (DSR_HIST - 1)); c->nh--; }
     c->hp[c->nh] = c->price; c->hb[c->nh] = c->book; c->nh++;
+}
+/* The two-yearly review. From the reference help: very poor results may make the fund fire its adviser and take another; good results against the market
+   may bring new shares, so more assets to be paid on. OURS: the change in asset value over two years against all operating companies; 15 points behind
+   fires, 5 ahead adds a tenth more shares, and the new adviser is another insurer picked by chance. */
+static void dsr_fund_review(Dsr *d, int i) {
+    DsrCo *c = &d->co[i]; if (c->nh < 25 || c->hb[c->nh - 25] <= 0) return;
+    long long now = 0, was = 0; for (int j = 0; j < d->n; j++) { const DsrCo *m = &d->co[j]; if (m->kind == 3 || !m->shares || m->nh < 25) continue; now += m->price * m->shares; was += m->hp[m->nh - 25] * m->shares; }
+    if (was <= 0) return;
+    long long mine = c->book * 100 / c->hb[c->nh - 25], market = now * 100 / was; char msg[128];
+    if (mine + 15 < market) {
+        int pool[DSR_MAX], n = 0; for (int j = 0; j < d->n; j++) if (d->co[j].kind == 2 && d->co[j].shares && strcmp(d->co[j].tick, c->adviser)) pool[n++] = j;
+        if (!n) return;
+        int a = pool[dsr_mix((unsigned long long)d->seed * 31ULL + (unsigned long long)d->month * 7ULL + (unsigned long long)i) % (unsigned long long)n];
+        snprintf(msg, sizeof(msg), "%s fires %s as adviser; %s takes over.", c->tick, c->adviser, d->co[a].tick); snprintf(c->adviser, sizeof(c->adviser), "%s", d->co[a].tick); c->afee = 6; dsr_say(d, msg); }
+    else if (mine > market + 5) { c->shares += c->shares / 10; snprintf(msg, sizeof(msg), "%s beat the market over two years and issues new shares.", c->tick); dsr_say(d, msg); }
 }
 /* how many funds this company advises */
 static int dsr_advises(const Dsr *d, const DsrCo *c) { int n = 0; for (int i = 0; i < d->n; i++) n += d->co[i].kind == 3 && d->co[i].shares && !strcmp(d->co[i].adviser, c->tick); return n; }
@@ -587,7 +606,7 @@ static void dsr_month(Dsr *d) {
         if (c->nh == DSR_HIST) { memmove(c->hp, c->hp + 1, sizeof(c->hp[0]) * (DSR_HIST - 1)); memmove(c->hb, c->hb + 1, sizeof(c->hb[0]) * (DSR_HIST - 1)); c->nh--; }
         c->hp[c->nh] = c->price; c->hb[c->nh] = c->book; c->nh++;      /* what the chart draws */
     }
-    for (int i = 0; i < d->n; i++) if (d->co[i].kind == 3 && d->co[i].shares) dsr_fund_month(d, i);
+    for (int i = 0; i < d->n; i++) if (d->co[i].kind == 3 && d->co[i].shares) { dsr_fund_month(d, i); if (d->month % 24 == 0) dsr_fund_review(d, i); }
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i];      /* bonds: the money earns 10% a year, the coupon is paid out of the business */
         if (!c->bonds || !c->shares) continue;
         c->book += dsr_after_tax(d, c->bonds * (1000 - c->coupon) / 120000 / c->shares); if (c->book < 1) c->book = 1;
@@ -645,7 +664,7 @@ static int dsr_company(const char *pkg, DsrCo *c) {
         else if (!strncmp(ln, "taxloss=", 8)) c->taxloss0 = atoll(ln + 8);
         else if (!strncmp(ln, "industry=", 9)) snprintf(c->ind, sizeof(c->ind), "%.19s", ln + 9);
         else if (!strncmp(ln, "kind=", 5)) c->kind0 = !strncmp(ln + 5, "bank", 4) ? 1 : !strncmp(ln + 5, "insur", 5) ? 2 : !strncmp(ln + 5, "fund", 4) ? 3 : 0;      /* 3: an exchange-traded fund */
-        else if (!strncmp(ln, "adviser=", 8)) snprintf(c->adviser, sizeof(c->adviser), "%.11s", ln + 8);
+        else if (!strncmp(ln, "adviser=", 8)) { snprintf(c->adviser, sizeof(c->adviser), "%.11s", ln + 8); c->adviser[strcspn(c->adviser, "\r\n")] = 0; memcpy(c->adviser0, c->adviser, sizeof(c->adviser0)); }
         else if (!strncmp(ln, "follows=", 8)) snprintf(c->follows, sizeof(c->follows), "%.19s", ln + 8);
     }
     fclose(f);

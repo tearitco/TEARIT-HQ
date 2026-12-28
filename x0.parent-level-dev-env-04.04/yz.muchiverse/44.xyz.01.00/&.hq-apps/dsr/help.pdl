@@ -73,6 +73,10 @@ LINE | Funds (CMKT, LARD) follow other companies. You can
 LINE | own them, not control them. An insurer you control
 LINE | sets its advisor fee under Management.
 PAGE
+LINE | Funds are reviewed every other year: poor results can
+LINE | change the adviser, good ones bring new shares.
+LINE | A fund over 15% owned by one holder is taxed.
+PAGE
 LINE | Buy or Sell: a company you control can sell options
 LINE | on the company you pick next. Banks only on stock held.
 PAGE

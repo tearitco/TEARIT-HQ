@@ -192,3 +192,7 @@ OURS: fees 1% of the target's market value, public yes 45% plus half the premium
 As chief executive, on the first month of a quarter you may be granted 2-year calls. List Options shows them. "Sell Call" and "Exercise Call" on that company act on them after a year (bought calls are used first).
 From the reference help: publicly traded only; quarter profit positive and above the year-before quarter; 1% of stock, 2% if up over 15%, 3% if you also hold over 50%; strike the higher of 5.00 or the price; none until the calendar year after election; unvested ones revoked if you are neither chief executive nor in control; the company pays their value (an expense).
 OURS: exercise issues new shares; your net worth counts them only by the amount in the money. Pay is taxed as ordinary income (US practice).
+
+## Fund review and tax (2026-12-27)
+From the reference help: every other year very poor results can get the adviser fired and replaced; good results against the market can bring new shares; a fund with over 15% in one hand loses its tax exemption.
+OURS: judged on two years' change in asset value against all operating companies (15 points behind fires, 5 ahead adds a tenth more shares); the new adviser is another insurer by chance (none other, no change); once taxed it stays taxed, on gains only.
