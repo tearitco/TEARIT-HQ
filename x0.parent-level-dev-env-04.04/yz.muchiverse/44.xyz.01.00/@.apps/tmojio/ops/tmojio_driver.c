@@ -182,16 +182,23 @@ static void open_menu(const char *ui, int bx, int by, const char *id) {
     strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1);
     state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx_menu.chtpm", sd); put_file(p, m); snprintf(p2, sizeof p2, "%s/ctx.txt", sd); put_file(p2, "ctx_visible=1\nctx_x=2000\nctx_y=8\ntmojio=1\n");
 }
-static struct { char ui[Q]; long click; } pw[8]; static int npw;
+static struct { char ui[Q]; long click; char cc[64]; } pw[8]; static int npw;
+/* A click on the board (owner 2026-12-28: "left click should hop or boop too"): LEFT on a blue Tmoji takes it (the engine's frame), LEFT on an enemy boops it with the active Tmoji, LEFT on a square hops the active Tmoji there; the rules refuse what is illegal and the strip says why. RIGHT opens the in-canvas menu. The driver also nudges the painter when the shared renderer publishes a new canvas click, so a click is answered without waiting for another redraw. */
 static void pick_one(const char *ui) {
-    char rt[Q], pp[Q + 40], c[32] = "", b[8] = "", id[96] = "", x[16] = "", y[16] = ""; root_of(ui, rt, sizeof rt); snprintf(pp, sizeof pp, "%s/pieces/display/pick.txt", rt);
-    if (!kv_get(pp, "click", c, sizeof c)) c[0] = 0; long ck = atol(c); int i; for (i = 0; i < npw; i++) if (!strcmp(pw[i].ui, ui)) break;
-    if (i == npw) { if (npw >= 8) return; snprintf(pw[i].ui, sizeof pw[i].ui, "%.2300s", ui); pw[i].click = ck; npw++; return; }   /* first sight: remember, act on nothing */
+    char rt[Q], pp[Q + 40], c[32] = "", b[8] = "", id[96] = "", x[16] = "", y[16] = "", ses[P] = "", cp[P + 64], cc[64] = ""; root_of(ui, rt, sizeof rt); snprintf(pp, sizeof pp, "%s/pieces/display/pick.txt", rt);
+    int i; for (i = 0; i < npw; i++) if (!strcmp(pw[i].ui, ui)) break;
+    if (kv_get(ui, "bv_session", ses, sizeof ses) && ses[0]) { snprintf(cp, sizeof cp, "%s/pieces/display/canvas_click.txt", ses); FILE *f = fopen(cp, "r"); if (f) { if (!fgets(cc, sizeof cc, f)) cc[0] = 0; fclose(f); } }
+    if (!kv_get(pp, "click", c, sizeof c)) c[0] = 0; long ck = atol(c);
+    if (i == npw) { if (npw >= 8) return; snprintf(pw[i].ui, sizeof pw[i].ui, "%.2300s", ui); pw[i].click = ck; snprintf(pw[i].cc, sizeof pw[i].cc, "%s", cc); npw++; return; }   /* first sight: remember, act on nothing */
+    if (cc[0] && strcmp(cc, pw[i].cc)) { snprintf(pw[i].cc, sizeof pw[i].cc, "%s", cc); nudge_ui(ui); }
     if (ck == pw[i].click) return; pw[i].click = ck;
     kv_get(pp, "button", b, sizeof b); kv_get(pp, "id", id, sizeof id); kv_get(pp, "sel_x", x, sizeof x); kv_get(pp, "sel_y", y, sizeof y);
     if (!have_) return; int btn = atoi(b), bx = atoi(x), by = atoi(y), n = unit_of(id);
     if (btn == 3) { open_menu(ui, bx, by, id); return; }
-    close_menus(); if (n >= 0 && us[n].team == 0 && !over_ && turn_ == 0 && running()) take(ui, n);   /* a left click on a blue Tmoji highlights it (the engine's frame) and takes it */
+    close_menus(); if (over_ || turn_ != 0 || !running()) return;
+    if (n >= 0 && us[n].team == 0) { take(ui, n); return; }
+    char cmd[48]; if (n >= 0) snprintf(cmd, sizeof cmd, "boop_%d", n); else snprintf(cmd, sizeof cmd, "hopto_%d_%d", bx, by);
+    handle(cmd);
 }
 static void take_all(int n) { for (int i = 0; i < nkui; i++) possess_write(kui[i], n); active_ = n; }
 static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); } }
