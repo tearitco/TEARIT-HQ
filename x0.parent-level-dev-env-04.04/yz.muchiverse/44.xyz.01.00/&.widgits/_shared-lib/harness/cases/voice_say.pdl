@@ -22,8 +22,8 @@ RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/
 EXPECT_EXIT | 0 | the-markdown-sample-is-spoken
 EXPECT_FILE | said.txt | Title Here is bold text and code and a link ok. Second sentence! Third one? | HAND-the-voice-got-exactly-the-cleaned-text-(no-heading-mark-no-stars-no-backticks-no-URL-no-code-block)
 EXPECT_FILE | said.txt.voice | en-US-AnaNeural | HAND-the-default-voice-is-a-mapped-Kokoro-voice
-RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/played.wav \p awk '{print ($1>=0.75 && $1<=0.9)}'
-EXPECT_OUT_IS | 1 | HAND-the-played-file-is-the-0.2-s-tone-plus-the-600-ms-lead-in-(0.8-s)
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/played.wav \p awk '{print ($1>=1.15 && $1<=1.3)}'
+EXPECT_OUT_IS | 1 | HAND-the-played-file-is-the-0.2-s-tone-plus-the-600-ms-lead-in-plus-the-400-ms-tail-(1.2-s)
 EXPECT_HAS | data/ledger.txt | SAY | one-SAY-row-went-to-the-ledger
 RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --max-chars 60 --lead-ms 0 < $T/md.txt
 EXPECT_EXIT | 0 | the-shortened-text-is-spoken

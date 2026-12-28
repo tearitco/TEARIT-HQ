@@ -81,7 +81,7 @@ static int fast(const char *self, const char *text, const char *voice, const cha
         snprintf(part[n], sizeof part[n], "%.*s", (int)(l < 2000 ? l : 2000), p); p += l; while (*p == ' ') p++; n++;
     }
     for (i = 0; i < n; i++) {
-        snprintf(w[i], sizeof w[i], "%.1000s/sayf_%d_%d.wav", tmp, (int)getpid(), i); snprintf(ls, sizeof ls, "%d", i ? 0 : lead);
+        snprintf(w[i], sizeof w[i], "%.1000s/sayf_%d_%d.wav", tmp, (int)getpid(), i); snprintf(ls, sizeof ls, "%d", i ? 1 : lead);       /* every sentence gets the 0.4 s tail: a Bluetooth speaker cut the last word */
         char *a[20]; int k = 0; a[k++] = (char *)self; a[k++] = "--text"; a[k++] = part[i]; a[k++] = "--voice"; a[k++] = (char *)voice; a[k++] = "--max-chars"; a[k++] = "2000"; a[k++] = "--lead-ms"; a[k++] = ls; a[k++] = "--data"; a[k++] = (char *)dd; a[k++] = "--out"; a[k++] = w[i];
         if (tts) { a[k++] = "--tts"; a[k++] = (char *)tts; }
         if (remote) { a[k++] = "--remote"; a[k++] = (char *)remote; } else if (local) a[k++] = "--local";
@@ -136,6 +136,7 @@ int main(int argc, char **argv) {
         FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), as, out); fclose(hf); }
         if (hl >= 0) close(hl);
     }
+    if (quick && lead == 600) lead = 1000;                           /* and it needs longer to wake than 0.6 s */
     if (quick) return fast(self, out, voice, dd, tts, player, remote, no_remote, lead, vol);
     int lfd = open(lock, O_WRONLY | O_CREAT, 0600);
     if (!outwav && (lfd < 0 || flock(lfd, LOCK_EX | LOCK_NB) != 0)) { fprintf(stderr, "voice_say: someone is already speaking, skipped\n"); return 4; }
@@ -163,7 +164,7 @@ int main(int argc, char **argv) {
     long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
     const char *play = wav;
     if (lead > 0) {
-        snprintf(lead_s, sizeof lead_s, "adelay=%d|%d", lead, lead);
+        snprintf(lead_s, sizeof lead_s, "adelay=%d|%d,apad=pad_dur=0.4", lead, lead);
         char *a2[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", lead_s, wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }

@@ -11,7 +11,7 @@ WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; ffmpeg -v error -y -f lavfi -i "$
 RUN | sh | $T/mk.sh
 WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\nif [ $(wc -l < $T/calls.txt) = 1 ]; then echo '[MUSIC] Hey Emma \p can you hear me?'; else echo 'Emmanuel went home.'; fi\n
 WRITE | wake.pdl | WAKE \p emma \p emma\n
-WRITE | watch.sh | # the word arrives as a path, as the renderer passes it\n$T/ear $T/run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh & p=$!\nwhile kill -0 $p 2>/dev/null; do cat $T/ui.txt >> $T/seen.txt 2>/dev/null; sleep 0.1; done\nwait $p\n
+WRITE | watch.sh | # the word arrives as a path, as the renderer passes it\n$T/ear $T/run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh & p=$!\nwhile kill -0 $p 2>/dev/null; do cat $T/ui.txt $T/chat.txt >> $T/seen.txt 2>/dev/null; sleep 0.1; done\nwait $p\n
 RUN | chmod | +x | $T/hear.sh
 RUN | sh | $T/watch.sh
 EXPECT_EXIT | 0 | the-ear-ends-with-the-file
@@ -22,6 +22,8 @@ EXPECT_HAS | data/heard.txt | \p-\pEmmanuel went home. | NEGATIVE-a-longer-word-
 EXPECT_HAS | seen.txt | vl_cls=vl-hear | HAND-the-light-showed-speech
 EXPECT_HAS | seen.txt | vl_cls=vl-on | HAND-the-light-showed-listening
 EXPECT_HAS | ui.txt | MICROPHONE OFF | HAND-the-light-ends-as-off
+EXPECT_HAS | seen.txt | JB is talking... | HAND-the-chat-says-so-while-the-voice-is-still-going
+EXPECT_LACKS | chat.txt | JB is talking... | NEGATIVE-the-live-line-goes-away
 RUN | sh | -c | find $T/data -name '*.wav' \p wc -l
 EXPECT_OUT_IS | 0 | NEGATIVE-no-sound-is-kept
 RUN | sh | -c | sleep 9 & echo $! > $T/data/playing.txt; $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh; cat $T/calls.txt \p wc -l
