@@ -1,6 +1,5 @@
 /* voice_ear - the always-on ear behind the voice light window (2026-12-28; owner: "a special signal on screen when im talking", "always on listening ... at least while were working").
  *   voice_ear open              open the light window (&.hq-apps/voice-light); its <module> runs `voice_ear run`, so the microphone is on exactly while that window is on screen
- *   voice_ear chat              open the chat history window (&.hq-apps/voice-chat): what the ear heard and what the house voices said (voice_say --as NAME); closing it changes nothing else
  *   voice_ear run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]
  * Reads the microphone in 100 ms chunks. Speech (louder than the room by 9 dB for 2 chunks) lights the window with a bar that follows the level; after 700 ms of quiet or 14 s the piece is cleaned (high-pass, gain), turned into text HERE by `hear`
  * (whisper) and its audio deleted. One row per piece in <data>/heard.txt, newest last, at most 200 rows: `<epoch>|<who>|<text>`, who = the name from wake.pdl that was spoken, `reply` when it started within 12 s after a house voice ended, `-` for
@@ -28,6 +27,7 @@
 #define SR 16000
 #define CH 1600
 #define MAXC 140                 /* 14 s in chunks */
+static int g_remote = 1;                 /* 0 with --hear or --file: tests stay on this machine */
 static volatile sig_atomic_t g_end;
 static void on_end(int s) { (void)s; g_end = 1; }
 static int run_to(const char *out, char *const av[]) {
@@ -66,6 +66,20 @@ static void who_is(const char *text, char *who, size_t cap) {
     }
     fclose(f);
 }
+/* the words from a whisper kept loaded on the machine named in <data>/remote_tts.txt (listen.py there, 2026-12-28): 0.3 s and no work here, where a hot processor once took 20 s for one sentence. 0 = answered (txt may be empty), else use the local one.
+ * The sound goes over ssh's stdin and is deleted there as soon as it is read. Not running there = started for next time. */
+static int remote_words(const char *wav, const char *txt) {
+    char p[PL + 24], host[200] = ""; snprintf(p, sizeof p, "%s/remote_tts.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return -1;
+    if (!fgets(host, sizeof host, f)) host[0] = 0;
+    fclose(f); host[strcspn(host, "\r\n")] = 0; if (!host[0] || host[0] == '-') return -1;
+    for (char *c = host; *c; c++) if (!isalnum((unsigned char)*c) && !strchr("@.-_", *c)) return -1;
+    static const char *cmd = "B=$HOME/house-tts-mac; if [ -f $B/listen.up ] && kill -0 $(cat $B/listen.up) 2>/dev/null; then J=$B/hq/$(date +%s)-$$; cat > $J.part; mv $J.part $J.wav; n=0; while [ ! -f $J.txt ] && [ $n -lt 200 ]; do sleep 0.05; n=$((n+1)); done; [ -f $J.txt ]; r=$?; [ $r = 0 ] && cat $J.txt; rm -f $J.txt $J.wav; exit $r; fi; cat >/dev/null; [ -f $B/listen.py ] && (cd $B; nohup python3 listen.py >listen.log 2>&1 </dev/null &); exit 9";
+    pid_t k = fork(); int st; if (k < 0) return -1;
+    if (k == 0) { int i = open(wav, O_RDONLY), o = open(txt, O_WRONLY | O_CREAT | O_TRUNC, 0600), n = open("/dev/null", O_WRONLY); if (i < 0 || o < 0) _exit(126); dup2(i, 0); dup2(o, 1); if (n >= 0) dup2(n, 2); execlp("ssh", "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "-o", "ServerAliveInterval=4", "-o", "ServerAliveCountMax=2", host, cmd, (char *)NULL); _exit(127); }
+    if (waitpid(k, &st, 0) < 0) return -1;
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+static int has_speech(const char *wav) { short *s; long n; int sr; AdspSeg g[8]; if (adsp_read_wav(wav, &s, &n, &sr)) return 1; int k = adsp_vad(s, n, sr, 700, 150, g, 8); free(s); return k > 0; }   /* whisper invents words for noise: the same gate `hear` has */
 /* child: one piece of sound to one row */
 static void piece(const char *wav, int follow) {
     char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], rows[200][600]; int n = 0, i, k = 0; FILE *f, *o;
@@ -73,11 +87,13 @@ static void piece(const char *wav, int follow) {
     char *a[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", (char *)wav, "-af", "highpass=f=100,dynaudnorm=f=200:g=21:m=30", "-ar", "16000", "-ac", "1", cl, NULL };
     char *h[] = { "nice", "-n", "19", g_hear, cl, "--threads", "2", "--consent", "owner", "--quick", "--data", sub, NULL };
     int rc = run_to(NULL, a); unlink(wav);
+    if (rc == 0 && g_remote && !has_speech(cl)) { unlink(cl); _exit(0); }
+    if (rc == 0 && g_remote && remote_words(cl, txt) == 0) unlink(cl); else
     { char q[PL + 16]; snprintf(q, sizeof q, "%s/ear/one.lock", g_data); int o1 = open(q, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (o1 >= 0) flock(o1, LOCK_EX); if (rc == 0) rc = run_to(txt, h); if (o1 >= 0) close(o1); }   /* one whisper at a time on 2 threads: three at once took 6 of 8 cores (2026-12-28) */
     unlink(cl);
     if (rc == 0 && (f = fopen(txt, "r"))) { if (!fgets(t, sizeof t, f)) t[0] = 0; fclose(f); }
     unlink(txt); snprintf(tmp, sizeof tmp, "%s/ledger.txt", sub); unlink(tmp);                        /* hear's own log of this folder: the row below is the record */
-    { char *r = t, *w = t; int br = 0; for (; *r; r++) { if (*r == '[' || *r == '(') br++; else if (*r == ']' || *r == ')') { if (br) br--; } else if (!br) *w++ = (unsigned char)*r < 32 || (unsigned char)*r > 126 || *r == '|' ? ' ' : *r; } *w = 0; }   /* [MUSIC], (laughs) */
+    { char *r = t, *w = t; int br = 0, sr = 0; for (; *r; r++) { if (*r == 42) { sr = strchr(r + 1, 42) && !sr; } else if (sr) continue; else if (*r == '[' || *r == '(') br++; else if (*r == ']' || *r == ')') { if (br) br--; } else if (!br) *w++ = (unsigned char)*r < 32 || (unsigned char)*r > 126 || *r == '|' ? ' ' : *r; } *w = 0; }   /* [MUSIC], (laughs) and star-marked noises: whisper annotations */
     while (t[k] == ' ') k++;
     memmove(t, t + k, strlen(t + k) + 1); for (k = (int)strlen(t); k && t[k - 1] == ' ';) t[--k] = 0;
     if (k < 2) _exit(0);
@@ -140,12 +156,11 @@ int main(int c, char **v) {
     snprintf(g_data, sizeof g_data, "%.3000s/.local/share/house-listener", hm); snprintf(g_ui, sizeof g_ui, "%.3000s/&.hq-apps/voice-light/state/ui.txt", g_house);
     snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
-    if (c == 2 && !strcmp(v[1], "chat")) return open_window("voice-chat", "900 280\n");
     { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
-    if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | chat | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
+    if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
     for (i = 2; i + 1 < c; i += 2) {
         if (!strcmp(v[i], "--ui")) snprintf(g_ui, sizeof g_ui, "%s", v[i + 1]); else if (!strcmp(v[i], "--data")) snprintf(g_data, sizeof g_data, "%.3000s", v[i + 1]); else if (!strcmp(v[i], "--wake")) snprintf(g_wake, sizeof g_wake, "%s", v[i + 1]);
-        else if (!strcmp(v[i], "--hear")) snprintf(g_hear, sizeof g_hear, "%s", v[i + 1]); else if (!strcmp(v[i], "--file")) file = v[i + 1]; else if (!strcmp(v[i], "--mic-level")) mic = atoi(v[i + 1]);
+        else if (!strcmp(v[i], "--hear")) { snprintf(g_hear, sizeof g_hear, "%s", v[i + 1]); g_remote = 0; } else if (!strcmp(v[i], "--file")) file = v[i + 1]; else if (!strcmp(v[i], "--mic-level")) mic = atoi(v[i + 1]);
     }
     char p[PL + 32]; mkdir(g_data, 0700); snprintf(p, sizeof p, "%s/ear", g_data); mkdir(p, 0700); snprintf(p, sizeof p, "%s/ear.txt", g_data);
     int lk = open(p, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (lk < 0) return 1;

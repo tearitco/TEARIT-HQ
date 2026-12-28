@@ -1,12 +1,15 @@
 /* colour and size only; one class per state so the light is readable from across the room */
-window { background-color: #101010; width: 640ui; height: 130ui; }
+window { background-color: #101010; width: 700ui; height: 380ui; }
 .vl-rail { width: 2px; }
 .vl-panel { background-color: #101010; }
 .vl-row { background-color: #101010; height: 40ui; }
 .vl-head { font-size: 20px; color: #ffffff; width: 600ui; }
-.vl-text { color: #d8d8d8; width: 600ui; }
 .vl-on { background-color: #14532d; }
 .vl-hear { background-color: #22c55e; color: #000000; }
 .vl-write { background-color: #1d4ed8; }
 .vl-say { background-color: #7c2d12; }
 .vl-off { background-color: #444444; }
+.vc-jb { color: #7ee787; }
+.vc-one { color: #ffffff; }
+.vc-two { color: #ffb86b; }
+.vc-live { color: #58a6ff; }

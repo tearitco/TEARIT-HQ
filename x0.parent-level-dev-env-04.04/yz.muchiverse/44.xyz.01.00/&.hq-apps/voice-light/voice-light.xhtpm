@@ -1,11 +1,16 @@
-<!-- voice-light.xhtpm - the voice light (2026-12-28): on screen = the microphone is on; closing it turns the microphone off, because the <module> below IS the ear. State: ops/voice_ear.c. -->
-<window label="voice light" class="voice-light-pal database-window no-fullscreen" vars="state/ui.txt">
+<!-- voice-light.xhtpm - the voice window (2026-12-28; light and chat in one window since the owner asked for it the same day). Open = the microphone is on, closing it turns the microphone off, because the <module> below IS the ear (also while minimized).
+     state/ui.txt = the light, state/chat.txt = the history; both written by ops/voice_ear.c. -->
+<window label="voice" class="voice-light-pal database-window managed user-resizable" vars="state/ui.txt state/chat.txt">
   <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
   <page name="main">
     <sidebar id="rail" class="vl-rail sidebar"/>
     <panel id="vl-panel" class="vl-panel">
       <row class="toolbar vl-row"><item id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" action="void"/></row>
-      <row class="toolbar vl-row"><item id="vlt" class="vl-text no-nav" label="${vl_text}" action="void"/></row>
+      <scrolllist>
+        <repeat count="${msgs_count}" bind="msg">
+          <text id="m${msg.#}" class="${msg.class}" label="${msg.text}"/>
+        </repeat>
+      </scrolllist>
     </panel>
   </page>
 </window>
