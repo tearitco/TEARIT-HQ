@@ -12,6 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <glob.h>
 #include <time.h>
 #include <sys/file.h>
@@ -37,6 +38,12 @@ static int remote_synth(const char *host, const char *voice, const char *txt_pat
     char cmd[1200]; int quickv = strncmp(voice, "mac-", 4) == 0;       /* mac-Daniel = the Mac's own `say` voice: half a second instead of 5 to 14 (2026-12-28) */
     if (quickv) snprintf(cmd, sizeof cmd, "W=/tmp/say_$$.wav; say -v %s -o $W --data-format=LEI16@22050 -f - && cat $W; r=$?; rm -f $W; exit $r", voice + 4); else
     snprintf(cmd, sizeof cmd, "T=$(cat); W=/tmp/say_$$.wav; cd $HOME/house-tts-mac/tree && PYTHONPATH=$HOME/house-tts-mac/lib PET_TTS_THREADS=3 nice -n 10 python3 @.apps/pet-trainer/ops/pet_tts_local.py --voice %s --text \"$T\" --write-media $W; r=$?; [ $r = 0 ] && cat $W; rm -f $W; exit $r", voice);
+    if (!quickv) {   /* a Kokoro kept loaded on that machine (serve.py, 2026-12-28): same voice, about 1 s instead of 5 to 13. Not running = start it for next time and do it the old way now. */
+        const char *rk = getenv("VOICE_RANK"); char old[1200]; snprintf(old, sizeof old, "%s", cmd); static char both[3600];
+        snprintf(both, sizeof both, "B=$HOME/house-tts-mac; if [ -f $B/serve.up ] && kill -0 $(cat $B/serve.up) 2>/dev/null; then J=$B/q/%c-$$; { echo %s; cat; } > $J.tmp; mv $J.tmp $J.txt; n=0; while [ ! -f $J.wav ] && [ ! -f $J.err ] && [ $n -lt 500 ]; do sleep 0.05; n=$((n+1)); done; [ -f $J.wav ]; r=$?; [ $r = 0 ] && cat $J.wav; rm -f $J.wav $J.err $J.txt; exit $r; fi; [ -f $B/serve.py ] && (cd $B; nohup python3 serve.py >serve.log 2>&1 </dev/null &) ; %s", rk && rk[0] >= '0' && rk[0] <= '9' ? rk[0] : '5', voice, old);
+        char *aq[] = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", (char *)host, both, NULL };
+        int rq = run_io(txt_path, wav, aq); struct stat sq; return rq == 0 && (stat(wav, &sq) != 0 || sq.st_size < 100) ? -1 : rq;
+    }
     char *a[] = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", (char *)host, cmd, NULL };
     int rc = run_io(txt_path, wav, a);
     struct stat sb; if (rc == 0 && (stat(wav, &sb) != 0 || sb.st_size < 100)) rc = -1;
@@ -76,6 +83,11 @@ static void sweep(const char *tmp) {
     static const char *pat[] = { "say_*.wav", "sayf_*.wav", "say_*.txt" }; glob_t g; char p[1200]; struct stat st; time_t t = time(NULL);
     for (int k = 0; k < 3; k++) { snprintf(p, sizeof p, "%.1000s/%s", tmp, pat[k]); if (glob(p, 0, NULL, &g)) continue; for (size_t i = 0; i < g.gl_pathc; i++) if (!lstat(g.gl_pathv[i], &st) && S_ISREG(st.st_mode) && st.st_uid == getuid() && t - st.st_mtime > 180) unlink(g.gl_pathv[i]); globfree(&g); }
 }
+/* turn taking (2026-12-28, owner: "make a sound come before it ... and when you're listening, so I don't overlap you"): wait until the ear says nobody is talking (at most 10 s: a television never stops), chime, speak, chime "your turn".
+ * The two chimes are the house cues mic_done (I am about to speak) and mic_on (now you): CUE rows of ui_sounds.pdl, made once into <data>/cue_<name>.wav; a missing one is silence, never an error. */
+static int someone_talks(const char *dd) { char p[PL]; long pid = 0; snprintf(p, sizeof p, "%.4000s/talking.txt", dd); FILE *f = fopen(p, "r"); if (!f) return 0; if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); return pid > 1 && kill((pid_t)pid, 0) == 0; }
+static void wait_turn(const char *dd) { int calm = 0; for (int i = 0; i < 100 && calm < 6; i++) { calm = someone_talks(dd) ? 0 : calm + 1; if (calm < 6) usleep(100000); } }
+static void chime(const char *dd, const char *player, const char *name) { char p[PL]; snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name); if (access(p, R_OK) != 0) return; char *a[] = { (char *)player, p, NULL }; run_to(NULL, a); }
 /* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
  * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
 #define PARTS 8
@@ -91,7 +103,7 @@ static int fast(const char *self, const char *text, const char *voice, const cha
         char *a[20]; int k = 0; a[k++] = (char *)self; a[k++] = "--text"; a[k++] = part[i]; a[k++] = "--voice"; a[k++] = (char *)voice; a[k++] = "--max-chars"; a[k++] = "2000"; a[k++] = "--lead-ms"; a[k++] = ls; a[k++] = "--data"; a[k++] = (char *)dd; a[k++] = "--out"; a[k++] = w[i];
         if (tts) { a[k++] = "--tts"; a[k++] = (char *)tts; }
         if (remote) { a[k++] = "--remote"; a[k++] = (char *)remote; } else if (local) a[k++] = "--local";
-        a[k] = NULL; kid[i] = fork(); if (kid[i] == 0) { int z = open("/dev/null", O_WRONLY); if (z >= 0) dup2(z, 1); execv(self, a); _exit(127); }
+        a[k] = NULL; kid[i] = fork(); if (kid[i] == 0) { char rk[2] = { (char)(48 + i), 0 }; setenv("VOICE_RANK", rk, 1); int z = open("/dev/null", O_WRONLY); if (z >= 0) dup2(z, 1); execv(self, a); _exit(127); }
     }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); snprintf(led, sizeof led, "%.4000s/ledger.txt", dd);
     lfd = open(lock, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); for (i = 0; lfd >= 0 && flock(lfd, LOCK_EX | LOCK_NB) != 0 && i < 900; i++) usleep(100000);
@@ -99,10 +111,11 @@ static int fast(const char *self, const char *text, const char *voice, const cha
     for (i = 0; i < n; i++) {
         int st = 1; if (kid[i] < 0 || waitpid(kid[i], &st, 0) < 0 || st != 0) { bad++; unlink(w[i]); continue; }
         if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
-        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
+        if (mine && !i) wait_turn(dd);
+        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!i) chime(dd, player, "before"); char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
         unlink(w[i]);
     }
-    if (mine) unlink(mark);
+    if (mine) { chime(dd, player, "your_turn"); unlink(mark); }
     { FILE *f = fopen(led, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | fast %d\n", (long)time(NULL), voice, strlen(text), ms, n); fclose(f); } }
     if (!mine) return 4;
     printf("%s\n", text); return bad ? 1 : 0;

@@ -119,6 +119,11 @@ static void chat(int live) {
     if (live) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k); k++; }
     fprintf(w, "msgs_count=%d\n", k); fclose(w); if (rename(tmp, o)) unlink(tmp);
 }
+/* a short soft sound: `hear` when a voice starts, `heard` when it has ended (owner 2026-12-28: "a sound when you heard me speak and when you stop hearing me"). <data>/cue_<name>.wav; missing = silence. Not waited for. */
+static void blip(const char *name) {
+    char p[PL + 40]; snprintf(p, sizeof p, "%s/cue_%s.wav", g_data, name); if (access(p, R_OK) != 0) return;
+    if (fork() == 0) { if (fork() == 0) { int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 1); dup2(n, 2); } execlp("paplay", "paplay", p, (char *)NULL); } _exit(0); }
+}
 static int open_window(const char *app, const char *pos) {
     char bin[PL + 80], x[PL + 80], dir[PL + 40], reg[PL + 80], me[24]; snprintf(dir, sizeof dir, "%s/&.hq-apps/%s", g_house, app); snprintf(x, sizeof x, "%s/%s.xhtpm", dir, app);
     snprintf(bin, sizeof bin, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house); snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house);
@@ -154,11 +159,12 @@ int main(int c, char **v) {
     if (src == 0) { prctl(PR_SET_PDEATHSIG, SIGTERM); dup2(fd[1], 1); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 2); }
         if (file) execlp("ffmpeg", "ffmpeg", "-loglevel", "quiet", "-re", "-i", file, "-f", "s16le", "-ar", "16000", "-ac", "1", "-", (char *)NULL); else execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=100", (char *)NULL); _exit(127); }
     close(fd[1]);
-    static short buf[(MAXC + 8) * CH], pre[5][CH]; short ch[CH]; size_t have = 0; int n = 0, np = 0, above = 0, quiet = 0, talk = 0, seen = 0, kids = 0, mute = 0, follow = 0, serial = 0; double floor_db = 0, said = -100, shown = 0;
+    static pid_t work[3];
+    static short buf[(MAXC + 8) * CH], pre[5][CH]; short ch[CH]; size_t have = 0; int n = 0, np = 0, above = 0, quiet = 0, talk = 0, seen = 0, kids = 0, mute = 0, follow = 0, serial = 0; double floor_db = 0, said = -100, shown = 0, deaf = 0;
     while (!g_end) {
         struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
-        while (waitpid(-1, &st, WNOHANG) > 0) { kids--; last_row(); }
-        { static double ct; int lv = talk ? 1 : kids > 0 ? 2 : 0; static int olv; if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); } }
+        for (pid_t k; (k = waitpid(-1, &st, WNOHANG)) > 0;) for (int j = 0; j < 3; j++) if (work[j] == k) { work[j] = 0; kids--; last_row(); }   /* only the pieces count, not a blip */
+        { static double ct; int lv = talk ? 1 : kids > 0 ? 2 : 0; static int olv, otalk; if (talk != otalk) { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); otalk = talk; if (talk) { FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%d\n", (int)getpid()); fclose(tf); } } else unlink(tp); }   /* the voices wait while this names a living ear */ if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); } }
         if (pr <= 0) continue;
         ssize_t r = read(fd[0], (char *)ch + have, sizeof ch - have);
         if (r <= 0) { if (talk) flush = 1; else break; } else { have += (size_t)r; if (have < sizeof ch) continue; have = 0; got = 1; }
@@ -168,10 +174,10 @@ int main(int c, char **v) {
             else {
                 double db = adsp_frame_db(ch, CH); seen++;
                 if (seen <= 6) { if (seen == 1 || db < floor_db) floor_db = db; } else if (db < floor_db) floor_db = db; else if (!talk) floor_db += 0.02;
-                double thr = floor_db + 9 > -50 ? floor_db + 9 : -50; int loud = seen > 6 && db > thr, bar = (int)((db - thr) / 2) + 3; if (bar > 12) bar = 12; if (bar < 1) bar = 1;
+                double thr = floor_db + 9 > -50 ? floor_db + 9 : -50; int loud = seen > 6 && db > thr && now() > deaf, bar = (int)((db - thr) / 2) + 3; if (bar > 12) bar = 12; if (bar < 1) bar = 1;
                 if (!talk) {
                     memcpy(pre[np++ % 5], ch, sizeof ch); above = loud ? above + 1 : 0;
-                    if (above >= 2) { int k = np < 5 ? np : 5; for (n = 0; n < k; n++) memcpy(buf + n * CH, pre[(np - k + n) % 5], sizeof ch); talk = 1; quiet = 0; follow = now() - said < 12; }
+                    if (above >= 2) { int k = np < 5 ? np : 5; for (n = 0; n < k; n++) memcpy(buf + n * CH, pre[(np - k + n) % 5], sizeof ch); talk = 1; quiet = 0; follow = now() - said < 12; if (!file) blip("hear"); }
                 } else { memcpy(buf + n++ * CH, ch, sizeof ch); quiet = loud ? 0 : quiet + 1; if (quiet >= 7 || n >= MAXC) flush = 1; }
                 if (talk) { light("vl-hear", "I HEAR A VOICE", loud ? bar : 1); shown = now(); }
                 else if (kids > 0) light("vl-write", "WRITING IT DOWN", 0);
@@ -179,15 +185,17 @@ int main(int c, char **v) {
             }
         }
         if (flush) {
+            if (!mute && !file) { blip("heard"); deaf = now() + 0.8; }                                     /* its own sound must not count as a voice */
             talk = 0; above = 0; np = 0;
             if (n - quiet >= 6 && kids < 3) {                                                          /* 3 pieces in work at most: a busy room must not pile up jobs */
                 char w[PL + 64]; snprintf(w, sizeof w, "%s/ear/p%d.wav", g_data, serial++);
-                if (adsp_write_wav(w, buf, (long)n * CH, SR) == 0) { pid_t k = fork(); if (k == 0) { signal(SIGTERM, SIG_DFL); close(lk); piece(w, follow); } if (k > 0) kids++; }
+                if (adsp_write_wav(w, buf, (long)n * CH, SR) == 0) { pid_t k = fork(); if (k == 0) { signal(SIGTERM, SIG_DFL); close(lk); piece(w, follow); } if (k > 0) { kids++; for (int j = 0; j < 3; j++) if (!work[j]) { work[j] = k; break; } } }
             }
             n = 0; quiet = 0; if (!got) break;
         }
     }
     kill(src, SIGTERM); while (kids > 0 && file) { int st; pid_t k = wait(&st); if (k < 0) break; if (k != src) kids--; }
+    { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); unlink(tp); }
     chat(0); last_row(); light("vl-off", "MICROPHONE OFF", 0); mic_restore(); if (ftruncate(lk, 0)) return 1;
     return 0;
 }

@@ -47,6 +47,17 @@ EXPECT_HAS | vol.txt | --volume=32768 | HAND-half-volume
 EXPECT_HAS | data/heard.txt | \psaid-opus\pFirst sentence here. Second sentence here. | HAND-the-line-is-in-the-chat-history
 EXPECT_HAS | marked.txt | yes | HAND-the-ear-is-told-while-it-plays
 EXPECT_NOFILE | data/playing.txt | NEGATIVE-the-mark-is-gone-afterwards
+CASE | turn
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/say | $HOUSE/&.widgits/listener/ops/voice_say.c
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --write-media ] && O="$2"; shift; done\necho voice > "$O"\n
+WRITE | play.sh | #!/bin/sh\necho "$(cat "$1") $(ls $T/data/talking.txt 2>/dev/null | wc -l)" >> $T/order.txt\n
+WRITE | data/cue_before.wav | before\n
+WRITE | data/cue_your_turn.wav | yours\n
+RUN | chmod | +x | $T/tts.sh | $T/play.sh
+RUN | sh | -c | (echo $$ > $T/data/talking.txt; sleep 2; rm $T/data/talking.txt) & sleep 0.3; $T/say --fast --lead-ms 0 --data $T/data --tts $T/tts.sh --player $T/play.sh --text 'Hello there.'; wait; paste -sd/ $T/order.txt
+EXPECT_OUT | before 0/voice 0/yours 0 | HAND-it-waits-for-the-talker,-then-chime-voice-chime
 CASE | sweep
 SCRATCH |
 MKDIR | data
