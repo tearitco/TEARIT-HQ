@@ -239,6 +239,7 @@ int main(int argc, char **argv) {
         char *a3[] = { mgr, "ctl", (char *)folder, "SEND", piece, NULL };
         if (run_to(NULL, a3) != 0) { step("error"); fprintf(stderr, "voice_to_term: the manager refused the text\n"); return 1; }
         pos += len;
+        if (pos >= m && !enter) { char *a5[] = { mgr, "ctl", (char *)folder, "SEND", " ", NULL }; if (run_to(NULL, a5) != 0) { step("error"); return 1; } }   /* a space, so the next utterance does not run into this one (2026-12-28) */
     }
     if (enter && !noterm) { char *a4[] = { mgr, "ctl", (char *)folder, "SEND", "\\r", NULL }; if (run_to(NULL, a4) != 0) { step("error"); return 1; } }
     step("done");                                                /* typed -> idle */

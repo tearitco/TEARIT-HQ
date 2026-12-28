@@ -90,7 +90,7 @@ EXPECT_EXIT | 2 | NEGATIVE-a-window-of-99-seconds-is-refused-(1-to-60)
 RUN | $T/listener/ops/+x/voice_to_term.+x | $T/pkg | --seconds | 3 | --file | $T/clip.wav | --cue-wait-ms | 0 | --consent | synthetic | --data | $T/data
 EXPECT_EXIT | 0 | FIXED-WINDOW-the-clip-goes-through-the-high-pass-and-gain-and-is-heard
 EXPECT_OUT | Open the file and then press Enter. | HAND-the-fixed-window-gives-the-same-words-as-the-pause-mode
-WAIT_HAS | pkg/state/screen.txt | press Enter.Open the file and then press Enter. | 5000 | HAND-the-second-phrase-is-typed-right-behind-the-first
+WAIT_HAS | pkg/state/screen.txt | press Enter. Open the file and then press Enter. | 5000 | HAND-the-second-phrase-is-typed-behind-the-first-with-one-space
 RUN | sh | -c | grep -o 'press Enter' $T/pkg/state/screen.txt \p wc -l
 EXPECT_OUT_IS | 2 | HAND-the-phrase-is-on-the-line-twice-now-(once-per-successful-run)
 RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | SEND | \r
