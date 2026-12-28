@@ -40,3 +40,19 @@ EXPECT_OUT_LACKS | game-rtb | NEGATIVE-the-no-follow-driver-never-leaves-its-fir
 EXPECT_OUT | game | and-it-did-start-its-first-game-folder
 RUN | sh | -c | kill $(cat "$T/driver2.pid") $(cat "$T/owner2.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver2.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-second-scratch-driver-is-stopped
+CASE    | arrows-move-the-selector-Enter-hops
+# owner 2026-12-28: an arrow must never move the monster by itself. Row 0 flame starts at 1,0; the keys are what the engine writes to last_key.txt.
+RUN | mkdir | -p | $T/ed3/rpg-edit-hq-pchq/pieces/world_01 | $T/ed3/rpg-edit-hq-pchq/pieces/xelector_01 | $T/ed3/rpg-edit-hq-pchq/pieces/display | $T/ed3/state/world | $T/ed3/board/state | $T/ses/pieces/display | $T/ses/pieces/apps/player_app
+WRITE | ed3/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | ed3/state/world/switches.txt | running=1\n
+WRITE | ed3/rpg-edit-hq-pchq/pieces/xelector_01/state.txt | possessed_id=\nlast_possessed_id=\npos_x=0\npos_y=0\n
+RUN | sh | -c | echo "bv_session=$T/ses" > "$T/ed3/board/state/ui.txt"; echo $$ > "$T/ed3/board/module_parent.pid"; printf 'key=0\ncount=1\n' > "$T/ses/pieces/display/last_key.txt"
+RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner3.pid"; cp "$T/owner3.pid" "$T/ed3/board/module_parent.pid"; GAME_OWNER_PID=$(cat "$T/owner3.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed3" </dev/null >"$T/driver3.out" 2>&1 & echo $! > "$T/driver3.pid"; sleep 2; echo new >> "$T/ed3/state/games/tmojio/action.txt"; sleep 2; n=1; for k in 49 1003; do n=$((n+1)); printf "key=$k\ncount=$n\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; done; grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt"
+EXPECT_OUT | 0 | HAND-an-arrow-writes-no-HOP-row
+EXPECT_OUT | 1 1 40 255 80 | HAND-the-green-selector-is-one-square-down-at-1-1
+RUN | sh | -c | printf "key=1002\ncount=4\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=5\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "hops=$(grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt")"
+EXPECT_OUT | hops=0 | HAND-Enter-on-its-own-square-is-refused
+RUN | sh | -c | printf "key=1003\ncount=6\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=7\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; tail -1 "$T/ed3/state/games/tmojio/game/ledger.txt"
+EXPECT_OUT | HOP \p 2 \p 0 \p 1 \p 1 | HAND-Enter-hops-the-flame-to-the-selector
+RUN | sh | -c | kill $(cat "$T/driver3.pid") $(cat "$T/owner3.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver3.pid") -o pid= \p wc -l
+EXPECT_OUT | 0 | the-third-scratch-driver-is-stopped

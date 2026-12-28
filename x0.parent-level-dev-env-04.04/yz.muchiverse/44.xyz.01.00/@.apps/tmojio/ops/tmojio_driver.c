@@ -28,6 +28,8 @@ typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
 static int poss_unit_ = -1;   /* the Tmoji the window possesses (a rig: token, read from the window xelector), -1 = nobody */
 static void close_menus(void); static void take_all(int n); static void take(const char *ui, int n);   /* the in-canvas menu (below) */
+static void sel_step(int dx, int dy);
+static int sel_x = -1, sel_y = -1;   /* Move: the green selector the arrows walk; Enter hops there (owner 2026-12-28: "I want to move the selector, click enter and then the monster moves") */
 static int mode_ = 0; static char cur_ui[2400]; static int hl_n, hl_x[64], hl_y[64], hl_t[64];   /* tactics: 0 none, 1 Move (green squares), 2 Skill Boop (red foes); cur_ui = the window that last acted; hl_* = the squares the RULES say are legal now */
 static void hilite_refresh(void); static void open_cmd_menu(const char *ui, int n); static void open_sub_menu(int which);
 static char msg[160] = "Press New game to play the buddy";
@@ -82,7 +84,7 @@ static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprint
 static void title(char *t, size_t cap) {
     if (!have_) { snprintf(t, cap, "Tmojio: press New game to begin"); return; }
     if (over_) { snprintf(t, cap, "%s Press New game to play again", winner_ == 0 ? "You win!" : "The buddy won."); return; }
-    if (mode_ == 1) { snprintf(t, cap, "MOVE: click a yellow square to hop there (Esc cancels)"); return; }
+    if (mode_ == 1) { snprintf(t, cap, "MOVE: arrows + Enter, or click a yellow square (Esc cancels)"); return; }
     if (mode_ == 2) { snprintf(t, cap, "SKILL BOOP: click a red Tmoji (right-click cancels)"); return; }
     if (poss_unit_ >= 0 && poss_unit_ < nu_ && us[poss_unit_].team == 0) { char h[16]; hearts(h, sizeof h, &us[poss_unit_]); snprintf(t, cap, "You are driving: %s %s  |  click a Tmoji for its menu, M move, K skills, E items, Space wait, ] [ switch", us[poss_unit_].role, h); return; }
     snprintf(t, cap, "Nobody yet: press ] or 1-4 to take a Tmoji (the cursor is the square on the map)");
@@ -146,7 +148,7 @@ static void handle(const char *c) {
     else if (!strncmp(c, "snack_", 6)) { int n = atoi(c + 6); if (n >= 0 && n < nu_ && us[n].team == 0) { char a[16]; take_all(n); snprintf(a, sizeof a, "%d", n); run_verb("snack", a, NULL, NULL); } }
     else if (!strncmp(c, "boop_", 5)) { int n = atoi(c + 5); if (active_ < 0) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16], t[16]; snprintf(a, sizeof a, "%d", active_); snprintf(t, sizeof t, "%d", n); run_verb("boop", a, t, NULL); } }
     else if (!strncmp(c, "hopto_", 6)) { int x = 0, y = 0; if (active_ < 0 || sscanf(c + 6, "%d_%d", &x, &y) != 2) { snprintf(msg, sizeof msg, "Take a Tmoji first"); dirty = 1; } else { char a[16], xs[16], ys[16]; snprintf(a, sizeof a, "%d", active_); snprintf(xs, sizeof xs, "%d", x); snprintf(ys, sizeof ys, "%d", y); run_verb("hop", a, xs, ys); } }
-    else if (!strcmp(c, "cmd_move")) { if (active_ < 0) snprintf(msg, sizeof msg, "Take a Tmoji first"); else { mode_ = 1; snprintf(msg, sizeof msg, "Click a yellow square to hop there"); project(); } dirty = 1; }
+    else if (!strcmp(c, "cmd_move")) { if (active_ < 0) snprintf(msg, sizeof msg, "Take a Tmoji first"); else { mode_ = 1; sel_x = us[active_].x; sel_y = us[active_].y; snprintf(msg, sizeof msg, "Arrows move the green square, Enter hops"); project(); } dirty = 1; }
     else if (!strcmp(c, "cmd_cancel")) { mode_ = 0; msg[0] = 0; project(); dirty = 1; }
     else if (!strcmp(c, "cmd_boop")) { if (active_ < 0) snprintf(msg, sizeof msg, "Take a Tmoji first"); else { mode_ = 2; project(); if (hl_n == 0) { mode_ = 0; snprintf(msg, sizeof msg, "Nobody is next to you: Move closer first"); project(); } else snprintf(msg, sizeof msg, "Skill Boop: click a red Tmoji (right-click cancels)"); } dirty = 1; }
     else if (!strcmp(c, "cmd_skills")) open_sub_menu(1);
@@ -194,7 +196,17 @@ static void key_one(const char *ui) {
     poss_unit_ = poss_read(ui);   /* this window's own possession (the global follows the window that sent the key) */
     int arrow = key >= 1000 && key <= 1003;
     if (arrow && (poss_unit_ < 0 || us[poss_unit_].team != 0)) { snprintf(msg, sizeof msg, "Take a Tmoji first: ] or 1-4 (arrows move the cursor until then)"); dirty = 1; return; }
-    const char *cmd = key == 1000 ? "left" : key == 1001 ? "right" : key == 1002 ? "up" : key == 1003 ? "down" : (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : key == 32 ? "end" : NULL;
+    if (arrow) {   /* arrows never move a Tmoji by themselves: they open its range and walk the selector */
+        snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui); if (mode_ != 1 || sel_x < 0) { active_ = poss_unit_; handle("cmd_move"); }
+        if (mode_ == 1) sel_step(key == 1000 ? -1 : key == 1001 ? 1 : 0, key == 1002 ? -1 : key == 1003 ? 1 : 0);
+        return;
+    }
+    if (key == 13 && mode_ == 1 && sel_x >= 0) {
+        int in = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == sel_x && hl_y[i] == sel_y) in = 1;
+        if (!in) { snprintf(msg, sizeof msg, "Move the green square onto a yellow one first"); dirty = 1; return; }
+        char go[48]; snprintf(go, sizeof go, "hopto_%d_%d", sel_x, sel_y); handle(go); return;
+    }
+    const char *cmd = (key == 'b' || key == 'B') ? "boop" : (key == 'g' || key == 'G') ? "snack" : key == 32 ? "end" : NULL;
     if (cmd) handle(cmd);
 }
 static void sync_xel(void) { for (int i = 0; i < nkui; i++) { int n = poss_read(kui[i]); if (n >= 0 && n < nu_) { char xp[Q], c[16]; xel_path(kui[i], xp, sizeof xp); snprintf(c, sizeof c, "%d", us[n].x); kv_put(xp, "pos_x", c); snprintf(c, sizeof c, "%d", us[n].y); kv_put(xp, "pos_y", c); } } }
@@ -230,7 +242,8 @@ static void range_open_all(void) {
     if (active_ < 0 || active_ >= nu_) return; int ox = us[active_].x, oy = us[active_].y, R = 2; for (int i = 0; i < hl_n; i++) { int dx = abs(hl_x[i] - ox), dy = abs(hl_y[i] - oy); if (dx > R) R = dx; if (dy > R) R = dy; }
     if (R > 31) R = 31; static char m[70 * 70]; m[0] = 0; for (int y = -R; y <= R; y++) { char row[80]; int k = 0; for (int x = -R; x <= R; x++) { int on = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == ox + x && hl_y[i] == oy + y) on = 1; row[k++] = on ? '#' : '.'; } row[k++] = '\n'; row[k] = 0; strncat(m, row, sizeof m - strlen(m) - 1); }
     char ent[96]; snprintf(ent, sizeof ent, "entity=rig:%s_%s_%d\n", us[active_].team ? "orange" : "blue", us[active_].role, active_);
-    for (int i = 0; i < nkui; i++) { char mp[Q + 64], ep[Q + 64]; possess_write(kui[i], active_); range_files(kui[i], mp, ep, sizeof mp); put_file(mp, m); put_file(ep, ent); }   /* Move acts on the active Tmoji, so the window possesses it: the range origin is the xelector */
+    for (int i = 0; i < nkui; i++) { char mp[Q + 64], ep[Q + 64]; possess_write(kui[i], active_); range_files(kui[i], mp, ep, sizeof mp); put_file(mp, m); put_file(ep, ent);
+        char ses[P] = "", pl[P + 64], c[16]; if (kv_get(kui[i], "bv_session", ses, sizeof ses) && ses[0]) { snprintf(pl, sizeof pl, "%s/pieces/display/placer.txt", ses); if (access(pl, F_OK) == 0) { snprintf(c, sizeof c, "%d", ox); kv_put(pl, "x", c); snprintf(c, sizeof c, "%d", oy); kv_put(pl, "y", c); } } }   /* the engine's own placer stays on the origin, where its Enter is refused: the hop is the RULES' business */   /* Move acts on the active Tmoji, so the window possesses it: the range origin is the xelector */
 }
 static void hilite_refresh(void) {
     char hp[P + 16], b[4096] = "", o[2048] = ""; snprintf(hp, sizeof hp, "%s", DESK); char *sl = strrchr(hp, '/'); if (!sl) return; snprintf(sl + 1, sizeof hp - (size_t)(sl + 1 - hp), "hilite.txt");
@@ -241,7 +254,14 @@ static void hilite_refresh(void) {
             else if (mode_ == 2 && sscanf(l, "TARGET | %d | %d", &i1, &t) == 2 && t >= 0 && t < nu_) { hl_x[hl_n] = us[t].x; hl_y[hl_n] = us[t].y; hl_t[hl_n] = t; hl_n++; } } }
     if (mode_ == 1) range_open_all(); else { range_close_all(); }   /* Move is the HOUSE range finder; Skill Boop keeps the red highlight rows */
     for (int i = 0; i < hl_n && mode_ == 2; i++) { char r[64]; snprintf(r, sizeof r, "%d %d 255 70 70 110\n", hl_x[i], hl_y[i]); strncat(b, r, sizeof b - strlen(b) - 1); }
+    if (mode_ == 1 && sel_x >= 0) { int in = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == sel_x && hl_y[i] == sel_y) in = 1; char r[64]; snprintf(r, sizeof r, "%d %d %s 130\n", sel_x, sel_y, in ? "40 255 80" : "200 200 200"); strncat(b, r, sizeof b - strlen(b) - 1); }   /* green = Enter hops here, grey = not a legal square */
     put_file(hp, b);
+}
+/* one arrow step of the selector, kept inside the box around the legal squares and the Tmoji itself */
+static void sel_step(int dx, int dy) {
+    int x0 = us[active_].x, x1 = x0, y0 = us[active_].y, y1 = y0; for (int i = 0; i < hl_n; i++) { if (hl_x[i] < x0) x0 = hl_x[i]; if (hl_x[i] > x1) x1 = hl_x[i]; if (hl_y[i] < y0) y0 = hl_y[i]; if (hl_y[i] > y1) y1 = hl_y[i]; }
+    int x = sel_x + dx, y = sel_y + dy; if (x < x0 || x > x1 || y < y0 || y > y1) return;
+    sel_x = x; sel_y = y; hilite_refresh(); nudge(); dirty = 1;
 }
 static void write_menu(const char *ui, const char *m) { char sd[Q], p[Q + 40], p2[Q + 48]; state_of(ui, sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx_menu.chtpm", sd); put_file(p, m); snprintf(p2, sizeof p2, "%s/ctx.txt", sd); put_file(p2, "ctx_visible=1\nctx_x=2000\nctx_y=8\ntmojio=1\n"); }
 /* THE ONE TMOJI MENU (owner 2026-12-28: "all entities should have the same menu for now, show their sprite in the ctx + name like on lyfedesk"): every Tmoji, blue or buddy, opens this menu. Header = the house entity-menu shape (pc_entity_ctx.sh: an item `sprite-inline sprite-big` with the unit's own frame, label = its name), then its hearts, then Move / Skills / Items / Wait, which act on the Tmoji you are driving. The sprite is the 48x48 frame (index, facing down, middle step) cropped from the Monster sheet into @.apps/tmojio/sprites; the menu loader reads BGR byte order (the hotbar files are named *-bgr.png for the same reason: RGB files drew red and blue swapped, seen 2026-12-28), so these are BGR files flattened on the menu row colour (the crop itself matched the six chimochio crops pixel for pixel). */
@@ -281,7 +301,7 @@ static void pick_one(const char *ui) {
     if (btn == 3) { open_menu(ui, bx, by, id); return; }
     close_menus(); if (over_) { open_cmd_menu(ui, n >= 0 ? n : 0); return; }   /* never a silent click: the menu says the game is over and offers a new one */
     if (turn_ != 0 || !running()) return;
-    if (n >= 0 && us[n].team == 0) { take(ui, n); open_cmd_menu(ui, n); if (active_ == n && act_ > 0) { mode_ = 1; project(); dirty = 1; } return; }   /* its move range shows at once (owner 2026-12-28); tactics: select your Tmoji, then its command menu */
+    if (n >= 0 && us[n].team == 0) { take(ui, n); open_cmd_menu(ui, n); if (active_ == n && act_ > 0) { mode_ = 1; sel_x = us[n].x; sel_y = us[n].y; project(); dirty = 1; } return; }   /* its move range shows at once (owner 2026-12-28); tactics: select your Tmoji, then its command menu */
     char cmd[48]; if (n >= 0) snprintf(cmd, sizeof cmd, "boop_%d", n); else snprintf(cmd, sizeof cmd, "hopto_%d_%d", bx, by);
     handle(cmd);
 }
