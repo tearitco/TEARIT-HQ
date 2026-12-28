@@ -202,3 +202,6 @@ Game Options: `Economy` Classic or Custom (dsr_op econ-mode), `World Screen` (re
 New with the economy on writes WORLD, WFLAT and WGOOD rows after NEW. Each month: world_balance.c steps the five goods, then prices head for the stock-based fair price. Classic games have no WORLD row and behave as before.
 Fixed: the Restart screen's New Game and Open Saved Game buttons never showed (their flag was also used by Settings and search); it is now show_nw.
 Company link (2026-12-27): dsr_indx in dsr_core.h maps Mining to gold and silver, Food to wheat and corn, Shipping and Utilities to crude. Custom adds up to 0.5% of book a month to earnings. Entity or General menu, `Industry Projection`, shows it. Database search test `Supply/demand up` (filt-13).
+
+## Choosing how much (2026-12-28)
+Buy Stock opens `report-buy`: `buy-1/5/10/25/50` (percent of the company) and `buy-0` (most cash pays for). Over 5% the row carries an offer price 5% to 15% above market (steps ours). Sell Stock: `sell-25/50/100` of your holding. Borrow and Repay Loan: `borrow-25/50/100` of the line, `repay-25/50/100`. One order is one transaction. `buy`, `sell`, `borrow`, `repay` (fixed step) remain for tests.

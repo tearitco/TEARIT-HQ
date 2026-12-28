@@ -321,6 +321,11 @@ int main(int argc, char **argv) {
         if (k > d.n) why = "No company is at or below book value this month."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
     }
     else if (!strcmp(verb, "buy")) { if (c->held + dsr_botheld(c) + d.lot > c->shares) why = "No shares are on offer."; else if (d.cash < dsr_cost(&d, d.lot, c->price)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, d.lot, c->price); }
+    else if (!strncmp(verb, "buy-", 4)) { int pct = atoi(verb + 4); long long q = dsr_buyqty(&d, c, pct), px = dsr_offerpx(c, q);
+        if (q <= 0) why = pct ? "No shares are on offer." : "Not enough cash for one share."; else if (d.cash < dsr_cost(&d, q, px)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, q, px); }
+    else if (!strncmp(verb, "sell-", 5)) { long long q = c->held * atoi(verb + 5) / 100; if (q <= 0) why = "You hold no shares of this company."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, q, c->price); }
+    else if (!strncmp(verb, "borrow-", 7)) { long long v = dsr_room(&d) * atoi(verb + 7) / 100; if (v <= 0) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", v); }
+    else if (!strncmp(verb, "repay-", 6)) { long long most = d.debt < d.cash ? d.debt : d.cash, v = most * atoi(verb + 6) / 100; if (v <= 0) why = d.debt ? "You have no cash to repay with." : "You owe nothing."; else snprintf(row, sizeof(row), "REPAY|%lld", v); }
     else if (!strcmp(verb, "sell")) { if (c->held < d.lot) why = "You do not hold enough shares to sell."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
     else if (!strcmp(verb, "borrow")) { if (d.step > dsr_room(&d)) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", d.step); }
     else if (!strcmp(verb, "repay")) {

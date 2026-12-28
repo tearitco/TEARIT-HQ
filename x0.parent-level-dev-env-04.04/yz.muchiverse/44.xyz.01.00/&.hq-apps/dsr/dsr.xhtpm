@@ -135,7 +135,7 @@
 <panel id="box-transactions${zi}" class="box-${th}">
 <text label="Transactions" class="block-title ${sz} title-${th}"/>
 <row class="toolbar ${tc}">
-<item label="Buy Stock" class="buy ${sz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy'"/>
+<item label="Buy Stock" class="buy ${sz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-buy'"/>
 <item label="Sell Stock" class="sell ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-sell'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -147,8 +147,8 @@
 <item label="Other Trans" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-other'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Borrow" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
-<item label="Repay Loan" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
+<item label="Borrow" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-borrow'"/>
+<item label="Repay Loan" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-repay'"/>
 </row>
 </panel>
 <panel id="box-other${zi}" class="box-${th}">
@@ -460,8 +460,8 @@
 <item label="Prepay Income Tax" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'prepay'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Borrow Money" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow'"/>
-<item label="Repay Loan" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay'"/>
+<item label="Borrow Money" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-borrow'"/>
+<item label="Repay Loan" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-repay'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Advance to Corp." class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'advance'"/>
@@ -473,6 +473,32 @@
 <item label="${ln.label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${ln.act}'"/>
 </row>
 </repeat>
+<repeat count="${show_by}" bind="by">
+<row class="toolbar ${tc}">
+<item label="${by1}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy-1'"/>
+<item label="${by5}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy-5'"/>
+<item label="${by10}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy-10'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="${by25}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy-25'"/>
+<item label="${by50}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy-50'"/>
+<item label="${by0}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'buy-0'"/>
+</row>
+</repeat>
+<repeat count="${show_bw}" bind="bw">
+<row class="toolbar ${tc}">
+<item label="${bw25}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow-25'"/>
+<item label="${bw50}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow-50'"/>
+<item label="${bw100}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow-100'"/>
+</row>
+</repeat>
+<repeat count="${show_rp}" bind="rp">
+<row class="toolbar ${tc}">
+<item label="${rp25}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay-25'"/>
+<item label="${rp50}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay-50'"/>
+<item label="${rp100}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay-100'"/>
+</row>
+</repeat>
 <repeat count="${n_sl}" bind="sl">
 <row class="toolbar ${tc}">
 <item label="${sl.label}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${sl.tick}'"/>
@@ -480,7 +506,9 @@
 </repeat>
 <repeat count="${show_sl}" bind="ss">
 <row class="toolbar ${tc}">
-<item label="Sell ${lot} ${pick_tick}" class="sell ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell'"/>
+<item label="${sl25}" class="w4 ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell-25'"/>
+<item label="${sl50}" class="w4 ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell-50'"/>
+<item label="${sl100}" class="w4 ${sz} sell-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell-100'"/>
 </row>
 </repeat>
 <repeat count="${show_mg}" bind="mg">

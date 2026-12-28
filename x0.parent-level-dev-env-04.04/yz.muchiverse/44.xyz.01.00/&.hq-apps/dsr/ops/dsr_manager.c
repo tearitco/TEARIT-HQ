@@ -451,6 +451,18 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Press to change. The look changes colours only.");
     } else if (!strncmp(d->report, "help", 4)) {
         *title = "HELP";      /* the pages come from help.pdl, in publish() */
+    } else if (!strcmp(d->report, "buy")) {
+        static char t[64]; snprintf(t, sizeof(t), "BUY STOCK: %s", c->tick); *title = t;
+        LINE("Price %s. You hold %lld of %lld shares.", money(c->price), c->held, c->shares);
+        LINE("Cash %s buys at most %lld shares.", money(d->cash), dsr_buyqty(d, c, 0));
+        LINE("Over 5%% of the company is a public offer above the price.");
+    } else if (!strcmp(d->report, "borrow")) {
+        *title = "BORROW MONEY";
+        LINE("You owe %s at %lld.%02lld%% a year.", money(d->debt), d->rate / 100, d->rate % 100);
+        LINE("The bank will lend up to %s more.", money(dsr_room(d)));
+    } else if (!strcmp(d->report, "repay")) {
+        *title = "REPAY LOAN";
+        LINE("You owe %s. Cash %s.", money(d->debt), money(d->cash));
     } else if (!strcmp(d->report, "sell")) {
         *title = "SELL STOCK: press a company to look at it";
     } else if (!strcmp(d->report, "futures")) {
@@ -585,6 +597,18 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), !strcmp(d.report, "goods"), !strcmp(d.report, "opt"), !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);
     for (int k = 0; k < DSR_NA; k++) off += (size_t)snprintf(body + off, sizeof(body) - off, "a%d_px=%s\na%d_buy=Buy %lld %s\na%d_sell=Sell (%lld held)\n", k, money(d.ap[k]), k, dsr_kind[k].lot, dsr_kind[k].name, k, d.ah[k]);
     {      /* the Sell Stock list: one button per holding, with how far up or down it is */
+        {   /* choosing how much: each button says the shares and what they cost */
+            static const int pct[6] = {1, 5, 10, 25, 50, 0}; DsrCo *pc = &d.co[d.pick];
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "show_by=%d\nshow_bw=%d\nshow_rp=%d\n", !strcmp(d.report, "buy"), !strcmp(d.report, "borrow"), !strcmp(d.report, "repay"));
+            for (int k = 0; k < 6; k++) { long long q = dsr_buyqty(&d, pc, pct[k]), v = dsr_cost(&d, q, dsr_offerpx(pc, q)); char name[8];
+                if (pct[k]) snprintf(name, sizeof(name), "%d%%", pct[k]); else snprintf(name, sizeof(name), "Max");
+                off += (size_t)snprintf(body + off, sizeof(body) - off, "by%d=%s: %lld for %s\n", pct[k], name, q, money(v)); }
+            long long room = dsr_room(&d), most = d.debt < d.cash ? d.debt : d.cash;
+            for (int k = 25; k <= 100; k = k == 25 ? 50 : k == 50 ? 100 : 101) {
+                off += (size_t)snprintf(body + off, sizeof(body) - off, "bw%d=%d%%: %s\n", k, k, money(room * k / 100));
+                off += (size_t)snprintf(body + off, sizeof(body) - off, "rp%d=%d%%: %s\n", k, k, money(most * k / 100));
+                off += (size_t)snprintf(body + off, sizeof(body) - off, "sl%d=Sell %d%%: %lld\n", k, k, pc->held * k / 100); }
+        }
         int sell = !strcmp(d.report, "sell"), ns = 0;
         for (int i = 0; sell && i < d.n && ns < 6 && off < sizeof(body) - 256; i++) {
             const DsrCo *m = &d.co[i]; if (!m->held) continue;

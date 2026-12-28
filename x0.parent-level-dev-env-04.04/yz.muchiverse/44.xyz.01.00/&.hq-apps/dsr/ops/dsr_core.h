@@ -324,6 +324,17 @@ static void dsr_reset(Dsr *d, long long n) {
     dsr_lend_open(d);
 }
 
+/* Choosing how much (2026-12-28). The reference asks what share of a company to buy and shows the most you can afford; past
+   5% it is a public offer to all holders, 5% to 15% over the market, more for bigger blocks (its help). The exact steps are OURS. */
+static long long dsr_offerpx(const DsrCo *c, long long qty) {
+    long long pct = c->shares > 0 ? qty * 100 / c->shares : 0, over = pct <= 5 ? 0 : 50 + (pct - 5) * 2; if (over > 150) over = 150;
+    return c->price + c->price * over / 1000; }
+static long long dsr_botheld(const DsrCo *c);
+/* shares a buy of pct percent of the company means; pct 0 = the most the cash pays for */
+static long long dsr_buyqty(const Dsr *d, const DsrCo *c, int pct) {
+    long long free_ = c->shares - c->held - dsr_botheld(c); if (free_ < 0) free_ = 0;
+    if (pct) { long long q = c->shares * pct / 100; return q < free_ ? q : free_; }
+    long long lo = 0, hi = free_; while (lo < hi) { long long m = (lo + hi + 1) / 2; if (dsr_cost(d, m, dsr_offerpx(c, m)) <= d->cash) lo = m; else hi = m - 1; } return lo; }
 static long long dsr_botheld(const DsrCo *c) { long long v = c->corp; for (int b = 0; b < DSR_BOTS; b++) v += c->bot[b]; return v; }
 
 /* The computer players (our own simple rule; the real game's is not known): when your turn ends each sells one lot of
@@ -1255,7 +1266,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         }
         int i = dsr_find(d, tick); if (i < 0) continue;
         DsrCo *c = &d->co[i];
-        if (cents != c->price) continue;
+        if (cents != c->price && !(!strcmp(verb, "BUY") && cents == dsr_offerpx(c, qty))) continue;      /* a public offer is above the market */
         if (!strcmp(verb, "BUY") && c->held + dsr_botheld(c) + qty <= c->shares && d->cash >= dsr_cost(d, qty, cents)) { d->cash -= dsr_cost(d, qty, cents); if (!c->held) c->since = d->month; c->held += qty; c->paid += dsr_cost(d, qty, cents); snprintf(d->last, sizeof(d->last), "Bought %lld %s.", qty, c->tick); }
         else if (!strcmp(verb, "SELL") && c->held >= qty) { long long basis = c->paid * qty / c->held; dsr_gain(d, dsr_proceeds(d, qty, cents) - basis, c->since); c->paid -= basis; c->held -= qty; d->cash += dsr_proceeds(d, qty, cents); if (!dsr_control(d, c)) c->ceo = 0; snprintf(d->last, sizeof(d->last), "Sold %lld %s.", qty, c->tick); }
     }
