@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
     AdspSeg seg[64]; int k = adsp_vad(s, n, sr, 700, 150, seg, 64); if (!k) { free(s); unlink(tmp); fprintf(stderr, "no speech\n"); return 3; }
     long a0 = seg[0].start, a1 = seg[k - 1].end; adsp_write_wav(cut, s + a0, a1 - a0, sr); double secs = (double)(a1 - a0) / sr; free(s); unlink(tmp);
     char thr[16]; snprintf(thr, sizeof thr, "%d", threads); char *a[20]; int na = 0; a[na++] = bin; a[na++] = "-m"; a[na++] = mdl; a[na++] = "-f"; a[na++] = cut; a[na++] = "-nt"; a[na++] = "-np"; a[na++] = "-t"; a[na++] = thr; if (prompt) { a[na++] = "--prompt"; a[na++] = (char *)prompt; } a[na] = NULL;
-    char ctx[16]; if (quick) { int c = (int)(secs * 50) + 128; if (c < 384) c = 384; if (c < 1500) { snprintf(ctx, sizeof ctx, "%d", c); a[na++] = "-ac"; a[na++] = ctx; a[na] = NULL; } }      /* 50 steps a second; about 3 times faster on short pieces */
+    char ctx[16]; if (quick) { int c = (int)(secs * 50) + 256; if (c < 768) c = 768; if (c < 1500) { snprintf(ctx, sizeof ctx, "%d", c); a[na++] = "-ac"; a[na++] = ctx; a[na] = NULL; } }      /* 50 steps a second; about 3 times faster on short pieces */
     int rc = run(a, txt, 120, lib); char text[2048] = ""; FILE *f = fopen(txt, "r"); if (f) { char ln[1024]; while (fgets(ln, sizeof ln, f)) { ln[strcspn(ln, "\r\n")] = 0; char *p = ln; while (*p == ' ') p++; if (*p && strlen(text) + strlen(p) + 2 < sizeof text) { if (text[0]) strcat(text, " "); strcat(text, p); } } fclose(f); } unlink(txt);
     struct timeval t1; gettimeofday(&t1, NULL); long ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_usec - t0.tv_usec) / 1000;
     if (rc != 0) { unlink(cut); fprintf(stderr, "whisper failed (exit %d)\n", rc); return 1; }

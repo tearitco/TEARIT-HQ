@@ -71,8 +71,10 @@ static void piece(const char *wav, int follow) {
     char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], rows[200][600]; int n = 0, i, k = 0; FILE *f, *o;
     snprintf(cl, sizeof cl, "%s.c.wav", wav); snprintf(txt, sizeof txt, "%s.txt", wav); snprintf(sub, sizeof sub, "%s/ear", g_data);
     char *a[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", (char *)wav, "-af", "highpass=f=100,dynaudnorm=f=200:g=21:m=30", "-ar", "16000", "-ac", "1", cl, NULL };
-    char *h[] = { "nice", "-n", "10", g_hear, cl, "--consent", "owner", "--quick", "--data", sub, NULL };
-    int rc = run_to(NULL, a); unlink(wav); if (rc == 0) rc = run_to(txt, h); unlink(cl);
+    char *h[] = { "nice", "-n", "19", g_hear, cl, "--threads", "2", "--consent", "owner", "--quick", "--data", sub, NULL };
+    int rc = run_to(NULL, a); unlink(wav);
+    { char q[PL + 16]; snprintf(q, sizeof q, "%s/ear/one.lock", g_data); int o1 = open(q, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (o1 >= 0) flock(o1, LOCK_EX); if (rc == 0) rc = run_to(txt, h); if (o1 >= 0) close(o1); }   /* one whisper at a time on 2 threads: three at once took 6 of 8 cores (2026-12-28) */
+    unlink(cl);
     if (rc == 0 && (f = fopen(txt, "r"))) { if (!fgets(t, sizeof t, f)) t[0] = 0; fclose(f); }
     unlink(txt); snprintf(tmp, sizeof tmp, "%s/ledger.txt", sub); unlink(tmp);                        /* hear's own log of this folder: the row below is the record */
     { char *r = t, *w = t; int br = 0; for (; *r; r++) { if (*r == '[' || *r == '(') br++; else if (*r == ']' || *r == ')') { if (br) br--; } else if (!br) *w++ = (unsigned char)*r < 32 || (unsigned char)*r > 126 || *r == '|' ? ' ' : *r; } *w = 0; }   /* [MUSIC], (laughs) */

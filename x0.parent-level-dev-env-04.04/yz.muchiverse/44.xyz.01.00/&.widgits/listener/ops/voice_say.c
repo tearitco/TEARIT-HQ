@@ -12,6 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <glob.h>
 #include <time.h>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -70,6 +71,11 @@ static size_t shorten(char *s, size_t m, size_t max) { /* cut at the last senten
     while (cut && s[cut - 1] == ' ') cut--;
     s[cut] = 0; return cut;
 }
+/* second guard after the full disk of 2026-12-28: whatever a killed run left in the temp folder (say_*.wav, sayf_*.wav, say_*.txt older than 3 minutes) is removed at the next start */
+static void sweep(const char *tmp) {
+    static const char *pat[] = { "say_*.wav", "sayf_*.wav", "say_*.txt" }; glob_t g; char p[1200]; struct stat st; time_t t = time(NULL);
+    for (int k = 0; k < 3; k++) { snprintf(p, sizeof p, "%.1000s/%s", tmp, pat[k]); if (glob(p, 0, NULL, &g)) continue; for (size_t i = 0; i < g.gl_pathc; i++) if (!lstat(g.gl_pathv[i], &st) && S_ISREG(st.st_mode) && st.st_uid == getuid() && t - st.st_mtime > 180) unlink(g.gl_pathv[i]); globfree(&g); }
+}
 /* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
  * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
 #define PARTS 8
@@ -126,7 +132,7 @@ int main(int argc, char **argv) {
     size_t m = clean_text(in, out, sizeof out);
     m = shorten(out, m, (size_t)maxc);
     if (!m) { fprintf(stderr, "voice_say: nothing worth saying\n"); return 3; }
-    char self[PL], dd[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[32];
+    char self[PL], dd[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[160];
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1); if (n <= 0) return 1; self[n] = 0;
     if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
@@ -136,6 +142,7 @@ int main(int argc, char **argv) {
         FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), as, out); fclose(hf); }
         if (hl >= 0) close(hl);
     }
+    { const char *st = getenv("TMPDIR"); if (!outwav) sweep(st ? st : "/tmp"); }
     if (quick && lead == 600) lead = 1000;                           /* and it needs longer to wake than 0.6 s */
     if (quick) return fast(self, out, voice, dd, tts, player, remote, no_remote, lead, vol);
     int lfd = open(lock, O_WRONLY | O_CREAT, 0600);
@@ -164,8 +171,8 @@ int main(int argc, char **argv) {
     long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
     const char *play = wav;
     if (lead > 0) {
-        snprintf(lead_s, sizeof lead_s, "adelay=%d|%d,apad=pad_dur=0.4", lead, lead);
-        char *a2[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", lead_s, wav2, NULL };
+        snprintf(lead_s, sizeof lead_s, "[0:a]adelay=%d|%d[a];aevalsrc=0:d=0.4[s];[a][s]concat=n=2:v=0:a=1", lead, lead);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
+        char *a2[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", wav, "-filter_complex", lead_s, "-fs", "20000000", wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
     if (outwav) { char *mv[] = { "mv", "-f", (char *)play, (char *)outwav, NULL }; rc = run_to(NULL, mv); unlink(wav); unlink(wav2); return rc ? 1 : 0; }      /* made, not played */
