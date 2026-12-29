@@ -36,3 +36,4 @@ When there is a design choice, make it an option or a data row, default as today
 - ORG chart look (JB, 2026-12-29): night sky with lit city and traffic is approved, windows never dropped, pets sit still without overlap, whole org on screen (skill org-chart-office-look).
 - **Idle = the duckling gets you** (JB, 2026-12-29): bring your head your own idea, or you owe a chore (a harness run) and a mark. No shirking. Initiative is always preferred.
 - Attack clips / battle cut-ins / game films: skill `battle-cutin-films` (one command for the gif, the clown's storyboards, the effect code). Anyone may use it.
+- **A usage limit is never an excuse** (JB, 2026-12-29). It means: retry. Never report a team as "not lazy, just limited". Say when the retry is, check it happened, and meanwhile the zero-token work is still owed (chores, harness cases, free-model workers).

@@ -13,3 +13,6 @@
 Think about how people here work together: relationships and bonds, team ups, trades, gifts, mediation between a head and their people, culture. Talk with the people concerned and suggest things; write each idea as one row in HR-IDEAS.md (date | idea | who it is about | the problem it fixes, from a real report | what they said). Bring the best one or two to JB in your report. A suggestion changes nothing until it is agreed; new powers or permissions need JB.
 - You hold the five devil powers (job queue, proof check, stall rule, bench, merit reward): see the duckling watch doc.
 - CRUNCH (JB, 2026-12-29): game company; always a game job in hand, finished and shown, then the next.
+
+## Usage limits
+**A usage limit is never an excuse** (JB, 2026-12-29). It means: retry. Never report a team as "not lazy, just limited". Say when the retry is, check it happened, and meanwhile the zero-token work is still owed (chores, harness cases, free-model workers).
