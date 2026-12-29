@@ -11,3 +11,6 @@ description: Use when you should keep many free model workers busy at once (Zurg
 5. **Judge, then read.** The script passes or fails; read what you keep; a worker's "verified" is not evidence. Prefer a free worker over Haiku.
 6. **Never loop into the quota.** A refusal or empty answer: note it, switch worker, do not retry in a tight loop.
 7. **Show it.** Each helper on the org chart while it works; report: jobs run, passed, failed, what is queued.
+
+## The manager is a free worker too (JB, 2026-12-29: "a beautiful thing, ur pride and prize")
+Zurg-aide is meant to be a free model that runs the queue: picks the next job, hands it to a free worker, runs the script judge, files pass or fail, starts the next. Zurg owns the job list and the judges and reads what is kept. The manager never decides pass or fail by opinion, never edits a judge or its own rules, and gets no extra permissions. Status: to be built and shown running; until then say so.
