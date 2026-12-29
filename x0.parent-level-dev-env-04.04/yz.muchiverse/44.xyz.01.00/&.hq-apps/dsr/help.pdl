@@ -34,6 +34,7 @@ LINE | Add or Delete puts a company on your watch list.
 PAGE
 LINE | Fill adds the stocks you own or control.
 LINE | Chart: a bar a month, lowest to highest price.
+LINE | Click a price, a rate or Net worth: its chart.
 LINE | Swaps trade a fixed rate for the moving one for a year.
 PAGE
 LINE | General has Database Search: press a test to set it, and

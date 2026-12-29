@@ -15,14 +15,19 @@ sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-co
 #box-balance      { width: 300px; height: 230px; }
 #box-news         { width: 706px; height: 230px; }
 #box-quotes       { width: 314px; height: 230px; }
-#box-prices       { width: 300px; height: 196px; }
-#box-search       { width: 820px; height: 196px; }
+#box-prices       { width: 400px; height: 196px; }
+#box-search       { width: 720px; height: 196px; }
 #box-watch        { width: 200px; height: 196px; }
 .w1 { width: 186px; }
 .w3 { width: 198px; }
 .w4 { width: 170px; }
 .w5 { width: 256px; }
-#box-search .w3 { width: 268px; }
+#box-search .w3 { width: 236px; }
+#box-searchm .w3 { width: 176px; }
+.wh { width: 196px; }      /* the clickable figures, two in a row */
+#box-pricesm .wh { width: 146px; }
+.wn { width: 292px; }
+#box-balancem .wn { width: 218px; }
 
 /* colours of the desk the owner knows: black boxes with yellow rules, grey buttons, green buy, red sell, black-and-yellow search buttons */
 item { color: #000000; background-color: #c8c8c8; }
@@ -56,8 +61,8 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-balancem      { width: 225px; height: 170px; }
 #box-newsm         { width: 525px; height: 170px; }
 #box-quotesm       { width: 235px; height: 170px; }
-#box-pricesm       { width: 225px; height: 140px; }
-#box-searchm       { width: 614px; height: 140px; }
+#box-pricesm       { width: 299px; height: 140px; }
+#box-searchm       { width: 540px; height: 140px; }
 #box-watchm        { width: 146px; height: 140px; }
 .mid { font-family: px-Segoe UI; font-size: 16px; }
 

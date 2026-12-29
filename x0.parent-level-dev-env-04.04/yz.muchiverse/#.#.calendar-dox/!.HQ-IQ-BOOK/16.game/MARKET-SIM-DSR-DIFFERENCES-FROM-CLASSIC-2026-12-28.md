@@ -12,12 +12,13 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
 | 7 | The chart window is built from one written note (own window, monthly high-low bars, five years, price now, CLOSE). Its colours, size, axis numbers and close marks are ours: NOT yet compared with the classic on screen | 16.game rules note |
 | 8 | No Industry Group list on the desk. The Stock Symbol box has its Go button under it, not beside it (the shared renderer makes a button beside a text box an 18 pixel square). Line of Credit is yours; whose the classic shows is not checked | pictures of the desk |
-| 9 | Prices are not clickable for a chart | help file |
+| 9 | The index, rates, GDP, commodities and Net worth open a five-year chart when clicked (built 2026-12-29). The window names are the classic's own text; "Prime Rate", the line drawing, colours and one value a month are ours, NOT compared on screen. No index splitting at 90,000 or 1,000 | game text, pictures of the desk |
 | 10 | No Currency setting | help file |
 | 11 | Borrow and Repay Loan also sit on the desk; the classic keeps them under Misc. Menu | pictures |
 | 12 | "Watch List" and "Streaming Stock Quotes" are worded and laid out our way | pictures |
 | 13 | File menu has no greyed-out rows or separators; the Companies menu is ours | pictures |
 | 14 | A click was reported as missed three times in about 310, and every one worked when clicked again. The third had in fact been taken and only the test tool read the window too early; the first two are not explained | click test |
+| 15 | At the bigger size the company name touches the Symbol box and the second line of ticker prices is cut. The small size is fine | pictures of the desk |
 
 Fixed on 2026-12-28 and wrongly absent from this list before: the top menus did not drop down, menus and reports replaced the headlines
 instead of opening a window, and Select Player opened a menu instead of switching. The owner found the first two by clicking. Cause and

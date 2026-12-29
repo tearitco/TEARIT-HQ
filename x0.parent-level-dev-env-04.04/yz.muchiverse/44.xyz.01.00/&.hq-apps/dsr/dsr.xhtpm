@@ -195,7 +195,7 @@
 <item label="Chart" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-chart'"/>
 </row>
 </panel>
-<sidebar id="box-balance${zi}" class="box-${th}">
+<panel id="box-balance${zi}" class="box-${th}">
 <text label="My Balance Sheet" class="block-title ${sz} title-${th}"/>
 <text label="Cash   ${cash}" class="${sz} ink-${th}"/>
 <text label="Other assets   ${holdings}" class="${sz} ink-${th}"/>
@@ -204,14 +204,16 @@
 <repeat count="${show_so}" bind="so">
 <text label="Less options sold   ${shortopts}" class="sell ${sz} sell-${th}"/>
 </repeat>
-<text label="Net worth   ${worth}" class="${sz} ink-${th}"/>
-</sidebar>
-<panel id="box-news${zi}" class="newsbox box-${th} newsbox-${th}">
+<row class="toolbar ${tc}">
+<item label="Net worth   ${worth}" class="wn ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist1'"/>
+</row>
+</panel>
+<sidebar id="box-news${zi}" class="newsbox box-${th} newsbox-${th}">
 <text label="FINANCIAL NEWS HEADLINES" class="headline ${sz} ink-${th}"/>
 <repeat count="${n_head}" bind="head">
 <text label="${head.row}" class="news ${sz} ink-${th}"/>
 </repeat>
-</panel>
+</sidebar>
 <panel id="box-quotes${zi}" class="box-${th}">
 <text label="Streaming Stock Quotes" class="block-title ${sz} title-${th}"/>
 <repeat count="${n_quotes}" bind="quo">
@@ -220,11 +222,26 @@
 </panel>
 <panel id="box-prices${zi}" class="box-${th}">
 <text label="Prices/Indexes" class="block-title ${sz} title-${th}"/>
-<text label="Index ${sindex}  Prime ${prime}" class="${sz} ink-${th}"/>
-<text label="Long ${longb}  Short ${shortb}" class="${sz} ink-${th}"/>
-<text label="Crude ${a0_px} Silv ${a2_px}" class="${sz} ink-${th}"/>
-<text label="Gold ${a1_px} Wht ${a3_px}" class="${sz} ink-${th}"/>
-<text label="GDP ${gdpg}%  Corn ${a4_px}" class="${sz} ink-${th}"/>
+<row class="toolbar ${tc}">
+<item label="Index ${sindex}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist0'"/>
+<item label="Prime ${prime}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist2'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Long ${longb}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist3'"/>
+<item label="Short ${shortb}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist4'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Crude ${a0_px}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist6'"/>
+<item label="Silver ${a2_px}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist8'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Gold ${a1_px}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist7'"/>
+<item label="Wheat ${a3_px}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist9'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="GDP ${gdpg}%" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist5'"/>
+<item label="Corn ${a4_px}" class="wh ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hist10'"/>
+</row>
 </panel>
 <panel id="box-search${zi}" class="box-${th}">
 <text label="Quick Search Functions" class="block-title ${sz} title-${th}"/>

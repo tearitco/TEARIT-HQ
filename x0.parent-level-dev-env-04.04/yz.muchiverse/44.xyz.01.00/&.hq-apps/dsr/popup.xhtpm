@@ -1,7 +1,7 @@
 <!-- popup.xhtpm - the desk's second window (2026-12-28): menus, reports, lists and questions open here, like the reference game, and
      the headlines stay on the desk. dsr_manager opens it when the ledger says a report is up and closes it when the report is off;
      closing it by its x puts the report off. It shows the same state/ui.txt. popup.css is a copy of dsr.css the manager makes. -->
-<window label="${news_title}" class="dsr-pop${zi} single-click" vars="state/pop_ui.txt">
+<window label="${pop_title}" class="dsr-pop${zi} single-click" vars="state/pop_ui.txt">
 <page id="main" class="dsr-grid">
 <panel id="box-pc${zi}${zc}" class="box-${th}" show="${show_ch}">
 <canvas id="popchart"/>

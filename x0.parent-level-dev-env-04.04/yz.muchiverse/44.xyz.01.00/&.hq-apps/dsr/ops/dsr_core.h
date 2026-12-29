@@ -14,6 +14,7 @@
 #include <string.h>
 #define DSR_MAX 80      /* companies.pdl lists 66; the rest is room for startups */
 #define DSR_HIST 96
+#define DSR_NE 11       /* figures with a chart of their own: stock index, your net worth, prime, long yield, short yield, GDP growth, then the five goods */
 #define DSR_NOPT 24
 #include "../../../&.widgits/_shared-lib/world_balance.c"      /* the Supply and demand economy */
 #define DSR_NFLT 14       /* database search tests: 0-7 came first; 8 value at most, 9 management, 10 analyst, 11 hide not traded, 12 next quarter, 13 supply/demand improving. Ledger rows FILT|n keep their numbers */
@@ -50,6 +51,7 @@ typedef struct {
     DsrEv ev[DSR_NEV]; int n_ev, ev_ok, ev_no, ev_on, ev_gap, ev_chance, ev_max, ev_left[DSR_NEV], ev_new, ev_over; long long ev_last, tax_at, cg_add;
     int rnd; long long seed0; int dem_no, dem_on, n_dem; char dem_ind[DSR_NIND][20]; long long dem[DSR_NIND], cap[DSR_NIND];      /* industry demand and capacity; dem_on = the ledger carries DEMAND|1 */
     int tp_debt, tp_deficit, tp_cdebt, tp_corp, tp_cg, tp_corpmax, tp_cgmax, tp_years;
+    long long eh[DSR_NE][DSR_HIST]; int ne;      /* the figures on the desk, one value a month, for their charts */
     long long hg[DSR_MAX][DSR_NFUT], hrest[DSR_MAX], hdue[DSR_MAX], hpl[DSR_MAX]; int hauto;      /* company hedges: lots per good (+ long), cents not yet in book, cash owed on a loss, result this quarter; hauto: others hedge (a HEDGE| row) */
 } Dsr;
 
@@ -456,6 +458,7 @@ static void dsr_lend_open(Dsr *d);
 /* a new game with the first n companies (0 or too many = all of them). */
 static DsrCo dsr_orig[DSR_MAX];      /* the companies as their files have them: a startup can take an unused one's place */
 static void dsr_reset(Dsr *d, long long n) {
+    d->ne = 0;
     d->n = n > 0 && n < d->all ? (int)n : d->all; memset(d->pmh, 0, sizeof(d->pmh)); memset(&d->w, 0, sizeof(d->w));
     d->named = d->base > 0 && d->base < d->all && d->n <= d->base ? d->base : d->all;      /* startups are named from here on */
     for (int i = 0; i < d->all; i++) if (!strcmp(d->co[i].ind, "New venture")) d->co[i] = dsr_orig[i];
@@ -876,7 +879,20 @@ static long long dsr_opearn(const Dsr *d, const DsrCo *c, long long fin) {
     if (c->kind) return (fin + c->book * c->shares * (c->eff / 120 + c->growth / 5) / 1000) / c->shares;
     long long e = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c) + dsr_demearn(d, c);
     return c->frozen && e > 0 ? e / 2 : e; }      /* no new credit: it grows half as fast */
-static void dsr_month(Dsr *d) {
+/* a figure on the desk now, in hundredths (REPORT|hist<k>). The index is all companies' value against the start, as 1000. */
+static long long dsr_econ(const Dsr *d, int k) {
+    if (k == 0) { long long now = 0, was = 0; for (int i = 0; i < d->n; i++) if (d->co[i].price_start > 0) { now += d->co[i].price * d->co[i].shares; was += d->co[i].price_start * d->co[i].shares; } return (was ? now * 1000 / was : 1000) * 100; }
+    return k == 1 ? dsr_worth(d) : k == 2 ? d->rate : k == 3 ? dsr_longy(d) : k == 4 ? dsr_shorty(d) : k == 5 ? d->growth : k < DSR_NE ? d->ap[k - 6] : 0;
+}
+/* the newest entry follows the present; add = 1 also opens the next month */
+static void dsr_econnote(Dsr *d, int add) {
+    if (add && d->ne == DSR_HIST) { for (int k = 0; k < DSR_NE; k++) memmove(d->eh[k], d->eh[k] + 1, sizeof(d->eh[k][0]) * (DSR_HIST - 1)); d->ne--; }
+    if (add || !d->ne) d->ne++;
+    for (int k = 0; k < DSR_NE; k++) d->eh[k][d->ne - 1] = dsr_econ(d, k);
+}
+static void dsr_month1(Dsr *d);
+static void dsr_month(Dsr *d) { dsr_econnote(d, 0); dsr_month1(d); dsr_econnote(d, 1); }
+static void dsr_month1(Dsr *d) {
 
     if (d->month % 3 == 1 && d->day < 15) dsr_lose(d);      /* a whole-month step still passes the mid point */
     d->month++; d->day = 0;

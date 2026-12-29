@@ -35,4 +35,15 @@ OPENS | Fill | change | help file
 OPENS | Clear | change | help file
 OPENS | Bigger | change | ours
 OPENS | Smaller | change | ours
+OPENS | Gold | popup | game text: click it to view its chart
 OPENS | Go | change | picture 20: Stock Symbol and Go; with an empty box ours says so in the headlines
+OPENS | Index | popup | game text: click it to view its chart
+OPENS | Prime | popup | game text: click it to view its chart
+OPENS | Long | popup | game text: click it to view its chart
+OPENS | Short | popup | game text: click it to view its chart
+OPENS | Crude | popup | game text: click it to view its chart
+OPENS | Silver | popup | game text: click it to view its chart
+OPENS | Wheat | popup | game text: click it to view its chart
+OPENS | GDP | popup | game text: click it to view its chart
+OPENS | Corn | popup | game text: click it to view its chart
+OPENS | Net worth | popup | game text: click it to view its chart

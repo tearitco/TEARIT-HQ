@@ -1,7 +1,17 @@
-# Every desk button and every button in its window, clicked once with the mouse on test desks by dsr_click_op, 2026-12-28, with the chart window and Stock Symbol box.
-# "Smaller" was first reported as NOTHING although the desk had shrunk (the game file shows it). The tool now tells a late picture from a dead button; repeated 2 times OK.
-# The Stock Symbol text box itself was clicked and typed in by hand: a right symbol with Go, two wrong symbols (one with Go, one with Enter).
-CLICK | desk | Go | change Type a stock symbol first, then Go. | OK
+# Every desk button and every button in its window, clicked once with the mouse on test desks by dsr_click_op, 2026-12-29, with the clickable figures.
+# One row says NOTHING: Go with an empty box, when the same message was already the newest headline, so nothing on the desk could change. The game did take the click.
+# After this run one wait in dsr_manager.c went from 0.8 to 1.5 s (how long a window may wait for its new text); the clicks were not repeated for that.
+CLICK | desk | Index 998 | popup Stock Index | OK
+CLICK | Index 998 | CLOSE | closed  | OK
+CLICK | desk | Prime 7.25 | popup Prime Rate | OK
+CLICK | Prime 7.25 | CLOSE | closed  | OK
+CLICK | desk | Long 7.25 | popup Long Bond Yield | OK
+CLICK | Long 7.25 | CLOSE | closed  | OK
+CLICK | desk | Short 6.50 | popup Short Bond Yield | OK
+CLICK | Short 6.50 | CLOSE | closed  | OK
+CLICK | desk | Go | NOTHING (the game did take the click; the window's text did not follow in 8 s) | NOTHING
+CLICK | desk | Gold 1204.22 | popup Gold | OK
+CLICK | Gold 1204.22 | CLOSE | closed  | OK
 CLICK | desk | Chart | popup Nimbus Orchard Co (NIMB) Stock Chart | OK
 CLICK | Chart | CLOSE | closed  | OK
 CLICK | desk | My News | popup MY NEWS | OK
@@ -25,7 +35,7 @@ CLICK | Entity Info | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Entity Info | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Entity Info | CLOSE | closed  | OK
 CLICK | desk | General | popup GENERAL RESEARCH MENU | OK
-CLICK | General | Industrial Growth Rates | popup  | OK
+CLICK | General | Industrial Growth Rates | popup INDUSTRIAL GROWTH RATES | OK
 CLICK | General | Market Share | popup MARKET SHARE (20% and up) | OK
 CLICK | General | Industry Projection | popup PROJECTION: Food (goods at 1.00x usual) | OK
 CLICK | General | Industry Summary | popup Food: RANKED BY RETURN ON EQUITY | OK
@@ -40,7 +50,7 @@ CLICK | General | Database Search | popup DATABASE SEARCH | OK
 CLICK | General | Who Owns What? | popup WHO OWNS WHAT? | OK
 CLICK | General | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | General | My Corps. | popup MY CORPORATIONS | OK
-CLICK | General | CLOSE | closed  | OK
+CLICK | General | CLOSE | closed --- page: main --- | OK
 CLICK | desk | Management | popup MANAGEMENT: NIMB, you hold 12% | OK
 CLICK | Management | Elect Me As CEO | popup MANAGEMENT: NIMB, you hold 12% | OK
 CLICK | Management | Resign As CEO | popup MANAGEMENT: NIMB, you hold 12% | OK
@@ -59,19 +69,28 @@ CLICK | Financial Profile | Next page | popup FINANCIAL PROFILE 2: LIABILITIES |
 CLICK | Financial Profile | CLOSE | closed  | OK
 CLICK | desk | File | dropdown 5 items | OK
 CLICK | desk | Companies: 66 | dropdown 5 items | OK
-CLICK | desk | Fill | change of your stocks added to the watch list. | OK
-CLICK | desk | Clear | change Watch list cleared. | OK
+CLICK | desk | Fill | change  | OK
+CLICK | desk | Clear | change KILN 8.10 down | OK
+CLICK | desk | Smaller | change NIMB 24.52  KILN 8.10  TIDE 54.36  MOSS 11.55  BRAM 33.52  SILT 6.35  PEPR 40.74  GLAS 76. | OK
 CLICK | desk | TICKER OFF | change TICKER ON | OK
+CLICK | desk | Crude 78.21 | popup Crude Oil | OK
+CLICK | Crude 78.21 | CLOSE | closed  | OK
+CLICK | desk | Silver 17.40 | popup Silver | OK
+CLICK | Silver 17.40 | CLOSE | closed  | OK
+CLICK | desk | Gold 1200.73 | popup Gold | OK
+CLICK | Gold 1200.73 | CLOSE | popup  | OK
+CLICK | desk | Wheat 4.99 | popup Wheat | OK
+CLICK | Wheat 4.99 | CLOSE | closed  | OK
 CLICK | desk | Buy Stock | popup BUY STOCK: NIMB | OK
-CLICK | Buy Stock | 1%: 10 for 235.12 | popup BUY STOCK: NIMB | OK
-CLICK | Buy Stock | 5%: 50 for 1175.64 | popup BUY STOCK: NIMB | OK
-CLICK | Buy Stock | 10%: 100 for 2491.67 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | 25%: 250 for 6405.92 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | 50%: 500 for 13397.65 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 1%: 10 for 232.09 | popup BUY STOCK: NIMB | OK
+CLICK | Buy Stock | 5%: 50 for 1160.49 | popup BUY STOCK: NIMB | OK
+CLICK | Buy Stock | 10%: 100 for 2459.35 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 25%: 250 for 6322.60 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 50%: 500 for 13225.95 | popup BUY NIMB: CONFIRM | OK
 CLICK | Buy Stock | CLOSE | closed  | OK
 CLICK | desk | Sell Stock | popup SELL STOCK: press a company to look at it | OK
-CLICK | Sell Stock | > NIMB  160 shares at 23.28  down 4.1% | change Looking at Nimbus Orchard Co. | OK
-CLICK | Sell Stock | Sell 25%: 40 | popup SELL STOCK: press a company to look at it | OK
+CLICK | Sell Stock | > NIMB  195 shares at 22.98  down 2.8% | change Looking at Nimbus Orchard Co. | OK
+CLICK | Sell Stock | Sell 25%: 48 | popup SELL STOCK: press a company to look at it | OK
 CLICK | Sell Stock | CLOSE | closed  | OK
 CLICK | desk | Buy / Sell | popup BUY / SELL TRANSACTIONS | OK
 CLICK | Buy / Sell | Buy Stock | popup BUY STOCK: NIMB | OK
@@ -87,35 +106,35 @@ CLICK | Buy / Sell | Buy Corporate Assets | popup FOR SALE ITEMS (all at a 5% di
 CLICK | Buy / Sell | Sell Corporate Assets | popup BUY / SELL TRANSACTIONS | OK
 CLICK | Buy / Sell | LBO | popup BUY / SELL TRANSACTIONS | OK
 CLICK | Buy / Sell | Hedge NIMB | popup HEDGING: NIMB | OK
-CLICK | Buy / Sell | Amount: a quarter | popup BUY / SELL TRANSACTIONS | OK
+CLICK | Buy / Sell | Amount: 1 lot | popup BUY / SELL TRANSACTIONS | OK
 CLICK | Buy / Sell | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Buy / Sell | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Buy / Sell | CLOSE | closed  | OK
-CLICK | desk | Other Trans. | popup FINANCIAL NEWS HEADLINES | OK
-CLICK | Other Trans. | Amount: half | popup OTHER TRANSACTIONS: NIMB | OK
-CLICK | Other Trans. | Harassing Lawsuit | change Line of Credit   4739979.08 | OK
+CLICK | desk | Other Trans. | popup OTHER TRANSACTIONS: NIMB | OK
+CLICK | Other Trans. | Amount: 10 lots | popup OTHER TRANSACTIONS: NIMB | OK
+CLICK | Other Trans. | Harassing Lawsuit | change Line of Credit   3348115.61 | OK
 CLICK | Other Trans. | Spread Rumors | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | Exercise Call Option | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | Exercise Put Option | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | Buy or Sell Bank Loans | popup LOANS: NIMB | OK
-CLICK | Other Trans. | Change Bank | change You now bank with PLOW. | OK
+CLICK | Other Trans. | Change Bank | change You now bank with QUAY. | OK
 CLICK | Other Trans. | Interest Rate Swaps | popup INTEREST RATE SWAPS | OK
 CLICK | Other Trans. | For Sale Items | popup FOR SALE ITEMS (all at a 5% discount) | OK
 CLICK | Other Trans. | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Other Trans. | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Other Trans. | CLOSE | closed  | OK
-CLICK | desk | Borrow | popup FINANCIAL NEWS HEADLINES | OK
-CLICK | Borrow | 25%: 1184994.77 | popup BORROW MONEY | OK
+CLICK | desk | Borrow | popup BORROW MONEY | OK
+CLICK | Borrow | 25%: 837028.90 | popup BORROW MONEY | OK
 CLICK | Borrow | CLOSE | closed  | OK
 CLICK | desk | Repay Loan | popup REPAY LOAN | OK
-CLICK | Repay Loan | 25%: 296248.69 | popup REPAY LOAN | OK
+CLICK | Repay Loan | 25%: 556417.66 | popup REPAY LOAN | OK
 CLICK | Repay Loan | CLOSE | closed  | OK
-CLICK | desk | END TURN | change NIMB 22.75  KILN 7.97  TIDE 54.68  MOSS 11.84  BRAM 33.44  SILT 6.32  PEPR 42.00  GLAS 76. | OK
+CLICK | desk | END TURN | change NIMB 22.97  KILN 8.19  TIDE 53.18  MOSS 11.78  BRAM 34.71  SILT 6.42  PEPR 41.68  GLAS 76. | OK
 CLICK | desk | Research Report | popup RESEARCH REPORT | OK
 CLICK | Research Report | CLOSE | closed  | OK
 CLICK | desk | List Portfolio | popup PORTFOLIO HOLDINGS | OK
 CLICK | List Portfolio | CLOSE | closed  | OK
-CLICK | desk | List Futures | popup FINANCIAL NEWS HEADLINES | OK
+CLICK | desk | List Futures | popup LIST FUTURES CONTRACTS | OK
 CLICK | List Futures | CLOSE | closed  | OK
 CLICK | desk | List Options | popup LIST PUT AND CALL OPTIONS | OK
 CLICK | List Options | CLOSE | closed  | OK
@@ -124,8 +143,15 @@ CLICK | List Shareholders | CLOSE | closed  | OK
 CLICK | desk | Game Options | dropdown 4 items | OK
 CLICK | desk | Settings | dropdown 13 items | OK
 CLICK | desk | Help | dropdown 2 items | OK
-CLICK | desk | Select Player | change You  (Player) (SLOW: 5.8 s) | OK
+CLICK | desk | GDP 0.0% | popup GDP Growth | OK
+CLICK | GDP 0.0% | CLOSE | closed  | OK
+CLICK | desk | Corn 3.97 | popup Corn | OK
+CLICK | Corn 3.97 | CLOSE | closed  | OK
+CLICK | desk | Net worth   4789288.54 | popup Net Worth | OK
+CLICK | Net worth   4789288.54 | CLOSE | closed  | OK
+CLICK | desk | Select Player | change You  (Player) (SLOW: 5.2 s) | OK
 CLICK | desk | Select Corp. | popup SELECT A CORPORATION | OK
+CLICK | Select Corp. | Food (7) | popup SELECT: Food (7) | OK
 CLICK | Select Corp. | Household goods (7) | popup SELECT: Household goods (7) | OK
 CLICK | Select Corp. | Shipping (7) | popup SELECT: Shipping (7) | OK
 CLICK | Select Corp. | Utilities (7) | popup SELECT: Utilities (7) | OK
@@ -138,11 +164,11 @@ CLICK | Select Corp. | Funds (3) | popup SELECT: Funds (3) | OK
 CLICK | Select Corp. | New venture (3) | popup SELECT: New venture (3) | OK
 CLICK | Select Corp. | - | closed  | OK
 CLICK | Select Corp. | CLOSE | closed  | OK
-CLICK | desk | Select NIMB | change Nimbus Orchard Co (SLOW: 5.8 s) | OK
-CLICK | desk | Select | change That is the only company on your watch list. (SLOW: 5.4 s) | OK
+CLICK | desk | Select NIMB | change Nimbus Orchard Co (SLOW: 7.0 s) | OK
+CLICK | desk | Select | change The watch list is empty. (SLOW: 4.8 s) | OK
 CLICK | desk | Financing | popup FINANCING TRANSACTIONS: NIMB | OK
 CLICK | Financing | Start Up New Corp. | popup FINANCING TRANSACTIONS: NIMB | OK
-CLICK | Financing | Amount: half | popup FINANCING TRANSACTIONS: NIMB | OK
+CLICK | Financing | Amount: a quarter | popup FINANCING TRANSACTIONS: NIMB | OK
 CLICK | Financing | Start Up Bank | popup FINANCING TRANSACTIONS: NIMB | OK
 CLICK | Financing | Start Up Insurer | popup FINANCING TRANSACTIONS: NIMB | OK
 CLICK | Financing | Capital Contribution | popup FINANCING TRANSACTIONS: NIMB | OK
@@ -158,7 +184,7 @@ CLICK | Misc Menu | Reverse Split 1 for 10 | popup MISC MENU (free, no transacti
 CLICK | Misc Menu | Prepay Income Tax | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Borrow Money | popup BORROW MONEY | OK
 CLICK | Misc Menu | Repay Loan | popup REPAY LOAN | OK
-CLICK | Misc Menu | Amount: all | popup MISC MENU (free, no transaction used) | OK
+CLICK | Misc Menu | Amount: half | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Advance to Corp. | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Recall Advance | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Player | popup ENTITY RESEARCH MENU (you) | OK
@@ -167,10 +193,8 @@ CLICK | Misc Menu | CLOSE | closed  | OK
 CLICK | desk | Recall Search | popup DATABASE SEARCH RESULTS | OK
 CLICK | Recall Search | Change tests | popup DATABASE SEARCH | OK
 CLICK | Recall Search | CLOSE | closed  | OK
-CLICK | desk | Earnings Report | popup FINANCIAL NEWS HEADLINES | OK
+CLICK | desk | Earnings Report | popup EARNINGS REPORT | OK
 CLICK | Earnings Report | CLOSE | closed  | OK
-CLICK | desk | My Corporations | popup FINANCIAL NEWS HEADLINES | OK
+CLICK | desk | My Corporations | popup MY CORPORATIONS | OK
 CLICK | My Corporations | CLOSE | closed  | OK
-CLICK | desk | Add/Del. | change NIMB taken off the watch list. | OK
-CLICK | desk | Bigger | change NIMB 24.52  KILN 8.10  TIDE 54.36  MOSS 11.55  BRAM 33.52  SILT 6.35  PEPR 40.74  GLAS 76. | OK
-CLICK | desk | Smaller | change the desk is small again | OK
+CLICK | desk | Add/Del. | change NIMB added to the watch list. (SLOW: 5.8 s) | OK
