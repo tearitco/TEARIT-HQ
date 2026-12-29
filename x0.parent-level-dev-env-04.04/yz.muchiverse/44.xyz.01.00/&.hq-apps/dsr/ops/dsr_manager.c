@@ -656,8 +656,8 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(dsr_worth(&d) + d.debt + dsr_shortopts(&d) - d.cash), money(dsr_worth(&d) + d.debt + dsr_shortopts(&d)),      /* everything you own: shares, goods, bonds, options, advances */ d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
-    { char dp[PB], gd[32] = "2027-01-01"; snprintf(dp, sizeof(dp), "%s/state/date.txt", pkg); FILE *df = fopen(dp, "r"); if (df) { if (fscanf(df, "%31s", gd) != 1) gd[0] = 0; fclose(df); }
-      off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%s\n", gd); }
+    { static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; int mon = (int)(d.month % 12), day = d.day + 1 > len[mon] ? len[mon] : d.day + 1;      /* calendar months, from the ledger */
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%lld-%02d-%02d\n", 2027 + d.month / 12, mon + 1, day); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 && !d.out ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ay=%d\nay_act=%s%s-%lld\nshow_bv=%d\nshow_bm=%d\n", !strncmp(d.report, "ask", 3), d.report[3] == 'b' ? "buy" : "sell", !strncmp(d.report, "ask", 3) && d.report[4] == 'n' ? "n" : "", !strncmp(d.report, "ask", 3) ? atoll(d.report + 4 + (d.report[4] == 'n')) : 0LL, !strcmp(d.report, "bid") && d.bid_co, !strcmp(d.report, "misc") && d.bid_co);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));

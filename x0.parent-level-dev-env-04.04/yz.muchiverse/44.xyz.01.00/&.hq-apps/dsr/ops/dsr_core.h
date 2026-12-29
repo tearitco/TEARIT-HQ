@@ -475,11 +475,13 @@ static long long dsr_botheld(const DsrCo *c) { long long v = c->corp; for (int b
    anything priced a fifth above book, then buys one lot of the lowest price-to-book company that is at or below book. */
 static void dsr_bots(Dsr *d) {
     for (int b = 0; b < d->nbots && b < DSR_BOTS; b++) {
-        for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!dsr_halted(d, i) && c->bot[b] >= d->lot && c->price * 100 > c->book * 120) { c->bot[b] -= d->lot; d->bcash[b] += dsr_proceeds(d, d->lot, c->price); break; } }
-        int best = -1;
-        for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i];
-            if (!c->shares || dsr_halted(d, i) || c->price > c->book || c->held + dsr_botheld(c) + d->lot > c->shares || d->bcash[b] < dsr_cost(d, d->lot, c->price)) continue;
-            if (best < 0 || c->price * d->co[best].book < d->co[best].price * c->book) best = i; }
+        for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!dsr_halted(d, i) && c->bot[b] >= d->lot && c->price * 100 > c->book * (120 + 15 * b)) { c->bot[b] -= d->lot; d->bcash[b] += dsr_proceeds(d, d->lot, c->price); break; } }
+        int best = -1, taken[DSR_BOTS], nt = 0;      /* ours: each rival has its own taste (the next cheapest, and holds longer), so they are not copies */
+        for (int k = 0; k <= b; k++) { best = -1;
+            for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; int t = 0; while (t < nt && taken[t] != i) t++;
+                if (t < nt || !c->shares || dsr_halted(d, i) || c->price > c->book || c->held + dsr_botheld(c) + d->lot > c->shares || d->bcash[b] < dsr_cost(d, d->lot, c->price)) continue;
+                if (best < 0 || c->price * d->co[best].book < d->co[best].price * c->book) best = i; }
+            if (best < 0 || k == b) break; taken[nt++] = best; }
         if (best < 0) continue;
         DsrCo *c = &d->co[best]; c->bot[b] += d->lot; d->bcash[b] -= dsr_cost(d, d->lot, c->price);
         if (d->set[SET_NOPOP]) continue;      /* Suppress Popups: no small headlines */
