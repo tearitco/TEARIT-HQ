@@ -139,12 +139,18 @@ static void ensure_frames(const char *root, const char *video_path) {
         return;
     }
 
-    snprintf(cmd, sizeof(cmd),
-        "ffmpeg -y -i '%s' -vf fps=%d,scale=320:240 '%s/frame_%%04d.png' >/dev/null 2>&1",
-        video_path,
-        FRAME_RATE,
-        frames_dir);
-    if (run_cmd(cmd) == 0) {
+    /* video_path is page text: argv, never a shell string */
+    char vf[64], out_pat[MAX_PATH_LEN + 32];
+    snprintf(vf, sizeof(vf), "fps=%d,scale=320:240", FRAME_RATE);
+    snprintf(out_pat, sizeof(out_pat), "%s/frame_%%04d.png", frames_dir);
+    int status = -1;
+    pid_t pid = fork();
+    if (pid == 0) {
+        if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) _exit(127);
+        execlp("ffmpeg", "ffmpeg", "-y", "-i", video_path, "-vf", vf, out_pat, (char *)NULL);
+        _exit(127);
+    }
+    if (pid > 0 && waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0) {
         write_source_stamp(root, video_path);
     }
 }
