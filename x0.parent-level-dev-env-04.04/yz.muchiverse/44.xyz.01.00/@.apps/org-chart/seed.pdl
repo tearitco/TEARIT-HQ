@@ -6,3 +6,8 @@ hire|game-lead|GAME LEAD|-|boss|game-lead
 hire|clone-tester|Clone|tester|game-lead|clone
 hire|clone-planner|Clone|planner|game-lead|clone
 link|jb|luna|dotted
+hire|selah|Selah|-|boss|selah
+hire|selah-general|General|-|selah|selah-general
+hire|selah-soldier-1|Soldier|-|selah-general|selah-soldier
+hire|selah-soldier-2|Soldier|-|selah-general|selah-soldier
+link|jb|selah|dotted

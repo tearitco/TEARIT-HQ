@@ -28,9 +28,9 @@ static int of_frame(void) { return (int)(((long long)(now() * 1000.0) / 400) % 4
 static const char *const of_dots[4] = { ".  ", ".. ", "...", ".. " };       /* padded: nothing shifts as they move */
 
 static const Tile *of_tile(const char *rel) {
-    static Tile t[20]; static char name[20][80]; static int used; int i;
+    static Tile t[32]; static char name[32][80]; static int used; int i;
     for (i = 0; i < used; i++) if (!strcmp(name[i], rel)) return t[i].n > 0 ? &t[i] : NULL;
-    if (used == 20) return NULL;
+    if (used == 32) return NULL;
     snprintf(name[used], sizeof name[0], "%s", rel); Tile *e = &t[used++]; e->n = -1;
     char p[PL + 160], l[128]; snprintf(p, sizeof p, "%s/%s/%s/sprite.csv", g_house, OF_ART, rel);
     FILE *f = fopen(p, "r"); if (!f) return NULL;
@@ -164,7 +164,7 @@ static void office(void) {
         shape = of_hash(shape, rl[i].art);      /* a flipped role redraws an idle office */
         memset(&mc[i], 0, sizeof mc[i]); if (a->machine[0]) org_machine(g_house, a->machine, &mc[i]);
         shape = of_hash(of_hash(shape, mc[i].art), mc[i].text);
-        shape = shape * 33 + (unsigned long)a->busy + 2UL * side[i] + 4UL * (unsigned long)(a->parent + 1); working |= a->busy;
+        shape = shape * 33 + (unsigned long)a->busy + 4UL * side[i] + 16UL * (unsigned long)(a->parent + 1); working |= a->busy;
         if (st[i].art[0] == '@') { struct stat s; snprintf(p, sizeof p, "%s/sprites/%s.png", g_data, st[i].art + 1); art = art * 1000003UL + (stat(p, &s) ? 0UL : (unsigned long)s.st_mtime * 31 + (unsigned long)s.st_size + 1); }
     }
     for (i = 0; i < o.nl; i++) shape = of_hash(of_hash(shape, o.l[i].from), o.l[i].to);

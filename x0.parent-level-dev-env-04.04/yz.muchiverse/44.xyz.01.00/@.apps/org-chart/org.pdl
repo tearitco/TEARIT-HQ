@@ -1,5 +1,5 @@
 # org.pdl - the org chart's data. Edit rows here to restyle or re-map; no C changes. Private pictures (@name) are <listener data>/sprites/name.png and are never copied into the house.
-# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below or side | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
+# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below, side (right of its parent) or side-left | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
 STYLE | jb | @jb | - | green | below | no | master
 STYLE | boss | @boss | - | green | below | yes | master
 STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes | master
@@ -12,12 +12,17 @@ STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave
 STYLE | q0 | @q0 | - | plain | below | yes | master
 STYLE | q | @q0 | - | plain | below | no | slave
 STYLE | dbot | ../org/dbot | - | plain | below | no | slave
+# Princess Selah's team: Selah stands left of the Boss, as Luna stands right.
+STYLE | selah | dir_characters/People3/174 | - | plain | side-left | yes | master
+STYLE | selah-general | dir_characters/People3/177 | - | plain | below | yes | master
+STYLE | selah-soldier | dir_characters/People3/178 | - | plain | below | yes | slave
 # ROLE | name | picture (a tile under &.widgits/palettes/sprites, - none), drawn in the top right corner of the desk
 ROLE | master | org/role-master
 ROLE | slave | pc/ITEMS/mcl_anvils/009
 # MACHINE | prefix (a job "prefix: ..." runs on that machine; the prefix is cut from the job) | badge picture (a tile under &.widgits/palettes/sprites, - none) | short text
 MACHINE | mac | emoji/009 | MAC
 MACHINE | jb | rmmv/SF_Inside_c/211 | JB
+MACHINE | win | org/win | WIN
 # BUSYFILE | id | marker file in the listener data folder | fresh for seconds
 BUSYFILE | boss | boss_busy | 600
 BUSYFILE | luna | luna_busy | 300

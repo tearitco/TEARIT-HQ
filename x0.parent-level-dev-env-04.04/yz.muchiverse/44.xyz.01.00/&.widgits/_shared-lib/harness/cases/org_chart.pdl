@@ -1,0 +1,52 @@
+# org_chart (2026-12-28): the team picture's data and geometry (org_op over org_state.c + org_layout.c). Selah stands left of the Boss as Luna stands right; no desk, line or dot overlaps; "win: " is a machine.
+RESULTS | ../results/org_chart.txt
+CASE    | org_chart
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/org_op | $HOUSE/@.apps/org-chart/ops/org_op.c
+EXPECT_EXIT | 0 | builds-strict
+MKDIR | h/#.desktop
+MKDIR | h/@.apps/org-chart
+COPY | @.apps/org-chart/org.pdl | h/@.apps/org-chart/org.pdl
+WRITE | chk.awk | /^WINDOW/{W=$2;H=$3} /^BOX/{n++;id[n]=$2;x[$2]=$3;y[$2]=$4;w[$2]=$5;h[$2]=$6} /^SEG/{s++;sx[s]=$2;sy[s]=$3;sw[s]=$4;sh[s]=$5} /^DOT/{d++;dx[d]=$2;dy[d]=$3}\nfunction hit(ax,ay,aw,ah,b,m){return ax<x[b]+w[b]-m && x[b]+m<ax+aw && ay<y[b]+h[b]-m && y[b]+m<ay+ah}\nEND{bad=0; for(i=1;i<=n;i++){a=id[i]; if(w[a]<1) bad++; if(x[a]<0) bad++; if(y[a]<0) bad++; if(x[a]+w[a]>W) bad++; if(y[a]+h[a]>H) bad++; for(j=i+1;j<=n;j++) if(hit(x[a],y[a],w[a],h[a],id[j],0)) bad++; for(k=1;k<=s;k++) if(hit(sx[k],sy[k],sw[k],sh[k],a,2)) bad++; for(k=1;k<=d;k++) if(hit(dx[k],dy[k],1,1,a,0)) bad++}\n print "boxes=" n " segs=" (s>0) " dots=" (d>0) " overlaps=" bad}\n
+WRITE | sides.awk | /^BOX/{x[$2]=$3;y[$2]=$4;w[$2]=$5;h[$2]=$6}\nEND{ print "selah-left=" (x["selah"]+w["selah"]<x["boss"]) " luna-right=" (x["luna"]>x["boss"]+w["boss"]) " same-row=" (y["selah"]==y["boss"] && y["luna"]==y["boss"]) " general-under=" (y["selah-general"]>y["selah"]+h["selah"]) " soldiers-under=" (y["selah-soldier-1"]>y["selah-general"]+h["selah-general"] && y["selah-soldier-2"]>y["selah-general"]+h["selah-general"]) }\n
+WRITE | mirror.awk | /^BOX/{c[$2]=$3+$5/2}\nEND{ d=(c["boss"]-c["selah"])-(c["luna"]-c["boss"]); if(d<0) d=-d; print "mirrored=" (d<=1) }\n
+WRITE | h/#.desktop/org_events.pdl | 0\phire\pjb\pJB\p-\p-\pjb\n0\phire\pboss\pBoss\p-\pjb\pboss\n0\phire\pluna\pLuna\p-\pboss\pluna\n0\phire\pselah\pSelah\p-\pboss\pselah\n0\phire\pselah-general\pGeneral\p-\pselah\pselah-general\n0\phire\pselah-soldier-1\pSoldier\pwin: port check\pselah-general\pselah-soldier\n0\phire\pselah-soldier-2\pSoldier\p-\pselah-general\pselah-soldier\n0\phire\pgame-lead\pGAME LEAD\pmac: lead\pboss\pgame-lead\n0\phire\pclone\pCLONE\p-\pgame-lead\pclone\n0\phire\pe2\pEmma\pjb: forum\pluna\pemma-white\n0\plink\pjb\pluna\pdotted\n0\plink\pjb\pselah\pdotted\n
+RUN | $T/org_op | --house | $T/h | tree
+EXPECT_OUT | NODE selah under=boss label=Selah job= style=selah | selah-under-boss
+EXPECT_OUT | NODE selah-soldier-1 under=selah-general label=Soldier job=port check style=selah-soldier busy=0 machine=win | win-prefix-is-cut-and-marks-the-machine
+EXPECT_OUT | LINK jb selah dotted | dotted-to-selah
+RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=10 segs=1 dots=1 overlaps=0 | nothing-overlaps-700x760
+RUN | awk | -f | $T/sides.awk | $T/l.txt
+EXPECT_OUT | selah-left=1 luna-right=1 same-row=1 general-under=1 soldiers-under=1 | places-700x760
+RUN | sh | -c | "$1" --house "$2" layout 700 714 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=10 segs=1 dots=1 overlaps=0 | nothing-overlaps-700x714
+RUN | awk | -f | $T/sides.awk | $T/l.txt
+EXPECT_OUT | selah-left=1 luna-right=1 same-row=1 general-under=1 soldiers-under=1 | places-700x714
+RUN | sh | -c | "$1" --house "$2" layout 900 700 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=10 segs=1 dots=1 overlaps=0 | nothing-overlaps-900x700
+RUN | awk | -f | $T/sides.awk | $T/l.txt
+EXPECT_OUT | selah-left=1 luna-right=1 same-row=1 general-under=1 soldiers-under=1 | places-900x700
+RUN | sh | -c | "$1" --house "$2" layout 500 600 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=10 segs=1 dots=1 overlaps=0 | nothing-overlaps-500x600
+RUN | awk | -f | $T/sides.awk | $T/l.txt
+EXPECT_OUT | selah-left=1 luna-right=1 same-row=1 general-under=1 soldiers-under=1 | places-500x600
+WRITE | h/#.desktop/org_events.pdl | 0\phire\pjb\pJB\p-\p-\pjb\n0\phire\pboss\pBoss\p-\pjb\pboss\n0\phire\pluna\pLuna\p-\pboss\pluna\n0\phire\pselah\pSelah\p-\pboss\pselah\n
+RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/mirror.awk | $T/l.txt
+EXPECT_OUT | mirrored=1 | selah-and-luna-are-mirror-images
+# controls: the checker sees an overlap, and Selah on the right side would be noticed
+WRITE | bad.txt | WINDOW 700 760\nBOX a 10 10 50 50\nBOX b 30 30 50 50\n
+RUN | awk | -f | $T/chk.awk | $T/bad.txt
+EXPECT_OUT | overlaps=1 | NEGATIVE-overlap-is-seen
+RUN | sed | -i | s/side-left/side/ | $T/h/@.apps/org-chart/org.pdl
+RUN | grep | -c | ^STYLE \p selah \p .* side-left | $T/h/@.apps/org-chart/org.pdl
+EXPECT_OUT | 0 | the-control-really-moved-selah
+RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/sides.awk | $T/l.txt
+EXPECT_OUT | selah-left=0 | NEGATIVE-wrong-side-is-seen
+CLEAN

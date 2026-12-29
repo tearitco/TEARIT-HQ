@@ -1,6 +1,6 @@
 /* org_layout.c - WHERE EVERY DESK AND LINE GOES. Pure text-include after org_state.c (office.c draws it, org_op layout prints it for the harness). No agent is named here.
  * A tree of any depth. A node's children stand under it on one bus; too many for the width, they wrap into rows fed by a trunk in a gutter on their left, so no line crosses a desk.
- * One child of a node may be "side" (STYLE place): it stands beside its parent with a side line, with its own children under it. A dotted link is routed round the desks.
+ * One child of a node may be "side" (right) and one "side-left" (STYLE place): each stands beside its parent with a side line, with its own children under it. A dotted link is routed round the desks.
  * The biggest desk size that fits the window is taken. */
 #define OL_SEG 1024
 #define OL_DOTS 2048
@@ -30,13 +30,14 @@ static int of_lines(const OrgNode *a, int fit, char out[][32]) {
     return of_wrap(a->job, fit, out, n, 12);
 }
 static int ol_height(int i) { char line[12][32]; int n = of_lines(&ol_org->n[i], (ol->bw - 6 + ol->ts) / (6 * ol->ts), line); return 64 * ol->u / 48 + (n ? n : 1) * (7 * ol->ts + 4) + 6; }
-/* the children of i that stand BELOW it, and the one beside it (-1 none) */
-static int ol_kids(int i, int *k, int side_ok) {
-    int n = 0, beside = -1;
-    for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i) { if (side_ok && beside < 0 && ol_side[c]) beside = c; else k[n++] = c; }
+/* the one child of i that stands beside it on side s (1 right, 2 left), -1 none */
+static int ol_beside(int i, int s) { for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c] == s) return c; return -1; }
+/* the children of i that stand BELOW it: all but the one beside it on each side */
+static int ol_kids(int i, int *k) {
+    int n = 0, r = ol_beside(i, 1), l = ol_beside(i, 2);
+    for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && c != r && c != l) k[n++] = c;
     return n;
 }
-static int ol_beside(int i) { for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c]) return c; return -1; }
 
 typedef struct { int w, h, ax /* centre of the node's own box, from the left */; } OlBlock;
 static void ol_seg(int x0, int y0, int x1, int y1) {      /* a 3 px line, level or upright */
@@ -49,7 +50,7 @@ static OlBlock ol_node(int i, int maxw, int x, int y, int draw, int side_ok, int
 static struct { int maxw; OlBlock b; } ol_memo[ORG_MAX][4]; static unsigned char ol_memo_n[ORG_MAX];
 /* a box with its children under it; (x, y) = top left of the block */
 static OlBlock ol_column(int i, int maxw, int x, int y, int draw, int depth) {
-    int kid[ORG_MAX], nk = depth < 32 ? ol_kids(i, kid, ol_beside(i) >= 0) : 0, h = ol_height(i), vg = ol_vg();
+    int kid[ORG_MAX], nk = depth < 32 ? ol_kids(i, kid) : 0, h = ol_height(i), vg = ol_vg();
     OlBlock b = { ol->bw, h, ol->bw / 2 };
     if (!nk) { if (draw) ol->box[i] = (OlRect){ x, y, ol->bw, h }; return b; }
     if (!draw) for (int m = 0; m < ol_memo_n[i] && m < 4; m++) if (ol_memo[i][m].maxw == maxw) return ol_memo[i][m].b;
@@ -89,25 +90,32 @@ static OlBlock ol_column(int i, int maxw, int x, int y, int draw, int depth) {
     }
     return b;
 }
-/* a node and, if it has one and there is room, the one beside it */
+/* a node and, if it has them and there is room, the ones beside it: [left] node [right] */
 static OlBlock ol_node(int i, int maxw, int x, int y, int draw, int side_ok, int depth) {
-    int s = side_ok && depth < 32 ? ol_beside(i) : -1;
-    if (s >= 0) {
-        int gap = OL_HG * 3, a = ol_column(i, 1 << 20, 0, 0, 0, depth).w, c = ol_column(s, 1 << 20, 0, 0, 0, depth + 1).w, ma = maxw, mc = maxw;
-        if (a + gap + c > maxw) {      /* share the width out by what each would like */
-            mc = (int)((long)(maxw - gap) * c / (a + c)); if (mc < ol->bw) mc = ol->bw;
-            ma = maxw - gap - mc; if (ma < ol->bw) ma = ol->bw;
-        }
-        OlBlock p = ol_column(i, ma, 0, 0, 0, depth), q = ol_column(s, mc, 0, 0, 0, depth + 1);
-        OlBlock b = { p.w + gap + q.w, p.h > q.h ? p.h : q.h, p.ax };
-        if (draw) {
-            ol_column(i, ma, x, y, 1, depth); ol_column(s, mc, x + p.w + gap, y, 1, depth + 1);
-            OlRect *l = &ol->box[i], *r = &ol->box[s]; int my = y + (l->h < r->h ? l->h : r->h) / 2;
-            ol_seg(l->x + l->w, my, r->x - 1, my);
-        }
-        return b;
+    int r = side_ok && depth < 32 ? ol_beside(i, 1) : -1, l = side_ok && depth < 32 ? ol_beside(i, 2) : -1;
+    if (r < 0 && l < 0) return ol_column(i, maxw, x, y, draw, depth);
+    int id[3], n = 0, me, gap = OL_HG * 3, want[3], give[3], sum = 0;
+    if (l >= 0) id[n++] = l;
+    me = n; id[n++] = i;
+    if (r >= 0) id[n++] = r;
+    for (int k = 0; k < n; k++) { want[k] = ol_column(id[k], 1 << 20, 0, 0, 0, depth + (k != me)).w; sum += want[k]; give[k] = maxw; }
+    int room = maxw - gap * (n - 1);
+    if (sum > room) {      /* share the width out by what each would like */
+        int rest = room;
+        for (int k = 0; k < n; k++) if (k != me) { give[k] = (int)((long)room * want[k] / sum); if (give[k] < ol->bw) give[k] = ol->bw; rest -= give[k]; }
+        give[me] = rest < ol->bw ? ol->bw : rest;
     }
-    return ol_column(i, maxw, x, y, draw, depth);
+    OlBlock q[3], b = { gap * (n - 1), 0, 0 };
+    for (int k = 0; k < n; k++) { q[k] = ol_column(id[k], give[k], 0, 0, 0, depth + (k != me)); b.w += q[k].w; if (q[k].h > b.h) b.h = q[k].h; }
+    b.ax = (me ? q[0].w + gap : 0) + q[me].ax;
+    if (draw) {
+        for (int k = 0, at = x; k < n; at += q[k].w + gap, k++) ol_column(id[k], give[k], at, y, 1, depth + (k != me));
+        for (int k = 0; k + 1 < n; k++) {      /* the side lines, between neighbours */
+            OlRect *a = &ol->box[id[k]], *z = &ol->box[id[k + 1]]; int my = y + (a->h < z->h ? a->h : z->h) / 2;
+            ol_seg(a->x + a->w, my, z->x - 1, my);
+        }
+    }
+    return b;
 }
 
 /* ---- dotted links: cheapest way round the desks on a 4 px grid (a turn costs, running along a solid line costs) ---- */
@@ -165,7 +173,7 @@ done:
     free(cost); free(dist); free(prev); free(heap);
 }
 
-/* side[i]: 1 when node i's style stands beside its parent */
+/* side[i]: where node i's style stands: 0 below its parent, 1 beside it on the right, 2 on the left */
 static void org_layout(const Org *o, const unsigned char *side, int W, int H, OrgLayout *out) {
     static const int size[7][3] = { { 96, 2, 165 }, { 72, 2, 150 }, { 48, 2, 112 }, { 48, 1, 84 }, { 36, 1, 66 }, { 28, 1, 52 }, { 20, 1, 40 } };
     ol_org = o; ol = out; memcpy(ol_side, side, sizeof ol_side);
