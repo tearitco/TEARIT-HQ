@@ -117,16 +117,20 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-poptextm { width: 529px; height: 170px; }
 #box-pop   { width: 706px; height: 420px; }
 #box-popm  { width: 529px; height: 310px; }
-/* the chart window: the picture on top, words and CLOSE below; Stock Chart Size: Large gives the picture more room */
-#box-pc        { width: 706px; height: 400px; }
-#box-pcL       { width: 706px; height: 470px; }
-#box-pcm       { width: 529px; height: 280px; }
-#box-pcmL      { width: 529px; height: 330px; }
-#box-poptextc  { width: 706px; height: 110px; }
-#box-poptextcL { width: 706px; height: 100px; }
-#box-poptextmc  { width: 529px; height: 90px; }
-#box-poptextmcL { width: 529px; height: 80px; }
-#box-popc   { width: 706px; height: 120px; }
-#box-popcL  { width: 706px; height: 60px; }
-#box-popmc  { width: 529px; height: 90px; }
-#box-popmcL { width: 529px; height: 50px; }
+/* the chart window: the picture on top, TRADE, CLOSE and the last price in one row below. Stock Chart Size sets the window's size, as in the reference game */
+.dsr-popc   { width: 730px; height: 495px; }
+.dsr-popcL  { width: 1019px; height: 675px; }
+.dsr-popmc  { width: 549px; height: 385px; }
+.dsr-popmcL { width: 765px; height: 515px; }
+#box-pc        { width: 706px; height: 410px; }
+#box-pcL       { width: 995px; height: 590px; }
+#box-pcm       { width: 529px; height: 306px; }
+#box-pcmL      { width: 745px; height: 440px; }
+#box-pbc       { width: 440px; height: 40px; }
+#box-pbcL      { width: 640px; height: 40px; }
+#box-pbmc      { width: 330px; height: 30px; }
+#box-pbmcL     { width: 480px; height: 30px; }
+#box-poptextc   { width: 264px; height: 40px; }
+#box-poptextcL  { width: 353px; height: 40px; }
+#box-poptextmc  { width: 197px; height: 30px; }
+#box-poptextmcL { width: 263px; height: 30px; }

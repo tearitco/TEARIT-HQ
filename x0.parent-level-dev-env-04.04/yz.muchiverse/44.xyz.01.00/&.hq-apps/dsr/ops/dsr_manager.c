@@ -104,33 +104,49 @@ static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz
     snprintf(out, out_sz, "%s", path);
 }
 
-/* THE CHART WINDOW: one bar a month from its lowest to its highest price, five years, a small mark at the close. Seen in the reference game:
- * its own window, monthly high-low bars, the price now, CLOSE. The colours, the grid and the numbers at the edge are OURS. */
-static unsigned char pf[700 * 480 * 4]; static int pw, ph;
-static void pdot(int x, int y, int r, int g, int b) { if (x < 0 || y < 0 || x >= pw || y >= ph) return; unsigned char *p = pf + (y * pw + x) * 4; p[0] = (unsigned char)r; p[1] = (unsigned char)g; p[2] = (unsigned char)b; p[3] = 255; }
-static void pbox(int x, int y, int w, int h, int r, int g, int b) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) pdot(x + i, y + j, r, g, b); }
-static int ptext(int x, int y, const char *t) {      /* digits only, 5 by 7, drawn double; returns the width */
-    static const char set[] = "0123456789.,-"; static const unsigned char gl[13][7] = {{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{31,2,4,2,1,17,14},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},{0,0,0,0,0,12,12},{0,0,0,0,12,4,8},{0,0,0,31,0,0,0}};
-    int at = x; for (; *t; t++) { const char *q = strchr(set, *t); if (!q) continue; for (int j = 0; j < 7; j++) for (int i = 0; i < 5; i++) if (gl[q - set][j] >> (4 - i) & 1) pbox(at + i * 2, y + j * 2, 2, 2, 205, 211, 218); at += 12; }
-    return at - x;
+/* THE CHART WINDOW, drawn as the reference game draws it (pictures 80 to 88 in the menu archive): a white field on black, one grey bar a month from its
+ * lowest to its highest with a cross mark at the close, the scale in red boxes at the right counting from 0 in six even steps, a long tick at each new
+ * year and a short one each quarter, the years below. The other looks draw the same picture in their own colours, and K, M and B after a number are OURS. */
+static unsigned char pf[1000 * 600 * 4]; static int pw, ph;
+static void pbox(int x, int y, int w, int h, int c) {
+    for (int j = y < 0 ? 0 : y; j < y + h && j < ph; j++) for (int i = x < 0 ? 0 : x; i < x + w && i < pw; i++) { unsigned char *p = pf + (j * pw + i) * 4; p[0] = (unsigned char)(c >> 16); p[1] = (unsigned char)(c >> 8); p[2] = (unsigned char)c; p[3] = 255; }
 }
-/* a chart of one of the desk's own figures has one value a month, so it is drawn as a line; hh is NULL then */
-static void draw_popchart(const char *pkg, const Dsr *d, const long long *hh, const long long *hl, const long long *hp, int nh, char *out, size_t cap) {
-    static int turn; int big = d->set[SET_BIGCHART]; pw = d->mid ? 517 : 694; ph = d->mid ? (big ? 318 : 268) : (big ? 458 : 388);
-    const long long *up = hh ? hh : hp, *dn = hl ? hl : hp; int from = nh > 60 ? nh - 60 : 0, L = 112, R = pw - 10, T = 12, B = ph - 28, py = -1, px = 0; long long lo = dn[from], hi = up[from];
-    for (int i = from; i < nh; i++) { if (dn[i] < lo) lo = dn[i]; if (up[i] > hi) hi = up[i]; }
-    if (hi <= lo) { hi += llabs(hi) / 20 + 1; lo -= llabs(lo) / 20; }
-    double span = (double)(hi - lo);
-    { int a = (int)strlen(money(lo)), b = (int)strlen(money(hi)); if (b > a) a = b; if (a * 12 + 12 > L) L = a * 12 + 12; if (L > pw / 2) L = pw / 2; }
-    pbox(0, 0, pw, ph, 16, 20, 26);
-    for (int k = 0; k <= 4; k++) { int y = B - k * (B - T) / 4; pbox(L, y, R - L, 1, 58, 68, 80); ptext(6, y - 7 < 0 ? 0 : y - 7, money(lo + (hi - lo) * k / 4)); }
+static void ptext(int x, int y, const char *t, int c) {      /* 5 by 7, drawn double */
+    static const char set[] = "0123456789.,-%KMBYEAR"; static const unsigned char gl[21][7] = {{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{31,2,4,2,1,17,14},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},{0,0,0,0,0,12,12},{0,0,0,0,12,4,8},{0,0,0,31,0,0,0},
+        {24,25,2,4,8,19,3},{17,18,20,24,20,18,17},{17,27,21,21,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4},{31,16,16,30,16,16,31},{14,17,17,31,17,17,17},{30,17,17,30,20,18,17}};
+    for (; *t; t++, x += 12) { const char *q = strchr(set, *t); if (!q) continue; for (int j = 0; j < 7; j++) for (int i = 0; i < 5; i++) if (gl[q - set][j] >> (4 - i) & 1) pbox(x + i * 2, y + j * 2, 2, 2, c); }
+}
+/* the even step between two lines of the scale, in hundredths: the smallest that puts the highest value inside the first five of six steps */
+static long long pstep(long long range) {
+    static const long long m[] = {10, 20, 25, 30, 40, 50}; if (range < 5) return 1;
+    for (long long p = 1; p < 1000000000000000LL; p *= 10) for (int k = 0; k < 6; k++) { long long s = m[k] * p; if (k == 2 && s > 100 && s % 100) continue; if (s * 5 >= range) return s; }
+    return range / 5 + 1;
+}
+static void plabel(char *o, size_t n, long long v, long long step, const char *u) {      /* v and step in hundredths */
+    long long a = llabs(v), k = 1; const char *s = "", *neg = v < 0 ? "-" : "";
+    if (step >= 100000000000LL) { k = 100000000000LL; s = "B"; } else if (step >= 100000000LL) { k = 100000000LL; s = "M"; } else if (step >= 10000000LL) { k = 100000LL; s = "K"; } else k = 100;
+    if (k == 100 && *u) snprintf(o, n, "%s%lld.%lld%s", neg, a / 100, a % 100 / 10, u); else if (k == 100 && step < 100) snprintf(o, n, "%s%lld.%02lld", neg, a / 100, a % 100); else if (a % k) snprintf(o, n, "%s%lld.%lld%s", neg, a / k, a % k * 10 / k, s); else snprintf(o, n, "%s%lld%s", neg, a / k, s);
+}
+static void draw_popchart(const char *pkg, const Dsr *d, const long long *hh, const long long *hl, const long long *hp, int nh, const char *u, char *out, size_t cap) {
+    static const int pal[4][6] = {      /* around, field, bars, scale box, scale text, years */
+        {0x000000, 0xffffff, 0x696969, 0xc80000, 0xffffff, 0xffffff}, {0x1c2128, 0x2e3742, 0xaeb8c4, 0x7a3b3b, 0xf4e8e8, 0xcdd3da}, {0xf1ece0, 0xfbf8f0, 0x6a6458, 0xdcaea6, 0x3a1414, 0x2a2a2a}, {0xd9dbde, 0xeef0f2, 0x5c6066, 0xd0a09a, 0x331313, 0x202224}};
+    static int turn; int big = d->set[SET_BIGCHART]; const int *pc = pal[d->look >= 0 && d->look < 4 ? d->look : 0];
+    pw = d->mid ? (big ? 733 : 517) : (big ? 983 : 694); ph = d->mid ? (big ? 428 : 294) : (big ? 578 : 398);
+    int from = nh > 60 ? nh - 60 : 0; long long lo = hl[from], hi = hh[from]; char lab[7][24]; int lw = 48;
+    for (int i = from; i < nh; i++) { if (hl[i] < lo) lo = hl[i]; if (hh[i] > hi) hi = hh[i]; }
+    long long step = pstep(hi - (lo < 0 ? lo : 0)), base = 0; if (lo < 0) { base = -((-lo + step - 1) / step) * step; while (base + 6 * step < hi) { step = pstep(step * 5 + 1); base = -((-lo + step - 1) / step) * step; } }
+    for (int k = 0; k < 7; k++) { plabel(lab[k], sizeof lab[k], base + k * step, step, u); int w = (int)strlen(lab[k]) * 12 + 8; if (w > lw) lw = w; }
+    int L = 10, R = pw - lw - 4, T = 10, B = ph - 26, y0 = B - 14, y6 = T + 12; double span = (double)(6 * step), gap = (double)(R - L - 20) / 60; int bw = pw > 600 ? 4 : 3, half = (int)(gap / 2) + 1;
+    pbox(0, 0, pw, ph, pc[0]); pbox(L, T, R - L, B - T, pc[1]);
+    for (int k = 0; k < 7; k++) { int y = y0 - (y0 - y6) * k / 6, w = (int)strlen(lab[k]) * 12 - 2; pbox(R - 8, y - 1, 8, 3, pc[2]); pbox(R, y - 9, pw - R - 2, 18, pc[3]); ptext(R + (pw - R - 2 - w) / 2, y - 7, lab[k], pc[4]); }
+#define PX(i) (L + 14 + (int)(((i) - from) * gap))
+#define PY(v) (y0 - (int)((double)((v) - base) * (y0 - y6) / span))
+    int at0 = 0;
     for (int i = from; i < nh; i++) {
-        long long m = d->month - (nh - 1 - i); int x = L + (i - from) * (R - L) / 60 + 1, w = (R - L) / 60 > 4 ? (R - L) / 60 - 2 : 2;
-        int y1 = B - (int)((double)(up[i] - lo) * (B - T) / span), y0 = B - (int)((double)(dn[i] - lo) * (B - T) / span), yc = B - (int)((double)(hp[i] - lo) * (B - T) / span);
-        if (m >= 0 && m % 12 == 0) { char yr[12]; snprintf(yr, sizeof yr, "%lld", 2027 + m / 12); pbox(x, T, 1, B - T, 40, 48, 58); if (x + 48 < pw) ptext(x, B + 8, yr); }
-        if (!hh) { if (py >= 0) for (int q = px; q <= x; q++) { int a = py + (yc - py) * (q - px) / (x - px), b = py + (yc - py) * (q + 1 - px) / (x - px); if (q == x) b = yc; pbox(q, a < b ? a : b, 1, abs(b - a) + 2, 60, 200, 100); }
-            pbox(x - 1, yc - 1, 4, 4, 240, 220, 60); py = yc; px = x; continue; }
-        pbox(x, y1, w, y0 - y1 + 2, 60, 200, 100); pbox(x, yc, w + 1, 2, 240, 220, 60);
+        long long m = d->month - (nh - 1 - i); int x = PX(i), top = PY(hh[i]), bot = PY(hl[i]), yc = PY(hp[i]);
+        if (m >= 0 && m % 3 == 0) pbox(x, B - (m % 12 ? 6 : 16), 3, m % 12 ? 6 : 16, pc[2]);
+        if (m >= 0 && (m % 12 == 0 || i == from)) { char yr[12]; int left = (int)(12 - m % 12), room = nh - i < left ? nh - i : left, mid = x + (int)(room * gap / 2) - 23; snprintf(yr, sizeof yr, "%lld", 2027 + m / 12); if (mid < at0) mid = at0; if (room >= 3 || i == from) { ptext(mid, B + 6, yr, pc[5]); at0 = mid + 58; } }
+        pbox(x - bw / 2, top, bw, bot - top + 2, pc[2]); pbox(x - half, yc - 1, half * 2, 3, pc[2]);
     }
     char p[PB]; turn = !turn;
     snprintf(p, sizeof p, "%s/state/chart%d.receipt.txt", pkg, turn + 2); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "frame_w=%d\nframe_h=%d\n", pw, ph); fclose(f); }
@@ -182,13 +198,19 @@ static int dsr_paged(const char *r, const char *base) { size_t n = strlen(base);
 static const char *more_base = ""; static int more_page, more_pages;      /* set by whichever list is longer than the screen */
 /* REPORT|hist<k>: which of the desk's figures the chart window shows, or -1 */
 static int histno(const Dsr *d) { int k = -1; char x; return sscanf(d->report, "hist%d%c", &k, &x) == 1 && k >= 0 && k < DSR_NE ? k : -1; }
-/* the second window's title bar is too narrow for a figure chart's full name, which is the first line inside */
-static const char *popname(const Dsr *d, const char *title) {
-    static const char *const nm[] = {"Stock Index", "Net Worth", "Prime Rate", "Long Bond Yield", "Short Bond Yield", "GDP Growth"}; int k = histno(d);
-    return k < 0 ? title : k < 6 ? nm[k] : dsr_kind[k - 6].name;
+/* the chart windows are named as in the reference game, shortened where the small title bar has no room */
+static const char *histname(const Dsr *d, int k) {
+    static const char *const nm[] = {"Monthly Global Stock Index Chart", "Monthly Net Worth Chart for you", "Monthly Chart For Prime Interest Rate", "Monthly Chart For Long Bond Yield", "Monthly Chart For Short Bond Yield", "Monthly Chart For GDP (Growth Rate)"}; static char t[64]; (void)d;
+    if (k < 6) return nm[k]; snprintf(t, sizeof t, "Monthly Spot Price Chart For %s", dsr_kind[k - 6].name); return t;
+}
+static int is_chart(const Dsr *d) { return histno(d) >= 0 || !strcmp(d->report, "chart"); }
+/* whose industry the industry reports are about: the group picked on the desk, else the picked company's own */
+static int ind_rep(const Dsr *d) {
+    if (d->indg[0]) for (int i = 0; i < d->n; i++) if (d->co[i].shares && !strcmp(d->co[i].ind, d->indg)) return i;
+    return d->pick;
 }
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
-    const DsrCo *c = &d->co[d->pick]; int n = 0;
+    const DsrCo *c = &d->co[!strcmp(d->report, "iproj") || !strcmp(d->report, "isum") ? ind_rep(d) : d->pick]; int n = 0;
 #define LINE(...) do { if (n < 8) snprintf(out[n++], 128, __VA_ARGS__); } while (0)
     if (!strcmp(d->report, "bankrupt")) {      /* our own words; the real game shows a news screen like this */
         *title = "BREAKING FINANCIAL NEWS";
@@ -241,18 +263,10 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("Shares %lld   Total value %s", sh, money(c->price * sh));
             LINE("Dividend a share %s   Debt to equity %s", money(c->div), money(eq ? (owed - c->reserve) * 100 / eq : 0));
         }
-    } else if (!strcmp(d->report, "chart")) {      /* Chart: the price month by month; the picture is the canvas under these lines */
-        static char t[96]; int from = c->nh > 60 ? c->nh - 60 : 0; long long lo = c->hl[from], hi = c->hh[from]; snprintf(t, sizeof t, "%s (%s) Stock Chart", c->name, c->tick); *title = t;
-        for (int i = from; i < c->nh; i++) { if (c->hl[i] < lo) lo = c->hl[i]; if (c->hh[i] > hi) hi = c->hh[i]; }
-        LINE("Current price %s.  Lowest %s, highest %s.", money(c->price), money(lo), money(hi));
-        LINE("Each bar is a month, five years at most.");
-    } else if (histno(d) >= 0) {      /* a figure on the desk was clicked; the window names are the reference game's, Prime Rate and the lines are OURS */
-        static const char *const nm[DSR_NE] = {"MONTHLY GLOBAL STOCK INDEX CHART", "MONTHLY CHART OF NET WORTH FOR YOU", "PRIME RATE", "GOVERNMENT LONG BOND YIELD", "GOVERNMENT SHORT BOND YIELD", "GROSS DOMESTIC PRODUCT (ANNUAL GROWTH RATE)"};
-        static char t[64]; int k = histno(d), from = d->ne > 60 ? d->ne - 60 : 0; long long now = dsr_econ(d, k), lo = now, hi = now; const char *u = k >= 2 && k <= 5 ? "%" : "";
-        if (k < 6) *title = nm[k]; else { snprintf(t, sizeof t, "MONTHLY SPOT PRICE CHART FOR %s", dsr_kind[k - 6].name); for (char *p = t; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32; *title = t; }
-        for (int i = from; i < d->ne - 1; i++) { if (d->eh[k][i] < lo) lo = d->eh[k][i]; if (d->eh[k][i] > hi) hi = d->eh[k][i]; }
-        LINE("Now %s%s.  Lowest %s%s, highest %s%s.", money(now), u, money(lo), u, money(hi), u);
-        LINE("One value a month, five years at most.");
+    } else if (!strcmp(d->report, "chart")) {      /* the picture is the canvas; the one line beside the buttons is this title */
+        static char t[48]; snprintf(t, sizeof t, "%s: %s", c->tick, money(c->price)); *title = t;
+    } else if (histno(d) >= 0) {      /* a figure on the desk was clicked */
+        static char t[48]; int k = histno(d); snprintf(t, sizeof t, "Last: %s%s", money(dsr_econ(d, k)), k >= 2 && k <= 5 ? "%" : ""); *title = t;
     } else if (!strcmp(d->report, "swaps")) {
         *title = "INTEREST RATE SWAPS";
         LINE("%s: prime %lld.%02lld%%, long %lld.%02lld%%, short %lld.%02lld%%", c->tick, d->rate / 100, d->rate % 100, dsr_longy(d) / 100, dsr_longy(d) % 100, dsr_shorty(d) / 100, dsr_shorty(d) % 100);
@@ -296,7 +310,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         for (int i = 0; i < d->n; i++) if (d->co[i].shorted && n < 7) LINE("%s  SHORT %lld shares, owing %s", d->co[i].tick, d->co[i].shorted, money(d->co[i].shorted * d->co[i].price));
         if (!value) LINE("You hold no shares."); else LINE("Total value %s, paid %s", money(value), money(paid));
     } else if (!strcmp(d->report, "market") || !strcmp(d->report, "recall")) {
-        *title = "GENERAL RESEARCH MENU";
+        static char gm[64]; const DsrCo *g = &d->co[ind_rep(d)]; snprintf(gm, sizeof gm, "GENERAL RESEARCH MENU: %s", g->ind[0] ? g->ind : "none"); *title = gm;
         LINE("Prime rate %lld.%02lld%%. Pick a research tool.", d->rate / 100, d->rate % 100);
     } else if (!strcmp(d->report, "econ")) {
         *title = "ECONOMIC STATISTICS";
@@ -396,7 +410,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("%s has a credit rating of %s.", c->tick, dsr_rating(c));
         if (c->lent > 0 && c->lby >= 0) LINE("Its loan from %s is %s, at %lld.%02lld%%.", d->co[c->lby].tick, money(c->lent), r / 100, r % 100);
         else LINE("A bank loan would cost it %lld.%02lld%% at present.", r / 100, r % 100);
-        LINE("Bonds issued %s, cash %s.", money(c->bonds), money(c->cash));
+        LINE("Bonds issued %s, cash %s, unused credit %s.", money(c->bonds), money(c->cash), money(dsr_coroom(d, c)));
         if (c->adv) LINE("It owes you %s as an advance.", money(c->adv));
         LINE("(More debt may lower a company's credit rating.)");
         LINE("Your unused line of credit %s, debt %s.", money(dsr_room(d)), money(d->debt));
@@ -702,13 +716,13 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
 }
 
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
-static char pop_head[32]; static char pop_report[64]; static int pop_small;      /* what the second window should show now ("" = closed) */
+static char pop_head[32]; static char pop_report[64]; static int pop_small, pop_big;      /* what the second window should show now ("" = closed) */
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
     if (!dsr_load(pkg, &d)) return;
     clk_on = d.on; clk_speed = d.speed; clk_day = d.day; clk_month = d.month;
     const DsrCo *c = &d.co[d.pick];
-    size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\nroom=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)), money(dsr_room(&d)));
+    size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\nroom=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)), money(d.who ? dsr_room(&d) : dsr_coroom(&d, c)));
     {
         long long held = 0, sum = 0; int cheap = 0; char tape[400]; size_t t = 0; tape[0] = 0;
         for (int i = 0; i < d.n; i++) {
@@ -813,7 +827,7 @@ static void publish(const char *pkg) {
         if (f) fclose(f);
         if (h) {
             if (!page) snprintf(text[nl++], 128, "Press a topic's number for instructions.");
-            off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\npop_title=%s\nn_news=%d\n", title, popname(&d, title), nl); snprintf(pop_head, sizeof pop_head, "%.31s", title);
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\npop_title=%s\nn_news=%d\n", title, title, nl); snprintf(pop_head, sizeof pop_head, "%.31s", title);
             for (int i = 0; i < nl; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, text[i]);
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hm=%d\nshow_hp=%d\nhp_next=report-help%d\n", h && !page, h && page, page < np ? page + 1 : 1);
@@ -879,9 +893,20 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
     chart_w = d.mid ? 973 : 1308; chart_h = !d.set[SET_BIGCHART] ? 64 : d.mid ? 96 : 128;
     off += (size_t)snprintf(body + off, sizeof(body) - off, "zc=%s\n", d.set[SET_BIGCHART] ? "L" : "");
     draw_chart(pkg, c, chart, sizeof(chart));
-    int hk = histno(&d), is_ch = hk >= 0 || !strcmp(d.report, "chart"); popchart[0] = 0;
-    if (hk >= 0) { dsr_econnote(&d, 0); draw_popchart(pkg, &d, NULL, NULL, d.eh[hk], d.ne, popchart, sizeof popchart); } else if (is_ch) draw_popchart(pkg, &d, c->hh, c->hl, c->hp, c->nh, popchart, sizeof popchart);
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ch=%s\nzp=%s\n", is_ch ? "1" : "", !is_ch ? "" : d.set[SET_BIGCHART] ? "cL" : "c");
+    int hk = histno(&d), is_ch = is_chart(&d); popchart[0] = 0;
+    if (hk >= 0) {      /* one value a month is kept, so a month's bar runs from the last month's value to its own */
+        static long long up[DSR_HIST], dn[DSR_HIST]; dsr_econnote(&d, 0); const long long *v = d.eh[hk];
+        for (int i = 0; i < d.ne; i++) { long long w = i ? v[i - 1] : v[i]; up[i] = v[i] > w ? v[i] : w; dn[i] = v[i] < w ? v[i] : w; }
+        draw_popchart(pkg, &d, up, dn, v, d.ne, hk == 5 ? "%" : "", popchart, sizeof popchart);
+    } else if (is_ch) draw_popchart(pkg, &d, c->hh, c->hl, c->hp, c->nh, "", popchart, sizeof popchart);
+    pop_big = !is_ch ? 0 : d.set[SET_BIGCHART] ? 2 : 1;
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ch=%s\nshow_nc=%s\nshow_tr=%d\nzp=%s\n", is_ch ? "1" : "", is_ch ? "" : "1", hk == 3 || hk == 4 || hk >= 6, !is_ch ? "" : d.set[SET_BIGCHART] ? "cL" : "c");
+    {   /* the Industry Group list; the reference game names the picked company's own group until another is chosen */
+        char nm[12][20]; int num[12], k = dsr_inds(&d, nm, num); const char *now = d.co[ind_rep(&d)].ind;
+        for (int i = 1; i < k; i++) for (int j = i; j > 0 && strcmp(nm[j - 1], nm[j]) > 0; j--) { char x[20]; memcpy(x, nm[j], 20); memcpy(nm[j], nm[j - 1], 20); memcpy(nm[j - 1], x, 20); }
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "indg=%s\nn_ig=%d\n", now[0] ? now : "none", k);
+        for (int i = 0; i < k; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "ig_%d_name=%s\n", i, nm[i]);
+    }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "canvas_raw=%s\n", chart);
         for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
@@ -916,10 +941,11 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
             for (int i = 0; i < d.n_news && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "head_%d_row=%s\n", i, d.news[i]);
         }
         if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
+        char popt[96]; snprintf(popt, sizeof popt, "%s", title); if (hk >= 0) snprintf(popt, sizeof popt, "%s", histname(&d, hk)); else if (is_ch) snprintf(popt, sizeof popt, "%s (%s) Stock Chart", c->name, c->tick);
         int nl = nr >= 0 ? nr : d.n_news;
         if (d.nwhy > 1) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_why=1\nwhy_0_row=%s (%d times)\n", d.why, d.nwhy);      /* said in the window you pressed in, not only on the desk */
         else off += (size_t)snprintf(body + off, sizeof(body) - off, "n_why=%d\nwhy_0_row=%s\n", d.nwhy ? 1 : 0, d.nwhy ? d.why : " ");
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\npop_title=%s\nn_news=%d\n", title, popname(&d, title), nl); snprintf(pop_head, sizeof pop_head, "%.31s", title);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\npop_title=%s\nn_news=%d\n", title, popt, nl); snprintf(pop_head, sizeof pop_head, "%.31s", title);
         for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
         for (int i = nl; i < 8; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);
         }
@@ -1020,8 +1046,9 @@ static int pop_ready(const char *house) {
 }
 static void pop_show(const char *house, const char *pkg, unsigned long desk) {
     (void)pkg; if (!pop_win) EnumWindows(pop_own, (LPARAM)&pop_win);
-    if (pop_shown || !pop_win || now_ms() - pop_born < 1500 || !pop_ready(house)) return;
-    int w = pop_small ? 549 : 730, h = pop_small ? 520 : 700, x = 120, y = 140; struct pop_find f; memset(&f, 0, sizeof f); f.pid = desk;
+    static int sz; int key = pop_small * 4 + pop_big;      /* a window that grew where it stands could hang off the screen: place it again */
+    if ((pop_shown && sz == key) || !pop_win || now_ms() - pop_born < 1500 || !pop_ready(house)) return;
+    int w = pop_small ? (pop_big == 2 ? 765 : 549) : pop_big == 2 ? 1019 : 730, h = pop_small ? (pop_big == 2 ? 515 : pop_big ? 385 : 520) : pop_big == 2 ? 675 : pop_big ? 495 : 700, x = 120, y = 140; struct pop_find f; memset(&f, 0, sizeof f); f.pid = desk;
     EnumWindows(pop_seek, (LPARAM)&f);
     if (f.ok) {      /* beside the desk when the screen has room, so the headlines stay in sight; else over its lower left, as the reference game does */
         MONITORINFO mi; mi.cbSize = sizeof mi; RECT s = {0, 0, 1920, 1080}; if (GetMonitorInfoA(MonitorFromRect(&f.r, MONITOR_DEFAULTTONEAREST), &mi)) s = mi.rcWork;
@@ -1029,7 +1056,7 @@ static void pop_show(const char *house, const char *pkg, unsigned long desk) {
         if (y + h > s.bottom) y = s.bottom - h;
         if (y < s.top) y = s.top;
     }
-    SetWindowPos(pop_win, HWND_TOP, x, y, 0, 0, SWP_NOSIZE | SWP_SHOWWINDOW); SetForegroundWindow(pop_win); pop_shown = 1; pop_since = 0;
+    SetWindowPos(pop_win, HWND_TOP, x, y, 0, 0, SWP_NOSIZE | SWP_SHOWWINDOW); SetForegroundWindow(pop_win); pop_shown = 1; pop_since = 0; sz = key;
 }
 static void pop_hide(const char *house) {
     if (!pop_win) EnumWindows(pop_own, (LPARAM)&pop_win);

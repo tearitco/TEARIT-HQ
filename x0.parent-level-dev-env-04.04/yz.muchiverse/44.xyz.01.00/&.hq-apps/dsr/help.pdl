@@ -35,6 +35,7 @@ PAGE
 LINE | Fill adds the stocks you own or control.
 LINE | Chart: a bar a month, lowest to highest price.
 LINE | Click a price, a rate or Net worth: its chart.
+LINE | Industry Group: whose summary and projection you see.
 LINE | Swaps trade a fixed rate for the moving one for a year.
 PAGE
 LINE | General has Database Search: press a test to set it, and

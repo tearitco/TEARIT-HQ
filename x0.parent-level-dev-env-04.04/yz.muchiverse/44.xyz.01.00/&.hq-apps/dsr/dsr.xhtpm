@@ -196,6 +196,13 @@
 </row>
 </panel>
 <panel id="box-balance${zi}" class="box-${th}">
+<text label="Industry Group Selected" class="sell ${sz} sell-${th}"/>
+<row class="toolbar ${tc}">
+<item id="menu-indg" label="${indg}" class="wn ${sz} btn-${th}" onclick="ACTIVATE"/>
+</row>
+<repeat count="${n_ig}" bind="ig">
+<item label="${ig.name}" class="dropdown-child ${sz} btn-${th}" target_id="menu-indg" action="'${PKG}/ops/+x/dsr_op.+x' 'indg-${ig.name}'"/>
+</repeat>
 <text label="My Balance Sheet" class="block-title ${sz} title-${th}"/>
 <text label="Cash   ${cash}" class="${sz} ink-${th}"/>
 <text label="Other assets   ${holdings}" class="${sz} ink-${th}"/>

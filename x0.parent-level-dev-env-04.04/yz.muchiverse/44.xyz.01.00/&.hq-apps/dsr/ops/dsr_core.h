@@ -51,6 +51,7 @@ typedef struct {
     DsrEv ev[DSR_NEV]; int n_ev, ev_ok, ev_no, ev_on, ev_gap, ev_chance, ev_max, ev_left[DSR_NEV], ev_new, ev_over; long long ev_last, tax_at, cg_add;
     int rnd; long long seed0; int dem_no, dem_on, n_dem; char dem_ind[DSR_NIND][20]; long long dem[DSR_NIND], cap[DSR_NIND];      /* industry demand and capacity; dem_on = the ledger carries DEMAND|1 */
     int tp_debt, tp_deficit, tp_cdebt, tp_corp, tp_cg, tp_corpmax, tp_cgmax, tp_years;
+    char indg[20];      /* the industry group picked on the desk; "" = the picked company's own */
     long long eh[DSR_NE][DSR_HIST]; int ne;      /* the figures on the desk, one value a month, for their charts */
     long long hg[DSR_MAX][DSR_NFUT], hrest[DSR_MAX], hdue[DSR_MAX], hpl[DSR_MAX]; int hauto;      /* company hedges: lots per good (+ long), cents not yet in book, cash owed on a loss, result this quarter; hauto: others hedge (a HEDGE| row) */
 } Dsr;
@@ -533,6 +534,9 @@ static void dsr_lend_open(Dsr *d) {
 static long long dsr_loanprice(const DsrCo *borrower, long long amount) { (void)borrower; return amount * 108 / 100; }
 /* the size of a loan on offer: what another bank holds, else what the borrower could be lent (a fifth of its book) */
 static long long dsr_offered(const DsrCo *c) { return c->lent > 0 ? c->lent : c->book * c->shares / 5; }
+/* a company's own unused line of credit, by the rule the bank uses for you: the limit on its net worth, less its bank loan and its bonds. None for a fund,
+ * or once its lender froze it. OURS, and shown only: a company cannot draw on it yet. */
+static long long dsr_coroom(const Dsr *d, const DsrCo *c) { long long r = c->kind == 3 || c->frozen ? 0 : c->book * c->shares * d->limit / 100 - c->lent - c->bonds; return r > 0 ? r : 0; }
 /* yearly interest on loan kind k, in hundredths of a percent */
 static long long dsr_loanrate(const Dsr *d, int k) { return k == 0 ? d->rate : k == 1 ? d->rate + 400 : k == 2 ? dsr_longy(d) + 100 : d->rate + 500; }
 /* a month of a bank's or insurer's profit before subprime busts; cost is underwriting, in hundredths of a percent (insurers) */
@@ -1451,7 +1455,7 @@ static long long dsr_corder(const Dsr *d, int a, int b, int buy) {
     long long q = dsr_amount(d, d->lot, most); return q > most && most >= d->lot ? most : q; }
 static int dsr_gameover(const Dsr *d) { return d->years > 0 && d->month >= d->years * 12LL; }
 static int dsr_stays(const char *ln) {
-    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "WHO|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
+    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "INDG|", "WHO|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
     for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
     return 0;
 }
@@ -1568,7 +1572,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "EVENTS|%lld", &qty) == 1) { d->ev_on = qty == 1 && d->ev_ok; continue; }
         if (sscanf(ln, "DEMAND|%lld", &qty) == 1) { d->dem_on = qty == 1 && !d->dem_no; continue; }
         if (sscanf(ln, "SEED|%lld", &d->seed) == 1) continue;
-        if (!strncmp(ln, "NEW", 3)) { d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (!strncmp(ln, "NEW", 3)) { d->indg[0] = 0; d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         { char un[16]; int em, pp = 0, rp = 0; if (sscanf(ln, "ECON|%d|%15[^|\r\n]|%d|%d", &em, un, &pp, &rp) >= 2) { d->econ_next = em == 1; d->pop_next = pp; d->res_next = rp; snprintf(d->uni_next, sizeof(d->uni_next), "%s", un); snprintf(d->last, sizeof(d->last), "Next new game: %s.", d->econ_next ? "Custom" : "Classic"); continue; } }
         if (!strncmp(ln, "HEDGE|", 6)) { d->hauto = ln[6] == '1'; dsr_hauto(d); continue; }      /* written by New Game; older ledgers have none and replay as they did */
         if (wb_row(&d->w, ln)) continue;
@@ -1629,7 +1633,8 @@ static int dsr_load(const char *pkg, Dsr *d) {
             if (add) snprintf(d->last, sizeof(d->last), "%d of your stocks added to the watch list.", add); else snprintf(d->last, sizeof(d->last), "%s", had ? "All your stocks were already on the list." : "You do not own any stocks."); continue; }
         if (!strncmp(ln, "UNWATCH|", 8)) { for (int i = 0; i < d->n; i++) d->co[i].watched = 0; snprintf(d->last, sizeof(d->last), "Watch list cleared."); continue; }
         if (!strncmp(ln, "WHO|you", 7)) { d->who = 1; if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; snprintf(d->last, sizeof(d->last), "Active entity: you."); continue; }      /* Select Player: the switch itself, no menu */
-        if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->who = 0; if (i != d->pick) { d->prev = d->pick; if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; } d->pick = i; if (d->set[SET_AUTOADD] && !d->co[i].watched) { int n = 0; for (int j = 0; j < d->n; j++) n += d->co[j].watched; if (n < 16) d->co[i].watched = 1; } snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
+        { char ig[20]; if (sscanf(ln, "INDG|%19[^\r\n]", ig) == 1) { for (int i = 0; i < d->n; i++) if (d->co[i].shares && !strcmp(d->co[i].ind, ig)) { snprintf(d->indg, sizeof(d->indg), "%s", d->co[i].ind); break; } continue; } }
+        if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->indg[0] = 0; d->who = 0; if (i != d->pick) { d->prev = d->pick; if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; } d->pick = i; if (d->set[SET_AUTOADD] && !d->co[i].watched) { int n = 0; for (int j = 0; j < d->n; j++) n += d->co[j].watched; if (n < 16) d->co[i].watched = 1; } snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
         if (dsr_gameover(d)) { long long w = dsr_worth(d); snprintf(d->last, sizeof(d->last), "The game is over. Final net worth %lld.%02lld.", w / 100, llabs(w % 100)); }
         if ((d->out || dsr_gameover(d)) && !dsr_stays(ln)) continue;
         if (!strncmp(ln, "REFUSED|", 8)) {      /* a press that is refused again must still be seen, so it counts */

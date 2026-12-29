@@ -113,10 +113,16 @@ Choosing the desk from Toys again opens another window and leaves the open one a
 Three pages with a Next page button: `report-profile` (assets), `report-profile2` (liabilities and equity), `report-profile3` (price, range, shares, dividend, debt to equity). The order follows the reference game; it is not its full sheet: ordinary companies here have one line of business assets, and there are no yearly earnings per share or credit notes yet.
 
 ## Clickable figures (2026-12-29)
-`report-hist<k>`, row `REPORT|hist<k>`: 0 stock index, 1 your net worth, 2 prime, 3 long yield, 4 short yield, 5 GDP growth, 6 crude, 7 gold, 8 silver, 9 wheat, 10 corn. The history is not saved: replaying the ledger rebuilds it (`dsr_econ`, `dsr_econnote` in `dsr_core.h`), one value at each month end and the present one last. Only the last five years are drawn. An unknown number opens no chart.
+`report-hist<k>`, row `REPORT|hist<k>`: 0 stock index, 1 your net worth, 2 prime, 3 long yield, 4 short yield, 5 GDP growth, 6 crude, 7 gold, 8 silver, 9 wheat, 10 corn. The history is not saved: replaying the ledger rebuilds it (`dsr_econ`, `dsr_econnote` in `dsr_core.h`), one value at each month end and the present one last. Only the last five years are drawn. An unknown number opens no chart. The window has CLOSE, and TRADE (`report-goods`) on the two bond yields and the five commodities. `set-7` (Stock Chart Size) makes it bigger. Drawn by `draw_popchart` in `dsr_manager.c`.
+
+## Industry Group list (2026-12-29)
+Between Active Entity and My Balance Sheet, a dropdown (`menu-indg`). A pick is `indg-<name>`, row `INDG|<name>`, and an unknown name is refused. It changes the group on the desk, the General menu's title, Industry Summary and Industry Projection. It does not change the picked company. Picking a company puts the group back to that company's own; Select Player leaves it. Watched in the reference game. `ind_rep` in `dsr_manager.c` turns the group into a company for the reports.
+
+## Line of Credit (2026-12-29)
+Yours after Select Player (`dsr_room`), the picked company's otherwise (`dsr_coroom`, our rule, shown only).
 
 ## Watch list Fill and Chart
-Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) opens the chart window: one bar a month from its lowest to its highest price, five years at most, a yellow mark at the close. The second window reads `state/pop_ui.txt` (the same words as `state/ui.txt`, with its own `canvas_raw`). Months stepped whole (no ticker) have only the open and the close, so their bars run between those two.
+Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) opens the chart window: one bar a month from its lowest to its highest price, five years at most, a cross mark at the close. The second window reads `state/pop_ui.txt` (the same words as `state/ui.txt`, with its own `canvas_raw`). Months stepped whole (no ticker) have only the open and the close, so their bars run between those two.
 
 ## Interest Rate Swaps (Other Trans)
 `report-swaps`. For the company on screen, if you control it: `swap-<p|l|s>-<r|p>` (prime, long or short government rate; receive or pay fixed), `swapx` ends it. Rows `SWAP|`, `SWAPX|`. Our own simplifications: the notional is the company's net worth, the term is one year settled monthly, the other side always accepts at the current rate, and ending early settles the months left at today's rate. The reference game lets you choose amount and quarters and finds a counterparty who may counter.

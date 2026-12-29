@@ -47,3 +47,13 @@ OPENS | Wheat | popup | game text: click it to view its chart
 OPENS | GDP | popup | game text: click it to view its chart
 OPENS | Corn | popup | game text: click it to view its chart
 OPENS | Net worth | popup | game text: click it to view its chart
+OPENS | Banking | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Food | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Funds | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Household goods | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Insurance | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Mining | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Shipping | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Software | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Textiles | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | Utilities | dropdown | 90, the Industry Group list, named by the group on show

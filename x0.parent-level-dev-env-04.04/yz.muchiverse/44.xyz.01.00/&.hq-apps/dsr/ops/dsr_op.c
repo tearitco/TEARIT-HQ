@@ -400,6 +400,7 @@ int main(int argc, char **argv) {
         else if (at < 0 || !d.co[at].shares) { snprintf(no, sizeof no, "No company found with stock symbol %s.", sym); why = no; }
         else { snprintf(row, sizeof(row), "PICK|%s", sym); dsr_boxtext(pkg, "symbol", t, sizeof t, 1); }
     }
+    else if (!strncmp(verb, "indg-", 5)) { int i = 0; while (i < d.n && (!d.co[i].shares || strcmp(d.co[i].ind, verb + 5))) i++; if (i == d.n) why = "No company is in that industry."; else snprintf(row, sizeof(row), "INDG|%s", d.co[i].ind); }      /* the Industry Group list */
     else if (!strncmp(verb, "pick-", 5)) { if (dsr_find(&d, verb + 5) < 0) why = "No such company."; else snprintf(row, sizeof(row), "PICK|%s", verb + 5); }      /* from the Sell Stock list */
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */
     else if (!strcmp(verb, "fill")) snprintf(row, sizeof(row), "WFILL|all");      /* Fill: every stock you own or control */

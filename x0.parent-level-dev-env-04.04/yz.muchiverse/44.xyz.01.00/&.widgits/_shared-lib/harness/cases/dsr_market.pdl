@@ -2807,7 +2807,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | report-chart | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | Stock Chart | the-window-is-named-like-the-classic
-EXPECT_HAS | state/pop_ui.txt | Current price | the-price-now
+EXPECT_HAS | state/pop_ui.txt | news_title=NIMB: | the-price-now
 EXPECT_HAS | state/pop_ui.txt | state/chart3.raw | its-own-picture
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 EXPECT_HAS | state/chart3.receipt.txt | frame_w=517 | exact-size-so-nothing-is-cropped
@@ -2825,9 +2825,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist0 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY GLOBAL STOCK INDEX CHART | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Global Stock Index Chart | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-net-worth
@@ -2842,9 +2843,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist1 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY CHART OF NET WORTH FOR | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Net Worth Chart for you | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-prime
@@ -2859,9 +2861,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist2 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=PRIME RATE | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Chart For Prime Interest Rate | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-long-yield
@@ -2876,9 +2879,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist3 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=GOVERNMENT LONG BOND YIELD | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Chart For Long Bond Yield | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-short-yield
@@ -2893,9 +2897,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist4 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=GOVERNMENT SHORT BOND YIELD | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Chart For Short Bond Yield | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-gdp
@@ -2910,9 +2915,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist5 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=GROSS DOMESTIC PRODUCT | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Chart For GDP | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-crude
@@ -2927,9 +2933,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist6 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY SPOT PRICE CHART FOR CRUDE OIL | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Crude Oil | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-gold
@@ -2944,9 +2951,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist7 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY SPOT PRICE CHART FOR GOLD | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Gold | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-silver
@@ -2961,9 +2969,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist8 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY SPOT PRICE CHART FOR SILVER | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Silver | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-wheat
@@ -2978,9 +2987,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist9 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY SPOT PRICE CHART FOR WHEAT | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Wheat | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-corn
@@ -2995,9 +3005,10 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist10 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=MONTHLY SPOT PRICE CHART FOR CORN | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Corn | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
-EXPECT_HAS | state/pop_ui.txt | Lowest | the-low-and-the-high
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 
 CASE    | figure-chart-unknown-number
@@ -3013,3 +3024,74 @@ RUN | $T/op | month | $T
 RUN | $T/op | report-hist11 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_LACKS | state/pop_ui.txt | show_ch=1 | no-chart-for-a-figure-that-does-not-exist
+
+CASE    | industry-group-list
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | indg=Food | starts-with-the-picked-company's-own
+EXPECT_HAS | state/ui.txt | ig_0_name=Banking | the-list-is-in-order
+RUN | $T/op | indg-Banking | $T
+EXPECT_EXIT | 0 | picks-an-industry
+RUN | $T/op | report-isum | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | indg=Banking | the-desk-names-it
+EXPECT_HAS | state/pop_ui.txt | news_title=Banking: RANKED | the-summary-follows-it
+RUN | $T/op | report-iproj | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Banking | the-projection-follows-it
+RUN | $T/op | report-market | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=GENERAL RESEARCH MENU: Banking | the-general-menu-names-it
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=NIMB | the-company-stays-picked
+RUN | $T/op | player | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | indg=Banking | choosing-the-player-keeps-it
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | indg=Food | picking-a-company-goes-back-to-its-own
+RUN | $T/op | indg-Nonsense | $T
+EXPECT_EXIT | 3 | an-unknown-industry-is-refused
+RUN | $T/op | indg-Mining | $T
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | indg=Food | a-new-game-starts-over
+
+CASE    | line-of-credit-follows-the-active-entity
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/ui.txt | room=1000000 | a-company's-own-first
+RUN | $T/op | player | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | room=10000.00 | then-yours
+
+CASE    | stock-chart-window-like-the-reference
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-chart | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | (NIMB) Stock Chart | the-window-is-named-for-the-company
+EXPECT_HAS | state/pop_ui.txt | news_title=NIMB: | the-price-now-beside-the-buttons
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | no-trade-button-on-a-stock-chart
+EXPECT_HAS | state/chart3.receipt.txt | frame_w=517 | small
+RUN | $T/op | set-7 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/chart3.receipt.txt | frame_w=733 | large
+EXPECT_HAS | state/pop_ui.txt | zp=cL | and-the-window-with-it
