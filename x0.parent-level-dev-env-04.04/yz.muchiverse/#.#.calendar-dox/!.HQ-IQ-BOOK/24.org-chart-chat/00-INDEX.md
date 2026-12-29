@@ -1,4 +1,4 @@
-# 23. Org chart chat: the voice room, who does what, and how workers run
+# 24. Org chart chat: the voice room, who does what, and how workers run
 
 | Read | For |
 |---|---|

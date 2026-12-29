@@ -16,4 +16,4 @@ The five that matter most:
 JB is over the Boss: the Boss is head of the org chart under JB, and obeys JB. Report to JB **by voice** (`voice_say --as boss`); the terminal is for emergencies only, he does not read it. Ask typed-yes questions aloud too.
 
 ## Org chart chat (2026-12-28)
-Roles (JB, Boss, Luna, game lead, clones, clown, Emmas), JB's rules, the data-driven chart and the worker launchers: book chapter `23.org-chart-chat/`.
+Roles (JB, Boss, Luna, game lead, clones, clown, Emmas), JB's rules, the data-driven chart and the worker launchers: book chapter `24.org-chart-chat/`.
