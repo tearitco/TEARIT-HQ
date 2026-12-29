@@ -61,3 +61,4 @@ MAP | file | * | luna* | * | {name} | {name} | {job} | emma-white | luna
 MAP | live | * | * | * | emma-{num} | {name} | {job} | emma | boss
 STYLE | secretary | ../org/ava | - | plain | below | yes | master
 STYLE | stylist | dir_characters/Actor3/112 | - | plain | below | yes | slave
+STYLE | terumon-blue | ../mypal/terumon/teru_05_blue/001 | - | plain | below | yes | ai

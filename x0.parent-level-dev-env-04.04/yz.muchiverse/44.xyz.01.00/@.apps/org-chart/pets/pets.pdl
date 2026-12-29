@@ -1,0 +1,5 @@
+# Which pets live, and who looks after each: PET | id | carers in the order they are asked (chart ids). The first carer that is not busy is pinged and takes the care turn; all busy = the last one.
+# Every pet shares care.pdl (the rules) and allow.pdl (the tests it may run), so an update reaches all of them; each has its own ledger, lessons and experience.
+PET | ignis   | lt-ember
+PET | lux     | gen-orion
+PET | glacine | zurg-aide zurg-cube
