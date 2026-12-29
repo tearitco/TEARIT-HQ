@@ -1,16 +1,34 @@
-<!-- voice-light.xhtpm - the voice window (2026-12-28; light and chat in one window since the owner asked for it the same day). Open = the microphone is on, closing it turns the microphone off, because the <module> below IS the ear (also while minimized).
-     state/ui.txt = the light, state/chat.txt = the history; both written by ops/voice_ear.c. -->
-<window label="voice" class="voice-light-pal database-window managed user-resizable" vars="state/ui.txt state/chat.txt">
+<!-- voice-light.xhtpm - the voice window, the house chat room (2026-12-28). Open = the microphone is on, closing it turns the microphone off, because the <module> below IS the ear (also while minimized).
+     Laid out like the RPG editor window. Top: the light. Left: past sessions, click one to show it. Middle: the office, a picture (JB, Boss with Luna beside, the workers, each at a desk).
+     Right: the chat of the chosen session. Bottom: one button per agent (+ shows more rows).
+     state/ui.txt = the light, the bar and where the picture is; state/chat.txt = the sessions and the history; all written by ops/voice_ear.c. The picture is kept outside the house (the data folder, sprites/office.raw): it holds private art. -->
+<window label="voice" class="voice-light-pal database-window managed user-resizable footer-grow" vars="state/ui.txt state/chat.txt">
   <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
   <page name="main">
-    <sidebar id="rail" class="vl-rail sidebar"/>
-    <panel id="vl-panel" class="vl-panel">
-      <row class="toolbar vl-row"><item id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" action="void"/></row>
-      <scrolllist>
-        <repeat count="${msgs_count}" bind="msg">
-          <text id="m${msg.#}" class="${msg.class}" label="${msg.text}"/>
+    <tabbar id="top" class="vl-top">
+      <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void"/>
+    </tabbar>
+    <sidebar id="rail" class="vl-rail sidebar">
+      <text id="sh" class="vs-head" label="SESSIONS"/>
+      <scrolllist class="from-top">
+        <repeat count="${n_sess}" bind="sess">
+          <item id="s${sess.#}" class="${sess.class}" label="${sess.label}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' pick ${sess.id}"/>
         </repeat>
       </scrolllist>
+    </sidebar>
+    <panel id="vl-panel" class="vl-panel">
+      <canvas id="office" class="vo-office" sprite="${canvas_raw}"/>
+      <row id="vl-chat" class="canvas-overlay-right ov-pin ov-scroll vl-chat">
+        <text class="vs-head ov-line" label="CHAT"/>
+        <repeat count="${msgs_count}" bind="msg">
+          <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}"/>
+        </repeat>
+      </row>
     </panel>
+    <footer id="agentbar" class="vl-footer" show="${n_agt}">
+      <repeat count="${n_agt}" bind="agt">
+        <item id="a${agt.#}" class="vl-agt" label="${agt.label}" action="void"/>
+      </repeat>
+    </footer>
   </page>
 </window>
