@@ -28,6 +28,9 @@ Rahweh and Maxine are boyfriend and girlfriend, and give each other space. Moods
 - When free, works on its own model: the house `llama2.c` reuse (readable weights, FSM and reinforcement from harness verdicts), handing work to the Windows machine when that helps.
 - If Rahweh or Maxine get stuck waiting, they may ask QLU to make a fix by attrition. The result is a patch for game-lead to judge, never a commit.
 
+## Robot test bots (🤖)
+QLU builds reusable in-house bots that playtest automatically, using the house's state machines and tools (starting from `@.apps/bots`, the harness and the FSM docs), and keeps improving them without being asked. Each has a harness case that can fail. Rahweh and Maxine use and ask for them; game-lead decides which patches go in.
+
 ## Quarterly zine: "Tear-It Up~Zine"
 At each company quarter close: a **cover image** and an **mp4**, like a magazine issue, narrated by Rahweh and Maxine with their faces. Their opinions of the games, the community, the platform and how fast bugs get fixed; highlights of their talks; wins and screen captures. Each issue should look better than the last. **It is saved, never posted**: JB publishes.
 
