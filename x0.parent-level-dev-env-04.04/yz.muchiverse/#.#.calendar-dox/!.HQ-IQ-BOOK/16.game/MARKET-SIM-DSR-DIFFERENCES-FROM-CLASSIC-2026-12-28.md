@@ -10,14 +10,14 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
 | 5 | Taxes on capital: wealth, shares, carbon and holding company are in, at level 4 only, with our rule for when. Oil windfall and health care are not (no oil, drug or care companies). Our small-company exemption is 100.00, not 10 M | watched, help file |
 | 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
-| 7 | Chart is a text report; the classic opens a window with monthly high-low bars | 16.game rules note |
-| 8 | No Stock Symbol box with Go, no "Controlled By" line, no Industry Group list on the desk | pictures of the desk |
+| 7 | The chart window is built from one written note (own window, monthly high-low bars, five years, price now, CLOSE). Its colours, size, axis numbers and close marks are ours: NOT yet compared with the classic on screen | 16.game rules note |
+| 8 | No Industry Group list on the desk. The Stock Symbol box has its Go button under it, not beside it (the shared renderer makes a button beside a text box an 18 pixel square). Line of Credit is yours; whose the classic shows is not checked | pictures of the desk |
 | 9 | Prices are not clickable for a chart | help file |
 | 10 | No Currency setting | help file |
 | 11 | Borrow and Repay Loan also sit on the desk; the classic keeps them under Misc. Menu | pictures |
 | 12 | "Watch List" and "Streaming Stock Quotes" are worded and laid out our way | pictures |
 | 13 | File menu has no greyed-out rows or separators; the Companies menu is ours | pictures |
-| 14 | A click is sometimes missed (twice in 139, both worked when clicked again); cause not found | click test |
+| 14 | A click was reported as missed three times in about 310, and every one worked when clicked again. The third had in fact been taken and only the test tool read the window too early; the first two are not explained | click test |
 
 Fixed on 2026-12-28 and wrongly absent from this list before: the top menus did not drop down, menus and reports replaced the headlines
 instead of opening a window, and Select Player opened a menu instead of switching. The owner found the first two by clicking. Cause and

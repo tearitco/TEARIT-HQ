@@ -133,14 +133,19 @@
 <item label="Desk Street Raider HELP" class="dropdown-child ${sz} btn-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
 <item label="About" class="dropdown-child ${sz} btn-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-about'"/>
 </panel>
-<sidebar id="box-active${zi}" class="box-${th}">
+<panel id="box-active${zi}" class="box-${th}">
 <text label="Active Entity Selected" class="block-title ${sz} title-${th}"/>
 <text label="${act_0}" class="${sz} ink-${th}"/>
+<row class="toolbar ${tc}">
+<cli_io id="sym${act_tick}${zi}" target_id="symbol" rows="1" label="Symbol ${act_tick} " class="top ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'symbol'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Go" class="w1 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'symbol'"/>
+</row>
 <text label="${act_1}" class="${sz} ink-${th}"/>
 <text label="${act_2}" class="${sz} ink-${th}"/>
-<text label="${act_3}" class="${sz} ink-${th}"/>
-<text label="Line of credit   ${room}" class="${sz} ink-${th}"/>
-</sidebar>
+<text label="Line of Credit   ${room}" class="${sz} ink-${th}"/>
+</panel>
 <panel id="box-research${zi}" class="box-${th}">
 <text label="Research Menus and Tools" class="block-title ${sz} title-${th}"/>
 <row class="toolbar ${tc}">
@@ -190,7 +195,7 @@
 <item label="Chart" class="w1 gold ${sz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-chart'"/>
 </row>
 </panel>
-<panel id="box-balance${zi}" class="box-${th}">
+<sidebar id="box-balance${zi}" class="box-${th}">
 <text label="My Balance Sheet" class="block-title ${sz} title-${th}"/>
 <text label="Cash   ${cash}" class="${sz} ink-${th}"/>
 <text label="Other assets   ${holdings}" class="${sz} ink-${th}"/>
@@ -200,7 +205,7 @@
 <text label="Less options sold   ${shortopts}" class="sell ${sz} sell-${th}"/>
 </repeat>
 <text label="Net worth   ${worth}" class="${sz} ink-${th}"/>
-</panel>
+</sidebar>
 <panel id="box-news${zi}" class="newsbox box-${th} newsbox-${th}">
 <text label="FINANCIAL NEWS HEADLINES" class="headline ${sz} ink-${th}"/>
 <repeat count="${n_head}" bind="head">

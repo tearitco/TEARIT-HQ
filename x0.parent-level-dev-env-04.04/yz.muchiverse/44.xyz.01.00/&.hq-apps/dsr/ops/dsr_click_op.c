@@ -30,7 +30,7 @@ static char *slurp(const char *p) {
 static int same_path(const char *a, const char *b) { for (; *a && *b; a++, b++) { char x = *a == '\\' ? '/' : *a, y = *b == '\\' ? '/' : *b; if (x != y) return 0; } return (*a == 0 || *a == '\r' || *a == '\n') && *b == 0; }
 /* the newest window showing <page> of this folder, from the renderer's own receipts */
 static int find_pid(const char *page) {
-    char dir[PB], p[PB * 2], want[PB * 2]; snprintf(dir, sizeof dir, "%s/#.desktop/ascii_frames", house); snprintf(want, sizeof want, "%s/state/ui.txt", pkg);
+    char dir[PB], p[PB * 2], want[PB * 2]; snprintf(dir, sizeof dir, "%s/#.desktop/ascii_frames", house); snprintf(want, sizeof want, "%s/state/%s", pkg, strstr(page, "popup") ? "pop_ui.txt" : "ui.txt");
     DIR *d = opendir(dir); struct dirent *e; int best = 0; long long at = 0;
     while (d && (e = readdir(d))) {
         int id = 0, n = 0; if (sscanf(e->d_name, "%d.receipt.pdl%n", &id, &n) != 1 || !n || e->d_name[n]) continue;
@@ -83,10 +83,11 @@ static void first_new(const char *a, const char *b, char *o, size_t sz) {
     char l[400]; o[0] = 0;
     for (const char *q = b; *q;) { size_t n = strcspn(q, "\n"); if (n && n < sizeof l) { memcpy(l, q, n); l[n] = 0; if (!strstr(a, l)) { char *t = l + strspn(l, " []^>0123456789."); snprintf(o, sz, "%.90s", t); o[strcspn(o, "\r|")] = 0; return; } } q += n; if (*q) q++; }
 }
+static long ledger_len(void) { char p[PB * 2]; snprintf(p, sizeof p, "%s/state/ledger.txt", pkg); FILE *f = fopen(p, "rb"); if (!f) return 0; fseek(f, 0, SEEK_END); long n = ftell(f); fclose(f); return n; }
 /* Click once and wait up to about 3 seconds. A change on the desk is only provisional: the popup needs about half a second, so keep
  * looking 1.6 s more before calling it a change (the first version of this tool called every popup a change). */
 static const char *press(int desk, int win, const Item *t, char *seen, size_t sz) {
-    int pop = find_pid("popup.xhtpm"), was = shown(pop); char *a = words(desk), *b = words(pop); const char *kind = "NOTHING"; seen[0] = 0;
+    int pop = find_pid("popup.xhtpm"), was = shown(pop); char *a = words(desk), *b = words(pop); const char *kind = "NOTHING"; seen[0] = 0; long rows = ledger_len();
     click(win, t);
     int left = 40, spent = 0;      /* 3 s is normal; up to 8 s so a busy computer is reported as SLOW, not as a dead button */
     while (left-- > 0 && (!strcmp(kind, "NOTHING") || !strcmp(kind, "change"))) {
@@ -98,6 +99,7 @@ static const char *press(int desk, int win, const Item *t, char *seen, size_t sz
         free(c); free(d);
     }
     if (spent > 23 && strcmp(kind, "NOTHING")) { size_t k = strlen(seen); snprintf(seen + k, sz - k, " (SLOW: %d.%d s)", spent / 5, spent % 5 * 2); }
+    if (!strcmp(kind, "NOTHING") && ledger_len() > rows) snprintf(seen, sz, "(the game did take the click; the window's text did not follow in 8 s)");      /* a late picture, not a dead button */
     free(a); free(b); return kind;
 }
 static void settle(int desk) {      /* back to a desk with nothing open */

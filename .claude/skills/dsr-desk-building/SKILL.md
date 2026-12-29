@@ -48,3 +48,10 @@ Test every change with the `dsr-test-coverage` skill before reporting it ready.
 - The popup is its own renderer process: its pid is a child of `dsr_manager`, and its relay file is its own. Text looks too big for the first 3 to 5 seconds after a renderer starts; that is why the popup is kept hidden and not restarted.
 
 - Before building or changing a control, write down how the reference game OPENS it (dropdown, own window, or no window) in `tests/opens.pdl`, from a picture. Same words on the button is not the same control. Then run `dsr_click_op` (see `dsr-test-coverage`).
+
+## Page layout facts (seen 2026-12-28)
+- A `<canvas>` picture must have the exact pixel size of its box (panel minus 12 each way, never under 64 high). Any other shape is scaled to cover and cropped at both ends: that hid the newest months of the desk chart at the small size for four days. Look at the picture with 3 months and with 60.
+- `canvas_raw` is one value per window. A second window with its own picture needs its own vars file (`state/pop_ui.txt`).
+- A page needs at least one `<sidebar>`; with panels only, the desk shrank to a title bar.
+- A `<cli_io>` goes to the bottom of its box unless it has class `top`. A button in the same row becomes an 18 pixel square; give it its own row.
+- `show="${var}"` drops a whole panel, so a box can exist for one report only.

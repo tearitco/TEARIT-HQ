@@ -6,7 +6,7 @@
 
 sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-color: #c8b400; padding: 6px; }
 #box-banner       { width: 1320px; height: 90px; }
-#box-chart        { width: 1320px; height: 72px; padding: 2px; }
+#box-chart        { width: 1320px; height: 76px; padding: 2px; }
 #chart            { width: 1316px; height: 68px; }
 #box-active       { width: 300px; height: 205px; }
 #box-research     { width: 410px; height: 205px; }
@@ -15,9 +15,9 @@ sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-co
 #box-balance      { width: 300px; height: 230px; }
 #box-news         { width: 706px; height: 230px; }
 #box-quotes       { width: 314px; height: 230px; }
-#box-prices       { width: 300px; height: 200px; }
-#box-search       { width: 820px; height: 200px; }
-#box-watch        { width: 200px; height: 200px; }
+#box-prices       { width: 300px; height: 196px; }
+#box-search       { width: 820px; height: 196px; }
+#box-watch        { width: 200px; height: 196px; }
 .w1 { width: 186px; }
 .w3 { width: 198px; }
 .w4 { width: 170px; }
@@ -47,7 +47,7 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 /* the mid size (owner 2026-12-24): about a quarter smaller; the "Smaller" / "Bigger" button snaps between the two */
 .dsr-toym          { width: 1005px; height: 640px; }
 #box-bannerm       { width: 985px; height: 66px; }
-#box-chartm        { width: 985px; height: 56px; padding: 2px; }
+#box-chartm        { width: 985px; height: 76px; padding: 2px; }
 #chartm            { width: 981px; height: 52px; }
 #box-activem       { width: 225px; height: 150px; }
 #box-researchm     { width: 307px; height: 150px; }
@@ -56,9 +56,9 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-balancem      { width: 225px; height: 170px; }
 #box-newsm         { width: 525px; height: 170px; }
 #box-quotesm       { width: 235px; height: 170px; }
-#box-pricesm       { width: 225px; height: 160px; }
-#box-searchm       { width: 614px; height: 160px; }
-#box-watchm        { width: 146px; height: 160px; }
+#box-pricesm       { width: 225px; height: 140px; }
+#box-searchm       { width: 614px; height: 140px; }
+#box-watchm        { width: 146px; height: 140px; }
 .mid { font-family: px-Segoe UI; font-size: 16px; }
 
 .newsbox { background-color: #ffffff; }
@@ -97,7 +97,7 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .dsr-toyL          { width: 1340px; height: 898px; }
 #box-chartL        { width: 1320px; height: 140px; padding: 2px; }
 #chartL            { width: 1316px; height: 136px; }
-.dsr-toymL         { width: 1005px; height: 692px; }
+.dsr-toymL         { width: 1005px; height: 672px; }
 #box-chartmL       { width: 985px; height: 108px; padding: 2px; }
 #chartmL           { width: 981px; height: 104px; }
 /* Settings: the long names keep their full wording beside a short one */
@@ -112,3 +112,16 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-poptextm { width: 529px; height: 170px; }
 #box-pop   { width: 706px; height: 420px; }
 #box-popm  { width: 529px; height: 310px; }
+/* the chart window: the picture on top, words and CLOSE below; Stock Chart Size: Large gives the picture more room */
+#box-pc        { width: 706px; height: 400px; }
+#box-pcL       { width: 706px; height: 470px; }
+#box-pcm       { width: 529px; height: 280px; }
+#box-pcmL      { width: 529px; height: 330px; }
+#box-poptextc  { width: 706px; height: 110px; }
+#box-poptextcL { width: 706px; height: 100px; }
+#box-poptextmc  { width: 529px; height: 90px; }
+#box-poptextmcL { width: 529px; height: 80px; }
+#box-popc   { width: 706px; height: 120px; }
+#box-popcL  { width: 706px; height: 60px; }
+#box-popmc  { width: 529px; height: 90px; }
+#box-popmcL { width: 529px; height: 50px; }

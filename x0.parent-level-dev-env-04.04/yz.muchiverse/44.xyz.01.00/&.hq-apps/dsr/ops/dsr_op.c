@@ -11,6 +11,17 @@ static long long dsr_typedval(const char *v) {
     while (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n') v++;
     return any && !*v ? n : 0;
 }
+/* the Stock Symbol box: Enter hands the typed text over; Go reads what stands in the box from the window's own file. clear = empty the box */
+static void dsr_boxtext(const char *pkg, const char *key, char *out, size_t cap, int clear) {
+    char p[4200], ln[300], keep[4096]; size_t n = 0, lk = strlen(key); out[0] = 0; keep[0] = 0;
+    snprintf(p, sizeof p, "%s/cli_io_state.txt", pkg); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) {
+        if (!strncmp(ln, key, lk) && ln[lk] == '=') { ln[strcspn(ln, "\r\n")] = 0; snprintf(out, cap, "%s", ln + lk + 1); }
+        else if (n + strlen(ln) < sizeof keep) n += (size_t)snprintf(keep + n, sizeof keep - n, "%s", ln);
+    }
+    fclose(f);
+    if (clear && (f = fopen(p, "w"))) { fputs(keep, f); fclose(f); }
+}
 static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++) if (v[k] == now) return v[(k + 1) % n]; return v[0]; }
 
 #include "dsr_clock.h"
@@ -32,7 +43,7 @@ static void clock_sync(const char *pkg, long long real_ms, int fresh) {
     const char *del[] = {root, "del", "dsrclock", 0}, *mk[] = {root, "new", "dsrclock", "user", "market desk", 0};
     const char *step0[] = {root, "step", "0", 0};
     if (fresh) dsr_run(bin, del, 0, 0);
-    Dsr d; if (!dsr_load(pkg, &d)) return;
+    static Dsr d; if (!dsr_load(pkg, &d)) return;
     long long have = d.month * 30 + d.day, at = 0;
     if (!(f = fopen(state, "r"))) {
         dsr_run(bin, mk, 0, 0);
@@ -91,7 +102,7 @@ static void saves_dir(const char *pkg, char *out, size_t sz) {
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: dsr_op next|cheap|buy|sell|borrow|repay|month|new|size|show <toy dir>\n"); return 2; }
-    const char *verb = argv[1], *pkg = argv[2]; Dsr d; char row[900], path[4096]; const char *why = NULL;
+    const char *verb = argv[1], *pkg = argv[2]; static Dsr d; char row[900], path[4096]; const char *why = NULL;
     if (!dsr_load(pkg, &d)) { fprintf(stderr, "dsr_op: no companies in %s/companies.pdl\n", pkg); return 1; }
     DsrCo *c = &d.co[d.pick];
     if (!strcmp(verb, "show")) {
@@ -380,6 +391,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(k, "growth")) v = dsr_after(c->growth, grows, 7);
         else { fprintf(stderr, "dsr_op: unknown setting %s\n", k); return 2; }
         if (!why) snprintf(row, sizeof(row), "MGT|%s|%s|%d", c->tick, key, v);
+    }
+    else if (!strcmp(verb, "symbol")) {      /* Stock Symbol and Go: symbol <toy> <house> [typed] */
+        char t[64], sym[12]; int n = 0; static char no[96]; snprintf(t, sizeof t, "%s", argc > 4 ? argv[4] : ""); if (argc <= 4) dsr_boxtext(pkg, "symbol", t, sizeof t, 0);
+        for (const char *p = t; *p && n < 11; p++) if (*p > ' ' && *p < 127 && *p != '|') sym[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
+        sym[n] = 0; int at = n ? dsr_find(&d, sym) : -1;
+        if (!n) why = "Type a stock symbol first, then Go.";
+        else if (at < 0 || !d.co[at].shares) { snprintf(no, sizeof no, "No company found with stock symbol %s.", sym); why = no; }
+        else { snprintf(row, sizeof(row), "PICK|%s", sym); dsr_boxtext(pkg, "symbol", t, sizeof t, 1); }
     }
     else if (!strncmp(verb, "pick-", 5)) { if (dsr_find(&d, verb + 5) < 0) why = "No such company."; else snprintf(row, sizeof(row), "PICK|%s", verb + 5); }      /* from the Sell Stock list */
     else if (!strcmp(verb, "watch")) snprintf(row, sizeof(row), "WATCH|%s", c->tick);      /* Add or Delete: the company on screen */

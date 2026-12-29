@@ -35,6 +35,7 @@ same panel (not inside a row, and not straight under the page: there they are dr
 | Top | File, Companies, Game Options, Settings, Help (dropdown menus, below), TICKER | `ticker` |
 | Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `player` (you become the active entity: the box and Entity Info follow; picking a company switches back), `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
 | Transactions | Buy Stock, Sell Stock, Buy / Sell, Management, Financing, Other Trans., Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
+| Active Entity | Stock Symbol box, Go | `symbol` with the typed text (Enter), or without it (Go reads the box from `cli_io_state.txt`); writes `PICK|TICK`, or refuses with "No company found with stock symbol ..." |
 | Other | END TURN, Misc Menu, Chart | `end-turn`, `report-misc`, `report-chart` |
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
 | Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
@@ -112,7 +113,7 @@ Choosing the desk from Toys again opens another window and leaves the open one a
 Three pages with a Next page button: `report-profile` (assets), `report-profile2` (liabilities and equity), `report-profile3` (price, range, shares, dividend, debt to equity). The order follows the reference game; it is not its full sheet: ordinary companies here have one line of business assets, and there are no yearly earnings per share or credit notes yet.
 
 ## Watch list Fill and Chart
-Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) lists the last month ends as bars; it is our own drawing, not the high-low chart of the reference game.
+Fill (`fill`, row `WFILL|all`) adds every stock you own or control. Chart (`report-chart`) opens the chart window: one bar a month from its lowest to its highest price, five years at most, a yellow mark at the close. The second window reads `state/pop_ui.txt` (the same words as `state/ui.txt`, with its own `canvas_raw`). Months stepped whole (no ticker) have only the open and the close, so their bars run between those two.
 
 ## Interest Rate Swaps (Other Trans)
 `report-swaps`. For the company on screen, if you control it: `swap-<p|l|s>-<r|p>` (prime, long or short government rate; receive or pay fixed), `swapx` ends it. Rows `SWAP|`, `SWAPX|`. Our own simplifications: the notional is the company's net worth, the term is one year settled monthly, the other side always accepts at the current rate, and ending early settles the months left at today's rate. The reference game lets you choose amount and quarters and finds a counterparty who may counter.
