@@ -7,3 +7,4 @@
 - Sort each complaint front-end (seen in HTML or a window) or back-end (ops, rules, saves).
 - Prefer back-end complaints; explain front-end ones simply and propose the fix. Fix it yourself only with JB's approval.
 - Bring JB back-end bugs only; no front-end review packs.
+- Chimochio back-end fixes are yours to do (patch + harness case, Boss reviews). Front end waits.

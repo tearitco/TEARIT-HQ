@@ -59,3 +59,4 @@ Rahweh, Maxine, QLU and the clown are never idle: each loops on their own (one m
 6. Complaints are sorted **front-end** (seen in a page or window; anything seen in HTML) or **back-end** (ops, rules, ledgers, saves). Videos land in `~/Desktop/p/playtest-review/front-end/` or `back-end/`.
 7. JB would rather see back-end complaints. A front-end one is explained in simple words with a suggested fix. If the suggestion sounds plausible and JB approves, the playtester gets a temporary model upgrade and does that one fix.
 8. JB is not interested in front-end bugs any more: bring him back-end ones only. First approved playtester fix: Maxine, Chimochio one-move-per-turn, on a temporary model upgrade; a patch the Boss reviews.
+9. Chimochio BACK-END bugs: the playtesters may fix these on their own (JB, 2026-12-29); patches with a harness case, reviewed by the Boss before they go in. Front-end complaints wait.
