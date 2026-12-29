@@ -84,7 +84,7 @@ static void series(unsigned char *px, const long long *v, int n, long long lo, l
     }
 }
 static void draw_chart(const char *pkg, const DsrCo *c, char *out, size_t out_sz) {
-    static unsigned char px[1308 * 128 * 4]; static int turn;
+    static unsigned char px[1386 * 122 * 4]; static int turn;
     char path[PB], rc[PB]; long long lo = c->hp[0], hi = c->hp[0];
     for (int i = 0; i < c->nh; i++) {
         if (c->hp[i] < lo) lo = c->hp[i];
@@ -717,24 +717,42 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
 
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
 static char pop_head[32]; static char pop_report[64]; static int pop_small, pop_big;      /* what the second window should show now ("" = closed) */
+/* cents as millions with two decimals, the way the reference desk writes money on its balance sheet */
+static const char *mil(long long cents) {
+    static char b[6][32]; static int k; char *o = b[k = (k + 1) % 6], whole[24];
+    long long h = (llabs(cents) + 500000) / 1000000; snprintf(whole, sizeof whole, "%lld", h / 100);
+    int n = (int)strlen(whole), j = 0; if (cents < 0 && h) o[j++] = '-';
+    for (int i = 0; i < n; i++) { if (i && (n - i) % 3 == 0) o[j++] = ','; o[j++] = whole[i]; }
+    snprintf(o + j, 32 - j, ".%02lld", h % 100); return o;
+}
+static const char *longdate(long long month, int day) {
+    static const char *const m[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+    static char b[2][48]; static int k; k ^= 1; snprintf(b[k], sizeof b[k], "%s %d, %lld", m[month % 12], day, 2027 + month / 12); return b[k];
+}
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
     if (!dsr_load(pkg, &d)) return;
     clk_on = d.on; clk_speed = d.speed; clk_day = d.day; clk_month = d.month;
     const DsrCo *c = &d.co[d.pick];
-    size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\nroom=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)), money(d.who ? dsr_room(&d) : dsr_coroom(&d, c)));
+    size_t off = (size_t)snprintf(body, sizeof(body), "month=%lld\ncash=%s\ndebt=%s\nworth=%s\n", d.month, money(d.cash), money(d.debt), money(dsr_worth(&d)));
+    {   long long cr = d.who ? dsr_room(&d) : dsr_coroom(&d, c), so = dsr_shortopts(&d), w = dsr_worth(&d);
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "room=%s%s\n", cr > 0 ? mil(cr) : "Zero", cr > 0 ? " M." : "");
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "m_cash=%s\nm_other=%s\nm_assets=%s\nm_debt=%s\nm_worth=%s\n", mil(d.cash), mil(w + d.debt + so - d.cash), mil(w + d.debt + so), mil(-(d.debt + so)), mil(w)); }
     {
         long long held = 0, sum = 0; int cheap = 0; char tape[400]; size_t t = 0; tape[0] = 0;
         for (int i = 0; i < d.n; i++) {
             held += d.co[i].held * d.co[i].price; sum += d.co[i].book ? d.co[i].price * 100 / d.co[i].book : 0; cheap += dsr_cheap(&d, &d.co[i]);
-            if (t < sizeof(tape) - 40 && !(d.mid && t > 92)) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s  ", d.co[i].tick, money(d.co[i].price));      /* one line at the small size */
+            if (t < sizeof(tape) - 40 && t <= (d.mid ? 66u : 84u)) t += (size_t)snprintf(tape + t, sizeof(tape) - t, "%s %s  ", d.co[i].tick, money(d.co[i].price));      /* one line at the small size */
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_so=%d\nshortopts=%s\n", dsr_shortopts(&d) > 0, money(dsr_shortopts(&d)));
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(dsr_worth(&d) + d.debt + dsr_shortopts(&d) - d.cash), money(dsr_worth(&d) + d.debt + dsr_shortopts(&d)),      /* everything you own: shares, goods, bonds, options, advances */ d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "sz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "dz=%s\nsz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "big", d.mid ? "mid" : "", d.mid ? "m" : "", d.mid ? "" : "tall-cells", d.mid ? "Bigger" : "Smaller");
     { static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; int mon = (int)(d.month % 12), day = d.day + 1 > len[mon] ? len[mon] : d.day + 1;      /* calendar months, from the ledger */
-      off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%lld-%02d-%02d\n", 2027 + d.month / 12, mon + 1, day); }
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%lld-%02d-%02d\n", 2027 + d.month / 12, mon + 1, day);
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "dt_line=Date: %s", longdate(d.month, day));
+      if (d.years > 0) off += (size_t)snprintf(body + off, sizeof(body) - off, " - Ends in %lld", 2027 + (long long)d.years);
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "\nearn_line=Next Earnings Release: %s\n", dsr_gameover(&d) ? "N/A" : longdate((d.month / 3 + 1) * 3, 1)); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 && !d.out ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ay=%d\nay_act=%s%s-%lld\nshow_bv=%d\nshow_bm=%d\n", !strncmp(d.report, "ask", 3), d.report[3] == 'b' ? "buy" : "sell", !strncmp(d.report, "ask", 3) && d.report[4] == 'n' ? "n" : "", !strncmp(d.report, "ask", 3) ? atoll(d.report + 4 + (d.report[4] == 'n')) : 0LL, !strcmp(d.report, "bid") && d.bid_co, !strcmp(d.report, "misc") && d.bid_co);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
@@ -879,6 +897,8 @@ static void publish(const char *pkg) {
     /* the Active Entity box: the company, or you after Select Player */
     if (d.who) off += (size_t)snprintf(body + off, sizeof(body) - off, "act_0=You  (Player)\nact_1=Cash   %s\nact_2=Net worth   %s\nact_tick=-\n", money(d.cash), money(dsr_worth(&d)));
     else off += (size_t)snprintf(body + off, sizeof(body) - off, "act_0=%s\nact_1=Stock Price   %s\nact_2=Controlled By   %s\nact_tick=%s\n", d.out ? "... OUT ..." : c->name, money(c->price), controller(&d, c), d.out ? "-" : c->tick);
+    if (d.who) off += (size_t)snprintf(body + off, sizeof(body) - off, "act_v1=N/A\nact_v2=N/A\n");
+    else off += (size_t)snprintf(body + off, sizeof(body) - off, "act_v1=%s\nact_v2=%s\n", money(c->price), controller(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\nshow_pl=%d\n", !strcmp(d.report, "entity"), !strcmp(d.report, "player"));
     {      /* the Settings switches and AutoPilot */
         static const char *const firm[3] = {"Cheap", "Average", "Expensive"};
@@ -890,7 +910,7 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
     off += (size_t)snprintf(body + off, sizeof(body) - off, "prev_tick=%s\n", d.co[d.prev >= 0 && d.prev < d.n ? d.prev : 0].tick);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7) && c->kind != 3, !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB]; static char popchart[PB];
-    chart_w = d.mid ? 973 : 1308; chart_h = !d.set[SET_BIGCHART] ? 64 : d.mid ? 96 : 128;
+    chart_w = d.mid ? 1108 : 1386; chart_h = d.mid ? 97 : 122;
     off += (size_t)snprintf(body + off, sizeof(body) - off, "zc=%s\n", d.set[SET_BIGCHART] ? "L" : "");
     draw_chart(pkg, c, chart, sizeof(chart));
     int hk = histno(&d), is_ch = is_chart(&d); popchart[0] = 0;
@@ -912,15 +932,15 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), d.out ? "... OUT ..." : c->name, d.out ? "-" : c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
-    int list[16], nq = 0;      /* the quote box: the watch list, or while it is empty the picked company and the five after it */
-    for (int i = 0; i < d.n && nq < 16; i++) if (d.co[i].watched) list[nq++] = i;
-    if (!nq) for (nq = 0; nq < (d.n < 6 ? d.n : 6); nq++) list[nq] = (d.pick + nq) % d.n;
+    int list[13], nq = 0;      /* the quote box: the watch list, or while it is empty the picked company and the five after it */
+    for (int i = 0; i < d.n && nq < 13; i++) if (d.co[i].watched) list[nq++] = i;
+    if (!nq) for (nq = 0; nq < (d.n < 13 ? d.n : 13); nq++) list[nq] = (d.pick + nq) % d.n;
     if (d.out) nq = 0;
-    if (d.out) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=1\nquo_0_row=YOU ARE BANKRUPT!\n");
+    if (d.out) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=1\nquo_0_name=YOU ARE BANKRUPT!\nquo_0_px=\nquo_0_c=down\n");
     else off += (size_t)snprintf(body + off, sizeof(body) - off, "n_quotes=%d\n", nq);
     for (int i = 0; i < nq && off < sizeof(body) - 256; i++) {
         const DsrCo *m = &d.co[list[i]];
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_row=%s%s %s %s\n", i, list[i] == d.pick ? "> " : "", m->tick, money(m->price), m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "");
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "quo_%d_name=%s%.20s\nquo_%d_px=%s\nquo_%d_c=%s\n", i, list[i] == d.pick ? "> " : "", m->name, i, money(m->price), i, m->price > m->last_price ? "up" : m->price < m->last_price ? "down" : "flat");
     }
     for (int i = 0; i < d.n && off < sizeof(body) - 256; i++) {
         const DsrCo *m = &d.co[i];

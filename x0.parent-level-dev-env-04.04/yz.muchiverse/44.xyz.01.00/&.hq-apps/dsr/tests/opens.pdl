@@ -2,7 +2,6 @@
 # nobody can add one without first finding out how it should open. OPENS | label start | dropdown, popup or change | how known
 # File numbers are pictures in the menu archive of 2026-12-24 (see the wsr-reference-game skill). "ours" = not in the reference game.
 OPENS | File | dropdown | 02
-OPENS | Companies | dropdown | ours
 OPENS | Game Options | dropdown | g6-game-options
 OPENS | Settings | dropdown | g6-settings
 OPENS | Help | dropdown | menu text in the program; no picture
@@ -19,9 +18,7 @@ OPENS | Buy / Sell | popup | 06
 OPENS | Management | popup | 15
 OPENS | Financing | popup | 14
 OPENS | Other Trans. | popup | 21
-OPENS | Borrow | popup | ours on the desk; under Misc. Menu in the reference game
-OPENS | Repay Loan | popup | ours on the desk; under Misc. Menu in the reference game
-OPENS | END TURN | change | help file
+OPENS | End Turn | change | help file
 OPENS | Misc Menu | popup | g6-comcast-misc
 OPENS | Chart | popup | 16.game rules note: its own window
 OPENS | Research Report | popup | 31
