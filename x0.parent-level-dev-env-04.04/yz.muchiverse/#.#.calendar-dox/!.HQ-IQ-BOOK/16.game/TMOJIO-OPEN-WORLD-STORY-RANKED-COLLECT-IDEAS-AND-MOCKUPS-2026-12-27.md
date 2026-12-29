@@ -45,4 +45,10 @@ The public copy has no private paths, no story names and no quotes from the owne
 3. **Story mode and PvP mode.**
 4. **Shops:** the player is the MANAGER of the monsters, walks around between shops and buys things for them; or the monsters buy for themselves, from the shops or from each other, as they want to.
 Proposed order: level-ups, items (weapons, power-ups), coins and shops, match editor, story, PvP. Shops need items and coins first. For reuse, READ before building: `chim_market_op.c`, `chim_brain`/`chim_ai*_op.c`, `chim_ladder_op.c` in `@.apps/chimochio/ops`, `_shared-lib/khtpm_inventory.c`, the editor's coin shop.
-Open: do coins come from winning only? May a monster spend coins without asking its manager?
+Answered by the owner the same day (spoken): coins come from winning matches; monsters pick up items, enemies drop items; they get experience; they learn skills particular to their own race or class; they learn magic.
+And: monsters decide for themselves and rarely ask the player; the player can step in at any time they want.
+
+## The goal behind it (spoken by the owner, 2026-12-28)
+A voice-controlled game platform: the player has the same experience the owner has now (talk to a boss who runs workers), but with their own monster army; the monsters are trained or fed whenever they need it by local AI made in-house through attrition; it teaches people who do not code how to manage agents.
+In-house today: hearing (whisper tiny.en on the Mac, local fallback), speaking (Kokoro on the Mac, local fallback), the buddy's play (rules + scoring in `tmojio.c`, no model). Outside today: the thinking of the boss and the worker (Claude). On the Mac, unused for this: Ollama with small models (gemma3:270m, gemma3:1b, qwen2.5-coder and others).
+Proposed steps, each with a case that can fail: V1 a fixed command grammar ("leaf, go up two", "boop the skeleton") from the heard text to `tmojio_ctl` commands, no model; V2 every heard phrase and the command it became is kept as a row (the training data attrition needs); V3 a small local model only for phrases the grammar does not know, answering in the same fixed line, the rules still refuse what is illegal; V4 each monster keeps its own learned weights. The outside model stays a teacher and must graduate away.
