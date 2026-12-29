@@ -56,3 +56,4 @@ Rahweh, Maxine, QLU and the clown are never idle: each loops on their own (one m
 3. JB watches it. Only a typed yes puts the item into the game lead's `PLAYTEST-APPROVED.md`. Nothing else from a playtester is work.
 4. If their complaints keep proving valid, JB may drop the video step. That has not happened yet: keep it until he says so.
 5. Every new complaint video is opened in the house video editor for JB (`@.apps/media-vid-hq/button.sh run <file>`), and its narration played aloud (the editor has no sound), unless he says not to.
+6. Complaints are sorted **front-end** (seen in a page or window; anything seen in HTML) or **back-end** (ops, rules, ledgers, saves). Videos land in `~/Desktop/p/playtest-review/front-end/` or `back-end/`.

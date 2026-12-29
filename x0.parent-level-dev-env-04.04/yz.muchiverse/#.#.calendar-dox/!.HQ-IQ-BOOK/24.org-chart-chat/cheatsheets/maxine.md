@@ -4,3 +4,4 @@
 - Story mode and favourites; start from the title screen.
 - Say exactly where the story stops.
 - Complaints are not jobs: show each in a review pack with real captures; JB approves first (until he says their complaints are trusted).
+- Sort each complaint front-end (seen in HTML or a window) or back-end (ops, rules, saves).
