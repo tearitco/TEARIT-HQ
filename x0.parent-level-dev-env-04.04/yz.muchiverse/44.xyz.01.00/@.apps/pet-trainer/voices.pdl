@@ -101,3 +101,4 @@ ACCENT | russian | æ | ɛ | "bad" -> "bed"
 ACCENT | russian | ə | a | full vowels
 ACCENT | russian | oʊ | o | "go" without the glide
 ACCENT | russian | ŋ$ | nk | "-ing" ends hard
+KMAP | hazel-voice | bf_emma | en-gb
