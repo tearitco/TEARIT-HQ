@@ -96,6 +96,18 @@ static void put_feed(const char *buf) {
 }
 /* the right sidebar lines (gml_*, the chat gives way while the game is on) and the bottom button strip (gmbar_*): the shape earth_moth_driver and the civ feed use */
 static void add_text(const char *s) { char b[300]; snprintf(b, sizeof b, "gml_%d_text=%s\ngml_%d_cls=\n", nt_, s[0] ? s : " ", nt_); nt_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
+/* A SENTENCE goes on as many rows as it needs, SAY_COLS characters each, split at spaces. The board's side bar gives every text row ONE row of height, so a line the renderer wrapped by itself was painted over by the Voice button: "buddy's leaf" showed as glyph tops (JB 2026-12-28). 24 fits the 160 px bar (side_style.pdl pin_width). Team rows are short and stay whole. */
+#define SAY_COLS 24
+static void add_say(const char *s) {
+    while (*s) {
+        size_t i = 0, cut = 0; int cols = 0;
+        for (; s[i]; i++) { if (((unsigned char)s[i] & 0xC0) != 0x80 && ++cols > SAY_COLS) break; if (s[i] == ' ') cut = i; }   /* UTF-8: count characters, never cut inside one */
+        if (!s[i]) { add_text(s); return; }
+        if (s[i] == ' ' || !cut) cut = i;
+        char row[160]; snprintf(row, sizeof row, "%.*s", (int)cut, s); add_text(row);
+        for (s += cut; *s == ' '; s++) {}
+    }
+}
 static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "gmbar_%d_label=%s\ngmbar_%d_act='%s' %s '%s'\n", nb_, label, nb_, CTL, cmd, GDIR); nb_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
 static const char *CAP(const char *r);
 /* Whose monster: "Your flame" / "Buddy's leaf" (start = 1), "your flame" / "buddy's leaf" inside a sentence. Two results can be used in one message. */
@@ -147,19 +159,19 @@ static void publish(void) {
         if (tb_small) you[0] = bud[0] = al[0] = 0;
         snprintf(tb, sizeof tb, "tb_turn=%s  Round %d\ntb_you=%s\ntb_buddy=%s\ntb_acts=%s\n", over_ ? (winner_ == 0 ? "YOU WIN!" : "THE BUDDY WON") : (turn_ == 0 ? (auto_ ? "AUTO PLAY" : "YOUR TURN") : "BUDDY'S TURN"), round_, you, bud, al); strncat(OUT, tb, sizeof OUT - strlen(OUT) - 1);
     }
-    if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
+    if (!have_) { add_say("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
     else {
         add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); char pr[32] = ""; if (us[i].lv > 0 && lv_xp_ > 0) { if (us[i].lv >= lv_max_) snprintf(pr, sizeof pr, " (top)"); else snprintf(pr, sizeof pr, " (%d/%d)", us[i].xp % lv_xp_, lv_xp_); } snprintf(b, sizeof b, "%s%s %s%s%s", i == active_ ? "> " : "  ", us[i].role, h, lv_tag(&us[i]), pr); add_text(b); }
         add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_text(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
-        else if (!running() && !over_ && strcmp(msg, "Stopped: press Player > Play")) add_text("Stopped: press Player > Play");   /* not twice: msg may say the same */
-        if (!over_) add_text(auto_ ? "Auto play is on: your team plays itself. Click to step in" : "Right-click a Tmoji for Auto play");
+        else if (!running() && !over_ && strcmp(msg, "Stopped: press Player > Play")) add_say("Stopped: press Player > Play");   /* not twice: msg may say the same */
+        if (!over_) add_say(auto_ ? "Auto play is on: your team plays itself. Click to step in" : "Right-click a Tmoji for Auto play");
         if (!over_ && running()) add_btn(auto_ ? "Stop auto" : "Auto play", auto_ ? "auto_off" : "auto_on");
         add_btn("New game", "new"); }
     /* the side panel is scrolled to the BOTTOM: what the player must read goes LAST */
-    if (msg[0]) add_text(msg);
-    if (have_ && shout_[0]) add_text(shout_);
-    if (have_ && over_) add_text("Press New game to play again");   /* who won is in the turn box */
+    if (msg[0]) add_say(msg);
+    if (have_ && shout_[0]) add_say(shout_);
+    if (have_ && over_) add_say("Press New game to play again");   /* who won is in the turn box */
     add_btn(voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on");
     char c[96]; snprintf(c, sizeof c, "gm_nl=%d\ngmbar_n=%d\n", nt_, nb_); strncat(OUT, c, sizeof OUT - strlen(OUT) - 1);
     put_feed(OUT); dirty = 0;

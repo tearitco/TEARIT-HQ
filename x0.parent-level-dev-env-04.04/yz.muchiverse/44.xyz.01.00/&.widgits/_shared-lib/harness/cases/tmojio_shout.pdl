@@ -41,8 +41,9 @@ WRITE | ed/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=t
 WRITE | ed/state/world/switches.txt | running=1\n
 SPAWN | DRV | $T/book/ops/+x/tmojio_driver.+x | $HOUSE | $T/book | $T/ed
 SLEEP | 1500
-RUN | sh | -c | A="$T/ed/state/games/tmojio/action.txt"; for c in new take_0 boop_5; do echo $c >> "$A"; sleep 2; done; cat "$T/ed/state/feeds/tmojio/game_ui.txt"
+RUN | sh | -c | A="$T/ed/state/games/tmojio/action.txt"; for c in new take_0 boop_5; do echo $c >> "$A"; sleep 2; done; F="$T/ed/state/feeds/tmojio/game_ui.txt"; echo "side=$(sed -n 's/^gml_[0-9]*_text=//p' "$F" \p tr '\n' ' ')"; echo "toolong=$(sed -n 's/^gml_[0-9]*_text=//p' "$F" \p awk 'length($0) > 24' \p grep -c .)"
 EXPECT_OUT | FWOOMP! Your flame booped buddy's leaf | the-player-reads-the-shout
+EXPECT_OUT | toolong=0 | HAND-no-side-line-is-longer-than-24-so-the-bar-never-wraps-one
 RUN | sh | -c | A="$T/ed/state/games/tmojio/action.txt"; for c in take_3 boop_7; do echo $c >> "$A"; sleep 2; done; grep -cE '^BOOP' "$T/ed/state/games/tmojio/game/ledger.txt"; cat "$T/ed/state/feeds/tmojio/game_ui.txt"
 EXPECT_OUT | 2 | the-helper-boop-happened
 EXPECT_OUT_LACKS | booped | NEGATIVE-the-1-damage-boop-shows-no-shout-and-the-old-one-is-gone

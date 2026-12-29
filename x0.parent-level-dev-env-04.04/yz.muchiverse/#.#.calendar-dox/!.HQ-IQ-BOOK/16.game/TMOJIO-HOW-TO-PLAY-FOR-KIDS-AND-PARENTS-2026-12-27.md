@@ -24,7 +24,7 @@ A bubble pops and they lose a heart. 💔
 ### 5️⃣ Snack and nap 🍎💤
 **Snack** gives a heart back. 🐥 Helper gives **two**!
 **Nap** lets a friend rest and get a heart.
-If a friend has no hearts, they **fall asleep** 😴 for one round. Then they wake up. Nobody is out of the game. 💛
+If a friend has no hearts, they **fall asleep** 😴 for two of their team's turns. Then they wake up. Nobody is out of the game. 💛
 
 ## 🏁 How a turn goes
 1. It is your turn when your ring **glows** ✨.
