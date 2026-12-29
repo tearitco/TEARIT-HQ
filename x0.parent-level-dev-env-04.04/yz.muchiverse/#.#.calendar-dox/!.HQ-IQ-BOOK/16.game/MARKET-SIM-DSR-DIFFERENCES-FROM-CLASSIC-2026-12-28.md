@@ -19,7 +19,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 15 | At the bigger size the company name touches the Symbol box and the second line of ticker prices is cut. The small size is fine | pictures of the desk |
 | 16 | Line of Credit follows the active entity. For a company it is our rule, shown only: a company cannot borrow on it yet | watched |
 | 17 | A startup has no country step; after a bankruptcy there is no assessment box | pictures 33 to 39, 63 |
-| 18 | Diagram of Holdings is drawn with text lines, not coloured boxes and connecting lines | picture 69 |
+| 18 | Diagram of Holdings is drawn like the picture (2026-12-29), in one big window. Ours: more rows than one, "+N MORE" when they do not fit, and the words for a company that owns nothing. With the player active it still shows the last picked company; what the classic shows then was not watched | picture 69 |
 | 19 | Reports turn pages; the classic scrolls. A company is picked with the symbol button at the left, not by clicking the line | pictures 13, 22, 71 |
 | 20 | Notes, news and commentary are our own shorter words. There are no investment management contracts, so Who Owns What leaves that choice out | game text |
 | 21 | Each menu window has the classic's colour only in the Classic look; the other looks stay quiet on purpose | pictures |
@@ -50,7 +50,7 @@ save keeps its old rule); bankruptcy notice and story; Who Owns What asks which 
 the pictures; Management and Financing show only the player's own choices when the player is the active entity.
 
 ## Testing
-- 2026-12-29: 32 states, 11,286 presses, none bad; 245 clicks, one flagged (row 14); 724 checks in the written cases, all pass. The click run was made before the last layout changes (earnings buttons moved, report footer, Buy / Sell at the big size); Other Transactions and Buy / Sell were clicked again after the first two builds of them, the report footer was only photographed.
+- 2026-12-29: 32 states, 11,286 presses, none bad; 245 clicks, one flagged (row 14); 728 checks in the written cases, all pass. The click run was made before the last layout changes (earnings buttons moved, report footer, Buy / Sell at the big size); Other Transactions and Buy / Sell were clicked again after the first two builds of them, the report footer was only photographed.
 - Button sweep: every button from each prepared state.
 - 505 written cases (2026-12-28 evening).
 - After the gap build: every button from every state, 9,114 presses, none bad; 80 more random games, 12,000 moves, nothing found.

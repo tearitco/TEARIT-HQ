@@ -174,3 +174,4 @@ static int make_sheet(const Dsr *d, const char **title) {
     }
     return 1;
 }
+static void sheet_file(const char *pkg, const char *title) { char sp[PB]; snprintf(sp, sizeof sp, "%s/state/sheet.txt", pkg); FILE *sf = fopen(sp, "w"); if (sf) { fprintf(sf, "%s\n\n", title); for (int i = 0; i < nhd; i++) fprintf(sf, "%s\n", shd[i]); for (int i = 0; i < nsh; i++) fprintf(sf, "%-6s %s\n", sh[i].tick, sh[i].t); fclose(sf); } }

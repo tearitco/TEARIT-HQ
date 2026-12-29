@@ -267,3 +267,4 @@ Data: `events.pdl` (world news), `companies.pdl` rows `EVENTS`, `BIDS`, `BASE` (
 - Margin call: a game whose ledger begins `NEW|n|2` stops the turn and asks. Suppress Popups sells without asking. A ledger with `NEW|n` replays by the old rule, so old saves are unchanged.
 - Colours of the menu windows (Classic look only): `win_colour()` in `ops/dsr_manager.c`, rules `mc-` and `pn-` in `dsr.css`.
 - The renderer keeps 256 style rules a sheet and drops the rest without a word. `popup.css` therefore leaves out the part of `dsr.css` between PLACING BEGIN and PLACING END; a rule both windows need must stand before it.
+- Diagram of Holdings (`report-diagram`) is a picture: `draw_diagram()` in `ops/dsr_manager.c` paints it into the chart window. The same in words is in `state/sheet.txt`, for whoever cannot see it. `ptext()` now has the whole alphabet in capitals.

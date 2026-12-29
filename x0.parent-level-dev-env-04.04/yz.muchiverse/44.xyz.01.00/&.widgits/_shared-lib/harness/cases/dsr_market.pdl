@@ -3461,3 +3461,18 @@ EXPECT_HAS | state/pop_ui.txt | show_mgc=0 | a-person-has-only-elect-and-resign
 RUN | $T/op | report-finance | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | show_fc=0 | and-only-start-up-and-contribute
+
+CASE    | the-diagram-of-holdings-is-a-picture-with-the-same-in-words
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-diagram | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_ch=1 | it-opens-as-a-picture
+EXPECT_HAS | state/pop_ui.txt | Stock Holdings/Ownership Diagram for | it-has-the-original-name
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | there-is-nothing-to-trade-on-it
+EXPECT_HAS | state/sheet.txt | It holds no stock in other companies | the-same-is-written-in-words

@@ -113,8 +113,9 @@ static void pbox(int x, int y, int w, int h, int c) {
     for (int j = y < 0 ? 0 : y; j < y + h && j < ph; j++) for (int i = x < 0 ? 0 : x; i < x + w && i < pw; i++) { unsigned char *p = pf + (j * pw + i) * 4; p[0] = (unsigned char)(c >> 16); p[1] = (unsigned char)(c >> 8); p[2] = (unsigned char)c; p[3] = 255; }
 }
 static void ptext(int x, int y, const char *t, int c) {      /* 5 by 7, drawn double */
-    static const char set[] = "0123456789.,-%KMBYEAR"; static const unsigned char gl[21][7] = {{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{31,2,4,2,1,17,14},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},{0,0,0,0,0,12,12},{0,0,0,0,12,4,8},{0,0,0,31,0,0,0},
-        {24,25,2,4,8,19,3},{17,18,20,24,20,18,17},{17,27,21,21,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4},{31,16,16,30,16,16,31},{14,17,17,31,17,17,17},{30,17,17,30,20,18,17}};
+    static const char set[] = "0123456789.,-%KMBYEARCDFGHIJLNOPQSTUVWXZ:&'+/()"; static const unsigned char gl[][7] = {{14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{31,2,4,2,1,17,14},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},{0,0,0,0,0,12,12},{0,0,0,0,12,4,8},{0,0,0,31,0,0,0},
+        {24,25,2,4,8,19,3},{17,18,20,24,20,18,17},{17,27,21,21,17,17,17},{30,17,17,30,17,17,30},{17,17,10,4,4,4,4},{31,16,16,30,16,16,31},{14,17,17,31,17,17,17},{30,17,17,30,20,18,17},
+        {14,17,16,16,16,17,14},{30,17,17,17,17,17,30},{31,16,16,30,16,16,16},{14,17,16,23,17,17,15},{17,17,17,31,17,17,17},{14,4,4,4,4,4,14},{7,2,2,2,2,18,12},{16,16,16,16,16,16,31},{17,17,25,21,19,17,17},{14,17,17,17,17,17,14},{30,17,17,30,16,16,16},{14,17,17,17,21,18,13},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,21,10},{17,17,10,4,10,17,17},{31,1,2,4,8,16,31},{0,12,12,0,12,12,0},{12,18,20,8,21,18,13},{12,4,8,0,0,0,0},{0,4,4,31,4,4,0},{0,1,2,4,8,16,0},{2,4,8,8,8,4,2},{8,4,2,2,2,4,8}};
     for (; *t; t++, x += 12) { const char *q = strchr(set, *t); if (!q) continue; for (int j = 0; j < 7; j++) for (int i = 0; i < 5; i++) if (gl[q - set][j] >> (4 - i) & 1) pbox(x + i * 2, y + j * 2, 2, 2, c); }
 }
 /* the even step between two lines of the scale, in hundredths: the smallest that puts the highest value inside the first five of six steps */
@@ -149,6 +150,42 @@ static void draw_popchart(const char *pkg, const Dsr *d, const long long *hh, co
         if (m >= 0 && (m % 12 == 0 || i == from)) { char yr[12]; int left = (int)(12 - m % 12), room = nh - i < left ? nh - i : left, mid = x + (int)(room * gap / 2) - 23; snprintf(yr, sizeof yr, "%lld", 2027 + m / 12); if (mid < at0) mid = at0; if (room >= 3 || i == from) { ptext(mid, B + 6, yr, pc[5]); at0 = mid + 58; } }
         pbox(x - bw / 2, top, bw, bot - top + 2, pc[2]); pbox(x - half, yc - 1, half * 2, 3, pc[2]);
     }
+    char p[PB]; turn = !turn;
+    snprintf(p, sizeof p, "%s/state/chart%d.receipt.txt", pkg, turn + 2); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "frame_w=%d\nframe_h=%d\n", pw, ph); fclose(f); }
+    snprintf(out, cap, "%s/state/chart%d.raw", pkg, turn + 2); f = fopen(out, "wb"); if (f) { fwrite(pf, 1, (size_t)pw * (size_t)ph * 4, f); fclose(f); }
+}
+/* THE DIAGRAM OF HOLDINGS, drawn as in the reference game (picture 69 in the menu archive): who owns the company in green boxes above, the company in red,
+ * what it owns in blue-green boxes below, joined by lines. More rows than one, "+N MORE" and the words for a company that owns nothing are OURS. */
+static int dg_w(const char *t) { return (int)strlen(t) * 12 + 14; }
+static void dg_box(int x, int y, int w, const char *t, int back, int ink, int edge) { char u[64]; int i = 0; for (; t[i] && i < 63; i++) u[i] = (char)(t[i] >= 'a' && t[i] <= 'z' ? t[i] - 32 : t[i]); u[i] = 0; pbox(x, y, w, 24, edge); pbox(x + 2, y + 2, w - 4, 20, back); ptext(x + (w - i * 12 + 2) / 2, y + 5, u, ink); }
+static void draw_diagram(const char *pkg, const Dsr *d, char *out, size_t cap) {
+    static const int pal[4][8] = {      /* around, lines, owners, their words, company, its words, holdings, their words */
+        {0x000000, 0xffffff, 0x98fb98, 0x000000, 0xff0000, 0xffffff, 0x00ffff, 0x000000}, {0x1c2128, 0xaeb8c4, 0x2f5a41, 0xe6f0e8, 0x7a3b3b, 0xf4e8e8, 0x2a5560, 0xe4f1f4}, {0xf1ece0, 0x6a6458, 0xc9dcc4, 0x1f331d, 0xdcaea6, 0x3a1414, 0xc2dcdf, 0x14323a}, {0xd9dbde, 0x5c6066, 0xb9d3bd, 0x1c331f, 0xd0a09a, 0x331414, 0xb4d2d8, 0x14323a}};
+    static int turn; static char lab[2][DSR_MAX + DSR_BOTS + 3][24]; int n[2] = {0, 0}; const int *pc = pal[d->look >= 0 && d->look < 4 ? d->look : 0]; const DsrCo *c = &d->co[d->pick]; long long s = c->shares ? c->shares : 1;
+    pw = d->mid ? 733 : 983; ph = d->mid ? 428 : 578;
+#define DG(k, who, q, of) snprintf(lab[k][n[k]++], 24, "%s: %lld%%", who, (q) * 100 / (of))
+    if (c->held) DG(0, "You", c->held, s);
+    for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) { char w[16]; snprintf(w, sizeof w, "Bot-%d", b + 1); DG(0, w, c->bot[b], s); }
+    for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) DG(0, d->co[i].tick, d->co[i].own[d->pick], s);
+    DG(0, "Public", c->shares - c->held - dsr_botheld(c), s);
+    for (int j = 0; j < d->n; j++) if (c->own[j] && d->co[j].shares) DG(1, d->co[j].tick, c->own[j], d->co[j].shares);
+#undef DG
+    int most = d->mid ? 4 : 6, rows[2], bw[2], per[2];
+    for (int k = 0; k < 2; k++) { bw[k] = 100; for (int i = 0; i < n[k]; i++) if (dg_w(lab[k][i]) > bw[k]) bw[k] = dg_w(lab[k][i]); per[k] = (pw - 20) / (bw[k] + 10); rows[k] = (n[k] + per[k] - 1) / per[k]; }
+    if (rows[0] > most - 1) rows[0] = most - 1; if (rows[1] > most) rows[1] = most;
+    for (int k = 0; k < 2; k++) if (n[k] > rows[k] * per[k]) { int fit = rows[k] * per[k]; snprintf(lab[k][fit - 1], 24, "+%d more", n[k] - fit + 1); n[k] = fit; }
+    int mid = pw / 2, gap = 14, all = 24 + gap + rows[0] * (24 + gap) + 24 + gap + (rows[1] ? rows[1] : 1) * (24 + gap) + 24, y = (ph - all) / 2; if (y < 4) y = 4;
+    pbox(0, 0, pw, ph, pc[0]);
+    dg_box(mid - dg_w("Major Shareholders") / 2, y, dg_w("Major Shareholders"), "Major Shareholders", pc[2], pc[3], pc[1]); y += 24 + gap;
+    int cy = y + rows[0] * (24 + gap), hy = cy + 24 + gap; pbox(mid - 1, y + 24, 3, cy - y - 24, pc[1]); if (rows[1]) pbox(mid - 1, cy + 24, 3, gap / 2 + (rows[1] - 1) * (24 + gap), pc[1]);
+    for (int k = 0; k < 2; k++) for (int r = 0; r < rows[k]; r++) {      /* a line along each row, one short line to each box */
+        int in = r < rows[k] - 1 ? per[k] : n[k] - r * per[k], wid = in * (bw[k] + 10) - 10, x = mid - wid / 2, yb = (k ? hy : y) + r * (24 + gap), yl = k ? yb - gap / 2 - 1 : yb + 24 + gap / 2 - 1; const char (*l)[24] = (const char (*)[24])&lab[k][r * per[k]];
+        pbox(x + bw[k] / 2, yl, wid - bw[k], 3, pc[1]);
+        for (int i = 0; i < in; i++) { int bx = x + i * (bw[k] + 10); pbox(bx + bw[k] / 2 - 1, k ? yl : yb + 24, 3, gap / 2 + 1, pc[1]); dg_box(bx, yb, bw[k], l[i], pc[2 + k * 4], pc[3 + k * 4], pc[1]); }
+    }
+    int w = dg_w(c->name) + 40; if (w > pw - 20) w = pw - 20; dg_box(mid - w / 2, cy, w, c->name, pc[4], pc[5], pc[1]);
+    if (!rows[1]) { const char *t = "It owns no other stock"; dg_box(mid - dg_w(t) / 2, hy, dg_w(t), t, pc[0], pc[1], pc[0]); hy += 24 + gap; } else hy += rows[1] * (24 + gap);
+    if (rows[1]) dg_box(mid - dg_w("Stocks Owned") / 2, hy, dg_w("Stocks Owned"), "Stocks Owned", pc[6], pc[7], pc[1]);
     char p[PB]; turn = !turn;
     snprintf(p, sizeof p, "%s/state/chart%d.receipt.txt", pkg, turn + 2); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "frame_w=%d\nframe_h=%d\n", pw, ph); fclose(f); }
     snprintf(out, cap, "%s/state/chart%d.raw", pkg, turn + 2); f = fopen(out, "wb"); if (f) { fwrite(pf, 1, (size_t)pw * (size_t)ph * 4, f); fclose(f); }
@@ -206,7 +243,8 @@ static const char *histname(const Dsr *d, int k) {
     if (d->mid && k > 5) { snprintf(t, sizeof t, "%s Spot Price (In U.S. Dollars)", dsr_kind[k - 6].name); return t; }
     if (k < 6) return nm[k]; snprintf(t, sizeof t, "Monthly Spot Price Chart For %s (In U.S. Dollars)", dsr_kind[k - 6].name); return t;
 }
-static int is_chart(const Dsr *d) { return histno(d) >= 0 || !strcmp(d->report, "chart"); }
+static int is_diag(const Dsr *d) { return !strcmp(d->report, "diagram"); }      /* a picture too, always in the big chart window */
+static int is_chart(const Dsr *d) { return histno(d) >= 0 || !strcmp(d->report, "chart") || is_diag(d); }
 /* whose industry the industry reports are about: the group picked on the desk, else the picked company's own */
 static int ind_rep(const Dsr *d) {
     if (d->indg[0]) for (int i = 0; i < d->n; i++) if (d->co[i].shares && !strcmp(d->co[i].ind, d->indg)) return i;
@@ -948,18 +986,20 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_pf=%d\npf_next=report-profile%s\n", !strncmp(d.report, "profile", 7) && c->kind != 3, !strcmp(d.report, "profile") ? "2" : !strcmp(d.report, "profile2") ? "3" : "");
     char chart[PB]; static char popchart[PB];
     chart_w = d.mid ? 1108 : 1386; chart_h = d.mid ? 97 : 122;
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "zc=%s\n", d.set[SET_BIGCHART] ? "L" : "");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "zc=%s\n", d.set[SET_BIGCHART] || is_diag(&d) ? "L" : "");
     draw_chart(pkg, c, chart, sizeof(chart));
-    int hk = histno(&d), is_ch = is_chart(&d); popchart[0] = 0;
+    int hk = histno(&d), is_ch = is_chart(&d), is_dg = is_diag(&d), big_ch = is_dg || d.set[SET_BIGCHART]; popchart[0] = 0;
     if (hk >= 0) {      /* one value a month is kept, so a month's bar runs from the last month's value to its own */
         static long long up[DSR_HIST], dn[DSR_HIST]; dsr_econnote(&d, 0); const long long *v = d.eh[hk];
         for (int i = 0; i < d.ne; i++) { long long w = i ? v[i - 1] : v[i]; up[i] = v[i] > w ? v[i] : w; dn[i] = v[i] < w ? v[i] : w; }
         draw_popchart(pkg, &d, up, dn, v, d.ne, hk == 5 ? "%" : "", popchart, sizeof popchart);
-    } else if (is_ch) draw_popchart(pkg, &d, c->hh, c->hl, c->hp, c->nh, "", popchart, sizeof popchart);
-    const char *shtitle = "", *mntitle = ""; int is_mn = !is_ch && make_menu(&d, &mntitle), is_sh = !is_ch && !is_mn && make_sheet(&d, &shtitle); pop_big = is_sh ? 2 : !is_ch ? 0 : d.set[SET_BIGCHART] ? 2 : 1;
+    } else if (is_dg) draw_diagram(pkg, &d, popchart, sizeof popchart);
+    else if (is_ch) draw_popchart(pkg, &d, c->hh, c->hl, c->hp, c->nh, "", popchart, sizeof popchart);
+    const char *shtitle = "", *mntitle = ""; int is_mn = !is_ch && make_menu(&d, &mntitle), is_sh = !is_ch && !is_mn && make_sheet(&d, &shtitle); pop_big = is_sh ? 2 : !is_ch ? 0 : big_ch ? 2 : 1;
+    if (is_dg && make_sheet(&d, &shtitle)) sheet_file(pkg, shtitle);      /* the same in words, in state/sheet.txt, for whoever cannot see the picture */
     char tr[24]; if (hk == 0) snprintf(tr, sizeof tr, "indexf"); else if (hk >= 6) snprintf(tr, sizeof tr, "good%d", hk - 6); else snprintf(tr, sizeof tr, "govb");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "cur_name=%s\ntr_act=report-%s\nnbx=%s\nhdx=%s\n", dsr_cur[d.cur_next].name, tr, is_ch ? "lastbox" : "newsbox", is_ch ? "last" : "headline");
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_dbs=%s\nmono=%s\nshow_ch=%s\nshow_nc=%s\nshow_tr=%d\nzp=%s\n", !strcmp(d.report, "search") ? "1" : "", d.mid ? "monom" : "mono", is_ch ? "1" : "", is_ch || is_sh ? "" : "1", (hk == 0 || hk == 3 || hk == 4 || hk >= 6) && (d.who || c->kind != 2), is_sh ? "t" : is_mn ? "n" : !strcmp(d.report, "search") ? "s" : !strcmp(d.report, "settings") ? "g" : !is_ch ? (advice(d.report)[0] ? "f" : "") : d.set[SET_BIGCHART] ? "cL" : "c");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_dbs=%s\nmono=%s\nshow_ch=%s\nshow_nc=%s\nshow_tr=%d\nzp=%s\n", !strcmp(d.report, "search") ? "1" : "", d.mid ? "monom" : "mono", is_ch ? "1" : "", is_ch || is_sh ? "" : "1", (hk == 0 || hk == 3 || hk == 4 || hk >= 6) && (d.who || c->kind != 2), is_sh ? "t" : is_mn ? "n" : !strcmp(d.report, "search") ? "s" : !strcmp(d.report, "settings") ? "g" : !is_ch ? (advice(d.report)[0] ? "f" : "") : big_ch ? "cL" : "c");
     {   const char *pane = "", *mc = d.look == 0 ? win_colour(d.report, is_sh, is_mn, &pane) : ""; int sheet = is_sh && d.look == 0;
         off += (size_t)snprintf(body + off, sizeof(body) - off, "mc=%s\npn=%s\nshp=%s\nshi=%s\nshow_mgc=%d\n", mc, pane, sheet ? "sheet" : "", sheet ? "sheetink" : "", !strcmp(d.report, "manage") && !d.who); }
     {   /* the Industry Group list; the reference game names the picked company's own group until another is chosen */
@@ -1001,8 +1041,8 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
             for (int i = 0; i < d.n_news && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "head_%d_row=%s\n", i, d.news[i]);
         }
         if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
-        char popt[96]; snprintf(popt, sizeof popt, "%s", title); if (hk >= 0) snprintf(popt, sizeof popt, "%s", histname(&d, hk)); else if (is_ch) snprintf(popt, sizeof popt, "%s (%s) Stock Chart", c->name, c->tick);
-        int nl = nr >= 0 ? nr : d.n_news;
+        char popt[96]; snprintf(popt, sizeof popt, "%s", title); if (hk >= 0) snprintf(popt, sizeof popt, "%s", histname(&d, hk)); else if (is_dg) { snprintf(popt, sizeof popt, "Stock Holdings/Ownership Diagram for %s", d.mid && strlen(c->name) > 20 ? c->tick : c->name); title = " "; } else if (is_ch) snprintf(popt, sizeof popt, "%s (%s) Stock Chart", c->name, c->tick);
+        int nl = is_dg ? 0 : nr >= 0 ? nr : d.n_news;
         if (d.nwhy > 1) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_why=1\nwhy_0_row=%s (%d times)\n", d.why, d.nwhy);      /* said in the window you pressed in, not only on the desk */
         else off += (size_t)snprintf(body + off, sizeof(body) - off, "n_why=%d\nwhy_0_row=%s\n", d.nwhy ? 1 : 0, d.nwhy ? d.why : " ");
         if (is_mn) {      /* a small window of buttons: its words at the left, its buttons at the right (dsr_menus.h) */
@@ -1028,7 +1068,7 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "%s\ntl_%d_p=%s\ntl_%d_q=%d\ntl_%d_n=%d\n", t + sp, k, tk, k, tk[0] ? 1 : 0, k, tk[0] ? 0 : 1); }
             off += (size_t)snprintf(body + off, sizeof(body) - off, "n_tl=%d\nshow_sh=1\nshow_tk=%s\nshow_nt=%s\nshow_shb=%d\nshow_shm=%d\nsh_next=report-%.12s+%d\nsh_page=Page %d of %d\n", k, ntk ? "1" : "", ntk ? "" : "1", sh_buy, pages > 1, d.report, shpage < pages ? shpage + 1 : 1, shpage, pages);
             for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
-            { char sp[PB]; snprintf(sp, sizeof sp, "%s/state/sheet.txt", pkg); FILE *sf = fopen(sp, "w"); if (sf) { fprintf(sf, "%s\n\n", shtitle); for (int i = 0; i < nhd; i++) fprintf(sf, "%s\n", shd[i]); for (int i = 0; i < nsh; i++) fprintf(sf, "%-6s %s\n", sh[i].tick, sh[i].t); fclose(sf); } }      /* the whole report, for PRINT */
+            sheet_file(pkg, shtitle);      /* the whole report, for PRINT */
         } else {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\npop_title=%s\nn_news=%d\n", title, popt, nl); snprintf(pop_head, sizeof pop_head, "%.31s", title);
         for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
