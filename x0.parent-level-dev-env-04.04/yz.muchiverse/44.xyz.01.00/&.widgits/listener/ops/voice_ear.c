@@ -226,6 +226,9 @@ static void blip(const char *name) {
 static int open_window(const char *app, const char *pos) {
     char bin[PL + 80], x[PL + 80], dir[PL + 40], reg[PL + 80], me[24]; snprintf(dir, sizeof dir, "%s/&.hq-apps/%s", g_house, app); snprintf(x, sizeof x, "%s/%s.xhtpm", dir, app);
     snprintf(bin, sizeof bin, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house); snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house);
+    if (!strcmp(app, "voice-light")) {   /* already open (an ear holds ear.txt): a second window would be deaf */
+        char lp[PL + 40]; snprintf(lp, sizeof lp, "%s/ear.txt", g_data); int lf = open(lp, O_RDWR | O_CLOEXEC);
+        if (lf >= 0) { int held = flock(lf, LOCK_EX | LOCK_NB); close(lf); if (held) { puts("voice is already open"); return 0; } } }
     if (!strcmp(app, "voice-light")) { snprintf(g_ui, sizeof g_ui, "%s/state/ui.txt", dir); char st[PL + 60]; snprintf(st, sizeof st, "%s/state", dir); mkdir(st, 0755); light("vl-off", "STARTING", 0); }
     char pf[PL + 60]; snprintf(pf, sizeof pf, "%s/window_pos.txt", dir); FILE *f = fopen(pf, "w"); if (f) { fputs(pos, f); fclose(f); }
     if (fork()) return 0;
