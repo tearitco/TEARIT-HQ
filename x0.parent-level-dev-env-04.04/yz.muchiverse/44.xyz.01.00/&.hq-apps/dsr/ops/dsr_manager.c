@@ -486,6 +486,11 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             for (int k = 0; k < WB_GOODS; k++) { const WbGood *g = &w->g[k]; long long made = g->use0 * g->sup / 1000, used = g->use0 * g->dem / 1000, cov = g->stock * 10 / g->dem;
                 LINE("%s %lld / %lld, %lld.%lld mo, %s%s", dsr_kind[k].name, made, used, cov / 10, cov % 10, money(d->ap[k]), g->short_now ? " SHORT" : ""); }
             LINE("Oil m barrels; metals tonnes; grain m tonnes."); }
+    } else if (!strcmp(d->report, "about")) {
+        *title = "ABOUT";
+        LINE("Desk Street Raider, a LyfeDesk toy.");
+        LINE("A market game with its own companies and rules.");
+        LINE("How to play: Help, Desk Street Raider HELP.");
     } else if (!strcmp(d->report, "settings")) {
         *title = "SETTINGS";
         LINE("Press to change. The look changes colours only.");
@@ -665,6 +670,10 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
     { int af = 0; if (!strcmp(d.report, "manage") && dsr_control(&d, c) && dsr_advises(&d, c)) for (int i = 0; i < d.n && !af; i++) if (d.co[i].kind == 3 && !strcmp(d.co[i].adviser, c->tick)) af = d.co[i].afee;
       off += (size_t)snprintf(body + off, sizeof(body) - off, "show_af=%d\nafee=%d.%d%%\n", af > 0, af / 10, af % 10); }
+    { int z[5] = {1, 2, 5, d.base, d.all}, nz = 0;      /* the Companies menu: counts for the next new game, the current one marked */
+      for (int i = 0; i < 5; i++) { if (z[i] < 1 || z[i] > d.all || (nz && z[i] <= z[nz - 1])) continue; z[nz] = z[i];
+          off += (size_t)snprintf(body + off, sizeof(body) - off, "z_%d_n=%d\nz_%d_label=%s%d for the next game\n", nz, z[nz], nz, z[nz] == d.next_n ? "* " : "", z[nz]); nz++; }
+      off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sizes=%d\n", nz); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_fl=%d\nshow_sa=%d\nshow_og=%d\n", !strcmp(d.report, "file"), !strncmp(d.report, "saveas", 6), !strncmp(d.report, "opengame", 8));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wl=%d\nshow_nw=%d\nshow_qt=%d\n", !strcmp(d.report, "welcome"), !strcmp(d.report, "start"), !strcmp(d.report, "quit"));
     int sp0 = !strncmp(d.report, "saveas", 6) ? atoi(d.report + 6) : !strncmp(d.report, "opengame", 8) ? atoi(d.report + 8) : 0; if (sp0 < 0 || sp0 > 6) sp0 = 0;      /* fifty numbers, eight a page */

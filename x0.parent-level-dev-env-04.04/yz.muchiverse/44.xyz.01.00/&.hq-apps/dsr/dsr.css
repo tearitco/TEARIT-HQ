@@ -103,3 +103,5 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 /* Settings: the long names keep their full wording beside a short one */
 .wl { width: 312px; }
 .ws { width: 200px; }
+/* a settings menu is wider than its button, so the whole line reads */
+.dd-wide { width: 300px; }

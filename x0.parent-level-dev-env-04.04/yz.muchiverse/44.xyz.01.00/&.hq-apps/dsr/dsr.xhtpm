@@ -87,7 +87,7 @@
      adding rows later is real, cheap, data-only work, not a template
      change. See xyzfs/.../home/projects/dsr/NOTES.md for status. -->
 <!-- 2026-12-24 (jb: "u can literally go for identical gui, but with our gui"): the trading desk arranged the way jb knows it, with our name and wording. No cheat button. A button whose function is not built says so in the news. -->
-<window label="Desk Street Raider" class="dsr-toy${zi}${zc}" vars="state/ui.txt">
+<window label="Desk Street Raider" class="dsr-toy${zi}${zc} single-click" vars="state/ui.txt">
   <module src="&.hq-apps/dsr/ops/+x/dsr_manager.+x"/>
 <page id="main" class="dsr-grid">
 <panel id="box-chart${zi}${zc}" class="box-${th}">
@@ -95,16 +95,43 @@
 </panel>
 <panel id="box-banner${zi}" class="box-${th}">
 <row class="toolbar ${tc}">
-<item label="File" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-file'"/>
-<item label="Companies: ${next_n}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'size'"/>
-<item label="Game Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
-<item label="Settings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-settings'"/>
-<item label="Help" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
+<item id="menu-file" label="File" class="w5 ${sz} btn-${th}" onclick="ACTIVATE"/>
+<item id="menu-comp" label="Companies: ${next_n}" class="w5 ${sz} btn-${th}" onclick="ACTIVATE"/>
+<item id="menu-opts" label="Game Options" class="w5 ${sz} btn-${th}" onclick="ACTIVATE"/>
+<item id="menu-set" label="Settings" class="w5 ${sz} btn-${th}" onclick="ACTIVATE"/>
+<item id="menu-help" label="Help" class="w5 ${sz} btn-${th}" onclick="ACTIVATE"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="TICKER ${ticker}" class="w1 buy ${sz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
 </row>
 <text label="${tape}" class="tape ${sz} ink-${th}"/>
+<item label="Restart" class="dropdown-child ${sz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-start'"/>
+<item label="Open Saved Game" class="dropdown-child ${sz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opengame'"/>
+<item label="Save Game" class="dropdown-child ${sz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'save'"/>
+<item label="Save Game As" class="dropdown-child ${sz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-saveas'"/>
+<item label="Exit" class="dropdown-child ${sz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-quit'"/>
+<repeat count="${n_sizes}" bind="z">
+<item label="${z.label}" class="dropdown-child ${sz} btn-${th}" target_id="menu-comp" action="'${PKG}/ops/+x/dsr_op.+x' 'size-${z.n}'"/>
+</repeat>
+<item label="High Score" class="dropdown-child ${sz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-highscore'"/>
+<item label="New Game Setup" class="dropdown-child ${sz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setup'"/>
+<item label="Economy: ${econ_name}" class="dropdown-child ${sz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
+<item label="World Screen" class="dropdown-child ${sz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-world'"/>
+<item label="Ticker Speed: ${speed}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
+<item label="Select Law Firm: ${s0}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-0'"/>
+<item label="Suppress Popups: ${s1}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-1'"/>
+<item label="Suppress Earn Rept.: ${s2}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
+<item label="AutoSave: ${s3}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
+<item label="Exercise Options? ${s4}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-4'"/>
+<item label="Make Physical Delivery? ${s5}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
+<item label="Take Physical Delivery? ${s6}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
+<item label="Sweep Cash to Repay Loan? ${sweep_name}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
+<item label="Stock Chart Size: ${s7}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-7'"/>
+<item label="AutoAdd To StreamList is: ${s8}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
+<item label="AutoPilot is: ${s9}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
+<item label="Look: ${look_name}" class="dropdown-child dd-wide ${sz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
+<item label="Desk Street Raider HELP" class="dropdown-child ${sz} btn-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
+<item label="About" class="dropdown-child ${sz} btn-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-about'"/>
 </panel>
 <sidebar id="box-active${zi}" class="box-${th}">
 <text label="Active Entity Selected" class="block-title ${sz} title-${th}"/>

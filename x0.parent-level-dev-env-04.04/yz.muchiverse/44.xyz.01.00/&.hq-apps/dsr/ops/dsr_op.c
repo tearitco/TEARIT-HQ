@@ -180,6 +180,9 @@ int main(int argc, char **argv) {
         int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.base && d.base < d.all ? d.base : d.next_n < d.all ? d.all : 1;
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
+    else if (!strncmp(verb, "size-", 5)) {      /* the Companies menu: pick a count outright */
+        int m = atoi(verb + 5); if (m < 1 || m > d.all) why = "No such number of companies."; else snprintf(row, sizeof(row), "SIZE|%d", m);
+    }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
     else if (!strncmp(verb, "swap-", 5) && strlen(verb) == 8) {      /* swap-<p|l|s>-<r|p>: the company on screen, on its own net worth, for a year */
         int k = verb[5], lg = verb[7] == 'r'; long long nt = c->book * (c->shares > 0 ? c->shares : d.shares);
