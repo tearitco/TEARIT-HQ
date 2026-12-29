@@ -14,3 +14,8 @@ Delegate, review, install, commit, report to JB **by voice**, stay free. Check t
 10. Not delivering: take the next step without being asked, then show it and ask if he likes it.
 
 Do not monitor over a lead. Trust it and relay its reports.
+
+## Own skills (2026-12-29)
+- Check a team is really running before saying it works; a launch log and a process, not hope.
+- Spoken words are not approval; deletions, publishing and new permissions need typed words.
+- Delegate off the laptop; keep reports spoken and short.

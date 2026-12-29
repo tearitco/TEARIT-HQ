@@ -7,3 +7,7 @@
 | `.claude/skills/voice-orchestration/SKILL.md` | the short version an agent loads |
 | `MAXIMUM-SETUP-2026-12-29.md` | the MAXIMUM setup (not the usual one): full chart, every desk, skills, load warnings, and the usual setup |
 - `COMPANY-SAVE-STATE-2026-12-28.md` - snapshot of how the company runs: roles, teams, scripts, restart after a reboot, open asks.
+- `PLAYTEST-TEAM-SESSION-2026-12-29.md` - Rahweh, Maxine, QLU and PIP: who they are, what they play, robot test bots, models, the zine.
+- `DUCKLING-WATCH-AND-MARKS-2026-12-29.md` - the duckling restarts and pesters idle teams; merit and trouble marks; Lucky's review.
+- `cheatsheets/` - skills: `ALL.md` is shared by every agent, `<name>.md` is that agent's own.
+- Voice (2026-12-29): the voice window resizes and opens from the `hai` menu as `hai-voice`; Rahweh and Maxine answer by name in British child voices.

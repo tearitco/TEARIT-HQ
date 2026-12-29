@@ -14,3 +14,8 @@
 - Reuse first (JB priority): search the harness bank and state machines before writing anything; build new things as case + bank entry; log uses; say what reuse saved.
 
 - Windows (JB): view every screen capture; compare Windows and Linux looks routinely; Selah may check the Windows desktop Claude read-only and pause it, never click its permission boxes; close your own windows.
+
+## Skills: one shared sheet, one of your own (JB, 2026-12-29)
+- This file is shared by everyone. `<your name>.md` beside it is yours. Read both.
+- Keep `SKILLS.md` in your own folder: how you did something so it can be redone. Short lines, only what worked, with where the proof is.
+- Good for everyone? Write `LESSON (shared):` and one line. It gets merged here or into your sheet.
