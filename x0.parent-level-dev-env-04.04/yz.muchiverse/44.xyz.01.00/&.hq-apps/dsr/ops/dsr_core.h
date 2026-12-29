@@ -41,7 +41,7 @@ typedef struct {
     struct { int by, co, put, on; long long strike, qty, exp, mark; } copt[DSR_NCOPT];      /* qty is what the company sold; mark is the debt already counted in its net worth */      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, st2, st3, rum_at, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24];
+    DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct, carbon_pct, hold_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24];
     int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; long long typed; int amt, su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
     int bid_co, bid_by, bid_prem, bid_vote, bids; long long bid_due, bid_next;      /* a takeover bid for a company you control: target+1 (0 = none), bidder, premium, your vote (1 yes, 2 no), day of the vote */
@@ -376,6 +376,21 @@ static void dsr_sharestax(Dsr *d) {
     long long held = 0; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0) held += d->co[i].held * d->co[i].price;
     dsr_captax(d, held * d->shtax_pct / 400, "Corporate Shares Tax");
 }
+/* The two company taxes on capital that this desk's industries can carry. Oil windfall and health care need oil, drug and
+   care companies, which there are none of. Rates are one watched game's; paid quarterly. A bill under 100.00 is forgiven:
+   the reference forgives under 10 M, and the desk's companies are about a millionth that size (the figure is OURS). */
+static void dsr_cotax(Dsr *d) {
+    for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!c->shares || c->kind) continue;
+        long long capital = c->book * c->shares, carbon = 0, holding = 0;
+        if (!strcmp(c->ind, "Shipping") || !strcmp(c->ind, "Utilities") || !strcmp(c->ind, "Mining")) carbon = capital * d->carbon_pct / 400;
+        if (d->hold_pct && c->held * 4 > c->shares) {      /* over a quarter yours directly, under a fifth of its capital in its own business */
+            long long idle = c->cash; for (int j = 0; j < d->n; j++) idle += c->own[j] * d->co[j].price;
+            if ((capital - idle) * 5 < capital) holding = capital * d->hold_pct / 400; }
+        long long tax = (carbon >= 10000 ? carbon : 0) + (holding >= 10000 ? holding : 0); if (!tax) continue;
+        c->book -= tax / c->shares; if (c->book < 1) c->book = 1;
+        c->cash -= tax < c->cash ? tax : c->cash;
+        if (c->held) { char msg[128]; snprintf(msg, sizeof(msg), "%s pays %lld.%02lld in taxes on capital.", c->tick, tax / 100, tax % 100); dsr_say(d, msg); } }
+}
 /* once a year
 : you pay income tax, then the government holds, raises its corporate rate or cuts spending */
 static void dsr_taxyear(Dsr *d) {
@@ -383,10 +398,13 @@ static void dsr_taxyear(Dsr *d) {
     if (owe > d->cash) { d->debt += owe - d->cash; d->cash = 0; } else d->cash -= owe;      /* a negative amount is your refund */
     if (due || owe) { char msg[128]; long long a = owe < 0 ? -owe : owe; snprintf(msg, sizeof(msg), "Year-end income tax %s of %lld.%02lld.", owe < 0 ? "refund" : "payment", a / 100, a % 100); dsr_say(d, msg); }
     if (!d->gov[0]) return;
+    int capital_taxes = d->level == 4;      /* the reference imposes new taxes on capital at its hardest level only (its help) */
     long long over = dsr_worth(d) - 100000000000LL; if (over > 0) dsr_captax(d, over * d->wealth_pct / 100, "Wealth Tax");      /* net worth past 1 billion */
-    if (d->gdebt > 4000 && d->wealth_pct == 2) { d->wealth_pct = 3; dsr_say(d, "Government increases the Wealth Tax rate to 3%."); }
-    else if (d->gdebt > 3000 && !d->wealth_pct) { d->wealth_pct = 2; dsr_say(d, "Government imposes a 2% Wealth Tax on billionaires."); }
-    else if (d->gdebt > 3500 && !d->shtax_pct) { d->shtax_pct = 2; dsr_say(d, "Government imposes a 2% Corporate Shares Tax."); }
+    if (capital_taxes && d->gdebt > 4000 && d->wealth_pct == 2) { d->wealth_pct = 3; dsr_say(d, "Government increases the Wealth Tax rate to 3%."); }
+    else if (capital_taxes && d->gdebt > 3000 && !d->wealth_pct) { d->wealth_pct = 2; dsr_say(d, "Government imposes a 2% Wealth Tax on billionaires."); }
+    else if (capital_taxes && d->gdebt > 3500 && !d->shtax_pct) { d->shtax_pct = 2; dsr_say(d, "Government imposes a 2% Corporate Shares Tax."); }
+    else if (capital_taxes && d->gdebt > 3250 && !d->carbon_pct) { d->carbon_pct = 5; dsr_say(d, "Government imposes a 5% Carbon Tax."); }
+    else if (capital_taxes && d->gdebt > 3750 && !d->hold_pct) { d->hold_pct = 4; dsr_say(d, "Government imposes a 4% Personal Holding Company Tax."); }
     d->rev = d->tax0 ? d->rev0 * d->tax / d->tax0 : d->rev0;
     d->rev = d->rev * (1000 + d->cg_add * 5) / 1000 * (100 + dsr_evsum(d, EF_REV)) / 100;      /* each capital gains point adds 0.5% of revenue (OURS) */
     long long net = d->rev - d->spend * (100 + dsr_evsum(d, EF_SPEND)) / 100;
@@ -426,7 +444,7 @@ static void dsr_reset(Dsr *d, long long n) {
     d->named = d->base > 0 && d->base < d->all && d->n <= d->base ? d->base : d->all;      /* startups are named from here on */
     for (int i = 0; i < d->all; i++) if (!strcmp(d->co[i].ind, "New venture")) d->co[i] = dsr_orig[i];
     for (int i = 0; i < d->all; i++) { DsrCo *c = &d->co[i]; if (!c->tick0[0]) { memcpy(c->tick0, c->tick, sizeof c->tick); memcpy(c->name0, c->name, sizeof c->name); } else { memcpy(c->tick, c->tick0, sizeof c->tick); memcpy(c->name, c->name0, sizeof c->name); } c->bq = c->ofq = c->aof = 0; c->pilot = 0; }
-    d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = d->wealth_pct = d->shtax_pct = 0;
+    d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = d->wealth_pct = d->shtax_pct = d->carbon_pct = d->hold_pct = 0;
     d->ev_on = d->ev_new = d->ev_over = 0; d->ev_last = d->tax_at = d->cg_add = 0; memset(d->ev_left, 0, sizeof(d->ev_left));
     memset(d->hg, 0, sizeof(d->hg)); memset(d->hrest, 0, sizeof(d->hrest)); memset(d->hdue, 0, sizeof(d->hdue)); memset(d->hpl, 0, sizeof(d->hpl)); d->hauto = 0;
     memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->eso, 0, sizeof(d->eso)); memset(d->fu, 0, sizeof(d->fu)); d->cash = d->start; d->started = d->st2 = d->st3 = -24; d->rum_at = 0; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0; d->years = 0; d->level = 1; d->nbots = d->nbots0;
@@ -877,6 +895,7 @@ static void dsr_month(Dsr *d) {
     dsr_saleday(d);
     if (d->month % 3 == 0) dsr_quarter(d);
     if (d->month % 3 == 0 && d->shtax_pct) dsr_sharestax(d);
+    if (d->month % 3 == 0 && (d->carbon_pct || d->hold_pct)) dsr_cotax(d);
     if (d->month % 3 == 0) dsr_esogrant(d);      /* after the quarter's profit is known */
     if (d->month % 3 == 0) dsr_fed(d);
     if (d->month % 3 == 0 && d->living > 0) {      /* living expenses, not deductible; the bank lends what cash does not cover */

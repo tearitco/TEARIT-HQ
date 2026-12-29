@@ -99,6 +99,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(verb, "events")) {      /* world news and tax state, for the tests and long runs */
+        printf("captax=%lld,%lld,%lld,%lld ", d.wealth_pct, d.shtax_pct, d.carbon_pct, d.hold_pct);
         printf("events=%s month=%lld prime=%lld oil=%lld gold=%lld silver=%lld wheat=%lld corn=%lld tax=%lld cg=%lld debt=%lld running=", d.ev_on ? "on" : "off", d.month, d.rate, d.ap[0], d.ap[1], d.ap[2], d.ap[3], d.ap[4], d.tax, d.cg_add, d.gdebt);
         for (int k = 0, any = 0; k < d.n_ev; k++) if (d.ev_left[k]) printf("%s%s", any++ ? "," : "", d.ev[k].key);
         printf("\n"); for (int i = 0; i < d.n_news; i++) printf("news: %s\n", d.news[i]);

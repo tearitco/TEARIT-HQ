@@ -248,6 +248,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Prime %lld.%02lld%%", d->rate / 100, d->rate % 100);
         if (d->gov[0]) {
             LINE("%s: company tax %lld%%, debt %lld%% of GDP", d->gov, d->tax, d->gdebt / 100);
+            if (d->wealth_pct || d->shtax_pct || d->carbon_pct || d->hold_pct) LINE("On capital: wealth %lld%%, shares %lld%%, carbon %lld%%, holding %lld%%", d->wealth_pct, d->shtax_pct, d->carbon_pct, d->hold_pct);
             LINE("You paid %s in tax. Prepaid this year %s", money(d->paid_tax), money(d->prepaid));
             if (d->cg_add) LINE("Capital gains rates are raised %lld points.", d->cg_add);
         }
