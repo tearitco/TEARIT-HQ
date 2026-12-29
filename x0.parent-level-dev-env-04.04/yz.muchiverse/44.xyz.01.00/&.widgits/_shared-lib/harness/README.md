@@ -914,3 +914,4 @@ Whole directory run once, one case at a time behind `cpu_gate`. Fixed (counts no
 
 **Pitfall (2026-12-23, hud_op case):** an invented `EXPECT_*` verb (I wrote `EXPECT_NOT_OUT`) was silently accepted and the check passed whatever the output was. The real "must NOT contain" verb is `EXPECT_OUT_LACKS` (also `EXPECT_LACKS` for a file). Always prove a negative check can fail: run a throwaway copy that forbids the TRUE output and see it go red.
 | `company_calendar` | 41 checks (2026-12-28): quarters and years derived from a capped ledger; the strip on the voice chart |
+| `bench_op.pal` | `cases/bench_op.pdl` | 32 | the benchmark scoreboard op `ops/bench_op.c` (2026-12-28): refusals (no held-out set, no baseline, wrong n, changed set under the same version), trend hand values, cap, edited or removed row detected, SCOREBOARD.md equals what the rows make; three sabotaged copies each let the bad thing through |

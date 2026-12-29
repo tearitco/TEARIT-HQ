@@ -5,3 +5,5 @@ cd "$(dirname "$0")"
 mkdir -p +x
 ${CC:-gcc} -std=gnu11 -Wall -Wextra -O2 -o +x/hash_op.+x hash_op.c -lcrypto
 echo "OK +x/hash_op.+x"
+${CC:-gcc} -std=gnu11 -Wall -Wextra -O2 -o +x/bench_op.+x bench_op.c -lcrypto
+echo "OK +x/bench_op.+x"

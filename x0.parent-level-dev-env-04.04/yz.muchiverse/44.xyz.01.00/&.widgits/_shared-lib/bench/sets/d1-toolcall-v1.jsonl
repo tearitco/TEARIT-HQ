@@ -1,0 +1,24 @@
+{"request": "could you give me a ten minute countdown", "call": {"tool": "set_timer", "args": {"minutes": 10}}, "must": {"minutes": 10}}
+{"request": "ping me after 5 minutes", "call": {"tool": "set_timer", "args": {"minutes": 5}}, "must": {"minutes": 5}}
+{"request": "countdown of 7 minutes", "call": {"tool": "set_timer", "args": {"minutes": 7}}, "must": {"minutes": 7}}
+{"request": "set an alarm in 20 minutes", "call": {"tool": "set_timer", "args": {"minutes": 20}}, "must": {"minutes": 20}}
+{"request": "jot down that the meeting moved to 3pm", "call": {"tool": "add_note", "args": {"text": "the meeting moved to 3pm"}}, "must": {}}
+{"request": "put a note in: water the plants", "call": {"tool": "add_note", "args": {"text": "water the plants"}}, "must": {}}
+{"request": "store this idea: a shared shopping list", "call": {"tool": "add_note", "args": {"text": "a shared shopping list"}}, "must": {}}
+{"request": "is it cold in Oslo right now", "call": {"tool": "get_weather", "args": {"city": "Oslo"}}, "must": {"city": "oslo"}}
+{"request": "weather for Nairobi", "call": {"tool": "get_weather", "args": {"city": "Nairobi"}}, "must": {"city": "nairobi"}}
+{"request": "temperature in Madrid please", "call": {"tool": "get_weather", "args": {"city": "Madrid"}}, "must": {"city": "madrid"}}
+{"request": "fire up the spreadsheet app", "call": {"tool": "open_app", "args": {"name": "spreadsheet"}}, "must": {"name": "spreadsheet"}}
+{"request": "please open the calendar", "call": {"tool": "open_app", "args": {"name": "calendar"}}, "must": {"name": "calendar"}}
+{"request": "start the photo editor", "call": {"tool": "open_app", "args": {"name": "photo editor"}}, "must": {"name": "photo editor"}}
+{"request": "launch the notes app", "call": {"tool": "open_app", "args": {"name": "notes"}}, "must": {"name": "notes"}}
+{"request": "convert 'I am tired' to Japanese", "call": {"tool": "translate", "args": {"text": "I am tired", "to": "Japanese"}}, "must": {"text": "i am tired", "to": "japanese"}}
+{"request": "how would I say cheers in Italian", "call": {"tool": "translate", "args": {"text": "cheers", "to": "Italian"}}, "must": {"text": "cheers", "to": "italian"}}
+{"request": "translate good luck to Korean", "call": {"tool": "translate", "args": {"text": "good luck", "to": "Korean"}}, "must": {"text": "good luck", "to": "korean"}}
+{"request": "what files are in ~/notes", "call": {"tool": "list_files", "args": {"folder": "~/notes"}}, "must": {"folder": "notes"}}
+{"request": "show the contents of the build folder", "call": {"tool": "list_files", "args": {"folder": "build"}}, "must": {"folder": "build"}}
+{"request": "list the folder named archive", "call": {"tool": "list_files", "args": {"folder": "archive"}}, "must": {"folder": "archive"}}
+{"request": "good night", "call": {"tool": "reply", "args": {"text": "Good night."}}, "must": {}}
+{"request": "what's your favorite color", "call": {"tool": "reply", "args": {"text": "I do not have eyes, but blue looks nice."}}, "must": {}}
+{"request": "ok thanks bye", "call": {"tool": "reply", "args": {"text": "Bye."}}, "must": {}}
+{"request": "can you tell me what you can do", "call": {"tool": "reply", "args": {"text": "I can set timers, take notes, check weather, open apps, translate and list files."}}, "must": {}}
