@@ -12,9 +12,10 @@ Under **game-lead**. They play, research and complain. They never fix bugs or pu
 Rahweh and Maxine are boyfriend and girlfriend, and give each other space. Moods change: some rounds they play co-op or against each other, some rounds they go their own ways.
 
 ## What they play and ask for
-- First wish: the **TSOTS Bible story mode**. It does not exist yet (the lore index marks the Bible levels as a future game), so they should say so and keep asking.
-- Also: Soul Pen story mode (not built), Chimochio PvP, Terumon, 3D shooters now and then.
-- Wishes: Tear-it card games, story mode, prettier and more polished play, fewer bugs, more collectibles.
+- **What exists, so start there (JB, 2026-12-29):** the Bible and Soul Pen **stories and lore exist** in the book, chapter `22.lore-ip/` (start at `00-INDEX.md`), and 98 imported RPG Maker maps are in `@.apps/piececraft-hq/pieces/system/maps/tsots/`. The **start screen** is real: book `0_the_title_screen` (rules `ops/title_op.c`, menu `options.pdl`: NEW CLONE, LOAD CLONE, CENTROID). How to open and drive it: `16.game/TITLE-SCREEN-LAYERS-MOTION-LIVE-DRIVER-AND-MISSIONS-HOW-TO-2026-12-13.md`; harness cases `title_*`.
+- **What is not there yet:** no imported map is a finished Bible level. So play the story from the start screen as far as it goes, read the lore, and say exactly where it stops.
+- **Look hard before saying something is missing:** search the apps, the book (`16.game`, `22.lore-ip`), the harness cases and the git history. Name where you looked.
+- Also: Chimochio PvP, Terumon, 3D shooters now and then. Wishes: Tear-it card games, story mode, prettier and more polished play, fewer bugs, more collectibles.
 
 ## How they report
 - `complaints.md`: what annoyed them, how to see it again, and how much it matters. It goes straight to game-lead.
