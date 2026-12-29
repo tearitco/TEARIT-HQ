@@ -28,8 +28,11 @@ static void care(const char *verb, char *out, size_t cap) {
     char *av[] = { op, pdl, st, led, (char *)verb, "jb", NULL }; run(av, out, cap);
 }
 static void say(const char *text) {
+    char ev[4200], l[200], voice[48] = "duckling-voice"; snprintf(ev, sizeof ev, "%s/@.apps/org-chart/pets/events/%s.pdl", H, PET); FILE *f = fopen(ev, "r");      /* the pet's own voice */
+    while (f && fgets(l, sizeof l, f)) if (sscanf(l, "VOICE | %47s", voice) == 1) break;
+    if (f) fclose(f);
     char op[4200]; snprintf(op, sizeof op, "%s/&.widgits/listener/ops/+x/voice_say.+x", H);
-    char *av[] = { op, "--fast", "--as", (char *)PET, "--voice", "duckling-voice", "--lead-ms", "300", "--max-chars", "300", "--text", (char *)text, NULL }; run(av, NULL, 0);
+    char *av[] = { op, "--fast", "--as", (char *)PET, "--voice", voice, "--lead-ms", "300", "--max-chars", "300", "--text", (char *)text, NULL }; run(av, NULL, 0);
 }
 typedef struct { char label[80], arg[48]; int want, uses; } Cmd;
 static int commands(Cmd *c, int max) {

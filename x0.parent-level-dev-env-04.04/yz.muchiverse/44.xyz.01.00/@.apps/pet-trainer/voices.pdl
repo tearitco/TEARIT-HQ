@@ -87,3 +87,17 @@ KMAP | lucky-voice | am_puck | en-us
 FX | lucky-voice | say | formant=0.5 pitch=1
 KMAP | duckling-voice | af_nicole | en-us
 FX | duckling-voice | say | formant=4 pitch=7
+# Wanderer's voice (JB 2026-12-29 picked this one by ear: a non-English speaker with Russian sound swaps, not too deep)
+KMAP | dog-voice | im_nicola | en-us
+FX | dog-voice | say | pitch=-1 formant=-0.5 warm=1
+FX | dog-voice |  | accent=russian
+ACCENT | russian | θ | t | "think" -> "tink"
+ACCENT | russian | ð | d | "the" -> "de"
+ACCENT | russian | w | v | "woof" -> "voof"
+ACCENT | russian | ɹ | r | rolled r
+ACCENT | russian | ɪ | i | "is" -> "ees"
+ACCENT | russian | h | x | hard h
+ACCENT | russian | æ | ɛ | "bad" -> "bed"
+ACCENT | russian | ə | a | full vowels
+ACCENT | russian | oʊ | o | "go" without the glide
+ACCENT | russian | ŋ$ | nk | "-ing" ends hard
