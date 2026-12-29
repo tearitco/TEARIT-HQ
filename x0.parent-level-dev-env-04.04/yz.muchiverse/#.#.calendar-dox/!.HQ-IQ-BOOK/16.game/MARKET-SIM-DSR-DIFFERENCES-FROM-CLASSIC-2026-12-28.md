@@ -10,6 +10,18 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
 | 5 | Taxes on capital: wealth, shares, carbon and holding company are in, at level 4 only, with our rule for when. Oil windfall and health care are not (no oil, drug or care companies). Our small-company exemption is 100.00, not 10 M | watched, help file |
 | 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
+| 7 | Chart is a text report; the classic opens a window with monthly high-low bars | 16.game rules note |
+| 8 | No Stock Symbol box with Go, no "Controlled By" line, no Industry Group list on the desk | pictures of the desk |
+| 9 | Prices are not clickable for a chart | help file |
+| 10 | No Currency setting | help file |
+| 11 | Borrow and Repay Loan also sit on the desk; the classic keeps them under Misc. Menu | pictures |
+| 12 | "Watch List" and "Streaming Stock Quotes" are worded and laid out our way | pictures |
+| 13 | File menu has no greyed-out rows or separators; the Companies menu is ours | pictures |
+| 14 | A click is sometimes missed (twice in 139, both worked when clicked again); cause not found | click test |
+
+Fixed on 2026-12-28 and wrongly absent from this list before: the top menus did not drop down, menus and reports replaced the headlines
+instead of opening a window, and Select Player opened a menu instead of switching. The owner found the first two by clicking. Cause and
+the new rule are in the skill `dsr-test-coverage`.
 
 Built the same day, see MARKET-SIM-DSR-RUN-LEARNINGS-AND-GAP-BUILD-2026-12-28.md: world news, changing tax rates,
 takeover bids, confirm before a price-moving trade, automatic splits, industry projection.

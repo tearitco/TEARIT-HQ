@@ -13,8 +13,40 @@ All paths are from `44.xyz.01.00/&.hq-apps/dsr/`.
 |---|---|
 | `tests/COVERAGE.pdl` | The last full run: the state each case reached, and one row per state and action (`OK`, `REFUSED` with its reason, `BAD`), then the menu check (`OK` or `MISSING`) |
 | `tests/CLICKED.pdl` | Buttons actually pressed on screen by nav number, with the date. Added by hand |
+| `tests/opens.pdl` | How each desk button opens in the reference game (dropdown, popup, change) and how that is known |
+| `tests/CLICKS.pdl` | The last run of `dsr_click_op`: every button clicked once with the mouse and what was seen |
 | `tests/states.pdl` | The game states. Add a state when a feature needs a situation none of these reach |
 | `tests/menus.pdl` | The buttons each menu has in the reference game. Add only what was seen there |
+
+## Order of work: click first, count last (added 2026-12-28 after a real miss)
+
+The sweep had passed 9,114 presses while the owner clicked File and Companies and saw nothing. Why it was missed:
+1. The sweep runs the VERB behind a button. It never touches the window, so it cannot see a dead button.
+2. Screen checks were done by nav number. The mouse needed a second click, and nav driving goes around that.
+3. `menus.pdl` compared LABELS. The pictures in our own archive showed dropdowns and separate windows; nobody compared how a button OPENS.
+4. The differences list did not say so, and a parity figure was reported from it.
+
+So, before saying ready, playable or a percentage, all of these, in this order:
+1. `dsr_click_op` on a test copy: one real mouse click on every button, then what a person would see (dropdown, popup, change, NOTHING),
+   compared with `tests/opens.pdl`. A button missing from that list fails as UNLISTED.
+2. Put a photograph of the desk beside the matching picture in the menu archive and look at both: where it opens, its order, its size.
+3. The sweep, and the harness cases, for the rules.
+4. Anything found different goes into MARKET-SIM-DSR-DIFFERENCES-FROM-CLASSIC first, and is fixed second.
+
+Report what kind of test it was. "9,114 verbs run" is not "9,114 buttons pressed". Do not give a parity percentage: name what is missing.
+
+    gcc -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -o click ops/dsr_click_op.c
+    click <house> <desk folder> tests/opens.pdl tests/CLICKS.pdl      (desk open, ticker OFF, enough cash to press things)
+
+A checking tool needs checking too. The first three versions of this one were wrong: they called every popup "a change" (it stopped looking
+before the popup came), called everything OK because the ticker was running, and then could not find the popup at all. Make a new check
+fail once on purpose, and be suspicious when every row says the same thing.
+It reads the renderer's text mirror, so it does not prove colours, overlap or cut-off text. Look at the photograph for those.
+
+What the first full run found (192 clicks): Select Player opened a menu instead of switching, and a refused press told the reason only on
+the desk, not in the window that was clicked; pressed again it showed nothing at all. Refusals now show in red in the popup and count.
+Two other flags were only a busy computer (the wait is now 8 s and says SLOW). A dead-looking button is a fault even when the rule is right.
+To go faster, open several test copies and give each a share of the buttons with the last argument.
 
 ## Run it
 Build with `ops/build_dsr_manager.sh` (or compile `ops/dsr_sweep_op.c` alone), then from the dsr folder:

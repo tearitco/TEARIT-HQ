@@ -135,16 +135,16 @@
 </panel>
 <sidebar id="box-active${zi}" class="box-${th}">
 <text label="Active Entity Selected" class="block-title ${sz} title-${th}"/>
-<text label="${pick_name}  (${pick_tick})" class="${sz} ink-${th}"/>
-<text label="Stock price   ${pick_price}" class="${sz} ink-${th}"/>
-<text label="Book value   ${pick_book}  (${pick_ratio}%)" class="${sz} ink-${th}"/>
-<text label="You hold   ${pick_held}" class="${sz} ink-${th}"/>
+<text label="${act_0}" class="${sz} ink-${th}"/>
+<text label="${act_1}" class="${sz} ink-${th}"/>
+<text label="${act_2}" class="${sz} ink-${th}"/>
+<text label="${act_3}" class="${sz} ink-${th}"/>
 <text label="Line of credit   ${room}" class="${sz} ink-${th}"/>
 </sidebar>
 <panel id="box-research${zi}" class="box-${th}">
 <text label="Research Menus and Tools" class="block-title ${sz} title-${th}"/>
 <row class="toolbar ${tc}">
-<item label="Select Player" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-player'"/>
+<item label="Select Player" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'player'"/>
 <item label="My News" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-news'"/>
 </row>
 <row class="toolbar ${tc}">

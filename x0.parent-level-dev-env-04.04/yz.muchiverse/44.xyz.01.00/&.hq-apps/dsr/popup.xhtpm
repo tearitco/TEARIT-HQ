@@ -5,6 +5,9 @@
 <page id="main" class="dsr-grid">
 <sidebar id="box-poptext${zi}" class="newsbox box-${th} newsbox-${th}">
 <text label="${news_title}" class="headline ${sz} ink-${th}"/>
+<repeat count="${n_why}" bind="why">
+<text label="${why.row}" class="sell ${sz} sell-${th}"/>
+</repeat>
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz} ink-${th}"/>
 </repeat>

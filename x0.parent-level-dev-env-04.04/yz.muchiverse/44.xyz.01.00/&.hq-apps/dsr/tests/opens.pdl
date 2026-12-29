@@ -1,0 +1,37 @@
+# How each desk button opens in the reference game. dsr_click_op clicks each one once and compares. A button not listed here fails, so
+# nobody can add one without first finding out how it should open. OPENS | label start | dropdown, popup or change | how known
+# File numbers are pictures in the menu archive of 2026-12-24 (see the wsr-reference-game skill). "ours" = not in the reference game.
+OPENS | File | dropdown | 02
+OPENS | Companies | dropdown | ours
+OPENS | Game Options | dropdown | g6-game-options
+OPENS | Settings | dropdown | g6-settings
+OPENS | Help | dropdown | menu text in the program; no picture
+OPENS | TICKER | change | 03
+OPENS | Select Player | change | help file: it switches the entity at once
+OPENS | My News | popup | 77
+OPENS | Select Corp. | popup | help file, 53
+OPENS | Select | change | 20, 21
+OPENS | Entity Info | popup | 04
+OPENS | General | popup | 05
+OPENS | Buy Stock | popup | help file; first screen not seen
+OPENS | Sell Stock | popup | help file; first screen not seen
+OPENS | Buy / Sell | popup | 06
+OPENS | Management | popup | 15
+OPENS | Financing | popup | 14
+OPENS | Other Trans. | popup | 21
+OPENS | Borrow | popup | ours on the desk; under Misc. Menu in the reference game
+OPENS | Repay Loan | popup | ours on the desk; under Misc. Menu in the reference game
+OPENS | END TURN | change | help file
+OPENS | Misc Menu | popup | g6-comcast-misc
+OPENS | Chart | popup | 16.game rules note: its own window
+OPENS | Research Report | popup | 31
+OPENS | List | popup | 71 to 75
+OPENS | Financial Profile | popup | 22
+OPENS | Recall Search | popup | 75
+OPENS | Earnings Report | popup | 28
+OPENS | My Corporations | popup | 13
+OPENS | Add/Del. | change | help file
+OPENS | Fill | change | help file
+OPENS | Clear | change | help file
+OPENS | Bigger | change | ours
+OPENS | Smaller | change | ours

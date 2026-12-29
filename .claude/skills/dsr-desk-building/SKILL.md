@@ -46,3 +46,5 @@ Test every change with the `dsr-test-coverage` skill before reporting it ready.
 - A desk with a game in progress asks "continue?" when it opens. In a TEST COPY that replaces the report you injected: create `state/no_welcome` in the copy. Never put that file in the real app folder.
 - One click must do something you can SEE. On 2026-12-28 the owner clicked File and Companies and saw nothing: clicks needed two presses and menus only changed a panel. Press each new button once, with the mouse, and look at a photo of what changed.
 - The popup is its own renderer process: its pid is a child of `dsr_manager`, and its relay file is its own. Text looks too big for the first 3 to 5 seconds after a renderer starts; that is why the popup is kept hidden and not restarted.
+
+- Before building or changing a control, write down how the reference game OPENS it (dropdown, own window, or no window) in `tests/opens.pdl`, from a picture. Same words on the button is not the same control. Then run `dsr_click_op` (see `dsr-test-coverage`).

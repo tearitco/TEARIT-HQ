@@ -2733,3 +2733,47 @@ RUN | $T/op | fbuy-0 | $T
 EXPECT_EXIT | 3 | third-is-over-the-margin
 RUN | $T/op | fsell-0 | $T
 EXPECT_EXIT | 0 | closing-is-always-allowed
+CASE    | select-player-switches-the-active-entity
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | player | $T
+EXPECT_EXIT | 0 | select-player-is-allowed
+RUN | $T/op | report-entity | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=player | entity-info-is-yours-after-select-player
+RUN | $T/op | report-off | $T
+RUN | $T/op | next | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=entity | entity-info-is-the-companys-after-a-pick
+CASE    | a-refusal-pressed-again-is-counted
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | mgt-fire | $T
+EXPECT_EXIT | 3 | first-press-is-refused
+RUN | $T/op | events | $T
+EXPECT_OUT_LACKS | times) | once-is-not-counted
+RUN | $T/op | mgt-fire | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | (2 times) | the-second-press-can-be-seen
+RUN | $T/op | next | $T
+RUN | $T/op | mgt-fire | $T
+RUN | $T/op | events | $T
+EXPECT_OUT_LACKS | (3 times) | another-move-starts-the-count-again
+CASE    | watch-list-of-one-says-so
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | unwatch | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | watched | $T
+EXPECT_EXIT | 3 | refused-with-a-reason
+EXPECT_OUT | only company on your watch list | says-why

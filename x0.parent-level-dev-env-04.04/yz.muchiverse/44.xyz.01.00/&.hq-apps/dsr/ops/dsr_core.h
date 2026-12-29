@@ -42,7 +42,7 @@ typedef struct {
     struct { int by, co, put, on; long long strike, qty, exp, mark; } copt[DSR_NCOPT];      /* qty is what the company sold; mark is the debt already counted in its net worth */      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, st2, st3, rum_at, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct, carbon_pct, hold_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24];
+    DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int who; /* 1 = you are the active entity (Select Player), 0 = the picked company */ int nwhy; char why[112]; /* the refusal on show and how many times in a row; nwhy 0 = none */ int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct, carbon_pct, hold_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24];
     int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; long long typed; int amt, su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
     int bid_co, bid_by, bid_prem, bid_vote, bids; long long bid_due, bid_next;      /* a takeover bid for a company you control: target+1 (0 = none), bidder, premium, your vote (1 yes, 2 no), day of the vote */
@@ -1423,7 +1423,7 @@ static long long dsr_corder(const Dsr *d, int a, int b, int buy) {
     long long q = dsr_amount(d, d->lot, most); return q > most && most >= d->lot ? most : q; }
 static int dsr_gameover(const Dsr *d) { return d->years > 0 && d->month >= d->years * 12LL; }
 static int dsr_stays(const char *ln) {
-    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
+    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "WHO|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
     for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
     return 0;
 }
@@ -1512,6 +1512,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
     while (fgets(ln, sizeof(ln), f)) {
         dsr_settle(d);
         dsr_note(d);
+        if (strncmp(ln, "REFUSED|", 8)) d->nwhy = 0;
         { static const char *const costs[] = {"AFEE|", "BUY|", "SELL|", "ABUY|", "ASELL|", "STARTUP|", "FIRE|", "RESTRUCT|", "OFFER|", "CONTRIB|", "XDIV|", "LIQUIDATE|", "OPT|", "OPTX|", "OPTW|", "FUT|", "HFUT|", "HCLOSE|", "ISSUE|", "RETIRE|", "CBOND|", "LOAN|", "NLOAN|", "RUMOR|", "SWAP|", "SWAPX|", "SHORT|", "COVER|", "CBUY|", "CSELL|", "CWRITE|", "CBACK|", "ESOX|", "GREEN|", "MERGE|", "TFLIQ|", "ATRUST|", "SPIN|", "LBO|",  "ASSET|"};
           for (int k = 0; k < (int)(sizeof(costs) / sizeof(costs[0])); k++) if (!strncmp(ln, costs[k], strlen(costs[k]))) { memcpy(d->held_note, d->last, sizeof(d->last)); d->last[0] = 0; d->pending = 1; break; } }
         dsr_sweep(d);      /* after the row before this one */
@@ -1599,10 +1600,15 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (!strncmp(ln, "WFILL|", 6)) { int had = 0, add = 0; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0 || dsr_control(d, &d->co[i])) { had++; if (!d->co[i].watched) { d->co[i].watched = 1; add++; } }
             if (add) snprintf(d->last, sizeof(d->last), "%d of your stocks added to the watch list.", add); else snprintf(d->last, sizeof(d->last), "%s", had ? "All your stocks were already on the list." : "You do not own any stocks."); continue; }
         if (!strncmp(ln, "UNWATCH|", 8)) { for (int i = 0; i < d->n; i++) d->co[i].watched = 0; snprintf(d->last, sizeof(d->last), "Watch list cleared."); continue; }
-        if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { if (i != d->pick) { d->prev = d->pick; if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; } d->pick = i; if (d->set[SET_AUTOADD] && !d->co[i].watched) { int n = 0; for (int j = 0; j < d->n; j++) n += d->co[j].watched; if (n < 16) d->co[i].watched = 1; } snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
+        if (!strncmp(ln, "WHO|you", 7)) { d->who = 1; if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; snprintf(d->last, sizeof(d->last), "Active entity: you."); continue; }      /* Select Player: the switch itself, no menu */
+        if (sscanf(ln, "PICK|%11s", tick) == 1) { int i = dsr_find(d, tick); if (i >= 0) { d->who = 0; if (i != d->pick) { d->prev = d->pick; if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; } d->pick = i; if (d->set[SET_AUTOADD] && !d->co[i].watched) { int n = 0; for (int j = 0; j < d->n; j++) n += d->co[j].watched; if (n < 16) d->co[i].watched = 1; } snprintf(d->last, sizeof(d->last), "Looking at %s.", d->co[i].name); } continue; }
         if (dsr_gameover(d)) { long long w = dsr_worth(d); snprintf(d->last, sizeof(d->last), "The game is over. Final net worth %lld.%02lld.", w / 100, llabs(w % 100)); }
         if ((d->out || dsr_gameover(d)) && !dsr_stays(ln)) continue;
-        if (!strncmp(ln, "REFUSED|", 8)) { dsr_trim(ln); snprintf(d->last, sizeof(d->last), "%.100s", ln + 8); continue; }
+        if (!strncmp(ln, "REFUSED|", 8)) {      /* a press that is refused again must still be seen, so it counts */
+            dsr_trim(ln); int same = d->nwhy && !strncmp(d->why, ln + 8, 100); d->nwhy = same ? d->nwhy + 1 : 1; snprintf(d->why, sizeof(d->why), "%.100s", ln + 8);
+            if (same) { snprintf(d->last, sizeof(d->last), "%.90s (%d times)", d->why, d->nwhy); if (d->n_news) memcpy(d->news[0], d->last, sizeof(d->news[0])); }
+            else snprintf(d->last, sizeof(d->last), "%s", d->why);
+            continue; }
         if (sscanf(ln, "TURN|%lld", &qty) == 1) { if (qty == d->turns + 1) { dsr_turn(d); snprintf(d->last, sizeof(d->last), "Your turn begins."); } continue; }
         if (sscanf(ln, "TICK|%lld", &qty) == 1) { if (qty == d->month + 1) { dsr_month(d); snprintf(d->last, sizeof(d->last), "Month %lld.", d->month); dsr_timeout(d); } continue; }
         /* company financing, control only: your cash goes into the company's book, or it pays every holder out of book */

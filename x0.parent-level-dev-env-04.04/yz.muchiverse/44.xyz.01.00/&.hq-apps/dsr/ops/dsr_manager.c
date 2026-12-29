@@ -811,6 +811,9 @@ static void publish(const char *pkg) {
         long long now = 0, was = 0; for (int i = 0; i < d.n; i++) if (d.co[i].price_start > 0) { now += d.co[i].price * d.co[i].shares; was += d.co[i].price_start * d.co[i].shares; }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "sindex=%lld\nprime=%lld.%02lld\nlongb=%lld.%02lld\nshortb=%lld.%02lld\ngdpg=%s%lld.%lld\n", was ? now * 1000 / was : 1000, d.rate / 100, d.rate % 100, dsr_longy(&d) / 100, dsr_longy(&d) % 100, dsr_shorty(&d) / 100, dsr_shorty(&d) % 100, d.growth < 0 ? "-" : "", llabs(d.growth) / 100, llabs(d.growth) % 100 / 10);
     }
+    /* the Active Entity box: the company, or you after Select Player */
+    if (d.who) off += (size_t)snprintf(body + off, sizeof(body) - off, "act_0=You  (Player)\nact_1=Cash   %s\nact_2=Debt   %s\nact_3=Net worth   %s\n", money(d.cash), money(d.debt), money(dsr_worth(&d)));
+    else off += (size_t)snprintf(body + off, sizeof(body) - off, "act_0=%s  (%s)\nact_1=Stock price   %s\nact_2=Book value   %s  (%lld%%)\nact_3=You hold   %lld\n", d.out ? "... OUT ..." : c->name, d.out ? "-" : c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\nshow_pl=%d\n", !strcmp(d.report, "entity"), !strcmp(d.report, "player"));
     {      /* the Settings switches and AutoPilot */
         static const char *const firm[3] = {"Cheap", "Average", "Expensive"};
@@ -860,6 +863,8 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
         }
         if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
         int nl = nr >= 0 ? nr : d.n_news;
+        if (d.nwhy > 1) off += (size_t)snprintf(body + off, sizeof(body) - off, "n_why=1\nwhy_0_row=%s (%d times)\n", d.why, d.nwhy);      /* said in the window you pressed in, not only on the desk */
+        else off += (size_t)snprintf(body + off, sizeof(body) - off, "n_why=%d\nwhy_0_row=%s\n", d.nwhy ? 1 : 0, d.nwhy ? d.why : " ");
         off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
         for (int i = 0; i < nl && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row=%s\n", i, nr >= 0 ? rep[i] : d.news[i]);
         for (int i = nl; i < 8; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "news_%d_row= \n", i);

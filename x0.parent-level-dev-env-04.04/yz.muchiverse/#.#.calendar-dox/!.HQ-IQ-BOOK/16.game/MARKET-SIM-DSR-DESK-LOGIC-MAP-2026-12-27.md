@@ -33,7 +33,7 @@ same panel (not inside a row, and not straight under the page: there they are dr
 | Area | Buttons | Verbs |
 |---|---|---|
 | Top | File, Companies, Game Options, Settings, Help (dropdown menus, below), TICKER | `ticker` |
-| Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `report-player`, `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
+| Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `player` (you become the active entity: the box and Entity Info follow; picking a company switches back), `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
 | Transactions | Buy Stock, Sell Stock, Buy / Sell, Management, Financing, Other Trans., Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
 | Other | END TURN, Misc Menu, Chart | `end-turn`, `report-misc`, `report-chart` |
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |

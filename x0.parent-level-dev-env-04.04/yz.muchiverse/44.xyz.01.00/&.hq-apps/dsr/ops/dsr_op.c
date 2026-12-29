@@ -227,6 +227,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "prepay")) { long long a = dsr_prepayable(&d); if (!a) why = "Nothing available to prepay."; else snprintf(row, sizeof(row), "PREPAY|%lld", a); }
     else if (!strncmp(verb, "filt-", 5)) snprintf(row, sizeof(row), "FILT|%d", verb[5] == 'x' ? -1 : atoi(verb + 5));
     else if (!strcmp(verb, "report-recalls")) snprintf(row, sizeof(row), "REPORT|%s", dsr_anyflt(&d) ? "results" : "search");      /* Recall Search: nothing set yet, so open the search screen, which says so */
+    else if (!strcmp(verb, "player")) snprintf(row, sizeof(row), "WHO|you");      /* Select Player */
+    else if (!strcmp(verb, "report-entity") && d.who) snprintf(row, sizeof(row), "REPORT|player");      /* Entity Info follows the active entity */
     else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */
     else if (!strncmp(verb, "abuy-", 5) || !strncmp(verb, "asell-", 6)) {      /* a commodity or government bond, one lot */
         int buy = verb[1] == 'b', k = atoi(verb + (buy ? 5 : 6));
@@ -385,7 +387,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "unwatch")) snprintf(row, sizeof(row), "UNWATCH|all");
     else if (!strcmp(verb, "watched")) {      /* Select: the next company on the watch list */
         int k = 1; while (k <= d.n && !d.co[(d.pick + k) % d.n].watched) k++;
-        if (k > d.n) why = "The watch list is empty."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
+        if (k > d.n) why = "The watch list is empty."; else if (k == d.n && !d.who) why = "That is the only company on your watch list."; else snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + k) % d.n].tick);
     }
     else if (!strcmp(verb, "cheap")) {
         int k = 1; while (k <= d.n && !dsr_cheap(&d, &d.co[(d.pick + k) % d.n])) k++;
