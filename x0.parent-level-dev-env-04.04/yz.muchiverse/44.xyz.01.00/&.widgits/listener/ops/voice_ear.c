@@ -134,7 +134,7 @@ static void drop(const char *why, int n, double peak, double fl) {
 }
 /* child: one piece of sound to one row */
 static void piece(const char *wav, int follow) {
-    char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], rows[200][600]; int n = 0, i, k = 0; FILE *f, *o;
+    char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], rows[200][1200]; int n = 0, i, k = 0; FILE *f, *o;
     snprintf(cl, sizeof cl, "%s.c.wav", wav); snprintf(txt, sizeof txt, "%s.txt", wav); snprintf(sub, sizeof sub, "%s/ear", g_data);
     char *a[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", (char *)wav, "-af", "highpass=f=100,dynaudnorm=f=200:g=21:m=30", "-ar", "16000", "-ac", "1", cl, NULL };
     char *h[] = { "nice", "-n", "19", g_hear, cl, "--threads", "2", "--consent", "owner", "--quick", "--data", sub, NULL };
@@ -156,14 +156,14 @@ words:
     snprintf(cl, sizeof cl, "%s/heard.lock", g_data); int lk = open(cl, O_CREAT | O_RDWR, 0600); if (lk >= 0) flock(lk, LOCK_EX);
     if ((f = fopen(heard, "r"))) { while (fgets(rows[n % 200], sizeof rows[0], f)) n++; fclose(f); }
     if (n && (who[0] == '-' || !strcmp(who, "reply"))) { const char *r = rows[(n - 1) % 200]; char pw[40], x[40]; long e; int at = 0; if (sscanf(r, "%ld|%39[a-z]|%n", &e, pw, &at) == 2 && at && time(NULL) - e <= 8 && bare_call(r + at)) { who_is(r + at, x, sizeof x); if (!strcmp(x, pw)) snprintf(who, sizeof who, "%s", pw); } }   /* a name, a pause, then the request: the request keeps the name */
-    if (n < 199) { o = fopen(heard, "a"); if (o) { fprintf(o, "%ld|%s|%.500s\n", (long)time(NULL), who, t); fclose(o); } _exit(0); }
+    if (n < 199) { o = fopen(heard, "a"); if (o) { fprintf(o, "%ld|%s|%.1100s\n", (long)time(NULL), who, t); fclose(o); } _exit(0); }
     o = fopen(tmp, "w"); if (!o) _exit(1);                                                            /* full: keep the newest 100, so the file grows by appending again */
     for (i = n - 99; i < n; i++) fputs(rows[i % 200], o);
-    fprintf(o, "%ld|%s|%.500s\n", (long)time(NULL), who, t); fclose(o); if (rename(tmp, heard)) unlink(tmp);
+    fprintf(o, "%ld|%s|%.1100s\n", (long)time(NULL), who, t); fclose(o); if (rename(tmp, heard)) unlink(tmp);
     _exit(0);
 }
 static void last_row(void) {
-    char p[PL + 16], l[600], keep[600] = ""; snprintf(p, sizeof p, "%s/heard.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return;
+    char p[PL + 16], l[1200], keep[1200] = ""; snprintf(p, sizeof p, "%s/heard.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) strcpy(keep, l);
     fclose(f); char *q = strchr(keep, '|'); if (q) q = strchr(q + 1, '|'); if (!q) return;
     q[strcspn(q, "\n")] = 0; snprintf(g_last, sizeof g_last, "%.70s%s", q + 1, strlen(q + 1) > 70 ? "..." : "");
@@ -185,7 +185,7 @@ static int pick(long id) {
 }
 /* the side panel's list and the chosen session's last 60 rows, as key=value lines for the window; long lines are cut at a space into rows of their own */
 static void chat(int live) {
-    static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[700]; static char rows[MAXR][700]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
+    static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[1200]; static char rows[MAXR][1200]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
     long want = picked();
     snprintf(p, sizeof p, "%s/heard.txt", g_data); if (stat(p, &st)) st.st_size = 0;
     if (st.st_size == old && live == was && want == wsel) return;

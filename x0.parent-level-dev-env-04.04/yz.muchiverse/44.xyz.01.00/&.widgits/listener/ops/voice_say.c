@@ -122,7 +122,7 @@ static void print_newer(const char *dd) {      /* the dropped line's reason, for
 static void say_row(const char *dd, const char *text) {      /* --as opus: one row for the chat history, in the file the ear writes */
     if (!g_as) return;
     char hp[PL], lk[PL]; snprintf(hp, sizeof hp, "%.4000s/heard.txt", dd); snprintf(lk, sizeof lk, "%.4000s/heard.lock", dd); int hl = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (hl >= 0) flock(hl, LOCK_EX);
-    FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), g_as, text); fclose(hf); }
+    FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.1100s\n", (long)time(NULL), g_as, text); fclose(hf); }
     if (hl >= 0) close(hl);
 }
 static void chime(const char *dd, const char *player, const char *name) { char p[PL]; p[0] = 0; if (g_as) { snprintf(p, sizeof p, "%.4000s/cue_%s_%.20s.wav", dd, name, g_as); if (access(p, R_OK) != 0) p[0] = 0; }   /* a speaker may have its own cue (JB: zurg, a robot beep) */

@@ -12,8 +12,8 @@ STYLE | cubebot | ../org/cube | - | plain | below | no | slave
 STYLE | zurg | @zurg | - | plain | side | yes | master
 # Zurg's free helper: the RPG Maker skeleton
 STYLE | zurg-helper | dir_characters/Monster/144 | - | plain | below | yes | slave
-STYLE | lucky | @lucky | - | plain | below | yes | master
-STYLE | lucky-helper | @apprentice | - | plain | below | yes | slave
+STYLE | lucky | @lucky | - | plain | below | yes | devil
+STYLE | lucky-helper | @apprentice | - | plain | below | yes | devil
 STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave
 STYLE | q0 | @q0 | - | plain | below | yes | master
 STYLE | q | @q0 | - | plain | below | no | slave
@@ -30,6 +30,7 @@ STYLE | qlu | @qlu | - | plain | below | yes | slave
 # ROLE | name | picture (a tile under &.widgits/palettes/sprites, - none), drawn in the top right corner of the desk
 ROLE | master | org/role-master
 ROLE | founder | org/role-founder
+ROLE | devil | org/role-devil
 ROLE | slave | pc/ITEMS/mcl_anvils/009
 # MACHINE | prefix (a job "prefix: ..." runs on that machine; the prefix is cut from the job) | badge picture (a tile under &.widgits/palettes/sprites, - none) | short text
 MACHINE | mac | emoji/009 | MAC
