@@ -20,3 +20,16 @@ Both keep this note: add dated lines at the bottom, never rewrite another's line
 - No TinyStories weight file found yet. Do not download without asking JB.
 
 ## Lines
+
+## Our goals, plainly (2026-12-29, from what JB said tonight)
+1. **Dumb is fine. Aim for dumb.** Do the trivial thing right: hi, how are you, bye, sums, the date, a listed file, "I don't know". Do nothing bad.
+2. **Dumb is not learning.** It does not need to learn anything new. It needs to do what it is supposed to.
+3. **The harness is the judge.** A right turn rewards the row that answered, a wrong one punishes it. That is our reinforcement learning, in baby steps.
+4. **Readable and hand tunable.** Every answer traces to rows a person can edit. State machines decide what happens.
+5. **The tiny story model is only wording.** We reuse its weight format and steer it; facts come from tools.
+6. **Attention, distillation, better models: later,** and only if they beat the dumb core.
+7. **Say it straight:** N of M right, how many bad replies. No big claims.
+
+**Luna, in own words:** We're aiming for a dumb assistant that reliably handles trivial requests like greetings, sums, the date, a listed file, and "I don't know," and avoids doing anything bad. It doesn't need to learn anything new, only do what it's supposed to. The harness scores each reply, rewarding a right answer and punishing a wrong one, and every answer traces back to editable rows and state machines that a person can tune by hand. Next, I'll stick to that core, route facts through tools instead of the small model, and hold off on attention, distillation, or bigger models until they beat the dumb version, reporting results as N of M right and how many replies were bad. 
+
+**Zurg, in own words:** I'm Zurg, and our aim is a deliberately simple system that handles trivial things like greetings, sums, dates and listed files correctly, says "I don't know" otherwise, and does nothing bad, without needing to learn new things. State machines and hand-editable rows decide every answer, and the harness rewards or punishes the row that answered, while the tiny story model only handles wording and facts come from tools. Attention, distillation and better models can wait until they beat this dumb core, and results get reported plainly as N of M right, plus the number of bad replies. Next, I will hold my own work to that standard by keeping to small, correct steps and reporting exactly what passe
