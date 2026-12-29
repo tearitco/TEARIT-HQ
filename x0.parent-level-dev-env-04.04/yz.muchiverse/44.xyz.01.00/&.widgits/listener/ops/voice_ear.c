@@ -181,7 +181,8 @@ int main(int c, char **v) {
     if (src == 0) { prctl(PR_SET_PDEATHSIG, SIGTERM); dup2(fd[1], 1); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 2); }
         if (file) execlp("ffmpeg", "ffmpeg", "-loglevel", "quiet", "-re", "-i", file, "-f", "s16le", "-ar", "16000", "-ac", "1", "-", (char *)NULL); else execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=100", (char *)NULL); _exit(127); }
     close(fd[1]);
-    static pid_t work[3]; double peak = -100, rest = 0; int duds = 0, real = 0;   /* duds = noises in a row that held no words: each one after the second makes the ear 3 dB less eager, up to 12 dB; one real sentence resets it. real = enough voice to say so on screen and to make the house voices wait */
+    static pid_t work[3]; double peak = -100, rest = 0, room = 9;   /* dB a voice must be above the room; the one tuning knob: <data>/ear_db.txt (6 to 24), read at start. Higher = less sensitive */
+    { char tf[PL + 16]; snprintf(tf, sizeof tf, "%s/ear_db.txt", g_data); FILE *t = fopen(tf, "r"); double v; if (t) { if (fscanf(t, "%lf", &v) == 1 && v >= 6 && v <= 24) room = v; fclose(t); } } int duds = 0, real = 0;   /* duds = noises in a row that held no words: each one after the second makes the ear 3 dB less eager, up to 12 dB; one real sentence resets it. real = enough voice to say so on screen and to make the house voices wait */
     static short buf[(MAXC + 8) * CH], pre[5][CH]; short ch[CH]; size_t have = 0; int n = 0, np = 0, above = 0, quiet = 0, talk = 0, seen = 0, kids = 0, mute = 0, follow = 0, serial = 0; double floor_db = 0, said = -100, shown = 0, deaf = 0, lastb = -10; int beeped = 0;
     while (!g_end) {
         struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
@@ -196,7 +197,7 @@ int main(int c, char **v) {
             else {
                 double db = adsp_frame_db(ch, CH); seen++;
                 if (seen <= 6) { if (seen == 1 || db < floor_db) floor_db = db; } else if (db < floor_db) floor_db = db; else if (!talk) floor_db += 0.02;
-                double thr = (floor_db + 9 > -50 ? floor_db + 9 : -50) + (duds > 2 ? 3 * (duds - 2) : 0); if (!talk) peak = db; else if (db > peak) peak = db;
+                double thr = (floor_db + room > -50 + room - 9 ? floor_db + room : -50 + room - 9) + (duds > 2 ? 3 * (duds - 2) : 0); if (!talk) peak = db; else if (db > peak) peak = db;
                 if (talk && peak - 24 > thr) thr = peak - 24;                                       /* once somebody talks, a sound 24 dB under their voice (18 may have cut soft words) is the room, not them (owner: "it's still listening even though I'm done") */
                 int loud = seen > 6 && db > thr && now() > deaf, bar = (int)((db - thr) / 2) + 3; if (bar > 12) bar = 12; if (bar < 1) bar = 1;
                 if (!talk) {
