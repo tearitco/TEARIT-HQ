@@ -6,6 +6,8 @@ description: Restart or health-check JB's "company" of agents (house, Boss, voic
 
 Full page (commands, checks, roles, reports, open ASKs): book chapter `24.org-chart-chat/COMPANY-SAVE-STATE-2026-12-28.md`. Read it before acting; it is a snapshot, so trust the scripts over the page.
 
+Every desk at once (chart, models, start/stop, voices, skills, load warnings): `24.org-chart-chat/MAXIMUM-SETUP-2026-12-29.md`. That is the MAXIMUM setup, not the usual one; the usual one is Boss + one helper.
+
 ## Restart order after a reboot
 0. Mac and Windows logged in to their own screens; jb desktop on.
 1. House: `HQ:jb` desktop icon.
