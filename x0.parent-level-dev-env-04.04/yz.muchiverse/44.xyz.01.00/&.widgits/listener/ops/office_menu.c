@@ -36,14 +36,33 @@ static void ofm_put(const char *name, const char *text) {
 }
 static void ofm_close(void) { if (ofm_open_now) { ofm_open_now = 0; ofm_put("ctx.txt", "ctx_visible=0\n"); } }
 static void ofm_open(int i, int px, int py) {
-    const OrgNode *a = &ofm_org->n[i]; char dir[PL + 100], folder[1100], name[64], job[160], m[4000], v[200]; static unsigned seq;
+    const OrgNode *a = &ofm_org->n[i]; char dir[PL + 100], folder[1100], name[64], job[160], m[9000], v[200]; static unsigned seq;
     if (!a->id[0] || strchr(a->id, '/') || a->id[0] == '.') return;
     snprintf(dir, sizeof dir, "%.3000s/entity-menus", g_data); mkdir(dir, 0700); snprintf(dir, sizeof dir, "%.3000s/entity-menus/%s", g_data, a->id); mkdir(dir, 0700);
     ofm_sprite(&ofm_st[i], dir); ofm_text(name, sizeof name, a->label); ofm_text(job, sizeof job, a->job);
     int n = snprintf(m, sizeof m, "<window class=\"entity-menu\"><page name=\"main\">\n  <text label=\" \"/>\n  <item class=\"tm-row sprite-inline sprite-big\" label=\" \" sprite=\"%s\" action=\"void\"/>\n  <text class=\"ov-line\" label=\"%s\"/>\n  <text class=\"ov-line\" label=\"%s\"/>\n", dir, name, job);
+    { char led[PL + 80], op[PL + 120], data[PL + 16], out[3000], *line, *save; snprintf(led, sizeof led, "%.3000s/pets/%s.ledger", g_data, a->id);      /* a pet brings its own rows: care and commands */
+      if (!access(led, R_OK)) { snprintf(op, sizeof op, "%s/@.apps/org-chart/ops/+x/pet_menu_op.+x", g_house); snprintf(data, sizeof data, "%.3000s/pets", g_data);
+        int fd[2]; out[0] = 0; if (!pipe(fd)) { pid_t k = fork(); if (k == 0) { dup2(fd[1], 1); close(fd[0]); close(fd[1]); execl(op, op, g_house, data, a->id, "rows", (char *)NULL); _exit(127); }
+            close(fd[1]); size_t got = 0; ssize_t r; while (got < sizeof out - 1 && (r = read(fd[0], out + got, sizeof out - 1 - got)) > 0) got += (size_t)r; out[got] = 0; close(fd[0]); if (k > 0) waitpid(k, NULL, 0); }
+        for (line = strtok_r(out, "\n", &save); line && n < (int)sizeof m - 600; line = strtok_r(NULL, "\n", &save)) {
+            char *bar = strchr(line, '|'); if (!bar) continue; *bar++ = 0; char *cmd = strchr(bar, '|'); if (cmd) *cmd++ = 0; char label[120]; ofm_text(label, sizeof label, bar);
+            if (!strcmp(line, "TEXT")) n += snprintf(m + n, sizeof m - (size_t)n, "  <text class=\"ov-line\" label=\"%s\"/>\n", label);
+            else if (cmd && !strpbrk(cmd, "\"'&<>$`\\;|")) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"%s\" action=\"'${HOUSE}/@.apps/org-chart/ops/+x/pet_menu_op.+x' '${HOUSE}' '%s' %s %s\"/>\n", label, data, a->id, cmd);
+        } } }
     if (ofm_dir(a->id, folder, sizeof folder)) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Dir\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx dir %s\"/>\n", a->id);
     snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Close\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx close\"/>\n</page></window>\n");
+    if (px > of_w - 240) px = of_w - 240;
+    if (py > of_h / 3) py = 60;
     ofm_put("ctx_menu.chtpm", m); snprintf(v, sizeof v, "ctx_visible=1\nctx_x=%d\nctx_y=%d\nctx_seq=%u\n", px, py, ++seq + (unsigned)time(NULL)); ofm_put("ctx.txt", v); ofm_open_now = 1;
+}
+/* a pet asked for its menu by voice (pets/menu_request.txt, written by pet_report_op) */
+static void ofm_requested(void) {
+    char p[PL + 80], id[48] = ""; snprintf(p, sizeof p, "%.3000s/pets/menu_request.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return;
+    if (!ofm_org) { fclose(f); return; }
+    if (fscanf(f, "%47s", id) != 1) id[0] = 0;
+    fclose(f); unlink(p);
+    for (int i = 0; i < ofm_org->nn; i++) if (!strcmp(ofm_org->n[i].id, id)) { ofm_close(); ofm_open(i, ofm_box[i].x + ofm_box[i].w, ofm_box[i].y); break; }
 }
 /* a press on the picture: a right press opens the menu of the desk under it; any other press closes it. 1 = the press was the menu's */
 static int of_menu_click(int px, int py, int button) {

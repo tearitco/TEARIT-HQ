@@ -70,13 +70,13 @@ static void org_read_ledger(Org *o, const char *house) {
 }
 
 static void org_conf_path(char *p, size_t cap, const char *house) { snprintf(p, cap, "%s/@.apps/org-chart/org.pdl", house); }
-/* STYLE | name | art | band rrggbb or - | frame green or plain | place below, side (right) or side-left | bar yes or no | role (a ROLE row name, - or absent none) */
+/* STYLE | name | art | band rrggbb or - | frame green or plain | place below, side (right), side-left or roam (no slot in the tree: walks a path along the bottom) | bar yes or no | role (a ROLE row name, - or absent none) */
 static int org_style(const char *house, const char *name, OrgStyle *s) {
     char p[ORG_PATH], l[512], *f[9]; org_conf_path(p, sizeof p, house); memset(s, 0, sizeof *s); s->bar = 1;
     snprintf(s->name, sizeof s->name, "%s", name);
     FILE *fp = fopen(p, "r"); if (!fp) return 0;
     while (fgets(l, sizeof l, fp)) { int k = org_split(l, f, 9); if (k >= 7 && !strcmp(f[0], "STYLE") && !strcmp(f[1], name)) {
-        org_set(s->art, sizeof s->art, f[2]); org_set(s->band, sizeof s->band, f[3]); org_set(s->frame, sizeof s->frame, f[4]); s->side = !strcmp(f[5], "side") ? 1 : !strcmp(f[5], "side-left") ? 2 : 0; s->bar = strcmp(f[6], "no") != 0; if (k > 7) org_set(s->role, sizeof s->role, f[7]);
+        org_set(s->art, sizeof s->art, f[2]); org_set(s->band, sizeof s->band, f[3]); org_set(s->frame, sizeof s->frame, f[4]); s->side = !strcmp(f[5], "side") ? 1 : !strcmp(f[5], "side-left") ? 2 : !strcmp(f[5], "roam") ? 3 : 0; s->bar = strcmp(f[6], "no") != 0; if (k > 7) org_set(s->role, sizeof s->role, f[7]);
         fclose(fp); return 1;
     } }
     fclose(fp); return 0;

@@ -180,11 +180,11 @@ done:
     free(cost); free(dist); free(prev); free(heap);
 }
 
-/* side[i]: where node i's style stands: 0 below its parent, 1 beside it on the right, 2 on the left */
+/* side[i]: where node i's style stands: 0 below its parent, 1 beside it on the right, 2 on the left, 3 roams (not placed here) */
 static void org_layout(const Org *o, const unsigned char *side, int W, int H, OrgLayout *out) {
     static const int size[7][3] = { { 96, 2, 165 }, { 72, 2, 150 }, { 48, 2, 112 }, { 48, 1, 84 }, { 36, 1, 66 }, { 28, 1, 52 }, { 20, 1, 40 } };
     ol_org = o; ol = out; memcpy(ol_side, side, sizeof ol_side);
-    int root[ORG_MAX], nroot = 0; for (int i = 0; i < o->nn; i++) if (o->n[i].parent < 0) root[nroot++] = i;
+    int root[ORG_MAX], nroot = 0; for (int i = 0; i < o->nn; i++) if (o->n[i].parent < 0 && side[i] != 3) root[nroot++] = i;
     OlBlock b[ORG_MAX]; int total = 0, tall = 0, top;
     for (int s = 0; s < 7; s++) {
         ol->u = size[s][0]; ol->ts = size[s][1]; ol->bw = size[s][2]; ol->W = W; ol->H = H; ol->ns = ol->nd = 0;

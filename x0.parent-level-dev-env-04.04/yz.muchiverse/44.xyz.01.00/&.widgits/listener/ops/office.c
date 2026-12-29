@@ -167,6 +167,7 @@ static void office(void) {
     static int band, sign, lay_W, lay_H;      /* the wall of windows and the sign's room above the desks */
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
     ofm_org = &o; ofm_box = L.box; ofm_st = st;
+    ofm_requested();
     of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
@@ -189,27 +190,35 @@ static void office(void) {
     int rv = of_review_page(); if (rv) working = 0;      /* the reviews page covers the desks */
     unsigned long bg = ofb_sig(); if (rv) bg = 0;      /* sky phase, fade step, ship move; hidden under the reviews page */
     shape = shape * 33 + (unsigned long)ob.mt + (unsigned long)ob.sz;
-    unsigned long h = of_hash(shape, cal_head) * 33 + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
+    int roamers = 0; for (i = 0; i < o.nn; i++) roamers += side[i] == 3;
+    unsigned long walk = roamers && ob.roam_s > 0 ? (unsigned long)(time(NULL) / ob.roam_s) : 0;      /* the pets take a step */
+    unsigned long h = of_hash(shape, cal_head) * 33 + walk * 40503UL + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
     if (h == sig && W == ow && H == oh && access(p, R_OK) == 0) return;
     unsigned char *np = (unsigned char *)realloc(of_px, (size_t)W * H * 4); if (!np) return;
     of_px = np; of_w = W; of_h = H;
     if (shape != shape_sig || lay_W != W || lay_H != H - top) {      /* the wall of windows: the tallest one under which the desks still fit, giving up at most one size */
+        const int H2 = H - (roamers ? 176 : 0);      /* the path along the bottom, above the part the footer covers */
         int jb = 0; for (i = 0; i < o.nn; i++) if (ob.on && !strcmp(o.n[i].style, ob.sign_style)) jb = 1;
         sign = jb ? OFB_SIGN_H : 0; band = 0;
-        org_layout(&o, side, W, H - top - sign, &L); int u = L.u, fits = L.fits;
+        org_layout(&o, side, W, H2 - top - sign, &L); int u = L.u, fits = L.fits;
         static const int tall[4] = { 0, 80, 64, 48 };      /* 0 = the WINDOW row's height */
         for (i = 0; i < 4 && ob.on; i++) {
             int b = ofb_band(tall[i] && tall[i] < ob.wh ? tall[i] : ob.wh); if (!b) break;
-            org_layout(&o, side, W, H - top - sign - b, &L); if (L.fits >= fits && L.u * 3 >= u * 2) { band = b; break; }
+            org_layout(&o, side, W, H2 - top - sign - b, &L); if (L.fits >= fits && L.u * 3 >= u * 2) { band = b; break; }
         }
-        if (!band) org_layout(&o, side, W, H - top - sign, &L);
+        if (!band) org_layout(&o, side, W, H2 - top - sign, &L);
         shape_sig = shape; lay_W = W; lay_H = H - top;
         int down = top + band + sign;      /* laid out under the strip, the wall and the sign, then moved down by them */
         for (i = 0; i < L.ns; i++) L.seg[i].y += down;
         for (i = 0; i < L.nd; i++) L.dot[i].y = (short)(L.dot[i].y + down);
         for (i = 0; i < o.nn; i++) L.box[i].y += down; }      /* the dots frame moves no desk: the layout is kept */
+    for (i = 0; i < o.nn; i++) if (side[i] == 3) {      /* not in the tree: a place on the bottom path, back and forth, never off the picture */
+        int bw = L.u * 3 / 2 + 8, bh = 112, span = W - bw - 8; if (span < 1) span = 1;
+        for (int k = 0; k < o.nn; k++) if (L.box[k].w > 0 && side[k] != 3) { bw = L.box[k].w; break; }
+        long at = (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)i * 353UL) % (unsigned long)(2 * span));
+        L.box[i].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i].y = H - bh - 52; L.box[i].w = bw; L.box[i].h = bh; }
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);

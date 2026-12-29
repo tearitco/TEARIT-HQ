@@ -12,7 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <sys/wait.h>
-static char ev[48], owner[48], voice[48], say[400], heard[400];
+static char ev[48], owner[48], voice[48], say[400], heard[400], phrase[120], opens[16];
 static int name_ok(const char *s) { if (!*s || strlen(s) > 40) return 0; for (; *s; s++) if (!isalnum((unsigned char)*s) && *s != '-' && *s != '_') return 0; return 1; }
 static void load(const char *pdl) {
     FILE *f = fopen(pdl, "r"); char l[600]; if (!f) exit(2);
@@ -21,6 +21,7 @@ static void load(const char *pdl) {
         char *v = bar + 1; while (*v == ' ') v++; v[strcspn(v, "\r\n")] = 0;
         if (!strcmp(k, "EVENT")) snprintf(ev, sizeof ev, "%.40s", v); else if (!strcmp(k, "OWNER")) snprintf(owner, sizeof owner, "%.40s", v);
         else if (!strcmp(k, "VOICE")) snprintf(voice, sizeof voice, "%.40s", v); else if (!strcmp(k, "SAY")) snprintf(say, sizeof say, "%.399s", v); else if (!strcmp(k, "HEARD")) snprintf(heard, sizeof heard, " %.396s ", v);
+        else if (!strcmp(k, "PHRASE")) snprintf(phrase, sizeof phrase, "%.100s", v); else if (!strcmp(k, "OPEN")) snprintf(opens, sizeof opens, "%.12s", v);
     }
     fclose(f); if (!name_ok(ev) || !name_ok(owner) || !say[0]) exit(2);
 }
@@ -35,6 +36,12 @@ static int said(int n, char **w) {
         while (isalpha((unsigned char)*s)) { if (k < 40) word[k++] = (char)tolower((unsigned char)*s); s++; }
         word[k] = ' '; word[k + 1] = 0; if (k > 1 && strstr(heard, word)) return 1; } }
     return 0;
+}
+/* PHRASE is heard only as whole words in a row */
+static int phrased(int n, char **w) {
+    char t[2000] = " "; size_t o = 1; if (!phrase[0]) return 0;
+    for (int i = 0; i < n; i++) for (const char *s = w[i]; ; s++) { if (isalpha((unsigned char)*s)) { if (o < sizeof t - 3) t[o++] = (char)tolower((unsigned char)*s); } else { if (t[o - 1] != ' ') t[o++] = ' '; if (!*s) break; } }
+    t[o] = 0; char want[124]; snprintf(want, sizeof want, " %s ", phrase); return strstr(t, want) != NULL;
 }
 static void status(const char *house, const char *data, char *out, size_t cap) {
     char op[4200], care[4200], stages[4200], led[4200]; int fd[2]; out[0] = 0;
@@ -58,7 +65,8 @@ int main(int argc, char **argv) {
         snprintf(p, sizeof p, "%s/events.ledger", data); FILE *f = fopen(p, "a"); if (!f) return 3;
         fprintf(f, "%ld|%s|give|%s|%s\n", (long)time(NULL), ev, owner, argv[6]); fclose(f); printf("%s now belongs to %s\n", ev, argv[6]); return 0;
     }
-    if (strcmp(verb, "heard") || !said(argc - 5, argv + 5)) return 1;
+    if (strcmp(verb, "heard") || (!said(argc - 5, argv + 5) && !phrased(argc - 5, argv + 5))) return 1;
+    if (!strcmp(opens, "menu")) { char rq[4200]; snprintf(rq, sizeof rq, "%s/menu_request.txt", data); FILE *m = fopen(rq, "w"); if (m) { fprintf(m, "%s\n", owner); fclose(m); } }
     char s[400], p[4200], last[200] = "", did[24], line[900]; status(house, data, s, sizeof s); if (!s[0]) return 2;
     snprintf(p, sizeof p, "%s/%s.status", data, owner); FILE *f = fopen(p, "r"); if (f) { if (!fgets(last, sizeof last, f)) last[0] = 0; fclose(f); }
     field(last, "did", did, sizeof did);

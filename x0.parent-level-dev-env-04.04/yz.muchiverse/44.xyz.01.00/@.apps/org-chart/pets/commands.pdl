@@ -1,0 +1,9 @@
+# The commands a pet offers in its menu (JB 2026-12-29). CMD | pet | label | harness case   (safe: cases run in scratch folders). WANT | pet | idea not built yet (a click asks the Boss to build it).
+# Rows are listed most used first; use is counted from commands.ledger beside the pet records.
+CMD  | wanderer | Check the org chart       | org_chart
+CMD  | wanderer | Check pet voice events    | pet_report
+CMD  | wanderer | Check Terumon care        | terumon_care
+CMD  | wanderer | Check the plan loop       | pet_plan
+CMD  | wanderer | Check the trading card    | card_render
+WANT | wanderer | Race the cars for a lap time
+WANT | wanderer | Trade a pet event by click

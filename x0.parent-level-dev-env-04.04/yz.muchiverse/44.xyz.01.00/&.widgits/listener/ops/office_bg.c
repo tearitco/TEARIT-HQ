@@ -8,7 +8,7 @@ typedef struct { int at, ships; char art[32]; long tint, lit; } ObSky;
 typedef struct { char art[32]; int y, speed, size; long tint; } ObShip;
 typedef struct { char art[32]; int x, h; } ObCity;
 static struct {
-    time_t mt; off_t sz; int on, ww, wh, gap, fade, steps, drift, period, at, nsky, nship, ncity; char wall[32], frame[32], sign_style[48], sign_text[24], sign_icon[32];
+    time_t mt; off_t sz; int on, roam_s, roam_px, ww, wh, gap, fade, steps, drift, period, at, nsky, nship, ncity; char wall[32], frame[32], sign_style[48], sign_text[24], sign_icon[32];
     ObSky sky[OFB_ROWS]; ObShip ship[OFB_ROWS]; ObCity city[OFB_ROWS];
 } ob;
 static struct { int cur, prev, k, ships; long move; } obs;      /* what the clock says now */
@@ -45,6 +45,7 @@ static void ofb_load(void) {      /* read again only when the file changed */
         else if (!strcmp(c[0], "SKY") && n >= 7 && ob.nsky < OFB_ROWS && ofb_hhmm(c[1]) >= 0) { ObSky *k = &ob.sky[ob.nsky++]; k->at = ofb_hhmm(c[1]); snprintf(k->art, 32, "%s", c[3]); k->tint = strtol(c[4], NULL, 16); k->lit = c[5][0] == '-' ? -1 : strtol(c[5], NULL, 16); k->ships = atoi(c[6]); }
         else if (!strcmp(c[0], "FADE") && n >= 3) { ob.fade = atoi(c[1]); ob.steps = atoi(c[2]); }
         else if (!strcmp(c[0], "DRIFT")) ob.drift = atoi(c[1]);
+        else if (!strcmp(c[0], "ROAM") && n >= 3) { ob.roam_s = atoi(c[1]); ob.roam_px = atoi(c[2]); }
         else if (!strcmp(c[0], "SHIP") && n >= 6 && ob.nship < OFB_ROWS) { ObShip *h = &ob.ship[ob.nship++]; snprintf(h->art, 32, "%s", c[1]); h->y = atoi(c[2]); h->speed = atoi(c[3]); h->size = atoi(c[4]); h->tint = strtol(c[5], NULL, 16); }
         else if (!strcmp(c[0], "PERIOD") && atoi(c[1]) > 0) ob.period = atoi(c[1]);
         else if (!strcmp(c[0], "CITY") && n >= 4 && ob.ncity < OFB_ROWS) { ObCity *t = &ob.city[ob.ncity++]; snprintf(t->art, 32, "%s", c[1]); t->x = atoi(c[2]); t->h = atoi(c[3]); }

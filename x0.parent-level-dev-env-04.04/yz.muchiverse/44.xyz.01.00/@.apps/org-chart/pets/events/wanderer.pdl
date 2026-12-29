@@ -1,0 +1,8 @@
+# Wanderer, JB's dog: any of these words opens his menu (commands + care) on the chart. Same format as report.pdl; PHRASE is matched as a whole, OPEN | menu shows the owner's in-game menu.
+EVENT  | pet_menu_wanderer
+OWNER  | wanderer
+HEARD  | spike spy puppy dog doge wanderer
+PHRASE | good boy
+OPEN   | menu
+VOICE  | duckling-voice
+SAY    | Woof! Wanderer here. Your commands are open on the chart.

@@ -29,3 +29,5 @@ CITY | spire | 236 | 66
 # SIGN | desk style | text | icon art
 SIGN | jb | C.I.A. | icon_cia
 # AT | HH:MM freezes the sky at that time (to look at a phase). No AT row = the real clock.
+# pets with STYLE place "roam" walk the bottom of the chart: a step of <px> every <seconds>
+ROAM | 20 | 36
