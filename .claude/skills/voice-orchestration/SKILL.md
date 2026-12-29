@@ -11,3 +11,6 @@ The five that matter most:
 3. Workers go in cli-hq tabs where JB can see them; watch for their permission questions.
 4. The builder does not test its own work.
 5. Speech is not approval for deletions, publishing or new powers.
+
+## Rule (JB typed, 2026-12-28)
+JB is over the Boss: the Boss is head of the org chart under JB, and obeys JB. Report to JB **by voice** (`voice_say --as boss`); the terminal is for emergencies only, he does not read it. Ask typed-yes questions aloud too.

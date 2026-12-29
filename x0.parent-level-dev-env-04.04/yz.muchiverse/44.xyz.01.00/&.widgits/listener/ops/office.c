@@ -1,5 +1,5 @@
 /* office.c - text-included by voice_ear.c (needs PL, g_house, g_ui, g_data, run_to). Draws the office in the middle of the voice window as a picture: an org chart with one box per person, the person's sprite
- * sitting at a desk, name and busy mark, joined by the reporting lines (solid; JB to Luna is dotted: Luna also helps JB). JB on top, Boss under JB, Luna beside Boss, everybody else (the workers) below Boss.
+ * sitting at a desk, name and busy mark, joined by the reporting lines (solid; JB to Luna is dotted: Luna also helps JB). JB on top, Boss under JB, Luna beside Boss, everybody else (the workers) below Boss, the game dev among them.
  * Art: JB, Boss and the workers are private PNGs (see of_own); Luna and the furniture are the house's own RPG Maker tiles under &.widgits/palettes/sprites/rmmv (each a sprite.csv of r,g,b,a rows). A missing picture is simply not drawn.
  * Output, in <data>/sprites (never in the house, the picture holds the private art): office.raw (RGBA) + office.receipt.txt, at exactly the canvas size the renderer reports in pieces/display/board_view.txt (it does that for a window with a bv_session var),
  * so the pixels land 1:1. Rewritten only when agents.txt or the size changes. */
@@ -7,14 +7,14 @@
 typedef struct { int n; unsigned char p[48 * 48 * 4]; } Tile;      /* n: 0 not read yet, 1 ok, -1 missing */
 static unsigned char *of_px; static int of_w, of_h;
 /* One row of agents.txt: name|busy|job|under (or name|idle|...; job and under are optional, under is luna or boss, boss when left out). An agent called "Emma ..." is shown as Emma: line 1 the name, line 2 the job, which is the third column or else
- * the words after "Emma". Used by the office and by the bottom bar, so the two agree. 1 = a row, 0 = not one. The line is cut up in place. */
-typedef struct { char name[48], job[80]; int busy, num, under; } Agent;       /* num: the N of "Emma N"; under: 1 = works for Luna, 0 = for the Boss */
+ * the words after "Emma". Whoever has the job game-dev is shown as GAME DEV instead. Used by the office and by the bottom bar, so the two agree. 1 = a row, 0 = not one. The line is cut up in place. */
+typedef struct { char name[48], job[80]; int busy, num, under, dev; } Agent;       /* num: the N of "Emma N"; under: 1 = works for Luna, 0 = for the Boss; dev: the game-dev agent */
 static int of_row(char *l, Agent *a) {
     l[strcspn(l, "\r\n")] = 0;
     char *st = strchr(l, '|'); if (!st || st == l) return 0;
     *st++ = 0; char *job = strchr(st, '|'), *under = NULL; if (job) { *job++ = 0; under = strchr(job, '|'); if (under) *under++ = 0; }
     a->under = under && !strncasecmp(under, "luna", 4);
-    a->busy = !strcmp(st, "busy"); a->num = 0;
+    a->busy = !strcmp(st, "busy"); a->num = 0; a->dev = 0;
     while (job && *job == ' ') job++;
     snprintf(a->name, sizeof a->name, "%.47s", l);
     snprintf(a->job, sizeof a->job, "%.79s", job ? job : "");
@@ -25,6 +25,7 @@ static int of_row(char *l, Agent *a) {
         a->name[4] = 0;
     }
     for (char *e = a->job + strlen(a->job); e > a->job && e[-1] == ' ';) *--e = 0;
+    if (!strcasecmp(a->job + strspn(a->job, "0123456789 "), "game-dev") && strcasecmp(a->name, "Boss") && strcasecmp(a->name, "Luna")) { a->dev = 1; snprintf(a->name, sizeof a->name, "GAME DEV"); a->job[0] = 0; }
     return 1;
 }
 /* WHO IS IN THE OFFICE, AND WHO IS WORKING. Boss and Luna come from <house>/#.desktop/agents.txt (and not its busy column; the only other rows read there are those with "luna" in the 4th). Their busy state is real:
@@ -215,7 +216,7 @@ static void of_group(const Agent *const *who, int n, int cols, int gcx, int from
         if (tx < left) left = tx;
         if (tx > right) right = tx;
         of_rect(left - 1, bus - 1, right - left + 3, 3, OF_LINE);
-        for (int i = 0; i < k; i++) { of_rect(x0 + i * slot - 1, bus, 3, y - bus, OF_LINE); of_person(x0 + i * slot, y, bw, h_row[r], u, ts, who[r * cols + i], art, 0); }
+        for (int i = 0; i < k; i++) { of_rect(x0 + i * slot - 1, bus, 3, y - bus, OF_LINE); of_person(x0 + i * slot, y, bw, h_row[r], u, ts, who[r * cols + i], who[r * cols + i]->dev ? "dir_characters/People1/159" : art, 0); }     /* the game dev: the house's mustache man */
         from = bus;
     }
 }
@@ -242,7 +243,7 @@ static void office(void) {
         if (!boss && !strcasecmp(ag[i].name, "Boss")) boss = &ag[i];
         else if (!luna && !strcasecmp(ag[i].name, "Luna")) luna = &ag[i];
     }
-    for (i = 0; i < n; i++) { if (&ag[i] == boss || &ag[i] == luna) continue; if (ag[i].under && luna) lw[nl++] = &ag[i]; else w[nw++] = &ag[i]; }
+    for (i = 0; i < n; i++) { if (&ag[i] == boss || &ag[i] == luna) continue; if (ag[i].under && luna && !ag[i].dev) lw[nl++] = &ag[i]; else w[nw++] = &ag[i]; }
     unsigned char *np = (unsigned char *)realloc(of_px, (size_t)W * H * 4); if (!np) return;
     of_px = np; of_w = W; of_h = H;
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
