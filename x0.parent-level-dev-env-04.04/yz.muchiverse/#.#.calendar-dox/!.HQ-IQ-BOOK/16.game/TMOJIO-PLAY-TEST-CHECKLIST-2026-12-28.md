@@ -5,7 +5,7 @@ Asked for by the owner, 2026-12-28 (spoken, written down by the machine). A pass
 | # | Check | State 2026-12-28 |
 |---|---|---|
 | 1 | Right-click a monster opens its menu | not proven (photos lagged) |
-| 2 | While move squares show, right-click or Esc cancels them; never stuck | STILL STUCK, reproduced 17:38: a right-click sent through the window relay never reached the driver |
+| 2 | While move squares show, right-click or Esc cancels them; never stuck | a test (relay) right-click now cancels; the owner's REAL mouse right-click is not yet proven. Two editor windows on one game can confuse it |
 | 3 | Your team is at the BOTTOM, the enemy at the top, as in chess | seen |
 | 4 | The newest message can be read on screen (bottom of the side panel) | seen |
 | 5 | Level and points show on your team lines | seen |

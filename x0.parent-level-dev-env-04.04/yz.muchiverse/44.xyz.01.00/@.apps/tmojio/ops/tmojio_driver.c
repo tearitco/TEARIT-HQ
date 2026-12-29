@@ -361,6 +361,20 @@ static int esc_pressed(const char *ses) {
     if (size == esc_[i].at) return 0;
     FILE *f = fopen(hp, "r"); if (!f) return 0; int hit = 0; fseek(f, esc_[i].at, SEEK_SET); while (fgets(l, sizeof l, f)) if (!strncmp(l, "KEY_PRESSED: 27", 15) && !isdigit((unsigned char)l[15])) hit = 1; esc_[i].at = ftell(f); fclose(f); return hit;
 }
+/* RELAYED RIGHT CLICK: a right click sent through the window relay is a `MOUSE_EVENT: 3 x y 1` row in the window's own mailbox (#.desktop/entity_menu_history/<window pid>.txt). The shared window program reads that file but skips button 3, so no canvas_click or pick follows. A real right click writes no such row (it takes the canvas_click path), so it is never handled twice. One cursor per mailbox. */
+static struct { char path[P + 80]; long at; } rc_[8]; static int nrc;
+static int relay_rclick(const char *ui) {
+    char sd[Q], pp[Q + 40], hp[P + 80], pb[24] = "", l[64]; state_of(ui, sd, sizeof sd); char *sl = strrchr(sd, '/'); if (!sl) return 0; *sl = 0; snprintf(pp, sizeof pp, "%s/module_parent.pid", sd);
+    FILE *f = fopen(pp, "r"); if (!f) return 0; if (!fgets(pb, sizeof pb, f)) pb[0] = 0; fclose(f); long w = atol(pb); if (w <= 1) return 0;
+    snprintf(hp, sizeof hp, "%s/#.desktop/entity_menu_history/%ld.txt", HOUSE, w); struct stat s; long size = stat(hp, &s) ? 0 : (long)s.st_size;
+    int i; for (i = 0; i < nrc; i++) if (!strcmp(rc_[i].path, hp)) break;
+    if (i == nrc) { if (nrc < 8) nrc++; else i = 0; snprintf(rc_[i].path, sizeof rc_[i].path, "%s", hp); rc_[i].at = size; return 0; }   /* first sight: old clicks are not obeyed */
+    if (size < rc_[i].at) rc_[i].at = 0;
+    if (size == rc_[i].at) return 0;
+    f = fopen(hp, "r"); if (!f) return 0; int hit = 0; fseek(f, rc_[i].at, SEEK_SET);
+    while (fgets(l, sizeof l, f)) { int b = 0, x = 0, y = 0, down = 0; if (sscanf(l, "MOUSE_EVENT: %d %d %d %d", &b, &x, &y, &down) == 4 && b == 3 && down && strchr(l, '\n')) hit = 1; if (strchr(l, '\n')) rc_[i].at = ftell(f); }
+    fclose(f); return hit;
+}
 /* one arrow step of the selector, kept inside the box around the legal squares and the Tmoji itself */
 static void sel_step(int dx, int dy) {
     int x0 = us[active_].x, x1 = x0, y0 = us[active_].y, y1 = y0; for (int i = 0; i < hl_n; i++) { if (hl_x[i] < x0) x0 = hl_x[i]; if (hl_x[i] > x1) x1 = hl_x[i]; if (hl_y[i] < y0) y0 = hl_y[i]; if (hl_y[i] > y1) y1 = hl_y[i]; }
@@ -430,7 +444,7 @@ static int win_is_2d(const char *ui) { char ses[P] = "", bs[P + 40], v[16] = "";
 static void water_tick(void) { static long next, chk; static int on; long t = now_ms(); if (t < next) return; next = t + 500;
     if (t - chk > 5000 || !chk) { chk = t; char wp[P + 32]; snprintf(wp, sizeof wp, "%s", DESK); char *sl = strrchr(wp, '/'); on = 0; if (sl) { snprintf(sl + 1, sizeof wp - (size_t)(sl + 1 - wp), "water.pdl"); on = access(wp, R_OK) == 0; } }
     if (!on) return; if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) if (win_visible(kui[i]) && win_is_2d(kui[i])) nudge_ui(kui[i]); }
-static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); }
+static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); if (relay_rclick(kui[i]) && mode_ != 0) { range_log("relay right click", ""); wake(); cancel_range(); } }
     if (mode_ == 1 && cur_ui[0]) { char mp[Q + 64], ep[Q + 64]; range_files(cur_ui, mp, ep, sizeof mp); if (access(ep, F_OK)) { mode_ = 0; msg[0] = 0; project(); dirty = 1; } }   /* Esc closed the house range: the Move is cancelled */
 }
 /* VOICE ORDERS: the heard file is append-only rows epoch|who|text. said-* rows are the helpers' own voices and are never obeyed. Speech is untrusted: it reaches the say op as ONE argv word (no shell) and the screen with markup characters blanked. Only an obeyed order goes through handle(), so other talk never wakes the clock. */
