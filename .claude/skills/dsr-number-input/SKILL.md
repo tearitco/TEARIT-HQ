@@ -17,7 +17,7 @@ For every window that asks for an amount:
 
 ## Where the boxes are
 - `popup.xhtpm`: written out by hand (`tbuy`, `tsell`, `tborrow`, `trepay`, the `typed` boxes). Repeat `ab` holds the shared amount box (hedge, options sold short).
-- `ops/dsr_howmany.h`: the "how many?" and "sure?" windows for corporate bonds, advances and stock offered (reports `hmq<k>`, `hmc<k>q<n>`; verbs `hmn`, `hmyes`). Add a kind there before writing a new window by hand.
+- `ops/dsr_howmany.h`: the "how many?" and "sure?" windows for corporate bonds, advances, stock offered, business assets sold or offered, and the advisor fee (reports `hmq<k>`, `hmc<k>q<n>`; verbs `hmn`, `hmp-<percent>`, `hmyes`). Add a kind there before writing a new window by hand.
 - `ops/dsr_*menus.h`: `mn_type("<verb>", "<label>")` gives a generic window its one box (repeat `bx`, drawn before the buttons). `mn_amount(d)` gives the Amount button and the box together.
 - Two kinds of verb. A window's own verb (`tbuy 37`) goes on to a confirm window (`tbuy 37` writes `ASK|buyn-37`; `ask-yes` then writes the `TBUY` row). Borrowing and repaying have no confirm. `typed 37` writes `AMT|5|37` in the ledger, and the next trade button uses it (`d.amt == 5`, the number is `d.typed`). An op that computes a size must look at `d.amt == 5` first.
 
@@ -51,5 +51,8 @@ By mouse: one click on the box arms it, then type and press Enter.
 ## What was tried (2026-12-29, scratch copy, small size, Night)
 Bought 37 shares by keys only (confirm window, row written). Typed 12 to sell and got the right confirm window. The windows that had no box until then: Sell Options Short, a company selling options, Hedge.
 
-## Still without a box (2026-12-29)
-Set Fund Advisor Fee, people and reserves for a new world, number of players and companies, Sell Corporate Assets (always a tenth), a company closing part of an option, your executive options. No box takes more than 999,999,999, or commas.
+## What the reader accepts (2026-12-29)
+Whole numbers, also `1,000` and `$1,000`. A comma in the wrong place is refused. Shares, lots and percents: up to 999,999,999 (`dsr_typedval`). Dollars: up to nine trillion (`dsr_typeddol`), only where the sum is compared with what there is BEFORE anything is multiplied by it.
+
+## Still without a box
+The number of computer players (none, one or two): it steps.

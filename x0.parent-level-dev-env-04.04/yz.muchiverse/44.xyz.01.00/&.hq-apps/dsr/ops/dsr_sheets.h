@@ -15,10 +15,10 @@ static void sh_wrap(const char *lead, const char *fmt, ...) {      /* a sentence
 static int sh_k;      /* 1 = this game's companies are small, so a sheet counts in thousands instead of millions */
 static const char *shm(long long c) { return mil(sh_k ? c * 1000 : c); }
 static const char *shu(void) { return sh_k ? "(thous.)" : "(millions)"; }
-static const char *shpct(long long permille) { static char b[4][16]; static int k; k = (k + 1) & 3; snprintf(b[k], 16, "%s%lld.%lld%%", permille < 0 ? "-" : "", llabs(permille) / 10, llabs(permille) % 10); return b[k]; }
+static const char *shpct(long long permille) { static char b[32][16]; static int k; k = (k + 1) & 31; snprintf(b[k], 16, "%s%lld.%lld%%", permille < 0 ? "-" : "", llabs(permille) / 10, llabs(permille) % 10); return b[k]; }
 /* earnings a share in the quarter that ended `back` months ago; 0 = history too short */
 static int sh_q(const DsrCo *c, int back, long long *e) { int i = c->nh - 1 - back; if (i - 3 < 0) return 0; *e = c->hb[i] - c->hb[i - 3] + c->div / 4; return 1; }
-static const char *shq(int ok, long long v) { static char b[4][24]; static int k; k = (k + 1) & 3; snprintf(b[k], 24, "%s", ok ? money(v) : "-"); return b[k]; }
+static const char *shq(int ok, long long v) { static char b[32][24]; static int k; k = (k + 1) & 31; snprintf(b[k], 24, "%s", ok ? money(v) : "-"); return b[k]; }
 static long long sh_yield(const DsrCo *m) { return m->price ? m->div * 1000 / m->price : 0; }
 static void sh_stockrow(const DsrCo *m, long long q, long long basis) { sh_row(m->tick, "%-24.24s %4lld%% %9s %6s %12s %12s", m->name, m->shares ? q * 100 / m->shares : 0, money(m->price), shpct(sh_yield(m)), shm(q * m->price), basis >= 0 ? shm(basis) : "-"); }
 
@@ -32,8 +32,8 @@ static void sh_box(const char *a, const char *b) {      /* the company in the mi
 static void sh_go(const char *act, const char *label, const char *fmt, ...) {      /* a line whose button does something else than pick a company */
     char s[120]; va_list a; va_start(a, fmt); vsnprintf(s, sizeof s, fmt, a); va_end(a); int i = nsh; sh_row(label, "%s", s); if (i < nsh) snprintf(sh[i].act, sizeof sh[i].act, "%s", act);
 }
-static const char *sh_my(long long month) { static char b[2][24]; static int k; k ^= 1; snprintf(b[k], sizeof b[k], "%lld/%lld", month % 12 + 1, 2027 + month / 12); return b[k]; }
-static const char *shrate(long long hundredths) { static char b[4][24]; static int k; k = (k + 1) & 3; snprintf(b[k], sizeof b[k], "%s%%", money(hundredths)); return b[k]; }
+static const char *sh_my(long long month) { static char b[32][24]; static int k; k = (k + 1) & 31; snprintf(b[k], sizeof b[k], "%lld/%lld", month % 12 + 1, 2027 + month / 12); return b[k]; }
+static const char *shrate(long long hundredths) { static char b[32][24]; static int k; k = (k + 1) & 31; snprintf(b[k], sizeof b[k], "%s%%", money(hundredths)); return b[k]; }
 static void sh_amt(const char *name, long long v) { sh_row("", "  %-40s %16s", name, shm(v)); }
 static void sh_fig(const char *name, const char *fmt, ...) { char v[48]; va_list a; va_start(a, fmt); vsnprintf(v, sizeof v, fmt, a); va_end(a); sh_row("", "  %-40s %16s", name, v); }
 static const char *sh_unit(void) { return sh_k ? "thousand" : "million"; }

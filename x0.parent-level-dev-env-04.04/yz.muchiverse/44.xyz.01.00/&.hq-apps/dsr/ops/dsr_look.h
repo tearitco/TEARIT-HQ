@@ -4,7 +4,7 @@
 /* money with commas, and the unit the desk writes amounts in. The reference counts in millions; OURS: a small fortune is written in dollars or
  * thousands, a huge one in billions, so that the figures can be read and a trade can be seen in them */
 static const char *moneyc(long long v) {
-    static char b[4][40]; static int k; char *o = b[k = (k + 1) & 3], w[24]; int j = 0, n = snprintf(w, sizeof w, "%lld", llabs(v) / 100); if (v < 0) o[j++] = '-';
+    static char b[32][40]; static int k; char *o = b[k = (k + 1) & 31], w[24]; int j = 0, n = snprintf(w, sizeof w, "%lld", llabs(v) / 100); if (v < 0) o[j++] = '-';
     for (int i = 0; i < n; i++) { if (i && (n - i) % 3 == 0) o[j++] = ','; o[j++] = w[i]; }
     snprintf(o + j, 40 - (size_t)j, ".%02lld", llabs(v) % 100); return o;
 }

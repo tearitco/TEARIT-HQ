@@ -3,14 +3,20 @@
  * exit 0 done, 3 refused, 1 no data or no write, 2 usage. */
 #include "dsr_core.h"
 /* the value listed after the current one; for a list that is not all rising */
-/* the typed Amount box: digits only, spaces around allowed; 0 = not a number we take (empty, letters, signs, decimals, too big) */
-static long long dsr_typedval(const char *v) {
-    long long n = 0; int any = 0;
+/* the typed boxes: a whole number, "1,000" and "$1,000" too; 0 = not a number we take (empty, letters, signs, decimals, commas in the wrong place, too big) */
+static long long dsr_typedto(const char *v, long long most) {
+    long long n = 0; int any = 0, com = 0, run = 0;
     while (*v == ' ' || *v == '\t') v++;
-    for (; *v >= '0' && *v <= '9'; v++) { n = n * 10 + (*v - '0'); any = 1; if (n > DSR_TYPED_MAX) return 0; }
+    if (*v == '$') v++;
+    for (; (*v >= '0' && *v <= '9') || *v == ','; v++) {
+        if (*v == ',') { if (!any || (com ? run != 3 : run > 3)) return 0; com = 1; run = 0; continue; }
+        n = n * 10 + (*v - '0'); any = 1; run++; if (n > most) return 0; }
     while (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n') v++;
-    return any && !*v ? n : 0;
+    return any && !*v && (!com || run == 3) ? n : 0;
 }
+static long long dsr_typedval(const char *v) { return dsr_typedto(v, DSR_TYPED_MAX); }      /* shares, lots, percents */
+/* dollars, up to nine trillion. Only where the sum is held against what there is before anything is multiplied by it */
+static long long dsr_typeddol(const char *v) { return dsr_typedto(v, 9000000000000LL); }
 /* the Stock Symbol box: Enter hands the typed text over; Go reads what stands in the box from the window's own file. clear = empty the box */
 static void dsr_boxtext(const char *pkg, const char *key, char *out, size_t cap, int clear) {
     char p[4200], ln[300], keep[4096]; size_t n = 0, lk = strlen(key); out[0] = 0; keep[0] = 0;
@@ -127,13 +133,13 @@ int main(int argc, char **argv) {
     static char todo_why[96];
     static char typed_verb[40];      /* a typed order (ours): the text box runs: <verb> <toy> <house> <number> */
     if (!strcmp(verb, "tbuy") || !strcmp(verb, "tsell") || !strcmp(verb, "tborrow") || !strcmp(verb, "trepay")) {
-        long long v = dsr_typedval(argc > 4 ? argv[4] : "");
+        long long v = verb[1] == 'b' && verb[2] == 'o' ? dsr_typeddol(argc > 4 ? argv[4] : "") : !strcmp(verb, "trepay") ? dsr_typeddol(argc > 4 ? argv[4] : "") : dsr_typedval(argc > 4 ? argv[4] : "");
         const char *as = !strcmp(verb, "tbuy") ? "ask-buyn" : !strcmp(verb, "tsell") ? "ask-selln" : !strcmp(verb, "tborrow") ? "bnum" : "rnum";
         if (v) snprintf(typed_verb, sizeof(typed_verb), "%s-%lld", as, v); else strcpy(typed_verb, "badnum");
         verb = typed_verb;
     }
     verb = dsr_typedmove(verb, argc > 4 ? argv[4] : "");
-    static char trwhy[128]; int tr = tr_op(&d, verb, argc > 4 ? argv[4] : "", dsr_typedval(argc > 4 ? argv[4] : ""), row, sizeof(row), trwhy, sizeof(trwhy));      /* the trades that are explained first (dsr_trade.h) */
+    static char trwhy[128]; int tr = tr_op(&d, verb, argc > 4 ? argv[4] : "", !strcmp(verb, "tptax") ? dsr_typeddol(argc > 4 ? argv[4] : "") : dsr_typedval(argc > 4 ? argv[4] : ""), row, sizeof(row), trwhy, sizeof(trwhy));      /* the trades that are explained first (dsr_trade.h) */
     if (tr) why = tr == 2 ? trwhy : NULL;
     else if (corp_verb(&d, verb, argc > 4 ? argv[4] : "", row, sizeof(row), &why)) {}      /* running companies, dsr_corpop.h */
     else if (!strncmp(verb, "todo-", 5)) {      /* a button on the desk whose function does not exist yet says so */

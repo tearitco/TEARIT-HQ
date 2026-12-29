@@ -295,7 +295,7 @@ static void dsr_lbo2(Dsr *d, int i, long long q) {
     snprintf(d->last, sizeof(d->last), "%s buys back %lld of its shares for %lld.%02lld.", c->tick, q, pay / 100, pay % 100); }
 /* greenmail from any holder you do not control: a computer player (code 0, 1) or a company (2 and up) */
 static long long dsr_greenhas(const Dsr *d, int a, int h) { return h < 0 ? 0 : h < DSR_BOTS ? d->co[a].bot[h] : h - DSR_BOTS < d->n && h - DSR_BOTS != a && !dsr_control(d, &d->co[h - DSR_BOTS]) ? d->co[h - DSR_BOTS].own[a] : 0; }
-static const char *dsr_greenname(const Dsr *d, int h) { static char t[2][12]; static int k; if (h >= DSR_BOTS) return d->co[h - DSR_BOTS].tick; k ^= 1; snprintf(t[k], sizeof t[k], "bot-%d", h + 1); return t[k]; }
+static const char *dsr_greenname(const Dsr *d, int h) { static char t[32][12]; static int k; if (h >= DSR_BOTS) return d->co[h - DSR_BOTS].tick; k = (k + 1) % 32; snprintf(t[k], sizeof t[k], "bot-%d", h + 1); return t[k]; }
 static const char *dsr_green2why(const Dsr *d, int a, int h, int pct) {
     const DsrCo *A = &d->co[a]; long long has = dsr_greenhas(d, a, h), q = has * pct / 100;
     if (has <= 0) return "It holds none of that stock.";

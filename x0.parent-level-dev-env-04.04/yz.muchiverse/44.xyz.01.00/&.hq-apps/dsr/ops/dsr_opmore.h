@@ -54,10 +54,14 @@ static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *
     if (!strcmp(verb, "tsucash") || !strcmp(verb, "tsuyears")) { long long v = dsr_typedval(text), m = d->su_cash; int y = d->su_years;
         if (verb[3] == 'c') { if (v < 1000) *why = "Type a starting cash from 1000 to 999999999."; else m = v * 100; } else { if (v < 1 || v > 100) *why = "Type a number of years from 1 to 100."; else y = (int)v; }
         if (!*why) snprintf(row, sz, "SETUP|%d|%lld|%d|%d", d->su_bots, m, y, d->su_level ? d->su_level : 1); return 1; }
+    if (!strcmp(verb, "tsunum")) { long long v = dsr_typedval(text); if (v < 1 || v > d->all) { snprintf(say, sizeof say, "Type a number of companies from 1 to %d.", d->all); *why = say; } else snprintf(row, sz, "SIZE|%lld", v); return 1; }
+    /* OURS: 10 to 1000 percent of the universe's own figure */
+    if (!strcmp(verb, "tpeople") || !strcmp(verb, "treserves")) { char t[24]; snprintf(t, sizeof t, "%s", text); t[strcspn(t, "%")] = 0; long long v = dsr_typedval(t); if (v < 10 || v > 1000) *why = "Type a percentage from 10 to 1000.";
+        else snprintf(row, sz, "ECON|%d|%s|%lld|%lld", d->econ_next, d->uni_next[0] ? d->uni_next : "Earth", verb[1] == 'p' ? v : d->pop_next, verb[1] == 'r' ? v : d->res_next); return 1; }
     /* a company you control borrows from its bank, or repays */
-    if (!strncmp(verb, "cob-", 4) || !strcmp(verb, "tcob")) { long long v = verb[0] == 't' ? dsr_typedval(text) * 100 : dsr_loanpart(d, c, 0, atoi(verb + 4));
+    if (!strncmp(verb, "cob-", 4) || !strcmp(verb, "tcob")) { long long v = verb[0] == 't' ? dsr_typeddol(text) * 100 : dsr_loanpart(d, c, 0, atoi(verb + 4));
         if (verb[0] == 't' && !v) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_coborwhy(d, c, v))) snprintf(row, sz, "COBOR|%s|%lld", c->tick, v); return 1; }
-    if (!strncmp(verb, "cor-", 4) || !strcmp(verb, "tcor")) { long long v = verb[0] == 't' ? dsr_typedval(text) * 100 : dsr_loanpart(d, c, 1, atoi(verb + 4)); if (verb[0] == 't' && v > c->drawn) v = c->drawn;      /* more than is owed pays it off */
+    if (!strncmp(verb, "cor-", 4) || !strcmp(verb, "tcor")) { long long v = verb[0] == 't' ? dsr_typeddol(text) * 100 : dsr_loanpart(d, c, 1, atoi(verb + 4)); if (verb[0] == 't' && v > c->drawn) v = c->drawn;      /* more than is owed pays it off */
         if (verb[0] == 't' && !v && c->drawn) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_corepwhy(d, c, v))) snprintf(row, sz, "COREP|%s|%lld", c->tick, v); return 1; }
     return 0;
 }

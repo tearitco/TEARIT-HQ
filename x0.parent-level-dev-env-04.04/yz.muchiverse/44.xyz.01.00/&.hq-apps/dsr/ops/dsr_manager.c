@@ -59,11 +59,11 @@ static void write_small_file(const char *path, const char *content) {
     replace_file(tmp, path);
 }
 
-/* "-12.34" from cents. Four slots so one format call can use several. */
+/* "-12.34" from cents. 32 slots, as in every helper like it: with four, a line with five numbers showed the last one twice (Net Worth read as Cash, found 2026-12-29) */
 static const char *dsr_pct(int v, int slot) { static char b[2][16]; if (v) snprintf(b[slot], sizeof(b[slot]), "%d%%", v); else snprintf(b[slot], sizeof(b[slot]), "default"); return b[slot]; }
 static const char *moneyc(long long v);      /* dsr_look.h: the same with commas */
 static const char *money(long long v) {
-    static char b[4][32]; static int k; char *s = b[k = (k + 1) % 4]; long long a = v < 0 ? -v : v;
+    static char b[32][32]; static int k; char *s = b[k = (k + 1) % 32]; long long a = v < 0 ? -v : v;
     snprintf(s, 32, "%s%lld.%02lld", v < 0 ? "-" : "", a / 100, a % 100);
     return s;
 }
@@ -204,7 +204,7 @@ static int clk_on, clk_speed = 50, clk_day; static long long clk_month;
 
 /* "up 3.2%" or "down 1.0%": what a holding is worth against what was paid for it, fee included. */
 static const char *pct(long long value, long long paid) {
-    static char b[4][24]; static int k; char *s = b[k = (k + 1) % 4]; long long t = paid > 0 ? (value - paid) * 1000 / paid : 0, a = t < 0 ? -t : t;
+    static char b[32][24]; static int k; char *s = b[k = (k + 1) % 32]; long long t = paid > 0 ? (value - paid) * 1000 / paid : 0, a = t < 0 ? -t : t;
     snprintf(s, 24, "%s %lld.%lld%%", t < 0 ? "down" : "up", a / 10, a % 10);
     return s;
 }
@@ -600,7 +600,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "HELP";      /* the pages come from help.pdl, in publish() */
     } else if (!strcmp(d->report, "setup")) {
         *title = "NEW GAME SETUP";
-        LINE("For the next New Game. A press steps a choice.");
+        LINE("For the next New Game. Type a number, or press a choice to step it."); LINE("It starts with %d of %d companies.", d->next_n, d->all);
         if (d->years) LINE("This game: level %d, %d years.", d->level, d->years); else LINE("This game: level %d, no end year.", d->level);
     } else if (!strcmp(d->report, "buy")) {
         static char t[64]; snprintf(t, sizeof(t), "BUY STOCK: %s", c->tick); *title = t;
@@ -755,7 +755,7 @@ static const char *win_colour(const char *r, int is_sh, int is_mn, const char **
 static char pop_head[32]; static char pop_report[64]; static int pop_small, pop_big;      /* what the second window should show now ("" = closed) */
 /* cents as millions with two decimals, the way the reference desk writes money on its balance sheet */
 static const char *mil(long long cents) {
-    static char b[6][32]; static int k; char *o = b[k = (k + 1) % 6], whole[24];
+    static char b[32][32]; static int k; char *o = b[k = (k + 1) % 32], whole[24];
     long long h = (llabs(cents) + 500000) / 1000000; snprintf(whole, sizeof whole, "%lld", h / 100);
     int n = (int)strlen(whole), j = 0; if (cents < 0 && h) o[j++] = '-';
     for (int i = 0; i < n; i++) { if (i && (n - i) % 3 == 0) o[j++] = ','; o[j++] = whole[i]; }
@@ -763,7 +763,7 @@ static const char *mil(long long cents) {
 }
 static const char *longdate(long long month, int day) {
     static const char *const m[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
-    static char b[2][48]; static int k; k ^= 1; snprintf(b[k], sizeof b[k], "%s %d, %lld", m[month % 12], day, 2027 + month / 12); return b[k];
+    static char b[32][48]; static int k; k = (k + 1) % 32; snprintf(b[k], sizeof b[k], "%s %d, %lld", m[month % 12], day, 2027 + month / 12); return b[k];
 }
 /* what each menu form says beside its buttons; the wording is ours */
 static const char *advice(const char *r) {

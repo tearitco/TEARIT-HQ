@@ -9,6 +9,8 @@ static const char *const NEEDC = "You need control: 20% and more than anyone.";
 #define IFNO(x) do { const char *w_ = (x); if (w_) NO("%s", w_); } while (0)
 #define MNY(v) (long long)((v) / 100), (long long)((v) % 100)
 /* a percentage typed or on a button; 0 = not one */
+/* "0.6" or "0.6%" or ".6" or "1" as tenths of a percent; 0 = not one */
+static long long hm_tenths(const char *t) { char b[24], *p = b; snprintf(b, sizeof b, "%s", t); b[strcspn(b, "%\r\n")] = 0; while (*p == ' ') p++; long long v = 0; int any = 0; while (*p >= '0' && *p <= '9' && v < 1000) { v = v * 10 + (*p++ - '0'); any = 1; } v *= 10; if (*p == '.') { p++; if (*p >= '0' && *p <= '9') { v += *p++ - '0'; any = 1; } while (*p == '0') p++; } while (*p == ' ') p++; return any && !*p ? v : 0; }
 static int corp_pct(const char *t, int most) { char b[24]; snprintf(b, sizeof b, "%s", t); b[strcspn(b, "%")] = 0; long long v = dsr_typedval(b); return v >= 1 && v <= most ? (int)v : 0; }
 static int corp_sym(const Dsr *d, const char *t) { char s[12]; int n = 0; for (; *t && n < 11; t++) if (*t > ' ' && *t < 127) s[n++] = (char)(*t >= 'a' && *t <= 'z' ? *t - 32 : *t); s[n] = 0; int j = n ? dsr_find(d, s) : -1; return corp_co(d, j) ? j : -1; }
 
@@ -25,7 +27,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
 
     /* extraordinary dividend */
     if (IS("fin-xdiv")) { if (!ctl) NO("%s", NEEDC); IFNO(dsr_xdivwhy(d, i)); GO("kxdiv"); }
-    if (PRE("kxdivn")) { if (!ctl) NO("%s", NEEDC); IFNO(dsr_xdivwhy(d, i)); long long most = dsr_xdivmax(c), a = verb[6] ? most * atoi(verb + 7) / 100 : dsr_typedval(typed) * 100;
+    if (PRE("kxdivn")) { if (!ctl) NO("%s", NEEDC); IFNO(dsr_xdivwhy(d, i)); long long most = dsr_xdivmax(c), a = verb[6] ? most * atoi(verb + 7) / 100 : dsr_typeddol(typed) * 100;
         if (a <= 0) NO("Type the whole sum to pay out, in dollars."); if (a > most) NO("The most it can pay out is %lld.%02lld.", MNY(most)); if (a < c->shares) NO("That is less than a cent a share."); GO("kxdivyq%lld", a / 100); }
     if (IS("kxdivy")) { ON("kxdivy"); if (!ctl) NO("%s", NEEDC); IFNO(dsr_xdivwhy(d, i)); if (v[0] < 1 || v[0] * 100 > dsr_xdivmax(c)) NO("The company no longer has that much to pay out."); ROW("XDIVT|%s|%lld", c->tick, v[0] * 100 / c->shares * c->shares); }
 
@@ -35,7 +37,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
         if (IS("buy-assets")) GO("kass");
         if (PRE("kass-") || IS("kassym")) { int j = corp_sym(d, verb[4] == '-' ? ARG("kass-") : typed); if (j < 0) NO("There is no company with that symbol."); IFNO(dsr_sellwhy(d, i, j)); GO("kassnq%d", j); }
         ON(IS("kassy") ? "kassy" : "kassn"); int j = (int)v[0]; if (!corp_co(d, j)) NO("There is nothing to answer here."); IFNO(dsr_sellwhy(d, i, j));
-        long long most = dsr_assetmax(d, j) / 100, a = IS("kassy") ? v[1] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typedval(typed);
+        long long most = dsr_assetmax(d, j) / 100, a = IS("kassy") ? v[1] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typeddol(typed);
         if (a <= 0) NO("Type the cost of the assets you want, in dollars."); if (a > most) NO("%s will sell at most %lld.00 of assets.", d->co[j].tick, most); if (a * 95 > c->cash) NO("%s has only %lld.%02lld in cash.", c->tick, MNY(c->cash));
         if (dsr_asharepct(d, i, j, a * 100) > dsr_mergelimit(d)) NO("The government would stop it: too much of one industry in one company.");
         if (IS("kassy")) ROW("ASSETB|%s|%s|%lld", c->tick, d->co[j].tick, a * 100); GO("kassyq%dq%lld", j, a); }
@@ -59,7 +61,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
         if (PRE("newind-")) return 0;
         if (!d->nw_ind[0]) NO("Choose an industry first.");
         long long have = dsr_whocash(d, p), least = dsr_startleast(d);
-        if (PRE("newcap")) { long long a = !verb[6] ? dsr_typedval(typed) * 100 : atoi(verb + 7) ? have * atoi(verb + 7) / 100 : least;
+        if (PRE("newcap")) { long long a = !verb[6] ? dsr_typeddol(typed) * 100 : atoi(verb + 7) ? have * atoi(verb + 7) / 100 : least;
             if (!a) NO("Type a whole number of dollars."); if (a < least) NO("That is under the least this kind of company needs."); if (a > have) NO("Not enough cash to start a company that size."); snprintf(row, cap, "NCAP2|%lld", a); return 1; }
         char nm[48], sym[12] = ""; int n = 0, s = 0; const char *cm = strrchr(typed, ',');
         for (const char *q = typed; *q && q != cm && n < 47; q++) if (*q >= ' ' && *q < 127 && *q != '|' && *q != '$' && *q != '`' && (n || *q != ' ')) nm[n++] = *q;
@@ -77,7 +79,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
         if (w == 2 && (p < 0 || d->co[p].kind || d->co[j].kind || (!dsr_isholdco(&d->co[j]) && strcmp(d->co[p].ind, d->co[j].ind)))) NO("Business assets go only from a company to a subsidiary in the same industry.");
         if (w < 1 || w > 4 || (w > 2 && p >= 0)) NO("That cannot be given."); long long most = corp_conmost(d, p, w); if (most < 1) NO("There is none of that to give.");
         if (PRE("kconw-")) GO("kconnq%dq%lld", j, w);
-        long long a = IS("kcony") ? v[2] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typedval(typed); if (a < 1) NO("Type a whole number."); if (a > most) NO("At most %lld can be given.", most);
+        long long a = IS("kcony") ? v[2] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typeddol(typed); if (a < 1) NO("Type a whole number."); if (a > most) NO("At most %lld can be given.", most);
         if ((w > 2 ? a * d->ap[w + 2] : a * 100) < d->co[j].shares) NO("That is less than a cent a share.");
         if (IS("kcony")) ROW("CONTR2|%s|%s|%c|%lld", dsr_whoname(d, p), d->co[j].tick, " CALS"[w], w > 2 ? a : a * 100); GO("kconyq%dq%lldq%lld", j, w, a); }
 
@@ -89,14 +91,14 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
         int w = corp_buyer(d, b); if (w == -9) NO("The buyer must be you or an ordinary company you control."); IFNO(dsr_offwhy(d, i, b == 1));
         long long most = corp_offmost(d, b), px = dsr_offprice(c, b == 3); if (most * 100 < px) NO("There is no money for even one share.");
         if (!PRE("koff")) GO("koffnq%lld", b);
-        long long a = IS("koffy") ? v[1] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typedval(typed); if (a < 1) NO("Type the sum to raise, in dollars."); if (a > most) NO("An offering of that size cannot be done. The most is %lld.00.", most); if (a * 100 < px) NO("One share costs more than the offering.");
+        long long a = IS("koffy") ? v[1] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typeddol(typed); if (a < 1) NO("Type the sum to raise, in dollars."); if (a > most) NO("An offering of that size cannot be done. The most is %lld.00.", most); if (a * 100 < px) NO("One share costs more than the offering.");
         if (IS("koffy")) ROW("OFFER2|%s|%s|%lld", c->tick, b == 1 ? "pub" : b == 3 ? "out" : dsr_whoname(d, w), a * 100); GO("koffyq%lldq%lld", b, a); }
 
     /* bonds */
     if (IS("fin-bonds") || IS("fin-bonds-big") || PRE("kbonn") || PRE("kbony")) {
         if (!ctl) NO("%s", NEEDC); IFNO(dsr_bondwhy(d, i)); if (verb[0] == 'f') GO("kbonn");
         long long most = dsr_bondmost(c) / 100, least = d->step / 200;
-        if (PRE("kbonn")) { long long a = !verb[5] ? dsr_typedval(typed) : atoi(verb + 6) ? most * atoi(verb + 6) / 100 : least; if (a < 1) NO("Type the size of the issue, in dollars."); if (a < least) NO("The brokers will not handle an issue under %lld.00.", least); if (a > most) NO("The most it can borrow this way is %lld.00.", most); GO("kbonyq%lld", a); }
+        if (PRE("kbonn")) { long long a = !verb[5] ? dsr_typeddol(typed) : atoi(verb + 6) ? most * atoi(verb + 6) / 100 : least; if (a < 1) NO("Type the size of the issue, in dollars."); if (a < least) NO("The brokers will not handle an issue under %lld.00.", least); if (a > most) NO("The most it can borrow this way is %lld.00.", most); GO("kbonyq%lld", a); }
         ON("kbony"); if (v[0] < least || v[0] > most) NO("The terms have changed. Start again."); long long face = v[0] * 100, room = (face - face * d->fee / 1000) * 100 / 102, rep = c->lby < 0 ? 0 : (c->lent < room ? c->lent : room) * atoi(ARG("kbony-")) / 100;
         ROW("ISSUE2|%s|%lld|%lld|%lld", c->tick, face, dsr_bondquote(d, c, face), rep); }
     if (IS("fin-bondcall") || IS("kretc") || IS("kretm") || PRE("kretn") || IS("krety")) {
@@ -116,7 +118,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
     if (IS("lfrz-1") || IS("lfrz-0")) { if (c->kind != 1 || !ctl) NO("You need to control a bank."); int n = 0; for (int j = 0; j < d->n; j++) n += d->co[j].lby == i && d->co[j].shares && !dsr_control(d, &d->co[j]) && d->co[j].frozen != (verb[5] == '1'); if (!n) NO(verb[5] == '1' ? "No competing company has a loan here to freeze." : "No competing company's loan is frozen here."); ROW("NLFALL|%s|%c", c->tick, verb[5]); }
     if (PRE("loan-") && (verb[5] == 'b' || verb[5] == 's') && verb[6] == '-') { int k = atoi(verb + 7), buy = verb[5] == 'b'; if (!c->kind || c->kind == 3 || k < 1 || k > 3 || (c->kind == 2 && k != 3)) NO("That company does not hold loans of that kind."); if (!ctl) NO("%s", NEEDC);
         if (buy && dsr_loancap(c, k) < 100) NO(c->kind == 1 ? "The bank's loans can total ten times its own money at most." : "It can invest only its policy reserves, and they are all in use."); if (!buy && c->loan[k] < 100) NO("It has none of those loans to sell."); GO("kloanq%dq%d", k, buy); }
-    if (PRE("kloann")) { ON("kloan"); int k = (int)v[0]; if (!c->kind || !ctl) NO("You need to control a bank."); if (k < 1 || k > 3 || (c->kind == 2 && k != 3)) NO("That company does not hold loans of that kind."); long long most = (v[1] ? dsr_loancap(c, k) : c->loan[k]) / 100, a = verb[6] ? most * atoi(verb + 7) / 100 : dsr_typedval(typed);
+    if (PRE("kloann")) { ON("kloan"); int k = (int)v[0]; if (!c->kind || !ctl) NO("You need to control a bank."); if (k < 1 || k > 3 || (c->kind == 2 && k != 3)) NO("That company does not hold loans of that kind."); long long most = (v[1] ? dsr_loancap(c, k) : c->loan[k]) / 100, a = verb[6] ? most * atoi(verb + 7) / 100 : dsr_typeddol(typed);
         if (a < 1) NO("Type the amount in dollars."); if (a > most) NO("At most %lld.00 can be %s.", most, v[1] ? "bought" : "sold"); ROW("LOAN2|%s|%d|%s%lld", c->tick, k, v[1] ? "" : "-", a * 100); }
     if (IS("change-bank")) { int any = 0, own = p < 0 ? d->lender : d->co[p].lby; for (int j = 0; j < d->n; j++) any |= d->co[j].kind == 1 && d->co[j].shares > 0 && j != own; if (p >= 0 && own < 0) NO("%s has no bank loan, so it has no bank to change.", d->co[p].tick); if (!any) NO("There is no other bank to move to."); GO("kbank"); }
     if (PRE("bank-")) { int j = corp_sym(d, ARG("bank-")); if (j < 0 || d->co[j].kind != 1) NO("There is no such bank."); if (j == (p < 0 ? d->lender : d->co[p].lby)) NO("That is the bank it uses now.");
@@ -130,7 +132,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
         int j; if (PRE("ksuit-") || IS("ksuitsym")) { j = corp_sym(d, verb[5] == '-' ? ARG("ksuit-") : typed); if (j < 0) NO("There is no company with that symbol."); } else { ON(IS("ksuity") ? "ksuity" : "ksuitn"); j = (int)v[0]; if (!corp_co(d, j)) NO("There is nothing to answer here."); }
         if (j == p) NO("A company cannot sue itself."); if (d->co[j].kind == 3) NO("A fund cannot be sued."); if (dsr_suitpending(d, p, j)) NO("%s against %s is still in court.", p < 0 ? "Your suit" : "Its suit", d->co[j].tick);
         long long unit = corp_suitunit(d), have = dsr_whocash(d, p); if (PRE("ksuit-") || IS("ksuitsym")) GO("ksuitnq%d", j);
-        long long a = IS("ksuity") ? v[1] * 100 : verb[6] ? unit * atoi(verb + 7) : dsr_typedval(typed) * 100; if (a < unit || a > 5 * unit) NO("Type a fee from one to five times the smallest one."); if (a > have) NO("Not enough cash for the legal fees.");
+        long long a = IS("ksuity") ? v[1] * 100 : verb[6] ? unit * atoi(verb + 7) : dsr_typeddol(typed) * 100; if (a < unit || a > 5 * unit) NO("Type a fee from one to five times the smallest one."); if (a > have) NO("Not enough cash for the legal fees.");
         if (IS("ksuity")) ROW("SUE2|%s|%s|%lld", dsr_whoname(d, p), d->co[j].tick, a); GO("ksuityq%dq%lld", j, a / 100); }
     if (IS("rumor") || PRE("krum-") || IS("krumsym") || IS("krumy")) {
         if (d->rum_at == d->month + 1) NO("Too many rumors lately. The media are not buying it."); if (d->years > 0 && d->month >= (d->years - 1) * 12LL) NO("Nobody listens to rumors in the last year of the game."); if (d->karma >= 6) NO("Your name is too bad on the Street. No reporter will take your call.");      /* six is OURS */
@@ -142,15 +144,16 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
     if (IS("mgt-resign") || IS("kresy")) { int j = 0; while (j < d->n && !d->co[j].ceo) j++; if (j == d->n) NO("You are not the chief executive of any company."); if (verb[0] == 'm') GO("kresy"); ON("kresy"); ROW("RESIGN|1"); }
     if (IS("mgt-elect") || IS("kely")) { if (!ctl) NO("The board turns you down. %s", NEEDC); if (c->ceo) NO("You are already the chief executive of %s.", c->tick); int j = 0; while (j < d->n && !d->co[j].ceo) j++; if (j < d->n && verb[0] == 'm') GO("kely"); if (verb[0] == 'k') { ON("kely"); ROW("MGT|%s|ceo|1", c->tick); } return 0; }
     /* the "how much?" windows: bonds, advances, stock offered (dsr_howmany.h) */
-    if (IS("hmn") || PRE("hmp-") || IS("hmyes")) { int k = -1; long long n = 0; char t = 0; int sure = IS("hmyes"); if (!(sure ? sscanf(d->report, "hmc%dq%lld%c", &k, &n, &t) == 2 : sscanf(d->report, "hmq%d%c", &k, &t) == 1) || k < 0 || k > 4) NO("There is nothing to answer here.");
-        IFNO(hm_why(d, k)); long long most = hm_most(d, k), least = hm_least(d, k); if (!sure) { n = verb[3] == '-' ? most * atoi(verb + 4) / 100 : dsr_typedval(typed) * (k == 4 ? 1 : 100); if (n < 1) NO("Type a whole number from 1 to 999999999."); }
-        if (most < least) NO("There is not enough cash for that now."); if (n > most) { if (k == 4) NO("The most now is %lld shares.", most); NO("The most now is %lld.%02lld.", MNY(most)); } if (n < least) NO("The least is %lld.%02lld.", MNY(least)); if (!sure) GO("hmc%dq%lld", k, n);
+    if (IS("hmn") || PRE("hmp-") || IS("hmyes")) { int k = -1; long long n = 0; char t = 0; int sure = IS("hmyes"); if (!(sure ? sscanf(d->report, "hmc%dq%lld%c", &k, &n, &t) == 2 : sscanf(d->report, "hmq%d%c", &k, &t) == 1) || k < 0 || k > 7) NO("There is nothing to answer here.");
+        IFNO(hm_why(d, k)); long long most = hm_most(d, k), least = hm_least(d, k); if (!sure) { n = verb[3] == '-' ? hm_pct(d, k, atoi(verb + 4)) : k == 7 ? hm_tenths(typed) : k == 4 ? dsr_typedval(typed) : dsr_typeddol(typed) * 100; if (k == 7 && (n < 2 || n > 10)) NO("Type a percentage from 0.2 to 1.0."); if (n < 1) NO("Type a whole number, 1 or more."); }
+        if (most < least) NO("There is not enough cash for that now."); if (n > most) { if (k == 4) NO("The most now is %lld shares.", most); NO("The most now is %lld.%02lld.", MNY(most)); } if (n < least) NO("The least is %lld.%02lld.", MNY(least)); if (k == 7) ROW("AFEE|%s|%lld", c->tick, n); if (!sure) GO("hmc%dq%lld", k, n);
+        if (k == 5) ROW("CASSET|%s|%lld", d->co[hm_actor(d)].tick, n); if (k == 6) ROW("OASSET|%s|%lld", c->tick, n);
         if (k < 2) ROW("CBOND|%s|%lld|%lld", c->tick, k ? -n : n, dsr_bondpx(d, c)); if (k == 4) ROW("OSTOCK|%s|%lld", c->tick, n); ROW("%s|%s|%lld", k == 2 ? "ADV" : "RECALL", c->tick, n); }
     if (IS("mgt-fire") || IS("kfirey")) { if (!ctl) NO("%s", NEEDC); IFNO(corp_firewhy(d, i)); if (verb[0] == 'm') GO("kfirey"); ON("kfirey"); ROW("FIRE2|%s|1", c->tick); }
     if (IS("mgt-restruct") || PRE("kresn") || IS("kresty")) { if (!ctl) NO("%s", NEEDC); IFNO(corp_reswhy(d, i)); if (verb[0] == 'm') GO("kresn"); if (PRE("kresn")) { int pct = corp_pct(typed, 50); if (!pct) NO("Type a percentage from 1 to 50."); GO("krestyq%d", pct); } ON("kresty"); if (v[0] < 1 || v[0] > 50) NO("Type a percentage from 1 to 50."); ROW("RESTRUCT|%s|%lld", c->tick, v[0]); }
     if (IS("ot-less") || IS("ot-more") || PRE("krsvn")) { if (!ctl) NO("%s", NEEDC); int more = IS("ot-more"); if (PRE("krsvn")) { ON("krsvn"); more = v[0] == 1; }
         long long most = more ? c->reserve : dsr_reserveroom(d, i); if (most <= 0) NO(more ? "There is no reserve to draw down." : "No more can be put aside this quarter."); if (!PRE("krsvn")) GO("krsvnq%d", more);
-        long long a = verb[5] ? most * atoi(verb + 6) / 100 : dsr_typedval(typed) * 100 / c->shares; if (a < 1) NO("That is less than a cent a share: type at least %lld.%02lld.", MNY(c->shares + 99)); if (a > most) NO("The most is %lld.%02lld.", MNY(most * c->shares)); ROW("RESERVE|%s|%s%lld", c->tick, more ? "-" : "", a); }
+        long long a = verb[5] ? most * atoi(verb + 6) / 100 : dsr_typeddol(typed) * 100 / c->shares; if (a < 1) NO("That is less than a cent a share: type at least %lld.%02lld.", MNY(c->shares + 99)); if (a > most) NO("The most is %lld.%02lld.", MNY(most * c->shares)); ROW("RESERVE|%s|%s%lld", c->tick, more ? "-" : "", a); }
 
     /* buy-backs and mergers */
     if (IS("lbo") || PRE("klbon") || IS("klboy")) { if (!ctl) NO("%s", NEEDC); IFNO(dsr_lbo2why(d, i, 0)); long long most = corp_lbomost(d, i); if (most < 1) NO("The company cannot afford that."); if (IS("lbo")) GO("klbon"); if (IS("klboy")) ON("klboy");

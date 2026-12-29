@@ -25,6 +25,13 @@ static const char *ct_owhy(const Dsr *d, int a, int b, int put, int m, long long
     if (!room) return "Companies already have too many options open."; if (have + q > (B->shares / 10 > 0 ? B->shares / 10 : 1)) return "Options are limited to a tenth of the shares.";
     if (d->co[a].cash < ct_opay(d, q, px)) return "The company has not the cash for that."; return 0; }
 static long long ct_omost(const Dsr *d, int a, int b, int put, int m) { long long n = 0; while (n < 10 && !ct_owhy(d, a, b, put, m, ct_oprice(d, b, m), (n + 1) * ct_opt1(d, b))) n++; return n; }
+/* closing part of an option: cut the slot down to the part, close it, then put the rest back in the same slot */
+typedef struct { long long q, m, c, q0, m0, c0; } CtRest;
+static CtRest ct_cut(Dsr *d, int s, long long part) {
+    CtRest z; memset(&z, 0, sizeof z); z.q0 = d->copt[s].qty; z.m0 = d->copt[s].mark; z.c0 = d->copt[s].cost; long long all = llabs(z.q0); if (!part || part >= all) return z;
+    long long way = z.q0 < 0 ? -1 : 1, m = dsr_part(d, llabs(z.m0), part, all) * (z.m0 < 0 ? -1 : 1), c = dsr_part(d, llabs(z.c0), part, all) * (z.c0 < 0 ? -1 : 1);
+    z.q = z.q0 - way * part; z.m = z.m0 - m; z.c = z.c0 - c; d->copt[s].qty = way * part; d->copt[s].mark = m; d->copt[s].cost = c; return z; }
+static void ct_rest(Dsr *d, int s, const CtRest *z) { if (!z->q) return; d->copt[s].on = 1; d->copt[s].qty = z->q; d->copt[s].mark = z->m; d->copt[s].cost = z->c; }
 static int ct_oheld(const Dsr *d, int a, long long s) { return s >= 0 && s < DSR_NCOPT && d->copt[s].on && d->copt[s].by == a && d->copt[s].qty < 0; }
 
 /* futures: the desk lots of the hedges, without their rule on industries */
@@ -68,13 +75,13 @@ static int ct_row(Dsr *d, const char *ln) {
         s = 0; while (d->copt[s].on) s++; long long fee = q * px * d->fee / 1000; dsr_cocash(&d->co[a], -q * px - fee); ct_book(d, a, -fee);
         d->copt[s].on = 1; d->copt[s].by = a; d->copt[s].co = b; d->copt[s].put = ty == 'P'; d->copt[s].strike = st; d->copt[s].qty = -q; d->copt[s].exp = d->month + m; d->copt[s].mark = -q * px; d->copt[s].cost = q * px + fee;
         snprintf(d->last, sizeof(d->last), "%s buys %s options on %s.", at, ty == 'P' ? "put" : "call", bt); return 1; }
-    if (sscanf(ln, "COPTS|%d", &s) == 1) {
-        int a = s >= 0 && s < DSR_NCOPT ? d->copt[s].by : -1; if (a < 0 || !ct_oheld(d, a, s) || ct_who(d, a)) return 1;
-        long long v = -dsr_coval(d, s), fee = v * d->fee / 1000; int b = d->copt[s].co; dsr_cclose(d, s, -v); dsr_cocash(&d->co[a], -fee); ct_book(d, a, -fee);
+    if (q = 0, sscanf(ln, "COPTS|%d|%lld", &s, &q) >= 1) {
+        int a = s >= 0 && s < DSR_NCOPT ? d->copt[s].by : -1; if (a < 0 || !ct_oheld(d, a, s) || ct_who(d, a) || q < 0 || q > -d->copt[s].qty) return 1;
+        CtRest z = ct_cut(d, s, q); long long v = -dsr_coval(d, s), fee = v * d->fee / 1000; int b = d->copt[s].co; dsr_cclose(d, s, -v); ct_rest(d, s, &z); dsr_cocash(&d->co[a], -fee); ct_book(d, a, -fee);
         snprintf(d->last, sizeof(d->last), "%s sells its options on %s for %lld.%02lld.", d->co[a].tick, d->co[b].tick, v / 100, v % 100); return 1; }
-    if (sscanf(ln, "CBKS|%d", &s) == 1) {      /* buys back an option it sold: that slot, not the oldest */
-        int a = s >= 0 && s < DSR_NCOPT ? d->copt[s].by : -1; if (a < 0 || !d->copt[s].on || d->copt[s].qty <= 0 || !d->co[a].shares || !dsr_control(d, &d->co[a])) return 1;
-        long long v = dsr_coval(d, s), fee = v * d->fee / 1000; if (d->co[a].cash < v + fee) return 1; int b = d->copt[s].co; dsr_cclose(d, s, v); dsr_cocash(&d->co[a], -fee); ct_book(d, a, -fee);
+    if (q = 0, sscanf(ln, "CBKS|%d|%lld", &s, &q) >= 1) {      /* buys back an option it sold: that slot, not the oldest */
+        int a = s >= 0 && s < DSR_NCOPT ? d->copt[s].by : -1; if (a < 0 || !d->copt[s].on || d->copt[s].qty <= 0 || !d->co[a].shares || !dsr_control(d, &d->co[a]) || q < 0 || q > d->copt[s].qty) return 1;
+        CtRest z = ct_cut(d, s, q); long long v = dsr_coval(d, s), fee = v * d->fee / 1000; if (d->co[a].cash < v + fee) { if (z.q) { d->copt[s].qty = z.q0; d->copt[s].mark = z.m0; d->copt[s].cost = z.c0; } return 1; } int b = d->copt[s].co; dsr_cclose(d, s, v); ct_rest(d, s, &z); dsr_cocash(&d->co[a], -fee); ct_book(d, a, -fee);
         snprintf(d->last, sizeof(d->last), "%s buys back its options on %s for %lld.%02lld.", d->co[a].tick, d->co[b].tick, v / 100, v % 100); return 1; }
     if (sscanf(ln, "CHT|%11[^|]|%d|%lld", at, &k, &q) == 3) { int a = dsr_find(d, at); if (a < 0 || ct_fwhy(d, a, k, q)) return 1; dsr_htrade(d, a, k, q);
         snprintf(d->last, sizeof(d->last), "%s %s %lld lot(s) of %s futures.", at, q > 0 ? "buys" : "sells", llabs(q), dsr_kind[k].name); return 1; }

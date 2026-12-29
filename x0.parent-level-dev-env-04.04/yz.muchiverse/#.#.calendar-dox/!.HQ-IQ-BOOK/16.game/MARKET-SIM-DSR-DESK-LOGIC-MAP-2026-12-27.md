@@ -289,6 +289,8 @@ Small windows are lists of buttons and at most one typed box (`mn_b`, `mn_t`, `m
 | `dsr_corp.h`, `dsr_corpwin.h`, `dsr_corpop.h`, `dsr_corpmenus.h` | company deals: rules, helpers, button verbs, windows |
 | `dsr_cotr.h`, `dsr_cotrop.h`, `dsr_cotrmenus.h` | a company's own options, futures and goods: rules and ledger rows (`COPT`, `COPTS`, `CHT`, `CGOOD`), verbs (`kz...`), windows. Opened by the usual Buy / Sell rows when a company you control is the active entity |
 | `dsr_suit.h`, `dsr_suitop.h`, `dsr_suitmenus.h` | antitrust suits: rules and rows (`TRUST|1` in a new game lets others sue, `AT2` files, `ATA` answers; the old `ATRUST` still replays), verbs (`kat...`, `kad...`), windows |
+| `dsr_cobond.h` | company bonds held by a company you control: row `CCB`, windows `kzv`, `kzvb`, `kzvd`, `kzvy` |
+| `dsr_howmany.h` | "how many?" and "sure?" windows, reports `hmq<k>` and `hmc<k>q<n>`: 0 buy bonds, 1 sell bonds, 2 advance, 3 recall, 4 offer stock, 5 sell assets now, 6 offer assets, 7 advisor fee |
 | `dsr_more.h`, `dsr_opmore.h` | save questions, closed holes, last-year rules |
 | `dsr_look.h` | Select Corp. by letter, My News, all headlines, company loans, splits |
 
@@ -301,6 +303,8 @@ Small windows are lists of buttons and at most one typed box (`mn_b`, `mn_t`, `m
 | same | LBO, Buy and Sell Corporate Assets | `klbon`, `kass`, `kassn`, `kassy` | seller, cost, Yes |
 | Financing | Issue Bonds, Buy Back or Call Bonds, Extraordinary Dividend, offerings, Spin-Off, liquidations | `kbonn`, `kbony`, `kxdiv` and others | amount, Yes |
 | Other Trans. | Lawsuit, Spread Rumors, Change Bank, loans, swaps | `ksuit`, `krum`, `kloann`, `swform` | target, amount, Yes |
+
+Every window that asks for an amount has a box to type in as its first line (skill `dsr-number-input`). Parts of an option: `kze` (sell how many), `kzh` (buy back how many), `or<e or s><n>` (executive options); the rows `COPTS`, `CBKS` and `ESOX` carry the number at the end, without one they mean all. `CASSET` and `OASSET` carry the sum in cents, without one a tenth.
 
 The page flags for the two Buy / Sell lists are `show_t1` (a company you control) and `show_t2` (you, or a company you do not control). Two flags with one name break a page without any error: check that a new name is not in use.
 Help: `help.pdl`, at most 6 lines a page and 20 topics; one more topic needs one more button in `popup.xhtpm`.

@@ -14,8 +14,8 @@
  *   ASK|verb                  a question on screen */
 #include <stdarg.h>
 typedef struct { char title[80], ln[12][128], why[128], row[200]; int n, kind; } TrPlan;      /* kind: 0 yes or no, 1 the sweep question, 2 an offer to accept or reject */
-static const char *tr_m(long long v) { static char b[12][32]; static int k; char *s = b[k = (k + 1) % 12]; snprintf(s, 32, "%s%lld.%02lld", v < 0 ? "-" : "", llabs(v) / 100, llabs(v) % 100); return s; }
-static const char *tr_when(long long month) { static const char *const m[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}; static char b[4][16]; static int k; char *s = b[k = (k + 1) % 4]; snprintf(s, 16, "%s %lld", m[month % 12], 2027 + month / 12); return s; }
+static const char *tr_m(long long v) { static char b[32][32]; static int k; char *s = b[k = (k + 1) % 32]; snprintf(s, 32, "%s%lld.%02lld", v < 0 ? "-" : "", llabs(v) / 100, llabs(v) % 100); return s; }
+static const char *tr_when(long long month) { static const char *const m[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}; static char b[32][16]; static int k; char *s = b[k = (k + 1) % 32]; snprintf(s, 16, "%s %lld", m[month % 12], 2027 + month / 12); return s; }
 static void tr_l(TrPlan *p, const char *f, ...) { if (p->n >= 12) return; va_list a; va_start(a, f); vsnprintf(p->ln[p->n++], 128, f, a); va_end(a); }
 static void tr_no(TrPlan *p, const char *f, ...) { va_list a; va_start(a, f); vsnprintf(p->why, sizeof p->why, f, a); va_end(a); }
 
@@ -218,12 +218,13 @@ static int tr_plan(const Dsr *d, const char *v, TrPlan *p) {
       else if (!strncmp(v, "opt-", 4) && strchr("esc", v[4]) && (strstr(v, "-call") || strstr(v, "-put"))) { int put = strstr(v, "-put") != NULL; go = 1; s1 = v[4] == 'c' ? 'b' : v[4]; x = tr_oldest(d, d->pick, put, s1 == 'b'); if (x >= 0) { q = llabs(d->opt[x].qty); if (s1 == 'e' && put && c->held && q > c->held) q = c->held; } else if (!put && s1 != 'b') eso = dsr_esofind(d, d->pick);
           if (x < 0 && eso < 0) { if (s1 == 'b') tr_no(p, "You have sold no %s options short on %s.", put ? "put" : "call", c->tick); else tr_no(p, "You own no %s options on %s.", put ? "put" : "call", c->tick); return 1; } }
       else if (sscanf(v, "eso-%c-%d%c", &s1, &eso, &tail) == 2 && (s1 == 'e' || s1 == 's')) go = 1;
-      if (go && eso >= 0) { const DsrCo *e; if (eso >= DSR_NESO || !d->eso[eso].on) { tr_no(p, "You hold no such option."); return 1; } e = &d->co[d->eso[eso].co]; long long qty = d->eso[eso].qty, cost = d->eso[eso].strike * qty;
+      else if (sscanf(v, "esn-%c-%d-%lld%c", &s1, &eso, &q, &tail) == 3 && (s1 == 'e' || s1 == 's')) { go = 1; if (q < 1 || eso < 0 || eso >= DSR_NESO || !d->eso[eso].on || q > d->eso[eso].qty) { tr_no(p, eso >= 0 && eso < DSR_NESO && d->eso[eso].on ? "That option is on only %lld shares." : "You hold no such option.", eso >= 0 && eso < DSR_NESO ? d->eso[eso].qty : 0LL); return 1; } }
+      if (go && eso >= 0) { const DsrCo *e; if (eso >= DSR_NESO || !d->eso[eso].on) { tr_no(p, "You hold no such option."); return 1; } e = &d->co[d->eso[eso].co]; long long all = d->eso[eso].qty, qty = q > 0 && q < all ? q : all, cost = d->eso[eso].strike * qty, worth = dsr_esoval(d, eso) / all * qty;
         if (d->month < d->eso[eso].vest) tr_no(p, "Your executive options have not vested: a year after the grant."); else if (s1 == 'e' && e->price <= d->eso[eso].strike) tr_no(p, "That option is not in the money.");
         else if (s1 == 'e' && e->shorted) tr_no(p, "Cover your short position in this stock first."); else if (s1 == 'e' && cost > d->cash + dsr_room(d)) tr_no(p, "Not enough cash or credit to exercise."); else if (s1 == 's' && dsr_esoval(d, eso) <= 0) tr_no(p, "They are worth nothing now.");
         if (p->why[0]) return 1;
-        snprintf(p->title, sizeof p->title, "EXECUTIVE OPTIONS ON %s: CONFIRM", e->tick); if (s1 == 'e') { tr_l(p, "Buy %lld new shares at %s: %s.", qty, tr_m(d->eso[eso].strike), tr_m(cost)); if (tr_borrowed(d, cost)) tr_l(p, "%s", tr_borrowed(d, cost)); } else tr_l(p, "The company pays you %s for them.", tr_m(dsr_esoval(d, eso)));
-        tr_l(p, "The gain is taxed as wages."); tr_l(p, "Go ahead?"); snprintf(p->row, sizeof p->row, "ESOX|%d|%c", eso, s1 == 'e' ? 'E' : 'S'); return 1; }
+        snprintf(p->title, sizeof p->title, "EXECUTIVE OPTIONS ON %s: CONFIRM", e->tick); if (s1 == 'e') { tr_l(p, "Buy %lld new shares at %s: %s.", qty, tr_m(d->eso[eso].strike), tr_m(cost)); if (tr_borrowed(d, cost)) tr_l(p, "%s", tr_borrowed(d, cost)); } else tr_l(p, "The company pays you %s for %lld of them.", tr_m(worth), qty);
+        tr_l(p, "The gain is taxed as wages."); tr_l(p, "Go ahead?"); if (qty < all) snprintf(p->row, sizeof p->row, "ESOX|%d|%c|%lld", eso, s1 == 'e' ? 'E' : 'S', qty); else snprintf(p->row, sizeof p->row, "ESOX|%d|%c", eso, s1 == 'e' ? 'E' : 'S'); return 1; }
       if (go) { if (x < 0 || x >= DSR_NOPT || !d->opt[x].on || q <= 0 || q > llabs(d->opt[x].qty) || (s1 == 'b') != (d->opt[x].qty < 0)) { tr_no(p, x >= 0 && x < DSR_NOPT && d->opt[x].on && q > llabs(d->opt[x].qty) ? "That option is on only %lld shares." : "You hold no such option.", x >= 0 && x < DSR_NOPT ? llabs(d->opt[x].qty) : 0LL); return 1; }
         const DsrCo *o = &d->co[d->opt[x].co]; const char *ty = d->opt[x].put ? "put" : "call"; long long all = llabs(d->opt[x].qty), st = d->opt[x].strike;
         if (s1 == 'e') { if ((no = tr_exwhy(d, x, q))) { tr_no(p, "%s", no); return 1; } snprintf(p->title, sizeof p->title, "EXERCISE %s ON %s: CONFIRM", d->opt[x].put ? "PUT" : "CALL", o->tick);
@@ -356,7 +357,7 @@ static inline int tr_op(const Dsr *d, const char *verb, const char *typed, long 
     /* the text boxes */
     { static const struct { const char *box, *verb; } b[] = {{"tshort", "ask-shortn"}, {"tcover", "ask-covern"}, {"tcobuy", "ask-cobn"}, {"tcosell", "ask-cosn"}, {"tptax", "ptaxn"}, {"tox", ""}}; vb[0] = 0;
       for (int i = 0; i < (int)(sizeof b / sizeof b[0]); i++) if (!strcmp(verb, b[i].box)) { long long v = num; char w; int n; if (!v) { snprintf(why, wz, "Type a whole number from 1 to 999999999."); return 2; }
-          if (b[i].verb[0]) snprintf(vb, sizeof vb, "%s-%lld", b[i].verb, v); else if (sscanf(d->report, "oq%c%d", &w, &n) == 2) snprintf(vb, sizeof vb, "ask-ox-%c-%d-%lld", w, n, v); else { snprintf(why, wz, "Choose an option first."); return 2; } }
+          if (b[i].verb[0]) snprintf(vb, sizeof vb, "%s-%lld", b[i].verb, v); else if (sscanf(d->report, "oq%c%d", &w, &n) == 2) snprintf(vb, sizeof vb, "ask-ox-%c-%d-%lld", w, n, v); else if (sscanf(d->report, "or%c%d", &w, &n) == 2) snprintf(vb, sizeof vb, "ask-esn-%c-%d-%lld", w, n, v); else { snprintf(why, wz, "Choose an option first."); return 2; } }
       if (vb[0]) verb = vb; }
     /* Buy Stock and Sell Stock: with a company you control on the desk, the company is the one that trades */
     if (!strcmp(verb, "report-buy") && strcmp(d->report, "buy") && !d->who && dsr_control(d, c)) { snprintf(row, sz, "REPORT|cobuy"); return 1; }

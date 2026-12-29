@@ -147,6 +147,12 @@
 </repeat>
 <repeat count="${show_cu}" bind="cu">
 <row class="toolbar ${tc}">
+<cli_io id="tpeo${zi}" target_id="tpeo${zi}" rows="1" label="Type the people, in percent: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tpeople'"/>
+</row>
+<row class="toolbar ${tc}">
+<cli_io id="tres${zi}" target_id="tres${zi}" rows="1" label="Type the reserves, in percent: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'treserves'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Universe: ${uni_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-universe'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -412,7 +418,7 @@
 </repeat>
 <repeat count="${show_mt}" bind="mu">
 <row class="toolbar ${tc}">
-<item label="Offer To Sell Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sale-assets'"/>
+<item label="Offer To Sell Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hmq6'"/>
 </row>
 </repeat>
 <repeat count="${show_mi}" bind="mj">
@@ -434,6 +440,9 @@
 </row>
 </repeat>
 <repeat count="${show_su}" bind="su">
+<row class="toolbar ${tc}">
+<cli_io id="tsun${zi}" target_id="tsun${zi}" rows="1" label="Type the number of companies: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsunum'"/>
+</row>
 <row class="toolbar ${tc}">
 <cli_io id="tsuc${zi}" target_id="tsuc${zi}" rows="1" label="Type the starting cash in dollars: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsucash'"/>
 </row>
@@ -551,7 +560,7 @@
 </repeat>
 <repeat count="${show_af}" bind="af">
 <row class="toolbar ${tc}">
-<item label="Set Fund Advisor Fee: ${afee}" class="w1 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'afee'"/>
+<item label="Set Fund Advisor Fee: ${afee}" class="w1 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hmq7'"/>
 </row>
 </repeat>
 <repeat count="${show_fi}" bind="show_fi">
@@ -677,7 +686,7 @@
 <item label="Buy Corporate Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-forsale'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Sell Corporate Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell-assets'"/>
+<item label="Sell Corporate Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hmq5'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Hedge ${pick_tick}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hedge'"/>
