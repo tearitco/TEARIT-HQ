@@ -1,0 +1,24 @@
+# terumon_care (2026-12-29): the pet employee's needs and keeper state machine (org-chart). Hand values from care.pdl.
+RESULTS | ../results/terumon_care.txt
+CASE    | care
+SCRATCH |
+COPY | @.apps/org-chart/ops/terumon_care_op.c | c.c
+COPY | @.apps/org-chart/pets/care.pdl | care.pdl
+COPY | @.apps/0_the_title_screen/terumon.pdl | t.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | c.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | ./c.bin care.pdl t.pdl led step ember
+EXPECT_OUT | level=1 stage=Hatchling xp=10 hunger=12 waste=6 did=train | first-step-trains
+RUN | sh | -c | for i in 2 3 4 5 6 7 8 9; do ./c.bin care.pdl t.pdl led step ember; done > run.txt; echo cleans=$(grep -c did=clean run.txt)
+EXPECT_OUT | cleans=1 | cleans-once-when-waste-reaches-50
+RUN | sh | -c | echo feeds=$(grep -c did=feed run.txt)
+EXPECT_OUT | feeds=1 | feeds-once-when-hunger-reaches-55
+RUN | sh | -c | printf '1\174x\174dance\n' >> led; ./c.bin care.pdl t.pdl led status > a.txt; ./c.bin care.pdl t.pdl led status > b.txt; cmp a.txt b.txt && echo same
+EXPECT_OUT | same | unknown-row-ignored-and-status-writes-nothing
+RUN | sh | -c | for i in $(seq 1 300); do ./c.bin care.pdl t.pdl led step ember; done > run.txt; wc -l < led; tail -n 1 run.txt
+EXPECT_OUT | level= | still-running-after-compaction
+RUN | sh | -c | test $(wc -l < led) -le 401 && echo capped
+EXPECT_OUT | capped | ledger-stays-capped
+RUN | sh | -c | ./c.bin care.pdl t.pdl led dance; echo rc=$?
+EXPECT_OUT | rc=2 | unknown-verb-refused
+END
