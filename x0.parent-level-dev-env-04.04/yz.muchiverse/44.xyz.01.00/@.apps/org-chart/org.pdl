@@ -63,3 +63,4 @@ STYLE | secretary | ../org/ava | - | plain | below | yes | master
 STYLE | stylist | dir_characters/Actor3/112 | - | plain | below | yes | slave
 STYLE | terumon-blue | ../mypal/terumon/teru_05_blue/001 | - | plain | below | yes | ai
 STYLE | dog | ../org/dog | - | plain | roam | yes | ai
+STYLE | tech | dir_characters/Evil/138 | - | plain | below | yes | slave
