@@ -19,7 +19,8 @@ static void walk(const char *dir, int depth) {
         static const char *no[] = { "key", "passw", "secret", "recovery", "wallet", "token", "credential", ".env" }; int bad = 0; for (int i = 0; i < 8; i++) if (strcasestr(n, no[i])) bad = 1;
         if (bad) continue;
         if (S_ISDIR(s.st_mode)) { if (depth < 6) walk(p, depth + 1); continue; }
-        if (!S_ISREG(s.st_mode)) continue; seen++;
+        if (!S_ISREG(s.st_mode)) continue;
+        seen++;
         int score = 0; for (int i = 0; i < nw; i++) if (strcasestr(n, word[i])) score += 2; else if (strcasestr(p, word[i])) score += 1;
         if (!score) continue;
         int at = nt; while (at > 0 && (score > top[at - 1].score || (score == top[at - 1].score && s.st_mtime > top[at - 1].m))) at--;
