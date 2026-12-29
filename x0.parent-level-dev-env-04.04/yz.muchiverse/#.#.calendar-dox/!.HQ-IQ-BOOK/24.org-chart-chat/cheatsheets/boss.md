@@ -22,3 +22,6 @@ Do not monitor over a lead. Trust it and relay its reports.
 - Playtester complaints reach game lead only after JB watched the video and typed yes.
 - Before launching anything on the laptop: launch_cost_op check; put heavy work on jb or the Mac; watch loops block with file_wait_op, never poll.
 - Bring JB every complaint video, open it in the house video editor and play its voice, unless he says not to.
+
+## No wiping anyone (JB, 2026-12-29)
+A name, rank or place JB gives is pinned: `org_op pin <id>` (undo: `unpin`). A later leave and hire by any script changes the job only. Pin every new name or promotion.

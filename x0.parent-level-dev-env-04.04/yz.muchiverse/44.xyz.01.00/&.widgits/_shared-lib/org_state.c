@@ -1,5 +1,5 @@
 /* org_state.c - WHO IS IN THE ORGANISATION. Pure text-include (org_op, office.c). Derived, never stored:
- *   <house>/#.desktop/org_events.pdl      the ledger, written only by org_op: <epoch>|hire|id|label|job|under|style, |busy|id, |idle|id, |leave|id, |restyle|id|style, |link|from|to|dotted, |unlink|from|to
+ *   <house>/#.desktop/org_events.pdl      the ledger, written only by org_op: <epoch>|hire|id|label|job|under|style, |busy|id, |idle|id, |leave|id, |restyle|id|style, |link|from|to|dotted, |unlink|from|to, |pin|id|label|under|style, |unpin|id
  *   <house>/@.apps/org-chart/org.pdl      config: STYLE, ROLE, MACHINE, BUSYFILE and MAP rows (no agent name is written in C)
  *   <house>/#.desktop/agents.txt          hand rows name|busy|job|under   (MAP rows say what each one is)
  *   <house>/#.desktop/agents_live.<pid>.txt   the same rows, one file per live cli-hq window
@@ -17,7 +17,7 @@
 #define ORG_MAX 128
 #define ORG_LINKS 32
 #define ORG_PATH 4400
-typedef struct { char id[48], label[48], job[80], under[48], style[32]; int busy, gone, ledger, said /* the ledger has a busy/idle row */, parent /* index after org_derive, -1 = root */; long said_at; char machine[16] /* MACHINE prefix its job carried, "" = none */; } OrgNode;
+typedef struct { char id[48], label[48], job[80], under[48], style[32]; int busy, gone, ledger, said /* the ledger has a busy/idle row */, parent /* index after org_derive, -1 = root */; long said_at; int pinned; char p_label[48], p_under[48], p_style[32]; char machine[16] /* MACHINE prefix its job carried, "" = none */; } OrgNode;
 typedef struct { char from[48], to[48]; } OrgLink;
 typedef struct { OrgNode n[ORG_MAX]; int nn; OrgLink l[ORG_LINKS]; int nl; } Org;
 typedef struct { char name[32], art[64], band[8], frame[8], role[16]; int side, bar; } OrgStyle;
@@ -43,15 +43,20 @@ static void org_apply(Org *o, char *line) {
     char *f[7]; int k = org_split(line, f, 7); if (k < 3) return;
     const char *v = f[1]; OrgNode *a = org_find(o, f[2]);
     if (!strcmp(v, "hire") && k >= 7) {
-        if (!a) { if (o->nn == ORG_MAX) return; a = &o->n[o->nn++]; }
-        memset(a, 0, sizeof *a); a->ledger = 1;
+        if (!a) { if (o->nn == ORG_MAX) return; a = &o->n[o->nn++]; memset(a, 0, sizeof *a); }
+        OrgNode was = *a; memset(a, 0, sizeof *a); a->ledger = 1;
         org_set(a->id, sizeof a->id, f[2]); org_set(a->label, sizeof a->label, f[3]); org_set(a->job, sizeof a->job, f[4]); org_set(a->under, sizeof a->under, f[5]); org_set(a->style, sizeof a->style, f[6]);
+        if (was.pinned) { a->pinned = 1; memcpy(a->p_label, was.p_label, sizeof a->p_label); memcpy(a->p_under, was.p_under, sizeof a->p_under); memcpy(a->p_style, was.p_style, sizeof a->p_style);   /* JB 2026-12-29: "no wiping anyone" */
+            memcpy(a->label, was.p_label, sizeof a->label); memcpy(a->under, was.p_under, sizeof a->under); memcpy(a->style, was.p_style, sizeof a->style); }
     } else if (!strcmp(v, "link") && k >= 4) {
         for (int i = 0; i < o->nl; i++) if (!strcmp(o->l[i].from, f[2]) && !strcmp(o->l[i].to, f[3])) return;
         if (o->nl < ORG_LINKS) { org_set(o->l[o->nl].from, 48, f[2]); org_set(o->l[o->nl].to, 48, f[3]); o->nl++; }
     } else if (!strcmp(v, "unlink") && k >= 4) {   /* a temporary dotted line is over (2026-12-29) */
         for (int i = 0; i < o->nl; i++) if (!strcmp(o->l[i].from, f[2]) && !strcmp(o->l[i].to, f[3])) { memmove(&o->l[i], &o->l[i + 1], (size_t)(o->nl - i - 1) * sizeof o->l[0]); o->nl--; break; }
     } else if (!a) return;
+    else if (!strcmp(v, "pin") && k >= 6) { a->pinned = 1; org_set(a->p_label, sizeof a->p_label, f[3]); org_set(a->p_under, sizeof a->p_under, f[4]); org_set(a->p_style, sizeof a->p_style, f[5]);
+        memcpy(a->label, a->p_label, sizeof a->label); memcpy(a->under, a->p_under, sizeof a->under); memcpy(a->style, a->p_style, sizeof a->style); }
+    else if (!strcmp(v, "unpin")) a->pinned = 0;
     else if (!strcmp(v, "busy") || !strcmp(v, "idle")) { a->busy = v[0] == 'b'; a->said = 1; a->said_at = atol(f[0]); }
     else if (!strcmp(v, "leave")) { a->gone = 1; a->busy = 0; a->said = 0; }
     else if (!strcmp(v, "restyle") && k >= 4) org_set(a->style, sizeof a->style, f[3]);

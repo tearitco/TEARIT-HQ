@@ -1,6 +1,6 @@
 /* org_op - the ONE writer of the organisation ledger <house>/#.desktop/org_events.pdl (append only, one flocked write, capped, compacted by temp + rename). Anyone may call it: event pages, scripts, an agent.
  *   org_op [--house DIR] hire <id> <label> <job> <under> [style]     job or under "-" = none; style defaults to the id
- *   org_op busy|idle|leave <id>      org_op restyle <id> <style>      org_op link <from> <to> dotted      org_op unlink <from> <to>
+ *   org_op busy|idle|leave <id>      org_op restyle <id> <style>      org_op link <from> <to> dotted      org_op unlink <from> <to>      org_op pin|unpin <id>
  *   org_op seed <file>               rows hire|... and link|..., skipping what is already there
  *   org_op tree                      the derived team, one row per desk      org_op layout <W> <H>   where each desk and line goes
  * With no arguments after the verb they are read from GAME_ARG (how an event page passes them), separated by spaces or, when GAME_ARG holds a bar, by bars.
@@ -29,6 +29,7 @@ static int snapshot(const Org *o, FILE *f) {
         fprintf(f, "%ld|hire|%s|%s|%s|%s|%s\n", a->said_at, a->id, a->label, a->job[0] ? a->job : "-", a->under[0] ? a->under : "-", a->style);
         if (a->gone) fprintf(f, "%ld|leave|%s\n", a->said_at, a->id);
         else if (a->said) fprintf(f, "%ld|%s|%s\n", a->said_at, a->busy ? "busy" : "idle", a->id);
+        if (a->pinned) fprintf(f, "%ld|pin|%s|%s|%s|%s\n", a->said_at, a->id, a->p_label, a->p_under[0] ? a->p_under : "-", a->p_style);
     }
     for (int i = 0; i < o->nl; i++) fprintf(f, "0|link|%s|%s|dotted\n", o->l[i].from, o->l[i].to);
     return ferror(f) ? -1 : 0;
@@ -67,6 +68,13 @@ static int write_verb(const char *v, char **a, int na) {
         if (na != 1) return 2;
         if (!active(&o, a[0])) return refuse("no such id in the ledger");
         snprintf(row, sizeof row, "%ld|%s|%s\n", t, v, a[0]);
+    } else if (!strcmp(v, "pin")) {                                                   /* keep this name, rank and place whoever hires the id again */
+        if (na != 1) return 2;
+        OrgNode *g = org_find(&o, a[0]); if (!g || g->gone) return refuse("no such id in the ledger");
+        snprintf(row, sizeof row, "%ld|pin|%s|%s|%s|%s\n", t, a[0], g->label, g->under[0] ? g->under : "-", g->style);
+    } else if (!strcmp(v, "unpin")) {
+        if (na != 1) return 2;
+        snprintf(row, sizeof row, "%ld|unpin|%s\n", t, a[0]);
     } else if (!strcmp(v, "restyle")) {
         if (na != 2) return 2;
         if (!active(&o, a[0])) return refuse("no such id in the ledger");
@@ -143,6 +151,6 @@ int main(int argc, char **argv) {
     if (!strcmp(v, "tree")) return tree();
     if (!strcmp(v, "layout")) { if (na != 2 || atoi(a[0]) < 64 || atoi(a[1]) < 64 || atoi(a[0]) > 4096 || atoi(a[1]) > 4096) return 2; return layout(atoi(a[0]), atoi(a[1])); }
     if (!strcmp(v, "seed")) return na == 1 ? seed(a[0]) : 2;
-    if (!strcmp(v, "hire") || !strcmp(v, "busy") || !strcmp(v, "idle") || !strcmp(v, "leave") || !strcmp(v, "restyle") || !strcmp(v, "link") || !strcmp(v, "unlink")) return locked_write(v, a, na);
+    if (!strcmp(v, "hire") || !strcmp(v, "busy") || !strcmp(v, "idle") || !strcmp(v, "leave") || !strcmp(v, "restyle") || !strcmp(v, "link") || !strcmp(v, "unlink") || !strcmp(v, "pin") || !strcmp(v, "unpin")) return locked_write(v, a, na);
     fprintf(stderr, "org_op: unknown verb %s\n", v); return 2;
 }

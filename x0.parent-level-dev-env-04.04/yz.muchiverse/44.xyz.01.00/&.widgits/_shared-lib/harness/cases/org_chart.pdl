@@ -87,3 +87,17 @@ EXPECT_EXIT | 0 | unlink-is-accepted
 RUN | $T/org_op | --house | $T/h | tree
 EXPECT_OUT | NODE zurg under=jb | control-the-tree-still-reads
 EXPECT_OUT_LACKS | LINK luna zurg | NEGATIVE-after-unlink-it-is-gone
+# pin (2026-12-29, "no wiping anyone"): a later leave+hire cannot take a pinned name, rank or place away
+RUN | $T/org_op | --house | $T/h | pin | zurg
+EXPECT_EXIT | 0 | pin-is-accepted
+RUN | $T/org_op | --house | $T/h | leave | zurg
+RUN | $T/org_op | --house | $T/h | hire | zurg | Plain | job2 | luna | emma
+RUN | $T/org_op | --house | $T/h | tree
+EXPECT_OUT | NODE zurg under=jb label=Zurg job=job2 style=zurg | the-pinned-name-and-place-survive-the-new-job-shows
+EXPECT_OUT_LACKS | label=Plain | NEGATIVE-the-wiping-label-is-not-taken
+RUN | $T/org_op | --house | $T/h | unpin | zurg
+RUN | $T/org_op | --house | $T/h | leave | zurg
+RUN | $T/org_op | --house | $T/h | hire | zurg | Plain | job3 | luna | emma
+RUN | $T/org_op | --house | $T/h | tree
+EXPECT_OUT | label=Plain | unpinned-it-can-change-again
+
