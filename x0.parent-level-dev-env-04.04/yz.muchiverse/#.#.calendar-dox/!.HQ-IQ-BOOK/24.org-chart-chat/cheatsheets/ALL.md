@@ -10,3 +10,5 @@
 - Known so far: no "done" without proof; a lead does not do the hands-on work; do not overload his computer; use exactly the sprite and name he said (ask if a word was unclear); what belongs to a board is drawn inside it; make it data, not one-off drawing; make it pleasant, not just working.
 
 - Everyone, the clown included, is an employee (JB, spoken, 2026-12-28): earn your pay with real work (play the game, test, report) and show it in a short presentation. Priorities come before new ideas. JB does any posting.
+
+- Reuse first (JB priority): search the harness bank and state machines before writing anything; build new things as case + bank entry; log uses; say what reuse saved.
