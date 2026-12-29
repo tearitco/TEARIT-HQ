@@ -9,6 +9,7 @@
  * One ear at a time (lock on <data>/ear.txt, which holds its pid). The microphone level is lowered while it runs and put back at the end. --file streams a file instead (tests, no microphone). Exit 0 ended, 1 failed, 2 usage, 4 already running. */
 #define _GNU_SOURCE
 #include <ctype.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
 #include <poll.h>
@@ -68,18 +69,14 @@ static void panels(char *b, size_t cap, size_t off) {
     if (off < cap) snprintf(b + off, cap - off, "win_cls=%s\nrail_cls=%s\np_s=%d\np_o=%d\np_oc=%d\np_lc=%d\ntg_s=%s SESSIONS\ntg_o=%s ORG\ntg_c=%s CHAT\ntc_s=%s\ntc_o=%s\ntc_c=%s\n",
         win, rail, s, o, o && c, !o && c, s ? "_" : "+", o ? "_" : "+", c ? "_" : "+", s ? "tg-on" : "tg-off", o ? "tg-on" : "tg-off", c ? "tg-on" : "tg-off");
 }
-/* Agents for the bottom bar, from <house>/#.desktop/agents.txt (rows: see of_row): n_agt, agt_N_label (the same keys as pchq_board_projector's emit_agents()) and agt_N_cls, the button width.
- * "Name: job", busy shows " *" after it. No file = no buttons. Capped at 16. Also tells the window where the office picture is (canvas_raw) and, with bv_session, to report the canvas size next to it. */
+/* Agents for the bottom bar, the same team as the office (read_team): n_agt, agt_N_label (the same keys as pchq_board_projector's emit_agents()) and agt_N_cls, the button width.
+ * "Name: job", a busy one is followed by the moving dots. Also tells the window where the office picture is (canvas_raw) and, with bv_session, to report the canvas size next to it. */
 static void agents(char *b, size_t cap, size_t off) {
-    char p[PL + 32], l[200]; int n = 0;
-    snprintf(p, sizeof p, "%s/#.desktop/agents.txt", g_house);
-    FILE *f = fopen(p, "r");
-    while (f && n < 16 && off < cap && fgets(l, sizeof l, f)) {
-        Agent a; if (!of_row(l, &a)) continue;
-        char label[160]; int len = snprintf(label, sizeof label, "%s%s%s%s", a.name, a.job[0] ? ": " : "", a.job, a.busy ? " *" : "");
-        off += (size_t)snprintf(b + off, cap - off, "agt_%d_label=%s\nagt_%d_cls=%s\n", n, label, n, len <= 15 ? "ag-s" : len <= 25 ? "ag-m" : len <= 40 ? "ag-l" : "ag-x"); n++;
+    Agent ag[16]; int n = read_team(ag, 16);
+    for (int i = 0; i < n && off < cap; i++) {
+        const Agent *a = &ag[i]; char label[160]; int len = snprintf(label, sizeof label, "%s%s%s", a->name, a->job[0] ? ": " : "", a->job) + 4;       /* 4: room for the dots, so the button does not change width */
+        off += (size_t)snprintf(b + off, cap - off, "agt_%d_label=%s%s%s\nagt_%d_cls=%s\n", i, label, a->busy ? " " : "", a->busy ? of_dots[of_frame()] : "", i, len <= 15 ? "ag-s" : len <= 25 ? "ag-m" : len <= 40 ? "ag-l" : "ag-x");
     }
-    if (f) fclose(f);
     if (off < cap) off += (size_t)snprintf(b + off, cap - off, "n_agt=%d\n", n);
     const char *q = strrchr(g_ui, '/');
     if (q && off < cap) off += (size_t)snprintf(b + off, cap - off, "canvas_raw=%s/sprites/office.raw\nbv_session=%.*s\n", g_data, (int)(q - g_ui), g_ui);
@@ -265,7 +262,8 @@ int main(int c, char **v) {
     while (!g_end) {
         struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
         for (pid_t k; (k = waitpid(-1, &st, WNOHANG)) > 0;) for (int j = 0; j < 3; j++) if (work[j] == k) { int e = WIFEXITED(st) ? WEXITSTATUS(st) : 1; work[j] = 0; kids--; if (e == 0) { duds = 0; last_row(); } else if (e == 3) { if (duds < 6) duds++; drop("no-words", 0, peak, floor_db); } else if (e == 4) drop("mac-silent", 0, peak, floor_db), snprintf(g_last, sizeof g_last, "the Mac did not answer: please say that again"); }   /* only the pieces count, not a blip */
-        { static double ct; int lv = real ? 1 : kids > 0 ? 2 : 0; static int olv, otalk; if (real != otalk) { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); otalk = real; if (real) { FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%d\n", (int)getpid()); fclose(tf); } } else unlink(tp); }   /* the voices wait while this names a living ear */ if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); office(); } }
+        { static double ct; int lv = real ? 1 : kids > 0 ? 2 : 0; static int olv, otalk; if (real != otalk) { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); otalk = real; if (real) { FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%d\n", (int)getpid()); fclose(tf); } } else unlink(tp); }   /* the voices wait while this names a living ear */ if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); } }
+        { static double seen; if (now() - seen > 0.15) { seen = now(); int open[3]; panels_read(open); if (open[1]) office(); } }        /* redrawn only when the signature changes: every dot frame while somebody works, else never */
         if (pr <= 0) continue;
         ssize_t r = read(fd[0], (char *)ch + have, sizeof ch - have);
         if (r <= 0) { if (talk) flush = 1; else break; } else { have += (size_t)r; if (have < sizeof ch) continue; have = 0; got = 1; }

@@ -14,11 +14,13 @@
  * Environment: CLI_HQ_SHELL overrides the program of the first tab (tests), CLI_HQ_COLS / CLI_HQ_ROWS (default 80 x 24).
  * Files (all under <pkg>/state/, every one capped or rewritten, see RUNTIME-FILE-GROWTH-STANDARD row "cli-hq"):
  *   ui.txt (vars, rewritten on change) | screen.raw + screen.receipt.txt (canvas, rewritten at most 30 per second while changing) | screen.txt (text projection, rewritten on change)
+ * and, outside state/, <house>/#.desktop/agents_live.<pid>.txt: which tabs run Claude and whether it is busy (see publish_live).
  *   keys.txt, keyboard/history.txt (inbound key relays: truncated to 0 once consumed and over 16 KB) | cmd.txt (inbound commands: truncated once consumed and over 16 KB)
  * Idle cost: poll() on the pty pipes and an inotify watch on state/: no timer wakeups except one per second (parent check).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o +x/cli_hq_manager.+x cli_hq_manager.c      (see build line in the harness case cli_hq_win)
  */
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -27,6 +29,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
+#include <sys/file.h>
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -50,6 +54,7 @@ typedef struct {
     int dirty;
     long long busy_until; /* now_ms() deadline of the "Claude is working" mark; 0 = idle */
     int mark;             /* 0 = no mark, 1..4 = the animation frame shown on the tab */
+    int agent;            /* the N of "Emma N" while Claude runs in this tab (agents_live), 0 = none */
 } Tab;
 
 static Tab g_tab[MAXTAB];
@@ -256,6 +261,85 @@ static void update_marks(void) {
         int mark = t->busy_until ? 1 + (int)((now / 400) % 4) : 0;
         if (mark != t->mark) { t->mark = mark; g_ui_dirty = 1; } /* only on change: write_ui touches state/, which wakes the inotify watch */
     }
+}
+
+/* ---------------- who is working (2026-12-28, owner: the voice window shows the same spinner per desk) ----------------
+ * <house>/#.desktop/agents_live.<manager pid>.txt, one row "Emma N|busy or idle|job" (+ "|luna" when the folder name starts with luna) per tab that has Claude running in it; job = the last folder of Claude's working directory.
+ * One file per window, so windows never overwrite each other; N is the lowest number no live window is using and stays with the tab while its Claude lives. Written only when a row
+ * changes (atomic rename), removed with the last row. A reader ignores a file whose manager is gone; the next manager deletes it. */
+#define LIVE_PREFIX "agents_live."
+static int live_manager(long pid) {      /* is that pid still a cli-hq manager? */
+    char p[64], c[32] = ""; snprintf(p, sizeof p, "/proc/%ld/comm", pid);
+    FILE *f = fopen(p, "r"); if (!f) return 0;
+    if (!fgets(c, sizeof c, f)) c[0] = 0;
+    fclose(f); return !strncmp(c, "cli_hq_manager", 14);
+}
+/* the process named claude nearest below `pid` (the tab's pty_op -> shell -> ... -> claude), or 0 */
+static int find_claude(int pid) {
+    int q[64], depth[64], n = 1; q[0] = pid; depth[0] = 0;
+    for (int i = 0; i < n; i++) {
+        char p[80], c[32] = ""; snprintf(p, sizeof p, "/proc/%d/comm", q[i]);
+        FILE *f = fopen(p, "r"); if (!f) continue;
+        if (!fgets(c, sizeof c, f)) c[0] = 0;
+        fclose(f);
+        if (!strcmp(c, "claude\n")) return q[i];
+        if (depth[i] >= 6) continue;
+        snprintf(p, sizeof p, "/proc/%d/task/%d/children", q[i], q[i]);
+        f = fopen(p, "r"); if (!f) continue;
+        int kid; while (n < 64 && fscanf(f, "%d", &kid) == 1) { q[n] = kid; depth[n++] = depth[i] + 1; }
+        fclose(f);
+    }
+    return 0;
+}
+static void claude_job(int pid, char *out, size_t cap) {
+    char p[48], d[PL * 4]; snprintf(p, sizeof p, "/proc/%d/cwd", pid);
+    ssize_t n = readlink(p, d, sizeof d - 1); out[0] = 0; if (n <= 0) return;
+    d[n] = 0; char *gone = strstr(d, " (deleted)"); if (gone && !gone[10]) *gone = 0;
+    char *b = strrchr(d, '/'); snprintf(out, cap, "%.*s", (int)cap - 1, b && b[1] ? b + 1 : d);
+    for (char *c = out; *c; c++) if (*c == '|' || (unsigned char)*c < 32) *c = ' ';
+}
+/* the Emma numbers other live windows hold, as bits; files of dead managers are removed */
+static unsigned long long live_taken(const char *dir) {
+    unsigned long long used = 0; DIR *d = opendir(dir); if (!d) return 0;
+    for (struct dirent *e; (e = readdir(d)); ) {
+        long pid; int end = 0;
+        if (sscanf(e->d_name, LIVE_PREFIX "%ld.txt%n", &pid, &end) != 1 || !end || e->d_name[end] || pid == (long)getpid()) continue;
+        char p[PL + 300], l[200]; snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
+        if (!live_manager(pid)) { unlink(p); continue; }
+        FILE *f = fopen(p, "r"); if (!f) continue;
+        while (fgets(l, sizeof l, f)) { int k; if (sscanf(l, "Emma %d|", &k) == 1 && k > 0 && k < 64) used |= 1ULL << k; }
+        fclose(f);
+    }
+    closedir(d); return used;
+}
+static void live_path(char *out, size_t cap, const char *ext) { snprintf(out, cap, "%s/#.desktop/" LIVE_PREFIX "%d.%s", g_house, (int)getpid(), ext); }
+/* called every pass; looks at the processes every 2 s, or at once when a tab turns busy or idle */
+static void publish_live(void) {
+    static long long next; static unsigned last_bits; static char last[1024];
+    unsigned bits = 0; for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used && g_tab[i].mark) bits |= 1u << i;
+    long long now = now_ms(); if (now < next && bits == last_bits) return;
+    next = now + 2000; last_bits = bits;
+    char dir[PL + 16], p[PL + 80], tmp[PL + 80], cur[1024] = ""; int len = 0;
+    snprintf(dir, sizeof dir, "%s/#.desktop", g_house);
+    snprintf(p, sizeof p, "%s/" LIVE_PREFIX "lock", dir);
+    int lk = open(p, O_CREAT | O_RDWR | O_CLOEXEC, 0644); if (lk >= 0) flock(lk, LOCK_EX);      /* choosing a number and writing it is one step */
+    unsigned long long used = live_taken(dir);
+    for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used && g_tab[i].agent) used |= 1ULL << g_tab[i].agent;
+    for (int i = 0; i < MAXTAB; i++) {
+        Tab *t = &g_tab[i]; if (!t->used) continue;
+        int c = find_claude(t->pid); if (!c) { t->agent = 0; continue; }
+        if (!t->agent) for (int k = 1; k < 64; k++) if (!(used & (1ULL << k))) { t->agent = k; used |= 1ULL << k; break; }
+        char job[80]; claude_job(c, job, sizeof job);
+        if (t->agent && len < (int)sizeof cur - 120) len += snprintf(cur + len, sizeof cur - (size_t)len, "Emma %d|%s|%s%s\n", t->agent, t->mark ? "busy" : "idle", job, strncasecmp(job, "luna", 4) ? "" : "|luna");   /* a folder named luna... is one of Luna's */
+    }
+    live_path(p, sizeof p, "txt");
+    if (!len) { unlink(p); last[0] = 0; }
+    else if (strcmp(cur, last) || access(p, F_OK)) {
+        live_path(tmp, sizeof tmp, "tmp");
+        FILE *f = fopen(tmp, "w");
+        if (f) { fputs(cur, f); if (!fclose(f) && !rename(tmp, p)) memcpy(last, cur, sizeof last); else unlink(tmp); }
+    }
+    if (lk >= 0) close(lk);
 }
 
 /* ---------------- ui vars ---------------- */
@@ -616,9 +700,11 @@ int main(int argc, char **argv) {
         if (g_screen_dirty && t - last_draw >= 33) { write_canvas(); g_screen_dirty = 0; last_draw = t; g_ui_dirty = 1; }
         if (g_proj_dirty && t - last_draw >= 0 && !g_screen_dirty) { write_projection(); g_proj_dirty = 0; }
         update_marks();
+        publish_live();
         if (g_ui_dirty) { write_ui(); g_ui_dirty = 0; }
     }
     if (g_voice > 0) { kill(g_voice, SIGTERM); int vs; waitpid(g_voice, &vs, 0); }
     for (int i = 0; i < MAXTAB; i++) tab_close(i);
+    { char p[PL + 80]; live_path(p, sizeof p, "txt"); unlink(p); }
     return 0;
 }
