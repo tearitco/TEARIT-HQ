@@ -32,11 +32,18 @@ EXPECT_EXIT | 3 | NEGATIVE-a-move-after-the-win-is-refused
 EXPECT_OUT | REFUSED \p the game is over | NEGATIVE-the-reason-is-the-game-is-over
 RUN | ./t.bin | b | gA | state
 EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | the-napper-has-0-hearts-and-nap-2
-RUN | sh | -c | cp -r gA gT1 && sed -i 's/BOOP \p 2 \p 0 \p 2 \p 2 \p 1/BOOP \p 2 \p 0 \p 2 \p 1 \p 1/' gT1/ledger.txt && ./t.bin b gT1 state; echo rc=$?
-EXPECT_OUT | REFUSED \p ledger row 2 (BOOP): a BOOP row disagrees with the rules | NEGATIVE-a-hand-edited-damage-is-refused-on-replay
+RUN | sh | -c | cp -r gA gT1 && sed -i 's/BOOP \p 13 \p 0 \p 2 \p 2 \p 1/BOOP \p 13 \p 0 \p 2 \p 1 \p 1/' gT1/ledger.txt && ! cmp -s gA/ledger.txt gT1/ledger.txt && echo changed; ./t.bin b gT1 state; echo rc=$?
+EXPECT_OUT | changed | the-damage-edit-really-changed-row-13
+EXPECT_OUT | REFUSED \p ledger row 13 (BOOP): a BOOP row disagrees with the rules | NEGATIVE-a-hand-edited-damage-is-refused-on-replay
 EXPECT_OUT | rc=3 | NEGATIVE-and-the-exit-code-is-3
-RUN | sh | -c | cp -r gA gT2 && sed -i '2d' gT2/ledger.txt && ./t.bin b gT2 state; echo rc=$?
+RUN | sh | -c | cp -r gA gT2 && sed -i '2d' gT2/ledger.txt && ! cmp -s gA/ledger.txt gT2/ledger.txt && echo changed; ./t.bin b gT2 state; echo rc=$?
+EXPECT_OUT | changed | the-match-block-row-2-was-really-deleted
 EXPECT_OUT | REFUSED \p ledger row 2 has sequence 3 | NEGATIVE-a-deleted-row-is-refused
+EXPECT_OUT | rc=3 | NEGATIVE-a-deleted-row-exit-code-is-3
+RUN | sh | -c | cp -r gA gT3 && sed -i '/^BOOP \p 13 \p/d' gT3/ledger.txt && ! cmp -s gA/ledger.txt gT3/ledger.txt && echo changed; ./t.bin b gT3 state; echo rc=$?
+EXPECT_OUT | changed | the-first-move-row-13-was-really-deleted
+EXPECT_OUT | REFUSED \p ledger row 13 has sequence 14 | NEGATIVE-a-deleted-move-row-is-refused
+EXPECT_OUT | rc=3 | NEGATIVE-a-deleted-move-row-exit-code-is-3
 RUN | ./t.bin | b | gA | new | 7
 EXPECT_OUT | already in progress | NEGATIVE-new-over-a-live-ledger-is-refused
 # ---- B: no advantage, snack ----
@@ -102,7 +109,7 @@ EXPECT_OUT | bc/rules.pdl:3 bd/rules.pdl:3 be/rules.pdl:3 | the-three-clock-rule
 RUN | sh | -c | rm -rf gH gH2 && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gH new 7 > /dev/null && cat gH/ledger.txt
 EXPECT_OUT | NEW \p 1 \p 7 \p 1767000000 | new-stamps-the-epoch-second
 RUN | sh | -c | TMOJIO_NOW_MS=1767000040000 ./t.bin bc gH end > /dev/null && TMOJIO_NOW_MS=1767000065000 ./t.bin bc gH end > /dev/null && tail -2 gH/ledger.txt \p tr '\n' ' '
-EXPECT_OUT | END \p 2 \p 400 END \p 3 \p 650 | end-rows-carry-tenths-of-a-second-since-new
+EXPECT_OUT | END \p 14 \p 400 END \p 15 \p 650 | end-rows-carry-tenths-of-a-second-since-new
 RUN | sh | -c | TMOJIO_NOW_MS=1767000065000 ./t.bin bc gH clock
 EXPECT_OUT | blue_ms=265000 \p orange_ms=280000 | per-side-banks-after-two-turns-spent-40-and-25-s-with-5-s-increment
 RUN | sh | -c | printf 'CLOCK \p blitz \p 300 \p 5\nSEAT \p P1 \p NW \p human \p blue\nSEAT \p P2 \p SE \p human \p orange\nTURN \p 1 \p P1 \p 1000\nPASS \p P1 \p t_ms \p 41000\nTURN \p 2 \p P2 \p 41000\nPASS \p P2 \p t_ms \p 66000\n' > l.pdl && ./cc.bin l.pdl \p tr '\n' ' '
@@ -125,8 +132,10 @@ RUN | sh | -c | TMOJIO_NOW_MS=1767000439900 ./t.bin bc gH flag
 EXPECT_OUT | REFUSED \p that side still has time | NEGATIVE-100-ms-left-is-not-a-flag
 RUN | sh | -c | TMOJIO_NOW_MS=1767000440000 ./t.bin bc gH flag \p head -1 && ./t.bin bc gH state \p head -1
 EXPECT_OUT | winner=orange | the-side-out-of-time-loses
-RUN | sh | -c | cp -r gH gH2 && sed -i 's/^FLAG \p 6 \p 0 \p 4400/FLAG \p 6 \p 0 \p 3000/' gH2/ledger.txt && ./t.bin bc gH2 state
-EXPECT_OUT | REFUSED \p ledger row 6 (FLAG): that side still has time | NEGATIVE-a-hand-edited-flag-time-refuses-the-whole-ledger
+RUN | sh | -c | cp -r gH gH2 && sed -i 's/^FLAG \p 18 \p 0 \p 4400/FLAG \p 18 \p 0 \p 3000/' gH2/ledger.txt && ! cmp -s gH/ledger.txt gH2/ledger.txt && echo changed; ./t.bin bc gH2 state; echo rc=$?
+EXPECT_OUT | changed | the-flag-time-edit-really-changed-row-18
+EXPECT_OUT | REFUSED \p ledger row 18 (FLAG): that side still has time | NEGATIVE-a-hand-edited-flag-time-refuses-the-whole-ledger
+EXPECT_OUT | rc=3 | NEGATIVE-the-flag-edit-exit-code-is-3
 RUN | sh | -c | rm -rf gI gJ && TMOJIO_NOW_MS=1767000000000 ./t.bin bd gI new 7 > /dev/null && TMOJIO_NOW_MS=1767000006000 ./t.bin bd gI end \p grep -o "winner=[a-z]*"
 EXPECT_OUT | winner=orange | a-turn-that-spends-the-whole-bank-flags-at-its-end
 RUN | sh | -c | TMOJIO_NOW_MS=1767000000000 ./t.bin bd gJ new 7 > /dev/null && TMOJIO_NOW_MS=1767000004000 ./t.bin bd gJ end \p grep -o "winner=[a-z]*"
@@ -136,8 +145,10 @@ EXPECT_OUT | blue_ms=30000 \p orange_ms=30000 | per-turn-mode-gives-each-side-th
 RUN | sh | -c | TMOJIO_NOW_MS=1767000060000 ./t.bin be gK end \p grep -o "winner=[a-z]*"
 EXPECT_OUT | winner=blue | per-turn-mode-a-31-s-turn-over-a-30-s-limit-loses
 RUN | sh | -c | ./t.bin b gL new 7 > /dev/null && ./t.bin b gL end > /dev/null && cat gL/ledger.txt \p tr '\n' ' '
-EXPECT_OUT | NEW \p 1 \p 7 \p 0 \p 1 \p 2 \p 3 \p 3 \p 1 END \p 2 | clock-off-writes-no-time-NEW-carries-epoch-0-and-the-level-numbers
+EXPECT_OUT | NEW \p 1 \p 7 \p 0 \p 1 \p 2 \p 3 \p 3 \p 1 NUM \p 2 \p 1 \p 3 \p 2 \p 2 \p 1 \p 0 \p 300 \p 5 MAP \p 3 \p 0 \p ....... MAP \p 4 \p 1 \p ....... MAP \p 5 \p 2 \p ....... MAP \p 6 \p 3 \p W.W.W.W MAP \p 7 \p 4 \p ....... MAP \p 8 \p 5 \p ....... MAP \p 9 \p 6 \p ....... TMOJI \p 10 \p 0 \p 3 \p 3 \p 0 \p 0 \p 2 TMOJI \p 11 \p 1 \p 0 \p 0 \p 0 \p 3 \p 2 TMOJI \p 12 \p 2 \p 3 \p 4 \p 1 \p 5 \p 8 TMOJI \p 13 \p 3 \p 6 \p 6 \p 1 \p 7 \p 8 END \p 14 | clock-off-writes-no-time-NEW-carries-epoch-0-and-the-level-numbers
 RUN | sh | -c | ./t.bin bc gL clock
+EXPECT_OUT | blue_ms=-1 \p orange_ms=-1 | a-match-saved-with-the-clock-off-has-no-clock-under-clock-rules
+RUN | sh | -c | mkdir -p gZ && printf 'NEW \p 1 \p 7\nEND \p 2\n' > gZ/ledger.txt && ./t.bin bc gZ clock
 EXPECT_OUT | blue_ms=-1 \p orange_ms=-1 | an-older-ledger-with-no-times-means-no-clock
 RUN | sh | -c | grep -c 'clock_mode' r.pdl \p tr '\n' ' '
 EXPECT_OUT | 0 | the-shipped-rules-copy-used-above-is-unchanged-by-this-case

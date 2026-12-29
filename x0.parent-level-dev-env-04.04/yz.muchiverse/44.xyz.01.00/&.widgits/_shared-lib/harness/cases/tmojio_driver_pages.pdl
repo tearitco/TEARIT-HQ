@@ -1,5 +1,5 @@
 # tmojio_driver_pages (2026-12-28, "fork this page: tactics, rtb, rpg, mmo, rts"; decision D298). The driver follows the page the BASE editor window shows (its world_01 desk_id) and keeps ONE ledger per page: tactics the original <games>/game, every other page <games>/game-<page>. This case runs the REAL driver (built from source) on a SCRATCH copy of the book and a scratch editor folder with a fake world state and a fake switch file; the live game and the tracked page files are never touched. About 20 s (sleeps for the driver's 1 s page poll).
-# Flow: start on tactics, `new` = ledger of tactics (NEW and PAUSE rows: the clock waits for the player); the world state goes to rtb: its OWN folder game-rtb appears and the feed says Press New game (no game there yet); `new` = rtb ledger (1 row) and the rtb events.txt carries the rtb sprites (first unit idx 4); the world state goes back to tactics: the feed resumes Round 1 and the tactics ledger still has its 1 row. NEGATIVE: the same source built with -DTM_NO_PAGE_FOLLOW never leaves tactics (no game-rtb folder).
+# Flow: start on tactics, `new` = ledger of tactics (NEW, its 16 match-block rows and PAUSE: the clock waits for the player); the world state goes to rtb: its OWN folder game-rtb appears and the feed says Press New game (no game there yet); `new` = rtb ledger (18 rows) and the rtb events.txt carries the rtb sprites (first unit idx 4); the world state goes back to tactics: the feed resumes Round 1 and the tactics ledger still has its 18 rows. NEGATIVE: the same source built with -DTM_NO_PAGE_FOLLOW never leaves tactics (no game-rtb folder).
 RESULTS | ../results/tmojio_driver_pages.txt
 CASE    | build
 SCRATCH |
@@ -20,17 +20,18 @@ CASE    | follows-the-page
 RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner.pid"; GAME_OWNER_PID=$(cat "$T/owner.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/editor" </dev/null >"$T/driver.out" 2>&1 & echo $! > "$T/driver.pid"; sleep 3; ls "$T/editor/state/games/tmojio" \p tr '\n' ' '
 EXPECT_OUT | game | the-driver-started-on-tactics-with-its-game-folder
 EXPECT_OUT_LACKS | game-rtb | and-no-rtb-folder-yet
-RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; wc -l < "$T/editor/state/games/tmojio/game/ledger.txt"
-EXPECT_OUT | 2 | tactics-ledger-has-the-NEW-row-and-the-PAUSE-that-waits-for-the-player
+RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; L="$T/editor/state/games/tmojio/game/ledger.txt"; echo "rows=$(wc -l < "$L") kinds=$(cut -d' ' -f1 "$L" \p tr '\n' ' ')end"
+EXPECT_OUT | rows=18 kinds=NEWB NUM MAP MAP MAP MAP MAP MAP MAP TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI PAUSE end | tactics-ledger-has-the-NEW-row-its-match-block-and-the-PAUSE-that-waits-for-the-player
 RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=rtb\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; ls "$T/editor/state/games/tmojio" \p tr '\n' ' '; grep -c "Press New game" "$T/editor/state/feeds/tmojio/game_ui.txt"
 EXPECT_OUT | game-rtb | THE-DRIVER-FOLLOWED-THE-PAGE-rtb-has-its-own-ledger-folder
 EXPECT_OUT | 1 | and-the-feed-says-Press-New-game-no-game-on-this-page-yet
-RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; echo "rtb=$(wc -l < "$T/editor/state/games/tmojio/game-rtb/ledger.txt") tactics=$(wc -l < "$T/editor/state/games/tmojio/game/ledger.txt")"
-EXPECT_OUT | rtb=2 tactics=2 | two-ledgers-NEW-and-PAUSE-each
+RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; G="$T/editor/state/games/tmojio"; echo "rtb=$(wc -l < "$G/game-rtb/ledger.txt") tactics=$(wc -l < "$G/game/ledger.txt")"; echo "kinds=$(cut -d' ' -f1 "$G/game-rtb/ledger.txt" \p tr '\n' ' ')end"
+EXPECT_OUT | rtb=18 tactics=18 | two-ledgers-NEW-block-and-PAUSE-each
+EXPECT_OUT | kinds=NEWB NUM MAP MAP MAP MAP MAP MAP MAP TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI PAUSE end | the-rtb-ledger-has-its-own-match-block
 RUN | sh | -c | head -1 "$T/book/tmojio-pchq/pieces/system/maps/tmojio/rtb/events.txt" \p cut -d' ' -f6-
 EXPECT_OUT | rig:blue_flame_0 4 8 1 | rtb-events-carry-the-rtb-sprites-first-unit-idx-4
-RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=tactics\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; grep -c "Round 1" "$T/editor/state/feeds/tmojio/game_ui.txt"; wc -l < "$T/editor/state/games/tmojio/game/ledger.txt"
-EXPECT_OUT | 2 | back-on-tactics-the-ledger-has-its-two-rows-and-no-second-PAUSE
+RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=tactics\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; L="$T/editor/state/games/tmojio/game/ledger.txt"; echo "round=$(grep -c "Round 1" "$T/editor/state/feeds/tmojio/game_ui.txt") rows=$(wc -l < "$L") pauses=$(grep -c PAUSE "$L")"
+EXPECT_OUT | round=1 rows=18 pauses=1 | back-on-tactics-the-ledger-has-the-same-rows-and-no-second-PAUSE
 RUN | sh | -c | kill $(cat "$T/driver.pid") $(cat "$T/owner.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-scratch-driver-is-stopped
 CASE    | negative-driver-that-does-not-follow
@@ -53,10 +54,10 @@ EXPECT_OUT | 1 5 40 255 80 | HAND-the-green-selector-is-one-square-up-at-1-5
 RUN | sh | -c | printf "key=1003\ncount=4\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=5\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "hops=$(grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt")"
 EXPECT_OUT | hops=0 | HAND-Enter-on-its-own-square-is-refused
 RUN | sh | -c | printf "key=1002\ncount=6\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=7\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; tail -1 "$T/ed3/state/games/tmojio/game/ledger.txt"
-EXPECT_OUT | HOP \p 4 \p 0 \p 1 \p 5 | HAND-Enter-hops-the-flame-to-the-selector
+EXPECT_OUT | HOP \p 20 \p 0 \p 1 \p 5 | HAND-Enter-hops-the-flame-to-the-selector
 RUN | mkdir | -p | $T/ses/pieces/keyboard
 RUN | sh | -c | printf "key=1002\ncount=8\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "KEY_PRESSED: 13" >> "$T/ses/pieces/keyboard/history.txt"; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/slide.txt" 2>/dev/null; sleep 0.05; done; sleep 1; grep HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; ls "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics" \p grep -c slide \p sed s/^/left=/
-EXPECT_OUT | HOP \p 5 \p 0 \p 1 \p 4 | HAND-Enter-through-the-window-keyboard-file-hops-too
+EXPECT_OUT | HOP \p 21 \p 0 \p 1 \p 4 | HAND-Enter-through-the-window-keyboard-file-hops-too
 EXPECT_OUT | rig:blue_flame_0 | the-walk-is-shown-while-it-lasts
 EXPECT_OUT | left=0 | and-the-slide-file-is-gone-after-it
 RUN | sh | -c | echo new >> "$T/ed3/state/games/tmojio/action.txt"; sleep 1; echo cmd_look_4 >> "$T/ed3/state/games/tmojio/action.txt"; sleep 1; cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt"; echo "hops=$(grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt")"
@@ -103,7 +104,7 @@ EXPECT_OUT | hops=0 off=1 | a-listening-is-off-until-voice_on
 RUN | sh | -c | echo voice_on >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") on=$(grep -c 'Voice orders: on' "$T/ed6/state/feeds/tmojio/game_ui.txt") saved=$(cat "$T/ed6/state/games/tmojio/voice_orders.txt")"
 EXPECT_OUT | hops=0 on=1 saved=1 | g-rows-from-before-voice_on-are-not-obeyed
 RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(wc -l < "$L")"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
-EXPECT_OUT | hops=0 ends=0 rows=2 | c-d-e-helpers-voice-lone-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
+EXPECT_OUT | hops=0 ends=0 rows=18 |c-d-e-helpers-voice-lone-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
 EXPECT_OUT | no-X | f-heard-text-never-reaches-a-shell
 RUN | sh | -c | printf '8\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go up one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
 EXPECT_OUT | hops=1 resumes=1 said=2 | b-after-voice_on-the-same-sentence-makes-one-HOP-and-wakes-the-clock

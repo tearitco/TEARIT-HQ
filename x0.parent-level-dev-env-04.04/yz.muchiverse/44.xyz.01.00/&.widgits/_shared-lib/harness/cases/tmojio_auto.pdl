@@ -14,7 +14,7 @@ EXPECT_EXIT | 0 | say-builds
 RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g new 7 >/dev/null && book/ops/+x/tmojio.+x book g seat auto
 EXPECT_OUT | auto=1 | seat-auto-shows-in-the-state
 RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g state; tail -1 g/ledger.txt
-EXPECT_OUT | SEAT \p 2 \p 1 | the-seat-is-a-ledger-row-and-replays
+EXPECT_OUT | SEAT \p 18 \p 1 | the-seat-is-a-ledger-row-and-replays
 EXPECT_OUT | auto=1 | and-replay-keeps-it
 RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g seat auto; echo rc=$?
 EXPECT_OUT | already plays itself | NEGATIVE-twice-is-refused

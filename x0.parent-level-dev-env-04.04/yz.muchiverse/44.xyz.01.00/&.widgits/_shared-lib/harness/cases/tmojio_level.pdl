@@ -44,10 +44,14 @@ EXPECT_OUT | a level number is out of range | NEGATIVE-a-hand-edited-level-numbe
 EXPECT_OUT | rc=3 | NEGATIVE-and-the-exit-code-is-3
 # ---- E: NEGATIVE CONTROL, no level rows = the old output (old U rows end at the sprite index; the old NEW row) ----
 RUN | sh | -c | ./t.bin bo gO new 7 > /dev/null; for i in 1 2 3; do ./t.bin bo gO boop 0 2 > /dev/null; done; cat gO/ledger.txt \p tr '\n' ' '; ./t.bin bo gO state \p grep -x 'U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0'
-EXPECT_OUT | NEW \p 1 \p 7 BOOP \p 2 \p 0 \p 2 \p 2 \p 7 | old-ledger-format
+EXPECT_OUT | NEW \p 1 \p 7 NUM \p 2 \p 1 \p 9 \p 6 \p 2 \p 1 \p 0 \p 300 \p 5 MAP \p 3 \p 0 \p ....... MAP \p 4 \p 1 \p ....... MAP \p 5 \p 2 \p ....... MAP \p 6 \p 3 \p W.W.W.W MAP \p 7 \p 4 \p ....... MAP \p 8 \p 5 \p ....... MAP \p 9 \p 6 \p ....... TMOJI \p 10 \p 0 \p 3 \p 3 \p 0 \p 0 \p 2 TMOJI \p 11 \p 1 \p 0 \p 0 \p 0 \p 3 \p 2 TMOJI \p 12 \p 2 \p 3 \p 4 \p 1 \p 5 \p 8 TMOJI \p 13 \p 3 \p 1 \p 4 \p 1 \p 7 \p 8 TMOJI \p 14 \p 4 \p 6 \p 6 \p 1 \p 5 \p 8 BOOP \p 15 \p 0 \p 2 \p 2 \p 7 BOOP \p 16 \p 0 \p 2 \p 2 \p 5 BOOP \p 17 \p 0 \p 2 \p 2 \p 3 | new-ledger-format-without-levels
 EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 | the-old-U-row-exactly
-RUN | sh | -c | ./t.bin b gO state \p grep -x 'U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0'
+# a hand-written ledger from before the match block (no NUM/MAP/TMOJI rows): it reads the live files
+RUN | sh | -c | mkdir -p gY && printf 'NEW \p 1 \p 7\nBOOP \p 2 \p 0 \p 2 \p 2 \p 7\nBOOP \p 3 \p 0 \p 2 \p 2 \p 5\nBOOP \p 4 \p 0 \p 2 \p 2 \p 3\n' > gY/ledger.txt && ./t.bin bo gY state \p grep '^U \p [02] ' \p tr '\n' ' '
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 U \p 2 \p orange \p 3 \p 4 \p 3 \p 0 \p leaf \p 5 | old-ledger-format-still-replays
+RUN | sh | -c | ./t.bin b gY state \p grep -x 'U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0'; wc -l < gY/ledger.txt
 EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 | an-older-ledger-stays-without-levels-when-the-rows-are-there
+EXPECT_OUT | 4 | reading-an-old-ledger-adds-no-rows
 CASE    | driver-shows-levels
 SCRATCH |
 WRITE | map.txt | .......\n.......\n.......\nW.W.W.W\n.......\n.......\n.......\n
