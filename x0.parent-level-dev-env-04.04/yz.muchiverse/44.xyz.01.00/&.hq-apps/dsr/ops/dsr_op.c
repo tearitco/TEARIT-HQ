@@ -16,6 +16,7 @@ static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++)
 #include "dsr_clock.h"
 #ifdef _WIN32
 #include <ctype.h>
+#include <time.h>
 #include <direct.h>
 #else
 #include <sys/stat.h>
@@ -418,6 +419,7 @@ int main(int argc, char **argv) {
         if (!wb_universe_rows(up, d.uni_next, d.pop_next, d.res_next, row + l, sizeof(row) - l)) why = "universe.pdl is missing or incomplete.";
     }
     if (!why && !strcmp(verb, "new")) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nHEDGE|1"); }
+    if (!why && !strcmp(verb, "new") && d.rnd) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nSEED|%lld", (long long)((time(NULL) % 1000000000) * 37 + clock() % 37 + 1)); }
     if (!why && !strcmp(verb, "new") && !d.dem_no) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nDEMAND|1"); }      /* a new game models industry demand; an older ledger replays without it */      /* after the world, so the others hedge from the start */
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);

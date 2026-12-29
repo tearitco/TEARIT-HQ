@@ -48,7 +48,7 @@ typedef struct {
     int bid_co, bid_by, bid_prem, bid_vote, bids; long long bid_due, bid_next;      /* a takeover bid for a company you control: target+1 (0 = none), bidder, premium, your vote (1 yes, 2 no), day of the vote */
     /* world news and tax policy: ev_ok = events.pdl read and not switched off; ev_on = this game's ledger carries EVENTS|1 */
     DsrEv ev[DSR_NEV]; int n_ev, ev_ok, ev_no, ev_on, ev_gap, ev_chance, ev_max, ev_left[DSR_NEV], ev_new, ev_over; long long ev_last, tax_at, cg_add;
-    int dem_no, dem_on, n_dem; char dem_ind[DSR_NIND][20]; long long dem[DSR_NIND], cap[DSR_NIND];      /* industry demand and capacity; dem_on = the ledger carries DEMAND|1 */
+    int rnd; long long seed0; int dem_no, dem_on, n_dem; char dem_ind[DSR_NIND][20]; long long dem[DSR_NIND], cap[DSR_NIND];      /* industry demand and capacity; dem_on = the ledger carries DEMAND|1 */
     int tp_debt, tp_deficit, tp_cdebt, tp_corp, tp_cg, tp_corpmax, tp_cgmax, tp_years;
     long long hg[DSR_MAX][DSR_NFUT], hrest[DSR_MAX], hdue[DSR_MAX], hpl[DSR_MAX]; int hauto;      /* company hedges: lots per good (+ long), cents not yet in book, cash owed on a loss, result this quarter; hauto: others hedge (a HEDGE| row) */
 } Dsr;
@@ -1419,7 +1419,7 @@ static long long dsr_corder(const Dsr *d, int a, int b, int buy) {
     long long q = dsr_amount(d, d->lot, most); return q > most && most >= d->lot ? most : q; }
 static int dsr_gameover(const Dsr *d) { return d->years > 0 && d->month >= d->years * 12LL; }
 static int dsr_stays(const char *ln) {
-    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|"};
+    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "REPORT|", "SAVED|", "LOADED|", "PICK|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
     for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
     return 0;
 }
@@ -1492,7 +1492,8 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "CASH | %lld", &d->start) == 1 || sscanf(ln, "LOT | %lld", &d->lot) == 1 || sscanf(ln, "FEE | %lld", &d->fee) == 1 || sscanf(ln, "SHARES | %lld", &d->shares) == 1) continue;
         if (sscanf(ln, "RATE | %lld", &d->rate0) == 1 || sscanf(ln, "LIMIT | %lld", &d->limit) == 1 || sscanf(ln, "STEP | %lld", &d->step) == 1) continue;
         if (sscanf(ln, "NEAR | %lld", &d->near) == 1 || sscanf(ln, "REVERT | %lld", &d->revert) == 1 || sscanf(ln, "NOISE | %lld", &d->noise) == 1) continue;
-        if (sscanf(ln, "GROW | %lld", &d->grow) == 1 || sscanf(ln, "BUMP | %lld", &d->bump) == 1 || sscanf(ln, "SEED | %lld", &d->seed) == 1) continue;
+        if (sscanf(ln, "GROW | %lld", &d->grow) == 1 || sscanf(ln, "BUMP | %lld", &d->bump) == 1 || sscanf(ln, "SEED | %lld", &d->seed) == 1) { d->seed0 = d->seed; continue; }
+        if (sscanf(ln, "RANDOM | %lld", &qty) == 1) { d->rnd = qty != 0; continue; }      /* each new game rolls its own history */
         if (sscanf(ln, "BASE | %d", &d->base) == 1) continue;
         if (d->all < DSR_MAX && sscanf(ln, "COMPANY | %11s", c.tick) == 1 && dsr_company(pkg, &c)) { dsr_orig[d->all] = c; d->co[d->all++] = c; }
     }
@@ -1533,7 +1534,8 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
         if (sscanf(ln, "EVENTS|%lld", &qty) == 1) { d->ev_on = qty == 1 && d->ev_ok; continue; }
         if (sscanf(ln, "DEMAND|%lld", &qty) == 1) { d->dem_on = qty == 1 && !d->dem_no; continue; }
-        if (!strncmp(ln, "NEW", 3)) { d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (sscanf(ln, "SEED|%lld", &d->seed) == 1) continue;
+        if (!strncmp(ln, "NEW", 3)) { d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         { char un[16]; int em, pp = 0, rp = 0; if (sscanf(ln, "ECON|%d|%15[^|\r\n]|%d|%d", &em, un, &pp, &rp) >= 2) { d->econ_next = em == 1; d->pop_next = pp; d->res_next = rp; snprintf(d->uni_next, sizeof(d->uni_next), "%s", un); snprintf(d->last, sizeof(d->last), "Next new game: %s.", d->econ_next ? "Custom" : "Classic"); continue; } }
         if (!strncmp(ln, "HEDGE|", 6)) { d->hauto = ln[6] == '1'; dsr_hauto(d); continue; }      /* written by New Game; older ledgers have none and replay as they did */
         if (wb_row(&d->w, ln)) continue;

@@ -48,6 +48,8 @@ NOISE | 60
 GROW | 4
 BUMP | 20
 SEED | 20261224
+# RANDOM: 1 = every New Game gets its own price and news history, as the reference does.
+RANDOM | 1
 COMPANY | NIMB
 COMPANY | KILN
 COMPANY | TIDE
