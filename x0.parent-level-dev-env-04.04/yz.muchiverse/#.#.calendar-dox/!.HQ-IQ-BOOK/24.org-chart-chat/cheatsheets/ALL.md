@@ -12,3 +12,5 @@
 - Everyone, the clown included, is an employee (JB, spoken, 2026-12-28): earn your pay with real work (play the game, test, report) and show it in a short presentation. Priorities come before new ideas. JB does any posting.
 
 - Reuse first (JB priority): search the harness bank and state machines before writing anything; build new things as case + bank entry; log uses; say what reuse saved.
+
+- Windows (JB): view every screen capture; compare Windows and Linux looks routinely; Selah may check the Windows desktop Claude read-only and pause it, never click its permission boxes; close your own windows.
