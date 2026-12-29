@@ -13,7 +13,7 @@ LINE | 3. Turn the TICKER on and watch the price.
 LINE | 4. Sell Stock, pick the company, then Sell.
 TOPIC | The screen
 LINE | Left: the company you have selected, then your balance sheet.
-LINE | Middle: research, this news box, and quick search reports.
+LINE | Middle: research, the news, and quick search reports.
 LINE | Right: buy, sell, menus, END TURN and the stock quotes.
 LINE | Select Corp.: pick an industry, then a company.
 LINE | Settings: ticker speed and four looks. Smaller: window size.
@@ -28,7 +28,7 @@ LINE | At start: Yes carries on, No offers new or open.
 TOPIC | Buying and selling
 LINE | Buy Stock buys 100 shares of the selected company (1% fee).
 LINE | Sell Stock lists what you own with gain or loss on each.
-LINE | Buy or Sell: commodities, options, futures, corporate bonds.
+LINE | Buy / Sell: commodities, options, futures, corporate bonds.
 LINE | Borrow and Repay Loan move 1,000 at a time.
 LINE | Add or Delete puts a company on your watch list.
 PAGE
@@ -43,13 +43,13 @@ PAGE
 LINE | Misc Menu: stock splits for a company you control, and
 LINE | prepaying income tax. None of these uses a transaction.
 PAGE
-LINE | Buy or Sell: Sell Stock Short bets a price will fall.
+LINE | Buy / Sell: Sell Stock Short bets a price will fall.
 LINE | Cover Short Position buys it back. Losses have no limit.
 PAGE
-LINE | LBO, under Buy or Sell: a company you control buys
+LINE | LBO, under Buy / Sell: a company you control buys
 LINE | back a lot of its own stock at 25% over the price.
 PAGE
-LINE | Pick a company you control, then another. Buy or Sell
+LINE | Pick a company you control, then another. Buy / Sell
 LINE | then lets the first buy, sell, merge or greenmail.
 PAGE
 LINE | Tax-Free Liquidation folds a wholly owned company into
@@ -77,7 +77,7 @@ LINE | Funds are reviewed every other year: poor results can
 LINE | change the adviser, good ones bring new shares.
 LINE | A fund over 15% owned by one holder is taxed.
 PAGE
-LINE | Buy or Sell: a company you control can sell options
+LINE | Buy / Sell: a company you control can sell options
 LINE | on the company you pick next. Banks only on stock held.
 PAGE
 LINE | Merger: pick the premium. A low one may be voted down
@@ -90,7 +90,7 @@ LINE | As chief executive you may be granted stock options.
 LINE | Sell or exercise them with the call buttons after a year.
 PAGE
 LINE | Settings: Sweep Cash to Repay Loan pays your debt as
-LINE | soon as you have cash. Buy or Sell: Sell Corporate
+LINE | soon as you have cash. Buy / Sell: Sell Corporate
 LINE | Assets sells a tenth at a 10% loss, once a month.
 TOPIC | Running a company
 LINE | Hold 20% and more than anyone else to control a company.
@@ -140,9 +140,9 @@ LINE | A higher rate goes with a weaker rating and more income.
 LINE | Subprime sometimes goes bust and a fifth is written off.
 LINE | A bank's loans can total ten times its own money at most.
 TOPIC | Bonds
-LINE | Government bonds: under Buy or Sell, Trade Commodities.
+LINE | Government bonds: under Buy / Sell, Trade Commodities.
 LINE | Their price moves against their yield.
-LINE | Corporate bonds: Buy or Sell, on the selected company.
+LINE | Corporate bonds: Buy / Sell, on the selected company.
 LINE | A company you control can issue bonds under Financing.
 LINE | It can buy them back or call them there too.
 TOPIC | Options and futures
@@ -154,7 +154,7 @@ LINE | List Options and List Futures show what you hold.
 PAGE
 TOPIC | Company hedging
 LINE | Miners, food firms, shippers and utilities can hedge.
-LINE | With control: Buy or Sell, then Hedge. Miners sell
+LINE | With control: Buy / Sell, then Hedge. Miners sell
 LINE | futures; the others buy them. Margin comes from its cash.
 LINE | Short of cash, it is closed out. Ends each quarter.
 LINE | In a Custom economy other companies hedge themselves.
@@ -174,7 +174,7 @@ LINE | commodities, company earnings, bank loans and the
 LINE | government budget. A government in deficit raises
 LINE | company and capital gains tax; a surplus cuts them.
 TOPIC | Menu map
-LINE | Buy or Sell: commodities, options, futures, corporate bonds.
+LINE | Buy / Sell: commodities, options, futures, corporate bonds.
 LINE | Management: CEO, dividend, productivity, growth, restructure.
 LINE | Financing: start-ups, contribution, offerings, bonds,
 LINE |   extra dividend, spin-off, liquidation.

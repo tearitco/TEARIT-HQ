@@ -118,8 +118,9 @@ static void menu_check(const char *page, char *menus, FILE *out) {
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: dsr_sweep_op <scratch dir> <state|all> <out.pdl>   (run in the dsr folder)\n"); return 2; }
     char path[2048], to[2048];
-    char *page = slurp("dsr.xhtpm"), *states = slurp("tests/states.pdl"), *menus = slurp("tests/menus.pdl");
-    if (!page || !states || !menus) { fprintf(stderr, "dsr_sweep_op: need dsr.xhtpm , tests/states.pdl and tests/menus.pdl here\n"); return 1; }
+    char *desk = slurp("dsr.xhtpm"), *popup = slurp("popup.xhtpm"), *page = desk && popup ? malloc(strlen(desk) + strlen(popup) + 1) : NULL, *states = slurp("tests/states.pdl"), *menus = slurp("tests/menus.pdl");
+    if (!page || !states || !menus) { fprintf(stderr, "dsr_sweep_op: need dsr.xhtpm, popup.xhtpm, tests/states.pdl and tests/menus.pdl here\n"); return 1; }
+    strcpy(page, desk); strcat(page, popup);      /* the desk and its second window */
     FILE *out = fopen(argv[3], "wb"); if (!out) { perror(argv[3]); return 1; }
     page_verbs(page);
     /* the copy */

@@ -9,14 +9,32 @@ For players and new agents. It says which button opens what, when a button shows
 4. `dsr_manager` replays the ledger (rules in `ops/dsr_core.h`) and publishes what `dsr.xhtpm` draws.
 Nothing on screen is stored anywhere else. A list or menu button pressed again closes it.
 
+## Two windows (2026-12-28)
+The desk (`dsr.xhtpm`) keeps the headlines. Every menu, report, list and question opens in a second window (`popup.xhtpm`), as in the
+reference game. Both read the same `state/ui.txt`: `news_*` is the report (popup), `head_*` is the headlines (desk).
+`dsr_manager` starts one hidden popup with the desk, shows it while a report is up (beside the desk if the screen has room) and hides it
+when the report is off. CLOSE, or the popup's x, writes `REPORT|off`. Closing the desk closes the popup. `popup.css` is a copy of
+`dsr.css` made at each start: edit `dsr.css` only. On Linux a popup is started for each menu instead of kept hidden (not tested there).
+
+## The top menus (one click opens, Esc or a second click closes)
+| Menu | Items | Verbs |
+|---|---|---|
+| File | Restart, Open Saved Game, Save Game, Save Game As, Exit | `report-start`, `report-opengame`, `save`, `report-saveas`, `report-quit` |
+| Companies (ours, not in the reference game) | how many companies the next new game has; `*` marks the choice | `size-N` |
+| Game Options | High Score, New Game Setup, Economy, World Screen | `report-highscore`, `report-setup`, `report-gameopt`, `report-world` |
+| Settings | the reference game's order, then Look (ours). No Cheat Mode on purpose; no Currency yet | `speed`, `set-0` to `set-9`, `sweep`, `look` |
+| Help | Desk Street Raider HELP, About | `report-help`, `report-about` |
+A dropdown is a trigger with an `id` and `onclick="ACTIVATE"`, plus `dropdown-child` items with `target_id`, placed straight inside the
+same panel (not inside a row, and not straight under the page: there they are drawn at the bottom of the window).
+
 **Selected company** is the one in "Active Entity Selected". **Control** means you hold 20% or more of it and no other player holds as much. Most company actions act on the selected company and need control.
 
 ## Always on screen
 | Area | Buttons | Verbs |
 |---|---|---|
-| Top | New game, Companies, Game Options, Settings, Help, TICKER | `new`, `size`, `report-gameopt`, `report-settings`, `report-help`, `ticker` |
+| Top | File, Companies, Game Options, Settings, Help (dropdown menus, below), TICKER | `ticker` |
 | Research | Select Player, My News, Select Corp., Select (back to the last company), Entity Info, General | `report-player`, `report-news`, `next`, `pick-TICK`, `report-entity`, `report-market` |
-| Transactions | Buy Stock, Sell Stock, Buy or Sell, Management, Financing, Other Trans, Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
+| Transactions | Buy Stock, Sell Stock, Buy / Sell, Management, Financing, Other Trans., Borrow, Repay Loan | `buy`, `report-sell`, `report-trade`, `report-manage`, `report-finance`, `report-other`, `borrow`, `repay` |
 | Other | END TURN, Misc Menu, Chart | `end-turn`, `report-misc`, `report-chart` |
 | Quick search | Research, Portfolio, Futures, Profile, Options, Recall, Earnings, Shareholders, My Corporations | `report-*` |
 | Watch list | Add or Delete, Select, Fill, Clear, window size | `watch`, `watched`, not built, `unwatch`, `view` |
@@ -27,14 +45,15 @@ Each element in `dsr.xhtpm` carries `btn-`, `box-`, `title-`, `ink-`, `buy-`, `s
 A new element needs its class or it stays Classic.
 
 ## Help
-The Help button (top row) opens 12 topic buttons; a topic shows its page, with All topics and Next page. The words are in `help.pdl` in the desk folder (5 lines a page, 64 characters a line). Change them there; no rebuild is needed.
+Help, Desk Street Raider HELP opens 12 topic buttons; a topic shows its page, with All topics and Next page. The words are in `help.pdl` in the desk folder (5 lines a page, 64 characters a line). Change them there; no rebuild is needed.
 
 ## The menus
 ```
 Sell Stock
   one button per holding (pick-TICK), then Sell (sell)
-Buy or Sell
-  Trade Commodities (report-goods): buy/sell 7 goods, bonds included (abuy-K, asell-K)
+Buy / Sell   (advice on top; order of the reference game)
+  Buy Stock (report-buy), Sell Stock Short (short), Cover Short Position (cover)
+  Trade Government Bonds and Trade Commodities (report-goods): buy/sell 7 goods, bonds included (abuy-K, asell-K)
   Call and Put Options (report-opt): buy 1, 3, 6, 12 months; sell
   Trade Futures (report-fut): crude, gold, silver, wheat, corn
   Buy / Sell Corporate Bonds (bond-buy, bond-sell)
@@ -46,7 +65,7 @@ Financing
   if control:  Public or Private Stock Offering (private asks Yes/No),
                Issue Bonds (2 sizes), Buy Back or Call Bonds, Extraordinary Dividend,
                Taxable Liquidation (asks Yes), Spin-Off; Tax-Free Liquidation (not built)
-Other Trans
+Other Trans.
   always:      Harassing Lawsuit, Exercise Call/Put, Buy or Sell Bank Loans, Change Bank,
                For Sale Items (then "Buy the offered assets");
                Spread Rumors (`rumor`, one a month); Interest Rate Swaps (not built)
@@ -127,14 +146,14 @@ The General button opens the reference game's menu names: Economic Statistics, I
 
 Added 2026-12-27: Who's Ahead? (you and the computer players by net worth) and Industry Summary (the selected company's industry: price to worth, credit, P/E, return, yield). The desk now has 24 companies in 10 industries (`industry=` in each company state.txt). Most Cash and Largest Tax Losses are left out because companies keep no cash or tax losses here. Harness uses its own ten-company list in `harness/fixtures`.
 
-## Short selling (Buy or Sell)
+## Short selling (Buy / Sell)
 Sell Stock Short (`short`) and Cover Short Position (`cover`), one lot a press, player only. Price changes move cash. You may short 20% of a company, all shorts half the public shares; net worth must be half the short value to open and a third to keep it, else forced buybacks. Liquidation forces a cover. Not built: paying dividends on borrowed shares, price push from short trades.
 
-## LBO (Buy or Sell)
+## LBO (Buy / Sell)
 `lbo`: a company you control buys one lot of its own stock from the public at 25% over market; banks and insurers need an A rating; at most half its net worth a press (our limit). Merger and Greenmail are not built: both need companies to own stock in other companies, which the desk does not have yet.
 
 ## Company cash and company-owned shares
-This replaces the earlier note that Merger, Greenmail, Most Cash and Largest Tax Losses were not built. Select a company you control, then another, then Buy or Sell: `cbuy`, `csell`, `merge` (30% premium, public votes 60% for: our figures), `green` (25% over market). Banks and insurers cannot stock-merge. Company cash and past tax losses are in each state.txt (`cash=`, `taxloss=`; first drafted by a free worker, script-checked). Past losses shelter earnings. General menu: `report-cash`, `report-losses`.
+This replaces the earlier note that Merger, Greenmail, Most Cash and Largest Tax Losses were not built. Select a company you control, then another, then Buy / Sell: `cbuy`, `csell`, `merge` (30% premium, public votes 60% for: our figures), `green` (25% over market). Banks and insurers cannot stock-merge. Company cash and past tax losses are in each state.txt (`cash=`, `taxloss=`; first drafted by a free worker, script-checked). Past losses shelter earnings. General menu: `report-cash`, `report-losses`.
 
 ## Tax-free liquidation, Who Owns What, fifty save numbers
 Financing, Tax-Free Liquidation (`fin-taxfree`): only a company wholly owned by one of yours in the same industry. General, Who Owns What? (`report-whoowns`): company stock holdings, swaps, your shorts. File, Save As and Open: numbers 1 to 50, eight a page, More numbers for the next page. Still a dead button: Antitrust Suit (there is no market share to sue over).
@@ -149,9 +168,9 @@ Misc Menu: Advance to Corp. (`advance`, one step, to a company you control, earn
 Company and player now have the two separate Entity Research Menus, same button names. New reports: Tax Basis Info, List Advances to Corps., Physical Commodities, and a company portfolio. The indicator box shows index, prime, long and short bond, crude, silver, gold, wheat, GDP growth and corn.
 
 ## Sweep cash, Sell Corporate Assets (2026-12-27)
-Settings: Sweep Cash to Repay Loan? (`sweep`, ledger `SWEEP|`, off in a new desk, kept across new games). Buy or Sell: Sell Corporate Assets (`sell-assets`): a company you control, not a bank or insurer, sells a tenth of its non-cash assets at a 10% loss, booked as a tax loss, sales down a tenth, one asset deal a month. Sizes are our own figures; the game also offers choosing the amount and scrapping.
+Settings: Sweep Cash to Repay Loan? (`sweep`, ledger `SWEEP|`, off in a new desk, kept across new games). Buy / Sell: Sell Corporate Assets (`sell-assets`): a company you control, not a bank or insurer, sells a tenth of its non-cash assets at a 10% loss, booked as a tax loss, sales down a tenth, one asset deal a month. Sizes are our own figures; the game also offers choosing the amount and scrapping.
 
-Buy or Sell also holds Buy Corporate Assets (opens the for-sale list) and Sell Corporate Assets. Clicked through by nav numbers on a test copy 2026-12-27: Advance, Recall, Diagram of Holdings, Credit Info, Sweep setting, Sell Corporate Assets (book value fell), both Entity Research Menus, Industrial Growth Rates.
+Buy / Sell also holds Buy Corporate Assets (opens the for-sale list) and Sell Corporate Assets. Clicked through by nav numbers on a test copy 2026-12-27: Advance, Recall, Diagram of Holdings, Credit Info, Sweep setting, Sell Corporate Assets (book value fell), both Entity Research Menus, Industrial Growth Rates.
 
 ## Testing (2026-12-27)
 `&.hq-apps/dsr/tests/COVERAGE.pdl` records every action in 24 game states (4,728 cases, 0 bad) and which reference buttons are still MISSING. Spin-Off Subsidiary is now real (stock it holds goes to its shareholders, cost basis moves with value). Reports that came up blank (tax basis, who owns what, portfolio, advances, physical commodities) are fixed.
@@ -179,13 +198,13 @@ From the reference help: up to 5 times the yearly base salary when earnings are 
 OURS: base is twelve monthly salaries (0.1% of the company's book a month), "several" is two or more, the multiple is the number of such years. Paid at month 12, taxed that year, taken from the company (`dsr_bonus`). Not built: executive stock options.
 
 ## Companies selling options (2026-12-27)
-Buy or Sell: pick a company you control, then the target. "X Sells Options" opens calls and puts for 1, 3, 6, 12 months; "X Buys Options Back" closes the oldest one. List Options on the seller shows what it sold.
+Buy / Sell: pick a company you control, then the target. "X Sells Options" opens calls and puts for 1, 3, 6, 12 months; "X Buys Options Back" closes the oldest one. List Options on the seller shows what it sold.
 From the reference help: any corporation may sell; banks and insurers only calls on stock they own; others need BBB and uncovered options under 25% of net worth, forced buyback past 50%; only covered calls on a company you control (now for you as a player too); calls by you and your companies at most 100% of the shares; none under 5.00 or over 1000.00.
 OURS: strike is today's price, contract is 1% of shares (10% at most), settled in cash, no stock called away, no tax on the company.
 Fixed on the way: control through companies you control did nothing when you held no shares yourself (`dsr_direct` compared other holders with your direct stake).
 
 ## Merger review (2026-12-27)
-Buy or Sell: pick a company you control, then the target, then Merger. The review shows fees, the yes vote at 10, 25, 50 and 100 percent premium, and what antitrust will do; then pick an offer.
+Buy / Sell: pick a company you control, then the target, then Merger. The review shows fees, the yes vote at 10, 25, 50 and 100 percent premium, and what antitrust will do; then pick an offer.
 From the reference help: premium 5 to 100%; your stock votes for, rivals' against, the public by premium, other companies against under 20%; poor credit or a target near bankruptcy sinks it; antitrust can stop it; fees paid even on failure (40% lost vote, 60% antitrust); only a fair premium when you control the target; a failed try still uses a transaction.
 OURS: fees 1% of the target's market value, public yes 45% plus half the premium, "poor credit" price under 40% of net worth, "near bankruptcy" net worth under 1.00 a share, fair range 20 to 35%, industry sales limit 65/50/40% by the law setting.
 
@@ -225,7 +244,7 @@ Amount also sizes company purchases and sales (`cbuy`, `csell`), short and cover
 | Menus with an Amount button | "Type an amount ..." box | `typed <desk> <house> <number>` |
 | Select Corp. | industry list, then that industry's companies | `report-list`, `report-list0..` |
 | Industry Projection | 6-month table; a big industry gets one heading line so all 7 show | `report-iproj` |
-| Buy or Sell > Hedge TICKER | company hedges, controlled company only | `report-hedge`, `hbuy-<good>`, `hsell-<good>`, `hclose` |
+| Buy / Sell > Hedge TICKER | company hedges, controlled company only | `report-hedge`, `hbuy-<good>`, `hsell-<good>`, `hclose` |
 | Misc Menu > Takeover Bid: Vote | vote on a bid for your company | `report-bid`, `vote-yes`, `vote-no` |
 | My News | WORLD HEADLINES section | `report-news` |
 

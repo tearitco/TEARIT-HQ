@@ -105,3 +105,10 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .ws { width: 200px; }
 /* a settings menu is wider than its button, so the whole line reads */
 .dd-wide { width: 300px; }
+/* the second window (popup.xhtpm): words above, buttons below */
+.dsr-pop   { width: 730px; height: 700px; }
+.dsr-popm  { width: 549px; height: 520px; }
+#box-poptext  { width: 706px; height: 230px; }
+#box-poptextm { width: 529px; height: 170px; }
+#box-pop   { width: 706px; height: 420px; }
+#box-popm  { width: 529px; height: 310px; }

@@ -473,8 +473,8 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         if (d->gov[0]) { LINE("Income tax paid %s.", money(d->paid_tax)); LINE("Prepaid this year %s.", money(d->prepaid)); }
     } else if (!strcmp(d->report, "gameopt")) {
         *title = "GAME OPTIONS";
-        LINE("Next new game starts with %d companies (Companies button).", d->next_n);
-        LINE("Ticker speed %d (Settings button).", d->speed);
+        LINE("Next new game starts with %d companies (Companies menu).", d->next_n);
+        LINE("Ticker speed %d (Settings menu).", d->speed);
         LINE("Next economy: %s%s%s.", d->econ_next ? "Custom, " : "Classic", d->econ_next ? d->uni_next : "", d->econ_next ? " universe" : "");
         LINE("Commission %lld.%lld%%  Loan rate %lld.%02lld%%", d->fee / 10, d->fee % 10, d->rate / 100, d->rate % 100);
     
@@ -638,13 +638,19 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         if (k >= 0 && k < n_ind) { snprintf(t, sizeof(t), "SELECT: %s (%d)", ind[k], num[k]); *title = t; LINE("Press a company to select it."); }
         else LINE("Pick an industry. %d companies.", d->n);
     } else if (!strcmp(d->report, "trade")) {
-        *title = "BUY OR SELL";
+        *title = "BUY / SELL TRANSACTIONS";
+        LINE("Suggestions and advice");
+        LINE("Buying power, cash and credit: %s", money(d->cash + dsr_room(d)));
+        if (d->debt > 0) LINE("You owe %s.", money(d->debt));
+        LINE("%s: price %s, book value %s.", d->co[d->pick].tick, money(d->co[d->pick].price), money(d->co[d->pick].book));
+        if (d->co[d->pick].held) LINE("You hold %lld shares of it.", d->co[d->pick].held);
     } else return -1;
 #undef LINE
     return n;
 }
 
 /* Everything the window shows about money and companies is replayed from state/ledger.txt (dsr_core.h); nothing here is stored. */
+static char pop_report[64]; static int pop_small;      /* what the second window should show now ("" = closed) */
 static void publish(const char *pkg) {
     Dsr d; char body[PB * 4], path[PB];
     if (!dsr_load(pkg, &d)) return;
@@ -845,6 +851,13 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
         g_pkg = pkg; if (!d.report[0] && dsr_gameover(&d)) snprintf(d.report, sizeof(d.report), "ahead");      /* the end of a game shows the standings */
         char rep[8][128]; const char *title = "FINANCIAL NEWS HEADLINES"; int nr = d.report[0] ? report_lines(&d, rep, &title) : -1;
         if (dsr_gameover(&d) && !strcmp(d.report, "ahead")) title = "GAME OVER: FINAL STANDINGS";
+        snprintf(pop_report, sizeof(pop_report), "%s", d.report); pop_small = d.mid;
+        {   /* the desk keeps its headlines; the report goes to the second window */
+            static const char *const menu[] = {"trade", "finance", "manage", "other", "misc", "market", "entity", 0}; int nav = 0;
+            for (int i = 0; menu[i]; i++) nav |= !strcmp(d.report, menu[i]);
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "pop_nav=%d\npop_close=%d\nn_head=%d\n", nav, strcmp(d.report, "welcome") && strcmp(d.report, "start") && strcmp(d.report, "quit"), d.n_news);
+            for (int i = 0; i < d.n_news && off < sizeof(body) - 256; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "head_%d_row=%s\n", i, d.news[i]);
+        }
         if (strncmp(d.report, "help", 4)) {      /* help writes its own lines, above */
         int nl = nr >= 0 ? nr : d.n_news;
         off += (size_t)snprintf(body + off, sizeof(body) - off, "news_title=%s\nn_news=%d\n", title, nl);
@@ -890,6 +903,89 @@ static int window_gone(const char *pkg) {
 static int window_gone(const char *pkg) { (void)pkg; return 0; }
 #endif
 
+/* THE SECOND WINDOW (popup.xhtpm). The same renderer, on the same state/ui.txt. Started when a report is up, stopped when it is
+ * off. Only the process started here is ever stopped. WINDOWS ONLY half first; the other half is the fork/exec twin. */
+static void pop_css(const char *pkg) {      /* the renderer pairs a sheet with a page by name */
+    char a[PB], b[PB]; snprintf(a, sizeof(a), "%s/dsr.css", pkg); snprintf(b, sizeof(b), "%s/popup.css", pkg);
+    FILE *f = fopen(a, "rb"), *g = f ? fopen(b, "wb") : NULL; char buf[4096]; size_t n;
+    if (g) { while ((n = fread(buf, 1, sizeof(buf), f)) > 0) fwrite(buf, 1, n, g); fclose(g); }
+    if (f) fclose(f);
+}
+static void pop_mark(const char *pkg, unsigned long desk) {      /* every window of this folder writes its id here; the desk's must stay */
+    char p[PB]; snprintf(p, sizeof(p), "%s/module_parent.pid", pkg); FILE *f = desk ? fopen(p, "w") : NULL; if (f) { fprintf(f, "%lu\n", desk); fclose(f); }
+}
+static unsigned long pop_desk(const char *pkg) {
+    char p[PB]; unsigned long id = 0; snprintf(p, sizeof(p), "%s/module_parent.pid", pkg); FILE *f = fopen(p, "r"); if (f) { if (fscanf(f, "%lu", &id) != 1) id = 0; fclose(f); } return id;
+}
+#ifdef _WIN32
+static HANDLE pop_proc;
+struct pop_find { DWORD pid; RECT r; int ok; };
+static BOOL CALLBACK pop_seek(HWND w, LPARAM l) {
+    struct pop_find *f = (struct pop_find *)l; DWORD p = 0; RECT r; GetWindowThreadProcessId(w, &p);
+    if (p != f->pid || !IsWindowVisible(w) || !GetWindowRect(w, &r) || r.right - r.left < 300) return TRUE;
+    f->r = r; f->ok = 1; return FALSE;
+}
+/* One renderer is started hidden with the desk and only shown and hidden after that: a renderer needs some seconds to settle its text size,
+ * so starting one for each menu would show big letters first. */
+static HWND pop_win; static int pop_shown; static long long pop_born; static DWORD pop_id;
+static BOOL CALLBACK pop_own(HWND w, LPARAM l) { DWORD p = 0; RECT r; GetWindowThreadProcessId(w, &p); if (p != pop_id || !GetWindowRect(w, &r) || r.right - r.left < 200) return TRUE; *(HWND *)l = w; return FALSE; }
+static int pop_up(void) { if (pop_proc && WaitForSingleObject(pop_proc, 0) == WAIT_OBJECT_0) { CloseHandle(pop_proc); pop_proc = NULL; pop_win = NULL; } return pop_proc != NULL; }
+static void pop_unlist(const char *house) {      /* a hidden window has no cell on the LyfeDesk bar */
+    char p[PB]; snprintf(p, sizeof p, "%s/#.desktop/livedesk_hq_windows_%lu.txt", house, (unsigned long)pop_id); if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) DeleteFileA(p);
+}
+static void pop_start(const char *house, const char *pkg) {
+    char cmd[PB * 3]; snprintf(cmd, sizeof cmd, "\"%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.exe\" \"%s\" \"%s/popup.xhtpm\"", house, house, pkg);
+    STARTUPINFOA si; PROCESS_INFORMATION pi; memset(&si, 0, sizeof si); si.cb = sizeof si; si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE;
+    if (CreateProcessA(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, house, &si, &pi)) { pop_proc = pi.hProcess; pop_id = pi.dwProcessId; CloseHandle(pi.hThread); }
+    pop_win = NULL; pop_shown = 0; pop_born = now_ms();
+}
+static void pop_show(const char *house, const char *pkg, unsigned long desk) {
+    (void)house; (void)pkg; if (!pop_win) EnumWindows(pop_own, (LPARAM)&pop_win);
+    if (pop_shown || !pop_win || now_ms() - pop_born < 1500) return;
+    int w = pop_small ? 549 : 730, h = pop_small ? 520 : 700, x = 120, y = 140; struct pop_find f; memset(&f, 0, sizeof f); f.pid = desk;
+    EnumWindows(pop_seek, (LPARAM)&f);
+    if (f.ok) {      /* beside the desk when the screen has room, so the headlines stay in sight; else over its lower left, as the reference game does */
+        MONITORINFO mi; mi.cbSize = sizeof mi; RECT s = {0, 0, 1920, 1080}; if (GetMonitorInfoA(MonitorFromRect(&f.r, MONITOR_DEFAULTTONEAREST), &mi)) s = mi.rcWork;
+        y = f.r.top + 40; x = f.r.right + 4 + w <= s.right ? f.r.right + 4 : f.r.left - 4 - w >= s.left ? f.r.left - 4 - w : f.r.left + 8;
+        if (y + h > s.bottom) y = s.bottom - h;
+        if (y < s.top) y = s.top;
+    }
+    SetWindowPos(pop_win, HWND_TOP, x, y, 0, 0, SWP_NOSIZE | SWP_SHOWWINDOW); SetForegroundWindow(pop_win); pop_shown = 1;
+}
+static void pop_hide(const char *house) {
+    if (!pop_win) EnumWindows(pop_own, (LPARAM)&pop_win);
+    if (pop_win && IsWindowVisible(pop_win)) ShowWindow(pop_win, SW_HIDE);
+    pop_shown = 0; pop_unlist(house);
+}
+static void pop_shut(const char *house) { if (pop_up()) { TerminateProcess(pop_proc, 0); CloseHandle(pop_proc); pop_proc = NULL; pop_unlist(house); } }
+#else
+#include <signal.h>
+#include <sys/wait.h>
+static pid_t pop_proc;
+static void pop_term(int s) { (void)s; if (pop_proc > 0) kill(pop_proc, SIGTERM); _exit(0); }
+static int pop_shown;
+static int pop_up(void) { if (pop_proc > 0 && waitpid(pop_proc, NULL, WNOHANG) == pop_proc) pop_proc = 0; return pop_proc > 0; }
+static void pop_shut(const char *house) { (void)house; if (pop_up()) { kill(pop_proc, SIGTERM); waitpid(pop_proc, NULL, 0); pop_proc = 0; } pop_shown = 0; }
+static void pop_start(const char *house, const char *pkg) { (void)house; (void)pkg; pop_shown = 0; }      /* here one renderer is started for each menu */
+static void pop_hide(const char *house) { pop_shut(house); }
+static void pop_show(const char *house, const char *pkg, unsigned long desk) {
+    char bin[PB], page[PB]; (void)desk; if (pop_shown) return;
+    snprintf(bin, sizeof(bin), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", house); snprintf(page, sizeof(page), "%s/popup.xhtpm", pkg);
+    signal(SIGTERM, pop_term); pop_proc = fork(); pop_shown = 1;
+    if (pop_proc == 0) { signal(SIGTERM, SIG_DFL); execl(bin, bin, house, page, "120", "140", (char *)0); _exit(127); }
+}
+#endif
+static void pop_tick(const char *house, const char *pkg, const char *ledger, unsigned long desk) {
+    static long long born; static int marked, live; static char closed[64]; int up = pop_up();
+    if (!up && live && pop_shown) {      /* its x was pressed. The final standings stay up by themselves, so closed once is closed */
+        snprintf(closed, sizeof(closed), "%s", pop_report); if (pop_report[0]) append_row(ledger, "REPORT|off");
+    }
+    if (strcmp(closed, pop_report)) closed[0] = 0;
+    if (!up) { pop_start(house, pkg); born = now_ms(); marked = 0; live = pop_up(); }
+    if (!marked && now_ms() - born > 1500) { pop_mark(pkg, desk); marked = 1; }
+    if (pop_report[0] && strcmp(closed, pop_report)) { pop_show(house, pkg, desk); live = 1; } else pop_hide(house);
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "Usage: dsr_manager.+x <house_root>\n"); return 1; }
     char pkg[PB], ledger[PB];
@@ -898,13 +994,15 @@ int main(int argc, char **argv) {
     snprintf(ledger, sizeof(ledger), "%s/state/ledger.txt", pkg);
     struct stat st; long long seen = -1, last_day = now_ms();
     if (argc > 3 && !strcmp(argv[3], "once")) { publish(pkg); return 0; }      /* for dsr_sweep_op: draw the screen text and leave */
-    publish(pkg);
+    unsigned long desk = pop_desk(pkg);
+    publish(pkg); pop_css(pkg);
     if (clk_on) append_row(ledger, "CLOCK|off");      /* a window never opens with time already running */
     welcome(pkg, ledger);
     for (;;) {      /* the ledger only grows, so its size says whether there is anything new */
-        if (window_gone(pkg)) return 0;
+        if (window_gone(pkg)) { pop_shut(argv[1]); return 0; }
         long long size = stat(ledger, &st) == 0 ? (long long)st.st_size : 0;
         if (size != seen) { seen = size; publish(pkg); }
+        pop_tick(argv[1], pkg, ledger, desk);
         if (!clk_on) last_day = now_ms();
         else if (now_ms() - last_day >= 500) {      /* the house clock moves the days; see dsr_clock.h */
             char op[PB], ms[32]; snprintf(op, sizeof(op), "%s/ops/+x/dsr_op.+x", pkg); snprintf(ms, sizeof(ms), "%lld", now_ms() - last_day);
