@@ -51,3 +51,18 @@ Parts: `&.widgits/listener/ops/` (`voice_ear`, `voice_say`, `voice_talk`), `spea
 - A timer like a chess clock and turn information in a **turn box at the top right beside the chat, not over the board**.
 - Luna using her own agent or free helpers: plan first; new powers need a typed yes.
 - The tester agent in tab 3; then the MP4 presentation.
+
+## JB's open asks, one thread each (swarm a few at a time; watch the CPU)
+| # | Thread | State |
+|---|---|---|
+| 1 | Tester: play-test checklist and repeatable steps | running (cli-hq tab 3) |
+| 2 | Right click with a real mouse, including menus on monsters and a message on a wrong pick | not proven |
+| 3 | Chess-clock timer and a turn box, top right beside the chat | not started |
+| 4 | MP4 presentation of the game (English voice, Japanese subtitles) | not started |
+| 5 | Game: shops, coins, items, drops, XP, class skills, magic; monsters act alone and the player may step in | ideas written only |
+| 6 | Match editor, story, PvP | ideas written only |
+| 7 | Move Luna and Emma into the house (code only, never conversations); entity sprites for all, the boss too | not started |
+| 8 | Luna: faster answers, never cuts in, her own helper | noise halved; rest open |
+| 9 | Reference screenshots from tactics games (kept out of GitHub) and check our layout against them | checklist written, no screenshots |
+| 10 | In-house agent: survey what exists (hai, cli-hq, tomom), then build | not started |
+| 11 | Routine worker jobs, for example merging the Windows branch | not started |
