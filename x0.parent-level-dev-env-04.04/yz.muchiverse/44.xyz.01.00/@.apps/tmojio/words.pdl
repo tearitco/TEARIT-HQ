@@ -137,3 +137,36 @@ NAME | bull | blue | helper
 WORD | come | move
 WORD | run | move
 WORD | fight | boop
+WORD | tile | unit
+WORD | tiles | unit
+WORD | block | unit
+WORD | blocks | unit
+WORD | cell | unit
+WORD | cells | unit
+WORD | places | unit
+# a `no` word makes any sentence plain talk
+WORD | dont | no
+WORD | do not | no
+WORD | not | no
+WORD | never | no
+WORD | didnt | no
+WORD | why | no
+WORD | did | no
+WORD | if | no
+WORD | went | no
+WORD | should | no
+WORD | shouldnt | no
+WORD | punch | boop
+WORD | kick | boop
+WORD | smack | boop
+WORD | bump | boop
+WORD | leave that | no
+WORD | leave it | no
+WORD | leave them | no
+# misheard by the real microphone, 2026-12-28 (slime, goblin)
+NAME | slam | blue | leaf
+NAME | slimes | blue | leaf
+NAME | lime | blue | leaf
+NAME | godland | blue | splash
+NAME | goblins | blue | splash
+NAME | gobbling | blue | splash

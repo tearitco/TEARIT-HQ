@@ -24,6 +24,8 @@
       <tab id="tb-time" class="pchq-tb" label="${time_label} ▾" onclick="ACTIVATE" target_id="tb-time"/>
       <tab id="tb-db" class="pchq-tb" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
       <tab id="tb-set" class="pchq-tb" label="Settings ▾" onclick="ACTIVATE" target_id="tb-set"/>
+      <!-- 2026-12-28 (owner: "it should just be a button inside the top header" and in the side chat): voice orders on / off; shown only when the running game's feed has vo_label and vo_act -->
+      <tab id="tb-voice" class="pchq-tb" label="${vo_label}" onclick="${vo_act}" show="${vo_label}"/>
       <tab id="tb-load" class="pchq-tb no-nav" label="${load_label}" onclick="void" show="${load_ok}"/>
       <tab id="tb-loadw" class="pchq-tb pchq-tb-warn no-nav" label="${load_label}" onclick="void" show="${load_warn}"/>
       <!-- D154 (2026-11-27, owner: say if the engine is running; red when it is not expected to work): engine_label and engine_class come from pchq_board_projector (ui.txt); no-nav: it takes no number, so no nav number shifts; the click does nothing -->
@@ -195,6 +197,8 @@
         <text label="${gm_chat_title}" class="hb-quiet ov-title theme-3 ov-line" show="${gm_chat_title}"/>
         <repeat count="${n_chat}" bind="chat"><text label="${chat.label}" class="rp-chat ov-line ov-scrolltext ${chat.cls}"/></repeat>
         <repeat count="${gm_nl}" bind="gml"><text label="${gml.text}" class="rp-chat ov-line ov-scrolltext ${gml.cls}"/></repeat>
+        <text label="${vo_heard}" class="rp-chat ov-line ov-scrolltext" show="${vo_heard}"/>
+        <item id="sr-voice" class="ov-line hb-slot skin-bar theme-3" label="${vo_label}" action="${vo_act}" show="${vo_label}"/>
         <cli_io id="say" target_id="rp-say" rows="3" class="rp-say" label="&gt; " action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x'"/>
       </row>
       <!-- 2026-12-23 THE ENTITY HUD (D275): HP / FOOD are drawn by the ENGINE (bv_draw_hud, black-backed text bottom right) from pieces/display/hud_lines.txt, written by `hud_op lines`; the inventory is the hotbar (hb_* from `hud_op publish`). No overlay row here any more (owner 2026-12-23: no big panel). -->

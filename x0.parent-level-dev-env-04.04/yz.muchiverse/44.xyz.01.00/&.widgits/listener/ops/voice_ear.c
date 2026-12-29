@@ -87,16 +87,18 @@ static void piece(const char *wav, int follow) {
     char *a[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", (char *)wav, "-af", "highpass=f=100,dynaudnorm=f=200:g=21:m=30", "-ar", "16000", "-ac", "1", cl, NULL };
     char *h[] = { "nice", "-n", "19", g_hear, cl, "--threads", "2", "--consent", "owner", "--quick", "--data", sub, NULL };
     int rc = run_to(NULL, a); unlink(wav);
-    if (rc == 0 && g_remote && !has_speech(cl)) { unlink(cl); _exit(0); }
-    if (rc == 0 && g_remote && remote_words(cl, txt) == 0) unlink(cl); else
+    if (rc == 0 && g_remote && !has_speech(cl)) { unlink(cl); _exit(3); }
+    /* the Mac does the hearing (owner 2026-12-28, after a crash: "voice listen needs to offload to mac"): when a machine is named and does not answer, the piece is given up (4), never heard with a heavy job here */
+    if (rc == 0 && g_remote) { int m = remote_words(cl, txt); if (m > 0) m = remote_words(cl, txt); if (m > 0) { unlink(cl); unlink(txt); _exit(4); } if (m == 0) { unlink(cl); goto words; } }
     { char q[PL + 16]; snprintf(q, sizeof q, "%s/ear/one.lock", g_data); int o1 = open(q, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (o1 >= 0) flock(o1, LOCK_EX); if (rc == 0) rc = run_to(txt, h); if (o1 >= 0) close(o1); }   /* one whisper at a time on 2 threads: three at once took 6 of 8 cores (2026-12-28) */
     unlink(cl);
+words:
     if (rc == 0 && (f = fopen(txt, "r"))) { if (!fgets(t, sizeof t, f)) t[0] = 0; fclose(f); }
     unlink(txt); snprintf(tmp, sizeof tmp, "%s/ledger.txt", sub); unlink(tmp);                        /* hear's own log of this folder: the row below is the record */
     { char *r = t, *w = t; int br = 0, sr = 0; for (; *r; r++) { if (*r == 42) { sr = strchr(r + 1, 42) && !sr; } else if (sr) continue; else if (*r == '[' || *r == '(') br++; else if (*r == ']' || *r == ')') { if (br) br--; } else if (!br) *w++ = (unsigned char)*r < 32 || (unsigned char)*r > 126 || *r == '|' ? ' ' : *r; } *w = 0; }   /* [MUSIC], (laughs) and star-marked noises: whisper annotations */
     while (t[k] == ' ') k++;
     memmove(t, t + k, strlen(t + k) + 1); for (k = (int)strlen(t); k && t[k - 1] == ' ';) t[--k] = 0;
-    if (k < 2) _exit(0);
+    if (k < 2) _exit(3);                                                                              /* 3 = a noise, no words: main() backs off */
     who_is(t, who, sizeof who); if (who[0] == '-' && follow) strcpy(who, "reply");
     snprintf(heard, sizeof heard, "%s/heard.txt", g_data); snprintf(tmp, sizeof tmp, "%s.%d", heard, (int)getpid());
     snprintf(cl, sizeof cl, "%s/heard.lock", g_data); int lk = open(cl, O_CREAT | O_RDWR, 0600); if (lk >= 0) flock(lk, LOCK_EX);
@@ -174,12 +176,12 @@ int main(int c, char **v) {
     if (src == 0) { prctl(PR_SET_PDEATHSIG, SIGTERM); dup2(fd[1], 1); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 2); }
         if (file) execlp("ffmpeg", "ffmpeg", "-loglevel", "quiet", "-re", "-i", file, "-f", "s16le", "-ar", "16000", "-ac", "1", "-", (char *)NULL); else execlp("parecord", "parecord", "--raw", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=100", (char *)NULL); _exit(127); }
     close(fd[1]);
-    static pid_t work[3];
+    static pid_t work[3]; int duds = 0, real = 0;   /* duds = noises in a row that held no words: each one after the second makes the ear 3 dB less eager, up to 12 dB; one real sentence resets it. real = enough voice to say so on screen and to make the house voices wait */
     static short buf[(MAXC + 8) * CH], pre[5][CH]; short ch[CH]; size_t have = 0; int n = 0, np = 0, above = 0, quiet = 0, talk = 0, seen = 0, kids = 0, mute = 0, follow = 0, serial = 0; double floor_db = 0, said = -100, shown = 0, deaf = 0, lastb = -10; int beeped = 0;
     while (!g_end) {
         struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
-        for (pid_t k; (k = waitpid(-1, &st, WNOHANG)) > 0;) for (int j = 0; j < 3; j++) if (work[j] == k) { work[j] = 0; kids--; last_row(); }   /* only the pieces count, not a blip */
-        { static double ct; int lv = talk ? 1 : kids > 0 ? 2 : 0; static int olv, otalk; if (talk != otalk) { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); otalk = talk; if (talk) { FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%d\n", (int)getpid()); fclose(tf); } } else unlink(tp); }   /* the voices wait while this names a living ear */ if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); } }
+        for (pid_t k; (k = waitpid(-1, &st, WNOHANG)) > 0;) for (int j = 0; j < 3; j++) if (work[j] == k) { int e = WIFEXITED(st) ? WEXITSTATUS(st) : 1; work[j] = 0; kids--; if (e == 0) { duds = 0; last_row(); } else if (e == 3) { if (duds < 6) duds++; } else if (e == 4) snprintf(g_last, sizeof g_last, "the Mac did not answer: please say that again"); }   /* only the pieces count, not a blip */
+        { static double ct; int lv = real ? 1 : kids > 0 ? 2 : 0; static int olv, otalk; if (real != otalk) { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); otalk = real; if (real) { FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%d\n", (int)getpid()); fclose(tf); } } else unlink(tp); }   /* the voices wait while this names a living ear */ if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); } }
         if (pr <= 0) continue;
         ssize_t r = read(fd[0], (char *)ch + have, sizeof ch - have);
         if (r <= 0) { if (talk) flush = 1; else break; } else { have += (size_t)r; if (have < sizeof ch) continue; have = 0; got = 1; }
@@ -189,20 +191,21 @@ int main(int c, char **v) {
             else {
                 double db = adsp_frame_db(ch, CH); seen++;
                 if (seen <= 6) { if (seen == 1 || db < floor_db) floor_db = db; } else if (db < floor_db) floor_db = db; else if (!talk) floor_db += 0.02;
-                double thr = floor_db + 9 > -50 ? floor_db + 9 : -50; int loud = seen > 6 && db > thr && now() > deaf, bar = (int)((db - thr) / 2) + 3; if (bar > 12) bar = 12; if (bar < 1) bar = 1;
+                double thr = (floor_db + 9 > -50 ? floor_db + 9 : -50) + (duds > 2 ? 3 * (duds - 2) : 0); int loud = seen > 6 && db > thr && now() > deaf, bar = (int)((db - thr) / 2) + 3; if (bar > 12) bar = 12; if (bar < 1) bar = 1;
                 if (!talk) {
                     memcpy(pre[np++ % 5], ch, sizeof ch); above = loud ? above + 1 : 0;
                     if (above >= 2) { int k = np < 5 ? np : 5; for (n = 0; n < k; n++) memcpy(buf + n * CH, pre[(np - k + n) % 5], sizeof ch); talk = 1; quiet = 0; follow = now() - said < 12; beeped = 0; }
                 } else { memcpy(buf + n++ * CH, ch, sizeof ch); quiet = loud ? 0 : quiet + 1; if (quiet >= 7 || n >= MAXC) flush = 1; }
                 if (talk && !beeped && !file && n - quiet >= 13 && now() - lastb > 2.5) { blip("hear"); beeped = 1; }   /* 0.8 s of real speech, and never two pairs close together: a beep at every small sound annoyed the owner */
-                if (talk) { light("vl-hear", "I HEAR A VOICE", loud ? bar : 1); shown = now(); }
+                if (talk && n - quiet >= (duds > 2 ? 12 : 8)) real = 1;                                    /* n starts with up to 5 chunks from before the sound: 0.3 s of voice, 0.7 s after a row of noises */
+                if (real) { light("vl-hear", "I HEAR A VOICE", loud ? bar : 1); shown = now(); }
                 else if (kids > 0) light("vl-write", "WRITING IT DOWN", 0);
                 else if (now() - shown > 0.5) light("vl-on", "LISTENING - TALK ANY TIME", 0);
             }
         }
         if (flush) {
             if (beeped && !mute) { blip("heard"); lastb = now(); deaf = now() + 0.8; }                                     /* its own sound must not count as a voice */
-            talk = 0; above = 0; np = 0;
+            talk = 0; real = 0; above = 0; np = 0;
             if (n - quiet >= 6 && kids < 3) {                                                          /* 3 pieces in work at most: a busy room must not pile up jobs */
                 char w[PL + 64]; snprintf(w, sizeof w, "%s/ear/p%d.wav", g_data, serial++);
                 if (adsp_write_wav(w, buf, (long)n * CH, SR) == 0) { pid_t k = fork(); if (k == 0) { signal(SIGTERM, SIG_DFL); close(lk); piece(w, follow); } if (k > 0) { kids++; for (int j = 0; j < 3; j++) if (!work[j]) { work[j] = k; break; } } }

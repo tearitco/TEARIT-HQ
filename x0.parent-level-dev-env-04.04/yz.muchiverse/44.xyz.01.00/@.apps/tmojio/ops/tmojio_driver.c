@@ -40,6 +40,7 @@ static long ai_t = 0; static int dirty = 1;
 static int voice_ = 0, no_ = 0;   /* voice_ = listening to the room (voice_orders.txt); no_ = the last handle() was refused, so a heard order stops there */
 static char HEARD[P], VOICE[P], SAY[P], WORDS[P]; static long vpos, vsize; static int vcut;   /* heard file: bytes used, size last seen, vcut = drop the rest of a half-written row */
 static void handle(const char *c);
+static char heard_[200];   /* the last spoken order and what came of it: stays by the voice button until the next one (msg is overwritten by the game) */
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
 static int running(void) { FILE *f = fopen(SW, "r"); if (!f) return 0; char ln[80]; int r = 0; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "running=", 8)) r = atoi(ln + 8); fclose(f); return r; }
 static int kv_get(const char *path, const char *key, char *out, size_t cap) { FILE *f = fopen(path, "r"); if (!f) return 0; char ln[P]; size_t kl = strlen(key); int ok = 0; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, key, kl) && ln[kl] == '=') { snprintf(out, cap, "%s", ln + kl + 1); char *e = strpbrk(out, "\r\n"); if (e) *e = 0; ok = 1; } fclose(f); return ok; }
@@ -124,6 +125,7 @@ static void publish(void) {
     char b[200], h[16];
     add_text(msg);
     add_text(voice_ ? "Voice orders: on" : "Voice orders: off");
+    { char vb[P * 2 + 200]; snprintf(vb, sizeof vb, "vo_label=♨ Voice: %s\nvo_act='%s' %s '%s'\n", voice_ ? "ON" : "off", CTL, voice_ ? "voice_off" : "voice_on", GDIR); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); snprintf(vb, sizeof vb, "vo_heard=%s\n", !voice_ ? "" : heard_[0] ? heard_ : "Say: slime, go down two"); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); }   /* the button in the top bar and in the chat (owner 2026-12-28) */
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
     else {
         snprintf(b, sizeof b, "Round %d  %s  %s", round_, over_ ? (winner_ == 0 ? "YOU WIN!" : "The buddy wins") : (turn_ == 0 ? "your turn" : "buddy's turn"), over_ ? "" : (turn_ == 0 ? "" : "..."));
@@ -171,7 +173,7 @@ static void voice_skip(void) {
     struct stat s; vpos = vsize = 0; vcut = 0; if (stat(HEARD, &s)) return; vpos = vsize = (long)s.st_size;
     FILE *f = vsize > 0 ? fopen(HEARD, "r") : NULL; if (f) { fseek(f, vsize - 1, SEEK_SET); vcut = fgetc(f) != '\n'; fclose(f); }
 }
-static void voice_set(int on) { if (on && !voice_) voice_skip(); voice_ = on; put_file(VOICE, on ? "1\n" : "0\n"); dirty = 1; }
+static void voice_set(int on) { if (on && !voice_) voice_skip(); voice_ = on; heard_[0] = 0; put_file(VOICE, on ? "1\n" : "0\n"); dirty = 1; }
 static void handle(const char *c) {
     close_menus();   /* any command closes this driver's in-canvas menu */
     no_ = 0;
@@ -409,14 +411,15 @@ static void heard_msg(const char *text, const char *result) {
     char h[64]; snprintf(h, 51, "Heard: %s", text); size_t n = strlen(h);
     if (n == 50) { size_t k = n; while (k > 0 && ((unsigned char)h[k - 1] & 0xC0) == 0x80) k--; if (k > 0 && (unsigned char)h[k - 1] >= 0xC0) { unsigned char l = (unsigned char)h[k - 1]; size_t need = l >= 0xF0 ? 4 : l >= 0xE0 ? 3 : 2; if (n - (k - 1) < need) h[k - 1] = 0; } }   /* never half a UTF-8 letter */
     for (char *c = h; *c; c++) if ((unsigned char)*c < 32 || strchr("\"<>&$", *c)) *c = ' ';
-    char r[96]; snprintf(r, sizeof r, "%s", result); snprintf(msg, sizeof msg, "%s - %s", h, r); dirty = 1;
+    char r[96]; snprintf(r, sizeof r, "%s", result); snprintf(msg, sizeof msg, "%s - %s", h, r); snprintf(heard_, sizeof heard_, "%s", msg); dirty = 1;
 }
 static void voice_row(char *row) {
     char *who = strchr(row, '|'); if (!who) return; who++; char *text = strchr(who, '|'); if (!text) return; *text++ = 0;
     while (*who == ' ') who++; if (!strncmp(who, "said-", 5)) return;
     int live = have_ && !over_, words = word_count(text); if (!running() || (live && turn_ != 0) || words < 1 || words > 12) return;
     char out[256]; int rc = say(text, out, sizeof out); char *e = strpbrk(out, "\r\n"); if (e) *e = 0;
-    if (rc == 4 && live && !strncmp(out, "ASK | ", 6)) { snprintf(msg, sizeof msg, "%.150s", out + 6); dirty = 1; return; }
+    if (rc == 4 && live && !strncmp(out, "ASK | ", 6)) { heard_msg(text, out + 6); snprintf(msg, sizeof msg, "%.150s", out + 6); return; }
+    if (rc == 1 && live && !strncmp(out, "NONE | did not understand: ", 27)) { char no[80]; snprintf(no, sizeof no, "I do not know the word %.40s", out + 27); heard_msg(text, no); return; }   /* never silent about something that sounded like an order */
     if (rc != 0 || strncmp(out, "CMD | ", 6)) return;
     char *cmd = out + 6; int neu = !strcmp(cmd, "new");
     if (neu == live) return;   /* new only with no game or a finished one; everything else only in a live game */

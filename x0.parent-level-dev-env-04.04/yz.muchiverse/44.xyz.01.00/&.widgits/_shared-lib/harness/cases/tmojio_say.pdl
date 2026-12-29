@@ -87,6 +87,22 @@ RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/two.txt | flame go up
 EXPECT_OUT | ASK \p There is more than one flame. Which one? | two-flames-on-the-board
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/two.txt | leaf go up
 EXPECT_OUT | ASK \p There is no leaf on the board. Who do you mean? | monster-gone
+CASE    | loose-talk
+# 2026-12-28: the first real spoken try ("Move, slime down two tiles") did nothing. Unknown words are forgiven when a monster AND a way or an enemy are named. leaf is at 2,4
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | Move, slime up two tiles.
+EXPECT_OUT | CMD \p take_1 ; hopto_2_2 | the-owners-own-sentence
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | Slime, go up like two spots buddy
+EXPECT_OUT | CMD \p take_1 ; hopto_2_2 | filler-words-are-forgiven
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | flame punch the wizard
+EXPECT_OUT | CMD \p take_0 ; boop_6 | punch-is-a-boop
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | dont move leaf down
+EXPECT_OUT | NONE \p not an order | a-no-word-is-never-an-order
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | Lets leave that down there for now
+EXPECT_OUT | NONE \p not an order | leave-that-is-not-the-leaf
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | slime go somewhere
+EXPECT_OUT | NONE \p did not understand: somewhere | says-which-word-it-does-not-know
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | The boss went down to get groceries
+EXPECT_OUT | NONE \p not an order | talk-about-people
 CASE    | unreadable-file
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/no_such_file.txt | leaf
 EXPECT_EXIT | 2 | missing-events-file-exits-2

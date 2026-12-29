@@ -102,12 +102,14 @@ RUN | sh | -c | printf '1\pboss\pflame go down one\n' > "$T/heard6.txt"; sleep 2
 EXPECT_OUT | hops=0 off=1 | a-listening-is-off-until-voice_on
 RUN | sh | -c | echo voice_on >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") on=$(grep -c 'Voice orders: on' "$T/ed6/state/feeds/tmojio/game_ui.txt") saved=$(cat "$T/ed6/state/games/tmojio/voice_orders.txt")"
 EXPECT_OUT | hops=0 on=1 saved=1 | g-rows-from-before-voice_on-are-not-obeyed
-RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go down one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pflame go down one $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go down one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(wc -l < "$L")"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
+RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go down one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go down one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(wc -l < "$L")"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
 EXPECT_OUT | hops=0 ends=0 rows=2 | c-d-e-helpers-voice-lone-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
 EXPECT_OUT | no-X | f-heard-text-never-reaches-a-shell
 RUN | sh | -c | printf '8\pboss\pflame go down one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go down one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
-EXPECT_OUT | hops=1 resumes=1 said=1 | b-after-voice_on-the-same-sentence-makes-one-HOP-and-wakes-the-clock
+EXPECT_OUT | hops=1 resumes=1 said=2 | b-after-voice_on-the-same-sentence-makes-one-HOP-and-wakes-the-clock
 EXPECT_OUT | 0 \p 1 \p 1 | HAND-the-flame-hopped-to-1-1
+RUN | sh | -c | printf '8\pboss\pleaf go somewhere\n' >> "$T/heard6.txt"; sleep 1; F="$T/ed6/state/feeds/tmojio/game_ui.txt"; echo "told=$(grep -c 'I do not know the word somewhere' "$F") button=$(grep -c '^vo_label=.*Voice: ON' "$F") act=$(grep -c '^vo_act=.*voice_off' "$F")"
+EXPECT_OUT | told=2 button=1 act=1 | an-unknown-word-is-named-and-the-feed-has-the-voice-button
 RUN | sh | -c | printf '9\pboss\pend my turn\n' >> "$T/heard6.txt"; sleep 1; echo "ends=$(grep -c '^END' "$T/ed6/state/games/tmojio/game/ledger.txt")"
 EXPECT_OUT | ends=1 | d-end-my-turn-ends-the-turn
 RUN | sh | -c | echo voice_off >> "$T/ed6/state/games/tmojio/action.txt"; sleep 1; echo "saved=$(cat "$T/ed6/state/games/tmojio/voice_orders.txt") off=$(grep -c 'Voice orders: off' "$T/ed6/state/feeds/tmojio/game_ui.txt")"

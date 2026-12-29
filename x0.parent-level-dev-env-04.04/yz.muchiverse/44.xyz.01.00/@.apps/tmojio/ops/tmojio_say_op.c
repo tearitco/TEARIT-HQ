@@ -1,6 +1,7 @@
 /* tmojio_say_op <words.pdl> <events.txt> "<heard text>" - one heard sentence -> one game command. Prints ONE line, changes nothing.
  * CMD | <command> [; <command>]  exit 0     NONE | not an order  exit 1     ASK | <question>  exit 4     usage / unreadable file  exit 2
- * THE NOT-AN-ORDER RULE: every word of the sentence must be in words.pdl. One unknown word = NONE.
+ * THE NOT-AN-ORDER RULE: unknown words (3 at most) are forgiven only when the sentence names a monster AND says where to go or who to boop ("move slime down two tiles", the owner's first real try, 2026-12-28).
+ * Any other sentence with an unknown word is NONE; a `no` word (dont, not, why, did ...) always is. NONE | did not understand: <word> = it sounded like an order, so the player should be told.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o tmojio_say_op tmojio_say_op.c */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -110,6 +111,7 @@ int main(int argc, char **argv) {
     static char t[MAXT][48];
     int nt = split(argv[3], t); if (nt <= 0) return none();
 
+    int unk = 0, neg = 0; char uw[48] = "";   /* words not in words.pdl */
     int last_to = 0;   /* the sentence ends in "to": maybe a misheard "two" */
     int boop = 0, move = 0, show = 0, end = 0, neu = 0, skills = 0, items = 0, with = 0, pending = 0, clash = 0;
     int dirs[MAXU], nd = 0, nums[MAXU], nn = 0, mine[MAXU], nm = 0, foes[MAXU], nf = 0, own[MAXU], no = 0;
@@ -125,7 +127,7 @@ int main(int argc, char **argv) {
         }
         if (hit < 0) {
             char *e; long v = strtol(t[i], &e, 10);           /* digits */
-            if (*e) return none();
+            if (*e) { if (!unk++) snprintf(uw, sizeof uw, "%s", t[i]); i++; continue; }
             put(nums, &nn, v > 99 ? 99 : (int)v); i++; continue;
         }
         i += len;
@@ -145,7 +147,8 @@ int main(int argc, char **argv) {
             continue;
         }
         const char *m = w->mean; int v;
-        if (!strcmp(m, "to")) last_to = i == nt;
+        if (!strcmp(m, "no")) neg = 1;
+        else if (!strcmp(m, "to")) last_to = i == nt;
         else if (!strcmp(m, "move")) move = 1;
         else if (!strcmp(m, "boop")) boop = 1;
         else if (!strcmp(m, "show")) show = 1;
@@ -163,6 +166,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(m, "team orange")) pending = ORANGE;
     }
 
+    if (neg) return none();
+    if (unk) {
+        int named = nm || nf || no;
+        if (unk > 3 || !named || !(nd || (boop && nf))) {
+            if (unk <= 3 && ((named && (move || boop || nn)) || (nd && nn))) { printf("NONE | did not understand: %s\n", uw); return 1; }
+            return none();
+        }
+    }
     int acts = boop || move || show || skills || items || nd || nm || nf || no;
     if (end || neu) {
         if (end && neu) return ask("End your turn, or start a new game?");
