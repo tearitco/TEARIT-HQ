@@ -25,3 +25,5 @@ Meaning used here: these desks and identities stay for good and no new kind of b
 | Emma (job helpers) | quick and modest | one job at a time, notes in their folder |
 
 Exceptions (JB, spoken, as relayed by Luna): Selah may dismiss her general (and the general a soldier), and bots spawned in multiples (soldiers, q and d bots, helpers) may be removed. The named desks stay. A removed bot's notes are kept.
+Clowns may make more clowns when needed; those extra ones count as bots in numbers (removable).
+Permanent bots are never killed: they are compacted, remembered (notes and roster), respawned when needed, and need not stay on the chart all the time.
