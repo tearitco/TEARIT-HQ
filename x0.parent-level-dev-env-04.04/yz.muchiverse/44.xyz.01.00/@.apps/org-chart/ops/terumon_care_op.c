@@ -8,7 +8,7 @@
 
 typedef struct { long h, w, xp; } S;
 typedef struct { char need[12]; long at; char act[8]; } W;
-static long hps, wps, fd, cd, txp, th, neg, xpl, maxr;
+static long hps, wps, fd, cd, txp, th, neg, xpl, maxr, tkx;
 static W when[16]; static int nwhen; static char elseact[8] = "train";
 
 static long cap(long v, long hi) { return v < 0 ? 0 : v > hi ? hi : v; }
@@ -17,6 +17,7 @@ static int apply(S *s, const char *verb) {
     if (!strcmp(verb, "tick")) { s->h = cap(s->h + hps, neg); s->w = cap(s->w + wps, neg); }
     else if (!strcmp(verb, "feed")) s->h = cap(s->h - fd, neg);
     else if (!strcmp(verb, "clean")) s->w = cap(s->w - cd, neg);
+    else if (!strcmp(verb, "pass")) s->xp += tkx;
     else if (!strcmp(verb, "train")) { if (s->h < neg && s->w < neg) { s->xp += txp; s->h = cap(s->h + th, neg); } }
     else return 0;
     return 1;
@@ -28,13 +29,13 @@ static int rules(const char *path) {
     while (fgets(l, sizeof l, f)) {
         if (sscanf(l, "RULE | %31s | %ld", k, &v) == 2) {
             long *d = !strcmp(k, "hunger_per_step") ? &hps : !strcmp(k, "waste_per_step") ? &wps : !strcmp(k, "feed_drop") ? &fd : !strcmp(k, "clean_drop") ? &cd :
-                      !strcmp(k, "train_xp") ? &txp : !strcmp(k, "train_hunger") ? &th : !strcmp(k, "neglect_at") ? &neg : !strcmp(k, "xp_per_level") ? &xpl : !strcmp(k, "max_rows") ? &maxr : NULL;
+                      !strcmp(k, "train_xp") ? &txp : !strcmp(k, "train_hunger") ? &th : !strcmp(k, "neglect_at") ? &neg : !strcmp(k, "xp_per_level") ? &xpl : !strcmp(k, "max_rows") ? &maxr : !strcmp(k, "task_xp") ? &tkx : NULL;
             if (d) { *d = v; got++; }
         } else if (nwhen < 16 && sscanf(l, "WHEN | %11s | %ld | %7s", when[nwhen].need, &when[nwhen].at, when[nwhen].act) == 3) nwhen++;
         else if (sscanf(l, "ELSE | %7s", a) == 1) snprintf(elseact, sizeof elseact, "%s", a);
     }
     fclose(f);
-    return got == 9 && xpl > 0 && neg > 0 && maxr > 1;
+    return got == 10 && xpl > 0 && neg > 0 && maxr > 1;
 }
 
 static const char *choose(const S *s) {

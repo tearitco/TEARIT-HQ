@@ -1,0 +1,6 @@
+# Harness cases a pet may run when asked (cheap, scratch-only ones). One row per case.
+ALLOW | bond
+ALLOW | file_wait
+ALLOW | terumon_care
+ALLOW | launch_cost
+ALLOW | org_chart
