@@ -14,4 +14,7 @@ SPEAKER | clone | en-GB-RyanNeural | 0 | soft
 SPEAKER | sonnet-nora | huum-nora | 0 | soft
 SPEAKER | opus-first | en-US-GuyNeural | 0 | plain
 SPEAKER | sonnet-first | mac-Samantha | 0 | plain
-SPEAKER | luna | en-US-AnaNeural | 0 | soft
+# 2026-12-28 (JB, spoken): Selah takes the voice Luna had; Luna gets an Asian voice (chosen by the Boss). luna-first is the old Luna line, kept
+SPEAKER | selah | en-US-AnaNeural | 0 | soft
+SPEAKER | luna | ja-JP-NanamiNeural-en | 0 | soft
+SPEAKER | luna-first | en-US-AnaNeural | 0 | soft

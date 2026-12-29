@@ -8,3 +8,8 @@ WAKE | clod | claude
 WAKE | cloud | claude
 WAKE | luna | luna
 WAKE | lunar | luna
+# Selah, and how a transcriber may write the name
+WAKE | selah | selah
+WAKE | sela | selah
+WAKE | salah | selah
+WAKE | sellah | selah
