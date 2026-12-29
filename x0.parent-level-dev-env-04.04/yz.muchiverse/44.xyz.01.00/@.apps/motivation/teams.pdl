@@ -1,0 +1,22 @@
+# TEAM | head desk | team key | orders file ($WORKERS = the shift folders, $DATA = the listener data folder). No rank is too low (JB); a desk uses the nearest head above it.
+TEAM | game-lead | gamelead | $WORKERS/gamelead/TASK.md
+TEAM | zurg      | zurg     | $WORKERS/zurgteam/TASK.md
+TEAM | luna      | luna     | $WORKERS/qbots/Q0-TASK.md
+TEAM | selah     | selah    | $DATA/selah-team/orders.txt
+TEAM | boss      | boss     | $DATA/lucky/boss-nudges.md
+# SKIP | desk: the Boss, JB, the duckling and her chief, and the pets (they run their own loop)
+SKIP | boss
+SKIP | jb
+SKIP | duckling
+SKIP | lucky
+SKIP | cat
+SKIP | wanderer
+SKIP | ignis
+SKIP | lux
+SKIP | glacine
+SKIP | nil
+SKIP | void
+# FIRST | head: idle desks under it are picked before the rest (JB: the attrition robots and the soldiers are her favourite targets)
+FIRST | luna-clone
+FIRST | q0
+FIRST | selah
