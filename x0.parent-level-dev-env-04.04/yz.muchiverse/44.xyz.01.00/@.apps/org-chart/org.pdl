@@ -8,6 +8,8 @@ STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
 STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes | master
 STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes | slave
 STYLE | clown | dir_characters/People2/169 | - | plain | below | yes | slave
+STYLE | lucky | @lucky | - | plain | below | yes | master
+STYLE | lucky-helper | @apprentice | - | plain | below | yes | slave
 STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave
 STYLE | q0 | @q0 | - | plain | below | yes | master
 STYLE | q | @q0 | - | plain | below | no | slave
