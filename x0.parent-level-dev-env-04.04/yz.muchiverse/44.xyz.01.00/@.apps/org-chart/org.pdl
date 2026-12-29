@@ -8,6 +8,10 @@ STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
 STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes | master
 STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes | slave
 STYLE | clown | dir_characters/People2/169 | - | plain | below | yes | slave
+STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave
+STYLE | q0 | @q0 | - | plain | below | yes | master
+STYLE | q | @q0 | - | plain | below | no | slave
+STYLE | dbot | ../org/dbot | - | plain | below | no | slave
 # ROLE | name | picture (a tile under &.widgits/palettes/sprites, - none), drawn in the top right corner of the desk
 ROLE | master | org/role-master
 ROLE | slave | pc/ITEMS/mcl_anvils/009

@@ -57,3 +57,9 @@ terminal gets the same rules. House skills in `.claude/skills/` load by themselv
 ## Open
 Dump keys (`'`, F8) to `~/Desktop/p` in house windows; turn box inside the Tmojio board (installed, not yet seen on a Tmojio page); clown on the
 Windows machine (see skill `windows-machine-access`); Mac build of the house (runs partly, see the port worker's notes); harness case for the chart.
+
+## Luna's attrition team (JB typed, 2026-12-28)
+Luna → her permanent **clone** (white hairband, watches and reports) → **Q0** (permanent Haiku bot with tools, private robot sprite) → **Q bots** q1, q2 (Haiku sub-agents) → **D bots** d1.. ("dumb": in-house non-Claude models, 🤖 sprite, each with its own folder and record).
+Purpose, only: improve the attrition loop (concept banks, hai-cli chat, routers); teach D bots tool use and conversation by distillation, counting only harness-verified rows.
+Reporting: Q0 writes a presentation, the clone checks it for Luna, the Boss tells JB when something is interesting. Shifts run on the jb desktop (`q-shift.sh` in the session workers folder); the Boss starts the next one when a shift ends.
+Not allowed: logging JB's real requests (no typed yes yet), touching jb's live desktop, pushing, posting.
