@@ -59,4 +59,5 @@ MAP | any | * | * | game-dev,game-lead | game-lead | GAME LEAD | - | game-lead |
 MAP | any | Emma | luna* | * | emma-{num} | Emma | {job} | emma-white | luna
 MAP | file | * | luna* | * | {name} | {name} | {job} | emma-white | luna
 MAP | live | * | * | * | emma-{num} | {name} | {job} | emma | boss
-STYLE | secretary | dir_characters/Actor1/004 | - | plain | below | yes | master
+STYLE | secretary | ../org/ava | - | plain | below | yes | master
+STYLE | stylist | dir_characters/Actor3/112 | - | plain | below | yes | slave
