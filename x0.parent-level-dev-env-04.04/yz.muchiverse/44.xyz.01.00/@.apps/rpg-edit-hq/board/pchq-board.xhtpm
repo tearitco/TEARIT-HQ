@@ -237,8 +237,8 @@
         <item id="gmbar-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${gmbar_min_act}"/>
         <repeat count="${gmbar_n}" bind="gmbar"><item id="gmbar${gmbar.#}" class="hb-slot skin-bar sprite-inline sprite-big" label="${gmbar.label}" sprite="${gmbar.sprite}" action="${gmbar.act}"/></repeat>
       </row>
-      <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel): its own small box at the top right of the view, so just left of the pinned right bar (that bar takes its width out of the canvas). The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. -->
-      <row id="turn-box" class="canvas-overlay-right ov-top ov-chrome rp-chat-ov theme" show="${tb_turn}">
+      <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel): its own small box at the top LEFT of the view since the context menu opens at the top right and the two overlapped (JB, 2026-12-28); just right of the pinned left bar. The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. -->
+      <row id="turn-box" class="canvas-overlay-left ov-top ov-chrome rp-chat-ov theme" show="${tb_turn}">
         <text label="turn" class="hb-quiet ov-title theme-3"/>
         <item id="tb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${tb_min_act}"/>
         <text label="${tb_turn}" class="tm-turn tm-turn-head ov-line ov-scrolltext" show="${tb_turn}"/>
