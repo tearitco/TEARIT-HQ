@@ -372,7 +372,7 @@ static int relay_rclick(const char *ui) {
     if (size < rc_[i].at) rc_[i].at = 0;
     if (size == rc_[i].at) return 0;
     f = fopen(hp, "r"); if (!f) return 0; int hit = 0; fseek(f, rc_[i].at, SEEK_SET);
-    while (fgets(l, sizeof l, f)) { int b = 0, x = 0, y = 0, down = 0; if (sscanf(l, "MOUSE_EVENT: %d %d %d %d", &b, &x, &y, &down) == 4 && b == 3 && down && strchr(l, '\n')) hit = 1; if (strchr(l, '\n')) rc_[i].at = ftell(f); }
+    while (fgets(l, sizeof l, f)) { int b = 0, x = 0, y = 0, down = 0; if (sscanf(l, "MOUSE_EVENT: %d %d %d %d", &b, &x, &y, &down) == 4 && b == 3 && down && strchr(l, '\n')) hit = 1; if (!strncmp(l, "KEY_PRESSED: 27", 15) && !isdigit((unsigned char)l[15]) && strchr(l, '\n')) hit = 2;   /* a real Esc can land here and not in the session's keyboard history: 2 = Esc */ if (strchr(l, '\n')) rc_[i].at = ftell(f); }
     fclose(f); return hit;
 }
 /* one arrow step of the selector, kept inside the box around the legal squares and the Tmoji itself */
@@ -444,7 +444,7 @@ static int win_is_2d(const char *ui) { char ses[P] = "", bs[P + 40], v[16] = "";
 static void water_tick(void) { static long next, chk; static int on; long t = now_ms(); if (t < next) return; next = t + 500;
     if (t - chk > 5000 || !chk) { chk = t; char wp[P + 32]; snprintf(wp, sizeof wp, "%s", DESK); char *sl = strrchr(wp, '/'); on = 0; if (sl) { snprintf(sl + 1, sizeof wp - (size_t)(sl + 1 - wp), "water.pdl"); on = access(wp, R_OK) == 0; } }
     if (!on) return; if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) if (win_visible(kui[i]) && win_is_2d(kui[i])) nudge_ui(kui[i]); }
-static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); if (relay_rclick(kui[i]) && mode_ != 0) { range_log("relay right click", ""); wake(); cancel_range(); } }
+static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); int r = relay_rclick(kui[i]); if (r && mode_ != 0) { range_log(r == 2 ? "Esc (mailbox)" : "relay right click", ""); wake(); cancel_range(); } }
     if (mode_ == 1 && cur_ui[0]) { char mp[Q + 64], ep[Q + 64]; range_files(cur_ui, mp, ep, sizeof mp); if (access(ep, F_OK)) { mode_ = 0; msg[0] = 0; project(); dirty = 1; } }   /* Esc closed the house range: the Move is cancelled */
 }
 /* VOICE ORDERS: the heard file is append-only rows epoch|who|text. said-* rows are the helpers' own voices and are never obeyed. Speech is untrusted: it reaches the say op as ONE argv word (no shell) and the screen with markup characters blanked. Only an obeyed order goes through handle(), so other talk never wakes the clock. */

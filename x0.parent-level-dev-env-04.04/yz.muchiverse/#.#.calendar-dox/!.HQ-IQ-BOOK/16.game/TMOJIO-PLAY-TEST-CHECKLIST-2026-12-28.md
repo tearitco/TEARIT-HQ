@@ -4,13 +4,13 @@ Asked for by the owner, 2026-12-28 (spoken, written down by the machine). A pass
 
 | # | Check | State 2026-12-28 |
 |---|---|---|
-| 1 | Right-click a monster opens its menu | not proven (photos lagged) |
-| 2 | While move squares show, right-click or Esc cancels them; never stuck | a test (relay) right-click now cancels; the owner's REAL mouse right-click is not yet proven. Two editor windows on one game can confuse it |
+| 1 | Right-click a monster opens its menu | seen: real right-click on an enemy opens its menu (own monsters not tried) |
+| 2 | While move squares show, right-click or Esc cancels them; never stuck | real right-click: seen. Esc: fixed, seen through the window mailbox the real key writes. Esc also turns In off |
 | 3 | Your team is at the BOTTOM, the enemy at the top, as in chess | seen |
 | 4 | The newest message can be read on screen (bottom of the side panel) | seen |
 | 5 | Level and points show on your team lines | seen |
 | 6 | A finished game says who won and how to start again | cases only |
-| 7 | New game starts clean, no leftover squares | leftover squares seen in a lagging photo |
+| 7 | New game starts clean, no leftover squares | seen: new game with squares showing left none |
 | 8 | A spoken order moves the right monster | seen |
 
 ## Genre conventions to compare with (Fire Emblem, Final Fantasy Tactics, Advance Wars), from general knowledge, not yet checked against screenshots
