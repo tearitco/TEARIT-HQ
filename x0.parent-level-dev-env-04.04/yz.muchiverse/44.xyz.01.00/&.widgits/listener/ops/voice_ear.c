@@ -102,13 +102,14 @@ static int playing(void) {
     if (fscanf(f, "%ld", &pid) != 1) pid = 0;
     fclose(f); return pid > 1 && kill((pid_t)pid, 0) == 0;
 }
+static int bare_call(const char *s) { int words = 0, in = 0; for (; *s && *s != '\n'; s++) { int a = isalpha((unsigned char)*s) || *s == '\''; if (a && !in) words++; in = a; } return words <= 2; }   /* "Luna." or "Hey Luna" */
 /* the name in wake.pdl (WAKE | word | who) whose word stands in the text as a whole word, or "-" */
 static void who_is(const char *text, char *who, size_t cap) {
-    char line[200], w[60], n[40]; FILE *f = fopen(g_wake, "r"); snprintf(who, cap, "-"); if (!f) return;
+    char line[200], w[60], n[40]; const char *first = NULL; FILE *f = fopen(g_wake, "r"); snprintf(who, cap, "-"); if (!f) return;
     while (fgets(line, sizeof line, f)) {
         if (sscanf(line, "WAKE | %59[a-z ] | %39[a-z]", w, n) != 2) continue;
         size_t l = strlen(w); while (l && w[l - 1] == ' ') w[--l] = 0;
-        for (const char *q = text; l && (q = strcasestr(q, w)); q++) if ((q == text || !isalpha((unsigned char)q[-1])) && !isalpha((unsigned char)q[l])) { snprintf(who, cap, "%s", n); fclose(f); return; }
+        for (const char *q = text; l && (q = strcasestr(q, w)); q++) if ((q == text || !isalpha((unsigned char)q[-1])) && !isalpha((unsigned char)q[l])) { if (!first || q < first) { first = q; snprintf(who, cap, "%s", n); } break; }   /* the name said first wins, not the first row of wake.pdl */
     }
     fclose(f);
 }
@@ -154,6 +155,7 @@ words:
     snprintf(heard, sizeof heard, "%s/heard.txt", g_data); snprintf(tmp, sizeof tmp, "%s.%d", heard, (int)getpid());
     snprintf(cl, sizeof cl, "%s/heard.lock", g_data); int lk = open(cl, O_CREAT | O_RDWR, 0600); if (lk >= 0) flock(lk, LOCK_EX);
     if ((f = fopen(heard, "r"))) { while (fgets(rows[n % 200], sizeof rows[0], f)) n++; fclose(f); }
+    if (n && (who[0] == '-' || !strcmp(who, "reply"))) { const char *r = rows[(n - 1) % 200]; char pw[40], x[40]; long e; int at = 0; if (sscanf(r, "%ld|%39[a-z]|%n", &e, pw, &at) == 2 && at && time(NULL) - e <= 8 && bare_call(r + at)) { who_is(r + at, x, sizeof x); if (!strcmp(x, pw)) snprintf(who, sizeof who, "%s", pw); } }   /* a name, a pause, then the request: the request keeps the name */
     if (n < 199) { o = fopen(heard, "a"); if (o) { fprintf(o, "%ld|%s|%.500s\n", (long)time(NULL), who, t); fclose(o); } _exit(0); }
     o = fopen(tmp, "w"); if (!o) _exit(1);                                                            /* full: keep the newest 100, so the file grows by appending again */
     for (i = n - 99; i < n; i++) fputs(rows[i % 200], o);
@@ -263,6 +265,7 @@ int main(int c, char **v) {
     { char tf[PL + 16]; snprintf(tf, sizeof tf, "%s/ear_db.txt", g_data); FILE *t = fopen(tf, "r"); double v; if (t) { if (fscanf(t, "%lf", &v) == 1 && v >= 6 && v <= 24) room = v; fclose(t); } } int duds = 0, real = 0;   /* duds = noises in a row that held no words: each one after the second makes the ear 3 dB less eager, up to 12 dB; one real sentence resets it. real = enough voice to say so on screen and to make the house voices wait */
     static short buf[(MAXC + 8) * CH], pre[5][CH]; short ch[CH]; size_t have = 0; int n = 0, np = 0, above = 0, quiet = 0, talk = 0, seen = 0, kids = 0, mute = 0, follow = 0, serial = 0; double floor_db = 0, said = -100, shown = 0, deaf = 0, lastb = -10; int beeped = 0;
     while (!g_end) {
+        { static double eased; static int was; if (duds != was) { was = duds; eased = now(); } else if (duds && now() - eased > 60) { was = --duds; eased = now(); } }   /* one step more eager again after each minute without a new noise */
         struct pollfd pf = { fd[0], POLLIN, 0 }; int st, pr = poll(&pf, 1, 500), flush = 0, got = 0;
         for (pid_t k; (k = waitpid(-1, &st, WNOHANG)) > 0;) for (int j = 0; j < 3; j++) if (work[j] == k) { int e = WIFEXITED(st) ? WEXITSTATUS(st) : 1; work[j] = 0; kids--; if (e == 0) { duds = 0; last_row(); } else if (e == 3) { if (duds < 6) duds++; drop("no-words", 0, peak, floor_db); } else if (e == 4) drop("mac-silent", 0, peak, floor_db), snprintf(g_last, sizeof g_last, "the Mac did not answer: please say that again"); }   /* only the pieces count, not a blip */
         { static double ct; int lv = real ? 1 : kids > 0 ? 2 : 0; static int olv, otalk; if (real != otalk) { char tp[PL + 16]; snprintf(tp, sizeof tp, "%s/talking.txt", g_data); otalk = real; if (real) { FILE *tf = fopen(tp, "w"); if (tf) { fprintf(tf, "%d\n", (int)getpid()); fclose(tf); } } else unlink(tp); }   /* the voices wait while this names a living ear */ if (lv != olv || now() - ct > 0.5) { ct = now(); olv = lv; chat(lv); } }

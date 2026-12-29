@@ -31,6 +31,20 @@ EXPECT_OUT_IS | 2 | NEGATIVE-while-a-house-voice-plays-nothing-is-heard
 RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 1; $T/ear run --file $T/two.wav --data $T/data --ui $T/u2.txt --hear $T/hear.sh; r=$?; wait; exit $r
 EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
 EXPECT_HAS | chat.txt | JB: Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
+CASE | names-and-pauses
+# HAND: a name alone, a pause, then the request: the request keeps the name. Two names in one sentence: the one said first wins, not the first row of wake.pdl.
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; S="sine=f=300:r=16000:d=1"; ffmpeg -v error -y -f lavfi -i "$N:d=1.5" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -filter_complex "[0][1][2][3][4][5][6]concat=n=7:v=0:a=1" -ac 1 $T/three.wav\n
+RUN | sh | $T/mk.sh
+WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\ncase $(wc -l < $T/calls.txt) in *1) echo 'Hey Luna.';; *2) echo 'what is the status today';; *) echo 'Luna please ask Emma about it';; esac\n
+WRITE | wake.pdl | WAKE \p emma \p emma\nWAKE \p luna \p luna\n
+RUN | chmod | +x | $T/hear.sh
+RUN | $T/ear | run | --file | $T/three.wav | --data | $T/data | --ui | $T/ui.txt | --wake | $T/wake.pdl | --hear | $T/hear.sh
+EXPECT_EXIT | 0 | the-ear-ends-with-the-file
+EXPECT_HAS | data/heard.txt | \pluna\pwhat is the status today | HAND-the-request-after-the-pause-keeps-the-name
+EXPECT_HAS | data/heard.txt | \pluna\pLuna please ask Emma about it | HAND-the-name-said-first-wins
 CASE | room-noise-after-the-voice
 # HAND: 1 s of a loud voice (about -21 dB), then 6 s of a hum about 32 dB under it but far above the first silence. The piece must end 0.7 s after the voice, not run to 14 s: one row, and the light is back to listening before the end.
 SCRATCH |

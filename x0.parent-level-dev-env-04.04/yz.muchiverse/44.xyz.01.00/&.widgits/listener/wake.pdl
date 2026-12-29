@@ -1,4 +1,4 @@
-# wake.pdl: names the always-on ear (voice_ear) listens for. WAKE | word as whisper writes it | who. First match wins. The odd spellings are what whisper tiny.en makes of "Claude".
+# wake.pdl: names the always-on ear (voice_ear) listens for. WAKE | word as whisper writes it | who. The name said first in the sentence wins. The odd spellings are what whisper tiny.en makes of "Claude".
 WAKE | emma | emma
 WAKE | emmer | emma
 WAKE | claude | claude
