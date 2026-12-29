@@ -15,6 +15,9 @@ RULE | defence     | People1 | 2
 RULE | defence     | Monster | 3
 RULE | flag_fall   | lose_seat
 RULE | turn_limit  | 200
+# actions one seat may take per turn (chim_move_op refuses a move past it; 0 = no limit).
+# 2 = design draft s.13 (TSOTS MOVES=2) and chim_fsm_op; draft s.3 said one move. Owner to confirm.
+RULE | actions_per_turn | 2
 # attack/defence per sheet (TO-TEST defaults 2026-12-15, owner tunes by playing)
 RULE | attack  | People1 | 2
 RULE | attack  | People2 | 2

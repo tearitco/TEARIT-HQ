@@ -17,6 +17,10 @@
  * then move_points keyed by sheet (legacy). A shadow file placed FIRST
  * therefore overrides the sheet budget. A unit name identical to a
  * sheet name is ambiguous: the name pass wins.
+ * TURN BUDGET:      RULE | actions_per_turn | <n>   (first row wins; no row or
+ * 0 = no limit). Actions used = MOVE, CAPTURE, SKILL and DEFEND rows by units
+ * of the current seat since the last TURN row (the count chim_fsm_op makes).
+ * Derived from the ledger each call, never stored. Gates MOVE only.
  * Ledger rows (pipe-separated, fields trimmed):
  *   SEAT  | P<n> | <quadrant> | <kind> | <name>
  *   SPAWN | <unit> | P<n> | <sheet> | <charIndex> | <x> | <y>
@@ -31,6 +35,7 @@
  * Checks, in order (first failure wins; prints "REFUSE | <CODE>", exit 3):
  *   NOUNIT   unit not in ledger
  *   NOTURN   unit's seat != current seat (including: no TURN row at all)
+ *   TURNFULL the seat has no action left this turn (see TURN BUDGET)
  *   NORULE   no RULE | move_points | <unit sheet> | <n> row
  *   BOUNDS   target outside board
  *   WALL     target map.txt cell is W
@@ -314,6 +319,7 @@ int main(int argc, char **argv)
     size_t nrules = 0, rulecap = 0;
     UnitLim *lims = NULL;
     size_t nlim = 0, limcap = 0;
+    int act_limit = 0, have_act_limit = 0;   /* RULE | actions_per_turn */
     Fence *fences = NULL; size_t nfences = 0, fencecap = 0;
     LeverBind *levers = NULL; size_t nlevers = 0, levercap = 0;
     f = open_path(rules_path);
@@ -327,7 +333,15 @@ int main(int argc, char **argv)
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1 || strcmp(fields[0], "RULE") != 0)
             continue;
-        if (nf == 4 && strcmp(fields[1], "range_lim") == 0) {
+        if (nf >= 2 && strcmp(fields[1], "actions_per_turn") == 0) {
+            int v;
+            if (nf != 3 || !parse_int(fields[2], &v) || v < 0) {
+                fprintf(stderr, "%s:%ld: bad actions_per_turn row\n",
+                        rules_path, lineno);
+                return 2;
+            }
+            if (!have_act_limit) { act_limit = v; have_act_limit = 1; }
+        } else if (nf == 4 && strcmp(fields[1], "range_lim") == 0) {
             int v;
             if (!parse_int(fields[3], &v)) {
                 fprintf(stderr, "%s:%ld: bad range_lim value '%s'\n",
@@ -427,6 +441,7 @@ int main(int argc, char **argv)
     size_t nunits = 0, unitcap = 0;
     char current_seat[NAME_CAP] = "";
     int have_turn = 0;
+    int acts_used = 0;   /* by the current seat since the last TURN row */
     f = open_path(ledger_path);
     lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -438,6 +453,15 @@ int main(int argc, char **argv)
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1)
             continue;
+        if (have_turn && nf >= 2 && (strcmp(fields[0], "MOVE") == 0 ||
+                strcmp(fields[0], "CAPTURE") == 0 ||
+                strcmp(fields[0], "SKILL") == 0 ||
+                strcmp(fields[0], "DEFEND") == 0)) {
+            int a = unit_find(units, nunits, fields[1]);
+            if (a >= 0 && units[a].has_spawn &&
+                    strcmp(units[a].seat, current_seat) == 0)
+                acts_used++;
+        }
         if (strcmp(fields[0], "SPAWN") == 0) {
             int sx, sy;
             if (nf < 7 || !parse_int(fields[5], &sx) || !parse_int(fields[6], &sy)) {
@@ -472,6 +496,7 @@ int main(int argc, char **argv)
             }
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
             have_turn = 1;
+            acts_used = 0;
         } else if (strcmp(fields[0], "LEVER") == 0) {
             /* LEVER | <unit> | <x>,<y> | on|off; malformed = exit 2.
              * Last row per fence wins; well-formed LEVER at an unbound
@@ -513,6 +538,9 @@ int main(int argc, char **argv)
      * current seat's unit, so NOTURN below is the honest first failure. */
     if (!have_turn || !me->has_spawn || strcmp(me->seat, current_seat) != 0)
         return refuse("NOTURN");
+
+    if (act_limit > 0 && acts_used >= act_limit)
+        return refuse("TURNFULL");
 
     int move_points = 0, have_rule = 0;
     for (size_t i = 0; i < nlim; i++)
