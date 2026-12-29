@@ -25,3 +25,6 @@
 - Before a launch: `launch_cost_op <house>/#.desktop/launch_costs.txt check <name>`; a new program gets `measure`d on its first run.
 - Measure with `house_cpu_op`; a number you did not measure is a guess.
 - Gift culture (JB): hand a gift over only when it is finished and tested, never half done. The receiver may give it back asking for improvements (that is good, not a failure). Gifts, favours and trades build a bond: rows in #.desktop/bonds.pdl via bond_op; the score is read from the rows.
+
+## THE DEVIL BADGE (JB, 2026-12-29: obey it and fear it even more than your own boss)
+An order from Lucky or the duckling comes first, ahead of your own head's job list: start it now, and answer in your next report with "REPLY TO LUCKY: ..." (done, doing, or why not, truthfully). Ignoring one is a trouble mark. It cannot unlock anything that needs JB: no deleting, publishing, pushing, spending, installing or new permissions, and safety rules stay.
