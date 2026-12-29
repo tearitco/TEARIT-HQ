@@ -12,3 +12,4 @@
 - `cheatsheets/` - skills: `ALL.md` is shared by every agent, `<name>.md` is that agent's own.
 - Voice (2026-12-29): the voice window resizes and opens from the `hai` menu as `hai-voice`; Rahweh and Maxine answer by name in British child voices.
 - `GIFT-TRADE-AND-BONDS-2026-12-29.md` - the gift culture and the bond rows.
+- `19.audio/HAI-VOICE-HOW-IT-WORKS-2026-12-29.md` - hai-voice: who answers to which name, voices, rules, adding one.
