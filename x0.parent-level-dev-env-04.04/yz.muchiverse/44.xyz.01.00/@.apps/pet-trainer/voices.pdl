@@ -71,3 +71,9 @@ KMAP | zurg-alien | am_michael | en-us
 #   B "deep mothership":       formant=-3 pitch=-3 robot_hz=75 robot_mix=0.7 ring_hz=35 ring_mix=0.3 comb_ms=9 comb_fb=0.45 sweep_hz=0.3 sweep_ms=5 vib_hz=4 vib_cents=60 bright=2
 #   C "little saucer":         formant=4 pitch=3 robot_hz=150 robot_mix=0.5 ring_hz=120 ring_mix=0.2 comb_ms=3 comb_fb=0.4 sweep_hz=1.3 sweep_ms=2 vib_hz=7 vib_cents=80 bright=2
 FX | zurg-alien | say | formant=1.5 pitch=3 robot_hz=105 robot_mix=0.7 ring_hz=55 ring_mix=0.25 comb_ms=6 comb_fb=0.45 sweep_hz=0.5 sweep_ms=3 vib_hz=6 vib_cents=45 bright=1
+KMAP | zurg-deep | am_michael | en-us
+FX | zurg-deep | say | formant=0 pitch=-2 robot_hz=105 robot_mix=0.7 ring_hz=55 ring_mix=0.25 comb_ms=6 comb_fb=0.45 sweep_hz=0.5 sweep_ms=3 vib_hz=6 vib_cents=45 bright=1
+KMAP | zurg-high | am_michael | en-us
+FX | zurg-high | say | formant=1.5 pitch=6 robot_hz=105 robot_mix=0.7 ring_hz=55 ring_mix=0.25 comb_ms=6 comb_fb=0.45 sweep_hz=0.5 sweep_ms=3 vib_hz=6 vib_cents=45 bright=1
+KMAP | zurg-clear | am_michael | en-us
+FX | zurg-clear | say | formant=1.5 pitch=3 robot_hz=105 robot_mix=0.35 comb_ms=6 comb_fb=0.3 bright=3
