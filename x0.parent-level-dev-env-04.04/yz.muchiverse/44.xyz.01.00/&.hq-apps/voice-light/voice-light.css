@@ -1,13 +1,22 @@
 /* colour and size only; one class per state so the light is readable from across the room.
    `border:` must be the LAST declaration of a rule: the house css parser drops whatever follows it. */
+/* the window is as big as what is open (win_cls, written by voice_ear) */
 window { background-color: #101010; width: 1160ui; height: 720ui; }
-.vl-rail { width: 150ui; background-color: #181818; }
+.w-full { width: 1160ui; height: 720ui; }
+.w-nosess { width: 1010ui; height: 720ui; }
+.w-small { width: 760ui; height: 720ui; }
+.w-bars { width: 760ui; height: 112ui; }
+.vl-rail { background-color: #181818; }
+.rail-on { width: 150ui; }
+.rail-off { width: 0px; }
+.rail-all { width: 760ui; }
+.vs-title { background-color: #232323; color: #cccccc; font-size: 11px; width: 120ui; }
 .vs-head { color: #888888; font-size: 11px; }
 .vs-off { background-color: #181818; color: #cccccc; font-size: 11px; }
 .vs-on { background-color: #1d4ed8; color: #ffffff; font-size: 11px; }
 .vl-panel { background-color: #101010; }
 .vl-top { background-color: #101010; }
-.vl-head { font-size: 20px; color: #ffffff; width: 700px; }
+.vl-head { font-size: 20px; color: #ffffff; width: 540px; }
 .vl-chat { width: 440px; background-color: #141414; }
 .vl-on { background-color: #14532d; }
 .vl-hear { background-color: #22c55e; color: #000000; }
@@ -15,9 +24,18 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .vl-say { background-color: #7c2d12; }
 .vl-off { background-color: #444444; }
 .vc-jb { color: #7ee787; }
-.vc-one { color: #ffffff; }
-.vc-two { color: #ffb86b; }
+.vc-boss { color: #ffb86b; }
+.vc-luna { color: #d2a8ff; }
+.vc-emma { color: #ff7eb6; }
+.vc-other { color: #ffffff; }
 .vc-live { color: #58a6ff; }
 .vl-footer { height: 44ui; background-color: #181818; border: 1px solid #2a2a2a; }
+.vl-tog { font-size: 11px; width: 110ui; }
+.tg-on { background-color: #1d3a6e; color: #ffffff; }
+.tg-off { background-color: #232323; color: #888888; }
 .vl-agt { background-color: #232323; color: #cccccc; font-size: 12px; width: 140ui; border: 1px solid #3a3a3a; }
+.ag-s { width: 140ui; }
+.ag-m { width: 210ui; }
+.ag-l { width: 310ui; }
+.ag-x { width: 450ui; }
 #footer-rows-more, #footer-rows-less { background-color: #2b2b2b; color: #eeeeee; border: 1px solid #888888; }

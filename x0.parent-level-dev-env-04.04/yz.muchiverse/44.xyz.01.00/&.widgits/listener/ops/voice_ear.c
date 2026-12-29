@@ -2,6 +2,7 @@
  *   voice_ear open              open the light window (&.hq-apps/voice-light); its <module> runs `voice_ear run`, so the microphone is on exactly while that window is on screen
  *   voice_ear run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]
  *   voice_ear pick ID           show the session that began at ID in the window (0 = the newest); what a click in the side panel runs
+ *   voice_ear toggle s|o|c     collapse or bring back the sessions, org or chat panel
  * Reads the microphone in 100 ms chunks. Speech (louder than the room by 9 dB for 2 chunks) lights the window with a bar that follows the level; after 700 ms of quiet or 14 s the piece is cleaned (high-pass, gain), turned into text HERE by `hear`
  * (whisper) and its audio deleted. One row per piece in <data>/heard.txt, newest last, at most 200 rows: `<epoch>|<who>|<text>`, who = the name from wake.pdl that was spoken, `reply` when it started within 12 s after a house voice ended, `-` for
  * anything else. Nothing is sent anywhere: an agent that watches the file acts on named rows only. While a house voice plays (<data>/playing.txt, written by voice_say) the ear is closed, so it never hears itself.
@@ -42,22 +43,47 @@ static int run_to(const char *out, char *const av[]) {
 static char g_data[PL], g_ui[PL], g_wake[PL], g_hear[PL], g_house[PL], g_last[200] = "say Claude or Emma, then talk";
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
 #include "office.c"
-/* Agents for the bottom bar, from <house>/#.desktop/agents.txt, one "name|busy" or "name|idle" row per live agent: n_agt, agt_N_label, the same keys as pchq_board_projector's emit_agents().
- * Busy shows " *" after the name. No file = no buttons. Capped at 16. Also tells the window where the office picture is (canvas_raw) and, with bv_session, to report the canvas size next to it. */
+/* The three panels (SESSIONS, ORG, CHAT) collapse one by one to the bottom bar. <ui folder>/panels.txt holds which are OPEN, three digits (sessions, org, chat); no file = all open.
+ * It outlives the window, so the choice survives a redraw and a reopen. */
+static void panels_path(char *out, size_t cap) { snprintf(out, cap, "%s", g_ui); char *q = strrchr(out, '/'); if (q) snprintf(q + 1, cap - (size_t)(q + 1 - out), "panels.txt"); }
+static void panels_read(int on[3]) {
+    char p[PL + 40], s[8] = ""; panels_path(p, sizeof p); FILE *f = fopen(p, "r"); on[0] = on[1] = on[2] = 1;
+    if (!f) return;
+    if (fgets(s, sizeof s, f)) for (int i = 0; i < 3 && (s[i] == '0' || s[i] == '1'); i++) on[i] = s[i] == '1';
+    fclose(f);
+}
+/* `voice_ear toggle s|o|c`: a panel's own "_" button or its button in the bottom bar */
+static int toggle(char which) {
+    int on[3], i = which == 's' ? 0 : which == 'o' ? 1 : which == 'c' ? 2 : -1; if (i < 0) return 2;
+    char p[PL + 40], tmp[PL + 56]; panels_read(on); on[i] = !on[i]; panels_path(p, sizeof p); snprintf(tmp, sizeof tmp, "%s.%d", p, (int)getpid());
+    FILE *f = fopen(tmp, "w"); if (!f) return 1;
+    fprintf(f, "%d%d%d\n", on[0], on[1], on[2]); fclose(f); if (rename(tmp, p)) { unlink(tmp); return 1; }
+    return 0;
+}
+/* what the window needs: which panels exist, and the size class of the window (voice-light.css): it is as wide as what is open and, with all three closed, only the top bar and the bottom bar */
+static void panels(char *b, size_t cap, size_t off) {
+    int on[3]; panels_read(on); int s = on[0], o = on[1], c = on[2];
+    const char *win = !s && !o && !c ? "w-bars" : o && c ? (s ? "w-full" : "w-nosess") : "w-small";
+    const char *rail = !s ? "rail-off" : !o && !c ? "rail-all" : "rail-on";       /* sessions alone: it takes the whole width */
+    if (off < cap) snprintf(b + off, cap - off, "win_cls=%s\nrail_cls=%s\np_s=%d\np_o=%d\np_oc=%d\np_lc=%d\ntg_s=%s SESSIONS\ntg_o=%s ORG\ntg_c=%s CHAT\ntc_s=%s\ntc_o=%s\ntc_c=%s\n",
+        win, rail, s, o, o && c, !o && c, s ? "_" : "+", o ? "_" : "+", c ? "_" : "+", s ? "tg-on" : "tg-off", o ? "tg-on" : "tg-off", c ? "tg-on" : "tg-off");
+}
+/* Agents for the bottom bar, from <house>/#.desktop/agents.txt (rows: see of_row): n_agt, agt_N_label (the same keys as pchq_board_projector's emit_agents()) and agt_N_cls, the button width.
+ * "Name: job", busy shows " *" after it. No file = no buttons. Capped at 16. Also tells the window where the office picture is (canvas_raw) and, with bv_session, to report the canvas size next to it. */
 static void agents(char *b, size_t cap, size_t off) {
-    char p[PL + 32], l[160]; int n = 0;
+    char p[PL + 32], l[200]; int n = 0;
     snprintf(p, sizeof p, "%s/#.desktop/agents.txt", g_house);
     FILE *f = fopen(p, "r");
     while (f && n < 16 && off < cap && fgets(l, sizeof l, f)) {
-        l[strcspn(l, "\r\n")] = 0;
-        char *st = strchr(l, '|'); if (!st || st == l) continue;
-        *st++ = 0;
-        off += (size_t)snprintf(b + off, cap - off, "agt_%d_label=%.47s%s\n", n++, l, strcmp(st, "busy") ? "" : " *");
+        Agent a; if (!of_row(l, &a)) continue;
+        char label[160]; int len = snprintf(label, sizeof label, "%s%s%s%s", a.name, a.job[0] ? ": " : "", a.job, a.busy ? " *" : "");
+        off += (size_t)snprintf(b + off, cap - off, "agt_%d_label=%s\nagt_%d_cls=%s\n", n, label, n, len <= 15 ? "ag-s" : len <= 25 ? "ag-m" : len <= 40 ? "ag-l" : "ag-x"); n++;
     }
     if (f) fclose(f);
     if (off < cap) off += (size_t)snprintf(b + off, cap - off, "n_agt=%d\n", n);
     const char *q = strrchr(g_ui, '/');
-    if (q && off < cap) snprintf(b + off, cap - off, "canvas_raw=%s/sprites/office.raw\nbv_session=%.*s\n", g_data, (int)(q - g_ui), g_ui);
+    if (q && off < cap) off += (size_t)snprintf(b + off, cap - off, "canvas_raw=%s/sprites/office.raw\nbv_session=%.*s\n", g_data, (int)(q - g_ui), g_ui);
+    panels(b, cap, off);
 }
 static void light(const char *cls, const char *head, int bar) {
     static char old[6000]; static double when; char b[6000], tmp[PL + 8]; int i, n;
@@ -182,7 +208,8 @@ static void chat(int live) {
         while (*b) {
             size_t c = strlen(b), room = CHAT_W - (first ? strlen(when) + strlen(said ? a : "JB") + 4 : 7); if (c > room) { c = room; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = room; }
             if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, said ? a : "JB", (int)c, b); else fprintf(w, "msg_%d_text=       %.*s\n", k, (int)c, b);
-            fprintf(w, "msg_%d_class=%s\n", k++, !said ? "vc-jb" : strcasecmp(a, "opus") ? "vc-two" : "vc-one"); b += c; while (*b == ' ') b++; first = 0;
+            /* one colour per speaker; opus is the Boss's voice name and sonnet an Emma's */
+            fprintf(w, "msg_%d_class=%s\n", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); b += c; while (*b == ' ') b++; first = 0;
         }
     }
     if (live && sel == ns - 1) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k); k++; }
@@ -211,6 +238,7 @@ int main(int c, char **v) {
     snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
+    if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
     { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
     if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
     for (i = 2; i + 1 < c; i += 2) {
