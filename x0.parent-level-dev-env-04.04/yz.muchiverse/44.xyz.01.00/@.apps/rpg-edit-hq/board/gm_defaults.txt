@@ -9,3 +9,4 @@ tb_turn=
 tb_you=
 tb_buddy=
 tb_acts=
+tb_min_act=

@@ -126,16 +126,19 @@ static void wait_for_player(void) { waiting_ = have_ && !over_ && turn_ == 0; cl
 /* a real input (click, key, button): resume BEFORE it is handled, the engine refuses END on a paused clock */
 static void wake(void) { if (!have_ || over_ || turn_ != 0 || !running() || (!waiting_ && !ck_pd)) return; waiting_ = 0; clock_sync(); dirty = 1; }
 static const char *lv_tag(const UU *u) { static char b[24]; b[0] = 0; if (u->lv > 0) snprintf(b, sizeof b, " Lv%d", u->lv); return b; }
+static int tb_small;   /* the turn box is minimized: a window preference, lasts as long as the driver */
 static void publish(void) {
     OUT[0] = 0; nt_ = nb_ = 0; strncat(OUT, "gm_on=1\n", sizeof OUT - 1); { char gp[40]; snprintf(gp, sizeof gp, "gm_pid=%ld\n", (long)getpid()); strncat(OUT, gp, sizeof OUT - strlen(OUT) - 1); }
     strncat(OUT, (!have_ || over_) ? "gm_pop=\ngmbar_on=1\ngmbar_side=ov-right\n" : "gm_pop=\ngmbar_on=\ngmbar_side=ov-right\n", sizeof OUT - strlen(OUT) - 1);   /* no strip while a game runs (owner 2026-12-28: a distraction, and it hid two enemies): the menu of a Tmoji has every command, the strip is there only to start a new game */   /* the strip sits at the right edge (owner 2026-12-28: it covered the board): ov-left or empty (centre) is one word here */ { char tt[400]; title(tt, sizeof tt); strncat(OUT, "gmbar_title=", sizeof OUT - strlen(OUT) - 1); strncat(OUT, tt, sizeof OUT - strlen(OUT) - 1); } strncat(OUT, "\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
     char b[200], h[16];
     add_text(voice_ ? "Voice orders: on" : "Voice orders: off");
     { char vb[P * 2 + 200]; snprintf(vb, sizeof vb, "vo_label=♨ Voice: %s\nvo_act='%s' %s '%s'\n", voice_ ? "ON" : "off", CTL, voice_ ? "voice_off" : "voice_on", GDIR); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); snprintf(vb, sizeof vb, "vo_heard=%s\n", !voice_ ? "" : heard_[0] ? heard_ : "Say: slime, go down two"); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); }   /* the button in the top bar and in the chat (owner 2026-12-28) */
-    /* THE TURN BOX (2026-12-28, owner: a chess clock and the turn at the top right, beside the chat): tb_* rows drawn above the scrolling list; all empty (hidden) with no game or a stopped one. "<" marks the clock that is running now. */
+    /* THE TURN BOX (2026-12-28, owner: a chess clock and the turn at the top right, beside the chat): tb_* rows drawn in their own small box (row turn-box), minimized = tb_turn only; all empty (hidden) with no game or a stopped one. "<" marks the clock that is running now. */
     if (have_ && running()) {
+        { char mb[P * 2 + 100]; snprintf(mb, sizeof mb, "tb_min_act='%s' tb_min '%s'\n", CTL, GDIR); strncat(OUT, mb, sizeof OUT - strlen(OUT) - 1); }
         char t1[16] = "", t2[16] = "", tb[400], al[40] = "", you[80] = "", bud[64] = ""; if (!over_) snprintf(al, sizeof al, "Actions left: %d", act_);
         if (ck_md && ck_b >= 0 && ck_o >= 0) { fmt_ck(t1, sizeof t1, ck_b); fmt_ck(t2, sizeof t2, ck_o); snprintf(you, sizeof you, "YOU    %s%s%s", t1, !over_ && !ck_pd && turn_ == 0 ? " <" : "", !over_ && waiting_ && turn_ == 0 ? " (waiting)" : ck_pd ? " (paused)" : ""); snprintf(bud, sizeof bud, "BUDDY  %s%s", t2, !over_ && !ck_pd && turn_ == 1 ? " <" : ""); }
+        if (tb_small) you[0] = bud[0] = al[0] = 0;
         snprintf(tb, sizeof tb, "tb_turn=%s  Round %d\ntb_you=%s\ntb_buddy=%s\ntb_acts=%s\n", over_ ? (winner_ == 0 ? "YOU WIN!" : "THE BUDDY WON") : (turn_ == 0 ? "YOUR TURN" : "BUDDY'S TURN"), round_, you, bud, al); strncat(OUT, tb, sizeof OUT - strlen(OUT) - 1);
     }
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
@@ -204,6 +207,7 @@ static void voice_skip(void) {
 }
 static void voice_set(int on) { if (on && !voice_) voice_skip(); voice_ = on; heard_[0] = 0; put_file(VOICE, on ? "1\n" : "0\n"); dirty = 1; }
 static void handle(const char *c) {
+    if (!strcmp(c, "tb_min")) { tb_small = !tb_small; dirty = 1; return; }   /* the turn box "_": leaves the clock, menus and a range pick alone */
     close_menus();   /* any command closes this driver's in-canvas menu */
     no_ = 0;
     if (!strcmp(c, "voice_on") || !strcmp(c, "voice_off")) { voice_set(!strcmp(c, "voice_on")); return; }   /* a preference, not a move: works at any time and leaves the clock alone */

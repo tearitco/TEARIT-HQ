@@ -195,11 +195,6 @@
         <text label="network (read only)" class="hb-quiet ov-title theme-3 ov-line" show="${chat_is_net}"/>
         <item id="sr-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' side side_right hide"/>
         <text label="${gm_chat_title}" class="hb-quiet ov-title theme-3 ov-line" show="${gm_chat_title}"/>
-        <!-- 2026-12-28 the TURN BOX: whose turn, both clocks, actions left (the running game's tb_* feed rows). Plain text rows (no ov-scrolltext), so they stay at the top while the lines below scroll. -->
-        <text label="${tb_turn}" class="tm-turn tm-turn-head ov-line" show="${tb_turn}"/>
-        <text label="${tb_you}" class="tm-turn ov-line" show="${tb_you}"/>
-        <text label="${tb_buddy}" class="tm-turn ov-line" show="${tb_buddy}"/>
-        <text label="${tb_acts}" class="tm-turn ov-line" show="${tb_acts}"/>
         <repeat count="${n_chat}" bind="chat"><text label="${chat.label}" class="rp-chat ov-line ov-scrolltext ${chat.cls}"/></repeat>
         <repeat count="${gm_nl}" bind="gml"><text label="${gml.text}" class="rp-chat ov-line ov-scrolltext ${gml.cls}"/></repeat>
         <text label="${vo_heard}" class="rp-chat ov-line ov-scrolltext" show="${vo_heard}"/>
@@ -241,6 +236,20 @@
         <text label="${gmbar_title}" class="hb-quiet ov-title theme-3"/>
         <item id="gmbar-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${gmbar_min_act}"/>
         <repeat count="${gmbar_n}" bind="gmbar"><item id="gmbar${gmbar.#}" class="hb-slot skin-bar sprite-inline sprite-big" label="${gmbar.label}" sprite="${gmbar.sprite}" action="${gmbar.act}"/></repeat>
+      </row>
+      <!-- 2026-12-28 AGENTS: one button per live agent (rows of #.desktop/agents.txt), its own panel on the left edge (covers nothing). -->
+      <row id="agent-box" class="canvas-overlay-left ov-pin ov-scroll ov-chrome pchq-hotbar theme" show="${n_agt}">
+        <text label="agents" class="hb-quiet ov-title theme-3"/>
+        <repeat count="${n_agt}" bind="agt"><item id="agt${agt.#}" class="pchq-ft no-nav" label="${agt.label}" action="void"/></repeat>
+      </row>
+      <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel): its own small box at the top right of the view, so just left of the pinned right bar (that bar takes its width out of the canvas). The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. -->
+      <row id="turn-box" class="canvas-overlay-right ov-top ov-chrome rp-chat-ov theme" show="${tb_turn}">
+        <text label="turn" class="hb-quiet ov-title theme-3"/>
+        <item id="tb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${tb_min_act}"/>
+        <text label="${tb_turn}" class="tm-turn tm-turn-head ov-line ov-scrolltext" show="${tb_turn}"/>
+        <text label="${tb_you}" class="tm-turn ov-line ov-scrolltext" show="${tb_you}"/>
+        <text label="${tb_buddy}" class="tm-turn ov-line ov-scrolltext" show="${tb_buddy}"/>
+        <text label="${tb_acts}" class="tm-turn ov-line ov-scrolltext" show="${tb_acts}"/>
       </row>
       <!-- 2026-11-08 the TRADE SCREEN (Teropoly M9): four panes left to right, [my tiles] [I give] [I get] [their tiles], placed by the vars tpa_x/tpa_y.. and filled by the game feed (tp_on, tp<id>_title, tp<id>_n, tp<id>_<i>_label/act). Generic: a game that publishes no tp_on never shows them. Pressing a tile item moves it across, so no drag and drop is needed (owner 2026-11-08: "use nav to click in or out"). -->
       <row id="tpa" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${tp_on}">

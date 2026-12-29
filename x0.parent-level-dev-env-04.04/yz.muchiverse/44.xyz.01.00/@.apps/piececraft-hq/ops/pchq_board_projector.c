@@ -415,6 +415,26 @@ static size_t emit_entities(char *ui, size_t off, const char *house, const char 
     return off;
 }
 
+/* Agents in the bottom bar: <house>/#.desktop/agents.txt, one "name|busy" or "name|idle" row per live agent. A row added or
+ * removed adds or removes its button. Busy shows " *" after the name. No file = no buttons. Capped at 16. Kept apart from the
+ * ent_N_ rows: an agent has no map cell, so it must not run the selev click. */
+static size_t emit_agents(char *ui, size_t off, const char *house) {
+    char p[PATH_MAX], l[160]; int n = 0;
+    snprintf(p, sizeof p, "%s/#.desktop/agents.txt", house);
+    FILE *f = fopen(p, "r");
+    while (f && n < 16 && fgets(l, sizeof l, f)) {
+        l[strcspn(l, "\r\n")] = '\0';
+        char *st = strchr(l, '|');
+        if (!st || st == l) continue;
+        *st++ = '\0';
+        off += (size_t)snprintf(ui + off, UIBUF - off, "agt_%d_label=%.47s%s\n", n, l, strcmp(st, "busy") ? "" : " *");
+        n++;
+    }
+    if (f) fclose(f);
+    off += (size_t)snprintf(ui + off, UIBUF - off, "n_agt=%d\n", n);
+    return off;
+}
+
 /* one "key=value" line out of a flat key=value file */
 static void read_kv(const char *path, const char *key, char *out, size_t outsz) {
     out[0] = '\0';
@@ -1568,6 +1588,7 @@ int main(int argc, char **argv) {
             int ebar = read_pdl_opt(pdl, "entities_bar", 0);
             off = emit_entities(ui, off, house, host_app, ebar);
             off = append_entity_sprites(ui, off, house, host_app);
+            off = emit_agents(ui, off, house);
         }
 
         if (strcmp(ui, last) != 0) {
