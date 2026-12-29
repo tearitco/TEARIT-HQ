@@ -1,0 +1,6 @@
+name=Biscuit Lane Provisions
+price=1420
+book=1610
+industry=Food
+cash=161000
+sales=1610000

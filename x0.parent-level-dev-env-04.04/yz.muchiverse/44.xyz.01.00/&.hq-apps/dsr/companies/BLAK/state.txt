@@ -1,0 +1,7 @@
+name=Blackbriar Coalfields
+price=520
+book=910
+industry=Mining
+cash=91000
+taxloss=91000
+sales=910000

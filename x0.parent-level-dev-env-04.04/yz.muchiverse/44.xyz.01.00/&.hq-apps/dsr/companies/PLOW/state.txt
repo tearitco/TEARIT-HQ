@@ -1,0 +1,7 @@
+name=Plowshare Commonwealth Bank
+price=2840
+book=3120
+kind=bank
+industry=Banking
+cash=1248000
+sales=1560000

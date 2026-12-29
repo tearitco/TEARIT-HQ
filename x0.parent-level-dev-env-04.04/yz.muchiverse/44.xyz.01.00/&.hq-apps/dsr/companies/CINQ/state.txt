@@ -1,0 +1,6 @@
+name=Cinderquill Games
+price=4410
+book=1720
+industry=Software
+cash=172000
+sales=1720000

@@ -15,7 +15,7 @@ TOPIC | The screen
 LINE | Left: the company you have selected, then your balance sheet.
 LINE | Middle: research, this news box, and quick search reports.
 LINE | Right: buy, sell, menus, END TURN and the stock quotes.
-LINE | Most menus act on the selected company.
+LINE | Select Corp.: pick an industry, then a company.
 LINE | Settings: ticker speed and four looks. Smaller: window size.
 TOPIC | Turns and time
 LINE | TICKER on: days pass. Settings changes how fast (1 to 100).
@@ -146,6 +146,13 @@ LINE | Options run 1, 3, 6 or 12 months. Sell or exercise them.
 LINE | Futures: crude, gold, silver, wheat and corn.
 LINE | Futures can lose more than you put down.
 LINE | List Options and List Futures show what you hold.
+PAGE
+TOPIC | Company hedging
+LINE | Miners, food firms, shippers and utilities can hedge.
+LINE | With control: Buy or Sell, then Hedge. Miners sell
+LINE | futures; the others buy them. Margin comes from its cash.
+LINE | Short of cash, it is closed out. Ends each quarter.
+LINE | In a Custom economy other companies hedge themselves.
 TOPIC | Taxes and government
 LINE | Income tax: an estimate is paid each quarter; the year end
 LINE |   settles it, with a refund if you paid too much.
@@ -155,6 +162,12 @@ PAGE
 LINE | Living expenses come out of your cash each quarter.
 LINE | The central bank sets the rate every three months.
 LINE | General shows the rates and the government's budget.
+PAGE
+LINE | World news: a few times a decade a war, a crisis, a
+LINE | breakthrough or a failed harvest moves the prime rate,
+LINE | commodities, company earnings, bank loans and the
+LINE | government budget. A government in deficit raises
+LINE | company and capital gains tax; a surplus cuts them.
 TOPIC | Menu map
 LINE | Buy or Sell: commodities, options, futures, corporate bonds.
 LINE | Management: CEO, dividend, productivity, growth, restructure.
@@ -206,6 +219,13 @@ LINE | Search test Supply/demand up: industrials whose
 LINE | situation beats three months ago. Banks and
 LINE | insurers are not tested.
 PAGE
+LINE | Industry Projection (Research): 6 months on. Ours.
+LINE | ROA is pre-tax, a year rate. ! = loss next quarter.
+LINE | It runs your settings and AutoPilot forward; goods,
+LINE | rates and prices stay as today; luck is averaged, so
+LINE | a company can turn out otherwise. Ranked by share.
+LINE | DSR has no marketing spend, so no column for it.
+PAGE
 TOPIC | Choosing how much
 LINE | Buy Stock: 1, 5, 10, 25, 50 percent of the company,
 LINE | or the most your cash pays for. Over 5 percent is a
@@ -222,5 +242,9 @@ PAGE
 TOPIC | Amount button
 LINE | Goods, options, futures, bonds, startups follow the
 LINE | Amount button: 1 lot, 10 lots, a quarter, half, all.
+LINE | Or type a number in the Amount box: shares, units,
+LINE | contracts, or money as the desk shows it. Whole
+LINE | numbers only. Too much or too little is refused.
+LINE | Goods go in whole lots. The button goes back to 1 lot.
 LINE | A startup or contribution is never less than one lot.
 LINE | Selling a big block takes the price down.

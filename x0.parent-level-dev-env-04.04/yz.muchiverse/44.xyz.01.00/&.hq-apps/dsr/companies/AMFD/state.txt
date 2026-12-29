@@ -1,0 +1,6 @@
+name=Amberfield Grain Millers
+price=3150
+book=2480
+industry=Food
+cash=248000
+sales=2480000

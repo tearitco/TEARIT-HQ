@@ -1,0 +1,6 @@
+name=Packmule Couriers
+price=4870
+book=3100
+industry=Shipping
+cash=310000
+sales=3100000

@@ -1,0 +1,6 @@
+name=Candlestrand Makers
+price=1340
+book=1520
+industry=Household goods
+cash=152000
+sales=1520000

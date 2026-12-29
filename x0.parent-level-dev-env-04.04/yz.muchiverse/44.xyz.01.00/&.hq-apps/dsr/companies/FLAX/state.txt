@@ -1,0 +1,7 @@
+name=Flaxbourne Linens
+price=1190
+book=1630
+industry=Textiles
+cash=163000
+taxloss=163000
+sales=1630000

@@ -32,4 +32,4 @@ STATE | custom | econ-mode econ-people*5 econ-resources*1 new fbuy-0 end-turn*12
 STATE | switches | @CASH=500000000 set-0 set-1 set-3 set-4 set-5 set-6 set-7 set-8 set-9 buy*5 call-12 fbuy-1 abuy-2 fsell-2 end-turn*120
 STATE | offers | @CASH=500000000 buy*5 sale-stock sale-assets
 STATE | written | @CASH=500000000 buy*5 wcall-12 wput-12 wcall-1 end-turn*40
-EXTRA | pick-NIMB pick-KILN pick-HOLW pick-BRAM pick-WOOL save report-saveas1 report-opengame6 report-help0 report-help1 report-help2 report-help3 report-help4 report-help5
+EXTRA | pick-NIMB pick-KILN pick-HOLW pick-BRAM pick-WOOL save report-saveas1 report-opengame6 report-help0 report-help1 report-help2 report-help3 report-help4 report-help5 report-list report-list0 report-list1p0 pick-BISC

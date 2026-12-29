@@ -3,6 +3,14 @@
  * exit 0 done, 3 refused, 1 no data or no write, 2 usage. */
 #include "dsr_core.h"
 /* the value listed after the current one; for a list that is not all rising */
+/* the typed Amount box: digits only, spaces around allowed; 0 = not a number we take (empty, letters, signs, decimals, too big) */
+static long long dsr_typedval(const char *v) {
+    long long n = 0; int any = 0;
+    while (*v == ' ' || *v == '\t') v++;
+    for (; *v >= '0' && *v <= '9'; v++) { n = n * 10 + (*v - '0'); any = 1; if (n > DSR_TYPED_MAX) return 0; }
+    while (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n') v++;
+    return any && !*v ? n : 0;
+}
 static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++) if (v[k] == now) return v[(k + 1) % n]; return v[0]; }
 
 #include "dsr_clock.h"
@@ -90,13 +98,23 @@ int main(int argc, char **argv) {
         printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld db=%d short=%lld cocash=%lld shares=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid, db, c->shorted, c->cash, c->shares);
         return 0;
     }
+    if (!strcmp(verb, "events")) {      /* world news and tax state, for the tests and long runs */
+        printf("events=%s month=%lld prime=%lld oil=%lld gold=%lld silver=%lld wheat=%lld corn=%lld tax=%lld cg=%lld debt=%lld running=", d.ev_on ? "on" : "off", d.month, d.rate, d.ap[0], d.ap[1], d.ap[2], d.ap[3], d.ap[4], d.tax, d.cg_add, d.gdebt);
+        for (int k = 0, any = 0; k < d.n_ev; k++) if (d.ev_left[k]) printf("%s%s", any++ ? "," : "", d.ev[k].key);
+        printf("\n"); for (int i = 0; i < d.n_news; i++) printf("news: %s\n", d.news[i]);
+        return 0;
+    }
     if (!strcmp(verb, "clock")) { if (d.on && argc > 3) clock_sync(pkg, atoll(argv[3]), 0); return 0; }
     static char todo_why[96];
+    long long aq = 0, apx = 0; int ask = !strncmp(verb, "ask-", 4) ? dsr_quote(&d, verb + 4, &aq, &apx) : 0;
+    if (!ask && !strncmp(verb, "ask-", 4)) verb += 4;      /* no price impact: trade at once */
     if (!strncmp(verb, "todo-", 5)) {      /* a button on the desk whose function does not exist yet says so */
         snprintf(todo_why, sizeof(todo_why), "%.60s is not built yet.", verb + 5);
         for (char *p = todo_why; *p; p++) if (*p == '_') *p = ' ';
         why = todo_why;
     }
+    else if (ask) snprintf(row, sizeof(row), "REPORT|ask%c%d", ask, atoi(strrchr(verb, '-') + 1));
+    else if (!strncmp(verb, "vote-", 5)) { if (!d.bid_co) why = "No bid is waiting for your vote."; else snprintf(row, sizeof(row), "BVOTE|%d", strcmp(verb + 5, "yes") ? 2 : 1); }
     else if (!strcmp(verb, "new")) snprintf
 (row, sizeof(row), "NEW|%d", d.next_n);
     else if (!strcmp(verb, "save") || !strncmp(verb, "saveas-", 7) || !strncmp(verb, "load-", 5)) {
@@ -139,8 +157,8 @@ int main(int argc, char **argv) {
         if (!wb_next_universe(up, verb[5] == 'u' ? d.uni_next : "", un, sizeof(un))) why = "There is no universe.pdl beside the desk.";
         else { if (verb[5] == 'm' && d.uni_next[0]) snprintf(un, sizeof(un), "%s", d.uni_next); snprintf(row, sizeof(row), "ECON|%d|%s|%d|%d", mode, un, d.pop_next, d.res_next); }
     }
-    else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, all */
-        int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.all ? d.all : 1;
+    else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, the first set (BASE), all */
+        int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.base && d.base < d.all ? d.base : d.next_n < d.all ? d.all : 1;
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
     else if (!strcmp(verb, "next")) snprintf(row, sizeof(row), "PICK|%s", d.co[(d.pick + 1) % d.n].tick);
@@ -160,9 +178,9 @@ int main(int argc, char **argv) {
     }
     else if (!strncmp(verb, "split-", 6) || !strncmp(verb, "rsplit-", 7)) { long long k = verb[0] == 'r' ? -atoi(verb + 7) : atoi(verb + 6);
         if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (!dsr_cansplit(c, k)) why = k > 0 ? "A split needs a price of 10.00 and at least 3.00 after." : "A reverse split needs a price under 100.00 and even holdings."; else snprintf(row, sizeof(row), "SPLIT|%s|%lld", c->tick, k); }
-    else if (!strcmp(verb, "short")) { long long q = d.lot; if (d.amt && c->price > 0) { long long most = dsr_shortroom(&d, c), by = (dsr_worth(&d) * 2 - dsr_shortval(&d)) / c->price; if (by < most) most = by; if (most > q) { q = dsr_amount(&d, d.lot, most); if (q > most) q = most; } }
+    else if (!strcmp(verb, "short")) { long long q = d.lot; if (d.amt == 5) q = d.typed; else if (d.amt && c->price > 0) { long long most = dsr_shortroom(&d, c), by = (dsr_worth(&d) * 2 - dsr_shortval(&d)) / c->price; if (by < most) most = by; if (most > q) { q = dsr_amount(&d, d.lot, most); if (q > most) q = most; } }
         if (q > dsr_shortroom(&d, c)) why = "No more of this stock can be borrowed."; else if (dsr_worth(&d) * 2 < dsr_shortval(&d) + q * c->price) why = "Your net worth must be half of what you short."; else snprintf(row, sizeof(row), "SHORT|%s|%lld", c->tick, q); }
-    else if (!strcmp(verb, "cover")) { long long q = dsr_amount(&d, d.lot, c->shorted); if (q > c->shorted) q = c->shorted; if (!q) why = "You are not short this company."; else snprintf(row, sizeof(row), "COVER|%s|%lld", c->tick, q); }
+    else if (!strcmp(verb, "cover")) { long long q = dsr_amount(&d, d.lot, c->shorted); if (d.amt != 5 && q > c->shorted) q = c->shorted; if (!c->shorted) why = "You are not short this company."; else if (q > c->shorted) why = "You typed more shares than you are short."; else snprintf(row, sizeof(row), "COVER|%s|%lld", c->tick, q); }
     else if (!strcmp(verb, "lbo")) { why = dsr_lbowhy(&d, c); if (!why) snprintf(row, sizeof(row), "LBO|%s", c->tick); }
     else if (!strcmp(verb, "cbuy") || !strcmp(verb, "csell") || !strcmp(verb, "green") || !strcmp(verb, "merge") || !strncmp(verb, "merge-", 6)) {
         int a = dsr_actor(&d);
@@ -171,6 +189,9 @@ int main(int argc, char **argv) {
         else if (verb[0] == 'm') why = dsr_mergewhy(&d, a, d.pick, verb[5] ? atoi(verb + 6) : 30);
         else if (verb[1] == 'b') { long long lot = d.lot, q = dsr_corder(&d, a, d.pick, 1); d.lot = q; why = dsr_cbuywhy(&d, a, d.pick); d.lot = lot; }
         else if (d.co[a].own[d.pick] <= 0) why = "It holds none of that stock.";
+        if (d.amt == 5 && verb[0] == 'c' && a >= 0) {      /* a typed order: not past the free shares, or what it holds */
+            if (verb[1] == 'b' && d.typed > c->shares - c->held - dsr_botheld(c)) why = "You typed more shares than are on offer.";
+            else if (verb[1] == 's' && !why && d.typed > d.co[a].own[d.pick]) why = "You typed more shares than it holds."; }
         if (!why && verb[0] == 'm') snprintf(row, sizeof(row), "MERGE|%s|%s|%d", d.co[a].tick, c->tick, verb[5] ? atoi(verb + 6) : 30);
         else if (!why && verb[0] == 'c' && d.amt) snprintf(row, sizeof(row), "%s|%s|%s|%lld", verb[1] == 'b' ? "CBUY" : "CSELL", d.co[a].tick, c->tick, dsr_corder(&d, a, d.pick, verb[1] == 'b'));
         else if (!why) snprintf(row, sizeof(row), "%s|%s|%s", verb[0] == 'g' ? "GREEN" : verb[0] == 'm' ? "MERGE" : verb[1] == 'b' ? "CBUY" : "CSELL", d.co[a].tick, c->tick); }
@@ -179,8 +200,8 @@ int main(int argc, char **argv) {
         if (!dsr_control(&d, c) || !dsr_advises(&d, c)) why = "You need control of a company that advises a fund.";
         else { int was = 6; for (int i = 0; i < d.n; i++) if (d.co[i].kind == 3 && !strcmp(d.co[i].adviser, c->tick)) { was = d.co[i].afee; break; } snprintf(row, sizeof(row), "AFEE|%s|%d", c->tick, was >= 10 ? 2 : was + 2); } }
     else if (!strcmp(verb, "antitrust")) { why = dsr_trustwhy(&d, d.pick); if (!why) snprintf(row, sizeof(row), "ATRUST|%s", c->tick); }
-    else if (!strcmp(verb, "advance")) { if (!dsr_control(&d, c)) why = "You can lend only to a company you control."; else if (d.cash < dsr_amount(&d, d.step, d.cash)) why = "Not enough cash to advance."; else snprintf(row, sizeof(row), "ADV|%s|%lld", c->tick, dsr_amount(&d, d.step, d.cash)); }
-    else if (!strcmp(verb, "recall-adv")) { long long a = dsr_amount(&d, d.step, c->adv); if (a > c->adv) a = c->adv; if (d.amt && a > c->cash && c->cash > 0) a = c->cash; if (!a) why = "That company owes you no advance."; else if (a > c->cash) why = "The company has not the cash to repay."; else snprintf(row, sizeof(row), "RECALL|%s|%lld", c->tick, a); }
+    else if (!strcmp(verb, "advance")) { long long a = dsr_sum(&d, d.step, d.cash); if (!dsr_control(&d, c)) why = "You can lend only to a company you control."; else if (a < d.step) why = "The smallest advance is one step: type more."; else if (d.cash < a) why = "Not enough cash to advance."; else snprintf(row, sizeof(row), "ADV|%s|%lld", c->tick, a); }
+    else if (!strcmp(verb, "recall-adv")) { long long a = dsr_sum(&d, d.step, c->adv); if (d.amt != 5 && a > c->adv) a = c->adv; if (d.amt && d.amt != 5 && a > c->cash && c->cash > 0) a = c->cash; if (!a || !c->adv) why = "That company owes you no advance."; else if (a > c->adv) why = "You typed more than it owes you."; else if (a > c->cash) why = "The company has not the cash to repay."; else snprintf(row, sizeof(row), "RECALL|%s|%lld", c->tick, a); }
     else if (!strcmp(verb, "prepay")) { long long a = dsr_prepayable(&d); if (!a) why = "Nothing available to prepay."; else snprintf(row, sizeof(row), "PREPAY|%lld", a); }
     else if (!strncmp(verb, "filt-", 5)) snprintf(row, sizeof(row), "FILT|%d", verb[5] == 'x' ? -1 : atoi(verb + 5));
     else if (!strcmp(verb, "report-recalls")) snprintf(row, sizeof(row), "REPORT|%s", dsr_anyflt(&d) ? "results" : "search");      /* Recall Search: nothing set yet, so open the search screen, which says so */
@@ -189,16 +210,17 @@ int main(int argc, char **argv) {
         int buy = verb[1] == 'b', k = atoi(verb + (buy ? 5 : 6));
         if (k < 0 || k >= DSR_NA) { fprintf(stderr, "dsr_op: no such good\n"); return 2; }
         long long lot = dsr_kind[k].lot, q;
-        if (buy) { q = dsr_amount(&d, lot, d.cash / (d.ap[k] + d.ap[k] * d.fee / 1000 + 1)); q -= q % lot; }      /* whole lots */
-        else { q = dsr_amount(&d, lot, d.ah[k]); if (q > d.ah[k] && d.amt) q = d.ah[k]; }
-        if (buy && (q < lot || d.cash < dsr_cost(&d, q, d.ap[k]))) why = "Not enough cash for that buy.";
+        if (buy) { q = dsr_amount(&d, lot, d.cash / (d.ap[k] + d.ap[k] * d.fee / 1000 + 1)); if (d.amt != 5) q -= q % lot; }      /* whole lots */
+        else { q = dsr_amount(&d, lot, d.ah[k]); if (q > d.ah[k] && d.amt && d.amt != 5) q = d.ah[k]; }
+        if (d.amt == 5 && q % lot && (buy || q != d.ah[k])) why = "Goods trade in whole lots: type a multiple of the lot, or all you hold to sell.";      /* ours */
+        else if (buy && (q < lot || d.cash < dsr_cost(&d, q, d.ap[k]))) why = "Not enough cash for that buy.";
         else if (!buy && (q <= 0 || d.ah[k] < q)) why = "You do not hold enough to sell.";
         else snprintf(row, sizeof(row), "%s|%d|%lld|%lld", buy ? "ABUY" : "ASELL", k, q, d.ap[k]);
     }
     else if (!strncmp(verb, "call-", 5) || !strncmp(verb, "put-", 4)) {      /* buy 1% of the shares' worth of options at today's price, 1 3 6 or 12 months */
         int put = verb[0] == 'p', m = atoi(verb + (put ? 4 : 5)); long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
         for (int i = 0; i < DSR_NOPT; i++) if (d.opt[i].on && d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty > 0) have += d.opt[i].qty;
-        { long long room = c->shares / 10 - have; if (d.amt && room > q) { q = dsr_amount(&d, q, room); if (q > room) q = room; } }
+        { long long room = c->shares / 10 - have; if (d.amt == 5) q = d.typed; else if (d.amt && room > q) { q = dsr_amount(&d, q, room); if (q > room) q = room; } }
         if (m < 1 || m > 12 || !c->shares) why = "No options are offered."; else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares."; else if (d.cash < dsr_cost(&d, q, pr)) why = "Not enough cash for those options.";
         else snprintf(row, sizeof(row), "OPT|%s|%c|%d|%lld|%lld|%lld", c->tick, put ? 'P' : 'C', m, c->price, pr, q);
     }
@@ -211,7 +233,7 @@ int main(int argc, char **argv) {
     else if (!strncmp(verb, "wcall-", 6) || !strncmp(verb, "wput-", 5)) {      /* sell an option short: today's price as the strike, 1% of the shares */
         int put = verb[1] == 'p', m = atoi(verb + (put ? 5 : 6)), free_ = 0; long long q = c->shares / 100 > 0 ? c->shares / 100 : 1, pr = dsr_tv(c->price, m), have = 0;
         for (int i = 0; i < DSR_NOPT; i++) { if (!d.opt[i].on) free_ = 1; else if (d.opt[i].co == d.pick && d.opt[i].put == put && d.opt[i].qty < 0) have -= d.opt[i].qty; }
-        { long long room = c->shares / 10 - have; if (d.amt && room > q) { q = dsr_amount(&d, q, room); if (q > room) q = room; } }
+        { long long room = c->shares / 10 - have; if (d.amt == 5) q = d.typed; else if (d.amt && room > q) { q = dsr_amount(&d, q, room); if (q > room) q = room; } }
         if (m < 1 || m > 12 || !c->shares || pr <= 0) why = "No options are offered.";
         else if (put && (c->price < 500 || c->price > 100000)) why = "Puts are not written on stock under 5.00 or over 1000.00.";
         else if (have + q > c->shares / 10) why = "Options are limited to a tenth of the shares.";
@@ -235,16 +257,24 @@ int main(int argc, char **argv) {
         }
         else if (n < 0 && verb[4] == 's') snprintf(row, sizeof(row), "REPORT|write"); else if (n < 0) why = back ? "You have sold no such option short on this company." : "You hold no such option on this company."; else if (ex && !dsr_intrinsic(&d, n)) why = "That option is not in the money."; else snprintf(row, sizeof(row), "OPTX|%d|%c", n, ex ? 'E' : 'S');
     }
+    else if (!strncmp(verb, "hbuy-", 5) || !strncmp(verb, "hsell-", 6)) {      /* the company on screen hedges: futures on a good its business depends on */
+        int buy = verb[1] == 'b', k = atoi(verb + (buy ? 5 : 6));
+        if (k < 0 || k >= DSR_NFUT) { fprintf(stderr, "dsr_op: no such contract\n"); return 2; }
+        long long q = dsr_horder(&d, d.pick, k, buy) * (buy ? 1 : -1);
+        why = !dsr_control(&d, c) ? "You need control: 20% and more than anyone." : dsr_hwhy(&d, d.pick, k, q);
+        if (!why) snprintf(row, sizeof(row), "HFUT|%s|%d|%lld|%lld", c->tick, k, q, d.ap[k]);
+    }
+    else if (!strcmp(verb, "hclose")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (!dsr_hvalue(&d, d.pick)) why = "It has no hedges to close."; else snprintf(row, sizeof(row), "HCLOSE|%s", c->tick); }
     else if (!strncmp(verb, "fbuy-", 5) || !strncmp(verb, "fsell-", 6)) {      /* one futures contract; Sell with none held opens a short */
         int buy = verb[1] == 'b', f = atoi(verb + (buy ? 5 : 6));
         if (f < 0 || f >= DSR_NFUT) { fprintf(stderr, "dsr_op: no such contract\n"); return 2; }
         long long val = dsr_contract(f) * d.ap[f], need = val * d.fee / 1000 + (d.fu[f] * (buy ? 1 : -1) >= 0 ? val / 20 : 0);
         long long n = 1;
-        if (d.amt == 1) n = 10; else if (d.amt > 1) { long long one = val / 20 + val * d.fee / 1000; n = one > 0 ? d.cash * (d.amt == 2 ? 25 : d.amt == 3 ? 50 : 100) / 100 / one : 1; if (n > 100) n = 100; if (n < 1) n = 1; }
-        if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
+        if (d.amt == 5) n = d.typed; else if (d.amt == 1) n = 10; else if (d.amt > 1) { long long one = val / 20 + val * d.fee / 1000; n = one > 0 ? d.cash * (d.amt == 2 ? 25 : d.amt == 3 ? 50 : 100) / 100 / one : 1; if (n > 100) n = 100; if (n < 1) n = 1; }
+        if (n > 100) why = "At most 100 contracts in one order."; else if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
     }
     else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
-        if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", d.amt > 1 ? dsr_amount(&d, 20 * d.step, d.cash) : 20 * d.step, verb[4] == 'b' ? 1 : 2);
+        if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else { long long v = d.amt > 1 ? dsr_sum(&d, 20 * d.step, d.cash) : 20 * d.step; if (v < 20 * d.step) why = "That is under the least a bank or insurer costs."; else if (v > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", v, verb[4] == 'b' ? 1 : 2); }
     }
     else if (!strncmp(verb, "nl-", 3) && verb[3] && verb[4] == '-') {      /* nl-B-TICK: buy, Sell, Call half, Freeze the loan to TICK at the picked bank */
         if (c->kind != 1 || !dsr_control(&d, c)) why = "You need to control a bank."; else snprintf(row, sizeof(row), "NLOAN|%s|%.11s|%c", c->tick, verb + 5, verb[3]);
@@ -256,7 +286,7 @@ int main(int argc, char **argv) {
         int to = -1; for (int k = 1; k <= d.n; k++) { int i = (d.lender + k + d.n) % d.n; if (d.co[i].kind == 1 && d.co[i].shares > 0 && i != d.lender) { to = i; break; } }
         if (to < 0) why = "There is no other bank to move to."; else snprintf(row, sizeof(row), "LENDER|%s", d.co[to].tick);
     }
-    else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else if (dsr_amount(&d, 2 * d.step, d.cash) > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld", dsr_amount(&d, 2 * d.step, d.cash)); }
+    else if (!strcmp(verb, "fin-startup")) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 2 * d.step) why = "Not enough cash to start a company."; else if (dsr_sum(&d, 2 * d.step, d.cash) < 2 * d.step) why = "That is under the least a company costs to start."; else if (dsr_sum(&d, 2 * d.step, d.cash) > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld", dsr_sum(&d, 2 * d.step, d.cash)); }
     else if (!strcmp(verb, "fin-bonds") || !strcmp(verb, "fin-bonds-big")) {      /* a quarter of the company's book at 9 percent, or half at 12: less gets a better rate */
         int big = verb[9] != 0; long long face = c->book * c->shares / (big ? 2 : 4);
         if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (d.month < c->born + 24) why = "Too new: the underwriters cannot float bonds without an earnings history."; else if (c->bonds) why = "No more bonds until the existing issue is retired.";
@@ -264,12 +294,12 @@ int main(int argc, char **argv) {
     }
     else if (!strcmp(verb, "fin-bondcall")) { if (!c->bonds) why = "This company has no bond issue outstanding."; else if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else snprintf(row, sizeof(row), "RETIRE|%s|1", c->tick); }
     else if (!strcmp(verb, "bond-buy") || !strcmp(verb, "bond-sell")) {
-        int buy = verb[5] == 'b'; long long px = dsr_bondpx(&d, c), left = buy ? c->bonds - c->mybonds : c->mybonds, q = dsr_amount(&d, d.step, buy ? (px > 0 ? d.cash * 100 / (px + px * d.fee / 1000 + 1) : 0) : left); if (q > left) q = left;
-        if (!c->bonds) why = "This company has no bonds."; else if (q <= 0) why = buy ? "You hold the whole issue." : "You hold none of these bonds."; else if (buy && d.cash < q * px / 100 + q * px / 100 * d.fee / 1000) why = "Not enough cash for those bonds.";
+        int buy = verb[5] == 'b'; long long px = dsr_bondpx(&d, c), left = buy ? c->bonds - c->mybonds : c->mybonds, q = dsr_sum(&d, d.step, buy ? (px > 0 ? d.cash * 100 / (px + px * d.fee / 1000 + 1) : 0) : left); if (d.amt != 5 && q > left) q = left;      /* typed: face value */
+        if (!c->bonds) why = "This company has no bonds."; else if (left > 0 && q > left) why = "You typed more face value than there is."; else if (d.amt == 5 && q < d.step && q != left) why = "The smallest bond trade is one step: type more."; else if (q <= 0) why = buy ? "You hold the whole issue." : "You hold none of these bonds."; else if (buy && d.cash < q * px / 100 + q * px / 100 * d.fee / 1000) why = "Not enough cash for those bonds.";
         else snprintf(row, sizeof(row), "CBOND|%s|%lld|%lld", c->tick, buy ? q : -q, px);
     }
-    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else { long long fee = d.step * dsr_lawfee[d.set[SET_LAW]] / 100 * (d.amt + 1);      /* the reference asks for 100 to 500 M: the Amount button picks which */
-        if (d.cash < fee) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, fee); } }
+    else if (!strcmp(verb, "ot-lawsuit")) { if (!c->shares || dsr_control(&d, c)) why = "Pick a company you do not control."; else { long long unit = d.step * dsr_lawfee[d.set[SET_LAW]] / 100, fee = d.amt == 5 ? d.typed * 100 : unit * (d.amt + 1);      /* the reference asks for 100 to 500 M: the Amount button picks which, or type it */
+        if (fee < unit || fee > 5 * unit) why = "Type a fee from one to five times the smallest one."; else if (d.cash < fee) why = "Not enough cash for the legal fees."; else snprintf(row, sizeof(row), "SUE|%s|%lld", c->tick, fee); } }
     else if (!strncmp(verb, "set-", 4)) {      /* the Settings switches: set-<number> steps it */
         int k = atoi(verb + 4); if (k < 0 || k >= DSR_NSET) { fprintf(stderr, "dsr_op: no such setting\n"); return 2; }
         snprintf(row, sizeof(row), "SET|%d|%d", k, (d.set[k] + 1) % (k == SET_LAW ? 3 : 2));
@@ -313,7 +343,7 @@ int main(int argc, char **argv) {
         else if (you && d.cash < d.step) why = "Not enough cash to buy the new shares.";
         else snprintf(row, sizeof(row), "OFFER|%s|%d|%lld", c->tick, you, d.step);
     }
-    else if (!strcmp(verb, "fin-contrib")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (d.cash < dsr_amount(&d, d.step, d.cash)) why = "Not enough cash to contribute."; else snprintf(row, sizeof(row), "CONTRIB|%s|%lld", c->tick, dsr_amount(&d, d.step, d.cash)); }      /* one STEP, as Borrow does */
+    else if (!strcmp(verb, "fin-contrib")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (dsr_sum(&d, d.step, d.cash) < d.step) why = "The smallest contribution is one step: type more."; else if (d.cash < dsr_sum(&d, d.step, d.cash)) why = "Not enough cash to contribute."; else snprintf(row, sizeof(row), "CONTRIB|%s|%lld", c->tick, dsr_sum(&d, d.step, d.cash)); }      /* one STEP, as Borrow does */
     else if (!strcmp(verb, "fin-xdiv")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (c->book <= 100) why = "The company cannot afford that dividend."; else snprintf(row, sizeof(row), "XDIV|%s|100", c->tick); }      /* one dollar a share */
     else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */
         static const int divs[] = {0, 50, 100, 200}, prods[] = {0, 2, 5, 10, 20, 30}, grows[] = {0, 5, 10, 20, 40, 60, -10};
@@ -343,7 +373,10 @@ int main(int argc, char **argv) {
     else if (!strncmp(verb, "buy-", 4)) { int pct = atoi(verb + 4); long long q = dsr_buyqty(&d, c, pct), px = dsr_offerpx(c, q, d.level);
         if (q <= 0) why = pct ? "No shares are on offer." : "Not enough cash for one share."; else if (d.cash < dsr_cost(&d, q, px)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, q, px); }
     else if (!strncmp(verb, "sell-", 5)) { long long q = c->held * atoi(verb + 5) / 100; if (q <= 0) why = "You hold no shares of this company."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, q, dsr_sellpx(c, q)); }
-    else if (!strcmp(verb, "amount")) snprintf(row, sizeof(row), "AMT|%d", (d.amt + 1) % 5);
+    else if (!strcmp(verb, "amount")) snprintf(row, sizeof(row), "AMT|%d", d.amt >= 4 ? 0 : d.amt + 1);
+    else if (!strcmp(verb, "typed")) {      /* the Amount box (ours): the text box runs: typed <toy> <house> <number> */
+        long long v = dsr_typedval(argc > 4 ? argv[4] : "");
+        if (!v) why = "Type a whole number from 1 to 999999999."; else snprintf(row, sizeof(row), "AMT|5|%lld", v); }
     else if (!strncmp(verb, "borrow-", 7)) { long long v = dsr_room(&d) * atoi(verb + 7) / 100; if (v <= 0) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", v); }
     else if (!strncmp(verb, "repay-", 6)) { long long most = d.debt < d.cash ? d.debt : d.cash, v = most * atoi(verb + 6) / 100; if (v <= 0) why = d.debt ? "You have no cash to repay with." : "You owe nothing."; else snprintf(row, sizeof(row), "REPAY|%lld", v); }
     else if (!strcmp(verb, "sell")) { if (c->held < d.lot) why = "You do not hold enough shares to sell."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
@@ -355,6 +388,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "end-turn")) snprintf(row, sizeof(row), "TURN|%lld", d.turns + 1);
     else if (!strcmp(verb, "month")) snprintf(row, sizeof(row), "TICK|%lld", d.month + 1);
     else { fprintf(stderr, "dsr_op: unknown move %s\n", verb); return 2; }
+    if (!why && dsr_haltrow(&d, row)) why = "Trading is halted: a takeover bid is pending.";
     if (d.out && !why && !dsr_stays(row)) why = "You are bankrupt. File: Restart, or Open a saved game.";
     if (!why && dsr_gameover(&d) && !dsr_stays(row)) why = "The game is over. File: Restart, or Open a saved game.";
     if (!why && !strcmp(verb, "new") && d.month > 0) {      /* the game being left goes on the High Score list */
@@ -365,13 +399,18 @@ int main(int argc, char **argv) {
         char up[4096]; size_t l = strlen(row); snprintf(up, sizeof(up), "%s/universe.pdl", pkg); row[l++] = '\n';
         if (!wb_universe_rows(up, d.uni_next, d.pop_next, d.res_next, row + l, sizeof(row) - l)) why = "universe.pdl is missing or incomplete.";
     }
+    if (!why && !strcmp(verb, "new")) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nHEDGE|1"); }      /* after the world, so the others hedge from the start */
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
     if (!why && !strcmp(verb, "new")) { char dir[4096], bak[4200]; saves_dir(pkg, dir, sizeof dir); snprintf(bak, sizeof bak, "%s/before.txt", dir); copy_file(path, bak); }
     FILE *f = fopen(path, "a+"); if (!f) { perror(path); return 1; }
     int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
     fseek(f, 0, SEEK_END);
-    fprintf(f, "%s%s\n", half ? "\n" : "", row); fclose(f);
+    if (ftell(f) == 0 && strcmp(verb, "new")) fprintf(f, "NEW|%d\n", d.n);      /* a game says how many companies it began with */
+    fprintf(f, "%s%s\n", half ? "\n" : "", row);
+    /* a game gets world news from its start; a saved game begun without it stays without it, so its ledger replays the same */
+    if (!why && d.ev_ok && (!strcmp(verb, "new") || (!d.ev_on && !d.month && strncmp(verb, "load-", 5)))) fprintf(f, "EVENTS|1\n");
+    fclose(f);
     if (!why) dsr_autosave(pkg, d.month);      /* any move can end the turn, so any move can end a quarter */
     if (!why && !strcmp(verb, "new")) { char cur[4200]; snprintf(cur, sizeof cur, "%s/state/saves/current", pkg); remove(cur); }      /* a new game has no number yet */
     if (!why && (!strcmp(verb, "new") || !strcmp(verb, "end-turn") || !strcmp(verb, "month") || !strncmp(verb, "load-", 5))) clock_sync(pkg, 0, !strcmp(verb, "new") || !strncmp(verb, "load-", 5));

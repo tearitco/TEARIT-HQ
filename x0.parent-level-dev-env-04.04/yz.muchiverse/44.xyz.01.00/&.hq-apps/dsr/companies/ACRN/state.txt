@@ -1,0 +1,7 @@
+name=Acorn Ledger Savings
+price=1220
+book=1710
+kind=bank
+industry=Banking
+cash=684000
+sales=855000

@@ -1,0 +1,6 @@
+name=Vale Town Waterworks
+price=1980
+book=2210
+industry=Utilities
+cash=221000
+sales=2210000

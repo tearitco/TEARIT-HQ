@@ -1,0 +1,6 @@
+name=Suds and Spindle Soap
+price=1780
+book=1240
+industry=Household goods
+cash=124000
+sales=1240000

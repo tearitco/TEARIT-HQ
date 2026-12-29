@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
     page_verbs(page);
     /* the copy */
     MKDIR(argv[1]); snprintf(to, sizeof to, "%s/state", argv[1]); MKDIR(to); snprintf(to, sizeof to, "%s/companies", argv[1]); MKDIR(to);
-    static const char *const files[] = {"companies.pdl", "universe.pdl", "help.pdl", "dsr.xhtpm", "ops/+x/dsr_op.exe", "ops/+x/dsr_manager.exe", "ops/+x/dsr_op.+x", "ops/+x/dsr_manager.+x"};
+    static const char *const files[] = {"companies.pdl", "universe.pdl", "events.pdl", "help.pdl", "dsr.xhtpm", "ops/+x/dsr_op.exe", "ops/+x/dsr_manager.exe", "ops/+x/dsr_op.+x", "ops/+x/dsr_manager.+x"};
     for (int i = 0; i < 8; i++) { const char *base = strrchr(files[i], '/'); snprintf(to, sizeof to, "%s/%s", argv[1], base ? base + 1 : files[i]); copy(files[i], to); }
     DIR *d = opendir("companies"); struct dirent *e;
     while (d && (e = readdir(d))) {

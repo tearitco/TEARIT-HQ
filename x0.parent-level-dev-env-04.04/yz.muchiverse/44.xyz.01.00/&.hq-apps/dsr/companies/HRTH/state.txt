@@ -1,0 +1,7 @@
+name=Hearthstone Life
+price=4980
+book=4200
+kind=insurer
+industry=Insurance
+cash=1470000
+sales=7560000

@@ -1,0 +1,11 @@
+SECTION | KEY | VALUE
+# Test fixture: one world event that starts in the first month, and the usual tax policy rows.
+TIMING | 1 | 1000 | 1
+EVENT | shock | 1 | 12 | Test shock hits the world. | Test shock is over.
+FX | shock | rate | 100
+FX | shock | oil | 200
+FX | shock | growth | -3
+FX | shock | loans | 40
+FX | shock | debt | 1000
+TAXRAISE | 2800 | 50 | 3 | 3 | 33 | 9 | 3
+TAXCUT | 2400

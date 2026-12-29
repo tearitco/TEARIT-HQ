@@ -1,0 +1,6 @@
+name=Gullwing Ferries
+price=1650
+book=2040
+industry=Shipping
+cash=204000
+sales=2040000

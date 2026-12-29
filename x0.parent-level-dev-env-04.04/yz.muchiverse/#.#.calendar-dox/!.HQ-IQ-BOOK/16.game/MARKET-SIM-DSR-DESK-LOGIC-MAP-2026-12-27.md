@@ -216,3 +216,17 @@ The Amount button also sizes option buys and sales (up to the tenth-of-shares li
 
 ## Order sizes, game end, High Score (2026-12-28)
 Amount also sizes company purchases and sales (`cbuy`, `csell`), short and cover, advances and recalls. When the years run out the box shows GAME OVER: FINAL STANDINGS. Game Options, High Score (`report-highscore`) lists left games from state/highscores.txt.
+
+## Gap build (2026-12-28)
+
+| Where | What | Verbs |
+|---|---|---|
+| Buy Stock, Sell Stock | if the order moves the price, a confirm screen first | `ask-buy-N`, `ask-sell-N`, then `buy-N`, `sell-N` |
+| Menus with an Amount button | "Type an amount ..." box | `typed <desk> <house> <number>` |
+| Select Corp. | industry list, then that industry's companies | `report-list`, `report-list0..` |
+| Industry Projection | 6-month table; a big industry gets one heading line so all 7 show | `report-iproj` |
+| Buy or Sell > Hedge TICKER | company hedges, controlled company only | `report-hedge`, `hbuy-<good>`, `hsell-<good>`, `hclose` |
+| Misc Menu > Takeover Bid: Vote | vote on a bid for your company | `report-bid`, `vote-yes`, `vote-no` |
+| My News | WORLD HEADLINES section | `report-news` |
+
+Data: `events.pdl` (world news), `companies.pdl` rows `EVENTS`, `BIDS`, `BASE` (saved games with no count replay with 26).

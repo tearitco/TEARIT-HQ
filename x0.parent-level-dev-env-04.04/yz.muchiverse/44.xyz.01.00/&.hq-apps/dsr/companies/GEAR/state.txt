@@ -1,0 +1,7 @@
+name=Cogwheel Software Fund
+price=1000
+book=1000
+kind=fund
+industry=Funds
+adviser=FELD
+follows=Software

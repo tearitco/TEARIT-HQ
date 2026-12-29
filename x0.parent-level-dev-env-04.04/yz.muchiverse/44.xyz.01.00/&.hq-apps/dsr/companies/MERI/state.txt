@@ -1,0 +1,6 @@
+name=Merryweather Knits
+price=2540
+book=2050
+industry=Textiles
+cash=205000
+sales=2050000

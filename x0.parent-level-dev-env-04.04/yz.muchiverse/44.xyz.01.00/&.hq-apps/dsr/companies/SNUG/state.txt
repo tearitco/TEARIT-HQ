@@ -1,0 +1,7 @@
+name=Snugharbor Indemnity
+price=3820
+book=3060
+kind=insurer
+industry=Insurance
+cash=1071000
+sales=5508000

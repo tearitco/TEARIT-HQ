@@ -1,0 +1,7 @@
+name=Tuppence Credit House
+price=780
+book=1090
+kind=bank
+industry=Banking
+cash=436000
+sales=545000

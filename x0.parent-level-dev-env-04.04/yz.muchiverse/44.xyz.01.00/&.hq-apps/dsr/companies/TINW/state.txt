@@ -1,0 +1,6 @@
+name=Tinwhistle Metals
+price=2740
+book=2300
+industry=Mining
+cash=230000
+sales=2300000

@@ -1,6 +1,8 @@
 SECTION      | KEY    | VALUE
 # Our own companies (invented for this game). Each is a folder, companies/<TICKER>/state.txt (name, price and book value per share in cents).
 # COMPANY rows give the order: a game that starts with N companies takes the first N.
+# BASE: the first companies, as the game was before 2026-12-28. A game saved without a count replays with these.
+BASE | 26
 # CASH: a new game's cash, in cents. LOT: shares per button press. FEE: commission in thousandths of a trade.
 # RATE: yearly loan interest in hundredths of a percent. LIMIT: most you may owe, as a percent of your own worth.
 # SHARES: shares each company has outstanding. Holding a fifth of them, and more than anyone else, is control (game help): you may elect yourself chief executive.
@@ -28,6 +30,8 @@ GOV | Inland | 21700 | 2170 | 3456 | 3906 | 2500 | 21
 CASH | 1000000
 LOT | 100
 SHARES | 1000
+# EVENTS: 1 world news and government tax changes (events.pdl) in new games, 0 none.
+EVENTS | 1
 # MOVES: transactions in a turn (0 = no limit); the last one ends the turn. BOTS: computer players, 0 to 2.
 MOVES | 5
 BOTS | 2
@@ -70,3 +74,43 @@ COMPANY | PIXL
 COMPANY | WOOL
 COMPANY | CMKT
 COMPANY | LARD
+COMPANY | BISC
+COMPANY | VOLT
+COMPANY | ABAC
+COMPANY | ORCL
+COMPANY | GULL
+COMPANY | TEAK
+COMPANY | FLAX
+COMPANY | PLOW
+COMPANY | AEGS
+COMPANY | AMFD
+COMPANY | EMBR
+COMPANY | LOOM
+COMPANY | TINW
+COMPANY | CART
+COMPANY | BROM
+COMPANY | MERI
+COMPANY | QUAY
+COMPANY | SNUG
+COMPANY | SALT
+COMPANY | WEIR
+COMPANY | TALY
+COMPANY | BLAK
+COMPANY | MERL
+COMPANY | CNDL
+COMPANY | DYEW
+COMPANY | ACRN
+COMPANY | UMBR
+COMPANY | BCON
+COMPANY | CINQ
+COMPANY | PALE
+COMPANY | PACK
+COMPANY | PANT
+COMPANY | BOLT
+COMPANY | DRWB
+COMPANY | WARD
+COMPANY | SOAP
+COMPANY | THIM
+COMPANY | TUPP
+COMPANY | HRTH
+COMPANY | GEAR
