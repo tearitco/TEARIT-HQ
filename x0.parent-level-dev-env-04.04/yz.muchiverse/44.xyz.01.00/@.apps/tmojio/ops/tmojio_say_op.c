@@ -181,6 +181,7 @@ int main(int argc, char **argv) {
         printf("CMD | %s\n", end ? "end" : "new"); return 0;
     }
     if (!acts) return none();
+    if (boop && !nm && !nf && !no) return none();   /* an attack word with no monster or enemy named is room talk */
     if (clash) return ask("Which monster do you mean?");
 
     const Unit *a = NULL, *f = NULL; int rc; char q[128];

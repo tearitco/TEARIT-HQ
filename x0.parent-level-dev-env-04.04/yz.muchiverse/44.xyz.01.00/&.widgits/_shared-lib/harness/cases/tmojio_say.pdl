@@ -25,9 +25,9 @@ RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the wizard
 EXPECT_OUT | CMD \p boop_6 | wizard-is-orange-splash
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end my turn
 EXPECT_OUT | CMD \p end | end-my-turn
-RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | we're done
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | let's end turn
 EXPECT_OUT | CMD \p end | apostrophe-is-ignored
-RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | WAIT!
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | END TURN!
 EXPECT_OUT | CMD \p end | case-and-punctuation-ignored
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | new game
 EXPECT_OUT | CMD \p new | new-game
@@ -71,7 +71,7 @@ RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | go up two
 EXPECT_OUT | ASK \p Who should move? | no-name
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go
 EXPECT_OUT | ASK \p Which way should leaf go? | no-direction
-RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf boop
 EXPECT_OUT | ASK \p Boop who? | no-target
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf and flame go up
 EXPECT_OUT | ASK \p Which one: leaf or flame? | two-could-be-meant
@@ -103,6 +103,28 @@ RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | slime go somewhe
 EXPECT_OUT | NONE \p did not understand: somewhere | says-which-word-it-does-not-know
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | The boss went down to get groceries
 EXPECT_OUT | NONE \p not an order | talk-about-people
+CASE    | room-talk
+# 2026-12-28 play test: the microphone hears the whole room. Only "end turn" / "end my turn" end a turn; an attack word needs a monster or enemy name.
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | wait
+EXPECT_OUT | NONE \p not an order | wait
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | please wait
+EXPECT_OUT | NONE \p not an order | please-wait
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | okay wait
+EXPECT_OUT | NONE \p not an order | okay-wait
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end
+EXPECT_OUT | NONE \p not an order | a-lone-end
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | we're done
+EXPECT_OUT | NONE \p not an order | were-done
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | poop
+EXPECT_OUT | NONE \p not an order | poop
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boot up
+EXPECT_OUT | NONE \p not an order | boot-up
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop
+EXPECT_OUT | NONE \p not an order | boop-alone
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end turn
+EXPECT_OUT | CMD \p end | end-turn
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | poop the wizard
+EXPECT_OUT | CMD \p boop_6 | a-named-enemy-is-still-booped
 CASE    | unreadable-file
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/no_such_file.txt | leaf
 EXPECT_EXIT | 2 | missing-events-file-exits-2

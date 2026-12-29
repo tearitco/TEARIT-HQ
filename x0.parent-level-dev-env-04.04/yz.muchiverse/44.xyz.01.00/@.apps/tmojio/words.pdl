@@ -76,16 +76,8 @@ WORD | items | items
 WORD | item | items
 WORD | with | with
 
-WORD | end | end
 WORD | end turn | end
 WORD | end my turn | end
-WORD | end the turn | end
-WORD | we are done | end
-WORD | were done | end
-WORD | i am done | end
-WORD | im done | end
-WORD | all done | end
-WORD | wait | end
 WORD | new game | new
 WORD | start a new game | new
 WORD | start over | new
