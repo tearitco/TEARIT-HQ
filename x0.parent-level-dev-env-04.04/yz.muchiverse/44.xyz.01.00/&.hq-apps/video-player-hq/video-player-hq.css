@@ -1,55 +1,9 @@
-/* video-player-hq.css - khtpm_css_parser.c subset (bare tag / .class / #id only). Page is a flex row: queue | screen | info, footer = transport. */
-window { width: 1150ui; height: 620ui; background-color: #14161c; font-family: DejaVu Sans; font-size: 12px; }
-.vp-sidebar {
-    width: 300px;
-    background-color: #0d0f14;
-    border: 1px solid #262a33;
-    border-color: #262a33;
-}
-.vp-sidebar-min {
-    width: 4px;
-    background-color: #0d0f14;
-}
-
-.vp-panel {
-        background-color: #000000;
-    border: 1px solid #333846;
-    border-color: #333846;
-}
-.vp-footer {
-    background-color: #0d0f14;
-    height: 36px;
-}
-
-.vp-sc {
-    height: 64px;
-    color: #ffd54a;
-    font-size: 11px;
-    padding: 4px;
-}
-
-.vp-sc.sc-cur {
-    background-color: #2d4059;
-    color: #ffffff;
-}
-
-.vp-tab {
-    color: #cfd3de;
-    font-size: 11px;
-    padding: 4px 8px;
-}
-.vp-btn {
-    color: #cfd3de;
-    font-size: 12px;
-    width: 110px;
-    padding: 5px 8px;
-}
-.vp-who     { color: #7c8399; font-size: 10px; padding: 6px 8px 4px 8px; }
-.vp-status  { color: #7ee0a0; font-size: 12px; padding: 8px 10px 3px 10px; }
-.vp-hint    { color: #8a93a8; font-size: 10px; padding: 2px 10px; }
-.vp-hdr     { color: #7c8399; font-size: 10px; padding: 10px 10px 3px 10px; }
-.vp-info    { font-size: 11px; font-family: DejaVu Sans Mono; padding: 1px 10px; }
-.vp-info.info-ok   { color: #9fc4a8; }
-.vp-info.info-warn { color: #ffd54a; }
-.vp-q       { color: #b9c0d4; font-size: 12px; padding: 3px 8px; }
-.vp-q.q-cur { color: #ffffff; background-color: #2d4059; }
+/* video-player-hq.css - khtpm_css_parser.c subset (bare tag / .class / #id only). Flat page: controls on top, the picture fills the rest.
+ * 1292x900 gives a 1280x720 picture on a 1920x1080 screen; a smaller screen clamps the window and the picture is decoded to fit. */
+window { width: 1292px; height: 900px; background-color: #14161c; font-family: DejaVu Sans; font-size: 13px; }
+.vp-hint  { color: #ffffff; font-size: 15px; padding: 4px 10px; }
+.vp-play  { width: 260px; height: 54px; font-size: 24px; color: #06210f; background-color: #6fe39a; }
+.vp-big   { width: 200px; height: 54px; font-size: 20px; color: #ffffff; background-color: #2d4059; }
+.vp-small { width: 130px; height: 54px; font-size: 15px; color: #cfd3de; background-color: #20242e; }
+.vp-seek  { height: 34px; background-color: #2a2f3a; color: #4f9be0; font-size: 16px; }
+.vp-note  { color: #ffd54a; font-size: 13px; padding: 2px 10px; }

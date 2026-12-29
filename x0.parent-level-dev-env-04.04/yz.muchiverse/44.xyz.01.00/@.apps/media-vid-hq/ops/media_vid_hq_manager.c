@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/wait.h>
 #define KH_PLAT_IMPL
 #include "../../../&.widgits/_shared-lib/kh_plat.h"
 
@@ -243,11 +244,24 @@ static int clip_at_k(int k){
     return -1;
 }
 
+/* WATCH (2026-12-29): the editor is silent by design; watching with sound is the house Video Player. Double fork, so the player outlives the editor and nothing is left a zombie. */
+static void watch_clip(void){
+    Clip *c = under_playhead();
+    if(sel>=0 && sel<n_cl && cl[sel].used && cl[sel].path[0]) c=&cl[sel];
+    if(!c || !c->path[0]){ snprintf(g_msg,sizeof(g_msg),"no video file to watch"); return; }
+    char sh[PL+64]; snprintf(sh,sizeof(sh),"%s/&.hq-apps/video-player-hq/open_video_player_hq.sh",house_root);
+    pid_t p=fork();
+    if(p==0){ if(fork()==0){ setsid(); execl("/bin/sh","sh",sh,c->path,(char*)NULL); _exit(127); } _exit(0); }
+    if(p>0){ int st; waitpid(p,&st,0); }
+    snprintf(g_msg,sizeof(g_msg),"opening in the Video Player");
+}
+
 static void handle(const char *cmd){
     if(!cmd[0]) return;
     snprintf(g_msg,sizeof(g_msg),"%s",cmd);
     if(!strcmp(cmd,"NEW")){ memset(cl,0,sizeof(cl)); n_cl=0; sel=-1; playhead=0; playing=0; dirty=1; }
     else if(!strcmp(cmd,"DEMO")) demo();
+    else if(!strcmp(cmd,"WATCH")) watch_clip();
     else if(!strcmp(cmd,"PLAY")){ playing=!playing; dirty=1; }
     else if(!strcmp(cmd,"STOP")){ playing=0; dirty=1; }
     else if(!strcmp(cmd,"REW")){ playhead=0; dirty=1; }

@@ -7,3 +7,4 @@ Read: 17.ai META-STRATEGY-ATTRITION, HARNESS-AS-GAME-BRAIN, AI-ROADMAP; 08-roadm
 - Talk AI, tied to what the house is building now.
 - Emergent culture (JB, 2026-12-29): when idle, sometimes visit an idle colleague (temporary dotted line), ask about their latest job and think up a gift, an AI tool for their commonest task. No need to tell or ask the Boss. Nothing goes into their work without the usual approval.
 - Gifts (JB): after a visit, build your gift idea in your own folder (a small bite at a time), give it only when it is finished and tested, and ask a small favour back (a trade). Check first that nothing already does it. A favour grants no permission.
+- "AI" for you means AI in the house and TEAR-IT co context: hai, harnesses, games and bots, agents, pets, products. Know Zurg and what you do together.

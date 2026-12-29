@@ -16,6 +16,8 @@
            action="'${HOUSE}/@.apps/media-vid-hq/ops/media_vid_hq_action.sh' 'DEL'"/>
     </tabbar>
     <tabbar class="tab-bar">
+      <tab id="watch" class="tab" label="WATCH with sound"
+           action="'${HOUSE}/@.apps/media-vid-hq/ops/media_vid_hq_action.sh' 'WATCH'"/>
       <tab id="rew" class="tab" label="|&lt;"
            action="'${HOUSE}/@.apps/media-vid-hq/ops/media_vid_hq_action.sh' 'REW'"/>
       <tab id="back" class="tab" label=","

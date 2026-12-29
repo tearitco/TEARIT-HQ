@@ -1352,6 +1352,8 @@ static void decode_entities(char *s) {
  * lookup), and the popup loop below is a blocking select()+XNextEvent
  * with a 150ms cap - attaching XDND costs zero idle CPU. */
 static char g_drop_action[1024] = "";
+/* <window space_action="..."> (2026-12-29, video player): Space runs this one command while no text field is armed. */
+static char g_space_action[1024] = "";
 static char g_drop_highlight_color[16] = "#88ff66";
 static int g_drop_highlight = 0;
 static char g_drop_hover_name[128] = "";
@@ -1585,6 +1587,11 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
         snprintf(decoded, sizeof(decoded), "%s", val);
         decode_entities(decoded);
         snprintf(g_drop_action, sizeof(g_drop_action), "%s", decoded);
+    } else if (strcmp(name, "space_action") == 0) {
+        char decoded[sizeof(g_space_action)];
+        snprintf(decoded, sizeof(decoded), "%s", val);
+        decode_entities(decoded);
+        snprintf(g_space_action, sizeof(g_space_action), "%s", decoded);
     } else if (strcmp(name, "drop_highlight") == 0) {
         snprintf(g_drop_highlight_color, sizeof(g_drop_highlight_color), "%s", val[0] ? val : "#88ff66");
     }
@@ -10371,7 +10378,7 @@ static void assign_nav_and_layout(void) {
                 y += item->h + 4;
                 continue;
             }
-            if (strcmp(item->tag, "item") != 0 && strcmp(item->tag, "cli_io") != 0 && strcmp(item->tag, "text_area") != 0 && !is_text) continue;
+            if (strcmp(item->tag, "item") != 0 && strcmp(item->tag, "cli_io") != 0 && strcmp(item->tag, "text_area") != 0 && strcmp(item->tag, "bar") != 0 && !is_text) continue;      /* bar: a seek bar above a canvas */
             css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style);
 
             if (!is_text) {
@@ -10453,6 +10460,7 @@ static void assign_nav_and_layout(void) {
                 int sp = scroll_row_span(item, g_win_w);
                 if (sp > 1) item_h = sp * ROW_H;
             }
+            if (strcmp(item->tag, "bar") == 0 && item->style.has_height && item->style.height > item_h) item_h = item->style.height;
             item->x = 0; item->y = y; item->w = g_win_w; item->h = item_h;
             /* INLINE SPANS step 4: same rule as the scroll region's own
              * layout - a <text> carrying link segments is clickable. */
@@ -13882,6 +13890,7 @@ static void handle_key(KeySym ks, char ch) {
             return;
         }
     }
+    if (g_space_action[0] && ks == XK_space && !g_default_input_elem && !g_key_ctrl) { dispatch_no_quit(g_space_action); return; }
     /* REAL FIX 2026-09-04 (pc-hq-bugs.md Bug 2 - "tb top gets focus
      * (steals it) and wont ever give it back" the instant the user
      * presses an arrow key after clicking a different window). Root
@@ -17230,11 +17239,13 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
          * gets the slow 150ms idle rate, regardless of g_has_canvas/
          * dock/drop-highlight - there's nothing to repaint. */
         /* IDLE-COST FIX (audit 2026-12-24): a board window polled every 16.7 ms + the 30 ms floor (about 21 passes and 40+ wakeups a second) even when the engine delivers one frame a second. When no canvas frame changed for 300 ms and nothing is pending, wait up to 80 ms in select(): an X event (key, click, expose) still wakes it at once, a frame is noticed within about 110 ms, and a stream of 4 frames a second or more never reaches this branch (it stays on the 60 Hz tick). */
-        int canvas_calm; { struct timespec cm; clock_gettime(CLOCK_MONOTONIC, &cm); long long nm = (long long)cm.tv_sec * 1000LL + cm.tv_nsec / 1000000; canvas_calm = g_has_canvas && !g_hq_minimized && !window_is_dock() && !g_drop_highlight && !kh_is_drop_target_window() && !g_frame_dirty && s_canvas_chg_ms > 0 && nm - s_canvas_chg_ms > 300; }
+        int video_win = g_window && elem_has_class(g_window, "video-canvas");      /* a player: it sleeps longer when the picture is still, and polls sooner while it moves */
+        int canvas_calm; { struct timespec cm; clock_gettime(CLOCK_MONOTONIC, &cm); long long nm = (long long)cm.tv_sec * 1000LL + cm.tv_nsec / 1000000;
+        canvas_calm = g_has_canvas && !g_hq_minimized && !window_is_dock() && !g_drop_highlight && (video_win || !kh_is_drop_target_window()) && !g_frame_dirty && s_canvas_chg_ms > 0 && nm - s_canvas_chg_ms > 300; }
         struct timeval tv = canvas_calm ? (struct timeval){ 0, 80000 } : (!g_hq_minimized &&
                              (g_has_canvas || window_is_dock() || g_drop_highlight
                              || kh_is_drop_target_window()))
-                                ? (struct timeval){ 0, 16667 }
+                                ? (struct timeval){ 0, video_win ? 3000 : 16667 }      /* the 30 ms floor below still applies: at most about 30 passes a second */
                                 : (struct timeval){ 0, 150000 };
         /* Progressive tile load (sprite_cache.c): the last paint left palette tiles for later and owes one more. Do not idle the
          * 150 ms tick first (measured: each slice cost ~0.27 s, of which ~0.15 s was this wait). Scoped to the owed repaint only:
@@ -17288,13 +17299,23 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
              * net for a late-appearing var, so every 5 s is enough. */
             if (nowt - s_last_force >= 5) { s_last_force = nowt; g_frame_dirty = 1; canvas_only_now = 0; }      /* the 5 s safety repaint does the full layout */
         }
+        int video_work_us = 0;
         { static int s_redrawn_once = 0;
-          if (g_frame_dirty && !g_quit) { g_frame_dirty = 0; if (canvas_only_now && s_redrawn_once) g_layout_fresh = 1; redraw(); s_redrawn_once = 1; } }
+          if (g_frame_dirty && !g_quit) { g_frame_dirty = 0;
+              struct timespec vt0; clock_gettime(CLOCK_MONOTONIC, &vt0);
+              /* video-canvas: a new frame repaints and copies ONLY the picture box (a whole-window repaint took 20-33 ms per frame and capped a 25 fps film near 15). Anything else still repaints everything. */
+              Elem *vcv = NULL;
+              if (canvas_only_now && s_redrawn_once && video_win && !g_chrome_bottom && !g_confirm_action[0] && !kh_find_is_armed()) { Elem *pg = find_page(g_current_page); for (int i = 0; pg && i < pg->n_children; i++) if (!strcmp(pg->children[i]->tag, "canvas")) { vcv = pg->children[i]; break; } }
+              if (vcv && vcv->w > 0 && vcv->h > 0) { kh_draw_canvas(vcv); XCopyArea(dpy, buf, win, gc, vcv->x, vcv->y, (unsigned)vcv->w, (unsigned)vcv->h, vcv->x, vcv->y); XSync(dpy, False);
+                  struct timespec vt1; clock_gettime(CLOCK_MONOTONIC, &vt1); video_work_us = (int)((vt1.tv_sec - vt0.tv_sec) * 1000000 + (vt1.tv_nsec - vt0.tv_nsec) / 1000); }
+              else { if (canvas_only_now && s_redrawn_once) g_layout_fresh = 1; redraw(); s_redrawn_once = 1; } } }
         /* Bottom of every pass. select() above returns at once when a
          * canvas redraw queues another Expose, so its 16ms timeout
          * never elapses and this window pegs a core. house_wait_us
          * floors at 30ms and this call is not in an else. */
-        house_wait_us(HOUSE_WAIT_FLOOR_US);
+        /* a video frame just painted already used part of the 30 ms: sleep the rest (never under 5 ms, so it cannot spin), or a 25 fps film shows at about 15 */
+        if (video_work_us > 0) { int left = HOUSE_WAIT_FLOOR_US - video_work_us; struct timespec ts = { 0, (left < 5000 ? 5000 : left) * 1000L }; nanosleep(&ts, NULL); }
+        else house_wait_us(HOUSE_WAIT_FLOOR_US);
     }
 }
 

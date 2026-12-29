@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `video_player` (2026-12-29, claude, Sonnet). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.video_player
+KIND | spoke
+KEYWORDS | video, player, play, pause, sound, audio, silent, blurry, sharp, frame, seek, orphan, watch, complaint
+SENTENCE | video_player (2026-12-29): the house video player opens a file paused, decodes at the window's exact picture size, plays its sound in step, pauses, seeks, and leaves no process behind; the editor's WATCH opens it.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/video_player.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/video_player.pdl
+SOURCE | written with the harness (2026-12-29)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

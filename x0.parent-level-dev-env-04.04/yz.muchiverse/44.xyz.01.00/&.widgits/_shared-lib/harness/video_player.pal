@@ -1,0 +1,4 @@
+# video_player.pal - pal harness for cases/video_player.pdl (the house video player: paused start, sharp frame, real sound, pause, seek, no orphans). Read results/video_player.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/video_player.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/video_player.pdl
+halt

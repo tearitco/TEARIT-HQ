@@ -25,3 +25,4 @@ Do not monitor over a lead. Trust it and relay its reports.
 
 ## No wiping anyone (JB, 2026-12-29)
 A name, rank or place JB gives is pinned: `org_op pin <id>` (undo: `unpin`). A later leave and hire by any script changes the job only. Pin every new name or promotion.
+- Complaint videos are shown in the house video player (`&.hq-apps/video-player-hq/open_video_player_hq.sh <file>`), which plays sound and is sharp.
