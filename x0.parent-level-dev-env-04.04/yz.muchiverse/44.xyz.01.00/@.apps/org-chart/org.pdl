@@ -21,6 +21,8 @@ STYLE | dbot | ../org/dbot | - | plain | below | no | slave
 # Princess Selah's team: Selah stands left of the Boss, as Luna stands right.
 STYLE | selah | dir_characters/People3/174 | - | plain | side-left | yes | master
 STYLE | selah-general | dir_characters/People3/177 | - | plain | below | yes | master
+STYLE | selah-orion | @orion | - | plain | below | yes | master
+STYLE | selah-lt | dir_characters/People3/177 | - | plain | below | yes | master
 STYLE | selah-soldier | dir_characters/People3/178 | - | plain | below | yes | slave
 # 2026-12-29 (JB): the game team's playtesters, their shared white and blue Q bot, and Clone's own helper
 STYLE | clonepal | @clonepal | - | plain | below | yes | slave
