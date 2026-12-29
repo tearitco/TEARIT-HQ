@@ -135,3 +135,29 @@ EXPECT_NOFILE | played.wav | HAND-mute-makes-no-sound
 RUN | grep | -c | A muted line | $T/data/heard.txt
 EXPECT_EXIT | 0 | but-it-can-be-read-in-the-chat
 CLEAN |
+
+# --- a voice's own effect (2026-12-28, speaker "zurg"): a row `FX | <voice> | say | keys` is applied by voice_say after the speech is made. REAL audio_fx, stub voice (a 0.2 s 440 Hz tone) and stub player, scratch house so the op finds voices.pdl from its own place.
+CASE | voice-fx
+SCRATCH |
+MKDIR | data
+MKDIR | @.apps/pet-trainer
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.widgits/_shared-lib/ops/+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/&.widgits/listener/ops/+x/vs | $HOUSE/&.widgits/listener/ops/voice_say.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/&.widgits/_shared-lib/ops/+x/audio_fx.+x | $HOUSE/&.widgits/_shared-lib/ops/audio_fx.c | -lm
+EXPECT_EXIT | 0 | effect-op-compiles
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in --write-media) OUT="$2"; shift 2;; *) shift;; esac; done\nffmpeg -loglevel error -y -f lavfi -i sine=frequency=440:duration=0.2 -ar 24000 -ac 1 "$OUT"\n
+WRITE | player.sh | #!/bin/sh\ncp "$1" "$PLAYEDFILE"\n
+RUN | chmod | +x | $T/tts.sh | $T/player.sh
+WRITE | @.apps/pet-trainer/voices.pdl | FX \p en-US-AnaNeural \p say \p ring_hz=55 ring_mix=0.5\n
+ENV | PLAYEDFILE | $T/fx.wav
+RUN | $T/&.widgits/listener/ops/+x/vs | --tts | $T/tts.sh | --player | $T/player.sh | --data | $T/data | --lead-ms | 0 | --text | hello
+EXPECT_EXIT | 0 | spoken-with-the-effect
+ENV | PLAYEDFILE | $T/plain.wav
+RUN | rm | -f | $T/@.apps/pet-trainer/voices.pdl
+RUN | $T/&.widgits/listener/ops/+x/vs | --tts | $T/tts.sh | --player | $T/player.sh | --data | $T/data | --lead-ms | 0 | --text | hello
+EXPECT_EXIT | 0 | spoken-without-a-row
+RUN | sh | -c | cmp -s "$1/fx.wav" "$1/plain.wav" && echo same \p\p echo changed | sh | $T
+EXPECT_OUT | changed | the-FX-row-changes-the-sound-and-no-row-leaves-it
+CLEAN |

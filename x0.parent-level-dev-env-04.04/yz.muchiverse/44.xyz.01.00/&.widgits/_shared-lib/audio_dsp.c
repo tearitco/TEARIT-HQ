@@ -113,6 +113,39 @@ static void adsp_breath(short *x, long n, int sr, double mix) {
     if (mix <= 0 || n < 2) return; uint32_t rs = 2463534242u; double env = 0, prev = 0, a = exp(-1.0 / (0.01 * sr)); for (long i = 0; i < n; i++) { env = a * env + (1 - a) * fabs((double)x[i]); rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; double nz = (double)rs / 2147483648.0 - 1.0, hp = nz - prev; prev = nz; double y = x[i] + mix * env * hp * 1.2; if (y > 32767) y = 32767; if (y < -32768) y = -32768; x[i] = (short)lrint(y); }
 }
 
+/* ---- robot and alien effects (added 2026-12-28 for the speaker "zurg") ---- */
+/* Robot: STFT that keeps each frame's magnitudes (so the vowels stay readable) and throws the phases away. Every frame becomes one pulse, and the pulses come `hz` times a second, so the voice has one flat buzzing pitch.
+ * mix 0..1 = how much of that replaces the original. In place. */
+static void adsp_robot(short *x, long n, int sr, double hz, double mix) {
+    const int N = 512; if (hz <= 0 || mix <= 0 || n < N) return; int H = (int)(sr / hz); if (H < 16) H = 16; if (H > N / 2) H = N / 2;   /* past N/2 there would be gaps */
+    double *ola = calloc((size_t)n + N, sizeof *ola); AdspCx *X = malloc(N * sizeof *X); if (!ola || !X) { free(ola); free(X); return; }
+    for (long s = -N / 2; s < n; s += H) {
+        for (int i = 0; i < N; i++) { long k = s + i; X[i].re = (k >= 0 && k < n) ? x[k] * (0.5 - 0.5 * cos(2.0 * M_PI * (i + 0.5) / N)) : 0; X[i].im = 0; } adsp_fft(X, N);
+        for (int k = 0; k < N; k++) { double m = sqrt(X[k].re * X[k].re + X[k].im * X[k].im); X[k].re = (k & 1) ? -m : m; X[k].im = 0; }      /* the sign flip puts the pulse in the middle of the frame */
+        adsp_ifft(X, N);
+        for (int i = 0; i < N; i++) { long k = s + i; if (k >= 0 && k < n) ola[k] += X[i].re * (0.5 - 0.5 * cos(2.0 * M_PI * (i + 0.5) / N)); } }
+    double a = 0, b = 0; for (long i = 0; i < n; i++) { a += (double)x[i] * x[i]; b += ola[i] * ola[i]; } double g = b > 0 ? sqrt(a / b) : 0;      /* as loud as what came in */
+    for (long i = 0; i < n; i++) { double v = (1 - mix) * x[i] + mix * g * ola[i]; if (v > 32767) v = 32767; if (v < -32768) v = -32768; x[i] = (short)lrint(v); }
+    free(ola); free(X);
+}
+/* ring modulation: the voice times a sine at `hz`, mixed in (0..1): the buzzing, metallic radio sound. In place. */
+static void adsp_ring(short *x, long n, int sr, double hz, double mix) {
+    if (hz <= 0 || mix <= 0) return; for (long i = 0; i < n; i++) x[i] = (short)lrint(x[i] * ((1 - mix) + mix * sin(2 * M_PI * hz * i / sr)));
+}
+/* comb: a short echo fed back (`ms` apart, strength fb 0..0.9): a tin-can resonance. Scaled by 1-fb/2 to keep headroom. In place. */
+static void adsp_comb(short *x, long n, int sr, double ms, double fb) {
+    long d = (long)(ms * sr / 1000.0); if (d < 1 || fb <= 0 || n <= d) return; double *y = malloc((size_t)n * sizeof *y); if (!y) return;
+    for (long i = 0; i < n; i++) { y[i] = x[i] * (1 - fb / 2) + (i >= d ? fb * y[i - d] : 0); double v = y[i]; if (v > 32767) v = 32767; if (v < -32768) v = -32768; x[i] = (short)lrint(v); }
+    free(y);
+}
+/* sweep: a copy delayed by 1 ms .. 1+depth_ms, the delay moving slowly (`hz`), added to the voice: the eerie whoosh-warble (a flanger). In place. */
+static void adsp_sweep(short *x, long n, int sr, double hz, double depth_ms) {
+    if (hz <= 0 || depth_ms <= 0 || n < 2) return; short *c = malloc((size_t)n * 2); if (!c) return; memcpy(c, x, (size_t)n * 2);
+    for (long i = 0; i < n; i++) { double t = i - (1.0 + depth_ms * (0.5 - 0.5 * cos(2 * M_PI * hz * i / sr))) * sr / 1000.0, e = 0; if (t >= 0) { long k = (long)t; e = c[k] + (t - k) * (c[k + 1 < n ? k + 1 : k] - c[k]); }
+        double v = 0.6 * c[i] + 0.55 * e; if (v > 32767) v = 32767; if (v < -32768) v = -32768; x[i] = (short)lrint(v); }
+    free(c);
+}
+
 /* ---- speech detection (added 2026-10-14; BOOK 19.audio/LISTENER-STT-DESIGN.md) ---- */
 typedef struct { long start, end; } AdspSeg;
 static double adsp_frame_db(const short *x, long n) { double a = 0; for (long i = 0; i < n; i++) a += (double)x[i] * x[i]; return 20.0 * log10(sqrt(n ? a / n : 0) / 32768.0 + 1e-9); }

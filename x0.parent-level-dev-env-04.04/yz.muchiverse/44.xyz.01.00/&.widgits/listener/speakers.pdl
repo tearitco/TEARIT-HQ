@@ -18,3 +18,5 @@ SPEAKER | sonnet-first | mac-Samantha | 0 | plain
 SPEAKER | selah | en-US-AnaNeural | 0 | soft
 SPEAKER | luna | ja-JP-NanamiNeural-en | 0 | soft
 SPEAKER | luna-first | en-US-AnaNeural | 0 | soft
+# zurg (2026-12-28, JB spoken: a voice that sounds both robotic and alien). The sound is the FX row "zurg-alien" of pet-trainer/voices.pdl
+SPEAKER | zurg | zurg-alien | 0 | plain

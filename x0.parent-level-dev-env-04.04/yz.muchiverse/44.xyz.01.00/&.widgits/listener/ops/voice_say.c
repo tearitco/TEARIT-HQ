@@ -31,6 +31,18 @@ static int run_io(const char *stdin_path, const char *capture_path, char *const 
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
 static int run_to(const char *capture_path, char *const argv[]) { return run_io(NULL, capture_path, argv); }
+/* a voice's own effect (2026-12-28, the speaker "zurg"): a row `FX | <voice> | say | key=value ...` of voices.pdl is applied HERE, after the speech is made, so it sounds the same from the Mac (which runs no effects) and from this machine.
+ * Third column "say" = only voice_say reads it (the pet runner matches that column against a pitch, so it never applies it too). Rows are found from this binary; no row = the voice as it came. 1 = out holds the changed wav. */
+static int voice_fx(const char *voice, const char *in, const char *out) {
+    char self[PL], p[PL], l[600], v[64], keys[400] = ""; ssize_t k = readlink("/proc/self/exe", self, sizeof self - 1); if (k <= 0) return 0; self[k] = 0; char *q = strrchr(self, '/'); if (!q) return 0; *q = 0;
+    snprintf(p, sizeof p, "%.3000s/../../../../@.apps/pet-trainer/voices.pdl", self); FILE *f = fopen(p, "r"); if (!f) return 0;
+    while (fgets(l, sizeof l, f)) if (sscanf(l, "FX | %63s | say | %399[^\n]", v, keys) == 2 && !strcmp(v, voice)) break; else keys[0] = 0;
+    fclose(f); if (!keys[0]) return 0;
+    snprintf(p, sizeof p, "%.3000s/../../../_shared-lib/ops/+x/audio_fx.+x", self);
+    char *a[24]; int n = 0; a[n++] = p; a[n++] = (char *)in; a[n++] = (char *)out; for (char *t = strtok(keys, " \t\r"); t && n < 23; t = strtok(NULL, " \t\r")) a[n++] = t; a[n] = NULL;
+    if (run_to("/dev/null", a) == 0 && access(out, R_OK) == 0) return 1;
+    fprintf(stderr, "voice_say: the effect of %s failed, speaking without it\n", voice); unlink(out); return 0;
+}
 /* the remote step (2026-12-28, owner: offload speech to the Mac): the TEXT goes over ssh's stdin (never into a shell command line, so nothing in it can be interpreted), the voice name is checked to be [A-Za-z0-9_-], the WAV comes back on stdout into wav. The host dir ~/house-tts-mac holds the runner tree, the Python packages and (in ~/.local/share/kokoro) the model. 0 = a non-empty WAV came back. */
 static int remote_synth(const char *host, const char *voice, const char *txt_path, const char *wav) {
     for (const char *c = voice; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_')) return -1;
@@ -113,7 +125,8 @@ static void say_row(const char *dd, const char *text) {      /* --as opus: one r
     FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.500s\n", (long)time(NULL), g_as, text); fclose(hf); }
     if (hl >= 0) close(hl);
 }
-static void chime(const char *dd, const char *player, const char *name) { char p[PL]; snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name); if (access(p, R_OK) != 0) return; char *a[] = { (char *)player, p, NULL }; run_to(NULL, a); }
+static void chime(const char *dd, const char *player, const char *name) { char p[PL]; p[0] = 0; if (g_as) { snprintf(p, sizeof p, "%.4000s/cue_%s_%.20s.wav", dd, name, g_as); if (access(p, R_OK) != 0) p[0] = 0; }   /* a speaker may have its own cue (JB: zurg, a robot beep) */
+    if (!p[0]) snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name); if (access(p, R_OK) != 0) return; char *a[] = { (char *)player, p, NULL }; run_to(NULL, a); }
 /* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
  * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
 #define PARTS 8
@@ -242,20 +255,21 @@ int main(int argc, char **argv) {
     }
     clock_gettime(CLOCK_MONOTONIC, &t1);
     long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
-    const char *play = wav;
+    const char *play = wav; char wavx[PL]; snprintf(wavx, sizeof wavx, "%.1000s/say_%d_x.wav", tmp, (int)getpid());
+    if (voice_fx(voice, wav, wavx)) play = wavx;
     if (lead > 0) {
         char deep[120] = ""; const char *dp = getenv("VOICE_DEEPER"); int pct = dp ? atoi(dp) : 0;
         if (pct > 0 && pct <= 25) snprintf(deep, sizeof deep, "aresample=24000,asetrate=%d,aresample=24000,atempo=%.4f,", 240 * (100 - pct), 100.0 / (100 - pct));
         snprintf(lead_s, sizeof lead_s, "[0:a]%s%sadelay=%d|%d[a];aevalsrc=0:d=0.4[s];[a][s]concat=n=2:v=0:a=1", deep, getenv("VOICE_SOFT") ? "atempo=0.94,treble=g=-5:f=4500,lowpass=f=8000," : "", lead, lead);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
-        char *a2[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", wav, "-filter_complex", lead_s, "-fs", "20000000", wav2, NULL };
+        char *a2[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", (char *)play, "-filter_complex", lead_s, "-fs", "20000000", wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
-    if (outwav) { char *mv[] = { "mv", "-f", (char *)play, (char *)outwav, NULL }; rc = run_to(NULL, mv); unlink(wav); unlink(wav2); return rc ? 1 : 0; }      /* made, not played */
+    if (outwav) { char *mv[] = { "mv", "-f", (char *)play, (char *)outwav, NULL }; rc = run_to(NULL, mv); unlink(wav); unlink(wav2); unlink(wavx); return rc ? 1 : 0; }      /* made, not played */
     char mark[PL]; snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } }   /* the always-on ear closes while this names a living process */
     char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", file_vol * 65536 / 100);
     char *a3[] = { (char *)player, file_vol == 100 ? (char *)play : vs, file_vol == 100 ? NULL : (char *)play, NULL };
     rc = run_to(NULL, a3); unlink(mark);
-    unlink(wav); unlink(wav2);
+    unlink(wav); unlink(wav2); unlink(wavx);
     FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | %s\n", (long)time(NULL), voice, m, ms, via_remote ? "remote" : "local"); fclose(f); }
     if (rc != 0) { fprintf(stderr, "voice_say: the player failed (%d)\n", rc); return 1; }
     printf("%s\n", out);
