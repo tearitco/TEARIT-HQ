@@ -2,6 +2,6 @@
 # OWNER is only the first owner: a trade is a row in the event ledger (pet_report_op <house> <this> <data> give <from> <to>), and the last row wins.
 EVENT | pet_report
 OWNER | ignis
-HEARD | ignis ignus ember embers amber terumon lt lieutenant lutenint lutenant
+HEARD | ignis ignus ignes igness ignace ignas ember embers amber terumon lt lieutenant lutenint lutenant
 VOICE | rahweh-kid
 SAY   | {name} here! Level {level}, a {stage}, {xp} experience. Hunger {hunger}, mess {waste}. Last turn: {did}. I want: {wants}.
