@@ -95,6 +95,11 @@ static int newer_speech(const char *dd) {
     while (fgets(l, sizeof l, f)) { char *b = strchr(l, '|'); if (b && sscanf(l, "%ld", &e) == 1 && e > g_answers && strncmp(b + 1, "said-", 5)) hit = 1; }
     fclose(f); return hit;
 }
+static void print_newer(const char *dd) {      /* the dropped line's reason, for the speaker to answer at once (owner: "drop the old reply, but keep it if it is relevant and say it later") */
+    char p[PL], l[1200]; long e; snprintf(p, sizeof p, "%.4000s/heard.txt", dd); printf("DROPPED: someone spoke since. Answer this first, then say the old line if it still matters:\n"); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) { char *b = strchr(l, '|'); if (b && sscanf(l, "%ld", &e) == 1 && e > g_answers && strncmp(b + 1, "said-", 5)) printf("NEW|%s", l); }
+    fclose(f);
+}
 static void say_row(const char *dd, const char *text) {      /* --as opus: one row for the chat history, in the file the ear writes */
     if (!g_as) return;
     char hp[PL], lk[PL]; snprintf(hp, sizeof hp, "%.4000s/heard.txt", dd); snprintf(lk, sizeof lk, "%.4000s/heard.lock", dd); int hl = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (hl >= 0) flock(hl, LOCK_EX);
@@ -127,7 +132,7 @@ static int fast(const char *self, const char *text, const char *voice, const cha
         if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
         if (mine && !i) {
             int talked = wait_turn(dd);
-            if (g_answers && (talked || newer_speech(dd))) { for (int j = 0; j < n; j++) { if (j > i) waitpid(kid[j], &st, 0); unlink(w[j]); } FILE *f = fopen(led, "a"); if (f) { fprintf(f, "DROP | %ld | newer speech\n", (long)time(NULL)); fclose(f); } fprintf(stderr, "voice_say: someone spoke since, line dropped\n"); return 7; }
+            if (g_answers && (talked || newer_speech(dd))) { for (int j = 0; j < n; j++) { if (j > i) waitpid(kid[j], &st, 0); unlink(w[j]); } FILE *f = fopen(led, "a"); if (f) { fprintf(f, "DROP | %ld | newer speech\n", (long)time(NULL)); fclose(f); } print_newer(dd); return 7; }
             say_row(dd, text);
         }
         if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!i) chime(dd, player, "before"); char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
@@ -146,9 +151,26 @@ static const char *speaker(const char *name) {
     while (fgets(l, sizeof l, f)) if (sscanf(l, "SPEAKER | %63s | %63s | %d | %15s", n, v, &d, s) == 4 && !strcmp(n, name)) { fclose(f); char b[12]; snprintf(b, sizeof b, "%d", d); setenv("VOICE_DEEPER", b, 1); if (!strcmp(s, "soft")) setenv("VOICE_SOFT", "1", 1); return v; }
     fclose(f); return name;
 }
+/* the owner's choice per voice, <data>/voice_volume.txt (written by voice_set): opus*, sonnet* rows; a missing file or row = opus 135, sonnet 75, not muted; any other voice name stays 100 */
+static void voice_choice(const char *dd, const char *name, int *vol, int *mute) {
+    const char *who; int v, mu = 0;
+    if (!strcmp(name, "opus") || !strcmp(name, "opus-serious") || !strcmp(name, "opus-first")) { who = "opus"; v = 135; }
+    else if (!strcmp(name, "sonnet") || !strcmp(name, "sonnet-first")) { who = "sonnet"; v = 75; }
+    else return;
+    char p[PL], l[128], mk[32]; snprintf(p, sizeof p, "%.4000s/voice_volume.txt", dd); snprintf(mk, sizeof mk, "%s_mute", who);
+    size_t wl = strlen(who), ml = strlen(mk); FILE *f = fopen(p, "r");
+    if (f) {
+        while (fgets(l, sizeof l, f)) {
+            if (!strncmp(l, who, wl) && l[wl] == '=') v = atoi(l + wl + 1);
+            else if (!strncmp(l, mk, ml) && l[ml] == '=') mu = atoi(l + ml + 1) != 0;
+        }
+        fclose(f);
+    }
+    *vol = v < 10 ? 10 : v > 200 ? 200 : v; *mute = mu;
+}
 int main(int argc, char **argv) {
     const char *as = NULL;
-    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay", *remote = NULL, *outwav = NULL; int maxc = 300, lead = 600, no_remote = 0, quick = 0, vol = 100;
+    const char *text = NULL, *voice = "en-US-AnaNeural", *data = NULL, *tts = NULL, *player = "paplay", *remote = NULL, *outwav = NULL; int maxc = 300, lead = 600, no_remote = 0, quick = 0, vol = 100, vol_given = 0, file_vol = 100, muted = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--text") && i + 1 < argc) text = argv[++i];
         else if (!strcmp(argv[i], "--voice") && i + 1 < argc) voice = argv[++i];
@@ -159,7 +181,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--player") && i + 1 < argc) player = argv[++i];
         else if (!strcmp(argv[i], "--remote") && i + 1 < argc) remote = argv[++i];
         else if (!strcmp(argv[i], "--local")) no_remote = 1;
-        else if (!strcmp(argv[i], "--volume") && i + 1 < argc) vol = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--volume") && i + 1 < argc) { vol = atoi(argv[++i]); vol_given = 1; }
         else if (!strcmp(argv[i], "--as") && i + 1 < argc) as = argv[++i];
         else if (!strcmp(argv[i], "--deeper") && i + 1 < argc) setenv("VOICE_DEEPER", argv[++i], 1);      /* percent lower in pitch, same speed */
         else if (!strcmp(argv[i], "--answers") && i + 1 < argc) g_answers = atol(argv[++i]);
@@ -168,6 +190,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) outwav = argv[++i];
         else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--answers EPOCH] [--soft] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
     }
+    char dd[PL];
+    if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
+    if (!outwav && !vol_given) { voice_choice(dd, voice, &file_vol, &muted); vol = file_vol; }   /* while voice is still the speaker name */
     if (!outwav) voice = speaker(voice);
     if (maxc < 20 || maxc > 2000 || lead < 0 || lead > 5000) { fprintf(stderr, "voice_say: --max-chars 20..2000, --lead-ms 0..5000\n"); return 2; }
     static char in[16384], out[16384];
@@ -175,13 +200,13 @@ int main(int argc, char **argv) {
     size_t m = clean_text(in, out, sizeof out);
     m = shorten(out, m, (size_t)maxc);
     if (!m) { fprintf(stderr, "voice_say: nothing worth saying\n"); return 3; }
-    char self[PL], dd[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[400];
+    char self[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[400];
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1); if (n <= 0) return 1; self[n] = 0;
-    if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
     if (tts) snprintf(runner, sizeof runner, "%.4000s", tts); else snprintf(runner, sizeof runner, "%.*s/../../../../@.apps/pet-trainer/ops/pet_tts_local.py", (int)(strrchr(self, '/') - self), self);
     if (as && !outwav) g_as = as;
-    if (g_answers && !outwav && newer_speech(dd)) { fprintf(stderr, "voice_say: someone spoke since, line dropped\n"); return 7; }   /* before any work is done */
+    if (g_answers && !outwav && newer_speech(dd)) { print_newer(dd); return 7; }   /* before any work is done */
+    if (muted) { say_row(dd, out); printf("%s\n", out); return 0; }   /* muted: the chat row only, no synthesis, no sound */
     if (!quick && !outwav) say_row(dd, out);
     { const char *st = getenv("TMPDIR"); if (!outwav) sweep(st ? st : "/tmp"); }
     if (quick && lead == 600) lead = 1000;                           /* and it needs longer to wake than 0.6 s */
@@ -220,7 +245,8 @@ int main(int argc, char **argv) {
     }
     if (outwav) { char *mv[] = { "mv", "-f", (char *)play, (char *)outwav, NULL }; rc = run_to(NULL, mv); unlink(wav); unlink(wav2); return rc ? 1 : 0; }      /* made, not played */
     char mark[PL]; snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } }   /* the always-on ear closes while this names a living process */
-    char *a3[] = { (char *)player, (char *)play, NULL };
+    char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", file_vol * 65536 / 100);
+    char *a3[] = { (char *)player, file_vol == 100 ? (char *)play : vs, file_vol == 100 ? NULL : (char *)play, NULL };
     rc = run_to(NULL, a3); unlink(mark);
     unlink(wav); unlink(wav2);
     FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | %s\n", (long)time(NULL), voice, m, ms, via_remote ? "remote" : "local"); fclose(f); }

@@ -86,6 +86,7 @@ static void title(char *t, size_t cap) {
     if (!have_) { snprintf(t, cap, "Tmojio: press New game to begin"); return; }
     if (over_) { snprintf(t, cap, "%s Press New game to play again", winner_ == 0 ? "You win!" : "The buddy won."); return; }
     if (mode_ == 3 && look_ >= 0 && look_ < nu_) { snprintf(t, cap, "The buddy's %s can go to the orange squares", us[look_].role); return; }
+    if (strstr(msg, "is the buddy's: you")) { snprintf(t, cap, "%s", msg); return; }
     if (mode_ == 1) { snprintf(t, cap, "MOVE: arrows + Enter, or click a yellow square (Esc cancels)"); return; }
     if (mode_ == 2) { snprintf(t, cap, "SKILL BOOP: click a red Tmoji (right-click cancels)"); return; }
     if (poss_unit_ >= 0 && poss_unit_ < nu_ && us[poss_unit_].team == 0) { char h[16]; hearts(h, sizeof h, &us[poss_unit_]); snprintf(t, cap, "You are driving: %s %s  |  click a Tmoji for its menu, M move, K skills, E items, Space wait, ] [ switch", us[poss_unit_].role, h); return; }
@@ -333,7 +334,10 @@ static void pick_one(const char *ui) {
     kv_get(pp, "button", b, sizeof b); kv_get(pp, "id", id, sizeof id); kv_get(pp, "sel_x", x, sizeof x); kv_get(pp, "sel_y", y, sizeof y);
     if (!have_) return; int btn = atoi(b), bx = atoi(x), by = atoi(y), n = unit_of(id);
     snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui);
-    if (mode_ == 3) { mode_ = 0; project(); }
+    if (mode_ == 3) {   /* a click on an empty square while an enemy's reach is shown means "go there", and it cannot: say so, and never hop another Tmoji instead (owner play test) */
+        mode_ = 0; project();
+        if (btn != 3 && n < 0) { snprintf(msg, sizeof msg, "The %s is the buddy's: you can look, not move it. Yours are blue", look_ >= 0 && look_ < nu_ ? us[look_].role : "orange one"); close_menus(); dirty = 1; return; }
+    }
     if (mode_ != 0 && btn != 3) { int ok = 0; for (int h = 0; h < hl_n; h++) if ((mode_ == 1 && hl_x[h] == bx && hl_y[h] == by) || (mode_ == 2 && n >= 0 && hl_t[h] == n)) ok = 1; if (mode_ == 1 && n >= 0) { mode_ = 0; project(); ok = 1; }   /* the range is on from the first click, so a click on a Tmoji still takes or boops it */ if (!ok) { mode_ = 0; msg[0] = 0; close_menus(); project(); dirty = 1; return; } }   /* a click outside the highlighted squares cancels the range */
     if (mode_ != 0 && btn == 3) { mode_ = 0; msg[0] = 0; project(); }   /* a right click cancels the range, then opens its menu */
     if (btn == 3) { open_menu(ui, bx, by, id); return; }

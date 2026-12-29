@@ -119,4 +119,19 @@ RUN | $T/voice_say.+x | --fast | --as | opus | --answers | 200 | --tts | $T/tts2
 EXPECT_EXIT | 0 | an-answer-to-the-newest-sentence-is-spoken
 RUN | grep | -c | said-opus | $T/data/heard.txt
 EXPECT_EXIT | 0 | and-it-is-in-the-chat
+# the owner's volume and mute per voice (voice_volume.txt, written by voice_set; Settings window rows)
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/voice_set.+x | $HOUSE/&.widgits/listener/ops/voice_set.c
+EXPECT_EXIT | 0 | voice_set-builds
+RUN | rm | -f | $T/played.wav | $T/data/voice_volume.txt
+RUN | $T/voice_set.+x | --data | $T/data | opus | +10 | extra | words
+RUN | grep | -c | opus=145 | $T/data/voice_volume.txt
+EXPECT_EXIT | 0 | HAND-the-default-135-plus-10
+RUN | $T/voice_set.+x | --data | $T/data | emma | +10
+EXPECT_EXIT | 2 | an-unknown-voice-is-refused
+RUN | $T/voice_set.+x | --data | $T/data | opus | mute
+RUN | $T/voice_say.+x | --fast | --as | opus | --voice | opus | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | A muted line.
+EXPECT_EXIT | 0 | a-muted-line-is-not-an-error
+EXPECT_NOFILE | played.wav | HAND-mute-makes-no-sound
+RUN | grep | -c | A muted line | $T/data/heard.txt
+EXPECT_EXIT | 0 | but-it-can-be-read-in-the-chat
 CLEAN |

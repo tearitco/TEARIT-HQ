@@ -821,7 +821,9 @@ static void write_atomic(const char *path, const void *data, size_t len) {
     if (!f) return;
     if (fwrite(data, 1, len, f) != len) { fclose(f); remove(tmp); return; }
     fclose(f);
-    remove(path);
+#ifdef _WIN32
+    remove(path);      /* only Windows cannot rename over a file. Elsewhere this left a moment with NO picture, and the window showed its old 3D one: the one-frame 3D flash of a 2D board (owner, 2026-12-28; missing in 220 of 82,619 looks) */
+#endif
     if (rename(tmp, path) != 0) {
         FILE *o = host_fopen(path, "wb");
         if (o) { fwrite(data, 1, len, o); fclose(o); }

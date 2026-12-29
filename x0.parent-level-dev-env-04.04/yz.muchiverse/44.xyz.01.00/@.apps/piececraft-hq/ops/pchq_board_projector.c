@@ -1196,6 +1196,8 @@ int main(int argc, char **argv) {
             struct stat so, sc;
             int have_o = (stat(overlay, &so) == 0 && so.st_size > 0);
             int have_c = (stat(flat2d,  &sc) == 0 && sc.st_size > 0);
+            { static char seen2d[PATH_MAX];   /* a 2D board that has shown its flat picture once keeps pointing at it while it is being replaced: never the stale 3D one in between */
+              if (have_c) snprintf(seen2d, sizeof(seen2d), "%s", flat2d); else if (!mode3d && !strcmp(seen2d, flat2d)) have_c = 1; }
             if (mode3d && have_o)       snprintf(raw, sizeof(raw), "%s", overlay);
             else if (!mode3d && have_c) snprintf(raw, sizeof(raw), "%s", flat2d);
             else if (have_o)            snprintf(raw, sizeof(raw), "%s", overlay);

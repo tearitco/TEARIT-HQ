@@ -38,7 +38,7 @@ static int capture(char *const av[], char *buf, size_t cap) {
 }
 static pid_t speak(const char *as, const char *voice, const char *vol, const char *text) {
     char op[PL + 32]; snprintf(op, sizeof op, "%s/voice_say.+x", g_ops);
-    char *a[] = { op, "--fast", "--as", (char *)as, "--volume", (char *)vol, "--voice", (char *)voice, "--max-chars", "500", "--text", (char *)text, NULL };
+    char *a[] = { op, "--fast", "--as", (char *)as, "--voice", (char *)voice, "--max-chars", "500", "--text", (char *)text, vol ? "--volume" : NULL, (char *)vol, NULL };   /* no vol: voice_say reads voice_volume.txt */
     return start(a, -1);
 }
 /* type one line into the tab, in pieces that fit the manager's buffer, then Enter */
@@ -75,7 +75,7 @@ static int reply(int before, char *out, size_t cap) {
     return 3;
 }
 int main(int c, char **v) {
-    const char *say = NULL, *heard = NULL, *name = "OPUS", *va = "opus", *vb = "sonnet", *vol = "75", *mic = "20"; int listen = 0, i, n, rc, told = 0; static char t[TL], own[TL];
+    const char *say = NULL, *heard = NULL, *name = "OPUS", *va = "opus", *vb = "sonnet", *vol = NULL, *mic = "20"; int listen = 0, i, n, rc, told = 0; static char t[TL], own[TL];
     ssize_t l = readlink("/proc/self/exe", g_ops, sizeof g_ops - 1); if (l > 0) { g_ops[l] = 0; *strrchr(g_ops, '/') = 0; }
     for (i = 2; i + 1 < c; i += 2) {
         if (!strcmp(v[i], "--say")) say = v[i + 1]; else if (!strcmp(v[i], "--owner")) heard = v[i + 1]; else if (!strcmp(v[i], "--name")) name = v[i + 1]; else if (!strcmp(v[i], "--partner-volume")) vol = v[i + 1]; else if (!strcmp(v[i], "--log")) g_log = v[i + 1]; else if (!strcmp(v[i], "--listen")) listen = atoi(v[i + 1]);
@@ -88,7 +88,7 @@ int main(int c, char **v) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (say) {
         do n = answers(t, sizeof t); while (n < 0);
-        pid_t p = speak(name, va, "100", say); printf("AGENT|%s\n", say);
+        pid_t p = speak(name, va, NULL, say); printf("AGENT|%s\n", say);
         told = tell(name, say); rc = told ? 1 : reply(n, t, sizeof t);
         pid_t q = rc ? -1 : speak("Sonnet", vb, vol, t);                         /* gets ready while the first voice still talks; the speaker lock keeps the order */
         if (join(p) != 0) fprintf(stderr, "voice_talk: my own voice failed\n");

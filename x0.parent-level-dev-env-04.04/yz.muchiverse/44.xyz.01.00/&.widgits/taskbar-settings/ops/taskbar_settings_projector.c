@@ -283,6 +283,33 @@ static int read_grid_cell(const char *house) {
     return v;
 }
 
+/* the two speaking voices: read-only view of ~/.local/share/house-listener/voice_volume.txt (voice_set owns writing). A missing file or row = opus 135, sonnet 75, not muted. */
+static size_t append_voice_labels(char *ui, size_t cap, size_t off) {
+    char path[PATH_MAX], line[128];
+    int opus = 135, sonnet = 75, opus_mute = 0, sonnet_mute = 0;
+    const char *hm = getenv("HOME");
+    snprintf(path, sizeof(path), "%.2000s/.local/share/house-listener/voice_volume.txt", hm ? hm : ".");
+    FILE *f = fopen(path, "r");
+    if (f) {
+        while (fgets(line, sizeof(line), f)) {
+            if (strncmp(line, "opus=", 5) == 0) opus = atoi(line + 5);
+            else if (strncmp(line, "sonnet=", 7) == 0) sonnet = atoi(line + 7);
+            else if (strncmp(line, "opus_mute=", 10) == 0) opus_mute = atoi(line + 10) != 0;
+            else if (strncmp(line, "sonnet_mute=", 12) == 0) sonnet_mute = atoi(line + 12) != 0;
+        }
+        fclose(f);
+    }
+    opus = opus < 10 ? 10 : opus > 200 ? 200 : opus;
+    sonnet = sonnet < 10 ? 10 : sonnet > 200 ? 200 : sonnet;
+    if (opus_mute) off += (size_t)snprintf(ui + off, cap - off, "voice_opus_label=Boss voice off\n");
+    else off += (size_t)snprintf(ui + off, cap - off, "voice_opus_label=Boss voice %d%%\n", opus);
+    if (sonnet_mute) off += (size_t)snprintf(ui + off, cap - off, "voice_sonnet_label=Worker voice off\n");
+    else off += (size_t)snprintf(ui + off, cap - off, "voice_sonnet_label=Worker voice %d%%\n", sonnet);
+    off += (size_t)snprintf(ui + off, cap - off, "voice_opus_mute_label=%s\n", opus_mute ? "Unmute" : "Mute");
+    off += (size_t)snprintf(ui + off, cap - off, "voice_sonnet_mute_label=%s\n", sonnet_mute ? "Unmute" : "Mute");
+    return off;
+}
+
 /* UI sound settings labels (BOOK 19.audio/UI-SOUNDS-AND-STARTUP-DESIGN.md): read-only view of the sound_* keys of hq_ui.pdl and the THEME rows of ui_sounds.pdl;
  * the renderer's desktop_sound_action() owns writing. Defaults mirror the player: enabled 1, volume 40, ui 1, startup 1, theme = the first THEME row. */
 static size_t append_sound_labels(const char *house, char *ui, size_t cap, size_t off) {
@@ -329,6 +356,7 @@ static size_t append_sound_labels(const char *house, char *ui, size_t cap, size_
     for (int i = 0; i < 10; i++) bar[i] = i < filled ? '#' : '-';
     bar[10] = '\0';
     off += (size_t)snprintf(ui + off, cap - off, "sound_volume_label=Volume: %d%%  [%s]\n", vol, bar);
+    off = append_voice_labels(ui, cap, off);
     off += (size_t)snprintf(ui + off, cap - off, "sound_enabled_label=Sound: %s\n", enabled ? "ON" : "OFF");
     off += (size_t)snprintf(ui + off, cap - off, "sound_ui_label=Menu sounds: %s\n", ui_on ? "ON" : "OFF");
     off += (size_t)snprintf(ui + off, cap - off, "sound_startup_label=Startup sound: %s\n", startup ? "ON" : "OFF");

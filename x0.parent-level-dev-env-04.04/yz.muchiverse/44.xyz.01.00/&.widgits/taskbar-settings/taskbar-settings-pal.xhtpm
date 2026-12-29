@@ -99,6 +99,14 @@
     <item id="sound-volume-value" class="row-volume info-chip skin-bar info-long" label="${sound_volume_label}"/>
     <item id="sound-volume-minus" action="SOUND_VOL_MINUS" class="row-volume opacity-btn step-btn" label="-"/>
     <item id="sound-volume-plus"  action="SOUND_VOL_PLUS"  class="row-volume opacity-btn step-btn" label="+"/>
+    <item id="voice-opus-value" class="row-voiceopus info-chip skin-bar info-long" label="${voice_opus_label}"/>
+    <item id="voice-opus-minus" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_set.+x' opus -10" class="row-voiceopus opacity-btn step-btn" label="-"/>
+    <item id="voice-opus-plus"  action="'${HOUSE}/&.widgits/listener/ops/+x/voice_set.+x' opus +10" class="row-voiceopus opacity-btn step-btn" label="+"/>
+    <item id="voice-opus-mute"  action="'${HOUSE}/&.widgits/listener/ops/+x/voice_set.+x' opus mute" class="row-voiceopus opacity-btn mute-btn" label="${voice_opus_mute_label}"/>
+    <item id="voice-sonnet-value" class="row-voicesonnet info-chip skin-bar info-long" label="${voice_sonnet_label}"/>
+    <item id="voice-sonnet-minus" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_set.+x' sonnet -10" class="row-voicesonnet opacity-btn step-btn" label="-"/>
+    <item id="voice-sonnet-plus"  action="'${HOUSE}/&.widgits/listener/ops/+x/voice_set.+x' sonnet +10" class="row-voicesonnet opacity-btn step-btn" label="+"/>
+    <item id="voice-sonnet-mute"  action="'${HOUSE}/&.widgits/listener/ops/+x/voice_set.+x' sonnet mute" class="row-voicesonnet opacity-btn mute-btn" label="${voice_sonnet_mute_label}"/>
     <item id="sound-theme-name" action="SOUND_THEME_DEMO" class="row-soundtheme info-chip skin-bar info-long" label="${sound_theme_label}"/>
     <item id="sound-theme-prev" action="SOUND_THEME_PREV" class="row-soundtheme opacity-btn step-btn" label="&lt;"/>
     <item id="sound-theme-next" action="SOUND_THEME_NEXT" class="row-soundtheme opacity-btn step-btn" label="&gt;"/>

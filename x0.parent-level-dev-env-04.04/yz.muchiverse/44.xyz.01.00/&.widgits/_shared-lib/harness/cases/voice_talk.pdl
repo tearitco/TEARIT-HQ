@@ -8,15 +8,15 @@ MKDIR | inst/ops/+x
 MKDIR | ops
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/vt | $HOUSE/&.widgits/listener/ops/voice_talk.c
 EXPECT_EXIT | 0 | compiles-with-Werror
-WRITE | ops/voice_say.+x | #!/bin/sh\necho "SPEAK $7 at $5 as $3: ${11}" >> $T/order.txt\nsleep 0.2\necho END >> $T/order.txt\n
+WRITE | ops/voice_say.+x | #!/bin/sh\necho "SPEAK $5 as $3 volume=${10:-from-file}: $9" >> $T/order.txt\nsleep 0.2\necho END >> $T/order.txt\n
 WRITE | ops/voice_to_term.+x | #!/bin/sh\necho "MIC" >> $T/order.txt\n[ -f $T/quiet ] && exit 3\nprintf '%s' 'go left\\r now'\n
 WRITE | inst/ops/+x/cli_hq_manager.+x | #!/bin/sh\nif [ "$4" = '\\r' ]; then echo ENTER >> $T/typed.txt; [ -f $T/mute ] \p\p echo '{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"EMMA says: Fine, thank you."}]}}' >> $T/log.jsonl; else printf '%s' "$4" >> $T/typed.txt; fi\n
 RUN | chmod | +x | $T/ops/voice_say.+x | $T/ops/voice_to_term.+x | $T/inst/ops/+x/cli_hq_manager.+x
 RUN | $T/vt | $T/inst | --ops | $T/ops | --log | $T/log.jsonl | --wait-s | 5 | --say | Hello Emma. | --listen | 5
 EXPECT_EXIT | 0 | a-full-round-ends-0
 EXPECT_OUT | PARTNER\pFine, thank you. | HAND-the-answer-comes-from-the-transcript-without-its-name-tag
-EXPECT_HAS | order.txt | SPEAK opus at 100 as OPUS: Hello Emma. | HAND-the-agent-has-its-own-voice
-EXPECT_HAS | order.txt | SPEAK sonnet at 75 as Sonnet: Fine, thank you. | HAND-the-partner-has-a-different-and-quieter-voice
+EXPECT_HAS | order.txt | SPEAK opus as OPUS volume=from-file: Hello Emma. | HAND-the-agent-has-its-own-voice
+EXPECT_HAS | order.txt | SPEAK sonnet as Sonnet volume=from-file: Fine, thank you. | HAND-the-partner-has-a-different-and-quieter-voice
 RUN | sh | -c | cut -d' ' -f1 $T/order.txt \p paste -sd, -
 EXPECT_OUT_IS | SPEAK,END,SPEAK,END,MIC,SPEAK,END | HAND-never-two-voices-at-once-and-the-microphone-only-opens-in-silence
 EXPECT_HAS | typed.txt | OPUS says: Hello Emma.ENTER | HAND-the-partner-is-told-who-speaks
