@@ -64,3 +64,5 @@ STYLE | stylist | dir_characters/Actor3/112 | - | plain | below | yes | slave
 STYLE | terumon-blue | ../mypal/terumon/teru_05_blue/001 | - | plain | below | yes | ai
 STYLE | dog | ../org/dog | - | plain | roam | yes | ai
 STYLE | tech | dir_characters/Evil/138 | - | plain | below | yes | slave
+# voices from the Mac (voice_say --voice mac-NAME): Arjun mac-Rishi, Chaewon mac-Moira. Chaewon (creative, marketing, lore) is on call: run her only when such a job exists (JB 2026-12-29).
+STYLE | creative | @chaewon | - | plain | below | yes | master

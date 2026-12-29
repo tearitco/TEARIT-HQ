@@ -204,9 +204,14 @@ static void office(void) {
         sign = jb ? OFB_SIGN_H : 0; band = 0;
         org_layout(&o, side, W, H2 - top - sign, &L); int u = L.u, fits = L.fits;
         static const int tall[4] = { 0, 80, 64, 48 };      /* 0 = the WINDOW row's height */
-        for (i = 0; i < 4 && ob.on; i++) {
-            int b = ofb_band(tall[i] && tall[i] < ob.wh ? tall[i] : ob.wh); if (!b) break;
-            org_layout(&o, side, W, H2 - top - sign - b, &L); if (L.fits >= fits && L.u * 3 >= u * 2) { band = b; break; }
+        /* the windows are kept (JB 2026-12-29): first as before; then the pets' path gives up its own room (they walk in front of the desks); then the desks may shrink */
+        int room = H2;
+        for (int pass = 0; pass < 3 && !band && ob.on; pass++) {
+            room = pass ? H - (roamers ? 56 : 0) : H2;
+            for (i = 0; i < 4; i++) {
+                int b = ofb_band(tall[i] && tall[i] < ob.wh ? tall[i] : ob.wh); if (!b) break;
+                org_layout(&o, side, W, room - top - sign - b, &L); if (L.fits >= fits && (pass == 2 || L.u * 3 >= u * 2)) { band = b; break; }
+            }
         }
         if (!band) org_layout(&o, side, W, H2 - top - sign, &L);
         shape_sig = shape; lay_W = W; lay_H = H - top;
@@ -214,11 +219,11 @@ static void office(void) {
         for (i = 0; i < L.ns; i++) L.seg[i].y += down;
         for (i = 0; i < L.nd; i++) L.dot[i].y = (short)(L.dot[i].y + down);
         for (i = 0; i < o.nn; i++) L.box[i].y += down; }      /* the dots frame moves no desk: the layout is kept */
-    for (i = 0; i < o.nn; i++) if (side[i] == 3) {      /* not in the tree: a place on the bottom path, back and forth, never off the picture */
-        int bw = L.u * 3 / 2 + 8, bh = 112, span = W - bw - 8; if (span < 1) span = 1;
-        for (int k = 0; k < o.nn; k++) if (L.box[k].w > 0 && side[k] != 3) { bw = L.box[k].w; break; }
-        long at = (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)i * 353UL) % (unsigned long)(2 * span));
-        L.box[i].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i].y = H - bh - 52; L.box[i].w = bw; L.box[i].h = bh; }
+    for (int i2 = 0, seat = 0; i2 < o.nn; i2++) if (side[i2] == 3) {      /* not in the tree: a desk on the bottom row, never off the picture. ROAM seconds 0 = they sit still, side by side (JB 2026-12-29: no overlapping) */
+        int bw = L.u * 3 / 2 + 8, bh = 112; for (int k = 0; k < o.nn; k++) if (L.box[k].w > 0 && side[k] != 3) { bw = L.box[k].w; break; }
+        int span = W - bw - 8; if (span < 1) span = 1;
+        long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)seat * (bw + 32) + 24;
+        L.box[i2].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i2].y = H - bh - 52; L.box[i2].w = bw; L.box[i2].h = bh; seat++; }
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);

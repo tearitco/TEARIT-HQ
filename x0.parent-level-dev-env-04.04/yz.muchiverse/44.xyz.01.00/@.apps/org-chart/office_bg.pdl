@@ -7,17 +7,21 @@ WINDOW | 96 | 96 | 24 | window
 SKY | 05:00 | dawn   | sky_sunset | 7a5a66 | -      | 0
 SKY | 07:00 | day    | sky_day    | b4c6e0 | -      | 0
 SKY | 17:00 | sunset | sky_sunset | 6a4048 | ffd890 | 1
-SKY | 19:30 | night  | sky_night  | 56668c | ffd070 | 2
-SKY | 23:00 | space  | sky_space  | 262c4c | 8fe8ff | 4
+SKY | 19:30 | night  | sky_night  | 56668c | ffd070 | 8
+SKY | 23:00 | space  | sky_space  | 262c4c | 8fe8ff | 6
 # FADE | minutes the new sky takes to come in | steps (one redraw per step)
 FADE | 30 | 6
 # DRIFT | seconds between ship moves, 0 = ships stand still (each move redraws the picture once)
-DRIFT | 60
+DRIFT | 20
 # SHIP | art | from the top of the glass, percent | px per move (negative = leftwards) | size percent | tint
 SHIP | car_white | 8  | 23  | 90  | 9ab0d0
 SHIP | car_black | 22 | -31 | 100 | 8090b0
 SHIP | car_white | 38 | 41  | 70  | c0a0c8
 SHIP | car_black | 4  | 17  | 80  | 90c0c0
+SHIP | car_white | 30 | -19 | 55  | ffb080
+SHIP | car_black | 15 | 29  | 60  | ff8090
+SHIP | car_white | 46 | -37 | 75  | ffe0a0
+SHIP | car_black | 26 | 13  | 50  | a0e0ff
 # CITY | art | x in one stretch of skyline | height, percent of the glass. PERIOD | px the skyline repeats after
 PERIOD | 264
 CITY | shop  | 0   | 46
@@ -26,8 +30,13 @@ CITY | clock | 92  | 74
 CITY | radio | 150 | 64
 CITY | shop  | 170 | 40
 CITY | spire | 236 | 66
+CITY | shop  | 30  | 58
+CITY | radio | 118 | 80
+CITY | shop  | 204 | 50
 # SIGN | desk style | text | icon art
 SIGN | jb | C.I.A. | icon_cia
 # AT | HH:MM freezes the sky at that time (to look at a phase). No AT row = the real clock.
-# pets with STYLE place "roam" walk the bottom of the chart: a step of <px> every <seconds>
-ROAM | 20 | 36
+# THE LOOK JB LOVES (2026-12-29, keep it): night sky, lit windows, 8 ships, DRIFT 20. JB asked for the night city while this machine's clock said afternoon: delete the next row to follow the clock again.
+AT | 20:00
+# pets with STYLE place "roam" sit on the bottom row of the chart. ROAM | seconds | px: a step of px every seconds; 0 seconds = sit still side by side (JB 2026-12-29: still, no overlap)
+ROAM | 0 | 0
