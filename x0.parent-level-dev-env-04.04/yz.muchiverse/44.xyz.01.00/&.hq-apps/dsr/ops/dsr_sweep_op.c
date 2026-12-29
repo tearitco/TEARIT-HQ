@@ -195,7 +195,8 @@ int main(int argc, char **argv) {
             snprintf(note, sizeof note, "%.190s", rc == 0 && strlen(led) >= strlen(base) ? led + strlen(base) : msg);
             const char *fault = NULL;
             if (rc != 0 && rc != 3) fault = "crashed";
-            else if (rc == 0 && !strcmp(led, base) && strcmp(verbs[i], "clock")) fault = "did nothing";
+            else if (rc == 0 && !strcmp(led, base) && strcmp(verbs[i], "clock") && strcmp(verbs[i], "report-chart"))      /* Chart does nothing while you are the active entity */
+                fault = "did nothing";
             if (!fault) { op("show"); char *s = slurp("out.txt"); const char *k = s ? number_fault(s) : NULL; if (k) { static char nb[32]; snprintf(nb, sizeof nb, "negative %s", k); fault = nb; } free(s); }
             if (!fault) { draw(); fault = screen_fault();
                 char *u = slurp("state/ui.txt"); for (char *q = u; q && (q = strstr(q, "\nbt_")); q++) { char w[80]; if (sscanf(q, "\nbt_%*d_a=%79[^\r\n]", w) == 1) add(w); } free(u); }      /* the buttons a small window has just shown are pressed too */

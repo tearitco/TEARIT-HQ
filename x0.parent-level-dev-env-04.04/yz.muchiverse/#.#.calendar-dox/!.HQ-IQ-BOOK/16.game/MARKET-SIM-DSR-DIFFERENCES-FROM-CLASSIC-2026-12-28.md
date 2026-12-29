@@ -16,13 +16,20 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 10 | Currency (Settings) changes the name of the money, not the amounts, and holds from the next new game | game text |
 | 13 | File has no greyed-out rows. Game Options holds our own choices in place of the classic's links to its publisher | pictures |
 | 14 | A click is now and then reported as missed by the click test: TRADE on the gold chart once in 245 on 2026-12-29, and it worked on three retries. Not explained | click test |
-| 15 | At the bigger size the company name touches the Symbol box and the second line of ticker prices is cut. The small size is fine | pictures of the desk |
-| 16 | Line of Credit follows the active entity. For a company it is our rule, shown only: a company cannot borrow on it yet | watched |
+| 16 | Line of Credit follows the active entity. A company you control borrows and repays its own bank loan since 2026-12-29; how much it may owe is our rule | watched |
 | 17 | A startup asks for its country, and a bankruptcy or a finished game ends with an assessment (2026-12-29). Ours: the list of 15 countries, every listed company being a United States one, and the words. The country only matters for the Corporate Shares Tax and the Carbon Tax; the classic names a second country for the shares tax that we have not seen | pictures 33 to 39, 63 to 65, help text |
 | 18 | Diagram of Holdings is drawn like the picture (2026-12-29), in one big window. Ours: more rows than one, "+N MORE" when they do not fit, and the words for a company that owns nothing. With the player active it still shows the last picked company; what the classic shows then was not watched | picture 69 |
 | 19 | Reports turn pages; the classic scrolls. A company is picked with the symbol button at the left, not by clicking the line | pictures 13, 22, 71 |
 | 20 | Notes, news and commentary are our own shorter words. There are no investment management contracts, so Who Owns What leaves that choice out | game text |
 | 21 | Each menu window has the classic's colour only in the Classic look; the other looks stay quiet on purpose | pictures |
+| 22 | A company you control buys and sells options, futures and goods with its own cash (2026-12-29, `dsr_cotr.h`). The limits were never watched in the classic, so they are OURS: options at the market strike for 1, 3, 6 or 12 months on a tenth of the target at most, futures worth up to half its net worth with a tenth of that in cash, no index futures, no corporate or government bonds. Banks, insurers and funds do not trade these | help notes, code |
+| 23 | One human player only. Cash and length of a new game can be typed, within our limits | game text |
+| 24 | Reports leave out housing starts, working capital, research credits, bond due dates and call prices, pre-tax margin and the cost of options a company sold; accrued tax is always 0. A bank's free cash differs between its profile and the Most Cash list | pictures, code |
+| 25 | The merger ruling (sell assets or call it off), our rule: up to 15 points over the limit, assets sold at 95% of cost to the largest rival, 80% of the fees due if you refuse | game text has the ruling, not the numbers |
+| 27 | Antitrust suits (2026-12-29, `dsr_suit.h`): an offer to settle, a trial later and rivals who sue a firm of yours past half an industry are from the help file. OURS: the claim (a tenth of the defendant's net worth, at most what the plaintiff is worth), the trial three months after filing, a one in twelve chance a month of being sued, two years between suits, and business assets sold for what cash does not cover. The ticker does not pause for the ruling | help file, code |
+| 26 | (closed 2026-12-29) The Management buttons read Set Dividend Payout, Set Productivity Spending and Set Growth Rate | pictures |
+| 28 | Typed numbers (2026-12-29, `dsr_howmany.h`, skill `dsr-number-input`): a box to type in stands first wherever an amount is asked, with percent buttons under it. The percent buttons are OURS. Still without a box: advisor fee, new world settings, Sell Corporate Assets (always a tenth), a company closing part of an option, executive options. No box takes more than 999,999,999 | owner's rule, game text |
+| 29 | A company you control can hold government bonds and other companies' bonds (`dsr_cobond.h`), taxed as income, paid at par when called; not for banks and insurers. The limits are OURS | company portfolio in the pictures has a bond part |
 
 Fixed on 2026-12-28 and wrongly absent from this list before: the top menus did not drop down, menus and reports replaced the headlines
 instead of opening a window, and Select Player opened a menu instead of switching. The owner found the first two by clicking. Cause and
@@ -49,7 +56,18 @@ startup steps; typed boxes with their range and a refusal in red; a margin call 
 save keeps its old rule); bankruptcy notice and story; Who Owns What asks which kind first; menu colours, notes colours and button order from
 the pictures; Management and Financing show only the player's own choices when the player is the active entity.
 
+## Built 2026-12-29 after four independent audits (134 findings, 127 done, 7 part done)
+Four fresh readers compared the game with the classic's pictures, help file and texts. The main changes:
+- Money: bonds bring the company cash and cost it cash; extra dividends, LBOs, asset purchases and buybacks are paid from company cash or credit; the ways to make money from nothing are closed.
+- New games start under rule 3. Older saves keep the rules they began with: 131 old games replay the same.
+- Questions before the act: shorts, covers, bonds, offerings, dividends, spin-offs, lawsuits, rumors, swaps, futures and mergers ask how much and then Yes or No.
+- The active entity acts: with a company you control on the desk, Buy Stock, Sell Stock, Merger, Greenmail and lawsuits are that company's.
+- Antitrust also stops you gaining control of too much of an industry by buying or by exercising a call.
+- Reports by section, My News in three groups, Select Corp. by letter or by typing, a ticker strip that moves.
+- Found by looking at photographs only: Help hid lines past the sixth and showed 12 of its 20 topics; the merger review was cramped; Merger was missing from a controlled company's list.
+
 ## Testing
+- 2026-12-29, version with typed number boxes, company trades, company bonds and antitrust suits: 1413 of 1413 checks in the written cases pass; 131 old games replay the same. The button sweep (50 states, 39,880 presses, none bad) was run on the version BEFORE the typed boxes and company bonds; the mouse click list was not rerun on either. 24 random games and about 2,900 random company trades, books add up.
 - 2026-12-29, 200 companies, country step and assessment: 33 states, 12,052 presses, none bad; 262 clicks, none failed; 751 checks in the written cases, all pass.
 - 2026-12-29: 32 states, 11,286 presses, none bad; 245 clicks, one flagged (row 14); 728 checks in the written cases, all pass. The click run was made before the last layout changes (earnings buttons moved, report footer, Buy / Sell at the big size); Other Transactions and Buy / Sell were clicked again after the first two builds of them, the report footer was only photographed.
 - Button sweep: every button from each prepared state.

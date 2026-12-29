@@ -162,6 +162,7 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .buy-soft      { color: #122a1a; background-color: #9cc3a5; }
 .sell-soft     { color: #331313; background-color: #d0a09a; }
 .gold-soft     { color: #2e2a18; background-color: #cfc9ae; border-color: #a9adb3; }
+.gone          { color: #909090; }      /* a row or button with nothing to do now, in every look */
 /* Stock Chart Size: large doubles the chart and grows the window to fit it */
 /* Settings: the long names keep their full wording beside a short one */
 .wl { width: 312px; }
@@ -282,3 +283,8 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .dsr-popN { width: 730px; height: 700px; }
 #box-poptextN { position: absolute; left: 4px; top: 4px; width: 353px; height: 656px; }
 #box-popN { position: absolute; left: 361px; top: 4px; width: 353px; height: 656px; }
+/* the boxes you type a number or a name in: they must not look like one more button */
+.num-classic  { color: #ffffff; background-color: #000000; border-color: #f0e040; }
+.num-night    { color: #ffffff; background-color: #0d1116; border-color: #7fa8d8; }
+.num-paper    { color: #1a1a1a; background-color: #ffffff; border-color: #6b5a34; }
+.num-soft     { color: #101214; background-color: #ffffff; border-color: #4a5a78; }

@@ -1,0 +1,69 @@
+/* dsr_opmore.h - moves added 2026-12-29: the quotes list windows, Select Corp. by name, typed new-game values, typed splits, a company's own loan,
+ * saving over a used number, and the high score. Included once by dsr_op.c. */
+
+/* a typed box that is another verb with a number in it */
+static const char *dsr_typedmove(const char *verb, const char *text) {
+    static char out[40]; long long v;
+    if (strcmp(verb, "tsplit") && strcmp(verb, "trsplit")) return verb;
+    v = dsr_typedval(text); if (v < 2 || v > 10) return "badsplit";
+    snprintf(out, sizeof out, "%s-%lld", verb[1] == 's' ? "split" : "rsplit", v); return out;
+}
+/* after a company is chosen in Select Corp.: back to the menu it was opened from (azm General, aze Entity Info), else the window closes */
+static void dsr_selrow(const Dsr *d, int i, char *row, size_t sz) {
+    const char *back = strncmp(d->report, "az", 2) ? "" : d->report[2] == 'm' ? "\nREPORT|market" : d->report[2] == 'e' ? "\nREPORT|entity" : "\nREPORT|off";
+    snprintf(row, sz, "PICK|%s%s", d->co[i].tick, back);
+}
+
+/* 1 = the verb was one of these: the row is filled in, or *why says no. An empty row with no reason means the press does nothing. */
+static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *row, size_t sz, const char **why) {
+    const DsrCo *c = &d->co[d->pick]; int over = d->out || dsr_gameover(d), n = dsr_qcount(d); static char say[96];
+    if (!strcmp(verb, "flim-4") && strchr(text, '-')) {      /* Min/Max Market Value: "200-1000" */
+        char lo[24]; long long a, b; snprintf(lo, sizeof lo, "%.*s", (int)strcspn(text, "-"), text); a = dsr_typedval(lo); b = dsr_typedval(strchr(text, '-') + 1);
+        if (!a || !b || b < a) *why = "Type the least and the most, such as 200-1000."; else snprintf(row, sz, "FLIM|4|%lld\nFLIM|8|%lld", a, b); return 1; }
+    if (!strcmp(verb, "no-last")) { *why = "No other company has been selected yet."; return 1; }
+    if (!strcmp(verb, "badsplit")) { *why = "Type a whole number from 2 to 10."; return 1; }
+    if (!strcmp(verb, "player")) { snprintf(row, sz, "WHO|you%s", d->report[0] ? "\nREPORT|off" : ""); return 1; }      /* Select Player on the desk closes any window */
+    if (!strcmp(verb, "player-menu")) { snprintf(row, sz, "WHO|you%s", !strcmp(d->report, "entity") ? "\nREPORT|player" : ""); return 1; }      /* Player under a menu: the same menu, for you */
+    if (!strcmp(verb, "report-chart") && d->who) { row[0] = 0; return 1; }      /* you have no stock price */
+    if (!strncmp(verb, "report-az", 9)) { snprintf(row, sz, "REPORT|%.23s", verb + 7); return 1; }
+    /* File, Open Saved Game: greyed in the reference while a game is on; Restart asks first and then offers it */
+    if (!strcmp(verb, "file-open")) { if (d->played && !over) *why = "A game is under way. Press Restart first, then Open Saved Game."; else snprintf(row, sz, "REPORT|opengame"); return 1; }
+    if (over && (!strcmp(verb, "save") || !strncmp(verb, "saveas", 6) || !strncmp(verb, "report-saveas", 13))) { *why = "The game is over. It is too late to save it."; return 1; }
+    /* the quotes list */
+    if (!strcmp(verb, "watch")) { if (!c->watched && n >= DSR_QMAX) snprintf(row, sz, "REPORT|qdel"); else snprintf(row, sz, "WATCH|%s", c->tick); return 1; }
+    if (!strncmp(verb, "qswap-", 6)) { int i = dsr_find(d, verb + 6); if (i < 0 || !d->co[i].watched) *why = "That stock is not on the list."; else if (c->watched) *why = "The selected stock is already on the list."; else snprintf(row, sz, "WATCH|%s\nWATCH|%s\nREPORT|off", d->co[i].tick, c->tick); return 1; }
+    if (!strcmp(verb, "watched")) { if (!n) *why = "The quotes list is empty."; else snprintf(row, sz, "REPORT|qsel"); return 1; }
+    if (!strncmp(verb, "qpick-", 6)) { int i = dsr_find(d, verb + 6); if (i < 0) *why = "No such company."; else snprintf(row, sz, "PICK|%s\nREPORT|off", d->co[i].tick); return 1; }
+    if (!strcmp(verb, "fill")) { snprintf(row, sz, "QFILL|all"); return 1; }
+    if (!strcmp(verb, "unwatch") && n >= 5) { snprintf(row, sz, "REPORT|qclear"); return 1; }
+    if (!strcmp(verb, "unwatch-yes")) { snprintf(row, sz, "UNWATCH|all\nREPORT|off"); return 1; }
+    /* Select Corp.: a symbol, or the first letters of a name */
+    if (!strncmp(verb, "sel-", 4)) { int i = dsr_find(d, verb + 4); if (i < 0 || !d->co[i].shares) *why = "No such company."; else dsr_selrow(d, i, row, sz); return 1; }
+    if (!strcmp(verb, "lookup")) {
+        char key[16], nm[48], sym[12]; int hits = 0, at = -1, k = 0; dsr_letters(text, key, sizeof key);
+        for (const char *p = text; *p && k < 11; p++) if (*p > ' ' && *p < 127 && *p != '|') sym[k++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
+        sym[k] = 0; if (!k) { *why = "Type a symbol, or the first letters of a name."; return 1; }
+        at = dsr_find(d, sym); if (at >= 0 && d->co[at].shares) { dsr_selrow(d, at, row, sz); return 1; }
+        for (int i = 0; key[0] && i < d->n; i++) { dsr_letters(d->co[i].name, nm, sizeof nm); if (d->co[i].shares && !strncmp(nm, key, strlen(key))) { hits++; at = i; } }
+        if (!hits) { snprintf(say, sizeof say, "No company has the symbol %s, or a name that starts so.", sym); *why = say; }
+        else if (hits == 1) dsr_selrow(d, at, row, sz);
+        else snprintf(row, sz, "REPORT|az%cl%s", !strncmp(d->report, "az", 2) && d->report[2] ? d->report[2] : 'x', key);
+        return 1; }
+    if (!strcmp(verb, "indg-SELECT INDUSTRY")) { snprintf(row, sz, "INDGX|own"); return 1; }
+    /* New Game Setup, typed. OURS: 1,000 to 999,999,999 to start with, 1 to 100 years (over 35 is not listed as a high score) */
+    if (!strcmp(verb, "tsucash") || !strcmp(verb, "tsuyears")) { long long v = dsr_typedval(text), m = d->su_cash; int y = d->su_years;
+        if (verb[3] == 'c') { if (v < 1000) *why = "Type a starting cash from 1000 to 999999999."; else m = v * 100; } else { if (v < 1 || v > 100) *why = "Type a number of years from 1 to 100."; else y = (int)v; }
+        if (!*why) snprintf(row, sz, "SETUP|%d|%lld|%d|%d", d->su_bots, m, y, d->su_level ? d->su_level : 1); return 1; }
+    /* a company you control borrows from its bank, or repays */
+    if (!strncmp(verb, "cob-", 4) || !strcmp(verb, "tcob")) { long long v = verb[0] == 't' ? dsr_typedval(text) * 100 : dsr_loanpart(d, c, 0, atoi(verb + 4));
+        if (verb[0] == 't' && !v) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_coborwhy(d, c, v))) snprintf(row, sz, "COBOR|%s|%lld", c->tick, v); return 1; }
+    if (!strncmp(verb, "cor-", 4) || !strcmp(verb, "tcor")) { long long v = verb[0] == 't' ? dsr_typedval(text) * 100 : dsr_loanpart(d, c, 1, atoi(verb + 4)); if (verb[0] == 't' && v > c->drawn) v = c->drawn;      /* more than is owed pays it off */
+        if (verb[0] == 't' && !v && c->drawn) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_corepwhy(d, c, v))) snprintf(row, sz, "COREP|%s|%lld", c->tick, v); return 1; }
+    return 0;
+}
+
+/* the high score counts games played to their end: a length of 35 years or less, not bankrupt, and no less than you began with */
+static void dsr_finish(const char *pkg, int was_over) {
+    static Dsr e; char p[4200]; if (was_over || !dsr_load(pkg, &e) || e.out || !dsr_gameover(&e) || e.years < 1 || e.years > 35 || dsr_worth(&e) < e.begun) return;
+    snprintf(p, sizeof p, "%s/state/highscores.txt", pkg); FILE *f = fopen(p, "a"); if (f) { fprintf(f, "END|%lld|%lld|%d\n", dsr_worth(&e), e.month, e.level); fclose(f); }
+}

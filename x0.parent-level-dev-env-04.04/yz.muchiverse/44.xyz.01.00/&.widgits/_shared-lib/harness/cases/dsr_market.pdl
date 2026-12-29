@@ -54,6 +54,7 @@ RUN | $T/op | watch | $T
 EXPECT_EXIT | 0 | adds-to-the-watch-list
 RUN | $T/op | next | $T
 RUN | $T/op | watched | $T
+RUN | $T/op | qpick-NIMB | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | pick=NIMB | select-goes-back-to-the-watched-company
 RUN | $T/op | unwatch | $T
@@ -107,22 +108,28 @@ EXPECT_EXIT | 0 | owner-sets-without-being-chief
 RUN | $T/op | mgt-elect | $T
 EXPECT_EXIT | 0 | majority-owner-elects
 RUN | $T/op | mgt-div | $T
-EXPECT_EXIT | 0 | sets-the-dividend
+EXPECT_EXIT | 3 | no-more-than-a-fifth-of-the-price
 RUN | $T/op | ot-more | $T
 EXPECT_EXIT | 3 | nothing-to-draw-yet
 RUN | $T/op | ot-less | $T
+RUN | $T/op | krsvn-100 | $T
 EXPECT_EXIT | 0 | adds-to-the-reserve
 RUN | $T/op | ot-more | $T
+RUN | $T/op | krsvn-100 | $T
 EXPECT_EXIT | 0 | draws-the-reserve
 RUN | $T/op | fin-bondcall | $T
 EXPECT_EXIT | 3 | no-bonds-to-call
 RUN | $T/op | offer-you | $T
+RUN | $T/op | koffn | $T | $T | 1000
+RUN | $T/op | koffy | $T
 EXPECT_EXIT | 0 | private-offering-to-you
 RUN | $T/op | offer-out | $T
 EXPECT_EXIT | 3 | no-second-offering-so-soon
 RUN | $T/op | fin-contrib | $T
-EXPECT_EXIT | 0 | owner-contributes-capital
+EXPECT_EXIT | 3 | no-gift-to-the-other-holders
 RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | kxdivn-100 | $T
+RUN | $T/op | kxdivy | $T
 EXPECT_EXIT | 0 | pays-extraordinary-dividend
 APPEND | state/ledger.txt | MGT|ZZZZ|ceo|1
 RUN | $T/op | month | $T
@@ -135,8 +142,11 @@ EXPECT_EXIT | 3 | no-such-company
 RUN | $T/op | pick-KILN | $T
 EXPECT_EXIT | 0 | back-to-the-owned-company
 RUN | $T/op | mgt-restruct | $T
+RUN | $T/op | kresn | $T | $T | 10%
+RUN | $T/op | kresty | $T
 EXPECT_EXIT | 0 | restructures
 RUN | $T/op | mgt-fire | $T
+RUN | $T/op | kfirey | $T
 EXPECT_EXIT | 0 | fires-the-managers
 RUN | $T/op | fin-liquidate | $T
 EXPECT_EXIT | 0 | liquidates-it
@@ -198,7 +208,7 @@ EXPECT_EXIT | 3 | at-the-money-is-not-exercised
 RUN | $T/op | opt-sell-call | $T
 EXPECT_EXIT | 0 | sells-it-back
 RUN | $T/op | opt-sell-put | $T
-EXPECT_EXIT | 0 | no-put-held-opens-the-short-list
+EXPECT_EXIT | 3 | no-put-held-is-refused
 RUN | $T/op | fbuy-1 | $T
 EXPECT_EXIT | 0 | buys-a-gold-future
 RUN | $T/op | fsell-1 | $T
@@ -217,6 +227,9 @@ APPEND | companies.pdl | MOVES | 0
 APPEND | companies.pdl | BOTS | 0
 MKDIR   | state
 RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-NIMB | $T
+RUN | $T/op | ksuitn-1 | $T
+RUN | $T/op | ksuity | $T
 EXPECT_EXIT | 0 | files-a-suit
 RUN | $T/op | bond-buy | $T
 EXPECT_EXIT | 3 | no-bonds-to-buy
@@ -226,19 +239,23 @@ RUN | $T/op | buy | $T
 RUN | $T/op | buy | $T
 RUN | $T/op | buy | $T
 RUN | $T/op | fin-bonds | $T
+RUN | $T/op | kbonn-100 | $T
+RUN | $T/op | kbony-0 | $T
 EXPECT_EXIT | 0 | issues-bonds
 RUN | $T/op | fin-bonds | $T
 EXPECT_EXIT | 3 | one-issue-at-a-time
 RUN | $T/op | bond-buy | $T
 EXPECT_EXIT | 0 | buys-its-bonds
 RUN | $T/op | ot-lawsuit | $T
-EXPECT_EXIT | 3 | cannot-sue-your-own
-RUN | $T/op | buy-assets | $T
-EXPECT_EXIT | 0 | buys-offered-assets
-RUN | $T/op | buy-assets | $T
-EXPECT_EXIT | 3 | once-a-month
+RUN | $T/op | ksuit-NIMB | $T
+EXPECT_EXIT | 3 | a-company-cannot-sue-itself
 RUN | $T/op | fin-bondcall | $T
-EXPECT_EXIT | 0 | calls-them-in
+RUN | $T/op | kretc | $T
+EXPECT_EXIT | 3 | not-callable-in-the-first-year
+RUN | $T/op | kretm | $T
+RUN | $T/op | kretn | $T | $T | 50%
+RUN | $T/op | krety | $T
+EXPECT_EXIT | 0 | buys-half-on-the-market
 CASE    | income-tax-on-bond-interest
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -299,6 +316,7 @@ EXPECT_EXIT | 3 | only-one-bank-at-the-start
 RUN | $T/op | fin-bank | $T
 EXPECT_EXIT | 0 | starts-a-bank
 RUN | $T/op | change-bank | $T
+RUN | $T/op | bank-NEW1 | $T
 EXPECT_EXIT | 0 | moves-to-the-new-bank
 RUN | $T/op | show | $T
 EXPECT_OUT | companies=11 | the-bank-is-listed
@@ -308,6 +326,7 @@ RUN | $T/op | pick-NEW1 | $T
 RUN | $T/op | nl-B-SILT | $T
 EXPECT_EXIT | 0 | buys-a-named-loan
 RUN | $T/op | nl-C-SILT | $T
+RUN | $T/op | kcalln-50 | $T
 EXPECT_EXIT | 0 | calls-in-half
 RUN | $T/op | nl-F-SILT | $T
 EXPECT_EXIT | 0 | freezes-the-borrower
@@ -326,11 +345,13 @@ RUN | $T/op | report-settings | $T
 EXPECT_EXIT | 0 | opens-settings
 RUN | $T/op | pick-SILT | $T
 RUN | $T/op | rumor | $T
+RUN | $T/op | krum-SILT | $T
 EXPECT_EXIT | 0 | spreads-a-rumor
 RUN | $T/op | rumor | $T
 EXPECT_EXIT | 3 | a-second-rumor-at-once-is-not-believed
 RUN | $T/op | month | $T
 RUN | $T/op | rumor | $T
+RUN | $T/op | krumsym | $T | $T | silt
 EXPECT_EXIT | 0 | a-month-later-it-is
 RUN | $T/op | new | $T
 RUN | $T/op | pick-SILT | $T
@@ -709,19 +730,91 @@ EXPECT_EXIT | 0 | and-opens-again
 CASE    | antitrust-suit
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
 COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
-APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nRANDOM | 0\nBOTS | 0\nMOVES | 0\nCASH | 1000000000\n
 APPEND | companies/KILN/state.txt | \nindustry=Food\nsales=99000000\n
 MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
 RUN | $T/op | antitrust | $T
 EXPECT_EXIT | 3 | needs-control
-RUN | $T/op | buy | $T
-RUN | $T/op | buy | $T
+RUN | $T/op | buy-50 | $T
 RUN | $T/op | antitrust | $T
+EXPECT_EXIT | 0 | asks-first
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | ANTITRUST SUIT | the-window
+EXPECT_HAS | state/pop_ui.txt | katn-0 | can-go-to-trial
+RUN | $T/op | katn | $T | $T | 999999999
+EXPECT_EXIT | 3 | no-more-than-the-claim
+RUN | $T/op | katn-0 | $T
+EXPECT_EXIT | 0 | no-offer
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | katyes | sure
+RUN | $T/op | katyes | $T
 EXPECT_EXIT | 0 | files-the-suit
+EXPECT_HAS | state/ledger.txt | AT2\pNIMB\p0 | the-row
 RUN | $T/op | antitrust | $T
 EXPECT_EXIT | 3 | one-a-year
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | antitrust suit | the-ruling-comes-later
+CASE    | antitrust-suit-settled
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nBOTS | 0\nMOVES | 0\nCASH | 1000000000\n
+APPEND | companies/KILN/state.txt | \nindustry=Food\nsales=99000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | antitrust | $T
+RUN | $T/op | katn | $T | $T | 1
+EXPECT_EXIT | 0 | a-tiny-sum
+RUN | $T/op | katyes | $T
+EXPECT_EXIT | 0 | filed
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | settles | taken-at-once
+CASE    | a-company-you-control-is-sued
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nBOTS | 0\nMOVES | 0\nCASH | 1000000000\n
+APPEND | companies/KILN/state.txt | \nindustry=Food\nsales=99000000\nprice=9000\nbook=9000\ncash=400000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | ANTITRUST SUIT AGAINST KILN | a-rival-sues
+RUN | $T/op | kadn | $T | $T | 99999999
+EXPECT_EXIT | 3 | no-more-than-the-claim
+RUN | $T/op | kadn | $T | $T | 1
+EXPECT_EXIT | 0 | a-tiny-offer
+RUN | $T/op | kadyes | $T
+EXPECT_EXIT | 0 | answered
+EXPECT_HAS | state/ledger.txt | ATA\p100 | the-row
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | goes to trial | it-is-refused
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | antitrust suit | the-ruling
 CASE    | advance-and-recall
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -789,6 +882,9 @@ EXPECT_EXIT | 0 | expensive-firm
 RUN | $T/op | next | $T
 EXPECT_EXIT | 0 | pick-another
 RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-KILN | $T
+RUN | $T/op | ksuitn-1 | $T
+RUN | $T/op | ksuity | $T
 EXPECT_EXIT | 0 | sues
 RUN | $T/op | show | $T
 EXPECT_OUT | cash=800000 | the-expensive-firm-costs-double
@@ -994,11 +1090,13 @@ RUN | $T/op | buy | $T
 RUN | $T/op | buy | $T
 RUN | $T/op | pick-KILN | $T
 RUN | $T/op | merge-10 | $T
+RUN | $T/op | kmergey | $T
 RUN | $T/op | pick-NIMB | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | cocash=256760 | a-low-offer-is-voted-down-and-still-costs-fees
 RUN | $T/op | pick-KILN | $T
-RUN | $T/op | merge-50 | $T
+RUN | $T/op | mergetyp | $T | $T | 50%
+RUN | $T/op | kmergey | $T
 RUN | $T/op | pick-NIMB | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | cocash=248660 | a-higher-offer-goes-through
@@ -1464,7 +1562,7 @@ RUN | $T/op | new | $T
 RUN | $T/op | report-buy | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | 25%: 250 for 6741.75 | a-quarter-with-the-offer-premium
-EXPECT_HAS | state/ui.txt | Max: 363 for 9987.00 | the-most-cash-pays-for
+EXPECT_HAS | state/ui.txt | Cash: 363 for 9987.00 | the-most-cash-pays-for
 CASE    | buy-a-quarter-is-one-transaction-above-market
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1486,7 +1584,7 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | buy-5 | $T
-EXPECT_HAS | state/ledger.txt | BUY\pNIMB\p50\p2450 | no-premium-at-five-percent
+EXPECT_HAS | state/ledger.txt | TBUY\pNIMB\p50\p2475 | a-small-push-and-no-premium-at-five-percent
 CASE    | sell-half-of-what-you-hold
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1497,7 +1595,7 @@ MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | buy-25 | $T
 RUN | $T/op | sell-50 | $T
-EXPECT_HAS | state/ledger.txt | SELL\pNIMB\p125\p2525 | half-goes-under-the-pushed-up-price
+EXPECT_HAS | state/ledger.txt | TSELL\pNIMB\p125\p | half-goes-under-the-pushed-up-price
 CASE    | borrow-half-then-repay-all
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1628,7 +1726,7 @@ RUN | $T/op | amount | $T
 RUN | $T/op | amount | $T
 RUN | $T/op | amount | $T
 RUN | $T/op | call-3 | $T
-EXPECT_HAS | state/ledger.txt | OPT\pNIMB\pC\p3 | a-bigger-call
+EXPECT_HAS | state/ledger.txt | OPTN\pNIMB\pC\p3 | a-bigger-call
 EXPECT_HAS | state/ledger.txt | \p50 | half-of-the-tenth
 CASE    | amount-ten-lots-short-and-cover
 SCRATCH |
@@ -1647,6 +1745,7 @@ SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
 COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companies.pdl
+APPEND  | companies.pdl | LIVING | 0
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | setup-years | $T
@@ -1668,8 +1767,8 @@ EXPECT_HAS | state/ui.txt | GAME OVER: FINAL STANDINGS | the-end-screen
 RUN | $T/op | new | $T
 RUN | $T/op | report-highscore | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | 1.  | a-score-is-listed
-EXPECT_HAS | state/ui.txt | after 12 months | with-its-length
+EXPECT_HAS | state/ui.txt | The highest score so far | a-score-is-listed
+EXPECT_HAS | state/ui.txt | after 12 months at level 1 | with-its-length
 CASE    | extra-dividend-drops-the-price
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1683,8 +1782,10 @@ RUN | $T/op | amount | $T
 RUN | $T/op | amount | $T
 RUN | $T/op | buy-25 | $T
 RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | kxdivn | $T | $T | 1000
+RUN | $T/op | kxdivy | $T
 RUN | $T/op | show | $T
-EXPECT_HAS | state/ledger.txt | XDIV\pNIMB\p100 | dividend-declared
+EXPECT_HAS | state/ledger.txt | XDIVT\pNIMB\p100000 | dividend-declared
 CASE    | three-startups-in-two-years
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1708,9 +1809,12 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | new | $T
-RUN | $T/op | amount | $T
+RUN | $T/op | player | $T
 RUN | $T/op | ot-lawsuit | $T
-EXPECT_HAS | state/ledger.txt | SUE\pNIMB\p200000 | two-hundred-million
+RUN | $T/op | ksuit-NIMB | $T
+RUN | $T/op | ksuitn-2 | $T
+RUN | $T/op | ksuity | $T
+EXPECT_HAS | state/ledger.txt | SUE2\pyou\pNIMB\p200000 | two-hundred-million
 CASE    | stored-goods-cost-a-fee
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1731,24 +1835,24 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
 MKDIR   | state
 RUN | $T/op | ask-buy-25 | $T
-EXPECT_HAS | state/ledger.txt | REPORT\paskb25 | a-big-buy-asks-first
+EXPECT_HAS | state/ledger.txt | ASK\pbuy-25 | a-big-buy-asks-first
 RUN | $T/op | show | $T
 EXPECT_OUT | cash=1000000 | nothing-bought-yet
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | Your price 26.70: 8.9% over the market. | the-premium-is-quoted
-EXPECT_HAS | state/ui.txt | show_ay=1 | yes-and-no-are-offered
-EXPECT_HAS | state/ui.txt | ay_act=buy-25 | yes-does-the-trade
-RUN | $T/op | buy-25 | $T
+EXPECT_HAS | state/pop_ui.txt | bt_1_a=ask-no | yes-and-no-are-offered
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=ask-yes | yes-does-the-trade
+RUN | $T/op | ask-yes | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | held=250 | yes-buys
 EXPECT_OUT | report=none | the-quote-closes
 RUN | $T/op | ask-sell-100 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | under the market. | the-discount-is-quoted
-RUN | $T/op | report-off | $T
+EXPECT_HAS | state/pop_ui.txt | under the market. | the-discount-is-quoted
+RUN | $T/op | ask-no | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | held=250 | no-sells-nothing
-CASE    | small-trade-needs-no-question
+CASE    | small-trade-asks-too
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companies.pdl
@@ -1756,7 +1860,9 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | ask-buy-5 | $T
-EXPECT_HAS | state/ledger.txt | BUY\pNIMB\p50\p2450 | bought-at-once
+EXPECT_HAS | state/ledger.txt | ASK\pbuy-5 | asked-first
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | TBUY\pNIMB\p50\p2475 | then-bought
 CASE    | takeover-bid-vote-yes
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -1963,19 +2069,16 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | new | $T
-RUN | $T/op | typed | $T | $T | 999
-EXPECT_EXIT | 0 | t
 RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuitsym | $T | $T | nimb
+RUN | $T/op | ksuitn | $T | $T | 999
 EXPECT_EXIT | 3 | under-the-smallest-fee-is-refused
-RUN | $T/op | typed | $T | $T | 5001
-EXPECT_EXIT | 0 | t
-RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuitn | $T | $T | 5001
 EXPECT_EXIT | 3 | over-five-times-is-refused
-RUN | $T/op | typed | $T | $T | 3500
-EXPECT_EXIT | 0 | t
-RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuitn | $T | $T | 3500
+RUN | $T/op | ksuity | $T
 EXPECT_EXIT | 0 | the-typed-fee
-EXPECT_HAS | state/ledger.txt | SUE\pNIMB\p350000 | three-and-a-half
+EXPECT_HAS | state/ledger.txt | SUE2\pyou\pNIMB\p350000 | three-and-a-half
 CASE    | typed-startup-contribution-advance-recall
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -2001,21 +2104,25 @@ RUN | $T/op | pick-NEW1 | $T
 EXPECT_EXIT | 0 | picks-it
 RUN | $T/op | typed | $T | $T | 999
 EXPECT_EXIT | 0 | t
+RUN | $T/op | player | $T
 RUN | $T/op | fin-contrib | $T
-EXPECT_EXIT | 3 | under-one-step-is-refused
+RUN | $T/op | kcon-NEW1 | $T
+RUN | $T/op | kconn | $T | $T | x
+EXPECT_EXIT | 3 | words-are-refused
 RUN | $T/op | advance | $T
 EXPECT_EXIT | 3 | an-advance-under-one-step-is-refused
 RUN | $T/op | typed | $T | $T | 999999999
 EXPECT_EXIT | 0 | t
-RUN | $T/op | fin-contrib | $T
+RUN | $T/op | kconn | $T | $T | 999999999
 EXPECT_EXIT | 3 | past-the-cash-is-refused
 RUN | $T/op | advance | $T
 EXPECT_EXIT | 3 | an-advance-past-the-cash-is-refused
 RUN | $T/op | typed | $T | $T | 1500
 EXPECT_EXIT | 0 | t
-RUN | $T/op | fin-contrib | $T
+RUN | $T/op | kconn | $T | $T | 1500
+RUN | $T/op | kcony | $T
 EXPECT_EXIT | 0 | a-typed-contribution
-EXPECT_HAS | state/ledger.txt | CONTRIB\pNEW1\p150000 | fifteen-hundred
+EXPECT_HAS | state/ledger.txt | CONTR2\pyou\pNEW1\pC\p150000 | fifteen-hundred
 RUN | $T/op | typed | $T | $T | 2000
 EXPECT_EXIT | 0 | t
 RUN | $T/op | advance | $T
@@ -2056,12 +2163,14 @@ EXPECT_EXIT | 0 | takes-control
 RUN | $T/op | typed | $T | $T | 20000
 EXPECT_EXIT | 0 | t
 RUN | $T/op | fin-contrib | $T
-EXPECT_EXIT | 0 | funds-the-company
+EXPECT_EXIT | 3 | only-a-company-wholly-owned-gets-capital
 RUN | $T/op | typed | $T | $T | 1001
 EXPECT_EXIT | 0 | t
 RUN | $T/op | bond-buy | $T
 EXPECT_EXIT | 3 | no-bonds-yet
 RUN | $T/op | fin-bonds | $T
+RUN | $T/op | kbonn-100 | $T
+RUN | $T/op | kbony-0 | $T
 EXPECT_EXIT | 0 | issues-bonds
 RUN | $T/op | typed | $T | $T | 999999999
 EXPECT_EXIT | 0 | t
@@ -2089,7 +2198,7 @@ RUN | $T/op | typed | $T | $T | 30
 EXPECT_EXIT | 0 | t
 RUN | $T/op | cbuy | $T
 EXPECT_EXIT | 0 | a-typed-company-order
-EXPECT_HAS | state/ledger.txt | CBUY\pNIMB\p | ordered
+EXPECT_HAS | state/ledger.txt | CTRD\pNIMB\p | ordered
 RUN | $T/op | typed | $T | $T | 31
 EXPECT_EXIT | 0 | t
 RUN | $T/op | csell | $T
@@ -2098,7 +2207,7 @@ RUN | $T/op | typed | $T | $T | 10
 EXPECT_EXIT | 0 | t
 RUN | $T/op | csell | $T
 EXPECT_EXIT | 0 | sells-ten
-EXPECT_HAS | state/ledger.txt | CSELL\pNIMB\p | sold
+EXPECT_HAS | state/ledger.txt | \p-10\p | sold
 CASE    | projection-table-ranks-by-share
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -2304,6 +2413,8 @@ RUN | $T/op | buy-25 | $T
 RUN | $T/op | hbuy-3 | $T
 EXPECT_EXIT | 0 | opens-with-just-enough
 RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | kxdivn-100 | $T
+RUN | $T/op | kxdivy | $T
 EXPECT_EXIT | 0 | the-dividend-takes-its-cash
 RUN | $T/op | end-turn | $T
 RUN | $T/mgr | x | $T | once
@@ -2497,24 +2608,25 @@ EXPECT_EXIT | 3 | letters-refused
 RUN | $T/op | tbuy | $T | $T | 999999999
 EXPECT_EXIT | 3 | more-than-exist-refused
 RUN | $T/op | tbuy | $T | $T | 7
+RUN | $T/op | ask-yes | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | held=7 | a-small-order-goes-straight-through
+EXPECT_OUT | held=7 | a-small-order-after-yes
 RUN | $T/op | tbuy | $T | $T | 100
 RUN | $T/op | show | $T
-EXPECT_OUT | report=askbn100 | a-big-order-is-quoted
+EXPECT_OUT | report=okask | a-big-order-is-quoted
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | Public tender offer for 100 shares. | quote-names-the-count
-EXPECT_HAS | state/ui.txt | ay_act=buyn-100 | yes-buys-that-count
-RUN | $T/op | buyn-100 | $T
+EXPECT_HAS | state/ledger.txt | ASK\pbuyn-100 | yes-buys-that-count
+RUN | $T/op | ask-yes | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | held=107 | a-hundred-more-bought
-EXPECT_OUT | report=none | quote-closed
+EXPECT_OUT | report=buy | back-to-the-buy-screen
 RUN | $T/op | tsell | $T | $T | 500
 EXPECT_EXIT | 3 | cannot-sell-more-than-held
 RUN | $T/op | tsell | $T | $T | 100
 RUN | $T/op | show | $T
-EXPECT_OUT | report=asksn100 | sale-is-quoted
-RUN | $T/op | selln-100 | $T
+EXPECT_OUT | report=okask | sale-is-quoted
+RUN | $T/op | ask-yes | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | held=7 | a-hundred-sold
 RUN | $T/op | tborrow | $T | $T | 999999999
@@ -2700,17 +2812,17 @@ APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
 MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | pick-NIMB | $T
-RUN | $T/op | tbuy | $T | $T | 5
+RUN | $T/op | buyn-5 | $T
 RUN | $T/op | pick-KILN | $T
-RUN | $T/op | tbuy | $T | $T | 5
+RUN | $T/op | buyn-5 | $T
 RUN | $T/op | pick-TIDE | $T
-RUN | $T/op | tbuy | $T | $T | 5
+RUN | $T/op | buyn-5 | $T
 RUN | $T/op | pick-MOSS | $T
-RUN | $T/op | tbuy | $T | $T | 5
+RUN | $T/op | buyn-5 | $T
 RUN | $T/op | pick-BRAM | $T
-RUN | $T/op | tbuy | $T | $T | 5
+RUN | $T/op | buyn-5 | $T
 RUN | $T/op | pick-SILT | $T
-RUN | $T/op | tbuy | $T | $T | 5
+RUN | $T/op | buyn-5 | $T
 RUN | $T/op | report-sell | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | n_sl=4 | four-to-a-page
@@ -2818,7 +2930,7 @@ RUN | $T/op | next | $T
 RUN | $T/op | mgt-fire | $T
 RUN | $T/op | events | $T
 EXPECT_OUT_LACKS | (3 times) | another-move-starts-the-count-again
-CASE    | watch-list-of-one-says-so
+CASE    | watch-list-of-one-opens
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
@@ -2827,8 +2939,8 @@ MKDIR   | state
 RUN | $T/op | unwatch | $T
 RUN | $T/op | watch | $T
 RUN | $T/op | watched | $T
-EXPECT_EXIT | 3 | refused-with-a-reason
-EXPECT_OUT | only company on your watch list | says-why
+EXPECT_EXIT | 0 | a-list-of-one-opens-too
+EXPECT_HAS | state/ledger.txt | REPORT\pqsel | as-a-pick-list
 CASE    | stock-symbol-and-go
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -2914,7 +3026,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | report-hist2 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Chart For Prime Interest Rate | the-window-says-which-figure
-EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
@@ -3087,7 +3199,7 @@ MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | indg=Food | starts-with-the-picked-company's-own
-EXPECT_HAS | state/ui.txt | ig_0_name=Banking | the-list-is-in-order
+EXPECT_HAS | state/ui.txt | ig_1_name=Banking | the-list-is-in-order
 RUN | $T/op | indg-Banking | $T
 EXPECT_EXIT | 0 | picks-an-industry
 RUN | $T/op | report-isum | $T
@@ -3127,7 +3239,7 @@ RUN | $T/mgr | x | $T | once
 EXPECT_LACKS | state/ui.txt | room=1000000 | a-company's-own-first
 RUN | $T/op | player | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | room=0.01 M. | then-yours
+EXPECT_HAS | state/ui.txt | room=10,000.00 | then-yours
 
 CASE    | stock-chart-window-like-the-reference
 SCRATCH |
@@ -3173,10 +3285,10 @@ RUN | $T/op | report-profile | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/sheet.txt | Total assets | the-balance-sheet
 EXPECT_HAS | state/sheet.txt | Debt to equity | and-the-ratios
-EXPECT_HAS | state/pop_ui.txt | sh_page=Page 1 of 2 | in-pages
+EXPECT_HAS | state/pop_ui.txt | sh_page=Page 1 of 3 | in-pages
 RUN | $T/op | report-profile+2 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | sh_page=Page 2 of 2 | the-next-page
+EXPECT_HAS | state/pop_ui.txt | sh_page=Page 2 of 3 | the-next-page
 RUN | $T/op | report-research | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | show_shb=1 | research-has-a-buy-button
@@ -3213,8 +3325,8 @@ EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-good0 | pick-a-commodity-first
 RUN | $T/op | report-good0 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | news_0_row=Selected: Crude Oil | it-is-named
-EXPECT_HAS | state/pop_ui.txt | bt_0_a=abuy-0 | then-buy
-EXPECT_HAS | state/pop_ui.txt | bt_1_a=asell-0 | or-sell
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=ask-abuy-0 | then-buy
+EXPECT_HAS | state/pop_ui.txt | bt_1_a=ask-asell-0 | or-sell
 RUN | $T/op | report-hist0 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | tr_act=report-indexf | the-index-opens-its-futures
@@ -3226,7 +3338,7 @@ RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | tr_act=report-good0 | crude-too
 RUN | $T/op | report-hist3 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | tr_act=report-govb | a-bond-chart-opens-the-bond-desk
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-swl | a-bond-chart-opens-the-swaps
 
 CASE    | option-menus-reach-short-selling
 SCRATCH |
@@ -3238,14 +3350,14 @@ MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | report-scall | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | _a=wcall-3 | sell-a-call-short
-EXPECT_HAS | state/pop_ui.txt | _a=opt-cover-call | and-buy-it-back
+EXPECT_HAS | state/pop_ui.txt | _a=report-osc3 | sell-a-call-short
+EXPECT_HAS | state/pop_ui.txt | _a=report-olbc | and-buy-it-back
 RUN | $T/op | report-sput | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | _a=wput-12 | sell-a-put-short
+EXPECT_HAS | state/pop_ui.txt | _a=report-osp12 | sell-a-put-short
 RUN | $T/op | report-bput | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | _a=put-6 | buy-a-put
+EXPECT_HAS | state/pop_ui.txt | _a=report-obp6 | buy-a-put
 
 CASE    | search-with-typed-limits
 SCRATCH |
@@ -3392,7 +3504,7 @@ RUN | $T/op | mcall-stock | $T
 EXPECT_EXIT | 3 | no-call-to-answer
 RUN | $T/op | report-fut3 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | _a=fsell-3 | futures-by-commodity
+EXPECT_HAS | state/pop_ui.txt | _a=ask-fd-x-3-0 | futures-by-commodity
 
 CASE    | margin-call-answered-both-ways
 SCRATCH |
@@ -3516,6 +3628,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | compani
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | new | $T
+RUN | $T/op | buy-25 | $T
 RUN | $T/op | report-manage | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | show_mgc=1 | a-company-has-the-whole-list
@@ -3578,3 +3691,3745 @@ EXPECT_HAS | state/pop_ui.txt | a year, compounded. | and-the-yearly-rate
 RUN | $T/op | report-ahead | $T
 RUN | $T/op | report-off | $T
 EXPECT_EXIT | 0 | closes
+
+CASE    | the-desk-lists-follow-the-active-entity
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | list-portfolio | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | PORTFOLIO FOR Nimbus | the-company-first
+RUN | $T/op | report-off | $T
+RUN | $T/op | list-futures | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=NO FUTURES CONTRACTS FOUND | and-its-contracts
+RUN | $T/op | player | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | list-portfolio | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | PORTFOLIO FOR YOU | then-you
+RUN | $T/op | report-off | $T
+RUN | $T/op | list-options | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | OPTIONS PORTFOLIO FOR YOU | your-options
+
+CASE    | a-company-with-nothing-to-list-offers-yours
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | call-12 | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | list-options | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Do you want to see yours instead? | asked
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-options | yes-shows-yours
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-options | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | CALLS HELD (LONG) | grouped
+EXPECT_HAS | state/sheet.txt | Expires | with-a-date
+EXPECT_HAS | state/sheet.txt | 1/2028 | the-month-it-ends
+EXPECT_HAS | state/sheet.txt | % of | and-the-part-of-the-company
+RUN | $T/op | report-off | $T
+RUN | $T/op | list-futures | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You have none either. | nothing-to-offer
+RUN | $T/op | abuy-1 | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-cophys | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-physical | the-same-for-goods
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-futures | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Do you want to see your physical commodities instead? | no-contracts-but-goods
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-physical | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Total cost | what-the-goods-cost
+EXPECT_HAS | state/pop_ui.txt | _a=report-good1 | a-line-trades-it
+
+CASE    | the-profile-and-credit-of-the-player
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | player | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | PERSONAL FINANCIAL STATEMENT | your-own-statement
+EXPECT_HAS | state/sheet.txt | Stock portfolio | what-you-own
+EXPECT_HAS | state/sheet.txt | Income tax prepaid | and-your-taxes
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-credit | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | CREDIT INFO FOR YOU | your-credit
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | FINANCIAL PROFILE FOR Nimbus | the-company-has-its-own
+
+CASE    | the-profile-of-a-company-has-every-part
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | 52-week high / low | the-years-range
+EXPECT_HAS | state/sheet.txt | 2027 earnings a share | earnings-by-year
+EXPECT_HAS | state/sheet.txt | Price to earnings | the-ratios
+EXPECT_HAS | state/sheet.txt | Return on equity | return
+EXPECT_HAS | state/sheet.txt | Lending bank: | its-bank
+EXPECT_HAS | state/sheet.txt | Unused bank line | its-credit
+EXPECT_HAS | state/sheet.txt | % of sales spent on marketing | its-settings
+EXPECT_HAS | state/sheet.txt | Incorporated in | its-country
+EXPECT_HAS | state/sheet.txt | Tax losses carried | its-tax-losses
+EXPECT_HAS | state/sheet.txt | Next earnings report | the-date
+EXPECT_HAS | state/sheet.txt | FOOTNOTES: | the-notes
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-credit | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | has a credit rating of | the-credit-window
+
+CASE    | the-earnings-report-has-its-paragraphs
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-earnings | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | in the same quarter | a-year-before
+EXPECT_HAS | state/sheet.txt | Year to date | the-year-so-far
+EXPECT_HAS | state/sheet.txt | projected for it. | against-the-projection
+EXPECT_HAS | state/sheet.txt | of sales. Sales are growing | margin-and-sales
+EXPECT_HAS | state/sheet.txt | It now has cash of | and-the-cash
+
+CASE    | the-shareholder-list-names-country-and-controller
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | typed | $T | $T | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | typed | $T | $T | 100
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | cbuy | $T
+RUN | $T/op | cbuy | $T
+RUN | $T/op | cbuy | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-holders | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Incorporated in: United States | the-country
+EXPECT_HAS | state/sheet.txt | CONTROLLED BY: Nimbus Orchard Co (NIMB) | the-full-name
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-mcap | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Controlled by | the-controller-column
+EXPECT_HAS | state/sheet.txt | _P | yours-by-code
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-cash | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Mkt. cap | market-value-beside-the-cash
+
+CASE    | futures-remember-the-contract-price
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | fbuy-1 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-futures | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | 1200.00 | the-price-agreed-not-todays
+RUN | $T/op | fbuy-1 | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-futures | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Gain, loss | the-gain-column
+EXPECT_HAS | state/sheet.txt | 4/2027 | when-it-ends
+EXPECT_HAS | state/pop_ui.txt | _a=report-fut1 | a-line-trades-it
+
+CASE    | a-company-keeps-the-cost-of-its-stock
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | typed | $T | $T | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | typed | $T | $T | 100
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | cbuy | $T
+RUN | $T/op | cbuy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-coport | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | BOND PORTFOLIO | with-a-bond-part
+EXPECT_HAS | state/sheet.txt | 1.99         1.75 | what-it-paid-not-todays-value
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | cw-call-3 | $T
+EXPECT_EXIT | 0 | and-sells-a-call-on-it
+RUN | $T/op | csell | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-coport | $T
+RUN | $T/mgr | x | $T | once
+RUN | $T/op | report-coport | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | 0.98         0.88 | half-sold-leaves-half-the-cost
+RUN | $T/op | list-options | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | CALLS SOLD SHORT | the-options-it-sold
+
+CASE    | a-big-industry-is-projected-whole
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-iproj | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | SALT | the-smallest-too
+EXPECT_HAS | state/sheet.txt | Spent on | with-the-marketing-column
+EXPECT_HAS | state/pop_ui.txt | _a=pick- | each-can-be-picked
+
+CASE    | growth-rates-pick-an-industry
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-growth | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Banking | the-banks-are-listed
+EXPECT_HAS | state/sheet.txt | n/a | without-a-rate
+EXPECT_HAS | state/pop_ui.txt | _a=indg-Mining | a-line-is-a-button
+RUN | $T/op | indg-Mining | $T
+EXPECT_HAS | state/ledger.txt | REPORT\pmarket | back-to-the-general-menu
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-econ | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | National debt | the-debt
+EXPECT_HAS | state/sheet.txt | Your income tax | your-rates
+EXPECT_HAS | state/sheet.txt | par 100 | bond-prices
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-rates | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Consumer loans | loan-rates
+EXPECT_HAS | state/sheet.txt | NOTES: | explained
+
+CASE    | a-stock-chart-has-a-buy-button
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-chart | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_cb=1 | when-you-do-not-control-it
+RUN | $T/op | report-off | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-chart | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_cb=0 | not-when-you-do
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | player | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-chart | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_cb=0 | nor-for-yourself
+
+CASE    | splitting-a-startup-does-not-move-the-index
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 100000000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+APPEND | companies.pdl | \nLIVING | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-50 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | typed | $T | h | 100
+RUN | $T/op | ibuy | $T
+RUN | $T/op | split-2 | $T
+RUN | $T/op | isell | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | worth=97450000 | no-gain-from-a-split
+
+CASE    | a-new-game-owes-you-no-old-advance
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 10000000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-10 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | h | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | worth=9980000 | as-in-a-first-game
+
+CASE    | prepaid-tax-comes-back-before-ruin
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nLIVING | 850000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | prepay | $T
+RUN | $T/op | prepay | $T
+RUN | $T/op | prepay | $T
+RUN | $T/op | prepay | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=150000  | the-refund-pays-the-bill
+
+CASE    | a-new-game-has-no-bankruptcy-notice
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nLIVING | 2000000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=broke | ruined
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=none | gone
+
+CASE    | the-ruined-keep-no-advance
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nLIVING | 1500000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | typed | $T | h | 7000
+RUN | $T/op | advance | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=broke | ruined
+RUN | $T/op | show | $T
+EXPECT_OUT |  worth=0  | nothing-left
+
+CASE    | a-turn-end-shows-todays-shorts
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 5\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | typed | $T | h | 100
+RUN | $T/op | short | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-MOSS | $T
+RUN | $T/op | typed | $T | h | 1
+RUN | $T/op | call-12 | $T
+RUN | $T/op | typed | $T | h | 2
+RUN | $T/op | call-12 | $T
+RUN | $T/op | typed | $T | h | 3
+RUN | $T/op | call-12 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=1009136 | as-after-any-other-press
+
+CASE    | a-renamed-adviser-keeps-its-fund
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 100000000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+APPEND | companies/VOLE/state.txt | \nkind=fund\nadviser=BRAM\n
+RUN | $T/op | new | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | rename | $T | h | Bramble New,BRMX
+RUN | $T/op | afee | $T
+EXPECT_EXIT | 0 | still-the-adviser
+
+CASE    | no-rumors-while-trading-is-halted
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 1\n
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | buy-1 | $T
+RUN | $T/op | rumor | $T
+EXPECT_EXIT | 3 | halted
+
+CASE    | small-dividends-cost-the-company
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+APPEND | companies.pdl | \nLIVING | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | mset-div | $T | h | 0.05
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=166000 | three-years-of-five-cents
+
+CASE    | a-company-pays-the-offer-price-too
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 10000000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | h | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | typed | $T | h | 1000
+RUN | $T/op | cbuy | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | price=870 | the-price-goes-half-way
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=4879690 | paid-nine-thirty-one-each
+
+CASE    | rumors-start-from-none-in-a-new-game
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | price=2328 | first
+RUN | $T/op | new | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | price=2328 | the-same-again
+
+CASE    | a-hex-number-is-not-a-number
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | mset-prod | $T | h | 0x10
+EXPECT_EXIT | 3 | refused
+
+CASE    | an-extra-dividend-reaches-owning-companies
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 50000000\n
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | h | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | typed | $T | h | 200
+RUN | $T/op | cbuy | $T
+RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | kxdivn-100 | $T
+RUN | $T/op | kxdivy | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=4954130 | its-part-came-in
+
+CASE    | computer-players-get-their-dividends
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 1\n
+APPEND | companies.pdl | \nBIDS | 0\n
+APPEND | companies.pdl | \nCASH | 5000000\n
+RUN | $T/op | size-1 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | report-ahead | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | bot-1: net worth 50330.98 | two dollars on two hundred shares
+
+CASE    | a-stock-split-is-not-a-recession
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+APPEND | companies.pdl | \nCASH | 10000000\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | split-4 | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | gdpg=4.4 | as without the split
+
+CASE    | the-ticker-stops-with-the-game
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p0\p1000000\p1\p1\n
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | ticker | $T
+RUN | $T/op | month | $T
+RUN | $T/op | clock | $T | 9000
+RUN | $T/op | clock | $T | 9000
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | ticker=OFF | off at the end
+EXPECT_LACKS | state/ledger.txt | DAY\p12 | no day is written after the end
+
+CASE    | a-chief-executive-without-control-is-replaced
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+APPEND | companies.pdl | \nCASH | 50000000\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | h | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | typed | $T | h | 400
+RUN | $T/op | cbuy | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 0 | elected
+RUN | $T/op | csell | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-news | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | You no longer control TIDE | told first
+EXPECT_LACKS | state/ui.txt | replaced you as chief executive | goes on for a while
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | TIDE has replaced you as chief executive | then it ends
+
+CASE    | an-old-startup-leaves-nothing-in-a-new-game
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | lc_clock.+x
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nBIDS | 0\n
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | newind-Utilities | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | size-10 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | indg=Mining | the miner is a miner again
+
+
+CASE    | player-button-keeps-the-menu
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-misc | $T
+RUN | $T/op | player-menu | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=misc | the-same-menu-stays
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | act_v1=N/A | and-you-are-active
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/op | player-menu | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=player | entity-info-turns-to-yours
+
+CASE    | select-player-closes-the-window
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/op | player | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | report=none | closed
+
+CASE    | chart-does-nothing-for-the-player
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | player | $T
+RUN | $T/op | report-chart | $T
+EXPECT_EXIT | 0 | no-refusal
+RUN | $T/op | show | $T
+EXPECT_OUT | report=none | and-no-chart
+
+CASE    | desk-headlines-are-news-only
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | head_0_row=To begin a new game | how-to-start-before-a-game
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | msg_0_row=Looking at | the-answer-has-its-own-line
+EXPECT_LACKS | state/pop_ui.txt | head_0_row=Looking at | and-is-no-headline
+RUN | $T/op | set-1 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/pop_ui.txt | head_0_row=Setting | nor-is-a-setting
+RUN | $T/op | buy | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | head_0_row=Bought 100 KILN. | a-trade-is
+RUN | $T/op | buy-100 | $T
+RUN | $T/op | buy-100 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_msg=1 | a-refusal-is-a-message
+
+CASE    | view-news-lists-all-the-headlines
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-allnews | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=RECENT NEWS HEADLINES | its-own-window
+EXPECT_HAS | state/pop_ui.txt | tl_7_row=- bot- | more-than-six-of-them
+RUN | $T/op | report-news | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/pop_ui.txt | _row=- bot- | not-in-your-own-news
+
+CASE    | my-news-counts-a-short-position
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | short | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-news | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tl_1_row=- You sell 100 SILT short. | your-own-press-is-about-you
+EXPECT_HAS | state/pop_ui.txt | tl_4_row=- bot-1 bought 100 SILT. | a-stock-you-are-short-is-yours-to-watch
+EXPECT_LACKS | state/pop_ui.txt | =- bot-2 bought 100 VOLE. | others-are-not
+
+CASE    | game-end-leads-to-the-assessment
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | setup-years | $T
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | sh_ok=iq | the-standings-have-an-ok
+EXPECT_HAS | state/pop_ui.txt | pop_title=GAME OVER: FINAL STANDINGS | they-come-by-themselves
+RUN | $T/op | report-iq | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=INVESTMENT I.Q. ASSESSMENT | then-the-assessment
+RUN | $T/op | report-off | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/pop_ui.txt | pop_title=GAME OVER | and-they-do-not-come-back
+RUN | $T/op | save | $T
+EXPECT_EXIT | 3 | too-late-to-save
+EXPECT_OUT | too late to save | says-so
+RUN | $T/op | report-saveas | $T
+EXPECT_EXIT | 3 | nor-under-a-number
+
+CASE    | chart-trade-goes-by-kind
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | report-hist0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | no-index-for-a-bank
+RUN | $T/op | report-hist6 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | no-goods-for-a-bank
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | report-hist0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | an-insurer-may-trade-the-index
+RUN | $T/op | report-hist7 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_tr=0 | but-no-goods
+
+CASE    | rate-charts-lead-to-swaps
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-hist2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-swp | prime
+RUN | $T/op | report-hist4 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-sws | short
+RUN | $T/op | report-swl | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You do not control | says-what-is-missing
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-corps | and-where-to-go
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | swap-l-r | $T
+EXPECT_EXIT | 0 | then-it-can
+RUN | $T/op | report-swp | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=swapx | one-swap-at-a-time
+
+CASE    | ticker-strip-moves-on
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tape=Nimbus Orchard Co (NIMB) 24.50 +0.00 | name-symbol-price-change
+RUN | $T/op | end-turn | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/pop_ui.txt | tape=Nimbus | another-company-leads
+
+CASE    | quotes-list-starts-empty
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=0 | nothing-on-it
+RUN | $T/op | watch | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=1 | then-one
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | watched | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=SELECT FROM THE QUOTES LIST | select-shows-the-list
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=qpick-NIMB | with-names
+RUN | $T/op | qpick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=NIMB | picks-it
+EXPECT_OUT | report=none | and-closes
+
+CASE    | quotes-list-holds-fifteen
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/op | watch | $T
+RUN | $T/op | next | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=15 | all-fifteen-show
+RUN | $T/op | watch | $T
+EXPECT_EXIT | 0 | the-sixteenth-asks
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=THE QUOTES LIST IS FULL | which-to-drop
+RUN | $T/op | qswap-NIMB | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=15 | still-fifteen
+EXPECT_LACKS | state/pop_ui.txt | bt_0_a=qswap | closed
+RUN | $T/op | unwatch | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=CLEAR THE QUOTES LIST? | clearing-many-asks
+RUN | $T/op | unwatch-yes | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=0 | then-clears
+
+CASE    | autoadd-leaves-out-what-you-removed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | set-8 | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=1 | added-by-itself
+RUN | $T/op | watch | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=1 | tide-stays-off
+RUN | $T/op | watch | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=2 | until-you-add-it-back
+
+CASE    | autoadd-in-an-old-game-is-unchanged
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+WRITE | state/ledger.txt | NEW\p10\p2\nSET\p8\p1\nPICK\pTIDE\nWATCH\pTIDE\nPICK\pKILN\nPICK\pTIDE\n
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=2 | added-again-as-before
+
+CASE    | fill-takes-short-stock-too
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | short | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | fill | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_quotes=1 | the-one-you-are-short-in
+EXPECT_HAS | state/pop_ui.txt | quo_0_name=Tidewater | is-it
+
+CASE    | select-last-company
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | prev_tick=Last | nothing-before
+EXPECT_HAS | state/pop_ui.txt | prev_c=gone | greyed
+RUN | $T/op | no-last | $T
+EXPECT_EXIT | 3 | and-harmless
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | prev_act=pick-KILN | the-one-before
+RUN | $T/op | player | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | prev_act=pick-TIDE | while-you-are-active-the-last-one
+
+CASE    | bottom-row-goes-by-menu
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-market | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | nv_a=report-azm | select-corp-on-general
+RUN | $T/op | report-entity | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | nv_a=report-aze | and-on-entity-info
+RUN | $T/op | report-trade | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | nv_a=report-corps | my-corps-on-the-others
+
+CASE    | entity-info-goes-by-kind
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_ep=1 | a-company-has-a-projection
+EXPECT_HAS | state/pop_ui.txt | show_el=0 | and-no-loans
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_ep=0 | an-insurer-has-none
+EXPECT_HAS | state/pop_ui.txt | show_ec=0 | nor-goods
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | report-entity | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_el=1 | a-bank-lists-its-loans
+
+CASE    | balance-sheet-unit-fits-the-money
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bal_unit=Dollars | small
+EXPECT_HAS | state/pop_ui.txt | m_cash=10,000.00 | to-the-cent
+
+CASE    | balance-sheet-in-millions
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND  | companies.pdl | CASH | 50000000000
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bal_unit=Millions | large
+EXPECT_HAS | state/pop_ui.txt | m_cash=500.00 | in-millions
+
+CASE    | typed-new-game-values
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | tsucash | $T | . | 250000
+EXPECT_EXIT | 0 | cash
+RUN | $T/op | tsuyears | $T | . | 7
+EXPECT_EXIT | 0 | years
+RUN | $T/op | tsuyears | $T | . | 101
+EXPECT_EXIT | 3 | not-over-a-hundred
+RUN | $T/op | tsucash | $T | . | 999
+EXPECT_EXIT | 3 | nor-under-a-thousand
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | GAME\p-1\p25000000\p7 | both-reach-the-game
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=25000000 | and-hold
+
+CASE    | misc-menu-goes-by-entity
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-misc | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mt=0 | no-splits-without-control
+EXPECT_HAS | state/pop_ui.txt | show_ma=0 | no-advance-by-a-company
+EXPECT_HAS | state/pop_ui.txt | mi_bor=report-borrow | your-own-loan
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mt=1 | control-brings-them
+EXPECT_HAS | state/pop_ui.txt | mi_bor=report-coborrow | and-its-own-loan
+RUN | $T/op | player | $T
+RUN | $T/op | report-misc | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_ma=1 | advances-are-yours
+
+CASE    | no-loans-for-your-bank
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-misc | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mb=0 | it-borrows-by-itself
+RUN | $T/op | cob-50 | $T
+EXPECT_EXIT | 3 | refused-too
+
+CASE    | typed-split
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-dosplit | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bx_a=tsplit | a-box
+RUN | $T/op | tsplit | $T | . | 11
+EXPECT_EXIT | 3 | at-most-ten
+RUN | $T/op | tsplit | $T | . | 6
+EXPECT_EXIT | 0 | six-for-one
+EXPECT_HAS | state/ledger.txt | SPLIT\pNIMB\p6 | as-typed
+RUN | $T/op | trsplit | $T | . | 3
+EXPECT_EXIT | 0 | three-to-one
+EXPECT_HAS | state/ledger.txt | SPLIT\pNIMB\p-3 | as-typed-back
+
+CASE    | save-over-a-number-asks
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | saveas-7 | $T
+EXPECT_EXIT | 0 | free-number
+RUN | $T/op | buy | $T
+RUN | $T/op | saveas-7 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=REPLACE SAVED GAME? | asks
+EXPECT_LACKS | state/saves/game7.txt | BUY | nothing-written-yet
+RUN | $T/op | saveasy-7 | $T
+EXPECT_HAS | state/saves/game7.txt | BUY | then-written
+RUN | $T/op | show | $T
+EXPECT_OUT | report=none | closed
+
+CASE    | high-score-needs-a-finished-game
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | new | $T
+RUN | $T/op | report-highscore | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | No score yet | a-game-left-early-does-not-count
+
+CASE    | high-score-not-below-the-start
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | setup-years | $T
+RUN | $T/op | new | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | new | $T
+RUN | $T/op | report-highscore | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | No score yet | a-loss-is-no-score
+
+CASE    | select-corp-by-name
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-azx | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bx_a=lookup | a-box-for-a-symbol
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-azxl | letters
+RUN | $T/op | lookup | $T | . | kiln
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=KILN | a-symbol-selects
+EXPECT_OUT | report=none | and-closes
+RUN | $T/op | report-azm | $T
+RUN | $T/op | lookup | $T | . | Tidew
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=TIDE | so-do-first-letters
+EXPECT_OUT | report=market | back-to-the-menu
+RUN | $T/op | report-azxi | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-azxi | by-industry
+RUN | $T/op | lookup | $T | . | zzz
+EXPECT_EXIT | 3 | nothing-found
+RUN | $T/op | report-azxlt | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_l=Tidewater Lantern Lines (TIDE) | names-on-the-buttons
+RUN | $T/op | sel-TIDE | $T
+EXPECT_EXIT | 0 | pressed
+
+CASE    | market-value-is-one-row
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | flim-4 | $T | . | 2000-90000
+EXPECT_EXIT | 0 | typed-together
+EXPECT_HAS | state/ledger.txt | FLIM\p4\p2000 | least
+EXPECT_HAS | state/ledger.txt | FLIM\p8\p90000 | most
+RUN | $T/op | report-search | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Min/Max Market Value (dollars) | one-row
+EXPECT_HAS | state/pop_ui.txt | sr_4_v=2000-90000 | both-in-it
+EXPECT_HAS | state/pop_ui.txt | n_sr=13 | one-less
+RUN | $T/op | flim-4 | $T | . | 9-5
+EXPECT_EXIT | 3 | wrong-way-round
+
+CASE    | my-corporations-by-name
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-corps | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tl_4_p=KILN | k-before-n
+EXPECT_HAS | state/pop_ui.txt | tl_5_p=NIMB | then-n
+
+CASE    | words-like-the-reference
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Next Earnings Release Date:  | earnings-line
+RUN | $T/op | report-hist1 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=Last: 10,000.00 | commas
+RUN | $T/op | set-7 | $T
+RUN | $T/op | report-chart | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | pop_title=FIVE-YEAR MONTHLY STOCK CHART FOR Nimbus | large-chart
+EXPECT_HAS | state/pop_ui.txt | news_title=Last price for NIMB: 24.50 | last-price
+RUN | $T/op | report-speed | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_1_a=report-off | ok-closes
+
+CASE    | industry-list-first-row
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | indg-Banking | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | indg=Banking | chosen
+EXPECT_HAS | state/pop_ui.txt | ig_0_name=SELECT INDUSTRY | first-row
+RUN | $T/op | indg-SELECT INDUSTRY | $T
+EXPECT_EXIT | 0 | can-be-chosen
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | indg=Food | back-to-its-own
+
+CASE    | stock-index-splits-when-high
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND  | companies.pdl | GROW | 400
+WRITE | state/ledger.txt | NEW\p1\p3\nTICK\p1\nTICK\p2\nTICK\p3\nTICK\p4\nTICK\p5\nTICK\p6\nTICK\p7\nTICK\p8\nTICK\p9\nTICK\p10\nTICK\p11\nTICK\p12\nTICK\p13\nTICK\p14\nTICK\p15\nTICK\p16\nTICK\p17\nTICK\p18\nTICK\p19\nTICK\p20\nTICK\p21\nTICK\p22\nTICK\p23\nTICK\p24\nTICK\p25\nTICK\p26\nTICK\p27\nTICK\p28\nTICK\p29\nTICK\p30\n
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The stock index is split 5 for 1. | said-in-the-news
+EXPECT_LACKS | state/pop_ui.txt | sindex=186 | not-the-raw-level
+
+CASE    | stock-index-old-game-does-not-split
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND  | companies.pdl | GROW | 400
+WRITE | state/ledger.txt | NEW\p1\p2\nTICK\p1\nTICK\p2\nTICK\p3\nTICK\p4\nTICK\p5\nTICK\p6\nTICK\p7\nTICK\p8\nTICK\p9\nTICK\p10\nTICK\p11\nTICK\p12\nTICK\p13\nTICK\p14\nTICK\p15\nTICK\p16\nTICK\p17\nTICK\p18\nTICK\p19\nTICK\p20\nTICK\p21\nTICK\p22\nTICK\p23\nTICK\p24\nTICK\p25\nTICK\p26\nTICK\p27\nTICK\p28\nTICK\p29\nTICK\p30\n
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/pop_ui.txt | index is split | as-before
+
+CASE    | stock-index-reverse-split
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND  | companies.pdl | BOTS | 0
+RUN | $T/op | size-1 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+APPEND | state/ledger.txt | XDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\nXDIV\pNIMB\p100\n
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | reverse split 1 for 5 | under-200
+
+CASE    | file-open-is-grey-in-a-game
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/pop_ui.txt | og_c=gone | open-at-the-start
+RUN | $T/op | file-open | $T
+EXPECT_EXIT | 0 | opens
+RUN | $T/op | buy | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | og_c=gone | grey-once-you-play
+RUN | $T/op | file-open | $T
+EXPECT_EXIT | 3 | refused
+EXPECT_OUT | Press Restart first | says-how
+RUN | $T/op | report-opengame | $T
+EXPECT_EXIT | 0 | restart-still-offers-it
+
+CASE    | a-long-name-stays-on-one-line
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | rename | $T | . | The Very Long Named Orchard Company Of Us, NIMB
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | act_0=The Very Long Named Orchard | cut-at-a-word
+EXPECT_LACKS | state/pop_ui.txt | act_0=The Very Long Named Orchard Company | so-it-clears-the-symbol-box
+
+CASE    | a-company-borrows-and-repays
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | cob-50 | $T
+EXPECT_EXIT | 3 | not-without-control
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash= | cash-shown
+RUN | $T/op | tcob | $T | . | 500
+EXPECT_EXIT | 0 | five-hundred
+EXPECT_HAS | state/ledger.txt | COBOR\pNIMB\p50000 | its-own-row
+RUN | $T/op | show | $T
+EXPECT_OUT | debt=0  | not-your-debt
+RUN | $T/op | tcob | $T | . | 999999999
+EXPECT_EXIT | 3 | within-its-line
+RUN | $T/op | report-corepay | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | It has drawn 500.00. | owed
+RUN | $T/op | tcor | $T | . | 200
+RUN | $T/op | report-coborrow | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | It has drawn 300.00. | less-what-was-repaid
+RUN | $T/op | month | $T
+RUN | $T/op | report-corepay | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | It has drawn 300.00. | interest-is-paid-from-its-cash
+RUN | $T/op | cor-100 | $T
+EXPECT_EXIT | 0 | and-the-rest
+RUN | $T/op | cor-100 | $T
+EXPECT_EXIT | 3 | nothing-left
+
+CASE    | early-repayment-costs-at-level-three
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | setup-level | $T
+RUN | $T/op | setup-level | $T
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | tcob | $T | . | 500
+RUN | $T/op | report-corepay | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Paying early costs 2% | said-first
+RUN | $T/op | tcor | $T | . | 100
+EXPECT_EXIT | 0 | repays
+
+# ---- trades that ask first, and their rules (dsr_trade.h, 2026-12-29) ----
+CASE    | a-buy-borrows-what-cash-lacks
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | tbuy | $T | $T | 400
+RUN | $T/op | ask-yes | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=400 | bought
+EXPECT_OUT | debt=108576 | the-rest-is-borrowed
+CASE    | futures-margin-is-asked-for-every-contract
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | typed | $T | $T | 100
+RUN | $T/op | ask-fd-l-0-0 | $T
+EXPECT_EXIT | 3 | too-many-for-the-cash
+EXPECT_HAS | state/ledger.txt | REFUSED\pYour cash carries at most | says-how-many
+RUN | $T/op | typed | $T | $T | 5
+RUN | $T/op | ask-fd-l-0-0 | $T
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | FUT\p0\p5\p | five-are-bought
+RUN | $T/op | typed | $T | $T | 100
+RUN | $T/op | ibuy | $T
+EXPECT_EXIT | 3 | index-contracts-too
+CASE    | exercising-a-call-buys-the-stock
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | on-bc-6-1960 | $T
+EXPECT_HAS | state/ledger.txt | OPTN\pNIMB\pC\p6\p1960\p | below-the-market-at-a-strike-of-choice
+RUN | $T/op | report-olec | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-oqe0 | the-position-is-listed
+RUN | $T/op | ask-ox-e-0-20 | $T
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | OPTE\p0\p20 | a-part-of-it
+RUN | $T/op | show | $T
+EXPECT_OUT | held=20 | stock-is-delivered
+CASE    | short-selling-rules
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | shortn-10 | $T
+EXPECT_EXIT | 3 | not-while-you-own-it
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | shortn-10 | $T
+EXPECT_EXIT | 0 | short-of-another
+RUN | $T/op | buyn-5 | $T
+EXPECT_EXIT | 3 | no-buy-before-you-cover
+RUN | $T/op | covern-10 | $T
+EXPECT_EXIT | 0 | covers
+RUN | $T/op | buyn-5 | $T
+EXPECT_EXIT | 0 | then-buys
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | shortn-10 | $T
+EXPECT_EXIT | 3 | not-your-own-company
+CASE    | a-tender-offer-counts-what-you-hold
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy-5 | $T
+EXPECT_HAS | state/ledger.txt | TBUY\pNIMB\p50\p2475 | a-small-push
+RUN | $T/op | ask-buy-5 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Public tender offer for 50 shares. | the-second-is-an-offer
+EXPECT_HAS | state/pop_ui.txt | You and your companies would hold over 5%. | and-says-why
+RUN | $T/op | ask-no | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=50 | no-buys-nothing
+CASE    | short-and-cover-windows
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-short | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The most you can sell short now: 200 shares. | the-most
+EXPECT_HAS | state/pop_ui.txt | bx_a=tshort | a-box
+RUN | $T/op | tshort | $T | $T | 201
+EXPECT_EXIT | 3 | over-it-is-refused
+RUN | $T/op | tshort | $T | $T | 30
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Are you sure? | asks
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | SHORT\pNIMB\p30 | sold-short
+RUN | $T/op | report-cover | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You are short 30 shares. | the-cover-window
+RUN | $T/op | tcover | $T | $T | 10
+RUN | $T/op | ask-yes | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | short=20 | covers-a-part
+CASE    | a-company-buys-and-sells-for-itself
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | report-buy | $T
+EXPECT_HAS | state/ledger.txt | REPORT\pcobuy | its-own-window
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bx_a=csym | asks-for-the-symbol
+RUN | $T/op | csym | $T | $T | KILN
+RUN | $T/op | tcobuy | $T | $T | 20
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | CTRD\pNIMB\pKILN\p20\p | with-its-own-cash
+RUN | $T/op | show | $T
+EXPECT_OUT | held=250 | yours-is-unchanged
+RUN | $T/op | report-sell | $T
+RUN | $T/op | csel-KILN | $T
+RUN | $T/op | ask-cos-100 | $T
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | CTRD\pNIMB\pKILN\p-20\p | and-sells
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | report-buy | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | show_by=1 | another-company-you-buy-yourself
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-buy | $T
+RUN | $T/op | buy-self | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | show_by=1 | and-this-one-when-you-say-so
+CASE    | company-rows-only-for-a-company
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-trade | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_bc=1 | shown-for-a-company
+RUN | $T/op | player | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-trade | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_bc=0 | hidden-for-the-player
+EXPECT_HAS | state/pop_ui.txt | show_bs=1 | the-rest-stays
+CASE    | options-have-months-strikes-and-limits
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-bcall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_5_a=report-obc24 | two-years
+RUN | $T/op | report-obc24 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=ask-on-bc-24-1960 | strikes
+RUN | $T/op | ask-on-bc-24-1960 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Strike price 19.60. | confirmed-first
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | OPTN\pNIMB\pC\p24\p1960\p | bought
+RUN | $T/op | opt-sell-put | $T
+EXPECT_EXIT | 3 | none-of-those
+EXPECT_HAS | state/ledger.txt | REFUSED\pYou own no put options on NIMB. | says-so
+CASE    | no-options-on-a-stock-under-five
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCOMPANY | DEEP\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-DEEP | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | call-3 | $T
+EXPECT_EXIT | 3 | no-calls
+RUN | $T/op | wcall-3 | $T
+EXPECT_EXIT | 3 | none-written
+RUN | $T/op | shortn-10 | $T
+EXPECT_EXIT | 3 | nor-sold-short
+CASE    | borrowing-with-the-sweep-on-asks
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | sweep | $T
+RUN | $T/op | borrow-100 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=ask-off | three-answers
+EXPECT_HAS | state/pop_ui.txt | bt_2_a=ask-no | cancel-too
+RUN | $T/op | ask-off | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | debt=1000000 | borrowed-with-the-sweep-off
+CASE    | trades-that-could-do-nothing-say-why
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 500000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | bond-sell | $T
+EXPECT_EXIT | 3 | no-bonds-at-all
+RUN | $T/op | typed | $T | $T | 2000
+RUN | $T/op | fin-contrib | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | loan-s-1 | $T
+RUN | $T/op | kloann-100 | $T
+RUN | $T/op | loan-s-1 | $T
+EXPECT_EXIT | 3 | no-loans-left
+RUN | $T/op | loan-b-1 | $T
+RUN | $T/op | kloann-100 | $T
+RUN | $T/op | loan-b-1 | $T
+EXPECT_EXIT | 3 | at-the-limit
+CASE    | selling-tells-the-tax
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buyn-50 | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | contrib | $T
+RUN | $T/op | ask-selln-20 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | A loss of | the-loss
+RUN | $T/op | ask-no | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=50 | kept
+CASE    | goods-ask-first-and-bonds-name-their-year
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | ask-abuy-1 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Go ahead? | asked
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | ABUY\p1\p | bought
+RUN | $T/op | report-govb | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Long Government Bond of 2055: 100.00 for 100 of par | year-and-price-of-par
+EXPECT_HAS | state/pop_ui.txt | Buy the Short Bond of 2035 | on-the-buttons
+CASE    | futures-desk-has-four-ways-and-a-month
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-fut2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Cover Short | cover
+EXPECT_HAS | state/pop_ui.txt | Sell Short | short
+EXPECT_HAS | state/pop_ui.txt | Contract month: Mar 2027. | month
+RUN | $T/op | report-fut2m1 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Contract month: Jun 2027. | the-next
+RUN | $T/op | fd-x-2-0 | $T
+EXPECT_EXIT | 3 | none-to-sell
+RUN | $T/op | fd-c-2-0 | $T
+EXPECT_EXIT | 3 | none-to-cover
+RUN | $T/op | fd-s-2-1 | $T
+EXPECT_HAS | state/ledger.txt | FUTM\p2\p-1\p | sold-short-for-june
+RUN | $T/op | nophys | $T
+EXPECT_EXIT | 3 | no-shorts-of-goods-in-store
+CASE    | a-later-future-outlives-the-quarter
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 100000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | fd-l-2-0 | $T
+RUN | $T/op | fd-l-2-1 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-fut2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You hold: long 1 contract. | june-is-now-the-near-one
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-fut2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You hold: 0 contracts. | and-ends-in-june
+CASE    | index-futures-end-with-the-quarter
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 100000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | ibuy | $T
+RUN | $T/op | report-indexf | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You hold: long 1 | held
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-indexf | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You hold: 0 contracts. | settled
+CASE    | an-old-game-keeps-its-index-futures
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 100000000\n
+MKDIR   | state
+WRITE | state/ledger.txt | NEW\p10\p2\n
+RUN | $T/op | ibuy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-indexf | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You hold: long 1 | still-held
+CASE    | futures-limits
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 900000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | typed | $T | $T | 100
+RUN | $T/op | fbuy-2 | $T
+RUN | $T/op | fbuy-2 | $T
+RUN | $T/op | fbuy-2 | $T
+RUN | $T/op | fbuy-2 | $T
+RUN | $T/op | fbuy-2 | $T
+EXPECT_EXIT | 0 | five-hundred
+RUN | $T/op | typed | $T | $T | 1
+RUN | $T/op | fbuy-2 | $T
+EXPECT_EXIT | 3 | no-more-in-one-commodity
+CASE    | a-swap-is-offered-first
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | report-swform | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_5_a=ask-swn-p-r-2-1-1 | the-form
+RUN | $T/op | swf-4 | $T
+RUN | $T/op | swf-4 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_5_a=ask-swn-p-r-2-1-3 | three-years
+RUN | $T/op | ask-swn-p-r-2-1-3 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Accept the Offer | the-answer
+RUN | $T/op | ask-yes | $T
+EXPECT_HAS | state/ledger.txt | SWAPN\pNIMB\pp\p1\p2600000\p700\p3\p36 | signed
+RUN | $T/op | swn-p-r-2-1-3 | $T
+EXPECT_EXIT | 3 | one-at-a-time
+CASE    | prepaid-tax-has-an-amount-and-a-cap
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-ptax | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You can prepay up to 2000.00 now: | a-fifth-of-worth
+RUN | $T/op | tptax | $T | $T | 2001
+EXPECT_EXIT | 3 | over-it-is-refused
+RUN | $T/op | tptax | $T | $T | 300
+EXPECT_HAS | state/ledger.txt | PTAX\p30000 | as-typed
+RUN | $T/op | show | $T
+EXPECT_OUT | prepaid=30000 | counted
+CASE    | fund-shares-cost-one-percent-over
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCOMPANY | CMKT\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-CMKT | $T
+RUN | $T/op | ask-buy-25 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Your price | quoted
+EXPECT_LACKS | state/pop_ui.txt | Public tender | no-tender
+EXPECT_HAS | state/pop_ui.txt | No tender offer is needed. | and-says-so
+RUN | $T/op | ask-yes | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=250 | bought
+CASE    | buying-big-and-selling-small-makes-no-money
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | buyn-60 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-10 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | selln-50 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=0 | all-sold
+EXPECT_OUT | worth=86 | and-worth-less-than-at-the-start
+CASE    | huge-orders-do-something-or-say-no
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 1000000000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | amount | $T
+RUN | $T/op | abuy-4 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=596000000000 | a-billion-units-bought
+CASE    | no-tax-on-a-huge-loss
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 70000000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | typed | $T | $T | 173267200
+RUN | $T/op | abuy-4 | $T
+RUN | $T/op | asell-4 | $T
+RUN | $T/op | events | $T
+EXPECT_OUT |  cg=0  | a-loss-is-not-a-gain
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | prepaid=0 | nothing-prepaid
+CASE    | a-part-under-one-share
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buyn-3 | $T
+RUN | $T/op | sell-25 | $T
+EXPECT_EXIT | 3 | refused
+EXPECT_HAS | state/ledger.txt | REFUSED\pThat part of your 3 shares is less than one share. | says-why
+CASE    | a-short-pays-the-dividend
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 100000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | mset-div | $T | $T | 2.4
+RUN | $T/op | sell-100 | $T
+RUN | $T/op | short | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=99914513 | price-move-and-twenty-a-share
+CASE    | control-buys-back-your-short
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nCASH | 500000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | shortn-20 | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | report-buy | $T
+RUN | $T/op | csym | $T | $T | KILN
+RUN | $T/op | cobn-250 | $T
+EXPECT_EXIT | 0 | your-company-buys-a-quarter
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | short=0 | bought-back
+
+
+# running companies: amounts asked first, money paid by whoever is active (2026-12-29)
+
+CASE    | an-extra-dividend-is-a-typed-sum-within-the-cash
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | fin-xdiv | $T
+EXPECT_EXIT | 0 | asks-first
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The most: 220.00 | names-the-most
+RUN | $T/op | kxdivn | $T | $T | 221
+EXPECT_EXIT | 3 | not-past-its-cash
+RUN | $T/op | kxdivn | $T | $T | 100
+EXPECT_EXIT | 0 | takes-the-sum
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Your part: 50.00. | says-your-part
+RUN | $T/op | kxdivy | $T
+EXPECT_EXIT | 0 | pays
+EXPECT_HAS | state/ledger.txt | XDIVT\pKILN\p10000 | the-row
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=12800 | the-company-paid-it
+RUN | $T/op | fin-xdiv | $T
+EXPECT_EXIT | 3 | one-a-year
+
+CASE    | a-dividend-is-bounded-by-price-earnings-and-cash
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | mset-div | $T | $T | 10
+EXPECT_EXIT | 3 | ten-a-share-is-refused
+RUN | $T/op | report-setdiv | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Range: 0 to 0.58 | the-range-is-its-own
+RUN | $T/op | mset-div | $T | $T | 0.5
+EXPECT_EXIT | 0 | within-it
+
+CASE    | a-startup-cannot-pay-its-owner-for-ever
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | player | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | mset-div | $T | $T | 10
+EXPECT_EXIT | 3 | not-more-than-it-can-pay
+RUN | $T/op | mset-div | $T | $T | 0.1
+EXPECT_EXIT | 0 | a-small-one-is-fine
+
+CASE    | a-company-stops-a-dividend-it-has-no-cash-for
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | mset-div | $T | $T | 0.5
+EXPECT_EXIT | 0 | set
+RUN | $T/op | fin-xdiv | $T
+RUN | $T/op | kxdivn-100 | $T
+RUN | $T/op | kxdivy | $T
+APPEND | state/ledger.txt | MGT\pKILN\pdiv\p1000\n
+RUN | $T/op | month | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | div=0.00 | stopped
+EXPECT_HAS | state/ui.txt | has not the cash for its dividend | said
+
+CASE    | an-old-game-keeps-the-old-dividend-rule
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+WRITE | state/ledger.txt | NEW\p10\p2\n
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+APPEND | state/ledger.txt | MGT\pKILN\pdiv\p1000\n
+RUN | $T/op | month | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | div=10.00 | still-paid
+
+CASE    | business-assets-are-paid-for-by-the-buyer
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | player | $T
+RUN | $T/op | newind-Mining | $T
+RUN | $T/op | newcap | $T | $T | 10000
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | buy-assets | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | SILT: up to 1837.05 | lists-its-own-industry
+RUN | $T/op | kass-NIMB | $T
+EXPECT_EXIT | 3 | not-another-industry
+RUN | $T/op | kass-SILT | $T
+RUN | $T/op | kassn | $T | $T | 99999999
+EXPECT_EXIT | 3 | a-tenth-at-most
+RUN | $T/op | kassn | $T | $T | 900
+RUN | $T/op | kassy | $T
+EXPECT_EXIT | 0 | bought
+EXPECT_HAS | state/ledger.txt | ASSETB\pNEW1\pSILT\p90000 | the-row
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=814500 | paid-95-percent
+RUN | $T/op | buy-assets | $T
+EXPECT_EXIT | 3 | one-deal-a-month
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=124700 | the-seller-has-the-money
+
+CASE    | a-liquidation-settles-bonds-and-pays-every-holder
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | typed | $T | $T | 100
+RUN | $T/op | cbuy | $T
+EXPECT_EXIT | 0 | a-company-buys-kiln
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | typed | $T | $T | 1000
+RUN | $T/op | fin-bonds | $T
+RUN | $T/op | kbonn | $T | $T | 4000
+RUN | $T/op | kbony-0 | $T
+RUN | $T/op | bond-buy | $T
+EXPECT_EXIT | 0 | you-hold-its-bonds
+RUN | $T/op | report-liquidate | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | its debts are paid | explained
+RUN | $T/op | fin-liquidate | $T
+EXPECT_EXIT | 0 | closed
+RUN | $T/op | bond-sell | $T
+EXPECT_EXIT | 3 | no-bonds-of-a-dead-company
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buyn-1000 | $T
+EXPECT_EXIT | 0 | its-stock-is-back-on-the-market
+
+CASE    | a-liquidated-subsidiary-pays-its-parent
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | typed | $T | $T | 200
+RUN | $T/op | cbuy | $T
+EXPECT_EXIT | 0 | nimb-buys
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=75574 | spent
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | fin-liquidate | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=194974 | paid-out
+
+CASE    | puts-end-at-the-pay-out-price
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | put-12 | $T
+RUN | $T/op | fin-liquidate | $T
+RUN | $T/op | opt-exercise-put | $T
+EXPECT_EXIT | 3 | no-puts-on-a-dead-company
+
+CASE    | a-new-company-cannot-sell-to-the-public
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | player | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T | $T | Zed Works, ZED
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | sell-25 | $T
+EXPECT_EXIT | 3 | not-listed
+RUN | $T/op | tsell | $T | $T | 100
+EXPECT_EXIT | 3 | nor-typed
+RUN | $T/op | sale-stock | $T
+EXPECT_EXIT | 3 | nor-offered
+RUN | $T/op | offer-ipo | $T
+EXPECT_EXIT | 3 | too-new-for-the-public
+RUN | $T/op | offer-out | $T
+RUN | $T/op | koffn-100 | $T
+RUN | $T/op | koffy | $T
+EXPECT_EXIT | 0 | a-private-buyer
+RUN | $T/op | sell-25 | $T
+EXPECT_EXIT | 0 | then-there-is-a-market
+
+CASE    | a-good-loan-cannot-be-called
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | nl-C-TIDE | $T
+EXPECT_EXIT | 3 | rated-too-well
+RUN | $T/op | nl-C-MOSS | $T
+EXPECT_EXIT | 0 | asks-how-much
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | 1 to 50 | the-range
+RUN | $T/op | kcalln | $T | $T | 60
+EXPECT_EXIT | 3 | half-at-most
+RUN | $T/op | kcalln | $T | $T | 10%
+EXPECT_EXIT | 0 | called
+EXPECT_HAS | state/ledger.txt | NLCALL\pHOLW\pMOSS\p10 | the-row
+
+CASE    | a-poor-loan-sells-under-its-face
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | nl-S-MOSS | $T
+RUN | $T/op | nl-S-TIDE | $T
+RUN | $T/op | report-lbuy | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | offer 2833.60 | at-92-percent
+
+CASE    | all-rivals-loans-are-frozen-at-once
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | lfrz-0 | $T
+EXPECT_EXIT | 3 | none-frozen
+RUN | $T/op | lfrz-1 | $T
+EXPECT_EXIT | 0 | frozen
+RUN | $T/op | lfrz-1 | $T
+EXPECT_EXIT | 3 | all-frozen
+RUN | $T/op | lfrz-0 | $T
+EXPECT_EXIT | 0 | thawed
+
+CASE    | management-choices-need-control
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mgc=0 | only-elect-and-resign
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | TIDE is not controlled by you | said
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mgc=1 | with-control
+
+CASE    | your-own-menu-has-no-earnings-buttons
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | report-other | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_oc=1 | the-company-has-them
+RUN | $T/op | player | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_oc=0 | you-do-not
+
+CASE    | a-company-starts-and-funds-its-own-subsidiary
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | report-newco | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB can start a new company | says-who-pays
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | symbol NEW1 | offers-a-name
+RUN | $T/op | newname | $T
+RUN | $T/op | report-newdone | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Your company owns 100% | owned
+EXPECT_HAS | state/ledger.txt | START2\pNIMB\p200000\p0\pFood\pNEW1\p | the-row
+RUN | $T/op | show | $T
+EXPECT_OUT | held=0 | not-yours
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=60000 | it-paid
+RUN | $T/op | fin-contrib | $T
+RUN | $T/op | kcon-NEW1 | $T
+RUN | $T/op | kconw-2 | $T
+RUN | $T/op | kconn | $T | $T | 1000
+RUN | $T/op | kcony | $T
+EXPECT_EXIT | 0 | gives-assets
+EXPECT_HAS | state/ledger.txt | CONTR2\pNIMB\pNEW1\pA\p100000 | the-gift
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | fin-contrib | $T
+EXPECT_EXIT | 3 | nothing-wholly-owned
+
+CASE    | a-holding-company-takes-the-industry-it-buys-into
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | player | $T
+RUN | $T/op | newind-Holding Company | $T
+EXPECT_EXIT | 0 | on-the-list
+RUN | $T/op | newcap | $T | $T | 10000
+RUN | $T/op | newname | $T | $T | Oak Trust, OAK
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=950000 | costs-stop-at-500
+RUN | $T/op | buy-assets | $T
+RUN | $T/op | kass-KILN | $T
+RUN | $T/op | kassn-50 | $T
+RUN | $T/op | kassy | $T
+EXPECT_EXIT | 0 | buys-anywhere
+RUN | $T/op | report-newdone | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Industry: Household goods | joins-it
+
+CASE    | a-company-changes-its-own-bank
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | change-bank | $T
+EXPECT_EXIT | 3 | one-bank-only
+RUN | $T/op | player | $T
+RUN | $T/op | newind-Banking | $T
+RUN | $T/op | newcap | $T | $T | 100000
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | change-bank | $T
+RUN | $T/op | bank-NEW1 | $T
+EXPECT_EXIT | 0 | moves
+EXPECT_HAS | state/ledger.txt | COLEND\pNIMB\pNEW1 | the-company-moves
+RUN | $T/op | change-bank | $T
+RUN | $T/op | bank-NEW1 | $T
+EXPECT_EXIT | 3 | there-already
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | pick-NEW1 | $T
+RUN | $T/op | fin-xdiv | $T
+EXPECT_EXIT | 0 | t
+
+CASE    | a-suit-is-filed-once-by-whoever-is-active
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuitsym | $T | $T | tide
+RUN | $T/op | ksuitn-1 | $T
+RUN | $T/op | ksuity | $T
+EXPECT_EXIT | 0 | the-company-sues
+EXPECT_HAS | state/ledger.txt | SUE2\pNIMB\pTIDE\p100000 | the-row
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=160000 | it-paid
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+EXPECT_EXIT | 3 | still-in-court
+RUN | $T/op | player | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+EXPECT_EXIT | 0 | you-may-sue-too
+RUN | $T/op | ksuit-NIMB | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You control Nimbus | warns-about-your-own
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+EXPECT_EXIT | 0 | three-months-later
+
+CASE    | a-suit-uses-a-transaction
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\nMOVES | 5\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-NIMB | $T
+RUN | $T/op | ksuitn-1 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | ksuit-KILN | $T
+RUN | $T/op | ksuitn-1 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | moves_left=3 | two-used
+
+CASE    | rumors-need-a-company-that-can-fall
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-KILN | $T
+EXPECT_EXIT | 0 | t
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You control Kettle | warns-about-your-own
+RUN | $T/op | krumy | $T
+EXPECT_EXIT | 0 | spread
+RUN | $T/op | month | $T
+RUN | $T/op | fin-liquidate | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-KILN | $T
+EXPECT_EXIT | 3 | not-a-closed-company
+
+CASE    | no-rumors-in-the-last-year
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | setup-years | $T
+RUN | $T/op | new | $T
+RUN | $T/op | rumor | $T
+EXPECT_EXIT | 3 | too-late-to-matter
+
+CASE    | you-resign-from-the-company-you-head
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | mgt-resign | $T
+EXPECT_EXIT | 3 | from-nothing
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | mgt-elect | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 3 | already
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | player | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | ceo_of= of NIMB | the-button-names-it
+RUN | $T/op | mgt-resign | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | RESIGN AS CEO OF NIMB | asks
+RUN | $T/op | kresy | $T
+EXPECT_EXIT | 0 | done
+EXPECT_HAS | state/ledger.txt | RESIGN\p1 | the-row
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | mgt-elect | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | mgt-elect | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | LEAVE NIMB FOR KILN | asks-before-a-switch
+RUN | $T/op | kely | $T
+EXPECT_EXIT | 0 | switched
+RUN | $T/op | pilot | $T
+EXPECT_EXIT | 3 | no-autopilot-for-your-own-post
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 3 | the-board-says-no
+
+CASE    | restructuring-asks-how-much-and-once-a-year
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | mgt-restruct | $T
+RUN | $T/op | kresn | $T | $T | 51
+EXPECT_EXIT | 3 | half-at-most
+RUN | $T/op | kresn | $T | $T | 20%
+RUN | $T/op | kresty | $T
+EXPECT_EXIT | 0 | written-off
+EXPECT_HAS | state/ledger.txt | RESTRUCT\pNIMB\p20 | the-row
+RUN | $T/op | mgt-restruct | $T
+EXPECT_EXIT | 3 | not-twice
+
+CASE    | the-reserve-has-a-quarterly-room
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | ot-less | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The most now: 30.00 | says-how-much
+RUN | $T/op | krsvn | $T | $T | 40
+EXPECT_EXIT | 3 | no-more
+RUN | $T/op | krsvn | $T | $T | 10
+RUN | $T/op | ot-less | $T
+RUN | $T/op | krsvn | $T | $T | 20
+RUN | $T/op | ot-less | $T
+EXPECT_EXIT | 3 | used-up
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | ot-less | $T
+EXPECT_EXIT | 0 | next-quarter
+
+CASE    | the-reserve-is-split-with-the-stock
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | ot-less | $T
+RUN | $T/op | krsvn-100 | $T
+RUN | $T/op | split-2 | $T
+RUN | $T/op | ot-more | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Put aside so far: 20.00 | the-same-money
+
+CASE    | an-offering-has-a-size-a-buyer-and-a-price
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-private | $T
+RUN | $T/op | offer-out | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | 95% of the market | outsiders-pay-less
+RUN | $T/op | koffn | $T | $T | 999999
+EXPECT_EXIT | 3 | too-big
+RUN | $T/op | offer-you | $T
+RUN | $T/op | kofc-KILN | $T
+RUN | $T/op | koffn | $T | $T | 200
+RUN | $T/op | koffy | $T
+EXPECT_EXIT | 0 | a-company-of-yours-buys
+EXPECT_HAS | state/ledger.txt | OFFER2\pNIMB\pKILN\p20000 | the-row
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=278347 | the-money-arrives
+RUN | $T/op | offer-ipo | $T
+EXPECT_EXIT | 3 | one-a-year
+
+CASE    | bonds-bring-cash-and-are-called-at-a-premium
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | fin-bonds | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | A smaller issue gets a better rate | quotes
+RUN | $T/op | kbonn | $T | $T | 100
+EXPECT_EXIT | 3 | too-small
+RUN | $T/op | kbonn | $T | $T | 4000
+RUN | $T/op | kbony-0 | $T
+EXPECT_EXIT | 0 | issued
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=656000 | the-company-has-the-money
+RUN | $T/op | fin-bondcall | $T
+RUN | $T/op | kretc | $T
+EXPECT_EXIT | 3 | not-in-the-first-year
+RUN | $T/op | kretm | $T
+RUN | $T/op | kretn | $T | $T | 50
+RUN | $T/op | krety | $T
+EXPECT_EXIT | 0 | half-bought-back
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=454000 | it-paid
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | fin-bondcall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | called in at 104% | a-point-less-each-year
+RUN | $T/op | kretc | $T
+RUN | $T/op | kretn-50 | $T
+RUN | $T/op | krety | $T
+EXPECT_EXIT | 0 | called
+
+CASE    | bonds-repay-the-bank
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | fin-bonds | $T
+RUN | $T/op | kbonn | $T | $T | 4000
+RUN | $T/op | kbony-50 | $T
+EXPECT_EXIT | 0 | issued
+EXPECT_HAS | state/ledger.txt | ISSUE2\pNIMB\p400000\p917\p | the-row
+
+CASE    | a-spin-off-is-asked-and-taxed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | fin-spin | $T
+RUN | $T/op | kspin-NEW1 | $T
+RUN | $T/op | kspinn | $T | $T | 200
+EXPECT_EXIT | 3 | a-hundred-at-most
+RUN | $T/op | kspinn | $T | $T | 80
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | taxed as a dividend | says-why
+RUN | $T/op | kspiny | $T
+EXPECT_EXIT | 0 | done
+EXPECT_HAS | state/ledger.txt | SPIN2\pNIMB\pNEW1\p80 | the-row
+RUN | $T/op | pick-NEW1 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=400 | your-part
+
+CASE    | a-tax-free-liquidation-asks
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | newind-Food | $T
+RUN | $T/op | newcap-0 | $T
+RUN | $T/op | newname | $T
+RUN | $T/op | newland-Canada | $T
+RUN | $T/op | fin-taxfree | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Are you sure? | asks
+RUN | $T/op | ktfy | $T
+EXPECT_EXIT | 0 | done
+EXPECT_HAS | state/ledger.txt | TFLIQ2\pNEW1\p1 | the-row
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=240000 | its-cash-came-back
+
+CASE    | a-merger-offer-is-typed-and-confirmed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | report-merge | $T
+RUN | $T/op | mergetyp | $T | $T | 4
+EXPECT_EXIT | 3 | five-at-least
+RUN | $T/op | mergetyp | $T | $T | 40
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | a premium of 40% | says-what
+RUN | $T/op | kmergey | $T
+EXPECT_EXIT | 0 | offered
+EXPECT_HAS | state/ledger.txt | MERGE\pNIMB\pKILN\p40 | the-row
+EXPECT_HAS | state/ledger.txt | OPTSET\pKILN | options-settled
+
+CASE    | greenmail-buys-out-a-computer-player
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 2\n
+MKDIR   | state
+RUN | $T/op | size-5 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | green | $T
+EXPECT_EXIT | 0 | a-rival-holds-some
+RUN | $T/op | kgrn-0 | $T
+RUN | $T/op | kgrnn | $T | $T | 40
+RUN | $T/op | kgrny | $T
+EXPECT_EXIT | 0 | paid
+EXPECT_HAS | state/ledger.txt | GREEN2\pMOSS\pbot-1\p40 | the-row
+
+CASE    | bank-loans-are-typed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buy-25 | $T
+RUN | $T/op | loan-b-1 | $T
+RUN | $T/op | kloann | $T | $T | 999999999
+EXPECT_EXIT | 3 | past-the-room
+RUN | $T/op | kloann | $T | $T | 5000
+EXPECT_EXIT | 0 | bought
+EXPECT_HAS | state/ledger.txt | LOAN2\pHOLW\p1\p500000 | the-row
+RUN | $T/op | loan-s-1 | $T
+RUN | $T/op | kloann | $T | $T | 5000
+EXPECT_EXIT | 0 | sold
+
+CASE    | changing-managers-costs-and-takes-time
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | mgt-fire | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | 130.00 | severance
+RUN | $T/op | kfirey | $T
+EXPECT_EXIT | 0 | done
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=247000 | it-paid
+RUN | $T/op | mgt-fire | $T
+EXPECT_EXIT | 3 | once-a-year
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | The new managers of NIMB | half-a-year-later
+
+CASE    | a-buy-back-is-paid-for
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | lbo | $T
+RUN | $T/op | klbon | $T | $T | 5000
+EXPECT_EXIT | 3 | not-that-many
+RUN | $T/op | klbon | $T | $T | 20
+RUN | $T/op | klboy | $T
+EXPECT_EXIT | 0 | done
+EXPECT_HAS | state/ledger.txt | LBO2\pKILN\p20 | the-row
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=1150 | it-paid
+
+CASE    | fifteen-stocks-are-the-most
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+COPY | &.hq-apps/dsr/companies.pdl | companies.pdl
+APPEND | companies.pdl | \nCASH | 100000000\nBOTS | 0\nMOVES | 0\n
+RUN | $T/op | size-26 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-PEPR | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-GLAS | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-VOLE | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-CHRN | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-CRUM | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-WICK | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-ROPE | $T
+RUN | $T/op | buyn-10 | $T
+RUN | $T/op | pick-LARK | $T
+RUN | $T/op | buyn-10 | $T
+EXPECT_EXIT | 0 | fifteen
+RUN | $T/op | pick-FERN | $T
+RUN | $T/op | buyn-10 | $T
+EXPECT_EXIT | 3 | not-a-sixteenth
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-10 | $T
+EXPECT_EXIT | 0 | more-of-one-held
+
+CASE    | insiders-cannot-sell-short
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | short | $T
+EXPECT_EXIT | 3 | you-control-it
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | short | $T
+EXPECT_EXIT | 0 | others-you-may
+
+CASE    | control-that-gives-too-much-of-an-industry-is-refused
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | size-26 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | typed | $T | $T | 90
+RUN | $T/op | on-bc-6-1960 | $T
+EXPECT_HAS | state/ledger.txt | OPTN\pNIMB\pC\p6 | a-call-in-the-money
+RUN | $T/op | pick-PEPR | $T
+RUN | $T/op | buy-25 | $T
+EXPECT_EXIT | 0 | the-first-of-the-industry-is-free
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-25 | $T
+EXPECT_EXIT | 3 | the-second-is-refused
+EXPECT_HAS | state/ledger.txt | Antitrust: control would give you 62% of the Food industry | says-how-much
+RUN | $T/op | tbuy | $T | $T | 150
+RUN | $T/op | ask-yes | $T
+EXPECT_EXIT | 0 | a-small-part-is-free
+RUN | $T/op | ask-ox-e-0-90 | $T
+EXPECT_EXIT | 3 | the-rest-by-a-call-is-refused
+EXPECT_LACKS | state/ledger.txt | OPTE\p0\p250 | nor-by-a-call
+
+CASE    | a-merger-allowed-only-with-a-sale-of-assets
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | size-26 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | $T | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | report-merge | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Nimbus Orchard Co makes the offer | asks-for-the-target
+RUN | $T/op | mergesym | $T | $T | nosuch
+EXPECT_EXIT | 3 | must-exist
+RUN | $T/op | mergesym | $T | $T | PEPR
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB TAKES PEPR | target-by-symbol
+RUN | $T/op | mergetyp | $T | $T | 50
+RUN | $T/op | kmergey | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | GOVERNMENT RULING | the-ruling
+RUN | $T/op | kmdivy | $T
+EXPECT_EXIT | 0 | agreed
+EXPECT_HAS | state/ledger.txt | DIVM\pNIMB\pPEPR\p50\p1 | the-row
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB merges with PEPR, after selling assets | done
+
+CASE    | refusing-to-sell-assets-ends-the-merger
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | size-26 | $T
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | $T | 50000
+RUN | $T/op | advance | $T
+RUN | $T/op | report-merge | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Nimbus Orchard Co makes the offer | asks-for-the-target
+RUN | $T/op | mergesym | $T | $T | nosuch
+EXPECT_EXIT | 3 | must-exist
+RUN | $T/op | mergesym | $T | $T | PEPR
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB TAKES PEPR | target-by-symbol
+RUN | $T/op | mergetyp | $T | $T | 50
+RUN | $T/op | kmergey | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | GOVERNMENT RULING | the-ruling
+RUN | $T/op | kmdivn | $T
+EXPECT_HAS | state/ledger.txt | DIVM\pNIMB\pPEPR\p50\p0 | the-row
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | No merger: NIMB will not sell assets | says-so
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cocash=5226560 | eighty-percent-of-the-fees
+
+CASE    | the-buy-sell-list-of-a-company-you-control
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 100000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-trade | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_t1=0 | not-before-you-control-it
+EXPECT_HAS | state/pop_ui.txt | show_t2=1 | your-own-list-instead
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_t1=1 | the-company-list
+EXPECT_HAS | state/pop_ui.txt | show_t2=0 | without-your-own-shorts-and-bonds
+EXPECT_HAS | state/pop_ui.txt | show_cm=0 | merger-is-there-once
+RUN | $T/op | report-kmnew | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Kiln | the-company-on-the-desk-makes-the-offer
+EXPECT_HAS | state/pop_ui.txt | mergesym | and-asks-whom
+RUN | $T/op | mergesym | $T | $T | SILT
+EXPECT_EXIT | 0 | a-target
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | KILN TAKES SILT | not-the-company-looked-at-before
+
+CASE    | every-help-topic-has-a-button
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/help.pdl | help.pdl
+COPY    | &.hq-apps/dsr/popup.xhtpm | popup.xhtpm
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-help | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | h20=Amount button | the-last-topic
+EXPECT_HAS | popup.xhtpm | ${h20_act} | and-its-button
+
+CASE    | a-company-buys-and-sells-options
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | report-bcall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB BUYS CALL OPTIONS | the-company-is-the-buyer
+RUN | $T/op | kzsym | $T | $T | nosuch
+EXPECT_EXIT | 3 | must-exist
+RUN | $T/op | kzsym | $T | $T | NIMB
+EXPECT_EXIT | 3 | not-its-own-stock
+RUN | $T/op | kzsym | $T | $T | SILT
+EXPECT_EXIT | 0 | a-target
+RUN | $T/op | kzm-6 | $T
+EXPECT_EXIT | 0 | six-months
+RUN | $T/op | kzn | $T | $T | 11
+EXPECT_EXIT | 3 | a-tenth-at-most
+RUN | $T/op | kzn | $T | $T | 2
+EXPECT_EXIT | 0 | two-contracts
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | kzyes | asks-first
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | bought
+EXPECT_HAS | state/ledger.txt | COPT\pNIMB\pSILT\pC\p6 | the-row
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB buys call options on SILT | says-so
+RUN | $T/op | report-coopt | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | CALLS HELD (LONG) | listed-as-held
+RUN | $T/op | report-coopt | $T
+RUN | $T/op | report-scall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | kzx-0 | can-be-sold
+RUN | $T/op | kzx-0 | $T
+EXPECT_EXIT | 0 | pick-it
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | sold
+EXPECT_HAS | state/ledger.txt | COPTS\p0 | the-sale-row
+RUN | $T/op | report-coopt | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NO OPTION POSITIONS FOUND | none-left
+
+
+CASE    | a-company-trades-futures-and-goods
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | report-fut | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB FUTURES TRADING DESK | its-own-desk
+RUN | $T/op | report-kzfnq1q1 | $T
+RUN | $T/op | kzq-25 | $T
+EXPECT_EXIT | 0 | an-amount
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | bought
+EXPECT_HAS | state/ledger.txt | CHT\pNIMB\p1\p | the-row
+RUN | $T/op | report-cofut | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Gold | listed
+RUN | $T/op | report-cofut | $T
+RUN | $T/op | report-kzgnq3q1 | $T
+RUN | $T/op | kzq | $T | $T | 999999999
+EXPECT_EXIT | 3 | more-than-its-cash
+RUN | $T/op | kzq | $T | $T | 100
+EXPECT_EXIT | 0 | a-hundred-units
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | goods-bought
+EXPECT_HAS | state/ledger.txt | CGOOD\pNIMB\p3\p100 | the-goods-row
+RUN | $T/op | report-cophys | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | PHYSICAL COMMODITIES OF | the-goods-report
+RUN | $T/op | report-cophys | $T
+RUN | $T/op | report-kzgnq3q0 | $T
+RUN | $T/op | kzq | $T | $T | 101
+EXPECT_EXIT | 3 | not-more-than-it-holds
+RUN | $T/op | kzq-100 | $T
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | goods-sold
+EXPECT_HAS | state/ledger.txt | CGOOD\pNIMB\p3\p-100 | the-sale-row
+CASE    | a-company-buys-government-bonds
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | report-govb | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB: GOVERNMENT BONDS | its-own-desk
+RUN | $T/op | report-kzgnq5q1 | $T
+RUN | $T/op | kzq | $T | $T | 999999
+EXPECT_EXIT | 3 | more-than-its-cash
+RUN | $T/op | kzq | $T | $T | 1
+EXPECT_EXIT | 0 | one-bond
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | bought
+EXPECT_HAS | state/ledger.txt | CGOOD\pNIMB\p5\p1 | the-row
+RUN | $T/op | report-coport | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Government, long | in-its-portfolio
+RUN | $T/op | report-coport | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-kzgnq5q0 | $T
+RUN | $T/op | kzq | $T | $T | 2
+EXPECT_EXIT | 3 | not-more-than-it-holds
+RUN | $T/op | kzq-100 | $T
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | sold
+EXPECT_HAS | state/ledger.txt | CGOOD\pNIMB\p5\p-1 | the-sale-row
+CASE    | a-company-buys-corporate-bonds
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | fin-bonds | $T
+RUN | $T/op | kbonn-100 | $T
+RUN | $T/op | kbony-0 | $T
+EXPECT_EXIT | 0 | silt-issues-bonds
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | report-kzv | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB: CORPORATE BONDS | its-own-desk
+EXPECT_HAS | state/pop_ui.txt | SILT | the-issue-is-listed
+RUN | $T/op | kzvsym | $T | $T | PEPR
+EXPECT_EXIT | 3 | no-bonds-there
+RUN | $T/op | kzvs-SILT | $T
+EXPECT_EXIT | 0 | picked
+RUN | $T/op | kzvbuy | $T | $T | 99999999
+EXPECT_EXIT | 3 | more-than-there-is
+RUN | $T/op | kzvy-1-25 | $T
+EXPECT_EXIT | 0 | a-quarter
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | bought
+EXPECT_HAS | state/ledger.txt | CCB\pNIMB\pSILT\p | the-row
+RUN | $T/op | report-coport | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Total bonds | in-its-portfolio
+RUN | $T/op | report-coport | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-kzvbq5 | $T
+RUN | $T/op | kzvy-0-100 | $T
+EXPECT_EXIT | 0 | sell-all
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | sold
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB sells SILT bonds | says-so
+CASE    | a-company-buys-back-an-option
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | report-scall | $T
+RUN | $T/op | kzwsym | $T | $T | SILT
+EXPECT_EXIT | 0 | sell-short-on-silt
+RUN | $T/op | cw-call-6 | $T
+EXPECT_EXIT | 0 | sold-short
+EXPECT_HAS | state/ledger.txt | CWRITE\pNIMB\pSILT\pC\p6 | the-short-row
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-bcall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Buy Back SILT | offered-for-buying-back
+RUN | $T/op | kzk-5 | $T
+EXPECT_EXIT | 3 | only-what-it-sold
+RUN | $T/op | kzk-0 | $T
+EXPECT_EXIT | 0 | pick-it
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | BUY BACK THESE OPTIONS | asks-first
+RUN | $T/op | kzyes | $T
+EXPECT_EXIT | 0 | bought-back
+EXPECT_HAS | state/ledger.txt | CBKS\p0 | the-buy-back-row
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | NIMB buys back its options on SILT | says-so
+CASE    | typed-number-in-the-last-three-windows
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | advance | $T
+RUN | $T/op | report-scall | $T
+RUN | $T/op | kzwsym | $T | $T | SILT
+RUN | $T/op | typed | $T | $T | 7
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many shares? | the-box-is-in-the-window
+EXPECT_HAS | state/pop_ui.txt | On 7 shares | shows-the-number
+RUN | $T/op | cw-call-6 | $T
+EXPECT_EXIT | 0 | sells-seven
+EXPECT_HAS | state/ledger.txt | CWRITE\pNIMB\pSILT\pC\p6\p640\p50\p7 | seven-in-the-row
+RUN | $T/op | typed | $T | $T | 500
+RUN | $T/op | cw-call-6 | $T
+EXPECT_EXIT | 3 | not-over-a-tenth
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-hedge | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many lots? | hedge-has-the-box
+RUN | $T/op | report-write | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_ab=1 | short-options-have-the-box
+CASE    | typed-number-is-never-ignored
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | typed | $T | $T | 30
+RUN | $T/op | sale-stock | $T
+EXPECT_HAS | state/ledger.txt | OSTOCK\pNIMB\p30 | thirty-offered
+RUN | $T/op | typed | $T | $T | 471
+RUN | $T/op | sale-stock | $T
+EXPECT_EXIT | 3 | not-more-than-is-left
+RUN | $T/op | typed | $T | $T | 2
+RUN | $T/op | hbuy-3 | $T
+EXPECT_EXIT | 0 | two-lots
+EXPECT_HAS | state/ledger.txt | HFUT\pNIMB\p3\p2\p | two-in-the-row
+RUN | $T/op | typed | $T | $T | 3
+RUN | $T/op | hsell-3 | $T
+EXPECT_EXIT | 3 | never-turned-round
+RUN | $T/op | typed | $T | $T | 101
+RUN | $T/op | hbuy-3 | $T
+EXPECT_EXIT | 3 | not-over-a-hundred
+RUN | $T/op | report-swform | $T
+RUN | $T/op | swamt | $T | $T | 5000
+EXPECT_EXIT | 0 | swap-sum
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Amount: 5000.00 | the-form-shows-it
+EXPECT_HAS | state/pop_ui.txt | Amount: as typed | and-uses-it
+CASE    | bonds-advances-and-offers-ask-how-much
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nCASH | 1000000000\nBOTS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | report-hmq0 | $T
+RUN | $T/op | hmn | $T | $T | 5
+EXPECT_EXIT | 3 | no-bonds-yet
+RUN | $T/op | report-off | $T
+RUN | $T/op | buy-50 | $T
+RUN | $T/op | fin-bonds | $T
+RUN | $T/op | kbonn-100 | $T
+RUN | $T/op | kbony-0 | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-hmq0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many | buy-asks
+RUN | $T/op | hmn | $T | $T | abc
+EXPECT_EXIT | 3 | buy-letters-refused
+RUN | $T/op | hmn | $T | $T | 4901
+EXPECT_EXIT | 3 | buy-too-many-refused
+RUN | $T/op | hmn | $T | $T | 2000
+EXPECT_EXIT | 0 | buy-taken
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | hmyes | buy-asks-first
+RUN | $T/op | hmyes | $T
+EXPECT_EXIT | 0 | buy-done
+EXPECT_HAS | state/ledger.txt | CBOND\pSILT\p200000\p | buy-row
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-hmq1 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many | sell-asks
+RUN | $T/op | hmn | $T | $T | abc
+EXPECT_EXIT | 3 | sell-letters-refused
+RUN | $T/op | hmn | $T | $T | 2001
+EXPECT_EXIT | 3 | sell-too-many-refused
+RUN | $T/op | hmn | $T | $T | 1500
+EXPECT_EXIT | 0 | sell-taken
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | hmyes | sell-asks-first
+RUN | $T/op | hmyes | $T
+EXPECT_EXIT | 0 | sell-done
+EXPECT_HAS | state/ledger.txt | CBOND\pSILT\p-150000\p | sell-row
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-hmq2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many | advance-asks
+RUN | $T/op | hmn | $T | $T | abc
+EXPECT_EXIT | 3 | advance-letters-refused
+RUN | $T/op | hmn | $T | $T | 999999999
+EXPECT_EXIT | 3 | advance-too-many-refused
+RUN | $T/op | hmn | $T | $T | 3000
+EXPECT_EXIT | 0 | advance-taken
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | hmyes | advance-asks-first
+RUN | $T/op | hmyes | $T
+EXPECT_EXIT | 0 | advance-done
+EXPECT_HAS | state/ledger.txt | ADV\pSILT\p300000 | advance-row
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-hmq3 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many | recall-asks
+RUN | $T/op | hmn | $T | $T | abc
+EXPECT_EXIT | 3 | recall-letters-refused
+RUN | $T/op | hmn | $T | $T | 3001
+EXPECT_EXIT | 3 | recall-too-many-refused
+RUN | $T/op | hmn | $T | $T | 1000
+EXPECT_EXIT | 0 | recall-taken
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | hmyes | recall-asks-first
+RUN | $T/op | hmyes | $T
+EXPECT_EXIT | 0 | recall-done
+EXPECT_HAS | state/ledger.txt | RECALL\pSILT\p100000 | recall-row
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-hmq4 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | How many | offer-asks
+RUN | $T/op | hmn | $T | $T | abc
+EXPECT_EXIT | 3 | offer-letters-refused
+RUN | $T/op | hmn | $T | $T | 501
+EXPECT_EXIT | 3 | offer-too-many-refused
+RUN | $T/op | hmn | $T | $T | 37
+EXPECT_EXIT | 0 | offer-taken
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | hmyes | offer-asks-first
+RUN | $T/op | hmyes | $T
+EXPECT_EXIT | 0 | offer-done
+EXPECT_HAS | state/ledger.txt | OSTOCK\pSILT\p37 | offer-row
+RUN | $T/op | report-off | $T

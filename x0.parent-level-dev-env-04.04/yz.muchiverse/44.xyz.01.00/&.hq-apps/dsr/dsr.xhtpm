@@ -105,9 +105,9 @@
 <item id="menu-help" label="Help" class="${dz} btn-${th}" onclick="ACTIVATE"/>
 </row>
 <item label="Restart" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-start'"/>
-<item label="Open Saved Game" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opengame'"/>
-<item label="Save Game" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'save'"/>
-<item label="Save Game As" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-saveas'"/>
+<item label="Open Saved Game" class="dropdown-child  ${dz} btn-${th} dd-${th} ${og_c}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'file-open'"/>
+<item label="Save Game" class="dropdown-child  ${dz} btn-${th} dd-${th} ${sv_c}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'save'"/>
+<item label="Save Game As" class="dropdown-child  ${dz} btn-${th} dd-${th} ${sv_c}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-saveas'"/>
 <item label="Exit" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-quit'"/>
 <item label="High Score" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-highscore'"/>
 <item label="New Game Setup" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setup'"/>
@@ -172,7 +172,7 @@
 </repeat>
 </panel>
 <panel id="b-balh${zi}" class="bare-${th}">
-<text label="My Balance Sheet: (Millions)" class="block-title ${dz} title-${th}"/>
+<text label="My Balance Sheet: (${bal_unit})" class="block-title ${dz} title-${th}"/>
 </panel>
 <panel id="b-ball${zi}" class="bare-${th}">
 <text label="Cash (CD's)..." class=" ${dz} ink-${th}"/>
@@ -204,8 +204,8 @@
 <item label="Entity Info" class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-entity'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">
-<item label="Select Corp." class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-list'"/>
-<item label="Select ${prev_tick}" class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${prev_tick}'"/>
+<item label="Select Corp." class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-azx'"/>
+<item label="Select ${prev_tick}" class=" ${dz} btn-${th} ${prev_c}" action="'${PKG}/ops/+x/dsr_op.+x' '${prev_act}'"/>
 <item label="General" class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-market'"/>
 </row>
 </panel>
@@ -266,13 +266,16 @@
 <text label="HEADLINES" class="hl-cyan ${dz}"/>
 </panel>
 <sidebar id="box-news${zi}" class="newsbox box-${th} newsbox-${th}">
+<repeat count="${n_msg}" bind="msg">
+<text label="${msg.row}" class="block-title ${dz} title-${th}"/>
+</repeat>
 <repeat count="${n_head}" bind="head">
 <text label="${head.row}" class="news ${dz} ink-${th}"/>
 </repeat>
 </sidebar>
 <panel id="b-tick${zi}" class="bare-${th}">
 <row class="toolbar tall-cells rows${zi}">
-<item label="TICKER ${ticker}" class="buy ${dz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
+<item label="TICKER ON/OFF" class="buy ${dz} buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ticker'"/>
 </row>
 </panel>
 <panel id="b-tape${zi}" class="box-${th}">
@@ -337,12 +340,12 @@
 <text label="Quick Search Functions:" class="block-title ${dz} title-${th}"/>
 <row class="toolbar tall-cells rows${zi}">
 <item label="Research Report" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-research'"/>
-<item label="List Portfolio Holdings" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-portfolio'"/>
-<item label="List Futures Contracts" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-futures'"/>
+<item label="List Portfolio Holdings" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'list-portfolio'"/>
+<item label="List Futures Contracts" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'list-futures'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">
 <item label="Financial Profile" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
-<item label="List Put and Call Options" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-options'"/>
+<item label="List Put and Call Options" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'list-options'"/>
 <item label="Recall DB Search List" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-recalls'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">

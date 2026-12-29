@@ -78,3 +78,11 @@ build the programs, reopen the desk, photograph it, all in one go, or do not tou
 ## When the company list grows (2026-12-29)
 
 Replay every old test ledger with the program and data from before and after, company by company. Growing the list from 66 to 200 looked harmless, but a startup takes the place of the first company outside the game, so 11 of 130 old games came back changed. The rule for the first unused company now keeps the old count for old games. The rule cases did not catch it; the replay did. Check that the files you replay are DSR ledgers before counting them: a search by file name also picked up 72 ledgers of other apps, and the first count was wrong.
+
+## Look at the pictures, all of them (added 2026-12-29)
+1,270 written checks, a button sweep and 8,500 random moves were clean while Help hid lines, showed 12 of its 20 topics, and a new menu flag shared its name with an old one so that four buttons appeared inside every small window. Only opened photographs showed these.
+- After any page change photograph every menu at the small size, in Classic and Night, then the big size, and read each one against the reference's list.
+- Before adding a `show_xx` flag or a `bind` name, search for it in the manager and the page. Nothing warns about a second one.
+- A check that asks for a flag to be 0 passes when the window is closed. Ask for something the open window must show first.
+- Have readers who did not write the code compare it with the reference. Four of them found 134 things after the list was thought to be down to three.
+- Never build in a folder where checks are running, and never run two check runs in one folder: both gave hundreds of false failures.

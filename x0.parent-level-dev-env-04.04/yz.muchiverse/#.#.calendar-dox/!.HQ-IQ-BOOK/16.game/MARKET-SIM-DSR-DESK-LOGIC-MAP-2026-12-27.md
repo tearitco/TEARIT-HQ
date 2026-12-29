@@ -60,7 +60,7 @@ Buy / Sell   (advice on top; order of the reference game)
   Buy / Sell Corporate Bonds (bond-buy, bond-sell)
 Management
   Elect Me / Resign As CEO, Dividend, Productivity, Growth, Change Managers, Restructure
-  Antitrust Suit (not built)
+  Antitrust Suit (`antitrust`: opens `kat`, the claim and an offer; `katy` Yes or No. Being sued opens `kad`, then `kady`)
 Financing
   always:      Start Up New Corp. / Bank / Insurer, Capital Contribution
   if control:  Public or Private Stock Offering (private asks Yes/No),
@@ -279,3 +279,28 @@ Data: `events.pdl` (world news), `companies.pdl` rows `EVENTS`, `BIDS`, `BASE` (
 - Starting a company now asks for its country after the name (`newland`, `newlands`, row `LAND|TICKER|Country`), once, in the month it starts. The OK on the bankruptcy story and on the final standings opens the assessment (`iq`).
 - Select Corp. shows up to 21 industries and 12 companies a page. The Industry Group drop-down scrolls when it is longer than the window.
 - Speed with 200 companies: about 0.3 s to pass a month in the 20th year of a game (measured on windell).
+
+## The windows of 2026-12-29 (rule 3) and the code behind them
+Small windows are lists of buttons and at most one typed box (`mn_b`, `mn_t`, `mn_type` in `dsr_menus.h`). The manager publishes them, `popup.xhtpm` draws them, so a new one needs no new markup. A window's name is its `REPORT|` row; one starting with `k` is a question and closes when a new game starts.
+
+| File | Holds |
+|---|---|
+| `dsr_trade.h`, `dsr_tmenus.h` | shorts, covers, options, futures by month, swaps, government bonds: rules and windows |
+| `dsr_corp.h`, `dsr_corpwin.h`, `dsr_corpop.h`, `dsr_corpmenus.h` | company deals: rules, helpers, button verbs, windows |
+| `dsr_cotr.h`, `dsr_cotrop.h`, `dsr_cotrmenus.h` | a company's own options, futures and goods: rules and ledger rows (`COPT`, `COPTS`, `CHT`, `CGOOD`), verbs (`kz...`), windows. Opened by the usual Buy / Sell rows when a company you control is the active entity |
+| `dsr_suit.h`, `dsr_suitop.h`, `dsr_suitmenus.h` | antitrust suits: rules and rows (`TRUST|1` in a new game lets others sue, `AT2` files, `ATA` answers; the old `ATRUST` still replays), verbs (`kat...`, `kad...`), windows |
+| `dsr_more.h`, `dsr_opmore.h` | save questions, closed holes, last-year rules |
+| `dsr_look.h` | Select Corp. by letter, My News, all headlines, company loans, splits |
+
+| Menu | Button | Window | Then |
+|---|---|---|---|
+| Buy / Sell, you | Buy Stock, Sell Stock Short, Cover, bonds, options, futures, goods | `buy`, `short`, `cover`, `govb`, `bcall` and others, `fut`, `goods` | amount, then `ask-yes` |
+| Buy / Sell, a company you control | Buy Stock, Sell Stock | `cobuy`, `cosell` | symbol, amount, Yes (`CTRD`) |
+| same | Merger | `kmnew` (asks the target), `merge` (review), `kmergeyq<premium>` | `kmergey`; `kmdiv` if the government wants assets sold, `kmdivy` or `kmdivn` (`DIVM`) |
+| same | Greenmail | `kgrnq` | holder, percent, Yes |
+| same | LBO, Buy and Sell Corporate Assets | `klbon`, `kass`, `kassn`, `kassy` | seller, cost, Yes |
+| Financing | Issue Bonds, Buy Back or Call Bonds, Extraordinary Dividend, offerings, Spin-Off, liquidations | `kbonn`, `kbony`, `kxdiv` and others | amount, Yes |
+| Other Trans. | Lawsuit, Spread Rumors, Change Bank, loans, swaps | `ksuit`, `krum`, `kloann`, `swform` | target, amount, Yes |
+
+The page flags for the two Buy / Sell lists are `show_t1` (a company you control) and `show_t2` (you, or a company you do not control). Two flags with one name break a page without any error: check that a new name is not in use.
+Help: `help.pdl`, at most 6 lines a page and 20 topics; one more topic needs one more button in `popup.xhtpm`.
