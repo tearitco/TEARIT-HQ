@@ -17,3 +17,4 @@ JB is over the Boss: the Boss is head of the org chart under JB, and obeys JB. R
 
 ## Org chart chat (2026-12-28)
 Roles (JB, Boss, Luna, game lead, clones, clown, Emmas), JB's rules, the data-driven chart and the worker launchers: book chapter `24.org-chart-chat/`.
+Leads orchestrate their own teams and report to the Boss; the Boss does not watch over them.

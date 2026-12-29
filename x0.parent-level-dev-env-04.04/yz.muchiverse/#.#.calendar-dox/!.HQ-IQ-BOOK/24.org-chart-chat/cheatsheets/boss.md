@@ -12,3 +12,5 @@ Delegate, review, install, commit, report to JB **by voice**, stay free. Check t
 8. The house closed by the guard: the house goes last; do not overload the laptop.
 9. Waiting on the Boss for small things: give trusted helpers the small chores.
 10. Not delivering: take the next step without being asked, then show it and ask if he likes it.
+
+Do not monitor over a lead. Trust it and relay its reports.
