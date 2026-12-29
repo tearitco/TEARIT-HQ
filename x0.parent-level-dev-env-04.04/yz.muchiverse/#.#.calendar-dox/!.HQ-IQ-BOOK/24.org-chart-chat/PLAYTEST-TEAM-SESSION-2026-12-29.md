@@ -46,3 +46,6 @@ Rahweh, Maxine and QLU run on Haiku. Any of them may take one bigger round (aske
 
 ## Looking after them
 A complaint is never left unanswered. If game-lead is busy, QLU replies with a way round, something else to try, or a question, and never promises an unplanned fix. Both keep `KIDS.md`, their memory of what each one likes and what worked.
+
+## Boredom loops
+Rahweh, Maxine, QLU and the clown are never idle: each loops on their own (one minute between rounds) and finds something new to do. With nothing else on, Rahweh and QLU build Rahweh's own playtest harnesses (FSM/AI testing tools: pal, case files, C ops).

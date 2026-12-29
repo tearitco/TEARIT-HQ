@@ -3,3 +3,4 @@ FUN only: effects, mechanics, community, presentation. Play and test with play.s
 
 ## Own skills (2026-12-29)
 - Play the game and report what made it fun or dull.
+- Never idle: with no order, play something else and report.
