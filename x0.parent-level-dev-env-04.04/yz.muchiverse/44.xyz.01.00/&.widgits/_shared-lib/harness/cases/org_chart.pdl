@@ -49,4 +49,26 @@ EXPECT_OUT | 0 | the-control-really-moved-selah
 RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
 RUN | awk | -f | $T/sides.awk | $T/l.txt
 EXPECT_OUT | selah-left=0 | NEGATIVE-wrong-side-is-seen
+# two desks on one side (2026-12-28, Zurg): the outer one is wired to the Boss by its own rail over the inner one, never by a side line from its neighbour
+COPY | @.apps/org-chart/org.pdl | h/@.apps/org-chart/org.pdl
+WRITE | two.awk | /^BOX/{x[$2]=$3;y[$2]=$4;w[$2]=$5;h[$2]=$6} /^SEG/{s++;sx[s]=$2;sy[s]=$3;sw[s]=$4;sh[s]=$5}\nEND{ my=y["luna"]+h["luna"]/2; direct=0; rail=0; drop=0; zc=x["zurg"]+int(w["zurg"]/2); for(k=1;k<=s;k++){ if(sh[k]==3 && sy[k]<=my+20 && sy[k]>=my-20 && sx[k]<x["zurg"] && sx[k]+sw[k]>x["zurg"]-4 && sx[k]>=x["luna"]+w["luna"]-2) direct=1; if(sh[k]==3 && sy[k]<y["boss"] && sx[k]<x["luna"] && sx[k]>=x["boss"]+w["boss"] && sx[k]+sw[k]>zc) rail=1; if(sw[k]==3 && sx[k]==zc-1 && sy[k]<y["boss"] && sy[k]+sh[k]>=y["zurg"]) drop=1 }\n print "outside-luna=" (x["zurg"]>x["luna"]+w["luna"]) " same-row=" (y["zurg"]==y["boss"] && y["luna"]==y["boss"]) " from-luna=" direct " rail-from-boss=" rail " drop=" drop " aide-under=" (y["zurg-aide"]>y["zurg"]+h["zurg"]) }\n
+WRITE | h/#.desktop/org_events.pdl | 0\phire\pjb\pJB\p-\p-\pjb\n0\phire\pboss\pBoss\p-\pjb\pboss\n0\phire\pluna\pLuna\p-\pboss\pluna\n0\phire\pselah\pSelah\p-\pboss\pselah\n0\phire\pgame-lead\pGAME LEAD\plead\pboss\pgame-lead\n0\phire\pe2\pEmma\pforum\pluna\pemma-white\n0\phire\pzurg\pZurg\pcollab\pboss\pzurg\n0\phire\pzurg-aide\pzurg-aide\pfree helper\pzurg\pzurg-helper\n0\plink\pjb\pluna\pdotted\n0\plink\pjb\pselah\pdotted\n0\plink\pjb\pzurg\pdotted\n
+RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=8 segs=1 dots=1 overlaps=0 | two-a-side-no-overlap-700x760
+RUN | awk | -f | $T/two.awk | $T/l.txt
+EXPECT_OUT | outside-luna=1 same-row=1 from-luna=0 rail-from-boss=1 drop=1 aide-under=1 | zurg-hangs-from-boss-700x760
+RUN | sh | -c | "$1" --house "$2" layout 900 700 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=8 segs=1 dots=1 overlaps=0 | two-a-side-no-overlap-900x700
+RUN | awk | -f | $T/two.awk | $T/l.txt
+EXPECT_OUT | outside-luna=1 same-row=1 from-luna=0 rail-from-boss=1 drop=1 aide-under=1 | zurg-hangs-from-boss-900x700
+RUN | sh | -c | "$1" --house "$2" layout 500 600 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/chk.awk | $T/l.txt
+EXPECT_OUT | boxes=8 segs=1 dots=1 overlaps=0 | two-a-side-no-overlap-500x600
+# control: Zurg under Luna (what JB did not want) is noticed
+RUN | sed | -i | s/collab\pboss\pzurg/collab\pluna\pzurg/ | $T/h/#.desktop/org_events.pdl
+RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h | $T/l.txt
+RUN | awk | -f | $T/two.awk | $T/l.txt
+EXPECT_OUT | rail-from-boss=0 | NEGATIVE-zurg-under-luna-is-seen
 CLEAN

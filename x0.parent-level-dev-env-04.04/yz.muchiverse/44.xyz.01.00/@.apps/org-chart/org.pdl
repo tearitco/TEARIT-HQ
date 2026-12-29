@@ -1,5 +1,5 @@
 # org.pdl - the org chart's data. Edit rows here to restyle or re-map; no C changes. Private pictures (@name) are <listener data>/sprites/name.png and are never copied into the house.
-# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below, side (right of its parent) or side-left | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
+# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below, side (right of its parent) or side-left (several per side stand in ledger order, nearest first) | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
 STYLE | jb | @jb | - | green | below | no | master
 STYLE | boss | @boss | - | green | below | yes | master
 STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes | master
@@ -8,7 +8,9 @@ STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
 STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes | master
 STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes | slave
 STYLE | clown | dir_characters/People2/169 | - | plain | below | yes | slave
-STYLE | zurg | @zurg | - | plain | below | yes | master
+STYLE | zurg | @zurg | - | plain | side | yes | master
+# Zurg's free helper: the RPG Maker skeleton
+STYLE | zurg-helper | dir_characters/Monster/144 | - | plain | below | yes | slave
 STYLE | lucky | @lucky | - | plain | below | yes | master
 STYLE | lucky-helper | @apprentice | - | plain | below | yes | slave
 STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave

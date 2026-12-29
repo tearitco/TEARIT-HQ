@@ -1,6 +1,7 @@
 /* org_layout.c - WHERE EVERY DESK AND LINE GOES. Pure text-include after org_state.c (office.c draws it, org_op layout prints it for the harness). No agent is named here.
  * A tree of any depth. A node's children stand under it on one bus; too many for the width, they wrap into rows fed by a trunk in a gutter on their left, so no line crosses a desk.
- * One child of a node may be "side" (right) and one "side-left" (STYLE place): each stands beside its parent with a side line, with its own children under it. A dotted link is routed round the desks.
+ * Children styled "side" (right) or "side-left" (STYLE place) stand beside their parent, each with its own children under it, any number per side in ledger order. The nearest has a side line;
+ * the ones further out hang from a rail that leaves the PARENT and runs over the nearer desks, so none reads as working for its neighbour. A dotted link is routed round the desks.
  * The biggest desk size that fits the window is taken. */
 #define OL_SEG 1024
 #define OL_DOTS 2048
@@ -30,12 +31,13 @@ static int of_lines(const OrgNode *a, int fit, char out[][32]) {
     return of_wrap(a->job, fit, out, n, 12);
 }
 static int ol_height(int i) { char line[12][32]; int n = of_lines(&ol_org->n[i], (ol->bw - 6 + ol->ts) / (6 * ol->ts), line); return 64 * ol->u / 48 + (n ? n : 1) * (7 * ol->ts + 4) + 6; }
-/* the one child of i that stands beside it on side s (1 right, 2 left), -1 none */
-static int ol_beside(int i, int s) { for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c] == s) return c; return -1; }
-/* the children of i that stand BELOW it: all but the one beside it on each side */
+#define OL_RAIL 12              /* headroom for the rail to the outer side desks */
+/* the children of i that stand beside it on side s (1 right, 2 left), nearest first */
+static int ol_beside(int i, int s, int *k) { int n = 0; for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c] == s) k[n++] = c; return n; }
+/* the children of i that stand BELOW it: all but those beside it */
 static int ol_kids(int i, int *k) {
-    int n = 0, r = ol_beside(i, 1), l = ol_beside(i, 2);
-    for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && c != r && c != l) k[n++] = c;
+    int n = 0;
+    for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && !ol_side[c]) k[n++] = c;
     return n;
 }
 
@@ -90,14 +92,14 @@ static OlBlock ol_column(int i, int maxw, int x, int y, int draw, int depth) {
     }
     return b;
 }
-/* a node and, if it has them and there is room, the ones beside it: [left] node [right] */
+/* a node and, if it has them, the ones beside it: [outer left] [left] node [right] [outer right] */
 static OlBlock ol_node(int i, int maxw, int x, int y, int draw, int side_ok, int depth) {
-    int r = side_ok && depth < 32 ? ol_beside(i, 1) : -1, l = side_ok && depth < 32 ? ol_beside(i, 2) : -1;
-    if (r < 0 && l < 0) return ol_column(i, maxw, x, y, draw, depth);
-    int id[3], n = 0, me, gap = OL_HG * 3, want[3], give[3], sum = 0;
-    if (l >= 0) id[n++] = l;
+    int left[ORG_MAX], right[ORG_MAX], nl = side_ok && depth < 32 ? ol_beside(i, 2, left) : 0, nr = side_ok && depth < 32 ? ol_beside(i, 1, right) : 0;
+    if (!nl && !nr) return ol_column(i, maxw, x, y, draw, depth);
+    int id[ORG_MAX], n = 0, me, gap = OL_HG * 3, want[ORG_MAX], give[ORG_MAX], sum = 0, rail = nl > 1 || nr > 1 ? OL_RAIL : 0;
+    for (int k = nl - 1; k >= 0; k--) id[n++] = left[k];
     me = n; id[n++] = i;
-    if (r >= 0) id[n++] = r;
+    for (int k = 0; k < nr; k++) id[n++] = right[k];
     for (int k = 0; k < n; k++) { want[k] = ol_column(id[k], 1 << 20, 0, 0, 0, depth + (k != me)).w; sum += want[k]; give[k] = maxw; }
     int room = maxw - gap * (n - 1);
     if (sum > room) {      /* share the width out by what each would like */
@@ -105,14 +107,19 @@ static OlBlock ol_node(int i, int maxw, int x, int y, int draw, int side_ok, int
         for (int k = 0; k < n; k++) if (k != me) { give[k] = (int)((long)room * want[k] / sum); if (give[k] < ol->bw) give[k] = ol->bw; rest -= give[k]; }
         give[me] = rest < ol->bw ? ol->bw : rest;
     }
-    OlBlock q[3], b = { gap * (n - 1), 0, 0 };
+    OlBlock q[ORG_MAX], b = { gap * (n - 1), 0, 0 };
     for (int k = 0; k < n; k++) { q[k] = ol_column(id[k], give[k], 0, 0, 0, depth + (k != me)); b.w += q[k].w; if (q[k].h > b.h) b.h = q[k].h; }
-    b.ax = (me ? q[0].w + gap : 0) + q[me].ax;
+    for (int k = 0, at = 0; k <= me; at += q[k].w + gap, k++) b.ax = at + q[k].ax;
+    b.h += rail;
     if (draw) {
-        for (int k = 0, at = x; k < n; at += q[k].w + gap, k++) ol_column(id[k], give[k], at, y, 1, depth + (k != me));
-        for (int k = 0; k + 1 < n; k++) {      /* the side lines, between neighbours */
-            OlRect *a = &ol->box[id[k]], *z = &ol->box[id[k + 1]]; int my = y + (a->h < z->h ? a->h : z->h) / 2;
-            ol_seg(a->x + a->w, my, z->x - 1, my);
+        for (int k = 0, at = x; k < n; at += q[k].w + gap, k++) ol_column(id[k], give[k], at, y + rail, 1, depth + (k != me));
+        OlRect *m = &ol->box[i];
+        if (rail && ol_org->n[i].parent >= 0) ol_seg(m->x + m->w / 2, y, m->x + m->w / 2, m->y);      /* the drop from above reaches the lowered desk */
+        for (int s = -1; s <= 1; s += 2) for (int k = me + s; k >= 0 && k < n; k += s) {
+            OlRect *z = &ol->box[id[k]]; int my = m->y + (m->h < z->h ? m->h : z->h) / 2, edge = s > 0 ? m->x + m->w : m->x - 1;
+            if (k == me + s) { ol_seg(edge, my, s > 0 ? z->x - 1 : z->x + z->w, my); continue; }      /* the nearest: a side line */
+            int up = edge + s * OL_HG, ry = m->y - 6, zx = z->x + z->w / 2;      /* further out: up beside the parent, over, down */
+            ol_seg(up, my, up, ry); ol_seg(up, ry, zx, ry); ol_seg(zx, ry, zx, z->y);
         }
     }
     return b;
@@ -191,6 +198,9 @@ static void org_layout(const Org *o, const unsigned char *side, int W, int H, Or
     for (int r = 0, x = (W - total) / 2; r < nroot; r++) { ol_node(root[r], W - 4, x, ol->u / 6 + 2, 1, 1, 0); x += b[r].w + OL_HG; }
     for (int i = 0; i < o->nl; i++) {
         int f = -1, t = -1; for (int k = 0; k < o->nn; k++) { if (!strcmp(o->n[k].id, o->l[i].from)) f = k; if (!strcmp(o->n[k].id, o->l[i].to)) t = k; }
-        if (f >= 0 && t >= 0 && f != t) ol_route(f, t, o->n[t].parent >= 0 && !ol_side[t]);
+        if (f < 0 || t < 0 || f == t) continue;
+        int drop = o->n[t].parent >= 0 && !ol_side[t];      /* a solid line already comes into its top: from above, or off the rail */
+        for (int k = 0; k < t; k++) if (ol_side[t] && o->n[k].parent == o->n[t].parent && ol_side[k] == ol_side[t]) drop = 1;
+        ol_route(f, t, drop);
     }
 }
