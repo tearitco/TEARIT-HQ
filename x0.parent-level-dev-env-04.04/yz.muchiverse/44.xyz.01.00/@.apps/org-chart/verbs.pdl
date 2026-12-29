@@ -1,0 +1,13 @@
+# verbs.pdl - which org_op verbs are EVENT PAGES (grammar of &.widgits/events-hq/ops/verbgen). A page runs org_op <verb>; its arguments come in GAME_ARG.
+# start work = busy, finish = idle.   verbgen check @.apps/org-chart ; verbgen gen @.apps/org-chart
+GAME | org-chart | org_op | ops/+x/org_op.+x | ops/org_op.c
+#   VERB | name | page | trigger | args | what it does
+VERB | hire    | yes | ui | id label job under style | a new desk
+VERB | busy    | yes | ui | id | start work
+VERB | idle    | yes | ui | id | finish
+VERB | leave   | yes | ui | id | the desk goes; its people move up
+VERB | restyle | no  | ui | id style | another picture
+VERB | link    | no  | ui | from to dotted | a second, dotted line
+VERB | seed    | no  | ui | file | first fill
+VERB | tree    | no  | ui |  | read only
+VERB | layout  | no  | ui | w h | read only

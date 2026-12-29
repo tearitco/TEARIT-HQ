@@ -1,0 +1,21 @@
+# org.pdl - the org chart's data. Edit rows here to restyle or re-map; no C changes. Private pictures (@name) are <listener data>/sprites/name.png and are never copied into the house.
+# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below or side | in bottom bar
+STYLE | jb | @jb | - | green | below | no
+STYLE | boss | @boss | - | green | below | yes
+STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes
+STYLE | emma | @emma | - | plain | below | yes
+STYLE | emma-white | @emma | ffffff | plain | below | yes
+STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes
+STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes
+# BUSYFILE | id | marker file in the listener data folder | fresh for seconds
+BUSYFILE | boss | boss_busy | 600
+BUSYFILE | luna | luna_busy | 300
+# MAP: what a row of agents.txt (file) or agents_live.<pid>.txt (live) is. First match wins; no match = not shown. * = any, x* = starts with, a,b = either.
+# MAP | source file, live or any | name | under column | job (a leading window number is ignored) | id | label | job shown | style | parent
+MAP | any | Boss | * | * | boss | Boss | {job} | boss | jb
+MAP | any | Luna | * | * | luna | Luna | {job} | luna | boss
+MAP | any | * | lead* | * | clone-{job} | Clone | {job} | clone | game-lead
+MAP | any | * | * | game-dev,game-lead | game-lead | GAME LEAD | - | game-lead | boss
+MAP | any | Emma | luna* | * | emma-{num} | Emma | {job} | emma-white | luna
+MAP | file | * | luna* | * | {name} | {name} | {job} | emma-white | luna
+MAP | live | * | * | * | emma-{num} | {name} | {job} | emma | boss
