@@ -160,11 +160,13 @@ static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h 
 #include "office_calendar.c"
 #include "office_review.c"
 #include "office_bg.c"
+#include "office_menu.c"
 static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
     static int band, sign, lay_W, lay_H;      /* the wall of windows and the sign's room above the desks */
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
+    ofm_org = &o; ofm_box = L.box; ofm_st = st;
     of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
@@ -218,6 +220,7 @@ static void office(void) {
     for (i = 0; i < o.nn && !rv; i++) if (!strcmp(o.n[i].style, "cat")) { of_cat_box = L.box[i]; break; }
     if (rv) of_review_draw(rv, top);
     if (top) of_calendar_draw(&cal, cal_head);
+    if (rv) ofm_close();
     char tmp[PL + 96];
     snprintf(tmp, sizeof tmp, "%s/sprites/office.receipt.t", g_data); f = fopen(tmp, "w"); if (!f) return;
     fprintf(f, "frame_w=%d\nframe_h=%d\n", W, H); fclose(f);

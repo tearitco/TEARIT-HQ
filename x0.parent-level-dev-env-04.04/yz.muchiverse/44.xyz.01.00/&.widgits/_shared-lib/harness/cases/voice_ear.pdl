@@ -103,3 +103,42 @@ EXPECT_FILE | tmp/sayf_2_0.wav | NEGATIVE-a-fresh-one-is-left-alone
 EXPECT_FILE | tmp/other.wav | NEGATIVE-other-files-are-never-touched
 RUN | sh | -c | awk '{print ($1 > 1000000 && $1 <= 20100000)}' $T/size.txt
 EXPECT_OUT_IS | 1 | HAND-a-15-minute-sound-(43-MB)-is-cut-at-20-MB
+CASE | schedule
+# 2026-12-29, the voice window's timed events (ops/schedule.c over lc_clock `realclock`). Scratch house $T, popups off. HAND: 6 bad lines refused and add nothing; 09:30 daily = a repeating reminder; `run lights` makes an on-clock script JB can edit (never overwritten) and it REALLY runs through play_event's replacement runner with the trigger passed on; del removes the row; the top bar line is the LyfeDesk Chinese date.
+SCRATCH |
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.widgits/livedesk-clock/ops/+x
+MKDIR | &.hq-apps/voice-schedule
+MKDIR | #.desktop
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | compiles
+COPY | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | &.widgits/livedesk-clock/ops/+x/lc_clock.+x
+ENV | LC_CLOCK_NO_POPUP | 1
+ENV | LC_CLOCK_EVENT_RUNNER | $T/runner.sh
+WRITE | runner.sh | #!/bin/sh\necho "$(basename "$1") $3" >> $T/ran.txt\n
+WRITE | t.sh | E="$T/&.widgits/listener/ops/+x/voice_ear.+x"; for l in '25:00 x' '9:5 x' '+abc x' '09:30' '09:30 run a b' '09:30 run ../x'; do "$E" schedule p h "$l" && echo "TAKEN $l"; done; true\n
+RUN | chmod | +x | $T/runner.sh
+RUN | sh | $T/t.sh
+EXPECT_OUT_IS |  | NEGATIVE-six-bad-lines-are-all-refused
+EXPECT_NOFILE | #.desktop/clocks/reminders.pdl | NEGATIVE-nothing-was-added
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | 09:30 daily stretch \p now
+EXPECT_EXIT | 0 | daily-added
+EXPECT_HAS | #.desktop/clocks/reminders.pdl | \pclock=realclock\p | HAND-on-the-wall-clock
+EXPECT_HAS | #.desktop/clocks/reminders.pdl | repeat=every:1day | HAND-daily
+EXPECT_HAS | &.hq-apps/voice-schedule/state/sched.txt | 09:30  daily  stretch | HAND-listed-and-the-pipe-is-gone
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | +1s run lights
+EXPECT_EXIT | 0 | script-added
+EXPECT_HAS | #.desktop/clocks/lights/event_pkg/pages/page_1/condition.pdl | on-clock | HAND-its-own-trigger-not-on-click
+EXPECT_HAS | #.desktop/clocks/lights/event_pkg/pages/page_1/event.pal | exec cmd_1.sh | HAND-the-event-runs-the-script
+RUN | sleep | 3
+EXPECT_HAS | ran.txt | lights on-clock | HAND-the-clock-daemon-fired-it-with-the-trigger
+RUN | sh | -c | echo '# mine' >> "$T/#.desktop/clocks/lights/event_pkg/pages/page_1/cmd_1.sh"
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | 18:00 run lights
+EXPECT_HAS | #.desktop/clocks/lights/event_pkg/pages/page_1/cmd_1.sh | # mine | NEGATIVE-an-edited-script-is-not-overwritten
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | del r1
+EXPECT_EXIT | 0 | deleted
+EXPECT_LACKS | &.hq-apps/voice-schedule/state/sched.txt | stretch | HAND-gone-from-the-list
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | del r99
+EXPECT_EXIT | 1 | NEGATIVE-no-such-row
+RUN | $T/&.widgits/livedesk-clock/ops/+x/lc_clock.+x | $T | daemon-stop
+CLEAN |

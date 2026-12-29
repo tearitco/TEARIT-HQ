@@ -1,0 +1,26 @@
+<!-- voice-schedule.xhtpm - JB's timed events (2026-12-29). Opened by the time on the voice window's top bar (voice_ear schedule).
+     The rows are the house clock's `realclock` reminders (lc_clock); &.widgits/listener/ops/schedule.c reads the line typed below and writes state/sched.txt.
+     <sidebar> + <panel> is the shape the renderer lays out (see &.hq-apps/_template-hq), with the cli_io in a toolbar row. -->
+<window label="schedule" class="vs-win database-window" vars="state/sched.txt">
+  <page name="main">
+    <sidebar id="rail" class="sidebar vs-rail">
+      <text class="vs-head" label="type one line:"/>
+      <text class="vs-how" label="09:30 daily stretch"/>
+      <text class="vs-how" label="+10m tea"/>
+      <text class="vs-how" label="18:00 run lights"/>
+      <text class="vs-how" label="del r3"/>
+    </sidebar>
+    <panel id="content" class="settings-block">
+      <text id="msg" class="vs-msg" label="${sch_msg}" show="${sch_msg}"/>
+      <scrolllist class="from-top">
+        <text id="none" class="vs-how" label="${sch_none}" show="${sch_none}"/>
+        <repeat count="${n_sch}" bind="sch">
+          <text id="r${sch.#}" class="vs-row" label="${sch.id}   ${sch.label}"/>
+        </repeat>
+      </scrolllist>
+      <row class="toolbar">
+        <cli_io id="schline" target_id="schline" label="&gt; " action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' schedule"/>
+      </row>
+    </panel>
+  </page>
+</window>

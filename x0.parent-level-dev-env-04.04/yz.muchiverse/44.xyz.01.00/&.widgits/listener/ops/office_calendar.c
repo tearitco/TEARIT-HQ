@@ -49,6 +49,7 @@ static void of_cat_open(void) {
     char *slash = strrchr(file, '/'); if (slash > file) *slash = 0;      /* no nautilus: open the folder */
     execlp("xdg-open", "xdg-open", file, (char *)NULL); _exit(127);
 }
+static int of_menu_click(int px, int py, int button);
 static void of_calendar_click(const char *ui_dir) {
     static struct timespec seen; static int ready; static double wrote = -1e9, opened = -1e9;
     char p[PL + 80], folder[PL]; struct stat st; int x, y, w, h; CcStatus c;
@@ -57,11 +58,12 @@ static void of_calendar_click(const char *ui_dir) {
     if (stat(p, &st) || (st.st_mtim.tv_sec == seen.tv_sec && st.st_mtim.tv_nsec == seen.tv_nsec)) return;
     if (first) { seen = st.st_mtim; return; }
     FILE *f = fopen(p, "r"); if (!f) return;
-    int got = fscanf(f, "%d %d %d %d", &x, &y, &w, &h); fclose(f); if (got != 4 || h < 1) return;      /* caught half written: read it again next time */
+    int button = 1, got = fscanf(f, "%d %d %d %d %d", &x, &y, &w, &h, &button); fclose(f); if (got < 4 || h < 1) return;      /* caught half written: read it again next time */
     seen = st.st_mtim;
     double t = now(); int press = t - wrote >= 0.5; wrote = t;
-    if (!press || t - opened < 2 || of_h < 1 || w < 1) return;
+    if (!press || of_h < 1 || w < 1) return;
     int px = (int)((long)x * of_w / w), py = (int)((long)y * of_h / h);
+    if (of_menu_click(px, py, button) || button != 1 || t - opened < 2) return;
     if (px >= of_cat_box.x && px < of_cat_box.x + of_cat_box.w && py >= of_cat_box.y && py < of_cat_box.y + of_cat_box.h) { opened = t; of_cat_open(); return; }
     if (py >= OC_H) return;
     if (!of_calendar_status(&c) || !cc_dir(g_house, folder, sizeof folder)) return;      /* no calendar, no strip */

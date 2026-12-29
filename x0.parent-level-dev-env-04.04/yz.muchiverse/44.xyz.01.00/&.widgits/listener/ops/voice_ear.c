@@ -40,6 +40,7 @@ static int run_to(const char *out, char *const av[]) {
     while (waitpid(p, &st, 0) < 0) if (!g_end) return -1;
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
+#include "../../_shared-lib/khtpm_datetime.h"
 #include "mic_level.c"
 static char g_data[PL], g_ui[PL], g_wake[PL], g_hear[PL], g_house[PL], g_last[200] = "say Claude or Emma, then talk";
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
@@ -85,12 +86,20 @@ static void agents(char *b, size_t cap, size_t off) {
     if (q && off < cap) off += (size_t)snprintf(b + off, cap - off, "canvas_raw=%s/sprites/office.raw\nbv_session=%.*s\n", g_data, (int)(q - g_ui), g_ui);
     panels(b, cap, off);
 }
+/* the date and time as the LyfeDesk top bar writes it (same formatter, same datetime_lang key) */
+static void clock_line(char *b, size_t cap) {
+    char p[PL + 40], l[256], lang[16] = "zh", when[128]; snprintf(p, sizeof p, "%.3000s/#.desktop/livedesk_taskbar.pdl", g_house); FILE *f = fopen(p, "r");
+    while (f && fgets(l, sizeof l, f)) { char k[64], v[16]; if (sscanf(l, "SECTION | %63s | %15s", k, v) == 2 && !strcmp(k, "datetime_lang")) snprintf(lang, sizeof lang, "%s", v); }
+    if (f) fclose(f);
+    format_datetime(when, sizeof when, lang); snprintf(b, cap, "vl_time=%s\n", when);
+}
 static void light(const char *cls, const char *head, int bar) {
     static char old[6000]; static double when; char b[6000], tmp[PL + 8]; int i, n;
     double t = now(); static char ocls[24]; if (!strcmp(cls, ocls) && t - when < 0.25) return;        /* at most 4 writes a second in one state */
     n = snprintf(b, sizeof b, "vl_cls=%s\nvl_head=%s\nvl_text=%s\nvl_bar=", cls, head, g_last);
     for (i = 0; i < 12; i++) n += snprintf(b + n, sizeof b - (size_t)n, "%s", i < bar ? "\xE2\x96\x88" : "\xE2\x96\x91");
     n += snprintf(b + n, sizeof b - (size_t)n, "\n");
+    clock_line(b + n, sizeof b - (size_t)n); n += (int)strlen(b + n);
     agents(b, sizeof b, (size_t)n);
     if (!strcmp(b, old)) return;
     snprintf(tmp, sizeof tmp, "%s.t", g_ui); FILE *f = fopen(tmp, "w"); if (!f) return;
@@ -223,6 +232,7 @@ static void blip(const char *name) {
     char p[PL + 40]; snprintf(p, sizeof p, "%s/cue_%s.wav", g_data, name); if (access(p, R_OK) != 0) return;
     if (fork() == 0) { if (fork() == 0) { int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 1); dup2(n, 2); } execlp("paplay", "paplay", p, (char *)NULL); } _exit(0); }
 }
+static void sc_state(char *out, size_t cap, const char *name);
 static int open_window(const char *app, const char *pos) {
     char bin[PL + 80], x[PL + 80], dir[PL + 40], reg[PL + 80], me[24]; snprintf(dir, sizeof dir, "%s/&.hq-apps/%s", g_house, app); snprintf(x, sizeof x, "%s/%s.xhtpm", dir, app);
     snprintf(bin, sizeof bin, "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house); snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house);
@@ -233,9 +243,11 @@ static int open_window(const char *app, const char *pos) {
     char pf[PL + 60]; snprintf(pf, sizeof pf, "%s/window_pos.txt", dir); FILE *f = fopen(pf, "w"); if (f) { fputs(pos, f); fclose(f); }
     if (fork()) return 0;
     setsid(); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
+    if (!strcmp(app, "voice-schedule")) { char wp[PL]; sc_state(wp, sizeof wp, "window.pid"); FILE *w = fopen(wp, "w"); if (w) { fprintf(w, "%d\n", (int)getpid()); fclose(w); } }
     snprintf(me, sizeof me, "%d", (int)getpid()); char *r[] = { reg, g_house, "register", me, "owner", me, "window", (char *)app, (char *)app, NULL }; run_to(NULL, r);
     char *a[] = { "nice", "-n", "10", bin, g_house, x, dir, NULL }; execvp("nice", a); _exit(127);
 }
+#include "schedule.c"
 int main(int c, char **v) {
     const char *file = NULL, *hm = getenv("HOME"); int i, mic = 20; ssize_t l = readlink("/proc/self/exe", g_house, sizeof g_house - 1); if (l < 0 || !hm) return 1;
     g_house[l] = 0; for (i = 0; i < 5; i++) { char *q = strrchr(g_house, 47); if (q) *q = 0; }                               /* <house>/&.widgits/listener/ops/+x/voice_ear.+x */
@@ -244,6 +256,8 @@ int main(int c, char **v) {
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
+    if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
+    if (c > 2 && !strcmp(v[1], "ctx")) return ofm_cmd(c, v);
     { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
     if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
     for (i = 2; i + 1 < c; i += 2) {
@@ -257,6 +271,7 @@ int main(int c, char **v) {
     if (!file) prctl(PR_SET_PDEATHSIG, SIGTERM);                                                       /* the window is gone: so is the ear */
     if (!file) mic_lower(mic, g_data);
     if (ftruncate(lk, 0) == 0) dprintf(lk, "%d\n", (int)getpid());
+    if (!file) sc_resume();
     pick(0);                                                                                          /* a new window starts on the newest session */
     { char sd[PL + 40]; snprintf(sd, sizeof sd, "%s", g_ui); char *q = strrchr(sd, 47); if (q) { snprintf(q + 1, 8, "pieces"); mkdir(sd, 0755); strcat(sd, "/display"); mkdir(sd, 0755); } }   /* where the window reports its canvas size */
     int fd[2]; if (pipe2(fd, O_CLOEXEC)) return 1;

@@ -3615,7 +3615,7 @@ static int reparse_chtpm_if_changed(void) {
      * same reason, same place. */
     /* (no focus readout here: this site is above g_focus_nav's
      * declaration, and the point of the receipt is WHICH site fired.) */
-    kh_focus_debug_log("ANCHOR cleared by content rebuild");
+    if (g_sel_run_anchor > 0) kh_focus_debug_log("ANCHOR cleared by content rebuild");   /* only a real run: an unconditional line per rebuild rotated the log away within minutes */
     g_sel_run_anchor = 0;
     /* INLINE SPANS step 12: dot-armed entry is one-shot intent, not
      * state that survives a rebuild. */
@@ -4050,6 +4050,7 @@ static int g_buf_w = 0, g_buf_h = 0;
 static XftDraw *xftdraw_buf;
 static Colormap cmap;
 static XftFont *font_ui;
+static XftFont *g_font_title; /* window title, see reload_font_ui() */
 static int g_win_x = 300, g_win_y = 300;
 static int g_inst_pos_set = 0;      /* 1 once <instance>/window_pos.txt placed this window: the layouts that hard-set a default x must leave it alone */
 /* g_win_w/g_win_h are NOT static: khtpm_render_core.c's css_layout_pass()
@@ -9722,7 +9723,7 @@ static void kh_publish_canvas_click(int px, int py, int button) {
     if (!kh_session_display_path("canvas_click.txt", path, sizeof(path))) snprintf(path, sizeof(path), "%s/#.desktop/pchq_canvas_click.txt", g_house_root);
     f = fopen(path, "w");
     if (!f) return;
-    fprintf(f, "%d %d %d %d\n", cx, cy, cv->w, cv->h);
+    fprintf(f, "%d %d %d %d %d\n", cx, cy, cv->w, cv->h, button);   /* readers of the first four ignore the fifth */
     fclose(f);
 }
 
@@ -13180,8 +13181,9 @@ static void redraw_body(void) {
             XDrawLine(dpy, buf, gc, DOCK_FOCUS_BOX_W, 0, DOCK_FOCUS_BOX_W, g_win_h);
         } else {
         XftColor title_col = xft_color(kh_skin_label_hex() ? kh_skin_label_hex() : g_theme_fg);  /* on a bar skin, match the tile; otherwise the theme fg */
-        XftDrawStringUtf8(xftdraw_buf, &title_col, font_ui, 8,
-                           window_is_entity_menu() ? (CHROME_H + 16) : 16,
+        XftFont *tf = g_font_title ? g_font_title : font_ui;
+        XftDrawStringUtf8(xftdraw_buf, &title_col, tf, 8,
+                           (window_is_entity_menu() ? CHROME_H : 0) + (CHROME_H + tf->ascent - tf->descent) / 2, /* centred in the bar */
                            (const FcChar8 *)title, (int)strlen(title));
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &title_col);
         /* REAL, NEW 2026-09-05 - "copied" tag top-right (left of the
@@ -13639,16 +13641,26 @@ static void redraw(void) {
  * always holds the current frame at capture time now, no sleep/poll
  * needed by any caller ever again for this family. */
 static void redraw(void);
-/* KEEP A COPY OF EVERY DUMP (owner 2026-12-28: "' or F8 isn't dumping png to the p folder anymore, i use those for content"). The house dump is /tmp/entity-menu-frame.png and is overwritten by the next one; the owner's content folder is ~/Desktop/p (override: env BOARD_DUMP_DIR). After a successful dump the PNG is copied there as board-YYYYMMDD-HHMMSS.png, only when that folder already exists (it is the owner's: never created here). The board's own dump script (dump_board_frame.sh) keeps a copy too; a key that reaches BOTH paths (an armed window forwards the apostrophe to the board AND dumps here) must give ONE file, so a copy is skipped when a board-*.png younger than 1.5 s is already there. Cost: one file copy per key press, never per frame. */
+/* KEEP A COPY OF EVERY DUMP (owner 2026-12-28: "' or F8 isn't dumping png to the p folder anymore, i use those for content"). The house dump is /tmp/entity-menu-frame.png and is overwritten by the next one; the owner's content folder is ~/Desktop/p (override: env BOARD_DUMP_DIR). After a successful dump the PNG is copied there as <app>-YYYYMMDD-HHMMSS.png (<app> = the window's .xhtpm name, so voice-light-...; pchq-board windows stay board-..., the prefix the board script also writes), only when that folder already exists (it is the owner's: never created here). The board's own dump script (dump_board_frame.sh) keeps a copy too; a key that reaches BOTH paths (an armed window forwards the apostrophe to the board AND dumps here) must give ONE file, so a copy is skipped when a <app>-*.png of the same app younger than 1.5 s is already there. Cost: one file copy per key press, never per frame. */
+static void dump_app_name(char *out, size_t outsz) {
+    const char *b = strrchr(g_chtpm_path, '/'); b = b ? b + 1 : g_chtpm_path;
+    size_t n = 0;
+    for (; *b && *b != '.' && n + 1 < outsz; b++) out[n++] = (isalnum((unsigned char)*b) || *b == '-' || *b == '_') ? *b : '-';
+    out[n] = '\0';
+    if (!n) snprintf(out, outsz, "window");
+    else if (!strcmp(out, "pchq-board")) snprintf(out, outsz, "board");
+}
+
 static void dump_keep_copy(const char *png) {
     const char *dir = getenv("BOARD_DUMP_DIR"); char dbuf[PATH_BUF];
     if (!dir || !dir[0]) { const char *h = getenv("HOME"); if (!h || !h[0]) return; snprintf(dbuf, sizeof(dbuf), "%s/Desktop/p", h); dir = dbuf; }
     struct stat ds; if (stat(dir, &ds) != 0 || !S_ISDIR(ds.st_mode)) return;
     struct timespec now; clock_gettime(CLOCK_REALTIME, &now);
+    char app[64]; dump_app_name(app, sizeof(app)); size_t app_n = strlen(app);
     DIR *d = opendir(dir); if (d) {
         struct dirent *de;
         while ((de = readdir(d))) {
-            if (strncmp(de->d_name, "board-", 6) != 0) continue;
+            if (strncmp(de->d_name, app, app_n) != 0 || de->d_name[app_n] != '-' || !isdigit((unsigned char)de->d_name[app_n + 1])) continue;
             char fp[PATH_BUF]; snprintf(fp, sizeof(fp), "%s/%s", dir, de->d_name);
             struct stat fs; if (stat(fp, &fs) != 0) continue;
             double age = (double)(now.tv_sec - fs.st_mtim.tv_sec) + (double)(now.tv_nsec - fs.st_mtim.tv_nsec) / 1e9;
@@ -13657,13 +13669,19 @@ static void dump_keep_copy(const char *png) {
         closedir(d);
     }
     char name[PATH_BUF], stamp[32]; time_t t = time(NULL); struct tm tmv; localtime_r(&t, &tmv); strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &tmv);
-    snprintf(name, sizeof(name), "%s/board-%s.png", dir, stamp);
+    snprintf(name, sizeof(name), "%s/%s-%s.png", dir, app, stamp);
     FILE *in = fopen(png, "rb"); if (!in) return;
     FILE *out = fopen(name, "wb"); if (!out) { fclose(in); return; }
     char buf[65536]; size_t n; int bad = 0;
     while ((n = fread(buf, 1, sizeof(buf), in)) > 0) if (fwrite(buf, 1, n, out) != n) { bad = 1; break; }
     fclose(in); if (fclose(out) != 0) bad = 1;
-    if (bad) unlink(name);
+    if (bad) { unlink(name); return; }
+#ifndef _WIN32
+    /* say so on screen (owner 2026-12-28: "have popup show screenshot taken and file name"); double fork so nothing is left to reap; no shell */
+    pid_t p = fork();
+    if (p == 0) { if (fork() == 0) { const char *base = strrchr(name, '/'); execlp("notify-send", "notify-send", "-t", "4000", "screenshot taken", base ? base + 1 : name, (char *)NULL); } _exit(0); }
+    if (p > 0) waitpid(p, NULL, 0);
+#endif
 }
 
 static void dump_frame_png(void) {
@@ -16740,6 +16758,8 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                 }
                 /* A right press on the BOARD CANVAS of a pchq-board window that is not the nav item "view" is the board's own click: it was already published above (canvas_click.txt and the CANVAS_CLICK log line), the painter names the entity under it (pick.txt) and the game driver answers with the in-canvas ctx overlay. It must never fall through to the LyfeDesk "empty click" menu (owner 2026-12-28). Generic: no project name. */
                 if (!hit && strstr(g_chtpm_path, "pchq-board.xhtpm") && kh_canvas_hit(ev->xbutton.x, ev->xbutton.y)) return;
+                /* a canvas of class own-menu: its owner shows the in-canvas menu (a canvas-overlay-at row) from canvas_click.txt, so no window menu here */
+                { Elem *om = kh_canvas_at(ev->xbutton.x, ev->xbutton.y); if (om && elem_has_class(om, "own-menu") && !kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) return; }
                 kh_open_cli_io_context_menu(hit, ev->xbutton.x, ev->xbutton.y);
                 return;
             }
@@ -17005,6 +17025,8 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             ev->xfocus.detail == NotifyInferior) {
             return;
         }
+        /* Real keyboard focus changes only (grab noise returned above): says whether a window had the keyboard when a key such as ' or F8 "did nothing". */
+        kh_focus_debug_log("WINFOCUS %s detail=%d", ev->type == FocusIn ? "in" : "out", ev->xfocus.detail);
     }
     if (ev->type == FocusIn) {
         {
@@ -17864,6 +17886,22 @@ static void reload_font_ui(void) {
         nf = XftFontOpenName(dpy, screen, spec);
     }
     if (nf) { font_ui = nf; if (old && old != nf) XftFontClose(dpy, old); }
+
+    /* Title only. A normal window settles at user x screen factor after its first paint
+     * (window_rounding loads the dock pdl, which applies the scale), so font_ui is too big for the
+     * bar on a small screen. font_ui also measures tabs, so it is left alone and the title gets its
+     * own font; nothing else moves. NULL (dock, or factor 100) means use font_ui. */
+    if (g_font_title) { XftFontClose(dpy, g_font_title); g_font_title = NULL; }
+    int screen_pct = kh_auto_pct_now();
+    if (!window_is_dock() && screen_pct != 100) {
+        int pct = (g_ui_user_pct * screen_pct + 50) / 100;
+        if (pct < 25) pct = 25;
+        if (pct > 400) pct = 400;
+        int px = (13 * pct + 50) / 100;
+        if (px < 11) px = 11; /* readable floor on small screens */
+        snprintf(spec, sizeof(spec), "Noto Sans CJK SC:pixelsize=%d", px);
+        g_font_title = XftFontOpenName(dpy, screen, spec);
+    }
 }
 static int g_grab_pointer = LIVEDESK_USE_XGRAB_POINTER;
 static int g_grab_keyboard = LIVEDESK_USE_XGRAB_KEYBOARD;

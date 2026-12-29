@@ -16,7 +16,8 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .vs-on { background-color: #1d4ed8; color: #ffffff; font-size: 11px; }
 .vl-panel { background-color: #101010; }
 .vl-top { background-color: #101010; }
-.vl-head { font-size: 20px; color: #ffffff; width: 540px; }
+.vl-head { font-size: 20px; color: #ffffff; width: 460px; }
+.vl-time { font-size: 16px; color: #ffffff; background-color: #232323; width: 270ui; }
 .vl-chat { width: 440px; background-color: #141414; }
 .vl-on { background-color: #14532d; }
 .vl-hear { background-color: #22c55e; color: #000000; }
@@ -39,3 +40,5 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .ag-l { width: 310ui; }
 .ag-x { width: 450ui; }
 #footer-rows-more, #footer-rows-less { background-color: #2b2b2b; color: #eeeeee; border: 1px solid #888888; }
+.tm-row { width: 200px; font-size: 13px; background-color: #444444; border: 1px solid #666666; border-width: 1; color: #ffffff; }
+.ctx-menu { background-color: #444444; border: 1px solid #666666; border-width: 1; }
