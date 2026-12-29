@@ -11,17 +11,15 @@
  * WHAT (one sample every sample_ms, default 2 s, reading /proc only - no forks):
  *   WARN  busy >= warn_pct (or die temp >= temp_warn_c) for warn_samples in a row:
  *         incident report (top processes), log line, toast. Kills nothing.
- *   ACT   busy >= act_pct (or temp >= temp_act_c) for act_samples in a row:
- *         1. if the house accounts for >= house_min_pct of the machine, end every
- *            house process (script hosts first so nothing respawns, then TERM, then
- *            KILL), except the desktop shell (taskbar + its process groups);
- *         2. if the machine is STILL hot afterwards (or the house was not the
- *            culprit), ASK (zenity, default answer No, times out to No) whether to
- *            kill the biggest outside program (Chrome, Firefox, a script...).
- *            NEVER killed without a Yes.
- *   Every ACT writes state/cpu_guard_alert.txt = "the house needs a CPU-safety review".
- *   EMERGENCY (2026-12-14, above ACT, rare): busy >= emergency_pct or die >= temp_emergency_c for emergency_samples, or a guard stall > emergency_stall_s:
- *         step 1 ends the free workers and our niced batch jobs; step 2 ends LyfeDesk if still hot. See kill_workers().
+ *   ACT   busy >= act_pct (or temp >= temp_act_c) for act_samples in a row. One step, re-check, next step only if still hot (2026-12-28):
+ *         1. AI workers (claude/opencode/cline by exe or argv): niced >= 5, under cli-hq, or headless under a house script.
+ *            An interactive session (nice 0, not under cli-hq) is never ended, nor is any parent of it (its terminal, shell).
+ *         2. Chrome: one heavy tab at a time, else the whole browser.
+ *         3. heavy house work only (3D engines, builds, helper loops, batch jobs), biggest group first.
+ *         then ASK (zenity, default No) about the biggest outside program. NEVER killed without a Yes.
+ *   EMERGENCY (busy >= emergency_pct or die >= temp_emergency_c for emergency_samples, or a stall > emergency_stall_s):
+ *         the same steps with shorter re-checks, plus 4: the rest of the house, keeping the taskbar, the voice window and voice_ear.
+ *   Every ACT writes state/cpu_guard_alert.txt = "the house needs a CPU-safety review", with what each step ended.
  * EVIDENCE for the next freeze: state/cpu_guard_last.txt is rewritten every sample and
  * fdatasync'd every 3rd, so after a hard freeze it shows what the machine looked like in
  * its last seconds. A loop that wakes much later than asked is logged as STALL.
@@ -76,6 +74,7 @@ typedef struct {
      int kill_chrome_first;                          /* owner 2026-12-13: when the guard must act, end Chrome (SIGTERM, then SIGKILL) BEFORE any LyfeDesk process; the house is ended only if the load stays hot afterwards */
     /* owner 2026-12-14 ("cpu froze, add back the emergency free worker / lyfedesk kills, but only for emergencies"): the EMERGENCY tier above ACT */
     int emergency, emergency_pct, emergency_samples, temp_emergency_c, emergency_workers, emergency_house, emergency_cooldown_s, emergency_stall_s;
+    int ai_workers, heavy_min_pct;   /* 2026-12-28: step 1 on/off; smallest step-3 group, percent of ONE core */
 } Cfg;
 static Cfg cfg;
 
@@ -121,7 +120,7 @@ static void logf_(const char *fmt, ...) {
 }
 
 static void cfg_defaults(void) {
-    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30, 1, 1, 97, 3, 95, 1, 1, 60, 8};
+    cfg = (Cfg){1, 2000, 70, 85, 3, 5, 85, 92, 20, 15, 120, 90, 600, 1, 0, 1, 1, 120, 30, 1, 1, 97, 3, 95, 1, 1, 60, 8, 1, 10};
 }
 
 static void cfg_load(void) {
@@ -157,6 +156,8 @@ static void cfg_load(void) {
         else if (!strcmp(line, "emergency_house")) cfg.emergency_house = v;
         else if (!strcmp(line, "emergency_cooldown_s")) cfg.emergency_cooldown_s = v < 20 ? 20 : v;
         else if (!strcmp(line, "emergency_stall_s")) cfg.emergency_stall_s = v < 5 ? 5 : v;
+        else if (!strcmp(line, "ai_workers")) cfg.ai_workers = v;
+        else if (!strcmp(line, "heavy_min_pct")) cfg.heavy_min_pct = v < 1 ? 1 : v;
         else if (!strcmp(line, "proc_registry")) cfg.proc_registry = v;
         else if (!strcmp(line, "stray_reap")) cfg.stray_reap = v;
         else if (!strcmp(line, "stray_grace_s")) cfg.stray_grace_s = v < 30 ? 30 : v;   /* never less than 30 s: a restart must not look like a close */
@@ -174,7 +175,7 @@ static void cfg_seed(void) {
         "# Re-read while running. Docs: 03-pitfalls/hq-cpu-safety.md section 8.\n"
         "enabled=%d\nsample_ms=%d\n"
         "# WARN: report + toast, kills nothing\nwarn_pct=%d\nwarn_samples=%d\ntemp_warn_c=%d\n"
-        "# ACT: end the house's own processes, then ASK about the biggest outside program\n"
+        "# ACT, one step per re-check: AI workers, Chrome, heavy house work (heavy_min_pct of one core), then ASK. EMERGENCY adds the rest of the house\n"
         "act_pct=%d\nact_samples=%d\ntemp_act_c=%d\n"
         "# the house is only blamed (and ended) when it uses at least this share of the machine\n"
         "house_min_pct=%d\n"
@@ -290,6 +291,20 @@ static void scan_procs(void) {
     closedir(d);
 }
 
+#ifdef GUARD_TEST_NICE
+/* cpu_guard_harness.c only: rows "pid nice pct" in GUARD_TEST_NICE_FILE; pct < 0 = use the measured one */
+static int test_row(int pid, int *nice_v, double *pct) {
+    const char *f = getenv("GUARD_TEST_NICE_FILE");
+    FILE *m = f ? fopen(f, "r") : NULL;
+    int q, v, hit = 0;
+    double c;
+    while (m && fscanf(m, "%d %d %lf", &q, &v, &c) == 3) if (q == pid) { *nice_v = v; *pct = c; hit = 1; }
+    if (m) fclose(m);
+    return hit;
+}
+static double test_pct(int pid) { int v; double c; return test_row(pid, &v, &c) ? c : -1; }
+#endif
+
 static void compute_deltas(double dt) {
     for (int i = 0; i < ncur; i++) {
         Proc *p = &cur[i];
@@ -301,6 +316,10 @@ static void compute_deltas(double dt) {
                 break;
             }
         }
+#ifdef GUARD_TEST_NICE   /* harness only: fake CPU figures, so no test ever makes real load */
+        double fake_pct = test_pct(p->pid);
+        if (fake_pct >= 0) p->pct = fake_pct;
+#endif
     }
 }
 
@@ -351,6 +370,9 @@ static int is_house_script_host(int pid, const char *comm) {
     return under_house(cwd);
 }
 
+static int is_ai(int pid);
+static void exe_of(int pid, char *out, size_t cap);
+
 static void classify_all(void) {
     /* protected process groups: the desktop shell and everything it spawned in its group */
     static int shell_pgrp[64];
@@ -382,6 +404,7 @@ static void classify_all(void) {
         }
         p->cls = is_house_script_host(p->pid, p->comm) ? 2 : 1;
     }
+    for (int i = 0; i < ncur; i++) if (is_ai(cur[i].pid)) cur[i].cls = 3;
 }
 
 static int is_ancestor_protected(int pid) { /* never end the guard's own ancestors */
@@ -537,6 +560,174 @@ static int still_same(int pid, unsigned long long start) {
 
 typedef struct { int pid; unsigned long long start; } Victim;
 static int blocked;  /* the guard itself slept inside kill_set: the next interval is not a machine stall */
+/* ---- what may be ended, and in what order (2026-12-28) ---------------------------------------------------------------------------------
+ * 2026-12-28 21:04: AI worker sessions were the load (112 %), Chrome 38 %. The guard ended Chrome, then 41 house processes: voice window, terminals,
+ * desktop. The workers were never a target. Order now, one step per re-check, stop as soon as it is cool:
+ *   1. AI workers (claude / opencode / cline): niced >= 5, or under cli-hq, or headless under a house script. An interactive session
+ *      (nice 0, not under cli-hq) is NEVER ended, on any path.
+ *   2. Chrome: one heavy tab at a time, else the whole browser (as before).
+ *   3. heavy non-essential house processes (3D engines, builds, helper loops), biggest first, one group at a time.
+ *   4. EMERGENCY tier only: the rest of the house, keeping the taskbar, the voice window and voice_ear. */
+
+static void exe_of(int pid, char *out, size_t cap) {
+    char path[48];
+    snprintf(path, sizeof path, "/proc/%d/exe", pid);
+    ssize_t l = readlink(path, out, cap - 1);
+    out[l > 0 ? l : 0] = 0;
+    char *del = strstr(out, " (deleted)");
+    if (del) *del = 0;
+}
+static const char *base_of(const char *p) {
+    const char *s = strrchr(p, '/');
+    return s ? s + 1 : p;
+}
+/* the whole command line, NULs turned into spaces; returns the offset of argv[1] (0 = none) */
+static int full_cmdline(int pid, char *out, size_t cap) {
+    char path[48];
+    snprintf(path, sizeof path, "/proc/%d/cmdline", pid);
+    int n = read_file(path, out, cap);
+    if (n <= 0) { out[0] = 0; return 0; }
+    int a1 = (int)strlen(out) + 1;
+    for (int i = 0; i + 1 < n; i++) if (!out[i]) out[i] = ' ';
+    return a1 < n ? a1 : 0;
+}
+
+static int is_ai_name(const char *s) {
+    return !strcmp(s, "claude") || !strcmp(s, "opencode") || !strcmp(s, "cline");
+}
+static int is_ai(int pid) { /* by exe / argv, never comm: claude's comm is often its version ("2.1.358") */
+    char exe[PATH_MAX], path[48], raw[4096];
+    exe_of(pid, exe, sizeof exe);
+    if (strstr(exe, "/claude/versions/") || is_ai_name(base_of(exe))) return 1;
+    snprintf(path, sizeof path, "/proc/%d/cmdline", pid);
+    int n = read_file(path, raw, sizeof raw);
+    if (n <= 0) return 0;
+    if (is_ai_name(base_of(raw))) return 1;
+    const char *b = base_of(exe);
+    if (strcmp(b, "node") && strcmp(b, "nodejs") && strcmp(b, "bun")) return 0;
+    int a1 = (int)strlen(raw) + 1;
+    if (a1 >= n) return 0;
+    const char *s = raw + a1;
+    return is_ai_name(base_of(s)) || strstr(s, "/claude-code/") || strstr(s, "/cline/") || strstr(s, "/opencode");
+}
+
+static void tty_nice_of(int pid, int *tty, int *nice_v) {
+    char path[48], buf[1024];
+    *tty = 0; *nice_v = 0;
+    snprintf(path, sizeof path, "/proc/%d/stat", pid);
+    if (read_file(path, buf, sizeof buf) <= 0) return;
+    char *rp = strrchr(buf, ')');
+    int t = 0;
+    long nv = 0;
+    if (rp && sscanf(rp + 1, " %*c %*d %*d %*d %d %*d %*u %*u %*u %*u %*u %*u %*u %*d %*d %*d %ld", &t, &nv) == 2) { *tty = t; *nice_v = (int)nv; }
+#ifdef GUARD_TEST_NICE   /* cpu_guard_harness.c only: it cannot lower its own niceness, so a file of "pid nice" rows stands in */
+    {
+        int v;
+        double c;
+        if (test_row(pid, &v, &c)) *nice_v = v;
+    }
+#endif
+}
+static int nice_of(int pid) {
+    int t, n;
+    tty_nice_of(pid, &t, &n);
+    return n;
+}
+
+static int cur_index(int pid) {
+    for (int i = 0; i < ncur; i++) if (cur[i].pid == pid) return i;
+    return -1;
+}
+
+/* why this AI process may be ended, or NULL: it is (or may be) the owner's / boss's own session */
+static const char *worker_reason(int i) {
+    int tty, nv;
+    tty_nice_of(cur[i].pid, &tty, &nv);
+    if (nv >= 5) return "niced";
+    int script = 0;
+    char cli[PATH_MAX + 32], exe[PATH_MAX];
+    snprintf(cli, sizeof cli, "%s/&.hq-apps/cli-hq/", house);
+    for (int q = cur[i].ppid, g = 0; q > 1 && g++ < 64;) {
+        int j = cur_index(q);
+        if (j < 0) break;
+        exe_of(q, exe, sizeof exe);
+        if (!strncmp(exe, cli, strlen(cli))) return "under cli-hq";
+        if (is_house_script_host(q, cur[j].comm)) script = 1;
+        q = cur[j].ppid;
+    }
+    return script && !tty ? "headless, under a house script" : NULL;
+}
+
+/* does pid host an AI session we may not end (its terminal, shell, ...)? Ending a parent hangs the session up, so those are kept too. */
+static int hosts_session(int pid) {
+    for (int i = 0; i < ncur; i++) {
+        if (!is_ai(cur[i].pid) || worker_reason(i)) continue;
+        for (int q = cur[i].ppid, g = 0; q > 1 && g++ < 64;) {
+            if (q == pid) return 1;
+            int j = cur_index(q);
+            if (j < 0) break;
+            q = cur[j].ppid;
+        }
+    }
+    return 0;
+}
+
+/* the taskbar, the voice window and voice_ear: kept even in the emergency tier */
+static int is_essential(int pid) {
+    char exe[PATH_MAX], cl[4096];
+    exe_of(pid, exe, sizeof exe);
+    const char *b = base_of(exe);
+    if (!strncmp(b, "voice_ear", 9) || !strncmp(b, "khtpm_taskbar_manager", 21) || !strncmp(b, "khtpm_strip_parser", 18)) return 1;
+    full_cmdline(pid, cl, sizeof cl);
+    return strstr(cl, "khtpm_strip_header.xhtpm") || strstr(cl, "khtpm_strip_bottom.xhtpm") || strstr(cl, "run_khtpm_strip.sh") || strstr(cl, "/&.hq-apps/voice");
+}
+
+/* ---- what was ended, by name, for the log and the toast ---- */
+
+static struct { char name[48]; int n; } tally[24];
+static int ntally;
+static void tally_add(const char *name) {
+    int k;
+    for (k = 0; k < ntally; k++) if (!strcmp(tally[k].name, name)) break;
+    if (k == ntally) {
+        if (ntally == 24) return;
+        snprintf(tally[k].name, sizeof tally[k].name, "%.47s", name);
+        tally[k].n = 0;
+        ntally++;
+    }
+    tally[k].n++;
+}
+static const char *tally_str(void) {
+    static char s[600];
+    int off = 0;
+    s[0] = 0;
+    for (int k = 0; k < ntally && off < (int)sizeof s - 64; k++)
+        off += snprintf(s + off, sizeof s - off, "%s%s x%d", k ? ", " : "", tally[k].name, tally[k].n);
+    return s;
+}
+
+/* log one target; unless dry_run, SIGTERM it and remember it. Returns 1 (a target, also in a dry run). */
+static int end_one(const Proc *p, const char *why, Victim *v, int *nv) {
+    char exe[PATH_MAX];
+    exe_of(p->pid, exe, sizeof exe);
+    const char *name = exe[0] ? base_of(exe) : p->comm;
+    if (strstr(exe, "/claude/versions/")) name = "claude";
+    logf_("%s | %s pid=%d %.0f%% %s", cfg.dry_run ? "WOULD-KILL" : "KILL", why, p->pid, p->pct, name);
+    tally_add(name);
+    if (cfg.dry_run || *nv >= MAXP) return 1;
+    v[*nv].pid = p->pid; v[*nv].start = p->start; (*nv)++;
+    kill(p->pid, SIGTERM);
+    return 1;
+}
+static void end_finish(const Victim *v, int nv, const char *why) {
+    if (!nv) return;
+    usleep(1500000);
+    blocked = 1;
+    int hard = 0;
+    for (int i = 0; i < nv; i++) if (still_same(v[i].pid, v[i].start)) { kill(v[i].pid, SIGKILL); hard++; }
+    logf_("KILLED | %s: %d ended, %d needed SIGKILL", why, nv, hard);
+}
+
 
 /* 2026-12-23 (owner: "collab didn't restart with reset"): the guard ended the co-lab window with the rest of the house at 23:57, and the reset that followed saved the layout AFTER the kill, so the window was never remembered.
  * Fix, half 1: before the first house kill of an event, save the window layout while the windows still exist (win_layout_op save), then write the marker #.desktop/window_layout.guard_killed.
@@ -570,32 +761,33 @@ static void save_layout_before_kill(void) {
     } else logf_("LAYOUT | the layout save failed (exit %d), killing on", WIFEXITED(st) ? WEXITSTATUS(st) : -1);
 }
 
-static int kill_set(int cls, const char *only_comm, int scripts_first, const char *why) {
+/* end every process of a class (or every outside process of one name). Returns how many were (dry run: would be) ended. */
+static int kill_set(int cls, const char *only_comm, int scripts_first, const char *why, int spare_essential) {
     if (cls == 2 && !cfg.dry_run) save_layout_before_kill();
     static Victim v[MAXP];
-    int nv = 0;
+    int nv = 0, n = 0;
     for (int pass = 0; pass < (scripts_first ? 2 : 1); pass++) {
         for (int i = 0; i < ncur; i++) {
             Proc *p = &cur[i];
-            if (p->cls != cls || p->pid == self_pid || is_ancestor_protected(p->pid)) continue;
-            if (only_comm && (strcmp(p->comm, only_comm) || p->uid != (int)getuid())) continue;
+            if (p->cls != cls || p->pid == self_pid || is_ancestor_protected(p->pid) || is_ai(p->pid)) continue;  /* AI sessions: step 1 only */
+            if (hosts_session(p->pid)) continue;
+            if (spare_essential && is_essential(p->pid)) continue;
+            if (only_comm) {
+                if (p->uid != (int)getuid()) continue;
+                if (!strcmp(only_comm, "chrome")) {  /* the binary, not just a comm anybody can set */
+                    char exe[PATH_MAX];
+                    exe_of(p->pid, exe, sizeof exe);
+                    if (strcmp(base_of(exe), "chrome")) continue;
+                } else if (strcmp(p->comm, only_comm)) continue;
+            }
             int host = !strcmp(p->comm, "sh") || !strcmp(p->comm, "bash") || !strcmp(p->comm, "dash");
             if (scripts_first && ((pass == 0) != host)) continue;
-            if (!scripts_first && pass) continue;
-            logf_("%s | %s pid=%d %.0f%% %s", cfg.dry_run ? "WOULD-KILL" : "KILL", why, p->pid, p->pct, p->comm);
-            if (cfg.dry_run) continue;
-            v[nv].pid = p->pid; v[nv].start = p->start; nv++;
-            kill(p->pid, SIGTERM);
+            n += end_one(p, why, v, &nv);
         }
         if (scripts_first && pass == 0 && nv && !cfg.dry_run) usleep(300000);  /* hosts first: nothing may respawn what we end next */
     }
-    if (!nv) return 0;
-    usleep(1500000);
-    blocked = 1;
-    int hard = 0;
-    for (int i = 0; i < nv; i++) if (still_same(v[i].pid, v[i].start)) { kill(v[i].pid, SIGKILL); hard++; }
-    logf_("KILLED | %s: %d ended, %d needed SIGKILL", why, nv, hard);
-    return nv;
+    end_finish(v, nv, why);
+    return n;
 }
 
 /* owner 2026-12-24 ("it should kill chrome before lifedesk, and even an individual tab if possible"): end ONE Chrome tab, the heaviest renderer process (a tab or an extension host runs as `chrome --type=renderer`), not the whole browser. Only a renderer using at least 25 percent of a core counts as the culprit; if no single one does (the load is spread over many tabs) this returns 0 and the caller falls back to the old whole-Chrome step. LyfeDesk is never touched here. */
@@ -603,7 +795,10 @@ static int kill_chrome_tab(const char *why) {
     int best = -1; double bp = 0;
     for (int i = 0; i < ncur; i++) {
         Proc *p = &cur[i];
-        if (p->cls != 1 || strcmp(p->comm, "chrome") || p->uid != (int)getuid() || p->pid == self_pid || p->pct < 25.0) continue;
+        if (p->cls != 1 || p->uid != (int)getuid() || p->pid == self_pid || p->pct < 25.0) continue;
+        char exe[PATH_MAX];
+        exe_of(p->pid, exe, sizeof exe);
+        if (strcmp(base_of(exe), "chrome")) continue;
         char path[64], cl[1024]; size_t n = 0; snprintf(path, sizeof path, "/proc/%d/cmdline", p->pid);
         FILE *f = fopen(path, "r"); if (f) { n = fread(cl, 1, sizeof cl - 1, f); fclose(f); }
         for (size_t k = 0; k < n; k++) { if (!cl[k]) cl[k] = ' '; }
@@ -614,7 +809,8 @@ static int kill_chrome_tab(const char *why) {
     if (best < 0) return 0;
     Proc *p = &cur[best];
     logf_("%s | %s pid=%d %.0f%% one chrome tab (renderer)", cfg.dry_run ? "WOULD-KILL" : "KILL", why, p->pid, p->pct);
-    if (cfg.dry_run) return 0;
+    tally_add("chrome tab");
+    if (cfg.dry_run) return 1;
     unsigned long long st = p->start; int pid = p->pid;
     kill(pid, SIGTERM); usleep(1500000); blocked = 1;
     int hard = 0; if (still_same(pid, st)) { kill(pid, SIGKILL); hard++; }
@@ -622,50 +818,123 @@ static int kill_chrome_tab(const char *why) {
     return 1;
 }
 
-/* ---- the EMERGENCY tier (owner 2026-12-14: "cpu froze, add back the emergency free worker / lyfedesk kills, but only for emergencies") ----
- * Why: on 2026-12-14 ~15:45 the machine hard-froze (reboot) while the guard sat at WARN/ACT: ffmpeg 350 %, a python TTS 369 %, Chrome 124 %, die 88 C, the house only 2 %.
- * The ACT path refuses to blame a small house and only ASKS about outside programs (the dialog timed out to No), so nothing was ended in time. The free workers were
- * made un-killable on 2026-12-14 for the ordinary ACT path; that stays. This tier is ABOVE it and rare: busy >= emergency_pct or die >= temp_emergency_c for
- * emergency_samples samples in a row (default 97 % / 95 C / 3 samples = 6 s), or the guard itself stalled longer than emergency_stall_s (the machine was nearly frozen).
- *   step 1 (emergency_workers=1): end the free workers and our own batch jobs: cline, kilo, oc_job_op, kokoro_local, video_op, scene_shot, cpu_gate wrappers,
- *          and ANY process of ours niced >= 10 using >= 25 % of a core (the house niced-batch convention: ffmpeg, compiles). Outside programs are never touched here.
- *   step 2 (emergency_house=1): if it is STILL at ACT level after the load had time to drain, end the LyfeDesk house processes whatever their share (house_min_pct ignored).
- * Off: emergency=0. dry_run=1 only logs. Each emergency has its own cooldown (emergency_cooldown_s). */
-/* owner 2026-12-15: opencode is NOT on this list any more ("take local opencode off the auto kill list, we run remote"). Do not add it back without asking. */
-static const char *worker_pats[] = {"cline", "kilo", "oc_job_op", "kokoro_local", "video_op", "scene_shot", "cpu_gate", NULL};
-static int nice_of(int pid) {
-    char path[48], buf[1024];
-    snprintf(path, sizeof path, "/proc/%d/stat", pid);
-    if (read_file(path, buf, sizeof buf) <= 0) return 0;
-    char *rp = strrchr(buf, ')');
-    long nice = 0;
-    if (!rp || sscanf(rp + 1, " %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %*u %*u %*d %*d %*d %ld", &nice) != 1) return 0;
-    return (int)nice;
-}
-static int kill_workers(const char *why) {
+/* ---- step 1: AI workers ---- */
+static int kill_ai_workers(void) {
     static Victim v[MAXP];
-    int nv = 0;
-    char cl[2048];
+    int nv = 0, n = 0;
     for (int i = 0; i < ncur; i++) {
         Proc *p = &cur[i];
-        if (p->cls == 3 || p->pid == self_pid || p->pid <= 2 || is_ancestor_protected(p->pid) || p->uid != (int)getuid()) continue;
-        cmdline_of(p->pid, cl, sizeof cl);
-        int hit = 0;
-        for (int k = 0; worker_pats[k] && !hit; k++) if (strstr(cl, worker_pats[k])) hit = 1;
-        if (!hit && p->pct >= 25.0 && nice_of(p->pid) >= 10) hit = 1;
-        if (!hit) continue;
-        logf_("%s | %s pid=%d %.0f%% %s", cfg.dry_run ? "WOULD-KILL" : "KILL", why, p->pid, p->pct, p->comm);
-        if (cfg.dry_run) continue;
-        v[nv].pid = p->pid; v[nv].start = p->start; nv++;
-        kill(p->pid, SIGTERM);
+        if (p->pid == self_pid || p->pid <= 2 || p->uid != (int)getuid() || is_ancestor_protected(p->pid) || !is_ai(p->pid)) continue;
+        const char *r = worker_reason(i);
+        if (!r) continue;
+        char why[96];
+        snprintf(why, sizeof why, "step 1, AI worker (%s)", r);
+        n += end_one(p, why, v, &nv);
     }
-    if (!nv) return 0;
-    usleep(1500000);
-    blocked = 1;
-    int hard = 0;
-    for (int i = 0; i < nv; i++) if (still_same(v[i].pid, v[i].start)) { kill(v[i].pid, SIGKILL); hard++; }
-    logf_("KILLED | %s: %d ended, %d needed SIGKILL", why, nv, hard);
-    return nv;
+    end_finish(v, nv, "step 1, AI workers");
+    return n;
+}
+
+/* ---- step 3: heavy non-essential processes, one group (same binary name) at a time ---- */
+static const char *heavy_names[] = {"bv_render_3d", "bv_gpu_raymarch", "bv_dispatch",                                  /* 3D engines */
+                                    "prisc+x", "chtpm_rgb_render", "pc_clock_daemon", "pc_trigger_watc", "pchq_board_proj", "lc_clock", /* helper loops */
+                                    "kilo", "oc_job_op", "kokoro_local", "video_op", "scene_shot", "cpu_gate", NULL};   /* batch jobs */
+static const char *build_names[] = {"gcc", "cc1", "cc1plus", "clang", "make", "collect2", "ld", "ld.bfd", "as", "ffmpeg", NULL};
+
+/* the group name if p is a step-3 candidate. Builds and batch jobs live outside the house: they count when they work in it,
+ * and in the emergency tier also when they are niced >= 10 (the house batch convention). */
+static int heavy_name(const Proc *p, int emergency, char *out, size_t cap) {
+    if (p->cls == 3 || p->pid == self_pid || p->pid <= 2 || p->uid != (int)getuid() || is_ancestor_protected(p->pid) || is_ai(p->pid) || is_essential(p->pid) || hosts_session(p->pid)) return 0;
+    char exe[PATH_MAX], cwd[PATH_MAX], path[48], cl[4096];
+    exe_of(p->pid, exe, sizeof exe);
+    const char *b = base_of(exe);
+    snprintf(path, sizeof path, "/proc/%d/cwd", p->pid);
+    ssize_t l = readlink(path, cwd, sizeof cwd - 1);
+    cwd[l > 0 ? l : 0] = 0;
+    int in_house = p->cls == 2 || under_house(cwd);
+    int a1 = full_cmdline(p->pid, cl, sizeof cl);
+    int hit = 0;
+    for (int k = 0; heavy_names[k] && !hit; k++) {
+        size_t nl = strlen(heavy_names[k]);
+        if (!strncmp(b, heavy_names[k], nl) && in_house) hit = 1;
+        /* a script run by an interpreter (python kokoro_local.py): look at argv[1] only */
+        if (!hit && a1 && in_house && !strncmp(base_of(cl + a1), heavy_names[k], nl)) { b = heavy_names[k]; hit = 1; }
+    }
+    for (int k = 0; build_names[k] && !hit; k++) if (!strcmp(b, build_names[k]) && (in_house || (emergency && nice_of(p->pid) >= 10))) hit = 1;
+    if (!hit && emergency && cfg.emergency_workers && !under_house(exe) && strcmp(b, "chrome") && p->pct >= 25.0 && nice_of(p->pid) >= 10) hit = 1;
+    if (!hit) return 0;
+    snprintf(out, cap, "%.47s", b);
+    return 1;
+}
+
+typedef struct {
+    int on, emergency, step, tabs, actions, nskip;
+    double at;               /* next re-check */
+    char skip[48][48];       /* step-3 groups already handled (a respawn or a dry run must not be picked twice) */
+} Ladder;
+static Ladder lad;
+
+static int kill_heavy_group(double hshare) {
+    static Group g[64];
+    static int owner[MAXP];   /* group index of cur[i], -1 = not a candidate */
+    int ng = 0;
+    for (int i = 0; i < ncur; i++) {
+        owner[i] = -1;
+        char name[48];
+        if (!heavy_name(&cur[i], lad.emergency, name, sizeof name)) continue;
+        /* owner 2026-12-14: a house that is a small share of the machine is not blamed, except in an emergency */
+        if (cur[i].cls == 2 && !lad.emergency && hshare < cfg.house_min_pct) continue;
+        int skip = 0, k;
+        for (k = 0; k < lad.nskip; k++) if (!strcmp(lad.skip[k], name)) skip = 1;
+        if (skip) continue;
+        for (k = 0; k < ng; k++) if (!strncmp(g[k].name, name, sizeof g[k].name - 1)) break;
+        if (k == ng) { if (ng == 64) continue; snprintf(g[ng].name, sizeof g[ng].name, "%.31s", name); g[ng].pct = 0; g[ng].n = 0; ng++; }
+        g[k].pct += cur[i].pct;
+        g[k].n++;
+        owner[i] = k;
+    }
+    int best = -1;
+    for (int k = 0; k < ng; k++) if (g[k].pct >= cfg.heavy_min_pct && (best < 0 || g[k].pct > g[best].pct)) best = k;
+    if (best < 0 || lad.nskip >= 48) return 0;
+    snprintf(lad.skip[lad.nskip++], sizeof lad.skip[0], "%s", g[best].name);
+    if (!cfg.dry_run) save_layout_before_kill();
+    static Victim v[MAXP];
+    int nv = 0, n = 0;
+    char why[96];
+    snprintf(why, sizeof why, "step 3, heavy group %.31s (%.0f%% of a core)", g[best].name, g[best].pct);
+    for (int i = 0; i < ncur; i++) if (owner[i] == best) n += end_one(&cur[i], why, v, &nv);
+    end_finish(v, nv, why);
+    return n;
+}
+
+/* run the next step that has something to end. Returns that step's number, or 0 when the ladder is used up. */
+static int ladder_next(int *count) {
+    ntally = 0;
+    *count = 0;
+    if (lad.step == 1) {
+        lad.step = 2;
+        if (cfg.ai_workers && (*count = kill_ai_workers())) return 1;
+    }
+    if (lad.step == 2) {
+        if (cfg.kill_chrome_first) {
+            if (lad.tabs < (cfg.dry_run ? 1 : 3) && kill_chrome_tab("step 2, one chrome tab (owner rule 2026-12-24)")) { lad.tabs++; *count = 1; return 2; }
+            if (!lad.tabs) {
+                lad.step = 3;
+                if ((*count = kill_set(1, "chrome", 0, "step 2, chrome (owner rule 2026-12-13)", 0))) return 2;
+            }
+        }
+        lad.step = 3;
+    }
+    if (lad.step == 3) {
+        if (cfg.kill_house && (*count = kill_heavy_group(house_core_pct() / ncpu))) return 3;
+        lad.step = 4;
+    }
+    if (lad.step == 4) {
+        lad.step = 5;
+        if (lad.emergency && cfg.emergency && cfg.emergency_house && cfg.kill_house &&
+            (*count = kill_set(2, NULL, 1, "step 4, EMERGENCY: rest of the house (taskbar and voice kept)", 1))) return 4;
+    }
+    return 0;
 }
 
 /* ---- main loop ---- */
@@ -719,7 +988,7 @@ static void stray_tick_inner(double now) {
     if (now - stray_since < cfg.stray_grace_s) return;
     char why[96];
     snprintf(why, sizeof why, "stray, no LyfeDesk window for %d s", (int)(now - stray_since));
-    int n = kill_set(2, NULL, 1, why);
+    int n = kill_set(2, NULL, 1, why, 0);
     logf_("STRAY | reaped %d stray house processes (%s)", n, cfg.dry_run ? "dry run" : "ended");
     stray_since = 0;
 }
@@ -769,7 +1038,7 @@ static void registry_tick(double now) {
     registry_next = now + cfg.stray_scan_s;
     char out[4096]; int code = 0;
     const char *ro[] = {reg_op, house, "reap-orphans", "300", "20", NULL};
-    if (run_op(ro, out, sizeof out, &code) == 0) { int n = atoi(out); if (n > 0) logf_("REGISTRY | ended %d registered processes whose owner is gone", n); }
+    if (!cfg.dry_run && run_op(ro, out, sizeof out, &code) == 0) { int n = atoi(out); if (n > 0) logf_("REGISTRY | ended %d registered processes whose owner is gone", n); }
     char au[8192]; code = 0;
     const char *ad[] = {reg_op, house, "audit", "20", NULL};
     if (run_op(ad, au, sizeof au, &code) == 0 && (code == 0 || code == 3)) {
@@ -983,9 +1252,8 @@ int main(int argc, char **argv) {
     double t_prev = mono(), t_next = t_prev, baseline = -1;
     int warn_n = 0, act_n = 0, cool_n = 0, tick = 0, in_episode = 0, need_ask = 0;
     double cooldown_until = 0, ask_cooldown_until = 0, recheck_at = 0;
-    int em_n = 0, em_pending = 0, em_stall = 0;   /* the EMERGENCY tier (see kill_workers) */
-    double em_cool = 0, em_recheck = 0;
-    int chrome_pending = 0;   /* Chrome was ended first (owner 2026-12-13); the house is ended only if the load is still hot at the recheck */
+    int em_n = 0, em_stall = 0;   /* the EMERGENCY tier */
+    double em_cool = 0;
     double hygiene_at = 0;
     int last_fd = open(last_path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
     char summary[700];
@@ -1029,9 +1297,9 @@ int main(int argc, char **argv) {
             if (code == 0) {
                 classify_all();
                 logf_("ANSWER | Yes - ending %s", ask_group);
-                int n = kill_set(1, ask_group, 0, "outside program, owner said Yes");
+                int n = kill_set(1, ask_group, 0, "outside program, owner said Yes", 0);
                 char msg[160];
-                snprintf(msg, sizeof msg, "Ended %d %s processes at your request.", n, friendly(ask_group));
+                snprintf(msg, sizeof msg, "%s %d %s processes at your request.", cfg.dry_run ? "Dry run, would have ended" : "Ended", n, friendly(ask_group));
                 toast("normal", "LyfeDesk CPU guard", msg);
             } else logf_("ANSWER | %s (exit %d) - nothing killed", code == 5 ? "timed out" : "No", code);
         }
@@ -1064,86 +1332,72 @@ int main(int argc, char **argv) {
         }
         if (cool_n >= 5 && in_episode) { in_episode = 0; need_ask = 0; logf_("CALM | back to %.0f%%", busy); }
 
-        /* EMERGENCY tier: above ACT, rare, owner 2026-12-14. Step 1 ends the free workers + our niced batch jobs; step 2 (after the load had time to drain) ends LyfeDesk if STILL at ACT level. */
-        {
-            int em_hot = busy >= cfg.emergency_pct || (temp > 0 && temp >= cfg.temp_emergency_c);
-            em_n = em_hot ? em_n + 1 : 0;
-            if (em_stall) { em_n = cfg.emergency_samples; em_stall = 0; }
-            if (cfg.emergency && em_n >= cfg.emergency_samples && now >= em_cool) {
-                classify_all();
-                write_incident("EMERGENCY", busy, temp, baseline, summary, sizeof summary);
-                logf_("EMERGENCY | %s", summary);
-                em_cool = now + cfg.emergency_cooldown_s;
-                int w = cfg.emergency_workers ? kill_workers("emergency: free worker / batch job") : 0;
-                logf_("EMERGENCY | step 1: ended %d free-worker / batch processes%s", w, cfg.dry_run ? " (dry run: none really)" : "");
-                em_pending = cfg.emergency_house; em_recheck = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;
-                char body[900];
-                snprintf(body, sizeof body, "%s\nEMERGENCY: ended %d free-worker/batch processes. LyfeDesk is ended next only if the load stays at ACT level.", summary, w);
-                toast("critical", "LyfeDesk CPU EMERGENCY", body);
-                em_n = 0;
-            }
-            if (em_pending && now >= em_recheck) {
-                em_pending = 0;
-                if (busy >= cfg.act_pct || (temp > 0 && temp >= cfg.temp_act_c)) {
-                    classify_all();
-                    int e2 = kill_set(2, NULL, 1, "house process (emergency, still hot after the workers)");
-                    logf_("EMERGENCY | step 2: still %.0f%% / %.0f C after step 1: ended %d LyfeDesk processes (house share ignored)", busy, temp, e2);
-                } else logf_("EMERGENCY | RECOVERED: %.0f%% / %.0f C after step 1; LyfeDesk was kept", busy, temp);
-            }
-        }
-
-        if (act_n >= cfg.act_samples && now >= cooldown_until) {
+        /* when to start the ladder (see the top of "what may be ended"): ACT level, or the rare EMERGENCY tier above it (owner 2026-12-14) */
+        int em_hot = busy >= cfg.emergency_pct || (temp > 0 && temp >= cfg.temp_emergency_c);
+        em_n = em_hot ? em_n + 1 : 0;
+        if (em_stall) { em_n = cfg.emergency_samples; em_stall = 0; }
+        int go_em = cfg.emergency && em_n >= cfg.emergency_samples && now >= em_cool;
+        int go_act = act_n >= cfg.act_samples && now >= cooldown_until && !lad.on;
+        if (go_em || go_act) {
             classify_all();
-            double hshare = house_core_pct() / ncpu;
-            write_incident("ACT", busy, temp, baseline, summary, sizeof summary);
-            logf_("ACT | %s", summary);
+            const char *level = go_em ? "EMERGENCY" : "ACT";
+            write_incident(level, busy, temp, baseline, summary, sizeof summary);
+            logf_("%s | %s", level, summary);
             cooldown_until = now + cfg.cooldown_s;
-            int ended = 0;
-            int chrome_n = 0;
-            if (cfg.kill_chrome_first) {
-                chrome_n = kill_chrome_tab("chrome tab first (owner rule 2026-12-24)");   /* one tab, not the whole browser */
-                if (!chrome_n) chrome_n = kill_set(1, "chrome", 0, "chrome first (owner rule 2026-12-13)");
+            act_n = 0;
+            if (go_em) { em_cool = now + cfg.emergency_cooldown_s; em_n = 0; }
+            if (!lad.on) {
+                memset(&lad, 0, sizeof lad);
+                lad.on = 1; lad.step = 1; lad.at = now;
             }
-            if (chrome_n > 0) {
-                chrome_pending = 1; recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;
-                logf_("ACT | ended %d chrome processes first; the house is ended only if the load stays hot AND the house is a real share of the machine (the free workers are never ended by the guard: owner 2026-12-14, they are offloaded to the Mac instead)", chrome_n);
-            } else if (cfg.kill_house && hshare >= cfg.house_min_pct) {
-                ended = kill_set(2, NULL, 1, "house process");
-                recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0;  /* let the load drain before judging */
-            } else {
-                logf_("ACT | house is only %.0f%% of the machine (< %d%%): not blaming it", hshare, cfg.house_min_pct);
-                recheck_at = now;
-            }
-            need_ask = 1;
+            if (go_em) { lad.emergency = 1; if (lad.step > 4) lad.step = 4; }
+            need_ask = 0;
             FILE *af = fopen(alert_path, "w");
             if (af) {
                 char ts[32];
                 stamp(ts, sizeof ts, "%Y-%m-%d %H:%M:%S");
-                fprintf(af, "%s CPU GUARD ACTED. %s\nended %d house processes%s.\nThe house needs a CPU-safety review: read the newest file in incidents/ and 03-pitfalls/hq-cpu-safety.md section 8. Delete this file when reviewed.\n",
-                        ts, summary, ended, cfg.dry_run ? " (dry run: none really)" : "");
+                fprintf(af, "%s CPU GUARD ACTED (%s%s). %s\nThe house needs a CPU-safety review: read the newest file in incidents/ and 03-pitfalls/hq-cpu-safety.md section 8. Delete this file when reviewed.\n",
+                        ts, level, cfg.dry_run ? ", dry run: nothing is really ended" : "", summary);
                 fclose(af);
             }
-            char body[900];
-            snprintf(body, sizeof body, "%s\nLyfeDesk processes ended: %d. See proc-mon/state/incidents.", summary, ended);
-            toast("critical", "LyfeDesk CPU guard acted", body);
-            act_n = 0;
         }
 
-        if (chrome_pending && now >= recheck_at) {
-            chrome_pending = 0; need_ask = 0;
-            if (busy >= cfg.act_pct - 10 || (temp > 0 && temp >= cfg.temp_act_c)) {
+        /* one step per re-check, stop as soon as it is cool */
+        if (lad.on && now >= lad.at) {
+            int still_hot = busy >= cfg.act_pct - 10 || (temp > 0 && temp >= cfg.temp_act_c);
+            if (!still_hot && lad.actions) {
+                lad.on = 0;
+                logf_("RECOVERED | load drained to %.0f%% / %.0f C; nothing more is ended", busy, temp);
+            } else {
                 classify_all();
-                /* owner 2026-12-14: "really shouldn't be killing lyfedesk, even if we kill chrome". The first path above refuses to blame the house when it is a small share of the machine; this recheck skipped that rule and ended the whole house 6 s after chrome although the house was 13% (the heat was two opencode workers and a compiler, 2026-12-14 01:12). Same rule here: end the house only when it is a real part of the load; otherwise ask about the outside culprit instead. */
-                double hs2 = house_core_pct() / ncpu;
-                if (cfg.kill_house && hs2 >= cfg.house_min_pct) {
-                    int e2 = kill_set(2, NULL, 1, "house process (still hot after chrome)");
-                    logf_("ACT | still %.0f%% after chrome and the house is %.0f%% of the machine: ended %d house processes", busy, hs2, e2);
-                } else {
-                    logf_("ACT | still %.0f%% after chrome but the house is only %.0f%% of the machine (< %d%%): the house is KEPT, asking about the outside culprit", busy, hs2, cfg.house_min_pct);
-                    if (cfg.kill_chrome_first && kill_chrome_tab("another chrome tab (still hot)")) { chrome_pending = 1; recheck_at = now + 3.0 * cfg.sample_ms / 1000.0 + 2.0; } else { need_ask = 1; recheck_at = now; }
+                int count = 0, step;
+                /* a stall can trigger on a load that has already drained: then only step 1 runs */
+                if (!still_hot && lad.step == 1) {
+                    ntally = 0;
+                    lad.step = 2;
+                    step = cfg.ai_workers && (count = kill_ai_workers()) ? 1 : 0;
+                    lad.on = 0;
+                } else step = ladder_next(&count);
+                if (step) {
+                    lad.actions++;
+                    lad.at = now + (lad.emergency ? 2.0 : 3.0) * cfg.sample_ms / 1000.0 + (lad.emergency ? 1.0 : 2.0);  /* let the load drain before judging */
+                    static const char *what[] = {"", "AI workers", "Chrome", "heavy house work", "the rest of LyfeDesk"};
+                    char title[96], body[900];
+                    snprintf(title, sizeof title, "LyfeDesk CPU guard: %s%s", cfg.dry_run ? "would end " : "ended ", what[step]);
+                    snprintf(body, sizeof body, "Step %d: %s %d process%s: %s.\n%s", step, cfg.dry_run ? "(dry run, nothing ended) would end" : "ended",
+                             count, count == 1 ? "" : "es", tally_str(), summary);
+                    logf_("STEP %d | %s %d: %s", step, cfg.dry_run ? "dry run, would end" : "ended", count, tally_str());
+                    toast("critical", title, body);
+                    FILE *af = fopen(alert_path, "a");
+                    if (af) { fprintf(af, "step %d: %s %d: %s\n", step, cfg.dry_run ? "would end (dry run)" : "ended", count, tally_str()); fclose(af); }
+                } else if (lad.on) {
+                    lad.on = 0;
+                    need_ask = 1; recheck_at = now;
+                    logf_("STILL-HOT | nothing more this guard may end at this level (%.0f%% / %.0f C)", busy, temp);
                 }
-            } else logf_("RECOVERED | load drained to %.0f%% after chrome was ended; the house was kept", busy);
+            }
         }
+
         if (need_ask && now >= recheck_at && ask_pid < 0) {
             need_ask = 0;
             if (busy >= cfg.act_pct - 10 || (temp > 0 && temp >= cfg.temp_act_c) ) {
@@ -1154,7 +1408,7 @@ int main(int argc, char **argv) {
                     ask_cooldown_until = now + cfg.ask_cooldown_s;
                     ask_kill(&g[0], busy);
                 } else logf_("STILL-HOT | %.0f%% but no outside program is a clear culprit (top: %s %.0f%%) or asked recently", busy, ng ? g[0].name : "none", ng ? g[0].pct : 0.0);
-            } else logf_("RECOVERED | load drained to %.0f%% after the house was ended; not asking about outside programs", busy);
+            } else logf_("RECOVERED | load drained to %.0f%%; not asking about outside programs", busy);
         }
     }
 }
