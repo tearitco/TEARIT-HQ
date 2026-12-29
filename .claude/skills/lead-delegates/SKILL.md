@@ -10,3 +10,7 @@ Before you edit a file, build, or run a long check, stop and ask: is this a help
 3. Watch for it to finish, check its claim against files or a picture, give the next job.
 4. Report one short line. Yourself: briefing, checking, deciding, short answers, and nothing else.
 If every helper slot is busy, queue the job in NEXT.md; do not do it yourself.
+
+## Added 2026-12-29
+- A senior delegates to their junior with a written brief and reviews it. Idle people are the lead's failure; the devils (Lucky, duckling) step in.
+- Check a report against the chart and a process before saying someone works or is idle.

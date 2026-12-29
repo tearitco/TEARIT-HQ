@@ -18,3 +18,8 @@ JB is over the Boss: the Boss is head of the org chart under JB, and obeys JB. R
 ## Org chart chat (2026-12-28)
 Roles (JB, Boss, Luna, game lead, clones, clown, Emmas), JB's rules, the data-driven chart and the worker launchers: book chapter `24.org-chart-chat/`.
 Leads orchestrate their own teams and report to the Boss; the Boss does not watch over them.
+
+## Added 2026-12-29
+- Each name has its own listener; see book `19.audio/HAI-VOICE-HOW-IT-WORKS-2026-12-29.md`. Listeners block on `file_wait_op`, never poll.
+- JB types, the Boss answers by voice. Long answers: at most 4 pieces; 8 starved the voice server and sounded cut off.
+- Write a rule as he meant it: "no need to look it up" is not "say you do not know".

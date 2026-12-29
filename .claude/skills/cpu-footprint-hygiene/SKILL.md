@@ -37,3 +37,8 @@ Before starting any NEW window or engine run `&.widgits/_shared-lib/ops/+x/cpu_a
 - **Decided against (with the reason):** a pal idle-sleep ramp. The VM can do `sleep xN` (register, `prisc+x.c` OP_SLEEP) but the whole prize is about 1.5 points and it delays the FIRST key after idle by up to the ramp step; the owner already finds walking slow. The real fix is event-driven wakeups (inotify on the relay files), a larger change.
 - **Not done:** ledger rotation (audit 7, changes chat cooldown memory), XShm frame upload (renderer, about 4 points per window), the 1 Hz people clock on the original `interior` desk (the owner's feature).
 - **Windows already open keep the old binaries**: relaunch them to get the savings. A fix to an op or the engine reaches only NEW sessions.
+
+## Added 2026-12-29
+- Before a launch: `launch_cost_op <costs> check <name>` (measure new programs once). Watch loops use `file_wait_op`. No animation that rewrites a picture.
+- A polling loop or an animated status dot can cost most of a core: measure with `house_cpu_op`.
+- Count the agents already on a machine before adding one.
