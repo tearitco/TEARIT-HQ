@@ -24,7 +24,7 @@ static int read_team(Agent *ag, int max) {
     return n;
 }
 /* the cli-hq tab's own dots, on the same clock: " .", " ..", " ...", " .." every 400 ms */
-static int of_frame(void) { return (int)(((long long)(now() * 1000.0) / 400) % 4); }
+static int of_frame(void) { return 2; }   /* 2026-12-29 (JB: lean CPU): the dots no longer move. Each step rewrote the whole 5 MB picture 2.5 times a second (12 MB/s, most of a core) whenever anyone was busy */
 static const char *const of_dots[4] = { ".  ", ".. ", "...", ".. " };       /* padded: nothing shifts as they move */
 
 static const Tile *of_tile(const char *rel) {
