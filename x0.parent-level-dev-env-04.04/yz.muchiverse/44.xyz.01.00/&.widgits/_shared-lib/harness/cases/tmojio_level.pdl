@@ -1,0 +1,67 @@
+# tmojio_level (2026-12-28): experience and levels (@.apps/tmojio/ops/tmojio.c), derived by replaying the ledger. HAND VALUES worked out from the rules BEFORE the first run.
+# Board: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (1,4), orange leaf id4 (6,6). Team = start row (blue when 2*y < 7). Copy rules: hearts 9, actions 6, hop 2, noise 0, no clock; xp_boop 1, xp_nap 2, level_xp 3, level_max 3, level_heart 1.
+#  Game A: flame boops leaf (2 damage) 9->7->5->3 = 3 points = Lv2; 9 hearts stay 9. Then 1 (4 points), 0 NAP (4+1+2 = 7, Lv3). The sixth action: flame hops (3,3)->(1,3), next to the helper. After two ends, flame boops the helper twice, 9->8->7 = 8 then 9 points: the cap keeps Lv3 (uncapped it would be 4).
+#  Game B (hearts 1): one boop puts the leaf to sleep = 1+2 = 3 points = Lv2.
+#  Game C: blue ends; leaf boops flame twice (9->8->7); blue: flame hops to (1,3) and boops the helper three times, the third boop levels up and gives one heart back: 7->8.
+RESULTS | ../results/tmojio_level.txt
+CASE    | level
+SCRATCH |
+COPY | @.apps/tmojio/ops/tmojio.c | t.c
+COPY | @.apps/tmojio/rules.pdl | r.pdl
+WRITE | map.txt | .......\n.......\n.......\nW.W.W.W\n.......\n.......\n.......\n
+WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n1 4 255 140 40 Monster 7 8 1\n6 6 255 140 40 Monster 5 8 1\n
+RUN | sh | -c | for d in b bh bo; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/tactics && cp map.txt start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/; done; grep -v clock_ r.pdl > base.pdl; { cat base.pdl; printf 'RULE \p hearts \p 9\nRULE \p actions \p 6\nRULE \p buddy_noise \p 0\n'; } > b/rules.pdl; { cat b/rules.pdl; echo 'RULE \p hearts \p 1'; } > bh/rules.pdl; grep -v -e xp_ -e level_ b/rules.pdl > bo/rules.pdl; grep -c -e xp_ -e level_ b/rules.pdl bo/rules.pdl \p tr '\n' ' '
+EXPECT_OUT | b/rules.pdl:6 bo/rules.pdl:0 | one-comment-and-five-rows-with-levels-none-in-the-control
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | t.bin | t.c
+EXPECT_EXIT | 0 | builds-strict
+# ---- A: three boops = level 2, the cap, the full heart ----
+RUN | sh | -c | ./t.bin b gA new 7 > /dev/null && cat gA/ledger.txt
+EXPECT_OUT | NEW \p 1 \p 7 \p 0 \p 1 \p 2 \p 3 \p 3 \p 1 | the-match-keeps-its-numbers-in-the-NEW-row
+RUN | sh | -c | ./t.bin b gA boop 0 2 > /dev/null; ./t.bin b gA boop 0 2 \p grep '^U \p 0 '
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 \p 1 \p 2 | two-boops-are-still-level-1
+RUN | sh | -c | ./t.bin b gA boop 0 2 \p grep '^U \p 0 '
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 \p 2 \p 3 | three-boops-are-level-2-and-hearts-do-not-pass-9
+RUN | sh | -c | ./t.bin b gA boop 0 2 > /dev/null; ./t.bin b gA boop 0 2 \p grep '^U \p 0 '
+EXPECT_OUT | flame \p 0 \p 3 \p 7 | the-nap-boop-adds-3-points
+RUN | sh | -c | ./t.bin b gA hop 0 1 3 > /dev/null; ./t.bin b gA end > /dev/null; ./t.bin b gA end > /dev/null; ./t.bin b gA boop 0 3 > /dev/null; ./t.bin b gA boop 0 3 \p grep '^U \p 0 '
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 3 \p 9 \p 0 \p flame \p 0 \p 3 \p 9 | NEGATIVE-9-points-stay-at-the-cap-of-level-3
+# ---- B: a boop with a nap = 3 points ----
+RUN | sh | -c | ./t.bin bh gB new 7 > /dev/null; ./t.bin bh gB boop 0 2 \p grep '^U \p 0 '
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 1 \p 0 \p flame \p 0 \p 2 \p 3 | one-boop-with-a-nap-is-3-points-and-level-2
+# ---- C: a level-up gives one heart back ----
+RUN | sh | -c | ./t.bin b gC new 7 > /dev/null; ./t.bin b gC end > /dev/null; ./t.bin b gC boop 2 0 > /dev/null; ./t.bin b gC boop 2 0 > /dev/null; ./t.bin b gC end > /dev/null; ./t.bin b gC hop 0 1 3 > /dev/null; ./t.bin b gC boop 0 3 > /dev/null; ./t.bin b gC boop 0 3 \p grep '^U \p 0 '
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 3 \p 7 \p 0 \p flame \p 0 \p 1 \p 2 | before-the-level-up-7-hearts
+RUN | sh | -c | ./t.bin b gC boop 0 3 \p grep '^U \p [02] ' \p tr '\n' ' '
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 3 \p 8 \p 0 \p flame \p 0 \p 2 \p 3 U \p 2 \p orange \p 3 \p 4 \p 9 \p 0 \p leaf \p 5 \p 1 \p 2 | the-level-up-gives-one-heart-and-the-leaf-has-2-points
+# ---- D: the same ledger replayed twice, and after the rules change ----
+RUN | sh | -c | ./t.bin b gC state > s1.txt; ./t.bin b gC state > s2.txt; cmp s1.txt s2.txt && echo same-bytes
+EXPECT_OUT | same-bytes | the-same-ledger-gives-the-same-bytes
+RUN | sh | -c | cp b/rules.pdl keep.pdl; printf 'RULE \p level_xp \p 1\nRULE \p level_heart \p 0\n' >> b/rules.pdl; ./t.bin b gC state > s3.txt; cmp s1.txt s3.txt && echo old-match-unchanged; grep -v -e xp_ -e level_ keep.pdl > b/rules.pdl; ./t.bin b gC state > s4.txt; cmp s1.txt s4.txt && echo still-unchanged; cp keep.pdl b/rules.pdl
+EXPECT_OUT | old-match-unchanged | changed-numbers-do-not-change-a-saved-match
+EXPECT_OUT | still-unchanged | removed-rows-do-not-change-it-either
+RUN | sh | -c | mkdir -p gX && echo 'NEW \p 1 \p 7 \p 0 \p 1 \p 2 \p 3 \p 99 \p 1' > gX/ledger.txt; ./t.bin b gX state; echo rc=$?
+EXPECT_OUT | a level number is out of range | NEGATIVE-a-hand-edited-level-number-is-refused
+EXPECT_OUT | rc=3 | NEGATIVE-and-the-exit-code-is-3
+# ---- E: NEGATIVE CONTROL, no level rows = the old output (old U rows end at the sprite index; the old NEW row) ----
+RUN | sh | -c | ./t.bin bo gO new 7 > /dev/null; for i in 1 2 3; do ./t.bin bo gO boop 0 2 > /dev/null; done; cat gO/ledger.txt \p tr '\n' ' '; ./t.bin bo gO state \p grep -x 'U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0'
+EXPECT_OUT | NEW \p 1 \p 7 BOOP \p 2 \p 0 \p 2 \p 2 \p 7 | old-ledger-format
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 | the-old-U-row-exactly
+RUN | sh | -c | ./t.bin b gO state \p grep -x 'U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0'
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 | an-older-ledger-stays-without-levels-when-the-rows-are-there
+CASE    | driver-shows-levels
+SCRATCH |
+WRITE | map.txt | .......\n.......\n.......\nW.W.W.W\n.......\n.......\n.......\n
+WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n
+WRITE | rules.pdl | RULE | hearts | 9\nRULE | actions | 6\nRULE | hop | 2\nRULE | nap | 1\nRULE | xp_boop | 1\nRULE | xp_nap | 2\nRULE | level_xp | 3\nRULE | level_max | 3\nRULE | level_heart | 1\n
+WRITE | world.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | switches.txt | running=1\n
+RUN | sh | -c | mkdir -p book/ops/+x book/tmojio-pchq/pieces/system/maps/tmojio/tactics ed/rpg-edit-hq-pchq/pieces/world_01 ed/state/world && cp map.txt start.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp rules.pdl book/ && cp world.txt ed/rpg-edit-hq-pchq/pieces/world_01/state.txt && cp switches.txt ed/state/world/ && cp /bin/true book/ops/+x/tmojio_ctl.+x && echo ready
+EXPECT_OUT | ready | scratch-book-and-editor
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | driver-builds
+RUN | sh | -c | timeout 12 book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" > driver.out 2>&1 & sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; for i in 1 2 3; do echo boop_2 >> $A; sleep 1; done; cp ed/state/feeds/tmojio/game_ui.txt feed.txt; grep -e 'level' -e ' Lv' feed.txt
+EXPECT_OUT | Flame is now level 2! | the-level-up-message
+EXPECT_OUT | > flame ********* Lv2 | the-team-line-shows-the-level
+EXPECT_OUT | leaf *** Lv1 | the-booped-leaf-has-3-hearts-left-at-level-1

@@ -10,6 +10,7 @@
  *         ai                    ONE step of the buddy for the side to move: the best hop, boop or snack, or `end` when no action is left
  *         desk <out> [active]   write the page's events.txt PROJECTION (a base in the team colour, white for the active Tmoji, grey for a napper)
  * Files read: <book>/rules.pdl (RULE rows: hearts actions hop nap buddy_aggr buddy_greed buddy_noise), the page folder maps/tmojio/<page>/{map.txt,start.txt,rules.pdl (optional overlay)}.
+ * Levels (RULE rows xp_boop xp_nap level_xp level_max level_heart; on when level_xp and level_max > 1): U rows gain | level | points, and NEW carries: seed | epoch (0 = no clock) | the five numbers.
  * Nothing is stored but the ledger (no ghost data): every verb replays it, validates ONE new row with the same function the replay uses, appends it.
  *   Ledger rows: KIND | seq | args   NEW seed / HOP id x y / BOOP id target dmg left / SNACK id / END.  A row that breaks a rule on replay refuses the whole ledger (exit 3).
  * Exit: 0 ok, 2 bad usage or data file, 3 a refused move or a refused ledger (the reason is on stdout as `REFUSED | reason`).
@@ -27,7 +28,7 @@
 #define MAXU 16
 #define MAXW 32
 #define P 1024
-typedef struct { int x, y, h, nap, team, idx, dir, pat; char sheet[32]; } U;
+typedef struct { int x, y, h, nap, team, idx, dir, pat; char sheet[32]; int xp; } U;
 static U u[MAXU], u0[MAXU];
 static int nu, W, H;
 static char mp[MAXW][MAXW + 1];
@@ -48,6 +49,13 @@ static long long ck_remaining(int side, long long t) {
 /* the stamp a live row carries: absolute ms rounded to a tenth of a second, 0 when there is no clock */
 static void stamp(void) { ck_row_t = (R_ck_mode && ck_base) ? ck_base + (now_ms() - ck_base) / 100 * 100 : 0; }
 static int R_hearts = 3, R_actions = 2, R_hop = 2, R_nap = 1, R_aggr = 6, R_greed = 3, R_noise = 2;
+/* LEVELS (2026-12-28): experience and level are DERIVED by replaying BOOP rows, never stored. R_lv = the RULE rows of today (xp_boop xp_nap level_xp level_max level_heart, a missing row = 0); M_lv = the numbers of THIS match, read back from its NEW row, so editing rules.pdl never changes a saved match. A NEW row without them (an older ledger) has levels off. */
+enum { XP_BOOP, XP_NAP, LV_XP, LV_MAX, LV_HEART, NLV };
+static const char *LV_NAME[NLV] = { "xp_boop", "xp_nap", "level_xp", "level_max", "level_heart" };
+static const int LV_TOP[NLV] = { 9, 9, 99, 9, 9 };
+static int R_lv[NLV], M_lv[NLV];
+static int lv_on(const int *v) { return v[LV_XP] > 0 && v[LV_MAX] > 1; }
+static int level_of(const U *a) { int l = 1 + a->xp / M_lv[LV_XP]; return l > M_lv[LV_MAX] ? M_lv[LV_MAX] : l; }   /* only when lv_on(M_lv) */
 static char BOOK[480], GDIR[480], LEDGER[P];
 static const char *ROLE[4] = { "flame", "leaf", "splash", "helper" };
 
@@ -63,6 +71,7 @@ static void rules_from(const char *p, int must) {
     FILE *f = fopen(p, "r"); if (!f) { if (must) die2("rules.pdl is missing"); return; }
     char ln[256]; while (fgets(ln, sizeof ln, f)) { if (ln[0] == '#') continue; char *fl[4]; int n = split(ln, fl, 4); if (n != 3 || strcmp(fl[0], "RULE")) continue; int v;
         if (!to_int(fl[2], &v)) die2("a RULE value is not an integer");
+        for (int i = 0; i < NLV; i++) if (!strcmp(fl[1], LV_NAME[i])) { if (v < 0 || v > LV_TOP[i]) die2("a level RULE is out of range (level_xp 0 to 99, the others 0 to 9)"); R_lv[i] = v; }
         if (!strcmp(fl[1], "hearts")) { if (v < 1 || v > 9) die2("hearts must be 1 to 9"); R_hearts = v; }
         else if (!strcmp(fl[1], "actions")) { if (v < 1 || v > 6) die2("actions must be 1 to 6"); R_actions = v; }
         else if (!strcmp(fl[1], "hop")) { if (v < 1 || v > 4) die2("hop must be 1 to 4"); R_hop = v; }
@@ -84,7 +93,7 @@ static void load_board(void) {
         if (nu >= MAXU) die2("too many Tmojis"); a.team = (2 * a.y < H) ? 0 : 1; a.h = R_hearts; u0[nu++] = a; }
     fclose(f); if (nu < 2) die2("start.txt needs Tmojis");
 }
-static void reset(int sd) { memcpy(u, u0, sizeof u); for (int i = 0; i < nu; i++) { u[i].h = R_hearts; u[i].nap = 0; } turn = 0; act = R_actions; rnd_ = 1; winner = -1; seed = sd; ck_reset(); }
+static void reset(int sd) { memcpy(u, u0, sizeof u); for (int i = 0; i < nu; i++) { u[i].h = R_hearts; u[i].nap = 0; u[i].xp = 0; } memset(M_lv, 0, sizeof M_lv); turn = 0; act = R_actions; rnd_ = 1; winner = -1; seed = sd; ck_reset(); }
 static int role(const U *a) { return a->idx & 3; }
 static int beats(int a, int b) { return (a == 0 && b == 1) || (a == 1 && b == 2) || (a == 2 && b == 0); }
 static int awake_of(int team) { int n = 0; for (int i = 0; i < nu; i++) if (u[i].team == team && !u[i].nap) n++; return n; }
@@ -111,7 +120,9 @@ static const char *boop_why(int id, int t) {
 }
 static const char *do_boop(int id, int t, int *dmg, int *left) {
     const char *why = boop_why(id, t); if (why) return why; U *a = &u[id], *b = &u[t];
-    int d = dmg_for(a, b); b->h -= d; if (b->h <= 0) { b->h = 0; b->nap = R_nap + 1; } act--; if (!awake_of(b->team)) winner = a->team; *dmg = d; *left = b->h; return NULL;
+    int d = dmg_for(a, b); b->h -= d; if (b->h <= 0) { b->h = 0; b->nap = R_nap + 1; } act--; if (!awake_of(b->team)) winner = a->team; *dmg = d; *left = b->h;
+    if (lv_on(M_lv)) { int was = level_of(a); a->xp += M_lv[XP_BOOP] + (b->h == 0 ? M_lv[XP_NAP] : 0); a->h += (level_of(a) - was) * M_lv[LV_HEART]; if (a->h > R_hearts) a->h = R_hearts; }
+    return NULL;
 }
 static const char *do_snack(int id) {
     if (winner >= 0) return "the game is over"; if (id < 0 || id >= nu) return "no such Tmoji"; U *a = &u[id];
@@ -132,7 +143,9 @@ static const char *do_end(void) {
 static void append_end(void);
 /* ONE place that applies a row: replay and live verbs both come through here. */
 static const char *apply(const char *kind, const int *a, int na) {
-    if (!strcmp(kind, "NEW")) { if (na != 1 && na != 2) return "NEW needs a seed (and optionally the epoch second)"; reset(a[0]); if (na == 2 && R_ck_mode) { if (a[1] <= 0) return "NEW needs a positive epoch second"; ck_base = (long long)a[1] * 1000; ck_t0 = ck_base; } return NULL; }
+    if (!strcmp(kind, "NEW")) { if (na != 1 && na != 2 && na != 2 + NLV) return "NEW needs a seed (and optionally the epoch second, then the five level numbers)"; reset(a[0]);
+        if (na == 2 + NLV) { for (int i = 0; i < NLV; i++) { if (a[2 + i] < 0 || a[2 + i] > LV_TOP[i]) return "a level number is out of range"; M_lv[i] = a[2 + i]; } }
+        if (na >= 2 && R_ck_mode && !(na > 2 && a[1] == 0)) { if (a[1] <= 0) return "NEW needs a positive epoch second"; ck_base = (long long)a[1] * 1000; ck_t0 = ck_base; } return NULL; }   /* a level NEW row writes epoch 0 for "no clock" */
     if (!strcmp(kind, "END")) { if (na > 1) return "END takes at most a time"; ck_row_t = (na == 1 && ck_base) ? ck_ms(a[0]) : 0; return do_end(); }
     if (!strcmp(kind, "PAUSE")) { if (na != 1) return "PAUSE needs a time"; if (!R_ck_mode || !ck_t0) return "there is no clock"; if (ck_pause) return "the clock is already paused"; if (winner >= 0) return "the game is over"; if (ck_ms(a[0]) < ck_t0) return "a time goes backwards"; ck_pause = ck_ms(a[0]); return NULL; }
     if (!strcmp(kind, "RESUME")) { if (na != 1) return "RESUME needs a time"; if (!ck_pause) return "the clock is not paused"; if (ck_ms(a[0]) < ck_pause) return "a time goes backwards"; ck_hold += ck_ms(a[0]) - ck_pause; ck_pause = 0; return NULL; }
@@ -160,7 +173,9 @@ static void append(const char *kind, const char *args) {
 static void append_end(void) { char a[32] = ""; if (ck_row_t) snprintf(a, sizeof a, "%lld", (ck_row_t - ck_base) / 100); append("END", a); }
 static void print_state(void) {
     printf("STATE | round=%d | turn=%s | actions=%d | winner=%s | seed=%d | rows=%ld | hearts=%d | hop=%d\n", rnd_, turn ? "orange" : "blue", act, winner < 0 ? "none" : winner ? "orange" : "blue", seed, seq, R_hearts, R_hop);
-    for (int i = 0; i < nu; i++) printf("U | %d | %s | %d | %d | %d | %d | %s | %d\n", i, u[i].team ? "orange" : "blue", u[i].x, u[i].y, u[i].h, u[i].nap, ROLE[role(&u[i])], u[i].idx);
+    for (int i = 0; i < nu; i++) { printf("U | %d | %s | %d | %d | %d | %d | %s | %d", i, u[i].team ? "orange" : "blue", u[i].x, u[i].y, u[i].h, u[i].nap, ROLE[role(&u[i])], u[i].idx);
+        if (lv_on(M_lv)) printf(" | %d | %d", level_of(&u[i]), u[i].xp);   /* level | points, only in a match with levels */
+        printf("\n"); }
 }
 static void refuse(const char *e) { printf("REFUSED | %s\n", e); exit(3); }
 /* one buddy step for the side to move: scores a hop, a boop or a snack per awake Tmoji; ties and noise come from a seeded hash, never from rand() */
@@ -199,7 +214,7 @@ int main(int argc, char **argv) {
     snprintf(BOOK, sizeof BOOK, "%s", argv[1]); snprintf(PAGE, sizeof PAGE, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s", BOOK, PAGEID); snprintf(GDIR, sizeof GDIR, "%s", argv[2]); snprintf(LEDGER, sizeof LEDGER, "%s/ledger.txt", GDIR); const char *v = argv[3];
     load_rules(); load_board();
     if (!strcmp(v, "new")) { int sd = 7; if (argc > 4 && !to_int(argv[4], &sd)) die2("the seed must be a number"); struct stat st; if (!stat(LEDGER, &st)) refuse("a game is already in progress (archive or remove its ledger first)");
-        mkdir(GDIR, 0755); reset(sd); seq = 0; char a[48]; if (R_ck_mode) snprintf(a, sizeof a, "%d | %lld", sd, now_ms() / 1000); else snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }
+        mkdir(GDIR, 0755); reset(sd); seq = 0; char a[96]; if (lv_on(R_lv)) { memcpy(M_lv, R_lv, sizeof M_lv); snprintf(a, sizeof a, "%d | %lld | %d | %d | %d | %d | %d", sd, R_ck_mode ? now_ms() / 1000 : 0, M_lv[0], M_lv[1], M_lv[2], M_lv[3], M_lv[4]); } else if (R_ck_mode) snprintf(a, sizeof a, "%d | %lld", sd, now_ms() / 1000); else snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }
     replay();
     if (!strcmp(v, "state")) { if (!have_ledger) { printf("NOGAME\n"); return 0; } print_state(); return 0; }
     if (!strcmp(v, "reach")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("reach needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every square the Tmoji may hop to NOW, asked of the same checks as the live hop (a tactics UI highlights these) */

@@ -32,7 +32,7 @@ WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/rules.pdl | RULE | hearts | 9
 RUN | $T/eng | --page | p2 | $T/b | $T/g4 | new | 7
 EXPECT_EXIT | 2 | a-bad-number-in-a-page-overlay-is-refused-like-one-in-the-book
 CASE    | real-pages
-RUN | sh | -c | for p in tactics rtb rpg mmo rts; do mkdir -p "$T/rg"; "$T/eng" --page $p "$HOUSE/@.apps/tmojio" "$T/rg/$p" new 7 \p awk -F'\p' '/^U /{gsub(" ","",$NF); printf "%s,", $NF} END{print ""}'; done
+RUN | sh | -c | for p in tactics rtb rpg mmo rts; do mkdir -p "$T/rg"; "$T/eng" --page $p "$HOUSE/@.apps/tmojio" "$T/rg/$p" new 7 \p awk -F'\p' '/^U /{gsub(" ","",$9); printf "%s,", $9} END{print ""}'; done
 EXPECT_OUT | 0,1,2,3,4,5,6,7, | tactics-and-mmo-and-rts-idx
 EXPECT_OUT | 4,5,6,7,4,5,6,7, | rtb-and-rpg-idx-4-to-7-for-both-teams
 RUN | sh | -c | for p in tactics rtb rpg mmo rts; do echo "$p: $(awk '/^#/\p\pNF<9{next}{print $6}' "$HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/$p/start.txt" \p uniq \p tr '\n' ' ')"; done

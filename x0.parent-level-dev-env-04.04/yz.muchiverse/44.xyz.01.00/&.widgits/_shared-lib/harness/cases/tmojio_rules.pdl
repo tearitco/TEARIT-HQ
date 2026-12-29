@@ -136,7 +136,7 @@ EXPECT_OUT | blue_ms=30000 \p orange_ms=30000 | per-turn-mode-gives-each-side-th
 RUN | sh | -c | TMOJIO_NOW_MS=1767000060000 ./t.bin be gK end \p grep -o "winner=[a-z]*"
 EXPECT_OUT | winner=blue | per-turn-mode-a-31-s-turn-over-a-30-s-limit-loses
 RUN | sh | -c | ./t.bin b gL new 7 > /dev/null && ./t.bin b gL end > /dev/null && cat gL/ledger.txt \p tr '\n' ' '
-EXPECT_OUT | NEW \p 1 \p 7 END \p 2 | clock-off-writes-the-old-row-format
+EXPECT_OUT | NEW \p 1 \p 7 \p 0 \p 1 \p 2 \p 3 \p 3 \p 1 END \p 2 | clock-off-writes-no-time-NEW-carries-epoch-0-and-the-level-numbers
 RUN | sh | -c | ./t.bin bc gL clock
 EXPECT_OUT | blue_ms=-1 \p orange_ms=-1 | an-older-ledger-with-no-times-means-no-clock
 RUN | sh | -c | grep -c 'clock_mode' r.pdl \p tr '\n' ' '

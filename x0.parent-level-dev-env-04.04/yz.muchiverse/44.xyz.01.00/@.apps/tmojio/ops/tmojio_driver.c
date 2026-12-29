@@ -26,7 +26,7 @@
 static char HOUSE[480], BOOK[480], EDIT[480], ENG[P], CTL[P], GDIR[800], GAME[P], FEED[P], ACT[P], SW[P], DESK[P], UIF[P];
 static char PAGEID[64] = "tactics", SHEET_B[40] = "Monster", SHEET_O[40] = "Monster";   /* the page being played and the two teams' character sheets (see page_paths) */
 static volatile int stop_ = 0;
-typedef struct { int team, x, y, h, nap, idx; char role[12]; } UU;
+typedef struct { int team, x, y, h, nap, idx; char role[12]; int lv, xp; } UU;   /* lv 0 = a match without levels */
 static UU us[16]; static int nu_, turn_ = 0, act_ = 0, round_ = 0, over_ = 0, have_ = 0, winner_ = -1, active_ = -1;
 static int poss_unit_ = -1;   /* the Tmoji the window possesses (a rig: token, read from the window xelector), -1 = nobody */
 static void close_menus(void); static void take_all(int n); static void take(const char *ui, int n);   /* the in-canvas menu (below) */
@@ -57,7 +57,7 @@ static void load_state(void) {
     for (char *p = out; *p; ) { char *e = strchr(p, '\n'); if (e) *e = 0;
         if (!strncmp(p, "STATE", 5)) { char w[16] = "none", t[16] = "blue"; sscanf(strstr(p, "round="), "round=%d", &round_); char *q = strstr(p, "turn="); if (q) sscanf(q, "turn=%15[a-z]", t); q = strstr(p, "actions="); if (q) sscanf(q, "actions=%d", &act_); q = strstr(p, "winner="); if (q) sscanf(q, "winner=%15[a-z]", w);
             turn_ = !strcmp(t, "orange"); winner_ = !strcmp(w, "none") ? -1 : !strcmp(w, "orange"); over_ = winner_ >= 0; have_ = 1; }
-        else if (!strncmp(p, "U |", 3) && nu_ < 16) { int id; char tm[12], ro[12]; UU *u = &us[nu_]; if (sscanf(p, "U | %d | %11[a-z] | %d | %d | %d | %d | %11[a-z] | %d", &id, tm, &u->x, &u->y, &u->h, &u->nap, ro, &u->idx) == 8) { u->team = !strcmp(tm, "orange"); snprintf(u->role, sizeof u->role, "%s", ro); nu_++; } }
+        else if (!strncmp(p, "U |", 3) && nu_ < 16) { int id; char tm[12], ro[12]; UU *u = &us[nu_]; u->lv = u->xp = 0; if (sscanf(p, "U | %d | %11[a-z] | %d | %d | %d | %d | %11[a-z] | %d | %d | %d", &id, tm, &u->x, &u->y, &u->h, &u->nap, ro, &u->idx, &u->lv, &u->xp) >= 8) { u->team = !strcmp(tm, "orange"); snprintf(u->role, sizeof u->role, "%s", ro); nu_++; } }
         if (!e) break; p = e + 1; }
     if (active_ < 0 || active_ >= nu_ || us[active_].team != 0 || us[active_].nap) { active_ = -1; for (int i = 0; i < nu_; i++) if (us[i].team == 0 && !us[i].nap) { active_ = i; break; } }
 }
@@ -119,6 +119,7 @@ static void clock_sync(void) {
 static void wait_for_player(void) { waiting_ = have_ && !over_ && turn_ == 0; clock_sync(); dirty = 1; }
 /* a real input (click, key, button): resume BEFORE it is handled, the engine refuses END on a paused clock */
 static void wake(void) { if (!have_ || over_ || turn_ != 0 || !running() || (!waiting_ && !ck_pd)) return; waiting_ = 0; clock_sync(); dirty = 1; }
+static const char *lv_tag(const UU *u) { static char b[24]; b[0] = 0; if (u->lv > 0) snprintf(b, sizeof b, " Lv%d", u->lv); return b; }
 static void publish(void) {
     OUT[0] = 0; nt_ = nb_ = 0; strncat(OUT, "gm_on=1\n", sizeof OUT - 1); { char gp[40]; snprintf(gp, sizeof gp, "gm_pid=%ld\n", (long)getpid()); strncat(OUT, gp, sizeof OUT - strlen(OUT) - 1); }
     strncat(OUT, (!have_ || over_) ? "gm_pop=\ngmbar_on=1\ngmbar_side=ov-right\n" : "gm_pop=\ngmbar_on=\ngmbar_side=ov-right\n", sizeof OUT - strlen(OUT) - 1);   /* no strip while a game runs (owner 2026-12-28: a distraction, and it hid two enemies): the menu of a Tmoji has every command, the strip is there only to start a new game */   /* the strip sits at the right edge (owner 2026-12-28: it covered the board): ov-left or empty (centre) is one word here */ { char tt[400]; title(tt, sizeof tt); strncat(OUT, "gmbar_title=", sizeof OUT - strlen(OUT) - 1); strncat(OUT, tt, sizeof OUT - strlen(OUT) - 1); } strncat(OUT, "\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
@@ -131,8 +132,8 @@ static void publish(void) {
         snprintf(b, sizeof b, "Round %d  %s  %s", round_, over_ ? (winner_ == 0 ? "YOU WIN!" : "The buddy wins") : (turn_ == 0 ? "your turn" : "buddy's turn"), over_ ? "" : (turn_ == 0 ? "" : "..."));
         add_text(b); if (!over_) { snprintf(b, sizeof b, "Actions left: %d", act_); add_text(b); }
         if (ck_md && ck_b >= 0 && ck_o >= 0) { char t1[16], t2[16]; fmt_ck(t1, sizeof t1, ck_b); fmt_ck(t2, sizeof t2, ck_o); snprintf(b, sizeof b, "Clock YOU   %s%s%s", t1, !over_ && turn_ == 0 ? " <" : "", !over_ && waiting_ && turn_ == 0 && running() ? " (waiting for you)" : ck_pd ? " (paused)" : ""); add_text(b); snprintf(b, sizeof b, "Clock BUDDY %s%s", t2, !over_ && turn_ == 1 ? " <" : ""); add_text(b); }
-        add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "%s%s %s", i == active_ ? "> " : "  ", us[i].role, h); add_text(b); }
-        add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s", us[i].role, h); add_text(b); }
+        add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "%s%s %s%s", i == active_ ? "> " : "  ", us[i].role, h, lv_tag(&us[i])); add_text(b); }
+        add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_text(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
         else if (!running() && !over_) add_text("Stopped: press Player > Play");
         add_btn("New game", "new"); }
@@ -148,6 +149,10 @@ static void slide_write(int n, int fx, int fy, long t, long T) {
     int dir = abs(dx) >= abs(dy) ? (dx < 0 ? 6 : 4) : (dy < 0 ? 2 : 8);
     snprintf(b, sizeof b, "rig:%s_%s_%d %ld %ld %d %d\n", us[n].team ? "orange" : "blue", us[n].role, n, dx * 1000 * (T - t) / T, dy * 1000 * (T - t) / T, dir, step[(t / 130) % 4]); put_file(p, b);
 }
+static int lv_was[16], lv_n;   /* the levels before the action in progress (lv_n 0 = nothing to compare) */
+static void lv_mark(void) { lv_n = have_ ? nu_ : 0; for (int i = 0; i < lv_n; i++) lv_was[i] = us[i].lv; }
+static int lv_news(void) { return strstr(msg, " is now level ") != NULL; }
+static void lv_say(void) { for (int i = 0; i < lv_n && i < nu_; i++) if (lv_was[i] > 0 && us[i].lv > lv_was[i]) snprintf(msg, sizeof msg, "%s is now level %d!%s", CAP(us[i].role), us[i].lv, !over_ ? "" : winner_ == 0 ? " You win!" : " The buddy won."); lv_n = 0; }
 static void after(void) {   /* refresh, auto-end a spent turn, project, redraw */
     static UU was[16]; int nw = have_ && nu_ <= 16 ? nu_ : 0, mv = -1, many = 0; memcpy(was, us, sizeof(UU) * (size_t)nw);
     load_state();
@@ -155,6 +160,7 @@ static void after(void) {   /* refresh, auto-end a spent turn, project, redraw *
     if (have_ && !over_ && turn_ == 0 && act_ <= 0) { static char o[300]; eng1(o, sizeof o, "end", NULL, NULL, NULL); load_state(); snprintf(msg, sizeof msg, "Out of actions: the buddy plays"); }
     if (have_ && !over_ && turn_ == 1) ai_t = now_ms() + 700;
     if (over_) snprintf(msg, sizeof msg, winner_ == 0 ? "You put the buddy's Tmojis to sleep. You win!" : "The buddy won this time. Try again!");
+    lv_say();
     if (many == 1 && have_) {
         long T = 260L * (abs(us[mv].x - was[mv].x) + abs(us[mv].y - was[mv].y)), t0 = now_ms(), t; char p[P + 16]; slide_path(p, sizeof p);
         slide_write(mv, was[mv].x, was[mv].y, 0, T); project();
@@ -163,7 +169,7 @@ static void after(void) {   /* refresh, auto-end a spent turn, project, redraw *
     } else if (have_) project();
     dirty = 1;
 }
-static void run_verb(const char *v, const char *a1, const char *a2, const char *a3) { static char o[1024]; int rc = eng1(o, sizeof o, v, a1, a2, a3); no_ = rc != 0; if (rc == 3) { char *r = strstr(o, "REFUSED | "); snprintf(msg, sizeof msg, "%s", r ? CAP(r + 10) : "Not allowed"); char *e = strpbrk(msg, "\r\n"); if (e) *e = 0; } else if (rc != 0) snprintf(msg, sizeof msg, "Something went wrong (%d)", rc); else msg[0] = 0; after(); }
+static void run_verb(const char *v, const char *a1, const char *a2, const char *a3) { static char o[1024]; lv_mark(); int rc = eng1(o, sizeof o, v, a1, a2, a3); no_ = rc != 0; if (rc == 3) { char *r = strstr(o, "REFUSED | "); snprintf(msg, sizeof msg, "%s", r ? CAP(r + 10) : "Not allowed"); char *e = strpbrk(msg, "\r\n"); if (e) *e = 0; } else if (rc != 0) snprintf(msg, sizeof msg, "Something went wrong (%d)", rc); else msg[0] = 0; after(); }
 static void hop_dir(int dx, int dy) {
     if (active_ < 0) { snprintf(msg, sizeof msg, "Pick a Tmoji with Next Tmoji"); dirty = 1; return; } UU *u = &us[active_]; char id[16], xs[16], ys[16], o[512]; snprintf(id, sizeof id, "%d", active_);
     for (int d = 2; d >= 1; d--) { snprintf(xs, sizeof xs, "%d", u->x + dx * d); snprintf(ys, sizeof ys, "%d", u->y + dy * d); int rc = eng1(o, sizeof o, "hop", id, xs, ys); if (rc == 0) { msg[0] = 0; after(); return; } if (d == 1) { char *r = strstr(o, "REFUSED | "); snprintf(msg, sizeof msg, "%s", r ? CAP(r + 10) : "Not allowed"); char *e = strpbrk(msg, "\r\n"); if (e) *e = 0; after(); } }
@@ -490,7 +496,7 @@ int main(int argc, char **argv) {
         static int was_run = -1; int run = running(); if (run != was_run) { was_run = run; dirty = 1; clock_sync(); }   /* the clock follows the game: stopped = paused, playing = resumed unless it still waits for the player */
         if (have_ && run && !over_ && now_ms() >= ck_next) { ck_next = now_ms() + 1000; clock_poll(); }
         voice_poll();   /* before the buddy's step: what was said during its turn is read, and dropped, while it is still its turn */
-        if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) wait_for_player(); if (!over_ && turn_ == 0) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); if (voice_ && turn_ == 0) voice_skip(); }
+        if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; lv_mark(); eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) wait_for_player(); if (!over_ && turn_ == 0 && !lv_news()) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_ && !lv_news()) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); if (voice_ && turn_ == 0) voice_skip(); }
         if (have_ && running()) poll_keys();
 #ifndef TM_NO_PAGE_FOLLOW   /* the negative-test build of case tmojio_driver_pages: the driver stays on its first page */
         page_follow();

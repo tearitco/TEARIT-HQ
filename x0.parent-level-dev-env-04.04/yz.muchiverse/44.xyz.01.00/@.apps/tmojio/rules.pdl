@@ -6,6 +6,12 @@ RULE | nap | 1
 RULE | buddy_aggr | 6
 RULE | buddy_greed | 3
 RULE | buddy_noise | 2
+# LEVELS (2026-12-28): a boop that lands gives xp_boop points, plus xp_nap when it puts the enemy to sleep; every level_xp points is one level (start 1, stop at level_max); a level-up gives back level_heart hearts, never above hearts. Delete the rows to switch levels off. A match keeps the numbers it started with (they are in its NEW row).
+RULE | xp_boop | 1
+RULE | xp_nap | 2
+RULE | level_xp | 3
+RULE | level_max | 3
+RULE | level_heart | 1
 # CLOCK (2026-12-28, owner: per side for now, may switch to test): clock_mode 0 none, 1 per-side bank (default), 2 per-turn limit; 3 hybrid and 4 realtime are reserved and refused until built. clock_bank seconds (the side's whole bank in mode 1, the limit of one turn in mode 2), clock_inc seconds added after a completed turn (mode 1). Flag fall = the side out of time loses (a proposal). Every number is a guess to tune by playing; the model is chim_clock_op's.
 RULE | clock_mode | 1
 RULE | clock_bank | 300
