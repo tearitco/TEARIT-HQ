@@ -1,5 +1,5 @@
 /* office.c - text-included by voice_ear.c (needs PL, g_house, g_ui, g_data, run_to). Draws the office in the middle of the voice window as a picture: an org chart with one box per person, the person's sprite
- * sitting at a desk, name and busy mark, joined by the reporting lines. JB on top, Boss under JB, Luna beside Boss, everybody else (the workers) below Boss.
+ * sitting at a desk, name and busy mark, joined by the reporting lines (solid; JB to Luna is dotted: Luna also helps JB). JB on top, Boss under JB, Luna beside Boss, everybody else (the workers) below Boss.
  * Art: JB, Boss and the workers are private PNGs (see of_own); Luna and the furniture are the house's own RPG Maker tiles under &.widgits/palettes/sprites/rmmv (each a sprite.csv of r,g,b,a rows). A missing picture is simply not drawn.
  * Output, in <data>/sprites (never in the house, the picture holds the private art): office.raw (RGBA) + office.receipt.txt, at exactly the canvas size the renderer reports in pieces/display/board_view.txt (it does that for a window with a bv_session var),
  * so the pixels land 1:1. Rewritten only when agents.txt or the size changes. */
@@ -197,6 +197,11 @@ static int of_tall(const Agent *const *who, int n, int bw, int u, int ts) {
     return 64 * u / 48 + most * (7 * ts + 4) + 6;
 }
 #define OF_LINE 0xc9b28a
+/* JB's dotted line to Luna (Luna also helps JB; the solid line stays with the Boss): right from JB's desk at (x0, y0), then down to (x1, y1). Square dots every 10 px, counted back from the end so the last one touches her desk. */
+static void of_dotted(int x0, int y0, int x1, int y1) {
+    int across = x1 - x0;
+    for (int d = across + y1 - y0 - 2; d >= 0; d -= 10) of_rect((d < across ? x0 + d : x1) - 2, (d < across ? y0 : y0 + d - across) - 2, 4, 4, OF_LINE);
+}
 /* One leader's workers, `cols` desks a row, below the leader (whose centre is gcx and whose box ends at `from`). split = the chart is shared by two leaders: rows then line up in their columns so the
  * trunk runs in a gap between desks, not through them. */
 static void of_group(const Agent *const *who, int n, int cols, int gcx, int from, int y, const int *h_row, int gap, int bw, int slot, int u, int ts, const char *art, int split) {
@@ -269,6 +274,7 @@ static void office(void) {
     if (lx + bw / 2 > W - 2) lx = W - 2 - bw / 2;
     of_person(cx, y, bw, h_top, u, ts, &jb, "@jb", 1);                  /* JB stays in the middle (the ORG title is top left) */
     int from = y + h_top; y += h_top + gap;                             /* from: where the line to the next level starts */
+    int from_jb = from;                                                 /* JB's box ends here (from moves down to the Boss's) */
     int lfrom = 0;
     if (lead) {
         if (boss) {
@@ -278,7 +284,8 @@ static void office(void) {
             if (luna) of_rect(bx + bw / 2, y + h_mid / 2 - 1, lx - bx - bw, 3, OF_LINE);        /* Luna: beside Boss */
             of_person(bx, y, bw, h_mid, u, ts, boss, "@boss", 0);
             from = y + h_mid;
-        } else if (luna) of_rect(bx - 1, y + h_mid / 2 - 1, lx - bx, 3, OF_LINE);
+        }
+        if (luna) of_dotted(cx + bw / 2, from_jb - h_top / 2, lx > cx + bw / 2 + 24 ? lx : cx + bw / 2 + 24, y);   /* JB to Luna: dotted, with or without helpers; at least 24 px sideways, so it is seen leaving JB's desk */
         if (luna) { of_person(lx, y, bw, h_mid, u, ts, luna, "dir_characters/Actor2/106", 0); lfrom = y + h_mid; }
         if (!boss && nw) { of_rect(bx - 1, from, 3, y + h_mid - from, OF_LINE); from = y + h_mid; }
         y += h_mid + gap;
