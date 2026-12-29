@@ -150,6 +150,7 @@ static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
+    of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
     org_derive(&o, g_house, g_data);

@@ -79,6 +79,7 @@ static void agents(char *b, size_t cap, size_t off) {
     }
     if (off < cap) off += (size_t)snprintf(b + off, cap - off, "n_agt=%d\n", n);
     const char *q = strrchr(g_ui, '/');
+    if (q) { char dd[PATH_MAX]; snprintf(dd, sizeof dd, "%.*s/pieces", (int)(q - g_ui), g_ui); mkdir(dd, 0700); snprintf(dd, sizeof dd, "%.*s/pieces/display", (int)(q - g_ui), g_ui); mkdir(dd, 0700); }   /* the window writes canvas clicks there; without the folder every click was lost */
     if (q && off < cap) off += (size_t)snprintf(b + off, cap - off, "canvas_raw=%s/sprites/office.raw\nbv_session=%.*s\n", g_data, (int)(q - g_ui), g_ui);
     panels(b, cap, off);
 }

@@ -197,6 +197,39 @@ static int report_one(int q, int open_q) {
                "- Tests: the last saved verdict of each harness case that ran in this quarter, not every run.\n- Incidents: each KILLED row in the CPU guard's log.\n");
     return publish(tmp, p, f);
 }
+/* ---- INDEX.md also says in plain words what every file in the folder is ---- */
+static void file_line(FILE *f, const char *sub, const char *name) {
+    char rel[600], p[CC_PATH + 600], head[200] = "", what[300]; int y, q; struct stat st;
+    snprintf(rel, sizeof rel, "%s%s%s", sub, *sub ? "/" : "", name); snprintf(p, sizeof p, "%s/%s", g_dir, rel);
+    const char *dot = strrchr(name, '.');
+    if (name[0] == '.' || (dot && dot[1] && !dot[1 + strspn(dot + 1, "0123456789")]) || stat(p, &st) || !S_ISREG(st.st_mode)) return;      /* hidden, or a half-written temp file */
+    int in_q = sscanf(sub, "Y%d-Q%d", &y, &q) == 2;
+    if (!*sub && !strcmp(name, "events.pdl")) snprintf(what, sizeof what, "the ledger: every recorded event, one line each, oldest first");
+    else if (!*sub && !strcmp(name, "lock")) snprintf(what, sizeof what, "empty; it stops two writers from writing at the same time");
+    else if (in_q && !strcmp(name, "report.md")) snprintf(what, sizeof what, "the report of Year %d, Quarter %d (closed): what got done and the numbers", y, q);
+    else if (in_q && !strcmp(name, "so-far.md")) snprintf(what, sizeof what, "Year %d, Quarter %d so far (still open)", y, q);
+    else {
+        FILE *g = dot && !strcmp(dot, ".md") ? fopen(p, "r") : NULL;
+        if (g) { if (!fgets(head, sizeof head, g) || head[0] != '#') head[0] = 0; fclose(g); head[strcspn(head, "\r\n")] = 0; }
+        const char *h = head + strspn(head, "# "); snprintf(what, sizeof what, "%s", *h ? h : "not written by the calendar");
+    }
+    fprintf(f, "- [%s](%s): %s\n", rel, rel, what);
+}
+static void file_list(FILE *f) {
+    fprintf(f, "\n## Files in this folder\n\n- INDEX.md: this page\n");
+    struct dirent **e; int n = scandir(g_dir, &e, NULL, alphasort);
+    for (int i = 0; i < n; i++) {
+        if (strcmp(e[i]->d_name, "INDEX.md")) file_line(f, "", e[i]->d_name);
+        if (e[i]->d_name[0] != '.') {
+            char d[CC_PATH + 300]; snprintf(d, sizeof d, "%s/%s", g_dir, e[i]->d_name);
+            struct dirent **s; int m = scandir(d, &s, NULL, alphasort);
+            for (int j = 0; j < m; j++) { file_line(f, e[i]->d_name, s[j]->d_name); free(s[j]); }
+            if (m >= 0) free(s);
+        }
+        free(e[i]);
+    }
+    if (n >= 0) free(e);
+}
 static int reports(void) {
     CcStatus s; g_nr = 0; if (!cc_walk(g_house, &s, keep, NULL)) return 1;
     char p[CC_PATH], tmp[CC_PATH + 32]; int bad = 0;
@@ -207,6 +240,7 @@ static int reports(void) {
     fprintf(f, "# Company calendar\n\nNow: Year %d, Quarter %d, %d of %d delivered.\n\n| quarter | state | delivered | tests passed/failed | hired | incidents | commits |\n|---|---|---|---|---|---|---|\n", s.year, s.quarter, s.count, s.size);
     for (int q = 0; q <= s.q; q++) { Kpi k = kpi(q, s.q); int y = q / g_c.per_year + 1, n = q % g_c.per_year + 1;
         fprintf(f, "| [Y%d Q%d](Y%d-Q%d/%s.md) | %s%s | %ld | %ld/%ld | %ld | %ld | %ld |\n", y, n, y, n, k.closed ? "report" : "so-far", k.closed ? "closed" : "open", k.back && k.back == k.rows ? ", backfilled" : "", k.delivered, k.passed, k.failed, k.hires, k.incidents, k.commits); }
+    file_list(f);
     return bad | publish(tmp, p, f);
 }
 

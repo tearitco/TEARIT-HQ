@@ -1,6 +1,6 @@
 /* office_calendar.c - the company calendar strip above the office chart: "YEAR 1  Q2  3/10" and a bar of how full the quarter is.
  * Drawn INSIDE the board picture. The quarter is derived by _shared-lib/company_calendar.c; this file writes nothing. Once a minute it starts `cal_op sync`,
- * the one writer, so finished work shows up without anybody typing. No calendar folder = no strip, the office as before. Included by office.c. */
+ * the one writer, so finished work shows up without anybody typing. A click on the strip opens the calendar folder. No calendar folder = no strip, the office as before. Included by office.c. */
 #define OC_H 46
 static void of_calendar_sync(void) {
     static double last = -1e9; if (now() - last < 60) return;
@@ -23,4 +23,29 @@ static void of_calendar_draw(const CcStatus *c, const char *head) {
     of_text(head, cx, 9, of_w, 2, c->full ? 0xff6b6b : 0xffd866);
     int bw = tw, x = cx - bw / 2, done = c->count < c->size ? c->count : c->size;
     of_rect(x, 29, bw, 7, 0x3a3a3a); of_rect(x, 29, bw * done / c->size, 7, 0x7ee787);
+}
+/* A click on the strip opens the calendar's folder (reports, reviews, the ledger) in the desktop's file viewer. */
+static void of_calendar_open(const char *folder) {
+    if (fork()) return;      /* not waited for: the ear's loop reaps it */
+    setsid();      /* the viewer stays open when the voice window closes */
+    int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
+    for (int fd = 3; fd < 1024; fd++) close(fd);      /* nothing of the ear's goes with it, above all not its one-ear lock */
+    execlp("xdg-open", "xdg-open", folder, (char *)NULL); _exit(127);
+}
+/* The window writes every click on its picture to <ui folder>/pieces/display/canvas_click.txt as "x y w h". A press is the first write after half a quiet
+ * second (the rest are a drag). The click found there when the ear starts is an old one. */
+static void of_calendar_click(const char *ui_dir) {
+    static struct timespec seen; static int ready; static double wrote = -1e9, opened = -1e9;
+    char p[PL + 80], folder[PL]; struct stat st; int x, y, w, h; CcStatus c;
+    int first = !ready; ready = 1;
+    snprintf(p, sizeof p, "%s/pieces/display/canvas_click.txt", ui_dir);
+    if (stat(p, &st) || (st.st_mtim.tv_sec == seen.tv_sec && st.st_mtim.tv_nsec == seen.tv_nsec)) return;
+    if (first) { seen = st.st_mtim; return; }
+    FILE *f = fopen(p, "r"); if (!f) return;
+    int got = fscanf(f, "%d %d %d %d", &x, &y, &w, &h); fclose(f); if (got != 4 || h < 1) return;      /* caught half written: read it again next time */
+    seen = st.st_mtim;
+    double t = now(); int press = t - wrote >= 0.5; wrote = t;
+    if (!press || t - opened < 2 || of_h < 1 || (long)y * of_h / h >= OC_H) return;
+    if (!of_calendar_status(&c) || !cc_dir(g_house, folder, sizeof folder)) return;      /* no calendar, no strip */
+    opened = t; of_calendar_open(folder);
 }

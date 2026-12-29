@@ -63,6 +63,15 @@ RUN | $T/cal_op | --house | $T/h | close | nor this one
 RUN | $T/cal_op | --house | $T/h | status
 EXPECT_OUT_IS | YEAR 2  Q1  0/3 | HAND-four-quarters-make-a-year
 EXPECT_HAS | cal/INDEX.md | Y1-Q4/report.md | index-lists-the-quarters
+# INDEX.md names every file in plain words; a file the calendar did not write is named by its own heading
+WRITE | cal/Y1-Q1/reviews.md | # Performance reviews, Year 1 Quarter 1\nbody\n
+RUN | $T/cal_op | --house | $T/h | report
+EXPECT_HAS | cal/INDEX.md | - [events.pdl](events.pdl): the ledger | HAND-index-names-the-ledger
+EXPECT_HAS | cal/INDEX.md | - [Y1-Q1/report.md](Y1-Q1/report.md): the report of Year 1, Quarter 1 (closed) | HAND-index-names-a-report
+EXPECT_HAS | cal/INDEX.md | - [Y1-Q1/reviews.md](Y1-Q1/reviews.md): Performance reviews, Year 1 Quarter 1 | HAND-another-page-is-named-by-its-heading
+EXPECT_HAS | cal/INDEX.md | - [lock](lock): empty | HAND-index-names-the-lock
+EXPECT_LACKS | cal/INDEX.md | so-far.md): Year 1, Quarter 2 | NEGATIVE-a-removed-page-is-not-listed
+EXPECT_LACKS | cal/INDEX.md | [INDEX.md. | NEGATIVE-no-temp-file-in-the-list
 RUN | sh | -c | cp $T/cal/events.pdl $T/before; for i in $(seq 1 90); do $T/cal_op --house $T/h record hire x$i "a long enough line of words to fill the ledger up quickly" 2>/dev/null \p\p break; done; $T/cal_op --house $T/h record hire last x 2>/dev/null; echo $?; wc -c < $T/cal/events.pdl > $T/size
 EXPECT_OUT_IS | 4 | NEGATIVE-a-full-ledger-is-refused
 RUN | sh | -c | test $(cat $T/size) -le 4096 && head -c $(wc -c < $T/before) $T/cal/events.pdl \p cmp - $T/before
@@ -84,3 +93,28 @@ WRITE | cal/events.pdl | 1\pstart\pstart\pb\p1\p0\ps\n
 WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n
 RUN | sh | $T/run.sh
 EXPECT_OUT | c9 b2 8a ff | HAND-the-strip-is-drawn-inside-the-board
+CASE | click
+# the real ear runs on 7 quiet seconds; the window's click file is written by hand; a fake xdg-open only notes what it was asked to open. Canvas 700 x 760, strip = rows 0..45.
+SCRATCH |
+MKDIR | h/&.widgits/listener/ops/+x
+MKDIR | h/#.desktop
+MKDIR | data
+MKDIR | cal
+MKDIR | bin
+MKDIR | pieces/display
+RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | the-ear-compiles
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 7 | $T/quiet.wav
+WRITE | cal/events.pdl | 1\pstart\pstart\pb\p1\p0\ps\n
+WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n
+WRITE | bin/xdg-open | #!/bin/sh\necho "$1" >> $T/opened\nls -l /proc/$$/fd > $T/fds\n
+RUN | chmod | +x | $T/bin/xdg-open
+# a click file left from before (on the strip), then: a press on a desk, a drag from a desk up into the strip, and one press on the strip
+WRITE | run.sh | c() { echo "350 $1 700 760" > $T/pieces/display/canvas_click.txt; }\nc 20\nPATH="$T/bin:$PATH" "$T/h/&.widgits/listener/ops/+x/voice_ear.+x" run --file $T/quiet.wav --data $T/data --ui $T/ui.txt --hear /bin/true >/dev/null 2>&1 &\nsleep 1.5; cp $T/opened $T/after_stale 2>/dev/null\nc 300; sleep 1; cp $T/opened $T/after_desk 2>/dev/null\nc 300; sleep 0.2; c 20; sleep 1; cp $T/opened $T/after_drag 2>/dev/null\nc 20; sleep 1\nwait\n
+RUN | sh | $T/run.sh
+EXPECT_NOFILE | after_stale | NEGATIVE-an-old-click-opens-nothing
+EXPECT_NOFILE | after_desk | NEGATIVE-a-click-on-a-desk-opens-nothing
+EXPECT_NOFILE | after_drag | NEGATIVE-a-drag-into-the-strip-opens-nothing
+RUN | cat | $T/opened
+EXPECT_OUT_IS | $T/cal | HAND-one-press-on-the-strip-opens-the-calendar-folder,-once
+EXPECT_LACKS | fds | $T/data | NEGATIVE-the-viewer-gets-none-of-the-ear's-files
