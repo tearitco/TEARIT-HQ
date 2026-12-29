@@ -29,3 +29,4 @@ Check each step before the next (section 5 of the page is one paste that shows w
 - Zurg speaks with one voice, `zurg`.
 - Attrition router target agreed by the owner: voice-room chores; developer bank stays separate.
 - Windows screen: see the windows-machine-access skill. View every capture; compare Windows and Linux looks.
+- **Laptop load rule (2026-12-29, after the guard killed a helper and Chrome):** the laptop only listens, speaks and directs. AI helpers, builds and renders go to the Mac or jb; `worker.sh` refuses when load is over 2.5. Before any launch read `uptime`. One film or compile per machine at a time. The guard log `&.hq-apps/proc-mon/state/cpu_guard.log` says what it ended.
