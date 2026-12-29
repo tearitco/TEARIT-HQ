@@ -1,0 +1,59 @@
+# tmojio_auto (2026-12-28): AUTO PLAY. Who plays blue is a ledger row (SEAT), the game then plays your team with the same `ai` step as the buddy, and your input holds it off for 6 s. Scratch copy of the book and a scratch editor folder; the live game is never touched. About 30 s.
+# HAND: a new game + `seat auto` = rows NEW, SEAT. After that the driver must write HOP or BOOP rows for BLUE ids (0..3) with no input. NEGATIVE: without SEAT the same driver writes none; `cmd_move` (squares up) stops it too.
+RESULTS | ../results/tmojio_auto.txt
+CASE    | engine
+SCRATCH |
+RUN | cp | -r | $HOUSE/@.apps/tmojio | $T/book
+RUN | rm | -rf | $T/book/state
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | driver-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/book/ops/+x/tmojio_say_op.+x | $HOUSE/@.apps/tmojio/ops/tmojio_say_op.c
+EXPECT_EXIT | 0 | say-builds
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g new 7 >/dev/null && book/ops/+x/tmojio.+x book g seat auto
+EXPECT_OUT | auto=1 | seat-auto-shows-in-the-state
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g state; tail -1 g/ledger.txt
+EXPECT_OUT | SEAT \p 2 \p 1 | the-seat-is-a-ledger-row-and-replays
+EXPECT_OUT | auto=1 | and-replay-keeps-it
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g seat auto; echo rc=$?
+EXPECT_OUT | already plays itself | NEGATIVE-twice-is-refused
+EXPECT_OUT | rc=3 | with-exit-3
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g seat you
+EXPECT_OUT_LACKS | auto=1 | seat-you-takes-it-back
+CASE    | voice
+RUN | sh | -c | cd "$T" && e=book/tmojio-pchq/pieces/system/maps/tmojio/tactics/events.txt; for s in "auto play" "play for me please" "stop auto" "let me play" "auto" "stop" "do not auto play"; do printf '%s=' "$s"; book/ops/+x/tmojio_say_op.+x book/words.pdl "$e" "$s"; done
+EXPECT_OUT | auto play=CMD \p auto_on | says-auto-play
+EXPECT_OUT | play for me please=CMD \p auto_on | says-play-for-me
+EXPECT_OUT | stop auto=CMD \p auto_off | says-stop-auto
+EXPECT_OUT | let me play=CMD \p auto_off | says-let-me-play
+EXPECT_OUT | auto=NONE | NEGATIVE-a-lone-auto-is-not-an-order
+EXPECT_OUT | stop=NONE | NEGATIVE-a-lone-stop-is-not-an-order
+EXPECT_OUT | do not auto play=NONE | NEGATIVE-do-not-is-not-an-order
+CASE    | driver
+RUN | mkdir | -p | $T/ed/rpg-edit-hq-pchq/pieces/world_01 | $T/ed/state/world
+WRITE | ed/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | ed/state/world/switches.txt | running=1\n
+SPAWN | DRV | $T/book/ops/+x/tmojio_driver.+x | $HOUSE | $T/book | $T/ed
+SLEEP | 1500
+RUN | sh | -c | echo new >> "$T/ed/state/games/tmojio/action.txt"; sleep 4; echo "moves=$(grep -cE '^(HOP\pBOOP\pSNACK\pEND)' "$T/ed/state/games/tmojio/game/ledger.txt")"
+EXPECT_OUT | moves=0 | NEGATIVE-without-auto-your-team-stays-put
+RUN | sh | -c | echo auto_on >> "$T/ed/state/games/tmojio/action.txt"; sleep 4; L="$T/ed/state/games/tmojio/game/ledger.txt"; echo "seat=$(grep -c '^SEAT' "$L") mine=$(grep -cE '^(HOP\pBOOP\pSNACK) . [0-9]+ . [0-3]( .*)?$' "$L")"; cat "$T/ed/state/feeds/tmojio/game_ui.txt"
+EXPECT_OUT | seat=1 mine= | the-seat-row-is-written
+EXPECT_OUT_LACKS | mine=0 | your-team-moved-with-no-input
+EXPECT_OUT | Stop auto | the-screen-offers-stop-auto
+RUN | sh | -c | L="$T/ed/state/games/tmojio/game/ledger.txt"; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do echo cmd_move >> "$T/ed/state/games/tmojio/action.txt"; sleep 1; if grep -q "Arrows move" "$T/ed/state/feeds/tmojio/game_ui.txt"; then break; fi; done; a=$(grep -cE '^(HOP\pBOOP\pSNACK) . [0-9]+ . [0-3]( .*)?$' "$L"); sleep 9; b=$(grep -cE '^(HOP\pBOOP\pSNACK) . [0-9]+ . [0-3]( .*)?$' "$L"); echo "held=$((b-a)) squares=$(grep -c 'Arrows move' "$T/ed/state/feeds/tmojio/game_ui.txt")"
+EXPECT_OUT | held=0 squares=1 | NEGATIVE-while-move-squares-are-up-your-team-waits-past-the-6s-hold
+RUN | sh | -c | echo cmd_cancel >> "$T/ed/state/games/tmojio/action.txt"; L="$T/ed/state/games/tmojio/game/ledger.txt"; a=$(wc -l < "$L"); sleep 11; b=$(wc -l < "$L"); echo "grew=$((b>a))"
+EXPECT_OUT | grew=1 | it-resumes-after-the-squares-are-closed
+RUN | sh | -c | echo new >> "$T/ed/state/games/tmojio/action.txt"; sleep 2; "$T/book/ops/+x/tmojio.+x" "$T/book" "$T/ed/state/games/tmojio/game" state
+EXPECT_OUT | auto=1 | auto-stays-on-through-New-game
+# the right-click menu (the pick.txt the engine writes on a click): it offers Stop auto, and your team waits while it is up. Flame 0 is taken out of the picture by clicking whichever blue one is still awake.
+CASE    | menu
+RUN | mkdir | -p | $T/ed/board/state | $T/ed/rpg-edit-hq-pchq/pieces/display | $T/ed/rpg-edit-hq-pchq/pieces/xelector_01
+WRITE | ed/rpg-edit-hq-pchq/pieces/display/pick.txt | click=1\nbutton=3\nid=rig:blue_flame_0\nsel_x=1\nsel_y=6\n
+WRITE | ed/board/state/ui.txt | x=1\n
+RUN | sh | -c | echo $$ > "$T/ed/board/module_parent.pid"; cp "$T/ed/board/module_parent.pid" "$T/live.pid"; sleep 4; printf 'click=2\nbutton=3\nid=rig:blue_flame_0\nsel_x=1\nsel_y=6\n' > "$T/ed/rpg-edit-hq-pchq/pieces/display/pick.txt"; sleep 1; L="$T/ed/state/games/tmojio/game/ledger.txt"; a=$(wc -l < "$L"); sleep 9; b=$(wc -l < "$L"); cat "$T/ed/board/state/ctx_menu.chtpm"; echo "grew=$((b-a))"
+EXPECT_OUT | Stop auto | the-menu-offers-stop-auto
+EXPECT_OUT | grew=0 | NEGATIVE-your-team-and-the-turn-wait-while-the-menu-is-up
+CLEAN |

@@ -162,3 +162,16 @@ NAME | lime | blue | leaf
 NAME | godland | blue | splash
 NAME | goblins | blue | splash
 NAME | gobbling | blue | splash
+# who plays your team (2026-12-28). Whole phrases only: a lone "auto" or "stop" said in the room does nothing.
+WORD | auto play | auto
+WORD | autoplay | auto
+WORD | auto on | auto
+WORD | play for me | auto
+WORD | you play | auto
+WORD | take over | auto
+WORD | stop auto | manual
+WORD | stop auto play | manual
+WORD | stop autoplay | manual
+WORD | auto off | manual
+WORD | let me play | manual
+WORD | i will play | manual

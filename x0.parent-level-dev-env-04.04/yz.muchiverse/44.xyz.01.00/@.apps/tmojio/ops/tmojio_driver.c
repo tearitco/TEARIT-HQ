@@ -40,6 +40,9 @@ static void hilite_refresh(void); static void open_cmd_menu(const char *ui, int 
 static void cancel_range(void); static void range_log(const char *what, const char *arg); static int esc_pressed(const char *ses);
 static char msg[160] = "Press New game to play the buddy";
 static long ai_t = 0; static int dirty = 1;
+static int auto_ = 0; static long hold_;   /* auto_ = the game plays your team (the STATE row, from a SEAT ledger row); hold_ = the player just did something, auto play waits until then */
+#define HOLD_MS 6000
+#define AUTO_STEP_MS 1500   /* slower than the buddy (700): your own team moving is something you watch and may want to interrupt */
 static int voice_ = 0, no_ = 0;   /* voice_ = listening to the room (voice_orders.txt); no_ = the last handle() was refused, so a heard order stops there */
 static char HEARD[P], VOICE[P], SAY[P], WORDS[P]; static long vpos, vsize; static int vcut;   /* heard file: bytes used, size last seen, vcut = drop the rest of a half-written row */
 static void handle(const char *c);
@@ -56,11 +59,11 @@ static int eng(char *out, size_t cap, int na, const char **a) {
 }
 static int eng1(char *out, size_t cap, const char *v, const char *a1, const char *a2, const char *a3) { const char *a[4]; int n = 0; a[n++] = v; if (a1) a[n++] = a1; if (a2) a[n++] = a2; if (a3) a[n++] = a3; return eng(out, cap, n, a); }
 static void load_state(void) {
-    static char out[4096]; int rc = eng1(out, sizeof out, "state", NULL, NULL, NULL); have_ = 0; nu_ = 0; if (rc != 0 || !strncmp(out, "NOGAME", 6)) return;
+    static char out[4096]; int rc = eng1(out, sizeof out, "state", NULL, NULL, NULL); have_ = 0; nu_ = 0; auto_ = 0; if (rc != 0 || !strncmp(out, "NOGAME", 6)) return;
     for (char *p = out; *p; ) { char *e = strchr(p, '\n'); if (e) *e = 0;
         if (!strncmp(p, "STATE", 5)) { char w[16] = "none", t[16] = "blue"; sscanf(strstr(p, "round="), "round=%d", &round_); char *q = strstr(p, "turn="); if (q) sscanf(q, "turn=%15[a-z]", t); q = strstr(p, "actions="); if (q) sscanf(q, "actions=%d", &act_); q = strstr(p, "winner="); if (q) sscanf(q, "winner=%15[a-z]", w);
             q = strstr(p, "level_xp="); lv_xp_ = q ? atoi(q + 9) : 0; q = strstr(p, "level_max="); lv_max_ = q ? atoi(q + 10) : 0;
-            turn_ = !strcmp(t, "orange"); winner_ = !strcmp(w, "none") ? -1 : !strcmp(w, "orange"); over_ = winner_ >= 0; have_ = 1; }
+            auto_ = strstr(p, "| auto=1") != NULL; turn_ = !strcmp(t, "orange"); winner_ = !strcmp(w, "none") ? -1 : !strcmp(w, "orange"); over_ = winner_ >= 0; have_ = 1; }
         else if (!strncmp(p, "U |", 3) && nu_ < 16) { int id; char tm[12], ro[12]; UU *u = &us[nu_]; u->lv = u->xp = 0; if (sscanf(p, "U | %d | %11[a-z] | %d | %d | %d | %d | %11[a-z] | %d | %d | %d", &id, tm, &u->x, &u->y, &u->h, &u->nap, ro, &u->idx, &u->lv, &u->xp) >= 8) { u->team = !strcmp(tm, "orange"); snprintf(u->role, sizeof u->role, "%s", ro); nu_++; } }
         if (!e) break; p = e + 1; }
     if (active_ < 0 || active_ >= nu_ || us[active_].team != 0 || us[active_].nap) { active_ = -1; for (int i = 0; i < nu_; i++) if (us[i].team == 0 && !us[i].nap) { active_ = i; break; } }
@@ -122,9 +125,9 @@ static void clock_sync(void) {
     int want = !running() || (waiting_ && turn_ == 0); if (want == ck_pd) return;
     static char o[200]; const char *a[1] = { want ? "pause" : "resume" }; eng(o, sizeof o, 1, a); clock_poll(); dirty = 1;
 }
-static void wait_for_player(void) { waiting_ = have_ && !over_ && turn_ == 0; clock_sync(); dirty = 1; }
+static void wait_for_player(void) { waiting_ = have_ && !over_ && turn_ == 0 && !auto_; clock_sync(); dirty = 1; }
 /* a real input (click, key, button): resume BEFORE it is handled, the engine refuses END on a paused clock */
-static void wake(void) { if (!have_ || over_ || turn_ != 0 || !running() || (!waiting_ && !ck_pd)) return; waiting_ = 0; clock_sync(); dirty = 1; }
+static void wake(void) { hold_ = now_ms() + HOLD_MS; if (!have_ || over_ || turn_ != 0 || !running() || (!waiting_ && !ck_pd)) return; waiting_ = 0; clock_sync(); dirty = 1; }
 static const char *lv_tag(const UU *u) { static char b[24]; b[0] = 0; if (u->lv > 0) snprintf(b, sizeof b, " Lv%d", u->lv); return b; }
 static int tb_small;   /* the turn box is minimized: a window preference, lasts as long as the driver */
 static void publish(void) {
@@ -139,7 +142,7 @@ static void publish(void) {
         char t1[16] = "", t2[16] = "", tb[400], al[40] = "", you[80] = "", bud[64] = ""; if (!over_) snprintf(al, sizeof al, "Actions left: %d", act_);
         if (ck_md && ck_b >= 0 && ck_o >= 0) { fmt_ck(t1, sizeof t1, ck_b); fmt_ck(t2, sizeof t2, ck_o); snprintf(you, sizeof you, "YOU    %s%s%s", t1, !over_ && !ck_pd && turn_ == 0 ? " <" : "", !over_ && waiting_ && turn_ == 0 ? " (waiting)" : ck_pd ? " (paused)" : ""); snprintf(bud, sizeof bud, "BUDDY  %s%s", t2, !over_ && !ck_pd && turn_ == 1 ? " <" : ""); }
         if (tb_small) you[0] = bud[0] = al[0] = 0;
-        snprintf(tb, sizeof tb, "tb_turn=%s  Round %d\ntb_you=%s\ntb_buddy=%s\ntb_acts=%s\n", over_ ? (winner_ == 0 ? "YOU WIN!" : "THE BUDDY WON") : (turn_ == 0 ? "YOUR TURN" : "BUDDY'S TURN"), round_, you, bud, al); strncat(OUT, tb, sizeof OUT - strlen(OUT) - 1);
+        snprintf(tb, sizeof tb, "tb_turn=%s  Round %d\ntb_you=%s\ntb_buddy=%s\ntb_acts=%s\n", over_ ? (winner_ == 0 ? "YOU WIN!" : "THE BUDDY WON") : (turn_ == 0 ? (auto_ ? "AUTO PLAY" : "YOUR TURN") : "BUDDY'S TURN"), round_, you, bud, al); strncat(OUT, tb, sizeof OUT - strlen(OUT) - 1);
     }
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
     else {
@@ -147,6 +150,8 @@ static void publish(void) {
         add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_text(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
         else if (!running() && !over_ && strcmp(msg, "Stopped: press Player > Play")) add_text("Stopped: press Player > Play");   /* not twice: msg may say the same */
+        if (!over_) add_text(auto_ ? "Auto play is on: your team plays itself. Click to step in" : "Right-click a Tmoji for Auto play");
+        if (!over_ && running()) add_btn(auto_ ? "Stop auto" : "Auto play", auto_ ? "auto_off" : "auto_on");
         add_btn("New game", "new"); }
     /* the side panel is scrolled to the BOTTOM: what the player must read goes LAST */
     if (msg[0]) add_text(msg);
@@ -172,7 +177,7 @@ static void after(void) {   /* refresh, auto-end a spent turn, project, redraw *
     load_state();
     for (int i = 0; i < nw && i < nu_; i++) if (us[i].x != was[i].x || us[i].y != was[i].y) { mv = i; many++; }
     if (have_ && !over_ && turn_ == 0 && act_ <= 0) { static char o[300]; eng1(o, sizeof o, "end", NULL, NULL, NULL); load_state(); snprintf(msg, sizeof msg, "Out of actions: the buddy plays"); }
-    if (have_ && !over_ && turn_ == 1) ai_t = now_ms() + 700;
+    if (have_ && !over_ && (turn_ == 1 || auto_)) ai_t = now_ms() + (turn_ ? 700 : AUTO_STEP_MS);
     if (over_) snprintf(msg, sizeof msg, winner_ == 0 ? "You put the buddy's Tmojis to sleep. You win!" : "The buddy won this time. Try again!");
     lv_say();
     if (many == 1 && have_) {
@@ -211,12 +216,15 @@ static void handle(const char *c) {
     close_menus();   /* any command closes this driver's in-canvas menu */
     no_ = 0;
     if (!strcmp(c, "voice_on") || !strcmp(c, "voice_off")) { voice_set(!strcmp(c, "voice_on")); return; }   /* a preference, not a move: works at any time and leaves the clock alone */
-    if (strcmp(c, "new")) wake();
+    if (strcmp(c, "new") && strncmp(c, "auto_", 5)) wake();
     if (strncmp(c, "cmd_", 4)) mode_ = 0;   /* a real action ends a range pick; the cmd_* commands set it themselves */
-    if (!strcmp(c, "new")) { char lg[P + 24], keep[P + 24]; snprintf(lg, sizeof lg, "%s/ledger.txt", GAME); snprintf(keep, sizeof keep, "%s/last_ledger.txt", GDIR); mkdir(GAME, 0755); rename(lg, keep); char sd[16]; snprintf(sd, sizeof sd, "%ld", (long)(time(NULL) % 100000)); active_ = -1; run_verb("new", sd, NULL, NULL); wait_for_player(); snprintf(msg, sizeof msg, "New game! Pick a Tmoji, then hop and boop"); dirty = 1; return; }
+    if (!strcmp(c, "new")) { char lg[P + 24], keep[P + 24]; snprintf(lg, sizeof lg, "%s/ledger.txt", GAME); snprintf(keep, sizeof keep, "%s/last_ledger.txt", GDIR); mkdir(GAME, 0755); int was_auto = auto_; rename(lg, keep); char sd[16]; snprintf(sd, sizeof sd, "%ld", (long)(time(NULL) % 100000)); active_ = -1; run_verb("new", sd, NULL, NULL); if (was_auto) run_verb("seat", "auto", NULL, NULL); wait_for_player(); snprintf(msg, sizeof msg, auto_ ? "New game! Your team plays itself" : "New game! Pick a Tmoji, then hop and boop"); dirty = 1; return; }
     if (!have_) { no_ = 1; snprintf(msg, sizeof msg, "Press New game first"); dirty = 1; return; }
     if (!running()) { no_ = 1; snprintf(msg, sizeof msg, "Stopped: press Player > Play"); dirty = 1; return; }
     if (over_) { no_ = 1; snprintf(msg, sizeof msg, "The game is over: New game?"); dirty = 1; return; }
+    if (!strcmp(c, "auto_on") || !strcmp(c, "auto_off")) {   /* works on either turn */
+        int on = c[5] == 111 && c[6] == 110; if (on != auto_) run_verb("seat", on ? "auto" : "you", NULL, NULL);
+        hold_ = 0; ai_t = now_ms() + 700; waiting_ = 0; clock_sync(); snprintf(msg, sizeof msg, auto_ ? "Auto play: your team plays itself. Click to step in" : "You are playing again"); dirty = 1; return; }
     if (turn_ != 0) { no_ = 1; snprintf(msg, sizeof msg, "Wait for the buddy"); dirty = 1; return; }
     if (!strcmp(c, "next")) { int s = active_ < 0 ? 0 : active_ + 1; for (int k = 0; k < nu_; k++) { int i = (s + k) % nu_; if (us[i].team == 0 && !us[i].nap) { active_ = i; break; } } msg[0] = 0; project(); dirty = 1; }
     else if (!strcmp(c, "up")) hop_dir(0, -1); else if (!strcmp(c, "down")) hop_dir(0, 1); else if (!strcmp(c, "left")) hop_dir(-1, 0); else if (!strcmp(c, "right")) hop_dir(1, 0);
@@ -401,11 +409,12 @@ static void open_cmd_menu(const char *ui, int n) {
     if (us[n].team) {   /* a buddy's Tmoji: same header, but its rows are about IT, never about the one you drive */
         char c[32]; snprintf(c, sizeof c, "cmd_look_%d", n); menu_item(m, sizeof m, "Where it can go", c);
         if (act_ > 0 && !us[n].nap) { snprintf(c, sizeof c, "boop_%d", n); menu_item(m, sizeof m, "Boop it", c); }
+        menu_item(m, sizeof m, auto_ ? "Stop auto" : "Auto play", auto_ ? "auto_off" : "auto_on");
         menu_item(m, sizeof m, voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on");
         strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1); write_menu(ui, m); return;
     }
     if (act_ > 0) { menu_item(m, sizeof m, "Move", "cmd_move"); menu_item(m, sizeof m, "Skills", "cmd_skills"); menu_item(m, sizeof m, "Items", "cmd_items"); }
-    menu_item(m, sizeof m, "Wait", "cmd_wait"); menu_item(m, sizeof m, voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on"); strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1); write_menu(ui, m);
+    menu_item(m, sizeof m, "Wait", "cmd_wait"); menu_item(m, sizeof m, auto_ ? "Stop auto" : "Auto play", auto_ ? "auto_off" : "auto_on"); menu_item(m, sizeof m, voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on"); strncat(m, "</page></window>\n", sizeof m - strlen(m) - 1); write_menu(ui, m);
 }
 static void open_sub_menu(int which) {
     const char *ui = cur_ui[0] ? cur_ui : (nkui > 0 ? kui[0] : NULL); if (!ui || active_ < 0 || active_ >= nu_) return;
@@ -454,6 +463,9 @@ static void water_tick(void) { static long next, chk; static int on; long t = no
 static void poll_keys(void) { long t = now_ms(); if (t - kui_t > 2000) { kui_t = t; kui_refresh(); } for (int i = 0; i < nkui; i++) { key_one(kui[i]); pick_one(kui[i]); int r = relay_rclick(kui[i]); if (r && mode_ != 0) { range_log(r == 2 ? "Esc (mailbox)" : "relay right click", ""); wake(); cancel_range(); } }
     if (mode_ == 1 && cur_ui[0]) { char mp[Q + 64], ep[Q + 64]; range_files(cur_ui, mp, ep, sizeof mp); if (access(ep, F_OK)) { mode_ = 0; msg[0] = 0; project(); dirty = 1; } }   /* Esc closed the house range: the Move is cancelled */
 }
+/* AUTO PLAY (2026-12-28, owner: monsters act on their own and the player steps in): the same `ai` step the buddy uses, for your side. It never moves while you are choosing: not for HOLD_MS after your last input, not while move squares or a Tmoji menu are up. */
+static int menu_open(void) { for (int i = 0; i < nkui; i++) { char sd[Q], p[Q + 20], v[16] = "", w[16] = ""; state_of(kui[i], sd, sizeof sd); snprintf(p, sizeof p, "%s/ctx.txt", sd); if (kv_get(p, "tmojio", v, sizeof v) && kv_get(p, "ctx_visible", w, sizeof w) && w[0] == 49) return 1; } return 0; }
+static int auto_due(void) { return auto_ && turn_ == 0 && !mode_ && now_ms() >= hold_ && now_ms() >= ai_t && !menu_open(); }
 /* VOICE ORDERS: the heard file is append-only rows epoch|who|text. said-* rows are the helpers' own voices and are never obeyed. Speech is untrusted: it reaches the say op as ONE argv word (no shell) and the screen with markup characters blanked. Only an obeyed order goes through handle(), so other talk never wakes the clock. */
 static int word_count(const char *s) {   /* the say op's split: apostrophes vanish, other punctuation separates */
     int n = 0, in = 0;
@@ -553,7 +565,8 @@ int main(int argc, char **argv) {
         static int was_run = -1; int run = running(); if (run != was_run) { was_run = run; dirty = 1; clock_sync(); }   /* the clock follows the game: stopped = paused, playing = resumed unless it still waits for the player */
         if (have_ && run && !over_ && now_ms() >= ck_next) { ck_next = now_ms() + 1000; clock_poll(); }
         voice_poll();   /* before the buddy's step: what was said during its turn is read, and dropped, while it is still its turn */
-        if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; lv_mark(); eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) wait_for_player(); if (!over_ && turn_ == 0 && !lv_news()) snprintf(msg, sizeof msg, "Your turn: pick a Tmoji, hop and boop"); else if (!over_ && !lv_news()) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); if (voice_ && turn_ == 0) voice_skip(); }
+        if (have_ && run && !over_ && auto_due()) { static char o[512]; lv_mark(); eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + AUTO_STEP_MS; load_state(); if (!over_ && !lv_news()) snprintf(msg, sizeof msg, turn_ ? "The buddy is playing..." : "Your team is playing. Click to step in"); after(); }
+        if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[512]; lv_mark(); eng1(o, sizeof o, "ai", NULL, NULL, NULL); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) wait_for_player(); if (!over_ && turn_ == 0 && !lv_news()) snprintf(msg, sizeof msg, auto_ ? "Your team is playing. Click to step in" : "Your turn: pick a Tmoji, hop and boop"); else if (!over_ && !lv_news()) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); if (voice_ && turn_ == 0) voice_skip(); }
         if (have_ && running()) poll_keys();
 #ifndef TM_NO_PAGE_FOLLOW   /* the negative-test build of case tmojio_driver_pages: the driver stays on its first page */
         page_follow();

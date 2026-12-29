@@ -113,7 +113,7 @@ int main(int argc, char **argv) {
 
     int unk = 0, neg = 0; char uw[48] = "";   /* words not in words.pdl */
     int last_to = 0;   /* the sentence ends in "to": maybe a misheard "two" */
-    int boop = 0, move = 0, show = 0, end = 0, neu = 0, skills = 0, items = 0, with = 0, pending = 0, clash = 0;
+    int boop = 0, move = 0, show = 0, end = 0, neu = 0, skills = 0, items = 0, autoplay = 0, byhand = 0, with = 0, pending = 0, clash = 0;
     int dirs[MAXU], nd = 0, nums[MAXU], nn = 0, mine[MAXU], nm = 0, foes[MAXU], nf = 0, own[MAXU], no = 0;
 
     for (int i = 0; i < nt; ) {
@@ -156,6 +156,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(m, "new")) neu = 1;
         else if (!strcmp(m, "skills")) skills = 1;
         else if (!strcmp(m, "items")) items = 1;
+        else if (!strcmp(m, "auto")) autoplay = 1;
+        else if (!strcmp(m, "manual")) byhand = 1;
         else if (!strcmp(m, "with")) with = 1;
         else if (!strcmp(m, "up")) put(dirs, &nd, 0);
         else if (!strcmp(m, "down")) put(dirs, &nd, 1);
@@ -175,6 +177,10 @@ int main(int argc, char **argv) {
         }
     }
     int acts = boop || move || show || skills || items || nd || nm || nf || no;
+    if (autoplay || byhand) {   /* who plays your team: only when the sentence is about nothing else */
+        if (unk || acts || nn || end || neu || (autoplay && byhand)) return none();
+        printf("CMD | %s\n", autoplay ? "auto_on" : "auto_off"); return 0;
+    }
     if (end || neu) {
         if (end && neu) return ask("End your turn, or start a new game?");
         if (acts || nn) return ask(end ? "Do you want to end your turn?" : "Do you want a new game?");
