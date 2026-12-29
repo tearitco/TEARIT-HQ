@@ -26,11 +26,18 @@
 static const int dsr_lawfee[3] = {50, 100, 200}, dsr_lawwin[3] = {30, 100, 300};
 #define DSR_BOTS 2      /* computer players */
 enum { SET_LAW, SET_NOPOP, SET_NOEARN, SET_AUTOSAVE, SET_EXOPT, SET_MAKEDEL, SET_TAKEDEL, SET_BIGCHART, SET_AUTOADD, SET_AUTOPILOT, DSR_NSET };
-typedef struct { char tick[12], name[48]; long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST], hh[DSR_HIST], hl[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long bq, ofq, aof; int pilot; char tick0[12], name0[48];      /* settings, offers for sale, autopilot (0 follows the global switch, 1 on, 2 off), names at game start */ long long shorted, sbasis, smark, cash, cash0, taxloss, taxloss0, own[DSR_MAX], corp, omark, sales, sales0, sued, adv; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; int afee, disq; char adviser[12], adviser0[12], follows[20]; long long ceosince; } DsrCo;      /* a fund: fee in tenths of a percent a year, who is paid, the industry it follows (empty = all) */      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
+typedef struct { char tick[12], name[48]; int land;      /* where it is incorporated, an index in dsr_land */ long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST], hh[DSR_HIST], hl[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long bq, ofq, aof; int pilot; char tick0[12], name0[48];      /* settings, offers for sale, autopilot (0 follows the global switch, 1 on, 2 off), names at game start */ long long shorted, sbasis, smark, cash, cash0, taxloss, taxloss0, own[DSR_MAX], corp, omark, sales, sales0, sued, adv; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; int afee, disq; char adviser[12], adviser0[12], follows[20]; long long ceosince; } DsrCo;      /* a fund: fee in tenths of a percent a year, who is paid, the industry it follows (empty = all) */      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NIND 32
 #define DSR_NA 7
 typedef struct { const char *name; long long base, lot; int coupon; } DsrKind;
+/* Where a company may incorporate. 0 is where every listed company is. Two things follow from it, both in the reference's help: the Corporate Shares Tax
+   falls on United States companies, and companies of China and India are spared the Carbon Tax. The list itself is OURS. */
+static const char *const dsr_land[] = {"United States", "Australia", "Brazil", "Canada", "Chile", "China", "France", "Germany", "India", "Japan", "Mexico", "Netherlands", "South Korea", "Switzerland", "United Kingdom"};
+#define DSR_NLAND ((int)(sizeof(dsr_land) / sizeof(dsr_land[0])))
+/* the word that goes before the name in a sentence */
+static const char *dsr_landthe(int i) { return !strncmp(dsr_land[i], "United", 6) || !strcmp(dsr_land[i], "Netherlands") ? "the " : ""; }
+static int dsr_landno(const char *s) { for (int i = 0; i < DSR_NLAND; i++) if (!strcmp(dsr_land[i], s)) return i; return -1; }
 static const DsrKind dsr_kind[DSR_NA] = { {"Crude Oil", 8000, 10, 0}, {"Gold", 120000, 1, 0}, {"Silver", 1800, 50, 0}, {"Wheat", 500, 100, 0}, {"Corn", 400, 100, 0}, {"Long Bond", 100000, 1, 7}, {"Short Bond", 100000, 1, 5} };
 /* world news (2026-12-28): one data row set from events.pdl. fx: prime (hundredths of %), crude, gold, silver, wheat, corn (percent of usual price),
  * growth (thousandths of book a month), government debt (hundredths of % of GDP), spending and revenue (percent change), bank loans lost (percent). */
@@ -50,7 +57,7 @@ typedef struct {
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, st2, st3, rum_at, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
     DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int who; /* 1 = you are the active entity (Select Player), 0 = the picked company */ int nwhy; char why[112]; /* the refusal on show and how many times in a row; nwhy 0 = none */ int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct, carbon_pct, hold_pct, oil_pct, care_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24];
     int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; long long typed; int amt, su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
-    int fon[DSR_NFLT]; long long flim[DSR_NFLT]; int cur, cur_next, nw_kind; char nw_ind[20]; long long nw_cap;      /* search boxes and limits; the money's name now and from the next game; the company being started */
+    int fon[DSR_NFLT]; long long flim[DSR_NFLT]; int cur, cur_next, nw_kind, nw_land;      /* nw_land: a company just started may still choose its country */ long long begun;      /* the cash this game began with */ char nw_ind[20]; long long nw_cap;      /* search boxes and limits; the money's name now and from the next game; the company being started */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
     int bid_co, bid_by, bid_prem, bid_vote, bids; long long bid_due, bid_next;      /* a takeover bid for a company you control: target+1 (0 = none), bidder, premium, your vote (1 yes, 2 no), day of the vote */
     /* world news and tax policy: ev_ok = events.pdl read and not switched off; ev_on = this game's ledger carries EVENTS|1 */
@@ -406,7 +413,7 @@ static void dsr_captax(Dsr *d, long long tax, const char *what) {
 }
 /* a quarter of the yearly tax on the shares the player holds */
 static void dsr_sharestax(Dsr *d) {
-    long long held = 0; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0) held += d->co[i].held * d->co[i].price;
+    long long held = 0; for (int i = 0; i < d->n; i++) if (d->co[i].held > 0 && !d->co[i].land) held += d->co[i].held * d->co[i].price;
     dsr_captax(d, held * d->shtax_pct / 400, "Corporate Shares Tax");
 }
 /* What an industry sells or buys (OURS): 'M' sells gold and silver, 'F' buys wheat and corn, 'B' burns crude oil, 'O' sells crude oil, 0 none of the goods */
@@ -421,12 +428,12 @@ static void dsr_oiltax(Dsr *d) {
     else snprintf(msg, sizeof msg, now > was ? "Government increases the oil windfall profits tax to %lld%%." : "Oil windfall profits tax lowered to %lld%% as crude eases.", now);
     dsr_say(d, msg);
 }
-/* The company taxes on capital. Rates are one watched game's, but for the oil and health care ones (OURS); paid quarterly. A bill under 100.00 is forgiven:
+/* The company taxes on capital. Rates are one watched game's, but for the oil one (OURS); paid quarterly. A bill under 100.00 is forgiven:
    the reference forgives under 10 M, and the desk's companies are about a millionth that size (the figure is OURS). */
 static void dsr_cotax(Dsr *d) {
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!c->shares || c->kind) continue;
         long long capital = c->book * c->shares, carbon = 0, holding = 0, oil = dsr_indgood(c->ind) == 'O' ? capital * d->oil_pct / 400 : 0, care = !strcmp(c->ind, "Drugs") ? capital * d->care_pct / 400 : 0;
-        if ((dsr_indgood(c->ind) && dsr_indgood(c->ind) != 'F') || !strcmp(c->ind, "Automobiles") || !strcmp(c->ind, "Chemicals")) carbon = capital * d->carbon_pct / 400;
+        if ((dsr_indgood(c->ind) && dsr_indgood(c->ind) != 'F') || !strcmp(c->ind, "Automobiles") || !strcmp(c->ind, "Chemicals")) if (strcmp(dsr_land[c->land], "China") && strcmp(dsr_land[c->land], "India")) carbon = capital * d->carbon_pct / 400;
         if (d->hold_pct && c->held * 4 > c->shares) {      /* over a quarter yours directly, under a fifth of its capital in its own business */
             long long idle = c->cash; for (int j = 0; j < d->n; j++) idle += c->own[j] * d->co[j].price;
             if ((capital - idle) * 5 < capital) holding = capital * d->hold_pct / 400; }
@@ -448,7 +455,7 @@ static void dsr_taxyear(Dsr *d) {
     else if (capital_taxes && d->gdebt > 3000 && !d->wealth_pct) { d->wealth_pct = 2; dsr_say(d, "Government imposes a 2% Wealth Tax on billionaires."); }
     else if (capital_taxes && d->gdebt > 3500 && !d->shtax_pct) { d->shtax_pct = 2; dsr_say(d, "Government imposes a 2% Corporate Shares Tax."); }
     else if (capital_taxes && d->gdebt > 3250 && !d->carbon_pct) { d->carbon_pct = 5; dsr_say(d, "Government imposes a 5% Carbon Tax."); }
-    else if (capital_taxes && d->gdebt > 3400 && !d->care_pct && dsr_hasind(d, "Drugs")) { d->care_pct = 4; dsr_say(d, "4% tax on health care industries enacted."); }      /* the rate and when: OURS */
+    else if (capital_taxes && d->gdebt > 3400 && !d->care_pct && dsr_hasind(d, "Drugs")) { d->care_pct = 5; dsr_say(d, "5% tax on health care industries enacted."); }      /* when: OURS */
     else if (capital_taxes && d->gdebt > 3750 && !d->hold_pct) { d->hold_pct = 4; dsr_say(d, "Government imposes a 4% Personal Holding Company Tax."); }
     d->rev = d->tax0 ? d->rev0 * d->tax / d->tax0 : d->rev0;
     d->rev = d->rev * (1000 + d->cg_add * 5) / 1000 * (100 + dsr_evsum(d, EF_REV)) / 100;      /* each capital gains point adds 0.5% of revenue (OURS) */
@@ -493,7 +500,7 @@ static void dsr_reset(Dsr *d, long long n) {
     d->st = d->lt = d->qdiv = d->intr = d->wage = d->closs = 0; memset(d->gcost, 0, sizeof(d->gcost)); memset(d->gsince, 0, sizeof(d->gsince)); d->rate = d->rate0; d->tax = d->tax0; d->gcash = d->gcash0; d->rev = d->rev0; d->spend = d->spend0; d->gdebt = d->gdebt0; d->cpi_was = d->book_was = d->infl = d->growth = d->paid_tax = d->wealth_pct = d->shtax_pct = d->carbon_pct = d->hold_pct = d->oil_pct = d->care_pct = 0;
     d->dem_on = d->n_dem = 0; d->ev_on = d->ev_new = d->ev_over = 0; d->ev_last = d->tax_at = d->cg_add = 0; memset(d->ev_left, 0, sizeof(d->ev_left));
     memset(d->hg, 0, sizeof(d->hg)); memset(d->hrest, 0, sizeof(d->hrest)); memset(d->hdue, 0, sizeof(d->hdue)); memset(d->hpl, 0, sizeof(d->hpl)); d->hauto = 0;
-    memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->eso, 0, sizeof(d->eso)); memset(d->fu, 0, sizeof(d->fu)); d->ixn = d->ixp = 0; d->ask = d->mcall = 0; d->cash = d->start; d->started = d->st2 = d->st3 = -24; d->rum_at = 0; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0; d->years = 0; d->level = 1; d->nbots = d->nbots0;
+    memset(d->opt, 0, sizeof(d->opt)); memset(d->copt, 0, sizeof(d->copt)); memset(d->eso, 0, sizeof(d->eso)); memset(d->fu, 0, sizeof(d->fu)); d->ixn = d->ixp = 0; d->ask = d->mcall = 0; d->begun = d->cash = d->start; d->nw_land = 0; d->started = d->st2 = d->st3 = -24; d->rum_at = 0; d->turns = 0; d->moves = 0; d->pending = 0; for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] = d->start; d->day = 0; d->on = 0; for (int k = 0; k < DSR_NA; k++) { d->ap[k] = dsr_kind[k].base; d->ah[k] = 0; } d->debt = 0; d->month = 0; d->pick = 0; d->years = 0; d->level = 1; d->nbots = d->nbots0;
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; c->shorted = c->sbasis = c->smark = 0; memset(c->own, 0, sizeof(c->own)); c->corp = c->omark = 0; c->cash = c->cash0; c->sales = c->sales0; c->afee = 6; c->disq = 0; memcpy(c->adviser, c->adviser0, sizeof(c->adviser)); c->sued = -100; c->adv = 0; c->taxloss = c->taxloss0; c->kind = c->kind0; c->price_start = c->price0; c->book_start = c->book0; c->held = c->paid = c->since = c->bpaid = c->bsince = 0; c->watched = 0; c->ceosince = 0; c->ceo = c->div = c->prod = c->growth = 0; c->eff = 0; c->reserve = 0; c->shares = d->shares; c->born = -1000; c->bonds = c->coupon = c->mybonds = 0; c->swn = c->swfix = c->swk = c->swlong = c->swleft = 0; c->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) c->bot[b] = 0; c->offered = -12; c->price = c->last_price = c->price0; c->book = c->book0; c->nh = 1; c->hp[0] = c->hh[0] = c->hl[0] = c->price; c->hb[0] = c->book; }
     d->bid_co = d->bid_by = d->bid_prem = d->bid_vote = 0; d->bid_due = d->bid_next = 0; d->out = 0; memset(d->flt, 0, sizeof(d->flt)); d->prepaid = 0; d->lender = -1; for (int i = 0; i < d->n; i++) { dsr_books_open(&d->co[i]); if (d->co[i].kind == 1 && d->lender < 0) d->lender = i; }
     dsr_lend_open(d);
@@ -1034,6 +1041,7 @@ static int dsr_company(const char *pkg, DsrCo *c) {
 
 /* keep the last six messages, newest first, for the news box. */
 static void dsr_note(Dsr *d) {
+    if (d->out && d->nwhy) return;      /* presses refused after a bankruptcy do not push its story out of the headlines */
     if (!d->last[0] || (d->n_news && !strcmp(d->news[0], d->last))) return;
     memmove(d->news[1], d->news[0], sizeof(d->news[0]) * 5);
     memcpy(d->news[0], d->last, sizeof(d->news[0]));
@@ -1486,7 +1494,7 @@ static long long dsr_corder(const Dsr *d, int a, int b, int buy) {
     long long q = dsr_amount(d, d->lot, most); return q > most && most >= d->lot ? most : q; }
 static int dsr_gameover(const Dsr *d) { return d->years > 0 && d->month >= d->years * 12LL; }
 static int dsr_stays(const char *ln) {
-    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "FCHK|", "FLIM|", "CUR|", "REPORT|", "SAVED|", "PRINTED|", "LOADED|", "PICK|", "INDG|", "NEWIND|", "NEWCAP|", "WHO|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
+    static const char *const ok[] = {"NEW", "REFUSED|", "SET|", "SIZE|", "LOOK|", "SWEEP|", "VIEW|", "FILT|", "FCHK|", "FLIM|", "CUR|", "REPORT|", "SAVED|", "PRINTED|", "LOADED|", "PICK|", "INDG|", "NEWIND|", "NEWCAP|", "LAND|", "WHO|", "SPEED|", "CLOCK|off", "ECON|", "WORLD|", "WFLAT|", "WGOOD|", "SETUP|", "GAME|", "AMT|", "EVENTS|", "DEMAND|", "SEED|"};
     for (int k = 0; k < (int)(sizeof(ok) / sizeof(ok[0])); k++) if (!strncmp(ln, ok[k], strlen(ok[k]))) return 1;
     return 0;
 }
@@ -1628,7 +1636,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (!strncmp(ln, "CLOCK|off", 9)) { d->on = 0; snprintf(d->last, sizeof(d->last), "Ticker off."); continue; }
         /* New game setup (2026-12-28): SETUP is kept like the economy, GAME is written after NEW and applies to that game */
         { int b, y, lv; long long m; if (sscanf(ln, "SETUP|%d|%lld|%d|%d", &b, &m, &y, &lv) == 4) { d->su_bots = b; d->su_cash = m; d->su_years = y; d->su_level = lv; snprintf(d->last, sizeof(d->last), "Next new game setup changed."); continue; }
-          if (sscanf(ln, "GAME|%d|%lld|%d|%d", &b, &m, &y, &lv) == 4) { if (b >= 0 && b <= DSR_BOTS) d->nbots = b; if (m > 0) { d->cash = m; for (int k = 0; k < DSR_BOTS; k++) d->bcash[k] = m; } if (y > 0) d->years = y;
+          if (sscanf(ln, "GAME|%d|%lld|%d|%d", &b, &m, &y, &lv) == 4) { if (b >= 0 && b <= DSR_BOTS) d->nbots = b; if (m > 0) { d->begun = d->cash = m; for (int k = 0; k < DSR_BOTS; k++) d->bcash[k] = m; } if (y > 0) d->years = y;
               if (lv >= 1 && lv <= 4) { d->level = lv; d->rate += (lv - 1) * 100; } continue; } }      /* harder levels lend dearer (its help); 1% a level is OURS */
         { long long tq = 0; int got = sscanf(ln, "AMT|%lld|%lld", &qty, &tq); if (got >= 1) { if ((qty >= 0 && qty < 5) || (qty == 5 && got == 2 && tq > 0 && tq <= DSR_TYPED_MAX)) { d->amt = (int)qty; d->typed = qty == 5 ? tq : 0; snprintf(d->last, sizeof(d->last), "Amount changed."); } continue; } }
         if (sscanf(ln, "SPEED|%lld", &qty) == 1) { if (qty >= 1 && qty <= 100) { d->speed = (int)qty; snprintf(d->last, sizeof(d->last), "Ticker speed %d.", d->speed); } continue; }
@@ -1685,7 +1693,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if ((d->out || dsr_gameover(d)) && !dsr_stays(ln)) continue;
         if (!strncmp(ln, "REFUSED|", 8)) {      /* a press that is refused again must still be seen, so it counts */
             dsr_trim(ln); int same = d->nwhy && !strncmp(d->why, ln + 8, 100); d->nwhy = same ? d->nwhy + 1 : 1; snprintf(d->why, sizeof(d->why), "%.100s", ln + 8);
-            if (same) { snprintf(d->last, sizeof(d->last), "%.90s (%d times)", d->why, d->nwhy); if (d->n_news) memcpy(d->news[0], d->last, sizeof(d->news[0])); }
+            if (same) { snprintf(d->last, sizeof(d->last), "%.90s (%d times)", d->why, d->nwhy); if (d->n_news && !d->out) memcpy(d->news[0], d->last, sizeof(d->news[0])); }
             else snprintf(d->last, sizeof(d->last), "%s", d->why);
             continue; }
         if (sscanf(ln, "TURN|%lld", &qty) == 1) { if (qty == d->turns + 1) { dsr_turn(d); snprintf(d->last, sizeof(d->last), "Your turn begins."); } continue; }
@@ -1721,8 +1729,9 @@ static int dsr_load(const char *pkg, Dsr *d) {
             s->reserve = 0; s->shares = d->shares; s->born = d->month; s->offered = -12; s->bonds = s->coupon = s->mybonds = 0; s->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) s->bot[b] = 0; s->watched = 0; s->ceo = s->div = s->prod = s->growth = 0; s->eff = 0;
             s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); s->loan[0] = 0; s->lent = 0; s->lby = -1; s->frozen = 0; d->n++; d->cash -= cents; d->st3 = d->st2; d->st2 = d->started; d->started = d->month; snprintf(d->last, sizeof(d->last), "%s is started. You own all of it.", s->tick);
             char ni[20], nt[12], nn[48]; if (sscanf(ln, "STARTUP|%*d|%*d|%19[^|]|%11[^|]|%47[^|\r\n]", ni, nt, nn) == 3) {      /* started through the steps: its own industry, symbol and name */
-                memcpy(s->ind, ni, sizeof s->ind); memcpy(s->tick, nt, sizeof s->tick); memcpy(s->name, nn, sizeof s->name); d->prev = d->pick; d->pick = d->n - 1; d->who = 0; d->nw_ind[0] = 0; snprintf(d->report, sizeof(d->report), "newdone"); snprintf(d->last, sizeof(d->last), "%s (%s) is started. You own all of it.", nn, nt); }
+                memcpy(s->ind, ni, sizeof s->ind); memcpy(s->tick, nt, sizeof s->tick); memcpy(s->name, nn, sizeof s->name); d->prev = d->pick; d->pick = d->n - 1; d->who = 0; d->nw_ind[0] = 0; d->nw_land = 1; snprintf(d->report, sizeof(d->report), "newland"); snprintf(d->last, sizeof(d->last), "%s (%s) is started. You own all of it.", nn, nt); }
             continue; }
+        { char at[20]; if (sscanf(ln, "LAND|%11[^|]|%19[^|\r\n]", tick, at) == 2) { int i = dsr_find(d, tick), l = dsr_landno(at); if (i < 0 || l < 0 || !d->nw_land || d->co[i].born != d->month || !dsr_control(d, &d->co[i])) continue; d->nw_land = 0; d->co[i].land = l; snprintf(d->report, sizeof(d->report), "newdone"); snprintf(d->last, sizeof(d->last), "%s is incorporated in %s%s.", tick, dsr_landthe(l), at); continue; } }
         if (sscanf(ln, "CONTRIB|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || d->co[i].shares <= 0 || !dsr_control(d, &d->co[i]) || cents <= 0 || cents > d->cash) continue; d->cash -= cents; dsr_cocash(&d->co[i], cents); d->co[i].book += cents / d->co[i].shares; snprintf(d->last, sizeof(d->last), "You put %lld.%02lld into %s.", cents / 100, cents % 100, tick); continue; }
         if (sscanf(ln, "XDIV|%11[^|]|%lld", tick, &cents) == 2) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || cents <= 0 || cents >= d->co[i].book) continue; d->co[i].book -= cents; d->co[i].price = d->co[i].price > cents ? d->co[i].price - cents : 1;      /* ex-dividend: the price drops by what was paid */ dsr_cocash(&d->co[i], -cents * d->co[i].shares); d->qdiv += cents * d->co[i].held; d->cash += cents * d->co[i].held; d->paid_out += cents * d->co[i].held; snprintf(d->last, sizeof(d->last), "%s paid an extra %lld.%02lld a share.", tick, cents / 100, cents % 100); continue; }
         if (!strncmp(ln, "HFUT|", 5)) { int k; long long q, pr; if (sscanf(ln, "HFUT|%11[^|]|%d|%lld|%lld", tick, &k, &q, &pr) == 4) { int i = dsr_find(d, tick);

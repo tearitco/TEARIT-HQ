@@ -1,4 +1,389 @@
-RUN | 2026-12-29 04:20 | state=fresh | actions=279
+RUN | 2026-12-29 05:13 | state=justbegun | actions=281
+REACHED | justbegun | companies=201 next=200 month=0 cash=499800000 debt=0 worth=499980000 pick=NEW1 price=180 held=1000 paid=200000 day=0 report=newland prepaid=0 db=198 short=0 cocash=180000 shares=1000  
+TEST | justbegun | report-start | OK | REPORT start  
+TEST | justbegun | report-opengame | OK | REPORT opengame  
+TEST | justbegun | save | OK | SAVED 50  
+TEST | justbegun | report-saveas | OK | REPORT saveas  
+TEST | justbegun | report-quit | OK | REPORT quit  
+TEST | justbegun | report-highscore | OK | REPORT highscore  
+TEST | justbegun | report-setup | OK | REPORT setup  
+TEST | justbegun | report-gameopt | OK | REPORT gameopt  
+TEST | justbegun | report-world | OK | REPORT world  
+TEST | justbegun | size-1 | OK | SIZE 1  
+TEST | justbegun | size-50 | OK | SIZE 50  
+TEST | justbegun | speed | OK | SPEED 75  
+TEST | justbegun | report-currency | OK | REPORT currency  
+TEST | justbegun | set-0 | OK | SET 0 2  
+TEST | justbegun | set-1 | OK | SET 1 1  
+TEST | justbegun | set-2 | OK | SET 2 1  
+TEST | justbegun | set-3 | OK | SET 3 1  
+TEST | justbegun | set-4 | OK | SET 4 1  
+TEST | justbegun | set-5 | OK | SET 5 1  
+TEST | justbegun | set-6 | OK | SET 6 1  
+TEST | justbegun | sweep | OK | SWEEP 1  
+TEST | justbegun | set-7 | OK | SET 7 1  
+TEST | justbegun | set-8 | OK | SET 8 1  
+TEST | justbegun | set-9 | OK | SET 9 1  
+TEST | justbegun | look | OK | LOOK 2  
+TEST | justbegun | report-help | OK | REPORT help  
+TEST | justbegun | report-about | OK | REPORT about  
+TEST | justbegun | symbol | REFUSED | dsr_op: Type a stock symbol first, then Go.  
+TEST | justbegun | indg-1 | REFUSED | dsr_op: No company is in that industry.  
+TEST | justbegun | indg-50 | REFUSED | dsr_op: No company is in that industry.  
+TEST | justbegun | report-hist1 | OK | REPORT hist1  
+TEST | justbegun | player | OK | WHO you  
+TEST | justbegun | report-news | OK | REPORT news  
+TEST | justbegun | report-entity | OK | REPORT entity  
+TEST | justbegun | report-list | OK | REPORT list  
+TEST | justbegun | report-market | OK | REPORT market  
+TEST | justbegun | report-buy | OK | REPORT buy  
+TEST | justbegun | report-sell | OK | REPORT sell  
+TEST | justbegun | report-trade | OK | REPORT trade  
+TEST | justbegun | report-manage | OK | REPORT manage  
+TEST | justbegun | report-finance | OK | REPORT finance  
+TEST | justbegun | report-other | OK | REPORT other  
+TEST | justbegun | end-turn | OK | TURN 1  
+TEST | justbegun | report-misc | OK | REPORT misc  
+TEST | justbegun | report-chart | OK | REPORT chart  
+TEST | justbegun | view | OK | VIEW big  
+TEST | justbegun | ticker | OK | CLOCK on  
+TEST | justbegun | report-hist0 | OK | REPORT hist0  
+TEST | justbegun | report-hist3 | OK | REPORT hist3  
+TEST | justbegun | report-hist6 | OK | REPORT hist6  
+TEST | justbegun | report-hist7 | OK | REPORT hist7  
+TEST | justbegun | report-hist5 | OK | REPORT hist5  
+TEST | justbegun | report-hist2 | OK | REPORT hist2  
+TEST | justbegun | report-hist4 | OK | REPORT hist4  
+TEST | justbegun | report-hist8 | OK | REPORT hist8  
+TEST | justbegun | report-hist9 | OK | REPORT hist9  
+TEST | justbegun | report-hist10 | OK | REPORT hist10  
+TEST | justbegun | report-research | OK | REPORT research  
+TEST | justbegun | report-portfolio | OK | REPORT portfolio  
+TEST | justbegun | report-futures | OK | REPORT futures  
+TEST | justbegun | report-profile | OK | REPORT profile  
+TEST | justbegun | report-options | OK | REPORT options  
+TEST | justbegun | report-recalls | OK | REPORT search  
+TEST | justbegun | report-earnings | OK | REPORT earnings  
+TEST | justbegun | report-holders | OK | REPORT holders  
+TEST | justbegun | report-corps | OK | REPORT corps  
+TEST | justbegun | watch | OK | WATCH NEW1  
+TEST | justbegun | watched | REFUSED | dsr_op: The watch list is empty.  
+TEST | justbegun | fill | OK | WFILL all  
+TEST | justbegun | unwatch | OK | UNWATCH all  
+TEST | justbegun | report-off | OK | REPORT off  
+TEST | justbegun | fchk-1 | OK | FCHK 1 1  
+TEST | justbegun | fchk-50 | REFUSED | dsr_op: There is no such test.  
+TEST | justbegun | flim-1 | REFUSED | dsr_op: Type a whole number.  
+TEST | justbegun | flim-50 | REFUSED | dsr_op: Type a whole number.  
+TEST | justbegun | fchg-1 | OK | FLIM 1 3  
+TEST | justbegun | fchg-50 | REFUSED | dsr_op: There is no such test.  
+TEST | justbegun | new | OK | NEW 200 2  HEDGE 1  SEED 29546351645  DEMAND 1  EVENTS 1  
+TEST | justbegun | saveas-1 | OK | SAVED 1  
+TEST | justbegun | saveas-50 | OK | SAVED 50  
+TEST | justbegun | load-1 | OK | LOADED 1  
+TEST | justbegun | load-50 | OK | LOADED 50  
+TEST | justbegun | load-before | OK | LOADED -1  
+TEST | justbegun | swap-p-r | OK | SWAP NEW1 p 1 180000 725  
+TEST | justbegun | swap-p-p | OK | SWAP NEW1 p 0 180000 725  
+TEST | justbegun | swap-l-r | OK | SWAP NEW1 l 1 180000 725  
+TEST | justbegun | swap-l-p | OK | SWAP NEW1 l 0 180000 725  
+TEST | justbegun | swap-s-r | OK | SWAP NEW1 s 1 180000 650  
+TEST | justbegun | swap-s-p | OK | SWAP NEW1 s 0 180000 650  
+TEST | justbegun | swapx | REFUSED | dsr_op: That company has no swap.  
+TEST | justbegun | econ-mode | OK | ECON 1 Earth 0 0  
+TEST | justbegun | econ-universe | OK | ECON 0 Earth 0 0  
+TEST | justbegun | econ-people | OK | ECON 0 Earth 50 0  
+TEST | justbegun | econ-resources | OK | ECON 0 Earth 0 25  
+TEST | justbegun | report-speed | OK | REPORT speed  
+TEST | justbegun | report-mshare | OK | REPORT mshare  
+TEST | justbegun | report-growth | OK | REPORT growth  
+TEST | justbegun | report-iproj | OK | REPORT iproj  
+TEST | justbegun | report-isum | OK | REPORT isum  
+TEST | justbegun | report-econ | OK | REPORT econ  
+TEST | justbegun | report-rates | OK | REPORT rates  
+TEST | justbegun | report-ahead | OK | REPORT ahead  
+TEST | justbegun | report-cash | OK | REPORT cash  
+TEST | justbegun | report-losses | OK | REPORT losses  
+TEST | justbegun | report-mcap | OK | REPORT mcap  
+TEST | justbegun | report-search | OK | REPORT search  
+TEST | justbegun | report-whoowns | OK | REPORT whoowns  
+TEST | justbegun | report-results | OK | REPORT results  
+TEST | justbegun | filt-x | OK | FILT -1  
+TEST | justbegun | report-borrow | OK | REPORT borrow  
+TEST | justbegun | report-repay | OK | REPORT repay  
+TEST | justbegun | split-2 | REFUSED | dsr_op: A split needs a price of 10.00 and at least 3.00 after.  
+TEST | justbegun | split-4 | REFUSED | dsr_op: A split needs a price of 10.00 and at least 3.00 after.  
+TEST | justbegun | rsplit-10 | OK | SPLIT NEW1 -10  
+TEST | justbegun | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
+TEST | justbegun | sale-stock | OK | OSTOCK NEW1 100  
+TEST | justbegun | sale-assets | REFUSED | dsr_op: It has no business assets to sell.  
+TEST | justbegun | prepay | OK | PREPAY 100000  
+TEST | justbegun | amount | OK | AMT 1  
+TEST | justbegun | advance | OK | ADV NEW1 100000  
+TEST | justbegun | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
+TEST | justbegun | typed | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | justbegun | setup-players | OK | SETUP 0 0 0 1  
+TEST | justbegun | setup-cash | OK | SETUP -1 100000 0 1  
+TEST | justbegun | setup-years | OK | SETUP -1 0 1 1  
+TEST | justbegun | setup-level | OK | SETUP -1 0 0 2  
+TEST | justbegun | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
+TEST | justbegun | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
+TEST | justbegun | report-bid | OK | REPORT bid  
+TEST | justbegun | ask-buy-1 | REFUSED | dsr_op: No shares are on offer.  
+TEST | justbegun | ask-buy-5 | REFUSED | dsr_op: No shares are on offer.  
+TEST | justbegun | ask-buy-10 | REFUSED | dsr_op: No shares are on offer.  
+TEST | justbegun | ask-buy-25 | REFUSED | dsr_op: No shares are on offer.  
+TEST | justbegun | ask-buy-50 | REFUSED | dsr_op: No shares are on offer.  
+TEST | justbegun | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | justbegun | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | justbegun | borrow-25 | OK | BORROW 124995000  
+TEST | justbegun | borrow-50 | OK | BORROW 249990000  
+TEST | justbegun | borrow-100 | OK | BORROW 499980000  
+TEST | justbegun | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | justbegun | repay-25 | REFUSED | dsr_op: You owe nothing.  
+TEST | justbegun | repay-50 | REFUSED | dsr_op: You owe nothing.  
+TEST | justbegun | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | justbegun | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | justbegun | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | justbegun | ask-sell-25 | OK | REPORT asks25  
+TEST | justbegun | ask-sell-50 | OK | REPORT asks50  
+TEST | justbegun | ask-sell-100 | OK | REPORT asks100  
+TEST | justbegun | mgt-elect | OK | MGT NEW1 ceo 1  
+TEST | justbegun | mgt-resign | OK | MGT NEW1 ceo 0  
+TEST | justbegun | mgt-fire | OK | FIRE NEW1  
+TEST | justbegun | report-setdiv | OK | REPORT setdiv  
+TEST | justbegun | report-setprod | OK | REPORT setprod  
+TEST | justbegun | report-setgrow | OK | REPORT setgrow  
+TEST | justbegun | mgt-restruct | OK | RESTRUCT NEW1 10  
+TEST | justbegun | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
+TEST | justbegun | pilot | OK | PILOT NEW1  
+TEST | justbegun | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
+TEST | justbegun | report-newco | OK | REPORT newco  
+TEST | justbegun | fin-contrib | OK | CONTRIB NEW1 100000  
+TEST | justbegun | offer-ipo | REFUSED | dsr_op: The underwriters say the company is too new. It needs a track record.  
+TEST | justbegun | report-private | OK | REPORT private  
+TEST | justbegun | fin-bonds | REFUSED | dsr_op: Too new: the underwriters cannot float bonds without an earnings history.  
+TEST | justbegun | fin-bonds-big | REFUSED | dsr_op: Too new: the underwriters cannot float bonds without an earnings history.  
+TEST | justbegun | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
+TEST | justbegun | fin-xdiv | OK | XDIV NEW1 100  
+TEST | justbegun | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
+TEST | justbegun | report-liquidate | OK | REPORT liquidate  
+TEST | justbegun | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | justbegun | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
+TEST | justbegun | rumor | OK | RUMOR NEW1  
+TEST | justbegun | opt-exercise-call | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | justbegun | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
+TEST | justbegun | change-bank | OK | LENDER STON  
+TEST | justbegun | ot-less | OK | RESERVE NEW1 1  
+TEST | justbegun | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
+TEST | justbegun | report-swaps | OK | REPORT swaps  
+TEST | justbegun | report-forsale | OK | REPORT forsale  
+TEST | justbegun | report-loans | OK | REPORT loans  
+TEST | justbegun | offer-you | OK | OFFER NEW1 1 100000  
+TEST | justbegun | offer-out | OK | OFFER NEW1 0 100000  
+TEST | justbegun | fin-liquidate | OK | LIQUIDATE NEW1 1  
+TEST | justbegun | short | REFUSED | dsr_op: No more of this stock can be borrowed.  
+TEST | justbegun | cover | REFUSED | dsr_op: You are not short this company.  
+TEST | justbegun | bond-buy | REFUSED | dsr_op: This company has no bonds.  
+TEST | justbegun | bond-sell | REFUSED | dsr_op: This company has no bonds.  
+TEST | justbegun | report-govb | OK | REPORT govb  
+TEST | justbegun | report-bcall | OK | REPORT bcall  
+TEST | justbegun | report-scall | OK | REPORT scall  
+TEST | justbegun | report-bput | OK | REPORT bput  
+TEST | justbegun | report-sput | OK | REPORT sput  
+TEST | justbegun | report-fut | OK | REPORT fut  
+TEST | justbegun | report-goods | OK | REPORT goods  
+TEST | justbegun | sell-assets | REFUSED | dsr_op: No business assets to sell.  
+TEST | justbegun | lbo | REFUSED | dsr_op: The public has too few shares left.  
+TEST | justbegun | report-hedge | OK | REPORT hedge  
+TEST | justbegun | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | report-merge | OK | REPORT merge  
+TEST | justbegun | green | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | report-cwrite | OK | REPORT cwrite  
+TEST | justbegun | cback | REFUSED | dsr_op: Select a company you control first, then the one it wrote on.  
+TEST | justbegun | report-coport | OK | REPORT coport  
+TEST | justbegun | report-diagram | OK | REPORT diagram  
+TEST | justbegun | report-credit | OK | REPORT credit  
+TEST | justbegun | report-basis | OK | REPORT basis  
+TEST | justbegun | report-coopt | OK | REPORT coopt  
+TEST | justbegun | report-cofut | OK | REPORT cofut  
+TEST | justbegun | report-cophys | OK | REPORT cophys  
+TEST | justbegun | report-enotes | OK | REPORT enotes  
+TEST | justbegun | report-advances | OK | REPORT advances  
+TEST | justbegun | report-physical | OK | REPORT physical  
+TEST | justbegun | report-pnotes | OK | REPORT pnotes  
+TEST | justbegun | report-lbuy | OK | REPORT lbuy  
+TEST | justbegun | report-lsell | OK | REPORT lsell  
+TEST | justbegun | loan-b-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | justbegun | loan-s-1 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | justbegun | loan-b-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | justbegun | loan-s-2 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | justbegun | loan-b-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | justbegun | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
+TEST | justbegun | report-lcall | OK | REPORT lcall  
+TEST | justbegun | report-lfreeze | OK | REPORT lfreeze  
+TEST | justbegun | buy-assets | OK | ASSET NEW1 1  
+TEST | justbegun | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
+TEST | justbegun | wcall-1 | OK | OPTW NEW1 C 1 180 3 10  
+TEST | justbegun | wput-1 | REFUSED | dsr_op: Puts are not written on stock under 5.00 or over 1000.00.  
+TEST | justbegun | wcall-3 | OK | OPTW NEW1 C 3 180 8 10  
+TEST | justbegun | wput-3 | REFUSED | dsr_op: Puts are not written on stock under 5.00 or over 1000.00.  
+TEST | justbegun | wcall-6 | OK | OPTW NEW1 C 6 180 14 10  
+TEST | justbegun | wput-6 | REFUSED | dsr_op: Puts are not written on stock under 5.00 or over 1000.00.  
+TEST | justbegun | wcall-12 | OK | OPTW NEW1 C 12 180 21 10  
+TEST | justbegun | wput-12 | REFUSED | dsr_op: Puts are not written on stock under 5.00 or over 1000.00.  
+TEST | justbegun | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | justbegun | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
+TEST | justbegun | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | merge-25 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | merge-50 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | merge-100 | REFUSED | dsr_op: Select a company you control first, then the other one.  
+TEST | justbegun | cw-call-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-put-1 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-call-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-put-3 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-call-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
+TEST | justbegun | hclose | REFUSED | dsr_op: It has no hedges to close.  
+TEST | justbegun | hbuy-0 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hsell-0 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hbuy-1 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hsell-1 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hbuy-2 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hsell-2 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hbuy-3 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hsell-3 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hbuy-4 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | hsell-4 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | justbegun | report-player | OK | REPORT player  
+TEST | justbegun | print | OK | PRINTED report-newland-0-0.txt  
+TEST | justbegun | report-1 | OK | REPORT 1  
+TEST | justbegun | report-50 | OK | REPORT 50  
+TEST | justbegun | pick-NIMB | OK | PICK NIMB  
+TEST | justbegun | pick-KILN | OK | PICK KILN  
+TEST | justbegun | pick-HOLW | OK | PICK HOLW  
+TEST | justbegun | pick-BRAM | OK | PICK BRAM  
+TEST | justbegun | pick-WOOL | OK | PICK WOOL  
+TEST | justbegun | report-saveas1 | OK | REPORT saveas1  
+TEST | justbegun | report-opengame6 | OK | REPORT opengame6  
+TEST | justbegun | report-help0 | OK | REPORT help0  
+TEST | justbegun | report-help1 | OK | REPORT help1  
+TEST | justbegun | report-help2 | OK | REPORT help2  
+TEST | justbegun | report-help3 | OK | REPORT help3  
+TEST | justbegun | report-help4 | OK | REPORT help4  
+TEST | justbegun | report-help5 | OK | REPORT help5  
+TEST | justbegun | report-list0 | OK | REPORT list0  
+TEST | justbegun | report-list1p0 | OK | REPORT list1p0  
+TEST | justbegun | pick-BISC | OK | PICK BISC  
+TEST | justbegun | indg-Mining | OK | INDG Mining  
+TEST | justbegun | indg-Funds | OK | INDG Funds  
+TEST | justbegun | indg-Banking | OK | INDG Banking  
+TEST | justbegun | report-newlands | OK | REPORT newlands  
+TEST | justbegun | report-newdone | OK | REPORT newdone  
+TEST | justbegun | cur-0 | OK | CUR 0  
+TEST | justbegun | cur-1 | OK | CUR 1  
+TEST | justbegun | cur-2 | OK | CUR 2  
+TEST | justbegun | cur-3 | OK | CUR 3  
+TEST | justbegun | cur-4 | OK | CUR 4  
+TEST | justbegun | cur-5 | OK | CUR 5  
+TEST | justbegun | cur-6 | OK | CUR 6  
+TEST | justbegun | report-settings | OK | REPORT settings  
+TEST | justbegun | report-whofut | OK | REPORT whofut  
+TEST | justbegun | report-whophys | OK | REPORT whophys  
+TEST | justbegun | report-whoswap | OK | REPORT whoswap  
+TEST | justbegun | report-whoopt | OK | REPORT whoopt  
+TEST | justbegun | report-whostock | OK | REPORT whostock  
+TEST | justbegun | report-newind | OK | REPORT newind  
+TEST | justbegun | abuy-5 | OK | ABUY 5 1 100000  
+TEST | justbegun | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | abuy-6 | OK | ABUY 6 1 100000  
+TEST | justbegun | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | call-1 | OK | OPT NEW1 C 1 180 3 10  
+TEST | justbegun | call-3 | OK | OPT NEW1 C 3 180 8 10  
+TEST | justbegun | call-6 | OK | OPT NEW1 C 6 180 14 10  
+TEST | justbegun | call-12 | OK | OPT NEW1 C 12 180 21 10  
+TEST | justbegun | opt-sell-call | OK | REPORT write  
+TEST | justbegun | put-1 | OK | OPT NEW1 P 1 180 3 10  
+TEST | justbegun | put-3 | OK | OPT NEW1 P 3 180 8 10  
+TEST | justbegun | put-6 | OK | OPT NEW1 P 6 180 14 10  
+TEST | justbegun | put-12 | OK | OPT NEW1 P 12 180 21 10  
+TEST | justbegun | opt-sell-put | OK | REPORT write  
+TEST | justbegun | report-fut0 | OK | REPORT fut0  
+TEST | justbegun | report-fut1 | OK | REPORT fut1  
+TEST | justbegun | report-fut2 | OK | REPORT fut2  
+TEST | justbegun | report-fut3 | OK | REPORT fut3  
+TEST | justbegun | report-fut4 | OK | REPORT fut4  
+TEST | justbegun | report-indexf | OK | REPORT indexf  
+TEST | justbegun | report-good0 | OK | REPORT good0  
+TEST | justbegun | report-good1 | OK | REPORT good1  
+TEST | justbegun | report-good2 | OK | REPORT good2  
+TEST | justbegun | report-good3 | OK | REPORT good3  
+TEST | justbegun | report-good4 | OK | REPORT good4  
+TEST | justbegun | newland-United States | OK | LAND NEW1 United States  
+TEST | justbegun | newland-Australia | OK | LAND NEW1 Australia  
+TEST | justbegun | newland-Brazil | OK | LAND NEW1 Brazil  
+TEST | justbegun | newland-Canada | OK | LAND NEW1 Canada  
+TEST | justbegun | newland-Chile | OK | LAND NEW1 Chile  
+TEST | justbegun | newland-China | OK | LAND NEW1 China  
+TEST | justbegun | newland-France | OK | LAND NEW1 France  
+TEST | justbegun | newland-Germany | OK | LAND NEW1 Germany  
+TEST | justbegun | newland-India | OK | LAND NEW1 India  
+TEST | justbegun | newland-Japan | OK | LAND NEW1 Japan  
+TEST | justbegun | newland-Mexico | OK | LAND NEW1 Mexico  
+TEST | justbegun | newland-Netherlands | OK | LAND NEW1 Netherlands  
+TEST | justbegun | newland-South Korea | OK | LAND NEW1 South Korea  
+TEST | justbegun | newland-Switzerland | OK | LAND NEW1 Switzerland  
+TEST | justbegun | newland-United Kingdom | OK | LAND NEW1 United Kingdom  
+TEST | justbegun | newind-Airlines | OK | NEWIND Airlines  
+TEST | justbegun | newind-Automobiles | OK | NEWIND Automobiles  
+TEST | justbegun | newind-Banking | OK | NEWIND Banking  
+TEST | justbegun | newind-Beverages | OK | NEWIND Beverages  
+TEST | justbegun | newind-Chemicals | OK | NEWIND Chemicals  
+TEST | justbegun | newind-Drugs | OK | NEWIND Drugs  
+TEST | justbegun | newind-Electronics | OK | NEWIND Electronics  
+TEST | justbegun | newind-Food | OK | NEWIND Food  
+TEST | justbegun | newind-Household goods | OK | NEWIND Household goods  
+TEST | justbegun | newind-Insurance | OK | NEWIND Insurance  
+TEST | justbegun | newind-Machinery | OK | NEWIND Machinery  
+TEST | justbegun | newind-Mining | OK | NEWIND Mining  
+TEST | justbegun | newind-Oil and Gas | OK | NEWIND Oil and Gas  
+TEST | justbegun | newind-Publishing | OK | NEWIND Publishing  
+TEST | justbegun | newind-Retail | OK | NEWIND Retail  
+TEST | justbegun | newind-Shipping | OK | NEWIND Shipping  
+TEST | justbegun | newind-Software | OK | NEWIND Software  
+TEST | justbegun | newind-Textiles | OK | NEWIND Textiles  
+TEST | justbegun | newind-Utilities | OK | NEWIND Utilities  
+TEST | justbegun | fbuy-0 | OK | FUT 0 1 8000  
+TEST | justbegun | fsell-0 | OK | FUT 0 -1 8000  
+TEST | justbegun | fbuy-1 | OK | FUT 1 1 120000  
+TEST | justbegun | fsell-1 | OK | FUT 1 -1 120000  
+TEST | justbegun | fbuy-2 | OK | FUT 2 1 1800  
+TEST | justbegun | fsell-2 | OK | FUT 2 -1 1800  
+TEST | justbegun | fbuy-3 | OK | FUT 3 1 500  
+TEST | justbegun | fsell-3 | OK | FUT 3 -1 500  
+TEST | justbegun | fbuy-4 | OK | FUT 4 1 400  
+TEST | justbegun | fsell-4 | OK | FUT 4 -1 400  
+TEST | justbegun | ibuy | OK | IXF 1 100000  
+TEST | justbegun | isell | OK | IXF -1 100000  
+TEST | justbegun | abuy-0 | OK | ABUY 0 10 8000  
+TEST | justbegun | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | abuy-1 | OK | ABUY 1 1 120000  
+TEST | justbegun | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | abuy-2 | OK | ABUY 2 50 1800  
+TEST | justbegun | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | abuy-3 | OK | ABUY 3 100 500  
+TEST | justbegun | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | abuy-4 | OK | ABUY 4 100 400  
+TEST | justbegun | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
+TEST | justbegun | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
+TEST | justbegun | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
+TEST | justbegun | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
+TEST | justbegun | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
+SUM | tests=382 | bad=0
+RUN | 2026-12-29 05:13 | state=fresh | actions=281
 REACHED | fresh | companies=200 next=200 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-start | OK | NEW 200 2  REPORT start  EVENTS 1  
 TEST | fresh | report-opengame | OK | NEW 200 2  REPORT opengame  EVENTS 1  
@@ -77,7 +462,7 @@ TEST | fresh | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | fresh | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | fresh | fchg-1 | OK | NEW 200 2  FLIM 1 3  EVENTS 1  
 TEST | fresh | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | fresh | new | OK | NEW 200 2  HEDGE 1  SEED 29546234352  DEMAND 1  EVENTS 1  
+TEST | fresh | new | OK | NEW 200 2  HEDGE 1  SEED 29546351680  DEMAND 1  EVENTS 1  
 TEST | fresh | saveas-1 | OK | NEW 200 2  SAVED 1  EVENTS 1  
 TEST | fresh | saveas-50 | OK | NEW 200 2  SAVED 50  EVENTS 1  
 TEST | fresh | load-1 | OK | NEW 200 2  LOADED 1  
@@ -260,6 +645,8 @@ TEST | fresh | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than an
 TEST | fresh | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | fresh | report-player | OK | NEW 200 2  REPORT player  EVENTS 1  
 TEST | fresh | print | REFUSED | dsr_op: Open a report first.  
+TEST | fresh | report-1 | OK | NEW 200 2  REPORT 1  EVENTS 1  
+TEST | fresh | report-50 | OK | NEW 200 2  REPORT 50  EVENTS 1  
 TEST | fresh | pick-NIMB | OK | NEW 200 2  PICK NIMB  EVENTS 1  
 TEST | fresh | pick-KILN | OK | NEW 200 2  PICK KILN  EVENTS 1  
 TEST | fresh | pick-HOLW | OK | NEW 200 2  PICK HOLW  EVENTS 1  
@@ -363,8 +750,8 @@ TEST | fresh | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | fresh | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | fresh | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | fresh | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:20 | state=control | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:13 | state=control | actions=281
 REACHED | control | companies=200 next=200 month=0 cash=505100 debt=0 worth=995100 pick=NIMB price=2450 held=200 paid=494900 day=0 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | control | report-start | OK | REPORT start  
 TEST | control | report-opengame | OK | REPORT opengame  
@@ -443,7 +830,7 @@ TEST | control | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | control | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | control | fchg-1 | OK | FLIM 1 3  
 TEST | control | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | control | new | OK | NEW 200 2  HEDGE 1  SEED 29546234392  DEMAND 1  EVENTS 1  
+TEST | control | new | OK | NEW 200 2  HEDGE 1  SEED 29546351718  DEMAND 1  EVENTS 1  
 TEST | control | saveas-1 | OK | SAVED 1  
 TEST | control | saveas-50 | OK | SAVED 50  
 TEST | control | load-1 | OK | LOADED 1  
@@ -626,6 +1013,8 @@ TEST | control | hbuy-4 | OK | HFUT NIMB 4 1 400
 TEST | control | hsell-4 | OK | HFUT NIMB 4 -1 400  
 TEST | control | report-player | OK | REPORT player  
 TEST | control | print | REFUSED | dsr_op: Open a report first.  
+TEST | control | report-1 | OK | REPORT 1  
+TEST | control | report-50 | OK | REPORT 50  
 TEST | control | pick-NIMB | OK | PICK NIMB  
 TEST | control | pick-KILN | OK | PICK KILN  
 TEST | control | pick-HOLW | OK | PICK HOLW  
@@ -728,8 +1117,8 @@ TEST | control | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | control | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | control | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | control | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:20 | state=month3 | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:13 | state=month3 | actions=281
 REACHED | month3 | companies=200 next=200 month=0 cash=505100 debt=0 worth=1004100 pick=NIMB price=2495 held=200 paid=494900 day=6 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | month3 | report-start | OK | REPORT start  
 TEST | month3 | report-opengame | OK | REPORT opengame  
@@ -808,7 +1197,7 @@ TEST | month3 | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | month3 | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | month3 | fchg-1 | OK | FLIM 1 3  
 TEST | month3 | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | month3 | new | OK | NEW 200 2  HEDGE 1  SEED 29546234386  DEMAND 1  EVENTS 1  
+TEST | month3 | new | OK | NEW 200 2  HEDGE 1  SEED 29546351717  DEMAND 1  EVENTS 1  
 TEST | month3 | saveas-1 | OK | SAVED 1  
 TEST | month3 | saveas-50 | OK | SAVED 50  
 TEST | month3 | load-1 | OK | LOADED 1  
@@ -991,6 +1380,8 @@ TEST | month3 | hbuy-4 | OK | HFUT NIMB 4 1 411
 TEST | month3 | hsell-4 | OK | HFUT NIMB 4 -1 411  
 TEST | month3 | report-player | OK | REPORT player  
 TEST | month3 | print | REFUSED | dsr_op: Open a report first.  
+TEST | month3 | report-1 | OK | REPORT 1  
+TEST | month3 | report-50 | OK | REPORT 50  
 TEST | month3 | pick-NIMB | OK | PICK NIMB  
 TEST | month3 | pick-KILN | OK | PICK KILN  
 TEST | month3 | pick-HOLW | OK | PICK HOLW  
@@ -1093,8 +1484,8 @@ TEST | month3 | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | month3 | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | month3 | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | month3 | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:20 | state=quarter | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:13 | state=quarter | actions=281
 REACHED | quarter | companies=200 next=200 month=3 cash=408121 debt=0 worth=1015961 pick=NIMB price=2620 held=200 paid=494900 day=12 report=none prepaid=0 db=197 short=0 cocash=284000 shares=1000  
 TEST | quarter | report-start | OK | REPORT start  
 TEST | quarter | report-opengame | OK | REPORT opengame  
@@ -1173,7 +1564,7 @@ TEST | quarter | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | quarter | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | quarter | fchg-1 | OK | FLIM 1 3  
 TEST | quarter | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | quarter | new | OK | NEW 200 2  HEDGE 1  SEED 29546234805  DEMAND 1  EVENTS 1  
+TEST | quarter | new | OK | NEW 200 2  HEDGE 1  SEED 29546352178  DEMAND 1  EVENTS 1  
 TEST | quarter | saveas-1 | OK | SAVED 1  
 TEST | quarter | saveas-50 | OK | SAVED 50  
 TEST | quarter | load-1 | OK | LOADED 1  
@@ -1356,6 +1747,8 @@ TEST | quarter | hbuy-4 | OK | HFUT NIMB 4 1 386
 TEST | quarter | hsell-4 | OK | HFUT NIMB 4 -1 386  
 TEST | quarter | report-player | OK | REPORT player  
 TEST | quarter | print | REFUSED | dsr_op: Open a report first.  
+TEST | quarter | report-1 | OK | REPORT 1  
+TEST | quarter | report-50 | OK | REPORT 50  
 TEST | quarter | pick-NIMB | OK | PICK NIMB  
 TEST | quarter | pick-KILN | OK | PICK KILN  
 TEST | quarter | pick-HOLW | OK | PICK HOLW  
@@ -1458,8 +1851,8 @@ TEST | quarter | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | quarter | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | quarter | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | quarter | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:20 | state=longrun | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:16 | state=longrun | actions=281
 REACHED | longrun | companies=200 next=200 month=14 cash=408412 debt=0 worth=1002322 pick=NIMB price=2546 held=200 paid=494900 day=22 report=none prepaid=0 db=197 short=0 cocash=372000 shares=1000  
 TEST | longrun | report-start | OK | REPORT start  
 TEST | longrun | report-opengame | OK | REPORT opengame  
@@ -1538,7 +1931,7 @@ TEST | longrun | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | longrun | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | longrun | fchg-1 | OK | FLIM 1 3  
 TEST | longrun | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | longrun | new | OK | NEW 200 2  HEDGE 1  SEED 29546236451  DEMAND 1  EVENTS 1  
+TEST | longrun | new | OK | NEW 200 2  HEDGE 1  SEED 29546359334  DEMAND 1  EVENTS 1  
 TEST | longrun | saveas-1 | OK | SAVED 1  
 TEST | longrun | saveas-50 | OK | SAVED 50  
 TEST | longrun | load-1 | OK | LOADED 1  
@@ -1721,6 +2114,8 @@ TEST | longrun | hbuy-4 | OK | HFUT NIMB 4 1 382
 TEST | longrun | hsell-4 | OK | HFUT NIMB 4 -1 382  
 TEST | longrun | report-player | OK | REPORT player  
 TEST | longrun | print | REFUSED | dsr_op: Open a report first.  
+TEST | longrun | report-1 | OK | REPORT 1  
+TEST | longrun | report-50 | OK | REPORT 50  
 TEST | longrun | pick-NIMB | OK | PICK NIMB  
 TEST | longrun | pick-KILN | OK | PICK KILN  
 TEST | longrun | pick-HOLW | OK | PICK HOLW  
@@ -1823,8 +2218,8 @@ TEST | longrun | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | longrun | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | longrun | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | longrun | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:23 | state=debt | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:16 | state=debt | actions=281
 REACHED | debt | companies=200 next=200 month=0 cash=563490 debt=400000 worth=890690 pick=NIMB price=2424 held=300 paid=742350 day=18 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | debt | report-start | OK | REPORT start  
 TEST | debt | report-opengame | OK | REPORT opengame  
@@ -1903,7 +2298,7 @@ TEST | debt | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | debt | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | debt | fchg-1 | OK | FLIM 1 3  
 TEST | debt | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | debt | new | OK | NEW 200 2  HEDGE 1  SEED 29546241239  DEMAND 1  EVENTS 1  
+TEST | debt | new | OK | NEW 200 2  HEDGE 1  SEED 29546357305  DEMAND 1  EVENTS 1  
 TEST | debt | saveas-1 | OK | SAVED 1  
 TEST | debt | saveas-50 | OK | SAVED 50  
 TEST | debt | load-1 | OK | LOADED 1  
@@ -2086,6 +2481,8 @@ TEST | debt | hbuy-4 | OK | HFUT NIMB 4 1 410
 TEST | debt | hsell-4 | OK | HFUT NIMB 4 -1 410  
 TEST | debt | report-player | OK | REPORT player  
 TEST | debt | print | REFUSED | dsr_op: Open a report first.  
+TEST | debt | report-1 | OK | REPORT 1  
+TEST | debt | report-50 | OK | REPORT 50  
 TEST | debt | pick-NIMB | OK | PICK NIMB  
 TEST | debt | pick-KILN | OK | PICK KILN  
 TEST | debt | pick-HOLW | OK | PICK HOLW  
@@ -2188,8 +2585,8 @@ TEST | debt | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | debt | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | debt | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | debt | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:23 | state=bank | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:16 | state=bank | actions=281
 REACHED | bank | companies=200 next=200 month=0 cash=585900 debt=0 worth=995900 pick=HOLW price=2050 held=200 paid=414100 day=0 report=none prepaid=0 db=197 short=0 cocash=956000 shares=1000  
 TEST | bank | report-start | OK | REPORT start  
 TEST | bank | report-opengame | OK | REPORT opengame  
@@ -2268,7 +2665,7 @@ TEST | bank | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | bank | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | bank | fchg-1 | OK | FLIM 1 3  
 TEST | bank | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | bank | new | OK | NEW 200 2  HEDGE 1  SEED 29546241129  DEMAND 1  EVENTS 1  
+TEST | bank | new | OK | NEW 200 2  HEDGE 1  SEED 29546357192  DEMAND 1  EVENTS 1  
 TEST | bank | saveas-1 | OK | SAVED 1  
 TEST | bank | saveas-50 | OK | SAVED 50  
 TEST | bank | load-1 | OK | LOADED 1  
@@ -2451,6 +2848,8 @@ TEST | bank | hbuy-4 | REFUSED | dsr_op: Its business does not depend on that go
 TEST | bank | hsell-4 | REFUSED | dsr_op: Its business does not depend on that good.  
 TEST | bank | report-player | OK | REPORT player  
 TEST | bank | print | REFUSED | dsr_op: Open a report first.  
+TEST | bank | report-1 | OK | REPORT 1  
+TEST | bank | report-50 | OK | REPORT 50  
 TEST | bank | pick-NIMB | OK | PICK NIMB  
 TEST | bank | pick-KILN | OK | PICK KILN  
 TEST | bank | pick-HOLW | OK | PICK HOLW  
@@ -2553,8 +2952,8 @@ TEST | bank | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | bank | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | bank | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | bank | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:23 | state=insurer | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:16 | state=insurer | actions=281
 REACHED | insurer | companies=200 next=200 month=0 cash=333400 debt=0 worth=993400 pick=BRAM price=3300 held=200 paid=666600 day=0 report=none prepaid=0 db=197 short=0 cocash=1273000 shares=1000  
 TEST | insurer | report-start | OK | REPORT start  
 TEST | insurer | report-opengame | OK | REPORT opengame  
@@ -2633,7 +3032,7 @@ TEST | insurer | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | insurer | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | insurer | fchg-1 | OK | FLIM 1 3  
 TEST | insurer | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | insurer | new | OK | NEW 200 2  HEDGE 1  SEED 29546241134  DEMAND 1  EVENTS 1  
+TEST | insurer | new | OK | NEW 200 2  HEDGE 1  SEED 29546357198  DEMAND 1  EVENTS 1  
 TEST | insurer | saveas-1 | OK | SAVED 1  
 TEST | insurer | saveas-50 | OK | SAVED 50  
 TEST | insurer | load-1 | OK | LOADED 1  
@@ -2816,6 +3215,8 @@ TEST | insurer | hbuy-4 | REFUSED | dsr_op: Its business does not depend on that
 TEST | insurer | hsell-4 | REFUSED | dsr_op: Its business does not depend on that good.  
 TEST | insurer | report-player | OK | REPORT player  
 TEST | insurer | print | REFUSED | dsr_op: Open a report first.  
+TEST | insurer | report-1 | OK | REPORT 1  
+TEST | insurer | report-50 | OK | REPORT 50  
 TEST | insurer | pick-NIMB | OK | PICK NIMB  
 TEST | insurer | pick-KILN | OK | PICK KILN  
 TEST | insurer | pick-HOLW | OK | PICK HOLW  
@@ -2917,8 +3318,8 @@ TEST | insurer | abuy-4 | OK | ABUY 4 100 400
 TEST | insurer | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | insurer | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | insurer | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=361 | bad=0
-RUN | 2026-12-29 04:23 | state=second | actions=279
+SUM | tests=363 | bad=0
+RUN | 2026-12-29 05:16 | state=second | actions=281
 REACHED | second | companies=200 next=200 month=0 cash=505100 debt=0 worth=995100 pick=KILN price=810 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=0 cocash=22800 shares=1000  
 TEST | second | report-start | OK | REPORT start  
 TEST | second | report-opengame | OK | REPORT opengame  
@@ -2997,7 +3398,7 @@ TEST | second | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | second | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | second | fchg-1 | OK | FLIM 1 3  
 TEST | second | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | second | new | OK | NEW 200 2  HEDGE 1  SEED 29546241129  DEMAND 1  EVENTS 1  
+TEST | second | new | OK | NEW 200 2  HEDGE 1  SEED 29546357195  DEMAND 1  EVENTS 1  
 TEST | second | saveas-1 | OK | SAVED 1  
 TEST | second | saveas-50 | OK | SAVED 50  
 TEST | second | load-1 | OK | LOADED 1  
@@ -3180,6 +3581,8 @@ TEST | second | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | second | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | second | report-player | OK | REPORT player  
 TEST | second | print | REFUSED | dsr_op: Open a report first.  
+TEST | second | report-1 | OK | REPORT 1  
+TEST | second | report-50 | OK | REPORT 50  
 TEST | second | pick-NIMB | OK | PICK NIMB  
 TEST | second | pick-KILN | OK | PICK KILN  
 TEST | second | pick-HOLW | OK | PICK HOLW  
@@ -3282,8 +3685,8 @@ TEST | second | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | second | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | second | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | second | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:23 | state=broke | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:19 | state=broke | actions=281
 REACHED | broke | companies=200 next=200 month=10 cash=1440986 debt=0 worth=1440986 pick=NIMB price=3061 held=0 paid=0 day=12 report=none prepaid=0 db=197 short=0 cocash=340000 shares=1000  
 TEST | broke | report-start | OK | REPORT start  
 TEST | broke | report-opengame | OK | REPORT opengame  
@@ -3362,7 +3765,7 @@ TEST | broke | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | broke | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | broke | fchg-1 | OK | FLIM 1 3  
 TEST | broke | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | broke | new | OK | NEW 200 2  HEDGE 1  SEED 29546243716  DEMAND 1  EVENTS 1  
+TEST | broke | new | OK | NEW 200 2  HEDGE 1  SEED 29546366483  DEMAND 1  EVENTS 1  
 TEST | broke | saveas-1 | OK | SAVED 1  
 TEST | broke | saveas-50 | OK | SAVED 50  
 TEST | broke | load-1 | OK | LOADED 1  
@@ -3545,6 +3948,8 @@ TEST | broke | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than an
 TEST | broke | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | broke | report-player | OK | REPORT player  
 TEST | broke | print | REFUSED | dsr_op: Open a report first.  
+TEST | broke | report-1 | OK | REPORT 1  
+TEST | broke | report-50 | OK | REPORT 50  
 TEST | broke | pick-NIMB | OK | PICK NIMB  
 TEST | broke | pick-KILN | OK | PICK KILN  
 TEST | broke | pick-HOLW | OK | PICK HOLW  
@@ -3648,8 +4053,8 @@ TEST | broke | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | broke | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | broke | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | broke | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:26 | state=rich | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:19 | state=rich | actions=281
 REACHED | rich | companies=200 next=200 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | rich | report-start | OK | REPORT start  
 TEST | rich | report-opengame | OK | REPORT opengame  
@@ -3728,7 +4133,7 @@ TEST | rich | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | rich | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | rich | fchg-1 | OK | FLIM 1 3  
 TEST | rich | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | rich | new | OK | NEW 200 2  HEDGE 1  SEED 29546247970  DEMAND 1  EVENTS 1  
+TEST | rich | new | OK | NEW 200 2  HEDGE 1  SEED 29546363927  DEMAND 1  EVENTS 1  
 TEST | rich | saveas-1 | OK | SAVED 1  
 TEST | rich | saveas-50 | OK | SAVED 50  
 TEST | rich | load-1 | OK | LOADED 1  
@@ -3911,6 +4316,8 @@ TEST | rich | hbuy-4 | OK | HFUT NIMB 4 1 407
 TEST | rich | hsell-4 | OK | HFUT NIMB 4 -1 407  
 TEST | rich | report-player | OK | REPORT player  
 TEST | rich | print | REFUSED | dsr_op: Open a report first.  
+TEST | rich | report-1 | OK | REPORT 1  
+TEST | rich | report-50 | OK | REPORT 50  
 TEST | rich | pick-NIMB | OK | PICK NIMB  
 TEST | rich | pick-KILN | OK | PICK KILN  
 TEST | rich | pick-HOLW | OK | PICK HOLW  
@@ -4014,8 +4421,8 @@ TEST | rich | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | rich | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | rich | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | rich | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:26 | state=wholly | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:19 | state=wholly | actions=281
 REACHED | wholly | companies=200 next=200 month=0 cash=497515905 debt=0 worth=499981905 pick=NIMB price=2466 held=1000 paid=2484095 day=4 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | wholly | report-start | OK | REPORT start  
 TEST | wholly | report-opengame | OK | REPORT opengame  
@@ -4094,7 +4501,7 @@ TEST | wholly | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | wholly | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | wholly | fchg-1 | OK | FLIM 1 3  
 TEST | wholly | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | wholly | new | OK | NEW 200 2  HEDGE 1  SEED 29546248006  DEMAND 1  EVENTS 1  
+TEST | wholly | new | OK | NEW 200 2  HEDGE 1  SEED 29546363925  DEMAND 1  EVENTS 1  
 TEST | wholly | saveas-1 | OK | SAVED 1  
 TEST | wholly | saveas-50 | OK | SAVED 50  
 TEST | wholly | load-1 | OK | LOADED 1  
@@ -4277,6 +4684,8 @@ TEST | wholly | hbuy-4 | OK | HFUT NIMB 4 1 413
 TEST | wholly | hsell-4 | OK | HFUT NIMB 4 -1 413  
 TEST | wholly | report-player | OK | REPORT player  
 TEST | wholly | print | REFUSED | dsr_op: Open a report first.  
+TEST | wholly | report-1 | OK | REPORT 1  
+TEST | wholly | report-50 | OK | REPORT 50  
 TEST | wholly | pick-NIMB | OK | PICK NIMB  
 TEST | wholly | pick-KILN | OK | PICK KILN  
 TEST | wholly | pick-HOLW | OK | PICK HOLW  
@@ -4380,8 +4789,8 @@ TEST | wholly | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | wholly | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | wholly | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | wholly | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:26 | state=subsidiary | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:19 | state=subsidiary | actions=281
 REACHED | subsidiary | companies=200 next=200 month=0 cash=495515905 debt=0 worth=498008905 pick=PEPR price=4209 held=0 paid=0 day=14 report=none prepaid=0 db=197 short=0 cocash=319000 shares=1000  
 TEST | subsidiary | report-start | OK | REPORT start  
 TEST | subsidiary | report-opengame | OK | REPORT opengame  
@@ -4460,7 +4869,7 @@ TEST | subsidiary | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | subsidiary | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | subsidiary | fchg-1 | OK | FLIM 1 3  
 TEST | subsidiary | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | subsidiary | new | OK | NEW 200 2  HEDGE 1  SEED 29546248196  DEMAND 1  EVENTS 1  
+TEST | subsidiary | new | OK | NEW 200 2  HEDGE 1  SEED 29546364112  DEMAND 1  EVENTS 1  
 TEST | subsidiary | saveas-1 | OK | SAVED 1  
 TEST | subsidiary | saveas-50 | OK | SAVED 50  
 TEST | subsidiary | load-1 | OK | LOADED 1  
@@ -4643,6 +5052,8 @@ TEST | subsidiary | hbuy-4 | OK | HFUT PEPR 4 1 413
 TEST | subsidiary | hsell-4 | OK | HFUT PEPR 4 -1 413  
 TEST | subsidiary | report-player | OK | REPORT player  
 TEST | subsidiary | print | REFUSED | dsr_op: Open a report first.  
+TEST | subsidiary | report-1 | OK | REPORT 1  
+TEST | subsidiary | report-50 | OK | REPORT 50  
 TEST | subsidiary | pick-NIMB | OK | PICK NIMB  
 TEST | subsidiary | pick-KILN | OK | PICK KILN  
 TEST | subsidiary | pick-HOLW | OK | PICK HOLW  
@@ -4746,8 +5157,8 @@ TEST | subsidiary | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | subsidiary | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | subsidiary | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | subsidiary | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:26 | state=holdings | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:19 | state=holdings | actions=281
 REACHED | holdings | companies=200 next=200 month=0 cash=498911225 debt=0 worth=499985093 pick=NIMB price=2466 held=200 paid=494900 day=4 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | holdings | report-start | OK | REPORT start  
 TEST | holdings | report-opengame | OK | REPORT opengame  
@@ -4826,7 +5237,7 @@ TEST | holdings | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | holdings | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | holdings | fchg-1 | OK | FLIM 1 3  
 TEST | holdings | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | holdings | new | OK | NEW 200 2  HEDGE 1  SEED 29546248009  DEMAND 1  EVENTS 1  
+TEST | holdings | new | OK | NEW 200 2  HEDGE 1  SEED 29546363965  DEMAND 1  EVENTS 1  
 TEST | holdings | saveas-1 | OK | SAVED 1  
 TEST | holdings | saveas-50 | OK | SAVED 50  
 TEST | holdings | load-1 | OK | LOADED 1  
@@ -5009,6 +5420,8 @@ TEST | holdings | hbuy-4 | OK | HFUT NIMB 4 1 413
 TEST | holdings | hsell-4 | OK | HFUT NIMB 4 -1 413  
 TEST | holdings | report-player | OK | REPORT player  
 TEST | holdings | print | REFUSED | dsr_op: Open a report first.  
+TEST | holdings | report-1 | OK | REPORT 1  
+TEST | holdings | report-50 | OK | REPORT 50  
 TEST | holdings | pick-NIMB | OK | PICK NIMB  
 TEST | holdings | pick-KILN | OK | PICK KILN  
 TEST | holdings | pick-HOLW | OK | PICK HOLW  
@@ -5112,8 +5525,8 @@ TEST | holdings | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | holdings | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | holdings | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | holdings | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:26 | state=shorted | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:22 | state=shorted | actions=281
 REACHED | shorted | companies=200 next=200 month=0 cash=499995100 debt=0 worth=499995100 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=200 cocash=260000 shares=1000  
 TEST | shorted | report-start | OK | REPORT start  
 TEST | shorted | report-opengame | OK | REPORT opengame  
@@ -5192,7 +5605,7 @@ TEST | shorted | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | shorted | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | shorted | fchg-1 | OK | FLIM 1 3  
 TEST | shorted | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | shorted | new | OK | NEW 200 2  HEDGE 1  SEED 29546247969  DEMAND 1  EVENTS 1  
+TEST | shorted | new | OK | NEW 200 2  HEDGE 1  SEED 29546370811  DEMAND 1  EVENTS 1  
 TEST | shorted | saveas-1 | OK | SAVED 1  
 TEST | shorted | saveas-50 | OK | SAVED 50  
 TEST | shorted | load-1 | OK | LOADED 1  
@@ -5375,6 +5788,8 @@ TEST | shorted | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than 
 TEST | shorted | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | shorted | report-player | OK | REPORT player  
 TEST | shorted | print | REFUSED | dsr_op: Open a report first.  
+TEST | shorted | report-1 | OK | REPORT 1  
+TEST | shorted | report-50 | OK | REPORT 50  
 TEST | shorted | pick-NIMB | OK | PICK NIMB  
 TEST | shorted | pick-KILN | OK | PICK KILN  
 TEST | shorted | pick-HOLW | OK | PICK HOLW  
@@ -5478,8 +5893,8 @@ TEST | shorted | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | shorted | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | shorted | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | shorted | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:29 | state=lent | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:22 | state=lent | actions=281
 REACHED | lent | companies=200 next=200 month=0 cash=498662750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=197 short=0 cocash=360000 shares=1000  
 TEST | lent | report-start | OK | REPORT start  
 TEST | lent | report-opengame | OK | REPORT opengame  
@@ -5558,7 +5973,7 @@ TEST | lent | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | lent | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | lent | fchg-1 | OK | FLIM 1 3  
 TEST | lent | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | lent | new | OK | NEW 200 2  HEDGE 1  SEED 29546252929  DEMAND 1  EVENTS 1  
+TEST | lent | new | OK | NEW 200 2  HEDGE 1  SEED 29546370845  DEMAND 1  EVENTS 1  
 TEST | lent | saveas-1 | OK | SAVED 1  
 TEST | lent | saveas-50 | OK | SAVED 50  
 TEST | lent | load-1 | OK | LOADED 1  
@@ -5741,6 +6156,8 @@ TEST | lent | hbuy-4 | OK | HFUT NIMB 4 1 407
 TEST | lent | hsell-4 | OK | HFUT NIMB 4 -1 407  
 TEST | lent | report-player | OK | REPORT player  
 TEST | lent | print | REFUSED | dsr_op: Open a report first.  
+TEST | lent | report-1 | OK | REPORT 1  
+TEST | lent | report-50 | OK | REPORT 50  
 TEST | lent | pick-NIMB | OK | PICK NIMB  
 TEST | lent | pick-KILN | OK | PICK KILN  
 TEST | lent | pick-HOLW | OK | PICK HOLW  
@@ -5844,8 +6261,8 @@ TEST | lent | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | lent | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | lent | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | lent | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:29 | state=bonds | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:22 | state=bonds | actions=281
 REACHED | bonds | companies=200 next=200 month=0 cash=498641550 debt=0 worth=499996050 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | bonds | report-start | OK | REPORT start  
 TEST | bonds | report-opengame | OK | REPORT opengame  
@@ -5924,7 +6341,7 @@ TEST | bonds | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | bonds | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | bonds | fchg-1 | OK | FLIM 1 3  
 TEST | bonds | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | bonds | new | OK | NEW 200 2  HEDGE 1  SEED 29546252931  DEMAND 1  EVENTS 1  
+TEST | bonds | new | OK | NEW 200 2  HEDGE 1  SEED 29546370851  DEMAND 1  EVENTS 1  
 TEST | bonds | saveas-1 | OK | SAVED 1  
 TEST | bonds | saveas-50 | OK | SAVED 50  
 TEST | bonds | load-1 | OK | LOADED 1  
@@ -6107,6 +6524,8 @@ TEST | bonds | hbuy-4 | OK | HFUT NIMB 4 1 407
 TEST | bonds | hsell-4 | OK | HFUT NIMB 4 -1 407  
 TEST | bonds | report-player | OK | REPORT player  
 TEST | bonds | print | REFUSED | dsr_op: Open a report first.  
+TEST | bonds | report-1 | OK | REPORT 1  
+TEST | bonds | report-50 | OK | REPORT 50  
 TEST | bonds | pick-NIMB | OK | PICK NIMB  
 TEST | bonds | pick-KILN | OK | PICK KILN  
 TEST | bonds | pick-HOLW | OK | PICK HOLW  
@@ -6210,8 +6629,8 @@ TEST | bonds | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | bonds | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | bonds | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | bonds | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:29 | state=tycoon | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:22 | state=tycoon | actions=281
 REACHED | tycoon | companies=200 next=200 month=0 cash=899991235725 debt=0 worth=899999957725 pick=TIDE price=5423 held=1000 paid=5458545 day=12 report=none prepaid=0 db=197 short=0 cocash=820000 shares=1000  
 TEST | tycoon | report-start | OK | REPORT start  
 TEST | tycoon | report-opengame | OK | REPORT opengame  
@@ -6290,7 +6709,7 @@ TEST | tycoon | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | tycoon | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | tycoon | fchg-1 | OK | FLIM 1 3  
 TEST | tycoon | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | tycoon | new | OK | NEW 200 2  HEDGE 1  SEED 29546253079  DEMAND 1  EVENTS 1  
+TEST | tycoon | new | OK | NEW 200 2  HEDGE 1  SEED 29546370996  DEMAND 1  EVENTS 1  
 TEST | tycoon | saveas-1 | OK | SAVED 1  
 TEST | tycoon | saveas-50 | OK | SAVED 50  
 TEST | tycoon | load-1 | OK | LOADED 1  
@@ -6473,6 +6892,8 @@ TEST | tycoon | hbuy-4 | REFUSED | dsr_op: Its business does not depend on that 
 TEST | tycoon | hsell-4 | REFUSED | dsr_op: Its business does not depend on that good.  
 TEST | tycoon | report-player | OK | REPORT player  
 TEST | tycoon | print | REFUSED | dsr_op: Open a report first.  
+TEST | tycoon | report-1 | OK | REPORT 1  
+TEST | tycoon | report-50 | OK | REPORT 50  
 TEST | tycoon | pick-NIMB | OK | PICK NIMB  
 TEST | tycoon | pick-KILN | OK | PICK KILN  
 TEST | tycoon | pick-HOLW | OK | PICK HOLW  
@@ -6576,8 +6997,8 @@ TEST | tycoon | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | tycoon | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | tycoon | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | tycoon | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:29 | state=taxfree | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:22 | state=taxfree | actions=281
 REACHED | taxfree | companies=200 next=200 month=0 cash=492524490 debt=0 worth=495017490 pick=PEPR price=4209 held=0 paid=0 day=14 report=none prepaid=0 db=197 short=0 cocash=319000 shares=1000  
 TEST | taxfree | report-start | OK | REPORT start  
 TEST | taxfree | report-opengame | OK | REPORT opengame  
@@ -6656,7 +7077,7 @@ TEST | taxfree | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | taxfree | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | taxfree | fchg-1 | OK | FLIM 1 3  
 TEST | taxfree | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | taxfree | new | OK | NEW 200 2  HEDGE 1  SEED 29546253298  DEMAND 1  EVENTS 1  
+TEST | taxfree | new | OK | NEW 200 2  HEDGE 1  SEED 29546371182  DEMAND 1  EVENTS 1  
 TEST | taxfree | saveas-1 | OK | SAVED 1  
 TEST | taxfree | saveas-50 | OK | SAVED 50  
 TEST | taxfree | load-1 | OK | LOADED 1  
@@ -6839,6 +7260,8 @@ TEST | taxfree | hbuy-4 | OK | HFUT PEPR 4 1 413
 TEST | taxfree | hsell-4 | OK | HFUT PEPR 4 -1 413  
 TEST | taxfree | report-player | OK | REPORT player  
 TEST | taxfree | print | REFUSED | dsr_op: Open a report first.  
+TEST | taxfree | report-1 | OK | REPORT 1  
+TEST | taxfree | report-50 | OK | REPORT 50  
 TEST | taxfree | pick-NIMB | OK | PICK NIMB  
 TEST | taxfree | pick-KILN | OK | PICK KILN  
 TEST | taxfree | pick-HOLW | OK | PICK HOLW  
@@ -6942,8 +7365,8 @@ TEST | taxfree | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | taxfree | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | taxfree | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | taxfree | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:29 | state=spin | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:24 | state=spin | actions=281
 REACHED | spin | companies=200 next=200 month=0 cash=492524490 debt=0 worth=495017490 pick=NIMB price=2493 held=1000 paid=2475510 day=14 report=none prepaid=0 db=197 short=0 cocash=1038200 shares=1000  
 TEST | spin | report-start | OK | REPORT start  
 TEST | spin | report-opengame | OK | REPORT opengame  
@@ -7022,7 +7445,7 @@ TEST | spin | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | spin | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | spin | fchg-1 | OK | FLIM 1 3  
 TEST | spin | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | spin | new | OK | NEW 200 2  HEDGE 1  SEED 29546253300  DEMAND 1  EVENTS 1  
+TEST | spin | new | OK | NEW 200 2  HEDGE 1  SEED 29546376406  DEMAND 1  EVENTS 1  
 TEST | spin | saveas-1 | OK | SAVED 1  
 TEST | spin | saveas-50 | OK | SAVED 50  
 TEST | spin | load-1 | OK | LOADED 1  
@@ -7205,6 +7628,8 @@ TEST | spin | hbuy-4 | OK | HFUT NIMB 4 1 413
 TEST | spin | hsell-4 | OK | HFUT NIMB 4 -1 413  
 TEST | spin | report-player | OK | REPORT player  
 TEST | spin | print | REFUSED | dsr_op: Open a report first.  
+TEST | spin | report-1 | OK | REPORT 1  
+TEST | spin | report-50 | OK | REPORT 50  
 TEST | spin | pick-NIMB | OK | PICK NIMB  
 TEST | spin | pick-KILN | OK | PICK KILN  
 TEST | spin | pick-HOLW | OK | PICK HOLW  
@@ -7308,8 +7733,8 @@ TEST | spin | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | spin | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | spin | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | spin | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:31 | state=greenmail | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:24 | state=greenmail | actions=281
 REACHED | greenmail | companies=200 next=200 month=0 cash=488743859 debt=0 worth=489970359 pick=PEPR price=4276 held=0 paid=0 day=22 report=none prepaid=0 db=197 short=0 cocash=5071853 shares=1000  
 TEST | greenmail | report-start | OK | REPORT start  
 TEST | greenmail | report-opengame | OK | REPORT opengame  
@@ -7388,7 +7813,7 @@ TEST | greenmail | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | greenmail | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | greenmail | fchg-1 | OK | FLIM 1 3  
 TEST | greenmail | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | greenmail | new | OK | NEW 200 2  HEDGE 1  SEED 29546258670  DEMAND 1  EVENTS 1  
+TEST | greenmail | new | OK | NEW 200 2  HEDGE 1  SEED 29546376701  DEMAND 1  EVENTS 1  
 TEST | greenmail | saveas-1 | OK | SAVED 1  
 TEST | greenmail | saveas-50 | OK | SAVED 50  
 TEST | greenmail | load-1 | OK | LOADED 1  
@@ -7571,6 +7996,8 @@ TEST | greenmail | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | greenmail | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | greenmail | report-player | OK | REPORT player  
 TEST | greenmail | print | REFUSED | dsr_op: Open a report first.  
+TEST | greenmail | report-1 | OK | REPORT 1  
+TEST | greenmail | report-50 | OK | REPORT 50  
 TEST | greenmail | pick-NIMB | OK | PICK NIMB  
 TEST | greenmail | pick-KILN | OK | PICK KILN  
 TEST | greenmail | pick-HOLW | OK | PICK HOLW  
@@ -7674,8 +8101,8 @@ TEST | greenmail | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | greenmail | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | greenmail | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | greenmail | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:31 | state=antitrust | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:24 | state=antitrust | actions=281
 REACHED | antitrust | companies=200 next=200 month=0 cash=494754570 debt=0 worth=495002370 pick=KILN price=826 held=300 paid=245430 day=10 report=none prepaid=0 db=197 short=0 cocash=5022800 shares=1000  
 TEST | antitrust | report-start | OK | REPORT start  
 TEST | antitrust | report-opengame | OK | REPORT opengame  
@@ -7754,7 +8181,7 @@ TEST | antitrust | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | antitrust | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | antitrust | fchg-1 | OK | FLIM 1 3  
 TEST | antitrust | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | antitrust | new | OK | NEW 200 2  HEDGE 1  SEED 29546258332  DEMAND 1  EVENTS 1  
+TEST | antitrust | new | OK | NEW 200 2  HEDGE 1  SEED 29546376326  DEMAND 1  EVENTS 1  
 TEST | antitrust | saveas-1 | OK | SAVED 1  
 TEST | antitrust | saveas-50 | OK | SAVED 50  
 TEST | antitrust | load-1 | OK | LOADED 1  
@@ -7937,6 +8364,8 @@ TEST | antitrust | hbuy-4 | REFUSED | dsr_op: Its business does not depend on th
 TEST | antitrust | hsell-4 | REFUSED | dsr_op: Its business does not depend on that good.  
 TEST | antitrust | report-player | OK | REPORT player  
 TEST | antitrust | print | REFUSED | dsr_op: Open a report first.  
+TEST | antitrust | report-1 | OK | REPORT 1  
+TEST | antitrust | report-50 | OK | REPORT 50  
 TEST | antitrust | pick-NIMB | OK | PICK NIMB  
 TEST | antitrust | pick-KILN | OK | PICK KILN  
 TEST | antitrust | pick-HOLW | OK | PICK HOLW  
@@ -8040,8 +8469,8 @@ TEST | antitrust | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | antitrust | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | antitrust | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | antitrust | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:31 | state=reserve | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:24 | state=reserve | actions=281
 REACHED | reserve | companies=200 next=200 month=0 cash=497515905 debt=0 worth=499981905 pick=NIMB price=2466 held=1000 paid=2484095 day=4 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | reserve | report-start | OK | REPORT start  
 TEST | reserve | report-opengame | OK | REPORT opengame  
@@ -8120,7 +8549,7 @@ TEST | reserve | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | reserve | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | reserve | fchg-1 | OK | FLIM 1 3  
 TEST | reserve | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | reserve | new | OK | NEW 200 2  HEDGE 1  SEED 29546258075  DEMAND 1  EVENTS 1  
+TEST | reserve | new | OK | NEW 200 2  HEDGE 1  SEED 29546376065  DEMAND 1  EVENTS 1  
 TEST | reserve | saveas-1 | OK | SAVED 1  
 TEST | reserve | saveas-50 | OK | SAVED 50  
 TEST | reserve | load-1 | OK | LOADED 1  
@@ -8303,6 +8732,8 @@ TEST | reserve | hbuy-4 | OK | HFUT NIMB 4 1 413
 TEST | reserve | hsell-4 | OK | HFUT NIMB 4 -1 413  
 TEST | reserve | report-player | OK | REPORT player  
 TEST | reserve | print | REFUSED | dsr_op: Open a report first.  
+TEST | reserve | report-1 | OK | REPORT 1  
+TEST | reserve | report-50 | OK | REPORT 50  
 TEST | reserve | pick-NIMB | OK | PICK NIMB  
 TEST | reserve | pick-KILN | OK | PICK KILN  
 TEST | reserve | pick-HOLW | OK | PICK HOLW  
@@ -8406,8 +8837,8 @@ TEST | reserve | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | reserve | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | reserve | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | reserve | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:31 | state=putmoney | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:24 | state=putmoney | actions=281
 REACHED | putmoney | companies=200 next=200 month=4 cash=994801 debt=0 worth=999911 pick=PEPR price=3966 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=0 cocash=355000 shares=1000  
 TEST | putmoney | report-start | OK | REPORT start  
 TEST | putmoney | report-opengame | OK | REPORT opengame  
@@ -8486,7 +8917,7 @@ TEST | putmoney | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | putmoney | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | putmoney | fchg-1 | OK | FLIM 1 3  
 TEST | putmoney | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | putmoney | new | OK | NEW 200 2  HEDGE 1  SEED 29546258518  DEMAND 1  EVENTS 1  
+TEST | putmoney | new | OK | NEW 200 2  HEDGE 1  SEED 29546376560  DEMAND 1  EVENTS 1  
 TEST | putmoney | saveas-1 | OK | SAVED 1  
 TEST | putmoney | saveas-50 | OK | SAVED 50  
 TEST | putmoney | load-1 | OK | LOADED 1  
@@ -8669,6 +9100,8 @@ TEST | putmoney | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than
 TEST | putmoney | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | putmoney | report-player | OK | REPORT player  
 TEST | putmoney | print | REFUSED | dsr_op: Open a report first.  
+TEST | putmoney | report-1 | OK | REPORT 1  
+TEST | putmoney | report-50 | OK | REPORT 50  
 TEST | putmoney | pick-NIMB | OK | PICK NIMB  
 TEST | putmoney | pick-KILN | OK | PICK KILN  
 TEST | putmoney | pick-HOLW | OK | PICK HOLW  
@@ -8772,12 +9205,12 @@ TEST | putmoney | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | putmoney | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | putmoney | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | putmoney | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:31 | state=world | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:27 | state=world | actions=281
 REACHED | world | companies=200 next=200 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=0 cocash=257300 shares=1000  
 TEST | world | report-start | OK | REPORT start  
 TEST | world | report-opengame | OK | REPORT opengame  
-TEST | world | save | OK | SAVED 3  
+TEST | world | save | OK | SAVED 4  
 TEST | world | report-saveas | OK | REPORT saveas  
 TEST | world | report-quit | OK | REPORT quit  
 TEST | world | report-highscore | OK | REPORT highscore  
@@ -9035,6 +9468,8 @@ TEST | world | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than an
 TEST | world | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | world | report-player | OK | REPORT player  
 TEST | world | print | REFUSED | dsr_op: Open a report first.  
+TEST | world | report-1 | OK | REPORT 1  
+TEST | world | report-50 | OK | REPORT 50  
 TEST | world | pick-NIMB | OK | PICK NIMB  
 TEST | world | pick-KILN | OK | PICK KILN  
 TEST | world | pick-HOLW | OK | PICK HOLW  
@@ -9138,12 +9573,12 @@ TEST | world | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | world | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | world | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | world | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:33 | state=worldlate | actions=279
-REACHED | worldlate | companies=200 next=200 month=10 cash=499470052 debt=0 worth=500227172 pick=NIMB price=3722 held=200 paid=494900 day=2 report=none prepaid=0 db=197 short=0 cocash=346744 shares=1000  
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:27 | state=worldlate | actions=281
+REACHED | worldlate | companies=200 next=200 month=10 cash=499449852 debt=0 worth=500019282 pick=NIMB price=2826 held=200 paid=494900 day=2 report=none prepaid=0 db=197 short=0 cocash=343800 shares=1000  
 TEST | worldlate | report-start | OK | REPORT start  
 TEST | worldlate | report-opengame | OK | REPORT opengame  
-TEST | worldlate | save | OK | SAVED 3  
+TEST | worldlate | save | OK | SAVED 4  
 TEST | worldlate | report-saveas | OK | REPORT saveas  
 TEST | worldlate | report-quit | OK | REPORT quit  
 TEST | worldlate | report-highscore | OK | REPORT highscore  
@@ -9224,12 +9659,12 @@ TEST | worldlate | saveas-50 | OK | SAVED 50
 TEST | worldlate | load-1 | OK | LOADED 1  
 TEST | worldlate | load-50 | OK | LOADED 50  
 TEST | worldlate | load-before | OK | LOADED -1  
-TEST | worldlate | swap-p-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | swap-p-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | swap-l-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | swap-l-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | swap-s-r | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | swap-s-p | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | swap-p-r | OK | SWAP NIMB p 1 2683000 775  
+TEST | worldlate | swap-p-p | OK | SWAP NIMB p 0 2683000 775  
+TEST | worldlate | swap-l-r | OK | SWAP NIMB l 1 2683000 775  
+TEST | worldlate | swap-l-p | OK | SWAP NIMB l 0 2683000 775  
+TEST | worldlate | swap-s-r | OK | SWAP NIMB s 1 2683000 700  
+TEST | worldlate | swap-s-p | OK | SWAP NIMB s 0 2683000 700  
 TEST | worldlate | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | worldlate | econ-mode | OK | ECON 0 Earth 0 0  
 TEST | worldlate | econ-universe | OK | ECON 1 Crowded 0 0  
@@ -9252,15 +9687,15 @@ TEST | worldlate | report-results | OK | REPORT results
 TEST | worldlate | filt-x | OK | FILT -1  
 TEST | worldlate | report-borrow | OK | REPORT borrow  
 TEST | worldlate | report-repay | OK | REPORT repay  
-TEST | worldlate | split-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | split-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | rsplit-10 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | rename | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | split-2 | OK | SPLIT NIMB 2  
+TEST | worldlate | split-4 | OK | SPLIT NIMB 4  
+TEST | worldlate | rsplit-10 | OK | SPLIT NIMB -10  
+TEST | worldlate | rename | REFUSED | dsr_op: Type the new name in the box, then a comma and a symbol if you want one.  
 TEST | worldlate | sale-stock | OK | OSTOCK NIMB 100  
-TEST | worldlate | sale-assets | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | sale-assets | OK | OASSET NIMB  
 TEST | worldlate | prepay | OK | PREPAY 100000  
 TEST | worldlate | amount | OK | AMT 1  
-TEST | worldlate | advance | REFUSED | dsr_op: You can lend only to a company you control.  
+TEST | worldlate | advance | OK | ADV NIMB 100000  
 TEST | worldlate | recall-adv | REFUSED | dsr_op: That company owes you no advance.  
 TEST | worldlate | typed | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlate | setup-players | OK | SETUP 0 0 0 1  
@@ -9270,60 +9705,60 @@ TEST | worldlate | setup-level | OK | SETUP -1 0 0 2
 TEST | worldlate | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlate | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlate | report-bid | OK | REPORT bid  
-TEST | worldlate | ask-buy-1 | OK | BUY NIMB 10 3722  
-TEST | worldlate | ask-buy-5 | OK | BUY NIMB 50 3722  
+TEST | worldlate | ask-buy-1 | OK | BUY NIMB 10 2826  
+TEST | worldlate | ask-buy-5 | OK | BUY NIMB 50 2826  
 TEST | worldlate | ask-buy-10 | OK | REPORT askb10  
 TEST | worldlate | ask-buy-25 | OK | REPORT askb25  
 TEST | worldlate | ask-buy-50 | OK | REPORT askb50  
 TEST | worldlate | ask-buy-0 | OK | REPORT askb0  
 TEST | worldlate | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
-TEST | worldlate | borrow-25 | OK | BORROW 125056793  
-TEST | worldlate | borrow-50 | OK | BORROW 250113586  
-TEST | worldlate | borrow-100 | OK | BORROW 500227172  
+TEST | worldlate | borrow-25 | OK | BORROW 125004820  
+TEST | worldlate | borrow-50 | OK | BORROW 250009641  
+TEST | worldlate | borrow-100 | OK | BORROW 500019282  
 TEST | worldlate | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlate | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlate | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlate | repay-100 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlate | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlate | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
-TEST | worldlate | ask-sell-25 | OK | SELL NIMB 50 3722  
+TEST | worldlate | ask-sell-25 | OK | SELL NIMB 50 2826  
 TEST | worldlate | ask-sell-50 | OK | REPORT asks50  
 TEST | worldlate | ask-sell-100 | OK | REPORT asks100  
-TEST | worldlate | mgt-elect | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | mgt-resign | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | mgt-fire | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | mgt-elect | OK | MGT NIMB ceo 1  
+TEST | worldlate | mgt-resign | OK | MGT NIMB ceo 0  
+TEST | worldlate | mgt-fire | OK | FIRE NIMB  
 TEST | worldlate | report-setdiv | OK | REPORT setdiv  
 TEST | worldlate | report-setprod | OK | REPORT setprod  
 TEST | worldlate | report-setgrow | OK | REPORT setgrow  
-TEST | worldlate | mgt-restruct | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | antitrust | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | pilot | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | mgt-restruct | OK | RESTRUCT NIMB 10  
+TEST | worldlate | antitrust | REFUSED | dsr_op: Nobody else has over half of this industry.  
+TEST | worldlate | pilot | OK | PILOT NIMB  
 TEST | worldlate | afee | REFUSED | dsr_op: You need control of a company that advises a fund.  
 TEST | worldlate | report-newco | OK | REPORT newco  
-TEST | worldlate | fin-contrib | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | offer-ipo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | fin-contrib | OK | CONTRIB NIMB 100000  
+TEST | worldlate | offer-ipo | OK | OFFER NIMB 0 100000  
 TEST | worldlate | report-private | OK | REPORT private  
-TEST | worldlate | fin-bonds | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | fin-bonds-big | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | fin-bonds | OK | ISSUE NIMB 670750 900  
+TEST | worldlate | fin-bonds-big | OK | ISSUE NIMB 1341500 1200  
 TEST | worldlate | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
-TEST | worldlate | fin-xdiv | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | fin-xdiv | OK | XDIV NIMB 100  
 TEST | worldlate | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
 TEST | worldlate | report-liquidate | OK | REPORT liquidate  
-TEST | worldlate | fin-spin | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | ot-lawsuit | OK | SUE NIMB 100000  
+TEST | worldlate | fin-spin | REFUSED | dsr_op: It owns no stock in a subsidiary to spin off.  
+TEST | worldlate | ot-lawsuit | REFUSED | dsr_op: Pick a company you do not control.  
 TEST | worldlate | rumor | OK | RUMOR NIMB  
 TEST | worldlate | opt-exercise-call | OK | OPTX 0 E  
 TEST | worldlate | opt-exercise-put | REFUSED | dsr_op: You hold no such option on this company.  
 TEST | worldlate | change-bank | OK | LENDER STON  
-TEST | worldlate | ot-less | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | ot-more | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | ot-less | OK | RESERVE NIMB 3  
+TEST | worldlate | ot-more | REFUSED | dsr_op: There is no reserve to draw down.  
 TEST | worldlate | report-swaps | OK | REPORT swaps  
 TEST | worldlate | report-forsale | OK | REPORT forsale  
 TEST | worldlate | report-loans | OK | REPORT loans  
-TEST | worldlate | offer-you | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | offer-out | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | fin-liquidate | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | short | REFUSED | dsr_op: No more of this stock can be borrowed.  
+TEST | worldlate | offer-you | OK | OFFER NIMB 1 100000  
+TEST | worldlate | offer-out | OK | OFFER NIMB 0 100000  
+TEST | worldlate | fin-liquidate | OK | LIQUIDATE NIMB 1  
+TEST | worldlate | short | OK | SHORT NIMB 100  
 TEST | worldlate | cover | REFUSED | dsr_op: You are not short this company.  
 TEST | worldlate | bond-buy | REFUSED | dsr_op: This company has no bonds.  
 TEST | worldlate | bond-sell | REFUSED | dsr_op: This company has no bonds.  
@@ -9334,8 +9769,8 @@ TEST | worldlate | report-bput | OK | REPORT bput
 TEST | worldlate | report-sput | OK | REPORT sput  
 TEST | worldlate | report-fut | OK | REPORT fut  
 TEST | worldlate | report-goods | OK | REPORT goods  
-TEST | worldlate | sell-assets | REFUSED | dsr_op: Pick a company you control.  
-TEST | worldlate | lbo | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | sell-assets | OK | CASSET NIMB  
+TEST | worldlate | lbo | OK | LBO NIMB  
 TEST | worldlate | report-hedge | OK | REPORT hedge  
 TEST | worldlate | cbuy | REFUSED | dsr_op: Select a company you control first, then the other one.  
 TEST | worldlate | csell | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -9364,16 +9799,16 @@ TEST | worldlate | loan-b-3 | REFUSED | dsr_op: That company does not hold loans
 TEST | worldlate | loan-s-3 | REFUSED | dsr_op: That company does not hold loans of that kind.  
 TEST | worldlate | report-lcall | OK | REPORT lcall  
 TEST | worldlate | report-lfreeze | OK | REPORT lfreeze  
-TEST | worldlate | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
+TEST | worldlate | buy-assets | OK | ASSET NIMB 1  
 TEST | worldlate | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
-TEST | worldlate | wcall-1 | OK | OPTW NIMB C 1 3722 77 10  
-TEST | worldlate | wput-1 | OK | OPTW NIMB P 1 3722 77 10  
-TEST | worldlate | wcall-3 | OK | OPTW NIMB C 3 3722 181 10  
-TEST | worldlate | wput-3 | OK | OPTW NIMB P 3 3722 181 10  
-TEST | worldlate | wcall-6 | OK | OPTW NIMB C 6 3722 291 10  
-TEST | worldlate | wput-6 | OK | OPTW NIMB P 6 3722 291 10  
-TEST | worldlate | wcall-12 | OK | OPTW NIMB C 12 3722 436 10  
-TEST | worldlate | wput-12 | OK | OPTW NIMB P 12 3722 436 10  
+TEST | worldlate | wcall-1 | OK | OPTW NIMB C 1 2826 58 10  
+TEST | worldlate | wput-1 | OK | OPTW NIMB P 1 2826 58 10  
+TEST | worldlate | wcall-3 | OK | OPTW NIMB C 3 2826 137 10  
+TEST | worldlate | wput-3 | OK | OPTW NIMB P 3 2826 137 10  
+TEST | worldlate | wcall-6 | OK | OPTW NIMB C 6 2826 221 10  
+TEST | worldlate | wput-6 | OK | OPTW NIMB P 6 2826 221 10  
+TEST | worldlate | wcall-12 | OK | OPTW NIMB C 12 2826 331 10  
+TEST | worldlate | wput-12 | OK | OPTW NIMB P 12 2826 331 10  
 TEST | worldlate | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlate | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlate | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -9388,19 +9823,21 @@ TEST | worldlate | cw-call-6 | REFUSED | dsr_op: Select a company you control fi
 TEST | worldlate | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | worldlate | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | worldlate | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
-TEST | worldlate | hclose | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hbuy-0 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hsell-0 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hbuy-1 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hsell-1 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hbuy-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hsell-2 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hbuy-3 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hsell-3 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
-TEST | worldlate | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
+TEST | worldlate | hclose | REFUSED | dsr_op: It has no hedges to close.  
+TEST | worldlate | hbuy-0 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | worldlate | hsell-0 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | worldlate | hbuy-1 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | worldlate | hsell-1 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | worldlate | hbuy-2 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | worldlate | hsell-2 | REFUSED | dsr_op: Its business does not depend on that good.  
+TEST | worldlate | hbuy-3 | OK | HFUT NIMB 3 1 461  
+TEST | worldlate | hsell-3 | OK | HFUT NIMB 3 -1 461  
+TEST | worldlate | hbuy-4 | OK | HFUT NIMB 4 1 426  
+TEST | worldlate | hsell-4 | OK | HFUT NIMB 4 -1 426  
 TEST | worldlate | report-player | OK | REPORT player  
 TEST | worldlate | print | REFUSED | dsr_op: Open a report first.  
+TEST | worldlate | report-1 | OK | REPORT 1  
+TEST | worldlate | report-50 | OK | REPORT 50  
 TEST | worldlate | pick-NIMB | OK | PICK NIMB  
 TEST | worldlate | pick-KILN | OK | PICK KILN  
 TEST | worldlate | pick-HOLW | OK | PICK HOLW  
@@ -9434,19 +9871,19 @@ TEST | worldlate | report-whoswap | OK | REPORT whoswap
 TEST | worldlate | report-whoopt | OK | REPORT whoopt  
 TEST | worldlate | report-whostock | OK | REPORT whostock  
 TEST | worldlate | report-newind | OK | REPORT newind  
-TEST | worldlate | abuy-5 | OK | ABUY 5 1 103703  
+TEST | worldlate | abuy-5 | OK | ABUY 5 1 90322  
 TEST | worldlate | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | abuy-6 | OK | ABUY 6 1 99000  
+TEST | worldlate | abuy-6 | OK | ABUY 6 1 98000  
 TEST | worldlate | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | call-1 | OK | OPT NIMB C 1 3722 77 10  
-TEST | worldlate | call-3 | OK | OPT NIMB C 3 3722 181 10  
-TEST | worldlate | call-6 | OK | OPT NIMB C 6 3722 291 10  
-TEST | worldlate | call-12 | OK | OPT NIMB C 12 3722 436 10  
+TEST | worldlate | call-1 | OK | OPT NIMB C 1 2826 58 10  
+TEST | worldlate | call-3 | OK | OPT NIMB C 3 2826 137 10  
+TEST | worldlate | call-6 | OK | OPT NIMB C 6 2826 221 10  
+TEST | worldlate | call-12 | OK | OPT NIMB C 12 2826 331 10  
 TEST | worldlate | opt-sell-call | OK | OPTX 0 S  
-TEST | worldlate | put-1 | OK | OPT NIMB P 1 3722 77 10  
-TEST | worldlate | put-3 | OK | OPT NIMB P 3 3722 181 10  
-TEST | worldlate | put-6 | OK | OPT NIMB P 6 3722 291 10  
-TEST | worldlate | put-12 | OK | OPT NIMB P 12 3722 436 10  
+TEST | worldlate | put-1 | OK | OPT NIMB P 1 2826 58 10  
+TEST | worldlate | put-3 | OK | OPT NIMB P 3 2826 137 10  
+TEST | worldlate | put-6 | OK | OPT NIMB P 6 2826 221 10  
+TEST | worldlate | put-12 | OK | OPT NIMB P 12 2826 331 10  
 TEST | worldlate | opt-sell-put | OK | REPORT write  
 TEST | worldlate | report-fut0 | OK | REPORT fut0  
 TEST | worldlate | report-fut1 | OK | REPORT fut1  
@@ -9478,38 +9915,38 @@ TEST | worldlate | newind-Shipping | OK | NEWIND Shipping
 TEST | worldlate | newind-Software | OK | NEWIND Software  
 TEST | worldlate | newind-Textiles | OK | NEWIND Textiles  
 TEST | worldlate | newind-Utilities | OK | NEWIND Utilities  
-TEST | worldlate | fbuy-0 | OK | FUT 0 1 7738  
-TEST | worldlate | fsell-0 | OK | FUT 0 -1 7738  
-TEST | worldlate | fbuy-1 | OK | FUT 1 1 120684  
-TEST | worldlate | fsell-1 | OK | FUT 1 -1 120684  
-TEST | worldlate | fbuy-2 | OK | FUT 2 1 1803  
-TEST | worldlate | fsell-2 | OK | FUT 2 -1 1803  
-TEST | worldlate | fbuy-3 | OK | FUT 3 1 436  
-TEST | worldlate | fsell-3 | OK | FUT 3 -1 436  
-TEST | worldlate | fbuy-4 | OK | FUT 4 1 375  
-TEST | worldlate | fsell-4 | OK | FUT 4 -1 375  
-TEST | worldlate | ibuy | OK | IXF 1 111200  
-TEST | worldlate | isell | OK | IXF -1 111200  
-TEST | worldlate | abuy-0 | OK | ABUY 0 10 7738  
+TEST | worldlate | fbuy-0 | OK | FUT 0 1 7598  
+TEST | worldlate | fsell-0 | OK | FUT 0 -1 7598  
+TEST | worldlate | fbuy-1 | OK | FUT 1 1 123301  
+TEST | worldlate | fsell-1 | OK | FUT 1 -1 123301  
+TEST | worldlate | fbuy-2 | OK | FUT 2 1 1835  
+TEST | worldlate | fsell-2 | OK | FUT 2 -1 1835  
+TEST | worldlate | fbuy-3 | OK | FUT 3 1 461  
+TEST | worldlate | fsell-3 | OK | FUT 3 -1 461  
+TEST | worldlate | fbuy-4 | OK | FUT 4 1 426  
+TEST | worldlate | fsell-4 | OK | FUT 4 -1 426  
+TEST | worldlate | ibuy | OK | IXF 1 111300  
+TEST | worldlate | isell | OK | IXF -1 111300  
+TEST | worldlate | abuy-0 | OK | ABUY 0 10 7598  
 TEST | worldlate | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | abuy-1 | OK | ABUY 1 1 120684  
+TEST | worldlate | abuy-1 | OK | ABUY 1 1 123301  
 TEST | worldlate | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | abuy-2 | OK | ABUY 2 50 1803  
+TEST | worldlate | abuy-2 | OK | ABUY 2 50 1835  
 TEST | worldlate | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | abuy-3 | OK | ABUY 3 100 436  
+TEST | worldlate | abuy-3 | OK | ABUY 3 100 461  
 TEST | worldlate | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | abuy-4 | OK | ABUY 4 100 375  
+TEST | worldlate | abuy-4 | OK | ABUY 4 100 426  
 TEST | worldlate | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | worldlate | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | worldlate | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | worldlate | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | worldlate | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:33 | state=worldlean | actions=279
-REACHED | worldlean | companies=200 next=200 month=16 cash=974000 debt=0 worth=974000 pick=NIMB price=3254 held=0 paid=0 day=20 report=none prepaid=0 db=197 short=0 cocash=402262 shares=1000  
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:27 | state=worldlean | actions=281
+REACHED | worldlean | companies=200 next=200 month=16 cash=973000 debt=0 worth=973000 pick=NIMB price=5654 held=0 paid=0 day=20 report=none prepaid=0 db=197 short=0 cocash=373525 shares=1000  
 TEST | worldlean | report-start | OK | REPORT start  
 TEST | worldlean | report-opengame | OK | REPORT opengame  
-TEST | worldlean | save | OK | SAVED 2  
+TEST | worldlean | save | OK | SAVED 3  
 TEST | worldlean | report-saveas | OK | REPORT saveas  
 TEST | worldlean | report-quit | OK | REPORT quit  
 TEST | worldlean | report-highscore | OK | REPORT highscore  
@@ -9636,16 +10073,16 @@ TEST | worldlean | setup-level | OK | SETUP -1 0 0 2
 TEST | worldlean | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlean | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlean | report-bid | OK | REPORT bid  
-TEST | worldlean | ask-buy-1 | OK | BUY NIMB 10 3254  
-TEST | worldlean | ask-buy-5 | OK | BUY NIMB 50 3254  
+TEST | worldlean | ask-buy-1 | OK | BUY NIMB 10 5654  
+TEST | worldlean | ask-buy-5 | OK | BUY NIMB 50 5654  
 TEST | worldlean | ask-buy-10 | OK | REPORT askb10  
-TEST | worldlean | ask-buy-25 | OK | REPORT askb25  
+TEST | worldlean | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | worldlean | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | worldlean | ask-buy-0 | OK | REPORT askb0  
 TEST | worldlean | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
-TEST | worldlean | borrow-25 | OK | BORROW 243500  
-TEST | worldlean | borrow-50 | OK | BORROW 487000  
-TEST | worldlean | borrow-100 | OK | BORROW 974000  
+TEST | worldlean | borrow-25 | OK | BORROW 243250  
+TEST | worldlean | borrow-50 | OK | BORROW 486500  
+TEST | worldlean | borrow-100 | OK | BORROW 973000  
 TEST | worldlean | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlean | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlean | repay-50 | REFUSED | dsr_op: You owe nothing.  
@@ -9732,14 +10169,14 @@ TEST | worldlean | report-lcall | OK | REPORT lcall
 TEST | worldlean | report-lfreeze | OK | REPORT lfreeze  
 TEST | worldlean | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
 TEST | worldlean | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
-TEST | worldlean | wcall-1 | OK | OPTW NIMB C 1 3254 67 10  
-TEST | worldlean | wput-1 | OK | OPTW NIMB P 1 3254 67 10  
-TEST | worldlean | wcall-3 | OK | OPTW NIMB C 3 3254 158 10  
-TEST | worldlean | wput-3 | OK | OPTW NIMB P 3 3254 158 10  
-TEST | worldlean | wcall-6 | OK | OPTW NIMB C 6 3254 255 10  
-TEST | worldlean | wput-6 | OK | OPTW NIMB P 6 3254 255 10  
-TEST | worldlean | wcall-12 | OK | OPTW NIMB C 12 3254 382 10  
-TEST | worldlean | wput-12 | OK | OPTW NIMB P 12 3254 382 10  
+TEST | worldlean | wcall-1 | OK | OPTW NIMB C 1 5654 117 10  
+TEST | worldlean | wput-1 | OK | OPTW NIMB P 1 5654 117 10  
+TEST | worldlean | wcall-3 | OK | OPTW NIMB C 3 5654 275 10  
+TEST | worldlean | wput-3 | OK | OPTW NIMB P 3 5654 275 10  
+TEST | worldlean | wcall-6 | OK | OPTW NIMB C 6 5654 443 10  
+TEST | worldlean | wput-6 | OK | OPTW NIMB P 6 5654 443 10  
+TEST | worldlean | wcall-12 | OK | OPTW NIMB C 12 5654 663 10  
+TEST | worldlean | wput-12 | OK | OPTW NIMB P 12 5654 663 10  
 TEST | worldlean | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlean | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlean | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -9767,6 +10204,8 @@ TEST | worldlean | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more tha
 TEST | worldlean | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | worldlean | report-player | OK | REPORT player  
 TEST | worldlean | print | REFUSED | dsr_op: Open a report first.  
+TEST | worldlean | report-1 | OK | REPORT 1  
+TEST | worldlean | report-50 | OK | REPORT 50  
 TEST | worldlean | pick-NIMB | OK | PICK NIMB  
 TEST | worldlean | pick-KILN | OK | PICK KILN  
 TEST | worldlean | pick-HOLW | OK | PICK HOLW  
@@ -9800,19 +10239,19 @@ TEST | worldlean | report-whoswap | OK | REPORT whoswap
 TEST | worldlean | report-whoopt | OK | REPORT whoopt  
 TEST | worldlean | report-whostock | OK | REPORT whostock  
 TEST | worldlean | report-newind | OK | REPORT newind  
-TEST | worldlean | abuy-5 | OK | ABUY 5 1 103092  
+TEST | worldlean | abuy-5 | OK | ABUY 5 1 89858  
 TEST | worldlean | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-6 | OK | ABUY 6 1 98960  
+TEST | worldlean | abuy-6 | OK | ABUY 6 1 97960  
 TEST | worldlean | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | call-1 | OK | OPT NIMB C 1 3254 67 10  
-TEST | worldlean | call-3 | OK | OPT NIMB C 3 3254 158 10  
-TEST | worldlean | call-6 | OK | OPT NIMB C 6 3254 255 10  
-TEST | worldlean | call-12 | OK | OPT NIMB C 12 3254 382 10  
+TEST | worldlean | call-1 | OK | OPT NIMB C 1 5654 117 10  
+TEST | worldlean | call-3 | OK | OPT NIMB C 3 5654 275 10  
+TEST | worldlean | call-6 | OK | OPT NIMB C 6 5654 443 10  
+TEST | worldlean | call-12 | OK | OPT NIMB C 12 5654 663 10  
 TEST | worldlean | opt-sell-call | OK | REPORT write  
-TEST | worldlean | put-1 | OK | OPT NIMB P 1 3254 67 10  
-TEST | worldlean | put-3 | OK | OPT NIMB P 3 3254 158 10  
-TEST | worldlean | put-6 | OK | OPT NIMB P 6 3254 255 10  
-TEST | worldlean | put-12 | OK | OPT NIMB P 12 3254 382 10  
+TEST | worldlean | put-1 | OK | OPT NIMB P 1 5654 117 10  
+TEST | worldlean | put-3 | OK | OPT NIMB P 3 5654 275 10  
+TEST | worldlean | put-6 | OK | OPT NIMB P 6 5654 443 10  
+TEST | worldlean | put-12 | OK | OPT NIMB P 12 5654 663 10  
 TEST | worldlean | opt-sell-put | OK | REPORT write  
 TEST | worldlean | report-fut0 | OK | REPORT fut0  
 TEST | worldlean | report-fut1 | OK | REPORT fut1  
@@ -9844,38 +10283,38 @@ TEST | worldlean | newind-Shipping | OK | NEWIND Shipping
 TEST | worldlean | newind-Software | OK | NEWIND Software  
 TEST | worldlean | newind-Textiles | OK | NEWIND Textiles  
 TEST | worldlean | newind-Utilities | OK | NEWIND Utilities  
-TEST | worldlean | fbuy-0 | OK | FUT 0 1 7574  
-TEST | worldlean | fsell-0 | OK | FUT 0 -1 7574  
-TEST | worldlean | fbuy-1 | OK | FUT 1 1 121654  
-TEST | worldlean | fsell-1 | OK | FUT 1 -1 121654  
-TEST | worldlean | fbuy-2 | OK | FUT 2 1 1804  
-TEST | worldlean | fsell-2 | OK | FUT 2 -1 1804  
-TEST | worldlean | fbuy-3 | OK | FUT 3 1 421  
-TEST | worldlean | fsell-3 | OK | FUT 3 -1 421  
-TEST | worldlean | fbuy-4 | OK | FUT 4 1 353  
-TEST | worldlean | fsell-4 | OK | FUT 4 -1 353  
-TEST | worldlean | ibuy | OK | IXF 1 115000  
-TEST | worldlean | isell | OK | IXF -1 115000  
-TEST | worldlean | abuy-0 | OK | ABUY 0 10 7574  
+TEST | worldlean | fbuy-0 | OK | FUT 0 1 7806  
+TEST | worldlean | fsell-0 | OK | FUT 0 -1 7806  
+TEST | worldlean | fbuy-1 | OK | FUT 1 1 120481  
+TEST | worldlean | fsell-1 | OK | FUT 1 -1 120481  
+TEST | worldlean | fbuy-2 | OK | FUT 2 1 1788  
+TEST | worldlean | fsell-2 | OK | FUT 2 -1 1788  
+TEST | worldlean | fbuy-3 | OK | FUT 3 1 558  
+TEST | worldlean | fsell-3 | OK | FUT 3 -1 558  
+TEST | worldlean | fbuy-4 | OK | FUT 4 1 494  
+TEST | worldlean | fsell-4 | OK | FUT 4 -1 494  
+TEST | worldlean | ibuy | OK | IXF 1 125000  
+TEST | worldlean | isell | OK | IXF -1 125000  
+TEST | worldlean | abuy-0 | OK | ABUY 0 10 7806  
 TEST | worldlean | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-1 | OK | ABUY 1 1 121654  
+TEST | worldlean | abuy-1 | OK | ABUY 1 1 120481  
 TEST | worldlean | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-2 | OK | ABUY 2 50 1804  
+TEST | worldlean | abuy-2 | OK | ABUY 2 50 1788  
 TEST | worldlean | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-3 | OK | ABUY 3 100 421  
+TEST | worldlean | abuy-3 | OK | ABUY 3 100 558  
 TEST | worldlean | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-4 | OK | ABUY 4 100 353  
+TEST | worldlean | abuy-4 | OK | ABUY 4 100 494  
 TEST | worldlean | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | worldlean | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | worldlean | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | worldlean | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | worldlean | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:33 | state=custom | actions=279
-REACHED | custom | companies=200 next=200 month=8 cash=1873900 debt=0 worth=1873900 pick=NIMB price=3116 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=0 cocash=397408 shares=1000  
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:27 | state=custom | actions=281
+REACHED | custom | companies=200 next=200 month=8 cash=1925800 debt=0 worth=1925800 pick=NIMB price=2903 held=0 paid=0 day=0 report=none prepaid=0 db=197 short=0 cocash=399758 shares=1000  
 TEST | custom | report-start | OK | REPORT start  
 TEST | custom | report-opengame | OK | REPORT opengame  
-TEST | custom | save | OK | SAVED 3  
+TEST | custom | save | OK | SAVED 4  
 TEST | custom | report-saveas | OK | REPORT saveas  
 TEST | custom | report-quit | OK | REPORT quit  
 TEST | custom | report-highscore | OK | REPORT highscore  
@@ -10002,16 +10441,16 @@ TEST | custom | setup-level | OK | SETUP -1 0 0 2
 TEST | custom | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | custom | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | custom | report-bid | OK | REPORT bid  
-TEST | custom | ask-buy-1 | OK | BUY NIMB 10 3116  
-TEST | custom | ask-buy-5 | OK | BUY NIMB 50 3116  
+TEST | custom | ask-buy-1 | OK | BUY NIMB 10 2903  
+TEST | custom | ask-buy-5 | OK | BUY NIMB 50 2903  
 TEST | custom | ask-buy-10 | OK | REPORT askb10  
 TEST | custom | ask-buy-25 | OK | REPORT askb25  
 TEST | custom | ask-buy-50 | OK | REPORT askb50  
 TEST | custom | ask-buy-0 | OK | REPORT askb0  
 TEST | custom | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
-TEST | custom | borrow-25 | OK | BORROW 468475  
-TEST | custom | borrow-50 | OK | BORROW 936950  
-TEST | custom | borrow-100 | OK | BORROW 1873900  
+TEST | custom | borrow-25 | OK | BORROW 481450  
+TEST | custom | borrow-50 | OK | BORROW 962900  
+TEST | custom | borrow-100 | OK | BORROW 1925800  
 TEST | custom | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | custom | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | custom | repay-50 | REFUSED | dsr_op: You owe nothing.  
@@ -10098,14 +10537,14 @@ TEST | custom | report-lcall | OK | REPORT lcall
 TEST | custom | report-lfreeze | OK | REPORT lfreeze  
 TEST | custom | buy-assets | REFUSED | dsr_op: Pick a company you control to buy the assets.  
 TEST | custom | sale-cancel | REFUSED | dsr_op: You have nothing offered for sale.  
-TEST | custom | wcall-1 | OK | OPTW NIMB C 1 3116 64 10  
-TEST | custom | wput-1 | OK | OPTW NIMB P 1 3116 64 10  
-TEST | custom | wcall-3 | OK | OPTW NIMB C 3 3116 152 10  
-TEST | custom | wput-3 | OK | OPTW NIMB P 3 3116 152 10  
-TEST | custom | wcall-6 | OK | OPTW NIMB C 6 3116 244 10  
-TEST | custom | wput-6 | OK | OPTW NIMB P 6 3116 244 10  
-TEST | custom | wcall-12 | OK | OPTW NIMB C 12 3116 365 10  
-TEST | custom | wput-12 | OK | OPTW NIMB P 12 3116 365 10  
+TEST | custom | wcall-1 | OK | OPTW NIMB C 1 2903 60 10  
+TEST | custom | wput-1 | OK | OPTW NIMB P 1 2903 60 10  
+TEST | custom | wcall-3 | OK | OPTW NIMB C 3 2903 141 10  
+TEST | custom | wput-3 | OK | OPTW NIMB P 3 2903 141 10  
+TEST | custom | wcall-6 | OK | OPTW NIMB C 6 2903 227 10  
+TEST | custom | wput-6 | OK | OPTW NIMB P 6 2903 227 10  
+TEST | custom | wcall-12 | OK | OPTW NIMB C 12 2903 340 10  
+TEST | custom | wput-12 | OK | OPTW NIMB P 12 2903 340 10  
 TEST | custom | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | custom | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | custom | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -10133,6 +10572,8 @@ TEST | custom | hbuy-4 | REFUSED | dsr_op: You need control: 20% and more than a
 TEST | custom | hsell-4 | REFUSED | dsr_op: You need control: 20% and more than anyone.  
 TEST | custom | report-player | OK | REPORT player  
 TEST | custom | print | REFUSED | dsr_op: Open a report first.  
+TEST | custom | report-1 | OK | REPORT 1  
+TEST | custom | report-50 | OK | REPORT 50  
 TEST | custom | pick-NIMB | OK | PICK NIMB  
 TEST | custom | pick-KILN | OK | PICK KILN  
 TEST | custom | pick-HOLW | OK | PICK HOLW  
@@ -10170,15 +10611,15 @@ TEST | custom | abuy-5 | OK | ABUY 5 1 93333
 TEST | custom | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | custom | abuy-6 | OK | ABUY 6 1 98250  
 TEST | custom | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | custom | call-1 | OK | OPT NIMB C 1 3116 64 10  
-TEST | custom | call-3 | OK | OPT NIMB C 3 3116 152 10  
-TEST | custom | call-6 | OK | OPT NIMB C 6 3116 244 10  
-TEST | custom | call-12 | OK | OPT NIMB C 12 3116 365 10  
+TEST | custom | call-1 | OK | OPT NIMB C 1 2903 60 10  
+TEST | custom | call-3 | OK | OPT NIMB C 3 2903 141 10  
+TEST | custom | call-6 | OK | OPT NIMB C 6 2903 227 10  
+TEST | custom | call-12 | OK | OPT NIMB C 12 2903 340 10  
 TEST | custom | opt-sell-call | OK | REPORT write  
-TEST | custom | put-1 | OK | OPT NIMB P 1 3116 64 10  
-TEST | custom | put-3 | OK | OPT NIMB P 3 3116 152 10  
-TEST | custom | put-6 | OK | OPT NIMB P 6 3116 244 10  
-TEST | custom | put-12 | OK | OPT NIMB P 12 3116 365 10  
+TEST | custom | put-1 | OK | OPT NIMB P 1 2903 60 10  
+TEST | custom | put-3 | OK | OPT NIMB P 3 2903 141 10  
+TEST | custom | put-6 | OK | OPT NIMB P 6 2903 227 10  
+TEST | custom | put-12 | OK | OPT NIMB P 12 2903 340 10  
 TEST | custom | opt-sell-put | OK | REPORT write  
 TEST | custom | report-fut0 | OK | REPORT fut0  
 TEST | custom | report-fut1 | OK | REPORT fut1  
@@ -10210,34 +10651,34 @@ TEST | custom | newind-Shipping | OK | NEWIND Shipping
 TEST | custom | newind-Software | OK | NEWIND Software  
 TEST | custom | newind-Textiles | OK | NEWIND Textiles  
 TEST | custom | newind-Utilities | OK | NEWIND Utilities  
-TEST | custom | fbuy-0 | OK | FUT 0 1 17918  
-TEST | custom | fsell-0 | OK | FUT 0 -1 17918  
-TEST | custom | fbuy-1 | OK | FUT 1 1 228785  
-TEST | custom | fsell-1 | OK | FUT 1 -1 228785  
-TEST | custom | fbuy-2 | OK | FUT 2 1 3491  
-TEST | custom | fsell-2 | OK | FUT 2 -1 3491  
-TEST | custom | fbuy-3 | OK | FUT 3 1 1071  
-TEST | custom | fsell-3 | OK | FUT 3 -1 1071  
-TEST | custom | fbuy-4 | OK | FUT 4 1 864  
-TEST | custom | fsell-4 | OK | FUT 4 -1 864  
-TEST | custom | ibuy | OK | IXF 1 102900  
-TEST | custom | isell | OK | IXF -1 102900  
-TEST | custom | abuy-0 | OK | ABUY 0 10 17918  
+TEST | custom | fbuy-0 | OK | FUT 0 1 18075  
+TEST | custom | fsell-0 | OK | FUT 0 -1 18075  
+TEST | custom | fbuy-1 | OK | FUT 1 1 224544  
+TEST | custom | fsell-1 | OK | FUT 1 -1 224544  
+TEST | custom | fbuy-2 | OK | FUT 2 1 3517  
+TEST | custom | fsell-2 | OK | FUT 2 -1 3517  
+TEST | custom | fbuy-3 | OK | FUT 3 1 1097  
+TEST | custom | fsell-3 | OK | FUT 3 -1 1097  
+TEST | custom | fbuy-4 | OK | FUT 4 1 866  
+TEST | custom | fsell-4 | OK | FUT 4 -1 866  
+TEST | custom | ibuy | OK | IXF 1 108000  
+TEST | custom | isell | OK | IXF -1 108000  
+TEST | custom | abuy-0 | OK | ABUY 0 10 18075  
 TEST | custom | asell-0 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | custom | abuy-1 | OK | ABUY 1 1 228785  
+TEST | custom | abuy-1 | OK | ABUY 1 1 224544  
 TEST | custom | asell-1 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | custom | abuy-2 | OK | ABUY 2 50 3491  
+TEST | custom | abuy-2 | OK | ABUY 2 50 3517  
 TEST | custom | asell-2 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | custom | abuy-3 | OK | ABUY 3 100 1071  
+TEST | custom | abuy-3 | OK | ABUY 3 100 1097  
 TEST | custom | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | custom | abuy-4 | OK | ABUY 4 100 864  
+TEST | custom | abuy-4 | OK | ABUY 4 100 866  
 TEST | custom | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | custom | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
 TEST | custom | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | custom | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | custom | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:33 | state=margincall | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:27 | state=margincall | actions=281
 REACHED | margincall | companies=200 next=200 month=2 cash=0 debt=630068 worth=613618 pick=KILN price=764 held=800 paid=661752 day=0 report=margin prepaid=0 db=197 short=0 cocash=28800 shares=1000  
 TEST | margincall | report-start | OK | REPORT start  
 TEST | margincall | report-opengame | OK | REPORT opengame  
@@ -10316,7 +10757,7 @@ TEST | margincall | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | margincall | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | margincall | fchg-1 | OK | FLIM 1 3  
 TEST | margincall | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | margincall | new | OK | NEW 200 2  HEDGE 1  SEED 29546263922  DEMAND 1  EVENTS 1  
+TEST | margincall | new | OK | NEW 200 2  HEDGE 1  SEED 29546382253  DEMAND 1  EVENTS 1  
 TEST | margincall | saveas-1 | OK | SAVED 1  
 TEST | margincall | saveas-50 | OK | SAVED 50  
 TEST | margincall | load-1 | OK | LOADED 1  
@@ -10499,6 +10940,8 @@ TEST | margincall | hbuy-4 | REFUSED | dsr_op: Its business does not depend on t
 TEST | margincall | hsell-4 | REFUSED | dsr_op: Its business does not depend on that good.  
 TEST | margincall | report-player | OK | REPORT player  
 TEST | margincall | print | OK | PRINTED report-margin-2-0.txt  
+TEST | margincall | report-1 | OK | REPORT 1  
+TEST | margincall | report-50 | OK | REPORT 50  
 TEST | margincall | pick-NIMB | OK | PICK NIMB  
 TEST | margincall | pick-KILN | OK | PICK KILN  
 TEST | margincall | pick-HOLW | OK | PICK HOLW  
@@ -10601,8 +11044,8 @@ TEST | margincall | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.
 TEST | margincall | abuy-4 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | margincall | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | margincall | newcap-0 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=362 | bad=0
-RUN | 2026-12-29 04:33 | state=switches | actions=279
+SUM | tests=364 | bad=0
+RUN | 2026-12-29 05:30 | state=switches | actions=281
 REACHED | switches | companies=200 next=200 month=8 cash=497571306 debt=0 worth=500405296 pick=NIMB price=3048 held=500 paid=1237250 day=2 report=none prepaid=0 db=197 short=0 cocash=298000 shares=1000  
 TEST | switches | report-start | OK | REPORT start  
 TEST | switches | report-opengame | OK | REPORT opengame  
@@ -10681,7 +11124,7 @@ TEST | switches | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | switches | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | switches | fchg-1 | OK | FLIM 1 3  
 TEST | switches | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | switches | new | OK | NEW 200 2  HEDGE 1  SEED 29546264554  DEMAND 1  EVENTS 1  
+TEST | switches | new | OK | NEW 200 2  HEDGE 1  SEED 29546389663  DEMAND 1  EVENTS 1  
 TEST | switches | saveas-1 | OK | SAVED 1  
 TEST | switches | saveas-50 | OK | SAVED 50  
 TEST | switches | load-1 | OK | LOADED 1  
@@ -10864,6 +11307,8 @@ TEST | switches | hbuy-4 | OK | HFUT NIMB 4 1 384
 TEST | switches | hsell-4 | OK | HFUT NIMB 4 -1 384  
 TEST | switches | report-player | OK | REPORT player  
 TEST | switches | print | REFUSED | dsr_op: Open a report first.  
+TEST | switches | report-1 | OK | REPORT 1  
+TEST | switches | report-50 | OK | REPORT 50  
 TEST | switches | pick-NIMB | OK | PICK NIMB  
 TEST | switches | pick-KILN | OK | PICK KILN  
 TEST | switches | pick-HOLW | OK | PICK HOLW  
@@ -10967,8 +11412,8 @@ TEST | switches | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | switches | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | switches | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | switches | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:37 | state=offers | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:30 | state=offers | actions=281
 REACHED | offers | companies=200 next=200 month=0 cash=498762750 debt=0 worth=499997250 pick=NIMB price=2469 held=500 paid=1237250 day=2 report=none prepaid=0 db=197 short=0 cocash=260000 shares=1000  
 TEST | offers | report-start | OK | REPORT start  
 TEST | offers | report-opengame | OK | REPORT opengame  
@@ -11047,7 +11492,7 @@ TEST | offers | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | offers | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | offers | fchg-1 | OK | FLIM 1 3  
 TEST | offers | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | offers | new | OK | NEW 200 2  HEDGE 1  SEED 29546270374  DEMAND 1  EVENTS 1  
+TEST | offers | new | OK | NEW 200 2  HEDGE 1  SEED 29546388713  DEMAND 1  EVENTS 1  
 TEST | offers | saveas-1 | OK | SAVED 1  
 TEST | offers | saveas-50 | OK | SAVED 50  
 TEST | offers | load-1 | OK | LOADED 1  
@@ -11230,6 +11675,8 @@ TEST | offers | hbuy-4 | OK | HFUT NIMB 4 1 407
 TEST | offers | hsell-4 | OK | HFUT NIMB 4 -1 407  
 TEST | offers | report-player | OK | REPORT player  
 TEST | offers | print | REFUSED | dsr_op: Open a report first.  
+TEST | offers | report-1 | OK | REPORT 1  
+TEST | offers | report-50 | OK | REPORT 50  
 TEST | offers | pick-NIMB | OK | PICK NIMB  
 TEST | offers | pick-KILN | OK | PICK KILN  
 TEST | offers | pick-HOLW | OK | PICK HOLW  
@@ -11333,8 +11780,8 @@ TEST | offers | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | offers | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | offers | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | offers | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
-RUN | 2026-12-29 04:37 | state=written | actions=279
+SUM | tests=365 | bad=0
+RUN | 2026-12-29 05:30 | state=written | actions=281
 REACHED | written | companies=200 next=200 month=2 cash=498768109 debt=0 worth=499983329 pick=NIMB price=2441 held=500 paid=1237250 day=22 report=none prepaid=0 db=197 short=0 cocash=276000 shares=1000  
 TEST | written | report-start | OK | REPORT start  
 TEST | written | report-opengame | OK | REPORT opengame  
@@ -11413,7 +11860,7 @@ TEST | written | flim-1 | REFUSED | dsr_op: Type a whole number.
 TEST | written | flim-50 | REFUSED | dsr_op: Type a whole number.  
 TEST | written | fchg-1 | OK | FLIM 1 3  
 TEST | written | fchg-50 | REFUSED | dsr_op: There is no such test.  
-TEST | written | new | OK | NEW 200 2  HEDGE 1  SEED 29546270552  DEMAND 1  EVENTS 1  
+TEST | written | new | OK | NEW 200 2  HEDGE 1  SEED 29546389022  DEMAND 1  EVENTS 1  
 TEST | written | saveas-1 | OK | SAVED 1  
 TEST | written | saveas-50 | OK | SAVED 50  
 TEST | written | load-1 | OK | LOADED 1  
@@ -11596,6 +12043,8 @@ TEST | written | hbuy-4 | OK | HFUT NIMB 4 1 393
 TEST | written | hsell-4 | OK | HFUT NIMB 4 -1 393  
 TEST | written | report-player | OK | REPORT player  
 TEST | written | print | REFUSED | dsr_op: Open a report first.  
+TEST | written | report-1 | OK | REPORT 1  
+TEST | written | report-50 | OK | REPORT 50  
 TEST | written | pick-NIMB | OK | PICK NIMB  
 TEST | written | pick-KILN | OK | PICK KILN  
 TEST | written | pick-HOLW | OK | PICK HOLW  
@@ -11699,4 +12148,4 @@ TEST | written | newcap-0 | REFUSED | dsr_op: Choose an industry first.
 TEST | written | newcap-25 | REFUSED | dsr_op: Choose an industry first.  
 TEST | written | newcap-50 | REFUSED | dsr_op: Choose an industry first.  
 TEST | written | newcap-100 | REFUSED | dsr_op: Choose an industry first.  
-SUM | tests=363 | bad=0
+SUM | tests=365 | bad=0

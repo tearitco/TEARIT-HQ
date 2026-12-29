@@ -3304,6 +3304,19 @@ EXPECT_EXIT | 3 | a-used-symbol-is-refused
 RUN | $T/op | newname | $T | . | River Bend, RBS
 EXPECT_EXIT | 0 | started
 RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=CHANGE PLACE OF INCORPORATION? | asks-about-the-country
+EXPECT_HAS | state/pop_ui.txt | will be incorporated in the United States. | says-where-it-is
+RUN | $T/op | report-newlands | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | newland-Switzerland | lists-the-countries
+RUN | $T/op | newland-Atlantis | $T
+EXPECT_EXIT | 3 | an-unknown-country-is-refused
+RUN | $T/op | newland-Switzerland | $T
+EXPECT_EXIT | 0 | chosen
+RUN | $T/op | newland-China | $T
+EXPECT_EXIT | 3 | only-once
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Incorporated in Switzerland. | kept
 EXPECT_HAS | state/pop_ui.txt | River Bend (RBS) is open for business. | and-shown
 EXPECT_HAS | state/pop_ui.txt | You own 100% of it. | all-yours
 RUN | $T/op | show | $T
@@ -3528,3 +3541,40 @@ EXPECT_HAS | state/pop_ui.txt | show_ch=1 | it-opens-as-a-picture
 EXPECT_HAS | state/pop_ui.txt | Stock Holdings/Ownership Diagram for | it-has-the-original-name
 EXPECT_HAS | state/pop_ui.txt | show_tr=0 | there-is-nothing-to-trade-on-it
 EXPECT_HAS | state/sheet.txt | It holds no stock in other companies | the-same-is-written-in-words
+
+CASE    | the-end-of-a-game-is-assessed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nLIVING | 0\n
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p0\p1000000\p1\p1\n
+RUN | $T/op | report-iq | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The game is still going. | not-before-the-end
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-ahead | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | sh_ok=iq | the-standings-lead-to-it
+RUN | $T/op | report-iq | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=INVESTMENT I.Q. ASSESSMENT | shown
+EXPECT_HAS | state/pop_ui.txt | after 1 year. | says-how-long
+EXPECT_HAS | state/pop_ui.txt | a year, compounded. | and-the-yearly-rate
+RUN | $T/op | report-ahead | $T
+RUN | $T/op | report-off | $T
+EXPECT_EXIT | 0 | closes

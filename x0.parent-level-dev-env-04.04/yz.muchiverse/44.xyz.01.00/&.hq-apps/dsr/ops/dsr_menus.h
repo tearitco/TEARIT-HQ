@@ -72,7 +72,26 @@ static int make_menu(const Dsr *d, const char **title) {
     if (!strcmp(r, "newname")) {
         *title = "NAME YOUR NEW COMPANY"; mn_t("Industry: %s.", d->nw_ind); mn_t("Capital: %s.", money(d->nw_cap)); mn_t(" "); mn_t("Type a name, then a comma and a symbol of one to five letters."); mn_t("Example: River Bend Foods, RBF"); mn_type("newname", "Name, SYM ..."); mn_b("newname", "Choose a name for me"); mn_b("report-off", "Cancel"); return 1;
     }
-    if (!strcmp(r, "newdone")) { *title = "NEW COMPANY STARTED"; mn_t("%s (%s) is open for business.", c->name, c->tick); mn_t("Industry: %s. You own %lld%% of it.", c->ind, c->shares ? c->held * 100 / c->shares : 0); mn_t("It has %s in cash.", money(c->cash)); mn_b("report-off", "OK"); mn_b("report-manage", "Manage It"); return 1; }
+    if (!strcmp(r, "newland")) {
+        *title = "CHANGE PLACE OF INCORPORATION?"; mn_t("Your new corporation, %s, will be incorporated in %s%s.", c->name, dsr_landthe(c->land), dsr_land[c->land]); mn_t(" "); mn_t("Would you rather have it incorporate in a different country?");
+        mn_b("report-newlands", "Yes"); mn_b("report-newdone", "No"); return 1;
+    }
+    if (!strcmp(r, "newlands")) {
+        *title = "SELECT COUNTRY OF INCORPORATION"; mn_t("Where should %s be incorporated?", c->name); mn_t(" "); mn_t("This matters when there are taxes on capital."); mn_t("Corporate Shares Tax: United States companies only."); mn_t("Carbon Tax: not on companies of China or India.");
+        for (int i = 0; i < DSR_NLAND; i++) { snprintf(v, sizeof v, "newland-%s", dsr_land[i]); mn_b(v, "%s", dsr_land[i]); }
+        mn_b("report-newdone", "Cancel"); return 1;
+    }
+    if (!strcmp(r, "iq")) {      /* after the bankruptcy story, or after the final standings */
+        double w = (double)dsr_worth(d), s = (double)(d->begun > 0 ? d->begun : 1); long long y = d->month / 12, mo = d->month % 12; char len[48];
+        if (y && mo) snprintf(len, sizeof len, "%lld year%s and %lld month%s", y, y == 1 ? "" : "s", mo, mo == 1 ? "" : "s"); else if (y) snprintf(len, sizeof len, "%lld year%s", y, y == 1 ? "" : "s"); else snprintf(len, sizeof len, "%lld month%s", mo, mo == 1 ? "" : "s");
+        *title = "INVESTMENT I.Q. ASSESSMENT"; if (!d->out && !dsr_gameover(d)) { mn_t("The game is still going. Ask again when it is over."); mn_b("report-off", "OK"); return 1; }
+        if (d->out) { mn_t("The market has met many players like you, and it kept their money too."); mn_t(" "); mn_t("A share bought for more than it is worth, with money you owe, has one way to go. You found it."); mn_t(" "); mn_t("You began with %s and lost all of it in %s.", money(d->begun), len); }
+        else { double rate = 0; if (w > 0 && d->month > 0) { double lo = -0.9, hi = 9; for (int i = 0; i < 80; i++) { double g = 1, at = (lo + hi) / 2; for (long long k = 0; k < d->month; k++) { g *= 1 + at; if (g > 1e30) break; } if (s * g < w) lo = at; else hi = at; } rate = 1; for (int k = 0; k < 12; k++) rate *= 1 + lo; rate = (rate - 1) * 100; }
+            mn_t(w >= 10 * s ? "Outstanding. Real trading desks would like a word with you." : w >= 2 * s ? "Well played. Your fortune grew, and you kept it." : w > s * 1.05 ? "A gain is a gain, but nobody will write a book about it." : w >= s * 0.95 ? "You ended about where you began." : "You did not go bankrupt, but government bonds would have served you better."); mn_t(" ");
+            mn_t("You began with %s and ended with %s, after %s.", money(d->begun), money((long long)w), len); if (w > 0 && rate < 100000) mn_t("That is %.1f%% a year, compounded.", rate); }
+        mn_b("report-off", "OK"); return 1;
+    }
+    if (!strcmp(r, "newdone")) { *title = "NEW COMPANY STARTED"; mn_t("%s (%s) is open for business.", c->name, c->tick); mn_t("Industry: %s. You own %lld%% of it.", c->ind, c->shares ? c->held * 100 / c->shares : 0); mn_t("It has %s in cash.", money(c->cash)); mn_t("Incorporated in %s%s.", dsr_landthe(c->land), dsr_land[c->land]); mn_b("report-off", "OK"); mn_b("report-manage", "Manage It"); return 1; }
     if (!strcmp(r, "broke")) { *title = "BANKRUPTCY NOTICE"; mn_t("Your creditors have found you, and there is nothing left to pay them with."); mn_b("report-bankrupt", "OK"); return 1; }
     if (!strcmp(r, "margin") && d->mcall == 1) {      /* asked before anything is sold, like the reference game */
         *title = "BANK OVERDRAFT / MARGIN CALL"; mn_t("The bank calls in its money: you owe %s more than your credit allows.", money(dsr_over(d))); mn_t(" ");

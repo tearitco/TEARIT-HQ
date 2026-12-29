@@ -1,4 +1,5 @@
 # Game states the sweep presses every action in. STATE | name | actions to get there (verb or verb*times)
+STATE | justbegun | @CASH=500000000 newind-Software newcap-0 newname
 STATE | fresh |
 STATE | control | buy*2
 STATE | month3 | buy*2 end-turn*3

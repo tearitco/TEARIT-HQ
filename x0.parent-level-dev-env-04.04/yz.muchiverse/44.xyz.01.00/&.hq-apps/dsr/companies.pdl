@@ -24,9 +24,9 @@ CG | 0 | 20
 DEDUCT | 16100
 LOSSCAP | 3000
 NIIT | 200000 | 38
-# GOV: the home government, figures from WSR_PAL-PREFERED's gov_Inland piece, all times 100:
+# GOV: the home government, shown as the United States since 2026-12-29 because the tax rules above are its own; figures from WSR_PAL-PREFERED's gov_Inland piece, all times 100:
 # GDP, treasury, yearly revenue, yearly spending (millions), debt as percent of GDP, then the corporate tax rate in percent.
-GOV | Inland | 21700 | 2170 | 3456 | 3906 | 2500 | 21
+GOV | United States | 21700 | 2170 | 3456 | 3906 | 2500 | 21
 CASH | 1000000
 LOT | 100
 SHARES | 1000

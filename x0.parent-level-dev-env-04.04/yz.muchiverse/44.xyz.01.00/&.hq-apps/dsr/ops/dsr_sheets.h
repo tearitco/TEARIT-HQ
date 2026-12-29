@@ -122,7 +122,7 @@ static int make_sheet(const Dsr *d, const char **title) {
         if (dsr_nextq(d, c, &l, &x)) { sh_wrap("<< ", "Last quarter it earned %s a share.", money(l)); sh_wrap("<< ", "Next quarter is projected at about %s a share.", money(x)); }
         if (c->nh >= 5 && c->hp[c->nh - 5] > 0) { long long p = (c->price - c->hp[c->nh - 5]) * 1000 / c->hp[c->nh - 5]; sh_wrap("<< ", "The stock has %s %s over the last four months.", p > 0 ? "risen" : p < 0 ? "fallen" : "moved", shpct(llabs(p))); }
         sh_wrap("<< ", "It trades at %lld%% of its net worth of %s a share, %s.", c->book ? c->price * 100 / c->book : 0, money(c->book), dsr_cheap(d, c) ? "at or below book value" : "above book value");
-        sh_wrap("<< ", "%s is in the %s industry.", c->tick, c->ind[0] ? c->ind : "no");
+        sh_wrap("<< ", "%s is in the %s industry and is incorporated in %s%s.", c->tick, c->ind[0] ? c->ind : "no", dsr_landthe(c->land), dsr_land[c->land]);
         if (!c->kind) { int im = dsr_improving(d, c), big = -1; sh_wrap("<< ", "The supply and demand situation of the industry is %s.", im == 1 ? "improving" : im == -1 ? "getting worse" : "about the same"); sh_wrap("<< ", "%s has a market share of %d%% in its industry.", c->tick, dsr_share(d, d->pick));
             for (int i = 0; i < d->n; i++) if (d->co[i].shares && !strcmp(d->co[i].ind, c->ind) && (big < 0 || dsr_share(d, i) > dsr_share(d, big))) big = i;
             if (big == d->pick) sh_wrap("<< ", "It is the largest company in the industry."); else if (big >= 0) sh_wrap("<< ", "%s is the largest company in the industry, with a %d%% share.", d->co[big].name, dsr_share(d, big)); }

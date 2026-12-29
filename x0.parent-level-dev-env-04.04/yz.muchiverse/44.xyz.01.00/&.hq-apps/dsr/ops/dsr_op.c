@@ -253,6 +253,7 @@ int main(int argc, char **argv) {
     else if (!strncmp(verb, "newcap", 6)) {
         long long least = (d.nw_kind ? 20 : 2) * d.step, v = !verb[6] ? dsr_typedval(argc > 4 ? argv[4] : "") * 100 : atoi(verb + 7) ? d.cash * atoi(verb + 7) / 100 : least;
         if (!d.nw_ind[0]) why = "Choose an industry first."; else if (!v) why = "Type a whole number of dollars."; else if (v < least) why = "That is under the least this kind of company needs."; else if (v > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "NEWCAP|%lld", v); }
+    else if (!strncmp(verb, "newland-", 8)) { const DsrCo *n = &d.co[d.pick]; int l = dsr_landno(verb + 8); if (l < 0) why = "There is no such country on the list."; else if (d.out || !d.nw_land || n->born != d.month || !dsr_control(&d, n)) why = "The country is chosen when a company is started."; else snprintf(row, sizeof(row), "LAND|%s|%s", n->tick, dsr_land[l]); }
     else if (!strcmp(verb, "newname")) {      /* typed as "Name, SYM"; an empty box lets the game choose */
         const char *v = argc > 4 ? argv[4] : ""; char nm[48], sym[12] = ""; int n = 0, s = 0; const char *cm = strrchr(v, ',');
         for (const char *p = v; *p && p != cm && n < 47; p++) if (*p >= ' ' && *p < 127 && *p != '|' && *p != '$' && *p != '`' && (n || *p != ' ')) nm[n++] = *p;

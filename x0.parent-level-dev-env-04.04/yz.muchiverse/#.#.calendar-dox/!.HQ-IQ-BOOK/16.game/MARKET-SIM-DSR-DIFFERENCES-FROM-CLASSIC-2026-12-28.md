@@ -8,7 +8,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 1 | 200 companies in 20 industries since 2026-12-29 (Game Options still offers the first 66, 26, 5, 2 or 1); the classic has over 1000 in many more industries. Ours: every name and figure | watched, game text |
 | 2 | Many typed boxes sit inside our menus; the classic asks in its own dialog. Dividend, productivity, growth, ticker speed and the startup steps have their own small window like the classic (2026-12-29) | watched, pictures |
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
-| 5 | Taxes on capital are at level 4 only, with our rule for when. Oil windfall follows crude as the help says (none at 80 or below, full at 200); its full rate of 10%, the 4% health care rate and the exemption of 100.00 (not 10 M) are ours. A game without oil or drug companies has neither tax | watched, help file |
+| 5 | Taxes on capital are at level 4 only, with our rule for when. Oil windfall follows crude as the help says (none at 80 or below, full at 200); its full rate of 10%, when the 5% health care tax comes and the exemption of 100.00 (not 10 M) are ours. A game without oil or drug companies has neither tax | watched, help file |
 | 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
 | 7 | Charts are drawn like the running classic (2026-12-29): grey bars, close marks, red scale boxes from 0, year ticks, yellow price on black, TRADE straight to that one good, to stock index futures or to the bond desk. Still ours: K, M and B on big numbers, one value a month for a figure, no TRADE on the prime rate (the classic has one; where it leads was not watched), and the Night, Paper and Soft looks | watched, pictures 80 to 89 |
 | 8 | The Industry Group list leaves out the classic's first row "SELECT INDUSTRY" and has 10 groups; the classic has many more | watched, picture 90 |
@@ -18,7 +18,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 14 | A click is now and then reported as missed by the click test: TRADE on the gold chart once in 245 on 2026-12-29, and it worked on three retries. Not explained | click test |
 | 15 | At the bigger size the company name touches the Symbol box and the second line of ticker prices is cut. The small size is fine | pictures of the desk |
 | 16 | Line of Credit follows the active entity. For a company it is our rule, shown only: a company cannot borrow on it yet | watched |
-| 17 | A startup has no country step; after a bankruptcy there is no assessment box | pictures 33 to 39, 63 |
+| 17 | A startup asks for its country, and a bankruptcy or a finished game ends with an assessment (2026-12-29). Ours: the list of 15 countries, every listed company being a United States one, and the words. The country only matters for the Corporate Shares Tax and the Carbon Tax; the classic names a second country for the shares tax that we have not seen | pictures 33 to 39, 63 to 65, help text |
 | 18 | Diagram of Holdings is drawn like the picture (2026-12-29), in one big window. Ours: more rows than one, "+N MORE" when they do not fit, and the words for a company that owns nothing. With the player active it still shows the last picked company; what the classic shows then was not watched | picture 69 |
 | 19 | Reports turn pages; the classic scrolls. A company is picked with the symbol button at the left, not by clicking the line | pictures 13, 22, 71 |
 | 20 | Notes, news and commentary are our own shorter words. There are no investment management contracts, so Who Owns What leaves that choice out | game text |
@@ -50,6 +50,7 @@ save keeps its old rule); bankruptcy notice and story; Who Owns What asks which 
 the pictures; Management and Financing show only the player's own choices when the player is the active entity.
 
 ## Testing
+- 2026-12-29, 200 companies, country step and assessment: 33 states, 12,052 presses, none bad; 262 clicks, none failed; 751 checks in the written cases, all pass.
 - 2026-12-29: 32 states, 11,286 presses, none bad; 245 clicks, one flagged (row 14); 728 checks in the written cases, all pass. The click run was made before the last layout changes (earnings buttons moved, report footer, Buy / Sell at the big size); Other Transactions and Buy / Sell were clicked again after the first two builds of them, the report footer was only photographed.
 - Button sweep: every button from each prepared state.
 - 505 written cases (2026-12-28 evening).

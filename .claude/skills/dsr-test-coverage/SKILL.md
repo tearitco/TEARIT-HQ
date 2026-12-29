@@ -77,4 +77,4 @@ build the programs, reopen the desk, photograph it, all in one go, or do not tou
 
 ## When the company list grows (2026-12-29)
 
-Replay every old test ledger with the program and data from before and after, company by company. Growing the list from 66 to 200 looked harmless, but a startup takes the place of the first company outside the game, so 11 of 202 old games with startups came back changed. The rule for the first unused company now keeps the old count for old games. The rule cases did not catch it; the replay did.
+Replay every old test ledger with the program and data from before and after, company by company. Growing the list from 66 to 200 looked harmless, but a startup takes the place of the first company outside the game, so 11 of 130 old games came back changed. The rule for the first unused company now keeps the old count for old games. The rule cases did not catch it; the replay did. Check that the files you replay are DSR ledgers before counting them: a search by file name also picked up 72 ledgers of other apps, and the first count was wrong.

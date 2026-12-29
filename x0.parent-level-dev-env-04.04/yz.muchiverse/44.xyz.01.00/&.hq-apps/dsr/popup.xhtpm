@@ -984,7 +984,7 @@
 <panel id="box-tf${zi}" class="box-${th} ${mc}" show="${show_sh}">
 <row class="toolbar">
 <item label="PRINT" class="w3 mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'print'"/>
-<item label="OK" class="w3 mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-off'"/>
+<item label="OK" class="w3 mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-${sh_ok}'"/>
 <repeat count="${show_shb}" bind="sb">
 <item label="BUY" class="w3 mid buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-buy'"/>
 </repeat>

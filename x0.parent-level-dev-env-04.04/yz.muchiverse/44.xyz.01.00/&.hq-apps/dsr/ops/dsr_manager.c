@@ -859,6 +859,7 @@ static void publish(const char *pkg) {
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wr=%d\n", !strcmp(d.report, "write"));
     { int gk[2], way = 0, ng = !strcmp(d.report, "hedge") && dsr_control(&d, c) ? dsr_hgoods(c, gk, &way) : 0; int on[DSR_NFUT] = {0}; for (int j = 0; j < ng; j++) on[gk[j]] = 1;
       off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hg=%d\nshow_h0=%d\nshow_h1=%d\nshow_h2=%d\nshow_h3=%d\nshow_h4=%d\n", ng > 0, on[0], on[1], on[2], on[3], on[4]); }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "sh_ok=%s\n", !strcmp(d.report, "bankrupt") || (dsr_gameover(&d) && !strcmp(d.report, "ahead")) ? "iq" : "off");      /* the end of a game is followed by the assessment */
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_mr=%d\n", !strcmp(d.report, "merge") && dsr_actor(&d) >= 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_cw=%d\n", !strcmp(d.report, "cwrite") && dsr_actor(&d) >= 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bk=%d\nshow_in=%d\nshow_fs=%d\nshow_gd=%d\nshow_op=%d\nshow_fu=%d\nshow_bs=%d\nshow_mg=%d\ndiv=%d.%02d\nprod=%d\ngrowth=%d\n", !strcmp(d.report, "loans") && c->kind == 1 && dsr_control(&d, c), !strcmp(d.report, "loans") && c->kind == 2 && dsr_control(&d, c), !strcmp(d.report, "forsale"), 0, 0, !strcmp(d.report, "fut"), !strcmp(d.report, "trade"), !strcmp(d.report, "manage"), c->div / 100, c->div % 100, c->prod, c->growth);

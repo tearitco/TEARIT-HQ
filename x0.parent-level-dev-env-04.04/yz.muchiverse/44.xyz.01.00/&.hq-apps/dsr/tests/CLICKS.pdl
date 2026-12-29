@@ -1,5 +1,4 @@
-# Every desk button and every button in its window, clicked once with the mouse on three test desks by dsr_click_op, 2026-12-29, 200 companies.
-# PRINT on List Shareholders was flagged once (the window text was over 8 s late, with three test desks running) and worked on all three retries, which are at the end.
+# Every desk button and every button in its window, clicked once with the mouse on three test desks by dsr_click_op, 2026-12-29, 200 companies. None failed.
 CLICK | desk | File | dropdown 5 items | OK
 CLICK | File | Restart | popup RESTART | OK
 CLICK | File | Open Saved Game | popup OPEN SAVED GAME | OK
@@ -30,7 +29,7 @@ CLICK | Settings | Take Physical Delivery? No | change NIMB  | OK
 CLICK | Settings | Sweep Cash to Repay Loan? No | change NIMB  | OK
 CLICK | Settings | Stock Chart Size: Small | change NIMB  | OK
 CLICK | Settings | AutoAdd To StreamList is: Off | change NIMB  | OK
-CLICK | Settings | AutoPilot is: Off | change NIMB  | OK
+CLICK | Settings | AutoPilot is: Off | change  | OK
 CLICK | Settings | Look: Night | change NIMB  | OK
 CLICK | desk | Help | dropdown 2 items | OK
 CLICK | Help | Desk Street Raider HELP | popup HELP: choose a topic | OK
@@ -64,7 +63,7 @@ CLICK | desk | Entity Info | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Entity Info | Financial Profile | popup FINANCIAL PROFILE FOR Nimbus Orchard Co (NIMB) | OK
 CLICK | Entity Info | List Portfolio | popup STOCK AND BOND PORTFOLIO FOR YOU | OK
 CLICK | Entity Info | Diagram of Holdings | popup Stock Holdings/Ownership Diagram for Nimbus Orchard Co | OK
-CLICK | Entity Info | Credit Info | popup CREDIT INFO | OK
+CLICK | Entity Info | Credit Info | popup  | OK
 CLICK | Entity Info | Tax Basis Info | popup TAX BASIS INFO | OK
 CLICK | Entity Info | List Advances to Corps. | popup LIST ADVANCES TO CORPS. | OK
 CLICK | Entity Info | List Options | popup PUT AND CALL OPTIONS HELD | OK
@@ -89,7 +88,7 @@ CLICK | Select Corp. | Funds (3) | popup SELECT: Funds (3) | OK
 CLICK | Select Corp. | Airlines (10) | popup SELECT: Airlines (10) | OK
 CLICK | Select Corp. | Automobiles (10) | popup SELECT: Automobiles (10) | OK
 CLICK | Select Corp. | Beverages (10) | popup SELECT: Beverages (10) | OK
-CLICK | Select Corp. | Chemicals (10) | popup SELECT: Chemicals (10) | OK
+CLICK | Select Corp. | Chemicals (10) | popup  | OK
 CLICK | Select Corp. | Drugs (10) | popup SELECT: Drugs (10) | OK
 CLICK | Select Corp. | Electronics (10) | popup SELECT: Electronics (10) | OK
 CLICK | Select Corp. | Machinery (10) | popup SELECT: Machinery (10) | OK
@@ -98,14 +97,14 @@ CLICK | Select Corp. | Publishing (10) | popup SELECT: Publishing (10) | OK
 CLICK | Select Corp. | Retail (10) | popup SELECT: Retail (10) | OK
 CLICK | Select Corp. | - | closed  | OK
 CLICK | Select Corp. | CLOSE | closed  | OK
-CLICK | desk | Select NIMB | change  | OK
+CLICK | desk | Select NIMB | change Nimbus Orchard Co | OK
 CLICK | desk | General | popup GENERAL RESEARCH MENU: Food | OK
 CLICK | General | Market Share | popup MARKET SHARE (20% AND UP) | OK
 CLICK | General | Industrial Growth Rates | popup INDUSTRIAL GROWTH RATES | OK
 CLICK | General | Industry Projection | popup PROJECTION: Food (goods at 1.00x usual) | OK
 CLICK | General | Industry Summary | popup Food: RANKED BY RETURN ON EQUITY | OK
 CLICK | General | Economic Statistics | popup ECONOMIC STATISTICS | OK
-CLICK | General | Interest Rates | popup  | OK
+CLICK | General | Interest Rates | popup INTEREST RATES | OK
 CLICK | General | View News | popup MY NEWS | OK
 CLICK | General | Who's Ahead? | popup WHO'S AHEAD? | OK
 CLICK | General | Most Cash | popup MOST CASH | OK
@@ -115,7 +114,7 @@ CLICK | General | Database Search | popup DATABASE SEARCH | OK
 CLICK | General | Who Owns What? | popup WHO OWNS WHAT? | OK
 CLICK | General | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | General | My Corps. | popup MY CORPORATIONS | OK
-CLICK | General | CLOSE | closed  | OK
+CLICK | General | CLOSE | popup  | OK
 CLICK | desk | Buy Stock | popup BUY STOCK: NIMB | OK
 CLICK | Buy Stock | 1%: 10 for 247.45 | popup BUY STOCK: NIMB | OK
 CLICK | Buy Stock | 5%: 50 for 1237.25 | popup BUY STOCK: NIMB | OK
@@ -152,11 +151,11 @@ CLICK | Buy / Sell | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Buy / Sell | CLOSE | closed  | OK
 CLICK | desk | Management | popup MANAGEMENT: NIMB, you hold 0% | OK
 CLICK | Management | Elect Me As CEO | popup MANAGEMENT: NIMB, you hold 0% | OK
-CLICK | Management | Resign As CEO | popup  | OK
+CLICK | Management | Resign As CEO | popup MANAGEMENT: NIMB, you hold 0% | OK
 CLICK | Management | Change Managers | popup MANAGEMENT: NIMB, you hold 0% | OK
 CLICK | Management | Set Dividend: 0.00 a share | popup CHANGE DIVIDEND PAYOUT: NIMB | OK
-CLICK | Management | Set Productivity: 0% | popup  | OK
-CLICK | Management | Set Growth Rate: 0% | popup  | OK
+CLICK | Management | Set Productivity: 0% | popup CHANGE PRODUCTIVITY SPENDING: NIMB | OK
+CLICK | Management | Set Growth Rate: 0% | popup CHANGE GROWTH RATE: NIMB | OK
 CLICK | Management | Restructure | popup MANAGEMENT: NIMB, you hold 0% | OK
 CLICK | Management | Antitrust Suit | popup MANAGEMENT: NIMB, you hold 0% | OK
 CLICK | Management | Toggle AutoPilot: Off | popup MANAGEMENT: NIMB, you hold 0% | OK
@@ -173,13 +172,13 @@ CLICK | Financing | CLOSE | closed  | OK
 CLICK | desk | Other Trans. | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | Harassing Lawsuit | change You file a nuisance suit. NIMB must spend as much to defend it. | OK
 CLICK | Other Trans. | Spread Rumors | change  | OK
-CLICK | Other Trans. | Exercise Call Option | change You hold no such option on this company. | OK
-CLICK | Other Trans. | Exercise Put Option | popup OTHER TRANSACTIONS: NIMB | OK
+CLICK | Other Trans. | Exercise Call Option | popup OTHER TRANSACTIONS: NIMB | OK
+CLICK | Other Trans. | Exercise Put Option | popup  | OK
 CLICK | Other Trans. | Change Bank | change You now bank with STON. | OK
 CLICK | Other Trans. | Interest Rate Swaps | popup INTEREST RATE SWAPS | OK
 CLICK | Other Trans. | For Sale Items | popup FOR SALE ITEMS (all at a 5% discount) | OK
 CLICK | Other Trans. | Buy or Sell Bank Loans | popup LOANS: NIMB | OK
-CLICK | Other Trans. | Amount: a quarter | popup OTHER TRANSACTIONS: NIMB | OK
+CLICK | Other Trans. | Amount: a quarter | popup  | OK
 CLICK | Other Trans. | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Other Trans. | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Other Trans. | CLOSE | closed  | OK
@@ -193,8 +192,8 @@ CLICK | Misc Menu | Reverse Split 1 for 10 | popup MISC MENU (free, no transacti
 CLICK | Misc Menu | Offer To Sell Stock | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Offer To Sell Assets | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Prepay Income Tax | popup MISC MENU (free, no transaction used) | OK
-CLICK | Misc Menu | Amount: half | popup MISC MENU (free, no transaction used) | OK
-CLICK | Misc Menu | Advance to Corp. | popup MISC MENU (free, no transaction used) | OK
+CLICK | Misc Menu | Amount: half | popup  | OK
+CLICK | Misc Menu | Advance to Corp. | popup  | OK
 CLICK | Misc Menu | Recall Advance | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Misc Menu | My Corps. | popup MY CORPORATIONS | OK
@@ -207,24 +206,24 @@ CLICK | desk | 1000 | popup Monthly Global Stock Index Chart | OK
 CLICK | 1000 | TRADE | popup STOCK INDEX FUTURES | OK
 CLICK | 1000 | CLOSE | closed  | OK
 CLICK | desk | 7.25% | popup Monthly Chart For Long Bond Yield | OK
-CLICK | 7.25% | TRADE | popup GOVERNMENT BONDS TRADING DESK | OK
-CLICK | 7.25% | CLOSE | popup  | OK
+CLICK | 7.25% | TRADE | popup  | OK
+CLICK | 7.25% | CLOSE | closed  | OK
 CLICK | desk | 80.00 | popup Crude Oil Spot Price (In U.S. Dollars) | OK
 CLICK | 80.00 | TRADE | popup COMMODITY TRADING DESK: Crude Oil | OK
 CLICK | 80.00 | CLOSE | closed  | OK
 CLICK | desk | 1200.00 | popup Gold Spot Price (In U.S. Dollars) | OK
-CLICK | 1200.00 | TRADE | popup  | OK
+CLICK | 1200.00 | TRADE | popup COMMODITY TRADING DESK: Gold | OK
 CLICK | 1200.00 | CLOSE | closed  | OK
 CLICK | desk | 0.0% | popup Monthly GDP (Annual Growth Rate) | OK
 CLICK | 0.0% | CLOSE | closed  | OK
 CLICK | desk | 7.25% | popup Monthly Chart For Prime Interest Rate | OK
-CLICK | 7.25% | CLOSE | popup  | OK
+CLICK | 7.25% | CLOSE | closed  | OK
 CLICK | desk | 6.50% | popup Monthly Chart For Short Bond Yield | OK
 CLICK | 6.50% | TRADE | popup GOVERNMENT BONDS TRADING DESK | OK
 CLICK | 6.50% | CLOSE | closed  | OK
 CLICK | desk | 18.00 | popup Silver Spot Price (In U.S. Dollars) | OK
 CLICK | 18.00 | TRADE | popup COMMODITY TRADING DESK: Silver | OK
-CLICK | 18.00 | CLOSE | closed  | OK
+CLICK | 18.00 | CLOSE | popup  | OK
 CLICK | desk | 5.00 | popup Wheat Spot Price (In U.S. Dollars) | OK
 CLICK | 5.00 | TRADE | popup COMMODITY TRADING DESK: Wheat | OK
 CLICK | 5.00 | CLOSE | closed  | OK
@@ -255,7 +254,7 @@ CLICK | desk | Earnings Report | popup LATEST EARNINGS REPORT OF Nimbus Orchard 
 CLICK | Earnings Report | PRINT | popup LATEST EARNINGS REPORT OF Nimbus Orchard Co (NIMB) | OK
 CLICK | Earnings Report | OK | closed  | OK
 CLICK | desk | List Shareholders | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | PRINT | NOTHING (the game did take the click; the window's text did not follow in 8 s) | NOTHING
+CLICK | List Shareholders | PRINT | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
 CLICK | List Shareholders | OK | closed  | OK
 CLICK | desk | My Corporations | popup MY CORPORATIONS | OK
 CLICK | My Corporations | PRINT | popup MY CORPORATIONS | OK
@@ -264,16 +263,4 @@ CLICK | desk | Add/Del. | change NIMB added to the watch list. | OK
 CLICK | desk | Select | change That is the only company on your watch list. | OK
 CLICK | desk | Fill | change You do not own any stocks. | OK
 CLICK | desk | Clear | change Watch list cleared. | OK
-TOTAL | clicks=35 | not ok=1
-CLICK | desk | List Shareholders | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | PRINT | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | OK | closed  | OK
-TOTAL | clicks=3 | not ok=0
-CLICK | desk | List Shareholders | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | PRINT | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | OK | closed  | OK
-TOTAL | clicks=3 | not ok=0
-CLICK | desk | List Shareholders | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | PRINT | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | OK | closed  | OK
-TOTAL | clicks=3 | not ok=0
+TOTAL | clicks=35 | not ok=0
