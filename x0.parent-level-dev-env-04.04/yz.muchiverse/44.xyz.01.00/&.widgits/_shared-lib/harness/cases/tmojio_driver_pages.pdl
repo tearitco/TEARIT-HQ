@@ -70,11 +70,11 @@ WRITE | ed4/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=
 WRITE | ed4/state/world/switches.txt | running=1\n
 WRITE | ed4/rpg-edit-hq-pchq/pieces/xelector_01/state.txt | possessed_id=\nlast_possessed_id=\npos_x=0\npos_y=0\n
 RUN | sh | -c | echo "bv_session=$T/ses4" > "$T/ed4/board/state/ui.txt"; printf 'key=0\ncount=1\n' > "$T/ses4/pieces/display/last_key.txt"
-RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner4.pid"; cp "$T/owner4.pid" "$T/ed4/board/module_parent.pid"; GAME_OWNER_PID=$(cat "$T/owner4.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed4" </dev/null >"$T/driver4.out" 2>&1 & echo $! > "$T/driver4.pid"; sleep 2; echo new >> "$T/ed4/state/games/tmojio/action.txt"; sleep 2; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") waiting=$(grep -c 'waiting for you' "$T/ed4/state/feeds/tmojio/game_ui.txt")"
+RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner4.pid"; cp "$T/owner4.pid" "$T/ed4/board/module_parent.pid"; GAME_OWNER_PID=$(cat "$T/owner4.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed4" </dev/null >"$T/driver4.out" 2>&1 & echo $! > "$T/driver4.pid"; sleep 2; echo new >> "$T/ed4/state/games/tmojio/action.txt"; sleep 2; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") waiting=$(grep -c '(waiting)' "$T/ed4/state/feeds/tmojio/game_ui.txt")"
 EXPECT_OUT | pauses=1 resumes=0 waiting=1 | after-new-and-2s-with-no-input-the-clock-is-paused
 RUN | sh | -c | printf 'running=0\n' > "$T/ed4/state/world/switches.txt"; sleep 1; printf 'running=1\n' > "$T/ed4/state/world/switches.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L")"
 EXPECT_OUT | pauses=1 resumes=0 | Stop-then-Play-leaves-a-waiting-clock-paused
-RUN | sh | -c | printf 'key=1003\ncount=2\n' > "$T/ses4/pieces/display/last_key.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") waiting=$(grep -c 'waiting for you' "$T/ed4/state/feeds/tmojio/game_ui.txt")"
+RUN | sh | -c | printf 'key=1003\ncount=2\n' > "$T/ses4/pieces/display/last_key.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") waiting=$(grep -c '(waiting)'"$T/ed4/state/feeds/tmojio/game_ui.txt")"
 EXPECT_OUT | pauses=1 resumes=1 waiting=0 | one-arrow-key-resumes-the-clock
 RUN | sh | -c | echo end >> "$T/ed4/state/games/tmojio/action.txt"; sleep 7; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") last=$(tail -1 "$L" \p cut -d' ' -f1)"
 EXPECT_OUT | pauses=2 last=PAUSE | after-the-buddy-ends-the-clock-waits-again
@@ -150,8 +150,11 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation
 EXPECT_EXIT | 0 | engine-builds
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
 EXPECT_EXIT | 0 | driver-builds
-RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "blank=$(grep -c '^gml_[0-9]*_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F
+RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "blank=$(grep -c '^gml_[0-9]*_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F; echo "dup=$(grep '^gml_' $F \p grep -c -e 'your turn' -e 'Actions left' -e 'Clock ')"; grep -e '^tb_turn=' -e '^tb_acts=' $F
 EXPECT_OUT | blank=0 leaf-points=0 | HAND-no-blank-line-and-the-buddy-lines-show-no-points
+EXPECT_OUT | dup=0 | HAND-the-turn-clock-and-action-lines-left-the-list
+EXPECT_OUT | tb_turn=YOUR TURN  Round 1 | HAND-the-turn-box-says-whose-turn
+EXPECT_OUT | tb_acts=Actions left: 6 | HAND-the-turn-box-shows-the-actions-left
 EXPECT_OUT | > flame ********* Lv1 (0/3) | HAND-your-team-line-starts-at-0-of-3
 # RANGE CANCEL, red Boop target. HAND: flame 3,3 is next to the orange leaf on 3,4 = one red square there; a right click on the flame itself leaves no square and no menu.
 RUN | sh | -c | echo cmd_boop >> ed/state/games/tmojio/action.txt; sleep 1; cat book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt
@@ -176,12 +179,14 @@ RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; ech
 EXPECT_OUT | last=Buddy's leaf is now level 3! | HAND-the-buddys-level-up-says-whose-on-the-last-line
 EXPECT_OUT | > flame *** Lv1 (0/3) | HAND-six-boops-of-1-leave-3-hearts
 # one heart each and only flame against leaf: the first boop ends the game
-RUN | sh | -c | printf 'RULE \p hearts \p 1\n' >> book/rules.pdl; head -1 start.txt > two.txt; sed -n 3p start.txt >> two.txt; cp two.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; echo "early=$(grep -c 'YOU WIN' ed/state/feeds/tmojio/game_ui.txt)"; echo boop_1 >> $A; sleep 2; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'; grep "^gml_$((n-2))_text=" $F \p sed 's/^gml_[0-9]*_text=/prev=/'; echo "said=$(grep -c '^gml_.*is now level 2' $F)"
+RUN | sh | -c | printf 'RULE \p hearts \p 1\n' >> book/rules.pdl; head -1 start.txt > two.txt; sed -n 3p start.txt >> two.txt; cp two.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; echo "early=$(grep -c 'YOU WIN' ed/state/feeds/tmojio/game_ui.txt)"; echo boop_1 >> $A; sleep 2; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'; grep "^gml_$((n-2))_text=" $F \p sed 's/^gml_[0-9]*_text=/prev=/'; echo "said=$(grep -c '^gml_.*is now level 2' $F)"; grep '^tb_turn=' $F
 EXPECT_OUT | early=0 | NEGATIVE-no-win-line-before-the-boop
-EXPECT_OUT | last=YOU WIN! Press New game | HAND-the-win-is-the-last-line
+EXPECT_OUT | last=Press New game to play again | HAND-new-game-is-the-last-line-after-a-win
+EXPECT_OUT | tb_turn=YOU WIN! | HAND-the-turn-box-says-you-won
 EXPECT_OUT | prev=Your flame is now level 2! You win! | and-the-message-is-just-above-it
 EXPECT_OUT | said=1 | the-message-is-shown-once
-RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 3; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
-EXPECT_OUT | last=The buddy won. Press New game | HAND-the-loss-is-the-last-line
+RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 3; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'; grep '^tb_turn=' $F
+EXPECT_OUT | last=Press New game to play again | HAND-new-game-is-the-last-line-after-a-loss
+EXPECT_OUT | tb_turn=THE BUDDY WON | HAND-the-turn-box-says-the-buddy-won
 RUN | sh | -c | kill $(cat driver.pid) $(cat owner.pid) 2>/dev/null; sleep 1; ps -p $(cat driver.pid) -o pid= \p wc -l
 EXPECT_OUT | 0 | the-scratch-driver-is-stopped

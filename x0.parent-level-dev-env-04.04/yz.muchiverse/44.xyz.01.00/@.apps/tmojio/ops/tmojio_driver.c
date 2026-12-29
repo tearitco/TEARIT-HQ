@@ -132,11 +132,14 @@ static void publish(void) {
     char b[200], h[16];
     add_text(voice_ ? "Voice orders: on" : "Voice orders: off");
     { char vb[P * 2 + 200]; snprintf(vb, sizeof vb, "vo_label=♨ Voice: %s\nvo_act='%s' %s '%s'\n", voice_ ? "ON" : "off", CTL, voice_ ? "voice_off" : "voice_on", GDIR); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); snprintf(vb, sizeof vb, "vo_heard=%s\n", !voice_ ? "" : heard_[0] ? heard_ : "Say: slime, go down two"); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); }   /* the button in the top bar and in the chat (owner 2026-12-28) */
+    /* THE TURN BOX (2026-12-28, owner: a chess clock and the turn at the top right, beside the chat): tb_* rows drawn above the scrolling list; all empty (hidden) with no game or a stopped one. "<" marks the clock that is running now. */
+    if (have_ && running()) {
+        char t1[16] = "", t2[16] = "", tb[400], al[40] = "", you[80] = "", bud[64] = ""; if (!over_) snprintf(al, sizeof al, "Actions left: %d", act_);
+        if (ck_md && ck_b >= 0 && ck_o >= 0) { fmt_ck(t1, sizeof t1, ck_b); fmt_ck(t2, sizeof t2, ck_o); snprintf(you, sizeof you, "YOU    %s%s%s", t1, !over_ && !ck_pd && turn_ == 0 ? " <" : "", !over_ && waiting_ && turn_ == 0 ? " (waiting)" : ck_pd ? " (paused)" : ""); snprintf(bud, sizeof bud, "BUDDY  %s%s", t2, !over_ && !ck_pd && turn_ == 1 ? " <" : ""); }
+        snprintf(tb, sizeof tb, "tb_turn=%s  Round %d\ntb_you=%s\ntb_buddy=%s\ntb_acts=%s\n", over_ ? (winner_ == 0 ? "YOU WIN!" : "THE BUDDY WON") : (turn_ == 0 ? "YOUR TURN" : "BUDDY'S TURN"), round_, you, bud, al); strncat(OUT, tb, sizeof OUT - strlen(OUT) - 1);
+    }
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
     else {
-        snprintf(b, sizeof b, "Round %d  %s  %s", round_, over_ ? (winner_ == 0 ? "YOU WIN!" : "The buddy wins") : (turn_ == 0 ? "your turn" : "buddy's turn"), over_ ? "" : (turn_ == 0 ? "" : "..."));
-        add_text(b); if (!over_) { snprintf(b, sizeof b, "Actions left: %d", act_); add_text(b); }
-        if (ck_md && ck_b >= 0 && ck_o >= 0) { char t1[16], t2[16]; fmt_ck(t1, sizeof t1, ck_b); fmt_ck(t2, sizeof t2, ck_o); snprintf(b, sizeof b, "Clock YOU   %s%s%s", t1, !over_ && turn_ == 0 ? " <" : "", !over_ && waiting_ && turn_ == 0 && running() ? " (waiting for you)" : ck_pd ? " (paused)" : ""); add_text(b); snprintf(b, sizeof b, "Clock BUDDY %s%s", t2, !over_ && turn_ == 1 ? " <" : ""); add_text(b); }
         add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); char pr[32] = ""; if (us[i].lv > 0 && lv_xp_ > 0) { if (us[i].lv >= lv_max_) snprintf(pr, sizeof pr, " (top)"); else snprintf(pr, sizeof pr, " (%d/%d)", us[i].xp % lv_xp_, lv_xp_); } snprintf(b, sizeof b, "%s%s %s%s%s", i == active_ ? "> " : "  ", us[i].role, h, lv_tag(&us[i]), pr); add_text(b); }
         add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_text(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
@@ -144,7 +147,7 @@ static void publish(void) {
         add_btn("New game", "new"); }
     /* the side panel is scrolled to the BOTTOM: what the player must read goes LAST */
     if (msg[0]) add_text(msg);
-    if (have_ && over_) add_text(winner_ == 0 ? "YOU WIN! Press New game" : "The buddy won. Press New game");
+    if (have_ && over_) add_text("Press New game to play again");   /* who won is in the turn box */
     add_btn(voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on");
     char c[96]; snprintf(c, sizeof c, "gm_nl=%d\ngmbar_n=%d\n", nt_, nb_); strncat(OUT, c, sizeof OUT - strlen(OUT) - 1);
     put_feed(OUT); dirty = 0;

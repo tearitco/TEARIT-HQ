@@ -19,3 +19,5 @@ Cancel is always one button and backs out ONE level; your army starts at the bot
 Reference screenshots of commercial games are other people's pictures: they are kept in the owner's media folder, never pushed to GitHub.
 
 The picture can lag the game by 10 seconds or more: wait before judging a photo. Owner, same day: the builder does not test its own work; a different agent tests, the boss orchestrates.
+
+| 9 | Turn box at the top right: whose turn, both chess clocks, actions left | seen on screen |

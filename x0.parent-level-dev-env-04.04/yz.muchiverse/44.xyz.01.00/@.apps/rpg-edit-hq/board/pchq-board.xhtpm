@@ -195,6 +195,11 @@
         <text label="network (read only)" class="hb-quiet ov-title theme-3 ov-line" show="${chat_is_net}"/>
         <item id="sr-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/pal_side.+x' '${HOUSE}' side side_right hide"/>
         <text label="${gm_chat_title}" class="hb-quiet ov-title theme-3 ov-line" show="${gm_chat_title}"/>
+        <!-- 2026-12-28 the TURN BOX: whose turn, both clocks, actions left (the running game's tb_* feed rows). Plain text rows (no ov-scrolltext), so they stay at the top while the lines below scroll. -->
+        <text label="${tb_turn}" class="tm-turn tm-turn-head ov-line" show="${tb_turn}"/>
+        <text label="${tb_you}" class="tm-turn ov-line" show="${tb_you}"/>
+        <text label="${tb_buddy}" class="tm-turn ov-line" show="${tb_buddy}"/>
+        <text label="${tb_acts}" class="tm-turn ov-line" show="${tb_acts}"/>
         <repeat count="${n_chat}" bind="chat"><text label="${chat.label}" class="rp-chat ov-line ov-scrolltext ${chat.cls}"/></repeat>
         <repeat count="${gm_nl}" bind="gml"><text label="${gml.text}" class="rp-chat ov-line ov-scrolltext ${gml.cls}"/></repeat>
         <text label="${vo_heard}" class="rp-chat ov-line ov-scrolltext" show="${vo_heard}"/>

@@ -5,3 +5,7 @@ gmbar_side=
 vo_label=
 vo_act=
 vo_heard=
+tb_turn=
+tb_you=
+tb_buddy=
+tb_acts=
