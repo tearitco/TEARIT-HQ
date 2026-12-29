@@ -1271,7 +1271,6 @@ static int handle_one_key(int key) {
         return 0;
     }
 
-    /* '`' (backtick, 96) - ALWAYS jump to the Chinese / ASCII terminal
     /* F9 (65478) - start or stop a VIDEO recording of the editor window (board_rec_op, owner 2026-12-28: "if held can it dump mp4? ... F8? F9?"). A toggle, not a hold: the board only receives key PRESSES, a hold cannot be seen. Run in the background (&) so the key handler is not held for the stop's second; the 30 s cap is enforced by ffmpeg itself. */
     if (key == 65478 && g_rec_op[0]) {
         char cmd[PATH_BUF * 2];
@@ -1280,6 +1279,7 @@ static int handle_one_key(int key) {
         return 0;
     }
 
+    /* '`' (backtick, 96) - ALWAYS jump to the Chinese / ASCII terminal
      * view (PCHQ-2D-TILE-VIEW P2c), from any mode. Not a toggle and
      * not gated: pressing it drops into 2D (render_mode=0) and sets
      * view_2d_style=ascii unconditionally. To leave it: '0' (-> 3D) or
@@ -1909,8 +1909,8 @@ int main(int argc, char **argv) {
         char *s = strrchr(exe, '/'); if (s) *s = 0;          /* .../ops/+x */
         s = strrchr(exe, '/'); if (s) *s = 0;                /* .../ops */
         snprintf(g_dump_sh, sizeof(g_dump_sh), "%s/dump_board_frame.sh", exe);
-    } }
         snprintf(g_rec_op, sizeof(g_rec_op), "%s/+x/board_rec_op.+x", exe);
+    } }
     /* One process, N keys (P-6). key==0 = no-op tick, skip. */
     for (int ai = 1; ai < argc; ai++) {
         int key = atoi(argv[ai]);
