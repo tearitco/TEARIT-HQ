@@ -22,3 +22,7 @@ EXPECT_OUT | Lux here | the-new-owner-answers
 RUN | cat | e.pdl
 EXPECT_OUT | OWNER \p ignis | the-event-file-was-not-edited
 END
+# words written by another op (the mimes' report): no SAY row needed
+WRITE | m.pdl | EVENT | e_mime\nOWNER | ignis\nHEARD | mime\nVOICE | v\nSAYFILE | mime.say\n
+RUN | sh | -c | echo from-the-file > mime.say; ./c.bin $HOUSE m.pdl . heard mime
+EXPECT_OUT | from-the-file | the-words-come-from-the-file

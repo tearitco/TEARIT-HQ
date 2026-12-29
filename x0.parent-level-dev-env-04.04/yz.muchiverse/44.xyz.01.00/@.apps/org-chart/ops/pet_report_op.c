@@ -14,6 +14,8 @@
 #include <sys/wait.h>
 static char ev[48], owner[48], voice[48], say[400], heard[400], phrase[120], opens[16];
 static char sound[48];  /* SOUND name: <data>/../sounds/<name>.ogg is played before the line is handed on (a recording kept outside the repo) */
+static char ping_file[200], ping_text[300];  /* PING | orders file | words: whoever looks after the pet is told whenever it is mentioned or wants something; $WORKERS = env PET_WORKERS */
+static char sayfile[64];    /* SAYFILE name: the words are <data>/<name>, written by another op, instead of SAY */
 static int maxwords;      /* MAXWORDS n: a call counts only when the whole line is short, so talk that merely mentions the word does not (0 = any length) */
 static int name_ok(const char *s) { if (!*s || strlen(s) > 40) return 0; for (; *s; s++) if (!isalnum((unsigned char)*s) && *s != '-' && *s != '_') return 0; return 1; }
 static void load(const char *pdl) {
@@ -23,9 +25,10 @@ static void load(const char *pdl) {
         char *v = bar + 1; while (*v == ' ') v++; v[strcspn(v, "\r\n")] = 0;
         if (!strcmp(k, "EVENT")) snprintf(ev, sizeof ev, "%.40s", v); else if (!strcmp(k, "OWNER")) snprintf(owner, sizeof owner, "%.40s", v);
         else if (!strcmp(k, "VOICE")) snprintf(voice, sizeof voice, "%.40s", v); else if (!strcmp(k, "SAY")) snprintf(say, sizeof say, "%.399s", v); else if (!strcmp(k, "HEARD")) snprintf(heard, sizeof heard, " %.396s ", v);
-        else if (!strcmp(k, "SOUND")) snprintf(sound, sizeof sound, "%.40s", v); else if (!strcmp(k, "MAXWORDS")) maxwords = atoi(v); else if (!strcmp(k, "PHRASE")) snprintf(phrase, sizeof phrase, "%.100s", v); else if (!strcmp(k, "OPEN")) snprintf(opens, sizeof opens, "%.12s", v);
+        else if (!strcmp(k, "SOUND")) snprintf(sound, sizeof sound, "%.40s", v); else if (!strcmp(k, "PING")) { char *bar = strchr(v, '|'); if (bar) { *bar++ = 0; while (*bar == ' ') bar++; for (char *e = v + strlen(v); e > v && e[-1] == ' ';) *--e = 0; snprintf(ping_file, sizeof ping_file, "%.190s", v); snprintf(ping_text, sizeof ping_text, "%.290s", bar); ping_text[strcspn(ping_text, "\r\n")] = 0; } }
+        else if (!strcmp(k, "SAYFILE")) snprintf(sayfile, sizeof sayfile, "%.60s", v); else if (!strcmp(k, "MAXWORDS")) maxwords = atoi(v); else if (!strcmp(k, "PHRASE")) snprintf(phrase, sizeof phrase, "%.100s", v); else if (!strcmp(k, "OPEN")) snprintf(opens, sizeof opens, "%.12s", v);
     }
-    fclose(f); if (!name_ok(ev) || !name_ok(owner) || !say[0]) exit(2);
+    fclose(f); if (!name_ok(ev) || !name_ok(owner) || (!say[0] && !sayfile[0])) exit(2);
 }
 static void replay(const char *data) {
     char p[4200], l[200], e[48], from[48], to[48]; long t; snprintf(p, sizeof p, "%s/events.ledger", data); FILE *f = fopen(p, "r"); if (!f) return;
@@ -46,6 +49,15 @@ static int phrased(int n, char **w) {
     t[o] = 0; char want[124]; snprintf(want, sizeof want, " %s ", phrase); return strstr(t, want) != NULL;
 }
 static int nwords(int n, char **w) { int c = 0; for (int i = 0; i < n; i++) for (const char *s = w[i]; *s; s++) if (!isspace((unsigned char)*s) && (s == w[i] || isspace((unsigned char)s[-1]))) c++; return c; }
+/* one line per pet in the carer's orders file, replaced each time, so it never grows */
+static void ping(const char *why) {
+    const char *w = getenv("PET_WORKERS"); if (!w || !*w || strncmp(ping_file, "$WORKERS/", 9) || strstr(ping_file, "..")) return;
+    char path[4200], tmp[4300], mark[80], l[4096]; snprintf(path, sizeof path, "%s/%s", w, ping_file + 9); snprintf(tmp, sizeof tmp, "%s.ping.tmp", path); snprintf(mark, sizeof mark, "Pet ping (%s):", owner);
+    FILE *f = fopen(path, "r"), *o = fopen(tmp, "w"); if (!f || !o) { if (f) fclose(f); if (o) fclose(o); return; }
+    while (fgets(l, sizeof l, f)) if (strncmp(l, mark, strlen(mark))) { fputs(l, o); if (!strchr(l, '\n')) fputc('\n', o); }
+    fprintf(o, "%s %s %s (%ld)\n", mark, why, ping_text, (long)time(NULL));
+    fclose(f); if (!fclose(o)) rename(tmp, path);
+}
 static void status(const char *house, const char *data, char *out, size_t cap) {
     char op[4200], care[4200], stages[4200], led[4200]; int fd[2]; out[0] = 0;
     snprintf(op, sizeof op, "%s/@.apps/org-chart/ops/+x/terumon_care_op.+x", house); snprintf(care, sizeof care, "%s/@.apps/org-chart/pets/care.pdl", house);
@@ -68,8 +80,11 @@ int main(int argc, char **argv) {
         snprintf(p, sizeof p, "%s/events.ledger", data); FILE *f = fopen(p, "a"); if (!f) return 3;
         fprintf(f, "%ld|%s|give|%s|%s\n", (long)time(NULL), ev, owner, argv[6]); fclose(f); printf("%s now belongs to %s\n", ev, argv[6]); return 0;
     }
+    if (!strcmp(verb, "ping") && argc >= 6) { ping(argv[5]); return 0; }
     if (strcmp(verb, "heard") || (!said(argc - 5, argv + 5) && !phrased(argc - 5, argv + 5)) || (maxwords > 0 && nwords(argc - 5, argv + 5) > maxwords)) return 1;
+    ping("Mentioned by voice.");
     if (!strcmp(opens, "menu")) { char rq[4200]; snprintf(rq, sizeof rq, "%s/menu_request.txt", data); FILE *m = fopen(rq, "w"); if (m) { fprintf(m, "%s\n", owner); fclose(m); } }
+    if (sayfile[0]) { if (strchr(sayfile, '/')) return 2; char sp[4200], t[900] = ""; snprintf(sp, sizeof sp, "%s/%s", data, sayfile); FILE *sf = fopen(sp, "r"); if (sf) { if (!fgets(t, sizeof t, sf)) t[0] = 0; fclose(sf); } t[strcspn(t, "\r\n")] = 0; if (!t[0]) return 2; printf("%s|%s|%s\n", owner, voice, t); return 0; }
     char s[400], p[4200], last[200] = "", did[24], line[900]; status(house, data, s, sizeof s); if (!s[0]) return 2;
     snprintf(p, sizeof p, "%s/%s.status", data, owner); FILE *f = fopen(p, "r"); if (f) { if (!fgets(last, sizeof last, f)) last[0] = 0; fclose(f); }
     field(last, "did", did, sizeof did);

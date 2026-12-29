@@ -29,9 +29,9 @@ static int of_frame(void) { return 2; }   /* 2026-12-29 (JB: lean CPU): the dots
 static const char *const of_dots[4] = { ".  ", ".. ", "...", ".. " };       /* padded: nothing shifts as they move */
 
 static const Tile *of_tile(const char *rel) {
-    static Tile t[32]; static char name[32][80]; static int used; int i;
+    static Tile t[128]; static char name[128][80]; static int used; int i;      /* one per style in use; 32 ran out on 2026-12-29 and new desks got the wrong picture */
     for (i = 0; i < used; i++) if (!strcmp(name[i], rel)) return t[i].n > 0 ? &t[i] : NULL;
-    if (used == 32) return NULL;
+    if (used == 128) return NULL;
     snprintf(name[used], sizeof name[0], "%s", rel); Tile *e = &t[used++]; e->n = -1;
     char p[PL + 160], l[128]; snprintf(p, sizeof p, "%s/%s/%s/sprite.csv", g_house, OF_ART, rel);
     FILE *f = fopen(p, "r"); if (!f) return NULL;
@@ -222,7 +222,7 @@ static void office(void) {
     for (int i2 = 0, seat = 0; i2 < o.nn; i2++) if (side[i2] == 3) {      /* not in the tree: a desk on the bottom row, never off the picture. ROAM seconds 0 = they sit still, side by side (JB 2026-12-29: no overlapping) */
         int bw = L.u * 3 / 2 + 8, bh = 112; for (int k = 0; k < o.nn; k++) if (L.box[k].w > 0 && side[k] != 3) { bw = L.box[k].w; break; }
         int span = W - bw - 8; if (span < 1) span = 1;
-        long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)seat * (bw + 32) + 24;
+        long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)(W - (roamers * (bw + 32) - 32)) / 2 - 4 + (long)seat * (bw + 32);      /* still: centred (JB), so never near an edge */
         L.box[i2].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i2].y = H - bh - 52; L.box[i2].w = bw; L.box[i2].h = bh; seat++; }
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);

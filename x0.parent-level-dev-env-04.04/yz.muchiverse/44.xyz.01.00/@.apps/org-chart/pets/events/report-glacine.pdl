@@ -2,6 +2,7 @@
 # OWNER is only the first owner: a trade is a row in the event ledger (pet_report_op <house> <this> <data> give <from> <to>), and the last row wins.
 EVENT | pet_report_glacine
 OWNER | glacine
-HEARD | glacine glacien glaseen glacene
+HEARD | glacine glacien glaseen glacene glacing blacine blacing glassine
 VOICE | rahweh-kid
 SAY   | {name} here! Level {level}, a {stage}, {xp} experience. Hunger {hunger}, mess {waste}. Last turn: {did}. I want: {wants}.
+PING   | $WORKERS/zurgteam/TASK.md | Swarm manager (zurg-aide): look after Glacine first (Cube only if you cannot), then propose one code or feature improvement for him (fun, data or RL) in GLACINE-IDEAS.md and say what you did.

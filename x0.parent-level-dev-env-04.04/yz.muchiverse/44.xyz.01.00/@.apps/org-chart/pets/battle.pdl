@@ -1,0 +1,17 @@
+# Mila's two mimes spar (JB 2026-12-29). Data only.   PAIR | pet | pet | keeper
+PAIR | void | nil | mila
+# RULE | name | value : power = level*level_weight + xp/10 - (hunger+mess)/care_drag + a roll 0..luck. A pet hungrier or messier than tired does not fight.
+RULE | gap          | 1800
+RULE | level_weight | 10
+RULE | care_drag    | 5
+RULE | luck         | 30
+RULE | tired        | 80
+RULE | winner_train | 2
+RULE | loser_train  | 1
+# IDEA | one line Mila has for making them more fun; the report rotates through these, one per battle
+IDEA | a silent face-off: both freeze, and the first one you poke flinches and loses a round
+IDEA | a mime box only you can open: pet it to find what they hid inside
+IDEA | a mirror game: they copy your last command, and the worse copy does the chores
+IDEA | a tiny belt that changes hands, so the loser sulks until a rematch
+IDEA | talk to one and the other answers in gestures, jealous
+IDEA | a weekly mime show where their best move is named by you

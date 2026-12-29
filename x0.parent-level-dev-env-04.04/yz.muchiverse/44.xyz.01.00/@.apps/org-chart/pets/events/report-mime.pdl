@@ -1,0 +1,6 @@
+# "MIME": Mila reports on VOID and NIL and offers a fun idea (the text is written by pet_battle_op after each fight).
+EVENT   | pet_report_mime
+OWNER   | void
+HEARD   | mime mimes
+VOICE   | mac-Tessa
+SAYFILE | mime.say

@@ -24,14 +24,16 @@ static void of_calendar_draw(const CcStatus *c, const char *head) {
     int bw = tw, x = cx - bw / 2, done = c->count < c->size ? c->count : c->size;
     of_rect(x, 29, bw, 7, 0x3a3a3a); of_rect(x, 29, bw * done / c->size, 7, 0x7ee787);
 }
-/* A click on the strip opens the calendar's folder (reports, reviews, the ledger) in the desktop's file viewer. */
-static void of_calendar_open(const char *folder) {
-    if (fork()) return;      /* not waited for: the ear's loop reaps it */
-    setsid();      /* the viewer stays open when the voice window closes */
-    int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
+/* A file viewer started for JB goes through the house spawn funnel, so it is registered (AGENTS.md); it stays open when the voice window closes. Not waited for: the ear's loop reaps it. */
+static void of_view(const char *prog, const char *flag, const char *target) {
+    if (fork()) return;
     for (int fd = 3; fd < 1024; fd++) close(fd);      /* nothing of the ear's goes with it, above all not its one-ear lock */
-    execlp("xdg-open", "xdg-open", folder, (char *)NULL); _exit(127);
+    char sh[PL + 80]; snprintf(sh, sizeof sh, "%s/&.widgits/_shared-lib/kh_spawn.sh", g_house);
+    if (flag) execlp("sh", "sh", sh, g_house, "0", "file-view", "--", prog, flag, target, (char *)NULL); else execlp("sh", "sh", sh, g_house, "0", "file-view", "--", prog, target, (char *)NULL);
+    _exit(127);
 }
+/* A click on the strip opens the calendar's folder (reports, reviews, the ledger) in the desktop's file viewer. */
+static void of_calendar_open(const char *folder) { of_view("xdg-open", NULL, folder); }
 /* The window writes every click on its picture to <ui folder>/pieces/display/canvas_click.txt as "x y w h". A press is the first write after half a quiet
  * second (the rest are a drag). The click found there when the ear starts is an old one. */
 /* A click on Lloyd's desk shows the last file he named (<data>/cat-last.txt) selected in the file viewer; none yet = the Desktop's p folder. */
@@ -41,13 +43,9 @@ static void of_cat_open(void) {
     snprintf(p, sizeof p, "%s/cat-last.txt", g_data); FILE *f = fopen(p, "r");
     if (f) { if (fgets(file, sizeof file, f)) file[strcspn(file, "\n")] = 0; fclose(f); }
     if (file[0] != '/' || access(file, F_OK)) { snprintf(dir, sizeof dir, "%s/Desktop/p", getenv("HOME") ? getenv("HOME") : "."); of_calendar_open(dir); return; }
-    if (fork()) return;
-    setsid();
-    int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
-    for (int fd = 3; fd < 1024; fd++) close(fd);
-    execlp("nautilus", "nautilus", "--select", file, (char *)NULL);
+    if (!access("/usr/bin/nautilus", X_OK)) { of_view("nautilus", "--select", file); return; }
     char *slash = strrchr(file, '/'); if (slash > file) *slash = 0;      /* no nautilus: open the folder */
-    execlp("xdg-open", "xdg-open", file, (char *)NULL); _exit(127);
+    of_calendar_open(file);
 }
 static int of_menu_click(int px, int py, int button);
 static void of_calendar_click(const char *ui_dir) {
