@@ -1,6 +1,6 @@
 /* org_state.c - WHO IS IN THE ORGANISATION. Pure text-include (org_op, office.c). Derived, never stored:
  *   <house>/#.desktop/org_events.pdl      the ledger, written only by org_op: <epoch>|hire|id|label|job|under|style, |busy|id, |idle|id, |leave|id, |restyle|id|style, |link|from|to|dotted
- *   <house>/@.apps/org-chart/org.pdl      config: STYLE, BUSYFILE and MAP rows (no agent name is written in C)
+ *   <house>/@.apps/org-chart/org.pdl      config: STYLE, MACHINE, BUSYFILE and MAP rows (no agent name is written in C)
  *   <house>/#.desktop/agents.txt          hand rows name|busy|job|under   (MAP rows say what each one is)
  *   <house>/#.desktop/agents_live.<pid>.txt   the same rows, one file per live cli-hq window
  * A ledger id is the authority for its label, job, parent and style; a legacy row with the same id only gives it its busy mark (until the ledger has a busy/idle row for it), and an id that left stays gone.
@@ -17,10 +17,11 @@
 #define ORG_MAX 128
 #define ORG_LINKS 32
 #define ORG_PATH 4400
-typedef struct { char id[48], label[48], job[80], under[48], style[32]; int busy, gone, ledger, said /* the ledger has a busy/idle row */, parent /* index after org_derive, -1 = root */; long said_at; } OrgNode;
+typedef struct { char id[48], label[48], job[80], under[48], style[32]; int busy, gone, ledger, said /* the ledger has a busy/idle row */, parent /* index after org_derive, -1 = root */; long said_at; char machine[16] /* MACHINE prefix its job carried, "" = none */; } OrgNode;
 typedef struct { char from[48], to[48]; } OrgLink;
 typedef struct { OrgNode n[ORG_MAX]; int nn; OrgLink l[ORG_LINKS]; int nl; } Org;
 typedef struct { char name[32], art[64], band[8], frame[8]; int side, bar; } OrgStyle;
+typedef struct { char art[64], text[16]; } OrgMachine;
 
 static int org_split(char *s, char **f, int max) {      /* fields between bars, blanks around them cut */
     int n = 0; s[strcspn(s, "\r\n")] = 0;
@@ -73,6 +74,29 @@ static int org_style(const char *house, const char *name, OrgStyle *s) {
     fclose(fp); return 0;
 }
 
+/* MACHINE | prefix | picture under &.widgits/palettes/sprites, - none | short text */
+static int org_machine(const char *house, const char *prefix, OrgMachine *m) {
+    char p[ORG_PATH], l[512], *f[5]; org_conf_path(p, sizeof p, house); memset(m, 0, sizeof *m);
+    FILE *fp = fopen(p, "r"); if (!fp) return 0;
+    while (fgets(l, sizeof l, fp)) if (org_split(l, f, 5) >= 4 && !strcmp(f[0], "MACHINE") && !strcasecmp(f[1], prefix)) {
+        org_set(m->art, sizeof m->art, f[2]); org_set(m->text, sizeof m->text, f[3]);
+        fclose(fp); return 1;
+    }
+    fclose(fp); return 0;
+}
+/* "mac: build" becomes job "build", machine "mac". A leading window number stays. Only a prefix with a MACHINE row is cut. */
+static void org_unprefix(const char *house, char *job, char *machine, size_t cap) {
+    char *s = job + strspn(job, "0123456789 "), *colon = strchr(s, ':'), prefix[16]; OrgMachine m;
+    if (!colon || colon == s || colon - s >= (long)sizeof prefix) return;
+    snprintf(prefix, sizeof prefix, "%.*s", (int)(colon - s), s);
+    if (!org_machine(house, prefix, &m)) return;
+    for (char *c = prefix; *c; c++) *c = (char)tolower((unsigned char)*c);
+    snprintf(machine, cap, "%s", prefix);
+    const char *tail = colon + 1; while (*tail == ' ') tail++;
+    memmove(s, tail, strlen(tail) + 1);
+    for (size_t n = strlen(job); n && job[n - 1] == ' '; ) job[--n] = 0;
+}
+
 /* a MAP pattern: *, prefix*, or an exact word; several separated by commas; letter case ignored */
 static int org_match(const char *pat, const char *s) {
     while (*pat) {
@@ -111,6 +135,7 @@ static int org_row(char *l, OrgRow *r) {
 }
 static void org_legacy(Org *o, const char *house, const OrgRow *r, int live, unsigned char *taken) {
     char p[ORG_PATH], l[512], *f[11]; org_conf_path(p, sizeof p, house); FILE *fp = fopen(p, "r"); if (!fp) return;
+    OrgRow own = *r; char machine[16] = ""; org_unprefix(house, own.job, machine, sizeof machine); r = &own;      /* before MAP: its patterns and {job} see the job alone */
     const char *role = r->job + strspn(r->job, "0123456789 ");
     while (fgets(l, sizeof l, fp)) {
         if (org_split(l, f, 11) < 10 || strcmp(f[0], "MAP")) continue;
@@ -122,9 +147,10 @@ static void org_legacy(Org *o, const char *house, const OrgRow *r, int live, uns
         if (a) {
             taken[a - o->n] = 1;
             if (!a->gone && !a->said) a->busy = r->busy;
+            if (!a->machine[0]) snprintf(a->machine, sizeof a->machine, "%s", machine);
         } else if (o->nn < ORG_MAX) {
             a = &o->n[o->nn]; taken[o->nn++] = 1; memset(a, 0, sizeof *a); a->busy = r->busy;
-            snprintf(a->id, sizeof a->id, "%s", id);
+            snprintf(a->id, sizeof a->id, "%s", id); snprintf(a->machine, sizeof a->machine, "%s", machine);
             org_fill(a->label, sizeof a->label, f[6], r->name, r->job, r->num, 0); org_fill(a->job, sizeof a->job, f[7], r->name, r->job, r->num, 0);
             org_set(a->style, sizeof a->style, f[8]); org_set(a->under, sizeof a->under, f[9]);
         }
@@ -144,6 +170,7 @@ static int org_by_num(const void *a, const void *b) { return ((const OrgRow *)a)
 /* The team as it is now: gone nodes removed, legacy rows merged in, every `parent` an index. data = the listener data folder (busy marker files), may be NULL. */
 static void org_derive(Org *o, const char *house, const char *data) {
     static Org all; unsigned char taken[ORG_MAX] = { 0 }; org_read_ledger(&all, house);
+    for (int i = 0; i < all.nn; i++) org_unprefix(house, all.n[i].job, all.n[i].machine, sizeof all.n[i].machine);      /* here, not in the ledger reader: org_op rewrites the ledger from that */
     char p[ORG_PATH], l[512]; OrgRow r;
     snprintf(p, sizeof p, "%s/#.desktop/agents.txt", house); FILE *f = fopen(p, "r");
     while (f && fgets(l, sizeof l, f)) if (org_row(l, &r)) org_legacy(&all, house, &r, 0, taken);

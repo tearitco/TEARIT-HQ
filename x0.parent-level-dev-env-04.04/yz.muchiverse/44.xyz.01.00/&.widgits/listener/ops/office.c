@@ -1,13 +1,14 @@
 /* office.c - the ORG panel of the voice window: a top-down game-room picture of the team, every agent at a desk with its name, job and busy mark, joined by the reporting lines (solid) and extra links (dotted).
  * Nothing here says WHO is on the team or HOW they look: _shared-lib/org_state.c derives the team (the org_op ledger, agents.txt, cli-hq's live files; styles and row mapping in @.apps/org-chart/org.pdl),
  * _shared-lib/org_layout.c places it (any depth, any width, wrapped to the window), this file draws it. A new hire, a new style or a new manager needs no change here.
+ * A desk whose agent runs on another machine (org.pdl MACHINE rows) wears a small badge, picture and short text; the bottom bar, text only, puts the short text after the name.
  * Art: a style is a private PNG (<data>/sprites/<name>.png, never copied into the house) or one of the house's RPG Maker tiles under &.widgits/palettes/sprites/rmmv (sprite.csv of r,g,b,a rows). A missing picture is simply not drawn.
  * Included by voice_ear.c. The picture is <data>/sprites/office.raw (rgba, size of the window's canvas as the renderer reports it) + office.receipt.txt, shown by the <canvas> element; the raw stays
  * out of the house because it holds the private art. It is redrawn only when its signature changes: every dot frame while somebody is busy, never while the office is idle. Every write is temp + rename. */
 #include "../../_shared-lib/org_state.c"
 #include "../../_shared-lib/org_layout.c"
-typedef struct { uint8_t p[48 * 48 * 4]; int n; } Tile;
-#define OF_ART "&.widgits/palettes/sprites/rmmv"
+typedef struct { uint8_t p[64 * 64 * 4]; int n, res; } Tile;
+#define OF_ART "&.widgits/palettes/sprites"
 static unsigned char *of_px; static int of_w, of_h;
 /* the team for the bottom bar, in the same order as the ledger and the live rows; a style with "bar no" (the owner) is left out */
 typedef struct { char name[48], job[80]; int busy; } Agent;
@@ -15,7 +16,8 @@ static int read_team(Agent *ag, int max) {
     static Org o; org_derive(&o, g_house, g_data); int n = 0;
     for (int i = 0; i < o.nn && n < max; i++) {
         OrgStyle s; org_style(g_house, o.n[i].style, &s); if (!s.bar) continue;
-        snprintf(ag[n].name, sizeof ag[n].name, "%s", o.n[i].label); snprintf(ag[n].job, sizeof ag[n].job, "%s", o.n[i].job); ag[n++].busy = o.n[i].busy;
+        OrgMachine m = { "", "" }; if (o.n[i].machine[0]) org_machine(g_house, o.n[i].machine, &m);
+        snprintf(ag[n].name, sizeof ag[n].name, m.text[0] ? "%.29s (%s)" : "%.47s", o.n[i].label, m.text); snprintf(ag[n].job, sizeof ag[n].job, "%s", o.n[i].job); ag[n++].busy = o.n[i].busy;
     }
     return n;
 }
@@ -24,27 +26,30 @@ static int of_frame(void) { return (int)(((long long)(now() * 1000.0) / 400) % 4
 static const char *const of_dots[4] = { ".  ", ".. ", "...", ".. " };       /* padded: nothing shifts as they move */
 
 static const Tile *of_tile(const char *rel) {
-    static Tile t[20]; static char name[20][64]; static int used; int i;
+    static Tile t[20]; static char name[20][80]; static int used; int i;
     for (i = 0; i < used; i++) if (!strcmp(name[i], rel)) return t[i].n > 0 ? &t[i] : NULL;
     if (used == 20) return NULL;
     snprintf(name[used], sizeof name[0], "%s", rel); Tile *e = &t[used++]; e->n = -1;
     char p[PL + 160], l[128]; snprintf(p, sizeof p, "%s/%s/%s/sprite.csv", g_house, OF_ART, rel);
     FILE *f = fopen(p, "r"); if (!f) return NULL;
-    int k = 0, r, g, b, a;
-    while (k < 48 * 48 && fgets(l, sizeof l, f)) if (sscanf(l, "%d,%d,%d,%d", &r, &g, &b, &a) == 4) { unsigned char *q = e->p + 4 * k++; q[0] = (unsigned char)r; q[1] = (unsigned char)g; q[2] = (unsigned char)b; q[3] = (unsigned char)a; }
-    fclose(f); if (k == 48 * 48) e->n = 1;
+    int k = 0, r, g, b, a; e->res = 48;
+    while (k < 64 * 64 && fgets(l, sizeof l, f)) if (sscanf(l, "# resolution=%d", &r) == 1) e->res = r > 0 && r <= 64 ? r : 48; else if (sscanf(l, "%d,%d,%d,%d", &r, &g, &b, &a) == 4) { unsigned char *q = e->p + 4 * k++; q[0] = (unsigned char)r; q[1] = (unsigned char)g; q[2] = (unsigned char)b; q[3] = (unsigned char)a; }
+    fclose(f); if (k == e->res * e->res) e->n = 1;
     return e->n > 0 ? e : NULL;
 }
 static void of_rect(int x, int y, int w, int h, unsigned rgb) {
     for (int j = y < 0 ? 0 : y; j < y + h && j < of_h; j++) for (int i = x < 0 ? 0 : x; i < x + w && i < of_w; i++) {
         unsigned char *q = of_px + 4 * ((size_t)j * of_w + i); q[0] = (unsigned char)(rgb >> 16); q[1] = (unsigned char)(rgb >> 8); q[2] = (unsigned char)rgb; q[3] = 255; }
 }
-static void of_blit(const char *rel, int x, int y, int w, int h) {      /* nearest neighbour into a w x h box; transparent pixels stay */
+static void of_sprite(const char *rel, int x, int y, int w, int h) {      /* nearest neighbour into a w x h box; transparent pixels stay */
     const Tile *t = of_tile(rel); if (!t || w < 1 || h < 1) return;
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
         if (x + i < 0 || y + j < 0 || x + i >= of_w || y + j >= of_h) continue;
-        const unsigned char *s = t->p + 4 * ((j * 48 / h) * 48 + i * 48 / w); if (s[3] < 128) continue;
+        const unsigned char *s = t->p + 4 * ((j * t->res / h) * t->res + i * t->res / w); if (s[3] < 128) continue;
         unsigned char *q = of_px + 4 * ((size_t)(y + j) * of_w + x + i); q[0] = s[0]; q[1] = s[1]; q[2] = s[2]; q[3] = 255; }
+}
+static void of_blit(const char *rel, int x, int y, int w, int h) {      /* a house RPG Maker tile */
+    char p[80]; snprintf(p, sizeof p, "rmmv/%s", rel); of_sprite(p, x, y, w, h);
 }
 /* 5x7 capitals, one byte per row, bit 4 = left. Lower case is drawn as capitals; anything else unknown as '?'. */
 static void of_glyph(int c, int x, int y, int s, unsigned rgb) {
@@ -110,7 +115,7 @@ static void of_own(const char *who, const char *band, int x, int y, int u) {
         const unsigned char *s = px + 4 * (j * u + i); if (s[3] < 128 || x + i < 0 || y + j < 0 || x + i >= of_w || y + j >= of_h) continue;
         unsigned char *q = of_px + 4 * ((size_t)(y + j) * of_w + x + i); q[0] = s[0]; q[1] = s[1]; q[2] = s[2]; q[3] = 255; }
 }
-static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, int top) {
+static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, const OrgMachine *mc, int top) {
     int x = r->x, y = r->y, bw = r->w, bh = r->h, cx = x + bw / 2, lh = 7 * ts + 4, green = !strcmp(st->frame, "green");
     of_rect(x, y, bw, bh, a->busy ? 0xffd866 : green ? 0x7ee787 : 0x8a6d4b);
     of_rect(x + 3, y + 3, bw - 6, bh - 6, green ? 0x1d4a30 : 0x3b2f22);
@@ -120,6 +125,12 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
     int dw = u * 3 / 2 < bw ? u * 3 / 2 : bw;
     of_blit("Inside_b/197", cx - dw / 2, y + 4 + 36 * u / 48, dw, u * 3 / 4);     /* the desk hides the legs: sitting */
     if (bw >= u * 3 / 2) of_blit(a->busy ? "SF_Inside_c/226" : "SF_Inside_c/225", cx + 14 * u / 48, y + 4 + 29 * u / 48, u * 5 / 8, u * 5 / 8);
+    if (mc->art[0] || mc->text[0]) {      /* the machine badge, top left corner */
+        int s = u / 2 > 32 ? 32 : u / 2 < 12 ? 12 : u / 2, tw = mc->text[0] ? (int)strlen(mc->text) * 6 - 1 : 0, pw = mc->art[0] ? s : 0, ph = pw, gw = tw > pw ? tw : pw;
+        of_rect(x + 3, y + 3, gw + 2, ph + (tw ? 9 : 0) + 2, 0xc9d6ea);
+        if (mc->art[0]) of_sprite(mc->art, x + 4 + (gw - s) / 2, y + 4, s, s);
+        if (tw) of_text(mc->text, x + 4 + gw / 2, y + 5 + ph, gw, 1, 0x101010);
+    }
     char line[12][32]; int n = of_lines(a, (bw - 6 + ts) / (6 * ts), line);
     int band = y + 64 * u / 48; of_rect(x + 3, band, bw - 6, bh - 3 - (band - y), 0x101010);
     for (int i = 0; i < n; i++) { char *m = strchr(line[i], 1); if (m) for (const char *d = of_dots[of_frame()]; *m == 1; m++, d++) *m = *d; }
@@ -128,7 +139,7 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
 #define OF_LINE 0xc9b28a
 static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h * 33 + (unsigned char)*s++; return h * 33 + '|'; }
 static void office(void) {
-    static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgLayout L;
+    static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
@@ -139,6 +150,8 @@ static void office(void) {
         const OrgNode *a = &o.n[i]; org_style(g_house, a->style, &st[i]); side[i] = (unsigned char)st[i].side;
         shape = of_hash(of_hash(of_hash(of_hash(shape, a->id), a->label), a->job), a->style);
         shape = of_hash(of_hash(of_hash(shape, st[i].art), st[i].band), st[i].frame);
+        memset(&mc[i], 0, sizeof mc[i]); if (a->machine[0]) org_machine(g_house, a->machine, &mc[i]);
+        shape = of_hash(of_hash(shape, mc[i].art), mc[i].text);
         shape = shape * 33 + (unsigned long)a->busy + 2UL * side[i] + 4UL * (unsigned long)(a->parent + 1); working |= a->busy;
         if (st[i].art[0] == '@') { struct stat s; snprintf(p, sizeof p, "%s/sprites/%s.png", g_data, st[i].art + 1); art = art * 1000003UL + (stat(p, &s) ? 0UL : (unsigned long)s.st_mtime * 31 + (unsigned long)s.st_size + 1); }
     }
@@ -153,7 +166,7 @@ static void office(void) {
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
     for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
-    for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], o.n[i].parent < 0);
+    for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &mc[i], o.n[i].parent < 0);
     char tmp[PL + 96];
     snprintf(tmp, sizeof tmp, "%s/sprites/office.receipt.t", g_data); f = fopen(tmp, "w"); if (!f) return;
     fprintf(f, "frame_w=%d\nframe_h=%d\n", W, H); fclose(f);

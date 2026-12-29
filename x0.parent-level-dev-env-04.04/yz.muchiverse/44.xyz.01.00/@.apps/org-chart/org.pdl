@@ -7,6 +7,9 @@ STYLE | emma | @emma | - | plain | below | yes
 STYLE | emma-white | @emma | ffffff | plain | below | yes
 STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes
 STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes
+# MACHINE | prefix (a job "prefix: ..." runs on that machine; the prefix is cut from the job) | badge picture (a tile under &.widgits/palettes/sprites, - none) | short text
+MACHINE | mac | emoji/009 | MAC
+MACHINE | jb | rmmv/SF_Inside_c/211 | JB
 # BUSYFILE | id | marker file in the listener data folder | fresh for seconds
 BUSYFILE | boss | boss_busy | 600
 BUSYFILE | luna | luna_busy | 300

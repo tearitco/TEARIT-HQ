@@ -105,7 +105,7 @@ static void derive(Org *o, unsigned char *side) {
 }
 static int tree(void) {
     static Org o; static unsigned char side[ORG_MAX]; derive(&o, side);
-    for (int i = 0; i < o.nn; i++) printf("NODE %s under=%s label=%s job=%s style=%s busy=%d\n", o.n[i].id, o.n[i].parent < 0 ? "-" : o.n[o.n[i].parent].id, o.n[i].label, o.n[i].job, o.n[i].style, o.n[i].busy);
+    for (int i = 0; i < o.nn; i++) printf("NODE %s under=%s label=%s job=%s style=%s busy=%d%s%s\n", o.n[i].id, o.n[i].parent < 0 ? "-" : o.n[o.n[i].parent].id, o.n[i].label, o.n[i].job, o.n[i].style, o.n[i].busy, o.n[i].machine[0] ? " machine=" : "", o.n[i].machine);
     for (int i = 0; i < o.nl; i++) printf("LINK %s %s dotted\n", o.l[i].from, o.l[i].to);
     return 0;
 }
