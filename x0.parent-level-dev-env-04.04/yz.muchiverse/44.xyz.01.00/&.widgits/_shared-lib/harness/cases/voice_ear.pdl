@@ -32,11 +32,11 @@ RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hea
 EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
 EXPECT_HAS | chat.txt | JB: Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
 CASE | room-noise-after-the-voice
-# HAND: 1 s of a loud voice (about -21 dB), then 6 s of a hum about 26 dB under it but far above the first silence. The piece must end 0.7 s after the voice, not run to 14 s: one row, and the light is back to listening before the end.
+# HAND: 1 s of a loud voice (about -21 dB), then 6 s of a hum about 32 dB under it but far above the first silence. The piece must end 0.7 s after the voice, not run to 14 s: one row, and the light is back to listening before the end.
 SCRATCH |
 MKDIR | data
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
-RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anoisesrc=r=16000:a=0.0005:d=1.5 | -f | lavfi | -i | sine=f=300:r=16000:d=1 | -f | lavfi | -i | sine=f=200:r=16000:d=6,volume=0.05 | -filter_complex | [0][1][2]concat=n=3:v=0:a=1 | -ac | 1 | $T/hum.wav
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anoisesrc=r=16000:a=0.0005:d=1.5 | -f | lavfi | -i | sine=f=300:r=16000:d=1 | -f | lavfi | -i | sine=f=200:r=16000:d=6,volume=0.025 | -filter_complex | [0][1][2]concat=n=3:v=0:a=1 | -ac | 1 | $T/hum.wav
 WRITE | hear.sh | #!/bin/sh\necho 'One sentence.'\n
 RUN | chmod | +x | $T/hear.sh
 RUN | sh | -c | $T/ear run --file $T/hum.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 4.5; cat $T/ui.txt; ls $T/data/talking.txt 2>/dev/null \p wc -l; wait
