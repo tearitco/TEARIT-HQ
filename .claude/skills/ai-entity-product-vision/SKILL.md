@@ -18,3 +18,6 @@ description: Use BEFORE prioritising, scoring, designing or documenting anything
 6. Promotion of a trained pack stays human-reviewed. **Scope (owner, 2026-12-25): in-house value first, agents are the audience; the marketplace, terms and outside customers are LATER and outward, do not spend effort or words on them now. The "no PhD" claim is first tested by the owner and Claude on themselves.**
 
 **Update 2026-12-25 (later, owner):** entities are general AGENTS (Asa, Ava, terumon, clones: mined or traded) that either fight in a PvP army (chimochio and the AOW family) or do WORK (level building, game-dev homework, chat, marketing, content). Work mode is the same pipeline as our free workers: a task file, a judge, a ledger row per attempt. See section 1b of the book doc and step S8b.
+
+## The platform vision, in the owner's own words (2026-12-28)
+A voice-controlled game platform where players learn to manage AI agents by commanding monster armies: read `01-orientation/VISION-VOICE-CONTROLLED-GAME-PLATFORM-MONSTER-ARMIES-2026-12-28.md` in the HQ-IQ-BOOK.
