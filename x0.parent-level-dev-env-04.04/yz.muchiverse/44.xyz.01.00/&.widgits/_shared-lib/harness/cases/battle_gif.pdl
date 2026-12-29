@@ -1,0 +1,20 @@
+# battle_gif_op: two sheet characters, one attacks, transparent looping gif. Art here is made by ffmpeg (no asset files needed).
+RESULTS | ../results/battle_gif.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/battle_gif_op.c | g.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | g | g.c
+EXPECT_EXIT | 0 | builds-with-no-warnings
+RUN | ffmpeg | -nostdin | -v | error | -f | lavfi | -i | color=c=red:s=576x384,format=rgba | -frames:v | 1 | sheet.png
+RUN | ffmpeg | -nostdin | -v | error | -f | lavfi | -i | color=c=yellow:s=384x96,format=rgba | -frames:v | 1 | fx.png
+CASE | renders
+RUN | $T/g | sheet.png | 0 | sheet.png | 5 | fx.png | out.gif | 2
+EXPECT_EXIT | 0 | makes-a-gif
+RUN | ffprobe | -v | error | -show_entries | stream=width,height,pix_fmt | -of | csv=p=0 | out.gif
+EXPECT_OUT | 352,192,bgra | size-and-alpha
+CASE | refusals
+RUN | $T/g | sheet.png | 9 | sheet.png | 5 | fx.png | bad.gif
+EXPECT_EXIT | 2 | index-9-refused
+RUN | $T/g | g.c | 0 | sheet.png | 5 | fx.png | bad.gif
+EXPECT_EXIT | 2 | not-a-png-refused
