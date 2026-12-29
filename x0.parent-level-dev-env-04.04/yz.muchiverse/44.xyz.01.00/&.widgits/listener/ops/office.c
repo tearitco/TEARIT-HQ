@@ -214,6 +214,8 @@ static void office(void) {
     for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
     for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &rl[i], &mc[i], o.n[i].parent < 0);
     if (sign) for (i = 0; i < o.nn; i++) if (!strcmp(o.n[i].style, ob.sign_style)) { ofb_sign(&L.box[i]); break; }
+    memset(&of_cat_box, 0, sizeof of_cat_box);
+    for (i = 0; i < o.nn && !rv; i++) if (!strcmp(o.n[i].style, "cat")) { of_cat_box = L.box[i]; break; }
     if (rv) of_review_draw(rv, top);
     if (top) of_calendar_draw(&cal, cal_head);
     char tmp[PL + 96];

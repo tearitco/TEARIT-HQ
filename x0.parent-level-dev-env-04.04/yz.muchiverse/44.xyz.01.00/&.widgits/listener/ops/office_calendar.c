@@ -34,6 +34,21 @@ static void of_calendar_open(const char *folder) {
 }
 /* The window writes every click on its picture to <ui folder>/pieces/display/canvas_click.txt as "x y w h". A press is the first write after half a quiet
  * second (the rest are a drag). The click found there when the ear starts is an old one. */
+/* A click on Lloyd's desk shows the last file he named (<data>/cat-last.txt) selected in the file viewer; none yet = the Desktop's p folder. */
+static OlRect of_cat_box;
+static void of_cat_open(void) {
+    char p[PL + 32], file[PL] = "", dir[PL];
+    snprintf(p, sizeof p, "%s/cat-last.txt", g_data); FILE *f = fopen(p, "r");
+    if (f) { if (fgets(file, sizeof file, f)) file[strcspn(file, "\n")] = 0; fclose(f); }
+    if (file[0] != '/' || access(file, F_OK)) { snprintf(dir, sizeof dir, "%s/Desktop/p", getenv("HOME") ? getenv("HOME") : "."); of_calendar_open(dir); return; }
+    if (fork()) return;
+    setsid();
+    int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); }
+    for (int fd = 3; fd < 1024; fd++) close(fd);
+    execlp("nautilus", "nautilus", "--select", file, (char *)NULL);
+    char *slash = strrchr(file, '/'); if (slash > file) *slash = 0;      /* no nautilus: open the folder */
+    execlp("xdg-open", "xdg-open", file, (char *)NULL); _exit(127);
+}
 static void of_calendar_click(const char *ui_dir) {
     static struct timespec seen; static int ready; static double wrote = -1e9, opened = -1e9;
     char p[PL + 80], folder[PL]; struct stat st; int x, y, w, h; CcStatus c;
@@ -45,7 +60,10 @@ static void of_calendar_click(const char *ui_dir) {
     int got = fscanf(f, "%d %d %d %d", &x, &y, &w, &h); fclose(f); if (got != 4 || h < 1) return;      /* caught half written: read it again next time */
     seen = st.st_mtim;
     double t = now(); int press = t - wrote >= 0.5; wrote = t;
-    if (!press || t - opened < 2 || of_h < 1 || (long)y * of_h / h >= OC_H) return;
+    if (!press || t - opened < 2 || of_h < 1 || w < 1) return;
+    int px = (int)((long)x * of_w / w), py = (int)((long)y * of_h / h);
+    if (px >= of_cat_box.x && px < of_cat_box.x + of_cat_box.w && py >= of_cat_box.y && py < of_cat_box.y + of_cat_box.h) { opened = t; of_cat_open(); return; }
+    if (py >= OC_H) return;
     if (!of_calendar_status(&c) || !cc_dir(g_house, folder, sizeof folder)) return;      /* no calendar, no strip */
     opened = t; of_calendar_open(folder);
 }

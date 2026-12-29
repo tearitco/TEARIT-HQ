@@ -31,3 +31,4 @@ An order from Lucky or the duckling comes first, ahead of your own head's job li
 
 ## Flexible and modular (JB, 2026-12-29)
 When there is a design choice, make it an option or a data row, default as today, without asking. Permissions, publishing, deleting and spending still need his typed yes.
+- A file you report to JB always carries its full path; he uses these files elsewhere (skill file-cat).
