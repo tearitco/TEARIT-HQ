@@ -1,12 +1,16 @@
 # org.pdl - the org chart's data. Edit rows here to restyle or re-map; no C changes. Private pictures (@name) are <listener data>/sprites/name.png and are never copied into the house.
-# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below or side | in bottom bar
-STYLE | jb | @jb | - | green | below | no
-STYLE | boss | @boss | - | green | below | yes
-STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes
-STYLE | emma | @emma | - | plain | below | yes
-STYLE | emma-white | @emma | ffffff | plain | below | yes
-STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes
-STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes
+# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below or side | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
+STYLE | jb | @jb | - | green | below | no | master
+STYLE | boss | @boss | - | green | below | yes | master
+STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes | master
+STYLE | emma | @emma | - | plain | below | yes | slave
+STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
+STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes | master
+STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes | slave
+STYLE | clown | dir_characters/People2/169 | - | plain | below | yes | slave
+# ROLE | name | picture (a tile under &.widgits/palettes/sprites, - none), drawn in the top right corner of the desk
+ROLE | master | org/role-master
+ROLE | slave | pc/ITEMS/mcl_anvils/009
 # MACHINE | prefix (a job "prefix: ..." runs on that machine; the prefix is cut from the job) | badge picture (a tile under &.widgits/palettes/sprites, - none) | short text
 MACHINE | mac | emoji/009 | MAC
 MACHINE | jb | rmmv/SF_Inside_c/211 | JB

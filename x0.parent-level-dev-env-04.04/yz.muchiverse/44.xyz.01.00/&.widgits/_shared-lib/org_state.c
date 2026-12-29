@@ -1,6 +1,6 @@
 /* org_state.c - WHO IS IN THE ORGANISATION. Pure text-include (org_op, office.c). Derived, never stored:
  *   <house>/#.desktop/org_events.pdl      the ledger, written only by org_op: <epoch>|hire|id|label|job|under|style, |busy|id, |idle|id, |leave|id, |restyle|id|style, |link|from|to|dotted
- *   <house>/@.apps/org-chart/org.pdl      config: STYLE, MACHINE, BUSYFILE and MAP rows (no agent name is written in C)
+ *   <house>/@.apps/org-chart/org.pdl      config: STYLE, ROLE, MACHINE, BUSYFILE and MAP rows (no agent name is written in C)
  *   <house>/#.desktop/agents.txt          hand rows name|busy|job|under   (MAP rows say what each one is)
  *   <house>/#.desktop/agents_live.<pid>.txt   the same rows, one file per live cli-hq window
  * A ledger id is the authority for its label, job, parent and style; a legacy row with the same id only gives it its busy mark (until the ledger has a busy/idle row for it), and an id that left stays gone.
@@ -20,7 +20,8 @@
 typedef struct { char id[48], label[48], job[80], under[48], style[32]; int busy, gone, ledger, said /* the ledger has a busy/idle row */, parent /* index after org_derive, -1 = root */; long said_at; char machine[16] /* MACHINE prefix its job carried, "" = none */; } OrgNode;
 typedef struct { char from[48], to[48]; } OrgLink;
 typedef struct { OrgNode n[ORG_MAX]; int nn; OrgLink l[ORG_LINKS]; int nl; } Org;
-typedef struct { char name[32], art[64], band[8], frame[8]; int side, bar; } OrgStyle;
+typedef struct { char name[32], art[64], band[8], frame[8], role[16]; int side, bar; } OrgStyle;
+typedef struct { char art[64]; } OrgRole;
 typedef struct { char art[64], text[16]; } OrgMachine;
 
 static int org_split(char *s, char **f, int max) {      /* fields between bars, blanks around them cut */
@@ -62,13 +63,24 @@ static void org_read_ledger(Org *o, const char *house) {
 }
 
 static void org_conf_path(char *p, size_t cap, const char *house) { snprintf(p, cap, "%s/@.apps/org-chart/org.pdl", house); }
-/* STYLE | name | art | band rrggbb or - | frame green or plain | place below or side | bar yes or no */
+/* STYLE | name | art | band rrggbb or - | frame green or plain | place below or side | bar yes or no | role (a ROLE row name, - or absent none) */
 static int org_style(const char *house, const char *name, OrgStyle *s) {
-    char p[ORG_PATH], l[512], *f[8]; org_conf_path(p, sizeof p, house); memset(s, 0, sizeof *s); s->bar = 1;
+    char p[ORG_PATH], l[512], *f[9]; org_conf_path(p, sizeof p, house); memset(s, 0, sizeof *s); s->bar = 1;
     snprintf(s->name, sizeof s->name, "%s", name);
     FILE *fp = fopen(p, "r"); if (!fp) return 0;
-    while (fgets(l, sizeof l, fp)) if (org_split(l, f, 8) >= 7 && !strcmp(f[0], "STYLE") && !strcmp(f[1], name)) {
-        org_set(s->art, sizeof s->art, f[2]); org_set(s->band, sizeof s->band, f[3]); org_set(s->frame, sizeof s->frame, f[4]); s->side = !strcmp(f[5], "side"); s->bar = strcmp(f[6], "no") != 0;
+    while (fgets(l, sizeof l, fp)) { int k = org_split(l, f, 9); if (k >= 7 && !strcmp(f[0], "STYLE") && !strcmp(f[1], name)) {
+        org_set(s->art, sizeof s->art, f[2]); org_set(s->band, sizeof s->band, f[3]); org_set(s->frame, sizeof s->frame, f[4]); s->side = !strcmp(f[5], "side"); s->bar = strcmp(f[6], "no") != 0; if (k > 7) org_set(s->role, sizeof s->role, f[7]);
+        fclose(fp); return 1;
+    } }
+    fclose(fp); return 0;
+}
+
+/* ROLE | name | picture under &.widgits/palettes/sprites, - none */
+static inline int org_role(const char *house, const char *name, OrgRole *r) {
+    char p[ORG_PATH], l[512], *f[4]; org_conf_path(p, sizeof p, house); memset(r, 0, sizeof *r);
+    FILE *fp = fopen(p, "r"); if (!fp) return 0;
+    while (fgets(l, sizeof l, fp)) if (org_split(l, f, 4) >= 3 && !strcmp(f[0], "ROLE") && !strcmp(f[1], name)) {
+        org_set(r->art, sizeof r->art, f[2]);
         fclose(fp); return 1;
     }
     fclose(fp); return 0;

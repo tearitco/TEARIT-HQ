@@ -2,6 +2,7 @@
  * Nothing here says WHO is on the team or HOW they look: _shared-lib/org_state.c derives the team (the org_op ledger, agents.txt, cli-hq's live files; styles and row mapping in @.apps/org-chart/org.pdl),
  * _shared-lib/org_layout.c places it (any depth, any width, wrapped to the window), this file draws it. A new hire, a new style or a new manager needs no change here.
  * A desk whose agent runs on another machine (org.pdl MACHINE rows) wears a small badge, picture and short text; the bottom bar, text only, puts the short text after the name.
+ * A desk whose style has a role (org.pdl STYLE last column + ROLE rows) wears that role's small picture in the top right corner; the machine badge keeps the top left.
  * Art: a style is a private PNG (<data>/sprites/<name>.png, never copied into the house) or one of the house's RPG Maker tiles under &.widgits/palettes/sprites/rmmv (sprite.csv of r,g,b,a rows). A missing picture is simply not drawn.
  * Included by voice_ear.c. The picture is <data>/sprites/office.raw (rgba, size of the window's canvas as the renderer reports it) + office.receipt.txt, shown by the <canvas> element; the raw stays
  * out of the house because it holds the private art. It is redrawn only when its signature changes: every dot frame while somebody is busy, never while the office is idle. Every write is temp + rename. */
@@ -115,7 +116,7 @@ static void of_own(const char *who, const char *band, int x, int y, int u) {
         const unsigned char *s = px + 4 * (j * u + i); if (s[3] < 128 || x + i < 0 || y + j < 0 || x + i >= of_w || y + j >= of_h) continue;
         unsigned char *q = of_px + 4 * ((size_t)(y + j) * of_w + x + i); q[0] = s[0]; q[1] = s[1]; q[2] = s[2]; q[3] = 255; }
 }
-static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, const OrgMachine *mc, int top) {
+static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, const OrgRole *rl, const OrgMachine *mc, int top) {
     int x = r->x, y = r->y, bw = r->w, bh = r->h, cx = x + bw / 2, lh = 7 * ts + 4, green = !strcmp(st->frame, "green");
     of_rect(x, y, bw, bh, a->busy ? 0xffd866 : green ? 0x7ee787 : 0x8a6d4b);
     of_rect(x + 3, y + 3, bw - 6, bh - 6, green ? 0x1d4a30 : 0x3b2f22);
@@ -131,6 +132,11 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
         if (mc->art[0]) of_sprite(mc->art, x + 4 + (gw - s) / 2, y + 4, s, s);
         if (tw) of_text(mc->text, x + 4 + gw / 2, y + 5 + ph, gw, 1, 0x101010);
     }
+    if (rl->art[0]) {      /* the role badge, top right corner */
+        int s = u / 3 > 32 ? 32 : u / 3 < 10 ? 10 : u / 3;
+        of_rect(x + bw - 5 - s, y + 3, s + 2, s + 2, 0xc9d6ea);
+        of_sprite(rl->art, x + bw - 4 - s, y + 4, s, s);
+    }
     char line[12][32]; int n = of_lines(a, (bw - 6 + ts) / (6 * ts), line);
     int band = y + 64 * u / 48; of_rect(x + 3, band, bw - 6, bh - 3 - (band - y), 0x101010);
     for (int i = 0; i < n; i++) { char *m = strchr(line[i], 1); if (m) for (const char *d = of_dots[of_frame()]; *m == 1; m++, d++) *m = *d; }
@@ -139,7 +145,7 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
 #define OF_LINE 0xc9b28a
 static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h * 33 + (unsigned char)*s++; return h * 33 + '|'; }
 static void office(void) {
-    static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgLayout L;
+    static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
@@ -150,6 +156,8 @@ static void office(void) {
         const OrgNode *a = &o.n[i]; org_style(g_house, a->style, &st[i]); side[i] = (unsigned char)st[i].side;
         shape = of_hash(of_hash(of_hash(of_hash(shape, a->id), a->label), a->job), a->style);
         shape = of_hash(of_hash(of_hash(shape, st[i].art), st[i].band), st[i].frame);
+        memset(&rl[i], 0, sizeof rl[i]); if (st[i].role[0]) org_role(g_house, st[i].role, &rl[i]);
+        shape = of_hash(shape, rl[i].art);      /* a flipped role redraws an idle office */
         memset(&mc[i], 0, sizeof mc[i]); if (a->machine[0]) org_machine(g_house, a->machine, &mc[i]);
         shape = of_hash(of_hash(shape, mc[i].art), mc[i].text);
         shape = shape * 33 + (unsigned long)a->busy + 2UL * side[i] + 4UL * (unsigned long)(a->parent + 1); working |= a->busy;
@@ -166,7 +174,7 @@ static void office(void) {
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
     for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
-    for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &mc[i], o.n[i].parent < 0);
+    for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &rl[i], &mc[i], o.n[i].parent < 0);
     char tmp[PL + 96];
     snprintf(tmp, sizeof tmp, "%s/sprites/office.receipt.t", g_data); f = fopen(tmp, "w"); if (!f) return;
     fprintf(f, "frame_w=%d\nframe_h=%d\n", W, H); fclose(f);
