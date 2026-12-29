@@ -62,6 +62,9 @@ if [ -n "$pids" ]; then
     fi
 fi
 
+# `run <file>` opens that video; plain `run` opens the sample.
+mkdir -p "$SCRIPT_DIR/state"; rm -f "$SCRIPT_DIR/state/open.txt"
+if [ -n "${2:-}" ] && [ -r "$2" ]; then readlink -f "$2" > "$SCRIPT_DIR/state/open.txt"; fi
 LOG="/tmp/media-vid-hq-pal.log"
 setsid nohup "$BIN" "$HOUSE_ROOT" "$XHTPM" >"$LOG" 2>&1 < /dev/null &
 disown 2>/dev/null || true

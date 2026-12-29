@@ -15,7 +15,7 @@
 #define PW 320
 #define PH 180
 #define PX_PER_SEC 60
-#define DUR 10.0f
+static float DUR = 10.0f;   /* the sample clip; an opened file sets its own length */
 
 static char pkg_dir[PL];
 static char house_root[PL];
@@ -118,6 +118,17 @@ static int pdl_source_value(const char *pdl_name, const char *key, char *out, si
     return ok;
 }
 
+/* 2026-12-29 (JB: "launch it in house video editor"): `button.sh run <file>` leaves the path in state/open.txt; that clip is loaded instead of the sample. */
+static int opened_file(char *out, size_t cap){
+    char p[PL]; snprintf(p,sizeof(p),"%s/state/open.txt",pkg_dir); FILE *f=fopen(p,"r"); if(!f) return 0;
+    char line[PL]; int ok = fgets(line,sizeof(line),f)!=NULL; fclose(f); if(!ok) return 0;
+    line[strcspn(line,"\r\n")]=0; if(line[0]!='/' || strpbrk(line,"\"'`$\\") || access(line,R_OK)!=0) return 0;   /* goes into a shell command below */
+    snprintf(out,cap,"%s",line);
+    char cmd[PL+128]; snprintf(cmd,sizeof(cmd),"ffprobe -v error -show_entries format=duration -of csv=p=0 \"%s\"",line);
+    FILE *pr=popen(cmd,"r"); float d=0; if(pr){ if(fscanf(pr,"%f",&d)==1 && d>0.5f) DUR=d; pclose(pr); }
+    return 1;
+}
+
 static void demo(void){
     memset(cl,0,sizeof(cl)); n_cl=1; sel=0; playhead=0; playing=0;
     poster_ok=0; last_decode=-99;
@@ -125,6 +136,11 @@ static void demo(void){
     cl[0].r=80; cl[0].g=140; cl[0].b=200;
     snprintf(cl[0].name,sizeof(cl[0].name),"sample-10s");
     cl[0].path[0]=0;
+    if(opened_file(cl[0].path, sizeof(cl[0].path))){
+        const char *b=strrchr(cl[0].path,'/'); snprintf(cl[0].name,sizeof(cl[0].name),"%s",b?b+1:cl[0].path); cl[0].t1=DUR;
+        decode_poster(&cl[0], 0, 1);
+        snprintf(g_msg,sizeof(g_msg), poster_ok ? "loaded %.80s" : "ffmpeg poster failed for %.60s", cl[0].name); dirty=1; return;
+    }
     if(pdl_source_value("VIDEO-ASSET-SOURCE-LOCATION.pdl", "sample_mp4",
                         cl[0].path, sizeof(cl[0].path))){
         if(access(cl[0].path, R_OK) != 0) cl[0].path[0] = 0;
