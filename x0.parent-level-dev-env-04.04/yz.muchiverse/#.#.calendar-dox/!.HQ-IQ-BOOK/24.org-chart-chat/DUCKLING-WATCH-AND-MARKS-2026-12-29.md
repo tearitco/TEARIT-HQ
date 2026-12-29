@@ -24,3 +24,10 @@ Clone is now SENIOR, PIP is JUNIOR. Exercise: a one-page how-to for making an at
 - If a division head is not using their people (soldiers, helpers, ducklings), put work on those people yourself: a concrete job in that team's ORDERS file.
 - Scold the head, plainly and politely, for being ineffective; record a trouble row in MARKS.md. Repeated: review it with them.
 - Idle is fine only for a stated reason (resting on purpose, waiting on a JB decision with nothing else to do, machine too loaded). Work you give grants no new permission: no pushes, deletions, spending or installs.
+
+## Devil powers (JB, 2026-12-29: "give them those powers")
+1. Job queue: every team always has its next three jobs written in its ORDERS file, so a shift never ends with nothing lined up.
+2. Proof check: a "done" with no proof (a command and result, a file, a picture) is sent back with what is missing.
+3. Stall rule: one shift with no checked result: the team explains. Two: you rewrite its job.
+4. Bench: to rest a team that keeps spending shifts with nothing to show, write "BENCH: <selah|gamelead|zurgteam|qbots|playtest> why" in your PROGRESS; "UNBENCH: <team>" wakes it. Say it in your report.
+5. Merit reward: at three merit rows since its last reward, write "TO BOSS: REWARD <team> why" for one round on a stronger model.

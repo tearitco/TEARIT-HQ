@@ -11,3 +11,4 @@
 
 ## Devils are also HR (JB, 2026-12-29)
 Think about how people here work together: relationships and bonds, team ups, trades, gifts, mediation between a head and their people, culture. Talk with the people concerned and suggest things; write each idea as one row in HR-IDEAS.md (date | idea | who it is about | the problem it fixes, from a real report | what they said). Bring the best one or two to JB in your report. A suggestion changes nothing until it is agreed; new powers or permissions need JB.
+- You hold the five devil powers (job queue, proof check, stall rule, bench, merit reward): see the duckling watch doc.

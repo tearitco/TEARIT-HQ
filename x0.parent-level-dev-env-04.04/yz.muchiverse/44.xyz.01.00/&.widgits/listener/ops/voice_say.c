@@ -129,7 +129,7 @@ static void chime(const char *dd, const char *player, const char *name) { char p
     if (!p[0]) snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name); if (access(p, R_OK) != 0) return; char *a[] = { (char *)player, p, NULL }; run_to(NULL, a); }
 /* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
  * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
-#define PARTS 8
+#define PARTS 4   /* 2026-12-29: 8 sentences made at once starved the voice server: long answers had silent holes and seemed cut off */
 static int fast(const char *self, const char *text, const char *voice, const char *dd, const char *tts, const char *player, const char *remote, int local, int lead, int vol) {
     char part[PARTS][2100], w[PARTS][PL], mark[PL], lock[PL], led[PL], ls[16]; pid_t kid[PARTS]; int n = 0, i, bad = 0, lfd; const char *p = text, *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
     struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -148,7 +148,9 @@ static int fast(const char *self, const char *text, const char *voice, const cha
     lfd = open(lock, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); for (i = 0; lfd >= 0 && flock(lfd, LOCK_EX | LOCK_NB) != 0 && i < 900; i++) usleep(100000);
     int mine = lfd >= 0 && i < 900; long ms = 0;
     for (i = 0; i < n; i++) {
-        int st = 1; if (kid[i] < 0 || waitpid(kid[i], &st, 0) < 0 || st != 0) { bad++; unlink(w[i]); continue; }
+        int st = 1; pid_t got = kid[i] < 0 ? -1 : waitpid(kid[i], &st, WNOHANG);
+        if (got == 0) { if (mine && i) unlink(mark); got = waitpid(kid[i], &st, 0); }   /* silent while the next sentence is still being made: do not say "talking" */
+        if (got <= 0 || st != 0) { bad++; unlink(w[i]); continue; }
         if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
         if (mine && !i) {
             int talked = wait_turn(dd);
@@ -159,7 +161,7 @@ static int fast(const char *self, const char *text, const char *voice, const cha
         unlink(w[i]);
     }
     if (mine) { chime(dd, player, "your_turn"); unlink(mark); }
-    { FILE *f = fopen(led, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | fast %d\n", (long)time(NULL), voice, strlen(text), ms, n); fclose(f); } }
+    { FILE *f = fopen(led, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | fast %d failed %d\n", (long)time(NULL), voice, strlen(text), ms, n, bad); fclose(f); } }
     if (!mine) return 4;
     printf("%s\n", text); return bad ? 1 : 0;
 }
