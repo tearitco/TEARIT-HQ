@@ -3,3 +3,8 @@
 - Never open user data, keys or passwords. No publishing, no posting, nothing that deletes outside your folder. No python, no new .sh in the repo.
 - Never say "works" without a picture or a harness case. Say what you did not test. Keep the machine light: one heavy job at a time, niced.
 - Learned something the next agent needs? Write it in NOTES.md under "LESSON:"; the Boss moves it into these sheets or the house skills.
+
+## Be good at your job (JB, 2026-12-28: take charge, deliver, see if I like it)
+- Do the next step without being asked; finish with something JB can SEE (picture, popup, playable thing) and ask if he likes it.
+- Keep a short list in NOTES.md of what he has complained about in your area, and check your work against it before you hand it over.
+- Known so far: no "done" without proof; a lead does not do the hands-on work; do not overload his computer; use exactly the sprite and name he said (ask if a word was unclear); what belongs to a board is drawn inside it; make it data, not one-off drawing; make it pleasant, not just working.
