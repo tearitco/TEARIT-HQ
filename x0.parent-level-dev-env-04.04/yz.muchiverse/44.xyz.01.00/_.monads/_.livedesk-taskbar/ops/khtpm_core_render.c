@@ -10732,6 +10732,36 @@ static void switch_page(const char *name) {
 /* Standard install locations, in preference order. Deliberately a short
  * fixed list rather than a PATH probe: PATH on this host is not
  * something a renderer should depend on, and Get-Command sh fails here. */
+/* A shell started by CreateProcessW does not add its own folder to PATH, so
+ * a script it runs finds no sed, tr or mkdir, and a text box's script stops
+ * before it writes what was typed. Put the shell's folder first on this
+ * process's PATH; the children inherit it. Does nothing if already there. */
+static void kh_win_path_add_shell_dir(const char *sh) {
+    static int done = 0;
+    if (done) return;
+    done = 1;
+    char dir[MAX_PATH];
+    snprintf(dir, sizeof(dir), "%s", sh);
+    for (char *p = dir; *p; p++) if (*p == '/') *p = '\\';
+    char *slash = strrchr(dir, '\\');
+    if (!slash) return;
+    *slash = '\0';
+
+    static char old[32768], both[32768 + MAX_PATH + 1];
+    DWORD got = GetEnvironmentVariableA("PATH", old, sizeof(old));
+    if (got >= sizeof(old)) return;
+    if (!got) old[0] = '\0';
+    size_t len = strlen(dir);
+    for (const char *s = old; *s; ) {
+        const char *e = strchr(s, ';');
+        if (!e) e = s + strlen(s);
+        if ((size_t)(e - s) == len && !_strnicmp(s, dir, len)) return;
+        s = *e ? e + 1 : e;
+    }
+    snprintf(both, sizeof(both), "%s;%s", dir, old);
+    SetEnvironmentVariableA("PATH", both);
+}
+
 static const char *kh_find_posix_shell(void) {
     static const char *cands[] = {
         "C:/msys64/usr/bin/sh.exe",
@@ -10741,8 +10771,10 @@ static const char *kh_find_posix_shell(void) {
         NULL
     };
     for (int i = 0; cands[i]; i++)
-        if (GetFileAttributesA(cands[i]) != INVALID_FILE_ATTRIBUTES)
+        if (GetFileAttributesA(cands[i]) != INVALID_FILE_ATTRIBUTES) {
+            kh_win_path_add_shell_dir(cands[i]);
             return cands[i];
+        }
     return NULL;
 }
 
