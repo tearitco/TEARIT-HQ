@@ -23,3 +23,4 @@ description: Use BEFORE connecting to, testing on, or handing work to the owner'
 - Rule: capture, OPEN it, then act; capture again and OPEN it. Never click a position you have not just seen.
 - Another Claude (desktop app) may be working there. The owner allowed (2026-12-29, typed) the Boss and Selah to click **Allow** on its computer-use / screen-takeover box; never on Windows security or admin prompts. While it says it has the screen, keep hands off and open no windows.
 - Close our own test windows afterwards: they cover its work and the reference game.
+- A box that says **Full access** (change or delete files, up to 24 hours) is bigger than screen takeover: do not click it on the general permission; tell the owner what it says and get his typed yes for that box.
