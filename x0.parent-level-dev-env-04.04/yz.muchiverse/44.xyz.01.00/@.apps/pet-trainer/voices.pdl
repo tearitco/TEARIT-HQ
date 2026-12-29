@@ -82,3 +82,8 @@ KMAP | maxine-kid | bf_lily | en-gb
 FX | maxine-kid | say | formant=2.5 pitch=4
 KMAP | rahweh-kid | bm_fable | en-gb
 FX | rahweh-kid | say | formant=4 pitch=6
+# 2026-12-29 (JB): Lucky (smooth, a bit showy) and the duckling (small and squeaky).
+KMAP | lucky-voice | am_puck | en-us
+FX | lucky-voice | say | formant=0.5 pitch=1
+KMAP | duckling-voice | af_nicole | en-us
+FX | duckling-voice | say | formant=4 pitch=7
