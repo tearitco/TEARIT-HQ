@@ -1,4 +1,4 @@
-RUN | 2026-12-28 16:26 | state=all | actions=294
+RUN | 2026-12-28 19:01 | state=all | actions=298
 REACHED | fresh | companies=66 next=66 month=0 cash=1000000 debt=0 worth=1000000 pick=NIMB price=2450 held=0 paid=0 day=0 report=none prepaid=0 db=63 short=0 cocash=260000 shares=1000  
 TEST | fresh | report-file | OK | NEW 66  REPORT file  EVENTS 1  
 TEST | fresh | size | OK | NEW 66  SIZE 1  EVENTS 1  
@@ -28,7 +28,7 @@ TEST | fresh | save | OK | NEW 66  SAVED 1  EVENTS 1
 TEST | fresh | report-saveas | OK | NEW 66  REPORT saveas  EVENTS 1  
 TEST | fresh | report-quit | OK | NEW 66  REPORT quit  EVENTS 1  
 TEST | fresh | report-off | OK | NEW 66  REPORT off  EVENTS 1  
-TEST | fresh | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | fresh | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | fresh | saveas-1 | OK | NEW 66  SAVED 1  EVENTS 1  
 TEST | fresh | saveas-50 | OK | NEW 66  SAVED 50  EVENTS 1  
 TEST | fresh | load-1 | OK | NEW 66  LOADED 1  
@@ -113,12 +113,16 @@ TEST | fresh | ask-buy-10 | OK | NEW 66  REPORT askb10  EVENTS 1
 TEST | fresh | ask-buy-25 | OK | NEW 66  REPORT askb25  EVENTS 1  
 TEST | fresh | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | fresh | ask-buy-0 | OK | NEW 66  REPORT askb0  EVENTS 1  
+TEST | fresh | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | fresh | borrow-25 | OK | NEW 66  BORROW 250000  EVENTS 1  
 TEST | fresh | borrow-50 | OK | NEW 66  BORROW 500000  EVENTS 1  
 TEST | fresh | borrow-100 | OK | NEW 66  BORROW 1000000  EVENTS 1  
+TEST | fresh | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | fresh | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | fresh | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | fresh | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | fresh | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | fresh | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | fresh | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | fresh | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | fresh | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -323,7 +327,7 @@ TEST | control | save | OK | SAVED 50
 TEST | control | report-saveas | OK | REPORT saveas  
 TEST | control | report-quit | OK | REPORT quit  
 TEST | control | report-off | OK | REPORT off  
-TEST | control | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | control | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | control | saveas-1 | OK | SAVED 1  
 TEST | control | saveas-50 | OK | SAVED 50  
 TEST | control | load-1 | OK | LOADED 1  
@@ -408,12 +412,16 @@ TEST | control | ask-buy-10 | OK | REPORT askb10
 TEST | control | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | control | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | control | ask-buy-0 | OK | REPORT askb0  
+TEST | control | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | control | borrow-25 | OK | BORROW 248775  
 TEST | control | borrow-50 | OK | BORROW 497550  
 TEST | control | borrow-100 | OK | BORROW 995100  
+TEST | control | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | control | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | control | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | control | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | control | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | control | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | control | ask-sell-25 | OK | SELL NIMB 50 2450  
 TEST | control | ask-sell-50 | OK | REPORT asks50  
 TEST | control | ask-sell-100 | OK | REPORT asks100  
@@ -618,7 +626,7 @@ TEST | month3 | save | OK | SAVED 50
 TEST | month3 | report-saveas | OK | REPORT saveas  
 TEST | month3 | report-quit | OK | REPORT quit  
 TEST | month3 | report-off | OK | REPORT off  
-TEST | month3 | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | month3 | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | month3 | saveas-1 | OK | SAVED 1  
 TEST | month3 | saveas-50 | OK | SAVED 50  
 TEST | month3 | load-1 | OK | LOADED 1  
@@ -703,12 +711,16 @@ TEST | month3 | ask-buy-10 | OK | REPORT askb10
 TEST | month3 | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | month3 | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | month3 | ask-buy-0 | OK | REPORT askb0  
+TEST | month3 | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | month3 | borrow-25 | OK | BORROW 251025  
 TEST | month3 | borrow-50 | OK | BORROW 502050  
 TEST | month3 | borrow-100 | OK | BORROW 1004100  
+TEST | month3 | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | month3 | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | month3 | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | month3 | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | month3 | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | month3 | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | month3 | ask-sell-25 | OK | SELL NIMB 50 2495  
 TEST | month3 | ask-sell-50 | OK | REPORT asks50  
 TEST | month3 | ask-sell-100 | OK | REPORT asks100  
@@ -913,7 +925,7 @@ TEST | quarter | save | OK | SAVED 50
 TEST | quarter | report-saveas | OK | REPORT saveas  
 TEST | quarter | report-quit | OK | REPORT quit  
 TEST | quarter | report-off | OK | REPORT off  
-TEST | quarter | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | quarter | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | quarter | saveas-1 | OK | SAVED 1  
 TEST | quarter | saveas-50 | OK | SAVED 50  
 TEST | quarter | load-1 | OK | LOADED 1  
@@ -998,12 +1010,16 @@ TEST | quarter | ask-buy-10 | OK | REPORT askb10
 TEST | quarter | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | quarter | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | quarter | ask-buy-0 | OK | REPORT askb0  
+TEST | quarter | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | quarter | borrow-25 | OK | BORROW 253990  
 TEST | quarter | borrow-50 | OK | BORROW 507980  
 TEST | quarter | borrow-100 | OK | BORROW 1015961  
+TEST | quarter | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | quarter | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | quarter | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | quarter | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | quarter | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | quarter | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | quarter | ask-sell-25 | OK | SELL NIMB 50 2620  
 TEST | quarter | ask-sell-50 | OK | REPORT asks50  
 TEST | quarter | ask-sell-100 | OK | REPORT asks100  
@@ -1208,7 +1224,7 @@ TEST | longrun | save | OK | SAVED 50
 TEST | longrun | report-saveas | OK | REPORT saveas  
 TEST | longrun | report-quit | OK | REPORT quit  
 TEST | longrun | report-off | OK | REPORT off  
-TEST | longrun | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | longrun | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | longrun | saveas-1 | OK | SAVED 1  
 TEST | longrun | saveas-50 | OK | SAVED 50  
 TEST | longrun | load-1 | OK | LOADED 1  
@@ -1293,12 +1309,16 @@ TEST | longrun | ask-buy-10 | OK | REPORT askb10
 TEST | longrun | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | longrun | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | longrun | ask-buy-0 | OK | REPORT askb0  
+TEST | longrun | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | longrun | borrow-25 | OK | BORROW 250580  
 TEST | longrun | borrow-50 | OK | BORROW 501161  
 TEST | longrun | borrow-100 | OK | BORROW 1002322  
+TEST | longrun | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | longrun | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | longrun | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | longrun | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | longrun | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | longrun | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | longrun | ask-sell-25 | OK | SELL NIMB 50 2546  
 TEST | longrun | ask-sell-50 | OK | REPORT asks50  
 TEST | longrun | ask-sell-100 | OK | REPORT asks100  
@@ -1503,7 +1523,7 @@ TEST | debt | save | OK | SAVED 50
 TEST | debt | report-saveas | OK | REPORT saveas  
 TEST | debt | report-quit | OK | REPORT quit  
 TEST | debt | report-off | OK | REPORT off  
-TEST | debt | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | debt | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | debt | saveas-1 | OK | SAVED 1  
 TEST | debt | saveas-50 | OK | SAVED 50  
 TEST | debt | load-1 | OK | LOADED 1  
@@ -1588,12 +1608,16 @@ TEST | debt | ask-buy-10 | OK | REPORT askb10
 TEST | debt | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | debt | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | debt | ask-buy-0 | OK | REPORT askb0  
+TEST | debt | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | debt | borrow-25 | OK | BORROW 122672  
 TEST | debt | borrow-50 | OK | BORROW 245345  
 TEST | debt | borrow-100 | OK | BORROW 490690  
+TEST | debt | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | debt | repay-25 | OK | REPAY 100000  
 TEST | debt | repay-50 | OK | REPAY 200000  
 TEST | debt | repay-100 | OK | REPAY 400000  
+TEST | debt | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | debt | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | debt | ask-sell-25 | OK | REPORT asks25  
 TEST | debt | ask-sell-50 | OK | REPORT asks50  
 TEST | debt | ask-sell-100 | OK | REPORT asks100  
@@ -1798,7 +1822,7 @@ TEST | bank | save | OK | SAVED 50
 TEST | bank | report-saveas | OK | REPORT saveas  
 TEST | bank | report-quit | OK | REPORT quit  
 TEST | bank | report-off | OK | REPORT off  
-TEST | bank | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | bank | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | bank | saveas-1 | OK | SAVED 1  
 TEST | bank | saveas-50 | OK | SAVED 50  
 TEST | bank | load-1 | OK | LOADED 1  
@@ -1883,12 +1907,16 @@ TEST | bank | ask-buy-10 | OK | REPORT askb10
 TEST | bank | ask-buy-25 | OK | REPORT askb25  
 TEST | bank | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | bank | ask-buy-0 | OK | REPORT askb0  
+TEST | bank | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | bank | borrow-25 | OK | BORROW 248975  
 TEST | bank | borrow-50 | OK | BORROW 497950  
 TEST | bank | borrow-100 | OK | BORROW 995900  
+TEST | bank | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | bank | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | bank | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | bank | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | bank | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | bank | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | bank | ask-sell-25 | OK | SELL HOLW 50 2050  
 TEST | bank | ask-sell-50 | OK | REPORT asks50  
 TEST | bank | ask-sell-100 | OK | REPORT asks100  
@@ -2093,7 +2121,7 @@ TEST | insurer | save | OK | SAVED 50
 TEST | insurer | report-saveas | OK | REPORT saveas  
 TEST | insurer | report-quit | OK | REPORT quit  
 TEST | insurer | report-off | OK | REPORT off  
-TEST | insurer | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | insurer | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | insurer | saveas-1 | OK | SAVED 1  
 TEST | insurer | saveas-50 | OK | SAVED 50  
 TEST | insurer | load-1 | OK | LOADED 1  
@@ -2178,12 +2206,16 @@ TEST | insurer | ask-buy-10 | REFUSED | dsr_op: Not enough cash for that buy.
 TEST | insurer | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | insurer | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | insurer | ask-buy-0 | OK | REPORT askb0  
+TEST | insurer | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | insurer | borrow-25 | OK | BORROW 248350  
 TEST | insurer | borrow-50 | OK | BORROW 496700  
 TEST | insurer | borrow-100 | OK | BORROW 993400  
+TEST | insurer | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | insurer | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | insurer | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | insurer | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | insurer | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | insurer | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | insurer | ask-sell-25 | OK | SELL BRAM 50 3300  
 TEST | insurer | ask-sell-50 | OK | REPORT asks50  
 TEST | insurer | ask-sell-100 | OK | REPORT asks100  
@@ -2388,7 +2420,7 @@ TEST | second | save | OK | SAVED 50
 TEST | second | report-saveas | OK | REPORT saveas  
 TEST | second | report-quit | OK | REPORT quit  
 TEST | second | report-off | OK | REPORT off  
-TEST | second | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | second | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | second | saveas-1 | OK | SAVED 1  
 TEST | second | saveas-50 | OK | SAVED 50  
 TEST | second | load-1 | OK | LOADED 1  
@@ -2473,12 +2505,16 @@ TEST | second | ask-buy-10 | OK | REPORT askb10
 TEST | second | ask-buy-25 | OK | REPORT askb25  
 TEST | second | ask-buy-50 | OK | REPORT askb50  
 TEST | second | ask-buy-0 | OK | REPORT askb0  
+TEST | second | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | second | borrow-25 | OK | BORROW 248775  
 TEST | second | borrow-50 | OK | BORROW 497550  
 TEST | second | borrow-100 | OK | BORROW 995100  
+TEST | second | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | second | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | second | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | second | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | second | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | second | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | second | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | second | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | second | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -2683,7 +2719,7 @@ TEST | broke | save | OK | SAVED 50
 TEST | broke | report-saveas | OK | REPORT saveas  
 TEST | broke | report-quit | OK | REPORT quit  
 TEST | broke | report-off | OK | REPORT off  
-TEST | broke | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | broke | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | broke | saveas-1 | OK | SAVED 1  
 TEST | broke | saveas-50 | OK | SAVED 50  
 TEST | broke | load-1 | OK | LOADED 1  
@@ -2768,12 +2804,16 @@ TEST | broke | ask-buy-10 | REFUSED | dsr_op: Not enough cash for that buy.
 TEST | broke | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | broke | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | broke | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | broke | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | broke | borrow-25 | REFUSED | dsr_op: The bank will not lend more against your worth.  
 TEST | broke | borrow-50 | REFUSED | dsr_op: The bank will not lend more against your worth.  
 TEST | broke | borrow-100 | REFUSED | dsr_op: The bank will not lend more against your worth.  
+TEST | broke | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | broke | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | broke | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | broke | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | broke | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | broke | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | broke | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | broke | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | broke | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -2978,7 +3018,7 @@ TEST | rich | save | OK | SAVED 50
 TEST | rich | report-saveas | OK | REPORT saveas  
 TEST | rich | report-quit | OK | REPORT quit  
 TEST | rich | report-off | OK | REPORT off  
-TEST | rich | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | rich | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | rich | saveas-1 | OK | SAVED 1  
 TEST | rich | saveas-50 | OK | SAVED 50  
 TEST | rich | load-1 | OK | LOADED 1  
@@ -3063,12 +3103,16 @@ TEST | rich | ask-buy-10 | OK | REPORT askb10
 TEST | rich | ask-buy-25 | OK | REPORT askb25  
 TEST | rich | ask-buy-50 | OK | REPORT askb50  
 TEST | rich | ask-buy-0 | OK | REPORT askb0  
+TEST | rich | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | rich | borrow-25 | OK | BORROW 124999312  
 TEST | rich | borrow-50 | OK | BORROW 249998625  
 TEST | rich | borrow-100 | OK | BORROW 499997250  
+TEST | rich | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | rich | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | rich | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | rich | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | rich | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | rich | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | rich | ask-sell-25 | OK | REPORT asks25  
 TEST | rich | ask-sell-50 | OK | REPORT asks50  
 TEST | rich | ask-sell-100 | OK | REPORT asks100  
@@ -3273,7 +3317,7 @@ TEST | wholly | save | OK | SAVED 50
 TEST | wholly | report-saveas | OK | REPORT saveas  
 TEST | wholly | report-quit | OK | REPORT quit  
 TEST | wholly | report-off | OK | REPORT off  
-TEST | wholly | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | wholly | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | wholly | saveas-1 | OK | SAVED 1  
 TEST | wholly | saveas-50 | OK | SAVED 50  
 TEST | wholly | load-1 | OK | LOADED 1  
@@ -3358,12 +3402,16 @@ TEST | wholly | ask-buy-10 | REFUSED | dsr_op: No shares are on offer.
 TEST | wholly | ask-buy-25 | REFUSED | dsr_op: No shares are on offer.  
 TEST | wholly | ask-buy-50 | REFUSED | dsr_op: No shares are on offer.  
 TEST | wholly | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | wholly | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | wholly | borrow-25 | OK | BORROW 124995476  
 TEST | wholly | borrow-50 | OK | BORROW 249990952  
 TEST | wholly | borrow-100 | OK | BORROW 499981905  
+TEST | wholly | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | wholly | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | wholly | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | wholly | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | wholly | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | wholly | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | wholly | ask-sell-25 | OK | REPORT asks25  
 TEST | wholly | ask-sell-50 | OK | REPORT asks50  
 TEST | wholly | ask-sell-100 | OK | REPORT asks100  
@@ -3568,7 +3616,7 @@ TEST | subsidiary | save | OK | SAVED 50
 TEST | subsidiary | report-saveas | OK | REPORT saveas  
 TEST | subsidiary | report-quit | OK | REPORT quit  
 TEST | subsidiary | report-off | OK | REPORT off  
-TEST | subsidiary | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | subsidiary | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | subsidiary | saveas-1 | OK | SAVED 1  
 TEST | subsidiary | saveas-50 | OK | SAVED 50  
 TEST | subsidiary | load-1 | OK | LOADED 1  
@@ -3653,12 +3701,16 @@ TEST | subsidiary | ask-buy-10 | OK | REPORT askb10
 TEST | subsidiary | ask-buy-25 | OK | REPORT askb25  
 TEST | subsidiary | ask-buy-50 | OK | REPORT askb50  
 TEST | subsidiary | ask-buy-0 | OK | REPORT askb0  
+TEST | subsidiary | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | subsidiary | borrow-25 | OK | BORROW 124502226  
 TEST | subsidiary | borrow-50 | OK | BORROW 249004452  
 TEST | subsidiary | borrow-100 | OK | BORROW 498008905  
+TEST | subsidiary | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | subsidiary | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | subsidiary | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | subsidiary | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | subsidiary | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | subsidiary | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | subsidiary | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | subsidiary | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | subsidiary | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -3863,7 +3915,7 @@ TEST | holdings | save | OK | SAVED 50
 TEST | holdings | report-saveas | OK | REPORT saveas  
 TEST | holdings | report-quit | OK | REPORT quit  
 TEST | holdings | report-off | OK | REPORT off  
-TEST | holdings | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | holdings | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | holdings | saveas-1 | OK | SAVED 1  
 TEST | holdings | saveas-50 | OK | SAVED 50  
 TEST | holdings | load-1 | OK | LOADED 1  
@@ -3948,12 +4000,16 @@ TEST | holdings | ask-buy-10 | OK | REPORT askb10
 TEST | holdings | ask-buy-25 | OK | REPORT askb25  
 TEST | holdings | ask-buy-50 | OK | REPORT askb50  
 TEST | holdings | ask-buy-0 | OK | REPORT askb0  
+TEST | holdings | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | holdings | borrow-25 | OK | BORROW 124996273  
 TEST | holdings | borrow-50 | OK | BORROW 249992546  
 TEST | holdings | borrow-100 | OK | BORROW 499985093  
+TEST | holdings | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | holdings | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | holdings | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | holdings | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | holdings | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | holdings | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | holdings | ask-sell-25 | OK | SELL NIMB 50 2466  
 TEST | holdings | ask-sell-50 | OK | REPORT asks50  
 TEST | holdings | ask-sell-100 | OK | REPORT asks100  
@@ -4158,7 +4214,7 @@ TEST | shorted | save | OK | SAVED 50
 TEST | shorted | report-saveas | OK | REPORT saveas  
 TEST | shorted | report-quit | OK | REPORT quit  
 TEST | shorted | report-off | OK | REPORT off  
-TEST | shorted | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | shorted | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | shorted | saveas-1 | OK | SAVED 1  
 TEST | shorted | saveas-50 | OK | SAVED 50  
 TEST | shorted | load-1 | OK | LOADED 1  
@@ -4243,12 +4299,16 @@ TEST | shorted | ask-buy-10 | OK | REPORT askb10
 TEST | shorted | ask-buy-25 | OK | REPORT askb25  
 TEST | shorted | ask-buy-50 | OK | REPORT askb50  
 TEST | shorted | ask-buy-0 | OK | REPORT askb0  
+TEST | shorted | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | shorted | borrow-25 | OK | BORROW 124998775  
 TEST | shorted | borrow-50 | OK | BORROW 249997550  
 TEST | shorted | borrow-100 | OK | BORROW 499995100  
+TEST | shorted | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | shorted | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | shorted | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | shorted | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | shorted | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | shorted | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | shorted | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | shorted | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | shorted | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -4453,7 +4513,7 @@ TEST | lent | save | OK | SAVED 50
 TEST | lent | report-saveas | OK | REPORT saveas  
 TEST | lent | report-quit | OK | REPORT quit  
 TEST | lent | report-off | OK | REPORT off  
-TEST | lent | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | lent | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | lent | saveas-1 | OK | SAVED 1  
 TEST | lent | saveas-50 | OK | SAVED 50  
 TEST | lent | load-1 | OK | LOADED 1  
@@ -4538,12 +4598,16 @@ TEST | lent | ask-buy-10 | OK | REPORT askb10
 TEST | lent | ask-buy-25 | OK | REPORT askb25  
 TEST | lent | ask-buy-50 | OK | REPORT askb50  
 TEST | lent | ask-buy-0 | OK | REPORT askb0  
+TEST | lent | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | lent | borrow-25 | OK | BORROW 124999312  
 TEST | lent | borrow-50 | OK | BORROW 249998625  
 TEST | lent | borrow-100 | OK | BORROW 499997250  
+TEST | lent | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | lent | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | lent | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | lent | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | lent | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | lent | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | lent | ask-sell-25 | OK | REPORT asks25  
 TEST | lent | ask-sell-50 | OK | REPORT asks50  
 TEST | lent | ask-sell-100 | OK | REPORT asks100  
@@ -4748,7 +4812,7 @@ TEST | bonds | save | OK | SAVED 50
 TEST | bonds | report-saveas | OK | REPORT saveas  
 TEST | bonds | report-quit | OK | REPORT quit  
 TEST | bonds | report-off | OK | REPORT off  
-TEST | bonds | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | bonds | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | bonds | saveas-1 | OK | SAVED 1  
 TEST | bonds | saveas-50 | OK | SAVED 50  
 TEST | bonds | load-1 | OK | LOADED 1  
@@ -4833,12 +4897,16 @@ TEST | bonds | ask-buy-10 | OK | REPORT askb10
 TEST | bonds | ask-buy-25 | OK | REPORT askb25  
 TEST | bonds | ask-buy-50 | OK | REPORT askb50  
 TEST | bonds | ask-buy-0 | OK | REPORT askb0  
+TEST | bonds | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | bonds | borrow-25 | OK | BORROW 124999012  
 TEST | bonds | borrow-50 | OK | BORROW 249998025  
 TEST | bonds | borrow-100 | OK | BORROW 499996050  
+TEST | bonds | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | bonds | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | bonds | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | bonds | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | bonds | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | bonds | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | bonds | ask-sell-25 | OK | REPORT asks25  
 TEST | bonds | ask-sell-50 | OK | REPORT asks50  
 TEST | bonds | ask-sell-100 | OK | REPORT asks100  
@@ -5043,7 +5111,7 @@ TEST | tycoon | save | OK | SAVED 50
 TEST | tycoon | report-saveas | OK | REPORT saveas  
 TEST | tycoon | report-quit | OK | REPORT quit  
 TEST | tycoon | report-off | OK | REPORT off  
-TEST | tycoon | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | tycoon | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | tycoon | saveas-1 | OK | SAVED 1  
 TEST | tycoon | saveas-50 | OK | SAVED 50  
 TEST | tycoon | load-1 | OK | LOADED 1  
@@ -5128,12 +5196,16 @@ TEST | tycoon | ask-buy-10 | REFUSED | dsr_op: No shares are on offer.
 TEST | tycoon | ask-buy-25 | REFUSED | dsr_op: No shares are on offer.  
 TEST | tycoon | ask-buy-50 | REFUSED | dsr_op: No shares are on offer.  
 TEST | tycoon | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | tycoon | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | tycoon | borrow-25 | OK | BORROW 224999989431  
 TEST | tycoon | borrow-50 | OK | BORROW 449999978862  
 TEST | tycoon | borrow-100 | OK | BORROW 899999957725  
+TEST | tycoon | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | tycoon | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | tycoon | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | tycoon | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | tycoon | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | tycoon | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | tycoon | ask-sell-25 | OK | REPORT asks25  
 TEST | tycoon | ask-sell-50 | OK | REPORT asks50  
 TEST | tycoon | ask-sell-100 | OK | REPORT asks100  
@@ -5338,7 +5410,7 @@ TEST | taxfree | save | OK | SAVED 50
 TEST | taxfree | report-saveas | OK | REPORT saveas  
 TEST | taxfree | report-quit | OK | REPORT quit  
 TEST | taxfree | report-off | OK | REPORT off  
-TEST | taxfree | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | taxfree | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | taxfree | saveas-1 | OK | SAVED 1  
 TEST | taxfree | saveas-50 | OK | SAVED 50  
 TEST | taxfree | load-1 | OK | LOADED 1  
@@ -5423,12 +5495,16 @@ TEST | taxfree | ask-buy-10 | REFUSED | dsr_op: No shares are on offer.
 TEST | taxfree | ask-buy-25 | REFUSED | dsr_op: No shares are on offer.  
 TEST | taxfree | ask-buy-50 | REFUSED | dsr_op: No shares are on offer.  
 TEST | taxfree | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | taxfree | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | taxfree | borrow-25 | OK | BORROW 123754372  
 TEST | taxfree | borrow-50 | OK | BORROW 247508745  
 TEST | taxfree | borrow-100 | OK | BORROW 495017490  
+TEST | taxfree | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | taxfree | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | taxfree | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | taxfree | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | taxfree | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | taxfree | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | taxfree | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | taxfree | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | taxfree | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -5633,7 +5709,7 @@ TEST | spin | save | OK | SAVED 50
 TEST | spin | report-saveas | OK | REPORT saveas  
 TEST | spin | report-quit | OK | REPORT quit  
 TEST | spin | report-off | OK | REPORT off  
-TEST | spin | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | spin | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | spin | saveas-1 | OK | SAVED 1  
 TEST | spin | saveas-50 | OK | SAVED 50  
 TEST | spin | load-1 | OK | LOADED 1  
@@ -5718,12 +5794,16 @@ TEST | spin | ask-buy-10 | REFUSED | dsr_op: No shares are on offer.
 TEST | spin | ask-buy-25 | REFUSED | dsr_op: No shares are on offer.  
 TEST | spin | ask-buy-50 | REFUSED | dsr_op: No shares are on offer.  
 TEST | spin | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | spin | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | spin | borrow-25 | OK | BORROW 123754372  
 TEST | spin | borrow-50 | OK | BORROW 247508745  
 TEST | spin | borrow-100 | OK | BORROW 495017490  
+TEST | spin | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | spin | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | spin | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | spin | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | spin | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | spin | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | spin | ask-sell-25 | OK | REPORT asks25  
 TEST | spin | ask-sell-50 | OK | REPORT asks50  
 TEST | spin | ask-sell-100 | OK | REPORT asks100  
@@ -5928,7 +6008,7 @@ TEST | greenmail | save | OK | SAVED 50
 TEST | greenmail | report-saveas | OK | REPORT saveas  
 TEST | greenmail | report-quit | OK | REPORT quit  
 TEST | greenmail | report-off | OK | REPORT off  
-TEST | greenmail | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | greenmail | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | greenmail | saveas-1 | OK | SAVED 1  
 TEST | greenmail | saveas-50 | OK | SAVED 50  
 TEST | greenmail | load-1 | OK | LOADED 1  
@@ -6013,12 +6093,16 @@ TEST | greenmail | ask-buy-10 | OK | REPORT askb10
 TEST | greenmail | ask-buy-25 | OK | REPORT askb25  
 TEST | greenmail | ask-buy-50 | OK | REPORT askb50  
 TEST | greenmail | ask-buy-0 | OK | REPORT askb0  
+TEST | greenmail | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | greenmail | borrow-25 | OK | BORROW 122492589  
 TEST | greenmail | borrow-50 | OK | BORROW 244985179  
 TEST | greenmail | borrow-100 | OK | BORROW 489970359  
+TEST | greenmail | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | greenmail | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | greenmail | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | greenmail | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | greenmail | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | greenmail | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | greenmail | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | greenmail | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | greenmail | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -6223,7 +6307,7 @@ TEST | antitrust | save | OK | SAVED 50
 TEST | antitrust | report-saveas | OK | REPORT saveas  
 TEST | antitrust | report-quit | OK | REPORT quit  
 TEST | antitrust | report-off | OK | REPORT off  
-TEST | antitrust | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | antitrust | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | antitrust | saveas-1 | OK | SAVED 1  
 TEST | antitrust | saveas-50 | OK | SAVED 50  
 TEST | antitrust | load-1 | OK | LOADED 1  
@@ -6308,12 +6392,16 @@ TEST | antitrust | ask-buy-10 | OK | REPORT askb10
 TEST | antitrust | ask-buy-25 | OK | REPORT askb25  
 TEST | antitrust | ask-buy-50 | OK | REPORT askb50  
 TEST | antitrust | ask-buy-0 | OK | REPORT askb0  
+TEST | antitrust | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | antitrust | borrow-25 | OK | BORROW 123750592  
 TEST | antitrust | borrow-50 | OK | BORROW 247501185  
 TEST | antitrust | borrow-100 | OK | BORROW 495002370  
+TEST | antitrust | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | antitrust | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | antitrust | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | antitrust | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | antitrust | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | antitrust | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | antitrust | ask-sell-25 | OK | REPORT asks25  
 TEST | antitrust | ask-sell-50 | OK | REPORT asks50  
 TEST | antitrust | ask-sell-100 | OK | REPORT asks100  
@@ -6518,7 +6606,7 @@ TEST | reserve | save | OK | SAVED 50
 TEST | reserve | report-saveas | OK | REPORT saveas  
 TEST | reserve | report-quit | OK | REPORT quit  
 TEST | reserve | report-off | OK | REPORT off  
-TEST | reserve | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | reserve | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | reserve | saveas-1 | OK | SAVED 1  
 TEST | reserve | saveas-50 | OK | SAVED 50  
 TEST | reserve | load-1 | OK | LOADED 1  
@@ -6603,12 +6691,16 @@ TEST | reserve | ask-buy-10 | REFUSED | dsr_op: No shares are on offer.
 TEST | reserve | ask-buy-25 | REFUSED | dsr_op: No shares are on offer.  
 TEST | reserve | ask-buy-50 | REFUSED | dsr_op: No shares are on offer.  
 TEST | reserve | ask-buy-0 | REFUSED | dsr_op: Not enough cash for one share.  
+TEST | reserve | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | reserve | borrow-25 | OK | BORROW 124995476  
 TEST | reserve | borrow-50 | OK | BORROW 249990952  
 TEST | reserve | borrow-100 | OK | BORROW 499981905  
+TEST | reserve | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | reserve | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | reserve | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | reserve | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | reserve | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | reserve | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | reserve | ask-sell-25 | OK | REPORT asks25  
 TEST | reserve | ask-sell-50 | OK | REPORT asks50  
 TEST | reserve | ask-sell-100 | OK | REPORT asks100  
@@ -6813,7 +6905,7 @@ TEST | putmoney | save | OK | SAVED 50
 TEST | putmoney | report-saveas | OK | REPORT saveas  
 TEST | putmoney | report-quit | OK | REPORT quit  
 TEST | putmoney | report-off | OK | REPORT off  
-TEST | putmoney | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | putmoney | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | putmoney | saveas-1 | OK | SAVED 1  
 TEST | putmoney | saveas-50 | OK | SAVED 50  
 TEST | putmoney | load-1 | OK | LOADED 1  
@@ -6898,12 +6990,16 @@ TEST | putmoney | ask-buy-10 | OK | REPORT askb10
 TEST | putmoney | ask-buy-25 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | putmoney | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | putmoney | ask-buy-0 | OK | REPORT askb0  
+TEST | putmoney | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | putmoney | borrow-25 | OK | BORROW 249977  
 TEST | putmoney | borrow-50 | OK | BORROW 499955  
 TEST | putmoney | borrow-100 | OK | BORROW 999911  
+TEST | putmoney | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | putmoney | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | putmoney | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | putmoney | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | putmoney | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | putmoney | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | putmoney | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | putmoney | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | putmoney | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -7193,12 +7289,16 @@ TEST | world | ask-buy-10 | OK | REPORT askb10
 TEST | world | ask-buy-25 | OK | REPORT askb25  
 TEST | world | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | world | ask-buy-0 | OK | REPORT askb0  
+TEST | world | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | world | borrow-25 | OK | BORROW 250000  
 TEST | world | borrow-50 | OK | BORROW 500000  
 TEST | world | borrow-100 | OK | BORROW 1000000  
+TEST | world | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | world | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | world | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | world | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | world | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | world | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | world | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | world | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | world | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -7374,7 +7474,7 @@ TEST | world | report-help5 | OK | REPORT help5
 TEST | world | report-list0 | OK | REPORT list0  
 TEST | world | report-list1p0 | OK | REPORT list1p0  
 TEST | world | pick-BISC | OK | PICK BISC  
-REACHED | worldlate | companies=66 next=66 month=10 cash=499481552 debt=0 worth=500093602 pick=NIMB price=3030 held=200 paid=494900 day=2 report=none prepaid=0 db=63 short=0 cocash=339686 shares=1000  
+REACHED | worldlate | companies=66 next=66 month=10 cash=499481552 debt=0 worth=500094022 pick=NIMB price=3032 held=200 paid=494900 day=2 report=none prepaid=0 db=63 short=0 cocash=344686 shares=1000  
 TEST | worldlate | report-file | OK | REPORT file  
 TEST | worldlate | size | OK | SIZE 1  
 TEST | worldlate | report-gameopt | OK | REPORT gameopt  
@@ -7409,12 +7509,12 @@ TEST | worldlate | saveas-50 | OK | SAVED 50
 TEST | worldlate | load-1 | OK | LOADED 1  
 TEST | worldlate | load-50 | OK | LOADED 50  
 TEST | worldlate | load-before | OK | LOADED -1  
-TEST | worldlate | swap-p-r | OK | SWAP NIMB p 1 2679000 775  
-TEST | worldlate | swap-p-p | OK | SWAP NIMB p 0 2679000 775  
-TEST | worldlate | swap-l-r | OK | SWAP NIMB l 1 2679000 775  
-TEST | worldlate | swap-l-p | OK | SWAP NIMB l 0 2679000 775  
-TEST | worldlate | swap-s-r | OK | SWAP NIMB s 1 2679000 700  
-TEST | worldlate | swap-s-p | OK | SWAP NIMB s 0 2679000 700  
+TEST | worldlate | swap-p-r | OK | SWAP NIMB p 1 2684000 775  
+TEST | worldlate | swap-p-p | OK | SWAP NIMB p 0 2684000 775  
+TEST | worldlate | swap-l-r | OK | SWAP NIMB l 1 2684000 775  
+TEST | worldlate | swap-l-p | OK | SWAP NIMB l 0 2684000 775  
+TEST | worldlate | swap-s-r | OK | SWAP NIMB s 1 2684000 700  
+TEST | worldlate | swap-s-p | OK | SWAP NIMB s 0 2684000 700  
 TEST | worldlate | swapx | REFUSED | dsr_op: That company has no swap.  
 TEST | worldlate | econ-mode | OK | ECON 0 Earth 0 0  
 TEST | worldlate | report-world | OK | REPORT world  
@@ -7482,19 +7582,23 @@ TEST | worldlate | setup-level | OK | SETUP -1 0 0 2
 TEST | worldlate | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlate | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlate | report-bid | OK | REPORT bid  
-TEST | worldlate | ask-buy-1 | OK | BUY NIMB 10 3030  
-TEST | worldlate | ask-buy-5 | OK | BUY NIMB 50 3030  
+TEST | worldlate | ask-buy-1 | OK | BUY NIMB 10 3032  
+TEST | worldlate | ask-buy-5 | OK | BUY NIMB 50 3032  
 TEST | worldlate | ask-buy-10 | OK | REPORT askb10  
 TEST | worldlate | ask-buy-25 | OK | REPORT askb25  
 TEST | worldlate | ask-buy-50 | OK | REPORT askb50  
 TEST | worldlate | ask-buy-0 | OK | REPORT askb0  
-TEST | worldlate | borrow-25 | OK | BORROW 125023400  
-TEST | worldlate | borrow-50 | OK | BORROW 250046801  
-TEST | worldlate | borrow-100 | OK | BORROW 500093602  
+TEST | worldlate | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | worldlate | borrow-25 | OK | BORROW 125023505  
+TEST | worldlate | borrow-50 | OK | BORROW 250047011  
+TEST | worldlate | borrow-100 | OK | BORROW 500094022  
+TEST | worldlate | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlate | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlate | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlate | repay-100 | REFUSED | dsr_op: You owe nothing.  
-TEST | worldlate | ask-sell-25 | OK | SELL NIMB 50 3030  
+TEST | worldlate | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | worldlate | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | worldlate | ask-sell-25 | OK | SELL NIMB 50 3032  
 TEST | worldlate | ask-sell-50 | OK | REPORT asks50  
 TEST | worldlate | ask-sell-100 | OK | REPORT asks100  
 TEST | worldlate | mgt-elect | OK | MGT NIMB ceo 1  
@@ -7511,8 +7615,8 @@ TEST | worldlate | fin-insurer | OK | STARTUP 2000000 2
 TEST | worldlate | fin-contrib | OK | CONTRIB NIMB 100000  
 TEST | worldlate | offer-ipo | OK | OFFER NIMB 0 100000  
 TEST | worldlate | report-private | OK | REPORT private  
-TEST | worldlate | fin-bonds | OK | ISSUE NIMB 669750 900  
-TEST | worldlate | fin-bonds-big | OK | ISSUE NIMB 1339500 1200  
+TEST | worldlate | fin-bonds | OK | ISSUE NIMB 671000 900  
+TEST | worldlate | fin-bonds-big | OK | ISSUE NIMB 1342000 1200  
 TEST | worldlate | fin-bondcall | REFUSED | dsr_op: This company has no bond issue outstanding.  
 TEST | worldlate | fin-xdiv | OK | XDIV NIMB 100  
 TEST | worldlate | fin-taxfree | REFUSED | dsr_op: It must be wholly owned by a company of yours in its industry. Use Taxable Liquidation.  
@@ -7594,14 +7698,14 @@ TEST | worldlate | abuy-5 | OK | ABUY 5 1 90322
 TEST | worldlate | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | worldlate | abuy-6 | OK | ABUY 6 1 98000  
 TEST | worldlate | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlate | wcall-1 | OK | OPTW NIMB C 1 3030 63 10  
-TEST | worldlate | wput-1 | OK | OPTW NIMB P 1 3030 63 10  
-TEST | worldlate | wcall-3 | OK | OPTW NIMB C 3 3030 147 10  
-TEST | worldlate | wput-3 | OK | OPTW NIMB P 3 3030 147 10  
-TEST | worldlate | wcall-6 | OK | OPTW NIMB C 6 3030 237 10  
-TEST | worldlate | wput-6 | OK | OPTW NIMB P 6 3030 237 10  
-TEST | worldlate | wcall-12 | OK | OPTW NIMB C 12 3030 355 10  
-TEST | worldlate | wput-12 | OK | OPTW NIMB P 12 3030 355 10  
+TEST | worldlate | wcall-1 | OK | OPTW NIMB C 1 3032 63 10  
+TEST | worldlate | wput-1 | OK | OPTW NIMB P 1 3032 63 10  
+TEST | worldlate | wcall-3 | OK | OPTW NIMB C 3 3032 147 10  
+TEST | worldlate | wput-3 | OK | OPTW NIMB P 3 3032 147 10  
+TEST | worldlate | wcall-6 | OK | OPTW NIMB C 6 3032 237 10  
+TEST | worldlate | wput-6 | OK | OPTW NIMB P 6 3032 237 10  
+TEST | worldlate | wcall-12 | OK | OPTW NIMB C 12 3032 355 10  
+TEST | worldlate | wput-12 | OK | OPTW NIMB P 12 3032 355 10  
 TEST | worldlate | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlate | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlate | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -7616,14 +7720,14 @@ TEST | worldlate | cw-call-6 | REFUSED | dsr_op: Select a company you control fi
 TEST | worldlate | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | worldlate | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | worldlate | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
-TEST | worldlate | call-1 | OK | OPT NIMB C 1 3030 63 10  
-TEST | worldlate | call-3 | OK | OPT NIMB C 3 3030 147 10  
-TEST | worldlate | call-6 | OK | OPT NIMB C 6 3030 237 10  
-TEST | worldlate | call-12 | OK | OPT NIMB C 12 3030 355 10  
-TEST | worldlate | put-1 | OK | OPT NIMB P 1 3030 63 10  
-TEST | worldlate | put-3 | OK | OPT NIMB P 3 3030 147 10  
-TEST | worldlate | put-6 | OK | OPT NIMB P 6 3030 237 10  
-TEST | worldlate | put-12 | OK | OPT NIMB P 12 3030 355 10  
+TEST | worldlate | call-1 | OK | OPT NIMB C 1 3032 63 10  
+TEST | worldlate | call-3 | OK | OPT NIMB C 3 3032 147 10  
+TEST | worldlate | call-6 | OK | OPT NIMB C 6 3032 237 10  
+TEST | worldlate | call-12 | OK | OPT NIMB C 12 3032 355 10  
+TEST | worldlate | put-1 | OK | OPT NIMB P 1 3032 63 10  
+TEST | worldlate | put-3 | OK | OPT NIMB P 3 3032 147 10  
+TEST | worldlate | put-6 | OK | OPT NIMB P 6 3032 237 10  
+TEST | worldlate | put-12 | OK | OPT NIMB P 12 3032 355 10  
 TEST | worldlate | opt-sell-call | OK | OPTX 0 S  
 TEST | worldlate | opt-sell-put | OK | REPORT write  
 TEST | worldlate | hclose | REFUSED | dsr_op: It has no hedges to close.  
@@ -7669,7 +7773,7 @@ TEST | worldlate | report-help5 | OK | REPORT help5
 TEST | worldlate | report-list0 | OK | REPORT list0  
 TEST | worldlate | report-list1p0 | OK | REPORT list1p0  
 TEST | worldlate | pick-BISC | OK | PICK BISC  
-REACHED | worldlean | companies=66 next=66 month=16 cash=984270 debt=0 worth=984270 pick=NIMB price=2577 held=0 paid=0 day=20 report=none prepaid=0 db=63 short=0 cocash=379258 shares=1000  
+REACHED | worldlean | companies=66 next=66 month=16 cash=984270 debt=0 worth=984270 pick=NIMB price=2583 held=0 paid=0 day=20 report=none prepaid=0 db=63 short=0 cocash=396258 shares=1000  
 TEST | worldlean | report-file | OK | REPORT file  
 TEST | worldlean | size | OK | SIZE 1  
 TEST | worldlean | report-gameopt | OK | REPORT gameopt  
@@ -7777,18 +7881,22 @@ TEST | worldlean | setup-level | OK | SETUP -1 0 0 2
 TEST | worldlean | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlean | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | worldlean | report-bid | OK | REPORT bid  
-TEST | worldlean | ask-buy-1 | OK | BUY NIMB 10 2577  
-TEST | worldlean | ask-buy-5 | OK | BUY NIMB 50 2577  
+TEST | worldlean | ask-buy-1 | OK | BUY NIMB 10 2583  
+TEST | worldlean | ask-buy-5 | OK | BUY NIMB 50 2583  
 TEST | worldlean | ask-buy-10 | OK | REPORT askb10  
 TEST | worldlean | ask-buy-25 | OK | REPORT askb25  
 TEST | worldlean | ask-buy-50 | REFUSED | dsr_op: Not enough cash for that buy.  
 TEST | worldlean | ask-buy-0 | OK | REPORT askb0  
+TEST | worldlean | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlean | borrow-25 | OK | BORROW 246067  
 TEST | worldlean | borrow-50 | OK | BORROW 492135  
 TEST | worldlean | borrow-100 | OK | BORROW 984270  
+TEST | worldlean | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlean | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlean | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | worldlean | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | worldlean | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | worldlean | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | worldlean | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | worldlean | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | worldlean | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -7885,18 +7993,18 @@ TEST | worldlean | abuy-3 | OK | ABUY 3 100 484
 TEST | worldlean | asell-3 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | worldlean | abuy-4 | OK | ABUY 4 100 359  
 TEST | worldlean | asell-4 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-5 | OK | ABUY 5 1 103092  
+TEST | worldlean | abuy-5 | OK | ABUY 5 1 101302  
 TEST | worldlean | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | abuy-6 | OK | ABUY 6 1 98960  
+TEST | worldlean | abuy-6 | OK | ABUY 6 1 98840  
 TEST | worldlean | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | worldlean | wcall-1 | OK | OPTW NIMB C 1 2577 53 10  
-TEST | worldlean | wput-1 | OK | OPTW NIMB P 1 2577 53 10  
-TEST | worldlean | wcall-3 | OK | OPTW NIMB C 3 2577 125 10  
-TEST | worldlean | wput-3 | OK | OPTW NIMB P 3 2577 125 10  
-TEST | worldlean | wcall-6 | OK | OPTW NIMB C 6 2577 202 10  
-TEST | worldlean | wput-6 | OK | OPTW NIMB P 6 2577 202 10  
-TEST | worldlean | wcall-12 | OK | OPTW NIMB C 12 2577 302 10  
-TEST | worldlean | wput-12 | OK | OPTW NIMB P 12 2577 302 10  
+TEST | worldlean | wcall-1 | OK | OPTW NIMB C 1 2583 53 10  
+TEST | worldlean | wput-1 | OK | OPTW NIMB P 1 2583 53 10  
+TEST | worldlean | wcall-3 | OK | OPTW NIMB C 3 2583 126 10  
+TEST | worldlean | wput-3 | OK | OPTW NIMB P 3 2583 126 10  
+TEST | worldlean | wcall-6 | OK | OPTW NIMB C 6 2583 202 10  
+TEST | worldlean | wput-6 | OK | OPTW NIMB P 6 2583 202 10  
+TEST | worldlean | wcall-12 | OK | OPTW NIMB C 12 2583 303 10  
+TEST | worldlean | wput-12 | OK | OPTW NIMB P 12 2583 303 10  
 TEST | worldlean | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlean | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | worldlean | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -7911,14 +8019,14 @@ TEST | worldlean | cw-call-6 | REFUSED | dsr_op: Select a company you control fi
 TEST | worldlean | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | worldlean | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | worldlean | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
-TEST | worldlean | call-1 | OK | OPT NIMB C 1 2577 53 10  
-TEST | worldlean | call-3 | OK | OPT NIMB C 3 2577 125 10  
-TEST | worldlean | call-6 | OK | OPT NIMB C 6 2577 202 10  
-TEST | worldlean | call-12 | OK | OPT NIMB C 12 2577 302 10  
-TEST | worldlean | put-1 | OK | OPT NIMB P 1 2577 53 10  
-TEST | worldlean | put-3 | OK | OPT NIMB P 3 2577 125 10  
-TEST | worldlean | put-6 | OK | OPT NIMB P 6 2577 202 10  
-TEST | worldlean | put-12 | OK | OPT NIMB P 12 2577 302 10  
+TEST | worldlean | call-1 | OK | OPT NIMB C 1 2583 53 10  
+TEST | worldlean | call-3 | OK | OPT NIMB C 3 2583 126 10  
+TEST | worldlean | call-6 | OK | OPT NIMB C 6 2583 202 10  
+TEST | worldlean | call-12 | OK | OPT NIMB C 12 2583 303 10  
+TEST | worldlean | put-1 | OK | OPT NIMB P 1 2583 53 10  
+TEST | worldlean | put-3 | OK | OPT NIMB P 3 2583 126 10  
+TEST | worldlean | put-6 | OK | OPT NIMB P 6 2583 202 10  
+TEST | worldlean | put-12 | OK | OPT NIMB P 12 2583 303 10  
 TEST | worldlean | opt-sell-call | OK | REPORT write  
 TEST | worldlean | opt-sell-put | OK | REPORT write  
 TEST | worldlean | hclose | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -7964,7 +8072,7 @@ TEST | worldlean | report-help5 | OK | REPORT help5
 TEST | worldlean | report-list0 | OK | REPORT list0  
 TEST | worldlean | report-list1p0 | OK | REPORT list1p0  
 TEST | worldlean | pick-BISC | OK | PICK BISC  
-REACHED | custom | companies=66 next=66 month=8 cash=1888400 debt=0 worth=1888400 pick=NIMB price=3089 held=0 paid=0 day=0 report=none prepaid=0 db=63 short=0 cocash=479966 shares=1000  
+REACHED | custom | companies=66 next=66 month=8 cash=1888400 debt=0 worth=1888400 pick=NIMB price=3065 held=0 paid=0 day=0 report=none prepaid=0 db=63 short=0 cocash=403329 shares=1000  
 TEST | custom | report-file | OK | REPORT file  
 TEST | custom | size | OK | SIZE 1  
 TEST | custom | report-gameopt | OK | REPORT gameopt  
@@ -8072,18 +8180,22 @@ TEST | custom | setup-level | OK | SETUP -1 0 0 2
 TEST | custom | vote-yes | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | custom | vote-no | REFUSED | dsr_op: No bid is waiting for your vote.  
 TEST | custom | report-bid | OK | REPORT bid  
-TEST | custom | ask-buy-1 | OK | BUY NIMB 10 3089  
-TEST | custom | ask-buy-5 | OK | BUY NIMB 50 3089  
+TEST | custom | ask-buy-1 | OK | BUY NIMB 10 3065  
+TEST | custom | ask-buy-5 | OK | BUY NIMB 50 3065  
 TEST | custom | ask-buy-10 | OK | REPORT askb10  
 TEST | custom | ask-buy-25 | OK | REPORT askb25  
 TEST | custom | ask-buy-50 | OK | REPORT askb50  
 TEST | custom | ask-buy-0 | OK | REPORT askb0  
+TEST | custom | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | custom | borrow-25 | OK | BORROW 472100  
 TEST | custom | borrow-50 | OK | BORROW 944200  
 TEST | custom | borrow-100 | OK | BORROW 1888400  
+TEST | custom | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | custom | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | custom | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | custom | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | custom | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | custom | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | custom | ask-sell-25 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | custom | ask-sell-50 | REFUSED | dsr_op: You hold no shares of this company.  
 TEST | custom | ask-sell-100 | REFUSED | dsr_op: You hold no shares of this company.  
@@ -8184,14 +8296,14 @@ TEST | custom | abuy-5 | OK | ABUY 5 1 93333
 TEST | custom | asell-5 | REFUSED | dsr_op: You do not hold enough to sell.  
 TEST | custom | abuy-6 | OK | ABUY 6 1 98250  
 TEST | custom | asell-6 | REFUSED | dsr_op: You do not hold enough to sell.  
-TEST | custom | wcall-1 | OK | OPTW NIMB C 1 3089 64 10  
-TEST | custom | wput-1 | OK | OPTW NIMB P 1 3089 64 10  
-TEST | custom | wcall-3 | OK | OPTW NIMB C 3 3089 150 10  
-TEST | custom | wput-3 | OK | OPTW NIMB P 3 3089 150 10  
-TEST | custom | wcall-6 | OK | OPTW NIMB C 6 3089 242 10  
-TEST | custom | wput-6 | OK | OPTW NIMB P 6 3089 242 10  
-TEST | custom | wcall-12 | OK | OPTW NIMB C 12 3089 362 10  
-TEST | custom | wput-12 | OK | OPTW NIMB P 12 3089 362 10  
+TEST | custom | wcall-1 | OK | OPTW NIMB C 1 3065 63 10  
+TEST | custom | wput-1 | OK | OPTW NIMB P 1 3065 63 10  
+TEST | custom | wcall-3 | OK | OPTW NIMB C 3 3065 149 10  
+TEST | custom | wput-3 | OK | OPTW NIMB P 3 3065 149 10  
+TEST | custom | wcall-6 | OK | OPTW NIMB C 6 3065 240 10  
+TEST | custom | wput-6 | OK | OPTW NIMB P 6 3065 240 10  
+TEST | custom | wcall-12 | OK | OPTW NIMB C 12 3065 359 10  
+TEST | custom | wput-12 | OK | OPTW NIMB P 12 3065 359 10  
 TEST | custom | opt-cover-call | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | custom | opt-cover-put | REFUSED | dsr_op: You have sold no such option short on this company.  
 TEST | custom | merge-10 | REFUSED | dsr_op: Select a company you control first, then the other one.  
@@ -8206,14 +8318,14 @@ TEST | custom | cw-call-6 | REFUSED | dsr_op: Select a company you control first
 TEST | custom | cw-put-6 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | custom | cw-call-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
 TEST | custom | cw-put-12 | REFUSED | dsr_op: Select a company you control first, then the one to write on.  
-TEST | custom | call-1 | OK | OPT NIMB C 1 3089 64 10  
-TEST | custom | call-3 | OK | OPT NIMB C 3 3089 150 10  
-TEST | custom | call-6 | OK | OPT NIMB C 6 3089 242 10  
-TEST | custom | call-12 | OK | OPT NIMB C 12 3089 362 10  
-TEST | custom | put-1 | OK | OPT NIMB P 1 3089 64 10  
-TEST | custom | put-3 | OK | OPT NIMB P 3 3089 150 10  
-TEST | custom | put-6 | OK | OPT NIMB P 6 3089 242 10  
-TEST | custom | put-12 | OK | OPT NIMB P 12 3089 362 10  
+TEST | custom | call-1 | OK | OPT NIMB C 1 3065 63 10  
+TEST | custom | call-3 | OK | OPT NIMB C 3 3065 149 10  
+TEST | custom | call-6 | OK | OPT NIMB C 6 3065 240 10  
+TEST | custom | call-12 | OK | OPT NIMB C 12 3065 359 10  
+TEST | custom | put-1 | OK | OPT NIMB P 1 3065 63 10  
+TEST | custom | put-3 | OK | OPT NIMB P 3 3065 149 10  
+TEST | custom | put-6 | OK | OPT NIMB P 6 3065 240 10  
+TEST | custom | put-12 | OK | OPT NIMB P 12 3065 359 10  
 TEST | custom | opt-sell-call | OK | REPORT write  
 TEST | custom | opt-sell-put | OK | REPORT write  
 TEST | custom | hclose | REFUSED | dsr_op: You need control: 20% and more than anyone.  
@@ -8288,7 +8400,7 @@ TEST | switches | save | OK | SAVED 50
 TEST | switches | report-saveas | OK | REPORT saveas  
 TEST | switches | report-quit | OK | REPORT quit  
 TEST | switches | report-off | OK | REPORT off  
-TEST | switches | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | switches | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | switches | saveas-1 | OK | SAVED 1  
 TEST | switches | saveas-50 | OK | SAVED 50  
 TEST | switches | load-1 | OK | LOADED 1  
@@ -8373,12 +8485,16 @@ TEST | switches | ask-buy-10 | OK | REPORT askb10
 TEST | switches | ask-buy-25 | OK | REPORT askb25  
 TEST | switches | ask-buy-50 | OK | REPORT askb50  
 TEST | switches | ask-buy-0 | OK | REPORT askb0  
+TEST | switches | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | switches | borrow-25 | OK | BORROW 125096241  
 TEST | switches | borrow-50 | OK | BORROW 250192483  
 TEST | switches | borrow-100 | OK | BORROW 500384966  
+TEST | switches | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | switches | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | switches | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | switches | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | switches | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | switches | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | switches | ask-sell-25 | OK | REPORT asks25  
 TEST | switches | ask-sell-50 | OK | REPORT asks50  
 TEST | switches | ask-sell-100 | OK | REPORT asks100  
@@ -8583,7 +8699,7 @@ TEST | offers | save | OK | SAVED 50
 TEST | offers | report-saveas | OK | REPORT saveas  
 TEST | offers | report-quit | OK | REPORT quit  
 TEST | offers | report-off | OK | REPORT off  
-TEST | offers | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | offers | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | offers | saveas-1 | OK | SAVED 1  
 TEST | offers | saveas-50 | OK | SAVED 50  
 TEST | offers | load-1 | OK | LOADED 1  
@@ -8668,12 +8784,16 @@ TEST | offers | ask-buy-10 | OK | REPORT askb10
 TEST | offers | ask-buy-25 | OK | REPORT askb25  
 TEST | offers | ask-buy-50 | OK | REPORT askb50  
 TEST | offers | ask-buy-0 | OK | REPORT askb0  
+TEST | offers | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | offers | borrow-25 | OK | BORROW 124999312  
 TEST | offers | borrow-50 | OK | BORROW 249998625  
 TEST | offers | borrow-100 | OK | BORROW 499997250  
+TEST | offers | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | offers | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | offers | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | offers | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | offers | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | offers | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | offers | ask-sell-25 | OK | REPORT asks25  
 TEST | offers | ask-sell-50 | OK | REPORT asks50  
 TEST | offers | ask-sell-100 | OK | REPORT asks100  
@@ -8878,7 +8998,7 @@ TEST | written | save | OK | SAVED 50
 TEST | written | report-saveas | OK | REPORT saveas  
 TEST | written | report-quit | OK | REPORT quit  
 TEST | written | report-off | OK | REPORT off  
-TEST | written | new | OK | NEW 66  HEDGE 1  EVENTS 1  
+TEST | written | new | OK | NEW 66  HEDGE 1  DEMAND 1  EVENTS 1  
 TEST | written | saveas-1 | OK | SAVED 1  
 TEST | written | saveas-50 | OK | SAVED 50  
 TEST | written | load-1 | OK | LOADED 1  
@@ -8963,12 +9083,16 @@ TEST | written | ask-buy-10 | OK | REPORT askb10
 TEST | written | ask-buy-25 | OK | REPORT askb25  
 TEST | written | ask-buy-50 | OK | REPORT askb50  
 TEST | written | ask-buy-0 | OK | REPORT askb0  
+TEST | written | tbuy | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | written | borrow-25 | OK | BORROW 124995832  
 TEST | written | borrow-50 | OK | BORROW 249991664  
 TEST | written | borrow-100 | OK | BORROW 499983329  
+TEST | written | tborrow | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | written | repay-25 | REFUSED | dsr_op: You owe nothing.  
 TEST | written | repay-50 | REFUSED | dsr_op: You owe nothing.  
 TEST | written | repay-100 | REFUSED | dsr_op: You owe nothing.  
+TEST | written | trepay | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
+TEST | written | tsell | REFUSED | dsr_op: Type a whole number from 1 to 999999999.  
 TEST | written | ask-sell-25 | OK | REPORT asks25  
 TEST | written | ask-sell-50 | OK | REPORT asks50  
 TEST | written | ask-sell-100 | OK | REPORT asks100  
@@ -9213,4 +9337,4 @@ MENU | show_cu | People | OK
 MENU | show_cu | Reserves | OK
 MENU | show_nw | New Game | OK
 MENU | show_nw | Open Saved Game | OK
-SUM | tests=9114 | bad=0
+SUM | tests=9238 | bad=0
