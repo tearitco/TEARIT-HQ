@@ -6,7 +6,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | # | Difference | How known |
 |---|---|---|
 | 1 | 66 companies; the classic has many more | watched |
-| 2 | Typed amounts work in the menus with an Amount button, not in Buy, Sell, Borrow or Repay | watched |
+| 2 | Typed orders are one box per screen (ours); the classic asks in its own dialog | watched |
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
 | 5 | Of the taxes on capital only wealth and corporate shares are in, with our rule for when they come. Missing: carbon, oil windfall, holding company and health care (watched in one game: carbon 5%, holding 4%, health 5%; their tax bases need companies with industries) | watched |
 | 6 | No industry demand and capacity model, so no marketing or capacity figures | code, run |

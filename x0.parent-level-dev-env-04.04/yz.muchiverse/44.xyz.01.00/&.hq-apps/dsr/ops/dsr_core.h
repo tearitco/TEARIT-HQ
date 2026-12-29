@@ -41,7 +41,7 @@ typedef struct {
     struct { int by, co, put, on; long long strike, qty, exp, mark; } copt[DSR_NCOPT];      /* qty is what the company sold; mark is the debt already counted in its net worth */      /* put and call options held; a negative qty is one you sold short, and its cost is minus what you were paid */
     long long fu[DSR_NFUT];      /* futures contracts per commodity: + long, - short */
     long long ap[DSR_NA], ah[DSR_NA], shares, paid_out, started, st2, st3, rum_at, bcash[DSR_BOTS], turns, moves, max_moves, nbots; int pending; char held_note[128];
-    DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[12];
+    DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24];
     int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; long long typed; int amt, su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
     int bid_co, bid_by, bid_prem, bid_vote, bids; long long bid_due, bid_next;      /* a takeover bid for a company you control: target+1 (0 = none), bidder, premium, your vote (1 yes, 2 no), day of the vote */
@@ -1288,10 +1288,12 @@ static void dsr_autosplit(Dsr *d) {
         dsr_split(d, i, n); char msg[128]; snprintf(msg, sizeof(msg), "%s splits %lld for 1.", c->tick, n); dsr_say(d, msg); }
 }
 /* A trade that moves the price is quoted first. v is "buy-<pct>" or "sell-<pct>"; returns 'b', 's', or 0 when the trade is
- * at the market (or cannot be made, so that the plain move says why). */
+ * at the market (or cannot be made, so that the plain move says why). "buyn-<shares>" and "selln-<shares>" are typed counts. */
 static int dsr_quote(const Dsr *d, const char *v, long long *q, long long *px) {
-    const DsrCo *c = &d->co[d->pick]; int pct; *q = 0; *px = c->price;
+    const DsrCo *c = &d->co[d->pick]; int pct; long long n; *q = 0; *px = c->price;
     if (dsr_halted(d, d->pick)) return 0;
+    if (sscanf(v, "buyn-%lld", &n) == 1) { if (n <= 0 || n > c->shares - c->held - dsr_botheld(c)) return 0; *q = n; *px = dsr_offerpx(c, n, d->level); return *px > c->price && d->cash >= dsr_cost(d, n, *px) ? 'b' : 0; }
+    if (sscanf(v, "selln-%lld", &n) == 1) { if (n <= 0 || n > c->held) return 0; *q = n; *px = dsr_sellpx(c, n); return *px < c->price ? 's' : 0; }
     if (sscanf(v, "buy-%d", &pct) == 1) { *q = dsr_buyqty(d, c, pct); *px = dsr_offerpx(c, *q, d->level); return *q > 0 && *px > c->price && d->cash >= dsr_cost(d, *q, *px) ? 'b' : 0; }
     if (sscanf(v, "sell-%d", &pct) == 1) { *q = c->held * pct / 100; *px = dsr_sellpx(c, *q); return *q > 0 && *px < c->price ? 's' : 0; }
     return 0; }
@@ -1505,7 +1507,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         { long long tq = 0; int got = sscanf(ln, "AMT|%lld|%lld", &qty, &tq); if (got >= 1) { if ((qty >= 0 && qty < 5) || (qty == 5 && got == 2 && tq > 0 && tq <= DSR_TYPED_MAX)) { d->amt = (int)qty; d->typed = qty == 5 ? tq : 0; snprintf(d->last, sizeof(d->last), "Amount changed."); } continue; } }
         if (sscanf(ln, "SPEED|%lld", &qty) == 1) { if (qty >= 1 && qty <= 100) { d->speed = (int)qty; snprintf(d->last, sizeof(d->last), "Ticker speed %d.", d->speed); } continue; }
         if (sscanf(ln, "DAY|%lld|%lld", &qty, &cents) == 2) { if (qty == d->month && cents == d->day + 1 && cents < 30) { dsr_day(d); dsr_timeout(d); } continue; }
-        if (sscanf(ln, "REPORT|%11[a-z0-9]", tick) == 1) { if (!strcmp(d->report, tick) || !strcmp(tick, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", tick); continue; }
+        char rp[24]; if (sscanf(ln, "REPORT|%23[a-z0-9]", rp) == 1) { if (!strcmp(d->report, rp) || !strcmp(rp, "off")) d->report[0] = 0; else snprintf(d->report, sizeof(d->report), "%s", rp); continue; }
         char key[8];
         if (sscanf(ln, "SHORT|%11[^|]|%lld", tick, &qty) == 2) { int i = dsr_find(d, tick); if (i >= 0) { DsrCo *c = &d->co[i]; if (qty > 0 && qty <= dsr_shortroom(d, c) && dsr_worth(d) * 2 >= dsr_shortval(d) + qty * c->price) { long long fee = qty * c->price * d->fee / 1000; dsr_cash(d, -fee); c->shorted += qty; c->sbasis += qty * c->price - fee; c->smark = c->price; snprintf(d->last, sizeof(d->last), "You sell %lld %s short.", qty, c->tick); } } continue; }
         if (sscanf(ln, "COVER|%11[^|]|%lld", tick, &qty) == 2) { int i = dsr_find(d, tick); if (i >= 0 && qty > 0 && qty <= d->co[i].shorted) { dsr_cover(d, &d->co[i], qty); snprintf(d->last, sizeof(d->last), "You buy back %lld %s.", qty, tick); } continue; }

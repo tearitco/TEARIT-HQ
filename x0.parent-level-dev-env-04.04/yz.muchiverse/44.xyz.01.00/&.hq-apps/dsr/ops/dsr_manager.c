@@ -494,7 +494,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Cash %s buys at most %lld shares.", money(d->cash), dsr_buyqty(d, c, 0));
         LINE("Over 5%% of the company is a public offer above the price.");
     } else if (!strncmp(d->report, "ask", 3)) {      /* the price impact, before the trade */
-        int buy = d->report[3] == 'b'; long long q, px; char v[16]; snprintf(v, sizeof(v), "%s-%d", buy ? "buy" : "sell", atoi(d->report + 4));
+        int buy = d->report[3] == 'b', num = d->report[4] == 'n'; long long q, px; char v[40]; snprintf(v, sizeof(v), "%s%s-%lld", buy ? "buy" : "sell", num ? "n" : "", atoll(d->report + 4 + num));
         static char t[64]; snprintf(t, sizeof(t), "%s %s: CONFIRM", buy ? "BUY" : "SELL", c->tick); *title = t;
         if (dsr_quote(d, v, &q, &px) != (buy ? 'b' : 's')) LINE("That quote no longer holds. Choose the amount again.");
         else {
@@ -652,7 +652,7 @@ static void publish(const char *pkg) {
     { char dp[PB], gd[32] = "2027-01-01"; snprintf(dp, sizeof(dp), "%s/state/date.txt", pkg); FILE *df = fopen(dp, "r"); if (df) { if (fscanf(df, "%31s", gd) != 1) gd[0] = 0; fclose(df); }
       off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%s\n", gd); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 && !d.out ? d.max_moves - d.moves : 0);
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ay=%d\nay_act=%s-%d\nshow_bv=%d\nshow_bm=%d\n", !strncmp(d.report, "ask", 3), d.report[3] == 'b' ? "buy" : "sell", !strncmp(d.report, "ask", 3) ? atoi(d.report + 4) : 0, !strcmp(d.report, "bid") && d.bid_co, !strcmp(d.report, "misc") && d.bid_co);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ay=%d\nay_act=%s%s-%lld\nshow_bv=%d\nshow_bm=%d\n", !strncmp(d.report, "ask", 3), d.report[3] == 'b' ? "buy" : "sell", !strncmp(d.report, "ask", 3) && d.report[4] == 'n' ? "n" : "", !strncmp(d.report, "ask", 3) ? atoll(d.report + 4 + (d.report[4] == 'n')) : 0LL, !strcmp(d.report, "bid") && d.bid_co, !strcmp(d.report, "misc") && d.bid_co);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_po=%d\n", !strcmp(d.report, "private"));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_lq=%d\n", !strcmp(d.report, "liquidate") && dsr_control(&d, c));
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_oc=%d\n", !strcmp(d.report, "other") && dsr_control(&d, c));
@@ -688,7 +688,7 @@ static void publish(const char *pkg) {
         }
         {   /* choosing how much: each button says the shares and what they cost */
             static const int pct[6] = {1, 5, 10, 25, 50, 0}; DsrCo *pc = &d.co[d.pick];
-            off += (size_t)snprintf(body + off, sizeof(body) - off, "show_by=%d\nshow_bw=%d\nshow_rp=%d\n", !strcmp(d.report, "buy"), !strcmp(d.report, "borrow"), !strcmp(d.report, "repay"));
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "show_by=%d\nshow_bw=%d\nshow_rp=%d\nshow_ts=%d\n", !strcmp(d.report, "buy"), !strcmp(d.report, "borrow"), !strcmp(d.report, "repay"), !strcmp(d.report, "sell"));
             for (int k = 0; k < 6; k++) { long long q = dsr_buyqty(&d, pc, pct[k]), v = dsr_cost(&d, q, dsr_offerpx(pc, q, d.level)); char name[8];
                 if (pct[k]) snprintf(name, sizeof(name), "%d%%", pct[k]); else snprintf(name, sizeof(name), "Max");
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "by%d=%s: %lld for %s\n", pct[k], name, q, money(v)); }

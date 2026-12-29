@@ -106,6 +106,13 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(verb, "clock")) { if (d.on && argc > 3) clock_sync(pkg, atoll(argv[3]), 0); return 0; }
     static char todo_why[96];
+    static char typed_verb[40];      /* a typed order (ours): the text box runs: <verb> <toy> <house> <number> */
+    if (!strcmp(verb, "tbuy") || !strcmp(verb, "tsell") || !strcmp(verb, "tborrow") || !strcmp(verb, "trepay")) {
+        long long v = dsr_typedval(argc > 4 ? argv[4] : "");
+        const char *as = !strcmp(verb, "tbuy") ? "ask-buyn" : !strcmp(verb, "tsell") ? "ask-selln" : !strcmp(verb, "tborrow") ? "bnum" : "rnum";
+        if (v) snprintf(typed_verb, sizeof(typed_verb), "%s-%lld", as, v); else strcpy(typed_verb, "badnum");
+        verb = typed_verb;
+    }
     long long aq = 0, apx = 0; int ask = !strncmp(verb, "ask-", 4) ? dsr_quote(&d, verb + 4, &aq, &apx) : 0;
     if (!ask && !strncmp(verb, "ask-", 4)) verb += 4;      /* no price impact: trade at once */
     if (!strncmp(verb, "todo-", 5)) {      /* a button on the desk whose function does not exist yet says so */
@@ -113,7 +120,16 @@ int main(int argc, char **argv) {
         for (char *p = todo_why; *p; p++) if (*p == '_') *p = ' ';
         why = todo_why;
     }
-    else if (ask) snprintf(row, sizeof(row), "REPORT|ask%c%d", ask, atoi(strrchr(verb, '-') + 1));
+    else if (ask) snprintf(row, sizeof(row), "REPORT|ask%c%s%lld", ask, strstr(verb, "n-") ? "n" : "", atoll(strrchr(verb, '-') + 1));
+    else if (!strcmp(verb, "badnum")) why = "Type a whole number from 1 to 999999999.";
+    else if (!strncmp(verb, "buyn-", 5)) { long long q = atoll(verb + 5), left = c->shares - c->held - dsr_botheld(c), px = dsr_offerpx(c, q, d.level); static char w[80];
+        if (q > left) { snprintf(w, sizeof(w), "Only %lld shares are on offer.", left > 0 ? left : 0); why = w; } else if (d.cash < dsr_cost(&d, q, px)) why = "Not enough cash for that buy."; else snprintf(row, sizeof(row), "BUY|%s|%lld|%lld", c->tick, q, px); }
+    else if (!strncmp(verb, "selln-", 6)) { long long q = atoll(verb + 6); static char w[80];
+        if (q > c->held) { snprintf(w, sizeof(w), "You hold only %lld shares.", c->held); why = w; } else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, q, dsr_sellpx(c, q)); }
+    else if (!strncmp(verb, "bnum-", 5)) { long long v = atoll(verb + 5) * 100, room = dsr_room(&d); static char w[96];
+        if (v > room) { snprintf(w, sizeof(w), "The bank will lend at most %lld.%02lld more.", room > 0 ? room / 100 : 0, room > 0 ? room % 100 : 0); why = w; } else snprintf(row, sizeof(row), "BORROW|%lld", v); }
+    else if (!strncmp(verb, "rnum-", 5)) { long long v = atoll(verb + 5) * 100; if (v > d.debt) v = d.debt;      /* paying more than is owed pays it off */
+        if (v <= 0) why = "You owe nothing."; else if (v > d.cash) why = "Not enough cash to repay that much."; else snprintf(row, sizeof(row), "REPAY|%lld", v); }
     else if (!strncmp(verb, "vote-", 5)) { if (!d.bid_co) why = "No bid is waiting for your vote."; else snprintf(row, sizeof(row), "BVOTE|%d", strcmp(verb + 5, "yes") ? 2 : 1); }
     else if (!strcmp(verb, "new")) snprintf
 (row, sizeof(row), "NEW|%d", d.next_n);

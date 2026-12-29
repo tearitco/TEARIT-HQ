@@ -2418,3 +2418,52 @@ EXPECT_HAS | state/ui.txt | > BISC | the-picked-one-is-marked
 RUN | $T/op | report-list99 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | co_0_act=report-list0 | a-number-past-the-end-shows-industries
+CASE    | typed-orders-buy-sell-borrow-repay
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | report-buy | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | show_by=1 | buy-screen
+RUN | $T/op | tbuy | $T | $T | abc
+EXPECT_EXIT | 3 | letters-refused
+RUN | $T/op | tbuy | $T | $T | 999999999
+EXPECT_EXIT | 3 | more-than-exist-refused
+RUN | $T/op | tbuy | $T | $T | 7
+RUN | $T/op | show | $T
+EXPECT_OUT | held=7 | a-small-order-goes-straight-through
+RUN | $T/op | tbuy | $T | $T | 100
+RUN | $T/op | show | $T
+EXPECT_OUT | report=askbn100 | a-big-order-is-quoted
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | Public tender offer for 100 shares. | quote-names-the-count
+EXPECT_HAS | state/ui.txt | ay_act=buyn-100 | yes-buys-that-count
+RUN | $T/op | buyn-100 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=107 | a-hundred-more-bought
+EXPECT_OUT | report=none | quote-closed
+RUN | $T/op | tsell | $T | $T | 500
+EXPECT_EXIT | 3 | cannot-sell-more-than-held
+RUN | $T/op | tsell | $T | $T | 100
+RUN | $T/op | show | $T
+EXPECT_OUT | report=asksn100 | sale-is-quoted
+RUN | $T/op | selln-100 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=7 | a-hundred-sold
+RUN | $T/op | tborrow | $T | $T | 999999999
+EXPECT_EXIT | 3 | over-the-line-refused
+RUN | $T/op | tborrow | $T | $T | 1234
+RUN | $T/op | show | $T
+EXPECT_OUT | debt=123400 | borrowed-exactly
+RUN | $T/op | trepay | $T | $T | 234
+RUN | $T/op | show | $T
+EXPECT_OUT | debt=100000 | repaid-exactly
+RUN | $T/op | trepay | $T | $T | 5000
+RUN | $T/op | show | $T
+EXPECT_OUT | debt=0 | more-than-owed-pays-it-off
+RUN | $T/op | trepay | $T | $T | 1
+EXPECT_EXIT | 3 | nothing-owed-refused
