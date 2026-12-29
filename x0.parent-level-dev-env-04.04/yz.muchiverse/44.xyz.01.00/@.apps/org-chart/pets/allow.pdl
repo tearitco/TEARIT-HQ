@@ -4,3 +4,6 @@ ALLOW | file_wait
 ALLOW | terumon_care
 ALLOW | launch_cost
 ALLOW | org_chart
+ALLOW | motivate
+ALLOW | motivate_events
+ALLOW | pet_report

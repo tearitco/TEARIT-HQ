@@ -68,3 +68,4 @@ STYLE | tech | dir_characters/Evil/138 | - | plain | below | yes | slave
 STYLE | creative | @chaewon | - | plain | below | yes | master
 STYLE | terumon-void | ../mypal/terumon/teru_08_black/001 | - | plain | below | yes | ai
 STYLE | terumon-nil | ../mypal/terumon/teru_09_white/001 | - | plain | below | yes | ai
+STYLE | terumon-purple | ../mypal/terumon/teru_06_purple/001 | - | plain | below | yes | ai

@@ -6,3 +6,6 @@ PET | glacine | zurg-aide zurg-cube
 PET | wanderer | ava
 PET | void | mila
 PET | nil | mila
+PET | nebuli | duckling
+# PRACTICE | pet | keeper | seconds : the keeper makes it do one of its lessons (a harness case, no tokens), the next one each time
+PRACTICE | nebuli | duckling | 1800
