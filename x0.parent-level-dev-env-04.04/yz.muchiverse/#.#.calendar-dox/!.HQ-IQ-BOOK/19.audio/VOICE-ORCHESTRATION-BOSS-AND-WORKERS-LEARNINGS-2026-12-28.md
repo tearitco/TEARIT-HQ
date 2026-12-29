@@ -66,3 +66,19 @@ Parts: `&.widgits/listener/ops/` (`voice_ear`, `voice_say`, `voice_talk`), `spea
 | 9 | Reference screenshots from tactics games (kept out of GitHub) and check our layout against them | checklist written, no screenshots |
 | 10 | In-house agent: survey what exists (hai, cli-hq, tomom), then build | not started |
 | 11 | Routine worker jobs, for example merging the Windows branch | not started |
+| 12 | More play testers: play, suggest improvements, compare with tactics-game reference screenshots (screenshots not gathered yet) | queued: starts when a research worker finishes |
+
+## The hierarchy (JB, 2026-12-28)
+JB (**CEO and owner**) → **boss** (the **CTO**) → **managers** (one per area) → **workers**. Reports go up, short; work goes down as a TASK.md.
+| Manager | Owns | Workers |
+|---|---|---|
+| Game | Tmojio rules, screen, play testing | fixer, tester, paper reviewer |
+| Show | video, screenshots, slides | planner, recorder |
+| House | voice, listener, cli-hq tabs, routine jobs (merges, cleanup) | builder, tester |
+- Today the boss fills all three manager seats; each area is a tab and a folder.
+- A manager that **starts agents by itself** is a new power: it needs JB's typed yes.
+- At most three workers at once on the laptop; extra text-only jobs go to the free workers on the other machines.
+
+**House rule (JB, 2026-12-28): windows are modular.** Each thing (timer, turn box, chat) gets its own minimizable window, never merged, even when stacked. Photograph it before calling it done.
+
+**Luna's division (JB, 2026-12-28, spoken):** testing and reporting: learn the harnesses, automate play testing, report to the boss; keep learning about weights and biases; no code. Running harnesses needs a tool she does not have: it waits for JB's typed yes (proposed: run named test cases only, read results, nothing else).

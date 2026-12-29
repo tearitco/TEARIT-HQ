@@ -74,7 +74,7 @@ RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner4.pid"; cp "$T/ow
 EXPECT_OUT | pauses=1 resumes=0 waiting=1 | after-new-and-2s-with-no-input-the-clock-is-paused
 RUN | sh | -c | printf 'running=0\n' > "$T/ed4/state/world/switches.txt"; sleep 1; printf 'running=1\n' > "$T/ed4/state/world/switches.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L")"
 EXPECT_OUT | pauses=1 resumes=0 | Stop-then-Play-leaves-a-waiting-clock-paused
-RUN | sh | -c | printf 'key=1003\ncount=2\n' > "$T/ses4/pieces/display/last_key.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") waiting=$(grep -c '(waiting)'"$T/ed4/state/feeds/tmojio/game_ui.txt")"
+RUN | sh | -c | printf 'key=1003\ncount=2\n' > "$T/ses4/pieces/display/last_key.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") waiting=$(grep -c '(waiting)' "$T/ed4/state/feeds/tmojio/game_ui.txt")"
 EXPECT_OUT | pauses=1 resumes=1 waiting=0 | one-arrow-key-resumes-the-clock
 RUN | sh | -c | echo end >> "$T/ed4/state/games/tmojio/action.txt"; sleep 7; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") last=$(tail -1 "$L" \p cut -d' ' -f1)"
 EXPECT_OUT | pauses=2 last=PAUSE | after-the-buddy-ends-the-clock-waits-again
