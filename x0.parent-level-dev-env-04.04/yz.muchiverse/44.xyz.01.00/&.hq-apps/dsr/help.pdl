@@ -38,12 +38,28 @@ LINE | Click a price, a rate or Net worth: its chart.
 LINE | Industry Group: whose summary and projection you see.
 LINE | Swaps trade a fixed rate for the moving one for a year.
 PAGE
-LINE | General has Database Search: press a test to set it, and
-LINE | press a company that passes to select it.
+LINE | Database Search: check a test, type its limit, then Search.
+LINE | Press a company that passes to select it.
 LINE | Next qtr up uses a rough projection that ignores luck.
 PAGE
 LINE | Misc Menu: stock splits for a company you control, and
 LINE | prepaying income tax. None of these uses a transaction.
+PAGE
+LINE | Reports: a symbol at the left selects that company. Next
+LINE | Page turns the page. PRINT writes the whole report to a
+LINE | text file in the folder of your saved games.
+PAGE
+LINE | Trade Commodities and Trade Futures: pick one, then Buy or
+LINE | Sell. Amount steps the size; or type it in the box.
+LINE | TRADE on a price chart opens the same window. The stock
+LINE | index has futures too: 5 times the index a contract.
+PAGE
+LINE | Margin call: when you owe more than your credit, the bank
+LINE | asks what to sell first. No answer: stock goes first.
+LINE | Settings, Suppress Popups: it sells without asking.
+PAGE
+LINE | Financing, Start Up New Company: industry, capital, then
+LINE | a name and symbol, such as River Bend Foods, RBF.
 PAGE
 LINE | Buy / Sell: Sell Stock Short bets a price will fall.
 LINE | Cover Short Position buys it back. Losses have no limit.

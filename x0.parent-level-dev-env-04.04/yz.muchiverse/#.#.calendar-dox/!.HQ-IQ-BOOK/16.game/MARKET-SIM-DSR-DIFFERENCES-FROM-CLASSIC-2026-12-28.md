@@ -6,20 +6,23 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | # | Difference | How known |
 |---|---|---|
 | 1 | 66 companies; the classic has many more | watched |
-| 2 | Typed orders are one box per screen (ours); the classic asks in its own dialog | watched |
+| 2 | Many typed boxes sit inside our menus; the classic asks in its own dialog. Dividend, productivity, growth, ticker speed and the startup steps have their own small window like the classic (2026-12-29) | watched, pictures |
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
 | 5 | Taxes on capital: wealth, shares, carbon and holding company are in, at level 4 only, with our rule for when. Oil windfall and health care are not (no oil, drug or care companies). Our small-company exemption is 100.00, not 10 M | watched, help file |
 | 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
-| 7 | The chart windows were compared with the running classic on 2026-12-29 and redrawn like it: grey bars, close marks, red scale boxes counting from 0, year ticks, the price beside the buttons, and Stock Chart Size for a bigger window. Still ours: the muted colours of the Night, Paper and Soft looks, K, M and B on big numbers, shorter names for the bond yield and GDP windows, and one value a month for a figure (its bar runs from last month's value to this one). The TRADE button opens our goods menu, not the desk for that one good. The classic also has TRADE on the stock index and the prime rate; ours has nothing to trade there. Stock Chart Size also grows the chart on our desk, which the classic does not have. With Select Player active the classic's Chart button does nothing; ours still shows the last picked company | watched, pictures 80 to 89 |
-| 8 | The Industry Group list is on the desk (built 2026-12-29). The classic's first row "SELECT INDUSTRY" is left out. The classic's General menu also shows a market commentary about the group; ours does not. The Stock Symbol box has its Go button under it, not beside it (the shared renderer makes a button beside a text box an 18 pixel square) | watched, pictures 90 and 91 |
+| 7 | Charts are drawn like the running classic (2026-12-29): grey bars, close marks, red scale boxes from 0, year ticks, yellow price on black, TRADE straight to that one good, to stock index futures or to the bond desk. Still ours: K, M and B on big numbers, one value a month for a figure, no TRADE on the prime rate (the classic has one; where it leads was not watched), and the Night, Paper and Soft looks | watched, pictures 80 to 89 |
+| 8 | The Industry Group list leaves out the classic's first row "SELECT INDUSTRY" and has 10 groups; the classic has many more | watched, picture 90 |
 | 9 | No index splitting at 90,000 or 1,000 | game text; watched, 89,900 became 17,595 |
-| 10 | No Currency setting | help file |
-| 11 | Borrow and Repay Loan also sit on the desk; the classic keeps them under Misc. Menu | pictures |
-| 12 | "Watch List" and "Streaming Stock Quotes" are worded and laid out our way | pictures |
-| 13 | File menu has no greyed-out rows or separators; the Companies menu is ours | pictures |
-| 14 | A click was reported as missed three times in about 310, and every one worked when clicked again. The third had in fact been taken and only the test tool read the window too early; the first two are not explained | click test |
+| 10 | Currency (Settings) changes the name of the money, not the amounts, and holds from the next new game | game text |
+| 13 | File has no greyed-out rows. Game Options holds our own choices in place of the classic's links to its publisher | pictures |
+| 14 | A click is now and then reported as missed by the click test: TRADE on the gold chart once in 245 on 2026-12-29, and it worked on three retries. Not explained | click test |
 | 15 | At the bigger size the company name touches the Symbol box and the second line of ticker prices is cut. The small size is fine | pictures of the desk |
-| 16 | Line of Credit now follows the active entity, as in the classic. For a company it is our rule (the bank's limit on net worth, less its bank loan and bonds), shown only: a company cannot borrow on it yet | watched |
+| 16 | Line of Credit follows the active entity. For a company it is our rule, shown only: a company cannot borrow on it yet | watched |
+| 17 | A startup has no country step; after a bankruptcy there is no assessment box | pictures 33 to 39, 63 |
+| 18 | Diagram of Holdings is drawn with text lines, not coloured boxes and connecting lines | picture 69 |
+| 19 | Reports turn pages; the classic scrolls. A company is picked with the symbol button at the left, not by clicking the line | pictures 13, 22, 71 |
+| 20 | Notes, news and commentary are our own shorter words. There are no investment management contracts, so Who Owns What leaves that choice out | game text |
+| 21 | Each menu window has the classic's colour only in the Classic look; the other looks stay quiet on purpose | pictures |
 
 Fixed on 2026-12-28 and wrongly absent from this list before: the top menus did not drop down, menus and reports replaced the headlines
 instead of opening a window, and Select Player opened a menu instead of switching. The owner found the first two by clicking. Cause and
@@ -40,7 +43,14 @@ takeover bids, confirm before a price-moving trade, automatic splits, industry p
 - Most of the newer desk behaviour: order sizes, game end, High Score.
 - The turn that ends by itself after two and a half quarters with no transaction.
 
+## Built 2026-12-29 after the side by side check
+Desk laid out box for box; report sheets with columns, PRINT and OK; commodity, futures, index futures and bond desks; four option menus;
+startup steps; typed boxes with their range and a refusal in red; a margin call that asks before it sells (games begun from now on; an older
+save keeps its old rule); bankruptcy notice and story; Who Owns What asks which kind first; menu colours, notes colours and button order from
+the pictures; Management and Financing show only the player's own choices when the player is the active entity.
+
 ## Testing
+- 2026-12-29: 32 states, 11,286 presses, none bad; 245 clicks, one flagged (row 14); 724 checks in the written cases, all pass. The click run was made before the last layout changes (earnings buttons moved, report footer, Buy / Sell at the big size); Other Transactions and Buy / Sell were clicked again after the first two builds of them, the report footer was only photographed.
 - Button sweep: every button from each prepared state.
 - 505 written cases (2026-12-28 evening).
 - After the gap build: every button from every state, 9,114 presses, none bad; 80 more random games, 12,000 moves, nothing found.

@@ -18,13 +18,12 @@ OPENS | Buy / Sell | popup | 06
 OPENS | Management | popup | 15
 OPENS | Financing | popup | 14
 OPENS | Other Trans. | popup | 21
-OPENS | End Turn | change | help file
 OPENS | Misc Menu | popup | g6-comcast-misc
 OPENS | Chart | popup | 16.game rules note: its own window
 OPENS | Research Report | popup | 31
 OPENS | List | popup | 71 to 75
 OPENS | Financial Profile | popup | 22
-OPENS | Recall Search | popup | 75
+OPENS | Recall DB Search | popup | 75
 OPENS | Earnings Report | popup | 28
 OPENS | My Corporations | popup | 13
 OPENS | Add/Del. | change | help file
@@ -32,18 +31,7 @@ OPENS | Fill | change | help file
 OPENS | Clear | change | help file
 OPENS | Bigger | change | ours
 OPENS | Smaller | change | ours
-OPENS | Gold | popup | game text: click it to view its chart
 OPENS | Go | change | picture 20: Stock Symbol and Go; with an empty box ours says so in the headlines
-OPENS | Index | popup | game text: click it to view its chart
-OPENS | Prime | popup | game text: click it to view its chart
-OPENS | Long | popup | game text: click it to view its chart
-OPENS | Short | popup | game text: click it to view its chart
-OPENS | Crude | popup | game text: click it to view its chart
-OPENS | Silver | popup | game text: click it to view its chart
-OPENS | Wheat | popup | game text: click it to view its chart
-OPENS | GDP | popup | game text: click it to view its chart
-OPENS | Corn | popup | game text: click it to view its chart
-OPENS | Net worth | popup | game text: click it to view its chart
 OPENS | Banking | dropdown | 90, the Industry Group list, named by the group on show
 OPENS | Food | dropdown | 90, the Industry Group list, named by the group on show
 OPENS | Funds | dropdown | 90, the Industry Group list, named by the group on show
@@ -54,3 +42,6 @@ OPENS | Shipping | dropdown | 90, the Industry Group list, named by the group on
 OPENS | Software | dropdown | 90, the Industry Group list, named by the group on show
 OPENS | Textiles | dropdown | 90, the Industry Group list, named by the group on show
 OPENS | Utilities | dropdown | 90, the Industry Group list, named by the group on show
+OPENS | # | popup | game text: click a price to view its chart; the price itself is the button
+OPENS | END TURN | change | help file
+OPENS | End Turn | change | help file

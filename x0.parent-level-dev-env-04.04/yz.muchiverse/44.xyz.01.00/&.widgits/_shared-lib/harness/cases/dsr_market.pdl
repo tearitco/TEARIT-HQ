@@ -386,7 +386,7 @@ EXPECT_EXIT | 0 | buy-works
 RUN | $T/op | month | $T
 EXPECT_EXIT | 0 | month-works
 RUN | $T/op | show | $T
-EXPECT_OUT | cash=0 debt=0 worth=0 pick=MOSS price=110 held=0 paid=0 day=0 report=bankrupt | below-zero-everything-goes
+EXPECT_OUT | cash=0 debt=0 worth=0 pick=MOSS price=110 held=0 paid=0 day=0 report=broke | below-zero-everything-goes
 RUN | $T/op | buy | $T
 EXPECT_EXIT | 3 | a-bankrupt-player-cannot-buy
 RUN | $T/op | borrow | $T
@@ -1438,7 +1438,7 @@ RUN | $T/op | new | $T
 RUN | $T/op | filt-13 | $T
 RUN | $T/op | report-search | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | Supply/demand up: yes | the-test-turns-on
+EXPECT_HAS | state/ui.txt | [x] Industry Supply/Demand Improving | the-test-turns-on
 CASE    | search-supply-demand-drops-untested-industries
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -2811,7 +2811,7 @@ EXPECT_HAS | state/pop_ui.txt | news_title=NIMB: | the-price-now
 EXPECT_HAS | state/pop_ui.txt | state/chart3.raw | its-own-picture
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
 EXPECT_HAS | state/chart3.receipt.txt | frame_w=517 | exact-size-so-nothing-is-cropped
-EXPECT_HAS | state/chart1.receipt.txt | frame_w=973 | the-desk-picture-too
+EXPECT_HAS | state/chart1.receipt.txt | frame_w=1108 | the-desk-picture-too
 
 CASE    | figure-chart-index
 SCRATCH |
@@ -2826,7 +2826,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | report-hist0 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Global Stock Index Chart | the-window-says-which-figure
-EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
 EXPECT_LACKS | state/ui.txt | chart3.raw | the-desk-keeps-its-own
@@ -2915,7 +2915,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist5 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Chart For GDP | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly GDP (Annual Growth Rate) | the-window-says-which-figure
 EXPECT_HAS | state/pop_ui.txt | show_tr=0 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
@@ -2933,7 +2933,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist6 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Crude Oil | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Crude Oil Spot Price (In U.S. Dollars) | the-window-says-which-figure
 EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
@@ -2951,7 +2951,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist7 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Gold | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Gold Spot Price (In U.S. Dollars) | the-window-says-which-figure
 EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
@@ -2969,7 +2969,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist8 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Silver | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Silver Spot Price (In U.S. Dollars) | the-window-says-which-figure
 EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
@@ -2987,7 +2987,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist9 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Wheat | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Wheat Spot Price (In U.S. Dollars) | the-window-says-which-figure
 EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
@@ -3005,7 +3005,7 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | report-hist10 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | pop_title=Monthly Spot Price Chart For Corn | the-window-says-which-figure
+EXPECT_HAS | state/pop_ui.txt | pop_title=Corn Spot Price (In U.S. Dollars) | the-window-says-which-figure
 EXPECT_HAS | state/pop_ui.txt | show_tr=1 | trade-only-where-there-is-something-to-trade
 EXPECT_HAS | state/pop_ui.txt | show_ch=1 | the-chart-shows
 EXPECT_HAS | state/pop_ui.txt | news_title=Last: | the-price-now-beside-the-buttons
@@ -3047,7 +3047,7 @@ RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | Banking | the-projection-follows-it
 RUN | $T/op | report-market | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | news_title=GENERAL RESEARCH MENU: Banking | the-general-menu-names-it
+EXPECT_HAS | state/pop_ui.txt | news_0_row=GENERAL RESEARCH MENU: Banking | the-general-menu-names-it
 RUN | $T/op | show | $T
 EXPECT_OUT | pick=NIMB | the-company-stays-picked
 RUN | $T/op | player | $T
@@ -3075,7 +3075,7 @@ RUN | $T/mgr | x | $T | once
 EXPECT_LACKS | state/ui.txt | room=1000000 | a-company's-own-first
 RUN | $T/op | player | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | room=10000.00 | then-yours
+EXPECT_HAS | state/ui.txt | room=0.01 M. | then-yours
 
 CASE    | stock-chart-window-like-the-reference
 SCRATCH |
@@ -3095,3 +3095,369 @@ RUN | $T/op | set-7 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/chart3.receipt.txt | frame_w=733 | large
 EXPECT_HAS | state/pop_ui.txt | zp=cL | and-the-window-with-it
+
+# the windows laid out like the reference (2026-12-29): column sheets with PRINT, the commodity and bond desks, the option menus, typed search limits,
+# the steps of starting a company, the currency name, the typed ticker speed and the bankruptcy notice. RUN ... | $T | typed  hands the text over as the box does
+
+CASE    | report-sheet-in-columns
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-corps | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_sh=1 | shown-as-a-sheet
+EXPECT_HAS | state/pop_ui.txt | _p=NIMB | the-company-is-a-button
+EXPECT_HAS | state/sheet.txt | Prior yr | the-earnings-trend-columns
+RUN | $T/op | report-portfolio | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Tax basis | the-portfolio-has-its-tax-basis
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Total assets | the-balance-sheet
+EXPECT_HAS | state/sheet.txt | Debt to equity | and-the-ratios
+EXPECT_HAS | state/pop_ui.txt | sh_page=Page 1 of 2 | in-pages
+RUN | $T/op | report-profile+2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | sh_page=Page 2 of 2 | the-next-page
+RUN | $T/op | report-research | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_shb=1 | research-has-a-buy-button
+
+CASE    | print-writes-the-report
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | print | $T
+EXPECT_EXIT | 3 | nothing-open-nothing-printed
+RUN | $T/op | report-holders | $T
+RUN | $T/mgr | x | $T | once
+RUN | $T/op | print | $T
+EXPECT_EXIT | 0 | printed
+EXPECT_HAS | state/saves/report-holders-0-0.txt | Shareholder | the-whole-report-is-in-the-file
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | why_0_row=Printed to the file report-holders-0-0.txt | and-the-window-says-so
+
+CASE    | commodity-desk-picks-then-trades
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-goods | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-good0 | pick-a-commodity-first
+RUN | $T/op | report-good0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_0_row=Selected: Crude Oil | it-is-named
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=abuy-0 | then-buy
+EXPECT_HAS | state/pop_ui.txt | bt_1_a=asell-0 | or-sell
+RUN | $T/op | report-hist0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-indexf | the-index-opens-its-futures
+RUN | $T/op | report-hist8 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-good2 | trade-on-a-chart-opens-that-commodity
+RUN | $T/op | report-hist6 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-good0 | crude-too
+RUN | $T/op | report-hist3 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-govb | a-bond-chart-opens-the-bond-desk
+
+CASE    | option-menus-reach-short-selling
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-scall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | _a=wcall-3 | sell-a-call-short
+EXPECT_HAS | state/pop_ui.txt | _a=opt-cover-call | and-buy-it-back
+RUN | $T/op | report-sput | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | _a=wput-12 | sell-a-put-short
+RUN | $T/op | report-bput | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | _a=put-6 | buy-a-put
+
+CASE    | search-with-typed-limits
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | fchk-2 | $T
+RUN | $T/op | flim-2 | $T | . | 130%
+EXPECT_EXIT | 0 | a-limit-can-be-typed
+RUN | $T/op | report-search | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | [x] Stock Price less than x% of Net Worth | the-box-is-checked
+EXPECT_HAS | state/pop_ui.txt | =130% | the-limit-is-kept
+RUN | $T/op | flim-2 | $T | . | abc
+EXPECT_EXIT | 3 | letters-are-refused
+RUN | $T/op | fchk-2 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | [ ] Stock Price less than x% of Net Worth | and-unchecked
+RUN | $T/op | fchg-9 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | =Average | change-steps-the-rating
+RUN | $T/op | filt-x | $T
+RUN | $T/op | report-search | $T
+RUN | $T/op | report-search | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | No Database Search Parameters | clear-clears
+
+CASE    | start-a-company-step-by-step
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | newcap-0 | $T
+EXPECT_EXIT | 3 | no-capital-before-an-industry
+RUN | $T/op | newind-Nonsense | $T
+RUN | $T/op | newname | $T | . | River Bend, RBS
+EXPECT_EXIT | 3 | an-unknown-industry-starts-nothing
+RUN | $T/op | newind-Software | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=CAPITAL FOR YOUR NEW COMPANY | asks-for-the-capital
+RUN | $T/op | newcap | $T | . | 1
+EXPECT_EXIT | 3 | too-little-is-refused
+RUN | $T/op | newcap | $T | . | 2500
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=NAME YOUR NEW COMPANY | asks-for-the-name
+RUN | $T/op | newname | $T | . | River Bend
+EXPECT_EXIT | 3 | a-symbol-is-needed
+RUN | $T/op | newname | $T | . | River Bend, NIMB
+EXPECT_EXIT | 3 | a-used-symbol-is-refused
+RUN | $T/op | newname | $T | . | River Bend, RBS
+EXPECT_EXIT | 0 | started
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | River Bend (RBS) is open for business. | and-shown
+EXPECT_HAS | state/pop_ui.txt | You own 100% of it. | all-yours
+RUN | $T/op | show | $T
+EXPECT_OUT | pick=RBS | it-is-the-active-entity
+RUN | $T/op | report-isum | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | River Bend | it-stands-in-its-industry
+
+CASE    | currency-names-the-next-game
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | cur-1 | $T
+RUN | $T/op | report-currency | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The currency of this game: U.S. Dollars. | this-game-keeps-its-own
+RUN | $T/op | report-off | $T
+RUN | $T/op | new | $T
+RUN | $T/op | report-currency | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | The currency of this game: Euros. | the-next-game-has-it
+
+CASE    | ticker-speed-can-be-typed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | tspeed | $T | . | 77
+EXPECT_EXIT | 0 | typed
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | speed=77 | it-is-set
+RUN | $T/op | tspeed | $T | . | 101
+EXPECT_EXIT | 3 | over-100-is-refused
+
+CASE    | margin-call-asks-first
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nLIMIT | 40\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | abuy-1 | $T
+RUN | $T/op | ibuy | $T
+EXPECT_EXIT | 0 | a-stock-index-contract
+RUN | $T/op | report-futures | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Stock Index | listed-with-the-futures
+RUN | $T/op | report-hist0 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | tr_act=report-indexf | trade-on-the-index-chart
+EXPECT_HAS | state/pop_ui.txt | show_tr=1 | is-offered
+RUN | $T/op | isell | $T
+RUN | $T/op | report-indexf | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You hold: 0 contracts. | sold-again
+RUN | $T/op | mcall-stock | $T
+EXPECT_EXIT | 3 | no-call-to-answer
+RUN | $T/op | report-fut3 | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | _a=fsell-3 | futures-by-commodity
+
+CASE    | margin-call-answered-both-ways
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\n
+APPEND | companies.pdl | \nBOTS | 0\n
+APPEND | companies.pdl | \nREVERT | 1000\n
+APPEND | companies.pdl | \nNOISE | 0\n
+APPEND | companies.pdl | \nBUMP | 0\n
+APPEND | companies.pdl | \nGROW | 0\n
+APPEND | companies.pdl | \nLIMIT | 50\n
+APPEND | companies.pdl | \nCASH | 200000\n
+APPEND | companies/MOSS/state.txt | \nbook=850\n
+MKDIR   | state
+WRITE | state/ledger.txt | NEW\p10\p2\nPICK\pMOSS\n
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | abuy-3 | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | held=200 | nothing-is-sold-yet
+EXPECT_OUT | report=margin | the-bank-asks
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | _a=mcall-goods | goods-first-is-offered
+EXPECT_HAS | state/pop_ui.txt | _a=mcall-stock | stock-first-is-offered
+RUN | $T/op | mcall-stock | $T
+RUN | $T/op | show | $T
+EXPECT_OUT_LACKS | held=200 | stock-was-sold
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | news_title=FORCED SALES | and-says-what
+WRITE | state/ledger.txt | NEW\p10\p2\nPICK\pMOSS\n
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | abuy-3 | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | mcall-goods | $T
+RUN | $T/op | show | $T
+EXPECT_OUT_LACKS | report=none | says-what-was-sold
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | of Wheat. | the-goods-went-first
+WRITE | state/ledger.txt | NEW\p10\nPICK\pMOSS\n
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | abuy-3 | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT_LACKS | held=200 | a-game-from-before-the-question-replays-as-it-did
+
+CASE    | management-boxes-are-typed
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | mset-div | $T | . | 1.25
+EXPECT_EXIT | 3 | control-is-needed
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | mset-div | $T | . | 1.25
+EXPECT_EXIT | 0 | a-dividend-in-dollars
+RUN | $T/op | report-setdiv | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Current annual dividend: 1.25 a share. | it-is-set
+RUN | $T/op | mset-div | $T | . | 11
+EXPECT_EXIT | 3 | too-much-is-refused
+RUN | $T/op | mset-prod | $T | . | 12%
+EXPECT_EXIT | 0 | a-percentage
+RUN | $T/op | mset-prod | $T | . | 31
+EXPECT_EXIT | 3 | over-30-is-refused
+RUN | $T/op | mset-growth | $T | . | -5%
+EXPECT_EXIT | 0 | shrinking-is-allowed
+RUN | $T/op | mset-growth | $T | . | -11
+EXPECT_EXIT | 3 | not-below-10
+RUN | $T/op | mset-growth | $T | . | x
+EXPECT_EXIT | 3 | letters-are-refused
+RUN | $T/op | report-setgrow | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Current: -5% | and-kept
+
+CASE    | who-owns-what-asks-which-kind-first
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-whoowns | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bt_0_a=report-whofut | futures-first
+EXPECT_HAS | state/pop_ui.txt | bt_4_a=report-whostock | and-stock-in-others
+RUN | $T/op | report-whostock | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | No company owns stock in another | an-empty-list-says-so
+
+CASE    | a-person-has-fewer-management-and-financing-choices
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mgc=1 | a-company-has-the-whole-list
+RUN | $T/op | player | $T
+RUN | $T/op | report-manage | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_mgc=0 | a-person-has-only-elect-and-resign
+RUN | $T/op | report-finance | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | show_fc=0 | and-only-start-up-and-contribute

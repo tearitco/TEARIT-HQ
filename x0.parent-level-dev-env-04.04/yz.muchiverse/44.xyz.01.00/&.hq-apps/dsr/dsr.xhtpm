@@ -104,33 +104,34 @@
 <item id="menu-set" label="Settings" class="${dz} btn-${th}" onclick="ACTIVATE"/>
 <item id="menu-help" label="Help" class="${dz} btn-${th}" onclick="ACTIVATE"/>
 </row>
-<item label="Restart" class="dropdown-child  ${dz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-start'"/>
-<item label="Open Saved Game" class="dropdown-child  ${dz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opengame'"/>
-<item label="Save Game" class="dropdown-child  ${dz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'save'"/>
-<item label="Save Game As" class="dropdown-child  ${dz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-saveas'"/>
-<item label="Exit" class="dropdown-child  ${dz} btn-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-quit'"/>
-<item label="High Score" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-highscore'"/>
-<item label="New Game Setup" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setup'"/>
-<item label="Economy: ${econ_name}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
-<item label="World Screen" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-world'"/>
+<item label="Restart" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-start'"/>
+<item label="Open Saved Game" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opengame'"/>
+<item label="Save Game" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'save'"/>
+<item label="Save Game As" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-saveas'"/>
+<item label="Exit" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-file" action="'${PKG}/ops/+x/dsr_op.+x' 'report-quit'"/>
+<item label="High Score" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-highscore'"/>
+<item label="New Game Setup" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setup'"/>
+<item label="Economy: ${econ_name}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-gameopt'"/>
+<item label="World Screen" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'report-world'"/>
 <repeat count="${n_sizes}" bind="z">
-<item label="Companies: ${z.label}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'size-${z.n}'"/>
+<item label="Companies: ${z.label}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-opts" action="'${PKG}/ops/+x/dsr_op.+x' 'size-${z.n}'"/>
 </repeat>
-<item label="Ticker Speed: ${speed}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
-<item label="Select Law Firm: ${s0}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-0'"/>
-<item label="Suppress Popups: ${s1}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-1'"/>
-<item label="Suppress Earn Rept.: ${s2}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
-<item label="AutoSave: ${s3}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
-<item label="Exercise Options? ${s4}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-4'"/>
-<item label="Make Physical Delivery? ${s5}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
-<item label="Take Physical Delivery? ${s6}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
-<item label="Sweep Cash to Repay Loan? ${sweep_name}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
-<item label="Stock Chart Size: ${s7}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-7'"/>
-<item label="AutoAdd To StreamList is: ${s8}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
-<item label="AutoPilot is: ${s9}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
-<item label="Look: ${look_name}" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
-<item label="Desk Street Raider HELP" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
-<item label="About" class="dropdown-child dd-wide ${dz} btn-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-about'"/>
+<item label="Ticker Speed: ${speed}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
+<item label="Currency (This game): ${cur_name}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'report-currency'"/>
+<item label="Select Law Firm: ${s0}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-0'"/>
+<item label="Suppress Popups: ${s1}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-1'"/>
+<item label="Suppress Earn Rept.: ${s2}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
+<item label="AutoSave: ${s3}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
+<item label="Exercise Options? ${s4}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-4'"/>
+<item label="Make Physical Delivery? ${s5}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
+<item label="Take Physical Delivery? ${s6}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
+<item label="Sweep Cash to Repay Loan? ${sweep_name}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
+<item label="Stock Chart Size: ${s7}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-7'"/>
+<item label="AutoAdd To StreamList is: ${s8}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
+<item label="AutoPilot is: ${s9}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
+<item label="Look: ${look_name}" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-set" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
+<item label="Desk Street Raider HELP" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
+<item label="About" class="dropdown-child dd-wide ${dz} btn-${th} dd-${th}" target_id="menu-help" action="'${PKG}/ops/+x/dsr_op.+x' 'report-about'"/>
 </panel>
 <panel id="frm-active${zi}" class="box-${th}">
 </panel>
@@ -167,7 +168,7 @@
 <item id="menu-indg" label="${indg}" class="${dz} btn-${th}" onclick="ACTIVATE"/>
 </row>
 <repeat count="${n_ig}" bind="ig">
-<item label="${ig.name}" class="dropdown-child  ${dz} btn-${th}" target_id="menu-indg" action="'${PKG}/ops/+x/dsr_op.+x' 'indg-${ig.name}'"/>
+<item label="${ig.name}" class="dropdown-child  ${dz} btn-${th} dd-${th}" target_id="menu-indg" action="'${PKG}/ops/+x/dsr_op.+x' 'indg-${ig.name}'"/>
 </repeat>
 </panel>
 <panel id="b-balh${zi}" class="bare-${th}">
@@ -221,18 +222,18 @@
 </panel>
 <panel id="b-trab${zi}" class="bare-${th}">
 <row class="toolbar tall-cells rows${zi}">
-<item label="Buy / Sell" class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-trade'"/>
+<item label="Buy / Sell" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-trade'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">
-<item label="Management" class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-manage'"/>
+<item label="Management" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-manage'"/>
 </row>
 </panel>
 <panel id="b-trac${zi}" class="bare-${th}">
 <row class="toolbar tall-cells rows${zi}">
-<item label="Financing" class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-finance'"/>
+<item label="Financing" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-finance'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">
-<item label="Other Trans." class=" ${dz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-other'"/>
+<item label="Other Trans." class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-other'"/>
 </row>
 </panel>
 <panel id="b-oth${zi}" class="bare-${th}">
@@ -335,19 +336,19 @@
 <panel id="b-qs${zi}" class="bare-${th}">
 <text label="Quick Search Functions:" class="block-title ${dz} title-${th}"/>
 <row class="toolbar tall-cells rows${zi}">
-<item label="Research Report" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-research'"/>
-<item label="List Portfolio" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-portfolio'"/>
-<item label="List Futures" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-futures'"/>
+<item label="Research Report" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-research'"/>
+<item label="List Portfolio Holdings" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-portfolio'"/>
+<item label="List Futures Contracts" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-futures'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">
-<item label="Financial Profile" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
-<item label="List Options" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-options'"/>
-<item label="Recall Search" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-recalls'"/>
+<item label="Financial Profile" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
+<item label="List Put and Call Options" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-options'"/>
+<item label="Recall DB Search List" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-recalls'"/>
 </row>
 <row class="toolbar tall-cells rows${zi}">
-<item label="Earnings Report" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>
-<item label="List Shareholders" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-holders'"/>
-<item label="My Corporations" class="search ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
+<item label="Earnings Report" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>
+<item label="List Shareholders" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-holders'"/>
+<item label="My Corporations" class="gold ${dz} gold-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
 </row>
 </panel>
 <panel id="frm-quo${zi}" class="box-${th}">

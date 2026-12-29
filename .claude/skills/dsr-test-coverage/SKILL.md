@@ -47,18 +47,30 @@ What the first full run found (192 clicks): Select Player opened a menu instead 
 the desk, not in the window that was clicked; pressed again it showed nothing at all. Refusals now show in red in the popup and count.
 Two other flags were only a busy computer (the wait is now 8 s and says SLOW). A dead-looking button is a fault even when the rule is right.
 To go faster, open several test copies and give each a share of the buttons with the last argument.
+That argument is a button's name or `@first-last` (its place on the desk): `@0-13`, `@14-32`, `@33-80` on three copies run at the same time.
+It clicks each line of a drop-down too. Three wrong results of its own, all fixed 2026-12-29: it clicked a list that was still closing, it kept
+the old places after Bigger changed the window, and it matched labels by their first letters. When a whole row of buttons says NOTHING, suspect the tool.
 
 ## Run it
 Build with `ops/build_dsr_manager.sh` (or compile `ops/dsr_sweep_op.c` alone), then from the dsr folder:
 
     ops/+x/dsr_sweep_op <scratch dir> all tests/COVERAGE.pdl
 
-It takes about 35 minutes on windell (24 states) and presses a COPY of the game. It exits 1 if anything is BAD.
+On Windows it starts programs directly now (about eight presses a second, one before). Name a state in place of `all` and run up to five at once. It took about 35 minutes on windell before that (24 states) and presses a COPY of the game. It exits 1 if anything is BAD.
 
 ## Read it
 - `BAD`: crash, nothing happened and no message, a negative number, junk on screen, or a screen with a title and nothing under it. Fix all.
 - `REFUSED`: read the reasons. A refusal is right only if the reason is true in that state.
 - `MISSING`: the reference game has it and our menu does not.
 
+## Side by side with the reference (2026-12-29)
+An independent check found 44 differences that every test above had passed. Rules, sweep and clicks never compare LOOKS. So: photograph each window in
+the Classic look, put it beside the archive picture, and compare box places, colours, button order and wording one by one before saying "same".
+
 ## What it does not prove
 It does not check that the amounts are right (the harness `cases/dsr_market.pdl` does that for the rules it covers), and it does not look at the picture. For layout, photograph the screen; for a button's wiring, press it by nav number (see `windows-house-driving`) and add a row to `CLICKED.pdl`.
+
+## Never change the page files under an open desk (2026-12-29, a real break on the owner's screen)
+An open desk rereads `dsr.xhtpm` and `dsr.css` at once, but keeps running the old `dsr_manager`, which does not publish the new names. New pages were
+copied in for a commit while the owner's window was open, and it turned into a heap of overlapping boxes for an hour and a half. So: copy pages,
+build the programs, reopen the desk, photograph it, all in one go, or do not touch the folder.

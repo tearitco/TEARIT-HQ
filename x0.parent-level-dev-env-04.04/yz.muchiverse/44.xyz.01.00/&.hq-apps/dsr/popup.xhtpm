@@ -1,7 +1,7 @@
 <!-- popup.xhtpm - the desk's second window (2026-12-28): menus, reports, lists and questions open here, like the reference game, and
      the headlines stay on the desk. dsr_manager opens it when the ledger says a report is up and closes it when the report is off;
      closing it by its x puts the report off. It shows the same state/ui.txt. popup.css is a copy of dsr.css the manager makes. -->
-<window label="${pop_title}" class="dsr-pop${zi}${zp} single-click" vars="state/pop_ui.txt">
+<window label="${pop_title}" class="dsr-pop${zi}${zp} single-click ${mc}" vars="state/pop_ui.txt">
 <page id="main" class="dsr-grid">
 <panel id="box-pc${zi}${zc}" class="box-${th}" show="${show_ch}">
 <canvas id="popchart"/>
@@ -9,21 +9,45 @@
 <panel id="box-pb${zi}${zp}" class="box-${th}" show="${show_ch}">
 <row class="toolbar ${tc}">
 <repeat count="${show_tr}" bind="tr">
-<item label="TRADE" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-goods'"/>
+<item label="TRADE" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${tr_act}'"/>
 </repeat>
 <item label="CLOSE" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-off'"/>
 </row>
 </panel>
-<sidebar id="box-poptext${zi}${zp}" class="newsbox box-${th} newsbox-${th}">
-<text label="${news_title}" class="headline ${sz} ink-${th}"/>
+<sidebar id="box-poptext${zi}${zp}" class="${nbx} box-${th} newsbox-${th} ${pn}">
+<text label="${news_title}" class="${hdx} ${sz} ink-${th}"/>
 <repeat count="${n_why}" bind="why">
 <text label="${why.row}" class="sell ${sz} sell-${th}"/>
+</repeat>
+<repeat count="${n_hd}" bind="hd">
+<text label="${hd.row}" class="${mono} ink-${th}"/>
 </repeat>
 <repeat count="${n_news}" bind="news">
 <text label="${news.row}" class="news ${sz} ink-${th}"/>
 </repeat>
 </sidebar>
-<panel id="box-pop${zi}" class="box-${th}" show="${show_nc}">
+<panel id="box-sa${zi}" class="bare-${th}" show="${show_dbs}">
+<repeat count="${n_sr}" bind="sr">
+<row class="toolbar ${tc}">
+<item label="${sr.t}" class="${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fchk-${sr.k}'"/>
+</row>
+</repeat>
+</panel>
+<panel id="box-sb${zi}" class="bare-${th}" show="${show_dbs}">
+<repeat count="${n_sr}" bind="sr">
+<repeat count="${sr.b}" bind="sb">
+<row class="toolbar ${tc}">
+<cli_io id="lim${sr.k}${zi}" target_id="lim${sr.k}${zi}" rows="1" label="" content="${sr.v}" class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'flim-${sr.k}'"/>
+</row>
+</repeat>
+<repeat count="${sr.c}" bind="sc">
+<row class="toolbar ${tc}">
+<item label="Change: ${sr.v}" class="${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fchg-${sr.k}'"/>
+</row>
+</repeat>
+</repeat>
+</panel>
+<panel id="box-pop${zi}${zp}" class="box-${th} ${mc}" show="${show_nc}">
 <repeat count="${show_fl}" bind="fl">
 <row class="toolbar ${tc}">
 <item label="Restart" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-start'"/>
@@ -143,31 +167,46 @@
 </repeat>
 <repeat count="${show_st}" bind="st">
 <row class="toolbar ${tc}">
-<item label="Sweep Cash to Repay Loan? ${sweep_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
-<item label="Look: ${look_name}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
+<item label="Ticker Speed: ${speed}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-speed'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Make Physical Delivery? ${s5}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
-<item label="AutoPilot: ${s9}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
+<item label="Currency (This game): ${cur_name}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-currency'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Take Physical Delivery? ${s6}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
-<item label="AutoSave: ${s3}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
+<item label="Select Law Firm: ${s0}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-0'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="AutoAdd To StreamList: ${s8}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
-<item label="Ticker speed: ${speed}" class="ws ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'speed'"/>
+<item label="Suppress Popups: ${s1}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-1'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Select Law Firm: ${s0}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-0'"/>
-<item label="Suppress Popups: ${s1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-1'"/>
+<item label="Suppress Earn Rept.: ${s2}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Suppress Earn Rept.: ${s2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-2'"/>
-<item label="Exercise Options? ${s4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-4'"/>
+<item label="AutoSave: ${s3}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-3'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Stock Chart Size: ${s7}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-7'"/>
+<item label="Exercise Options? ${s4}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-4'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Make Physical Delivery? ${s5}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-5'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Take Physical Delivery? ${s6}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-6'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Sweep Cash to Repay Loan? ${sweep_name}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sweep'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Stock Chart Size: ${s7}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-7'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="AutoAdd To StreamList: ${s8}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-8'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="AutoPilot: ${s9}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'set-9'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Look: ${look_name}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'look'"/>
 </row>
 </repeat>
 <repeat count="${show_hm}" bind="hm">
@@ -204,63 +243,53 @@
 </repeat>
 <repeat count="${show_gn}" bind="gn">
 <row class="toolbar ${tc}">
+<item label="Market Share" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-mshare'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Industrial Growth Rates" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-growth'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Market Share" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-mshare'"/>
 <item label="Industry Projection" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-iproj'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Industry Summary" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-isum'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Economic Statistics" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-econ'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Interest Rates" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-rates'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="View News" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-news'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Who's Ahead?" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-ahead'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Most Cash" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cash'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Largest Tax Losses" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-losses'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Largest Market Cap" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-mcap'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Database Search" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-search'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Who Owns What?" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-whoowns'"/>
 </row>
 </repeat>
 <repeat count="${show_db}" bind="fl">
+<text label="Number of Companies Meeting Search Criteria:  ${sr_hits}" class="news ${sz} ink-${th}"/>
+<text label="Check the tests that apply, then press Display Results." class="news ${sz} ink-${th}"/>
 <row class="toolbar ${tc}">
-<item label="${f0}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-0'"/>
-<item label="${f1}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-1'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${f2}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-2'"/>
-<item label="${f3}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-3'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${f4}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-4'"/>
-<item label="${f8}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-8'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${f5}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-5'"/>
-<item label="${f9}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-9'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${f6}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-6'"/>
-<item label="${f10}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-10'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${f11}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-11'"/>
-<item label="${f7}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-7'"/>
-<item label="${f13}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-13'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${f12}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-12'"/>
-<item label="Display Results" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-results'"/>
-<item label="Clear all tests" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-x'"/>
+<item label="Display Results" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-results'"/>
+<item label="Clear Checkboxes" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'filt-x'"/>
+<item label="Help" class="w2 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-help'"/>
+<item label="Close" class="w2 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-off'"/>
 </row>
 </repeat>
 <repeat count="${show_rs}" bind="rs">
@@ -328,31 +357,43 @@
 </repeat>
 <repeat count="${show_mi}" bind="mi">
 <row class="toolbar ${tc}">
-<cli_io id="rename${zi}" target_id="rename${zi}" rows="1" label="Name Change: new name, SYM ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'rename'"/>
+<item label="Borrow Money" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-borrow'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Offer To Sell Stock" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sale-stock'"/>
-<item label="Offer To Sell Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sale-assets'"/>
+<item label="Repay Loan" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-repay'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Stock Split 2 for 1" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'split-2'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Stock Split 4 for 1" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'split-4'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Reverse Split 1 for 10" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'rsplit-10'"/>
+</row>
+<row class="toolbar ${tc}">
+<cli_io id="rename${zi}" target_id="rename${zi}" rows="1" label="Name Change: new name, SYM ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'rename'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Offer To Sell Stock" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sale-stock'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Offer To Sell Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sale-assets'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Prepay Income Tax" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'prepay'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Borrow Money" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-borrow'"/>
-<item label="Repay Loan" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-repay'"/>
+<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 <item label="Advance to Corp." class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'advance'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Recall Advance" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'recall-adv'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="amtmi${zi}" target_id="amtmi${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
+<cli_io id="amtmi${zi}" target_id="amtmi${zi}" rows="1" label="Type an amount ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
 </row>
 </repeat>
 <repeat count="${n_ln}" bind="ln">
@@ -402,7 +443,7 @@
 <item label="${by0}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ask-buy-0'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="tbuy${zi}" target_id="tbuy${zi}" rows="1" label="Type a number of shares to buy ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tbuy'"/>
+<cli_io id="tbuy${zi}" target_id="tbuy${zi}" rows="1" label="Type a number of shares to buy ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tbuy'"/>
 </row>
 </repeat>
 <repeat count="${show_bw}" bind="bw">
@@ -412,7 +453,7 @@
 <item label="${bw100}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow-100'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="tbor${zi}" target_id="tbor${zi}" rows="1" label="Type an amount to borrow ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tborrow'"/>
+<cli_io id="tbor${zi}" target_id="tbor${zi}" rows="1" label="Type an amount to borrow ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tborrow'"/>
 </row>
 </repeat>
 <repeat count="${show_rp}" bind="rp">
@@ -422,12 +463,12 @@
 <item label="${rp100}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay-100'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="trep${zi}" target_id="trep${zi}" rows="1" label="Type an amount to repay ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'trepay'"/>
+<cli_io id="trep${zi}" target_id="trep${zi}" rows="1" label="Type an amount to repay ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'trepay'"/>
 </row>
 </repeat>
 <repeat count="${show_ts}" bind="ts">
 <row class="toolbar ${tc}">
-<cli_io id="tsel${zi}" target_id="tsel${zi}" rows="1" label="Type a number of shares to sell ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsell'"/>
+<cli_io id="tsel${zi}" target_id="tsel${zi}" rows="1" label="Type a number of shares to sell ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsell'"/>
 </row>
 </repeat>
 <repeat count="${n_sl}" bind="sl">
@@ -450,15 +491,29 @@
 <repeat count="${show_mg}" bind="mg">
 <row class="toolbar ${tc}">
 <item label="Elect Me As CEO" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-elect'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Resign As CEO" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-resign'"/>
 </row>
+</repeat>
+<repeat count="${show_mgc}" bind="mgc">
 <row class="toolbar ${tc}">
-<item label="Set Dividend: ${div} a share" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-div'"/>
-<item label="Set Productivity: ${prod}%" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-prod'"/>
+<item label="Change Managers" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-fire'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Set Growth Rate: ${growth}%" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-growth'"/>
-<item label="Change Managers" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-fire'"/>
+<item label="Set Dividend: ${div} a share" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setdiv'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Set Productivity: ${prod}%" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setprod'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Set Growth Rate: ${growth}%" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-setgrow'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Restructure" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-restruct'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Antitrust Suit" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'antitrust'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Toggle AutoPilot: ${pilot}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pilot'"/>
@@ -471,25 +526,23 @@
 </repeat>
 <repeat count="${show_fi}" bind="show_fi">
 <row class="toolbar ${tc}">
-<item label="Start Up New Corp." class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-startup'"/>
-<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
-<item label="Start Up Bank" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-bank'"/>
+<item label="Start Up New Corp." class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-newco'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="amtfi${zi}" target_id="amtfi${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Start Up Insurer" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-insurer'"/>
 <item label="Capital Contribution" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-contrib'"/>
 </row>
 </repeat>
 <repeat count="${show_fc}" bind="show_fc">
 <row class="toolbar ${tc}">
 <item label="Public Stock Offering" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'offer-ipo'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Private Stock Offering" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-private'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Issue Bonds" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-bonds'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Issue Bonds, larger" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-bonds-big'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -497,41 +550,65 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Extraordinary Dividend" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-xdiv'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Tax-Free Liquidation" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-taxfree'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Taxable Liquidation" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-liquidate'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Spin-Off Subsidiary" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-spin'"/>
+</row>
+</repeat>
+<repeat count="${show_fi}" bind="fa">
+<row class="toolbar ${tc}">
+<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
+</row>
+<row class="toolbar ${tc}">
+<cli_io id="amtfi${zi}" target_id="amtfi${zi}" rows="1" label="Type an amount ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
 </row>
 </repeat>
 <repeat count="${show_ot}" bind="show_ot">
 <row class="toolbar ${tc}">
-<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 <item label="Harassing Lawsuit" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-lawsuit'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Spread Rumors" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'rumor'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="amtot${zi}" target_id="amtot${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
+<item label="Exercise Call Option" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-exercise-call'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Exercise Call Option" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-exercise-call'"/>
 <item label="Exercise Put Option" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-exercise-put'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Buy or Sell Bank Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-loans'"/>
 <item label="Change Bank" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'change-bank'"/>
 </row>
+</repeat>
+<repeat count="${show_oc}" bind="oc">
+<row class="toolbar ${tc}">
+<item label="Decrease ${pick_tick} Earnings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-less'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Increase ${pick_tick} Earnings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-more'"/>
+</row>
+</repeat>
+<repeat count="${show_ot}" bind="ob">
 <row class="toolbar ${tc}">
 <item label="Interest Rate Swaps" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-swaps'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="For Sale Items" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-forsale'"/>
 </row>
-</repeat>
-<repeat count="${show_oc}" bind="oc">
 <row class="toolbar ${tc}">
-<item label="Decrease ${pick_tick} Earnings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-less'"/>
-<item label="Increase ${pick_tick} Earnings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ot-more'"/>
+<item label="Buy or Sell Bank Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-loans'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
+</row>
+<row class="toolbar ${tc}">
+<cli_io id="amtot${zi}" target_id="amtot${zi}" rows="1" label="Type an amount ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
 </row>
 </repeat>
 <repeat count="${show_po}" bind="po">
@@ -545,53 +622,74 @@
 <item label="Yes, Liquidate ${pick_tick}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fin-liquidate'"/>
 </row>
 </repeat>
-<repeat count="${show_mg}" bind="mr">
-<row class="toolbar ${tc}">
-<item label="Restructure" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mgt-restruct'"/>
-<item label="Antitrust Suit" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'antitrust'"/>
-</row>
-</repeat>
 <repeat count="${show_bs}" bind="bs">
 <row class="toolbar ${tc}">
 <item label="Buy Stock" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-buy'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Sell Stock Short" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'short'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Cover Short Position" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cover'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Buy Corporate Bonds" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'bond-buy'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Sell Corporate Bonds" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'bond-sell'"/>
-<item label="Trade Government Bonds" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-goods'"/>
 </row>
 <row class="toolbar ${tc}">
-<item label="Call and Put Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-opt'"/>
+<item label="Trade Government Bonds" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-govb'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy Call Options" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-bcall'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Sell Call Options" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-scall'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Buy Put Options" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-bput'"/>
+</row>
+<row class="toolbar ${tc}">
+<item label="Sell Put Options" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-sput'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Trade Futures" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-fut'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Trade Commodities" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-goods'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Buy Corporate Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-forsale'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Sell Corporate Assets" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sell-assets'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="LBO" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'lbo'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Hedge ${pick_tick}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-hedge'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="amtbs${zi}" target_id="amtbs${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
+<cli_io id="amtbs${zi}" target_id="amtbs${zi}" rows="1" label="Type an amount ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
 </row>
 </repeat>
 <repeat count="${show_ca}" bind="ca">
 <row class="toolbar ${tc}">
 <item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="${actor} Buys ${target}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cbuy'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="${actor} Sells ${target}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'csell'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="amtca${zi}" target_id="amtca${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
+<cli_io id="amtca${zi}" target_id="amtca${zi}" rows="1" label="Type an amount ..." class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Merger" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-merge'"/>
@@ -599,58 +697,84 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="${actor} Sells Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cwrite'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="${actor} Buys Options Back" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cback'"/>
 </row>
 </repeat>
 <repeat count="${show_en}" bind="en">
 <row class="toolbar ${tc}">
 <item label="Research Report" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-research'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Financial Profile" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Earnings Report" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-earnings'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="List Shareholders" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-holders'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="List Portfolio" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-coport'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Diagram of Holdings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-diagram'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Credit Info" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-credit'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Industry Summary" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-isum'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Industry Projection" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-iproj'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Tax Basis Info" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-basis'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="List Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-coopt'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="List Futures Contracts" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cofut'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Physical Commodities" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-cophys'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Company Notes" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-enotes'"/>
 </row>
 </repeat>
 <repeat count="${show_pl}" bind="pl">
 <row class="toolbar ${tc}">
 <item label="Financial Profile" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-profile'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="List Portfolio" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-portfolio'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Diagram of Holdings" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-diagram'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Credit Info" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-credit'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Tax Basis Info" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-basis'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="List Advances to Corps." class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-advances'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="List Options" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-options'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="List Futures Contracts" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-futures'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Physical Commodities" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-physical'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="My Corporations" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
 </row>
 <row class="toolbar ${tc}">
@@ -660,30 +784,42 @@
 <repeat count="${show_bk}" bind="bk">
 <row class="toolbar ${tc}">
 <item label="Buy Business Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lbuy'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Sell Business Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lsell'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Buy Consumer Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-1'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Sell Consumer Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-s-1'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Buy Mortgage Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-2'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Sell Mortgage Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-s-2'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Buy Subprime" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-3'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Sell Subprime" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-s-3'"/>
 </row>
 </repeat>
 <repeat count="${show_in}" bind="in">
 <row class="toolbar ${tc}">
 <item label="Buy Subprime" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-b-3'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Sell Subprime" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'loan-s-3'"/>
 </row>
 </repeat>
 <repeat count="${show_bo}" bind="bo">
 <row class="toolbar ${tc}">
 <item label="Call in Bank Loan" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lcall'"/>
+</row>
+<row class="toolbar ${tc}">
 <item label="Freeze/Unfreeze Loans" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-lfreeze'"/>
 </row>
 </repeat>
@@ -693,40 +829,14 @@
 <item label="Cancel my offers" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'sale-cancel'"/>
 </row>
 </repeat>
-<repeat count="${show_gd}" bind="gd">
+<repeat count="${n_bt}" bind="bt">
 <row class="toolbar ${tc}">
-<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
+<item label="${bt.l}" class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${bt.a}'"/>
 </row>
+</repeat>
+<repeat count="${show_bx}" bind="bx">
 <row class="toolbar ${tc}">
-<cli_io id="amtgd${zi}" target_id="amtgd${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a0_buy} ${a0_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-0'"/>
-<item label="${a0_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-0'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a1_buy} ${a1_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-1'"/>
-<item label="${a1_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-1'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a2_buy} ${a2_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-2'"/>
-<item label="${a2_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-2'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a3_buy} ${a3_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-3'"/>
-<item label="${a3_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-3'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a4_buy} ${a4_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-4'"/>
-<item label="${a4_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-4'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a5_buy} ${a5_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-5'"/>
-<item label="${a5_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-5'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="${a6_buy} ${a6_px}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'abuy-6'"/>
-<item label="${a6_sell}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'asell-6'"/>
+<cli_io id="gen${bx_a}${zi}" target_id="gen${bx_a}${zi}" rows="1" label="${bx_l}" class="top w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${bx_a}'"/>
 </row>
 </repeat>
 <repeat count="${show_wr}" bind="wr">
@@ -779,34 +889,6 @@
 <item label="Company Sells Put 12 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'cw-put-12'"/>
 </row>
 </repeat>
-<repeat count="${show_op}" bind="op">
-<row class="toolbar ${tc}">
-<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
-</row>
-<row class="toolbar ${tc}">
-<cli_io id="amtop${zi}" target_id="amtop${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy Call 1 month" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-1'"/>
-<item label="Buy Call 3 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-3'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy Call 6 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-6'"/>
-<item label="Buy Call 12 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'call-12'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy Put 1 month" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-1'"/>
-<item label="Buy Put 3 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-3'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy Put 6 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-6'"/>
-<item label="Buy Put 12 months" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'put-12'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Sell Call" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-sell-call'"/>
-<item label="Sell Put" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'opt-sell-put'"/>
-</row>
-</repeat>
 <repeat count="${show_hg}" bind="hg">
 <row class="toolbar ${tc}">
 <item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
@@ -843,45 +925,52 @@
 <item label="Sell Corn futures" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'hsell-4'"/>
 </row>
 </repeat>
-<repeat count="${show_fu}" bind="fu">
-<row class="toolbar ${tc}">
-<item label="Amount: ${amt_name}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'amount'"/>
-</row>
-<row class="toolbar ${tc}">
-<cli_io id="amtfu${zi}" target_id="amtfu${zi}" rows="1" label="Type an amount ..." class="w10 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy 1 Crude contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-0'"/>
-<item label="Sell 1 Crude contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-0'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy 1 Gold contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-1'"/>
-<item label="Sell 1 Gold contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-1'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy 1 Silver contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-2'"/>
-<item label="Sell 1 Silver contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-2'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy 1 Wheat contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-3'"/>
-<item label="Sell 1 Wheat contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-3'"/>
-</row>
-<row class="toolbar ${tc}">
-<item label="Buy 1 Corn contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fbuy-4'"/>
-<item label="Sell 1 Corn contract" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'fsell-4'"/>
-</row>
-</repeat>
-<repeat count="${pop_nav}" bind="pn">
-<row class="toolbar ${tc}">
-<item label="Player" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-player'"/>
-<item label="My Corps." class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
-</row>
-</repeat>
-<repeat count="${pop_close}" bind="pc">
+<repeat count="${pop_x}" bind="pc">
 <row class="toolbar ${tc}">
 <item label="CLOSE" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-off'"/>
 </row>
 </repeat>
+</panel>
+<panel id="box-pf${zi}${zp}" class="box-${th} ${mc}" show="${pop_nav}">
+<row class="toolbar ${tc}">
+<item label="Player" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-player'"/>
+<item label="My Corps." class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-corps'"/>
+<item label="CLOSE" class="w3 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-off'"/>
+</row>
+</panel>
+<panel id="box-tk${zi}" class="bare-${th} ${mc}" show="${show_tk}">
+<repeat count="${n_tl}" bind="tl">
+<repeat count="${tl.q}" bind="tq">
+<row class="toolbar">
+<item label="${tl.p}" class="mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'pick-${tl.p}'"/>
+</row>
+</repeat>
+<repeat count="${tl.n}" bind="tn">
+<text label=" " class="${mono} ink-${th}"/>
+</repeat>
+</repeat>
+</panel>
+<panel id="box-tb${zi}" class="bare-${th} ${shp}" show="${show_tk}">
+<repeat count="${n_tl}" bind="tl">
+<text label="${tl.row}" class="${mono} ink-${th} ${shi}"/>
+</repeat>
+</panel>
+<panel id="box-tw${zi}" class="bare-${th} ${shp}" show="${show_nt}">
+<repeat count="${n_tl}" bind="tl">
+<text label="${tl.row}" class="${mono} ink-${th} ${shi}"/>
+</repeat>
+</panel>
+<panel id="box-tf${zi}" class="box-${th} ${mc}" show="${show_sh}">
+<row class="toolbar">
+<item label="PRINT" class="w3 mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'print'"/>
+<item label="OK" class="w3 mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-off'"/>
+<repeat count="${show_shb}" bind="sb">
+<item label="BUY" class="w3 mid buy-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-buy'"/>
+</repeat>
+<repeat count="${show_shm}" bind="sm">
+<item label="More: ${sh_page}" class="w3 mid btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${sh_next}'"/>
+</repeat>
+</row>
 </panel>
 </page>
 </window>

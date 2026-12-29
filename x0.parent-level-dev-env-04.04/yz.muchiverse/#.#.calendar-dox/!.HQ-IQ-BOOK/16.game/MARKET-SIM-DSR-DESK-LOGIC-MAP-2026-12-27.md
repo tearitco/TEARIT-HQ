@@ -22,7 +22,7 @@ when the report is off. CLOSE, or the popup's x, writes `REPORT|off`. Closing th
 | File | Restart, Open Saved Game, Save Game, Save Game As, Exit | `report-start`, `report-opengame`, `save`, `report-saveas`, `report-quit` |
 | Companies (ours, not in the reference game) | how many companies the next new game has; `*` marks the choice | `size-N` |
 | Game Options | High Score, New Game Setup, Economy, World Screen | `report-highscore`, `report-setup`, `report-gameopt`, `report-world` |
-| Settings | the reference game's order, then Look (ours). No Cheat Mode on purpose; no Currency yet | `speed`, `set-0` to `set-9`, `sweep`, `look` |
+| Settings | the reference game's order, then Look (ours). No Cheat Mode on purpose | `report-speed`, `report-currency`, `set-0` to `set-9`, `sweep`, `look` |
 | Help | Desk Street Raider HELP, About | `report-help`, `report-about` |
 A dropdown is a trigger with an `id` and `onclick="ACTIVATE"`, plus `dropdown-child` items with `target_id`, placed straight inside the
 same panel (not inside a row, and not straight under the page: there they are drawn at the bottom of the window).
@@ -259,3 +259,11 @@ Amount also sizes company purchases and sales (`cbuy`, `csell`), short and cover
 | My News | WORLD HEADLINES section | `report-news` |
 
 Data: `events.pdl` (world news), `companies.pdl` rows `EVENTS`, `BIDS`, `BASE` (saved games with no count replay with 26).
+
+## Sheets and small windows (2026-12-29)
+- `ops/dsr_sheets.h`: reports as text sheets (`show_sh`, `tl_<i>_row`; symbol buttons in `tl_<i>_p`). The full text is in `state/sheet.txt`; PRINT (`print`) copies it to the saves folder. Page two is `report-<name>+2`.
+- `ops/dsr_menus.h`: windows that are only buttons and at most one box (`bt_<i>_l`, `bt_<i>_a`, `bx_a`). A new one needs no markup. Verbs that open them: `report-goods`, `report-good0..4`, `report-fut`, `report-fut0..4`, `report-indexf`, `report-govb`, `report-bcall|scall|bput|sput`, `report-newco` then `newind-<name>`, `newcap`, `newname`, `report-setdiv|setprod|setgrow`, `report-speed`, `report-currency`, `report-whoowns` then `report-whofut|whophys|whoswap|whoopt|whostock`, `report-margin`, `report-broke`.
+- Trades added: `ibuy`, `isell` (stock index futures, five times the index, ours), `mcall-goods`, `mcall-stock`, `mset-div|prod|growth` (typed).
+- Margin call: a game whose ledger begins `NEW|n|2` stops the turn and asks. Suppress Popups sells without asking. A ledger with `NEW|n` replays by the old rule, so old saves are unchanged.
+- Colours of the menu windows (Classic look only): `win_colour()` in `ops/dsr_manager.c`, rules `mc-` and `pn-` in `dsr.css`.
+- The renderer keeps 256 style rules a sheet and drops the rest without a word. `popup.css` therefore leaves out the part of `dsr.css` between PLACING BEGIN and PLACING END; a rule both windows need must stand before it.

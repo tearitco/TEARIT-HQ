@@ -1,9 +1,9 @@
 /* dsr.css - DSR (Desk Street Raider). Sibling-.css, auto-merged by the shared renderer (same stem as dsr.xhtpm).
    2026-12-24: the trading desk layout. Boxes are placed by flex-wrap in document order: banner, then three rows that each add up to
    the page width. The renderer sizes each box from these numbers (it does not grow a box to fit its text). */
-/* PLACING BEGIN: every desk box, from the reference desk (small), and 1.25 times that (big). Written from one table. */
 .dsr-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
 sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-color: #c8b400; padding: 0px; }
+/* PLACING BEGIN: every desk box, from the reference desk (small), and 1.25 times that (big). Written from one table. */
 .dsr-toym { width: 1122px; height: 652px; }
 #box-chartm { position: absolute; left: 4px; top: 24px; width: 1112px; height: 101px; }
 #box-menum { position: absolute; left: 4px; top: 0px; width: 600px; height: 24px; }
@@ -128,11 +128,14 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .mid { font-family: px-Segoe UI; font-size: 16px; }
 
 .newsbox { background-color: #ffffff; }
+.lastbox { background-color: #000000; }      /* the price beside a chart: yellow on black */
+.last { color: #ffff40; font-weight: bold; }
 
 /* looks (Settings, Look). Colours only: sizes and places never change. The desk's renderer matches a class on the element
    itself (no ancestor rules), so every element carries its role and the look's name: box-, btn-, title-, ink-, newsbox-.
    Classic has no rules. Buy, sell and the yellow-on-black buttons keep their own colours. */
 /* muted on purpose: the owner asked for looks that are easy on the eyes, nothing fancy */
+.dd-classic    { color: #000000; background-color: #ffffff; }      /* an open list: black on white, like the reference game */
 .box-night     { background-color: #1c2128; border-color: #3a4450; }
 .btn-night     { color: #d8dde3; background-color: #2e3742; }
 .title-night   { color: #e6e9ed; background-color: #3b4a5c; }
@@ -173,10 +176,10 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 #box-pop   { width: 706px; height: 420px; }
 #box-popm  { width: 529px; height: 310px; }
 /* the chart window: the picture on top, TRADE, CLOSE and the last price in one row below. Stock Chart Size sets the window's size, as in the reference game */
-.dsr-popc   { width: 730px; height: 495px; }
-.dsr-popcL  { width: 1019px; height: 675px; }
-.dsr-popmc  { width: 549px; height: 385px; }
-.dsr-popmcL { width: 765px; height: 515px; }
+.dsr-popc   { width: 716px; height: 476px; }
+.dsr-popcL  { width: 1005px; height: 656px; }
+.dsr-popmc  { width: 539px; height: 360px; }
+.dsr-popmcL { width: 755px; height: 494px; }
 #box-pc        { width: 706px; height: 410px; }
 #box-pcL       { width: 995px; height: 590px; }
 #box-pcm       { width: 529px; height: 306px; }
@@ -211,3 +214,64 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .rowsm { height: 30px; }
 .rows { height: 38px; }
 .big { font-family: px-Segoe UI; font-size: 17px; }
+/* Classic: each menu has its own window colour and notes colour, as in the reference game; the other looks keep one quiet colour */
+.mc-red   { background-color: #c00000; border-color: #c00000; }
+.mc-grey  { background-color: #808080; border-color: #808080; }
+.mc-navy  { background-color: #000088; border-color: #000088; }
+.mc-green { background-color: #008000; border-color: #008000; }
+.mc-teal  { background-color: #008080; border-color: #008080; }
+.mc-pale  { background-color: #f0f0f0; border-color: #f0f0f0; }
+.pn-cyan  { background-color: #d8ffff; }
+.pn-cream { background-color: #ffffd8; }
+.pn-yel   { background-color: #ffff00; }
+.sheet    { background-color: #ffffff; border-color: #ffffff; }
+.sheetink { color: #000000; }
+/* a form: advice at the left, one column of buttons at the right, Player, My Corps. and CLOSE below, as in the reference */
+.dsr-popmf { width: 549px; height: 520px; }
+#box-poptextmf { position: absolute; left: 4px; top: 4px; width: 262px; height: 448px; }
+#box-popmf { position: absolute; left: 270px; top: 4px; width: 262px; height: 448px; }
+#box-pfmf { position: absolute; left: 4px; top: 456px; width: 528px; height: 30px; }
+.dsr-popf { width: 730px; height: 700px; }
+#box-poptextf { position: absolute; left: 4px; top: 4px; width: 353px; height: 628px; }
+#box-popf { position: absolute; left: 361px; top: 4px; width: 353px; height: 628px; }
+#box-pff { position: absolute; left: 4px; top: 636px; width: 710px; height: 30px; }
+/* a report sheet: even-width text, symbols to press at the left, PRINT and OK below */
+.monom { font-family: px-Consolas; font-size: 15px; }
+.mono  { font-family: px-Consolas; font-size: 19px; }
+.dsr-popmt { width: 765px; height: 515px; }
+#box-poptextmt { position: absolute; left: 4px; top: 4px; width: 751px; height: 56px; }
+#box-tkm { position: absolute; left: 4px; top: 62px; width: 88px; height: 404px; }
+#box-tbm { position: absolute; left: 96px; top: 62px; width: 659px; height: 404px; }
+#box-twm { position: absolute; left: 4px; top: 62px; width: 751px; height: 404px; }
+#box-tfm { position: absolute; left: 4px; top: 468px; width: 751px; height: 28px; }
+.dsr-popt { width: 1019px; height: 675px; }
+#box-poptextt { position: absolute; left: 4px; top: 4px; width: 1005px; height: 68px; }
+#box-tk { position: absolute; left: 4px; top: 74px; width: 110px; height: 464px; }
+#box-tb { position: absolute; left: 118px; top: 74px; width: 891px; height: 464px; }
+#box-tw { position: absolute; left: 4px; top: 74px; width: 1005px; height: 464px; }
+#box-tf { position: absolute; left: 4px; top: 540px; width: 1005px; height: 40px; }
+/* the database search screen: one wide column */
+.dsr-popms { width: 640px; height: 436px; }
+#box-poptextms { position: absolute; left: 4px; top: 4px; width: 626px; height: 46px; }
+#box-sam { position: absolute; left: 4px; top: 52px; width: 440px; height: 256px; }
+#box-sbm { position: absolute; left: 446px; top: 52px; width: 184px; height: 256px; }
+#box-popms { position: absolute; left: 4px; top: 310px; width: 626px; height: 90px; }
+.dsr-pops { width: 860px; height: 700px; }
+#box-poptexts { position: absolute; left: 4px; top: 4px; width: 846px; height: 58px; }
+#box-sa { position: absolute; left: 4px; top: 66px; width: 600px; height: 470px; }
+#box-sb { position: absolute; left: 606px; top: 66px; width: 244px; height: 470px; }
+#box-pops { position: absolute; left: 4px; top: 540px; width: 846px; height: 116px; }
+/* the Settings list */
+.dsr-popmg { width: 420px; height: 356px; }
+#box-poptextmg { position: absolute; left: 4px; top: 4px; width: 406px; height: 42px; }
+#box-popmg { position: absolute; left: 4px; top: 48px; width: 406px; height: 274px; }
+.dsr-popg { width: 600px; height: 600px; }
+#box-poptextg { position: absolute; left: 4px; top: 4px; width: 586px; height: 54px; }
+#box-popg { position: absolute; left: 4px; top: 60px; width: 586px; height: 500px; }
+/* the small windows of a few buttons (dsr_menus.h): words at the left, buttons at the right */
+.dsr-popmn { width: 549px; height: 360px; }
+#box-poptextmn { position: absolute; left: 4px; top: 4px; width: 263px; height: 322px; }
+#box-popmn { position: absolute; left: 271px; top: 4px; width: 263px; height: 322px; }
+.dsr-popn { width: 730px; height: 480px; }
+#box-poptextn { position: absolute; left: 4px; top: 4px; width: 353px; height: 436px; }
+#box-popn { position: absolute; left: 361px; top: 4px; width: 353px; height: 436px; }

@@ -28,6 +28,8 @@ STATE | world | econ-mode new
 STATE | worldlate | @CASH=500000000 econ-mode new buy*2 fbuy-0 fbuy-3 call-12 end-turn*150
 STATE | worldlean | econ-mode econ-universe econ-universe new fbuy-1 end-turn*250
 STATE | custom | econ-mode econ-people*5 econ-resources*1 new fbuy-0 end-turn*120
+# the margin call that asks, with something to sell and too much borrowed
+STATE | margincall | @CASH=2000000 abuy-1 buy*2 fbuy-2*18 borrow*25 pick-KILN buy*8 end-turn*25
 # actions whose names the page fills in while running
 STATE | switches | @CASH=500000000 set-0 set-1 set-3 set-4 set-5 set-6 set-7 set-8 set-9 buy*5 call-12 fbuy-1 abuy-2 fsell-2 end-turn*120
 STATE | offers | @CASH=500000000 buy*5 sale-stock sale-assets

@@ -9,6 +9,10 @@
 #include <dirent.h>
 #ifdef _WIN32            /* Windows only: folder calls and how a local program is named. Unix is unchanged below. */
 #include <direct.h>
+#include <io.h>
+#include <fcntl.h>
+#include <process.h>
+#include <sys/stat.h>
 #define MKDIR(p) _mkdir(p)
 #define CHDIR(p) _chdir(p)
 #define RUN_OP ".\\dsr_op.exe"
@@ -54,13 +58,32 @@ static void page_verbs(const char *page) {
         else add(v);
     }
 }
+#ifdef _WIN32            /* Windows only: start the program itself, without a command window for each press (that took most of the time) */
+static int start(const char *exe, const char *a, const char *b, const char *c, const char *out) {
+    fflush(stdout); fflush(stderr);
+    int o = _dup(1), e = _dup(2), f = _open(out, _O_CREAT | _O_TRUNC | _O_WRONLY | _O_BINARY, _S_IREAD | _S_IWRITE);
+    if (f < 0) return 99;
+    _dup2(f, 1); _dup2(f, 2); _close(f);
+    char q[96]; if (strchr(a, ' ')) { snprintf(q, sizeof q, "\"%s\"", a); a = q; }      /* a name with a space is one word */
+    int rc = (int)_spawnl(_P_WAIT, exe, exe, a, b, c, (char *)NULL);
+    _dup2(o, 1); _dup2(e, 2); _close(o); _close(e); return rc;
+}
+#endif
 static int op(const char *verb) {
+#ifdef _WIN32
+    return start(RUN_OP, verb, ".", NULL, "out.txt");
+#else
     char cmd[256]; snprintf(cmd, sizeof cmd, RUN_OP " %s . > out.txt 2>&1", verb);
     int rc = system(cmd);
-#ifndef _WIN32
-    rc = WIFEXITED(rc) ? WEXITSTATUS(rc) : 99;
+    return WIFEXITED(rc) ? WEXITSTATUS(rc) : 99;
 #endif
-    return rc;
+}
+static void draw(void) {      /* one pass of the desk's manager */
+#ifdef _WIN32
+    start(RUN_MGR, "x", ".", "once", "mgr.txt");
+#else
+    if (system(RUN_MGR " x . once > mgr.txt 2>&1")) {}
+#endif
 }
 static void one_line(char *s) { for (; *s; s++) if (*s == '\n' || *s == '\r' || *s == '|') *s = ' '; }
 /* what is wrong with the screen text, or NULL */
@@ -174,7 +197,8 @@ int main(int argc, char **argv) {
             if (rc != 0 && rc != 3) fault = "crashed";
             else if (rc == 0 && !strcmp(led, base) && strcmp(verbs[i], "clock")) fault = "did nothing";
             if (!fault) { op("show"); char *s = slurp("out.txt"); const char *k = s ? number_fault(s) : NULL; if (k) { static char nb[32]; snprintf(nb, sizeof nb, "negative %s", k); fault = nb; } free(s); }
-            if (!fault) { system(RUN_MGR " x . once > mgr.txt 2>&1"); fault = screen_fault(); }
+            if (!fault) { draw(); fault = screen_fault();
+                char *u = slurp("state/ui.txt"); for (char *q = u; q && (q = strstr(q, "\nbt_")); q++) { char w[80]; if (sscanf(q, "\nbt_%*d_a=%79[^\r\n]", w) == 1) add(w); } free(u); }      /* the buttons a small window has just shown are pressed too */
             if (fault) { result = "BAD"; snprintf(note, sizeof note, "%s", fault); faults++; }
             one_line(note);
             fprintf(out, "TEST | %s | %s | %s | %s\n", name, verbs[i], result, note); fflush(out); total++;

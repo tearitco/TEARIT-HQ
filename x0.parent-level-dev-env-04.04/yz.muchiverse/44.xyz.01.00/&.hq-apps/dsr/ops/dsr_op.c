@@ -146,7 +146,7 @@ int main(int argc, char **argv) {
         if (v <= 0) why = "You owe nothing."; else if (v > d.cash) why = "Not enough cash to repay that much."; else snprintf(row, sizeof(row), "REPAY|%lld", v); }
     else if (!strncmp(verb, "vote-", 5)) { if (!d.bid_co) why = "No bid is waiting for your vote."; else snprintf(row, sizeof(row), "BVOTE|%d", strcmp(verb + 5, "yes") ? 2 : 1); }
     else if (!strcmp(verb, "new")) snprintf
-(row, sizeof(row), "NEW|%d", d.next_n);
+(row, sizeof(row), "NEW|%d|2", d.next_n);
     else if (!strcmp(verb, "save") || !strncmp(verb, "saveas-", 7) || !strncmp(verb, "load-", 5)) {
         char dir[4096], led[4096], slot[4200], cur[4200], bak[4200]; int k = 0, load = verb[0] == 'l';
         saves_dir(pkg, dir, sizeof dir); snprintf(led, sizeof led, "%s/state/ledger.txt", pkg); snprintf(cur, sizeof cur, "%s/current", dir); snprintf(bak, sizeof bak, "%s/before.txt", dir);
@@ -165,6 +165,12 @@ int main(int argc, char **argv) {
             if (!why && k > 0) { FILE *f = fopen(cur, "w"); if (f) { fprintf(f, "%d\n", k); fclose(f); } }
             if (!why) snprintf(row, sizeof(row), "%s|%d", load ? "LOADED" : "SAVED", k);
         }
+    }
+    else if (!strcmp(verb, "print")) {      /* PRINT on a report: the whole report as a text file beside the saved games (ours; a printer can take it from there) */
+        char dir[4096], from[4200], to[4200], nm[64], rp[24]; snprintf(rp, sizeof rp, "%s", d.report); rp[strcspn(rp, "+")] = 0;
+        if (!rp[0]) why = "Open a report first.";
+        else { saves_dir(pkg, dir, sizeof dir); snprintf(nm, sizeof nm, "report-%s-%lld-%lld.txt", rp, d.month, d.day + 0LL); snprintf(from, sizeof from, "%s/state/sheet.txt", pkg); snprintf(to, sizeof to, "%s/%s", dir, nm);
+            if (!copy_file(from, to)) why = "Could not write the report."; else snprintf(row, sizeof(row), "PRINTED|%s", nm); }
     }
     else if (!strncmp(verb, "setup-", 6)) {      /* what the next new game starts with */
         int b = d.su_bots, y = d.su_years, lv = d.su_level ? d.su_level : 1; long long m = d.su_cash;
@@ -238,6 +244,25 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "prepay")) { long long a = dsr_prepayable(&d); if (!a) why = "Nothing available to prepay."; else snprintf(row, sizeof(row), "PREPAY|%lld", a); }
     else if (!strncmp(verb, "filt-", 5)) snprintf(row, sizeof(row), "FILT|%d", verb[5] == 'x' ? -1 : atoi(verb + 5));
     else if (!strcmp(verb, "report-recalls")) snprintf(row, sizeof(row), "REPORT|%s", dsr_anyflt(&d) ? "results" : "search");      /* Recall Search: nothing set yet, so open the search screen, which says so */
+    else if (!strncmp(verb, "fchk-", 5)) { int k = atoi(verb + 5); if (k < 0 || k >= DSR_NFLT) why = "There is no such test."; else snprintf(row, sizeof(row), "FCHK|%d|%d", k, !dsr_fv(&d, k)); }
+    else if (!strncmp(verb, "flim-", 5)) { int k = atoi(verb + 5); char t[32]; snprintf(t, sizeof t, "%s", argc > 4 ? argv[4] : ""); t[strcspn(t, "%")] = 0; long long v = dsr_typedval(t); if (!v) why = "Type a whole number."; else if (k < 0 || k >= DSR_NFLT) why = "There is no such test."; else snprintf(row, sizeof(row), "FLIM|%d|%lld", k, v); }
+    else if (!strncmp(verb, "fchg-", 5)) { int k = atoi(verb + 5); if (k < 0 || k >= DSR_NFLT) why = "There is no such test."; else snprintf(row, sizeof(row), "FLIM|%d|%d", k, dsr_flimit(&d, k) % (dsr_fltn(k) - 1) + 1); }
+    else if (!strncmp(verb, "cur-", 4)) snprintf(row, sizeof(row), "CUR|%d", atoi(verb + 4));
+    else if (!strcmp(verb, "tspeed")) { long long v = dsr_typedval(argc > 4 ? argv[4] : ""); if (v < 1 || v > 100) why = "The speed is a number from 1 to 100."; else snprintf(row, sizeof(row), "SPEED|%lld", v); }
+    else if (!strncmp(verb, "newind-", 7)) { if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else snprintf(row, sizeof(row), "NEWIND|%.19s", verb + 7); }
+    else if (!strncmp(verb, "newcap", 6)) {
+        long long least = (d.nw_kind ? 20 : 2) * d.step, v = !verb[6] ? dsr_typedval(argc > 4 ? argv[4] : "") * 100 : atoi(verb + 7) ? d.cash * atoi(verb + 7) / 100 : least;
+        if (!d.nw_ind[0]) why = "Choose an industry first."; else if (!v) why = "Type a whole number of dollars."; else if (v < least) why = "That is under the least this kind of company needs."; else if (v > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "NEWCAP|%lld", v); }
+    else if (!strcmp(verb, "newname")) {      /* typed as "Name, SYM"; an empty box lets the game choose */
+        const char *v = argc > 4 ? argv[4] : ""; char nm[48], sym[12] = ""; int n = 0, s = 0; const char *cm = strrchr(v, ',');
+        for (const char *p = v; *p && p != cm && n < 47; p++) if (*p >= ' ' && *p < 127 && *p != '|' && *p != '$' && *p != '`' && (n || *p != ' ')) nm[n++] = *p;
+        while (n && nm[n - 1] == ' ') n--;
+        nm[n] = 0;
+        if (cm) { for (const char *p = cm + 1; *p && s <= 5; p++) if (isalpha((unsigned char)*p)) sym[s++] = (char)toupper((unsigned char)*p); else if (*p != ' ') s = 6; if (s <= 5) sym[s] = 0; }
+        if (!n) { int k = 1; do snprintf(sym, sizeof sym, "NEW%d", k++); while (dsr_find(&d, sym) >= 0); snprintf(nm, sizeof nm, "New %.20s Company %d", d.nw_ind, k - 1); s = 1; }
+        if (!d.nw_ind[0] || !d.nw_cap) why = "Choose an industry and the capital first."; else if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years.";
+        else if (d.nw_cap > d.cash) why = "You no longer have that much cash."; else if (s < 1 || s > 5) why = "Add a comma and a symbol of one to five letters."; else if (dsr_find(&d, sym) >= 0) why = "Another company has that symbol.";
+        else snprintf(row, sizeof(row), "STARTUP|%lld|%d|%s|%s|%s", d.nw_cap, d.nw_kind, d.nw_ind, sym, nm); }
     else if (!strcmp(verb, "player")) snprintf(row, sizeof(row), "WHO|you");      /* Select Player */
     else if (!strcmp(verb, "report-entity") && d.who) snprintf(row, sizeof(row), "REPORT|player");      /* Entity Info follows the active entity */
     else if (!strncmp(verb, "report-", 7)) snprintf(row, sizeof(row), "REPORT|%.11s", verb + 7);      /* the desk's lists and reports, shown in the news box */
@@ -307,6 +332,12 @@ int main(int argc, char **argv) {
         long long n = 1;
         if (d.amt == 5) n = d.typed; else if (d.amt == 1) n = 10; else if (d.amt > 1) { long long one = val / 20 + val * d.fee / 1000; n = one > 0 ? d.cash * (d.amt == 2 ? 25 : d.amt == 3 ? 50 : 100) / 100 / one : 1; if (n > 100) n = 100; if (n < 1) n = 1; }
         if (n > 100) why = "At most 100 contracts in one order."; else if (d.cash < need + (d.fu[f] * (buy ? 1 : -1) >= 0 ? dsr_fumargin(&d) : 0)) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
+    }
+    else if (!strcmp(verb, "mcall-stock") || !strcmp(verb, "mcall-goods")) { if (!d.mcall) why = "There is no margin call to answer."; else snprintf(row, sizeof(row), "MCALL|%d", verb[6] == 's' ? 1 : 2); }
+    else if (!strcmp(verb, "ibuy") || !strcmp(verb, "isell")) {      /* stock index futures, the same amounts and limits as the commodity ones */
+        int sg = verb[1] == 'b' ? 1 : -1, opening = d.ixn * sg >= 0; dsr_ixmark(&d); long long val = DSR_IXMUL * d.ixp, one = val / 20 + val * d.fee / 1000, n = 1;
+        if (d.amt == 5) n = d.typed; else if (d.amt == 1) n = 10; else if (d.amt > 1) { n = one > 0 ? d.cash * (d.amt == 2 ? 25 : d.amt == 3 ? 50 : 100) / 100 / one : 1; if (n > 100) n = 100; if (n < 1) n = 1; }
+        if (n > 100) why = "At most 100 contracts in one order."; else if (d.cash < (opening ? one + dsr_fumargin(&d) : val * d.fee / 1000)) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "IXF|%lld|%lld", n * sg, d.ixp);
     }
     else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
         if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else { long long v = d.amt > 1 ? dsr_sum(&d, 20 * d.step, d.cash) : 20 * d.step; if (v < 20 * d.step) why = "That is under the least a bank or insurer costs."; else if (v > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", v, verb[4] == 'b' ? 1 : 2); }
@@ -380,6 +411,14 @@ int main(int argc, char **argv) {
     }
     else if (!strcmp(verb, "fin-contrib")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (dsr_sum(&d, d.step, d.cash) < d.step) why = "The smallest contribution is one step: type more."; else if (d.cash < dsr_sum(&d, d.step, d.cash)) why = "Not enough cash to contribute."; else snprintf(row, sizeof(row), "CONTRIB|%s|%lld", c->tick, dsr_sum(&d, d.step, d.cash)); }      /* one STEP, as Borrow does */
     else if (!strcmp(verb, "fin-xdiv")) { if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (c->book <= 100) why = "The company cannot afford that dividend."; else snprintf(row, sizeof(row), "XDIV|%s|100", c->tick); }      /* one dollar a share */
+    else if (!strcmp(verb, "mset-div") || !strcmp(verb, "mset-prod") || !strcmp(verb, "mset-growth")) {      /* the typed boxes: 1.25 a share, 12%, -5% */
+        const char *k = verb + 5, *t = argc > 4 ? argv[4] : ""; char *end; double x; int dv = k[0] == 'd', gr = k[0] == 'g'; while (*t == ' ' || *t == '$') t++;
+        x = strtod(t, &end); if (end != t && !dv && *end == '%') end++;
+        while (*end == ' ' || *end == '\r' || *end == '\n') end++;
+        double lo = gr ? -10 : 0, hi = dv ? 10 : gr ? 60 : 30; long long v = (long long)(x * (dv ? 100 : 1) + (x < 0 ? -0.5 : 0.5));
+        if (!dsr_control(&d, c)) why = "You need control: 20% and more than anyone."; else if (end == t || *end) why = "Type a number.";
+        else if (!(x >= lo && x <= hi)) why = dv ? "The dividend is from 0 to 10.00 a share." : gr ? "The growth rate is from -10% to 60%." : "Spending is from 0% to 30% of sales."; else snprintf(row, sizeof(row), "MGT|%s|%s|%lld", c->tick, k, v);
+    }
     else if (!strncmp(verb, "mgt-", 4)) {      /* the Management list: a majority owner sets things; the chief executive office is one company at a time */
         static const int divs[] = {0, 50, 100, 200}, prods[] = {0, 2, 5, 10, 20, 30}, grows[] = {0, 5, 10, 20, 40, 60, -10};
         const char *k = verb + 4; int v = -1; const char *key = k;
@@ -452,7 +491,7 @@ int main(int argc, char **argv) {
     FILE *f = fopen(path, "a+"); if (!f) { perror(path); return 1; }
     int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
     fseek(f, 0, SEEK_END);
-    if (ftell(f) == 0 && strcmp(verb, "new")) fprintf(f, "NEW|%d\n", d.n);      /* a game says how many companies it began with */
+    if (ftell(f) == 0 && strcmp(verb, "new")) fprintf(f, "NEW|%d|2\n", d.n);      /* a game says how many companies it began with */
     fprintf(f, "%s%s\n", half ? "\n" : "", row);
     /* a game gets world news from its start; a saved game begun without it stays without it, so its ledger replays the same */
     if (!why && d.ev_ok && (!strcmp(verb, "new") || (!d.ev_on && !d.month && strncmp(verb, "load-", 5)))) fprintf(f, "EVENTS|1\n");
