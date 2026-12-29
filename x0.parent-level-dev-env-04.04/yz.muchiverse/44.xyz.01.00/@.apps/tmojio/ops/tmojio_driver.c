@@ -84,6 +84,8 @@ static void nudge(void) {
 static void sync_xel(void);   /* the cursor follows the possessed Tmoji (the 3D engine does this each frame, and it is idle in the flat view) */
 static void project(void) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[3] = { "desk", DESK, id }; static char o[256]; eng(o, sizeof o, 3, a); hilite_refresh(); sync_xel(); nudge(); }
 static void hearts(char *b, size_t cap, const UU *u) { if (u->nap) snprintf(b, cap, "zZ"); else { size_t i = 0; for (; i < (size_t)u->h && i + 1 < cap; i++) b[i] = '*'; b[i] = 0; } }
+/* a team row is ONE side bar row (SAY_COLS): more than 3 hearts are written as a count, "*x9" */
+static void row_hearts(char *b, size_t cap, const UU *u) { if (!u->nap && u->h > 3) snprintf(b, cap, "*x%d", u->h); else hearts(b, cap, u); }
 static char OUT[20000]; static int nt_, nb_;
 /* FEED PER BOOK (the same rule as earth_moth_driver, 2026-12-21): the window's projector reads state/feeds/tmojio/game_ui.txt. The SHARED state/game_ui.txt belongs to the base window's book: this driver writes it ONLY when
  * that base window shows tmojio, so it can never blank another game's feed (found live 2026-12-27: Play ran this driver next to the owner's earth-moth driver). */
@@ -96,8 +98,8 @@ static void put_feed(const char *buf) {
 }
 /* the right sidebar lines (gml_*, the chat gives way while the game is on) and the bottom button strip (gmbar_*): the shape earth_moth_driver and the civ feed use */
 static void add_text(const char *s) { char b[300]; snprintf(b, sizeof b, "gml_%d_text=%s\ngml_%d_cls=\n", nt_, s[0] ? s : " ", nt_); nt_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
-/* A SENTENCE goes on as many rows as it needs, SAY_COLS characters each, split at spaces. The board's side bar gives every text row ONE row of height, so a line the renderer wrapped by itself was painted over by the Voice button: "buddy's leaf" showed as glyph tops (JB 2026-12-28). 24 fits the 160 px bar (side_style.pdl pin_width). Team rows are short and stay whole. */
-#define SAY_COLS 24
+/* A SENTENCE goes on as many rows as it needs, SAY_COLS characters each, split at spaces. The board's side bar gives every text row ONE row of height, so a line the renderer wrapped by itself was painted over by the Voice button: "buddy's leaf" showed as glyph tops (JB 2026-12-28). 20 is what a photo showed fitting in the 160 px bar (side_style.pdl pin_width): 22 and 23 wrapped. Team rows are kept short enough to stay whole ("> helper *** Lv3 top" = 20). */
+#define SAY_COLS 20
 static void add_say(const char *s) {
     while (*s) {
         size_t i = 0, cut = 0; int cols = 0;
@@ -110,6 +112,20 @@ static void add_say(const char *s) {
 }
 static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "gmbar_%d_label=%s\ngmbar_%d_act='%s' %s '%s'\n", nb_, label, nb_, CTL, cmd, GDIR); nb_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
 static const char *CAP(const char *r);
+/* THE GAZETTE (2026-12-28): when the match is over, tmojio_gazette_op turns its ledger into a few headlines (words in gazette.pdl). Asked once per finished match; a missing op or rows file = no paper. */
+static char gz_[1600]; static int gz_done_;
+static void gazette_read(void) {
+    char op[P], rows[P], led[P + 24], r1[P], r2[P + 160], rn[16]; snprintf(op, sizeof op, "%s/ops/+x/tmojio_gazette_op.+x", BOOK); snprintf(rows, sizeof rows, "%s/gazette.pdl", BOOK); snprintf(led, sizeof led, "%s/ledger.txt", GAME);
+    snprintf(r1, sizeof r1, "%s/rules.pdl", BOOK); snprintf(r2, sizeof r2, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s/rules.pdl", BOOK, PAGEID); snprintf(rn, sizeof rn, "%d", round_);
+    gz_[0] = 0; gz_done_ = 1; int fd[2]; if (access(op, X_OK) || pipe(fd)) return; pid_t pid = fork(); if (pid < 0) { close(fd[0]); close(fd[1]); return; }
+    if (pid == 0) { alarm(5); close(fd[0]); dup2(fd[1], 1); close(fd[1]); execl(op, op, rows, led, winner_ == 1 ? "orange" : "blue", rn, r1, r2, (char *)NULL); _exit(127); }
+    close(fd[1]); size_t n = 0; ssize_t r; while (n + 1 < sizeof gz_ && (r = read(fd[0], gz_ + n, sizeof gz_ - 1 - n)) > 0) n += (size_t)r; gz_[n] = 0; close(fd[0]); int st = 0; waitpid(pid, &st, 0); if (!WIFEXITED(st) || WEXITSTATUS(st)) gz_[0] = 0;
+}
+static void gazette_add(void) {   /* "HEAD | headline | small print" rows go on the side bar, wrapped like any sentence */
+    if (!gz_[0]) return; add_text("THE TMOJIO GAZETTE");
+    static char c[sizeof gz_]; snprintf(c, sizeof c, "%s", gz_);
+    for (char *l = c, *e; *l; l = e + 1) { e = strchr(l, '\n'); if (e) *e = 0; if (!strncmp(l, "HEAD | ", 7)) { char *h = l + 7, *sm = strstr(h, " | "); if (sm) { *sm = 0; add_say(h); add_say(sm + 3); } } if (!e) break; }
+}
 /* Whose monster: "Your flame" / "Buddy's leaf" (start = 1), "your flame" / "buddy's leaf" inside a sentence. Two results can be used in one message. */
 static const char *who(int n, int start) { static char b[2][32]; static int k; k ^= 1; snprintf(b[k], sizeof b[k], "%s %s", us[n].team ? (start ? "Buddy's" : "buddy's") : (start ? "Your" : "your"), us[n].role); return b[k]; }
 /* The strip title is the "who am I driving" line (the HUD text of rmmc and Doom, here in the game feed because the flat view draws no engine HUD). */
@@ -162,8 +178,8 @@ static void publish(void) {
     }
     if (!have_) { add_say("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
     else {
-        add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); char pr[32] = ""; if (us[i].lv > 0 && lv_xp_ > 0) { if (us[i].lv >= lv_max_) snprintf(pr, sizeof pr, " (top)"); else snprintf(pr, sizeof pr, " (%d/%d)", us[i].xp % lv_xp_, lv_xp_); } snprintf(b, sizeof b, "%s%s %s%s%s", i == active_ ? "> " : "  ", us[i].role, h, lv_tag(&us[i]), pr); add_text(b); }
-        add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_text(b); }
+        add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { row_hearts(h, sizeof h, &us[i]); char pr[32] = ""; if (us[i].lv > 0 && lv_xp_ > 0) { if (us[i].lv >= lv_max_) snprintf(pr, sizeof pr, " top"); else snprintf(pr, sizeof pr, " %d/%d", us[i].xp % lv_xp_, lv_xp_); } snprintf(b, sizeof b, "%s%s %s%s%s", i == active_ ? "> " : "  ", us[i].role, h, lv_tag(&us[i]), pr); add_say(b); }
+        add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { row_hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_say(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
         else if (!running() && !over_ && strcmp(msg, "Stopped: press Player > Play")) add_say("Stopped: press Player > Play");   /* not twice: msg may say the same */
         if (!over_) add_say(auto_ ? "Auto play is on: your team plays itself. Click to step in" : "Right-click a Tmoji for Auto play");
@@ -173,6 +189,8 @@ static void publish(void) {
     if (msg[0]) add_say(msg);
     if (have_ && shout_[0]) add_say(shout_);
     if (have_ && over_) add_say("Press New game to play again");   /* who won is in the turn box */
+    /* the paper goes under everything, so the bar (scrolled to the bottom) opens on it */
+    if (have_ && over_) { if (!gz_done_) gazette_read(); gazette_add(); } else gz_done_ = 0;
     add_btn(voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on");
     char c[96]; snprintf(c, sizeof c, "gm_nl=%d\ngmbar_n=%d\n", nt_, nb_); strncat(OUT, c, sizeof OUT - strlen(OUT) - 1);
     put_feed(OUT); dirty = 0;
@@ -552,7 +570,7 @@ static int base_page(char *out, size_t cap) { char wp[P + 64], m[96] = ""; snpri
 static void page_follow(void) {
     static long next; long t = now_ms(); if (t < next) return; next = t + 1000;
     char d[96]; if (!base_page(d, sizeof d) || !strcmp(d, PAGEID)) return;
-    page_paths(d); shout_[0] = 0; active_ = -1; mode_ = 0; hl_n = 0; close_menus(); load_state(); waiting_ = 0; ck_b = ck_o = -1; ck_md = ck_pd = 0;
+    page_paths(d); gz_done_ = 0; shout_[0] = 0; active_ = -1; mode_ = 0; hl_n = 0; close_menus(); load_state(); waiting_ = 0; ck_b = ck_o = -1; ck_md = ck_pd = 0;
     if (have_) { snprintf(msg, sizeof msg, "A game was in progress"); wait_for_player(); project(); } else snprintf(msg, sizeof msg, "Press New game to play the buddy");
     hilite_refresh(); dirty = 1;
 }

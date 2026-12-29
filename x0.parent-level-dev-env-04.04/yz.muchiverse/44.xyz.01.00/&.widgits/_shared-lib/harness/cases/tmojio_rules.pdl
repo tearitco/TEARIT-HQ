@@ -177,3 +177,13 @@ EXPECT_OUT | round=3 \p turn=orange | shipped-the-third-orange-turn
 EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 1 \p 0 \p leaf | shipped-wakes-with-one-heart-on-the-third-turn
 RUN | sh | -c | ./t.bin s0 gS0 new 7 >/dev/null; ./t.bin s0 gS0 boop 0 2 >/dev/null; ./t.bin s0 gS0 boop 0 2
 EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 3 \p leaf | a-book-with-no-nap-row-gets-the-same-built-in-2
+# ---- LONG: a LONG match still finishes (2026-12-28): the shipped numbers (nap 2, buddy noise 2; clock rows stripped so no flag can end it), the shipped tactics board, buddy against buddy. Seed 9 was the longest of seeds 1 to 100 (MEASURED, not hand-computed: 62 rounds, orange wins). A match with no winner after 800 buddy steps fails. ----
+COPY | @.apps/tmojio/rules.pdl | j/rules.pdl
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | j/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt | j/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt
+RUN | sh | -c | sed '/clock_/d' j/rules.pdl > j/r.tmp && mv j/r.tmp j/rules.pdl; ./t.bin j gLONG new 9 >/dev/null; n=0; while [ $n -lt 800 ]; do o=$(./t.bin j gLONG ai) \p\p break; n=$((n+1)); case "$o" in *winner=blue*\p*winner=orange*) break;; esac; done; echo "steps=$n $(echo "$o" \p grep '^STATE')"
+EXPECT_OUT | round=62 \p turn=orange | long-match-is-62-rounds
+EXPECT_OUT | winner=orange | long-match-has-a-winner
+RUN | ./t.bin | j | gLONG | state
+EXPECT_EXIT | 0 | the-long-ledger-replays
+EXPECT_OUT | winner=orange | the-replayed-long-ledger-has-the-same-winner

@@ -115,7 +115,7 @@ EXPECT_OUT | hops=0 on=1 saved=1 | g-rows-from-before-voice_on-are-not-obeyed
 RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '4\pboss\pplease wait\n' >> "$H"; printf '4\pboss\pokay wait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(($(wc -l < "$L")))"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
 EXPECT_OUT | hops=0 ends=0 rows=18 |c-d-e-helpers-voice-lone-wait-please-wait-okay-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
 EXPECT_OUT | no-X | f-heard-text-never-reaches-a-shell
-RUN | sh | -c | printf '8\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go up one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
+RUN | sh | -c | printf '8\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(sed -n 's/^[a-z0-9_]*=\(..*\)/\1/p' "$T/ed6/state/feeds/tmojio/game_ui.txt" \p tr '\n' ' ' \p grep -o 'Heard: flame go up one' \p wc -l \p tr -d ' ')"; grep '^HOP' "$L"
 EXPECT_OUT | hops=1 resumes=1 said=2 | b-after-voice_on-the-same-sentence-makes-one-HOP-and-wakes-the-clock
 EXPECT_OUT | 0 \p 1 \p 5 | HAND-the-flame-hopped-to-1-5
 RUN | sh | -c | printf '8\pboss\pleaf go somewhere\n' >> "$T/heard6.txt"; sleep 1; F="$T/ed6/state/feeds/tmojio/game_ui.txt"; echo "told=$(sed -n 's/^gml_[0-9]*_text=//p; s/^vo_heard=//p' "$F" \p tr '\n' ' ' \p grep -o 'I do not know the word somewhere' \p grep -c .) button=$(grep -c '^vo_label=.*Voice: ON' "$F") act=$(grep -c '^vo_act=.*voice_off' "$F")"
@@ -161,12 +161,12 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation
 EXPECT_EXIT | 0 | engine-builds
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
 EXPECT_EXIT | 0 | driver-builds
-RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "blank=$(grep -c '^gml_[0-9]*_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F; echo "dup=$(grep '^gml_' $F \p grep -c -e 'your turn' -e 'Actions left' -e 'Clock ')"; grep -e '^tb_turn=' -e '^tb_acts=' $F
+RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "blank=$(grep -c '^gml_[0-9]*_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F; echo "dup=$(grep '^gml_' $F \p grep -c -e 'your turn' -e 'Actions left' -e 'Clock ')"; grep -e '^tb_turn=' -e '^tb_acts=' $F; echo; sed -n 's/^gml_[0-9]*_text=//p' ed/state/feeds/tmojio/game_ui.txt \p tr '\n' ' '
 EXPECT_OUT | blank=0 leaf-points=0 | HAND-no-blank-line-and-the-buddy-lines-show-no-points
 EXPECT_OUT | dup=0 | HAND-the-turn-clock-and-action-lines-left-the-list
 EXPECT_OUT | tb_turn=YOUR TURN  Round 1 | HAND-the-turn-box-says-whose-turn
 EXPECT_OUT | tb_acts=Actions left: 6 | HAND-the-turn-box-shows-the-actions-left
-EXPECT_OUT | > flame ********* Lv1 (0/3) | HAND-your-team-line-starts-at-0-of-3
+EXPECT_OUT | > flame *x9 Lv1 0/3 | HAND-your-team-line-starts-at-0-of-3
 # RANGE CANCEL, red Boop target. HAND: flame 3,3 is next to the orange leaf on 3,4 = one red square there; a right click on the flame itself leaves no square and no menu.
 RUN | sh | -c | echo cmd_boop >> ed/state/games/tmojio/action.txt; sleep 1; cat book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt
 EXPECT_OUT | 3 4 255 70 70 110 | HAND-the-red-square-is-on-the-leaf
@@ -174,21 +174,21 @@ RUN | sh | -c | printf 'click=7\nbutton=3\nid=rig:blue_flame_0\nsel_x=3\nsel_y=3
 EXPECT_OUT | red=0 menu=0 | HAND-a-right-click-removes-the-red-square-and-opens-nothing
 RUN | sh | -c | echo hopto_0_6 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"
 EXPECT_OUT | last=Too far for your flame to hop | HAND-a-refusal-is-the-last-line-and-says-whose
-RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | > flame ********* Lv1 (2/3) | HAND-two-boops-are-2-of-3
-RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; grep '^gml_' $F; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"
+RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt; echo; sed -n 's/^gml_[0-9]*_text=//p' ed/state/feeds/tmojio/game_ui.txt \p tr '\n' ' '
+EXPECT_OUT | > flame *x9 Lv1 2/3 | HAND-two-boops-are-2-of-3
+RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; grep '^gml_' $F; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"; echo; sed -n 's/^gml_[0-9]*_text=//p' ed/state/feeds/tmojio/game_ui.txt \p tr '\n' ' '
 EXPECT_OUT | last=Your flame is now level 2! | HAND-the-level-up-says-whose-and-is-the-last-line
-EXPECT_OUT | > flame ********* Lv2 (0/3) | HAND-the-points-start-again-at-level-2
-RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | > flame ********* Lv3 (top) | HAND-7-points-are-the-top-level
+EXPECT_OUT | > flame *x9 Lv2 0/3 | HAND-the-points-start-again-at-level-2
+RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt; echo; sed -n 's/^gml_[0-9]*_text=//p' ed/state/feeds/tmojio/game_ui.txt \p tr '\n' ' '
+EXPECT_OUT | > flame *x9 Lv3 top | HAND-7-points-are-the-top-level
 EXPECT_OUT_LACKS | YOU WIN | NEGATIVE-no-win-line-while-a-buddy-is-awake
 RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"
 EXPECT_OUT | last=Buddy's leaf is already napping | HAND-the-refusal-names-the-buddys-monster
 RUN | sh | -c | printf 'click=1\nbutton=3\nid=rig:blue_flame_0\nsel_x=3\nsel_y=3\n' > ed/rpg-edit-hq-pchq/pieces/display/pick.txt; sleep 1; cat ed/board/state/ctx_menu.chtpm
 EXPECT_OUT | label="Flame Lv3  blue ********* | HAND-the-right-click-menu-title-has-the-level
-RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 9; F=ed/state/feeds/tmojio/game_ui.txt; grep '^gml_' $F; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"
+RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 9; F=ed/state/feeds/tmojio/game_ui.txt; grep '^gml_' $F; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"; echo; sed -n 's/^gml_[0-9]*_text=//p' ed/state/feeds/tmojio/game_ui.txt \p tr '\n' ' '
 EXPECT_OUT | last=Buddy's leaf is now level 3! | HAND-the-buddys-level-up-says-whose-on-the-last-line
-EXPECT_OUT | > flame *** Lv1 (0/3) | HAND-six-boops-of-1-leave-3-hearts
+EXPECT_OUT | > flame *** Lv1 0/3 | HAND-six-boops-of-1-leave-3-hearts
 # one heart each and only flame against leaf: the first boop ends the game
 RUN | sh | -c | printf 'RULE \p hearts \p 1\n' >> book/rules.pdl; head -1 start.txt > two.txt; sed -n 3p start.txt >> two.txt; cp two.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; echo "early=$(grep -c 'YOU WIN' ed/state/feeds/tmojio/game_ui.txt)"; echo boop_1 >> $A; sleep 2; F=ed/state/feeds/tmojio/game_ui.txt; echo "last=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -2 \p tr '\n' ' ')"; echo "prev=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tail -4 \p head -2 \p tr '\n' ' ')"; echo "said=$(sed -n 's/^gml_[0-9]*_text=//p' $F \p tr '\n' ' ' \p grep -o 'is now level 2' \p grep -c .)"; grep '^tb_turn=' $F
 EXPECT_OUT | early=0 | NEGATIVE-no-win-line-before-the-boop
