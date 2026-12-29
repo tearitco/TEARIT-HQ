@@ -1,0 +1,6 @@
+name=Pipewright Gas
+price=2875
+book=2780
+industry=Oil and Gas
+cash=333600
+sales=3655000

@@ -268,3 +268,13 @@ Data: `events.pdl` (world news), `companies.pdl` rows `EVENTS`, `BIDS`, `BASE` (
 - Colours of the menu windows (Classic look only): `win_colour()` in `ops/dsr_manager.c`, rules `mc-` and `pn-` in `dsr.css`.
 - The renderer keeps 256 style rules a sheet and drops the rest without a word. `popup.css` therefore leaves out the part of `dsr.css` between PLACING BEGIN and PLACING END; a rule both windows need must stand before it.
 - Diagram of Holdings (`report-diagram`) is a picture: `draw_diagram()` in `ops/dsr_manager.c` paints it into the chart window. The same in words is in `state/sheet.txt`, for whoever cannot see it. `ptext()` now has the whole alphabet in capitals.
+
+## 200 companies in 20 industries (2026-12-29)
+
+- `companies.pdl` lists 200. The first 66 are unchanged and in the same order, so saved games replay the same: 202 of 202 older test games did, compared company by company with the program before the change. A new game starts with all 200; Game Options, Companies, still offers 66, 26, 5, 2 and 1.
+- New industries, ten companies each: Airlines, Automobiles, Beverages, Chemicals, Drugs, Electronics, Machinery, Oil and Gas, Publishing, Retail. All names and figures are ours.
+- A startup takes the place of the first company NOT in the game. A game of up to 66 therefore keeps the old name rule (`DSR_SET2`), or its first startup would have become the 67th company.
+- What an industry sells or buys is in one place, `dsr_indgood` in dsr_core.h: Mining sells gold and silver, Food buys wheat and corn, Shipping, Utilities and Airlines burn oil, Oil and Gas sells it.
+- Taxes on capital: carbon also falls on airlines, oil, cars and chemicals. Oil windfall and health care (drug companies) are new, level 4 only; Economic Stats shows them.
+- Select Corp. shows up to 21 industries and 12 companies a page. The Industry Group drop-down scrolls when it is longer than the window.
+- Speed with 200 companies: about 0.3 s to pass a month in the 20th year of a game (measured on windell).

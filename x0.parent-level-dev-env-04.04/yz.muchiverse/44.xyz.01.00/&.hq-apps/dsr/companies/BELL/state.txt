@@ -1,0 +1,6 @@
+name=Bellows and Barrow
+price=3805
+book=3260
+industry=Machinery
+cash=326000
+sales=3336000

@@ -1,0 +1,7 @@
+name=Quickstep Scooters
+price=1945
+book=2460
+industry=Automobiles
+cash=246000
+taxloss=246000
+sales=4621000

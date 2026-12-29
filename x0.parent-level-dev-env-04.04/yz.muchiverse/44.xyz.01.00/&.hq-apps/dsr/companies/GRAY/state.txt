@@ -1,0 +1,6 @@
+name=Graywether Silver
+price=1100
+book=1340
+industry=Mining
+cash=107200
+sales=1318000

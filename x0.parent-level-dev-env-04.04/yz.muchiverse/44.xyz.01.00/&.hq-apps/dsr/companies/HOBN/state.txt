@@ -1,0 +1,7 @@
+name=Hobnail Trucks
+price=2095
+book=2820
+industry=Automobiles
+cash=338400
+taxloss=282000
+sales=5328000

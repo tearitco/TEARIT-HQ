@@ -1,0 +1,6 @@
+name=Cloudberry Air
+price=2195
+book=2580
+industry=Airlines
+cash=258000
+sales=3773000

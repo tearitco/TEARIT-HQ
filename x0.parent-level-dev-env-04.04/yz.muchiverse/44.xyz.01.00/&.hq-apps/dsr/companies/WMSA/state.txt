@@ -1,0 +1,6 @@
+name=Wildcat Mesa Oil
+price=4275
+book=3870
+industry=Oil and Gas
+cash=387000
+sales=3922000

@@ -1,0 +1,6 @@
+name=Saltcloth Sails
+price=2100
+book=1980
+industry=Textiles
+cash=158400
+sales=1973000

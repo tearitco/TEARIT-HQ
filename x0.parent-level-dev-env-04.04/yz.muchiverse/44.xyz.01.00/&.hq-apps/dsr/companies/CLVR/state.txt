@@ -1,0 +1,6 @@
+name=Clovergate Drugs
+price=1460
+book=730
+industry=Drugs
+cash=58400
+sales=569000

@@ -1,0 +1,6 @@
+name=Gristmill Power
+price=4835
+book=3880
+industry=Utilities
+cash=310400
+sales=3668000

@@ -1,0 +1,6 @@
+name=Corner Shop Stores
+price=4685
+book=4830
+industry=Retail
+cash=483000
+sales=13166000

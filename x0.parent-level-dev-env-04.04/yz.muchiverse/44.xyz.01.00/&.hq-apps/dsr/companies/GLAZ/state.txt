@@ -1,0 +1,6 @@
+name=Glazier Paints
+price=1915
+book=2320
+industry=Chemicals
+cash=232000
+sales=2406000

@@ -1,0 +1,6 @@
+name=Reedmarsh Water
+price=1550
+book=1730
+industry=Utilities
+cash=138400
+sales=1579000

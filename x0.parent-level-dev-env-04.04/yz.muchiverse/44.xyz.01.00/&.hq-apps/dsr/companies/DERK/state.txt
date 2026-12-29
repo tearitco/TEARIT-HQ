@@ -1,0 +1,6 @@
+name=Derrick Point Oil
+price=665
+book=820
+industry=Oil and Gas
+cash=82000
+sales=837000

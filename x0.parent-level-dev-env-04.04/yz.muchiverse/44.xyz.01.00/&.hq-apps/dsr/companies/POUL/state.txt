@@ -1,0 +1,6 @@
+name=Poultice and Co
+price=4830
+book=3160
+industry=Drugs
+cash=379200
+sales=3138000

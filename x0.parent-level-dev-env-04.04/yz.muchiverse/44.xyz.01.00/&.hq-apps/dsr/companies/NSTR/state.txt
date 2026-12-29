@@ -1,0 +1,6 @@
+name=Northstrand Offshore
+price=4500
+book=5250
+industry=Oil and Gas
+cash=315000
+sales=6181000

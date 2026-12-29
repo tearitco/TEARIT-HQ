@@ -1,0 +1,6 @@
+name=Bluevial Compounds
+price=3945
+book=3190
+industry=Chemicals
+cash=191400
+sales=3036000

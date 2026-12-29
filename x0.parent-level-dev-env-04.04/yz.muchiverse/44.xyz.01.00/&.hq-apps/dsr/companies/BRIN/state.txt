@@ -1,0 +1,6 @@
+name=Brinewater Pickle
+price=1315
+book=1220
+industry=Food
+cash=122000
+sales=1427000

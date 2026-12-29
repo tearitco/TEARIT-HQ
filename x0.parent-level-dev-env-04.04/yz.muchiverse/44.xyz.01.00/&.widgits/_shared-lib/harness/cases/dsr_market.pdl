@@ -2344,21 +2344,21 @@ COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | show | $T
-EXPECT_OUT | companies=66 next=66 | a-fresh-desk-has-every-company
+EXPECT_OUT | companies=200 next=200 | a-fresh-desk-has-every-company
 RUN | $T/op | pick-BISC | $T
 EXPECT_EXIT | 0 | a-new-company-can-be-picked
-EXPECT_HAS | state/ledger.txt | NEW\p66 | the-first-action-records-how-many
+EXPECT_HAS | state/ledger.txt | NEW\p200 | the-first-action-records-how-many
 RUN | $T/op | buy | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | companies=66 next=66 month=0 cash=856580 debt=0 worth=998580 pick=BISC price=1420 held=100 | and-bought
+EXPECT_OUT | companies=200 next=200 month=0 cash=856580 debt=0 worth=998580 pick=BISC price=1420 held=100 | and-bought
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | companies=66 next=66 month=3 | months-pass-with-66
+EXPECT_OUT | companies=200 next=200 month=3 | months-pass-with-200
 RUN | $T/op | size | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | companies=66 next=1 | from-all-to-one
+EXPECT_OUT | companies=200 next=1 | from-all-to-one
 RUN | $T/op | size | $T
 RUN | $T/op | size | $T
 RUN | $T/op | size | $T
@@ -2371,10 +2371,17 @@ RUN | $T/op | pick-BISC | $T
 EXPECT_EXIT | 3 | the-new-ones-are-not-in-it
 RUN | $T/op | size | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | companies=26 next=66 | and-all-again
+EXPECT_OUT | companies=26 next=66 | and-the-first-66
 RUN | $T/op | new | $T
 RUN | $T/op | show | $T
-EXPECT_OUT | companies=66 next=66 | back-to-66
+EXPECT_OUT | companies=66 next=66 | a-game-of-66
+RUN | $T/op | report-list | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/ui.txt | =Oil and Gas ( | with-none-of-the-later-industries
+RUN | $T/op | size | $T
+RUN | $T/op | new | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | companies=200 next=200 | back-to-200
 CASE    | a-game-saved-before-keeps-26-companies
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -2417,18 +2424,63 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN | $T/op | report-list | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | co_0_label=Food (7) | industries-are-buttons
+EXPECT_HAS | state/ui.txt | co_0_label=Food (11) | industries-are-buttons
 EXPECT_HAS | state/ui.txt | co_0_act=report-list0 | each-opens-its-list
+EXPECT_HAS | state/ui.txt | co_19_act=report-list19 | twenty-of-them
+EXPECT_HAS | state/ui.txt | co_20_label=- | and-no-more
 RUN | $T/op | report-list0 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/ui.txt | co_6_act=pick- | seven-food-companies
-EXPECT_HAS | state/ui.txt | co_7_label=- | and-no-eighth
+EXPECT_HAS | state/ui.txt | co_10_act=pick- | eleven-food-companies
+EXPECT_HAS | state/ui.txt | co_11_label=- | and-no-twelfth
 RUN | $T/op | pick-BISC | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | > BISC | the-picked-one-is-marked
 RUN | $T/op | report-list99 | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/ui.txt | co_0_act=report-list0 | a-number-past-the-end-shows-industries
+CASE    | a-game-of-66-names-its-startups-as-before
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nCASH | 500000000\n
+WRITE | state/ledger.txt | NEW\p66\nSTARTUP\p2000000\n
+RUN | $T/op | pick-NEW1 | $T
+EXPECT_EXIT | 0 | it-is-new1-and-not-the-67th-company
+RUN | $T/op | pick-KEST | $T
+EXPECT_EXIT | 3 | which-is-not-in-the-game
+CASE    | oil-companies-pay-a-windfall-tax-when-crude-is-dear
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.hq-apps/dsr/companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nGOV | Inland | 21700 | 2170 | 3456 | 3906 | 3900 | 21\n
+WRITE | events.pdl | TIMING \p 1 \p 100 \p 1\nEVENT \p oilpeak \p 2 \p 72 \p Oil squeeze. \p It ends.\nFX \p oilpeak \p oil \p 250\n
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | SEED\p29546217234\nGAME\p-1\p100000000\p0\p4\n
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_LACKS | state/ledger.txt | WINDFALL | the-tax-is-worked-out-not-stored
+EXPECT_OUT | captax=2,0,0,0, | wealth-tax-first
+EXPECT_OUT | windfall profits tax | and-the-oil-tax-is-in-the-news
+RUN | $T/op | report-econ | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | Oil windfall tax | shown-in-statistics
 CASE    | typed-orders-buy-sell-borrow-repay
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op

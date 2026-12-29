@@ -1,0 +1,6 @@
+name=Nightingale Remedies
+price=3320
+book=1310
+industry=Drugs
+cash=157200
+sales=1289000

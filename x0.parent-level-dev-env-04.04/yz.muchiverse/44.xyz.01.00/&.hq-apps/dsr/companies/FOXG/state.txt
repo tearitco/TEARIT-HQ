@@ -1,0 +1,6 @@
+name=Foxglove Analytics
+price=3395
+book=1540
+industry=Software
+cash=184800
+sales=1413000

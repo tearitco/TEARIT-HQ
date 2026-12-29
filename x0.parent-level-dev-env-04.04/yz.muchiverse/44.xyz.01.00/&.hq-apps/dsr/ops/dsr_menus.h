@@ -59,7 +59,7 @@ static int make_menu(const Dsr *d, const char **title) {
         mn_b("report-newind", "Yes"); mn_b("report-off", "No"); return 1;
     }
     if (!strcmp(r, "newind")) {
-        char nm[12][20]; int num[12], n = dsr_inds(d, nm, num); *title = "INDUSTRY SELECTION FOR YOUR NEW COMPANY"; mn_t("Select the industry your new company will enter.");
+        char nm[NIG][20]; int num[NIG], n = dsr_inds(d, nm, num); *title = "INDUSTRY SELECTION FOR YOUR NEW COMPANY"; mn_t("Select the industry your new company will enter.");
         for (int i = 1; i < n; i++) for (int j = i; j > 0 && strcmp(nm[j - 1], nm[j]) > 0; j--) { char x[20]; memcpy(x, nm[j], 20); memcpy(nm[j], nm[j - 1], 20); memcpy(nm[j - 1], x, 20); }
         for (int i = 0; i < n; i++) { int kind = -1; for (int j = 0; j < d->n; j++) if (d->co[j].shares && !strcmp(d->co[j].ind, nm[i]) && (kind < 0 || d->co[j].kind < kind)) kind = d->co[j].kind; if (kind == 3) continue; snprintf(v, sizeof v, "newind-%.19s", nm[i]); mn_b(v, "%s", nm[i]); }
         mn_b("report-off", "Cancel"); return 1;

@@ -1,0 +1,6 @@
+name=Tincture House
+price=4920
+book=1860
+industry=Drugs
+cash=148800
+sales=1406000

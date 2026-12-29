@@ -112,7 +112,7 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(verb, "events")) {      /* world news and tax state, for the tests and long runs */
         printf("fill="); for (int k = 0; k < d.n_dem; k++) printf("%s:%lld,", d.dem_ind[k], dsr_fill(&d, d.dem_ind[k])); printf(" ");
-        printf("captax=%lld,%lld,%lld,%lld ", d.wealth_pct, d.shtax_pct, d.carbon_pct, d.hold_pct);
+        printf("captax=%lld,%lld,%lld,%lld,%lld,%lld ", d.wealth_pct, d.shtax_pct, d.carbon_pct, d.hold_pct, d.oil_pct, d.care_pct);
         printf("events=%s month=%lld prime=%lld oil=%lld gold=%lld silver=%lld wheat=%lld corn=%lld tax=%lld cg=%lld debt=%lld running=", d.ev_on ? "on" : "off", d.month, d.rate, d.ap[0], d.ap[1], d.ap[2], d.ap[3], d.ap[4], d.tax, d.cg_add, d.gdebt);
         for (int k = 0, any = 0; k < d.n_ev; k++) if (d.ev_left[k]) printf("%s%s", any++ ? "," : "", d.ev[k].key);
         printf("\n"); for (int i = 0; i < d.n_news; i++) printf("news: %s\n", d.news[i]);
@@ -194,7 +194,7 @@ int main(int argc, char **argv) {
         else { if (verb[5] == 'm' && d.uni_next[0]) snprintf(un, sizeof(un), "%s", d.uni_next); snprintf(row, sizeof(row), "ECON|%d|%s|%d|%d", mode, un, d.pop_next, d.res_next); }
     }
     else if (!strcmp(verb, "size")) {      /* how many companies the next new game starts with: 1, 2, 5, the first set (BASE), all */
-        int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.base && d.base < d.all ? d.base : d.next_n < d.all ? d.all : 1;
+        int m = d.next_n < 2 ? 2 : d.next_n < 5 ? 5 : d.next_n < d.base && d.base < d.all ? d.base : d.next_n < DSR_SET2 && DSR_SET2 < d.all ? DSR_SET2 : d.next_n < d.all ? d.all : 1;
         snprintf(row, sizeof(row), "SIZE|%d", m > d.all ? d.all : m);
     }
     else if (!strncmp(verb, "size-", 5)) {      /* the Companies menu: pick a count outright */

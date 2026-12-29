@@ -1,0 +1,6 @@
+name=Longhaul Barge Lines
+price=1790
+book=2120
+industry=Shipping
+cash=127200
+sales=2573000

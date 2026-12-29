@@ -349,6 +349,27 @@
 <item label="${co_11_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_11_act}'"/>
 </row>
 </repeat>
+<repeat count="${cr4}" bind="cr4">
+<row class="toolbar ${tc}">
+<item label="${co_12_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_12_act}'"/>
+<item label="${co_13_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_13_act}'"/>
+<item label="${co_14_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_14_act}'"/>
+</row>
+</repeat>
+<repeat count="${cr5}" bind="cr5">
+<row class="toolbar ${tc}">
+<item label="${co_15_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_15_act}'"/>
+<item label="${co_16_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_16_act}'"/>
+<item label="${co_17_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_17_act}'"/>
+</row>
+</repeat>
+<repeat count="${cr6}" bind="cr6">
+<row class="toolbar ${tc}">
+<item label="${co_18_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_18_act}'"/>
+<item label="${co_19_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_19_act}'"/>
+<item label="${co_20_label}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${co_20_act}'"/>
+</row>
+</repeat>
 <repeat count="${cnav}" bind="cnav">
 <row class="toolbar ${tc}">
 <item label="All industries" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-list'"/>

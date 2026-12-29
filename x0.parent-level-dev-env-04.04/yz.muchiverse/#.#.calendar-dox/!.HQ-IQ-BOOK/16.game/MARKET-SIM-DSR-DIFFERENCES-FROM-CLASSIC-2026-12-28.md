@@ -5,10 +5,10 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 ## Missing
 | # | Difference | How known |
 |---|---|---|
-| 1 | 66 companies; the classic has many more | watched |
+| 1 | 200 companies in 20 industries since 2026-12-29 (Game Options still offers the first 66, 26, 5, 2 or 1); the classic has over 1000 in many more industries. Ours: every name and figure | watched, game text |
 | 2 | Many typed boxes sit inside our menus; the classic asks in its own dialog. Dividend, productivity, growth, ticker speed and the startup steps have their own small window like the classic (2026-12-29) | watched, pictures |
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
-| 5 | Taxes on capital: wealth, shares, carbon and holding company are in, at level 4 only, with our rule for when. Oil windfall and health care are not (no oil, drug or care companies). Our small-company exemption is 100.00, not 10 M | watched, help file |
+| 5 | Taxes on capital are at level 4 only, with our rule for when. Oil windfall follows crude as the help says (none at 80 or below, full at 200); its full rate of 10%, the 4% health care rate and the exemption of 100.00 (not 10 M) are ours. A game without oil or drug companies has neither tax | watched, help file |
 | 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
 | 7 | Charts are drawn like the running classic (2026-12-29): grey bars, close marks, red scale boxes from 0, year ticks, yellow price on black, TRADE straight to that one good, to stock index futures or to the bond desk. Still ours: K, M and B on big numbers, one value a month for a figure, no TRADE on the prime rate (the classic has one; where it leads was not watched), and the Night, Paper and Soft looks | watched, pictures 80 to 89 |
 | 8 | The Industry Group list leaves out the classic's first row "SELECT INDUSTRY" and has 10 groups; the classic has many more | watched, picture 90 |

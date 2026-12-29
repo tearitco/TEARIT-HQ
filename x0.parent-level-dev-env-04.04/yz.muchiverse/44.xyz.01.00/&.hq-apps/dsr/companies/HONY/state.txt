@@ -1,0 +1,7 @@
+name=Honeylark Confections
+price=2980
+book=4510
+industry=Food
+cash=451000
+taxloss=451000
+sales=4156000

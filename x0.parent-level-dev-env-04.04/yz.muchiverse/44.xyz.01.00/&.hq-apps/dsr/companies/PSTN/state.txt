@@ -1,0 +1,6 @@
+name=Piston Row Engines
+price=2105
+book=1940
+industry=Automobiles
+cash=194000
+sales=2625000

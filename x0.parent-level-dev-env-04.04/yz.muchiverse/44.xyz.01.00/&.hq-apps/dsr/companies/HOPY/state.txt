@@ -1,0 +1,6 @@
+name=Hopyard Brewing
+price=2320
+book=2180
+industry=Beverages
+cash=130800
+sales=2349000

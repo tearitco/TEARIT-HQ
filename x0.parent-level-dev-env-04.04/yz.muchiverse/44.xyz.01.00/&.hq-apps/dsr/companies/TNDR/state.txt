@@ -1,0 +1,6 @@
+name=Tinderbox Batteries
+price=3455
+book=2980
+industry=Electronics
+cash=298000
+sales=3176000

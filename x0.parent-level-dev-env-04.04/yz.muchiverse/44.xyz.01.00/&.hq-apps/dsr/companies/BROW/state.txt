@@ -1,0 +1,6 @@
+name=Barrowboy Grocers
+price=3330
+book=3590
+industry=Retail
+cash=359000
+sales=8763000

@@ -1,0 +1,7 @@
+name=Switchback Rail
+price=1420
+book=1810
+industry=Shipping
+cash=144800
+taxloss=181000
+sales=1715000

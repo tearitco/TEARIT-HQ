@@ -1,0 +1,6 @@
+name=Paperwing Airlines
+price=5140
+book=4330
+industry=Airlines
+cash=259800
+sales=7299000

@@ -1,0 +1,6 @@
+name=Lampwick Lighting
+price=3710
+book=3030
+industry=Household goods
+cash=303000
+sales=3379000

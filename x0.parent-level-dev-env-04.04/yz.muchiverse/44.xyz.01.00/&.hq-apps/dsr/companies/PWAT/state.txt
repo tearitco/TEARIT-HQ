@@ -1,0 +1,6 @@
+name=Pocketwatch Devices
+price=1010
+book=1080
+industry=Electronics
+cash=86400
+sales=1499000

@@ -1,0 +1,6 @@
+name=Saltpan Chemical
+price=5165
+book=3730
+industry=Chemicals
+cash=447600
+sales=4596000

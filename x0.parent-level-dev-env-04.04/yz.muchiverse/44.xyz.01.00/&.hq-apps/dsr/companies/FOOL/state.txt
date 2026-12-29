@@ -1,0 +1,6 @@
+name=Foolscap Books
+price=2985
+book=1910
+industry=Publishing
+cash=191000
+sales=2352000

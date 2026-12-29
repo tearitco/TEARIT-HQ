@@ -275,3 +275,10 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .dsr-popn { width: 730px; height: 480px; }
 #box-poptextn { position: absolute; left: 4px; top: 4px; width: 353px; height: 436px; }
 #box-popn { position: absolute; left: 361px; top: 4px; width: 353px; height: 436px; }
+/* the same with more than 16 buttons */
+.dsr-popmN { width: 549px; height: 440px; }
+#box-poptextmN { position: absolute; left: 4px; top: 4px; width: 263px; height: 402px; }
+#box-popmN { position: absolute; left: 271px; top: 4px; width: 263px; height: 402px; }
+.dsr-popN { width: 730px; height: 700px; }
+#box-poptextN { position: absolute; left: 4px; top: 4px; width: 353px; height: 656px; }
+#box-popN { position: absolute; left: 361px; top: 4px; width: 353px; height: 656px; }

@@ -1,0 +1,6 @@
+name=Marrowbone Soups
+price=3740
+book=3050
+industry=Food
+cash=305000
+sales=2972000

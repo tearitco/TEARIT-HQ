@@ -1,0 +1,6 @@
+name=Crystalset Radio
+price=5460
+book=4810
+industry=Electronics
+cash=384800
+sales=6384000

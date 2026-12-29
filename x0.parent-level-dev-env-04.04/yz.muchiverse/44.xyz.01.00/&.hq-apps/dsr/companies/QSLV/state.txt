@@ -1,0 +1,6 @@
+name=Quicksilver Solvents
+price=2020
+book=1580
+industry=Chemicals
+cash=158000
+sales=1562000

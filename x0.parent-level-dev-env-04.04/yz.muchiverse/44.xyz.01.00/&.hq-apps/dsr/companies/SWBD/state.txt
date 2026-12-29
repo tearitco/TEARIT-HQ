@@ -1,0 +1,6 @@
+name=Switchboard Sound
+price=4040
+book=2290
+industry=Electronics
+cash=229000
+sales=2339000

@@ -1,0 +1,6 @@
+name=Alembic Works
+price=2395
+book=1780
+industry=Chemicals
+cash=106800
+sales=1872000

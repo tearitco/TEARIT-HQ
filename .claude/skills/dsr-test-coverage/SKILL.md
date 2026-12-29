@@ -74,3 +74,7 @@ It does not check that the amounts are right (the harness `cases/dsr_market.pdl`
 An open desk rereads `dsr.xhtpm` and `dsr.css` at once, but keeps running the old `dsr_manager`, which does not publish the new names. New pages were
 copied in for a commit while the owner's window was open, and it turned into a heap of overlapping boxes for an hour and a half. So: copy pages,
 build the programs, reopen the desk, photograph it, all in one go, or do not touch the folder.
+
+## When the company list grows (2026-12-29)
+
+Replay every old test ledger with the program and data from before and after, company by company. Growing the list from 66 to 200 looked harmless, but a startup takes the place of the first company outside the game, so 11 of 202 old games with startups came back changed. The rule for the first unused company now keeps the old count for old games. The rule cases did not catch it; the replay did.

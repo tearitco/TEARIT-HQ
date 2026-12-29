@@ -1,0 +1,6 @@
+name=Appleford Cider
+price=2935
+book=1690
+industry=Beverages
+cash=135200
+sales=2195000

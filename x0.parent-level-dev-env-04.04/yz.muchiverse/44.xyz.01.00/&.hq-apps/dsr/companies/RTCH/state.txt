@@ -1,0 +1,6 @@
+name=Ratchet Hill Presses
+price=3655
+book=3080
+industry=Machinery
+cash=246400
+sales=3642000

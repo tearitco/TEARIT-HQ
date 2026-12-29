@@ -1,0 +1,6 @@
+name=Teapot Dell Teas
+price=2290
+book=1530
+industry=Beverages
+cash=183600
+sales=1494000

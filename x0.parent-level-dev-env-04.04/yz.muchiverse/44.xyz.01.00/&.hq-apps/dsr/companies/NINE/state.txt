@@ -1,0 +1,6 @@
+name=Ninepenny Shops
+price=3560
+book=2860
+industry=Retail
+cash=171600
+sales=6904000

@@ -1,0 +1,6 @@
+name=Glowworm Displays
+price=1380
+book=1470
+industry=Electronics
+cash=88200
+sales=1514000

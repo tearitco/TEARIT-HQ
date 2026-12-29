@@ -1,0 +1,6 @@
+name=Kestrel Skyways
+price=1400
+book=1950
+industry=Airlines
+cash=195000
+sales=3383000

@@ -1,0 +1,6 @@
+name=Broadloom Carpets
+price=1160
+book=1190
+industry=Household goods
+cash=95200
+sales=1355000

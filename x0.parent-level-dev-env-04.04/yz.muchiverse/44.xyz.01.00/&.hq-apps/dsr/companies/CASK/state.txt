@@ -1,0 +1,6 @@
+name=Cask and Cooper
+price=2330
+book=1740
+industry=Beverages
+cash=174000
+sales=2405000

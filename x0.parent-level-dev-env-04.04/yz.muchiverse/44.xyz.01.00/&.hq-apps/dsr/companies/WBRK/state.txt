@@ -1,0 +1,6 @@
+name=Willowbark Medicines
+price=1355
+book=700
+industry=Drugs
+cash=70000
+sales=741000

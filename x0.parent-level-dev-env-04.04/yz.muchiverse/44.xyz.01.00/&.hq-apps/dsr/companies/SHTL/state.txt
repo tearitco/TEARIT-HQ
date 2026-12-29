@@ -1,0 +1,7 @@
+name=Swiftlet Shuttle
+price=1195
+book=1530
+industry=Airlines
+cash=122400
+taxloss=153000
+sales=2420000

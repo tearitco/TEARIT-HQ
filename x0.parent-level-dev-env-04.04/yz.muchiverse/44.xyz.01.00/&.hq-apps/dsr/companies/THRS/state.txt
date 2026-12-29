@@ -1,0 +1,6 @@
+name=Threshold Tractors
+price=2405
+book=3390
+industry=Machinery
+cash=203400
+sales=4385000

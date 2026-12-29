@@ -1,0 +1,6 @@
+name=Highmast Wind
+price=1440
+book=1290
+industry=Utilities
+cash=129000
+sales=1222000

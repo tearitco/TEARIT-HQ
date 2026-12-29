@@ -1,0 +1,6 @@
+name=Apothecary Lane
+price=6350
+book=2510
+industry=Drugs
+cash=301200
+sales=2029000

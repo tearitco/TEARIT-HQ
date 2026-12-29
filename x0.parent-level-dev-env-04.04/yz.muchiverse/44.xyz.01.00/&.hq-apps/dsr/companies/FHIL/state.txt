@@ -1,0 +1,7 @@
+name=Fernhill Fertilizer
+price=1245
+book=1650
+industry=Chemicals
+cash=132000
+taxloss=165000
+sales=1494000

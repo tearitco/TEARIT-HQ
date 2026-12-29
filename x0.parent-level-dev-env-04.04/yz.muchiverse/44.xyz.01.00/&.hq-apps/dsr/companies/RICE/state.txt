@@ -1,0 +1,6 @@
+name=Pocketful Rice Co
+price=2690
+book=2390
+industry=Food
+cash=286800
+sales=3092000

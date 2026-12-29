@@ -1,0 +1,6 @@
+name=Storylamp Studios
+price=3440
+book=2310
+industry=Publishing
+cash=277200
+sales=2302000

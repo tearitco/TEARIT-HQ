@@ -1,0 +1,6 @@
+name=Lemonleaf Sodas
+price=3220
+book=2810
+industry=Beverages
+cash=281000
+sales=3091000

@@ -1,0 +1,6 @@
+name=Haberdash and Hall
+price=3760
+book=2960
+industry=Retail
+cash=296000
+sales=6143000

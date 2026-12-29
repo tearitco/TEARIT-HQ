@@ -61,3 +61,16 @@ IND | metals | Mining | 4
 TAXRAISE | 2800 | 50 | 3 | 3 | 33 | 9 | 3
 # TAXCUT | debt below: with a surplus the rises are taken back one step at a time
 TAXCUT | 2400
+IND | war | Airlines | -4
+IND | war | Oil and Gas | 4
+IND | oilpeak | Airlines | -4
+IND | oilpeak | Oil and Gas | 5
+IND | oilpeak | Chemicals | -2
+IND | energy | Airlines | 3
+IND | energy | Oil and Gas | -4
+IND | mortgage | Retail | -2
+IND | mortgage | Automobiles | -2
+IND | boom | Electronics | 3
+IND | boom | Machinery | 3
+IND | drought | Beverages | -2
+IND | harvest | Beverages | 2

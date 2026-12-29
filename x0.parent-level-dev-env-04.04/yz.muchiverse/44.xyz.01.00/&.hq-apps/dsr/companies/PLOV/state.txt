@@ -1,0 +1,6 @@
+name=Ploverdale Potash
+price=3350
+book=3750
+industry=Mining
+cash=225000
+sales=4593000

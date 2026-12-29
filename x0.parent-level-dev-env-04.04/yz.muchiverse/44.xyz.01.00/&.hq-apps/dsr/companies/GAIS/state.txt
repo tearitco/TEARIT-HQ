@@ -1,0 +1,6 @@
+name=Greenaisle Markets
+price=1835
+book=1280
+industry=Retail
+cash=128000
+sales=3392000

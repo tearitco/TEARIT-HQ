@@ -1,0 +1,6 @@
+name=Dovetail Auto Parts
+price=1540
+book=1440
+industry=Automobiles
+cash=172800
+sales=2501000

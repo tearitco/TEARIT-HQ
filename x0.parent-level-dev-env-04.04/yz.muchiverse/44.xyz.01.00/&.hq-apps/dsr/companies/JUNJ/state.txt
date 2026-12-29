@@ -1,0 +1,6 @@
+name=Juniper Jet Lines
+price=2865
+book=2680
+industry=Airlines
+cash=214400
+sales=4593000

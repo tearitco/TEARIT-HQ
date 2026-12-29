@@ -1,0 +1,6 @@
+name=Wicker Basket Stores
+price=3040
+book=3440
+industry=Retail
+cash=275200
+sales=8504000

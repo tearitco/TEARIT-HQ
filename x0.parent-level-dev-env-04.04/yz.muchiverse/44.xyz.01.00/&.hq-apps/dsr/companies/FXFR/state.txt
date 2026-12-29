@@ -1,0 +1,6 @@
+name=Foxfire Biologics
+price=6020
+book=3430
+industry=Drugs
+cash=205800
+sales=2505000

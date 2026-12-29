@@ -1,0 +1,6 @@
+name=Millstone Engines
+price=1235
+book=1470
+industry=Machinery
+cash=117600
+sales=1333000

@@ -1,0 +1,7 @@
+name=Tumbrel Motors
+price=625
+book=950
+industry=Automobiles
+cash=57000
+taxloss=95000
+sales=1673000

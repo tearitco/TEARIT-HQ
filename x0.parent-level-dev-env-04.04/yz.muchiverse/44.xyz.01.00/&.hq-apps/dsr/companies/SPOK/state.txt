@@ -1,0 +1,6 @@
+name=Brightspoke Wheels
+price=1835
+book=1580
+industry=Automobiles
+cash=189600
+sales=2297000

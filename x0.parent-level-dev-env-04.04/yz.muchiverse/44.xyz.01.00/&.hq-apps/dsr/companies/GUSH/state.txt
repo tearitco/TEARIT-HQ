@@ -1,0 +1,7 @@
+name=Gusher Creek Oil
+price=1490
+book=2190
+industry=Oil and Gas
+cash=262800
+taxloss=219000
+sales=2340000
