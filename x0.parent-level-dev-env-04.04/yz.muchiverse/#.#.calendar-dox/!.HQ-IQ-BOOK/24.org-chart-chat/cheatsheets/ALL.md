@@ -24,3 +24,4 @@
 - Wait by blocking (`file_wait_op`, poll on an event), never by a polling loop. Redraw only when something changed; no decorative animation that rewrites a picture.
 - Before a launch: `launch_cost_op <house>/#.desktop/launch_costs.txt check <name>`; a new program gets `measure`d on its first run.
 - Measure with `house_cpu_op`; a number you did not measure is a guess.
+- Gift culture (JB): hand a gift over only when it is finished and tested, never half done. The receiver may give it back asking for improvements (that is good, not a failure). Gifts, favours and trades build a bond: rows in #.desktop/bonds.pdl via bond_op; the score is read from the rows.
