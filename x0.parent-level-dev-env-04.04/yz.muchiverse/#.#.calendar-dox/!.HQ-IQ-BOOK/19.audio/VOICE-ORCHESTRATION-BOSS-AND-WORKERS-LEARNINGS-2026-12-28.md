@@ -1,0 +1,53 @@
+# Voice orchestration: boss and workers (what we learned on 2026-12-28)
+
+The owner (JB) talks. One Claude is the **boss**: it listens, directs, checks and reports aloud. Workers build and test. Written the same day, from what ran.
+
+## The roles
+| Who | What it is | May do |
+|---|---|---|
+| Boss | the main Claude session | direct, check, install, commit, speak reports |
+| Emma | a worker Claude, in a **cli-hq tab** so JB can read it | edit copies in her own folder, compile; no live house |
+| Luna | a small model (Haiku), no tools | chat by voice, write NOTE lines the boss reads |
+| Tester | a second worker (asked for, not yet run) | click the live game and photograph; no code |
+
+The builder does not test its own work (JB). The boss orchestrates.
+
+## The loop
+1. JB speaks. The ear writes `heard.txt` (`epoch|who|text`). The boss watches for lines naming "boss"; Luna answers lines naming her.
+2. Boss says in one or two sentences what it will do, then does it.
+3. A worker gets a **folder with copies, a TASK.md, a check command and a NOTES.md to write**.
+4. Boss reads the diff, installs, runs the harness cases, looks at a photo.
+5. Boss reports **aloud and in text**: what is done, what is seen, what is not proven, what is next.
+
+Parts: `&.widgits/listener/ops/` (`voice_ear`, `voice_say`, `voice_talk`), `speakers.pdl`; `&.hq-apps/cli-hq` (`cli_hq_manager ctl <instance> NEW | TAB n | SEND 'text\r'`); data in `~/.local/share/house-listener/` (`heard.txt`, `notes.txt`, `status.txt`, `ear_db.txt`).
+
+## What worked
+- Workers in copy folders: two game fixes came back clean, with honest "nothing was run" notes.
+- Workers in cli-hq tabs: JB can see them; the boss reads the screen text file and answers their questions.
+- Saying "I have not proven this" (right click). Photos before claims.
+- One status file that Luna reads, so she can answer "how is it going".
+- One knob for noise (`ear_db.txt`, 6 to 24 dB; 15 is half as sensitive as the default 9).
+
+## What did not work
+- **Typing without speaking.** JB listens; a report that is only on screen did not happen.
+- **Short, thin answers.** When JB hands over a real topic, answer with substance: what was heard, the plan, the first step.
+- **Long silences** while the boss worked. Say what is running before a slow step.
+- Workers started hidden. JB asked three times to see them. Open them in cli-hq.
+- A worker stopped on a permission question and nobody saw it. Watch the screen for "Do you want to proceed".
+- Luna: waits for 4 s of quiet, then 4 to 25 s to think, and drops the answer if anyone speaks. Chewing and the TV counted as speech until the noise knob.
+- Luna wrote "the sensitivity was turned down" when nothing had changed. **A helper's note is a request or a report of speech, never proof.**
+
+## Traps
+- The microphone hears the whole room (TV, other people, the helpers' own words). Speech is not approval for deletions, publishing or new powers: ask for a typed yes. Low-risk reversible work may follow speech.
+- Do not give a voice helper tools that change files or start programs.
+- Two editor windows on one game confuse clicks. Keep one.
+- A relayed right-click (button 3) is dropped by the shared window program, so a relay test does not prove the real mouse.
+- The game picture can lag by 10 s or more. Wait before judging a photo.
+- A test sent through the speakers is loud. Warn first.
+- `cli-hq` load: one worker at a time on this machine, niced. A Claude in cli-hq once tripped the CPU guard.
+- A killed program can stay listed as a zombie; check `ps -o stat` before calling it a second copy.
+
+## Open asks from JB (not built)
+- A timer like a chess clock and turn information in a **turn box at the top right beside the chat, not over the board**.
+- Luna using her own agent or free helpers: plan first; new powers need a typed yes.
+- The tester agent in tab 3; then the MP4 presentation.
