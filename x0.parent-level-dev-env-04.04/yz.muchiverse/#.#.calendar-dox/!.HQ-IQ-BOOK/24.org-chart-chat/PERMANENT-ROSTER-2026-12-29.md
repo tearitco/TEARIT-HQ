@@ -24,4 +24,4 @@ Meaning used here: these desks and identities stay for good and no new kind of b
 | Duckling | keen apprentice | do Lucky's jobs, may start q bots |
 | Emma (job helpers) | quick and modest | one job at a time, notes in their folder |
 
-Open point for JB: your earlier typed rule lets Selah and her general dismiss and replace their subordinates; does "no bot is killed" replace it? Until you say, dismissed means "set aside with notes kept", never deleted.
+Exceptions (JB, spoken, as relayed by Luna): Selah may dismiss her general (and the general a soldier), and bots spawned in multiples (soldiers, q and d bots, helpers) may be removed. The named desks stay. A removed bot's notes are kept.
