@@ -40,3 +40,6 @@ At each company quarter close: a **cover image** and an **mp4**, like a magazine
 - No commits, no pushes, no sign-ups, no spending. A refused command is not retried another way.
 - Unpublished story material stays with Claude and local models: never to free cloud workers.
 - Say what was really played and seen. A wish or a guess is not a result.
+
+## Models
+Rahweh, Maxine and QLU run on Haiku. Any of them may take one bigger round (asked in their `escalate` file, or set by the Boss) and then compacts its notes and returns to Haiku.
