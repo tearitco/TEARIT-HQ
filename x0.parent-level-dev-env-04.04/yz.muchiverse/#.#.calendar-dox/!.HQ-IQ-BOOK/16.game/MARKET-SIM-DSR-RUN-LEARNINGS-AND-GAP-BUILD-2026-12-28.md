@@ -30,9 +30,15 @@ the price; automatic stock splits; company hedging with commodities; a 6-month i
 Turn events off with EVENTS | 0 and bids with BIDS | 0 in companies.pdl.
 
 ## Still different or unchecked
-- No industry demand/capacity model, so no marketing or capacity columns.
+- Demand and capacity built (later the same day); still no marketing or capacity columns.
 - Tender premium is 5 to 15% by size (the help file's range), not the flat 15% seen in one play.
 - The old `buy` verb and a company's own buy order can still take more than 5% without a tender.
 - Lists still cut off: search results 8, loan list 6, Sell Stock list 6, rankings 8.
 - A company's book value can stick at 0.01 (mostly insurers, at low rates).
 - New Game does not clear old headlines.
+
+## Later the same day (2026-12-28)
+
+Typed orders (Buy, Sell, Borrow, Repay boxes: verbs tbuy, tsell, tborrow, trepay). Carbon and holding company
+taxes, new taxes on capital at level 4 only. Industry demand pools (DEMAND|1 in a new game ledger; DEMAND | 0 in
+companies.pdl turns it off). Over 20 game years capacity stayed within 97 to 100 percent of demand.

@@ -9,7 +9,7 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 2 | Typed orders are one box per screen (ours); the classic asks in its own dialog | watched |
 | 4 | Company hedging exists with our own sizes; uncontrolled companies hedge only in a Custom economy | help file, code |
 | 5 | Taxes on capital: wealth, shares, carbon and holding company are in, at level 4 only, with our rule for when. Oil windfall and health care are not (no oil, drug or care companies). Our small-company exemption is 100.00, not 10 M | watched, help file |
-| 6 | No industry demand and capacity model, so no marketing or capacity figures | code, run |
+| 6 | Industry demand and capacity: built with our growth rate (4% a year). No marketing spend, so no marketing or capacity columns | code, run |
 
 Built the same day, see MARKET-SIM-DSR-RUN-LEARNINGS-AND-GAP-BUILD-2026-12-28.md: world news, changing tax rates,
 takeover bids, confirm before a price-moving trade, automatic splits, industry projection.

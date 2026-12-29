@@ -106,6 +106,11 @@ LINE | A government in debt taxes capital: 2% a year on
 LINE | the shares you hold (paid each quarter), and 2% of
 LINE | your worth past 1 billion (paid at year end).
 LINE | The wealth tax can rise to 3%.
+PAGE
+LINE | New taxes on capital come at level 4 only. Later ones: 5%
+LINE | carbon on shippers, utilities and miners, and 4% on a
+LINE | holding company you own over a quarter of, both a year.
+LINE | Company bills under 100.00 a quarter are forgiven.
 LINE | Stored goods cost a monthly fee and 3% a year in
 LINE | insurance. Grain can spoil.
 LINE | Lawsuit fees follow Amount: 100 to 500 M.
@@ -226,6 +231,10 @@ LINE | rates and prices stay as today; luck is averaged, so
 LINE | a company can turn out otherwise. Ranked by share.
 LINE | DSR has no marketing spend, so no column for it.
 PAGE
+LINE | An industry has one pool of demand. Capacity is what its
+LINE | firms own. Under demand, all earn more; over it, less.
+LINE | Demand grows 4% a year. The projection shows the figure.
+PAGE
 TOPIC | Choosing how much
 LINE | Buy Stock: 1, 5, 10, 25, 50 percent of the company,
 LINE | or the most your cash pays for. Over 5 percent is a
@@ -248,3 +257,6 @@ LINE | numbers only. Too much or too little is refused.
 LINE | Goods go in whole lots. The button goes back to 1 lot.
 LINE | A startup or contribution is never less than one lot.
 LINE | Selling a big block takes the price down.
+PAGE
+LINE | Buy, Sell, Borrow and Repay have their own boxes: type
+LINE | shares, or whole money. Repaying too much pays it off.

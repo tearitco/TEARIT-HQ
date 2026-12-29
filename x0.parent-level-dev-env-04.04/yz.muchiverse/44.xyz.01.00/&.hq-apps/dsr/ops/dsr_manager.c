@@ -307,12 +307,14 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         static char t[64]; static Dsr later; long long pre3[DSR_MAX], pre6[DSR_MAX]; int used[DSR_MAX] = {0}; snprintf(t, sizeof(t), "INDUSTRY PROJECTION: %s", c->ind[0] ? c->ind : "none"); *title = t;
         dsr_project(d, &later, pre3, pre6);
         long long gx; long long gm[DSR_NFUT]; dsr_pmnow(d, gm);
-        int room = c->kind ? 6 : dsr_indx(c->ind, gm, &gx) ? 4 : 5, all = 0;      /* leaves the lines under the table */
+        long long fill = !c->kind && d->dem_on && dsr_demslot(d, c->ind) >= 0 ? dsr_fill(d, c->ind) : -1;
+        int room = (c->kind ? 6 : dsr_indx(c->ind, gm, &gx) ? 4 : 5) - (fill >= 0), all = 0;      /* leaves the lines under the table */
         for (int i = 0; i < d->n; i++) all += d->co[i].shares && !strcmp(d->co[i].ind, c->ind);
         int full = all > room;      /* a big industry: one heading line, every company (up to 7), the goods go into the title */
         if (full) { room = 7; LINE("Ours, 6 months: price/worth, rating, yield, return, share, growth");
             if (!c->kind && dsr_indx(c->ind, gm, &gx)) { long long at = !strcmp(c->ind, "Mining") ? gx + 1000 : !strcmp(c->ind, "Food") ? 1000 - gx : 1000 - 2 * gx;
-                snprintf(t, sizeof(t), "PROJECTION: %s (goods at %lld.%02lldx usual)", c->ind, at / 1000, at % 1000 / 10); } }
+                snprintf(t, sizeof(t), "PROJECTION: %s (goods at %lld.%02lldx usual)", c->ind, at / 1000, at % 1000 / 10); }
+            if (fill >= 0) snprintf(t, sizeof(t), "PROJECTION: %s (capacity %lld%% of demand)", c->ind, (fill + 5) / 10); }
         else { LINE("Ours, 6 months on: luck averaged. ! loss next quarter."); LINE("Price/worth, credit, yield, pre-tax ROA, share, growth"); }
         for (int k = 0; k < (all > room ? room - 1 : all); k++) {
             int best = -1;      /* ranked by projected market share, which goes by projected sales */
@@ -323,6 +325,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("%s%s  %lld%%  %s  %lld.%lld%%  %s%lld.%lld%%  %s  %d%%", pre3[best] < 0 ? "! " : "", m->tick, m->book ? m->price * 100 / m->book : 0, dsr_rating(m), yld / 10, yld % 10, roa < 0 ? "-" : "", llabs(roa) / 10, llabs(roa) % 10, sh, later.co[best].growth > 0 ? later.co[best].growth : 4);
         }
         if (all > room) LINE("%d more not shown.", all - room + 1);
+        if (!full && fill >= 0) { long long g = dsr_clamp(1000 - fill, -200, 450); LINE("Capacity %lld%% of demand: returns %s%lld.%lld%% a year.", (fill + 5) / 10, g < 0 ? "-" : "+", llabs(g) / 10, llabs(g) % 10); }
         long long pm[DSR_NFUT], x; dsr_pmnow(d, pm);
         if (full) { } else if (!c->kind && dsr_indx(c->ind, pm, &x)) {
             const char *what = !strcmp(c->ind, "Mining") ? "Sells gold and silver" : !strcmp(c->ind, "Food") ? "Buys wheat and corn" : "Burns crude oil";

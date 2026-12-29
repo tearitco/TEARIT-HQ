@@ -898,6 +898,7 @@ COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | show | $T
 EXPECT_OUT | companies=26 | two-funds-join-the-companies
@@ -1008,6 +1009,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 APPEND | companies.pdl | \nCASH | 500000000\nBOTS | 0\nBIDS | 0\n
 MKDIR   | state
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | pick-NIMB | $T
 RUN | $T/op | buy | $T
@@ -1186,6 +1188,7 @@ COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
 COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companies.pdl
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | pick-CMKT | $T
 RUN | $T/op | buy | $T
@@ -1338,6 +1341,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | month | $T
 RUN | $T/op | month | $T
@@ -1375,6 +1379,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | econ-mode | $T
 RUN | $T/op | new | $T
 RUN | $T/op | month | $T
@@ -2099,6 +2104,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | report-iproj | $T
 RUN | $T/mgr | x | $T | once
@@ -2112,6 +2118,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | pick-PEPR | $T
 RUN | $T/op | month | $T
@@ -2144,6 +2151,7 @@ COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_26_companies.pdl | companie
 COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 COPY    | &.hq-apps/dsr/universe.pdl | universe.pdl
+APPEND | companies.pdl | \nDEMAND | 0\n
 RUN | $T/op | new | $T
 RUN | $T/op | fin-startup | $T
 RUN | $T/op | pick-NEW1 | $T
@@ -2602,3 +2610,28 @@ RUN | $T/op | month | $T
 RUN | $T/op | month | $T
 RUN | $T/op | events | $T
 EXPECT_OUT | captax=0,0,0,0 | no-new-taxes
+CASE    | industry-demand-and-capacity
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\n
+MKDIR   | state
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | DEMAND\p1 | a-new-game-models-demand
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | fill=Food: | industries-have-a-pool
+RUN | $T/op | report-iproj | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | of demand | shown-in-the-projection
+CASE    | an-older-game-has-no-demand-model
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | fill= captax | nothing-modelled
