@@ -77,3 +77,8 @@ KMAP | zurg-high | am_michael | en-us
 FX | zurg-high | say | formant=1.5 pitch=6 robot_hz=105 robot_mix=0.7 ring_hz=55 ring_mix=0.25 comb_ms=6 comb_fb=0.45 sweep_hz=0.5 sweep_ms=3 vib_hz=6 vib_cents=45 bright=1
 KMAP | zurg-clear | am_michael | en-us
 FX | zurg-clear | say | formant=1.5 pitch=3 robot_hz=105 robot_mix=0.35 comb_ms=6 comb_fb=0.3 bright=3
+# 2026-12-29 (JB): the two playtester children. British voices, pitched up to sound young (no African child voice exists in the house).
+KMAP | maxine-kid | bf_lily | en-gb
+FX | maxine-kid | say | formant=2.5 pitch=4
+KMAP | rahweh-kid | bm_fable | en-gb
+FX | rahweh-kid | say | formant=4 pitch=6
