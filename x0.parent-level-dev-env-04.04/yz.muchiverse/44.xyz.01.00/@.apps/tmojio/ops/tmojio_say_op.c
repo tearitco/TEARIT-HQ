@@ -1,7 +1,8 @@
 /* tmojio_say_op <words.pdl> <events.txt> "<heard text>" - one heard sentence -> one game command. Prints ONE line, changes nothing.
  * CMD | <command> [; <command>]  exit 0     NONE | not an order  exit 1     ASK | <question>  exit 4     usage / unreadable file  exit 2
  * THE NOT-AN-ORDER RULE: unknown words (3 at most) are forgiven only when the sentence names a monster AND says where to go or who to boop ("move slime down two tiles", the owner's first real try, 2026-12-28).
- * Any other sentence with an unknown word is NONE; a `no` word (dont, not, why, did ...) always is. NONE | did not understand: <word> = it sounded like an order, so the player should be told.
+ * Any other sentence with an unknown word is NONE; a `no` word (dont, not, wait, no, why ...) always is, wherever it stands. NONE | did not understand: <word> = it sounded like an order, so the player should be told.
+ * A sentence ending in "?" is ASKed back instead of obeyed, unless it holds a `request` word (can you, could you) or only shows where to go.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o tmojio_say_op tmojio_say_op.c */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -23,6 +24,17 @@ static Unit U[MAXU]; static int nu;
 
 static int ask(const char *q) { printf("ASK | %s\n", q); return 4; }
 static int none(void) { puts("NONE | not an order"); return 1; }
+static int asked;   /* the sentence is a question and not a polite request */
+static int order(const char *cmd) {
+    if (asked) return ask("Was that a question? Say it again without asking.");
+    printf("CMD | %s\n", cmd); return 0;
+}
+/* does the sentence end in "?" (closing quotes, brackets and spaces after it do not count) */
+static int ends_asking(const char *s) {
+    size_t n = strlen(s);
+    while (n && (isspace((unsigned char)s[n - 1]) || strchr("\"')]", s[n - 1]))) n--;
+    return n && s[n - 1] == '?';
+}
 
 static char *trim(char *s) {
     while (isspace((unsigned char)*s)) s++;
@@ -113,7 +125,7 @@ int main(int argc, char **argv) {
 
     int unk = 0, neg = 0; char uw[48] = "";   /* words not in words.pdl */
     int last_to = 0;   /* the sentence ends in "to": maybe a misheard "two" */
-    int boop = 0, move = 0, show = 0, end = 0, neu = 0, skills = 0, items = 0, autoplay = 0, byhand = 0, with = 0, pending = 0, clash = 0;
+    int boop = 0, move = 0, show = 0, end = 0, neu = 0, skills = 0, items = 0, autoplay = 0, byhand = 0, request = 0, with = 0, pending = 0, clash = 0;
     int dirs[MAXU], nd = 0, nums[MAXU], nn = 0, mine[MAXU], nm = 0, foes[MAXU], nf = 0, own[MAXU], no = 0;
 
     for (int i = 0; i < nt; ) {
@@ -159,6 +171,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(m, "auto")) autoplay = 1;
         else if (!strcmp(m, "manual")) byhand = 1;
         else if (!strcmp(m, "with")) with = 1;
+        else if (!strcmp(m, "request")) request = 1;
         else if (!strcmp(m, "up")) put(dirs, &nd, 0);
         else if (!strcmp(m, "down")) put(dirs, &nd, 1);
         else if (!strcmp(m, "left")) put(dirs, &nd, 2);
@@ -176,15 +189,17 @@ int main(int argc, char **argv) {
             return none();
         }
     }
+    asked = !request && ends_asking(argv[3]);
     int acts = boop || move || show || skills || items || nd || nm || nf || no;
     if (autoplay || byhand) {   /* who plays your team: only when the sentence is about nothing else */
         if (unk || acts || nn || end || neu || (autoplay && byhand)) return none();
-        printf("CMD | %s\n", autoplay ? "auto_on" : "auto_off"); return 0;
+        return order(autoplay ? "auto_on" : "auto_off");
     }
     if (end || neu) {
         if (end && neu) return ask("End your turn, or start a new game?");
         if (acts || nn) return ask(end ? "Do you want to end your turn?" : "Do you want a new game?");
-        printf("CMD | %s\n", end ? "end" : "new"); return 0;
+        if (asked) return ask(end ? "Do you want to end your turn? Say end turn." : "Do you want a new game? Say new game.");
+        return order(end ? "end" : "new");
     }
     if (!acts) return none();
     if (boop && !nm && !nf && !no) return none();   /* an attack word with no monster or enemy named is room talk */
@@ -199,9 +214,9 @@ int main(int argc, char **argv) {
         if (no) return ask("That one is yours. Boop who?");
         if (nm && (rc = resolve(mine[0], &a))) return rc;
         if ((rc = resolve(foes[0], &f))) return rc;
-        if (a) printf("CMD | take_%d ; boop_%d\n", a->id, f->id);
-        else printf("CMD | boop_%d\n", f->id);
-        return 0;
+        if (a) snprintf(q, sizeof q, "take_%d ; boop_%d", a->id, f->id);
+        else snprintf(q, sizeof q, "boop_%d", f->id);
+        return order(q);
     }
     if (nf) {
         if (nd) return ask("That one is not yours. Which of your monsters?");
@@ -213,7 +228,7 @@ int main(int argc, char **argv) {
 
     if (skills || items) {
         if ((skills && items) || nd || nn) return ask("What do you want to do? Say one thing.");
-        printf("CMD | %s%s\n", take, skills ? "cmd_skills" : "cmd_items"); return 0;
+        snprintf(q, sizeof q, "%s%s", take, skills ? "cmd_skills" : "cmd_items"); return order(q);
     }
     if (show) {                                               /* looking never moves anybody */
         if (!a && !move) return ask("Show you what?");
@@ -222,7 +237,7 @@ int main(int argc, char **argv) {
     if (nd > 1) return ask("Which way? Say one way.");
     if (nn > 1 || (nd && !nn && last_to)) return ask("How many squares?");
     if (!nd) {
-        if (!move && !nn) { printf("CMD | take_%d\n", a->id); return 0; }   /* only a name is left */
+        if (!move && !nn) { snprintf(q, sizeof q, "take_%d", a->id); return order(q); }   /* only a name is left */
         if (!a) return ask("Who should move, and which way?");
         snprintf(q, sizeof q, "Which way should %s go?", a->role); return ask(q);
     }
@@ -232,6 +247,6 @@ int main(int argc, char **argv) {
     static const int dx[4] = {0, 0, -1, 1}, dy[4] = {-1, 1, 0, 0};
     int x = a->x + dx[dirs[0]] * n, y = a->y + dy[dirs[0]] * n;
     if (x < 0 || x >= BOARD || y < 0 || y >= BOARD) return ask("That is off the board. Where to?");
-    printf("CMD | %shopto_%d_%d\n", take, x, y);
-    return 0;
+    snprintf(q, sizeof q, "%shopto_%d_%d", take, x, y);
+    return order(q);
 }

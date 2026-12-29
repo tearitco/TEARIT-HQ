@@ -134,10 +134,11 @@ static void clock_poll(void) {
     if (sb != cb || so != co || p != ck_pd || md != ck_md) dirty = 1; ck_b = b; ck_o = ob; ck_pd = p; ck_md = md;
     long long cur = turn_ == 0 ? b : ob; if (md && !p && !over_ && cur == 0) { static char fo[256]; const char *fa[1] = { "flag" }; eng(fo, sizeof fo, 1, fa); load_state(); snprintf(msg, sizeof msg, turn_ == 0 ? "Out of time! The buddy wins" : "The buddy ran out of time: you win!"); project(); dirty = 1; }
 }
-/* paused = the game is stopped, or the player has not touched their turn yet. The engine's own paused= is read first, so it is never asked to pause or resume twice in a row. */
+static int menu_open(void);
+/* paused = the game is stopped, or it is the player's turn and they have not touched it yet or a Tmoji menu is open. The engine's own paused= is read first, so it is never asked to pause or resume twice in a row. */
 static void clock_sync(void) {
     if (!have_ || over_) return; clock_poll(); if (!ck_md || over_) return;
-    int want = !running() || (waiting_ && turn_ == 0); if (want == ck_pd) return;
+    int want = !running() || (turn_ == 0 && (waiting_ || menu_open())); if (want == ck_pd) return;
     static char o[200]; const char *a[1] = { want ? "pause" : "resume" }; eng(o, sizeof o, 1, a); clock_poll(); dirty = 1;
 }
 static void wait_for_player(void) { waiting_ = have_ && !over_ && turn_ == 0 && !auto_; clock_sync(); dirty = 1; }
@@ -582,6 +583,7 @@ int main(int argc, char **argv) {
         else if (!stat(ACT, &s) && s.st_size < cursor) cursor = 0;
         static int was_run = -1; int run = running(); if (run != was_run) { was_run = run; dirty = 1; clock_sync(); }   /* the clock follows the game: stopped = paused, playing = resumed unless it still waits for the player */
         if (have_ && run && !over_ && now_ms() >= ck_next) { ck_next = now_ms() + 1000; clock_poll(); }
+        if (have_ && run && !over_ && turn_ == 0 && !waiting_ && ck_md && menu_open() != ck_pd) clock_sync();   /* a menu opened, or was closed by the window itself: the engine is asked only when the clock and the menu disagree */
         voice_poll();   /* before the buddy's step: what was said during its turn is read, and dropped, while it is still its turn */
         if (have_ && run && !over_ && auto_due()) { static char o[2048]; lv_mark(); eng1(o, sizeof o, "ai", NULL, NULL, NULL); shout_take(o); ai_t = now_ms() + AUTO_STEP_MS; load_state(); if (!over_ && !lv_news()) snprintf(msg, sizeof msg, turn_ ? "The buddy is playing..." : "Your team is playing. Click to step in"); after(); }
         if (have_ && run && !over_ && turn_ == 1 && now_ms() >= ai_t) { static char o[2048]; lv_mark(); eng1(o, sizeof o, "ai", NULL, NULL, NULL); shout_take(o); ai_t = now_ms() + 700; load_state(); if (!over_ && turn_ == 0) wait_for_player(); if (!over_ && turn_ == 0 && !lv_news()) snprintf(msg, sizeof msg, auto_ ? "Your team is playing. Click to step in" : "Your turn: pick a Tmoji, hop and boop"); else if (!over_ && !lv_news()) snprintf(msg, sizeof msg, "The buddy is playing..."); after(); if (voice_ && turn_ == 0) voice_skip(); }

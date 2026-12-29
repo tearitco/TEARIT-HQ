@@ -1,6 +1,6 @@
 # words.pdl: what tmojio_say_op understands. ONE heard word or phrase (1 to 4 words) per row, lower case, no punctuation (an apostrophe is dropped: we're = were).
 # A sentence with ANY word that is not here is NOT an order. Adding a filler here makes more talk count as an order.
-# WORD | heard | meaning    meaning: filler move boop show end new skills items with to (a filler, except at the very end of a move, where it may be a misheard two) unitup down left right num N team blue team orange
+# WORD | heard | meaning    meaning: filler move boop show end new skills items with request (can you: a question that still counts as an order) to (a filler, except at the very end of a move, where it may be a misheard two) unitup down left right num N team blue team orange
 # NAME | heard | blue|orange | role    a plain name has BOTH rows: it is the player's monster, and the enemy's after boop. A look has one row.
 
 WORD | please | filler
@@ -17,8 +17,8 @@ WORD | and | filler
 WORD | then | filler
 WORD | can | filler
 WORD | you | filler
-WORD | can you | filler
-WORD | could you | filler
+WORD | can you | request
+WORD | could you | request
 WORD | i want | filler
 WORD | i want to | filler
 WORD | lets | filler
@@ -136,7 +136,19 @@ WORD | blocks | unit
 WORD | cell | unit
 WORD | cells | unit
 WORD | places | unit
-# a `no` word makes any sentence plain talk
+# a `no` word makes any sentence plain talk (not, hold on, cancel: never an order)
+WORD | wait | no
+WORD | no | no
+WORD | nope | no
+WORD | stop | no
+WORD | cancel | no
+WORD | hold on | no
+WORD | hang on | no
+WORD | never mind | no
+WORD | nevermind | no
+WORD | cant | no
+WORD | cannot | no
+WORD | wont | no
 WORD | dont | no
 WORD | do not | no
 WORD | not | no

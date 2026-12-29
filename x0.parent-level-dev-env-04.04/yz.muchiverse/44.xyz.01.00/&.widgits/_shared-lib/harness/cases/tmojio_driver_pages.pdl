@@ -79,6 +79,15 @@ RUN | sh | -c | printf 'key=1003\ncount=2\n' > "$T/ses4/pieces/display/last_key.
 EXPECT_OUT | pauses=1 resumes=1 waiting=0 | one-arrow-key-resumes-the-clock
 RUN | sh | -c | echo end >> "$T/ed4/state/games/tmojio/action.txt"; sleep 7; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") last=$(tail -1 "$L" \p cut -d' ' -f1)"
 EXPECT_OUT | pauses=2 last=PAUSE | after-the-buddy-ends-the-clock-waits-again
+# MENU (2026-12-28): the player's clock stops while a Tmoji menu is open. HAND: after the buddy's turn pauses=2 resumes=1; an arrow key = resumes 2; a right click opens the menu = pauses 3; the menu closed by the window (no input) = resumes 3; a second menu = pauses 4, and `end` from it resumes first so the END is taken.
+RUN | sh | -c | printf 'key=1003\ncount=3\n' > "$T/ses4/pieces/display/last_key.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") menu=$(cat "$T/ed4/board/state/ctx.txt" 2>/dev/null \p grep -c ctx_visible=1)"
+EXPECT_OUT | pauses=2 resumes=2 menu=0 | the-clock-runs-on-the-players-turn
+RUN | sh | -c | printf 'click=1\nbutton=3\nid=rig:blue_flame_0\nsel_x=1\nsel_y=6\n' > "$T/ed4/rpg-edit-hq-pchq/pieces/display/pick.txt"; sleep 2; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") menu=$(cat "$T/ed4/board/state/ctx.txt" 2>/dev/null \p grep -c ctx_visible=1)"
+EXPECT_OUT | pauses=3 resumes=2 menu=1 | HAND-an-open-menu-stops-the-clock
+RUN | sh | -c | printf 'ctx_visible=0\ntmojio=1\n' > "$T/ed4/board/state/ctx.txt"; sleep 1; L="$T/ed4/state/games/tmojio/game/ledger.txt"; echo "pauses=$(grep -c PAUSE "$L") resumes=$(grep -c RESUME "$L") menu=$(cat "$T/ed4/board/state/ctx.txt" 2>/dev/null \p grep -c ctx_visible=1)"
+EXPECT_OUT | pauses=3 resumes=3 menu=0 | HAND-closing-the-menu-starts-the-clock-again
+RUN | sh | -c | printf 'click=2\nbutton=3\nid=rig:blue_flame_0\nsel_x=1\nsel_y=6\n' > "$T/ed4/rpg-edit-hq-pchq/pieces/display/pick.txt"; sleep 2; L="$T/ed4/state/games/tmojio/game/ledger.txt"; E=$(grep -c '^END' "$L"); echo end >> "$T/ed4/state/games/tmojio/action.txt"; sleep 1; echo "added=$(($(grep -c '^END' "$L") - E)) menu=$(cat "$T/ed4/board/state/ctx.txt" 2>/dev/null \p grep -c ctx_visible=1)"
+EXPECT_OUT | added=1 menu=0 | HAND-end-from-an-open-menu-is-taken
 RUN | sh | -c | kill $(cat "$T/driver4.pid") $(cat "$T/owner4.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver4.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-fourth-scratch-driver-is-stopped
 CASE    | a-finished-saved-game-is-replaced-at-start
@@ -103,8 +112,8 @@ RUN | sh | -c | printf '1\pboss\pflame go up one\n' > "$T/heard6.txt"; sleep 200
 EXPECT_OUT | hops=0 off=1 | a-listening-is-off-until-voice_on
 RUN | sh | -c | echo voice_on >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") on=$(grep -c 'Voice orders: on' "$T/ed6/state/feeds/tmojio/game_ui.txt") saved=$(cat "$T/ed6/state/games/tmojio/voice_orders.txt")"
 EXPECT_OUT | hops=0 on=1 saved=1 | g-rows-from-before-voice_on-are-not-obeyed
-RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(($(wc -l < "$L")))"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
-EXPECT_OUT | hops=0 ends=0 rows=18 |c-d-e-helpers-voice-lone-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
+RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '4\pboss\pplease wait\n' >> "$H"; printf '4\pboss\pokay wait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(($(wc -l < "$L")))"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
+EXPECT_OUT | hops=0 ends=0 rows=18 |c-d-e-helpers-voice-lone-wait-please-wait-okay-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
 EXPECT_OUT | no-X | f-heard-text-never-reaches-a-shell
 RUN | sh | -c | printf '8\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go up one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
 EXPECT_OUT | hops=1 resumes=1 said=2 | b-after-voice_on-the-same-sentence-makes-one-HOP-and-wakes-the-clock

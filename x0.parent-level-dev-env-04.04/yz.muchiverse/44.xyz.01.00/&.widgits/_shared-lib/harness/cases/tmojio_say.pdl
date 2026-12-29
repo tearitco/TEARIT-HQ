@@ -125,6 +125,46 @@ RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end turn
 EXPECT_OUT | CMD \p end | end-turn
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | poop the wizard
 EXPECT_OUT | CMD \p boop_6 | a-named-enemy-is-still-booped
+CASE    | hold-words-and-questions
+# 2026-12-28 play test: these acted. A hold or cancel word (a `no` row) anywhere makes the sentence plain talk; a "?" makes an order an ASK, except a "can you / could you" request or a look.
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | wait leaf go up two
+EXPECT_OUT | NONE \p not an order | wait-first
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go up two please wait
+EXPECT_OUT | NONE \p not an order | wait-last
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the wizard wait
+EXPECT_OUT | NONE \p not an order | wait-after-a-boop
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | no go left slime
+EXPECT_OUT | NONE \p not an order | no-first
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | no leaf go up two wait
+EXPECT_OUT | NONE \p not an order | no-and-wait
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end turn, no
+EXPECT_OUT | NONE \p not an order | no-after-end-turn
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | hold on, end turn
+EXPECT_OUT | NONE \p not an order | hold-on
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | never mind, boop the wizard
+EXPECT_OUT | NONE \p not an order | never-mind
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | stop, leaf go up two
+EXPECT_OUT | NONE \p not an order | stop
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | cancel end my turn
+EXPECT_OUT | NONE \p not an order | cancel
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf can't go up two
+EXPECT_OUT | NONE \p not an order | cant
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end turn?
+EXPECT_OUT | ASK \p Do you want to end your turn? Say end turn. | end-turn-asked
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | new game?
+EXPECT_OUT | ASK \p Do you want a new game? Say new game. | new-game-asked
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go up two?
+EXPECT_OUT | ASK \p Was that a question? Say it again without asking. | a-move-asked
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the wizard?
+EXPECT_OUT | ASK \p Was that a question? Say it again without asking. | a-boop-asked
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf?
+EXPECT_OUT | ASK \p Was that a question? Say it again without asking. | a-name-asked
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | can you end turn?
+EXPECT_OUT | CMD \p end | a-can-you-request-still-works
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | where can leaf go?
+EXPECT_OUT | CMD \p take_1 ; cmd_move | a-look-still-works
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | okay, end my turn
+EXPECT_OUT | CMD \p end | okay-end-my-turn
 CASE    | unreadable-file
 RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/no_such_file.txt | leaf
 EXPECT_EXIT | 2 | missing-events-file-exits-2
