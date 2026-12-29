@@ -1,0 +1,7 @@
+# A TRADABLE voice event (JB 2026-12-29): whoever owns it answers, in their own name, when one of the HEARD words is said. Read by ops/pet_report_op.c.
+# OWNER is only the first owner: a trade is a row in the event ledger (pet_report_op <house> <this> <data> give <from> <to>), and the last row wins.
+EVENT | pet_report
+OWNER | ignis
+HEARD | ignis ignus ember embers amber terumon lt lieutenant lutenint lutenant
+VOICE | rahweh-kid
+SAY   | {name} here! Level {level}, a {stage}, {xp} experience. Hunger {hunger}, mess {waste}. Last turn: {did}. I want: {wants}.
