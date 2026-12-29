@@ -123,6 +123,6 @@ window { width: 1074px; height: 556px; background-color: #14161c; font-family: D
 /* table-driven (entity inventory) hotbar slots are wider so an icon and a label fit (D275) */
 .hb-wide { width: 150px; }
 
-/* 2026-12-28 Tmojio turn box (its own box, top right of the view) */
+/* 2026-12-28 Tmojio turn box (inside the board canvas, top left) */
 .tm-turn { background-color: #1f3a5a; color: #ffffff; font-size: 11px; }
 .tm-turn-head { font-size: 13px; font-weight: bold; }

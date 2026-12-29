@@ -83,14 +83,16 @@ static void nudge(void) {
 static void sync_xel(void);   /* the cursor follows the possessed Tmoji (the 3D engine does this each frame, and it is idle in the flat view) */
 static void project(void) { char id[16]; snprintf(id, sizeof id, "%d", active_); const char *a[3] = { "desk", DESK, id }; static char o[256]; eng(o, sizeof o, 3, a); hilite_refresh(); sync_xel(); nudge(); }
 static void hearts(char *b, size_t cap, const UU *u) { if (u->nap) snprintf(b, cap, "zZ"); else { size_t i = 0; for (; i < (size_t)u->h && i + 1 < cap; i++) b[i] = '*'; b[i] = 0; } }
+static char OUT[20000]; static int nt_, nb_;
 /* FEED PER BOOK (the same rule as earth_moth_driver, 2026-12-21): the window's projector reads state/feeds/tmojio/game_ui.txt. The SHARED state/game_ui.txt belongs to the base window's book: this driver writes it ONLY when
  * that base window shows tmojio, so it can never blank another game's feed (found live 2026-12-27: Play ran this driver next to the owner's earth-moth driver). */
 static void put_file(const char *path, const char *buf) { char tmp[P + 8]; snprintf(tmp, sizeof tmp, "%s.tmp", path); FILE *f = fopen(tmp, "w"); if (!f) return; fputs(buf, f); fclose(f); rename(tmp, path); }
+/* the SHARED file is also the fallback for every book that has no feed of its own (the projector's feed_sync), so the turn box rows (tb_*) never go there: only the Tmojio feed has them, so only a Tmojio board draws the box (JB 2026-12-28: it showed on all boards). */
+static void put_shared(const char *buf) { static char s[sizeof OUT]; size_t n = 0; for (const char *l = buf; *l; ) { const char *e = strchr(l, '\n'); size_t k = e ? (size_t)(e - l) + 1 : strlen(l); if (strncmp(l, "tb_", 3) && n + k < sizeof s) { memcpy(s + n, l, k); n += k; } l += k; } s[n] = 0; put_file(FEED, s); }
 static void put_feed(const char *buf) {
     char d[P + 32], p[P + 64]; snprintf(d, sizeof d, "%s/state/feeds", EDIT); mkdir(d, 0755); snprintf(d, sizeof d, "%s/state/feeds/tmojio", EDIT); mkdir(d, 0755);
-    snprintf(p, sizeof p, "%s/game_ui.txt", d); put_file(p, buf); if (base_is_mine()) put_file(FEED, buf);
+    snprintf(p, sizeof p, "%s/game_ui.txt", d); put_file(p, buf); if (base_is_mine()) put_shared(buf);
 }
-static char OUT[20000]; static int nt_, nb_;
 /* the right sidebar lines (gml_*, the chat gives way while the game is on) and the bottom button strip (gmbar_*): the shape earth_moth_driver and the civ feed use */
 static void add_text(const char *s) { char b[300]; snprintf(b, sizeof b, "gml_%d_text=%s\ngml_%d_cls=\n", nt_, s[0] ? s : " ", nt_); nt_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
 static void add_btn(const char *label, const char *cmd) { char b[P * 3]; snprintf(b, sizeof b, "gmbar_%d_label=%s\ngmbar_%d_act='%s' %s '%s'\n", nb_, label, nb_, CTL, cmd, GDIR); nb_++; strncat(OUT, b, sizeof OUT - strlen(OUT) - 1); }
@@ -136,7 +138,7 @@ static void publish(void) {
     char b[200], h[16];
     add_text(voice_ ? "Voice orders: on" : "Voice orders: off");
     { char vb[P * 2 + 200]; snprintf(vb, sizeof vb, "vo_label=♨ Voice: %s\nvo_act='%s' %s '%s'\n", voice_ ? "ON" : "off", CTL, voice_ ? "voice_off" : "voice_on", GDIR); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); snprintf(vb, sizeof vb, "vo_heard=%s\n", !voice_ ? "" : heard_[0] ? heard_ : "Say: slime, go down two"); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); }   /* the button in the top bar and in the chat (owner 2026-12-28) */
-    /* THE TURN BOX (2026-12-28, owner: a chess clock and the turn at the top right, beside the chat): tb_* rows drawn in their own small box (row turn-box), minimized = tb_turn only; all empty (hidden) with no game or a stopped one. "<" marks the clock that is running now. */
+    /* THE TURN BOX (2026-12-28, owner: a chess clock and the turn): tb_* rows drawn inside the board canvas, top left (row turn-box, the context menu's overlay kind), minimized = tb_turn only; all empty (hidden) with no game or a stopped one. "<" marks the clock that is running now. */
     if (have_ && running()) {
         { char mb[P * 2 + 100]; snprintf(mb, sizeof mb, "tb_min_act='%s' tb_min '%s'\n", CTL, GDIR); strncat(OUT, mb, sizeof OUT - strlen(OUT) - 1); }
         char t1[16] = "", t2[16] = "", tb[400], al[40] = "", you[80] = "", bud[64] = ""; if (!over_) snprintf(al, sizeof al, "Actions left: %d", act_);

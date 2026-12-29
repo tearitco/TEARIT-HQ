@@ -10,3 +10,5 @@ tb_you=
 tb_buddy=
 tb_acts=
 tb_min_act=
+turn-box_x=8
+turn-box_y=8

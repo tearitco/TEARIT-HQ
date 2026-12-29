@@ -237,8 +237,8 @@
         <item id="gmbar-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${gmbar_min_act}"/>
         <repeat count="${gmbar_n}" bind="gmbar"><item id="gmbar${gmbar.#}" class="hb-slot skin-bar sprite-inline sprite-big" label="${gmbar.label}" sprite="${gmbar.sprite}" action="${gmbar.act}"/></repeat>
       </row>
-      <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel): its own small box at the top LEFT of the view since the context menu opens at the top right and the two overlapped (JB, 2026-12-28); just right of the pinned left bar. The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. -->
-      <row id="turn-box" class="canvas-overlay-left ov-top ov-chrome rp-chat-ov theme" show="${tb_turn}">
+      <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel, and drawn inside the board like the Tmojio context menu): the same overlay kind as row ctx (canvas-overlay-at, placed in canvas pixels by turn-box_x / turn-box_y from gm_defaults.txt), so it is part of the canvas and moves with it. Top LEFT: the context menu opens at the top right and the two overlapped (JB, 2026-12-28). The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. Only the Tmojio feed has tb_* rows, so no other book draws it. -->
+      <row id="turn-box" class="canvas-overlay-at ov-chrome ov-slide-x ctx-menu theme" show="${tb_turn}">
         <text label="turn" class="hb-quiet ov-title theme-3"/>
         <item id="tb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${tb_min_act}"/>
         <text label="${tb_turn}" class="tm-turn tm-turn-head ov-line ov-scrolltext" show="${tb_turn}"/>
