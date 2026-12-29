@@ -40,7 +40,8 @@ static int remote_synth(const char *host, const char *voice, const char *txt_pat
     snprintf(cmd, sizeof cmd, "T=$(cat); W=/tmp/say_$$.wav; cd $HOME/house-tts-mac/tree && PYTHONPATH=$HOME/house-tts-mac/lib PET_TTS_THREADS=3 nice -n 10 python3 @.apps/pet-trainer/ops/pet_tts_local.py --voice %s --text \"$T\" --write-media $W; r=$?; [ $r = 0 ] && cat $W; rm -f $W; exit $r", voice);
     if (!quickv) {   /* a Kokoro kept loaded on that machine (serve.py, 2026-12-28): same voice, about 1 s instead of 5 to 13. Not running = start it for next time and do it the old way now. */
         const char *rk = getenv("VOICE_RANK"); char old[1200]; snprintf(old, sizeof old, "%s", cmd); static char both[3600];
-        snprintf(both, sizeof both, "B=$HOME/house-tts-mac; if [ -f $B/serve.up ] && kill -0 $(cat $B/serve.up) 2>/dev/null; then J=$B/q/%c-$$; { echo %s; cat; } > $J.tmp; mv $J.tmp $J.txt; n=0; while [ ! -f $J.wav ] && [ ! -f $J.err ] && [ $n -lt 500 ]; do sleep 0.05; n=$((n+1)); done; [ -f $J.wav ]; r=$?; [ $r = 0 ] && cat $J.wav; rm -f $J.wav $J.err $J.txt; exit $r; fi; [ -f $B/serve.py ] && (cd $B; nohup python3 serve.py >serve.log 2>&1 </dev/null &) ; %s", rk && rk[0] >= '0' && rk[0] <= '9' ? rk[0] : '5', voice, old);
+        /* the text is kept, so a server that cannot do this voice (it learns new ones only when it starts) falls through to the slower runner on that SAME machine, never to a heavy job here */
+        snprintf(both, sizeof both, "T=$(cat); B=$HOME/house-tts-mac; if [ -f $B/serve.up ] && kill -0 $(cat $B/serve.up) 2>/dev/null; then J=$B/q/%c-$$; { echo %s; printf '%%s' \"$T\"; } > $J.tmp; mv $J.tmp $J.txt; n=0; while [ ! -f $J.wav ] && [ ! -f $J.err ] && [ $n -lt 500 ]; do sleep 0.05; n=$((n+1)); done; if [ -f $J.wav ]; then cat $J.wav; rm -f $J.wav $J.err $J.txt; exit 0; fi; rm -f $J.err $J.txt; elif [ -f $B/serve.py ]; then (cd $B; nohup python3 serve.py >serve.log 2>&1 </dev/null &) ; fi; printf '%%s' \"$T\" | ( %s )", rk && rk[0] >= '0' && rk[0] <= '9' ? rk[0] : '5', voice, old);
         char *aq[] = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", (char *)host, both, NULL };
         int rq = run_io(txt_path, wav, aq); struct stat sq; return rq == 0 && (stat(wav, &sq) != 0 || sq.st_size < 100) ? -1 : rq;
     }
@@ -88,7 +89,8 @@ static void sweep(const char *tmp) {
 static int someone_talks(const char *dd) { char p[PL]; long pid = 0; snprintf(p, sizeof p, "%.4000s/talking.txt", dd); FILE *f = fopen(p, "r"); if (!f) return 0; if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); return pid > 1 && kill((pid_t)pid, 0) == 0; }
 /* A pause between two sentences is not the end of a turn (owner 2026-12-28: "you interrupted me while I was talking"; it waited 0.6 s): the room must be still for 2.5 s, waited for up to 30 s. No ear running (talking.txt absent) = the short wait. */
 static int wait_turn(const char *dd) {
-    char p[PL]; snprintf(p, sizeof p, "%.4000s/ear.txt", dd); int need = access(p, F_OK) == 0 ? 25 : 6, calm = 0, talked = 0;
+    char p[PL]; snprintf(p, sizeof p, "%.4000s/ear.txt", dd); const char *q = getenv("VOICE_CALM"); int cq = q ? atoi(q) : 0, need = access(p, F_OK) == 0 ? (cq >= 6 && cq <= 100 ? cq : 25) : 6,   /* VOICE_CALM = tenths of a second of stillness: the quick helper answers after 1 s */
+        calm = 0, talked = 0;
     for (int i = 0; i < 300 && calm < need; i++) { if (someone_talks(dd)) { calm = 0; talked = 1; } else calm++; if (calm < need) usleep(100000); }
     return talked;
 }
