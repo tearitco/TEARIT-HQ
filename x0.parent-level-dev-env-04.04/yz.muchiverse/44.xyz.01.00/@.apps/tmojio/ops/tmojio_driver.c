@@ -128,9 +128,6 @@ static void publish(void) {
     OUT[0] = 0; nt_ = nb_ = 0; strncat(OUT, "gm_on=1\n", sizeof OUT - 1); { char gp[40]; snprintf(gp, sizeof gp, "gm_pid=%ld\n", (long)getpid()); strncat(OUT, gp, sizeof OUT - strlen(OUT) - 1); }
     strncat(OUT, (!have_ || over_) ? "gm_pop=\ngmbar_on=1\ngmbar_side=ov-right\n" : "gm_pop=\ngmbar_on=\ngmbar_side=ov-right\n", sizeof OUT - strlen(OUT) - 1);   /* no strip while a game runs (owner 2026-12-28: a distraction, and it hid two enemies): the menu of a Tmoji has every command, the strip is there only to start a new game */   /* the strip sits at the right edge (owner 2026-12-28: it covered the board): ov-left or empty (centre) is one word here */ { char tt[400]; title(tt, sizeof tt); strncat(OUT, "gmbar_title=", sizeof OUT - strlen(OUT) - 1); strncat(OUT, tt, sizeof OUT - strlen(OUT) - 1); } strncat(OUT, "\ngm_chat_title=TMOJIO\nside_pal=\nside_left=\nn_chat=0\nchat_is_hai=\nchat_is_edit=\nchat_is_net=\nn_party=0\nnick_line=Tmojio\nstat_line=blue = you, orange = buddy\nstat_line2=boop, hop, nap: nobody leaves\n", sizeof OUT - strlen(OUT) - 1);
     char b[200], h[16];
-    add_text("");   /* gml_0 sits under the panel title and is never seen: it stays blank */
-    if (have_ && over_) add_text(winner_ == 0 ? "YOU WIN! Press New game" : "The buddy won. Press New game");   /* the first visible line when the game is over */
-    add_text(msg);
     add_text(voice_ ? "Voice orders: on" : "Voice orders: off");
     { char vb[P * 2 + 200]; snprintf(vb, sizeof vb, "vo_label=♨ Voice: %s\nvo_act='%s' %s '%s'\n", voice_ ? "ON" : "off", CTL, voice_ ? "voice_off" : "voice_on", GDIR); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); snprintf(vb, sizeof vb, "vo_heard=%s\n", !voice_ ? "" : heard_[0] ? heard_ : "Say: slime, go down two"); strncat(OUT, vb, sizeof OUT - strlen(OUT) - 1); }   /* the button in the top bar and in the chat (owner 2026-12-28) */
     if (!have_) { add_text("Two teams of four Tmojis. Put the other team to sleep!"); add_btn("New game", "new"); }
@@ -141,8 +138,11 @@ static void publish(void) {
         add_text("YOU (blue)"); for (int i = 0; i < nu_; i++) if (us[i].team == 0) { hearts(h, sizeof h, &us[i]); char pr[32] = ""; if (us[i].lv > 0 && lv_xp_ > 0) { if (us[i].lv >= lv_max_) snprintf(pr, sizeof pr, " (top)"); else snprintf(pr, sizeof pr, " (%d/%d)", us[i].xp % lv_xp_, lv_xp_); } snprintf(b, sizeof b, "%s%s %s%s%s", i == active_ ? "> " : "  ", us[i].role, h, lv_tag(&us[i]), pr); add_text(b); }
         add_text("BUDDY (orange)"); for (int i = 0; i < nu_; i++) if (us[i].team == 1) { hearts(h, sizeof h, &us[i]); snprintf(b, sizeof b, "  %s %s%s", us[i].role, h, lv_tag(&us[i])); add_text(b); }
         if (!over_ && turn_ == 0 && running()) { add_btn("Next Tmoji", "next"); add_btn("Move", "cmd_move"); add_btn("Skills", "cmd_skills"); add_btn("Items", "cmd_items"); add_btn("Wait", "end"); }
-        else if (!running() && !over_) add_text("Stopped: press Player > Play");
+        else if (!running() && !over_ && strcmp(msg, "Stopped: press Player > Play")) add_text("Stopped: press Player > Play");   /* not twice: msg may say the same */
         add_btn("New game", "new"); }
+    /* the side panel is scrolled to the BOTTOM: what the player must read goes LAST */
+    if (msg[0]) add_text(msg);
+    if (have_ && over_) add_text(winner_ == 0 ? "YOU WIN! Press New game" : "The buddy won. Press New game");
     add_btn(voice_ ? "Voice off" : "Voice on", voice_ ? "voice_off" : "voice_on");
     char c[96]; snprintf(c, sizeof c, "gm_nl=%d\ngmbar_n=%d\n", nt_, nb_); strncat(OUT, c, sizeof OUT - strlen(OUT) - 1);
     put_feed(OUT); dirty = 0;

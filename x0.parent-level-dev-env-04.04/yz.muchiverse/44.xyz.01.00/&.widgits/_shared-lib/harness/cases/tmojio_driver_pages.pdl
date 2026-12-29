@@ -117,7 +117,7 @@ EXPECT_OUT | saved=0 off=1 | voice_off-stops-listening-and-is-remembered
 RUN | sh | -c | kill $(cat "$T/driver6.pid") $(cat "$T/owner6.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver6.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-sixth-scratch-driver-is-stopped
 CASE    | what-the-player-reads
-# 2026-12-28 boss play test: gml_0 is hidden under the panel title. HAND VALUES worked out before the first run. Own board, no page art: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (6,6); hearts 9, actions 6, no noise, no clock; xp_boop 1, xp_nap 2, level_xp 3, level_max 3. Flame on leaf = 2 damage.
+# 2026-12-28 boss play test: the side panel is scrolled to the bottom, so the message and the win line are the LAST gml lines (index gm_nl-1). HAND VALUES worked out before the first run. Own board, no page art: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (6,6); hearts 9, actions 6, no noise, no clock; xp_boop 1, xp_nap 2, level_xp 3, level_max 3. Flame on leaf = 2 damage.
 SCRATCH |
 WRITE | map.txt | .......\n.......\n.......\n.......\n.......\n.......\n.......\n
 WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n
@@ -131,32 +131,33 @@ RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation
 EXPECT_EXIT | 0 | engine-builds
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
 EXPECT_EXIT | 0 | driver-builds
-RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "hidden-blank=$(grep -c '^gml_0_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F
-EXPECT_OUT | hidden-blank=1 leaf-points=0 | HAND-the-hidden-line-is-blank-and-the-buddy-lines-show-no-points
+RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "blank=$(grep -c '^gml_[0-9]*_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F
+EXPECT_OUT | blank=0 leaf-points=0 | HAND-no-blank-line-and-the-buddy-lines-show-no-points
 EXPECT_OUT | > flame ********* Lv1 (0/3) | HAND-your-team-line-starts-at-0-of-3
-RUN | sh | -c | echo hopto_0_6 >> ed/state/games/tmojio/action.txt; sleep 1; grep '^gml_1_text=' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | gml_1_text=Too far for your flame to hop | HAND-a-refusal-is-on-the-first-visible-line-and-says-whose
+RUN | sh | -c | echo hopto_0_6 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
+EXPECT_OUT | last=Too far for your flame to hop | HAND-a-refusal-is-the-last-line-and-says-whose
 RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
 EXPECT_OUT | > flame ********* Lv1 (2/3) | HAND-two-boops-are-2-of-3
-RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | gml_1_text=Your flame is now level 2! | HAND-the-level-up-says-whose-and-is-visible
+RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; grep '^gml_' $F; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
+EXPECT_OUT | last=Your flame is now level 2! | HAND-the-level-up-says-whose-and-is-the-last-line
 EXPECT_OUT | > flame ********* Lv2 (0/3) | HAND-the-points-start-again-at-level-2
 RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
 EXPECT_OUT | > flame ********* Lv3 (top) | HAND-7-points-are-the-top-level
 EXPECT_OUT_LACKS | YOU WIN | NEGATIVE-no-win-line-while-a-buddy-is-awake
-RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; grep '^gml_1_text=' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | gml_1_text=Buddy's leaf is already napping | HAND-the-refusal-names-the-buddys-monster
+RUN | sh | -c | echo boop_2 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
+EXPECT_OUT | last=Buddy's leaf is already napping | HAND-the-refusal-names-the-buddys-monster
 RUN | sh | -c | printf 'click=1\nbutton=3\nid=rig:blue_flame_0\nsel_x=3\nsel_y=3\n' > ed/rpg-edit-hq-pchq/pieces/display/pick.txt; sleep 1; cat ed/board/state/ctx_menu.chtpm
 EXPECT_OUT | label="Flame Lv3  blue ********* | HAND-the-right-click-menu-title-has-the-level
-RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 9; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | gml_1_text=Buddy's leaf is now level 3! | HAND-the-buddys-level-up-says-whose
+RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 9; F=ed/state/feeds/tmojio/game_ui.txt; grep '^gml_' $F; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
+EXPECT_OUT | last=Buddy's leaf is now level 3! | HAND-the-buddys-level-up-says-whose-on-the-last-line
 EXPECT_OUT | > flame *** Lv1 (0/3) | HAND-six-boops-of-1-leave-3-hearts
 # one heart each and only flame against leaf: the first boop ends the game
-RUN | sh | -c | printf 'RULE \p hearts \p 1\n' >> book/rules.pdl; head -1 start.txt > two.txt; sed -n 3p start.txt >> two.txt; cp two.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; echo "early=$(grep -c 'YOU WIN' ed/state/feeds/tmojio/game_ui.txt)"; echo boop_1 >> $A; sleep 2; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
+RUN | sh | -c | printf 'RULE \p hearts \p 1\n' >> book/rules.pdl; head -1 start.txt > two.txt; sed -n 3p start.txt >> two.txt; cp two.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; echo "early=$(grep -c 'YOU WIN' ed/state/feeds/tmojio/game_ui.txt)"; echo boop_1 >> $A; sleep 2; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'; grep "^gml_$((n-2))_text=" $F \p sed 's/^gml_[0-9]*_text=/prev=/'; echo "said=$(grep -c '^gml_.*is now level 2' $F)"
 EXPECT_OUT | early=0 | NEGATIVE-no-win-line-before-the-boop
-EXPECT_OUT | gml_1_text=YOU WIN! Press New game | HAND-the-win-is-the-first-visible-line
-EXPECT_OUT | gml_2_text=Your flame is now level 2! You win! | and-the-message-follows-it
-RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 3; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt
-EXPECT_OUT | gml_1_text=The buddy won. Press New game | HAND-the-loss-is-the-first-visible-line
+EXPECT_OUT | last=YOU WIN! Press New game | HAND-the-win-is-the-last-line
+EXPECT_OUT | prev=Your flame is now level 2! You win! | and-the-message-is-just-above-it
+EXPECT_OUT | said=1 | the-message-is-shown-once
+RUN | sh | -c | A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo end >> $A; sleep 3; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
+EXPECT_OUT | last=The buddy won. Press New game | HAND-the-loss-is-the-last-line
 RUN | sh | -c | kill $(cat driver.pid) $(cat owner.pid) 2>/dev/null; sleep 1; ps -p $(cat driver.pid) -o pid= \p wc -l
 EXPECT_OUT | 0 | the-scratch-driver-is-stopped
