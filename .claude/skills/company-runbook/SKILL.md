@@ -23,3 +23,9 @@ Check each step before the next (section 5 of the page is one paste that shows w
 - Private data (`~/.local/share/house-listener`: what was heard, request log) and `xyzfs/users`, keys, passwords: do not read or copy.
 - No push, publish, delete or new permission without JB's typed yes.
 - Write machines by role, not by address: the book goes into git.
+
+## Additions 2026-12-29
+- Luna: memory, skills and read-only research (`luna-mind.sh` beside `luna.sh`); heads the AI division and sends `ORDER:` lines to her team (`luna-order.sh`, log `luna/orders.log`; undo by removing that file). All in the listener folder, not the repo.
+- Zurg speaks with one voice, `zurg`.
+- Attrition router target agreed by the owner: voice-room chores; developer bank stays separate.
+- Windows screen: see the windows-machine-access skill. View every capture; compare Windows and Linux looks.
