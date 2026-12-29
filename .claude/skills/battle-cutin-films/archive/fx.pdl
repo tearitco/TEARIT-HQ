@@ -1,0 +1,15 @@
+# fx.pdl - which battle animation plays for which ledger event (data: change a row, no rebuild). Read by ops/tmojio_fx_op; the effects are the rows of &.widgits/_shared-lib/ops/battle_fx.pdl.
+# FX | event | effect | ms | on          on = target | attacker.  Rows of one boop play one after another IN FILE ORDER.
+# Events: boop = every BOOP row; shout = a boop of more than 1 damage; shout_<role> = the same, by the attacker's role; faint and nap = the boop that leaves 0 hearts
+#         (in this game that IS the nap: faint is only its first beat); asleep = still picture over a napper until it wakes (ms unused).
+FX | shout        | shout  | 480  | attacker
+FX | boop         | impact | 360  | target
+FX | shout_splash | splash | 560  | target
+FX | shout_flame  | flame  | 640  | target
+FX | shout_leaf   | leaf   | 720  | target
+FX | faint        | faint  | 880  | target
+FX | nap          | sleep  | 1280 | target
+FX | asleep       | sleep  | 0    | target
+# MOVE | name | ms | reach (1/1000 of a square). lunge = the booper jabs at its target as the hit lands, shake = the target wobbles after it.
+MOVE | lunge | 320 | 450
+MOVE | shake | 260 | 90
