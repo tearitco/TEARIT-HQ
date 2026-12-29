@@ -4,3 +4,4 @@ FUN only: effects, mechanics, community, presentation. Play and test with play.s
 ## Own skills (2026-12-29)
 - Play the game and report what made it fun or dull.
 - Never idle: with no order, play something else and report.
+- CRUNCH (JB, 2026-12-29): game company; always a game job in hand, finished and shown, then the next.

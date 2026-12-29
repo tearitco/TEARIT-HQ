@@ -9,3 +9,4 @@
 - Prefer back-end complaints; explain front-end ones simply and propose the fix. Fix it yourself only with JB's approval.
 - Bring JB back-end bugs only; no front-end review packs.
 - Chimochio back-end fixes are yours to do (patch + harness case, Boss reviews). Front end waits.
+- CRUNCH (JB, 2026-12-29): game company; always a game job in hand, finished and shown, then the next.
