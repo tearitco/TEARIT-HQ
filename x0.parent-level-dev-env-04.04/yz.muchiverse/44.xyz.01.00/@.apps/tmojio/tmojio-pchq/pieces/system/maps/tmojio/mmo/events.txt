@@ -1,8 +1,8 @@
-1 0 40 120 255 rig:blue_flame_0 0 2 1
-2 0 40 120 255 rig:blue_leaf_1 1 2 1
-4 0 40 120 255 rig:blue_splash_2 2 2 1
-5 0 40 120 255 rig:blue_helper_3 3 2 1
-1 6 255 140 40 rig:orange_flame_4 4 8 1
-2 6 255 140 40 rig:orange_leaf_5 5 8 1
-4 6 255 140 40 rig:orange_splash_6 6 8 1
-5 6 255 140 40 rig:orange_helper_7 7 8 1
+1 6 40 120 255 rig:blue_flame_0 0 8 1
+2 6 40 120 255 rig:blue_leaf_1 1 8 1
+4 6 40 120 255 rig:blue_splash_2 2 8 1
+5 6 40 120 255 rig:blue_helper_3 3 8 1
+1 0 255 140 40 rig:orange_flame_4 4 2 1
+2 0 255 140 40 rig:orange_leaf_5 5 2 1
+4 0 255 140 40 rig:orange_splash_6 6 2 1
+5 0 255 140 40 rig:orange_helper_7 7 2 1

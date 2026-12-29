@@ -34,8 +34,10 @@ static void close_menus(void); static void take_all(int n); static void take(con
 static void sel_step(int dx, int dy);
 static int sel_x = -1, sel_y = -1;   /* Move: the green selector the arrows walk; Enter hops there (owner 2026-12-28: "I want to move the selector, click enter and then the monster moves") */
 static int look_ = -1;   /* mode 3: the buddy's Tmoji whose reach is shown, to look at only (owner 2026-12-28: "it's showing the move arrows on the wrong entity, I clicked a different entity") */
+static int drawn_ = 0;   /* the mode whose squares are on screen now (set by hilite_refresh): mode_ 0 with drawn_ set = squares left behind */
 static int mode_ = 0; static char cur_ui[2400]; static int hl_n, hl_x[64], hl_y[64], hl_t[64];   /* tactics: 0 none, 1 Move (green squares), 2 Skill Boop (red foes); cur_ui = the window that last acted; hl_* = the squares the RULES say are legal now */
 static void hilite_refresh(void); static void open_cmd_menu(const char *ui, int n); static void open_sub_menu(int which);
+static void cancel_range(void); static void range_log(const char *what, const char *arg); static int esc_pressed(const char *ses);
 static char msg[160] = "Press New game to play the buddy";
 static long ai_t = 0; static int dirty = 1;
 static int voice_ = 0, no_ = 0;   /* voice_ = listening to the room (voice_orders.txt); no_ = the last handle() was refused, so a heard order stops there */
@@ -269,6 +271,7 @@ static void sel_enter(void) {
 static void key_one(const char *ui) {
     char ses[P] = "", kp[P + 64], k[16] = "", c[24] = ""; if (!kv_get(ui, "bv_session", ses, sizeof ses) || !ses[0]) return;
     if (have_) { int pu = poss_read(ui); int *ps = pul_slot(ui); if (ps && *ps == -2) *ps = pu; if (ps && pu != *ps) { *ps = pu; poss_unit_ = pu; if (pu >= 0) { if (us[pu].team == 0 && !us[pu].nap) { active_ = pu; msg[0] = 0; project(); } else if (us[pu].team) snprintf(msg, sizeof msg, "%s: press ] for a blue Tmoji", who(pu, 1)); else snprintf(msg, sizeof msg, "%s is napping", who(pu, 1)); } dirty = 1; } }
+    if (esc_pressed(ses) && mode_ != 0) { range_log("Esc", ""); cancel_range(); }
     snprintf(kp, sizeof kp, "%s/pieces/display/last_key.txt", ses); if (!kv_get(kp, "count", c, sizeof c) || !kv_get(kp, "key", k, sizeof k)) return;
     long cnt = atol(c), key = atol(k); int i; for (i = 0; i < nkw; i++) if (!strcmp(kw[i].ses, ses)) break;
     if (i == nkw) { if (nkw >= 8) return; snprintf(kw[i].ses, sizeof kw[i].ses, "%s", ses); kw[i].cnt = cnt; kw[i].kh = -1; enter_pressed(ses, &kw[i].kh); nkw++; return; }   /* first sight of a window: remember its count, act on nothing */
@@ -342,7 +345,21 @@ static void hilite_refresh(void) {
     if (mode_ == 1) range_open_all(); else { range_close_all(); }   /* Move is the HOUSE range finder; Skill Boop keeps the red highlight rows */
     for (int i = 0; i < hl_n && mode_ == 2; i++) { char r[64]; snprintf(r, sizeof r, "%d %d 255 70 70 110\n", hl_x[i], hl_y[i]); strncat(b, r, sizeof b - strlen(b) - 1); }
     if (mode_ == 1 && sel_x >= 0) { int in = 0; for (int i = 0; i < hl_n; i++) if (hl_x[i] == sel_x && hl_y[i] == sel_y) in = 1; char r[64]; snprintf(r, sizeof r, "%d %d %s 130\n", sel_x, sel_y, in ? "40 255 80" : "200 200 200"); strncat(b, r, sizeof b - strlen(b) - 1); }   /* green = Enter hops here, grey = not a legal square */
-    put_file(hp, b);
+    put_file(hp, b); drawn_ = mode_;
+}
+/* RANGE CANCEL (2026-12-28, owner: "right-click is stuck in the range finder"): the one way out. No squares, no menu, no green selector left behind. */
+static void cancel_range(void) { mode_ = 0; msg[0] = 0; close_menus(); project(); dirty = 1; }
+/* what reached the driver while squares were shown: if they stay and no line appears here, the click or key never arrived */
+static void range_log(const char *what, const char *arg) { char lg[P + 16]; snprintf(lg, sizeof lg, "%s/driver.log", GDIR); FILE *f = fopen(lg, "a"); if (!f) return; fprintf(f, "%ld range mode=%d %s %.*s\n", (long)time(NULL), mode_, what, (int)strcspn(arg, "\r\n"), arg); fclose(f); }
+/* ESC (27) reaches only <session>/pieces/keyboard/history.txt, like Enter. The engine's own Esc closes the yellow Move range but knows nothing of the red Boop targets or the orange look squares. Its own cursor per window, so it works before the window's first other key. */
+static struct { char ses[P]; long at; } esc_[8]; static int nesc;
+static int esc_pressed(const char *ses) {
+    int i; for (i = 0; i < nesc; i++) if (!strcmp(esc_[i].ses, ses)) break;
+    char hp[P + 64], l[64]; struct stat s; snprintf(hp, sizeof hp, "%s/pieces/keyboard/history.txt", ses); long size = stat(hp, &s) ? 0 : (long)s.st_size;
+    if (i == nesc) { if (nesc >= 8) return 0; snprintf(esc_[i].ses, sizeof esc_[i].ses, "%s", ses); esc_[i].at = size; nesc++; return 0; }   /* first sight: old keys are not obeyed */
+    if (size < esc_[i].at) esc_[i].at = 0;
+    if (size == esc_[i].at) return 0;
+    FILE *f = fopen(hp, "r"); if (!f) return 0; int hit = 0; fseek(f, esc_[i].at, SEEK_SET); while (fgets(l, sizeof l, f)) if (!strncmp(l, "KEY_PRESSED: 27", 15) && !isdigit((unsigned char)l[15])) hit = 1; esc_[i].at = ftell(f); fclose(f); return hit;
 }
 /* one arrow step of the selector, kept inside the box around the legal squares and the Tmoji itself */
 static void sel_step(int dx, int dy) {
@@ -384,18 +401,19 @@ static void pick_one(const char *ui) {
     if (kv_get(ui, "bv_session", ses, sizeof ses) && ses[0]) { snprintf(cp, sizeof cp, "%s/pieces/display/canvas_click.txt", ses); FILE *f = fopen(cp, "r"); if (f) { if (!fgets(cc, sizeof cc, f)) cc[0] = 0; fclose(f); } }
     if (!kv_get(pp, "click", c, sizeof c)) c[0] = 0; long ck = atol(c);
     if (i == npw) { if (npw >= 8) return; snprintf(pw[i].ui, sizeof pw[i].ui, "%.2300s", ui); pw[i].click = ck; snprintf(pw[i].cc, sizeof pw[i].cc, "%s", cc); npw++; return; }   /* first sight: remember, act on nothing */
-    if (cc[0] && strcmp(cc, pw[i].cc)) { snprintf(pw[i].cc, sizeof pw[i].cc, "%s", cc); nudge_ui(ui); }
+    if (cc[0] && strcmp(cc, pw[i].cc)) { snprintf(pw[i].cc, sizeof pw[i].cc, "%s", cc); if (mode_ != 0) range_log("canvas_click", cc); nudge_ui(ui); }
     if (ck == pw[i].click) return; pw[i].click = ck;
     if (c[0]) wake();
     kv_get(pp, "button", b, sizeof b); kv_get(pp, "id", id, sizeof id); kv_get(pp, "sel_x", x, sizeof x); kv_get(pp, "sel_y", y, sizeof y);
     if (!have_) return; int btn = atoi(b), bx = atoi(x), by = atoi(y), n = unit_of(id);
     snprintf(cur_ui, sizeof cur_ui, "%.2300s", ui);
+    if (mode_ != 0) range_log("pick button", b);
+    if (mode_ != 0 && btn == 3) { cancel_range(); return; }   /* a right click while any squares show only cancels them; the next one opens a menu */
     if (mode_ == 3) {   /* a click on an empty square while an enemy's reach is shown means "go there", and it cannot: say so, and never hop another Tmoji instead (owner play test) */
         mode_ = 0; project();
         if (btn != 3 && n < 0) { snprintf(msg, sizeof msg, "The %s is the buddy's: you can look, not move it. Yours are blue", look_ >= 0 && look_ < nu_ ? us[look_].role : "orange one"); close_menus(); dirty = 1; return; }
     }
     if (mode_ != 0 && btn != 3) { int ok = 0; for (int h = 0; h < hl_n; h++) if ((mode_ == 1 && hl_x[h] == bx && hl_y[h] == by) || (mode_ == 2 && n >= 0 && hl_t[h] == n)) ok = 1; if (mode_ == 1 && n >= 0) { mode_ = 0; project(); ok = 1; }   /* the range is on from the first click, so a click on a Tmoji still takes or boops it */ if (!ok) { mode_ = 0; msg[0] = 0; close_menus(); project(); dirty = 1; return; } }   /* a click outside the highlighted squares cancels the range */
-    if (mode_ != 0 && btn == 3) { mode_ = 0; msg[0] = 0; project(); }   /* a right click cancels the range, then opens its menu */
     if (btn == 3) { open_menu(ui, bx, by, id); return; }
     close_menus(); if (over_) { open_cmd_menu(ui, n >= 0 ? n : 0); return; }   /* never a silent click: the menu says the game is over and offers a new one */
     if (turn_ != 0 || !running()) return;
@@ -520,10 +538,14 @@ int main(int argc, char **argv) {
         page_follow();
 #endif
         water_tick();
+        /* a command that ends a pick and then returns without redrawing (a refused Boop, Stop, "Wait for the buddy") left the squares on screen with mode_ 0, where no right click could remove them */
+        if (drawn_ && !run) mode_ = 0;
+        if (drawn_ && !mode_) { project(); dirty = 1; }
         if (dirty) publish();
         usleep(run && have_ && !over_ ? 100000 : 250000);
     }
     { char lg[P + 16]; snprintf(lg, sizeof lg, "%s/driver.log", GDIR); FILE *lf2 = fopen(lg, "a"); if (lf2) { fprintf(lf2, "%ld exit pid=%ld signal=%d owner=%ld ppid=%ld\n", (long)time(NULL), (long)getpid(), (int)sig_, owner, (long)getppid()); fclose(lf2); } }   /* why the driver ended (found 2026-12-27: it was restarted every 30 s) */
+    if (drawn_) { mode_ = 0; hilite_refresh(); }
     put_feed("gm_on=\n");
     (void)HOUSE; return 0;
 }

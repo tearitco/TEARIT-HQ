@@ -28,7 +28,7 @@ EXPECT_OUT | 1 | and-the-feed-says-Press-New-game-no-game-on-this-page-yet
 RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; echo "rtb=$(wc -l < "$T/editor/state/games/tmojio/game-rtb/ledger.txt") tactics=$(wc -l < "$T/editor/state/games/tmojio/game/ledger.txt")"
 EXPECT_OUT | rtb=2 tactics=2 | two-ledgers-NEW-and-PAUSE-each
 RUN | sh | -c | head -1 "$T/book/tmojio-pchq/pieces/system/maps/tmojio/rtb/events.txt" \p cut -d' ' -f6-
-EXPECT_OUT | rig:blue_flame_0 4 2 1 | rtb-events-carry-the-rtb-sprites-first-unit-idx-4
+EXPECT_OUT | rig:blue_flame_0 4 8 1 | rtb-events-carry-the-rtb-sprites-first-unit-idx-4
 RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=tactics\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; grep -c "Round 1" "$T/editor/state/feeds/tmojio/game_ui.txt"; wc -l < "$T/editor/state/games/tmojio/game/ledger.txt"
 EXPECT_OUT | 2 | back-on-tactics-the-ledger-has-its-two-rows-and-no-second-PAUSE
 RUN | sh | -c | kill $(cat "$T/driver.pid") $(cat "$T/owner.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver.pid") -o pid= \p wc -l
@@ -41,26 +41,26 @@ EXPECT_OUT | game | and-it-did-start-its-first-game-folder
 RUN | sh | -c | kill $(cat "$T/driver2.pid") $(cat "$T/owner2.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver2.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-second-scratch-driver-is-stopped
 CASE    | arrows-move-the-selector-Enter-hops
-# owner 2026-12-28: an arrow must never move the monster by itself. Row 0 flame starts at 1,0; the keys are what the engine writes to last_key.txt.
+# owner 2026-12-28: an arrow must never move the monster by itself. Row 0 flame starts at 1,6; the keys are what the engine writes to last_key.txt.
 RUN | mkdir | -p | $T/ed3/rpg-edit-hq-pchq/pieces/world_01 | $T/ed3/rpg-edit-hq-pchq/pieces/xelector_01 | $T/ed3/rpg-edit-hq-pchq/pieces/display | $T/ed3/state/world | $T/ed3/board/state | $T/ses/pieces/display | $T/ses/pieces/apps/player_app
 WRITE | ed3/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
 WRITE | ed3/state/world/switches.txt | running=1\n
 WRITE | ed3/rpg-edit-hq-pchq/pieces/xelector_01/state.txt | possessed_id=\nlast_possessed_id=\npos_x=0\npos_y=0\n
 RUN | sh | -c | echo "bv_session=$T/ses" > "$T/ed3/board/state/ui.txt"; echo $$ > "$T/ed3/board/module_parent.pid"; printf 'key=0\ncount=1\n' > "$T/ses/pieces/display/last_key.txt"
-RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner3.pid"; cp "$T/owner3.pid" "$T/ed3/board/module_parent.pid"; GAME_OWNER_PID=$(cat "$T/owner3.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed3" </dev/null >"$T/driver3.out" 2>&1 & echo $! > "$T/driver3.pid"; sleep 2; echo new >> "$T/ed3/state/games/tmojio/action.txt"; sleep 2; n=1; for k in 49 1003; do n=$((n+1)); printf "key=$k\ncount=$n\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; done; grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt"
+RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner3.pid"; cp "$T/owner3.pid" "$T/ed3/board/module_parent.pid"; GAME_OWNER_PID=$(cat "$T/owner3.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed3" </dev/null >"$T/driver3.out" 2>&1 & echo $! > "$T/driver3.pid"; sleep 2; echo new >> "$T/ed3/state/games/tmojio/action.txt"; sleep 2; n=1; for k in 49 1002; do n=$((n+1)); printf "key=$k\ncount=$n\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; done; grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt"
 EXPECT_OUT | 0 | HAND-an-arrow-writes-no-HOP-row
-EXPECT_OUT | 1 1 40 255 80 | HAND-the-green-selector-is-one-square-down-at-1-1
-RUN | sh | -c | printf "key=1002\ncount=4\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=5\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "hops=$(grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt")"
+EXPECT_OUT | 1 5 40 255 80 | HAND-the-green-selector-is-one-square-up-at-1-5
+RUN | sh | -c | printf "key=1003\ncount=4\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=5\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "hops=$(grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt")"
 EXPECT_OUT | hops=0 | HAND-Enter-on-its-own-square-is-refused
-RUN | sh | -c | printf "key=1003\ncount=6\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=7\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; tail -1 "$T/ed3/state/games/tmojio/game/ledger.txt"
-EXPECT_OUT | HOP \p 4 \p 0 \p 1 \p 1 | HAND-Enter-hops-the-flame-to-the-selector
+RUN | sh | -c | printf "key=1002\ncount=6\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; printf "key=13\ncount=7\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; tail -1 "$T/ed3/state/games/tmojio/game/ledger.txt"
+EXPECT_OUT | HOP \p 4 \p 0 \p 1 \p 5 | HAND-Enter-hops-the-flame-to-the-selector
 RUN | mkdir | -p | $T/ses/pieces/keyboard
-RUN | sh | -c | printf "key=1003\ncount=8\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "KEY_PRESSED: 13" >> "$T/ses/pieces/keyboard/history.txt"; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/slide.txt" 2>/dev/null; sleep 0.05; done; sleep 1; grep HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; ls "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics" \p grep -c slide \p sed s/^/left=/
-EXPECT_OUT | HOP \p 5 \p 0 \p 1 \p 2 | HAND-Enter-through-the-window-keyboard-file-hops-too
+RUN | sh | -c | printf "key=1002\ncount=8\n" > "$T/ses/pieces/display/last_key.txt"; sleep 1; echo "KEY_PRESSED: 13" >> "$T/ses/pieces/keyboard/history.txt"; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/slide.txt" 2>/dev/null; sleep 0.05; done; sleep 1; grep HOP "$T/ed3/state/games/tmojio/game/ledger.txt"; ls "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics" \p grep -c slide \p sed s/^/left=/
+EXPECT_OUT | HOP \p 5 \p 0 \p 1 \p 4 | HAND-Enter-through-the-window-keyboard-file-hops-too
 EXPECT_OUT | rig:blue_flame_0 | the-walk-is-shown-while-it-lasts
 EXPECT_OUT | left=0 | and-the-slide-file-is-gone-after-it
 RUN | sh | -c | echo new >> "$T/ed3/state/games/tmojio/action.txt"; sleep 1; echo cmd_look_4 >> "$T/ed3/state/games/tmojio/action.txt"; sleep 1; cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt"; echo "hops=$(grep -c HOP "$T/ed3/state/games/tmojio/game/ledger.txt")"
-EXPECT_OUT | 1 5 255 140 40 110 | HAND-looking-at-orange-flame-4-shows-the-square-above-IT
+EXPECT_OUT | 1 1 255 140 40 110 | HAND-looking-at-orange-flame-4-shows-the-square-below-IT
 EXPECT_OUT | hops=0 | and-looking-moves-nobody
 RUN | sh | -c | kill $(cat "$T/driver3.pid") $(cat "$T/owner3.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver3.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-third-scratch-driver-is-stopped
@@ -91,23 +91,23 @@ EXPECT_OUT | new=1 flag=0 kept=1 | a-fresh-game-is-ready-and-the-old-ledger-is-l
 RUN | sh | -c | kill $(cat "$T/driver5.pid") $(cat "$T/owner5.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver5.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-fifth-scratch-driver-is-stopped
 CASE    | voice-orders
-# 2026-12-28 "the monsters listen". Start board: flame 1,0 ; leaf 2,0 ; splash 4,0 ; helper 5,0 (blue), y grows downward, so "flame go down one" = one HOP of unit 0 to 1,1. The heard file is this case's own (TMOJIO_HEARD); the first row is in it BEFORE voice_on. The driver runs inside $T/ed6, so a shell that ran the heard text would leave $T/ed6/X there.
+# 2026-12-28 "the monsters listen". Start board: flame 1,6 ; leaf 2,6 ; splash 4,6 ; helper 5,6 (blue), y grows downward, so "flame go up one" = one HOP of unit 0 to 1,5. The heard file is this case's own (TMOJIO_HEARD); the first row is in it BEFORE voice_on. The driver runs inside $T/ed6, so a shell that ran the heard text would leave $T/ed6/X there.
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/book/ops/+x/tmojio_say_op.+x | $HOUSE/@.apps/tmojio/ops/tmojio_say_op.c
 EXPECT_EXIT | 0 | say-op-builds
 RUN | cp | $HOUSE/@.apps/tmojio/words.pdl | $T/book/words.pdl
 RUN | mkdir | -p | $T/ed6/rpg-edit-hq-pchq/pieces/world_01 | $T/ed6/state/world
 WRITE | ed6/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
 WRITE | ed6/state/world/switches.txt | running=1\n
-RUN | sh | -c | printf '1\pboss\pflame go down one\n' > "$T/heard6.txt"; sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner6.pid"; cd "$T/ed6" && { TMOJIO_HEARD="$T/heard6.txt" GAME_OWNER_PID=$(cat "$T/owner6.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed6" </dev/null >"$T/driver6.out" 2>&1 & echo $! > "$T/driver6.pid"; }; sleep 2; echo new >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; printf '2\pboss\pflame go down one\n' >> "$T/heard6.txt"; sleep 1; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") off=$(grep -c 'Voice orders: off' "$T/ed6/state/feeds/tmojio/game_ui.txt")"
+RUN | sh | -c | printf '1\pboss\pflame go up one\n' > "$T/heard6.txt"; sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner6.pid"; cd "$T/ed6" && { TMOJIO_HEARD="$T/heard6.txt" GAME_OWNER_PID=$(cat "$T/owner6.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed6" </dev/null >"$T/driver6.out" 2>&1 & echo $! > "$T/driver6.pid"; }; sleep 2; echo new >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; printf '2\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 1; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") off=$(grep -c 'Voice orders: off' "$T/ed6/state/feeds/tmojio/game_ui.txt")"
 EXPECT_OUT | hops=0 off=1 | a-listening-is-off-until-voice_on
 RUN | sh | -c | echo voice_on >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") on=$(grep -c 'Voice orders: on' "$T/ed6/state/feeds/tmojio/game_ui.txt") saved=$(cat "$T/ed6/state/games/tmojio/voice_orders.txt")"
 EXPECT_OUT | hops=0 on=1 saved=1 | g-rows-from-before-voice_on-are-not-obeyed
-RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go down one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go down one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(wc -l < "$L")"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
+RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(wc -l < "$L")"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
 EXPECT_OUT | hops=0 ends=0 rows=2 | c-d-e-helpers-voice-lone-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
 EXPECT_OUT | no-X | f-heard-text-never-reaches-a-shell
-RUN | sh | -c | printf '8\pboss\pflame go down one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go down one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
+RUN | sh | -c | printf '8\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go up one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
 EXPECT_OUT | hops=1 resumes=1 said=2 | b-after-voice_on-the-same-sentence-makes-one-HOP-and-wakes-the-clock
-EXPECT_OUT | 0 \p 1 \p 1 | HAND-the-flame-hopped-to-1-1
+EXPECT_OUT | 0 \p 1 \p 5 | HAND-the-flame-hopped-to-1-5
 RUN | sh | -c | printf '8\pboss\pleaf go somewhere\n' >> "$T/heard6.txt"; sleep 1; F="$T/ed6/state/feeds/tmojio/game_ui.txt"; echo "told=$(grep -c 'I do not know the word somewhere' "$F") button=$(grep -c '^vo_label=.*Voice: ON' "$F") act=$(grep -c '^vo_act=.*voice_off' "$F")"
 EXPECT_OUT | told=2 button=1 act=1 | an-unknown-word-is-named-and-the-feed-has-the-voice-button
 RUN | sh | -c | printf '9\pboss\pend my turn\n' >> "$T/heard6.txt"; sleep 1; echo "ends=$(grep -c '^END' "$T/ed6/state/games/tmojio/game/ledger.txt")"
@@ -116,6 +116,25 @@ RUN | sh | -c | echo voice_off >> "$T/ed6/state/games/tmojio/action.txt"; sleep 
 EXPECT_OUT | saved=0 off=1 | voice_off-stops-listening-and-is-remembered
 RUN | sh | -c | kill $(cat "$T/driver6.pid") $(cat "$T/owner6.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver6.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-sixth-scratch-driver-is-stopped
+CASE    | range-cancel
+# 2026-12-28 "right-click is stuck in the range finder". The yellow squares are move_range_entity.txt; the orange look squares are hilite.txt. There is no engine here, so only the DRIVER can remove them. HAND: right click = no range, no menu; Esc = no squares; a command that ends the pick without redrawing = no squares.
+RUN | mkdir | -p | $T/ed7/rpg-edit-hq-pchq/pieces/world_01 | $T/ed7/rpg-edit-hq-pchq/pieces/xelector_01 | $T/ed7/rpg-edit-hq-pchq/pieces/display | $T/ed7/state/world | $T/ed7/board/state | $T/ses7/pieces/display | $T/ses7/pieces/apps/player_app | $T/ses7/pieces/keyboard
+WRITE | ed7/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | ed7/state/world/switches.txt | running=1\n
+WRITE | ed7/rpg-edit-hq-pchq/pieces/xelector_01/state.txt | possessed_id=\nlast_possessed_id=\npos_x=0\npos_y=0\n
+RUN | sh | -c | echo "bv_session=$T/ses7" > "$T/ed7/board/state/ui.txt"; printf 'key=0\ncount=1\n' > "$T/ses7/pieces/display/last_key.txt"
+RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner7.pid"; cp "$T/owner7.pid" "$T/ed7/board/module_parent.pid"; GAME_OWNER_PID=$(cat "$T/owner7.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/ed7" </dev/null >"$T/driver7.out" 2>&1 & echo $! > "$T/driver7.pid"; sleep 2; A="$T/ed7/state/games/tmojio/action.txt"; echo new >> $A; sleep 2; echo take_0 >> $A; echo cmd_move >> $A; sleep 1; ls "$T/ed7/rpg-edit-hq-pchq/pieces/display" \p grep -c move_range_entity
+EXPECT_OUT | 1 | the-yellow-range-is-shown
+RUN | sh | -c | printf 'click=1\nbutton=3\nid=\nsel_x=3\nsel_y=3\n' > "$T/ed7/rpg-edit-hq-pchq/pieces/display/pick.txt"; sleep 1; echo "range=$(ls "$T/ed7/rpg-edit-hq-pchq/pieces/display" \p grep -c move_range) menu=$(cat "$T/ed7/board/state/ctx.txt" 2>/dev/null \p grep -c ctx_visible=1) logged=$(grep -c 'range mode=1 pick button 3' "$T/ed7/state/games/tmojio/driver.log")"
+EXPECT_OUT | range=0 menu=0 logged=1 | HAND-a-right-click-on-an-empty-square-only-cancels
+RUN | sh | -c | echo cmd_look_4 >> "$T/ed7/state/games/tmojio/action.txt"; sleep 1; cat "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt"
+EXPECT_OUT | 1 1 255 140 40 110 | the-orange-squares-are-shown
+RUN | sh | -c | echo "KEY_PRESSED: 27" >> "$T/ses7/pieces/keyboard/history.txt"; sleep 1; echo "left=$(grep -c . "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt")"
+EXPECT_OUT | left=0 | HAND-Esc-removes-the-orange-squares
+RUN | sh | -c | A="$T/ed7/state/games/tmojio/action.txt"; echo cmd_look_4 >> $A; sleep 1; echo zzz >> $A; sleep 1; echo "left=$(grep -c . "$T/book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt")"
+EXPECT_OUT | left=0 | HAND-no-squares-are-left-behind-by-a-command-that-only-ends-the-pick
+RUN | sh | -c | kill $(cat "$T/driver7.pid") $(cat "$T/owner7.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver7.pid") -o pid= \p wc -l
+EXPECT_OUT | 0 | the-seventh-scratch-driver-is-stopped
 CASE    | what-the-player-reads
 # 2026-12-28 boss play test: the side panel is scrolled to the bottom, so the message and the win line are the LAST gml lines (index gm_nl-1). HAND VALUES worked out before the first run. Own board, no page art: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (6,6); hearts 9, actions 6, no noise, no clock; xp_boop 1, xp_nap 2, level_xp 3, level_max 3. Flame on leaf = 2 damage.
 SCRATCH |
@@ -134,6 +153,11 @@ EXPECT_EXIT | 0 | driver-builds
 RUN | sh | -c | sleep 100 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "blank=$(grep -c '^gml_[0-9]*_text= $' $F) leaf-points=$(grep -c 'leaf.*/3)' $F)"; grep '^gml_' $F
 EXPECT_OUT | blank=0 leaf-points=0 | HAND-no-blank-line-and-the-buddy-lines-show-no-points
 EXPECT_OUT | > flame ********* Lv1 (0/3) | HAND-your-team-line-starts-at-0-of-3
+# RANGE CANCEL, red Boop target. HAND: flame 3,3 is next to the orange leaf on 3,4 = one red square there; a right click on the flame itself leaves no square and no menu.
+RUN | sh | -c | echo cmd_boop >> ed/state/games/tmojio/action.txt; sleep 1; cat book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt
+EXPECT_OUT | 3 4 255 70 70 110 | HAND-the-red-square-is-on-the-leaf
+RUN | sh | -c | printf 'click=7\nbutton=3\nid=rig:blue_flame_0\nsel_x=3\nsel_y=3\n' > ed/rpg-edit-hq-pchq/pieces/display/pick.txt; sleep 1; echo "red=$(grep -c . book/tmojio-pchq/pieces/system/maps/tmojio/tactics/hilite.txt) menu=$(cat ed/board/state/ctx.txt 2>/dev/null \p grep -c ctx_visible=1)"
+EXPECT_OUT | red=0 menu=0 | HAND-a-right-click-removes-the-red-square-and-opens-nothing
 RUN | sh | -c | echo hopto_0_6 >> ed/state/games/tmojio/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; n=$(sed -n 's/^gm_nl=//p' $F); grep "^gml_$((n-1))_text=" $F \p sed 's/^gml_[0-9]*_text=/last=/'
 EXPECT_OUT | last=Too far for your flame to hop | HAND-a-refusal-is-the-last-line-and-says-whose
 RUN | sh | -c | A=ed/state/games/tmojio/action.txt; for i in 1 2; do echo boop_2 >> $A; sleep 1; done; grep '^gml_' ed/state/feeds/tmojio/game_ui.txt

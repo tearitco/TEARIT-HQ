@@ -35,6 +35,20 @@ CASE    | real-pages
 RUN | sh | -c | for p in tactics rtb rpg mmo rts; do mkdir -p "$T/rg"; "$T/eng" --page $p "$HOUSE/@.apps/tmojio" "$T/rg/$p" new 7 \p awk -F'\p' '/^U /{gsub(" ","",$9); printf "%s,", $9} END{print ""}'; done
 EXPECT_OUT | 0,1,2,3,4,5,6,7, | tactics-and-mmo-and-rts-idx
 EXPECT_OUT | 4,5,6,7,4,5,6,7, | rtb-and-rpg-idx-4-to-7-for-both-teams
+# BLUE AT THE BOTTOM (2026-12-28). HAND: every page has four blue on row 6 and four orange on row 0; a new ledger starts NEWB. An OLD ledger (NEW, blue was at the top) replays upside down: HOP 0 1 1 = flame on 1,5; its next hop to 1,4 is stored in the old squares as y 6-4 = 2. NEGATIVE: the same rows under NEWB are a hop from 1,6 to 1,1 = 5 squares, refused.
+RUN | sh | -c | for p in tactics rtb rpg mmo rts; do "$T/eng" --page $p "$HOUSE/@.apps/tmojio" "$T/rg/$p" state \p grep -c '^U . [0-3] . blue . . . 6 '; done \p tr '\n' ' '
+EXPECT_OUT | 4 4 4 4 4 | HAND-every-page-has-blue-on-the-bottom-row
+RUN | sh | -c | for p in tactics rtb rpg mmo rts; do "$T/eng" --page $p "$HOUSE/@.apps/tmojio" "$T/rg/$p" state \p grep -c '^U . [4-7] . orange . . . 0 '; done \p tr '\n' ' '
+EXPECT_OUT | 4 4 4 4 4 | HAND-every-page-has-orange-on-the-top-row
+RUN | sh | -c | cut -c1-4 "$T/rg/tactics/ledger.txt"
+EXPECT_OUT | NEWB | a-new-ledger-says-blue-is-at-the-bottom
+RUN | sh | -c | mkdir -p "$T/old" "$T/neg" && printf 'NEW \p 1 \p 7\nHOP \p 2 \p 0 \p 1 \p 1\n' > "$T/old/ledger.txt" && "$T/eng" "$HOUSE/@.apps/tmojio" "$T/old" state \p grep '^U . 0 '
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 5 \p | HAND-an-old-ledger-loads-upside-down
+RUN | sh | -c | "$T/eng" "$HOUSE/@.apps/tmojio" "$T/old" hop 0 1 4 > /dev/null; tail -1 "$T/old/ledger.txt"; "$T/eng" "$HOUSE/@.apps/tmojio" "$T/old" state \p grep '^U . 0 '
+EXPECT_OUT | HOP \p 3 \p 0 \p 1 \p 2 | HAND-an-old-ledger-keeps-its-old-squares-when-a-row-is-added
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 4 \p | HAND-and-replays-that-row-to-the-square-asked-for
+RUN | sh | -c | printf 'NEWB \p 1 \p 7\nHOP \p 2 \p 0 \p 1 \p 1\n' > "$T/neg/ledger.txt"; "$T/eng" "$HOUSE/@.apps/tmojio" "$T/neg" state
+EXPECT_OUT | too far to hop | NEGATIVE-the-same-rows-as-a-new-ledger-are-not-flipped
 RUN | sh | -c | for p in tactics rtb rpg mmo rts; do echo "$p: $(awk '/^#/\p\pNF<9{next}{print $6}' "$HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/$p/start.txt" \p uniq \p tr '\n' ' ')"; done
 EXPECT_OUT | tactics: Monster | tactics-keeps-the-monsters
 EXPECT_OUT | rtb: Nature Actor2 | rtb-fairies-against-mages

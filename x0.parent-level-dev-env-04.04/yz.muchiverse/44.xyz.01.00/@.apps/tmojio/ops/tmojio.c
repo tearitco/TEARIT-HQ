@@ -12,7 +12,7 @@
  * Files read: <book>/rules.pdl (RULE rows: hearts actions hop nap buddy_aggr buddy_greed buddy_noise), the page folder maps/tmojio/<page>/{map.txt,start.txt,rules.pdl (optional overlay)}.
  * Levels (RULE rows xp_boop xp_nap level_xp level_max level_heart; on when level_xp and level_max > 1): U rows gain | level | points, and NEW carries: seed | epoch (0 = no clock) | the five numbers.
  * Nothing is stored but the ledger (no ghost data): every verb replays it, validates ONE new row with the same function the replay uses, appends it.
- *   Ledger rows: KIND | seq | args   NEW seed / HOP id x y / BOOP id target dmg left / SNACK id / END.  A row that breaks a rule on replay refuses the whole ledger (exit 3).
+ *   Ledger rows: KIND | seq | args   NEW seed / HOP id x y / BOOP id target dmg left / SNACK id / END.  A row that breaks a rule on replay refuses the whole ledger (exit 3). NEWB = NEW on a page whose blue side starts at the bottom (see load_board).
  * Exit: 0 ok, 2 bad usage or data file, 3 a refused move or a refused ledger (the reason is on stdout as `REFUSED | reason`).
  * Roles by sprite index: 0 flame, 1 leaf, 2 splash, 3 helper (flame beats leaf beats splash beats flame; the helper is neutral). Napping lasts one round.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o tmojio tmojio.c */
@@ -81,6 +81,9 @@ static void rules_from(const char *p, int must) {
 }
 /* RULE rows: the book's rules.pdl first, then the page's own rules.pdl (optional) over it: a page changes the numbers it wants and nothing else */
 static void load_rules(void) { char p[P + 32]; snprintf(p, sizeof p, "%s/rules.pdl", BOOK); rules_from(p, 1); snprintf(p, sizeof p, "%s/rules.pdl", PAGE); rules_from(p, 0); }
+/* BLUE AT THE BOTTOM (2026-12-28). A ledger made on such a page starts with NEWB. A plain NEW ledger on it is older than the change (blue was at the top): its HOP rows are in the old squares, the upside-down of today's, so `mir` flips their y on replay and on every row appended to it. */
+static int page_bottom, mir;
+static int led_y(int y) { return mir ? H - 1 - y : y; }
 static void load_board(void) {
     /* PAGE is set in main before load_rules (the page may carry its own rules.pdl) */
     char p[P + 32]; snprintf(p, sizeof p, "%s/map.txt", PAGE); FILE *f = fopen(p, "r"); if (!f) die2("map.txt is missing");
@@ -90,8 +93,9 @@ static void load_board(void) {
     nu = 0; while (fgets(ln, sizeof ln, f)) { char *t = trim(ln); if (!*t || *t == '#') continue; U a; memset(&a, 0, sizeof a); int r, g, b;
         if (sscanf(t, "%d %d %d %d %d %31s %d %d %d", &a.x, &a.y, &r, &g, &b, a.sheet, &a.idx, &a.dir, &a.pat) != 9) die2("a start.txt row needs 9 fields");
         if (a.x < 0 || a.y < 0 || a.x >= W || a.y >= H || mp[a.y][a.x] == 'W') die2("a start square is off the board or in a hedge");
-        if (nu >= MAXU) die2("too many Tmojis"); a.team = (2 * a.y < H) ? 0 : 1; a.h = R_hearts; u0[nu++] = a; }
+        if (nu >= MAXU) die2("too many Tmojis"); a.team = b > r ? 0 : 1; a.h = R_hearts; u0[nu++] = a; }   /* the TEAM is the row's colour (blue = b > r), not where it stands */
     fclose(f); if (nu < 2) die2("start.txt needs Tmojis");
+    page_bottom = 1; for (int i = 0; i < nu; i++) if ((2 * u0[i].y >= H) != (u0[i].team == 0)) page_bottom = 0;
 }
 static void reset(int sd) { memcpy(u, u0, sizeof u); for (int i = 0; i < nu; i++) { u[i].h = R_hearts; u[i].nap = 0; u[i].xp = 0; } memset(M_lv, 0, sizeof M_lv); turn = 0; act = R_actions; rnd_ = 1; winner = -1; seed = sd; ck_reset(); }
 static int role(const U *a) { return a->idx & 3; }
@@ -157,13 +161,15 @@ static const char *apply(const char *kind, const int *a, int na) {
 }
 static int have_ledger = 0;
 static void replay(void) {
-    have_ledger = 0; FILE *f = fopen(LEDGER, "r"); if (!f) { reset(0); return; } have_ledger = 1; char ln[256]; int n = 0; seq = 0; reset(0);
+    have_ledger = 0; mir = 0; FILE *f = fopen(LEDGER, "r"); if (!f) { reset(0); return; } have_ledger = 1; char ln[256]; int n = 0; seq = 0; reset(0);
     while (fgets(ln, sizeof ln, f)) { char *t = trim(ln); if (!*t || *t == '#') continue; char *fl[12]; int nf = split(t, fl, 12); n++;
         int a[8], na = 0, sq = -1; if (nf < 2 || !to_int(fl[1], &sq)) { printf("REFUSED | ledger row %d is malformed\n", n); exit(3); }
         if (sq != n) { printf("REFUSED | ledger row %d has sequence %d\n", n, sq); exit(3); }
+        if (n == 1) { int nb = !strcmp(fl[0], "NEWB"); mir = nb != page_bottom; if (nb) fl[0][3] = 0; }
         if (n == 1 && strcmp(fl[0], "NEW")) { printf("REFUSED | the ledger does not start with NEW\n"); exit(3); }
         int tk = !strcmp(fl[0], "NEW") || !strcmp(fl[0], "END") || !strcmp(fl[0], "PAUSE") || !strcmp(fl[0], "RESUME") || !strcmp(fl[0], "FLAG");
         for (int i = 2; i < nf && na < 8; i++) if (!(tk ? to_int_t(fl[i], &a[na++]) : to_int(fl[i], &a[na++]))) { printf("REFUSED | ledger row %d has a non-number\n", n); exit(3); }
+        if (!strcmp(fl[0], "HOP") && na == 3) a[2] = led_y(a[2]);
         const char *e = apply(fl[0], a, na); if (e) { printf("REFUSED | ledger row %d (%s): %s\n", n, fl[0], e); exit(3); } seq = n; }
     fclose(f);
 }
@@ -194,7 +200,7 @@ static void buddy_step(void) {
     if (!bk) { stamp(); const char *e = do_end(); if (e) refuse(e); append_end(); printf("OK | END | nothing to do\n"); return; }
     char args[96];
     if (bk == 1) { int d = 0, l = 0; const char *e = do_boop(b1, b2, &d, &l); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d | %d", b1, b2, d, l); append("BOOP", args); printf("OK | BOOP | %d | %d | %d | %d\n", b1, b2, d, l); }
-    else if (bk == 2) { const char *e = do_hop(b1, b2, b3); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d", b1, b2, b3); append("HOP", args); printf("OK | HOP | %d | %d | %d\n", b1, b2, b3); }
+    else if (bk == 2) { const char *e = do_hop(b1, b2, b3); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d", b1, b2, led_y(b3)); append("HOP", args); printf("OK | HOP | %d | %d | %d\n", b1, b2, b3); }
     else { const char *e = do_snack(b1); if (e) refuse(e); snprintf(args, sizeof args, "%d", b1); append("SNACK", args); printf("OK | SNACK | %d\n", b1); }
 }
 static int write_desk(const char *out, int active) {
@@ -216,7 +222,7 @@ int main(int argc, char **argv) {
     snprintf(BOOK, sizeof BOOK, "%s", argv[1]); snprintf(PAGE, sizeof PAGE, "%s/tmojio-pchq/pieces/system/maps/tmojio/%s", BOOK, PAGEID); snprintf(GDIR, sizeof GDIR, "%s", argv[2]); snprintf(LEDGER, sizeof LEDGER, "%s/ledger.txt", GDIR); const char *v = argv[3];
     load_rules(); load_board();
     if (!strcmp(v, "new")) { int sd = 7; if (argc > 4 && !to_int(argv[4], &sd)) die2("the seed must be a number"); struct stat st; if (!stat(LEDGER, &st)) refuse("a game is already in progress (archive or remove its ledger first)");
-        mkdir(GDIR, 0755); reset(sd); seq = 0; char a[96]; if (lv_on(R_lv)) { memcpy(M_lv, R_lv, sizeof M_lv); snprintf(a, sizeof a, "%d | %lld | %d | %d | %d | %d | %d", sd, R_ck_mode ? now_ms() / 1000 : 0, M_lv[0], M_lv[1], M_lv[2], M_lv[3], M_lv[4]); } else if (R_ck_mode) snprintf(a, sizeof a, "%d | %lld", sd, now_ms() / 1000); else snprintf(a, sizeof a, "%d", sd); append("NEW", a); print_state(); return 0; }
+        mkdir(GDIR, 0755); reset(sd); seq = 0; char a[96]; if (lv_on(R_lv)) { memcpy(M_lv, R_lv, sizeof M_lv); snprintf(a, sizeof a, "%d | %lld | %d | %d | %d | %d | %d", sd, R_ck_mode ? now_ms() / 1000 : 0, M_lv[0], M_lv[1], M_lv[2], M_lv[3], M_lv[4]); } else if (R_ck_mode) snprintf(a, sizeof a, "%d | %lld", sd, now_ms() / 1000); else snprintf(a, sizeof a, "%d", sd); append(page_bottom ? "NEWB" : "NEW", a); print_state(); return 0; }
     replay();
     if (!strcmp(v, "state")) { if (!have_ledger) { printf("NOGAME\n"); return 0; } print_state(); return 0; }
     if (!strcmp(v, "reach")) { int id; if (argc < 5 || !to_int(argv[4], &id)) die2("reach needs a Tmoji id"); if (!have_ledger) { printf("NOGAME\n"); return 0; }   /* every square the Tmoji may hop to NOW, asked of the same checks as the live hop (a tactics UI highlights these) */
@@ -229,7 +235,7 @@ int main(int argc, char **argv) {
         printf("CLOCK | mode=%d | turn=%s | blue_ms=%lld | orange_ms=%lld | paused=%d | winner=%s | bank_ms=%lld | inc_ms=%lld\n", R_ck_mode, turn ? "orange" : "blue", b, o, ck_pause ? 1 : 0, winner < 0 ? "none" : winner ? "orange" : "blue", ck_limit(), (long long)R_ck_inc * 1000); return 0; }
     if (!have_ledger) refuse("no game: run new first");
     int a[4] = { 0 }; char args[96]; const char *e;
-    if (!strcmp(v, "hop")) { if (argc < 7) die2("hop needs id x y"); for (int i = 0; i < 3; i++) if (!to_int(argv[4 + i], &a[i])) die2("hop arguments must be numbers"); e = do_hop(a[0], a[1], a[2]); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d", a[0], a[1], a[2]); append("HOP", args); }
+    if (!strcmp(v, "hop")) { if (argc < 7) die2("hop needs id x y"); for (int i = 0; i < 3; i++) if (!to_int(argv[4 + i], &a[i])) die2("hop arguments must be numbers"); e = do_hop(a[0], a[1], a[2]); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d", a[0], a[1], led_y(a[2])); append("HOP", args); }
     else if (!strcmp(v, "boop")) { if (argc < 6) die2("boop needs id target"); for (int i = 0; i < 2; i++) if (!to_int(argv[4 + i], &a[i])) die2("boop arguments must be numbers"); int d = 0, l = 0; e = do_boop(a[0], a[1], &d, &l); if (e) refuse(e); snprintf(args, sizeof args, "%d | %d | %d | %d", a[0], a[1], d, l); append("BOOP", args); printf("OK | BOOP | dmg=%d | left=%d%s\n", d, l, l == 0 ? " | NAP" : ""); print_state(); return 0; }
     else if (!strcmp(v, "snack")) { if (argc < 5 || !to_int(argv[4], &a[0])) die2("snack needs an id"); e = do_snack(a[0]); if (e) refuse(e); snprintf(args, sizeof args, "%d", a[0]); append("SNACK", args); }
     else if (!strcmp(v, "end")) { stamp(); e = do_end(); if (e) refuse(e); append_end(); }
