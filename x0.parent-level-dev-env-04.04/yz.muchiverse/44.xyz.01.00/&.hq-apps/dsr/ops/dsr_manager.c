@@ -154,7 +154,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         *title = "RESEARCH REPORT";
         LINE("%s (%s)", c->name, c->tick);
         LINE("Price %s    Book value %s    Price to book %lld%%", money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0);
-        LINE("Price since the game began: %s", money(c->price - c->price_start));
+        if (c->price_start > 0) LINE("Price since the game began: %s", money(c->price - c->price_start));
         LINE("You hold %lld shares worth %s", c->held, money(c->held * c->price));
         LINE("%s", dsr_cheap(d, c) ? "At or below book value." : "Above book value.");
         if (c->kind == 3) LINE("A fund. %s is paid %d.%d%% a year to run it.", c->adviser, c->afee / 10, c->afee % 10);
@@ -793,7 +793,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_ca=%d\nactor=%s\ntarget=%s\n", show, a >= 0 ? d.co[a].tick : "-", c->tick);
     }
     {      /* the reference game's indicator box; the index is our companies' value against the start, as 1000 */
-        long long now = 0, was = 0; for (int i = 0; i < d.n; i++) { now += d.co[i].price * d.co[i].shares; was += d.co[i].price_start * d.co[i].shares; }
+        long long now = 0, was = 0; for (int i = 0; i < d.n; i++) if (d.co[i].price_start > 0) { now += d.co[i].price * d.co[i].shares; was += d.co[i].price_start * d.co[i].shares; }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "sindex=%lld\nprime=%lld.%02lld\nlongb=%lld.%02lld\nshortb=%lld.%02lld\ngdpg=%s%lld.%lld\n", was ? now * 1000 / was : 1000, d.rate / 100, d.rate % 100, dsr_longy(&d) / 100, dsr_longy(&d) % 100, dsr_shorty(&d) / 100, dsr_shorty(&d) % 100, d.growth < 0 ? "-" : "", llabs(d.growth) / 100, llabs(d.growth) % 100 / 10);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_en=%d\nshow_pl=%d\n", !strcmp(d.report, "entity"), !strcmp(d.report, "player"));
