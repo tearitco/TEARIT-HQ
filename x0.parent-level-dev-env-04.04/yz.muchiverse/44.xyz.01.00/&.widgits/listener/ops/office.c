@@ -3,6 +3,7 @@
  * _shared-lib/org_layout.c places it (any depth, any width, wrapped to the window), this file draws it. A new hire, a new style or a new manager needs no change here.
  * A desk whose agent runs on another machine (org.pdl MACHINE rows) wears a small badge, picture and short text; the bottom bar, text only, puts the short text after the name.
  * A desk whose style has a role (org.pdl STYLE last column + ROLE rows) wears that role's small picture in the top right corner; the machine badge keeps the top left.
+ * Behind the desks: a wall of windows with a sky that follows the clock, and a sign over one desk (office_bg.c, data in @.apps/org-chart/office_bg.pdl).
  * Art: a style is a private PNG (<data>/sprites/<name>.png, never copied into the house) or one of the house's RPG Maker tiles under &.widgits/palettes/sprites/rmmv (sprite.csv of r,g,b,a rows). A missing picture is simply not drawn.
  * Included by voice_ear.c. The picture is <data>/sprites/office.raw (rgba, size of the window's canvas as the renderer reports it) + office.receipt.txt, shown by the <canvas> element; the raw stays
  * out of the house because it holds the private art. It is redrawn only when its signature changes: every dot frame while somebody is busy, never while the office is idle. Every write is temp + rename. */
@@ -158,9 +159,11 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
 static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h * 33 + (unsigned char)*s++; return h * 33 + '|'; }
 #include "office_calendar.c"
 #include "office_review.c"
+#include "office_bg.c"
 static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
+    static int band, sign, lay_W, lay_H;      /* the wall of windows and the sign's room above the desks */
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
     of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
@@ -182,20 +185,35 @@ static void office(void) {
     of_calendar_sync(); CcStatus cal; char cal_head[64] = ""; int top = 0;      /* the company calendar strip; no calendar = the office as before */
     if (of_calendar_status(&cal)) { top = OC_H; snprintf(cal_head, sizeof cal_head, "YEAR %d  Q%d  %d/%d%s", cal.year, cal.quarter, cal.count, cal.size, cal.full ? "  FULL" : ""); }
     int rv = of_review_page(); if (rv) working = 0;      /* the reviews page covers the desks */
-    unsigned long h = of_hash(shape, cal_head) * 33 + art + of_review_sig(rv) * 8191UL + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
+    unsigned long bg = ofb_sig(); if (rv) bg = 0;      /* sky phase, fade step, ship move; hidden under the reviews page */
+    shape = shape * 33 + (unsigned long)ob.mt + (unsigned long)ob.sz;
+    unsigned long h = of_hash(shape, cal_head) * 33 + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
     if (h == sig && W == ow && H == oh && access(p, R_OK) == 0) return;
     unsigned char *np = (unsigned char *)realloc(of_px, (size_t)W * H * 4); if (!np) return;
     of_px = np; of_w = W; of_h = H;
-    if (shape != shape_sig || L.W != W || L.H != H - top) { org_layout(&o, side, W, H - top, &L); shape_sig = shape;      /* laid out under the strip, then moved down by it */
-        for (i = 0; i < L.ns; i++) L.seg[i].y += top;
-        for (i = 0; i < L.nd; i++) L.dot[i].y = (short)(L.dot[i].y + top);
-        for (i = 0; i < o.nn; i++) L.box[i].y += top; }      /* the dots frame moves no desk: the layout is kept */
+    if (shape != shape_sig || lay_W != W || lay_H != H - top) {      /* the wall of windows: the tallest one under which the desks still fit, giving up at most one size */
+        int jb = 0; for (i = 0; i < o.nn; i++) if (ob.on && !strcmp(o.n[i].style, ob.sign_style)) jb = 1;
+        sign = jb ? OFB_SIGN_H : 0; band = 0;
+        org_layout(&o, side, W, H - top - sign, &L); int u = L.u, fits = L.fits;
+        static const int tall[4] = { 0, 80, 64, 48 };      /* 0 = the WINDOW row's height */
+        for (i = 0; i < 4 && ob.on; i++) {
+            int b = ofb_band(tall[i] && tall[i] < ob.wh ? tall[i] : ob.wh); if (!b) break;
+            org_layout(&o, side, W, H - top - sign - b, &L); if (L.fits >= fits && L.u * 3 >= u * 2) { band = b; break; }
+        }
+        if (!band) org_layout(&o, side, W, H - top - sign, &L);
+        shape_sig = shape; lay_W = W; lay_H = H - top;
+        int down = top + band + sign;      /* laid out under the strip, the wall and the sign, then moved down by them */
+        for (i = 0; i < L.ns; i++) L.seg[i].y += down;
+        for (i = 0; i < L.nd; i++) L.dot[i].y = (short)(L.dot[i].y + down);
+        for (i = 0; i < o.nn; i++) L.box[i].y += down; }      /* the dots frame moves no desk: the layout is kept */
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
+    ofb_wall(top, band);
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
     for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
     for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &rl[i], &mc[i], o.n[i].parent < 0);
+    if (sign) for (i = 0; i < o.nn; i++) if (!strcmp(o.n[i].style, ob.sign_style)) { ofb_sign(&L.box[i]); break; }
     if (rv) of_review_draw(rv, top);
     if (top) of_calendar_draw(&cal, cal_head);
     char tmp[PL + 96];

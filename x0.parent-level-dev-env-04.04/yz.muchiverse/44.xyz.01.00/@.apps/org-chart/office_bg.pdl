@@ -1,0 +1,31 @@
+# office_bg.pdl - the ORG panel's windows and the sign over a desk. Edit rows; no C changes. No file = the office as before.
+# Art names are folders under &.widgits/palettes/sprites/office_bg (crops of the house's RPG Maker art).
+# WALL | art        WINDOW | width | height | gap | frame art (its blue glass is see-through)
+WALL | wall
+WINDOW | 96 | 96 | 24 | window
+# SKY | from HH:MM | name | sky art | city tint rrggbb | lit windows rrggbb or - | ships (0..number of SHIP rows)
+SKY | 05:00 | dawn   | sky_sunset | 7a5a66 | -      | 0
+SKY | 07:00 | day    | sky_day    | b4c6e0 | -      | 0
+SKY | 17:00 | sunset | sky_sunset | 6a4048 | ffd890 | 1
+SKY | 19:30 | night  | sky_night  | 56668c | ffd070 | 2
+SKY | 23:00 | space  | sky_space  | 262c4c | 8fe8ff | 4
+# FADE | minutes the new sky takes to come in | steps (one redraw per step)
+FADE | 30 | 6
+# DRIFT | seconds between ship moves, 0 = ships stand still (each move redraws the picture once)
+DRIFT | 60
+# SHIP | art | from the top of the glass, percent | px per move (negative = leftwards) | size percent | tint
+SHIP | car_white | 8  | 23  | 90  | 9ab0d0
+SHIP | car_black | 22 | -31 | 100 | 8090b0
+SHIP | car_white | 38 | 41  | 70  | c0a0c8
+SHIP | car_black | 4  | 17  | 80  | 90c0c0
+# CITY | art | x in one stretch of skyline | height, percent of the glass. PERIOD | px the skyline repeats after
+PERIOD | 264
+CITY | shop  | 0   | 46
+CITY | spire | 58  | 92
+CITY | clock | 92  | 74
+CITY | radio | 150 | 64
+CITY | shop  | 170 | 40
+CITY | spire | 236 | 66
+# SIGN | desk style | text | icon art
+SIGN | jb | C.I.A. | icon_cia
+# AT | HH:MM freezes the sky at that time (to look at a phase). No AT row = the real clock.
