@@ -137,6 +137,9 @@ static int dsr_inds(const Dsr *d, char out[12][20], int num[12]) {
         num[k]++; }
     return n;
 }
+/* A list longer than the screen comes in pages: report "sell", then "sellp1", "sellp2". The page, or -1 for another report. */
+static int dsr_paged(const char *r, const char *base) { size_t n = strlen(base); return strncmp(r, base, n) ? -1 : !r[n] ? 0 : r[n] == 'p' && r[n + 1] >= '0' && r[n + 1] <= '9' ? atoi(r + n + 1) : -1; }
+static const char *more_base = ""; static int more_page, more_pages;      /* set by whichever list is longer than the screen */
 static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     const DsrCo *c = &d->co[d->pick]; int n = 0;
 #define LINE(...) do { if (n < 8) snprintf(out[n++], 128, __VA_ARGS__); } while (0)
@@ -290,7 +293,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             if (m->shorted && cnt++ < 7) LINE("You are short %lld %s", m->shorted, m->tick);
         }
         if (!cnt) LINE("No company owns stock or holds a swap yet.");
-        if (n > 7) LINE("And %d more.", n - 7);
+        if (cnt > 7) LINE("And %d more.", cnt - 7);
     } else if (!strcmp(d->report, "mshare")) {
         int used[DSR_MAX] = {0};
         *title = "MARKET SHARE (20% and up)";
@@ -420,7 +423,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
         if (!dsr_anyflt(d)) LINE("No Database Search Parameters have been entered yet.");      /* one line: the tests need the room */
         else LINE("%d of %d companies pass. A press steps a test.", hits, d->n);
-    } else if (!strcmp(d->report, "results")) {
+    } else if (dsr_paged(d->report, "results") >= 0) {
         *title = "DATABASE SEARCH RESULTS";
         int hits = 0; for (int i = 0; i < d->n; i++) hits += dsr_match(d, &d->co[i]);
         LINE("%d of %d pass%s. Press one to select it.", hits, d->n, hits > 8 ? ", first 8 shown" : "");
@@ -528,7 +531,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "repay")) {
         *title = "REPAY LOAN";
         LINE("You owe %s. Cash %s.", money(d->debt), money(d->cash));
-    } else if (!strcmp(d->report, "sell")) {
+    } else if (dsr_paged(d->report, "sell") >= 0) {
         *title = "SELL STOCK: press a company to look at it";
     } else if (!strcmp(d->report, "futures")) {
         *title = "LIST FUTURES CONTRACTS";
@@ -614,7 +617,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
             LINE("Policy reserves %s", money(c->dep));
             LINE("Subprime securities %s", money(c->loan[3]));
         } else LINE("%s is not a bank or an insurer.", c->name);
-    } else if (!strcmp(d->report, "lbuy") || !strcmp(d->report, "lsell") || !strcmp(d->report, "lcall") || !strcmp(d->report, "lfreeze")) {
+    } else if (dsr_paged(d->report, "lbuy") >= 0 || dsr_paged(d->report, "lsell") >= 0 || dsr_paged(d->report, "lcall") >= 0 || dsr_paged(d->report, "lfreeze") >= 0) {
         static char t[96]; snprintf(t, sizeof(t), "%s: %s", d->report[1] == 'b' ? "LOANS OFFERED FOR SALE" : d->report[1] == 's' ? "SELL A BUSINESS LOAN" : d->report[1] == 'c' ? "CALL IN A LOAN (takes 50%)" : "FREEZE OR UNFREEZE", c->tick); *title = t;
         if (c->kind != 1 || !dsr_control(d, c)) LINE("Only a bank you control can do this. %s is not one.", c->tick);
         else LINE("Loans are listed below. None listed means none qualify.");
@@ -692,7 +695,7 @@ static void publish(const char *pkg) {
         }
         {   /* choosing how much: each button says the shares and what they cost */
             static const int pct[6] = {1, 5, 10, 25, 50, 0}; DsrCo *pc = &d.co[d.pick];
-            off += (size_t)snprintf(body + off, sizeof(body) - off, "show_by=%d\nshow_bw=%d\nshow_rp=%d\nshow_ts=%d\n", !strcmp(d.report, "buy"), !strcmp(d.report, "borrow"), !strcmp(d.report, "repay"), !strcmp(d.report, "sell"));
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "show_by=%d\nshow_bw=%d\nshow_rp=%d\nshow_ts=%d\n", !strcmp(d.report, "buy"), !strcmp(d.report, "borrow"), !strcmp(d.report, "repay"), dsr_paged(d.report, "sell") >= 0);
             for (int k = 0; k < 6; k++) { long long q = dsr_buyqty(&d, pc, pct[k]), v = dsr_cost(&d, q, dsr_offerpx(pc, q, d.level)); char name[8];
                 if (pct[k]) snprintf(name, sizeof(name), "%d%%", pct[k]); else snprintf(name, sizeof(name), "Max");
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "by%d=%s: %lld for %s\n", pct[k], name, q, money(v)); }
@@ -702,18 +705,25 @@ static void publish(const char *pkg) {
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "rp%d=%d%%: %s\n", k, k, money(most * k / 100));
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "sl%d=Sell %d%%: %lld\n", k, k, pc->held * k / 100); }
         }
-        int sell = !strcmp(d.report, "sell"), ns = 0;
-        for (int i = 0; sell && i < d.n && ns < 6 && off < sizeof(body) - 256; i++) {
-            const DsrCo *m = &d.co[i]; if (!m->held) continue;
+        more_base = ""; more_page = more_pages = 0;
+        int sell = dsr_paged(d.report, "sell") >= 0, ns = 0, all = 0, pg = sell ? dsr_paged(d.report, "sell") : 0;
+        for (int i = 0; sell && i < d.n; i++) all += d.co[i].held > 0;
+        if (sell && all > 4) { pg %= (all + 3) / 4; more_base = "sell"; more_page = pg; more_pages = (all + 3) / 4; } else pg = 0;
+        for (int i = 0, at = 0; sell && i < d.n && ns < 4 && off < sizeof(body) - 256; i++) {
+            const DsrCo *m = &d.co[i]; if (!m->held || at++ < pg * 4) continue;
             off += (size_t)snprintf(body + off, sizeof(body) - off, "sl_%d_tick=%s\nsl_%d_label=%s%s  %lld shares at %s  %s\n", ns, m->tick, ns, i == d.pick ? "> " : "", m->tick, m->held, money(m->price), pct(m->held * m->price, m->paid));
             ns++;
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sl=%d\nshow_sl=%d\n", ns, sell);
     }
-    {      /* a bank's named loans: the list to buy from, sell, call in or freeze */
-        int mode = !strcmp(d.report, "lbuy") ? 'B' : !strcmp(d.report, "lsell") ? 'S' : !strcmp(d.report, "lcall") ? 'C' : !strcmp(d.report, "lfreeze") ? 'F' : 0, n = 0, me = d.pick;
-        for (int i = 0; mode && c->kind == 1 && dsr_control(&d, c) && i < d.n && n < 6 && off < sizeof(body) - 256; i++) {
-            const DsrCo *m = &d.co[i]; if (m->kind || !m->shares || (mode == 'B' ? m->lby == me : m->lby != me)) continue;
+        {      /* a bank's named loans: the list to buy from, sell, call in or freeze */
+        int mode = 0, pg = 0, n = 0, me = d.pick, all = 0; const char *lbase = NULL;
+        for (int k = 0; k < 4; k++) { static const char *const nm[4] = {"lbuy", "lsell", "lcall", "lfreeze"}; if (dsr_paged(d.report, nm[k]) >= 0) { mode = "BSCF"[k]; lbase = nm[k]; pg = dsr_paged(d.report, nm[k]); } }
+        int can = mode && c->kind == 1 && dsr_control(&d, c);
+        for (int i = 0; can && i < d.n; i++) { const DsrCo *m = &d.co[i]; all += !m->kind && m->shares && (mode == 'B' ? m->lby != me : m->lby == me); }
+        if (all > 5) { pg %= (all + 4) / 5; more_base = lbase; more_page = pg; more_pages = (all + 4) / 5; } else pg = 0;
+        for (int i = 0, at = 0; can && i < d.n && n < 5 && off < sizeof(body) - 256; i++) {
+            const DsrCo *m = &d.co[i]; if (m->kind || !m->shares || (mode == 'B' ? m->lby == me : m->lby != me) || at++ < pg * 5) continue;
             long long amt = mode == 'B' ? dsr_offered(m) : m->lent, r = d.rate + dsr_spread(m); char a[32];
             snprintf(a, sizeof(a), "%s", money(amt));
             off += (size_t)snprintf(body + off, sizeof(body) - off, "ln_%d_act=nl-%c-%s\nln_%d_label=%s  %s  %s  %lld.%02lld%%%s%s\n", n, mode, m->tick, n, m->tick, a, dsr_rating(m), r / 100, r % 100, mode == 'B' ? "  offer " : m->frozen ? "  FROZEN" : "", mode == 'B' ? money(dsr_loanprice(m, amt)) : "");
@@ -721,6 +731,7 @@ static void publish(const char *pkg) {
         }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "n_ln=%d\nshow_bo=%d\n", n, !strcmp(d.report, "other") && c->kind == 1 && dsr_control(&d, c));
     }
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_more=%d\nmore_act=report-%sp%d\nmore_label=More (page %d of %d)\n", more_pages > 1, more_base, more_pages > 1 ? (more_page + 1) % more_pages : 0, more_page + 1, more_pages);
     {      /* Help: the pages in help.pdl. report "help" is the list of topics, "help<N>" is page N */
         int h = !strncmp(d.report, "help", 4), page = h ? atoi(d.report + 4) : 0, np = 0, nt = 0, nl = 0, shown = 0; char ln[200], path[2200], topic[64] = "", title[96] = "HELP: choose a topic", text[6][128];
         snprintf(path, sizeof(path), "%s/help.pdl", pkg); FILE *f = h ? fopen(path, "r") : NULL;
@@ -743,7 +754,7 @@ static void publish(const char *pkg) {
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     {      /* the database search: its eight tests and the companies that pass them */
         static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded", "Next qtr up", "Supply/demand up"};
-        int on = !strcmp(d.report, "search"), res = !strcmp(d.report, "results"), n = 0;
+        int on = !strcmp(d.report, "search"), res = dsr_paged(d.report, "results") >= 0, n = 0;
         for (int k = 0; on && k < DSR_NFLT; k++) { int v = dsr_fltv[k][d.flt[k]]; char t[32];
             if (!v) snprintf(t, sizeof(t), "off");
             else if (k == 4) snprintf(t, sizeof(t), "%d+", v);
@@ -755,7 +766,9 @@ static void publish(const char *pkg) {
             else if (k == 10) snprintf(t, sizeof(t), "%s", dsr_analystname[v]);
             else snprintf(t, sizeof(t), "%d%s", v, k == 1 ? "" : "%");
             off += (size_t)snprintf(body + off, sizeof(body) - off, "f%d=%s: %s\n", k, nm[k], t); }
-        for (int i = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m)) continue;
+        int pg = res ? dsr_paged(d.report, "results") : 0, all = 0; for (int i = 0; res && i < d.n; i++) all += dsr_match(&d, &d.co[i]) != 0;
+        if (all > 8) { pg %= (all + 7) / 8; more_base = "results"; more_page = pg; more_pages = (all + 7) / 8; } else pg = 0;
+        for (int i = 0, at = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m) || at++ < pg * 8) continue;
             off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_tick=%s\ndb_%d_label=%s  %s  %lld%%\n", n, m->tick, n, m->tick, money(m->price), m->book ? m->price * 100 / m->book : 0); n++; }
         for (int k = 0; k < 8; k++) if (k >= n) off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_label=-\ndb_%d_tick=%s\n", k, k, d.co[d.pick].tick);
         off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_mi=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));

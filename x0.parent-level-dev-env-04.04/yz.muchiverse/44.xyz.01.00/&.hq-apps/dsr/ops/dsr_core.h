@@ -519,6 +519,8 @@ static long long dsr_loanrate(const Dsr *d, int k) { return k == 0 ? d->rate : k
 /* a month of a bank's or insurer's profit before subprime busts; cost is underwriting, in hundredths of a percent (insurers) */
 static long long dsr_finincome(const Dsr *d, const DsrCo *c, long long cost) {
     long long e = c->book * c->shares, y = 0;
+    /* insurers charge more when rates fall, as they do in real life, or cheap money eats their net worth down to nothing (OURS; games begun with DEMAND|1) */
+    if (c->kind == 2 && d->dem_on && dsr_longy(d) < 725) cost -= 725 - dsr_longy(d);
     if (c->kind == 1) {
         static const int loss[4] = {100, 300, 50, 500};
         for (int k = 0; k < 4; k++) y += c->loan[k] * (dsr_loanrate(d, k) - loss[k] * (d->growth < 0 ? 2 : 1)) / 10000;
@@ -1531,7 +1533,7 @@ static int dsr_load(const char *pkg, Dsr *d) {
         if (sscanf(ln, "SIZE|%lld", &qty) == 1) { d->next_n = qty > 0 && qty < d->all ? (int)qty : d->all; snprintf(d->last, sizeof(d->last), "Next new game starts with %d.", d->next_n); continue; }
         if (sscanf(ln, "EVENTS|%lld", &qty) == 1) { d->ev_on = qty == 1 && d->ev_ok; continue; }
         if (sscanf(ln, "DEMAND|%lld", &qty) == 1) { d->dem_on = qty == 1 && !d->dem_no; continue; }
-        if (!strncmp(ln, "NEW", 3)) { qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (!strncmp(ln, "NEW", 3)) { d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base);      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         { char un[16]; int em, pp = 0, rp = 0; if (sscanf(ln, "ECON|%d|%15[^|\r\n]|%d|%d", &em, un, &pp, &rp) >= 2) { d->econ_next = em == 1; d->pop_next = pp; d->res_next = rp; snprintf(d->uni_next, sizeof(d->uni_next), "%s", un); snprintf(d->last, sizeof(d->last), "Next new game: %s.", d->econ_next ? "Custom" : "Classic"); continue; } }
         if (!strncmp(ln, "HEDGE|", 6)) { d->hauto = ln[6] == '1'; dsr_hauto(d); continue; }      /* written by New Game; older ledgers have none and replay as they did */
         if (wb_row(&d->w, ln)) continue;

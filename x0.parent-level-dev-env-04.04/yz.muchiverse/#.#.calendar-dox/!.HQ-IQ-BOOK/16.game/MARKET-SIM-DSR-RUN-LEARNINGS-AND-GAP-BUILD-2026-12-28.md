@@ -33,9 +33,9 @@ Turn events off with EVENTS | 0 and bids with BIDS | 0 in companies.pdl.
 - Demand and capacity built (later the same day); still no marketing or capacity columns.
 - Tender premium is 5 to 15% by size (the help file's range), not the flat 15% seen in one play.
 - The old `buy` verb and a company's own buy order can still take more than 5% without a tender.
-- Lists still cut off: search results 8, loan list 6, Sell Stock list 6, rankings 8.
-- A company's book value can stick at 0.01 (mostly insurers, at low rates).
-- New Game does not clear old headlines.
+- Rankings show the top eight. (Sell Stock, loan and search lists now have a More button.)
+- A company can still reach a book value of 0.01 with no bankruptcy for it. Insurers now raise premiums as rates fall (games with DEMAND|1), which removes the commonest cause seen.
+- (Fixed: New Game now clears old headlines.)
 
 ## Later the same day (2026-12-28)
 
