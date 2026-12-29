@@ -8,6 +8,9 @@ CASE    | level
 SCRATCH |
 COPY | @.apps/tmojio/ops/tmojio.c | t.c
 COPY | @.apps/tmojio/rules.pdl | r.pdl
+# the sections below were hand-computed with a one-turn nap, so they say so themselves; the shipped number is checked by itself (tmojio_rules section I)
+RUN | sh | -c | sed 's/^RULE \p nap \p .*/RULE \p nap \p 1/' r.pdl > r.tmp && mv r.tmp r.pdl && grep '^RULE \p nap ' r.pdl
+EXPECT_OUT | RULE \p nap \p 1 | this-case-pins-nap-1
 WRITE | map.txt | .......\n.......\n.......\nW.W.W.W\n.......\n.......\n.......\n
 WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n1 4 255 140 40 Monster 7 8 1\n6 6 255 140 40 Monster 5 8 1\n
 RUN | sh | -c | for d in b bh bo; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/tactics && cp map.txt start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/; done; grep -v clock_ r.pdl > base.pdl; { cat base.pdl; printf 'RULE \p hearts \p 9\nRULE \p actions \p 6\nRULE \p buddy_noise \p 0\n'; } > b/rules.pdl; { cat b/rules.pdl; echo 'RULE \p hearts \p 1'; } > bh/rules.pdl; grep -v -e xp_ -e level_ b/rules.pdl > bo/rules.pdl; grep -c -e xp_ -e level_ b/rules.pdl bo/rules.pdl \p tr '\n' ' '

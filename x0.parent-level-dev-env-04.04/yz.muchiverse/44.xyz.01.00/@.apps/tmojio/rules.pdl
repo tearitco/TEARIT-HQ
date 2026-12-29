@@ -2,7 +2,8 @@
 RULE | hearts | 3
 RULE | actions | 2
 RULE | hop | 2
-RULE | nap | 1
+# NAP (2026-12-28): how many of its own side's turns a Tmoji at 0 hearts stays asleep; it wakes with 1 heart at the start of the next one. A match keeps the number it started with.
+RULE | nap | 2
 RULE | buddy_aggr | 6
 RULE | buddy_greed | 3
 RULE | buddy_noise | 2

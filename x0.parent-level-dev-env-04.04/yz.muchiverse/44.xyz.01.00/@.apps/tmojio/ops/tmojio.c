@@ -15,7 +15,7 @@
  * Nothing is stored but the ledger (no ghost data): every verb replays it, validates ONE new row with the same function the replay uses, appends it.
  *   Ledger rows: KIND | seq | args   NEW seed / HOP id x y / BOOP id target dmg left / SNACK id / END.  Right after NEW comes the match block, NUM / MAP / TMOJI (see write_block): the numbers, map and start squares of THAT match.  A row that breaks a rule on replay refuses the whole ledger (exit 3). NEWB = NEW on a page whose blue side starts at the bottom (see load_board).
  * Exit: 0 ok, 2 bad usage or data file, 3 a refused move or a refused ledger (the reason is on stdout as `REFUSED | reason`).
- * Roles by sprite index: 0 flame, 1 leaf, 2 splash, 3 helper (flame beats leaf beats splash beats flame; the helper is neutral). Napping lasts one round.
+ * Roles by sprite index: 0 flame, 1 leaf, 2 splash, 3 helper (flame beats leaf beats splash beats flame; the helper is neutral). A napper sleeps through RULE nap of its own side's turns (2) and wakes at the start of the next.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o tmojio tmojio.c */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -50,7 +50,7 @@ static long long ck_remaining(int side, long long t) {
 }
 /* the stamp a live row carries: absolute ms rounded to a tenth of a second, 0 when there is no clock */
 static void stamp(void) { ck_row_t = (R_ck_mode && ck_base) ? ck_base + (now_ms() - ck_base) / 100 * 100 : 0; }
-static int R_hearts = 3, R_actions = 2, R_hop = 2, R_nap = 1, R_aggr = 6, R_greed = 3, R_noise = 2;
+static int R_hearts = 3, R_actions = 2, R_hop = 2, R_nap = 2, R_aggr = 6, R_greed = 3, R_noise = 2;
 /* LEVELS (2026-12-28): experience and level are DERIVED by replaying BOOP rows, never stored. R_lv = the RULE rows of today (xp_boop xp_nap level_xp level_max level_heart, a missing row = 0); M_lv = the numbers of THIS match, read back from its NEW row, so editing rules.pdl never changes a saved match. A NEW row without them (an older ledger) has levels off. */
 enum { XP_BOOP, XP_NAP, LV_XP, LV_MAX, LV_HEART, NLV };
 static const char *LV_NAME[NLV] = { "xp_boop", "xp_nap", "level_xp", "level_max", "level_heart" };

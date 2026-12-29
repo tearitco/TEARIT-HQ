@@ -8,6 +8,9 @@ CASE    | rules
 SCRATCH |
 COPY | @.apps/tmojio/ops/tmojio.c | t.c
 COPY | @.apps/tmojio/rules.pdl | r.pdl
+# the sections below were hand-computed with a one-turn nap, so they say so themselves; the shipped number is checked by itself (tmojio_rules section I)
+RUN | sh | -c | sed 's/^RULE \p nap \p .*/RULE \p nap \p 1/' r.pdl > r.tmp && mv r.tmp r.pdl && grep '^RULE \p nap ' r.pdl
+EXPECT_OUT | RULE \p nap \p 1 | this-case-pins-nap-1
 RUN | sh | -c | grep -v clock_ r.pdl > r.tmp && mv r.tmp r.pdl && grep -c clock r.pdl
 EXPECT_OUT | 0 | the-live-rules-copy-has-its-clock-rows-stripped-so-every-section-but-H-tests-the-rules-independent-of-the-clock-setting
 COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
@@ -154,3 +157,23 @@ RUN | sh | -c | grep -c 'clock_mode' r.pdl \p tr '\n' ' '
 EXPECT_OUT | 0 | the-shipped-rules-copy-used-above-is-unchanged-by-this-case
 RUN | sh | -c | rm -rf gN && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gN new 7 > /dev/null && TMOJIO_NOW_MS=1767000301000 ./t.bin bc gN clock
 EXPECT_OUT | blue_ms=0 \p orange_ms=300000 | an-overdue-clock-prints-0-and-only-no-clock-prints-minus-1-hand-value-300000-minus-301000-is-negative-so-0
+# ---- I: the SHIPPED nap (RULE nap 2), on an untouched copy of the book's rules.pdl. HAND VALUES: 0 hearts gives nap 3; each start of orange's turn counts one down, so orange sleeps through two of its turns and wakes with 1 heart at the start of the third. With a shipped nap of 1 the leaf would already be awake at the second. ----
+COPY | @.apps/tmojio/rules.pdl | s/rules.pdl
+RUN | sh | -c | for d in s s0; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/tactics && cp b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/; done; grep -v "^RULE \p nap " s/rules.pdl > s0/rules.pdl; grep -c "^RULE \p nap " s0/rules.pdl; true
+EXPECT_OUT | 0 | the-second-copy-has-no-nap-row
+RUN | sh | -c | ./t.bin s gS new 7 >/dev/null; ./t.bin s gS boop 0 2 >/dev/null; ./t.bin s gS boop 0 2
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 3 \p leaf | shipped-a-knock-out-starts-the-nap-at-3
+RUN | sh | -c | ./t.bin s gS end
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | shipped-first-orange-turn-asleep
+RUN | sh | -c | ./t.bin s gS boop 2 0
+EXPECT_OUT | that Tmoji is napping | NEGATIVE-shipped-cannot-act-on-the-first-turn
+RUN | sh | -c | ./t.bin s gS end >/dev/null; ./t.bin s gS end
+EXPECT_OUT | round=2 \p turn=orange | shipped-the-second-orange-turn
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 1 \p leaf | shipped-still-asleep-on-the-second-turn
+RUN | sh | -c | ./t.bin s gS boop 2 0
+EXPECT_OUT | that Tmoji is napping | NEGATIVE-shipped-cannot-act-on-the-second-turn
+RUN | sh | -c | ./t.bin s gS end >/dev/null; ./t.bin s gS end
+EXPECT_OUT | round=3 \p turn=orange | shipped-the-third-orange-turn
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 1 \p 0 \p leaf | shipped-wakes-with-one-heart-on-the-third-turn
+RUN | sh | -c | ./t.bin s0 gS0 new 7 >/dev/null; ./t.bin s0 gS0 boop 0 2 >/dev/null; ./t.bin s0 gS0 boop 0 2
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 3 \p leaf | a-book-with-no-nap-row-gets-the-same-built-in-2
