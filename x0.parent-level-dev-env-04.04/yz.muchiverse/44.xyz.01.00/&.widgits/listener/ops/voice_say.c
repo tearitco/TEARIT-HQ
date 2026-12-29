@@ -126,7 +126,11 @@ static void say_row(const char *dd, const char *text) {      /* --as opus: one r
     if (hl >= 0) close(hl);
 }
 static void chime(const char *dd, const char *player, const char *name) { char p[PL]; p[0] = 0; if (g_as) { snprintf(p, sizeof p, "%.4000s/cue_%s_%.20s.wav", dd, name, g_as); if (access(p, R_OK) != 0) p[0] = 0; }   /* a speaker may have its own cue (JB: zurg, a robot beep) */
-    if (!p[0]) snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name); if (access(p, R_OK) != 0) return; char *a[] = { (char *)player, p, NULL }; run_to(NULL, a); }
+    if (!p[0]) snprintf(p, sizeof p, "%.4000s/cue_%s.wav", dd, name);
+    if (access(p, R_OK) != 0) return;
+    char *a[] = { (char *)player, p, NULL };
+    run_to(NULL, a);
+}
 /* --fast (2026-12-28, owner: "I expect feedback faster than this"): one copy of this program per sentence makes its sound at the same time (--out), and they are played in order, so the first words come after the first SENTENCE is made, not after the
  * whole text. The sounds are made BEFORE the speaker lock is taken and the lock is waited for (up to 90 s), so a second voice can get ready while the first is still talking. */
 #define PARTS 4   /* 2026-12-29: 8 sentences made at once starved the voice server: long answers had silent holes and seemed cut off */
