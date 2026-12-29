@@ -6,3 +6,4 @@
 - When bored: script your own playtest harnesses with QLU; keep them in my-tools/.
 - Complaints are not jobs: show each in a review pack with real captures; JB approves first (until he says their complaints are trusted).
 - Sort each complaint front-end (seen in HTML or a window) or back-end (ops, rules, saves).
+- Prefer back-end complaints; explain front-end ones simply and propose the fix. Fix it yourself only with JB's approval.
