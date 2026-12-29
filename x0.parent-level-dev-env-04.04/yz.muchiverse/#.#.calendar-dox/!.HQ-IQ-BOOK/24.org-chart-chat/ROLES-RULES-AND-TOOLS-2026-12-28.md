@@ -43,6 +43,10 @@ Each hires a desk, marks it busy, and writes `NOTES.md`. CLI HQ is optional: it 
 - A picture "taken" is not proof JB saw it: give the path or open it on his screen.
 - A commit by file path re-adds a file you just untracked (cookie file): commit the index for removals.
 
+## Cheat sheets per role
+`cheatsheets/ALL.md` plus one per role. The launchers put them in every worker folder as `ROLE.md`, also on the Mac and the jb desktop, so a remote
+terminal gets the same rules. House skills in `.claude/skills/` load by themselves only for sessions started inside the repo.
+
 ## Open
 Dump keys (`'`, F8) to `~/Desktop/p` in house windows; turn box inside the Tmojio board (installed, not yet seen on a Tmojio page); clown on the
 Windows machine (see skill `windows-machine-access`); Mac build of the house (runs partly, see the port worker's notes); harness case for the chart.
