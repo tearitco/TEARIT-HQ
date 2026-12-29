@@ -1,0 +1,14 @@
+# fetch (2026-12-29): the cat helper's file finder; it must never offer a secret-looking file.
+RESULTS | ../results/fetch.txt
+CASE    | fetch
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/fetch_op.c | fetch_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | f.bin | fetch_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | mkdir -p r/sub r/xyzfs && touch r/maxine-video.mp4 r/sub/other.txt r/xyzfs/maxine.txt r/maxine-recovery-codes.txt
+RUN | ./f.bin | maxine | video | -- | r
+EXPECT_OUT | r/maxine-video.mp4 | the-named-file-is-found
+EXPECT_OUT_LACKS | recovery | NEGATIVE-a-secret-looking-file-is-never-offered
+EXPECT_OUT_LACKS | xyzfs | NEGATIVE-user-data-is-never-searched
+RUN | ./f.bin | zebra | -- | r
+EXPECT_EXIT | 1 | nothing-found-says-so
