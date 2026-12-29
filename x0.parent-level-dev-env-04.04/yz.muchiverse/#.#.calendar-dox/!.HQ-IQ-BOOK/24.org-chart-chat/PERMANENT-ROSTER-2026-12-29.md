@@ -30,3 +30,6 @@ Permanent bots are never killed: they are compacted, remembered (notes and roste
 
 ## The box (JB)
 A dismissed bot is boxed, not thrown away: keep its notes, training rows, learned weights and scores in `boxed/<name>-<date>/`, with one line on what it learned. A replacement starts from that box, not from nothing.
+
+## Quarterly presentation (JB)
+When a quarter closes, make one presentation of every division's work in the house presentation style (HQ-IQ-BOOK presentations doc): real pictures, real numbers, failures included. JB does any posting. Owner of the job: Lucky.
