@@ -19,3 +19,5 @@ Do not monitor over a lead. Trust it and relay its reports.
 - Check a team is really running before saying it works; a launch log and a process, not hope.
 - Spoken words are not approval; deletions, publishing and new permissions need typed words.
 - Delegate off the laptop; keep reports spoken and short.
+- Playtester complaints reach game lead only after JB watched the video and typed yes.
+- Before launching anything on the laptop: launch_cost_op check; put heavy work on jb or the Mac; watch loops block with file_wait_op, never poll.

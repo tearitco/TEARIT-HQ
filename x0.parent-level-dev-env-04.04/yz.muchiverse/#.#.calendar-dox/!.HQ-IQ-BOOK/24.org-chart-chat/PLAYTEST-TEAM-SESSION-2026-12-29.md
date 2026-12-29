@@ -49,3 +49,9 @@ A complaint is never left unanswered. If game-lead is busy, QLU replies with a w
 
 ## Boredom loops
 Rahweh, Maxine, QLU and the clown are never idle: each loops on their own (one minute between rounds) and finds something new to do. With nothing else on, Rahweh and QLU build Rahweh's own playtest harnesses (FSM/AI testing tools: pal, case files, C ops).
+
+## Complaints: JB approves before anyone works on them (2026-12-29)
+1. A playtester files the complaint and makes a review pack (`review/<name>/`: real captures, `say.txt`, `info.txt`). No capture, no pack.
+2. The video maker renders it with their own voice (voice on the Mac, encoding on jb) into `~/Desktop/p/playtest-review/`.
+3. JB watches it. Only a typed yes puts the item into the game lead's `PLAYTEST-APPROVED.md`. Nothing else from a playtester is work.
+4. If their complaints keep proving valid, JB may drop the video step. That has not happened yet: keep it until he says so.

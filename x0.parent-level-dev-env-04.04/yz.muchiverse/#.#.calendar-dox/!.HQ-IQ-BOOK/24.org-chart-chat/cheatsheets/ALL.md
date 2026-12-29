@@ -19,3 +19,8 @@
 - This file is shared by everyone. `<your name>.md` beside it is yours. Read both.
 - Keep `SKILLS.md` in your own folder: how you did something so it can be redone. Short lines, only what worked, with where the proof is.
 - Good for everyone? Write `LESSON (shared):` and one line. It gets merged here or into your sheet.
+
+## Lean CPU (JB, 2026-12-29: house software must be light; this laptop exists to show the flaw)
+- Wait by blocking (`file_wait_op`, poll on an event), never by a polling loop. Redraw only when something changed; no decorative animation that rewrites a picture.
+- Before a launch: `launch_cost_op <house>/#.desktop/launch_costs.txt check <name>`; a new program gets `measure`d on its first run.
+- Measure with `house_cpu_op`; a number you did not measure is a guess.

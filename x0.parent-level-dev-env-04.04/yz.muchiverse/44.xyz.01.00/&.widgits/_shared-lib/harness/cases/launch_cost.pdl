@@ -1,0 +1,17 @@
+# launch_cost (2026-12-29): know a launch's cost before doing it. Sample is replaced by LAUNCH_BUSY / LAUNCH_CORES so the verdicts are hand values.
+RESULTS | ../results/launch_cost.txt
+CASE    | cost
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/launch_cost_op.c | launch_cost_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | l.bin | launch_cost_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | LAUNCH_BUSY=10 ./l.bin c.txt check ear
+EXPECT_EXIT | 3 | never-measured-says-so
+RUN | sh | -c | printf 'ear!80.0!8!1\near!40.0!8!2\n' > i.txt; tr '!' '\174' < i.txt > c.txt; LAUNCH_BUSY=50 LAUNCH_CORES=8 ./l.bin c.txt check ear 60
+EXPECT_EXIT | 0 | latest-row-wins-and-50-plus-5-fits-60
+RUN | sh | -c | LAUNCH_BUSY=58 LAUNCH_CORES=8 ./l.bin c.txt check ear 60
+EXPECT_EXIT | 75 | NEGATIVE-58-plus-5-is-refused
+RUN | sh | -c | timeout 8 tail -f /dev/null & p=$!; ./l.bin c.txt measure idle $p 2 && grep -c '^idle' c.txt
+EXPECT_EXIT | 0 | measure-writes-a-row-for-a-real-process
+RUN | sh | -c | ./l.bin c.txt measure gone 999999 1
+EXPECT_EXIT | 1 | a-process-that-is-not-there-records-nothing
