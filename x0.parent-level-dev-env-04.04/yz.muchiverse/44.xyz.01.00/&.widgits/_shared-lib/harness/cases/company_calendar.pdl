@@ -1,0 +1,86 @@
+# company_calendar (2026-12-28): the company calendar. Scratch house $T/h, scratch calendar folder $T/cal. Quarters of 3 delivered items. HAND numbers below.
+RESULTS | ../results/company_calendar.txt
+ENV | LC_ALL | C
+ENV | TZ | UTC
+CASE | calendar
+SCRATCH |
+MKDIR | h/#.desktop
+MKDIR | h/&.hq-apps/proc-mon/state
+MKDIR | h/results
+MKDIR | workers/alpha
+MKDIR | workers/beta
+COPY | @.apps/company-calendar/ops/cal_op.c | h/@.apps/company-calendar/ops/cal_op.c
+COPY | &.widgits/_shared-lib/company_calendar.c | h/&.widgits/_shared-lib/company_calendar.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/cal_op | $T/h/@.apps/company-calendar/ops/cal_op.c
+EXPECT_EXIT | 0 | compiles-without-a-warning
+WRITE | h/@.apps/company-calendar/calendar.pdl | QUARTER \p size \p 3\nYEAR \p quarters \p 4\nCAP \p bytes \p 4096\nCOUNT \p delivered\nKIND \p delivered \p Items delivered\nSOURCE \p workers \p ../workers \p NOTES*.md \p 3 \p 0\nSOURCE \p verdict \p results\nSOURCE \p guard \p &.hq-apps/proc-mon/state/cpu_guard.log\n
+# HAND: alpha is finished (3 lines), beta has 1 line (not a result). One harness verdict 5 passed 1 failed. One KILLED row and one row that is not an incident.
+WRITE | workers/alpha/TASK.md | # Build the popup\n
+WRITE | workers/alpha/NOTES.md | did one\ndid two\ndid three\n
+WRITE | workers/beta/TASK.md | # Still going\n
+WRITE | workers/beta/NOTES.md | started\n
+WRITE | h/results/demo.txt.verdict.txt | VERDICT\pPASS\ppassed=5\pfailed=1\pcases=x\n
+WRITE | h/&.hq-apps/proc-mon/state/cpu_guard.log | 2030-01-01 10:00:00 \p KILLED \p chrome first: 2 ended\n2030-01-01 10:00:01 \p CALM \p back to 1%\n
+RUN | $T/cal_op | --house | $T/h | status
+EXPECT_EXIT | 3 | NEGATIVE-no-calendar-folder-yet
+RUN | $T/cal_op | --house | $T/h | init | $T/cal
+EXPECT_EXIT | 0 | the-folder-is-named
+RUN | $T/cal_op | --house | $T/h | sync
+EXPECT_EXIT | 3 | NEGATIVE-no-sync-before-the-first-fill
+RUN | $T/cal_op | --house | $T/h | backfill | 1
+EXPECT_EXIT | 0 | first-fill
+RUN | $T/cal_op | --house | $T/h | status
+EXPECT_OUT_IS | YEAR 1  Q2  0/3 | HAND-the-first-day-is-Q1-and-it-is-closed
+EXPECT_HAS | cal/Y1-Q1/report.md | (backfilled) | HAND-labelled-backfilled
+EXPECT_HAS | cal/Y1-Q1/report.md | \p Items delivered \p 1 \p | HAND-alpha-only
+EXPECT_HAS | cal/Y1-Q1/report.md | \p Tests passed \p 5 \p | HAND-tests-passed
+EXPECT_HAS | cal/Y1-Q1/report.md | \p Tests failed \p 1 \p | HAND-tests-failed
+EXPECT_HAS | cal/Y1-Q1/report.md | \p hire \p 2 \p | HAND-two-workers-hired
+EXPECT_HAS | cal/Y1-Q1/report.md | \p incident \p 1 \p | HAND-one-guard-kill,-CALM-is-not-one
+EXPECT_LACKS | cal/Y1-Q1/report.md | Still going | NEGATIVE-an-unfinished-worker-is-not-delivered
+RUN | $T/cal_op | --house | $T/h | backfill | 1
+EXPECT_EXIT | 3 | NEGATIVE-no-second-first-fill
+RUN | $T/cal_op | --house | $T/h | sync
+EXPECT_EXIT | 0 | sync
+RUN | grep | -c | . | $T/cal/events.pdl
+EXPECT_OUT_IS | 7 | HAND-start,-2-hires,-1-delivery,-1-test,-1-incident,-close;-nothing-taken-twice
+RUN | $T/cal_op | --house | $T/h | record | delivered | one | First thing
+RUN | $T/cal_op | --house | $T/h | record | delivered | two | Second thing
+RUN | $T/cal_op | --house | $T/h | status
+EXPECT_OUT_IS | YEAR 1  Q2  2/3 | HAND-two-of-three
+EXPECT_EXISTS | cal/Y1-Q2/so-far.md | the-open-quarter-has-a-so-far-page
+RUN | $T/cal_op | --house | $T/h | record | delivered | two | Again
+EXPECT_EXIT | 3 | NEGATIVE-the-same-item-does-not-count-twice
+# a worker finishes while the calendar runs: the third item closes the quarter
+WRITE | workers/beta/NOTES.md | started\nbuilt\nchecked\n
+RUN | $T/cal_op | --house | $T/h | sync
+RUN | $T/cal_op | --house | $T/h | status
+EXPECT_OUT_IS | YEAR 1  Q3  0/3 | HAND-the-third-closes-Q2
+EXPECT_HAS | cal/Y1-Q2/report.md | - beta: Still going | the-report-names-what-was-delivered
+EXPECT_NOFILE | cal/Y1-Q2/so-far.md | NEGATIVE-the-so-far-page-is-gone-once-closed
+RUN | $T/cal_op | --house | $T/h | close | nothing more this quarter
+RUN | $T/cal_op | --house | $T/h | close | nor this one
+RUN | $T/cal_op | --house | $T/h | status
+EXPECT_OUT_IS | YEAR 2  Q1  0/3 | HAND-four-quarters-make-a-year
+EXPECT_HAS | cal/INDEX.md | Y1-Q4/report.md | index-lists-the-quarters
+RUN | sh | -c | cp $T/cal/events.pdl $T/before; for i in $(seq 1 90); do $T/cal_op --house $T/h record hire x$i "a long enough line of words to fill the ledger up quickly" 2>/dev/null \p\p break; done; $T/cal_op --house $T/h record hire last x 2>/dev/null; echo $?; wc -c < $T/cal/events.pdl > $T/size
+EXPECT_OUT_IS | 4 | NEGATIVE-a-full-ledger-is-refused
+RUN | sh | -c | test $(cat $T/size) -le 4096 && head -c $(wc -c < $T/before) $T/cal/events.pdl \p cmp - $T/before
+EXPECT_EXIT | 0 | HAND-capped,-and-old-rows-are-never-rewritten
+CASE | picture
+# the real ear draws the office for a scratch house: with a calendar the strip's line (rgb c9b28a) is at row 44 of a 700 wide picture; without one it is not.
+SCRATCH |
+MKDIR | h/&.widgits/listener/ops/+x
+MKDIR | h/#.desktop
+MKDIR | data
+MKDIR | cal
+RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | the-ear-compiles
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1.5 | $T/quiet.wav
+WRITE | run.sh | "$T/h/&.widgits/listener/ops/+x/voice_ear.+x" run --file $T/quiet.wav --data $T/data --ui $T/ui.txt --hear /bin/true\nod -An -tx1 -j $((44*700*4)) -N4 $T/data/sprites/office.raw\n
+RUN | sh | $T/run.sh
+EXPECT_OUT_LACKS | c9 b2 8a | NEGATIVE-no-calendar,-no-strip
+WRITE | cal/events.pdl | 1\pstart\pstart\pb\p1\p0\ps\n
+WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n
+RUN | sh | $T/run.sh
+EXPECT_OUT | c9 b2 8a ff | HAND-the-strip-is-drawn-inside-the-board

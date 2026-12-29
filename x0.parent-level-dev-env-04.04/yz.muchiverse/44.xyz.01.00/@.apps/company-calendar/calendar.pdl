@@ -1,0 +1,22 @@
+# calendar.pdl - the company calendar's numbers and where its events come from. Edit rows here; no C changes.
+# A quarter closes after QUARTER size items of the COUNT kind. Changing size re-derives every quarter (reports already written keep their old numbers until `cal_op report`).
+QUARTER | size | 10
+YEAR | quarters | 4
+CAP | bytes | 2097152
+COUNT | delivered
+# KIND | kind | words used in a report
+KIND | delivered | Items delivered
+KIND | hire | Workers hired
+KIND | commit | Commits
+KIND | test | Tests
+KIND | incident | Incidents (CPU guard kills)
+# SOURCE rows are read by `cal_op sync`; each event is taken once (by its ref).
+#   workers | folder relative to the calendar folder | result files (globs, comma separated) | at least N lines | untouched for N seconds (a worker still writing is not finished)
+SOURCE | workers | ../workers | NOTES*.md,REPORT*.md,OPTIONS.md,DONE.md,PROGRESS.md | 5 | 900
+#   git | - (commits of the repository the house is in)
+SOURCE | git | -
+#   verdict | folder relative to the house (harness verdict files)
+SOURCE | verdict | &.widgits/_shared-lib/harness/results
+#   guard | log file relative to the house; a row "time | KILLED | what" is an incident
+SOURCE | guard | &.hq-apps/proc-mon/state/cpu_guard.log.1
+SOURCE | guard | &.hq-apps/proc-mon/state/cpu_guard.log

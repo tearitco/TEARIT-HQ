@@ -8,6 +8,7 @@
  * out of the house because it holds the private art. It is redrawn only when its signature changes: every dot frame while somebody is busy, never while the office is idle. Every write is temp + rename. */
 #include "../../_shared-lib/org_state.c"
 #include "../../_shared-lib/org_layout.c"
+#include "../../_shared-lib/company_calendar.c"
 typedef struct { uint8_t p[64 * 64 * 4]; int n, res; } Tile;
 #define OF_ART "&.widgits/palettes/sprites"
 static unsigned char *of_px; static int of_w, of_h;
@@ -54,14 +55,14 @@ static void of_blit(const char *rel, int x, int y, int w, int h) {      /* a hou
 }
 /* 5x7 capitals, one byte per row, bit 4 = left. Lower case is drawn as capitals; anything else unknown as '?'. */
 static void of_glyph(int c, int x, int y, int s, unsigned rgb) {
-    static const char set[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-_.'?()+&";
+    static const char set[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-_.'?()+&/";
     static const unsigned char g[][7] = {
         {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},{30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},{14,17,16,23,17,17,15},{17,17,17,31,17,17,17},
         {14,4,4,4,4,4,14},{7,2,2,2,2,18,12},{17,18,20,24,20,18,17},{16,16,16,16,16,16,31},{17,27,21,21,17,17,17},{17,25,21,19,17,17,17},{14,17,17,17,17,17,14},{30,17,17,30,16,16,16},
         {14,17,17,17,21,18,13},{30,17,17,30,20,18,17},{15,16,16,14,1,1,30},{31,4,4,4,4,4,4},{17,17,17,17,17,17,14},{17,17,17,17,17,10,4},{17,17,17,21,21,27,17},{17,17,10,4,10,17,17},
         {17,17,10,4,4,4,4},{31,1,2,4,8,16,31},
         {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},
-        {0,21,14,31,14,21,0},{0,0,0,31,0,0,0},{0,0,0,0,0,0,31},{0,0,0,0,0,12,12},{4,4,8,0,0,0,0},{14,17,1,2,4,0,4},{2,4,8,8,8,4,2},{8,4,2,2,2,4,8},{0,4,4,31,4,4,0},{12,18,20,8,21,18,13} };
+        {0,21,14,31,14,21,0},{0,0,0,31,0,0,0},{0,0,0,0,0,0,31},{0,0,0,0,0,12,12},{4,4,8,0,0,0,0},{14,17,1,2,4,0,4},{2,4,8,8,8,4,2},{8,4,2,2,2,4,8},{0,4,4,31,4,4,0},{12,18,20,8,21,18,13},{1,1,2,4,8,16,16} };
     if (c == ' ') return;
     const char *q = strchr(set, c >= 'a' && c <= 'z' ? c - 32 : c); if (!q || !c) q = strchr(set, '?');
     for (int r = 0; r < 7; r++) for (int b = 0; b < 5; b++) if (g[q - set][r] & (16 >> b)) of_rect(x + b * s, y + r * s, s, s, rgb);
@@ -144,6 +145,7 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
 }
 #define OF_LINE 0xc9b28a
 static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h * 33 + (unsigned char)*s++; return h * 33 + '|'; }
+#include "office_calendar.c"
 static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
@@ -164,17 +166,23 @@ static void office(void) {
         if (st[i].art[0] == '@') { struct stat s; snprintf(p, sizeof p, "%s/sprites/%s.png", g_data, st[i].art + 1); art = art * 1000003UL + (stat(p, &s) ? 0UL : (unsigned long)s.st_mtime * 31 + (unsigned long)s.st_size + 1); }
     }
     for (i = 0; i < o.nl; i++) shape = of_hash(of_hash(shape, o.l[i].from), o.l[i].to);
-    unsigned long h = shape * 33 + art + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
+    of_calendar_sync(); CcStatus cal; char cal_head[64] = ""; int top = 0;      /* the company calendar strip; no calendar = the office as before */
+    if (of_calendar_status(&cal)) { top = OC_H; snprintf(cal_head, sizeof cal_head, "YEAR %d  Q%d  %d/%d%s", cal.year, cal.quarter, cal.count, cal.size, cal.full ? "  FULL" : ""); }
+    unsigned long h = of_hash(shape, cal_head) * 33 + art + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
     if (h == sig && W == ow && H == oh && access(p, R_OK) == 0) return;
     unsigned char *np = (unsigned char *)realloc(of_px, (size_t)W * H * 4); if (!np) return;
     of_px = np; of_w = W; of_h = H;
-    if (shape != shape_sig || L.W != W || L.H != H) { org_layout(&o, side, W, H, &L); shape_sig = shape; }      /* the dots frame moves no desk: the layout is kept */
+    if (shape != shape_sig || L.W != W || L.H != H - top) { org_layout(&o, side, W, H - top, &L); shape_sig = shape;      /* laid out under the strip, then moved down by it */
+        for (i = 0; i < L.ns; i++) L.seg[i].y += top;
+        for (i = 0; i < L.nd; i++) L.dot[i].y = (short)(L.dot[i].y + top);
+        for (i = 0; i < o.nn; i++) L.box[i].y += top; }      /* the dots frame moves no desk: the layout is kept */
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
     for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
     for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &rl[i], &mc[i], o.n[i].parent < 0);
+    if (top) of_calendar_draw(&cal, cal_head);
     char tmp[PL + 96];
     snprintf(tmp, sizeof tmp, "%s/sprites/office.receipt.t", g_data); f = fopen(tmp, "w"); if (!f) return;
     fprintf(f, "frame_w=%d\nframe_h=%d\n", W, H); fclose(f);

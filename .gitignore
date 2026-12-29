@@ -251,3 +251,4 @@ x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/simple-machines/
 
 # browser cookies: never in the repo (removed 2026-12-28)
 **/nb_curl_cookies.txt
+**/#.desktop/company_calendar_dir.txt
