@@ -43,3 +43,6 @@ At each company quarter close: a **cover image** and an **mp4**, like a magazine
 
 ## Models
 Rahweh, Maxine and QLU run on Haiku. Any of them may take one bigger round (asked in their `escalate` file, or set by the Boss) and then compacts its notes and returns to Haiku.
+
+## Looking after them
+A complaint is never left unanswered. If game-lead is busy, QLU replies with a way round, something else to try, or a question, and never promises an unplanned fix. Both keep `KIDS.md`, their memory of what each one likes and what worked.
