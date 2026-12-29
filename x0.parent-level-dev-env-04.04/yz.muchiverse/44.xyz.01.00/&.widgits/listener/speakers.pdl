@@ -4,7 +4,13 @@ SPEAKER | opus | en-US-GuyNeural | 14 | soft
 # opus = everyday talk, opus-serious = a problem, a warning or a big decision (his idea)
 SPEAKER | opus-serious | en-US-GuyNeural | 25 | soft
 # sonnet = Emma, French since 2026-12-28 16:57 (he picked number one of three by ear); sonnet-nora is her voice before that
-SPEAKER | sonnet | emma-french | 0 | soft
+SPEAKER | sonnet-french | emma-french | 0 | soft
+# 2026-12-28 (JB, spoken): the Emmas speak with an English accent; the clown French; game lead and clone each their own male voice
+SPEAKER | sonnet | en-GB-MaisieNeural | 0 | soft
+SPEAKER | emma | en-GB-MaisieNeural | 0 | soft
+SPEAKER | clown | emma-french | 6 | soft
+SPEAKER | game-lead | en-US-EricNeural | 0 | soft
+SPEAKER | clone | en-GB-RyanNeural | 0 | soft
 SPEAKER | sonnet-nora | huum-nora | 0 | soft
 SPEAKER | opus-first | en-US-GuyNeural | 0 | plain
 SPEAKER | sonnet-first | mac-Samantha | 0 | plain
