@@ -172,7 +172,9 @@ static void append(const char *kind, const char *args) {
 }
 static void append_end(void) { char a[32] = ""; if (ck_row_t) snprintf(a, sizeof a, "%lld", (ck_row_t - ck_base) / 100); append("END", a); }
 static void print_state(void) {
-    printf("STATE | round=%d | turn=%s | actions=%d | winner=%s | seed=%d | rows=%ld | hearts=%d | hop=%d\n", rnd_, turn ? "orange" : "blue", act, winner < 0 ? "none" : winner ? "orange" : "blue", seed, seq, R_hearts, R_hop);
+    printf("STATE | round=%d | turn=%s | actions=%d | winner=%s | seed=%d | rows=%ld | hearts=%d | hop=%d", rnd_, turn ? "orange" : "blue", act, winner < 0 ? "none" : winner ? "orange" : "blue", seed, seq, R_hearts, R_hop);
+    if (lv_on(M_lv)) printf(" | level_xp=%d | level_max=%d", M_lv[LV_XP], M_lv[LV_MAX]);   /* this match's numbers, for the points shown toward the next level */
+    printf("\n");
     for (int i = 0; i < nu; i++) { printf("U | %d | %s | %d | %d | %d | %d | %s | %d", i, u[i].team ? "orange" : "blue", u[i].x, u[i].y, u[i].h, u[i].nap, ROLE[role(&u[i])], u[i].idx);
         if (lv_on(M_lv)) printf(" | %d | %d", level_of(&u[i]), u[i].xp);   /* level | points, only in a match with levels */
         printf("\n"); }

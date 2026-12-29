@@ -62,6 +62,6 @@ EXPECT_EXIT | 0 | engine-builds
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
 EXPECT_EXIT | 0 | driver-builds
 RUN | sh | -c | timeout 12 book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" > driver.out 2>&1 & sleep 1; A=ed/state/games/tmojio/action.txt; echo new >> $A; sleep 1; echo take_0 >> $A; sleep 1; for i in 1 2 3; do echo boop_2 >> $A; sleep 1; done; cp ed/state/feeds/tmojio/game_ui.txt feed.txt; grep -e 'level' -e ' Lv' feed.txt
-EXPECT_OUT | Flame is now level 2! | the-level-up-message
+EXPECT_OUT | Your flame is now level 2! | the-level-up-message
 EXPECT_OUT | > flame ********* Lv2 | the-team-line-shows-the-level
 EXPECT_OUT | leaf *** Lv1 | the-booped-leaf-has-3-hearts-left-at-level-1
