@@ -48,6 +48,8 @@ typedef struct {
     Vt vt;
     VtCell *pri, *alt;
     int dirty;
+    long long busy_until; /* now_ms() deadline of the "Claude is working" mark; 0 = idle */
+    int mark;             /* 0 = no mark, 1..4 = the animation frame shown on the tab */
 } Tab;
 
 static Tab g_tab[MAXTAB];
@@ -225,6 +227,37 @@ static void write_projection(void) {
     project_tab(g_active, "screen.txt");
 }
 
+/* "Claude is working" = its footer "esc to interrupt" is in one of the last 4 non-blank rows (higher up it is only quoted text) */
+static int tab_busy(Tab *t) {
+    int seen = 0;
+    for (int y = g_rows - 1; y >= 0 && seen < 4; y--) {
+        char s[256]; int n = 0, ink = 0;
+        for (int x = 0; x < g_cols && n < 255; x++) {
+            uint32_t c = vt_at(&t->vt, x, y)->ch;
+            if (c && c != ' ') ink = 1;
+            s[n++] = (c >= 32 && c < 127) ? (char)c : ' ';
+        }
+        s[n] = 0;
+        if (!ink) continue;
+        if (strstr(s, "esc to interrupt")) return 1;
+        seen++;
+    }
+    return 0;
+}
+
+/* the mark stays 1.5 s after the footer was last seen, so a half-drawn frame does not blink it off */
+static void update_marks(void) {
+    long long now = now_ms();
+    for (int i = 0; i < MAXTAB; i++) {
+        Tab *t = &g_tab[i];
+        if (!t->used) continue;
+        if (tab_busy(t)) t->busy_until = now + 1500;
+        else if (t->busy_until <= now) t->busy_until = 0;
+        int mark = t->busy_until ? 1 + (int)((now / 400) % 4) : 0;
+        if (mark != t->mark) { t->mark = mark; g_ui_dirty = 1; } /* only on change: write_ui touches state/, which wakes the inotify watch */
+    }
+}
+
 /* ---------------- ui vars ---------------- */
 static void write_ui(void) {
     char dst[PL + 40], tmp[PL + 40];
@@ -236,8 +269,9 @@ static void write_ui(void) {
     fprintf(f, "interact_class=interact-active\ninteract_armed=1\ninteract_label=ON\n");
     fprintf(f, "bv_h1=%s/keys.txt\nbv_h2=%s/keyboard/history.txt\n", g_state, g_state);
     int shown = 0;
+    static const char *const frame[5] = { "", " .", " ..", " ...", " .." };
     for (int i = 0; i < MAXTAB; i++) {
-        fprintf(f, "t%d_label=%s\nt%d_cls=%s\nt%d_show=%s\n", i + 1, g_tab[i].used ? g_tab[i].title : "", i + 1, i == g_active ? "active" : "", i + 1, g_tab[i].used ? "1" : "");
+        fprintf(f, "t%d_label=%s%s\nt%d_cls=%s%s\nt%d_show=%s\n", i + 1, g_tab[i].used ? g_tab[i].title : "", frame[g_tab[i].mark], i + 1, i == g_active ? "active" : "", g_tab[i].mark ? " busy" : "", i + 1, g_tab[i].used ? "1" : "");
         if (g_tab[i].used) shown++;
     }
     fprintf(f, "new_show=%s\n", shown < MAXTAB ? "1" : "");
@@ -551,7 +585,8 @@ int main(int argc, char **argv) {
         for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used) { pf[n].fd = g_tab[i].out_fd; pf[n].events = POLLIN; pf[n].revents = 0; idx[n++] = i; }
         int ni = -1;
         if (ifd >= 0) { pf[n].fd = ifd; pf[n].events = POLLIN; pf[n].revents = 0; ni = n; idx[n++] = -1; }
-        int wait = (g_screen_dirty || g_proj_dirty) ? 15 : 1000;
+        int any_busy = 0; for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used && g_tab[i].mark) any_busy = 1;
+        int wait = (g_screen_dirty || g_proj_dirty) ? 15 : any_busy ? 200 : 1000;
         int pr = poll(pf, (nfds_t)n, wait);
         if (pr < 0 && errno != EINTR) break;
         if (pr > 0) for (int k = 0; k < n; k++) {
@@ -580,6 +615,7 @@ int main(int argc, char **argv) {
         long long t = now_ms();
         if (g_screen_dirty && t - last_draw >= 33) { write_canvas(); g_screen_dirty = 0; last_draw = t; g_ui_dirty = 1; }
         if (g_proj_dirty && t - last_draw >= 0 && !g_screen_dirty) { write_projection(); g_proj_dirty = 0; }
+        update_marks();
         if (g_ui_dirty) { write_ui(); g_ui_dirty = 0; }
     }
     if (g_voice > 0) { kill(g_voice, SIGTERM); int vs; waitpid(g_voice, &vs, 0); }

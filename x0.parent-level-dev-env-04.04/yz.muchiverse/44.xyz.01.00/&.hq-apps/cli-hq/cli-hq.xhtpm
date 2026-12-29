@@ -8,23 +8,23 @@
   <module src="&.hq-apps/cli-hq/ops/+x/cli_hq_manager.+x" id="_"/>
   <page name="main">
     <tabbar class="tab-bar">
-      <tab id="t1" class="tab cli-tab ${t1_cls}" label="${t1_label}" show="${t1_show}"
+      <tab class="tab cli-tab ${t1_cls}" label="${t1_label}" show="${t1_show}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 1'"/>
-      <tab id="t2" class="tab cli-tab ${t2_cls}" label="${t2_label}" show="${t2_show}"
+      <tab class="tab cli-tab ${t2_cls}" label="${t2_label}" show="${t2_show}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 2'"/>
-      <tab id="t3" class="tab cli-tab ${t3_cls}" label="${t3_label}" show="${t3_show}"
+      <tab class="tab cli-tab ${t3_cls}" label="${t3_label}" show="${t3_show}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 3'"/>
-      <tab id="t4" class="tab cli-tab ${t4_cls}" label="${t4_label}" show="${t4_show}"
+      <tab class="tab cli-tab ${t4_cls}" label="${t4_label}" show="${t4_show}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 4'"/>
-      <tab id="tnew" class="tab cli-tab" label="+" show="${new_show}"
+      <tab class="tab cli-tab" label="+" show="${new_show}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'NEW'"/>
-      <tab id="tclose" class="tab cli-tab" label="x"
+      <tab class="tab cli-tab" label="x"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'CLOSE'"/>
-      <tab id="tkeys" class="tab cli-tab ${interact_class}" label="keys ${interact_label}" relay="${bv_h1},${bv_h2}"
+      <tab class="tab cli-tab ${interact_class}" label="keys ${interact_label}" relay="${bv_h1},${bv_h2}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'TAB 1'"/>
-      <tab id="tmic" class="tab cli-tab ${mic_cls}" label="${mic_label}"
+      <tab class="tab cli-tab ${mic_cls}" label="${mic_label}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'VOICE'"/>
-      <tab id="tvent" class="tab cli-tab" label="${ent_label}"
+      <tab class="tab cli-tab" label="${ent_label}"
            action="'${PKG}/ops/+x/cli_hq_manager.+x' ctl '${PKG}' 'VOICE_ENTER'"/>
     </tabbar>
     <canvas id="screen" class="cli-canvas" sprite="${canvas_raw}"/>
