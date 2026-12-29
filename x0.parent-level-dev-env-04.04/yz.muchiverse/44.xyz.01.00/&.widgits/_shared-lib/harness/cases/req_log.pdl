@@ -1,0 +1,149 @@
+# req_log (2026-12-28): req_log_op, the OFF-by-default log of real requests (600 in a 700 folder, 2000 rows). Every line of words here is MADE UP. Scratch only (--dir / HOME under $T), no network, never the real log.
+# Needs the compiled ops/+x/req_log_op.+x. The cap case uses shuf, sort, wc, head, stat (coreutils).
+RESULTS | ../results/req_log.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | /bin/cp | $HOUSE/&.widgits/_shared-lib/ops/+x/req_log_op.+x | $T/rl
+EXPECT_EXIT | 0 | op-copied
+RUN | $T/rl | --describe
+EXPECT_OUT | req_log_op: IN | describe-line
+
+CASE | off-by-default
+RUN | $T/rl | --dir | $T/r | add | owner | open the garden page | work.example | 0.50 | 0 | -
+EXPECT_EXIT | 1 | add-while-off-exits-1
+EXPECT_NOFILE | r/requests.txt | nothing-written-while-off
+RUN | $T/rl | --dir | $T/r | count
+EXPECT_OUT | SWITCH\poff | count-says-off
+
+CASE | on-and-add
+RUN | $T/rl | --dir | $T/r | on
+EXPECT_EXIT | 0 | on-ok
+RUN | $T/rl | --dir | $T/r | add | owner | please draw the blue house | work.example | 0.50 | 0 | -
+EXPECT_EXIT | 0 | add-ok
+EXPECT_OUT | ID\pr | prints-an-id
+EXPECT_HAS | r/requests.txt | \powner\pplease draw the blue house\pwork.example\p0.50\p0\p-\n | row-shape
+RUN | /usr/bin/stat | -c | %a | $T/r
+EXPECT_OUT_IS | 700 | folder-700
+RUN | /usr/bin/stat | -c | %a | $T/r/requests.txt
+EXPECT_OUT_IS | 600 | file-600
+RUN | $T/rl | --dir | $T/r | count
+EXPECT_OUT | REQ\p1 | count-one
+EXPECT_OUT_LACKS | blue house | count-never-prints-words
+
+CASE | refusals
+# each exits 2 and appends nothing (REQ stays 1 at the end)
+RUN | $T/rl | --dir | $T/r | add | owner | word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word  | - | - | 0 | -
+EXPECT_EXIT | 2 | over-long
+EXPECT_OUT | over 200 | over-long-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | write to pat@example.com today | - | - | 0 | -
+EXPECT_EXIT | 2 | e-mail
+EXPECT_OUT | e-mail | e-mail-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | write to pat at example dot com | - | - | 0 | -
+EXPECT_EXIT | 2 | spoken-e-mail
+EXPECT_OUT | spoken e-mail | spoken-e-mail-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | call 5550134987 later | - | - | 0 | -
+EXPECT_EXIT | 2 | long-digits
+EXPECT_OUT | long digit run | long-digits-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | call 555-013-4987 later | - | - | 0 | -
+EXPECT_EXIT | 2 | split-digits
+EXPECT_OUT | long digit run | split-digits-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | it is five five five zero one three | - | - | 0 | -
+EXPECT_EXIT | 2 | spoken-digits
+EXPECT_OUT | spoken digit run | spoken-digits-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | change my Password please | - | - | 0 | -
+EXPECT_EXIT | 2 | secret-password
+EXPECT_OUT | secret word | secret-password-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | where is the API key | - | - | 0 | -
+EXPECT_EXIT | 2 | secret-key
+EXPECT_OUT | secret word | secret-key-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | read me the recovery codes | - | - | 0 | -
+EXPECT_EXIT | 2 | secret-recovery
+EXPECT_OUT | secret word | secret-recovery-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | use abc123def456ghi789 now | - | - | 0 | -
+EXPECT_EXIT | 2 | opaque-string
+EXPECT_OUT | letter-digit | opaque-string-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | open /home/someone/diary | - | - | 0 | -
+EXPECT_EXIT | 2 | home-path
+EXPECT_OUT | home path | home-path-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | open ~/diary | - | - | 0 | -
+EXPECT_EXIT | 2 | tilde-path
+EXPECT_OUT | home path | tilde-path-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | look in xyzfs for it | - | - | 0 | -
+EXPECT_EXIT | 2 | house-private
+EXPECT_OUT | home path | house-private-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | left \p right | - | - | 0 | -
+EXPECT_EXIT | 2 | bar
+EXPECT_OUT | bar | bar-says-why
+RUN | $T/rl | --dir | $T/r | add | owner | first line\nsecond line | - | - | 0 | -
+EXPECT_EXIT | 2 | newline
+EXPECT_OUT | newline | newline-says-why
+RUN | $T/rl | --dir | $T/r | add | owner |     | - | - | 0 | -
+EXPECT_EXIT | 2 | blank
+EXPECT_OUT | empty | blank-says-why
+RUN | $T/rl | --dir | $T/r | add | visitor | hello there | - | - | 0 | -
+EXPECT_EXIT | 2 | who-is-owner-or-agent
+RUN | $T/rl | --dir | $T/r | add | owner | hello there | free words here | - | 0 | -
+EXPECT_EXIT | 2 | pick-field-takes-no-free-text
+RUN | $T/rl | --dir | $T/r | add | owner | hello there | - | high | 0 | -
+EXPECT_EXIT | 2 | score-is-a-number
+RUN | $T/rl | --dir | $T/r | add | owner | hello there | - | - | yes | -
+EXPECT_EXIT | 2 | acted-is-0-or-1
+RUN | $T/rl | --dir | $T/r | count
+EXPECT_OUT | REQ\p1 | refused-adds-appended-nothing
+# words that only LOOK like a refused word are kept
+RUN | $T/rl | --dir | $T/r | add | owner | spin the monkey keyboard 3 times | - | - | 0 | -
+EXPECT_EXIT | 0 | part-of-a-word-is-not-a-secret-word
+RUN | $T/rl | --dir | $T/r | on
+MKDIR | repo/.git
+RUN | $T/rl | --dir | $T/repo/sub | on
+EXPECT_EXIT | 2 | a-folder-inside-a-git-tree-refuses
+EXPECT_NOFILE | repo/sub/switch.on | no-switch-in-a-repo
+RUN | $T/rl | --dir | relative/dir | on
+EXPECT_EXIT | 2 | relative-folder-refuses
+
+CASE | outcome
+WRITE | o/requests.txt | REQ\p1\pr1-1\powner\pmade up words\p-\p-\p0\p-\n
+RUN | $T/rl | --dir | $T/o | out | r1-1 | work.example | owner
+EXPECT_EXIT | 0 | out-ok
+EXPECT_HAS | o/requests.txt | \pr1-1\pwork.example\powner\n | out-row
+RUN | $T/rl | --dir | $T/o | out | r9-9 | work.example | owner
+EXPECT_EXIT | 2 | unknown-id-refuses
+RUN | $T/rl | --dir | $T/o | out | r1-1 | work.example | robot
+EXPECT_EXIT | 2 | judge-is-owner-or-harness
+
+CASE | cap-2000
+MKDIR | c
+RUN | /usr/bin/shuf | -i | 1-2100 | -o | $T/c/requests.txt
+RUN | /usr/bin/sort | -n | -o | $T/c/requests.txt | $T/c/requests.txt
+RUN | $T/rl | --dir | $T/c | on
+RUN | $T/rl | --dir | $T/c | add | agent | made up newest words | - | - | 0 | -
+EXPECT_EXIT | 0 | add-over-cap-ok
+RUN | /usr/bin/wc | -l | $T/c/requests.txt
+EXPECT_OUT | 2000 | exactly-2000-rows-on-disk
+RUN | /usr/bin/head | -n | 1 | $T/c/requests.txt
+EXPECT_OUT_IS | 102 | the-oldest-rows-went
+EXPECT_HAS | c/requests.txt | made up newest words | the-newest-row-stayed
+RUN | /usr/bin/stat | -c | %a | $T/c/requests.txt
+EXPECT_OUT_IS | 600 | still-600-after-trim
+
+CASE | off-and-forget
+RUN | $T/rl | --dir | $T/r | off
+RUN | $T/rl | --dir | $T/r | add | owner | said while off | - | - | 0 | -
+EXPECT_EXIT | 1 | off-stops-logging
+EXPECT_LACKS | r/requests.txt | said while off | off-wrote-nothing
+EXPECT_HAS | r/requests.txt | blue house | off-keeps-old-rows
+RUN | $T/rl | --dir | $T/r | on
+RUN | $T/rl | --dir | $T/r | forget
+EXPECT_EXIT | 0 | forget-ok
+EXPECT_NOFILE | r/requests.txt | rows-gone
+EXPECT_NOFILE | r/switch.on | forget-also-switches-off
+
+CASE | default-place
+MKDIR | home
+ENV | HOME | $T/home
+RUN | $T/rl | on
+EXPECT_EXIT | 0 | on-without-dir
+EXPECT_EXISTS | home/.local/share/house-listener/requests/switch.on | lives-under-home
+CLEAN |

@@ -1,0 +1,22 @@
+# reviews.pdl - the performance reviews' numbers and fixed people. Edit rows here; no C changes, then `cal_op report`.
+# score = the sum of count x WEIGHT over the facts that were RECORDED; nothing recorded = "no data" (never zero).
+# pay = base + per_point x score, never below 0; no score = no pay figure. Play money: nothing real moves.
+# WEIGHT | fact | points each
+WEIGHT | delivered | 10
+WEIGHT | test_passed | 1
+WEIGHT | test_failed | -3
+WEIGHT | failed_run | -5
+WEIGHT | incident | -5
+PAY | base | 100
+PAY | per_point | 5
+PAY | unit | play coins
+# VIEW | people on one page of the board picture
+VIEW | rows | 22
+# PERSON | id | name | title | org.pdl style | worker folder that is this person's own work (- none)
+PERSON | jb | JB | owner | jb | -
+PERSON | boss | Boss | boss | boss | -
+PERSON | luna | Luna | research manager | luna | -
+PERSON | game-lead | Game lead | lead | game-lead | gamelead
+PERSON | clown | Clown | clown | clown | clown
+# Every other folder under the workers folder is one employee: a Clone when it was started under game-lead, else an Emma.
+# A fact is credited to an employee when its ledger ref is d:<folder> (handed in), or by:<id>:<anything> (cal_op record <kind> by:boss:x "what" [n m]).

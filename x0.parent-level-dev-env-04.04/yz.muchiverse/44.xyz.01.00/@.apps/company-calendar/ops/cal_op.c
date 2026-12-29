@@ -273,6 +273,13 @@ static CcRow row(const char *kind, const char *ref, const char *text, long at) {
     snprintf(r.text, sizeof r.text, "%s", text); clean(r.text); return r;
 }
 
+/* the performance reviews are another projection of the same ledger (review_op.c): written again after the reports; not built = skipped */
+static void reviews(void) {
+    char bin[CC_PATH]; snprintf(bin, sizeof bin, "%s/@.apps/company-calendar/ops/+x/review_op.+x", g_house); if (access(bin, X_OK)) return;
+    pid_t k = fork(); if (k == 0) { execl(bin, bin, "--house", g_house, (char *)NULL); _exit(127); }
+    if (k > 0) waitpid(k, NULL, 0);
+}
+
 int main(int argc, char **argv) {
     int i = 1;
     if (argc > 2 && !strcmp(argv[1], "--house")) { snprintf(g_house, sizeof g_house, "%s", argv[2]); i = 3; }
@@ -320,6 +327,7 @@ int main(int argc, char **argv) {
         char ref[64]; snprintf(ref, sizeof ref, "close:%d", s.q); CcRow r = row("close", ref, a[0], (long)time(NULL)); rc = append(&r, NULL);
     } else if (strcmp(v, "report")) goto usage;
     if (reports() && !rc) rc = 1;      /* still under the lock: two writers never publish an older picture over a newer one */
+    reviews();
     return rc;
 usage:
     fprintf(stderr, "usage: cal_op [--house DIR] init <folder> | backfill <since> | sync | record <kind> <ref> <text> [n [m]] | close <why> | status | report\n");

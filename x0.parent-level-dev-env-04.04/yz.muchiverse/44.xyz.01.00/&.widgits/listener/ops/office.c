@@ -146,6 +146,7 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
 #define OF_LINE 0xc9b28a
 static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h * 33 + (unsigned char)*s++; return h * 33 + '|'; }
 #include "office_calendar.c"
+#include "office_review.c"
 static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
@@ -169,7 +170,8 @@ static void office(void) {
     for (i = 0; i < o.nl; i++) shape = of_hash(of_hash(shape, o.l[i].from), o.l[i].to);
     of_calendar_sync(); CcStatus cal; char cal_head[64] = ""; int top = 0;      /* the company calendar strip; no calendar = the office as before */
     if (of_calendar_status(&cal)) { top = OC_H; snprintf(cal_head, sizeof cal_head, "YEAR %d  Q%d  %d/%d%s", cal.year, cal.quarter, cal.count, cal.size, cal.full ? "  FULL" : ""); }
-    unsigned long h = of_hash(shape, cal_head) * 33 + art + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
+    int rv = of_review_page(); if (rv) working = 0;      /* the reviews page covers the desks */
+    unsigned long h = of_hash(shape, cal_head) * 33 + art + of_review_sig(rv) * 8191UL + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0);      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
     if (h == sig && W == ow && H == oh && access(p, R_OK) == 0) return;
@@ -183,6 +185,7 @@ static void office(void) {
     for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
     for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
     for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &rl[i], &mc[i], o.n[i].parent < 0);
+    if (rv) of_review_draw(rv, top);
     if (top) of_calendar_draw(&cal, cal_head);
     char tmp[PL + 96];
     snprintf(tmp, sizeof tmp, "%s/sprites/office.receipt.t", g_data); f = fopen(tmp, "w"); if (!f) return;

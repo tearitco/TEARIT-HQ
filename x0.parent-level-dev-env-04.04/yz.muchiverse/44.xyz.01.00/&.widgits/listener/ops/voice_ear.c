@@ -55,6 +55,7 @@ static void panels_read(int on[3]) {
 }
 /* `voice_ear toggle s|o|c`: a panel's own "_" button or its button in the bottom bar */
 static int toggle(char which) {
+    if (which == 'r') return of_review_toggle();      /* the board: office or a page of reviews */
     int on[3], i = which == 's' ? 0 : which == 'o' ? 1 : which == 'c' ? 2 : -1; if (i < 0) return 2;
     char p[PL + 40], tmp[PL + 56]; panels_read(on); on[i] = !on[i]; panels_path(p, sizeof p); snprintf(tmp, sizeof tmp, "%s.%d", p, (int)getpid());
     FILE *f = fopen(tmp, "w"); if (!f) return 1;
@@ -68,6 +69,7 @@ static void panels(char *b, size_t cap, size_t off) {
     const char *rail = !s ? "rail-off" : !o && !c ? "rail-all" : "rail-on";       /* sessions alone: it takes the whole width */
     if (off < cap) snprintf(b + off, cap - off, "win_cls=%s\nrail_cls=%s\np_s=%d\np_o=%d\np_oc=%d\np_lc=%d\ntg_s=%s SESSIONS\ntg_o=%s ORG\ntg_c=%s CHAT\ntc_s=%s\ntc_o=%s\ntc_c=%s\n",
         win, rail, s, o, o && c, !o && c, s ? "_" : "+", o ? "_" : "+", c ? "_" : "+", s ? "tg-on" : "tg-off", o ? "tg-on" : "tg-off", c ? "tg-on" : "tg-off");
+    { size_t at = strlen(b); int rv = of_review_page(); if (rv) snprintf(b + at, cap - at, "rv_label=REVIEWS %d >\nrv_cls=tg-on\n", rv); else snprintf(b + at, cap - at, "rv_label=REVIEWS\nrv_cls=tg-off\n"); }
 }
 /* Agents for the bottom bar, the same team as the office (read_team): n_agt, agt_N_label (the same keys as pchq_board_projector's emit_agents()) and agt_N_cls, the button width.
  * "Name: job", a busy one is followed by the moving dots. Also tells the window where the office picture is (canvas_raw) and, with bv_session, to report the canvas size next to it. */
