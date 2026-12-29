@@ -38,3 +38,11 @@ Which creatures wear Flame, Leaf, Splash and Helper; one big map or linked board
 
 ## Publishing note
 The public copy has no private paths, no story names and no quotes from the owner's notes (scanned: 0 hits). It was committed to the public repo as `tearit-co` (commit `30f1233` in `tearitco/tearit-web`) after the owner's explicit go-ahead on 2026-12-27. Mock-ups are labelled as such on the page.
+
+## Added 2026-12-28, spoken by the owner while playing (heard through the microphone, so the wording is the machine's; nothing below is built)
+1. **Weapons, power-ups and level-ups** for the same monsters.
+2. **Make your own games and matches:** copy the RPG editor's interface, with your own maps, teams and data. (Proposal: stay in rpg-edit, where Tmojio already runs as a book, not a second editor.)
+3. **Story mode and PvP mode.**
+4. **Shops:** the player is the MANAGER of the monsters, walks around between shops and buys things for them; or the monsters buy for themselves, from the shops or from each other, as they want to.
+Proposed order: level-ups, items (weapons, power-ups), coins and shops, match editor, story, PvP. Shops need items and coins first. For reuse, READ before building: `chim_market_op.c`, `chim_brain`/`chim_ai*_op.c`, `chim_ladder_op.c` in `@.apps/chimochio/ops`, `_shared-lib/khtpm_inventory.c`, the editor's coin shop.
+Open: do coins come from winning only? May a monster spend coins without asking its manager?

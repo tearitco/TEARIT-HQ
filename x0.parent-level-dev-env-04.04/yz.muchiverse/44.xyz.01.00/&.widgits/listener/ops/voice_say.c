@@ -86,7 +86,12 @@ static void sweep(const char *tmp) {
 /* turn taking (2026-12-28, owner: "make a sound come before it ... and when you're listening, so I don't overlap you"): wait until the ear says nobody is talking (at most 10 s: a television never stops), chime, speak, chime "your turn".
  * The two chimes are the house cues mic_done (I am about to speak) and mic_on (now you): CUE rows of ui_sounds.pdl, made once into <data>/cue_<name>.wav; a missing one is silence, never an error. */
 static int someone_talks(const char *dd) { char p[PL]; long pid = 0; snprintf(p, sizeof p, "%.4000s/talking.txt", dd); FILE *f = fopen(p, "r"); if (!f) return 0; if (fscanf(f, "%ld", &pid) != 1) pid = 0; fclose(f); return pid > 1 && kill((pid_t)pid, 0) == 0; }
-static int wait_turn(const char *dd) { int calm = 0, talked = 0; for (int i = 0; i < 100 && calm < 6; i++) { if (someone_talks(dd)) { calm = 0; talked = 1; } else calm++; if (calm < 6) usleep(100000); } return talked; }
+/* A pause between two sentences is not the end of a turn (owner 2026-12-28: "you interrupted me while I was talking"; it waited 0.6 s): the room must be still for 2.5 s, waited for up to 30 s. No ear running (talking.txt absent) = the short wait. */
+static int wait_turn(const char *dd) {
+    char p[PL]; snprintf(p, sizeof p, "%.4000s/ear.txt", dd); int need = access(p, F_OK) == 0 ? 25 : 6, calm = 0, talked = 0;
+    for (int i = 0; i < 300 && calm < need; i++) { if (someone_talks(dd)) { calm = 0; talked = 1; } else calm++; if (calm < need) usleep(100000); }
+    return talked;
+}
 /* --answers EPOCH (2026-12-28, owner: "it should drop the old idea when you speak again"): the line answers what was heard up to EPOCH (the time in the newest heard.txt row the speaker had read). If a person has said something newer, or starts to talk while the voice waits for its turn, the line is dropped: no sound, no row in the chat, exit 7, and the speaker answers the newer words instead.
  * The chat row is written at the moment of speaking, not before, so the window never shows a line that was not said. */
 static long g_answers; static const char *g_as;
