@@ -51,6 +51,6 @@ int main(int argc, char **argv) {
     char say[4200], an[48], bn[48]; snprintf(say, sizeof say, "%s/mime.say", D); snprintf(an, sizeof an, "%s", A); snprintf(bn, sizeof bn, "%s", B);
     for (char *p = an; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;
     for (char *p = bn; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;
-    f = fopen(say, "w"); if (f) { fprintf(f, "Mila, miming out loud just for you. %s is level %ld with %ld wins, %s is level %ld with %ld wins. %s won the last round. Idea: %s.\n", an, level[0], wins_a, bn, level[1], wins_b, w ? bn : an, ni ? idea[fights % ni] : "none yet"); fclose(f); }
+    f = fopen(say, "w"); if (f) { fprintf(f, "Bonjour, it is Mila, miming out loud just for you. %s is level %ld with %ld wins, %s is level %ld with %ld wins. %s won the last round. Idea: %s.\n", an, level[0], wins_a, bn, level[1], wins_b, w ? bn : an, ni ? idea[fights % ni] : "none yet"); fclose(f); }
     printf("BATTLE|%s|%s|%s\n", A, B, pet[w]); return 0;
 }

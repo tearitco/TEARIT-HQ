@@ -45,7 +45,7 @@ static int voice_fx(const char *voice, const char *in, const char *out) {
 }
 /* the remote step (2026-12-28, owner: offload speech to the Mac): the TEXT goes over ssh's stdin (never into a shell command line, so nothing in it can be interpreted), the voice name is checked to be [A-Za-z0-9_-], the WAV comes back on stdout into wav. The host dir ~/house-tts-mac holds the runner tree, the Python packages and (in ~/.local/share/kokoro) the model. 0 = a non-empty WAV came back. */
 static int remote_synth(const char *host, const char *voice, const char *txt_path, const char *wav) {
-    for (const char *c = voice; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_')) return -1;
+    for (const char *c = voice; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_' || ((unsigned char)*c >= 0x80 && !strncmp(voice, "mac-", 4)))) return -1;      /* mac-Amélie: accented names are no shell characters */
     for (const char *c = host; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_' || *c == '.' || *c == '@')) return -1;
     char cmd[1200]; int quickv = strncmp(voice, "mac-", 4) == 0;       /* mac-Daniel = the Mac's own `say` voice: half a second instead of 5 to 14 (2026-12-28) */
     if (quickv) snprintf(cmd, sizeof cmd, "W=/tmp/say_$$.wav; say -v %s -o $W --data-format=LEI16@22050 -f - && cat $W; r=$?; rm -f $W; exit $r", voice + 4); else
