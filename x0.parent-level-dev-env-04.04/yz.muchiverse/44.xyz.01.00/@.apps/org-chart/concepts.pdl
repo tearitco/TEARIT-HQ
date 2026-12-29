@@ -1,0 +1,8 @@
+# Social concepts of the company (2026-12-29, JB: gifts "will use concept banks", with "sentimental value" and "guilt of reciprocation"). Numbers are DERIVED by bond_op from BOND rows; nothing here is typed in.
+# CONCEPT | id | parent | realized by | status (BUILT, PARTIAL, PLAN)
+CONCEPT | gift | exchange | a finished, tested thing handed to a colleague; bond_op add kind gift | BUILT
+CONCEPT | favor | exchange | a small request and its doing; bond_op kinds favor-asked, favor-done | BUILT
+CONCEPT | trade | exchange | a gift for a favour, agreed both ways; bond_op kind trade | BUILT
+CONCEPT | relationship bond | gift | per pair score from the BOND rows; bond_op score (GAME CONVENTION weights) | BUILT
+CONCEPT | sentimental value | relationship bond | bond_op feel: gifts received and the revisions asked of them (first guess) | PARTIAL
+CONCEPT | guilt of reciprocation | relationship bond | bond_op feel: gifts received not yet answered; meant to nudge the receiver to give back (the nudge is not wired) | PARTIAL

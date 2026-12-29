@@ -2,6 +2,8 @@
  * append-only BOND rows, the score is DERIVED per pair and never stored).
  * Usage: bond_op <ledger> add <from> <to> <kind> [note]   kind = gift | returned (given back asking for improvements) | favor-asked | favor-done | trade
  *        bond_op <ledger> score [<a> <b>]                 one "a b score rows" line per pair
+ *        bond_op <ledger> feel <a> <b>   what <a> feels about <b>: sentimental_value = 2 per gift received + 1 per time <a> asked for improvements (shared history),
+ *                                        guilt_of_reciprocation = gifts received not yet answered by a gift or a favour done (first guesses; concept rows in @.apps/org-chart/concepts.pdl)
  * Weights (first guesses, change them here): gift 2, returned 1, favor-asked 0, favor-done 2, trade 3. Ledger capped at 64 KB (older file kept as .old, 128 KB in all; one row per event).
  * Exit 0, 2 usage, 3 refused. Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o +x/bond_op.+x bond_op.c */
 #include <stdio.h>
@@ -19,6 +21,19 @@ int main(int argc, char **argv) {
         FILE *f = fopen(argv[1], "a"); if (!f) { perror(argv[1]); return 1; }
         char note[161]; snprintf(note, sizeof note, "%s", argc > 6 ? argv[6] : ""); for (char *p = note; *p; p++) if (*p == '|' || *p == '\n') *p = ' ';
         fprintf(f, "BOND|%ld|%s|%s|%s|%s\n", (long)time(NULL), argv[3], argv[4], KIND[k], note); return fclose(f) != 0;
+    }
+    if (argc == 5 && !strcmp(argv[2], "feel")) {                       /* what <a> feels about <b>: both derived, never stored */
+        int got = 0, back = 0, revised = 0; char old[4096], line[512]; snprintf(old, sizeof old, "%s.old", argv[1]); const char *src[2] = { old, argv[1] };
+        for (int s = 0; s < 2; s++) { FILE *f = fopen(src[s], "r"); if (!f) continue;
+            while (fgets(line, sizeof line, f)) { char *t = strtok(line, "|"), *ts = strtok(NULL, "|"), *from = strtok(NULL, "|"), *to = strtok(NULL, "|"), *kind = strtok(NULL, "|\n");
+                if (!t || strcmp(t, "BOND") || !ts || !from || !to || !kind) continue;
+                int in = !strcmp(from, argv[4]) && !strcmp(to, argv[3]), out = !strcmp(from, argv[3]) && !strcmp(to, argv[4]);
+                if (in && !strcmp(kind, "gift")) got++;
+                if (out && (!strcmp(kind, "gift") || !strcmp(kind, "favor-done"))) back++;
+                if (out && !strcmp(kind, "returned")) revised++;
+                if ((in || out) && !strcmp(kind, "trade")) { got += in; back += out; } }
+            fclose(f); }
+        printf("sentimental_value %d\nguilt_of_reciprocation %d\n", got ? 2 * got + revised : 0, got > back ? got - back : 0); return 0;
     }
     if (argc < 3 || strcmp(argv[2], "score")) { fputs("usage: bond_op <ledger> add <from> <to> <kind> [note] | score [a b]\n", stderr); return 2; }
     static Pair p[256]; int n = 0; char old[4096], line[512]; snprintf(old, sizeof old, "%s.old", argv[1]); const char *src[2] = { old, argv[1] };

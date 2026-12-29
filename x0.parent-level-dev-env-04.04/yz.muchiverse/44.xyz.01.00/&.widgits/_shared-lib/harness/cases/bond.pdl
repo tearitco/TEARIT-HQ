@@ -16,3 +16,15 @@ RUN | ./b.bin | l.pdl | add | luna | lucky | bribe
 EXPECT_EXIT | 3 | NEGATIVE-unknown-kind-refused
 RUN | ./b.bin | l.pdl | score
 EXPECT_OUT | lucky luna 5 3 | the-refused-rows-were-not-written
+RUN | ./b.bin | m.pdl | add | luna | lucky | gift
+RUN | ./b.bin | m.pdl | feel | lucky | luna
+EXPECT_OUT | guilt_of_reciprocation 1 | an-unanswered-gift-is-owed
+RUN | ./b.bin | m.pdl | add | lucky | luna | returned
+RUN | ./b.bin | m.pdl | feel | lucky | luna
+EXPECT_OUT | sentimental_value 3 | asking-for-improvements-adds-history
+RUN | ./b.bin | m.pdl | add | lucky | luna | favor-done
+RUN | ./b.bin | m.pdl | feel | lucky | luna
+EXPECT_OUT | guilt_of_reciprocation 0 | a-favour-done-answers-the-gift
+RUN | ./b.bin | m.pdl | feel | luna | lucky
+EXPECT_OUT | sentimental_value 0 | NEGATIVE-the-giver-received-nothing
+
