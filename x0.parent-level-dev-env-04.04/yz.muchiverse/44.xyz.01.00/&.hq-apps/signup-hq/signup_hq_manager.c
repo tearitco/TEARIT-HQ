@@ -14,11 +14,11 @@
  *     (CHTPM-ARCHITECTURE-FIX.md)
  *   - exit when the parent renderer's module_parent.pid is gone
  *
- * The actual account work is NOT reinvented here: on submit it shells
- * out to the SAME binaries the taskbar already used -
- *   cd <login_root> && ./ops/+x/userpal_create_account.+x <id> <name>
- *                    && ./ops/+x/userpal_login.+x <id>
- * (the `cd` is required - see khtpm_taskbar_manager.c ktb_cliio_submit).
+ * The actual account work is NOT reinvented here: on submit it runs
+ * the SAME binaries the taskbar already used, from <login_root> and with
+ * PRISC_PROJECT_ROOT=<login_root> -
+ *   ./ops/+x/userpal_create_account.+x <id> <name>
+ *   ./ops/+x/userpal_login.+x <id>
  *
  * Stages:  0 enter-username  ->  1 enter-display-name  ->  2 creating
  *          ->  3 done (welcome + "open the person icon for an avatar")
@@ -36,6 +36,7 @@
 #include <signal.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 #define PB 1024
 
@@ -127,14 +128,32 @@ static int valid_id(const char *s, char *why, size_t wn) {
 
 /* ---------- account creation (shell out, same as the taskbar) ------ */
 
+/* Run one account program from the login folder and wait for it. No shell:
+ * the display name is user text, and setsid/nohup are not on every system.
+ * 1 = it exited 0. */
+static int run_login_op(const char *prog, const char *a1, const char *a2) {
+    pid_t pid = fork();
+    if (pid < 0) return 0;
+    if (pid == 0) {
+        if (chdir(g_login) != 0) _exit(126);
+        execl(prog, prog, a1, a2, (char *)NULL);
+        _exit(127);
+    }
+    int st = 0;
+    if (waitpid(pid, &st, 0) != pid) return 0;
+    return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
+
 static void kick_off_create(void) {
-    char cmd[PB*3];
-    snprintf(cmd, sizeof(cmd),
-        "setsid nohup sh -c 'cd \"%s\" && \"./ops/+x/userpal_create_account.+x\" \"%s\" \"%s\" "
-        "&& \"./ops/+x/userpal_login.+x\" \"%s\"' >/dev/null 2>&1 &",
-        g_login, g_id, g_name, g_id);
-    int rc = system(cmd);
-    (void)rc;
+    /* The renderer starts this manager with PRISC_PROJECT_ROOT set to the
+     * window's own package folder. The account programs take that variable
+     * as their root, so point it at the login folder before starting them.
+     * Set here, not in the child: the Windows fork() stand-in does not undo
+     * a variable the child branch changes. */
+    setenv("PRISC_PROJECT_ROOT", g_login, 1);
+    setenv("HOUSE_ROOT", g_house, 1);
+    if (run_login_op("./ops/+x/userpal_create_account.+x", g_id, g_name))
+        run_login_op("./ops/+x/userpal_login.+x", g_id, NULL);
     g_submit_at = now_s();
 }
 
