@@ -53,6 +53,15 @@ static void of_sprite(const char *rel, int x, int y, int w, int h) {      /* nea
 static void of_blit(const char *rel, int x, int y, int w, int h) {      /* a house RPG Maker tile */
     char p[80]; snprintf(p, sizeof p, "rmmv/%s", rel); of_sprite(p, x, y, w, h);
 }
+static void of_sprite_mono(const char *rel, int x, int y, int w, int h) {      /* black and white only: the mimes (JB 2026-12-29) */
+    const Tile *t = of_tile(rel); if (!t || w < 1 || h < 1) return;
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+        if (x + i < 0 || y + j < 0 || x + i >= of_w || y + j >= of_h) continue;
+        const unsigned char *s = t->p + 4 * ((j * t->res / h) * t->res + i * t->res / w); if (s[3] < 128) continue;
+        int v = (s[0] * 3 + s[1] * 6 + s[2]) / 10; v = v > 128 ? 255 : 0;      /* pure black or white, a mime's greasepaint */
+        unsigned char *q = of_px + 4 * ((size_t)(y + j) * of_w + x + i); q[0] = q[1] = q[2] = (unsigned char)v; q[3] = 255; }
+}
+static void of_blit_mono(const char *rel, int x, int y, int w, int h) { char p[80]; snprintf(p, sizeof p, "rmmv/%s", rel); of_sprite_mono(p, x, y, w, h); }
 /* 5x7 capitals, one byte per row, bit 4 = left. Lower case is drawn as capitals; anything else unknown as '?'. */
 static void of_glyph(int c, int x, int y, int s, unsigned rgb) {
     static const char set[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*-_.'?()+&/";
@@ -123,7 +132,9 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
     of_rect(x + 3, y + 3, bw - 6, bh - 6, green ? 0x1d4a30 : 0x3b2f22);
     of_blit("SF_Inside_c/037", cx - u / 2, y + 4 - 8 * u / 48, u, u);                /* chair: back, then seat */
     of_blit("SF_Inside_c/053", cx - u / 2, y + 4 + 40 * u / 48, u, u / 2);
-    if (st->art[0] == '@') of_own(st->art + 1, st->band, cx - u / 2, y + 4 + 2 * u / 48, u); else if (st->art[0]) of_blit(st->art, cx - u / 2, y + 4 + 2 * u / 48, u, u);
+    if (st->art[0] == '@') of_own(st->art + 1, st->band, cx - u / 2, y + 4 + 2 * u / 48, u);
+    else if (st->art[0] && !strcmp(st->band, "mono")) of_blit_mono(st->art, cx - u / 2, y + 4 + 2 * u / 48, u, u);      /* mimes: black and white only, never full colour */
+    else if (st->art[0]) of_blit(st->art, cx - u / 2, y + 4 + 2 * u / 48, u, u);
     int dw = u * 3 / 2 < bw ? u * 3 / 2 : bw;
     of_blit("Inside_b/197", cx - dw / 2, y + 4 + 36 * u / 48, dw, u * 3 / 4);     /* the desk hides the legs: sitting */
     if (bw >= u * 3 / 2) of_blit(a->busy ? "SF_Inside_c/226" : "SF_Inside_c/225", cx + 14 * u / 48, y + 4 + 29 * u / 48, u * 5 / 8, u * 5 / 8);

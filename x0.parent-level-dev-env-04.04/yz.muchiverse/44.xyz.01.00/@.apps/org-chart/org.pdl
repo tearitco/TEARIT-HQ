@@ -8,6 +8,8 @@ STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
 STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes | master
 STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes | slave
 STYLE | clown | dir_characters/People2/169 | - | plain | below | yes | slave
+# Spawned clowns are MIMES: black and white only, never full colour (JB 2026-12-29). STYLE band column = "mono" triggers it.
+STYLE | mime | dir_characters/People2/169 | mono | plain | below | yes | slave
 STYLE | cubebot | ../org/cube | - | plain | below | no | slave
 STYLE | zurg | @zurg | - | plain | side | yes | master
 # Zurg's free helper: the RPG Maker skeleton
