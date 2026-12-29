@@ -1,6 +1,6 @@
 /* org_op - the ONE writer of the organisation ledger <house>/#.desktop/org_events.pdl (append only, one flocked write, capped, compacted by temp + rename). Anyone may call it: event pages, scripts, an agent.
  *   org_op [--house DIR] hire <id> <label> <job> <under> [style]     job or under "-" = none; style defaults to the id
- *   org_op busy|idle|leave <id>      org_op restyle <id> <style>      org_op link <from> <to> dotted
+ *   org_op busy|idle|leave <id>      org_op restyle <id> <style>      org_op link <from> <to> dotted      org_op unlink <from> <to>
  *   org_op seed <file>               rows hire|... and link|..., skipping what is already there
  *   org_op tree                      the derived team, one row per desk      org_op layout <W> <H>   where each desk and line goes
  * With no arguments after the verb they are read from GAME_ARG (how an event page passes them), separated by spaces or, when GAME_ARG holds a bar, by bars.
@@ -72,6 +72,11 @@ static int write_verb(const char *v, char **a, int na) {
         if (!active(&o, a[0])) return refuse("no such id in the ledger");
         if (!word_ok(a[1])) return refuse("bad style name");
         snprintf(row, sizeof row, "%ld|restyle|%s|%s\n", t, a[0], a[1]);
+    } else if (!strcmp(v, "unlink")) {
+        if (na != 2) return 2;
+        int i = 0; while (i < o.nl && (strcmp(o.l[i].from, a[0]) || strcmp(o.l[i].to, a[1]))) i++;
+        if (i == o.nl) return 0;                                                       /* no such line: nothing to write */
+        snprintf(row, sizeof row, "%ld|unlink|%s|%s\n", t, a[0], a[1]);
     } else {
         if (na != 3 || strcmp(a[2], "dotted")) return 2;
         if (!active(&o, a[0]) || !active(&o, a[1]) || !strcmp(a[0], a[1])) return refuse("a link needs two different ids that are here");
@@ -138,6 +143,6 @@ int main(int argc, char **argv) {
     if (!strcmp(v, "tree")) return tree();
     if (!strcmp(v, "layout")) { if (na != 2 || atoi(a[0]) < 64 || atoi(a[1]) < 64 || atoi(a[0]) > 4096 || atoi(a[1]) > 4096) return 2; return layout(atoi(a[0]), atoi(a[1])); }
     if (!strcmp(v, "seed")) return na == 1 ? seed(a[0]) : 2;
-    if (!strcmp(v, "hire") || !strcmp(v, "busy") || !strcmp(v, "idle") || !strcmp(v, "leave") || !strcmp(v, "restyle") || !strcmp(v, "link")) return locked_write(v, a, na);
+    if (!strcmp(v, "hire") || !strcmp(v, "busy") || !strcmp(v, "idle") || !strcmp(v, "leave") || !strcmp(v, "restyle") || !strcmp(v, "link") || !strcmp(v, "unlink")) return locked_write(v, a, na);
     fprintf(stderr, "org_op: unknown verb %s\n", v); return 2;
 }

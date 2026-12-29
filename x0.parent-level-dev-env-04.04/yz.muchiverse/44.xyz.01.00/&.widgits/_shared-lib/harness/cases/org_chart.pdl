@@ -72,3 +72,18 @@ RUN | sh | -c | "$1" --house "$2" layout 700 760 > "$3" | sh | $T/org_op | $T/h 
 RUN | awk | -f | $T/two.awk | $T/l.txt
 EXPECT_OUT | rail-from-boss=0 | NEGATIVE-zurg-under-luna-is-seen
 CLEAN
+# unlink (2026-12-29): a temporary dotted line goes away again
+CASE    | unlink
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/org_op | $HOUSE/@.apps/org-chart/ops/org_op.c
+EXPECT_EXIT | 0 | builds-strict
+MKDIR | h/#.desktop
+WRITE | h/#.desktop/org_events.pdl | 0\phire\pjb\pJB\p-\p-\pjb\n0\phire\pluna\pLuna\p-\pjb\pluna\n0\phire\pzurg\pZurg\p-\pjb\pzurg\n
+RUN | $T/org_op | --house | $T/h | link | luna | zurg | dotted
+RUN | $T/org_op | --house | $T/h | tree
+EXPECT_OUT | LINK luna zurg dotted | the-temporary-line-is-there
+RUN | $T/org_op | --house | $T/h | unlink | luna | zurg
+EXPECT_EXIT | 0 | unlink-is-accepted
+RUN | $T/org_op | --house | $T/h | tree
+EXPECT_OUT | NODE zurg under=jb | control-the-tree-still-reads
+EXPECT_OUT_LACKS | LINK luna zurg | NEGATIVE-after-unlink-it-is-gone

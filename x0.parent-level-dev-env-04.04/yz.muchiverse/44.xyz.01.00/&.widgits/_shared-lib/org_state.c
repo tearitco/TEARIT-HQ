@@ -1,5 +1,5 @@
 /* org_state.c - WHO IS IN THE ORGANISATION. Pure text-include (org_op, office.c). Derived, never stored:
- *   <house>/#.desktop/org_events.pdl      the ledger, written only by org_op: <epoch>|hire|id|label|job|under|style, |busy|id, |idle|id, |leave|id, |restyle|id|style, |link|from|to|dotted
+ *   <house>/#.desktop/org_events.pdl      the ledger, written only by org_op: <epoch>|hire|id|label|job|under|style, |busy|id, |idle|id, |leave|id, |restyle|id|style, |link|from|to|dotted, |unlink|from|to
  *   <house>/@.apps/org-chart/org.pdl      config: STYLE, ROLE, MACHINE, BUSYFILE and MAP rows (no agent name is written in C)
  *   <house>/#.desktop/agents.txt          hand rows name|busy|job|under   (MAP rows say what each one is)
  *   <house>/#.desktop/agents_live.<pid>.txt   the same rows, one file per live cli-hq window
@@ -49,6 +49,8 @@ static void org_apply(Org *o, char *line) {
     } else if (!strcmp(v, "link") && k >= 4) {
         for (int i = 0; i < o->nl; i++) if (!strcmp(o->l[i].from, f[2]) && !strcmp(o->l[i].to, f[3])) return;
         if (o->nl < ORG_LINKS) { org_set(o->l[o->nl].from, 48, f[2]); org_set(o->l[o->nl].to, 48, f[3]); o->nl++; }
+    } else if (!strcmp(v, "unlink") && k >= 4) {   /* a temporary dotted line is over (2026-12-29) */
+        for (int i = 0; i < o->nl; i++) if (!strcmp(o->l[i].from, f[2]) && !strcmp(o->l[i].to, f[3])) { memmove(&o->l[i], &o->l[i + 1], (size_t)(o->nl - i - 1) * sizeof o->l[0]); o->nl--; break; }
     } else if (!a) return;
     else if (!strcmp(v, "busy") || !strcmp(v, "idle")) { a->busy = v[0] == 'b'; a->said = 1; a->said_at = atol(f[0]); }
     else if (!strcmp(v, "leave")) { a->gone = 1; a->busy = 0; a->said = 0; }

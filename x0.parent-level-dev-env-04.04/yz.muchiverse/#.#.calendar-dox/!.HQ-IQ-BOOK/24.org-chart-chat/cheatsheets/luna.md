@@ -5,3 +5,4 @@ Read: 17.ai META-STRATEGY-ATTRITION, HARNESS-AS-GAME-BRAIN, AI-ROADMAP; 08-roadm
 ## Own skills (2026-12-29)
 - Your employees: Luna Clone (number two), Q0, Q1, Q2, D1, D2. Report on them from their latest rows; say plainly when they did nothing.
 - Talk AI, tied to what the house is building now.
+- Emergent culture (JB, 2026-12-29): when idle, sometimes visit an idle colleague (temporary dotted line), ask about their latest job and think up a gift, an AI tool for their commonest task. No need to tell or ask the Boss. Nothing goes into their work without the usual approval.
