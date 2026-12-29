@@ -653,7 +653,7 @@ static int dsr_demslot(const Dsr *d, const char *ind) { for (int k = 0; k < d->n
 static long long dsr_capacity(const Dsr *d, const char *ind) { long long v = 0; for (int i = 0; i < d->n; i++) if (d->co[i].shares && !d->co[i].kind && !strcmp(d->co[i].ind, ind)) v += d->co[i].book * d->co[i].shares; return v; }
 static void dsr_demstep(Dsr *d) {      /* once a month, before anyone earns */
     if (!d->dem_on) return;
-    for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; if (!c->shares || c->kind || !c->ind[0] || dsr_demslot(d, c->ind) >= 0 || d->n_dem >= DSR_NIND) continue;
+    for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; if (!c->shares || c->kind || !c->ind[0] || !strcmp(c->ind, "New venture") /* a startup has no market to crowd yet */ || dsr_demslot(d, c->ind) >= 0 || d->n_dem >= DSR_NIND) continue;
         snprintf(d->dem_ind[d->n_dem], sizeof(d->dem_ind[0]), "%s", c->ind); d->dem[d->n_dem++] = dsr_capacity(d, c->ind); }
     for (int k = 0; k < d->n_dem; k++) { d->dem[k] += d->dem[k] * 40 / 12000; d->cap[k] = dsr_capacity(d, d->dem_ind[k]); }
 }
@@ -887,7 +887,7 @@ static void dsr_month(Dsr *d) {
             long long due = c->adv * d->rate / 120000; if (c->cash >= due) { dsr_cocash(c, -due); c->book -= due / c->shares; d->cash += due; d->intr += due; } else { c->adv += due; c->book -= due / c->shares; } }
         for (int j = 0; j < d->n; j++) if (c->own[j]) { long long got = c->own[j] * d->co[j].div / 12; dsr_cocash(c, got); c->book += got / c->shares; }
         d->cash += divs; d->paid_out += divs; d->qdiv += divs;      /* dividends */
-        if (c->growth > 0 && (r >> 40) % 10 == 0) c->book -= c->book * (c->growth < 20 ? c->growth : 20) / 100;      /* an expansion that did not work out */
+        if (c->growth > 0 && (r >> 40) % 10 == 0) c->book -= c->book * c->growth / 1000;      /* an expansion that did not work out; ours: sized so a higher target pays more on average and still swings */
         if (c->ceo) { c->book -= (c->book + 500) / 1000; d->cash += c->book * c->shares / 1000; d->wage += c->book * c->shares / 1000; }      /* your pay comes out of the company */
         if (c->book < 1) c->book = 1;
         long long target = c->book * 11 / 10, p = c->price;
