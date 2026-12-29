@@ -1,0 +1,92 @@
+# tmojio_say (2026-12-28, monsters obey spoken orders, step 1: the words). tmojio_say_op turns one heard sentence into one game command, or says it is not one. This case builds the REAL op from source and runs it with the house words.pdl on a fixed events file written here; it changes nothing outside $T.
+# Board (x 0..6, y 0..6, up is y-1): blue flame_0 3,5  leaf_1 2,4  splash_2 0,3  helper_3 4,2 ; orange flame_4 1,0  leaf_5 2,0  splash_6 4,0  helper_7 5,1. All expected texts are worked out by hand from these.
+RESULTS | ../results/tmojio_say.txt
+CASE    | build
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/say | $HOUSE/@.apps/tmojio/ops/tmojio_say_op.c
+EXPECT_EXIT | 0 | op-builds-with-Werror
+WRITE | events.txt | 3 5 250 250 250 rig:blue_flame_0 0 2 1\n2 4 40 120 255 rig:blue_leaf_1 1 2 1\n0 3 40 120 255 rig:blue_splash_2 2 2 1\n4 2 40 120 255 rig:blue_helper_3 3 2 1\n1 0 255 140 40 rig:orange_flame_4 4 8 1\n2 0 255 140 40 rig:orange_leaf_5 5 8 1\n4 0 255 140 40 rig:orange_splash_6 6 8 1\n5 1 255 140 40 rig:orange_helper_7 7 8 1\n
+# a second board: the player has two flames (ids 0 and 9)
+WRITE | two.txt | 3 5 250 250 250 rig:blue_flame_0 0 2 1\n6 6 250 250 250 rig:blue_flame_9 0 2 1\n
+CASE    | orders
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go up two
+EXPECT_OUT | CMD \p take_1 ; hopto_2_2 | leaf-2,4-up-two
+EXPECT_EXIT | 0 | a-command-exits-0
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | Splash, move right.
+EXPECT_OUT | CMD \p take_2 ; hopto_1_3 | one-square-when-no-number
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | helper two squares down
+EXPECT_OUT | CMD \p take_3 ; hopto_4_4 | number-before-the-direction
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | flame boop the skeleton
+EXPECT_OUT | CMD \p take_0 ; boop_5 | skeleton-is-orange-leaf
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf
+EXPECT_OUT | CMD \p take_1 | a-name-takes-it
+EXPECT_OUT_LACKS | ; | and-does-nothing-else
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the wizard
+EXPECT_OUT | CMD \p boop_6 | wizard-is-orange-splash
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | end my turn
+EXPECT_OUT | CMD \p end | end-my-turn
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | we're done
+EXPECT_OUT | CMD \p end | apostrophe-is-ignored
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | WAIT!
+EXPECT_OUT | CMD \p end | case-and-punctuation-ignored
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | new game
+EXPECT_OUT | CMD \p new | new-game
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | show me where leaf can go
+EXPECT_OUT | CMD \p take_1 ; cmd_move | take-and-show-moves
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | Um, can you please move the dragon up 3?
+EXPECT_OUT | CMD \p take_0 ; hopto_3_2 | fillers-a-look-and-a-digit
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | blob go left one
+EXPECT_OUT | CMD \p take_1 ; hopto_1_4 | blob-is-leaf
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the gargoyle with the goblin
+EXPECT_OUT | CMD \p take_2 ; boop_4 | with-names-the-one-who-boops
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the leaf
+EXPECT_OUT | CMD \p boop_5 | a-plain-name-after-boop-is-the-enemy
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | help her go left 4
+EXPECT_OUT | CMD \p take_3 ; hopto_0_2 | two-word-mishearing-of-helper
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | lief down
+EXPECT_OUT | CMD \p take_1 ; hopto_2_5 | mishearing-of-leaf
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | flame skills
+EXPECT_OUT | CMD \p take_0 ; cmd_skills | skills-menu
+CASE    | ordinary-talk-is-not-an-order
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | I should leave now
+EXPECT_OUT | NONE \p not an order | leave-in-talk
+EXPECT_EXIT | 1 | not-an-order-exits-1
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | can you help her with dinner
+EXPECT_OUT | NONE \p not an order | help-her-in-talk
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | the frame is broken
+EXPECT_OUT | NONE \p not an order | frame-in-talk
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | we should go up to the shop
+EXPECT_OUT | NONE \p not an order | go-up-in-talk
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | okay um please
+EXPECT_OUT | NONE \p not an order | only-fillers
+CASE    | ask-when-unclear
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | splash, move left
+EXPECT_OUT | ASK \p That is off the board. Where to? | splash-is-at-x-0
+EXPECT_EXIT | 4 | a-question-exits-4
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go down six
+EXPECT_OUT | ASK \p That is off the board. Where to? | y-10-is-off
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go up seven
+EXPECT_OUT | ASK \p That is off the board. Where to? | seven-is-too-far
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | go up two
+EXPECT_OUT | ASK \p Who should move? | no-name
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go
+EXPECT_OUT | ASK \p Which way should leaf go? | no-direction
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop
+EXPECT_OUT | ASK \p Boop who? | no-target
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf and flame go up
+EXPECT_OUT | ASK \p Which one: leaf or flame? | two-could-be-meant
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | boop the dragon
+EXPECT_OUT | ASK \p That one is yours. Boop who? | own-monster
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | skeleton go down
+EXPECT_OUT | ASK \p That one is not yours. Which of your monsters? | enemy-monster
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go up and left
+EXPECT_OUT | ASK \p Which way? Say one way. | two-ways
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/events.txt | leaf go up to
+EXPECT_OUT | ASK \p How many squares? | a-trailing-to-may-be-a-misheard-two
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/two.txt | flame go up
+EXPECT_OUT | ASK \p There is more than one flame. Which one? | two-flames-on-the-board
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/two.txt | leaf go up
+EXPECT_OUT | ASK \p There is no leaf on the board. Who do you mean? | monster-gone
+CASE    | unreadable-file
+RUN | $T/say | $HOUSE/@.apps/tmojio/words.pdl | $T/no_such_file.txt | leaf
+EXPECT_EXIT | 2 | missing-events-file-exits-2
