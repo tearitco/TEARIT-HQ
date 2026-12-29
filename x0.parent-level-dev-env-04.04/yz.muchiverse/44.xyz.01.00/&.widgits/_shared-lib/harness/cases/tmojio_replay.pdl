@@ -23,26 +23,26 @@ EXPECT_OUT | STATE \p round=2 \p turn=blue \p actions=2 \p winner=none \p seed=7
 EXPECT_OUT | U \p 0 \p blue \p 1 \p 4 \p 3 \p 0 \p flame \p 0 | blue-flame-where-it-hopped
 # each live file is changed alone, then put back: the saved match must give the same bytes (state, clock, reach, desk)
 WRITE | same.sh | export TMOJIO_NOW_MS=1000000000; { ./t.bin b g state; ./t.bin b g clock; ./t.bin b g reach 0; } > s1.txt 2>&1; ./t.bin b g desk d1.txt 0 > /dev/null 2>&1; if cmp -s s0.txt s1.txt && cmp -s d0.txt d1.txt; then echo "same-$1"; else echo "CHANGED-$1"; head -1 s1.txt; fi; rm -rf b d1.txt; cp -r keep-book b\n
-RUN | sh | -c | sed -i 's/hop \p 2$/hop \p 1/' b/rules.pdl; sh same.sh hop
+RUN | sh | -c | sed -i.bak 's/hop \p 2$/hop \p 1/' b/rules.pdl; sh same.sh hop
 EXPECT_OUT | same-hop | hop-changed
-RUN | sh | -c | sed -i 's/actions \p 2$/actions \p 1/' b/rules.pdl; sh same.sh actions
+RUN | sh | -c | sed -i.bak 's/actions \p 2$/actions \p 1/' b/rules.pdl; sh same.sh actions
 EXPECT_OUT | same-actions | actions-changed
-RUN | sh | -c | sed -i 's/hearts \p 3$/hearts \p 9/' b/rules.pdl; sh same.sh hearts
+RUN | sh | -c | sed -i.bak 's/hearts \p 3$/hearts \p 9/' b/rules.pdl; sh same.sh hearts
 EXPECT_OUT | same-hearts | hearts-changed
-RUN | sh | -c | sed -i 's/clock_mode \p 1$/clock_mode \p 0/' b/rules.pdl; sh same.sh clock-mode
+RUN | sh | -c | sed -i.bak 's/clock_mode \p 1$/clock_mode \p 0/' b/rules.pdl; sh same.sh clock-mode
 EXPECT_OUT | same-clock-mode | clock-mode-changed
-RUN | sh | -c | sed -i 's/clock_bank \p 300$/clock_bank \p 10/; s/clock_inc \p 5$/clock_inc \p 0/' b/rules.pdl; sh same.sh clock-bank
+RUN | sh | -c | sed -i.bak 's/clock_bank \p 300$/clock_bank \p 10/; s/clock_inc \p 5$/clock_inc \p 0/' b/rules.pdl; sh same.sh clock-bank
 EXPECT_OUT | same-clock-bank | clock-bank-and-inc-changed
-RUN | sh | -c | sed -i '5s/.*/.W...../' b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt; sh same.sh map
+RUN | sh | -c | sed -i.bak '5s/.*/.W...../' b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt; sh same.sh map
 EXPECT_OUT | same-map | a-hedge-planted-under-a-past-hop
-RUN | sh | -c | sed -i 's/^1 6 /0 6 /' b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; sh same.sh start
+RUN | sh | -c | sed -i.bak 's/^1 6 /0 6 /' b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; sh same.sh start
 EXPECT_OUT | same-start | a-start-square-moved
 RUN | sh | -c | rm b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; sh same.sh no-page-files
 EXPECT_OUT | same-no-page-files | the-ledger-alone-is-enough
-RUN | sh | -c | sed -i 's/hearts \p 3$/hearts \p 9/' b/rules.pdl; ./t.bin b gN new 7 > /dev/null; grep '^NUM' gN/ledger.txt; rm -rf b; cp -r keep-book b
+RUN | sh | -c | sed -i.bak 's/hearts \p 3$/hearts \p 9/' b/rules.pdl; ./t.bin b gN new 7 > /dev/null; grep '^NUM' gN/ledger.txt; rm -rf b; cp -r keep-book b
 EXPECT_OUT | NUM \p 2 \p 1 \p 9 \p 2 | NEGATIVE-a-new-match-does-take-the-new-numbers
 # nap only matters after a knock-out: one heart, one boop (blue flame on orange leaf), so the napper's count is in the state
-RUN | sh | -c | mkdir -p n && cp -r keep-book/. n/ && sed -i 's/hearts \p 3$/hearts \p 1/' n/rules.pdl && printf '3 3 40 120 255 Monster 0 8 1\n3 4 255 140 40 Monster 5 2 1\n6 6 255 140 40 Monster 7 2 1\n' > n/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt && ./t.bin n gK new 7 > /dev/null && ./t.bin n gK boop 0 1 > /dev/null && ./t.bin n gK state > k0.txt; sed -i 's/nap \p 1$/nap \p 3/' n/rules.pdl; ./t.bin n gK state > k1.txt; grep '^U \p 1 ' k1.txt; cmp -s k0.txt k1.txt && echo same-nap || echo CHANGED-nap
+RUN | sh | -c | mkdir -p n && cp -r keep-book/. n/ && sed -i.bak 's/hearts \p 3$/hearts \p 1/' n/rules.pdl && printf '3 3 40 120 255 Monster 0 8 1\n3 4 255 140 40 Monster 5 2 1\n6 6 255 140 40 Monster 7 2 1\n' > n/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt && ./t.bin n gK new 7 > /dev/null && ./t.bin n gK boop 0 1 > /dev/null && ./t.bin n gK state > k0.txt; sed -i.bak 's/nap \p 1$/nap \p 3/' n/rules.pdl; ./t.bin n gK state > k1.txt; grep '^U \p 1 ' k1.txt; cmp -s k0.txt k1.txt && echo same-nap || echo CHANGED-nap
 EXPECT_OUT | U \p 1 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | the-napper-keeps-the-nap-of-its-match
 EXPECT_OUT | same-nap | nap-changed
 CASE    | older-ledgers
@@ -54,7 +54,7 @@ EXPECT_OUT_LACKS | REFUSED | both-older-forms
 RUN | sh | -c | ./t.bin b o hop 1 2 4 > /dev/null; cat o/ledger.txt
 EXPECT_OUT | HOP \p 3 \p 1 \p 2 \p 4 | a-live-move-appends-to-it
 EXPECT_OUT_LACKS | NUM | and-no-block-is-added-to-an-older-match
-RUN | sh | -c | sed -i 's/hop \p 2$/hop \p 1/' b/rules.pdl; ./t.bin b o state; echo rc=$?; rm -rf b; cp -r keep-book b
+RUN | sh | -c | sed -i.bak 's/hop \p 2$/hop \p 1/' b/rules.pdl; ./t.bin b o state; echo rc=$?; rm -rf b; cp -r keep-book b
 EXPECT_OUT | too far to hop | NEGATIVE-an-older-ledger-still-reads-the-live-numbers
 CASE    | hand-edits
 RUN | sh | -c | mkdir h1 && sed 's/^TMOJI \p 10 \p 0 \p 1 \p 6 /TMOJI \p 10 \p 0 \p 0 \p 3 /' g/ledger.txt > h1/ledger.txt && ./t.bin b h1 state; echo rc=$?

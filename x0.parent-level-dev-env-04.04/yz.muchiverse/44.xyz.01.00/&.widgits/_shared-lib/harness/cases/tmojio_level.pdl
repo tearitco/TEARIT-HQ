@@ -53,13 +53,14 @@ RUN | sh | -c | ./t.bin b gY state \p grep -x 'U \p 0 \p blue \p 3 \p 3 \p 9 \p 
 EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 9 \p 0 \p flame \p 0 | an-older-ledger-stays-without-levels-when-the-rows-are-there
 EXPECT_OUT | 4 | reading-an-old-ledger-adds-no-rows
 CASE    | driver-shows-levels
+CLEAN |
 SCRATCH |
 WRITE | map.txt | .......\n.......\n.......\nW.W.W.W\n.......\n.......\n.......\n
 WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n
 WRITE | rules.pdl | RULE | hearts | 9\nRULE | actions | 6\nRULE | hop | 2\nRULE | nap | 1\nRULE | xp_boop | 1\nRULE | xp_nap | 2\nRULE | level_xp | 3\nRULE | level_max | 3\nRULE | level_heart | 1\n
 WRITE | world.txt | map_id=tmojio\ndesk_id=tactics\n
 WRITE | switches.txt | running=1\n
-RUN | sh | -c | mkdir -p book/ops/+x book/tmojio-pchq/pieces/system/maps/tmojio/tactics ed/rpg-edit-hq-pchq/pieces/world_01 ed/state/world && cp map.txt start.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp rules.pdl book/ && cp world.txt ed/rpg-edit-hq-pchq/pieces/world_01/state.txt && cp switches.txt ed/state/world/ && cp /bin/true book/ops/+x/tmojio_ctl.+x && echo ready
+RUN | sh | -c | mkdir -p book/ops/+x book/tmojio-pchq/pieces/system/maps/tmojio/tactics ed/rpg-edit-hq-pchq/pieces/world_01 ed/state/world && cp map.txt start.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp rules.pdl book/ && cp world.txt ed/rpg-edit-hq-pchq/pieces/world_01/state.txt && cp switches.txt ed/state/world/ && printf "#!/bin/sh\\nexit 0\\n" > book/ops/+x/tmojio_ctl.+x && chmod +x book/ops/+x/tmojio_ctl.+x && echo ready
 EXPECT_OUT | ready | scratch-book-and-editor
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
 EXPECT_EXIT | 0 | engine-builds

@@ -32,15 +32,15 @@ EXPECT_EXIT | 3 | NEGATIVE-a-move-after-the-win-is-refused
 EXPECT_OUT | REFUSED \p the game is over | NEGATIVE-the-reason-is-the-game-is-over
 RUN | ./t.bin | b | gA | state
 EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | the-napper-has-0-hearts-and-nap-2
-RUN | sh | -c | cp -r gA gT1 && sed -i 's/BOOP \p 13 \p 0 \p 2 \p 2 \p 1/BOOP \p 13 \p 0 \p 2 \p 1 \p 1/' gT1/ledger.txt && ! cmp -s gA/ledger.txt gT1/ledger.txt && echo changed; ./t.bin b gT1 state; echo rc=$?
+RUN | sh | -c | cp -r gA gT1 && sed -i.bak 's/BOOP \p 13 \p 0 \p 2 \p 2 \p 1/BOOP \p 13 \p 0 \p 2 \p 1 \p 1/' gT1/ledger.txt && ! cmp -s gA/ledger.txt gT1/ledger.txt && echo changed; ./t.bin b gT1 state; echo rc=$?
 EXPECT_OUT | changed | the-damage-edit-really-changed-row-13
 EXPECT_OUT | REFUSED \p ledger row 13 (BOOP): a BOOP row disagrees with the rules | NEGATIVE-a-hand-edited-damage-is-refused-on-replay
 EXPECT_OUT | rc=3 | NEGATIVE-and-the-exit-code-is-3
-RUN | sh | -c | cp -r gA gT2 && sed -i '2d' gT2/ledger.txt && ! cmp -s gA/ledger.txt gT2/ledger.txt && echo changed; ./t.bin b gT2 state; echo rc=$?
+RUN | sh | -c | cp -r gA gT2 && sed -i.bak '2d' gT2/ledger.txt && ! cmp -s gA/ledger.txt gT2/ledger.txt && echo changed; ./t.bin b gT2 state; echo rc=$?
 EXPECT_OUT | changed | the-match-block-row-2-was-really-deleted
 EXPECT_OUT | REFUSED \p ledger row 2 has sequence 3 | NEGATIVE-a-deleted-row-is-refused
 EXPECT_OUT | rc=3 | NEGATIVE-a-deleted-row-exit-code-is-3
-RUN | sh | -c | cp -r gA gT3 && sed -i '/^BOOP \p 13 \p/d' gT3/ledger.txt && ! cmp -s gA/ledger.txt gT3/ledger.txt && echo changed; ./t.bin b gT3 state; echo rc=$?
+RUN | sh | -c | cp -r gA gT3 && sed -i.bak '/^BOOP \p 13 \p/d' gT3/ledger.txt && ! cmp -s gA/ledger.txt gT3/ledger.txt && echo changed; ./t.bin b gT3 state; echo rc=$?
 EXPECT_OUT | changed | the-first-move-row-13-was-really-deleted
 EXPECT_OUT | REFUSED \p ledger row 13 has sequence 14 | NEGATIVE-a-deleted-move-row-is-refused
 EXPECT_OUT | rc=3 | NEGATIVE-a-deleted-move-row-exit-code-is-3
@@ -132,7 +132,7 @@ RUN | sh | -c | TMOJIO_NOW_MS=1767000439900 ./t.bin bc gH flag
 EXPECT_OUT | REFUSED \p that side still has time | NEGATIVE-100-ms-left-is-not-a-flag
 RUN | sh | -c | TMOJIO_NOW_MS=1767000440000 ./t.bin bc gH flag \p head -1 && ./t.bin bc gH state \p head -1
 EXPECT_OUT | winner=orange | the-side-out-of-time-loses
-RUN | sh | -c | cp -r gH gH2 && sed -i 's/^FLAG \p 18 \p 0 \p 4400/FLAG \p 18 \p 0 \p 3000/' gH2/ledger.txt && ! cmp -s gH/ledger.txt gH2/ledger.txt && echo changed; ./t.bin bc gH2 state; echo rc=$?
+RUN | sh | -c | cp -r gH gH2 && sed -i.bak 's/^FLAG \p 18 \p 0 \p 4400/FLAG \p 18 \p 0 \p 3000/' gH2/ledger.txt && ! cmp -s gH/ledger.txt gH2/ledger.txt && echo changed; ./t.bin bc gH2 state; echo rc=$?
 EXPECT_OUT | changed | the-flag-time-edit-really-changed-row-18
 EXPECT_OUT | REFUSED \p ledger row 18 (FLAG): that side still has time | NEGATIVE-a-hand-edited-flag-time-refuses-the-whole-ledger
 EXPECT_OUT | rc=3 | NEGATIVE-the-flag-edit-exit-code-is-3

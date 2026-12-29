@@ -4,7 +4,7 @@ RESULTS | ../results/tmojio_portrait.txt
 CASE    | build
 SCRATCH |
 RUN | mkdir | -p | $T/b/tmojio-pchq/pieces/system/maps/tmojio/p1 | $T/b/sprites | $T/b/tmojio-pchq/pieces/system/maps/tmojio/p2
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/por | $HOUSE/@.apps/tmojio/ops/tmojio_portrait_op.c | -lpng
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unknown-warning-option | -Wno-format-truncation | -O2 | -o | $T/por | $HOUSE/@.apps/tmojio/ops/tmojio_portrait_op.c | -lpng
 EXPECT_EXIT | 0 | op-builds-with-Werror
 WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p1/start.txt | 1 0 40 120 255 Monster 0 2 1\n2 0 40 120 255 Monster 0 2 1\n1 6 255 140 40 Monster 5 8 1\n2 6 255 140 40 Evil 6 8 1\n3 6 255 140 40 Nature 4 8 1\n
 WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/start.txt | 1 0 40 120 255 NoSuchSheet 0 2 1\n

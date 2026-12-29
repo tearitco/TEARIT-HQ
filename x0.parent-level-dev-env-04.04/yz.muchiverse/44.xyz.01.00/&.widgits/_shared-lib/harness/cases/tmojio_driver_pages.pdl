@@ -20,17 +20,17 @@ CASE    | follows-the-page
 RUN | sh | -c | sleep 200 >/dev/null 2>&1 & echo $! > "$T/owner.pid"; GAME_OWNER_PID=$(cat "$T/owner.pid") nice "$T/book/ops/+x/tmojio_driver.+x" "$HOUSE" "$T/book" "$T/editor" </dev/null >"$T/driver.out" 2>&1 & echo $! > "$T/driver.pid"; sleep 3; ls "$T/editor/state/games/tmojio" \p tr '\n' ' '
 EXPECT_OUT | game | the-driver-started-on-tactics-with-its-game-folder
 EXPECT_OUT_LACKS | game-rtb | and-no-rtb-folder-yet
-RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; L="$T/editor/state/games/tmojio/game/ledger.txt"; echo "rows=$(wc -l < "$L") kinds=$(cut -d' ' -f1 "$L" \p tr '\n' ' ')end"
+RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; L="$T/editor/state/games/tmojio/game/ledger.txt"; echo "rows=$(($(wc -l < "$L"))) kinds=$(cut -d' ' -f1 "$L" \p tr '\n' ' ')end"
 EXPECT_OUT | rows=18 kinds=NEWB NUM MAP MAP MAP MAP MAP MAP MAP TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI PAUSE end | tactics-ledger-has-the-NEW-row-its-match-block-and-the-PAUSE-that-waits-for-the-player
 RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=rtb\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; ls "$T/editor/state/games/tmojio" \p tr '\n' ' '; grep -c "Press New game" "$T/editor/state/feeds/tmojio/game_ui.txt"
 EXPECT_OUT | game-rtb | THE-DRIVER-FOLLOWED-THE-PAGE-rtb-has-its-own-ledger-folder
 EXPECT_OUT | 1 | and-the-feed-says-Press-New-game-no-game-on-this-page-yet
-RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; G="$T/editor/state/games/tmojio"; echo "rtb=$(wc -l < "$G/game-rtb/ledger.txt") tactics=$(wc -l < "$G/game/ledger.txt")"; echo "kinds=$(cut -d' ' -f1 "$G/game-rtb/ledger.txt" \p tr '\n' ' ')end"
+RUN | sh | -c | echo new >> "$T/editor/state/games/tmojio/action.txt"; sleep 2; G="$T/editor/state/games/tmojio"; echo "rtb=$(($(wc -l < "$G/game-rtb/ledger.txt"))) tactics=$(($(wc -l < "$G/game/ledger.txt")))"; echo "kinds=$(cut -d' ' -f1 "$G/game-rtb/ledger.txt" \p tr '\n' ' ')end"
 EXPECT_OUT | rtb=18 tactics=18 | two-ledgers-NEW-block-and-PAUSE-each
 EXPECT_OUT | kinds=NEWB NUM MAP MAP MAP MAP MAP MAP MAP TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI TMOJI PAUSE end | the-rtb-ledger-has-its-own-match-block
 RUN | sh | -c | head -1 "$T/book/tmojio-pchq/pieces/system/maps/tmojio/rtb/events.txt" \p cut -d' ' -f6-
 EXPECT_OUT | rig:blue_flame_0 4 8 1 | rtb-events-carry-the-rtb-sprites-first-unit-idx-4
-RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=tactics\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; L="$T/editor/state/games/tmojio/game/ledger.txt"; echo "round=$(grep -c "Round 1" "$T/editor/state/feeds/tmojio/game_ui.txt") rows=$(wc -l < "$L") pauses=$(grep -c PAUSE "$L")"
+RUN | sh | -c | printf 'map_id=tmojio\ndesk_id=tactics\n' > "$T/editor/rpg-edit-hq-pchq/pieces/world_01/state.txt"; sleep 3; L="$T/editor/state/games/tmojio/game/ledger.txt"; echo "round=$(grep -c "Round 1" "$T/editor/state/feeds/tmojio/game_ui.txt") rows=$(($(wc -l < "$L"))) pauses=$(grep -c PAUSE "$L")"
 EXPECT_OUT | round=1 rows=18 pauses=1 | back-on-tactics-the-ledger-has-the-same-rows-and-no-second-PAUSE
 RUN | sh | -c | kill $(cat "$T/driver.pid") $(cat "$T/owner.pid") 2>/dev/null; sleep 1; ps -p $(cat "$T/driver.pid") -o pid= \p wc -l
 EXPECT_OUT | 0 | the-scratch-driver-is-stopped
@@ -103,7 +103,7 @@ RUN | sh | -c | printf '1\pboss\pflame go up one\n' > "$T/heard6.txt"; sleep 200
 EXPECT_OUT | hops=0 off=1 | a-listening-is-off-until-voice_on
 RUN | sh | -c | echo voice_on >> "$T/ed6/state/games/tmojio/action.txt"; sleep 2; echo "hops=$(grep -c '^HOP' "$T/ed6/state/games/tmojio/game/ledger.txt") on=$(grep -c 'Voice orders: on' "$T/ed6/state/feeds/tmojio/game_ui.txt") saved=$(cat "$T/ed6/state/games/tmojio/voice_orders.txt")"
 EXPECT_OUT | hops=0 on=1 saved=1 | g-rows-from-before-voice_on-are-not-obeyed
-RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(wc -l < "$L")"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
+RUN | sh | -c | H="$T/heard6.txt"; printf '3\psaid-opus\pflame go up one\n' >> "$H"; printf '4\pboss\pwait\n' >> "$H"; printf '5\pboss\pnew game\n' >> "$H"; printf '6\pboss\pplease $(touch X) "now\n' >> "$H"; printf '7\pboss\pum um um um um um um um um flame go up one\n' >> "$H"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") ends=$(grep -c '^END' "$L") rows=$(($(wc -l < "$L")))"; test -e "$T/ed6/X" && echo MADE-X \p\p echo no-X
 EXPECT_OUT | hops=0 ends=0 rows=18 |c-d-e-helpers-voice-lone-wait-new-game-long-talk-change-nothing-and-the-clock-stays-paused
 EXPECT_OUT | no-X | f-heard-text-never-reaches-a-shell
 RUN | sh | -c | printf '8\pboss\pflame go up one\n' >> "$T/heard6.txt"; sleep 2; L="$T/ed6/state/games/tmojio/game/ledger.txt"; echo "hops=$(grep -c '^HOP' "$L") resumes=$(grep -c RESUME "$L") said=$(grep -c 'Heard: flame go up one' "$T/ed6/state/feeds/tmojio/game_ui.txt")"; grep '^HOP' "$L"
@@ -138,6 +138,7 @@ RUN | sh | -c | kill $(cat "$T/driver7.pid") $(cat "$T/owner7.pid") 2>/dev/null;
 EXPECT_OUT | 0 | the-seventh-scratch-driver-is-stopped
 CASE    | what-the-player-reads
 # 2026-12-28 boss play test: the side panel is scrolled to the bottom, so the message and the win line are the LAST gml lines (index gm_nl-1). HAND VALUES worked out before the first run. Own board, no page art: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (6,6); hearts 9, actions 6, no noise, no clock; xp_boop 1, xp_nap 2, level_xp 3, level_max 3. Flame on leaf = 2 damage.
+CLEAN |
 SCRATCH |
 WRITE | map.txt | .......\n.......\n.......\n.......\n.......\n.......\n.......\n
 WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n
@@ -145,7 +146,7 @@ WRITE | rules.pdl | RULE | hearts | 9\nRULE | actions | 6\nRULE | hop | 2\nRULE 
 WRITE | world.txt | map_id=tmojio\ndesk_id=tactics\n
 WRITE | switches.txt | running=1\n
 WRITE | pick.txt | click=0\n
-RUN | sh | -c | mkdir -p book/ops/+x book/tmojio-pchq/pieces/system/maps/tmojio/tactics ed/rpg-edit-hq-pchq/pieces/world_01 ed/rpg-edit-hq-pchq/pieces/display ed/board/state ed/state/world && cp map.txt start.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp rules.pdl book/ && cp world.txt ed/rpg-edit-hq-pchq/pieces/world_01/state.txt && cp pick.txt ed/rpg-edit-hq-pchq/pieces/display/ && cp switches.txt ed/state/world/ && cp /bin/true book/ops/+x/tmojio_ctl.+x && echo ready
+RUN | sh | -c | mkdir -p book/ops/+x book/tmojio-pchq/pieces/system/maps/tmojio/tactics ed/rpg-edit-hq-pchq/pieces/world_01 ed/rpg-edit-hq-pchq/pieces/display ed/board/state ed/state/world && cp map.txt start.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp rules.pdl book/ && cp world.txt ed/rpg-edit-hq-pchq/pieces/world_01/state.txt && cp pick.txt ed/rpg-edit-hq-pchq/pieces/display/ && cp switches.txt ed/state/world/ && printf "#!/bin/sh\\nexit 0\\n" > book/ops/+x/tmojio_ctl.+x && chmod +x book/ops/+x/tmojio_ctl.+x && echo ready
 EXPECT_OUT | ready | scratch-book-and-editor
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
 EXPECT_EXIT | 0 | engine-builds

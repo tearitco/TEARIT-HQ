@@ -32,7 +32,7 @@ EXPECT_OUT | OK \p BOOP | the-buddy-boops
 EXPECT_OUT_LACKS | SHOUT | NEGATIVE-its-1-damage-boop-is-quiet
 RUN | sh | -c | cp -r "$T/book" "$T/book2"; printf '1 4 40 120 255 Actor1 1 8 1\n1 3 255 140 40 Actor1 4 2 1\n' > "$T/book2/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt"; cd "$T" && e=book2/ops/+x/tmojio.+x; $e book2 g3 new 7 >/dev/null && $e book2 g3 end >/dev/null && $e book2 g3 ai
 EXPECT_OUT | SHOUT \p FWOOMP \p 1 \p 0 | the-buddy-advantage-boop-shouts-too
-RUN | sh | -c | cp -r "$T/book" "$T/book3"; sed -i '/^SHOUT/d' "$T/book3/rules.pdl"; cd "$T" && e=book3/ops/+x/tmojio.+x; $e book3 g4 new 7 >/dev/null && $e book3 g4 boop 0 5
+RUN | sh | -c | cp -r "$T/book" "$T/book3"; sed -i.bak '/^SHOUT/d' "$T/book3/rules.pdl"; cd "$T" && e=book3/ops/+x/tmojio.+x; $e book3 g4 new 7 >/dev/null && $e book3 g4 boop 0 5
 EXPECT_OUT | dmg=2 | without-the-rows-the-boop-still-lands-for-2
 EXPECT_OUT_LACKS | SHOUT | NEGATIVE-the-words-are-data-no-row-no-shout
 CASE    | driver
