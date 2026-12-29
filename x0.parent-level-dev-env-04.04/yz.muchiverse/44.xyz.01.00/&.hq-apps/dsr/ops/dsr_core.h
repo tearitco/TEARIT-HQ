@@ -242,6 +242,8 @@ static void dsr_expire(Dsr *d) {
 }
 /* one contract is ten desk lots (the real contract sizes are scaled down to the desk's money); margin 5% of it */
 static long long dsr_contract(int k) { return dsr_kind[k].lot * 10; }
+/* margin already tied up: every open contract holds its 5%, so one pile of cash cannot back any number of them */
+static long long dsr_fumargin(const Dsr *d) { long long m = 0; for (int k = 0; k < DSR_NFUT; k++) m += llabs(d->fu[k]) * dsr_contract(k) * d->ap[k] / 20; return m; }
 /* futures are marked to the market every time prices move; short of cash, the bank lends (a margin call) */
 static void dsr_mark(Dsr *d, const long long *was) {
     for (int k = 0; k < DSR_NFUT; k++) { long long g = d->fu[k] * dsr_contract(k) * (d->ap[k] - was[k]); d->cash += g; d->lt += g * 60 / 100; d->st += g - g * 60 / 100; }      /* US section 1256: marked to market, 60% long term */
@@ -1651,7 +1653,8 @@ static int dsr_load(const char *pkg, Dsr *d) {
               long long count = q > 0 ? q : -q, done = 0; q = q > 0 ? 1 : -1;
               for (; done < count; done++) { long long val = dsr_contract(n) * pr, fee = val * d->fee / 1000; int opening = d->fu[n] * q >= 0;
               if (opening && d->fu[n] * q >= 10) fee += val * 3 / 100;      /* past ten contracts only a worse price is offered */
-              if (d->cash < fee + (opening ? val / 20 : 0)) break; d->cash -= fee; d->fu[n] += q; }
+              if (opening && d->cash < fee + val / 20 + dsr_fumargin(d)) break;
+              if (!opening && d->cash < fee) break; d->cash -= fee; d->fu[n] += q; }
               if (done) snprintf(d->last, sizeof(d->last), "%s %lld %s contract(s).", q > 0 ? "Bought" : "Sold", done, dsr_kind[n].name); continue; } }
         if (sscanf(ln, "ISSUE|%11[^|]|%lld|%lld", tick, &cents, &qty) == 3) { int i = dsr_find(d, tick); if (i < 0 || !dsr_control(d, &d->co[i]) || d->co[i].bonds || cents <= 0 || qty <= 0 || d->month < d->co[i].born + 24) continue;
             d->co[i].bonds = cents; d->co[i].coupon = qty; snprintf(d->last, sizeof(d->last), "%s issues %lld.%02lld%% bonds.", tick, qty / 100, qty % 100); continue; }

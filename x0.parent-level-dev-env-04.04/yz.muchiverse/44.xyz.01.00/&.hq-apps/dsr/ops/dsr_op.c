@@ -290,7 +290,7 @@ int main(int argc, char **argv) {
         long long val = dsr_contract(f) * d.ap[f], need = val * d.fee / 1000 + (d.fu[f] * (buy ? 1 : -1) >= 0 ? val / 20 : 0);
         long long n = 1;
         if (d.amt == 5) n = d.typed; else if (d.amt == 1) n = 10; else if (d.amt > 1) { long long one = val / 20 + val * d.fee / 1000; n = one > 0 ? d.cash * (d.amt == 2 ? 25 : d.amt == 3 ? 50 : 100) / 100 / one : 1; if (n > 100) n = 100; if (n < 1) n = 1; }
-        if (n > 100) why = "At most 100 contracts in one order."; else if (d.cash < need) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
+        if (n > 100) why = "At most 100 contracts in one order."; else if (d.cash < need + (d.fu[f] * (buy ? 1 : -1) >= 0 ? dsr_fumargin(&d) : 0)) why = "Not enough cash for the margin."; else snprintf(row, sizeof(row), "FUT|%d|%lld|%lld", f, buy ? n : -n, d.ap[f]);
     }
     else if (!strcmp(verb, "fin-bank") || !strcmp(verb, "fin-insurer")) {      /* ten times an ordinary startup, as in the reference: 1,000 M against 100 M */
         if (d.n >= DSR_MAX) why = "No room for another company."; else if (d.month < d.st3 + 24) why = "Only three startups in any two years."; else if (d.cash < 20 * d.step) why = "Not enough cash: a bank or insurer needs ten times an ordinary startup."; else { long long v = d.amt > 1 ? dsr_sum(&d, 20 * d.step, d.cash) : 20 * d.step; if (v < 20 * d.step) why = "That is under the least a bank or insurer costs."; else if (v > d.cash) why = "Not enough cash to start a company that size."; else snprintf(row, sizeof(row), "STARTUP|%lld|%d", v, verb[4] == 'b' ? 1 : 2); }
