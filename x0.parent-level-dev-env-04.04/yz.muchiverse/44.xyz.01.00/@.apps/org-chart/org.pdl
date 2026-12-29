@@ -24,6 +24,7 @@ STYLE | selah-general | dir_characters/People3/177 | - | plain | below | yes | m
 STYLE | cat | dir_characters/Nature/148 | - | plain | below | yes | ai
 # 2026-12-29 (JB): a pet employee run by a state machine; role ai = runs by itself
 STYLE | terumon | ../mypal/terumon/teru_01_red/001 | - | plain | below | yes | ai
+STYLE | terumon-yellow | ../mypal/terumon/teru_03_yellow/001 | - | plain | below | yes | ai
 STYLE | selah-orion | @orion | - | plain | below | yes | master
 STYLE | selah-lt | dir_characters/People3/177 | - | plain | below | yes | master
 STYLE | selah-soldier | dir_characters/People3/178 | - | plain | below | yes | slave
