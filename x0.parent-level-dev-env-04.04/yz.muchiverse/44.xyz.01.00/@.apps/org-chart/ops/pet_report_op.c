@@ -13,6 +13,8 @@
 #include <unistd.h>
 #include <sys/wait.h>
 static char ev[48], owner[48], voice[48], say[400], heard[400], phrase[120], opens[16];
+static char sound[48];  /* SOUND name: <data>/../sounds/<name>.ogg is played before the line is handed on (a recording kept outside the repo) */
+static int maxwords;      /* MAXWORDS n: a call counts only when the whole line is short, so talk that merely mentions the word does not (0 = any length) */
 static int name_ok(const char *s) { if (!*s || strlen(s) > 40) return 0; for (; *s; s++) if (!isalnum((unsigned char)*s) && *s != '-' && *s != '_') return 0; return 1; }
 static void load(const char *pdl) {
     FILE *f = fopen(pdl, "r"); char l[600]; if (!f) exit(2);
@@ -21,7 +23,7 @@ static void load(const char *pdl) {
         char *v = bar + 1; while (*v == ' ') v++; v[strcspn(v, "\r\n")] = 0;
         if (!strcmp(k, "EVENT")) snprintf(ev, sizeof ev, "%.40s", v); else if (!strcmp(k, "OWNER")) snprintf(owner, sizeof owner, "%.40s", v);
         else if (!strcmp(k, "VOICE")) snprintf(voice, sizeof voice, "%.40s", v); else if (!strcmp(k, "SAY")) snprintf(say, sizeof say, "%.399s", v); else if (!strcmp(k, "HEARD")) snprintf(heard, sizeof heard, " %.396s ", v);
-        else if (!strcmp(k, "PHRASE")) snprintf(phrase, sizeof phrase, "%.100s", v); else if (!strcmp(k, "OPEN")) snprintf(opens, sizeof opens, "%.12s", v);
+        else if (!strcmp(k, "SOUND")) snprintf(sound, sizeof sound, "%.40s", v); else if (!strcmp(k, "MAXWORDS")) maxwords = atoi(v); else if (!strcmp(k, "PHRASE")) snprintf(phrase, sizeof phrase, "%.100s", v); else if (!strcmp(k, "OPEN")) snprintf(opens, sizeof opens, "%.12s", v);
     }
     fclose(f); if (!name_ok(ev) || !name_ok(owner) || !say[0]) exit(2);
 }
@@ -43,6 +45,7 @@ static int phrased(int n, char **w) {
     for (int i = 0; i < n; i++) for (const char *s = w[i]; ; s++) { if (isalpha((unsigned char)*s)) { if (o < sizeof t - 3) t[o++] = (char)tolower((unsigned char)*s); } else { if (t[o - 1] != ' ') t[o++] = ' '; if (!*s) break; } }
     t[o] = 0; char want[124]; snprintf(want, sizeof want, " %s ", phrase); return strstr(t, want) != NULL;
 }
+static int nwords(int n, char **w) { int c = 0; for (int i = 0; i < n; i++) for (const char *s = w[i]; *s; s++) if (!isspace((unsigned char)*s) && (s == w[i] || isspace((unsigned char)s[-1]))) c++; return c; }
 static void status(const char *house, const char *data, char *out, size_t cap) {
     char op[4200], care[4200], stages[4200], led[4200]; int fd[2]; out[0] = 0;
     snprintf(op, sizeof op, "%s/@.apps/org-chart/ops/+x/terumon_care_op.+x", house); snprintf(care, sizeof care, "%s/@.apps/org-chart/pets/care.pdl", house);
@@ -65,7 +68,7 @@ int main(int argc, char **argv) {
         snprintf(p, sizeof p, "%s/events.ledger", data); FILE *f = fopen(p, "a"); if (!f) return 3;
         fprintf(f, "%ld|%s|give|%s|%s\n", (long)time(NULL), ev, owner, argv[6]); fclose(f); printf("%s now belongs to %s\n", ev, argv[6]); return 0;
     }
-    if (strcmp(verb, "heard") || (!said(argc - 5, argv + 5) && !phrased(argc - 5, argv + 5))) return 1;
+    if (strcmp(verb, "heard") || (!said(argc - 5, argv + 5) && !phrased(argc - 5, argv + 5)) || (maxwords > 0 && nwords(argc - 5, argv + 5) > maxwords)) return 1;
     if (!strcmp(opens, "menu")) { char rq[4200]; snprintf(rq, sizeof rq, "%s/menu_request.txt", data); FILE *m = fopen(rq, "w"); if (m) { fprintf(m, "%s\n", owner); fclose(m); } }
     char s[400], p[4200], last[200] = "", did[24], line[900]; status(house, data, s, sizeof s); if (!s[0]) return 2;
     snprintf(p, sizeof p, "%s/%s.status", data, owner); FILE *f = fopen(p, "r"); if (f) { if (!fgets(last, sizeof last, f)) last[0] = 0; fclose(f); }
@@ -81,5 +84,7 @@ int main(int argc, char **argv) {
         else { field(s, key, v, sizeof v); if (!strcmp(v, "-")) snprintf(v, sizeof v, "nothing"); }
         o += (size_t)snprintf(line + o, sizeof line - o, "%s", v); c = end + 1;
     }
-    line[o] = 0; printf("%s|%s|%s\n", owner, voice, line); return 0;
+    line[o] = 0;
+    if (sound[0] && name_ok(sound)) { snprintf(p, sizeof p, "%s/../sounds/%s.ogg", data, sound); if (!access(p, R_OK)) { pid_t k = fork(); if (k == 0) { execlp("timeout", "timeout", "6", "paplay", p, (char *)NULL); _exit(127); } if (k > 0) waitpid(k, NULL, 0); } }
+    printf("%s|%s|%s\n", owner, voice, line); return 0;
 }

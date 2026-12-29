@@ -3,6 +3,8 @@ EVENT  | pet_menu_wanderer
 OWNER  | wanderer
 HEARD  | spike spy puppy dog doge wanderer
 PHRASE | good boy
+MAXWORDS | 5
+SOUND  | dog-bark
 OPEN   | menu
 VOICE  | dog-voice
 SAY    | Woof! Wanderer here. Your commands are open on the chart.
