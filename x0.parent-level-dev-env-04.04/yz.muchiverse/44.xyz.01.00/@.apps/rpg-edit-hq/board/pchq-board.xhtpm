@@ -237,11 +237,6 @@
         <item id="gmbar-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${gmbar_min_act}"/>
         <repeat count="${gmbar_n}" bind="gmbar"><item id="gmbar${gmbar.#}" class="hb-slot skin-bar sprite-inline sprite-big" label="${gmbar.label}" sprite="${gmbar.sprite}" action="${gmbar.act}"/></repeat>
       </row>
-      <!-- 2026-12-28 AGENTS: one button per live agent (rows of #.desktop/agents.txt), its own panel on the left edge (covers nothing). -->
-      <row id="agent-box" class="canvas-overlay-left ov-pin ov-scroll ov-chrome pchq-hotbar theme" show="${n_agt}">
-        <text label="agents" class="hb-quiet ov-title theme-3"/>
-        <repeat count="${n_agt}" bind="agt"><item id="agt${agt.#}" class="pchq-ft no-nav" label="${agt.label}" action="void"/></repeat>
-      </row>
       <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel): its own small box at the top right of the view, so just left of the pinned right bar (that bar takes its width out of the canvas). The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. -->
       <row id="turn-box" class="canvas-overlay-right ov-top ov-chrome rp-chat-ov theme" show="${tb_turn}">
         <text label="turn" class="hb-quiet ov-title theme-3"/>
