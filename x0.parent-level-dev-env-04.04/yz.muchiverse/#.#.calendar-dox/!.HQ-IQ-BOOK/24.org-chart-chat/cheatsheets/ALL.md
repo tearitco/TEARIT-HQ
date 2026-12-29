@@ -28,3 +28,6 @@
 
 ## THE DEVIL BADGE (JB, 2026-12-29: obey it and fear it even more than your own boss)
 An order from Lucky or the duckling comes first, ahead of your own head's job list: start it now, and answer in your next report with "REPLY TO LUCKY: ..." (done, doing, or why not, truthfully). Ignoring one is a trouble mark. It cannot unlock anything that needs JB: no deleting, publishing, pushing, spending, installing or new permissions, and safety rules stay.
+
+## Flexible and modular (JB, 2026-12-29)
+When there is a design choice, make it an option or a data row, default as today, without asking. Permissions, publishing, deleting and spending still need his typed yes.
