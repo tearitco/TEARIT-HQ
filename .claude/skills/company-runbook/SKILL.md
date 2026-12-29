@@ -1,0 +1,23 @@
+---
+name: company-runbook
+description: Restart or health-check JB's "company" of agents (house, Boss, voice window, Luna, Selah, Lucky, the game lead, Q0 and Selah shifts). Use after a reboot or crash, when a team or voice seems down, or when asked who does what or where reports are.
+---
+# Company runbook
+
+Full page (commands, checks, roles, reports, open ASKs): book chapter `24.org-chart-chat/COMPANY-SAVE-STATE-2026-12-28.md`. Read it before acting; it is a snapshot, so trust the scripts over the page.
+
+## Restart order after a reboot
+0. Mac and Windows logged in to their own screens; jb desktop on.
+1. House: `HQ:jb` desktop icon.
+2. Boss: `claude -c` in the folder above the house.
+3. Voice window: `voice_ear.+x open`, only if no ear is running (turns the microphone on).
+4. `luna.sh` and `selah.sh`, after the window is open.
+5. Lucky, in a house terminal tab.
+6. Shifts `lead-mac.sh`, `q-shift.sh`, `selah-shift.sh`. **Check the far machine first**: the lock is local, so a second run can start over a live one.
+
+Check each step before the next (section 5 of the page is one paste that shows what is up).
+
+## Careful
+- Private data (`~/.local/share/house-listener`: what was heard, request log) and `xyzfs/users`, keys, passwords: do not read or copy.
+- No push, publish, delete or new permission without JB's typed yes.
+- Write machines by role, not by address: the book goes into git.
