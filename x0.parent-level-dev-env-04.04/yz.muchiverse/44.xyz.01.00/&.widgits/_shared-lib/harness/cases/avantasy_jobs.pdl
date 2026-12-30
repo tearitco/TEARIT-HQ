@@ -19,6 +19,7 @@ COPY | @.apps/avantasy/ops/trades.h | trades.h
 COPY | @.apps/avantasy/ops/castle.h | castle.h
 COPY | @.apps/avantasy/ops/families.h | families.h
 COPY | @.apps/avantasy/ops/taxes.h | taxes.h
+COPY | @.apps/avantasy/ops/war.h | war.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
 COPY | @.apps/avantasy/data/start.pdl | start.pdl
 COPY | @.apps/avantasy/data/level.pdl | level.pdl

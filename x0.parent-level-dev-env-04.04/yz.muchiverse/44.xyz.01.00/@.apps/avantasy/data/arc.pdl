@@ -18,6 +18,9 @@ CARE | hesk | pay_short | lt | 1 | 2 | 10 | the army can be paid | the army cann
 CARE | hesk | days_since_win | lt | 6 | 4 | 1 | a victory is remembered | no victory lately
 CARE | orla | gold | gt | 9 | 2 | 5 | there is coin to build | there is no coin for stone
 # the next step, in the order of the story: NEXT | fact | lt gt eq | number | words   (the first that is true is shown)
+NEXT | breached | eq | 1 | Their walls are broken: siege again to finish them, or take their tribute (peace tribute).
+NEXT | war | eq | 1 | You are at war: callup families, march to their castle and siege, or make terms (type war).
+NEXT | causes | gt | 0 | A cause for war stands: type war, then declare it, or wait and they will.
 NEXT | ripe | gt | 0 | A crop is ripe: type harvest before it rots.
 NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
 NEXT | plots | lt | 1 | Buy land: in the Barley Fields type: buyland meadow
@@ -97,3 +100,27 @@ LEVY | heavy | 20 | 12 | 40 | more now; restless within the week
 LEVY | cruel | 35 | 25 | 60 | much now; they will run or riot
 RULE | riot_at | 80
 HELP | tax | tax families <rate> | what you take from your families: none, fair, heavy or cruel
+# the last step: when nothing above is wanting
+NEXT | gold | gt | -1 | Your realm stands. Grow it: more land, families and trades, a greater castle (farms, shops, castle).
+# 7. WARS
+RULE | cause_patience | 4
+RULE | raid_every | 3
+RULE | raid_pct | 20
+RULE | raid_food | 30
+RULE | unjust_discontent | 25
+RULE | unjust_loyalty | 10
+RULE | callup_men | 2
+# ENEMY | id | name | cause fact | lt gt eq | number | room of their castle | garrison | walls | formation | tribute
+ENEMY | reeve | the Bog Reeve | families | gt | 2 | fields | 30 | 20 | wedge | 40
+ENEMY | varn | Lord Varn of the Cut | stage | gt | 0 | mine | 60 | 60 | wall | 120
+CAUSE | reeve | his riders drive off your families' cattle
+CAUSE | varn | he calls your new walls a threat and has closed the road
+# PEACE | id | any or breached | days of war at least | gold you pay | percent of their tribute you get | discontent change | words
+PEACE | buy | any | 0 | 30 | 0 | -5 | you pay them to go home
+PEACE | truce | any | 3 | 0 | 0 | -10 | both sides stand down
+PEACE | tribute | breached | 0 | 0 | 100 | -10 | they pay tribute to keep what is left
+HELP | war | war | your neighbours, their castles, causes and terms
+HELP | declare | declare <enemy> | go to war
+HELP | callup | callup <families> | take men from your families into the army until peace
+HELP | siege | siege | one clash at their castle: walls first, then the garrison
+HELP | peace | peace <terms> | end the war on terms

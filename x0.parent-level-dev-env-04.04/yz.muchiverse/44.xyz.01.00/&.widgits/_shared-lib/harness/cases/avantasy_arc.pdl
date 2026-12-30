@@ -19,6 +19,7 @@ COPY | @.apps/avantasy/ops/trades.h | trades.h
 COPY | @.apps/avantasy/ops/castle.h | castle.h
 COPY | @.apps/avantasy/ops/families.h | families.h
 COPY | @.apps/avantasy/ops/taxes.h | taxes.h
+COPY | @.apps/avantasy/ops/war.h | war.h
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
@@ -261,3 +262,61 @@ EXPECT_OUT | FLED 1 families | cruel-rate-drives-them-off
 WRITE | t3.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\ntax families cruel\nrest\nrest\nrest\nrest\nrest\nrest\n
 RUN | ./a.bin | e.pdl | t3.txt | rest
 EXPECT_OUT | RIOT your families storm the treasury | hunger-and-cruelty-riot
+# words longer than 31 letters must come out whole
+RUN | ./a.bin | p.pdl | p.txt | followers
+EXPECT_OUT | She stays while there is coin and stone to lay. | long-words-are-whole
+# ---- 7. WARS. 40 wardens in a wall beat the Reeve's wedge: strike 40*20% = 8, x1.5 = 12; the Reeve's 30 strike 6
+WRITE | w.pdl | RULE \p start_gold \p 300\nRULE \p start_food \p 1000\nINCLUDE \p world.pdl\n
+WRITE | w.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
+RUN | ./a.bin | w.pdl | w.txt | siege
+EXPECT_OUT | you are at war with no one | NEGATIVE-no-siege-in-peace
+RUN | ./a.bin | w.pdl | w.txt | rest
+EXPECT_OUT | CAUSE against the Bog Reeve: his riders drive off your families' cattle | a-cause-arises
+RUN | ./a.bin | w.pdl | w.txt | declare | varn
+EXPECT_OUT | you have no cause | NEGATIVE-no-cause-needs-yes
+RUN | ./a.bin | w.pdl | w.txt | declare | reeve
+EXPECT_OUT | WAR declared on the Bog Reeve. Their walls 20, garrison 30 | war-declared
+RUN | ./a.bin | w.pdl | w.txt | declare | varn | yes
+EXPECT_OUT | you are already at war | NEGATIVE-one-war
+RUN | ./a.bin | w.pdl | w.txt | form | wall
+RUN | ./a.bin | w.pdl | w.txt | peace | tribute
+EXPECT_OUT | they will not pay while their walls stand | NEGATIVE-no-tribute-behind-walls
+RUN | ./a.bin | w.pdl | w.txt | siege
+EXPECT_OUT | you strike 12 at the walls, you lose 6. Yours 34, walls 8, garrison 30 | walls-take-the-strike
+RUN | ./a.bin | w.pdl | w.txt | siege
+EXPECT_OUT | BREACH their walls are broken | breach
+RUN | ./a.bin | w.pdl | w.txt | siege
+EXPECT_OUT | you strike 7 at the garrison, you lose 6. Yours 22, walls 0, garrison 23 | then-the-garrison-falls
+RUN | ./a.bin | w.pdl | w.txt | peace | truce
+EXPECT_OUT | before day 3 of the war | NEGATIVE-truce-takes-days
+RUN | ./a.bin | w.pdl | w.txt | peace | tribute
+EXPECT_OUT | Gold +40 | tribute-paid
+RUN | ./a.bin | w.pdl | w.txt | declare | reeve
+EXPECT_OUT | that quarrel is settled | NEGATIVE-peace-holds
+RUN | ./a.bin | w.pdl | w.txt | status
+EXPECT_OUT | troops=22 gold=307 | losses-and-gold-add-up
+WRITE | c.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\ndeclare reeve\n
+RUN | ./a.bin | w.pdl | c.txt | callup | 4
+EXPECT_OUT | not so many families to call | NEGATIVE-only-the-families-you-have
+RUN | ./a.bin | w.pdl | c.txt | callup | 2
+EXPECT_OUT | CALLED 2 families: 4 men join the Lamp Wardens | called-to-arms
+RUN | ./a.bin | w.pdl | c.txt | peace | buy
+EXPECT_OUT | HOME 4 of the 4 called to arms go back to their fields: 2 households | they-go-home
+EXPECT_OUT | Gold -30 | peace-can-be-bought
+WRITE | d.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\ndeclare reeve\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | w.pdl | d.txt | rest
+EXPECT_OUT | RAID by the Bog Reeve: 6 soldiers fall, 30 rations burn, a family is driven off | raids-cost
+WRITE | g.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | w.pdl | g.txt | rest
+EXPECT_OUT | WAR the Bog Reeve will wait no longer | ignored-causes-become-wars
+# no cause, forced: discontent 25, followers -10 (Hesk 50 to 40)
+WRITE | j.txt | race lampfolk\nwin hesk\n
+RUN | ./a.bin | w.pdl | j.txt | declare | reeve | yes
+EXPECT_OUT | UNJUST you make war without cause | unjust-war
+RUN | ./a.bin | w.pdl | j.txt | followers
+EXPECT_OUT | Hesk the old sergeant, loyalty 40 | followers-doubt-you
+# 200 wardens: walls go in one clash, the garrison in the next
+WRITE | k.pdl | RULE \p start_gold \p 300\nRULE \p start_food \p 3000\nBEGIN \p warden \p 200\nINCLUDE \p world.pdl\n
+WRITE | k.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\ndeclare reeve\nsiege\n
+RUN | ./a.bin | k.pdl | k.txt | siege
+EXPECT_OUT | WON the Bog Reeve is beaten. You take 40 gold. | war-won

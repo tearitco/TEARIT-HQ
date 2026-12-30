@@ -11,7 +11,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
-typedef struct { char k[16], a[64], b[200], c[200], d[200], e[96], f[32], g[32], h[32], i[32], j[32]; } Row;
+typedef struct { char k[16], a[64], b[200], c[200], d[200], e[96], f[96], g[96], h[96], i[96], j[96]; } Row;
 #define MAXR 1000
 static Row W[MAXR]; static int nw;
 #define FOES 8
@@ -26,7 +26,8 @@ static Row W[MAXR]; static int nw;
 #define FOLLOWERS 8
 #define PLOTS 8
 #define SHOPS 8
-typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; int shop[SHOPS], families; int stage, building, work, crew; int content, discontent, levy; } Arc;
+#define ENEMIES 4
+typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; int shop[SHOPS], families; int stage, building, work, crew; int content, discontent, levy; int war, war_days, levied, cause[ENEMIES], settled[ENEMIES], wall_hurt[ENEMIES], garr_hurt[ENEMIES]; } Arc;
 enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
 enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
 typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty, oath; char hirer[16]; } Deal;
