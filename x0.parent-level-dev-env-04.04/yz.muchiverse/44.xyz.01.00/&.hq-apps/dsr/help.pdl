@@ -33,6 +33,11 @@ LINE | Buy / Sell: commodities, options, futures, corporate bonds.
 LINE | Borrow and Repay Loan are under Misc Menu.
 LINE | Add/Del. puts a company on the quotes list (15 at most).
 PAGE
+LINE | A big order moves the price against you. The price
+LINE | you see is what you pay or get: the fee is in it.
+LINE | Up to 5% held a buy costs little more than the market.
+LINE | A sale steps down 0.8% for each 1% of the company.
+PAGE
 LINE | Fill adds the stocks you own or control.
 LINE | Chart: a bar a month, lowest to highest price.
 LINE | Click a price, a rate or Net worth: its chart.

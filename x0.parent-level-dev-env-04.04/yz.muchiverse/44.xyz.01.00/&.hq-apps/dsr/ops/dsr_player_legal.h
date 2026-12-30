@@ -30,11 +30,11 @@ static int dsr_legal_moves(const Dsr *d) {
     for (int k = 0; k < nb; k++) { int i = best[k]; const DsrCo *c = &d->co[i]; if (c->shorted || (!c->held && nst >= DSR_MAXSTOCKS)) continue;
         static const int part[] = {10, 40}; long long was = 0;
         for (int p = 0; p < 2; p++) { long long q = d->cash * part[p] / 100 / (c->price + 1), most = dsr_public(c); if (q > most) q = most; if (q < 1 || q == was || q > 900000000) continue; was = q;
-            while (q > 1 && dsr_cost(d, q, tr_buypx(d, i, q)) > d->cash) q -= q / 8 + 1;
-            if (q < 1 || dsr_cost(d, q, tr_buypx(d, i, q)) > d->cash) continue;
+            while (q > 1 && or_cost(d, q, tr_buypx(d, i, q)) > d->cash) q -= q / 8 + 1;
+            if (q < 1 || or_cost(d, q, tr_buypx(d, i, q)) > d->cash) continue;
             int ctl = !dsr_control(d, c) && (c->held + q) * 5 >= c->shares; pl_act("%s %s %lld ; buy=1 ; " FACTS " ; spare=%lld ; lever=%lld ; ctl=%d ; big=%d ; owned=%lld", dsr_control(d, c) ? "buymore" : "buy", c->tick, q, FACT(c), spare, lever, ctl, p, lg_pc(c->held * c->price, w)); }
         /* enough for control in one go, where the cash is there */
-        long long q = c->shares / 4 + 1 - c->held; if (q > 0 && c->held * 5 < c->shares && q <= dsr_public(c) && q < 900000000 && dsr_cost(d, q, tr_buypx(d, i, q)) <= d->cash) pl_act("takeover %s %lld ; take=1 ; " FACTS " ; spare=%lld ; lever=%lld ; owned=%lld", c->tick, q, FACT(c), spare, lever, lg_pc(c->held * c->price, w));
+        long long q = c->shares / 4 + 1 - c->held; if (q > 0 && c->held * 5 < c->shares && q <= dsr_public(c) && q < 900000000 && or_cost(d, q, tr_buypx(d, i, q)) <= d->cash) pl_act("takeover %s %lld ; take=1 ; " FACTS " ; spare=%lld ; lever=%lld ; owned=%lld", c->tick, q, FACT(c), spare, lever, lg_pc(c->held * c->price, w));
         if (optroom && d->cash > w / 20 && c->price >= 1000 && dsr_public(c) > 0) pl_act("call %s 12 %lld ; opt=1 ; " FACTS " ; spare=%lld", c->tick, c->price, FACT(c), spare); }
     for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; if (!c->shares || dsr_halted(d, i)) continue; int ctl = dsr_control(d, c);
         if (c->held > 0) { if (dsr_public(c) > 0 || c->born < 0) { long long gain = lg_pc(c->price * c->held - c->paid, c->paid); int lng = d->month - c->since > 12;

@@ -887,7 +887,7 @@ static void publish(const char *pkg) {
         {   /* choosing how much: each button says the shares and what they cost */
             static const int pct[6] = {1, 5, 10, 25, 50, 0}; DsrCo *pc = &d.co[d.pick];
             off += (size_t)snprintf(body + off, sizeof(body) - off, "show_by=%d\nshow_bw=%d\nshow_rp=%d\nshow_ts=%d\n", !strcmp(d.report, "buy"), !strcmp(d.report, "borrow"), !strcmp(d.report, "repay"), dsr_paged(d.report, "sell") >= 0);
-            for (int k = 0; k < 6; k++) { long long q = tr_buyqty(&d, d.pick, pct[k]), v = q ? dsr_cost(&d, q, tr_buypx(&d, d.pick, q)) : 0; char name[8];
+            for (int k = 0; k < 6; k++) { long long q = tr_buyqty(&d, d.pick, pct[k]), v = q ? or_cost(&d, q, tr_buypx(&d, d.pick, q)) : 0; char name[8];
                 if (pct[k]) snprintf(name, sizeof(name), "%d%%", pct[k]); else snprintf(name, sizeof(name), "Cash");
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "by%d=%s: %lld for %s\n", pct[k], name, q, money(v)); }
             long long room = dsr_room(&d), most = d.debt < d.cash ? d.debt : d.cash;
@@ -1032,7 +1032,7 @@ off += (size_t)snprintf(body + off, sizeof(body) - off, "th=%s\nlook_name=%s\nsw
         for (int i = d.n; i < 10; i++) off += (size_t)snprintf(body + off, sizeof(body) - off, "mkt_%d_row= \n", i);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "next_n=%d\nday=%d\nspeed=%d\nticker=%s\n", d.next_n, d.day + 1, d.speed, d.on ? "ON" : "OFF");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "lot=%lld\nstep=%s\npick_name=%s\npick_tick=%s\npick_price=%s\npick_book=%s\npick_ratio=%lld\npick_held=%lld\n", d.lot, money(d.step), d.out ? "... OUT ..." : c->name, d.out ? "-" : c->tick, money(c->price), money(c->book), c->book ? c->price * 100 / c->book : 0, c->held);
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? dsr_proceeds(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "pick_paid=%s\npick_gain=%s\nlast=%s\nn_market=%d\n", money(c->paid), money(c->held ? or_got(&d, c->held, c->price) - c->paid : 0), d.last, d.n);
     int list[DSR_QMAX], nq = 0;      /* the quote box: the stocks you put on the list, and nothing while it is empty */
     for (int i = 0; i < d.n && nq < DSR_QMAX; i++) if (d.co[i].watched) list[nq++] = i;
     if (d.out) nq = 0;

@@ -33,19 +33,22 @@ static long long tr_move(const DsrCo *c, long long q, int up) { __int128 v = (__
 /* Over 5% held the premium is that of dsr_offerpx, at least 5%. Up to 5% you pay the pushed price. Fund shares cost the market price and 1%, with no tender offer (reference text). */
 static long long tr_buypx(const Dsr *d, int b, long long q) {
     const DsrCo *c = &d->co[b]; long long px;
+    if (d->rules >= 10) return tr_tender(d, b, q) ? or_tender(d, c, 0, q) : or_open(d, c, q);
     if (c->kind == 3) return c->price + (c->price + 99) / 100;
     if (tr_tender(d, b, q)) { px = dsr_offerpx(c, q, d->level); if (px > c->price) return px; return c->price + c->price * (50 + (d->level > 1 ? (d->level - 1) * 20 : 0)) / 1000; }
     return c->price + tr_move(c, q, 1); }
-static void tr_push(Dsr *d, int b, long long q, long long px) { DsrCo *c = &d->co[b]; if (c->kind == 3) return; long long up = tr_move(c, q, 0), half = (px - c->price) / 2; c->price += tr_tender(d, b, 0) && up > half ? half : up; }
+static void tr_push(Dsr *d, int b, long long q, long long px) { DsrCo *c = &d->co[b]; if (c->kind == 3) return; if (d->rules >= 10) { c->price = or_half(c, or_bp(c, q), px); return; } long long up = tr_move(c, q, 0), half = (px - c->price) / 2; c->price += tr_tender(d, b, 0) && up > half ? half : up; }
 /* a sale is made at the price it leaves behind, at least 80% of the market; a fund sells at its asset value */
-static long long tr_sellpx(const DsrCo *c, long long q) { if (c->kind == 3) return c->price; long long by = tr_move(c, q, 1), top = c->price / 5; if (by > top) by = top; return c->price - by > 0 ? c->price - by : 1; }
+static long long tr_sellold(const DsrCo *c, long long q);
+static long long tr_sellpx(const Dsr *d, const DsrCo *c, long long q, long long *after) { long long to; if (!after) after = &to; if (d->rules >= 10) return or_sell(d, c, q, 0, after); *after = tr_sellold(c, q); return *after; }
+static long long tr_sellold(const DsrCo *c, long long q) { if (c->kind == 3) return c->price; long long by = tr_move(c, q, 1), top = c->price / 5; if (by > top) by = top; return c->price - by > 0 ? c->price - by : 1; }
 /* Can cost be paid from cash and credit? What the bank lends must fit the line as it is after the trade; value is what the thing bought counts for. */
 static int tr_can(const Dsr *d, long long cost, long long value) { if (cost <= d->cash) return 1; long long w = dsr_worth(d) - cost + value; return w > 0 && d->debt + cost - d->cash <= w * d->limit / 100; }
-static int tr_canbuy(const Dsr *d, int b, long long q) { return tr_can(d, dsr_cost(d, q, tr_buypx(d, b, q)), q * d->co[b].price); }
+static int tr_canbuy(const Dsr *d, int b, long long q) { return tr_can(d, or_cost(d, q, tr_buypx(d, b, q)), q * d->co[b].price); }
 /* the most shares cash alone (credit 0) or cash and credit pays for */
 static long long tr_most(const Dsr *d, int b, int credit) {
     long long lo = 0, hi = dsr_public(&d->co[b]); if (hi < 0) hi = 0;
-    while (lo < hi) { long long m = (lo + hi + 1) / 2; if (credit ? tr_canbuy(d, b, m) : dsr_cost(d, m, tr_buypx(d, b, m)) <= d->cash) lo = m; else hi = m - 1; }
+    while (lo < hi) { long long m = (lo + hi + 1) / 2; if (credit ? tr_canbuy(d, b, m) : or_cost(d, m, tr_buypx(d, b, m)) <= d->cash) lo = m; else hi = m - 1; }
     return lo; }
 static long long tr_buyqty(const Dsr *d, int b, int pct) { if (!pct) return tr_most(d, b, 0); long long q = d->co[b].shares * pct / 100, left = dsr_public(&d->co[b]); if (left < 0) left = 0; return q < left ? q : left; }
 static const char *tr_borrowed(const Dsr *d, long long cost) { static char t[96]; if (cost <= d->cash) return NULL; snprintf(t, sizeof t, "Your cash is %s. You must borrow %s.", tr_m(d->cash), tr_m(cost - d->cash)); return t; }
@@ -134,17 +137,17 @@ static const char *tr_cowhy(const Dsr *d, int a, int b, long long q) {      /* q
     if (q < 0) { if (A->own[b] <= 0) return "It holds none of that stock."; if (-q > A->own[b]) { snprintf(t, sizeof t, "It holds only %lld shares.", A->own[b]); return t; } return NULL; }
     if (!q) return "Not enough cash in the company for one share.";
     if (q > dsr_public(B)) { snprintf(t, sizeof t, "Only %lld shares are on offer.", dsr_public(B) > 0 ? dsr_public(B) : 0); return t; }
-    if (A->cash < dsr_cost(d, q, tr_buypx(d, b, q))) return "The buying company has not the cash.";
+    if (A->cash < or_cost(d, q, tr_buypx(d, b, q))) return "The buying company has not the cash.";
     if (A->kind) { long long v = q * B->price; for (int i = 0; i < d->n; i++) v += A->own[i] * d->co[i].price; if (v * 2 > A->book * A->shares) return "A bank or insurer may keep at most half its net worth in stocks."; }
     return NULL; }
-static long long tr_comost(const Dsr *d, int a, int b) { long long lo = 0, hi = dsr_public(&d->co[b]); if (hi < 0) hi = 0; while (lo < hi) { long long m = (lo + hi + 1) / 2; if (dsr_cost(d, m, tr_buypx(d, b, m)) <= d->co[a].cash) lo = m; else hi = m - 1; } return lo; }
+static long long tr_comost(const Dsr *d, int a, int b) { long long lo = 0, hi = dsr_public(&d->co[b]); if (hi < 0) hi = 0; while (lo < hi) { long long m = (lo + hi + 1) / 2; if (or_cost(d, m, tr_buypx(d, b, m)) <= d->co[a].cash) lo = m; else hi = m - 1; } return lo; }
 static void tr_coplan(const Dsr *d, int a, int b, long long q, TrPlan *p) {
     const char *no = tr_cowhy(d, a, b, q); if (no) { tr_no(p, "%s", no); return; }
-    const DsrCo *A = &d->co[a], *B = &d->co[b]; long long n = llabs(q), px = q > 0 ? tr_buypx(d, b, n) : tr_sellpx(B, n), total = q > 0 ? dsr_cost(d, n, px) : dsr_proceeds(d, n, px);
+    const DsrCo *A = &d->co[a], *B = &d->co[b]; long long n = llabs(q), px = q > 0 ? tr_buypx(d, b, n) : tr_sellpx(d, B, n, NULL), total = q > 0 ? or_cost(d, n, px) : or_got(d, n, px);
     snprintf(p->title, sizeof p->title, "%s %s %s: CONFIRM", A->tick, q > 0 ? "BUYS" : "SELLS", B->tick);
     tr_l(p, "%s %s %lld shares of %s.", A->name, q > 0 ? "buys" : "sells", n, B->name);
     if (q > 0 && tr_tender(d, b, n)) tr_l(p, "You and your companies would pass 5%%: a public tender offer.");
-    tr_l(p, "Market %s. Its price %s.", tr_m(B->price), tr_m(px)); tr_l(p, "Commission %s. %s %s.", tr_m(llabs(total - n * px)), q > 0 ? "It pays" : "It receives", tr_m(total));
+    tr_l(p, "Market %s. Its price %s.", tr_m(B->price), tr_m(px)); if (d->rules >= 10) tr_l(p, "%s %s in all.", q > 0 ? "It pays" : "It receives", tr_m(total)); else tr_l(p, "Commission %s. %s %s.", tr_m(llabs(total - n * px)), q > 0 ? "It pays" : "It receives", tr_m(total));
     tr_l(p, "%s has %s in cash.", A->tick, tr_m(A->cash)); tr_l(p, "Go ahead?");
     snprintf(p->row, sizeof p->row, "CTRD|%s|%s|%lld|%lld", A->tick, B->tick, q, px); }
 
@@ -168,21 +171,21 @@ static int tr_plan(const Dsr *d, const char *v, TrPlan *p) {
         else if (tr_big(q, tr_buypx(d, d->pick, q))) tr_no(p, "That is too large for one order. Buy a part at a time.");
         else if (!tr_canbuy(d, d->pick, q)) { long long most = tr_most(d, d->pick, 1); if (most) tr_no(p, "Your cash and credit buy at most %lld shares.", most); else tr_no(p, "Not enough cash or credit for that buy."); }
         if (p->why[0]) return 1;
-        px = tr_buypx(d, d->pick, q); cost = dsr_cost(d, q, px); long long gap = (px - c->price) * 1000 / c->price;
+        px = tr_buypx(d, d->pick, q); cost = or_cost(d, q, px); long long gap = (px - c->price) * 1000 / c->price;
         snprintf(p->title, sizeof p->title, "BUY %s: CONFIRM", c->tick);
         if (tr_tender(d, d->pick, q)) { tr_l(p, "Public tender offer for %lld shares.", q); tr_l(p, "You and your companies would hold over 5%%."); } else tr_l(p, "Buy %lld shares on the open market.", q);
         tr_l(p, "Market %s.", tr_m(c->price)); tr_l(p, "Your price %s: %lld.%lld%% over the market.", tr_m(px), gap / 10, gap % 10);
         if (c->kind == 3) { tr_l(p, "Fund shares cost 1%% more. No tender offer is needed."); if ((tr_mine(d, d->pick) + q) * 100 > c->shares * 15) tr_l(p, "Past 15%% in one hand a fund can lose its tax exemption."); }
-        tr_l(p, "Commission %s. You pay %s in all.", tr_m(cost - q * px), tr_m(cost)); if (tr_borrowed(d, cost)) tr_l(p, "%s", tr_borrowed(d, cost));
+        if (d->rules >= 10) tr_l(p, "You pay %s in all.", tr_m(cost)); else tr_l(p, "Commission %s. You pay %s in all.", tr_m(cost - q * px), tr_m(cost)); if (tr_borrowed(d, cost)) tr_l(p, "%s", tr_borrowed(d, cost));
         tr_l(p, "Go ahead?"); snprintf(p->row, sizeof p->row, "TBUY|%s|%lld|%lld", c->tick, q, px); return 1; }
     if (sscanf(v, "selln-%lld%c", &n, &tail) == 1 || sscanf(v, "sell-%d%c", &pct, &tail) == 1) {
         long long q = v[4] == 'n' ? n : c->held * pct / 100, px, got, gain, tax; int lng;
         if (!c->held) tr_no(p, "You hold no shares of this company."); else if (q <= 0) tr_no(p, "That part of your %lld shares is less than one share.", c->held); else if (q > c->held) tr_no(p, "You hold only %lld shares.", c->held); else if (tr_big(q, c->price)) tr_no(p, "That is too large for one order. Sell a part at a time.");
         if (p->why[0]) return 1;
-        px = tr_sellpx(c, q); got = dsr_proceeds(d, q, px); gain = got - tr_of(c->paid, q, c->held); lng = d->month - c->since > 12; tax = tr_tax(d, gain, c->since); long long gap = (c->price - px) * 1000 / c->price;
+        px = tr_sellpx(d, c, q, NULL); got = or_got(d, q, px); gain = got - tr_of(c->paid, q, c->held); lng = d->month - c->since > 12; tax = tr_tax(d, gain, c->since); long long gap = (c->price - px) * 1000 / c->price;
         snprintf(p->title, sizeof p->title, "SELL %s: CONFIRM", c->tick); tr_l(p, "Sell %lld of your %lld shares.", q, c->held); tr_l(p, "Market %s.", tr_m(c->price));
         if (px < c->price) tr_l(p, "Your price %s: %lld.%lld%% under the market.", tr_m(px), gap / 10, gap % 10); else tr_l(p, "Your price %s.", tr_m(px));
-        tr_l(p, "Commission %s. You receive %s.", tr_m(q * px - got), tr_m(got)); tr_l(p, "%s of %s, %s term.", gain < 0 ? "A loss" : "A gain", tr_m(llabs(gain)), lng ? "long" : "short");
+        if (d->rules >= 10) tr_l(p, "You receive %s in all.", tr_m(got)); else tr_l(p, "Commission %s. You receive %s.", tr_m(q * px - got), tr_m(got)); tr_l(p, "%s of %s, %s term.", gain < 0 ? "A loss" : "A gain", tr_m(llabs(gain)), lng ? "long" : "short");
         if (tax > 0) tr_l(p, "Capital gains tax on it: about %s.", tr_m(tax)); else tr_l(p, "No capital gains tax is expected on it.");
         { static Dsr t; int had = dsr_control(d, c); if (had) { t = *d; t.co[d->pick].held -= q; if (!dsr_control(&t, &t.co[d->pick])) tr_l(p, "You would lose control of %s.", c->tick); } }
         tr_l(p, "Go ahead?"); snprintf(p->row, sizeof p->row, "TSELL|%s|%lld|%lld", c->tick, q, px); return 1; }
@@ -193,15 +196,15 @@ static int tr_plan(const Dsr *d, const char *v, TrPlan *p) {
         else if (c->price < 500) tr_no(p, "Stock under 5.00 cannot be borrowed.");      /* the reference refuses penny stock; 5.00, its option limit, is OURS here */
         else if (dsr_shortroom(d, c) <= 0) tr_no(p, "No more of this stock can be borrowed."); else if (most <= 0) tr_no(p, "Your net worth must be half of what you short."); else if (q > most) tr_no(p, "You can sell at most %lld more shares short.", most); else if (q <= 0) tr_no(p, "That is less than one share.");
         if (p->why[0]) return 1;
-        long long fee = q * c->price * d->fee / 1000; snprintf(p->title, sizeof p->title, "SELL %s SHORT: CONFIRM", c->tick);
-        tr_l(p, "Borrow %lld shares and sell them at %s.", q, tr_m(c->price)); tr_l(p, "Sale %s, held by your broker. Commission %s.", tr_m(q * c->price), tr_m(fee)); if (c->shorted) tr_l(p, "You are already short %lld.", c->shorted);
+        long long fee = q * c->price * d->fee / 1000; snprintf(p->title, sizeof p->title, "SELL %s SHORT: CONFIRM", c->tick); if (d->rules >= 10) tr_l(p, "Market %s.", tr_m(c->price));
+        tr_l(p, "Borrow %lld shares and sell them at %s.", q, tr_m(d->rules >= 10 ? or_short(d, c, q) : c->price)); if (d->rules >= 10) tr_l(p, "Sale %s, held by your broker.", tr_m(q * or_short(d, c, q))); else tr_l(p, "Sale %s, held by your broker. Commission %s.", tr_m(q * c->price), tr_m(fee)); if (c->shorted) tr_l(p, "You are already short %lld.", c->shorted);
         tr_l(p, "You gain if the price falls and lose if it rises."); tr_l(p, "A loss on a short has no upper limit."); tr_l(p, "Are you sure?"); snprintf(p->row, sizeof p->row, "SHORT|%s|%lld", c->tick, q); return 1; }
     if (!strcmp(v, "cover") || sscanf(v, "covern-%lld%c", &n, &tail) == 1 || sscanf(v, "cover-%d%c", &pct, &tail) == 1) {
         long long q = v[5] == 'n' ? n : v[5] ? c->shorted * pct / 100 : dsr_amount(d, d->lot, c->shorted); if (!v[5] && d->amt != 5 && q > c->shorted) q = c->shorted;
         if (!c->shorted) tr_no(p, "You are not short this company."); else if (q > c->shorted) tr_no(p, "You are short only %lld shares.", c->shorted); else if (q <= 0) tr_no(p, "That is less than one share.");
         if (p->why[0]) return 1;
-        long long fee = q * c->price * d->fee / 1000, gain = tr_of(c->sbasis, q, c->shorted) - q * c->price - fee; snprintf(p->title, sizeof p->title, "COVER SHORT IN %s: CONFIRM", c->tick);
-        tr_l(p, "Buy back %lld of the %lld shares you are short.", q, c->shorted); tr_l(p, "Price %s, %s in all, paid by your broker's account.", tr_m(c->price), tr_m(q * c->price)); tr_l(p, "Commission %s.", tr_m(fee)); tr_l(p, "%s of %s on these shares.", gain < 0 ? "A loss" : "A gain", tr_m(llabs(gain))); tr_l(p, "Go ahead?");
+        long long to, at = d->rules >= 10 ? or_cover(c, q, &to) : c->price, fee = d->rules >= 10 ? 0 : q * c->price * d->fee / 1000, gain = tr_of(c->sbasis, q, c->shorted) - q * at - fee; snprintf(p->title, sizeof p->title, "COVER SHORT IN %s: CONFIRM", c->tick);
+        tr_l(p, "Buy back %lld of the %lld shares you are short.", q, c->shorted); if (d->rules >= 10) tr_l(p, "Market %s.", tr_m(c->price)); tr_l(p, "Price %s, %s in all, paid by your broker's account.", tr_m(at), tr_m(q * at)); if (d->rules < 10) tr_l(p, "Commission %s.", tr_m(fee)); tr_l(p, "%s of %s on these shares.", gain < 0 ? "A loss" : "A gain", tr_m(llabs(gain))); tr_l(p, "Go ahead?");
         snprintf(p->row, sizeof p->row, "COVER|%s|%lld", c->tick, q); return 1; }
     /* options: on-bc-12-2450 buys calls, 12 months, strike 24.50; s sells short. call-12 and wcall-12 are the same at today's price */
     { int go = 0, put = 0, buy = 1; k = c->price;
@@ -305,9 +308,9 @@ static int tr_row(Dsr *d, const char *ln) {
     if (d->out || dsr_gameover(d)) return !strncmp(ln, "TBUY|", 5) || !strncmp(ln, "TSELL|", 6) || !strncmp(ln, "OPTN|", 5) || !strncmp(ln, "OPTE|", 5) || !strncmp(ln, "OPTS|", 5) || !strncmp(ln, "FUTM|", 5) || !strncmp(ln, "CTRD|", 5) || !strncmp(ln, "SWAPN|", 6) || !strncmp(ln, "PTAX|", 5);
     if (sscanf(ln, "TBUY|%11[^|]|%lld|%lld", t, &q, &px) == 3) { b = dsr_find(d, t); if (b < 0) return 1; DsrCo *c = &d->co[b];
         if (!c->shares || q <= 0 || q > dsr_public(c) || c->shorted || tr_big(q, tr_buypx(d, b, q)) || px != tr_buypx(d, b, q) || !tr_canbuy(d, b, q)) return 1;
-        long long cost = dsr_cost(d, q, px); dsr_since(d, &c->since, c->held, q); dsr_cash(d, -cost); c->held += q; c->paid += cost; tr_push(d, b, q, px); snprintf(d->last, sizeof d->last, "Bought %lld %s.", q, c->tick); if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; return 1; }
-    if (sscanf(ln, "TSELL|%11[^|]|%lld|%lld", t, &q, &px) == 3) { b = dsr_find(d, t); if (b < 0) return 1; DsrCo *c = &d->co[b]; if (q <= 0 || q > c->held || tr_big(q, c->price) || px != tr_sellpx(c, q)) return 1;
-        long long basis = tr_of(c->paid, q, c->held), got = dsr_proceeds(d, q, px); dsr_gain(d, got - basis, c->since); c->paid -= basis; c->held -= q; d->cash += got; c->price = px; if (!dsr_control(d, c)) c->ceo = 0;
+        long long cost = or_cost(d, q, px); if (d->rules >= 10) tr_push(d, b, q, px); dsr_since(d, &c->since, c->held, q); dsr_cash(d, -cost); c->held += q; c->paid += cost; if (d->rules < 10) tr_push(d, b, q, px); snprintf(d->last, sizeof d->last, "Bought %lld %s.", q, c->tick); if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; return 1; }
+    if (sscanf(ln, "TSELL|%11[^|]|%lld|%lld", t, &q, &px) == 3) { b = dsr_find(d, t); if (b < 0) return 1; DsrCo *c = &d->co[b]; long long to; if (q <= 0 || q > c->held || tr_big(q, c->price) || px != tr_sellpx(d, c, q, &to)) return 1;
+        long long basis = tr_of(c->paid, q, c->held), got = or_got(d, q, px); dsr_gain(d, got - basis, c->since); c->paid -= basis; c->held -= q; d->cash += got; c->price = to; if (!dsr_control(d, c)) c->ceo = 0;
         snprintf(d->last, sizeof d->last, "Sold %lld %s.", q, c->tick); if (!strncmp(d->report, "ask", 3)) d->report[0] = 0; return 1; }
     if (sscanf(ln, "OPTN|%11[^|]|%c|%lld|%lld|%lld|%lld", t, &ty, &m, &st, &pr, &q) == 6) { b = dsr_find(d, t); if (b < 0 || (ty != 'C' && ty != 'P') || llabs(q) > 1000000000LL || pr != tr_prem(d->co[b].price, st, ty == 'P', m) || tr_optwhy(d, b, ty == 'P', m, st, q)) return 1;
         for (n = 0; n < DSR_NOPT && d->opt[n].on; n++) ; long long cost = q > 0 ? dsr_cost(d, q, pr) : -dsr_proceeds(d, -q, pr); dsr_cash(d, -cost);
@@ -325,10 +328,10 @@ static int tr_row(Dsr *d, const char *ln) {
         if (tr_fill(d, k, n, sg, q, &fees, &extra) < q) return 1; d->cash -= fees + extra; dsr_avgpx(&d->fub[k], d->fu[k], q * sg, px); d->fu[k] += q * sg; if (n) d->fd[k][n - 1] += q * sg;
         snprintf(d->last, sizeof d->last, "%s %lld %s contract(s) for %s.", sg > 0 ? "Bought" : "Sold", q, dsr_kind[k].name, tr_when(d->month / 3 * 3 + 2 + 3 * n)); return 1; }
     if (sscanf(ln, "CTRD|%11[^|]|%11[^|]|%lld|%lld", t, u, &q, &px) == 4) { a = dsr_find(d, t); b = dsr_find(d, u); if (a < 0 || b < 0 || !q || tr_cowhy(d, a, b, q)) return 1;
-        DsrCo *A = &d->co[a], *B = &d->co[b]; long long c = llabs(q), was = B->price, fee = c * px * d->fee / 1000; if (px != (q > 0 ? tr_buypx(d, b, c) : tr_sellpx(B, c))) return 1;
+        DsrCo *A = &d->co[a], *B = &d->co[b]; long long c = llabs(q), was = B->price, to = 0, fee = d->rules >= 10 ? 0 : c * px * d->fee / 1000; if (px != (q > 0 ? tr_buypx(d, b, c) : tr_sellpx(d, B, c, &to))) return 1;
         dsr_cocash(A, q > 0 ? -(c * px + fee) : c * px - fee); A->book -= (c * llabs(px - was) + fee) / A->shares; if (A->book < 1) A->book = 1;      /* stock is carried at the market price; dsr_marks then follows it */
         if (q > 0) dsr_oadd(d, a, b, c * px + fee); else dsr_ocut(d, a, b, c);      /* for its portfolio report */
-        A->own[b] += q; B->corp += q; B->omark = was; if (q > 0) tr_push(d, b, c, px); else B->price = px;      /* a post as its chief executive ends later: see ceolost */
+        A->own[b] += q; B->corp += q; B->omark = was; if (q > 0) tr_push(d, b, c, px); else B->price = to;      /* a post as its chief executive ends later: see ceolost */
         if (B->shorted && dsr_control(d, B)) { long long s = B->shorted; dsr_cover(d, B, s); char msg[128]; snprintf(msg, sizeof msg, "You control %s now: your short of %lld is bought back.", B->tick, s); dsr_say(d, msg); }
         snprintf(d->last, sizeof d->last, "%s %s %lld %s.", t, q > 0 ? "buys" : "sells", c, u); return 1; }
     if (sscanf(ln, "SWAPN|%11[^|]|%c|%d|%lld|%lld|%d|%d", t, &ty, &w, &q, &px, &n, &z) == 7) { b = dsr_find(d, t); if (b < 0 || d->co[b].swleft || q <= 0 || q / 100 > d->co[b].book * d->co[b].shares || n < 0 || n > 12 || z < 1 || z > 60 || !dsr_control(d, &d->co[b])) return 1;
