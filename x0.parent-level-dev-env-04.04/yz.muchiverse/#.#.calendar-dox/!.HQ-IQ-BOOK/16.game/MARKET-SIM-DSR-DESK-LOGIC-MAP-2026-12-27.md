@@ -303,6 +303,7 @@ Small windows are lists of buttons and at most one typed box (`mn_b`, `mn_t`, `m
 | `dsr_cotr.h`, `dsr_cotrop.h`, `dsr_cotrmenus.h` | a company's own options, futures and goods: rules and ledger rows (`COPT`, `COPTS`, `CHT`, `CGOOD`), verbs (`kz...`), windows. Opened by the usual Buy / Sell rows when a company you control is the active entity |
 | `dsr_suit.h`, `dsr_suitop.h`, `dsr_suitmenus.h` | antitrust suits: rules and rows (`TRUST|1` in a new game lets others sue, `AT2` files, `ATA` answers; the old `ATRUST` still replays), verbs (`kat...`, `kad...`), windows |
 | `dsr_cobond.h` | company bonds held by a company you control: row `CCB`, windows `kzv`, `kzvb`, `kzvd`, `kzvy` |
+| `dsr_bonds.h` | company bonds that fall due, rule 5 (`NEW\|n\|5`): who starts with bonds, price from the yield, call price, the day they are due (cash, then the bank, then assets, else past due). No rows of its own: all of it follows from the seed and the month |
 | `dsr_howmany.h` | "how many?" and "sure?" windows, reports `hmq<k>` and `hmc<k>q<n>`: 0 buy bonds, 1 sell bonds, 2 advance, 3 recall, 4 offer stock, 5 sell assets now, 6 offer assets, 7 advisor fee |
 | `dsr_more.h`, `dsr_opmore.h` | save questions, closed holes, last-year rules |
 | `dsr_look.h` | Select Corp. by letter, My News, all headlines, company loans, splits |
@@ -321,3 +322,5 @@ Every window that asks for an amount has a box to type in as its first line (ski
 
 The page flags for the two Buy / Sell lists are `show_t1` (a company you control) and `show_t2` (you, or a company you do not control). Two flags with one name break a page without any error: check that a new name is not in use.
 Help: `help.pdl`, at most 6 lines a page and 20 topics; one more topic needs one more button in `popup.xhtpm`.
+
+Added 2026-12-30: `corpen<cents>` is the warning before a company pays its loan back early (levels 3 and 4); Yes is `corx-<cents>`, No goes back to `corepay`. `results` is a report sheet (`sh_results`): companies, or with "Has Bonds" checked every bond issue sorted by credit rating; a symbol selects the company. The report `write` still exists but no button opens it (Buy / Sell, Options replaced it).

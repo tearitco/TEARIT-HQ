@@ -191,6 +191,9 @@ LINE | A company you control can issue bonds under Financing.
 PAGE
 LINE | It gets the cash. After a year it can call them in at up
 LINE | to 105% of face value, or buy them on the market.
+LINE | Bonds fall due in a set month and pay face value.
+LINE | No early call while over ten years remain.
+LINE | Database Search, Has Bonds, lists every issue.
 TOPIC | Options and futures
 LINE | Call: gains if the price rises. Put: gains if it falls.
 LINE | Options run 1 to 24 months at a strike you pick.

@@ -1,7 +1,7 @@
 /* dsr_sheets.h - the reports of the DSR desk as full sheets (2026-12-29): even-width text in columns with PRINT, OK and, where a line is a company, its
  * symbol to press, as in the reference game. Included once by dsr_manager.c, after report_lines(). A sheet longer than the window comes in pages
  * (REPORT|name+2). Reports with no layout of their own here show the lines report_lines() writes. Figures come only from the replayed ledger. */
-#define SH_MAX 160
+#define SH_MAX 240
 static struct { char t[120], tick[12], act[32]; } sh[SH_MAX]; static int nsh, nhd, sh_buy; static char shd[4][120];
 static void sh_row(const char *tick, const char *fmt, ...) {
     if (nsh >= SH_MAX) return;
@@ -88,7 +88,10 @@ static void sh_profile(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
     sh_fig("Today", "%s", longdate(d->month, d->day + 1)); sh_fig("Next earnings report", "%s", longdate((d->month / 3 + 1) * 3, 1));
     sh_row("", ""); sh_row("", "FOOTNOTES:");
     if (c->swleft) sh_wrap("[1] ", "It is in an interest rate swap on %s %s: it %s %s fixed, with %d months left.", shm(c->swn), sh_unit(), c->swlong ? "receives" : "pays", shrate(c->swfix), c->swleft); else sh_wrap("[1] ", "It is in no interest rate swap and has no debts besides these.");
-    if (c->bonds) { long long px = dsr_bondpx(d, c); sh_wrap("[2] ", "Its bonds pay %s on a face amount of %s %s. The public holds %s %s, you hold %s %s, companies hold %s %s. At a price of %lld they yield %s. The company can call them in at %lld%s.", shrate(c->coupon), shm(c->bonds), sh_unit(), shm(c->bonds - c->mybonds - cb_all(d, (int)(c - d->co))), sh_unit(), shm(c->mybonds), sh_unit(), shm(cb_all(d, (int)(c - d->co))), sh_unit(), px, shrate(px ? c->coupon * 100 / px : 0), dsr_callpx(d, (int)(c - d->co)), d->bond_new[c - d->co] && d->month < d->bond_at[c - d->co] + 12 ? ", after their first year" : ""); }
+    if (bo_on(d, (int)(c - d->co))) { int i = (int)(c - d->co); char when[80];      /* as in the reference: amount, due date, call price, public part, yield */
+        if (bo_callable(d, i)) snprintf(when, sizeof when, "can be called now at %lld%% of face value", bo_callpx(d, i)); else snprintf(when, sizeof when, "can be called at 105%% of face value from %s", tr_when(d->bond_due[i] - 120));
+        sh_wrap("[2] ", "It has issued %s bonds, face amount %s %s, due in %s. They %s. The public holds %s %s, you hold %s %s, companies hold %s %s. The price is %lld and the yield to maturity %s.", shrate(c->coupon), shm(c->bonds), sh_unit(), tr_when(d->bond_due[i]), when, shm(cb_free(d, i)), sh_unit(), shm(c->mybonds), sh_unit(), shm(cb_all(d, i)), sh_unit(), dsr_bondpx(d, c), shrate(bo_yield(d, i))); }
+    else if (c->bonds) { long long px = dsr_bondpx(d, c); sh_wrap("[2] ", "Its bonds pay %s on a face amount of %s %s. The public holds %s %s, you hold %s %s, companies hold %s %s. At a price of %lld they yield %s. The company can call them in at %lld%s.", shrate(c->coupon), shm(c->bonds), sh_unit(), shm(c->bonds - c->mybonds - cb_all(d, (int)(c - d->co))), sh_unit(), shm(c->mybonds), sh_unit(), shm(cb_all(d, (int)(c - d->co))), sh_unit(), px, shrate(px ? c->coupon * 100 / px : 0), dsr_callpx(d, (int)(c - d->co)), d->bond_new[c - d->co] && d->month < d->bond_at[c - d->co] + 12 ? ", after their first year" : ""); }
 }
 /* your own statement: it adds up to the net worth on the desk */
 static void sh_profile_you(const Dsr *d) {
@@ -221,11 +224,23 @@ static void sh_holders(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
     for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) sh_row("", "%-32s %16lld %7lld%%", dsr_slotname(d, b), c->bot[b], c->bot[b] * 100 / sum);
     sh_row("", "%-32s %16lld %7lld%%", "Public", pub, pub * 100 / sum); sh_row("", "%-32s %16lld", "Shares in all", c->shares); sh_row("", ""); sh_ctlrow(d, c, "CONTROLLED BY: ");
 }
+/* what the database search found. Companies as our own columns; with "Has Bonds" checked the reference's list of bond issues, best credit first */
+static int sh_cred(const DsrCo *m) { const char *r = dsr_rating(m); return !strcmp(r, "AAA") ? 0 : !strcmp(r, "A") ? 1 : !strcmp(r, "BBB") ? 2 : 3; }
+static void sh_results(const Dsr *d, char *tt, size_t sz) {
+    int ord[DSR_MAX], n = 0, bonds = dsr_fv(d, 7) != 0;
+    for (int i = 0; i < d->n; i++) if (dsr_match(d, &d->co[i])) { int j = n++; ord[j] = i; while (j > 0) { const DsrCo *a = &d->co[ord[j - 1]], *b = &d->co[ord[j]]; int x = bonds ? sh_cred(a) - sh_cred(b) : 0; if (!x) x = strcmp(a->name, b->name); if (x <= 0) break; x = ord[j]; ord[j] = ord[j - 1]; ord[--j] = x; } }
+    if (bonds) { snprintf(tt, sz, "CORPORATE BOND ISSUES, SORTED BY CREDIT RATING"); sh_hd("%-20s %6s %4s %6s %6s %5s %11s %11s", "", "", "Year", "Yield", "Credit", "", "Issued", "The public"); sh_hd("%-20s %6s %4s %6s %6s %5s %11s %11s", "Company", "Coupon", "due", "to mat", "rating", "Price", shu(), shu()); }
+    else { snprintf(tt, sz, "DATABASE SEARCH RESULTS"); sh_hd("%-24s %10s %10s %7s %7s %6s", "", "", "Net worth", "Price %", "", "Credit"); sh_hd("%-24s %10s %10s %7s %7s %6s", "Company", "Price", "a share", "of it", "Yield", "rating"); }
+    for (int k = 0; k < n; k++) { int i = ord[k]; const DsrCo *m = &d->co[i];
+        if (bonds) { long long p = dsr_bondpx(d, m), y = bo_on(d, i) ? bo_yield(d, i) : p ? m->coupon * 100 / p : 0; char due[12]; snprintf(due, sizeof due, "%lld", 2027 + d->bond_due[i] / 12); sh_row(m->tick, "%-20.20s %6s %4s %6s %6s %5lld %11s %11s", m->name, money(m->coupon), bo_on(d, i) ? due : "-", money(y), dsr_rating(m), p, shm(m->bonds), shm(cb_free(d, i))); }
+        else sh_row(m->tick, "%-24.24s %10s %10s %6lld%% %7s %6s", m->name, money(m->price), money(m->book), m->book ? m->price * 100 / m->book : 0, shpct(sh_yield(m)), dsr_rating(m)); }
+    if (!n) sh_row("", "No companies meet all your search parameters."); else { sh_row("", ""); sh_row("", "%d of %d companies pass. Press a symbol to select it.", n, d->n); } }
 /* 1 = the report is one of these */
 static int sh_reports(const Dsr *d, const char *r, const DsrCo *c, const char **title) {
     static char tt[96]; tt[0] = 0; *title = tt;
     if (!strncmp(r, "profile", 7) && d->who) { snprintf(tt, sizeof tt, "FINANCIAL PROFILE FOR YOU"); sh_profile_you(d); return 1; }
     if (!strncmp(r, "profile", 7) && c->kind != 3) { sh_profile(d, c, tt, sizeof tt); return 1; }
+    if (dsr_paged(r, "results") >= 0) { sh_results(d, tt, sizeof tt); return 1; }
     if (!strcmp(r, "credit")) { sh_credit(d, c, tt, sizeof tt); return 1; }
     if (!strcmp(r, "econ")) { snprintf(tt, sizeof tt, "ECONOMIC STATISTICS"); sh_econ(d); return 1; }
     if (!strcmp(r, "rates")) { snprintf(tt, sizeof tt, "INTEREST RATES"); sh_rates(d); return 1; }

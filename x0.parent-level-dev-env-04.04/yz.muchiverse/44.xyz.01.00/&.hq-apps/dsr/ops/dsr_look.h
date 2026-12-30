@@ -98,6 +98,10 @@ static int make_menu_c(const Dsr *d, const char **title) {
         for (int k = 25; k <= 100; k *= 2) { snprintf(v, sizeof v, "%s-%d", pay ? "cor" : "cob", k); mn_b(v, "%d%%: %s", k, money(dsr_loanpart(d, c, pay, k))); }
         mn_type(pay ? "tcor" : "tcob", "How many dollars? "); mn_b(pay ? "report-coborrow" : "report-corepay", pay ? "To Borrow" : "To Repay"); mn_b("report-off", "Close"); return 1;
     }
+    if (!strncmp(r, "corpen", 6)) {      /* the warning before a company pays its loan back early at levels 3 and 4 */
+        long long q = atoll(r + 6), fee = dsr_cofee(d, c, q); int b = dsr_cobank(d, c); *title = "WARNING: PREPAYMENT PENALTY";
+        mn_t("Because this is an early repayment of a corporate loan, %s will incur a 2%% prepayment penalty.", c->name); mn_t(" "); mn_t("Repayment: %s.", money(q)); mn_t("Penalty: %s.", money(fee)); if (b >= 0) mn_t("There is no penalty when you control the lending bank, %s.", d->co[b].name); mn_t(" ");
+        mn_t("Do you wish to make the repayment and incur the penalty?"); snprintf(v, sizeof v, "corx-%lld", q); mn_b(v, "Yes"); mn_b("report-corepay", "No"); return 1; }
     if (sscanf(r, "over%d", &g) == 1) { *title = "REPLACE SAVED GAME?"; mn_t("Game %d already holds a saved game.", g); mn_t(" "); mn_t("Do you want to save this game over it?"); snprintf(v, sizeof v, "saveasy-%d", g); mn_b(v, "Yes, Replace It"); mn_b("report-saveas", "No"); return 1; }
     if (!strcmp(r, "qsel") || !strcmp(r, "qdel")) {
         int del = r[1] == 'd'; *title = del ? "THE QUOTES LIST IS FULL" : "SELECT FROM THE QUOTES LIST"; if (del) { mn_t("The list holds %d stocks.", DSR_QMAX); mn_t(" "); mn_t("Which one should %s take the place of?", c->name); } else mn_t("Which company do you want to select?");

@@ -7,6 +7,7 @@ OPENS | Settings | dropdown | g6-settings
 OPENS | Help | dropdown | menu text in the program; no picture
 OPENS | TICKER | change | 03
 OPENS | Select Player | change | help file: it switches the entity at once
+OPENS | Select Last | change | the same button before any company was picked; help file: it selects the last company
 OPENS | Select NIMB | change | the button names the company picked last and switches to it
 OPENS | My News | popup | 77
 OPENS | Select Corp. | popup | help file, 53

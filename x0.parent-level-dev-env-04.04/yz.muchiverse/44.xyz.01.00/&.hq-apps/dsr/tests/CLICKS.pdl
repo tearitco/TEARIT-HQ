@@ -1,8 +1,8 @@
-# Every desk button and every button in its window, clicked once with the mouse on three test desks by dsr_click_op, 2026-12-29 afternoon, version 3008c6a1e, 200 companies.
+# Every desk button and every button in its window, clicked once with the mouse on three test desks by dsr_click_op, 2026-12-30, the version with company bonds that fall due, 200 companies, new games.
 # The rows marked LOOKED AT were not OK and each was followed up; the reason stands on the line under it.
 CLICK | desk | File | dropdown 5 items | OK
 CLICK | File | Restart | popup RESTART | OK
-CLICK | File | Open Saved Game | change NIMB  | OK
+CLICK | File | Open Saved Game | popup OPEN SAVED GAME | OK
 CLICK | File | Save Game | change NIMB  | OK
 CLICK | File | Save Game As | popup SAVE GAME AS | OK
 CLICK | File | Exit | popup EXIT | OK
@@ -35,31 +35,31 @@ CLICK | Settings | Look: Night | change NIMB  | OK
 CLICK | desk | Help | dropdown 2 items | OK
 CLICK | Help | Desk Street Raider HELP | popup HELP: choose a topic | OK
 CLICK | Help | About | popup ABOUT | OK
-CLICK | desk | Go | change Type a stock symbol first, then Go. (SLOW: 4.8 s) | OK
+CLICK | desk | Go | change Type a stock symbol first, then Go. | OK
 CLICK | desk | Food | dropdown 17 items | OK
-CLICK | Food | SELECT INDUSTRY | change ,999.00 | OK
-CLICK | Food | Airlines | change ,999.00 | OK
-CLICK | Food | Automobiles | change ,999.00 | OK
-CLICK | Food | Banking | change ,999.00 | OK
-CLICK | Food | Beverages | change ,999.00 | OK
-CLICK | Food | Chemicals | change ,999.00 | OK
-CLICK | Food | Drugs | change ,999.00 | OK
-CLICK | Food | Electronics | change ,999.00 | OK
-CLICK | Food | Food | change ,999.00 | OK
-CLICK | Food | Funds | change ,999.00 | OK
-CLICK | Food | Household goods | change ,999.00 | OK
-CLICK | Food | Insurance | change ,999.00 | OK
-CLICK | Food | Machinery | change ,999.00 | OK
-CLICK | Food | Mining | change ,999.00 | OK
-CLICK | Food | Oil and Gas | change ,999.00 | OK
-CLICK | Food | Publishing | change ,999.00 | OK
-CLICK | Food | Utilities | change ,999.00 | OK
-CLICK | desk | 4,999.00 | popup Monthly Net Worth Chart for you | OK
-CLICK | 4,999.00 | CLOSE | closed  | OK
+CLICK | Food | SELECT INDUSTRY | change ,000.00 | OK
+CLICK | Food | Airlines | change ,000.00 | OK
+CLICK | Food | Automobiles | change ,000.00 | OK
+CLICK | Food | Banking | change ,000.00 | OK
+CLICK | Food | Beverages | change ,000.00 | OK
+CLICK | Food | Chemicals | change ,000.00 | OK
+CLICK | Food | Drugs | change ,000.00 | OK
+CLICK | Food | Electronics | change ,000.00 | OK
+CLICK | Food | Food | change ,000.00 | OK
+CLICK | Food | Funds | change  | OK
+CLICK | Food | Household goods | change ,000.00 | OK
+CLICK | Food | Insurance | change ,000.00 | OK
+CLICK | Food | Machinery | change ,000.00 | OK
+CLICK | Food | Mining | change ,000.00 | OK
+CLICK | Food | Oil and Gas | change ,000.00 | OK
+CLICK | Food | Publishing | change ,000.00 | OK
+CLICK | Food | Utilities | change ,000.00 | OK
+CLICK | desk | 10,000.00 | popup Monthly Net Worth Chart for you | OK
+CLICK | 10,000.00 | CLOSE | closed  | OK
 CLICK | desk | Select Player | change You  (Player) | OK
 CLICK | desk | My News | popup MY NEWS | OK
 CLICK | My News | PRINT | popup MY NEWS | OK
-CLICK | My News | OK | popup MY NEWS | OK
+CLICK | My News | OK | closed  | OK
 CLICK | desk | Entity Info | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Entity Info | Financial Profile | popup FINANCIAL PROFILE FOR YOU | OK
 CLICK | Entity Info | List Portfolio | popup STOCK AND BOND PORTFOLIO FOR YOU | OK
@@ -71,8 +71,7 @@ CLICK | Entity Info | List Options | popup OPTIONS PORTFOLIO FOR YOU AS OF 1/202
 CLICK | Entity Info | List Futures Contracts | popup FUTURES CONTRACTS OF YOURS | OK
 CLICK | Entity Info | Physical Commodities | popup PHYSICAL COMMODITIES OWNED | OK
 CLICK | Entity Info | My Corporations | popup MY CORPORATIONS | OK
-CLICK | Entity Info | Player | NOTHING (the game did take the click; the window's text did not follow in 8 s) | LOOKED AT
-#   you were already the active entity, so nothing could change. Since fixed: it says so.
+CLICK | Entity Info | Player | popup ENTITY RESEARCH MENU (you) | OK
 CLICK | Entity Info | Select Corp. | popup SELECT CORPORATION | OK
 CLICK | Entity Info | CLOSE | closed  | OK
 CLICK | desk | Select Corp. | popup SELECT CORPORATION | OK
@@ -85,7 +84,7 @@ CLICK | Select Corp. | F | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | G | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | H | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | I | popup SELECT CORPORATION | OK
-CLICK | Select Corp. | J | popup SELECT CORPORATION | OK
+CLICK | Select Corp. | J | popup  | OK
 CLICK | Select Corp. | K | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | L | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | M | popup SELECT CORPORATION | OK
@@ -97,7 +96,8 @@ CLICK | Select Corp. | R | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | S to W | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | By Industry | popup SELECT CORPORATION | OK
 CLICK | Select Corp. | Cancel | closed  | OK
-CLICK | desk | Select SILT | change Nimbus Orchard Co | OK
+CLICK | desk | Select Last | change Nimbus Orchard Co | LOOKED AT
+#   right as it is: the button selects the last company. opens.pdl matched it to the row of "Select"; it has its own row now.
 CLICK | desk | General | popup GENERAL RESEARCH MENU: Food | OK
 CLICK | General | Market Share | popup MARKET SHARE (20% AND UP) | OK
 CLICK | General | Industrial Growth Rates | popup INDUSTRIAL GROWTH RATES | OK
@@ -116,15 +116,18 @@ CLICK | General | Player | change You  (Player) | OK
 CLICK | General | Select Corp. | popup SELECT CORPORATION | OK
 CLICK | General | CLOSE | closed  | OK
 CLICK | desk | Buy Stock | popup BUY STOCK: NIMB | OK
-CLICK | Buy Stock | 1%: 10 for 277.95 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | 5%: 50 for 1389.76 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | 10%: 100 for 2805.78 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | 25%: 250 for 7211.40 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | 50%: 500 for 15084.35 | popup BUY NIMB: CONFIRM | OK
-CLICK | Buy Stock | Cash: 500 for 15084.35 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 1%: 10 for 247.95 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 5%: 50 for 1249.87 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 10%: 100 for 2622.97 | popup  | OK
+CLICK | Buy Stock | 25%: 250 for 6741.75 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | 50%: 500 for 14104.65 | popup BUY NIMB: CONFIRM | OK
+CLICK | Buy Stock | Cash: 363 for 9987.00 | popup BUY NIMB: CONFIRM | OK
 CLICK | Buy Stock | CLOSE | closed  | OK
-CLICK | desk | Sell Stock | popup NIMB SELLS STOCK | OK
-CLICK | Sell Stock | Sell Your Own Stock | popup SELL STOCK: press a company to look at it | OK
+CLICK | desk | Sell Stock | popup SELL STOCK: press a company to look at it | OK
+CLICK | Sell Stock | Sell 25%: 0 | popup SELL STOCK: press a company to look at it | OK
+CLICK | Sell Stock | Sell 50%: 0 | popup SELL STOCK: press a company to look at it | OK
+CLICK | Sell Stock | Sell 100%: 0 | popup SELL STOCK: press a company to look at it | OK
+CLICK | Sell Stock | CLOSE | popup  | OK
 CLICK | desk | Buy / Sell | popup BUY / SELL TRANSACTIONS | OK
 CLICK | Buy / Sell | Buy Stock | popup BUY STOCK: NIMB | OK
 CLICK | Buy / Sell | Sell Stock Short | popup SELL STOCK SHORT: NIMB | OK
@@ -132,25 +135,31 @@ CLICK | Buy / Sell | Cover Short Position | popup COVER SHORT POSITION: NIMB | O
 CLICK | Buy / Sell | Buy Corporate Bonds | popup BUY CORPORATE BONDS: NIMB | OK
 CLICK | Buy / Sell | Sell Corporate Bonds | popup SELL CORPORATE BONDS: NIMB | OK
 CLICK | Buy / Sell | Trade Government Bonds | popup GOVERNMENT BONDS TRADING DESK | OK
+CLICK | Buy / Sell | LBO | popup BUY / SELL TRANSACTIONS | OK
+CLICK | Buy / Sell | Buy Corporate Assets | popup FOR SALE ITEMS (all at a 5% discount) | OK
+CLICK | Buy / Sell | Sell Corporate Assets | popup  | OK
+CLICK | Buy / Sell | Hedge NIMB | popup HEDGING: NIMB | OK
+CLICK | Buy / Sell | Trade Corporate Bonds | popup COMPANY TRADES: NIMB | OK
+CLICK | Buy / Sell | Trade Government Bonds | popup GOVERNMENT BONDS TRADING DESK | OK
 CLICK | Buy / Sell | Buy Call Options | popup BUY CALL OPTIONS: NIMB | OK
 CLICK | Buy / Sell | Sell Call Options | popup SELL CALL OPTIONS: NIMB | OK
 CLICK | Buy / Sell | Buy Put Options | popup BUY PUT OPTIONS: NIMB | OK
 CLICK | Buy / Sell | Sell Put Options | popup SELL PUT OPTIONS: NIMB | OK
 CLICK | Buy / Sell | Trade Futures | popup FUTURES TRADING DESK | OK
 CLICK | Buy / Sell | Trade Commodities | popup COMMODITY TRADING DESK | OK
-CLICK | Buy / Sell | Player | NOTHING (the game did take the click; the window's text did not follow in 8 s) | LOOKED AT
-#   you were already the active entity, so nothing could change. Since fixed: it says so.
+CLICK | Buy / Sell | Player | popup BUY / SELL TRANSACTIONS | OK
 CLICK | Buy / Sell | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Buy / Sell | CLOSE | closed  | OK
 CLICK | desk | Management | popup MANAGEMENT (you) | OK
-CLICK | Management | Player | NOTHING (the game did take the click; the window's text did not follow in 8 s) | LOOKED AT
-#   you were already the active entity, so nothing could change. Since fixed: it says so.
+CLICK | Management | Elect Me As CEO | popup MANAGEMENT (you) | OK
+CLICK | Management | Resign As CEO | popup MANAGEMENT (you) | OK
+CLICK | Management | Player | popup MANAGEMENT (you) | OK
 CLICK | Management | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Management | CLOSE | closed  | OK
 CLICK | desk | Financing | popup FINANCING TRANSACTIONS (you) | OK
 CLICK | Financing | Start Up New Corp. | popup START UP NEW COMPANY | OK
 CLICK | Financing | Capital Contribution | popup FINANCING TRANSACTIONS (you) | OK
-CLICK | Financing | Player | change Active entity: you. | OK
+CLICK | Financing | Player | popup FINANCING TRANSACTIONS (you) | OK
 CLICK | Financing | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Financing | CLOSE | closed  | OK
 CLICK | desk | Other Trans. | popup OTHER TRANSACTIONS: NIMB | OK
@@ -161,27 +170,28 @@ CLICK | Other Trans. | Exercise Put Option | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | Change Bank | popup CHANGE BANK: YOU | OK
 CLICK | Other Trans. | Interest Rate Swaps | popup INTEREST RATE SWAPS | OK
 CLICK | Other Trans. | For Sale Items | popup FOR SALE ITEMS (all at a 5% discount) | OK
-CLICK | Other Trans. | Buy or Sell Bank Loans | popup LOANS: NIMB | OK
-CLICK | Other Trans. | Player | change Active entity: you. | OK
+CLICK | Other Trans. | Buy or Sell Bank Loans | popup  | OK
+CLICK | Other Trans. | Player | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Other Trans. | CLOSE | closed  | OK
-CLICK | desk | End Turn | change ,998.75 K. | OK
+CLICK | desk | End Turn | change Date: January 3, 2027 | OK
 CLICK | desk | Misc Menu | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Borrow Money | popup BORROW MONEY | OK
-CLICK | Misc Menu | Repay Loan | popup REPAY LOAN | OK
+CLICK | Misc Menu | Repay Loan | popup  | OK
 CLICK | Misc Menu | Offer To Sell Stock | popup OFFER TO SELL STOCK: NIMB | OK
 CLICK | Misc Menu | Prepay Income Tax | popup PREPAY INCOME TAX | OK
 CLICK | Misc Menu | Advance to Corp. | popup ADVANCE TO CORP.: NIMB | OK
-CLICK | Misc Menu | Recall Advance | popup RECALL ADVANCE: NIMB | OK
-CLICK | Misc Menu | Player | change Active entity: you. | OK
+CLICK | Misc Menu | Recall Advance | popup  | OK
+CLICK | Misc Menu | Player | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Misc Menu | CLOSE | closed  | OK
 CLICK | desk | Chart | NOTHING  | LOOKED AT
-#   you were the active entity: the reference does nothing there either. With NIMB picked it opens the stock chart (clicked again, OK).
-CLICK | desk | Bigger | change Smaller | OK
+#   you were the active entity: the reference does nothing there either.
+CLICK | desk | Bigger | change  | OK
 CLICK | desk | TICKER ON/OFF | change Ticker on. | OK
-CLICK | desk | 1000 | change Ticker off. | LOOKED AT
-#   the game rows show the stock index chart did open; the tool noticed the ticker stopping first.
+CLICK | desk | 1000 | popup Monthly Global Stock Index Chart | OK
+CLICK | 1000 | TRADE | popup STOCK INDEX FUTURES | OK
+CLICK | 1000 | CLOSE | closed  | OK
 CLICK | desk | 7.25% | popup Monthly Chart For Long Bond Yield | OK
 CLICK | 7.25% | TRADE | popup INTEREST RATE SWAP: LONG RATE | OK
 CLICK | 7.25% | CLOSE | closed  | OK
@@ -205,51 +215,39 @@ CLICK | 18.00 | CLOSE | closed  | OK
 CLICK | desk | 5.00 | popup Wheat Spot Price (In U.S. Dollars) | OK
 CLICK | 5.00 | TRADE | popup COMMODITY TRADING DESK: Wheat | OK
 CLICK | 5.00 | CLOSE | closed  | OK
-CLICK | desk | 4.00 | popup Corn Spot Price (In U.S. Dollars) | OK
+CLICK | desk | 4.00 | popup  | OK
 CLICK | 4.00 | TRADE | popup COMMODITY TRADING DESK: Corn | OK
-CLICK | 4.00 | CLOSE | closed  | OK
+CLICK | 4.00 | CLOSE | popup  | OK
 CLICK | desk | Research Report | popup RESEARCH REPORT ON Nimbus Orchard Co | OK
 CLICK | Research Report | PRINT | popup RESEARCH REPORT ON Nimbus Orchard Co | OK
 CLICK | Research Report | OK | closed  | OK
-CLICK | Research Report | BUY | popup NIMB BUYS STOCK | OK
+CLICK | Research Report | BUY | popup BUY STOCK: NIMB | OK
 CLICK | desk | List Portfolio Holdings | popup STOCK AND BOND PORTFOLIO FOR Nimbus Orchard Co (NIMB) | OK
 CLICK | List Portfolio Holdings | PRINT | popup STOCK AND BOND PORTFOLIO FOR Nimbus Orchard Co (NIMB) | OK
+CLICK | List Portfolio Holdings | OK | closed  | OK
 CLICK | desk | List Futures Contracts | popup NO FUTURES CONTRACTS FOUND | OK
 CLICK | List Futures Contracts | OK | closed  | OK
 CLICK | desk | Financial Profile | popup FINANCIAL PROFILE FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | Financial Profile | PRINT | change Printed to the file report-profile-0-0.txt in the saved games folder. (SLOW: 6.4 s) | OK
+CLICK | Financial Profile | PRINT | popup FINANCIAL PROFILE FOR Nimbus Orchard Co (NIMB) | OK
 CLICK | Financial Profile | OK | closed  | OK
-CLICK | Financial Profile | More: Page 1 of 3 | popup FINANCIAL PROFILE FOR Nimbus Orchard Co (NIMB) (SLOW: 6.2 s) | OK
+CLICK | Financial Profile | More: Page 1 of 3 | popup FINANCIAL PROFILE FOR Nimbus Orchard Co (NIMB) | OK
 CLICK | desk | List Put and Call Options | popup NO OPTION POSITIONS FOUND | OK
 CLICK | List Put and Call Options | Yes | popup OPTIONS PORTFOLIO FOR YOU AS OF 1/2027 | OK
 CLICK | List Put and Call Options | No | closed  | OK
 CLICK | desk | Recall DB Search List | popup DATABASE SEARCH | OK
-CLICK | Recall DB Search List | [ ] High Return on Equity (at least x%) | popup DATABASE SEARCH | OK
+CLICK | Recall DB Search List | [ ] High Return on Equity (at least x%) | popup  | OK
 CLICK | desk | Earnings Report | popup LATEST EARNINGS REPORT OF Nimbus Orchard Co (NIMB) | OK
 CLICK | Earnings Report | PRINT | popup LATEST EARNINGS REPORT OF Nimbus Orchard Co (NIMB) | OK
 CLICK | Earnings Report | OK | closed  | OK
 CLICK | desk | List Shareholders | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
 CLICK | List Shareholders | PRINT | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
-CLICK | List Shareholders | OK | popup STOCKHOLDER RECORDS FOR Nimbus Orchard Co (NIMB) | OK
+CLICK | List Shareholders | OK | closed  | OK
 CLICK | desk | My Corporations | popup MY CORPORATIONS | OK
-CLICK | My Corporations | NIMB | NOTHING (the game did take the click; the window's text did not follow in 8 s) | LOOKED AT
-#   NIMB was already the picked company.
 CLICK | My Corporations | PRINT | popup MY CORPORATIONS | OK
 CLICK | My Corporations | OK | closed  | OK
-CLICK | desk | Add/Del. | change  | OK
-CLICK | desk | Select | popup SELECT FROM THE QUOTES LIST | LOOKED AT
-#   opens.pdl was out of date: Select opens the quotes list to pick from. Corrected.
+CLICK | desk | Add/Del. | change --- page: main --- | OK
+CLICK | desk | Select | popup SELECT FROM THE QUOTES LIST | OK
 CLICK | Select | Nimbus Orchard Co (NIMB) | closed  | OK
 CLICK | Select | Cancel | closed  | OK
-CLICK | desk | Fill | change All your stocks were already on the list. | OK
+CLICK | desk | Fill | change You do not own any stocks. | OK
 CLICK | desk | Clear | change Watch list cleared. | OK
-# 2026-12-29 20:36, version with several people: 240 clicks again on three desks, 237 OK. The other three, all looked at: Chart and My Corporations, NIMB as
-# explained above; Select NIMB switched to that company as it should, opens.pdl had no line for it (added). On the windows for several people, by mouse:
-CLICKED | 2026-12-29 | New Game Setup | People, the number box, Player names | the setup rows changed
-CLICKED | 2026-12-29 | Player names | three names typed, Back to Setup | SEATS rows
-CLICKED | 2026-12-29 | New Game Setup | Start New Game | the notice came up
-CLICKED | 2026-12-29 | desk | Buy Stock behind the notice | REFUSED, press OK first
-CLICKED | 2026-12-29 | notice | OK | the turn began
-CLICKED | 2026-12-29 | desk | End Turn, three times | TURN rows, each player in order
-CLICKED | 2026-12-29 | Call in Bank Loan | a player, 25% | PCALL row
-CLICKED | 2026-12-29 | Freeze/Unfreeze Loans | a player | PFRZ row

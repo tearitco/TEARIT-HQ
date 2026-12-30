@@ -1549,8 +1549,8 @@ RUN | $T/op | new | $T
 RUN | $T/op | filt-13 | $T
 RUN | $T/op | report-results | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_LACKS | state/ui.txt | _label=GLAS | software-has-no-modelled-goods
-EXPECT_HAS | state/ui.txt | _label=BRAM | insurers-are-not-tested
+EXPECT_LACKS | state/sheet.txt | GLAS | software-has-no-modelled-goods
+EXPECT_HAS | state/sheet.txt | BRAM | insurers-are-not-tested
 CASE    | buy-screen-offers-shares-of-the-company
 SCRATCH |
 COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
@@ -5361,7 +5361,22 @@ RUN | $T/op | report-corepay | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | Paying early costs 2% | said-first
 RUN | $T/op | tcor | $T | . | 100
-EXPECT_EXIT | 0 | repays
+EXPECT_EXIT | 0 | asks-first
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | WARNING: PREPAYMENT PENALTY | the-reference-games-question
+EXPECT_HAS | state/pop_ui.txt | Penalty: 2.00 | the-sum
+RUN | $T/op | report-corepay | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | It has drawn 500.00. | no-leaves-the-loan
+RUN | $T/op | tcor | $T | . | 100
+RUN | $T/op | corx-10000 | $T
+EXPECT_EXIT | 0 | yes-repays
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | It has drawn 400.00. | less-the-repayment
+RUN | $T/op | corx-99999900 | $T
+EXPECT_EXIT | 3 | never-more-than-owed
+RUN | $T/op | corx-0 | $T
+EXPECT_EXIT | 3 | never-nothing
 
 # ---- trades that ask first, and their rules (dsr_trade.h, 2026-12-29) ----
 CASE    | a-buy-borrows-what-cash-lacks
@@ -8038,4 +8053,70 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN     | $T/op | new | $T
 EXPECT_EXIT | 0 | a-new-game-starts
-EXPECT_HAS | state/ledger.txt | NEW\p200\p4 | under-rule-4
+EXPECT_HAS | state/ledger.txt | NEW\p200\p5 | under-rule-5
+
+# ---- company bonds that fall due (dsr_bonds.h, rule 5, 2026-12-30) ----
+CASE    | company-bonds-have-a-due-date-and-a-call-price
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nPRICES | 5\n
+MKDIR   | state
+RUN | $T/op | new | $T
+EXPECT_HAS | state/ledger.txt | NEW\p10\p5 | the-new-rule-is-in-the-row
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | 11.20% | the-coupon
+EXPECT_HAS | state/sheet.txt | 14.70 thousand, due in Feb | the-due-date
+EXPECT_HAS | state/sheet.txt | 102% of face value | callable-in-the-last-ten-years
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | 105% of face | not-callable-before-that
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | report-kret | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | They cannot be called in before | said-in-the-window
+RUN | $T/op | kretc | $T
+EXPECT_EXIT | 3 | and-refused
+RUN | $T/op | report-off | $T
+RUN | $T/op | fchk-7 | $T
+RUN | $T/op | report-results | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | SORTED BY CREDIT RATING | the-list-of-bond-issues
+EXPECT_HAS | state/sheet.txt | 11.20 2029 | coupon-and-year
+EXPECT_LACKS | state/sheet.txt | BRAM | an-insurer-has-none
+
+CASE    | a-bond-pays-its-face-value-on-the-day
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nBIDS | 0\nPRICES | 5\n
+MKDIR   | state
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | CBOND\pTIDE\p100000\p101\nTICK\p1\nTICK\p2\nTICK\p3\nTICK\p4\nTICK\p5\nTICK\p6\nTICK\p7\nTICK\p8\nTICK\p9\nTICK\p10\nTICK\p11\nTICK\p12\nTICK\p13\nTICK\p14\nTICK\p15\nTICK\p16\nTICK\p17\nTICK\p18\nTICK\p19\nTICK\p20\nTICK\p21\nTICK\p22\nTICK\p23\nTICK\p24\nTICK\p25\n
+RUN | $T/op | report-allnews | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | TIDE pays off its bonds. You receive 1000.00. | par-not-the-price-paid
+
+CASE    | an-older-game-has-no-bonds-at-the-start
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nPRICES | 5\n
+MKDIR   | state
+APPEND | state/ledger.txt | NEW\p10\p4\n
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_LACKS | state/sheet.txt | due in Feb | none

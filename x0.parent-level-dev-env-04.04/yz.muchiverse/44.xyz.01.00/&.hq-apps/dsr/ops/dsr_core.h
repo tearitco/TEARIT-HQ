@@ -65,7 +65,7 @@ typedef struct {
     DsrCo co[DSR_MAX]; int n, all, base, named, next_n, pick; int who; /* 1 = you are the active entity (Select Player), 0 = the picked company */ int nwhy; char why[112]; /* the refusal on show and how many times in a row; nwhy 0 = none */ int look; int prev, rumors; long long rate0, tax, tax0, gcash, gcash0, gdp, rev, rev0, spend, spend0, gdebt, gdebt0, cpi_was, book_was, infl, growth, paid_tax, wealth_pct, shtax_pct, carbon_pct, hold_pct, oil_pct, care_pct; char gov[24]; long long st, lt, qdiv, intr, wage, closs, deduct, losscap, niit_at, niit, ord_upto[8], cg_upto[4], gcost[DSR_NA], gsince[DSR_NA]; int ord_pct[8], cg_pct[4], n_ord, n_cg; int out, lender, flt[DSR_NFLT]; long long living, prepaid, month, cash, debt, start, lot, fee, rate, limit, step, near, revert, noise, grow, bump, seed; char last[128], news[6][128]; int n_news, mid, on, speed, day; char report[24]; long long opens; /* how many windows have been opened */
     int econ_next, pop_next, res_next; char uni_next[16]; WbWorld w; long long typed; int amt, su_bots, su_years, su_level, years, level; long long su_cash, nbots0; long long pmh[4][DSR_NFUT];      /* the economy chosen for the next new game, and this game's world (off = classic) */
     int rules;      /* the rule number of this game: 3 since 2026-12-29, 4 with the new prices */
-    int prices; long long mkmood;      /* PRICES in companies.pdl: the rule new games get; the market's mood (dsr_prices.h) */
+    int prices; long long mkmood;      /* PRICES in companies.pdl: the rule new games get, 5 = with bonds that fall due (dsr_bonds.h); the market's mood (dsr_prices.h) */
     int fon[DSR_NFLT]; long long flim[DSR_NFLT]; int cur, cur_next, nw_kind, nw_land;      /* nw_land: a company just started may still choose its country */ long long begun;      /* the cash this game began with */ char nw_ind[20]; long long nw_cap;      /* search boxes and limits; the money's name now and from the next game; the company being started */
     char askv[48], askback[24]; int tsym, swf[5], swwait[DSR_MAX]; long long fd[DSR_NFUT][3];      /* dsr_trade.h: the question on screen and the window before it, the stock a company trades + 1, the choices on the swap form, months before a swap starts, futures for the three quarters after this one */
     int sweep, set[DSR_NSET];      /* the Settings switches, kept across New Game like the look */
@@ -84,7 +84,7 @@ typedef struct {
     int hum, seat, guest, hold, onwas, bid_seat, ad_seat, eshift, su_hum, iced; long long called; char pname[DSR_SEATS][24], su_name[DSR_SEATS][24]; struct DsrSeat *seats;      /* people at the desk, who sits there, the notice of a new turn, and the choice for the next game (dsr_seats.h) */
     int iq_seen, hasprev, played, qdel[2], ixf; long long ixhi;      /* assessment read; a company was picked before this one; anything done since New; the last two taken off the quotes list; index splits */
     /* running companies (dsr_corp.h): months of the last extra dividend, restructuring and dismissal, reserve added in a quarter, when a company became an 80% subsidiary, bonds sold for cash, suits running, and how bad your name is */
-    int karma, bond_new[DSR_MAX]; long long xdiv_at[DSR_MAX], rs_at[DSR_MAX], fire_at[DSR_MAX], fire_due[DSR_MAX], rsv_q[DSR_MAX], rsv_sum[DSR_MAX], s80[DSR_MAX], bond_at[DSR_MAX], bond_spr[DSR_MAX]; short suit_till[DSR_MAX + 1][DSR_MAX];
+    int karma, bond_new[DSR_MAX]; long long bond_due[DSR_MAX]; long long xdiv_at[DSR_MAX], rs_at[DSR_MAX], fire_at[DSR_MAX], fire_due[DSR_MAX], rsv_q[DSR_MAX], rsv_sum[DSR_MAX], s80[DSR_MAX], bond_at[DSR_MAX], bond_spr[DSR_MAX]; short suit_till[DSR_MAX + 1][DSR_MAX];
 } Dsr;
 #include "dsr_seats.h"
 static long long dsr_wealth_was, dsr_was[DSR_NA], dsr_bqwas[DSR_MAX];      /* this month's rates and figures before they changed, for the people who come after the one at the desk */
@@ -249,7 +249,8 @@ static void dsr_coptions(Dsr *d) {
         dsr_cclose(d, i, dsr_coval(d, i)); snprintf(msg, sizeof(msg), "%s buys back options: uncovered ones passed half its net worth.", d->co[a].tick); dsr_say(d, msg); }
 }
 /* a bond's price in percent of par: what its coupon is worth at today's loan rate (rate is in hundredths of a percent) */
-static long long dsr_bondpx(const Dsr *d, const DsrCo *c) { if (d->bond_new[c - d->co]) { long long y = d->rate + d->bond_spr[c - d->co], q = y > 0 ? c->coupon * 100 / y : 100; return q < 60 ? 60 : q > 120 ? 120 : q; }      /* sold at par, so priced against its own first yield */
+static int bo_on(const Dsr *d, int i); static long long bo_px(const Dsr *d, int i); static void bo_open(Dsr *d); static void bo_month(Dsr *d);
+static long long dsr_bondpx(const Dsr *d, const DsrCo *c) { if (bo_on(d, (int)(c - d->co))) return bo_px(d, (int)(c - d->co)); if (d->bond_new[c - d->co]) { long long y = d->rate + d->bond_spr[c - d->co], q = y > 0 ? c->coupon * 100 / y : 100; return q < 60 ? 60 : q > 120 ? 120 : q; }      /* sold at par, so priced against its own first yield */
     long long p = d->rate > 0 ? c->coupon * 100 / d->rate : 100; return p < 60 ? 60 : p > 120 ? 120 : p; }
 static long long dsr_bondval(const Dsr *d) { long long v = 0; for (int i = 0; i < d->n; i++) v += d->co[i].mybonds * dsr_bondpx(d, &d->co[i]) / 100; return v; }
 /* the offered block of business assets this month: a tenth of one company's book, sold at 95 percent */
@@ -1092,6 +1093,7 @@ static void dsr_month1(Dsr *d) {
         if (d->bond_new[i]) { long long net = dsr_after_tax(d, dsr_bondnet(d, c) / c->shares); dsr_cocash(c, net * c->shares); c->book += net; } else
         c->book += dsr_after_tax(d, dsr_bondnet(d, c) / c->shares); if (c->book < 1) c->book = 1;
         dsr_mycoupon(d, c); }
+    bo_month(d);
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i];      /* swaps: the difference changes hands each month until the term ends */
         if (!c->swleft || !c->shares) continue;
         if (d->swwait[i] > 0) { d->swwait[i]--; continue; }      /* signed, not begun */
@@ -1756,6 +1758,7 @@ static long long dsr_parked(const Dsr *d, const DsrCo *c) {
     for (int k = 0; k < DSR_NA; k++) v -= d->cg[a][k] * d->ap[k];
     return v; }
 #include "dsr_more.h"
+#include "dsr_bonds.h"
 #include "dsr_trade.h"
 #include "dsr_people.h"
 #ifdef DSR_RESUME      /* only the test players (dsr_player_op.c): go on from the rows read last time, not from the first. They compare it with a full reading */
@@ -1857,7 +1860,7 @@ rows:
         { char ni[20]; if (sscanf(ln, "NEWIND|%19[^|\r\n]", ni) == 1) { int kind = -1; for (int j = 0; j < d->n; j++) if (d->co[j].shares && !strcmp(d->co[j].ind, ni) && (kind < 0 || d->co[j].kind < kind)) kind = d->co[j].kind; if (kind >= 0 && kind < 3) { memcpy(d->nw_ind, ni, sizeof ni); d->nw_kind = kind; d->nw_cap = 0; snprintf(d->report, sizeof(d->report), "newcap"); } continue; }
           if (sscanf(ln, "NEWCAP|%lld", &qty) == 1) { if (d->nw_ind[0] && qty >= (d->nw_kind ? 20 : 2) * d->step && qty <= d->cash) { d->nw_cap = qty; snprintf(d->report, sizeof(d->report), "newname"); } continue; } }
         if (!strncmp(ln, "NEW|", 4)) dsr_clean(d, ln);
-        if (!strncmp(ln, "NEW", 3)) { d->cur = d->cur_next; d->nw_ind[0] = 0; d->indg[0] = 0; d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base); { int rule = 0; if (sscanf(ln, "NEW|%*d|%d", &rule) == 1) d->ask = rule >= 2; d->rules = rule; }      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (!strncmp(ln, "NEW", 3)) { d->cur = d->cur_next; d->nw_ind[0] = 0; d->indg[0] = 0; d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base); { int rule = 0; if (sscanf(ln, "NEW|%*d|%d", &rule) == 1) d->ask = rule >= 2; d->rules = rule; if (rule >= 5) bo_open(d); }      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         { char un[16]; int em, pp = 0, rp = 0; if (sscanf(ln, "ECON|%d|%15[^|\r\n]|%d|%d", &em, un, &pp, &rp) >= 2) { d->econ_next = em == 1; d->pop_next = pp; d->res_next = rp; snprintf(d->uni_next, sizeof(d->uni_next), "%s", un); snprintf(d->last, sizeof(d->last), "Next new game: %s.", d->econ_next ? "Custom" : "Classic"); continue; } }
         if (sscanf(ln, "MCALL|%lld", &qty) == 1) { if (d->mcall && (qty == 1 || qty == 2)) { d->mcall = (int)qty; dsr_solvency(d); } continue; }      /* the answer to a margin call: 1 stock first, 2 futures and goods first */
         if (sscanf(ln, "IXF|%lld|%lld", &qty, &cents) == 2) {      /* stock index futures: contracts, the index */

@@ -947,7 +947,7 @@ static void publish(const char *pkg) {
     static const char *const looks[4] = {"Classic", "Night", "Paper", "Soft grey"}, *const cls[4] = {"classic", "night", "paper", "soft"};
     {      /* the database search: its eight tests and the companies that pass them */
         static const char *const nm[DSR_NFLT] = {"Return on equity", "P/E at most", "Price/book at most", "Yield at least", "Market value", "Earnings up", "Credit at least", "Has bonds", "Value at most", "Management", "Analyst", "Hide not traded", "Next qtr up", "Supply/demand up"};
-        int on = !strcmp(d.report, "search"), res = dsr_paged(d.report, "results") >= 0, n = 0;
+        int on = !strcmp(d.report, "search");
         if (on) {      /* the reference's screen: a check box, the test in words, and its limit in a box or a Change button */
             static const struct { int k, how; const char *t; } q[12] = {{0, 1, "High Return on Equity (at least x%)"}, {1, 1, "Low P/E Ratio: P/E less than"}, {2, 1, "Stock Price less than x% of Net Worth"}, {3, 1, "Dividend Yield is x% or more"}, {4, 1, "Min/Max Market Value (dollars)"}, {12, 1, "Earnings up Next Quarter by x% or more"}, {5, 2, "Earnings up Last 1, 2, 3 Years"}, {9, 2, "Management Rated at least"}, {6, 2, "Credit Rating is at least"}, {10, 2, "Analyst Rating is"}, {13, 0, "Industry Supply/Demand Improving"}, {11, 0, "Hide Stock Not Publicly Traded"}};
             static const char *const cr[4] = {"", "BBB", "A", "AAA"}; int n1 = 0, all = 0; (void)nm; for (int i = 0; i < d.n; i++) all += dsr_match(&d, &d.co[i]) != 0;
@@ -956,12 +956,7 @@ static void publish(const char *pkg) {
                 if (how == 2 && k != 5) snprintf(t, sizeof t, "%s", k == 6 ? cr[v & 3] : k == 9 ? dsr_mgmtname[v] : dsr_analystname[v]);
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "sr_%d_k=%d\nsr_%d_t=[%s] %s\nsr_%d_b=%d\nsr_%d_c=%d\nsr_%d_v=%s\n", i, k, i, dsr_fv(&d, k) ? "x" : " ", i < 12 ? q[i].t : "Has Bonds Issued (for bond research)", i, how == 1, i, how == 2, i, t); n1++; }
             off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sr=%d\nsr_hits=%d\n", n1, all); }
-        int pg = res ? dsr_paged(d.report, "results") : 0, all = 0; for (int i = 0; res && i < d.n; i++) all += dsr_match(&d, &d.co[i]) != 0;
-        if (all > 8) { pg %= (all + 7) / 8; more_base = "results"; more_page = pg; more_pages = (all + 7) / 8; } else pg = 0;
-        for (int i = 0, at = 0; res && i < d.n && n < 8 && off < sizeof(body) - 256; i++) { const DsrCo *m = &d.co[i]; if (!dsr_match(&d, m) || at++ < pg * 8) continue;
-            off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_tick=%s\ndb_%d_label=%s  %s  %lld%%\n", n, m->tick, n, m->tick, money(m->price), m->book ? m->price * 100 / m->book : 0); n++; }
-        for (int k = 0; k < 8; k++) if (k >= n) off += (size_t)snprintf(body + off, sizeof(body) - off, "db_%d_label=-\ndb_%d_tick=%s\n", k, k, d.co[d.pick].tick);
-        off += (size_t)snprintf(body + off, sizeof(body) - off, "r0=%d\nr1=%d\nr2=%d\nr3=%d\nshow_rs=%d\nshow_db=%d\nshow_mi=%d\nshow_gn=%d\n", n > 0, n > 2, n > 4, n > 6, res, on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));
+        off += (size_t)snprintf(body + off, sizeof(body) - off, "show_db=%d\nshow_mi=%d\nshow_gn=%d\n", on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));      /* the results are a sheet: sh_results */
     }
     {      /* the Select Corp. buttons: up to twenty-one cells, three a row */
         char ind[NIG][20]; int num[NIG], n_ind = dsr_inds(&d, ind, num), on = !strncmp(d.report, "list", 4), k = on && d.report[4] ? atoi(d.report + 4) : -1, n = 0, pages = 1, page = 0;

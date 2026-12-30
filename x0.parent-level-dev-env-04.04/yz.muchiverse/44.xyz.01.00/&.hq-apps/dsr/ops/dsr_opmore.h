@@ -76,7 +76,8 @@ static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *
     if (!strncmp(verb, "cob-", 4) || !strcmp(verb, "tcob")) { long long v = verb[0] == 't' ? dsr_typeddol(text) * 100 : dsr_loanpart(d, c, 0, atoi(verb + 4));
         if (verb[0] == 't' && !v) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_coborwhy(d, c, v))) snprintf(row, sz, "COBOR|%s|%lld", c->tick, v); return 1; }
     if (!strncmp(verb, "cor-", 4) || !strcmp(verb, "tcor")) { long long v = verb[0] == 't' ? dsr_typeddol(text) * 100 : dsr_loanpart(d, c, 1, atoi(verb + 4)); if (verb[0] == 't' && v > c->drawn) v = c->drawn;      /* more than is owed pays it off */
-        if (verb[0] == 't' && !v && c->drawn) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_corepwhy(d, c, v))) snprintf(row, sz, "COREP|%s|%lld", c->tick, v); return 1; }
+        if (verb[0] == 't' && !v && c->drawn) *why = "Type a whole number from 1 to 999999999."; else if (!(*why = dsr_corepwhy(d, c, v))) { if (dsr_cofee(d, c, v)) snprintf(row, sz, "REPORT|corpen%lld", v); else snprintf(row, sz, "COREP|%s|%lld", c->tick, v); } return 1; }      /* a penalty is asked about first, as in the reference game */
+    if (!strncmp(verb, "corx-", 5)) { long long v = atoll(verb + 5); if (!(*why = dsr_corepwhy(d, c, v))) snprintf(row, sz, "COREP|%s|%lld\nREPORT|corepay", c->tick, v); return 1; }
     return 0;
 }
 

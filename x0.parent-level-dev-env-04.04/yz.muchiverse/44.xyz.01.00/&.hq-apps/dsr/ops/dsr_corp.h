@@ -103,7 +103,7 @@ static void dsr_taxfree2(Dsr *d, int a, int b) {
     B->book += B->reserve; B->reserve = 0; dsr_optsettle(d, b, B->price);
     dsr_others(d, dsr_restfolded, a, b);
     for (int k = 0; k < DSR_NCOPT; k++) if (d->copt[k].on && d->copt[k].by == b) d->copt[k].by = a;
-    if (B->bonds) { A->bonds = B->bonds; A->coupon = B->coupon; A->mybonds = B->mybonds; A->bpaid = B->bpaid; A->bsince = B->bsince; d->bond_new[a] = d->bond_new[b]; d->bond_at[a] = d->bond_at[b]; d->bond_spr[a] = d->bond_spr[b]; B->bonds = B->mybonds = B->coupon = B->bpaid = 0; d->bond_new[b] = 0; }
+    if (B->bonds) { A->bonds = B->bonds; A->coupon = B->coupon; A->mybonds = B->mybonds; A->bpaid = B->bpaid; A->bsince = B->bsince; d->bond_new[a] = d->bond_new[b]; d->bond_at[a] = d->bond_at[b]; d->bond_due[a] = d->bond_due[b]; d->bond_spr[a] = d->bond_spr[b]; B->bonds = B->mybonds = B->coupon = B->bpaid = 0; d->bond_new[b] = 0; }
     if (B->lby >= 0 && B->lent) { if (A->lby < 0) A->lby = B->lby; else if (A->lby != B->lby) { d->co[B->lby].loan[0] -= B->lent; d->co[A->lby].loan[0] += B->lent; } A->lent += B->lent; }
     B->lent = 0; B->lby = -1;
     for (int k = 0; k < 4; k++) { A->loan[k] += B->loan[k]; B->loan[k] = 0; }
@@ -192,7 +192,7 @@ static const char *dsr_bondwhy(const Dsr *d, int i) {
     return 0; }
 static void dsr_issue2(Dsr *d, int i, long long face, long long rate, long long repay) {
     DsrCo *c = &d->co[i]; long long fee = face * d->fee / 1000, pen = 0;
-    c->bonds = face; c->coupon = rate; c->mybonds = c->bpaid = 0; d->bond_new[i] = 1; d->bond_at[i] = d->month; d->bond_spr[i] = rate - d->rate;
+    c->bonds = face; c->coupon = rate; c->mybonds = c->bpaid = 0; d->bond_new[i] = 1; d->bond_at[i] = d->month; d->bond_spr[i] = rate - (d->rules >= 5 ? dsr_longy(d) : d->rate); d->bond_due[i] = d->rules >= 5 ? d->month + 240 : 0;
     if (repay > c->lent || c->lby < 0) repay = c->lby < 0 ? 0 : c->lent;
     if (repay) { pen = repay * 2 / 100; dsr_repayloan(d, i, repay); }      /* a 2% prepayment penalty, as in the reference */
     dsr_cocash(c, face - fee - repay - pen); c->book -= (fee + pen) / c->shares; if (c->book < 1) c->book = 1;
@@ -203,13 +203,15 @@ static long long dsr_bondnet(const Dsr *d, const DsrCo *c) {
     if (!d->bond_new[c - d->co]) return c->bonds * (1000 - c->coupon) / 120000;
     long long idle = c->cash < c->bonds ? c->cash : c->bonds; return idle * dsr_shorty(d) / 120000 - c->bonds * c->coupon / 120000; }
 /* the call price: 105% of par, a point less each year down to par. The reference says up to 105; the steps are OURS */
-static long long dsr_callpx(const Dsr *d, int i) { long long y = d->bond_new[i] ? (d->month - d->bond_at[i]) / 12 : 5; return y >= 5 ? 100 : 105 - y; }
+static long long bo_callpx(const Dsr *d, int i); static int bo_callable(const Dsr *d, int i);
+static long long dsr_callpx(const Dsr *d, int i) { if (bo_on(d, i)) return bo_callpx(d, i); long long y = d->bond_new[i] ? (d->month - d->bond_at[i]) / 12 : 5; return y >= 5 ? 100 : 105 - y; }
 static long long dsr_retface(const Dsr *d, int i, int call, int pct) { const DsrCo *c = &d->co[i]; long long all = call ? c->bonds : c->bonds - c->mybonds - dsr_otherbonds(d, i); return pct >= 100 ? all : all * pct / 100; }
 static long long dsr_retcost(const Dsr *d, int i, int call, int pct) { long long f = dsr_retface(d, i, call, pct), v = f * (call ? dsr_callpx(d, i) : dsr_bondpx(d, &d->co[i])) / 100; return call ? v : v + v * d->fee / 1000; }
 static const char *dsr_retwhy(const Dsr *d, int i, int call, int pct) {
     const DsrCo *c = &d->co[i];
     if (!c->bonds) return "This company has no bond issue outstanding.";
     if (dsr_weak(c)) return "Its credit is too weak: other creditors come before the bondholders.";
+    if (call && bo_on(d, i)) { if (!bo_callable(d, i)) return "The bonds cannot be called while more than ten years remain."; } else
     if (call && d->bond_new[i] && d->month < d->bond_at[i] + 12) return "The bonds cannot be called in their first year.";      /* OURS */
     if (!call && c->bonds <= c->mybonds + dsr_otherbonds(d, i)) return "You hold the whole issue, so none is on the market.";
     if (pct && dsr_retface(d, i, call, pct) <= 0) return "That is too few bonds.";
@@ -328,7 +330,7 @@ static long long dsr_reserveroom(const Dsr *d, int i) { long long r = dsr_reserv
 
 static void dsr_corpreset(Dsr *d) {
     at_reset(d); d->n_cb = 0; memset(d->cb, 0, sizeof d->cb); memset(d->cbb, 0, sizeof d->cbb); memset(d->cbm, 0, sizeof d->cbm); memset(d->cg, 0, sizeof d->cg); memset(d->cgb, 0, sizeof d->cgb); memset(d->cgr, 0, sizeof d->cgr);
-    d->karma = 0; memset(d->bond_new, 0, sizeof d->bond_new); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
+    d->karma = 0; memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
     for (int i = 0; i < DSR_MAX; i++) d->xdiv_at[i] = d->rs_at[i] = d->fire_at[i] = -100, d->s80[i] = -1; }
 /* once a month, after everybody has earned. Nothing here touches a game that has none of the rows above */
 static void dsr_corpmonth(Dsr *d) {
