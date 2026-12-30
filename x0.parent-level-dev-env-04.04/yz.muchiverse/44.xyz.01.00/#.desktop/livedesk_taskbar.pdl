@@ -270,7 +270,9 @@ SECTION      | strip_btn_14_menu_0_label    | Open h-ai
 SECTION      | strip_btn_14_menu_0_cmd      | setsid nohup bash '&.widgits/open-hai/ops/launch_h_ai.sh' &
 SECTION      | strip_btn_14_menu_1_label    | Chat-h-ai
 SECTION      | strip_btn_14_menu_1_cmd      | livedesk:open-chat-hai
-SECTION      | strip_btn_14_menu_2_label    | cancel
+SECTION      | strip_btn_14_menu_2_label    | hai-term
+SECTION      | strip_btn_14_menu_2_cmd      | setsid nohup gnome-terminal --title=hai-term -- bash -c 'h="$HOME/.local/share/house-listener/zurg/hai/bin/hai"; [ -x "$h" ] && "$h" || echo "hai is not installed here"; echo; read -r -p "hai closed. Press Enter."' &
+SECTION      | strip_btn_14_menu_3_label    | cancel
 
 # ---- moved out of C 2026-10-21 (owner: "we will need to move those hardcoded to pdl"; the 1.hq search over every top-tb sub reads these rows) ----
 # Tokens in a label or cmd are expanded each time the menu opens: {play} {playtest} (ON|OFF), {clock_sel} (clock chosen in the clocks menu).

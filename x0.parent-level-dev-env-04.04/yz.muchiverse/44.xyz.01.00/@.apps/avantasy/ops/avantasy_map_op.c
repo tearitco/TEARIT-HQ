@@ -102,6 +102,9 @@ static void book(const char *dir) {
         /* cells are "floor slot, wall slot" (no depth: the floor stays at level 1): a raised glyph wears its own tile on its sides (its height comes from extrusion.pdl) */
         for (int y = 0; y < gh; y++) { for (int x = 0; x < gw; x++) { int h = atoi(legend(G[y][x])->f[2]), t = legend_index(G[y][x]); fprintf(c, "%d,%d%c", t, h > 0 ? t : 0, x + 1 < gw ? ' ' : '\n'); } fprintf(m, "%s\n", G[y]); }
         fclose(c); fclose(m);
+        /* START.txt: the cell a viewer begins on (the house's chunk generator reads it). The free floor cell nearest the middle, so a page never opens on empty sky. */
+        { int bx = gw / 2, by = gh / 2, best = 1 << 30; for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) if (atoi(legend(G[y][x])->f[2]) == 0) { int d = (x - gw / 2) * (x - gw / 2) + (y - gh / 2) * (y - gh / 2); if (d < best) { best = d; bx = x; by = y; } }
+          FILE *st = out(dir, room, "START.txt"); fprintf(st, "x=%d\ny=%d\n", bx, by); fclose(st); }
         FILE *ev = out(dir, room, "events.txt"), *ep = out(dir, room, "events.pdl");
         for (int k = 0; k < ne; k++) { if (E[k].down) fprintf(ev, "%d %d %d %d %d blood 0 0 0 0.10 1.00 0.10 0.90 1.12 0.90\n", E[k].x, E[k].y, E[k].r, E[k].g, E[k].b); else fprintf(ev, "%d %d %d %d %d !%c 0 2 1\n", E[k].x, E[k].y, E[k].r, E[k].g, E[k].b, E[k].letter);
             fprintf(ep, "# %s\nEVENT | x=%d y=%d glyph=%c | trigger=player-touch cmds=note\n", E[k].what, E[k].x, E[k].y, E[k].letter); }
