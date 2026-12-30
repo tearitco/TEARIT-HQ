@@ -33,9 +33,9 @@ SPOT | train |  6 | 9 | 0 | 5
 PET | ignis    | &.widgits/palettes/sprites/mypal/terumon/teru_01_red/001    |  2 | 8 | 0
 PET | lux      | &.widgits/palettes/sprites/mypal/terumon/teru_03_yellow/001 |  4 | 8 | 0
 PET | glacine  | &.widgits/palettes/sprites/mypal/terumon/teru_05_blue/001   |  6 | 8 | 0
-PET | wanderer | &.widgits/palettes/sprites/mypal/terumon/teru_06_purple/001 |  8 | 8 | 0
+PET | wanderer | &.widgits/palettes/sprites/org/dog               |  8 | 8 | 0
 PET | void     | &.widgits/palettes/sprites/mypal/terumon/teru_08_black/001  |  3 | 4 | 0
 PET | nil      | &.widgits/palettes/sprites/mypal/terumon/teru_09_white/001  |  9 | 4 | 0
-PET | nebuli   | &.widgits/palettes/sprites/mypal/terumon/teru_07_pink/001   | 10 | 8 | 0
+PET | nebuli   | &.widgits/palettes/sprites/mypal/terumon/teru_06_purple/001 | 10 | 8 | 0
 PET | dubu     | &.widgits/palettes/sprites/mypal/terumon/teru_10_brown/001  | 12 | 9 | 0
 PET | eden-seed | &.widgits/palettes/sprites/mypal/terumon/teru_04_green/001 | 14 | 9 | 0
