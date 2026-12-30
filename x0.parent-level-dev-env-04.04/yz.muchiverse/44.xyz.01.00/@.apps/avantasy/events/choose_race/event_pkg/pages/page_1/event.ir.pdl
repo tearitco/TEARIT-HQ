@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | choose_race
+STATE        | source               | hand
+NODE         | id=1 type=avantasy_verb | verb=race|arg=

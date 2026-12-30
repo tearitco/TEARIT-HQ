@@ -1,10 +1,16 @@
-# Avantasy, watch 1. Every number and name is a row here; the op holds none.
-RULE | start_troops | 40
+# Avantasy. Every number and name is a row here; the op holds none. GAME CONVENTION: all figures are game balance, not physics.
 RULE | start_gold | 100
-RULE | recruit_troops | 10
 RULE | recruit_cost | 25
-RULE | strike_pct | 20
+RULE | foe_strike_pct | 20
 RULE | advantage_pct | 150
+# RACE | id | name | one line   (chosen once, first move of a game)
+RACE | lampfolk | The Lampfolk | Keepers of the muster roll.
+RACE | stonekin | The Stonekin | Slow people out of the deep quarries.
+RACE | reedfolk | The Reedfolk | Quick people of the flooded fields.
+# SOLDIER | race | soldier | strike % of own troops | % of a blow suffered | troops at start | troops per muster (cost: RULE recruit_cost)
+SOLDIER | lampfolk | Lamp Wardens | 20 | 100 | 40 | 10
+SOLDIER | stonekin | Anvil Guard | 15 | 60 | 30 | 6
+SOLDIER | reedfolk | Reed Spears | 30 | 150 | 36 | 12
 # FORM | name | the formation it beats
 FORM | wall | wedge
 FORM | wedge | loose

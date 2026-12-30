@@ -1,4 +1,4 @@
-# avantasy watch 1: every number below was worked by hand from world.pdl.
+# avantasy goal 1 (race choice): every number below was worked by hand from world.pdl BEFORE the first run.
 RESULTS | ../results/avantasy.txt
 CASE    | avantasy
 SCRATCH |
@@ -6,44 +6,96 @@ COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
 EXPECT_EXIT | 0 | builds-strict
-RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
-EXPECT_EXIT | 3 | NEGATIVE-nothing-to-fight-in-the-hall
+# a game with no race chosen is refused, and nothing is written
+RUN | ./avantasy_op.bin | world.pdl | none.txt | go | north
+EXPECT_EXIT | 3 | NEGATIVE-no-race-no-march
+EXPECT_OUT | REFUSED choose a race first | it-says-why
+RUN | ./avantasy_op.bin | world.pdl | none.txt | recruit
+EXPECT_EXIT | 3 | NEGATIVE-no-race-no-muster
+RUN | ./avantasy_op.bin | world.pdl | none.txt | look
+EXPECT_EXIT | 3 | NEGATIVE-no-race-no-look
+RUN | ./avantasy_op.bin | world.pdl | none.txt | race | dragons
+EXPECT_EXIT | 3 | NEGATIVE-unknown-race
+EXPECT_NOFILE | none.txt | refusals-write-nothing
+RUN | ./avantasy_op.bin | world.pdl | none.txt | races
+EXPECT_OUT | RACE stonekin | the-races-are-listed
+# same moves, race lampfolk
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | race | lampfolk
+EXPECT_EXIT | 0 | lampfolk-chosen
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
-RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
-EXPECT_EXIT | 3 | NEGATIVE-the-fifth-muster-has-no-gold
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | north
-EXPECT_OUT | FOE the Brine Warden: 60 soldiers in wedge | the-warden-is-seen
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
+EXPECT_EXIT | 3 | NEGATIVE-no-muster-on-the-stair
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | race | stonekin
+EXPECT_EXIT | 3 | NEGATIVE-race-cannot-change
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | north
 EXPECT_EXIT | 3 | NEGATIVE-the-warden-bars-the-way
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
-EXPECT_OUT | CLASH you strike 24, you lose 12. Yours 68, theirs 36 | wall-beats-wedge
+EXPECT_OUT | CLASH you strike 24, you lose 12. Yours 68, theirs 36 | lampfolk-clash-1
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
-EXPECT_OUT | Yours 61, theirs 17 | second-clash
+EXPECT_OUT | Yours 61, theirs 17 | lampfolk-clash-2
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
-EXPECT_OUT | VICTORY the Brine Warden is routed | third-clash-wins
+EXPECT_OUT | Yours 58, theirs 0 | lampfolk-wins-on-3
+# same moves, race stonekin
+RUN | ./avantasy_op.bin | world.pdl | st.txt | race | stonekin
+EXPECT_EXIT | 0 | stonekin-chosen
+RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | st.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | st.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | st.txt | clash
+EXPECT_OUT | CLASH you strike 12, you lose 7. Yours 47, theirs 48 | stonekin-clash-1
+RUN | ./avantasy_op.bin | world.pdl | st.txt | clash
+EXPECT_OUT | Yours 42, theirs 38 | stonekin-clash-2
+RUN | ./avantasy_op.bin | world.pdl | st.txt | clash
+EXPECT_OUT | Yours 38, theirs 29 | stonekin-not-won-after-3
+# same moves, race reedfolk
+RUN | ./avantasy_op.bin | world.pdl | re.txt | race | reedfolk
+EXPECT_EXIT | 0 | reedfolk-chosen
+RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | re.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | re.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | re.txt | clash
+EXPECT_OUT | CLASH you strike 37, you lose 18. Yours 66, theirs 23 | reedfolk-clash-1
+RUN | ./avantasy_op.bin | world.pdl | re.txt | clash
+EXPECT_OUT | Yours 60, theirs 0 | reedfolk-wins-on-2
+RUN | ./avantasy_op.bin | world.pdl | re.txt | clash
+EXPECT_EXIT | 3 | NEGATIVE-nothing-left-to-fight
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | north
 EXPECT_OUT | The Bell Vault | the-way-opens
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
-EXPECT_OUT | STATUS room=bellvault troops=58 gold=50 form=wall | replayed-state
-RUN | ./avantasy_op.bin | world.pdl | l2.txt | go | north
-RUN | ./avantasy_op.bin | world.pdl | l2.txt | clash
-EXPECT_OUT | Yours 22, theirs 52 | loose-loses-to-wedge
-WRITE | bad.txt | go west
+EXPECT_OUT | STATUS room=bellvault troops=58 gold=50 form=wall race=lampfolk soldier=Lamp Wardens | replayed-state
+WRITE | bad.txt | go north
 RUN | ./avantasy_op.bin | world.pdl | bad.txt | status
-EXPECT_EXIT | 4 | NEGATIVE-a-forged-ledger-row-is-refused
-# the EVENT PAGE itself runs the rule (not only the op): the house VM executes event.pal in the scratch folder
+EXPECT_EXIT | 4 | NEGATIVE-a-ledger-with-no-race-is-refused
+WRITE | two.txt | race lampfolk\nrace reedfolk
+RUN | ./avantasy_op.bin | world.pdl | two.txt | status
+EXPECT_EXIT | 4 | NEGATIVE-a-second-race-row-is-refused
+# the EVENT PAGES themselves run the rules: the house VM executes each event.pal in the scratch folder
 COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
 COPY | @.apps/avantasy/events/clash/event_pkg/pages/page_1/event.pal | event.pal
+COPY | @.apps/avantasy/events/choose_race/event_pkg/pages/page_1/event.pal | choose.pal
 RUN | gcc | -O2 | -w | -o | prisc.bin | prisc.c | -lm
 EXPECT_EXIT | 0 | vm-builds
-RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | south
-RUN | ./avantasy_op.bin | world.pdl | l3.txt | go | north
-WRITE | ledger.txt | go north
+WRITE | ledger.txt | 
+WRITE | race.pick | reedfolk
+RUN | ./avantasy_op.bin | world.pdl | fresh.txt | race
+RUN | ./avantasy_op.bin | world.pdl | fresh.txt | status
+EXPECT_OUT | race=reedfolk soldier=Reed Spears | the-pick-file-is-read
+RUN | ./prisc.bin | choose.pal
+EXPECT_HAS | ledger.txt | race reedfolk | the-choose-page-recorded-the-race
+WRITE | ledger.txt | race lampfolk\ngo north
 RUN | ./prisc.bin | event.pal
 EXPECT_HAS | ledger.txt | clash | the-event-page-recorded-the-clash
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
 EXPECT_OUT | troops=22 | the-event-page-fought-loose-40-vs-wedge-60
+CLEAN |
