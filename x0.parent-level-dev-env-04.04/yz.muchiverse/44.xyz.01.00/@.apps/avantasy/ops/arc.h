@@ -6,15 +6,18 @@ static int arc_no(const Row *r, int cap) { int k = 0; for (int i = 0; i < nw && 
 #include "loyalty.h"
 #include "farms.h"
 #include "trades.h"
+#include "castle.h"
 static void arc_dawn(int say) { if (!arc_on()) return;
     farms_dawn(say);
     trades_dawn(say);
+    castle_dawn(say);
     loyalty_dawn(say); }
 static void arc_victory(void) { S.arc.won_day = S.t / watches() + 1; }
 static int arc_fact(const char *k, int *out) {
     if (loyalty_fact(k, out)) return 1;
     if (farms_fact(k, out)) return 1;
     if (trades_fact(k, out)) return 1;
+    if (castle_fact(k, out)) return 1;
     return 0; }
 static void arc_next(void) { if (!arc_on() || !S.race) return;
     for (int i = 0; i < nw; i++) if (is(&W[i], "NEXT") && holds(W[i].a, W[i].b, atoi(W[i].c))) { printf("NEXT %s\n", W[i].d); return; } }
@@ -24,12 +27,14 @@ static int arc_act(const char *cmd, const char *arg, int say) { if (!arc_on()) r
     if ((rc = loyalty_act(cmd, a, say)) >= 0) return rc;
     if ((rc = farms_act(cmd, a, b, say)) >= 0) return rc;
     if ((rc = trades_act(cmd, a, say)) >= 0) return rc;
+    if ((rc = castle_act(cmd, a, say)) >= 0) return rc;
     return -1; }
 static int arc_show(const char *cmd) { if (!arc_on()) return 0;
     if (!strcmp(cmd, "followers")) { followers_show(); return 1; }
     if (!strcmp(cmd, "farms")) { farms_show(); return 1; }
     if (!strcmp(cmd, "shops")) { shops_show(); return 1; }
+    if (!strcmp(cmd, "castle")) { castle_show(); return 1; }
     if (!strcmp(cmd, "next")) { arc_next(); return 1; }
     return 0; }
 static void arc_choices(void) { if (!arc_on()) return;
-    loyalty_choices(); farms_choices(); trades_choices(); }
+    loyalty_choices(); farms_choices(); trades_choices(); castle_choices(); }

@@ -16,6 +16,7 @@ COPY | @.apps/avantasy/ops/arc.h | arc.h
 COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
 COPY | @.apps/avantasy/ops/farms.h | farms.h
 COPY | @.apps/avantasy/ops/trades.h | trades.h
+COPY | @.apps/avantasy/ops/castle.h | castle.h
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
@@ -170,3 +171,34 @@ EXPECT_OUT | SHUT the mill: you cannot pay Dunn the miller | a-losing-shop-shuts
 WRITE | t2.txt | race lampfolk\nwin tobin\nfound alehouse\nrest\nrest\nrest\n
 RUN | ./a.bin | b.pdl | t2.txt | rest
 EXPECT_OUT | took 7, wage 2, stock 2: +3 gold | the-reckoner-lifts-profit
+# ---- 4. CASTLES. 200 gold: meadow 20, timber 2 lots 16. 10 hands = 5 gold and 10 work-days a dawn; palisade is 20
+WRITE | c.pdl | RULE \p start_gold \p 200\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+WRITE | c.txt | race lampfolk\nbuy timber 2\n
+RUN | ./a.bin | c.pdl | c.txt | build
+EXPECT_OUT | a castle stands on your own land | NEGATIVE-land-first
+RUN | ./a.bin | c.pdl | c.txt | go | east
+RUN | ./a.bin | c.pdl | c.txt | buyland | meadow
+RUN | ./a.bin | c.pdl | c.txt | labour | 10
+EXPECT_OUT | nothing is being built | NEGATIVE-no-hands-without-work
+RUN | ./a.bin | c.pdl | c.txt | build
+EXPECT_OUT | BEGUN Palisade | begun
+RUN | ./a.bin | c.pdl | c.txt | labour | 21
+EXPECT_OUT | labour takes 0 to 20 hands | NEGATIVE-crew-limit
+RUN | ./a.bin | c.pdl | c.txt | labour | 10
+EXPECT_OUT | HANDS 10, 5 gold a day | hands-hired
+RUN | ./a.bin | c.pdl | c.txt | rest
+RUN | ./a.bin | c.pdl | c.txt | rest
+RUN | ./a.bin | c.pdl | c.txt | rest
+EXPECT_OUT | BUILDING Palisade: 10 of 20 work-days (10 hands, 5 gold) | work-is-paid-by-the-day
+RUN | ./a.bin | c.pdl | c.txt | rest
+RUN | ./a.bin | c.pdl | c.txt | rest
+RUN | ./a.bin | c.pdl | c.txt | rest
+RUN | ./a.bin | c.pdl | c.txt | rest
+EXPECT_OUT | RAISED Palisade stands | stage-finished
+RUN | ./a.bin | c.pdl | c.txt | build
+EXPECT_OUT | the Stone Keep takes 10 timber, 30 stone, 5 iron | NEGATIVE-materials
+# no gold, no work: 36 = land 20 + timber 16
+WRITE | n.pdl | RULE \p start_gold \p 36\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+WRITE | n.txt | race lampfolk\nbuy timber 2\ngo east\nbuyland meadow\nbuild\nlabour 10\nrest\nrest\n
+RUN | ./a.bin | n.pdl | n.txt | rest
+EXPECT_OUT | NO PAY 5 gold owed to 10 hands | unpaid-hands-do-nothing
