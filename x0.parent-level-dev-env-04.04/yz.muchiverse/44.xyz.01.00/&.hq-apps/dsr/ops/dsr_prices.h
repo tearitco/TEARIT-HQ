@@ -28,11 +28,36 @@
 static long long px_draw(unsigned long long *r, long long span) { *r = dsr_mix(*r + 0x9e37ULL); return (long long)(*r % (unsigned long long)(2 * span + 1)) - span; }      /* -span to +span */
 /* the whole market's month, in thousandths; the same for every company */
 static long long px_market(Dsr *d) {
+    if (er_on(d)) { unsigned long long q = dsr_mix((unsigned long long)d->seed * 6700417ULL + (unsigned long long)d->month * 257ULL);      /* the market's mood swings wide and slowly: a multiple of 10 to 30 over the saves */
+        if (!d->mkmood) d->mkmood = 1000; d->mkmood = dsr_clamp(d->mkmood + px_draw(&q, 85) + (1000 - d->mkmood) / 30, 650, 1650); return px_draw(&q, 95); }
     unsigned long long r = dsr_mix((unsigned long long)d->seed * 6700417ULL + (unsigned long long)d->month * 257ULL);
     if (!d->mkmood) d->mkmood = 1000;
     d->mkmood = dsr_clamp(d->mkmood + px_draw(&r, 40) + (1000 - d->mkmood) / 12, 700, 1400); long long a = 0; int n = 0; for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; if (c->shares && c->kind != 3 && c->book > 0) { a += dsr_clamp(c->price * 1000 / c->book, 0, 4000); n++; } }
     return px_draw(&r, 95) + (n ? dsr_clamp((PX_LEVEL - a / n) / 80, -12, 12) : 0); }      /* seen: the middle company between 1.4 and 3.9 times book over eight saves */
+#ifndef PX6_USED
+#define PX6_USED 95
+#endif
+#ifndef PX6_PART
+#define PX6_PART 121
+#endif
+#ifndef PX6_BACK
+#define PX6_BACK 72
+#endif
+/* rule 6: toward what its earnings are worth. What the market pays above or below that is a habit (mood) that takes in the chance part of each move and fades
+ * over years; news about earnings goes on working for months. That gives the slow trends seen in eight saved games: over 12 months prices spread 1.4 to 2
+ * times what unconnected months would give (ours 1.45), last year's losers do no better than its winners, and a cheap stock is not a sure gift. */
+static void px_month6(Dsr *d, DsrCo *c, unsigned long long r, long long market, long long earn) {
+    long long p = c->price, eb = earn * 100000 / c->book - c->luck * 10 / 12; if (!c->mood) c->mood = 1000; if (!c->fair && !c->e0) c->eref = eb;      /* new here */
+    c->eref += (eb - c->eref) / 4; c->fair = er_worth(d, c);
+    long long t = c->fair * c->mood / 1000 * d->mkmood / 1000, gap = c->book * t / 1000 - p, part = d->month % 3 == 0 ? PX6_PART * 5 / 4 : (long long)(dsr_mix(r + 1) % PX6_PART), calm = dsr_clamp(p * 1000 / c->book, 500, 1000); if (dsr_mix(r + 2) % 5 == 0) part = -part / 2;
+    long long by = dsr_clamp(gap * part / 1000, -p / 5, p / 5);
+    if (c->nh > 1 && c->hp[c->nh - 2] > 0) by += dsr_clamp(p - c->hp[c->nh - 2], -p / 4, p / 4) / 10;
+    long long nz = px_draw(&r, 200) + market; if (dsr_mix(r + 3) % 20 == 0) nz += px_draw(&r, 180); by += p * (nz * calm / 1000 + PX_LIFT * calm / 1000 * calm / 1000) / 1000;
+    if (by < 0 && p * 1000 / c->book < 550) by /= PX_FLOOR;
+    p += by; c->price = p < 1 ? 1 : p;
+c->mood = dsr_clamp(c->mood + c->mood * (nz - market) * calm / 1000 * PX6_USED / 100000 + (1000 - c->mood) / PX6_BACK, 300, 3000); }      /* only the chance part becomes habit; news about earnings goes on working for months, which gives the slow trends seen in the saved games */
 static void px_month(Dsr *d, DsrCo *c, unsigned long long r, long long market, long long earn) {
+    if (er_on(d)) { px_month6(d, c, r, market, earn); return; }
     long long p = c->price, eb = earn * 100000 / c->book, pb = p * 1000 / c->book;      /* eb: a month's earnings on book, 400 is usual */
     if (!c->pm) { c->pm = c->pm0 = c->born >= 0 ? 1100 : dsr_clamp(pb, 350, 6000); c->mood = 1000; c->eref = eb; }
     c->mood = dsr_clamp(c->mood + px_draw(&r, 60) + (1000 - c->mood) / 12, 600, 1500);

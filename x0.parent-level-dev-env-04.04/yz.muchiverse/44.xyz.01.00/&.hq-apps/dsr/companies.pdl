@@ -44,8 +44,8 @@ LIVING | 250
 STEP | 100000
 NEAR | 100
 REVERT | 80
-# PRICES: how prices move in new games. 5 = as 4, and company bonds fall due (ops/dsr_bonds.h), 4 = as seen in the reference game (ops/dsr_prices.h), 3 = the old rule, which REVERT, NOISE and BUMP belong to.
-PRICES | 5
+# PRICES: how prices move in new games. 6 = as 5, and earnings, dividends and prices spread as in the reference (ops/dsr_earn.h), 5 = as 4, and company bonds fall due (ops/dsr_bonds.h), 4 = as seen in the reference game (ops/dsr_prices.h), 3 = the old rule, which REVERT, NOISE and BUMP belong to.
+PRICES | 6
 NOISE | 60
 GROW | 4
 BUMP | 20

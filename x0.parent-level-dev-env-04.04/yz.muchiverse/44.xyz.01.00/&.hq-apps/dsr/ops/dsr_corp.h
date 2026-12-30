@@ -246,7 +246,7 @@ static const char *dsr_sellwhy(const Dsr *d, int a, int s) {
     if (a == s) return "It cannot buy assets from itself.";
     if (!S->shares || S->kind || dsr_isholdco(S)) return "It has no business assets to sell.";
     if (!dsr_isholdco(A) && strcmp(A->ind, S->ind)) return "It can buy assets only from a company in its own industry.";
-    if (!dsr_control(d, S) && S->price * 100 >= S->book * 120) return "It will not part with such profitable assets.";      /* rated AAA (OURS) */
+    if (!dsr_control(d, S) && dsr_credit(S) >= 120) return "It will not part with such profitable assets.";      /* rated AAA (OURS) */
     if (S->asset_month == d->month) return "That company has dealt in assets this month.";
     if (dsr_assetmax(d, s) < 100) return "It has too few assets to sell any.";
     return 0; }
@@ -293,7 +293,7 @@ static void dsr_sue2(Dsr *d, int p, int t, long long cents) {
 static long long dsr_lbopay(const DsrCo *c, long long q) { return q * c->price * 125 / 100; }
 static const char *dsr_lbo2why(const Dsr *d, int i, long long q) {
     const DsrCo *c = &d->co[i]; long long pub = dsr_public(c), have = c->cash + (c->lby >= 0 ? dsr_coroom(d, c) : 0);
-    if (c->kind && c->price < c->book) return "A bank or insurer needs an A rating to buy back stock.";
+    if (c->kind && (c->fair ? dsr_credit(c) < 100 : c->price < c->book)) return "A bank or insurer needs an A rating to buy back stock.";
     if (dsr_weak(c)) return "A company this weak cannot buy back its stock.";
     if (pub <= 0 || c->shares <= 1) return "The public holds no shares of it.";
     if (q > pub) return "The public has fewer shares than that.";
@@ -310,7 +310,7 @@ static const char *dsr_green2why(const Dsr *d, int a, int h, int pct) {
     const DsrCo *A = &d->co[a]; long long has = dsr_greenhas(d, a, h), q = has * pct / 100;
     if (has <= 0) return "It holds none of that stock.";
     if (h >= DSR_NPC && h < DSR_BOTS) { static char t[96]; snprintf(t, sizeof t, "%s, a (human) player, cannot be forced to sell stock.", dsr_slotname(d, h)); return t; }      /* the reference */
-    if (A->kind && A->price < A->book) return "A bank or insurer needs an A rating to buy back stock.";
+    if (A->kind && (A->fair ? dsr_credit(A) < 100 : A->price < A->book)) return "A bank or insurer needs an A rating to buy back stock.";
     if (dsr_weak(A)) return "A company this weak cannot buy back its stock.";
     if (pct && q < 1) return "That is less than one share.";
     if (pct && (q >= A->shares || dsr_lbopay(A, q) > A->cash)) return "The company cannot afford that.";
