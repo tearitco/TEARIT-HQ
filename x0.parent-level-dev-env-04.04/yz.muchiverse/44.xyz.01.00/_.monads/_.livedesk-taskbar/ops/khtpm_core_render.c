@@ -13668,7 +13668,7 @@ static void dump_app_name(char *out, size_t outsz) {
 
 static void dump_keep_copy(const char *png) {
     const char *dir = getenv("BOARD_DUMP_DIR"); char dbuf[PATH_BUF];
-    if (!dir || !dir[0]) { const char *h = getenv("HOME"); if (!h || !h[0]) return; snprintf(dbuf, sizeof(dbuf), "%s/Documents/temp", h); dir = dbuf; }
+    if (!dir || !dir[0]) { const char *h = getenv("HOME"); if (!h || !h[0]) return; snprintf(dbuf, sizeof(dbuf), "%s/Desktop/p", h); dir = dbuf; }   /* JB 2026-12-30: the quote / F8 dump goes to p (quick desktop copies for posting, deleted after); nothing else writes there */
     struct stat ds; if (stat(dir, &ds) != 0 || !S_ISDIR(ds.st_mode)) return;
     struct timespec now; clock_gettime(CLOCK_REALTIME, &now);
     char app[64]; dump_app_name(app, sizeof(app)); size_t app_n = strlen(app);
@@ -13715,7 +13715,7 @@ static void dump_frame_png(void) {
     snprintf(cmd, sizeof(cmd), "'%s/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x' 0x%lx '%s'",
              g_house_root, (unsigned long)win, png);
     int ok = (system(cmd) == 0);
-    if (ok) dump_keep_copy(png);   /* every dump also lands in ~/Documents/temp (owner 2026-12-28) */
+    if (ok) dump_keep_copy(png);   /* every dump also lands in ~/Desktop/p (owner 2026-12-28, again 2026-12-30) */
     {
         /* Generic window: alongside the PNG write (a) a .receipt.txt and
          * (b) a .frame.txt ASCII serialization of the laid-out Elem
