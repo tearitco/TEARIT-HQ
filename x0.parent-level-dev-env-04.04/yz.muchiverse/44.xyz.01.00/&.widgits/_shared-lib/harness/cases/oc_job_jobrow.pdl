@@ -3,6 +3,7 @@ RESULTS | ../results/oc_job_jobrow.txt
 CASE    | rows
 SCRATCH |
 ENV | OC_JOB_FALLBACK | off
+ENV | OC_JOB_SLOTS | 16
 COPY | &.widgits/_shared-lib/ops/oc_job_op.c | o.c
 COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.task.txt | tk.txt
 COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.stub.job.pdl | s1.pdl
