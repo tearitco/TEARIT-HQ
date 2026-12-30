@@ -1,6 +1,7 @@
 <!-- popup.xhtpm - the desk's second window (2026-12-28): menus, reports, lists and questions open here, like the reference game, and
      the headlines stay on the desk. dsr_manager opens it when the ledger says a report is up and closes it when the report is off;
-     closing it by its x puts the report off. It shows the same state/ui.txt. popup.css is a copy of dsr.css the manager makes. -->
+     closing it by its x puts the report off. It shows the same state/ui.txt. popup.css is a copy of dsr.css the manager makes.
+     bxn counts the windows opened: each opening gets new typing boxes, so a number typed but never entered does not come back. -->
 <window label="${pop_title}" class="dsr-pop${zi}${zp} single-click ${mc}" vars="state/pop_ui.txt">
 <page id="main" class="dsr-grid">
 <panel id="box-pc${zi}${zc}" class="box-${th}" show="${show_ch}">
@@ -40,7 +41,7 @@
 <repeat count="${n_sr}" bind="sr">
 <repeat count="${sr.b}" bind="sb">
 <row class="toolbar ${tc}">
-<cli_io id="lim${sr.k}${zi}" target_id="lim${sr.k}${zi}" rows="1" label="" content="${sr.v}" class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'flim-${sr.k}'"/>
+<cli_io id="lim${sr.k}${zi}" target_id="lim${sr.k}${zi}-${bxn}" rows="1" label="" content="${sr.v}" class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'flim-${sr.k}'"/>
 </row>
 </repeat>
 <repeat count="${sr.c}" bind="sc">
@@ -147,10 +148,10 @@
 </repeat>
 <repeat count="${show_cu}" bind="cu">
 <row class="toolbar ${tc}">
-<cli_io id="tpeo${zi}" target_id="tpeo${zi}" rows="1" label="Type the people, in percent: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tpeople'"/>
+<cli_io id="tpeo${zi}" target_id="tpeo${zi}-${bxn}" rows="1" label="Type the people, in percent: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tpeople'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="tres${zi}" target_id="tres${zi}" rows="1" label="Type the reserves, in percent: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'treserves'"/>
+<cli_io id="tres${zi}" target_id="tres${zi}-${bxn}" rows="1" label="Type the reserves, in percent: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'treserves'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Universe: ${uni_name}" class="wl ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'econ-universe'"/>
@@ -408,7 +409,7 @@
 <item label="Reverse Split" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'report-dorsplit'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="rename${zi}" target_id="rename${zi}" rows="1" label="Name Change: new name, SYM: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'rename'"/>
+<cli_io id="rename${zi}" target_id="rename${zi}-${bxn}" rows="1" label="Name Change: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'rename'"/>
 </row>
 </repeat>
 <repeat count="${show_mi}" bind="mi">
@@ -441,13 +442,13 @@
 </repeat>
 <repeat count="${show_su}" bind="su">
 <row class="toolbar ${tc}">
-<cli_io id="tsun${zi}" target_id="tsun${zi}" rows="1" label="Type the number of companies: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsunum'"/>
+<cli_io id="tsun${zi}" target_id="tsun${zi}-${bxn}" rows="1" label="Type the number of companies: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsunum'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="tsuc${zi}" target_id="tsuc${zi}" rows="1" label="Type the starting cash in dollars: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsucash'"/>
+<cli_io id="tsuc${zi}" target_id="tsuc${zi}-${bxn}" rows="1" label="Starting cash in dollars: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsucash'"/>
 </row>
 <row class="toolbar ${tc}">
-<cli_io id="tsuy${zi}" target_id="tsuy${zi}" rows="1" label="Type the length in years: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsuyears'"/>
+<cli_io id="tsuy${zi}" target_id="tsuy${zi}-${bxn}" rows="1" label="Type the length in years: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsuyears'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="Computer players: ${su_p}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'setup-players'"/>
@@ -480,7 +481,7 @@
 </repeat>
 <repeat count="${show_by}" bind="by">
 <row class="toolbar ${tc}">
-<cli_io id="tbuy${zi}" target_id="tbuy${zi}" rows="1" label="How many shares to buy? Type a number: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tbuy'"/>
+<cli_io id="tbuy${zi}" target_id="tbuy${zi}-${bxn}" rows="1" label="How many shares to buy? " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tbuy'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="${by1}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'ask-buy-1'"/>
@@ -495,7 +496,7 @@
 </repeat>
 <repeat count="${show_bw}" bind="bw">
 <row class="toolbar ${tc}">
-<cli_io id="tbor${zi}" target_id="tbor${zi}" rows="1" label="How many dollars to borrow? " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tborrow'"/>
+<cli_io id="tbor${zi}" target_id="tbor${zi}-${bxn}" rows="1" label="How many dollars to borrow? " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tborrow'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="${bw25}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'borrow-25'"/>
@@ -505,7 +506,7 @@
 </repeat>
 <repeat count="${show_rp}" bind="rp">
 <row class="toolbar ${tc}">
-<cli_io id="trep${zi}" target_id="trep${zi}" rows="1" label="How many dollars to repay? " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'trepay'"/>
+<cli_io id="trep${zi}" target_id="trep${zi}-${bxn}" rows="1" label="How many dollars to repay? " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'trepay'"/>
 </row>
 <row class="toolbar ${tc}">
 <item label="${rp25}" class="w4 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'repay-25'"/>
@@ -515,7 +516,7 @@
 </repeat>
 <repeat count="${show_ts}" bind="ts">
 <row class="toolbar ${tc}">
-<cli_io id="tsel${zi}" target_id="tsel${zi}" rows="1" label="How many shares to sell? Type a number: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsell'"/>
+<cli_io id="tsel${zi}" target_id="tsel${zi}-${bxn}" rows="1" label="How many shares to sell? " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'tsell'"/>
 </row>
 </repeat>
 <repeat count="${n_sl}" bind="sl">
@@ -862,7 +863,7 @@
 </repeat>
 <repeat count="${show_bx}" bind="bx">
 <row class="toolbar ${tc}">
-<cli_io id="gen${bx_a}${zi}" target_id="gen${bx_a}${zi}" rows="1" label="${bx_l}" class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${bx_a}'"/>
+<cli_io id="gen${bx_a}${zi}" target_id="gen${bx_a}${zi}-${bxn}" rows="1" label="${bx_l}" class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' '${bx_a}'"/>
 </row>
 </repeat>
 <repeat count="${n_bt}" bind="bt">
@@ -872,7 +873,7 @@
 </repeat>
 <repeat count="${show_ab}" bind="ab">
 <row class="toolbar ${tc}">
-<cli_io id="amtab${zi}" target_id="amtab${zi}" rows="1" label="${ab_l}" class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
+<cli_io id="amtab${zi}" target_id="amtab${zi}-${bxn}" rows="1" label="${ab_l}" class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'typed'"/>
 </row>
 </repeat>
 <repeat count="${show_wr}" bind="wr">
@@ -899,7 +900,7 @@
 </repeat>
 <repeat count="${show_mg}" bind="mg">
 <row class="toolbar ${tc}">
-<cli_io id="mergesym${zi}" target_id="mergesym${zi}" rows="1" label="Target: type its symbol: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mergesym'"/>
+<cli_io id="mergesym${zi}" target_id="mergesym${zi}-${bxn}" rows="1" label="Target: type its symbol: " class="top w10 ${sz} num-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'mergesym'"/>
 </row>
 </repeat>
 <repeat count="${show_cw}" bind="cw">

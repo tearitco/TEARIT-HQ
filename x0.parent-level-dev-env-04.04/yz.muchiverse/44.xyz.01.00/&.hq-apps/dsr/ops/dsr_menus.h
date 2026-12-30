@@ -7,7 +7,7 @@ static void mn_b(const char *act, const char *fmt, ...) { if (nmn >= MN_MAX) ret
 static void mn_t(const char *fmt, ...) { if (nmt >= 14) return; va_list a; va_start(a, fmt); vsnprintf(mt[nmt++], sizeof mt[0], fmt, a); va_end(a); }
 static void mn_type(const char *act, const char *label) { mn_box = 1; snprintf(mn_ba, sizeof mn_ba, "%s", act); snprintf(mn_bl, sizeof mn_bl, "%s", label); }
 static const char *amt_words(const Dsr *d) { static const char *const a[5] = {"1 lot", "10 lots", "a quarter", "half", "all"}; static char t[40]; if (d->amt == 5) snprintf(t, sizeof t, "typed %lld", d->typed); else snprintf(t, sizeof t, "%s", a[d->amt >= 0 && d->amt < 5 ? d->amt : 0]); return t; }
-static void mn_amount(const Dsr *d) { mn_b("amount", "Amount: %s", amt_words(d)); mn_type("typed", "How many? Type a number: "); }
+static void mn_amount(const Dsr *d) { mn_b("amount", "Amount: %s", amt_words(d)); mn_type("typed", "How many? "); }
 
 #include "dsr_tmenus.h"
 
@@ -20,12 +20,12 @@ static int make_menu(const Dsr *d, const char **title) {
       if (sscanf(r, "hmq%d%c", &k, &t) == 1 && k >= 0 && k < 8) { long long most = hm_most(d, k), px = dsr_bondpx(d, c), q = 0; const char *no = hm_why(d, k); if (k == 5 && !no) c = &d->co[hm_actor(d)]; snprintf(tt, sizeof tt, "%s: %s", hm_name[k], c->tick); *title = tt; mn_t("%s (%s).", c->name, c->tick);
         if (no) { mn_t("%s", no); mn_b("report-off", "Close"); return 1; }
         if (k == 7) { int was = 6; for (int i = 0; i < d->n; i++) if (d->co[i].kind == 3 && !strcmp(d->co[i].adviser, c->tick)) { was = d->co[i].afee; break; }
-            mn_t("The funds it advises pay it %d.%d%% a year.", was / 10, was % 10); mn_t(" "); mn_t("From 0.2%% to 1.0%%. It is the same for every fund it advises."); mn_type("hmn", "How many percent? Type a number: "); for (int p = 2; p <= 10; p += 2) { snprintf(v, sizeof v, "hmp-%d", p * 10); mn_b(v, "%d.%d%%", p / 10, p % 10); } mn_b("report-off", "Close"); return 1; }
-        if (k > 4) { mn_t("It has business assets of %s.", money(hm_assets(c))); mn_t("Its cash %s.", money(c->cash)); mn_t(k == 5 ? "Sold now they bring 90%% of cost, once a month." : "A buyer may come within weeks and pay 95%% of cost."); mn_t("Sales fall by the same part."); mn_t(" "); mn_t("The most now: %s.", money(most)); mn_type("hmn", "How many dollars? Type a number: ");
+            mn_t("The funds it advises pay it %d.%d%% a year.", was / 10, was % 10); mn_t(" "); mn_t("From 0.2%% to 1.0%%. It is the same for every fund it advises."); mn_type("hmn", "How many percent? "); for (int p = 2; p <= 10; p += 2) { snprintf(v, sizeof v, "hmp-%d", p * 10); mn_b(v, "%d.%d%%", p / 10, p % 10); } mn_b("report-off", "Close"); return 1; }
+        if (k > 4) { mn_t("It has business assets of %s.", money(hm_assets(c))); mn_t("Its cash %s.", money(c->cash)); mn_t(k == 5 ? "Sold now they bring 90%% of cost, once a month." : "A buyer may come within weeks and pay 95%% of cost."); mn_t("Sales fall by the same part."); mn_t(" "); mn_t("The most now: %s.", money(most)); mn_type("hmn", "How many dollars? ");
             for (int p = 10; p <= 100; p = p == 10 ? 25 : p * 2) { q = hm_pct(d, k, p); if (q < 1) continue; snprintf(v, sizeof v, "hmp-%d", p); if (p == 100) mn_b(v, "The most: %s", money(q)); else mn_b(v, "%d%%: %s", p, money(q)); } mn_b("report-off", "Close"); return 1; }
         if (k < 2) { mn_t("They pay %s%% and cost %lld for 100 of par.", money(c->coupon), px); mn_t("You hold %s of face value.", money(c->mybonds)); } else if (k == 4) { mn_t("You hold %lld shares; %lld are offered.", c->held, c->ofq); mn_t("They are offered at 5%% under the market."); } else mn_t("It owes you %s and has %s in cash.", money(c->adv), money(c->cash));
         mn_t("Your cash %s.", money(d->cash)); mn_t(" "); if (k == 4) mn_t("The most now: %lld shares.", most); else mn_t("The most now: %s.", money(most));
-        if (most >= hm_least(d, k) && most > 0) { mn_type("hmn", k == 4 ? "How many shares? Type a number: " : k < 2 ? "How many dollars of face value? " : "How many dollars? Type a number: "); for (int p = 25; p <= 100; p *= 2) { q = most * p / 100; if (q < hm_least(d, k)) continue; snprintf(v, sizeof v, "hmp-%d", p); if (k == 4) mn_b(v, "%d%%: %lld shares", p, q); else mn_b(v, "%d%%: %s", p, money(q)); } } else mn_t("There is not enough cash for that now.");
+        if (most >= hm_least(d, k) && most > 0) { mn_type("hmn", k == 4 ? "How many shares? " : k < 2 ? "Face value: " : "How many dollars? "); for (int p = 25; p <= 100; p *= 2) { q = most * p / 100; if (q < hm_least(d, k)) continue; snprintf(v, sizeof v, "hmp-%d", p); if (k == 4) mn_b(v, "%d%%: %lld shares", p, q); else mn_b(v, "%d%%: %s", p, money(q)); } } else mn_t("There is not enough cash for that now.");
         mn_b("report-off", "Close"); return 1; }
       if (sscanf(r, "hmc%d%c%lld%c", &k, &t, &n, &tail) == 3 && t == 'q' && k >= 0 && k < 7) { if (k == 5 && hm_actor(d) >= 0) c = &d->co[hm_actor(d)]; long long px = dsr_bondpx(d, c), x = k < 2 ? n * px / 100 : 0; snprintf(tt, sizeof tt, "%s: SURE? %s", hm_name[k], c->tick); *title = tt;
         if (k > 4) { mn_t(k == 5 ? "%s sells business assets of %s now." : "%s offers business assets of %s.", c->tick, money(n)); mn_t(k == 5 ? "It gets %s for them." : "It gets %s if a buyer comes.", money(k == 5 ? n - n / 10 : n - n / 20)); } else if (k < 2) { mn_t("%s %s of face value at %lld: %s.", k ? "Sell" : "Buy", money(n), px, money(x)); mn_t("Fee %s.", money(x * d->fee / 1000)); } else if (k == 4) { mn_t("Offer %lld shares at 5%% under the market.", n); mn_t("The market price is %s.", money(c->price)); } else mn_t(k == 2 ? "You lend %s to %s." : "Take back %s from %s.", money(n), c->tick);
@@ -39,7 +39,7 @@ static int make_menu(const Dsr *d, const char **title) {
         snprintf(tt, sizeof tt, "COMMODITY TRADING DESK: %s", dsr_kind[g].name); *title = tt;
         mn_t("Selected: %s", dsr_kind[g].name); mn_t(" "); mn_t("Price now %s.", money(d->ap[g])); mn_t("One lot is %lld units, %s.", dsr_kind[g].lot, money(dsr_kind[g].lot * d->ap[g]));
         mn_t("You own %lld units, worth %s.", d->ah[g], money(d->ah[g] * d->ap[g])); mn_t("Cash %s.", money(d->cash)); mn_t(" "); mn_t("Goods themselves cannot be sold short. Futures can.");
-        snprintf(v, sizeof v, "ask-abuy-%d", g); mn_b(v, "Buy"); snprintf(v, sizeof v, "ask-asell-%d", g); mn_b(v, "Sell"); mn_b("nophys", "Cover Short (futures only)"); mn_b("nophys", "Sell Short (futures only)"); mn_amount(d); mn_type("typed", "How many units? Type a number: ");
+        snprintf(v, sizeof v, "ask-abuy-%d", g); mn_b(v, "Buy"); snprintf(v, sizeof v, "ask-asell-%d", g); mn_b(v, "Sell"); mn_b("nophys", "Cover Short (futures only)"); mn_b("nophys", "Sell Short (futures only)"); mn_amount(d); mn_type("typed", "How many units? ");
         mn_b("report-goods", "Re-Select"); snprintf(v, sizeof v, "report-fut%d", g); mn_b(v, "To Futures"); mn_b("report-physical", "Positions"); mn_b("report-off", "Close"); return 1;
     }
     if (!strcmp(r, "fut")) {
@@ -53,14 +53,14 @@ static int make_menu(const Dsr *d, const char **title) {
         mn_t("Selected: %s futures", dsr_kind[g].name); mn_t(" "); mn_t("Price now %s.", money(d->ap[g])); mn_t("One contract is %lld units, %s.", dsr_contract(g), money(v1)); mn_t("Margin 5%%: %s a contract. Fee 1%%.", money(v1 / 20)); mn_t(" ");
         mn_t("Contract month: %s.", tr_when(d->month / 3 * 3 + 2 + 3 * q0)); mn_t("You hold: %s%lld contract%s.", pos < 0 ? "short " : pos > 0 ? "long " : "", llabs(pos), llabs(pos) == 1 ? "" : "s"); if (pos != d->fu[g]) mn_t("All months together: %lld.", d->fu[g]); mn_t("Cash %s.", money(d->cash)); mn_t("Buy and Sell are for contracts you own; Sell Short opens a short and Cover Short closes it. Settled in cash each day.");
         for (int k = 0; k < 4; k++) { snprintf(v, sizeof v, "ask-fd-%c-%d-%d", "lxcs"[k], g, q0); mn_b(v, "%s", k == 0 ? "Buy" : k == 1 ? "Sell" : k == 2 ? "Cover Short" : "Sell Short"); }
-        snprintf(v, sizeof v, "report-fut%dm%d", g, (q0 + 1) % 4); mn_b(v, "Month: %s", tr_when(d->month / 3 * 3 + 2 + 3 * q0)); mn_amount(d); mn_type("typed", "How many contracts? Type a number: ");
+        snprintf(v, sizeof v, "report-fut%dm%d", g, (q0 + 1) % 4); mn_b(v, "Month: %s", tr_when(d->month / 3 * 3 + 2 + 3 * q0)); mn_amount(d); mn_type("typed", "How many contracts? ");
         mn_b("report-fut", "Re-Select"); snprintf(v, sizeof v, "report-good%d", g); mn_b(v, "To Physical"); mn_b("report-futures", "Positions"); mn_b("report-off", "Close"); return 1;
     }
     if (!strcmp(r, "govb")) {
         *title = "GOVERNMENT BONDS TRADING DESK"; mn_t("Select a government bond transaction.");
         for (int k = 5; k < 7; k++) { mn_t(" "); mn_t("%s Government Bond of %d: %s for 100 of par", k == 5 ? "Long" : "Short", tr_bondyear(d, k), money(d->ap[k] / 10)); mn_t("It yields %s%% now. You own %lld.", money(k == 5 ? dsr_longy(d) : dsr_shorty(d)), d->ah[k]); }
         mn_t(" "); mn_t("One bond is 1000.00 of par: %s and %s now.", money(d->ap[5]), money(d->ap[6])); mn_t("Bond prices rise when interest rates fall.");
-        for (int k = 5; k < 7; k++) { const char *nm = k == 5 ? "Long" : "Short"; snprintf(v, sizeof v, "ask-abuy-%d", k); mn_b(v, "Buy the %s Bond of %d", nm, tr_bondyear(d, k)); snprintf(v, sizeof v, "ask-asell-%d", k); mn_b(v, "Sell the %s Bond of %d", nm, tr_bondyear(d, k)); } mn_amount(d); mn_type("typed", "How many bonds? Type a number: "); mn_b("report-off", "Close"); return 1;
+        for (int k = 5; k < 7; k++) { const char *nm = k == 5 ? "Long" : "Short"; snprintf(v, sizeof v, "ask-abuy-%d", k); mn_b(v, "Buy the %s Bond of %d", nm, tr_bondyear(d, k)); snprintf(v, sizeof v, "ask-asell-%d", k); mn_b(v, "Sell the %s Bond of %d", nm, tr_bondyear(d, k)); } mn_amount(d); mn_type("typed", "How many bonds? "); mn_b("report-off", "Close"); return 1;
     }
     if (!strcmp(r, "bcall") || !strcmp(r, "bput") || !strcmp(r, "scall") || !strcmp(r, "sput")) {
         int buy = r[0] == 'b', put = r[1] == 'p'; const char *ty = put ? "Put" : "Call"; static const int mo[6] = {1, 3, 6, 12, 18, 24};
@@ -71,7 +71,7 @@ static int make_menu(const Dsr *d, const char **title) {
         if (!buy) mn_b(put ? "report-olsp" : "report-olsc", "Sell a %s You Own", ty);
         for (int k = 0; k < 6; k++) { snprintf(v, sizeof v, "report-o%c%c%d", buy ? 'b' : 's', put ? 'p' : 'c', mo[k]); mn_b(v, "%s %s, %d month%s", buy ? "Buy" : "Sell Short", ty, mo[k], mo[k] > 1 ? "s" : ""); }
         if (!buy) mn_b(put ? "report-olbp" : "report-olbc", "Buy Back Short %s", ty);
-        mn_amount(d); mn_type("typed", "How many shares? Type a number: "); mn_b("report-options", "List Options"); mn_b("report-off", "Close"); return 1;
+        mn_amount(d); mn_type("typed", "How many shares? "); mn_b("report-options", "List Options"); mn_b("report-off", "Close"); return 1;
     }
     if (!strcmp(r, "newco")) {
         *title = "START UP NEW COMPANY"; int pay = dsr_payer(d); if (pay < 0) mn_t("You can start a new company and own all of it."); else mn_t("%s can start a new company and own all of it.", d->co[pay].tick); mn_t(" "); mn_t("Least capital: %s.", money(2 * d->step)); mn_t("For a bank or an insurer: %s.", money(20 * d->step)); mn_t(" ");
@@ -86,7 +86,7 @@ static int make_menu(const Dsr *d, const char **title) {
     }
     if (!strcmp(r, "newcap")) {
         long long least = dsr_startleast(d), cash = dsr_whocash(d, dsr_payer(d)); *title = "CAPITAL FOR YOUR NEW COMPANY"; mn_t("Industry: %s.", d->nw_ind); mn_t("At least %s is needed. %s cash is %s.", money(least), dsr_payer(d) < 0 ? "Your" : "Its", money(cash)); mn_t(" "); mn_t("How much capital do you want to put in?");
-        mn_type("newcap", "Type the capital in dollars: "); mn_b("newcap-0", "The least: %s", money(least)); for (int k = 25; k <= 100; k += k == 25 ? 25 : 50) if (cash * k / 100 >= least) { snprintf(v, sizeof v, "newcap-%d", k); mn_b(v, "%d%% of %s cash: %s", k, dsr_payer(d) < 0 ? "your" : "its", money(cash * k / 100)); }
+        mn_type("newcap", "How many dollars? "); mn_b("newcap-0", "The least: %s", money(least)); for (int k = 25; k <= 100; k += k == 25 ? 25 : 50) if (cash * k / 100 >= least) { snprintf(v, sizeof v, "newcap-%d", k); mn_b(v, "%d%% of %s cash: %s", k, dsr_payer(d) < 0 ? "your" : "its", money(cash * k / 100)); }
         mn_b("report-off", "Cancel"); return 1;
     }
     if (!strcmp(r, "newedit")) {

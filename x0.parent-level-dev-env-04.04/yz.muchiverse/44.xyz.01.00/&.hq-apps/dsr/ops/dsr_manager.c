@@ -282,17 +282,17 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("Adviser %s, fee %d.%d%% a year, a quarter at a time.", c->adviser, c->afee / 10, c->afee % 10);
     } else if (!strncmp(d->report, "profile", 7)) {      /* three pages, in the order of the game this desk is modelled on: assets, what is owed, the stock */
         int page = d->report[7] ? atoi(d->report + 7) : 1;
-        long long sh = c->shares > 0 ? c->shares : d->shares, eq = c->book * sh, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = owed + eq - loans;
+        long long sh = c->shares > 0 ? c->shares : d->shares, eq = c->book * sh, owed = c->bonds + c->reserve + c->dep, spare = c->kind ? dsr_parked(d, c) : 0;
         *title = page == 2 ? "FINANCIAL PROFILE 2: LIABILITIES" : page == 3 ? "FINANCIAL PROFILE 3: STOCK" : "FINANCIAL PROFILE 1: ASSETS";
         LINE("%s (%s)", c->name, c->tick);
         if (page == 1) {
             if (!c->kind) LINE("Business assets   %s", money(owed + eq));
             else {
-                LINE("Free cash   %s", money(spare > 0 ? spare : 0));
+                LINE("Free cash   %s   Short-term investments   %s", money(c->cash > 0 ? c->cash : 0), money(spare > 0 ? spare : 0));
                 if (c->kind == 1) { LINE("Business loans   %s   Consumer   %s", money(c->loan[0]), money(c->loan[1])); LINE("Mortgage loans   %s", money(c->loan[2])); }
                 LINE("Subprime mortgages   %s", money(c->loan[3]));
             }
-            LINE("Total assets   %s", money(c->kind && spare > 0 ? loans + spare : c->kind ? loans : owed + eq));
+            LINE("Total assets   %s", money(owed + eq + (c->kind && spare < 0 ? -spare : 0)));
         } else if (page == 2) {
             if (c->bonds) LINE("Bonds issued at %lld.%02lld%%   %s", c->coupon / 100, c->coupon % 100, money(c->bonds)); else LINE("Bonds issued   0.00");
             if (c->kind == 1) LINE("Deposits   %s   Owed to banks   %s", money(c->dep), money(spare < 0 ? -spare : 0));
@@ -530,7 +530,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
         LINE("%d of %d pass%s. Press one to select it.", hits, d->n, hits > 8 ? ", first 8 shown" : "");
     } else if (!strcmp(d->report, "misc")) {
         *title = "MISC MENU (free, no transaction used)";
-        LINE("%s at %s. Splits need control.", c->tick, money(c->price));
+        LINE("%s at %s. Splits need control.", c->tick, money(c->price)); LINE("Name Change: type the name, a comma, the symbol.");
         LINE("Tax prepaid this year: %s", money(d->prepaid));
     } else if (!strcmp(d->report, "liquidate")) {
         *title = "TAXABLE LIQUIDATION";
@@ -827,7 +827,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_so=%d\nshortopts=%s\n", dsr_shortopts(&d) > 0, money(dsr_shortopts(&d)));
         off += (size_t)snprintf(body + off, sizeof(body) - off, "holdings=%s\nassets=%s\navg_ratio=%lld\nn_cheap=%d\nrate=%s\nfee=%lld.%lld\ntape=%s\n", money(dsr_worth(&d) + d.debt + dsr_shortopts(&d) - d.cash), money(dsr_worth(&d) + d.debt + dsr_shortopts(&d)),      /* everything you own: shares, goods, bonds, options, advances */ d.n ? sum / d.n : 0, cheap, money(d.rate), d.fee / 10, d.fee % 10, tape);
     }
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "dz=%s\nsz=%s\nzi=%s\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "big", d.mid || !strcmp(d.report, "trade") ? "mid" : "", d.mid ? "m" : "", d.mid || !strcmp(d.report, "trade") ? "" : "tall-cells",      /* Buy / Sell has 26 rows: at the big size only the smaller words fit */
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "dz=%s\nsz=%s\nzi=%s\nbxn=%lld\ntc=%s\nsize_label=%s\n", d.mid ? "mid" : "big", d.mid || !strcmp(d.report, "trade") ? "mid" : "", d.mid ? "m" : "", d.opens % 1000, d.mid || !strcmp(d.report, "trade") ? "" : "tall-cells",      /* Buy / Sell has 26 rows: at the big size only the smaller words fit */
          d.mid ? "Bigger" : "Smaller");
     { static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; int mon = (int)(d.month % 12), day = d.day + 1 > len[mon] ? len[mon] : d.day + 1;      /* calendar months, from the ledger */
       off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%lld-%02d-%02d\n", 2027 + d.month / 12, mon + 1, day);
@@ -857,7 +857,7 @@ static void publish(const char *pkg) {
         off += (size_t)snprintf(body + off, sizeof(body) - off, "slot%d=%s%.0d%s%s\nsn%d=%d\n", k, g > 50 ? "-" : "Game ", g > 50 ? 0 : g, g > 50 ? "" : "  ", g > 50 ? "" : when, k, g);
     }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_sw=%d\nshow_fi=%d\nshow_fc=%d\nshow_ot=%d\n", !strcmp(d.report, "swaps"), !strcmp(d.report, "finance"), !strcmp(d.report, "finance") && !d.who && dsr_control(&d, c), !strcmp(d.report, "other"));
-    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wr=%d\nshow_ab=%d\nab_l=%s\n", !strcmp(d.report, "write"), !strcmp(d.report, "write") || (!strcmp(d.report, "cwrite") && dsr_actor(&d) >= 0) || (!strcmp(d.report, "hedge") && dsr_control(&d, c)), !strcmp(d.report, "hedge") ? "How many lots? Type a number: " : "How many shares? Type a number: ");
+    off += (size_t)snprintf(body + off, sizeof(body) - off, "show_wr=%d\nshow_ab=%d\nab_l=%s\n", !strcmp(d.report, "write"), !strcmp(d.report, "write") || (!strcmp(d.report, "cwrite") && dsr_actor(&d) >= 0) || (!strcmp(d.report, "hedge") && dsr_control(&d, c)), !strcmp(d.report, "hedge") ? "How many lots? " : "How many shares? ");
     off += (size_t)snprintf(body + off, sizeof(body) - off, "show_bc=%d\n", !strcmp(d.report, "trade") && !d.who);      /* what only a company can do: hidden while you are the active entity */
     { int gk[2], way = 0, ng = !strcmp(d.report, "hedge") && dsr_control(&d, c) ? dsr_hgoods(c, gk, &way) : 0; int on[DSR_NFUT] = {0}; for (int j = 0; j < ng; j++) on[gk[j]] = 1;
       off += (size_t)snprintf(body + off, sizeof(body) - off, "show_hg=%d\nshow_h0=%d\nshow_h1=%d\nshow_h2=%d\nshow_h3=%d\nshow_h4=%d\n", ng > 0, on[0], on[1], on[2], on[3], on[4]); }

@@ -4051,6 +4051,11 @@ RUN | $T/op | report-off | $T
 RUN | $T/op | report-chart | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | show_cb=0 | nor-for-yourself
+RUN | $T/op | report-trade | $T
+RUN | $T/op | player-menu | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | You are already trading for yourself. | a-second-press-on-Player-says-why-nothing-moves
+RUN | $T/op | report-off | $T
 
 CASE    | splitting-a-startup-does-not-move-the-index
 SCRATCH |
@@ -7284,7 +7289,7 @@ EXPECT_EXIT | 3 | only-what-it-sold
 RUN | $T/op | kzk-0 | $T
 EXPECT_EXIT | 0 | pick-it
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | How many shares? Type a number | asks-how-many
+EXPECT_HAS | state/pop_ui.txt | How many shares? | asks-how-many
 RUN | $T/op | kzen | $T | $T | 99999999
 EXPECT_EXIT | 3 | not-more-than-it-sold
 RUN | $T/op | kzen | $T | $T | 1
@@ -7483,7 +7488,7 @@ EXPECT_EXIT | 3 | not-without-control
 RUN | $T/op | buy-50 | $T
 RUN | $T/op | report-hmq7 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | How many percent? Type a number | the-fee-has-a-box
+EXPECT_HAS | state/pop_ui.txt | How many percent? | the-fee-has-a-box
 RUN | $T/op | hmn | $T | $T | 1.1
 EXPECT_EXIT | 3 | at-most-one-percent
 RUN | $T/op | hmn | $T | $T | 0.1
@@ -7495,7 +7500,7 @@ RUN | $T/op | pick-NIMB | $T
 RUN | $T/op | buy-50 | $T
 RUN | $T/op | report-hmq5 | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | How many dollars? Type a number | assets-have-a-box
+EXPECT_HAS | state/pop_ui.txt | How many dollars? | assets-have-a-box
 RUN | $T/op | hmn | $T | $T | $9,000,000,000,000
 EXPECT_EXIT | 3 | not-more-than-it-has
 RUN | $T/op | hmn | $T | $T | $1,000
@@ -7632,3 +7637,30 @@ RUN | $T/op | show | $T
 EXPECT_OUT | companies=7 | seven-companies
 RUN | $T/op | month | $T
 EXPECT_EXIT | 0 | and-it-runs
+
+CASE    | a-banks-free-cash-is-one-figure
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nBOTS | 0\nBIDS | 0\n
+RUN | $T/op | new | $T
+RUN | $T/op | report-cash | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Hollow Oak Savings                   9.56 | in-Most-Cash
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | report-profile | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Free cash                                            9.56 | and-in-its-own-profile
+EXPECT_HAS | state/sheet.txt | Total assets                                       152.96 | what-it-owns
+EXPECT_HAS | state/sheet.txt | Total liabilities [1]                              129.06 | is-what-it-owes-plus-net-worth
+RUN | $T/op | report-econ | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Housing starts, homes a year | the-economy-page-has-its-housing-figure
+EXPECT_HAS | state/pop_ui.txt | bxn=3 | each-window-opened-gets-its-own-typing-boxes
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-sell | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | bxn=4 | so-an-old-number-does-not-come-back

@@ -59,17 +59,17 @@ static long long sh_cooptval(const Dsr *d, int by) { long long v = 0; for (int j
 /* its bank loan: the standing one and what it drew under Financing */
 static long long dsr_owes(const DsrCo *c) { return c->lent + c->drawn; }
 static void sh_profile(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
-    long long shs = c->shares > 0 ? c->shares : d->shares, eq = c->book * shs, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = owed + eq - loans, hold = 0, opt = 0, e = 0;
+    long long shs = c->shares > 0 ? c->shares : d->shares, eq = c->book * shs, loans = dsr_loans(c), owed = c->bonds + c->reserve + c->dep, spare = c->kind ? dsr_parked(d, c) : 0, hold = 0, opt = 0, e = 0;
     snprintf(tt, tl, "FINANCIAL PROFILE FOR %s (%s)", c->name, c->tick); sh_hd("(Amounts in %s, except per share amounts)", sh_k ? "thousands" : "millions");
     for (int j = 0; j < d->n; j++) hold += c->own[j] * d->co[j].price;
     for (int j = 0; j < DSR_NCOPT; j++) if (d->copt[j].on && &d->co[d->copt[j].by] == c) opt -= d->copt[j].mark;      /* as counted in its net worth */
     long long goods = 0; for (int k = 0; k < DSR_NA; k++) goods += d->cg[c - d->co][k] * d->ap[k]; goods += cb_value(d, (int)(c - d->co));
     sh_row("", "ASSETS:"); if (!c->kind) { long long cash = c->cash > 0 ? c->cash : 0; sh_amt("Free cash", cash); sh_amt("Business assets and equipment", owed + dsr_owes(c) + eq - cash - hold - opt - goods); if (goods) sh_amt("Goods and bonds owned", goods); }
-    else { sh_amt("Free cash", spare > 0 ? spare : 0); if (c->kind == 1) { sh_amt("Business loans", c->loan[0]); sh_amt("Consumer loans", c->loan[1]); sh_amt("Mortgage loans", c->loan[2]); } sh_amt("Subprime mortgages", c->loan[3]); }
-    sh_amt("Stock in other companies", hold); if (!c->kind) sh_amt("Options: net value", opt); sh_row("", "  %-40s %16s", "", "----------------"); sh_amt("Total assets", c->kind && spare > 0 ? loans + spare : c->kind ? loans : owed + dsr_owes(c) + eq);
+    else { sh_amt("Free cash", c->cash > 0 ? c->cash : 0); sh_amt("Short-term investments", spare > 0 ? spare : 0); if (goods) sh_amt("Goods and bonds owned", goods); if (c->kind == 1) { sh_amt("Business loans", c->loan[0]); sh_amt("Consumer loans", c->loan[1]); sh_amt("Mortgage loans", c->loan[2]); } sh_amt("Subprime mortgages", c->loan[3]); }
+    sh_amt("Stock in other companies", hold); if (!c->kind) sh_amt("Options: net value", opt); sh_row("", "  %-40s %16s", "", "----------------"); sh_amt("Total assets", owed + eq + (c->kind ? spare < 0 ? -spare : 0 : dsr_owes(c)));
     sh_row("", ""); sh_row("", "LIABILITIES AND EQUITY:");
     if (c->bonds) { char t[64]; snprintf(t, sizeof t, "Bonds at %s (price %lld) [2]", shrate(c->coupon), dsr_bondpx(d, c)); sh_amt(t, c->bonds); } else sh_amt("Bonds issued", 0);
-    if (!c->kind) sh_amt("Bank loan", dsr_owes(c)); if (c->kind == 1) { sh_amt("Deposits", c->dep); sh_amt("Owed to other banks", spare < 0 ? -spare : 0); } if (c->kind == 2) sh_amt("Insurance policy reserves", c->dep);
+    if (!c->kind) sh_amt("Bank loan", dsr_owes(c)); if (c->kind == 1) { sh_amt("Deposits", c->dep); } if (c->kind == 2) sh_amt("Insurance policy reserves", c->dep); if (c->kind) sh_amt("Owed to other banks", spare < 0 ? -spare : 0);
     sh_amt("Accrued income tax (paid monthly)", 0); sh_amt("Reserve for contingencies", c->reserve); if (c->adv) sh_amt("Owed to you as an advance", c->adv);
     sh_row("", "  %-40s %16s", "", "----------------"); sh_amt("Total liabilities [1]", owed + (c->kind ? 0 : dsr_owes(c)) + (c->kind && spare < 0 ? -spare : 0)); sh_amt("Net worth (equity)", eq);
     long long lo = c->price, hi = c->price; for (int i = c->nh > 12 ? c->nh - 12 : 0; i < c->nh; i++) { if (c->hl[i] < lo) lo = c->hl[i]; if (c->hh[i] > hi) hi = c->hh[i]; }
@@ -111,8 +111,11 @@ static void sh_credit(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
     if (c->lby >= 0) sh_row(d->co[c->lby].tick, "Its bank is %s (%s).", d->co[c->lby].name, d->co[c->lby].tick); sh_wrap("", "Its interest rate on bank loans at present is %s. It has borrowed %s %s.", shrate(d->rate + dsr_spread(c)), shm(dsr_owes(c)), sh_unit());
     sh_row("", ""); if (c->frozen) sh_wrap("", "Its bank has frozen its line of credit."); else sh_wrap("", "Its unused line of credit is %s %s.", shm(dsr_coroom(d, c)), sh_unit()); sh_row("", ""); sh_wrap("", "(Taking on more debt may lower its credit rating.)");
 }
+/* homes started a year, in thousands. The reference lists the figure. OURS: how it is reckoned: 1.5 million at a 6% long rate and no growth, 120 thousand
+   fewer for each point the long rate is above that, 60 thousand more for each point of growth. It is a reading only: nothing in the game acts on it. */
+static long long dsr_houses(const Dsr *d) { return dsr_clamp(1500 - (dsr_longy(d) - 600) * 120 / 100 + d->growth * 60 / 100, 400, 2600); }
 static void sh_econ(const Dsr *d) {
-    int any = 0; sh_fig("Growth rate of the economy (GDP)", "%s", shrate(d->growth)); sh_fig("Prime interest rate", "%s", shrate(d->rate)); sh_fig("Long government bond, price (par 100)", "%s", money(d->ap[5] * 100 / 1000)); sh_fig("Short government bond, price (par 100)", "%s", money(d->ap[6] * 100 / 1000));
+    int any = 0; sh_fig("Growth rate of the economy (GDP)", "%s", shrate(d->growth)); sh_fig("Housing starts, homes a year", "%lld,%03lld,000", dsr_houses(d) / 1000, dsr_houses(d) % 1000); sh_fig("Prime interest rate", "%s", shrate(d->rate)); sh_fig("Long government bond, price (par 100)", "%s", money(d->ap[5] * 100 / 1000)); sh_fig("Short government bond, price (par 100)", "%s", money(d->ap[6] * 100 / 1000));
     if (d->gov[0]) { sh_row("", ""); sh_row("", "TAX RATES:"); sh_fig("Company income tax", "%lld%%", d->tax);
         if (d->n_ord) sh_fig("Your income tax, by bracket", "%d%% to %d%%", d->ord_pct[0], d->ord_pct[d->n_ord - 1]); if (d->n_cg) sh_fig("Your tax on long term gains, by bracket", "%d%% to %lld%%", d->cg_pct[0], d->cg_pct[d->n_cg - 1] + d->cg_add);
         sh_row("", ""); sh_row("", "TAXES ON CAPITAL:"); const long long p[6] = {d->wealth_pct, d->shtax_pct, d->carbon_pct, d->oil_pct, d->hold_pct, d->care_pct}; static const char *const nm[6] = {"Wealth tax (over 1 billion)", "Corporate shares tax", "Carbon tax", "Oil windfall profits tax", "Personal holding company tax", "Health care industries tax"};

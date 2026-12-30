@@ -96,7 +96,7 @@ static int make_menu_c(const Dsr *d, const char **title) {
         mn_t("It has drawn %s.", money(c->drawn)); mn_t("Unused line of credit: %s.", money(room));
         if (pay && dsr_cofee(d, c, 5000)) { mn_t(" "); mn_t("Paying early costs 2%% of the sum repaid, because you do not control its bank."); }
         for (int k = 25; k <= 100; k *= 2) { snprintf(v, sizeof v, "%s-%d", pay ? "cor" : "cob", k); mn_b(v, "%d%%: %s", k, money(dsr_loanpart(d, c, pay, k))); }
-        mn_type(pay ? "tcor" : "tcob", "Type an amount in dollars: "); mn_b(pay ? "report-coborrow" : "report-corepay", pay ? "To Borrow" : "To Repay"); mn_b("report-off", "Close"); return 1;
+        mn_type(pay ? "tcor" : "tcob", "How many dollars? "); mn_b(pay ? "report-coborrow" : "report-corepay", pay ? "To Borrow" : "To Repay"); mn_b("report-off", "Close"); return 1;
     }
     if (sscanf(r, "over%d", &g) == 1) { *title = "REPLACE SAVED GAME?"; mn_t("Game %d already holds a saved game.", g); mn_t(" "); mn_t("Do you want to save this game over it?"); snprintf(v, sizeof v, "saveasy-%d", g); mn_b(v, "Yes, Replace It"); mn_b("report-saveas", "No"); return 1; }
     if (!strcmp(r, "qsel") || !strcmp(r, "qdel")) {

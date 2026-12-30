@@ -56,3 +56,8 @@ Whole numbers, also `1,000` and `$1,000`. A comma in the wrong place is refused.
 
 ## Still without a box
 The number of computer players (none, one or two): it steps.
+
+## Two traps in the box itself (2026-12-29 evening)
+- **Old numbers come back.** The shared window program keeps what was typed in a box as long as it finds the same box again, and it finds it by `target_id` first, then `id`. Type 20, press Esc, open the window again, type 20: the box said 2020. So every box in `popup.xhtpm` ends its `target_id` in `-${bxn}`, a count of the windows opened (`opens` in `dsr_core.h`). A new box needs it too. Changing only `id` does nothing.
+- **Keep the question short.** At the small size the box shows about 38 characters, question included. "How many dollars? Type a number: " left room for four digits. Ask "How many dollars? " and photograph it with 1,234,567 typed in.
+- Test it as a person would: type, leave, come back, type again, Enter, then read the ledger row.

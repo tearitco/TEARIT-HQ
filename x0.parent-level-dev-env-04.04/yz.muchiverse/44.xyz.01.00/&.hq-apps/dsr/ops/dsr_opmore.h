@@ -23,6 +23,7 @@ static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *
     if (!strcmp(verb, "no-last")) { *why = "No other company has been selected yet."; return 1; }
     if (!strcmp(verb, "badsplit")) { *why = "Type a whole number from 2 to 10."; return 1; }
     if (!strcmp(verb, "player")) { snprintf(row, sz, "WHO|you%s", d->report[0] ? "\nREPORT|off" : ""); return 1; }      /* Select Player on the desk closes any window */
+    if (!strcmp(verb, "player-menu") && d->who && strcmp(d->report, "entity")) { *why = "You are already trading for yourself."; return 1; }      /* pressed twice it used to do nothing you could see */
     if (!strcmp(verb, "player-menu")) { snprintf(row, sz, "WHO|you%s", !strcmp(d->report, "entity") ? "\nREPORT|player" : ""); return 1; }      /* Player under a menu: the same menu, for you */
     if (!strcmp(verb, "report-chart") && d->who) { row[0] = 0; return 1; }      /* you have no stock price */
     if (!strncmp(verb, "report-az", 9)) { snprintf(row, sz, "REPORT|%.23s", verb + 7); return 1; }

@@ -9,7 +9,7 @@ OPENS | TICKER | change | 03
 OPENS | Select Player | change | help file: it switches the entity at once
 OPENS | My News | popup | 77
 OPENS | Select Corp. | popup | help file, 53
-OPENS | Select | change | 20, 21
+OPENS | Select | popup | 20, 21: the quotes list to pick from; with an empty list it says so
 OPENS | Entity Info | popup | 04
 OPENS | General | popup | 05
 OPENS | Buy Stock | popup | help file; first screen not seen
