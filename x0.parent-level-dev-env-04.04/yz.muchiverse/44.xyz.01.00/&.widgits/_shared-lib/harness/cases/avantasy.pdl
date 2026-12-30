@@ -392,7 +392,7 @@ EXPECT_EXIT | 0 | map-op-builds-strict
 WRITE | ledger.txt | race lampfolk\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
 EXPECT_EXIT | 0 | the-book-is-written
-EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 5 | one-desk-a-room
+EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 6 | five-rooms-and-one-battle-field
 EXPECT_HAS | book/lamphall/events.txt | 3 7 200 137 26 !F 0 2 1 | the-army-stands-in-the-hall-in-its-colour
 EXPECT_HAS | book/saltstair/events.txt | !X | the-foe-stands-on-the-stair
 EXPECT_HAS | book/lamphall/events.pdl | cmds=go north | the-door-is-an-event
@@ -420,6 +420,48 @@ EXPECT_OUT | X  the Brine Warden, 60 strong | with-a-key
 WRITE | map.pdl | ROW | lamphall | ##?##\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | ascii | lamphall
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-glyph-is-refused
+# THE COMMITTED BOOK is what rpg-edit opens: it must be exactly what the generator writes from the start ledger, every desk whole
+COPY | @.apps/avantasy/data/map.pdl | map.pdl
+COPY | @.apps/avantasy/data/book_start.ledger | start.ledger
+COPYDIR | @.apps/avantasy/avantasy-pchq/pieces/system/maps/avantasy | committed
+RUN | ./map.bin | world.pdl | map.pdl | start.ledger | book | fresh
+SUMTREE | fresh | fresh
+SUMTREE | committed | committed
+EXPECT_EQ | $fresh | $committed | the-committed-book-is-the-generators-own
+EXPECT_FILE | committed/lamphall/cells.txt | every-desk-has-its-pages
+EXPECT_FILE | committed/lamphall/cells.rgba | lamphall-atlas
+EXPECT_FILE | committed/saltstair/cells.txt | saltstair-cells
+EXPECT_FILE | committed/bellvault/cells.txt | bellvault-cells
+EXPECT_FILE | committed/fields/cells.txt | fields-cells
+EXPECT_FILE | committed/mine/cells.txt | mine-cells
+EXPECT_FILE | committed/field_saltstair/cells.txt | battle-cells
+EXPECT_FILE | committed/field_saltstair/cells.rgba | battle-atlas
+EXPECT_FILE | committed/field_saltstair/cells.marker | battle-marker
+EXPECT_FILE | committed/field_saltstair/map.txt | battle-glyphs
+EXPECT_FILE | committed/field_saltstair/events.txt | battle-units
+EXPECT_FILE | committed/field_saltstair/extrusion.pdl | battle-heights
+EXPECT_HAS | committed/game.pdl | field_saltstair | the-field-is-a-desk-of-the-book
+# THE FIELD after one clash, by hand: 40 wardens loose against 60 in a wedge leaves 22 and 52. 5 soldiers a block: 8 blocks of mine, 5 standing; 12 of the foe, 11 standing.
+# lines 4 apart after one clash, so mine at row 16 and the foe's point at row 11; loose puts blocks 2 apart starting at column 4
+WRITE | fl.txt | race lampfolk\ngo north\nclash\n
+RUN | ./map.bin | world.pdl | map.pdl | fl.txt | book | fb
+EXPECT_HAS | fb/field_saltstair/events.txt | 4 16 70 30 30 blood | the-first-three-wardens-lie-fallen
+EXPECT_HAS | fb/field_saltstair/events.txt | 8 16 70 30 30 blood | the-third-fallen
+EXPECT_HAS | fb/field_saltstair/events.txt | 10 16 200 137 26 !F | the-fourth-stands
+EXPECT_HAS | fb/field_saltstair/events.txt | 12 11 70 30 30 blood | the-foes-point-has-fallen
+EXPECT_HAS | fb/field_saltstair/events.txt | 11 10 190 60 60 !X | the-foes-second-line-stands
+RUN | ./map.bin | world.pdl | map.pdl | fl.txt | ascii
+EXPECT_OUT | Lamp Wardens: 22 of 40 stand | the-text-view-is-the-battle
+SUMTREE | f1 | fb
+RUN | rm | -rf | fb
+RUN | ./map.bin | world.pdl | map.pdl | fl.txt | book | fb
+SUMTREE | f2 | fb
+EXPECT_EQ | $f1 | $f2 | deleted-and-written-again-the-same
+WRITE | fl.txt | race lampfolk\ngo north\nclash\nclash\n
+RUN | ./map.bin | world.pdl | map.pdl | fl.txt | book | fb
+SUMTREE | f3 | fb
+EXPECT_NE | $f1 | $f3 | NEGATIVE-a-clash-moves-the-field
+EXPECT_LACKS | fb/field_saltstair/events.txt | 10 16 200 137 26 !F | the-line-has-moved-forward
 CLEAN |
 # nobody memorises commands: numbered choices, hints, help, a kind answer to a wrong word
 CASE    | choices

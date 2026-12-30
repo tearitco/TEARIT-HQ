@@ -1,0 +1,1 @@
+EVENT | x=0 y=5 glyph=D | trigger=player-touch cmds=go west

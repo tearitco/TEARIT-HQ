@@ -1,0 +1,17 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+META         | map_id             | avantasy
+META         | desk_id            | field_saltstair
+EXTRUDE      | .                  | 0
+EXTRUDE      | #                  | 4
+EXTRUDE      | ~                  | -3
+EXTRUDE      | s                  | -1
+EXTRUDE      | D                  | 1
+EXTRUDE      | L                  | 3
+EXTRUDE      | C                  | 2
+EXTRUDE      | b                  | 3
+EXTRUDE      | ,                  | 0
+EXTRUDE      | "                  | 1
+EXTRUDE      | ^                  | 3
+EXTRUDE      | o                  | 1
+EXTRUDE      | default            | 0

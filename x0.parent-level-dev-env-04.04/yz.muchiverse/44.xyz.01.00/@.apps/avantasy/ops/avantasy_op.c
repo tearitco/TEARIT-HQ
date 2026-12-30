@@ -13,8 +13,9 @@
 typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
 #define MAXR 600
 static Row W[MAXR]; static int nw;
+#define FOES 8
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition; } S;
+    int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -154,10 +155,14 @@ static void races(void) {
 }
 #include "kingdom.h"
 /* the state as rows, for projections (the map); printing it changes nothing */
+static int foe_no(const Row *f) { int k = 0; for (int i = 0; i < nw && &W[i] != f; i++) k += is(&W[i], "FOE"); if (k >= FOES) { fprintf(stderr, "too many FOE rows\n"); exit(2); } return k; }
 static void dump(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "ROOM")) printf("room|%s|%s|%d\n", W[i].a, W[i].b, i == S.room);
     for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT")) printf("exit|%s|%s|%s\n", W[i].a, W[i].b, W[i].c);
     for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) printf("foe|%s|%s|%d\n", W[i].a, W[i].b, S.foe[i]);
+    for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) { int k = foe_no(&W[i]), c = S.clashes[k];
+        printf("battle|%s|%s|%d|%d|%s|%s|%d\n", W[i].a, W[i].b, S.foe[i] + S.foe_fell[k], S.foe[i], W[i].d, c ? S.fform[k] : S.form, c);
+        for (int u = 0; S.race && u < nw; u++) if (mine_unit(&W[u]) && (c ? S.n[u] + S.fell[k][u] : S.n[u]) > 0) printf("fighter|%s|%s|%s|%d|%d|%s|%d|%s\n", W[i].a, W[u].b, W[u].c, S.n[u] + (c ? S.fell[k][u] : 0), S.n[u], W[u].d, atoi(rank_of(&W[u])->c), uniform_of(&W[u])->d); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "SITE")) for (int k = 0; k < KINDS; k++) if (S.folk[i][k]) printf("folk|%s|%s|%d|%s\n", W[i].a, W[i].b, S.folk[i][k], k == HIRED ? "hired" : k == BOUND ? "bound" : "freed");
     for (int i = 0; S.race && i < nw; i++) if (standing(&W[i])) printf("unit|%s|%s|%d|%s|%s\n", W[i].b, W[i].c, S.n[i], W[i].d, uniform_of(&W[i])->d);
 }
@@ -231,8 +236,11 @@ static int act(const char *cmd, const char *arg, int say) {
         his = his * (100 - guard) / 100;
         if (mine < 1) mine = 1;
         if (his < 1) his = 1;
+        S.foe_fell[foe_no(f)] += S.foe[at] > mine ? mine : S.foe[at];
         S.foe[at] = S.foe[at] > mine ? S.foe[at] - mine : 0;
+        int k = foe_no(f), had[MAXR]; memcpy(had, S.n, sizeof had); S.clashes[k]++; snprintf(S.fform[k], sizeof S.fform[k], "%s", S.form);
         int before = S.troops; suffer(his, say); count();
+        for (int i = 0; i < nw; i++) if (mine_unit(&W[i]) && had[i] > S.n[i]) S.fell[k][i] += had[i] - S.n[i];
         if (S.foe[at] == 0 && S.troops > 0) S.gold += atoi(f->e);
         if (say) { printf("CLASH you strike %d, you lose %d. Yours %d, theirs %d\n", mine, before - S.troops, S.troops, S.foe[at]);
             if (!S.troops) puts("DEFEAT"); else if (!S.foe[at]) printf("VICTORY %s is routed\n", f->b); }

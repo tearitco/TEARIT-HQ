@@ -84,3 +84,18 @@ SPOT | mine | work | 2 | 7
 MARK | hired | 80 | 120 | 190 | W | hired workers
 MARK | bound | 120 | 100 | 100 | N | bound workers
 MARK | freed | 110 | 170 | 110 | V | freed workers
+# FIELD desks: the battle on the 3D map, made from the ledger. Never place a unit by hand.
+# FIELD | size | width | height      FIELD | per_marker | soldiers shown by one block (raised when a side would need more than max_markers)
+FIELD | size | 24 | 28
+FIELD | per_marker | 5
+FIELD | max_markers | 45
+# FIELD | gap | rows between the lines before the first clash | rows closed by each clash
+FIELD | gap | 6 | 2
+# FIELD | ground | room (or *) | floor glyph | edge glyph
+FIELD | ground | * | . | #
+FIELD | ground | saltstair | s | ~
+# SHAPE | formation | step between blocks | step between lines | blocks in each line from the front (the last repeats)
+SHAPE | wall | 1 | 1 | 15
+SHAPE | wedge | 1 | 1 | 1 3 5 7 9 11 13
+SHAPE | loose | 2 | 2 | 9
+MARK | fallen | 70 | 30 | 30 | x | the fallen

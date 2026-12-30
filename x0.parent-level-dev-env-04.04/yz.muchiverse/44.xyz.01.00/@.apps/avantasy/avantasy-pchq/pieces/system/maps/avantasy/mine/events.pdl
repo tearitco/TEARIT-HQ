@@ -1,0 +1,1 @@
+EVENT | x=15 y=5 glyph=D | trigger=player-touch cmds=go east
