@@ -1,0 +1,91 @@
+# ledger_slot (2026-12-30): named save slots for a game whose whole save is one append-only ledger. save never overwrites; load keeps the ledger it replaces as before-load-N; list is sorted with line counts; bad names, missing files and the 200-file cap are refused
+RESULTS | ../results/ledger_slot.txt
+CASE    | ledger_slot
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/ls | $HOUSE/&.widgits/_shared-lib/ops/ledger_slot_op.c
+EXPECT_EXIT | 0 | builds
+RUN | $T/ls | --describe
+EXPECT_EXIT | 0 | describe-exits-0
+EXPECT_OUT | ledger_slot_op | describe-names-the-op
+WRITE | game.ledger | line1\nline2\n
+RUN | $T/ls | $T/game.ledger | $T/slots | save | first
+EXPECT_EXIT | 0 | save-exits-0
+EXPECT_FILE | slots/first.ledger | line1\nline2\n | save-copies-the-ledger-exactly
+WRITE | game.ledger | line1\nline2\nline3\n
+RUN | $T/ls | $T/game.ledger | $T/slots | save | first
+EXPECT_EXIT | 3 | an-existing-slot-is-refused-not-overwritten
+EXPECT_FILE | slots/first.ledger | line1\nline2\n | the-refused-save-left-the-slot-as-it-was
+RUN | $T/ls | $T/game.ledger | $T/slots | load | first
+EXPECT_EXIT | 0 | load-exits-0
+EXPECT_FILE | game.ledger | line1\nline2\n | load-restores-the-slot
+EXPECT_FILE | slots/before-load-1.ledger | line1\nline2\nline3\n | the-ledger-load-replaced-is-kept-as-before-load-1
+EXPECT_FILE | slots/first.ledger | line1\nline2\n | load-leaves-the-slot-alone
+WRITE | game.ledger | line1\nline2\nline4\n
+RUN | $T/ls | $T/game.ledger | $T/slots | load | first
+EXPECT_EXIT | 0 | second-load-exits-0
+EXPECT_FILE | slots/before-load-2.ledger | line1\nline2\nline4\n | second-backup-is-before-load-2
+EXPECT_FILE | slots/before-load-1.ledger | line1\nline2\nline3\n | the-first-backup-is-not-touched
+EXPECT_FILE | game.ledger | line1\nline2\n | second-load-restores-the-slot
+RUN | $T/ls | $T/game.ledger | $T/slots | save | zulu
+EXPECT_EXIT | 0 | save-zulu-exits-0
+RUN | $T/ls | $T/game.ledger | $T/slots | save | alpha
+EXPECT_EXIT | 0 | save-alpha-exits-0
+RUN | $T/ls | $T/game.ledger | $T/slots | list
+EXPECT_EXIT | 0 | list-exits-0
+EXPECT_OUT_IS | SLOT alpha 2\nSLOT before-load-1 3\nSLOT before-load-2 3\nSLOT first 2\nSLOT zulu 2 | list-is-sorted-with-line-counts
+RUN | $T/ls | $T/game.ledger | $T/slots | save | Bad-Name
+EXPECT_EXIT | 2 | bad-name-uppercase-refused
+EXPECT_NOFILE | slots/Bad-Name.ledger | nothing-written-for-a-bad-name
+RUN | $T/ls | $T/game.ledger | $T/slots | save | a/b
+EXPECT_EXIT | 2 | bad-name-slash-refused
+RUN | $T/ls | $T/game.ledger | $T/slots | save | a b
+EXPECT_EXIT | 2 | bad-name-space-refused
+RUN | $T/ls | $T/game.ledger | $T/slots | save | under_score
+EXPECT_EXIT | 2 | bad-name-underscore-refused
+RUN | $T/ls | $T/game.ledger | $T/slots | save | a.b
+EXPECT_EXIT | 2 | bad-name-dot-refused
+RUN | $T/ls | $T/game.ledger | $T/slots | save | ..
+EXPECT_EXIT | 2 | bad-name-dotdot-refused
+RUN | $T/ls | $T/game.ledger | $T/slots | save | before-load-9
+EXPECT_EXIT | 2 | reserved-before-load-name-refused-on-save
+RUN | $T/ls | $T/game.ledger | $T/slots | load | before-load-1
+EXPECT_EXIT | 2 | reserved-before-load-name-refused-on-load
+EXPECT_FILE | game.ledger | line1\nline2\n | refused-load-changed-nothing
+RUN | $T/ls | $T/game.ledger | $T/slots | save | abcdefghijklmnopqrstuvwxy
+EXPECT_EXIT | 2 | a-25-char-name-refused
+RUN | $T/ls | $T/game.ledger | $T/slots | save | abcdefghijklmnopqrstuvwx
+EXPECT_EXIT | 0 | a-24-char-name-accepted
+EXPECT_EXISTS | slots/abcdefghijklmnopqrstuvwx.ledger | the-24-char-slot-exists
+RUN | $T/ls | $T/game.ledger | $T/slots | load | nosuch
+EXPECT_EXIT | 3 | missing-slot-refused
+EXPECT_NOFILE | slots/before-load-3.ledger | missing-slot-made-no-backup
+EXPECT_FILE | game.ledger | line1\nline2\n | missing-slot-left-the-ledger-alone
+RUN | $T/ls | $T/nope.ledger | $T/slots | save | ghost
+EXPECT_EXIT | 3 | missing-ledger-refused-on-save
+EXPECT_NOFILE | slots/ghost.ledger | missing-ledger-made-no-slot
+RUN | $T/ls | $T/nope.ledger | $T/slots | load | first
+EXPECT_EXIT | 3 | missing-ledger-refused-on-load
+EXPECT_NOFILE | nope.ledger | missing-ledger-is-not-created
+EXPECT_NOFILE | slots/before-load-3.ledger | missing-ledger-made-no-backup
+RUN | $T/ls | $T/game.ledger | $T/slots | frob | first
+EXPECT_EXIT | 2 | unknown-verb-is-bad-usage
+RUN | $T/ls | $T/game.ledger | $T/slots
+EXPECT_EXIT | 2 | no-verb-is-bad-usage
+RUN | $T/ls | $T/game.ledger | $T/slots | list | extra
+EXPECT_EXIT | 2 | list-with-an-extra-argument-is-bad-usage
+RUN | $T/ls | $T/game.ledger | $T/deep/sub | save | one
+EXPECT_EXIT | 0 | save-creates-the-slot-dir
+EXPECT_EXISTS | deep/sub/one.ledger | the-new-slot-dir-holds-the-slot
+MKDIR | capdir
+RUN | touch | $T/capdir/c001.ledger | $T/capdir/c002.ledger | $T/capdir/c003.ledger | $T/capdir/c004.ledger | $T/capdir/c005.ledger | $T/capdir/c006.ledger | $T/capdir/c007.ledger | $T/capdir/c008.ledger | $T/capdir/c009.ledger | $T/capdir/c010.ledger | $T/capdir/c011.ledger | $T/capdir/c012.ledger | $T/capdir/c013.ledger | $T/capdir/c014.ledger | $T/capdir/c015.ledger | $T/capdir/c016.ledger | $T/capdir/c017.ledger | $T/capdir/c018.ledger | $T/capdir/c019.ledger | $T/capdir/c020.ledger | $T/capdir/c021.ledger | $T/capdir/c022.ledger | $T/capdir/c023.ledger | $T/capdir/c024.ledger | $T/capdir/c025.ledger | $T/capdir/c026.ledger | $T/capdir/c027.ledger | $T/capdir/c028.ledger | $T/capdir/c029.ledger | $T/capdir/c030.ledger | $T/capdir/c031.ledger | $T/capdir/c032.ledger | $T/capdir/c033.ledger | $T/capdir/c034.ledger | $T/capdir/c035.ledger | $T/capdir/c036.ledger | $T/capdir/c037.ledger | $T/capdir/c038.ledger | $T/capdir/c039.ledger | $T/capdir/c040.ledger
+RUN | touch | $T/capdir/c041.ledger | $T/capdir/c042.ledger | $T/capdir/c043.ledger | $T/capdir/c044.ledger | $T/capdir/c045.ledger | $T/capdir/c046.ledger | $T/capdir/c047.ledger | $T/capdir/c048.ledger | $T/capdir/c049.ledger | $T/capdir/c050.ledger | $T/capdir/c051.ledger | $T/capdir/c052.ledger | $T/capdir/c053.ledger | $T/capdir/c054.ledger | $T/capdir/c055.ledger | $T/capdir/c056.ledger | $T/capdir/c057.ledger | $T/capdir/c058.ledger | $T/capdir/c059.ledger | $T/capdir/c060.ledger | $T/capdir/c061.ledger | $T/capdir/c062.ledger | $T/capdir/c063.ledger | $T/capdir/c064.ledger | $T/capdir/c065.ledger | $T/capdir/c066.ledger | $T/capdir/c067.ledger | $T/capdir/c068.ledger | $T/capdir/c069.ledger | $T/capdir/c070.ledger | $T/capdir/c071.ledger | $T/capdir/c072.ledger | $T/capdir/c073.ledger | $T/capdir/c074.ledger | $T/capdir/c075.ledger | $T/capdir/c076.ledger | $T/capdir/c077.ledger | $T/capdir/c078.ledger | $T/capdir/c079.ledger | $T/capdir/c080.ledger
+RUN | touch | $T/capdir/c081.ledger | $T/capdir/c082.ledger | $T/capdir/c083.ledger | $T/capdir/c084.ledger | $T/capdir/c085.ledger | $T/capdir/c086.ledger | $T/capdir/c087.ledger | $T/capdir/c088.ledger | $T/capdir/c089.ledger | $T/capdir/c090.ledger | $T/capdir/c091.ledger | $T/capdir/c092.ledger | $T/capdir/c093.ledger | $T/capdir/c094.ledger | $T/capdir/c095.ledger | $T/capdir/c096.ledger | $T/capdir/c097.ledger | $T/capdir/c098.ledger | $T/capdir/c099.ledger | $T/capdir/c100.ledger | $T/capdir/c101.ledger | $T/capdir/c102.ledger | $T/capdir/c103.ledger | $T/capdir/c104.ledger | $T/capdir/c105.ledger | $T/capdir/c106.ledger | $T/capdir/c107.ledger | $T/capdir/c108.ledger | $T/capdir/c109.ledger | $T/capdir/c110.ledger | $T/capdir/c111.ledger | $T/capdir/c112.ledger | $T/capdir/c113.ledger | $T/capdir/c114.ledger | $T/capdir/c115.ledger | $T/capdir/c116.ledger | $T/capdir/c117.ledger | $T/capdir/c118.ledger | $T/capdir/c119.ledger | $T/capdir/c120.ledger
+RUN | touch | $T/capdir/c121.ledger | $T/capdir/c122.ledger | $T/capdir/c123.ledger | $T/capdir/c124.ledger | $T/capdir/c125.ledger | $T/capdir/c126.ledger | $T/capdir/c127.ledger | $T/capdir/c128.ledger | $T/capdir/c129.ledger | $T/capdir/c130.ledger | $T/capdir/c131.ledger | $T/capdir/c132.ledger | $T/capdir/c133.ledger | $T/capdir/c134.ledger | $T/capdir/c135.ledger | $T/capdir/c136.ledger | $T/capdir/c137.ledger | $T/capdir/c138.ledger | $T/capdir/c139.ledger | $T/capdir/c140.ledger | $T/capdir/c141.ledger | $T/capdir/c142.ledger | $T/capdir/c143.ledger | $T/capdir/c144.ledger | $T/capdir/c145.ledger | $T/capdir/c146.ledger | $T/capdir/c147.ledger | $T/capdir/c148.ledger | $T/capdir/c149.ledger | $T/capdir/c150.ledger | $T/capdir/c151.ledger | $T/capdir/c152.ledger | $T/capdir/c153.ledger | $T/capdir/c154.ledger | $T/capdir/c155.ledger | $T/capdir/c156.ledger | $T/capdir/c157.ledger | $T/capdir/c158.ledger | $T/capdir/c159.ledger | $T/capdir/c160.ledger
+RUN | touch | $T/capdir/c161.ledger | $T/capdir/c162.ledger | $T/capdir/c163.ledger | $T/capdir/c164.ledger | $T/capdir/c165.ledger | $T/capdir/c166.ledger | $T/capdir/c167.ledger | $T/capdir/c168.ledger | $T/capdir/c169.ledger | $T/capdir/c170.ledger | $T/capdir/c171.ledger | $T/capdir/c172.ledger | $T/capdir/c173.ledger | $T/capdir/c174.ledger | $T/capdir/c175.ledger | $T/capdir/c176.ledger | $T/capdir/c177.ledger | $T/capdir/c178.ledger | $T/capdir/c179.ledger | $T/capdir/c180.ledger | $T/capdir/c181.ledger | $T/capdir/c182.ledger | $T/capdir/c183.ledger | $T/capdir/c184.ledger | $T/capdir/c185.ledger | $T/capdir/c186.ledger | $T/capdir/c187.ledger | $T/capdir/c188.ledger | $T/capdir/c189.ledger | $T/capdir/c190.ledger | $T/capdir/c191.ledger | $T/capdir/c192.ledger | $T/capdir/c193.ledger | $T/capdir/c194.ledger | $T/capdir/c195.ledger | $T/capdir/c196.ledger | $T/capdir/c197.ledger | $T/capdir/c198.ledger | $T/capdir/c199.ledger
+EXPECT_EXISTS | capdir/c199.ledger | cap-setup-made-199-files
+RUN | $T/ls | $T/game.ledger | $T/capdir | save | ok199
+EXPECT_EXIT | 0 | the-199th-file-is-allowed
+RUN | $T/ls | $T/game.ledger | $T/capdir | save | over
+EXPECT_EXIT | 3 | the-cap-of-200-refuses-save
+EXPECT_NOFILE | capdir/over.ledger | the-refused-save-wrote-nothing
+EXPECT_EXISTS | capdir/ok199.ledger | the-allowed-save-is-there
