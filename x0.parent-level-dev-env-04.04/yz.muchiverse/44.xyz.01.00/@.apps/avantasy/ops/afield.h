@@ -71,7 +71,7 @@ static int afield_act(const char *cmd, const char *arg, int say) {
         if (S.troops <= 0) return no(say, "no soldiers stand with you");
         int left = land_left(l), mine, his; blows(left, l->f, &mine, &his);
         if (his >= S.troops && strcmp(b, "yes")) { if (say) printf("REFUSED their blow (%d) would destroy your %d soldiers: bring more, or type assault %s yes\n", his, S.troops, l->a); return 3; }
-        S.land_hurt[k] += mine > left ? left : mine; int before = S.troops; suffer(his, say); count();
+        S.land_hurt[k] += mine > left ? left : mine; int before = S.troops; hit(his, say); count();
         if (say) printf("ASSAULT %s: you strike %d, you lose %d. Yours %d, theirs %d\n", l->b, mine, before - S.troops, S.troops, land_left(l));
         if (!land_left(l) && S.troops > 0) { S.held[k] = 1; S.tax[k] = 0; S.anger[k] = 0; for (int i = 1; tax_row(i); i++) if (!strcmp(tax_row(i)->a, "fair")) S.tax[k] = i; if (levels_on()) S.king_xp += rule("xp_victory"); if (say) printf("TAKEN %s is yours. Set its tax: tax %s light|fair|heavy\n", l->b, l->a); }
         pass("clash", say); return 0; }
@@ -80,22 +80,27 @@ static int afield_act(const char *cmd, const char *arg, int say) {
         return no(say, "tax <land> light, fair or heavy"); }
     return -1;
 }
+static int school_on(void);
+static int skilled(int j);
+static Row *nth_of(const char *k, int n);
 static void afield_choices(void) { char t[200], x[120];
     for (int i = 0; i < nw; i++) if (is(&W[i], "CONQUEST")) { snprintf(t, sizeof t, "Assault %.60s", W[i].b); offer("assault", W[i].a, t);
         for (int j = 0; tax_row(j); j++) if (S.held[land_no(&W[i])] && S.tax[land_no(&W[i])] != j) { snprintf(x, sizeof x, "%.40s %.20s", W[i].a, tax_row(j)->a); snprintf(t, sizeof t, "Tax %.40s %.20s", W[i].b, tax_row(j)->a); offer("tax", x, t); } }
     for (int i = 0; i < nw; i++) if (is(&W[i], "DEED")) for (int u = 0; u < nw; u++) if (standing(&W[u]) && atoi(rank_of(&W[u])->c) > 1) { int n = nch; snprintf(x, sizeof x, "%.40s %.40s", W[u].b, W[i].a); snprintf(t, sizeof t, "Send %.40s: %.60s", W[u].c, W[i].c); offer("send", x, t); if (nch > n) break; } }
 /* the framed view: one screen with what the King needs to know */
-static void frame_line(const char *s) { printf("| %-74.74s |\n", s); }
+static void frame_line(const char *s) { do { int n = (int)strlen(s); if (n > 74) { n = 74; while (n > 20 && s[n] != ' ') n--; } printf("| %-74.*s |\n", n, s); s += n; while (*s == ' ') s++; } while (*s); }
 static void frame_rule(const char *title) { char t[90]; snprintf(t, sizeof t, "+- %s ", title); printf("%s", t); for (int i = (int)strlen(t); i < 77; i++) putchar('-'); puts("+"); }
 static void view(void) { char t[600];
     int d = S.t / watches(), y = rule("days_per_year"); Row *r = &W[S.room], *f = foe_here();
     snprintf(t, sizeof t, "%s - year %d, day %d, %s", r->b, d / y + 1, d % y + 1, phase_now()->a); frame_rule(t); frame_line(r->c);
     char ways[600] = "Ways:"; for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT") && !strcmp(W[i].a, r->a)) { Row *to = find("ROOM", W[i].c); snprintf(ways + strlen(ways), sizeof ways - strlen(ways), "  %s to %s", W[i].b, to ? to->b : W[i].c); } frame_line(ways);
     if (f) { snprintf(t, sizeof t, "!! %s: %d soldiers in %s", f->b, S.foe[f - W], f->d); frame_line(t); }
-    frame_rule("Treasury"); snprintf(t, sizeof t, "Gold %d   Rations %d (%d eaten a day)   Unrest %d", S.gold, S.food, S.troops * rule("ration_per_head"), S.unrest); frame_line(t);
+    frame_rule("Treasury"); snprintf(t, sizeof t, "Gold %d   Rations %d (%d eaten a day)   Unrest %d", S.gold, S.food, daily_food(), S.unrest); frame_line(t);
     snprintf(t, sizeof t, "King level %d   Commands %d of %d", king_level(), S.troops, command_cap()); frame_line(t);
     frame_rule("Army"); for (int i = 0; i < nw; i++) if (standing(&W[i])) { char bar[21] = ""; int n = S.n[i] > 20 ? 20 : S.n[i]; memset(bar, '#', n); snprintf(t, sizeof t, "%-22.22s %4d %s", W[i].c, S.n[i], atoi(W[i].j) > 1 ? bar : "(named)"); frame_line(t); }
     for (int e = 0; e < ERRANDS; e++) if (S.errand[e].unit) { snprintf(t, sizeof t, "Away: %s with %d, %d days: %s", W[S.errand[e].unit - 1].c, S.errand[e].escort, S.errand[e].days, W[S.errand[e].deed].c); frame_line(t); }
     int lands = 0; for (int i = 0; i < nw; i++) if (is(&W[i], "CONQUEST")) { int k = land_no(&W[i]); if (!lands++) frame_rule("Lands");
         if (S.held[k]) snprintf(t, sizeof t, "%-22.22s yours, %s tax, anger %d", W[i].b, tax_row(S.tax[k])->a, S.anger[k]); else snprintf(t, sizeof t, "%-22.22s %s, %d guard it", W[i].b, W[i].d, land_left(&W[i])); frame_line(t); }
+    if (school_on()) { frame_rule("School"); for (int n = 0; nth_of("ARMYJOB", n); n++) if (skilled(n)) { snprintf(t, sizeof t, "%-22.22s %d trained", nth_of("ARMYJOB", n)->b, skilled(n)); frame_line(t); }
+        for (int c = 0; c < SEATS; c++) if (S.course[c].job) { snprintf(t, sizeof t, "Class: %s %d, %d reading and %d lesson days left", nth_of("ARMYJOB", S.course[c].job - 1)->b, S.course[c].level, S.course[c].read, S.course[c].lesson); frame_line(t); } }
     printf("+"); for (int i = 0; i < 76; i++) putchar('-'); puts("+"); }

@@ -10,6 +10,7 @@ COPY | @.apps/avantasy/ops/players.h | players.h
 COPY | @.apps/avantasy/ops/trade.h | trade.h
 COPY | @.apps/avantasy/ops/captives.h | captives.h
 COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
@@ -20,6 +21,7 @@ COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
 COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/school.pdl | school.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/will.pdl | will.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/harsh.pdl | harsh.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm

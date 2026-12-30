@@ -1,6 +1,6 @@
 /* deals.h - contracts, land titles, the call to defend and debts, part of avantasy_op (included, one replay, one authority). Every job, hirer, land and number is a row in contracts.pdl.
  * DICE: a roll is a hash of the seed, the owner, the deal, the day and what is rolled, so the same ledger always replays to the same result. It is not secret. */
-static int away(void) { int v = 0; for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (d->state == ACTIVE && d->owner == cur) v += d->soldiers; } return v + errand_away(); }
+static int away(void) { int v = 0; for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (d->state == ACTIVE && d->owner == cur) v += d->soldiers; } int hurt = 0; for (int i = 0; i < nw; i++) hurt += S.hurt[i]; return v + errand_away() + hurt; }
 static int roll(const char *tag, int deal) {
     char t[120]; snprintf(t, sizeof t, "%d|%s|%d|%d|%s", rule("dice_seed"), G.name[G.deal[deal].owner], deal, S.t / watches() + 1, tag);
     unsigned h = 2166136261u; for (const char *p = t; *p; p++) { h ^= (unsigned char)*p; h *= 16777619u; } h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; return (int)(h % 100); }

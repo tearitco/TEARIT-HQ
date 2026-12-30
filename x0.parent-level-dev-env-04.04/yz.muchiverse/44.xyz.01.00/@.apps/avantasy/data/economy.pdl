@@ -35,7 +35,7 @@ RULE | revolt_after | 25
 POST | fields | Steward of the Fields | ,hire,free,when, | ,buyfolk,take,
 POST | metals | Master of Metals and Trade | ,buy,sell,hire,free,when, | ,buyfolk,
 POST | folk | Keeper of the Workers | ,hire,free,enlist,buy,when, | ,buyfolk,take,
-POST | army | Marshal | ,recruit,equip,form,provision,when, | ,clash,rest,go,
+POST | army | Marshal | ,recruit,equip,form,provision,when,study,enrol,search,buybook,engage,idle, | ,clash,rest,go,
 # OFFICE | rank | most gold an officer of that rank may spend in a day | most acts in a day    (a rank with no row holds no post)
 OFFICE | lieutenant | 40 | 3
 OFFICE | general | 100 | 6

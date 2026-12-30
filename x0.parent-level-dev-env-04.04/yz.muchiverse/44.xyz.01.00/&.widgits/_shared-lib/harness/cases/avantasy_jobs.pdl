@@ -1,0 +1,221 @@
+# avantasy_jobs: army jobs, books that must be found and read, teachers, exams, idle soldiers, officers. Hand numbers in the comments.
+RESULTS | ../results/avantasy_jobs.txt
+CASE    | avantasy_jobs
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/start.pdl | start.pdl
+COPY | @.apps/avantasy/data/level.pdl | level.pdl
+COPY | @.apps/avantasy/data/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | @.apps/avantasy/data/afield.pdl | afield.pdl
+COPY | @.apps/avantasy/data/school.pdl | school.pdl
+COPY | @.apps/avantasy/data/army_skills.pdl | army_skills.pdl
+COPY | @.apps/avantasy/data/army_books.pdl | army_books.pdl
+COPY | &.widgits/db-hq/data/classes.pdl | classes.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+# 40 wardens and a Lieutenant, no levels, exams with no luck: score = 30 + the teacher's skill (Oda 25 = 55, a bare pass)
+WRITE | t.pdl | RULE \p start_gold \p 1000\nRULE \p start_food \p 1000\nRULE \p levels_on \p 0\nRULE \p exam_luck \p 0\nBEGIN \p warden \p 40\nBEGIN \p wick \p 1\nCONQUEST \p eelmarsh \p Eelmarsh Hamlet \p fields \p a bog reeve \p 200 \p wedge \p 4 \p 20\nINCLUDE \p world.pdl\n
+RUN | ./a.bin | t.pdl | a.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | a.txt | idle | rest
+RUN | ./a.bin | t.pdl | a.txt | books
+EXPECT_OUT | The Kettle Book (Cook 1) lost; search the ruins of The Lamp Hall | books-must-be-found
+RUN | ./a.bin | t.pdl | a.txt | engage | oda
+RUN | ./a.bin | t.pdl | a.txt | study | cook
+EXPECT_OUT | you have not found the book | NEGATIVE-no-book-no-class
+RUN | ./a.bin | t.pdl | a.txt | search
+EXPECT_OUT | FOUND The Kettle Book in the ruins | found
+EXPECT_OUT | boiling water kills most germs | the-book-can-be-read-about
+RUN | ./a.bin | t.pdl | a.txt | search
+EXPECT_EXIT | 3 | NEGATIVE-nothing-more-there
+RUN | ./a.bin | t.pdl | a.txt | part | oda
+RUN | ./a.bin | t.pdl | a.txt | study | cook
+EXPECT_OUT | no free teacher | NEGATIVE-no-teacher-no-class
+RUN | ./a.bin | t.pdl | a.txt | engage | bram
+EXPECT_OUT | is to be found in The Delve | NEGATIVE-go-to-the-master
+RUN | ./a.bin | t.pdl | a.txt | engage | oda
+RUN | ./a.bin | t.pdl | a.txt | study | cook | 2
+EXPECT_EXIT | 3 | NEGATIVE-level-two-without-its-book
+RUN | ./a.bin | t.pdl | a.txt | study | cook
+EXPECT_OUT | reads The Kettle Book for 1 days, then 2 days of lessons with Mother Oda | enrolled
+RUN | ./a.bin | t.pdl | a.txt | study | cook
+EXPECT_OUT | one copy of that book | NEGATIVE-one-reader-a-book
+RUN | ./a.bin | t.pdl | a.txt | part | oda
+EXPECT_EXIT | 3 | NEGATIVE-not-while-a-class-runs
+# 4 watches a day: the search took one. Dawn 1 reads, dawns 2 and 3 are lessons, then the exam
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+EXPECT_OUT | READ the Cook student has finished The Kettle Book | read-first
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | school
+EXPECT_OUT | CLASS Cook 1: 0 days of reading, 1 of lessons left | one-lesson-left
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+EXPECT_OUT | EXAM Cook 1: score 55, pass | exam-passed
+# one cook covers 30 of 41: 20% * 30/41 = 14%, so 41 soldiers eat 36
+RUN | ./a.bin | t.pdl | a.txt | school
+EXPECT_OUT | Trained 1 (1 at level 1, pass). Now 14% | the-cooks-strength
+RUN | ./a.bin | t.pdl | a.txt | status
+EXPECT_OUT | 36 eaten a day | food-goes-further
+# the doctor: the raiders first, then the primer in their fields
+RUN | ./a.bin | t.pdl | a.txt | go | east
+RUN | ./a.bin | t.pdl | a.txt | clash
+RUN | ./a.bin | t.pdl | a.txt | search
+EXPECT_OUT | FOUND The Clean Hands Primer | second-book
+RUN | ./a.bin | t.pdl | a.txt | deed | raiders
+RUN | ./a.bin | t.pdl | a.txt | study | doctor
+EXPECT_OUT | ENROLLED a soldier as Doctor 1 | oda-teaches-doctors
+RUN | ./a.bin | t.pdl | a.txt | study | scout
+EXPECT_OUT | no free teacher | NEGATIVE-oda-knows-no-scouting
+RUN | ./a.bin | t.pdl | a.txt | engage | ysel
+RUN | ./a.bin | t.pdl | a.txt | study | scout
+EXPECT_OUT | ENROLLED a soldier as Scout 1: reads The Reed Walker's Marks | the-deed-gave-the-book
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | school
+EXPECT_OUT | JOB doctor: Doctor, carries the fallen back and mends the wounded. Trained 1 | doctor-trained
+EXPECT_OUT | JOB scout: Scout, sees the enemy first, so their blow lands softer. Trained 1 | scout-trained
+RUN | ./a.bin | t.pdl | a.txt | clash
+RUN | ./a.bin | t.pdl | a.txt | clash
+RUN | ./a.bin | t.pdl | a.txt | assault | eelmarsh | yes
+EXPECT_OUT | CARRIED | the-doctor-carries-some-back
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+EXPECT_OUT | MENDED 9 wounded soldiers are back | they-return-at-dawn
+# exams can be failed, and taken with honours
+RUN | ./a.bin | t.pdl | f.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | f.txt | idle | rest
+RUN | ./a.bin | t.pdl | f.txt | search
+RUN | ./a.bin | t.pdl | f.txt | engage | oda
+RUN | ./a.bin | t.pdl | f.txt | study | cook
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+RUN | ./a.bin | t.pdl | f.txt | rest
+WRITE | low.pdl | RULE \p exam_base \p 10\nINCLUDE \p t.pdl\n
+RUN | ./a.bin | low.pdl | f.txt | rest
+EXPECT_OUT | EXAM Cook 1: score 35, FAILED | a-failed-exam
+RUN | ./a.bin | low.pdl | f.txt | school
+EXPECT_OUT | JOB cook: Cook, feeds the army on less and lifts its heart. Trained 0 | NEGATIVE-failure-teaches-no-job
+WRITE | high.pdl | RULE \p exam_base \p 60\nINCLUDE \p t.pdl\n
+RUN | ./a.bin | high.pdl | f.txt | school
+EXPECT_OUT | Trained 1 (1 at level 1, distinction) | honours-with-a-better-teacher-score
+# idle soldiers take up a job by rule once there is a book and a teacher; the officer can be ordered to it
+RUN | ./a.bin | t.pdl | i.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | i.txt | enrol
+EXPECT_EXIT | 3 | NEGATIVE-nothing-to-teach-yet
+RUN | ./a.bin | t.pdl | i.txt | search
+RUN | ./a.bin | t.pdl | i.txt | engage | oda
+RUN | ./a.bin | t.pdl | i.txt | rest
+RUN | ./a.bin | t.pdl | i.txt | rest
+RUN | ./a.bin | t.pdl | i.txt | rest
+EXPECT_OUT | IDLE ENROLLED a soldier as Cook 1 | the-idle-study
+RUN | ./a.bin | t.pdl | m.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | m.txt | search
+RUN | ./a.bin | t.pdl | m.txt | engage | oda
+RUN | ./a.bin | t.pdl | m.txt | appoint | army | wick
+RUN | ./a.bin | t.pdl | m.txt | as | army | study | cook
+EXPECT_OUT | Marshal Wick Lieutenant: ENROLLED a soldier as Cook 1 | the-officer-sees-to-it
+# the smith and the quartermaster: two lessons from Bram, one after the other
+RUN | ./a.bin | t.pdl | q.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | q.txt | idle | rest
+RUN | ./a.bin | t.pdl | q.txt | buybook | tally1
+EXPECT_OUT | BOUGHT The Tally Sticks for 25 gold | books-by-trade
+RUN | ./a.bin | t.pdl | q.txt | go | west
+RUN | ./a.bin | t.pdl | q.txt | clash
+RUN | ./a.bin | t.pdl | q.txt | clash
+RUN | ./a.bin | t.pdl | q.txt | search
+RUN | ./a.bin | t.pdl | q.txt | engage | bram
+RUN | ./a.bin | t.pdl | q.txt | study | smith
+RUN | ./a.bin | t.pdl | q.txt | study | quartermaster
+EXPECT_OUT | no free teacher | NEGATIVE-one-class-a-teacher
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | study | quartermaster
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | rest
+RUN | ./a.bin | t.pdl | q.txt | school
+EXPECT_OUT | Trained 1 (1 at level 1, pass). Now 15% | the-smith
+EXPECT_OUT | Trained 1 (1 at level 1, pass). Now 20% | the-quartermaster
+RUN | ./a.bin | t.pdl | q.txt | go | east
+RUN | ./a.bin | t.pdl | q.txt | provision
+RUN | ./a.bin | t.pdl | q.txt | equip | warden
+EXPECT_OUT | EQUIPPED Lamp Wardens: oiled leather, 15 gold | the-smith-saves-gold
+RUN | ./a.bin | t.pdl | n.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | n.txt | menu
+EXPECT_OUT | Search the ruins here for a book | numbered-choices-offer-it
+# scripted: the same words, run by the house prisc VM
+COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
+RUN | gcc | -O2 | -w | -o | prisc.bin | prisc.c | -lm
+WRITE | s.pal | # school by script\nexec king race lampfolk\nexec king search\nexec king engage oda\nexec king study cook\nhalt\n
+RUN | ./a.bin | t.pdl | s.txt | run | s.pal
+EXPECT_OUT | OK\p5\pstudy cook | scripted
+CLEAN |
