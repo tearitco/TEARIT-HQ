@@ -5,7 +5,7 @@
  * How: finds the editor window the way dump_board_frame.sh does (project_root/pieces/system/real_project_root.txt names the host app, the registry row `title=<app> board` with minimized=0 gives the X window id), then runs
  *   nice -n 15 ffmpeg -f x11grab -window_id <id> -framerate 12 -t <cap> -c:v libx264 -preset ultrafast -crf 30 ... out.mp4
  * ffmpeg ends itself at the cap (BOARD_REC_MAX seconds, default 30), so a forgotten recording cannot run away; the stop key sends SIGINT so the mp4 is finalised. The process is registered in #.desktop/proc_registry.pdl (proc_reg_op, owner = the window's process, lifetime owner).
- * Output: $BOARD_DUMP_DIR or ~/Desktop/p if it exists, else /tmp: board-YYYYmmdd-HHMMSS.mp4. The path is also written to /tmp/board-rec-last.txt (BOARD_REC_LAST overrides) for agents. State: <house>/#.desktop/board_rec.txt (pid= out= win= start=), one small file, removed on stop.
+ * Output: $BOARD_DUMP_DIR or ~/Documents/temp if it exists, else /tmp: board-YYYYmmdd-HHMMSS.mp4. The path is also written to /tmp/board-rec-last.txt (BOARD_REC_LAST overrides) for agents. State: <house>/#.desktop/board_rec.txt (pid= out= win= start=), one small file, removed on stop.
  * Exit: 0 ok, 2 usage, 3 no editor window (a standalone board has no X window id), 4 ffmpeg did not start.
  * Cost (say it in the commit): ffmpeg encodes the window at 12 fps niced, measured in the case notes / commit message, only while recording.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/board_rec_op.+x ops/board_rec_op.c */
@@ -99,7 +99,7 @@ int main(int argc, char **argv) {
     if (!find_window(house, app, &win, &wpid)) { fprintf(stderr, "board_rec_op: no open (not minimized) '%s board' window\n", app); return 3; }
     const char *d = getenv("BOARD_DUMP_DIR"); char dir[PB]; struct stat ds;
     if (d && *d && stat(d, &ds) == 0 && S_ISDIR(ds.st_mode)) snprintf(dir, sizeof dir, "%s", d);
-    else { const char *h = getenv("HOME"); char pd[PB]; snprintf(pd, sizeof pd, "%s/Desktop/p", h ? h : ""); if (h && stat(pd, &ds) == 0 && S_ISDIR(ds.st_mode)) snprintf(dir, sizeof dir, "%s", pd); else snprintf(dir, sizeof dir, "/tmp"); }
+    else { const char *h = getenv("HOME"); char pd[PB]; snprintf(pd, sizeof pd, "%s/Documents/temp", h ? h : ""); if (h && stat(pd, &ds) == 0 && S_ISDIR(ds.st_mode)) snprintf(dir, sizeof dir, "%s", pd); else snprintf(dir, sizeof dir, "/tmp"); }
     ts_name(out, sizeof out, dir);
     const char *mx = getenv("BOARD_REC_MAX"); int cap = mx && atoi(mx) > 0 && atoi(mx) <= 120 ? atoi(mx) : 30;
     const char *disp = getenv("DISPLAY"); if (!disp || !*disp) disp = ":0";

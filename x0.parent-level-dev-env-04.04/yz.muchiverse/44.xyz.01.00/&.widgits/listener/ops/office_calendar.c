@@ -42,7 +42,7 @@ static void of_cat_open(void) {
     char p[PL + 32], file[PL] = "", dir[PL];
     snprintf(p, sizeof p, "%s/cat-last.txt", g_data); FILE *f = fopen(p, "r");
     if (f) { if (fgets(file, sizeof file, f)) file[strcspn(file, "\n")] = 0; fclose(f); }
-    if (file[0] != '/' || access(file, F_OK)) { snprintf(dir, sizeof dir, "%s/Desktop/p", getenv("HOME") ? getenv("HOME") : "."); of_calendar_open(dir); return; }
+    if (file[0] != '/' || access(file, F_OK)) { snprintf(dir, sizeof dir, "%s/Documents/temp", getenv("HOME") ? getenv("HOME") : "."); of_calendar_open(dir); return; }
     if (!access("/usr/bin/nautilus", X_OK)) { of_view("nautilus", "--select", file); return; }
     char *slash = strrchr(file, '/'); if (slash > file) *slash = 0;      /* no nautilus: open the folder */
     of_calendar_open(file);
