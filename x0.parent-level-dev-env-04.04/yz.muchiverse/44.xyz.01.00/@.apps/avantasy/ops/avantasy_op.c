@@ -22,7 +22,7 @@ enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
 typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty; char hirer[16]; } Deal;
 /* what every player shares */
 static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
-static int cur;
+static int cur, shared_world;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
     char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
@@ -117,6 +117,9 @@ static void pay_line(void) { int v = 0; for (int k = 0; k < nw; k++) if (is(&W[k
 static int watches(void) { int n = 0; for (int i = 0; i < nw; i++) n += is(&W[i], "PHASE"); return n; }
 static Row *phase_now(void) { int k = S.t % watches(); for (int i = 0; i < nw; i++) if (is(&W[i], "PHASE") && !k--) return &W[i]; return NULL; }
 static void land_dawn(int say);
+static void start(void);
+static int guards_of_others(void);
+static int rise(int say);
 static void deals_dawn(int say);
 static int away(void);
 static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); }
@@ -170,6 +173,7 @@ static void races(void) {
         for (int u = 0; u < nw; u++) if (is(&W[u], "UNIT") && !strcmp(W[u].a, W[i].a)) printf("  %s: %s (%s), %d to start\n", W[u].b, W[u].c, rank_of(&W[u])->b, atoi(W[u].g));
     }
 }
+#include "players.h"
 #include "levels.h"
 static Row *first_of_race(void) { for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT") && !strcmp(W[i].a, S.race->a) && atoi(rank_of(&W[i])->c) == 1) return &W[i]; return NULL; }
 #include "kingdom.h"
@@ -188,6 +192,7 @@ static void dump(void) {
 #include "factions.h"
 static void offer(const char *cmd, const char *arg, const char *label);
 #include "deals.h"
+#include "trade.h"
 static int fact(const char *k, int *out);
 static int holds(const char *k, const char *how, int n);
 /* one accepted command. say=0 while replaying. */
@@ -201,6 +206,7 @@ static int act(const char *cmd, const char *arg, int say) {
         return 0;
     }
     if (!S.race) { if (say) { puts("REFUSED choose a race first: race <id>"); races(); } return 3; }
+    if (!strcmp(cmd, "rise")) return rise(say);
     if (S.troops + coming() + away() <= 0) { if (say) puts("REFUSED your army is gone: the game is over. Type restart to begin again."); return 3; }
     if (!strcmp(cmd, "go")) {
         for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, W[S.room].a) && !strcmp(W[i].b, arg)) {
@@ -262,6 +268,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (beats(f->d, S.form)) his = his * rule("advantage_pct") / 100;
         Row *ph = phase_now(); mine = mine * atoi(ph->b) / 100; his = his * atoi(ph->c) / 100;
         if (S.unfed) mine = mine * rule("hungry_strike_pct") / 100;
+        guard += guards_of_others();
         if (guard > 90) guard = 90;
         his = his * (100 - guard) / 100;
         if (mine < 1) mine = 1;
@@ -278,7 +285,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (say && beats(S.form, f->d)) printf("EDGE your %s beats their %s: you strike harder\n", S.form, f->d);
         if (say && beats(f->d, S.form)) printf("DANGER their %s beats your %s: they strike harder (try form)\n", f->d, S.form);
         if (say) { printf("CLASH you strike %d, you lose %d. Yours %d, theirs %d\n", mine, before - S.troops, S.troops, S.foe[at]);
-            if (!S.troops) puts("DEFEAT your army is gone. The game is over: type restart to begin again (the old story is kept)."); else if (!S.foe[at]) printf("VICTORY %s is routed\n", f->b); }
+            if (!S.troops) puts("DEFEAT your army is gone. The game is over: type restart to begin again (the old story is kept); in a shared world type rise."); else if (!S.foe[at]) printf("VICTORY %s is routed\n", f->b); }
         pass(cmd, say);
         return 0;
     }
@@ -303,6 +310,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (!rc) { S.acts[k]++; if (cost > 0) S.spent[k] += cost; }
         return rc; }
     { int rc = deal_act(cmd, arg, say); if (rc >= 0) return rc; }
+    { int rc = trade_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = kingdom_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = faction_act(cmd, arg, say); if (rc >= 0) return rc; }
     if (say) puts("REFUSED unknown command");
@@ -314,7 +322,7 @@ static void split_line(char *ln, char **cmd, char **arg) { ln[strcspn(ln, "\r\n"
 typedef struct { char cmd[64], label[200]; } Choice;
 static Choice CH[64]; static int nch;
 static void offer(const char *cmd, const char *arg, const char *label) {
-    static __typeof__(S) keep; static __typeof__(G) shared; keep = S; shared = G; int rc = act(cmd, arg, 0); S = keep; G = shared;
+    static __typeof__(S) keep, others[MAXP]; static __typeof__(G) shared; keep = S; shared = G; memcpy(others, PS, sizeof PS); int was = cur; int rc = act(cmd, arg, 0); cur = was; S = keep; G = shared; memcpy(PS, others, sizeof PS);
     if (rc || nch >= 64) return;
     snprintf(CH[nch].cmd, sizeof CH[nch].cmd, "%s%s%s", cmd, *arg ? " " : "", arg); snprintf(CH[nch].label, sizeof CH[nch].label, "%.199s", label); nch++;
 }
@@ -393,9 +401,18 @@ static void show_map(const char *self, const char *world, const char *ledger) {
     int st = 0; if (p > 0) waitpid(p, &st, 0); if (p < 0 || !WIFEXITED(st) || WEXITSTATUS(st)) puts("(no map)");
 }
 static void start(void);
-static int load_ledger(const char *path) { memset(&G, 0, sizeof G); strcpy(G.name[0], "king"); G.players = 1; cur = 0; start(); FILE *l = fopen(path, "r"); char ln[200], *c, *a;
-    if (l) { while (fgets(ln, sizeof ln, l)) { char raw[200]; snprintf(raw, sizeof raw, "%s", ln); split_line(ln, &c, &a); if (!*c) continue;
-            if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", raw); fclose(l); return 4; } } fclose(l); } return 0; }
+/* A ledger whose rows start with "@name " is a shared world. There a row the rules refuse is counted and left out, so no player can wreck the world for the others. */
+static int load_ledger(const char *path) { memset(&G, 0, sizeof G); G.players = 0; cur = 0; FILE *l = fopen(path, "r"); char ln[200], *c, *a; int c1 = 0;
+    if (l) { while ((c1 = fgetc(l)) == '#' || c1 == '\n') if (c1 == '#') { if (!fgets(ln, sizeof ln, l)) break; } if (c1 != EOF) ungetc(c1, l); }
+    const char *me = getenv("AVANTASY_PLAYER"); shared_world = c1 == '@' || (me && *me);
+    if (!shared_world) { G.players = 1; strcpy(G.name[0], "king"); start(); } else start();
+    if (l) { while (fgets(ln, sizeof ln, l)) { char raw[200]; snprintf(raw, sizeof raw, "%s", ln); split_line(ln, &c, &a); if (!*c || *c == '#') continue;
+            if (shared_world) { if (*c != '@' || join(c + 1) < 0) { G.ignored++; continue; } switch_to(join(c + 1)); char *cmd; split_line(a, &cmd, &a); c = cmd;
+                static __typeof__(S) keep, others[MAXP]; static __typeof__(G) both; keep = S; both = G; memcpy(others, PS, sizeof PS); int was = cur;
+                if (act(c, a, 0)) { S = keep; G = both; cur = was; memcpy(PS, others, sizeof PS); G.ignored++; } else share_world(); }
+            else if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", raw); fclose(l); return 4; } } fclose(l); }
+    if (shared_world && me && *me) { int j = join(me); if (j < 0) { fprintf(stderr, "bad player name, or the world is full (%d players)\n", MAXP); return 2; } switch_to(j); }
+    return 0; }
 /* SCRIPTS. A script is a PAL file run by the house prisc VM; each line `exec king <command...>` is one typed command under the same rules.
  * `run <script>` puts a `king` link beside the script, runs prisc and prints one row per line that ran: OK|line|command, SKIP|line|command (a `when` that was not so),
  * REFUSED|line|command|why. The first refusal stops the script: nothing after it is done. */
@@ -442,6 +459,9 @@ static void officers_act(const char *self, const char *world, const char *ledger
 static int perform(const char *self, const char *world, const char *ledger, const char *cmd, const char *arg) {
     if (*cmd && strspn(cmd, "0123456789") == strlen(cmd)) { choices(); int k = atoi(cmd); if (k < 1 || k > nch) { printf("There is no choice %s. Choose 1 to %d.\n", cmd, nch); return 3; }
         static char c[64]; snprintf(c, sizeof c, "%s", CH[k-1].cmd); char *sp = strchr(c, ' '); if (sp) *sp++ = 0; printf("> %s%s%s\n", c, sp ? " " : "", sp ? sp : ""); cmd = c; arg = sp ? sp : ""; }
+    if (shared_world && (!strcmp(cmd, "restart") || !strcmp(cmd, "run") || !strcmp(cmd, "orders"))) { puts("REFUSED that is not done in a shared world"); return 3; }
+    if (S.race && !strcmp(cmd, "who")) { who_show(); return 0; }
+    if (S.race && !strcmp(cmd, "offers")) { offers_show(); return 0; }
     if (!strcmp(cmd, "restart")) { char old[4200]; if (access(ledger, F_OK)) { puts("There is no story to set aside yet."); return 3; }
         if (S.race && S.troops + coming() + away() > 0 && strcmp(arg, "yes")) { puts("REFUSED your army still stands: type restart yes to set this story aside"); return 3; }
         int n = 1; do snprintf(old, sizeof old, "%s.%d", ledger, n++); while (!access(old, F_OK)); if (rename(ledger, old)) { perror(old); return 2; }
@@ -470,7 +490,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (rc == 9) { puts("SKIP the condition is not so"); return 9; }
     if (!rc) { FILE *l = fopen(ledger, "ab+"); if (!l) { perror(ledger); return 2; }
         if (!fseek(l, -1, SEEK_END) && fgetc(l) != '\n') { fseek(l, 0, SEEK_END); fputc('\n', l); }   /* a row without a newline must not swallow this one */
-        fseek(l, 0, SEEK_END); fprintf(l, "%s%s%s\n", cmd, *arg ? " " : "", arg); if (fclose(l)) return 2; }
+        fseek(l, 0, SEEK_END); if (shared_world) fprintf(l, "@%s ", G.name[cur]); fprintf(l, "%s%s%s\n", cmd, *arg ? " " : "", arg); if (fclose(l)) return 2; }
     return rc;
 }
 /* play: the room as a map, the officer's question, numbered choices and hints; read a line; repeat */
@@ -522,6 +542,7 @@ int main(int argc, char **argv) {
     if (!kinds) { fprintf(stderr, "bad world data: no RACE\n"); return 2; }
     for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT") && (!uniform_of(&W[i]) || !kit_row(0))) { fprintf(stderr, "no uniform for %s %s\n", W[i].a, W[i].d); return 2; }
     { int rc = load_ledger(argv[2]); if (rc) return rc; }
+    if (!strcmp(argv[3], "play") && shared_world) { puts("REFUSED play mode is for one story: give one command at a time"); return 3; }
     if (!strcmp(argv[3], "play")) return play(argv[0], argv[1], argv[2], argc > 4 ? argv[4] : NULL);
     char joined[128] = ""; for (int i = 4; i < argc; i++) snprintf(joined + strlen(joined), sizeof joined - strlen(joined), "%s%s", i > 4 ? " " : "", argv[i]);
     const char *cmd = argv[3], *arg = joined;

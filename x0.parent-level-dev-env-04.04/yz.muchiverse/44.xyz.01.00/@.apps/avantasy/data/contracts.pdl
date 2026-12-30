@@ -31,3 +31,17 @@ HELP | forsake | forsake <contract> | refuse the call; no pay and lost favour
 HELP | collect | collect <contract> | send for a debt, once a day
 HELP | forgive | forgive <contract> | let a debt go and gain favour
 HELP | press | press <contract> | take the debt with your army
+# between players
+RULE | player_call_pct | 30
+RULE | player_guard_pct | 10
+RULE | player_guard_cap | 20
+HELP | who | who | the players of this world
+HELP | offers | offers | what is offered, running and owed between players
+HELP | hire_out | hire_out <player> <soldiers> <gold> <days> | offer your soldiers as their guards
+HELP | lease_to | lease_to <player> <land> <gold> <days> | offer your land to them
+HELP | sell_title | sell_title <player> <land> <gold> | offer to sell a land title
+HELP | barter | barter <player> <good> <how many> <gold> | offer goods for gold
+HELP | accept | accept <contract> | take an offer made to you
+HELP | decline | decline <contract> | turn an offer down, or withdraw yours
+HELP | pay | pay <contract> <gold> | pay what you owe another player
+HELP | rise | rise | in a shared world, begin again after your army is gone

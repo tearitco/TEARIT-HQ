@@ -35,3 +35,11 @@ VERB | forsake | yes | ui | forsake.pick | refuse a call to defend
 VERB | collect | yes | ui | collect.pick | send for a debt
 VERB | forgive | yes | ui | forgive.pick | let a debt go
 VERB | press | yes | ui | press.pick | take a debt by force of arms
+VERB | hire_out | yes | ui | hire_out.pick | offer your soldiers as their guards
+VERB | lease_to | yes | ui | lease_to.pick | offer your land to them
+VERB | sell_title | yes | ui | sell_title.pick | offer to sell a land title
+VERB | barter | yes | ui | barter.pick | offer goods for gold
+VERB | accept | yes | ui | accept.pick | take an offer made to you
+VERB | decline | yes | ui | decline.pick | turn an offer down, or withdraw yours
+VERB | pay | yes | ui | pay.pick | pay what you owe another player
+VERB | rise | yes | ui | rise.pick | in a shared world, begin again after your army is gone

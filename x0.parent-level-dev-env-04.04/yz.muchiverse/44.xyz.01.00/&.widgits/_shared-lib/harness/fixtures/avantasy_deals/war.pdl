@@ -1,0 +1,3 @@
+# between players: a call every day
+RULE | player_call_pct | 100
+INCLUDE | world.pdl

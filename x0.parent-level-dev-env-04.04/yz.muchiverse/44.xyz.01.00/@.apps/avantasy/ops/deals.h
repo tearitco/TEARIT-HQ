@@ -6,10 +6,11 @@ static int roll(const char *tag, int deal) {
     unsigned h = 2166136261u; for (const char *p = t; *p; p++) { h ^= (unsigned char)*p; h *= 16777619u; } h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; return (int)(h % 100); }
 static Row *nth_row(int i) { return &W[i]; }
 static int standing_with(const char *faction) { Row *f = find("FACTION", faction); return f ? S.stand[fac_no(f)] : 0; }
-static const char *hirer_name(const Deal *d) { Row *f = find("FACTION", d->hirer); return f ? f->b : d->hirer; }
+static const char *hirer_name(const Deal *d) { if (d->buyer >= 0) return G.name[d->buyer]; Row *f = find("FACTION", d->hirer); return f ? f->b : d->hirer; }
 static const char *deal_what(const Deal *d) { static char t[2][200]; static int k; k = !k; Row *r = nth_row(d->row);
-    if (d->kind == LEASE) snprintf(t[k], sizeof t[k], "lease of %.60s", r->b); else snprintf(t[k], sizeof t[k], "%d guards for %.80s", d->soldiers, r->g); return t[k]; }
-static Deal *new_deal(void) { for (int i = 0; i < DEALS; i++) if (!G.deal[i].state || G.deal[i].state == CLOSED) { memset(&G.deal[i], 0, sizeof G.deal[i]); return &G.deal[i]; } return NULL; }
+    if (d->kind == LEASE) snprintf(t[k], sizeof t[k], "lease of %.60s", r->b); else snprintf(t[k], sizeof t[k], "%d guards for %.80s", d->soldiers, d->buyer >= 0 ? G.name[d->buyer] : r->g); return t[k]; }
+/* numbers are not reused while there is room, so "c2" keeps meaning the same contract */
+static Deal *new_deal(void) { for (int pass = 0; pass < 2; pass++) for (int i = 0; i < DEALS; i++) if (!G.deal[i].state || (pass && G.deal[i].state == CLOSED)) { memset(&G.deal[i], 0, sizeof G.deal[i]); G.deal[i].buyer = -1; return &G.deal[i]; } return NULL; }
 static int deal_no(const Deal *d) { return (int)(d - G.deal) + 1; }
 static Deal *deal_of(const char *id) { if (*id != 'c') return NULL; int n = atoi(id + 1); return n >= 1 && n <= DEALS && G.deal[n-1].state ? &G.deal[n-1] : NULL; }
 static int busy(int row) { for (int i = 0; i < DEALS; i++) if ((G.deal[i].state == ACTIVE || G.deal[i].state == OFFERED) && G.deal[i].row == row && G.deal[i].owner == cur) return 1; return 0; }
@@ -18,8 +19,10 @@ static void stand_down(Deal *d) { if (d->kind == GUARD && d->soldiers > 0) { S.n
 static void break_faith(Deal *d, int say) {
     stand_down(d); d->state = CLOSED; d->called = 0; S.broken++;
     if (*d->hirer) favour(d->hirer, rule("broke_favour"), 0);
-    if (say) printf("BROKE FAITH c%d: you did not come. No pay, and %s remember it (standing %d)\n", deal_no(d), *d->hirer ? hirer_name(d) : "all who hear", standing_with(d->hirer)); }
+    if (say && d->buyer >= 0) printf("BROKE FAITH c%d: you did not come. No pay, and %s will tell it\n", deal_no(d), hirer_name(d));
+    else if (say) printf("BROKE FAITH c%d: you did not come. No pay, and %s remember it (standing %d)\n", deal_no(d), hirer_name(d), standing_with(d->hirer)); }
 static void settle(Deal *d, int say) {
+    if (d->buyer >= 0) { stand_down(d); d->state = OWED; d->due = d->pay; if (say) printf("TERM OVER c%d: %s owes you %d gold\n", deal_no(d), G.name[d->buyer], d->due); return; }
     int no_d = deal_no(d), st = standing_with(d->hirer); Row *h = find("HIRER", d->hirer); if (!h) { fprintf(stderr, "no HIRER %s\n", d->hirer); exit(2); }
     int never = atoi(h->b) - st / 2, part = atoi(h->c), late = atoi(h->d), r = roll("pay", no_d - 1); if (never < 0) never = 0;
     stand_down(d);
@@ -37,10 +40,12 @@ static void deals_dawn(int say) {
 static void deals_show(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "JOB")) printf("JOB %s: %s for %s: %s soldiers, %s days, %s gold, %s%% danger a day%s\n", W[i].a, W[i].g, W[i].b, W[i].d, W[i].e, W[i].f, W[i].h, busy(i) ? " [taken]" : "");
     for (int i = 0; i < nw; i++) if (is(&W[i], "LAND")) printf("LAND %s: %s. Title %s gold%s. Leased to %s: %s days, %s gold, %s%% danger a day\n", W[i].a, W[i].b, W[i].c, S.title[i] ? " (yours)" : "", W[i].d, W[i].e, W[i].f, W[i].g);
-    for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (!d->state || d->state == CLOSED || d->owner != cur) continue;
+    for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (!d->state || d->state == CLOSED || d->state == OFFERED || d->owner != cur) continue;
         if (d->state == ACTIVE) printf("DEAL c%d: %s, %d days left, %d gold%s\n", i + 1, deal_what(d), d->days, d->pay, d->called ? ", CALLED TO DEFEND" : "");
         else printf("DEBT c%d: %s owe %d gold for the %s%s\n", i + 1, hirer_name(d), d->due, deal_what(d), d->late ? " (promised late)" : ""); } }
 /* returns -1 when the command is not one of these */
+static int player_debt(Deal *d, char how, int say);
+static int title_elsewhere(int row);
 static int deal_act(const char *cmd, const char *arg, int say) {
     char a[64] = ""; sscanf(arg, "%63s", a);
     if (!strcmp(cmd, "rent")) { Row *j = find("JOB", a); if (!j) return no(say, "no such job (type jobs to see them)"); int row = (int)(j - W), n = atoi(j->d);
@@ -53,6 +58,7 @@ static int deal_act(const char *cmd, const char *arg, int say) {
         return 0; }
     if (!strcmp(cmd, "claim")) { Row *l = find("LAND", a); if (!l) return no(say, "no such land (type jobs to see it)"); int row = (int)(l - W);
         if (S.title[row]) return no(say, "the title is already yours");
+        if (title_elsewhere(row)) return no(say, "another player holds that title: buy it from them");
         if (S.gold < atoi(l->c)) return no(say, "not enough gold");
         S.gold -= atoi(l->c); S.title[row] = 1; if (say) printf("TITLE %s is yours for %s gold\n", l->b, l->c); return 0; }
     if (!strcmp(cmd, "lease")) { Row *l = find("LAND", a); if (!l) return no(say, "no such land (type jobs to see it)"); int row = (int)(l - W);
@@ -66,10 +72,13 @@ static int deal_act(const char *cmd, const char *arg, int say) {
         if (d->kind == GUARD) { int lost = (d->soldiers * rule("defend_loss_pct") + 99) / 100; d->soldiers -= lost; if (say) printf("ANSWERED c%d: your guards hold, %d of them fall", deal_no(d), lost); }
         else { if (S.troops < rule("land_defend_troops")) { if (say) printf("REFUSED defending your land takes %d soldiers at home\n", rule("land_defend_troops")); return 3; }
             int before = S.troops; suffer(rule("land_defend_blow"), 0); count(); if (say) printf("ANSWERED c%d: you march to your land and hold it, %d fall", deal_no(d), before - S.troops); }
-        d->called = 0; S.kept++; favour(d->hirer, rule("answer_favour"), 0); if (say) printf(". Standing with %s %d\n", hirer_name(d), standing_with(d->hirer)); return 0; }
+        d->called = 0; S.kept++;
+        if (d->buyer >= 0) { if (say) puts("."); return 0; }
+        favour(d->hirer, rule("answer_favour"), 0); if (say) printf(". Standing with %s %d\n", hirer_name(d), standing_with(d->hirer)); return 0; }
     if (!strcmp(cmd, "forsake")) { Deal *d = deal_of(a); if (!d || d->owner != cur || !d->called) return no(say, "no one is calling on that contract"); break_faith(d, say); return 0; }
     if (!strcmp(cmd, "collect") || !strcmp(cmd, "forgive") || !strcmp(cmd, "press")) { Deal *d = deal_of(a);
         if (!d || d->owner != cur || d->state != OWED) return no(say, "no one owes you on that contract");
+        if (d->buyer >= 0) return player_debt(d, *cmd, say);
         if (*cmd == 'f') { d->state = CLOSED; favour(d->hirer, rule("forgive_favour"), 0); if (say) printf("FORGIVEN c%d: %d gold. Standing with %s %d\n", deal_no(d), d->due, hirer_name(d), standing_with(d->hirer)); return 0; }
         if (d->late > 0) return no(say, "they have asked for days: wait them out, or forgive");
         if (*cmd == 'c') { int day = S.t / watches() + 1; if (d->tried == day) return no(say, "you have already sent to them today"); d->tried = day;
@@ -85,7 +94,7 @@ static int deal_act(const char *cmd, const char *arg, int say) {
     return -1;
 }
 static void deal_choices(void) { char t[300];
-    for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (!d->state || d->state == CLOSED) continue; char id[8]; snprintf(id, sizeof id, "c%d", i + 1);
+    for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (!d->state || d->state == CLOSED || d->state == OFFERED || d->owner != cur) continue; char id[8]; snprintf(id, sizeof id, "c%d", i + 1);
         if (d->called) { snprintf(t, sizeof t, "Answer the call: %.80s", deal_what(d)); offer("answer", id, t); snprintf(t, sizeof t, "Forsake it: %.80s", deal_what(d)); offer("forsake", id, t); }
         if (d->state == OWED) { snprintf(t, sizeof t, "Collect %d gold owed (%s)", d->due, id); offer("collect", id, t); snprintf(t, sizeof t, "Forgive the debt (%s)", id); offer("forgive", id, t); snprintf(t, sizeof t, "Press for it with your army (%s)", id); offer("press", id, t); } }
     for (int i = 0; i < nw; i++) if (is(&W[i], "JOB") && !strcmp(W[S.room].a, "lamphall")) { snprintf(t, sizeof t, "Rent %s guards to %.60s (%s gold)", W[i].d, W[i].g, W[i].f); offer("rent", W[i].a, t); }
