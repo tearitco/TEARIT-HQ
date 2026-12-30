@@ -331,6 +331,7 @@ ENV | AVANTASY_PLAYER | alice
 RUN | ./a.bin | z.pdl | z.txt | followers
 EXPECT_OUT | Mara the reaper, loyalty 60 | and-kept-by-their-owner
 # the Grey House's first soldier is one named person: families cannot be poured into them
+ENV | AVANTASY_PLAYER |
 WRITE | ae.txt | race greyhouse\ngo east\nbuyland meadow\nsettle 3\ndeclare reeve yes\n
 RUN | ./a.bin | w.pdl | ae.txt | callup | 2
 EXPECT_OUT | these soldiers are named persons | NEGATIVE-no-levy-into-a-named-soldier
