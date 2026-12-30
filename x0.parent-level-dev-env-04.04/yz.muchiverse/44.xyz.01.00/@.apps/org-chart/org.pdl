@@ -22,7 +22,7 @@ STYLE | q | @q0 | - | plain | below | no | slave
 STYLE | dbot | ../org/dbot | - | plain | below | no | slave
 # Selah's whole division is the C.I.A. - the Centroid Intelligence Agency (JB 2026-12-29: fun, clever, Tear-it co related; named for Centroid University). Motto: "Admit nothing. Confirm everything."
 # Princess Selah's team: Selah stands left of the Boss, as Luna stands right.
-STYLE | selah | dir_characters/People3/174 | - | plain | side-left | yes | master
+STYLE | selah | dir_characters/People3/174 | - | plain | below | yes | master
 STYLE | selah-general | dir_characters/People3/177 | - | plain | below | yes | master
 STYLE | cat | dir_characters/Nature/148 | - | plain | roam | yes | ai
 # 2026-12-29 (JB): a pet employee run by a state machine; role ai = runs by itself
