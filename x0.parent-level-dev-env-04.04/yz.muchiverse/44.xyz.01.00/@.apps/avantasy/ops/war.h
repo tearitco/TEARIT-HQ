@@ -42,6 +42,7 @@ static int war_act(const char *cmd, const char *a, const char *b, int say) {
     if (!strcmp(cmd, "callup")) { int n = *a ? atoi(a) : 0; Row *u = first_of_race(); if (!S.arc.war) return no(say, "you call families to arms only in war");
         if (n < 1 || n > S.arc.families || !u) return no(say, "not so many families to call");
         int men = n * rule("callup_men"); if (S.troops + coming() + away() + men > command_cap()) return no(say, "the King cannot command so many yet");
+        if (S.n[u - W] + S.pend[u - W] + men > atoi(u->j)) { if (say) printf("REFUSED %s cannot take so many: these soldiers are named persons or at their limit\n", u->c); return 3; }
         S.arc.families -= n; S.arc.levied += men; S.n[u - W] += men; count(); if (say) printf("CALLED %d families: %d men join the %s\n", n, men, u->c);
         return 0; }
     if (!strcmp(cmd, "siege")) { Row *e = enemy_at_war(); if (!e) return no(say, "you are at war with no one");
