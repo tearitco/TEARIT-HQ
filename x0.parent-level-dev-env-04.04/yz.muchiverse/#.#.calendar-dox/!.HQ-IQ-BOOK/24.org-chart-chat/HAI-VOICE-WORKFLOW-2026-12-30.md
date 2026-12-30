@@ -23,3 +23,6 @@ Name, never number (`relay_drive press label:`). Known gap: it takes the first p
 
 ## Mistakes to not repeat
 Paused living loops; hand-set busy lights; repeated a claim without checking ("stray brackets"); started a build on a loaded laptop (guard closed JB's Chrome).
+
+## Who writes the code (JB 2026-12-30)
+Free workers first. If they fail, a Haiku subagent. Only if both fail, the Boss. The job runner `oc_job_op` falls back to Haiku by itself and judges it with the same script. Make a reusable tool, not a one-off.

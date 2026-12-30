@@ -6,6 +6,8 @@
  *   INPUT  | path relative to the house (a copy lands in the scratch folder under its base name; never xyzfs/users, .git, '..' or an absolute path)
  *   JUDGE  | shell command run in the scratch folder (env HOUSE, SCRATCH, OUT); exit 0 = accept (a compile line, a harness case)
  *   WORKER | command template, default: timeout {timeout} nice -n 15 opencode run -m {model} --dir {dir} "Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory."   (placeholders {model} {dir} {out} {timeout}; a test uses a stub)
+ * FALLBACK (JB 2026-12-30: "have a subagent haiku write them when one fails, always"): after the last listed model fails, one more try with Haiku (model name "haiku" in the output and JOBROW). It may only Read and Write in the
+ *   scratch folder; the same JUDGE decides. Env OC_JOB_FALLBACK: a command template replaces the default ({dir} {out} {timeout}), "off" disables it (tests).
  * Output lines: PERCENT 25 task written | PERCENT 50 model <m> | PERCENT 75 output exists | PERCENT 100 judged ok | ACCEPTED <path> model=<m> | MODEL_FAILED <m> <why> | FAILED all models, scratch=<dir>.
  * Safety: ONE job at a time (flock /tmp/oc_job.lock), niced worker, scratch under /tmp/ocjob_XXXXXX, the live repo is never given to the worker, a path or name containing a single quote is refused.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o ops/+x/oc_job_op.+x ops/oc_job_op.c */
@@ -72,8 +74,11 @@ int main(int argc, char **argv) {
     for (int i = 0; i < ninp; i++) { snprintf(c, sizeof c, "cp '%s/%s' '%s/'", house, inp[i], sc); if (system(c)) { fprintf(stderr, "oc_job_op: input missing %s\n", inp[i]); return 2; } }
     printf("PERCENT 25 task written in %s\n", sc); fflush(stdout);
     char ml[900]; snprintf(ml, sizeof ml, "%s", models); char outp[600]; snprintf(outp, sizeof outp, "%s/%s", sc, outf);
+    const char *fb = getenv("OC_JOB_FALLBACK"); if (!fb || !fb[0]) fb = "timeout {timeout} nice -n 15 claude -p \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" --model haiku --setting-sources \"\" --strict-mcp-config --tools \"Read,Write\" --permission-mode acceptEdits </dev/null";
+    if (strcmp(fb, "off")) { size_t l = strlen(ml); snprintf(ml + l, sizeof ml - l, ",haiku:fallback"); }
     for (char *m = strtok(ml, ","); m; m = strtok(NULL, ",")) { char w[2600], cmd[3200]; trim(m); if (strchr(m, '\'')) continue;
-        printf("PERCENT 50 model %s\n", m); fflush(stdout); unlink(outp); subst(w, sizeof w, worker, m, sc);
+        const char *tpl = worker; if (!strcmp(m, "haiku:fallback")) { tpl = fb; m = "haiku"; }
+        printf("PERCENT 50 model %s\n", m); fflush(stdout); unlink(outp); subst(w, sizeof w, tpl, m, sc);
         snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%d.log 2>&1", sc, w, ++attempt); struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0); int wr = system(cmd); (void)wr; clock_gettime(CLOCK_MONOTONIC, &t1); long sec = (long)(t1.tv_sec - t0.tv_sec); if (sec < 0) sec = 0;
         struct stat st; if (stat(outp, &st) || st.st_size == 0) { printf("MODEL_FAILED %s no output\n", m); jobrow(m, sec, "no_output"); continue; }
         printf("PERCENT 75 output exists (%lld bytes)\n", (long long)st.st_size); fflush(stdout);

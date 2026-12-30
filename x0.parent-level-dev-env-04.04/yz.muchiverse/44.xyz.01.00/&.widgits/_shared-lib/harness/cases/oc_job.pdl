@@ -2,6 +2,8 @@
 RESULTS | ../results/oc_job.txt
 CASE    | job
 SCRATCH |
+# the older steps test the free list alone
+ENV | OC_JOB_FALLBACK | off
 MKDIR | h
 MKDIR | h/work
 WRITE | h/work/task.txt | make the file\n
@@ -25,4 +27,14 @@ RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | unsafe.pdl | plan | $T/
 EXPECT_EXIT | 2 | dotdot-task-refused
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | unsafe2.pdl | plan | $T/h
 EXPECT_EXIT | 2 | user-data-input-refused
+# FALLBACK (JB 2026-12-30): every listed model fails, then Haiku gets one try, judged the same way (a stub stands in for it here)
+WRITE | fb.pdl | JOB \p demo \p bad,wrong \p 20 \p work/task.txt \p result.txt\nJUDGE \p grep -q GOOD result.txt\nWORKER \p sh -c 'case {model} in wrong) echo NO > {dir}/{out};; esac'\n
+ENV | OC_JOB_FALLBACK | sh -c 'echo GOOD > {dir}/{out}'
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | fb.pdl | run | $T/h
+EXPECT_EXIT | 0 | haiku-rescues-the-job
+EXPECT_OUT | model=haiku | and-is-named
+ENV | OC_JOB_FALLBACK | sh -c 'echo NO > {dir}/{out}'
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | fb.pdl | run | $T/h
+EXPECT_EXIT | 1 | NEGATIVE-a-bad-fallback-is-still-judged
+ENV | OC_JOB_FALLBACK | off
 CLEAN |
