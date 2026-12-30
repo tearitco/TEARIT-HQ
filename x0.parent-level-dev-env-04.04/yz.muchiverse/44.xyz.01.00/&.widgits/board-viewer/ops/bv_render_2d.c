@@ -821,7 +821,9 @@ static void write_atomic(const char *path, const void *data, size_t len) {
     if (!f) return;
     if (fwrite(data, 1, len, f) != len) { fclose(f); remove(tmp); return; }
     fclose(f);
-    remove(path);
+#ifdef _WIN32
+    remove(path);      /* only Windows cannot rename over a file. Elsewhere this left a moment with NO picture, and the window showed its old 3D one: the one-frame 3D flash of a 2D board (owner, 2026-12-28; missing in 220 of 82,619 looks) */
+#endif
     if (rename(tmp, path) != 0) {
         FILE *o = host_fopen(path, "wb");
         if (o) { fwrite(data, 1, len, o); fclose(o); }
@@ -951,11 +953,18 @@ static void draw_map_events(unsigned char *px, int W, int H,
                 char *sl = strrchr(dirn, '/');
                 if (!sl) break;
                 *sl = 0;
-                snprintf(sheet, sizeof(sheet),
-                         "%s/#.NNEST_ASSETS/tsots-characters/%s.png", dirn, name);
-                if (load_rgba_png(sheet, &sheets[ns].px, &sheets[ns].w, &sheets[ns].h)) {
-                    snprintf(sheets[ns].name, sizeof(sheets[ns].name), "%s", name);
-                    si = ns++;
+                const char *roots[] = {
+                    "%s/#.NNEST_ASSETS/tsots-characters/%s.png",
+                    "%s/#.NNEST_ASSETS/rmmv-www-img/characters/%s.png",
+                    "%s/#.NNEST_ASSETS/generator-hq/good/characters/%s.png",
+                    NULL
+                };
+                for (int ri = 0; roots[ri] && si < 0; ri++) {
+                    snprintf(sheet, sizeof(sheet), roots[ri], dirn, name);
+                    if (load_rgba_png(sheet, &sheets[ns].px, &sheets[ns].w, &sheets[ns].h)) {
+                        snprintf(sheets[ns].name, sizeof(sheets[ns].name), "%s", name);
+                        si = ns++;
+                    }
                 }
             }
         }
@@ -1259,6 +1268,25 @@ static int p2d_xelector_to(int cx, int cy) {
     snprintf(v, sizeof v, "%d", cx); p2d_kv_set(sp, "selector_x", v); snprintf(v, sizeof v, "%d", cy); p2d_kv_set(sp, "selector_y", v);
     return 1;
 }
+/* A canvas click in the flat view publishes pieces/display/pick.txt the way the 3D renderer does (sel_x/y/z, kind, id, template, glyph, asset_hex) plus button, canvas_x/y and a click stamp (ms), so a game driver can answer it: highlight an entity, open an in-canvas context menu (2026-12-28). The entity is the desk events.txt row on the clicked page cell. The mouse BUTTON is read from the last `CANVAS_CLICK: <button> ...` line of the per-pid relay log the shared renderer appends (<house>/#.desktop/entity_menu_history/<window pid>.txt, pid from <window>/board/module_parent.pid). STOPGAP, remove when the shared renderer publishes the button in canvas_click.txt. */
+static void p2d_pick_publish(int bx, int by, int ccx, int ccy) {
+    if (!focused_root[0]) return;
+    int button = 1; char pp[PATH_BUF]; FILE *f; long wp = 0;
+    snprintf(pp, sizeof(pp), "%s/board/module_parent.pid", focused_root); f = host_fopen(pp, "r"); if (f) { if (fscanf(f, "%ld", &wp) != 1) wp = 0; fclose(f); }
+    if (wp <= 0) { snprintf(pp, sizeof(pp), "%s/../board/module_parent.pid", focused_root); f = host_fopen(pp, "r"); if (f) { if (fscanf(f, "%ld", &wp) != 1) wp = 0; fclose(f); } }   /* the base editor window keeps its pid file in the app's own board folder */
+    if (wp > 0) { snprintf(pp, sizeof(pp), "%s/#.desktop/entity_menu_history/%ld.txt", house_root, wp); f = host_fopen(pp, "r");
+        if (f) { char tail[1024]; fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, n > 1000 ? n - 1000 : 0, SEEK_SET); size_t r = fread(tail, 1, sizeof(tail) - 1, f); tail[r] = 0; fclose(f);
+            char *q = NULL, *s = tail; while ((s = strstr(s, "CANVAS_CLICK: ")) != NULL) { q = s; s += 14; } int bt = 0; if (q && sscanf(q + 14, "%d", &bt) == 1 && bt > 0) button = bt; } }
+    char kind[16] = "air", id[64] = "", dd2[PATH_BUF];
+    if (desk_dir(dd2, sizeof(dd2))) { char ep[PATH_BUF], el[256]; snprintf(ep, sizeof(ep), "%s/events.txt", dd2); FILE *ef = host_fopen(ep, "r");
+        while (ef && fgets(el, sizeof(el), ef)) { int ex, ey, er, eg, eb; char en[64]; if (sscanf(el, "%d %d %d %d %d %63s", &ex, &ey, &er, &eg, &eb, en) == 6 && ex == bx && ey == by && en[0] != '!') { snprintf(id, sizeof(id), "%s", en); snprintf(kind, sizeof(kind), "token"); break; } }
+        if (ef) fclose(ef); }
+    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
+    char path[PATH_BUF], tmp[PATH_BUF + 8]; snprintf(path, sizeof(path), "%s/pieces/display/pick.txt", focused_root); snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    FILE *w = host_fopen(tmp, "w"); if (!w) return;
+    fprintf(w, "sel_x=%d\nsel_y=%d\nsel_z=0\nkind=%s\nid=%s\ntemplate=\nglyph=\nasset_hex=\nbutton=%d\ncanvas_x=%d\ncanvas_y=%d\nclick=%lld\n", bx, by, kind, id, button, ccx, ccy, (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+    fclose(w); rename(tmp, path);
+}
 
 /* MINIMAP in 2D (owner 2026-10-27: "there should be a minimap in 2d if the map is bigger than the view"): the whole scene at a few pixels per cell in the top-right corner - the page as its own picture, every piece as its average colour, the
  * visible part as a yellow outline, the followed cell (xelector) as a red dot. Drawn only when part of the scene is outside the view. view.pdl `VIEW | view_2d_minimap | 0` turns it off. (vx0,vy0,vx1,vy1) = the visible rectangle in cells. */
@@ -1298,6 +1326,7 @@ static const unsigned char p2d_font[][7] = {
     {0x00,0x00,0x0D,0x13,0x13,0x0D,0x01}, {0x00,0x00,0x11,0x11,0x11,0x13,0x0D},
     {0x00,0x00,0x0E,0x11,0x11,0x11,0x0E}, {0x00,0x00,0x16,0x19,0x11,0x11,0x11},
     {0x01,0x01,0x0D,0x13,0x11,0x13,0x0D}, {0x06,0x09,0x08,0x1C,0x08,0x08,0x08},
+    {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}, {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F},   /* r e (22, 23), drawn as capitals R E like the existing c is a capital C: the F9 recording marker "rec" */
 };
 static int p2d_font_i(char ch) {
     if (ch >= '0' && ch <= '9') return ch - '0';
@@ -1305,6 +1334,7 @@ static int p2d_font_i(char ch) {
     if (ch == 'v') return 13; if (ch == 'a') return 14; if (ch == 'c') return 15;
     if (ch == 'q') return 16; if (ch == 'u') return 17; if (ch == 'o') return 18;
     if (ch == 'n') return 19; if (ch == 'd') return 20; if (ch == 'f') return 21;
+    if (ch == 'r') return 22; if (ch == 'e') return 23;
     return -1;
 }
 static void p2d_hud_line(unsigned char *px, int W, int H, int x, int y, const char *s) {
@@ -1401,15 +1431,100 @@ static int p2d_sheet_exists(const char *dd, const char *name) {
     }
     return 0;
 }
+/* 2026-12-27 (owner: Tmojis must show in the flat editor view): a desk that carries the marker file sprites2d.txt draws its events.txt rows
+ * that name a real charset sheet as sprites (one cell tall, feet on the cell bottom) over a base in the row's own r g b (the team colour).
+ * Opt-in per desk, so every desk that drew nothing for these rows before still draws nothing. Same frame choice as draw_map_events(). */
+typedef struct { char name[64]; unsigned char *px; int w, h; } P2Sh;
+static int p2d_sprites_wanted(const char *dd) { char p[PATH_BUF]; struct stat st; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); return stat(p, &st) == 0; }
+/* sprites2d.txt may carry one line `rig_sheet=<charset name>`: the sheet a `rig:<name>` row is drawn with (2026-12-28: a possessable token must have its OWN name, so the row name can no longer be the sheet name). */
+static void p2d_rig_sheet(const char *dd, char *out, size_t cap) { char p[PATH_BUF], ln[160]; out[0] = 0; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); FILE *f = host_fopen(p, "r"); if (!f) return; while (fgets(ln, sizeof(ln), f)) if (!strncmp(ln, "rig_sheet=", 10)) { snprintf(out, cap, "%.*s", (int)strcspn(ln + 10, "\r\n"), ln + 10); break; } fclose(f); }
+/* TEAM SHEETS (2026-12-28, owner: forks of Tmojio with different sprites: fairies against mages, good against evil): sprites2d.txt may also carry `rig_sheet_blue=<charset>` and `rig_sheet_orange=<charset>`; a `rig:blue_...` row is then drawn with the first and a `rig:orange_...` row with the second, any other rig row with `rig_sheet`. Nothing set = the one `rig_sheet` as before. */
+static void p2d_rig_key(const char *dd, const char *key, char *out, size_t cap) { char p[PATH_BUF], ln[160]; out[0] = 0; snprintf(p, sizeof(p), "%s/sprites2d.txt", dd); FILE *f = host_fopen(p, "r"); if (!f) return; size_t kl = strlen(key); while (fgets(ln, sizeof(ln), f)) if (!strncmp(ln, key, kl) && ln[kl] == '=') { snprintf(out, cap, "%.*s", (int)strcspn(ln + kl + 1, "\r\n"), ln + kl + 1); break; } fclose(f); }
+static unsigned char *p2d_sheet_px(const char *dd, const char *name, int *w, int *h) {
+    char dirn[PATH_BUF], sheet[PATH_BUF];
+    snprintf(dirn, sizeof(dirn), "%s/x", dd);
+    for (int up = 0; up < 16; up++) {
+        char *sl = strrchr(dirn, '/');
+        if (!sl) break;
+        *sl = 0;
+        snprintf(sheet, sizeof(sheet), "%s/#.NNEST_ASSETS/tsots-characters/%s.png", dirn, name);
+        unsigned char *spx = NULL; int sw = 0, sh = 0;
+        if (load_rgba_png(sheet, &spx, &sw, &sh)) { *w = sw; *h = sh; return spx; }
+    }
+    return NULL;
+}
+static void p2d_event_sprite(unsigned char *px, int W, int H, const P2Sh *s, int idx, int dir, int pat, int r, int g, int b, int x0, int y0, int cell) {
+    int bh = cell / 7 > 2 ? cell / 7 : 2;
+    for (int y = y0 + cell - bh; y < y0 + cell; y++) {
+        if (y < 0 || y >= H) continue;
+        for (int x = x0 + cell / 8; x < x0 + cell - cell / 8; x++) {
+            if (x < 0 || x >= W) continue;
+            unsigned char *d = px + ((size_t)y * W + x) * 4;
+            d[0] = (unsigned char)r; d[1] = (unsigned char)g; d[2] = (unsigned char)b; d[3] = 255;
+        }
+    }
+    int row = dir == 4 ? 1 : dir == 6 ? 2 : dir == 8 ? 3 : 0;
+    if (pat < 0) pat = 0;
+    if (pat > 2) pat = 2;
+    int pw, ph, sx, sy;
+    if (s->name[0] == '$') { pw = s->w / 3; ph = s->h / 4; sx = pat * pw; sy = row * ph; }
+    else {
+        pw = s->w / 12; ph = s->h / 8;
+        if (idx < 0) idx = 0;
+        if (idx > 7) idx = 7;
+        sx = ((idx % 4) * 3 + pat) * pw; sy = ((idx / 4) * 4 + row) * ph;
+    }
+    if (pw < 1 || ph < 1) return;
+    int dh = cell - bh / 2, dw = dh * pw / ph;
+    if (dw < 1) dw = 1;
+    blit_frame(px, W, H, x0 + (cell - dw) / 2, y0 + cell - bh / 2 - dh, dw, dh, s->px, s->w, s->h, sx, sy, pw, ph);
+}
+/* 1 when the open Move range belongs to a game TOKEN (move_range_entity.txt says entity=rig:...). The house range finder is drawn only when no painted map is shown, because it assumes a piece origin; a token's origin falls back to the xelector, which the game driver keeps on the token, so its range is drawn on a painted page too (2026-12-28, Tmojio Move). */
+static int p2d_range_token(const char *froot) { char p[PATH_BUF], l[128]; snprintf(p, sizeof(p), "%s/pieces/display/move_range_entity.txt", froot); FILE *f = host_fopen(p, "r"); int r = 0; if (f) { while (fgets(l, sizeof(l), f)) if (!strncmp(l, "entity=rig:", 11)) r = 1; fclose(f); } return r; }
+/* hilite.txt in the desk dir: a PROJECTION a game driver rewrites (like events.txt), rows `x y r g b a`, one translucent square with a solid 2 px edge per page cell, drawn UNDER the event sprites in the flat view (2026-12-28, tactics: the squares a Tmoji may hop to, the foes it may boop). STOPGAP beside the house move_range_matrix.txt, which needs a piece origin and is skipped on painted pages; remove when that range finder takes row tokens and painted pages. No file = nothing drawn. */
+static void p2d_hilite_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
+    if (cell < 1) return; char path[PATH_BUF], line[128]; snprintf(path, sizeof(path), "%s/hilite.txt", dd); FILE *f = host_fopen(path, "r"); if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        int hx, hy, r, g, b, a; if (sscanf(line, "%d %d %d %d %d %d", &hx, &hy, &r, &g, &b, &a) != 6) continue; if (a < 0) a = 0; if (a > 255) a = 255;
+        int x0 = (hx - ox) * cell, y0 = (hy - oy) * cell;
+        for (int y = y0; y < y0 + cell; y++) { if (y < 0 || y >= H) continue;
+            for (int x = x0; x < x0 + cell; x++) { if (x < 0 || x >= W) continue; unsigned char *d = px + ((size_t)y * W + x) * 4;
+                int edge = (x < x0 + 2 || x >= x0 + cell - 2 || y < y0 + 2 || y >= y0 + cell - 2), aa = edge ? 255 : a;
+                d[0] = (unsigned char)((d[0] * (255 - aa) + r * aa) / 255); d[1] = (unsigned char)((d[1] * (255 - aa) + g * aa) / 255); d[2] = (unsigned char)((d[2] * (255 - aa) + b * aa) / 255); } } }
+    fclose(f);
+}
+/* A STEP THAT SLIDES (2026-12-28, owner: "it should have a move animation"): a game driver may leave <desk>/slide.txt while one of its tokens walks: `token dx dy dir pat`, dx and dy in 1/1000 of a cell from the token's own row (its new square). The row's sprite is drawn that far off, facing dir, with walk frame pat. A projection like hilite.txt: the driver rewrites it per frame and removes it when the token arrives; the row in events.txt is already true. */
+typedef struct { char name[64]; int dx, dy, dir, pat; } P2Slide;
+static void p2d_slide(const char *dd, P2Slide *sl) {
+    char p[PATH_BUF]; snprintf(p, sizeof(p), "%s/slide.txt", dd); memset(sl, 0, sizeof *sl); FILE *f = host_fopen(p, "r"); if (!f) return;
+    if (fscanf(f, "%63s %d %d %d %d", sl->name, &sl->dx, &sl->dy, &sl->dir, &sl->pat) != 5) sl->name[0] = 0;
+    fclose(f);
+}
 static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
     if (cell < 1) return;
     char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/events.txt", dd);
     FILE *f = host_fopen(path, "r"); if (!f) return;
     char line[256];
+    int want_spr = p2d_sprites_wanted(dd);
+    char rsh[64] = "", rsb[64] = "", rso[64] = ""; if (want_spr) { p2d_rig_sheet(dd, rsh, sizeof rsh); p2d_rig_key(dd, "rig_sheet_blue", rsb, sizeof rsb); p2d_rig_key(dd, "rig_sheet_orange", rso, sizeof rso); }
+    P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs)); P2Slide sl; p2d_slide(dd, &sl);
     while (fgets(line, sizeof(line), f)) {
-        int ex, ey, r, g, b; char name[64];
-        if (sscanf(line, "%d %d %d %d %d %63s", &ex, &ey, &r, &g, &b, name) != 6) continue;
-        if (p2d_sheet_exists(dd, name)) continue;
+        int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1, mx = 0, my = 0; char name[64];
+        if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
+        if (sl.name[0] && !strcmp(sl.name, name)) { mx = sl.dx * cell / 1000; my = sl.dy * cell / 1000; dir = sl.dir; pat = sl.pat; }
+        const char *sn = name; if (!strncmp(name, "rig:", 4)) sn = (!strncmp(name, "rig:blue_", 9) && rsb[0]) ? rsb : (!strncmp(name, "rig:orange_", 11) && rso[0]) ? rso : rsh[0] ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names, per team when the page says so */
+        if (p2d_sheet_exists(dd, sn)) {
+            if (want_spr) {
+                int si = -1;
+                for (int i = 0; i < nsh; i++) if (strcmp(shs[i].name, sn) == 0) si = i;
+                if (si < 0 && nsh < 8) {
+                    int sw = 0, sh = 0; unsigned char *spx = p2d_sheet_px(dd, sn, &sw, &sh);
+                    if (spx) { snprintf(shs[nsh].name, sizeof(shs[nsh].name), "%s", sn); shs[nsh].px = spx; shs[nsh].w = sw; shs[nsh].h = sh; si = nsh++; }
+                }
+                if (si >= 0) p2d_event_sprite(px, W, H, &shs[si], idx, dir, pat, r, g, b, (ex - ox) * cell + mx, (ey - oy) * cell + my, cell);
+            }
+            continue;
+        }
         int x0 = (ex - ox) * cell, y0 = (ey - oy) * cell;
         int ins = cell / 6;
         for (int y = y0 + ins; y < y0 + cell - ins; y++) {
@@ -1422,8 +1537,49 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
         }
     }
     fclose(f);
+    for (int i = 0; i < nsh; i++) free(shs[i].px);
 }
 
+/* WATER (2026-12-28, owner: "the blue is water, animate it with the RPG Maker MV animation tiles", then "all the MV render tricks already used in the house"): the flat blue (90,150,210) that fills every cell outside a cells page, or with an empty tile, becomes MV's ANIMATED, AUTOTILED water when the page opts in with <desk>/water.pdl:
+ *   WATER | sheet | World_A1          an RPG Maker MV A1 tileset in #.NNEST_ASSETS/rmmv-www-img/tilesets/ (found by walking up from the desk), or  WATER | path | /abs/file.png
+ *   WATER | kind  | 0                 which water autotile of the sheet: 0 top-left, 1 below it, 2 and 3 the right-hand pair (default 0)
+ * No file, an unreadable sheet or a bad row = the flat blue as before (every other game is unchanged).
+ * The two MV tricks, both already the house's (petslike_autotile.c is what rpg-pet, df-hq and the planet maps use): (1) ANIMATION: an A1 water autotile is a 2x3-tile block (48 px tiles) repeated THREE times to the right, 96 px apart, one per frame; the frame shown is [0,1,2,1][(time / 500 ms) % 4] (rpg_core.js: 30 ticks a step). (2) AUTOTILE SHAPES: a water cell's 8 neighbours (same kind = water, i.e. outside the page or an empty tile) pick its edge shape through sk_auto_quads: four 24 px quarters of the block, so the cells beside the page get MV's shore (the sheet's opaque sand rim) with inner and outer corners; open sea is quarters (2,4)(1,4)(2,3)(1,3).
+ * BV2D_NOW_MS overrides the clock (tests); the frame is chosen ONCE per run (a per-pixel clock read cost 1.4 s a run in the live session). */
+#include "../../_shared-lib/petslike_autotile.c"   /* sk_auto_quads(): the MV autotile shape picker */
+static int g_water_ok = -1, g_water_fr = 0; static unsigned char g_water_blk[3][96 * 144 * 4];
+static int g_sea_fw, g_sea_fh; static const unsigned short *g_sea_slot;
+static long long p2d_now_ms(void) { const char *e = getenv("BV2D_NOW_MS"); if (e && *e) return atoll(e); struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000; }
+static int p2d_water_frame(void) { static const int seq[4] = { 0, 1, 2, 1 }; return seq[(p2d_now_ms() / 500) % 4]; }
+static void p2d_water_prepare(const char *dd) {
+    g_water_fr = p2d_water_frame(); if (g_water_ok >= 0) return; g_water_ok = 0; char p[PATH_BUF], ln[400], sheet[64] = "", path[PATH_BUF] = ""; int kind = 0; snprintf(p, sizeof(p), "%s/water.pdl", dd); FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(ln, sizeof ln, f)) { if (ln[0] == '#') continue; char *a = strchr(ln, '|'); if (!a || strncmp(ln, "WATER", 5)) continue; char *b = strchr(a + 1, '|'); if (!b) continue; *b = 0; char *k = a + 1, *v = b + 1; while (*k == ' ') k++; char *e = k + strlen(k); while (e > k && e[-1] == ' ') *--e = 0; while (*v == ' ') v++; v[strcspn(v, "\r\n")] = 0; e = v + strlen(v); while (e > v && e[-1] == ' ') *--e = 0;
+        if (!strcmp(k, "sheet") && !strchr(v, '/') && strlen(v) < sizeof sheet) snprintf(sheet, sizeof sheet, "%s", v); else if (!strcmp(k, "path")) snprintf(path, sizeof path, "%s", v); else if (!strcmp(k, "kind")) kind = atoi(v); }
+    fclose(f); if (kind < 0 || kind > 3) return;
+    if (!path[0] && sheet[0]) { char dirn[PATH_BUF]; snprintf(dirn, sizeof dirn, "%s", dd); for (int up = 0; up < 16 && !path[0]; up++) { char *sl = strrchr(dirn, '/'); if (!sl) break; *sl = 0; char c[PATH_BUF]; snprintf(c, sizeof c, "%s/#.NNEST_ASSETS/rmmv-www-img/tilesets/%s.png", dirn, sheet); if (access(c, R_OK) == 0) snprintf(path, sizeof path, "%s", c); } }
+    if (!path[0]) return; unsigned char *px = NULL; int w = 0, h = 0; if (!load_rgba_png(path, &px, &w, &h) || !px) return;
+    int bx = kind >= 2 ? 6 : 0, by = (kind & 1) * 3;   /* the kind's block origin in 48 px tiles; frame fr is 2 tiles (96 px) to the right */
+    for (int fr = 0; fr < 3; fr++) { int sx0 = (bx + fr * 2) * 48, sy0 = by * 48; if (sx0 + 96 > w || sy0 + 144 > h) { free(px); return; } for (int y = 0; y < 144; y++) memcpy(&g_water_blk[fr][(size_t)y * 96 * 4], px + ((size_t)(sy0 + y) * w + sx0) * 4, 96 * 4); }
+    free(px); g_water_ok = 1;
+}
+/* is the cell (cx,cy) water too? (outside the page, or an empty tile) - the "same kind" of the MV autotile rule */
+static int p2d_is_sea(int cx, int cy) {
+#ifdef BV_2D_NO_SHORE   /* negative-test build: every neighbour counts as water, so no shore shapes (the animation stays) */
+    (void)cx; (void)cy; return 1;
+#else
+    if (cx < 0 || cy < 0 || cx >= g_sea_fw || cy >= g_sea_fh) return 1; return g_sea_slot && g_sea_slot[(size_t)cy * g_sea_fw + cx] == 0;
+#endif
+}
+/* the sea pixel at frame pixel (x,y) of cell (cx,cy), a cell being `draw` px wide: animated, shaped water, or the old flat blue */
+static void p2d_sea(unsigned char *d, int x, int y, int draw, int cx, int cy) {
+#ifndef BV_2D_NO_WATER   /* negative-test build: the flat blue only */
+    if (g_water_ok == 1 && draw > 0) { static int ccx = -99999, ccy = -99999, q[4][2];
+        if (cx != ccx || cy != ccy) { ccx = cx; ccy = cy; sk_auto_quads(p2d_is_sea(cx, cy - 1), p2d_is_sea(cx + 1, cy), p2d_is_sea(cx, cy + 1), p2d_is_sea(cx - 1, cy), p2d_is_sea(cx + 1, cy - 1), p2d_is_sea(cx + 1, cy + 1), p2d_is_sea(cx - 1, cy + 1), p2d_is_sea(cx - 1, cy - 1), q); }
+        int u = (x % draw) * 48 / draw, v = (y % draw) * 48 / draw, qi = (v / 24) * 2 + (u / 24);
+        const unsigned char *s = &g_water_blk[g_water_fr][((size_t)(q[qi][1] * 24 + v % 24) * 96 + (size_t)(q[qi][0] * 24 + u % 24)) * 4]; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; return; }
+#endif
+    d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255;
+}
 /* Mode 0 for a desk that has cells.txt + cells.rgba but no map.png (centroid). rpg-space and Teropoly blit that atlas as the 2D picture (preview + map.png). This is the same picture, sampled straight from the atlas, so a 504-wide page does not need a 12k-pixel PNG. view_2d_style "color" is the flat grid; '\' sets that. "tiles" and an empty style are this picture. */
 static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, int zoom, int selx, int sely, int cur_z, int floor_z, int *oox, int *ooy, int *ocell, int *ocols, int *orows) {
     if (style && (strcmp(style, "color") == 0 || strcmp(style, "ascii") == 0 || strcmp(style, "emoji") == 0 || strcmp(style, "scene") == 0)) return 0;
@@ -1544,14 +1700,14 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
      * surface (the xelector at z=0 under a z=17 floor) made pass 0 blank. If pass 0 draws no tile at all, pass 1 draws the
      * surface slice. Same rule as the 3D default_current_z() comment: an empty Z-slice reads as a broken view. (2026-12-01,
      * Doom e1m1_hangar: a blank blue field in 2D while 3D drew the hangar.) */
-    int shown = 0;
+    int shown = 0; p2d_water_prepare(dd); g_sea_fw = fw; g_sea_fh = fh; g_sea_slot = slot;
     for (int pass = 0; pass < 2; pass++) {
     const int slice_z = pass ? floor_z + 1 : cur_z;
     if (pass == 1 && (shown || floor_z < 0 || slice_z == cur_z)) break;
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         int cx = ox + x / draw, cy = oy + y / draw;
         unsigned char *d = px + ((size_t)y * W + x) * 4;
-        if (cx < 0 || cy < 0 || cx >= fw || cy >= fh) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; continue; }
+        if (cx < 0 || cy < 0 || cx >= fw || cy >= fh) { p2d_sea(d, x, y, draw, cx, cy); continue; }
         /* rpg-edit's 2D view shows one z file per level. This page stores every level in one cells.txt: the glyph's EXTRUDE is the top, and the third number is the rock under it. */
         size_t ci = (size_t)cy * fw + cx;
         int t = slot[ci];
@@ -1565,12 +1721,13 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         }
         int sx = (t % acols) * tpx, sy = (t / acols) * tpx;
         int u = (x % draw) * tpx / draw, v = (y % draw) * tpx / draw;
-        if (sy + v >= ah || sx + u >= aw) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; continue; }
+        if (sy + v >= ah || sx + u >= aw) { p2d_sea(d, x, y, draw, cx, cy); continue; }
         const unsigned char *s = atlas + ((size_t)(sy + v) * aw + (sx + u)) * 4;
-        if (s[3] == 0 || t == 0) { d[0] = 90; d[1] = 150; d[2] = 210; d[3] = 255; }
+        if (s[3] == 0 || t == 0) p2d_sea(d, x, y, draw, cx, cy);
         else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; shown++; }
     }
     }
+    p2d_hilite_flat(px, W, H, dd, ox, oy, draw);   /* the tactics squares go under the sprites */
     p2d_events_flat(px, W, H, dd, ox, oy, draw);
     *oox = ox; *ooy = oy; *ocell = draw; *ocols = vcols; *orows = vrows;
     return 1;
@@ -1587,6 +1744,20 @@ static void p2d_draw(unsigned char *px, int W, int H, float axx, float bxx, floa
             unsigned char *d = px + ((size_t)y * W + x) * 4; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; } }
 }
 
+/* REC marker (2026-12-28, owner: "do red"): the F9 recorder (board_rec_op) keeps <house>/#.desktop/board_rec.txt (pid=) while ffmpeg runs; the 2D view shows a red dot and "REC" in the top-left corner so nobody records by accident. Alive = /proc/<pid>/comm is ffmpeg. The op nudges a repaint at start and stop. BV2D_NO_REC_MARK builds the negative-test renderer. */
+static int p2d_rec_active(void) {
+#ifdef BV2D_NO_REC_MARK
+    return 0;
+#else
+    if (!house_root[0]) return 0;
+    char sp[PATH_BUF], ln[128], pid[32] = "", cm[64] = ""; snprintf(sp, sizeof sp, "%s/#.desktop/board_rec.txt", house_root);
+    FILE *f = fopen(sp, "r"); if (!f) return 0;
+    while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "pid=", 4)) { snprintf(pid, sizeof pid, "%s", ln + 4); pid[strcspn(pid, "\r\n")] = 0; }
+    fclose(f); if (!pid[0] || atol(pid) <= 1) return 0;
+    snprintf(sp, sizeof sp, "/proc/%s/comm", pid); f = fopen(sp, "r"); if (!f) return 0;
+    int ok = fgets(cm, sizeof cm, f) && !strncmp(cm, "ffmpeg", 6); fclose(f); return ok;
+#endif
+}
 int main(void) {
     resolve_root();
     load_house_root();
@@ -2030,6 +2201,11 @@ int main(void) {
         char lab[48]; snprintf(lab, sizeof(lab), "z:%d", shown);
         p2d_hud_line(px, W, H, W - 8 - (int)strlen(lab) * 6, 8 + 144 + 6, lab);
     }
+    /* F9 recording running: a red dot and REC, top-left (owner 2026-12-28) */
+    if (p2d_rec_active()) {
+        for (int dy = -6; dy <= 6; dy++) for (int dx = -6; dx <= 6; dx++) { if (dx * dx + dy * dy > 36) continue; int x = 14 + dx, y = 14 + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue; unsigned char *a = VP_PXR(x, y); a[0] = 230; a[1] = 30; a[2] = 30; a[3] = 255; }
+        p2d_hud_line(px, W, H, 26, 8, "rec");
+    }
     /* Shift+P (bv_state view_quad, bv_menu_input.c): the same marker as the 3D HUD, so a flat-view photo proves the toggle too. */
     {
         char vqp[PATH_BUF]; snprintf(vqp, sizeof(vqp), "%s/pieces/system/bv_state.txt", project_root);
@@ -2133,7 +2309,7 @@ int main(void) {
             }
         }
         /* Desk diamond: the same '#' file, one tile per '#', on the hero. */
-        if (!map_ok && hx >= 0 && hy >= 0) {   /* grok: not over a drawn map page */
+        if ((!map_ok && hx >= 0 && hy >= 0) || p2d_range_token(focused_root)) {   /* grok: not over a drawn map page; a game token range is drawn on one too */
             /* Range finder: open only while move_range_matrix.txt exists
              * (see bv_move_range.c). Same origin + same test the 3D
              * render and the Enter-confirm use. */
@@ -2149,6 +2325,17 @@ int main(void) {
                         int scy = side_mode ? ((side_zcount - 1 - hz) - oy) : ((hy + row - cy0) - oy);
                         if (scx < 0 || scy < 0 || scx >= cols || scy >= rows) continue;
                         int x0 = scx * cell, y0 = scy * cell;
+                        /* 28% fill: the owner did not notice the thin outline. */
+                        for (int y = y0; y < y0 + cell && y < H; y++) {
+                            for (int x = x0; x < x0 + cell && x < W; x++) {
+                                unsigned char *p = VP_PXR(x, y);
+                                p[0] = (p[0] * 72 + 255 * 28) / 100;
+                                p[1] = (p[1] * 72 + 220 * 28) / 100;
+                                p[2] = (p[2] * 72 +  40 * 28) / 100;
+                                p[3] = 255;
+                            }
+                        }
+                        if (x0 + cell > W || y0 + cell > H) continue;   /* the outline below writes the far edge: never outside the picture (found by Emma, 2026-12-28) */
                         for (int t = 0; t < 2; t++) {
                             for (int x = x0; x < x0 + cell && x < W; x++) {
                                 unsigned char *a = VP_PXR(x, y0 + t);
@@ -2192,6 +2379,7 @@ int main(void) {
                     int bx = ox + scx;
                     int by = side_mode ? hy : (oy + scy);
                     int bz = side_mode ? (side_zcount - 1 - (oy + scy)) : cur_z;
+                    p2d_pick_publish(bx, by, cx, cy);   /* a click names the entity under it for the game driver (pick.txt) */
                     char pp[PATH_BUF];
                     snprintf(pp, sizeof(pp), "%s/pieces/display/placer.txt", project_root);
                     FILE *pf = NULL;

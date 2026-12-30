@@ -338,6 +338,39 @@ static void who_ended_me(int sig, siginfo_t *si, void *ctx) {
         const char *suf = "/cmdline"; while (*suf) path[q++] = *suf++; path[q] = 0; int fd = open(path, O_RDONLY); if (fd >= 0) { ssize_t r = read(fd, b + n, 400); close(fd); if (r > 0) { for (ssize_t i = 0; i < r; i++) if (!b[n + i]) b[n + i] = ' '; n += (int)r; } } }
     b[n++] = '\n'; ssize_t w = write(2, b, (size_t)n); (void)w; _exit(0);
 }
+/* After the cue file was rewritten (ui_cue_op trims it by temp file + rename) the lines we already handled are still in it. Comparing TIMES to find them is wrong: cue writers use clocks that disagree after a suspend
+ * (a renderer cue 47 minutes "in the future" lifted a newest-time floor above every real cue and swallowed them, 2026-12-28). We compare the exact TEXT of the last line we handled instead. */
+static void last_line_of(const char *path, char *out, size_t cap) {   /* the final complete line of the file, "" when none */
+    out[0] = 0;
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return;
+    }
+    char ln[256];
+    while (fgets(ln, sizeof ln, f)) {
+        size_t l = strlen(ln);
+        if (l > 0 && ln[l - 1] == '\n' && l < cap) {
+            memcpy(out, ln, l + 1);
+        }
+    }
+    fclose(f);
+}
+static long lines_through_last(const char *path, const char *line) {  /* how many lines end at the LAST occurrence of `line` (0 = not in the file) */
+    long n = 0, at = 0;
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return 0;
+    }
+    char ln[256];
+    while (fgets(ln, sizeof ln, f)) {
+        n++;
+        if (!strcmp(ln, line)) {
+            at = n;
+        }
+    }
+    fclose(f);
+    return at;
+}
 int main(int argc, char **argv) {
     { struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_sigaction = who_ended_me; sa.sa_flags = SA_SIGINFO; sigemptyset(&sa.sa_mask); int sg[] = { SIGTERM, SIGHUP, SIGINT, SIGQUIT, SIGPIPE }; for (size_t k = 0; k < sizeof sg / sizeof sg[0]; k++) sigaction(sg[k], &sa, NULL); }
     const char *pdl = NULL, *sounds = NULL, *settings = NULL, *cues = NULL, *dry = NULL;
@@ -446,10 +479,15 @@ int main(int argc, char **argv) {
         }
     }
     long off = 0;
+    char last_line[256] = "";               /* the exact text of the last cue line handled (live mode starts at the file's last line: everything in the file at start is old) */
+    long skip_to = 0;                       /* while re-reading a rewritten file: this many lines (up to and including last_line) are old news */
+    ino_t cue_ino = 0;    /* identity of the file the offset belongs to (2026-12-28): ui_cue_op trims by temp file + rename, so a rewrite can be the SAME size or LARGER and the size test alone read a stale offset: a half line, and the new cue lost */
     if (!drain) {
         struct stat st;
         if (stat(cues, &st) == 0) {
             off = st.st_size;
+            cue_ino = st.st_ino;
+            last_line_of(cues, last_line, sizeof last_line);
         }
     }
     for (;;) {
@@ -460,14 +498,18 @@ int main(int argc, char **argv) {
                 return 2;
             }
             off = 0;
+            cue_ino = 0;
         } else {
-            if (st.st_size < off) {
-                off = 0;
+            if (st.st_size < off || (cue_ino && st.st_ino != cue_ino)) {
+                off = 0;        /* shrank, or replaced by a rename: read the whole new file again, but silently skip the lines up to the last one already handled (the 200 kept lines are old news: no log line, no work); not found = handle all */
+                skip_to = last_line[0] ? lines_through_last(cues, last_line) : 0;
             }
+            cue_ino = st.st_ino;
             if (st.st_size > off) {
                 FILE *fp = fopen(cues, "r");
                 if (fp) {
                     char ln[256];
+                    long seen = 0;
                     Set set;
                     load_settings(settings, &set);
                     fseek(fp, off, SEEK_SET);
@@ -483,8 +525,16 @@ int main(int argc, char **argv) {
                             sscanf(ln, "%ld", &ts);
                             now = ts;
                         }
+                        if (skip_to > 0 && seen < skip_to) {
+                            seen++;
+                            continue;   /* already handled before the rewrite */
+                        }
                         handle(ln, &set, sounds, now);
+                        if (!drain) {
+                            snprintf(last_line, sizeof last_line, "%s", ln);
+                        }
                     }
+                    skip_to = 0;
                     fclose(fp);
                 }
             }

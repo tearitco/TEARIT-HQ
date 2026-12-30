@@ -37,6 +37,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -155,19 +156,36 @@ static const char *resolve_url(char *buf, size_t n, const char *url) {
      * the old popen'd `~/.local/bin/yt-dlp --get-url ...`. */
     if (strstr(url, "youtu.be") || strstr(url, "youtube.com") ||
         strncmp(url, "yt:", 3) == 0) {
-        char dir[PATH_MAX], tool[PATH_MAX], cmd[PATH_MAX * 2 + 128];
+        char dir[PATH_MAX], tool[PATH_MAX];
         self_dir(dir, sizeof dir);
         if (dir[0]) {
             snprintf(tool, sizeof tool, "%s/yt_resolve.+x", dir);
             if (access(tool, X_OK) == 0) {
-                snprintf(cmd, sizeof cmd, "'%s' '%s' 2>/dev/null", tool, url);
-                FILE *p = popen(cmd, "r");
+                /* url is page text: argv, never a shell string */
+                int pfd[2];
+                pid_t pid = -1;
+                if (pipe(pfd) == 0) {
+                    pid = fork();
+                    if (pid == 0) {
+                        FILE *nul = freopen("/dev/null", "w", stderr);
+                        (void)nul;
+                        dup2(pfd[1], 1);
+                        close(pfd[0]); close(pfd[1]);
+                        execl(tool, tool, url, (char *)NULL);
+                        _exit(127);
+                    }
+                    close(pfd[1]);
+                    if (pid < 0) close(pfd[0]);
+                }
+                FILE *p = pid > 0 ? fdopen(pfd[0], "r") : NULL;
                 if (p) {
                     if (fgets(buf, (int)n, p)) {
                         size_t l = strlen(buf);
                         while (l > 0 && (buf[l-1] == '\n' || buf[l-1] == '\r')) buf[--l] = 0;
                     }
-                    int rc = pclose(p);
+                    fclose(p);
+                    int rc = -1;
+                    if (waitpid(pid, &rc, 0) != pid) rc = -1;
                     if (buf[0] && rc == 0) return buf;
                 }
                 buf[0] = 0;

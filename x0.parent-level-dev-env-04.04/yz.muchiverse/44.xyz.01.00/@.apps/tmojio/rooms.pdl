@@ -1,0 +1,7 @@
+# Book tmojio. The editor resolves a book as @.apps/<book>/rooms.pdl and its pages as desks in tmojio-pchq/.../game.pdl. Row shape copied from @.apps/hai-pal/rooms.pdl.
+# Five pages (2026-12-28, forks of the first page to try other play styles with other sprites): tactics (monsters, the original), rtb (fairies against mages), rpg (heroes against monsters), mmo (good against evil), rts (rulers for now; cities from the world tiles are NOT built). Each page folder has its own map, start squares, sprites and optional rules.pdl.
+ROOM | tactics | tactics | 1 | 4 | over | 7 | 7 | 24 | interior
+ROOM | rtb | rtb | 1 | 4 | over | 7 | 7 | 24 | interior
+ROOM | rpg | rpg | 1 | 4 | over | 7 | 7 | 24 | interior
+ROOM | mmo | mmo | 1 | 4 | over | 7 | 7 | 24 | interior
+ROOM | rts | rts | 1 | 4 | over | 7 | 7 | 24 | interior

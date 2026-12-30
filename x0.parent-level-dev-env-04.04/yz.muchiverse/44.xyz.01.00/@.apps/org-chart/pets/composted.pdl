@@ -1,0 +1,2 @@
+# COMPOST | id | date | chore | script (the script logs "epoch id" in the pets reuse.log each time it runs) : a chore we paid a model for, turned by DUBU into a zero-token script. The score is the number of rows.
+COMPOST | restart-listener | 2026-12-29 | restarting a voice listener by hand after changing it | the SELFV lines in each listener loop

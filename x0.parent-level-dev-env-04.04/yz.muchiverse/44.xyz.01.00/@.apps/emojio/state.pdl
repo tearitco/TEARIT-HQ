@@ -1,0 +1,8 @@
+# state.pdl - the files of Emojio and what they are (no ghost data: the ledger is the only authority).
+# FILE | path | kind | writer | regenerate with
+FILE | <editor>/state/games/emojio/<page>/ledger.txt | LEDGER | emojio_world_op (init, tick) | - (append only, capped at rules.pdl ledger_cap_bytes)
+FILE | emojio-pchq/pieces/system/maps/emojio/<page>/events.txt | PROJECTION | emojio_world_op desk | the ledger
+FILE | emojio-pchq/pieces/system/maps/emojio/<page>/layout.txt | CONFIG | emojio_gen_op (or by hand) | emojio_gen_op <book> <page> <seed>
+FILE | emojio-pchq/pieces/system/maps/emojio/<page>/map.txt, cells.txt, cells.marker, skin.txt, extrusion.pdl, sprites2d.txt | PROJECTION | emojio_gen_op | layout.txt
+FILE | emojio-pchq/pieces/system/maps/emojio/<page>/cells.rgba | CONFIG | the tile atlas, data copied from the Tmojio page | -
+FILE | kinds.pdl, jobs.pdl, rules.pdl | CONFIG | hand-authored | -

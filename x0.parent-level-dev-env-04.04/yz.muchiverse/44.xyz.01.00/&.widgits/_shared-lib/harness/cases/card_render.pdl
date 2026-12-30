@@ -1,0 +1,21 @@
+# card_render (2026-12-29): the TEAR-IT co trading card generator for any desk entity. Real RMMV art, builds strict.
+RESULTS | ../results/card_render.txt
+CASE    | card
+SCRATCH |
+COPY | @.apps/org-chart/ops/card_render_op.c | c.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | c.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | ./c.bin $HOUSE dir_characters/People2/169 1 MILA 'a mime' out.png LEVEL=1; test -s out.png && echo card-made
+EXPECT_OUT | card-made | writes-a-real-png-from-house-art
+RUN | ./c.bin | $HOUSE | dir_characters/People2/169 | 1 | MILA | a mime | mono.png
+RUN | ./c.bin | $HOUSE | dir_characters/People2/169 | 0 | MILA | a mime | color.png
+RUN | md5sum | mono.png
+CAPTURE | MONO
+RUN | md5sum | color.png
+CAPTURE | COLOR
+EXPECT_NE | $MONO | $COLOR | mono-flag-changes-the-picture
+RUN | sh | -c | ./c.bin $HOUSE no/such/art 0 x y out.png; echo rc=$?
+EXPECT_OUT | rc=3 | missing-art-is-refused
+RUN | sh | -c | ./c.bin $HOUSE dir_characters/People2/169 0 badname y out.png "bad=stat=with=pipe\pinside"; echo rc=$?
+EXPECT_OUT | rc=0 | extra-equals-signs-in-a-stat-line-still-render
+END

@@ -44,7 +44,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 
-#define MAX_WEIGHTS 64
+#define MAX_WEIGHTS 128
 #define MAX_ACTS 256
 #define BR_LINE_MAX 512
 #define LINE_BUF 1024
@@ -257,7 +257,11 @@ static int parse_act_line(const char *orig, const char *pers, uint64_t seed, int
                 fname = op_trim(tok);
                 fval = op_trim(eq + 1);
                 if (!*fname) return 2;
-                if (op_long(fval, &v)) return 2;
+                /* fsm2 patch start: a non-integer feature value (the
+                 * display-only `state=<name>`) scores 0 instead of
+                 * failing the line; integer features are unchanged. */
+                if (op_long(fval, &v)) v = 0;
+                /* fsm2 patch end */
                 if (lookup_weight(pers, fname, &w)) {
                     __int128 ns = (__int128)act->score + (__int128)w * (__int128)v;
                     if (ns > (__int128)LLONG_MAX) act->score = LLONG_MAX;

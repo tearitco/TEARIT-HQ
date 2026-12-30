@@ -1,0 +1,28 @@
+# pet_report: a voice event in data, answered by its owner, tradable by one ledger row.
+RESULTS | ../results/pet_report.txt
+CASE    | report
+SCRATCH |
+COPY | @.apps/org-chart/ops/pet_report_op.c | c.c
+COPY | @.apps/org-chart/pets/events/report.pdl | e.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | c.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | : > ignis.ledger; : > lux.ledger
+RUN | ./c.bin | $HOUSE | e.pdl | . | heard | how | is | Ignis?
+EXPECT_OUT | ignis\prahweh-kid\pIgnis here | the-owner-answers
+RUN | sh | -c | ./c.bin $HOUSE e.pdl . heard remember the alt key; echo rc=$?
+EXPECT_OUT | rc=1 | a-word-inside-another-word-is-not-heard
+RUN | sh | -c | ./c.bin $HOUSE e.pdl . give lux ignis; echo rc=$?
+EXPECT_OUT | rc=3 | only-the-owner-can-give-it
+RUN | sh | -c | ./c.bin $HOUSE e.pdl . give ignis nobody; echo rc=$?
+EXPECT_OUT | rc=3 | a-pet-that-does-not-exist-cannot-get-it
+RUN | ./c.bin | $HOUSE | e.pdl | . | give | ignis | lux
+EXPECT_OUT | now belongs to lux | trade-accepted
+RUN | ./c.bin | $HOUSE | e.pdl | . | heard | terumon
+EXPECT_OUT | Lux here | the-new-owner-answers
+RUN | cat | e.pdl
+EXPECT_OUT | OWNER \p ignis | the-event-file-was-not-edited
+END
+# words written by another op (the mimes' report): no SAY row needed
+WRITE | m.pdl | EVENT | e_mime\nOWNER | ignis\nHEARD | mime\nVOICE | v\nSAYFILE | mime.say\n
+RUN | sh | -c | echo from-the-file > mime.say; ./c.bin $HOUSE m.pdl . heard mime
+EXPECT_OUT | from-the-file | the-words-come-from-the-file

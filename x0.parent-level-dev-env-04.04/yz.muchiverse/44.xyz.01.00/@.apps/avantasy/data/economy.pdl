@@ -1,0 +1,82 @@
+# The realm: goods, sites, workers, officers. Every number is GAME CONVENTION (balance, not economics).
+# GOOD | id | name | buy price a lot | sell price a lot | units in a lot      (grain is the army's and the workers' food)
+GOOD | grain | Grain | 10 | 5 | 40
+GOOD | iron | Iron | 20 | 12 | 5
+GOOD | silver | Silver | 50 | 35 | 2
+# SITE | id | room | good | units a day per 10 workers | most workers
+SITE | barley | fields | grain | 30 | 20
+SITE | delve | mine | iron | 10 | 20
+SITE | seam | mine | silver | 3 | 10
+# workers. hired: paid. bound: taken or bought, held against their will, fed and not paid. freed: once bound, now paid.
+RULE | hire_price | 4
+RULE | wage_per_10 | 5
+RULE | bound_price | 12
+RULE | hired_yield_pct | 100
+RULE | bound_yield_pct | 70
+RULE | freed_yield_pct | 110
+RULE | folk_ration | 1
+RULE | unpaid_leave_pct | 50
+# taking people by force needs soldiers and stirs more anger than buying
+RULE | take_guard | 3
+RULE | buy_unrest | 5
+RULE | take_unrest | 15
+# unrest, 0 to 100, at each dawn
+RULE | unrest_per_10_bound | 8
+RULE | hungry_unrest | 20
+RULE | guard_per_calm | 10
+RULE | unrest_decay | 10
+RULE | free_calm | 5
+RULE | escape_at | 40
+RULE | escape_pct | 10
+RULE | revolt_at | 70
+RULE | revolt_troop_pct | 20
+RULE | revolt_after | 25
+# POST | id | name | what its officer may do (verbs between commas) | what it may do only if the King allows it
+POST | fields | Steward of the Fields | ,hire,free,when, | ,buyfolk,take,
+POST | metals | Master of Metals and Trade | ,buy,sell,hire,free,when, | ,buyfolk,
+POST | folk | Keeper of the Workers | ,hire,free,enlist,buy,when, | ,buyfolk,take,
+POST | army | Marshal | ,recruit,equip,form,provision,when, | ,clash,rest,go,
+# OFFICE | rank | most gold an officer of that rank may spend in a day | most acts in a day    (a rank with no row holds no post)
+OFFICE | lieutenant | 40 | 3
+OFFICE | general | 100 | 6
+OFFICE | heir | 100 | 6
+# the freed may take up arms
+UNIT | freedfolk | levy | Freed Levy | file | 20 | 100 | 0 | 1 | 1 | 999
+HIRE | freedfolk | sworn | enlist
+UNIFORM | freedfolk | file | undyed linen | #b8ad94 | work clothes | padded linen | mail shirt
+# the two new rooms
+ROOM | fields | The Barley Fields | Long strips of barley run down to the water. | no
+ROOM | mine | The Delve | Timber props and the ring of picks. | no
+EXIT | lamphall | east | fields
+EXIT | fields | west | lamphall
+EXIT | lamphall | west | mine
+EXIT | mine | east | lamphall
+HELP | buy | buy iron 2 | buy lots of a good
+HELP | sell | sell iron 2 | sell lots of a good
+HELP | hire | hire barley 3 | hire paid workers for a site
+HELP | buyfolk | buyfolk delve 2 | buy bound workers; it has a cost in unrest
+HELP | take | take delve 2 | take people by force; soldiers needed; worse unrest
+HELP | free | free delve 2 | set bound workers free; they stay for pay
+HELP | enlist | enlist 3 | freed folk take up arms
+HELP | appoint | appoint fields ember | give an officer a post
+HELP | dismiss | dismiss fields | take the post back
+HELP | budget | budget fields 20 | the most gold that officer may spend a day
+HELP | allow | allow folk buyfolk | let a post do what it may not by itself
+HELP | forbid | forbid metals sell | stop a post doing something
+HELP | as | as metals sell iron 1 | an officer acts
+HELP | when | when food lt 100 hire barley 2 | do it only if it is so
+HELP | orders | orders | officers act on their standing orders now
+HELP | realm | realm | workers, sites, officers and unrest
+HINT | unrest | gt | 39 | The bound are restless. Free some, keep more soldiers, or feed them better: at 40 they flee, at 70 they rise.
+HINT | workers | lt | 1 | No one works your land. March to the fields or the delve and hire.
+HINT | officers_idle | gt | 0 | You have officers and empty posts: appoint one and it will act for you each dawn.
+# the throne room: every so many days one petitioner waits for yes or no. Years pass.
+RULE | days_per_year | 12
+RULE | petition_every | 2
+# PETITION | id | who | what they ask | yes: gold,food,unrest | no: gold,food,unrest   (they come in this order, then round again)
+PETITION | widow | A widow of the salt stair | My roof is gone and the winter is near. Ten gold would mend it. | -10,0,-5 | 0,0,5
+PETITION | miller | The miller | Lend me twenty rations and I will pay you eight gold. | 8,-20,0 | 0,0,0
+PETITION | smith | A smith from the delve road | Pay me fifteen gold and my family's food shall be yours this year. | -15,40,0 | 0,0,0
+PETITION | elder | An elder of the workers | Give the fields a feast day. It costs food, and it is remembered. | 0,-30,-20 | 0,0,10
+HELP | answer | answer yes | answer the petitioner who waits (yes or no)
+HELP | petition | petition | hear the petitioner again

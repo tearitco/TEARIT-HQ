@@ -1,0 +1,13 @@
+# voice_fsm.pdl - the state machine of ONE voice session (2026-12-28), as DATA in the house FSM shape (cf. @.apps/0_the_title_screen/jobs/cop_fsm.pdl: `FSM | from | guard | next`, the FIRST row of the current state whose event matches wins),
+# plus a 4th field: the UI cue that transition plays (a CUE row of &.widgits/ui-sounds/ui_sounds.pdl; `-` = silent). ops/voice_to_term.c reads this file, takes the transitions, writes ONE ledger row per transition
+# (`FSM | ts | from | event | to | cue` in <data>/ledger.txt, next to the LISTEN and HEAR rows: that is the session log) and emits the cue through ui_cue_op. A transition that is not listed is REFUSED (logged, exit 1): the table is the authority.
+# Events: arm (the person started a session) speech / silence (listen_capture heard an utterance or not) text / empty (hear made a transcript or not) done (the text was typed) error (any step failed).
+FSM | idle | arm | listening | mic_on
+FSM | listening | speech | heard | mic_off
+FSM | listening | silence | idle | mic_none
+FSM | listening | error | idle | mic_none
+FSM | heard | text | typed | mic_done
+FSM | heard | empty | idle | mic_none
+FSM | heard | error | idle | mic_none
+FSM | typed | done | idle | -
+FSM | typed | error | idle | mic_none

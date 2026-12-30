@@ -134,6 +134,18 @@ static int pid_alive(const char *pid_str) {
 #endif
 }
 
+/* Crash-proof line reader (2026-12-28): after a crash or power loss an appended ledger can end in a block of NUL bytes, and the next ONLINE row is then written on the SAME line behind them. fgets keeps the NULs, the row's first token became an empty C string, `if (!line[0]) continue` dropped the whole line, so the live session was never found, the projector wrote no_session=1 and the board sat on "loading..." (owner's resume after a crash, 2026-12-28: 271 NULs, one lost ONLINE row). This reader skips NUL bytes, so the row survives. -DLP_NO_NUL_SAFE builds the old fgets (the negative-test build of harness case ledger_peers_nul). */
+#ifdef LP_NO_NUL_SAFE
+#define lp_gets(b, n, f) fgets((b), (n), (f))
+#else
+static char *lp_gets(char *b, size_t n, FILE *f) {
+    size_t i = 0; int c;
+    while (i + 1 < n && (c = fgetc(f)) != EOF) { if (c == 0) continue; b[i++] = (char)c; if (c == '\n') break; }
+    if (i == 0) return NULL;
+    b[i] = '\0'; return b;
+}
+#endif
+
 int main(int argc, char **argv) {
     if (argc < 2) {
         fprintf(stderr, "Usage: ledger_peers <type>\n");
@@ -153,7 +165,7 @@ int main(int argc, char **argv) {
 
     for (int i = 0; i < MAX_PEERS; i++) latest[i].project_id[0] = '\0';
 
-    while (fgets(line, sizeof(line), f)) {
+    while (lp_gets(line, sizeof(line), f)) {
         line[strcspn(line, "\n")] = '\0';
         if (!line[0]) continue;
 

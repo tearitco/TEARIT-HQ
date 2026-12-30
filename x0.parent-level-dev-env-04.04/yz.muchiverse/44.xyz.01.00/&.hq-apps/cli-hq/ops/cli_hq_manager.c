@@ -10,15 +10,17 @@
  *
  * Usage:   cli_hq_manager <house> <pkg> [id]          (what the renderer's <module> tag runs)
  *          cli_hq_manager ctl <pkg> <command...>       append one command to <pkg>/state/cmd.txt (the xhtpm tab buttons use this; so can a harness or an agent)
- * Commands (state/cmd.txt, one per line): TAB <n> | NEW [program args...] | CLOSE | SEND <text, with \r \n \t \e \\ \xHH escapes> | KEY <code> (a renderer key code) | QUIT
+ * Commands (state/cmd.txt, one per line): TAB <n> | NEW [program args...] | CLOSE | SEND <text, with \r \n \t \e \\ \xHH escapes> | KEY <code> (a renderer key code) | VOICE (start or stop early: the mic button) | VOICE_ENTER (flip send-with-Enter) | QUIT
  * Environment: CLI_HQ_SHELL overrides the program of the first tab (tests), CLI_HQ_COLS / CLI_HQ_ROWS (default 80 x 24).
  * Files (all under <pkg>/state/, every one capped or rewritten, see RUNTIME-FILE-GROWTH-STANDARD row "cli-hq"):
  *   ui.txt (vars, rewritten on change) | screen.raw + screen.receipt.txt (canvas, rewritten at most 30 per second while changing) | screen.txt (text projection, rewritten on change)
+ * and, outside state/, <house>/#.desktop/agents_live.<pid>.txt: which tabs run Claude and whether it is busy (see publish_live).
  *   keys.txt, keyboard/history.txt (inbound key relays: truncated to 0 once consumed and over 16 KB) | cmd.txt (inbound commands: truncated once consumed and over 16 KB)
  * Idle cost: poll() on the pty pipes and an inotify watch on state/: no timer wakeups except one per second (parent check).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -o +x/cli_hq_manager.+x cli_hq_manager.c      (see build line in the harness case cli_hq_win)
  */
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -27,6 +29,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
+#include <sys/file.h>
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -48,6 +52,9 @@ typedef struct {
     Vt vt;
     VtCell *pri, *alt;
     int dirty;
+    long long busy_until; /* now_ms() deadline of the "Claude is working" mark; 0 = idle */
+    int mark;             /* 0 = no mark, 1..4 = the animation frame shown on the tab */
+    int agent;            /* the N of "Emma N" while Claude runs in this tab (agents_live), 0 = none */
 } Tab;
 
 static Tab g_tab[MAXTAB];
@@ -56,6 +63,7 @@ static char g_house[PL], g_pkg[PL], g_state[PL + 16];
 static unsigned char *g_img = NULL; /* RGBA, g_imgw x g_imgh = the canvas box the renderer told us (state: canvas_view.txt next to the package), else cols*CW x rows*CHH */
 static int g_imgw = 0, g_imgh = 0;
 static long g_seq = 0;
+static pid_t g_voice = 0; static int g_voice_enter = 0; /* the voice session child (see "voice" below) and whether its text is sent with Enter */
 static int g_ui_dirty = 1, g_screen_dirty = 1, g_proj_dirty = 1;
 
 static void on_term(int s) { (void)s; g_quit = 1; }
@@ -103,6 +111,40 @@ static int box_bits(uint32_t ch, int *heavy) {
     default: return 0;
     }
 }
+/* MORE GLYPHS WITHOUT A FONT (2026-12-28, owner: open Claude in cli-hq; its screen showed `?` for block, braille and symbol characters). Block elements (eighths, halves, quadrants) and braille are DRAWN from their definition, a few symbols come from 5x7 column tables (bit 0 = top row, like F57), curly quotes and dashes alias to ASCII. The box-drawing lines, full, half and shade blocks stay in draw_glyph. */
+static int quad_bits(uint32_t ch) { /* 1 upper-left, 2 upper-right, 4 lower-left, 8 lower-right */
+    switch (ch) { case 0x2596: return 4; case 0x2597: return 8; case 0x2598: return 1; case 0x2599: return 13; case 0x259a: return 9; case 0x259b: return 7; case 0x259c: return 11; case 0x259d: return 2; case 0x259e: return 6; case 0x259f: return 14; default: return 0; }
+}
+static const unsigned char *sym_cols(uint32_t ch) {
+    static const unsigned char mid[5] = { 0, 0, 8, 0, 0 }, bullet[5] = { 0, 0x1C, 0x1C, 0x1C, 0 }, ell[5] = { 0x40, 0, 0x40, 0, 0x40 }, rarr[5] = { 8, 8, 8, 0x2A, 0x1C }, larr[5] = { 0x1C, 0x2A, 8, 8, 8 },
+        uarr[5] = { 4, 2, 0x7F, 2, 4 }, darr[5] = { 0x10, 0x20, 0x7F, 0x20, 0x10 }, chk[5] = { 8, 0x10, 0x20, 0x18, 6 }, crs[5] = { 0x41, 0x22, 0x14, 0x22, 0x41 }, dot[5] = { 0x1C, 0x3E, 0x3E, 0x3E, 0x1C },
+        ring[5] = { 0x1C, 0x22, 0x22, 0x22, 0x1C }, tri[5] = { 0x7F, 0x3E, 0x1C, 8, 0 }, chev[5] = { 0x41, 0x22, 0x14, 8, 0 }, ltri[5] = { 0, 8, 0x1C, 0x3E, 0x7F }, star[5] = { 0x2A, 0x1C, 0x7F, 0x1C, 0x2A },
+        warn[5] = { 0x60, 0x50, 0x7D, 0x50, 0x60 }, mail[5] = { 0x3E, 0x26, 0x2A, 0x26, 0x3E }, corner[5] = { 0x0F, 8, 8, 8, 8 };
+    switch (ch) {
+    case 0xb7: return mid; case 0x2022: case 0x2023: return bullet; case 0x2026: return ell; case 0x2192: return rarr; case 0x2190: return larr; case 0x2191: return uarr; case 0x2193: return darr;
+    case 0x2713: case 0x2714: return chk; case 0x2715: case 0x2717: case 0x2718: return crs; case 0x25cf: case 0x23fa: return dot; case 0x25cb: return ring; case 0x25b6: case 0x23f5: case 0x25b8: return tri;
+    case 0x276f: case 0x203a: return chev; case 0x25c0: case 0x25c2: return ltri; case 0x26a0: return warn; case 0x2709: return mail; case 0x23bf: return corner;
+    default: return (ch >= 0x2722 && ch <= 0x273f) ? star : NULL; }
+}
+static uint32_t ascii_alias(uint32_t ch) {
+    switch (ch) { case 0x2018: case 0x2019: case 0x2032: return '\''; case 0x201c: case 0x201d: return '"'; case 0x2013: case 0x2014: case 0x2212: return '-'; case 0xa0: return ' '; default: return ch; }
+}
+static int draw_extra(int px, int py, uint32_t ch, uint32_t fg) {
+    if (ch >= 0x2581 && ch <= 0x2587) { int h = (int)(ch - 0x2580) * CHH / 8; fill(px, py + CHH - h, CW, h, fg); return 1; }
+    if (ch >= 0x2589 && ch <= 0x258f) { int w = (int)(0x2590 - ch) * CW / 8; fill(px, py, w, CHH, fg); return 1; }
+    if (ch == 0x2590) { fill(px + CW / 2, py, CW - CW / 2, CHH, fg); return 1; }
+    if (ch == 0x2594) { fill(px, py, CW, CHH / 8 + 1, fg); return 1; }
+    if (ch == 0x2595) { fill(px + CW - CW / 8 - 1, py, CW / 8 + 1, CHH, fg); return 1; }
+    int q = quad_bits(ch);
+    if (q) { int hw = CW / 2, hh = CHH / 2; if (q & 1) fill(px, py, hw, hh, fg); if (q & 2) fill(px + hw, py, CW - hw, hh, fg); if (q & 4) fill(px, py + hh, hw, CHH - hh, fg); if (q & 8) fill(px + hw, py + hh, CW - hw, CHH - hh, fg); return 1; }
+    if (ch >= 0x2800 && ch <= 0x28ff) { /* braille: dots 1..8 = bits 0..7, 2 columns by 4 rows */
+        static const int bx[8] = { 0, 0, 0, 1, 1, 1, 0, 1 }, by[8] = { 0, 1, 2, 0, 1, 2, 3, 3 };
+        for (int i = 0; i < 8; i++) if (ch & (1u << i)) fill(px + CW / 4 - 1 + bx[i] * (CW / 2), py + (by[i] * 2 + 1) * CHH / 8 - 1, 2, 2, fg);
+        return 1; }
+    const unsigned char *s = sym_cols(ch);
+    if (s) { for (int cx = 0; cx < 5; cx++) for (int ry = 0; ry < 7; ry++) if (s[cx] & (1 << ry)) fill(px + 1 + cx * 2, py + 2 + ry * 2, 2, 2, fg); return 1; }
+    return 0;
+}
 static void draw_glyph(int px, int py, uint32_t ch, uint32_t fg, uint32_t bg) {
     fill(px, py, CW, CHH, bg);
     int heavy = 0, bits = box_bits(ch, &heavy);
@@ -122,6 +164,8 @@ static void draw_glyph(int px, int py, uint32_t ch, uint32_t fg, uint32_t bg) {
         for (int y = 0; y < CHH; y++) for (int x = 0; x < CW; x++) if (((x + y) % m == 0) || (m == 1 && (x + y) % 4 != 0)) put_px(px + x, py + y, fg);
         return;
     }
+    ch = ascii_alias(ch);
+    if (ch != ' ' && ch != 0 && draw_extra(px, py, ch, fg)) return;
     if (ch == ' ' || ch == 0) return;
     if (ch < 32 || ch > 126) ch = '?';
     static const unsigned char tilde[5] = { 0x04, 0x02, 0x04, 0x08, 0x04 }; /* the house table has an arrow at 126: draw a real tilde */
@@ -188,6 +232,116 @@ static void write_projection(void) {
     project_tab(g_active, "screen.txt");
 }
 
+/* "Claude is working" = its footer "esc to interrupt" is in one of the last 4 non-blank rows (higher up it is only quoted text) */
+static int tab_busy(Tab *t) {
+    int seen = 0;
+    for (int y = g_rows - 1; y >= 0 && seen < 4; y--) {
+        char s[256]; int n = 0, ink = 0;
+        for (int x = 0; x < g_cols && n < 255; x++) {
+            uint32_t c = vt_at(&t->vt, x, y)->ch;
+            if (c && c != ' ') ink = 1;
+            s[n++] = (c >= 32 && c < 127) ? (char)c : ' ';
+        }
+        s[n] = 0;
+        if (!ink) continue;
+        if (strstr(s, "esc to interrupt")) return 1;
+        seen++;
+    }
+    return 0;
+}
+
+/* the mark stays 1.5 s after the footer was last seen, so a half-drawn frame does not blink it off */
+static void update_marks(void) {
+    long long now = now_ms();
+    for (int i = 0; i < MAXTAB; i++) {
+        Tab *t = &g_tab[i];
+        if (!t->used) continue;
+        if (tab_busy(t)) t->busy_until = now + 1500;
+        else if (t->busy_until <= now) t->busy_until = 0;
+        int mark = t->busy_until ? 1 + (int)((now / 400) % 4) : 0;
+        if (mark != t->mark) { t->mark = mark; g_ui_dirty = 1; } /* only on change: write_ui touches state/, which wakes the inotify watch */
+    }
+}
+
+/* ---------------- who is working (2026-12-28, owner: the voice window shows the same spinner per desk) ----------------
+ * <house>/#.desktop/agents_live.<manager pid>.txt, one row "Emma N|busy or idle|job" (+ "|luna" when the folder name starts with luna) per tab that has Claude running in it; job = the last folder of Claude's working directory.
+ * One file per window, so windows never overwrite each other; N is the lowest number no live window is using and stays with the tab while its Claude lives. Written only when a row
+ * changes (atomic rename), removed with the last row. A reader ignores a file whose manager is gone; the next manager deletes it. */
+#define LIVE_PREFIX "agents_live."
+static int live_manager(long pid) {      /* is that pid still a cli-hq manager? */
+    char p[64], c[32] = ""; snprintf(p, sizeof p, "/proc/%ld/comm", pid);
+    FILE *f = fopen(p, "r"); if (!f) return 0;
+    if (!fgets(c, sizeof c, f)) c[0] = 0;
+    fclose(f); return !strncmp(c, "cli_hq_manager", 14);
+}
+/* the process named claude nearest below `pid` (the tab's pty_op -> shell -> ... -> claude), or 0 */
+static int find_claude(int pid) {
+    int q[64], depth[64], n = 1; q[0] = pid; depth[0] = 0;
+    for (int i = 0; i < n; i++) {
+        char p[80], c[32] = ""; snprintf(p, sizeof p, "/proc/%d/comm", q[i]);
+        FILE *f = fopen(p, "r"); if (!f) continue;
+        if (!fgets(c, sizeof c, f)) c[0] = 0;
+        fclose(f);
+        if (!strcmp(c, "claude\n")) return q[i];
+        if (depth[i] >= 6) continue;
+        snprintf(p, sizeof p, "/proc/%d/task/%d/children", q[i], q[i]);
+        f = fopen(p, "r"); if (!f) continue;
+        int kid; while (n < 64 && fscanf(f, "%d", &kid) == 1) { q[n] = kid; depth[n++] = depth[i] + 1; }
+        fclose(f);
+    }
+    return 0;
+}
+static void claude_job(int pid, char *out, size_t cap) {
+    char p[48], d[PL * 4]; snprintf(p, sizeof p, "/proc/%d/cwd", pid);
+    ssize_t n = readlink(p, d, sizeof d - 1); out[0] = 0; if (n <= 0) return;
+    d[n] = 0; char *gone = strstr(d, " (deleted)"); if (gone && !gone[10]) *gone = 0;
+    char *b = strrchr(d, '/'); snprintf(out, cap, "%.*s", (int)cap - 1, b && b[1] ? b + 1 : d);
+    for (char *c = out; *c; c++) if (*c == '|' || (unsigned char)*c < 32) *c = ' ';
+}
+/* the Emma numbers other live windows hold, as bits; files of dead managers are removed */
+static unsigned long long live_taken(const char *dir) {
+    unsigned long long used = 0; DIR *d = opendir(dir); if (!d) return 0;
+    for (struct dirent *e; (e = readdir(d)); ) {
+        long pid; int end = 0;
+        if (sscanf(e->d_name, LIVE_PREFIX "%ld.txt%n", &pid, &end) != 1 || !end || e->d_name[end] || pid == (long)getpid()) continue;
+        char p[PL + 300], l[200]; snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
+        if (!live_manager(pid)) { unlink(p); continue; }
+        FILE *f = fopen(p, "r"); if (!f) continue;
+        while (fgets(l, sizeof l, f)) { int k; if (sscanf(l, "Emma %d|", &k) == 1 && k > 0 && k < 64) used |= 1ULL << k; }
+        fclose(f);
+    }
+    closedir(d); return used;
+}
+static void live_path(char *out, size_t cap, const char *ext) { snprintf(out, cap, "%s/#.desktop/" LIVE_PREFIX "%d.%s", g_house, (int)getpid(), ext); }
+/* called every pass; looks at the processes every 2 s, or at once when a tab turns busy or idle */
+static void publish_live(void) {
+    static long long next; static unsigned last_bits; static char last[1024];
+    unsigned bits = 0; for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used && g_tab[i].mark) bits |= 1u << i;
+    long long now = now_ms(); if (now < next && bits == last_bits) return;
+    next = now + 2000; last_bits = bits;
+    char dir[PL + 16], p[PL + 80], tmp[PL + 80], cur[1024] = ""; int len = 0;
+    snprintf(dir, sizeof dir, "%s/#.desktop", g_house);
+    snprintf(p, sizeof p, "%s/" LIVE_PREFIX "lock", dir);
+    int lk = open(p, O_CREAT | O_RDWR | O_CLOEXEC, 0644); if (lk >= 0) flock(lk, LOCK_EX);      /* choosing a number and writing it is one step */
+    unsigned long long used = live_taken(dir);
+    for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used && g_tab[i].agent) used |= 1ULL << g_tab[i].agent;
+    for (int i = 0; i < MAXTAB; i++) {
+        Tab *t = &g_tab[i]; if (!t->used) continue;
+        int c = find_claude(t->pid); if (!c) { t->agent = 0; continue; }
+        if (!t->agent) for (int k = 1; k < 64; k++) if (!(used & (1ULL << k))) { t->agent = k; used |= 1ULL << k; break; }
+        char job[80]; claude_job(c, job, sizeof job);
+        if (t->agent && len < (int)sizeof cur - 120) len += snprintf(cur + len, sizeof cur - (size_t)len, "Emma %d|%s|%s%s\n", t->agent, t->mark ? "busy" : "idle", job, strncasecmp(job, "luna", 4) ? "" : "|luna");   /* a folder named luna... is one of Luna's */
+    }
+    live_path(p, sizeof p, "txt");
+    if (!len) { unlink(p); last[0] = 0; }
+    else if (strcmp(cur, last) || access(p, F_OK)) {
+        live_path(tmp, sizeof tmp, "tmp");
+        FILE *f = fopen(tmp, "w");
+        if (f) { fputs(cur, f); if (!fclose(f) && !rename(tmp, p)) memcpy(last, cur, sizeof last); else unlink(tmp); }
+    }
+    if (lk >= 0) close(lk);
+}
+
 /* ---------------- ui vars ---------------- */
 static void write_ui(void) {
     char dst[PL + 40], tmp[PL + 40];
@@ -199,11 +353,13 @@ static void write_ui(void) {
     fprintf(f, "interact_class=interact-active\ninteract_armed=1\ninteract_label=ON\n");
     fprintf(f, "bv_h1=%s/keys.txt\nbv_h2=%s/keyboard/history.txt\n", g_state, g_state);
     int shown = 0;
+    static const char *const frame[5] = { "", " .", " ..", " ...", " .." };
     for (int i = 0; i < MAXTAB; i++) {
-        fprintf(f, "t%d_label=%s\nt%d_cls=%s\nt%d_show=%s\n", i + 1, g_tab[i].used ? g_tab[i].title : "", i + 1, i == g_active ? "active" : "", i + 1, g_tab[i].used ? "1" : "");
+        fprintf(f, "t%d_label=%s%s\nt%d_cls=%s%s\nt%d_show=%s\n", i + 1, g_tab[i].used ? g_tab[i].title : "", frame[g_tab[i].mark], i + 1, i == g_active ? "active" : "", g_tab[i].mark ? " busy" : "", i + 1, g_tab[i].used ? "1" : "");
         if (g_tab[i].used) shown++;
     }
     fprintf(f, "new_show=%s\n", shown < MAXTAB ? "1" : "");
+    fprintf(f, "mic_label=%s\nmic_cls=%s\nent_label=enter %s\n", g_voice > 0 ? "REC" : "mic", g_voice > 0 ? "active" : "", g_voice_enter ? "on" : "off");
     Tab *t = &g_tab[g_active];
     fprintf(f, "status=tab %d of %d   %dx%d%s\n", g_active + 1, shown, g_cols, g_rows, t->used && t->vt.alt ? "   [full-screen program]" : "");
     fclose(f);
@@ -340,6 +496,32 @@ static void send_code(int code) {
     if (n > 0) tab_write(&g_tab[g_active], b, n);
 }
 
+/* ---------------- voice (2026-12-28): the mic button ---------------- */
+/* "VOICE" = start ONE voice session (voice_to_term, a child of this manager: it records a window of up to 30 s with the mic_on / mic_off sounds, transcribes it and types the text into the ACTIVE tab);
+ * "VOICE" again while it runs = stop the window early (SIGUSR1: hold-to-talk without a key grab); "VOICE_ENTER" flips whether the text is sent with Enter (off by default: a misheard command must not run).
+ * The renderer appends two numbers to every button action: the tail is ignored. CLI_HQ_VOICE_ARGS (space separated, at most 6 words) adds arguments for tests (--file clip.wav). */
+static void voice_toggle(void) {
+    if (g_voice > 0) { kill(g_voice, SIGUSR1); return; }
+    char op[PL + 80], cue[PL + 40];
+    snprintf(op, sizeof op, "%s/&.widgits/listener/ops/+x/voice_to_term.+x", g_house);
+    snprintf(cue, sizeof cue, "%s/#.desktop/ui_cue.txt", g_house);
+    if (access(op, X_OK) != 0) return;
+    static char extra[512]; const char *ev = getenv("CLI_HQ_VOICE_ARGS"); snprintf(extra, sizeof extra, "%s", ev ? ev : "");
+    char *args[24]; int n = 0;
+    args[n++] = op; args[n++] = g_pkg; args[n++] = "--seconds"; args[n++] = "30"; args[n++] = "--mic-level"; args[n++] = "20"; args[n++] = "--cue"; args[n++] = cue;
+    if (g_voice_enter) args[n++] = "--enter";
+    for (char *tok = strtok(extra, " "); tok && n < 22; tok = strtok(NULL, " ")) args[n++] = tok;
+    args[n] = NULL;
+    pid_t p = fork();
+    if (p == 0) { execv(op, args); _exit(127); }
+    if (p > 0) { g_voice = p; reg_child((int)p); g_ui_dirty = 1; }
+}
+static void voice_reap(void) {
+    if (g_voice <= 0) return;
+    int st; pid_t r = waitpid(g_voice, &st, WNOHANG);
+    if (r == g_voice || r < 0) { g_voice = 0; g_ui_dirty = 1; }
+}
+
 static void do_cmd(char *line) {
     char *nl = strchr(line, '\n'); if (nl) *nl = 0;
     if (!strncmp(line, "TAB ", 4)) { int n = atoi(line + 4) - 1; if (n >= 0 && n < MAXTAB && g_tab[n].used) { g_active = n; g_ui_dirty = g_screen_dirty = g_proj_dirty = 1; g_tab[n].dirty = 1; } }
@@ -355,6 +537,8 @@ static void do_cmd(char *line) {
     else if (!strcmp(line, "CLOSE")) { tab_close(g_active); }
     else if (!strncmp(line, "SEND ", 5)) { char b[512]; int n = unesc(line + 5, b, sizeof b); tab_write(&g_tab[g_active], b, n); }
     else if (!strncmp(line, "KEY ", 4)) send_code(atoi(line + 4));
+    else if (!strncmp(line, "VOICE_ENTER", 11)) { g_voice_enter = !g_voice_enter; g_ui_dirty = 1; }
+    else if (!strncmp(line, "VOICE", 5)) voice_toggle();
     else if (!strcmp(line, "QUIT")) g_quit = 1;
 }
 
@@ -485,7 +669,8 @@ int main(int argc, char **argv) {
         for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used) { pf[n].fd = g_tab[i].out_fd; pf[n].events = POLLIN; pf[n].revents = 0; idx[n++] = i; }
         int ni = -1;
         if (ifd >= 0) { pf[n].fd = ifd; pf[n].events = POLLIN; pf[n].revents = 0; ni = n; idx[n++] = -1; }
-        int wait = (g_screen_dirty || g_proj_dirty) ? 15 : 1000;
+        int any_busy = 0; for (int i = 0; i < MAXTAB; i++) if (g_tab[i].used && g_tab[i].mark) any_busy = 1;
+        int wait = (g_screen_dirty || g_proj_dirty) ? 15 : any_busy ? 200 : 1000;
         int pr = poll(pf, (nfds_t)n, wait);
         if (pr < 0 && errno != EINTR) break;
         if (pr > 0) for (int k = 0; k < n; k++) {
@@ -509,12 +694,17 @@ int main(int argc, char **argv) {
         }
         if (getppid() != owner) g_quit = 1; /* the renderer (our owner) is gone: the window closed */
         apply_view();
+        voice_reap();
         poll_inbound(); /* also catches a missed inotify event */
         long long t = now_ms();
         if (g_screen_dirty && t - last_draw >= 33) { write_canvas(); g_screen_dirty = 0; last_draw = t; g_ui_dirty = 1; }
         if (g_proj_dirty && t - last_draw >= 0 && !g_screen_dirty) { write_projection(); g_proj_dirty = 0; }
+        update_marks();
+        publish_live();
         if (g_ui_dirty) { write_ui(); g_ui_dirty = 0; }
     }
+    if (g_voice > 0) { kill(g_voice, SIGTERM); int vs; waitpid(g_voice, &vs, 0); }
     for (int i = 0; i < MAXTAB; i++) tab_close(i);
+    { char p[PL + 80]; live_path(p, sizeof p, "txt"); unlink(p); }
     return 0;
 }

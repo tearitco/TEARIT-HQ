@@ -1,0 +1,7 @@
+# fixture species (a test file for terumon_op)
+SPECIES | t1 | Ember | #d94a3d | 20 | 6 | 4 | 4 | 3 | 5 | 3 | #f08070
+SPECIES | t2 | Hi | #3d7fd9 | 20 | 4 | 7 | 5 | 6 | 3 | 98 | #80b0f0
+STAGE | baby | 1 | 70 | Hatchling
+STAGE | child | 3 | 85 | Youngling
+STAGE | adult | 6 | 100 | Grown
+STAGE | elder | 10 | 108 | Elder

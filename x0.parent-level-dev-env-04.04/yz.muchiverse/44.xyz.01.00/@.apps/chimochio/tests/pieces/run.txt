@@ -1,0 +1,227 @@
+== build (gcc -std=c11 -Wall -Wextra -O2, zero warnings required) ==
+rc=0
+gcc chim_pieces_op: zero warnings
+rc=0
+gcc chim_move_op: zero warnings
+== gen alpha map071 (all unit_sheet events incl parked summons: 114 -> 76) ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl gen /tmp/opencode/chim-build39/work/pieces.pdl
+GEN | /tmp/opencode/chim-build39/work/pieces.pdl | pieces=76
+rc=0
+PIECE rows in file: 76
+== list (verbatim-validated) ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl list
+PIECE | trade_stachs | sheet=People1 | char=6 | x=30 | y=37 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | race_car | sheet=Vehicle | char=5 | x=35 | y=22 | class=lucky | atk=1 | def=4 | move=6 | range=10 | hp=10 | skills=-
+PIECE | ev007 | sheet=People3 | char=3 | x=30 | y=18 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | lead_programer_tony_stark | sheet=Monster | char=5 | x=30 | y=27 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | judge_justice | sheet=People1 | char=2 | x=30 | y=28 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ceo_software_merchant | sheet=People3 | char=5 | x=30 | y=30 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | martian_vampire_bat | sheet=$BigMonster1 | char=0 | x=33 | y=37 | class=lawyer | atk=6 | def=5 | move=3 | range=3 | hp=10 | skills=-
+PIECE | sniper_clone_001_3mvs | sheet=Actor3 | char=4 | x=29 | y=34 | class=queen | atk=4 | def=3 | move=5 | range=3 | hp=10 | skills=-
+PIECE | ev025 | sheet=People3 | char=1 | x=29 | y=38 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | teacher | sheet=People2 | char=5 | x=30 | y=32 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | clown_3mv | sheet=People2 | char=6 | x=30 | y=23 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | clone_001 | sheet=Actor1 | char=2 | x=29 | y=33 | class=the_s_word | atk=3 | def=2 | move=4 | range=4 | hp=10 | skills=-
+PIECE | clone_001_3_moves | sheet=Actor1 | char=2 | x=29 | y=24 | class=the_s_word | atk=3 | def=2 | move=4 | range=3 | hp=10 | skills=-
+PIECE | clone_001_3moves | sheet=Actor1 | char=2 | x=29 | y=25 | class=the_s_word | atk=3 | def=2 | move=4 | range=3 | hp=10 | skills=-
+PIECE | clone_001_2 | sheet=Actor1 | char=2 | x=29 | y=32 | class=the_s_word | atk=3 | def=2 | move=4 | range=4 | hp=10 | skills=-
+PIECE | teacher_2 | sheet=People2 | char=5 | x=30 | y=25 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | god_delusion | sheet=$BigMonster2 | char=0 | x=34 | y=18 | class=merchant | atk=6 | def=5 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ai_hacker_sis_rock | sheet=People1 | char=3 | x=29 | y=26 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | alpha_dog | sheet=Monster | char=1 | x=33 | y=35 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | alpha_male_sinder | sheet=Actor3 | char=0 | x=30 | y=38 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | hel | sheet=Actor3 | char=5 | x=30 | y=19 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | smokey_shady_illuminati_fem | sheet=People4 | char=0 | x=30 | y=39 | class=sinder | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | death_shady_assasin_fem_killer | sheet=Actor3 | char=6 | x=29 | y=19 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | cpt_america | sheet=People2 | char=3 | x=29 | y=20 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | sleeping_mutant | sheet=Monster | char=3 | x=30 | y=33 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | yogi_das_alami_1mv_heavy | sheet=Evil | char=7 | x=29 | y=27 | class=king | atk=4 | def=3 | move=4 | range=1 | hp=10 | skills=-
+PIECE | calif_mohammed_bin_lauden | sheet=People4 | char=6 | x=29 | y=30 | class=sinder | atk=2 | def=2 | move=3 | range=1 | hp=10 | skills=-
+PIECE | air_ship | sheet=Vehicle | char=3 | x=29 | y=21 | class=lucky | atk=1 | def=4 | move=6 | range=10 | hp=10 | skills=-
+PIECE | ev056 | sheet=Monster | char=7 | x=34 | y=20 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | sleeping_mutant_4mv | sheet=Monster | char=3 | x=30 | y=24 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | chef_qwizine | sheet=People1 | char=5 | x=30 | y=22 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | chef_qwizine_2 | sheet=People1 | char=5 | x=30 | y=35 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | maid_cleans_poop | sheet=People2 | char=2 | x=30 | y=36 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | maid_cleans_poop_2 | sheet=People2 | char=2 | x=30 | y=21 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | lilly_great_angellllllllllllllllllll | sheet=Actor3 | char=3 | x=32 | y=39 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | the_beast_666 | sheet=$BigMonster2 | char=0 | x=34 | y=19 | class=merchant | atk=6 | def=5 | move=3 | range=3 | hp=10 | skills=-
+PIECE | dragon | sheet=$BigMonster2 | char=0 | x=33 | y=39 | class=merchant | atk=6 | def=5 | move=3 | range=3 | hp=10 | skills=-
+PIECE | lucky | sheet=Evil | char=3 | x=29 | y=39 | class=king | atk=4 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | god_delusion_2 | sheet=$BigMonster2 | char=0 | x=34 | y=39 | class=merchant | atk=6 | def=5 | move=3 | range=3 | hp=10 | skills=-
+PIECE | trade_stachs_2 | sheet=People1 | char=6 | x=30 | y=20 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | nihilator | sheet=Evil | char=5 | x=32 | y=18 | class=king | atk=4 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | love_spirit | sheet=Monster | char=5 | x=32 | y=20 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev142 | sheet=People3 | char=0 | x=7 | y=19 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev143 | sheet=People3 | char=2 | x=8 | y=19 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | clown_3mv_2 | sheet=People2 | char=6 | x=8 | y=38 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | alpha_male_sinder_2 | sheet=Actor3 | char=0 | x=7 | y=38 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | shemale | sheet=People2 | char=0 | x=7 | y=39 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev147 | sheet=People2 | char=6 | x=9 | y=38 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev148 | sheet=People2 | char=6 | x=10 | y=38 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev149 | sheet=People2 | char=6 | x=11 | y=38 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev150 | sheet=People2 | char=6 | x=12 | y=38 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | calif_mohammed_bin_lauden_2 | sheet=People4 | char=6 | x=12 | y=39 | class=sinder | atk=2 | def=2 | move=3 | range=1 | hp=10 | skills=-
+PIECE | rainbowdash | sheet=Actor2 | char=7 | x=16 | y=39 | class=healer | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | kaile | sheet=People4 | char=1 | x=16 | y=38 | class=sinder | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev165 | sheet=Monster | char=0 | x=10 | y=39 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev166 | sheet=Monster | char=5 | x=9 | y=39 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev167 | sheet=Monster | char=7 | x=8 | y=39 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev168 | sheet=Actor3 | char=3 | x=10 | y=19 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | ev169 | sheet=People2 | char=2 | x=12 | y=19 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev170 | sheet=Evil | char=2 | x=10 | y=18 | class=king | atk=4 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev171 | sheet=Evil | char=6 | x=13 | y=18 | class=king | atk=4 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev172 | sheet=Evil | char=7 | x=13 | y=19 | class=king | atk=4 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | rooneys_bodyguard_driver | sheet=Evil | char=0 | x=11 | y=18 | class=king | atk=4 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev174 | sheet=Monster | char=4 | x=12 | y=18 | class=clown | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev175 | sheet=People2 | char=1 | x=11 | y=19 | class=gem | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev176 | sheet=People4 | char=5 | x=14 | y=18 | class=sinder | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | ev177 | sheet=Actor2 | char=4 | x=8 | y=18 | class=healer | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | ev178 | sheet=Actor3 | char=7 | x=14 | y=19 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | ev179 | sheet=Actor2 | char=5 | x=9 | y=18 | class=healer | atk=3 | def=3 | move=4 | range=4 | hp=10 | skills=-
+PIECE | prince_ino | sheet=People1 | char=0 | x=7 | y=18 | class=sol | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | gabriel_legal_mech_lol | sheet=Actor3 | char=3 | x=16 | y=19 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | gabriel_legal_mech_lol_2 | sheet=Actor3 | char=3 | x=16 | y=18 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | gabriel_legal_mech_lol_3 | sheet=Actor3 | char=3 | x=17 | y=19 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | gabriel_legal_mech_lol_4 | sheet=Actor3 | char=3 | x=17 | y=18 | class=queen | atk=4 | def=3 | move=5 | range=5 | hp=10 | skills=-
+PIECE | ev185 | sheet=People3 | char=7 | x=15 | y=19 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+PIECE | brave_night | sheet=People3 | char=6 | x=15 | y=18 | class=luna | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+rc=0
+list == PIECE rows in file
+== show clone_001 (the_s_word lv1/lv99 from classes.pdl id 1) ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl show clone_001
+PIECE | clone_001 | sheet=Actor1 | char=2 | x=29 | y=33 | class=the_s_word | atk=3 | def=2 | move=4 | range=4 | hp=10 | skills=-
+CLASSLV | the_s_word | lv1 mhp=450 atk=4 def=16 | lv99 mhp=5350 atk=138 def=138
+rc=0
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl show no_such_unit
+REFUSE | NOUNIT
+rc=3
+== mod refusals (pieces.pdl sha must not change) ==
+sha before refusals: 66cdb30b24393f0948ea5fe294f20d5d28cf4962e2248bfb609e3640f46e749b
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod clone_001 bogus=1
+REFUSE | BADFIELD
+rc=3
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod clone_001 class=no_such_class
+REFUSE | NOCLASS
+rc=3
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod clone_001 skills=no_such_skill
+REFUSE | NOSKILL
+rc=3
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod clone_001 hp=0
+REFUSE | BADVALUE
+rc=3
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod no_such_unit atk=1
+REFUSE | NOUNIT
+rc=3
+== mod clone_001 atk=9 skills=fire range=9 (fire RULE exists live) ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod clone_001 atk=9 skills=fire range=9
+MODDED | clone_001 | atk=9 | skills=fire | range=9
+rc=0
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl show clone_001
+PIECE | clone_001 | sheet=Actor1 | char=2 | x=29 | y=33 | class=the_s_word | atk=9 | def=2 | move=4 | range=9 | hp=10 | skills=fire
+CLASSLV | the_s_word | lv1 mhp=450 atk=4 def=16 | lv99 mhp=5350 atk=138 def=138
+rc=0
+== mod race_car class=sol hp=12 skills=bolt,fire (class + csv skills OK) ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl mod race_car class=sol hp=12 skills=bolt,fire
+MODDED | race_car | class=sol | hp=12 | skills=bolt,fire
+rc=0
+== apply (range_lim rows live; atk/def/hp/class/skills TRAINING-DATA-ONLY) ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/pieces.pdl apply /tmp/opencode/chim-build39/work/applied.pdl
+MODS | trade_stachs | atk=2 def=2 hp=10 class=sol skills=-
+MODS | race_car | atk=1 def=4 hp=12 class=sol skills=bolt,fire
+MODS | ev007 | atk=2 def=2 hp=10 class=luna skills=-
+MODS | lead_programer_tony_stark | atk=3 def=3 hp=10 class=clown skills=-
+MODS | judge_justice | atk=2 def=2 hp=10 class=sol skills=-
+MODS | ceo_software_merchant | atk=2 def=2 hp=10 class=luna skills=-
+MODS | martian_vampire_bat | atk=6 def=5 hp=10 class=lawyer skills=-
+MODS | sniper_clone_001_3mvs | atk=4 def=3 hp=10 class=queen skills=-
+MODS | ev025 | atk=2 def=2 hp=10 class=luna skills=-
+MODS | teacher | atk=2 def=2 hp=10 class=gem skills=-
+MODS | clown_3mv | atk=2 def=2 hp=10 class=gem skills=-
+MODS | clone_001 | atk=9 def=2 hp=10 class=the_s_word skills=fire
+MODS | clone_001_3_moves | atk=3 def=2 hp=10 class=the_s_word skills=-
+MODS | clone_001_3moves | atk=3 def=2 hp=10 class=the_s_word skills=-
+MODS | clone_001_2 | atk=3 def=2 hp=10 class=the_s_word skills=-
+MODS | teacher_2 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | god_delusion | atk=6 def=5 hp=10 class=merchant skills=-
+MODS | ai_hacker_sis_rock | atk=2 def=2 hp=10 class=sol skills=-
+MODS | alpha_dog | atk=3 def=3 hp=10 class=clown skills=-
+MODS | alpha_male_sinder | atk=4 def=3 hp=10 class=queen skills=-
+MODS | hel | atk=4 def=3 hp=10 class=queen skills=-
+MODS | smokey_shady_illuminati_fem | atk=2 def=2 hp=10 class=sinder skills=-
+MODS | death_shady_assasin_fem_killer | atk=4 def=3 hp=10 class=queen skills=-
+MODS | cpt_america | atk=2 def=2 hp=10 class=gem skills=-
+MODS | sleeping_mutant | atk=3 def=3 hp=10 class=clown skills=-
+MODS | yogi_das_alami_1mv_heavy | atk=4 def=3 hp=10 class=king skills=-
+MODS | calif_mohammed_bin_lauden | atk=2 def=2 hp=10 class=sinder skills=-
+MODS | air_ship | atk=1 def=4 hp=10 class=lucky skills=-
+MODS | ev056 | atk=3 def=3 hp=10 class=clown skills=-
+MODS | sleeping_mutant_4mv | atk=3 def=3 hp=10 class=clown skills=-
+MODS | chef_qwizine | atk=2 def=2 hp=10 class=sol skills=-
+MODS | chef_qwizine_2 | atk=2 def=2 hp=10 class=sol skills=-
+MODS | maid_cleans_poop | atk=2 def=2 hp=10 class=gem skills=-
+MODS | maid_cleans_poop_2 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | lilly_great_angellllllllllllllllllll | atk=4 def=3 hp=10 class=queen skills=-
+MODS | the_beast_666 | atk=6 def=5 hp=10 class=merchant skills=-
+MODS | dragon | atk=6 def=5 hp=10 class=merchant skills=-
+MODS | lucky | atk=4 def=3 hp=10 class=king skills=-
+MODS | god_delusion_2 | atk=6 def=5 hp=10 class=merchant skills=-
+MODS | trade_stachs_2 | atk=2 def=2 hp=10 class=sol skills=-
+MODS | nihilator | atk=4 def=3 hp=10 class=king skills=-
+MODS | love_spirit | atk=3 def=3 hp=10 class=clown skills=-
+MODS | ev142 | atk=2 def=2 hp=10 class=luna skills=-
+MODS | ev143 | atk=2 def=2 hp=10 class=luna skills=-
+MODS | clown_3mv_2 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | alpha_male_sinder_2 | atk=4 def=3 hp=10 class=queen skills=-
+MODS | shemale | atk=2 def=2 hp=10 class=gem skills=-
+MODS | ev147 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | ev148 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | ev149 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | ev150 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | calif_mohammed_bin_lauden_2 | atk=2 def=2 hp=10 class=sinder skills=-
+MODS | rainbowdash | atk=3 def=3 hp=10 class=healer skills=-
+MODS | kaile | atk=2 def=2 hp=10 class=sinder skills=-
+MODS | ev165 | atk=3 def=3 hp=10 class=clown skills=-
+MODS | ev166 | atk=3 def=3 hp=10 class=clown skills=-
+MODS | ev167 | atk=3 def=3 hp=10 class=clown skills=-
+MODS | ev168 | atk=4 def=3 hp=10 class=queen skills=-
+MODS | ev169 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | ev170 | atk=4 def=3 hp=10 class=king skills=-
+MODS | ev171 | atk=4 def=3 hp=10 class=king skills=-
+MODS | ev172 | atk=4 def=3 hp=10 class=king skills=-
+MODS | rooneys_bodyguard_driver | atk=4 def=3 hp=10 class=king skills=-
+MODS | ev174 | atk=3 def=3 hp=10 class=clown skills=-
+MODS | ev175 | atk=2 def=2 hp=10 class=gem skills=-
+MODS | ev176 | atk=2 def=2 hp=10 class=sinder skills=-
+MODS | ev177 | atk=3 def=3 hp=10 class=healer skills=-
+MODS | ev178 | atk=4 def=3 hp=10 class=queen skills=-
+MODS | ev179 | atk=3 def=3 hp=10 class=healer skills=-
+MODS | prince_ino | atk=2 def=2 hp=10 class=sol skills=-
+MODS | gabriel_legal_mech_lol | atk=4 def=3 hp=10 class=queen skills=-
+MODS | gabriel_legal_mech_lol_2 | atk=4 def=3 hp=10 class=queen skills=-
+MODS | gabriel_legal_mech_lol_3 | atk=4 def=3 hp=10 class=queen skills=-
+MODS | gabriel_legal_mech_lol_4 | atk=4 def=3 hp=10 class=queen skills=-
+MODS | ev185 | atk=2 def=2 hp=10 class=luna skills=-
+MODS | brave_night | atk=2 def=2 hp=10 class=luna skills=-
+APPLIED | /tmp/opencode/chim-build39/work/applied.pdl | range_rows=76
+rc=0
+range_lim rows in applied file: 76
+== live check: modded range=9 in chim_move_op (clone cost 6 > sheet 4) ==
++ /tmp/opencode/chim-build39/chim_move_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /tmp/opencode/chim-build39/work/ledger.pdl clone_001 29 39
+REFUSE | BUDGET
+rc=3
++ /tmp/opencode/chim-build39/chim_move_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /tmp/opencode/chim-build39/work/rules_applied.pdl /tmp/opencode/chim-build39/work/ledger.pdl clone_001 29 39
+OK | clone_001 | cost=6 | path=29,33;29,34;29,35;29,36;29,37;29,38;29,39
+rc=0
+== malformed registry -> list exit 2 ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/bad.pdl list
+/tmp/opencode/chim-build39/work/bad.pdl:79: malformed PIECE row
+rc=2
+== show class=none -> PIECE row + REFUSE NORULE exit 3 ==
++ /tmp/opencode/chim-build39/chim_pieces_op /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071 /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/data/classes.pdl /tmp/opencode/chim-build39/work/none.pdl show lone_unit
+PIECE | lone_unit | sheet=People1 | char=0 | x=1 | y=1 | class=none | atk=2 | def=2 | move=3 | range=3 | hp=10 | skills=-
+REFUSE | NORULE
+rc=3
+== window sketch row-field sanity (counts only; not compiled) ==
+window pdl: all row field counts OK
+PASS: all chim_pieces_op fixtures

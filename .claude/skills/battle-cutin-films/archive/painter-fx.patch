@@ -1,0 +1,42 @@
+--- a/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/board-viewer/ops/bv_render_2d.c
++++ b/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/board-viewer/ops/bv_render_2d.c
+@@ -1500,6 +1500,18 @@
+     if (fscanf(f, "%63s %d %d %d %d", sl->name, &sl->dx, &sl->dy, &sl->dir, &sl->pat) != 5) sl->name[0] = 0;
+     fclose(f);
+ }
++/* OVERLAY PICTURES ON TOKENS (opt-in): a game driver may leave <desk>/fx.txt, rows `token size file`: a raw RGBA picture of size x size pixels (size 1..64) laid over the square of the events.txt row named `token`, above every sprite (battle effects, status marks). A projection like slide.txt: the driver rewrites it per frame. No file, a bad row or a short picture = nothing drawn. */
++typedef struct { char name[64], path[PATH_BUF]; int size, on, x, y; } P2Fx;
++static int p2d_fx_read(const char *dd, P2Fx *fx, int max) {
++    char p[PATH_BUF], ln[PATH_BUF + 96]; snprintf(p, sizeof(p), "%s/fx.txt", dd); FILE *f = host_fopen(p, "r"); if (!f) return 0; int n = 0;
++    while (n < max && fgets(ln, sizeof ln, f)) { int at = 0; ln[strcspn(ln, "\r\n")] = 0; fx[n].on = 0; if (sscanf(ln, "%63s %d %n", fx[n].name, &fx[n].size, &at) == 2 && at > 0 && fx[n].size > 0 && fx[n].size <= 64) { snprintf(fx[n].path, sizeof fx[n].path, "%s", ln + at); n++; } }
++    fclose(f); return n;
++}
++static void p2d_fx_draw(unsigned char *px, int W, int H, const P2Fx *fx, int cell) {
++    static unsigned char src[64 * 64 * 4]; size_t want = (size_t)fx->size * fx->size * 4; FILE *f = host_fopen(fx->path, "rb"); if (!f) return;
++    size_t got = fread(src, 1, want, f); fclose(f);
++    if (got == want) blit_frame(px, W, H, fx->x, fx->y, cell, cell, src, fx->size, fx->size, 0, 0, fx->size, fx->size);
++}
+ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int ox, int oy, int cell) {
+     if (cell < 1) return;
+     char path[PATH_BUF]; snprintf(path, sizeof(path), "%s/events.txt", dd);
+@@ -1508,10 +1520,12 @@
+     int want_spr = p2d_sprites_wanted(dd);
+     char rsh[64] = "", rsb[64] = "", rso[64] = ""; if (want_spr) { p2d_rig_sheet(dd, rsh, sizeof rsh); p2d_rig_key(dd, "rig_sheet_blue", rsb, sizeof rsb); p2d_rig_key(dd, "rig_sheet_orange", rso, sizeof rso); }
+     P2Sh shs[8]; int nsh = 0; memset(shs, 0, sizeof(shs)); P2Slide sl; p2d_slide(dd, &sl);
++    static P2Fx fx[24]; int nfx = p2d_fx_read(dd, fx, 24);
+     while (fgets(line, sizeof(line), f)) {
+         int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1, mx = 0, my = 0; char name[64];
+         if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
+         if (sl.name[0] && !strcmp(sl.name, name)) { mx = sl.dx * cell / 1000; my = sl.dy * cell / 1000; dir = sl.dir; pat = sl.pat; }
++        for (int i = 0; i < nfx; i++) if (!strcmp(fx[i].name, name)) { fx[i].on = 1; fx[i].x = (ex - ox) * cell; fx[i].y = (ey - oy) * cell; }
+         const char *sn = name; if (!strncmp(name, "rig:", 4)) sn = (!strncmp(name, "rig:blue_", 9) && rsb[0]) ? rsb : (!strncmp(name, "rig:orange_", 11) && rso[0]) ? rso : rsh[0] ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names, per team when the page says so */
+         if (p2d_sheet_exists(dd, sn)) {
+             if (want_spr) {
+@@ -1538,6 +1552,7 @@
+     }
+     fclose(f);
+     for (int i = 0; i < nsh; i++) free(shs[i].px);
++    for (int i = 0; i < nfx; i++) if (fx[i].on) p2d_fx_draw(px, W, H, &fx[i], cell);
+ }
+ 
+ /* WATER (2026-12-28, owner: "the blue is water, animate it with the RPG Maker MV animation tiles", then "all the MV render tricks already used in the house"): the flat blue (90,150,210) that fills every cell outside a cells page, or with an empty tile, becomes MV's ANIMATED, AUTOTILED water when the page opts in with <desk>/water.pdl:

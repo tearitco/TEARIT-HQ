@@ -1,0 +1,3 @@
+# water.pdl - the sea around the Tmojio page (owner 2026-12-28: the blue is water, animate it with the RPG Maker MV animation tiles). Read by the 2D painter (bv_render_2d.c, p2d_water_prepare); no file = the old flat blue.
+WATER | sheet | World_A1
+WATER | kind  | 0

@@ -1,0 +1,46 @@
+# ui_cue_live (2026-12-28): the UI sound player in LIVE mode (no --drain, --dry-run so nothing is heard) next to the capped cue file. FOUND while building voice_to_term: #.desktop/ui_cue.txt sits at its 200-line cap, so EVERY append makes
+# ui_cue_op rewrite the file (temp file + rename); the player only restarted when the file got SMALLER than its read offset, so a rewrite of the same size or larger was read from a stale offset: a half line (`skip bad_line`) and the new cue was LOST
+# (mic_off never played; any desktop UI sound could vanish the same way). CLOCK TRAP (found live the same night): the file ends with a cue stamped by a writer whose clock runs AHEAD (a renderer cue after a suspend) and the new cues have SMALLER
+# times: a "newest time" floor swallowed every real cue, so the reader matches the exact TEXT of the last line it handled instead. HAND values: a 200-line file (199 old lines plus a far-future `activate`), the player running, three cues appended through
+# ui_cue_op (mic_on, mic_off, mic_none, different names so coalescing never applies; their times are far in the future too, so none is stale) must ALL be played, the old activate must NOT be played again, no line may be skipped as bad,
+# the file must stay at 200 lines (every append is a rewrite), and the log must hold exactly 3 lines (the 200 kept lines are skipped silently).
+# Source under test: &.widgits/ui-sounds/ops/ui_sound_player.c (the reader) with the real ui_cue_op (the writer) and the real ui_sounds.pdl.
+RESULTS | ../results/ui_cue_live.txt
+CASE | live
+SCRATCH |
+MKDIR | sys
+COPY | &.widgits/ui-sounds/ops/ui_sound_render.c | ui_sound_render.c
+COPY | &.widgits/ui-sounds/ops/ui_sound_player.c | ui_sound_player.c
+COPY | &.widgits/_shared-lib/audio_dsp.c | sys/audio_dsp.c
+COPY | &.widgits/ui-sounds/ui_sounds.pdl | ui_sounds.pdl
+COPY | &.widgits/ui-sounds/ops/+x/ui_cue_op.+x | ui_cue_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -isystem | $T/sys | -o | $T/usr.+x | $T/ui_sound_render.c | -lm
+EXPECT_EXIT | 0 | render-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -isystem | $T/sys | -o | $T/usp.+x | $T/ui_sound_player.c | -lpulse-simple | -lpulse | -lm
+EXPECT_EXIT | 0 | player-compiles
+RUN | $T/usr.+x | $T/ui_sounds.pdl | $T/snd
+EXPECT_EXIT | 0 | sounds-rendered
+RUN | sh | -c | seq 199 \p sed 's/.*/& 1 nav_move/' > $T/live.cues
+RUN | sh | -c | echo '999999999999 1 activate' >> $T/live.cues
+RUN | sh | -c | wc -l < $T/live.cues
+EXPECT_OUT_IS | 200 | HAND-the-cue-file-starts-at-its-200-line-cap
+SPAWN | pl | $T/usp.+x | --pdl | $T/ui_sounds.pdl | --sounds | $T/snd | --settings | $T/none.set | --cues | $T/live.cues | --dry-run | $T/live.log
+SLEEP | 600
+EXPECT_ALIVE | $pl | the-live-player-is-running
+RUN | $T/ui_cue_op.+x | $T/live.cues | 999999999000 | 7 | mic_on
+EXPECT_EXIT | 0 | the-first-cue-is-appended
+SLEEP | 600
+EXPECT_HAS | live.log | played mic_on theme=soft | HAND-the-first-cue-after-a-capped-rewrite-is-played
+RUN | $T/ui_cue_op.+x | $T/live.cues | 999999999100 | 7 | mic_off
+SLEEP | 600
+EXPECT_HAS | live.log | played mic_off theme=soft | HAND-the-second-cue-after-another-rewrite-is-played-(the-lost-one)
+RUN | $T/ui_cue_op.+x | $T/live.cues | 999999999200 | 7 | mic_none
+SLEEP | 600
+EXPECT_HAS | live.log | played mic_none theme=soft | HAND-the-third-cue-is-played
+EXPECT_LACKS | live.log | skip bad_line | NEGATIVE-no-half-line-was-read-from-a-stale-offset
+EXPECT_LACKS | live.log | played activate | NEGATIVE-the-old-cue-dated-by-another-clock-is-never-replayed
+RUN | sh | -c | wc -l < $T/live.log
+EXPECT_OUT_IS | 3 | HAND-the-log-holds-exactly-the-three-played-lines
+RUN | sh | -c | wc -l < $T/live.cues
+EXPECT_OUT_IS | 200 | the-cap-still-holds-so-every-append-was-a-rewrite
+CLEAN |

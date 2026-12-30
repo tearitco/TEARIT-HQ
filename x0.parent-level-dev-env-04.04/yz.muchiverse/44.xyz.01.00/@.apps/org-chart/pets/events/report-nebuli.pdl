@@ -1,0 +1,6 @@
+# NEBULI, the duckling's purple Terumon: what it has learned about reaching people (the words are written by the duckling's watcher from the motivation ledger).
+EVENT   | pet_report_nebuli
+OWNER   | nebuli
+HEARD   | nebuli nebully nebulae nebulee nebula
+VOICE   | duckling-voice
+SAYFILE | nebuli.say

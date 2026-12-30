@@ -1,0 +1,8 @@
+# game.pdl - Tmojio (2026-12-27): the kid-friendly Tear-it game on the Chimochio ops, opened in rpg-edit as a BOOK. Design: HQ-IQ-BOOK 16.game/TMOJIO-DESIGN-KID-FRIENDLY-ANIMATED-TEAR-IT-GAME-ON-THE-CHIMOCHIO-OPS-2026-12-27.md
+# Play runs tmojio_driver (rules in ops/tmojio.c over one ledger, case tmojio_rules). Stars and the scoreboard are not built yet.
+GAME   | name        | tmojio
+GAME   | title       | Tmojio
+GAME   | kind        | board
+GAME   | ruleset     | default
+GAME   | driver      | {book}/ops/+x/tmojio_driver.+x {house} {book} {editor}
+GAME   | clock       | pause

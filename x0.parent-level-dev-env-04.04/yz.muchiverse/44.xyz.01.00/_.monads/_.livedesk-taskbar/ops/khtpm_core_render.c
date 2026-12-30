@@ -1,4 +1,4 @@
-#define _GNU_SOURCE /* REAL, NEW 2026-10-03 - Omarchy/glibc 2.44 port. _POSIX_C_SOURCE 200809L below pins the feature set on its own, so usleep() (ktb_toggle_zorder_respawn()'s real 30ms stagger, ~line 2808) stayed undeclared: POSIX.1-2008 DROPPED usleep, and glibc only exposes it via _DEFAULT_SOURCE/_BSD_SOURCE/_SVID_SOURCE/_XOPEN_SOURCE<700 - none implied by a bare _POSIX_C_SOURCE. _GNU_SOURCE implies all of those, so the one-line fix is to ask for them rather than patch each call site. Kept as a source fix, not a build-flag one, so EVERY build path (build_core_render.sh, build_khtpm_strip.sh, ...) gets it. */
+#define _GNU_SOURCE /* REAL, NEW 2026-10-03 - Omarchy/glibc 2.44 port. _POSIX_C_SOURCE 200809L below pins the feature set on its own, so usleep() (ktb_zorder_op's real 30ms stagger, ~line 2808) stayed undeclared: POSIX.1-2008 DROPPED usleep, and glibc only exposes it via _DEFAULT_SOURCE/_BSD_SOURCE/_SVID_SOURCE/_XOPEN_SOURCE<700 - none implied by a bare _POSIX_C_SOURCE. _GNU_SOURCE implies all of those, so the one-line fix is to ask for them rather than patch each call site. Kept as a source fix, not a build-flag one, so EVERY build path (build_core_render.sh, build_khtpm_strip.sh, ...) gets it. */
 /* macOS leg (2026-10-07): _POSIX_C_SOURCE below hides BSD APIs on Apple
  * (flock(), LOCK_EX/LOCK_UN). _DARWIN_C_SOURCE restores them; Linux unaffected. */
 #ifdef __APPLE__
@@ -53,6 +53,7 @@
 #include "khtpm_render_core.c" /* real .c, not a header - see that file's own comment */
 #include "khtpm_menu_window.c" /* mw_*: one windowing rule (rows shown, pinned last row, thumb) for every long dropdown */
 #include "khtpm_nav_echo.c" /* nve_text(): nav box = focus mark + typed nav digits, one shared buffer (18.pc-hq/CURSWORD-POSSESSION-DESIGN.md 5d) */
+#include "kh_readable_body.c" /* the fill behind body text, kept readable against the theme text colour (case readable_body) */
 #include "khtpm_reparse_diff.c" /* 2026-09-11 - real keyed tree diff/patch, see 08-roadmap/design-docs/CHTPM-INCREMENTAL-REPARSE-DESIGN.md. Wired in behind g_use_incremental_reparse, OFF by default - see that flag's own declaration comment. */
 /* khtpm_taskbar_manager.h/.c removed 2026-09-01 - real, confirmed dead
  * linkage: ktb_init()/ktb_quit_and_save() (the only reason db-hq mode
@@ -78,7 +79,7 @@
 #include <fcntl.h> /* REAL, NEW 2026-09-01 - strip mode's own zorder toggle respawn (open("/dev/null", O_RDWR)) */
 #include <unistd.h>
 #ifndef _WIN32
-#include <sys/resource.h> /* REAL, NEW 2026-10-03 - nice(), ktb_toggle_zorder_respawn()'s real mild CPU-priority yield (~line 2869). glibc declares nice() HERE, not in <unistd.h>, so this include is the whole fix for that "implicit declaration" error. */
+#include <sys/resource.h> /* REAL, NEW 2026-10-03 - nice(), ktb_zorder_op's real mild CPU-priority yield (~line 2869). glibc declares nice() HERE, not in <unistd.h>, so this include is the whole fix for that "implicit declaration" error. */
 #endif
 #include <sys/stat.h>
 #ifdef __APPLE__
@@ -517,6 +518,19 @@ static int dock_dd_label_hit(const char *lab, const char *q) {
             if (a != b) break;
         }
         if (k == nq) return 1;
+    }
+    return 0;
+}
+/* The rows that CLOSE a menu (`Cancel`, `back`: livedesk_taskbar.pdl <cell>_menu_post_N_label) are never filtered out by the dropdown search (2026-12-28, owner: "toys or any menu while doing search doesn't show cancel"):
+ * a query matches none of them, so a search with few or no matches left a menu with no way out but Esc. Case-insensitive exact words; the count (n_match) and the hide loop both ask this. */
+static int dock_dd_keeps_in_search(const char *lab) {
+    static const char *const keep[2] = { "cancel", "back" };
+    int w;
+    if (!lab) return 0;
+    for (w = 0; w < 2; w++) {
+        const char *k = keep[w]; size_t i = 0;
+        for (; k[i] && lab[i]; i++) { char a = lab[i]; if (a >= 'A' && a <= 'Z') a += 32; if (a != k[i]) break; }
+        if (!k[i] && !lab[i]) return 1;
     }
     return 0;
 }
@@ -1338,6 +1352,8 @@ static void decode_entities(char *s) {
  * lookup), and the popup loop below is a blocking select()+XNextEvent
  * with a 150ms cap - attaching XDND costs zero idle CPU. */
 static char g_drop_action[1024] = "";
+/* <window space_action="..."> (2026-12-29, video player): Space runs this one command while no text field is armed. */
+static char g_space_action[1024] = "";
 static char g_drop_highlight_color[16] = "#88ff66";
 static int g_drop_highlight = 0;
 static char g_drop_hover_name[128] = "";
@@ -1571,6 +1587,11 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
         snprintf(decoded, sizeof(decoded), "%s", val);
         decode_entities(decoded);
         snprintf(g_drop_action, sizeof(g_drop_action), "%s", decoded);
+    } else if (strcmp(name, "space_action") == 0) {
+        char decoded[sizeof(g_space_action)];
+        snprintf(decoded, sizeof(decoded), "%s", val);
+        decode_entities(decoded);
+        snprintf(g_space_action, sizeof(g_space_action), "%s", decoded);
     } else if (strcmp(name, "drop_highlight") == 0) {
         snprintf(g_drop_highlight_color, sizeof(g_drop_highlight_color), "%s", val[0] ? val : "#88ff66");
     }
@@ -3594,7 +3615,7 @@ static int reparse_chtpm_if_changed(void) {
      * same reason, same place. */
     /* (no focus readout here: this site is above g_focus_nav's
      * declaration, and the point of the receipt is WHICH site fired.) */
-    kh_focus_debug_log("ANCHOR cleared by content rebuild");
+    if (g_sel_run_anchor > 0) kh_focus_debug_log("ANCHOR cleared by content rebuild");   /* only a real run: an unconditional line per rebuild rotated the log away within minutes */
     g_sel_run_anchor = 0;
     /* INLINE SPANS step 12: dot-armed entry is one-shot intent, not
      * state that survives a rebuild. */
@@ -3987,241 +4008,27 @@ static void ktb_toggle_zorder_apply(int raise) {
     }
     XFlush(dpy);
 }
-/* REAL FIX 2026-09-29, direct live report ("i have throttling issue
- * again... did we introduce cpu leaks") - traced to real, un-reaped
- * <defunct> zombies (24 found live, in groups matching one respawn
- * burst each) parented by this exact process. Root cause: every
- * ktb_toggle_zorder_respawn() call below fork()s once per still-running
- * entity (plus once more for this process's own self-relaunch) and the
- * child immediately execve()s - but nothing ever waitpid()s these
- * specific children, so each one sits as a zombie for the rest of this
- * process's life the moment its execve'd window eventually exits. NOT
- * a crash leftover - confirmed live, this fires on totally ordinary
- * "always on top" toggling, one permanent zombie per respawned window
- * per toggle. Same real bug class, same real fix shape, as the
- * g_khtpm_menu_pid leak fixed 2026-09-14 (see that reap's own header
- * comment a few hundred lines below) - track the PIDs this function
- * itself forks, then reap them opportunistically, once per tick,
- * exactly like g_khtpm_menu_pid already does. Sized to found[64] (this
- * function's own cap) plus 1 for the self-relaunch fork. */
-#define KH_MAX_RESPAWN_PIDS 65
-static pid_t g_respawn_pids[KH_MAX_RESPAWN_PIDS];
-static int g_n_respawn_pids = 0;
-static void kh_track_respawn_pid(pid_t pid) {
-    if (pid <= 0) return;
-    if (g_n_respawn_pids >= KH_MAX_RESPAWN_PIDS) {
-        /* array's own cap hit (should never happen - found[] shares the
-         * same 64-entry cap) - reap-on-next-tick still catches these
-         * via the generic waitpid(-1, WNOHANG) fallback in
-         * kh_reap_respawn_pids(), just not individually tracked. */
-        return;
+/* Always-on-top ("@"), the process half: entity windows take override_redirect only when they are created, so they must be restarted to pick up the new mode. That lives in the standalone op ktb_zorder_op.+x (2026-09-20, 6fa6f1b88). The merge
+ * fb99e7b3e (2026-09-24, grok into claude) brought back the older in-renderer copy, which searched for binary names that entities no longer use: the switch flipped but no entity ever restarted (restored 2026-12-28, case zorder_toggle).
+ * Double fork, detached, no waiting. Do not bring the in-renderer scan back. */
+static void kh_spawn_zorder_op(int above) {
+    char bin[PATH_BUF];
+    pid_t p;
+    snprintf(bin, sizeof(bin), "%s/_.monads/_.livedesk-taskbar/ops/+x/ktb_zorder_op.+x", g_house_root);
+    if (access(bin, X_OK) != 0) { fprintf(stderr, "ZORDER_TOGGLE: %s missing (build_core_render.sh builds it), entities not restarted\n", bin); return; }
+    p = fork();
+    if (p < 0) return;
+    if (p == 0) {
+        pid_t g = fork();
+        int devnull;
+        if (g != 0) _exit(0);
+        setsid();
+        devnull = open("/dev/null", O_RDWR);
+        if (devnull >= 0) { dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2); if (devnull > 2) close(devnull); }
+        execl(bin, bin, g_house_root, above ? "above" : "normal", (char *)NULL);
+        _exit(127);
     }
-    g_respawn_pids[g_n_respawn_pids++] = pid;
-}
-/* Called once per tick (see this function's call site next to the
- * pre-existing g_khtpm_menu_pid reap, same tick). Non-blocking, cheap
- * (WNOHANG, at most KH_MAX_RESPAWN_PIDS syscalls, and the array is
- * normally empty - only ever populated right after a z-order toggle). */
-static void kh_reap_respawn_pids(void) {
-    int i = 0;
-    while (i < g_n_respawn_pids) {
-        int wstatus;
-        pid_t r = waitpid(g_respawn_pids[i], &wstatus, WNOHANG);
-        if (r == g_respawn_pids[i]) {
-            /* reaped - compact by swapping the last tracked pid in */
-            g_respawn_pids[i] = g_respawn_pids[--g_n_respawn_pids];
-        } else {
-            i++;
-        }
-    }
-}
-static void ktb_toggle_zorder_respawn(void) {
-    char bin0[PATH_BUF], bin1[PATH_BUF], bin2[PATH_BUF];
-    const char *bins[3];
-    const char *needles[3] = { "tp_desktop_window_rgb", "khtpm_core_render", "network_browser_render" };
-    struct { pid_t pid; int which; char arg[8][PATH_BUF]; int argc; } found[64];
-    int n_found = 0, i;
-    pid_t self = getpid();
-    DIR *pd;
-    struct dirent *ent;
-    snprintf(bin0, sizeof(bin0), "%s/_.monads/_.livedesk-taskbar/ops/+x/tp_desktop_window_rgb.+x", g_house_root);
-    snprintf(bin1, sizeof(bin1), "%s/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x", g_house_root);
-    snprintf(bin2, sizeof(bin2), "%s/&.hq-apps/network/+x/network_browser_render.+x", g_house_root);
-    bins[0] = bin0; bins[1] = bin1; bins[2] = bin2;
-    pd = opendir("/proc");
-    if (!pd) return;
-    while ((ent = readdir(pd)) != NULL) {
-        char cpath[64], cmdbuf[PATH_BUF * 8];
-        FILE *cf;
-        size_t got;
-        const char *a0, *p;
-        size_t a0len;
-        int which = -1, k;
-        if (ent->d_name[0] < '0' || ent->d_name[0] > '9') continue;
-        snprintf(cpath, sizeof(cpath), "/proc/%s/cmdline", ent->d_name);
-        cf = fopen(cpath, "r");
-        if (!cf) continue;
-        got = fread(cmdbuf, 1, sizeof(cmdbuf) - 1, cf);
-        fclose(cf);
-        if (got == 0) continue;
-        cmdbuf[got] = '\0';
-        a0 = cmdbuf;
-        a0len = strlen(a0);
-        if (a0len == 0) continue;
-        for (k = 0; k < 3; k++) if (strstr(a0, needles[k])) { which = k; break; }
-        if (which < 0) continue;
-        if (n_found >= 64) break;
-        found[n_found].pid = (pid_t)atoi(ent->d_name);
-        found[n_found].which = which;
-        found[n_found].argc = 0;
-        p = cmdbuf;
-        for (k = 0; k < 8; k++) {
-            size_t l = strlen(p);
-            if (l == 0) break;
-            snprintf(found[n_found].arg[k], PATH_BUF, "%s", p);
-            found[n_found].argc++;
-            p += l + 1;
-            if (p >= cmdbuf + (int)got) break;
-        }
-        /* REAL FIX 2026-09-13, direct live report ("just the bottom
-         * toolbar that is taking long to populate... we dont even need
-         * to respawn the bottom toolbar tho for ontop. get it? we dont
-         * need to respawn top tb either. just entities") - correct: the
-         * always-on-top toggle is real, per-ENTITY window state
-         * (swa.override_redirect = g_override_redirect, tp_main() only).
-         * The strip's own two windows (khtpm_strip_header.xhtpm's
-         * process, which also renders the bottom peer template in the
-         * SAME process - see g_dock_peer_path) are unconditionally WM-
-         * managed already (2026-09-13, "dock strip windows... completely
-         * independent of the global g_override_redirect PDL" - see
-         * dock_managed in main()) - this toggle can never change their
-         * z-order behavior at all, so killing+respawning them here was
-         * always pure waste: real process teardown, a full re-launch
-         * (re-parse strip_header/bottom.xhtpm, re-walk the registry,
-         * reload every tab), for a window whose own state this toggle
-         * doesn't touch - exactly the real, visible "bottom toolbar
-         * takes long to populate" cost. Same real /proc cmdline-
-         * substring identity check khtpm_taskbar_manager.c's own
-         * livedesk_kill_strip_renderers() already uses for this same
-         * "is this process the strip" question - ported here rather
-         * than re-invented. */
-        {
-            int is_strip = 0;
-            for (k = 0; k < found[n_found].argc; k++) {
-                const char *av = found[n_found].arg[k];
-                if (strstr(av, "khtpm_strip_header.xhtpm") ||
-                    strstr(av, "khtpm_strip_bottom.xhtpm") ||
-                    strstr(av, "strip_header.chtpm") ||
-                    strstr(av, "strip_bottom.chtpm")) { is_strip = 1; break; }
-            }
-            if (is_strip) continue;
-        }
-        n_found++;
-    }
-    closedir(pd);
-    for (i = 0; i < n_found; i++)
-        if (found[i].pid != self) kill(found[i].pid, SIGTERM);
-    /* REAL FIX 2026-09-13, direct live report ("1.2 seconds is really
-     * long"): this used to be a flat, unconditional usleep(300000) -
-     * 300ms of pure dead time on EVERY toggle, no matter how fast the
-     * old processes actually died. That number wasn't arbitrary - it
-     * matches POLL_INTERVAL_USEC (each entity's own select() timeout)
-     * exactly, as if SIGTERM had to wait for the next poll tick to be
-     * noticed. It doesn't: sigaction() (handle_shutdown_signal_info(),
-     * no SA_RESTART) makes a pending SIGTERM interrupt a blocking
-     * select() immediately (real, standard POSIX EINTR behavior, not
-     * an assumption) - g_shutdown_requested gets set and the old
-     * process's own loop exits on its very next condition check,
-     * typically sub-millisecond, not 300ms later. Real fix: poll for
-     * actual death (kill(pid,0)) instead of guessing a fixed delay -
-     * returns the instant every old process is confirmed gone, with a
-     * short real ceiling (30ms x up to 6 = 180ms) as a safety margin
-     * for the rare slow case, not the common-case cost. */
-    for (int wait_i = 0; wait_i < 6; wait_i++) {
-        int all_dead = 1;
-        for (i = 0; i < n_found; i++) {
-            if (found[i].pid == self) continue;
-            if (kill(found[i].pid, 0) == 0 || errno != ESRCH) { all_dead = 0; break; }
-        }
-        if (all_dead) break;
-        usleep(30000);
-    }
-    /* REAL FIX 2026-09-13, direct live report ("it populated eventually
-     * after a long time. why would it take so long?... the old legacy
-     * tb would populate all immediately") - researched, not a compile
-     * step (confirmed directly: execve() here re-runs the SAME binary,
-     * no build call anywhere in this path). Two real, separate causes
-     * closed here:
-     * 1. The strip/dock renderer itself used to respawn LAST, after
-     *    every entity - the one window the user is actually staring at
-     *    (and the ONLY one showing the real, already-correct tab list -
-     *    every earlier round in tb-bug-doc.txt already proved the DATA
-     *    side is fine) sat blank the whole time entities were still
-     *    coming up. Moved first.
-     * 2. Zero stagger, zero nice - launching 7-8 real GUI processes
-     *    (each doing genuine startup work: sprite/phymoji atlas load,
-     *    X11 window+GC+Pixmap creation, font loading) all at once with
-     *    default scheduling priority is exactly the shape this house's
-     *    own standing rule already names (project memory,
-     *    "nice-heavy-background-work": "weak CPU machine... wrap
-     *    multi-minute background work with nice... so the taskbar/
-     *    desktop stays responsive") - never applied to this respawn
-     *    burst specifically. Real fix: the strip stays at normal
-     *    priority (it must repaint immediately, it's the UI shell);
-     *    every entity gets a real, small stagger (`usleep`) between
-     *    forks and a real, mild `nice()` bump in the child before
-     *    `execve` - keeps the burst from saturating the CPU all at
-     *    once without meaningfully slowing any one entity's own
-     *    startup. */
-    {
-        pid_t np = fork();
-        if (np == 0) {
-            int self_i = -1, n, j, devnull;
-            char *av[9];
-            for (i = 0; i < n_found; i++) if (found[i].pid == self) { self_i = i; break; }
-            setsid();
-            devnull = open("/dev/null", O_RDWR);
-            if (devnull >= 0) {
-                dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
-                if (devnull > 2) close(devnull);
-            }
-            if (self_i >= 0) {
-                av[0] = (char *)bins[found[self_i].which];
-                n = found[self_i].argc < 8 ? found[self_i].argc : 8;
-                for (j = 1; j < n; j++) av[j] = found[self_i].arg[j];
-                av[n] = NULL;
-                execve(av[0], av, environ);
-            }
-            _exit(1);
-        }
-        kh_track_respawn_pid(np); /* reaped opportunistically, see kh_reap_respawn_pids() */
-    }
-    for (i = 0; i < n_found; i++) {
-        pid_t pid;
-        if (found[i].pid == self) continue;
-        usleep(30000); /* real stagger - see this function's own header comment; 30ms direct instruction 2026-09-13 (was 120ms) */
-        pid = fork();
-        if (pid == 0) {
-            char *av[9];
-            int n, j, devnull;
-            setsid();
-        #ifndef _WIN32
-    nice(8); /* real, mild CPU-priority yield to the strip above - see header comment */
-#endif
-            devnull = open("/dev/null", O_RDWR);
-            if (devnull >= 0) {
-                dup2(devnull, 0); dup2(devnull, 1); dup2(devnull, 2);
-                if (devnull > 2) close(devnull);
-            }
-            av[0] = (char *)bins[found[i].which];
-            n = found[i].argc < 8 ? found[i].argc : 8;
-            for (j = 1; j < n; j++) av[j] = found[i].arg[j];
-            av[n] = NULL;
-            execve(av[0], av, environ);
-            _exit(1);
-        }
-        kh_track_respawn_pid(pid); /* reaped opportunistically, see kh_reap_respawn_pids() */
-    }
+    (void)waitpid(p, NULL, 0);
 }
 static GC gc;
 static Pixmap buf;
@@ -4243,6 +4050,7 @@ static int g_buf_w = 0, g_buf_h = 0;
 static XftDraw *xftdraw_buf;
 static Colormap cmap;
 static XftFont *font_ui;
+static XftFont *g_font_title; /* window title, see reload_font_ui() */
 static int g_win_x = 300, g_win_y = 300;
 static int g_inst_pos_set = 0;      /* 1 once <instance>/window_pos.txt placed this window: the layouts that hard-set a default x must leave it alone */
 /* g_win_w/g_win_h are NOT static: khtpm_render_core.c's css_layout_pass()
@@ -5696,6 +5504,8 @@ static int g_win_resizing = 0;
 static struct { char id[48]; int dx, dy, ax, ay, has; int shown, seen_gen; } g_ov_off[KH_OV_MAX];   /* dx..has adjacent: used as int[5] */
 static int g_ov_gen = 0;
 static int g_n_ov_off = 0;
+/* The open context menu over the board (class canvas-overlay-at + ov-focus): its nav range, first real row and x. gen 0 = none; see kh_ov_menu_key. */
+static struct { int gen, lo, hi, first, close; } g_ov_menu;
 static Elem *g_ov_drag = NULL;
 static int g_ov_drag_xr = 0, g_ov_drag_yr = 0, g_ov_drag_dx0 = 0, g_ov_drag_dy0 = 0;
 static int g_resize_start_xr = 0, g_resize_start_yr = 0, g_resize_start_w = 0, g_resize_start_h = 0;
@@ -7342,19 +7152,21 @@ static void kh_ov_min_place(Elem *ov, int x0, int y0, int w, int rowh, int pad4)
  * gives its first menu item keyboard focus once ([>]); (2) its title shows the window-style focus mark: "^ " when
  * the nav focus is inside the overlay, ". " when not (owner 2026-10-06: a menu must show whether it has focus). */
 static void kh_ov_finish(Elem *ov) {
-    int lo = 0, hi = 0, first_item = 0, idx = -1, i;
+    int lo = 0, hi = 0, first_item = 0, close_item = 0, idx = -1, i;
     if (!ov->id[0] || !elem_has_class(ov, "ov-chrome")) return;
     for (int k = 0; k < ov->n_children; k++) {
         Elem *c = ov->children[k];
         if (c->nav_index <= 0) continue;
         if (!lo || c->nav_index < lo) lo = c->nav_index;
         if (c->nav_index > hi) hi = c->nav_index;
-        if (!first_item && !strcmp(c->tag, "item") && !elem_has_class(c, "ov-min") && !elem_has_class(c, "ov-close"))
-            first_item = c->nav_index;
+        if (!first_item && !strcmp(c->tag, "item") && !elem_has_class(c, "ov-min") && !elem_has_class(c, "ov-close") && strcmp(c->onclick, "void"))
+            first_item = c->nav_index;      /* a picture row (action void) is not the first choice of a menu */
+        if (elem_has_class(c, "ov-close")) close_item = c->nav_index;
     }
     for (i = 0; i < g_n_ov_off; i++) if (!strcmp(g_ov_off[i].id, ov->id)) { idx = i; break; }
     if (idx < 0) { kh_ov_off_get(ov->id, 1); idx = g_n_ov_off - 1; }
     g_ov_off[idx].seen_gen = g_ov_gen;
+    if (elem_has_class(ov, "canvas-overlay-at") && elem_has_class(ov, "ov-focus") && first_item) { g_ov_menu.gen = g_ov_gen; g_ov_menu.lo = lo; g_ov_menu.hi = hi; g_ov_menu.first = first_item; g_ov_menu.close = close_item; }
     if (!g_ov_off[idx].shown) {
         g_ov_off[idx].shown = 1;
         if (elem_has_class(ov, "ov-focus") && first_item) g_focus_nav = first_item;
@@ -7468,6 +7280,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             int toph = n_tx * rowh, both = n_cl * rowh + n_rd * rowh;
             int hh = toph + maxh + both + 2 * pad4;
             int x0 = cv->x + (cv->w - stripw) / 2, y0 = cv->y + cv->h - hh - scaled(10), x, yy;
+            if (elem_has_class(ov, "ov-right")) x0 = cv->x + cv->w - stripw - scaled(10); else if (elem_has_class(ov, "ov-left")) x0 = cv->x + scaled(10);   /* 2026-12-28 (owner: the strip covers the game, bias it to a side): ov-right / ov-left anchor the strip to that canvas edge instead of the centre; a board row can take the class from a feed var */
             if (x0 < cv->x) x0 = cv->x;
             kh_ov_place(ov, cv, stripw, hh, &x0, &y0);
             ov->x = x0; ov->y = y0; ov->w = stripw; ov->h = hh; ov->nav_index = 0;
@@ -7629,6 +7442,10 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
     }
     for (int oi = 0; oi < g_n_ov_off; oi++)                  /* overlays dropped this pass (hidden): reset "shown" */
         if (g_ov_off[oi].seen_gen != g_ov_gen) g_ov_off[oi].shown = 0;
+    if (g_ov_menu.gen && g_ov_menu.gen != g_ov_gen) {      /* the menu closed: its numbers now belong to other items (the window's own X among them), so the focus goes back to item 1 */
+        if (g_focus_nav >= g_ov_menu.lo && g_focus_nav <= g_ov_menu.hi) g_focus_nav = 1;
+        g_ov_menu.gen = 0;
+    }
 
     /* A resizable window writes the fill size later in this same
      * layout. Writing the smaller region size here too makes
@@ -8947,7 +8764,7 @@ static int layout_dock_bar(Elem *page) {
             if (dw > col_w) col_w = dw;
             trig0 = trigger;
             n_all++;
-            if (dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer)) n_match++;
+            if (dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer) || dock_dd_keeps_in_search(c->label)) n_match++;
         }
         if (!is_bottom) { g_dock_dd_scrolling = 0; g_dock_dd_vis = 0; g_dock_dd_total = n_all; g_dock_dd_search = 0; }   /* the bottom pass must not clear the top menu's state */
         if (trig0 && !is_bottom) {
@@ -8999,7 +8816,7 @@ static int layout_dock_bar(Elem *page) {
             }
             stack_n = (ki < n_stack_keys) ? stack_counts[ki] : 0;
             css_compute_style(&g_sheet, c->tag, c->id, c->classes, c->n_classes, 0, &c->style);
-            if (open && trigger && g_dock_dd_search && !dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer)) {
+            if (open && trigger && g_dock_dd_search && !dock_dd_label_hit(c->label, g_dd_search_elem.input_buffer) && !dock_dd_keeps_in_search(c->label)) {
                 c->x = 0; c->y = -100000; c->w = 0; c->h = 0; c->nav_index = 0;
                 if (ki < n_stack_keys) stack_counts[ki]++;
                 continue;
@@ -9881,6 +9698,15 @@ static int kh_nav_item_at(int px, int py) {
     }
     return 0;
 }
+/* A menu row or a button bar can lie ON the board picture (class canvas-overlay-*). Its click is its own: telling the board as well made Tmojio's "Move" also mean "hop to the water behind the menu", which closed the menu before Move ran (owner, 2026-12-28). The canvas itself may be a nav item in some layouts, so it does not count. */
+static int kh_canvas_covered(int px, int py) {
+    Elem *cv = kh_canvas_at(px, py);
+    for (int i = 0; i < g_n_nav; i++) {
+        Elem *it = g_nav[i];
+        if (it && it != cv && it->w > 0 && px >= it->x && px < it->x + it->w && py >= it->y && py < it->y + it->h) return 1;
+    }
+    return 0;
+}
 static void kh_publish_canvas_click(int px, int py, int button) {
     Elem *cv = kh_canvas_at(px, py);
     if (!cv || cv->w < 1 || cv->h < 1) return;
@@ -9897,7 +9723,7 @@ static void kh_publish_canvas_click(int px, int py, int button) {
     if (!kh_session_display_path("canvas_click.txt", path, sizeof(path))) snprintf(path, sizeof(path), "%s/#.desktop/pchq_canvas_click.txt", g_house_root);
     f = fopen(path, "w");
     if (!f) return;
-    fprintf(f, "%d %d %d %d\n", cx, cy, cv->w, cv->h);
+    fprintf(f, "%d %d %d %d %d\n", cx, cy, cv->w, cv->h, button);   /* readers of the first four ignore the fifth */
     fclose(f);
 }
 
@@ -10553,7 +10379,7 @@ static void assign_nav_and_layout(void) {
                 y += item->h + 4;
                 continue;
             }
-            if (strcmp(item->tag, "item") != 0 && strcmp(item->tag, "cli_io") != 0 && strcmp(item->tag, "text_area") != 0 && !is_text) continue;
+            if (strcmp(item->tag, "item") != 0 && strcmp(item->tag, "cli_io") != 0 && strcmp(item->tag, "text_area") != 0 && strcmp(item->tag, "bar") != 0 && !is_text) continue;      /* bar: a seek bar above a canvas */
             css_compute_style(&g_sheet, item->tag, item->id, item->classes, item->n_classes, 0, &item->style);
 
             if (!is_text) {
@@ -10635,6 +10461,7 @@ static void assign_nav_and_layout(void) {
                 int sp = scroll_row_span(item, g_win_w);
                 if (sp > 1) item_h = sp * ROW_H;
             }
+            if (strcmp(item->tag, "bar") == 0 && item->style.has_height && item->style.height > item_h) item_h = item->style.height;
             item->x = 0; item->y = y; item->w = g_win_w; item->h = item_h;
             /* INLINE SPANS step 4: same rule as the scroll region's own
              * layout - a <text> carrying link segments is clickable. */
@@ -10908,14 +10735,14 @@ static void dispatch(const char *action) {
         save_zorder_mode(g_house_root, g_zorder_above);
         g_override_redirect = g_zorder_above ? 1 : 0;
         ktb_toggle_zorder_apply(g_zorder_above);
-        ktb_toggle_zorder_respawn();
+        kh_spawn_zorder_op(g_zorder_above);
         /* REAL FIX 2026-09-13, direct live report ("we dont even need
          * to respawn the bottom toolbar tho for ontop... we dont need
          * to respawn top tb either. just entities") - correct: always-
          * on-top is real per-ENTITY window state (swa.override_redirect,
          * tp_main() only) - the strip's own two windows are
          * unconditionally WM-managed regardless of this setting (see
-         * dock_managed in main()), so ktb_toggle_zorder_respawn() above
+         * dock_managed in main()), so ktb_zorder_op above
          * now skips them entirely (real /proc cmdline identity check,
          * same one khtpm_taskbar_manager.c's own
          * livedesk_kill_strip_renderers() already uses). This @ button
@@ -10923,7 +10750,7 @@ static void dispatch(const char *action) {
          * grepped - no other window ever wires ZORDER_TOGGLE), so the
          * process running THIS handler is always the strip - it must
          * NOT g_quit anymore: nothing above it in
-         * ktb_toggle_zorder_respawn() forked a replacement (the strip is
+         * ktb_zorder_op forked a replacement (the strip is
          * excluded from that respawn list now), so setting g_quit here
          * would just kill the taskbar with nothing left to bring it
          * back. Re-apply the strip's own persistent EWMH ABOVE hint live
@@ -13306,7 +13133,7 @@ static void redraw_body(void) {
         {
             const char *body = (g_drop_highlight && g_drop_highlight_color[0])
                 ? g_drop_highlight_color
-                : kh_shade_hex(g_theme_bg, 48);
+                : kh_readable_body_hex(g_theme_bg, g_theme_fg);
             XSetForeground(dpy, gc, alloc_pixel(body));
             XFillRectangle(dpy, buf, gc, 0, CHROME_H, (unsigned)g_win_w,
                            (unsigned)(g_win_h > CHROME_H ? g_win_h - CHROME_H : 0));
@@ -13394,8 +13221,9 @@ static void redraw_body(void) {
             XDrawLine(dpy, buf, gc, DOCK_FOCUS_BOX_W, 0, DOCK_FOCUS_BOX_W, g_win_h);
         } else {
         XftColor title_col = xft_color(kh_skin_label_hex() ? kh_skin_label_hex() : g_theme_fg);  /* on a bar skin, match the tile; otherwise the theme fg */
-        XftDrawStringUtf8(xftdraw_buf, &title_col, font_ui, 8,
-                           window_is_entity_menu() ? (CHROME_H + 16) : 16,
+        XftFont *tf = g_font_title ? g_font_title : font_ui;
+        XftDrawStringUtf8(xftdraw_buf, &title_col, tf, 8,
+                           (window_is_entity_menu() ? CHROME_H : 0) + (CHROME_H + tf->ascent - tf->descent) / 2, /* centred in the bar */
                            (const FcChar8 *)title, (int)strlen(title));
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &title_col);
         /* REAL, NEW 2026-09-05 - "copied" tag top-right (left of the
@@ -13853,6 +13681,49 @@ static void redraw(void) {
  * always holds the current frame at capture time now, no sleep/poll
  * needed by any caller ever again for this family. */
 static void redraw(void);
+/* KEEP A COPY OF EVERY DUMP (owner 2026-12-28: "' or F8 isn't dumping png to the p folder anymore, i use those for content"). The house dump is /tmp/entity-menu-frame.png and is overwritten by the next one; the owner's content folder is ~/Desktop/p (override: env BOARD_DUMP_DIR). After a successful dump the PNG is copied there as <app>-YYYYMMDD-HHMMSS.png (<app> = the window's .xhtpm name, so voice-light-...; pchq-board windows stay board-..., the prefix the board script also writes), only when that folder already exists (it is the owner's: never created here). The board's own dump script (dump_board_frame.sh) keeps a copy too; a key that reaches BOTH paths (an armed window forwards the apostrophe to the board AND dumps here) must give ONE file, so a copy is skipped when a <app>-*.png of the same app younger than 1.5 s is already there. Cost: one file copy per key press, never per frame. */
+static void dump_app_name(char *out, size_t outsz) {
+    const char *b = strrchr(g_chtpm_path, '/'); b = b ? b + 1 : g_chtpm_path;
+    size_t n = 0;
+    for (; *b && *b != '.' && n + 1 < outsz; b++) out[n++] = (isalnum((unsigned char)*b) || *b == '-' || *b == '_') ? *b : '-';
+    out[n] = '\0';
+    if (!n) snprintf(out, outsz, "window");
+    else if (!strcmp(out, "pchq-board")) snprintf(out, outsz, "board");
+}
+
+static void dump_keep_copy(const char *png) {
+    const char *dir = getenv("BOARD_DUMP_DIR"); char dbuf[PATH_BUF];
+    if (!dir || !dir[0]) { const char *h = getenv("HOME"); if (!h || !h[0]) return; snprintf(dbuf, sizeof(dbuf), "%s/Desktop/p", h); dir = dbuf; }
+    struct stat ds; if (stat(dir, &ds) != 0 || !S_ISDIR(ds.st_mode)) return;
+    struct timespec now; clock_gettime(CLOCK_REALTIME, &now);
+    char app[64]; dump_app_name(app, sizeof(app)); size_t app_n = strlen(app);
+    DIR *d = opendir(dir); if (d) {
+        struct dirent *de;
+        while ((de = readdir(d))) {
+            if (strncmp(de->d_name, app, app_n) != 0 || de->d_name[app_n] != '-' || !isdigit((unsigned char)de->d_name[app_n + 1])) continue;
+            char fp[PATH_BUF]; snprintf(fp, sizeof(fp), "%s/%s", dir, de->d_name);
+            struct stat fs; if (stat(fp, &fs) != 0) continue;
+            double age = (double)(now.tv_sec - fs.st_mtim.tv_sec) + (double)(now.tv_nsec - fs.st_mtim.tv_nsec) / 1e9;
+            if (age >= 0 && age < 1.5) { closedir(d); return; }
+        }
+        closedir(d);
+    }
+    char name[PATH_BUF], stamp[32]; time_t t = time(NULL); struct tm tmv; localtime_r(&t, &tmv); strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &tmv);
+    snprintf(name, sizeof(name), "%s/%s-%s.png", dir, app, stamp);
+    FILE *in = fopen(png, "rb"); if (!in) return;
+    FILE *out = fopen(name, "wb"); if (!out) { fclose(in); return; }
+    char buf[65536]; size_t n; int bad = 0;
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) if (fwrite(buf, 1, n, out) != n) { bad = 1; break; }
+    fclose(in); if (fclose(out) != 0) bad = 1;
+    if (bad) { unlink(name); return; }
+#ifndef _WIN32
+    /* say so on screen (owner 2026-12-28: "have popup show screenshot taken and file name"); double fork so nothing is left to reap; no shell */
+    pid_t p = fork();
+    if (p == 0) { if (fork() == 0) { const char *base = strrchr(name, '/'); execlp("notify-send", "notify-send", "-t", "4000", "screenshot taken", base ? base + 1 : name, (char *)NULL); } _exit(0); }
+    if (p > 0) waitpid(p, NULL, 0);
+#endif
+}
+
 static void dump_frame_png(void) {
     char png[PATH_BUF];
     /* A queued browser publish can land between the last tick's rebuild
@@ -13869,6 +13740,7 @@ static void dump_frame_png(void) {
     snprintf(cmd, sizeof(cmd), "'%s/&.widgits/_shared-lib/ops/+x/dump_frame_png_op.+x' 0x%lx '%s'",
              g_house_root, (unsigned long)win, png);
     int ok = (system(cmd) == 0);
+    if (ok) dump_keep_copy(png);   /* every dump also lands in ~/Desktop/p (owner 2026-12-28) */
     {
         /* Generic window: alongside the PNG write (a) a .receipt.txt and
          * (b) a .frame.txt ASCII serialization of the laid-out Elem
@@ -13972,7 +13844,25 @@ static void dock_nav_step(int dir) {
     dock_nav_after_step();
 }
 
+/* A context menu open over the board owns the arrows, Enter and Esc while the focus is in it, also with In: ON (owner 2026-12-28: "when I right click I don't get arrow nav control, it's stuck on 39"): every key went to the game. Up/Down (and Left/Right) walk its rows and wrap, Enter runs the row, Esc presses its x. Returns 1 = handled, 2 = carry on as Enter on the focused row, 0 = not a menu key. */
+static int kh_ov_menu_key(KeySym ks) {
+    if (!g_ov_menu.gen || g_ov_menu.gen != g_ov_gen || g_default_input_elem || g_focus_nav < g_ov_menu.lo || g_focus_nav > g_ov_menu.hi) return 0;
+    int d = (ks == XK_Down || ks == XK_Right) ? 1 : (ks == XK_Up || ks == XK_Left) ? -1 : 0;
+    if (d) {
+        g_focus_nav += d;
+        if (g_focus_nav > g_ov_menu.hi) g_focus_nav = g_ov_menu.first; else if (g_focus_nav < g_ov_menu.first) g_focus_nav = g_ov_menu.hi;
+        redraw(); return 1;
+    }
+    if (ks == XK_Return || ks == XK_KP_Enter) return 2;
+    if (ks == XK_Escape && g_ov_menu.close) { g_focus_nav = g_ov_menu.close; return 2; }
+    return 0;
+}
 static void handle_key(KeySym ks, char ch) {
+    int ov_key = kh_ov_menu_key(ks);
+    if (ov_key == 1) return;
+    if (ov_key == 2) { ks = XK_Return; ch = 0; }
+    /* F8 = save a PNG of this window (owner 2026-12-28), same dump as the apostrophe. Handled HERE, before the Interact forward and the armed-field check, so it works with In: off, with a field armed and in any window; F-keys are never typed text. The board has its own F8 branch (bv_menu_input.c) for the relay; the copy in ~/Desktop/p is de-duplicated (dump_keep_copy). */
+    if (ks == XK_F8) { dump_frame_png(); return; }
     /* ROW-RUN SELECTION (2026-10-12): every key EXCEPT the two that build
      * a run ends the run. Found by testing, not by reading: a plain digit
      * nav moved focus without clearing the anchor, so the next Shift+Down
@@ -14058,6 +13948,7 @@ static void handle_key(KeySym ks, char ch) {
             return;
         }
     }
+    if (g_space_action[0] && ks == XK_space && !g_default_input_elem && !g_key_ctrl) { dispatch_no_quit(g_space_action); return; }
     /* REAL FIX 2026-09-04 (pc-hq-bugs.md Bug 2 - "tb top gets focus
      * (steals it) and wont ever give it back" the instant the user
      * presses an arrow key after clicking a different window). Root
@@ -14139,7 +14030,7 @@ static void handle_key(KeySym ks, char ch) {
         }
         return;
     }
-    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem && !(ks == XK_Escape && menu_open)) {
+    if (g_interact_relay_on && g_x11_window_focused && !g_default_input_elem && !ov_key && !(ks == XK_Escape && menu_open)) {
         int code = kh_key_history_code(ks, ch);
         /* REAL FIX 2026-09-04 (see PLAN-pchq-interact-camera-pov.md
          * Part A for the full citation trail) - tpmos/board-viewer's
@@ -15095,6 +14986,8 @@ static void dispatch_relay_code(int code) {
      * with a real typed character, same reasoning the 200-205 arrow
      * codes already use. */
     else if (code == 206) dump_frame_png();
+    /* 65477 = F8 (the X keysym number), the relay twin of a real F8 key press: the same handle_key(XK_F8, 0) call, so a test or an agent can press F8 without a real keyboard (owner 2026-12-28, PNG dump to ~/Desktop/p). */
+    else if (code == 65477) handle_key(XK_F8, 0);
     /* Task 6/7 (2026-08-26) - db-hq-only cheap text state dump for
      * agent testing, see dbhq_dump_debug_state()'s own header comment.
      * Code 210 (not a real keypress; 207-209 left free for any future
@@ -16027,10 +15920,6 @@ static void hq_idle_tick(void) {
             g_khtpm_menu_pid = -1;
         }
     }
-    /* REAL, NEW 2026-09-29 - same reap-on-tick shape as g_khtpm_menu_pid
-     * just above, for ktb_toggle_zorder_respawn()'s own fork()ed
-     * children (see kh_reap_respawn_pids()'s own header comment). */
-    kh_reap_respawn_pids();
     /* REAL, NEW 2026-09-05 - age out the top-right "copied" tag: one
      * last repaint the moment it crosses ~2s old, then it stays cleared
      * (this block is a no-op once g_clip_copied_at is back to 0). */
@@ -16703,7 +16592,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                     /* The board window is not managed-focus, so the old
                      * gate never wrote pchq_canvas_click.txt and the
                      * debug click line stayed "-". */
-                    kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
+                    if (!kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
                     g_canvas_drag = (ev->xbutton.button == 1 && !kh_nav_item_at(ev->xbutton.x, ev->xbutton.y));
                     g_canvas_drag_px = ev->xbutton.x; g_canvas_drag_py = ev->xbutton.y;
                 }
@@ -16907,6 +16796,10 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                     system(cmd);
                     return;
                 }
+                /* A right press on the BOARD CANVAS of a pchq-board window that is not the nav item "view" is the board's own click: it was already published above (canvas_click.txt and the CANVAS_CLICK log line), the painter names the entity under it (pick.txt) and the game driver answers with the in-canvas ctx overlay. It must never fall through to the LyfeDesk "empty click" menu (owner 2026-12-28). Generic: no project name. */
+                if (!hit && strstr(g_chtpm_path, "pchq-board.xhtpm") && kh_canvas_hit(ev->xbutton.x, ev->xbutton.y)) return;
+                /* a canvas of class own-menu: its owner shows the in-canvas menu (a canvas-overlay-at row) from canvas_click.txt, so no window menu here */
+                { Elem *om = kh_canvas_at(ev->xbutton.x, ev->xbutton.y); if (om && elem_has_class(om, "own-menu") && !kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) return; }
                 kh_open_cli_io_context_menu(hit, ev->xbutton.x, ev->xbutton.y);
                 return;
             }
@@ -17172,6 +17065,8 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
             ev->xfocus.detail == NotifyInferior) {
             return;
         }
+        /* Real keyboard focus changes only (grab noise returned above): says whether a window had the keyboard when a key such as ' or F8 "did nothing". */
+        kh_focus_debug_log("WINFOCUS %s detail=%d", ev->type == FocusIn ? "in" : "out", ev->xfocus.detail);
     }
     if (ev->type == FocusIn) {
         {
@@ -17406,11 +17301,13 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
          * gets the slow 150ms idle rate, regardless of g_has_canvas/
          * dock/drop-highlight - there's nothing to repaint. */
         /* IDLE-COST FIX (audit 2026-12-24): a board window polled every 16.7 ms + the 30 ms floor (about 21 passes and 40+ wakeups a second) even when the engine delivers one frame a second. When no canvas frame changed for 300 ms and nothing is pending, wait up to 80 ms in select(): an X event (key, click, expose) still wakes it at once, a frame is noticed within about 110 ms, and a stream of 4 frames a second or more never reaches this branch (it stays on the 60 Hz tick). */
-        int canvas_calm; { struct timespec cm; clock_gettime(CLOCK_MONOTONIC, &cm); long long nm = (long long)cm.tv_sec * 1000LL + cm.tv_nsec / 1000000; canvas_calm = g_has_canvas && !g_hq_minimized && !window_is_dock() && !g_drop_highlight && !kh_is_drop_target_window() && !g_frame_dirty && s_canvas_chg_ms > 0 && nm - s_canvas_chg_ms > 300; }
+        int video_win = g_window && elem_has_class(g_window, "video-canvas");      /* a player: it sleeps longer when the picture is still, and polls sooner while it moves */
+        int canvas_calm; { struct timespec cm; clock_gettime(CLOCK_MONOTONIC, &cm); long long nm = (long long)cm.tv_sec * 1000LL + cm.tv_nsec / 1000000;
+        canvas_calm = g_has_canvas && !g_hq_minimized && !window_is_dock() && !g_drop_highlight && (video_win || !kh_is_drop_target_window()) && !g_frame_dirty && s_canvas_chg_ms > 0 && nm - s_canvas_chg_ms > 300; }
         struct timeval tv = canvas_calm ? (struct timeval){ 0, 80000 } : (!g_hq_minimized &&
                              (g_has_canvas || window_is_dock() || g_drop_highlight
                              || kh_is_drop_target_window()))
-                                ? (struct timeval){ 0, 16667 }
+                                ? (struct timeval){ 0, video_win ? 3000 : 16667 }      /* the 30 ms floor below still applies: at most about 30 passes a second */
                                 : (struct timeval){ 0, 150000 };
         /* Progressive tile load (sprite_cache.c): the last paint left palette tiles for later and owes one more. Do not idle the
          * 150 ms tick first (measured: each slice cost ~0.27 s, of which ~0.15 s was this wait). Scoped to the owed repaint only:
@@ -17464,13 +17361,23 @@ static void hq_run_event_loop(Atom wm_delete, int is_popup) {
              * net for a late-appearing var, so every 5 s is enough. */
             if (nowt - s_last_force >= 5) { s_last_force = nowt; g_frame_dirty = 1; canvas_only_now = 0; }      /* the 5 s safety repaint does the full layout */
         }
+        int video_work_us = 0;
         { static int s_redrawn_once = 0;
-          if (g_frame_dirty && !g_quit) { g_frame_dirty = 0; if (canvas_only_now && s_redrawn_once) g_layout_fresh = 1; redraw(); s_redrawn_once = 1; } }
+          if (g_frame_dirty && !g_quit) { g_frame_dirty = 0;
+              struct timespec vt0; clock_gettime(CLOCK_MONOTONIC, &vt0);
+              /* video-canvas: a new frame repaints and copies ONLY the picture box (a whole-window repaint took 20-33 ms per frame and capped a 25 fps film near 15). Anything else still repaints everything. */
+              Elem *vcv = NULL;
+              if (canvas_only_now && s_redrawn_once && video_win && !g_chrome_bottom && !g_confirm_action[0] && !kh_find_is_armed()) { Elem *pg = find_page(g_current_page); for (int i = 0; pg && i < pg->n_children; i++) if (!strcmp(pg->children[i]->tag, "canvas")) { vcv = pg->children[i]; break; } }
+              if (vcv && vcv->w > 0 && vcv->h > 0) { kh_draw_canvas(vcv); XCopyArea(dpy, buf, win, gc, vcv->x, vcv->y, (unsigned)vcv->w, (unsigned)vcv->h, vcv->x, vcv->y); XSync(dpy, False);
+                  struct timespec vt1; clock_gettime(CLOCK_MONOTONIC, &vt1); video_work_us = (int)((vt1.tv_sec - vt0.tv_sec) * 1000000 + (vt1.tv_nsec - vt0.tv_nsec) / 1000); }
+              else { if (canvas_only_now && s_redrawn_once) g_layout_fresh = 1; redraw(); s_redrawn_once = 1; } } }
         /* Bottom of every pass. select() above returns at once when a
          * canvas redraw queues another Expose, so its 16ms timeout
          * never elapses and this window pegs a core. house_wait_us
          * floors at 30ms and this call is not in an else. */
-        house_wait_us(HOUSE_WAIT_FLOOR_US);
+        /* a video frame just painted already used part of the 30 ms: sleep the rest (never under 5 ms, so it cannot spin), or a 25 fps film shows at about 15 */
+        if (video_work_us > 0) { int left = HOUSE_WAIT_FLOOR_US - video_work_us; struct timespec ts = { 0, (left < 5000 ? 5000 : left) * 1000L }; nanosleep(&ts, NULL); }
+        else house_wait_us(HOUSE_WAIT_FLOOR_US);
     }
 }
 
@@ -17625,7 +17532,7 @@ static int g_emoji_sprite_view_top = 0; /* 0 = front (default), 1 = top */
  * (g_click_two_step updated in place) and any future launch that
  * reads the file fresh - does NOT live-propagate to other already-
  * open windows (that would need the same respawn-all-processes
- * mechanism ktb_toggle_zorder_respawn() uses for override_redirect;
+ * mechanism ktb_zorder_op uses for override_redirect;
  * deliberately not built here, scope kept to "settable at all"). */
 /* REAL FIX 2026-09-10 (direct instruction: "diamond standard isn't
  * mtime, its fsize by appending to a marker file... can u find and do"
@@ -18019,6 +17926,22 @@ static void reload_font_ui(void) {
         nf = XftFontOpenName(dpy, screen, spec);
     }
     if (nf) { font_ui = nf; if (old && old != nf) XftFontClose(dpy, old); }
+
+    /* Title only. A normal window settles at user x screen factor after its first paint
+     * (window_rounding loads the dock pdl, which applies the scale), so font_ui is too big for the
+     * bar on a small screen. font_ui also measures tabs, so it is left alone and the title gets its
+     * own font; nothing else moves. NULL (dock, or factor 100) means use font_ui. */
+    if (g_font_title) { XftFontClose(dpy, g_font_title); g_font_title = NULL; }
+    int screen_pct = kh_auto_pct_now();
+    if (!window_is_dock() && screen_pct != 100) {
+        int pct = (g_ui_user_pct * screen_pct + 50) / 100;
+        if (pct < 25) pct = 25;
+        if (pct > 400) pct = 400;
+        int px = (13 * pct + 50) / 100;
+        if (px < 11) px = 11; /* readable floor on small screens */
+        snprintf(spec, sizeof(spec), "Noto Sans CJK SC:pixelsize=%d", px);
+        g_font_title = XftFontOpenName(dpy, screen, spec);
+    }
 }
 static int g_grab_pointer = LIVEDESK_USE_XGRAB_POINTER;
 static int g_grab_keyboard = LIVEDESK_USE_XGRAB_KEYBOARD;

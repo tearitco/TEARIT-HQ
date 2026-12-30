@@ -1,0 +1,59 @@
+<!-- voice-light.xhtpm - the voice window, the house chat room (2026-12-28). Open = the microphone is on, closing it turns the microphone off, because the <module> below IS the ear (also while minimized).
+     Laid out like the RPG editor window. Top: the light. Then three panels, each its own, never merged: SESSIONS (left, click one to show it), ORG (middle, the office picture) and CHAT (right).
+     Each collapses with its own _ button or its button in the bottom bar, which also brings it back; the window shrinks to what is open (win_cls, voice-light.css), down to the light and the bottom bar.
+     Bottom: those three buttons, then one button per agent (+ shows more rows).
+     state/ui.txt = the light, the bar, which panels are open and where the picture is; state/chat.txt = the sessions and the history; state/panels.txt = the collapsed panels; all written by ops/voice_ear.c.
+     The picture is kept outside the house (the data folder, sprites/office.raw): it holds private art. -->
+<window label="hai-voice" class="voice-light-pal database-window managed ${win_cls}" vars="state/ui.txt state/chat.txt state/ctx.txt">
+  <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
+  <page name="main">
+    <tabbar id="top" class="vl-top">
+      <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void"/>
+      <tab id="vlt" class="vl-time" label="${vl_time}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' schedule"/>
+    </tabbar>
+    <sidebar id="rail" class="vl-rail sidebar ${rail_cls}">
+      <item id="st" class="vs-title" label="_  SESSIONS" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle s" show="${p_s}"/>
+      <scrolllist class="from-top" show="${p_s}">
+        <repeat count="${n_sess}" bind="sess">
+          <item id="s${sess.#}" class="${sess.class}" label="${sess.label}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' pick ${sess.id}"/>
+        </repeat>
+      </scrolllist>
+    </sidebar>
+    <panel id="vl-panel" class="vl-panel">
+      <canvas id="office" class="vo-office own-menu" sprite="${canvas_raw}" show="${p_o}"/>
+      <row id="org-title" class="canvas-overlay-left ov-top" show="${p_o}">
+        <item id="ot" class="vs-title" label="_  ORG" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle o"/>
+      </row>
+      <row id="vl-chat" class="canvas-overlay-right ov-pin ov-scroll vl-chat" show="${p_oc}">
+        <text class="vs-head ov-title ov-line" label="CHAT"/>
+        <item id="ct" class="ov-min vs-title" label="_" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c"/>
+        <repeat count="${msgs_count}" bind="msg">
+          <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" show="${msg.plain}"/>
+          <item id="k${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
+        </repeat>
+      </row>
+      <!-- right click on a desk: the house in-canvas menu (nav numbers and keys), written by voice_ear (office_menu.c) -->
+      <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ctx-menu" show="${ctx_visible}">
+        <overlay src="&.hq-apps/voice-light/state/ctx_menu.chtpm" inner="page"/>
+        <item id="ctx-x" class="ov-close" label="x" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' ctx close"/>
+      </row>
+      <!-- the chat panel when ORG is collapsed: there is no picture to pin it beside, so it is the panel itself -->
+      <item id="ct2" class="vs-title" label="_  CHAT" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c" show="${p_lc}"/>
+      <scrolllist show="${p_lc}">
+        <repeat count="${msgs_count}" bind="msg">
+          <text id="n${msg.#}" class="${msg.class}" label="${msg.text}" show="${msg.plain}"/>
+          <item id="j${msg.#}" class="${msg.class}" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
+        </repeat>
+      </scrolllist>
+    </panel>
+    <footer id="agentbar" class="vl-footer">
+      <item id="tgs" class="vl-tog ${tc_s}" label="${tg_s}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle s"/>
+      <item id="tgo" class="vl-tog ${tc_o}" label="${tg_o}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle o"/>
+      <item id="tgc" class="vl-tog ${tc_c}" label="${tg_c}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c"/>
+      <item id="tgr" class="vl-tog ${rv_cls}" label="${rv_label}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle r" show="${p_o}"/>
+      <repeat count="${n_agt}" bind="agt">
+        <item id="a${agt.#}" class="vl-agt ${agt.cls}" label="${agt.label}" action="void"/>
+      </repeat>
+    </footer>
+  </page>
+</window>

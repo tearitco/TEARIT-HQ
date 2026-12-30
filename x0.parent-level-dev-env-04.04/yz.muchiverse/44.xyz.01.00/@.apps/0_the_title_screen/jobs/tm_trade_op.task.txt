@@ -1,0 +1,9 @@
+Work ONLY inside this folder (do not read or run anything outside it). If something is refused, do not stop: skip it and finish from the instructions. ASCII only, no markdown, no code fences. Do not edit any file you were given. Do not write any file not named here.
+Write ONE C program trade_op.c (C11, only libc, one file, at most 120 lines) and a short NOTES.md.
+USAGE: trade_op <price> <buyer_coins> <seller_coins> <rake_pct> <seller_count>
+MEANING: a seller sells ONE creature to a buyer for <price> coins. The buyer pays the full price. The house keeps a rake: rake = floor(price * rake_pct / 100) (integer arithmetic). The seller receives price minus rake. A price of 0 is a gift: nothing moves, rake 0.
+PRINT one line exactly: buyer=<buyer coins after> seller=<seller coins after> rake=<rake>
+REFUSALS (print nothing, exit with that code): 2 for a wrong number of arguments, a non-number, a negative number, or rake_pct above 100; 5 when buyer_coins < price; 6 when seller_count < 2 (a player may never sell or give away their last creature). Check the codes in this order: 2, then 6, then 5. Use 64-bit integers.
+Exit 0 on success.
+HAND VALUES: trade_op 100 500 50 5 3 -> buyer=400 seller=145 rake=5 ; trade_op 7 20 0 5 2 -> buyer=13 seller=7 rake=0 ; trade_op 0 10 10 5 2 -> buyer=10 seller=10 rake=0 ; trade_op 1000 1000 0 5 9 -> buyer=0 seller=950 rake=50 ; trade_op 100 99 0 5 3 -> exit 5 ; trade_op 50 100 0 5 1 -> exit 6 ; trade_op 50 10 0 5 1 -> exit 6 (the order of checks) ; trade_op -1 10 10 5 2 -> exit 2 ; trade_op abc 1 1 5 2 -> exit 2 ; trade_op 10 10 10 101 2 -> exit 2 ; no arguments -> exit 2.
+Build line: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o trade_op trade_op.c . In NOTES.md write your assumptions in a few lines and stop.

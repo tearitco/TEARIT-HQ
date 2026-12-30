@@ -23,6 +23,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 static void read_kv_line(FILE *f, const char *key, char *out, size_t out_sz) {
     char line[256];
@@ -110,10 +111,14 @@ int main(int argc, char **argv) {
         int have_frame = stat(cur, &st) == 0;
 
         if (have_frame && st.st_mtime > last_conv) {
-            char cmd[8192];
-            snprintf(cmd, sizeof(cmd),
-                "'%s' '%s' '%s' >/dev/null 2>&1", op_path, cur, sprite_dir);
-            system(cmd);
+            /* sprite_dir comes from a page.state row: argv, never a shell */
+            pid_t pid = fork();
+            if (pid == 0) {
+                if (!freopen("/dev/null", "w", stdout) || !freopen("/dev/null", "w", stderr)) _exit(127);
+                execl(op_path, op_path, cur, sprite_dir, (char *)NULL);
+                _exit(127);
+            }
+            if (pid > 0) waitpid(pid, NULL, 0);
             last_conv = st.st_mtime;
         }
 

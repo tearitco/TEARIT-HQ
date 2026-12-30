@@ -1,0 +1,69 @@
+# tmojio_replay (2026-12-28): a saved match carries what it needs to replay (@.apps/tmojio/ops/tmojio.c). Right after NEW the ledger holds NUM (hearts actions hop nap clock_mode clock_bank clock_inc), MAP (the board) and TMOJI (the start squares),
+# so editing rules.pdl, map.txt or start.txt afterwards neither refuses nor changes it. A ledger without those rows is older and reads the live files as before. Scratch copies only. HAND VALUES set before the first run, on a copy of the tactics page:
+#   block = NEWB, NUM, 7 MAP rows, 8 TMOJI rows = rows 1 to 17. blue 0 (1,6) hops to (1,4), end, orange 4 (1,0) hops to (1,2), end = rows 18 to 21, round 2, blue to move, 3 hearts. TMOJIO_NOW_MS fixes the clock.
+RESULTS | ../results/tmojio_replay.txt
+CASE    | carried
+SCRATCH |
+COPY | @.apps/tmojio/ops/tmojio.c | t.c
+COPY | @.apps/tmojio/rules.pdl | b/rules.pdl
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt | b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt
+# the numbers are pinned here, so a later play-test change to the live rules does not move the hand values
+RUN | sh | -c | for r in 'hearts \p 3' 'actions \p 2' 'hop \p 2' 'nap \p 1' 'clock_mode \p 1' 'clock_bank \p 300' 'clock_inc \p 5' 'xp_boop \p 1' 'xp_nap \p 2' 'level_xp \p 3' 'level_max \p 3' 'level_heart \p 1'; do echo "RULE \p $r" >> b/rules.pdl; done; cp -r b keep-book && echo ready
+EXPECT_OUT | ready | scratch-book
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | t.bin | t.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | export TMOJIO_NOW_MS=1000000000; ./t.bin b g new 7 > /dev/null; ./t.bin b g hop 0 1 4 > /dev/null; ./t.bin b g end > /dev/null; ./t.bin b g hop 4 1 2 > /dev/null; ./t.bin b g end > /dev/null; cat g/ledger.txt
+EXPECT_OUT | NUM \p 2 \p 1 \p 3 \p 2 \p 2 \p 1 \p 1 \p 300 \p 5 | the-match-carries-its-numbers
+EXPECT_OUT | MAP \p 6 \p 3 \p W.W.W.W | the-match-carries-its-map
+EXPECT_OUT | TMOJI \p 10 \p 0 \p 1 \p 6 \p 0 \p 0 \p 8 | the-match-carries-its-start-squares
+EXPECT_OUT | END \p 21 \p 0 | the-moves-follow-the-block
+RUN | sh | -c | export TMOJIO_NOW_MS=1000000000; { ./t.bin b g state; ./t.bin b g clock; ./t.bin b g reach 0; } > s0.txt; ./t.bin b g desk d0.txt 0; cat s0.txt
+EXPECT_OUT | STATE \p round=2 \p turn=blue \p actions=2 \p winner=none \p seed=7 \p rows=21 \p hearts=3 \p hop=2 | the-state-by-hand
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 4 \p 3 \p 0 \p flame \p 0 | blue-flame-where-it-hopped
+# each live file is changed alone, then put back: the saved match must give the same bytes (state, clock, reach, desk)
+WRITE | same.sh | export TMOJIO_NOW_MS=1000000000; { ./t.bin b g state; ./t.bin b g clock; ./t.bin b g reach 0; } > s1.txt 2>&1; ./t.bin b g desk d1.txt 0 > /dev/null 2>&1; if cmp -s s0.txt s1.txt && cmp -s d0.txt d1.txt; then echo "same-$1"; else echo "CHANGED-$1"; head -1 s1.txt; fi; rm -rf b d1.txt; cp -r keep-book b\n
+RUN | sh | -c | sed -i.bak 's/hop \p 2$/hop \p 1/' b/rules.pdl; sh same.sh hop
+EXPECT_OUT | same-hop | hop-changed
+RUN | sh | -c | sed -i.bak 's/actions \p 2$/actions \p 1/' b/rules.pdl; sh same.sh actions
+EXPECT_OUT | same-actions | actions-changed
+RUN | sh | -c | sed -i.bak 's/hearts \p 3$/hearts \p 9/' b/rules.pdl; sh same.sh hearts
+EXPECT_OUT | same-hearts | hearts-changed
+RUN | sh | -c | sed -i.bak 's/clock_mode \p 1$/clock_mode \p 0/' b/rules.pdl; sh same.sh clock-mode
+EXPECT_OUT | same-clock-mode | clock-mode-changed
+RUN | sh | -c | sed -i.bak 's/clock_bank \p 300$/clock_bank \p 10/; s/clock_inc \p 5$/clock_inc \p 0/' b/rules.pdl; sh same.sh clock-bank
+EXPECT_OUT | same-clock-bank | clock-bank-and-inc-changed
+RUN | sh | -c | sed -i.bak '5s/.*/.W...../' b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt; sh same.sh map
+EXPECT_OUT | same-map | a-hedge-planted-under-a-past-hop
+RUN | sh | -c | sed -i.bak 's/^1 6 /0 6 /' b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; sh same.sh start
+EXPECT_OUT | same-start | a-start-square-moved
+RUN | sh | -c | rm b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; sh same.sh no-page-files
+EXPECT_OUT | same-no-page-files | the-ledger-alone-is-enough
+RUN | sh | -c | sed -i.bak 's/hearts \p 3$/hearts \p 9/' b/rules.pdl; ./t.bin b gN new 7 > /dev/null; grep '^NUM' gN/ledger.txt; rm -rf b; cp -r keep-book b
+EXPECT_OUT | NUM \p 2 \p 1 \p 9 \p 2 | NEGATIVE-a-new-match-does-take-the-new-numbers
+# nap only matters after a knock-out: one heart, one boop (blue flame on orange leaf), so the napper's count is in the state
+RUN | sh | -c | mkdir -p n && cp -r keep-book/. n/ && sed -i.bak 's/hearts \p 3$/hearts \p 1/' n/rules.pdl && printf '3 3 40 120 255 Monster 0 8 1\n3 4 255 140 40 Monster 5 2 1\n6 6 255 140 40 Monster 7 2 1\n' > n/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt && ./t.bin n gK new 7 > /dev/null && ./t.bin n gK boop 0 1 > /dev/null && ./t.bin n gK state > k0.txt; sed -i.bak 's/nap \p 1$/nap \p 3/' n/rules.pdl; ./t.bin n gK state > k1.txt; grep '^U \p 1 ' k1.txt; cmp -s k0.txt k1.txt && echo same-nap || echo CHANGED-nap
+EXPECT_OUT | U \p 1 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | the-napper-keeps-the-nap-of-its-match
+EXPECT_OUT | same-nap | nap-changed
+CASE    | older-ledgers
+# rows as written before the block existed, on the same scratch book: they read the live files. NEWB = blue at the bottom; a plain NEW on this page is older still and its HOP y is mirrored (6-2 = 4).
+RUN | sh | -c | mkdir -p o p && printf 'NEWB \p 1 \p 7\nHOP \p 2 \p 0 \p 1 \p 4\n' > o/ledger.txt && printf 'NEW \p 1 \p 7\nHOP \p 2 \p 0 \p 1 \p 2\n' > p/ledger.txt && ./t.bin b o state && ./t.bin b p state
+EXPECT_OUT | rows=2 \p hearts=3 | an-older-ledger-replays
+EXPECT_OUT | U \p 0 \p blue \p 1 \p 4 \p 3 \p 0 \p flame \p 0 | to-the-same-square
+EXPECT_OUT_LACKS | REFUSED | both-older-forms
+RUN | sh | -c | ./t.bin b o hop 1 2 4 > /dev/null; cat o/ledger.txt
+EXPECT_OUT | HOP \p 3 \p 1 \p 2 \p 4 | a-live-move-appends-to-it
+EXPECT_OUT_LACKS | NUM | and-no-block-is-added-to-an-older-match
+RUN | sh | -c | sed -i.bak 's/hop \p 2$/hop \p 1/' b/rules.pdl; ./t.bin b o state; echo rc=$?; rm -rf b; cp -r keep-book b
+EXPECT_OUT | too far to hop | NEGATIVE-an-older-ledger-still-reads-the-live-numbers
+CASE    | hand-edits
+RUN | sh | -c | mkdir h1 && sed 's/^TMOJI \p 10 \p 0 \p 1 \p 6 /TMOJI \p 10 \p 0 \p 0 \p 3 /' g/ledger.txt > h1/ledger.txt && ./t.bin b h1 state; echo rc=$?
+EXPECT_OUT | ledger row 10: a bad TMOJI row | NEGATIVE-a-start-square-edited-into-a-hedge-is-refused
+EXPECT_OUT | rc=3 | with-exit-3
+RUN | sh | -c | mkdir h2 && sed 's/^NUM \p 2 \p 1 \p 3 /NUM \p 2 \p 1 \p 99 /' g/ledger.txt > h2/ledger.txt && ./t.bin b h2 state; echo rc=$?
+EXPECT_OUT | a rule number is out of range | NEGATIVE-an-impossible-number-is-refused
+RUN | sh | -c | mkdir h3 && sed '/^MAP \p 6 /d' g/ledger.txt > h3/ledger.txt && ./t.bin b h3 state; echo rc=$?
+EXPECT_OUT | ledger row 6 has sequence 7 | NEGATIVE-a-dropped-map-row-is-refused
+RUN | sh | -c | mkdir h4 && head -n 9 g/ledger.txt > h4/ledger.txt && ./t.bin b h4 state; echo rc=$?
+EXPECT_OUT | the match block is not complete | NEGATIVE-a-cut-block-is-refused
+CLEAN |

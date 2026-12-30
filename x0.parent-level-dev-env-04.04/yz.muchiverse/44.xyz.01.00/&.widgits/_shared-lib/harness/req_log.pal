@@ -1,0 +1,4 @@
+# req_log.pal - see cases/req_log.pdl
+exec ./ops/+x/harness_case_op.+x cases/req_log.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/req_log.pdl
+halt

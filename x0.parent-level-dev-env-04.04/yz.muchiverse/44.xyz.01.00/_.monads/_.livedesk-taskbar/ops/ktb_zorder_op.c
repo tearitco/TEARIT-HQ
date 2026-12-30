@@ -22,7 +22,7 @@
  *    toggle must NOT respawn the strip - only entities. Identity check = argv contains
  *    a strip template name (same test khtpm_taskbar_manager.c livedesk_kill_strip_
  *    renderers() uses).
- *  - Death is polled with kill(pid,0) (<=6 x 30ms) instead of a flat 300ms sleep:
+ *  - Death is polled with kill(pid,0) (up to 100 x 30ms since 2026-12-28: a new copy started beside a living one is killed as a duplicate) instead of a flat 300ms sleep:
  *    SIGTERM interrupts select() immediately (handlers installed without SA_RESTART).
  *  - Respawns are staggered 30ms and nice(8) so launching 7-8 GUI processes at once
  *    doesn't saturate this weak-CPU machine (project note nice-heavy-background-work).
@@ -62,12 +62,11 @@ typedef struct {
     char arg[MAX_ARGS][PATH_BUF];
 } Found;
 
-/* needle in argv0 -> binary (relative to house_root) used to re-exec it */
+/* needle in argv0 -> binary (relative to house_root) used to re-exec it. ENTITIES and the HOTBAR only (2026-12-28; owner 2026-09-13: "just entities"). Other HQ windows are either class="managed" (the switch does not apply) or, like cli-hq, would lose their running session: they take the mode when next opened. */
 static const struct { const char *needle; const char *rel; } kKinds[] = {
     { "tp_desktop_window_rgb", "/_.monads/_.livedesk-taskbar/ops/+x/tp_desktop_window_rgb.+x" },
     { "khtpm_entity",          "/_.monads/_.livedesk-taskbar/ops/+x/khtpm_entity.+x" },
-    { "khtpm_core_render",     "/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x" },
-    { "network_browser_render", "/&.hq-apps/network/+x/network_browser_render.+x" },
+    { "khtpm_core_render",     "/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x" },   /* only the Hotbar strip, see follows_switch() */
 };
 #define N_KINDS ((int)(sizeof(kKinds) / sizeof(kKinds[0])))
 
@@ -109,6 +108,17 @@ static int is_strip(const Found *f) {
             strstr(av, "strip_header.chtpm") || strstr(av, "strip_bottom.chtpm")) return 1;
     }
     return 0;
+}
+
+/* An HQ window is restarted only when its template says class="... hotbar-pal ...": a desk strip that keeps nothing in memory. */
+static int follows_switch(const Found *f) {
+    char head[4096], *w, *e; size_t n; FILE *t;
+    if (strcmp(kKinds[f->which].needle, "khtpm_core_render") != 0) return 1;
+    if (f->argc < 3 || !(t = fopen(f->arg[2], "r"))) return 0;
+    n = fread(head, 1, sizeof(head) - 1, t); fclose(t); head[n] = '\0';
+    w = strstr(head, "<window "); if (!w) return 0;
+    e = strchr(w, '>'); if (e) *e = '\0';
+    return strstr(w, "hotbar-pal") != NULL;
 }
 
 static int scan(const char *house, Found *found) {
@@ -153,7 +163,7 @@ static int scan(const char *house, Found *found) {
             if (p >= cmdbuf + got) break;
         }
         free(cmdbuf);
-        if (is_strip(&found[n])) continue;
+        if (is_strip(&found[n]) || !follows_switch(&found[n])) continue;
         n++;
     }
     closedir(pd);
@@ -191,7 +201,7 @@ int main(int argc, char **argv) {
 
     raise_or_lower_tiles(above);
     for (i = 0; i < n; i++) kill(found[i].pid, SIGTERM);
-    for (wait_i = 0; wait_i < 6; wait_i++) {
+    for (wait_i = 0; wait_i < 100; wait_i++) {
         int all_dead = 1;
         for (i = 0; i < n; i++)
             if (kill(found[i].pid, 0) == 0 || errno != ESRCH) { all_dead = 0; break; }

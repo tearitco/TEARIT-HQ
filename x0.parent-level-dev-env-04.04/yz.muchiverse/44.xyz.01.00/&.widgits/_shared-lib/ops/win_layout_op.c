@@ -120,9 +120,18 @@ static int move_over(const char *a, const char *b) { return !MoveFileExA(a, b, M
 /* the Windows launcher keeps ONE window per app and stops the old one, so a second page of an app that is open must not be started */
 static int proc_ok(const char *proc) { struct stat s; return !strcmp(proc, "/proc") || (!stat(proc, &s) && S_ISDIR(s.st_mode)); }
 static int one_window_only(const Win *w, int n, const char *app) { for (int i = 0; i < n; i++) if (!strcmp(w[i].app, app)) return 1; return 0; }
+static int launcher_alive(const char *proc, const char *app) { (void)proc; (void)app; return 0; }
 #else
 static int proc_alive(const char *proc, int pid) { char p[PB]; struct stat st; snprintf(p, sizeof p, "%s/%d", proc, pid); return !stat(p, &st); }
 static size_t proc_cmdline(const char *proc, int pid, char *buf, size_t cap) { char p[PB]; snprintf(p, sizeof p, "%s/%d/cmdline", proc, pid); FILE *f = fopen(p, "r"); if (!f) return 0; size_t n = fread(buf, 1, cap, f); fclose(f); return n; }
+/* is the app's own launcher (sh <app>/button.sh run) alive in <proc>? Then its window is probably on the way: the autostart LAUNCH row starts the editor and the layout restore runs at once, BEFORE the window has a registry row, so the restore opened a second window (2026-12-28: two boards on one package after a crash). Linux only; the Windows build keeps the old behaviour. */
+static int launcher_alive(const char *proc, const char *app) {
+    DIR *d = opendir(proc); if (!d) return 0;
+    struct dirent *e; char want[256]; snprintf(want, sizeof want, "/@.apps/%s/button.sh", app); int hit = 0; static char buf[8192];
+    while (!hit && (e = readdir(d))) { int pid = atoi(e->d_name); if (pid <= 0) continue; size_t n = proc_cmdline(proc, pid, buf, sizeof buf - 1); buf[n] = 0;
+        for (size_t i = 0; i < n; i += strlen(buf + i) + 1) if (strstr(buf + i, want)) { hit = 1; break; } }
+    closedir(d); return hit;
+}
 static int xerr(Display *d, XErrorEvent *e) {
     (void)d;
     (void)e;
@@ -261,6 +270,9 @@ static int rows(const char *file, Row *r, int cap) {
         ln[strcspn(ln, "\r\n")] = 0;
         char *fl[10]; int k = 0; char *p = ln + 9; fl[k++] = p; while (k < 10 && (p = strstr(p, " | "))) { *p = 0; p += 3; fl[k++] = p; }
         if (k < 9) continue;
+#ifndef WL_KEEP_DUP_ROWS   /* the negative-test build of case win_layout_dup keeps duplicate rows */
+        { int dup = 0; for (int q = 0; q < n; q++) if (!strcmp(r[q].app, fl[0]) && !strcmp(r[q].slot, fl[1])) dup = 1; if (dup) continue; }   /* one row per (app, slot): a layout with two `main` rows (a duplicate window saved twice, 2026-12-28) opened two windows at every boot, and the second boot saved them again */
+#endif
         Row *o = &r[n++]; memset(o, 0, sizeof *o);
         snprintf(o->app, sizeof o->app, "%s", fl[0]); snprintf(o->slot, sizeof o->slot, "%s", fl[1]); snprintf(o->book, sizeof o->book, "%s", fl[2]); snprintf(o->page, sizeof o->page, "%s", fl[3]);
         o->x = atoi(fl[4]); o->y = atoi(fl[5]); o->w = atoi(fl[6]); o->h = atoi(fl[7]); o->min = k > 8 ? atoi(fl[8]) : 0;
@@ -274,12 +286,13 @@ static int isdir(const char *p) { struct stat s; return !stat(p, &s) && S_ISDIR(
 
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: win_layout_op save|plan|restore <house> <file> [--desk D] [--proc P] [--wait SEC] [--dry] [--xgeom]\n"); return 2; }
-    const char *verb = argv[1], *house = argv[2], *file = argv[3], *proc = "/proc"; int wait_s = 150, dry = 0, xgeom = 0;
+    const char *verb = argv[1], *house = argv[2], *file = argv[3], *proc = "/proc"; int wait_s = 150, dry = 0, xgeom = 0, settle_s = 15;
     char desk[PB]; snprintf(desk, sizeof desk, "%s/#.desktop", house);
     for (int i = 4; i < argc; i++) {
         if (!strcmp(argv[i], "--desk") && i + 1 < argc) snprintf(desk, sizeof desk, "%s", argv[++i]);
         else if (!strcmp(argv[i], "--proc") && i + 1 < argc) proc = argv[++i];
         else if (!strcmp(argv[i], "--wait") && i + 1 < argc) wait_s = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--settle") && i + 1 < argc) settle_s = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--dry")) dry = 1;
         else if (!strcmp(argv[i], "--xgeom")) {
             xgeom = 1;
@@ -288,6 +301,9 @@ int main(int argc, char **argv) {
     }
     if (!isdir(desk) || !proc_ok(proc)) { fprintf(stderr, "win_layout_op: not a directory\n"); return 2; }
     static Win w[MAXW]; int n = load(desk, proc, w, MAXW); if (n < 0) return 2;
+#ifdef WL_NO_SETTLE   /* the negative-test build of case win_layout_settle: the old restore, no wait for a launcher */
+    settle_s = 0;
+#endif
     if (!strcmp(verb, "save")) {
         if (xgeom) {
             real_geometry(w, n);
@@ -298,7 +314,9 @@ int main(int argc, char **argv) {
         }
         char tmp[PB]; snprintf(tmp, sizeof tmp, "%s.tmp", file); FILE *o = fopen(tmp, "wb"); if (!o) { fprintf(stderr, "win_layout_op: cannot write %s\n", file); return 2; }
         fprintf(o, "# win_layout_op save (generated): one LAYOUT row per open book window; restored by win_layout_op restore\n");
-        for (int i = 0; i < n; i++) fprintf(o, "LAYOUT | %s | %s | %s | %s | %d | %d | %d | %d | %d\n", w[i].app, w[i].slot, w[i].book, w[i].page, w[i].x, w[i].y, w[i].w, w[i].h, w[i].min);
+        for (int i = 0; i < n; i++) { int dup = 0; for (int q = 0; q < i; q++) if (!strcmp(w[q].app, w[i].app) && !strcmp(w[q].slot, w[i].slot)) dup = 1; if (dup) continue;   /* one row per (app, slot), as rows() reads them */
+            fprintf(o, "LAYOUT | %s | %s | %s | %s | %d | %d | %d | %d | %d\n", w[i].app, w[i].slot, w[i].book, w[i].page, w[i].x, w[i].y, w[i].w, w[i].h, w[i].min);
+        }
         if (fclose(o) || move_over(tmp, file)) { remove(tmp); return 2; }
         { static ToolWin tw[8]; int nt = load_tools(desk, proc, tw, 8); if (nt > 0) {
             if (xgeom) { static Win tmp[8]; for (int i = 0; i < nt; i++) { memset(&tmp[i], 0, sizeof tmp[i]); tmp[i].win = tw[i].win; tmp[i].pid = tw[i].pid; tmp[i].x = tw[i].x; tmp[i].y = tw[i].y; tmp[i].w = tw[i].w; tmp[i].h = tw[i].h; } real_geometry(tmp, nt); for (int i = 0; i < nt; i++) { tw[i].x = tmp[i].x; tw[i].y = tmp[i].y; tw[i].w = tmp[i].w; tw[i].h = tmp[i].h; } }
@@ -313,6 +331,10 @@ int main(int argc, char **argv) {
         if (!idok(r[i].app) || !idok(r[i].book) || !idok(r[i].page)) { fprintf(stderr, "win_layout_op: refusing row with an unsafe id: %s %s %s\n", r[i].app, r[i].book, r[i].page); continue; }
         printf("OPEN %s %s %s %d %d\n", r[i].app, r[i].book, r[i].page, r[i].x, r[i].y); open++;
         if (strcmp(verb, "restore") || dry) continue;
+        if (settle_s > 0 && launcher_alive(proc, r[i].app)) {   /* the app's own launcher is running: give its window up to --settle seconds to register before opening a second one */
+            int seen = 0; for (int t = 0; t <= settle_s && !seen; t++) { int m = load(desk, proc, w, MAXW); if (m >= 0) n = m; if (have(w, n, r[i].app, r[i].book, r[i].page)) seen = 1; else if (t < settle_s) sleep(1); }
+            if (seen) { printf("ADOPT %s %s %s (the app's own launcher brought the window up)\n", r[i].app, r[i].book, r[i].page); got++; continue; }
+        }
         if (one_window_only(w, n, r[i].app)) { printf("SKIP %s %s %s (this system keeps one window per app, and one is open)\n", r[i].app, r[i].book, r[i].page); continue; }
         char lb[PB], btn[PB], saved[1024]; snprintf(lb, sizeof lb, "%s/@.apps/%s/state/last_book.txt", house, r[i].app); snprintf(btn, sizeof btn, "%s/@.apps/%s/button.sh", house, r[i].app);
         int sl = rd_all(lb, saved, sizeof saved); char nb[256]; int nl = snprintf(nb, sizeof nb, "book=%s\npage=%s\n", r[i].book, r[i].page);

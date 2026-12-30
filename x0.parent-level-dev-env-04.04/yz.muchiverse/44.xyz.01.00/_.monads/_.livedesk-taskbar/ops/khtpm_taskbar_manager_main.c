@@ -123,6 +123,7 @@ static int ktb_is_header_cell(int n) { return (n >= 1 && n <= KTB_STRIP_N_CELLS)
 #include <sys/wait.h>
 #endif
 #include "kh_boot_mark.h"   /* startup timeline marks -> #.desktop/boot_timeline.txt */
+#include "khtpm_datetime.h"
 
 /* REAL BUG FIX 2026-08-18, direct user report ("its still staggering" /
  * "u need a much tighter investigation of parity of the entire tpmos
@@ -366,24 +367,7 @@ static int ktb_load_sample(const char *house_root) {
 #endif
 }
 
-static void format_datetime(char *out, size_t out_sz, const char *lang) {
-    time_t now = time(NULL);
-    struct tm *tm_info = localtime(&now);
-    if (!tm_info) { snprintf(out, out_sz, "??:??"); return; }
-
-    if (lang && strcmp(lang, "zh") == 0) {
-          static const char *zh_wday[] = { "\xe6\x97\xa5", "\xe4\xb8\x80", "\xe4\xba\x8c", "\xe4\xb8\x89", "\xe5\x9b\x9b", "\xe4\xba\x94", "\xe5\x85\xad" };
-        int year = tm_info->tm_year + 1900;
-        int mon = tm_info->tm_mon + 1;
-        int mday = tm_info->tm_mday;
-        snprintf(out, out_sz, "%04d\xe5\xb9\xb4%02d\xe6\x9c\x88%02d\xe6\x97\xa5 \xe6\x98\x9f\xe6\x9c\x9f%s %02d:%02d",
-                 year, mon, mday,
-                 zh_wday[tm_info->tm_wday],
-                 tm_info->tm_hour, tm_info->tm_min);
-    } else {
-        strftime(out, out_sz, "%Y-%m-%d %H:%M %a", tm_info);
-    }
-}
+/* format_datetime(): _shared-lib/khtpm_datetime.h (2026-12-29: the voice window shows the same text) */
 
 static void publish_var_fragments(const KtbState *s, const char *house_root) {
     char frag[48 * 1024];

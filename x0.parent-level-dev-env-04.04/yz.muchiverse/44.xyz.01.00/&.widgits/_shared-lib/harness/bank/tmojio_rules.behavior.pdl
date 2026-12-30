@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tmojio_rules`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tmojio_rules
+KIND | spoke
+KEYWORDS | tmojio, rules, ledger, replayed, computed, first, small, position, flame, helper, orange, hearts, actions
+SENTENCE | tmojio_rules (2026-12-27): the rules of Tmojio (@.apps/tmojio/ops/tmojio.c), one ledger, replayed on every verb. HAND VALUES (computed from the rules BEFORE the first run), on a small position: blue flame id0 (3,3), blue
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tmojio_rules --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tmojio_rules.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

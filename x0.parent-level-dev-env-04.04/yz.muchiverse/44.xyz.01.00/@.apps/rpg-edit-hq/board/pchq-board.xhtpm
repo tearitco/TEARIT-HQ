@@ -24,6 +24,8 @@
       <tab id="tb-time" class="pchq-tb" label="${time_label} ▾" onclick="ACTIVATE" target_id="tb-time"/>
       <tab id="tb-db" class="pchq-tb" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
       <tab id="tb-set" class="pchq-tb" label="Settings ▾" onclick="ACTIVATE" target_id="tb-set"/>
+      <!-- 2026-12-28 (owner: "it should just be a button inside the top header" and in the side chat): voice orders on / off; shown only when the running game's feed has vo_label and vo_act -->
+      <tab id="tb-voice" class="pchq-tb" label="${vo_label}" onclick="${vo_act}" show="${vo_label}"/>
       <tab id="tb-load" class="pchq-tb no-nav" label="${load_label}" onclick="void" show="${load_ok}"/>
       <tab id="tb-loadw" class="pchq-tb pchq-tb-warn no-nav" label="${load_label}" onclick="void" show="${load_warn}"/>
       <!-- D154 (2026-11-27, owner: say if the engine is running; red when it is not expected to work): engine_label and engine_class come from pchq_board_projector (ui.txt); no-nav: it takes no number, so no nav number shifts; the click does nothing -->
@@ -195,6 +197,8 @@
         <text label="${gm_chat_title}" class="hb-quiet ov-title theme-3 ov-line" show="${gm_chat_title}"/>
         <repeat count="${n_chat}" bind="chat"><text label="${chat.label}" class="rp-chat ov-line ov-scrolltext ${chat.cls}"/></repeat>
         <repeat count="${gm_nl}" bind="gml"><text label="${gml.text}" class="rp-chat ov-line ov-scrolltext ${gml.cls}"/></repeat>
+        <text label="${vo_heard}" class="rp-chat ov-line ov-scrolltext" show="${vo_heard}"/>
+        <item id="sr-voice" class="ov-line hb-slot skin-bar theme-3" label="${vo_label}" action="${vo_act}" show="${vo_label}"/>
         <cli_io id="say" target_id="rp-say" rows="3" class="rp-say" label="&gt; " action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x'"/>
       </row>
       <!-- 2026-12-23 THE ENTITY HUD (D275): HP / FOOD are drawn by the ENGINE (bv_draw_hud, black-backed text bottom right) from pieces/display/hud_lines.txt, written by `hud_op lines`; the inventory is the hotbar (hb_* from `hud_op publish`). No overlay row here any more (owner 2026-12-23: no big panel). -->
@@ -211,6 +215,14 @@
           <item id="hbs${hb.#}" class="hb-slot skin-bar sprite-inline sprite-big ${hb.cls}" label="${hb.text}" sprite="${hb.sprite}" action="'${HOUSE}/@.apps/rpg-edit-hq/ops/+x/rpg_edit_hq.+x' fire use ${hb.key}"/>
         </repeat>
       </row>
+      <!-- in-board entity context menu (piececraft pchq-board.xhtpm:210-218 shape; pc_entity_ctx.sh writes
+           state/ctx_menu.chtpm + state/ctx.txt when state/ctx_overlay.on exists, seeded by open_pchq_board.sh
+           because this template carries id="ctx". ov-slide-x = the hotbar's slide-in animation class. -->
+      <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ov-slide-x ctx-menu theme" show="${ctx_visible}">
+        <overlay src="@.apps/rpg-edit-hq/board/state/ctx_menu.chtpm" inner="page"/>
+        <item id="ctx-min" class="ov-min theme-3" label="_" action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_ctx_close.sh' '${HOUSE}/@.apps/rpg-edit-hq/board/state'"/>
+        <item id="ctx-x" class="ov-close theme-3" label="x" action="sh '${HOUSE}/@.apps/piececraft-hq/ops/pc_ctx_close.sh' '${HOUSE}/@.apps/rpg-edit-hq/board/state'"/>
+      </row>
       <!-- 2026-11-04 the coin shop popup: pick an item in the Coin shop tab, then Buy / Sell / Close here (the "Show Choices" pattern of the rpg-space helm popup); it stays open so you can repeat, and shows the last answer -->
       <!-- 2026-11-08 the GAME BAR: the open book's game (state/game_ui.txt, published by the driver its game.pdl names, started by Play) draws its screens here. Generic: a title, gm_nt text rows and gm_nb buttons whose label and FULL action string come from the feed, so a new game adds data and no row. Hidden when gm_on is empty. -->
       <row id="game-ov" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${gm_pop}">
@@ -220,10 +232,19 @@
         <repeat count="${gm_nb}" bind="gmb"><item id="gmb${gmb.#}" class="rp-menu-row" label="${gmb.label}" action="${gmb.act}"/></repeat>
       </row>
       <!-- 2026-11-24 the GAME BAR as a BOTTOM STRIP (owner: the centred popup is ugly): a horizontal strip like the hotbar, shown when the feed says gmbar_on=1 and gm_pop=0 (the popup above shows when gm_pop is 1, the default from gm_defaults.txt, so every other book is unchanged). The feed gives gmbar_title (one line), gmbar_n and gmbar_<i>_label / _act, and gmbar_min_act for the minimize cell. A book picks bar, side (the popup docked by game-ov_x / game-ov_y) or popup in its own data. -->
-      <row id="game-bar" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme" show="${gmbar_on}">
+      <row id="game-bar" class="canvas-overlay-bottom ov-chrome ov-slide-x rp-hotbar theme ${gmbar_side}" show="${gmbar_on}">
         <text label="${gmbar_title}" class="hb-quiet ov-title theme-3"/>
         <item id="gmbar-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${gmbar_min_act}"/>
         <repeat count="${gmbar_n}" bind="gmbar"><item id="gmbar${gmbar.#}" class="hb-slot skin-bar sprite-inline sprite-big" label="${gmbar.label}" sprite="${gmbar.sprite}" action="${gmbar.act}"/></repeat>
+      </row>
+      <!-- 2026-12-28 the TURN BOX (owner: not in the chat panel, and drawn inside the board like the Tmojio context menu): the same overlay kind as row ctx (canvas-overlay-at, placed in canvas pixels by turn-box_x / turn-box_y from gm_defaults.txt), so it is part of the canvas and moves with it. Top LEFT: the context menu opens at the top right and the two overlapped (JB, 2026-12-28). The "_" (same ov-min button as the game strip) sends tb_min; the driver keeps the state and empties all rows but tb_turn. One row must stay: the window program draws no box that holds only a title and "_". The rows are ov-scrolltext for the same reason. Only the Tmojio feed has tb_* rows, so no other book draws it. -->
+      <row id="turn-box" class="canvas-overlay-at ov-chrome ov-slide-x ctx-menu theme" show="${tb_turn}">
+        <text label="turn" class="hb-quiet ov-title theme-3"/>
+        <item id="tb-min" class="ov-min hb-slot skin-bar theme-3" label="_" action="${tb_min_act}"/>
+        <text label="${tb_turn}" class="tm-turn tm-turn-head ov-line ov-scrolltext" show="${tb_turn}"/>
+        <text label="${tb_you}" class="tm-turn ov-line ov-scrolltext" show="${tb_you}"/>
+        <text label="${tb_buddy}" class="tm-turn ov-line ov-scrolltext" show="${tb_buddy}"/>
+        <text label="${tb_acts}" class="tm-turn ov-line ov-scrolltext" show="${tb_acts}"/>
       </row>
       <!-- 2026-11-08 the TRADE SCREEN (Teropoly M9): four panes left to right, [my tiles] [I give] [I get] [their tiles], placed by the vars tpa_x/tpa_y.. and filled by the game feed (tp_on, tp<id>_title, tp<id>_n, tp<id>_<i>_label/act). Generic: a game that publishes no tp_on never shows them. Pressing a tile item moves it across, so no drag and drop is needed (owner 2026-11-08: "use nav to click in or out"). -->
       <row id="tpa" class="canvas-overlay-at ov-chrome rp-chat-ov theme" show="${tp_on}">

@@ -1,0 +1,140 @@
+chim_stats_op fixture run (scratch /tmp/opencode/chim-build38, 2026-12-15)
+Build: gcc -std=c11 -Wall -Wextra -O2 -o chim_stats_op chim_stats_op.c -lm
+gcc stderr bytes: 0
+wc -l chim_stats_op.c: 1073
+
+Independent awk expectations for automatch ledger:
+  row counts by verb:
+    CAPTURE 1
+    CLOCK 1
+    EFFECT 48
+    INIT 1
+    MOVE 136
+    PASS 24
+    SEAT 4
+    SKILL 48
+    SPAWN 68
+    TURN 25
+    XP 49
+  max TURN n: 25
+  top XP by unit (awk, FS=' \| '):
+    30 lucky
+    25 yogi_das_alami_1mv_heavy
+    20 teacher_2
+  XP-seat sums (awk via SPAWN seat map):
+    P2 105
+    P3 15
+    P4 145
+
+(a) automatch ledger (24 turns of play, TURN numbering to 25)
+[PASS] a game runs (exit=0)
+[PASS] a GAME exact counts
+  line: GAME | turns=25 | passes=24 | moves=136 | captures=1 | skills=48
+[PASS] a RESULT ongoing (4 seats alive)
+  line: RESULT | ongoing
+[PASS] a MVP lucky xp=30 (awk max, above)
+  line: MVP | lucky | xp=30
+[PASS] a SEATSTAT P4 captures credited to attacker seat
+  line: SEATSTAT | P4 | captures=1 | spawned=19 | alive=19
+[PASS] a XPSTAT P4=145
+  line: XPSTAT | P4 | xp=145
+[PASS] a XPSTAT P2=105
+  line: XPSTAT | P2 | xp=105
+[PASS] a XPSTAT P1=0
+  line: XPSTAT | P1 | xp=0
+[PASS] a pieces runs (exit=0)
+[PASS] a clone_001_3_moves piece
+  line: PIECE | clone_001_3_moves | P2 | Actor1 | class=the_s_word | lv=1 | xp=20 | moves=0 | captures=0 | skills_cast=4 | dmg_taken=0 | heal_taken=0 | dead=0
+[PASS] a lucky piece captures=1
+  line: PIECE | lucky | P4 | Evil | class=king | lv=1 | xp=30 | moves=0 | captures=1 | skills_cast=1 | dmg_taken=0 | heal_taken=0 | dead=0
+[PASS] a rainbowdash dead, dmg/heal taken
+  line: PIECE | rainbowdash | P3 | Actor2 | class=healer | lv=1 | xp=10 | moves=3 | captures=0 | skills_cast=2 | dmg_taken=12 | heal_taken=4 | dead=1
+  pieces rows: 68
+[PASS] a piece lucky runs (exit=0)
+[PASS] a lucky HISTORY rows=5
+  line: HISTORY | lucky | rows=5
+[PASS] a lucky HIST CAPTURE verbatim (line 401)
+  line: HIST | 401 | CAPTURE | lucky | takes | rainbowdash | 28,39
+[PASS] a lucky HIST XP capture verbatim (line 402)
+  line: HIST | 402 | XP | lucky | 25 | capture
+[PASS] a piece rainbowdash runs (exit=0)
+[PASS] a rainbowdash HISTORY rows=17 (awk field1-or-CAPTURE-field3 count)
+  line: HISTORY | rainbowdash | rows=17
+[PASS] a rainbowdash HIST includes CAPTURE as target
+  line: HIST | 401 | CAPTURE | lucky | takes | rainbowdash | 28,39
+
+(b) xpwire ledger (tests/xp/wire_ledger_after.pdl)
+[PASS] b game runs (exit=0)
+[PASS] b GAME captures=2
+  line: GAME | turns=1 | passes=0 | moves=0 | captures=2 | skills=0
+[PASS] b RESULT derived P1 (<=1 seat alive, no RESULT row)
+  line: RESULT | P1
+[PASS] b MVP atk xp=50
+  line: MVP | atk | xp=50
+[PASS] b pieces runs (exit=0)
+[PASS] b atk piece captures=2 xp=50 lv=2
+  line: PIECE | atk | P1 | Actor1 | class=the_s_word | lv=2 | xp=50 | moves=0 | captures=2 | skills_cast=0 | dmg_taken=0 | heal_taken=0 | dead=0
+[PASS] b piece atk runs (exit=0)
+[PASS] b atk HISTORY rows=7
+  line: HISTORY | atk | rows=7
+[PASS] b atk HIST LEVEL verbatim
+  line: HIST | 11 | LEVEL | atk | 2
+
+(c) html: automatch + escaping fixture (unit a&b)
+[PASS] c html automatch runs (exit=0)
+[PASS] c html OK line pieces=68
+  line: OK | /tmp/opencode/chim-build38/out/automatch.html | pieces=68
+[PASS] c automatch.html exists
+[PASS] c no .tmp left (atomic rename done)
+[PASS] c html contains <svg
+  contains: <svg
+[PASS] c html contains MVP name lucky
+  contains: lucky
+[PASS] c html has no http:// refs
+  absent: http://
+[PASS] c escape pieces runs (exit=0)
+[PASS] c raw a&b in text PIECE row
+  line: PIECE | a&b | P1 | Actor1 | class=the_s_word | lv=1 | xp=10 | moves=0 | captures=0 | skills_cast=0 | dmg_taken=0 | heal_taken=0 | dead=0
+[PASS] c foe dmg_taken=3 heal_taken=2
+  line: PIECE | foe | P2 | People2 | class=gem | lv=1 | xp=0 | moves=0 | captures=0 | skills_cast=0 | dmg_taken=3 | heal_taken=2 | dead=0
+[PASS] c escape html runs (exit=0)
+[PASS] c html escapes a&b as a&amp;b
+  contains: a&amp;b
+[PASS] c html has no raw >a&b<
+  absent: >a&b<
+
+(d) RESULT row authority
+[PASS] d win/c game runs (exit=0)
+[PASS] d RESULT row winner P1 (win_op tests/win/c form)
+  line: RESULT | P1
+[PASS] d result_row game runs (exit=0)
+[PASS] d RESULT row wins over derivation (both alive, row says P2)
+  line: RESULT | P2
+[PASS] d MVP tie at xp=0 keeps first spawn u1
+  line: MVP | u1 | xp=0
+[PASS] d knight piece class=none
+  line: PIECE | u1 | P1 | knight | class=none | lv=1 | xp=0 | moves=0 | captures=0 | skills_cast=0 | dmg_taken=0 | heal_taken=0 | dead=0
+
+(e) NOUNIT / usage / malformed exits + negative controls
+[PASS] e piece ghost NOUNIT (exit=3)
+[PASS] e REFUSE NOUNIT line
+  line: REFUSE | NOUNIT
+[PASS] e unknown verb (exit=2)
+[PASS] e missing verb argc (exit=2)
+[PASS] e piece without unit argc (exit=2)
+[PASS] e game with extra arg argc (exit=2)
+[PASS] e bad XP amount (exit=2)
+[PASS] e bad LEVEL 100 (exit=2)
+[PASS] e bad SPAWN coord (exit=2)
+[PASS] e bad EFFECT hp_delta (exit=2)
+[PASS] e missing ledger file (exit=2)
+[PASS] e negative control: bad-XP run prints no GAME line
+
+[PASS] inputs byte-identical before/after (derive-only)
+  sha256(classes+rules+automatch+xpwire): 2c3f98d1b61ba5e756e8135dfbee3b724930d893d45553b30bcb7e736805104a  /tmp/opencode/chim-build38/classes.pdl
+5d1e4c3fac74fe07dd19ec9b25670b90938d66cc4af98dda7da6f361cbec9510  /tmp/opencode/chim-build38/rules.pdl
+a2ad1622c86c1ddbf29084fc985d7de7626d485020f9110937ed43d9107f09a3  /tmp/opencode/chim-build38/fixtures/automatch.pdl
+bd9b2ddd410a9bfa0120aa5dc843c89ca3e33ee7094db03f7cb14c2ad2015c42  /tmp/opencode/chim-build38/fixtures/xpwire.pdl
+
+SUMMARY: PASS=60 FAIL=0
+Files: chim_stats_op.c classes.pdl rules.pdl fixtures/*.pdl run_tests.sh run.txt out/*

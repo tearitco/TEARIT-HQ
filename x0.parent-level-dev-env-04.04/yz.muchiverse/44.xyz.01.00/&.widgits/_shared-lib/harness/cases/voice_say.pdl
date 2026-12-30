@@ -1,0 +1,163 @@
+# voice_say (2026-12-28): reading text aloud through the house voice, with NO speaker and NO Kokoro: `--tts` and `--player` are stub scripts the case writes (the stub voice records the text and voice it was given and makes a 0.2 s tone;
+# the stub player copies the file it was asked to play). HAND values: the markdown sample (a heading, **bold**, `code`, a URL, a fenced block, three sentences) is cleaned to `Title Here is bold text and code and a link ok. Second sentence! Third one?`;
+# --max-chars 60 keeps only the first sentence (47 characters: the second would end at 64), --max-chars 30 cuts at the last space that fits (`Title Here is bold text and`); a fenced-code-only input is exit 3 and the voice is never called;
+# the played file is the tone plus the 600 ms lead-in (0.8 s; 0.2 s with --lead-ms 0); one SAY row goes to the ledger; a failing voice is exit 1 and nothing is played; a held speaking.lock means exit 4 and nothing is said;
+# bad usage is exit 2. Source under test: &.widgits/listener/ops/voice_say.c.
+RESULTS | ../results/voice_say.txt
+ENV | LC_ALL | C
+CASE | say
+SCRATCH |
+MKDIR | data
+COPY | &.widgits/listener/ops/voice_say.c | voice_say.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/voice_say.+x | $T/voice_say.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in --voice) VOX="$2"; shift 2;; --text) TXT="$2"; shift 2;; --write-media) OUT="$2"; shift 2;; *) shift;; esac; done\nprintf '%s' "$TXT" > "$SAIDFILE"\nprintf '%s' "$VOX" > "$SAIDFILE.voice"\nffmpeg -loglevel error -y -f lavfi -i sine=frequency=440:duration=0.2 "$OUT"\n
+WRITE | player.sh | #!/bin/sh\ncp "$1" "$PLAYEDFILE"\n
+RUN | chmod | +x | $T/tts.sh | $T/player.sh
+WRITE | md.txt | # Title\nHere is **bold** text and `code` and a link https://example.com/x ok.\n```\nrm -rf /\n```\nSecond sentence! Third one?\n
+WRITE | fence.txt | ```\nrm -rf /\n```\n
+ENV | SAIDFILE | $T/said.txt
+ENV | PLAYEDFILE | $T/played.wav
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/md.txt
+EXPECT_EXIT | 0 | the-markdown-sample-is-spoken
+EXPECT_FILE | said.txt | Title Here is bold text and code and a link ok. Second sentence! Third one? | HAND-the-voice-got-exactly-the-cleaned-text-(no-heading-mark-no-stars-no-backticks-no-URL-no-code-block)
+EXPECT_FILE | said.txt.voice | en-US-AnaNeural | HAND-the-default-voice-is-a-mapped-Kokoro-voice
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/played.wav \p awk '{print ($1>=1.15 && $1<=1.3)}'
+EXPECT_OUT_IS | 1 | HAND-the-played-file-is-the-0.2-s-tone-plus-the-600-ms-lead-in-plus-the-400-ms-tail-(1.2-s)
+EXPECT_HAS | data/ledger.txt | SAY | one-SAY-row-went-to-the-ledger
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --max-chars 60 --lead-ms 0 < $T/md.txt
+EXPECT_EXIT | 0 | the-shortened-text-is-spoken
+EXPECT_FILE | said.txt | Title Here is bold text and code and a link ok. | HAND-max-chars-60-keeps-only-the-first-sentence-(47-characters)
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/played.wav \p awk '{print ($1>=0.15 && $1<=0.3)}'
+EXPECT_OUT_IS | 1 | HAND-with-lead-ms-0-the-played-file-is-just-the-0.2-s-tone
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --max-chars 30 < $T/md.txt
+EXPECT_EXIT | 0 | the-30-character-cut-is-spoken
+EXPECT_FILE | said.txt | Title Here is bold text and | HAND-max-chars-30-cuts-at-the-last-space-that-fits
+RUN | rm | -f | $T/said.txt
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/fence.txt
+EXPECT_EXIT | 3 | NEGATIVE-a-fenced-code-block-only-is-nothing-worth-saying-(exit-3)
+EXPECT_NOFILE | said.txt | NEGATIVE-the-voice-was-never-called-for-nothing
+RUN | rm | -f | $T/played.wav
+RUN | $T/voice_say.+x | --tts | /bin/false | --player | $T/player.sh | --data | $T/data | --text | hello
+EXPECT_EXIT | 1 | NEGATIVE-a-failing-voice-is-exit-1
+EXPECT_NOFILE | played.wav | NEGATIVE-nothing-is-played-when-the-voice-failed
+SPAWN | holder | flock | -x | $T/data/speaking.lock | sleep | 30
+SLEEP | 500
+RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/md.txt
+EXPECT_EXIT | 4 | NEGATIVE-someone-is-already-speaking-so-it-is-skipped-(exit-4)
+RUN | $T/voice_say.+x | --max-chars | 5 | --text | hello
+EXPECT_EXIT | 2 | NEGATIVE-a-tiny-max-chars-is-refused-(exit-2)
+RUN | $T/voice_say.+x | --bogus
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-argument-is-refused-(exit-2)
+CLEAN |
+# --- remote (2026-12-28, owner: offload speech synthesis to the Mac): a FAKE ssh on PATH records its calls and its stdin and answers with a tone, so no network, no Mac and no Kokoro are needed. HAND values: the TEXT must reach ssh on STDIN only (never in the command line, so a `$(...)` in it cannot run on the far side), the host and the voice must be checked names, a failing ssh must fall back to the local runner, the ledger row must name its source, and the config file <data>/remote_tts.txt is honoured only when no --tts stub is given.
+CASE | remote
+SCRATCH |
+MKDIR | data
+MKDIR | bin
+COPY | &.widgits/listener/ops/voice_say.c | voice_say.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/voice_say.+x | $T/voice_say.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+WRITE | bin/ssh | #!/bin/sh\necho called >> "$SSHCALLS"\n[ "$SSHFAIL" = 1 ] && exit 255\nprintf '%s\\n' "$@" > "$SSHARGS"\ncat > "$SSHIN"\ncat "$TONE"\n
+WRITE | tts2.sh | #!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in --text) TXT="$2"; shift 2;; --write-media) OUT="$2"; shift 2;; *) shift;; esac; done\nprintf '%s' "$TXT" > "$LOCALSAID"\ncp "$TONE" "$OUT"\n
+WRITE | player.sh | #!/bin/sh\ncp "$1" "$PLAYEDFILE"\n
+RUN | chmod | +x | $T/bin/ssh | $T/tts2.sh | $T/player.sh
+RUN | ffmpeg | -loglevel | error | -y | -f | lavfi | -i | sine=frequency=440:duration=0.2 | $T/tone.wav
+EXPECT_EXIT | 0 | the-fake-tone-is-made
+ENV | PATH | $T/bin:/usr/local/bin:/usr/bin:/bin
+ENV | SSHCALLS | $T/ssh_calls.txt
+ENV | SSHARGS | $T/ssh_args.txt
+ENV | SSHIN | $T/ssh_in.txt
+ENV | TONE | $T/tone.wav
+ENV | LOCALSAID | $T/local_said.txt
+ENV | PLAYEDFILE | $T/played.wav
+ENV | SSHFAIL | 0
+RUN | $T/voice_say.+x | --remote | me@box | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Hello $(touch PWNED) there.
+EXPECT_EXIT | 0 | REMOTE-the-text-is-spoken-through-ssh
+EXPECT_FILE | ssh_in.txt | Hello $(touch PWNED) there. | HAND-the-text-went-over-ssh-STDIN-exactly
+EXPECT_HAS | ssh_args.txt | me@box | the-host-is-an-ssh-argument
+EXPECT_HAS | ssh_args.txt | BatchMode=yes | ssh-never-asks-a-password
+EXPECT_HAS | ssh_args.txt | --voice en-US-AnaNeural | the-voice-is-in-the-remote-command
+EXPECT_LACKS | ssh_args.txt | touch | HAND-the-text-is-NOT-in-the-command-line-(no-shell-injection-on-the-far-side)
+EXPECT_NOFILE | local_said.txt | the-local-runner-was-not-used-when-ssh-worked
+EXPECT_EXISTS | played.wav | the-tone-that-came-back-was-played
+EXPECT_HAS | data/ledger.txt | \p remote | the-ledger-names-the-source-remote
+RUN | rm | -f | $T/ssh_calls.txt | $T/ssh_args.txt | $T/played.wav
+ENV | SSHFAIL | 1
+RUN | $T/voice_say.+x | --remote | me@box | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Falling back now.
+EXPECT_EXIT | 0 | NEGATIVE-a-failing-ssh-falls-back-and-still-speaks
+EXPECT_FILE | local_said.txt | Falling back now. | HAND-the-local-runner-got-the-text-after-ssh-failed
+EXPECT_EXISTS | ssh_calls.txt | ssh-was-tried-first
+EXPECT_HAS | data/ledger.txt | \p local | the-ledger-names-the-source-local-after-a-fallback
+RUN | rm | -f | $T/ssh_calls.txt | $T/local_said.txt
+ENV | SSHFAIL | 0
+RUN | $T/voice_say.+x | --remote | x;touch$IFS$T/Y | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Bad host name.
+EXPECT_EXIT | 0 | NEGATIVE-a-bad-host-name-is-refused-and-falls-back
+EXPECT_NOFILE | ssh_calls.txt | HAND-ssh-was-never-called-with-a-host-that-has-shell-characters
+EXPECT_FILE | local_said.txt | Bad host name. | the-local-runner-spoke-instead
+RUN | rm | -f | $T/local_said.txt
+RUN | $T/voice_say.+x | --local | --remote | me@box | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Local only.
+EXPECT_EXIT | 0 | --local-wins
+EXPECT_NOFILE | ssh_calls.txt | --local-never-calls-ssh
+WRITE | data/remote_tts.txt | me@box\n
+RUN | $T/voice_say.+x | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | Config with a stub voice.
+EXPECT_NOFILE | ssh_calls.txt | HAND-the-config-file-is-ignored-when-a---tts-stub-is-given
+RUN | rm | -f | $T/played.wav | $T/ssh_in.txt
+RUN | $T/voice_say.+x | --player | $T/player.sh | --data | $T/data | --text | Config host speaks.
+EXPECT_EXIT | 0 | the-config-file-host-is-used-with-no-flags
+EXPECT_FILE | ssh_in.txt | Config host speaks. | HAND-the-config-host-got-the-text
+EXPECT_EXISTS | played.wav | the-config-host-tone-was-played
+# --answers EPOCH (2026-12-28): a person said something newer than what the line answers = no sound, no chat row, exit 7
+RUN | rm | -f | $T/played.wav | $T/data/remote_tts.txt
+WRITE | data/heard.txt | 100|-|first words\n200|-|newer words\n
+RUN | $T/voice_say.+x | --fast | --as | opus | --answers | 100 | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | An old idea.
+EXPECT_EXIT | 7 | HAND-a-newer-sentence-drops-the-line
+EXPECT_NOFILE | played.wav | a-dropped-line-makes-no-sound
+RUN | grep | -c | An old idea | $T/data/heard.txt
+EXPECT_EXIT | 1 | a-dropped-line-is-not-in-the-chat
+RUN | $T/voice_say.+x | --fast | --as | opus | --answers | 200 | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | A fresh idea.
+EXPECT_EXIT | 0 | an-answer-to-the-newest-sentence-is-spoken
+RUN | grep | -c | said-opus | $T/data/heard.txt
+EXPECT_EXIT | 0 | and-it-is-in-the-chat
+# the owner's volume and mute per voice (voice_volume.txt, written by voice_set; Settings window rows)
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/voice_set.+x | $HOUSE/&.widgits/listener/ops/voice_set.c
+EXPECT_EXIT | 0 | voice_set-builds
+RUN | rm | -f | $T/played.wav | $T/data/voice_volume.txt
+RUN | $T/voice_set.+x | --data | $T/data | opus | +10 | extra | words
+RUN | grep | -c | opus=145 | $T/data/voice_volume.txt
+EXPECT_EXIT | 0 | HAND-the-default-135-plus-10
+RUN | $T/voice_set.+x | --data | $T/data | emma | +10
+EXPECT_EXIT | 2 | an-unknown-voice-is-refused
+RUN | $T/voice_set.+x | --data | $T/data | opus | mute
+RUN | $T/voice_say.+x | --fast | --as | opus | --voice | opus | --tts | $T/tts2.sh | --player | $T/player.sh | --data | $T/data | --text | A muted line.
+EXPECT_EXIT | 0 | a-muted-line-is-not-an-error
+EXPECT_NOFILE | played.wav | HAND-mute-makes-no-sound
+RUN | grep | -c | A muted line | $T/data/heard.txt
+EXPECT_EXIT | 0 | but-it-can-be-read-in-the-chat
+CLEAN |
+
+# --- a voice's own effect (2026-12-28, speaker "zurg"): a row `FX | <voice> | say | keys` is applied by voice_say after the speech is made. REAL audio_fx, stub voice (a 0.2 s 440 Hz tone) and stub player, scratch house so the op finds voices.pdl from its own place.
+CASE | voice-fx
+SCRATCH |
+MKDIR | data
+MKDIR | @.apps/pet-trainer
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.widgits/_shared-lib/ops/+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/&.widgits/listener/ops/+x/vs | $HOUSE/&.widgits/listener/ops/voice_say.c
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+RUN | gcc | -std=gnu11 | -w | -O2 | -o | $T/&.widgits/_shared-lib/ops/+x/audio_fx.+x | $HOUSE/&.widgits/_shared-lib/ops/audio_fx.c | -lm
+EXPECT_EXIT | 0 | effect-op-compiles
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in --write-media) OUT="$2"; shift 2;; *) shift;; esac; done\nffmpeg -loglevel error -y -f lavfi -i sine=frequency=440:duration=0.2 -ar 24000 -ac 1 "$OUT"\n
+WRITE | player.sh | #!/bin/sh\ncp "$1" "$PLAYEDFILE"\n
+RUN | chmod | +x | $T/tts.sh | $T/player.sh
+WRITE | @.apps/pet-trainer/voices.pdl | FX \p en-US-AnaNeural \p say \p ring_hz=55 ring_mix=0.5\n
+ENV | PLAYEDFILE | $T/fx.wav
+RUN | $T/&.widgits/listener/ops/+x/vs | --tts | $T/tts.sh | --player | $T/player.sh | --data | $T/data | --lead-ms | 0 | --text | hello
+EXPECT_EXIT | 0 | spoken-with-the-effect
+ENV | PLAYEDFILE | $T/plain.wav
+RUN | rm | -f | $T/@.apps/pet-trainer/voices.pdl
+RUN | $T/&.widgits/listener/ops/+x/vs | --tts | $T/tts.sh | --player | $T/player.sh | --data | $T/data | --lead-ms | 0 | --text | hello
+EXPECT_EXIT | 0 | spoken-without-a-row
+RUN | sh | -c | cmp -s "$1/fx.wav" "$1/plain.wav" && echo same \p\p echo changed | sh | $T
+EXPECT_OUT | changed | the-FX-row-changes-the-sound-and-no-row-leaves-it
+CLEAN |

@@ -1,0 +1,15 @@
+# RULE | name | value (seconds unless said)
+RULE | enabled  | 1
+RULE | chores   | 1
+RULE | gap      | 600
+RULE | cooldown | 7200
+RULE | grace    | 900
+# said after every move: the chore is the penalty for not taking initiative
+TEXT | warning  | Bring your head your own idea within 15 minutes, or it is the chore bench, and a mark against you.
+# The house's blueprintz "paused=1" switch holds every event trigger. 0 = these pages run anyway; 1 = while it is paused the duckling does nothing at all.
+RULE | obey_pause | 0
+# RANK | wins | title | seconds between nudges. Derived from the ledger's wins. A rank changes how often she works and nothing else: it grants no permission.
+RANK | 0  | apprentice duckling | 600
+RANK | 10 | duckling           | 480
+RANK | 30 | drill duckling     | 360
+RANK | 75 | duchess of the idle | 300

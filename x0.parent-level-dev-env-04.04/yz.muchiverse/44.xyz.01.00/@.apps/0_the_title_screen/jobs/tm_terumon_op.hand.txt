@@ -1,0 +1,15 @@
+Hatchling
+Youngling
+Youngling
+Grown
+Elder
+rc=2
+hp=20 atk=9 def=5 mat=4 mdf=3 agi=5 luk=3
+hp=20 atk=6 def=4 mat=4 mdf=3 agi=2 luk=2
+hp=20 atk=4 def=4 mat=6 mdf=3 agi=5 luk=3
+hp=1 atk=6 def=3 mat=4 mdf=3 agi=5 luk=3
+hp=20 atk=5 def=7 mat=5 mdf=6 agi=3 luk=99
+rc=3
+rc=3
+rc=2
+rc=4

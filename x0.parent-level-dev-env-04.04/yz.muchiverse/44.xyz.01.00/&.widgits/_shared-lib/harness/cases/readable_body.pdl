@@ -1,0 +1,18 @@
+# readable_body (2026-12-28): the fill behind a window's body text (_shared-lib/kh_readable_body.c, text-included by khtpm_core_render.c). Owner: gold text on the light grey context menu was hard to read. HAND values from the WCAG contrast formula (checked with awk, not with this code): the owner's theme #6b7280 with #eab308 used to give #9ba2b0 (1.3 to 1); stepping down by 8, #434a58 is the first that reaches 4.5 (4.6). A very dark theme keeps the old look: #1c1c1c with #cccccc is #4c4c4c (5.3). A light grey #c0c0c0 with black text keeps bg+48, #f0f0f0. Dark text on a mid grey never gets darker: #6b7280 with #000000 keeps #9ba2b0 (8.1).
+RESULTS | ../results/readable_body.txt
+ENV | LC_ALL | C
+CASE | body
+SCRATCH |
+WRITE | t.c | #include "kh_readable_body.c"\nint main(int c, char **v) { (void)c; printf("%s", kh_readable_body_hex(v[1], v[2])); return 0; }\n
+RUN | gcc | -std=c11 | -Wall | -Wextra | -Werror | -I | $HOUSE/&.widgits/_shared-lib | -o | $T/t | $T/t.c | -lm
+EXPECT_EXIT | 0 | compiles-with-Werror
+RUN | $T/t | #6b7280 | #eab308
+EXPECT_OUT_IS | #434a58 | HAND-the-owner-theme-goes-darker-until-gold-reaches-4.5
+RUN | $T/t | #1c1c1c | #cccccc
+EXPECT_OUT_IS | #4c4c4c | HAND-the-default-dark-theme-keeps-its-old-look
+RUN | $T/t | #c0c0c0 | #000000
+EXPECT_OUT_IS | #f0f0f0 | HAND-black-on-light-grey-is-unchanged
+RUN | $T/t | #6b7280 | #000000
+EXPECT_OUT_IS | #9ba2b0 | HAND-dark-text-on-mid-grey-is-unchanged
+RUN | $T/t | #6b7280 | nonsense
+EXPECT_OUT_IS | #9ba2b0 | NEGATIVE-an-unreadable-text-colour-falls-back-to-the-old-fill

@@ -1,0 +1,15 @@
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | greedy | capture a1 e_banker | acts=6
+exit=0
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 200
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | aggressive | capture a_king e_king | acts=7
+exit=0
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 201
+RELAY | KEY_PRESSED: 13
+AI3 | P2 | schemer | capture a_banker e_banker | acts=7
+exit=0

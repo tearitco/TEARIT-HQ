@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tmojio and the Open World: ideas and mock-ups you can click (2026-12-27)</title>
+<style>
+:root{--bg:#120c2b;--p1:#7c5cff;--p2:#ff5ca8;--p3:#ffc83d;--p4:#2de2b0;--p5:#4cc3ff;--ink:#f4f0ff;--card:#1f1747;--line:#3b2f7a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,Segoe UI,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#3a1f8f55,transparent),radial-gradient(900px 500px at 100% 0,#ff5ca833,transparent),var(--bg);color:var(--ink)}
+header{padding:22px 20px 8px;text-align:center}
+h1{margin:0;font-size:clamp(24px,4vw,40px)}.gt{background:linear-gradient(90deg,var(--p3),var(--p2),var(--p5),var(--p4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.8;max-width:900px;margin:6px auto}
+.hud{position:sticky;top:0;z-index:9;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#0e0824ee;border-bottom:2px solid var(--line)}
+.hud b{color:var(--p3)}
+.bar{width:180px;height:14px;background:#2a2060;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p4),var(--p5));transition:width .3s}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+nav button,.btn{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer;transition:.15s}
+nav button:hover,.btn:hover{transform:translateY(-2px);border-color:var(--p2)}
+nav button.on{background:linear-gradient(135deg,var(--p1),var(--p2));border-color:transparent}
+.btn.go{background:linear-gradient(135deg,var(--p4),var(--p5));color:#06222a;font-weight:700;border:0}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+main{max-width:1100px;margin:0 auto;padding:6px 16px 60px}
+section{display:none;animation:pop .25s}section.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{margin:8px 0;color:var(--p3)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;margin-right:6px;color:#150b33}
+.built{background:var(--p4)}.design{background:var(--p3)}.idea{background:var(--p2)}.mock{background:var(--p5)}
+.note{font-size:13px;opacity:.8}
+.mockbadge{float:right}
+/* world */
+.map{position:relative;height:380px;border-radius:18px;border:3px solid var(--line);overflow:hidden;background:
+radial-gradient(circle at 20% 30%,#3fbf6a 0 14%,transparent 15%),radial-gradient(circle at 70% 25%,#2f9f58 0 12%,transparent 13%),radial-gradient(circle at 55% 75%,#d9b45a 0 13%,transparent 14%),radial-gradient(circle at 85% 70%,#8c8fa6 0 10%,transparent 11%),linear-gradient(135deg,#2b7fd6,#59b7ff)}
+.zone{position:absolute;transform:translate(-50%,-50%);border:3px solid #fff8;border-radius:50%;width:62px;height:62px;font-size:28px;background:#0009;cursor:pointer;color:#fff}
+.zone:hover{border-color:var(--p3);transform:translate(-50%,-50%) scale(1.12)}
+.me{position:absolute;font-size:30px;transform:translate(-50%,-130%);transition:left .7s,top .7s;pointer-events:none;filter:drop-shadow(0 3px 3px #0008)}
+/* boards */
+.board{display:grid;gap:3px;justify-content:start}
+.cell{width:46px;height:46px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#2d8a4b;cursor:pointer;user-select:none;position:relative}
+.cell.hedge{background:#5a3b1c}.cell.sel{outline:3px solid var(--p3)}.cell.reach{box-shadow:inset 0 0 0 3px #fff9}
+.cell.blue{background:#2d6fb5}.cell.orange{background:#c2662a}
+.cell small{position:absolute;bottom:0;right:3px;font-size:10px}
+.m3{background:#2a2060}.m3.sel{outline:3px solid var(--p3)}
+.lane{display:grid;grid-template-columns:repeat(6,56px);gap:3px;margin:3px 0}
+.lane .cell{width:56px;height:46px;font-size:22px}
+.log{background:#0b0620;border-radius:10px;padding:8px;font:13px/1.4 ui-monospace,monospace;max-height:120px;overflow:auto;margin-top:8px}
+.hearts{letter-spacing:2px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select{font:inherit;background:#0b0620;color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:4px}
+</style></head><body><div style="background:#0b0620;border-bottom:2px solid #3b2f7a;padding:6px 14px;font:14px system-ui"><a href="soulpen.html" style="color:#4cc3ff">Chimochio viewer</a> &nbsp;·&nbsp; <b style="color:#ffc83d">Tmojio ideas</b></div>
+<header><h1>🌍 <span class="gt">Tmojio and the Open World</span></h1>
+<p class="sub">The design ideas gathered in one place, with <b>mock-ups you can click</b>: story mode, a wandering trader world, a quest board, raids, roguelike grinding, colony depth, ranked games with clocks and Elo like chess.com, a level and rules maker, plus lane-defence and match-three mini-games. 2D first, 3D optional. Save and load work in your browser. <span class="chip mock">MOCK-UP</span> means "a toy to show the feel", <span class="chip design">DESIGN</span> means "planned, not built", <span class="chip built">BUILT</span> means "exists in the house and was run".</p></header>
+<div class="hud">🧒 <b>Level <span id="lv">1</span></b><div class="bar"><i id="xpb"></i></div><span><span id="xp">0</span>/<span id="xpn">50</span> XP</span><span>🪙 <b id="co">20</b></span><button class="btn" id="bSave">💾 Save</button><button class="btn" id="bLoad">📂 Load</button><button class="btn" id="bExp">⬇ Export</button><button class="btn" id="bImp">⬆ Import</button><span class="note" id="saveMsg">keys: 1-9 tabs · [ ] prev/next</span></div>
+<nav id="nav"></nav>
+<main>
+
+<section id="vision"><h2>The vision</h2>
+<div class="grid">
+<div class="card"><h3>🌍 Open world</h3><p>"Open world wandering MMO trader area like RuneScape": walk between towns, trade, pick up work.</p><span class="chip design">DESIGN</span></div>
+<div class="card"><h3>📜 Missions</h3><p>A quest board with missions, "raids, WoW-like missions".</p><span class="chip design">DESIGN</span></div>
+<div class="card"><h3>⬆️ Levels and grind</h3><p>"Level ups, level grinding like roguelike", runs that start over, with perks.</p><span class="chip design">DESIGN</span></div>
+<div class="card"><h3>⛏️ Colony depth</h3><p>"But also like Dwarf Fortress": little workers with jobs, food, buildings, things that keep running.</p><span class="chip design">DESIGN</span></div>
+<div class="card"><h3>🧱 2D now, 3D later</h3><p>Everything is a flat board first; 3D is an option on the same data. The meadow page already runs in the editor as a flat board.</p><span class="chip built">BUILT (the meadow page)</span></div>
+<div class="card"><h3>📖 Story mode</h3><p>Levels in order, an open world to explore, missions, stores. Chapters unlock as your hero levels up.</p><span class="chip design">DESIGN</span></div>
+<div class="card"><h3>🛠 Meta-editable</h3><p>The game edits like a level maker: the board, the rules, the quests are data a player can change, play, save and share.</p><span class="chip mock">MOCK-UP (Maker tab)</span></div>
+<div class="card"><h3>♟ Ranked like chess.com</h3><p>Time controls, clocks, Elo rating, matchmaking to a buddy near your level. Kids see medals instead of raw numbers.</p><span class="chip mock">MOCK-UP (Ranked board)</span></div>
+<div class="card"><h3>💾 Save, load, easy controls</h3><p>Save and load any time; tap or click to play, with arrow keys, space and enter as shortcuts.</p><span class="chip mock">MOCK-UP (try it)</span></div>
+<div class="card"><h3>🌱 Plants vs Zombies, 🍬 Candy Crush</h3><p>"Good think plants vs zombies / candy crush": gentle lane defence and match-three, ideal for kids.</p><span class="chip idea">IDEA</span></div>
+</div>
+<div class="card"><h3>How it fits together</h3><p>One hero, one record of what happened. <b>Tmojio</b> (the kid-friendly board) is the friendly front door; the <b>open world</b> is the same Tmojis walking between boards; <b>raids</b>, <b>runs</b> and <b>mini-games</b> are different rooms. All numbers are guesses to test, and every rule becomes a small, tested rule program, never hidden in the engine.</p>
+<p class="note">Safety line kept from the Tmojio design: nobody is removed (a Tmoji naps and wakes), no free-text chat, no ads or purchases. An MMO adds online play, which needs a privacy review before any child uses it.</p></div></section>
+
+<section id="world"><h2>Open world <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Click a town to walk there. Names are placeholders.</p>
+<div class="map" id="map"><div class="me" id="me">🧒</div></div>
+<div class="card" id="zinfo">Pick a place on the map.</div></section>
+
+<section id="quests"><h2>Quest board <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<div class="grid"><div><h3>📌 Board</h3><div id="board"></div></div><div><h3>📒 Journal</h3><div id="journal"><span class="note">Accept a quest.</span></div></div></div>
+<p class="note">Real version: a quest is a ledger row; progress and rewards are derived by an op, never stored as a number. A free-text-free board (icons only) for the kid mode.</p></section>
+
+<section id="grind"><h2>Level grind and roguelike runs <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<div class="card"><div class="row"><button class="btn go" id="runStart">▶ Start a run</button><span id="runInfo" class="note">A run is a string of rooms. After each room pick 1 of 3 perks. If your hearts hit 0 you nap: the run ends, you keep your XP and half the coins.</span></div>
+<p>Room <b id="rRoom">-</b> · You <span class="hearts" id="rHe"></span> · Enemy <span id="rEn"></span> <span class="hearts" id="rEh"></span></p>
+<div class="row"><button class="btn" id="rBoop" disabled>👊 Boop</button><button class="btn" id="rSnack" disabled>🍗 Snack (+1 heart, enemy hits)</button></div><div id="perks" class="row"></div><div class="log" id="rLog"></div></div></section>
+
+<section id="market"><h2>Trader market <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Prices drift each tick. Buy low, sell high. The real market would read a shared economy rather than a toy table.</p>
+<div class="card"><button class="btn go" id="tick">⏱ Next day (prices move)</button> <span class="note" id="day">Day 1</span>
+<table id="mt"></table></div></section>
+
+<section id="raid"><h2>Raid <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Four roles, one big boss. Each round every Tmoji acts once, then the boss does a big boop.</p>
+<div class="card"><p>👹 <b>Grumble Giant</b> <span class="hearts" id="bossH"></span></p>
+<div class="row" id="party"></div><div class="log" id="raidLog"></div><button class="btn" id="raidReset">↺ New raid</button></div></section>
+
+<section id="colony"><h2>Colony (the Dwarf-Fortress part) <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Give each Tmoji a job, then let days pass. Hungry Tmojis slow down; nobody is lost.</p>
+<div class="card"><div class="row" id="jobs"></div><div class="row" style="margin-top:8px"><button class="btn go" id="cTick">☀️ Next day</button><button class="btn" id="cAuto">⏵ Auto</button><button class="btn" id="cBuild">🏠 Build Stall (5 🪵)</button></div>
+<p>🍎 <b id="rFood">6</b> · 🪵 <b id="rWood">0</b> · 🪨 <b id="rStone">0</b> · Stalls <b id="rStall">0</b> <span class="note">(each stall earns 2 coins a day)</span></p><div class="log" id="cLog"></div></div></section>
+
+<section id="mini"><h2>Mini-games <span class="chip idea mockbadge">IDEA</span></h2>
+<div class="grid"><div class="card"><h3>🍬 Match-three</h3><p class="note">Click a piece, then a neighbour. Line up 3.</p><div class="board" id="m3" style="grid-template-columns:repeat(6,46px)"></div><p>Score <b id="m3s">0</b></p></div>
+<div class="card"><h3>🌱 Lane guard</h3><p class="note">Click a square to plant a 🌱 (25 ☀️). Stop the 🐛 pests.</p><div id="lanes"></div><p>☀️ <b id="sun">50</b> · garden ❤️ <b id="gh">3</b> · pests beaten <b id="pb">0</b>/10 <button class="btn" id="lgNew">↺</button></p><div id="lgMsg" class="note"></div></div></div>
+<p class="note">Real version: the mini-game win pays the same hero (XP, coins) through a recorded result; match rules and lane rules are small rule programs.</p></section>
+
+<section id="tmojio"><h2>Ranked board: Tmojio meadow with clocks and Elo <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<div class="row" style="align-items:flex-start"><div><div class="board" id="tb" style="grid-template-columns:repeat(7,46px)"></div></div>
+<div class="card" style="flex:1;min-width:260px"><div class="row"><select id="tMode"><option value="p">Practice (pass and play)</option><option value="r">Ranked vs buddy</option></select><select id="tTC"><option value="60,0">⚡ 1 min</option><option value="180,2" selected>🔥 3 min + 2s</option><option value="300,3">🐢 5 min + 3s</option></select><select id="tBuddy"><option value="0">Sunny (1000)</option><option value="1" selected>Zippy (1200)</option><option value="2">Cleo (1400)</option></select><button class="btn go" id="tStart">▶ New game</button></div>
+<p style="font-size:20px">🔵 <b id="cB">3:00</b> &nbsp; 🟠 <b id="cO">3:00</b></p>
+<p>Turn: <b id="tTurn">Blue</b> · actions left <b id="tAct">2</b></p><p>♟ Rating <b id="elo">1200</b> <span id="eloD" class="note"></span> · medal <b id="medal">🥉</b></p>
+<p class="note">Click a Tmoji, then a square to hop, or a neighbouring enemy to boop. 0 hearts = nap. Keys: Tab = next Tmoji, arrows = hop one square, Space = boop, Enter = end turn. Ranked uses your team from the Collection tab (rare Tmojis get extra hearts). Whoever runs out of time loses; the clock adds a few seconds after each turn, like chess.com.</p><button class="btn go" id="tEnd">⏭ End turn</button><div class="log" id="tLog"></div></div></div>
+<p class="note">The real board page exists: <code>book:Tmojio page:meadow</code> in rpg-edit (grass, four hedge squares, three gates). Its eight Tmojis are read by the engine but are not drawn yet in the flat view.</p></section>
+
+<section id="collect"><h2>Collect and trade Tmojis <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Capture Tmojis in the wild during story mode, build a team of four, and use them in ranked games and raids. Tmojis can be traded.</p>
+<div class="card"><button class="btn go" id="wild">🌿 Explore the wild</button> <span id="wildMsg" class="note">Something rustles in the grass...</span><div id="wildBox" class="row" style="margin-top:8px"></div></div>
+<div class="grid"><div class="card"><h3>🚶 Your party <span class="note">(follows you in the world; click one to deposit it in the box)</span></h3><div class="row" id="party6"></div><p class="note">Party size <b id="pmax">6</b> for now (the plan allows up to 10; change it in the Maker). The first four fight on the ranked board and in raids.</p>
+<h3>🗄 The Box <span class="note">(like a storage PC: click to bring one to your party)</span></h3><div class="row" id="box"></div></div>
+<div class="card"><h3>🤝 Trade with Cleo</h3><p class="note">Pick one of yours, Cleo offers one back. Both must agree. Cleo says yes if what you give is worth the same or more. No money changes hands (kid mode).</p><div class="row" id="tradeMine"></div><div class="row" id="tradeTheirs"></div><button class="btn go" id="tradeGo">Propose swap</button><div class="log" id="tradeLog"></div></div></div></section>
+
+<section id="maker"><h2>Maker: edit the game itself <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Everything is data: the board layout, the rules, the quests. Change them, press <b>Play this level</b>, save, share the code.</p>
+<div class="grid"><div class="card"><h3>🗺 Level (7×7)</h3><div class="row"><select id="brush"><option value=".">🌱 grass</option><option value="W">🌳 hedge</option><option value="b">🔵 blue start</option><option value="o">🟠 orange start</option></select><button class="btn" id="mkClear">Clear</button><button class="btn" id="mkDef">Default meadow</button></div><div class="board" id="mk" style="grid-template-columns:repeat(7,46px);margin-top:8px"></div><button class="btn go" id="mkPlay" style="margin-top:8px">▶ Play this level</button><p class="note">Same text format as the real board map file: W is a hedge, a dot is grass.</p><textarea id="mkTxt" rows="9" style="width:100%;background:#0b0620;color:#f4f0ff;border:2px solid var(--line);border-radius:8px"></textarea><button class="btn" id="mkImp">⬆ Load text into the editor</button></div>
+<div class="card"><h3>📏 Rules (like data rows)</h3><div id="rules"></div><textarea id="rulesTxt" rows="6" style="width:100%;background:#0b0620;color:#f4f0ff;border:2px solid var(--line);border-radius:8px" readonly></textarea><p class="note">Changes apply to the next new game and next ranked game.</p>
+<h3>📜 Quests (JSON)</h3><textarea id="qTxt" rows="7" style="width:100%;background:#0b0620;color:#f4f0ff;border:2px solid var(--line);border-radius:8px"></textarea><button class="btn" id="qApply">Apply quests</button> <span id="qMsg" class="note"></span></div></div></section>
+
+<section id="story"><h2>Story mode <span class="chip mock mockbadge">MOCK-UP</span></h2>
+<p>Chapters in order. Each chapter is a hub in the open world with missions, a store and wild Tmojis. A chapter opens when your hero is high enough.</p>
+<div class="grid" id="chaps"></div><div class="card" id="chapInfo">Pick a chapter.</div></section>
+
+<section id="road"><h2>What exists, what does not <span class="chip built mockbadge">HONEST STATUS</span></h2>
+<div class="card"><table>
+<tr><th>Piece</th><th>Status</th><th>Where</th></tr>
+<tr><td>Meadow board page in the editor</td><td><span class="chip built">BUILT</span> seen on screen 2026-12-27</td><td>7x7 grass board, four hedge squares, three gates; its tests pass</td></tr>
+<tr><td>One shared AI chooser for every game</td><td><span class="chip built">BUILT</span> tested</td><td>scores moves by weighted personalities (the buddy in Ranked is a toy version)</td></tr>
+<tr><td>Rule programs: attention, memory, bank, Elo ladder, chess clock</td><td><span class="chip design">WRITTEN, NOT RUN</span></td><td>Elo start 1200 and K 32, clock bank plus increment: the Ranked mock-up copies these rules</td></tr>
+<tr><td>Hearts, boop and nap as real rule programs</td><td><span class="chip design">DESIGN</span></td><td>next build step; the Ranked mock-up plays them in the browser only</td></tr>
+<tr><td>Tmojis drawn on the 2D page</td><td><span class="chip design">OPEN</span></td><td>engine reads 8, flat view does not draw them</td></tr>
+<tr><td>Open world, quest ledger, trader economy, story chapters</td><td><span class="chip idea">IDEA</span></td><td>mock-ups above only</td></tr>
+<tr><td>Raids, runs and perks, colony jobs, capture, Box and trading, Maker, save and load</td><td><span class="chip mock">MOCK-UP</span></td><td>click through them in the tabs above; none of it is the real game</td></tr>
+<tr><td>Match-three and lane guard</td><td><span class="chip idea">IDEA</span></td><td>mock-ups above only</td></tr>
+<tr><td>Online / MMO play</td><td><span class="chip idea">IDEA</span></td><td>needs a safety and privacy review first for kids; trading only with approved friends, no money in kid mode</td></tr>
+</table></div>
+<div class="card"><h3>Suggested order</h3><ol><li>Draw the eight Tmojis on the meadow (2D).</li><li>Hearts, boop, nap, stars as tested rule programs.</li><li>Play a buddy (AI via the shared chooser).</li><li>Quest ledger and a board page; one town, then three.</li><li>Trader market on a shared economy.</li><li>Raid room and roguelike run as pages that reuse the same ops.</li><li>Colony days as a clock-driven op.</li><li>Mini-games pay the same hero.</li><li>Only then: online play, after a privacy review.</li></ol></div>
+<div class="card"><h3>Open questions</h3><ul><li>Which creatures are Flame, Leaf, Splash and Helper?</li><li>Is the open world one big map or many linked boards?</li><li>Should a run's death be a nap for adults too?</li><li>Do raids need other people, or can Tmojis (AI) fill the party?</li></ul></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const P={lvl:1,xp:0,co:20};
+function hud(){const need=50*P.lvl;$('#lv').textContent=P.lvl;$('#xp').textContent=P.xp;$('#xpn').textContent=need;$('#co').textContent=P.co;$('#xpb').style.width=Math.min(100,P.xp*100/need)+'%'}
+function addXP(n){P.xp+=n;while(P.xp>=50*P.lvl){P.xp-=50*P.lvl;P.lvl++;flash('⬆️ Level '+P.lvl+'!')}hud()}
+function addCo(n){P.co=Math.max(0,P.co+n);hud()}
+function flash(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:90px;transform:translateX(-50%);background:#ffc83d;color:#150b33;font-weight:800;padding:10px 20px;border-radius:14px;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),1400)}
+function log(id,t){const l=$(id);l.innerHTML+=t+'<br>';l.scrollTop=1e6}
+const rnd=n=>Math.floor(Math.random()*n);
+/* tabs */
+const TABS=[['vision','🌈 Vision'],['story','📖 Story'],['world','🌍 World'],['quests','📜 Quests'],['collect','🎒 Collect'],['tmojio','♟ Ranked'],['grind','⬆️ Grind'],['market','🛒 Market'],['raid','🐉 Raid'],['colony','⛏️ Colony'],['mini','🎮 Mini'],['maker','🛠 Maker'],['road','🗺️ Status']];
+TABS.forEach(([id,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{$$('section').forEach(s=>s.classList.toggle('on',s.id==id));$$('nav button').forEach(x=>x.classList.toggle('on',x===b))};$('#nav').appendChild(b)});
+$('#nav button').click();
+/* world */
+const Z=[{n:'Meadow Town',e:'🏡',l:'1-5',x:22,y:32,d:'Start here. Tutorial quests, a friendly trader, the meadow board.'},{n:'Trader Quay',e:'⚓',l:'3-8',x:48,y:62,d:'Big market. Prices move daily. Best place to sell.'},{n:'Hedge Maze',e:'🌿',l:'4-9',x:72,y:28,d:'Roguelike runs: rooms, perks, nap instead of defeat.'},{n:'Old Mine',e:'⛏️',l:'6-12',x:86,y:68,d:'Stone and shiny rocks for the colony.'},{n:'Raid Keep',e:'🏰',l:'10+',x:58,y:12,d:'Four-Tmoji raids against a big boss.'}];
+Z.forEach(z=>{const b=document.createElement('button');b.className='zone';b.textContent=z.e;b.style.left=z.x+'%';b.style.top=z.y+'%';b.title=z.n;b.onclick=()=>{const m=$('#me');m.style.left=z.x+'%';m.style.top=z.y+'%';$('#zinfo').innerHTML='<h3>'+z.e+' '+z.n+' <span class="chip design">levels '+z.l+'</span></h3><p>'+z.d+'</p>';addXP(2)};$('#map').appendChild(b)});
+$('#me').style.left='22%';$('#me').style.top='32%';
+/* quests */
+const Q=[{t:'Berry run',d:'Bring 3 berries to the baker.',xp:20,c:5,s:3},{t:'Hedge helper',d:'Boop 3 pests in the Hedge Maze.',xp:35,c:8,s:3},{t:'Stone for the stall',d:'Fetch stone from the Old Mine.',xp:30,c:10,s:2},{t:'Quay deal',d:'Sell 2 items at Trader Quay.',xp:25,c:12,s:2},{t:'Keep raid',d:'Win a raid with all 4 Tmojis.',xp:80,c:30,s:4}];
+const J=[];
+function qr(){$('#board').innerHTML='';Q.forEach((q,i)=>{if(q.on||q.done)return;const c=document.createElement('div');c.className='card';c.innerHTML='<b>'+q.t+'</b><br>'+q.d+'<br><span class="note">'+q.xp+' XP · '+q.c+' 🪙</span><br>';const b=document.createElement('button');b.className='btn';b.textContent='Accept';b.onclick=()=>{q.on=1;q.p=0;qr();jr()};c.appendChild(b);$('#board').appendChild(c)});jr()}
+function jr(){const j=$('#journal');j.innerHTML='';const a=Q.filter(q=>q.on&&!q.done);if(!a.length)j.innerHTML='<span class="note">Accept a quest.</span>';a.forEach(q=>{const c=document.createElement('div');c.className='card';c.innerHTML='<b>'+q.t+'</b> '+'■'.repeat(q.p)+'□'.repeat(q.s-q.p)+'<br>';const b=document.createElement('button');b.className='btn';b.textContent=q.p<q.s?'Do a step':'Turn in ✔';b.onclick=()=>{if(q.p<q.s){q.p++}else{q.done=1;addXP(q.xp);addCo(q.c);flash('Quest done! +'+q.xp+' XP')}qr()};c.appendChild(b);j.appendChild(c)})}
+qr();
+/* grind */
+const G={on:0,room:0,me:3,mx:3,boop:1,lucky:0,en:0,eh:0,got:0};
+const ENM=['🐛','🐌','🦇','🐗','🐉'];
+function gr(){$('#rRoom').textContent=G.on?G.room:'-';$('#rHe').textContent='❤️'.repeat(G.me)+'🖤'.repeat(Math.max(0,G.mx-G.me));$('#rEn').textContent=G.on?ENM[Math.min(G.room-1,4)]:'';$('#rEh').textContent=G.on?'❤️'.repeat(G.eh):'';$('#rBoop').disabled=$('#rSnack').disabled=!G.on||!!$('#perks').children.length}
+function room(){G.room++;G.eh=1+Math.floor(G.room/2);gr();log('#rLog','Room '+G.room+': an enemy appears.')}
+$('#runStart').onclick=()=>{Object.assign(G,{on:1,room:0,me:3,mx:3,boop:1,lucky:0,got:0});$('#rLog').innerHTML='';$('#perks').innerHTML='';room()};
+function hit(){if(!G.on)return;if(G.eh>0&&Math.random()<.55){G.me--;log('#rLog','The enemy boops you.')}if(G.me<=0){G.on=0;log('#rLog','😴 You nap. Run over. Keep your XP, +'+Math.floor(G.got/2)+' 🪙');addCo(Math.floor(G.got/2));gr();return}gr()}
+$('#rBoop').onclick=()=>{G.eh-=G.boop;log('#rLog','You boop for '+G.boop+'.');if(G.eh<=0){const x=10+G.room*3,c=(2+G.room)*(1+G.lucky);addXP(x);G.got+=c;log('#rLog','Enemy naps! +'+x+' XP, '+c+' coins held.');if(G.room>=5){G.on=0;addCo(G.got);flash('Run cleared!');log('#rLog','🏆 Run cleared! +'+G.got+' 🪙');gr();return}perks()}else hit();gr()};
+$('#rSnack').onclick=()=>{G.me=Math.min(G.mx,G.me+1);log('#rLog','Snack! +1 heart.');hit()};
+function perks(){const p=$('#perks');p.innerHTML='';[['❤️ +1 max heart',()=>{G.mx++;G.me++}],['👊 +1 boop',()=>G.boop++],['🍀 coins x2',()=>G.lucky++]].forEach(([t,f])=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=()=>{f();p.innerHTML='';room()};p.appendChild(b)});gr()}
+gr();
+/* market */
+const IT=[{n:'🍓 Berry',p:5,h:0},{n:'🪵 Wood',p:8,h:0},{n:'💎 Shiny stone',p:25,h:0},{n:'🍯 Honey',p:14,h:0}];let day=1;
+function mr(){const t=$('#mt');t.innerHTML='<tr><th>Item</th><th>Price</th><th>You hold</th><th></th></tr>';IT.forEach(i=>{const r=t.insertRow();r.innerHTML='<td>'+i.n+'</td><td>'+i.p+' 🪙 '+(i.t>0?'📈':i.t<0?'📉':'')+'</td><td>'+i.h+'</td><td></td>';const c=r.cells[3];[['Buy',()=>{if(P.co>=i.p){addCo(-i.p);i.h++}}],['Sell',()=>{if(i.h>0){addCo(i.p);i.h--}}]].forEach(([l,f])=>{const b=document.createElement('button');b.className='btn';b.textContent=l;b.onclick=()=>{f();mr()};c.appendChild(b)})})}
+$('#tick').onclick=()=>{day++;$('#day').textContent='Day '+day;IT.forEach(i=>{const d=Math.round((Math.random()-.5)*i.p*.5);i.t=d;i.p=Math.max(1,i.p+d)});mr()};mr();
+/* raid */
+const R={b:30,mx:30,heroes:[{n:'🔥 Flame',he:3,a:'Big boop (4)',f:()=>{R.b-=4}},{n:'🍃 Leaf',he:3,a:'Vine (3 and slow)',f:()=>{R.b-=3;R.slow=1}},{n:'💧 Splash',he:3,a:'Splash (2 to all)',f:()=>{R.b-=2}},{n:'🐥 Helper',he:3,a:'Heal a Tmoji (+1)',f:()=>{const h=R.heroes.filter(x=>x.he>0&&x.he<3)[0];if(h)h.he++}}],done:{}};
+function rr(){$('#bossH').textContent='❤️'.repeat(Math.max(0,R.b))+' '+Math.max(0,R.b)+'/'+R.mx;const p=$('#party');p.innerHTML='';R.heroes.forEach((h,i)=>{const c=document.createElement('div');c.className='card';c.innerHTML='<b>'+h.n+'</b> '+(h.he>0?'❤️'.repeat(h.he):'😴')+'<br>';const b=document.createElement('button');b.className='btn';b.textContent=h.a;b.disabled=h.he<=0||R.done[i]||R.b<=0;b.onclick=()=>{h.f();R.done[i]=1;log('#raidLog',h.n+' uses '+h.a);if(R.b<=0){log('#raidLog','🎉 The giant naps! Raid won.');addXP(80);addCo(30);flash('Raid won!')}else if(R.heroes.every((x,j)=>x.he<=0||R.done[j])){const t=R.heroes.filter(x=>x.he>0);if(t.length){const v=t[rnd(t.length)];v.he-=R.slow?1:2;v.he=Math.max(0,v.he);log('#raidLog','👹 Big boop on '+v.n+(v.he<=0?' — naps':''))}R.slow=0;R.done={};if(R.heroes.every(x=>x.he<=0)){log('#raidLog','All Tmojis nap. Try again!')}}rr()};c.appendChild(b);p.appendChild(c)})}
+$('#raidReset').onclick=()=>{R.b=30;R.done={};R.slow=0;R.heroes.forEach(h=>h.he=3);$('#raidLog').innerHTML='';rr()};rr();
+/* colony */
+const C={pals:[{n:'🔥',j:'idle'},{n:'🍃',j:'idle'},{n:'💧',j:'idle'},{n:'🐥',j:'idle'}],food:6,wood:0,stone:0,stall:0,t:null};
+function cr(){const j=$('#jobs');j.innerHTML='';C.pals.forEach(p=>{const d=document.createElement('div');d.className='card';d.innerHTML=p.n+' ';const s=document.createElement('select');['idle','farm','chop','mine'].forEach(o=>{const e=document.createElement('option');e.textContent=o;e.selected=o==p.j;s.appendChild(e)});s.onchange=()=>p.j=s.value;d.appendChild(s);j.appendChild(d)});$('#rFood').textContent=C.food;$('#rWood').textContent=C.wood;$('#rStone').textContent=C.stone;$('#rStall').textContent=C.stall}
+function cday(){let m='';C.pals.forEach(p=>{const slow=C.food<=0?.5:1;if(p.j=='farm')C.food+=Math.ceil(3*slow);if(p.j=='chop')C.wood+=Math.ceil(2*slow);if(p.j=='mine')C.stone+=Math.ceil(1*slow);C.food--});if(C.food<0){C.food=0;m=' Hungry: work is slower.'}addCo(C.stall*2);addXP(3);log('#cLog','A day passes.'+m);cr()}
+$('#cTick').onclick=cday;$('#cAuto').onclick=()=>{if(C.t){clearInterval(C.t);C.t=null;$('#cAuto').textContent='⏵ Auto'}else{C.t=setInterval(cday,1200);$('#cAuto').textContent='⏸ Stop'}};
+$('#cBuild').onclick=()=>{if(C.wood>=5){C.wood-=5;C.stall++;log('#cLog','🏠 A stall is built!');cr()}else log('#cLog','Need 5 wood.')};cr();
+/* match 3 */
+const GEM=['🍓','🍋','🫐','🍏','🍇'];let g=[],sel=null,ms=0,busy=0;
+function m3init(){g=[];for(let y=0;y<6;y++){g[y]=[];for(let x=0;x<6;x++){let v;do v=rnd(5);while((x>1&&g[y][x-1]==v&&g[y][x-2]==v)||(y>1&&g[y-1][x]==v&&g[y-2][x]==v));g[y][x]=v}}ms=0;m3r()}
+function m3r(){const b=$('#m3');b.innerHTML='';for(let y=0;y<6;y++)for(let x=0;x<6;x++){const c=document.createElement('div');c.className='cell m3'+(sel&&sel[0]==x&&sel[1]==y?' sel':'');c.textContent=g[y][x]<0?'':GEM[g[y][x]];c.onclick=()=>m3c(x,y);b.appendChild(c)}$('#m3s').textContent=ms}
+function find(){const k=new Set();for(let y=0;y<6;y++)for(let x=0;x<6;x++){const v=g[y][x];if(v<0)continue;if(x<4&&g[y][x+1]==v&&g[y][x+2]==v)[0,1,2].forEach(i=>k.add((x+i)+','+y));if(y<4&&g[y+1][x]==v&&g[y+2][x]==v)[0,1,2].forEach(i=>k.add(x+','+(y+i)))}return k}
+function settle(){const k=find();if(!k.size){busy=0;return}k.forEach(s=>{const[x,y]=s.split(',').map(Number);g[y][x]=-1});ms+=k.size*10;addXP(Math.ceil(k.size/3));m3r();setTimeout(()=>{for(let x=0;x<6;x++){const col=[];for(let y=5;y>=0;y--)if(g[y][x]>=0)col.push(g[y][x]);while(col.length<6)col.push(rnd(5));for(let y=5;y>=0;y--)g[y][x]=col[5-y]}m3r();setTimeout(settle,250)},250)}
+function m3c(x,y){if(busy)return;if(!sel){sel=[x,y];m3r();return}const[a,b]=sel;sel=null;if(Math.abs(a-x)+Math.abs(b-y)!=1){m3r();return}const t=g[y][x];g[y][x]=g[b][a];g[b][a]=t;if(find().size){busy=1;m3r();setTimeout(settle,200)}else{g[b][a]=g[y][x];g[y][x]=t;m3r()}}
+m3init();
+/* lane guard */
+const L={sun:50,gh:3,pb:0,pl:{},pe:[],run:0,t:0};
+function lgNew(){clearInterval(L.t);Object.assign(L,{sun:50,gh:3,pb:0,pl:{},pe:[],run:1,tk:0});$('#lgMsg').textContent='Defend!';L.t=setInterval(lgTick,200);lgr()}
+function lgr(){const d=$('#lanes');d.innerHTML='';for(let y=0;y<3;y++){const r=document.createElement('div');r.className='lane';for(let x=0;x<6;x++){const c=document.createElement('div');c.className='cell';c.style.background=(x+y)%2?'#2d8a4b':'#36a158';c.textContent=L.pl[x+','+y]?'🌱':'';const pe=L.pe.filter(p=>p.y==y&&Math.floor(p.x)==x);if(pe.length)c.textContent+='🐛';c.onclick=()=>{if(L.run&&!L.pl[x+','+y]&&L.sun>=25){L.sun-=25;L.pl[x+','+y]=1;lgr()}};r.appendChild(c)}d.appendChild(r)}$('#sun').textContent=L.sun;$('#gh').textContent=L.gh;$('#pb').textContent=L.pb}
+function lgTick(){if(!L.run)return;L.tk++;if(L.tk%20==0)L.sun+=25;if(L.tk%16==0)L.pe.push({x:5.9,y:rnd(3),h:3});L.pe.forEach(p=>p.x-=.06);if(L.tk%5==0){for(let y=0;y<3;y++){for(let x=0;x<6;x++)if(L.pl[x+','+y]){const t=L.pe.filter(p=>p.y==y&&p.x>=x).sort((a,b)=>a.x-b.x)[0];if(t)t.h--}}}
+L.pe=L.pe.filter(p=>{if(p.h<=0){L.pb++;addCo(1);return false}if(p.x<0){L.gh--;return false}return true});if(L.gh<=0){L.run=0;$('#lgMsg').textContent='😴 The garden naps. Try again!'}if(L.pb>=10){L.run=0;$('#lgMsg').textContent='🎉 Garden saved!';addXP(30)}lgr()}
+$('#lgNew').onclick=lgNew;lgr();
+/* ===== rules, collection, ranked board, maker, story, save ===== */
+const RULES={hearts:3,actions:2,hop:2,k:32,party:6};
+const RARE=['common','rare','epic'],PTS=[1,3,6],CAP=[.8,.5,.25],STAR=['⚪','🔵','🟣'];
+const START=[['🔥','Flame'],['🍃','Leaf'],['💧','Splash'],['🐥','Helper']];
+const WILD=[['🦊','Fox',0],['🐸','Frog',0],['🐧','Penguin',0],['🦉','Owl',1],['🐙','Octo',1],['🐼','Panda',1],['🐉','Dragon',2],['🦄','Unicorn',2]];
+const cl=s=>String(s==null?'':s).replace(/[<>&"]/g,'').slice(0,60);
+let UID=1;const mk=(e,n,r)=>({id:UID++,e,n,r});
+const starters=()=>START.map(s=>mk(s[0],s[1],0));
+const wildT=()=>{const w=WILD[rnd(WILD.length)];return mk(w[0],w[1],w[2])};
+const COL={party:starters(),box:[]};let nets=0;
+const all=()=>COL.party.concat(COL.box);
+function wm(t){$('#wildMsg').textContent=t}
+function tbtn(t,f,sel){const b=document.createElement('button');b.className='btn'+(sel?' go':'');b.style.fontSize='22px';b.innerHTML=t.e+'<small style="font-size:11px"> '+t.n+' '+STAR[t.r]+'</small>';b.onclick=f;return b}
+function rc(){$('#pmax').textContent=RULES.party;const p=$('#party6'),bx=$('#box');p.innerHTML='';bx.innerHTML='';
+ COL.party.forEach((t,i)=>p.appendChild(tbtn(t,()=>{if(COL.party.length>1){COL.party.splice(i,1);COL.box.push(t);rc()}else wm('Keep at least one Tmoji with you.')})));
+ if(!COL.box.length)bx.innerHTML='<span class="note">Empty.</span>';
+ COL.box.forEach((t,i)=>bx.appendChild(tbtn(t,()=>{if(COL.party.length<RULES.party){COL.box.splice(i,1);COL.party.push(t);rc()}else wm('Your party is full ('+RULES.party+'). Deposit one first.')})));
+ COL.party.slice(0,4).forEach((t,i)=>{if(R.heroes[i])R.heroes[i].n=t.e+' '+t.n});rr();trade()}
+$('#wild').onclick=()=>{const t=wildT(),b=$('#wildBox');b.innerHTML='';wm('A wild '+t.n+' ('+RARE[t.r]+') appears!');const c=document.createElement('button');c.className='btn go';c.textContent='🥅 Throw a net ('+Math.round(Math.min(.95,CAP[t.r]+(nets?.25:0))*100)+'%)'+(nets?' · '+nets+' nets':'');c.onclick=()=>{const ch=CAP[t.r]+(nets?.25:0);if(nets)nets--;b.innerHTML='';if(Math.random()<ch){wm('Caught '+t.e+' '+t.n+'! '+(COL.party.length<RULES.party?'It joins your party.':'Party full: it went to the Box.'));addXP(5*(t.r+1));(COL.party.length<RULES.party?COL.party:COL.box).push(t);rc()}else wm(t.e+' '+t.n+' ran off. Try again!')};b.appendChild(c);const r=document.createElement('button');r.className='btn';r.textContent='Let it go';r.onclick=()=>{b.innerHTML='';wm('It wanders off.')};b.appendChild(r)};
+let tSel=null,tTheirs=null,tOff=[];
+function newOffers(){tOff=[wildT(),wildT(),wildT()];tSel=null;tTheirs=null}
+function trade(){const m=$('#tradeMine'),o=$('#tradeTheirs');m.innerHTML='<b>You give:</b>';o.innerHTML='<b>Cleo gives:</b>';all().forEach(t=>m.appendChild(tbtn(t,()=>{tSel=t;trade()},tSel&&tSel.id==t.id)));tOff.forEach(t=>o.appendChild(tbtn(t,()=>{tTheirs=t;trade()},tTheirs&&tTheirs.id==t.id)))}
+$('#tradeGo').onclick=()=>{if(!tSel||!tTheirs){log('#tradeLog','Pick one of yours and one of Cleo\'s.');return}if(PTS[tSel.r]<PTS[tTheirs.r]){log('#tradeLog','Cleo: "Hmm, that is worth less than mine. Offer something rarer?"');return}for(const L of [COL.party,COL.box]){const i=L.findIndex(x=>x.id==tSel.id);if(i>=0){L[i]=tTheirs;break}}log('#tradeLog','🤝 Swapped '+tSel.e+' for '+tTheirs.e+'!');tOff=tOff.filter(x=>x!==tTheirs);tOff.push(wildT());tSel=null;tTheirs=null;rc()};
+/* ranked board */
+const DEF=['.bb.bb.','.......','.......','W.W.W.W','.......','.......','.oo.oo.'];
+const okLV=a=>Array.isArray(a)&&a.length==7&&a.every(r=>typeof r=='string'&&/^[.WbBoO]{7}$/.test(r));
+let LV=DEF.slice(),LVE=DEF.slice();
+const isW=(x,y)=>LV[y][x]=='W';
+const T={u:[],turn:'blue',act:2,sel:null,mode:'p',run:0,clk:{blue:0,orange:0},bud:1,end:0,inc:0};
+const BUD=[{n:'Sunny',r:1000,a:3,g:1,z:4},{n:'Zippy',r:1200,a:6,g:3,z:2},{n:'Cleo',r:1400,a:9,g:5,z:.5}];
+const ELO={r:1200,best:0};const MED=[['🥉',0],['🥈',1100],['🥇',1300],['🌟',1500]];
+function medal(){let m=0;MED.forEach((x,i)=>{if(ELO.r>=x[1])m=i});ELO.best=Math.max(ELO.best||0,m);return MED[ELO.best][0]}
+const at=(x,y)=>T.u.find(u=>u.x==x&&u.y==y);
+const live=s=>T.u.filter(u=>u.t==s&&!u.nap);
+const human=()=>!T.end&&!(T.mode=='r'&&T.turn=='orange');
+const near=(x,y,fs)=>{let m=99;fs.forEach(f=>m=Math.min(m,Math.abs(x-f.x)+Math.abs(y-f.y)));return m};
+const fmt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function clk(){$('#cB').textContent=T.mode=='r'?fmt(T.clk.blue):'--';$('#cO').textContent=T.mode=='r'?fmt(T.clk.orange):'--'}
+function tinit(){T.u=[];const team=COL.party.slice(0,4);let bi=0,oi=0;
+ for(let y=0;y<7;y++)for(let x=0;x<7;x++){const c=LV[y][x].toLowerCase();if(c=='b'){const t=team[bi%team.length];T.u.push({x,y,t:'blue',e:t.e,h:RULES.hearts+t.r,nap:0});bi++}else if(c=='o'){const s=START[oi%4];T.u.push({x,y,t:'orange',e:s[0],h:RULES.hearts,nap:0});oi++}}
+ T.mode=$('#tMode').value;T.turn='blue';T.act=RULES.actions;T.sel=null;T.end=0;T.run=T.mode=='r';const q=$('#tTC').value.split(',').map(Number);T.inc=T.mode=='r'?q[1]:0;T.clk={blue:q[0]*1000,orange:q[0]*1000};T.bud=+$('#tBuddy').value;$('#tLog').innerHTML='';$('#eloD').textContent='';tr();clk()}
+function tr(){const b=$('#tb');b.innerHTML='';for(let y=0;y<7;y++)for(let x=0;x<7;x++){const c=document.createElement('div'),u=at(x,y),w=isW(x,y),sl=T.sel&&u===T.sel;const rch=T.sel&&!u&&!w&&human()&&(Math.abs(T.sel.x-x)+Math.abs(T.sel.y-y))<=RULES.hop&&(x!=T.sel.x||y!=T.sel.y);c.className='cell'+(w?' hedge':'')+(u?' '+u.t:'')+(sl?' sel':'')+(rch?' reach':'');c.textContent=w?'🌳':(u?(u.nap?'😴':u.e):'');if(u&&!u.nap)c.innerHTML+='<small>'+'❤'.repeat(u.h)+'</small>';c.onclick=()=>tcl(x,y);b.appendChild(c)}$('#tTurn').textContent=T.turn=='blue'?'Blue 🔵':'Orange 🟠';$('#tAct').textContent=T.act;$('#elo').textContent=ELO.r;$('#medal').textContent=medal()}
+function mv(u,x,y){u.x=x;u.y=y;T.act--}
+function bp(u,v){v.h--;T.act--;log('#tLog',u.e+' boops '+v.e+' ('+Math.max(0,v.h)+' hearts)'+(v.h<=0?' → naps 😴':''));if(v.h<=0)v.nap=2;if(!live(v.t).length)finish(u.t,'wipe')}
+function tcl(x,y){if(!human())return;const u=at(x,y);if(u&&u.t==T.turn&&!u.nap){T.sel=u;tr();return}if(!T.sel||T.act<=0)return;const d=Math.abs(T.sel.x-x)+Math.abs(T.sel.y-y);if(u&&u.t!=T.turn&&!u.nap&&d==1)bp(T.sel,u);else if(!u&&!isW(x,y)&&d>=1&&d<=RULES.hop)mv(T.sel,x,y);else return;T.sel=null;after()}
+function after(){tr();if(!T.end&&T.act<=0)setTimeout(endT,250)}
+function endT(){if(T.end)return;if(T.mode=='r')T.clk[T.turn]+=T.inc*1000;T.turn=T.turn=='blue'?'orange':'blue';T.act=RULES.actions;T.sel=null;T.u.filter(u=>u.t==T.turn&&u.nap>0).forEach(u=>{u.nap--;if(!u.nap)u.h=1});tr();clk();if(T.mode=='r'&&T.turn=='orange')setTimeout(ai,500)}
+function ai(){if(T.end||T.turn!='orange')return;if(T.act<=0){endT();return}const B=BUD[T.bud],foes=live('blue');let best=null,bs=-1e9;
+ live('orange').forEach(u=>{foes.forEach(f=>{if(Math.abs(u.x-f.x)+Math.abs(u.y-f.y)==1){const s=B.a+(f.h<=1?3:0)+Math.random()*B.z;if(s>bs){bs=s;best={k:'b',u,f}}}});const d0=near(u.x,u.y,foes);for(let y=0;y<7;y++)for(let x=0;x<7;x++){const d=Math.abs(u.x-x)+Math.abs(u.y-y);if(d<1||d>RULES.hop||isW(x,y)||at(x,y))continue;const s=B.g*(d0-near(x,y,foes))+Math.random()*B.z;if(s>bs){bs=s;best={k:'m',u,x,y}}}});
+ if(!best){endT();return}if(best.k=='b')bp(best.u,best.f);else mv(best.u,best.x,best.y);tr();if(T.end)return;setTimeout(ai,450)}
+function finish(w,why){if(T.end)return;T.end=1;T.run=0;log('#tLog','🏁 '+(w=='blue'?'Blue':'Orange')+' wins'+(why=='flag'?' on time!':'!'));if(T.mode=='r'){const B=BUD[T.bud],ra=ELO.r,ea=1/(1+Math.pow(10,(B.r-ra)/400)),sc=w=='blue'?1:0,n=Math.round(ra+RULES.k*(sc-ea));ELO.r=n;$('#eloD').textContent=(n>=ra?'+':'')+(n-ra)+' (expected win '+Math.round(ea*100)+'%)';log('#tLog','Rating '+ra+' → '+n+' (start 1200, K '+RULES.k+')');if(sc){addXP(40);addCo(10)}else addXP(10)}tr()}
+setInterval(()=>{if(!T.run||T.end)return;T.clk[T.turn]-=100;clk();if(T.clk[T.turn]<=0){T.clk[T.turn]=0;clk();finish(T.turn=='blue'?'orange':'blue','flag')}},100);
+$('#tStart').onclick=tinit;$('#tEnd').onclick=()=>{if(human())endT()};
+/* maker */
+function mr2(){const b=$('#mk');b.innerHTML='';for(let y=0;y<7;y++)for(let x=0;x<7;x++){const c=LVE[y][x].toLowerCase()=='w'?'W':LVE[y][x].toLowerCase();const d=document.createElement('div');d.className='cell'+(c=='W'?' hedge':c=='b'?' blue':c=='o'?' orange':'');d.textContent=c=='W'?'🌳':c=='b'?'🔵':c=='o'?'🟠':'';d.onclick=()=>{const r=LVE[y].split('');r[x]=$('#brush').value;LVE[y]=r.join('');mr2()};b.appendChild(d)}$('#mkTxt').value=LVE.join('\n')}
+$('#mkClear').onclick=()=>{LVE=Array(7).fill('.......');mr2()};$('#mkDef').onclick=()=>{LVE=DEF.slice();mr2()};
+$('#mkImp').onclick=()=>{const a=$('#mkTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);if(okLV(a)){LVE=a;mr2()}else alert('Need exactly 7 rows of 7 characters: . W b o')};
+const tabGo=id=>$$('nav button')[TABS.findIndex(t=>t[0]==id)].click();
+$('#mkPlay').onclick=()=>{const s=LVE.join('');if(!/b/i.test(s)||!/o/i.test(s)){alert('Add at least one blue and one orange start square.');return}LV=LVE.slice();tinit();tabGo('tmojio')};
+const RDEF=[['hearts','Hearts per Tmoji',1,6],['actions','Actions per turn',1,4],['hop','Hop distance',1,3],['k','Elo K factor',8,64],['party','Party size',1,10]];
+function rtxt(){$('#rulesTxt').value=RDEF.map(r=>'RULE | '+r[0]+' | '+RULES[r[0]]).join('\n')}
+function rulesUI(){const d=$('#rules');d.innerHTML='';RDEF.forEach(r=>{const l=document.createElement('div');l.innerHTML=r[1]+': <b id="rv_'+r[0]+'">'+RULES[r[0]]+'</b> ';const i=document.createElement('input');i.type='range';i.min=r[2];i.max=r[3];i.value=RULES[r[0]];i.oninput=()=>{RULES[r[0]]=+i.value;$('#rv_'+r[0]).textContent=i.value;rtxt();$('#pmax').textContent=RULES.party};l.appendChild(i);d.appendChild(l)});rtxt()}
+function qtxt(){$('#qTxt').value=JSON.stringify(Q.map(q=>({t:q.t,d:q.d,xp:q.xp,c:q.c,s:q.s})),null,1)}
+$('#qApply').onclick=()=>{try{const a=JSON.parse($('#qTxt').value);if(!Array.isArray(a)||!a.length||a.length>20)throw 'need a list of 1 to 20 quests';const n=a.map(q=>{if(!q.t||!(q.s>0))throw 'each quest needs t and s above 0';return{t:cl(q.t),d:cl(q.d),xp:Math.min(500,+q.xp||10),c:Math.min(500,+q.c||0),s:Math.min(9,+q.s)}});Q.splice(0,Q.length,...n);qr();$('#qMsg').textContent='Applied '+n.length+' quests.'}catch(e){$('#qMsg').textContent='Not applied: '+e}};
+/* story */
+const CH=[{n:'Meadow Town',e:'🏡',lv:1,m:['Learn to hop and boop','Catch your first wild Tmoji','Win a practice game'],x:20},{n:'Hedge Maze',e:'🌿',lv:2,m:['Clear a 5-room run','Find a rare Tmoji'],x:30},{n:'Trader Quay',e:'⚓',lv:3,m:['Make a profit at the market','Trade a Tmoji'],x:40},{n:'Old Mine',e:'⛏️',lv:5,m:['Fill the colony storeroom','Win a ranked game'],x:60},{n:'Raid Keep',e:'🏰',lv:7,m:['Win a raid with a full team','Reach a Gold medal'],x:100}];
+const CLR={};
+function sr(){const g=$('#chaps');g.innerHTML='';CH.forEach((c,i)=>{const d=document.createElement('div');d.className='card';const lock=P.lvl<c.lv;d.innerHTML='<h3>'+c.e+' '+(i+1)+'. '+c.n+'</h3><span class="chip '+(CLR[i]?'built':lock?'idea':'design')+'">'+(CLR[i]?'CLEARED':lock?'needs level '+c.lv:'OPEN')+'</span>';d.style.opacity=lock?.5:1;d.style.cursor=lock?'default':'pointer';d.onclick=()=>{if(lock){$('#chapInfo').textContent='Reach level '+c.lv+' to open '+c.n+'.';return}ci(i)};g.appendChild(d)})}
+function ci(i){const c=CH[i],b=$('#chapInfo');b.innerHTML='<h3>'+c.e+' '+c.n+'</h3><b>Missions</b><ul>'+c.m.map(x=>'<li>'+x+'</li>').join('')+'</ul><b>Store</b> ';const s=document.createElement('div');s.className='row';[['🥅 Net (+25% catch) · 10 🪙',10,()=>nets++],['🍖 Snack · 5 🪙',5,()=>addXP(2)]].forEach(([t,p,f])=>{const x=document.createElement('button');x.className='btn';x.textContent=t;x.onclick=()=>{if(P.co>=p){addCo(-p);f();flash('Bought!')}else flash('Not enough coins')};s.appendChild(x)});b.appendChild(s);const k=document.createElement('button');k.className='btn go';k.style.marginTop='8px';k.textContent=CLR[i]?'Cleared ✔':'Clear chapter (+'+c.x+' XP)';k.disabled=!!CLR[i];k.onclick=()=>{CLR[i]=1;addXP(c.x);addCo(c.x/2);sr();ci(i)};b.appendChild(k)}
+const hud0=hud;hud=function(){hud0();if(typeof sr=='function')sr()};
+/* followers: the party trails the hero on the world map */
+(function(){const map=$('#map'),me=$('#me');let last='';const fs=[];setInterval(()=>{const n=COL.party.length;while(fs.length<n){const f=document.createElement('div');f.className='me';f.style.fontSize='22px';f.style.left=me.style.left;f.style.top=me.style.top;map.appendChild(f);fs.push(f)}while(fs.length>n)fs.pop().remove();COL.party.forEach((t,i)=>{fs[i].textContent=t.e;fs[i].style.transitionDelay=(0.12*(i+1))+'s'});const k=me.style.left+me.style.top;if(k!=last){last=k;fs.forEach((f,i)=>{f.style.left='calc('+me.style.left+' - '+(16*(i+1))+'px)';f.style.top=me.style.top})}},150)})();
+/* save / load */
+const KEY='tmojio-ideas-v1';
+function snap(){return{P:{lvl:P.lvl,xp:P.xp,co:P.co},Q:Q.map(q=>({t:q.t,d:q.d,xp:q.xp,c:q.c,s:q.s,on:q.on|0,p:q.p|0,done:q.done|0})),IT:IT.map(i=>({h:i.h,p:i.p})),day,C:{j:C.pals.map(p=>p.j),food:C.food,wood:C.wood,stone:C.stone,stall:C.stall},ELO:{r:ELO.r,best:ELO.best},COL:{party:COL.party.map(x=>({e:x.e,n:x.n,r:x.r})),box:COL.box.map(x=>({e:x.e,n:x.n,r:x.r}))},RULES:Object.assign({},RULES),LV,CLR:Object.assign({},CLR),nets}}
+const num=(v,d,lo,hi)=>{v=+v;return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+function restore(s){P.lvl=num(s.P.lvl,1,1,999);P.xp=num(s.P.xp,0,0,1e6);P.co=num(s.P.co,0,0,1e9);
+ Q.splice(0,Q.length,...(s.Q||[]).slice(0,20).map(q=>({t:cl(q.t),d:cl(q.d),xp:num(q.xp,10,0,500),c:num(q.c,0,0,500),s:num(q.s,1,1,9),on:q.on?1:0,p:num(q.p,0,0,9),done:q.done?1:0})));
+ (s.IT||[]).forEach((v,i)=>{if(IT[i]){IT[i].h=num(v.h,0,0,1e6);IT[i].p=num(v.p,1,1,1e6);IT[i].t=0}});day=num(s.day,1,1,1e6);
+ C.pals.forEach((p,i)=>{const j=(s.C&&s.C.j||[])[i];p.j=['idle','farm','chop','mine'].includes(j)?j:'idle'});['food','wood','stone','stall'].forEach(k=>C[k]=num(s.C&&s.C[k],0,0,1e6));
+ ELO.r=num(s.ELO&&s.ELO.r,1200,100,3000);ELO.best=num(s.ELO&&s.ELO.best,0,0,3);
+ const cv=a=>(a||[]).slice(0,60).map(x=>mk(cl(x.e),cl(x.n),num(x.r,0,0,2)));COL.party=cv(s.COL&&s.COL.party);COL.box=cv(s.COL&&s.COL.box);if(!COL.party.length)COL.party=starters();
+ Object.keys(RULES).forEach(k=>{const r=RDEF.find(x=>x[0]==k);if(r&&s.RULES)RULES[k]=num(s.RULES[k],RULES[k],r[2],r[3])});
+ LV=okLV(s.LV)?s.LV.slice():DEF.slice();LVE=LV.slice();Object.keys(CLR).forEach(k=>delete CLR[k]);Object.keys(s.CLR||{}).slice(0,10).forEach(k=>{if(s.CLR[k])CLR[+k]=1});nets=num(s.nets,0,0,999);renderAll()}
+function renderAll(){hud();qr();mr();cr();newOffers();rc();tinit();mr2();rulesUI();qtxt();sr();$('#day').textContent='Day '+day}
+function say(t){$('#saveMsg').textContent=t}
+$('#bSave').onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()));say('Saved ✔')}catch(e){say('Could not save here; use Export')}};
+$('#bLoad').onclick=()=>{try{const s=localStorage.getItem(KEY);if(!s){say('Nothing saved yet');return}restore(JSON.parse(s));say('Loaded ✔')}catch(e){say('Load failed')}};
+$('#bExp').onclick=()=>{prompt('Copy your save code:',btoa(unescape(encodeURIComponent(JSON.stringify(snap())))))};
+$('#bImp').onclick=()=>{const c=prompt('Paste a save code:');if(!c)return;try{restore(JSON.parse(decodeURIComponent(escape(atob(c.trim())))));say('Imported ✔')}catch(e){say('That code did not work')}};
+/* easy controls */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('nav'))e.target.blur()});
+document.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg=='TEXTAREA'||tg=='INPUT'||tg=='SELECT')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const bt=$$('nav button');
+ if(/^[1-9]$/.test(e.key)){if(bt[+e.key-1])bt[+e.key-1].click();return}const cur=bt.findIndex(b=>b.classList.contains('on'));
+ if(e.key==']'){bt[(cur+1)%bt.length].click();return}if(e.key=='['){bt[(cur+bt.length-1)%bt.length].click();return}
+ if(!$('#tmojio').classList.contains('on')||!human())return;
+ if(e.key=='Tab'){e.preventDefault();const l=live(T.turn);if(!l.length)return;T.sel=l[(l.indexOf(T.sel)+1)%l.length];tr();return}
+ const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+ if(D){e.preventDefault();if(T.sel&&T.act>0){const x=T.sel.x+D[0],y=T.sel.y+D[1];if(x>=0&&x<7&&y>=0&&y<7)tcl(x,y)}return}
+ if(e.key==' '){e.preventDefault();if(T.sel&&T.act>0){const f=live(T.turn=='blue'?'orange':'blue').filter(v=>Math.abs(v.x-T.sel.x)+Math.abs(v.y-T.sel.y)==1).sort((a,b)=>a.h-b.h)[0];if(f){bp(T.sel,f);T.sel=null;after()}}return}
+ if(e.key=='Enter'){e.preventDefault();endT()}});
+renderAll();
+</script></body></html>

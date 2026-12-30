@@ -1,0 +1,189 @@
+# tmojio_rules (2026-12-27): the rules of Tmojio (@.apps/tmojio/ops/tmojio.c), one ledger, replayed on every verb. HAND VALUES (computed from the rules BEFORE the first run), on a small position: blue flame id0 (3,3), blue helper id1 (0,0), orange leaf id2 (3,4), orange helper id3 (6,6); hearts 3, 2 actions, hop 2, nap 1 round, buddy noise 0.
+#  flame beats leaf: 2 damage; leaf on flame: 1. Two flame boops put the leaf to 0 hearts: it naps (nap=2 = this turn and the next one of its side) and, if it was the only awake orange Tmoji, blue wins.
+#  With the orange helper awake there is no winner; orange's turn starts: leaf nap 2 to 1; blue's turn; orange's turn again: nap 1 to 0, the leaf wakes with 1 heart (round 2, turn orange).
+#  Buddy (aggr 6, greed 3, noise 0): orange leaf next to the flame boops (score 6, a tie with the helper's best hop is won by the earlier candidate): BOOP 2 0 dmg 1 left 2. With buddy_aggr 0 the best is the helper's hop to (6,4): HOP 3 6 4.
+# A ledger changed by hand (a damage number, a missing row) must be refused with exit 3; a first unchanged run is the positive control.
+RESULTS | ../results/tmojio_rules.txt
+CASE    | rules
+SCRATCH |
+COPY | @.apps/tmojio/ops/tmojio.c | t.c
+COPY | @.apps/tmojio/rules.pdl | r.pdl
+# the sections below were hand-computed with a one-turn nap, so they say so themselves; the shipped number is checked by itself (tmojio_rules section I)
+RUN | sh | -c | sed 's/^RULE \p nap \p .*/RULE \p nap \p 1/' r.pdl > r.tmp && mv r.tmp r.pdl && grep '^RULE \p nap ' r.pdl
+EXPECT_OUT | RULE \p nap \p 1 | this-case-pins-nap-1
+RUN | sh | -c | grep -v clock_ r.pdl > r.tmp && mv r.tmp r.pdl && grep -c clock r.pdl
+EXPECT_OUT | 0 | the-live-rules-copy-has-its-clock-rows-stripped-so-every-section-but-H-tests-the-rules-independent-of-the-clock-setting
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b2/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | b3/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+RUN | sh | -c | sed 's/buddy_noise \p 2/buddy_noise \p 0/' r.pdl > b/rules.pdl && cp r.pdl b2/rules.pdl && sed 's/buddy_noise \p 2/buddy_noise \p 0/; s/buddy_aggr \p 6/buddy_aggr \p 0/' r.pdl > b3/rules.pdl && grep -c 'buddy_noise \p 0' b/rules.pdl b3/rules.pdl
+EXPECT_OUT | b3/rules.pdl:1 | rules-copies-made
+RUN | sh | -c | for d in b b2 b3; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; done; wc -l b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt
+EXPECT_OUT | 4 b/tmojio | four-start-rows-written
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | t.bin | t.c
+EXPECT_EXIT | 0 | builds-strict
+# ---- A: a win by two boops (flame beats leaf) on a position with ONE orange Tmoji ----
+RUN | sh | -c | for d in b; do printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n' > $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; done; ./t.bin b gA new 7
+EXPECT_OUT | STATE \p round=1 \p turn=blue \p actions=2 \p winner=none | new-game-starts-blue-two-actions
+RUN | ./t.bin | b | gA | boop | 0 | 2
+EXPECT_OUT | OK \p BOOP \p dmg=2 \p left=1 | flame-beats-leaf-two-damage
+RUN | ./t.bin | b | gA | boop | 0 | 2
+EXPECT_OUT | OK \p BOOP \p dmg=2 \p left=0 \p NAP | second-boop-puts-the-leaf-to-sleep
+EXPECT_OUT | winner=blue | the-only-orange-tmoji-naps-blue-wins
+RUN | ./t.bin | b | gA | hop | 1 | 0 | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-move-after-the-win-is-refused
+EXPECT_OUT | REFUSED \p the game is over | NEGATIVE-the-reason-is-the-game-is-over
+RUN | ./t.bin | b | gA | state
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | the-napper-has-0-hearts-and-nap-2
+RUN | sh | -c | cp -r gA gT1 && sed -i.bak 's/BOOP \p 13 \p 0 \p 2 \p 2 \p 1/BOOP \p 13 \p 0 \p 2 \p 1 \p 1/' gT1/ledger.txt && ! cmp -s gA/ledger.txt gT1/ledger.txt && echo changed; ./t.bin b gT1 state; echo rc=$?
+EXPECT_OUT | changed | the-damage-edit-really-changed-row-13
+EXPECT_OUT | REFUSED \p ledger row 13 (BOOP): a BOOP row disagrees with the rules | NEGATIVE-a-hand-edited-damage-is-refused-on-replay
+EXPECT_OUT | rc=3 | NEGATIVE-and-the-exit-code-is-3
+RUN | sh | -c | cp -r gA gT2 && sed -i.bak '2d' gT2/ledger.txt && ! cmp -s gA/ledger.txt gT2/ledger.txt && echo changed; ./t.bin b gT2 state; echo rc=$?
+EXPECT_OUT | changed | the-match-block-row-2-was-really-deleted
+EXPECT_OUT | REFUSED \p ledger row 2 has sequence 3 | NEGATIVE-a-deleted-row-is-refused
+EXPECT_OUT | rc=3 | NEGATIVE-a-deleted-row-exit-code-is-3
+RUN | sh | -c | cp -r gA gT3 && sed -i.bak '/^BOOP \p 13 \p/d' gT3/ledger.txt && ! cmp -s gA/ledger.txt gT3/ledger.txt && echo changed; ./t.bin b gT3 state; echo rc=$?
+EXPECT_OUT | changed | the-first-move-row-13-was-really-deleted
+EXPECT_OUT | REFUSED \p ledger row 13 has sequence 14 | NEGATIVE-a-deleted-move-row-is-refused
+EXPECT_OUT | rc=3 | NEGATIVE-a-deleted-move-row-exit-code-is-3
+RUN | ./t.bin | b | gA | new | 7
+EXPECT_OUT | already in progress | NEGATIVE-new-over-a-live-ledger-is-refused
+# ---- B: no advantage, snack ----
+RUN | sh | -c | printf '3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 4 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n' > b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt; ./t.bin b gB new 7 >/dev/null; ./t.bin b gB end >/dev/null; ./t.bin b gB boop 2 0
+EXPECT_OUT | OK \p BOOP \p dmg=1 \p left=2 | leaf-on-flame-has-no-advantage-one-damage
+RUN | ./t.bin | b | gB | snack | 2
+EXPECT_OUT | already full of hearts | NEGATIVE-a-full-heart-tmoji-cannot-snack
+RUN | sh | -c | ./t.bin b gB end >/dev/null; ./t.bin b gB snack 0
+EXPECT_OUT | U \p 0 \p blue \p 3 \p 3 \p 3 \p 0 \p flame | snack-gives-the-heart-back
+# ---- C: a napper wakes after one round ----
+RUN | sh | -c | ./t.bin b gC new 7 >/dev/null; ./t.bin b gC boop 0 2 >/dev/null; ./t.bin b gC boop 0 2
+EXPECT_OUT | winner=none | an-awake-orange-helper-means-no-winner-yet
+RUN | ./t.bin | b | gC | hop | 1 | 0 | 1
+EXPECT_OUT | no actions left | NEGATIVE-two-actions-only
+RUN | ./t.bin | b | gC | end
+EXPECT_OUT | turn=orange | orange-turn-starts
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 1 \p leaf | napper-count-2-to-1
+RUN | ./t.bin | b | gC | boop | 2 | 0
+EXPECT_OUT | that Tmoji is napping | NEGATIVE-a-napper-cannot-boop
+RUN | sh | -c | ./t.bin b gC end >/dev/null; ./t.bin b gC end
+EXPECT_OUT | round=2 \p turn=orange | round-two-orange-turn
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 1 \p 0 \p leaf | the-leaf-woke-with-one-heart
+# ---- D: the buddy ----
+RUN | sh | -c | ./t.bin b gD new 7 >/dev/null; ./t.bin b gD end >/dev/null; ./t.bin b gD ai
+EXPECT_OUT | OK \p BOOP \p 2 \p 0 \p 1 \p 2 | buddy-boops-the-flame-next-to-its-leaf
+RUN | ./t.bin | b | gD | ai
+EXPECT_OUT | OK \p BOOP \p 2 \p 0 \p 1 \p 1 | buddy-boops-again
+RUN | ./t.bin | b | gD | ai
+EXPECT_OUT | OK \p END | buddy-ends-the-turn-when-no-action-is-left
+RUN | sh | -c | ./t.bin b3 gE new 7 >/dev/null; ./t.bin b3 gE end >/dev/null; ./t.bin b3 gE ai
+EXPECT_OUT | OK \p HOP \p 3 \p 6 \p 4 | NEGATIVE-with-aggression-0-the-buddy-hops-instead-of-booping
+RUN | sh | -c | for g in x y; do ./t.bin b2 $g new 11 >/dev/null; ./t.bin b2 $g end >/dev/null; ./t.bin b2 $g ai >/dev/null; ./t.bin b2 $g ai >/dev/null; done; cmp x/ledger.txt y/ledger.txt && echo same-ledger
+EXPECT_OUT | same-ledger | the-buddy-with-noise-is-deterministic-for-a-seed
+# ---- E: the desk projection ----
+RUN | sh | -c | ./t.bin b gC desk ev.txt 0 && cat ev.txt
+EXPECT_OUT | 3 3 250 250 250 rig:blue_flame_0 0 2 1 | active-tmoji-has-a-white-base
+EXPECT_OUT | 3 4 255 140 40 rig:orange_leaf_2 5 8 1 | orange-awake-keeps-its-team-colour
+# ---- F: the questions a tactics UI asks (reach = legal hop squares, targets = legal boop targets). HAND VALUES set before the first run, on the same 4-Tmoji start as E (blue 0 at 3,3; hedges at 2,3 and 4,3; orange at 3,4 and 6,6; blue 1 at 0,0): hop 1 to 2 squares, not onto a hedge, not onto a Tmoji, not off the board ----
+RUN | sh | -c | ./t.bin b gF new 7 \p head -1
+RUN | sh | -c | ./t.bin b gF reach 0 \p wc -l
+EXPECT_OUT | 9 | reach-is-nine-squares-for-the-blue-flame
+RUN | sh | -c | ./t.bin b gF reach 0 \p tr '\n' ' '
+EXPECT_OUT | REACH \p 0 \p 3 \p 1 REACH \p 0 \p 2 \p 2 REACH \p 0 \p 3 \p 2 REACH \p 0 \p 4 \p 2 REACH \p 0 \p 1 \p 3 REACH \p 0 \p 5 \p 3 REACH \p 0 \p 2 \p 4 REACH \p 0 \p 4 \p 4 REACH \p 0 \p 3 \p 5 | reach-lists-exactly-those-squares-no-hedge-no-taken-square
+RUN | sh | -c | ./t.bin b gF targets 0
+EXPECT_OUT | TARGET \p 0 \p 2 | the-blue-flame-may-boop-the-orange-leaf-next-to-it
+RUN | sh | -c | ./t.bin b gF targets 1 \p wc -l
+EXPECT_OUT | 0 | a-tmoji-with-nobody-next-to-it-has-no-targets
+RUN | sh | -c | ./t.bin b gF reach 2 \p wc -l
+EXPECT_OUT | 0 | NEGATIVE-the-orange-side-has-no-reach-on-blues-turn
+# ---- G: the bottom bar lists every Tmoji (bar.txt beside events.txt, owner 2026-12-28). HAND VALUES from the start rows above, before the first run: four Tmojis, each id (7000 + the unit number), name (role capitalised, team), cell, trigger, hp; all at 3 hearts and awake so every hp is ok. Tabs shown as commas.
+RUN | sh | -c | mkdir -p x && ./t.bin b gF desk x/events.txt 0 && tr '\t' ',' < x/bar.txt \p tr '\n' ' '
+EXPECT_OUT | 7000,Flame (blue),3,3,on-click,ok 7001,Helper (blue),0,0,on-click,ok 7002,Leaf (buddy),3,4,on-click,ok 7003,Helper (buddy),6,6,on-click,ok | bar-lists-all-four-tmojis-in-ledger-order
+RUN | sh | -c | wc -l < x/bar.txt
+EXPECT_OUT | 4 | one-bar-row-per-tmoji
+RUN | sh | -c | rm -rf y && mkdir -p y && ./t.bin b gF desk y/ev.txt 0 > /dev/null && ls y \p wc -l
+EXPECT_OUT | 1 | NEGATIVE-a-desk-file-not-named-events-txt-writes-exactly-one-file-no-bar
+# ---- H: the clock (owner 2026-12-28). Model and oracle: @.apps/chimochio/ops/chim_clock_op.c. HAND VALUES set before the first run, per side bank 300 s, increment 5 s, game starts at epoch second 1767000000, TMOJIO_NOW_MS = that second in ms plus the offset shown: blue ends its turn at +40 s (spent 40: 300-40+5 = 265 s), orange at +65 s (spent 25: 300-25+5 = 280 s); blue's turn 3 then runs: at +85 s blue has 265-20 = 245 s; paused at +90 s (blue 265-25 = 240 s, frozen while paused), resumed at +200 s (110 s held), at +210 s blue has 230 s, remaining = 440 s minus the offset, so 100 ms left at +439.9 s (flag refused) and 0 at +440 s (flag accepted, orange wins). Rows carry tenths of a second since NEW (+40 s = 400).
+COPY | @.apps/chimochio/ops/chim_clock_op.c | cc.c
+RUN | sh | -c | gcc -std=gnu11 -O2 -o cc.bin cc.c && echo built
+EXPECT_OUT | built | the-chimochio-clock-oracle-builds
+RUN | sh | -c | for d in bc bd be; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/tactics && cp b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp r.pdl $d/rules.pdl; done; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 300\nRULE \p clock_inc \p 5\n' >> bc/rules.pdl; printf 'RULE \p clock_mode \p 1\nRULE \p clock_bank \p 5\nRULE \p clock_inc \p 0\n' >> bd/rules.pdl; printf 'RULE \p clock_mode \p 2\nRULE \p clock_bank \p 30\nRULE \p clock_inc \p 5\n' >> be/rules.pdl; grep -c clock bc/rules.pdl bd/rules.pdl be/rules.pdl \p tr '\n' ' '
+EXPECT_OUT | bc/rules.pdl:3 bd/rules.pdl:3 be/rules.pdl:3 | the-three-clock-rule-sets
+RUN | sh | -c | rm -rf gH gH2 && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gH new 7 > /dev/null && cat gH/ledger.txt
+EXPECT_OUT | NEW \p 1 \p 7 \p 1767000000 | new-stamps-the-epoch-second
+RUN | sh | -c | TMOJIO_NOW_MS=1767000040000 ./t.bin bc gH end > /dev/null && TMOJIO_NOW_MS=1767000065000 ./t.bin bc gH end > /dev/null && tail -2 gH/ledger.txt \p tr '\n' ' '
+EXPECT_OUT | END \p 14 \p 400 END \p 15 \p 650 | end-rows-carry-tenths-of-a-second-since-new
+RUN | sh | -c | TMOJIO_NOW_MS=1767000065000 ./t.bin bc gH clock
+EXPECT_OUT | blue_ms=265000 \p orange_ms=280000 | per-side-banks-after-two-turns-spent-40-and-25-s-with-5-s-increment
+RUN | sh | -c | printf 'CLOCK \p blitz \p 300 \p 5\nSEAT \p P1 \p NW \p human \p blue\nSEAT \p P2 \p SE \p human \p orange\nTURN \p 1 \p P1 \p 1000\nPASS \p P1 \p t_ms \p 41000\nTURN \p 2 \p P2 \p 41000\nPASS \p P2 \p t_ms \p 66000\n' > l.pdl && ./cc.bin l.pdl \p tr '\n' ' '
+EXPECT_OUT | SEAT \p P1 \p remaining_ms=265000 SEAT \p P2 \p remaining_ms=280000 | the-chimochio-op-gives-the-same-two-banks
+RUN | sh | -c | TMOJIO_NOW_MS=1767000085000 ./t.bin bc gH clock
+EXPECT_OUT | turn=blue \p blue_ms=245000 \p orange_ms=280000 \p paused=0 | the-running-side-counts-down-the-other-does-not
+RUN | sh | -c | TMOJIO_NOW_MS=1767000090000 ./t.bin bc gH pause \p head -1
+EXPECT_OUT | OK \p pause | pause-is-accepted
+RUN | sh | -c | TMOJIO_NOW_MS=1767000200000 ./t.bin bc gH clock
+EXPECT_OUT | blue_ms=240000 \p orange_ms=280000 \p paused=1 | a-paused-clock-is-frozen
+RUN | sh | -c | TMOJIO_NOW_MS=1767000100000 ./t.bin bc gH pause
+EXPECT_OUT | REFUSED \p the clock is already paused | NEGATIVE-a-second-pause-is-refused
+RUN | sh | -c | TMOJIO_NOW_MS=1767000100000 ./t.bin bc gH end
+EXPECT_OUT | REFUSED \p the clock is paused: resume first | NEGATIVE-a-turn-cannot-end-while-the-clock-is-paused
+RUN | sh | -c | TMOJIO_NOW_MS=1767000200000 ./t.bin bc gH resume \p head -1
+EXPECT_OUT | OK \p resume | resume-is-accepted
+RUN | sh | -c | TMOJIO_NOW_MS=1767000210000 ./t.bin bc gH clock
+EXPECT_OUT | blue_ms=230000 | paused-time-is-not-charged
+RUN | sh | -c | TMOJIO_NOW_MS=1767000439900 ./t.bin bc gH flag
+EXPECT_OUT | REFUSED \p that side still has time | NEGATIVE-100-ms-left-is-not-a-flag
+RUN | sh | -c | TMOJIO_NOW_MS=1767000440000 ./t.bin bc gH flag \p head -1 && ./t.bin bc gH state \p head -1
+EXPECT_OUT | winner=orange | the-side-out-of-time-loses
+RUN | sh | -c | cp -r gH gH2 && sed -i.bak 's/^FLAG \p 18 \p 0 \p 4400/FLAG \p 18 \p 0 \p 3000/' gH2/ledger.txt && ! cmp -s gH/ledger.txt gH2/ledger.txt && echo changed; ./t.bin bc gH2 state; echo rc=$?
+EXPECT_OUT | changed | the-flag-time-edit-really-changed-row-18
+EXPECT_OUT | REFUSED \p ledger row 18 (FLAG): that side still has time | NEGATIVE-a-hand-edited-flag-time-refuses-the-whole-ledger
+EXPECT_OUT | rc=3 | NEGATIVE-the-flag-edit-exit-code-is-3
+RUN | sh | -c | rm -rf gI gJ && TMOJIO_NOW_MS=1767000000000 ./t.bin bd gI new 7 > /dev/null && TMOJIO_NOW_MS=1767000006000 ./t.bin bd gI end \p grep -o "winner=[a-z]*"
+EXPECT_OUT | winner=orange | a-turn-that-spends-the-whole-bank-flags-at-its-end
+RUN | sh | -c | TMOJIO_NOW_MS=1767000000000 ./t.bin bd gJ new 7 > /dev/null && TMOJIO_NOW_MS=1767000004000 ./t.bin bd gJ end \p grep -o "winner=[a-z]*"
+EXPECT_OUT | winner=none | CONTROL-a-turn-that-leaves-1-s-does-not-flag
+RUN | sh | -c | rm -rf gK gL gM && TMOJIO_NOW_MS=1767000000000 ./t.bin be gK new 7 > /dev/null && TMOJIO_NOW_MS=1767000000000 ./t.bin be gK clock && TMOJIO_NOW_MS=1767000029000 ./t.bin be gK end > /dev/null && TMOJIO_NOW_MS=1767000029000 ./t.bin be gK state \p head -1
+EXPECT_OUT | blue_ms=30000 \p orange_ms=30000 | per-turn-mode-gives-each-side-the-whole-limit
+RUN | sh | -c | TMOJIO_NOW_MS=1767000060000 ./t.bin be gK end \p grep -o "winner=[a-z]*"
+EXPECT_OUT | winner=blue | per-turn-mode-a-31-s-turn-over-a-30-s-limit-loses
+RUN | sh | -c | ./t.bin b gL new 7 > /dev/null && ./t.bin b gL end > /dev/null && cat gL/ledger.txt \p tr '\n' ' '
+EXPECT_OUT | NEW \p 1 \p 7 \p 0 \p 1 \p 2 \p 3 \p 3 \p 1 NUM \p 2 \p 1 \p 3 \p 2 \p 2 \p 1 \p 0 \p 300 \p 5 MAP \p 3 \p 0 \p ....... MAP \p 4 \p 1 \p ....... MAP \p 5 \p 2 \p ....... MAP \p 6 \p 3 \p W.W.W.W MAP \p 7 \p 4 \p ....... MAP \p 8 \p 5 \p ....... MAP \p 9 \p 6 \p ....... TMOJI \p 10 \p 0 \p 3 \p 3 \p 0 \p 0 \p 2 TMOJI \p 11 \p 1 \p 0 \p 0 \p 0 \p 3 \p 2 TMOJI \p 12 \p 2 \p 3 \p 4 \p 1 \p 5 \p 8 TMOJI \p 13 \p 3 \p 6 \p 6 \p 1 \p 7 \p 8 END \p 14 | clock-off-writes-no-time-NEW-carries-epoch-0-and-the-level-numbers
+RUN | sh | -c | ./t.bin bc gL clock
+EXPECT_OUT | blue_ms=-1 \p orange_ms=-1 | a-match-saved-with-the-clock-off-has-no-clock-under-clock-rules
+RUN | sh | -c | mkdir -p gZ && printf 'NEW \p 1 \p 7\nEND \p 2\n' > gZ/ledger.txt && ./t.bin bc gZ clock
+EXPECT_OUT | blue_ms=-1 \p orange_ms=-1 | an-older-ledger-with-no-times-means-no-clock
+RUN | sh | -c | grep -c 'clock_mode' r.pdl \p tr '\n' ' '
+EXPECT_OUT | 0 | the-shipped-rules-copy-used-above-is-unchanged-by-this-case
+RUN | sh | -c | rm -rf gN && TMOJIO_NOW_MS=1767000000000 ./t.bin bc gN new 7 > /dev/null && TMOJIO_NOW_MS=1767000301000 ./t.bin bc gN clock
+EXPECT_OUT | blue_ms=0 \p orange_ms=300000 | an-overdue-clock-prints-0-and-only-no-clock-prints-minus-1-hand-value-300000-minus-301000-is-negative-so-0
+# ---- I: the SHIPPED nap (RULE nap 2), on an untouched copy of the book's rules.pdl. HAND VALUES: 0 hearts gives nap 3; each start of orange's turn counts one down, so orange sleeps through two of its turns and wakes with 1 heart at the start of the third. With a shipped nap of 1 the leaf would already be awake at the second. ----
+COPY | @.apps/tmojio/rules.pdl | s/rules.pdl
+RUN | sh | -c | for d in s s0; do mkdir -p $d/tmojio-pchq/pieces/system/maps/tmojio/tactics && cp b/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt b/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt $d/tmojio-pchq/pieces/system/maps/tmojio/tactics/; done; grep -v "^RULE \p nap " s/rules.pdl > s0/rules.pdl; grep -c "^RULE \p nap " s0/rules.pdl; true
+EXPECT_OUT | 0 | the-second-copy-has-no-nap-row
+RUN | sh | -c | ./t.bin s gS new 7 >/dev/null; ./t.bin s gS boop 0 2 >/dev/null; ./t.bin s gS boop 0 2
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 3 \p leaf | shipped-a-knock-out-starts-the-nap-at-3
+RUN | sh | -c | ./t.bin s gS end
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 2 \p leaf | shipped-first-orange-turn-asleep
+RUN | sh | -c | ./t.bin s gS boop 2 0
+EXPECT_OUT | that Tmoji is napping | NEGATIVE-shipped-cannot-act-on-the-first-turn
+RUN | sh | -c | ./t.bin s gS end >/dev/null; ./t.bin s gS end
+EXPECT_OUT | round=2 \p turn=orange | shipped-the-second-orange-turn
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 1 \p leaf | shipped-still-asleep-on-the-second-turn
+RUN | sh | -c | ./t.bin s gS boop 2 0
+EXPECT_OUT | that Tmoji is napping | NEGATIVE-shipped-cannot-act-on-the-second-turn
+RUN | sh | -c | ./t.bin s gS end >/dev/null; ./t.bin s gS end
+EXPECT_OUT | round=3 \p turn=orange | shipped-the-third-orange-turn
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 1 \p 0 \p leaf | shipped-wakes-with-one-heart-on-the-third-turn
+RUN | sh | -c | ./t.bin s0 gS0 new 7 >/dev/null; ./t.bin s0 gS0 boop 0 2 >/dev/null; ./t.bin s0 gS0 boop 0 2
+EXPECT_OUT | U \p 2 \p orange \p 3 \p 4 \p 0 \p 3 \p leaf | a-book-with-no-nap-row-gets-the-same-built-in-2
+# ---- LONG: a LONG match still finishes (2026-12-28): the shipped numbers (nap 2, buddy noise 2; clock rows stripped so no flag can end it), the shipped tactics board, buddy against buddy. Seed 9 was the longest of seeds 1 to 100 (MEASURED, not hand-computed: 62 rounds, orange wins). A match with no winner after 800 buddy steps fails. ----
+COPY | @.apps/tmojio/rules.pdl | j/rules.pdl
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | j/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt
+COPY | @.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt | j/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt
+RUN | sh | -c | sed '/clock_/d' j/rules.pdl > j/r.tmp && mv j/r.tmp j/rules.pdl; ./t.bin j gLONG new 9 >/dev/null; n=0; while [ $n -lt 800 ]; do o=$(./t.bin j gLONG ai) \p\p break; n=$((n+1)); case "$o" in *winner=blue*\p*winner=orange*) break;; esac; done; echo "steps=$n $(echo "$o" \p grep '^STATE')"
+EXPECT_OUT | round=62 \p turn=orange | long-match-is-62-rounds
+EXPECT_OUT | winner=orange | long-match-has-a-winner
+RUN | ./t.bin | j | gLONG | state
+EXPECT_EXIT | 0 | the-long-ledger-replays
+EXPECT_OUT | winner=orange | the-replayed-long-ledger-has-the-same-winner

@@ -1,0 +1,62 @@
+# bv_2d_water (2026-12-28, owner: "the blue around the board is water, animate it with the RPG Maker MV animation tiles"). The 2D atlas view painted every cell outside a page (and every empty tile) as ONE flat blue (90,150,210); a page can now opt in with water.pdl and get the MV A1 water autotile, animated 0,1,2,1 every 500 ms.
+# The renderer and the test are compiled FROM SOURCE into the scratch dir. POSITIVE = the real renderer: with no water.pdl the sea is the old flat blue, with it the sea pixel equals the sheet's interior texel of the right frame at clock 0, 500, 1000 and 1500 ms (oracle coded separately in the test from MV's FLOOR_AUTOTILE_TABLE[0]), frames differ, 500 ms equals 1500 ms, a page pixel is unchanged.
+# NEGATIVE = the same source built with -DBV_2D_NO_WATER (flat blue only): the water checks must FAIL, which proves the test can fail. The sheet is the tracked #.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png.
+RESULTS | ../results/bv_2d_water.txt
+CASE    | build
+SCRATCH |
+MKDIR | g1
+MKDIR | g2
+RUN | gcc | -O2 | -w | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_real | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | renderer-builds-from-source
+RUN | gcc | -O2 | -w | -DBV_2D_NO_WATER | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_nowater | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | negative-renderer-without-water-builds
+RUN | gcc | -O2 | -w | -DBV_2D_NO_SHORE | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_noshore | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | negative-renderer-without-shore-builds
+RUN | gcc | -O2 | -w | -I/usr/include/libpng16 | -o | $T/wtest | $HOUSE/&.widgits/board-viewer/ops/bv_2d_water_test.c | -lpng16 | -lz
+EXPECT_EXIT | 0 | test-program-builds
+CASE    | positive-real-renderer
+ENV | BV2D_BIN | $T/r2d_real
+RUN | $T/wtest | $T/g1 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+EXPECT_EXIT | 0 | every-check-of-the-test-holds
+EXPECT_OUT | ok  : no water.pdl: the sea is the old flat blue (90,150,210) | no-water-file-keeps-the-old-flat-blue
+EXPECT_OUT | ok  : the 7 x 7 page starts at x = 68 (blue at 66, grass at 70, row 100): the cell is 68 px | the-cell-size-the-oracle-assumes-is-real
+EXPECT_OUT | ok  : clock 0 ms: the sea pixel is the sheet's interior texel of frame 0 | at-0-ms-frame-0
+EXPECT_OUT | ok  : clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | at-500-ms-frame-1
+EXPECT_OUT | ok  : clock 1000 ms: the sea pixel is the sheet's interior texel of frame 2 | at-1000-ms-frame-2
+EXPECT_OUT | ok  : clock 1500 ms: the sea pixel is the sheet's interior texel of frame 1 | at-1500-ms-frame-1-again-mv-order-0-1-2-1
+EXPECT_OUT | ok  : MV order 0,1,2,1: the whole frame at 500 ms equals the frame at 1500 ms | the-whole-frame-repeats-in-mv-order
+EXPECT_OUT | ok  : a pixel INSIDE the page is the same with and without water | the-land-is-untouched
+EXPECT_OUT | ok  : shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea | shore-east-edge-quarter-3-4
+EXPECT_OUT | ok  : shore: the margin cell on the far side (west neighbour is land) draws the sheet's west-edge quarter (0,4), not open sea | shore-west-edge-quarter-0-4
+CASE    | negative-renderer-without-water
+ENV | BV2D_BIN | $T/r2d_nowater
+RUN | $T/wtest | $T/g2 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-water
+EXPECT_OUT | FAIL: clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animated-pixel-check-fails-without-water
+EXPECT_OUT | FAIL: it animates: frames 0 and 2 differ over a 48x48 patch (0 of 2304 pixels) | NEGATIVE-no-animation-without-water
+CASE    | negative-renderer-without-shore
+MKDIR | g3
+ENV | BV2D_BIN | $T/r2d_noshore
+RUN | $T/wtest | $T/g3 | $HOUSE/@.apps/tmojio/tmojio-pchq/pieces/system/maps/tmojio/tactics | $HOUSE/../../../#.NNEST_ASSETS/rmmv-www-img/tilesets/World_A1.png
+EXPECT_EXIT | 1 | NEGATIVE-the-test-fails-on-a-renderer-with-no-shore-shapes
+EXPECT_OUT | FAIL: shore: the margin cell beside the page edge (east neighbour is land) draws the sheet's east-edge quarter (3,4), not open sea | NEGATIVE-the-east-shore-check-fails-without-shore
+EXPECT_OUT | ok  : clock 500 ms: the sea pixel is the sheet's interior texel of frame 1 | NEGATIVE-the-animation-still-works-without-shore
+# REC marker (2026-12-28, owner: "do red"): while the F9 recorder (board_rec_op) runs, the 2D view draws a red dot (230,30,30) with the letters REC in the top-left corner. Alive = <house>/#.desktop/board_rec.txt names a pid whose /proc/<pid>/comm is ffmpeg. The fixture reuses the g1 project above: a scratch HOUSE (a _.monads/_.livedesk-taskbar folder makes it one), and a copy of sleep named ffmpeg as the live "recorder". Pixel (14,14) of the 640x480 raw frame is the dot's centre: byte offset (14*640+14)*4 = 35896.
+CASE    | rec-marker
+RUN | gcc | -O2 | -w | -DBV2D_NO_REC_MARK | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -o | $T/r2d_norec | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -lfreetype | -lpng16 | -lz | -lm
+EXPECT_EXIT | 0 | negative-no-marker-renderer-builds
+RUN | mkdir | -p | $T/_.monads/_.livedesk-taskbar | $T/#.desktop | $T/bin
+RUN | sh | -c | printf '%s\n' "$T" > "$T/g1/pieces/system/house_root.txt"; cp /bin/sleep "$T/bin/ffmpeg"; "$T/bin/ffmpeg" 60 </dev/null >/dev/null 2>&1 & echo $! > "$T/ffpid"; sleep 0.3; cat "/proc/$(cat "$T/ffpid")/comm"
+EXPECT_OUT | ffmpeg | the-fake-recorder-is-alive-and-named-ffmpeg
+RUN | sh | -c | printf 'pid=%s\n' "$(cat "$T/ffpid")" > "$T/#.desktop/board_rec.txt"; cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_real" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT | 230 30 30 255 | REC-DOT-IS-DRAWN-while-ffmpeg-runs
+RUN | sh | -c | cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_norec" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT_LACKS | 230 30 30 | NEGATIVE-the-no-marker-renderer-draws-no-dot
+EXPECT_OUT | 255 | and-a-pixel-WAS-printed-so-the-check-above-is-not-vacuous
+RUN | sh | -c | printf 'pid=1\n' > "$T/#.desktop/board_rec.txt"; cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_real" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT_LACKS | 230 30 30 | a-pid-that-is-not-ffmpeg-draws-no-dot
+EXPECT_OUT | 255 | and-a-pixel-WAS-printed-so-the-check-above-is-not-vacuous
+RUN | sh | -c | rm -f "$T/#.desktop/board_rec.txt"; cd "$T/g1" && BV2D_NOW_MS=0 "$T/r2d_real" >/dev/null 2>&1; od -An -tu1 -j 35896 -N 4 pieces/display/rgb_frame_2d.raw \p tr -s " "
+EXPECT_OUT_LACKS | 230 30 30 | no-state-file-draws-no-dot
+EXPECT_OUT | 255 | and-a-pixel-WAS-printed-so-the-check-above-is-not-vacuous
+RUN | sh | -c | kill "$(cat "$T/ffpid")"

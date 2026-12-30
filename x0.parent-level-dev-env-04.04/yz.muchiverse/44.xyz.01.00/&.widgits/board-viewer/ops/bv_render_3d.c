@@ -1249,6 +1249,7 @@ static void free_vehicles(void) { for (int k = 0; k < g_veh_cnt; k++) { free(g_v
  * A PAGE CARRIES ITS OWN MESH (2026-12-20, owner: a page for the male and a page for the female): <book>/<desk>/mesh.txt (the same keys as state.txt) + <book>/<desk>/mesh.bin are looked at FIRST, so the
  * mesh travels with the page like cells.txt does; only when the page has none, pieces/mesh_01 above is used. The blob cache is keyed by (path, mesh_ver): two pages can both say mesh_ver=1. */
 static struct { int on, mm_body; unsigned char *blob; unsigned long len; long file_ver; char key[PATH_BUF]; unsigned gpu_ver; float x, y, z, scale, yaw_deg, col[3], gcol[7][3]; float slot_pitch, slot_n, slot_hw, board_h, board0; int ninst; float inst[8][15]; } g_mesh;      /* gcol = colours of materials 1..3 (garments), 0..1 */
+static double g_last_frame_wall_ms = 0;   /* 2026-12-24 LIVE-FRAME GOVERNOR: the wall time of the last frame; animation-only frames (idle clips, SPIN rows) are skipped while it is over BV_LIVE_MAX_FRAME_MS and spaced 3 frame-times apart otherwise (a 1.2 s GPU frame on a shared integrated GPU freezes the desktop compositor; the huum page cost 1.22 s a frame and asked for 8 a second) */
 static int g_rig_drawn = 0;   /* 2026-12-23: 1 when the last frame drew a box-limb rig (its idle clip moves by the wall clock); the daemon re-renders at arrow_config rig_live_fps while it is 1 (default 0 = off) */
 static char g_focus_root[PATH_BUF];   /* the focused project root of the last frame (the window instance whose arrow_config.txt holds this window camera and live settings); the daemon loop reads rig_live_fps from it, the session folder has no arrow_config.txt */
 static void load_mesh_piece(const char *root) {
@@ -3889,6 +3890,8 @@ static int bv_fp_drag_look_at(const char *project_root, const char *focus, const
     snprintf(xp, sizeof(xp), "%s/pieces/xelector_01/state.txt", focus);
     read_kv_str(xp, "possessed_id", poss, sizeof(poss));
     if (!poss[0] || strcmp(poss, "none") == 0) { anchor_ok = 0; return 0; }
+    { char pa[PATH_BUF]; snprintf(pa, sizeof(pa), "%s/pieces/display/place_armed.txt", project_root);   /* PLACE MODE (owner 2026-12-23: a click on the map must pick the cell, it only turned the view): while a tool has armed placing (doom_stamp_op pick writes this marker, Esc removes it) a click is a PICK, never a look gesture */
+      if (access(pa, F_OK) == 0) { anchor_ok = 0; return 0; } }
     snprintf(cp, sizeof(cp), "%s/#.desktop/pchq_canvas_click.txt", house);
     bv_prefer_session_file(cp, sizeof(cp), "canvas_click.txt");
     f = host_fopen(cp, "r");
@@ -4560,10 +4563,13 @@ static int render_one_frame(void) {
             if (df) { fprintf(df, "board=%dx%dx%d solid=%ld maker_ground=%d eye=%.1f,%.1f,%.1f fwd=%.2f,%.2f,%.2f px=%d,%d\n", board_w, board_h, z_count, solid, (int)maker_ground, cam.eye.x, cam.eye.y, cam.eye.z, cam.forward.x, cam.forward.y, cam.forward.z, cx, cy); fclose(df); } }
         if (hit > 0) {
             g_ray_hit = 1; g_ray_x = hx; g_ray_y = hy; g_ray_z = hz;
-            bv_xelector_to(project_root, focused_project_root, hx, hy);
+            char pam[PATH_BUF]; snprintf(pam, sizeof(pam), "%s/pieces/display/place_armed.txt", project_root); int placing = access(pam, F_OK) == 0;
+            if (!placing) bv_xelector_to(project_root, focused_project_root, hx, hy);      /* placing: the click moves only the PLACER (the green box), never the xelector, which is the possessed character */
             write_pick_txt(focused_project_root, board3d, board_w, board_h, z_count, hx, hy, hz);
             char pp[PATH_BUF];
             snprintf(pp, sizeof(pp), "%s/pieces/display/placer.txt", project_root);
+            if (placing) { FILE *pf0 = host_fopen(pp, "w"); if (pf0) { fprintf(pf0, "armed=1\nx=%d\ny=%d\nz=%d\n", hx, hy, hz); fclose(pf0); } }
+            else {
             /* Move range finder open: the click selects / places (desk behaviour). */
             /* Painted (maker) maps have no placer: the arrows must drive the xelector (rpg-pet INT moves its monster from it), and a stored canvas click re-arming the placer on every frame turned them into a giant
              * green selector in the sky. */
@@ -4575,6 +4581,7 @@ static int render_one_frame(void) {
                 FILE *pf = host_fopen(pp, "w");
                 if (pf) { fprintf(pf, "armed=1\nx=%d\ny=%d\nz=%d\n", hx, hy, hz); fclose(pf); }
             }
+            }      /* end of the not-placing branch */
         }
     }
 
@@ -5316,12 +5323,6 @@ static int render_one_frame(void) {
             char used_key[96][64];
             int used_n = 0;
             { int w = 0; for (int i = 0; i < g_mk.ev_n; i++) if (!strncmp(g_mk.ev[i].name, "machine:", 8) || !strncmp(g_mk.ev[i].name, "animal:", 7)) { if (i != w) { __typeof__(g_mk.ev[0]) t = g_mk.ev[i]; for (int j = i; j > w; j--) g_mk.ev[j] = g_mk.ev[j - 1]; g_mk.ev[w] = t; } w++; } }   /* D229: a MACHINE event is drawn FIRST (stable partition): the island is at the 128-box cap and the later events (trees, cracks) are the ones to drop, never the machine the player is looking at */
-            int gl_b0[400], gl_n = 0;   /* box index where each event group starts (globe lift below; a `continue` inside the loop must not skip it) */
-            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1; if (i < 399) { gl_b0[i] = sc.box_n; gl_n = i + 1; }
-                int hm = -1;
-                char key[64];
-                snprintf(key, sizeof(key), "%s_%d_%d_%d",
-                         g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
             /* SCENE BUDGET (2026-12-24, _shared-lib/box_cull.c, case box_cull). The scene holds BV_GPU_MAX_BOX boxes and the page itself already used g_rb_pre of them (78 on the huum island), so what is left must be SHARED by rule, not
              * by file order: the nearest scenery within BV_CULL_DIST cells is drawn, animals and trees competing on equal terms by distance, until the boxes left (cap - used - BV_CULL_RESERVE for people, the cursor and effects) run out.
              * Costs: an animal = the rows of its body in body_models.pdl, a tree = 3 boxes (crown radius 2 or more) else 2. Every other event kind costs 0 here and is drawn as before. Case box_cull has the hand values. */
@@ -5335,9 +5336,15 @@ static int render_one_frame(void) {
                   bci[i].x = g_mk.ev[i].x; bci[i].y = g_mk.ev[i].y; bci[i].cost = cost; bci[i].pinned = 0; }
               bc_select(bci, ne, (int)sc.eye[0], (int)sc.eye[2], BV_CULL_DIST, room > 0 ? room : 0, bck);
               for (int i = 0; i < ne; i++) cull_drop[i] = (bci[i].cost > 0 && !bck[i]); }
+            int gl_b0[400], gl_n = 0;   /* box index where each event group starts (globe lift below; a `continue` inside the loop must not skip it) */
+            for (int i = 0; i < g_mk.ev_n && budget > 0; i++, budget--) { int rb_b0 = sc.box_n; g_rb_seen = i + 1; if (i < 399) { gl_b0[i] = sc.box_n; gl_n = i + 1; }
+                if (i < 4096 && cull_drop[i]) { budget++; continue; }   /* culled by the distance rule above: costs no boxes and no event budget */
+                int hm = -1;
+                char key[64];
+                snprintf(key, sizeof(key), "%s_%d_%d_%d",
+                         g_mk.ev[i].name, g_mk.ev[i].index, g_mk.ev[i].dir, g_mk.ev[i].pat);
                 for (int k = 0; k < used_n; k++)
                     if (strcmp(used_key[k], key) == 0) hm = used_model[k];
-                if (i < 4096 && cull_drop[i]) { budget++; continue; }   /* culled by the distance rule above: costs no boxes and no event budget */
                 if (hm < 0 && used_n < 96 && sc.model_n < BV_MODEL_SOFT - 6) {
                     unsigned char frame[16 * 24 * 4];
                     char walk[4352], fp[4400];
@@ -6789,7 +6796,9 @@ int main(int argc, char **argv) {
             if (spin_n || rig_fps > 0) {
                 static double last_live_ms = 0; char lc[PATH_BUF]; snprintf(lc, sizeof(lc), "%s", lc0);
                 int lfps = spin_n ? read_kv_int(lc, "live_fps", 10) : rig_fps; if (spin_n && rig_fps > lfps) lfps = rig_fps; double nowm = bv_now_ms_();
-                if (lfps > 0 && nowm - last_live_ms >= 1000.0 / (double)lfps) { live_tick = 1; last_live_ms = nowm; }
+                double live_gap = 1000.0 / (double)lfps; if (g_last_frame_wall_ms * 3.0 > live_gap) live_gap = g_last_frame_wall_ms * 3.0;   /* a 25 percent GPU duty at most */
+                { const char *lm = getenv("BV_LIVE_MAX_FRAME_MS"); double mx = lm && atoi(lm) > 0 ? atoi(lm) : 400.0; if (g_last_frame_wall_ms > mx) lfps = 0; }   /* too heavy a frame: no animation-only frames at all (input still draws) */
+                if (lfps > 0 && nowm - last_live_ms >= live_gap) { live_tick = 1; last_live_ms = nowm; }
             }
         }
         if (now != last_req || view_changed || live_tick) {
@@ -6801,6 +6810,7 @@ int main(int argc, char **argv) {
             struct timespec ca; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ca);
             int rc = render_one_frame();
             clock_gettime(CLOCK_MONOTONIC, &tb);
+            g_last_frame_wall_ms = (tb.tv_sec - ta.tv_sec) * 1e3 + (tb.tv_nsec - ta.tv_nsec) / 1e6;   /* feeds the live-frame governor above */
             struct timespec cb; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cb);
             /* the engine paces itself by the machine's load (load_governor.c, 2026-11-03): after a frame wait out what is left of the minimum gap (40 ms calm, 80 ms / 150 ms when busy) */
             { long fu = (tb.tv_sec - ta.tv_sec) * 1000000L + (tb.tv_nsec - ta.tv_nsec) / 1000L; long gap = (long)lg_min_interval_ms() * 1000L - fu; if (gap > 0) house_wait_us((int)gap); }

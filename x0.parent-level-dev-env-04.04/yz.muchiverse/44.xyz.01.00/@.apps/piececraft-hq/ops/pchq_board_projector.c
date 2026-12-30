@@ -415,6 +415,26 @@ static size_t emit_entities(char *ui, size_t off, const char *house, const char 
     return off;
 }
 
+/* Agents in the bottom bar: <house>/#.desktop/agents.txt, one "name|busy" or "name|idle" row per live agent. A row added or
+ * removed adds or removes its button. Busy shows " *" after the name. No file = no buttons. Capped at 16. Kept apart from the
+ * ent_N_ rows: an agent has no map cell, so it must not run the selev click. */
+static size_t emit_agents(char *ui, size_t off, const char *house) {
+    char p[PATH_MAX], l[160]; int n = 0;
+    snprintf(p, sizeof p, "%s/#.desktop/agents.txt", house);
+    FILE *f = fopen(p, "r");
+    while (f && n < 16 && fgets(l, sizeof l, f)) {
+        l[strcspn(l, "\r\n")] = '\0';
+        char *st = strchr(l, '|');
+        if (!st || st == l) continue;
+        *st++ = '\0';
+        off += (size_t)snprintf(ui + off, UIBUF - off, "agt_%d_label=%.47s%s\n", n, l, strcmp(st, "busy") ? "" : " *");
+        n++;
+    }
+    if (f) fclose(f);
+    off += (size_t)snprintf(ui + off, UIBUF - off, "n_agt=%d\n", n);
+    return off;
+}
+
 /* one "key=value" line out of a flat key=value file */
 static void read_kv(const char *path, const char *key, char *out, size_t outsz) {
     out[0] = '\0';
@@ -775,6 +795,48 @@ static int find_board_session(const char *house, const char *host_id, char *out,
     return found;
 }
 
+#ifndef PRJ_WIN32
+/* SELF-HEAL: A WINDOW WITH NO ENGINE STARTS ONE (2026-12-28, owner: "why is rpg-edit emojio board stuck on loading? never should happen").
+ * What happened: the editor's engine is registered as OWNED by its window. The window died (around 13:34), the registry correctly ended the engine (13:36:39, "owner is
+ * gone"), and the window that came back was started WITHOUT the launcher (open_pchq_board.sh is the only thing that started an engine), so it sat on `loading...` for ever:
+ * this projector found no session and published no_session=1, nothing more. Now it does something about it: when no live session has been found for HEAL_AFTER_S seconds it
+ * starts the engine the way the launcher's start_engine() does (`PCHQ_ENGINE_MODE=1 [PCHQ_PKG=<data>] PCHQ_FOCUS_PROJECT_ROOT=<data> sh piececraft-hq/button.sh run <data>`), through
+ * the registry funnel kh_spawn.sh and OWNED BY THIS WINDOW (the same ownership the launcher gives it: window gone, engine ended; the next window heals again), log kept in
+ * /tmp/pchq-engine-<instance>.log. Guards, all cheap: nothing at all while a session exists; not while an engine launch is already running (the launcher's own engine_up pgrep) or
+ * its start lock is held; not on a busy machine (cpu_admit_op, hq-cpu-safety section 13); at most one try per HEAL_EVERY_S and HEAL_MAX tries per window life. Cost when healthy: zero. */
+#define HEAL_AFTER_S 12
+#define HEAL_EVERY_S 90
+#define HEAL_MAX 3
+static void heal_engine(const char *house, const char *host_id, int have) {
+    static time_t since = 0, last_try = 0; static int tries = 0; time_t now = time(NULL);
+    if (have) { since = 0; return; }
+    if (!since) { since = now; return; }
+    if (now - since < HEAL_AFTER_S || tries >= HEAL_MAX || (last_try && now - last_try < HEAL_EVERY_S)) return;
+    char data[PATH_MAX], pkg[PATH_MAX], btn[PATH_MAX], cmd[PATH_MAX * 4];
+    snprintf(data, sizeof(data), "%s", host_root(house, host_id));
+    snprintf(pkg, sizeof(pkg), "%s/@.apps/piececraft-hq", house);
+    snprintf(btn, sizeof(btn), "%s/button.sh", pkg);
+    if (access(btn, R_OK) != 0 || access(data, F_OK) != 0) { tries = HEAL_MAX; return; }   /* nothing to start it with: say nothing more */
+    const char *inst = strrchr(data, '/'); inst = inst ? inst + 1 : data;
+    last_try = now;
+    snprintf(cmd, sizeof(cmd), "pgrep -f 'piececraft-hq/button.sh run(-widget)? [^ ]*/%s( |$)' >/dev/null 2>&1", inst);
+    if (system(cmd) == 0) return;                                   /* an engine launch is already running: let it finish (not a try) */
+    snprintf(cmd, sizeof(cmd), "'%s/&.widgits/_shared-lib/ops/+x/cpu_admit_op.+x' '%s' check pchq_engine_heal >/dev/null 2>&1", house, house);
+    if (access(house, F_OK) == 0 && system(cmd) != 0) return;     /* busy machine: ask again in HEAL_EVERY_S (not a try) */
+    char lock[PATH_MAX]; snprintf(lock, sizeof(lock), "%s/pieces/system/.engine-start.lock", data);
+    if (mkdir(lock, 0755) != 0) return;                             /* the launcher holds the start lock */
+    tries++;
+    fprintf(stderr, "pchq_board_projector: no engine session for %ds (instance %s): starting one (try %d of %d), log /tmp/pchq-engine-%s.log\n", (int)(now - since), inst, tries, HEAL_MAX, inst);
+    int same = (strcmp(data, pkg) == 0);
+    snprintf(cmd, sizeof(cmd),
+             "KH_ROLE=engine KH_APP='%s' sh '%s/&.widgits/_shared-lib/kh_spawn.sh' '%s' %d pchq-engine -- sh -c "
+             "'exec env PCHQ_ENGINE_MODE=1 %s PCHQ_FOCUS_PROJECT_ROOT=\"$1\" sh \"$2\" run \"$1\" >>\"/tmp/pchq-engine-%s.log\" 2>&1' heal '%s' '%s' >/dev/null 2>&1",
+             inst, house, house, (int)getppid(), same ? "" : "PCHQ_PKG=\"$1\"", inst, data, btn);
+    if (system(cmd) != 0) fprintf(stderr, "pchq_board_projector: the engine start command failed\n");
+    rmdir(lock);                                                    /* the launcher's own pgrep guard (a running wrapper) now stops a second start */
+}
+#endif
+
 /* 2026-11-08 the book label shows the book's DISPLAY name: the `GAME | title | <name>` row of <house>/@.apps/<id>/game.pdl (Teropoly), else the folder id (which stays the identifier everywhere else). A pure data lookup, no per-game code; an id with a slash or `..` is never opened. */
 static void book_display(const char *house, const char *id, char *out, size_t cap) {
     snprintf(out, cap, "%s", id); if (!id[0] || strchr(id, '/') || strstr(id, "..")) return;
@@ -1122,6 +1184,9 @@ int main(int argc, char **argv) {
 #endif
         }
 
+#ifndef PRJ_WIN32
+        heal_engine(house, host_id, have);   /* no engine session for HEAL_AFTER_S seconds: start one (see heal_engine) */
+#endif
         char raw[PATH_MAX] = "", typing[PATH_MAX] = "", h1[PATH_MAX] = "", h2[PATH_MAX] = "";
         if (have) {
             write_window_minimized_flag(bv, renderer_says_minimized(house));
@@ -1151,6 +1216,8 @@ int main(int argc, char **argv) {
             struct stat so, sc;
             int have_o = (stat(overlay, &so) == 0 && so.st_size > 0);
             int have_c = (stat(flat2d,  &sc) == 0 && sc.st_size > 0);
+            { static char seen2d[PATH_MAX];   /* a 2D board that has shown its flat picture once keeps pointing at it while it is being replaced: never the stale 3D one in between */
+              if (have_c) snprintf(seen2d, sizeof(seen2d), "%s", flat2d); else if (!mode3d && !strcmp(seen2d, flat2d)) have_c = 1; }
             if (mode3d && have_o)       snprintf(raw, sizeof(raw), "%s", overlay);
             else if (!mode3d && have_c) snprintf(raw, sizeof(raw), "%s", flat2d);
             else if (have_o)            snprintf(raw, sizeof(raw), "%s", overlay);
@@ -1521,6 +1588,7 @@ int main(int argc, char **argv) {
             int ebar = read_pdl_opt(pdl, "entities_bar", 0);
             off = emit_entities(ui, off, house, host_app, ebar);
             off = append_entity_sprites(ui, off, house, host_app);
+            off = emit_agents(ui, off, house);
         }
 
         if (strcmp(ui, last) != 0) {

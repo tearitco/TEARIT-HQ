@@ -1,0 +1,12 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | atk | P1 | Actor1 | 0 | 5 | 5
+SPAWN | f1 | P2 | People2 | 0 | 6 | 5
+SPAWN | f2 | P2 | People2 | 0 | 4 | 5
+TURN | 1 | P1 | 0
+CAPTURE | atk | takes | f1 | 6,5
+XP | atk | 25 | capture
+CAPTURE | atk | takes | f2 | 4,5
+XP | atk | 25 | capture
+LEVEL | atk | 2
+EFFECT | atk | levelup | 50 | 43 | none | 0

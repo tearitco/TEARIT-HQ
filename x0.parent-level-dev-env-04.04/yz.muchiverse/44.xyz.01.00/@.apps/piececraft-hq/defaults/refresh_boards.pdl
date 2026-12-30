@@ -1,0 +1,9 @@
+# Boards whose untouched, stale copy of a shared config file is refreshed from the base at every launch (D300 P2, pchq_instance_init.sh). A board is added here ONLY after a live check on a new window (the base keys must not clash with that game's own keys). Rollout is one board at a time.
+BOARD | rpg-pet
+BOARD | cdda-hq
+BOARD | civ-rpgce
+BOARD | df-hq
+BOARD | game-dev-hq
+BOARD | gta-hq
+BOARD | mcl-hq
+BOARD | tcg-rpgce

@@ -1,0 +1,18 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | Lawyer_1 | P1 | People1 | 0 | 1 | 1
+SPAWN | advocate_joe | P1 | People1 | 0 | 1 | 2
+SPAWN | criminal | P2 | People2 | 0 | 5 | 1
+SPAWN | deadguy | P2 | People2 | 0 | 6 | 1
+SPAWN | clean | P2 | People2 | 0 | 7 | 1
+SPAWN | saint | P2 | People2 | 0 | 8 | 1
+SPAWN | repeat | P2 | People2 | 0 | 9 | 1
+TURN | 1 | P1
+CRIME | criminal | 60 | kill
+CRIME | criminal | 40 | sword
+CRIME | deadguy | 80 | kill
+CRIME | saint | 30 | selfdefence
+CRIME | repeat | 10 | seize
+CAPTURE | criminal | takes | deadguy | 6,1
+SEIZE | Lawyer_1 | criminal | 50 | 1
+INCOME | P1 | 1 | base | 50 | territory | 0 | total | 50

@@ -1,0 +1,76 @@
+# org.pdl - the org chart's data. Edit rows here to restyle or re-map; no C changes. Private pictures (@name) are <listener data>/sprites/name.png and are never copied into the house.
+# STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below, side (right of its parent) or side-left (several per side stand in ledger order, nearest first) | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
+STYLE | jb | @jb | - | green | below | no | founder
+STYLE | boss | @boss | - | green | below | yes | founder
+STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes | master
+STYLE | emma | @emma | - | plain | below | yes | slave
+STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
+STYLE | game-lead | dir_characters/People1/159 | - | plain | below | yes | master
+STYLE | clone | dir_characters/Actor1/091 | - | plain | below | yes | slave
+STYLE | clown | dir_characters/People2/169 | - | plain | below | yes | slave
+# Spawned clowns are MIMES: black and white only, never full colour (JB 2026-12-29). STYLE band column = "mono" triggers it.
+STYLE | mime | dir_characters/People2/169 | mono | plain | below | yes | slave
+STYLE | cubebot | ../org/cube | - | plain | below | no | slave
+STYLE | zurg | @zurg | - | plain | side | yes | master
+# Zurg's free helper: the RPG Maker skeleton
+STYLE | zurg-helper | dir_characters/Monster/144 | - | plain | below | yes | slave
+STYLE | lucky | @lucky | - | plain | below | yes | devil
+STYLE | lucky-helper | @apprentice | - | plain | below | yes | devil
+STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave
+STYLE | q0 | @q0 | - | plain | below | yes | master
+STYLE | q | @q0 | - | plain | below | no | slave
+STYLE | dbot | ../org/dbot | - | plain | below | no | slave
+# Selah's whole division is the C.I.A. - the Centroid Intelligence Agency (JB 2026-12-29: fun, clever, Tear-it co related; named for Centroid University). Motto: "Admit nothing. Confirm everything."
+# Princess Selah's team: Selah stands left of the Boss, as Luna stands right.
+STYLE | selah | dir_characters/People3/174 | - | plain | below | yes | master
+STYLE | selah-general | dir_characters/People3/177 | - | plain | below | yes | master
+STYLE | cat | dir_characters/Nature/148 | - | plain | roam | yes | ai
+# 2026-12-29 (JB): a pet employee run by a state machine; role ai = runs by itself
+STYLE | terumon | ../mypal/terumon/teru_01_red/001 | - | plain | below | yes | ai
+STYLE | terumon-yellow | ../mypal/terumon/teru_03_yellow/001 | - | plain | below | yes | ai
+STYLE | selah-orion | @orion | - | plain | below | yes | master
+STYLE | selah-lt | dir_characters/People3/177 | - | plain | below | yes | master
+STYLE | selah-soldier | dir_characters/People3/178 | - | plain | below | yes | slave
+# 2026-12-29 (JB): the game team's playtesters, their shared white and blue Q bot, and Clone's own helper
+STYLE | clonepal | @clonepal | - | plain | below | yes | slave
+STYLE | rahweh | @rahweh | - | plain | below | yes | master
+STYLE | maxine | @maxine | - | plain | below | yes | master
+STYLE | qlu | @qlu | - | plain | below | yes | slave
+# ROLE | name | picture (a tile under &.widgits/palettes/sprites, - none), drawn in the top right corner of the desk
+ROLE | ai | org/role-ai
+ROLE | master | org/role-master
+ROLE | founder | org/role-founder
+ROLE | devil | org/role-devil
+ROLE | slave | pc/ITEMS/mcl_anvils/009
+# MACHINE | prefix (a job "prefix: ..." runs on that machine; the prefix is cut from the job) | badge picture (a tile under &.widgits/palettes/sprites, - none) | short text
+MACHINE | mac | emoji/009 | MAC
+MACHINE | jb | rmmv/SF_Inside_c/211 | JB
+MACHINE | win | org/win | WIN
+# BUSYFILE | id | marker file in the listener data folder | fresh for seconds
+BUSYFILE | boss | boss_busy | 600
+BUSYFILE | luna | luna_busy | 300
+BUSYFILE | selah | selah_busy | 300
+# MAP: what a row of agents.txt (file) or agents_live.<pid>.txt (live) is. First match wins; no match = not shown. * = any, x* = starts with, a,b = either.
+# MAP | source file, live or any | name | under column | job (a leading window number is ignored) | id | label | job shown | style | parent
+MAP | any | Boss | * | * | boss | Boss | {job} | boss | jb
+MAP | any | Luna | * | * | luna | Luna | {job} | luna | boss
+MAP | any | * | lead* | * | clone-{job} | Clone | {job} | clone | game-lead
+MAP | any | * | * | game-dev,game-lead | game-lead | GAME LEAD | - | game-lead | boss
+MAP | any | Emma | luna* | * | emma-{num} | Emma | {job} | emma-white | luna
+MAP | file | * | luna* | * | {name} | {name} | {job} | emma-white | luna
+MAP | live | * | * | * | emma-{num} | {name} | {job} | emma | boss
+STYLE | secretary | ../org/ava | - | plain | below | yes | master
+STYLE | stylist | dir_characters/Actor3/112 | - | plain | below | yes | slave
+STYLE | terumon-blue | ../mypal/terumon/teru_05_blue/001 | - | plain | below | yes | ai
+STYLE | dog | ../org/dog | - | plain | roam | yes | ai
+STYLE | tech | dir_characters/Evil/138 | - | plain | below | yes | slave
+# voices from the Mac (voice_say --voice mac-NAME): Arjun mac-Rishi, Chaewon mac-Moira. Chaewon (creative, marketing, lore) is on call: run her only when such a job exists (JB 2026-12-29).
+STYLE | creative | @chaewon | - | plain | below | yes | master
+STYLE | terumon-void | ../mypal/terumon/teru_08_black/001 | - | plain | below | yes | ai
+STYLE | terumon-nil | ../mypal/terumon/teru_09_white/001 | - | plain | below | yes | ai
+STYLE | terumon-purple | ../mypal/terumon/teru_06_purple/001 | - | plain | below | yes | ai
+STYLE | eden-seed | ../mypal/terumon/teru_04_green/001 | - | green | roam | yes | ai
+STYLE | phone | @hazel | - | plain | below | yes | master
+STYLE | butler | @buckingham | - | plain | below | yes | master
+STYLE | terumon-brown | ../mypal/terumon/teru_10_brown/001 | - | plain | below | yes | ai
+STYLE | king | @greybeard | - | plain | side-left | yes | master

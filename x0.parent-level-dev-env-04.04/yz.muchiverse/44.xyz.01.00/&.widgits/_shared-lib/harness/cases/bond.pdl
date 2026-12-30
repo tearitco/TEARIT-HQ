@@ -1,0 +1,30 @@
+# bond (2026-12-29): gifts and favours build a per-pair bond; the score is derived from append-only rows.
+RESULTS | ../results/bond.txt
+CASE    | bond
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/bond_op.c | bond_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | b.bin | bond_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | ./b.bin | l.pdl | add | luna | lucky | gift | tracker
+RUN | ./b.bin | l.pdl | add | lucky | luna | returned | asks-for-improvements
+RUN | ./b.bin | l.pdl | add | lucky | luna | favor-done | list
+RUN | ./b.bin | l.pdl | score | luna | lucky
+EXPECT_OUT | lucky luna 5 3 | both-directions-add-up-to-one-pair
+RUN | ./b.bin | l.pdl | add | luna | luna | gift
+EXPECT_EXIT | 3 | NEGATIVE-no-bond-with-yourself
+RUN | ./b.bin | l.pdl | add | luna | lucky | bribe
+EXPECT_EXIT | 3 | NEGATIVE-unknown-kind-refused
+RUN | ./b.bin | l.pdl | score
+EXPECT_OUT | lucky luna 5 3 | the-refused-rows-were-not-written
+RUN | ./b.bin | m.pdl | add | luna | lucky | gift
+RUN | ./b.bin | m.pdl | feel | lucky | luna
+EXPECT_OUT | guilt_of_reciprocation 1 | an-unanswered-gift-is-owed
+RUN | ./b.bin | m.pdl | add | lucky | luna | returned
+RUN | ./b.bin | m.pdl | feel | lucky | luna
+EXPECT_OUT | sentimental_value 3 | asking-for-improvements-adds-history
+RUN | ./b.bin | m.pdl | add | lucky | luna | favor-done
+RUN | ./b.bin | m.pdl | feel | lucky | luna
+EXPECT_OUT | guilt_of_reciprocation 0 | a-favour-done-answers-the-gift
+RUN | ./b.bin | m.pdl | feel | luna | lucky
+EXPECT_OUT | sentimental_value 0 | NEGATIVE-the-giver-received-nothing
+

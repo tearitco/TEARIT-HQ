@@ -11,8 +11,9 @@
 # STALE GUARD (2026-12-23): the two programs are rebuilt when any of their sources is newer (or they are missing); a stale binary must not hide a fix.
 # house_root is derived two levels up from this file (house/&.hq-apps/cli-hq/), like the other toy launchers.
 # The renderer pid is kept in <instance>/state/renderer.pid and verified through /proc/<pid>/cmdline (no pgrep -f, no pkill -f).
-# Process registry (AGENTS.md): the renderer is registered here BEFORE it does any work (owner = this launcher's parent shell, lifetime keep-with-window via the
-# renderer's own exit); the manager is registered by the renderer's <module> launcher and each pty_op by the manager (proc_reg_op, role child).
+# Process registry (AGENTS.md): the renderer is registered here BEFORE it does any work. Owner = the WINDOW ITSELF (2026-12-28): with owner = the launching shell, which
+# exits at once, the reaper ended every new window after about a minute ("cli-hq does not open"). The window lives until it is closed or quit; the
+# manager is registered by the renderer's <module> launcher and each pty_op by the manager (proc_reg_op, role child).
 set -e
 ACTION="${1:-run}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -88,9 +89,14 @@ cp "$HERE/cli-hq.xhtpm" "$HERE/cli-hq.css" "$INST/"
 cp "$MGR" "$INST/ops/+x/cli_hq_manager.+x"
 cp "$PTY" "$INST/ops/+x/pty_op"
 LOG="$INST/state/launch.log"
-setsid nohup nice -n 10 "$BIN" "$HOUSE_ROOT" "$INST/cli-hq.xhtpm" > "$LOG" 2>&1 < /dev/null &
+# cascade: every live window shifts the next one, or two terminals open exactly on top of each other and look like one (2026-12-28)
+N=0; for d in "$INSTROOT"/*; do [ -n "$(pid_of "$d/state/renderer.pid" || true)" ] && N=$((N+1)); done
+POS=$((90 + 36 * (N % 8)))
+# argument 3 = the instance folder: the renderer places the window from <folder>/window_pos.txt (the plus-phone hook; a resizable window ignores x y arguments)
+echo "$((POS + 70)) $POS" > "$INST/window_pos.txt"   # x starts past 140 px: the desktop pushes anything left of it to 140, which hid the x step
+setsid nohup nice -n 10 "$BIN" "$HOUSE_ROOT" "$INST/cli-hq.xhtpm" "$INST" > "$LOG" 2>&1 < /dev/null &
 RP=$!
 echo "$RP" > "$INST/state/renderer.pid"
-[ -x "$REG" ] && "$REG" "$HOUSE_ROOT" register "$RP" owner "$PPID" window cli-hq cli-hq-renderer >/dev/null 2>&1 || true
+[ -x "$REG" ] && "$REG" "$HOUSE_ROOT" register "$RP" owner "$RP" window cli-hq cli-hq-renderer >/dev/null 2>&1 || true
 sleep 1
 if [ -n "$(pid_of "$INST/state/renderer.pid" || true)" ]; then echo "cli-hq $ID launched (renderer pid $RP, folder instances/$ID, log $LOG)"; else echo "cli-hq button.sh: FAILED to launch, see $LOG" >&2; cat "$LOG" >&2; exit 1; fi

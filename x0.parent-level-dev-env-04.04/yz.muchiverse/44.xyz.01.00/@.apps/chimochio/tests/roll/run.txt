@@ -1,0 +1,166 @@
+=== chim-build58 record (SECRETS-BACKLOG-V2 item 7: roll-driven transforms) ===
+=== build (scratch copies; live repo untouched) ===
++ gcc -std=gnu11 -Wall -Wextra -O2 -o bin/chim_monster_op.+x src/chim_monster_op.c
+exit=0 (no warnings)
++ gcc -std=gnu11 -Wall -Wextra -O2 -o bin/chim_play_op.+x src/chim_play_op.c
+exit=0 (pre-existing verb_start snprintf-truncation warnings only: 2)
++ gcc -std=gnu11 -Wall -Wextra -O2 -o bin/chim_ai3_op.+x src/chim_ai3_op.c
+exit=0 (no warnings)
++ gcc -std=gnu11 -Wall -Wextra -O2 -o bin/chim_auto_op.+x src/chim_auto_op.c
+exit=0 (no warnings)
++ wc -l (scratch copies, patched)
+   566 src/chim_monster_op.c
+  2381 src/chim_play_op.c
+  2520 src/chim_ai3_op.c
+   917 src/chim_auto_op.c
+  6384 total
+
+=== M: monster_op roll (fixture fx/m_roll.pdl: INIT seed=7, 2 TURN rows)
+# fixture notes: seed=7 turn_counter=2; SPAWN order u1=0 u2=1 u3=2 u4=3 u5=4
+# splitmix64 fold -> roll: idx0=533 idx1=394 idx2=634 idx3=431 idx4=262
++ ./bin/chim_monster_op.+x fx/rules_monster.pdl fx/m_roll.pdl roll u1
+EVOLVE | u1 | People1 | Actor1 | roll=533 | chance=600
+exit=0
+PASS | EVOLVE | u1 | People1 | Actor1 | roll=533 | chance=600 | exit 0
++ ./bin/chim_monster_op.+x fx/rules_monster.pdl fx/m_roll.pdl roll u2
+EVOLVE | u2 | People2 | Actor2 | roll=394 | chance=1000
+exit=0
+PASS | EVOLVE | u2 | People2 | Actor2 | roll=394 | chance=1000 | exit 0
++ ./bin/chim_monster_op.+x fx/rules_monster.pdl fx/m_roll.pdl roll u3
+NOEVOLVE | u3 | roll=634 | chance=500 | reason=roll>=
+exit=0
+PASS | NOEVOLVE | u3 | roll=634 | chance=500 | reason=roll>= | exit 0
++ ./bin/chim_monster_op.+x fx/rules_monster.pdl fx/m_roll.pdl roll u4
+NOEVOLVE | u4 | roll=431 | chance=600 | reason=xp<
+exit=0
+PASS | NOEVOLVE | u4 | roll=431 | chance=600 | reason=xp< | exit 0
++ ./bin/chim_monster_op.+x fx/rules_monster.pdl fx/m_roll.pdl roll u5
+REFUSE | NORULE
+exit=3
+PASS | REFUSE | NORULE | exit 3
++ ./bin/chim_monster_op.+x fx/rules_monster.pdl fx/m_roll.pdl roll ghost
+REFUSE | NOUNIT
+exit=3
+PASS | REFUSE | NOUNIT | exit 3
++ ./bin/chim_monster_op.+x fx/rules_bad_chance.pdl fx/m_roll.pdl roll u1
+fx/rules_bad_chance.pdl:2: bad evo chance 'chance=abc'
+exit=2
+PASS | bad evo chance 'chance=abc' | exit 2
+# legacy evolve verb unchanged (live tests/monster fixture)
++ ./bin/chim_monster_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/tests/monster/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/tests/monster/ledger_xp.pdl evolve u1
+OK | u1 evolves People1 -> Actor1 | xp=6 | cost=6
+exit=0
+PASS | OK | u1 evolves People1 -> Actor1 | xp=6 | cost=6 | exit 0
+# type verb unchanged (live tests/monster fixture)
++ ./bin/chim_monster_op.+x /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/tests/monster/rules.pdl /home/debil/Desktop/github/TEARIT-HQ/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/chimochio/tests/monster/ledger_xp.pdl type People1 People2
+TYPE | People1 | People2 | permille=2000
+exit=0
+PASS | TYPE | People1 | People2 | permille=2000 | exit 0
+
+=== P: play evolve / convert / summon-chance (appdir fx/app_play, mapdir fx/map)
+# roll for these ledgers: seed=7, 2 TURN rows, SPAWN 0 -> 533
+# (a) evolve hit -> EVOLVE row appended
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_evo.pdl evolve u1
+EVOLVED | u1 | People1 -> Actor1 | roll=533 | chance=600
+exit=0
+PASS | EVOLVED | u1 | People1 -> Actor1 | roll=533 | chance=600 | exit 0
+  appended: EVOLVE | u1 | People1 | Actor1 | roll | 533 | chance | 600
+# (b) evolve legacy row (no chance) always -> chance=1000
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_evo_legacy.pdl evolve u2
+EVOLVED | u2 | People2 -> Actor2 | roll=533 | chance=1000
+exit=0
+PASS | EVOLVED | u2 | People2 -> Actor2 | roll=533 | chance=1000 | exit 0
+# (c) evolve miss (roll) -> NOEVOLVE, nothing appended
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_evo_miss.pdl evolve u1
+NOEVOLVE | u1 | roll=533 | chance=500 | reason=roll>=
+exit=0
+PASS | NOEVOLVE | u1 | roll=533 | chance=500 | reason=roll>= | exit 0
+PASS | ledger unchanged (9 lines)
+# (d) evolve REFUSE propagates (sheet already Actor1, no rule)
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_evo.pdl evolve u1
+REFUSE | NORULE
+exit=3
+PASS | REFUSE | NORULE | exit 3
+# (e) convert hit (loyalty 5-3=2 < 3) -> EVOLVE row
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_convert.pdl convert c1
+CONVERTED | c1 | Clone -> Clown | roll=533 | chance=600 | loyalty=2
+exit=0
+PASS | CONVERTED | c1 | Clone -> Clown | roll=533 | chance=600 | loyalty=2 | exit 0
+  appended: EVOLVE | c1 | Clone | Clown | roll | 533 | chance | 600
+# (f) convert miss (loyalty 4 >= 3)
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_convert_loy.pdl convert c1
+NOEVOLVE | c1 | roll=533 | chance=600 | reason=loyalty
+exit=0
+PASS | NOEVOLVE | c1 | roll=533 | chance=600 | reason=loyalty | exit 0
+# (g) convert miss (roll 533 >= 300)
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_convert_roll.pdl convert c1
+NOEVOLVE | c1 | roll=533 | chance=300 | reason=roll
+exit=0
+PASS | NOEVOLVE | c1 | roll=533 | chance=300 | reason=roll | exit 0
+# (h) summon-chance hit (roll 533 < 600) -> normal summon path
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_summon_hit.pdl summon-chance clown_hit_3mv rainbowdash 3 2
+chim_play_op: cannot run sibling ./bin/chim_xp_op.+x
+chim_play_op: xp award skipped (summon exit 2)
+OK | clown_hit_3mv summons rainbowdash as rainbowdash at 3,2 | sheet=People4 | seat=P1
+SUMMONED | rainbowdash at 3,2
+exit=0
+PASS | SUMMONED | rainbowdash at 3,2 | exit 0
+  (xp sibling absent in scratch bin is stderr-only by design)
+# (i) summon-chance miss (533 >= 500) -> NOCHANCE
++ ./bin/chim_play_op.+x fx/app_play fx/map run/p_summon_miss.pdl summon-chance clown_miss_3mv rainbowdash 3 2
+NOCHANCE | roll=533 | need=500
+exit=0
+PASS | NOCHANCE | roll=533 | need=500 | exit 0
+# (j) malformed convert row -> exit 2
++ ./bin/chim_play_op.+x fx/app_bad fx/map run/p_convert.pdl convert c1
+fx/app_bad/rules.pdl:2: bad convert RULE row
+exit=2
+PASS | bad convert RULE row | exit 2
+# (k) malformed summon_chance row -> exit 2
++ ./bin/chim_play_op.+x fx/app_bad_summon fx/map run/p_summon_hit.pdl summon-chance clown_hit_3mv rainbowdash 3 2
+fx/app_bad_summon/rules.pdl:4: bad summon_chance RULE row
+exit=2
+PASS | bad summon_chance RULE row | exit 2
+
+=== A: ai3 ACT generation (fixture fx/ai3, mapdir fx/map, roll seed=1 turn=1 idx0=297)
++ ./bin/chim_ai3_op.+x fx/map fx/ai3/rules.pdl fx/ai3/pers.pdl evo fx/ai3/f_evo.pdl run/ai3relay bin/brain_op 1
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 13
+AI3 | P1 | evo | evolve u1 | acts=4
+exit=0
+PASS | AI3 | P1 | evo | evolve u1 | acts=4 | exit 0
+PASS | .legal has ACT evolve u1 ; evolve_value=200
++ ./bin/chim_ai3_op.+x fx/map fx/ai3/rules_miss.pdl fx/ai3/pers.pdl evo fx/ai3/f_evo_miss.pdl run/ai3relay_m bin/brain_op 1
+RELAY | KEY_PRESSED: 13
+RELAY | KEY_PRESSED: 203
+RELAY | KEY_PRESSED: 203
+RELAY | KEY_PRESSED: 203
+RELAY | KEY_PRESSED: 32
+AI3 | P1 | evo | move u1 5 2 | acts=3
+exit=0
+PASS | AI3 | P1 | evo | move u1 5 2 | acts=3 | exit 0
+PASS | no evolve ACT on miss (roll 297 >= chance 200)
+# no ACT regression: patched .legal byte-identical to the unpatched op on the 6 live ai3 fixtures (40x40 open map)
+PASS | f1_banker | .legal identical (6 lines)
+PASS | f2_diverge | .legal identical (7 lines)
+PASS | f3_heal | .legal identical (6 lines)
+PASS | f4_pass | .legal identical (2 lines)
+PASS | f7_move | .legal identical (3 lines)
+PASS | f5_notai | both write no .legal (NOTAI refusal), exit 3
+
+=== T: auto translation (ai3 evolve ACT -> play evolve verb)
++ env CHIM_ACTS_PER_TURN=3 ./bin/chim_auto_op.+x fx/app_auto fx/map run/auto_evo.pdl fx/ai3/pers.pdl bin/brain_op evo 1 1
+chim_play_op: cannot run sibling ./bin/chim_life_op.+x
+chim_play_op: life drain skipped (exit 2)
+AUTO | turn=1 | P1 | evolve u1 | EVOLVED | u1 | People1 -> Actor1 | roll=297 | chance=600
+AUTO | turn=1 | P1 | pass | TURN | 2 | P2
+AUTOSTOP | turns=1
+exit=0
+PASS | AUTO | turn=1 | P1 | evolve u1 | EVOLVED | u1 | People1 -> Actor1 | roll=297 | chance=600 | exit 0
+  ledger EVOLVE row: EVOLVE | u1 | People1 | Actor1 | roll | 297 | chance | 600
+=== SUMMARY ===
+M roll: 7 PASS (hit, legacy hit, roll miss, xp miss, NORULE, NOUNIT, bad chance) + legacy evolve/type PASS
+P play: 11 PASS (evolve hit/legacy/miss/refuse, convert hit/loyalty miss/roll miss, summon hit/miss, 2 malformed)
+A ai3: evolve hit PASS, roll miss PASS, 6/6 legacy .legal byte-identical
+T auto: evolve ACT translated to play evolve PASS
+diff counts (vs the snapshot base; play/auto use 5e0ab7d6a^ because the farm patch landed in the live tree after the copy): monster +170 -35; play +457 -0; ai3 +168 -3; auto +10 -0

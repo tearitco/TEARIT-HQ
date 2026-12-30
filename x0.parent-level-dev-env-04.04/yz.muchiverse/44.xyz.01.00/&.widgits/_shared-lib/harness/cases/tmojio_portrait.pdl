@@ -1,0 +1,45 @@
+# tmojio_portrait (2026-12-28, forks of the Tmojio page with their own sprites). tmojio_portrait_op cuts the menu portrait of every unit a page's start.txt names from its RPG Maker sheet: 48x48, transparency flattened on 0x383838, R and B swapped (the menu loader reads BGR byte order). The sheet is the authority, the PNG a projection.
+# HAND VALUES (read from the sheets with ffmpeg BEFORE the first run, independent of the op): sheet pixel at +24,+24 inside the character's front frame (opaque): Monster 0 = 34 136 152, Monster 5 = 213 221 221, Evil 6 = 249 193 157, Nature 4 = 251 220 200; the file must hold the SAME colour with R and B swapped: 152 136 34, 221 221 213, 157 193 249, 200 220 251. A transparent corner is the flat grey 56 56 56.
+RESULTS | ../results/tmojio_portrait.txt
+CASE    | build
+SCRATCH |
+RUN | mkdir | -p | $T/b/tmojio-pchq/pieces/system/maps/tmojio/p1 | $T/b/sprites | $T/b/tmojio-pchq/pieces/system/maps/tmojio/p2
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unknown-warning-option | -Wno-format-truncation | -O2 | -o | $T/por | $HOUSE/@.apps/tmojio/ops/tmojio_portrait_op.c | -lpng
+EXPECT_EXIT | 0 | op-builds-with-Werror
+WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p1/start.txt | 1 0 40 120 255 Monster 0 2 1\n2 0 40 120 255 Monster 0 2 1\n1 6 255 140 40 Monster 5 8 1\n2 6 255 140 40 Evil 6 8 1\n3 6 255 140 40 Nature 4 8 1\n
+WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/start.txt | 1 0 40 120 255 NoSuchSheet 0 2 1\n
+CASE    | writes-the-portraits
+ENV | TMOJIO_SHEET_DIR | $HOUSE/../../../#.NNEST_ASSETS/tsots-characters
+RUN | sh | -c | $T/por $T/b p1 \p grep -c WROTE
+EXPECT_OUT | 4 | four-distinct-portraits-written-the-duplicate-Monster-0-row-only-once
+RUN | sh | -c | ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$T/b/sprites/Monster_0_2_1-bgr.png"
+EXPECT_OUT | 48,48 | the-portrait-is-48x48
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Monster_0_2_1-bgr.png" -vf crop=1:1:24:24 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 152 136 34 | Monster-0-pixel-is-the-sheet-colour-with-R-and-B-swapped
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Monster_5_2_1-bgr.png" -vf crop=1:1:24:24 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 221 221 213 | Monster-5-pixel-hand-value
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Evil_6_2_1-bgr.png" -vf crop=1:1:24:24 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 157 193 249 | Evil-6-pixel-hand-value-a-second-sheet
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Nature_4_2_1-bgr.png" -vf crop=1:1:24:24 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 200 220 251 | Nature-4-pixel-hand-value-a-fairy
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Monster_0_2_1-bgr.png" -vf crop=1:1:23:5 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 165 64 193 | Monster-0-at-23-5-is-the-MIDDLE-step-(the-left-step-there-is-123-39-148)
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Evil_6_2_1-bgr.png" -vf crop=1:1:4:1 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 143 123 147 | Evil-6-at-4-1-is-the-MIDDLE-step-(the-left-step-there-is-97-81-100)
+RUN | sh | -c | ffmpeg -v error -i "$T/b/sprites/Monster_0_2_1-bgr.png" -vf crop=1:1:0:0 -f rawvideo -pix_fmt rgb24 - \p od -An -tu1 \p tr -s ' '
+EXPECT_OUT | 56 56 56 | a-transparent-corner-is-the-flat-grey
+RUN | sh | -c | $T/por $T/b p1 \p grep -c KEPT
+EXPECT_OUT | 4 | a-second-run-keeps-all-four-files
+RUN | sh | -c | $T/por $T/b p1 --force \p grep -c WROTE
+EXPECT_OUT | 4 | force-rewrites-them
+CASE    | refusals
+ENV | TMOJIO_SHEET_DIR | $HOUSE/../../../#.NNEST_ASSETS/tsots-characters
+RUN | $T/por | $T/b | p2
+EXPECT_EXIT | 3 | an-unknown-sheet-is-refused
+RUN | $T/por | $T/b | nopage
+EXPECT_EXIT | 2 | a-page-without-start.txt-is-refused
+RUN | $T/por | $T/b | ../x
+EXPECT_EXIT | 2 | an-unsafe-page-id-is-refused
+WRITE | b/tmojio-pchq/pieces/system/maps/tmojio/p2/start.txt | 1 0 40 120 255 Monster 9 2 1\n
+RUN | $T/por | $T/b | p2
+EXPECT_EXIT | 2 | a-character-above-7-is-refused

@@ -1,0 +1,27 @@
+# cli_hq_glyphs (2026-12-28): the cli-hq terminal draws block elements, braille and a few symbols WITHOUT a font (Claude Code ran in the window and showed `?` for them). HAND values (cell 12 x 18 px, font dots 2 x 2 px):
+# three quadrants 54 px each = 162; braille 8 dots x 4 px = 32, dot 1 = 4, blank = 0; a lower eighth is 12 x 2 = 24; three left eighths are 4 x 18 = 72; two quadrants = 108; the asterisk star has 19 font dots = 76; the black circle 21 dots = 84;
+# the middle dot 1 dot = 4; the chevron 7 dots = 28; a curly quote draws like the ASCII quote; an unknown code point draws like `?`; ASCII and the full block are unchanged. NEGATIVE: one planted wrong quadrant bit must fail exactly one check.
+RESULTS | ../results/cli_hq_glyphs.txt
+ENV | LC_ALL | C
+CASE | glyphs
+SCRATCH |
+MKDIR | ops
+COPY | &.hq-apps/cli-hq/ops/vt_core.c | ops/vt_core.c
+COPY | &.hq-apps/cli-hq/ops/cli_font57.inc | ops/cli_font57.inc
+COPY | &.hq-apps/cli-hq/ops/cli_hq_manager.c | ops/cli_hq_manager.c
+COPY | &.hq-apps/cli-hq/ops/glyph_test.c | ops/glyph_test.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unused-function | -O2 | -o | $T/ops/glyph_test | $T/ops/glyph_test.c
+EXPECT_EXIT | 0 | glyph-test-compiles-with-Werror
+RUN | $T/ops/glyph_test
+EXPECT_EXIT | 0 | every-glyph-check-passes
+EXPECT_OUT | PASS quadrants UL+UR+LL (U+259B) got=162 want=162 | three-quadrants-162-px
+EXPECT_OUT | PASS braille all dots (U+28FF) got=32 want=32 | braille-8-dots-32-px
+EXPECT_OUT | PASS braille blank (U+2800) got=0 want=0 | braille-blank-draws-nothing
+EXPECT_OUT | PASS lower eighth (U+2581) got=24 want=24 | lower-eighth-24-px
+EXPECT_OUT | PASS left three eighths (U+258D) got=72 want=72 | left-three-eighths-72-px
+EXPECT_OUT | PASS asterisk star (U+273B) got=76 want=76 | star-76-px
+EXPECT_OUT | PASS right curly quote equals ASCII quote | curly-quote-like-ascii-quote
+EXPECT_OUT | PASS unknown code point equals ? | unknown-is-question-mark
+EXPECT_OUT | RESULT OK | all-checks-ok
+RUN | sh | -c | mkdir -p mut && cp ops/vt_core.c ops/cli_font57.inc ops/glyph_test.c mut/ && sed 's/case 0x259b: return 7;/case 0x259b: return 3;/' ops/cli_hq_manager.c > mut/cli_hq_manager.c && gcc -std=gnu11 -O2 -Wno-unused-function -o mut/t mut/glyph_test.c && ./mut/t \p grep -c '^FAIL'
+EXPECT_OUT | 1 | NEGATIVE-a-planted-wrong-quadrant-bit-fails-exactly-one-check

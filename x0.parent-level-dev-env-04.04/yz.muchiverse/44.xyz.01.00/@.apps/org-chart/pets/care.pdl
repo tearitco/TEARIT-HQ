@@ -1,0 +1,19 @@
+# care.pdl - a pet employee's needs and its keeper's state machine. Data only: change rows, not C.
+# Stages come from @.apps/0_the_title_screen/terumon.pdl (STAGE rows).
+RULE | hunger_per_step | 9
+RULE | waste_per_step | 6
+RULE | feed_drop | 40
+RULE | clean_drop | 100
+RULE | train_xp | 10
+# XP for a taught task whose harness test passes (terumon_lesson_op do)
+RULE | task_xp | 25
+# the most: a script the pet composted from a paid chore ran again (at most once an hour per script, the pet loop checks)
+RULE | reuse_xp | 60
+RULE | train_hunger | 3
+RULE | neglect_at | 100
+RULE | xp_per_level | 60
+RULE | max_rows | 400
+# Keeper's policy, read top down, first match wins: WHEN | need | at least | action. LT Ember may tune these: that is the game.
+WHEN | waste | 50 | clean
+WHEN | hunger | 55 | feed
+ELSE | train

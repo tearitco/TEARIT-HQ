@@ -1,0 +1,57 @@
+# wire_lint (2026-12-28): the guard against connections lost in a merge. Owner: "hardene things like that so they dont drift". HAND: the scratch merge takes one side's old file whole (`-s ours`), as fb99e7b3e did, so helper_new is lost and helper_kept is not.
+RESULTS | ../results/wire_lint.txt
+ENV | LC_ALL | C
+CASE | live
+SCRATCH |
+RUN | gcc | -std=c11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/wl | $HOUSE/&.widgits/_shared-lib/ops/wire_lint.c
+EXPECT_EXIT | 0 | compiles-with-Werror
+RUN | $T/wl | check | $HOUSE | $HOUSE/&.widgits/_shared-lib/wires.pdl
+EXPECT_EXIT | 0 | every-connection-in-the-house-holds
+EXPECT_OUT | failed=0 | none-failed
+WRITE | a.c | call_me(1);\nold_way();\n
+WRITE | good.pdl | WIRE \p g \p a.c \p must \p call_me(1); \p why\n
+WRITE | lost.pdl | WIRE \p l \p a.c \p must \p call_you(1); \p why\n
+WRITE | back.pdl | WIRE \p b \p a.c \p never \p old_way(); \p why\n
+WRITE | gone.pdl | WIRE \p m \p none.c \p never \p x \p why\n
+WRITE | short.pdl | WIRE \p s \p a.c \p must\n
+WRITE | empty.pdl | # no rows\n
+RUN | $T/wl | check | $T | $T/good.pdl
+EXPECT_EXIT | 0 | a-kept-connection-passes
+RUN | $T/wl | check | $T | $T/lost.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-lost-connection-fails
+RUN | $T/wl | check | $T | $T/back.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-banned-one-that-came-back-fails
+RUN | $T/wl | check | $T | $T/gone.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-missing-file-fails-even-for-never
+RUN | $T/wl | check | $T | $T/short.pdl
+EXPECT_EXIT | 3 | NEGATIVE-a-short-row-fails
+RUN | $T/wl | check | $T | $T/empty.pdl
+EXPECT_EXIT | 2 | NEGATIVE-an-empty-list-is-not-a-pass
+CASE | merge
+SCRATCH |
+RUN | gcc | -std=c11 | -O2 | -o | $T/wl | $HOUSE/&.widgits/_shared-lib/ops/wire_lint.c
+MKDIR | r
+RUN | git | -C | $T/r | init | -q | -b | one
+RUN | git | -C | $T/r | config | user.email | t@example.invalid
+RUN | git | -C | $T/r | config | user.name | t
+WRITE | r/x.c | int helper_kept(void) {\n    return 1;\n}\n
+RUN | git | -C | $T/r | add | x.c
+RUN | git | -C | $T/r | commit | -q | -m | base
+RUN | git | -C | $T/r | checkout | -q | -b | two
+WRITE | r/x.c | int helper_kept(void) {\n    return 1;\n}\nstatic int helper_new(int a) {\n    return a;\n}\n
+RUN | git | -C | $T/r | commit | -q | -a | -m | fix
+RUN | git | -C | $T/r | checkout | -q | one
+WRITE | r/y.c | int other_side(void) {\n    return 2;\n}\n
+RUN | git | -C | $T/r | add | y.c
+RUN | git | -C | $T/r | commit | -q | -m | other
+RUN | git | -C | $T/r | merge | -q | -s | ours | -m | bad | two
+RUN | $T/wl | merge | $T/r | HEAD
+EXPECT_EXIT | 3 | HAND-a-merge-that-dropped-the-fix-is-caught
+EXPECT_OUT | LOST helper_new (parent 2) from x.c | HAND-it-names-the-function
+EXPECT_OUT | lost=1 gone_files=0 | NEGATIVE-the-kept-function-is-not-reported
+RUN | git | -C | $T/r | checkout | -q | HEAD^1
+RUN | git | -C | $T/r | merge | -q | --no-ff | -m | good | two
+RUN | $T/wl | merge | $T/r | HEAD
+EXPECT_EXIT | 0 | a-clean-merge-passes
+RUN | $T/wl | merge | $T/r | HEAD^1
+EXPECT_EXIT | 2 | NEGATIVE-a-plain-commit-is-refused

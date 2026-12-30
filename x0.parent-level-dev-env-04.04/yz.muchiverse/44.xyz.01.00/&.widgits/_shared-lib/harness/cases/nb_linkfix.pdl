@@ -1,0 +1,104 @@
+# nb_linkfix (2026-12-29): page-controlled text (URL, label, video URL) must never become a command in the network browser.
+# The real functions are cut from the sources; BEFORE = commit 035bec146 (markers appear), AFTER = the tree (no markers). Harmless payloads: touch M<n> in the scratch.
+RESULTS | ../results/nb_linkfix.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+COPY | &.widgits/_shared-lib/harness/ops/nb_linkfix_cut_op.c | cut.c
+COPY | &.widgits/_shared-lib/harness/ops/nb_linkfix_judge.c | judge.c
+RUN | cc | -O1 | -w | -o | cut | cut.c
+EXPECT_EXIT | 0 | cut-op-builds
+MKDIR | old
+MKDIR | new
+RUN | sh | -c | cd "$HOUSE"; for f in network_browser_manager.c ops/nb_video_play.c ops/nb_video_player.c; do git show "035bec146:./&.hq-apps/network/$f" > "$T/old/$(basename $f)" \p\p exit 1; done
+EXPECT_EXIT | 0 | the-unfixed-sources-come-from-the-pinned-commit
+COPY | &.hq-apps/network/network_browser_manager.c | new/network_browser_manager.c
+COPY | &.hq-apps/network/ops/nb_video_play.c | new/nb_video_play.c
+COPY | &.hq-apps/network/ops/nb_video_player.c | new/nb_video_player.c
+COPY | _.monads/_.livedesk-taskbar/ops/khtpm_core_render.c | render.c
+# the judge copies this dispatch line; fail here if the renderer changes it
+RUN | grep | -c | -F | snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", action, g_package_dir, g_house_root); | render.c
+EXPECT_EXIT | 0 | renderer-still-runs-action-through-sh-in-this-shape
+RUN | ./cut | render.c | r_chtpm.inc | skip_ws | parse_attr_value | decode_entities | kh_sv_emit | kh_substitute_vars
+EXPECT_EXIT | 0 | renderer-attr-functions-cut
+RUN | ./cut | render.c | r_ui.inc | kh_load_vars
+EXPECT_EXIT | 0 | renderer-var-loader-cut
+RUN | ./cut | old/network_browser_manager.c | old/m.inc | #NB_SPRITE_LAB_MAX | xml_escape | shell_escape_squote | ?chtpm_action | html_decode_entities | collapse_ws | fill_sprite_shortlab | write_chtpm_projection
+EXPECT_EXIT | 0 | old-manager-functions-cut
+RUN | ./cut | old/network_browser_manager.c | old/u.inc | shell_escape_squote
+RUN | ./cut | old/nb_video_play.c | old/play.inc | resolve_url
+EXPECT_EXIT | 0 | old-video-play-cut
+RUN | ./cut | old/nb_video_player.c | old/player.inc | ?run_cmd | ensure_frames
+EXPECT_EXIT | 0 | old-video-player-cut
+RUN | cc | -O1 | -w | -DPART_CHTPM | -DCUT="old/m.inc" | -DRCUT="r_chtpm.inc" | -I. | -o | old/j_chtpm | judge.c
+EXPECT_EXIT | 0 | old-chtpm-judge-builds
+RUN | cc | -O1 | -w | -DPART_UI | -DCUT="old/u.inc" | -DRCUT="r_ui.inc" | -I. | -o | old/j_ui | judge.c
+EXPECT_EXIT | 0 | old-ui-judge-builds
+RUN | cc | -O1 | -w | -DPART_PLAY | -DCUT="old/play.inc" | -I. | -o | old/j_play | judge.c
+EXPECT_EXIT | 0 | old-play-judge-builds
+RUN | cc | -O1 | -w | -DPART_PLAYER | -DCUT="old/player.inc" | -I. | -o | old/j_player | judge.c
+EXPECT_EXIT | 0 | old-player-judge-builds
+MKDIR | old/run_chtpm
+RUN | sh | -c | cd "$T/old/run_chtpm" && ../j_chtpm
+EXPECT_EXIT | 0 | old-chtpm-judge-ran
+MKDIR | old/run_ui
+RUN | sh | -c | cd "$T/old/run_ui" && ../j_ui
+EXPECT_EXIT | 0 | old-ui-judge-ran
+MKDIR | old/run_play
+RUN | sh | -c | cd "$T/old/run_play" && ../j_play
+EXPECT_EXIT | 0 | old-play-judge-ran
+MKDIR | old/run_player
+RUN | sh | -c | cd "$T/old/run_player" && ../j_player
+EXPECT_EXIT | 0 | old-player-judge-ran
+RUN | ./cut | new/network_browser_manager.c | new/m.inc | #NB_SPRITE_LAB_MAX | xml_escape | shell_escape_squote | ?chtpm_action | html_decode_entities | collapse_ws | fill_sprite_shortlab | write_chtpm_projection
+EXPECT_EXIT | 0 | new-manager-functions-cut
+RUN | ./cut | new/network_browser_manager.c | new/u.inc | shell_escape_squote
+RUN | ./cut | new/nb_video_play.c | new/play.inc | resolve_url
+EXPECT_EXIT | 0 | new-video-play-cut
+RUN | ./cut | new/nb_video_player.c | new/player.inc | ?run_cmd | ensure_frames
+EXPECT_EXIT | 0 | new-video-player-cut
+RUN | cc | -O1 | -w | -DPART_CHTPM | -DCUT="new/m.inc" | -DRCUT="r_chtpm.inc" | -I. | -o | new/j_chtpm | judge.c
+EXPECT_EXIT | 0 | new-chtpm-judge-builds
+RUN | cc | -O1 | -w | -DPART_UI | -DCUT="new/u.inc" | -DRCUT="r_ui.inc" | -I. | -o | new/j_ui | judge.c
+EXPECT_EXIT | 0 | new-ui-judge-builds
+RUN | cc | -O1 | -w | -DPART_PLAY | -DCUT="new/play.inc" | -I. | -o | new/j_play | judge.c
+EXPECT_EXIT | 0 | new-play-judge-builds
+RUN | cc | -O1 | -w | -DPART_PLAYER | -DCUT="new/player.inc" | -I. | -o | new/j_player | judge.c
+EXPECT_EXIT | 0 | new-player-judge-builds
+MKDIR | new/run_chtpm
+RUN | sh | -c | cd "$T/new/run_chtpm" && ../j_chtpm
+EXPECT_EXIT | 0 | new-chtpm-judge-ran
+MKDIR | new/run_ui
+RUN | sh | -c | cd "$T/new/run_ui" && ../j_ui
+EXPECT_EXIT | 0 | new-ui-judge-ran
+MKDIR | new/run_play
+RUN | sh | -c | cd "$T/new/run_play" && ../j_play
+EXPECT_EXIT | 0 | new-play-judge-ran
+MKDIR | new/run_player
+RUN | sh | -c | cd "$T/new/run_player" && ../j_player
+EXPECT_EXIT | 0 | new-player-judge-ran
+CASE | BEFORE-page-text-runs-commands
+EXPECT_EXISTS | old/run_chtpm/M1 | link-url-quote-adds-onclick
+EXPECT_EXISTS | old/run_chtpm/M2 | dollar-brace-in-link-needs-no-double-quote
+EXPECT_EXISTS | old/run_chtpm/M3 | bookmark-url
+EXPECT_EXISTS | old/run_chtpm/M4 | history-url
+EXPECT_EXISTS | old/run_chtpm/M5 | image-link-url
+EXPECT_EXISTS | old/run_chtpm/M6 | video-item-url
+EXPECT_EXISTS | old/run_ui/M7 | newline-adds-a-ui-action
+EXPECT_EXISTS | old/run_play/M8 | youtube-video-url-popen
+EXPECT_EXISTS | old/run_player/M9 | ffmpeg-video-url-system
+CASE | AFTER-no-marker
+EXPECT_NOFILE | new/run_chtpm/M1 | link-url-quote
+EXPECT_NOFILE | new/run_chtpm/M2 | dollar-brace
+EXPECT_NOFILE | new/run_chtpm/M3 | bookmark-url
+EXPECT_NOFILE | new/run_chtpm/M4 | history-url
+EXPECT_NOFILE | new/run_chtpm/M5 | image-link-url
+EXPECT_NOFILE | new/run_chtpm/M6 | video-item-url
+EXPECT_NOFILE | new/run_ui/M7 | newline
+EXPECT_NOFILE | new/run_play/M8 | youtube-video-url
+EXPECT_NOFILE | new/run_player/M9 | ffmpeg-video-url
+CASE | AFTER-the-url-still-arrives
+EXPECT_HAS | new/run_chtpm/got.txt | nb_write_go.sh:http://ok/it's?a=1&b=$HOME&c=`id`&d=${x}<y>\\z | awkward-link-url-byte-for-byte
+EXPECT_HAS | new/run_play/got.txt | yt_resolve.+x:https://youtube.com/x'; touch M8; # | resolver-gets-the-whole-url-as-one-argument
+EXPECT_HAS | new/run_player/got.txt | ffmpeg:x:'; touch M9; #://v.mp4 | ffmpeg-gets-the-whole-url-as-one-argument
+CLEAN |

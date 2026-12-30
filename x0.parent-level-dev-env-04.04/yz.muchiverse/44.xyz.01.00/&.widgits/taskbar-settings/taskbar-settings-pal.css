@@ -56,3 +56,6 @@
 .skin-pick.tone-dark  { color: #ffffff; }
 .ring-bg { border: 3px solid #22c55e; }   /* after .skin-pick so the selected skin keeps its ring */
 .info-long { width: 640px; }
+
+/* the per-voice Mute / Unmute button: wide enough for its word */
+.mute-btn { width: 130ui; }

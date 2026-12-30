@@ -1,0 +1,106 @@
+# video_player (2026-12-29, JB: "maxines video shouldn't be silent. i dont understand how to play video in video player, and video looks blurry"): the REAL video-player-hq manager, headless, on a generated clip (1000 Hz tone, 12 s).
+# Proves: it opens PAUSED at 0:00; the decoded frame is EXACTLY the window's picture box (no stretching); Play puts the tone on the sound server and the clock runs; Pause stops the sound child; paused it uses no CPU; seek and end; a silent file says so;
+# a hard kill leaves no decoder behind; and the editor's WATCH hands its file to the player. Sound goes to a throw-away null sink, so nothing is heard. Needs a PulseAudio server and ffmpeg. No window: the picture on screen is judged by a screenshot, not here.
+# The old player fails: it started playing on "add", decoded at 1100x618 whatever the window was, and published no state.
+RESULTS | ../results/video_player.txt
+ENV | LC_ALL | C
+
+CASE    | setup
+SCRATCH |
+MKDIR | pkg
+MKDIR | hs/&.hq-apps/video-player-hq
+RUN | /usr/bin/gcc | -std=gnu11 | -O2 | -w | -o | $T/mgr | $HOUSE/&.hq-apps/video-player-hq/ops/video_player_manager.c | -lpulse-simple | -lpulse | -lm
+EXPECT_EXIT | 0 | player-manager-compiles
+RUN | /usr/bin/gcc | -std=gnu11 | -O2 | -w | -o | $T/op | $HOUSE/&.hq-apps/video-player-hq/ops/video_player_op.c
+RUN | /usr/bin/gcc | -std=gnu11 | -O2 | -w | -o | $T/probe | $HOUSE/&.widgits/_shared-lib/ops/audio_probe.c | -lm
+EXPECT_EXIT | 0 | audio-probe-compiles
+RUN | /usr/bin/ffmpeg | -nostdin | -loglevel | error | -f | lavfi | -i | testsrc2=s=1280x720:r=10:d=12 | -f | lavfi | -i | sine=frequency=1000:sample_rate=48000:duration=12 | -shortest | -pix_fmt | yuv420p | $T/tone.mp4
+EXPECT_EXIT | 0 | clip-with-sound-made
+RUN | /usr/bin/ffmpeg | -nostdin | -loglevel | error | -f | lavfi | -i | testsrc2=s=640x360:r=10:d=3 | -pix_fmt | yuv420p | $T/mute.mp4
+RUN | /usr/bin/pactl | load-module | module-null-sink | sink_name=kh_vp_case
+EXPECT_EXIT | 0 | throw-away-sound-device
+CAPTURE | MOD
+ENV | PULSE_SINK | kh_vp_case
+WRITE | pkg/canvas_view.txt | 1280 720\n
+WRITE | pkg/open.txt | $T/tone.mp4\n
+
+CASE    | opens-paused-and-sharp
+SPAWN | M | $T/mgr | $HOUSE | $T/pkg
+WAIT_HAS | pkg/video_player_ui.txt | state=paused | 8000 | OPENS-PAUSED
+SLEEP | 2000
+EXPECT_HAS | pkg/video_player_ui.txt | state=paused | and-STAYS-paused
+EXPECT_HAS | pkg/video_player_ui.txt | time=0:00 / 0:12 | at-the-beginning
+EXPECT_HAS | pkg/video_player_ui.txt | Press Play (or space) to watch. | the-line-that-says-what-to-do
+RUN | /bin/sed | -n | s/^canvas_raw=//p | $T/pkg/video_player_ui.txt
+CAPTURE | RAW
+RUN | /usr/bin/stat | -c | %s | $RAW
+CAPTURE | BYTES
+EXPECT_EQ | $BYTES | 3686400 | THE-FRAME-IS-EXACTLY-THE-1280x720-BOX
+RUN | /usr/bin/awk | {print $14+$15} | /proc/$M/stat
+CAPTURE | C0
+SLEEP | 3000
+RUN | /usr/bin/awk | {print $14+$15} | /proc/$M/stat
+CAPTURE | C1
+CALC | DC | $C1 | - | $C0
+EXPECT_LE | $DC | 1 | PAUSED-costs-no-CPU-ticks-in-3-s
+
+CASE    | play-has-sound
+SPAWN | R | /usr/bin/parecord | -d | kh_vp_case.monitor | --file-format=wav | $T/rec.wav
+SLEEP | 500
+RUN | $T/op | $T/pkg | toggle
+WAIT_HAS | pkg/video_player_ui.txt | time=0:03 / 0:12 | 12000 | THE-CLOCK-RUNS
+RUN | /bin/sh | -c | pgrep -f "$0" \p wc -l | tone[.]mp4.*s16le
+EXPECT_OUT | 1 | the-sound-child-is-running
+RUN | $T/op | $T/pkg | toggle
+WAIT_HAS | pkg/video_player_ui.txt | state=paused | 3000 | PAUSE
+SLEEP | 800
+RUN | /bin/sh | -c | pgrep -f "$0" \p wc -l | tone[.]mp4.*s16le
+EXPECT_OUT | 0 | PAUSE-STOPS-THE-SOUND
+RUN | /bin/kill | -INT | $R
+SLEEP | 800
+RUN | $T/probe | $T/rec.wav | 1500
+RUN | /bin/sh | -c | "$0" "$1" 1500 \p sed -n "s/^dominant_hz=\\([0-9]*\\).*/\\1/p" | $T/probe | $T/rec.wav
+CAPTURE | HZ
+EXPECT_GE | $HZ | 990 | THE-TONE-OF-THE-FILE-REACHED-THE-SOUND-SERVER
+EXPECT_LE | $HZ | 1010 | and-it-is-that-tone
+
+CASE    | seek-restart-end
+RUN | $T/op | $T/pkg | seek | 0.5
+WAIT_HAS | pkg/video_player_ui.txt | time=0:06 / 0:12 | 4000 | a-click-half-way-along-the-bar-goes-to-0:06
+RUN | $T/op | $T/pkg | restart
+WAIT_HAS | pkg/video_player_ui.txt | time=0:01 / 0:12 | 8000 | RESTART-plays-from-the-beginning
+RUN | $T/op | $T/pkg | seek | 0.9
+WAIT_HAS | pkg/video_player_ui.txt | state=finished | 8000 | stops-at-the-end
+EXPECT_HAS | pkg/video_player_ui.txt | play_label=PLAY AGAIN | the-button-says-play-again
+
+CASE    | silent-file-says-so
+RUN | $T/op | $T/pkg | open | $T/mute.mp4
+WAIT_HAS | pkg/video_player_ui.txt | no sound track | 4000 | a-file-without-sound-is-named
+
+CASE    | hard-kill-leaves-nothing
+RUN | $T/op | $T/pkg | open | $T/tone.mp4
+SLEEP | 1500
+RUN | $T/op | $T/pkg | play
+WAIT_HAS | pkg/video_player_ui.txt | state=playing | 4000 | playing-again
+SLEEP | 2500
+RUN | /bin/kill | -9 | $M
+SLEEP | 2000
+RUN | /bin/sh | -c | pgrep -af "$0" \p grep -v pgrep \p cut -c1-160; true | [f]fmpeg .*$T/tone
+EXPECT_OUT_IS |  | NO-decoder-or-sound-process-left
+
+CASE    | editor-watch
+MKDIR | ed/state
+MKDIR | hs/shared
+WRITE | ed/state/open.txt | $T/tone.mp4\n
+WRITE | hs/&.hq-apps/video-player-hq/open_video_player_hq.sh | echo "$1" > "$(dirname "$0")/opened.txt"\n
+RUN | /usr/bin/gcc | -std=gnu11 | -O2 | -w | -o | $T/edmgr | $HOUSE/@.apps/media-vid-hq/ops/media_vid_hq_manager.c
+EXPECT_EXIT | 0 | editor-compiles
+SPAWN | E | $T/edmgr | $T/hs | $T/ed
+SLEEP | 2500
+WRITE | ed/state/media_vid_hq_action.txt | seq=1\ncmd=WATCH\n
+WAIT_HAS | hs/&.hq-apps/video-player-hq/opened.txt | tone.mp4 | 4000 | WATCH-hands-the-file-to-the-player
+EXPECT_HAS | $HOUSE/@.apps/media-vid-hq/media-vid-hq.xhtpm | WATCH with sound | the-editor-shows-the-button
+
+CASE    | done
+RUN | /usr/bin/pactl | unload-module | $MOD
+CLEAN |

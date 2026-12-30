@@ -1,0 +1,12 @@
+# scratch rules for chim-build58 play fixtures (TO-TEST; live rules untouched)
+# evo / convert / summon_chance rows (SECRETS-BACKLOG-V2 item 7 forms)
+RULE | evo | People1 | Actor1 | 6 | chance=600
+RULE | evo | People3 | Actor3 | 6 | chance=500
+RULE | evo | People2 | Actor2 | 6
+RULE | convert | Clone | Clown | loyalty_below=3 | chance=600
+RULE | convert | Clone2 | Clown | loyalty_below=3 | chance=300
+RULE | loyalty_start | all | 5
+RULE | summon | rainbowdash | sheet=People4 | char=0 | kind=fly | home=9,9
+RULE | summon_duration | 0
+RULE | summon_chance | clown_hit | rainbowdash | 600
+RULE | summon_chance | clown_miss | rainbowdash | 500

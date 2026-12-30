@@ -1,0 +1,32 @@
+# speakers.pdl: the house speakers by name (voice_say --voice <name>). SPEAKER | name | voice | percent lower in pitch | soft or plain
+# The owner chose both by ear on 2026-12-28. `opus-first` is his earlier favourite, kept on purpose: do not delete it.
+SPEAKER | opus | en-US-GuyNeural | 14 | soft
+# opus = everyday talk, opus-serious = a problem, a warning or a big decision (his idea)
+SPEAKER | opus-serious | en-US-GuyNeural | 25 | soft
+# sonnet = Emma, French since 2026-12-28 16:57 (he picked number one of three by ear); sonnet-nora is her voice before that
+SPEAKER | sonnet-french | emma-french | 0 | soft
+# 2026-12-28 (JB, spoken): the Emmas speak with an English accent; the clown French; game lead and clone each their own male voice
+SPEAKER | sonnet | en-GB-MaisieNeural | 0 | soft
+SPEAKER | emma | en-GB-MaisieNeural | 0 | soft
+SPEAKER | clown | emma-french | 6 | soft
+SPEAKER | game-lead | en-US-EricNeural | 0 | soft
+SPEAKER | clone | en-GB-RyanNeural | 0 | soft
+SPEAKER | sonnet-nora | huum-nora | 0 | soft
+SPEAKER | opus-first | en-US-GuyNeural | 0 | plain
+SPEAKER | sonnet-first | mac-Samantha | 0 | plain
+# 2026-12-28 (JB, spoken): Selah takes the voice Luna had; Luna gets an Asian voice (chosen by the Boss). luna-first is the old Luna line, kept
+SPEAKER | selah | en-US-AnaNeural | 0 | soft
+SPEAKER | luna | ja-JP-NanamiNeural-en | 0 | soft
+SPEAKER | luna-first | en-US-AnaNeural | 0 | soft
+# zurg (2026-12-28, JB spoken: a voice that sounds both robotic and alien). The sound is the FX row "zurg-alien" of pet-trainer/voices.pdl
+SPEAKER | zurg | zurg-alien | 0 | plain
+SPEAKER | zurg-deep | zurg-deep | 0 | plain
+SPEAKER | zurg-high | zurg-high | 0 | plain
+SPEAKER | zurg-clear | zurg-clear | 0 | plain
+SPEAKER | maxine | maxine-kid | 0 | plain
+SPEAKER | rahweh | rahweh-kid | 0 | plain
+SPEAKER | lucky | lucky-voice | 0 | plain
+SPEAKER | duckling | duckling-voice | 0 | plain
+SPEAKER | hazel | hazel-voice | 0 | soft
+SPEAKER | buckingham | en-GB-RyanNeural | 0 | soft
+SPEAKER | greybeard | greybeard-voice | 0 | soft

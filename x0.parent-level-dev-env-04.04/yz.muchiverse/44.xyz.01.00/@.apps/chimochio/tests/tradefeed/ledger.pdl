@@ -1,0 +1,7 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | human | Bob
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P2 | People2 | 1 | 7 | 5
+INCOME | P1 | 1 | base | 10 | territory | 0 | total | 10
+INCOME | P2 | 1 | base | 7 | territory | 0 | total | 7
+TURN | 1 | P1

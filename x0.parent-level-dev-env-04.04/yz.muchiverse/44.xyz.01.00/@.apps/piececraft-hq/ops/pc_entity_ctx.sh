@@ -194,6 +194,53 @@ case "$KIND" in
     *)             HEADER="$KIND: ${ID:-?}";          VERBS="INSPECT EXIT" ;;
 esac
 
+# CHIMOCHIO (2026-12-15): a desk carrying chimochio_ctx.pdl gets chim rows
+# instead of the generic mapev verbs. Direct-action rows (ACT precedent):
+# the clicked cell names the unit via chim_unit_at_op over the chim ledger;
+# the xelector cell (xelector_01/state.txt) is the move/capture target cell.
+# Desk resolution tries candidate roots in order: selev spawns this script
+# with ROOT=piececraft-hq (whose world_01 state is its own default desk),
+# while the board being viewed may be another package (rpg-edit-hq-pchq);
+# the first candidate whose desk carries chimochio_ctx.pdl wins.
+CHIMUNIT=""; CHIMTGT=""; CHIMSEAT=""; CHIMSELX=0; CHIMSELY=0; CHIMDIR=""; CHIMMAP=""; CHIMLED=""
+if [ "$KIND" = mapev ]; then
+    for _ROOT in "$ROOT" "$HOUSE/@.apps/rpg-edit-hq/rpg-edit-hq-pchq"; do
+        _W="$_ROOT/pieces/world_01/state.txt"; [ -f "$_W" ] || continue
+        _MAP=$(sed -n 's/^map_id=//p' "$_W" 2>/dev/null | head -1)
+        _DESK=$(sed -n 's/^desk_id=//p' "$_W" 2>/dev/null | head -1)
+        [ -n "${_MAP:-}" ] && [ -n "${_DESK:-}" ] || continue
+        _BOOK=$("$HOUSE/&.widgits/_shared-lib/ops/+x/book_path_op.+x" "$_ROOT" "$HOUSE" "$_MAP" 2>/dev/null)
+        [ -n "${_BOOK:-}" ] || continue
+        _MDIR="$_BOOK/$_DESK"
+        [ -f "$_MDIR/chimochio_ctx.pdl" ] || continue
+        CHIMDIR="$HOUSE/@.apps/chimochio"; CHIMMAP="$_MDIR"; CHIMLED="$CHIMDIR/state/ledger.pdl"
+        if [ -x "$CHIMDIR/ops/+x/chim_unit_at_op.+x" ] && [ -f "$CHIMLED" ]; then
+            CHIMUNIT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" unit "$SX" "$SY" 2>/dev/null)
+            case "$CHIMUNIT" in REFUSE*|"") CHIMUNIT="";; esac
+            CHIMSEAT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" seat "$SX" "$SY" 2>/dev/null)
+            case "$CHIMSEAT" in REFUSE*|"") CHIMSEAT="P1";; esac
+        fi
+        CHIMSELX=$(sed -n 's/^pos_x=//p' "$_ROOT/pieces/xelector_01/state.txt" 2>/dev/null | head -1)
+        CHIMSELY=$(sed -n 's/^pos_y=//p' "$_ROOT/pieces/xelector_01/state.txt" 2>/dev/null | head -1)
+        : "${CHIMSELX:=0}"; : "${CHIMSELY:=0}"
+        if [ -n "$CHIMUNIT" ]; then
+            CHIMTGT=$("$CHIMDIR/ops/+x/chim_unit_at_op.+x" "$CHIMLED" unit "$CHIMSELX" "$CHIMSELY" 2>/dev/null)
+            case "$CHIMTGT" in REFUSE*|"") CHIMTGT="";; esac
+        fi
+        HEADER="chimochio: ${CHIMUNIT:-event $ID} @ $SX,$SY"
+        VERBS="INSPECT MOVEHERE CAPTURE CAPTURE2 SKILL TRADE EXIT"
+        # dock off to the side of the centred board (owner 2026-12-15: taste)
+        : "${CTX_AT_X:=950}"; : "${CTX_AT_Y:=150}"
+        # in-board overlay: honour the ctx_dir this board recorded at launch
+        # (open_pchq_board.sh) so the popup publishes into ITS window.
+        if [ -f "$_ROOT/pieces/system/ctx_dir.txt" ]; then
+            CTXDIR=$(cat "$_ROOT/pieces/system/ctx_dir.txt" 2>/dev/null)
+            [ -n "${CTXDIR:-}" ] && [ ! -f "$CTXDIR/state/ctx_overlay.on" ] && CTXDIR=""
+        fi
+        break
+    done
+fi
+
 PKG="$ROOT/pieces/display/ctx_menu"
 mkdir -p "$PKG"
 INBOX="$ROOT/pieces/system/widget_cmds/inbox.txt"
@@ -223,6 +270,9 @@ label_for() {
         # real, deliberate `void` stub house-wide - no pal actually
         # implements a real Stop yet, this matches that exactly).
         ACT) echo "Act" ;; STOP) echo "Stop" ;;
+        MOVEHERE) echo "Move here..." ;; CAPTURE) echo "Capture" ;;
+        CAPTURE2) echo "Capture (validate)" ;; SKILL) echo "Skill: bolt at cursor" ;;
+        TRADE) echo "Trade: holdings" ;;
         *) echo "$1" ;;
     esac
 }
@@ -237,6 +287,35 @@ label_for() {
     printf '  <page name="main">\n'
     printf '    <text label="%s" />\n' "$HEADER"
     [ -n "$NOTE" ] && printf '    <text label="%s" />\n' "$NOTE"
+    # CHIMOCHIO sprite header (2026-12-15): the clicked unit's own sprite,
+    # resolved from the desk events.txt row at (SX,SY) to the app sprites dir.
+    if [ "$KIND" = mapev ] && [ -n "${CHIMUNIT:-}" ] && [ -n "${CHIMMAP:-}" ]; then
+        _ROW=$(awk -v x="$SX" -v y="$SY" '$1==x && $2==y {printf "%s %s %s %s %s", $6, $7, $8, $9, $5; exit}' "$CHIMMAP/events.txt" 2>/dev/null)
+        _SHEET=${_ROW%% *}; _REST=${_ROW#* }; _CHAR=${_REST%% *}
+        _SP=$(printf '%s %s %s %s' $_ROW | awk '{printf "%s_%s_%s_%s", $1, $2, $3, $4}')
+        # Face first (RMMV portrait, 144x144 crop of img/faces/<sheet>.png at
+        # block <charIndex>, 4x2 grid). The sheet name IS the face file here
+        # (10 sheets have faces); Actors.json maps some (sheet,char) pairs to
+        # a different face index, so this is a labelled heuristic -- the
+        # exact sprite always follows it, never replaced.
+        if [ -n "${_SHEET:-}" ] && [ -n "${_CHAR:-}" ] && [ -f "$CHIMDIR/faces/${_SHEET}_${_CHAR}.png" ]; then
+            printf '    <item label="%s (face)" class="sprite-inline" sprite="%s/faces/%s_%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SHEET" "$_CHAR"
+        fi
+        if [ -n "$_SP" ] && [ -f "$CHIMDIR/sprites/$_SP.png" ]; then
+            printf '    <item label="%s" class="sprite-inline sprite-big" sprite="%s/sprites/%s.png" action="void"/>\n' "$CHIMUNIT" "$CHIMDIR" "$_SP"
+        fi
+        # AAA polish: derived stats for the clicked unit, one compact line
+        # per op that answers (class/lv/xp, needs, soul/crime). Refusals
+        # print nothing -- the popup never shows an error line for these.
+        _XP=$("$CHIMDIR/ops/+x/chim_xp_op.+x" "$CHIMDIR/data/classes.pdl" "$CHIMDIR/rules.pdl" "$CHIMLED" show "$CHIMUNIT" 2>/dev/null)
+        case "$_XP" in XP*) printf '    <text label="%s" />\n' "$_XP" ;; esac
+        _ND=$("$CHIMDIR/ops/+x/chim_life_op.+x" "$CHIMDIR/rules.pdl" "$CHIMLED" needs "$CHIMUNIT" 2>/dev/null)
+        case "$_ND" in NEEDS*) printf '    <text label="%s" />\n' "$_ND" ;; esac
+        _SL=$("$CHIMDIR/ops/+x/chim_soul_op.+x" "$CHIMDIR/rules.pdl" "$CHIMLED" balance "$CHIMUNIT" 2>/dev/null)
+        case "$_SL" in SOUL*) printf '    <text label="%s" />\n' "$_SL" ;; esac
+        _CR=$("$CHIMDIR/ops/+x/chim_soul_op.+x" "$CHIMDIR/rules.pdl" "$CHIMLED" crime "$CHIMUNIT" 2>/dev/null)
+        case "$_CR" in CRIME*) printf '    <text label="%s" />\n' "$_CR" ;; esac
+    fi
     for v in $VERBS; do
         [ "$v" = EXIT ] && continue
         # REAL FIX 2026-09-29, direct live report ("act submenu doesn't
@@ -255,13 +334,37 @@ label_for() {
         # not an inconsistency: STOP still routes through the inbox
         # (kept a real, dispatchable game verb, matching asa/ava's own
         # meta.pdl shape) even though it's a stub today.
+        if [ "$KIND" = mapev ] && [ -n "${CHIMUNIT:-}" ]; then
+            case "$v" in
+                MOVEHERE)
+                    printf '    <item label="%s" action="sh -c '\''exec &quot;%s/ops/+x/chim_play_op.+x&quot; &quot;%s&quot; &quot;%s&quot; &quot;%s&quot; move %s %s %s'\''"/>\n' \
+                        "$(label_for "$v")" "$CHIMDIR" "$CHIMDIR" "$CHIMMAP" "$CHIMLED" "$CHIMUNIT" "$CHIMSELX" "$CHIMSELY"
+                    continue ;;
+                CAPTURE)
+                    [ -n "${CHIMTGT:-}" ] && printf '    <item label="%s" action="sh -c '\''exec &quot;%s/ops/+x/chim_play_op.+x&quot; &quot;%s&quot; &quot;%s&quot; &quot;%s&quot; capture %s %s'\''"/>\n' \
+                        "$(label_for "$v")" "$CHIMDIR" "$CHIMDIR" "$CHIMMAP" "$CHIMLED" "$CHIMUNIT" "$CHIMTGT"
+                    continue ;;
+                CAPTURE2)
+                    [ -n "${CHIMTGT:-}" ] && printf '    <item label="%s" action="sh -c '\''exec &quot;%s/ops/+x/chim_capture2_op.+x&quot; &quot;%s&quot; &quot;%s&quot; %s %s loyalty'\''"/>\n' \
+                        "$(label_for "$v")" "$CHIMDIR" "$CHIMDIR/rules.pdl" "$CHIMLED" "$CHIMUNIT" "$CHIMTGT"
+                    continue ;;
+                SKILL)
+                    printf '    <item label="%s" action="sh -c '\''exec &quot;%s/ops/+x/chim_skill_op.+x&quot; &quot;%s&quot; &quot;%s&quot; %s bolt %s %s'\''"/>\n' \
+                        "$(label_for "$v")" "$CHIMDIR" "$CHIMDIR/rules.pdl" "$CHIMLED" "$CHIMUNIT" "$CHIMSELX" "$CHIMSELY"
+                    continue ;;
+                TRADE)
+                    printf '    <item label="%s" action="sh -c '\''exec &quot;%s/ops/+x/chim_trade_op.+x&quot; &quot;%s&quot; &quot;%s&quot; holdings %s'\''"/>\n' \
+                        "$(label_for "$v")" "$CHIMDIR" "$CHIMDIR/rules.pdl" "$CHIMLED" "${CHIMSEAT:-P1}"
+                    continue ;;
+            esac
+        fi
         if [ "$v" = EVENTS ] && [ "$KIND" = mapev ] && [ -n "$ID" ]; then
             W="$ROOT/pieces/world_01/state.txt"
             MAP=$(sed -n 's/^map_id=//p' "$W" | head -1)
             DESK=$(sed -n 's/^desk_id=//p' "$W" | head -1)
-            PKG="$(bkd "$MAP")/$DESK/ev/$ID"
+            EVPKG="$(bkd "$MAP")/$DESK/ev/$ID"
             printf '    <item label="%s" action="sh %s/&.widgits/events-hq/button.sh %s %s"/>\n' \
-                "$(label_for "$v")" "$HOUSE" "$PKG" "$HOUSE"
+                "$(label_for "$v")" "$HOUSE" "$EVPKG" "$HOUSE"
             continue
         fi
         if [ "$v" = ACT ]; then

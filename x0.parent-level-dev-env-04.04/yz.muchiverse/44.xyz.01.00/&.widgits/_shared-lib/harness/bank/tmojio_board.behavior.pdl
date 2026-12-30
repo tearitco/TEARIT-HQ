@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tmojio_board`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.tmojio_board
+KIND | spoke
+KEYWORDS | tmojio, board, friendly, plays, chimochio, meadow, hedge, three, gates, friends, folder, computed, split
+SENTENCE | tmojio_board (2026-12-27): step S-T1 of Tmojio, the kid-friendly Tear-it game that plays on the Chimochio ops. The 7 by 7 meadow (a hedge row with three gates, four friends a side) is a Chimochio map folder, so chim_boar
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> tmojio_board --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tmojio_board.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

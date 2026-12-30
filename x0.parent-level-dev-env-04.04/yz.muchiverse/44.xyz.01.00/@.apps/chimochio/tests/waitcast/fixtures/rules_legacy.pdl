@@ -1,0 +1,8 @@
+RULE | skill | bolt | cost_mp=3 | cd=2 | range=3 | power=2 | kind=damage
+RULE | skill | mend | cost_mp=2 | cd=1 | range=2 | power=2 | kind=heal
+RULE | skill | fire | cost_mp=5 | cd=2 | range=4 | power=4 | kind=damage | lv=2
+RULE | mp_max | People1 | 10
+RULE | hp_max | People1 | 10
+RULE | mp_max | People2 | 10
+RULE | hp_max | People2 | 10
+RULE | mp_regen | 0

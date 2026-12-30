@@ -55,7 +55,7 @@ VERB         | 44                 | CYCLE_TICK_SPEED
 # click is the planned second trigger (slice 3). Rebind by editing the
 # keycode here (man ascii / python3 -c "print(ord('m'))").
 OPT          | ctx_menu_enabled   | 1
-VERB         | 111                | CTX_MENU
+VERB         | 107                | CTX_MENU   # 'k': was o (111) in the Oct overlay, but D152 made o the bird's-eye camera (pov_mode_4); j k l n were the free letters
 
 # ── input options ──
 # multipress_compensator: 1 = bv_dispatch drops stale queued keys (a

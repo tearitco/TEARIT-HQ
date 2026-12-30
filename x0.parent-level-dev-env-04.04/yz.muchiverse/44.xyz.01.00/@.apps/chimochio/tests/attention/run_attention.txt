@@ -1,0 +1,130 @@
+chim_attention_op fixtures (chim-build65, scratch /tmp/opencode/chim-build65)
+build: gcc -std=c11 -Wall -Wextra -O2 -o chim_attention_op chim_attention_op.c -lm
+       (zero warnings)
+rules: fx/rules.pdl = copy of the live @.apps/chimochio/rules.pdl (no
+       attention rows, so the documented defaults are exercised:
+       enemy 100, dist 10, hp 5, loy 8, value 6, threat 20, range 8,
+       exp 30 20 30 30).
+ledger: fx/ledger.pdl. Spawn order u1,u2,ally1,e1,e2,e3,e5,e4.
+       u1 Actor1 (2,2) class sol, lvl1; u2 People2 (2,3) XP 60 -> lvl2,
+       class gem; ally1 People3 (1,1) class luna;
+       e1 People1 (4,2) EFFECT hurt hp -5; e2 People1 (2,4) EFFECT
+       loyalty -3; e3/e5 People1 (0,2)/(2,0) untouched; e4 Monster (3,2).
+
+HAND ARITHMETIC (Weight*term, all terms from the printed terms= field):
+ u1 -> e1: 100*1 enemy + 10*6 dist(manh 2) + 5*5 hp(50%) + 8*0 loy
+           + 6*11 value(lvl1+class10) + 20*0 threat = 251
+ u1 -> e2: 100 + 60 + 0 + 8*3 loy(5-2) + 66 + 0 = 250
+ u1 -> e3: 100 + 60 + 0 + 0 + 66 + 0 = 226   (healthy, same distance)
+ u1 -> ally1: 0 enemy + 60 + 0 + 0 + 66 + 0 = 126   (ally: enemy term 0)
+ u1 -> e4: 100 + 70 (manh 1) + 0 + 0 + 66 + 20*1 (Monster atk 3 >
+           Actor1 def 2) = 256
+ u2 -> e1: 100 + 50 (manh 3) + 25 + 0 + 66 + 0 = 241
+ e4 -> u1: 100 + 70 + 0 + 0 + 66 + 0 (u1 atk 3 > Monster def 3 is FALSE)
+           = 236   -- the same pair, opposite threat
+
+=== scores P1 (full) ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl scores P1
+ATTN | u1 | u2 | P1 | score=142 | terms=0:7:0:0:12:0
+ATTN | u1 | ally1 | P1 | score=126 | terms=0:6:0:0:11:0
+ATTN | u1 | e1 | P2 | score=251 | terms=1:6:5:0:11:0
+ATTN | u1 | e2 | P2 | score=250 | terms=1:6:0:3:11:0
+ATTN | u1 | e3 | P2 | score=226 | terms=1:6:0:0:11:0
+ATTN | u1 | e5 | P2 | score=226 | terms=1:6:0:0:11:0
+ATTN | u1 | e4 | P2 | score=256 | terms=1:7:0:0:11:1
+ATTN | u2 | u1 | P1 | score=156 | terms=0:7:0:0:11:1
+ATTN | u2 | ally1 | P1 | score=116 | terms=0:5:0:0:11:0
+ATTN | u2 | e1 | P2 | score=241 | terms=1:5:5:0:11:0
+ATTN | u2 | e2 | P2 | score=260 | terms=1:7:0:3:11:0
+ATTN | u2 | e3 | P2 | score=216 | terms=1:5:0:0:11:0
+ATTN | u2 | e5 | P2 | score=216 | terms=1:5:0:0:11:0
+ATTN | u2 | e4 | P2 | score=246 | terms=1:6:0:0:11:1
+ATTN | ally1 | u1 | P1 | score=146 | terms=0:6:0:0:11:1
+ATTN | ally1 | u2 | P1 | score=122 | terms=0:5:0:0:12:0
+ATTN | ally1 | e1 | P2 | score=231 | terms=1:4:5:0:11:0
+ATTN | ally1 | e2 | P2 | score=230 | terms=1:4:0:3:11:0
+ATTN | ally1 | e3 | P2 | score=226 | terms=1:6:0:0:11:0
+ATTN | ally1 | e5 | P2 | score=226 | terms=1:6:0:0:11:0
+ATTN | ally1 | e4 | P2 | score=236 | terms=1:5:0:0:11:1
+exit=0
+NOTES: e1 (damaged) 251 and e2 (low loyalty) 250 both outrank healthy
+e3/e5 226 at the same distance; e3 and e5 tie (226) and stay in spawn
+order; u1->u2 value 12 = lvl2 (XP 60) + class 10.
+
+=== top P1 2 (ordering + tie by spawn order) ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl top P1 2
+TOP | u1 | e4 | score=256
+TOP | u1 | e1 | score=251
+TOP | u2 | e2 | score=260
+TOP | u2 | e4 | score=246
+TOP | ally1 | e4 | score=236
+TOP | ally1 | e1 | score=231
+exit=0
+NOTES: e3/e5 tie at 226 sits below the printed top-2; u1's top is e4
+(256) then e1 (251), score descending.
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl top P1 0
+(no output) exit=0
+
+=== focus ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl focus P1 u1
+FOCUS | u1 | best=e4 | score=256 | sum=1477
+exit=0
+NOTES: sum = 142+126+251+250+226+226+256 = 1477 (the 7 targets of u1).
+
+=== enemy vs ally term ===
+See ATTN | u1 | ally1 (enemy term 0, score 126) vs the same-distance
+enemy e3 (enemy term 1, score 226).
+
+=== hp / loyalty terms ===
+See ATTN | u1 | e1 (hp term 5), u1 | e2 (loy term 3) and u1 | e3
+(both 0) above.
+
+=== beats_me term ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl scores P2 | grep '| u1 |'
+ATTN | e1 | u1 | P1 | score=246 | terms=1:6:0:0:11:1
+ATTN | e2 | u1 | P1 | score=246 | terms=1:6:0:0:11:1
+ATTN | e3 | u1 | P1 | score=246 | terms=1:6:0:0:11:1
+ATTN | e5 | u1 | P1 | score=246 | terms=1:6:0:0:11:1
+ATTN | e4 | u1 | P1 | score=236 | terms=1:7:0:0:11:0
+NOTES: u1 -> e4 has threat 1 (OTHER e4/Monster attack 3 > MY u1/Actor1
+defence 2), while e4 -> u1 has threat 0 (u1 attack 3 > Monster defence
+3 is false). Same pair, both directions in one fixture.
+
+=== malformed rules exit 2 ===
+$ ./chim_attention_op fx/rules_bad.pdl fx/ledger.pdl scores P1
+fx/rules_bad.pdl:1: bad attention weight 'enemy' 'abc'
+exit=2
+$ ./chim_attention_op fx/rules_badname.pdl fx/ledger.pdl scores P1
+fx/rules_badname.pdl:1: bad attention weight 'bogus' '1'
+exit=2
+
+=== refusal NOUNIT exit 3 ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl focus P1 ghost
+REFUSE | NOUNIT
+exit=3
+
+=== empty seat ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl scores P9
+(no output) exit=0
+
+=== tie order in top (e3 spawns before e5, both 226) ===
+$ ./chim_attention_op fx/rules.pdl fx/ledger.pdl top P1 7 | head -7
+TOP | u1 | e4 | score=256
+TOP | u1 | e1 | score=251
+TOP | u1 | e2 | score=250
+TOP | u1 | e3 | score=226
+TOP | u1 | e5 | score=226
+TOP | u1 | u2 | score=142
+TOP | u1 | ally1 | score=126
+
+=== extra derivation rows (fx/ledger_extra.pdl) ===
+SPAWN m1 P1 People1 (5,5), e6 P2 People1 (5,4); MOVE e6 -> (1,1);
+CAPTURE e6 takes m1; XP e6 kill +60 (legacy field-4 form);
+REVIVE m1 by m1; EFFECT e6 buff +200 hp.
+$ ./chim_attention_op fx/rules.pdl fx/ledger_extra.pdl scores P1
+ATTN | m1 | e6 | P2 | score=172 | terms=1:0:0:0:12:0
+exit=0
+NOTES: e6's position is its MOVE target (Manhattan 8 -> dist term 0);
+m1 is alive again after REVIVE; hp_percent clamps at 100 (hp term 0);
+the legacy XP form levels e6 to 2 (value 12). ASan/UBSan clean on every
+command above.

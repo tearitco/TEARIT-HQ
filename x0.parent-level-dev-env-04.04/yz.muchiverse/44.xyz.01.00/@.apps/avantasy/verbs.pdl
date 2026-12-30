@@ -1,0 +1,26 @@
+# verbs.pdl - Avantasy's verbs as event pages. `verbgen gen @.apps/avantasy` writes events/<verb>/; `verbgen check` fails when a row and the dispatcher disagree.
+# No rule is in a page: the rules are ops/avantasy_op.c, the numbers are rows in data/. A verb's argument is the line in <play>/<verb>.pick.
+GAME | avantasy | avantasy_verb | ops/+x/avantasy_page_op.+x | ops/avantasy_page_op.c
+VERB | race | yes | ui | race.pick | choose a race, first move of a game
+VERB | go | yes | ui | go.pick | march north or south
+VERB | recruit | yes | ui | recruit.pick | muster a unit
+VERB | equip | yes | ui | equip.pick | dress a unit in the next kit
+VERB | form | yes | ui | form.pick | set the formation
+VERB | provision | yes | ui | - | buy rations
+VERB | rest | yes | ui | - | let a watch pass
+VERB | clash | yes | ui | - | fight the foe in this room
+VERB | buy | yes | ui | buy.pick | buy lots of a good
+VERB | sell | yes | ui | sell.pick | sell lots of a good
+VERB | hire | yes | ui | hire.pick | hire workers for a site
+VERB | buyfolk | yes | ui | buyfolk.pick | buy bound workers
+VERB | take | yes | ui | take.pick | take people by force
+VERB | free | yes | ui | free.pick | free bound workers
+VERB | enlist | yes | ui | enlist.pick | freed folk take up arms
+VERB | appoint | yes | ui | appoint.pick | give an officer a post
+VERB | dismiss | yes | ui | dismiss.pick | take a post back
+VERB | budget | yes | ui | budget.pick | what an officer may spend
+VERB | allow | yes | ui | allow.pick | widen a post
+VERB | forbid | yes | ui | forbid.pick | narrow a post
+VERB | as | yes | ui | as.pick | an officer acts
+VERB | orders | yes | ui | - | officers act on their standing orders
+VERB | answer | yes | ui | answer.pick | answer the petitioner

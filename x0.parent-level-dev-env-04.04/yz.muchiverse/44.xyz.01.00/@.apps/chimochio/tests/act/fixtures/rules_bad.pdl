@@ -1,0 +1,8 @@
+# SCRATCH-ONLY malformed diplo row: cd= before cost_mp= (exact-order violation)
+RULE | mp_max | People1 | 10
+RULE | mp_start | People1 | 5
+RULE | mp_max | People2 | 10
+RULE | mp_regen | 1
+RULE | loyalty_start | all | 4
+RULE | capture_loyalty_max | 1
+RULE | diplo | cd=2 | cost_mp=2 | range=3 | enemy_delta=-3 | friend_delta=2

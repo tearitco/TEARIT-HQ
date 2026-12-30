@@ -1,0 +1,9 @@
+g1.txt 0 0 4 4
+g1.txt 0 0 0 0
+g1.txt 0 0 2 2
+g1.txt 4 0 2 4
+g2.txt 0 0 3 3
+g2.txt 0 3 3 3
+g3.txt 0 0 4 2
+g4.txt 0 0 2 2
+g4.txt 0 2 2 1

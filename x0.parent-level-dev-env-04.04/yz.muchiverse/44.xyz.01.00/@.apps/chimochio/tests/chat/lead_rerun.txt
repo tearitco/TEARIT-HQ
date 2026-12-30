@@ -1,0 +1,87 @@
+== setup scratch layout (script derivation: voices.pdl dir + ../pet-trainer/ops/pet_tts_local.py)
+== main stage1: flood of 5 events + 5 own-seat TURNs (a) <=1/turn
+SAID|hero|foe is mine - taken!
+SAID|foe|Down... hero got me.
+SAID|AliceSeat|Trade t1 done: P1 -> P2.
+SAID|AliceSeat|I offer t1: my item:wheat:1, for pts:gold:5.
+SAID|hero|I am starving.
+HELD|7
+DROPPED|2
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has SAID|hero|foe is mine - taken!
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has SAID|foe|Down... hero got me.
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has SAID|AliceSeat|Trade t1 done: P1 -> P2.
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has SAID|AliceSeat|I offer t1: my item:wheat:1, for pts:gold:5.
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has SAID|hero|I am starving.
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has HELD|7
+ok: /tmp/opencode/chim-build29/fix/main/out1.txt has DROPPED|2
+== main tick1b: no new rows -> no SAID, chat unchanged (b)
+ok: /tmp/opencode/chim-build29/fix/main/out1b.txt has HELD|7
+== main status: prints cursor/queue/bands, writes nothing
+CURSOR|552
+LASTSPOKEN|65025335
+QUEUE|7
+Q|60|496|farmer|People3|My wheat is ready at 3,3.
+Q|40|510|hero|People1|I could drink.
+Q|40|510|farmer|People3|I could eat.
+Q|40|510|farmer|People3|I could drink.
+Q|70|538|hero|People1|I am parched.
+Q|70|538|farmer|People3|I am starving.
+Q|70|538|farmer|People3|I am parched.
+BAND|hero|hunger=5|thirst=5|hband=2|tband=2
+BAND|foe|hunger=0|thirst=0|hband=0|tband=0
+BAND|farmer|hunger=5|thirst=5|hband=2|tband=2
+ok: /tmp/opencode/chim-build29/fix/main/status.txt has QUEUE|7
+ok: /tmp/opencode/chim-build29/fix/main/status.txt has BAND|hero|hunger=5|thirst=5|hband=2|tband=2
+== main stage2: HARVEST + EAT(rearm) + 3 TURNs
+SAID|hero|I am parched.
+SAID|farmer|I am starving.
+SAID|farmer|I am parched.
+HELD|6
+ok: /tmp/opencode/chim-build29/fix/main/out2.txt has SAID|hero|I am parched.
+ok: /tmp/opencode/chim-build29/fix/main/out2.txt has SAID|farmer|I am starving.
+== main stage3: 10 TURNs drain queue; crop-ready once (e), needs once per run (d)
+SAID|farmer|My wheat is ready at 3,3.
+SAID|hero|I am starving.
+SAID|farmer|Harvested wheatx1.
+SAID|hero|I could drink.
+SAID|farmer|I could eat.
+SAID|farmer|I could drink.
+SAID|hero|I could eat.
+ok: /tmp/opencode/chim-build29/fix/main/out3.txt has SAID|farmer|My wheat is ready at 3,3.
+== main (f): chat.txt byte-exact
+ok: chat.txt byte-exact
+== main (g): voice wav from real pet_tts_local.py via derived path (poll up to 60s)
+ok: /tmp/opencode/chim-build29/fix/main/audio/say_chim-People1_4a5dc765.wav exists
+/tmp/opencode/chim-build29/fix/main/audio/say_chim-People1_4a5dc765.wav: RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, mono 22050 Hz
+== flood (c): 10 SKILLs, cap 8 -> 2 dropped, 1 emitted per TURN
+SAID|solo|bolt!
+HELD|7
+DROPPED|2
+ok: /tmp/opencode/chim-build29/fix/flood/out.txt has SAID|solo|bolt!
+ok: /tmp/opencode/chim-build29/fix/flood/out.txt has HELD|7
+ok: /tmp/opencode/chim-build29/fix/flood/out.txt has DROPPED|2
+== needs (d): hungry once at line 3, starving once at line 5, then silent
+SAID|nib|I could eat.
+SAID|nib|I could drink.
+SAID|nib|I am starving.
+SAID|nib|I am parched.
+nib: I could eat.
+nib: I could drink.
+nib: I am starving.
+nib: I am parched.
+ok: needs chat exact (edges once)
+== voiceoff (h): flag_voice.txt=0 -> text yes, no wav
+SAID|vi|victim is mine - taken!
+HELD|1
+ok: /tmp/opencode/chim-build29/fix/voiceoff/chat.txt has vi: victim is mine - taken!
+ok: no wav with flag_voice=0
+== longname: 31-char speaker refused-that-line, captured line still said
+SAID|prey|Down... aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa got me.
+DROPPED|1
+ok: /tmp/opencode/chim-build29/fix/longname/out.txt has SAID|prey|Down... aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa got me.
+ok: /tmp/opencode/chim-build29/fix/longname/out.txt has DROPPED|1
+ok: long speaker absent from chat.txt
+== usage/refuse checks
+REFUSE | CURSOR
+ok: /tmp/opencode/chim-build29/fix/main/refuse.txt has REFUSE | CURSOR
+ALL PASS

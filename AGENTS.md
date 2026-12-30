@@ -211,6 +211,11 @@ instrumentation rather than the code under test:
 Corollary: read artifacts by identity (our own pid), never "newest on disk" —
 with two clones running that is another window's file.
 
+## GOLDEN RULE: never just trim, always compact (REQUIRED, owner 2026-12-29, for EVERYTHING)
+Owner: compact with "an agent, haiku or free or w/e, not trimmed, or we can't get AI data from it. Never just trim, always compact."
+A cap still applies to every runtime file, but what leaves the live file is **kept first** (an archive file), then **compacted**: a short digest by a cheap agent beside the raw data zipped. Deleting or overwriting old rows without keeping them is a bug, even when a cap demands a smaller live file.
+Private data (mic speech, chats, user desks) is compacted only by the house's own tier (Haiku, no tools) or a local model, never a third-party free service, and never goes into the repo. Worked example: `voice_ear.c` keeps rows in `heard-archive.txt` before shortening `heard.txt` (harness `voice_ear`). Existing trimmers that only delete are debt: fix one when you touch it.
+
 ## Runtime files must have an enforced cap (REQUIRED, since 2026-11-02)
 
 Anything the house writes while it runs (frames, logs, ledgers, relays, snapshots) needs a cap enforced on disk, an independent second guard, and a row in
@@ -299,3 +304,7 @@ Rules:
 Most new work is Teropoly (internal name `deskopoly`) played inside the rpg-edit-hq editor, driven by harnesses. Before touching the game, the editor's Play button, the clock daemon or any harness that drives a real window, read HQ-IQ-BOOK `16.game/TEROPOLY-ONBOARDING-HARNESSES-DRIVING-AND-CPU-LESSONS-2026-11-08.md`: the harness list with counts (`live_dsk_seat`, `dsk_driver`, `lc_clock_burn`, ...), how to drive the real window like a person (gentle `relay_drive`, `@.apps/deskopoly/nav.pdl`, STEP scripts in `tests/`), how to measure CPU with children and wakeups (CPU-OPTIMIZATION-PITFALLS 23-27), and the open owner decisions. The user-visible name is **Teropoly**; identifiers keep `deskopoly`.
 
 Testing and driving: read HQ-IQ-BOOK `06-testing/WHAT-TO-LOOK-FOR-ACCEPTANCE-COMPENDIUM-PER-PROJECT.md` first. A case that passes on ledgers and files while the screen is empty is a failed test (Teropoly, 2026-11-08: no 3D players, no side menus): assert what is ON SCREEN (`relay_drive` step `see`), open the PNG and look, never call a failing live run "flaky" without showing the cause, and write the producer's state (`running=1`?) next to any CPU number.
+
+## Agent model note (2026-12-15, owner SAID)
+
+Owner switched this OC session from the "iceman" model to Muse Ember and that was the real fix for the tsots 3D-tiles day (stale Oct binary, missing `mk_side_place.h`, asset paths — full entry in HQ-IQ-BOOK `03-pitfalls/HOUSE_CODE_PITFALLS.md`, "OC-agent day on debil (2026-12-15)"). Reminder for future sessions and for the owner choosing a model: use Muse Ember for live-window, engine and shared-C debugging; use weaker/free models only for bounded drafts behind a judge (cline-free-worker skill). If a session loops on restarts without new evidence, suspect the model/session before the code — and check binary-vs-source mtimes first.

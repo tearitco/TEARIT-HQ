@@ -1,0 +1,52 @@
+# tmojio_shout (2026-12-28): a boop with the element advantage (2 damage) shouts a word from rules.pdl: SPLOOSH (splash on flame), FWOOMP (flame on leaf), SPROING (leaf on splash). A 1-damage boop says none. Scratch copy of the book with its own start squares; the live game is never touched.
+# HAND: blue ids 0 flame (1,4), 1 leaf (5,4), 2 splash (3,4), 3 helper (6,4); orange 4 flame (3,3), 5 leaf (1,3), 6 splash (5,3), 7 helper (6,3). So 0>5 FWOOMP, 2>4 SPLOOSH, 1>6 SPROING (2 damage, 1 heart left); 3>7 and 5>0 are 1 damage.
+RESULTS | ../results/tmojio_shout.txt
+CASE    | build
+SCRATCH |
+RUN | cp | -r | $HOUSE/@.apps/tmojio | $T/book
+RUN | rm | -rf | $T/book/state
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | driver-builds
+RUN | sh | -c | printf 'RULE \p actions \p 4\nRULE \p clock_mode \p 0\nRULE \p buddy_noise \p 0\n' >> "$T/book/rules.pdl"
+WRITE | book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt | 1 4 40 120 255 Actor1 0 8 1\n5 4 40 120 255 Actor1 1 8 1\n3 4 40 120 255 Actor1 2 8 1\n6 4 40 120 255 Actor1 3 8 1\n3 3 255 140 40 Actor1 4 2 1\n1 3 255 140 40 Actor1 5 2 1\n5 3 255 140 40 Actor1 6 2 1\n6 3 255 140 40 Actor1 7 2 1\n
+WRITE | book/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | .......\n.......\n.......\n.......\n.......\n.......\n.......\n
+CASE    | engine
+RUN | sh | -c | cd "$T" && e=book/ops/+x/tmojio.+x; $e book g new 7 >/dev/null; echo "F=$($e book g boop 0 5 \p grep -E '^(OK\pSHOUT)' \p tr '\n' ' ')"; echo "S=$($e book g boop 2 4 \p grep '^SHOUT')"; echo "L=$($e book g boop 1 6 \p grep '^SHOUT')"
+EXPECT_OUT | F=OK \p BOOP \p dmg=2 \p left=1 SHOUT \p FWOOMP \p 0 \p 5 | flame-on-leaf-shouts-FWOOMP
+EXPECT_OUT | S=SHOUT \p SPLOOSH \p 2 \p 4 | splash-on-flame-shouts-SPLOOSH
+EXPECT_OUT | L=SHOUT \p SPROING \p 1 \p 6 | leaf-on-splash-shouts-SPROING
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g boop 3 7
+EXPECT_OUT | dmg=1 | the-helper-boop-lands-for-1
+EXPECT_OUT_LACKS | SHOUT | NEGATIVE-a-helper-boop-is-quiet
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g end >/dev/null && book/ops/+x/tmojio.+x book g boop 5 0
+EXPECT_OUT | dmg=1 | leaf-on-flame-lands-for-1
+EXPECT_OUT_LACKS | SHOUT | NEGATIVE-leaf-on-flame-is-quiet
+RUN | sh | -c | cd "$T" && book/ops/+x/tmojio.+x book g state; echo rc=$?
+EXPECT_OUT | rc=0 | the-ledger-replays
+EXPECT_OUT_LACKS | SHOUT | NEGATIVE-replay-shouts-nothing
+CASE    | buddy
+RUN | sh | -c | cd "$T" && e=book/ops/+x/tmojio.+x; $e book g2 new 7 >/dev/null && $e book g2 end >/dev/null && $e book g2 ai
+EXPECT_OUT | OK \p BOOP | the-buddy-boops
+EXPECT_OUT_LACKS | SHOUT | NEGATIVE-its-1-damage-boop-is-quiet
+RUN | sh | -c | cp -r "$T/book" "$T/book2"; printf '1 4 40 120 255 Actor1 1 8 1\n1 3 255 140 40 Actor1 4 2 1\n' > "$T/book2/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt"; cd "$T" && e=book2/ops/+x/tmojio.+x; $e book2 g3 new 7 >/dev/null && $e book2 g3 end >/dev/null && $e book2 g3 ai
+EXPECT_OUT | SHOUT \p FWOOMP \p 1 \p 0 | the-buddy-advantage-boop-shouts-too
+RUN | sh | -c | cp -r "$T/book" "$T/book3"; sed -i.bak '/^SHOUT/d' "$T/book3/rules.pdl"; cd "$T" && e=book3/ops/+x/tmojio.+x; $e book3 g4 new 7 >/dev/null && $e book3 g4 boop 0 5
+EXPECT_OUT | dmg=2 | without-the-rows-the-boop-still-lands-for-2
+EXPECT_OUT_LACKS | SHOUT | NEGATIVE-the-words-are-data-no-row-no-shout
+CASE    | driver
+RUN | mkdir | -p | $T/ed/rpg-edit-hq-pchq/pieces/world_01 | $T/ed/state/world
+WRITE | ed/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | ed/state/world/switches.txt | running=1\n
+SPAWN | DRV | $T/book/ops/+x/tmojio_driver.+x | $HOUSE | $T/book | $T/ed
+SLEEP | 1500
+RUN | sh | -c | A="$T/ed/state/games/tmojio/action.txt"; for c in new take_0 boop_5; do echo $c >> "$A"; sleep 2; done; F="$T/ed/state/feeds/tmojio/game_ui.txt"; echo "side=$(sed -n 's/^gml_[0-9]*_text=//p' "$F" \p tr '\n' ' ')"; echo "toolong=$(sed -n 's/^gml_[0-9]*_text=//p' "$F" \p awk 'length($0) > 20' \p grep -c .)"
+EXPECT_OUT | FWOOMP! Your flame booped buddy's leaf | the-player-reads-the-shout
+EXPECT_OUT | toolong=0 | HAND-no-side-line-is-longer-than-20-so-the-bar-never-wraps-one
+RUN | sh | -c | F="$T/ed/state/feeds/tmojio/game_ui.txt"; R='^gml_[0-9]*_text=(> \p  )(flame\pleaf\psplash\phelper) [^ ]+ Lv[0-9]'; echo "teamrows=$(grep -cE "$R" "$F") withpoints=$(grep -cE "$R ([0-9]/[0-9]\ptop)\$" "$F")"
+EXPECT_OUT | teamrows=8 withpoints=4 | HAND-each-of-the-8-team-rows-is-whole-on-one-row-and-yours-show-points
+RUN | sh | -c | A="$T/ed/state/games/tmojio/action.txt"; for c in take_3 boop_7; do echo $c >> "$A"; sleep 2; done; grep -cE '^BOOP' "$T/ed/state/games/tmojio/game/ledger.txt"; cat "$T/ed/state/feeds/tmojio/game_ui.txt"
+EXPECT_OUT | 2 | the-helper-boop-happened
+EXPECT_OUT_LACKS | booped | NEGATIVE-the-1-damage-boop-shows-no-shout-and-the-old-one-is-gone
+CLEAN |

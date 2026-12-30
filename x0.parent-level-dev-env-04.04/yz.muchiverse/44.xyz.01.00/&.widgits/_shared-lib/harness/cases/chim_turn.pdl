@@ -1,0 +1,75 @@
+# chim_turn (2026-12-29, playtester fix for review): a seat gets RULE | actions_per_turn actions per turn; chim_move_op refuses a move past it (TURNFULL).
+# Before the fix one unit could move any number of times in one turn. Used = MOVE/CAPTURE/SKILL/DEFEND rows of the current seat's units since the last TURN row (as chim_fsm_op counts).
+# Board 8x3, all floor. a and b belong to P1, z to P2, move budget 3. Real chim_play_op and chim_move_op, built here.
+RESULTS | ../results/chim_turn.txt
+CASE    | turn
+SCRATCH |
+COPY | @.apps/chimochio/ops/chim_move_op.c | move.c
+COPY | @.apps/chimochio/ops/chim_play_op.c | play.c
+COPY | @.apps/chimochio/rules.pdl | live_rules.pdl
+MKDIR | bin
+MKDIR | map
+MKDIR | two
+MKDIR | one
+MKDIR | none
+MKDIR | bad
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | bin/chim_move_op.+x | move.c
+EXPECT_EXIT | 0 | move-op-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | bin/chim_play_op.+x | play.c
+EXPECT_EXIT | 0 | play-op-builds
+WRITE | map/map.txt | ........\n........\n........\n
+WRITE | map/cells.txt | width=8\nheight=3\ncells\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n
+WRITE | two/rules.pdl | RULE | move_points | People1 | 3\nRULE | actions_per_turn | 2\n
+WRITE | one/rules.pdl | RULE | move_points | People1 | 3\nRULE | actions_per_turn | 1\n
+WRITE | none/rules.pdl | RULE | move_points | People1 | 3\n
+WRITE | bad/rules.pdl | RULE | move_points | People1 | 3\nRULE | actions_per_turn | lots\n
+WRITE | start.pdl | SEAT | P1 | NW | human | P1\nSEAT | P2 | SE | human | P2\nSPAWN | a | P1 | People1 | 0 | 0 | 0\nSPAWN | b | P1 | People1 | 0 | 0 | 1\nSPAWN | z | P2 | People1 | 0 | 7 | 2\nTURN | 1 | P1 | 0\n
+# ---- A: limit 2 ----
+RUN | cp | start.pdl | A.pdl
+RUN | bin/chim_play_op.+x | two | map | A.pdl | move | a | 1 | 0
+EXPECT_OUT | MOVED \p a -> 1,0 | first-action-moves
+RUN | bin/chim_play_op.+x | two | map | A.pdl | move | a | 2 | 0
+EXPECT_OUT | MOVED \p a -> 2,0 | second-action-same-unit-moves
+RUN | cp | A.pdl | A.before
+RUN | bin/chim_play_op.+x | two | map | A.pdl | move | a | 3 | 0
+EXPECT_OUT | REFUSE \p TURNFULL | third-move-of-one-unit-refused
+EXPECT_EXIT | 3 | third-move-exit-3
+RUN | bin/chim_play_op.+x | two | map | A.pdl | move | b | 1 | 1
+EXPECT_OUT | REFUSE \p TURNFULL | another-unit-of-the-seat-refused-too
+RUN | cmp | A.pdl | A.before
+EXPECT_EXIT | 0 | refusals-append-nothing
+RUN | bin/chim_play_op.+x | two | map | A.pdl | pass
+EXPECT_OUT | TURN \p 2 \p P2 | pass-to-P2
+RUN | bin/chim_play_op.+x | two | map | A.pdl | move | z | 6 | 2
+EXPECT_OUT | MOVED \p z -> 6,2 | other-seat-has-a-fresh-budget
+RUN | bin/chim_play_op.+x | two | map | A.pdl | pass
+RUN | bin/chim_play_op.+x | two | map | A.pdl | move | a | 3 | 0
+EXPECT_OUT | MOVED \p a -> 3,0 | budget-is-back-next-turn
+# ---- B: other actions count, only for the current seat, only since the last TURN ----
+RUN | cp | start.pdl | B.pdl
+APPEND | B.pdl | DEFEND | a\nDEFEND | z\n
+RUN | bin/chim_play_op.+x | two | map | B.pdl | move | b | 1 | 1
+EXPECT_OUT | MOVED \p b -> 1,1 | one-defend-leaves-one-action-and-the-other-seats-row-does-not-count
+RUN | bin/chim_play_op.+x | two | map | B.pdl | move | b | 2 | 1
+EXPECT_OUT | REFUSE \p TURNFULL | defend-plus-move-is-two-actions
+RUN | cp | start.pdl | C.pdl
+APPEND | C.pdl | CAPTURE | a | takes | z | 7,2\nSKILL | b | bolt | target | 7,2 | mp_after | 7 | cd_until | 3\n
+RUN | bin/chim_play_op.+x | two | map | C.pdl | move | a | 1 | 0
+EXPECT_OUT | REFUSE \p TURNFULL | capture-and-skill-rows-count
+# ---- D: the number is the row ----
+RUN | cp | start.pdl | D.pdl
+RUN | bin/chim_play_op.+x | one | map | D.pdl | move | a | 1 | 0
+EXPECT_OUT | MOVED \p a -> 1,0 | limit-1-first-moves
+RUN | bin/chim_play_op.+x | one | map | D.pdl | move | b | 1 | 1
+EXPECT_OUT | REFUSE \p TURNFULL | limit-1-second-refused
+RUN | cp | start.pdl | E.pdl
+RUN | bin/chim_play_op.+x | none | map | E.pdl | move | a | 1 | 0
+RUN | bin/chim_play_op.+x | none | map | E.pdl | move | a | 2 | 0
+RUN | bin/chim_play_op.+x | none | map | E.pdl | move | a | 3 | 0
+EXPECT_OUT | MOVED \p a -> 3,0 | no-row-means-no-limit-so-old-fixtures-are-unchanged
+RUN | cp | start.pdl | F.pdl
+RUN | bin/chim_play_op.+x | bad | map | F.pdl | move | a | 1 | 0
+EXPECT_EXIT | 2 | a-bad-row-is-an-error-not-a-silent-no-limit
+RUN | grep | -c | ^RULE \p actions_per_turn \p 2$ | live_rules.pdl
+EXPECT_OUT | 1 | the-live-rules-file-carries-the-row
+CLEAN |

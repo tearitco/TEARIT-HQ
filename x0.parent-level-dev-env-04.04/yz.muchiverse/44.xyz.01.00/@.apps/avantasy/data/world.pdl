@@ -1,0 +1,110 @@
+# Avantasy. Every number and name is a row here; the op holds none. GAME CONVENTION: all figures are game balance, not physics.
+INCLUDE | words.pdl
+RULE | start_gold | 100
+RULE | foe_strike_pct | 20
+RULE | advantage_pct | 150
+# food (GAME CONVENTION: one ration a head a day)
+RULE | start_food | 120
+RULE | ration_per_head | 1
+RULE | food_lot | 40
+RULE | food_price | 10
+RULE | hungry_strike_pct | 60
+RULE | desert_pct | 25
+# PHASE | watch | my strike % | foe strike %   (rows in order make one day; time passes only through ledger moves)
+PHASE | morning | 100 | 100
+PHASE | noon | 100 | 100
+PHASE | dusk | 100 | 100
+PHASE | night | 75 | 130
+# COST | command | watches it takes (commands with no row take none)
+COST | go | 1
+COST | clash | 1
+COST | rest | 1
+# RACE | id | name | one line   (chosen once, first move of a game)
+RACE | lampfolk | The Lampfolk | Keepers of the muster roll.
+RACE | stonekin | The Stonekin | Slow people out of the deep quarries.
+RACE | reedfolk | The Reedfolk | Quick people of the flooded fields.
+RACE | greyhouse | The Grey House | The king's own: four sworn soldiers and those who lead them.
+# RANK | id | title | falls (1 falls first; rank 1 is the rank and file) | may muster | ability | value | every race needs one
+#   abilities: lead = rank and file strike +value%; guard = the whole army takes value% less of a blow; banner = formation advantage +value
+RANK | file | Rank and file | 1 | yes | none | 0 | yes
+RANK | lieutenant | Lieutenant | 2 | yes | lead | 50 | yes
+RANK | general | General | 3 | yes | guard | 30 | yes
+RANK | heir | Heir | 4 | yes | banner | 50 | no
+RANK | king | King | 5 | no | none | 0 | yes
+# UNIT | race | id | name | rank | strike per head (hundredths of a foe) | % of a blow suffered | at start | per muster | gold per muster | most at once
+#   a unit whose most is 1 is one named person: wounds add up until that person falls
+UNIT | lampfolk | warden | Lamp Wardens | file | 20 | 100 | 40 | 10 | 25 | 999
+UNIT | lampfolk | wick | Wick Lieutenant | lieutenant | 300 | 10 | 0 | 1 | 30 | 1
+UNIT | lampfolk | beacon | Beacon General | general | 500 | 5 | 0 | 1 | 60 | 1
+UNIT | lampfolk | lampking | The Lamp King | king | 0 | 0 | 0 | 0 | 0 | 0
+UNIT | stonekin | anvil | Anvil Guard | file | 15 | 60 | 30 | 6 | 25 | 999
+UNIT | stonekin | chisel | Chisel Lieutenant | lieutenant | 300 | 8 | 0 | 1 | 30 | 1
+UNIT | stonekin | quarry | Quarry General | general | 400 | 4 | 0 | 1 | 60 | 1
+UNIT | stonekin | stoneking | The Stone King | king | 0 | 0 | 0 | 0 | 0 | 0
+UNIT | reedfolk | spear | Reed Spears | file | 30 | 150 | 36 | 12 | 25 | 999
+UNIT | reedfolk | ferry | Ferry Lieutenant | lieutenant | 400 | 15 | 0 | 1 | 30 | 1
+UNIT | reedfolk | tide | Tide General | general | 600 | 8 | 0 | 1 | 60 | 1
+UNIT | reedfolk | reedking | The Reed King | king | 0 | 0 | 0 | 0 | 0 | 0
+UNIT | greyhouse | ash | Ash | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | brook | Brook | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | cedar | Cedar | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | dune | Dune | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | ember | Lieutenant Ember | lieutenant | 400 | 5 | 0 | 1 | 40 | 1
+UNIT | greyhouse | general | The General | general | 500 | 4 | 0 | 1 | 60 | 1
+UNIT | greyhouse | selah | Selah | heir | 200 | 4 | 0 | 1 | 30 | 1
+UNIT | greyhouse | greybeard | Lord Greybeard | king | 0 | 0 | 0 | 0 | 0 | 0
+# COMPANION | unit id | name | strike added | guard % added   (while that unit stands)
+COMPANION | ember | Ignis | 200 | 0
+COMPANION | general | Lux | 0 | 10
+# uniforms. KIT | tier | name | gold per 10 heads paid as | strike % | % of a blow taken   (kit_min_heads: the smallest order a tailor takes)
+RULE | kit_min_heads | 10
+KIT | 0 | plain | 0 | 100 | 100
+KIT | 1 | good | 5 | 125 | 85
+KIT | 2 | fine | 12 | 150 | 70
+# UNIFORM | side | rank | colour | hex | plain | good | fine
+UNIFORM | lampfolk | file | lamp amber | #c8891a | wool tabard | oiled leather | brass scale
+UNIFORM | lampfolk | lieutenant | wick yellow | #e3b23c | wool coat | leather and hood | brass cuirass
+UNIFORM | lampfolk | general | beacon gold | #f2cc4d | sashed coat | half mail | gilded plate
+UNIFORM | lampfolk | king | white flame | #fff2c2 | mantle | lamp mail | lamp regalia
+UNIFORM | stonekin | file | slate grey | #5f6b73 | hide apron | ringed hide | quarry plate
+UNIFORM | stonekin | lieutenant | chisel blue | #4a6580 | work coat | mail shirt | slate plate
+UNIFORM | stonekin | general | quartz white | #b9c4cc | heavy coat | long mail | full plate
+UNIFORM | stonekin | king | deep basalt | #2e3338 | stone mantle | king mail | basalt regalia
+UNIFORM | reedfolk | file | reed green | #5b8a3c | reed cape | waxed jerkin | fishscale coat
+UNIFORM | reedfolk | lieutenant | ferry teal | #2f8f83 | oilskin | boiled leather | light scale
+UNIFORM | reedfolk | general | tide blue | #2a6f97 | sea cloak | sharkskin | pearl scale
+UNIFORM | reedfolk | king | river jade | #1f5f45 | reed crown cape | jade leather | jade regalia
+UNIFORM | greyhouse | file | ash grey | #8c8c8c | grey cloak | grey mail | grey plate
+UNIFORM | greyhouse | lieutenant | ember red | #b5432a | red scarf | red-laced mail | ember plate
+UNIFORM | greyhouse | general | lux silver | #d9dde3 | silver sash | bright mail | silver plate
+UNIFORM | greyhouse | heir | dusk violet | #6b4c8a | violet hood | violet mail | heir plate
+UNIFORM | greyhouse | king | iron black | #26262b | old mantle | old mail | the worn crown
+UNIFORM | sellsword | file | salt white | #cfc6b0 | patched coats | sailcloth armour | looted mail
+# pay. CONTRACT | id | gold per 100 heads a day | unpaid dawns borne | % gone each unpaid dawn after | turns coat | unfed dawns borne | dawns to join
+CONTRACT | sworn | 10 | 3 | 10 | no | 2 | 1
+CONTRACT | merc | 50 | 0 | 100 | yes | 1 | 0
+# HIRE | side any race may recruit | contract
+HIRE | sellsword | merc
+UNIT | sellsword | blade | Salt Blades | file | 40 | 100 | 0 | 10 | 40 | 30
+# WAGE | rank | heads one of that rank is paid as
+WAGE | file | 1
+WAGE | lieutenant | 20
+WAGE | general | 40
+WAGE | heir | 20
+WAGE | king | 0
+# FORM | name | the formation it beats
+FORM | wall | wedge
+FORM | wedge | loose
+FORM | loose | wall
+# ROOM | id | title | text | recruit yes/no   (first ROOM is the start)
+ROOM | lamphall | The Lamp Hall | One lamp burns over an old muster roll. | yes
+ROOM | saltstair | The Salt Stair | Wet steps go down. A bell tolls under the water. | no
+ROOM | bellvault | The Bell Vault | The drowned bell hangs silent over an open chest. | no
+# EXIT | from | dir | to
+EXIT | lamphall | north | saltstair
+EXIT | saltstair | south | lamphall
+EXIT | saltstair | north | bellvault
+EXIT | bellvault | south | saltstair
+# FOE | room | name | troops | formation | gold   (an unbeaten foe bars every exit but the way back south)
+FOE | saltstair | the Brine Warden | 60 | wedge | 50
+INCLUDE | economy.pdl

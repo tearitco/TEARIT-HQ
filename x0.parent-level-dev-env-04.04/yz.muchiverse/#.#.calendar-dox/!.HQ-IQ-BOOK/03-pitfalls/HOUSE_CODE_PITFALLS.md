@@ -1380,3 +1380,33 @@ The full list (20 entries: engine launcher that survives a reset, orange/black c
 **Why I missed it:** I only photographed a body that had not moved. A first-person or camera test must include MOVING: press an arrow three times, then photograph, then read `scene_report.txt` `eye=` (a y outside roughly -50..50 is a bug on its face).
 **Guards to keep:** (1) every camera acceptance = standing photo AND after 3 steps AND after a turn (`q`/`e`) AND after a page change; (2) read `eye=` in `pieces/display/scene_report.txt` and fail on a huge value (add it to the harness case when the engine has a headless frame: `bv_gpu_seam_test`); (3) an events.txt field can hold a stamp or a level: check which writer owns the field before using it as a level; (4) the third-person view hid the same bug as a vanishing body.
 **Related traps found the same night:** hidden head/torso must be chosen BY PART INDEX, not by shape (a shape test broke when the arms were moved inward); the rig faces its last step, not the camera, so a first-person body must face the camera's cardinal; the MakeHuman mesh twin of the possessed body must not be drawn from inside its head; a window keeps its engine copy, so a camera fix needs a NEW window.
+
+## OC-agent day on debil (2026-12-15): stale binary, lost header, assets one level up, worker paths
+**The long confusion, in one line:** tsots/map071 3D showed generic red-brick tiles and 2D showed no event sprites for hours; every "fix" that only restarted the editor changed nothing, because nothing was wrong with the map, the session, or the render mode.
+1. **Per-machine binaries go stale silently.** `&.widgits/board-viewer/ops/+x/bv_render_3d.+x` on debil was built 2026-10-18 while `bv_render_3d.c` was last committed 2026-12-14 (binaries are gitignored, `*.+x`). The Oct binary raymarched fine but never got months of maker-atlas work, so 3D fell back to generic voxel texture. RULE: before diagnosing any renderer/window behaviour, compare binary mtime + md5 against source mtime (`stat` both). Rebuild via `cpu_gate ... run` with the exact line from `board-viewer/scripts/build.sh` (-O3 -march=native -DBV_HAVE_GPU -fopenmp ... -lEGL -lGLESv2), install to canonical AND the live session copy; a running daemon holds its binary "Text file busy" — kill that exact pid first (from `ps`, never `pkill -f` a pattern that also matches your own shell command line: that killed the agent's own shell 2026-12-15).
+2. **A header can exist in one copy of the house and not in another.** `bv_render_3d.c` includes `mk_side_place.h`; the file was in house-mirror but missing in TEARIT-HQ, so the rebuild failed while a diff showed both `bv_render_3d.c` copies identical. RULE: when a build says a house header is missing, search the other copy before inventing one; restore + commit (done: `390c7961f`).
+3. **Art lives one level above the house folder.** `#.NNEST_ASSETS/` sits at the repo root, outside `44.xyz.01.00/`. A copy made from the house folder only resolves no art -> generic tiles. 2D `bv_render_2d.c` looked up event sheets only in `tsots-characters/`; tsots events use `rmmv-www-img/characters/` (fallbacks added 2026-12-15). 3D event sprites read pre-cut 16x24 `tsots-characters/frames/<sheet>_<idx>_<dir>_<frame>.rgba`; frames for map071/016/017/063/052 were missing and were generated from the sheets (ffmpeg crop+scale, REDOABLE: RPG sheet 12x8 grid, $ sheets 3x4, dir 2/4/6/8 -> rows 0/1/2/3). Desk pictures resolve separately via `assets.pdl` + `_shared-lib/asset_ptr.c` (D202) — that part was never broken.
+4. **Free-worker jobs (`oc_job_op`) fail on paths, not models.** Absolute task/input paths -> `oc_job_op: unsafe task path`; paths must be relative to the job dir and the "house" argument must be that job dir. Even then both 2026-12-15 jobs failed (models returned no output; one printed `Host key verification failed` from an ssh transport). S1 was finished as a deterministic extract and judge-passed (`maps=98 uniq=98 evidence=10`). RULE: show judges failing first, and never report a worker as having run when its log says otherwise.
+5. **Model choice matters (owner SAID 2026-12-15, not measured here):** the owner was on the "iceman" model for this work and switched to Muse Ember; the session then landed the diagnosis and the fix. Reminder for future OC sessions: use Muse Ember for live-window/engine/shared-C debugging (multi-hypothesis, screenshot-verified); reserve weaker/free models for bounded drafts behind a judge. SAID vs READ: the switch is the owner's report; the fixes above are READ/MEAS on debil.
+6. **Still open (not fixed 2026-12-15):** opening rpg-edit a second time closes the first — `@.apps/piececraft-hq/button.sh` kill helpers are scoped per project (`SCRIPT_DIR`), not per window/session UID, so two instances of the same project collide. It needs per-session UID scoping of its kill/find logic. Do not claim multi-window works until that lands.
+
+## ✅ SOLVED 2026-12-16 - "only one rpg-edit board can be open at once" (DO NOT RE-FIX)
+
+**Symptom:** opening a second piececraft/rpg-edit board refocused or closed the first.
+
+**Cause:** the board-viewer widget ledger identity was per HOST project
+(`board-viewer:<host>`), so a second board found the first's session and refocused it;
+on quit, `kill_own_board_widget` also matched the whole project and signalled the sibling's widget.
+
+**Fix (three files, all marked with this date):**
+- `@.apps/piececraft-hq/ops/pc_menu_input.c` - `instance_uid()` appends the piececraft
+  session folder name to the ledger id (`board-viewer:<host>:<session>`) and passes it as
+  the second `run-widget` argument.
+- `&.widgits/board-viewer/button.sh` - `run_widget_session` takes `$2` as the uid and
+  registers under the same scoped id.
+- `@.apps/piececraft-hq/button.sh` - the quit-side kill is scoped to this session's uid;
+  the start-side "spare-live" sweep stays broad on purpose (orphans only).
+
+**If boards still close each other:** check that BOTH spawn sites pass the uid
+(the C menu and button.sh's auto-boot line), not that the scoping logic needs changing.
+A standalone launch (no session uid) intentionally keeps the old identity.

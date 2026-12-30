@@ -1,0 +1,7 @@
+# verbs.pdl - the four things that can happen, each an EVENT PAGE (&.widgits/events-hq/ops/verbgen).  verbgen check @.apps/motivation ; verbgen gen @.apps/motivation
+GAME | motivation | motivate_act | ops/+x/motivate_act.+x | ops/motivate_act.c
+#   VERB | name  | page | trigger | args | what it does
+VERB | nudge | yes | ui |  | hand the desk's head the duckling's words
+VERB | chore | yes | ui |  | run one harness case for an idle desk
+VERB | win   | yes | ui |  | note that a move was followed by work
+VERB | lose  | yes | ui |  | note that it was not

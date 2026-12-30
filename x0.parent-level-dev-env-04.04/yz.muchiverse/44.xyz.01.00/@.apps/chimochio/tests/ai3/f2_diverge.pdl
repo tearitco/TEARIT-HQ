@@ -1,0 +1,10 @@
+# SCRATCH fixture chim-build16 f2
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | ai | BobAI
+SPAWN | a_king | P2 | Actor1 | 0 | 8 | 36
+SPAWN | e_king | P1 | People1 | 0 | 8 | 35
+SPAWN | a_banker | P2 | Actor1 | 1 | 29 | 25
+SPAWN | e_banker | P1 | People1 | 0 | 29 | 26
+TURN | 1 | P2
+EFFECT | e_king | loyalty | 0 | -4 | - | 0
+EFFECT | e_banker | damage | -9 | 0 | - | 0

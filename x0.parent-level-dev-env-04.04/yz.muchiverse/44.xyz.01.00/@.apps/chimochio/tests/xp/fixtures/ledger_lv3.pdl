@@ -1,0 +1,5 @@
+SEAT | P1 | north | player | Tester
+SPAWN | U1 | P1 | People1 | 0 | 10 | 10
+XP | U1 | 100 | capture
+XP | U1 | 62 | skill
+LEVEL | U1 | 3

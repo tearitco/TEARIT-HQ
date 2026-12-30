@@ -1,0 +1,64 @@
+--- /tmp/opencode/chim-build60/app/ops-orig/chim_capture2_op.c	2026-12-15 18:14:18.284986090 -0700
++++ /tmp/opencode/chim-build60/app/ops/chim_capture2_op.c	2026-12-16 08:11:18.911381490 -0700
+@@ -27,6 +27,14 @@
+  *   RULE | loyalty_start     | <sheet> | <n>      (per-sheet start)
+  *   RULE | loyalty_start     | all     | <n>      (global fallback)
+  *   RULE | capture_loyalty_max | <n>              (global; loyalty mode)
++ * PER-UNIT OVERRIDE (chim_pieces_op apply shadow file): attack, defence,
++ * hp_max and loyalty_start may also be keyed by the UNIT NAME,
++ *   RULE | attack | <unit> | <n>        etc.
++ * Lookup is first by unit name (exact first match), then by sheet
++ * (legacy); for loyalty_start the order is unit, sheet, then `all`.
++ * A shadow rules file placed FIRST therefore overrides those numbers
++ * for one unit. A unit name identical to a sheet name is ambiguous:
++ * the name pass wins.
+  * (other RULE kinds, e.g. move_points, are ignored here)
+  *
+  * Ledger rows (pipe-separated, fields trimmed):
+@@ -240,12 +248,19 @@
+     return -1;
+ }
+ 
+-/* First matching RULE of `kind` for `sheet` wins. Returns 1 if found. */
++/* First matching RULE of `kind` keyed by the unit NAME wins; else the
++ * first keyed by `sheet` (legacy). See the header's PER-UNIT OVERRIDE. */
+ static int rule_find(const Rule *rules, size_t n, const char *kind,
+-                     const char *sheet, int *out)
++                     const char *unit, const char *sheet, int *out)
+ {
+     for (size_t i = 0; i < n; i++)
+         if (strcmp(rules[i].kind, kind) == 0 &&
++            strcmp(rules[i].sheet, unit) == 0) {
++            *out = rules[i].value;
++            return 1;
++        }
++    for (size_t i = 0; i < n; i++)
++        if (strcmp(rules[i].kind, kind) == 0 &&
+             strcmp(rules[i].sheet, sheet) == 0) {
+             *out = rules[i].value;
+             return 1;
+@@ -471,18 +486,18 @@
+     int loyalty_start = 0;
+     if (mode_loyalty) {
+         int have_start =
+-            rule_find(rules, nrules, "loyalty_start", tgt->sheet,
+-                      &loyalty_start) ||
+-            rule_find(rules, nrules, "loyalty_start", "all",
++            rule_find(rules, nrules, "loyalty_start", tgt->name,
++                      tgt->sheet, &loyalty_start) ||
++            rule_find(rules, nrules, "loyalty_start", "all", "all",
+                       &loyalty_start);
+         if (!have_start || !have_capture_max)
+             return refuse("NORULE");
+     } else {
+-        int have_attack = rule_find(rules, nrules, "attack",
++        int have_attack = rule_find(rules, nrules, "attack", atk->name,
+                                     atk->sheet, &attack);
+-        int have_defence = rule_find(rules, nrules, "defence",
++        int have_defence = rule_find(rules, nrules, "defence", tgt->name,
+                                      tgt->sheet, &defence);
+-        int have_hp = rule_find(rules, nrules, "hp_max",
++        int have_hp = rule_find(rules, nrules, "hp_max", tgt->name,
+                                 tgt->sheet, &hp_max);
+         if (!have_attack || !have_defence || !have_hp)
+             return refuse("NORULE");

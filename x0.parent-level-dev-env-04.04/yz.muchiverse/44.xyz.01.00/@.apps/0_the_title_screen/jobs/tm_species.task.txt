@@ -1,0 +1,11 @@
+Work ONLY inside this folder (do not read or run anything outside it). If something is refused, do not stop: skip it and finish from the instructions. Use one space on each side of every | separator. ASCII only, no tabs, no markdown, no code fences. Do not edit any file you were given. Do not write any file not named here.
+Create ONE file terumon.pdl here (DATA for a pet game). Read tm_seeds.txt first.
+Write at least 3 comment lines (starting with #) saying what the file is. Then exactly four rows in this order and format:
+SPECIES | id | name | colour | hp | atk | def | mat | mdf | agi | luk | accent
+id is t1, t2, t3, t4 in the order of tm_seeds.txt. name and the seven numbers are copied EXACTLY from the matching SEED row. colour is exactly: t1 #d94a3d, t2 #3d7fd9, t3 #8a4fd1, t4 #3fb36a. accent is a LIGHTER shade of the same hue: # and six lowercase hex digits, different from colour (your choice).
+Then exactly four rows:
+STAGE | baby | 1 | 70 | Hatchling
+STAGE | child | 3 | 85 | Youngling
+STAGE | adult | 6 | 100 | Grown
+STAGE | elder | 10 | 108 | Elder
+Nothing else in the file. Then write NOTES.md (one line per species: the accent you chose) and stop.

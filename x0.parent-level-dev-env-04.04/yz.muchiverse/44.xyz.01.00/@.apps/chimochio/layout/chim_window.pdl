@@ -1,0 +1,65 @@
+# chim_window.pdl - scratch draft (2026-12-15), NOT installed in the live house.
+# Compiled by layout_window_op (header of &.widgits/_shared-lib/ops/layout_window_op.c):
+# rows SOURCE/WINDOW/COLUMN/LIST/TEXT/BUTTON are the only proven constructs used here,
+# following @.apps/layout-studio/samples/window_layouts.pdl idioms exactly.
+# Spec: !.HQ-IQ-BOOK/16.game/CHIMOCHIO-PLATFORM-SHELL-SPEC-2026-12-15.md sections 1-2.
+# Data source intent: @.apps/chimochio/modes.pdl MODE rows
+#   MODE | id | label | bank_s | increment_s | players | win_kind   (modes.pdl:6,29-45)
+# SOURCE commands are named verbs only, NEVER run by the compiler (layout_window_op.c:3,11;
+# window_layouts.pdl:4-7). chim_platform_op is a proposed manager (spec s.0/s.1:58,67), not built;
+# WINDOW module is therefore '-' (sample bag-list idiom, window_layouts.pdl:28).
+RULE   | max_depth | 3
+# SOURCE | id | command (the game's verb, NOT run by the compiler) | bind | fields | count_key
+SOURCE | modes | chim_platform_op list-modes | md | id,label,bank_s,increment_s,players,win_kind | n_modes
+# Band sources for chim-time: layout_window_op has NO filter construct (header rows l.10-17,
+# sample has none), so the Bullet/Blitz/Rapid/Classical grouping is expressed as four SOURCEs
+# whose named manager verb must return only that band of modes.pdl rows. UNPROVEN in the
+# compiler: no filtering syntax exists to verify; modes.pdl has no band column (bands are
+# id prefixes bullet_/blitz_/rapid_/classical_, modes.pdl:29-36).
+SOURCE | bullet_modes | chim_platform_op list-modes bullet | bl | id,label,bank_s,increment_s,players,win_kind | n_bullet_modes
+SOURCE | blitz_modes | chim_platform_op list-modes blitz | bz | id,label,bank_s,increment_s,players,win_kind | n_blitz_modes
+SOURCE | rapid_modes | chim_platform_op list-modes rapid | rp | id,label,bank_s,increment_s,players,win_kind | n_rapid_modes
+SOURCE | classical_modes | chim_platform_op list-modes classical | cl | id,label,bank_s,increment_s,players,win_kind | n_classical_modes
+# WINDOW | id | title | class | size | vars | module | key | modes
+WINDOW | chim-title | Chimochio | database-window | 1040x640 | chim_title_ui.txt | - | - | -
+COLUMN | chim-title | nav  | 260px  | modes | sidebar | chim-nav
+COLUMN | chim-title | main | grow=2 | -     | panel   | chim-main
+TEXT   | chim-title.nav | side-hdr | Modes | - | chim-side-hdr
+# LIST | window.column | source | label | action | scroll | class | empty_id | empty_label | empty_show | empty_class
+LIST   | chim-title.nav | modes | ${md.label} | 'chim_platform_op.sh' 'SELECT-MODE ${md.id}' | yes | chim-mode | modes-empty | No modes. | ${modes_empty} | chim-quiet
+TEXT   | chim-title.main | hero | One army per quadrant. Last army standing wins. | - | chim-hero
+TEXT   | chim-title.main | pick-hint | Pick a mode on the left. | ${sel_empty} | chim-quiet
+TEXT   | chim-title.main | sel-mode | ${sel_mode_label} | ${sel_show} | chim-sel-name
+TEXT   | chim-title.main | sel-hint | ${sel_mode_hint} | ${sel_show} | chim-quiet
+BUTTON | chim-title.main | play-btn | PLAY | ${play_show} | 'chim_platform_op.sh' 'PLAY' | chim-play
+TEXT   | chim-title.main | title-msg | ${msg} | ${msg} | chim-quiet
+
+# Screen 2 - time-control picker (spec s.2): four band LISTs in the sidebar,
+# selected-clock hint + custom steppers (BUTTONs; no text field exists in this
+# dialect) + no-clock / custom / continue / back in the panel.
+WINDOW | chim-time | Chimochio - Time control | database-window | 1040x640 | chim_time_ui.txt | - | - | -
+COLUMN | chim-time | nav  | 260px  | modes | sidebar | chim-nav
+COLUMN | chim-time | main | grow=2 | -     | panel   | chim-main
+TEXT   | chim-time.nav | bullet-hdr | Bullet | - | chim-side-hdr
+LIST   | chim-time.nav | bullet_modes | ${bl.label} | 'chim_platform_op.sh' 'ev_clock_pick ${bl.id}' | yes | chim-mode | bullet-empty | No bullet modes. | ${bullet_empty} | chim-quiet
+TEXT   | chim-time.nav | blitz-hdr | Blitz | - | chim-side-hdr
+LIST   | chim-time.nav | blitz_modes | ${bz.label} | 'chim_platform_op.sh' 'ev_clock_pick ${bz.id}' | yes | chim-mode | blitz-empty | No blitz modes. | ${blitz_empty} | chim-quiet
+TEXT   | chim-time.nav | rapid-hdr | Rapid | - | chim-side-hdr
+LIST   | chim-time.nav | rapid_modes | ${rp.label} | 'chim_platform_op.sh' 'ev_clock_pick ${rp.id}' | yes | chim-mode | rapid-empty | No rapid modes. | ${rapid_empty} | chim-quiet
+TEXT   | chim-time.nav | classical-hdr | Classical | - | chim-side-hdr
+LIST   | chim-time.nav | classical_modes | ${cl.label} | 'chim_platform_op.sh' 'ev_clock_pick ${cl.id}' | yes | chim-mode | classical-empty | No classical modes. | ${classical_empty} | chim-quiet
+TEXT   | chim-time.main | pick-hint | Pick a time control on the left. | ${sel_empty} | chim-quiet
+TEXT   | chim-time.main | sel-clock | ${sel_clock_label} | ${sel_show} | chim-sel-name
+TEXT   | chim-time.main | clock-hint | ${clock_hint} | ${sel_show} | chim-quiet
+BUTTON | chim-time.main | no-clock-btn | NO CLOCK | - | 'chim_platform_op.sh' 'ev_clock_pick friendly_none' | chim-play
+TEXT   | chim-time.main | custom-hdr | Custom bank and increment | ${custom_show} | chim-side-hdr
+TEXT   | chim-time.main | custom-bank | Bank   ${custom_bank_s}s | ${custom_show} | chim-sel-sub
+TEXT   | chim-time.main | custom-inc | Increment   ${custom_inc_s}s | ${custom_show} | chim-sel-sub
+BUTTON | chim-time.main | bank-minus | Bank -30s | ${custom_show} | 'chim_platform_op.sh' 'ev_clock_step bank -30' | chim-step
+BUTTON | chim-time.main | bank-plus | Bank +30s | ${custom_show} | 'chim_platform_op.sh' 'ev_clock_step bank 30' | chim-step
+BUTTON | chim-time.main | inc-minus | Increment -1s | ${custom_show} | 'chim_platform_op.sh' 'ev_clock_step inc -1' | chim-step
+BUTTON | chim-time.main | inc-plus | Increment +1s | ${custom_show} | 'chim_platform_op.sh' 'ev_clock_step inc 1' | chim-step
+BUTTON | chim-time.main | custom-btn | CUSTOM | - | 'chim_platform_op.sh' 'ev_clock_pick custom' | chim-step
+BUTTON | chim-time.main | continue-btn | CONTINUE | ${sel_show} | 'chim_platform_op.sh' 'CONTINUE' | chim-play
+BUTTON | chim-time.main | back-btn | BACK | - | 'chim_platform_op.sh' 'BACK' | chim-step
+TEXT   | chim-time.main | time-msg | ${msg} | ${msg} | chim-quiet

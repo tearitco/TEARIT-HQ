@@ -1,0 +1,6 @@
+# Avantasy's files (no-ghost-data standard). There is no `audit` verb yet.
+# FILE | name | kind | writer | regenerate_with
+FILE | state/ledger.txt | LEDGER | avantasy_op | -
+FILE | state/book/ | PROJECTION | avantasy_map_op | avantasy_map_op data/world.pdl data/map.pdl state/ledger.txt book state/book
+FILE | state/orders/*.pal | CONFIG | the King (copied once from data/orders/) | -
+FILE | state/*.pick | PREFERENCE | the King | -

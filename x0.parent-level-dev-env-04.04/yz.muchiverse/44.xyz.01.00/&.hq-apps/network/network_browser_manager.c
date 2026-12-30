@@ -303,6 +303,10 @@ static void xml_escape(const char *in, char *out, size_t outsz) {
             case '<': o += snprintf(out + o, outsz - o, "&lt;"); break;
             case '>': o += snprintf(out + o, outsz - o, "&gt;"); break;
             case '"': o += snprintf(out + o, outsz - o, "&quot;"); break;
+            /* the renderer substitutes ${name} over the whole .chtpm text,
+             * and a page-made one can swallow the quotes between two
+             * attributes: split the pair */
+            case '$': o += snprintf(out + o, outsz - o, in[i + 1] == '{' ? "$ " : "$"); break;
             default: if (o + 1 < outsz) out[o++] = in[i]; break;
         }
     }
@@ -310,10 +314,13 @@ static void xml_escape(const char *in, char *out, size_t outsz) {
 }
 
 /* Shell single-quote escaping for .chtpm projection generation
- * (ported from khtpm_open_hai_manager.c) */
+ * (ported from khtpm_open_hai_manager.c). Control characters are dropped:
+ * a newline would start a new key=value row in ui.txt, which is a new
+ * action the page chose. */
 static void shell_escape_squote(const char *in, char *out, size_t outsz) {
     size_t o = 0;
     for (size_t i = 0; in[i] && o + 4 < outsz; i++) {
+        if ((unsigned char)in[i] < 0x20 || in[i] == 0x7f) continue;
         if (in[i] == '\'') {
             o += snprintf(out + o, outsz - o, "'\\''");
         } else {
@@ -321,6 +328,42 @@ static void shell_escape_squote(const char *in, char *out, size_t outsz) {
         }
     }
     out[o] = '\0';
+}
+
+/* The whole action="..." value of a .chtpm item: <head> '<page text>',
+ * shell-quoted and then XML-escaped as one string, so page text can close
+ * neither the shell quote nor the attribute. '$' is written outside the
+ * single quotes as \$ so no ${ ever appears in the generated file. */
+static void chtpm_action(const char *head, const char *page_text, char *out, size_t outsz) {
+    char sq[PATH_BUF * 2], nd[PATH_BUF * 3], raw[PATH_BUF * 4];
+    shell_escape_squote(page_text, sq, sizeof(sq));
+    size_t o = 0;
+    for (size_t i = 0; sq[i] && o + 5 < sizeof(nd); i++) {
+        if (sq[i] == '$') { memcpy(nd + o, "'\\$'", 4); o += 4; }
+        else nd[o++] = sq[i];
+    }
+    nd[o] = '\0';
+    snprintf(raw, sizeof(raw), "%s '%s'", head, nd);
+    xml_escape(raw, out, outsz);
+}
+
+/* fork + execv with no shell; stdout to out_path (NULL = /dev/null),
+ * stderr to /dev/null. Returns 0 only when the program exits 0. */
+static int nb_run_argv(char *const argv[], const char *out_path) {
+    pid_t pid = fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        int nul = open("/dev/null", O_WRONLY);
+        int out = out_path ? open(out_path, O_WRONLY | O_CREAT | O_TRUNC, 0644) : nul;
+        if (nul < 0 || out < 0) _exit(127);
+        dup2(out, 1);
+        dup2(nul, 2);
+        execv(argv[0], argv);
+        _exit(127);
+    }
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) if (errno != EINTR) return -1;
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : -1;
 }
 
 /* Real, minimal URL join: absolute (has "://") passes through
@@ -1981,6 +2024,7 @@ static int curl_url_to_file(const char *url, const char *out_path) {
     if (!uf) return 0;
     fprintf(uf, "url = \"");
     for (const char *u = url; *u; u++) {
+        if ((unsigned char)*u < 0x20) continue;   /* a newline would be a new curl option */
         if (*u == '"' || *u == '\\') fputc('\\', uf);
         fputc(*u, uf);
     }
@@ -2447,6 +2491,7 @@ static int fetch_to_sprite(const char *abs_url, const char *out_dir) {
         if (!uf) return 0;
         fprintf(uf, "url = \"");
         for (const char *u = abs_url; *u; u++) {
+            if ((unsigned char)*u < 0x20) continue;
             if (*u == '"' || *u == '\\') fputc('\\', uf);
             fputc(*u, uf);
         }
@@ -2568,7 +2613,7 @@ static void append_css_bg_media(const char *html, const char *page_url) {
             char tmp[PATH_BUF]; snprintf(tmp, sizeof(tmp), "%s/.nb_cssbg_%d.css", g_media_root[0]?g_media_root:"/tmp", n_link);
             mkdir_p_local(g_media_root[0]?g_media_root:"/tmp");
             char cfg[PATH_BUF]; snprintf(cfg,sizeof(cfg),"%s.cfg",tmp); FILE *uf=fopen(cfg,"w");
-            if (uf) { fprintf(uf,"url = \""); for(const char *u2=resolved;*u2;u2++){ if(*u2=='"'||*u2=='\\') fputc('\\',uf); fputc(*u2,uf);} fprintf(uf,"\"\n"); fclose(uf);
+            if (uf) { fprintf(uf,"url = \""); for(const char *u2=resolved;*u2;u2++){ if((unsigned char)*u2<0x20) continue; if(*u2=='"'||*u2=='\\') fputc('\\',uf); fputc(*u2,uf);} fprintf(uf,"\"\n"); fclose(uf);
                 char cmd[PATH_BUF*2]; snprintf(cmd,sizeof(cmd),"curl -sL --max-time 8 -A 'Mozilla/5.0' -o '%s' -K '%s'", tmp, cfg);
                 if (system(cmd)==0) { FILE *cf=fopen(tmp,"rb"); if(cf){ int ch; while((ch=fgetc(cf))!=EOF){ if(len+2>cap){size_t nc=cap?cap*2:4096; char *nb=(char*)realloc(css,nc); if(!nb) break; css=nb; cap=nc;} css[len++]=(char)ch;} if(css) css[len]=0; fclose(cf);} }
                 unlink(tmp); unlink(cfg);
@@ -2837,6 +2882,7 @@ static int worker_send_event(const char *selector, const char *type) {
  * cfg_line / cfg_data in ops/nb_js_worker.c. */
 static void mcfg_put(FILE *f, const char *val) {
     for (const char *p = val; *p; p++) {
+        if ((unsigned char)*p < 0x20 && *p != '\t') continue;
         if (*p == '"' || *p == '\\') fputc('\\', f);
         fputc(*p, f);
     }
@@ -4742,25 +4788,35 @@ static int autofill_lookup(const char *origin, const char *name,
                            char *out, size_t outsz) {
     out[0] = 0;
     if (!origin || !origin[0] || !name || !name[0]) return 0;
-    char cmd[PATH_BUF * 2];
-    char o_sq[1024], n_sq[1024];
-    shell_escape_squote(origin, o_sq, sizeof(o_sq));
-    shell_escape_squote(name, n_sq, sizeof(n_sq));
     /* Same argv shape the renderer's own dispatch produces for a cli_io
      * action (verb name origin dir house [typed]) - see the script's own
      * header. This read-back passes no typed value, hence no 6th arg. */
-    snprintf(cmd, sizeof(cmd),
-             "'%s/ops/nb_write_autofill.sh' autofill '%s' '%s' '%s' '%s' 2>/dev/null",
-             g_package_dir, n_sq, o_sq, g_package_dir, g_house);
-    FILE *p = popen(cmd, "r");
-    if (!p) return 0;
+    /* name and origin come from the page: argv, never a shell string. */
+    char script[PATH_BUF + 64];
+    snprintf(script, sizeof(script), "%s/ops/nb_write_autofill.sh", g_package_dir);
+    char *av[] = { script, "autofill", (char *)name, (char *)origin, g_package_dir, g_house, NULL };
+    int pfd[2];
+    if (pipe(pfd) != 0) return 0;
+    pid_t pid = fork();
+    if (pid == 0) {
+        int nul = open("/dev/null", O_WRONLY);
+        dup2(pfd[1], 1);
+        if (nul >= 0) dup2(nul, 2);
+        close(pfd[0]); close(pfd[1]);
+        execv(script, av);
+        _exit(127);
+    }
+    close(pfd[1]);
+    FILE *p = pid > 0 ? fdopen(pfd[0], "r") : NULL;
+    if (!p) { close(pfd[0]); return 0; }
     if (fgets(out, (int)outsz, p)) {
         size_t L = strlen(out);
         while (L > 0 && (out[L-1] == '\n' || out[L-1] == '\r')) out[--L] = 0;
     } else {
         out[0] = 0;
     }
-    pclose(p);
+    fclose(p);
+    while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
     return out[0] ? 1 : 0;
 }
 
@@ -4988,11 +5044,9 @@ static int publish_youtube_search(const char *query, const char *display_url) {
     if (query[0]) {
         char respath[PATH_BUF];
         snprintf(respath, sizeof(respath), "%s/#.desktop/nb_ytsearch.tsv", g_house);
-        char qesc[2048]; shell_escape_squote(query, qesc, sizeof(qesc));
         char op[PATH_BUF]; snprintf(op, sizeof(op), "%s/ops/+x/yt_search.+x", g_package_dir);
-        char cmd[PATH_BUF * 4];
-        snprintf(cmd, sizeof(cmd), "'%s' '%s' 20 > '%s' 2>/dev/null", op, qesc, respath);
-        int sysrc = system(cmd);
+        char *av[] = { op, (char *)query, "20", NULL };   /* no shell: the query is page text */
+        int sysrc = nb_run_argv(av, respath);
         fprintf(stderr, "[ytsearch] op rc=%d q=%.40s\n", sysrc, query);
         if (sysrc == 0) {
             FILE *rf = fopen(respath, "r");
@@ -6737,6 +6791,8 @@ static void write_chtpm_projection(void) {
     char *buf = malloc(262144);
     if (!buf) return;
     size_t cap = 262144, len = 0;
+    char go_head[PATH_BUF + 64];
+    snprintf(go_head, sizeof(go_head), "'%s/ops/nb_write_go.sh' 'go'", g_package_dir);
 #define NB_APPEND(...) do { \
         int _n = snprintf(buf + len, cap - len, __VA_ARGS__); \
         if (_n > 0) len += (size_t)_n < cap - len ? (size_t)_n : cap - len - 1; \
@@ -6778,11 +6834,11 @@ static void write_chtpm_projection(void) {
                 if (!sep) continue;
                 *sep = 0;
                 char *burl = sep + 3;
-                char lab_esc[600], url_sq[PATH_BUF * 2];
+                char lab_esc[600], act_esc[PATH_BUF * 6];
                 xml_escape(rest[0] ? rest : burl, lab_esc, sizeof(lab_esc));
-                shell_escape_squote(burl, url_sq, sizeof(url_sq));
-                NB_APPEND("        <item id=\"bm%d\" label=\"%s\" action=\"'%s/ops/nb_write_go.sh' 'go' '%s'\"/>\n",
-                          bi, lab_esc, g_package_dir, url_sq);
+                chtpm_action(go_head, burl, act_esc, sizeof(act_esc));
+                NB_APPEND("        <item id=\"bm%d\" label=\"%s\" action=\"%s\"/>\n",
+                          bi, lab_esc, act_esc);
                 bi++;
             }
             fclose(bf);
@@ -6809,11 +6865,11 @@ static void write_chtpm_projection(void) {
         int shown = 0;
         int hi;
         for (hi = hn - 1; hi >= 0 && shown < 32; hi--) {
-            char lab_esc[600], url_sq[PATH_BUF * 2];
+            char lab_esc[600], act_esc[PATH_BUF * 6];
             xml_escape(hlines[hi], lab_esc, sizeof(lab_esc));
-            shell_escape_squote(hlines[hi], url_sq, sizeof(url_sq));
-            NB_APPEND("        <item id=\"hist%d\" label=\"%s\" action=\"'%s/ops/nb_write_go.sh' 'go' '%s'\"/>\n",
-                      shown, lab_esc, g_package_dir, url_sq);
+            chtpm_action(go_head, hlines[hi], act_esc, sizeof(act_esc));
+            NB_APPEND("        <item id=\"hist%d\" label=\"%s\" action=\"%s\"/>\n",
+                      shown, lab_esc, act_esc);
             shown++;
         }
         if (shown == 0)
@@ -6982,11 +7038,11 @@ static void write_chtpm_projection(void) {
                     xml_escape(f1[i], content_esc, sizeof(content_esc));
                     NB_APPEND("      <text id=\"text%d\" label=\"%s\"/>\n", row_count, content_esc);
                 } else if (strcmp(kinds[i], "LINK") == 0) {
-                    char link_text_esc[600], url_sq[PATH_BUF * 2];
+                    char link_text_esc[600], act_esc[PATH_BUF * 6];
                     xml_escape(f2[i][0] ? f2[i] : f1[i], link_text_esc, sizeof(link_text_esc));
-                    shell_escape_squote(f1[i], url_sq, sizeof(url_sq));
-                    NB_APPEND("      <item id=\"link%d\" label=\"%s\" action=\"'%s/ops/nb_write_go.sh' 'go' '%s'\"/>\n",
-                              row_count, link_text_esc, g_package_dir, url_sq);
+                    chtpm_action(go_head, f1[i], act_esc, sizeof(act_esc));
+                    NB_APPEND("      <item id=\"link%d\" label=\"%s\" action=\"%s\"/>\n",
+                              row_count, link_text_esc, act_esc);
                 }
                 row_count++;
                 i++;
@@ -7024,16 +7080,16 @@ static void write_chtpm_projection(void) {
                 fill_sprite_shortlab(rawlab, shortlab, sizeof(shortlab));
                 xml_escape(f1[ri], dir_esc, sizeof(dir_esc));
                 xml_escape(shortlab, lab_esc, sizeof(lab_esc));
-                if (strcmp(kinds[ri], "VIDEO") == 0) {
-                    char url_sq[PATH_BUF * 2];
-                    shell_escape_squote(f2[ri], url_sq, sizeof(url_sq));
-                    NB_APPEND("        <item id=\"vid%d\" class=\"quiet\" label=\"%s\" sprite=\"%s\" action=\"ffplay -autoexit -loglevel error '%s'\"/>\n",
-                              row_count, lab_esc, dir_esc, url_sq);
+                if (strcmp(kinds[ri], "VIDEO") == 0 && f2[ri][0] != '-') {   /* a leading '-' would be an ffplay option */
+                    char act_esc[PATH_BUF * 6];
+                    chtpm_action("ffplay -autoexit -loglevel error", f2[ri], act_esc, sizeof(act_esc));
+                    NB_APPEND("        <item id=\"vid%d\" class=\"quiet\" label=\"%s\" sprite=\"%s\" action=\"%s\"/>\n",
+                              row_count, lab_esc, dir_esc, act_esc);
                 } else if (run_act[t][0]) {
-                    char url_sq[PATH_BUF * 2];
-                    shell_escape_squote(run_act[t], url_sq, sizeof(url_sq));
-                    NB_APPEND("        <item id=\"img%d\" class=\"quiet\" label=\"%s\" sprite=\"%s\" action=\"'%s/ops/nb_write_go.sh' 'go' '%s'\"/>\n",
-                              row_count, lab_esc, dir_esc, g_package_dir, url_sq);
+                    char act_esc[PATH_BUF * 6];
+                    chtpm_action(go_head, run_act[t], act_esc, sizeof(act_esc));
+                    NB_APPEND("        <item id=\"img%d\" class=\"quiet\" label=\"%s\" sprite=\"%s\" action=\"%s\"/>\n",
+                              row_count, lab_esc, dir_esc, act_esc);
                 } else {
                     NB_APPEND("        <item id=\"img%d\" class=\"quiet\" label=\"%s\" sprite=\"%s\"/>\n",
                               row_count, lab_esc, dir_esc);
@@ -8637,7 +8693,8 @@ static void write_ui_projection(void) {
                         char url_sq[PATH_BUF * 2];
                         shell_escape_squote(vurl, url_sq, sizeof(url_sq));
                         UI_PUT("c_%d_kind=video\nc_%d_is_media=1\nc_%d_sprite=%s\nc_%d_label=%s\n", rc, rc, rc, s1, rc, lab_s);
-                        UI_PUT("c_%d_action=ffplay -autoexit -loglevel error '%s'\n", rc, url_sq);
+                        if (vurl[0] != '-')   /* a leading '-' would be an ffplay option */
+                            UI_PUT("c_%d_action=ffplay -autoexit -loglevel error '%s'\n", rc, url_sq);
                     }
                 } else {
                     continue;
@@ -8936,10 +8993,10 @@ int main(int argc, char **argv) {
                                          * onto the dir path silently failed (EISDIR), leaving the
                                          * first, often not-yet-painted frame frozen forever. */
                                         struct stat sst;
-                                        char cmd[8192];
                                         if (stat(sprite, &sst) == 0 && S_ISDIR(sst.st_mode) && g_media_op_path[0]) {
-                                            snprintf(cmd, sizeof(cmd), "'%s' '%s' '%s' 256 >/dev/null 2>&1", g_media_op_path, shot, sprite);
-                                            (void)system(cmd);
+                                            /* sprite is a page.state field: argv, no shell */
+                                            char *av[] = { g_media_op_path, (char *)shot, sprite, "256", NULL };
+                                            (void)nb_run_argv(av, NULL);
                                         } else {
                                             FILE *in = fopen(shot, "rb");
                                             FILE *out = fopen(sprite, "wb");

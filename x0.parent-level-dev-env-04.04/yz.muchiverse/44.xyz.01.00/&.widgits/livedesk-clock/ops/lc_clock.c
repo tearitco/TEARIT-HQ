@@ -15,6 +15,7 @@
  *                      far easier to update record-at-a-time than multi-line
  *                      sections):
  *                        r<id>|clock=<id>|at=<ms>|text=<s>|event=<s>|note=<s>|enabled=1|fired=<ms>|repeat=<s>[|until=<ms>]
+ *                        event=<common:name | clock:name | path>[::trigger]
  *                        repeat= empty = one-shot (fired= is its state); repeat=every:<n><min|hour|day|week|
  *                        month|year> recurs on the game calendar (month/year keep the anchor day, clamped).
  *      schedule_ledger.txt  append-only SCHED|<rid>|occurrence_ms|fired_wall_ms|ok|fail|timeout|caught up <N>.
@@ -1169,6 +1170,11 @@ static int find_app_dir(const char *house_root, const char *app_name, char *out,
  * LC_CLOCK_EVENT_RUNNER=<bin> replaces `sh <muchi-pet>/ops/play_event.sh` and is
  * called as <bin> <pkg> <house> (harness hook; unset = production behavior). */
 static const char *run_event(const char *house, const char *event) {
+    /* "<event>::<trigger>" runs the pages with that trigger (2026-12-29, timed scripts use ::on-clock); without it, "on-click" as before */
+    char ev[512], *trig;
+    snprintf(ev, sizeof(ev), "%s", event);
+    if ((trig = strstr(ev, "::")) != NULL) { *trig = 0; trig += 2; }
+    event = ev;
     char pkg[PBUF] = "";
     if (strncmp(event, "common:", 7) == 0) {
         snprintf(pkg, sizeof(pkg), "%s/common_events/%s", house, event + 7);
@@ -1183,6 +1189,8 @@ static const char *run_event(const char *house, const char *event) {
         char muchi_pet_dir[PBUF];
         find_app_dir(house, "muchi-pet", muchi_pet_dir, sizeof(muchi_pet_dir));
         snprintf(script, sizeof(script), "%s/ops/play_event.sh", muchi_pet_dir);
+        /* the player moved to events-hq; without this every clock event failed (2026-12-29) */
+        if (access(script, F_OK) != 0) snprintf(script, sizeof(script), "%s/&.widgits/events-hq/ops/play_event.sh", house);
     }
     long tmo = 30;
     const char *te = getenv("LC_CLOCK_EVENT_TIMEOUT_S");
@@ -1194,8 +1202,8 @@ static const char *run_event(const char *house, const char *event) {
         setpgid(0, 0);
         int dn = open("/dev/null", O_RDWR);
         if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
-        if (script[0]) execl("/bin/sh", "sh", script, pkg, house, (char *)NULL);
-        else execl(runner, runner, pkg, house, (char *)NULL);
+        if (script[0]) execl("/bin/sh", "sh", script, pkg, house, trig, (char *)NULL);   /* no trigger: the NULL ends the list here */
+        else execl(runner, runner, pkg, house, trig, (char *)NULL);
         _exit(127);
     }
     setpgid(pid, pid); /* also from the parent, closing the exec race */

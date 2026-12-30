@@ -1,0 +1,13 @@
+# the team on 2026-12-28; org_op seed reads it once (ids already in the ledger are skipped). Emma workers are not hired here: their desks come from cli-hq's live rows.
+hire|jb|JB|-|-|jb
+hire|boss|Boss|-|jb|boss
+hire|luna|Luna|-|boss|luna
+hire|game-lead|GAME LEAD|-|boss|game-lead
+hire|clone-tester|Clone|tester|game-lead|clone
+hire|clone-planner|Clone|planner|game-lead|clone
+link|jb|luna|dotted
+hire|selah|Selah|-|boss|selah
+hire|selah-general|General|-|selah|selah-general
+hire|selah-soldier-1|Soldier|-|selah-general|selah-soldier
+hire|selah-soldier-2|Soldier|-|selah-general|selah-soldier
+link|jb|selah|dotted

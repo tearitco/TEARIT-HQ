@@ -1,0 +1,47 @@
+# zorder_toggle (2026-12-28): the taskbar's always-on-top switch must restart the desk ENTITIES (override_redirect is fixed when a window is created). Owner: "why doesnt always on top move entities to on top and out of side panel anymore?". The 2026-09-20 op was wired out again by the 2026-09-24 merge fb99e7b3e, so the switch changed two files and nothing restarted.
+# No X display: DISPLAY is empty, so the op only does its process half. The four processes are one stand-in program under the scratch house, copied to the real binary names; it writes `start <argument>` to log.txt and exits by itself after 12 s. HAND: the dry run matches 2 (the entity and the Hotbar), never the managed board, never cli-hq, never the taskbar strip. The real run restarts those two once each: two start lines for them, one for the others.
+RESULTS | ../results/zorder_toggle.txt
+ENV | LC_ALL | C
+CASE | op
+SCRATCH |
+MKDIR | _.monads/_.livedesk-taskbar/ops/+x
+MKDIR | #.desktop
+WRITE | f.c | #include <stdio.h>\n#include <string.h>\n#include <unistd.h>\nint main(int c, char **v) { const char *a = c > 2 ? v[2] : v[1]; char p[4096]; snprintf(p, sizeof p, "%s", v[0]); char *q = strstr(p, "/_.monads"); if (!q) return 1; strcpy(q, "/log.txt"); FILE *f = fopen(p, "a"); if (f) { fprintf(f, "start %s\\n", strrchr(a, '/') + 1); fclose(f); } sleep(12); return 0; }\n
+RUN | gcc | -o | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_entity.+x | $T/f.c
+EXPECT_EXIT | 0 | stand-in-compiles
+RUN | cp | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_entity.+x | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x
+RUN | gcc | -std=c11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/zop | $HOUSE/_.monads/_.livedesk-taskbar/ops/ktb_zorder_op.c | -lX11
+EXPECT_EXIT | 0 | op-compiles-with-Werror
+COPY | @.apps/hotbar-hq/hotbar-desk.xhtpm | hotbar-desk.xhtpm
+COPY | @.apps/rpg-edit-hq/board/pchq-board.xhtpm | pchq-board.xhtpm
+COPY | &.hq-apps/cli-hq/cli-hq.xhtpm | cli-hq.xhtpm
+WRITE | khtpm_strip_header.xhtpm | <window class="hotbar-pal">\n
+ENV | DISPLAY | 
+SPAWN | ent | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_entity.+x | $T/pal_asa
+SPAWN | hot | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | $T | $T/hotbar-desk.xhtpm
+SPAWN | brd | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | $T | $T/pchq-board.xhtpm
+SPAWN | cli | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | $T | $T/cli-hq.xhtpm
+SPAWN | bar | $T/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | $T | $T/khtpm_strip_header.xhtpm
+WAIT_HAS | log.txt | start khtpm_strip_header.xhtpm | 4000 | the-five-stand-ins-are-up
+RUN | $T/zop | $T | above | --dry-run
+EXPECT_OUT | matched=2 | HAND-only-the-entity-and-the-hotbar-are-picked
+RUN | $T/zop | $T | above
+EXPECT_EXIT | 0 | the-real-run-ends-0
+WAIT_HAS | #.desktop/ktb_zorder_op.log | mode=above | 2000 | the-op-leaves-its-log
+RUN | sleep | 1
+RUN | grep | -c | start pal_asa | $T/log.txt
+EXPECT_OUT_IS | 2 | HAND-the-entity-was-restarted-once
+RUN | grep | -c | start hotbar-desk.xhtpm | $T/log.txt
+EXPECT_OUT_IS | 2 | HAND-the-hotbar-was-restarted-once
+RUN | grep | -c | start pchq-board.xhtpm | $T/log.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-the-running-board-is-never-restarted
+RUN | grep | -c | start cli-hq.xhtpm | $T/log.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-an-open-terminal-is-never-restarted
+RUN | grep | -c | start khtpm_strip_header.xhtpm | $T/log.txt
+EXPECT_OUT_IS | 1 | NEGATIVE-the-taskbar-is-never-restarted
+CASE | wired
+SCRATCH |
+RUN | grep | -A7 | strcmp(action, "ZORDER_TOGGLE") == 0 | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c
+EXPECT_OUT | kh_spawn_zorder_op(g_zorder_above); | HAND-the-switch-calls-the-op-(this-is-what-the-merge-lost)
+RUN | grep | -c | "tp_desktop_window_rgb", "khtpm_core_render" | $HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c
+EXPECT_OUT_IS | 0 | NEGATIVE-the-old-in-renderer-scan-is-not-back

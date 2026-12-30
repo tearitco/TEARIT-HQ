@@ -1,0 +1,70 @@
+# cli_hq_voice (2026-12-28): the mic button of the cli-hq window, at the manager level (no X window, no microphone, no whisper). `cli_hq_manager ctl <pkg> VOICE` is what the "mic" tab runs: it starts voice_to_term as a child
+# (a window of up to 30 s, the mic_on sound first), and a SECOND VOICE stops the window early (SIGUSR1). A fake `parecord` (2 s of silence, then it waits) stands in for the microphone and a stub `hear` prints a fixed sentence
+# for whisper. HAND values: ui.txt shows mic_label=mic and ent_label=enter off; after VOICE it shows REC and the indicator file listening.txt exists while the mic is open; after the second VOICE the label is back to mic within
+# 8 s (NOT 30: the stop worked), the sentence `hello from the voice stub` is typed at the prompt and NOT run (enter is off), the ledger has the FSM rows idle-arm-listening-mic_on, listening-speech-heard-mic_off, heard-text-typed-mic_done and a
+# `fixed window` LISTEN row, the indicator file is gone, and the cue file reads mic_on,mic_off,mic_done. VOICE_ENTER flips ent_label to enter on; then the same sentence IS sent with Enter and the shell answers `hello: not found`; a second
+# VOICE_ENTER flips it back (NEGATIVE: enter is off again). Source under test: &.hq-apps/cli-hq/ops/cli_hq_manager.c (VOICE, VOICE_ENTER, ui vars), &.widgits/listener/ops/voice_to_term.c (SIGUSR1 stop), &.hq-apps/cli-hq/cli-hq.xhtpm (the two tabs).
+RESULTS | ../results/cli_hq_voice.txt
+ENV | LC_ALL | C
+CASE | voice-button
+SCRATCH |
+MKDIR | pkg/ops/+x
+MKDIR | pkg/state
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.widgits/ui-sounds/ops/+x
+MKDIR | #.desktop
+MKDIR | bin
+MKDIR | .local/share/house-listener
+COPY | &.hq-apps/cli-hq/ops/vt_core.c | pkg/ops/vt_core.c
+COPY | &.hq-apps/cli-hq/ops/cli_font57.inc | pkg/ops/cli_font57.inc
+COPY | &.hq-apps/cli-hq/ops/cli_hq_manager.c | pkg/ops/cli_hq_manager.c
+COPY | &.widgits/listener/ops/voice_to_term.c | &.widgits/listener/ops/voice_to_term.c
+COPY | &.widgits/listener/ops/mic_level.c | &.widgits/listener/ops/mic_level.c
+COPY | &.widgits/listener/ops/+x/listen_capture.+x | &.widgits/listener/ops/+x/listen_capture.+x
+COPY | &.widgits/listener/voice_fsm.pdl | &.widgits/listener/voice_fsm.pdl
+COPY | &.widgits/ui-sounds/ops/+x/ui_cue_op.+x | &.widgits/ui-sounds/ops/+x/ui_cue_op.+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pkg/ops/+x/cli_hq_manager.+x | $T/pkg/ops/cli_hq_manager.c
+EXPECT_EXIT | 0 | manager-compiles-with-Werror
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/pkg/ops/+x/pty_op | $HOUSE/&.hq-apps/cli-hq/ops/pty_op.c | -lutil
+EXPECT_EXIT | 0 | pty-op-compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-unused-function | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_to_term.+x | $T/&.widgits/listener/ops/voice_to_term.c
+EXPECT_EXIT | 0 | voice-op-compiles-with-Werror
+WRITE | &.widgits/listener/ops/+x/hear.+x | #!/bin/sh\necho "hello from the voice stub"\n
+WRITE | bin/parecord | #!/bin/sh\nhead -c 64000 /dev/zero\nexec sleep 60\n
+WRITE | bin/pactl | #!/bin/sh\n[ "$1" = get-source-volume ] && echo "Volume: front-left: 46801 / 71%"\nexit 0\n
+RUN | chmod | +x | $T/&.widgits/listener/ops/+x/hear.+x | $T/bin/parecord | $T/bin/pactl
+ENV | CLI_HQ_SHELL | /bin/sh
+ENV | HOME | $T
+ENV | PATH | $T/bin:/usr/local/bin:/usr/bin:/bin
+SPAWN | mgr | $T/pkg/ops/+x/cli_hq_manager.+x | $T | $T/pkg
+WAIT_HAS | pkg/state/screen.txt | tab=1/4 | 5000 | the-scratch-terminal-is-up
+WAIT_HAS | pkg/state/ui.txt | mic_label=mic | 5000 | HAND-the-mic-button-says-mic
+EXPECT_HAS | pkg/state/ui.txt | ent_label=enter off | HAND-enter-is-off-by-default
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | VOICE | 12 | 34
+WAIT_HAS | pkg/state/ui.txt | mic_label=REC | 5000 | HAND-one-press-starts-recording-(the-2-numbers-the-renderer-appends-are-ignored)
+SLEEP | 2000
+EXPECT_EXISTS | .local/share/house-listener/listening.txt | the-indicator-file-exists-while-the-mic-is-open
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | VOICE | 12 | 34
+WAIT_HAS | pkg/state/ui.txt | mic_label=mic | 8000 | HAND-the-second-press-stops-the-30-second-window-early-(within-8-s)
+WAIT_HAS | pkg/state/screen.txt | hello from the voice stub | 8000 | HAND-the-transcript-is-typed-at-the-prompt
+EXPECT_LACKS | pkg/state/screen.txt | not found | NEGATIVE-enter-is-off-so-the-sentence-was-typed-not-run
+EXPECT_NOFILE | .local/share/house-listener/listening.txt | the-indicator-file-is-gone-after-the-window
+EXPECT_HAS | .local/share/house-listener/ledger.txt | \p idle \p arm \p listening \p mic_on | FSM-row-armed
+EXPECT_HAS | .local/share/house-listener/ledger.txt | \p listening \p speech \p heard \p mic_off | FSM-row-window-ended
+EXPECT_HAS | .local/share/house-listener/ledger.txt | \p heard \p text \p typed \p mic_done | FSM-row-text-typed
+EXPECT_HAS | .local/share/house-listener/ledger.txt | fixed window | the-LISTEN-row-says-fixed-window
+RUN | sh | -c | cut -d' ' -f3 $T/#.desktop/ui_cue.txt \p paste -sd, -
+EXPECT_OUT_IS | mic_on,mic_off,mic_done | HAND-the-cue-file-order
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | VOICE_ENTER | 12 | 34
+WAIT_HAS | pkg/state/ui.txt | ent_label=enter on | 5000 | VOICE_ENTER-flips-enter-on
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | VOICE | 12 | 34
+WAIT_HAS | pkg/state/ui.txt | mic_label=REC | 5000 | the-second-recording-starts
+SLEEP | 2000
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | VOICE | 12 | 34
+WAIT_HAS | pkg/state/screen.txt | hello: not found | 10000 | HAND-with-enter-on-the-sentence-WAS-sent-and-the-shell-answers-hello-not-found
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | VOICE_ENTER | 12 | 34
+WAIT_HAS | pkg/state/ui.txt | ent_label=enter off | 5000 | NEGATIVE-a-second-VOICE_ENTER-turns-enter-off-again
+RUN | $T/pkg/ops/+x/cli_hq_manager.+x | ctl | $T/pkg | QUIT
+SLEEP | 600
+EXPECT_DEAD | $mgr | QUIT-ends-the-scratch-manager
+CLEAN |

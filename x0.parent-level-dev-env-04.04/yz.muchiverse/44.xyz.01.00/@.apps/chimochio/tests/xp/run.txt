@@ -1,0 +1,75 @@
+chim_xp_op fixture run (scratch /tmp/opencode/chim-build35, 2026-12-15)
+Build: gcc -std=c11 -Wall -Wextra -O2 -o chim_xp_op chim_xp_op.c -lm  -> exit 0, zero warnings (stderr 0 bytes)
+
+(a) FORMULA spot-checks, basis=30 extra=20 acc_a=30 acc_b=30 (synth class 900, same curve as sol id2)
+  Hand arithmetic lv2: 30*1^1.02 * 2*3/(6+4/50/30) + 1*20 = 180/6.002666... + 20 = 29.986672... + 20 = 49.986672... -> round = 50.  [Independent python double check: exp(2)=50, exp(3)=162, exp(4)=366, exp(10)=5296, exp(11)=7019, exp(99)=2547133]
+[PASS] (a) xp=0 -> lv1 next=exp(2)=50
+  cmd: chim_xp_op /tmp/opencode/chim-build35/fixtures/classes_synth.pdl /tmp/opencode/chim-build35/fixtures/rules_synth.pdl /tmp/opencode/chim-build35/fixtures/ledger_synth0.pdl show S1
+  exit=0 out: XP | S1 | xp=0 | lv=1 | next=50 | class=synth
+[PASS] (a) xp=50 -> lv2 next=exp(3)=162
+  cmd: chim_xp_op /tmp/opencode/chim-build35/fixtures/classes_synth.pdl /tmp/opencode/chim-build35/fixtures/rules_synth.pdl /tmp/opencode/chim-build35/fixtures/ledger_synth50.pdl show S1
+  exit=0 out: XP | S1 | xp=50 | lv=2 | next=162 | class=synth
+[PASS] (a) xp=162 -> lv3 next=exp(4)=366
+  cmd: chim_xp_op /tmp/opencode/chim-build35/fixtures/classes_synth.pdl /tmp/opencode/chim-build35/fixtures/rules_synth.pdl /tmp/opencode/chim-build35/fixtures/ledger_synth162.pdl show S1
+  exit=0 out: XP | S1 | xp=162 | lv=3 | next=366 | class=synth
+[PASS] (a) xp=5296 -> lv10 next=exp(11)=7019
+  cmd: chim_xp_op /tmp/opencode/chim-build35/fixtures/classes_synth.pdl /tmp/opencode/chim-build35/fixtures/rules_synth.pdl /tmp/opencode/chim-build35/fixtures/ledger_synth5296.pdl show S1
+  exit=0 out: XP | S1 | xp=5296 | lv=10 | next=7019 | class=synth
+[PASS] (a) xp=2547133 -> lv99 next=-1
+  cmd: chim_xp_op /tmp/opencode/chim-build35/fixtures/classes_synth.pdl /tmp/opencode/chim-build35/fixtures/rules_synth.pdl /tmp/opencode/chim-build35/fixtures/ledger_synth99.pdl show S1
+  exit=0 out: XP | S1 | xp=2547133 | lv=99 | next=-1 | class=synth
+
+(b) People1 -> sol via fixture RULE|class ; XP rows 100+62 sum
+[PASS] (b) show U1 (real classes.pdl)
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl show U1
+  exit=0 out: XP | U1 | xp=162 | lv=3 | next=366 | class=sol
+
+(c) capture source amount from RULE (first xp_capture=25 wins over later 999)
+[PASS] (c) gain U1 capture
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl gain U1 capture
+  exit=0 out: OK | U1 gains 25 xp (capture) | xp_after=187 | lv_after=3
+[PASS] (c) gain U1 chest (xp_chest=40)
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl gain U1 chest
+  exit=0 out: OK | U1 gains 40 xp (chest) | xp_after=202 | lv_after=3
+
+(d) levelup deltas: sol PARAM lv1=450 90 16 16 16 16, lv3=550 110 19 19 19 19 -> +100 +20 +3 +3 +3 +3
+[PASS] (d) levelup U1 no LEVEL row (prev=1, computed=3)
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl levelup U1
+  exit=0 out: LEVELUP | U1 | lv=3 | mhp+100 | mmp+20 | atk+3 | def+3 | mat+3 | mdf+3
+[PASS] (d) levelup U1 after LEVEL|3 appended -> nochange
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger_lv3.pdl levelup U1
+  exit=0 out: LEVELUP | U1 | lv=3 | nochange
+[PASS] (d) show U1 on ledger_lv3 (XP authority, lv=3)
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger_lv3.pdl show U1
+  exit=0 out: XP | U1 | xp=162 | lv=3 | next=366 | class=sol
+
+(e) unknown sheet (Vehicle has no RULE|class in fixture): gain NORULE, show class=none; dead show still prints
+[PASS] (e) gain U2 capture -> NORULE
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl gain U2 capture
+  exit=3 out: REFUSE | NORULE
+[PASS] (e) levelup U2 -> NORULE
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl levelup U2
+  exit=3 out: REFUSE | NORULE
+[PASS] (e) show U2 -> lv=1 xp=0 class=none
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl show U2
+  exit=0 out: XP | U2 | xp=0 | lv=1 | next=-1 | class=none
+[PASS] (e+) gain dead Udead -> DEAD
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl gain Udead capture
+  exit=3 out: REFUSE | DEAD
+[PASS] (e+) show dead Udead still prints
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl show Udead
+  exit=0 out: XP | Udead | xp=0 | lv=1 | next=50 | class=sol
+[PASS] (e+) show NOUNIT
+  cmd: chim_xp_op /tmp/opencode/chim-build35/classes.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl show Ghost
+  exit=3 out: REFUSE | NOUNIT
+
+(f) malformed CLASS row exit 2
+[PASS] (f) bad CLASS exp=30,20,30 (3 values)
+  cmd: chim_xp_op /tmp/opencode/chim-build35/fixtures/classes_bad.pdl /tmp/opencode/chim-build35/fixtures/rules.pdl /tmp/opencode/chim-build35/fixtures/ledger.pdl show U1
+  exit=2 out: /tmp/opencode/chim-build35/fixtures/classes_bad.pdl:1: bad CLASS exp field 'exp=30,20,30'
+
+sha256 ledger.pdl before=0eff53b89c5dbebcc08a8ce46ca3ede266e43142903c1f0423978545a71abfc6
+sha256 ledger.pdl after =0eff53b89c5dbebcc08a8ce46ca3ede266e43142903c1f0423978545a71abfc6
+[PASS] ledger unchanged (op appends NOTHING to any input)
+
+Files: classes.pdl skills.pdl enemies.pdl chim_xp_op.c fixtures/* run.txt (this file)

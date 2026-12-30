@@ -1,0 +1,72 @@
+# NIGHT 85 — The House That Learned to Listen, and the Line a Merge Lost
+# ====================================================================
+# Title: "NIGHT 85 — The House That Learned to Listen, and the Line a Merge Lost"
+# Characters: MAXINE, TOMO, RAHWEH, THE NARRATOR
+# Voices: MAXINE (en-GB-MaisieNeural), TOMO (en-US-AnaNeural), RAHWEH (en-GB-RyanNeural), THE NARRATOR (en-GB-ThomasNeural)
+# Topic: 2026-12-28. The always-on-top switch (broken by a merge on 2026-09-24, found with git, guarded with wires instead of hashes); the voice light, the ear, the chat history, two Claudes with two voices; why the first word took fourteen seconds; the Emojio city that thought nobody was watching.
+# Labels used below: RAN = run and the result looked at, READ = read and not re-run, OPEN = not built or not verified.
+# Format: **SPEAKER:** text, one paragraph per turn, as NIGHT 84.
+
+**THE NARRATOR:** Three days after Christmas. The classroom has a new object on the desk: a small green light. When Maxine talks, it moves. She has been saying the word banana at it for ten minutes.
+
+**MAXINE:** Banana. Look, it goes all the way to the end. Can we sell this?
+
+**RAHWEH:** Sit down. We start with something that broke, because that is where the lesson is. There is a switch in Lyfe Desk called always on top. On, the little characters float above your windows. Off, they go behind, and the desktop lists them in its side bar. The owner said it stopped working, and asked one question. Who touched it?
+
+**TOMO:** So we asked git. And the first answer was wrong! It named a merge from three days earlier. I was ready to say it out loud.
+
+**RAHWEH:** What stopped you?
+
+**TOMO:** I looked at what that merge had really changed in the file, and it had nothing to do with the switch. It turned out there were several copies of the same file in different folders, and the search was hopping between them. Lesson one. Before you blame a commit, make sure you compare the same file.
+
+**THE NARRATOR:** The true story is short. On the twentieth of September, at two in the morning, the characters were moved into a program of their own, with a new name. The switch kept looking for the old name. At ten the same morning, somebody fixed it. Four days later two branches were merged, and the older copy of the file won. The fix was gone.
+
+**MAXINE:** And nobody noticed for three months?
+
+**RAHWEH:** Because it still worked sometimes. A character reads the setting when it starts. So every time the desktop restarted, everything looked right. A bug that a restart hides can live for a very long time. RAN, on the real desktop, both directions, seven characters out of seven.
+
+**TOMO:** Then the owner said, harden things like that so they do not drift. Maybe with hashes. And I love hashes.
+
+**RAHWEH:** Explain why we did not use them.
+
+**TOMO:** A hash changes when anything changes. We edit that file every day. So the alarm would ring every day, and after a week nobody would listen. What we lost was not the file. It was a connection, one line that calls another program. So we wrote a list of connections. This file must call that program. Ten rows. And a second tool looks at any merge and names each function that went missing.
+
+**RAHWEH:** And we proved it could fail. We gave it the bad September merge, and it named the exact call that broke the switch. Then we asked what else that merge had lost, and it found two more things. Those are not repaired yet. OPEN, and written down.
+
+**MAXINE:** Fine. Can we talk about my green light now?
+
+**THE NARRATOR:** The green light is a window. While it is on the screen, the microphone is on. Close it, and the microphone is off. That is not a promise in a manual. The window itself runs the ear, so there is no way to have one without the other.
+
+**TOMO:** The sound becomes text right here on the machine, and then the sound is deleted. The words go into a short list, at most two hundred lines. And there is a chat window, so you can read who said what. Green for the person, white for Opus, orange for Sonnet.
+
+**MAXINE:** Opus and Sonnet?
+
+**TOMO:** Two Claudes, with two voices. The owner asked for that. Opus does the work. Sonnet joins the conversation, but she has no tools at all. She can talk, and that is everything she can do.
+
+**MAXINE:** Why so strict?
+
+**RAHWEH:** Because a microphone does not know who is speaking. That afternoon it kept hearing somebody say, hello, nice day. We thought it was the television. The owner turned the television off, and it still said hello, nice day. It was the townspeople in a game that was open on the same computer. If words from a room can press buttons, then any cartoon can press your buttons.
+
+**TOMO:** And we made one very silly mistake. The owner was talking, and we kept missing him, because we only listened in little windows of twelve seconds. He had to type, have you heard me? That is when the light was born. If the machine is listening, show it. If it hears you, show that too.
+
+**MAXINE:** He also said we were slow.
+
+**TOMO:** Fourteen seconds before the first word! So we measured instead of guessing. The voice program was loading its whole brain again for every sentence. Keeping it loaded helped a little. Then we tried the bigger model file, the one that is not compressed, and it was five times faster. A short sentence in zero point seven seconds. Smaller was not faster. On that old processor, the small file needs arithmetic it is bad at.
+
+**RAHWEH:** Which I would never have believed without the number. RAN on the Mac. OPEN in the house, because the owner said, leave it alone now, and we did. Though I will confess, it was used to record this very class.
+
+**THE NARRATOR:** Then the computer crashed. Nobody knows why yet. When it came back, a little city was on the screen. The Emojio city: one hundred and ninety two buildings, and twenty nine people. And all of them were standing perfectly still.
+
+**MAXINE:** Frozen? Were they cold?
+
+**TOMO:** They thought nobody was watching! To save power, the city only moves while its window is visible. It remembers the number of that window. When the desktop started again, two copies opened, and one closed at once. The city was watching the one that had closed. We gave it the right number, and everybody went to work.
+
+**RAHWEH:** Repaired by hand. The cause is not repaired, so it can happen again. OPEN.
+
+**MAXINE:** So what do I write in the spreadsheet?
+
+**RAHWEH:** What we do not have. The house cannot tell the owner's voice from another voice. Emoji mode is a plan, not a picture. And listening all the time is heavy. Today it pushed the computer to one hundred percent, and the guard stopped our own film. We are supposed to be the quiet guest in the house.
+
+**TOMO:** But he talked to it, and it answered him. He said, let's get acquainted.
+
+**THE NARRATOR:** Maxine leans toward the desk, and says, very quietly, good night. The bar moves, just a little. Then the light goes back to green, and waits.

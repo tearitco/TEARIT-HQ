@@ -1,0 +1,20 @@
+# pet_battle: two pets spar under the data rules, both train, the report is written, and a second fight waits its gap.
+RESULTS | ../results/pet_battle.txt
+CASE    | spar
+SCRATCH |
+COPY | @.apps/org-chart/ops/pet_battle_op.c | c.c
+COPY | @.apps/org-chart/pets/battle.pdl | b.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | c.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | : > void.ledger; : > nil.ledger
+RUN | ./c.bin | $HOUSE | . | b.pdl | 1000000 | step
+EXPECT_OUT | BATTLE\pvoid\pnil\p | they-fight
+RUN | sh | -c | cat mime.say
+EXPECT_OUT | Mila, miming | the-report-is-written
+EXPECT_OUT | Idea: | with-an-idea
+RUN | sh | -c | grep -c train void.ledger nil.ledger | tr '\n' ' '
+EXPECT_OUT | void.ledger:2 | the-winner-or-loser-trained
+RUN | ./c.bin | $HOUSE | . | b.pdl | 1000100 | step
+EXPECT_OUT_IS |  | the-gap-holds
+RUN | sh | -c | sed -i '/ tired /s/80/-1/' b.pdl; ./c.bin $HOUSE . b.pdl 1003000 step
+EXPECT_OUT | RESTING\pvoid | a-hungry-pet-does-not-fight

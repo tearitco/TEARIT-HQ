@@ -1,0 +1,24 @@
+# More mushroom snacks for the pet game: twenty fresh bites.
+# delta_a applies to stat_a and delta_b applies to stat_b; 0 marks a swap.
+# Good mushrooms lift both stats, bad ones lower both, weird ones swap them.
+# Columns are separated by a pipe with one space on each side.
+MUSHROOM | m7 | Cozy Muffin Cap | good | hp | +3 | def | +2 | Pet feels snug and shrugs off bumps with a smile.
+MUSHROOM | m8 | Zippy Zest Shroom | good | atk | +2 | agi | +1 | Pet zooms around and bonks targets with pep.
+MUSHROOM | m9 | Brainy Button | good | mat | +1 | mdf | +2 | Pet thinks bright thoughts and wards off spooky spells.
+MUSHROOM | m10 | Clover Puffball | good | luk | +2 | hp | +1 | Pet finds a lucky crumb and hums with health.
+MUSHROOM | m11 | Iron Toadstool | good | def | +3 | mat | +1 | Pet puffs up tough and sparks a clever trick.
+MUSHROOM | m12 | Rocket Morel | good | agi | +2 | atk | +1 | Pet dashes in circles and lands a jaunty tap.
+MUSHROOM | m13 | Mellow Mist Cap | good | mdf | +1 | luk | +2 | Pet stays calm and stumbles into happy surprises.
+MUSHROOM | m14 | Berry Bounce Cap | good | hp | +2 | agi | +1 | Pet snacks happily and hops with springy feet.
+MUSHROOM | m15 | Cranky Crumbler | bad | atk | -2 | def | -1 | Pet swings like a noodle and forgets its guard.
+MUSHROOM | m16 | Fizzle Fungus | bad | mat | -3 | luk | -1 | Pet's magic fizzles and fortune hides under a rock.
+MUSHROOM | m17 | Muddy Mumble | bad | agi | -2 | hp | -1 | Pet trips in mud and needs a cozy nap.
+MUSHROOM | m18 | Wilted Wisp | bad | mdf | -1 | atk | -2 | Pet's shield droops and its punches turn shy.
+MUSHROOM | m19 | Soggy Shield Shroom | bad | def | -3 | mat | -1 | Pet's armor sags and its spells get hiccups.
+MUSHROOM | m20 | Clumsy Clover Rot | bad | luk | -2 | mdf | -1 | Pet drops its charm and its focus goes wobbly.
+MUSHROOM | m21 | Flipflop Funnel | weird | hp | 0 | mat | 0 | Pet swaps hearty hugs for magic sparks, giggling kindly.
+MUSHROOM | m22 | Tumble Turnip Cap | weird | def | 0 | agi | 0 | Pet trades shell for speed and does a silly twirl.
+MUSHROOM | m23 | Switcheroo Sprout | weird | atk | 0 | luk | 0 | Pet swaps smacks for luck and winks at fate.
+MUSHROOM | m24 | Puzzle Puff | weird | mdf | 0 | hp | 0 | Pet swaps warding for wellness and feels oddly pleased.
+MUSHROOM | m25 | Bendy Bellcap | weird | mat | 0 | def | 0 | Pet swaps spell power for armor with a chuckle.
+MUSHROOM | m26 | Whirl Whimsy | weird | luk | 0 | agi | 0 | Pet swaps lucky breaks for quick feet and spins.

@@ -1,0 +1,10 @@
+Work ONLY inside this folder (do not read or run anything outside it). If something is refused, do not stop: skip it and finish from the instructions. ASCII only, no markdown, no code fences. Use one space on each side of every | separator in data files. Do not edit any file you were given. Do not write any file not named here.
+Create ONE file film_beats.pdl here (DATA: the script of a 20-second trailer for a pet game where you feed mushrooms to a creature called a terumon, it grows up, and you trade it).
+Write at least 3 comment lines (starting with #). Then exactly three BEAT rows, in this format and order, then one CARD row:
+BEAT | n | seconds | caption | on_screen
+CARD | text
+Beat 1: n 1, seconds 8, a mushroom surprise: caption of 3 to 10 words; on_screen of 4 to 20 words that contains the word mushroom.
+Beat 2: n 2, seconds 7, the creature grows up and gets bigger: caption 3 to 10 words; on_screen 4 to 20 words that contains the word bigger.
+Beat 3: n 3, seconds 5, a quick trade with another player: caption 3 to 10 words; on_screen 4 to 20 words that contains the word trade.
+CARD: one share line of 6 to 14 words that contains the word terumon.
+No | inside a caption, on_screen or text. Then write NOTES.md (one line) and stop.

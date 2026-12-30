@@ -1,0 +1,19 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+GAME         | type               | board-game
+GAME         | icon               | 
+GAME         | label              | Tmojio
+GAME         | n_chunks           | 1
+GAME         | chunk_0_x          | 0
+GAME         | chunk_0_y          | 0
+GAME         | n_desks            | 5
+GAME         | desk_1_id          | tactics
+GAME         | desk_1_label       | tactics
+GAME         | desk_2_id          | rtb
+GAME         | desk_2_label       | rtb
+GAME         | desk_3_id          | rpg
+GAME         | desk_3_label       | rpg
+GAME         | desk_4_id          | mmo
+GAME         | desk_4_label       | mmo
+GAME         | desk_5_id          | rts
+GAME         | desk_5_label       | rts

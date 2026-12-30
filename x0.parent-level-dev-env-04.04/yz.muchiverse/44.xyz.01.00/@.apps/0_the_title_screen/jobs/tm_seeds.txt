@@ -1,0 +1,5 @@
+# SEED | name | hp | atk | def | mat | mdf | agi | luk   (read from the four terumon seed stats.pdl files, 2026-12-25)
+SEED | Ember | 20 | 6 | 4 | 4 | 3 | 5 | 3
+SEED | Glacine | 20 | 4 | 7 | 5 | 6 | 3 | 4
+SEED | Murmur | 20 | 3 | 3 | 8 | 5 | 4 | 6
+SEED | Solvent | 20 | 5 | 5 | 3 | 4 | 8 | 4

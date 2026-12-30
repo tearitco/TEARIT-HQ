@@ -1,0 +1,21 @@
+# terumon_lesson (2026-12-29): a pet employee is taught which words mean which harness case; XP only for a real PASS. The harness ops here are stand-ins.
+RESULTS | ../results/terumon_lesson.txt
+CASE    | lesson
+SCRATCH |
+COPY | @.apps/org-chart/ops/terumon_lesson_op.c | l.c
+COPY | @.apps/org-chart/pets/allow.pdl | allow.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | l.bin | l.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | ./l.bin les allow.pdl ask check the bonds; echo rc=$?
+EXPECT_OUT | rc=1 | untaught-pet-says-it-does-not-know
+RUN | sh | -c | ./l.bin les allow.pdl teach lt-ember bond check the friendship bonds; ./l.bin les allow.pdl teach lt-ember file_wait wait for a file to grow; ./l.bin les allow.pdl ask please check our Bonds
+EXPECT_OUT | bond | picks-the-taught-case
+RUN | sh | -c | ./l.bin les allow.pdl teach lt-ember rm_everything clean up; echo rc=$?
+EXPECT_OUT | rc=3 | case-off-the-allow-list-is-refused
+RUN | sh | -c | mkdir -p ops/+x; printf '#!/bin/sh\n' > ops/+x/harness_case_op.+x; printf '#!/bin/sh\nprintf "VERDICT\\174PASS"\n' > ops/+x/harness_verdict_op.+x; chmod +x ops/+x/*; ./l.bin les allow.pdl do led . . lt-ember check bonds
+EXPECT_OUT | bond PASS | a-passing-test-is-a-pass
+RUN | sh | -c | printf '#!/bin/sh\nprintf "VERDICT\\174FAIL"\n' > ops/+x/harness_verdict_op.+x; ./l.bin les allow.pdl do led . . lt-ember check bonds; echo rc=$?
+EXPECT_OUT | rc=5 | a-failing-test-is-a-fail
+RUN | sh | -c | echo passes=$(grep -c 'pass$' led) fails=$(grep -c 'fail$' led)
+EXPECT_OUT | passes=1 fails=1 | ledger-has-one-of-each
+END

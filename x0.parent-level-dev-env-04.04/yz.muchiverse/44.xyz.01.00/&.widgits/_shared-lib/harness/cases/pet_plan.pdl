@@ -1,0 +1,21 @@
+# pet_plan (2026-12-29): a pet employee names the next phase of a plan, the tool to try first, and when to ask Selah.
+RESULTS | ../results/pet_plan.txt
+CASE    | plan
+SCRATCH |
+COPY | @.apps/org-chart/ops/pet_plan_op.c | p.c
+COPY | @.apps/org-chart/ops/terumon_lesson_op.c | l.c
+COPY | @.apps/org-chart/pets/allow.pdl | allow.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | p.bin | p.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | l.bin | l.c
+RUN | sh | -c | ./p.bin plan next les ./l.bin allow.pdl; echo rc=$?
+EXPECT_OUT | NO PHASES LEFT: ask Selah | empty-plan-asks-selah
+RUN | sh | -c | ./p.bin plan add boss 'check the friendship bonds'; ./p.bin plan add boss 'paint the moon'; ./l.bin les allow.pdl teach x bond friendship bonds; ./p.bin plan next les ./l.bin allow.pdl
+EXPECT_OUT | TRY THE TOOL FIRST: bond | first-phase-has-a-known-tool
+RUN | sh | -c | ./p.bin plan done 1 x ok; echo rc=$?
+EXPECT_OUT | rc=3 | done-without-proof-is-refused
+RUN | sh | -c | ./p.bin plan done 1 x case-bond-passed; ./p.bin plan next les ./l.bin allow.pdl
+EXPECT_OUT | NO TOOL KNOWN | next-phase-without-a-tool-says-so
+RUN | sh | -c | ./p.bin plan done 2 x photo-of-the-moon; ./p.bin plan next les ./l.bin allow.pdl; echo rc=$?
+EXPECT_OUT | rc=1 | all-done-asks-for-more
+END

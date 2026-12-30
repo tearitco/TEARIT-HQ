@@ -1,0 +1,68 @@
+# company_reviews (2026-12-28): performance reviews. Scratch house $T/h, scratch calendar $T/cal, a hand-written ledger. HAND numbers below.
+RESULTS | ../results/company_reviews.txt
+ENV | LC_ALL | C
+ENV | TZ | UTC
+CASE | reviews
+SCRATCH |
+MKDIR | h/#.desktop
+MKDIR | cal
+MKDIR | workers/alpha
+MKDIR | workers/beta
+MKDIR | workers/gamma
+COPY | @.apps/company-calendar/ops/review_op.c | h/@.apps/company-calendar/ops/review_op.c
+COPY | &.widgits/_shared-lib/company_calendar.c | h/&.widgits/_shared-lib/company_calendar.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/review_op | $T/h/@.apps/company-calendar/ops/review_op.c
+EXPECT_EXIT | 0 | compiles-without-a-warning
+WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n
+RUN | $T/review_op | --house | $T/h
+EXPECT_EXIT | 3 | NEGATIVE-no-ledger,-no-reviews
+WRITE | h/@.apps/company-calendar/reviews.pdl | WEIGHT \p delivered \p 10\nWEIGHT \p test_passed \p 1\nWEIGHT \p test_failed \p -3\nWEIGHT \p failed_run \p -5\nWEIGHT \p incident \p -5\nPAY \p base \p 100\nPAY \p per_point \p 5\nPERSON \p boss \p Boss \p boss \p boss \p -\n
+WRITE | workers/alpha/TASK.md | # a\n
+WRITE | workers/beta/TASK.md | # b\n
+WRITE | workers/gamma/TASK.md | # g\n
+# Q1 closes at epoch 1000001000 (02:03:20). beta's run failed inside Q1; gamma's failed after it closed.
+WRITE | workers/beta/NOTES.md | 2001-09-09 01:50:00 start under=boss job=x\n2001-09-09 01:53:20 end rc=1\n
+WRITE | workers/gamma/NOTES.md | 2001-09-09 02:20:00 ended rc=1\n
+WRITE | cal/events.pdl | 1000000000\pstart\pstart\pb\p1\p0\ps\n1000000100\phire\ph:alpha\pb\p1\p0\pa\n1000000100\phire\ph:beta\pb\p1\p0\pb\n1000000100\phire\ph:gamma\pb\p1\p0\pg\n1000000200\pdelivered\pd:alpha\pb\p1\p0\palpha: Build the popup\n1000000300\ptest\pby:boss:t1\p-\p7\p2\pt1\n1000001000\pclose\pclose:backfill\pb\p1\p0\pdone\n
+RUN | sh | -c | cp $T/cal/events.pdl $T/before
+RUN | $T/review_op | --house | $T/h
+EXPECT_EXIT | 0 | reviews-written
+EXPECT_HAS | cal/Y1-Q1/reviews.md | \p Emma alpha \p 1 \p no data \p no data \p no data \p 10 \p 150 \p | HAND-one-delivery:-10-points,-pay-150
+EXPECT_HAS | cal/Y1-Q1/reviews.md | \p Boss \p no data \p 7/2 \p no data \p no data \p 1 \p 105 \p | HAND-7-passed-2-failed:-7-6=1,-pay-105
+EXPECT_HAS | cal/Y1-Q1/reviews.md | \p Emma beta \p no data \p no data \p 1 \p no data \p -5 \p 75 \p | HAND-a-failed-run:--5,-pay-75
+EXPECT_HAS | cal/Y1-Q1/reviews.md | \p Emma gamma \p no data \p no data \p no data \p no data \p no data \p no data \p | NEGATIVE-nothing-recorded-is-no-data,-not-zero
+EXPECT_HAS | cal/Y1-Q1/reviews.md | - alpha: Build the popup | the-delivered-item-is-named
+EXPECT_HAS | cal/Y1-Q1/reviews.md | = **10** | the-score-shows-its-sum
+EXPECT_HAS | cal/Y1-Q2/reviews.md | \p Emma gamma \p no data \p no data \p 1 \p no data \p -5 \p 75 \p | HAND-the-later-run-is-in-Q2
+EXPECT_LACKS | cal/Y1-Q2/reviews.md | Emma alpha | NEGATIVE-Q1-work-is-not-carried-into-Q2
+EXPECT_HAS | cal/Y1-Q1/reviews.pdl | ROW\pemma\pEmma gamma\p-\p-\p-\p-\p- | the-board-row-says-nothing-recorded
+RUN | cmp | $T/before | $T/cal/events.pdl
+EXPECT_EXIT | 0 | the-ledger-is-only-read
+WRITE | h/@.apps/company-calendar/reviews.pdl | WEIGHT \p delivered \p 100\nPAY \p base \p 100\nPAY \p per_point \p 5\n
+RUN | $T/review_op | --house | $T/h | 1
+EXPECT_HAS | cal/Y1-Q1/reviews.md | \p Emma alpha \p 1 \p no data \p no data \p no data \p 100 \p 600 \p | HAND-the-weight-row-decides
+CASE | board
+# the real ear: the office until REVIEWS is pressed (pixel row 300, column 2 = the reviews background 17151a), the page, then the office again
+SCRATCH |
+MKDIR | h/&.widgits/listener/ops/+x
+MKDIR | h/&.hq-apps/voice-light/state
+MKDIR | h/#.desktop
+MKDIR | data
+MKDIR | cal/Y1-Q1
+RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | the-ear-compiles
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1.5 | $T/quiet.wav
+WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n
+WRITE | cal/events.pdl | 1\pstart\pstart\pb\p1\p0\ps\n2\pclose\pclose:x\pb\p1\p0\pc\n
+WRITE | cal/Y1-Q1/reviews.pdl | HEAD\p1\p1\pclosed\p1\p22\pcoins\nROW\pemma\pEmma alpha\p1\p-\p-\p10\p150\n
+WRITE | run.sh | E="$T/h/&.widgits/listener/ops/+x/voice_ear.+x"; "$E" run --file $T/quiet.wav --data $T/data --ui "$T/h/&.hq-apps/voice-light/state/ui.txt" --hear /bin/true\nod -An -tx1 -j $((300*700*4+8)) -N4 $T/data/sprites/office.raw\ngrep rv_label "$T/h/&.hq-apps/voice-light/state/ui.txt"\n
+RUN | sh | $T/run.sh
+EXPECT_OUT_LACKS | 17 15 1a | NEGATIVE-the-office-before-the-button
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | toggle | r
+EXPECT_EXIT | 0 | the-button-is-pressed
+RUN | sh | $T/run.sh
+EXPECT_OUT | 17 15 1a ff | HAND-the-reviews-are-drawn-inside-the-board
+EXPECT_OUT | rv_label=REVIEWS 1 > | the-button-says-which-page
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | toggle | r
+RUN | sh | $T/run.sh
+EXPECT_OUT_LACKS | 17 15 1a | HAND-after-the-last-page-the-office-is-back

@@ -1,0 +1,101 @@
+# map_tags.pdl - every alpha map tagged from its own metadata (generated 2026-12-16 by the lead).
+# MAPTAG | <map id> | <name> | tags=<csv> | rows=<n> | walls=<n> | named_events=<n>
+# tags: board mars lunar space ocean online expanse territory castle beach? industry shop room city arena story test untitled empty map
+MAPTAG | map001 | Blank page | tags=map | rows=42 | walls=562 | named_events=0
+MAPTAG | map002 | 1. Grey OP base | tags=map | rows=27 | walls=178 | named_events=0
+MAPTAG | map003 | Unlukky vision | tags=map | rows=47 | walls=588 | named_events=0
+MAPTAG | map004 | march 2 the palace ext close (night) | tags=map | rows=35 | walls=379 | named_events=0
+MAPTAG | map005 | God mini game lvl | tags=map | rows=26 | walls=188 | named_events=0
+MAPTAG | map006 | RABBIT HOLE | tags=map | rows=36 | walls=403 | named_events=0
+MAPTAG | map007 | LUKY ROOM | tags=room | rows=27 | walls=381 | named_events=0
+MAPTAG | map008 | Lunar hangar cut scene | tags=lunar,story | rows=38 | walls=1634 | named_events=0
+MAPTAG | map009 | mars gym for training | tags=mars,arena | rows=53 | walls=402 | named_events=0
+MAPTAG | map010 | empty afgani desert pan walkie talkie | tags=map | rows=25 | walls=474 | named_events=0
+MAPTAG | map011 | dojo | tags=arena | rows=30 | walls=242 | named_events=0
+MAPTAG | map012 | OUT OF THIS WORLD | tags=map | rows=110 | walls=11 | named_events=0
+MAPTAG | map013 | halo trauma | tags=map | rows=22 | walls=715 | named_events=0
+MAPTAG | map014 | FINAL BATTLE | tags=map | rows=33 | walls=599 | named_events=0
+MAPTAG | map015 | lab in zooo | tags=map | rows=22 | walls=99 | named_events=0
+MAPTAG | map016 | classic board MARS VERSION | tags=board,mars | rows=53 | walls=404 | named_events=0
+MAPTAG | map017 | classic board | tags=board | rows=52 | walls=118 | named_events=0
+MAPTAG | map018 | the radius rail right | tags=map | rows=19 | walls=135 | named_events=0
+MAPTAG | map019 | Tearitory mode - small | tags=territory,empty | rows=16 | walls=0 | named_events=0
+MAPTAG | map020 | clone wing | tags=map | rows=20 | walls=175 | named_events=0
+MAPTAG | map021 | clone room 2 | tags=room | rows=13 | walls=107 | named_events=0
+MAPTAG | map022 | clone bathrooms | tags=room | rows=13 | walls=62 | named_events=0
+MAPTAG | map023 | SS ONLINE | tags=online | rows=55 | walls=850 | named_events=0
+MAPTAG | map024 | the nothing room | tags=room | rows=28 | walls=180 | named_events=0
+MAPTAG | map025 | killing rooms ENGINE | tags=room,empty | rows=24 | walls=0 | named_events=0
+MAPTAG | map026 | guest rooms | tags=room | rows=28 | walls=164 | named_events=0
+MAPTAG | map027 | LIBRARY | tags=empty | rows=45 | walls=0 | named_events=0
+MAPTAG | map028 | finance district | tags=map | rows=25 | walls=561 | named_events=0
+MAPTAG | map029 | MAP029 | tags=untitled,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map030 | mars | tags=mars | rows=29 | walls=112 | named_events=0
+MAPTAG | map031 | mars city LANDING HANGAR | tags=mars,city | rows=20 | walls=239 | named_events=0
+MAPTAG | map032 | illuminiti party palace | tags=map | rows=28 | walls=570 | named_events=0
+MAPTAG | map033 | mars labs | tags=mars | rows=18 | walls=215 | named_events=0
+MAPTAG | map034 | mars clone slums | tags=mars | rows=25 | walls=441 | named_events=0
+MAPTAG | map035 | mars city square | tags=mars,city | rows=42 | walls=404 | named_events=0
+MAPTAG | map036 | Red bone suburb | tags=map | rows=28 | walls=345 | named_events=0
+MAPTAG | map037 | home in castle | tags=castle,room | rows=43 | walls=629 | named_events=0
+MAPTAG | map038 | home 2 | tags=room,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map039 | home 3 | tags=room,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map040 | The spirit server | tags=map | rows=50 | walls=1287 | named_events=0
+MAPTAG | map041 | balcony mars party | tags=mars | rows=21 | walls=114 | named_events=0
+MAPTAG | map042 | Console plug in test space | tags=space,industry,test | rows=44 | walls=697 | named_events=0
+MAPTAG | map043 | MAP043 | tags=untitled,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map044 | Celestias Wing | tags=map | rows=39 | walls=155 | named_events=0
+MAPTAG | map045 | AFGANI TOWN | tags=map | rows=32 | walls=424 | named_events=0
+MAPTAG | map046 | Rabbit hole caves | tags=map | rows=58 | walls=1087 | named_events=0
+MAPTAG | map047 | launch plataue | tags=map | rows=29 | walls=43 | named_events=0
+MAPTAG | map048 | mars final battle | tags=mars,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map049 | inside saucer | tags=map | rows=20 | walls=338 | named_events=0
+MAPTAG | map050 | Book of life(and death) | tags=map | rows=17 | walls=64 | named_events=0
+MAPTAG | map051 | THE NOTHING | tags=map | rows=13 | walls=204 | named_events=0
+MAPTAG | map052 | CLASSIC MODE | tags=empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map053 | ONLINE APP | tags=online,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map054 | Territory med | tags=territory,empty | rows=22 | walls=0 | named_events=0
+MAPTAG | map055 | territory mode large | tags=territory,empty | rows=26 | walls=0 | named_events=0
+MAPTAG | map056 | XL DLC ONLY | tags=empty | rows=30 | walls=0 | named_events=0
+MAPTAG | map057 | ONLINE LOBBY (S) | tags=online,empty | rows=25 | walls=0 | named_events=0
+MAPTAG | map058 | The Tree of lyfe | tags=empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map059 | SS ONLINE | tags=online | rows=55 | walls=850 | named_events=0
+MAPTAG | map060 | hall 1 | tags=map | rows=13 | walls=456 | named_events=0
+MAPTAG | map061 | HEART GEM | tags=empty | rows=29 | walls=0 | named_events=0
+MAPTAG | map062 | MAP062 | tags=untitled,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map063 | Board game version | tags=board | rows=52 | walls=118 | named_events=0
+MAPTAG | map064 | Ocean Expanse MMO | tags=ocean,online,expanse | rows=70 | walls=41 | named_events=0
+MAPTAG | map065 | SPaCe expance MMO | tags=space,online,expanse | rows=100 | walls=8 | named_events=0
+MAPTAG | map066 | Mars xpans MMO | tags=mars,online | rows=66 | walls=531 | named_events=0
+MAPTAG | map067 | afgan hills | tags=map | rows=38 | walls=1041 | named_events=0
+MAPTAG | map068 | Church on ss.GODS TEMPLE | tags=map | rows=58 | walls=785 | named_events=0
+MAPTAG | map069 | Circuit board room SS | tags=board,room,empty | rows=25 | walls=0 | named_events=0
+MAPTAG | map070 | HOLY IMGINATION | tags=empty | rows=60 | walls=0 | named_events=0
+MAPTAG | map071 | classic board4 plys | tags=board | rows=52 | walls=118 | named_events=114
+MAPTAG | map072 | room right | tags=room | rows=25 | walls=125 | named_events=0
+MAPTAG | map073 | lunar city | tags=lunar,city | rows=73 | walls=641 | named_events=0
+MAPTAG | map074 | MAP074 | tags=untitled,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map075 | Basic | tags=map | rows=16 | walls=2 | named_events=0
+MAPTAG | map076 | Console2 | tags=industry | rows=44 | walls=747 | named_events=0
+MAPTAG | map077 | unlucky vision 2 | tags=map | rows=26 | walls=517 | named_events=0
+MAPTAG | map078 | ss solomon luckies YARD | tags=city | rows=25 | walls=121 | named_events=0
+MAPTAG | map079 | sss mess hall | tags=map | rows=28 | walls=530 | named_events=0
+MAPTAG | map080 | Troop Event | tags=map | rows=25 | walls=44 | named_events=0
+MAPTAG | map081 | Item Shop | tags=shop | rows=15 | walls=103 | named_events=0
+MAPTAG | map082 | lunar roof | tags=lunar | rows=33 | walls=206 | named_events=0
+MAPTAG | map083 | dtest | tags=test,empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map084 | Forge | tags=industry | rows=13 | walls=127 | named_events=0
+MAPTAG | map085 | LUNAR BLDG FIRST FLOOR TRAIDING | tags=lunar | rows=33 | walls=522 | named_events=0
+MAPTAG | map088 | wite nite | tags=map | rows=13 | walls=110 | named_events=0
+MAPTAG | map089 | lunas roof floor | tags=map | rows=34 | walls=449 | named_events=0
+MAPTAG | map093 | the radius rail left | tags=map | rows=22 | walls=113 | named_events=0
+MAPTAG | map095 | mars roof floor | tags=mars | rows=34 | walls=187 | named_events=0
+MAPTAG | map1001 | Map 1001 | tags=map | rows=16 | walls=2 | named_events=0
+MAPTAG | map1002 | Map 1002 | tags=map | rows=25 | walls=44 | named_events=0
+MAPTAG | map1003 | Map 1003 | tags=empty | rows=13 | walls=0 | named_events=0
+MAPTAG | map1004 | Map 1004 | tags=map | rows=13 | walls=25 | named_events=0
+MAPTAG | map102 | rail way motion right | tags=map | rows=24 | walls=931 | named_events=0
+MAPTAG | map103 | mech garage | tags=map | rows=21 | walls=318 | named_events=0
+MAPTAG | map104 | ghettto outskirt guarded by robots | tags=map | rows=24 | walls=405 | named_events=0
+MAPTAG | map105 | slums shopping area | tags=shop | rows=22 | walls=220 | named_events=0
+MAPTAG | map106 | RollerCoin Room | tags=room | rows=13 | walls=106 | named_events=0

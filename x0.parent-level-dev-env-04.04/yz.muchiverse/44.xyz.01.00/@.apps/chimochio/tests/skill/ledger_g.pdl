@@ -1,0 +1,8 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | u1 | P1 | People1 | 0 | 5 | 5
+SPAWN | u2 | P2 | People2 | 1 | 7 | 5
+SPAWN | u3 | P1 | People1 | 2 | 5 | 7
+TURN | 1 | P1 | 0
+SKILL | u1 | bolt | target | 7,5 | mp_after | 2 | cd_until | 3
+EFFECT | u1 | buff | 0 | 3 | - | 0

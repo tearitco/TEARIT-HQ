@@ -1,0 +1,27 @@
+# win_names (2026-12-27): every tracked name survives a Windows checkout. Checks the whole git tree above the house (house + book): no * ? " < > | : in a name, no component ending in a dot or space, no reserved device name, no two names that differ only by case, no path over 240 characters. Also: no tracked SOURCE file still spells the old star folders (*.monads, *.START_BUTTON; they are _.monads and _.START_BUTTON now), and the count of stale prebuilt binaries that still carry the old spelling may only shrink (baseline 5 on 2026-12-27: livedesk-start-button, tp_desktop_window.exe, khtpm_hq_render.exe, khtpm_strip_parser.exe, khtpm_taskbar_manager_main.exe.new; rebuild them from source to clear it). Read-only on the live repo (git ls-files); the negative controls run in a scratch repo.
+RESULTS | ../results/win_names.txt
+CASE    | tree
+SCRATCH |
+RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p grep -c '[*?"<>\p:]' ; true
+EXPECT_OUT | 0 | no-windows-illegal-character-in-any-tracked-name
+RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p grep -c -E '[. ](/\p$)' ; true
+EXPECT_OUT | 0 | no-name-component-ends-in-a-dot-or-space
+RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p grep -c -i -E '(^\p/)(con\pprn\paux\pnul\pcom[1-9]\plpt[1-9])(\.\p/\p$)' ; true
+EXPECT_OUT | 0 | no-reserved-device-name
+RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p tr 'A-Z' 'a-z' \p sort \p uniq -d \p wc -l
+EXPECT_OUT | 0 | no-two-names-differ-only-by-case
+RUN | sh | -c | git -C $HOUSE/.. ls-files -z \p tr '\0' '\n' \p awk 'length($0) > 240' \p wc -l
+EXPECT_OUT | 0 | no-path-over-240-characters
+RUN | sh | -c | cd $HOUSE/.. && git ls-files -z \p grep -z -E '\.(c\ph\psh\pps1\ppal\ppdl\pxhtpm\pchtpm)$' \p grep -z -v win_names.pdl \p xargs -0 grep -l -F -e '*.monads' -e '*.START_BUTTON' 2>/dev/null \p wc -l
+EXPECT_OUT | 0 | no-tracked-source-spells-the-old-star-folders
+RUN | sh | -c | cd $HOUSE/.. && git ls-files -z \p grep -z -v win_names.pdl \p xargs -0 grep -l -a -F -e '*.monads' -e '*.START_BUTTON' 2>/dev/null \p grep -v -e calendar-dox -e '\.txt$' \p wc -l \p awk '{ if ($1 <= 5) print "within-baseline"; else print "grew-" $1 }'
+EXPECT_OUT | within-baseline | stale-binary-count-may-only-shrink
+RUN | sh | -c | git init -q neg && cd neg && touch 'a*b' 'con.txt' 'Dup' 'dup' 'tail.' && git add -f . 2>/dev/null; git ls-files -z \p tr '\0' '\n' \p grep -c '[*?"<>\p:]'
+EXPECT_OUT | 1 | NEGATIVE-a-star-name-is-seen-by-the-same-check
+RUN | sh | -c | cd neg && git ls-files -z \p tr '\0' '\n' \p grep -c -i -E '(^\p/)(con\pprn\paux\pnul\pcom[1-9]\plpt[1-9])(\.\p/\p$)'
+EXPECT_OUT | 1 | NEGATIVE-a-reserved-name-is-seen
+RUN | sh | -c | cd neg && git ls-files -z \p tr '\0' '\n' \p tr 'A-Z' 'a-z' \p sort \p uniq -d \p wc -l
+EXPECT_OUT | 1 | NEGATIVE-a-case-collision-is-seen
+RUN | sh | -c | cd neg && git ls-files -z \p tr '\0' '\n' \p grep -c -E '[. ](/\p$)'
+EXPECT_OUT | 1 | NEGATIVE-a-trailing-dot-is-seen
+CLEAN |

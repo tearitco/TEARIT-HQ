@@ -1,0 +1,189 @@
+# words.pdl: what tmojio_say_op understands. ONE heard word or phrase (1 to 4 words) per row, lower case, no punctuation (an apostrophe is dropped: we're = were).
+# A sentence with ANY word that is not here is NOT an order. Adding a filler here makes more talk count as an order.
+# WORD | heard | meaning    meaning: filler move boop show end new skills items with request (can you: a question that still counts as an order) to (a filler, except at the very end of a move, where it may be a misheard two) unitup down left right num N team blue team orange
+# NAME | heard | blue|orange | role    a plain name has BOTH rows: it is the player's monster, and the enemy's after boop. A look has one row.
+
+WORD | please | filler
+WORD | okay | filler
+WORD | ok | filler
+WORD | um | filler
+WORD | uh | filler
+WORD | hey | filler
+WORD | now | filler
+WORD | the | filler
+WORD | a | filler
+WORD | to | to
+WORD | and | filler
+WORD | then | filler
+WORD | can | filler
+WORD | you | filler
+WORD | can you | request
+WORD | could you | request
+WORD | i want | filler
+WORD | i want to | filler
+WORD | lets | filler
+WORD | make | filler
+WORD | thank you | filler
+
+WORD | go | move
+WORD | goes | move
+WORD | move | move
+WORD | walk | move
+WORD | hop | move
+WORD | jump | move
+
+WORD | boop | boop
+WORD | boops | boop
+WORD | bop | boop
+WORD | boot | boop
+WORD | poop | boop
+WORD | attack | boop
+WORD | hit | boop
+WORD | bonk | boop
+
+WORD | up | up
+WORD | down | down
+WORD | left | left
+WORD | right | right
+
+WORD | one | num 1
+WORD | won | num 1
+WORD | two | num 2
+WORD | too | num 2
+WORD | three | num 3
+WORD | four | num 4
+WORD | five | num 5
+WORD | six | num 6
+WORD | seven | num 7
+WORD | eight | num 8
+WORD | nine | num 9
+WORD | ten | num 10
+WORD | zero | num 0
+
+WORD | square | unit
+WORD | squares | unit
+WORD | space | unit
+WORD | spaces | unit
+WORD | step | unit
+WORD | steps | unit
+
+WORD | show me | show
+WORD | show me where | show
+WORD | where | show
+WORD | skills | skills
+WORD | skill | skills
+WORD | items | items
+WORD | item | items
+WORD | with | with
+
+WORD | end turn | end
+WORD | end my turn | end
+WORD | new game | new
+WORD | start a new game | new
+WORD | start over | new
+
+WORD | blue | team blue
+WORD | my | team blue
+WORD | orange | team orange
+WORD | enemy | team orange
+
+NAME | leaf | blue | leaf
+NAME | leaf | orange | leaf
+NAME | leave | blue | leaf
+NAME | leave | orange | leaf
+NAME | leafs | blue | leaf
+NAME | leafs | orange | leaf
+NAME | lief | blue | leaf
+NAME | lief | orange | leaf
+NAME | flame | blue | flame
+NAME | flame | orange | flame
+NAME | flames | blue | flame
+NAME | flames | orange | flame
+NAME | frame | blue | flame
+NAME | frame | orange | flame
+NAME | splash | blue | splash
+NAME | splash | orange | splash
+NAME | flash | blue | splash
+NAME | flash | orange | splash
+NAME | splashed | blue | splash
+NAME | splashed | orange | splash
+NAME | helper | blue | helper
+NAME | helper | orange | helper
+NAME | helpers | blue | helper
+NAME | helpers | orange | helper
+NAME | help her | blue | helper
+NAME | help her | orange | helper
+
+NAME | skeleton | orange | leaf
+NAME | wizard | orange | splash
+NAME | gargoyle | orange | flame
+NAME | demon | orange | helper
+
+NAME | dragon | blue | flame
+NAME | blob | blue | leaf
+NAME | slime | blue | leaf
+NAME | goblin | blue | splash
+NAME | bull | blue | helper
+
+# added by the boss after trying more sentences (2026-12-28)
+WORD | come | move
+WORD | run | move
+WORD | fight | boop
+WORD | tile | unit
+WORD | tiles | unit
+WORD | block | unit
+WORD | blocks | unit
+WORD | cell | unit
+WORD | cells | unit
+WORD | places | unit
+# a `no` word makes any sentence plain talk (not, hold on, cancel: never an order)
+WORD | wait | no
+WORD | no | no
+WORD | nope | no
+WORD | stop | no
+WORD | cancel | no
+WORD | hold on | no
+WORD | hang on | no
+WORD | never mind | no
+WORD | nevermind | no
+WORD | cant | no
+WORD | cannot | no
+WORD | wont | no
+WORD | dont | no
+WORD | do not | no
+WORD | not | no
+WORD | never | no
+WORD | didnt | no
+WORD | why | no
+WORD | did | no
+WORD | if | no
+WORD | went | no
+WORD | should | no
+WORD | shouldnt | no
+WORD | punch | boop
+WORD | kick | boop
+WORD | smack | boop
+WORD | bump | boop
+WORD | leave that | no
+WORD | leave it | no
+WORD | leave them | no
+# misheard by the real microphone, 2026-12-28 (slime, goblin)
+NAME | slam | blue | leaf
+NAME | slimes | blue | leaf
+NAME | lime | blue | leaf
+NAME | godland | blue | splash
+NAME | goblins | blue | splash
+NAME | gobbling | blue | splash
+# who plays your team (2026-12-28). Whole phrases only: a lone "auto" or "stop" said in the room does nothing.
+WORD | auto play | auto
+WORD | autoplay | auto
+WORD | auto on | auto
+WORD | play for me | auto
+WORD | you play | auto
+WORD | take over | auto
+WORD | stop auto | manual
+WORD | stop auto play | manual
+WORD | stop autoplay | manual
+WORD | auto off | manual
+WORD | let me play | manual
+WORD | i will play | manual

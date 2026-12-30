@@ -1,0 +1,8 @@
+/* `border:` must be the LAST declaration of a rule: the house css parser drops whatever follows it. */
+window { background-color: #101010; width: 640ui; height: 380ui; }
+.vs-rail { background-color: #181818; width: 170ui; }
+.vs-head { color: #888888; font-size: 12px; }
+.vs-how { color: #bbbbbb; font-size: 12px; }
+.vs-msg { color: #7ee787; font-size: 12px; }
+.vs-row { color: #ffffff; font-size: 13px; }
+#content { background-color: #101010; }

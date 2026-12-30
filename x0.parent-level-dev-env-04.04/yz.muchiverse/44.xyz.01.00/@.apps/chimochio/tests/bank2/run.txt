@@ -1,0 +1,191 @@
+== build ==
+$ gcc -std=c11 -Wall -Wextra -O2 -o chim_trade_op chim_trade_op.c
+exit: 0
+
+$ gcc -std=c11 -Wall -Wextra -O2 -o chim_bank_op chim_bank_op.c
+exit: 0
+
+  797 chim_trade_op.c
+  915 chim_bank_op.c
+ 1712 total
+
+== TRADE merchant-alive (alive offer+execute OK) ==
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_alive.pdl offer t1 P1 unit:u1:1 pts:gold:5
+OFFERED | t1
+exit: 0
+
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_alive.pdl accept t1 P2
+ACCEPTED | t1
+exit: 0
+
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_alive.pdl execute t1
+TRADED | t1 | P1 -> P2
+exit: 0
+
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_alive.pdl holdings P2
+HOLDINGS | P2 | pts=5 | units=u1,u2
+exit: 0
+
+== TRADE merchant dead at offer -> NOMERCHANT ==
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_dead.pdl offer t1 P1 unit:u1:1 pts:gold:5
+REFUSE | NOMERCHANT
+exit: 3
+
+== TRADE offer while alive, merchant dies, execute -> NOMERCHANT ==
+$ ./chim_trade_op fixtures/trade_rules.pdl fixtures/trade_deadexecute.pdl execute t1
+REFUSE | NOMERCHANT
+exit: 3
+
+== TRADE other seat merchant alive, offerer merchant dead -> NOMERCHANT; other seat offer OK ==
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_other.pdl offer t1 P1 unit:u1:1 pts:gold:5
+REFUSE | NOMERCHANT
+exit: 3
+
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_other.pdl offer t2 P2 unit:u2:1 pts:gold:3
+OFFERED | t2
+exit: 0
+
+== TRADE custom merchant_token treasurer ==
+$ ./chim_trade_op fixtures/trade_rules_custom.pdl work_trade_custom.pdl offer t1 P1 unit:u1:1 pts:gold:5
+OFFERED | t1
+exit: 0
+
+$ ./chim_trade_op fixtures/trade_rules.pdl work_trade_custom.pdl offer tX P1 unit:u1:1 pts:gold:5
+REFUSE | NOMERCHANT
+exit: 3
+
+== TRADE malformed merchant_token RULE exit2 (second row bad) ==
+$ ./chim_trade_op fixtures/trade_rules_bad_token.pdl fixtures/trade_alive.pdl holdings P1
+fixtures/trade_rules_bad_token.pdl:3: bad merchant_token RULE
+exit: 2
+
+== BANK legacy balance prefix-stable + appended tax_paid/lent_out=0 ==
+legacy expected prefix: BALANCE | u1 | loan_owed=1240 | invest=560 | banker=Banker_1 (then appended tokens)
+$ ./chim_bank_op fixtures/bank_rules_notax.pdl fixtures/bank_ledger_main.pdl balance u1
+BALANCE | u1 | loan_owed=1240 | invest=560 | banker=Banker_1 | tax_paid=0 | lent_out=0
+exit: 0
+
+== BANK banker_tax absent = 0 documented ==
+$ ./chim_bank_op fixtures/bank_rules_notax.pdl fixtures/bank_ledger_main.pdl tax u1
+OK | u1 tax 0 | turn=5
+exit: 0
+
+== BANK tax OK, caller TAX row, TAXED same counter, next turn OK ==
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank.pdl tax u1
+OK | u1 tax 15000 | turn=5
+exit: 0
+
+$ (caller appended: TAX | u1 | 15000 | 5)
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank.pdl tax u1
+REFUSE | TAXED
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank.pdl balance u1
+BALANCE | u1 | loan_owed=1240 | invest=560 | banker=Banker_1 | tax_paid=15000 | lent_out=0
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank.pdl tax u1
+OK | u1 tax 15000 | turn=6
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank.pdl balance u1
+BALANCE | u1 | loan_owed=1300 | invest=575 | banker=Banker_1 | tax_paid=30000 | lent_out=0
+exit: 0
+
+== BANK loanto OK (rate by lender lv3), borrower owed by borrower lv2 ==
+expected later borrower owed at counter7: 1000+floor(1000*2*2*2/100)=1080; lender lent_out=1080
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank2.pdl loanto u1 u2 1000
+OK | u1 loans 1000 to u2 | turn=5 | rate_pct=6
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank2.pdl balance u2
+BALANCE | u2 | loan_owed=1000 | invest=0 | banker=Banker_1 | tax_paid=0 | lent_out=0
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank2.pdl balance u2
+BALANCE | u2 | loan_owed=1080 | invest=0 | banker=Banker_1 | tax_paid=0 | lent_out=0
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank2.pdl balance u1
+BALANCE | u1 | loan_owed=1360 | invest=590 | banker=Banker_1 | tax_paid=0 | lent_out=1080
+exit: 0
+
+== BANK loanto refusals ==
+$ ./chim_bank_op fixtures/bank_rules.pdl fixtures/bank_ledger_main.pdl loanto u1 ghost 100
+REFUSE | NOUNIT
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl fixtures/bank_ledger_main.pdl loanto ghost u1 100
+REFUSE | NOUNIT
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl fixtures/bank_ledger_main.pdl loanto u1 u2 0
+REFUSE | BADAMOUNT
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl fixtures/bank_ledger_main.pdl loanto u1 u2 5001
+REFUSE | BADAMOUNT
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank_dead.pdl loanto u1 u2 100
+REFUSE | DEAD
+exit: 3
+
+== BANK withdraw partial / OVERDRAW / NOINVEST precedence ==
+invest at counter5 = 560; partial 200 -> invest_after=360; then 400 -> OVERDRAW have=360
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl withdraw u1 200
+OK | u1 withdraws 200 | invest_after=360
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl balance u1
+BALANCE | u1 | loan_owed=1240 | invest=360 | banker=Banker_1 | tax_paid=0 | lent_out=0
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl withdraw u1 400
+REFUSE | OVERDRAW | have=360
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl withdraw u1 360
+OK | u1 withdraws 360 | invest_after=0
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl balance u1
+BALANCE | u1 | loan_owed=1240 | invest=0 | banker=Banker_1 | tax_paid=0 | lent_out=0
+exit: 0
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl withdraw u1 1
+REFUSE | NOINVEST
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_bank3.pdl withdraw u1 0
+REFUSE | NOINVEST
+exit: 3
+
+$ ./chim_bank_op fixtures/bank_rules.pdl fixtures/bank_ledger_main.pdl withdraw u2 10
+REFUSE | NOINVEST
+exit: 3
+
+== BANK malformed TAX/WITHDRAW/LOANTO rows exit2 ==
+$ ./chim_bank_op fixtures/bank_rules.pdl work_badtax.pdl balance u1
+chim_bank_op: work_badtax.pdl:17: bad TAX row
+exit: 2
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_badwd.pdl balance u1
+chim_bank_op: work_badwd.pdl:17: bad WITHDRAW row
+exit: 2
+
+$ ./chim_bank_op fixtures/bank_rules.pdl work_badloanto.pdl balance u1
+chim_bank_op: work_badloanto.pdl:17: bad LOANTO row
+exit: 2
+
+== BANK malformed banker_tax RULE exit2 ==
+$ ./chim_bank_op fixtures/bank_rules_badt.pdl fixtures/bank_ledger_main.pdl tax u1
+chim_bank_op: fixtures/bank_rules_badt.pdl:6: bad banker_tax RULE row
+exit: 2
+
+== BANK legacy bankerok unchanged ==
+$ ./chim_bank_op fixtures/bank_rules_notax.pdl fixtures/bank_ledger_main.pdl bankerok u1
+OK | banker present | banker=Banker_1
+exit: 0
+

@@ -1,0 +1,19 @@
+# Behavior Bank entry for the harness `ui_cue_live`, hand-authored 2026-12-28 (replaces the auto-seed). Weights on SYNONYM / SLOT are seeds; only WEIGHT is measured from the results ledger.
+BEHAVIOR | harness.ui_cue_live
+KIND | spoke
+KEYWORDS | cue, player, sound, rewrite, capped, live, replay, lost, offset, inode
+SYNONYM | chirp | 0.50
+SYNONYM | beep | 0.50
+SYNONYM | ui_cue | 0.90
+SYNONYM | sound | 0.70
+SYNONYM | missing | 0.40
+SENTENCE | The UI sound player runs LIVE next to the capped cue file: after every ui_cue_op rewrite (temp file plus rename) each new cue must still be played, no line may be skipped as bad, and the 200 kept lines must not be replayed into the log.
+SENTENCE | Found while building voice_to_term: a rewrite of the same size or larger was read from a stale offset, a half line was skipped and the new cue (mic_off) was lost; the fix tracks the file identity and the newest handled cue time.
+SLOT | 0 | POINTS_TO=ui-sounds | WEIGHT=0.90
+SLOT | 1 | POINTS_TO=listener | WEIGHT=0.50
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/ui_cue_live.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/ui_cue_live.pdl
+SEQUENCE | 3 | exec ./ops/+x/harness_bank_op.+x cases/ui_cue_live.pdl
+SOURCE | hand-authored 2026-12-28 (claude, Sonnet) after the owner said new work must register in the harness / FSM / log framework
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

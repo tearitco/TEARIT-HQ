@@ -1,0 +1,5 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | NE | ai | BobAI
+SPAWN | a1 | P2 | Actor1 | 0 | 29 | 25
+SPAWN | e1 | P1 | People1 | 0 | 29 | 26
+TURN | 1 | P2

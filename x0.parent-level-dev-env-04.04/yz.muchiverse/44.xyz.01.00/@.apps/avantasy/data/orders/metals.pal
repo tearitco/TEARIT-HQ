@@ -1,0 +1,5 @@
+# The Master of Metals: hire when the delve is empty, sell when there is a lot, buy grain when the barns are low.
+exec king as metals when workers lt 3 hire delve 2
+exec king as metals when iron gt 4 sell iron 1
+exec king as metals when food lt 60 buy grain 1
+halt

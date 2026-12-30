@@ -1,0 +1,20 @@
+# win_layout_dup (2026-12-28). After a crash the owner's desktop restored TWO board windows on the same package; the saved layout had two identical `main` rows (a duplicate window saved twice), so every boot would open both again and save them again. win_layout_op now keeps ONE row per (app, slot) when it reads a layout (and writes one per slot when it saves).
+# Scratch registry and layout only (no window is opened: `plan` is a dry read). Layout rows: main tmojio meadow7 TWICE, plus one instance row. POSITIVE = the real build plans 2 windows (the main once, the instance). NEGATIVE = the same source built with -DWL_KEEP_DUP_ROWS (the old reader) plans 3. NOT covered: the save side (needs live registry rows and /proc command lines) and the boot overlap of autostart's LAUNCH row with the restore.
+RESULTS | ../results/win_layout_dup.txt
+CASE    | build
+SCRATCH |
+MKDIR | desk
+MKDIR | proc
+WRITE | layout.pdl | # test\nLAYOUT \p rpg-edit-hq \p main \p tmojio \p meadow7 \p 140 \p 96 \p 1833 \p 955 \p 0\nLAYOUT \p rpg-edit-hq \p main \p tmojio \p meadow7 \p 140 \p 96 \p 1833 \p 955 \p 0\nLAYOUT \p rpg-edit-hq \p 1798461392-3180421 \p races \p kang \p 300 \p 120 \p 900 \p 600 \p 0\n
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/wlo_new | $HOUSE/&.widgits/_shared-lib/ops/win_layout_op.c | -lX11
+EXPECT_EXIT | 0 | real-op-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -DWL_KEEP_DUP_ROWS | -o | $T/wlo_old | $HOUSE/&.widgits/_shared-lib/ops/win_layout_op.c | -lX11
+EXPECT_EXIT | 0 | negative-old-reader-builds
+CASE    | positive-one-row-per-slot
+RUN | $T/wlo_new | plan | $T | $T/layout.pdl | --desk | $T/desk | --proc | $T/proc
+EXPECT_EXIT | 0 | plan-runs
+EXPECT_OUT | plan open=2 have=0 | THE-DUPLICATE-MAIN-ROW-IS-DROPPED-2-windows-not-3
+EXPECT_OUT | OPEN rpg-edit-hq races kang 300 120 | the-instance-row-is-kept
+CASE    | negative-old-reader-keeps-duplicates
+RUN | $T/wlo_old | plan | $T | $T/layout.pdl | --desk | $T/desk | --proc | $T/proc
+EXPECT_OUT | plan open=3 have=0 | NEGATIVE-the-old-reader-opens-3-windows

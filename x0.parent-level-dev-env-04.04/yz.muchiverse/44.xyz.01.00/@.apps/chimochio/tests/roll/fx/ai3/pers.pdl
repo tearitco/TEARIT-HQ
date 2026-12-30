@@ -1,0 +1,4 @@
+# one personality for the chim-build58 ai3 fixtures (brain_op WEIGHT rows)
+WEIGHT | evo | evolve_value | 5
+WEIGHT | evo | convert_value | 5
+WEIGHT | evo | pass_penalty | 1

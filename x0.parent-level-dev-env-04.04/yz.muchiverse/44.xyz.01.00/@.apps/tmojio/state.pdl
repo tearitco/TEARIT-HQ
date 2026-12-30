@@ -1,0 +1,12 @@
+# state.pdl - every file Tmojio may leave beside its book, and what kind of fact it is (no ghost data, owner 2026-11-07).
+# FILE | name | kind | writer | regenerate_with
+FILE | tmojio-pchq/pieces/system/maps/tmojio/<page>/ | CONFIG | hand-authored map data of every page (tactics, rtb, rpg, mmo, rts; read by chim_board_op, the engine and the editor, never written by a game) | -
+# No ledger yet: the match ledger arrives with the hearts/boop/nap/stars ops (design step S-T2).
+FILE | rules.pdl | CONFIG | hand-authored numbers (RULE rows), read by tmojio, never written by a game | -
+FILE | gazette.pdl | CONFIG | hand-authored headline words and print order (HEAD, RANK, RULE rows), read by tmojio_gazette_op, never written by a game | -
+FILE | tmojio-pchq/pieces/system/maps/tmojio/<page>/start.txt | CONFIG | hand-authored start squares and sprite sheets of the eight Tmojis of a page | -
+FILE | tmojio-pchq/pieces/system/maps/tmojio/<page>/events.txt | PROJECTION | tmojio --page <page> desk <out> [active] (replayed from that page's ledger) | tmojio desk, or the committed start copy
+FILE | <editor>/state/games/tmojio/game/ledger.txt | LEDGER | tmojio, the page tactics (new, hop, boop, snack, end, ai) | -
+FILE | <editor>/state/games/tmojio/game-<page>/ledger.txt | LEDGER | tmojio, one per other page (rtb, rpg, mmo, rts): the driver follows the page the base window shows | -
+FILE | <editor>/state/games/tmojio/action.txt | PREFERENCE | tmojio_ctl (button presses, read by tmojio_driver) | -
+FILE | <editor>/state/game_ui.txt | PROJECTION | tmojio_driver (the popup feed) | the driver rewrites it

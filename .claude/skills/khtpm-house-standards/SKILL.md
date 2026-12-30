@@ -252,3 +252,11 @@ This house uses **prisc+ops** for state orchestration. It is orthogonal to (and 
 - Using shell scripts in `ops/` instead of compiled C binaries
 - Hardcoding absolute paths (derive them dynamically from `argv[0]`)
 - Not using append-only ledgers (leads to race conditions and lost events)
+
+## Right click on something drawn in a window: the IN-GAME menu (JB 2026-12-29, after two failures in one day)
+**Never** draw your own menu into the picture, and **never** open a separate menu window. Use what Tmojio and the editor board use:
+1. A row `<row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ctx-menu" show="${ctx_visible}">` with `<overlay src=".../state/ctx_menu.chtpm" inner="page"/>` and an `ov-close` item; the window's `vars` include `state/ctx.txt` (`ctx_visible`, `ctx_x`, `ctx_y` in canvas pixels). Nav numbers and keys come free.
+2. The canvas's owner writes `ctx_menu.chtpm` (header item `sprite-inline sprite-big` with the entity's sprite, its name, then rows) on a right press it reads from `canvas_click.txt` (fifth field = button).
+3. Give the canvas class `own-menu` so the window does not also open its default menu.
+Worked example: `&.hq-apps/voice-light` + `&.widgits/listener/ops/office_menu.c`; also `@.apps/tmojio/ops/tmojio_driver.c` (`open_cmd_menu`).
+**Proof:** a real right click, a photo of THAT window showing the menu inside it, and a row driven from the keyboard. Before any UI: find the house's existing widget for it (`grep` the layouts) and reuse it.

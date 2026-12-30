@@ -15,3 +15,12 @@ description: Use BEFORE connecting to, testing on, or handing work to the owner'
 - **Port facts:** `09-appendix/WINDOWS-TASKBAR-PORT.md`, parity to-do `02-architecture/WINDOWS-PARITY-DEBT-FOR-LINUX-FEATURES-2026-12-23.md`. Rule: never `#ifdef _WIN32` in the canonical renderer; the fix goes in `ops/win-compat/`.
 - **Purpose of the machine (owner):** prove tutorials, films and the whole house work for a Windows user. A Linux harness pass proves nothing about Windows.
 - **Safety:** read-only commands unless the owner asks; one command at a time; never run a build or a launcher there while the Windows Claude is working in the same checkout.
+
+## Look at and click the Windows screen over ssh (RAN 2026-12-29)
+- ssh has no desktop, so run the script in the logged-in session through a one-time task: `schtasks /create /tn X /tr "powershell -NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -File <script>" /sc once /st 23:59 /it /f`, then `/run`, wait a few seconds, `/delete`. Put those lines in a `.bat` (the `/st` warning is harmless).
+- Scripts used live outside the repo in `%USERPROFILE%\selah\tools`: `shot.bat` (writes `selah\shots\latest.png`) and `act.bat` (runs `act.txt`: `click X Y`, `type TEXT`, `enter`, `wait N`, then captures).
+- Call `SetProcessDPIAware()` first, else coordinates and pictures are scaled. Capture with `CopyFromScreen` of `VirtualScreen`; click with `SetCursorPos` + `mouse_event`; type with `SendKeys` (plain text only).
+- Rule: capture, OPEN it, then act; capture again and OPEN it. Never click a position you have not just seen.
+- Another Claude (desktop app) may be working there. The owner allowed (2026-12-29, typed) the Boss and Selah to click **Allow** on its computer-use / screen-takeover box; never on Windows security or admin prompts. While it says it has the screen, keep hands off and open no windows.
+- Close our own test windows afterwards: they cover its work and the reference game.
+- A box that says **Full access** (change or delete files, up to 24 hours) is bigger than screen takeover: do not click it on the general permission; tell the owner what it says and get his typed yes for that box.

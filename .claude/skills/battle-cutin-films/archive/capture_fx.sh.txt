@@ -1,0 +1,41 @@
+#!/bin/sh
+# capture_fx.sh - film/capture.sh's way (real driver, then each saved state drawn by the board painter + window renderer on Xvfb) but sampling DURING a boop. Painter = the private fx build in repo/frame.
+export DISPLAY_NO=97
+LIB=1; . <film folder>/capture.sh
+ST="$F/states"; OUT="$F/shots"
+ms() { perl -MTime::HiRes=time -e 'printf "%d\n", time()*1000'; }
+keep() { d="$ST/$1"; mkdir -p "$d/game" "$d/desk"; cp "$G/ledger.txt" "$d/game/"; cp "$FEED" "$d/feed.txt"; cp -R "$DESK/." "$d/desk/"; cp "$ED/rpg-edit-hq-pchq/pieces/xelector_01/state.txt" "$d/xelector.txt" 2>/dev/null; }
+say_() { echo "$1" >> "$ACT"; sleep ${2:-1.5}; }
+sample() {  # $1 = prefix, $2 = seconds
+    keep "${1}000"; echo "${1}000 0" > "$F/logs/$1.times"; t0=$(ms); last=; n=1
+    echo "boop_5" >> "$ACT"
+    while :; do t=$(($(ms)-t0)); [ $t -ge $2 ] && break
+        s=$(cat "$DESK/fx.txt" "$DESK/slide.txt" 2>/dev/null | cksum)
+        if [ "$s" != "$last" ]; then k=$(printf '%s%03d' $1 $n); keep $k; echo "$k $t" >> "$F/logs/$1.times"; last=$s; n=$((n+1)); fi
+        sleep 0.02
+    done
+    echo "$1: $n samples"
+}
+rm -rf "$ST" "$ED" "$BK" "$OUT"; mkdir -p "$ST" "$OUT" "$ED/state/world" "$ED/rpg-edit-hq-pchq/pieces/world_01" "$G" "$HOME"
+cp -R "$H/@.apps/tmojio" "$BK"; rm -rf "$BK/state"; rm -f "$DESK/hilite.txt" "$DESK/fx.txt" "$DESK/slide.txt"
+sed -i '' 's/^RULE | clock_mode | [0-9]*/RULE | clock_mode | 0/' "$BK/rules.pdl"
+printf 'map_id=tmojio\ndesk_id=tactics\n' > "$ED/rpg-edit-hq-pchq/pieces/world_01/state.txt"; echo running=1 > "$ED/state/world/switches.txt"
+"$BK/ops/+x/tmojio.+x" --page tactics "$BK" "$G" new 174 > /dev/null || exit 1
+# the driver takes the effect op from the house it is given: the real one (read only)
+"$BK/ops/+x/tmojio_driver.+x" "$H" "$BK" "$ED" > "$F/logs/driver.log" 2>&1 & DRV=$!
+sleep 2; say_ cmd_cancel; say_ take_2; say_ hopto_4_4; say_ take_0; say_ hopto_1_4 7; say_ take_0; say_ hopto_1_2; say_ take_0
+sample a 2600
+sleep 9; say_ take_0
+sample b 4800
+kill $DRV; wait $DRV 2>/dev/null; DRV=
+grep -E '^BOOP' "$G/ledger.txt"
+# draw
+/opt/X11/bin/Xvfb :$D -screen 0 2560x1600x24 -nolisten tcp > "$F/logs/xvfb.log" 2>&1 & XV=$!; sleep 1.5
+printf '%s\n' "$R" > "$FR/pieces/system/house_root.txt"; : > "$F/logs/paint.log"
+[ -f "$F/logs/pchq-board.css.orig" ] || cp "$B/pchq-board.css" "$F/logs/pchq-board.css.orig"
+[ -f "$F/logs/hq_ui.pdl.orig" ] || cp "$R/#.desktop/hq_ui.pdl" "$F/logs/hq_ui.pdl.orig"
+{ sed -e 's/^font_family=.*/font_family=Menlo/' -e 's/^title_show_pid=.*/title_show_pid=0/' -e 's/^show_pointer=.*/show_pointer=0/' "$F/logs/hq_ui.pdl.orig"; echo ui_scale=1.15; } > "$R/#.desktop/hq_ui.pdl"
+draw "$ST/a000" $H_SHOT "$F/logs/warm.png" "crop=1280:$H_SHOT:80:96"
+for k in $(ls "$ST"); do draw "$ST/$k" $H_SHOT "$OUT/$k.png" "crop=1280:$H_SHOT:80:96"; done
+cp "$F/logs/pchq-board.css.orig" "$B/pchq-board.css"; rm -f "$B/state/ui.txt"
+echo "drawn: $(ls "$OUT" | wc -l)"

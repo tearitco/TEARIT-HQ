@@ -656,7 +656,7 @@ static int range_key(int key, const char *froot) {
     return 0;
 }
 
-static char g_dump_sh[PATH_BUF];
+static char g_dump_sh[PATH_BUF], g_rec_op[PATH_BUF];   /* g_rec_op: board_rec_op (F9 = start/stop a video recording, owner 2026-12-28) */
 
 static int handle_one_key(int key) {
     char state_path[PATH_BUF];
@@ -816,12 +816,13 @@ static int handle_one_key(int key) {
         int possd = lp[0] && strcmp(lp, "none") != 0, orb = (read_kv_int(arrow_cfg_path, "look_orbit", 0) == 1 || page_look_orbit(focused_project_root)) && (camm == 1 || camm == 2) && possd;
         if (key >= ARROW_LEFT && key <= ARROW_DOWN) { static const char *an[4] = { "LEFT", "RIGHT", "UP", "DOWN" }; snprintf(kn, sizeof kn, "ARROW %s", an[key - ARROW_LEFT]); snprintf(lab, sizeof lab, possd ? "%s: walk %s (DOOM_HANGAR:move)" : "%s: move cursor", kn, key == ARROW_UP ? "forward" : key == ARROW_DOWN ? "back" : key == ARROW_LEFT ? "left (strafe)" : "right (strafe)"); }
         else {
-            if (key == 13) snprintf(kn, sizeof kn, "ENTER"); else if (key == 27) snprintf(kn, sizeof kn, "ESC"); else if (key == 32) snprintf(kn, sizeof kn, "SPACE"); else if (key > 32 && key < 127) snprintf(kn, sizeof kn, "'%c'", (char)key); else snprintf(kn, sizeof kn, "code");
+            if (key == 13) snprintf(kn, sizeof kn, "ENTER"); else if (key == 27) snprintf(kn, sizeof kn, "ESC"); else if (key == 32) snprintf(kn, sizeof kn, "SPACE"); else if (key > 32 && key < 127) snprintf(kn, sizeof kn, "'%c'", (char)key); else if (key == 65477) snprintf(kn, sizeof kn, "F8"); else if (key == 65478) snprintf(kn, sizeof kn, "F9"); else snprintf(kn, sizeof kn, "code");
             if (key == key_yaw_left) snprintf(lab, sizeof lab, "turn the view left"); else if (key == key_yaw_right) snprintf(lab, sizeof lab, "turn the view right");
             else if (key == key_pitch_up) snprintf(lab, sizeof lab, "look up"); else if (key == key_pitch_down) snprintf(lab, sizeof lab, "look down");
             else if (key == key_pan_left) snprintf(lab, sizeof lab, orb ? "look left (turn the view)" : "pan the camera left"); else if (key == key_pan_right) snprintf(lab, sizeof lab, orb ? "look right (turn the view)" : "pan the camera right");
             else if (key == key_pan_forward) snprintf(lab, sizeof lab, orb ? "look up" : "pan the camera forward"); else if (key == key_pan_back) snprintf(lab, sizeof lab, orb ? "look down" : "pan the camera back");
             else if (key == key_pov_1) snprintf(lab, sizeof lab, "camera: first person"); else if (key == key_pov_2) snprintf(lab, sizeof lab, "camera: third person"); else if (key == key_pov_3) snprintf(lab, sizeof lab, "camera: free roam"); else if (key == key_pov_4) snprintf(lab, sizeof lab, "camera: bird's eye");
+            else if (key == 39 || key == 65477) snprintf(lab, sizeof lab, "save a PNG of the window (F8, or the apostrophe)"); else if (key == 65478) snprintf(lab, sizeof lab, "start or stop a video recording (F9, 30 s max)");
             else if (key == '[' || key == ']') snprintf(lab, sizeof lab, "possess the %s body", key == ']' ? "next" : "previous");
             else { char da[64] = ""; if (kb_pdl_path[0]) pdl_verb_lookup(kb_pdl_path, key, da, sizeof da); if (key == 126) snprintf(lab, sizeof lab, "redraw nudge (a test tool, not a player key)"); else if (da[0]) snprintf(lab, sizeof lab, "game verb %s", da); else if (key == 27) snprintf(lab, sizeof lab, "leave In: / back out one level"); }
         }
@@ -1263,9 +1264,17 @@ static int handle_one_key(int key) {
     /* ''' (39, apostrophe) - house PNG dump. 2026-12-01: moved off 'p', which is the 2D/3D toggle since D152 (both ran on one press).
      * Same path as khtpm dump_frame_png(): /tmp/entity-menu-frame.png. The board has no X window id of its
      * own, so the bytes are the 2D frame it just painted. */
-    if (key == 39 && g_dump_sh[0]) {
+    if ((key == 39 || key == 65477) && g_dump_sh[0]) {   /* F8 (X keysym 0xFFC5 = 65477, forwarded raw by the renderer) is the same dump as the apostrophe (owner 2026-12-28) */
         char cmd[PATH_BUF * 2];
         snprintf(cmd, sizeof(cmd), "sh '%s' '%s' >/tmp/entity-menu-frame.log 2>&1", g_dump_sh, project_root);
+        if (system(cmd)) {}
+        return 0;
+    }
+
+    /* F9 (65478) - start or stop a VIDEO recording of the editor window (board_rec_op, owner 2026-12-28: "if held can it dump mp4? ... F8? F9?"). A toggle, not a hold: the board only receives key PRESSES, a hold cannot be seen. Run in the background (&) so the key handler is not held for the stop's second; the 30 s cap is enforced by ffmpeg itself. */
+    if (key == 65478 && g_rec_op[0]) {
+        char cmd[PATH_BUF * 2];
+        snprintf(cmd, sizeof(cmd), "'%s' toggle '%s' >/tmp/board-rec-op.log 2>&1 &", g_rec_op, project_root);
         if (system(cmd)) {}
         return 0;
     }
@@ -1900,6 +1909,7 @@ int main(int argc, char **argv) {
         char *s = strrchr(exe, '/'); if (s) *s = 0;          /* .../ops/+x */
         s = strrchr(exe, '/'); if (s) *s = 0;                /* .../ops */
         snprintf(g_dump_sh, sizeof(g_dump_sh), "%s/dump_board_frame.sh", exe);
+        snprintf(g_rec_op, sizeof(g_rec_op), "%s/+x/board_rec_op.+x", exe);
     } }
     /* One process, N keys (P-6). key==0 = no-op tick, skip. */
     for (int ai = 1; ai < argc; ai++) {

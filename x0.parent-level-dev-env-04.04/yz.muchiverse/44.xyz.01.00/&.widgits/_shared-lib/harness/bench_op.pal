@@ -1,0 +1,4 @@
+# bench_op.pal - pal harness for the benchmark scoreboard (cases/bench_op.pdl). Read results/bench_op.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/bench_op.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/bench_op.pdl
+halt

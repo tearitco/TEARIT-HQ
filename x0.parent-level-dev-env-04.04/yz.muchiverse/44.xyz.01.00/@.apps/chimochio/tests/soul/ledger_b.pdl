@@ -1,0 +1,9 @@
+SEAT | P1 | NW | human | Alice
+SEAT | P2 | SE | human | Bob
+SPAWN | caster | P1 | lucky | 0 | 1 | 1
+SPAWN | other | P1 | victim | 0 | 4 | 1
+SPAWN | victim | P2 | victim | 0 | 2 | 1
+SPAWN | sham | P2 | zombie | 0 | 3 | 1
+TURN | 1 | P1
+SOUL | caster | 1 | charge
+SOUL | caster | 1 | charge

@@ -1,0 +1,64 @@
+# tmojio_gazette (2026-12-28): after a match, tmojio_gazette_op makes headlines from that match's ledger (words in gazette.pdl) and the driver shows them in the side bar. Hand-written ledgers, scratch copy of the book; the live game is never touched.
+# HAND (ledger A): ids 0 flame 1 leaf 2 splash 3 helper (blue), 4 flame 5 leaf 6 splash 7 helper (orange). Helper 3 puts Buddy's leaf 5 to sleep, splash 2 eats 3 snacks: many_snacks (rank 2) and nap (rank 5) print; helper_nap (rank 7) is checked with a copy that ranks it alone. The last row is a nap, so blue won by naps.
+RESULTS | ../results/tmojio_gazette.txt
+CASE    | build
+SCRATCH |
+RUN | cp | -r | $HOUSE/@.apps/tmojio | $T/book
+RUN | rm | -rf | $T/book/state | $T/book/ops/+x
+RUN | mkdir | -p | $T/book/ops/+x
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/book/ops/+x/tmojio_gazette_op.+x | $HOUSE/@.apps/tmojio/ops/tmojio_gazette_op.c
+EXPECT_EXIT | 0 | gazette-op-builds-with-Werror
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | $T/book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | driver-builds
+WRITE | a.txt | NEW \p 1 \p 7\nTMOJI \p 2 \p 0 \p 0 \p 0 \p 0 \p 0 \p 8\nTMOJI \p 3 \p 1 \p 1 \p 0 \p 0 \p 1 \p 8\nTMOJI \p 4 \p 2 \p 2 \p 0 \p 0 \p 2 \p 8\nTMOJI \p 5 \p 3 \p 3 \p 0 \p 0 \p 3 \p 8\nTMOJI \p 6 \p 4 \p 0 \p 6 \p 1 \p 4 \p 2\nTMOJI \p 7 \p 5 \p 1 \p 6 \p 1 \p 5 \p 2\nTMOJI \p 8 \p 6 \p 2 \p 6 \p 1 \p 6 \p 2\nTMOJI \p 9 \p 7 \p 3 \p 6 \p 1 \p 7 \p 2\nSNACK \p 10 \p 2\nSNACK \p 11 \p 2\nSNACK \p 12 \p 2\nBOOP \p 13 \p 0 \p 5 \p 2 \p 1\nBOOP \p 14 \p 3 \p 5 \p 1 \p 0\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/book/ops/+x/tmojio_ctl.+x | $HOUSE/@.apps/tmojio/ops/tmojio_ctl.c
+EXPECT_EXIT | 0 | ctl-builds
+CASE    | op
+RUN | sh | -c | cd "$T" && g() { book/ops/+x/tmojio_gazette_op.+x book/gazette.pdl "$@" book/rules.pdl; }; g a.txt blue 9 > a.out; echo "rc=$? lines=$(grep -c '^HEAD' a.out)"; sed -n 1p a.out; sed -n '2,$p' a.out; g a.txt blue 9 > a2.out; cmp -s a.out a2.out && echo same=yes
+EXPECT_OUT | rc=0 lines=3 | HAND-a-win-line-and-two-events
+EXPECT_OUT_LACKS | SAYS NOTHING | HAND-the-helper-nap-ranks-behind-the-nap
+EXPECT_OUT | YOUR SPLASH EATS 3 SNACKS \p Picnic basket files complaint. | HAND-the-snack-count
+EXPECT_OUT | same=yes | the-same-match-makes-the-same-paper
+RUN | sh | -c | cd "$T" && sed -n 1p a.out \p grep -cE '^HEAD . (YOUR TEAM WINS, DEMANDS CAKE\pMEADOW FALLS SILENT, EXCEPT SNORING) .'
+EXPECT_OUT | 1 | the-first-line-is-the-blue-win
+RUN | sh | -c | cd "$T" && for s in 1 2 3 4 5 6 7 8 9 10 11 12; do sed "1s/7\$/$s/" a.txt > s.txt; book/ops/+x/tmojio_gazette_op.+x book/gazette.pdl s.txt blue 9 book/rules.pdl \p sed -n 1p; done \p sort -u \p wc -l \p tr -d ' '
+EXPECT_OUT | 2 | the-match-seed-picks-between-the-two-win-rows
+RUN | sh | -c | cd "$T" && sed 's/^RULE \p events \p 2/RULE \p events \p 0/' book/gazette.pdl > g0.pdl && echo "lines=$(book/ops/+x/tmojio_gazette_op.+x g0.pdl a.txt blue 9 \p grep -c '^HEAD')"
+EXPECT_OUT | lines=1 | NEGATIVE-the-number-of-events-is-a-row
+RUN | sh | -c | cd "$T" && sed 's/^RULE \p many_snacks \p 3/RULE \p many_snacks \p 4/' book/gazette.pdl > g4.pdl && book/ops/+x/tmojio_gazette_op.+x g4.pdl a.txt blue 9 book/rules.pdl
+EXPECT_OUT_LACKS | SNACKS \p | NEGATIVE-three-snacks-are-not-many-when-the-row-says-four
+# one 2-damage flame on leaf boop, only the shout rank left: the FWOOMP row or the generic shout row
+RUN | sh | -c | cd "$T" && grep -vE '^RANK' book/gazette.pdl > gs.pdl && echo 'RANK \p shout \p 1' >> gs.pdl && grep -vE '^(SNACK\pBOOP . 14 )' a.txt > f.txt && book/ops/+x/tmojio_gazette_op.+x gs.pdl f.txt orange 9 book/rules.pdl > f.out; echo "shout=$(sed -n 2p f.out \p grep -cE 'SLIGHTLY TOASTED\p"FWOOMP!" SHOUTED AT BUDDY')"; echo "nap=$(grep -c 'FOUND NAPPING' f.out)"
+EXPECT_OUT | shout=1 | the-advantage-boop-makes-the-shout-headline
+EXPECT_OUT | nap=0 | NEGATIVE-no-team-napping-line-when-the-match-did-not-end-on-a-nap
+# a ledger with nothing but NEW and TMOJI rows and no RANK for what is left: filler
+RUN | sh | -c | cd "$T" && grep -vE '^RANK' book/gazette.pdl > gf.pdl && book/ops/+x/tmojio_gazette_op.+x gf.pdl a.txt blue 9 \p sed -n 2p \p grep -cE 'HEDGE REMAINS HEDGE\pONE LEFT SOCK'
+EXPECT_OUT | 1 | with-nothing-to-report-there-is-filler
+# the helper_nap, popular and many_boops words, each ranked alone (p.txt: flame 0 boops buddy's leaf 5 three times; no helper boop)
+RUN | sh | -c | cd "$T" && only() { grep -vE '^RANK' book/gazette.pdl > o.pdl; echo "RANK \p $1 \p 1" >> o.pdl; book/ops/+x/tmojio_gazette_op.+x o.pdl $2 blue 9 book/rules.pdl \p sed -n 2p; }; only helper_nap a.txt; { grep -E '^(NEW\pTMOJI)' a.txt; for s in 13 14 15; do echo "BOOP \p $s \p 0 \p 5 \p 1 \p 1"; done; } > p.txt; only popular p.txt; only many_boops p.txt; only helper_nap p.txt
+EXPECT_OUT | Buddy's leaf is the somebody. | HAND-the-helper-nap-names-who-slept
+EXPECT_OUT | HEAD \p YOUR HELPER PUTS SOMEBODY TO SLEEP, SAYS NOTHING \p | HAND-the-helper-nap-names-the-helper
+EXPECT_OUT | HEAD \p BUDDY'S LEAF BOOPED 3 TIMES, CONSIDERS A HAT \p Hat shop hopeful. | HAND-popular-claims-only-its-count
+EXPECT_OUT | HEAD \p YOUR FLAME BOOPS 3 TIMES \p Finger reportedly tired. | HAND-many-boops-words
+CASE    | driver
+RUN | sh | -c | printf 'RULE \p hearts \p 2\nRULE \p clock_mode \p 0\n' >> "$T/book/rules.pdl"
+WRITE | book/tmojio-pchq/pieces/system/maps/tmojio/tactics/start.txt | 1 4 40 120 255 Actor1 0 8 1\n1 3 255 140 40 Actor1 5 2 1\n
+WRITE | book/tmojio-pchq/pieces/system/maps/tmojio/tactics/map.txt | .......\n.......\n.......\n.......\n.......\n.......\n.......\n
+RUN | mkdir | -p | $T/ed/rpg-edit-hq-pchq/pieces/world_01 | $T/ed/state/world
+WRITE | ed/rpg-edit-hq-pchq/pieces/world_01/state.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | ed/state/world/switches.txt | running=1\n
+SPAWN | DRV | $T/book/ops/+x/tmojio_driver.+x | $HOUSE | $T/book | $T/ed
+SLEEP | 1500
+RUN | sh | -c | A="$T/ed/state/games/tmojio/action.txt"; for c in new take_0; do echo $c >> "$A"; sleep 2; done; cat "$T/ed/state/feeds/tmojio/game_ui.txt"
+EXPECT_OUT | YOU (blue) | the-match-is-on
+EXPECT_OUT_LACKS | GAZETTE | NEGATIVE-no-paper-before-the-match-ends
+RUN | sh | -c | echo boop_1 >> "$T/ed/state/games/tmojio/action.txt"; sleep 3; F="$T/ed/state/feeds/tmojio/game_ui.txt"; echo "side=$(sed -n 's/^gml_[0-9]*_text=//p' "$F" \p tr '\n' ' ')"; echo "toolong=$(sed -n 's/^gml_[0-9]*_text=//p' "$F" \p awk 'length($0) > 20' \p grep -c .)"
+EXPECT_OUT | THE TMOJIO GAZETTE | the-player-gets-the-paper
+EXPECT_OUT | BATTLE OVER BEFORE KETTLE BOILS | a-headline-from-this-match-one-round
+EXPECT_OUT | toolong=0 | HAND-the-paper-wraps-at-20-like-every-sentence
+RUN | sh | -c | echo new >> "$T/ed/state/games/tmojio/action.txt"; sleep 3; cat "$T/ed/state/feeds/tmojio/game_ui.txt"
+EXPECT_OUT | YOU (blue) | the-next-match-starts
+EXPECT_OUT_LACKS | GAZETTE | NEGATIVE-the-old-paper-is-gone-in-the-new-match
+CLEAN |

@@ -1,0 +1,31 @@
+== skill a bolt ==
+OK | u1 casts bolt on u2 | power=2 | mp_after=2
+exit=0
+== skill e mend ==
+OK | u1 casts mend on u3 | power=2 | mp_after=3
+exit=0
+== skill f mend enemy ==
+REFUSE | FRIENDLY
+exit=3
+cp: cannot stat '@.apps/chimochio/tests/trade/ledger.pdl': No such file or directory
+== trade seq ==
+chim_trade_op: /tmp/opencode/trade_test.pdl: cannot open (missing?)
+exit=2
+chim_trade_op: /tmp/opencode/trade_test.pdl: cannot open (missing?)
+exit=2
+chim_trade_op: /tmp/opencode/trade_test.pdl: cannot open (missing?)
+exit=2
+chim_trade_op: /tmp/opencode/trade_test.pdl: cannot open (missing?)
+exit=2
+chim_trade_op: /tmp/opencode/trade_test.pdl: cannot open (missing?)
+chim_trade_op: /tmp/opencode/trade_test.pdl: cannot open (missing?)
+OFFERED | t1
+exit=0
+REFUSE | NOACCEPT
+exit=3
+ACCEPTED | t1
+exit=0
+TRADED | t1 | P1 -> P2
+exit=0
+HOLDINGS | P2 | pts=2 | units=u1,u2
+HOLDINGS | P1 | pts=15 | units=-

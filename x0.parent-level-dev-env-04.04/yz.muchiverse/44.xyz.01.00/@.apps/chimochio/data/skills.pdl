@@ -1,0 +1,17 @@
+# skills.pdl -- converted from owner's Skills.json 2026-12-15. Verbatim fields only.
+# SKILL | <id> | <name-slug> | mp=<mpCost> | scope=<scope> | dmgtype=<damage.type> | formula=<damage.formula, spaces->_>
+# Slug: lowercase, non-alnum->_ . Only ids 1..12 are real in source (Attack..Stealth);
+# ids 13+ in source are blank-named placeholder rows (name='', mp=0, scope=1, dmgtype=0, formula=0) -- NOT carried here.
+# Other source fields (effects, hitType, occasion, repeats, tpCost, ...) dropped: no consumer in this file.
+SKILL | 1 | attack | mp=0 | scope=1 | dmgtype=1 | formula=a.atk_*_4_-_b.def_*_2
+SKILL | 2 | guard | mp=0 | scope=11 | dmgtype=0 | formula=0
+SKILL | 3 | dual_attack | mp=0 | scope=1 | dmgtype=1 | formula=a.atk_*_4_-_b.def_*_2
+SKILL | 4 | double_attack | mp=0 | scope=4 | dmgtype=1 | formula=a.atk_*_4_-_b.def_*_2
+SKILL | 5 | triple_attack | mp=0 | scope=5 | dmgtype=1 | formula=a.atk_*_4_-_b.def_*_2
+SKILL | 6 | escape | mp=0 | scope=11 | dmgtype=0 | formula=0
+SKILL | 7 | wait | mp=0 | scope=0 | dmgtype=0 | formula=0
+SKILL | 8 | heal | mp=5 | scope=7 | dmgtype=3 | formula=200_+_a.mat
+SKILL | 9 | fire | mp=5 | scope=1 | dmgtype=1 | formula=100_+_a.mat_*_2_-_b.mdf_*_2
+SKILL | 10 | spark | mp=5 | scope=2 | dmgtype=1 | formula=100_+_a.mat_*_2_-_b.mdf_*_2
+SKILL | 11 | soul_blast | mp=0 | scope=1 | dmgtype=0 | formula=0
+SKILL | 12 | stealth | mp=0 | scope=7 | dmgtype=0 | formula=0

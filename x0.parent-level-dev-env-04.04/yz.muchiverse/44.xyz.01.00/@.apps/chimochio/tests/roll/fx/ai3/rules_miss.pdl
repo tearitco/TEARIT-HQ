@@ -1,0 +1,9 @@
+# same as rules.pdl but the roll cannot hit (chance=200, roll=297)
+RULE | hp_max | People1 | 10
+RULE | mp_max | People1 | 10
+RULE | attack | People1 | 2
+RULE | hp_max | People2 | 10
+RULE | defence | People2 | 2
+RULE | move_points | People1 | 3
+RULE | loyalty_start | all | 5
+RULE | evo | People1 | Actor1 | 6 | chance=200

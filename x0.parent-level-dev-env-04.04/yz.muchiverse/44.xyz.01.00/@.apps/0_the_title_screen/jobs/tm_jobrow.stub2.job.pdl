@@ -1,0 +1,4 @@
+# stub recipe 2: the worker writes a file but the judge fails (judge_fail), then the second model also fails
+JOB | stubfail | m3 | 20 | task.txt | out.txt
+JUDGE | grep -q never out.txt
+WORKER | { echo bad > {out}; }

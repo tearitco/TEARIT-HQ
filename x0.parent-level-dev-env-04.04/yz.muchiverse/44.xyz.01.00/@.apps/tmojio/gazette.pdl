@@ -1,0 +1,55 @@
+# gazette.pdl - the Tmojio Gazette: parody headlines from a finished match, read by ops/tmojio_gazette_op. Words and print order only: no rule changes.
+# HEAD | when | headline | small print      ({who} did it, {whom} it happened to, {n} a count, {rounds} the last round, {shout} the SHOUT word of rules.pdl)
+# A `when` is something the match ledger records. The win line prints first (win_blue / win_orange, plus the _nap rows when a boop ended the match), then events.
+# RULE rows: events = how many event lines; the others are the counts that make an event (short = that many rounds or fewer, long = that many or more). Guesses, not playtested.
+RULE | events | 2
+RULE | many_boops | 3
+RULE | popular | 3
+RULE | many_snacks | 3
+RULE | many_hops | 5
+RULE | short | 6
+RULE | long | 30
+# RANK | when | n : a lower n prints first (rarer things first, a guess); equal n is picked by the match seed. A `when` with no RANK row never prints as an event. SPLOOSH, FWOOMP, SPROING and shout share the `shout` rank.
+RANK | flag | 1
+RANK | helper_nap | 7
+RANK | many_snacks | 2
+RANK | many_boops | 3
+RANK | popular | 3
+RANK | long | 4
+RANK | short | 4
+RANK | auto | 4
+RANK | nap | 5
+RANK | shout | 6
+RANK | snack | 6
+RANK | many_hops | 7
+RANK | first_boop | 8
+RANK | never_moved | 9
+RANK | untouched | 9
+RANK | quiet | 9
+# the headlines
+HEAD | win_blue | YOUR TEAM WINS, DEMANDS CAKE | Buddy says it was "just resting its eyes".
+HEAD | win_blue_nap | MEADOW FALLS SILENT, EXCEPT SNORING | Victory declared quietly, so as not to wake anyone.
+HEAD | win_orange | BUDDY WINS, ACTS VERY NORMAL ABOUT IT | Sources report a small dance.
+HEAD | win_orange_nap | ENTIRE BLUE TEAM FOUND NAPPING | "We meant to," says nobody who is awake.
+HEAD | first_boop | {who} STARTS IT | {whom} asks to speak to a grown-up.
+HEAD | nap | {whom} NAPS IN PUBLIC | {who} denies singing a lullaby.
+HEAD | nap | {who} PUTS {whom} TO BED | No story was read. Neighbours appalled.
+HEAD | shout | "{shout}!" SHOUTED AT {whom} | {who} refuses to lower their voice.
+HEAD | SPLOOSH | {whom} GETS UNSCHEDULED BATH | {who} brought no towel.
+HEAD | FWOOMP | {whom} SLIGHTLY TOASTED | {who} claims it was only a warm hello.
+HEAD | SPROING | {whom} BOUNCED BY SHRUBBERY | {who} leaves no comment, only a twig.
+HEAD | many_boops | {who} BOOPS {n} TIMES | Finger reportedly tired.
+HEAD | popular | {whom} BOOPED {n} TIMES, CONSIDERS A HAT | Hat shop hopeful.
+HEAD | untouched | {who} NOT BOOPED ONCE | Rivals suspect an invisibility sandwich.
+HEAD | snack | {who} STOPS BATTLE FOR SNACK | "I was peckish," they explain.
+HEAD | many_snacks | {who} EATS {n} SNACKS | Picnic basket files complaint.
+HEAD | never_moved | {who} HAS NOT MOVED ALL MATCH | Moss begins to grow. Moss delighted.
+HEAD | many_hops | {who} HOPS {n} TIMES, GOES NOWHERE SPECIAL | Scientists baffled.
+HEAD | helper_nap | {who} PUTS SOMEBODY TO SLEEP, SAYS NOTHING | {whom} is the somebody.
+HEAD | short | BATTLE OVER BEFORE KETTLE BOILS | All over in round {rounds}. Tea ruined.
+HEAD | long | BATTLE LASTS {rounds} ROUNDS, SPECTATORS MOVE IN | One has put up curtains.
+HEAD | auto | TEAM PLAYS ITSELF, EVERYONE IMPRESSED | "I supervised," says the manager.
+HEAD | flag | TIME RUNS OUT, CLOCK UNAVAILABLE FOR COMMENT | It just keeps saying 0:00.
+HEAD | quiet | NOBODY SHOUTED AT, LIBRARIANS THRILLED | A very polite match.
+HEAD | filler | HEDGE REMAINS HEDGE | More on page 2.
+HEAD | filler | LOST: ONE LEFT SOCK | Last seen near the middle square.

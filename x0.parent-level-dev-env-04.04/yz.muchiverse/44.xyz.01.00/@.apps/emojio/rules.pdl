@@ -1,0 +1,22 @@
+# rules.pdl - numbers of the Emojio city (2026-12-28). Every number the world op uses is here (D92).
+RULE | seed             | 7
+RULE | stay_ticks       | 3
+RULE | cap_per_tick     | 64
+RULE | ledger_cap_bytes | 4194304
+# PEOPLE | job | how many at the start
+PEOPLE | police  | 2
+PEOPLE | guard   | 1
+PEOPLE | doctor  | 2
+PEOPLE | nurse   | 2
+PEOPLE | cook    | 2
+PEOPLE | office  | 3
+PEOPLE | student | 3
+PEOPLE | farmer  | 2
+PEOPLE | worker  | 3
+PEOPLE | citizen | 3
+PEOPLE | elder   | 2
+PEOPLE | fighter | 2
+RULE | rest_busy_pct    | 50
+RULE | rest_temp_c       | 80
+RULE | feed_every_s      | 5
+RULE | rotate_bytes     | 262144

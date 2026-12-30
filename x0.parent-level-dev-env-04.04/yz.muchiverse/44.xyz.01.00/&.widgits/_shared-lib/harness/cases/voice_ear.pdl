@@ -1,0 +1,157 @@
+# voice_ear (2026-12-28): the always-on ear and its light. NO microphone and NO whisper: --file streams a made sound in real time, `hear` is a stub that says one fixed sentence per call.
+# The sound: 1.5 s quiet noise, 1 s loud tone, 2 s quiet, 1 s loud tone, 2 s quiet. HAND: two pieces, so two rows; the first sentence has the name Emma in it, the second has none; "Emmanuel" is not a name.
+RESULTS | ../results/voice_ear.txt
+ENV | LC_ALL | C
+CASE | ear
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | compiles
+WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; ffmpeg -v error -y -f lavfi -i "$N:d=1.5" -f lavfi -i "sine=f=300:r=16000:d=1" -f lavfi -i "$N:d=2" -f lavfi -i "sine=f=300:r=16000:d=1" -f lavfi -i "$N:d=2" -filter_complex "[0][1][2][3][4]concat=n=5:v=0:a=1" -ac 1 $T/two.wav\n
+RUN | sh | $T/mk.sh
+WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\nif [ $(wc -l < $T/calls.txt) = 1 ]; then echo '[MUSIC] *exhale* Hey Emma \p can you hear me?'; else echo 'Emmanuel went home.'; fi\n
+WRITE | wake.pdl | WAKE \p emma \p emma\n
+WRITE | watch.sh | # the word arrives as a path, as the renderer passes it\n$T/ear $T/run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh & p=$!\nwhile kill -0 $p 2>/dev/null; do cat $T/ui.txt $T/chat.txt >> $T/seen.txt 2>/dev/null; sleep 0.1; done\nwait $p\n
+RUN | chmod | +x | $T/hear.sh
+RUN | sh | $T/watch.sh
+EXPECT_EXIT | 0 | the-ear-ends-with-the-file
+RUN | grep | -c | . | $T/data/heard.txt
+EXPECT_OUT_IS | 2 | HAND-two-spoken-pieces-two-rows
+EXPECT_HAS | data/heard.txt | \pemma\pHey Emma   can you hear me? | HAND-the-name-is-found,-[MUSIC]-is-gone,-a-pipe-cannot-break-the-row
+EXPECT_HAS | data/heard.txt | \p-\pEmmanuel went home. | NEGATIVE-a-longer-word-is-not-the-name
+EXPECT_HAS | seen.txt | vl_cls=vl-hear | HAND-the-light-showed-speech
+EXPECT_HAS | seen.txt | vl_cls=vl-on | HAND-the-light-showed-listening
+EXPECT_HAS | ui.txt | MICROPHONE OFF | HAND-the-light-ends-as-off
+EXPECT_HAS | seen.txt | JB is talking... | HAND-the-chat-says-so-while-the-voice-is-still-going
+EXPECT_LACKS | chat.txt | JB is talking... | NEGATIVE-the-live-line-goes-away
+RUN | sh | -c | find $T/data -name '*.wav' \p wc -l
+EXPECT_OUT_IS | 0 | NEGATIVE-no-sound-is-kept
+RUN | sh | -c | sleep 9 & echo $! > $T/data/playing.txt; $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh; cat $T/calls.txt \p wc -l
+EXPECT_OUT_IS | 2 | NEGATIVE-while-a-house-voice-plays-nothing-is-heard
+RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 1; $T/ear run --file $T/two.wav --data $T/data --ui $T/u2.txt --hear $T/hear.sh; r=$?; wait; exit $r
+EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
+EXPECT_HAS | chat.txt | JB: Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
+CASE | names-and-pauses
+# HAND: a name alone, a pause, then the request: the request keeps the name. Two names in one sentence: the one said first wins, not the first row of wake.pdl.
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; S="sine=f=300:r=16000:d=1"; ffmpeg -v error -y -f lavfi -i "$N:d=1.5" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -filter_complex "[0][1][2][3][4][5][6]concat=n=7:v=0:a=1" -ac 1 $T/three.wav\n
+RUN | sh | $T/mk.sh
+WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\ncase $(wc -l < $T/calls.txt) in *1) echo 'Hey Luna.';; *2) echo 'what is the status today';; *) echo 'Luna please ask Emma about it';; esac\n
+WRITE | wake.pdl | WAKE \p emma \p emma\nWAKE \p luna \p luna\n
+RUN | chmod | +x | $T/hear.sh
+RUN | $T/ear | run | --file | $T/three.wav | --data | $T/data | --ui | $T/ui.txt | --wake | $T/wake.pdl | --hear | $T/hear.sh
+EXPECT_EXIT | 0 | the-ear-ends-with-the-file
+EXPECT_HAS | data/heard.txt | \pluna\pwhat is the status today | HAND-the-request-after-the-pause-keeps-the-name
+EXPECT_HAS | data/heard.txt | \pluna\pLuna please ask Emma about it | HAND-the-name-said-first-wins
+CASE | old-rows-are-kept-before-the-file-is-shortened
+# golden rule (JB 2026-12-29): never just trim. 199 rows are there; the next words shorten the file and row 1 must be in the archive.
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+WRITE | fill.sh | seq -f "1\p-\poldrow%g end" 1 199 > $T/data/heard.txt; ffmpeg -v error -y -f lavfi -i anoisesrc=r=16000:a=0.002:d=1.5 -f lavfi -i sine=f=300:r=16000:d=1 -f lavfi -i anoisesrc=r=16000:a=0.002:d=2 -filter_complex concat=n=3:v=0:a=1 -ac 1 $T/one.wav\n
+RUN | sh | $T/fill.sh
+WRITE | hear.sh | #!/bin/sh\necho 'one more line'\n
+WRITE | wake.pdl | WAKE \p emma \p emma\n
+RUN | chmod | +x | $T/hear.sh
+RUN | $T/ear | run | --file | $T/one.wav | --data | $T/data | --ui | $T/ui.txt | --wake | $T/wake.pdl | --hear | $T/hear.sh
+EXPECT_HAS | data/heard-archive.txt | \poldrow1 end | HAND-the-oldest-row-is-kept
+EXPECT_HAS | data/heard.txt | \pone more line | the-new-row-is-in-the-live-file
+CASE | room-noise-after-the-voice
+# HAND: 1 s of a loud voice (about -21 dB), then 6 s of a hum about 32 dB under it but far above the first silence. The piece must end 0.7 s after the voice, not run to 14 s: one row, and the light is back to listening before the end.
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anoisesrc=r=16000:a=0.0005:d=1.5 | -f | lavfi | -i | sine=f=300:r=16000:d=1 | -f | lavfi | -i | sine=f=200:r=16000:d=6,volume=0.025 | -filter_complex | [0][1][2]concat=n=3:v=0:a=1 | -ac | 1 | $T/hum.wav
+WRITE | hear.sh | #!/bin/sh\necho 'One sentence.'\n
+RUN | chmod | +x | $T/hear.sh
+RUN | sh | -c | $T/ear run --file $T/hum.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 4.5; cat $T/ui.txt; ls $T/data/talking.txt 2>/dev/null \p wc -l; wait
+EXPECT_OUT | vl_cls=vl-on | HAND-the-light-is-back-to-listening-while-the-hum-goes-on
+RUN | grep | -c | One sentence | $T/data/heard.txt
+EXPECT_OUT_IS | 1 | HAND-one-row
+CASE | fast
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/say | $HOUSE/&.widgits/listener/ops/voice_say.c
+EXPECT_EXIT | 0 | voice-say-compiles
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --text ] && X="$2"; [ "$1" = --write-media ] && O="$2"; shift; done\ncase "$X" in First*) sleep 1;; esac\nprintf '%s' "$X" > "$O"\n
+WRITE | play.sh | #!/bin/sh\nfor a; do :; done\necho "$1" | grep -q volume && echo "$1" >> $T/vol.txt\ncat "$a" >> $T/played.txt; echo >> $T/played.txt\n[ -s $T/data/playing.txt ] && echo yes >> $T/marked.txt\n
+RUN | chmod | +x | $T/tts.sh | $T/play.sh
+RUN | $T/say | --fast | --as | opus | --volume | 50 | --lead-ms | 0 | --data | $T/data | --tts | $T/tts.sh | --player | $T/play.sh | --text | First sentence here. Second sentence here.
+EXPECT_EXIT | 0 | spoken
+RUN | sh | -c | paste -sd/ $T/played.txt
+EXPECT_OUT_IS | First sentence here./Second sentence here. | HAND-in-order-although-the-second-was-ready-first
+EXPECT_HAS | vol.txt | --volume=32768 | HAND-half-volume
+EXPECT_HAS | data/heard.txt | \psaid-opus\pFirst sentence here. Second sentence here. | HAND-the-line-is-in-the-chat-history
+EXPECT_HAS | marked.txt | yes | HAND-the-ear-is-told-while-it-plays
+EXPECT_NOFILE | data/playing.txt | NEGATIVE-the-mark-is-gone-afterwards
+CASE | turn
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/say | $HOUSE/&.widgits/listener/ops/voice_say.c
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --write-media ] && O="$2"; shift; done\necho voice > "$O"\n
+WRITE | play.sh | #!/bin/sh\necho "$(cat "$1") $(ls $T/data/talking.txt 2>/dev/null | wc -l)" >> $T/order.txt\n
+WRITE | data/cue_before.wav | before\n
+WRITE | data/cue_your_turn.wav | yours\n
+RUN | chmod | +x | $T/tts.sh | $T/play.sh
+RUN | sh | -c | (echo $$ > $T/data/talking.txt; sleep 2; rm $T/data/talking.txt) & sleep 0.3; $T/say --fast --lead-ms 0 --data $T/data --tts $T/tts.sh --player $T/play.sh --text 'Hello there.'; wait; paste -sd/ $T/order.txt
+EXPECT_OUT | before 0/voice 0/yours 0 | HAND-it-waits-for-the-talker,-then-chime-voice-chime
+CASE | sweep
+SCRATCH |
+MKDIR | data
+MKDIR | tmp
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Werror | -O2 | -o | $T/say | $HOUSE/&.widgits/listener/ops/voice_say.c
+WRITE | tts.sh | #!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --write-media ] && O="$2"; shift; done\nffmpeg -v error -nostdin -y -f lavfi -i sine=d=900 -ar 24000 "$O"\n
+WRITE | play.sh | #!/bin/sh\nwc -c < "$1" > $T/size.txt\n
+WRITE | tmp/say_1_d.wav | old\n
+WRITE | tmp/sayf_2_0.wav | new\n
+WRITE | tmp/other.wav | not ours\n
+RUN | touch | -d | 10 minutes ago | $T/tmp/say_1_d.wav | $T/tmp/other.wav
+RUN | chmod | +x | $T/tts.sh | $T/play.sh
+ENV | TMPDIR | $T/tmp
+RUN | $T/say | --data | $T/data | --tts | $T/tts.sh | --player | $T/play.sh | --text | Hello there.
+EXPECT_NOFILE | tmp/say_1_d.wav | HAND-a-leftover-of-a-killed-run-is-removed
+EXPECT_FILE | tmp/sayf_2_0.wav | NEGATIVE-a-fresh-one-is-left-alone
+EXPECT_FILE | tmp/other.wav | NEGATIVE-other-files-are-never-touched
+RUN | sh | -c | awk '{print ($1 > 1000000 && $1 <= 20100000)}' $T/size.txt
+EXPECT_OUT_IS | 1 | HAND-a-15-minute-sound-(43-MB)-is-cut-at-20-MB
+CASE | schedule
+# 2026-12-29, the voice window's timed events (ops/schedule.c over lc_clock `realclock`). Scratch house $T, popups off. HAND: 6 bad lines refused and add nothing; 09:30 daily = a repeating reminder; `run lights` makes an on-clock script JB can edit (never overwritten) and it REALLY runs through play_event's replacement runner with the trigger passed on; del removes the row; the top bar line is the LyfeDesk Chinese date.
+SCRATCH |
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.widgits/livedesk-clock/ops/+x
+MKDIR | &.hq-apps/voice-schedule
+MKDIR | #.desktop
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+EXPECT_EXIT | 0 | compiles
+COPY | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | &.widgits/livedesk-clock/ops/+x/lc_clock.+x
+ENV | LC_CLOCK_NO_POPUP | 1
+ENV | LC_CLOCK_EVENT_RUNNER | $T/runner.sh
+WRITE | runner.sh | #!/bin/sh\necho "$(basename "$1") $3" >> $T/ran.txt\n
+WRITE | t.sh | E="$T/&.widgits/listener/ops/+x/voice_ear.+x"; for l in '25:00 x' '9:5 x' '+abc x' '09:30' '09:30 run a b' '09:30 run ../x'; do "$E" schedule p h "$l" && echo "TAKEN $l"; done; true\n
+RUN | chmod | +x | $T/runner.sh
+RUN | sh | $T/t.sh
+EXPECT_OUT_IS |  | NEGATIVE-six-bad-lines-are-all-refused
+EXPECT_NOFILE | #.desktop/clocks/reminders.pdl | NEGATIVE-nothing-was-added
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | 09:30 daily stretch \p now
+EXPECT_EXIT | 0 | daily-added
+EXPECT_HAS | #.desktop/clocks/reminders.pdl | \pclock=realclock\p | HAND-on-the-wall-clock
+EXPECT_HAS | #.desktop/clocks/reminders.pdl | repeat=every:1day | HAND-daily
+EXPECT_HAS | &.hq-apps/voice-schedule/state/sched.txt | 09:30  daily  stretch | HAND-listed-and-the-pipe-is-gone
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | +1s run lights
+EXPECT_EXIT | 0 | script-added
+EXPECT_HAS | #.desktop/clocks/lights/event_pkg/pages/page_1/condition.pdl | on-clock | HAND-its-own-trigger-not-on-click
+EXPECT_HAS | #.desktop/clocks/lights/event_pkg/pages/page_1/event.pal | exec cmd_1.sh | HAND-the-event-runs-the-script
+RUN | sleep | 3
+EXPECT_HAS | ran.txt | lights on-clock | HAND-the-clock-daemon-fired-it-with-the-trigger
+RUN | sh | -c | echo '# mine' >> "$T/#.desktop/clocks/lights/event_pkg/pages/page_1/cmd_1.sh"
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | 18:00 run lights
+EXPECT_HAS | #.desktop/clocks/lights/event_pkg/pages/page_1/cmd_1.sh | # mine | NEGATIVE-an-edited-script-is-not-overwritten
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | del r1
+EXPECT_EXIT | 0 | deleted
+EXPECT_LACKS | &.hq-apps/voice-schedule/state/sched.txt | stretch | HAND-gone-from-the-list
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | del r99
+EXPECT_EXIT | 1 | NEGATIVE-no-such-row
+RUN | $T/&.widgits/livedesk-clock/ops/+x/lc_clock.+x | $T | daemon-stop
+CLEAN |

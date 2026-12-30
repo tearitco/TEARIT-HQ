@@ -1,0 +1,4 @@
+# stub recipe for the JOBROW judge: m1 writes nothing (no_output), m2 writes the file and passes (accept)
+JOB | stubjob | m1,m2 | 20 | task.txt | out.txt
+JUDGE | grep -q ok out.txt
+WORKER | if [ {model} = m2 ]; then echo ok > {out}; fi

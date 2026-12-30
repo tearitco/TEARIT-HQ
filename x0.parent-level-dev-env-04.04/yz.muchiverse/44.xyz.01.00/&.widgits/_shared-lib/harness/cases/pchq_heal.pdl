@@ -1,0 +1,32 @@
+# pchq_heal (2026-12-28, owner: "why is rpg-edit emojio board stuck on loading? never should happen"). A pc-hq board window whose engine session is gone must start one itself:
+# the projector (a child of the window) found no session, published no_session=1 and nothing else, so a window that came back without the launcher stayed on "loading..." for ever (the engine
+# is owned by its window; the registry ended it when the old window died).  heal_engine() in pchq_board_projector.c: after 12 s with no session it starts the engine like the launcher's
+# start_engine() (PCHQ_ENGINE_MODE=1, PCHQ_PKG, PCHQ_FOCUS_PROJECT_ROOT, button.sh run <data>) through kh_spawn.sh. Judge, real projector in a scratch house with a FAKE piececraft-hq/button.sh that logs how it was called.
+# Checks: not before 12 s; exactly one start with the right arguments; registered in the proc registry; and NOT when an engine launch for that instance is already running (the negative scenario).
+# A RUN row is cut off after about 20 s and gets no $!, so every row is short and the projector runs in the background (timeout 50) with its output in files. About 70 s.
+RESULTS | ../results/pchq_heal.txt
+CASE    | build
+SCRATCH |
+RUN | gcc | -std=c11 | -Wall | -Wextra | -Wno-format-truncation | -O2 | -o | $T/proj | $HOUSE/@.apps/piececraft-hq/ops/pchq_board_projector.c
+EXPECT_EXIT | 0 | projector-builds-with-the-house-flags
+RUN | mkdir | -p | $T/&.widgits/_shared-lib/ops/+x | $T/&.widgits/board-viewer/ops/+x | $T/#.desktop | $T/@.apps/piececraft-hq | $T/@.apps/fake-hq/board | $T/@.apps/fake-hq/fake-a-pchq/pieces/system | $T/@.apps/fake-hq/fake-b-pchq/pieces/system
+COPY | &.widgits/_shared-lib/kh_spawn.sh | &.widgits/_shared-lib/kh_spawn.sh
+COPY | &.widgits/_shared-lib/ops/+x/proc_reg_op.+x | &.widgits/_shared-lib/ops/+x/proc_reg_op.+x
+COPY | &.widgits/_shared-lib/ops/+x/cpu_admit_op.+x | &.widgits/_shared-lib/ops/+x/cpu_admit_op.+x
+COPY | &.widgits/board-viewer/ops/+x/ledger_peers.+x | &.widgits/board-viewer/ops/+x/ledger_peers.+x
+WRITE | @.apps/piececraft-hq/button.sh | #!/bin/sh\necho "tag=$FAKE_TAG args=$*" >> "$(dirname "$0")/../../heal_marker.txt"\nsleep 25\n
+CASE    | window-with-no-engine-starts-one
+RUN | sh | -c | cd $T && export PCHQ_PKG=$T/@.apps/fake-hq/fake-a-pchq CPU_ADMIT_OVERRIDE=harness && (timeout 50 ./proj $T $T/@.apps/fake-hq/board fake-a-pchq >projA.out 2>projA.err </dev/null &) ; echo started
+EXPECT_OUT | started | the-projector-runs-in-the-background-with-no-engine-session
+RUN | sh | -c | sleep 8; if [ -s $T/heal_marker.txt ]; then echo TOO-EARLY; else echo NOT-YET; fi
+EXPECT_OUT | NOT-YET | no-engine-is-started-before-12-seconds
+RUN | sh | -c | sleep 10; n=$(grep -c "^tag= args=run $T/@.apps/fake-hq/fake-a-pchq" $T/heal_marker.txt); echo "STARTS=$n REGISTRY-ROWS=$(grep -c pchq-engine $T/#.desktop/proc_registry.pdl)"
+EXPECT_OUT | STARTS=1 | exactly-one-engine-start-with-the-right-arguments
+EXPECT_OUT_LACKS | REGISTRY-ROWS=0 | the-engine-is-registered-in-the-proc-registry
+RUN | sh | -c | sleep 9; echo "STILL=$(grep -c '^tag= ' $T/heal_marker.txt)"
+EXPECT_OUT | STILL=1 | no-second-start-while-the-first-is-running
+CASE    | negative-launch-already-running
+RUN | sh | -c | cd $T && FAKE_TAG=pre sh $T/@.apps/piececraft-hq/button.sh run $T/@.apps/fake-hq/fake-b-pchq >/dev/null 2>&1 </dev/null & export PCHQ_PKG=$T/@.apps/fake-hq/fake-b-pchq CPU_ADMIT_OVERRIDE=harness; cd $T && (timeout 40 ./proj $T $T/@.apps/fake-hq/board fake-b-pchq >projB.out 2>projB.err </dev/null &) ; echo started-b
+EXPECT_OUT | started-b | a-launch-for-this-instance-is-already-running-and-the-projector-starts
+RUN | sh | -c | sleep 17; echo "PRE=$(grep -c ^tag=pre $T/heal_marker.txt) B-OTHER=$(grep -c "^tag= args=run .*fake-b" $T/heal_marker.txt)"
+EXPECT_OUT | PRE=1 B-OTHER=0 | the-running-launch-was-seen-and-no-second-engine-was-started-for-instance-b

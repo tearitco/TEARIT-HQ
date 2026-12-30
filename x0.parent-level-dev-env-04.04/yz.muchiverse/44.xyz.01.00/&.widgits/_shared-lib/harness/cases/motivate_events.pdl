@@ -1,0 +1,19 @@
+# motivate_events (2026-12-29): the event pages really run, and the verbs do only what they say. Uses the house's prisc through play_event.sh.
+RESULTS | ../results/motivate_events.txt
+CASE    | pages
+SCRATCH |
+COPYDIR | @.apps/motivation | m
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | d.bin | m/ops/motivate_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | m/ops/motivate_act.c
+EXPECT_EXIT | 0 | builds-strict-act
+RUN | sh | -c | mkdir -p w/gamelead; printf 'the task\nDuckling (motivation): 1\nDuckling (motivation): 2\nDuckling (motivation): 3\nDuckling (motivation): 4\nDuckling (motivation): 5\n' > w/gamelead/TASK.md
+RUN | sh | -c | MOT_FILE='$WORKERS/gamelead/TASK.md' MOT_WORKERS=$PWD/w MOT_ARG='six' ./a.bin nudge; cat w/gamelead/TASK.md
+EXPECT_OUT | the task | the-task-is-kept
+EXPECT_OUT | six (a nudge; it grants no new permission) | the-words-arrive
+EXPECT_OUT_LACKS | motivation): 1 | only-the-last-five-are-kept
+RUN | sh | -c | MOT_FILE='$WORKERS/../x' MOT_WORKERS=$PWD/w MOT_ARG=z ./a.bin nudge; echo rc=$?
+EXPECT_OUT | rc=1 | a-path-that-climbs-is-refused
+WRITE | idle.txt | NODE game-lead under=boss label=G job=lead style=x busy=1\nNODE mila under=game-lead label=M job=fun style=x busy=0\n
+RUN | sh | -c | : > w/gamelead/TASK.md; MOT_WORKERS=$PWD/w ./d.bin m l.txt idle.txt 1000000 tick $HOUSE >/dev/null 2>&1; cat w/gamelead/TASK.md
+EXPECT_OUT | Duckling (motivation): | the-nudge-page-ran-end-to-end

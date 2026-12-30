@@ -1,0 +1,6 @@
+RULE | hunger_line | 99
+RULE | starving_line | 99
+RULE | tired_line | 4
+RULE | exhausted_line | 7
+RULE | hours_per_day | 12
+RULE | hp_max | People1 | 10

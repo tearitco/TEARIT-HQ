@@ -1,0 +1,11 @@
+== setup (live deduped rules: expect rules=36) ==
+OK | rules=36 modes=15
+exit=0
+== setup missing fixture ==
+MISSING | People1 | attack
+FAIL | 1 findings
+exit=3
+== setup badmode fixture ==
+BADMODE | blitz_x | bank_s=0 only for custom
+FAIL | 1 findings
+exit=3

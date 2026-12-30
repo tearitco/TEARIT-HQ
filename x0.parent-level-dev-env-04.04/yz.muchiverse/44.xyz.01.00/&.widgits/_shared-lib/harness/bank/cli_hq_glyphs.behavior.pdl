@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `cli_hq_glyphs`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.cli_hq_glyphs
+KIND | spoke
+KEYWORDS | cli, glyphs, terminal, draws, block, elements, braille, symbols, without, window, showed, three, quadrants
+SENTENCE | cli_hq_glyphs (2026-12-28): the cli-hq terminal draws block elements, braille and a few symbols WITHOUT a font (Claude Code ran in the window and showed `?` for them). HAND values (cell 12 x 18 px, font dots 2 x 2 px):
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cli_hq_glyphs --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cli_hq_glyphs.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

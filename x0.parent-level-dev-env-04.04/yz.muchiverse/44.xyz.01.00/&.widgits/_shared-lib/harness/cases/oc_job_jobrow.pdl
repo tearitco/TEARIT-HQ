@@ -1,0 +1,29 @@
+# oc_job_jobrow (2026-12-25): the JOBROW ledger of oc_job_op (the runner of the free-worker hand-offs). One row per model attempt: JOBROW | utc | oc_job | job | machine | model | seconds | verdict | judge | na, appended to <house>/#.desktop/jobrows.txt, capped (more than 2000 rows: keep the last 1500). It is the data the attrition model counts accept rates from. Hand values: a stub worker that writes nothing (no_output), one that passes (accept), one whose judge fails (judge_fail), one whose template names the Mac (machine=mac).
+RESULTS | ../results/oc_job_jobrow.txt
+CASE    | rows
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/oc_job_op.c | o.c
+COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.task.txt | tk.txt
+COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.stub.job.pdl | s1.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.stub2.job.pdl | s2.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.stub3.job.pdl | s3.pdl
+COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.seed.awk | seed.awk
+COPY | @.apps/0_the_title_screen/jobs/tm_jobrow.judge.awk | jd.awk
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | j.bin | o.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | mkdir -p h/#.desktop h2 && cp tk.txt h/task.txt && cp tk.txt h2/task.txt && awk -f seed.awk > h/#.desktop/jobrows.txt && wc -l < h/#.desktop/jobrows.txt > n0.txt && cat n0.txt
+EXPECT_OUT | 2100 | seeded-2100-rows
+RUN | sh | -c | ./j.bin s1.pdl plan $PWD/h > p.log; wc -l < h/#.desktop/jobrows.txt
+EXPECT_OUT | 2100 | plan-writes-no-row
+RUN | sh | -c | ./j.bin s1.pdl run $PWD/h > r1.log; ./j.bin s2.pdl run $PWD/h > r2.log; grep -c ACCEPTED r1.log; grep -c FAILED r2.log
+EXPECT_OUT | 1 | the-printed-lines-are-unchanged-accept-then-failed
+RUN | sh | -c | awk -f jd.awk h/#.desktop/jobrows.txt
+EXPECT_EXIT | 0 | three-rows-with-the-right-verdicts-and-the-cap-held-at-1502
+RUN | sh | -c | ./j.bin s3.pdl run $PWD/h > r3.log; tail -1 h/#.desktop/jobrows.txt
+EXPECT_OUT | stubmac | job-name-in-the-row
+EXPECT_OUT | mac | a-template-naming-the-mac-is-machine-mac
+EXPECT_OUT | accept | and-it-is-an-accept
+RUN | sh | -c | ./j.bin s1.pdl run $PWD/h2 > r4.log; grep -c ACCEPTED r4.log; [ ! -e h2/#.desktop ] && echo no-folder-made
+EXPECT_OUT | no-folder-made | a-missing-ledger-folder-is-never-created
+RUN | sh | -c | sed 's/no_output/accept/' h/#.desktop/jobrows.txt > bad.txt; ! awk -f jd.awk bad.txt
+EXPECT_EXIT | 0 | negative-control-a-wrong-verdict-fails-the-judge

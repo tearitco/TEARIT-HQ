@@ -1,0 +1,1 @@
+marker: draw this desk events.txt rows as sprites in the flat 2D view (bv_render_2d.c p2d_event_sprite). Each row names its own character sheet.

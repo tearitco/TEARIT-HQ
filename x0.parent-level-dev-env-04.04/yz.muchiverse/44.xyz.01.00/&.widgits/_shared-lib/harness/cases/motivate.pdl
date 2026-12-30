@@ -1,0 +1,37 @@
+# motivate (2026-12-29): the duckling's decisions. Initiative avoids the chore; idleness earns it; an owed chore does not lapse.
+RESULTS | ../results/motivate.txt
+CASE    | loop
+SCRATCH |
+COPYDIR | @.apps/motivation | m
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | c.bin | m/ops/motivate_op.c
+EXPECT_EXIT | 0 | builds-strict
+WRITE | idle.txt | NODE game-lead under=boss label=G job=lead style=x busy=1\nNODE mila under=game-lead label=M job=fun style=x busy=0\nNODE cat under=- label=C job=files style=x busy=0\n
+WRITE | busy.txt | NODE game-lead under=boss label=G job=lead style=x busy=1\nNODE mila under=game-lead label=M job=fun style=x busy=1\n
+RUN | ./c.bin | m | l.txt | idle.txt | 1000000 | step
+EXPECT_OUT | EVENT\pnudge\pmila\pgamelead\p$WORKERS/gamelead/TASK.md\pMILA | only-the-idle-reachable-desk
+EXPECT_OUT | chore bench | with-the-warning
+RUN | ./c.bin | m | l.txt | idle.txt | 1000300 | step
+EXPECT_OUT_IS |  | grace-time-is-quiet
+RUN | ./c.bin | m | l.txt | busy.txt | 1000600 | step
+EXPECT_OUT | EVENT\pwin\pmila | initiative-scores-the-move
+EXPECT_OUT_LACKS | chore | and-owes-nothing
+RUN | ./c.bin | m | l.txt | idle.txt | 1010000 | step
+EXPECT_OUT | EVENT\pnudge\pmila | idle-again-nudged-again
+RUN | ./c.bin | m | l.txt | idle.txt | 1010900 | step
+EXPECT_OUT | EVENT\plose\pmila | still-idle-after-grace
+EXPECT_OUT | EVENT\pchore\pmila | and-gets-the-chore
+RUN | ./c.bin | m | l.txt | idle.txt | 1020000 | step
+EXPECT_OUT | EVENT\pchore\pmila | not-run-still-owed
+EXPECT_OUT_LACKS | EVENT\pnudge | no-new-nudge-until-paid
+RUN | sh | -c | echo '1020001\presult\pmila\porg_chart\ppass' >> l.txt
+RUN | ./c.bin | m | l.txt | idle.txt | 1030000 | step
+EXPECT_OUT_LACKS | chore\p | paid-is-paid
+RUN | ./c.bin | m | l.txt | idle.txt | 1030000 | stats
+EXPECT_OUT | win 1 | weights-come-from-the-rows
+WRITE | two.txt | NODE boss under=jb label=B job=x style=x busy=1\nNODE game-lead under=boss label=G job=lead style=x busy=1\nNODE alice under=game-lead label=A job=x style=x busy=0\nNODE q0 under=boss label=Q job=x style=x busy=1\nNODE q1 under=q0 label=Q job=x style=x busy=0\n
+RUN | ./c.bin | m | l3.txt | two.txt | 1000000 | step
+EXPECT_OUT | EVENT\pnudge\pq1\p | the-robots-are-picked-first
+RUN | ./c.bin | m | l3.txt | two.txt | 1000000 | stats
+EXPECT_OUT | RANK\papprentice duckling | rank-comes-from-wins
+RUN | sh | -c | sed -i '/ enabled /s/1$/0/' m/rules.pdl; ./c.bin m l2.txt idle.txt 1000000 step; echo end
+EXPECT_OUT_IS | end | one-row-turns-it-off

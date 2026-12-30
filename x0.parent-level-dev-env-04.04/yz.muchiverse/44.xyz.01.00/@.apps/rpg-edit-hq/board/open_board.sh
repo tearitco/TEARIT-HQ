@@ -46,7 +46,7 @@ BD="$HERE"
 if [ -n "${PCHQ_KEEP_OPEN:-}" ]; then
     BD="$PCHQ_PKG/board"; mkdir -p "$BD/state"; [ -f "$BD/state/sides.txt" ] || printf "side_left=\nside_right=1\n" > "$BD/state/sides.txt"   # 2026-12-21: the sidebar switches (sides.txt, pal.txt) are PER WINDOW: seeded neutral (pets bar left, chat right) and then set by the book layout of the page it shows, read and written in this window own folder (vars= keeps them relative, pal_side bdir())
     for _f in pchq-board.css page_hooks.pdl side_style.pdl layout_runtime_keys.txt; do [ -f "$HERE/$_f" ] && cp "$HERE/$_f" "$BD/$_f"; done
-    sed "5s#\.\./state/#$APP/state/#g; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# state/ctx.txt# $HERE/state/ctx.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"
+    sed "5s#\.\./state/#$APP/state/#g; 5s# state/prefs_ui.txt# $HERE/state/prefs_ui.txt#; 5s# gm_defaults.txt# $HERE/gm_defaults.txt#; s#@.apps/rpg-edit-hq/board/state/ctx_menu.chtpm#$BD/state/ctx_menu.chtpm#; s#'\${HOUSE}/@.apps/rpg-edit-hq/board/state'#'$BD/state'#g" "$HERE/pchq-board.xhtpm" > "$BD/pchq-board.xhtpm"   # 2026-12-28: the in-canvas context menu is PER WINDOW (ctx.txt stays the window's own relative path, and the ctx overlay and its close buttons point at THIS window's state): before, a window read the base editor's ctx.txt while pc_entity_ctx.sh and the games write the window's own, so a menu never showed in an extra window
 fi
 # FEED PER WINDOW (2026-12-21): this window reads ITS OWN copy of the game feed (board/state/game_ui.txt, stamps_ui.txt); the projector refreshes it from the feed of the book the window shows (state/feeds/<book>/), else from the shared file. Config rows only, no game name.
 mkdir -p "$BD/state"; printf 'FEEDS | %s\nSHARED | %s\nWORLD | %s\nPICK | chat_ui.txt | %s/state/ui_chat_%%v.txt | %s/state/flag_chatmode.txt | %s/state/flag_chatmode.txt | edit\n' "$APP/state/feeds" "$APP/state" "$PCHQ_PKG/pieces/world_01/state.txt" "$APP" "$BD" "$APP" > "$BD/state/feed_sync.pdl"
@@ -102,7 +102,8 @@ fi
 PSTART="$HOUSE/&.widgits/_shared-lib/ops/+x/page_start_op.+x"
 sleep 8; printf 'CONFIRM_START_MAP:%s\n' "$BOOK" >> "$INBOX"
 for _i in $(seq 1 20); do sleep 2; [ "$(sed -n 's/^map_id=//p' "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1)" = "$BOOK" ] && break; done
-sleep 6; printf 'CONFIRM_SET_DESK:%s\n' "$PAGE" >> "$INBOX"
+# 2026-12-28: someone switched books while this was still waiting: do not send the OLD page name to the NEW book (it blanked the window to "book:default, Desk 1" in front of the owner).
+if [ "$(sed -n 's/^map_id=//p' "$PCHQ_PKG/pieces/world_01/state.txt" 2>/dev/null | head -1)" = "$BOOK" ]; then sleep 6; printf 'CONFIRM_SET_DESK:%s\n' "$PAGE" >> "$INBOX"; else PAGE=""; fi
 # 2026-11-17 (owner: start over land so there is something to see): once the page has loaded, put the cursor on the page's start cell (a `start | x y` row of the page's view.pdl, else its middle): the same shared op the phone editor uses.
 if [ -x "$PSTART" ] && [ -n "$PAGE" ]; then sleep 8; _S="$(sed -n 's/^bv_session=//p' "$BD/state/ui.txt" 2>/dev/null | head -1)"; [ -n "$_S" ] && [ -d "$_S" ] && "$PSTART" "$PCHQ_PKG" "$BOOK" "$PAGE" "$_S" >/dev/null 2>&1; fi
 # Declare the window the OWNER of the engine's detached stack: it leaves the process we registered, and it RESPAWNS when the board reloads its book, which is how a closed board

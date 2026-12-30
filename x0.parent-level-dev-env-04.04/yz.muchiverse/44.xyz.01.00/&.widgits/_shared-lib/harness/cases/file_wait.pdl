@@ -1,0 +1,15 @@
+# file_wait (2026-12-29): the blocking wait that replaced six polling loops (owner: lean CPU).
+RESULTS | ../results/file_wait.txt
+CASE    | wait
+SCRATCH |
+COPY | &.widgits/_shared-lib/ops/file_wait_op.c | file_wait_op.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | w.bin | file_wait_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | sh | -c | printf abc > f; ./w.bin f 0 5
+EXPECT_EXIT | 0 | returns-at-once-when-the-size-already-differs
+RUN | sh | -c | ./w.bin f 3 1
+EXPECT_EXIT | 1 | NEGATIVE-unchanged-file-times-out
+RUN | sh | -c | (timeout 1 tail -f /dev/null; printf de >> f) & s=$(date +%s); r=$(./w.bin f 3 20); e=$?; test $r = 5 -a $e = 0 -a $(($(date +%s)-s)) -lt 5
+EXPECT_EXIT | 0 | an-append-wakes-it-long-before-the-limit
+RUN | sh | -c | ./w.bin
+EXPECT_EXIT | 2 | no-arguments-is-usage
