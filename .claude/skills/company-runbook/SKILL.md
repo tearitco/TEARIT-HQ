@@ -35,3 +35,9 @@ Check each step before the next (section 5 of the page is one paste that shows w
 - Chart: `org_op pin <id>` keeps a name, rank and place through any script re-hire; `unlink` removes a temporary dotted line. Re-hiring resets the busy mark: set it again.
 - Restarts and idle teams: the duckling watcher (workers/duckling-watch.sh); Lucky holds bench, proof check, stall rule, job queue, merit reward.
 - Teams added: playtesters (Rahweh, Maxine, QLU), SR-CLONE with JR-PIP, LT Ember, GEN Orion, Lloyd the cat.
+
+## Living things are not idle helpers (JB 2026-12-29: "dont do that again")
+"Pause the idle helpers" never includes: the pet loop (the Terumon and the dog live there; it also wakes the king and the archive), pet events, Lloyd the cat, the king's watch, or a shift whose people still have work (clone and clown). The Terumon and the dog are free and living, not idle.
+- Pause only with `~/.local/share/house-listener/pause-helpers.sh name...`: names in `protected.txt` are refused with a warning. Never kill a loop by hand to pause it.
+- Reloading the pet loop: confirm it came back (`ps`). On 2026-12-29 it was killed for a reload and stayed down for an hour, unnoticed. Lloyd now wakes it and logs a WARNING in `guard.log`.
+- Before pausing anything, check whether it has a job in hand.
