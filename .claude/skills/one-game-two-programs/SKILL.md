@@ -28,3 +28,8 @@ Today: Chimochio on desktop keeps its own ledger; the web viewer keeps nothing a
 ## Known gaps in Chimochio (found 2026-12-30, fix desktop first)
 - The desktop right-click menu has no End turn and no Start game; a refused move shows nothing. With one move per unit and two actions per turn, a desktop player gets stuck.
 - The web page has the two limits (house copy, commit 30de8c7f7), NOT published: the public page is still the 15 December viewer.
+
+## The direction (JB, 2026-12-30)
+- **In future all entities should be on the chain.** Chimo-online has a blockchain; the house has its own chain (`041.pal-chain⛓️`, `&.hq-apps/chain-hq`, `&.widgits/chain-events`). "Chimo-online" was not found in the folders checked: ask JB where it is before building on it.
+- **Today house entities are NOT on a chain.** Minting is "paper" by design (`piece_mint.c` header, 2026-10-28: no chain, price and fee 0); it derives a wallet id but writes only local files. TEAR-IT web pets do live on the web chain.
+- The WD MyCloud gives the extra space to explore go-to-market blockchain practices later (full history, backups). Wallets and keys never go there without JB deciding how they are protected.
