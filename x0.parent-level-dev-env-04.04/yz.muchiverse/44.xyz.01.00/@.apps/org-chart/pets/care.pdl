@@ -7,6 +7,8 @@ RULE | clean_drop | 100
 RULE | train_xp | 10
 # XP for a taught task whose harness test passes (terumon_lesson_op do)
 RULE | task_xp | 25
+# the most: a script the pet composted from a paid chore ran again (at most once an hour per script, the pet loop checks)
+RULE | reuse_xp | 60
 RULE | train_hunger | 3
 RULE | neglect_at | 100
 RULE | xp_per_level | 60

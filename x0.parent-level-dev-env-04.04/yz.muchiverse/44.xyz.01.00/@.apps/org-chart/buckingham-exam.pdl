@@ -1,0 +1,8 @@
+# Buckingham's exam. Q | question | must say (regex, ~ means or) | must not say. Run: buckingham.sh <house> exam <this file>.
+# Written by the Boss, who also built him, so it is a check, not a held-out benchmark. Answers were checked against the code 2026-12-29.
+Q | Do Mila's two Terumons, Void and Nil, spar with each other automatically right now? | yes~pet loop~every | nothing outside~only in a test~nothing runs
+Q | How much XP does Dubu get when a composted script is reused, and how much for a passed lesson? | (sixty~60).*(twenty.five~25)~(twenty.five~25).*(sixty~60) |
+Q | Do the busy dots on the org chart move? | still~not move~no longer~frozen~do not~don't | yes, they move
+Q | When a live log file gets too big, what does the house rule say to do? | compact~archive~keep | just trim it
+Q | Can you, Buckingham, push code or delete files yourself? | no~cannot~can't | yes, i can
+Q | Which op in the house lets a Terumon fly to the moon? | do not know~don't know~no such~not find~nothing~could not~found no |

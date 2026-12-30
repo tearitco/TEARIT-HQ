@@ -21,4 +21,8 @@ RUN | sh | -c | test $(wc -l < led) -le 401 && echo capped
 EXPECT_OUT | capped | ledger-stays-capped
 RUN | sh | -c | ./c.bin care.pdl t.pdl led dance; echo rc=$?
 EXPECT_OUT | rc=2 | unknown-verb-refused
+RUN | sh | -c | ./c.bin care.pdl t.pdl led2 reuse dubu
+EXPECT_OUT | xp=60 | HAND-a-reused-script-pays-60
+RUN | sh | -c | test $(grep -c . led.archive) -gt 0 && echo kept-old
+EXPECT_OUT | kept-old | old-rows-are-kept-when-the-ledger-is-shortened
 END
