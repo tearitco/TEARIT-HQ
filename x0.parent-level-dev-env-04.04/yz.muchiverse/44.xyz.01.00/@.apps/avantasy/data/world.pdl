@@ -2,6 +2,14 @@
 RULE | start_gold | 100
 RULE | foe_strike_pct | 20
 RULE | advantage_pct | 150
+# food (GAME CONVENTION: one ration a head a day)
+RULE | start_food | 120
+RULE | ration_per_head | 1
+RULE | food_lot | 40
+RULE | food_price | 10
+RULE | hungry_strike_pct | 60
+RULE | desert_after_days | 2
+RULE | desert_pct | 25
 # PHASE | watch | my strike % | foe strike %   (rows in order make one day; time passes only through ledger moves)
 PHASE | morning | 100 | 100
 PHASE | noon | 100 | 100

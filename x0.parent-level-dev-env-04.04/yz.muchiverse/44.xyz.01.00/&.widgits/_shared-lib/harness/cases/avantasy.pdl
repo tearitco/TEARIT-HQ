@@ -204,6 +204,27 @@ EXPECT_OUT | CLASH you strike 9, you lose 15. Yours 25, theirs 51 | night-weaken
 RUN | ./avantasy_op.bin | world.pdl | t.txt | status
 EXPECT_OUT | TIME day 2, morning | a-new-day-dawns
 COPY | @.apps/avantasy/events/rest/event_pkg/pages/page_1/event.pal | rest.pal
+# ---- food: 40 wardens eat 40 a day from 120 rations (worked by hand) ----
+WRITE | h.txt | race lampfolk\nform wall\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | h.txt | status
+EXPECT_OUT | FOOD 0 rations, 40 eaten a day | three-days-eat-the-stores
+WRITE | h4.txt | race lampfolk\nform wall\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\ngo north
+RUN | ./avantasy_op.bin | world.pdl | h4.txt | status
+EXPECT_OUT | HUNGRY for 1 days | the-fourth-dawn-is-hungry
+EXPECT_OUT | troops=40 | hungry-but-none-gone-yet
+RUN | ./avantasy_op.bin | world.pdl | h4.txt | clash
+EXPECT_OUT | CLASH you strike 7, you lose 12. Yours 28, theirs 53 | hungry-soldiers-fight-worse
+WRITE | h5.txt | race lampfolk\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | h5.txt | status
+EXPECT_OUT | troops=30 | a-quarter-desert-on-the-second-hungry-dawn
+RUN | ./avantasy_op.bin | world.pdl | p.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | p.txt | provision
+EXPECT_OUT | FOOD 160 rations | stores-bought
+EXPECT_OUT | gold=90 | stores-cost-gold
+RUN | ./avantasy_op.bin | world.pdl | p.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | p.txt | provision
+EXPECT_EXIT | 3 | NEGATIVE-no-stores-on-the-stair
+COPY | @.apps/avantasy/events/provision/event_pkg/pages/page_1/event.pal | provision.pal
 # bad data: a race that lacks a required rank is refused
 WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nROOM | r | R | r | no
 RUN | ./avantasy_op.bin | norank.pdl | n.txt | races
@@ -228,4 +249,7 @@ RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
 EXPECT_OUT | troops=22 | the-event-page-fought-loose-40-vs-wedge-60
 RUN | ./prisc.bin | rest.pal
 EXPECT_HAS | ledger.txt | rest | the-rest-page-recorded-the-rest
+WRITE | ledger.txt | race lampfolk
+RUN | ./prisc.bin | provision.pal
+EXPECT_HAS | ledger.txt | provision | the-provision-page-bought-food
 CLEAN |

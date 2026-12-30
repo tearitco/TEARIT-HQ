@@ -1,4 +1,4 @@
-/* avantasy_op <world.pdl> <ledger> races|race [id]|look|status|go <dir>|muster|recruit [unit]|form <name>|clash|rest
+/* avantasy_op <world.pdl> <ledger> races|race [id]|look|status|go <dir>|muster|recruit [unit]|form <name>|clash|rest|provision
  * The ledger is the only state: it holds accepted commands and is replayed on every call.
  * The first accepted command must be `race <id>`. `race` with no id takes it from the preference file race.pick (the choose_race event page).
  * `recruit [unit id]` musters a unit of your race (no id: the first rank and file below its limit). `muster` lists your units.
@@ -9,7 +9,7 @@
 #include <string.h>
 typedef struct { char k[16], a[64], b[64], c[160], d[64], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
 static Row W[256]; static int nw;
-static struct { int room, troops, gold, t, foe[256], n[256], wound[256]; char form[64]; Row *race; } S;
+static struct { int room, troops, gold, t, food, unfed, foe[256], n[256], wound[256]; char form[64]; Row *race; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -48,10 +48,24 @@ static void suffer(int blow, int say) {
     }
     if (!touched && front) S.n[front - W]--;   /* the front rank always pays something */
 }
+/* FOOD: each head eats ration_per_head at dawn. An unfed army strikes at hungry_strike_pct; from the desert_after_days-th unfed dawn, desert_pct of the heads walk off each dawn, lowest rank first. */
+static void depart(int gone, int say) {
+    for (int lvl = 1; lvl <= 99 && gone > 0; lvl++) for (int i = 0; i < nw && gone > 0; i++) {
+        Row *u = &W[i]; if (!standing(u) || atoi(rank_of(u)->c) != lvl) continue;
+        int go = gone < S.n[i] ? gone : S.n[i]; S.n[i] -= go; gone -= go; if (!S.n[i]) S.wound[i] = 0;
+        if (say) printf("DESERTED %s x%d\n", u->c, go); }
+    count();
+}
+static void eat(int say) {
+    int need = S.troops * rule("ration_per_head");
+    if (S.food >= need) { S.food -= need; S.unfed = 0; } else { S.food = 0; S.unfed++; if (say) printf("HUNGRY no rations for %d soldiers\n", S.troops); }
+    if (S.unfed && S.unfed >= rule("desert_after_days")) depart((S.troops * rule("desert_pct") + 99) / 100, say);
+}
+static void food_line(void) { printf("FOOD %d rations, %d eaten a day", S.food, S.troops * rule("ration_per_head")); if (S.unfed) printf(", HUNGRY for %d days", S.unfed); puts(""); }
 /* TIME: PHASE rows are the watches of a day, in order; COST rows say how many watches a move takes. A dawn is each return to the first watch. */
 static int watches(void) { int n = 0; for (int i = 0; i < nw; i++) n += is(&W[i], "PHASE"); return n; }
 static Row *phase_now(void) { int k = S.t % watches(); for (int i = 0; i < nw; i++) if (is(&W[i], "PHASE") && !k--) return &W[i]; return NULL; }
-static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); }
+static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); }
 static void pass(const char *cmd, int say) { Row *c = find("COST", cmd);
     for (int i = c ? atoi(c->b) : 0; i > 0; i--) if (++S.t % watches() == 0) dawn(say); }
 static void clock_line(void) { printf("TIME day %d, %s\n", S.t / watches() + 1, phase_now()->a); }
@@ -87,7 +101,7 @@ static void look(void) {
     for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, r->a)) printf("EXIT %s\n", W[i].b);
     if (f) printf("FOE %s: %d soldiers in %s\n", f->b, S.foe[f - W], f->d);
 }
-static void status(void) { printf("STATUS room=%s troops=%d gold=%d form=%s race=%s soldier=%s\n", W[S.room].a, S.troops, S.gold, S.form, S.race->a, first_file()->c); clock_line(); army(); }
+static void status(void) { printf("STATUS room=%s troops=%d gold=%d form=%s race=%s soldier=%s\n", W[S.room].a, S.troops, S.gold, S.form, S.race->a, first_file()->c); clock_line(); food_line(); army(); }
 static void races(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "RACE")) {
         printf("RACE %s: %s. %s\n", W[i].a, W[i].b, W[i].c);
@@ -131,6 +145,10 @@ static int act(const char *cmd, const char *arg, int say) {
         if (!find("FORM", arg)) { if (say) puts("REFUSED unknown formation"); return 3; }
         snprintf(S.form, sizeof S.form, "%s", arg); if (say) status(); return 0;
     }
+    if (!strcmp(cmd, "provision")) {
+        if (strcmp(W[S.room].d, "yes")) { if (say) puts("REFUSED no stores here"); return 3; }
+        if (S.gold < rule("food_price")) { if (say) puts("REFUSED not enough gold"); return 3; }
+        S.gold -= rule("food_price"); S.food += rule("food_lot"); pass(cmd, say); if (say) status(); return 0; }
     if (!strcmp(cmd, "rest")) { pass(cmd, say); if (say) status(); return 0; }
     if (!strcmp(cmd, "clash")) {
         Row *f = foe_here(); if (!f) { if (say) puts("REFUSED nothing to fight"); return 3; }
@@ -142,6 +160,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (beats(S.form, f->d)) mine = mine * (rule("advantage_pct") + ability("banner")) / 100;
         if (beats(f->d, S.form)) his = his * rule("advantage_pct") / 100;
         Row *ph = phase_now(); mine = mine * atoi(ph->b) / 100; his = his * atoi(ph->c) / 100;
+        if (S.unfed) mine = mine * rule("hungry_strike_pct") / 100;
         if (guard > 90) guard = 90;
         his = his * (100 - guard) / 100;
         if (mine < 1) mine = 1;
@@ -158,7 +177,7 @@ static int act(const char *cmd, const char *arg, int say) {
     return 3;
 }
 int main(int argc, char **argv) {
-    if (argc < 4) { fprintf(stderr, "usage: avantasy_op world.pdl ledger races|race [id]|look|status|go <dir>|muster|recruit [unit]|form <name>|clash|rest\n"); return 2; }
+    if (argc < 4) { fprintf(stderr, "usage: avantasy_op world.pdl ledger races|race [id]|look|status|go <dir>|muster|recruit [unit]|form <name>|clash|rest|provision\n"); return 2; }
     load(argv[1]);
     S.room = -1; for (int i = 0; i < nw; i++) { if (S.room < 0 && !strcmp(W[i].k, "ROOM")) S.room = i; if (!strcmp(W[i].k, "FOE")) S.foe[i] = atoi(W[i].c); }
     if (S.room < 0 || !find("FORM", "wall") || !watches()) { fprintf(stderr, "bad world data\n"); return 2; }
@@ -170,7 +189,7 @@ int main(int argc, char **argv) {
             for (int u = 0; u < nw; u++) if (is(&W[u], "UNIT") && !strcmp(W[u].a, W[i].a) && !strcmp(W[u].d, W[r].a)) have = 1;
             if (!have) { fprintf(stderr, "race %s has no %s\n", W[i].a, W[r].a); return 2; } } }
     if (!kinds) { fprintf(stderr, "bad world data: no RACE\n"); return 2; }
-    S.gold = rule("start_gold"); strcpy(S.form, "loose");
+    S.gold = rule("start_gold"); S.food = rule("start_food"); strcpy(S.form, "loose");
     FILE *l = fopen(argv[2], "r"); char ln[160];
     if (l) { while (fgets(ln, sizeof ln, l)) { char c[64] = "", a[64] = ""; sscanf(ln, "%63s %63s", c, a);
             if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", ln); return 4; } } fclose(l); }
