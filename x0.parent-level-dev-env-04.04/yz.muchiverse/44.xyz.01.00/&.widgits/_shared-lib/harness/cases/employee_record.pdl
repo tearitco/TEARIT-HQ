@@ -1,0 +1,23 @@
+# employee_record (2026-12-29): the record is append-only, refuses an entry without a source, takes hire dates from the chart log once
+RESULTS | ../results/employee_record.txt
+CASE    | employee_record
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/rec | $HOUSE/@.apps/org-chart/ops/record_op.c
+EXPECT_EXIT | 0 | builds
+MKDIR | h/#.desktop
+COPY | @.apps/org-chart/record-fx/org_events.pdl | h/#.desktop/org_events.pdl
+RUN | $T/rec | $T/h | add | zed | rewarded | a star for finding a bug | the boss
+EXPECT_EXIT | 0 | adds
+RUN | $T/rec | $T/h | add | zed | scolded | no source given |
+EXPECT_EXIT | 2 | an-entry-without-a-source-is-refused
+RUN | $T/rec | $T/h | add | zed | knighted | unknown kind | x
+EXPECT_EXIT | 2 | an-unknown-kind-is-refused
+RUN | $T/rec | $T/h | collect
+EXPECT_OUT | collected 1 | the-hire-date-comes-from-the-chart-log
+RUN | $T/rec | $T/h | collect
+EXPECT_OUT | collected 0 | and-only-once
+RUN | $T/rec | $T/h | report | $T/r.md | $T/r.html
+EXPECT_HAS | r.md | **hired** | report-has-the-hire
+EXPECT_HAS | r.md | a star for finding a bug | report-has-the-reward
+EXPECT_LACKS | r.md | no source given | refused-entries-are-not-there
+EXPECT_HAS | r.html | Employee record | html-is-written
