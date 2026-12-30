@@ -1,0 +1,5 @@
+TASK | ok1 | a | local | r/good.job.pdl | the test reads it
+TASK | no1 | b | local | r/bad.job.pdl | the test reads it
+TASK | pay | c | local | r/paid.job.pdl | the test reads it
+TASK | idle | e | local | r/good.job.pdl |
+TASK | far | f | ghost | r/good.job.pdl | the test reads it

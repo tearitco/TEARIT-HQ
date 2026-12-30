@@ -1,0 +1,53 @@
+# dispatch (2026-12-29): the dispatcher runs free-model jobs, the recipe's judge decides, state is the ledger. A fake worker (sh) stands in for the model: no network.
+RESULTS | ../results/dispatch.txt
+CASE    | dispatch
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-format-truncation | -O2 | -o | $T/dispatch_op | $HOUSE/@.apps/dispatch/ops/dispatch_op.c
+EXPECT_EXIT | 0 | builds
+COPYDIR | @.apps/dispatch/test/fx | h
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+RUN | $T/dispatch_op | $T/h | $T/h/d | status
+EXPECT_OUT | ok1\pa\plocal\pDONE | the-judge-accepted-the-good-job
+EXPECT_OUT | no1\pb\plocal\pQUEUED\ptries=1 | a-rejected-job-goes-back
+EXPECT_OUT | pay\pc\plocal\pQUEUED\ptries=1 | a-paid-model-is-refused
+EXPECT_OUT | far\pf\pghost\pQUEUED\ptries=0 | an-unknown-machine-costs-nothing
+EXPECT_HAS | h/d/ledger.txt | FAIL\ppay\precipe missing or names a model that is not free | refusal-is-recorded
+EXPECT_HAS | h/d/done/ok1.out.txt | answer | the-accepted-output-is-kept
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+RUN | $T/dispatch_op | $T/h | $T/h/d | status
+EXPECT_OUT | no1\pb\plocal\pGAVE_UP | it-stops-after-the-allowed-tries
+EXPECT_HAS | h/d/state/no1.task.txt | AN EARLIER ATTEMPT WAS REJECTED | the-retry-is-told-why
+EXPECT_HAS | h/d/ledger.txt | MODEL\pfake-free\pfail | model-failures-are-counted
+# self heal: a runner that vanished
+APPENDFILE | @.apps/dispatch/test/fx/lost.queue | h/d/queue.pdl
+APPENDFILE | @.apps/dispatch/test/fx/lost.ledger | h/d/ledger.txt
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+EXPECT_HAS | h/d/ledger.txt | REAP\plost | a-dead-runner-is-reaped
+RUN | $T/dispatch_op | $T/h | $T/h/d | status
+EXPECT_OUT | lost\pg\plocal\pDONE | and-the-task-runs-again
+# self suggest: proposals wait for an accept
+APPENDFILE | @.apps/dispatch/test/fx/ideas.rules | h/d/rules.pdl
+APPENDFILE | @.apps/dispatch/test/fx/ideas.queue | h/d/queue.pdl
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+RUN | $T/dispatch_op | $T/h | $T/h/d | suggestions
+EXPECT_OUT | idea-one | an-idea-is-proposed
+RUN | $T/dispatch_op | $T/h | $T/h/d | status
+RUN | grep | -c | idea-one | $T/h/d/queue.pdl
+EXPECT_OUT | 0 | a-proposal-is-not-in-the-queue
+RUN | $T/dispatch_op | $T/h | $T/h/d | accept | idea-one
+RUN | $T/dispatch_op | $T/h | $T/h/d | status
+EXPECT_OUT | idea-one\pa\plocal\pQUEUED | accepting-queues-it
+# ORDERS: a command from a channel file becomes a tracked task that is delivered, then accepted or rejected
+COPY | @.apps/dispatch/test/fx/worker.pdl | h/d/worker.pdl
+WRITE | chan.txt | 100 an old nag that must not be replayed
+WRITE | h/d/channels.pdl | CHANNEL \p $T/chan.txt \p king \p soldier \p
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+APPENDFILE | @.apps/dispatch/test/fx/chan.new | chan.txt
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+RUN | $T/dispatch_op | $T/h | $T/h/d | news | 20
+EXPECT_OUT | king ordered soldier to work | the-command-became-a-task
+EXPECT_OUT | soldier: delivered ord- | and-was-carried-out
+EXPECT_HAS | h/d/ledger.txt | REFUSED | a-private-order-never-leaves
+EXPECT_LACKS | h/d/queue.pdl | old nag | history-is-not-replayed
+RUN | $T/dispatch_op | $T/h | $T/h/d | status
+EXPECT_OUT | \pDELIVERED\p | delivered-is-not-yet-accepted

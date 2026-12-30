@@ -1,0 +1,3 @@
+JOB | good | fake-free | 30 | r/task.txt | out.txt
+JUDGE | grep -q answer out.txt
+WORKER | sh -c "echo answer > {out}"

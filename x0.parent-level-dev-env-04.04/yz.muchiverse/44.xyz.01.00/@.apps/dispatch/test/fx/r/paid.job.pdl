@@ -1,0 +1,3 @@
+JOB | paid | fake-free,some-paid-model | 30 | r/task.txt | out.txt
+JUDGE | true
+WORKER | sh -c "echo answer > {out}"

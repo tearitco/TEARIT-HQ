@@ -62,7 +62,11 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[2], "plan")) { printf("job %s models %s timeout %d task %s out %s\n", jname, models, tmo, taskf, outf); for (int i = 0; i < ninp; i++) printf("input %s\n", inp[i]); printf("judge %s\n", judge[0] ? judge : "(none: output existence only)"); return 0; }
     if (strcmp(argv[2], "run")) { fprintf(stderr, "usage: oc_job_op <recipe.pdl> plan|run <house>\n"); return 2; }
     g_house = house;
-    int lk = open("/tmp/oc_job.lock", O_CREAT | O_RDWR, 0644); if (lk < 0 || flock(lk, LOCK_EX | LOCK_NB) != 0) { printf("BUSY another job is running\n"); return 3; }
+    /* SLOTS (2026-12-29, the dispatcher scales): OC_JOB_SLOTS locks, one job each; default 1, the old behaviour */
+    int slots = getenv("OC_JOB_SLOTS") ? atoi(getenv("OC_JOB_SLOTS")) : 1, lk = -1; if (slots < 1) slots = 1;
+    for (int k = 0; k < slots && k < 16; k++) { char lp[64]; if (k) snprintf(lp, sizeof lp, "/tmp/oc_job.%d.lock", k); else snprintf(lp, sizeof lp, "/tmp/oc_job.lock"); int fd = open(lp, O_CREAT | O_RDWR, 0644);
+        if (fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0) { lk = fd; break; } if (fd >= 0) close(fd); }
+    if (lk < 0) { printf("BUSY every slot is in use\n"); return 3; }
     char sc[] = "/tmp/ocjob_XXXXXX"; if (!mkdtemp(sc)) return 2; char c[4000];
     snprintf(c, sizeof c, "cp '%s/%s' '%s/TASK.txt'", house, taskf, sc); if (system(c)) { fprintf(stderr, "oc_job_op: task file missing\n"); return 2; }
     for (int i = 0; i < ninp; i++) { snprintf(c, sizeof c, "cp '%s/%s' '%s/'", house, inp[i], sc); if (system(c)) { fprintf(stderr, "oc_job_op: input missing %s\n", inp[i]); return 2; } }
