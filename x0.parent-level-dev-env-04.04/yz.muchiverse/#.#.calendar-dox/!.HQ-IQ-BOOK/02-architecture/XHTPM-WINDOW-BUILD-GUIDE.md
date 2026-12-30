@@ -132,3 +132,15 @@ Reference: `44.xyz.01.00/@.apps/game-dev-hq/board/pchq-board.xhtpm`, `board/pchq
 | The town, the office, the map you walk inside | section 8.2, that game's `board/pchq-board.xhtpm` | a second board renderer, a camera edit |
 
 h-ai apps (img-hai, and later char-hai) are section 3 windows. They are rows in `#.desktop/livedesk_taskbar.pdl` `ai_menu_N_*`. A `toy.pdl` would put them on the toys menu. img-hai's `toy.pdl` was removed for that reason.
+
+## Controls and layout rules learned from the video player (2026-12-30)
+**Copy the house control; do not invent one.** Before adding any control, find the one the house already has and say which you are copying.
+
+| You need | The house shape | Where to read it |
+|---|---|---|
+| move a value (playhead, volume) | a `<bar>` that shows it and jumps on click (`onClick="... %FRAC"`), **plus numbered step items** (`<` `>`, `-` `+`). There is no drag slider | `&.hq-apps/video-player-hq`, `&.widgits/taskbar-settings/taskbar-settings-pal.xhtpm` |
+| scroll a long list | nothing to write: `generic_sbar_register()` gives a thumb and numbered `^` / `v` | `khtpm_core_render.c` |
+| controls on one line | `<item>`s with a CSS `width` share a line and wrap when the window is narrow | `video-player-hq.css` |
+| a line that follows the window | a `<bar>` with **no** width | same |
+
+Do not: hide stepping behind arrow keys on a focused bar (arrows move between rows); draw your own nav badge; give the main bar a fixed width (the window opens at the size the user left it). Then **photograph your window at a narrow size too** and press each numbered item.
