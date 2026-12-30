@@ -47,6 +47,7 @@ MACHINE | mac | emoji/009 | MAC
 MACHINE | jb | rmmv/SF_Inside_c/211 | JB
 MACHINE | win | org/win | WIN
 # BUSYFILE | id | marker file in the listener data folder | fresh for seconds
+# NOWATCH | <id>   every desk is watched by default (busy/<id>); this is the only way out (JB 2026-12-30)
 BUSYFILE | boss | boss_busy | 600
 BUSYFILE | luna | luna_busy | 300
 BUSYFILE | selah | selah_busy | 300

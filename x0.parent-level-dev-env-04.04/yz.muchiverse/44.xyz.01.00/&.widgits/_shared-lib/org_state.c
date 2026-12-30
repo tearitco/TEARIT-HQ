@@ -210,13 +210,18 @@ static void org_derive(Org *o, const char *house, const char *data) {
     unsigned char marked[ORG_MAX] = { 0 };
     org_conf_path(p, sizeof p, house); f = data ? fopen(p, "r") : NULL;
     while (f && fgets(l, sizeof l, f)) {
-        char *c[5]; if (org_split(l, c, 5) < 4 || strcmp(c[0], "BUSYFILE")) continue;
+        char *c[5]; int nk = org_split(l, c, 5);
+        if (nk >= 2 && !strcmp(c[0], "NOWATCH")) { OrgNode *q = org_find(&all, c[1]); if (q) marked[q - all.n] = 2; continue; }   /* the one way out of being watched */
+        if (nk < 4 || strcmp(c[0], "BUSYFILE")) continue;
         OrgNode *a = org_find(&all, c[1]); char m[ORG_PATH]; struct stat st; snprintf(m, sizeof m, "%s/%s", data, c[2]);
         if (!a) continue;
         if (!marked[a - all.n]) { marked[a - all.n] = 1; a->busy = 0; }
         if (!stat(m, &st) && time(NULL) - st.st_mtime < atoi(c[3])) a->busy = 1;
     }
     if (f) fclose(f);
+    /* every desk is watched by default (JB 2026-12-30): a marker <data>/busy/<id> decides, fresh within 200 s = busy. A desk that never had a marker keeps its ledger flag; NOWATCH | id leaves it alone. */
+    for (int i = 0; data && i < all.nn; i++) { char m[ORG_PATH]; struct stat st; if (marked[i]) continue;
+        snprintf(m, sizeof m, "%s/busy/%s", data, all.n[i].id); if (!stat(m, &st)) all.n[i].busy = time(NULL) - st.st_mtime < 200; }
     memset(o, 0, sizeof *o);
     for (int i = 0; i < all.nn; i++) if (!all.n[i].gone) o->n[o->nn++] = all.n[i];
     int root = -1; for (int i = 0; i < o->nn && root < 0; i++) if (!o->n[i].under[0]) root = i;
