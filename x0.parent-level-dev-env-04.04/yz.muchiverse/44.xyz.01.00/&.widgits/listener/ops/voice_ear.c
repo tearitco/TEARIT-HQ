@@ -239,6 +239,8 @@ static void chat(int live) {
         char found[PL]; int link = path_in(b, found, sizeof found);
         while (*b) {
             size_t c = strlen(b), room = CHAT_W - (first ? strlen(when) + strlen(said ? a : "JB") + 4 : 7); if (c > room) { c = room; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = room; }
+            { const char *t1 = strstr(b, "~/"), *t2 = strstr(b, "/home/"), *fp = t1 && (!t2 || t1 < t2) ? t1 : t2;      /* JB 2026-12-30: a file path gets its own line, so it can be seen and clicked */
+              if (link && fp && fp > b && (size_t)(fp - b) < c) c = (size_t)(fp - b); }
             if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, said ? a : "JB", (int)c, b); else fprintf(w, "msg_%d_text=       %.*s\n", k, (int)c, b);
             /* one colour per speaker; opus is the Boss's voice name and sonnet an Emma's */
             fprintf(w, "msg_%d_link=%d\nmsg_%d_plain=%d\nmsg_%d_at=%ld\n", k, link, k, !link, k, (long)t);
