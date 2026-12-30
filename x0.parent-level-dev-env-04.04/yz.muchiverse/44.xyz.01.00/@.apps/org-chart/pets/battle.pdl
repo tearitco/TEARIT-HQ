@@ -15,3 +15,12 @@ IDEA | a mirror game: they copy your last command, and the worse copy does the c
 IDEA | a tiny belt that changes hands, so the loser sulks until a rematch
 IDEA | talk to one and the other answers in gestures, jealous
 IDEA | a weekly mime show where their best move is named by you
+# The fight as moves in the arena (pets/terra.pdl ARENA). It only SHOWS a result the power numbers already decided.
+# STEP | move of the winner | x | y | z | move of the loser | x | y | z : one row is one round; offsets from the arena centre, z = height.
+# The first PAIR pet starts on the left; when the second one wins, every x is mirrored.
+STEP | enter    | -3 | 0 | 0 | enter     |  3 | 0 | 0
+STEP | approach | -1 | 0 | 0 | approach  |  1 | 0 | 0
+STEP | dodge    | -2 | 1 | 0 | lunge     | -1 | 0 | 1
+STEP | jump     | -1 | 0 | 3 | brace     |  1 | 0 | 0
+STEP | strike   |  0 | 0 | 1 | knockback |  3 | 0 | 2
+STEP | stand    |  0 | 0 | 0 | down      |  4 | 0 | 0

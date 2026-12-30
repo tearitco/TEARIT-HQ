@@ -1,5 +1,7 @@
 /* pet_battle_op - two pets spar, the winner and loser train, and the keeper's report is written. Rules in pets/battle.pdl; care verbs stay in terumon_care_op.
  *   pet_battle_op <house> <data_dir> <battle.pdl> <now> step     at most one fight per RULE gap; writes <data>/battles.ledger "epoch|a|b|winner" and <data>/mime.say
+ * The fight is also written as MOVES: one row per fighter per round in <data>/moves.ledger "epoch|actor|pet|move|x|y|z|round" (z = height), from the STEP rows of battle.pdl
+ * around the ARENA of pets/terra.pdl. It happens after the winner is decided and draws no random number, so it cannot change who wins.
  * Build: scripts/build.sh */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +10,23 @@
 #include <sys/wait.h>
 static const char *H, *D; static char A[48], B[48], keeper[48], idea[32][200]; static int ni;
 static long gap = 1800, lw = 10, drag = 5, luck = 30, tired = 80, wt = 2, lt = 1;
+typedef struct { char move[2][16]; int p[2][3]; } Step;      /* [0] the winner, [1] the loser */
+static Step step[16]; static int nstep;
+static void moves(long now, int w, const char *const *pet) {
+    char path[4200], l[300]; int cx = -1, cy = 0, hw = 0, hd = 0;
+    snprintf(path, sizeof path, "%s/@.apps/org-chart/pets/terra.pdl", H); FILE *f = fopen(path, "r");
+    while (f && fgets(l, sizeof l, f)) if (sscanf(l, "ARENA | %d | %d | %d | %d", &cx, &cy, &hw, &hd) == 4) break;
+    if (f) fclose(f);
+    if (cx < 0 || !nstep) return;      /* no terrarium: a fight with no positions, as before */
+    snprintf(path, sizeof path, "%s/moves.ledger", D); if (!(f = fopen(path, "a"))) return;
+    unsigned jitter = (unsigned)now / 7u % 3u;      /* the lane the fight takes, from its own time, so a replay is the same fight */
+    for (int r = 0; r < nstep; r++) for (int i = 0; i < 2; i++) {
+        int role = i == w ? 0 : 1, *q = step[r].p[role], x = w ? -q[0] : q[0], y = q[1] + (int)jitter - 1;
+        x = x > hw ? hw : x < -hw ? -hw : x; y = y > hd ? hd : y < -hd ? -hd : y;
+        fprintf(f, "%ld|%s|%s|%s|%d|%d|%d|%d\n", now, keeper, pet[i], step[r].move[role], cx + x, cy + y, q[2], r + 1);
+    }
+    fclose(f);
+}
 static void care(const char *pet, const char *verb, char *out, size_t cap) {
     char op[4200], pdl[4200], st[4200], led[4200]; int fd[2]; if (out) out[0] = 0;
     snprintf(op, sizeof op, "%s/@.apps/org-chart/ops/+x/terumon_care_op.+x", H); snprintf(pdl, sizeof pdl, "%s/@.apps/org-chart/pets/care.pdl", H);
@@ -21,6 +40,8 @@ static long num(const char *s, const char *key) { const char *p = strstr(s, key)
 static int conf(const char *path) {
     FILE *f = fopen(path, "r"); char l[300], k[32], v[200]; if (!f) return 0;
     while (fgets(l, sizeof l, f)) {
+        Step *s = &step[nstep];
+        if (nstep < 16 && sscanf(l, "STEP | %15s | %d | %d | %d | %15s | %d | %d | %d", s->move[0], &s->p[0][0], &s->p[0][1], &s->p[0][2], s->move[1], &s->p[1][0], &s->p[1][1], &s->p[1][2]) == 8) { nstep++; continue; }
         if (sscanf(l, "PAIR | %47s | %47s | %47s", A, B, keeper) == 3) continue;
         if (sscanf(l, "RULE | %31s | %199s", k, v) == 2) { long n = atol(v); if (!strcmp(k, "gap")) gap = n; else if (!strcmp(k, "level_weight")) lw = n; else if (!strcmp(k, "care_drag")) drag = n > 0 ? n : 1; else if (!strcmp(k, "luck")) luck = n; else if (!strcmp(k, "tired")) tired = n; else if (!strcmp(k, "winner_train")) wt = n; else if (!strcmp(k, "loser_train")) lt = n; }
         else if (ni < 32 && sscanf(l, "IDEA | %199[^\n]", idea[ni]) == 1) ni++;
@@ -36,6 +57,7 @@ int main(int argc, char **argv) {
     if (f) fclose(f);
     if (last && now - last < gap) return 0;
     const char *pet[2] = { A, B }; long power[2], level[2];
+    setenv("TERRA_STAY", "1", 1);      /* the training a fight gives does not walk anyone to the training floor */
     srand((unsigned)now * 2654435761u); rand();
     for (int i = 0; i < 2; i++) {
         char s[300]; care(pet[i], "status", s, sizeof s); if (!s[0]) return 1;
@@ -46,6 +68,7 @@ int main(int argc, char **argv) {
     int w = power[0] >= power[1] ? 0 : 1;
     for (long i = 0; i < wt; i++) care(pet[w], "train", NULL, 0);
     for (long i = 0; i < lt; i++) care(pet[1 - w], "train", NULL, 0);
+    moves(now, w, pet);
     f = fopen(led, "a"); if (!f) return 1; fprintf(f, "%ld|%s|%s|%s\n", now, A, B, pet[w]); fclose(f);
     if (w == 0) wins_a++; else wins_b++;
     char say[4200], an[48], bn[48]; snprintf(say, sizeof say, "%s/mime.say", D); snprintf(an, sizeof an, "%s", A); snprintf(bn, sizeof bn, "%s", B);

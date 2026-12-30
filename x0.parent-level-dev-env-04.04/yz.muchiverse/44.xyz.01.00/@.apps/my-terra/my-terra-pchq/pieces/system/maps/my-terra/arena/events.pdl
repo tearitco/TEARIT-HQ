@@ -1,0 +1,4 @@
+# void z=0
+EVENT | x=4 y=3 glyph=v | trigger=player-touch cmds=note
+# nil z=0
+EVENT | x=8 y=3 glyph=n | trigger=player-touch cmds=note

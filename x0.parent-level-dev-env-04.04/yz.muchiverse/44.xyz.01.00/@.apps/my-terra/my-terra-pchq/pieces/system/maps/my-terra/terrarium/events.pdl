@@ -1,0 +1,18 @@
+# ignis z=0
+EVENT | x=2 y=8 glyph=i | trigger=player-touch cmds=note
+# lux z=0
+EVENT | x=4 y=8 glyph=l | trigger=player-touch cmds=note
+# glacine z=0
+EVENT | x=6 y=8 glyph=g | trigger=player-touch cmds=note
+# wanderer z=0
+EVENT | x=8 y=8 glyph=w | trigger=player-touch cmds=note
+# void z=0
+EVENT | x=6 y=4 glyph=v | trigger=player-touch cmds=note
+# nil z=0
+EVENT | x=10 y=4 glyph=n | trigger=player-touch cmds=note
+# nebuli z=0
+EVENT | x=10 y=8 glyph=n | trigger=player-touch cmds=note
+# dubu z=0
+EVENT | x=12 y=9 glyph=d | trigger=player-touch cmds=note
+# eden-seed z=0
+EVENT | x=14 y=9 glyph=e | trigger=player-touch cmds=note

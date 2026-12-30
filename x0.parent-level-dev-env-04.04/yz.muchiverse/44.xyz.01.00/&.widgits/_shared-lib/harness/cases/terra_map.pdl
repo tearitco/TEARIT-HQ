@@ -1,0 +1,45 @@
+# terra_map (2026-12-30): MY TERRA positions. A battle writes x y z moves for both fighters, a care act walks a pet, and the book is a projection of the ledger. All under a fake house $T/h.
+RESULTS | ../results/terra_map.txt
+CASE    | positions
+SCRATCH |
+COPY | @.apps/org-chart/ops/terra_map_op.c    | h/@.apps/org-chart/ops/terra_map_op.c
+COPY | @.apps/org-chart/ops/pet_battle_op.c   | h/@.apps/org-chart/ops/pet_battle_op.c
+COPY | @.apps/org-chart/ops/terumon_care_op.c | h/@.apps/org-chart/ops/terumon_care_op.c
+COPY | @.apps/org-chart/pets/terra.pdl        | h/@.apps/org-chart/pets/terra.pdl
+COPY | @.apps/org-chart/pets/battle.pdl       | h/@.apps/org-chart/pets/battle.pdl
+COPY | @.apps/org-chart/pets/care.pdl         | h/@.apps/org-chart/pets/care.pdl
+COPY | @.apps/0_the_title_screen/terumon.pdl  | h/@.apps/0_the_title_screen/terumon.pdl
+COPYDIR | &.widgits/palettes/sprites/mypal/terumon | h/&.widgits/palettes/sprites/mypal/terumon
+RUN | sh | -c | cd h/@.apps/org-chart/ops && mkdir +x && for o in terra_map_op pet_battle_op terumon_care_op; do gcc -std=gnu11 -Wall -Wextra -Werror -Wno-format-truncation -O2 -o +x/$o.+x $o.c \p\p exit 1; done
+EXPECT_EXIT | 0 | builds-strict
+WRITE | go.sh | O="h/@.apps/org-chart/ops/+x"; P=h/@.apps/org-chart/pets\n
+APPEND | go.sh | fight() { mkdir -p $1; : > $1/void.ledger; : > $1/nil.ledger; "$O/pet_battle_op.+x" h $1 $2 1000000 step; }\n
+APPEND | go.sh | book() { "$O/terra_map_op.+x" h $P/terra.pdl $1/moves.ledger book "$2" $3 $4; }\n
+RUN | sh | -c | . ./go.sh; fight d $P/battle.pdl && fight e $P/battle.pdl
+EXPECT_OUT | BATTLE\pvoid\pnil\p | they-fight
+RUN | sh | -c | grep -c . d/moves.ledger
+EXPECT_OUT | 12 | six-rounds-two-fighters-and-no-training-floor-rows
+RUN | awk | -F\p | $7>0 {n++} $3=="void" && $4=="jump" && $7==3 {j=1} END {print "air=" n " jump=" j} | d/moves.ledger
+EXPECT_OUT | air=4 jump=1 | a-fighter-jumps-three-up
+RUN | cmp | d/moves.ledger | e/moves.ledger
+EXPECT_EXIT | 0 | the-same-fight-again-gives-the-same-moves
+RUN | sh | -c | . ./go.sh; grep -v '^STEP' $P/battle.pdl > nostep.pdl; fight n nostep.pdl >/dev/null; cmp n/battles.ledger d/battles.ledger && test ! -e n/moves.ledger && echo WIN''NER-SAME
+EXPECT_OUT | WINNER-SAME | the-moves-do-not-change-who-wins
+RUN | sh | -c | . ./go.sh; book d k1 1000000 4 && book d k2 1000000 4 && diff -r k1 k2 && echo IDE''NTICAL
+EXPECT_OUT | IDENTICAL | replay-gives-identical-bytes
+RUN | sh | -c | awk -F'[\p]' '$8==4 {print $3, $5-2, $6-1, $7}' d/moves.ledger > want; awk '{sub("tm_","",$6); print $6, $1, $2, $13}' k1/arena/events.txt > got; test -s want && diff want got && echo FRO''M-LEDGER
+EXPECT_OUT | FROM-LEDGER | the-book-positions-are-the-ledger-positions
+RUN | sh | -c | grep -c ' tm_[a-z-]* ' k1/terrarium/events.txt
+EXPECT_OUT | 9 | all-nine-are-on-the-map
+RUN | sh | -c | . ./go.sh; cp -r k1 keep; sed -i 's/ [0-9]*$/ 9/' k1/arena/events.txt; cmp -s k1/arena/events.txt keep/arena/events.txt \p\p echo TAM''PERED; book d k1 1000000 4; diff -r k1 keep && echo RES''TORED
+EXPECT_OUT | TAMPERED | the-hand-edit-really-changed-it
+EXPECT_OUT | RESTORED | a-hand-edited-map-is-overwritten
+RUN | sh | -c | . ./go.sh; rm -rf k1; book d k1 1000000 4; diff -r k1 keep && echo REB''UILT
+EXPECT_OUT | REBUILT | a-deleted-book-comes-back-the-same
+RUN | sh | -c | . ./go.sh; : > d/ignis.ledger; "$O/terumon_care_op.+x" $P/care.pdl h/@.apps/0_the_title_screen/terumon.pdl d/ignis.ledger feed >/dev/null; tail -1 d/moves.ledger \p cut -d'\p' -f3-
+EXPECT_OUT | ignis\pfeed\p13\p3\p0\p0 | a-care-act-walks-the-pet-to-the-bowl
+RUN | sh | -c | . ./go.sh; book d k3; grep tm_ignis k3/terrarium/events.txt
+EXPECT_OUT | 13 3  | and-the-map-shows-it-there
+RUN | sh | -c | . ./go.sh; "$O/terra_map_op.+x" h $P/terra.pdl d/moves.ledger move ignis 99 0 0 jb 1; echo refused-$?
+EXPECT_OUT | refused-2 | a-move-outside-the-room-is-refused
+CLEAN |

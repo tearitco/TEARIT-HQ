@@ -1,0 +1,12 @@
+1798629261|mila|void|enter|3|4|0|1
+1798629261|mila|nil|enter|9|4|0|1
+1798629261|mila|void|approach|5|4|0|2
+1798629261|mila|nil|approach|7|4|0|2
+1798629261|mila|void|dodge|4|5|0|3
+1798629261|mila|nil|lunge|5|4|1|3
+1798629261|mila|void|jump|5|4|3|4
+1798629261|mila|nil|brace|7|4|0|4
+1798629261|mila|void|strike|6|4|1|5
+1798629261|mila|nil|knockback|9|4|2|5
+1798629261|mila|void|stand|6|4|0|6
+1798629261|mila|nil|down|10|4|0|6

@@ -1,0 +1,11 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+META         | map_id             | my-terra
+META         | desk_id            | terrarium
+EXTRUDE      | #                  | 2
+EXTRUDE      | .                  | 0
+EXTRUDE      | a                  | 0
+EXTRUDE      | o                  | 0
+EXTRUDE      | w                  | 0
+EXTRUDE      | t                  | 0
+EXTRUDE      | default            | 0

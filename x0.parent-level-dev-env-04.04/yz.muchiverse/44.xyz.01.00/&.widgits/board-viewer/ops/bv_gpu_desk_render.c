@@ -1,6 +1,8 @@
 /* bv_gpu_desk_render - OFFLINE 3D picture of a desk folder (cells.txt + map.txt + extrusion.pdl + cells.rgba), no window and no live engine (D112, the voxel app's picture proof).
  * It rebuilds the SAME scene the board engine builds for a maker desk (bv_render_3d.c, the maker_view branch): a column is as tall as its map.txt glyph's EXTRUDE row (default 1), the top face shows the cell floor slot and the side faces its wall slot (observed in the picture, 2026-11-22), atlas from cells.rgba,
- * then draws it with the same GPU raymarch (bv_gpu_raymarch). Each events.txt row (x y r g b ...) is drawn as a small box on top of that column. Build:
+ * then draws it with the same GPU raymarch (bv_gpu_raymarch). Each events.txt row (x y r g b ...) is drawn as a small box on top of that column.
+ * A 13-field row (x y r g b name index dir pattern fx fz yaw fy) whose picture "#.NNEST_ASSETS/tsots-characters/frames/<name>_<index>_<dir>_<pattern>.rgba" (16x24) is found above the desk is drawn as that
+ * picture, the way the board engine draws it, fy levels above the column top (yaw is ignored here); a flat shadow marks the floor under a raised one. Build:
  *   gcc -O2 -I. -o bv_gpu_desk_render bv_gpu_desk_render.c bv_gpu_raymarch.c -lm -lEGL -lGLESv2     (run with BV_SHADER_FILE=<ops>/bv_raymarch.frag)
  * Usage: bv_gpu_desk_render <desk_dir> <out.raw> [yaw_deg [pitch_deg [dist]]]      yaw 0 = the camera stands on the row-0 side looking along +row (row 0 is the bottom of the picture); defaults 35 / -40 / 15.
  * Prints `RENDER <w>x<h> cols=<w>x<h> tallest=<levels> actors=<n> sky_px=<n> solid_px=<n>`. The raw file is 640x400 RGBA (raw_to_png <raw> <png> --size 640x400). Exit 0 ok, 2 no GL or a bad desk. */
@@ -16,6 +18,23 @@ static unsigned char out[OW * OH * 4];
 static unsigned short cells[MAXC * MAXC * 2];
 static unsigned char glyph[MAXC * MAXC], zh[128], grid[MAXC * MAXC * 20];
 static BvGpuScene sc;
+/* the picture of a map event as a model (opaque pixels, 8 voxels deep, as the engine builds it); -1 = none */
+static int frame_model(const char *desk, const char *key) {
+    char walk[2048], p[2400]; unsigned char fr[16 * 24 * 4]; snprintf(walk, sizeof walk, "%s", desk);
+    size_t n = strlen(walk); while (n > 1 && walk[n - 1] == '/') walk[--n] = 0;
+    for (int up = 0; up < 16; up++) {
+        char *sl = strrchr(walk, '/'); if (sl) *sl = 0; else if (strcmp(walk, ".")) snprintf(walk, sizeof walk, "."); else break;
+        snprintf(p, sizeof p, "%s/#.NNEST_ASSETS/tsots-characters/frames/%s.rgba", walk, key);
+        FILE *f = fopen(p, "rb"); if (!f) continue;
+        int got = fread(fr, 1, sizeof fr, f) == sizeof fr; fclose(f);
+        if (!got || sc.model_n >= BV_GPU_MAX_MODEL) return -1;
+        int m = sc.model_n++; sc.model_dim[m][0] = 16; sc.model_dim[m][1] = 24; sc.model_dim[m][2] = 8;
+        for (int py = 0; py < 24; py++) for (int px = 0; px < 16; px++) { const unsigned char *s = fr + (py * 16 + px) * 4; if (s[3] < 16) continue;
+            for (int z = 0; z < 8; z++) { unsigned char *v = sc.model_vox[m] + ((z * BV_GPU_MDL_DIM + 23 - py) * BV_GPU_MDL_DIM + px) * 4; v[0] = s[0]; v[1] = s[1]; v[2] = s[2]; v[3] = 255; } }
+        return m;
+    }
+    return -1;
+}
 static void cross(const double *a, const double *b, double *c) { c[0] = a[1] * b[2] - a[2] * b[1]; c[1] = a[2] * b[0] - a[0] * b[2]; c[2] = a[0] * b[1] - a[1] * b[0]; }
 static void norm(double *a) { double l = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); if (l > 0) { a[0] /= l; a[1] /= l; a[2] /= l; } }
 int main(int argc, char **argv) {
@@ -37,8 +56,15 @@ int main(int argc, char **argv) {
     sc.maker = 1; sc.maker_id = 1; sc.zoff = 0; sc.rock = 0; sc.atlas = atlas; sc.atlas_w = aw; sc.atlas_h = (int)(asz / ((size_t)aw * 4)); sc.atlas_cols = cols; sc.tile_px = px; sc.cells = cells; sc.cells_w = W; sc.cells_h = H;
     sc.light_level = 1.0f; sc.sky[0] = 26 / 255.0f; sc.sky[1] = 26 / 255.0f; sc.sky[2] = 51 / 255.0f;
     int na = 0; snprintf(p, sizeof p, "%s/events.txt", argv[1]);
-    if ((f = fopen(p, "r"))) { while (fgets(ln, sizeof ln, f) && sc.box_n < BV_GPU_MAX_BOX) { int x, z, r, g, b; if (sscanf(ln, "%d %d %d %d %d", &x, &z, &r, &g, &b) == 5 && x >= 0 && z >= 0 && x < W && z < H) { int i = z * W + x, h = (glyph[i] < 128 && zh[glyph[i]] > 1) ? zh[glyph[i]] : 1;
-        BvGpuBox *bx = &sc.box[sc.box_n++]; bx->min_x = x + 0.25f; bx->max_x = x + 0.75f; bx->min_z = z + 0.25f; bx->max_z = z + 0.75f; bx->min_y = (float)h; bx->max_y = h + 1.7f; bx->r = r / 255.0f; bx->g = g / 255.0f; bx->b = b / 255.0f; bx->model = -1; na++; } } fclose(f); }
+    if ((f = fopen(p, "r"))) { while (fgets(ln, sizeof ln, f) && sc.box_n + 2 <= BV_GPU_MAX_BOX) { int x, z, r, g, b, index, dir, pat; char name[40], key[96]; float fx, fz, yaw, fy;
+        int got = sscanf(ln, "%d %d %d %d %d %39s %d %d %d %f %f %f %f", &x, &z, &r, &g, &b, name, &index, &dir, &pat, &fx, &fz, &yaw, &fy);
+        if (got >= 5 && x >= 0 && z >= 0 && x < W && z < H) { int i = z * W + x, h = (glyph[i] < 128 && zh[glyph[i]] > 1) ? zh[glyph[i]] : 1, m = -1;
+            if (got == 13 && !strchr(name, '/')) { snprintf(key, sizeof key, "%s_%d_%d_%d", name, index, dir, pat); m = frame_model(argv[1], key); }
+            if (m >= 0 && fy > 0) { BvGpuBox *sh = &sc.box[sc.box_n++]; sh->min_x = x + fx + 0.2f; sh->max_x = x + fx + 0.8f; sh->min_z = z + fz + 0.2f; sh->max_z = z + fz + 0.8f; sh->min_y = (float)h; sh->max_y = h + 0.04f; sh->r = sh->g = sh->b = 0.08f; sh->model = -1; }
+            BvGpuBox *bx = &sc.box[sc.box_n++];
+            if (m >= 0) { bx->min_x = x + fx + 0.15f; bx->max_x = x + fx + 0.85f; bx->min_z = z + fz + 0.15f; bx->max_z = z + fz + 0.85f; bx->min_y = h + fy; bx->max_y = h + 1.6f + fy; }
+            else { bx->min_x = x + 0.25f; bx->max_x = x + 0.75f; bx->min_z = z + 0.25f; bx->max_z = z + 0.75f; bx->min_y = (float)h; bx->max_y = h + 1.7f; }
+            bx->r = r / 255.0f; bx->g = g / 255.0f; bx->b = b / 255.0f; bx->model = m; na++; } } fclose(f); }
     double cy = tall / 2.0, T[3] = { W / 2.0, cy, H / 2.0 }, ya = yaw * M_PI / 180, pi = pitch * M_PI / 180, fwd[3] = { sin(ya) * cos(pi), sin(pi), cos(ya) * cos(pi) }, up0[3] = { 0, 1, 0 }, rt[3], up[3];
     norm(fwd); cross(up0, fwd, rt); norm(rt); cross(fwd, rt, up);
     for (int k = 0; k < 3; k++) { sc.eye[k] = (float)(T[k] - fwd[k] * dist); sc.fwd[k] = (float)fwd[k]; sc.right[k] = (float)rt[k]; sc.up[k] = (float)up[k]; }

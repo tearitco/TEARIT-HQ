@@ -1,0 +1,41 @@
+# MY TERRA, the terrarium. Data only: change rows, not C. Read by terra_map_op (the projector) and pet_battle_op (where the arena is).
+# Axes, in cells: x = across, y = into the room (a floor row), z = HEIGHT above the floor (0 = standing on it).
+SIZE   | 18 | 12
+# LEGEND | glyph | extrude height | r | g | b | name
+LEGEND | #     | 2 | 150 | 200 | 215 | glass
+LEGEND | .     | 0 |  96 | 120 |  60 | moss
+LEGEND | a     | 0 | 190 | 160 | 100 | arena sand
+LEGEND | o     | 0 | 190 |  80 |  60 | bowl
+LEGEND | w     | 0 |  60 | 130 | 200 | bath
+LEGEND | t     | 0 | 120 | 100 | 150 | training floor
+ROW | ##################
+ROW | #................#
+ROW | #.aaaaaaaaa......#
+ROW | #.aaaaaaaaa..ooo.#
+ROW | #.aaaaaaaaa..ooo.#
+ROW | #.aaaaaaaaa......#
+ROW | #.aaaaaaaaa..www.#
+ROW | #............www.#
+ROW | #................#
+ROW | #.....tttt.......#
+ROW | #.....tttt.......#
+ROW | ..................
+# DESK | id | label | x0 | y0 | width | height : each desk is a window onto the same positions
+DESK | terrarium | MY TERRA | 0 | 0 | 18 | 12
+DESK | arena     | Arena    | 2 | 1 |  9 |  7
+# ARENA | centre x | centre y | half width | half depth : battle moves are offsets from the centre, kept inside
+ARENA | 6 | 4 | 4 | 2
+# SPOT | care verb | x | y | z | across : where a care act puts a pet; pet number n (PET row order) stands at x + n % across, y + n / across
+SPOT | feed  | 13 | 3 | 0 | 3
+SPOT | clean | 13 | 6 | 0 | 3
+SPOT | train |  6 | 9 | 0 | 5
+# PET | id | art (folder of sprite.csv, from the house root) | home x | y | z
+PET | ignis    | &.widgits/palettes/sprites/mypal/terumon/teru_01_red/001    |  2 | 8 | 0
+PET | lux      | &.widgits/palettes/sprites/mypal/terumon/teru_03_yellow/001 |  4 | 8 | 0
+PET | glacine  | &.widgits/palettes/sprites/mypal/terumon/teru_05_blue/001   |  6 | 8 | 0
+PET | wanderer | &.widgits/palettes/sprites/mypal/terumon/teru_06_purple/001 |  8 | 8 | 0
+PET | void     | &.widgits/palettes/sprites/mypal/terumon/teru_08_black/001  |  3 | 4 | 0
+PET | nil      | &.widgits/palettes/sprites/mypal/terumon/teru_09_white/001  |  9 | 4 | 0
+PET | nebuli   | &.widgits/palettes/sprites/mypal/terumon/teru_07_pink/001   | 10 | 8 | 0
+PET | dubu     | &.widgits/palettes/sprites/mypal/terumon/teru_10_brown/001  | 12 | 9 | 0
+PET | eden-seed | &.widgits/palettes/sprites/mypal/terumon/teru_04_green/001 | 14 | 9 | 0
