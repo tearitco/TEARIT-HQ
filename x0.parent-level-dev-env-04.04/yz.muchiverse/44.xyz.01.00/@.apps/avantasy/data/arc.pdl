@@ -19,8 +19,8 @@ CARE | hesk | days_since_win | lt | 6 | 4 | 1 | a victory is remembered | no vic
 CARE | orla | gold | gt | 9 | 2 | 5 | there is coin to build | there is no coin for stone
 # the next step, in the order of the story: NEXT | fact | lt gt eq | number | words   (the first that is true is shown)
 NEXT | breached | eq | 1 | Their walls are broken: siege again to finish them, or take their tribute (peace tribute).
-NEXT | war | eq | 1 | You are at war: callup families, march to their castle and siege, or make terms (type war).
-NEXT | causes | gt | 0 | A cause for war stands: type war, then declare it, or wait and they will.
+NEXT | war | eq | 1 | At war: recruit warden in Lamp Hall, rest until they arrive, form wall, then siege. Or peace buy.
+NEXT | causes | gt | 0 | Cause for war (type war): wait until you outnumber them. For the Reeve: 25 gold, recruit warden, declare reeve.
 NEXT | ripe | gt | 0 | A crop is ripe: type harvest before it rots.
 NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
 NEXT | plots | lt | 1 | Buy land: in the Barley Fields type: buyland meadow
