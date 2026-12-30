@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <sys/stat.h>
 typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
 #define MAXR 600
 static Row W[MAXR]; static int nw;
@@ -371,15 +372,20 @@ static int run_script(const char *self, const char *world, const char *ledger, c
     int st = 0; if (pid > 0) waitpid(pid, &st, 0);
     if (made) unlink(link);
     for (int i = 0; i < 5; i++) { if (*kept[i]) setenv(ENVS[i], kept[i], 1); else unsetenv(ENVS[i]); }
-    int bad = 0; char ln[512]; if ((t = fopen(res, "r"))) { while (fgets(ln, sizeof ln, t)) { if (say) fputs(ln, stdout); if (!strncmp(ln, "REFUSED", 7)) bad = 3; } fclose(t); }
+    int bad = 0; char ln[512]; if ((t = fopen(res, "r"))) { while (fgets(ln, sizeof ln, t)) { if (say) fputs(ln, stdout); if (!strncmp(ln, "REFUSED", 7)) bad = 3; } fclose(t); remove(res); }
     if (pid < 0 || !WIFEXITED(st) || WEXITSTATUS(st) == 127) { puts("REFUSED the script did not run"); return 2; }
     return bad;
 }
 /* the line of the PAL file that the nth exec stands on */
 static int pal_line(const char *pal, int nth) { FILE *f = fopen(pal, "r"); char ln[512]; int line = 0, k = 0; while (f && fgets(ln, sizeof ln, f)) { line++; const char *s = ln; while (*s == ' ' || *s == '\t') s++; if (!strncmp(s, "exec ", 5) && ++k == nth) break; } if (f) fclose(f); return line; }
+/* the first time a post is manned, its default standing orders (beside the world file) are copied beside the ledger: the King's own copy to edit */
+static void default_orders(const char *world, const char *pal, const char *rel) {
+    char from[4200], dir[4200]; if (!access(pal, F_OK)) return; beside(from, sizeof from, world, rel); FILE *in = fopen(from, "r"); if (!in) return;
+    beside(dir, sizeof dir, pal, ""); mkdir(dir, 0755); FILE *out = fopen(pal, "w"); int c; if (out) { while ((c = fgetc(in)) != EOF) fputc(c, out); fclose(out); } fclose(in); }
 /* standing orders: every post with an officer runs <ledger's folder>/orders/<post>.pal */
 static void officers_act(const char *self, const char *world, const char *ledger) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "POST") && S.race && S.officer[post_no(&W[i])]) { char rel[120], pal[1200]; snprintf(rel, sizeof rel, "orders/%.60s.pal", W[i].a); beside(pal, sizeof pal, ledger, rel);
+        default_orders(world, pal, rel);
         if (access(pal, R_OK)) continue;
         printf("ORDERS %s (%s):\n", W[i].b, W[S.officer[post_no(&W[i])] - 1].c); run_script(self, world, ledger, pal, 1); load_ledger(ledger); }
 }
