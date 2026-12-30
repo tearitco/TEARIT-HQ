@@ -9,7 +9,7 @@
 #include <string.h>
 typedef struct { char k[16], a[64], b[64], c[160], d[64], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
 static Row W[256]; static int nw;
-static struct { int room, troops, gold, t, food, unfed, foe[256], n[256], wound[256]; char form[64]; Row *race; } S;
+static struct { int room, troops, gold, t, food, unfed, pend[256], wait[256], unpaid[256], foe[256], n[256], wound[256]; char form[64]; Row *race; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -18,10 +18,10 @@ static Row *foe_here(void) { Row *f = find("FOE", W[S.room].a); return f && S.fo
 static int is(const Row *r, const char *k) { return !strcmp(r->k, k); }
 /* UNIT: a=race b=id c=name d=rank e=strike f=taken g=start h=per muster i=cost j=most.  RANK: a=id b=title c=falls d=muster e=ability f=value g=needed */
 static Row *rank_of(const Row *u) { return find("RANK", u->d); }
-static int mine_unit(const Row *u) { return is(u, "UNIT") && !strcmp(u->a, S.race->a); }
+static int mine_unit(const Row *u) { return is(u, "UNIT") && (!strcmp(u->a, S.race->a) || find("HIRE", u->a)); }
 static int standing(const Row *u) { return mine_unit(u) && S.n[u - W] > 0; }
 static void count(void) { S.troops = 0; for (int i = 0; i < nw; i++) if (mine_unit(&W[i])) S.troops += S.n[i]; }
-static Row *first_file(void) { for (int i = 0; i < nw; i++) if (mine_unit(&W[i]) && atoi(rank_of(&W[i])->c) == 1) return &W[i]; return NULL; }
+static Row *first_file(void) { for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT") && !strcmp(W[i].a, S.race->a) && atoi(rank_of(&W[i])->c) == 1) return &W[i]; return NULL; }
 static Row *unit(const char *id) { for (int i = 0; i < nw; i++) if (mine_unit(&W[i]) && !strcmp(W[i].b, id)) return &W[i]; return NULL; }
 /* the summed value of one ability over the ranks that have a unit standing (each rank counts once) */
 static int ability(const char *what) { int v = 0;
@@ -48,24 +48,49 @@ static void suffer(int blow, int say) {
     }
     if (!touched && front) S.n[front - W]--;   /* the front rank always pays something */
 }
-/* FOOD: each head eats ration_per_head at dawn. An unfed army strikes at hungry_strike_pct; from the desert_after_days-th unfed dawn, desert_pct of the heads walk off each dawn, lowest rank first. */
-static void depart(int gone, int say) {
+/* PAY. CONTRACT: a=id b=gold per 100 weighted heads a day c=unpaid dawns borne d=% gone each unpaid dawn after e=turns coat f=unfed dawns borne g=dawns to join.
+ * HIRE: a=unit's side (not a race) b=contract: any race may recruit these. Every other unit is `sworn`. WAGE: a=rank b=how many heads one of that rank is paid as. */
+static Row *contract_of(const Row *u) { Row *h = find("HIRE", u->a), *c = find("CONTRACT", h ? h->b : "sworn");
+    if (!c) { fprintf(stderr, "no CONTRACT for %s\n", u->b); exit(2); } return c; }
+static int weight(const Row *u) { Row *w = find("WAGE", u->d); if (!w) { fprintf(stderr, "no WAGE for rank %s\n", u->d); exit(2); } return atoi(w->b); }
+static int heads(const Row *c) { int v = 0; for (int i = 0; i < nw; i++) if (standing(&W[i]) && contract_of(&W[i]) == c) v += S.n[i]; return v; }
+static int wages(const Row *c) { int v = 0; for (int i = 0; i < nw; i++) if (standing(&W[i]) && contract_of(&W[i]) == c) v += S.n[i] * weight(&W[i]); return (v * atoi(c->b) + 99) / 100; }
+static int coming(void) { int v = 0; for (int i = 0; i < nw; i++) if (mine_unit(&W[i])) v += S.pend[i]; return v; }
+/* `gone` heads of one contract leave, lowest rank first. A turncoat joins the foe that stands where the army is. */
+static void depart(const Row *c, int gone, int turns, int say) {
+    Row *f = turns ? foe_here() : NULL;
     for (int lvl = 1; lvl <= 99 && gone > 0; lvl++) for (int i = 0; i < nw && gone > 0; i++) {
-        Row *u = &W[i]; if (!standing(u) || atoi(rank_of(u)->c) != lvl) continue;
+        Row *u = &W[i]; if (!standing(u) || atoi(rank_of(u)->c) != lvl || contract_of(u) != c) continue;
         int go = gone < S.n[i] ? gone : S.n[i]; S.n[i] -= go; gone -= go; if (!S.n[i]) S.wound[i] = 0;
-        if (say) printf("DESERTED %s x%d\n", u->c, go); }
+        if (f) S.foe[f - W] += go;
+        if (say) printf("%s %s x%d\n", f ? "TURNED to the foe:" : "DESERTED", u->c, go); }
     count();
 }
+static void pay(int say) {
+    for (int k = 0; k < nw; k++) if (is(&W[k], "CONTRACT")) { Row *c = &W[k]; int owed = wages(c);
+        if (S.gold >= owed) { S.gold -= owed; S.unpaid[k] = 0; if (say && owed) printf("PAID %s %d gold\n", c->a, owed); continue; }
+        S.unpaid[k]++; if (say) printf("UNPAID %s, %d gold owed\n", c->a, owed);
+        if (S.unpaid[k] > atoi(c->c)) depart(c, (heads(c) * atoi(c->d) + 99) / 100, !strcmp(c->e, "yes"), say); }
+}
+static void arrive(int say) {
+    for (int i = 0; i < nw; i++) if (mine_unit(&W[i]) && S.pend[i] && --S.wait[i] <= 0) {
+        S.n[i] += S.pend[i]; if (say) printf("ARRIVED %s x%d\n", W[i].c, S.pend[i]); S.pend[i] = 0; }
+    count();
+}
+/* FOOD: each head eats ration_per_head at dawn. An unfed army strikes at hungry_strike_pct; once a contract's unfed dawns are used up, desert_pct of its heads walk off each dawn. */
 static void eat(int say) {
     int need = S.troops * rule("ration_per_head");
     if (S.food >= need) { S.food -= need; S.unfed = 0; } else { S.food = 0; S.unfed++; if (say) printf("HUNGRY no rations for %d soldiers\n", S.troops); }
-    if (S.unfed && S.unfed >= rule("desert_after_days")) depart((S.troops * rule("desert_pct") + 99) / 100, say);
+    for (int k = 0; k < nw; k++) if (S.unfed && is(&W[k], "CONTRACT") && S.unfed >= atoi(W[k].f)) depart(&W[k], (heads(&W[k]) * rule("desert_pct") + 99) / 100, 0, say);
 }
 static void food_line(void) { printf("FOOD %d rations, %d eaten a day", S.food, S.troops * rule("ration_per_head")); if (S.unfed) printf(", HUNGRY for %d days", S.unfed); puts(""); }
+static void pay_line(void) { int v = 0; for (int k = 0; k < nw; k++) if (is(&W[k], "CONTRACT")) v += wages(&W[k]);
+    printf("WAGES %d gold due at dawn\n", v);
+    for (int i = 0; i < nw; i++) if (mine_unit(&W[i]) && S.pend[i]) printf("COMING [%s] x%d, not yet arrived\n", W[i].c, S.pend[i]); }
 /* TIME: PHASE rows are the watches of a day, in order; COST rows say how many watches a move takes. A dawn is each return to the first watch. */
 static int watches(void) { int n = 0; for (int i = 0; i < nw; i++) n += is(&W[i], "PHASE"); return n; }
 static Row *phase_now(void) { int k = S.t % watches(); for (int i = 0; i < nw; i++) if (is(&W[i], "PHASE") && !k--) return &W[i]; return NULL; }
-static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); }
+static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); }
 static void pass(const char *cmd, int say) { Row *c = find("COST", cmd);
     for (int i = c ? atoi(c->b) : 0; i > 0; i--) if (++S.t % watches() == 0) dawn(say); }
 static void clock_line(void) { printf("TIME day %d, %s\n", S.t / watches() + 1, phase_now()->a); }
@@ -79,7 +104,7 @@ static void army(void) { printf("ARMY");
 static void muster(void) {
     for (int i = 0; i < nw; i++) if (mine_unit(&W[i])) { Row *u = &W[i], *r = rank_of(u);
         if (strcmp(r->d, "yes")) printf("UNIT %s: %s, %s. Commands the army; is never mustered\n", u->b, u->c, r->b);
-        else printf("UNIT %s: %s, %s. %d gold for %s, most %s, have %d\n", u->b, u->c, r->b, atoi(u->i), u->h, u->j, S.n[i]); } }
+        else printf("UNIT %s: %s, %s. %d gold for %s, most %s, have %d, %s\n", u->b, u->c, r->b, atoi(u->i), u->h, u->j, S.n[i], contract_of(u)->a); } }
 static void load(const char *path) {
     FILE *f = fopen(path, "r"); char ln[512]; if (!f) { perror(path); exit(2); }
     while (nw < 256 && fgets(ln, sizeof ln, f)) {
@@ -101,7 +126,7 @@ static void look(void) {
     for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, r->a)) printf("EXIT %s\n", W[i].b);
     if (f) printf("FOE %s: %d soldiers in %s\n", f->b, S.foe[f - W], f->d);
 }
-static void status(void) { printf("STATUS room=%s troops=%d gold=%d form=%s race=%s soldier=%s\n", W[S.room].a, S.troops, S.gold, S.form, S.race->a, first_file()->c); clock_line(); food_line(); army(); }
+static void status(void) { printf("STATUS room=%s troops=%d gold=%d form=%s race=%s soldier=%s\n", W[S.room].a, S.troops, S.gold, S.form, S.race->a, first_file()->c); clock_line(); food_line(); pay_line(); army(); }
 static void races(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "RACE")) {
         printf("RACE %s: %s. %s\n", W[i].a, W[i].b, W[i].c);
@@ -119,7 +144,7 @@ static int act(const char *cmd, const char *arg, int say) {
         return 0;
     }
     if (!S.race) { if (say) { puts("REFUSED choose a race first: race <id>"); races(); } return 3; }
-    if (S.troops <= 0) { if (say) puts("REFUSED your army is gone"); return 3; }
+    if (S.troops + coming() <= 0) { if (say) puts("REFUSED your army is gone"); return 3; }
     if (!strcmp(cmd, "go")) {
         for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, W[S.room].a) && !strcmp(W[i].b, arg)) {
             if (foe_here() && strcmp(arg, "south")) { if (say) printf("REFUSED %s bars the way\n", foe_here()->b); return 3; }
@@ -131,14 +156,15 @@ static int act(const char *cmd, const char *arg, int say) {
     if (!strcmp(cmd, "recruit")) {
         Row *u = NULL;
         if (*arg) u = unit(arg);
-        else for (int i = 0; i < nw && !u; i++) if (mine_unit(&W[i]) && atoi(rank_of(&W[i])->c) == 1 && S.n[i] < atoi(W[i].j)) u = &W[i];
+        else for (int i = 0; i < nw && !u; i++) if (is(&W[i], "UNIT") && !strcmp(W[i].a, S.race->a) && atoi(rank_of(&W[i])->c) == 1 && S.n[i] + S.pend[i] < atoi(W[i].j)) u = &W[i];
         if (!u) { if (say) puts(*arg ? "REFUSED no such unit in your army" : "REFUSED your rank and file is at its limit"); return 3; }
         if (strcmp(rank_of(u)->d, "yes")) { if (say) printf("REFUSED %s commands the army and is not mustered\n", u->c); return 3; }
         int at = (int)(u - W);
         if (strcmp(W[S.room].d, "yes")) { if (say) puts("REFUSED no muster here"); return 3; }
-        if (S.n[at] >= atoi(u->j)) { if (say) printf("REFUSED %s is at its limit\n", u->c); return 3; }
+        if (S.n[at] + S.pend[at] >= atoi(u->j)) { if (say) printf("REFUSED %s is at its limit\n", u->c); return 3; }
         if (S.gold < atoi(u->i)) { if (say) puts("REFUSED not enough gold"); return 3; }
-        S.gold -= atoi(u->i); S.n[at] += atoi(u->h); if (S.n[at] > atoi(u->j)) S.n[at] = atoi(u->j);
+        int got = atoi(u->h), room = atoi(u->j) - S.n[at] - S.pend[at], join = atoi(contract_of(u)->g); if (got > room) got = room;
+        S.gold -= atoi(u->i); if (join) { S.pend[at] += got; S.wait[at] = join; } else S.n[at] += got;
         count(); if (say) status(); return 0;
     }
     if (!strcmp(cmd, "form")) {
@@ -152,6 +178,7 @@ static int act(const char *cmd, const char *arg, int say) {
     if (!strcmp(cmd, "rest")) { pass(cmd, say); if (say) status(); return 0; }
     if (!strcmp(cmd, "clash")) {
         Row *f = foe_here(); if (!f) { if (say) puts("REFUSED nothing to fight"); return 3; }
+        if (S.troops <= 0) { if (say) puts("REFUSED no soldiers have arrived"); return 3; }
         int at = (int)(f - W), rank_file = 0, others = 0, guard = ability("guard"), his = S.foe[at] * rule("foe_strike_pct") / 100;
         for (int i = 0; i < nw; i++) if (standing(&W[i])) {
             int power = S.n[i] * atoi(W[i].e) + companions(&W[i], 0); guard += companions(&W[i], 1);

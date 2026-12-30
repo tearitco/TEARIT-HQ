@@ -26,6 +26,10 @@ RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | recruit
@@ -49,6 +53,10 @@ RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | st.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | st.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | st.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | st.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | st.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | st.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | st.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | st.txt | clash
@@ -64,6 +72,10 @@ RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
 RUN | ./avantasy_op.bin | world.pdl | re.txt | recruit
+RUN | ./avantasy_op.bin | world.pdl | re.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | re.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | re.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | re.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | re.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | re.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | re.txt | clash
@@ -96,14 +108,20 @@ RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit
 EXPECT_EXIT | 3 | NEGATIVE-rank-and-file-at-limit
 RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | general
 EXPECT_EXIT | 0 | general-mustered
-EXPECT_OUT | [The General, with Lux] | lux-walks-with-the-general
+EXPECT_OUT | COMING [The General] x1, not yet arrived | a-sworn-officer-takes-a-day-to-come
 RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | ember
 EXPECT_EXIT | 0 | ember-mustered
-EXPECT_OUT | [Lieutenant Ember, with Ignis] | ignis-walks-with-ember
+EXPECT_OUT | COMING [Lieutenant Ember] x1, not yet arrived | ember-is-on-the-way
 RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | selah
 EXPECT_EXIT | 3 | NEGATIVE-no-gold-left-for-selah
+RUN | ./avantasy_op.bin | world.pdl | k.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | k.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | k.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | k.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | k.txt | status
 EXPECT_OUT | troops=6 gold=0 | refusals-changed-nothing
+EXPECT_OUT | [The General, with Lux] | lux-walks-with-the-general
+EXPECT_OUT | [Lieutenant Ember, with Ignis] | ignis-walks-with-ember
 # soldiers alone: lose on the 7th clash
 RUN | ./avantasy_op.bin | world.pdl | a.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | a.txt | form | wall
@@ -125,6 +143,10 @@ EXPECT_OUT | DEFEAT | rank-and-file-alone-lose
 RUN | ./avantasy_op.bin | world.pdl | e.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | e.txt | recruit | ember
 EXPECT_EXIT | 0 | e.txt-mustered-ember
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | e.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | e.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
@@ -139,6 +161,10 @@ EXPECT_OUT | Yours 4, theirs 0 | lieutenant-wins-on-4
 RUN | ./avantasy_op.bin | world.pdl | g.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | g.txt | recruit | general
 EXPECT_EXIT | 0 | g.txt-mustered-general
+RUN | ./avantasy_op.bin | world.pdl | g.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | g.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | g.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | g.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | g.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | g.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
@@ -156,6 +182,10 @@ RUN | ./avantasy_op.bin | world.pdl | b.txt | recruit | ember
 EXPECT_EXIT | 0 | b.txt-mustered-ember
 RUN | ./avantasy_op.bin | world.pdl | b.txt | recruit | general
 EXPECT_EXIT | 0 | b.txt-mustered-general
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | b.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | b.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | b.txt | clash
@@ -166,6 +196,10 @@ EXPECT_OUT | Yours 6, theirs 0 | mix-wins-on-2
 RUN | ./avantasy_op.bin | world.pdl | s.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | s.txt | recruit | selah
 EXPECT_EXIT | 0 | s.txt-mustered-selah
+RUN | ./avantasy_op.bin | world.pdl | s.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | s.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | s.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | s.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | s.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | s.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
@@ -180,6 +214,10 @@ EXPECT_OUT | Yours 3, theirs 0 | selah-wins-on-5
 RUN | ./avantasy_op.bin | world.pdl | m.txt | race | stonekin
 RUN | ./avantasy_op.bin | world.pdl | m.txt | recruit | chisel
 RUN | ./avantasy_op.bin | world.pdl | m.txt | recruit | quarry
+RUN | ./avantasy_op.bin | world.pdl | m.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | m.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | m.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | m.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | m.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | m.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | m.txt | clash
@@ -225,6 +263,35 @@ RUN | ./avantasy_op.bin | world.pdl | p.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | p.txt | provision
 EXPECT_EXIT | 3 | NEGATIVE-no-stores-on-the-stair
 COPY | @.apps/avantasy/events/provision/event_pkg/pages/page_1/event.pal | provision.pal
+# ---- pay and mercenaries (worked by hand): sworn are cheap and loyal and take a day; hired blades cost more, stand at once, and go or turn unpaid ----
+RUN | ./avantasy_op.bin | world.pdl | q.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | q.txt | recruit | blade
+EXPECT_OUT | troops=50 gold=60 | a-mercenary-stands-at-once
+RUN | ./avantasy_op.bin | world.pdl | q.txt | recruit | warden
+EXPECT_OUT | COMING [Lamp Wardens] x10, not yet arrived | a-sworn-recruit-takes-a-day
+EXPECT_OUT | troops=50 gold=35 | and-is-not-counted-yet
+WRITE | u.txt | race lampfolk\nrecruit blade\nrecruit blade\nrest\nrest\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | u.txt | status
+EXPECT_OUT | troops=60 gold=6 | first-dawn-both-are-paid
+WRITE | u2.txt | race lampfolk\nrecruit blade\nrecruit blade\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | u2.txt | status
+EXPECT_OUT | troops=40 gold=2 | unpaid-mercenaries-leave-at-once
+WRITE | v.txt | race lampfolk\nrecruit blade\nrecruit blade\nrest\nrest\nrest\nrest\ngo north\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | v.txt | rest
+EXPECT_OUT | TURNED to the foe: Salt Blades x20 | unpaid-before-the-foe-they-turn-coat
+RUN | ./avantasy_op.bin | world.pdl | v.txt | look
+EXPECT_OUT | FOE the Brine Warden: 80 soldiers | the-foe-is-stronger-by-them
+WRITE | x.txt | race greyhouse\nrecruit ember\nrecruit general\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | x.txt | status
+EXPECT_OUT | troops=6 gold=0 | sworn-bear-three-unpaid-dawns
+RUN | ./avantasy_op.bin | world.pdl | x.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | x.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | x.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | x.txt | rest
+EXPECT_OUT | DESERTED Ash x1 | then-the-sworn-begin-to-leave
+WRITE | y.txt | race lampfolk\nrecruit blade\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
+RUN | ./avantasy_op.bin | world.pdl | y.txt | status
+EXPECT_OUT | troops=47 gold=34 | hungry-mercenaries-walk-while-the-sworn-stay
 # bad data: a race that lacks a required rank is refused
 WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nROOM | r | R | r | no
 RUN | ./avantasy_op.bin | norank.pdl | n.txt | races

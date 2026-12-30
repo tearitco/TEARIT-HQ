@@ -8,7 +8,6 @@ RULE | ration_per_head | 1
 RULE | food_lot | 40
 RULE | food_price | 10
 RULE | hungry_strike_pct | 60
-RULE | desert_after_days | 2
 RULE | desert_pct | 25
 # PHASE | watch | my strike % | foe strike %   (rows in order make one day; time passes only through ledger moves)
 PHASE | morning | 100 | 100
@@ -56,6 +55,18 @@ UNIT | greyhouse | greybeard | Lord Greybeard | king | 0 | 0 | 0 | 0 | 0 | 0
 # COMPANION | unit id | name | strike added | guard % added   (while that unit stands)
 COMPANION | ember | Ignis | 200 | 0
 COMPANION | general | Lux | 0 | 10
+# pay. CONTRACT | id | gold per 100 heads a day | unpaid dawns borne | % gone each unpaid dawn after | turns coat | unfed dawns borne | dawns to join
+CONTRACT | sworn | 10 | 3 | 10 | no | 2 | 1
+CONTRACT | merc | 50 | 0 | 100 | yes | 1 | 0
+# HIRE | side any race may recruit | contract
+HIRE | sellsword | merc
+UNIT | sellsword | blade | Salt Blades | file | 40 | 100 | 0 | 10 | 40 | 30
+# WAGE | rank | heads one of that rank is paid as
+WAGE | file | 1
+WAGE | lieutenant | 20
+WAGE | general | 40
+WAGE | heir | 20
+WAGE | king | 0
 # FORM | name | the formation it beats
 FORM | wall | wedge
 FORM | wedge | loose
