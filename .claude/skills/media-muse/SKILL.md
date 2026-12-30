@@ -16,3 +16,6 @@ One mood per act. Music quiet under speech (about 18 dB below it), up between li
 `battle-cutin-films` (hit-stop, eases, cut-ins), `presentation-stylist`, `game-film-pov-and-tools`.
 ## Never public
 Real names, e-mail, addresses, paths, keys, machine names, security findings, private projects, unpublished lore. Note where every picture and sound came from. JB posts; you do not.
+
+## Tools (JB 2026-12-29)
+You may, and should, create reusable tools and harnesses: a thing done twice becomes a C op with data rows and a harness case that can fail. That is the point of every film.
