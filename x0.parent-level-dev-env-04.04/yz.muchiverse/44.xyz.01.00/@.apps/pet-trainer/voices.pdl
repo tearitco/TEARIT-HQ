@@ -102,3 +102,11 @@ ACCENT | russian | ə | a | full vowels
 ACCENT | russian | oʊ | o | "go" without the glide
 ACCENT | russian | ŋ$ | nk | "-ing" ends hard
 KMAP | hazel-voice | bf_emma | en-gb
+KMAP | greybeard-voice | bm_fable | en-gb
+# Irish turns on a British man (JB 2026-12-29): no Irish male voice exists on either machine; an approximation
+ACCENT | irish | θ  | t  | "think" -> "tink"
+ACCENT | irish | ð  | d  | "the" -> "de"
+ACCENT | irish | aɪ | ɔɪ | "time" -> "toime"
+ACCENT | irish | ʌ  | ʊ  | "come" -> "coom"
+FX | greybeard-voice | say | pitch=-2 formant=-1.5 warm=3
+FX | greybeard-voice |  | accent=irish
