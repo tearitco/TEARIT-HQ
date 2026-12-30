@@ -92,3 +92,10 @@ Replay every old test ledger with the program and data from before and after, co
 - A check that asks for a flag to be 0 passes when the window is closed. Ask for something the open window must show first.
 - Have readers who did not write the code compare it with the reference. Four of them found 134 things after the list was thought to be down to three.
 - Never build in a folder where checks are running, and never run two check runs in one folder: both gave hundreds of false failures.
+
+## Testing a verb is not testing a button (added 2026-12-29)
+Every rule test passed while "Elect Me As CEO" was missing from the window, because the tests sent its verb. So:
+- After any menu change, let robots play through a real window of a TEST house (`dsr_player_op relay`, skill `robot-players`): they may only press what is on the screen, and the log says `NOT ON SCREEN` with the button. Then compare the digest with the same game played directly.
+- Run window robots with nothing else heavy running; a busy computer makes them time out.
+- After any change to prices run `dsr_player_op market <dsr> <scratch> <log> 5 4 120`: it measures the prices the way the reference's saved games were measured.
+- New rules hang on the number in the NEW row, so old games replay the same. `fixtures/dsr_ten_companies.pdl` has no `PRICES` row, so the written cases run the OLD price rule unless they copy the real `companies.pdl`.

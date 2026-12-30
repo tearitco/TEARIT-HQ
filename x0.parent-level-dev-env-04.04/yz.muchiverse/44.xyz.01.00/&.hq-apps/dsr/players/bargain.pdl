@@ -1,0 +1,21 @@
+# bargain - buys good companies under book in small pieces, sells them when they are dear again. The owner's quick flip.
+WEIGHT | bargain | pass | 60
+WEIGHT | bargain | buy | 30
+WEIGHT | bargain | under | 1
+WEIGHT | bargain | good | 10
+WEIGHT | bargain | owned | -3
+WEIGHT | bargain | big | -5
+WEIGHT | bargain | sell | 20
+WEIGHT | bargain | trim | 10
+WEIGHT | bargain | gain | 2
+WEIGHT | bargain | over | 4
+WEIGHT | bargain | bad | 4
+WEIGHT | bargain | long | 10
+WEIGHT | bargain | fresh | -200
+WEIGHT | bargain | repay | 53
+WEIGHT | bargain | lever | 2
+WEIGHT | bargain | need | 60
+WEIGHT | bargain | short | -5000
+WEIGHT | bargain | opt | -5000
+WEIGHT | bargain | fut | -5000
+WEIGHT | bargain | futs | -5000

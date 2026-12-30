@@ -1,0 +1,25 @@
+# robot_players (2026-12-29): the house's fake players (_shared-lib/player_core.c on brain_op) at the market desk. A short game with three of them:
+# no rule of the game may break (exit 0), the ledger must read back to the same game, and the same seed must give the same game again.
+RESULTS | ../results/robot_players.txt
+CASE    | three-robots-one-desk
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_player_op.+x | pl
+RUN | $T/pl | league | $HOUSE/&.hq-apps/dsr | $T/g | $T/log.txt | 11 | 1 | 6 | 0 | bargain,raider,dice
+EXPECT_EXIT | 0 | no-rule-of-the-game-was-broken
+EXPECT_OUT | rules broken: 0 | and-it-says-so
+EXPECT_HAS | log.txt | GAME\p11\p6 | six-months-were-played
+EXPECT_HAS | log.txt | CHAIN\pbuy | somebody-bought-stock
+RUN | $T/pl | league | $HOUSE/&.hq-apps/dsr | $T/g2 | $T/log2.txt | 11 | 1 | 6 | 0 | bargain,raider,dice
+RUN | cmp | $T/log.txt | $T/log2.txt
+EXPECT_EXIT | 0 | the-same-seed-is-the-same-game
+CASE    | a-robot-nobody-made
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_player_op.+x | pl
+RUN | $T/pl | league | $HOUSE/&.hq-apps/dsr | $T/g | $T/log.txt | 11 | 1 | 1 | 0 | nobody
+EXPECT_EXIT | 2 | it-says-no
+# cheap stocks once rose nearly every time, so buying anything under book won (2026-12-29)
+CASE    | cheap-stocks-do-not-rise-by-themselves
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_player_op.+x | pl
+RUN | $T/pl | market | $HOUSE/&.hq-apps/dsr | $T/g | $T/log.txt | 5 | 4 | 120 | 0 | nobody
+EXPECT_OUT | cheap stocks do not rise by themselves | measured-over-four-games

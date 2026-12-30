@@ -1,0 +1,24 @@
+# raider - buys control of cheap companies and uses their cash to buy more. It does not borrow: that ruined it.
+WEIGHT | raider | pass | 50
+WEIGHT | raider | take | 60
+WEIGHT | raider | under | 2
+WEIGHT | raider | good | 5
+WEIGHT | raider | merge | -50
+WEIGHT | raider | milk | 60
+WEIGHT | raider | cocash | 1
+WEIGHT | raider | borrow | -100
+WEIGHT | raider | lever | -2
+WEIGHT | raider | lead | 75
+WEIGHT | raider | cobuy | 10
+WEIGHT | raider | sell | 0
+WEIGHT | raider | gain | 2
+WEIGHT | raider | over | 2
+WEIGHT | raider | ctl | -20
+WEIGHT | raider | need | 80
+WEIGHT | raider | buy | -20
+WEIGHT | raider | owned | -1
+WEIGHT | raider | fresh | -200
+WEIGHT | raider | short | -5000
+WEIGHT | raider | opt | -5000
+WEIGHT | raider | fut | -5000
+WEIGHT | raider | futs | -5000

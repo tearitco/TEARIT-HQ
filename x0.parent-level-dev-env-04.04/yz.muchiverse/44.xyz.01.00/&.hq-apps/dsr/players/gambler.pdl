@@ -1,0 +1,14 @@
+# gambler - options and futures on borrowed money. It should go broke often: it is here to test that.
+WEIGHT | gambler | pass | 1
+WEIGHT | gambler | opt | 60
+WEIGHT | gambler | fut | 40
+WEIGHT | gambler | futs | 40
+WEIGHT | gambler | borrow | 50
+WEIGHT | gambler | lever | -2
+WEIGHT | gambler | optsell | 0
+WEIGHT | gambler | gain | -1
+WEIGHT | gambler | last | 100
+WEIGHT | gambler | futend | 0
+WEIGHT | gambler | turned | 5
+WEIGHT | gambler | good | 15
+WEIGHT | gambler | need | -20

@@ -43,6 +43,9 @@ static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++)
 /* bring the desk's house clock and the ledger to the same day. real_ms > 0 lets the clock run that long first. */
 static void dsr_autosave(const char *pkg, long long before);
 static void clock_sync(const char *pkg, long long real_ms, int fresh) {
+#ifdef DSR_RESUME
+    (void)pkg; (void)real_ms; (void)fresh; return;      /* robots have no clock on the desk */
+#endif
     char bin[4096], root[4096], state[4200], date[128] = "", rate[32] = "", ln[256], num[64], want[32];
     snprintf(bin, sizeof bin, "%s/lc_clock.+x", pkg);
     FILE *f = fopen(bin, "rb"); if (f) fclose(f); else snprintf(bin, sizeof bin, "%s/../../&.widgits/livedesk-clock/ops/+x/lc_clock.+x", pkg);
@@ -156,7 +159,7 @@ int main(int argc, char **argv) {
         if (v <= 0) why = "You owe nothing."; else if (v > d.cash) why = "Not enough cash to repay that much."; else snprintf(row, sizeof(row), "REPAY|%lld", v); }
     else if (!strncmp(verb, "vote-", 5)) { if (!d.bid_co) why = "No bid is waiting for your vote."; else snprintf(row, sizeof(row), "BVOTE|%d", strcmp(verb + 5, "yes") ? 2 : 1); }
     else if (!strcmp(verb, "new")) snprintf
-(row, sizeof(row), "NEW|%d|3", d.next_n);
+(row, sizeof(row), "NEW|%d|%d", d.next_n, d.prices >= 4 ? 4 : 3);
     else if (!strcmp(verb, "save") || !strncmp(verb, "saveas-", 7) || !strncmp(verb, "saveasy-", 8) || !strncmp(verb, "load-", 5)) {
         char dir[4096], led[4096], slot[4200], cur[4200], bak[4200]; int k = 0, load = verb[0] == 'l';
         saves_dir(pkg, dir, sizeof dir); snprintf(led, sizeof led, "%s/state/ledger.txt", pkg); snprintf(cur, sizeof cur, "%s/current", dir); snprintf(bak, sizeof bak, "%s/before.txt", dir);
@@ -394,13 +397,13 @@ int main(int argc, char **argv) {
     FILE *f = fopen(path, "a+"); if (!f) { perror(path); return 1; }
     int half = !fseek(f, -1, SEEK_END) && fgetc(f) != '\n';      /* a row cut short must not swallow this one */
     fseek(f, 0, SEEK_END);
-    if (ftell(f) == 0 && strcmp(verb, "new")) fprintf(f, "NEW|%d|3\n", d.n);      /* a game says how many companies it began with */
+    if (ftell(f) == 0 && strcmp(verb, "new")) fprintf(f, "NEW|%d|%d\n", d.n, d.prices >= 4 ? 4 : 3);      /* a game says how many companies it began with */
     fprintf(f, "%s%s\n", half ? "\n" : "", row);
     /* a game gets world news from its start; a saved game begun without it stays without it, so its ledger replays the same */
     if (!why && d.ev_ok && (!strcmp(verb, "new") || (!d.ev_on && !d.month && strncmp(verb, "load-", 5)))) fprintf(f, "EVENTS|1\n");
     fclose(f);
     if (!why && d.years && strcmp(verb, "new") && strncmp(verb, "load-", 5)) dsr_finish(pkg, was_over);
-    if (!why) dsr_autosave(pkg, d.month);      /* any move can end the turn, so any move can end a quarter */
+    if (!why && d.set[SET_AUTOSAVE]) dsr_autosave(pkg, d.month);      /* any move can end the turn, so any move can end a quarter. Asked first: it reads the whole game again */
     if (!why && !strcmp(verb, "new")) { char cur[4200]; snprintf(cur, sizeof cur, "%s/state/saves/current", pkg); remove(cur); }      /* a new game has no number yet */
     if (!why && (!strcmp(verb, "new") || !strcmp(verb, "end-turn") || !strcmp(verb, "month") || !strncmp(verb, "load-", 5))) clock_sync(pkg, 0, !strcmp(verb, "new") || !strncmp(verb, "load-", 5));
     return why ? 3 : 0;

@@ -28,6 +28,8 @@ A working list. It holds what is known to differ; it is not proof that nothing e
 | 25 | The merger ruling (sell assets or call it off), our rule: up to 15 points over the limit, assets sold at 95% of cost to the largest rival, 80% of the fees due if you refuse | game text has the ruling, not the numbers |
 | 27 | Antitrust suits (2026-12-29, `dsr_suit.h`): an offer to settle, a trial later and rivals who sue a firm of yours past half an industry are from the help file. OURS: the claim (a tenth of the defendant's net worth, at most what the plaintiff is worth), the trial three months after filing, a one in twelve chance a month of being sued, two years between suits, and business assets sold for what cash does not cover. The ticker does not pause for the ruling | help file, code |
 | 26 | (closed 2026-12-29) The Management buttons read Set Dividend Payout, Set Productivity Spending and Set Growth Rate | pictures |
+| 30 | How prices move (2026-12-29, rule 4, `dsr_prices.h`; older games keep the old rule). Now like the classic: prices follow earnings and interest rates and have no pull to book; a company swings about 12% a month and the whole market 5%; the last move carries on a little; goods swing 10% a month and come back within about a year. Still OURS: a usual price to book for each company stands in for the classic's price to earnings. Measured the same way in both: of the stocks under 0.8 of book, 41% were higher eight months later in the classic (one game, one period) and 56% in ours; swings over a year are a little smaller than the classic's; our middle company sells for 0.4 to 0.9 of its book after ten years, the classic's for 1.4 to 3.9 | classic's code and 13 saved games; 4 of our games of 160 months |
+| 31 | A merger at 30% over the price raised the net worth of the one who made it by 5.6% on average, at most 11.9%, on the same day, under the old prices. Not compared with the classic yet | robot players |
 | 28 | Typed numbers (2026-12-29, `dsr_howmany.h`, skill `dsr-number-input`): a box to type in stands first wherever an amount is asked, with percent buttons under it. The percent buttons are OURS. Commas and a dollar sign are accepted. OURS: at most nine tenths of a company's business assets can be sold, people and reserves from 10 to 1000 percent. Shares and lots stop at 999,999,999 an order | owner's rule, game text |
 | 29 | A company you control can hold government bonds and other companies' bonds (`dsr_cobond.h`), taxed as income, paid at par when called; not for banks and insurers. The limits are OURS | company portfolio in the pictures has a bond part |
 
@@ -39,7 +41,7 @@ Built the same day, see MARKET-SIM-DSR-RUN-LEARNINGS-AND-GAP-BUILD-2026-12-28.md
 takeover bids, confirm before a price-moving trade, automatic splits, industry projection.
 
 ## Our own numbers, where the classic's are unknown
-- How prices move, credit ratings, chief executive pay.
+- Credit ratings, chief executive pay.
 - Rumor and lawsuit damage; how far a big order pushes the price. Watched: one rumor took a price down about 6%, a second one at once was refused, and a lawsuit asks for fees of 100 to 500 M that the other side roughly matches. The one-month wait and the lawsuit win size are ours.
 - How fast stored grain spoils.
 - Taxable liquidation pays full book value, so a company bought under book can be liquidated at a profit.
@@ -66,7 +68,11 @@ Four fresh readers compared the game with the classic's pictures, help file and 
 - Reports by section, My News in three groups, Select Corp. by letter or by typing, a ticker strip that moves.
 - Found by looking at photographs only: Help hid lines past the sixth and showed 12 of its 20 topics; the merger review was cramped; Merger was missing from a controlled company's list.
 
+## Found by robot players 2026-12-29
+Robots that play through the real windows (`17.ai/ROBOT-PLAYERS-...`) found what 1,554 written checks had not: "Elect Me As CEO" and "Resign As CEO" were gone from Management (since commit 8ba9b0d81, the same day), and Management showed a merger box. Fixed. They also showed that cheap stocks almost always rose, which led to row 30.
+
 ## Testing
+- 2026-12-29 night, with the new prices: all 1557 checks in the written cases pass (16 of them on a second run, after the test copy got 40 missing company folders and a new check its missing argument); 131 old games replay the same; robots' games through real windows end in the same state as the same games played directly.
 - 2026-12-29 evening, the version after 3008c6a1e: 1476 of 1476 checks in the written cases pass (1469 in the full run; the 7 of one new case were skipped there for want of its scratch folder and pass on their own); 131 old games replay the same. On 3008c6a1e itself: the button sweep pressed 40,167 buttons in 50 states, none bad; 236 mouse clicks (`tests/CLICKS.pdl`), 7 followed up and explained; 18 random games, 7,181 moves, and 796 random company trades, no bookkeeping rule broken. The sweep and the clicks were not rerun after the small fixes below.
 - Found that evening by typing into the windows key by key, not by any check: a number typed but never entered was still in the box the next time, so 20 became 2020; and at the small size only four characters of the number could be seen. Found by a random reading of the reports: a bank had free cash 0.00 in its profile and 9.56 in Most Cash.
 - 2026-12-29, last version of the day (typed boxes everywhere, Net Worth fix): 1468 of 1468 checks in the written cases pass; 131 old games replay the same; every window compared before and after the fix on full games, only the Net Worth line changed. The button sweep (50 states, 39,769 presses, none bad, `tests/COVERAGE.pdl`) was run on commit 8ba9b0d81, the version just before it. The mouse click list was not rerun.
