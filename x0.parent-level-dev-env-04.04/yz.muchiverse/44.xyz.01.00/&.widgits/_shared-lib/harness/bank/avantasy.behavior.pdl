@@ -1,8 +1,8 @@
 # Behavior Bank entry for the harness `avantasy`, hand-written 2026-12-29 (Lord Greybeard). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
 BEHAVIOR | harness.avantasy
 KIND | spoke
-KEYWORDS | avantasy, race, soldiers, mud, text, adventure, army, clash, formation, recruit, ledger, replay, event, kingdom
-SENTENCE | avantasy: a typed-command army text adventure; races, soldiers, foe and numbers are rows, the ledger is replayed, the choose_race and clash event pages run under prisc.
+KEYWORDS | avantasy, race, rank, lieutenant, general, king, soldiers, mud, text, adventure, army, clash, formation, recruit, ledger, replay, event, kingdom
+SENTENCE | avantasy: a typed-command army text adventure; races, ranked units, companions, foe and numbers are rows, the ledger is replayed, the choose_race and clash event pages run under prisc.
 SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/avantasy.pdl
 SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/avantasy.pdl
 SOURCE | hand-authored 2026-12-29 (claude, Sonnet)

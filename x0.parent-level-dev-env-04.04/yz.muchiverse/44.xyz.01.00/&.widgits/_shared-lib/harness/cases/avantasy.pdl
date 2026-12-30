@@ -1,4 +1,4 @@
-# avantasy goal 1 (race choice): every number below was worked by hand from world.pdl BEFORE the first run.
+# avantasy goal 1 (race choice) and ranks: every number below was worked by hand from world.pdl BEFORE the first run.
 RESULTS | ../results/avantasy.txt
 CASE    | avantasy
 SCRATCH |
@@ -80,6 +80,114 @@ EXPECT_EXIT | 4 | NEGATIVE-a-ledger-with-no-race-is-refused
 WRITE | two.txt | race lampfolk\nrace reedfolk
 RUN | ./avantasy_op.bin | world.pdl | two.txt | status
 EXPECT_EXIT | 4 | NEGATIVE-a-second-race-row-is-refused
+# ---- ranks and the king's own race (2026-12-29): numbers worked by hand from the UNIT rows BEFORE the first run ----
+RUN | ./avantasy_op.bin | world.pdl | k.txt | race | greyhouse
+EXPECT_OUT | [Ash] [Brook] [Cedar] [Dune] | the-four-soldiers-by-name
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | greybeard
+EXPECT_EXIT | 3 | NEGATIVE-the-king-may-not-be-mustered
+EXPECT_OUT | REFUSED Lord Greybeard commands the army and is not mustered | it-says-why-king
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | warden
+EXPECT_EXIT | 3 | NEGATIVE-another-races-unit
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | ash
+EXPECT_EXIT | 3 | NEGATIVE-a-named-soldier-only-once
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit
+EXPECT_EXIT | 3 | NEGATIVE-rank-and-file-at-limit
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | general
+EXPECT_EXIT | 0 | general-mustered
+EXPECT_OUT | [The General, with Lux] | lux-walks-with-the-general
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | ember
+EXPECT_EXIT | 0 | ember-mustered
+EXPECT_OUT | [Lieutenant Ember, with Ignis] | ignis-walks-with-ember
+RUN | ./avantasy_op.bin | world.pdl | k.txt | recruit | selah
+EXPECT_EXIT | 3 | NEGATIVE-no-gold-left-for-selah
+RUN | ./avantasy_op.bin | world.pdl | k.txt | status
+EXPECT_OUT | troops=6 gold=0 | refusals-changed-nothing
+# soldiers alone: lose on the 7th clash
+RUN | ./avantasy_op.bin | world.pdl | a.txt | race | greyhouse
+RUN | ./avantasy_op.bin | world.pdl | a.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | a.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+EXPECT_OUT | CLASH you strike 9, you lose 0. Yours 4, theirs 51 | alone-1
+EXPECT_OUT | WOUNDED Ash 96% | a-named-soldier-is-wounded-first
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+EXPECT_OUT | FALLEN Ash | ash-falls
+EXPECT_OUT | Yours 3, theirs 42 | alone-2
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
+EXPECT_OUT | CLASH you strike 1, you lose 1. Yours 0, theirs 26 | alone-7
+EXPECT_OUT | DEFEAT | rank-and-file-alone-lose
+# with the Lieutenant: wins on 3, one soldier lost
+RUN | ./avantasy_op.bin | world.pdl | e.txt | race | greyhouse
+RUN | ./avantasy_op.bin | world.pdl | e.txt | recruit | ember
+EXPECT_EXIT | 0 | e.txt-mustered-ember
+RUN | ./avantasy_op.bin | world.pdl | e.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | e.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
+EXPECT_OUT | CLASH you strike 22, you lose 0. Yours 5, theirs 38 | lieutenant-leads-1
+RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
+EXPECT_OUT | Yours 4, theirs 16 | lieutenant-2
+RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
+EXPECT_OUT | Yours 4, theirs 0 | lieutenant-wins-on-3
+# with the General instead: the guard softens blows, wins on 4
+RUN | ./avantasy_op.bin | world.pdl | g.txt | race | greyhouse
+RUN | ./avantasy_op.bin | world.pdl | g.txt | recruit | general
+EXPECT_EXIT | 0 | g.txt-mustered-general
+RUN | ./avantasy_op.bin | world.pdl | g.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | g.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
+EXPECT_OUT | CLASH you strike 16, you lose 0. Yours 5, theirs 44 | general-1
+RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
+EXPECT_OUT | Yours 4, theirs 12 | general-3
+RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
+EXPECT_OUT | Yours 4, theirs 0 | general-wins-on-4
+# both officers: wins on 2 with nobody lost
+RUN | ./avantasy_op.bin | world.pdl | b.txt | race | greyhouse
+RUN | ./avantasy_op.bin | world.pdl | b.txt | recruit | ember
+EXPECT_EXIT | 0 | b.txt-mustered-ember
+RUN | ./avantasy_op.bin | world.pdl | b.txt | recruit | general
+EXPECT_EXIT | 0 | b.txt-mustered-general
+RUN | ./avantasy_op.bin | world.pdl | b.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | b.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | b.txt | clash
+EXPECT_OUT | CLASH you strike 30, you lose 0. Yours 6, theirs 30 | mix-1
+RUN | ./avantasy_op.bin | world.pdl | b.txt | clash
+EXPECT_OUT | Yours 6, theirs 0 | mix-wins-on-2
+# Selah leading: the formation advantage grows from 150 to 200
+RUN | ./avantasy_op.bin | world.pdl | s.txt | race | greyhouse
+RUN | ./avantasy_op.bin | world.pdl | s.txt | recruit | selah
+EXPECT_EXIT | 0 | s.txt-mustered-selah
+RUN | ./avantasy_op.bin | world.pdl | s.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | s.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
+EXPECT_OUT | CLASH you strike 16, you lose 0. Yours 5, theirs 44 | selah-1
+RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
+EXPECT_OUT | Yours 3, theirs 4 | selah-4
+RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
+EXPECT_OUT | Yours 3, theirs 0 | selah-wins-on-5
+# every race has the ranks: Stonekin officers in place of four musters of Anvil Guard
+RUN | ./avantasy_op.bin | world.pdl | m.txt | race | stonekin
+RUN | ./avantasy_op.bin | world.pdl | m.txt | recruit | chisel
+RUN | ./avantasy_op.bin | world.pdl | m.txt | recruit | quarry
+RUN | ./avantasy_op.bin | world.pdl | m.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | m.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | m.txt | clash
+EXPECT_OUT | CLASH you strike 19, you lose 4. Yours 28, theirs 41 | stonekin-officers-1
+RUN | ./avantasy_op.bin | world.pdl | m.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | m.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | m.txt | clash
+EXPECT_OUT | Yours 23, theirs 0 | stonekin-officers-win-on-4
+RUN | ./avantasy_op.bin | world.pdl | m.txt | muster
+EXPECT_OUT | UNIT stoneking: The Stone King, King. Commands the army; is never mustered | the-muster-list-names-the-king
+# bad data: a race that lacks a required rank is refused
+WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nROOM | r | R | r | no
+RUN | ./avantasy_op.bin | norank.pdl | n.txt | races
+EXPECT_EXIT | 2 | NEGATIVE-a-race-with-no-general-is-refused
 # the EVENT PAGES themselves run the rules: the house VM executes each event.pal in the scratch folder
 COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
 COPY | @.apps/avantasy/events/clash/event_pkg/pages/page_1/event.pal | event.pal

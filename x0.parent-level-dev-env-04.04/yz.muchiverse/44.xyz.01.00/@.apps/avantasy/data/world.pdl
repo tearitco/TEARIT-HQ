@@ -1,16 +1,44 @@
 # Avantasy. Every number and name is a row here; the op holds none. GAME CONVENTION: all figures are game balance, not physics.
 RULE | start_gold | 100
-RULE | recruit_cost | 25
 RULE | foe_strike_pct | 20
 RULE | advantage_pct | 150
 # RACE | id | name | one line   (chosen once, first move of a game)
 RACE | lampfolk | The Lampfolk | Keepers of the muster roll.
 RACE | stonekin | The Stonekin | Slow people out of the deep quarries.
 RACE | reedfolk | The Reedfolk | Quick people of the flooded fields.
-# SOLDIER | race | soldier | strike % of own troops | % of a blow suffered | troops at start | troops per muster (cost: RULE recruit_cost)
-SOLDIER | lampfolk | Lamp Wardens | 20 | 100 | 40 | 10
-SOLDIER | stonekin | Anvil Guard | 15 | 60 | 30 | 6
-SOLDIER | reedfolk | Reed Spears | 30 | 150 | 36 | 12
+RACE | greyhouse | The Grey House | The king's own: four sworn soldiers and those who lead them.
+# RANK | id | title | falls (1 falls first; rank 1 is the rank and file) | may muster | ability | value | every race needs one
+#   abilities: lead = rank and file strike +value%; guard = the whole army takes value% less of a blow; banner = formation advantage +value
+RANK | file | Rank and file | 1 | yes | none | 0 | yes
+RANK | lieutenant | Lieutenant | 2 | yes | lead | 50 | yes
+RANK | general | General | 3 | yes | guard | 30 | yes
+RANK | heir | Heir | 4 | yes | banner | 50 | no
+RANK | king | King | 5 | no | none | 0 | yes
+# UNIT | race | id | name | rank | strike per head (hundredths of a foe) | % of a blow suffered | at start | per muster | gold per muster | most at once
+#   a unit whose most is 1 is one named person: wounds add up until that person falls
+UNIT | lampfolk | warden | Lamp Wardens | file | 20 | 100 | 40 | 10 | 25 | 999
+UNIT | lampfolk | wick | Wick Lieutenant | lieutenant | 300 | 10 | 0 | 1 | 30 | 1
+UNIT | lampfolk | beacon | Beacon General | general | 500 | 5 | 0 | 1 | 60 | 1
+UNIT | lampfolk | lampking | The Lamp King | king | 0 | 0 | 0 | 0 | 0 | 0
+UNIT | stonekin | anvil | Anvil Guard | file | 15 | 60 | 30 | 6 | 25 | 999
+UNIT | stonekin | chisel | Chisel Lieutenant | lieutenant | 300 | 8 | 0 | 1 | 30 | 1
+UNIT | stonekin | quarry | Quarry General | general | 400 | 4 | 0 | 1 | 60 | 1
+UNIT | stonekin | stoneking | The Stone King | king | 0 | 0 | 0 | 0 | 0 | 0
+UNIT | reedfolk | spear | Reed Spears | file | 30 | 150 | 36 | 12 | 25 | 999
+UNIT | reedfolk | ferry | Ferry Lieutenant | lieutenant | 400 | 15 | 0 | 1 | 30 | 1
+UNIT | reedfolk | tide | Tide General | general | 600 | 8 | 0 | 1 | 60 | 1
+UNIT | reedfolk | reedking | The Reed King | king | 0 | 0 | 0 | 0 | 0 | 0
+UNIT | greyhouse | ash | Ash | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | brook | Brook | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | cedar | Cedar | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | dune | Dune | file | 150 | 8 | 1 | 1 | 10 | 1
+UNIT | greyhouse | ember | Lieutenant Ember | lieutenant | 400 | 5 | 0 | 1 | 40 | 1
+UNIT | greyhouse | general | The General | general | 500 | 4 | 0 | 1 | 60 | 1
+UNIT | greyhouse | selah | Selah | heir | 200 | 4 | 0 | 1 | 30 | 1
+UNIT | greyhouse | greybeard | Lord Greybeard | king | 0 | 0 | 0 | 0 | 0 | 0
+# COMPANION | unit id | name | strike added | guard % added   (while that unit stands)
+COMPANION | ember | Ignis | 200 | 0
+COMPANION | general | Lux | 0 | 10
 # FORM | name | the formation it beats
 FORM | wall | wedge
 FORM | wedge | loose
