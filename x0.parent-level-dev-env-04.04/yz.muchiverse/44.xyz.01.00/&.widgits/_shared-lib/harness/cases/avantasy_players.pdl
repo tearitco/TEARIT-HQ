@@ -214,4 +214,21 @@ ENV | AVANTASY_PLAYER | bob
 RUN | ./a.bin | peace.pdl | x.txt | press | c1
 EXPECT_OUT | BEATEN BACK c1 | the-weak-are-beaten
 ENV | AVANTASY_PLAYER |
+# forged rows (soldiers, shift 23): a newline in a name or a word must never write a row under another name
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | n.txt | race | lampfolk
+EXPECT_OUT | troops=40 | forge-setup
+ENV | AVANTASY_PLAYER |
+RUN | sh | -c | AVANTASY_PLAYER="$(printf 'mallory\n@brook')" ./a.bin peace.pdl n.txt race stonekin
+EXPECT_EXIT | 2 | name-with-newline-refused
+EXPECT_LACKS | n.txt | @brook | name-wrote-nothing
+ENV | AVANTASY_PLAYER | alice
+RUN | sh | -c | ./a.bin peace.pdl n.txt rest "$(printf 'x\n@brook race stonekin')"
+EXPECT_EXIT | 3 | word-with-newline-refused
+EXPECT_LACKS | n.txt | @brook | word-wrote-nothing
+ENV | AVANTASY_PLAYER |
+# the Windows build: GDI names must be free
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/gdi_names.h | gdi_names.h
+RUN | gcc | -std=gnu11 | -O2 | -include | gdi_names.h | -o | g.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-beside-windows-gdi-names
 CLEAN |

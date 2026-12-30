@@ -27,7 +27,7 @@ static Row W[MAXR]; static int nw;
 #define PLOTS 8
 #define SHOPS 8
 #define ENEMIES 4
-typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; int shop[SHOPS], families; int stage, building, work, crew; int content, discontent, levy; int war, war_days, levied, cause[ENEMIES], settled[ENEMIES], wall_hurt[ENEMIES], garr_hurt[ENEMIES]; } Arc;
+typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; int shop[SHOPS], families; int stage, building, work, crew; int content, discontent, levy; int war, war_days, levied, cause[ENEMIES], settled[ENEMIES], wall_hurt[ENEMIES], garr_hurt[ENEMIES]; } ArcState;
 enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
 enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
 typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty, oath; char hirer[16]; } Deal;
@@ -35,7 +35,7 @@ typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, 
 static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
 static int cur, shared_world;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge, worked[FOES], taught[MAXR]; struct { int unit, from, escort, deed, days; } errand[ERRANDS]; int held[CONQUESTS], land_hurt[CONQUESTS], tax[CONQUESTS], anger[CONQUESTS]; int jh[JOBS][2][3]; struct { int job, level, teacher, book, read, lesson, from; } course[SEATS]; char engaged[TEACHERS], book[BOOKS]; int hurt[MAXR], idle_mode; Arc arc; } S;
+    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge, worked[FOES], taught[MAXR]; struct { int unit, from, escort, deed, days; } errand[ERRANDS]; int held[CONQUESTS], land_hurt[CONQUESTS], tax[CONQUESTS], anger[CONQUESTS]; int jh[JOBS][2][3]; struct { int job, level, teacher, book, read, lesson, from; } course[SEATS]; char engaged[TEACHERS], book[BOOKS]; int hurt[MAXR], idle_mode; ArcState arc; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -552,6 +552,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (S.race && !strcmp(cmd, "realm")) { realm(); return 0; }
     if (S.race && !strcmp(cmd, "petition")) { petition_show(); return 0; }
     if (S.race && !strcmp(cmd, "orders")) { officers_act(self, world, ledger); return 0; }
+    for (const char *p = arg; *p; p++) if ((unsigned char)*p < 32) { puts("REFUSED a command is one line: no line breaks or control characters"); return 3; }
     if (!known(cmd)) { unknown(cmd); return 3; }
     if (S.race && !strcmp(cmd, "parade")) { parade(!strcmp(arg, "ansi")); return 0; }
     if (S.race && !strcmp(cmd, "muster")) { muster(); return 0; }
