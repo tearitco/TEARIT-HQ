@@ -13,3 +13,5 @@ RULE | cooldown | 21600
 LINE | {name}, I was called last, and still I labour alone. Will you sit idle while my realm has no walls?
 LINE | {name}, a kingdom is waiting and your hands are empty. Come, and bear one stone with me.
 LINE | {name}, I would not command you. I only note that the lamp is lit, and you are not beside it.
+# REPLY | id | what the guilted one says back, aloud. Lieutenant Ember (JB 2026-12-29): secretly honoured, wants Ignis of use to the king; outwardly gruff and hot tempered.
+REPLY | selah-soldier-5 | Hmph. As if I had nothing to do. Fine. Ignis was getting fat anyway. Move over, old man, your walls are crooked.
