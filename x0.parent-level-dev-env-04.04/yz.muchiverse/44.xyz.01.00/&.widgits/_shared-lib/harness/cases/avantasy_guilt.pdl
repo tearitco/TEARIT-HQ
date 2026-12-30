@@ -1,0 +1,21 @@
+# avantasy_guilt: the idle king guilts an idle helper into the MUD, once per cooldown. Hand values.
+RESULTS | ../results/avantasy_guilt.txt
+CASE    | guilt
+SCRATCH |
+COPY | @.apps/avantasy/ops/guilt_op.c | g.c
+COPY | @.apps/avantasy/guilt.pdl | g.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | g.bin | g.c
+EXPECT_EXIT | 0 | builds-strict
+WRITE | busy.txt | NODE greybeard under=boss busy=1\nNODE ignis under=x busy=0\n
+RUN | sh | -c | ./g.bin g.pdl busy.txt led 100000; echo rc=$?
+EXPECT_OUT | rc=1 | a-busy-king-guilts-nobody
+WRITE | tree.txt | NODE greybeard under=boss busy=0\nNODE selah-soldier-5 under=selah busy=0\nNODE ignis under=x busy=0\nNODE lux under=y busy=1\n
+RUN | sh | -c | ./g.bin g.pdl tree.txt led 100000
+EXPECT_OUT | selah-soldier-5 | HAND-the-lieutenant-first
+RUN | sh | -c | ./g.bin g.pdl tree.txt led 100001
+EXPECT_OUT | ignis | HAND-then-his-terumon-and-never-the-busy-one
+RUN | sh | -c | ./g.bin g.pdl tree.txt led 100002; echo rc=$?
+EXPECT_OUT | rc=1 | nobody-twice-within-the-cooldown
+RUN | sh | -c | ./g.bin g.pdl tree.txt led 130000
+EXPECT_OUT | selah-soldier-5 | after-the-cooldown-the-longest-ago-again
+END

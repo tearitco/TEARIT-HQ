@@ -1,0 +1,4 @@
+# verbs.pdl - each verb is an EVENT PAGE (&.widgits/events-hq/ops/verbgen).  verbgen check @.apps/avantasy ; verbgen gen @.apps/avantasy
+GAME | avantasy | guilt_act | ops/+x/guilt_act.+x | ops/guilt_act.c
+#   VERB | name  | page | trigger | args | what it does
+VERB | guilt | yes | ui |  | the idle king guilts one idle helper into the MUD
